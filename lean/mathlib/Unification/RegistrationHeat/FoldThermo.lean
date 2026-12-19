@@ -6,9 +6,99 @@ import Unification.StationaryWholeClock
 /-!
 # The fold as thermodynamics defined from the inside
 
-Section Y of `docs/REGISTRATION_HEAT.md`. Premises 21 and 22 of `docs/ONTOLOGY.md`.
+Section Y of `docs/REGISTRATION_HEAT.md`; premises 21 and 22 of `docs/ONTOLOGY.md`.
 
-MODULE DOCSTRING: see the end of the drafting; filled in below.
+**Rungs.** §1–§2: a finite cut of the prime system, the primes of a finite set `S`, each prime
+oscillator's occupation at most `N` (`Config S N`), a density matrix on `ℂ^{Config S N}`. The limits
+`N → ∞` and `S →` all primes are taken only for the diagonal weights (§1b), never for the operator
+algebra. §3: a finite whole `ℂ^ι ⊗ ℂ^M` of an inside and an outside. §4: the horizon ledger of
+`EntropyFirstLaw` (§4 there). The ontology's modes are infinite-dimensional; nothing here proves a
+statement about the type III algebra of the whole (`ModularTime`: type III needs infinite
+dimension).
+
+**§1. The first fold is a temperature, and the record's time is the other half of the same
+variable.** For energies `E` on a finite set of configurations, `gibbs E β` is the cut's state
+`ρ_β = e^{−βH}/Z(β)`, `H = diag(E)` (`ham`). THEOREMS:
+* `modHam_gibbs`: its own generator (`ModularFlow.modHam`, `K = −ln ρ`) is `K = βH + ln Z(β)`.
+* `recordFlow_gibbs`: its own flow (`ModularFlow.recordFlow`, built from the state alone) at
+  parameter `τ` is the oscillators' reversible flow `α^H_z(A) = e^{izH} A e^{−izH}` (`oscFlow`,
+  `oscFlow_eq_exp`) at `z = βτ`.
+* `kms_gibbs`: `tr(ρ_β A α^H_{z+iβ}(B)) = tr(ρ_β α^H_z(B) A)`: correlations continue across the strip
+  of width `β` in the oscillators' parameter; `kms_period_iff`: for nonconstant `E` and `β ≠ 0` the
+  KMS identity at `iθ` holds exactly when `θ = β`. The width is the state's, not chosen.
+* `fold_mul_flow`: at `s = β + it`, `e^{−sH} = Z(β) ρ_β · e^{−itH}`; `cpartition_eq`:
+  `Z(β + it) = Z(β) tr(ρ_β e^{−itH})`. The real part of `s` is the state (the fold, the measurement
+  axis of `CondensationAxis`), the imaginary part the oscillators' reversible flow (the resonance
+  axis).
+
+§1b, the prime cut (`Config S N`, `cutEnergy`, `level`). THEOREMS:
+`cutEnergy_eq_log_level` (energy `= log n`); `partition_cut` and `cpartition_cut` (the truncated
+Euler product, real and complex `s`); `cweight_mode` (each Euler term is the occupation weight
+`CondensationAxis.occupation` times a power of the prime's phase factor
+`PrimeOrbitStates.rotation`); `phase_cut` (`e^{−itH}` turns level `n` by `n^{−it}`); `prob_cut` (the
+cut's state is a product over primes, at every `β`); `truncMode_tendsto`, `partition_cut_tendsto`
+(`N → ∞`, `β > 0`); `groundWeight_bounded_iff` (`S →` all primes: the empty configuration's weight
+stays bounded below uniformly in `S` exactly when `β > 1`, the bound being `1/ζ(β)`; for `0 < β ≤ 1`
+reading more primes drives it to `0`, so the cuts have no limiting law on the levels).
+`fold_is_temperature` is the capstone: on a prime cut, the record's own flow is the oscillators'
+flow at rate `β`, the KMS period in the oscillators' parameter is exactly `β`, and the cuts' limit
+exists exactly where the whole splits into prime oscillators (`CondensationAxis.splits_iff`).
+
+**§2. Information is energy locked into a configuration.** The library's API supports entropies
+and relative entropies of states, so information is taken as the entropy deficit from the
+unfolded state `ρ₀` (`β = 0`, `unfolded`): `info E σ = S(ρ₀) − S(σ)`; the locked energy is
+`locked E σ = ⟨H⟩₀ − ⟨H⟩_σ`. THEOREMS:
+* `first_law_gibbs`: `S(σ) − S(ρ_β) = β (⟨H⟩_σ − ⟨H⟩_β) − D(σ ‖ ρ_β)` for every state `σ`
+  (`EntropyFirstLaw.first_law` with `modEnergy_gibbs`).
+* `info_eq_relEnt`: `I(σ) = D(σ ‖ ρ₀)`.
+* `info_eq_locked`, `info_bits`: `I(ρ_β) = β L(ρ_β) − D(ρ₀ ‖ ρ_β)`, and in bits
+  `I/ln 2 = β L/ln 2 − D(ρ₀ ‖ ρ_β)/ln 2`; `info_le_locked`: `I ≤ β L`.
+* `gibbs_eq_unfolded_iff`, `info_eq_zero_iff`: `I(ρ_β) = 0` exactly when `β = 0` or the energy does
+  not distinguish configurations.
+* `hasDerivAt_meanE`, `hasDerivAt_entropy`, `hasDerivAt_info_locked`: `d⟨H⟩/dβ = −Var(H)`,
+  `dS/dβ = β d⟨H⟩/dβ`, so `dI/dβ = β dL/dβ` with `dL/dβ = Var(H) ≥ 0` (`varE_nonneg`): along the
+  cut's states each unit of energy locked produces `β` nats of information.
+What is identity and what is content: `first_law_gibbs`, `info_eq_relEnt` and `dS = β dE` are
+identities of the exponential family (definitions and `ρ_β = e^{−K}`). The content is the sign
+(`info_le_locked`, Klein's inequality) and `info_eq_zero_iff` (no fold, no information).
+
+**§3. Outside-blind, inside-defined.** An inside `ℂ^ι` and an outside `ℂ^M` in any joint state
+(`EntangledMemory.EntangledHistory`: unitaries and registrations inside). THEOREMS:
+* `trSys_kraus`: no Kraus family acting inside changes the outside's state (COMPARISON: the
+  no-signalling theorem). `outside_blind`: every function of the outside's state is constant along
+  every inside history.
+* `two_wholes`: for any outside state `τ`, two wholes whose outside states are `τ` at every step;
+  in one the inside (qubit × bath) registers its qubit by copying it into its own bath, so the
+  qubit gains `ln 2` (one bit) and the bath gains `ln 2` (heat `k_B T ln 2` at the bath's `T`); in
+  the other the inside never changes. `no_outside_count`: no function of the outside's state changes
+  by the bath entropy the inside paid.
+* `inside_cost`: the entropy an inside step produces is `D(ρ' ‖ Pρ')` for the inside's own state
+  `ρ'`, computed from the inside's history alone. The inside's temperature is fixed by its own state
+  (`ModularFlow.kms_iff`); its entropy production by its own first law (`EntropyFirstLaw`).
+* `mutualInfo_step`: `I_{k+1} − I_k = D(ρ'_in ‖ P ρ'_in) − D(ω'_k ‖ (P ⊗ 1) ω'_k)`;
+  `bell_fold_only_in_correlation`: for the Bell pair pinched inside, neither marginal changes and
+  `I` falls by exactly `ln 2`. The outside sees an inside fold only through the correlation.
+
+**§4. The horizon.** `lost_eq_inside_first_law`: under `ModularLedger` (NAMED HYPOTHESES
+`ticks_are_entropy`, `charge_is_boost`, from `EntropyFirstLaw`), the outside's lost count for a
+crossing, in nats, is the horizon record's own modular energy gained less `D(σ_i ‖ ρ)`.
+
+**NAMED HYPOTHESES.** None new. §4 uses `EntropyFirstLaw.ModularLedger`.
+
+**NOT SHOWN.** (i) `I_{k+1} ≤ I_k`, that an inside registration never creates correlation
+(COMPARISON: monotonicity of relative entropy under the partial trace, Lindblad–Uhlmann; the Bell
+witness shows a strict fall). (ii) That information the outside can extract about the inside is
+bounded by `I(in : out)` (COMPARISON: the Holevo bound). (iii) A derivation of `ticks_are_entropy`:
+the missing object is a channel that moves a subsystem from the outside into the inside together
+with the horizon record's state; `no_outside_count` shows the outside's count cannot include folds
+made inside, so such a channel must count only what crosses. (iv) That the KMS states of the
+infinite prime system at `β > 1` are the limits of the cuts' states, and their uniqueness for
+`β ≤ 1` (COMPARISON: Bost–Connes 1995, cited, not formalised).
+
+COMPARISON (formalisations of known results, no proof uses the citations): §1 is finite-dimensional
+Tomita–Takesaki/KMS for the Gibbs state of Julia's primon gas (Julia 1990, Spector 1990), whose
+modular flow is the Connes–Rovelli thermal time (1994); §2 is the Gibbs exponential family
+(`S = β⟨H⟩ + ln Z`, `dS = β d⟨H⟩`); §3 is no-signalling.
 -/
 
 namespace Unification.RegistrationCore.FoldThermo
@@ -16,6 +106,8 @@ namespace Unification.RegistrationCore.FoldThermo
 open MeasurementAsErasure Matrix Filter Unification.RegistrationCore.ModularFlow
   Unification.RegistrationCore.EntropyFirstLaw
 open scoped ComplexOrder Topology Kronecker
+
+set_option linter.unusedSectionVars false
 
 noncomputable section
 
@@ -82,7 +174,7 @@ theorem modHam_gibbs (E : ι → ℝ) (β : ℝ) :
   ext c d
   by_cases h : c = d
   · subst h; simp [ham, log_prob]; ring
-  · simp [ham, diagonal_apply, h]
+  · simp [ham, h]
 
 /-- `ρ_β^z = diag(p_β(c)^z)`. -/
 theorem modPow_gibbs (E : ι → ℝ) (β : ℝ) (z : ℂ) :
@@ -118,9 +210,10 @@ theorem oscFlow_eq_exp (E : ι → ℝ) (z : ℂ) (A : Matrix ι ι ℂ) :
     intro w
     rw [ham, ← diagonal_smul, Matrix.exp_diagonal]
     congr 1; funext c
-    simp [Pi.exp_def, Complex.exp_eq_exp_ℂ]
+    simp [Complex.exp_eq_exp_ℂ]
   rw [hexp, hexp, oscFlow, phase, phase]
-  congr 3 <;> funext c <;> congr 1 <;> ring
+  congr 3
+  funext c; congr 1; ring
 
 /-- **THEOREM** (the record's own flow is the oscillators' flow at rate `β`). The modular flow
 of `ρ_β` at parameter `τ` (`ModularFlow.recordFlow`, built from the state alone) is the
@@ -160,7 +253,7 @@ theorem ew_ne_of_diag_ne {ρ : DensityMatrix ι} {c d : ι} (h : ρ.mat c c ≠ 
 theorem prob_ne (E : ι → ℝ) {β : ℝ} (hβ : β ≠ 0) {c d : ι} (hE : E c ≠ E d) :
     prob E β c ≠ prob E β d := by
   intro h
-  rw [prob, prob, div_left_inj' (partition_pos E β).ne', weight, weight] at h
+  rw [prob, prob, div_left_inj₀ (partition_pos E β).ne', weight, weight] at h
   have := Real.exp_injective h
   exact hE (mul_left_cancel₀ (neg_ne_zero.mpr hβ) this)
 
@@ -379,6 +472,43 @@ theorem groundWeight_bounded_iff {β : ℝ} (hβ : 0 < β) :
     refine inv_anti₀ hpos ?_
     exact ge_of_tendsto (gasPartition_hasProd h1) (Filter.eventually_atTop.mpr ⟨S, fun t ht =>
       prod_mono_of_one_le' (fun p => (modePartition_gt_one hβ p).le) ht⟩)
+
+/-- A prime cut with at least one prime and occupation up to at least `1` distinguishes energies. -/
+theorem cutEnergy_nonconst {S : Finset Nat.Primes} {N : ℕ} (hS : S.Nonempty) (hN : 1 ≤ N) :
+    ∃ c d : Config S N, cutEnergy S N c ≠ cutEnergy S N d := by
+  obtain ⟨p0, hp0⟩ := hS
+  let d : Config S N := fun p => if p = ⟨p0, hp0⟩ then ⟨1, by omega⟩ else 0
+  refine ⟨fun _ => 0, d, ?_⟩
+  have h1 : cutEnergy S N (fun _ => 0) = 0 := by simp [cutEnergy]
+  have h2 : cutEnergy S N d = modeEnergy p0 := by
+    rw [cutEnergy, Finset.sum_eq_single ⟨p0, hp0⟩]
+    · simp [d]
+    · intro p _ hp; simp [d, hp]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  rw [h1, h2]
+  exact (modeEnergy_pos p0).ne
+
+/-- **THEOREM** (fold premise 2 and section T as one statement). For a prime cut (`S` nonempty,
+occupations up to `N ≥ 1`) at `β ≠ 0`:
+1. the record's own flow (the modular flow of its state, `recordFlow`) is the oscillators'
+   reversible flow at parameter `β τ`;
+2. the record's state is KMS in the oscillators' parameter at imaginary `iθ` exactly when `θ = β`:
+   the fold's inverse temperature is the imaginary period of the record's own time;
+3. letting the cut grow (`N → ∞`, then all primes), the cuts' weights stay bounded below exactly
+   when the whole splits into independent prime oscillators (`CondensationAxis.splits_iff`): for
+   `β > 0`, exactly when `β > 1`. -/
+theorem fold_is_temperature {S : Finset Nat.Primes} {N : ℕ} (hS : S.Nonempty) (hN : 1 ≤ N)
+    {β : ℝ} (hβ : β ≠ 0) :
+    (∀ (τ : ℂ) (A : Matrix (Config S N) (Config S N) ℂ),
+        recordFlow (gibbs (cutEnergy S N) β) τ A = oscFlow (cutEnergy S N) (β * τ) A) ∧
+      (∀ θ : ℝ, (∀ A B : Matrix (Config S N) (Config S N) ℂ,
+          ((gibbs (cutEnergy S N) β).mat * A *
+            oscFlow (cutEnergy S N) ((θ : ℂ) * Complex.I) B).trace =
+          ((gibbs (cutEnergy S N) β).mat * B * A).trace) ↔ θ = β) ∧
+      (0 < β → ((∃ m > 0, ∀ S' : Finset Nat.Primes, m ≤ groundWeight S' β) ↔
+        ((∀ p, Summable (occupation β p)) ∧ Multipliable (modePartition β)))) :=
+  ⟨recordFlow_gibbs _ β, kms_period_iff _ hβ (cutEnergy_nonconst hS hN),
+    fun h0 => (groundWeight_bounded_iff h0).trans (splits_iff β).symm⟩
 
 end PrimeCut
 
@@ -614,7 +744,6 @@ theorem trSys_kraus (K : KrausFamily ι β) (X : Matrix (ι × M) (ι × M) ℂ)
   simp_rw [conjTranspose_kronecker, conjTranspose_one, trSys_kron_conj]
   rw [← trSys_sum, ← Finset.sum_mul, ← kron_one_sum, K.complete, trSys_one_kron_mul]
 
-omit [Fintype β] [DecidableEq β] in
 /-- **THEOREM** (outside-blind, at every step). Along any inside history (unitaries and
 registrations inside, `EntangledHistory`), every function of the outside's state takes the same
 value at every step. -/
@@ -622,7 +751,6 @@ theorem outside_blind {α : Type*} (E : EntangledHistory ι M β) (f : DensityMa
     (k : ℕ) : f (memMarginal (E.joint.state k)) = f (memMarginal E.ω) := by
   rw [E.memMarginal_state]
 
-omit [Fintype β] [DecidableEq β] in
 /-- **THEOREM** (inside-defined: the entropy a fold produces is a function of the inside's own
 state). For any inside history, the entropy the inside's state gains at step `k` is the relative
 entropy `D(ρ'_k ‖ P_k ρ'_k)` of the inside's own state `ρ'_k` (after the step's unitary) from its
@@ -632,17 +760,16 @@ theorem inside_cost (E : EntangledHistory ι M β) (k : ℕ) :
     vonNeumannEntropy (sysMarginal (E.joint.state (k + 1))) -
         vonNeumannEntropy (sysMarginal (E.joint.state k)) =
       quantumRelEnt (E.sys.pre k) (pinchDensity (E.blk k) (E.sys.pre k)) := by
-  rw [E.sysMarginal_state, E.sysMarginal_state, QuantumHistory.state_succ,
-    ← vonNeumann_pinch_sub_eq_relEnt]
-  congr 1
-  exact (vonNeumann_unitaryConj (E.unitary k) (E.sys.state k)).symm
+  have hpre : vonNeumannEntropy (E.sys.pre k) = vonNeumannEntropy (E.sys.state k) :=
+    vonNeumann_unitaryConj (E.unitary k) (E.sys.state k)
+  rw [E.sysMarginal_state, E.sysMarginal_state, QuantumHistory.state_succ, ← hpre]
+  exact vonNeumann_pinch_sub_eq_relEnt _ _
 
 /-- The mutual information `I(in : out) = S(in) + S(out) − S(whole)` at step `k`. -/
 def mutualInfo (E : EntangledHistory ι M β) (k : ℕ) : ℝ :=
   vonNeumannEntropy (sysMarginal (E.joint.state k)) +
     vonNeumannEntropy (memMarginal (E.joint.state k)) - vonNeumannEntropy (E.joint.state k)
 
-omit [Fintype β] [DecidableEq β] in
 /-- **THEOREM** (what the outside can see: the change of correlation, exactly). At every step of an
 inside history, `I_{k+1} − I_k = D(ρ'_in ‖ P ρ'_in) − D(ω'_k ‖ (P ⊗ 1) ω'_k)`: the inside's own
 entropy production less the whole's. The outside's state does not change; only the correlation
@@ -654,9 +781,10 @@ theorem mutualInfo_step (E : EntangledHistory ι M β) (k : ℕ) :
   have hin := inside_cost E k
   have hj : vonNeumannEntropy (E.joint.state (k + 1)) - vonNeumannEntropy (E.joint.state k) =
       quantumRelEnt (E.joint.pre k) (pinchDensity (E.joint.blk k) (E.joint.pre k)) := by
-    rw [QuantumHistory.state_succ, ← vonNeumann_pinch_sub_eq_relEnt]
-    congr 1
-    exact (vonNeumann_unitaryConj (E.joint.unitary k) (E.joint.state k)).symm
+    have hpre : vonNeumannEntropy (E.joint.pre k) = vonNeumannEntropy (E.joint.state k) :=
+      vonNeumann_unitaryConj (E.joint.unitary k) (E.joint.state k)
+    rw [QuantumHistory.state_succ, ← hpre]
+    exact vonNeumann_pinch_sub_eq_relEnt _ _
   have hm : vonNeumannEntropy (memMarginal (E.joint.state (k + 1))) =
       vonNeumannEntropy (memMarginal (E.joint.state k)) := by
     rw [E.memMarginal_state, E.memMarginal_state]
@@ -861,6 +989,104 @@ theorem no_outside_count (τ : DensityMatrix M) :
 
 end Inside
 
+/-! ## §4. The horizon: where an inside quantity is counted outside -/
+
+section Horizon
+
+open Unification.RegistrationCore.HorizonPencil
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ρ : DensityMatrix ι} {Mb : ModularIsBoost ρ}
+  {J : Type*} {S : Finset J} {r τ₀ q : ℝ} {E s : J → ℝ}
+
+/-- **THEOREM** (the horizon ledger in the record's own terms). Under the ledger's NAMED HYPOTHESIS
+`ModularLedger.ticks_are_entropy` (the outside's lost ticks for emitter `i` are the bits the
+horizon record's state gains from its crossing), the outside's count, in nats, is the record's own
+modular energy gained less the relative entropy of the new state from the old:
+`ln 2 · lost_i = (⟨K_ρ⟩_{σ_i} − ⟨K_ρ⟩_ρ) − D(σ_i ‖ ρ)`. The outside's count equals the inside's
+saturated count only when the crossing leaves the record's state unchanged
+(`ModularLedger.energyIsTickCost_iff_unchanged`). -/
+theorem lost_eq_inside_first_law (L : ModularLedger Mb S r τ₀ q E s) {i : J} (hi : i ∈ S) :
+    Real.log 2 * lostTicksAt r τ₀ q (s i) =
+      (modEnergy ρ (L.after i) - modEnergy ρ ρ) - quantumRelEnt (L.after i) ρ := by
+  have hl : Real.log 2 ≠ 0 := (Real.log_pos one_lt_two).ne'
+  rw [L.ticks_are_entropy i hi, mul_div_cancel₀ _ hl, first_law]
+
+end Horizon
+
 end
 
 end Unification.RegistrationCore.FoldThermo
+
+#print axioms Unification.RegistrationCore.FoldThermo.weight_pos
+#print axioms Unification.RegistrationCore.FoldThermo.partition_pos
+#print axioms Unification.RegistrationCore.FoldThermo.prob_pos
+#print axioms Unification.RegistrationCore.FoldThermo.sum_prob
+#print axioms Unification.RegistrationCore.FoldThermo.gibbs_faithful
+#print axioms Unification.RegistrationCore.FoldThermo.spec_gibbs
+#print axioms Unification.RegistrationCore.FoldThermo.log_prob
+#print axioms Unification.RegistrationCore.FoldThermo.modHam_gibbs
+#print axioms Unification.RegistrationCore.FoldThermo.modPow_gibbs
+#print axioms Unification.RegistrationCore.FoldThermo.oscFlow_apply
+#print axioms Unification.RegistrationCore.FoldThermo.oscFlow_eq_exp
+#print axioms Unification.RegistrationCore.FoldThermo.recordFlow_gibbs
+#print axioms Unification.RegistrationCore.FoldThermo.kms_gibbs
+#print axioms Unification.RegistrationCore.FoldThermo.ew_ne_of_diag_ne
+#print axioms Unification.RegistrationCore.FoldThermo.prob_ne
+#print axioms Unification.RegistrationCore.FoldThermo.kms_period_iff
+#print axioms Unification.RegistrationCore.FoldThermo.fold_mul_flow
+#print axioms Unification.RegistrationCore.FoldThermo.cpartition_ofReal
+#print axioms Unification.RegistrationCore.FoldThermo.cpartition_eq
+#print axioms Unification.RegistrationCore.FoldThermo.cutEnergy_eq_log_level
+#print axioms Unification.RegistrationCore.FoldThermo.truncMode_pos
+#print axioms Unification.RegistrationCore.FoldThermo.weight_cut
+#print axioms Unification.RegistrationCore.FoldThermo.partition_cut
+#print axioms Unification.RegistrationCore.FoldThermo.prob_cut
+#print axioms Unification.RegistrationCore.FoldThermo.cpartition_cut
+#print axioms Unification.RegistrationCore.FoldThermo.cweight_mode
+#print axioms Unification.RegistrationCore.FoldThermo.phase_cut
+#print axioms Unification.RegistrationCore.FoldThermo.prob_cut_ground
+#print axioms Unification.RegistrationCore.FoldThermo.truncMode_tendsto
+#print axioms Unification.RegistrationCore.FoldThermo.partition_cut_tendsto
+#print axioms Unification.RegistrationCore.FoldThermo.prod_mono_of_one_le'
+#print axioms Unification.RegistrationCore.FoldThermo.groundWeight_bounded_iff
+#print axioms Unification.RegistrationCore.FoldThermo.cutEnergy_nonconst
+#print axioms Unification.RegistrationCore.FoldThermo.fold_is_temperature
+#print axioms Unification.RegistrationCore.FoldThermo.modEnergy_gibbs
+#print axioms Unification.RegistrationCore.FoldThermo.first_law_gibbs
+#print axioms Unification.RegistrationCore.FoldThermo.energy_gibbs
+#print axioms Unification.RegistrationCore.FoldThermo.entropy_gibbs
+#print axioms Unification.RegistrationCore.FoldThermo.info_eq_relEnt
+#print axioms Unification.RegistrationCore.FoldThermo.info_eq_locked
+#print axioms Unification.RegistrationCore.FoldThermo.info_bits
+#print axioms Unification.RegistrationCore.FoldThermo.info_le_locked
+#print axioms Unification.RegistrationCore.FoldThermo.prob_of_const
+#print axioms Unification.RegistrationCore.FoldThermo.gibbs_eq_unfolded_iff
+#print axioms Unification.RegistrationCore.FoldThermo.info_eq_zero_iff
+#print axioms Unification.RegistrationCore.FoldThermo.varE_eq
+#print axioms Unification.RegistrationCore.FoldThermo.varE_nonneg
+#print axioms Unification.RegistrationCore.FoldThermo.hasDerivAt_weight
+#print axioms Unification.RegistrationCore.FoldThermo.hasDerivAt_partition
+#print axioms Unification.RegistrationCore.FoldThermo.meanE_eq
+#print axioms Unification.RegistrationCore.FoldThermo.hasDerivAt_meanE
+#print axioms Unification.RegistrationCore.FoldThermo.hasDerivAt_entropy
+#print axioms Unification.RegistrationCore.FoldThermo.hasDerivAt_info_locked
+#print axioms Unification.RegistrationCore.FoldThermo.trSys_kraus
+#print axioms Unification.RegistrationCore.FoldThermo.outside_blind
+#print axioms Unification.RegistrationCore.FoldThermo.inside_cost
+#print axioms Unification.RegistrationCore.FoldThermo.mutualInfo_step
+#print axioms Unification.RegistrationCore.FoldThermo.bell_fold_only_in_correlation
+#print axioms Unification.RegistrationCore.FoldThermo.memMarginal_kron
+#print axioms Unification.RegistrationCore.FoldThermo.sysMarginal_kron
+#print axioms Unification.RegistrationCore.FoldThermo.pinch_unit
+#print axioms Unification.RegistrationCore.FoldThermo.registering_inside_one
+#print axioms Unification.RegistrationCore.FoldThermo.idle_inside
+#print axioms Unification.RegistrationCore.FoldThermo.vonNeumann_plus
+#print axioms Unification.RegistrationCore.FoldThermo.diagDist_plus
+#print axioms Unification.RegistrationCore.FoldThermo.log_card_bool
+#print axioms Unification.RegistrationCore.FoldThermo.bathOf_start
+#print axioms Unification.RegistrationCore.FoldThermo.qubitOf_start
+#print axioms Unification.RegistrationCore.FoldThermo.registering_bath_one
+#print axioms Unification.RegistrationCore.FoldThermo.registering_qubit_one
+#print axioms Unification.RegistrationCore.FoldThermo.two_wholes
+#print axioms Unification.RegistrationCore.FoldThermo.no_outside_count
+#print axioms Unification.RegistrationCore.FoldThermo.lost_eq_inside_first_law
