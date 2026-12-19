@@ -308,6 +308,7 @@ import Unification.RegistrationHeat.LinkMetricField
 import Unification.RegistrationHeat.AlignmentThreshold
 import Unification.RegistrationHeat.AlignmentDensity
 import Unification.RegistrationHeat.FoldThermo
+import Unification.RegistrationHeat.LostCapacity
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw

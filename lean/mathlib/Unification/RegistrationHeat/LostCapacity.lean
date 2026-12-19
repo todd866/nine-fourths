@@ -38,20 +38,23 @@ most `E`.
 * `quantumCapacity_of_not_canTakeHeat`: if no state takes heat from `ρ` (the maximally mixed
   reference, for example) the capacity is `0`.
 * `capacity_sub_qBits`: the capacity of a crossing's heat less the bits the cut's own state gains
-  is exactly `D(σ ‖ ρ)/ln 2`.
+  is exactly `D(σ ‖ ρ)/ln 2`; `quantumCapacity_eq_lostCapacity`: the two ledgers' capacities agree;
+  `qHeat_boost`: under `ModularIsBoost` at `T_U` the heat is `κ` times the boost charge gained.
 
 **§3. The capacity ledger at a horizon.** `capacityBits H k`: the lost capacity of `δQ(k)` at
 `T_U` (`k_B = 1`).
 * `capacity_heat_law_iff`: `δQ = T_U ln 2 · bits` holds exactly where `δQ ≥ 0` (`NullEnergy`). With
   it: `capacity_heat_law`, `toPencilRegistration`, `einstein_of_capacity_area`.
-* `capacity_tick_cost`, `energyIsTickCost_capacity`, `capacity_lostHeat_eq_boostFlux`: section N's
-  `EnergyIsTickCost` is a theorem of the ledger (the capacity per unit label of a crossing of
-  energy `e` is `κ e / (T ln 2)`).
+* `capacity_tick_cost`, `energyIsTickCost_capacity`, `lostTicks_capacity`,
+  `capacity_lostHeat_eq_boostFlux`: section N's `EnergyIsTickCost` is a theorem of the ledger (the
+  capacity per unit label of a crossing of energy `e` is `κ e / (T ln 2)`);
+  `energyIsTickCost_iff_capacity`: on the old ledger it says that each emitter's own lost ticks
+  are the outside's lost capacity; `capacity_boostFlux`: additive over crossings.
 * Light: `capacity_of_stream` (the count of a stream is `(2π/(ħ ln 2)) c N e (ℓ·k)²`, with no
   absorber anywhere), `capacity_eq_absorbers_iff` (it agrees with section N's absorbers' ledger
   exactly when `f = 1`), `capacity_area_law_iff` (the area law reads section N's
-  `area_law_iff_fraction` at `f = 1`), `capacity_unabsorbed_pos` (light the old ledger left at
-  zero is charged).
+  `area_law_iff_fraction` at `f = 1`; `capacity_area_law_iff_absorbed`), `capacity_unabsorbed_pos`
+  (light the old ledger left at zero is charged).
 
 **§4. Einstein's equation on the capacity ledger.**
 * `einstein_iff_capacity_area`: with `NullEnergy` at every point, Einstein's equation with
@@ -60,6 +63,8 @@ most `E`.
   record (`NoInterior`) holding one entry per whole bit of lost capacity, the area statement
   `LinksAreCapacity` (`|δA − a · links gained| < a`) gives the exact `capacity = δA / a`, hence
   Einstein's equation.
+* `capacity_area_vs_entropy`: an area statement for the lost capacity and one for the cut's own
+  entropy gain differ by exactly `D(σ ‖ ρ)/ln 2` bits.
 
 **§5. The speed limit.** `rateBits`: records that pay at least `π ħ ν / 2` per registration (the
 summed form of `speedLimit_energy_ge` at rate `ν`). `rateCapacity_eq`: their supremum is
@@ -316,7 +321,7 @@ theorem qBits_le {kB T : ℝ} (hk : 0 < kB) (hT : 0 < T) {ρ : DensityMatrix ι}
   have hl := Real.log_pos one_lt_two
   linarith [div_nonneg this hl.le]
 
-/-- **THEOREM**. With equality exactly when the crossing leaves the state unchanged. -/
+/-- **THEOREM**. Strictly fewer whenever the crossing changes the state. -/
 theorem qBits_lt {kB T : ℝ} (hk : 0 < kB) (hT : 0 < T) {ρ : DensityMatrix ι} (hf : Faithful ρ)
     {σ : DensityMatrix ι} (hσ : σ ≠ ρ) : qBits ρ σ < qHeat kB T ρ σ / floorPrice kB T := by
   rw [qBits_eq hk hT]
@@ -502,6 +507,564 @@ theorem qHeat_boost {ρ : DensityMatrix ι} (M : ModularIsBoost ρ) {T : ℝ}
 
 end Quantum
 
+/-! ## §3. The capacity ledger at a horizon -/
+
+section Horizon
+
+open Jacobson HorizonPencil RadiationHorizon BoundaryRecord
+
+variable {d : ℕ}
+
+/-- **The capacity ledger.** The horizon's count of what crosses the pencil of `k`: the lost
+capacity of the energy that crosses, `δQ(k)`, at the horizon's temperature `T_U` (`k_B = 1`).
+Nothing in it is registered by the horizon, by the crossing pattern or by an absorber. -/
+def capacityBits (H : HorizonGeometry d) (k : Fin d → ℝ) : ℝ := lostCapacity 1 H.TU (H.deltaQ k)
+
+theorem capacityBits_eq_max (H : HorizonGeometry d) (k : Fin d → ℝ) :
+    capacityBits H k = max (H.deltaQ k) 0 / (H.TU * Real.log 2) := by
+  rw [capacityBits, lostCapacity_eq_max one_pos (horizon_TU_pos H), floorPrice, one_mul]
+
+theorem capacityBits_nonneg (H : HorizonGeometry d) (k : Fin d → ℝ) : 0 ≤ capacityBits H k :=
+  lostCapacity_nonneg one_pos (horizon_TU_pos H) _
+
+/-- **THEOREM**. On a null generator `δQ ≥ 0` is the null energy condition. -/
+theorem deltaQ_nonneg_iff (H : HorizonGeometry d) {k : Fin d → ℝ} (hk : IsNull k) :
+    0 ≤ H.deltaQ k ↔ NullEnergy H k := by
+  rw [H.heat_flux k hk, NullEnergy]
+  exact mul_nonneg_iff_of_pos_left (mul_pos H.κ_pos H.c_pos)
+
+/-- **THEOREM** (the heat law of the capacity ledger, exactly where it can hold). On a null
+generator, `δQ = T_U ln 2 · bits` holds exactly when `δQ ≥ 0`. Where `δQ < 0` (emission) the
+capacity is `0`: a supremum of bits cannot be negative. -/
+theorem capacity_heat_law_iff (H : HorizonGeometry d) (k : Fin d → ℝ) :
+    H.deltaQ k = H.TU * (Real.log 2 * capacityBits H k) ↔ 0 ≤ H.deltaQ k := by
+  have hT := horizon_TU_pos H
+  have hl := Real.log_pos one_lt_two
+  rw [capacityBits_eq_max]
+  rcases le_or_gt 0 (H.deltaQ k) with h | h
+  · rw [max_eq_left h]; simp only [h, iff_true]; field_simp
+  · rw [max_eq_right h.le, zero_div, mul_zero, mul_zero]
+    simp only [not_le.2 h, iff_false]; exact h.ne
+
+/-- **THEOREM** (`flux_is_lost_heat` on the capacity ledger, exact). Under the null energy
+condition the flux is the floor heat of the lost capacity. -/
+theorem capacity_heat_law (H : HorizonGeometry d) {k : Fin d → ℝ} (hk : IsNull k)
+    (hN : NullEnergy H k) : H.deltaQ k = H.TU * (Real.log 2 * capacityBits H k) :=
+  (capacity_heat_law_iff H k).2 ((deltaQ_nonneg_iff H hk).2 hN)
+
+/-- **CONSTRUCTION**. Under the null energy condition on every null generator, the capacity
+ledger with an area law is a `PencilRegistration`: its heat law is a theorem. -/
+def toPencilRegistration (H : HorizonGeometry d) (hN : ∀ k, IsNull k → NullEnergy H k)
+    (area : ∀ k, IsNull k → Real.log 2 * capacityBits H k = H.η * H.deltaA k) :
+    PencilRegistration H where
+  bits := capacityBits H
+  heat_law k hk := capacity_heat_law H hk (hN k hk)
+  area_law := area
+
+/-- **THEOREM** (Einstein at a point, capacity ledger). `d ≥ 3`, the null energy condition and the
+area law for the lost capacity. -/
+theorem einstein_of_capacity_area (hd : 3 ≤ d) (H : HorizonGeometry d)
+    (hN : ∀ k, IsNull k → NullEnergy H k)
+    (area : ∀ k, IsNull k → Real.log 2 * capacityBits H k = H.η * H.deltaA k) :
+    ∃! f : ℝ, couplingConstant H.ħ H.η • H.T = H.R + f • minkowskiMatrix d :=
+  einstein_of_registration hd (toPencilRegistration H hN area)
+
+/-! ### `EnergyIsTickCost` and the boost flux -/
+
+/-- The lost capacity per unit label of a crossing of energy `e` (boost energy `κ e`). -/
+def capRate (κ T e : ℝ) : ℝ := lostCapacity 1 T (κ * e)
+
+theorem capRate_eq {κ T e : ℝ} (hκ : 0 < κ) (hT : 0 < T) (he : 0 ≤ e) :
+    capRate κ T e = κ * e / (T * Real.log 2) := by
+  rw [capRate, lostCapacity_eq one_pos hT (mul_nonneg hκ.le he), floorPrice, one_mul]
+
+/-- **THEOREM** (the tick cost). `κ e = T ln 2 · capRate`: each unit label of lost capacity is paid
+at the floor. -/
+theorem capacity_tick_cost {κ T e : ℝ} (hκ : 0 < κ) (hT : 0 < T) (he : 0 ≤ e) :
+    κ * e = T * Real.log 2 * capRate κ T e := by
+  rw [capRate_eq hκ hT he]
+  have := Real.log_pos one_lt_two
+  field_simp
+
+/-- **THEOREM** (`EnergyIsTickCost` on the capacity ledger). For crossings of one energy
+`E₀ ≥ 0` (the form `EnergyIsTickCost` states), the ledger's rate satisfies it, with `τ₀ = 1`. -/
+theorem energyIsTickCost_capacity {ι : Type*} (S : Finset ι) {κ T E₀ : ℝ} (hκ : 0 < κ)
+    (hT : 0 < T) (hE₀ : 0 ≤ E₀) :
+    EnergyIsTickCost S κ T (capRate κ T E₀) 1 (fun _ => E₀) := fun _ _ => by
+  rw [div_one]; exact capacity_tick_cost hκ hT hE₀
+
+/-- **THEOREM**. Its lost ticks after a crossing at label `s` on a pencil ending at `q ≥ s` are the
+lost capacity of the crossing's boost energy `κ E₀ (q − s)`. -/
+theorem lostTicks_capacity {κ T E₀ q s : ℝ} (hκ : 0 < κ) (hT : 0 < T) (hE₀ : 0 ≤ E₀)
+    (hqs : s ≤ q) : lostTicksAt (capRate κ T E₀) 1 q s = lostCapacity 1 T (κ * E₀ * (q - s)) := by
+  rw [lostTicksAt, capRate_eq hκ hT hE₀,
+    lostCapacity_eq one_pos hT (mul_nonneg (mul_nonneg hκ.le hE₀) (sub_nonneg.2 hqs)), floorPrice]
+  ring
+
+/-- **THEOREM**. Summed, the floor heat of the lost capacity is the boost flux. -/
+theorem capacity_lostHeat_eq_boostFlux {ι : Type*} (S : Finset ι) {κ T E₀ : ℝ} (hκ : 0 < κ)
+    (hT : 0 < T) (hE₀ : 0 ≤ E₀) (s : ι → ℝ) (q : ℝ) :
+    ∑ i ∈ S, T * Real.log 2 * lostTicksAt (capRate κ T E₀) 1 q (s i) =
+      boostFlux S κ (fun _ => E₀) s q :=
+  lostTicks_eq_boost (energyIsTickCost_capacity S hκ hT hE₀) s q
+
+/-- **THEOREM** (additive over crossings). For crossings of any energies with nonnegative boost
+energy, the lost capacity of the boost flux is the sum of the crossings' lost capacities. -/
+theorem capacity_boostFlux {ι : Type*} (S : Finset ι) {κ T : ℝ} (hT : 0 < T) (E s : ι → ℝ)
+    (q : ℝ) (h : ∀ i ∈ S, 0 ≤ κ * E i * (q - s i)) :
+    lostCapacity 1 T (boostFlux S κ E s q) = ∑ i ∈ S, lostCapacity 1 T (κ * E i * (q - s i)) :=
+  lostCapacity_sum S one_pos hT _ h
+
+/-- **THEOREM** (the old ledger's hypothesis, read). At `T = ħκ/2π`, for crossings with
+`E i (q − s i) ≥ 0` and `q ≠ s i`, `EnergyIsTickCost` holds exactly when each emitter's own lost
+ticks equal the outside's lost capacity of its boost energy. -/
+theorem energyIsTickCost_iff_capacity {ι : Type*} {S : Finset ι} {ħ κ T r τ₀ q : ℝ} (hħ : 0 < ħ)
+    (hκ : 0 < κ) (hT : T = ħ * κ / (2 * Real.pi)) (E s : ι → ℝ) (hw : ∀ i ∈ S, q - s i ≠ 0)
+    (hK : ∀ i ∈ S, 0 ≤ E i * (q - s i)) :
+    EnergyIsTickCost S κ T r τ₀ E ↔
+      ∀ i ∈ S, lostTicksAt r τ₀ q (s i) = lostCapacity 1 T (κ * (E i * (q - s i))) := by
+  have hTpos : 0 < T := by rw [hT]; positivity
+  rw [energyIsTickCost_iff_bits hħ hκ hT E s hw]
+  refine forall₂_congr fun i hi => ?_
+  rw [lostCapacity_eq one_pos hTpos (mul_nonneg hκ.le (hK i hi)), floorPrice, one_mul,
+    unruh_floor_bits hħ hκ hT]
+
+/-! ### Light: charged in full -/
+
+theorem capacityBits_of_nonneg (H : HorizonGeometry d) {k : Fin d → ℝ} (h : 0 ≤ H.deltaQ k) :
+    capacityBits H k = H.deltaQ k / (H.TU * Real.log 2) := by
+  rw [capacityBits_eq_max, max_eq_left h]
+
+/-- **THEOREM** (the count of a stream). For a stream of nonnegative density, the capacity ledger
+counts `(2π/(ħ ln 2)) c · N e (ℓ·k)²` on every null generator: it contains no fraction absorbed, no
+absorber and no clock of the patterns. -/
+theorem capacity_of_stream {H : HorizonGeometry d} (P : StreamPencils H) {k : Fin d → ℝ}
+    (hk : IsNull k) (hNe : 0 ≤ P.N * P.e) :
+    capacityBits H k = 2 * Real.pi / (H.ħ * Real.log 2) * H.c * (P.N * P.e * (P.ℓ ⬝ᵥ k) ^ 2) := by
+  have hQ : H.deltaQ k = H.κ * H.c * (P.N * P.e * (P.ℓ ⬝ᵥ k) ^ 2) := by
+    rw [H.heat_flux k hk, P.null_stress]
+  have h0 : 0 ≤ H.deltaQ k := by
+    rw [hQ]; exact mul_nonneg (mul_pos H.κ_pos H.c_pos).le (mul_nonneg hNe (sq_nonneg _))
+  rw [capacityBits_of_nonneg H h0, hQ, H.unruh_temp]
+  have := H.κ_pos.ne'; have := H.ħ_pos.ne'; have := Real.pi_pos.ne'
+  have := (Real.log_pos one_lt_two).ne'
+  field_simp
+
+/-- **THEOREM** (unabsorbed light is charged). Where section N's ledger of the patterns' own
+registrations gives light nothing (`r = 0`, count `0`), the capacity ledger counts every crossing
+with positive stress. -/
+theorem capacity_unabsorbed_pos {H : HorizonGeometry d} (P : StreamPencils H)
+    (hr : ∀ k, P.r k = 0) {k : Fin d → ℝ} (hk : IsNull k) (hNe : 0 ≤ P.N * P.e)
+    (hpos : 0 < P.N * P.e * (P.ℓ ⬝ᵥ k) ^ 2) :
+    P.bits k = 0 ∧ 0 < capacityBits H k := by
+  refine ⟨P.unabsorbed_bits_zero hr k, ?_⟩
+  rw [capacity_of_stream P hk hNe]
+  have := H.ħ_pos; have := H.c_pos; have := Real.pi_pos; have := Real.log_pos one_lt_two
+  positivity
+
+/-- **THEOREM** (against the absorbers' ledger). On a null generator with nonzero stress and the
+null energy condition, the capacity ledger and section N's absorbers' ledger count the same
+exactly when every crossing pattern is absorbed beyond the cut, `f = 1`. -/
+theorem capacity_eq_absorbers_iff {H : HorizonGeometry d} {P : StreamPencils H} (A : Absorbers P)
+    {k : Fin d → ℝ} (hk : IsNull k) (hT : P.N * P.e * (P.ℓ ⬝ᵥ k) ^ 2 ≠ 0)
+    (hN : NullEnergy H k) : capacityBits H k = P.bits k ↔ A.AbsorbedBeyond := by
+  rw [← A.flux_iff_absorbed hk hT, capacity_heat_law H hk hN]
+  have hTU := horizon_TU_pos H
+  have hl := Real.log_pos one_lt_two
+  constructor
+  · intro h; rw [h]
+  · intro h
+    have := mul_left_cancel₀ (mul_pos hTU hl).ne' (by linarith : H.TU * Real.log 2 * capacityBits H k =
+      H.TU * Real.log 2 * P.bits k)
+    exact this
+
+/-- **THEOREM** (what the capacity ledger sources). Under the null energy condition the area law
+`bits = σ δA` for the capacity ledger reads `(2π/(ħ ln 2)) k·T k = σ k·R k`: section N's
+`area_law_iff_fraction` at `f = 1`. -/
+theorem capacity_area_law_iff (H : HorizonGeometry d) (σ : ℝ) {k : Fin d → ℝ} (hk : IsNull k)
+    (hN : NullEnergy H k) :
+    capacityBits H k = σ * H.deltaA k ↔
+      1 * (2 * Real.pi / (H.ħ * Real.log 2)) * (k ⬝ᵥ (H.T *ᵥ k)) = σ * (k ⬝ᵥ (H.R *ᵥ k)) := by
+  rw [capacityBits_of_nonneg H ((deltaQ_nonneg_iff H hk).2 hN), H.heat_flux k hk, H.unruh_temp,
+    H.raychaudhuri_area k hk]
+  have hκ := H.κ_pos.ne'; have hc := H.c_pos.ne'; have hħ := H.ħ_pos.ne'
+  have hpi := Real.pi_pos.ne'; have hl := (Real.log_pos one_lt_two).ne'
+  have e : H.κ * H.c * (k ⬝ᵥ (H.T *ᵥ k)) / (H.ħ * H.κ / (2 * Real.pi) * Real.log 2) =
+      H.c * (1 * (2 * Real.pi / (H.ħ * Real.log 2)) * (k ⬝ᵥ (H.T *ᵥ k))) := by
+    field_simp
+  rw [e, show σ * (H.c * (k ⬝ᵥ (H.R *ᵥ k))) = H.c * (σ * (k ⬝ᵥ (H.R *ᵥ k))) by ring]
+  exact ⟨fun h => mul_left_cancel₀ hc h, fun h => by rw [h]⟩
+
+/-- **THEOREM**. With absorbers at `f = 1`, the capacity ledger's area law and the absorbers'
+ledger's area law are the same statement. -/
+theorem capacity_area_law_iff_absorbed {H : HorizonGeometry d} {P : StreamPencils H}
+    (A : Absorbers P) (hA : A.AbsorbedBeyond) (σ : ℝ) {k : Fin d → ℝ} (hk : IsNull k)
+    (hN : NullEnergy H k) :
+    capacityBits H k = σ * H.deltaA k ↔ P.bits k = σ * H.deltaA k := by
+  rw [capacity_area_law_iff H σ hk hN, A.area_law_iff_fraction σ hk, hA]
+
+/-! ## §4. Einstein's equation on the capacity ledger -/
+
+/-- **THEOREM** (Einstein ⇔ the area statement for the lost capacity). `d ≥ 3`; a region with
+`SpacetimeHorizonField`; the null energy condition at every point. Then Einstein's equation with
+coupling `2π/(ħ σ ln 2)` holds for some `Λ` exactly when, at every point and on every null
+generator, the lost capacity is `σ δA`. -/
+theorem einstein_iff_capacity_area {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    {σ : ℝ} (hσ : 0 < σ) (hN : ∀ x k, IsNull k → NullEnergy (F.horizon x) k) :
+    (∀ x k, IsNull k → capacityBits (F.horizon x) k = σ * (F.horizon x).deltaA k) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x := by
+  have key := clausius_iff_einstein hd (fieldWithEta F (σ * Real.log 2) (densityEta_pos hσ))
+  refine Iff.trans ?_ key
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun hk => ?_
+  change capacityBits (F.horizon x) k = σ * (F.horizon x).deltaA k ↔
+    (F.horizon x).deltaQ k = (F.horizon x).TU * (σ * Real.log 2) * (F.horizon x).deltaA k
+  rw [capacity_heat_law (F.horizon x) hk (hN x k hk)]
+  have hT := horizon_TU_pos (F.horizon x)
+  have hl := Real.log_pos one_lt_two
+  constructor
+  · intro h; rw [h]; ring
+  · intro h
+    apply mul_left_cancel₀ (mul_pos hT hl).ne'
+    linarith
+
+/-! ### Whole links -/
+
+/-- The boundary record on a horizon's pencils under the capacity ledger: on each generator
+`start k` links, and one entry per whole bit of the outside's lost capacity of what crossed, with
+**NAMED HYPOTHESIS** `NoInterior`. The entries are not registrations made by the horizon. -/
+structure CapacityBoundary (H : HorizonGeometry d) where
+  start : (Fin d → ℝ) → ℕ
+  O : Type
+  storage : ∀ k, Storage (Fin (start k) ⊕ Fin (wholeCapacity 1 H.TU (H.deltaQ k))) O
+  /-- **NAMED HYPOTHESIS** (`NoInterior`). -/
+  noInterior : ∀ k, (storage k).NoInterior
+
+namespace CapacityBoundary
+
+variable {H : HorizonGeometry d} (B : CapacityBoundary H)
+
+/-- Links gained over the pencil of `k`. -/
+def linkGain (k : Fin d → ℝ) : ℕ := (B.storage k).links - B.start k
+
+/-- **THEOREM**. The links gained are the whole bits of lost capacity. -/
+theorem linkGain_eq (k : Fin d → ℝ) : B.linkGain k = wholeCapacity 1 H.TU (H.deltaQ k) := by
+  simp [linkGain, (B.storage k).links_eq_card (B.noInterior k), Fintype.card_sum]
+
+/-- **CONSTRUCTION**. Every horizon carries one (one outside mode, one link per entry). -/
+def mk' (H : HorizonGeometry d) (s : (Fin d → ℝ) → ℕ) : CapacityBoundary H where
+  start := s
+  O := Unit
+  storage _ := ⟨fun _ => {()}, fun _ => ∅⟩
+  noInterior _ _ := ⟨by simp, rfl⟩
+
+end CapacityBoundary
+
+/-- **NAMED HYPOTHESIS** (`LinksAreCapacity`): on every null generator the horizon geometry's area
+change is `a ×` the links gained, to within one link's area. On this ledger the links gained are
+the whole bits of the outside's lost capacity (`linkGain_eq`), so this is "links cut = lost
+capacity". -/
+def LinksAreCapacity {H : HorizonGeometry d} (B : CapacityBoundary H) (a : ℝ) : Prop :=
+  ∀ k, IsNull k → |H.deltaA k - a * B.linkGain k| < a
+
+/-- **THEOREM**. Rescaling a null generator by `t ≠ 0` multiplies `δQ` by `t²`. -/
+theorem deltaQ_smul (H : HorizonGeometry d) {k : Fin d → ℝ} (hk : IsNull k) {t : ℝ}
+    (ht : t ≠ 0) : H.deltaQ (t • k) = t ^ 2 * H.deltaQ k := by
+  rw [H.heat_flux _ (deltaA_smul H hk ht).1, H.heat_flux k hk, Matrix.mulVec_smul,
+    smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+  ring
+
+/-- **THEOREM** (bounded ⇒ equal for quadratics). Two functions homogeneous of degree `2` along null
+rays that differ by less than `B` on every null generator are equal on every null generator. -/
+theorem quadratic_bounded_eq (H : HorizonGeometry d) (f g : (Fin d → ℝ) → ℝ)
+    (hf : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → f (t • k) = t ^ 2 * f k)
+    (hg : ∀ k, IsNull k → ∀ t : ℝ, t ≠ 0 → g (t • k) = t ^ 2 * g k) {B : ℝ}
+    (hB : ∀ k, IsNull k → |f k - g k| < B) : ∀ k, IsNull k → f k = g k := by
+  intro k hk
+  by_contra hne
+  have hpos : 0 < |f k - g k| := abs_pos.2 (sub_ne_zero.2 hne)
+  have hB0 : 0 < B := lt_of_le_of_lt (abs_nonneg _) (hB k hk)
+  set s : ℝ := B / |f k - g k| + 1
+  have hs : 0 < s := by positivity
+  set t := Real.sqrt s
+  have ht0 : t ≠ 0 := (Real.sqrt_pos.2 hs).ne'
+  have ht2 : t ^ 2 = s := Real.sq_sqrt hs.le
+  have h := hB (t • k) (deltaA_smul H hk ht0).1
+  rw [hf k hk t ht0, hg k hk t ht0, ← mul_sub, abs_mul, abs_of_nonneg (sq_nonneg t), ht2] at h
+  have : s * |f k - g k| = B + |f k - g k| := by
+    simp only [s]; field_simp
+  linarith
+
+/-- **THEOREM** (the exact area statement from whole links). Under the null energy condition and
+`LinksAreCapacity B a`, the lost capacity is exactly `δA / a` on every null generator. -/
+theorem capacity_area_of_links {H : HorizonGeometry d} (B : CapacityBoundary H) {a : ℝ}
+    (ha : 0 < a) (hN : ∀ k, IsNull k → NullEnergy H k) (hM : LinksAreCapacity B a) :
+    ∀ k, IsNull k → capacityBits H k = 1 / a * H.deltaA k := by
+  have hcap : ∀ k, IsNull k → capacityBits H k = H.deltaQ k / (H.TU * Real.log 2) := fun k hk =>
+    capacityBits_of_nonneg H ((deltaQ_nonneg_iff H hk).2 (hN k hk))
+  refine quadratic_bounded_eq H (capacityBits H) (fun k => 1 / a * H.deltaA k) ?_ ?_ (B := 2) ?_
+  · intro k hk t ht
+    rw [hcap _ (deltaA_smul H hk ht).1, hcap k hk, deltaQ_smul H hk ht]; ring
+  · intro k hk t ht
+    show 1 / a * H.deltaA (t • k) = t ^ 2 * (1 / a * H.deltaA k)
+    rw [(deltaA_smul H hk ht).2]; ring
+  · intro k hk
+    have h0 : 0 ≤ H.deltaQ k := (deltaQ_nonneg_iff H hk).2 (hN k hk)
+    have hw := B.linkGain_eq k
+    have hgap := wholeCapacity_gap one_pos (horizon_TU_pos H) h0
+    change (wholeCapacity 1 H.TU (H.deltaQ k) : ℝ) ≤ capacityBits H k ∧
+      capacityBits H k - wholeCapacity 1 H.TU (H.deltaQ k) < 1 at hgap
+    have hm := hM k hk
+    rw [hw] at hm
+    have e : H.deltaA k - a * (wholeCapacity 1 H.TU (H.deltaQ k) : ℝ) =
+        a * (1 / a * H.deltaA k - wholeCapacity 1 H.TU (H.deltaQ k)) := by
+      field_simp
+    rw [e, abs_mul, abs_of_pos ha] at hm
+    have hm' : |1 / a * H.deltaA k - wholeCapacity 1 H.TU (H.deltaQ k)| < 1 := by
+      by_contra hc; push Not at hc; nlinarith
+    rw [abs_lt] at hm' ⊢
+    constructor <;> linarith [hgap.1, hgap.2]
+
+/-- **THEOREM** (Einstein's equation on the capacity ledger, from whole links). `d ≥ 3`; a region
+with `SpacetimeHorizonField`; the null energy condition at every point; at every point a boundary
+record with `NoInterior` holding one entry per whole bit of lost capacity, and `LinksAreCapacity`
+at one area per link `a`. Then Einstein's equation holds with coupling `2π a/(ħ ln 2)`. No
+`flux_is_lost_heat`, `Reversible`, `EnergyIsTickCost`, `CrossedAreLost` or `FluxIsBoostEnergy`
+is assumed. -/
+theorem einstein_of_capacity_links {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (hN : ∀ x k, IsNull k → NullEnergy (F.horizon x) k) (B : ∀ x, CapacityBoundary (F.horizon x))
+    {a : ℝ} (ha : 0 < a) (hM : ∀ x, LinksAreCapacity (B x) a) :
+    ∃ Λ : ℝ, ∀ x : M,
+      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = couplingConstant F.ħ (1 / a * Real.log 2) • F.T x :=
+  (einstein_iff_capacity_area hd F (by positivity) hN).1 fun x =>
+    capacity_area_of_links (B x) ha (hN x) (hM x)
+
+/-- **THEOREM** (the first law of a cut against the area statement). If one crossing takes the
+cut's reference state `ρ` to `σ` and draws heat, the area statement for the lost capacity and the
+area statement for the cut's own entropy gain differ by exactly `D(σ ‖ ρ)/ln 2` bits. -/
+theorem capacity_area_vs_entropy {ι : Type*} [Fintype ι] [DecidableEq ι] {kB T : ℝ} (hk : 0 < kB)
+    (hT : 0 < T) (ρ σ : DensityMatrix ι) (h0 : 0 ≤ qHeat kB T ρ σ) {σA δA : ℝ}
+    (harea : lostCapacity kB T (qHeat kB T ρ σ) = σA * δA) :
+    σA * δA - qBits ρ σ = quantumRelEnt σ ρ / Real.log 2 := by
+  rw [← harea]; exact capacity_sub_qBits hk hT ρ σ h0
+
+end Horizon
+
+/-! ## §5. The speed limit: a rate against a count -/
+
+/-- The price of a registration at rate `ν`: the larger of Landauer's floor and the
+Margolus–Levitin floor `π ħ ν / 2` (`speedLimit_energy_ge`). -/
+def ratePrice (kB T ħ ν : ℝ) : ℝ := max (floorPrice kB T) (Real.pi * ħ * ν / 2)
+
+/-- The bits of heat-law records that register at rate `ν`: besides the heat law, each
+registration pays at least `π ħ ν / 2` (the summed form of `speedLimit_energy_ge`). -/
+def rateBits (kB T ħ ν E : ℝ) : Set ℝ :=
+  {N | ∃ (P : Type) (_ : Preorder P) (R : RegistrationHeat P) (p q : P),
+    R.kB = kB ∧ R.T = T ∧ p ≤ q ∧ R.heat q - R.heat p ≤ E ∧
+    Real.pi * ħ * ν / 2 * R.count.elapsed p q ≤ R.heat q - R.heat p ∧ N = R.count.elapsed p q}
+
+/-- The capacity of records registering at rate `ν`. -/
+def rateCapacity (kB T ħ ν E : ℝ) : ℝ := sSup (rateBits kB T ħ ν E)
+
+/-- **CONSTRUCTION**. A two-moment record of `n` bits paying `m ≥ k_B T ln 2` per bit. -/
+def priceRecord {kB T : ℝ} (hk : 0 < kB) (hT : 0 < T) {m : ℝ} (hm : floorPrice kB T ≤ m) {n : ℝ}
+    (hn : 0 ≤ n) : RegistrationHeat Bool where
+  count := stepCount hn
+  kB := kB
+  kB_pos := hk
+  T := T
+  T_pos := hT
+  ħ := 1
+  ħ_pos := one_pos
+  heat b := if b then m * n else 0
+  clausius p q h := by
+    cases p <;> cases q
+    · simp [TickCount.elapsed]
+    · simp only [TickCount.elapsed, stepCount, ite_true, Bool.false_eq_true, ite_false, sub_zero]
+      have := mul_le_mul_of_nonneg_right hm hn
+      unfold floorPrice at this; linarith
+    · exact absurd h (by decide)
+    · simp [TickCount.elapsed]
+  paid_only_registered p q h h0 := by
+    cases p <;> cases q
+    · simp
+    · simp only [TickCount.elapsed, stepCount, ite_true, Bool.false_eq_true, ite_false,
+        sub_zero] at h0 ⊢
+      rw [h0, mul_zero]
+    · exact absurd h (by decide)
+    · simp
+
+theorem ratePrice_pos {kB T ħ ν : ℝ} (hk : 0 < kB) (hT : 0 < T) : 0 < ratePrice kB T ħ ν :=
+  lt_of_lt_of_le (floorPrice_pos hk hT) (le_max_left _ _)
+
+/-- **THEOREM** (the rate-limited capacity). For `E ≥ 0`, records registering at rate `ν` reach
+at most, and some reach exactly, `E / max (k_B T ln 2) (π ħ ν / 2)`. -/
+theorem rateCapacity_isGreatest {kB T ħ ν E : ℝ} (hk : 0 < kB) (hT : 0 < T) (hE : 0 ≤ E) :
+    IsGreatest (rateBits kB T ħ ν E) (E / ratePrice kB T ħ ν) := by
+  have hp := ratePrice_pos (ħ := ħ) (ν := ν) hk hT
+  constructor
+  · have hn : 0 ≤ E / ratePrice kB T ħ ν := div_nonneg hE hp.le
+    refine ⟨Bool, inferInstance, priceRecord hk hT (le_max_left _ (Real.pi * ħ * ν / 2)) hn,
+      false, true, rfl, rfl, by decide, ?_, ?_, ?_⟩
+    · simp only [priceRecord, ite_true, Bool.false_eq_true, ite_false, sub_zero]
+      exact (mul_div_cancel₀ E hp.ne').le
+    · simp only [priceRecord, TickCount.elapsed, stepCount, ite_true, Bool.false_eq_true,
+        ite_false, sub_zero]
+      exact mul_le_mul_of_nonneg_right (le_max_right _ _) hn
+    · simp [priceRecord, TickCount.elapsed, stepCount]
+  · rintro _ ⟨P, _, R, p, q, hkR, hTR, hpq, hle, hrate, rfl⟩
+    have hfl := R.heat_ge_bitCost hpq
+    rw [RegistrationHeat.bitCost, hkR, hTR] at hfl
+    have hc := R.count.elapsed_nonneg hpq
+    rw [le_div_iff₀ hp, ratePrice, mul_comm, max_mul_of_nonneg _ _ hc]
+    exact le_trans (max_le (by unfold floorPrice; linarith) hrate) hle
+
+theorem rateCapacity_eq {kB T ħ ν E : ℝ} (hk : 0 < kB) (hT : 0 < T) (hE : 0 ≤ E) :
+    rateCapacity kB T ħ ν E = E / ratePrice kB T ħ ν :=
+  (rateCapacity_isGreatest hk hT hE).csSup_eq
+
+/-- **THEOREM** (the capacity is reached exactly up to the crossover). For `E > 0`, the records at
+rate `ν` reach the lost capacity exactly when `ν ≤ (2 ln 2/π) k_B T/ħ`. -/
+theorem rateCapacity_eq_iff {kB T ħ ν E : ℝ} (hk : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) (hE : 0 < E) :
+    rateCapacity kB T ħ ν E = lostCapacity kB T E ↔
+      ν ≤ 2 * Real.log 2 / Real.pi * (kB * T / ħ) := by
+  rw [rateCapacity_eq hk hT hE.le, lostCapacity_eq hk hT hE.le, ← landauer_dominates_iff hħ]
+  have hp := ratePrice_pos (ħ := ħ) (ν := ν) hk hT
+  have hf := floorPrice_pos hk hT
+  rw [div_eq_div_iff hp.ne' hf.ne', mul_comm E, mul_comm E]
+  rw [mul_left_inj' hE.ne', ratePrice, eq_comm, max_eq_left_iff]
+  exact Iff.rfl
+
+/-- **THEOREM** (at the thermal rate). At one registration per thermal time, `ν = k_B T/ħ`, the
+records reach `(2 ln 2/π)` of the lost capacity, strictly less for `E > 0`. -/
+theorem thermal_rate_capacity {kB T ħ E : ℝ} (hk : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) (hE : 0 < E) :
+    rateCapacity kB T ħ (kB * T / ħ) E = 2 * Real.log 2 / Real.pi * lostCapacity kB T E ∧
+      rateCapacity kB T ħ (kB * T / ħ) E < lostCapacity kB T E := by
+  have hl := Real.log_pos one_lt_two
+  have hpi := Real.pi_pos
+  have hlt : Real.log 2 < Real.pi / 2 := by
+    have := Real.log_two_lt_d9; have := Real.pi_gt_three; linarith
+  have hprice : ratePrice kB T ħ (kB * T / ħ) = Real.pi * kB * T / 2 := by
+    rw [ratePrice, max_eq_right]
+    · field_simp
+    · rw [floorPrice, show Real.pi * ħ * (kB * T / ħ) / 2 = kB * T * (Real.pi / 2) by field_simp]
+      exact mul_le_mul_of_nonneg_left hlt.le (mul_pos hk hT).le
+  rw [rateCapacity_eq hk hT hE.le, lostCapacity_eq hk hT hE.le, hprice, floorPrice]
+  constructor
+  · field_simp
+  · rw [div_lt_div_iff_of_pos_left hE (by positivity) (by positivity)]
+    nlinarith [mul_pos hk hT]
+
+/-! ## §6. Units: the capacity in nats has no base -/
+
+/-- The capacity counted in units of base `b`: `E / (k_B T ln b)`. -/
+def baseCapacity (b kB T E : ℝ) : ℝ := E / (kB * T * Real.log b)
+
+/-- **THEOREM**. In nats the capacity is `E / (k_B T)`. -/
+theorem capacity_nats {kB T E : ℝ} (hk : 0 < kB) (hT : 0 < T) (hE : 0 ≤ E) :
+    lostCapacity kB T E * Real.log 2 = E / (kB * T) := by
+  rw [lostCapacity_eq hk hT hE, floorPrice]
+  have := (Real.log_pos one_lt_two).ne'
+  field_simp
+
+/-- **THEOREM** (the base is a unit). In every base `b > 1` the capacity times `ln b` is the same
+number of nats. -/
+theorem baseCapacity_mul_log {b kB T E : ℝ} (hb : 1 < b) (hk : 0 < kB) (hT : 0 < T) :
+    baseCapacity b kB T E * Real.log b = E / (kB * T) := by
+  have := (Real.log_pos hb).ne'
+  unfold baseCapacity; field_simp
+
+theorem lostCapacity_eq_base_two {kB T E : ℝ} (hk : 0 < kB) (hT : 0 < T) (hE : 0 ≤ E) :
+    lostCapacity kB T E = baseCapacity 2 kB T E := by
+  rw [lostCapacity_eq hk hT hE, floorPrice, baseCapacity]
+
+/-- **THEOREM** (only whole units see the base). At `E = k_B T ln 2` the whole-bit capacity holds
+`ln 2` nats and the whole-trit capacity holds none. -/
+theorem whole_base_matters {kB T : ℝ} (hk : 0 < kB) (hT : 0 < T) :
+    (⌊baseCapacity 2 kB T (kB * T * Real.log 2)⌋₊ : ℝ) * Real.log 2 = Real.log 2 ∧
+      (⌊baseCapacity 3 kB T (kB * T * Real.log 2)⌋₊ : ℝ) * Real.log 3 = 0 := by
+  have hkT := (mul_pos hk hT).ne'
+  have hl2 := Real.log_pos one_lt_two
+  have hl3 : 0 < Real.log 3 := Real.log_pos (by norm_num)
+  have h23 : Real.log 2 < Real.log 3 := Real.log_lt_log (by norm_num) (by norm_num)
+  constructor
+  · rw [baseCapacity, div_self (by positivity), Nat.floor_one]; simp
+  · have : baseCapacity 3 kB T (kB * T * Real.log 2) = Real.log 2 / Real.log 3 := by
+      unfold baseCapacity; field_simp
+    rw [this, Nat.floor_eq_zero.2 ((div_lt_one hl3).2 h23)]; simp
+
 end
 
 end Unification.RegistrationCore.LostCapacity
+
+#print axioms Unification.RegistrationCore.LostCapacity.floorPrice_pos
+#print axioms Unification.RegistrationCore.LostCapacity.abstractBits_le
+#print axioms Unification.RegistrationCore.LostCapacity.floorRecord_elapsed
+#print axioms Unification.RegistrationCore.LostCapacity.floorRecord_heat
+#print axioms Unification.RegistrationCore.LostCapacity.floorRecord_reversible
+#print axioms Unification.RegistrationCore.LostCapacity.ceiling_mem
+#print axioms Unification.RegistrationCore.LostCapacity.lostCapacity_isGreatest
+#print axioms Unification.RegistrationCore.LostCapacity.lostCapacity_eq
+#print axioms Unification.RegistrationCore.LostCapacity.abstractBits_of_neg
+#print axioms Unification.RegistrationCore.LostCapacity.lostCapacity_of_neg
+#print axioms Unification.RegistrationCore.LostCapacity.lostCapacity_eq_max
+#print axioms Unification.RegistrationCore.LostCapacity.lostCapacity_nonneg
+#print axioms Unification.RegistrationCore.LostCapacity.lostCapacity_add
+#print axioms Unification.RegistrationCore.LostCapacity.lostCapacity_sum
+#print axioms Unification.RegistrationCore.LostCapacity.lostCapacity_mono
+#print axioms Unification.RegistrationCore.LostCapacity.capacityLedger_reversible
+#print axioms Unification.RegistrationCore.LostCapacity.capacityLedger_saturates
+#print axioms Unification.RegistrationCore.LostCapacity.wholeCapacity_isGreatest
+#print axioms Unification.RegistrationCore.LostCapacity.wholeCapacity_eq
+#print axioms Unification.RegistrationCore.LostCapacity.wholeCapacity_gap
+#print axioms Unification.RegistrationCore.LostCapacity.qBits_eq
+#print axioms Unification.RegistrationCore.LostCapacity.qBits_le
+#print axioms Unification.RegistrationCore.LostCapacity.qBits_lt
+#print axioms Unification.RegistrationCore.LostCapacity.qHeat_self
+#print axioms Unification.RegistrationCore.LostCapacity.quantumBits_le
+#print axioms Unification.RegistrationCore.LostCapacity.quantum_not_attained
+#print axioms Unification.RegistrationCore.LostCapacity.mix_mat_line
+#print axioms Unification.RegistrationCore.LostCapacity.modEnergy_mix
+#print axioms Unification.RegistrationCore.LostCapacity.quasiStatic_bits_ge
+#print axioms Unification.RegistrationCore.LostCapacity.quantumCapacity_eq
+#print axioms Unification.RegistrationCore.LostCapacity.quantumCapacity_of_not_canTakeHeat
+#print axioms Unification.RegistrationCore.LostCapacity.quantumCapacity_eq_lostCapacity
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_sub_qBits
+#print axioms Unification.RegistrationCore.LostCapacity.qHeat_boost
+#print axioms Unification.RegistrationCore.LostCapacity.capacityBits_eq_max
+#print axioms Unification.RegistrationCore.LostCapacity.capacityBits_nonneg
+#print axioms Unification.RegistrationCore.LostCapacity.deltaQ_nonneg_iff
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_heat_law_iff
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_heat_law
+#print axioms Unification.RegistrationCore.LostCapacity.einstein_of_capacity_area
+#print axioms Unification.RegistrationCore.LostCapacity.capRate_eq
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_tick_cost
+#print axioms Unification.RegistrationCore.LostCapacity.energyIsTickCost_capacity
+#print axioms Unification.RegistrationCore.LostCapacity.lostTicks_capacity
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_lostHeat_eq_boostFlux
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_boostFlux
+#print axioms Unification.RegistrationCore.LostCapacity.energyIsTickCost_iff_capacity
+#print axioms Unification.RegistrationCore.LostCapacity.capacityBits_of_nonneg
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_of_stream
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_unabsorbed_pos
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_eq_absorbers_iff
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_area_law_iff
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_area_law_iff_absorbed
+#print axioms Unification.RegistrationCore.LostCapacity.einstein_iff_capacity_area
+#print axioms Unification.RegistrationCore.LostCapacity.CapacityBoundary.linkGain_eq
+#print axioms Unification.RegistrationCore.LostCapacity.deltaQ_smul
+#print axioms Unification.RegistrationCore.LostCapacity.quadratic_bounded_eq
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_area_of_links
+#print axioms Unification.RegistrationCore.LostCapacity.einstein_of_capacity_links
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_area_vs_entropy
+#print axioms Unification.RegistrationCore.LostCapacity.ratePrice_pos
+#print axioms Unification.RegistrationCore.LostCapacity.rateCapacity_isGreatest
+#print axioms Unification.RegistrationCore.LostCapacity.rateCapacity_eq
+#print axioms Unification.RegistrationCore.LostCapacity.rateCapacity_eq_iff
+#print axioms Unification.RegistrationCore.LostCapacity.thermal_rate_capacity
+#print axioms Unification.RegistrationCore.LostCapacity.capacity_nats
+#print axioms Unification.RegistrationCore.LostCapacity.baseCapacity_mul_log
+#print axioms Unification.RegistrationCore.LostCapacity.lostCapacity_eq_base_two
+#print axioms Unification.RegistrationCore.LostCapacity.whole_base_matters
