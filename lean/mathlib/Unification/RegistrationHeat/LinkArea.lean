@@ -209,8 +209,8 @@ theorem einstein_of_boundary_record {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHor
 
 /-! ### Each remaining statement is strictly weaker than the balance -/
 
-/-- A null vector, for the witnesses. -/
-private theorem exists_null (hd : 3 ≤ d) : ∃ k : Fin d → ℝ, IsNull k :=
+/-- **THEOREM**. For `d ≥ 3` there is a null vector. -/
+theorem exists_null (hd : 3 ≤ d) : ∃ k : Fin d → ℝ, IsNull k :=
   ⟨_, isNull_time_add_space hd ⟨1, by omega⟩ (by simp) 1 (by norm_num)⟩
 
 /-- **THEOREM** ((iii) does not give the balance). For every `d ≥ 3` there are a horizon geometry,
@@ -364,3 +364,4 @@ end Unification.RegistrationCore.LinkArea
 #print axioms Unification.RegistrationCore.LinkArea.standard_first_law_area
 #print axioms Unification.RegistrationCore.LinkArea.area_per_link_iff
 #print axioms Unification.RegistrationCore.LinkArea.area_per_link_sigma
+#print axioms Unification.RegistrationCore.LinkArea.exists_null

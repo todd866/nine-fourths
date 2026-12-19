@@ -43,7 +43,8 @@ open Matrix
 def gram (g : Matrix (Fin 3) (Fin 3) ℝ) (u v : Fin 3 → ℝ) : ℝ :=
   (u ⬝ᵥ g *ᵥ u) * (v ⬝ᵥ g *ᵥ v) - (u ⬝ᵥ g *ᵥ v) ^ 2
 
-private theorem symm_entry {g : Matrix (Fin 3) (Fin 3) ℝ} (hg : g.IsSymm) (i j : Fin 3) :
+/-- **THEOREM**. Entries of a symmetric matrix. -/
+theorem symm_entry {g : Matrix (Fin 3) (Fin 3) ℝ} (hg : g.IsSymm) (i j : Fin 3) :
     g j i = g i j := by
   have := congrFun (congrFun hg i) j
   simpa [transpose_apply] using this
@@ -203,6 +204,7 @@ theorem cubic_link_area_not_metric :
 
 end Unification.RegistrationCore.AreaMetric
 
+#print axioms Unification.RegistrationCore.AreaMetric.symm_entry
 #print axioms Unification.RegistrationCore.AreaMetric.gram_eq_adjugate
 #print axioms Unification.RegistrationCore.AreaMetric.adjugate_isSymm
 #print axioms Unification.RegistrationCore.AreaMetric.quadForm_ext
