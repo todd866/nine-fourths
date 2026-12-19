@@ -52,6 +52,8 @@ Stated by the author on 18 December 2026.
 
 18. **Space is exchange that leaves no record; a horizon measures it.** The spatial portion of spacetime is energy being swapped around in a mode of oscillation that does not leave a record. At a black hole event horizon it does: there the exchange causes a dimensional collapse to a measurement, and the result is an area in place of a three-dimensional volume. (Author, 19 December 2026.)
 
+19. **A horizon has no interior: the 3+1 structure breaks down there.** "A horizon has no interior" is a breakdown in the 3+1 structure of spacetime, the same as the singularity in Navier–Stokes (premises 10 and 11). It does not mean that anything ends: the dimensional structure diffracts into the high-dimensional substrate. (Author, 19 December 2026.)
+
 ## Stock picture against this ontology
 
 A language model arrives with the textbook picture as its default and falls back to it under pressure. Each row is a place where that default differs from the programme. If a draft answer, brief or docstring matches the left column, it has slipped: rewrite it from the right column. Rows are added whenever the author has to correct a slip.
