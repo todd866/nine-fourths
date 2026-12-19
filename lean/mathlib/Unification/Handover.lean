@@ -12,12 +12,13 @@ dimensional structure diffracts into the high-dimensional substrate. This module
 three existing developments share, as one structure, proves which statements carry across, and
 states where the three accounts differ.
 
-**§1 The structure.** `Breakdown`: labels `ℝ` along the whole's change (a label, not a time), an
+**§1 The structure.** `Breakdown`: labels `ℝ` (an ordering parameter of the description), an
 `edge`, and a `load`: what the clocked 3+1 description must carry to hold at a label. Its one
 condition is that the load tends to `+∞` as the label approaches the edge from below. `Handover`
 adds the whole: a reversible flow on a state type `W`, indexed by an additive group `G`, with an
 energy the flow conserves. The structure does not link the description's labels to the whole's
-steps; only the fluid instance has them on one axis.
+steps; in the fluid instance both are real parameters, but no theorem identifies `T★`'s
+coordinate with the rotation's parameter.
 * `Breakdown.no_finite_load`, `load_unbounded`, `covered_below` (THEOREMS): for every bound `K`
   there is a label `l₀ < edge` past which every label needs a load above `K`; what a description
   of load at most `K` covers stops at or below `l₀`.
@@ -40,8 +41,8 @@ the standard exponential redshift): a ray from `r₀ > r_s` reaching `R` waits a
 `2 r_s log((R − r_s)/(r₀ − r_s))` of advanced time. `registration_delay`, `horizonLoad_tendsto`
 (THEOREMS): every registration at `R` of the tick an infalling clock sends at `σ < τh` waits at
 least `horizonLoad`, which tends to `+∞` as `σ → τh⁻` **if the clock's radius is continuous from
-below at the crossing**, an input not in `RadialEmitter`. `finite_wait_capped` (THEOREM) sharpens
-`record_capped`. The whole is section P's inflow with the energy `inflowEnergy` (`horizon`); the
+below at the crossing**, an input not in `RadialEmitter`. `finite_wait_capped` (THEOREM)
+complements `record_capped` under that input. The whole is section P's inflow with the energy `inflowEnergy` (`horizon`); the
 two halves are not linked by any theorem.
 
 **§5 The end of the expanding chart.** `dust_density`, `dustLoad_tendsto` (THEOREMS): on the region
@@ -78,9 +79,11 @@ open scoped Topology
 
 /-! ## §1 The structure -/
 
-/-- **A breakdown of the clocked description.** Labels are positions along the whole's change; a
-label is not a time. `load l` is what the clocked 3+1 description must carry to hold at the label
-`l`: degrees of freedom, outside advanced time before a registration, a frame density. The one
+/-- **A breakdown of the clocked description.** Labels are an ordering parameter of the
+description (in the instances: coordinate `t`, the infalling clock's own count, `−x⁰`); the
+structure does not link them to the whole. `load l` is what the clocked 3+1 description must
+carry to hold at the label `l`: degrees of freedom, the advanced-time coordinate that elapses
+before a registration, a frame density. The one
 condition: the load tends to `+∞` as the label approaches `edge` from below. -/
 structure Breakdown where
   /-- The label the description cannot reach. -/
@@ -243,7 +246,9 @@ open Unification.LerayRegistration in
 /-- **NAMED HYPOTHESIS** (`PeakDescription`): a finite-mode description of a Leray blowup. At each
 coordinate time `t < T★` it uses the finite set of modes `modes t` with complex amplitudes
 `amp t`; the peak speed is at most the sum of the amplitudes' sizes (the triangle inequality for
-a Fourier sum) and the energy is at most `E` (the Leray–Hopf energy inequality, standard). -/
+a Fourier sum) and the energy is at most `E` (the Leray–Hopf energy inequality, standard).
+These are two conditions on the description, motivated by those facts; Leray–Hopf does not
+imply them jointly for a truncation of the solution's own coefficients. -/
 structure PeakDescription (F : LerayBlowup) (ι : Type*) where
   E : ℝ
   E_pos : 0 < E
@@ -425,7 +430,9 @@ theorem horizonLoad_tendsto {R : ℝ} (hR : rs < R)
   simp only [Function.comp, horizonLoad, div_eq_mul_inv]
 
 /-- **The horizon breakdown.** Labels are the infalling clock's own count; edge its crossing
-`τh`; load the outside advanced time any registration at `R > r_s` must wait
+`τh`; load the advanced-time coordinate `v` that must elapse before any registration at
+`R > r_s` (a coordinate, not a `TickCount`; that a static clock at `R` counts in proportion to
+`v` is COMPARISON, not formalised)
 (`registration_delay`), which diverges at the edge (`horizonLoad_tendsto`). -/
 def horizonBreakdown {R : ℝ} (hR : rs < R) (hc : ContinuousWithinAt E.r (Iio E.τh) E.τh) :
     Breakdown where
@@ -435,8 +442,8 @@ def horizonBreakdown {R : ℝ} (hR : rs < R) (hc : ContinuousWithinAt E.r (Iio E
 
 /-- **THEOREM** (a finite wait registers nothing near the crossing). For every finite advanced-time
 budget `K` there is an own time `σ₀ < τh` such that no tick sent in `(σ₀, τh)` is registered at
-`R > r_s` within `K` of being sent. This sharpens `record_capped`: at each finite outside wait
-the record stops short of `τh`, not only at it. -/
+`R > r_s` within `K` of being sent. This complements `record_capped` (under the continuity input):
+at each finite advanced-time wait the registered ticks stop short of `τh`. -/
 theorem finite_wait_capped {R : ℝ} (hR : rs < R) (hc : ContinuousWithinAt E.r (Iio E.τh) E.τh)
     (K : ℝ) : ∃ σ₀ < E.τh, ∀ σ ∈ Ioo σ₀ E.τh, ∀ v ∈ (E.signal σ).dom,
       R ≤ (E.signal σ).r v → K < v - (E.signal σ).v₀ := by
@@ -446,7 +453,7 @@ theorem finite_wait_capped {R : ℝ} (hR : rs < R) (hc : ContinuousWithinAt E.r 
 
 end Horizon
 
-/-! ### The horizon's whole: section P's inflow, with a finite energy -/
+/-! ### The horizon's whole: section P's inflow, with an energy -/
 
 section Inflow
 
@@ -461,7 +468,9 @@ def inflowFlow (k : ℤ) (x : ℤ → L) : ℤ → L := fun r => x (r + k)
 theorem inflowFlow_one (x : ℤ → L) : inflowFlow 1 x = inflow x := rfl
 
 /-- The energy of an inflow state: the sum of a per-layer energy `e` over the layers where it is
-nonzero (`finsum`; a state with finitely many excited layers over a zero-energy ground). -/
+nonzero. `finsum` gives `0` when infinitely many layers have nonzero energy, so the
+conservation law `inflowEnergy_flow` has content only for states with finitely many excited
+layers; no sign or ground condition on `e` is imposed. -/
 def inflowEnergy (e : L → ℝ) (x : ℤ → L) : ℝ := ∑ᶠ r, e (x r)
 
 theorem inflowEnergy_flow (e : L → ℝ) (k : ℤ) (x : ℤ → L) :
@@ -501,7 +510,7 @@ theorem dust_density {f : Profile} {A B ε : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) 
   rw [eq_div_iff (pow_pos ha 3).ne', h]
 
 /-- The chart's load at the label `l = −x⁰`: the frame density `N₀ E / (A l² − B l)³`. The label
-runs back along the chart toward its end at `x⁰ = 0`; a label is not a time. -/
+runs back along the chart toward its end at `x⁰ = 0`. -/
 def dustLoad (A B N₀E : ℝ) (l : ℝ) : ℝ := N₀E / scale A B (-l) ^ 3
 
 /-- **THEOREM** (the frame density diverges at the end of the chart). With `N₀ E > 0`, the load
@@ -568,8 +577,8 @@ variable {L : Type*} [Fintype L] [Nonempty L]
 
 /-- **THEOREM** (the crossing registers for the cut, not for the whole). In section P's inflow,
 with at least two layer states:
-1. the step is recoverable from the whole's state: the whole can undo it, and so makes no
-   registration;
+1. the step is recoverable from the whole's state: the whole can undo it (read with `desc_count_zero_iff`:
+   a record of the whole's full state makes no registration);
 2. the step is one-way for the cut that reads the horizon layer;
 3. that cut's description record ticks at every step after the first;
 4. any two distinct states of the whole stay distinct after any number of steps. -/
@@ -738,11 +747,13 @@ theorem steps_from_area {κ N b s : ℝ} (hN : 0 < N) (hb : 0 < b)
 /-- **THEOREM** (the steps per unit coordinate time diverge at a Leray blowup). Let `s t` be the
 steps per unit coordinate time of a local exchange on the wavenumber box of side
 `N(t) = L ‖u(t)‖_∞ / ν`, each step registering at most the shell `6 N² b`, and let the steps meet
-Premise P's demand `κ N³`. Then `s t → ∞` as `t → T★⁻`, at least like `(T★ − t)^{-1/2}`. -/
+Premise P's demand `κ N³`. Then `s t ≥ (κ L A/(6 b ν)) (T★ − t)^{-1/2}` on `[0, T★)` and
+`s t → ∞` as `t → T★⁻`. -/
 theorem steps_diverge (F : LerayBlowup) {L κ b : ℝ} (hL : 0 < L) (hκ : 0 < κ) (hb : 0 < b)
     (s : ℝ → ℝ)
     (h : ∀ t ∈ Ico 0 F.T, κ * (L * F.U t / F.ν) ^ 3 ≤ s t * (6 * (L * F.U t / F.ν) ^ 2 * b)) :
-    Tendsto s (𝓝[<] F.T) atTop := by
+    (∀ t ∈ Ico 0 F.T, κ * (L * F.A / F.ν) / (6 * b) * (F.T - t) ^ (-(1 / 2 : ℝ)) ≤ s t) ∧
+      Tendsto s (𝓝[<] F.T) atTop := by
   have hlow : ∀ t ∈ Ico 0 F.T,
       κ * (L * F.A / F.ν) / (6 * b) * (F.T - t) ^ (-(1 / 2 : ℝ)) ≤ s t := by
     intro t ht
@@ -764,7 +775,7 @@ theorem steps_diverge (F : LerayBlowup) {L κ b : ℝ} (hL : 0 < L) (hκ : 0 < �
   have hpow : Tendsto (fun t => (F.T - t) ^ (-(1 / 2 : ℝ))) (𝓝[<] F.T) atTop :=
     (tendsto_rpow_neg_nhdsGT_zero (by norm_num)).comp
       Unification.MetatimeClock.tendsto_remaining_nhdsLT
-  refine tendsto_atTop_mono' _ ?_ (hpow.const_mul_atTop hc)
+  refine ⟨hlow, tendsto_atTop_mono' _ ?_ (hpow.const_mul_atTop hc)⟩
   filter_upwards [Ioo_mem_nhdsLT F.T_pos] with t ht
   exact hlow t ⟨ht.1.le, ht.2⟩
 
