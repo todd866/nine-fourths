@@ -9,6 +9,7 @@ The formalisation lives in these Lean 4 + Mathlib modules:
 - `Unification/Geometry.lean` — smooth coordinate differential geometry on $\mathbb{R}^d$ from a metric $g_{ab}$: Christoffel symbols, Riemann and Ricci curvature, the contracted second Bianchi identity in normal coordinates, and Raychaudhuri focusing of an equilibrium null congruence. With a region, pencils and Clausius balance, `einstein_of_coordinate_pencils` gives the field equation in $d\ge3$.
 - `Unification/MeasuredSpacetime.lean` — the same argument read as the thermodynamics of measurement. See [Reading: the thermodynamics of measurement](#reading-the-thermodynamics-of-measurement).
 - `Unification/Unruh.lean` — under `RindlerModeReading`, `gibbs_iff_unruhTemperature` says the squared amplitudes equal the Gibbs weights at every level exactly at $T_U = \hbar\kappa/(2\pi)$. `HorizonThermo.ofUnruh` sets `unruh_temp` by `rfl`. `Geometry.Pencils.unruh_temp` stays caller-supplied. See §7.
+- `Unification/RegistrationHeat/CutEntropy.lean` and `Unification/RegistrationHeat/CutEquilibrium.lean`: the 2016 argument with the entropy of a cut of the exchange in place of a horizon record. Nothing at the cut registers anything. See [The exchange route: gravity without registration](#the-exchange-route-gravity-without-registration).
 
 `Unification/Chain.lean` re-expresses the Clausius horizon balance using signed entropy variations in bits (`bridge_three_einstein_of_registration_clausius`, `bridge_three_horizon_gravity`, `bridge_three_canonical_horizon_gravity`).
 
@@ -148,6 +149,22 @@ $$G_{ab} + \Lambda g_{ab} = 8\pi G_N T_{ab}$$
 in the 1995 form
 $$R_{ab} - \tfrac12(\mathrm{tr}_G R)\,g_{ab} + \Lambda g_{ab} = \frac{2\pi}{\hbar\eta} T_{ab}.$$
 The two derivations use the same $G_N$.
+
+### The exchange route: gravity without registration
+
+`Unification/RegistrationHeat/CutEntropy.lean` and `Unification/RegistrationHeat/CutEquilibrium.lean` instantiate `BallVariation` from a finite exchange: sites joined by links, each link a pure two-party state, the whole the tensor product of the links. Details and the comparison with the registration route are in [REGISTRATION_HEAT.md, section Z](REGISTRATION_HEAT.md#z-gravity-without-registration-the-entropy-of-a-cut-of-the-exchange).
+
+| `BallVariation` input | Exchange route | Status |
+| --- | --- | --- |
+| $\delta S_{\mathrm{area}} = \eta\,\delta A$, $\eta > 0$ | The entropy of a cut is the sum of the cut links' entanglement (`ExchangeGraph.cut_entropy`), $E\times$ links for uniform links (`cut_entropy_uniform`), $\log\lvert S\rvert\times$ links for maximally entangled links (`cut_entropy_maxEnt`). With area $a$ per link, $\eta = E/a$ (`area_law`, `deltaS_area_eq`). | Theorem. The link state and uniformity are fields of `ExchangeBall`. |
+| $\delta S_{\mathrm{matter}} = (2\pi/\hbar)\,\delta\langle K\rangle$ | The first-order derivative of the region's entropy along any line of states (`matter_hasDerivAt`, `deltaS_matter_eq`), from the finite first law (`EntropyFirstLaw.first_law`) under `ModularIsBoost`. The change need not be registered. | Theorem for a faithful finite-dimensional state. |
+| Small-ball weight of $\delta\langle K\rangle$ (CHM) | `BallModularEnergy` | Named hypothesis. |
+| Area deficit | `ExactLinkDeficit` (link gain $\times a$ equals the formula) or `LinkDeficit τ` (to within $\tau$) | Named hypothesis. |
+| Stationarity | `Equilibrium`: $\delta S_{\mathrm{area}} + \delta S_{\mathrm{matter}} = 0$ in every rest frame. `stationary_iff` proves it is fixed total modular energy; `max_entropy_at_fixed_modEnergy` proves the state maximises entropy at fixed modular energy. It is not derived from the state being thermal for its own flow. | Named hypothesis. |
+
+`toBallVariation` assembles the data, `newtonG_eq` gives $G_N = a/(4\hbar E)$, and `einstein_without_registration` is the 2016 equation. Link counts are integers. `exact_link_deficit_forces_metric` proves that an exact integer deficit in every rest frame forces $G_{ab} + \lambda g_{ab} \propto g_{ab}$, and with `Equilibrium` the stress is a multiple of the metric (`exact_link_deficit_stress`): exact counting leaves vacuum energy only. With the deficit held to within $\tau$ (one link: $\tau = a$), `einstein_within_links` gives the field equation exactly, $G_{ab} + \Lambda g_{ab} = 8\pi G_N T_{ab}$, with $\lvert\Lambda - (\lambda + 8\pi G_N X)\rvert \le \tau/\mathrm{coef}$. The count's error goes into the cosmological term, not into the tensor equation. The proof uses rest frames boosted without bound (`symm_eq_smul_of_restFrame_bounded`).
+
+Compared with the 1995 route read as a horizon record, this route uses no `NoInterior`, `CrossedAreLost`, `LinkMetric`, `EnergyIsTickCost` or balance of registrations. It keeps three inputs: the area deficit in link counts, the CHM modular generator with $2\pi$ (`ModularIsBoost`), and stationarity.
 
 ---
 
