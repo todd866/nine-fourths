@@ -94,7 +94,7 @@ A language model arrives with the textbook picture as its default and falls back
 
 | Premise | Modules and docs |
 | --- | --- |
-| 1 | `LerayRegistration`, `EmergentNavierStokes`, `ThermalTime`, `ModularTime`; [EMERGENT_NAVIER_STOKES.md](EMERGENT_NAVIER_STOKES.md), [THERMAL_TIME.md](THERMAL_TIME.md) |
+| 1 | `LerayRegistration`, `EmergentNavierStokes`, `ThermalTime`, `ModularTime`, `RegistrationHeat/ModularFlow` (a record's time is the flow its own state defines); [EMERGENT_NAVIER_STOKES.md](EMERGENT_NAVIER_STOKES.md), [THERMAL_TIME.md](THERMAL_TIME.md) |
 | 3, 4 | `PrimeOrbitStates`, `HilbertHydrodynamics/OrbitSector`, `PrimeBathArrow`, `BlowupHandover` |
 | 5 | `QuantumClassicalCrossover`, `TimeFromReversibleWhole` |
 | 1, 6 | `RegistrationCore` (`two_clocks`), `RegistrationCoreKinematics`, `RegistrationCoreSchwarzschild`; [REGISTRATION_CORE.md](REGISTRATION_CORE.md), [REGISTRATION_GR.md](REGISTRATION_GR.md) |
