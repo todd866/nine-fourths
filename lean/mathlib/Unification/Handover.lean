@@ -9,34 +9,64 @@ import Unification.RegistrationHeat.BoundaryRecord
 Premise 19 (author, 19 December 2026): a horizon having no interior is a breakdown of the 3+1
 structure, the same as the singularity in Navier–Stokes; it does not mean anything ends, the
 dimensional structure diffracts into the high-dimensional substrate. This module extracts what
-three existing developments share, as one structure, and proves which statements carry across.
+three existing developments share, as one structure, proves which statements carry across, and
+states where the three accounts differ.
 
 **§1 The structure.** `Breakdown`: labels `ℝ` along the whole's change (a label, not a time), an
 `edge`, and a `load`: what the clocked 3+1 description must carry to hold at a label. Its one
-axiom is that the load tends to `+∞` as the label approaches the edge from below. `Handover`
+condition is that the load tends to `+∞` as the label approaches the edge from below. `Handover`
 adds the whole: a reversible flow on a state type `W`, indexed by an additive group `G`, with an
-energy the flow conserves. Nothing in the structure says what happens at the edge; the
-theorems below say it.
-* `Breakdown.no_finite_load` (THEOREM): for every bound `K` there is a label `l₀ < edge` past
-  which every label needs a load above `K`. No description of bounded load reaches the edge.
-* `Handover.whole_continues` (THEOREM): every step of the whole, of any size, is undone by the
-  opposite step, is injective, and keeps the energy.
+energy the flow conserves. The structure does not link the description's labels to the whole's
+steps; only the fluid instance has them on one axis.
+* `Breakdown.no_finite_load`, `load_unbounded`, `covered_below` (THEOREMS): for every bound `K`
+  there is a label `l₀ < edge` past which every label needs a load above `K`; what a description
+  of load at most `K` covers stops at or below `l₀`.
+* `Handover.whole_continues`, `Handover.handover` (THEOREMS): every step of the whole, of any
+  size, is undone by the opposite step, is injective, and keeps the energy.
 
-**§2 The fluid instance** (`fluid`). Edge `T★`, load `modeCount` (`LerayRegistration`, from
-Leray's lower bound and Premise P), whole the prime-oscillator sector with the log-frequency
-rotation (`PrimeOrbitStates.evolve`), energy `‖x‖²`. Every field is an existing theorem.
-* `normModes`, `handover_fixed_energy` (THEOREM): the prime sector carries every mode budget the
-  clocked model demands at a FIXED energy (lifted energy exactly `2`), with zero Galerkin
-  advection. `BlowupHandover.handover` used unit amplitudes, whose energy `2n` grows with the
-  budget; this removes that growth (premise 12 in the continuation).
+**§2 Fluid** (`fluid`, every field an existing theorem). Edge `T★`; load `modeCount` (Leray's lower
+bound with Premise P); whole the prime-oscillator sector under the log-frequency rotation; energy
+`‖x‖²`. `handover_fixed_energy` (THEOREM): the sector carries every mode budget at lifted energy
+exactly `2`, with zero Galerkin advection (`BlowupHandover.handover` had energy `2n`).
 
-**§3 Premise 12 as a theorem** (step 2(b), fluid). `peak_sq_le` (THEOREM): for any finite family
-of amplitudes, `(∑ ‖aₖ‖)² ≤ N · ∑ ‖aₖ‖²`; `in_phase_attains` (THEOREM): equal amplitudes attain
-it. So a peak `P` at energy `E` needs at least `P²/E` modes, and only modes adding in phase reach
-the bound. `PeakDescription` (NAMED HYPOTHESIS): a finite-mode description of a Leray blowup
-whose ℓ¹ amplitude bounds the peak speed (the triangle inequality for a Fourier sum) and whose
-energy is at most `E` (the Leray–Hopf energy inequality). `modes_from_energy` (THEOREM): its
-modes number at least `A² / (E (T★ − t))`, and tend to infinity. This bound uses no Premise P.
+**§3 Premise 12** (step 2(b)). `peak_sq_le`, `in_phase_attains`, `modes_ge` (THEOREMS,
+Cauchy–Schwarz): a peak `P` at energy `E` needs at least `P²/E` modes; equal amplitudes attain
+the bound. `PeakDescription` (NAMED HYPOTHESIS): a finite-mode description of a Leray blowup at
+energy at most `E` whose ℓ¹ amplitude bounds the peak speed. `modes_from_energy` (THEOREM): it
+uses at least `A²/(E (T★ − t))` modes, without Premise P.
+
+**§4 Horizon.** `delay_ge`, `delay_log` (THEOREMS, from the Schwarzschild ray equation; COMPARISON:
+the standard exponential redshift): a ray from `r₀ > r_s` reaching `R` waits at least
+`2 r_s log((R − r_s)/(r₀ − r_s))` of advanced time. `registration_delay`, `horizonLoad_tendsto`
+(THEOREMS): every registration at `R` of the tick an infalling clock sends at `σ < τh` waits at
+least `horizonLoad`, which tends to `+∞` as `σ → τh⁻` **if the clock's radius is continuous from
+below at the crossing**, an input not in `RadialEmitter`. `finite_wait_capped` (THEOREM) sharpens
+`record_capped`. The whole is section P's inflow with the energy `inflowEnergy` (`horizon`); the
+two halves are not linked by any theorem.
+
+**§5 The end of the expanding chart.** `dust_density`, `dustLoad_tendsto` (THEOREMS): on the region
+where the field equation holds, the dust's frame density is `N₀E/(A t² + B t)³` and diverges as
+`x⁰ → 0⁺`. `chart_breakdown` (THEOREM): a description on `x⁰ > ε` for every `ε`, none on all of
+`ℝ⁴`, the content per coordinate cell `N₀E` at every point, the load unbounded near the edge.
+`dustBreakdown` instantiates `Breakdown`. The whole is NOT supplied by sections M and O.
+
+**§6 Who registers** (step 2(c)). `who_registers` (THEOREM): in the inflow, the step is recoverable
+from the whole's state, one-way for the horizon layer's cut, and that cut's record ticks at every
+step. `prime_cut_closed` (THEOREM): the prime-sector rotation is one-way for no finite mode cut.
+
+**§7 Diffraction** (step 2(d)). `outside_closed`, `behind_unread_kept`, `crossing_diffracts`
+(THEOREMS): what crossed is carried by layers no outside record reads again (`record_blind_iff`),
+and the whole keeps it distinct.
+
+**§8 Premise 19 and `NoInterior`.** `NoContinuation` (the lead's reading of premise 19: no exchange
+link behind any entry). `noInterior_iff` (THEOREM): `NoInterior` is the reading plus exactly one
+outside link per entry. `noContinuation_not_noInterior` (THEOREM): the reading does not force it.
+
+**§9 Back to the fluid** (step 3). `wavenumber_area` (THEOREM, `area_not_volume` on wavenumbers):
+under a local exchange of mode contents, the cut on the wavenumber box `[0, N)³` registers at
+most `6 N² log₂ |S|` bits a step. `steps_from_area`, `steps_diverge` (THEOREMS): meeting Premise
+P's `κ N³` with shell-bounded steps needs at least `κ N/(6b)` steps per unit coordinate time,
+which diverges at a Leray blowup.
 -/
 
 noncomputable section
@@ -526,6 +556,220 @@ theorem chart_breakdown {A B α N₀ E R₀ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
 
 end Dust
 
+/-! ## §6 Who registers the hand-over -/
+
+section WhoRegisters
+
+open Unification.RegistrationCore Unification.RegistrationCore.ExchangeSpace
+open Unification.RegistrationCore.HorizonCollapse Unification.TimeFromReversibleWhole
+open Unification.Metatime
+
+variable {L : Type*} [Fintype L] [Nonempty L]
+
+/-- **THEOREM** (the crossing registers for the cut, not for the whole). In section P's inflow,
+with at least two layer states:
+1. the step is recoverable from the whole's state: the whole can undo it, and so makes no
+   registration;
+2. the step is one-way for the cut that reads the horizon layer;
+3. that cut's description record ticks at every step after the first;
+4. any two distinct states of the whole stay distinct after any number of steps. -/
+theorem who_registers (hL : 2 ≤ Fintype.card L) (m₀ : L) :
+    Recoverable (inflowWhole (L := L)).T id ∧
+    OneWay (inflowWhole (L := L)).T (fun x => x 0) ∧
+    (∀ k, 0 < (cutCount inflowWhole (descRecord (fun x : ℤ → L => x 0)) m₀).elapsed
+      (k + 1) (k + 1 + 1)) ∧
+    ∀ w w' : ℤ → L, w ≠ w' → ∀ n,
+      (inflowWhole (L := L)).T^[n] w ≠ (inflowWhole (L := L)).T^[n] w' := by
+  have hOW : OneWay (inflowWhole (L := L)).T (fun x => x 0) := by
+    obtain ⟨w, w', hne, hall⟩ := inflow_lostForever (L := L) hL
+    exact ⟨w, w', hne, by simpa using hall 1 le_rfl⟩
+  refine ⟨⟨inflow.symm, fun w => inflow.symm_apply_apply w⟩, hOW, fun k =>
+    (desc_tick_iff_oneWay inflowWhole inflow.surjective _ m₀ k).2 hOW,
+    fun w w' hne n h => hne (inflow.injective.iterate n h)⟩
+
+open Unification.PrimeOrbitStates in
+/-- **THEOREM** (the prime-sector continuation is registered by no mode cut). For every finite set
+of modes `s` and every label `t`, the log-frequency rotation is recoverable for the cut that
+reads the modes in `s`, so it is not one-way for that cut; and two states that agree on `s`
+agree on `s` at every label. The rotation moves no content between modes. -/
+theorem prime_cut_closed (s : Finset ℕ) (t : ℝ) :
+    Recoverable (evolve t) (fun x : State => fun n : s => (x : ℕ → ℂ) n) ∧
+    ¬ OneWay (evolve t) (fun x : State => fun n : s => (x : ℕ → ℂ) n) ∧
+    ∀ x x' : State, (∀ n ∈ s, (x : ℕ → ℂ) n = (x' : ℕ → ℂ) n) →
+      ∀ n ∈ s, (evolve t x : ℕ → ℂ) n = (evolve t x' : ℕ → ℂ) n := by
+  have hrec : Recoverable (evolve t) (fun x : State => fun n : s => (x : ℕ → ℂ) n) := by
+    refine ⟨fun y n => rotation (-t) n • y n, fun w => funext fun n => ?_⟩
+    exact congrArg (fun z : State => (z : ℕ → ℂ) n) (evolve_inverse t w)
+  refine ⟨hrec, (recoverable_iff_not_oneWay _ _).1 hrec, fun x x' h n hn => ?_⟩
+  change rotation t n • (x : ℕ → ℂ) n = rotation t n • (x' : ℕ → ℂ) n
+  rw [h n hn]
+
+end WhoRegisters
+
+/-! ## §7 What crosses is carried by modes the description never reads again -/
+
+section Diffraction
+
+open Unification.RegistrationCore Unification.RegistrationCore.HorizonCollapse
+open Unification.RegistrationCore.LightSubstrate Unification.TimeFromReversibleWhole
+open Unification.Metatime
+
+variable {L : Type}
+
+/-- The description's cut at the horizon: the outside layers `n ≥ 0`. -/
+def outsideCut (x : ℤ → L) : ℕ → L := fun n => x n
+
+/-- **THEOREM**. The outside layers are closed under the inflow: their next state is a function
+of their present state alone. -/
+theorem outside_closed : Closed (inflowWhole (L := L)) outsideCut (fun y n => y (n + 1)) := by
+  intro w
+  funext n
+  show w ((n : ℤ) + 1) = w ((n + 1 : ℕ) : ℤ)
+  push_cast; rfl
+
+/-- **THEOREM** (behind the horizon, unread and kept). Two states of the inflow that agree on the
+outside layers give every record that reads the outside (any finite memory, any update) the same
+history at every step (`record_blind_iff`); if they differ, the whole keeps them distinct at every
+step. -/
+theorem behind_unread_kept {w w' : ℤ → L} (hout : ∀ n : ℕ, w n = w' n) :
+    (∀ (O M : Type) [Fintype M] (C : FiniteCut (ℕ → L) O M) (m₀ : M) (t : ℕ),
+      recordAtF inflowWhole (pull C outsideCut) m₀ t w =
+        recordAtF inflowWhole (pull C outsideCut) m₀ t w') ∧
+    (w ≠ w' → ∀ n, (inflowWhole (L := L)).T^[n] w ≠ (inflowWhole (L := L)).T^[n] w') := by
+  have hk : ∀ k, outsideCut ((inflowWhole (L := L)).T^[k] w) =
+      outsideCut ((inflowWhole (L := L)).T^[k] w') :=
+    closed_blind outside_closed (funext hout)
+  have hb := record_blind_iff (inflowWhole (L := L)) outsideCut w w'
+  exact ⟨hb.1.2 (hb.2.2 hk), fun hne n h => hne (inflow.injective.iterate n h)⟩
+
+/-- **THEOREM** (a crossing diffracts). Let two states of the inflow differ at the horizon layer
+and nowhere else. Then the outside cut tells them apart now; one step later, every record that
+reads the outside holds the same history from both, at every later step; and the whole keeps
+them distinct at every step. -/
+theorem crossing_diffracts {w w' : ℤ → L} (h0 : w 0 ≠ w' 0) (hrest : ∀ r, r ≠ 0 → w r = w' r) :
+    outsideCut w ≠ outsideCut w' ∧
+    (∀ (O M : Type) [Fintype M] (C : FiniteCut (ℕ → L) O M) (m₀ : M) (t : ℕ),
+      recordAtF inflowWhole (pull C outsideCut) m₀ t ((inflowWhole (L := L)).T w) =
+        recordAtF inflowWhole (pull C outsideCut) m₀ t ((inflowWhole (L := L)).T w')) ∧
+    ∀ n, (inflowWhole (L := L)).T^[n] w ≠ (inflowWhole (L := L)).T^[n] w' := by
+  have hne : w ≠ w' := fun h => h0 (by rw [h])
+  refine ⟨fun h => h0 (congrFun h 0), (behind_unread_kept (fun n => ?_)).1,
+    fun n h => hne (inflow.injective.iterate n h)⟩
+  show w ((n : ℤ) + 1) = w' ((n : ℤ) + 1)
+  exact hrest _ (by omega)
+
+end Diffraction
+
+/-! ## §8 Premise 19 and the boundary record -/
+
+section NoInterior
+
+open Unification.RegistrationCore.BoundaryRecord
+
+variable {E O : Type*}
+
+/-- **The lead's reading of premise 19** ("a horizon has no interior: the 3+1 structure breaks
+down there"), stated on section R's storage graph. Space is exchange that leaves no record
+(premise 18), so a 3+1 region behind the horizon would be exchange among what crossed. The
+reading: no entry of the record has an exchange link to an entry behind it. This is a reading of
+the author's words by the lead, not the author's formalisation. -/
+def NoContinuation (st : Storage E O) : Prop := ∀ e, st.behind e = ∅
+
+/-- **THEOREM**. Section R's `NoInterior` is the reading of premise 19 together with exactly one
+outside link per entry. -/
+theorem noInterior_iff (st : Storage E O) :
+    st.NoInterior ↔ NoContinuation st ∧ ∀ e, (st.out e).card = 1 :=
+  ⟨fun h => ⟨fun e => (h e).2, fun e => (h e).1⟩, fun h e => ⟨h.2 e, h.1 e⟩⟩
+
+/-- **THEOREM** (the reading does not force `NoInterior`). There is a storage with no link behind
+any entry whose single entry has no outside link (it holds `0` links for `1` entry), and one whose
+single entry has two (it holds `2`). Neither satisfies `NoInterior`; in both, the links held
+differ from the entries, so `L_t = L₀ + Σ crossed` (`links_eq_start_add_crossed`) does not follow
+from the reading of premise 19. -/
+theorem noContinuation_not_noInterior :
+    (∃ st : Storage Unit Unit, NoContinuation st ∧ ¬ st.NoInterior ∧
+      st.links = 0 ∧ Fintype.card Unit = 1) ∧
+    (∃ st : Storage Unit Bool, NoContinuation st ∧ ¬ st.NoInterior ∧
+      st.links = 2 ∧ Fintype.card Unit = 1) := by
+  refine ⟨⟨⟨fun _ => ∅, fun _ => ∅⟩, fun _ => rfl, fun h => ?_, by simp [Storage.links], rfl⟩,
+    ⟨⟨fun _ => Finset.univ, fun _ => ∅⟩, fun _ => rfl, fun h => ?_, by simp [Storage.links],
+      rfl⟩⟩
+  · have := (h ()).1; simp at this
+  · have := (h ()).1; simp at this
+
+end NoInterior
+
+/-! ## §9 From the horizon back to the fluid: an area bound on the wavenumber cut -/
+
+section Wavenumber
+
+open Unification.RegistrationCore Unification.RegistrationCore.ExchangeSpace
+open Unification.RegistrationCore.HorizonCollapse Unification.TimeFromReversibleWhole
+open Unification.LerayRegistration
+
+/-- **THEOREM** (section P's area bound, on wavenumbers). Read the modes of a flow at wavenumbers
+`k ∈ ℤ³` and let the cut hold the box `[0, N)³`, `N ≥ 2`. Under any exchange of mode contents that
+moves content by at most one unit in each wavenumber component (`Local`), the cut's description
+record merges at most `6 N² log₂ |S|` bits a step: the box's shell, not its `N³` modes. This is
+`area_not_volume` at `d + 1 = 3`, read on wavenumbers. Locality in wavenumber space is a
+condition: a triad couples `p`, `q` and `p + q`, which need not be neighbours. -/
+theorem wavenumber_area {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S] {N : ℕ}
+    (hN : 2 ≤ N) (m₀ : box 3 N → S) (k : ℕ) (σ : Equiv.Perm (Fin 3 → ℤ)) (hσ : Local σ) :
+    stepMergedBits (exchangeWhole (S := S) σ).toForwardWhole (descRecord (ExchangeSpace.restrict (box 3 N)))
+      m₀ (k + 1) ≤ (6 * N ^ 2 : ℕ) * Real.logb 2 (Fintype.card S) := by
+  have h := (area_not_volume (d := 2) hN m₀ k).1 σ hσ
+  have e : (2 * (2 + 1) * N ^ 2 : ℕ) = 6 * N ^ 2 := by ring
+  rwa [e] at h
+
+/-- **THEOREM** (arithmetic). If `κ N³` registrations are needed per unit coordinate time and one
+step registers at most `6 N² b`, then at least `κ N / (6 b)` steps are needed per unit coordinate
+time. -/
+theorem steps_from_area {κ N b s : ℝ} (hN : 0 < N) (hb : 0 < b)
+    (h : κ * N ^ 3 ≤ s * (6 * N ^ 2 * b)) : κ * N / (6 * b) ≤ s := by
+  rw [div_le_iff₀ (by positivity)]
+  have hN2 : 0 < N ^ 2 := by positivity
+  by_contra hc
+  push Not at hc
+  have h1 := mul_lt_mul_of_pos_right hc hN2
+  have e1 : κ * N * N ^ 2 = κ * N ^ 3 := by ring
+  have e2 : s * (6 * N ^ 2 * b) = s * (6 * b) * N ^ 2 := by ring
+  linarith
+
+/-- **THEOREM** (the steps per unit coordinate time diverge at a Leray blowup). Let `s t` be the
+steps per unit coordinate time of a local exchange on the wavenumber box of side
+`N(t) = L ‖u(t)‖_∞ / ν`, each step registering at most the shell `6 N² b`, and let the steps meet
+Premise P's demand `κ N³`. Then `s t → ∞` as `t → T★⁻`, at least like `(T★ − t)^{-1/2}`. -/
+theorem steps_diverge (F : LerayBlowup) {L κ b : ℝ} (hL : 0 < L) (hκ : 0 < κ) (hb : 0 < b)
+    (s : ℝ → ℝ)
+    (h : ∀ t ∈ Ico 0 F.T, κ * (L * F.U t / F.ν) ^ 3 ≤ s t * (6 * (L * F.U t / F.ν) ^ 2 * b)) :
+    Tendsto s (𝓝[<] F.T) atTop := by
+  have hlow : ∀ t ∈ Ico 0 F.T,
+      κ * (L * F.A / F.ν) / (6 * b) * (F.T - t) ^ (-(1 / 2 : ℝ)) ≤ s t := by
+    intro t ht
+    have hgap : 0 < F.T - t := sub_pos.2 ht.2
+    have hp : 0 < (F.T - t) ^ (-(1 / 2 : ℝ)) := Real.rpow_pos_of_pos hgap _
+    have hU : F.A * (F.T - t) ^ (-(1 / 2 : ℝ)) ≤ F.U t := F.leray t ht
+    have hUpos : 0 < F.U t := lt_of_lt_of_le (mul_pos F.A_pos hp) hU
+    have hN : 0 < L * F.U t / F.ν := div_pos (mul_pos hL hUpos) F.ν_pos
+    have h1 := steps_from_area hN hb (h t ht)
+    refine le_trans ?_ h1
+    have : κ * (L * F.A / F.ν) / (6 * b) * (F.T - t) ^ (-(1 / 2 : ℝ)) =
+        κ * (L * (F.A * (F.T - t) ^ (-(1 / 2 : ℝ))) / F.ν) / (6 * b) := by ring
+    rw [this]
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    apply mul_le_mul_of_nonneg_left _ hκ.le
+    exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hU hL.le) F.ν_pos.le
+  have hc : 0 < κ * (L * F.A / F.ν) / (6 * b) := by
+    have := F.A_pos; have := F.ν_pos; positivity
+  have hpow : Tendsto (fun t => (F.T - t) ^ (-(1 / 2 : ℝ))) (𝓝[<] F.T) atTop :=
+    (tendsto_rpow_neg_nhdsGT_zero (by norm_num)).comp
+      Unification.MetatimeClock.tendsto_remaining_nhdsLT
+  refine tendsto_atTop_mono' _ ?_ (hpow.const_mul_atTop hc)
+  filter_upwards [Ioo_mem_nhdsLT F.T_pos] with t ht
+  exact hlow t ⟨ht.1.le, ht.2⟩
+
+end Wavenumber
+
 end Unification.OneHandover
 
 #print axioms Unification.OneHandover.Breakdown.no_finite_load
@@ -553,3 +797,13 @@ end Unification.OneHandover
 #print axioms Unification.OneHandover.dustLoad_tendsto
 #print axioms Unification.OneHandover.dustBreakdown
 #print axioms Unification.OneHandover.chart_breakdown
+#print axioms Unification.OneHandover.who_registers
+#print axioms Unification.OneHandover.prime_cut_closed
+#print axioms Unification.OneHandover.outside_closed
+#print axioms Unification.OneHandover.behind_unread_kept
+#print axioms Unification.OneHandover.crossing_diffracts
+#print axioms Unification.OneHandover.noInterior_iff
+#print axioms Unification.OneHandover.noContinuation_not_noInterior
+#print axioms Unification.OneHandover.wavenumber_area
+#print axioms Unification.OneHandover.steps_from_area
+#print axioms Unification.OneHandover.steps_diverge
