@@ -107,6 +107,8 @@ A language model arrives with the textbook picture as its default and falls back
 | 1, 6 | `RegistrationCore` (`two_clocks`), `RegistrationCoreKinematics`, `RegistrationCoreSchwarzschild`; [REGISTRATION_CORE.md](REGISTRATION_CORE.md), [REGISTRATION_GR.md](REGISTRATION_GR.md) |
 | 7 | `CausalTime`; [CAUSAL_TIME.md](CAUSAL_TIME.md) |
 | 10, 11 | [METATIME_BLOWUP.md](METATIME_BLOWUP.md) |
+| 21 | `RegistrationHeat/FoldThermo` §3–§4 (`trSys_kraus`, `two_wholes`, `no_outside_count`: no record held outside changes when the inside pays for a fold; `inside_cost`: the cost is a function of the inside's own state; `mutualInfo_step`, `bell_fold_only_in_correlation`: the outside sees a fold only through the correlation); [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §Y |
+| 22 | `RegistrationHeat/FoldThermo` §1–§2 (`fold_is_temperature`: the first fold's `β` is the period of the record's own flow, and the cuts' limit exists exactly where the primes split; `info_eq_locked`, `hasDerivAt_info_locked`: information is `β` times the energy locked, less a relative entropy; `info_eq_zero_iff`: no fold, no difference); [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §Y, [CONDENSATION_AXIS.md](CONDENSATION_AXIS.md) |
 
 Work in progress on premises 8, 9, 11 and 12 (the oscillator derivation of Navier–Stokes, relational viscosity, the reversible hand-over, the finite-energy substrate) is listed in the open pull requests.
 
