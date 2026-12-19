@@ -404,6 +404,156 @@ theorem shift_factor_ge_one {q : ℝ} (hq : 0 < q) : 2 * Real.sqrt q ≤ 1 + q :
   have h := Real.sq_sqrt hq.le
   nlinarith [sq_nonneg (Real.sqrt q - 1)]
 
+/-! ## §2 The ledger: registered, escaped, swinging -/
+
+/-- The horizon's read of a cell: its energy. The phase is discarded. -/
+def read (x : Mode) : ℝ := x.energy
+
+/-- **THEOREM** (registration is a dimensional collapse). The read is not injective: two cells of
+opposite phase give the same record. -/
+theorem read_not_injective : ¬ Function.Injective read := by
+  intro h
+  have h1 := @h ⟨1, 0⟩ ⟨-1, 0⟩ (by simp [read, energy])
+  have h2 := congrArg Mode.a h1
+  norm_num at h2
+
+/-- The energy registered at the horizon up to label `n`: the cells written at labels `< n`. -/
+def registered (φ r e : ℝ) (x₀ : Mode) (n : ℕ) : ℝ :=
+  ∑ k ∈ Finset.range n, (cellAt φ r e x₀ k).energy
+
+/-- The energy escaped unread up to label `n`. -/
+def escaped (φ r e : ℝ) (x₀ : Mode) (n : ℕ) : ℝ :=
+  ∑ k ∈ Finset.range n, (outAt φ r e x₀ k).energy
+
+variable {φ r e : ℝ}
+
+/-- **THEOREM** (energy bookkeeping, exact at every label). Initial energy = registered + escaped +
+still swinging. -/
+theorem bookkeeping (h : Fractions r e) (x₀ : Mode) (n : ℕ) :
+    x₀.energy = registered φ r e x₀ n + escaped φ r e x₀ n + (modeAt φ r e x₀ n).energy := by
+  induction n with
+  | zero => simp [registered, escaped, modeAt]
+  | succ n ih =>
+    have hs := step_energy (φ := φ) h (modeAt φ r e x₀ n)
+    simp only [registered, escaped, Finset.sum_range_succ, cellAt, outAt, modeAt] at ih hs ⊢
+    linarith
+
+theorem registered_eq (h : Fractions r e) (x₀ : Mode) (n : ℕ) :
+    registered φ r e x₀ n = r * (∑ k ∈ Finset.range n, surv r e ^ k) * x₀.energy := by
+  simp only [registered, cellAt_energy h, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k _ => by ring
+
+theorem escaped_eq (h : Fractions r e) (x₀ : Mode) (n : ℕ) :
+    escaped φ r e x₀ n = e * (∑ k ∈ Finset.range n, surv r e ^ k) * x₀.energy := by
+  simp only [escaped, outAt_energy h, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k _ => by ring
+
+/-- **THEOREM** (registered : escaped = `r : e` at every label). -/
+theorem registered_escaped_ratio (h : Fractions r e) (x₀ : Mode) (n : ℕ) :
+    e * registered φ r e x₀ n = r * escaped φ r e x₀ n := by
+  rw [registered_eq h, escaped_eq h]; ring
+
+/-- The geometric sum: `(r + e) Σ_{k<n} sᵏ = 1 − sⁿ`. -/
+theorem geom_surv (r e : ℝ) (n : ℕ) :
+    (r + e) * (∑ k ∈ Finset.range n, surv r e ^ k) = 1 - surv r e ^ n := by
+  have := geom_sum_mul (surv r e) n
+  unfold surv at this ⊢
+  linarith
+
+/-- **THEOREM**. `(r + e) × registered = r × (E₀ − swinging)`. -/
+theorem registered_closed (h : Fractions r e) (x₀ : Mode) (n : ℕ) :
+    (r + e) * registered φ r e x₀ n = r * (x₀.energy - (modeAt φ r e x₀ n).energy) := by
+  rw [registered_eq h, modeAt_energy h]
+  have := geom_surv r e n
+  linear_combination (r * x₀.energy) * this
+
+theorem surv_lt_one {r e : ℝ} (hre : 0 < r + e) : surv r e < 1 := by unfold surv; linarith
+
+/-- **THEOREM** (the mode settles). With `r + e > 0` the swinging energy tends to zero. -/
+theorem modeEnergy_tendsto (h : Fractions r e) (hre : 0 < r + e) (x₀ : Mode) :
+    Tendsto (fun n => (modeAt φ r e x₀ n).energy) atTop (𝓝 0) := by
+  simp only [modeAt_energy h]
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one h.surv_nonneg (surv_lt_one hre)).mul_const
+    x₀.energy
+
+/-- **THEOREM** (the settled horizon has registered `θ E₀`, `θ = r/(r + e)`). -/
+theorem registered_tendsto (h : Fractions r e) (hre : 0 < r + e) (x₀ : Mode) :
+    Tendsto (registered φ r e x₀) atTop (𝓝 (r / (r + e) * x₀.energy)) := by
+  have hc : ∀ n, registered φ r e x₀ n =
+      r / (r + e) * (x₀.energy - (modeAt φ r e x₀ n).energy) := by
+    intro n
+    rw [div_mul_eq_mul_div, eq_div_iff hre.ne', ← registered_closed h]; ring
+  rw [show registered φ r e x₀ = _ from funext hc]
+  simpa using ((modeEnergy_tendsto (φ := φ) h hre x₀).const_sub x₀.energy).const_mul (r / (r + e))
+
+/-- **THEOREM** (the settled horizon has let `(1 − θ) E₀` escape unread). -/
+theorem escaped_tendsto (h : Fractions r e) (hre : 0 < r + e) (x₀ : Mode) :
+    Tendsto (escaped φ r e x₀) atTop (𝓝 (e / (r + e) * x₀.energy)) := by
+  have hc : ∀ n, escaped φ r e x₀ n = x₀.energy - (modeAt φ r e x₀ n).energy -
+      registered φ r e x₀ n := fun n => by linarith [bookkeeping (φ := φ) h x₀ n]
+  rw [show escaped φ r e x₀ = _ from funext hc]
+  have := ((modeEnergy_tendsto (φ := φ) h hre x₀).const_sub x₀.energy).sub
+    (registered_tendsto (φ := φ) h hre x₀)
+  convert this using 2
+  have := hre.ne'
+  field_simp
+  ring
+
+/-- **THEOREM** (the swinging energy, summed over all labels, is finite): `E₀/(r + e)`. -/
+theorem swing_hasSum (h : Fractions r e) (hre : 0 < r + e) (x₀ : Mode) :
+    HasSum (fun n => (modeAt φ r e x₀ n).energy) (x₀.energy / (r + e)) := by
+  simp only [modeAt_energy h]
+  have := (hasSum_geometric_of_lt_one h.surv_nonneg (surv_lt_one hre)).mul_right x₀.energy
+  convert this using 1
+  unfold surv; rw [show (1 - (1 - r - e)) = r + e by ring]; ring
+
+open RegistrationCore in
+/-- The horizon's count: the registered energy in bits at the price `price` per bit. -/
+def horizonCount (x₀ : Mode) {price : ℝ} (hp : 0 < price) :
+    TickCount ℕ where
+  count n := registered φ r e x₀ n / price
+  mono := by
+    apply monotone_nat_of_le_succ
+    intro n
+    apply div_le_div_of_nonneg_right _ hp.le
+    simp only [registered, Finset.sum_range_succ]
+    linarith [(cellAt φ r e x₀ n).energy_nonneg]
+
+open RegistrationCore in
+/-- The horizon's reversible ledger at temperature `T`: count `registered/price`, heat
+`T · k_B ln 2 ×` the count (`RegistrationHeat.ofCount`). -/
+def horizonLedger (x₀ : Mode) {price kB T ħ : ℝ} (hp : 0 < price)
+    (hk : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) : RegistrationHeat ℕ :=
+  RegistrationHeat.ofCount (horizonCount (φ := φ) (r := r) (e := e) x₀ hp) hk hT hħ
+
+open RegistrationCore in
+/-- **THEOREM** (the heat the horizon exports). Up to label `n` it is
+`k_B T ln 2 × registered / price`; it equals the registered energy exactly when the price per bit is
+the Landauer floor `k_B T ln 2` (for `registered ≠ 0`). The escaped energy carries no count and no
+heat. -/
+theorem horizon_heat_eq_registered_iff (x₀ : Mode) {price kB T ħ : ℝ}
+    (hp : 0 < price) (hk : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) (n : ℕ)
+    (hreg : registered φ r e x₀ n ≠ 0) :
+    (horizonLedger (φ := φ) (r := r) (e := e) x₀ hp hk hT hħ).heat n -
+        (horizonLedger (φ := φ) (r := r) (e := e) x₀ hp hk hT hħ).heat 0 = registered φ r e x₀ n ↔
+      price = kB * T * Real.log 2 := by
+  have h0 : registered φ r e x₀ 0 = 0 := by simp [registered]
+  simp only [horizonLedger, RegistrationHeat.ofCount, horizonCount, h0, zero_div, mul_zero,
+    sub_zero]
+  constructor
+  · intro hq
+    field_simp at hq
+    rw [← hq]; ring
+  · intro hq; rw [hq]; field_simp
+
+/-- **THEOREM** (the count advances exactly where amplitude is registered). Between labels `n` and
+`n + 1` the registered energy grows by `r sⁿ E₀`: it grows exactly when `r ≠ 0` and the mode still
+swings. -/
+theorem registered_succ (h : Fractions r e) (x₀ : Mode) (n : ℕ) :
+    registered φ r e x₀ (n + 1) - registered φ r e x₀ n =
+      r * (modeAt φ r e x₀ n).energy := by
+  simp only [registered, Finset.sum_range_succ, cellAt_energy h, modeAt_energy h]; ring
+
 end
 
 end Unification.Ringdown
