@@ -62,8 +62,8 @@ so one link's rounding vanishes against the deficit. Each frame's link count is 
 rounded to whole links and clamped to the cut's `M_n` (`target`); for a fixed frame the clamp is
 inactive once `n ≥ coef |2πT(u,u)| + 1` (`matterCut_misfit_le`). The matter sector is one two-level
 system for every cut. What the witness is and is not: it is an inhabitant of the structure; the
-link graphs are chosen per frame to fit (as `ExchangeBall` allows; nothing here derives them from a
-slice, which is AE's and AN's job), and the matter's variations are first-order directions
+link graphs are chosen per frame to fit (as `ExchangeBall` allows; section AU,
+`GeometricWhole.geometricWhole`, reads them off a geometry's slices instead), and the matter's variations are first-order directions
 `δm (coef T(u,u))`, unbounded over frames and realised as states only near `ε = 0`. AD's
 `finite_charge_forces_vacuum` concerns variations realised as states in every frame; for those the
 matter sector must grow too (AH's `carries_frames`, AM's `every_frame`), which is not built here.
