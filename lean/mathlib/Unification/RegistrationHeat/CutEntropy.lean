@@ -502,6 +502,183 @@ theorem ExchangeGraph.cut_entropy_maxEnt {V L S : Type*} [DecidableEq V] [Fintyp
       (G.cutLinks A).card * Real.log (Fintype.card S) := by
   rw [G.cut_entropy_uniform A _ _ fun _ => linkEntropy_maxEnt, mul_comm]
 
+/-! ## §3. Blindness, and a history with no registration -/
+
+section NoRegistration
+
+open Unification.EntanglementSharedStructure (IsUnitary localUnitary_isPureState
+  localUnitary_sharedDim_and_entropy_invariant pureDensity pureDensityMat pureDensityMat_apply
+  flatten unflatten_kronecker_mulVec pureDensityMat_trace)
+
+variable {Y Z : Type*} [Fintype Y] [DecidableEq Y] [Fintype Z] [DecidableEq Z]
+
+/-- **THEOREM** (blindness). For a pure whole with coefficient matrix `C` across a cut, a reversible
+change inside the region (`U`) together with one inside its complement (`W`) leaves the region's
+entropy unchanged. (`EntanglementSharedStructure.localUnitary_sharedDim_and_entropy_invariant`.) -/
+theorem entropy_blind {C : Matrix Y Z ℂ} (hC : IsPureState C) {U : Matrix Y Y ℂ}
+    {W : Matrix Z Z ℂ} (hU : IsUnitary U) (hW : IsUnitary W) :
+    vonNeumannEntropy (reducedLeft (U * C * Wᵀ) (localUnitary_isPureState hU hW hC)) =
+      vonNeumannEntropy (reducedLeft C hC) :=
+  (localUnitary_sharedDim_and_entropy_invariant hU hW C hC).2
+
+/-- The whole's coefficient matrix after `t` local steps `C ↦ U_k C W_kᵀ`. -/
+def localCoeff (C : Matrix Y Z ℂ) (U : ℕ → Matrix Y Y ℂ) (W : ℕ → Matrix Z Z ℂ) :
+    ℕ → Matrix Y Z ℂ
+  | 0 => C
+  | k + 1 => U k * localCoeff C U W k * (W k)ᵀ
+
+theorem localCoeff_pure {C : Matrix Y Z ℂ} (hC : IsPureState C) {U : ℕ → Matrix Y Y ℂ}
+    {W : ℕ → Matrix Z Z ℂ} (hU : ∀ k, IsUnitary (U k)) (hW : ∀ k, IsUnitary (W k)) :
+    ∀ t, IsPureState (localCoeff C U W t)
+  | 0 => hC
+  | k + 1 => localUnitary_isPureState (hU k) (hW k) (localCoeff_pure hC hU hW k)
+
+theorem localCoeff_entropy {C : Matrix Y Z ℂ} (hC : IsPureState C) {U : ℕ → Matrix Y Y ℂ}
+    {W : ℕ → Matrix Z Z ℂ} (hU : ∀ k, IsUnitary (U k)) (hW : ∀ k, IsUnitary (W k)) :
+    ∀ t, vonNeumannEntropy (reducedLeft (localCoeff C U W t) (localCoeff_pure hC hU hW t)) =
+      vonNeumannEntropy (reducedLeft C hC)
+  | 0 => rfl
+  | k + 1 => (entropy_blind (localCoeff_pure hC hU hW k) (hU k) (hW k)).trans
+      (localCoeff_entropy hC hU hW k)
+
+/-- **THEOREM**. Local unitaries act on the whole's pure state as `U ⊗ W`. -/
+theorem pureDensityMat_local (M : Matrix Y Z ℂ) (U : Matrix Y Y ℂ) (W : Matrix Z Z ℂ) :
+    pureDensityMat (U * M * Wᵀ) = (U ⊗ₖ W) * pureDensityMat M * (U ⊗ₖ W)ᴴ := by
+  have hv : flatten (U * M * Wᵀ) = (U ⊗ₖ W) *ᵥ flatten M := by
+    rw [← unflatten_kronecker_mulVec]; rfl
+  ext p q
+  have e1 : pureDensityMat (U * M * Wᵀ) p q =
+      ((U ⊗ₖ W) *ᵥ flatten M) p * star (((U ⊗ₖ W) *ᵥ flatten M) q) := by
+    rw [← hv]; rfl
+  rw [e1]
+  simp only [Matrix.mul_apply, Matrix.mulVec, dotProduct, conjTranspose_apply, pureDensityMat_apply,
+    star_sum, star_mul', Finset.sum_mul, Finset.mul_sum, flatten]
+  refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun s _ => by ring
+
+/-- **THEOREM**. A pure whole has von Neumann entropy `0`. -/
+theorem entropy_pureDensity {C : Matrix Y Z ℂ} (hC : IsPureState C) :
+    vonNeumannEntropy (pureDensity C hC) = 0 := by
+  let X : Matrix (Y × Z) Unit ℂ := Matrix.of fun p _ => C p.1 p.2
+  have h1 : X * Xᴴ = (pureDensity C hC).mat := by
+    ext p q
+    rw [Matrix.mul_apply, Fintype.sum_unique]
+    simp [X, pureDensity, pureDensityMat_apply]
+  rw [vonNeumannEntropy_eq_specEntropy,
+    specEntropy_congr _ (isHermitian_mul_conjTranspose_self X) h1.symm,
+    specEntropy_mul_conjTranspose]
+  refine specEntropy_unique _ ?_
+  rw [Matrix.trace_mul_comm, h1]
+  exact (pureDensity C hC).trace_eq_one
+
+/-- The whole as a quantum history: start from the pure state with coefficient matrix `C`, apply
+`U_k ⊗ W_k` (reversible, local to each side of the cut) at step `k`, and pinch in one block: no
+registration anywhere. -/
+def localHistory (C : Matrix Y Z ℂ) (hC : IsPureState C) (U : ℕ → Matrix Y Y ℂ)
+    (W : ℕ → Matrix Z Z ℂ) (hU : ∀ k, IsUnitary (U k)) (hW : ∀ k, IsUnitary (W k)) :
+    QuantumHistory (Y × Z) Unit where
+  ρ₀ := pureDensity C hC
+  U k := U k ⊗ₖ W k
+  unitary k := by
+    rw [conjTranspose_kronecker, ← mul_kronecker_mul, (hU k).2, (hW k).2, one_kronecker_one]
+  blk _ _ := ()
+
+/-- **THEOREM** (entropy without registration). For the whole driven by local reversible steps and
+registering nothing: the count is zero at every step; no heat is exported over any stretch; the
+whole's state is the pure state with coefficient matrix `localCoeff C U W t` at every step, so its
+entropy is `0`; and the region's entropy is the same at every step. -/
+theorem history_no_registration {C : Matrix Y Z ℂ} (hC : IsPureState C) {U : ℕ → Matrix Y Y ℂ}
+    {W : ℕ → Matrix Z Z ℂ} (hU : ∀ k, IsUnitary (U k)) (hW : ∀ k, IsUnitary (W k))
+    {kB T ħ : ℝ} (hk : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) :
+    let H := localHistory C hC U W hU hW
+    (∀ t, H.entropyCount.count t = 0) ∧
+      (∀ p q, (H.quantumHeat hk hT hħ).heat q - (H.quantumHeat hk hT hħ).heat p = 0) ∧
+      (∀ t, (H.state t).mat = pureDensityMat (localCoeff C U W t)) ∧
+      (∀ t, vonNeumannEntropy (H.state t) = 0) ∧
+      (∀ t, vonNeumannEntropy (reducedLeft (localCoeff C U W t) (localCoeff_pure hC hU hW t)) =
+        vonNeumannEntropy (reducedLeft C hC)) := by
+  intro H
+  obtain ⟨hstep, hcount⟩ := H.quantum_change_without_time fun _ _ _ => rfl
+  have hS : ∀ t, vonNeumannEntropy (H.state t) = vonNeumannEntropy H.ρ₀ := by
+    intro t
+    have h := hcount t
+    simp only [QuantumHistory.entropyCount, div_eq_zero_iff,
+      (Real.log_pos one_lt_two).ne', or_false, sub_eq_zero] at h
+    exact h
+  have hpure : ∀ t, (H.state t).mat = pureDensityMat (localCoeff C U W t) := by
+    intro t
+    induction t with
+    | zero => rfl
+    | succ k ih =>
+      rw [hstep k, ih]
+      exact (pureDensityMat_local _ (U k) (W k)).symm
+  refine ⟨hcount, fun p q => ?_, hpure, fun t => ?_, localCoeff_entropy hC hU hW⟩
+  · rw [H.quantumHeat_eq hk hT hħ p q, hS q, hS p, sub_self, mul_zero]
+  · rw [hS t]
+    exact entropy_pureDensity hC
+
+end NoRegistration
+
+namespace ExchangeGraph
+
+variable {V L S : Type*} [DecidableEq V] [Fintype L] [DecidableEq L] [Fintype S] [DecidableEq S]
+variable (G : ExchangeGraph V L) (A : Finset V)
+
+open Unification.EntanglementSharedStructure (IsUnitary)
+
+/-- **THEOREM** (blindness of the cut). Any reversible change inside `A` and any inside its
+complement leave the region's entropy at `Σ_{cut} E(ψ_l)`. -/
+theorem cut_entropy_blind (ψ : L → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l))
+    {U : Matrix (∀ l, G.Held A l → S) (∀ l, G.Held A l → S) ℂ}
+    {W : Matrix (∀ l, G.Rest A l → S) (∀ l, G.Rest A l → S) ℂ} (hU : IsUnitary U)
+    (hW : IsUnitary W) :
+    vonNeumannEntropy (reducedLeft (U * G.cutCoeff A ψ * Wᵀ)
+        (Unification.EntanglementSharedStructure.localUnitary_isPureState hU hW
+          (G.cutCoeff_pure A hψ))) = ∑ l ∈ G.cutLinks A, linkEntropy (ψ l) :=
+  (entropy_blind (G.cutCoeff_pure A hψ) hU hW).trans (G.cut_entropy A ψ hψ)
+
+/-- **THEOREM** (entropy without registration, for the exchange). Run the exchange whole as a
+quantum history with reversible steps local to `A` and to its complement and no registration: the
+count stays `0`, no heat is exported, the whole stays pure (entropy `0`), and the region's entropy is
+`Σ_{cut} E(ψ_l)` at every step. -/
+theorem history_cut_entropy (ψ : L → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l))
+    {U : ℕ → Matrix (∀ l, G.Held A l → S) (∀ l, G.Held A l → S) ℂ}
+    {W : ℕ → Matrix (∀ l, G.Rest A l → S) (∀ l, G.Rest A l → S) ℂ}
+    (hU : ∀ k, IsUnitary (U k)) (hW : ∀ k, IsUnitary (W k))
+    {kB T ħ : ℝ} (hk : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) :
+    let H := localHistory (G.cutCoeff A ψ) (G.cutCoeff_pure A hψ) U W hU hW
+    (∀ t, H.entropyCount.count t = 0) ∧
+      (∀ p q, (H.quantumHeat hk hT hħ).heat q - (H.quantumHeat hk hT hħ).heat p = 0) ∧
+      (∀ t, vonNeumannEntropy (H.state t) = 0) ∧
+      (∀ t, vonNeumannEntropy (reducedLeft (localCoeff (G.cutCoeff A ψ) U W t)
+        (localCoeff_pure (G.cutCoeff_pure A hψ) hU hW t)) =
+          ∑ l ∈ G.cutLinks A, linkEntropy (ψ l)) := by
+  obtain ⟨h1, h2, -, h4, h5⟩ := history_no_registration (G.cutCoeff_pure A hψ) hU hW hk hT hħ
+  exact ⟨h1, h2, h4, fun t => (h5 t).trans (G.cut_entropy A ψ hψ)⟩
+
+/-- **THEOREM** (a pattern crossing into the region). Let `G'` differ from `G` only in the site of
+end `true` of link `l₀`, which `A` does not hold in `G` and holds in `G'`, while `A` holds neither
+end of `l₀` in `G`. The whole's state is the same (`wholeAmp` does not involve the sites). The
+region's entropy rises by exactly the link's entanglement entropy. -/
+theorem crossing_entropy (G' : ExchangeGraph V L) (l₀ : L)
+    (hsame : ∀ l b, (l ≠ l₀ ∨ b = false) → G'.site l b = G.site l b)
+    (h0 : G.site l₀ false ∉ A) (h1 : G.site l₀ true ∉ A) (h1' : G'.site l₀ true ∈ A)
+    (ψ : L → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l)) :
+    vonNeumannEntropy (G'.reduced A ψ hψ) =
+      vonNeumannEntropy (G.reduced A ψ hψ) + linkEntropy (ψ l₀) := by
+  have hnot : l₀ ∉ G.cutLinks A := by simp [cutLinks, h0, h1]
+  have hcut : G'.cutLinks A = insert l₀ (G.cutLinks A) := by
+    ext l
+    by_cases hl : l = l₀
+    · subst hl
+      have hf : G'.site l false = G.site l false := hsame l false (Or.inr rfl)
+      simp [cutLinks, hf, h0, h1']
+    · have hf : G'.site l false = G.site l false := hsame l false (Or.inl hl)
+      have ht : G'.site l true = G.site l true := hsame l true (Or.inl hl)
+      simp [cutLinks, hf, ht, hl]
+  rw [G'.cut_entropy A ψ hψ, G.cut_entropy A ψ hψ, hcut, Finset.sum_insert hnot, add_comm]
+
+end ExchangeGraph
+
 end
 
 end Unification.RegistrationCore.CutEntropy
