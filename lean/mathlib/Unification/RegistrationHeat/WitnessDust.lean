@@ -12,7 +12,7 @@ namespace Unification.MatterSubstrate.Dust
 
 open Matrix Jacobson Finset
 open Unification.Geometry Unification.Geometry.ConformalTime
-open Unification.Geometry.ConformalFRW (δ eta η_apply δ_self δ_ne eta_sq eta_of_zero eta_of_ne)
+open Unification.Geometry.ConformalFRW (δ eta η_apply δ_self δ_ne eta_sq eta_of_zero eta_of_ne ev_C)
 open Unification.MatterSubstrate (matterT matterT_null)
 open scoped ContDiff Topology
 
@@ -398,6 +398,93 @@ theorem no_global_dust_light (f : Profile) (Λ α N₀ E R₀ : ℝ) (hα : 0 < 
     simp only [Matrix.zero_apply] at h0; linarith
   refine ⟨(mul_eq_zero.1 b1).resolve_right (Real.exp_pos _).ne',
     (mul_eq_zero.1 b2).resolve_right (Real.exp_pos _).ne', hΛ, hF⟩
+
+/-! ## §7. The dust is conserved: `∇ᵃ T_{ab} = 0` computed from the metric -/
+
+open Unification.Geometry.ConformalFRW (smoothScalars smoothTensors)
+
+theorem dustT_mem (f : Profile) (N₀ E : ℝ) : (fun x => dustT f N₀ E x) ∈ smoothTensors 4 :=
+  fun a b => by
+    change ContDiff ℝ ∞ (fun x : Vec 4 => dustT f N₀ E x a b)
+    have : (fun x : Vec 4 => dustT f N₀ E x a b) =
+        fun x => N₀ * E * (δ a 0 * δ b 0) * Real.exp (-3 * f.1 (x 0)) := by
+      funext x
+      simp only [dustT, matterT, Matrix.smul_apply, vecMulVec_apply, smul_eq_mul, Pi.single_apply, δ]
+      ring
+    rw [this]
+    exact contDiff_const.mul (ConformallyFlat.eφ (lift (d := 4) f) (-3)).2
+
+theorem toT_dust (f : Profile) (N₀ E : ℝ) (a b : Fin 4) :
+    FrameRegion.toT ⟨_, dustT_mem f N₀ E⟩ a b =
+      C (N₀ * E * (δ a 0 * δ b 0)) * ConformallyFlat.eφ (lift f) (-3) := by
+  apply Subtype.ext; funext x
+  change dustT f N₀ E x a b = N₀ * E * (δ a 0 * δ b 0) * Real.exp (-3 * f.1 (x 0))
+  simp only [dustT, matterT, Matrix.smul_apply, vecMulVec_apply, smul_eq_mul, Pi.single_apply, δ]
+  ring
+
+theorem atPoint_E (f : Profile) (x : Vec 4) :
+    atPoint x (frame (d := 4) f).E = Real.exp (-f.1 (x 0)) • (1 : Matrix (Fin 4) (Fin 4) ℝ) := by
+  ext a b
+  simp only [atPoint, frame_E, map_mul, ConformallyFlat.ev_eφ, ev_C, ev_lift, Matrix.smul_apply,
+    smul_eq_mul, Matrix.one_apply, δ]
+  ring_nf
+
+theorem atPoint_co (f : Profile) (x : Vec 4) :
+    atPoint x (frame (d := 4) f).co = Real.exp (f.1 (x 0)) • (1 : Matrix (Fin 4) (Fin 4) ℝ) := by
+  have hg : atPoint x (metric (d := 4) f).g = Real.exp (2 * f.1 (x 0)) • minkowskiMatrix 4 := by
+    ext a b
+    change ev x (ConformallyFlat.eφ (lift f) 2 * C (minkowskiMatrix 4 a b)) = _
+    rw [map_mul, ConformallyFlat.ev_eφ, ev_C, Matrix.smul_apply, smul_eq_mul, ev_lift]
+  rw [FrameRegion.FrameField.co, FrameRegion.atPoint_mul, FrameRegion.atPoint_mul,
+    FrameRegion.atPoint_etaT, FrameRegion.atPoint_transpose, atPoint_E, hg, Matrix.transpose_smul,
+    Matrix.transpose_one]
+  simp only [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, minkowskiMatrix_mul_self, smul_smul,
+    ← Real.exp_add]
+  ring_nf
+
+/-- **THEOREM** (the coordinate tensor of a frame tensor). For the frame `ê_a = e^{−f} ∂_a`,
+`Θᵀ Â Θ = e^{2f} Â` entrywise. -/
+theorem lift_eq (f : Profile) (A : Tensor 4) (a b : Fin 4) :
+    (frame f).lift A a b = ConformallyFlat.eφ (lift f) 2 * A a b := by
+  apply Subtype.ext; funext x
+  change atPoint x ((frame (d := 4) f).lift A) a b = ev x (ConformallyFlat.eφ (lift f) 2 * A a b)
+  rw [FrameRegion.FrameField.lift, FrameRegion.atPoint_mul, FrameRegion.atPoint_mul,
+    FrameRegion.atPoint_transpose, atPoint_co, map_mul, ConformallyFlat.ev_eφ, ev_lift]
+  simp only [Matrix.transpose_smul, Matrix.transpose_one, Matrix.smul_mul, Matrix.one_mul,
+    Matrix.mul_smul, Matrix.mul_one, Matrix.smul_apply, smul_eq_mul, atPoint]
+  rw [← mul_assoc, ← Real.exp_add]; ring_nf
+
+/-- **THEOREM** (conservation, computed). The frame divergence of the dust, `divF T̂_dust`, the
+frame components of the Levi-Civita divergence `∇ᵃ T_{ab}` of `e^{2f(x⁰)} η`, vanishes at every
+point of `ℝ⁴`, for every smooth profile `f`: the counted dust (`N₀ E e^{−3f}`, at rest) is conserved
+by the metric's own connection, whatever `f` is. -/
+theorem dust_conserved (f : Profile) (N₀ E : ℝ) :
+    FrameRegion.divF (frame f) ⟨_, dustT_mem f N₀ E⟩ = 0 := by
+  funext x b
+  change ev x (∑ c, (frame (d := 4) f).E c b * divTensor (metric f)
+    ((frame f).lift (FrameRegion.toT ⟨_, dustT_mem f N₀ E⟩)) c) = 0
+  have hL : (frame (d := 4) f).lift (FrameRegion.toT ⟨_, dustT_mem f N₀ E⟩) =
+      fun a b => C (N₀ * E * (δ a 0 * δ b 0)) * ConformallyFlat.eφ (lift f) (-1) := by
+    funext a b
+    rw [lift_eq, toT_dust]
+    apply Subtype.ext; funext y
+    change ev y (ConformallyFlat.eφ (lift f) 2 * (C _ * ConformallyFlat.eφ (lift f) (-3))) =
+      ev y (C _ * ConformallyFlat.eφ (lift f) (-1))
+    simp only [map_mul, ConformallyFlat.ev_eφ, ev_C, ev_lift]
+    have : Real.exp (2 * f.1 (y 0)) * Real.exp (-3 * f.1 (y 0)) = Real.exp (-1 * f.1 (y 0)) := by
+      rw [← Real.exp_add]; ring_nf
+    linear_combination (N₀ * E * (δ a 0 * δ b 0)) * this
+  have hinv : ∀ i a, (metric (d := 4) f).inv i a =
+      ConformallyFlat.eφ (lift f) (-2) * C (minkowskiMatrix 4 i a) := fun _ _ => rfl
+  have hdiv : ∀ c, ev x (divTensor (metric (d := 4) f)
+      (fun a b => C (N₀ * E * (δ a 0 * δ b 0)) * ConformallyFlat.eφ (lift f) (-1)) c) = 0 := by
+    intro c
+    simp only [divTensor, hinv, gamma_eq, D_mul, D_const, ConformallyFlat.D_eφ, D_lift, map_sum,
+      map_mul, map_sub, map_add, ev_C, ConformallyFlat.ev_eφ, ev_lift, zero_mul, zero_add]
+    simp only [Fin.sum_univ_four]
+    fin_cases c <;> (simp [δ, η_apply, eta, ConformalFRW.γr]; try ring)
+  rw [hL]
+  simp only [map_sum, map_mul, hdiv, mul_zero, Finset.sum_const_zero]
 
 end
 
