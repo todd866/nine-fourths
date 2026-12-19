@@ -35,7 +35,6 @@ import Unification.Geometry.ConformallyFlat
 import Unification.Geometry.ConformalTime
 import Unification.Geometry.FrameGramSchmidt
 import Unification.Geometry.StaticRicci
-import Unification.Geometry.StaticEinstein
 import Unification.Geometry.SingleRicci
 import Unification.CodeLayerGeometry
 import Unification.CodeSelection
@@ -306,10 +305,15 @@ import Unification.Handover
 import Unification.RegistrationHeat.AreaMetricLorentz
 import Unification.RegistrationHeat.LinkCrofton
 import Unification.RegistrationHeat.LinkMetricField
-import Unification.RegistrationHeat.LapseRate
 import Unification.RegistrationHeat.AlignmentThreshold
 import Unification.RegistrationHeat.AlignmentDensity
 import Unification.RegistrationHeat.FoldThermo
+import Unification.RegistrationHeat.FoldDecoherence
+import Unification.RegistrationHeat.FoldDecoherencePrime
+import Unification.RegistrationHeat.CutEntropy
+import Unification.RegistrationHeat.CutEquilibrium
+import Unification.Geometry.StaticEinstein
+import Unification.RegistrationHeat.LapseRate
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
@@ -605,3 +609,4 @@ import Unification.GlobalMarkov
 import Unification.PrimeDuality
 import Unification.PrimeCollapse
 import Unification.OscillatorLogic
+import Unification.PhaseLogic
