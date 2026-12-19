@@ -2968,7 +2968,7 @@ So the first durable bit is paid at the step a part is lost, by the record of th
 | `prime_parts_iff` | The whole splits into prime oscillators, and a normalised Gibbs state exists, each exactly when `β > 1`. | THEOREM (`splits_iff`, `gibbs_exists_iff`) |
 | `cold_modes_independent` | Under it the exponents of distinct primes are independent. | THEOREM |
 | `finite_cut_surrogate` | For every `β > 0` every finite cut of primes splits; the cuts' partition functions are bounded (by `ζ(β)`) exactly when `β > 1`. No finite cut sees `β = 1`. | THEOREM |
-| `tunnel_unitary`, `tunnel_add`, `tunnel_left`, `tunnel_half_pi`, `tunnel_pi` | Two levels, `exp(iθσₓ)`: a state on one side is on the other at `θ = π/2` and back at `θ = π`. `θ` labels the reversible change; it is not a time. | THEOREM |
+| `tunnel_unitary`, `tunnel_add`, `tunnel_left`, `tunnel_half_pi`, `tunnel_pi` | Two levels, `cos θ · 1 + i sin θ · σₓ` (the closed form of `exp(iθσₓ)`): a state on one side is on the other at `θ = π/2` and back at `θ = π`. `θ` labels the reversible change; it is not a time. | THEOREM |
 | `stationary_symmetric` | Every eigenvector of `σₓ` has equal weight on both sides. | THEOREM; formalisation of a KNOWN RESULT in its smallest case (a finite system does not keep a broken symmetry) |
 
 **Theorem, parallel, or not shown.**

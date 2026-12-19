@@ -19,7 +19,8 @@ fourth statement, in its smallest case.
   finite cut sees `β = 1`; only the sequence of cuts does.
 
 **§8. A finite system does not keep a broken symmetry: two levels.** (THEOREMS; formalisation of a
-KNOWN RESULT in its smallest case.) `tunnel θ = exp(i θ σₓ)` is unitary (`tunnel_unitary`) and
+KNOWN RESULT in its smallest case.) `tunnel θ = cos θ · 1 + i sin θ · σₓ` (`tunnel_eq`; this is the
+closed form of `exp(i θ σₓ)`, which is not used) is unitary (`tunnel_unitary`) and
 composes by adding angles (`tunnel_add`). A state on one side goes to `(cos θ, i sin θ)`
 (`tunnel_left`): on the other side at `θ = π/2` (`tunnel_half_pi`), back at `θ = π`
 (`tunnel_pi`). `stationary_symmetric`: every eigenvector of the generator `σₓ` has equal weight on
@@ -103,8 +104,9 @@ theorem finite_cut_surrogate {β : ℝ} (hβ : 0 < β) :
 
 /-! ## 8. A finite system does not keep a broken symmetry: the two-level case -/
 
-/-- Tunnelling between two states `L = 0`, `R = 1` through the angle `θ`:
-`exp(i θ σₓ) = cos θ · 1 + i sin θ · σₓ`. A reversible step: `θ` is a label, not a time. -/
+/-- Tunnelling between two states `L = 0`, `R = 1` through the angle `θ`: the matrix
+`cos θ · 1 + i sin θ · σₓ` (`tunnel_eq`), the closed form of `exp(i θ σₓ)`; the exponential itself is
+not used. A reversible step: `θ` is a label, not a time. -/
 def tunnel (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![(Real.cos θ : ℂ), Complex.I * Real.sin θ; Complex.I * Real.sin θ, (Real.cos θ : ℂ)]
 
