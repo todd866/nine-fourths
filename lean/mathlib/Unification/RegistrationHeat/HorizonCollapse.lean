@@ -435,6 +435,362 @@ theorem area_not_volume {d N : ℕ} (hN : 2 ≤ N) (m₀ : box (d + 1) N → S) 
 
 end Lattice
 
+/-! ## 4. One-way forever: every finite record must register; two-way: a finite record need not -/
+
+section Forced
+
+variable {Omega O M : Type*} [Fintype O] [Fintype M] [DecidableEq M]
+
+/-- The memory states a record reaches at step `k`. -/
+def reach (W : ForwardWhole Omega) (C : FiniteCut Omega O M) (m₀ : M) (k : ℕ) : Finset M :=
+  Finset.univ.filter fun m => ∃ w, recordAtF W C m₀ k w = m
+
+/-- The observations realised at step `k`. -/
+def obsAt (W : ForwardWhole Omega) (C : FiniteCut Omega O M) (k : ℕ) : Finset O :=
+  Finset.univ.filter fun o => ∃ w, C.obs (W.T^[k] w) = o
+
+/-- **Fresh inflow**: at every step, every memory state the record can be in occurs together with
+every observation the cut can make. What arrives at the cut is independent of what the record
+holds: the record cannot predict it from its past, as for content that arrives from beyond and
+leaves for good. -/
+def FreshInflow (W : ForwardWhole Omega) (C : FiniteCut Omega O M) (m₀ : M) : Prop :=
+  ∀ k w w', ∃ v, recordAtF W C m₀ k v = recordAtF W C m₀ k w ∧
+    C.obs (W.T^[k] v) = C.obs (W.T^[k] w')
+
+/-- The record **keeps its latest observation**: distinct observations never leave it in the same
+state. It holds at least what the cut now sees (the description record does). -/
+def KeepsLatest (C : FiniteCut Omega O M) : Prop := ∀ m m' o o', C.u m o = C.u m' o' → o = o'
+
+omit [Fintype O] [DecidableEq M] in
+theorem recordAtF_succ' (W : ForwardWhole Omega) (C : FiniteCut Omega O M) (m₀ : M) (k : ℕ)
+    (w : Omega) : recordAtF W C m₀ (k + 1) w = C.u (recordAtF W C m₀ k w) (C.obs (W.T^[k] w)) :=
+  rfl
+
+omit [DecidableEq M] in
+theorem compat_eq_reach {W : ForwardWhole Omega} {C : FiniteCut Omega O M} {m₀ : M}
+    (hF : FreshInflow W C m₀) (k : ℕ) {o : O} (ho : o ∈ obsAt W C k) :
+    compatibleMem W C m₀ k o = reach W C m₀ k := by
+  ext m
+  rw [mem_compatibleMem]
+  simp only [reach, Finset.mem_filter, Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨w, hw, _⟩; exact ⟨w, hw⟩
+  · rintro ⟨w, rfl⟩
+    obtain ⟨w', rfl⟩ := (Finset.mem_filter.1 ho).2
+    obtain ⟨v, hv1, hv2⟩ := hF k w w'
+    exact ⟨v, hv1, hv2⟩
+
+/-- **THEOREM** (one step of the forced count). With fresh inflow and a record that keeps its
+latest observation, `log₂` of the number of memory states reached grows at each step by at least
+`log₂` of the number of observations, less the bits the step merges. -/
+theorem logb_reach_succ_ge [Nonempty Omega] {W : ForwardWhole Omega} {C : FiniteCut Omega O M}
+    {m₀ : M} (hF : FreshInflow W C m₀) (hK : KeepsLatest C) (k : ℕ) :
+    Real.logb 2 (obsAt W C k).card + Real.logb 2 (reach W C m₀ k).card -
+        stepMergedBits W C m₀ k ≤ Real.logb 2 (reach W C m₀ (k + 1)).card := by
+  obtain ⟨x⟩ := (inferInstance : Nonempty Omega)
+  have hobs_ne : (obsAt W C k).Nonempty :=
+    ⟨C.obs (W.T^[k] x), Finset.mem_filter.2 ⟨Finset.mem_univ _, x, rfl⟩⟩
+  have hreach_ne : (reach W C m₀ k).Nonempty :=
+    ⟨recordAtF W C m₀ k x, Finset.mem_filter.2 ⟨Finset.mem_univ _, x, rfl⟩⟩
+  -- the observation with the fewest post-update states
+  obtain ⟨o, ho, hmin⟩ := Finset.exists_min_image (obsAt W C k)
+    (fun o => (postUpdateMem W C m₀ k o).card) hobs_ne
+  have hpost_ne : ∀ o', (postUpdateMem W C m₀ k o').card =
+      ((compatibleMem W C m₀ k o').image fun m => C.u m o').card := fun o' => by
+    rw [postUpdateMem_eq]
+  -- the post-update sets are disjoint and lie in the next reach
+  have hsub : (obsAt W C k).biUnion (fun o' => postUpdateMem W C m₀ k o') ⊆
+      reach W C m₀ (k + 1) := by
+    intro m hm
+    obtain ⟨o', ho', hm'⟩ := Finset.mem_biUnion.1 hm
+    obtain ⟨m', hm'c, rfl⟩ := (mem_postUpdateMem W C m₀ k o' m).1 hm'
+    obtain ⟨w, hw1, hw2⟩ := (mem_compatibleMem W C m₀ k o' m').1 hm'c
+    refine Finset.mem_filter.2 ⟨Finset.mem_univ _, w, ?_⟩
+    rw [recordAtF_succ', hw1, hw2]
+  have hdisj : (↑(obsAt W C k) : Set O).PairwiseDisjoint
+      (fun o' => postUpdateMem W C m₀ k o') := by
+    intro a _ b _ hab
+    rw [Function.onFun, Finset.disjoint_left]
+    intro m hma hmb
+    obtain ⟨_, _, rfl⟩ := (mem_postUpdateMem W C m₀ k a m).1 hma
+    obtain ⟨_, _, he⟩ := (mem_postUpdateMem W C m₀ k b _).1 hmb
+    exact hab (hK _ _ _ _ he).symm
+  have hcard : (obsAt W C k).card * (postUpdateMem W C m₀ k o).card ≤
+      (reach W C m₀ (k + 1)).card := by
+    calc (obsAt W C k).card * (postUpdateMem W C m₀ k o).card
+        = ∑ _o' ∈ obsAt W C k, (postUpdateMem W C m₀ k o).card := by simp
+      _ ≤ ∑ o' ∈ obsAt W C k, (postUpdateMem W C m₀ k o').card :=
+          Finset.sum_le_sum fun o' ho' => hmin o' ho'
+      _ = ((obsAt W C k).biUnion (fun o' => postUpdateMem W C m₀ k o')).card :=
+          (Finset.card_biUnion hdisj).symm
+      _ ≤ _ := Finset.card_le_card hsub
+  have hcompat := compat_eq_reach hF k ho
+  have hpne : (postUpdateMem W C m₀ k o).Nonempty := by
+    rw [postUpdateMem_eq, hcompat]; exact hreach_ne.image _
+  have hbits : Real.logb 2 (reach W C m₀ k).card - Real.logb 2 (postUpdateMem W C m₀ k o).card ≤
+      stepMergedBits W C m₀ k := by
+    have := stepMergedBitsAt_le_stepMergedBits W C m₀ k
+      (o := o) (by obtain ⟨w, hw⟩ := (Finset.mem_filter.1 ho).2; exact ⟨w, hw⟩)
+    unfold stepMergedBitsAt at this
+    rwa [hcompat] at this
+  have hpos1 : (0 : ℝ) < (obsAt W C k).card := by exact_mod_cast hobs_ne.card_pos
+  have hpos2 : (0 : ℝ) < (postUpdateMem W C m₀ k o).card := by exact_mod_cast hpne.card_pos
+  have hlog : Real.logb 2 ((obsAt W C k).card * (postUpdateMem W C m₀ k o).card : ℝ) ≤
+      Real.logb 2 (reach W C m₀ (k + 1)).card :=
+    Real.logb_le_logb_of_le one_lt_two (mul_pos hpos1 hpos2) (by exact_mod_cast hcard)
+  rw [Real.logb_mul hpos1.ne' hpos2.ne'] at hlog
+  linarith
+
+/-- **THEOREM** (the forced count). With fresh inflow and a record that keeps its latest
+observation, the record's count up to step `t` is at least the information that arrived,
+`Σ_{k < t} log₂ |obs_k|`, less the record's capacity `log₂ |M|`. No finite record that keeps what
+the cut now sees can avoid registering what passes through one way. -/
+theorem forced_count_ge [Nonempty Omega] {W : ForwardWhole Omega} {C : FiniteCut Omega O M}
+    {m₀ : M} (hF : FreshInflow W C m₀) (hK : KeepsLatest C) (t : ℕ) :
+    ∑ k ∈ Finset.range t, Real.logb 2 (obsAt W C k).card - Real.logb 2 (Fintype.card M) ≤
+      (cutCount W C m₀).count t := by
+  have hP : ∀ t, ∑ k ∈ Finset.range t, Real.logb 2 (obsAt W C k).card -
+      (cutCount W C m₀).count t ≤ Real.logb 2 (reach W C m₀ t).card := by
+    intro t
+    induction t with
+    | zero =>
+      have h0 : reach W C m₀ 0 = {m₀} := by
+        ext m
+        simp only [reach, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+        exact ⟨fun ⟨_, hw⟩ => hw.symm, fun h => ⟨Classical.arbitrary Omega, h.symm⟩⟩
+      simp [h0, count_eq_sum]
+    | succ t ih =>
+      have := logb_reach_succ_ge hF hK t
+      rw [count_eq_sum, Finset.sum_range_succ, Finset.sum_range_succ, ← count_eq_sum]
+      linarith
+  have hM : Real.logb 2 (reach W C m₀ t).card ≤ Real.logb 2 (Fintype.card M) := by
+    obtain ⟨x⟩ := (inferInstance : Nonempty Omega)
+    have hpos : (0 : ℝ) < (reach W C m₀ t).card := by
+      have hne : (reach W C m₀ t).Nonempty :=
+        ⟨recordAtF W C m₀ t x, Finset.mem_filter.2 ⟨Finset.mem_univ _, x, rfl⟩⟩
+      exact_mod_cast hne.card_pos
+    exact Real.logb_le_logb_of_le one_lt_two hpos (by exact_mod_cast Finset.card_le_univ _)
+  linarith [hP t]
+
+end Forced
+
+/-! ### The horizon: content that arrives at the cut's last layer and crosses for good -/
+
+section Horizon
+
+variable {L : Type*} [Fintype L] [DecidableEq L] [Nonempty L]
+
+/-- **The inflow whole**: layers indexed by `r ∈ ℤ`, each holding a state of `L` (for a horizon of
+`|Y|` links with `S` states each, `L = Y → S`). At each step the content of layer `r + 1` moves to
+layer `r`: what is at layer `0` crosses to layer `−1`, beyond the cut, and never returns. The
+step is a bijection: nothing is lost from the whole. -/
+def inflow : (ℤ → L) ≃ (ℤ → L) where
+  toFun x r := x (r + 1)
+  invFun x r := x (r - 1)
+  left_inv x := by funext r; simp
+  right_inv x := by funext r; simp
+
+/-- The inflow whole as a forward whole. -/
+def inflowWhole : ForwardWhole (ℤ → L) := ⟨inflow⟩
+
+omit [Fintype L] [DecidableEq L] [Nonempty L] in
+theorem inflow_iterate (k : ℕ) (x : ℤ → L) (r : ℤ) : (inflowWhole.T^[k] x) r = x (r + k) := by
+  induction k generalizing r with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', show inflowWhole.T (inflowWhole.T^[k] x) r =
+      (inflowWhole.T^[k] x) (r + 1) from rfl, ih]
+    congr 1; push_cast; ring
+
+omit [DecidableEq L] in
+/-- **THEOREM** (what crosses never returns). Two states that differ only at layer `0` are told
+apart by the horizon layer now and are never told apart by it again: the inflow is one-way forever
+for the cut that reads layer `0`. -/
+theorem inflow_lostForever (hL : 2 ≤ Fintype.card L) :
+    LostForever (inflowWhole (L := L)).T (fun x => x 0) := by
+  obtain ⟨a, hab⟩ := Fintype.exists_ne_of_one_lt_card (by omega : 1 < Fintype.card L)
+    (Classical.arbitrary L)
+  refine ⟨fun r => if r = 0 then a else Classical.arbitrary L, fun _ => Classical.arbitrary L,
+    by simpa using hab, fun n hn => ?_⟩
+  show (inflowWhole.T^[n] _) 0 = (inflowWhole.T^[n] _) 0
+  rw [inflow_iterate, inflow_iterate]
+  have hn0 : n ≠ 0 := by omega
+  simp [hn0]
+
+omit [Fintype L] [DecidableEq L] [Nonempty L] in
+/-- **THEOREM**. Every record that reads the horizon layer has fresh inflow. -/
+theorem inflow_fresh {O M : Type*} [Fintype M] (C : FiniteCut (ℤ → L) O M)
+    (hobs : ∃ f : L → O, ∀ x, C.obs x = f (x 0)) (m₀ : M) : FreshInflow inflowWhole C m₀ := by
+  obtain ⟨f, hf⟩ := hobs
+  intro k w w'
+  refine ⟨fun r => if r < k then w r else w' r, ?_, ?_⟩
+  · unfold recordAtF
+    congr 1
+    funext i
+    simp only [historyF, hf, inflow_iterate, zero_add]
+    have : ((i : ℕ) : ℤ) < k := by exact_mod_cast i.2
+    simp [this]
+  · simp [hf, inflow_iterate]
+
+omit [DecidableEq L] [Nonempty L] in
+theorem obsAt_inflow {O M : Type*} [Fintype O] [DecidableEq O] [Fintype M]
+    (C : FiniteCut (ℤ → L) O M) {f : L → O} (hf : ∀ x, C.obs x = f (x 0)) (k : ℕ) :
+    obsAt inflowWhole C k = Finset.univ.image f := by
+  ext o
+  simp only [obsAt, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, hf,
+    inflow_iterate, zero_add]
+  constructor
+  · rintro ⟨w, rfl⟩; exact ⟨_, rfl⟩
+  · rintro ⟨l, rfl⟩; exact ⟨fun _ => l, rfl⟩
+
+/-- **THEOREM** (the horizon registers, for every finite record). Let a record of any finite memory
+`M` read the horizon layer and keep its latest observation (it holds at least what the cut now
+sees). Then its count up to step `t` is at least `t · log₂ |L| − log₂ |M|`. For a horizon of
+`|Y|` links with `S` states each (`L = Y → S`) that is `t · |Y| · log₂ |S| − log₂ |M|`: bits per
+step = links × bits per link, forced, whatever the record does. -/
+theorem horizon_count_ge {M : Type*} [Fintype M] [DecidableEq M] (C : FiniteCut (ℤ → L) L M)
+    (hobs : ∀ x, C.obs x = x 0) (hK : KeepsLatest C) (m₀ : M) (t : ℕ) :
+    t * Real.logb 2 (Fintype.card L) - Real.logb 2 (Fintype.card M) ≤
+      (cutCount inflowWhole C m₀).count t := by
+  have h := forced_count_ge (inflow_fresh C ⟨id, hobs⟩ m₀) hK t
+  simp only [obsAt_inflow C (f := id) hobs, Finset.image_id, Finset.card_univ,
+    Finset.sum_const, Finset.card_range, nsmul_eq_mul] at h
+  exact h
+
+/-- **THEOREM** (an unending count at the horizon). With at least two layer states, every such
+record's count is unending. -/
+theorem horizon_unending {M : Type*} [Fintype M] [DecidableEq M] (hL : 2 ≤ Fintype.card L)
+    (C : FiniteCut (ℤ → L) L M) (hobs : ∀ x, C.obs x = x 0) (hK : KeepsLatest C) (m₀ : M) :
+    (cutCount inflowWhole C m₀).Unending := by
+  intro K
+  have hl : 0 < Real.logb 2 (Fintype.card L) := Real.logb_pos one_lt_two (by exact_mod_cast hL)
+  obtain ⟨t, ht⟩ := exists_nat_gt ((K + Real.logb 2 (Fintype.card M)) / Real.logb 2 (Fintype.card L))
+  refine ⟨t, lt_of_lt_of_le ?_ (horizon_count_ge C hobs hK m₀ t)⟩
+  rw [div_lt_iff₀ hl] at ht
+  linarith
+
+theorem keepsLatest_desc {Omega R : Type*} [Fintype R] (π : Omega → R) :
+    KeepsLatest (descRecord π) := fun _ _ _ _ h => h
+
+/-- **THEOREM** (with the heat). The horizon layer's own description record ticks at every step
+after the first, `log₂ |L|` bits a step (`|Y| log₂ |S|` for `L = Y → S`), and at every such step
+some realised branch makes every implementing process export at least `k_B T ln 2 · log₂ |L|`. -/
+theorem horizon_desc_heat (bath : Landauer.ThermalBath) (m₀ : L) (k : ℕ) :
+    stepMergedBits inflowWhole (descRecord (fun x : ℤ → L => x 0)) m₀ (k + 1) =
+        Real.logb 2 (Fintype.card L) ∧
+      ∃ o ∈ realizedObs inflowWhole (descRecord (fun x : ℤ → L => x 0)) (k + 1),
+        ∀ proc : Landauer.ThermodynamicProcess (Ω := L) bath,
+          Implements inflowWhole (descRecord (fun x : ℤ → L => x 0)) m₀ (k + 1) o proc →
+            bath.kT * Real.log 2 * Real.logb 2 (Fintype.card L) ≤ proc.heat := by
+  set π : (ℤ → L) → L := fun x => x 0
+  have hcompat : ∀ o, compatibleMem inflowWhole (descRecord π) m₀ (k + 1) o = Finset.univ := by
+    intro o
+    ext m
+    simp only [Finset.mem_univ, iff_true]
+    rw [mem_compat_desc_succ]
+    refine ⟨fun r => if r = k then m else o, ?_, ?_⟩
+    · simp [π, inflow_iterate]
+    · show (inflowWhole.T^[k + 1] _) 0 = o
+      rw [inflow_iterate]
+      have : (0 : ℤ) + ((k + 1 : ℕ) : ℤ) ≠ k := by push_cast; omega
+      simp only [this, ite_false]
+  have hat : ∀ o, stepMergedBitsAt inflowWhole (descRecord π) m₀ (k + 1) o =
+      Real.logb 2 (Fintype.card L) := by
+    intro o
+    have hpost : postUpdateMem inflowWhole (descRecord π) m₀ (k + 1) o = {o} := by
+      rw [postUpdateMem_eq, hcompat]
+      ext m; simp [descRecord, eq_comm]
+    unfold stepMergedBitsAt
+    rw [hpost, hcompat, Finset.card_singleton, Finset.card_univ]
+    simp
+  have hbits : stepMergedBits inflowWhole (descRecord π) m₀ (k + 1) =
+      Real.logb 2 (Fintype.card L) := by
+    refine le_antisymm (stepMergedBits_le_of_forall _ _ _ _
+      (Real.logb_nonneg one_lt_two (by exact_mod_cast Fintype.card_pos)) fun o _ => (hat o).le) ?_
+    rw [← hat (π (inflowWhole.T^[k + 1] fun _ => Classical.arbitrary L))]
+    exact stepMergedBitsAt_le_stepMergedBits _ _ _ _ ⟨_, rfl⟩
+  refine ⟨hbits, ?_⟩
+  obtain ⟨o, ho, h⟩ := cut_step_heat_ge bath inflowWhole (descRecord π) m₀ (k + 1)
+  refine ⟨o, ho, fun proc himp => ?_⟩
+  have := h proc himp
+  rwa [elapsed_succ, hbits] at this
+
+end Horizon
+
+/-! ### Two-way exchange: a record with one slot more registers nothing -/
+
+section TwoWay
+
+variable {Omega L : Type*} [Fintype L] [DecidableEq L]
+
+/-- The **buffer record**: it keeps the last two observations. -/
+def buffer (obs : Omega → L) : FiniteCut Omega L (L × L) := ⟨obs, fun m o => (m.2, o)⟩
+
+omit [DecidableEq L] in
+theorem buffer_keepsLatest (obs : Omega → L) : KeepsLatest (buffer obs) := by
+  intro m m' o o' h
+  exact (Prod.mk.inj h).2
+
+omit [DecidableEq L] in
+theorem buffer_record_two (W : ForwardWhole Omega) (obs : Omega → L) (m₀ : L × L) (k : ℕ)
+    (w : Omega) : recordAtF W (buffer obs) m₀ (k + 2) w = (obs (W.T^[k] w), obs (W.T^[k + 1] w)) :=
+  rfl
+
+omit [DecidableEq L] in
+/-- **THEOREM** (two-way exchange leaves no record). On a whole in which every state returns after
+two steps (what the cut lost at one step comes back at the next, as for a swap of a mode of the cut
+with a mode beyond it), the buffer record, which keeps the cut's latest observation, has count zero
+at every step. -/
+theorem twoWay_buffer_count_zero (W : ForwardWhole Omega) (hW : ∀ w, W.T^[2] w = w)
+    (obs : Omega → L) (m₀ : L × L) (t : ℕ) : (cutCount W (buffer obs) m₀).count t = 0 := by
+  rw [count_eq_sum]
+  refine Finset.sum_eq_zero fun k _ => ?_
+  refine (stepMergedBits_eq_zero_iff W _ m₀ k).2 fun o _ => ?_
+  intro a ha b hb hab
+  rw [Finset.mem_coe, mem_compatibleMem] at ha hb
+  obtain ⟨w, rfl, hw⟩ := ha
+  obtain ⟨w', rfl, hw'⟩ := hb
+  have h2 := (Prod.mk.inj hab).1
+  match k with
+  | 0 => rfl
+  | 1 =>
+    change (m₀.2, obs (W.T^[0] w)) = (m₀.2, obs (W.T^[0] w'))
+    rw [Prod.mk.injEq]
+    exact ⟨rfl, h2⟩
+  | k + 2 =>
+    rw [buffer_record_two, buffer_record_two] at h2 ⊢
+    have hr : ∀ v, W.T^[k + 2] v = W.T^[k] v := fun v => by
+      rw [Function.iterate_add_apply, hW]
+    change obs (W.T^[k + 2] w) = o at hw
+    change obs (W.T^[k + 2] w') = o at hw'
+    rw [hr] at hw hw'
+    rw [Prod.mk.injEq]
+    exact ⟨hw.trans hw'.symm, h2⟩
+
+/-- The swap of a mode of the cut (first) with a mode beyond it (second). -/
+def swapWhole : ForwardWhole (L × L) := ⟨Prod.swap⟩
+
+omit [DecidableEq L] in
+/-- **THEOREM** (the dichotomy, witnessed). For the swap of the cut's mode with a mode beyond it
+(two-way exchange across the cut), with at least two mode states:
+1. the step is one-way for the cut at each step, so the record that holds the cut's description
+   and nothing else ticks at every step after the first;
+2. but a record that keeps one more slot (and still its latest observation) has count zero at every
+   step: the cut can undo the exchange from what it holds, because what left comes back.
+Compare `horizon_unending`: when what crosses never returns, no finite record that keeps its latest
+observation avoids an unending count. -/
+theorem swap_dichotomy (hL : 2 ≤ Fintype.card L) (m₀ : L) (m₁ : L × L) :
+    (∀ k, 0 < (cutCount swapWhole (descRecord (Prod.fst : L × L → L)) m₀).elapsed
+      (k + 1) (k + 1 + 1)) ∧
+    ∀ t, (cutCount swapWhole (buffer (Prod.fst : L × L → L)) m₁).count t = 0 := by
+  refine ⟨fun k => (desc_tick_iff_oneWay swapWhole
+    (fun p => ⟨p.swap, Prod.swap_swap p⟩) Prod.fst m₀ k).2 ?_,
+    twoWay_buffer_count_zero swapWhole (fun w => Prod.swap_swap w) _ m₁⟩
+  obtain ⟨a, hab⟩ := Fintype.exists_ne_of_one_lt_card (by omega : 1 < Fintype.card L) m₀
+  exact ⟨(a, m₀), (m₀, m₀), by simpa using hab, rfl⟩
+
+end TwoWay
+
 end
 
 end Unification.RegistrationCore.HorizonCollapse
@@ -453,3 +809,12 @@ end Unification.RegistrationCore.HorizonCollapse
 #print axioms Unification.RegistrationCore.HorizonCollapse.crossCount_conveyor
 #print axioms Unification.RegistrationCore.HorizonCollapse.crossCount_jump
 #print axioms Unification.RegistrationCore.HorizonCollapse.area_not_volume
+#print axioms Unification.RegistrationCore.HorizonCollapse.logb_reach_succ_ge
+#print axioms Unification.RegistrationCore.HorizonCollapse.forced_count_ge
+#print axioms Unification.RegistrationCore.HorizonCollapse.inflow_lostForever
+#print axioms Unification.RegistrationCore.HorizonCollapse.inflow_fresh
+#print axioms Unification.RegistrationCore.HorizonCollapse.horizon_count_ge
+#print axioms Unification.RegistrationCore.HorizonCollapse.horizon_unending
+#print axioms Unification.RegistrationCore.HorizonCollapse.horizon_desc_heat
+#print axioms Unification.RegistrationCore.HorizonCollapse.twoWay_buffer_count_zero
+#print axioms Unification.RegistrationCore.HorizonCollapse.swap_dichotomy
