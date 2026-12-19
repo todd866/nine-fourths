@@ -61,6 +61,7 @@ Stated by the author on 18 December 2026.
 
 23. **The folds are also decoherence.** The mathematics of the primes already talks about temperature, and so it involves thermodynamics. The first fold and the second fold are not only the cosmology of how the universe is created: they are directly relevant to how a pure quantum system experiences decoherence and enters the spacetime record. (Author, 19 December 2026.)
 24. **Light interacts only through gravity, and gravity forces a registration only at an event horizon.** Light has no clock rate. It is a non-interacting oscillator in every way except gravity. Gravity does not influence anything hard enough to force a registration, except at an event horizon. (Author, 19 December 2026.)
+25. **Time describes what oscillators do as they synchronise, and four-dimensional spacetime is the bottom of the well.** The high-dimensional geometry is defined by oscillation, and the oscillation does not initially fit into a flow of time: it is abstract oscillation, upstream of time. Time is a way of describing what oscillators do as they synchronise. Four-dimensional spacetime is the place of synchronisation: as the Earth sits at the bottom of a gravity well, four-dimensional spacetime sits at the bottom of an informational well. ("Information" is the working word here and may be revised.) Upstream, only what needs no clock is defined: phases, the relations among them, and ratios of frequencies. (Author, 19 December 2026.)
 
 ## Stock picture against this ontology
 
