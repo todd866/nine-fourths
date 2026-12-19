@@ -4,7 +4,9 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- `docs/ONTOLOGY.md`: premise 25, time describes what oscillators do as they synchronise; four-dimensional spacetime is the bottom of an informational well (author, 19 Dec 2026) (this change)
+- R1 web copy: section 7 opening rewritten, spacetime as the bottom of the well of synchronisation; log marks for #402 (this change)
+- `RegistrationHeat.BlindIsotropy`, `HotSide`: link counts are a metric's areas exactly when the exchange records no direction; a small ball's matter is on the hot side of the first fold, with the condition for whole links still to move ([#402](https://github.com/todd866/nine-fourths/pull/402))
+- `docs/ONTOLOGY.md`: premise 25, time describes what oscillators do as they synchronise; four-dimensional spacetime is the bottom of an informational well (author, 19 Dec 2026) ([#404](https://github.com/todd866/nine-fourths/pull/404))
 - R1 web copy: the time–time equation with matter, the 2π for continued patterns, direction-blind areas, the hot side and its window; "What is missing" rewritten ([#403](https://github.com/todd866/nine-fourths/pull/403))
 - `RegistrationHeat.RindlerModes`: `ModularIsBoost` is a theorem for patterns that continue through the horizon; the 2π is two half-turns of the continuation ([#401](https://github.com/todd866/nine-fourths/pull/401))
 - `RegistrationHeat.LinkHamiltonian`: the time–time equation from link counts with matter present; the Einstein static universe as the checked case ([#398](https://github.com/todd866/nine-fourths/pull/398))
