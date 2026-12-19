@@ -162,6 +162,7 @@ import Unification.ZeitlinExcess
 import Unification.Quantum.PartialTrace
 import Unification.Quantum.TomographyUncertainty
 import Unification.Quantum.BornFromHeat
+import Unification.Quantum.BlindCycle
 import Unification.RecordRank
 import Unification.Physlib.ChoiKraus
 import Unification.Physlib.ReversibleUnitary

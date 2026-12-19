@@ -48,7 +48,7 @@ flips the read qubit's record from `(16/25, 9/25)` to `(9/25, 16/25)`, `swap_sig
 * `swap_marginal_perm`, `swap_entropy` (THEOREM): every cut's record is a permutation of the Born
   record; every symmetric function of it (Shannon entropy, every count) is the Born value.
 * `swap_labelled_entropy` (THEOREM): the same for a registration labelled by a classical bit that
-  chose a reversible change of the unread part (the engine of the brief): the joint record of
+  chose a reversible change of the unread part (the signalling engine): the joint record of
   (bit, cut) has the Born entropy, although the bit is in the cut's record (`swap_bit_in_record`).
 * `swap_countForm_iff`, `swap_cycleForm` (THEOREM): in every registration ledger, the swap rule
   satisfies the count form exactly when the rule `‖c_a‖²` does, and then the cycle form.
@@ -587,7 +587,7 @@ theorem swap_entropy {ι κ : Type} [Fintype ι] [Fintype κ] {Ψ : ι × κ →
     H (marginal swapRule Ψ) = H (marginal bornRule Ψ) :=
   swap_sum hΨ Real.negMulLog
 
-/-- THEOREM (the brief's engine, labelled). A classical label `b` (Alice's memory, weights `μ`)
+/-- THEOREM (the signalling engine). A classical label `b` (Alice's memory, weights `μ`)
 chooses the whole `Ψ b` (a reversible change of the unread part). The joint record of label and
 cut has the same entropy under the swap rule as under the rule `‖c_a‖²`. -/
 theorem swap_labelled_entropy {β ι κ : Type} [Fintype β] [Fintype ι] [Fintype κ] (μ : β → ℝ)
@@ -700,4 +700,238 @@ theorem cycleForm_not_blind :
   ⟨swapRule, swapRule_phaseBlind, swapRule_relabel, swapRule_unoccupied, swap_not_unreadBlind,
     fun _ _ _ _ L ho hb => swap_cycleForm L ho hb⟩
 
+/-! ## §5. `Unoccupied` and the energy budget -/
+
+/-- An alternative with zero amplitude has weight zero. -/
+def ZeroWeight (R : WeightRule) : Prop :=
+  ∀ (α : Type) [Fintype α] (c : α → ℂ), IsState c → ∀ a, c a = 0 → R.weight α c a = 0
+
+/-- NAMED HYPOTHESIS. An outcome of positive weight is at least one registration (one tick of a
+`RegistrationHeat` ledger) whose heat is drawn from the energy of its own branch, `ε ‖c_a‖²`. -/
+def BranchPays (R : WeightRule) (ε : ℝ) : Prop :=
+  ∀ (α : Type) [Fintype α] (c : α → ℂ), IsState c → ∀ a, 0 < R.weight α c a →
+    ∃ (P : Type) (_ : Preorder P) (L : RegistrationCore.RegistrationHeat P) (p q : P),
+      p ≤ q ∧ 1 ≤ L.count.elapsed p q ∧ L.heat q - L.heat p ≤ ε * ‖c a‖ ^ 2
+
+/-- THEOREM. If every outcome is paid from its own branch, an alternative with no amplitude (no
+energy) is never registered: `TickAction.bits_le_budget` at `E = 0`. -/
+theorem zeroWeight_of_branchPays {R : WeightRule} {ε : ℝ} (h : BranchPays R ε) :
+    ZeroWeight R := by
+  intro α _ c hc a ha
+  by_contra hne
+  have hpos : 0 < R.weight α c a := lt_of_le_of_ne (R.nonneg α c hc a) (Ne.symm hne)
+  obtain ⟨P, _, L, p, q, hpq, h1, hE⟩ := h α c hc a hpos
+  rw [ha, norm_zero] at hE
+  have hb := RegistrationCore.TickAction.bits_le_budget L hpq (E := 0) (by simpa using hE)
+  rw [zero_div] at hb
+  linarith
+
+/-- THEOREM. `Unoccupied` (with `PhaseBlind` and `Relabel`) contains `ZeroWeight`. -/
+theorem zeroWeight_of_unoccupied {R : WeightRule} (hP : PhaseBlind R) (hR : Relabel R)
+    (hU : Unoccupied R) : ZeroWeight R := by
+  classical
+  intro α _ c hc a ha
+  rw [weight_eq_W hP hc]
+  let p : {x : α // c x ≠ 0} → ℝ := fun x => ‖c x.1‖ ^ 2
+  have hp : IsProb p := by
+    refine ⟨fun _ => by positivity, ?_⟩
+    have hs := Fintype.sum_subtype_add_sum_subtype (fun x => c x ≠ 0) (fun x => ‖c x‖ ^ 2)
+    have h0 : ∑ x : {x : α // ¬ c x ≠ 0}, ‖c x.1‖ ^ 2 = 0 :=
+      Finset.sum_eq_zero fun x _ => by rw [not_not.1 x.2]; simp
+    rw [h0, add_zero] at hs
+    rw [← hc, ← hs]
+  have hpad := W_pad hR hU (γ := α) Subtype.val Subtype.val_injective hp
+    (fun x => ‖c x‖ ^ 2) (fun _ => rfl) (fun y hy => by
+      by_contra hne
+      exact hy ⟨⟨y, fun h => hne (by rw [h]; simp)⟩, rfl⟩)
+  exact hpad.2 a (by rintro ⟨x, rfl⟩; exact x.2 ha)
+
+/-- The rule `|c_a|⁴ / Σ_b |c_b|⁴`. -/
+noncomputable def sqRule : WeightRule :=
+  fRule (fun x => x ^ 2) (fun x _ => sq_nonneg x) (fun _ hx => pow_pos hx 2)
+
+open Classical in
+/-- `|c_a|⁴` normalised when the number of alternatives is prime, `‖c_a‖²` otherwise. -/
+noncomputable def primeRule : WeightRule where
+  weight := fun α _ c a => if (Fintype.card α).Prime then sqRule.weight α c a else ‖c a‖ ^ 2
+  nonneg := by
+    intro α _ c hc a
+    by_cases hp : (Fintype.card α).Prime
+    · simp only [hp, ite_true]; exact sqRule.nonneg α c hc a
+    · simp only [hp, ite_false]; positivity
+  sum_one := by
+    intro α _ c hc
+    by_cases hp : (Fintype.card α).Prime
+    · simp only [hp, ite_true]; exact sqRule.sum_one α c hc
+    · simp only [hp, ite_false]; exact hc
+
+theorem primeRule_prime {α : Type} [Fintype α] (hp : (Fintype.card α).Prime) (c : α → ℂ) :
+    primeRule.weight α c = sqRule.weight α c := by
+  funext a; simp [primeRule, hp]
+
+theorem primeRule_not_prime {α : Type} [Fintype α] (hp : ¬ (Fintype.card α).Prime)
+    (c : α → ℂ) : primeRule.weight α c = bornRule.weight α c := by
+  funext a; simp [primeRule, hp, bornRule]
+
+theorem primeRule_phaseBlind : PhaseBlind primeRule := by
+  intro α _ c u hu hc
+  by_cases hp : (Fintype.card α).Prime
+  · rw [primeRule_prime hp, primeRule_prime hp]
+    exact fRule_phaseBlind _ _ _ α c u hu hc
+  · rw [primeRule_not_prime hp, primeRule_not_prime hp]
+    exact bornRule_phaseBlind α c u hu hc
+
+theorem primeRule_relabel : Relabel primeRule := by
+  intro α β _ _ e c hc
+  have hcard : Fintype.card β = Fintype.card α := Fintype.card_congr e
+  by_cases hp : (Fintype.card α).Prime
+  · rw [primeRule_prime hp, primeRule_prime (hcard ▸ hp)]
+    exact fRule_relabel _ _ _ α β e c hc
+  · rw [primeRule_not_prime hp, primeRule_not_prime (by rwa [hcard])]
+    exact bornRule_relabel α β e c hc
+
+theorem primeRule_zeroWeight : ZeroWeight primeRule := by
+  intro α _ c _ a ha
+  by_cases hp : (Fintype.card α).Prime
+  · rw [primeRule_prime hp]; simp [sqRule, fRule, ha]
+  · rw [primeRule_not_prime hp]; simp [bornRule, ha]
+
+/-- A cut with a single alternative records it with weight one, under any rule. -/
+theorem marginal_card_one (R : WeightRule) {ι κ : Type} [Fintype ι] [Fintype κ]
+    (h1 : Fintype.card ι = 1) {Ψ : ι × κ → ℂ} (hΨ : IsState Ψ) (i : ι) : marginal R Ψ i = 1 := by
+  have hs := marginal_sum R hΨ
+  have : Subsingleton ι := Fintype.card_le_one_iff_subsingleton.1 h1.le
+  rwa [Fintype.sum_subsingleton _ i] at hs
+
+/-- With a single unread alternative, `|c|⁴` reads only the diagonal of the cut's state. -/
+theorem marginal_sq_card_one {ι κ : Type} [Fintype ι] [Fintype κ] (h1 : Fintype.card κ = 1)
+    (Ψ : ι × κ → ℂ) (i : ι) :
+    marginal sqRule Ψ i = ((reduced Ψ i i).re) ^ 2 / ∑ j, ((reduced Ψ j j).re) ^ 2 := by
+  obtain ⟨k0, hk0⟩ := Fintype.card_eq_one_iff.1 h1
+  have d : ∀ j, ‖Ψ (j, k0)‖ ^ 2 = (reduced Ψ j j).re := by
+    intro j
+    rw [← marginal_bornRule]
+    show _ = ∑ k, ‖Ψ (j, k)‖ ^ 2
+    rw [Fintype.sum_eq_single k0 (fun k hk => absurd (hk0 k) hk)]
+  rw [sqRule, marginal_fRule, Fintype.sum_prod_type]
+  simp only [Fintype.sum_eq_single k0 (fun k hk => absurd (hk0 k) hk)] at *
+  simp only [d]
+
+/-- THEOREM. The prime rule is blind: a joint registration of two cuts with at least two
+alternatives each has a composite number of alternatives and gets the weights `‖c_a‖²`; when one
+cut has a single alternative the record is fixed by the diagonal of the state the other reads. -/
+theorem primeRule_blind : Blind primeRule := by
+  intro ι κ _ _ Ψ Φ hΨ hΦ h i
+  by_cases hp : (Fintype.card (ι × κ)).Prime
+  · have hm : ∀ Ξ : ι × κ → ℂ, marginal primeRule Ξ i = marginal sqRule Ξ i := by
+      intro Ξ; unfold marginal; rw [primeRule_prime hp]
+    rw [Fintype.card_prod, Nat.prime_mul_iff] at hp
+    rcases hp with ⟨_, hκ⟩ | ⟨_, hι⟩
+    · rw [hm, hm, marginal_sq_card_one hκ, marginal_sq_card_one hκ, h]
+    · rw [marginal_card_one _ hι hΨ, marginal_card_one _ hι hΦ]
+  · have hm : ∀ Ξ : ι × κ → ℂ, marginal primeRule Ξ i = marginal bornRule Ξ i := by
+      intro Ξ; unfold marginal; rw [primeRule_not_prime hp]
+    rw [hm, hm]
+    exact bornRule_blind ι κ Ψ Φ hΨ hΦ h i
+
+/-- The qubit state `(3/5, 4/5)`. -/
+noncomputable def c2 : Fin 2 → ℂ := fun i => ((![3 / 5, 4 / 5] i : ℝ) : ℂ)
+
+theorem c2_state : IsState c2 := by
+  simp only [IsState, Fin.sum_univ_two, c2, nsq]; norm_num
+
+theorem primeRule_c2 : primeRule.weight (Fin 2) c2 0 = 81 / 337 := by
+  rw [primeRule_prime (by simpa using Nat.prime_two)]
+  simp only [sqRule, fRule, Fin.sum_univ_two, c2, nsq]
+  norm_num
+
+/-- THEOREM. The prime rule does not give the Born weights. -/
+theorem primeRule_not_born : primeRule.weight (Fin 2) c2 0 ≠ ‖c2 0‖ ^ 2 := by
+  rw [primeRule_c2]; simp only [c2, nsq]; norm_num
+
+/-- THEOREM. The prime rule violates `Unoccupied`: padding the qubit with two empty alternatives
+(four alternatives, not prime) changes `81/337` to `9/25`. -/
+theorem primeRule_not_unoccupied : ¬ Unoccupied primeRule := by
+  intro h
+  have h1 := h (Fin 2) (Fin 2) c2 c2_state 0
+  rw [primeRule_c2, primeRule_not_prime (by simp; norm_num)] at h1
+  simp only [bornRule, Sum.elim_inl, c2, nsq] at h1
+  norm_num at h1
+
+/-- THEOREM. `PhaseBlind`, `Relabel`, `Blind` and `ZeroWeight` do not give the Born weights:
+the energy budget supplies `ZeroWeight`, and `Unoccupied` is strictly stronger. -/
+theorem zeroWeight_not_enough :
+    ∃ R : WeightRule, PhaseBlind R ∧ Relabel R ∧ Blind R ∧ ZeroWeight R ∧ ¬ Unoccupied R ∧
+      R.weight (Fin 2) c2 0 ≠ ‖c2 0‖ ^ 2 :=
+  ⟨primeRule, primeRule_phaseBlind, primeRule_relabel, primeRule_blind, primeRule_zeroWeight,
+    primeRule_not_unoccupied, primeRule_not_born⟩
+
 end Unification.Quantum.BlindCycle
+
+#print axioms Unification.Quantum.BlindCycle.run_clausius
+#print axioms Unification.Quantum.BlindCycle.cycleForm_of_stepClausius
+#print axioms Unification.Quantum.BlindCycle.run_append
+#print axioms Unification.Quantum.BlindCycle.stepClausius_of_cycleForm
+#print axioms Unification.Quantum.BlindCycle.negative_cycle
+#print axioms Unification.Quantum.BlindCycle.landauerLedger_clausius
+#print axioms Unification.Quantum.BlindCycle.landauerLedger_cycleForm
+#print axioms Unification.Quantum.BlindCycle.RegLedger.stepClausius_of_countForm
+#print axioms Unification.Quantum.BlindCycle.RegLedger.cycleForm_of_countForm
+#print axioms Unification.Quantum.BlindCycle.RegLedger.countForm_of_cycleForm
+#print axioms Unification.Quantum.BlindCycle.RegLedger.cycleForm_iff_countForm
+#print axioms Unification.Quantum.BlindCycle.witness_otherClausius
+#print axioms Unification.Quantum.BlindCycle.witness_restorable
+#print axioms Unification.Quantum.BlindCycle.witness_cycleForm_iff
+#print axioms Unification.Quantum.BlindCycle.H_born
+#print axioms Unification.Quantum.BlindCycle.born_witness_cycleForm
+#print axioms Unification.Quantum.BlindCycle.marginal_sum
+#print axioms Unification.Quantum.BlindCycle.H_fin2
+#print axioms Unification.Quantum.BlindCycle.diagEntropy_Ψ4
+#print axioms Unification.Quantum.BlindCycle.diagEntropy_Ψ1
+#print axioms Unification.Quantum.BlindCycle.power_four_engine
+#print axioms Unification.Quantum.BlindCycle.power_one_engine
+#print axioms Unification.Quantum.BlindCycle.marginal_power_Ψ4
+#print axioms Unification.Quantum.BlindCycle.power_gt_two_not_cycleForm
+#print axioms Unification.Quantum.BlindCycle.norm_sq_le_one
+#print axioms Unification.Quantum.BlindCycle.push_pair
+#print axioms Unification.Quantum.BlindCycle.sum_pair_of_support
+#print axioms Unification.Quantum.BlindCycle.swapWeight_two
+#print axioms Unification.Quantum.BlindCycle.swapWeight_not_two
+#print axioms Unification.Quantum.BlindCycle.swapWeight_sum
+#print axioms Unification.Quantum.BlindCycle.support_mul
+#print axioms Unification.Quantum.BlindCycle.swapRule_phaseBlind
+#print axioms Unification.Quantum.BlindCycle.swapRule_relabel
+#print axioms Unification.Quantum.BlindCycle.swapRule_unoccupied
+#print axioms Unification.Quantum.BlindCycle.swap_push_perm
+#print axioms Unification.Quantum.BlindCycle.marginal_eq_push
+#print axioms Unification.Quantum.BlindCycle.swap_marginal_perm
+#print axioms Unification.Quantum.BlindCycle.swap_sum
+#print axioms Unification.Quantum.BlindCycle.swap_entropy
+#print axioms Unification.Quantum.BlindCycle.swap_labelled_entropy
+#print axioms Unification.Quantum.BlindCycle.swap_countForm_iff
+#print axioms Unification.Quantum.BlindCycle.swap_cycleForm
+#print axioms Unification.Quantum.BlindCycle.swap_cycleForm_of_born
+#print axioms Unification.Quantum.BlindCycle.swap_witness_cycleForm
+#print axioms Unification.Quantum.BlindCycle.witness4_step
+#print axioms Unification.Quantum.BlindCycle.Ψ4_support
+#print axioms Unification.Quantum.BlindCycle.Φ4_support
+#print axioms Unification.Quantum.BlindCycle.swap_signal
+#print axioms Unification.Quantum.BlindCycle.swap_not_unreadBlind
+#print axioms Unification.Quantum.BlindCycle.swap_not_blind
+#print axioms Unification.Quantum.BlindCycle.swap_bit_in_record
+#print axioms Unification.Quantum.BlindCycle.cycleForm_not_blind
+#print axioms Unification.Quantum.BlindCycle.zeroWeight_of_branchPays
+#print axioms Unification.Quantum.BlindCycle.zeroWeight_of_unoccupied
+#print axioms Unification.Quantum.BlindCycle.primeRule_prime
+#print axioms Unification.Quantum.BlindCycle.primeRule_not_prime
+#print axioms Unification.Quantum.BlindCycle.primeRule_phaseBlind
+#print axioms Unification.Quantum.BlindCycle.primeRule_relabel
+#print axioms Unification.Quantum.BlindCycle.primeRule_zeroWeight
+#print axioms Unification.Quantum.BlindCycle.marginal_card_one
+#print axioms Unification.Quantum.BlindCycle.marginal_sq_card_one
+#print axioms Unification.Quantum.BlindCycle.primeRule_blind
+#print axioms Unification.Quantum.BlindCycle.c2_state
+#print axioms Unification.Quantum.BlindCycle.primeRule_c2
+#print axioms Unification.Quantum.BlindCycle.primeRule_not_born
+#print axioms Unification.Quantum.BlindCycle.primeRule_not_unoccupied
+#print axioms Unification.Quantum.BlindCycle.zeroWeight_not_enough
