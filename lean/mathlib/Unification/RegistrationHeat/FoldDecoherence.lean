@@ -220,7 +220,149 @@ theorem entropy_heldState [Nonempty J] {c : α → ℂ} (hc : Normed c) :
       refine min_le_of_right_le (Fintype.card_le_one_iff.mpr fun x y => funext fun j => ?_)
       exact absurd (h j.1) j.2
 
+/-- The mutual information `S(p) + S(q) − S(p ∪ q)` between what two holders hold. -/
+def mutualInfo [Nonempty J] (c : α → ℂ) (hc : Normed c) (q : J → Prop) [DecidablePred q] : ℝ :=
+  vonNeumannEntropy (heldState p c hc) + vonNeumannEntropy (heldState q c hc) -
+    vonNeumannEntropy (heldState (fun j => p j ∨ q j) c hc)
+
+/-- **THEOREM** (the redundancy plateau; Zurek's quantum Darwinism for the branching state). Let
+two holders hold disjoint, nonempty sets of parts. If some part is held by neither, their mutual
+information is `H(|c|²)`: each holds the full classical information about `a` and nothing more.
+If between them they hold every part, it is `2 H(|c|²)`, the pure-state value: only all the parts
+together hold the quantum information. -/
+theorem mutualInfo_plateau [Nonempty J] {c : α → ℂ} (hc : Normed c) (q : J → Prop)
+    [DecidablePred q] (hp : ∃ j, p j) (hq : ∃ j, q j) (hpq : ∀ j, ¬ (p j ∧ q j)) :
+    mutualInfo p c hc q =
+      if ∃ j, ¬ (p j ∨ q j) then branchEntropy c else 2 * branchEntropy c := by
+  obtain ⟨jp, hjp⟩ := hp
+  obtain ⟨jq, hjq⟩ := hq
+  have hp' : (∃ j, p j) ∧ ∃ j, ¬ p j := ⟨⟨jp, hjp⟩, jq, fun h => hpq jq ⟨h, hjq⟩⟩
+  have hq' : (∃ j, q j) ∧ ∃ j, ¬ q j := ⟨⟨jq, hjq⟩, jp, fun h => hpq jp ⟨hjp, h⟩⟩
+  have hu : ∃ j, p j ∨ q j := ⟨jp, Or.inl hjp⟩
+  rw [mutualInfo, entropy_heldState p hc, entropy_heldState q hc, entropy_heldState _ hc]
+  simp only [hp', hq', hu, true_and, ↓reduceIte]
+  split_ifs <;> ring
+
+/-- The pure state `|c⟩⟨c|` of the system alone. -/
+def pureMat (c : α → ℂ) : Matrix α α ℂ := fun a b => c a * star (c b)
+
+/-- A holder of the parts `p` **can undo** the branching: some map whatsoever (not required to be
+physical) takes what it holds to the system's original pure state `|c⟩⟨c|`, for every
+superposition `c`. -/
+def CanUndo : Prop :=
+  ∃ f : Matrix ({j // p j} → α) ({j // p j} → α) ℂ → Matrix α α ℂ, ∀ c : α → ℂ, f (heldMat p c) = pureMat c
+
+/-- **THEOREM** (no holder of fewer than all the parts can restore the coherence). If some part is
+not held, then for every superposition with two nonzero amplitudes `c a₀`, `c a₁`, and its copy
+with the sign of `c a₁` flipped, no map at all takes the held state to `|c⟩⟨c|` and `|c'⟩⟨c'|`
+respectively: the two held states are equal and the two pure states are not. -/
+theorem no_restore (hl : ∃ j, ¬ p j) (c : α → ℂ) {a₀ a₁ : α} (h01 : a₀ ≠ a₁) (h0 : c a₀ ≠ 0)
+    (h1 : c a₁ ≠ 0) (f : Matrix ({j // p j} → α) ({j // p j} → α) ℂ → Matrix α α ℂ) :
+    ¬ (f (heldMat p c) = pureMat c ∧
+        f (heldMat p (fun a => if a = a₁ then -c a else c a)) =
+          pureMat (fun a => if a = a₁ then -c a else c a)) := by
+  rintro ⟨hf, hf'⟩
+  rw [← heldMat_phase_blind p hl (c := c) (fun a => by split_ifs <;> simp), hf] at hf'
+  have := congrFun (congrFun hf' a₀) a₁
+  simp only [pureMat, h01, ↓reduceIte, star_neg, mul_neg] at this
+  have hz : c a₀ * star (c a₁) = 0 := by linear_combination this / 2
+  exact mul_ne_zero h0 (star_ne_zero.mpr h1) hz
+
+/-- **THEOREM** (who can undo it: the holders of every part, and only they). With at least one
+part and at least two values, a holder can undo the branching exactly when it holds every part. -/
+theorem canUndo_iff [Nonempty J] [Nontrivial α] : CanUndo (α := α) p ↔ ∀ j, p j := by
+  constructor
+  · rintro ⟨f, hf⟩
+    by_contra hl
+    push Not at hl
+    obtain ⟨a₀, a₁, h01⟩ := exists_pair_ne α
+    exact no_restore p hl (fun a => if a = a₀ ∨ a = a₁ then 1 else 0) h01 (by simp)
+      (by simp) f ⟨hf _, hf _⟩
+  · intro hall
+    have : IsEmpty {j // ¬ p j} := ⟨fun j => j.2 (hall j.1)⟩
+    have : Nonempty {j // p j} := ⟨⟨Classical.arbitrary J, hall _⟩⟩
+    have hU : Unique ({j // ¬ p j} → α) := Pi.uniqueOfIsEmpty _
+    refine ⟨fun M a b => M (cst _ a) (cst _ b), fun c => ?_⟩
+    funext a b
+    have hco : ∀ a (g : {j // ¬ p j} → α), coeff p c (cst _ a) g = c a := fun a g => by
+      simp only [coeff]
+      have hs : ∀ b, (g = cst {j // ¬ p j} b) ↔ True := fun b => iff_true_intro (Subsingleton.elim _ _)
+      simp only [hs, and_true, cst_inj]
+      simp
+    simp only [heldMat, Matrix.mul_apply, Matrix.conjTranspose_apply, hco, pureMat]
+    rw [Fintype.sum_unique]
+
 end Branching
+
+/-! ## 2. The copy: a reversible step that makes the branching state, and its undoing -/
+
+section Copy
+
+variable {J α : Type*} [Fintype J] [DecidableEq J] [Fintype α] [DecidableEq α] [AddGroup α]
+
+/-- The copy step with the system at part `s`: every other part adds the system's value,
+`|a⟩|e_j⟩ ↦ |a⟩|e_j + a⟩` (a controlled shift, the CNOT for `α = ZMod 2`). A permutation of the
+configurations. -/
+def copy (s : J) : (J → α) ≃ (J → α) where
+  toFun x j := if j = s then x s else x j + x s
+  invFun x j := if j = s then x s else x j - x s
+  left_inv x := by funext j; by_cases h : j = s <;> simp [h]
+  right_inv x := by funext j; by_cases h : j = s <;> simp [h]
+
+/-- The ready state: the system in the superposition `c`, every other part at `0`. -/
+def ready (s : J) (c : α → ℂ) (x : J → α) : ℂ :=
+  ∑ a, if x = Function.update (0 : J → α) s a then c a else 0
+
+omit [Fintype J] [Fintype α] [DecidableEq α] in
+theorem copy_update (s : J) (a : α) : copy s (Function.update (0 : J → α) s a) = cst J a := by
+  funext j
+  by_cases h : j = s
+  · subst h; simp [copy]
+  · simp [copy, h]
+
+/-- **THEOREM** (the first fold is a reversible step). The copy takes the ready state to the
+branching state, `ψ ↦ ψ ∘ copy⁻¹`, for every superposition `c`. -/
+theorem copy_ready (s : J) (c : α → ℂ) (x : J → α) :
+    ready s c ((copy s).symm x) = branch c x := by
+  simp only [ready, branch]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  have h : (copy s).symm x = Function.update (0 : J → α) s a ↔ x = cst J a := by
+    rw [Equiv.symm_apply_eq, copy_update, eq_comm]
+  simp only [h]
+
+/-- **THEOREM** (recoherence). The inverse step, acting on the system and every part jointly,
+takes the branching state back to the ready state, for every superposition `c`. -/
+theorem uncopy_branch (s : J) (c : α → ℂ) (x : J → α) : branch c (copy s x) = ready s c x := by
+  rw [← copy_ready s c (copy s x), Equiv.symm_apply_apply]
+
+/-- **THEOREM**. The ready state is a product: the system in `c`, every other part at `0`. -/
+theorem ready_product (s : J) (c : α → ℂ) (x : J → α) :
+    ready s c x = if ∀ j, j ≠ s → x j = 0 then c (x s) else 0 := by
+  simp only [ready]
+  split_ifs with h
+  · have hx : x = Function.update (0 : J → α) s (x s) := by
+      funext j; by_cases hj : j = s
+      · subst hj; simp
+      · simp [hj, h j hj]
+    rw [Finset.sum_eq_single (x s)]
+    · simp only [← hx, ↓reduceIte]
+    · intro b _ hb
+      have : x ≠ Function.update (0 : J → α) s b := fun he => hb (by rw [he]; simp)
+      simp only [this, ↓reduceIte]
+    · simp
+  · push Not at h
+    obtain ⟨j, hj, hx⟩ := h
+    exact Finset.sum_eq_zero fun a _ => by
+      have : x ≠ Function.update (0 : J → α) s a := fun he => hx (by rw [he]; simp [hj])
+      simp only [this, ↓reduceIte]
+
+/-- **THEOREM** (the copy is unitary). It permutes the configurations, so it preserves every inner
+product: `Σ_x conj (φ (copy⁻¹ x)) ψ (copy⁻¹ x) = Σ_x conj (φ x) ψ x`. -/
+theorem copy_inner (s : J) (φ ψ : (J → α) → ℂ) :
+    ∑ x, star (φ ((copy s).symm x)) * ψ ((copy s).symm x) = ∑ x, star (φ x) * ψ x :=
+  Equiv.sum_comp (copy s).symm (fun x => star (φ x) * ψ x)
+
+end Copy
 
 end
 
