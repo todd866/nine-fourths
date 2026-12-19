@@ -5597,6 +5597,92 @@ The sign is the same on both sides of the first fold: it comes from Klein's ineq
 
 The author's statement about an infinite-dimensional target (Paper 145) has the same shape: a single fold still has an upstream and a downstream, a direction toward the target and away from it, without carrying the target. Here the target is the whole's equation, every finite cut lies strictly on one side of it, the side is the same for every cut, and only the limit reaches it. A fold gives a direction without a map. This is a statement of shape only. Nothing here proves anything about the other setting, and in particular nothing about ethics.
 
+## AW. A finite cut has no direction of its own
+
+Lean: `RegistrationHeat/ModularCocycle.lean` (namespace `ModularCocycle`). It uses section T's `ModularFlow` (`modPow`, `recordFlow`, `kms`, `kms_iff`), section Y's `FoldThermo` (`gibbs`, `recordFlow_gibbs`, `oscFlow`), section AJ's `RindlerModes` (`Continued`, `continued_iff`) and `CondensationAxis.partition_summable_iff`. Rung: a finite cut, faithful density matrices on `ℂ^ι`; the matrix algebra is the cut's whole algebra. The infinite case is a COMPARISON in (d) and nothing below is a statement about it.
+
+**Verdict, plain words first.** The author's point (19 December 2026) is that "Good" survives between universes as a direction, not as a record. The lead's reading: the direction belongs to the whole. On a finite cut this is a theorem in its negative form. Every state of the cut defines a flow (section T); the flows of any two states differ by a unitary of the cut's own algebra (the Connes cocycle); every one of them is that algebra's own unitary acting by conjugation, so modulo such inner moves all flows are the identity; and the backward flow is itself the flow of another state of the same cut, `φ⁻¹/tr φ⁻¹`. Nothing in the finite algebra tells forward from backward. The direction is carried by the state chosen, and the sign of its `β` is that choice. Where the state is the whole's (the integer ladder of the whole prime system, AR; the pair across a horizon, AJ), only one sign exists.
+
+### (a) The flow a state defines, as automorphisms
+
+For a faithful state `φ`, `σ^φ_t(x) = φ^{it} x φ^{−it}` (`modAut`). It is built as `Ad(φ^{it})` with `φ^{it}` a unitary of the algebra (`uPow`), so it is a *-automorphism by construction. It is section T's `recordFlow φ (−t)`: the same flow, with the label's sign convention of the cocycle theorem (`modFlowC_eq_recordFlow`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `itPow_mem_unitary`, `star_itPow`, `itPow_add` | `φ^{it}` is unitary, `(φ^{it})* = φ^{−it}`, `φ^{i(s+t)} = φ^{is} φ^{it}`. | THEOREM |
+| `modAut_add`, `modAut_zero` | `σ_{s+t} = σ_s ∘ σ_t`, `σ_0 = id`: a one-parameter group of *-automorphisms. | THEOREM |
+| `modAut_state`, `trace_modAut` | `σ_t(φ) = φ`; `tr(φ σ_t(x)) = tr(φ x)`. | THEOREM |
+| `kms_modular` | KMS at `β = 1`: `tr(φ x σ_{−i}(y)) = tr(φ y x)`, `σ_{−i}(y) = φ y φ^{−1}` (section T's `kms`). | THEOREM |
+| `kms_modular_iff` | For `φ` with two different eigenvalues, `tr(φ x σ_{−iβ}(y)) = tr(φ y x)` for all `x, y` exactly when `β = 1`. | THEOREM |
+
+### (b) The cocycle
+
+`u_t = (Dψ : Dφ)_t = ψ^{it} φ^{−it}` (`cocycle`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `cocycle`, `cocycle_coe` | `u_t` is a unitary of the cut's algebra. | THEOREM (by construction) |
+| `modAut_cocycle` | `σ^ψ_t = Ad(u_t) ∘ σ^φ_t`. | THEOREM |
+| `cocycle_add` | `u_{s+t} = u_s σ^φ_s(u_t)`. | THEOREM |
+| `cocycle_zero`, `cocycle_self`, `cocycle_chain` | `u_0 = 1`; `(Dφ : Dφ) = 1`; `(Dχ : Dφ)_t = (Dχ : Dψ)_t (Dψ : Dφ)_t`. | THEOREM |
+
+These are the finite instance of Connes's Radon–Nikodym cocycle theorem, with a one-line proof each, because here `ψ^{it}` and `φ^{−it}` are elements of the algebra.
+
+### (c) No direction of its own
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `modAut_isInner` | Every `σ^φ_t` is inner: `Ad` of a unitary of the algebra (`IsInner`). | THEOREM |
+| `outerEq_modAut_refl`, `outerEq_modAut` | Modulo inner automorphisms (`OuterEq`), each `σ^φ_t` is the identity, and any two states' flows agree at every `t`. | THEOREM |
+| `innerTimes_eq_univ` | The set of `t` at which `σ^φ_t` is inner (Connes's `T`) is all of `ℝ`, for every state. | THEOREM |
+| `revState`, `revState_faithful`, `revState_mat` | `φ̃ = φ⁻¹/tr φ⁻¹` is a faithful state of the same cut. | THEOREM |
+| `modAut_revState`, `modFlowC_revState` | `σ^{φ̃}_t = σ^φ_{−t}`, and at complex labels `σ^{φ̃}_z = σ^φ_{−z}`. | THEOREM |
+| `kms_rev_iff` | For `φ` with two different eigenvalues, `φ̃` is KMS for `σ^φ` exactly at `β = −1`: `tr(φ̃ x σ^φ_{−iβ}(y)) = tr(φ̃ y x)` for all `x, y` iff `β = −1`. | THEOREM |
+| `finite_cut_no_direction` | Capstone: `T = ℝ`; every other state's flow is `Ad(u_t) ∘ σ^φ_t`; the reversed flow is the flow of the faithful state `φ̃`. | THEOREM |
+
+Exactly: on a finite cut, the forward flow of `φ` and the backward flow are the flows of two faithful states, `φ` and `φ̃`; which one runs is fixed by the state, and each state is KMS at `β = 1` for its own flow and at `β = −1` for the other's. Nothing the algebra carries modulo its own unitaries distinguishes them: that class is trivial for every state.
+
+### (d) The sign of `β` comes from the state, and the whole's state has one sign
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `modAut_gibbs` | On a cut with energies `E`, `σ^{ρ_β}_t` is the oscillators' reversible flow at label `−βt` (Y's `oscFlow`): the sign of `β` sets which way the cut's own flow turns the oscillators. | THEOREM |
+| `modAut_gibbs_neg`, `revState_gibbs` | `σ^{ρ_{−β}}_t = σ^{ρ_β}_{−t}`, and the reversed state of `ρ_β` is `ρ_{−β}`. Every `β`, of either sign, is a faithful state of the finite cut. | THEOREM |
+| `ladder_one_sign` | The whole integer ladder (energies `log n`) has a normalisable state at `β` only for `β > 1`: its `β` is positive and `−β` is not a state of it. | THEOREM |
+| `continued_normalised_lt_one` | AJ: a pair continued through the horizon with ratio `t` and normalised has `t² < 1`. | THEOREM |
+| `continued_inv_not_normalised` | If ratio `t ≠ 0` with `t² < 1` is the one continuation, the other, `t⁻¹` (the half-turn taken the other way), admits no normalised pair. | THEOREM |
+
+So section Y's `β` and section AJ's `2π/ħ` carry the direction, and the cut does not choose them. On a finite cut both signs are states (`revState_gibbs`), so the cut alone cannot fix the sign. The sign is fixed where the state is the whole's: the whole prime system's ladder exists only on the cold side, `β > 1` (AR, `partitionSummable_iff`); the whole's pair across a horizon is normalisable only for the continuation with `t = e^{−πω/κ} < 1` (AJ), which makes the near side's `β = 2π/ħ` positive. READING: the direction of each cut's own flow is the whole's, inherited through the state the whole puts on the cut.
+
+### (e) COMPARISON (not formalised): infinite algebras
+
+The statements below are cited or derived in prose from cited theorems. No proof here uses them.
+
+* **Connes's cocycle theorem** (Connes 1973, *Une classification des facteurs de type III*, Ann. Sci. ÉNS 6, Thm 1.2.1). For faithful normal semifinite weights `φ, ψ` on a von Neumann algebra `M` there is a unique strongly continuous family of unitaries `u_t = (Dψ : Dφ)_t ∈ M` with `σ^ψ_t = Ad(u_t) ∘ σ^φ_t` and `u_{s+t} = u_s σ^φ_s(u_t)`. So the class of `σ^φ_t` in `Out(M) = Aut(M)/Inn(M)` does not depend on `φ`: a homomorphism `δ : ℝ → Out(M)` that belongs to the algebra. (b) is its finite instance.
+* **The `T` invariant** (Connes 1973). `T(M) = {t : σ^φ_t is inner}`, independent of `φ`. If `M` is semifinite (it has a trace, as every finite matrix algebra does) then `T(M) = ℝ`; (c)'s `innerTimes_eq_univ` is that case. So `T(M) ≠ ℝ` forces `M` to be of type III. For the Powers factor `R_λ` (`0 < λ < 1`) `T = (2π/|ln λ|) ℤ`; for the Araki–Woods factor `R_∞`, `T = {0}` (Connes 1973), and `R_∞` is the hyperfinite type III₁ factor (unique: Haagerup 1987).
+* **QFT local algebras.** Under general conditions (a scaling limit), the algebras of local observables are isomorphic to the hyperfinite type III₁ factor, possibly tensored with their centre (Fredenhagen 1985, Commun. Math. Phys. 97; Buchholz–D'Antoni–Fredenhagen 1987, Commun. Math. Phys. 111). For a factor with `T = {0}`, `σ^φ_t` is outer for every `t ≠ 0`: the algebra carries a flow of its own that no unitary of the algebra produces.
+* **What the reversed flow needs** (derived here in prose from the two cited statements; not found stated as a named theorem, not formalised). Suppose some faithful normal semifinite weight `ψ` on `M` has `σ^ψ_t = σ^φ_{−t}` for all `t`. By the cocycle theorem `σ^φ_{−t} = Ad(u_t) ∘ σ^φ_t`, so `σ^φ_{−2t} = Ad(u_t)` is inner for every `t`, and `T(M) = ℝ`. Hence if `T(M) ≠ ℝ`, no such weight exists on `M`: unlike (c), the reversed flow is not the flow of any state of the algebra. The same argument with `σ^ψ_t = σ^φ_{ct}` gives `(c − 1)t ∈ T(M)` for all `t`, so for `T(M) = {0}` only `c = 1` occurs. COMPARISON (Tomita–Takesaki): for a cyclic separating vector, `Δ^{it}` implements `σ_t` on `M` and the commutant's own flow at `−t` on `M'` (`Δ_{M'} = Δ^{−1}`); the reversed flow belongs to the other side.
+* **Open.** Whether this intrinsic sign of the outer flow is an orientation in the author's sense (forward toward the whole) is not settled here. The derivation above shows only that, when `T(M) ≠ ℝ`, the parametrisation of the outer flow, including its sign, is not changed by any state of `M`; it does not say which sign is forward. The finite results say that no finite cut supplies either.
+
+### (f) The shared shape with AV and with the author's Paper 145 point
+
+AV proves that every finite cut's shortfall from the whole has one sign: each cut points toward the whole, and reaches it only in the limit. AW proves that a finite cut's own algebra carries no direction: its flows are inner, the same for every state modulo the algebra's unitaries, and the backward flow is just another state's. In both, the finite cut is not where the direction lives; the direction is read off the relation of the cut to the whole. The author's point about Paper 145 (19 December 2026) has the same shape: "Good" is an infinitely dimensional target that no finite set of rules defines, and still a single fold has a toward and an away; what survives between universes is a direction, not a record. The claim here is a shared shape only: nothing in AV or AW is a statement about ethics.
+
+### Named hypotheses (AW)
+
+None. Every statement is a theorem about finite cuts; the infinite case is COMPARISON only.
+
+### NOT SHOWN (AW)
+
+* That every *-automorphism of a full matrix algebra is inner (Skolem–Noether). (c) proves it for every modular automorphism, which is what the section needs.
+* The infinite case: Connes's cocycle theorem, the `T` invariant, and the type III₁ structure of local algebras, (e). Needed for a formal version: modular theory of a von Neumann algebra with a cyclic separating vector (Tomita–Takesaki), which the library does not have.
+* That the derivation in (e) gives an orientation in the author's sense.
+
+### Referee objections (AW)
+
+1. **Everything in (a)–(c) is textbook finite-dimensional modular theory** (referee). Yes, and it is labelled so. The content claimed is the negative statement in exact form: on a finite cut the reversed flow is a faithful state's flow (`modAut_revState`, `kms_rev_iff`), and the sign of `β` is set by the state (`revState_gibbs`), so any direction must come from outside the cut's algebra; and in the two places where the programme has the whole's state (AR, AJ), it has one sign.
+2. **Reversing the flow by `φ ↦ φ⁻¹` is a formal trick** (referee). On a finite cut it is a legitimate faithful state; that is the point. The comparison (e) is where it stops being available.
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
@@ -5675,3 +5761,4 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * AS/AU: AU built a folded whole whose links are read off the Einstein static universe's slices and whose matter moves are states frame by frame (`geometricWhole`); the geometry there is given. Open: a folded whole whose geometry is not given in advance (the cuts' counts fixing `G` rather than counting a chosen `G`), and one for a geometry with no global symmetry (a point of a general metric, with `P` varying along the cuts' centres); ~~the record face (locked energy as information, premise 22, §Y) and the order face (synchronisation as time, premise 25) of the DRAFT COMMITMENT, stated for the same whole~~ (done in AT: one locked quantity, order face over all rest frames).
 * AT: the converse of the order face (a cut-level family of records with `StaticRates` on a neighbourhood, tied to the cut's link counts, and the convergence of its count-ratio lapse); a whole of finite-change cuts (`WholeLinkBall`s) carrying matter, with the information per coefficient vanishing (hot side or many systems, AL, AR), which `prime_record_face` forbids at `β = 2π`; the order face for curved link geometry (AF's conformally flat `h`).
 * AS/AU: AU built a folded whole whose links are read off the Einstein static universe's slices and whose matter moves are states frame by frame (`geometricWhole`); the geometry there is given. Open: a folded whole whose geometry is not given in advance (the cuts' counts fixing `G` rather than counting a chosen `G`), and one for a geometry with no global symmetry (a point of a general metric, with `P` varying along the cuts' centres); the record face (locked energy as information, premise 22, §Y) and the order face (synchronisation as time, premise 25) of the DRAFT COMMITMENT, stated for the same whole.
+* AW: Skolem–Noether for *-automorphisms of a full matrix algebra (every *-automorphism inner), which would extend `modAut_isInner` to every one-parameter group of *-automorphisms of a finite cut; the infinite statement of (e) (Connes cocycle, `T(M) ≠ ℝ` forbids a state with the reversed flow) once the library has Tomita–Takesaki; whether the sign of the outer flow of a type III₁ algebra is the whole's direction (forward toward the whole) or only a parametrisation.
