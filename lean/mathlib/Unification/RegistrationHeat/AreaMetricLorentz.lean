@@ -11,8 +11,8 @@ every dimension `d ≥ 3` and for every signature, Lorentzian included, and in `
 condition for an area form to come from a metric is stated and its necessary half proved.
 
 Known mathematics, formalised here: area metrics (Schuller and Wohlfarth 2006), the Plücker
-relation, and the closure relation of premetric electrodynamics (Schönberg 1971, Urbantke,
-Obukhov and Hehl 1999).
+relation, and the closure relation of premetric electrodynamics (Toupin; Schönberg 1971; Obukhov
+and Hehl 1999, arXiv:gr-qc/9904067).
 
 **§1 Every dimension.**
 * `gram g u v = g(u,u) g(v,v) − g(u,v)²`, the squared area of the parallelogram on `u, v` (negative
@@ -53,9 +53,10 @@ Obukhov and Hehl 1999).
   (`lorentz_det_neg`). The condition is on the areas alone.
 * `nonmetric_example` (THEOREM): `Q = diag(−1, −1, −1, 2, 1, 1)` (timelike planes `−1`, the
   `23`-plane `2`, the other spacelike planes `1`) is the area form of no symmetric `g`.
-  COMPARISON (published, not formalised here): the converse of `closure_of_metric_areas`, that
-  closure with a negative constant makes `Q₀` a positive multiple of `C(g)` for a Lorentzian `g`,
-  is the theorem of Schönberg (1971), Urbantke, Obukhov–Hehl (1999) and Favaro–Bergamin (2011).
+  COMPARISON (published, not formalised here): the converse, that a symmetric, Plücker-free form
+  satisfying closure with a negative constant is induced by a Lorentzian metric determined up to
+  a conformal factor, is the Toupin–Schönberg result (Obukhov and Hehl 1999,
+  arXiv:gr-qc/9904067); the factor is then fixed by the scale of the areas (`gram_smul`).
 
 **§3 The time direction.**
 * `static_links_no_lapse` (THEOREM): if the area of every 2-plane is the area of its projection

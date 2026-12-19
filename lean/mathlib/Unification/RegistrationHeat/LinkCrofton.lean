@@ -39,6 +39,10 @@ of exchange.
 * `linkCount_map`, `linear_image_links_metric` (THEOREMS): for `μ = A_* μ₀` (`A` invertible,
   `μ₀` isotropic), `N(x) = N₀(e₀) |Aᵀ x|`, and the metric exists, with squared area the form
   `N₀(e₀)² A Aᵀ` in the bivector. This is the sufficient direction of the exact condition.
+* `ballDirections_isotropic`, `ballDirections_count_pos`, `ballDirections_metric` (THEOREMS, the
+  hypotheses are inhabited): the uniform distribution of link directions and weights in the unit
+  ball (Lebesgue measure on `{n · n ≤ 1}`) is isotropic (a reflection has `|det| = 1`), has
+  `N(e₀) > 0`, and so gives a metric.
 
 COMPARISON (standard, not formalised): for `μ₀` uniform on the unit sphere the Crofton constant is
 `N₀(e₀) = ∫ |n₀| dσ = 2π` (`1/2` for the normalised measure). The necessary direction, that
