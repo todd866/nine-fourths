@@ -385,4 +385,319 @@ theorem power_gt_two_not_cycleForm {k : ℝ} (hk : 2 < k) :
   rw [hH, diagEntropy_Ψ4] at hc
   linarith
 
+/-! ## §4. The swap rule -/
+
+open Classical in
+/-- The swap rule's weight: when exactly two alternatives are occupied, each of them gets the
+branch weight of the other, `1 − ‖c_a‖²`; otherwise `‖c_a‖²`. -/
+noncomputable def swapWeight {α : Type} [Fintype α] (c : α → ℂ) (a : α) : ℝ :=
+  if {b | c b ≠ 0}.ncard = 2 ∧ c a ≠ 0 then 1 - ‖c a‖ ^ 2 else ‖c a‖ ^ 2
+
+theorem norm_sq_le_one {α : Type} [Fintype α] {c : α → ℂ} (hc : IsState c) (a : α) :
+    ‖c a‖ ^ 2 ≤ 1 := by
+  rw [← hc]
+  exact Finset.single_le_sum (f := fun b => ‖c b‖ ^ 2) (fun _ _ => by positivity)
+    (Finset.mem_univ a)
+
+/-- A function vanishing off `{u, v}` sums over the fibres of `π` to its two values. -/
+theorem push_pair {α β : Type} [Fintype α] [DecidableEq α] [DecidableEq β] (π : α → β)
+    (f : α → ℝ) {u v : α} (huv : u ≠ v) (hf : ∀ a, a ≠ u → a ≠ v → f a = 0) (b : β) :
+    push π f b = (if π u = b then f u else 0) + (if π v = b then f v else 0) := by
+  unfold push
+  rw [← Finset.sum_pair (f := fun a => if π a = b then f a else 0) huv]
+  symm
+  apply Finset.sum_subset (Finset.subset_univ _)
+  intro a _ ha
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
+  simp [hf a ha.1 ha.2]
+
+theorem sum_pair_of_support {α : Type} [Fintype α] [DecidableEq α] (f : α → ℝ) {u v : α}
+    (huv : u ≠ v) (hf : ∀ a, a ≠ u → a ≠ v → f a = 0) : ∑ a, f a = f u + f v := by
+  rw [← Finset.sum_pair huv]
+  symm
+  apply Finset.sum_subset (Finset.subset_univ _)
+  intro a _ ha
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
+  exact hf a ha.1 ha.2
+
+/-- With exactly two occupied alternatives `u, v`, the swap rule is the rule `‖c_a‖²` read
+through the transposition of `u` and `v`. -/
+theorem swapWeight_two {α : Type} [Fintype α] [DecidableEq α] {c : α → ℂ} (hc : IsState c)
+    {u v : α} (huv : u ≠ v) (hs : {b | c b ≠ 0} = {u, v}) :
+    swapWeight c = fun a => ‖c (Equiv.swap u v a)‖ ^ 2 := by
+  have hz : ∀ a, a ≠ u → a ≠ v → c a = 0 := by
+    intro a hu hv
+    by_contra h
+    have : a ∈ ({b | c b ≠ 0} : Set α) := h
+    rw [hs] at this
+    rcases this with h1 | h1
+    · exact hu h1
+    · exact hv h1
+  have hcu : c u ≠ 0 := by
+    have : u ∈ ({u, v} : Set α) := Or.inl rfl
+    rw [← hs] at this; exact this
+  have hcv : c v ≠ 0 := by
+    have : v ∈ ({u, v} : Set α) := Or.inr rfl
+    rw [← hs] at this; exact this
+  have hsum : ‖c u‖ ^ 2 + ‖c v‖ ^ 2 = 1 := by
+    rw [← hc, sum_pair_of_support (fun a => ‖c a‖ ^ 2) huv (fun a h1 h2 => by simp [hz a h1 h2])]
+  have hn : ({b | c b ≠ 0} : Set α).ncard = 2 := by rw [hs]; exact Set.ncard_pair huv
+  funext a
+  unfold swapWeight
+  by_cases hau : a = u
+  · subst hau
+    rw [Equiv.swap_apply_left]
+    split_ifs with h
+    · linarith
+    · exact absurd ⟨hn, hcu⟩ h
+  by_cases hav : a = v
+  · subst hav
+    rw [Equiv.swap_apply_right]
+    split_ifs with h
+    · linarith
+    · exact absurd ⟨hn, hcv⟩ h
+  rw [Equiv.swap_apply_of_ne_of_ne hau hav]
+  split_ifs with h
+  · exact absurd (hz a hau hav) h.2
+  · rfl
+
+theorem swapWeight_not_two {α : Type} [Fintype α] {c : α → ℂ}
+    (hn : ({b | c b ≠ 0} : Set α).ncard ≠ 2) : swapWeight c = fun a => ‖c a‖ ^ 2 := by
+  funext a
+  unfold swapWeight
+  split_ifs with h
+  · exact absurd h.1 hn
+  · rfl
+
+theorem swapWeight_sum {α : Type} [Fintype α] {c : α → ℂ} (hc : IsState c) :
+    ∑ a, swapWeight c a = 1 := by
+  classical
+  by_cases hn : ({b | c b ≠ 0} : Set α).ncard = 2
+  · obtain ⟨u, v, huv, hs⟩ := Set.ncard_eq_two.1 hn
+    rw [swapWeight_two hc huv hs]
+    rw [Equiv.sum_comp (Equiv.swap u v) (fun a => ‖c a‖ ^ 2)]
+    exact hc
+  · rw [swapWeight_not_two hn]; exact hc
+
+/-- The swap rule. -/
+noncomputable def swapRule : WeightRule where
+  weight := fun _ _ c a => swapWeight c a
+  nonneg := by
+    intro α _ c hc a
+    unfold swapWeight
+    split_ifs
+    · linarith [norm_sq_le_one hc a]
+    · positivity
+  sum_one := fun _ _ _ hc => swapWeight_sum hc
+
+theorem support_mul {α : Type} {c u : α → ℂ} (hu : ∀ a, ‖u a‖ = 1) :
+    {b | u b * c b ≠ 0} = {b | c b ≠ 0} := by
+  ext b
+  have : u b ≠ 0 := by intro h; have := hu b; rw [h, norm_zero] at this; norm_num at this
+  simp [this]
+
+theorem swapRule_phaseBlind : PhaseBlind swapRule := by
+  intro α _ c u hu _
+  funext a
+  show swapWeight _ a = swapWeight c a
+  unfold swapWeight
+  rw [support_mul hu]
+  have h1 : ‖u a * c a‖ = ‖c a‖ := by rw [norm_mul, hu a, one_mul]
+  have h2 : (u a * c a ≠ 0) ↔ (c a ≠ 0) := by
+    rw [← norm_ne_zero_iff, h1, norm_ne_zero_iff]
+  simp only [h1, h2]
+
+theorem swapRule_relabel : Relabel swapRule := by
+  intro α β _ _ e c _
+  funext b
+  show swapWeight (c ∘ e) b = swapWeight c (e b)
+  unfold swapWeight
+  have : ({x | (c ∘ e) x ≠ 0} : Set β) = e ⁻¹' {a | c a ≠ 0} := rfl
+  rw [this, Set.ncard_preimage_of_injective_subset_range e.injective (by simp)]
+  rfl
+
+theorem swapRule_unoccupied : Unoccupied swapRule := by
+  intro α β _ _ c _ a
+  show swapWeight (Sum.elim c 0) (Sum.inl a) = swapWeight c a
+  unfold swapWeight
+  have : ({x | Sum.elim c (0 : β → ℂ) x ≠ 0} : Set (α ⊕ β)) = Sum.inl '' {a | c a ≠ 0} := by
+    ext x
+    cases x with
+    | inl a => simp
+    | inr b => simp
+  rw [this, Set.ncard_image_of_injective _ Sum.inl_injective]
+  rfl
+
+/-- THEOREM. For every whole and every coarse-graining `π` of its registration, the swap rule's
+record is a permutation of the record of the rule `‖c_a‖²`. -/
+theorem swap_push_perm {α β : Type} [Fintype α] [Fintype β] [DecidableEq β] (π : α → β)
+    {c : α → ℂ} (hc : IsState c) :
+    ∃ e : β ≃ β, ∀ b, push π (swapWeight c) b = push π (fun a => ‖c a‖ ^ 2) (e b) := by
+  classical
+  by_cases hn : ({b | c b ≠ 0} : Set α).ncard = 2
+  · obtain ⟨u, v, huv, hs⟩ := Set.ncard_eq_two.1 hn
+    have hz : ∀ a, a ≠ u → a ≠ v → c a = 0 := by
+      intro a hu hv
+      by_contra h
+      have : a ∈ ({b | c b ≠ 0} : Set α) := h
+      rw [hs] at this
+      rcases this with h1 | h1
+      · exact hu h1
+      · exact hv h1
+    refine ⟨Equiv.swap (π u) (π v), fun b => ?_⟩
+    rw [swapWeight_two hc huv hs]
+    have f0 : ∀ a, a ≠ u → a ≠ v → ‖c (Equiv.swap u v a)‖ ^ 2 = 0 := by
+      intro a h1 h2; rw [Equiv.swap_apply_of_ne_of_ne h1 h2, hz a h1 h2]; simp
+    have g0 : ∀ a, a ≠ u → a ≠ v → ‖c a‖ ^ 2 = 0 := by
+      intro a h1 h2; rw [hz a h1 h2]; simp
+    rw [push_pair π _ huv f0, push_pair π _ huv g0, Equiv.swap_apply_left,
+      Equiv.swap_apply_right]
+    have k1 : (π u = Equiv.swap (π u) (π v) b) ↔ (π v = b) := by
+      rw [eq_comm, Equiv.swap_apply_eq_iff, Equiv.swap_apply_left, eq_comm]
+    have k2 : (π v = Equiv.swap (π u) (π v) b) ↔ (π u = b) := by
+      rw [eq_comm, Equiv.swap_apply_eq_iff, Equiv.swap_apply_right, eq_comm]
+    simp only [k1, k2]
+    ring
+  · exact ⟨Equiv.refl β, fun b => by rw [swapWeight_not_two hn]; rfl⟩
+
+theorem marginal_eq_push (R : WeightRule) {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι]
+    (Ψ : ι × κ → ℂ) (i : ι) : marginal R Ψ i = push Prod.fst (R.weight (ι × κ) Ψ) i := by
+  unfold marginal push
+  rw [Fintype.sum_prod_type, Finset.sum_comm]
+  simp
+
+/-- THEOREM. The record of every cut under the swap rule is a permutation of its Born record. -/
+theorem swap_marginal_perm {ι κ : Type} [Fintype ι] [Fintype κ] {Ψ : ι × κ → ℂ}
+    (hΨ : IsState Ψ) : ∃ e : ι ≃ ι, marginal swapRule Ψ = marginal bornRule Ψ ∘ e := by
+  classical
+  obtain ⟨e, he⟩ := swap_push_perm Prod.fst hΨ
+  refine ⟨e, funext fun i => ?_⟩
+  rw [marginal_eq_push, Function.comp_apply, marginal_eq_push]
+  exact he i
+
+/-- THEOREM. Every symmetric function of a cut's record (its Shannon entropy, any count) takes
+the Born value under the swap rule. -/
+theorem swap_sum {ι κ : Type} [Fintype ι] [Fintype κ] {Ψ : ι × κ → ℂ} (hΨ : IsState Ψ)
+    (φ : ℝ → ℝ) : ∑ i, φ (marginal swapRule Ψ i) = ∑ i, φ (marginal bornRule Ψ i) := by
+  obtain ⟨e, he⟩ := swap_marginal_perm hΨ
+  rw [he]
+  exact Equiv.sum_comp e (fun i => φ (marginal bornRule Ψ i))
+
+theorem swap_entropy {ι κ : Type} [Fintype ι] [Fintype κ] {Ψ : ι × κ → ℂ} (hΨ : IsState Ψ) :
+    H (marginal swapRule Ψ) = H (marginal bornRule Ψ) :=
+  swap_sum hΨ Real.negMulLog
+
+/-- THEOREM (the brief's engine, labelled). A classical label `b` (Alice's memory, weights `μ`)
+chooses the whole `Ψ b` (a reversible change of the unread part). The joint record of label and
+cut has the same entropy under the swap rule as under the rule `‖c_a‖²`. -/
+theorem swap_labelled_entropy {β ι κ : Type} [Fintype β] [Fintype ι] [Fintype κ] (μ : β → ℝ)
+    {Ψ : β → ι × κ → ℂ} (hΨ : ∀ b, IsState (Ψ b)) :
+    H (fun x : β × ι => μ x.1 * marginal swapRule (Ψ x.1) x.2) =
+      H (fun x : β × ι => μ x.1 * marginal bornRule (Ψ x.1) x.2) := by
+  choose e he using fun b => swap_marginal_perm (hΨ b)
+  let E : β × ι ≃ β × ι := Equiv.prodShear (Equiv.refl β) e
+  have hE : (fun x : β × ι => μ x.1 * marginal swapRule (Ψ x.1) x.2) =
+      (fun x : β × ι => μ x.1 * marginal bornRule (Ψ x.1) x.2) ∘ E := by
+    funext x
+    simp only [Function.comp_apply, E, Equiv.prodShear_apply, Equiv.refl_apply, he x.1]
+  unfold H
+  rw [hE]
+  exact Equiv.sum_comp E (fun x => Real.negMulLog (μ x.1 * marginal bornRule (Ψ x.1) x.2))
+
+/-- THEOREM. In every registration ledger the swap rule satisfies the count form exactly when the
+rule `‖c_a‖²` does. -/
+theorem swap_countForm_iff {ι κ : Type} [Fintype ι] [Fintype κ] (L : RegLedger ι κ) :
+    L.CountForm swapRule ↔ L.CountForm bornRule := by
+  constructor
+  · intro h Ψ hΨ; rw [← swap_entropy hΨ]; exact h Ψ hΨ
+  · intro h Ψ hΨ; rw [swap_entropy hΨ]; exact h Ψ hΨ
+
+/-- THEOREM. In every registration ledger whose other steps obey Clausius and in which the rule
+`‖c_a‖²` satisfies the count form, the swap rule satisfies the cycle form. -/
+theorem swap_cycleForm {ι κ : Type} [Fintype ι] [Fintype κ] (L : RegLedger ι κ)
+    (ho : L.OtherClausius) (hb : L.CountForm bornRule) : CycleForm (L.toLedger swapRule) :=
+  RegLedger.cycleForm_of_countForm ho ((swap_countForm_iff L).2 hb)
+
+/-- THEOREM. If the Born registrations of a ledger satisfy the cycle form and can be undone at
+their floor, the swap rule satisfies the cycle form there too. -/
+theorem swap_cycleForm_of_born {ι κ : Type} [Fintype ι] [Fintype κ] (L : RegLedger ι κ)
+    (ho : L.OtherClausius) (hC : CycleForm (L.toLedger bornRule))
+    (hR : L.Restorable bornRule) : CycleForm (L.toLedger swapRule) :=
+  swap_cycleForm L ho (RegLedger.countForm_of_cycleForm hC hR)
+
+theorem swap_witness_cycleForm (ι κ : Type) [Fintype ι] [Fintype κ] :
+    CycleForm ((witnessLedger ι κ).toLedger swapRule) :=
+  swap_cycleForm _ (witness_otherClausius ι κ) fun Ψ _ => (H_born Ψ).ge
+
+/-- `Ψ4` after the reflection `Hw` of the unread qubit: all four alternatives occupied. -/
+noncomputable def Φ4 : Fin 2 × Fin 2 → ℂ :=
+  fun x => ((![![9 / 25, 12 / 25], ![16 / 25, -12 / 25]] x.1 x.2 : ℝ) : ℂ)
+
+theorem witness4_step : unread Hw Ψ4 = Φ4 := by
+  funext x
+  rcases x with ⟨i, k⟩
+  fin_cases i <;> fin_cases k <;> simp [unread, Hw, Ψ4, Φ4, Fin.sum_univ_two] <;> norm_num
+
+theorem Ψ4_support : ({b | Ψ4 b ≠ 0} : Set (Fin 2 × Fin 2)) = {(0, 0), (1, 1)} := by
+  ext x
+  rcases x with ⟨i, k⟩
+  fin_cases i <;> fin_cases k <;> simp [Ψ4]
+
+theorem Φ4_support : ({b | Φ4 b ≠ 0} : Set (Fin 2 × Fin 2)) = Set.univ := by
+  ext x
+  rcases x with ⟨i, k⟩
+  fin_cases i <;> fin_cases k <;> simp [Φ4]
+
+/-- THEOREM (the signal). The cut reading the first qubit holds the same state before and after
+the reflection `Hw` of the unread qubit, and its swap-rule record flips from `16/25` to `9/25`. -/
+theorem swap_signal :
+    reduced Ψ4 = reduced (unread Hw Ψ4) ∧ marginal swapRule Ψ4 0 = 16 / 25 ∧
+      marginal swapRule (unread Hw Ψ4) 0 = 9 / 25 := by
+  refine ⟨(reduced_unread Hw Hw_unitary Ψ4).symm, ?_, ?_⟩
+  · have h2 : ({b | Ψ4 b ≠ 0} : Set (Fin 2 × Fin 2)).ncard = 2 := by
+      rw [Ψ4_support]; exact Set.ncard_pair (by decide)
+    show ∑ k, swapWeight Ψ4 (0, k) = 16 / 25
+    unfold swapWeight
+    simp only [h2, Fin.sum_univ_two, true_and]
+    simp [Ψ4]
+    norm_num
+  · rw [witness4_step]
+    have h4 : ({b | Φ4 b ≠ 0} : Set (Fin 2 × Fin 2)).ncard ≠ 2 := by
+      rw [Φ4_support, Set.ncard_univ, Nat.card_eq_fintype_card]; simp
+    show ∑ k, swapWeight Φ4 (0, k) = 9 / 25
+    rw [swapWeight_not_two h4]
+    simp [Φ4, Fin.sum_univ_two]
+    norm_num
+
+/-- THEOREM. The swap rule violates `UnreadBlind`, so it violates `Blind`. -/
+theorem swap_not_unreadBlind : ¬ UnreadBlind swapRule := by
+  intro h
+  have := h (Fin 2) (Fin 2) Hw Hw_unitary Ψ4 Ψ4_state 0
+  rw [swap_signal.2.1, swap_signal.2.2] at this
+  norm_num at this
+
+theorem swap_not_blind : ¬ Blind swapRule :=
+  fun h => swap_not_unreadBlind (blind_unreadBlind h)
+
+/-- THEOREM (the bit is in the record). With Alice's uniform bit choosing `Ψ4` or `Hw Ψ4`, the
+cut's record averaged over the bit has entropy `ln 2`, above the entropy `h(9/25)` of the record
+given the bit: the mutual information of bit and record is `ln 2 − h(9/25) > 0`. Under the rule
+`‖c_a‖²` it is zero (`bornRule_blind`). -/
+theorem swap_bit_in_record :
+    (marginal swapRule Ψ4 0 + marginal swapRule (unread Hw Ψ4) 0) / 2 = 1 / 2 ∧
+      Real.binEntropy (9 / 25) < Real.log 2 := by
+  refine ⟨by rw [swap_signal.2.1, swap_signal.2.2]; norm_num, ?_⟩
+  rw [Real.binEntropy_lt_log_two]; norm_num
+
+/-- THEOREM (the cycle form does not give blindness). There is a weight rule with `PhaseBlind`,
+`Relabel` and `Unoccupied` that violates `UnreadBlind` and satisfies the cycle form in every
+registration ledger whose other steps obey Clausius and in which the rule `‖c_a‖²` satisfies the
+count form. -/
+theorem cycleForm_not_blind :
+    ∃ R : WeightRule, PhaseBlind R ∧ Relabel R ∧ Unoccupied R ∧ ¬ UnreadBlind R ∧
+      ∀ (ι κ : Type) [Fintype ι] [Fintype κ] (L : RegLedger ι κ), L.OtherClausius →
+        L.CountForm bornRule → CycleForm (L.toLedger R) :=
+  ⟨swapRule, swapRule_phaseBlind, swapRule_relabel, swapRule_unoccupied, swap_not_unreadBlind,
+    fun _ _ _ _ L ho hb => swap_cycleForm L ho hb⟩
+
 end Unification.Quantum.BlindCycle
