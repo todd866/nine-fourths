@@ -258,6 +258,274 @@ theorem modes_from_energy {F : LerayBlowup} (D : PeakDescription F ι) :
 
 end Peak
 
+/-! ## §4 The horizon: the delay before a distant clock registers a tick diverges -/
+
+section Horizon
+
+open Unification.RegistrationCore.Schwarzschild
+
+/-- **THEOREM** (the delay, from the ray equation). An outgoing radial null ray that starts outside
+the horizon, at `r₀ > r_s`, and reaches radius `R` at advanced time `v` satisfies
+`R − r_s ≤ (r₀ − r_s) e^{(v − v₀)/(2 r_s)}`. COMPARISON: this is the standard exponential
+redshift near a Schwarzschild horizon, here derived from the ray equation alone (a Grönwall
+estimate on `(r − r_s) e^{−(v − v₀)/(2 r_s)}`). -/
+theorem delay_ge {rs R : ℝ} (hrs : 0 < rs) (γ : OutgoingRay rs) (h0 : rs < γ.r γ.v₀) {v : ℝ}
+    (hv : v ∈ γ.dom) (hR : R ≤ γ.r v) :
+    R - rs ≤ (γ.r γ.v₀ - rs) * exp ((v - γ.v₀) / (2 * rs)) := by
+  have hpos : 0 < (γ.r γ.v₀ - rs) * exp ((v - γ.v₀) / (2 * rs)) :=
+    mul_pos (by linarith) (exp_pos _)
+  rcases le_or_gt R rs with hRs | hRs
+  · linarith
+  have hv0 := γ.ge_start v hv
+  have hsub : Icc γ.v₀ v ⊆ γ.dom := γ.ordConnected.out γ.start_mem hv
+  -- the ray stays outside on `[v₀, v]`
+  have hout : ∀ u ∈ Icc γ.v₀ v, rs < γ.r u := by
+    intro u hu
+    by_contra hn
+    push Not at hn
+    have hin : γ.r v ≤ rs := by
+      refine trapped_segment hrs hu.2 (γ.cont.mono (fun x hx => hsub ⟨hu.1.trans hx.1, hx.2⟩))
+        (fun w hw hw' => ?_) hn
+      exact γ.ode w (hsub ⟨hu.1.trans hw.1.le, hw.2.le⟩) (lt_of_le_of_lt hu.1 hw.1)
+        (hrs.trans hw')
+    linarith
+  set g : ℝ → ℝ := fun u => (γ.r u - rs) * exp ((γ.v₀ - u) / (2 * rs))
+  have hgc : ContinuousOn g (Icc γ.v₀ v) :=
+    ((γ.cont.mono hsub).sub continuousOn_const).mul (by fun_prop)
+  have hgd : ∀ u ∈ interior (Icc γ.v₀ v),
+      HasDerivWithinAt g ((rayRate rs (γ.r u)) * exp ((γ.v₀ - u) / (2 * rs)) +
+        (γ.r u - rs) * (exp ((γ.v₀ - u) / (2 * rs)) * (-(1 / (2 * rs)))))
+        (interior (Icc γ.v₀ v)) u := by
+    intro u hu
+    rw [interior_Icc] at hu
+    have hru := hout u ⟨hu.1.le, hu.2.le⟩
+    have hdr := γ.ode u (hsub ⟨hu.1.le, hu.2.le⟩) hu.1 (hrs.trans hru)
+    have he : HasDerivAt (fun u => exp ((γ.v₀ - u) / (2 * rs)))
+        (exp ((γ.v₀ - u) / (2 * rs)) * (-(1 / (2 * rs)))) u := by
+      have h1 : HasDerivAt (fun u => (γ.v₀ - u) / (2 * rs)) (-(1 / (2 * rs))) u := by
+        have := ((hasDerivAt_id' u).const_sub γ.v₀).div_const (2 * rs)
+        rwa [neg_div] at this
+      exact h1.exp
+    exact ((hdr.sub_const rs).mul he).hasDerivWithinAt
+  have hgn : ∀ u ∈ interior (Icc γ.v₀ v),
+      (rayRate rs (γ.r u)) * exp ((γ.v₀ - u) / (2 * rs)) +
+        (γ.r u - rs) * (exp ((γ.v₀ - u) / (2 * rs)) * (-(1 / (2 * rs)))) ≤ 0 := by
+    intro u hu
+    rw [interior_Icc] at hu
+    have hru := hout u ⟨hu.1.le, hu.2.le⟩
+    have hr0 : 0 < γ.r u := hrs.trans hru
+    rw [rayRate_eq hr0.ne']
+    have hE := exp_pos ((γ.v₀ - u) / (2 * rs))
+    have hk : (γ.r u - rs) / (2 * γ.r u) ≤ (γ.r u - rs) * (1 / (2 * rs)) := by
+      rw [div_eq_mul_one_div]
+      apply mul_le_mul_of_nonneg_left _ (by linarith)
+      exact one_div_le_one_div_of_le (by positivity) (by linarith)
+    have he : (γ.r u - rs) / (2 * γ.r u) * exp ((γ.v₀ - u) / (2 * rs)) +
+        (γ.r u - rs) * (exp ((γ.v₀ - u) / (2 * rs)) * (-(1 / (2 * rs)))) =
+        exp ((γ.v₀ - u) / (2 * rs)) * ((γ.r u - rs) / (2 * γ.r u) - (γ.r u - rs) * (1 / (2 * rs))) := by
+      ring
+    rw [he]
+    exact mul_nonpos_of_nonneg_of_nonpos hE.le (by linarith)
+  have hanti := antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc γ.v₀ v) hgc hgd hgn
+  have hgv := hanti ⟨le_rfl, hv0⟩ ⟨hv0, le_rfl⟩ hv0
+  simp only [g, sub_self, zero_div, exp_zero, mul_one] at hgv
+  have hexp : exp ((γ.v₀ - v) / (2 * rs)) * exp ((v - γ.v₀) / (2 * rs)) = 1 := by
+    rw [← exp_add]; ring_nf; exact exp_zero
+  have hEv := exp_pos ((v - γ.v₀) / (2 * rs))
+  have key : γ.r v - rs ≤ (γ.r γ.v₀ - rs) * exp ((v - γ.v₀) / (2 * rs)) := by
+    have := mul_le_mul_of_nonneg_right hgv hEv.le
+    rw [mul_assoc, hexp, mul_one] at this
+    exact this
+  linarith
+
+/-- The horizon's load: `2 r_s log((R − r_s)/(r − r_s))`, a lower bound on the outside advanced
+time between sending a tick from radius `r` and its registration at radius `R`. -/
+def horizonLoad (rs R r : ℝ) : ℝ := 2 * rs * Real.log ((R - rs) / (r - rs))
+
+/-- **THEOREM** (the delay, in logarithmic form). For `r_s < r₀ < R`, a ray from `r₀` that reaches
+`R` at `v` has `v − v₀ ≥ 2 r_s log((R − r_s)/(r₀ − r_s))`. -/
+theorem delay_log {rs R : ℝ} (hrs : 0 < rs) (hR : rs < R) (γ : OutgoingRay rs)
+    (h0 : rs < γ.r γ.v₀) {v : ℝ} (hv : v ∈ γ.dom) (hreg : R ≤ γ.r v) :
+    horizonLoad rs R (γ.r γ.v₀) ≤ v - γ.v₀ := by
+  have h := delay_ge hrs γ h0 hv hreg
+  have hq : 0 < (R - rs) / (γ.r γ.v₀ - rs) := div_pos (by linarith) (by linarith)
+  have hle : (R - rs) / (γ.r γ.v₀ - rs) ≤ exp ((v - γ.v₀) / (2 * rs)) := by
+    rw [div_le_iff₀ (by linarith)]; linarith
+  have hlog := Real.log_le_log hq hle
+  rw [Real.log_exp] at hlog
+  unfold horizonLoad
+  have h2 : 0 < 2 * rs := by positivity
+  have := mul_le_mul_of_nonneg_left hlog h2.le
+  rw [mul_div_cancel₀ _ h2.ne'] at this
+  exact this
+
+variable {rs : ℝ} (hrs : 0 < rs) (E : RadialEmitter rs)
+include hrs
+
+/-- **THEOREM** (every registration of a tick waits at least the load). A clock at `R > r_s`
+that registers the tick an infalling clock sends at its own time `σ < τh` does so at an advanced
+time at least `horizonLoad r_s R (r(σ))` after the tick was sent. -/
+theorem registration_delay {R : ℝ} (hR : rs < R) {σ : ℝ} (hσ : σ < E.τh) {v : ℝ}
+    (hv : v ∈ (E.signal σ).dom) (hreg : R ≤ (E.signal σ).r v) :
+    horizonLoad rs R (E.r σ) ≤ v - (E.signal σ).v₀ := by
+  have h0 : rs < (E.signal σ).r (E.signal σ).v₀ := by
+    have h := E.infall hσ
+    rw [E.cross] at h
+    rw [E.signal_start]; exact h
+  have := delay_log hrs hR (E.signal σ) h0 hv hreg
+  rwa [E.signal_start] at this
+
+/-- **THEOREM** (the horizon's load diverges). If the infalling clock's radius is continuous from
+below at its crossing, the delay bound `horizonLoad r_s R (r(σ))` tends to `+∞` as `σ → τh⁻`. -/
+theorem horizonLoad_tendsto {R : ℝ} (hR : rs < R)
+    (hc : ContinuousWithinAt E.r (Iio E.τh) E.τh) :
+    Tendsto (fun σ => horizonLoad rs R (E.r σ)) (𝓝[<] E.τh) atTop := by
+  have hgap : Tendsto (fun σ => E.r σ - rs) (𝓝[<] E.τh) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have := hc.tendsto.sub_const rs
+      rwa [E.cross, sub_self] at this
+    · filter_upwards [self_mem_nhdsWithin] with σ hσ
+      have := E.infall (show σ < E.τh from hσ)
+      rw [E.cross] at this
+      exact sub_pos.2 this
+  have h1 : Tendsto (fun σ => (R - rs) * (E.r σ - rs)⁻¹) (𝓝[<] E.τh) atTop :=
+    (tendsto_inv_nhdsGT_zero.comp hgap).const_mul_atTop (by linarith)
+  have h2 := (Real.tendsto_log_atTop.comp h1).const_mul_atTop (by positivity : (0 : ℝ) < 2 * rs)
+  refine h2.congr (fun σ => ?_)
+  simp only [Function.comp, horizonLoad, div_eq_mul_inv]
+
+/-- **The horizon breakdown.** Labels are the infalling clock's own count; edge its crossing
+`τh`; load the outside advanced time any registration at `R > r_s` must wait
+(`registration_delay`), which diverges at the edge (`horizonLoad_tendsto`). -/
+def horizonBreakdown {R : ℝ} (hR : rs < R) (hc : ContinuousWithinAt E.r (Iio E.τh) E.τh) :
+    Breakdown where
+  edge := E.τh
+  load σ := horizonLoad rs R (E.r σ)
+  load_tendsto := horizonLoad_tendsto hrs E hR hc
+
+/-- **THEOREM** (a finite wait registers nothing near the crossing). For every finite advanced-time
+budget `K` there is an own time `σ₀ < τh` such that no tick sent in `(σ₀, τh)` is registered at
+`R > r_s` within `K` of being sent. This sharpens `record_capped`: at each finite outside wait
+the record stops short of `τh`, not only at it. -/
+theorem finite_wait_capped {R : ℝ} (hR : rs < R) (hc : ContinuousWithinAt E.r (Iio E.τh) E.τh)
+    (K : ℝ) : ∃ σ₀ < E.τh, ∀ σ ∈ Ioo σ₀ E.τh, ∀ v ∈ (E.signal σ).dom,
+      R ≤ (E.signal σ).r v → K < v - (E.signal σ).v₀ := by
+  obtain ⟨σ₀, hσ₀, h⟩ := (horizonBreakdown hrs E hR hc).no_finite_load K
+  exact ⟨σ₀, hσ₀, fun σ hσ v hv hreg =>
+    lt_of_lt_of_le (h σ hσ) (registration_delay hrs E hR hσ.2 hv hreg)⟩
+
+end Horizon
+
+/-! ### The horizon's whole: section P's inflow, with a finite energy -/
+
+section Inflow
+
+open Unification.RegistrationCore.HorizonCollapse Unification.RegistrationCore.Schwarzschild
+
+variable {L : Type*}
+
+/-- The inflow by `k` layers: layer `r` takes the content of layer `r + k`. `inflowFlow 1` is
+section P's `inflow`. -/
+def inflowFlow (k : ℤ) (x : ℤ → L) : ℤ → L := fun r => x (r + k)
+
+theorem inflowFlow_one (x : ℤ → L) : inflowFlow 1 x = inflow x := rfl
+
+/-- The energy of an inflow state: the sum of a per-layer energy `e` over the layers where it is
+nonzero (`finsum`; a state with finitely many excited layers over a zero-energy ground). -/
+def inflowEnergy (e : L → ℝ) (x : ℤ → L) : ℝ := ∑ᶠ r, e (x r)
+
+theorem inflowEnergy_flow (e : L → ℝ) (k : ℤ) (x : ℤ → L) :
+    inflowEnergy e (inflowFlow k x) = inflowEnergy e x :=
+  finsum_comp_equiv (Equiv.addRight k) (f := fun r => e (x r))
+
+/-- **The horizon hand-over.** The description's breakdown is `horizonBreakdown` (Schwarzschild
+null rays); the whole is section P's inflow with its energy `inflowEnergy e`. The two halves come
+from different developments: no theorem identifies the inflow's steps with the infalling clock's
+own count (NOT SHOWN). -/
+def horizon {rs : ℝ} (hrs : 0 < rs) (E : RadialEmitter rs) {R : ℝ} (hR : rs < R)
+    (hc : ContinuousWithinAt E.r (Iio E.τh) E.τh) (e : L → ℝ) : Handover ℤ (ℤ → L) where
+  toBreakdown := horizonBreakdown hrs E hR hc
+  flow := inflowFlow
+  flow_zero x := by funext r; simp [inflowFlow]
+  flow_add a b x := by funext r; simp only [inflowFlow]; congr 1; ring
+  energy := inflowEnergy e
+  energy_flow := inflowEnergy_flow e
+
+end Inflow
+
+/-! ## §5 The end of the expanding chart -/
+
+section Dust
+
+open Unification.MatterSubstrate.Dust Unification.Geometry.ConformalTime Unification.Geometry
+
+/-- **THEOREM** (the frame density on the region). If the profile is `log(A t² + B t)` above `ε`,
+the dust's frame density at a point with `x⁰ > ε` is `N₀ E / (A (x⁰)² + B x⁰)³`. -/
+theorem dust_density {f : Profile} {A B ε : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hAB : 0 < A + B)
+    (hε : 0 < ε) (hf : ∀ t, ε < t → f.1 t = Real.log (scale A B t)) (N₀ E : ℝ) {x : Vec 4}
+    (hx : ε < x 0) : dustT f N₀ E x 0 0 = N₀ * E / scale A B (x 0) ^ 3 := by
+  have ha := scale_pos hA hB hAB (hε.trans hx)
+  have h := (counts_per_cell f N₀ E 0 x).1
+  rw [hf _ hx, show (3 : ℝ) * Real.log (scale A B (x 0)) = ((3 : ℕ) : ℝ) * Real.log (scale A B (x 0))
+    by norm_num, Real.exp_nat_mul, Real.exp_log ha] at h
+  rw [eq_div_iff (pow_pos ha 3).ne', h]
+
+/-- The chart's load at the label `l = −x⁰`: the frame density `N₀ E / (A l² − B l)³`. The label
+runs back along the chart toward its end at `x⁰ = 0`; a label is not a time. -/
+def dustLoad (A B N₀E : ℝ) (l : ℝ) : ℝ := N₀E / scale A B (-l) ^ 3
+
+/-- **THEOREM** (the frame density diverges at the end of the chart). With `N₀ E > 0`, the load
+tends to `+∞` as `l → 0⁻`, i.e. as `x⁰ → 0⁺`. -/
+theorem dustLoad_tendsto {A B N₀E : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hAB : 0 < A + B)
+    (hN : 0 < N₀E) : Tendsto (dustLoad A B N₀E) (𝓝[<] 0) atTop := by
+  have hs : Tendsto (fun l : ℝ => scale A B (-l) ^ 3) (𝓝[<] 0) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have hcont : Continuous (fun l : ℝ => scale A B (-l) ^ 3) := by unfold scale; fun_prop
+      have := hcont.tendsto 0
+      have h0 : scale A B (-0) ^ 3 = 0 := by simp [scale]
+      rw [h0] at this
+      exact this.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with l hl
+      exact pow_pos (scale_pos hA hB hAB (neg_pos.2 hl)) 3
+  refine ((tendsto_inv_nhdsGT_zero.comp hs).const_mul_atTop hN).congr (fun l => ?_)
+  simp [dustLoad, div_eq_mul_inv]
+
+/-- **The chart breakdown.** Edge `0` in the label `l = −x⁰`; load the dust's frame density. -/
+def dustBreakdown {A B N₀E : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hAB : 0 < A + B) (hN : 0 < N₀E) :
+    Breakdown where
+  edge := 0
+  load := dustLoad A B N₀E
+  load_tendsto := dustLoad_tendsto hA hB hAB hN
+
+/-- **THEOREM** (the chart's breakdown, in all its senses). Take `A, B ≥ 0` with `A + B > 0` and
+`α N₀ E = 12 A`, `α R₀ = 3 B²`, `α > 0`, `N₀ E > 0`, `R₀ ≥ 0`.
+1. For every `ε > 0` there is a smooth profile on all of `ℝ` that satisfies the field equation
+   with this dust and light at every point with `x⁰ > ε` (`exists_profile`, `einstein_dust_light`);
+2. no profile satisfies it at every point of `ℝ⁴`, with any `Λ` (`no_global_dust_light`);
+3. at every such point the frame density is the chart's load at `l = −x⁰`;
+4. the dust's content per coordinate cell is `N₀ E` at every point of every profile
+   (`counts_per_cell`);
+5. the load exceeds every bound near the edge. -/
+theorem chart_breakdown {A B α N₀ E R₀ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hAB : 0 < A + B)
+    (hα : 0 < α) (hNE : 0 < N₀ * E) (hR₀ : 0 ≤ R₀) (hN : α * (N₀ * E) = 12 * A)
+    (hR : α * R₀ = 3 * B ^ 2) :
+    (∀ ε > 0, ∃ f : Profile, ∀ x : Vec 4, ε < x 0 →
+      einsteinL f 0 x = α • (dustT f N₀ E x + lightT f R₀ x) ∧
+        dustT f N₀ E x 0 0 = dustLoad A B (N₀ * E) (-(x 0))) ∧
+    (¬ ∃ (f : Profile) (Λ : ℝ), ∀ x, einsteinL f Λ x = α • (dustT f N₀ E x + lightT f R₀ x)) ∧
+    (∀ (f : Profile) (x : Vec 4), dustT f N₀ E x 0 0 * Real.exp (3 * f.1 (x 0)) = N₀ * E) ∧
+    ∀ K, ∃ l₀ < (0 : ℝ), ∀ l ∈ Ioo l₀ 0, K < dustLoad A B (N₀ * E) l := by
+  refine ⟨fun ε hε => ?_, ?_, fun f x => (counts_per_cell f N₀ E R₀ x).1,
+    (dustBreakdown hA hB hAB hNE).no_finite_load⟩
+  · obtain ⟨f, hf, -⟩ := exists_profile hε hA hB hAB
+    refine ⟨f, fun x hx => ⟨einstein_dust_light hε hA hB hAB hf hN hR hx, ?_⟩⟩
+    rw [dust_density hA hB hAB hε hf N₀ E hx, dustLoad, neg_neg]
+  · rintro ⟨f, Λ, h⟩
+    have := (no_global_dust_light f Λ α N₀ E R₀ hα hNE.le hR₀ h).1
+    linarith
+
+end Dust
+
 end Unification.OneHandover
 
 #print axioms Unification.OneHandover.Breakdown.no_finite_load
@@ -273,3 +541,15 @@ end Unification.OneHandover
 #print axioms Unification.OneHandover.in_phase_attains
 #print axioms Unification.OneHandover.modes_ge
 #print axioms Unification.OneHandover.modes_from_energy
+#print axioms Unification.OneHandover.delay_ge
+#print axioms Unification.OneHandover.delay_log
+#print axioms Unification.OneHandover.registration_delay
+#print axioms Unification.OneHandover.horizonLoad_tendsto
+#print axioms Unification.OneHandover.horizonBreakdown
+#print axioms Unification.OneHandover.finite_wait_capped
+#print axioms Unification.OneHandover.inflowEnergy_flow
+#print axioms Unification.OneHandover.horizon
+#print axioms Unification.OneHandover.dust_density
+#print axioms Unification.OneHandover.dustLoad_tendsto
+#print axioms Unification.OneHandover.dustBreakdown
+#print axioms Unification.OneHandover.chart_breakdown
