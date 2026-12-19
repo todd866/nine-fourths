@@ -244,10 +244,54 @@ def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
     waits: list[float] = []
     clocks: list[float] = []
     align_waits: list[float] = []
+    locked = 0
+    slipped = 0
+    locked_unpaid = 0
+    unpaid = 0
+    margins: list[float] = []
+    slip_logs: list[float] = []
+    detunings: list[float] = []
     for index in order:
         row = rows[index]
         moved = inverse @ row
         compliance = float(row @ moved) * temperature
+        # --- the locking threshold (PhaseLock) -------------------------------
+        # A contact has to bring the modes inside its own support to a common
+        # rate. Mode k's own rate in the structure as it stands now is
+        # `1 / sqrt((H^-1)_kk)` at unit mass, so the relation's detuning is the
+        # spread of those rates across the support, and the contact's own spring
+        # supplies the coupling `K = stiffness`. `PhaseLock.locks_iff`: the
+        # relation locks exactly when `|detuning| <= 2K`, and then it makes no
+        # registration at all; above that it slips, once per
+        # `2*pi / sqrt(detuning^2 - 4K^2)` (`slip_period`), which
+        # `slipPeriod_strictAnti_of_gt` makes longest at the smallest positive
+        # margin. Note what this is NOT: the detuning is not `1/sqrt(g^T H^-1 g)`,
+        # the rate of the contact's own direction. That reading sends an implied
+        # contact -- compliance going to zero -- to infinite detuning, where
+        # `implied_locks_without_coupling` proves its detuning is exactly zero.
+        # The spread across the support has the right limit: modes already tied
+        # together run at the same rate and the relation has nothing to bridge.
+        support_all = np.flatnonzero(row)
+        if support_all.size:
+            diag = np.diagonal(inverse)[support_all]
+            diag = diag[diag > 0.0]
+            if diag.size:
+                rates = 1.0 / np.sqrt(diag)
+                detuning = float(rates.max() - rates.min())
+                detunings.append(detuning)
+                margin = detuning - 2.0 * stiffness
+                if margin <= 0.0:
+                    locked += 1
+                else:
+                    slipped += 1
+                    margins.append(margin)
+                    slip_logs.append(math.log(2.0 * math.pi)
+                                     - 0.5 * math.log(detuning * detuning
+                                                      - 4.0 * stiffness * stiffness))
+                if compliance <= delta * delta:
+                    unpaid += 1
+                    if margin <= 0.0:
+                        locked_unpaid += 1
         # The compliance sequence does not depend on `delta`: every contact
         # updates the Hessian below, whether or not this `delta` charges for it.
         # So recording it once gives the price at *every* resolution exactly,
@@ -318,7 +362,12 @@ def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
                 "wait_gap": float("nan"), "align_max": float("nan"),
                 "align_mean": float("nan"), "align_at_peak": float("nan"),
                 "alignwait_max": float("nan"), "alignwait_total": float("nan"),
-                "alignwait_mean": float("nan")}
+                "alignwait_mean": float("nan"), "lock_count": 0,
+                "slip_count": 0, "lock_frac": float("nan"),
+                "margin_min": float("nan"), "slip_log_max": float("nan"),
+                "slip_log_total": float("nan"), "locked_unpaid": 0,
+                "unpaid": 0, "detuning_max": float("nan"),
+                "detuning_mean": float("nan"), "detuning_at_peak": float("nan")}
     # The fold's time is the sum of the waiting times, so its log is a
     # log-sum-exp of the per-step logs, and `log_total_sub_log_max_le_log_card`
     # says that sits within `log (number of steps)` of the largest one.
@@ -333,9 +382,30 @@ def path_price(rows: np.ndarray, order: np.ndarray, stiffness: float = 1.0,
         alignwait_mean = sum(align_waits) / len(align_waits)
     else:
         align_peak = alignwait_total = alignwait_mean = float("nan")
+    steps = locked + slipped
+    if slip_logs:
+        slip_peak = max(slip_logs)
+        slip_total = slip_peak + math.log(
+            sum(math.exp(value - slip_peak) for value in slip_logs))
+    else:
+        slip_peak = slip_total = float("nan")
     return {"walk_price": total,
             "walk_price_mean": total / paid,
             "walk_paid": paid,
+            "lock_count": locked,
+            "slip_count": slipped,
+            "lock_frac": (locked / steps) if steps else float("nan"),
+            "margin_min": min(margins) if margins else float("nan"),
+            "slip_log_max": slip_peak,
+            "slip_log_total": slip_total,
+            "locked_unpaid": locked_unpaid,
+            "unpaid": unpaid,
+            "detuning_max": max(detunings) if detunings else float("nan"),
+            "detuning_mean": ((sum(detunings) / len(detunings)) if detunings
+                             else float("nan")),
+            "detuning_at_peak": (detunings[waits.index(peak)]
+                                 if detunings and len(detunings) == len(waits)
+                                 else float("nan")),
             "align_max": max(clocks) if clocks else float("nan"),
             "align_mean": (sum(clocks) / len(clocks)) if clocks else float("nan"),
             "align_at_peak": at_peak,
@@ -549,7 +619,10 @@ def main() -> int:
               "walk_paid", "walk_paid_frac", "wait_max", "wait_total",
               "wait_mean", "wait_gap", "align_max", "align_mean",
               "align_at_peak", "alignwait_max", "alignwait_total",
-              "alignwait_mean", "long_range", "lro", "aco_own"]
+              "alignwait_mean", "lock_count", "slip_count", "lock_frac",
+              "margin_min", "slip_log_max", "slip_log_total", "locked_unpaid",
+              "unpaid", "detuning_max", "detuning_mean", "detuning_at_peak",
+              "long_range", "lro", "aco_own"]
     with args.out.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()

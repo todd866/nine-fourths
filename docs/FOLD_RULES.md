@@ -126,9 +126,10 @@ puts the longest wait at the *smallest* positive margin `|Δω| − 2K`, and the
 diverges as the margin goes to zero. Combined with `WaitTime`'s bracket -- a fold's
 time is its dearest single registration, give or take `log` of how many there are
 -- the fold's clock is set by the one relation sitting just above its threshold,
-not by the whole spectrum. That is a different quantity from anything measured in
-[FOLD_DEPTH.md](FOLD_DEPTH.md), and the predictions it makes are written down
-there, before the measurement.
+not by the whole spectrum. That was measured, and it failed: at the only coupling the model supplies, almost
+every relation of almost every chain is already locked, so the slip period supplies
+no waiting at all and no rate variation. The run, its three predictions and the
+coupling scan are in [FOLD_DEPTH.md](FOLD_DEPTH.md), eighth attempt.
 
 **Where the boundary sits.** Premise 5 of [ONTOLOGY.md](ONTOLOGY.md) asks where
 classical determinism in the record gives way to reversible high-dimensional
@@ -139,8 +140,9 @@ of the chain's own couplings.
 
 What is **not** claimed: that the chain's modes obey Adler's equation. That is the
 standard reduction of a coupled pair, stated here and not derived, exactly as the
-rules themselves are given. And no rate is predicted: the margin is a quantity to
-measure along the walk, and the measurement has not been made.
+rules themselves are given. And no rate is predicted: the margin was measured along the walk
+over 117 chains and predicts nothing that long-range order does not already carry
+([FOLD_DEPTH.md](FOLD_DEPTH.md), eighth attempt).
 
 ## Readings
 

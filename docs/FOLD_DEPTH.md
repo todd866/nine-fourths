@@ -789,44 +789,76 @@ contacts supplies.
   structural classes. Neither paper's supplementary material was read, so this is
   not a settled novelty claim in either direction.
 
-## Eighth attempt, not yet run: the threshold margin
+## Eighth attempt: the threshold margin, run, and it fails
 
 The seventh attempt's failure is a measurement, and it points at a different
 quantity. A protein pays about a fifth of a free rhythm's cost per clock, and the
 alignment law bounds the wait from above, so folding sits far under that bound --
 which is what a *coupled* registration does: it does not wait for an alignment, it
 locks. [`PhaseLock`](../lean/mathlib/Unification/CellBio/Folding/PhaseLock.lean)
-now proves that side, and `slipPeriod_strictAnti_of_gt` says where the slow step
-is: at the **smallest positive margin**, not the largest detuning.
+proves that side, and `slipPeriod_strictAnti_of_gt` says where the slow step
+should be: at the **smallest positive margin**, not the largest detuning.
 
-The quantity, stated before any rate is looked at. Walk the contacts in reach
-order, as the fifth attempt does. At each step, with `H` the Hessian of backbone
-plus contacts registered so far and `g` the contact's own direction:
+**One registered definition was corrected before the run, and not by fitting.**
+The margin was first written here as `|Δω| − 2K` with `Δω = 1/√(gᵀH⁻¹g)`, the
+rate of the contact's own direction. That reading is wrong on its face: it sends an
+implied contact, whose compliance goes to zero, to *infinite* detuning, where
+`implied_locks_without_coupling` proves its detuning is exactly zero. What replaced
+it, before any rate was looked at, is the spread of rates across the contact's own
+support: mode `k` runs at `1/√((H⁻¹)_kk)` in the structure as it stands, and the
+relation has to bring the modes it joins to a common rate, so
 
-* the coupling the contact supplies is its own spring, `K = 1` in the walk's units;
-* the detuning left on its relation is the frequency the direction still has,
-  `Δω = 1 / √(gᵀH⁻¹g)` -- the slower that is, the closer the relation already sits
-  to its lock;
-* the **margin** is `|Δω| − 2K`, and the step's wait is `2π/√(Δω² − 4K²)` where
-  that is positive, and zero where it is not.
+    Δω = max over the support of 1/√((H⁻¹)_kk) − min over the support,
+    K  = the contact's own spring, which is 1 in the walk's units,
+    margin = Δω − 2K,  slip period = 2π/√(Δω² − 4K²) where that is positive.
 
-Three predictions, with the conditions for being wrong:
+Modes already tied together run at the same rate, so this has the limit the theorem
+asks for. The three predictions were kept as written.
 
-* **T1.** `ln kf` falls with `log` of the largest per-step wait of the walk, on
-  two-state folders, and the correlation survives controlling for long-range order
-  and the price per registration. If it does not survive that control, the margin
-  is another tightness proxy and adds nothing.
-* **T2.** The count of steps that lock outright -- margin at or below zero, so no
-  registration -- exceeds the count of implied contacts the rank filter already
-  drops. `implied_locks_without_coupling` says the implied ones must all be in
-  that set, so a count below it falsifies the mapping rather than the physics.
-* **T3.** The fitted slope of `ln kf` on the largest log wait is of order one, as
-  the sum-of-exponentials bracket asks. The seventh attempt failed by 5× to 200×
-  on exactly this; anything outside a factor of three is the same failure again.
+| | prediction | measured (two-state, n = 78) | verdict |
+|---|---|---|---|
+| T1 | `ln kf` falls with the largest per-step wait, surviving long-range order and the price per registration | the wait is undefined for all but 4 chains (below); the mean detuning is **−0.58** raw and **−0.039** after those two controls; held out it *lowers* long-range order's score, 0.461 against 0.475 | **failed** |
+| T2 | the locked-outright set contains every implied contact | holds in the counting form on every chain; in the containment form **12 of 38** implied-to-tolerance contacts do not lock, on 3 chains | **failed in the form that matters** |
+| T3 | the slope of `ln kf` on the largest log wait is of order one | only **4** two-state chains have any slipping step at all | **untestable** |
 
-Unlike the price columns this has a free scale in it -- the units of `K` -- so T3
-is the test that matters, and the honest statement until the run is made is that
-**no number here has yet met a rate**.
+**Why T3 is untestable is the result of this attempt.** At the only coupling the
+model itself supplies -- `K = 1`, the same unit the backbone contributes to the
+Hessian -- 74 of 78 two-state chains have **every** relation locked, and the median
+chain over all 117 locks every one of its contacts. The transition sits between
+`K = 0.5` and `K = 1`:
+
+| coupling `K` | chains whose every relation still locks |
+|---|---|
+| 0.25 | 0 / 78 |
+| 0.5 | 10 / 78 |
+| 1.0 | 74 / 78 |
+| 2.0 | 78 / 78 |
+
+So a folding chain, priced in its own units, sits **deep inside the locked
+regime**. That is consistent with the seventh attempt -- it is why a protein pays a
+fifth of a free rhythm rather than the whole of it -- and it is fatal to this
+model as a theory of the rate: where nothing slips, the slip period supplies no
+waiting, and a mechanism that supplies no waiting cannot produce ten orders of
+magnitude of rate. Choosing `K` to put chains near threshold would be fitting the
+one free scale to the thing it is meant to predict, which is what this page has
+refused four times now.
+
+**T2's failure is about the tolerance, not the theorem.**
+`implied_locks_without_coupling` is about *exact* membership of the integer span,
+where the detuning is exactly zero. The walk's implied set is graded -- compliance
+below `δ²` -- and 12 of those contacts still carry a rate spread above `2K`. That
+is a statement about identifying "implied to tolerance" with "implied", and it is
+the mapping this page supplies, not the Lean statement.
+
+What survives of the attempt: the mean detuning correlates −0.58 with `ln kf` raw
+and is wholly absorbed by long-range order, which is the same inversion
+`price_mean` and `wait_mean` had, and for the same reason -- it is reading native
+tightness. The best held-out model is **unchanged**: long-range order plus the
+price per registration. Three dynamical models have now been put to these rates --
+alignment waiting, the thermal wait, and locking -- and none of them times a fold.
+The registration picture prices a fold and does not time one, and the missing
+quantity is not a coupling of the chain's either: it is what sets the amplitudes,
+which is the `oscillator-logic` branch's question.
 
 ## Next
 
