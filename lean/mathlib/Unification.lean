@@ -326,6 +326,9 @@ import Unification.RegistrationHeat.BallDeficit
 import Unification.RegistrationHeat.HorizonForced
 import Unification.RegistrationHeat.UnboundedModes
 import Unification.RegistrationHeat.LinkHamiltonian
+import Unification.Geometry.GaussPoint
+import Unification.Geometry.NormalJet
+import Unification.RegistrationHeat.BoostedDeficit
 import Unification.RegistrationHeat.RindlerModes
 import Unification.RegistrationHeat.BlindIsotropy
 import Unification.RegistrationHeat.HotSide
