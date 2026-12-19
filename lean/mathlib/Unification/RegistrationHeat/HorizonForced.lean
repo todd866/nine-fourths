@@ -310,6 +310,182 @@ theorem capacity_lt_forced {β : ℝ} (hβ : 0 < β) :
 
 end Witness
 
+/-! ## §2. One history: the exchange, the inflow and the three counts -/
+
+section History
+
+open CutEntropy TimeFromReversibleWhole HorizonCollapse
+
+variable {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S]
+
+/-- **The exchange at stage `t`.** Links `Fin N × Y`: `|Y|` links cross at each of `N` steps. Site
+`true` is outside the cut, site `false` beyond it; sites carry modes and have no position. The
+staying end (`true`) of link `(k, y)` is outside throughout; its crossing end (`false`) is outside
+until step `k` and beyond from stage `k + 1` on: at stage `t` it has crossed exactly when `k < t`.
+What has crossed does not come back. -/
+def crossGraph (Y : Type*) (N t : ℕ) : ExchangeGraph Bool (Fin N × Y) :=
+  ⟨fun l b => b || decide (t ≤ l.1.val)⟩
+
+/-- The links whose crossing end is beyond the cut at stage `t`. -/
+def crossed (Y : Type*) [Fintype Y] (N t : ℕ) : Finset (Fin N × Y) :=
+  univ.filter fun l => l.1.val < t
+
+variable {Y : Type*} [Fintype Y] [DecidableEq Y] {N : ℕ}
+
+theorem cutLinks_crossGraph (t : ℕ) :
+    (crossGraph Y N t).cutLinks {true} = crossed Y N t := by
+  ext l
+  simp [ExchangeGraph.cutLinks, crossGraph, crossed]
+
+omit [DecidableEq Y] in
+theorem card_crossed {t : ℕ} (ht : t ≤ N) : (crossed Y N t).card = t * Fintype.card Y := by
+  have h : crossed Y N t = (univ.filter fun k : Fin N => k.val < t) ×ˢ (univ : Finset Y) := by
+    ext l; simp [crossed]
+  rw [h, Finset.card_product, Fin.card_filter_val_lt, Finset.card_univ, min_eq_right ht]
+
+omit [DecidableEq Y] in
+theorem crossed_mono {p q : ℕ} (hpq : p ≤ q) : crossed Y N p ⊆ crossed Y N q := by
+  intro l hl
+  simp only [crossed, Finset.mem_filter, Finset.mem_univ, true_and] at hl ⊢
+  omega
+
+variable (E : S → ℝ) (ψ : Fin N × Y → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l))
+
+/-- The state of link `l`'s crossing end (rows of `ψ l`). -/
+def crossEnd (l : Fin N × Y) : DensityMatrix S := reducedLeft (ψ l) (hψ l)
+
+omit [Nonempty S] [DecidableEq Y] in
+/-- The crossing end's entropy is the link's entanglement. -/
+theorem crossEnd_entropy (l : Fin N × Y) :
+    vonNeumannEntropy (crossEnd ψ hψ l) = linkEntropy (ψ l) := rfl
+
+/-- **The entropy of the cut** at stage `t` (section Z): the outside's reduced state's entropy. -/
+def entropyNats (t : ℕ) : ℝ := vonNeumannEntropy ((crossGraph Y N t).reduced {true} ψ hψ)
+
+/-- **The forced count** at stage `t` (section P), in nats: `ln |S|` per crossed link. -/
+def forcedNats (S Y : Type*) [Fintype S] [Fintype Y] (N t : ℕ) : ℝ :=
+  (crossed Y N t).card * Real.log (Fintype.card S)
+
+/-- **The lost capacity** at stage `t` (section AC), in nats: the crossed ends' modular energy,
+measured by the cut's own generator at `β`. -/
+def capacityNats (β : ℝ) (t : ℕ) : ℝ :=
+  ∑ l ∈ crossed Y N t, modEnergy (gibbs E β) (crossEnd ψ hψ l)
+
+omit [Nonempty S] in
+/-- **THEOREM** (the entropy of the cut is the crossings' entanglement; `cut_entropy`). -/
+theorem outside_entropy (t : ℕ) :
+    entropyNats ψ hψ t = ∑ l ∈ crossed Y N t, vonNeumannEntropy (crossEnd ψ hψ l) := by
+  rw [entropyNats, ExchangeGraph.cut_entropy, cutLinks_crossGraph]; rfl
+
+omit [Nonempty S] in
+/-- Before anything crosses, the outside holds both ends of every link: entropy `0`. -/
+theorem entropyNats_zero : entropyNats ψ hψ 0 = 0 := by
+  rw [outside_entropy]
+  refine Finset.sum_eq_zero fun l hl => ?_
+  simp [crossed] at hl
+
+omit [Nonempty S] in
+/-- **THEOREM** (the second law of a one-way cut, `second_law_of_one_way`). -/
+theorem entropyNats_mono {p q : ℕ} (hpq : p ≤ q) : entropyNats ψ hψ p ≤ entropyNats ψ hψ q :=
+  ExchangeGraph.second_law_of_one_way {true} (fun t => crossGraph Y N t)
+    (fun t => by rw [cutLinks_crossGraph, cutLinks_crossGraph]; exact crossed_mono (by omega))
+    ψ hψ hpq
+
+/-- **THEOREM** (forced = entropy + information, along the history). -/
+theorem history_forced (t : ℕ) :
+    forcedNats S Y N t =
+      entropyNats ψ hψ t + ∑ l ∈ crossed Y N t, quantumRelEnt (crossEnd ψ hψ l) (unfolded E) := by
+  rw [outside_entropy, ← Finset.sum_add_distrib, forcedNats, ← nsmul_eq_mul, ← Finset.sum_const]
+  exact Finset.sum_congr rfl fun l _ => forced_eq_entropy_add_info E _
+
+/-- **THEOREM** (capacity = entropy + relative entropy, along the history). -/
+theorem history_capacity (β : ℝ) (t : ℕ) :
+    capacityNats E ψ hψ β t =
+      entropyNats ψ hψ t + ∑ l ∈ crossed Y N t, quantumRelEnt (crossEnd ψ hψ l) (gibbs E β) := by
+  rw [outside_entropy, ← Finset.sum_add_distrib, capacityNats]
+  exact Finset.sum_congr rfl fun l _ => capacity_eq_entropy_add_relEnt E β _
+
+/-- **THEOREM** (at the unfolded reference the lost capacity is the forced count, exactly). -/
+theorem history_unfolded (t : ℕ) : capacityNats E ψ hψ 0 t = forcedNats S Y N t := by
+  rw [capacityNats, forcedNats, ← nsmul_eq_mul, ← Finset.sum_const]
+  exact Finset.sum_congr rfl fun l _ => capacity_unfolded E _
+
+/-- **THEOREM**. Along the history, entropy `≤` forced and entropy `≤` capacity. -/
+theorem history_le (β : ℝ) (t : ℕ) :
+    entropyNats ψ hψ t ≤ forcedNats S Y N t ∧ entropyNats ψ hψ t ≤ capacityNats E ψ hψ β t := by
+  rw [history_forced E ψ hψ, history_capacity E ψ hψ]
+  constructor
+  · linarith [Finset.sum_nonneg fun l (_ : l ∈ crossed Y N t) =>
+      relEnt_nonneg (gibbs_faithful E 0) (crossEnd ψ hψ l)]
+  · linarith [Finset.sum_nonneg fun l (_ : l ∈ crossed Y N t) =>
+      relEnt_nonneg (gibbs_faithful E β) (crossEnd ψ hψ l)]
+
+omit [DecidableEq Y] in
+/-- **THEOREM** (maximal entanglement). A crossing end is unfolded exactly when its link carries the
+maximal entanglement `ln |S|`. -/
+theorem maxEnt_iff (l : Fin N × Y) :
+    crossEnd ψ hψ l = unfolded E ↔ linkEntropy (ψ l) = Real.log (Fintype.card S) := by
+  rw [← crossEnd_entropy, entropy_eq_forced_iff E]
+
+/-- **THEOREM** (equality case: entropy = forced). Exactly when every crossed link is maximally
+entangled. -/
+theorem history_entropy_eq_forced_iff (t : ℕ) :
+    entropyNats ψ hψ t = forcedNats S Y N t ↔
+      ∀ l ∈ crossed Y N t, linkEntropy (ψ l) = Real.log (Fintype.card S) := by
+  rw [history_forced (fun _ : S => (0 : ℝ)) ψ hψ]
+  have h0 : ∀ l ∈ crossed Y N t, 0 ≤ quantumRelEnt (crossEnd ψ hψ l) (unfolded (fun _ : S => (0 : ℝ))) :=
+    fun l _ => relEnt_nonneg (gibbs_faithful (fun _ : S => (0 : ℝ)) 0) _
+  rw [show (entropyNats ψ hψ t = entropyNats ψ hψ t + _ ↔ _ = (0 : ℝ)) from
+    ⟨fun h => by linarith, fun h => by linarith⟩, Finset.sum_eq_zero_iff_of_nonneg h0]
+  refine forall₂_congr fun l _ => ?_
+  rw [← maxEnt_iff (fun _ : S => (0 : ℝ)),
+    (quantumRelEnt_nonneg_and_eq_zero_iff (ker_of_faithful (gibbs_faithful (fun _ : S => (0 : ℝ)) 0) _)).2]
+
+/-- **THEOREM** (equality case: entropy = capacity). Exactly when every crossed end is in the cut's
+own state `ρ_β`. -/
+theorem history_capacity_eq_entropy_iff (β : ℝ) (t : ℕ) :
+    capacityNats E ψ hψ β t = entropyNats ψ hψ t ↔
+      ∀ l ∈ crossed Y N t, crossEnd ψ hψ l = gibbs E β := by
+  rw [history_capacity E ψ hψ]
+  have h0 : ∀ l ∈ crossed Y N t, 0 ≤ quantumRelEnt (crossEnd ψ hψ l) (gibbs E β) :=
+    fun l _ => relEnt_nonneg (gibbs_faithful E β) _
+  rw [show (entropyNats ψ hψ t + _ = entropyNats ψ hψ t ↔ _ = (0 : ℝ)) from
+    ⟨fun h => by linarith, fun h => by linarith⟩, Finset.sum_eq_zero_iff_of_nonneg h0]
+  refine forall₂_congr fun l _ => ?_
+  rw [(quantumRelEnt_nonneg_and_eq_zero_iff (ker_of_faithful (gibbs_faithful E β) _)).2]
+
+omit [DecidableEq S] [Nonempty S] [DecidableEq Y] in
+/-- Section P's forced bits `t · |Y| · log₂ |S|` are the forced nats over `ln 2`, for `t ≤ N`. -/
+theorem forced_bits_eq {t : ℕ} (ht : t ≤ N) :
+    (t : ℝ) * (Fintype.card Y * Real.logb 2 (Fintype.card S)) = forcedNats S Y N t / Real.log 2 := by
+  rw [forcedNats, card_crossed ht, Real.logb]
+  push_cast; ring
+
+/-- **THEOREM** (the three counts on one whole). Let a record of any finite memory `M` read the
+content that crosses (the inflow's layer `0`, with alphabet `Y → S`: the basis states of the `|Y|`
+crossing ends of a step) and keep its latest observation. Then by stage `t ≤ N` its count is at
+least the forced bits, which are exactly the cut's entropy gain plus the crossings' information
+(section Y), both in bits, and exactly the lost capacity at the unfolded reference:
+
+`count ≥ (S_out(t) + Σ_l I(σ_l)) / ln 2 − log₂ |M| = capacity₀(t)/ln 2 − log₂ |M|`. -/
+theorem horizon_whole {M : Type*} [Fintype M] [DecidableEq M]
+    (C : FiniteCut (ℤ → (Y → S)) (Y → S) M) (hobs : ∀ x, C.obs x = x 0) (hK : KeepsLatest C)
+    (m₀ : M) {t : ℕ} (ht : t ≤ N) :
+    (entropyNats ψ hψ t + ∑ l ∈ crossed Y N t, info E (crossEnd ψ hψ l)) / Real.log 2 -
+        Real.logb 2 (Fintype.card M) ≤ (cutCount inflowWhole C m₀).count t ∧
+      (entropyNats ψ hψ t + ∑ l ∈ crossed Y N t, info E (crossEnd ψ hψ l)) =
+        capacityNats E ψ hψ 0 t := by
+  have hP := horizon_links_count_ge C hobs hK m₀ t
+  have hI : ∑ l ∈ crossed Y N t, info E (crossEnd ψ hψ l) =
+      ∑ l ∈ crossed Y N t, quantumRelEnt (crossEnd ψ hψ l) (unfolded E) :=
+    Finset.sum_congr rfl fun l _ => info_eq_relEnt E _
+  rw [hI, ← history_forced E, history_unfolded]
+  refine ⟨?_, rfl⟩
+  rw [forced_bits_eq (S := S) ht] at hP
+  exact hP
+
+end History
+
 end
 
 end Unification.RegistrationCore.HorizonForced
