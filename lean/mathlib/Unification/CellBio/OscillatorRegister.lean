@@ -1,4 +1,5 @@
 import Unification.CellBio.CoarseReadout
+import Unification.Quantum.PsdSqrt
 import Mathlib.Analysis.InnerProductSpace.l2Space
 
 /-!
@@ -66,7 +67,11 @@ components `comp b j = Π_b (w j)`, orthogonal across outcomes. Then
   the readout produces is at most the outcome's -- for every finite-rank state on
   an arbitrary inner product space. No limit is taken and no trace-class theory is
   used; what carries the argument is again that the record is finite.
-* `heat_ge_production_mixed`: and the cycle charges `k_B T` times the production.
+* `heat_ge_production_mixed`: and the cycle charges `k_B T` times the production;
+* `production_nonneg`: the production is nonnegative, via the coordinate realisation
+  `coordDensity`, whose pinch along the outcome is the joint record
+  (`pinchDensity_coordDensity`) and whose entropy is the state's
+  (`vonNeumannEntropy_coordDensity`).
 
 `vonNeumannEntropy_state_ofBlockSplit` checks the two fit together: a pure state is
 the `J = Unit` case, where the state's own record is `1 × 1` and the inequality
@@ -96,20 +101,20 @@ chosen and the blocks need not be basis-aligned: `CoarseReadout` quantifies over
 labelling `blk : ι → β` of basis vectors, while a readout here is onto arbitrary
 mutually orthogonal subspaces of an arbitrary space.
 
-**One step is prose, and only in the mixed case.** That `S(state)` *is* the entropy
-of `ρ` and `S(joint)` that of the pinch rests on `WᴴW` and `WWᴴ = ρ` having the same
-nonzero spectrum. The repo proves that for matrices
-(`Quantum.sum_negMulLog_eigenvalues_comm`), but `W : ℂ^J → H` is not a matrix when
-`H` is infinite-dimensional, so in the mixed case the identification is argued, not
-formalised: the theorem as stated is a fact about two Gram matrices. The **pure**
-case needs none of this -- `record_eq_diagonal` makes the record literally the
-pinch's matrix in the orthonormal frame `comp b / ‖comp b‖`.
-
-**Also not proved here.** That the mixed production is nonnegative. `S(pinch) ≥ S(ρ)`
-is true, but in this presentation it is the Holevo-type statement
-`S(⊕_b G_b) ≥ S(∑_b G_b)`, which does not follow from the subadditivity used above;
-only the upper bound is proved. In the pure case nonnegativity is immediate from
-`vonNeumannEntropy_trivial`.
+**That the record's entropy is the state's is itself a theorem**, from the other end.
+`W : ℂ^J → H` is not a matrix when `H` is infinite-dimensional, so the usual `WᴴW`
+versus `WWᴴ` argument cannot be applied to it directly. It does not have to be: each
+diagonal block of the joint record is itself a Gram matrix, so its Hermitian square
+root (`Quantum.psdSqrt`) realises that block's family in coordinates, and
+`exists_matrixState_pinch_eq_joint` exhibits a matrix state on `β × J` whose pinch
+along the outcome *is* the joint record and whose own entropy *is* the state's. So
+`S(joint) - S(state)` is literally the entropy a pinch produces, and
+`production_nonneg` follows from `vonNeumann_pinch_ge`: the quantity bounded above by
+`production_le_bornEntropy` is a production and not a signed difference. What is still
+not constructed is `ρ` as an operator on `H`; the claim that the exhibited matrix
+state is `ρ` in some frame is the reading, and it is not needed for any statement
+here. The **pure** case needs none of this at all -- `record_eq_diagonal` makes the
+record the pinch's matrix in the orthonormal frame `comp b / ‖comp b‖`.
 -/
 
 noncomputable section
@@ -463,6 +468,127 @@ theorem heat_ge_production_mixed {bath : ThermalBath}
     mul_le_mul_of_nonneg_left S.production_le_bornEntropy hkT
   exact h1.trans cycle.totalHeat_ge
 
+/-! #### The record realised in coordinates
+
+The identification of `S(joint)` with the entropy of the pinch, and of `S(state)`
+with that of `ρ`, was left as prose above because `W : ℂ^J → H` is not a matrix. It
+can be made formal from the other end, with no operator on `H`: each diagonal block
+of the joint record is itself a Gram matrix, so its Hermitian square root
+(`Quantum.psdSqrt`) realises that block's family in coordinates. The resulting
+matrix state on `β × J` has the joint record as its pinch along the outcome and the
+state's record as its own entropy -- so the production really is a pinch production
+of an honest matrix state, and in particular it is nonnegative. -/
+
+/-- The Hermitian square root of the record of outcome `b`'s components. -/
+def blockRoot (b : β) : Matrix J J ℂ :=
+  Unification.Quantum.psdSqrt (gramMatrix_posSemidef (S.comp b))
+
+omit [DecidableEq β] in
+theorem blockRoot_mul_self (b : β) : S.blockRoot b * S.blockRoot b = gramMatrix (S.comp b) :=
+  Unification.Quantum.psdSqrt_mul_self _
+
+omit [DecidableEq β] in
+theorem blockRoot_isHermitian (b : β) : (S.blockRoot b).IsHermitian :=
+  Unification.Quantum.psdSqrt_isHermitian _
+
+omit [DecidableEq β] in
+theorem blockRoot_conjTranspose_mul_self (b : β) :
+    (S.blockRoot b)ᴴ * S.blockRoot b = gramMatrix (S.comp b) := by
+  rw [S.blockRoot_isHermitian b, S.blockRoot_mul_self b]
+
+omit [DecidableEq β] in
+theorem blockRoot_mul_conjTranspose (b : β) :
+    S.blockRoot b * (S.blockRoot b)ᴴ = gramMatrix (S.comp b) := by
+  conv_lhs => rw [S.blockRoot_isHermitian b]
+  rw [S.blockRoot_mul_self b]
+
+/-- The ensemble in coordinates: column `j` holds outcome `b`'s share of member `j`,
+written in the frame the block's own square root provides. -/
+def coordMat : Matrix (β × J) J ℂ :=
+  Matrix.of fun p j => S.blockRoot p.1 p.2 j
+
+omit [DecidableEq β] in
+theorem coordMat_conjTranspose_mul_self : S.coordMatᴴ * S.coordMat = S.state.mat := by
+  ext j j'
+  rw [Matrix.mul_apply, Fintype.sum_prod_type]
+  have key : ∀ b : β, ∑ k : J, S.coordMatᴴ j (b, k) * S.coordMat (b, k) j'
+      = gramMatrix (S.comp b) j j' := by
+    intro b
+    have h := S.blockRoot_conjTranspose_mul_self b
+    have h2 : ((S.blockRoot b)ᴴ * S.blockRoot b) j j' = gramMatrix (S.comp b) j j' := by
+      rw [h]
+    rw [Matrix.mul_apply] at h2
+    simpa only [coordMat, Matrix.conjTranspose_apply, Matrix.of_apply] using h2
+  simp only [key]
+  simp only [state, gramDensity_mat, gramMatrix, Matrix.of_apply]
+  rw [S.inner_vec j j']
+
+omit [DecidableEq β] in
+theorem trace_coordMat_mul_conjTranspose : (S.coordMat * S.coordMatᴴ).trace = 1 := by
+  rw [Matrix.trace_mul_comm, S.coordMat_conjTranspose_mul_self]
+  exact S.state.trace_eq_one
+
+/-- **The ensemble as a matrix state on `β × J`.** -/
+def coordDensity : DensityMatrix (β × J) where
+  mat := S.coordMat * S.coordMatᴴ
+  posSemidef := Matrix.posSemidef_self_mul_conjTranspose _
+  trace_eq_one := S.trace_coordMat_mul_conjTranspose
+
+/-- **Its pinch along the outcome is the joint record.** -/
+theorem pinchDensity_coordDensity :
+    pinchDensity Prod.fst S.coordDensity = S.joint := by
+  refine DensityMatrix.ext ?_
+  ext p q
+  obtain ⟨b, j⟩ := p
+  obtain ⟨b', j'⟩ := q
+  rw [pinchDensity_mat, pinch_apply]
+  split_ifs with h
+  · subst h
+    have h2 : (S.blockRoot b * (S.blockRoot b)ᴴ) j j' = gramMatrix (S.comp b) j j' := by
+      rw [S.blockRoot_mul_conjTranspose b]
+    rw [Matrix.mul_apply] at h2
+    simp only [coordDensity, joint, gramDensity_mat, gramMatrix, Matrix.of_apply] at h2 ⊢
+    rw [Matrix.mul_apply]
+    simpa only [coordMat, Matrix.conjTranspose_apply, Matrix.of_apply] using h2
+  · simp only [joint, gramDensity_mat, gramMatrix, Matrix.of_apply]
+    exact (S.ortho b b' h j j').symm
+
+/-- **And its entropy is the state's**, because `WᴴW` and `WWᴴ` have the same
+nonzero spectrum -- here a statement about two honest matrices. -/
+theorem vonNeumannEntropy_coordDensity :
+    vonNeumannEntropy S.coordDensity = vonNeumannEntropy S.state := by
+  have hL : vonNeumannEntropy S.coordDensity
+      = ∑ p : β × J, Real.negMulLog
+          ((Matrix.isHermitian_mul_conjTranspose_self S.coordMat).eigenvalues p) := rfl
+  have hstate : vonNeumannEntropy S.state
+      = ∑ j : J, Real.negMulLog
+          ((Matrix.isHermitian_conjTranspose_mul_self S.coordMat).eigenvalues j) := by
+    refine Eq.trans (Unification.Quantum.vonNeumannEntropy_congr
+      (τ := ⟨S.coordMatᴴ * S.coordMat,
+        Matrix.posSemidef_conjTranspose_mul_self _,
+        by rw [Matrix.trace_mul_comm]; exact S.trace_coordMat_mul_conjTranspose⟩)
+      S.coordMat_conjTranspose_mul_self.symm) rfl
+  rw [hL, hstate, Unification.Quantum.sum_negMulLog_eigenvalues_comm]
+
+/-- **The production is nonnegative.** Pinching never lowers entropy
+(`vonNeumann_pinch_ge`), and the coordinate realisation turns the readout into an
+honest pinch, so the quantity bounded above by `production_le_bornEntropy` is a
+genuine production and not a signed difference. -/
+theorem production_nonneg :
+    0 ≤ vonNeumannEntropy S.joint - vonNeumannEntropy S.state := by
+  have h := vonNeumann_pinch_ge (β := β) Prod.fst S.coordDensity
+  rw [S.pinchDensity_coordDensity, S.vonNeumannEntropy_coordDensity] at h
+  linarith
+
+/-- **The prose bridge, as a theorem.** There is a matrix state on `β × J` whose
+pinch along the outcome is the joint record and whose entropy is the state's -- so
+`S(joint) - S(state)` is the entropy a pinch produces, with no operator on `H`
+anywhere in the statement. -/
+theorem exists_matrixState_pinch_eq_joint :
+    ∃ ρ' : DensityMatrix (β × J),
+      pinchDensity Prod.fst ρ' = S.joint ∧ vonNeumannEntropy ρ' = vonNeumannEntropy S.state :=
+  ⟨S.coordDensity, S.pinchDensity_coordDensity, S.vonNeumannEntropy_coordDensity⟩
+
 end MixedReadout
 
 /-- A pure state is the one-member ensemble. -/
@@ -605,4 +731,8 @@ open Unification.CellBio Unification.CellBio.BlockSplit
 #print axioms Unification.CellBio.MixedReadout.production_le_bornEntropy
 #print axioms Unification.CellBio.MixedReadout.heat_ge_production_mixed
 #print axioms Unification.CellBio.vonNeumannEntropy_state_ofBlockSplit
+#print axioms Unification.CellBio.MixedReadout.pinchDensity_coordDensity
+#print axioms Unification.CellBio.MixedReadout.vonNeumannEntropy_coordDensity
+#print axioms Unification.CellBio.MixedReadout.production_nonneg
+#print axioms Unification.CellBio.MixedReadout.exists_matrixState_pinch_eq_joint
 end Audit

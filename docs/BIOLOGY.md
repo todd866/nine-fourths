@@ -554,7 +554,9 @@ outcomes. Then
   state, then gives step 5: the entropy the readout produces is at most the
   outcome's. For every finite-rank state on an arbitrary inner product space, with
   no limit taken and no trace-class theory used;
-* `heat_ge_production_mixed` -- and the cycle charges `k_B T` times it.
+* `heat_ge_production_mixed` -- and the cycle charges `k_B T` times it;
+* `production_nonneg` -- and the production is nonnegative, so it is a production
+  and not a signed difference.
 
 What carries the argument is the same fact as in the pure case: a coarse readout
 of a finite-rank state leaves a finite record, so the dimension of the mode's
@@ -585,15 +587,19 @@ escape from finite dimension: every inhabitant of `BlockSplit` or `MixedReadout`
 lives on the span of its components, of dimension at most `|beta| |J|`, so this is
 finite-dimensional mathematics re-presented. What it buys is that no frame is chosen
 and the blocks need not be basis-aligned, where `CoarseReadout` quantifies over a
-labelling `blk` of basis vectors. And in the **mixed** case one step is prose: that
-`S(state)` is the entropy of `rho`, and `S(joint)` that of the pinch, rests on
-`W^H W` and `W W^H = rho` sharing their nonzero spectrum, which the repo proves for
-matrices (`sum_negMulLog_eigenvalues_comm`) but which is not a matrix statement when
-`H` is infinite-dimensional. The formal content is a fact about two Gram matrices.
-The pure case needs none of that: `record_eq_diagonal` makes the record literally
-the pinch's matrix in an orthonormal frame. Nor is the mixed production shown
-nonnegative -- `S(pinch) >= S(rho)` is true but in this presentation is a
-Holevo-type statement that subadditivity does not give.
+labelling `blk` of basis vectors. And the step from the record's entropy to the
+state's, which the first version of this section left as prose, is now a theorem
+from the other end. `W` is not a matrix when `H` is infinite-dimensional, so the
+usual `W^H W` versus `W W^H` argument cannot be applied to it; but each diagonal
+block of the joint record is itself a Gram matrix, so its Hermitian square root
+(`psdSqrt`, in `Quantum/PsdSqrt.lean`, built on the repo's own `spectralMap` since
+Mathlib has no matrix square root) realises that block in coordinates.
+`exists_matrixState_pinch_eq_joint` then exhibits a matrix state on `beta x J` whose
+pinch along the outcome **is** the joint record and whose entropy **is** the state's,
+so `S(joint) - S(state)` is literally a pinch production, and `production_nonneg`
+follows from `vonNeumann_pinch_ge`. What is still not constructed is `rho` as an
+operator on `H`, and no statement here needs it. The pure case needs none of this:
+`record_eq_diagonal` makes the record the pinch's matrix in an orthonormal frame.
 
 ## What would finish the cell-biology leg
 
@@ -612,8 +618,8 @@ of the latest commit on this branch.
 | 5 | That resolution is a *prediction* rather than an input | **Failed, and conceded.** It is set by the unit stiffness and unit thermal energy the walk is computed at; only its near-constancy across chains is a result |
 | 6 | A quantity derived from the ontology predicts folding rate out of sample, and earns its place by the derivation | **Failed, and conceded.** At the resolution where it predicts, the price per registration is an exact affine function of the mean log compliance; it does not survive a leave-one-class-out split; and the family is prior art (Micheletti et al. 2002, `r = 0.73`) |
 | 7 | The paper's status markings match what the companion contains | **Done.** PR #312 would have narrowed step 5's clause and added the coarse readout to the **Not shown** list. Item 3 made both edits wrong: the clause is accurate as the paper already has it, and `[Proved, in review]` is earned. The PR is closed unmerged, with the reasoning on it. One caveat the paper does not make and neither does this row: what the companion proves for *any* cut is finite-dimensional. Item 9 now adds the mode, pure and finite-rank mixed, but not a thermally occupied one |
-| 9 | The coarse-readout result is available for an oscillator -- a state space that is not finite-dimensional, as the ontology's modes are | **Done for every finite-rank state.** `production_eq_bornEntropy` and `heat_ge_production_pure` hold on any complex inner product space with no finiteness hypothesis, as an identity rather than a bound, and `production_le_bornEntropy` and `heat_ge_production_mixed` give the inequality for any finite-rank mixed state presented as an ensemble, from `gramDensity` and unconditional subadditivity, again with no finiteness hypothesis on the space. `production_equalSuperposition` is the draft's own test case on `l^2(N, C)`, production exactly `log 2`, with `not_finiteDimensional_l2` checking the space. A state of infinite rank -- a thermally occupied mode -- is not covered, and registration does not reduce to the covered case, since pinching never lowers rank. In the mixed case the step from the Gram matrix's entropy to the state's is argued rather than formalised; in the pure case it is not needed |
-| 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done.** All four folding modules have been read; the reads are recorded on #305. The `CollapsePrice`/`WaitTime` read found a false borrowed claim, a one-sided bound sold as a bracket, and a stale READING that called a failed prediction untested -- all corrected. The nine-module quantum chain behind item 3 has now had its own read: no mathematical error, and five stale or overstated prose claims -- a surviving "out of reach" docstring, a false provenance sentence on this page, an "open" note in `Purification`, a dropped `k_B T`, and a tensor factor order written backwards in two places -- all corrected in the commit that records the read. The oscillator module of item 9 has now had its own read as well: no mathematical error in the Lean, and the Audit section's axiom prints are clean, but the prose carried a **false claim** -- that finitely many registrations leave a finite-rank state, refuted by the rank-monotonicity of pinching -- plus a unit slip (one bit written as one nat), a backwards justification in `joint`, a witness theorem that stated a Born entropy where the page claimed a production, and the unformalised Gram-to-operator step left unmarked. All are corrected or withdrawn above, and the missing production corollary (`production_equalSuperposition_eq`) is now proved |
+| 9 | The coarse-readout result is available for an oscillator -- a state space that is not finite-dimensional, as the ontology's modes are | **Done for every finite-rank state.** `production_eq_bornEntropy` and `heat_ge_production_pure` hold on any complex inner product space with no finiteness hypothesis, as an identity rather than a bound, and `production_le_bornEntropy` and `heat_ge_production_mixed` give the inequality for any finite-rank mixed state presented as an ensemble, from `gramDensity` and unconditional subadditivity, again with no finiteness hypothesis on the space. `production_equalSuperposition` is the draft's own test case on `l^2(N, C)`, production exactly `log 2`, with `not_finiteDimensional_l2` checking the space. A state of infinite rank -- a thermally occupied mode -- is not covered, and registration does not reduce to the covered case, since pinching never lowers rank. In the mixed case the step from the Gram matrix's entropy to the state's is now itself a theorem (`exists_matrixState_pinch_eq_joint`, via a Hermitian matrix square root), which also makes the production nonnegative (`production_nonneg`); what is not constructed is `rho` as an operator on `H`, which no statement needs |
+| 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done.** All four folding modules have been read; the reads are recorded on #305. The `CollapsePrice`/`WaitTime` read found a false borrowed claim, a one-sided bound sold as a bracket, and a stale READING that called a failed prediction untested -- all corrected. The nine-module quantum chain behind item 3 has now had its own read: no mathematical error, and five stale or overstated prose claims -- a surviving "out of reach" docstring, a false provenance sentence on this page, an "open" note in `Purification`, a dropped `k_B T`, and a tensor factor order written backwards in two places -- all corrected in the commit that records the read. The oscillator module of item 9 has now had its own read as well: no mathematical error in the Lean, and the Audit section's axiom prints are clean, but the prose carried a **false claim** -- that finitely many registrations leave a finite-rank state, refuted by the rank-monotonicity of pinching -- plus a unit slip (one bit written as one nat), a backwards justification in `joint`, a witness theorem that stated a Born entropy where the page claimed a production, and the unformalised Gram-to-operator step left unmarked. All are corrected or withdrawn above; the missing production corollary (`production_equalSuperposition_eq`) is now proved; and two of the gaps the read named -- the unformalised bridge and the unproved nonnegativity -- have since been closed rather than only marked |
 
 Two of these came back **failed**, and that is the useful part of writing them down:
 items 5 and 6 were the page's headline claims a day ago. What survives is the heat
