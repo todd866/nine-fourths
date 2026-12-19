@@ -40,9 +40,9 @@ at every point. `esu_link_lambda` (THEOREM): with AF's dust `αρ₀ = 2/a²`, t
 (`LapseEqH`, uniform `N`) the link route fixes `αρ₀` and `Λ` separately, to within the tolerance.
 
 **§6 Other frames.** `two_frames` (THEOREM): sphere counts of one slice `K` in two rest frames force
-`|α (T(u, u) − T(v, v))| ≤ 2 tol/(4πℓ⁴/15)`. `esu_frame_quad`, `esu_frameT_quad` (THEOREM): in
-the Einstein static universe `G(u, u) = 3/a² + (2/a²) Σᵢ uᵢ²` and `T(u, u) = ρ₀ (u⁰)²` for every rest
-frame. `esu_boosted_counts` (THEOREM): constant-curvature sphere counts in a boosted frame `u`
+`|α (T(u, u) − T(v, v))| ≤ 2 tol/(4πℓ⁴/15)`. `esu_every_frame` (THEOREM): in the Einstein static
+universe `G(u, u) = 3/a² + (2/a²) Σᵢ uᵢ²` and `T(u, u) = ρ₀ (u⁰)²` for every rest frame, and every
+frame's equation holds exactly when `λ + αX = 1/a²`. `esu_boosted_counts` (THEOREM): constant-curvature sphere counts in a boosted frame `u`
 force `(2/a²) Σᵢ uᵢ² ≤ 2 tol/(4πℓ⁴/15)`: a boosted frame's ball is not a constant-curvature ball.
 -/
 
