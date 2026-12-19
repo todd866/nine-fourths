@@ -529,8 +529,8 @@ def horizonLedger (x₀ : Mode) {price kB T ħ : ℝ} (hp : 0 < price)
 open RegistrationCore in
 /-- **THEOREM** (the heat the horizon exports). Up to label `n` it is
 `k_B T ln 2 × registered / price`; it equals the registered energy exactly when the price per bit is
-the Landauer floor `k_B T ln 2` (for `registered ≠ 0`). The escaped energy carries no count and no
-heat. -/
+the Landauer floor `k_B T ln 2` (for `registered ≠ 0`). By construction the count reads only the
+cells, so the escaped energy carries no count and no heat. -/
 theorem horizon_heat_eq_registered_iff (x₀ : Mode) {price kB T ħ : ℝ}
     (hp : 0 < price) (hk : 0 < kB) (hT : 0 < T) (hħ : 0 < ħ) (n : ℕ)
     (hreg : registered φ r e x₀ n ≠ 0) :
@@ -546,9 +546,8 @@ theorem horizon_heat_eq_registered_iff (x₀ : Mode) {price kB T ħ : ℝ}
     rw [← hq]; ring
   · intro hq; rw [hq]; field_simp
 
-/-- **THEOREM** (the count advances exactly where amplitude is registered). Between labels `n` and
-`n + 1` the registered energy grows by `r sⁿ E₀`: it grows exactly when `r ≠ 0` and the mode still
-swings. -/
+/-- **THEOREM** (the count advances by what is registered). Between labels `n` and `n + 1` the
+registered energy grows by `r ×` the energy then swinging. -/
 theorem registered_succ (h : Fractions r e) (x₀ : Mode) (n : ℕ) :
     registered φ r e x₀ (n + 1) - registered φ r e x₀ n =
       r * (modeAt φ r e x₀ n).energy := by
@@ -706,7 +705,7 @@ theorem settled_no_constant_of_varying {k₁ k₂ : Fin d → ℝ} (h₁ : P.E�
   rintro ⟨c, e1, e2⟩
   exact hne ((mul_right_cancel₀ h₁ e1).trans (mul_right_cancel₀ h₂ e2).symm)
 
-/-- **THEOREM** (one `θ` rescales). If every pencil has the same `θ₀ > 0`, the settled gain is
+/-- **THEOREM** (one `θ` rescales). On a pencil with `θ = θ₀ > 0`, the settled gain is
 `θ₀ ×` the full charge, so the full charge is the settled gain over `θ₀` (D⁵'s `balance_rescaled`
 form, for the ringdown's `θ`). -/
 theorem settled_rescaled {θ₀ : ℝ} (hθ₀ : 0 < θ₀) (k : Fin d → ℝ) (hk : 0 < P.r k + P.e k)
@@ -882,8 +881,9 @@ theorem bit_cell_iff {ħ kB T ωR : ℝ} :
     OneQuantumOneCell ħ kB T ωR 2 ↔ ħ * ωR = kB * T * Real.log 2 := Iff.rfl
 
 /-- **THEOREM** (the discrepancy, sharp). A one-bit cell and a three-state cell cannot both price
-the same quantum: `OneQuantumOneCell` at `m = 2` excludes it at `m = 3`. So the model with one-bit
-cells gives `Re ω = (k_B T/ħ) ln 2`, not the standard asymptotic `(k_B T/ħ) ln 3`. -/
+the same quantum: `OneQuantumOneCell` at `m = 2` excludes it at `m = 3`. So under
+`OneQuantumOneCell` with one-bit cells, `Re ω = (k_B T/ħ) ln 2`, not the standard asymptotic
+`(k_B T/ħ) ln 3`. -/
 theorem bit_cell_ne_three {ħ kB T ωR : ℝ} (hk : 0 < kB) (hT : 0 < T)
     (h2 : OneQuantumOneCell ħ kB T ωR 2) : ¬ OneQuantumOneCell ħ kB T ωR 3 := by
   unfold OneQuantumOneCell at *
