@@ -7,25 +7,29 @@ import Unification.RegistrationHeat.LightRecord
 
 Section M (`MatterSubstrate`, `MatterHorizon`) builds matter from the substrate: a pattern of prime
 modes whose tied-up energy (the energy of the modes the record's cut reads) is conserved, at
-`2πJ` per tick. Against the metric witness `e^{2x⁰} η` such patterns fit only in `d = 3`
-(`no_patterns_fit`). Here the matter is fixed first, by counting, and a metric in `d = 4` is checked
+`2πJ` per tick. Against the metric witness `e^{2x⁰} η` such patterns fit in `d = 3`
+(`einstein_of_patterns_three`) and not in `d ≥ 4` (`no_patterns_fit`). Here the matter is fixed first, by counting, and a metric in `d = 4` is checked
 against it: the Ricci tensor is computed by the library (`Geometry/ConformalTime.lean`) and the
 field equation is a theorem about that metric and that matter.
 
 **§1. Streams and their mixture.** A stream is a family of patterns sharing one covector
 `ℓ = ê₀ + s v êᵢ`; its stress is section M's `matterT w ℓ`.
 * `isoMix_eq`: six equal streams `±v` along the three axes are `p η + (ρ + p) ê₀ê₀` with `ρ = 6w`
-  and `p = ρ v²/3`; `mix_pressure_bounds`: `0 ≤ p ≤ ρ/3` for `v² ≤ 1`.
+  and `p = ρ v²/3`; `mix_pressure_bounds`: `0 ≤ p ≤ ρ/3` for `w ≥ 0`, `v² ≤ 1`.
 * `isoMix_rest`: at rest, dust (`p = 0`). `isoMix_light`: at `v = 1` each stream is null and the
   mixture is traceless. `matterT_eq_streamTensor`: each term is section L's rank-one form
   `streamTensor w (η ℓ)`.
 
 **§2. The matter, counted first.** `dustT`: `N₀` patterns per coordinate cell, at rest, each with
-conserved tied-up energy `E`; a cell has frame volume `e^{3f}`, so `T̂ = N₀ E e^{−3f} ê₀ê₀`.
-`lightT`: null patterns in the six directions, energy per coordinate cell `R₀ e^{−f}`, so frame density
-`R₀ e^{−4f}`. The factor `e^{−f}` per null pattern is an input of the model (what matter at rest
-absorbs from it), not derived here. `counts_conserved`: the counts per cell are the same at every
-point. Neither tensor is defined from the curvature.
+energy `E` (read as a pattern's conserved tied-up energy, section M; `E` is a real parameter here,
+linked to section M only through `dustPencils`, `E = act/τ₀`); a cell has frame volume `e^{3f}`, so `T̂ = N₀ E e^{−3f} ê₀ê₀`.
+`lightT`: a MODEL of light, not light derived from the substrate: null streams in the six directions,
+energy per coordinate cell `R₀ e^{−f}`, so frame density `R₀ e^{−4f}`. The factor `e^{−f}` per null
+pattern is an input. Nearest true statement, NOT SHOWN here: a traceless isotropic frame tensor on this
+metric is conserved exactly when `ρ ∝ e^{−4f}`; §7 computes conservation for the dust only.
+`counts_per_cell`: the counts per cell are the same at every point, by construction. Neither tensor is
+defined from the curvature; both use the metric's cell volume `e^{3f}`, so the circularity is avoided
+for the curvature, not for the metric.
 
 **§3. The field equation on `x⁰ > ε`.** Profile `f = log a`, `a(t) = A t² + B t`, on `t > ε > 0`
 (`A, B ≥ 0`, `A + B > 0`). COMPARISON: textbook dust plus radiation in conformal time.
@@ -41,13 +45,16 @@ point. Neither tensor is defined from the curvature.
 **§4. The profile exists.** `exists_profile`: a smooth `f` on all of `ℝ` equal to `log a` on `t > ε`
 and constant on `t ≤ ε/2` (glued with `Real.smoothTransition`).
 
-**§5. Null convergence.** `null_convergence_region`: `k·R̂ k = (12A/a³ + 4B²/a⁴)(k⁰)² > 0` on every
-null `k` at every point of the region.
+**§5. Null convergence.** `null_convergence_region`: `k·R̂ k > 0` on every null `k` at every point of
+the region (the value is `(12A/a³ + 4B²/a⁴)(k⁰)²` by `null_Rhat` and `region_coeffs`). This is
+pointwise on the region; the named `NullConvergence` of `WitnessSplit` (every point) is not discharged
+for the glued metric, and fails where the profile is constant (`glued_flat`).
 
 **§6. No profile carries this matter everywhere.** `no_global_dust_light`: if the field equation holds
 at every point of `ℝ⁴` for dust and light with `N₀ E, R₀ ≥ 0`, there is no matter, `Λ = 0` and `f` is
-constant (from `ConformalTime.no_global_nonneg_matter`). So the region cannot be all of `ℝ⁴`: on the
-glued profile the field equation with this matter fails where `f` is constant.
+constant (from `ConformalTime.no_global_nonneg_matter`). So the region cannot be all of `ℝ⁴`.
+`glued_flat`: where a profile is constant, `R̂ = 0`, dust with `α N₀ E ≠ 0` fails the field equation and
+strict null convergence fails.
 
 **§7. Conservation, computed.** `dust_conserved`: the frame divergence of the counted dust, computed
 from the Levi-Civita connection of `e^{2f(x⁰)} η`, vanishes everywhere, for every profile `f`. The
@@ -63,16 +70,19 @@ counting (`N₀ E` per cell) is the metric's conservation law; it does not use t
 * `dustPencils`: section M's `MatterPencils` at a point, `N = N₀ e^{−3f}`, energy `act/τ₀` per
   pattern; `T_eq` holds by the definition of the horizon's matter, `n_eq`, `r_eq` by the definition of
   the crossings, `weight_eq` by the choice `c = pencilWeight A ε`.
-* `dust_flux_iff`: `flux_is_lost_heat` on every null `k` exactly when `act = ħ ln 2/2π`.
-* `dust_area_iff`, `sigma_iff`: on the dust region the area law `bits = σ δA` holds on every null `k`
-  exactly when `σ α act = 1`; with `act = ħ ln 2/2π` and `α = 2π/(ħη)`, exactly when `σ = η/ln 2`.
+* `dust_flux_iff`: `flux_is_lost_heat` on every null `k` exactly when `act = ħ ln 2/2π` (at every
+  point and for every profile: it does not use the field equation).
+* `dust_area_iff`, `sigma_iff`: on the dust region (dust alone) the area law `bits = σ δA` holds on
+  every null `k` exactly when `σ α act = 1`; with `act = ħ ln 2/2π` and `α = 2π/(ħη)`, exactly when
+  `σ = η/ln 2`.
 
 **What this does for the circularity.** The matter is fixed by counts and the curvature is computed;
 the field equation is checked, not imposed. The metric's profile was chosen to pass the check
 (COMPARISON: it is the textbook solution), and its scale is set by the matter (`12A = α N₀ E`,
 `3B² = α R₀`). This is one consistent matter-first instance in `d = 4`; it derives neither the field
-equation nor the balance from registration. Clausius and the balance hold on the region because the
-field equation does.
+equation nor the balance from registration. Clausius holds on the region (dust and light) because the
+field equation does. For dust alone the balance holds exactly when `act = ħ ln 2/2π` and `σ = η/ln 2`;
+those two values are chosen, not derived.
 -/
 
 namespace Unification.MatterSubstrate.Dust
@@ -162,7 +172,7 @@ theorem matterT_rest {d : ℕ} [NeZero d] (ρ : ℝ) : matterT ρ (Pi.single 0 1
 /-! ## §2. The matter, counted first -/
 
 /-- **Dust** on `e^{2f(x⁰)} η`: `N₀` patterns per unit coordinate volume, at rest in the chart, each with
-conserved tied-up energy `E` (`MatterSubstrate.tied_conserved`). A coordinate cell has frame volume
+energy `E` (read as its conserved tied-up energy, `MatterSubstrate.tied_conserved`; not linked in Lean here). A coordinate cell has frame volume
 `e^{3f}`, so the frame energy density is `N₀ E e^{−3f}`: `T̂ = N₀ E e^{−3f} ê₀ê₀`. -/
 def dustT (f : Profile) (N₀ E : ℝ) (x : Vec 4) : Matrix (Fin 4) (Fin 4) ℝ :=
   matterT (N₀ * E * Real.exp (-3 * f.1 (x 0))) (Pi.single 0 1)
@@ -174,9 +184,10 @@ density `R₀ e^{−4f}`, as six null streams (`isoMix _ 1`). -/
 def lightT (f : Profile) (R₀ : ℝ) (x : Vec 4) : Matrix (Fin 4) (Fin 4) ℝ :=
   isoMix (R₀ * Real.exp (-4 * f.1 (x 0)) / 6) 1
 
-/-- **THEOREM** (the counts). The patterns per coordinate cell times the energy each carries is the
-same at every point: `ρ_dust e^{3f} = N₀ E` and `ρ_light e^{4f} = R₀`. -/
-theorem counts_conserved (f : Profile) (N₀ E R₀ : ℝ) (x : Vec 4) :
+/-- **THEOREM** (the counts per cell, by construction). The patterns per coordinate cell times the energy
+each carries is the same at every point: `ρ_dust e^{3f} = N₀ E` and `ρ_light e^{4f} = R₀`. This unfolds
+the definitions; the conservation law computed from the metric is `dust_conserved`. -/
+theorem counts_per_cell (f : Profile) (N₀ E R₀ : ℝ) (x : Vec 4) :
     dustT f N₀ E x 0 0 * Real.exp (3 * f.1 (x 0)) = N₀ * E ∧
       lightT f R₀ x 0 0 * Real.exp (4 * f.1 (x 0)) = R₀ := by
   constructor
@@ -407,8 +418,8 @@ theorem exists_profile {A B ε : ℝ} (hε : 0 < ε) (hA : 0 ≤ A) (hB : 0 ≤ 
 
 /-! ## §5. Null convergence on the region -/
 
-/-- **THEOREM** (null convergence for dust and light). On the region `x⁰ > ε` of `einstein_dust_light`,
-every null `k` has `k·R̂ k = (12A/a³ + 4B²/a⁴)(k⁰)² > 0`. -/
+/-- **THEOREM** (null convergence for dust and light, pointwise on the region). On the region `x⁰ > ε`
+of `einstein_dust_light`, every null `k` has `k·R̂ k > 0` (its value is `(12A/a³ + 4B²/a⁴)(k⁰)²`). -/
 theorem null_convergence_region {f : Profile} {A B ε : ℝ} (hε : 0 < ε) (hA : 0 ≤ A) (hB : 0 ≤ B)
     (hAB : 0 < A + B) (hf : ∀ t, ε < t → f.1 t = Real.log (scale A B t)) {x : Vec 4}
     (hx : ε < x 0) {k : Vec 4} (hk : IsNull k) : 0 < k ⬝ᵥ (Rhat f x *ᵥ k) := by
@@ -721,7 +732,7 @@ theorem dust_flux_iff (f : Profile) (x : Vec 4) {N₀ act τ₀ η ħ κ Ap εp 
 
 /-- **THEOREM** (the balance for the dust instance). On the dust region of `dust_region_iff`
 (`α N₀ E = 12`, `E = act/τ₀`), at every `x⁰ > ε` and every null `k`, the area law with density `σ`,
-`bits = σ δA` (equivalently, given the heat law, the balance), holds exactly when `σ α act = 1`. -/
+`bits = σ δA`, holds exactly when `σ α act = 1`. -/
 theorem dust_area_iff {f : Profile} {ε : ℝ} (hε : 0 < ε)
     (hf : ∀ t, ε < t → f.1 t = Real.log (scale 1 0 t)) {x : Vec 4} (hx : ε < x 0)
     {α N₀ act τ₀ η ħ κ Ap εp σ : ℝ} (hN₀ : N₀ ≠ 0) (hτ : 0 < τ₀) (hη : 0 < η) (hħ : 0 < ħ)
@@ -776,7 +787,7 @@ end Unification.MatterSubstrate.Dust
 #print axioms Unification.MatterSubstrate.Dust.matterT_rest
 #print axioms Unification.MatterSubstrate.Dust.dustT
 #print axioms Unification.MatterSubstrate.Dust.lightT
-#print axioms Unification.MatterSubstrate.Dust.counts_conserved
+#print axioms Unification.MatterSubstrate.Dust.counts_per_cell
 #print axioms Unification.MatterSubstrate.Dust.dust_eq
 #print axioms Unification.MatterSubstrate.Dust.light_eq
 #print axioms Unification.MatterSubstrate.Dust.comb_eq_iff

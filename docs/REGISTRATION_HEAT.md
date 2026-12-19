@@ -2190,7 +2190,7 @@ So the existing metric geometry fits matter built from patterns in `d = 3` and n
 
 Lean: `Geometry/ConformalTime.lean` (the curvature of `e^{2f(x⁰)} η` and a singularity statement), `RegistrationHeat/WitnessDust.lean` (the matter, the field equation, the horizon theorems).
 
-Section M ends with the obstruction: patterns fit the metric witness `e^{2x⁰} η` only in `d = 3` (`no_patterns_fit`). Here the order is reversed. The matter is fixed first, by counting patterns of the substrate (§M(a): each pattern's tied-up energy is conserved), and a metric in `d = 4` is then checked against it. The metric's Ricci tensor is computed by the library (`Geometry.gamma`, `Geometry.ricci`); `T̂` is never defined from it. `x⁰` is a chart label; what any registering system counts along it is read from the metric.
+Section M ends with the obstruction: patterns fit the metric witness `e^{2x⁰} η` in `d = 3` (`einstein_of_patterns_three`) and not in `d ≥ 4` (`no_patterns_fit`). Here the order is reversed. The matter is fixed first, by counting patterns of the substrate (§M(a): each pattern's tied-up energy is conserved), and a metric in `d = 4` is then checked against it. The metric's Ricci tensor is computed by the library (`Geometry.gamma`, `Geometry.ricci`); `T̂` is never defined from it. `x⁰` is a chart label; what any registering system counts along it is read from the metric.
 
 ### (a) The matter
 
@@ -2198,12 +2198,12 @@ Section M ends with the obstruction: patterns fit the metric witness `e^{2x⁰} 
 | --- | --- | --- |
 | `stream`, `isoMix` | A stream is a family of patterns with one covector `ℓ = ê₀ + s v êᵢ`, stress `matterT w ℓ` (§M(d)); `isoMix w v` is six equal streams, `±v` along each axis. | Definition |
 | `isoMix_eq` | **The mixture identity.** `isoMix w v = p η + (ρ + p) ê₀ê₀` with `ρ = 6w`, `p = ρ v²/3`: no momentum density, no shear. | THEOREM |
-| `mix_pressure_bounds` | For `v² ≤ 1`, `0 ≤ p ≤ ρ/3`. | THEOREM |
+| `mix_pressure_bounds` | For `w ≥ 0`, `v² ≤ 1`: `0 ≤ p ≤ ρ/3`. | THEOREM |
 | `isoMix_rest` | At rest the streams are dust: `matterT (6w) ê₀`, `p = 0`. | THEOREM |
 | `isoMix_light`, `matterT_eq_streamTensor` | At `v = 1` each stream's covector is null and the mixture is traceless; each term is section L's rank-one form `streamTensor w (η ℓ)`. | THEOREM |
-| `dustT` | `N₀` patterns per coordinate cell at rest, conserved tied-up energy `E` each; a cell has frame volume `e^{3f}`, so `T̂ = N₀ E e^{−3f} ê₀ê₀`. | Definition |
-| `lightT` | Null patterns in the six directions delivering `R₀ e^{−f}` per coordinate cell to matter at rest that absorbs them: frame density `R₀ e^{−4f}`, as six null streams. The factor `e^{−f}` per pattern is an input. | Definition |
-| `counts_conserved` | `ρ_dust e^{3f} = N₀ E` and `ρ_light e^{4f} = R₀` at every point. | THEOREM |
+| `dustT` | `N₀` patterns per coordinate cell at rest, energy `E` each (read as the conserved tied-up energy of §M(a); a parameter here, linked to §M through `dustPencils`, `E = act/τ₀`); a cell has frame volume `e^{3f}`, so `T̂ = N₀ E e^{−3f} ê₀ê₀`. | Definition |
+| `lightT` | A MODEL of light, not derived from the substrate. Null patterns in the six directions delivering `R₀ e^{−f}` per coordinate cell to matter at rest that absorbs them: frame density `R₀ e^{−4f}`, as six null streams. The factor `e^{−f}` per pattern is an input. | Definition |
+| `counts_per_cell` | `ρ_dust e^{3f} = N₀ E` and `ρ_light e^{4f} = R₀` at every point, by construction (the conservation law from the metric is `dust_conserved`). | THEOREM |
 
 ### (b) The metric and its curvature
 
@@ -2226,12 +2226,12 @@ Profile `f = log a`, `a(t) = A t² + B t`, on `t > ε > 0`, `A, B ≥ 0`, `A + B
 | `profile_jet` | On the region, `f' = a'/a` and `f'' = 2A/a − a'²/a²` for every smooth `f` equal to `log a` there: the curvature at a point of the region does not see the profile outside it. | THEOREM |
 | `einstein_dust_light` | If `α N₀ E = 12A` and `α R₀ = 3B²`, then `R̂ − ½ (tr_η R̂) η = α (T̂_dust + T̂_light)` at every point with `x⁰ > ε`. | THEOREM |
 | `dust_region_iff` | Dust alone, `a = t²`: the field equation with `Λ` holds at every point of the region exactly when `Λ = 0` and `α N₀ E = 12`. | THEOREM |
-| `null_convergence_region` | On the region, `k·R̂ k = (12A/a³ + 4B²/a⁴)(k⁰)² > 0` for every null `k`. | THEOREM |
+| `null_convergence_region` | On the region, `k·R̂ k > 0` for every null `k` (its value is `(12A/a³ + 4B²/a⁴)(k⁰)²`). | THEOREM |
 | `no_global_nonneg_matter` | **Singularity for the class, `d ≥ 4`.** If `R̂ − ½ (tr_η R̂) η + Λη = α T` at every point of `ℝᵈ`, `α > 0`, with `T₀₀ ≥ 0` and `T₁₁ ≥ 0` everywhere, then `Λ = 0`, `f` is constant and `T = 0`. | THEOREM |
 | `glued_flat` | Where a profile is constant (`t ≤ t₁`), `R̂ = 0` at every `x⁰ < t₁`: there dust with `α N₀ E ≠ 0` fails the field equation with `Λ = 0`, and `k·R̂ k = 0`. | THEOREM |
 | `no_global_dust_light` | So for every profile: the field equation with dust and light (`N₀ E, R₀ ≥ 0`) at every point of `ℝ⁴` forces `N₀ E = 0`, `R₀ = 0`, `Λ = 0`, `f` constant. | THEOREM |
 
-The singularity theorem's proof, in words. For `Λ > 0`, non-negative energy gives `|(e^{−f})'| ≥ (2Λ/((d − 1)(d − 2)))^{1/2}` everywhere, and no positive function on `ℝ` has a derivative bounded away from zero. For `Λ ≤ 0`, non-negative pressure makes `u = e^{(d − 3)f/2}` positive with `u'' ≤ 0` on all of `ℝ`, and such a function is constant. COMPARISON: Friedmann and Hawking–Penrose; proved here for the class directly. In `d = 3` the statement fails (`f = −e^{t}` has positive energy and pressure on all of `ℝ`; arithmetic, not formalised).
+The singularity theorem's proof, in words. For `Λ > 0`, non-negative energy gives `|(e^{−f})'| ≥ (2Λ/((d − 1)(d − 2)))^{1/2}` everywhere, and no positive function on `ℝ` has a derivative bounded away from zero. For `Λ ≤ 0`, non-negative pressure makes `u = e^{(d − 3)f/2}` positive with `u'' ≤ 0` on all of `ℝ`, and such a function is constant. COMPARISON: the Friedmann statement that the scale factor reaches `0` or diverges at a finite conformal label; Hawking–Penrose is a related coordinate-free result, not this one. In `d = 3` the statement fails (`f = −e^{t}` has positive energy and pressure on all of `ℝ`; arithmetic, not formalised).
 
 READING (premise 10). The theorem is about the chart: a profile that carries patterns covers only part of the label line `x⁰`, and the glued profile of `exists_profile` is where the matter-first equation stops holding. It makes no claim about what registers where the chart ends.
 
@@ -2243,8 +2243,8 @@ READING (premise 10). The theorem is about the chart: a profile that carries pat
 | `clausius_not_global` | For every profile and dust with `N₀ E > 0`, Clausius along those light rays fails at some point and direction of `ℝ⁴` (`conformal_clausius_iff_einstein` with `dust_conserved`, then `no_global_dust_light`). | THEOREM |
 | `horizonAt`, `dustPencils` | The horizon geometry at a point (matter `T̂_dust(x)`, curvature `R̂(x)`, weight `c = pencilWeight A ε`) and section M's `MatterPencils` on it: `N = N₀ e^{−3f}` at rest, action `act` per tick, energy `act/τ₀` per pattern. `T_eq`, `n_eq`, `r_eq` and `weight_eq` hold by construction. | Definition |
 | `horizonAt_deltaA_rays` | Its `δA` is the one read from the exact light rays. | THEOREM |
-| `dust_flux_iff` | With `N₀ ≠ 0`: `flux_is_lost_heat` (`δQ = T_U ln 2 · bits`) on every null `k` at the point exactly when `act = ħ ln 2/2π`. | THEOREM |
-| `dust_area_iff` | On the dust region (`α N₀ act/τ₀ = 12`), the area law `bits = σ δA` on a null `k` exactly when `σ α act = 1`. | THEOREM |
+| `dust_flux_iff` | With `N₀ ≠ 0`: `flux_is_lost_heat` (`δQ = T_U ln 2 · bits`) on every null `k` at the point exactly when `act = ħ ln 2/2π`, at every point and for every profile (it does not use the field equation). | THEOREM |
+| `dust_area_iff` | On the dust region, dust alone (`α N₀ act/τ₀ = 12`), the area law `bits = σ δA` on a null `k` exactly when `σ α act = 1`. | THEOREM |
 | `sigma_iff` | With `act = ħ ln 2/2π` and `α = 2π/(ħη)`: `σ α act = 1` exactly when `σ = η/ln 2`. | THEOREM |
 
 Which registration hypotheses are now theorems for this instance, and which remain named:
@@ -2258,9 +2258,9 @@ Which registration hypotheses are now theorems for this instance, and which rema
 
 ### What this does and does not do for the circularity
 
-It removes the circularity of the earlier consistency models in one respect: `T̂` is built from counts (`N₀`, `E`, `R₀`) and is conserved by the metric's own connection, `R̂` is computed, and the field equation between them is a theorem. It is one consistent matter-first instance in `3 + 1`.
+It removes the circularity of the earlier consistency models for the curvature (the densities still use the metric's cell volume `e^{3f}`): `T̂` is built from counts (`N₀`, `E`, `R₀`) and is conserved by the metric's own connection, `R̂` is computed, and the field equation between them is a theorem. It is one consistent matter-first instance in `3 + 1`.
 
-It is not a derivation. The profile `log (A t² + B t)` was chosen because it passes (COMPARISON: it is the textbook solution), and its scale is set by the matter (`12A = α N₀ E`, `3B² = α R₀`). Nothing in the substrate selects this metric, the coupling `α`, the action per tick, or `σ`. Clausius and the balance hold on the region because the field equation does: this is Jacobson's argument run from the field equation back to the registration statements, not the registration statements producing the field equation.
+It is not a derivation. The profile `log (A t² + B t)` was chosen because it passes (COMPARISON: it is the textbook solution), and its scale is set by the matter (`12A = α N₀ E`, `3B² = α R₀`). Nothing in the substrate selects this metric, the coupling `α`, the action per tick, or `σ`. Clausius holds on the region because the field equation does; for dust alone the balance holds exactly at the chosen values `act = ħ ln 2/2π` and `σ = η/ln 2`. This is Jacobson's argument run from the field equation back to the registration statements, not the registration statements producing the field equation.
 
 ### Named hypotheses (O)
 
@@ -2268,7 +2268,7 @@ None new. Used where stated: `EnergyIsTickCost` as the condition `act = ħ ln 2/
 
 ### NOT SHOWN (O)
 
-* The factor `e^{−f}` in the energy light delivers to matter at rest, from the substrate or from the metric's null congruences; and the conservation of `lightT` computed from the connection (it follows on the region from the field equation and the Bianchi identity, not formalised for this tensor).
+* Light from the substrate (`lightT` is a model). The factor `e^{−f}` in the energy light delivers to matter at rest, from the substrate or from the metric's null congruences; and the conservation of `lightT` computed from the connection (it follows on the region from the field equation and the Bianchi identity, not formalised for this tensor).
 * A metric whose profile the patterns select, rather than one checked against them.
 * `cells_iff_balance` instantiated for this instance; the cross-section's registrars.
 * Moving or mixed-speed matter with `0 < v < 1` against a metric (the mixture identity is proved, the geometry is checked only for dust and light).

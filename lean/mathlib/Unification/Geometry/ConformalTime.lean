@@ -20,8 +20,8 @@ factor `a = e^{f}`. `ConformalFRW` is the case `f = id`.
 * `null_Rhat`: `k·R̂ k = (d − 2) e^{−2f}(f'² − f'')(k⁰)²` on every `η`-null `k`.
 
 The derivatives are Fréchet derivatives at a point, so `R̂(x)` depends only on the derivatives of `f`
-at `x⁰` up to order two: wherever two profiles agree on an open interval, their curvatures agree
-there (used in `RegistrationHeat/WitnessDust.lean`).
+at `x⁰` up to order two (from `Rhat_eq`; not stated as a separate theorem). `WitnessDust.profile_jet`
+uses this for profiles that agree on an open interval.
 
 **THEOREM (singularity for the class, `d ≥ 4`).** `no_global_nonneg_matter`: if a frame tensor field
 `T` satisfies `R̂ − ½ (tr_η R̂) η + Λη = α T` at every point of `ℝᵈ` with `α > 0`, and `T₀₀ ≥ 0`,
@@ -29,8 +29,8 @@ there (used in `RegistrationHeat/WitnessDust.lean`).
 profile smooth on all of `ℝ` carries matter of non-negative energy density and pressure, other than
 empty flat space. One-variable inputs: `deriv_eq_zero_of_pos_of_concave` (a positive function on
 `ℝ` with `u'' ≤ 0` has `u' = 0`), `no_pos_of_abs_deriv_ge` (no positive function on `ℝ` has
-`|w'| ≥ k > 0`). COMPARISON: the Hawking–Penrose and Friedmann singularity statements for this class;
-here proved directly. READING (premise 10): the statement is about the chart. A profile that carries
+`|w'| ≥ k > 0`). COMPARISON: the Friedmann statement that the scale factor reaches `0` (or diverges) at a finite
+conformal label. Hawking–Penrose is a related coordinate-free result, not this one. READING (premise 10): the statement is about the chart. A profile that carries
 such matter covers only part of the label line; it says nothing about what registers past the end of
 the chart. In `d = 3` it fails: `f = −e^{t}` has `T₀₀, T₁₁ > 0` everywhere (arithmetic, not
 formalised).
