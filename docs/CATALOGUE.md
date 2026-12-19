@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,492 files**, **42,118 theorems and lemmas**, **871,369 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,493 files**, **42,201 theorems and lemmas**, **872,432 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,252 files, 37,598 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,253 files, 37,681 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,252 files, 37,598 theorems/lemmas, 768,697 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,253 files, 37,681 theorems/lemmas, 769,759 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -1093,6 +1093,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationHeat/CutEntropy.lean`](../lean/mathlib/Unification/RegistrationHeat/CutEntropy.lean) (41 theorems) — The entropy of a cut of the exchange, with no registration — Section Z of `docs/REGISTRATION_HEAT.md`. Rung: a finite exchange, density matrices on finite index types (`MeasurementAsErasure.DensityMatrix`).
 - [`RegistrationHeat/CutEquilibrium.lean`](../lean/mathlib/Unification/RegistrationHeat/CutEquilibrium.lean) (31 theorems) — Gravity without registration: the exchange's cut entropy in entanglement equilibrium — Section Z of `docs/REGISTRATION_HEAT.md`, continued from `RegistrationHeat/CutEntropy.lean`.
 - [`RegistrationHeat/CutRecord.lean`](../lean/mathlib/Unification/RegistrationHeat/CutRecord.lean) (32 theorems) — The record is the memory of a finite cut; correlated labels — `RegistrationHeat/Capacity.lean` proved the heat of a history of labels entering a record with `|R|` states, with the record type `R` given and...
+- [`RegistrationHeat/CutStationarity.lean`](../lean/mathlib/Unification/RegistrationHeat/CutStationarity.lean) (83 theorems) — Stationarity from reversibility and locality — Section AD of `docs/REGISTRATION_HEAT.md`. Rung: finite cuts (density matrices on finite index types), as in sections T and Z.
 - [`RegistrationHeat/EmitterRecord.lean`](../lean/mathlib/Unification/RegistrationHeat/EmitterRecord.lean) (43 theorems) — The horizon record built from the emitters — `Saturation.lean` and `MergingHorizon.lean` take the horizon's record as given: its absorbed information is the matter's lost bits (`HorizonCut.labels_are_lost`)...
 - [`RegistrationHeat/EntangledMemory.lean`](../lean/mathlib/Unification/RegistrationHeat/EntangledMemory.lean) (82 theorems) — The quantum heat law when the memory starts entangled with the system — `QuantumStretch.lean` proved `heat + k_B T ΔH(memory) ≥ k_B T ΔS_vN` for a record whose memory starts uncorrelated with the system...
 - [`RegistrationHeat/EntropyFirstLaw.lean`](../lean/mathlib/Unification/RegistrationHeat/EntropyFirstLaw.lean) (27 theorems) — The exact first law of a record's entropy, and saturation to first order — Section T of `docs/REGISTRATION_HEAT.md`, continued. Rung: a finite cut, density matrices on `ℂ^ι`.
@@ -1368,7 +1369,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,450 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,451 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
