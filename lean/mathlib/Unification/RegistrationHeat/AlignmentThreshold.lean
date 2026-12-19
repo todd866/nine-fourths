@@ -5,7 +5,78 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 /-!
 # Alignment is when energy enters the record
 
-DOCSTRING-PLACEHOLDER
+Premise 20 of `docs/ONTOLOGY.md`: waves in an infinite-dimensional space have to line up if they
+are to create any structure, and when they line up there can be enough energy for a transfer into
+the spacetime record, enough to erase a bit. This module says what the energy at a cut is, when it
+covers the price of one registration, and what that fixes about the count. The label `t` along
+the reversible history is a parameter, not a time; time is the count the record keeps.
+
+**§1. The energy at a cut from many modes** (`Modes`: amplitudes `a_i`, frequencies `ω_i`, phase
+offsets `φ_i`, phase `θ_i(t) = ω_i t + φ_i`). The coherent sum is `Z(t) = Σ a_i e^{iθ_i(t)}`, the
+coherent energy `|Z(t)|²`, the incoherent total `Σ a_i²`, the ceiling `(Σ |a_i|)²`.
+* `coherent_mem_Icc` (THEOREM): `|Z(t)|² ∈ [0, (Σ |a_i|)²]`.
+* `coherent_eq_pairs`, `coherent_eq_incoherent_add_cross` (THEOREMS):
+  `|Z|² = Σ_i Σ_j a_i a_j cos (θ_i − θ_j) = Σ a_i² + Σ_{i≠j} a_i a_j cos (θ_i − θ_j)`.
+* `coherent_eq_ceiling_iff` (THEOREM): `|Z(t)|² = (Σ |a_i|)²` exactly when the modes are aligned at
+  `t` (`Aligned`: every `a_i e^{iθ_i(t)}` is `|a_i| u` for one unit `u`). `aligned_of_common_angle`:
+  a common phase modulo `2π` (nonnegative amplitudes) is an alignment.
+  `coherent_ge_of_spread`: if `c ≤ cos (θ_i − θ)` for all `i`, `c ≥ 0`, then `|Z|² ≥ (c Σ a_i)²`.
+* `tendsto_timeAvg_coherent` (THEOREM): the mean of `|Z|²` over labels `[0, T]` tends to
+  `Σ_{ω_i = ω_j} a_i a_j cos (φ_i − φ_j)`. `tendsto_timeAvg_coherent_of_injective`: with pairwise
+  distinct frequencies it tends to the incoherent total `Σ a_i²`; the cross terms average out.
+  Each cross term's mean is at most `2 / (|ω_i − ω_j| T)` in size (`tendsto_timeAvg_cos_add`).
+* `equal_amplitudes` (THEOREM): for `n` modes of amplitude `a`, ceiling `n² a²`, incoherent `n a²`,
+  ratio `n`.
+* `norm_amplitude_sub_le`, `coherent_ge_near` (THEOREMS): `|Z(s) − Z(t)| ≤ (Σ |a_i| |ω_i|) |s − t|`,
+  so a label with `|Z|² ≥ b` is surrounded by an interval with `|Z|² ≥ b / 4`.
+
+**§2. The threshold.** `RegistrationHeat` (`Law.lean`) prices a bit at `k_B T ln 2`
+(`RadiationHorizon.one_bit_threshold`, `TickAction.bits_le_budget`).
+* NAMED HYPOTHESIS `CoherentSupply M R`: over any stretch no longer than the cut's resolution `τ`,
+  the heat the record exports is at most `κ |Z(t)|²` at one label `t` of the stretch. Assumed: the
+  cut takes the in-phase sum at one label and pools nothing across labels within `τ`. Over long
+  windows the cut would get only the mean, which is the incoherent total (§1); `LightSubstrate`'s
+  resonance overlap is that long-window limit for one pattern against one absorber mode.
+* `WholeBits R` (a property used as a hypothesis where stated): the count is a whole number of
+  bits at every label.
+* `Payable t`: `k_B T ln 2 ≤ κ |Z(t)|²`. The alignment set is this superlevel set of `|Z|²`.
+* `registration_needs_payable` (THEOREM): a stretch of length `≤ τ` that registers a bit contains
+  a payable label. `window_bits_le`: it registers at most `κ (Σ |a_i|)² / (k_B T ln 2)` bits.
+* `payable_coherence` (THEOREM): if `κ Σ a_i² < k_B T ln 2 ≤ κ (Σ |a_i|)²`, every payable label has
+  `|Z|² > Σ a_i²` and positive cross terms. `payable_iff_order`: payable exactly when the order
+  parameter `|Z| / Σ |a_i|` is at least `√(k_B T ln 2 / κ) / Σ |a_i|`, which then exceeds
+  `√(Σ a_i²) / Σ |a_i|` (`1/√n` for equal amplitudes). `payable_of_aligned`, `payable_of_spread`:
+  alignment, or phases within the spread `c`, pay when the ceiling (or `(c Σ a_i)²`) covers a bit.
+* `elapsed_eq_zero_of_not_payable`, `count_le_alignedWindows`, `no_alignment_no_record`,
+  `tick_needs_alignment` (THEOREMS, with `WholeBits`): windows of length `τ` without a payable label
+  register nothing; the count over `N` windows is at most the budget per window times the number
+  of windows that meet the alignment set; a stretch with no payable label registers nothing.
+* `hot_bath_no_record` (THEOREM): if `κ (Σ |a_i|)² < k_B T ln 2` the record never registers, even
+  at exact alignment.
+* `alignedWindows_le_measure`, `rate_le_alignDensity` (THEOREMS): for `0 < ρ ≤ τ / 2` with
+  `(Σ |a_i| |ω_i|) ρ ≤ √(k_B T ln 2 / κ) / 2`, the bits per unit label over `[0, N τ]` are at most
+  `κ (Σ |a_i|)² / (k_B T ln 2 · ρ)` times the density of `{t | k_B T ln 2 / (4κ) ≤ |Z(t)|²}` on
+  `[0, N τ]`: the count's rate is at most the alignment density times the budget.
+
+**§3. Alignment recurs.** `simultaneous_return` (THEOREM; the pigeonhole argument of Dirichlet,
+COMPARISON: Kronecker's theorem and Poincaré recurrence): for any finite family, step `s` and
+`K ≥ 1`, some `m ∈ [1, K^n]` turns every phase by whole turns up to `2π / K` over `m s`.
+`amplitude_return`, `amplitude_recurs`: `Z` returns within any `ε` of its value at any label,
+after every label. `payable_recurs`, `payable_recurs_of_aligned`: if some label pays strictly
+more than a bit (for instance an aligned label when `k_B T ln 2 < κ (Σ |a_i|)²`), payable labels
+occur after every label. The count can advance after every label; whether it does is the record's.
+
+**§4. The converse.** `alignment_does_not_force` (THEOREM): the record that never registers
+satisfies `CoherentSupply` with whole bits for every family. `alignment_permits_registration`
+(THEOREM): at any payable label `t₀` the record `oneBit` registering one bit at `t₀`, paid at the
+floor, satisfies `CoherentSupply` with whole bits. Alignment is necessary for a registration
+(§2), not sufficient; with the bath too hot it is not even possible (`hot_bath_no_record`).
+
+**NOT SHOWN.** That a physical cut reading the substrate satisfies `CoherentSupply`, or the values
+of `κ` and `τ` from the oscillators; that a bit counted here is a merge of a `FiniteCut`'s memory
+(`RegistrationCore.tick_iff_collapse`): the two models share no type, and the link is stated in
+the documentation only; any statement about infinitely many modes (see `AlignmentDensity` and
+`Folds`).
 -/
 
 namespace Unification.RegistrationCore.AlignmentThreshold
@@ -935,3 +1006,11 @@ end Witness
 end
 
 end Unification.RegistrationCore.AlignmentThreshold
+
+#print axioms Unification.RegistrationCore.AlignmentThreshold.Modes.coherent_eq_ceiling_iff
+#print axioms Unification.RegistrationCore.AlignmentThreshold.Modes.tendsto_timeAvg_coherent_of_injective
+#print axioms Unification.RegistrationCore.AlignmentThreshold.CoherentSupply.registration_needs_payable
+#print axioms Unification.RegistrationCore.AlignmentThreshold.CoherentSupply.no_alignment_no_record
+#print axioms Unification.RegistrationCore.AlignmentThreshold.CoherentSupply.rate_le_alignDensity
+#print axioms Unification.RegistrationCore.AlignmentThreshold.CoherentSupply.payable_recurs_of_aligned
+#print axioms Unification.RegistrationCore.AlignmentThreshold.alignment_permits_registration

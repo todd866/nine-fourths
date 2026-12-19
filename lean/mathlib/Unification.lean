@@ -290,6 +290,8 @@ import Unification.RegistrationHeat.CountMetric
 import Unification.RegistrationHeat.TickAction
 import Unification.RegistrationHeat.RadiationHorizon
 import Unification.RegistrationHeat.Ringdown
+import Unification.RegistrationHeat.AlignmentThreshold
+import Unification.RegistrationHeat.AlignmentDensity
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw

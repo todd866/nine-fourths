@@ -1,10 +1,55 @@
 import Unification.RegistrationHeat.AlignmentThreshold
 import Unification.AlignmentRare
+import Mathlib.NumberTheory.SumPrimeReciprocals
 
 /-!
 # How rare the payable labels are: moments of the coherent energy
 
-DOCSTRING-PLACEHOLDER
+`AlignmentThreshold` bounds the count's rate by the density of the alignment set
+`{t | r ≤ |Z(t)|²}`, `Z(t) = Σ a_i e^{iθ_i(t)}`. This module bounds that density.
+
+**Words.** `power M k` is the family of words `u` of `k` modes, with amplitude `Π a_{u_j}`,
+frequency `Σ ω_{u_j}` and phase `Σ φ_{u_j}`. `power_amplitude` (THEOREM): its coherent sum is
+`Z(t)^k`, so its coherent energy is `|Z(t)|^{2k}` (`power_coherent`) and its incoherent total is
+`(Σ a_i²)^k` (`power_incoherent`). `tendsto_timeAvg_coherent_pow` (THEOREM): the mean of
+`|Z|^{2k}` over labels `[0, T]` converges, to the sum over pairs of words of equal total frequency.
+COMPARISON: the Bohr mean of an almost-periodic function.
+
+**Resonances.** `PermResonant ω`: two words have equal total frequency only when one is a
+rearrangement of the other. `permResonant_of_intIndependent` (THEOREM): integer independence of the
+frequencies implies it. `moment_limit_le` (THEOREM): then the limit of the mean of `|Z|^{2k}` is at
+most `k! (Σ a_i²)^k`.
+
+**Rarity.** `alignDensity_mul_pow_le` (THEOREM, Markov on `[0, T]`), `alignDensity_eventually_le`,
+`alignDensity_limsup_le` (THEOREMS): when resonances are rearrangements,
+`limsup_{T→∞}` density of `{r ≤ |Z|²}` `≤ k! (Σ a_i² / r)^k` for every `k` and `r > 0`.
+`alignDensity_limsup_le_exp`: if `e k Σ a_i² ≤ r`, the bound is `exp (−k)`.
+`CoherentSupply.rate_eventually_le` (THEOREM): with `AlignmentThreshold.rate_le_alignDensity`, the
+bits per unit label are eventually at most the budget times `k! (4 κ Σ a_i² / k_B T ln 2)^k + ε`.
+
+**The prime clocks** (`primeModes P a`: one mode per prime `p ≤ P`, amplitude `a`, frequency
+`log p`, phase `0`). `primeModes_intIndependent` (THEOREM, from unique factorisation via
+`TimeLineHull.primeCombination_ne_zero`). `primeModes_energies`: incoherent `π(P) a²`, ceiling
+`π(P)² a²`, aligned at label `0`. `primeModes_re`: `Re Z = a S_P(t)`, `S_P` of `AlignmentRare`, so the
+event `S_P ≥ c π(P)` bounded there lies inside the alignment set at `c² π(P)² a²`.
+`prime_alignment_exponential` (THEOREM): the upper density of the labels where the coherent
+energy reaches the fraction `c²` of the ceiling is at most `exp (−⌊c² π(P) / e⌋)`.
+`prime_alignment_at_multiple` (THEOREM): at a threshold `λ π(P) a²`, a fixed multiple of the
+incoherent energy, the upper density is at most `k! / λ^k` for every `k`, a bound free of `π(P)`.
+COMPARISON (not proved here): for large `n` with equal amplitudes, `|Z|² / (n a²)` is
+asymptotically exponentially distributed (central limit theorem in the plane), so the density at
+`λ n a²` tends to `e^{−λ}`; the proved bound at `k = ⌊λ⌋` is within a factor of order `√λ` of it.
+
+**The infinite family.** `primeModesInv_energy_peak` (THEOREM): with amplitude `1/p` on the prime
+clock `p`, the incoherent total stays at most `2` for every cutoff while the coherent energy at the
+alignment at label `0`, `(Σ_{p ≤ P} 1/p)²`, tends to infinity: finite energy, a peak that grows
+without bound as more modes add in phase (premise 12). For the whole, total alignment of all the
+prime clocks occurs at exactly one label (`Folds.primeFlow_eq_zero_iff`); every finite cut's
+alignment recurs after every label (`AlignmentThreshold.CoherentSupply.payable_recurs_of_aligned`,
+`Folds.finite_fold_recurs`).
+
+**NOT SHOWN.** A lower bound on the alignment density; a coherent energy for the infinite family
+itself (with amplitude `1/p` its ceiling is infinite, so `CoherentSupply` is not defined there).
 -/
 
 namespace Unification.RegistrationCore.AlignmentThreshold
@@ -352,6 +397,61 @@ theorem prime_alignment_at_multiple (P : ℕ) {a lam : ℝ} (ha : a ≠ 0) (hlam
   rw [(primeModes_energies P a).1, div_mul_cancel_right₀ hpos.ne', inv_pow,
     div_eq_mul_inv]
 
+
+/-! ## The infinite family: finite incoherent energy, unbounded aligned peak -/
+
+/-- **DEFINITION**. The prime clocks up to `P` with amplitude `1 / p`, frequency `log p`, phase `0`. -/
+def primeModesInv (P : ℕ) : Modes ↥(TimeLineHull.primeClocks P) where
+  amp p := 1 / ((p : ℕ) : ℝ)
+  freq p := Real.log (p : ℕ)
+  phase _ := 0
+
+/-- **THEOREM** (finite energy, unbounded peak; premise 12). With amplitude `1 / p` on the prime
+clock `p`, the incoherent total `Σ_{p ≤ P} 1/p²` stays at most `2` for every `P`, the clocks are
+aligned at label `0` for every `P`, and the ceiling `(Σ_{p ≤ P} 1/p)²`, the coherent energy at
+that alignment, tends to infinity with `P` (divergence of the prime reciprocals). -/
+theorem primeModesInv_energy_peak :
+    (∀ P, (primeModesInv P).incoherent ≤ 2) ∧ (∀ P, (primeModesInv P).Aligned 0) ∧
+      Tendsto (fun P => (primeModesInv P).ceiling) atTop atTop := by
+  have hprime : ∀ P, ∀ p ∈ TimeLineHull.primeClocks P, p.Prime ∧ p < P + 1 := fun P p hp =>
+    ⟨(Finset.mem_filter.mp hp).2, Finset.mem_range.mp (Finset.mem_filter.mp hp).1⟩
+  refine ⟨fun P => ?_, fun P => ?_, ?_⟩
+  · have h := sum_Ioo_inv_sq_le (α := ℝ) 0 (P + 1)
+    simp only [Nat.cast_zero, zero_add, div_one] at h
+    refine le_trans ?_ h
+    show ∑ x : ↥(TimeLineHull.primeClocks P), (1 / ((x : ℕ) : ℝ)) ^ 2 ≤ _
+    rw [Finset.sum_coe_sort (TimeLineHull.primeClocks P) (fun p : ℕ => (1 / (p : ℝ)) ^ 2)]
+    simp only [one_div, inv_pow]
+    refine Finset.sum_le_sum_of_subset_of_nonneg (fun p hp => ?_) fun i _ _ => by positivity
+    obtain ⟨hp1, hp2⟩ := hprime P p hp
+    exact Finset.mem_Ioo.mpr ⟨hp1.pos, hp2⟩
+  · refine (primeModesInv P).aligned_of_common_angle (θ := 0) (fun _ => by
+      simp only [primeModesInv]; positivity) fun i => ⟨0, ?_⟩
+    simp [Modes.angle, primeModesInv]
+  · set f : ℕ → ℝ := {p | Nat.Prime p}.indicator fun n => 1 / (n : ℝ) with hf
+    have hf0 : ∀ n, 0 ≤ f n := fun n => Set.indicator_nonneg (fun _ _ => by positivity) n
+    have hdiv := ((not_summable_iff_tendsto_nat_atTop_of_nonneg hf0).mp
+      not_summable_one_div_on_primes).comp (tendsto_add_atTop_nat 1)
+    have hsum : ∀ P, (∑ i ∈ Finset.range (P + 1), f i) = ∑ i : ↥(TimeLineHull.primeClocks P),
+        |(primeModesInv P).amp i| := by
+      intro P
+      simp only [primeModesInv]
+      rw [Finset.sum_coe_sort (TimeLineHull.primeClocks P) (fun p : ℕ => |1 / (p : ℝ)|),
+        TimeLineHull.primeClocks, Finset.sum_filter]
+      refine Finset.sum_congr rfl fun n _ => ?_
+      by_cases hn : n.Prime <;> simp [hf, hn]
+    have hF : Tendsto (fun P => ∑ i : ↥(TimeLineHull.primeClocks P),
+        |(primeModesInv P).amp i|) atTop atTop := by
+      refine hdiv.congr fun P => ?_
+      exact hsum P
+    simp only [Modes.ceiling, sq]
+    exact hF.atTop_mul_atTop₀ hF
+
 end
 
 end Unification.RegistrationCore.AlignmentThreshold
+
+#print axioms Unification.RegistrationCore.AlignmentThreshold.Modes.alignDensity_limsup_le
+#print axioms Unification.RegistrationCore.AlignmentThreshold.CoherentSupply.rate_eventually_le
+#print axioms Unification.RegistrationCore.AlignmentThreshold.prime_alignment_exponential
+#print axioms Unification.RegistrationCore.AlignmentThreshold.primeModesInv_energy_peak
