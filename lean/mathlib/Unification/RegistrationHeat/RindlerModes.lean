@@ -340,6 +340,281 @@ theorem modHam_cut (N : ℕ) :
         (1 : Matrix (Levels J N) (Levels J N) ℂ) :=
   (W.modular N).modHam_eq
 
+/-! ## §4. The KMS temperature, with no named hypothesis -/
+
+theorem boostEig_nonconst [Nonempty J] {N : ℕ} (hN : 1 ≤ N) :
+    ∃ c d : Levels J N, W.boostEig c ≠ W.boostEig d := by
+  have hpos : 0 < ∑ j : J, W.ħ * W.ω j / W.κ := Finset.sum_pos (fun j _ => by
+    have := W.ω_pos j; have := W.ħ_pos; have := W.κ_pos; positivity) Finset.univ_nonempty
+  have h0 : W.boostEig (N := N) (fun _ => 0) = 0 := by simp [boostEig]
+  have h1 : W.boostEig (N := N) (fun _ => ⟨1, by omega⟩) = ∑ j, W.ħ * W.ω j / W.κ := by
+    simp [boostEig]
+  exact ⟨fun _ => 0, fun _ => ⟨1, by omega⟩, by rw [h0, h1]; exact hpos.ne⟩
+
+theorem two_pi_div_ħ_ne : 2 * Real.pi / W.ħ ≠ 0 := by
+  have := W.ħ_pos; have := Real.pi_pos; positivity
+
+/-- The cut's state is not maximally mixed once one mode and one excited level are kept. -/
+theorem cut_nontrivial [Nonempty J] {N : ℕ} (hN : 1 ≤ N) :
+    ∃ i j, ew (W.cutState N) i ≠ ew (W.cutState N) j := by
+  obtain ⟨c, d, hcd⟩ := W.boostEig_nonconst hN
+  rw [W.cutState_eq_gibbs]
+  refine ew_ne_of_diag_ne (c := c) (d := d) ?_
+  simp only [gibbs, diagonal_apply_eq]
+  exact fun h => prob_ne _ W.two_pi_div_ħ_ne hcd (Complex.ofReal_injective h)
+
+/-- **THEOREM** (the temperature). For a family with at least one mode, truncated at `N ≥ 1`: the
+cut's state is KMS for the boost clock (`properFlow`, boost angle `κ t`) at temperature `T > 0`
+exactly when `T = ħκ/2π` (`k_B = 1`). No named hypothesis: `ModularIsBoost` is `W.modular N`. -/
+theorem kms_temperature_iff [Nonempty J] {N : ℕ} (hN : 1 ≤ N) {T : ℝ} (hT : 0 < T) :
+    (∀ A B : Matrix (Levels J N) (Levels J N) ℂ,
+      ((W.cutState N).mat * A * (W.modular N).properFlow (((W.ħ / T : ℝ) : ℂ) * Complex.I) B).trace
+        = ((W.cutState N).mat * B * A).trace) ↔ T = W.ħ * W.κ / (2 * Real.pi) :=
+  (W.modular N).kms_temperature_iff (W.cut_faithful N) (W.cut_nontrivial hN) hT
+
+/-- **THEOREM** (`HorizonGeometry.unruh_temp` from the continuation). For a horizon whose `κ` and
+`ħ` are the family's, any KMS temperature of the cut's state is `ħκ/2π`. -/
+theorem unruh_temperature [Nonempty J] {N : ℕ} (hN : 1 ≤ N) {d : ℕ}
+    (H : Unification.Jacobson.HorizonGeometry d) (hκ : W.κ = H.κ) (hħ : W.ħ = H.ħ) {T : ℝ}
+    (hT : 0 < T)
+    (hkms : ∀ A B : Matrix (Levels J N) (Levels J N) ℂ,
+      ((W.cutState N).mat * A * (W.modular N).properFlow (((W.ħ / T : ℝ) : ℂ) * Complex.I) B).trace
+        = ((W.cutState N).mat * B * A).trace) :
+    T = H.ħ * H.κ / (2 * Real.pi) :=
+  (W.modular N).unruh_temp_of_kms H hκ hħ (W.cut_faithful N) (W.cut_nontrivial hN) hT hkms
+
+/-- **THEOREM** (the boost clock is the modes' own turning). The clock whose boost angle is `κ t`
+acts on the cut as each mode turning at its own frequency: `properFlow t = e^{itΩ} · e^{−itΩ}`,
+`Ω = Σ_j ω_j n̂_j` (`FoldThermo.oscFlow` of `freqEnergy`). -/
+theorem properFlow_eq_oscFlow (N : ℕ) (t : ℂ) (A : Matrix (Levels J N) (Levels J N) ℂ) :
+    (W.modular N).properFlow t A = oscFlow W.freqEnergy t A := by
+  rw [ModularIsBoost.properFlow_eq_recordFlow]
+  change recordFlow (W.cutState N) (W.κ * t / (2 * Real.pi)) A = _
+  rw [W.cutState_eq_gibbs, recordFlow_gibbs]
+  ext c d
+  rw [oscFlow_apply, oscFlow_apply, W.boostEig_eq, W.boostEig_eq]
+  congr 2
+  have := W.ħ_pos.ne'; have := W.κ_pos.ne'; have := Real.pi_ne_zero
+  push_cast
+  field_simp
+
+/-! ## §5. The fold reading: one period of the record's time is one full turn of boost angle -/
+
+/-- **THEOREM** (rescaling a Gibbs state). Two energies and inverse temperatures with the same
+products `β E` give the same state. -/
+theorem gibbs_rescale {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] {E E' : ι → ℝ}
+    {β β' : ℝ} (h : ∀ c, β * E c = β' * E' c) : gibbs E β = gibbs E' β' := by
+  have hw : ∀ c, weight E β c = weight E' β' c := fun c => by rw [weight, weight, neg_mul, neg_mul, h]
+  have hZ : partition E β = partition E' β' := Finset.sum_congr rfl fun c _ => hw c
+  apply DensityMatrix.ext
+  simp only [gibbs, prob, hw, hZ]
+
+/-- **THEOREM**. In the modes' own frequency, the cut's state is the Gibbs state at `β = 2π/κ`. -/
+theorem cutState_eq_freq (N : ℕ) : W.cutState N = gibbs W.freqEnergy (2 * Real.pi / W.κ) := by
+  rw [W.cutState_eq_gibbs]
+  refine gibbs_rescale fun c => ?_
+  rw [W.boostEig_eq]
+  have := W.ħ_pos.ne'; have := W.κ_pos.ne'
+  field_simp
+
+/-- **THEOREM** (KMS in boost angle: period `2π` for every family). For a family with one mode at
+least, truncated at `N ≥ 1`, the cut's state satisfies the KMS identity for the boost by imaginary
+angle `iθ` exactly when `θ = 2π`, whatever the frequencies `ω_j`, the surface gravity `κ` and `N`. -/
+theorem kms_boost_angle_iff [Nonempty J] {N : ℕ} (hN : 1 ≤ N) (θ : ℝ) :
+    (∀ A B : Matrix (Levels J N) (Levels J N) ℂ,
+      ((W.cutState N).mat * A * (W.modular N).boostFlow ((θ : ℂ) * Complex.I) B).trace =
+        ((W.cutState N).mat * B * A).trace) ↔ θ = 2 * Real.pi := by
+  have e : ∀ B : Matrix (Levels J N) (Levels J N) ℂ,
+      (W.modular N).boostFlow ((θ : ℂ) * Complex.I) B =
+        recordFlow (W.cutState N) (((θ / (2 * Real.pi) : ℝ) : ℂ) * Complex.I) B := by
+    intro B
+    rw [(W.modular N).recordFlow_eq_boostFlow]
+    congr 1
+    have := Real.pi_ne_zero
+    push_cast; field_simp
+  simp_rw [e]
+  rw [kms_iff (W.cut_faithful N) (W.cut_nontrivial hN), div_eq_one_iff_eq Real.two_pi_pos.ne']
+
+theorem freqEnergy_nonconst [Nonempty J] {N : ℕ} (hN : 1 ≤ N) :
+    ∃ c d : Levels J N, W.freqEnergy c ≠ W.freqEnergy d := by
+  obtain ⟨c, d, h⟩ := W.boostEig_nonconst hN
+  refine ⟨c, d, fun h' => h ?_⟩
+  rw [W.boostEig_eq, W.boostEig_eq, h']
+
+/-- **THEOREM** (KMS in the modes' own parameter). In the parameter of the modes' own turning
+(`oscFlow` of `Σ ω_j n̂_j`), the KMS period is `θ = 2π/κ`: a full turn of boost angle, `2π`, read
+at the boost rate `κ`. -/
+theorem kms_own_period_iff [Nonempty J] {N : ℕ} (hN : 1 ≤ N) (θ : ℝ) :
+    (∀ A B : Matrix (Levels J N) (Levels J N) ℂ,
+      ((W.cutState N).mat * A * oscFlow W.freqEnergy ((θ : ℂ) * Complex.I) B).trace =
+        ((W.cutState N).mat * B * A).trace) ↔ θ = 2 * Real.pi / W.κ := by
+  rw [W.cutState_eq_freq]
+  have : 2 * Real.pi / W.κ ≠ 0 := by have := W.κ_pos; have := Real.pi_pos; positivity
+  exact kms_period_iff _ this (W.freqEnergy_nonconst hN) θ
+
+/-- The ladder of one mode: level `n` of the single mode. -/
+def ladder {N : ℕ} (c : Levels Unit N) : ℝ := ((c () : ℕ) : ℝ)
+
+/-- **THEOREM** (one mode: the period in its own ladder is `β = 2πω/κ`). For a single mode
+truncated at `N ≥ 1`, the cut's state is the Gibbs state of the ladder `n` at `β = 2πω/κ`, and its
+KMS period in the ladder's parameter is exactly `2πω/κ`. -/
+theorem one_mode_period (W : WedgeModes Unit) {N : ℕ} (hN : 1 ≤ N) :
+    W.cutState N = gibbs ladder (2 * Real.pi * W.ω () / W.κ) ∧
+      ∀ θ : ℝ, (∀ A B : Matrix (Levels Unit N) (Levels Unit N) ℂ,
+        ((W.cutState N).mat * A * oscFlow ladder ((θ : ℂ) * Complex.I) B).trace =
+          ((W.cutState N).mat * B * A).trace) ↔ θ = 2 * Real.pi * W.ω () / W.κ := by
+  have hst : W.cutState N = gibbs ladder (2 * Real.pi * W.ω () / W.κ) := by
+    rw [W.cutState_eq_freq]
+    refine gibbs_rescale fun c => ?_
+    simp only [freqEnergy, ladder, Finset.univ_unique, Finset.sum_singleton]
+    rw [show (default : Unit) = () from rfl]
+    ring
+  refine ⟨hst, fun θ => ?_⟩
+  rw [hst]
+  have hβ : 2 * Real.pi * W.ω () / W.κ ≠ 0 := by
+    have := W.κ_pos; have := Real.pi_pos; have := W.ω_pos (); positivity
+  refine kms_period_iff _ hβ ⟨fun _ => 0, fun _ => ⟨1, by omega⟩, ?_⟩ θ
+  simp [ladder]
+
+/-- **THEOREM** (the full turn is two half-turns of the continuation). For every family with one
+mode at least, truncated at `N ≥ 1`:
+1. the KMS period in boost angle is `2 arg(−1)`: twice the angle of the continuation from one side of
+   the cut to the other (`Unruh.arg_neg_real_of_pos`);
+2. each mode's base is the squared modulus of that continuation,
+   `q_j = |(−1)^{iω_j/κ}|² = e^{−2 arg(−1) ω_j/κ}`. -/
+theorem full_turn_two_half_turns [Nonempty J] {N : ℕ} (hN : 1 ≤ N) :
+    (∀ θ : ℝ, (∀ A B : Matrix (Levels J N) (Levels J N) ℂ,
+      ((W.cutState N).mat * A * (W.modular N).boostFlow ((θ : ℂ) * Complex.I) B).trace =
+        ((W.cutState N).mat * B * A).trace) ↔ θ = 2 * Complex.arg (-1)) ∧
+      ∀ j, W.base j = ‖wedgeContinuation 1 (W.ω j / W.κ)‖ ^ 2 ∧
+        W.base j = Real.exp (-(2 * Complex.arg (-1)) * (W.ω j / W.κ)) := by
+  refine ⟨fun θ => by rw [Complex.arg_neg_one]; exact W.kms_boost_angle_iff hN θ, fun j => ⟨rfl, ?_⟩⟩
+  rw [base_eq_rindler, rindlerBase, Complex.arg_neg_one]
+  congr 1; ring
+
+end WedgeModes
+
+/-! ## §6. The prime oscillators as wedge modes -/
+
+section Primes
+
+open Unification.Primes
+
+/-- The prime oscillators of `S` as wedge modes of a horizon of surface gravity `κ`: mode `p` at
+frequency `log p` (`Primes.modeEnergy`), so boost frequency `log p / κ`. -/
+def primeModes (S : Finset Nat.Primes) (ħ κ : ℝ) (hħ : 0 < ħ) (hκ : 0 < κ) : WedgeModes S where
+  ħ := ħ
+  ħ_pos := hħ
+  κ := κ
+  κ_pos := hκ
+  ω p := modeEnergy p.1
+  ω_pos p := modeEnergy_pos p.1
+
+/-- **THEOREM** (the prime cut is the wedge-mode cut at `β = 2π/κ`). For the prime oscillators
+of `S` read as wedge modes, the cut's state is section Y's prime cut at `β = 2π/κ`; and the cuts'
+weights stay bounded below over all finite sets of primes (the whole splits into prime
+oscillators, `CondensationAxis.splits_iff`) exactly when `κ < 2π`. -/
+theorem prime_wedge_modes (S : Finset Nat.Primes) (N : ℕ) {ħ κ : ℝ} (hħ : 0 < ħ) (hκ : 0 < κ) :
+    (primeModes S ħ κ hħ hκ).cutState N = gibbs (cutEnergy S N) (2 * Real.pi / κ) ∧
+      ((∃ m > 0, ∀ S' : Finset Nat.Primes, m ≤ groundWeight S' (2 * Real.pi / κ)) ↔
+        κ < 2 * Real.pi) := by
+  refine ⟨?_, ?_⟩
+  · rw [WedgeModes.cutState_eq_freq]
+    refine WedgeModes.gibbs_rescale fun c => ?_
+    simp only [WedgeModes.freqEnergy, cutEnergy, primeModes]
+    congr 1
+    exact Finset.sum_congr rfl fun p _ => mul_comm _ _
+  · have hβ : 0 < 2 * Real.pi / κ := by have := Real.pi_pos; positivity
+    rw [groundWeight_bounded_iff hβ, one_lt_div hκ]
+
+end Primes
+
+/-! ## §7. The capstones with `ModularIsBoost` discharged -/
+
+namespace WedgeModes
+
+variable (W : WedgeModes J)
+
+/-- **THEOREM** (section AC's heat). At `T = ħκ/2π` the heat a crossing draws from the cut of
+wedge modes is `κ` times the boost charge gained. -/
+theorem heat_is_boost (N : ℕ) {T : ℝ} (hT : T = W.ħ * W.κ / (2 * Real.pi))
+    (σ : DensityMatrix (Levels J N)) :
+    LostCapacity.qHeat 1 T (W.cutState N) σ =
+      W.κ * (boostCharge (W.modular N) σ - boostCharge (W.modular N) (W.cutState N)) :=
+  LostCapacity.qHeat_boost (W.modular N) hT σ
+
+/-- **THEOREM** (section T's first law in bits). The bits the cut of wedge modes gains are
+`(2π/ln 2) δ⟨B⟩/ħ − D(σ ‖ ρ)/ln 2`. -/
+theorem bits (N : ℕ) (σ : DensityMatrix (Levels J N)) :
+    (vonNeumannEntropy σ - vonNeumannEntropy (W.cutState N)) / Real.log 2 =
+      2 * Real.pi / Real.log 2 *
+          ((boostCharge (W.modular N) σ - boostCharge (W.modular N) (W.cutState N)) / W.ħ) -
+        quantumRelEnt σ (W.cutState N) / Real.log 2 :=
+  bits_first_law (W.modular N) σ
+
+theorem re_trace_mul_ham {ι : Type*} [Fintype ι] [DecidableEq ι] (X : Matrix ι ι ℂ)
+    (E : ι → ℝ) : (X * ham E).trace.re = ∑ c, (X c c).re * E c := by
+  simp only [ham, mul_diagonal, Matrix.trace, Matrix.diag, Complex.re_sum, Complex.re_mul_ofReal]
+
+/-- **THEOREM**. The boost charge of a state of the cut: `⟨B⟩_σ = Σ_c σ_cc (ħ/κ) Σ_j ω_j c_j`. -/
+theorem boostCharge_eq (N : ℕ) (σ : DensityMatrix (Levels J N)) :
+    boostCharge (W.modular N) σ = ∑ c, (σ.mat c c).re * W.boostEig c :=
+  re_trace_mul_ham _ _
+
+theorem boostEig_le {N : ℕ} (c : Levels J N) :
+    W.boostEig c ≤ ∑ j, W.ħ * W.ω j / W.κ * (N : ℝ) := by
+  refine Finset.sum_le_sum fun j _ => ?_
+  have h1 : 0 ≤ W.ħ * W.ω j / W.κ := by
+    have := W.ω_pos j; have := W.ħ_pos; have := W.κ_pos; positivity
+  have h2 : ((c j : ℕ) : ℝ) ≤ N := by exact_mod_cast Nat.lt_succ_iff.mp (c j).isLt
+  exact mul_le_mul_of_nonneg_left h2 h1
+
+theorem boostEig_nonneg {N : ℕ} (c : Levels J N) : 0 ≤ W.boostEig c :=
+  Finset.sum_nonneg fun j _ => by
+    have := W.ω_pos j; have := W.ħ_pos; have := W.κ_pos; positivity
+
+/-- **THEOREM** (the family's charge bound). Every state of the cut has boost charge between `0`
+and `B_max = (ħN/κ) Σ_j ω_j`: the bound grows linearly with the truncation `N` and with the summed
+frequencies of the family. -/
+theorem boostCharge_mem (N : ℕ) (σ : DensityMatrix (Levels J N)) :
+    0 ≤ boostCharge (W.modular N) σ ∧
+      boostCharge (W.modular N) σ ≤ ∑ j, W.ħ * W.ω j / W.κ * (N : ℝ) := by
+  rw [W.boostCharge_eq]
+  have hp : ∀ c, 0 ≤ (σ.mat c c).re := fun c => by
+    have := σ.posSemidef.diag_nonneg (i := c)
+    exact (Complex.nonneg_iff.mp this).1
+  have h1 : ∑ c, (σ.mat c c).re = 1 := by
+    have := congrArg Complex.re σ.trace_eq_one
+    simpa [Matrix.trace, Complex.re_sum] using this
+  refine ⟨Finset.sum_nonneg fun c _ => mul_nonneg (hp c) (W.boostEig_nonneg c), ?_⟩
+  calc ∑ c, (σ.mat c c).re * W.boostEig c
+      ≤ ∑ c, (σ.mat c c).re * ∑ j, W.ħ * W.ω j / W.κ * (N : ℝ) :=
+        Finset.sum_le_sum fun c _ => mul_le_mul_of_nonneg_left (W.boostEig_le c) (hp c)
+    _ = ∑ j, W.ħ * W.ω j / W.κ * (N : ℝ) := by rw [← Finset.sum_mul, h1, one_mul]
+
+open Unification.EntanglementEquilibrium in
+/-- **THEOREM** (section AD's finite-rung obstruction for the family, quantitative). If finite
+changes of the cut's state carry the ball's modular energy in every rest frame,
+`δ⟨B⟩ = coef (T_ab u^a u^b + X)`, then `|T_ab u^a u^b + X| ≤ B_max/coef` in every rest frame, and
+`T_ab` is a multiple of `g_ab` (`CutStationarity.finite_charge_forces_vacuum`). -/
+theorem finite_charge_vacuum {d : ℕ} (hd : 2 ≤ d) (N : ℕ) (T : Matrix (Fin d) (Fin d) ℝ)
+    (hT : T.IsSymm) (X coef : ℝ) (hcoef : 0 < coef) (σ : (Fin d → ℝ) → DensityMatrix (Levels J N))
+    (h : ∀ u, IsRestFrame u →
+      boostCharge (W.modular N) (σ u) - boostCharge (W.modular N) (W.cutState N) =
+        coef * (u ⬝ᵥ (T *ᵥ u) + X)) :
+    (∀ u, IsRestFrame u →
+        |u ⬝ᵥ (T *ᵥ u) + X| ≤ (∑ j, W.ħ * W.ω j / W.κ * (N : ℝ)) / coef) ∧
+      ∃ c : ℝ, T = c • Unification.Jacobson.minkowskiMatrix d := by
+  refine ⟨fun u hu => ?_, CutStationarity.finite_charge_forces_vacuum hd T hT X coef hcoef
+    (W.cutState N) (ham W.boostEig) σ h⟩
+  have h1 := h u hu
+  obtain ⟨a0, a1⟩ := W.boostCharge_mem N (σ u)
+  obtain ⟨b0, b1⟩ := W.boostCharge_mem N (W.cutState N)
+  have e : |u ⬝ᵥ (T *ᵥ u) + X| * coef = |coef * (u ⬝ᵥ (T *ᵥ u) + X)| := by
+    rw [abs_mul, abs_of_pos hcoef, mul_comm]
+  rw [le_div_iff₀ hcoef, e, ← h1, abs_le]
+  constructor <;> linarith
+
 end WedgeModes
 
 end
