@@ -2702,6 +2702,88 @@ These are objections an outside referee would raise. Where I hold a view of my o
 3. **A horizon registered at one side does not ring if it registers too much per swing** (`oneSite_ringing_needs`). Where it rings, its frequency is pulled down from the swing's frequency by the factor in `oneSite_ringing`.
 4. **The sharp, checkable point**: under `OneQuantumOneCell` the programme's bit cell predicts a highly damped real part of `T_H ln 2 = 0.0276/M`, against the computed `T_H ln 3 = 0.0437/M`. As it stands this is in conflict with Nollert's numerics, and it is resolved only by a three-state cell or by a different quantum. See (e).
 
+## X. Alignment is when energy enters the record
+
+Premise 20 (author, 19 December 2026): waves in an infinite-dimensional space have to line up if they are to create any kind of structure, and when they line up there can be enough energy for energy transfer to happen in the spacetime record, enough to erase a bit. Lean: `RegistrationHeat/AlignmentThreshold.lean`, `RegistrationHeat/AlignmentDensity.lean`. The modes are read by one cut; `t` is a label along the reversible history, and time is the count the record keeps. The price of a bit is `RadiationHorizon.one_bit_threshold` (`ΔE ≥ k_B T ln 2`) and `TickAction.bits_le_budget`.
+
+### (a) THEOREM: the energy at a cut from many modes
+
+`n` modes with amplitudes `a_i`, frequencies `ω_i` and phases `θ_i(t) = ω_i t + φ_i`. The coherent sum is `Z(t) = Σ a_i e^{iθ_i(t)}`; the coherent energy `|Z(t)|²`; the incoherent total `Σ a_i²`; the ceiling `(Σ |a_i|)²`.
+
+* `coherent_mem_Icc`: `|Z(t)|² ∈ [0, (Σ |a_i|)²]`. `coherent_eq_incoherent_add_cross`: `|Z|² = Σ a_i² + Σ_{i≠j} a_i a_j cos (θ_i − θ_j)`.
+* `coherent_eq_ceiling_iff`: `|Z(t)|² = (Σ |a_i|)²` **exactly** when the modes are aligned at `t` (every `a_i e^{iθ_i(t)}` is `|a_i|` times one unit `u`). `aligned_of_common_angle`: a common phase modulo `2π` is an alignment. `coherent_ge_of_spread`: phases with `cos (θ_i − θ) ≥ c ≥ 0` give `|Z|² ≥ (c Σ a_i)²`.
+* `tendsto_timeAvg_coherent`: the mean over labels `[0, T]` tends to `Σ_{ω_i = ω_j} a_i a_j cos (φ_i − φ_j)`; `tendsto_timeAvg_coherent_of_injective`: with pairwise distinct frequencies (no rational independence needed) it tends to `Σ a_i²`. Each cross term's mean is at most `2 / (|ω_i − ω_j| T)`.
+* `equal_amplitudes`: for equal amplitudes the ceiling is `n² a²` and the incoherent total `n a²`: alignment gives `n` times the energy.
+
+### (b) THEOREM: the threshold
+
+NAMED HYPOTHESIS `CoherentSupply M R` (the cut's available energy is the coherent sum): over any stretch no longer than the cut's resolution `τ`, the heat the record exports is at most `κ |Z(t)|²` at one label `t` of the stretch. What is assumed: the cut takes the in-phase sum at a single label and pools nothing across labels within `τ`. This is the opposite limit to section L's resonance overlap: a cut that averages over a window much longer than the label span over which the modes dephase gets the mean, which is the incoherent total by (a), and `LightSubstrate.overlap_tendsto` is that long-window limit for one pattern against one absorber mode. `WholeBits R` (the count is a whole number of bits) is a condition in the statements that use it.
+
+A label is payable when `k_B T ln 2 ≤ κ |Z(t)|²`; **the alignment set is that superlevel set of `|Z|²`**.
+
+* `registration_needs_payable`: a stretch of length `≤ τ` over which the record registers a bit contains a payable label. `window_bits_le`: such a stretch registers at most `κ (Σ |a_i|)² / (k_B T ln 2)` bits.
+* `payable_coherence`: in the window `κ Σ a_i² < k_B T ln 2 ≤ κ (Σ |a_i|)²` (for equal amplitudes `κ n a² < k_B T ln 2 ≤ κ n² a²`), every payable label has `|Z|² > Σ a_i²` and positive cross terms: the modes are partly in phase there. `payable_iff_order`: payable exactly when the order parameter `|Z| / Σ |a_i|` is at least `r₀ = √(k_B T ln 2 / κ) / Σ |a_i|`; `tolerance_gt`: then `r₀ > √(Σ a_i²) / Σ |a_i|` (`1/√n` for equal amplitudes), the long-window root-mean-square order parameter. `payable_of_aligned`, `payable_of_spread`: an alignment, or phases within the spread `c`, pays when the ceiling, or `κ (c Σ a_i)²`, covers a bit.
+* `no_alignment_no_record`, `tick_needs_alignment` (with whole bits): a stretch `[p, p + N τ]` with no payable label registers nothing; if the count advances over it, some label of it is payable. `count_le_alignedWindows`: over `N` windows the count is at most the window budget times the number of windows that meet the alignment set.
+* `hot_bath_no_record`: if `κ (Σ |a_i|)² < k_B T ln 2` the record never registers, at exact alignment included.
+* **The count's rate is at most the alignment density times the budget** (`rate_le_alignDensity`): for `0 < ρ ≤ τ / 2` with `(Σ |a_i| |ω_i|) ρ ≤ √(k_B T ln 2 / κ) / 2`, the bits per unit label over `[0, N τ]` are at most `κ (Σ |a_i|)² / (k_B T ln 2 · ρ)` times the density on `[0, N τ]` of `{t | k_B T ln 2 / (4κ) ≤ |Z(t)|²}`. The factor `4` and `ρ` come from the speed bound `|Z(s) − Z(t)| ≤ (Σ |a_i| |ω_i|) |s − t|` (`norm_amplitude_sub_le`): a payable label is surrounded by an interval of length `ρ` of labels with at least a quarter of the price.
+
+### (c) THEOREM: how rare alignment is; time is rare relative to change
+
+`AlignmentDensity.lean`. The `k`-th power of `Z` is the coherent sum of the words of `k` modes (`power_amplitude`), so the mean of `|Z|^{2k}` converges (`tendsto_timeAvg_coherent_pow`; COMPARISON: the Bohr mean of an almost-periodic function). When two words of equal total frequency are always rearrangements of each other (`PermResonant`, implied by independence of the frequencies over the integers, `permResonant_of_intIndependent`), the limit is at most `k! (Σ a_i²)^k` (`moment_limit_le`), and Markov's inequality on `[0, T]` gives:
+
+* `alignDensity_limsup_le`: the upper density of `{r ≤ |Z|²}` is at most `k! (Σ a_i² / r)^k` for every `k`; `alignDensity_limsup_le_exp`: at most `exp (−k)` when `e k Σ a_i² ≤ r`.
+* `CoherentSupply.rate_eventually_le`: the bits per unit label are eventually at most the budget `κ (Σ |a_i|)² / (k_B T ln 2 · ρ)` times `k! (4 κ Σ a_i² / k_B T ln 2)^k + ε`.
+
+For the prime clocks (`primeModes P a`: amplitude `a`, frequency `log p`, phase `0`, for `p ≤ P`; `n = π(P)`): the frequencies are independent over the integers by unique factorisation (`primeModes_intIndependent`); the incoherent total is `n a²`, the ceiling `n² a²`, and the clocks are aligned at label `0` (`primeModes_energies`).
+
+| Price, as the threshold `r` for `|Z|²` | Upper density of the alignment set | Theorem |
+| --- | --- | --- |
+| a fraction `c²` of the ceiling, `r = c² n² a²` | `≤ exp (−⌊c² n / e⌋)` | `prime_alignment_exponential` |
+| a multiple `λ` of the incoherent energy, `r = λ n a²` | `≤ k! / λ^k` for every `k`, free of `n` | `prime_alignment_at_multiple` |
+
+So the count of a record fed by the prime clocks advances only on a set of labels whose density falls exponentially in the number of clocks once the price is a fixed fraction of the aligned energy: time is rare relative to change, with the explicit bound above times the budget. `primeModes_re`: `Re Z = a S_P(t)`, so `AlignmentRare`'s event `S_P ≥ c n` (density `≤ 2 exp(−c² n)`) lies inside the alignment set at `c² n² a²`; the bound here is on the larger, phase-free set, which is what a cut that reads relative alignment of the modes, with no external phase, can use. COMPARISON (not proved): for large `n`, `|Z|² / (n a²)` is asymptotically exponentially distributed, so the density at `λ n a²` tends to `e^{−λ}`; the proved bound at `k = ⌊λ⌋` is within a factor of order `√λ` of it.
+
+### (d) THEOREM: alignment recurs, so the count never stops being possible
+
+* `simultaneous_return` (Dirichlet's pigeonhole argument; COMPARISON: Kronecker's theorem, Poincaré recurrence): for any finite family, any step `s` and `K ≥ 1`, some `m ∈ [1, K^n]` turns every phase by whole turns up to `2π / K` over `m s`.
+* `amplitude_recurs`: `Z` returns within any `ε` of its value at any label, after every label. `payable_recurs`: if some label pays strictly more than a bit, payable labels occur after every label. `payable_recurs_of_aligned`: in particular after one alignment, when `k_B T ln 2 < κ (Σ |a_i|)²`.
+
+With premise 1 (time does not stop): for every finite family, registrations remain payable after every label. That they are made is the record's (e). With the folds: the prime clocks are aligned at label `0` (`primeModes_energies`), and every finite cut's alignment returns after every label, to every tolerance (`Folds.finite_fold_recurs`, and here with the energy: `payable_recurs_of_aligned`). **The infinite family**: the whole of all prime clocks is aligned at exactly one label (`Folds.primeFlow_eq_zero_iff`). With amplitude `1/p` on the clock `p`, `primeModesInv_energy_peak`: the incoherent total stays `≤ 2` for every cutoff while the coherent energy at that alignment, `(Σ_{p ≤ P} 1/p)²`, tends to infinity (premise 12: energy finite, the peak grows as modes add in phase). For the infinite family itself the ceiling is infinite, so `CoherentSupply` is not defined there: what holds is the finite-cut statements and the single alignment of the whole.
+
+### (e) THEOREM: structure needs alignment, in both directions exactly
+
+A record entry that persists is a registered bit; a registered bit is a collapse (`tick_iff_collapse`) and costs at least `k_B T ln 2` (`one_bit_threshold`); under `CoherentSupply` that energy is available only at payable labels. So:
+
+* **No alignment ⇒ no registration ⇒ no record**: `no_alignment_no_record`, `tick_needs_alignment` (with whole bits).
+* **Alignment does not force a registration**: `alignment_does_not_force`: the record that never registers satisfies `CoherentSupply` for every family, aligned or not.
+* **Alignment permits one**: `alignment_permits_registration`: at any payable label `t₀`, the record registering one bit at `t₀`, paid at the floor, satisfies `CoherentSupply`.
+* **Alignment with too hot a bath registers nothing**: `hot_bath_no_record`.
+
+So alignment is necessary for structure in the record and is not sufficient; whether a payable label is used is the record's.
+
+### (f) Is the record a projection?
+
+The record map is many-to-one: a tick is a merge of histories (`tick_iff_collapse`), a projection in the plain sense. What (b) adds is **when** the projection can act (only in windows that meet the alignment set: `tick_needs_alignment`), **what it costs** (at least `k_B T ln 2` per bit, at most `κ (Σ |a_i|)² / (k_B T ln 2)` bits per window: `window_bits_le`), and **how often** (`rate_le_alignDensity`, `rate_eventually_le`). The record is the projection taken at the alignment events. What the alignment account does not fix is which histories are merged: that is the cut's read map. That a bit counted under `CoherentSupply` is a merge of a `FiniteCut`'s memory is NOT SHOWN as a theorem: the two models share no type.
+
+### (g) Consequences
+
+1. **The factor `n` and the nine-fourths counts.** The factor `n` between aligned and incoherent energy is a theorem (`equal_amplitudes`). Whether the alignment density of the relevant family is `n^{9/4}/n³ = n^{−3/4}`: for the prime clocks with equal amplitudes it is not forced. At a price fixed relative to the ceiling the density falls exponentially in `n`; at a price fixed relative to the incoherent energy the bound does not depend on `n` (table in (c)). By the COMPARISON law `e^{−λ}`, a density `n^{−3/4}` needs `λ = (3/4) ln n`: the price of a bit would have to be `(3/4) ln n` times the incoherent energy. Nothing in the model sets that. NOT SHOWN.
+2. **Light** (section L): a pattern whose phases do not line up with the cut. Over long windows the cut gets only the incoherent total (`tendsto_timeAvg_coherent_of_injective`); when that is below the price, no window registers. A reading consistent with premise 15 (light keeps no count until absorbed); the identification of a physical light field with such a pattern is NOT SHOWN.
+3. **Matter** (section M): M's tied/free split moves only by registration; here registration occurs only at payable labels. Read together, the split moves only at alignment events. The two models are not joined in Lean; that matter is energy that stays tied after an alignment is NOT SHOWN.
+
+### Named hypotheses (X)
+
+`CoherentSupply` (the cut's available energy is the coherent sum at one label, with no pooling within its resolution). `WholeBits` and `PermResonant` are conditions in theorem statements; `PermResonant` is proved for the prime clocks.
+
+### NOT SHOWN (X)
+
+That a physical cut reading the substrate satisfies `CoherentSupply`, and `κ`, `τ` from the oscillators; a lower bound on the alignment density; a coherent energy for the infinite family; that a bit counted here is a `FiniteCut` merge; an alignment density `n^{−3/4}` for any family; matter as energy tied after an alignment.
+
+### Referee objections (X)
+
+1. **A cut that averages over a long window would see only the mean** (referee). Yes: (a) proves the long-window mean is the incoherent total, and `CoherentSupply` is stated with a resolution `τ` for that reason. The threshold story needs a cut that resolves labels finer than the span over which the modes it reads dephase; that is the named hypothesis, not a theorem.
+2. **The energy at the cut should be the in-phase component with the cut's own rhythm, not the modulus** (referee). The modulus is phase-free: it measures how the modes line up with each other, with no external clock. The in-phase reading `Re Z = a S_P` is bounded by the modulus (`primeModes_re`), so every bound on the modulus set holds for it.
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.

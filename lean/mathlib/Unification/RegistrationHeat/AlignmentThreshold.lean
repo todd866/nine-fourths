@@ -608,8 +608,8 @@ its resolution. `κ > 0` is the coupling (the fraction of the coherent energy th
 
 What is assumed: that the cut reads the modes with weights `a_i` at one label (the in-phase sum,
 not a mean over a long window), and that no energy is stored between labels. Over a window much
-longer than the dephasing time the mean of the coherent energy is the incoherent total
-(`Modes.tendsto_timeAvg_coherent_of_injective`). Reading: `LightSubstrate.overlap_tendsto` is the
+longer than the label span over which the modes dephase, the mean of the coherent energy is the
+incoherent total (`Modes.tendsto_timeAvg_coherent_of_injective`). Reading: `LightSubstrate.overlap_tendsto` is the
 same long-window limit for one arriving pattern against one absorber mode. -/
 structure CoherentSupply {ι : Type*} [Fintype ι] (M : Modes ι) (R : RegistrationHeat ℝ) where
   /-- The coupling. -/
