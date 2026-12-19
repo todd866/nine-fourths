@@ -77,7 +77,7 @@ of records are machine-checked in Lean 4.</p>
 <li><a href="#r1-oscillators">Prime clocks, oscillators and logic</a></li>
 <li><a href="#r1-unification">Thermodynamics, spacetime and unification</a>: a fifteen-step path from the heat paid at a registration to Einstein’s equation, each step marked as proved, assumed or open. Einstein’s equation is shown to be equivalent to a balance of two counts of registrations at a horizon, and a model shows that the assumptions hold together. The balance itself is assumed, not derived</li>
 </ol>
-<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository, with two exceptions: the growing record (end of step 12 of the unification appendix) and matter (step 14) have each passed the full build and axiom audit on their own branches and are being merged. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded. The PDF of the draft carries the unification appendix in outline, about one page; this page carries the full step-by-step log.</p>
+<p class="status"><strong>Status of the new theorems.</strong> Everything cited in the new passages is on the main branch of the companion repository. The unification appendix marks each of its steps separately and says what is still assumed and what is not yet shown. New rows of the Lean table are shaded. The PDF of the draft carries the unification appendix in outline, about one page; this page carries the full step-by-step log.</p>
 </aside>
 
 <div class="frontmatter">
@@ -2418,8 +2418,7 @@ longer by exactly the number of cells inserted on it; and a clock runs
 slower where more was absorbed. With the heat law, the number of cells
 the cut gains in every null direction is within one cell of a single
 quadratic form, proportional to the energy term, which is a focusing law
-for the record’s own count. <strong>[Proved, in
-review]</strong></p></li>
+for the record’s own count. <strong>[Proved, merged]</strong></p></li>
 <li><p>What the growing record does not give is that its count of cells
 is the area that the geometry assigns. That identification is now the
 assumed statement in its sharpest form: the area of a horizon’s
@@ -2429,7 +2428,7 @@ equivalent to the balance. The growth rule alone is strictly weaker:
 there is a case in which the rule holds and the balance fails. Least
 forced heat selects at least one cell for each absorbed registration,
 and does not exclude spare cells. <strong>[Assumed]</strong>
-<strong>[Proved, in review]</strong></p></li>
+<strong>[Proved, merged]</strong></p></li>
 <li><p>Not shown: that the area a geometry assigns is the record’s
 count, for a geometry that is itself built from the record’s counts;
 this is being tested with a metric defined by the record’s clock rates
@@ -2488,13 +2487,13 @@ The record keeps a count of a pattern if and only if some of its energy
 is tied up, so a pattern with none is light in the sense of step 13.
 With a fixed action for each rhythm, the tied-up energy is that action
 times the rate at which the record counts the pattern. <strong>[Proved,
-in review]</strong></p></li>
+merged]</strong></p></li>
 <li><p>Reversible change never moves energy between the tied-up part and
 the free part, because distinct rhythms have distinct rates. Energy
 becomes matter only when a record begins to read its rhythms, and the
 total is conserved. A record that ties a pattern up reads more rhythms
 and its own count runs slower, by a fixed factor for each rhythm added.
-<strong>[Proved, in review]</strong></p></li>
+<strong>[Proved, merged]</strong></p></li>
 <li><p>At a horizon, the energy term of matter made of such patterns is
 a count: the action of one tick times the ticks that cross. The assumed
 pricing of what crosses (step 8) then reduces to one condition, that
@@ -2503,15 +2502,15 @@ each tick carries the action
 If a tick is one full turn of a rhythm carrying one quantum, the
 condition fails by the factor
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><msup><mi>π</mi><mn>2</mn></msup><mi>/</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mn>2</mn><mo>≈</mo><mn>57</mn></mrow><annotation encoding="application/x-tex">4\pi^{2}/\ln 2\approx 57</annotation></semantics></math>;
-nothing here fixes the action of a tick. <strong>[Proved, in
-review]</strong> <strong>[Open]</strong></p></li>
+nothing here fixes the action of a tick. <strong>[Proved,
+merged]</strong> <strong>[Open]</strong></p></li>
 <li><p>Matter given first has been checked against a geometry. For the
 metric model of step 11 in two space dimensions, conserved patterns at
 rest are exactly its matter and the field equation holds with the
 computed curvature. In three space dimensions no family of patterns fits
 that metric, because its matter has negative pressure; a
 three-dimensional geometry whose matter is such patterns is not yet in
-the proof library. <strong>[Proved, in review]</strong>
+the proof library. <strong>[Proved, merged]</strong>
 <strong>[Open]</strong></p></li>
 <li><p>Matter built this way fixes the matter side of the balance and
 says nothing about the curvature side: the same patterns sit on a
