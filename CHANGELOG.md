@@ -4,7 +4,10 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- `docs/ONTOLOGY.md`: a duplicated paragraph under fold 5 removed; changelog brought up to #383 (this change)
+- R1 web copy: the weights of a registration, a record's own time, known horizon physics, link-counted areas with time, alignment, folds; "light that is never absorbed does not gravitate" retired (this change)
+- Six sections: the expansion under the absorbers' ledger against measurements, and premise 1 read as charging all energy (`RadiationHorizon` §6, `docs/UNABSORBED_LIGHT.md`); one hand-over for horizon, blowup and chart end (`Handover`); spacelike areas fix a Lorentzian metric and no finite set of link directions is metric (`AreaMetricLorentz`, `LinkCrofton`, `LinkMetricField`); no alignment, no registration (`AlignmentThreshold`, `AlignmentDensity`); the fold's β as the period of the record's own flow (`FoldThermo`); the copy is reversible and the bit is paid at the loss (`FoldDecoherence`) ([#386](https://github.com/todd866/nine-fourths/pull/386))
+- `Quantum.BornFromHeat`, `Quantum.BlindCycle`: the weights of a complete registration from blindness, with additivity derived; the second law in cycle form does not force them ([#384](https://github.com/todd866/nine-fourths/pull/384))
+- `docs/ONTOLOGY.md`: a duplicated paragraph under fold 5 removed; changelog brought up to #383 ([#385](https://github.com/todd866/nine-fourths/pull/385))
 - `RegistrationHeat.SchwarzschildMechanics`, `CasiniBound`, `SpeedLimits`, `Geometry.FocusingTheorem`: known horizon physics formalised and set against the assumed statements; the registration speed limit is now a theorem of the quantum speed limit; at one registration per thermal time its floor is π/(2 ln 2) times Landauer's ([#383](https://github.com/todd866/nine-fourths/pull/383))
 - `RegistrationHeat.ModularFlow`, `EntropyFirstLaw`: a record's time as the flow its own state defines; the horizon temperature from one named hypothesis (`ModularIsBoost`); the exact first law, so registration at the ceiling holds to first order only ([#380](https://github.com/todd866/nine-fourths/pull/380))
 - `docs/ONTOLOGY.md`: premise 23, the folds are also how a pure quantum system decoheres and enters the spacetime record (author, 19 Dec 2026) ([#382](https://github.com/todd866/nine-fourths/pull/382))
