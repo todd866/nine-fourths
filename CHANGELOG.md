@@ -4,7 +4,8 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- R1 web copy: the time–time equation with matter, the 2π for continued patterns, direction-blind areas, the hot side and its window; "What is missing" rewritten (this change)
+- `docs/ONTOLOGY.md`: premise 25, time describes what oscillators do as they synchronise; four-dimensional spacetime is the bottom of an informational well (author, 19 Dec 2026) (this change)
+- R1 web copy: the time–time equation with matter, the 2π for continued patterns, direction-blind areas, the hot side and its window; "What is missing" rewritten ([#403](https://github.com/todd866/nine-fourths/pull/403))
 - `RegistrationHeat.RindlerModes`: `ModularIsBoost` is a theorem for patterns that continue through the horizon; the 2π is two half-turns of the continuation ([#401](https://github.com/todd866/nine-fourths/pull/401))
 - `RegistrationHeat.LinkHamiltonian`: the time–time equation from link counts with matter present; the Einstein static universe as the checked case ([#398](https://github.com/todd866/nine-fourths/pull/398))
 - R1 web copy: sections 2 to 6 given openings that state their argument and sentences that connect their parts ([#399](https://github.com/todd866/nine-fourths/pull/399))
