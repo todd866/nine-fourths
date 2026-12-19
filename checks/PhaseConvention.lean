@@ -1,4 +1,5 @@
 import Unification.CubeFourier
+import Unification.FoldTask
 import Unification.RegistrationHeat.HorizonCollapse
 import Unification.RegistrationHeat.KrausBound
 
@@ -185,6 +186,168 @@ def firstLock (x : Fin 4 → Bool) (i : Fin 4) : Option (Fin 2) := do
   | 0 => return 0
   | 2 => return 1
   | _ => none
+
+/-! ## Which direction comparisons can prepare for a later contact?
+
+Use two signs for directions along a fold. A shared convention allows
+simultaneous exchange of their names. Retaining the first sign with
+the comparison is reversible. Reading only the comparison identifies
+exactly the pairs related by a common exchange of names.
+
+This models two samples of a distinction. It does not stipulate that
+the next fold must use this operation or that comparison is a lock.
+-/
+private def relative (p : Bool × Bool) : Bool × Bool := (p.1, p.1 ^^ p.2)
+
+#guard ∀ p, relative (relative p) = p
+#guard ∀ p q, (relative p).2 = (relative q).2 ↔ q = p ∨ q = (!p.1, !p.2)
+
+-- If each sample may be renamed separately, every pair can be
+-- carried into every other. No nonconstant comparison survives.
+#guard ∀ p q : Bool × Bool, ∃ a b : Bool, (p.1 ^^ a, p.2 ^^ b) = q
+
+/-! ## One source, different physical descriptions
+
+As a model of *available* distinctions, allow countably many matched
+modes with relative phases 0 or π. These can be specified independently.
+The mode indices and binary sampling are modelling inputs. We do not
+derive this representation of the substrate from an absence of rules.
+
+Compare mode zero with n others. Even with the sign at zero fixed
+to false, all 2^n records occur. The empty record has one possible
+value and carries zero bits. This is a count of distinctions available
+at a cut, separate from the number of modes or any durable storage.
+-/
+private abbrev Modes := ℕ → Bool
+private def relations (s : Modes) : ℕ → Bool := fun i => s 0 ^^ s (i+1)
+private def sample (n : ℕ) (s : Modes) : Fin n → Bool := s ∘ Fin.val
+
+section
+variable (n : ℕ)
+#check
+  let anchor := fun r : Modes => fun i : ℕ => Nat.casesOn i false r
+  let sectionAtZero : Function.RightInverse anchor relations :=
+    fun r => funext fun i => by simp [relations, anchor]
+  ((Fin.val_injective (n := n)).surjective_comp_right.comp sectionAtZero.surjective :
+    Function.Surjective (sample n ∘ relations))
+#check (show Fintype.card (Fin n → Bool) = 2^n from by simp)
+end
+
+-- Two descriptions of the first four signs. A reads 01 and 02,
+-- B reads 02 and 03. Their common comparison must agree. Only pairs
+-- satisfying this condition can be passed to the combined update.
+private abbrev View := Bool × Bool
+private def viewA (x : Phase) : View := (x 0 ^^ x 1, x 0 ^^ x 2)
+private def viewB (x : Phase) : View := (x 0 ^^ x 2, x 0 ^^ x 3)
+private abbrev Joined := {p : View × View // p.1.2 = p.2.1}
+private def joinViews (x : Phase) : Joined := ⟨(viewA x, viewB x), rfl⟩
+private def representative (z : Joined) : Phase :=
+  ![false, z.val.1.1, z.val.1.2, z.val.2.2]
+
+-- The count of modes does not change when a description gains
+-- a distinction. Reading 12 after 01 and 02 is redundant.
+#guard ∀ z : Joined, joinViews (representative z) = z
+#guard Fintype.card (View × View) == 16 && Fintype.card Joined == 8
+#guard (Finset.univ.image viewA).card == 4 && (Finset.univ.image viewB).card == 4
+#guard (Finset.univ.image fun x : Phase => (viewA x, x 1 ^^ x 2)).card == 4
+#guard ∀ x y, joinViews x = joinViews y ↔ y = x ∨ y = fun i => !(x i)
+
+-- Direct translation in either direction fails. Moreover a proposal
+-- at site zero can give two different next A readings from the same
+-- A reading. The corresponding obstruction holds for B.
+private def ambiguous (a b : Phase → View) : Bool :=
+  let x : Phase := fun _ => false
+  let next := fun y => a ((receiver 2).u y 0)
+  decide (∃ y, a x = a y ∧ b x ≠ b y ∧ next x ≠ next y)
+
+#guard ambiguous viewA viewB && ambiguous viewB viewA
+
+-- Even knowing the proposed site, neither local reading settles
+-- whether any energy will leave. Both outcomes occur at every reading.
+private def canTransfer (view : Phase → View) (i : Site) :=
+  Finset.univ.image fun x : Phase => (view x, (gate 2 i (x, 0)).2 != 0)
+
+#guard ∀ i, canTransfer viewA i = Finset.univ ∧ canTransfer viewB i = Finset.univ
+
+-- With the two views combined we can choose either global orientation.
+-- The resulting update agrees with observing the actual contact,
+-- including the outgoing carrier. The four-mode contact reads only
+-- this finite sample of the source. It assumes a fresh empty carrier.
+private def observe (p : Phase × Carrier) := (joinViews p.1, p.2)
+private def predict (z : Joined) (i : Site) : Joined × Carrier :=
+  observe (gate 2 i (representative z, 0))
+
+#guard ∀ x i, predict (joinViews x) i = observe (gate 2 i (x, 0))
+
+section
+variable (s : Modes)
+#check (show (joinViews (sample 4 s)).val =
+    ((relations s 0, relations s 1), (relations s 1, relations s 2)) from rfl)
+end
+
+/-! ## How much information does a particular prediction require?
+
+Allow any subset of the six pair comparisons on the four signs.
+The receiver observes once, then must predict the stable class after
+a single k = 2 contact at any site revealed later. It need not recover
+an absolute orientation or predict later site proposals.
+
+The FoldTask contract allows an arbitrary decoder on the record.
+For these deterministic answers, a shared record works exactly when
+all inputs that produce it have the same four answers.
+-/
+private abbrev Edge := Fin 6
+private def endpoints : Edge → Site × Site :=
+  ![(0,1), (0,2), (0,3), (1,2), (1,3), (2,3)]
+
+private def comparisons (x : Phase) : Finset Edge :=
+  Finset.univ.filter fun e => (relative (x (endpoints e).1, x (endpoints e).2)).2
+
+private def profile (x : Phase) := firstLock x
+
+section
+variable (xs : Finset Phase) (links : Finset Edge) (C : Type)
+#check FoldTask.shared (fun x : ↥xs => comparisons x.val ∩ links)
+  (fun x i a => a = profile x.val i)
+#check FoldTask.capacity (fun (x : ↥xs) i a => a = profile x.val i) C
+end
+
+-- The prediction at a known site has two possible results. A profile
+-- answers all four possible questions before the site is known.
+#guard ∀ i : Site, (Finset.univ.image fun x : Phase => profile x i).card = 2
+
+-- In the full domain all contacts settle. All six comparisons recover
+-- a phase up to a global reversal. The task only needs six profiles.
+#guard ∀ x : Phase, ∀ i : Site, (profile x i).isSome
+#guard ∀ x y, comparisons x = comparisons y ↔ y = x ∨ y = fun i => !(x i)
+#guard (Finset.univ.image comparisons).card == 8
+#guard (Finset.univ.image profile).card == 6
+#guard (phaseSeeds.image profile).card == 4
+
+-- Collect the sets of edges that could distinguish conflicting answers.
+-- A receiver succeeds exactly when its chosen links hit each such set.
+private def conflicts (xs : Finset Phase) : Finset (Finset Edge) :=
+  let rows := xs.image fun x => (comparisons x, profile x)
+  ((rows ×ˢ rows).filter fun r => r.1.2 ≠ r.2.2).image fun r =>
+    (r.1.1 \ r.2.1) ∪ (r.2.1 \ r.1.1)
+
+private def sufficient (xs : Finset Phase) : Finset (Finset Edge) :=
+  let cuts := conflicts xs
+  Finset.univ.filter fun links => ∀ cut ∈ cuts, (links ∩ cut).Nonempty
+
+private def bySize (xs : Finset Phase) : List ℕ :=
+  let good := sufficient xs
+  (List.range 7).map fun n => (good.filter fun links => links.card = n).card
+
+-- Count sufficient subsets of each size 0 through 6. A prior restriction
+-- to one-against-three seeds lowers the minimum from three links to two.
+-- At that minimum the choice still matters. For example, 01 and 02
+-- work on those seeds, while 01 and 23 leave an ambiguity.
+#guard
+  let good := sufficient phaseSeeds
+  decide ({0, 1} ∈ good ∧ {0, 5} ∉ good)
+#guard bySize phaseSeeds == [0, 0, 12, 20, 15, 6, 1]
+#guard bySize Finset.univ == [0, 0, 0, 16, 15, 6, 1]
 
 -- Two different inputs to the local gate give the same visible output.
 -- This alone does not establish a tick from a fixed starting memory.
