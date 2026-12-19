@@ -486,6 +486,184 @@ theorem dust_conserved (f : Profile) (N₀ E : ℝ) :
   rw [hL]
   simp only [map_sum, map_mul, hdiv, mul_zero, Finset.sum_const_zero]
 
+/-! ## §8. The horizon theorems for this instance -/
+
+theorem Rhat_symm (f : Profile) (x : Vec 4) : (Rhat f x).IsSymm := by
+  rw [Rhat_eq]
+  refine Matrix.IsSymm.add ((minkowskiMatrix_isSymm 4).smul _) (Matrix.IsSymm.smul ?_ _)
+  ext a b; simp [e00, mul_comm]
+
+/-- **THEOREM**. On null `k` the trace and `Λ` terms drop out: `k·(R̂ − ½ tr R̂ η + Λη) k = k·R̂ k`. -/
+theorem null_einsteinL (f : Profile) (Λ : ℝ) (x : Vec 4) {k : Vec 4} (hk : IsNull k) :
+    k ⬝ᵥ (einsteinL f Λ x *ᵥ k) = k ⬝ᵥ (Rhat f x *ᵥ k) := by
+  simp only [einsteinL, Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_add,
+    dotProduct_sub, dotProduct_smul, smul_eq_mul]
+  have := hk.1; unfold minkowskiForm at this
+  rw [this]; ring
+
+/-- **THEOREM** (Clausius along the metric's own light rays, on the region). With the coupling
+`α = 2π/(ħη)` and the matter of `einstein_dust_light` (`α N₀ E = 12A`, `α R₀ = 3B²`), at every point
+`x⁰ > ε` and every null frame direction `k`, the flux of the counted matter equals `T_U η δA`, with
+`δA = −c dθ/dλ` read along the exact null congruence `ConformallyFlat.cong` of `e^{2f(x⁰)} η`. -/
+theorem clausius_region {f : Profile} {A B ε : ℝ} (hε : 0 < ε) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hAB : 0 < A + B) (hf : ∀ t, ε < t → f.1 t = Real.log (scale A B t))
+    {η ħ κ c N₀ E R₀ : ℝ} (hη : 0 < η) (hħ : 0 < ħ)
+    (hN : couplingConstant ħ η * (N₀ * E) = 12 * A) (hR : couplingConstant ħ η * R₀ = 3 * B ^ 2)
+    {x : Vec 4} (hx : ε < x 0) {k : Vec 4} (hk : IsNull k) :
+    (κ * c) * (k ⬝ᵥ ((dustT f N₀ E x + lightT f R₀ x) *ᵥ k)) =
+      ħ * κ / (2 * Real.pi) * η *
+        Unification.Geometry.congruenceDeltaA (ConformallyFlat.congruences (lift f) x) c k := by
+  rw [ConformallyFlat.deltaA_from_congruence _ x c k hk]
+  have e := einstein_dust_light hε hA hB hAB hf hN hR hx
+  have hq := null_einsteinL f 0 x hk
+  rw [e, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul] at hq
+  change _ = ħ * κ / (2 * Real.pi) * η * (c * (k ⬝ᵥ (Rhat f x *ᵥ k)))
+  rw [← hq, couplingConstant]
+  field_simp
+
+/-- **THEOREM** (Clausius cannot hold everywhere, for any profile). For every smooth profile `f` on
+all of `ℝ` and dust with `N₀ E > 0`: Clausius along the exact light rays of `e^{2f(x⁰)} η`, at every
+point and every null direction, fails. By `ConformallyFlat.conformal_clausius_iff_einstein` it would
+give the field equation with some `Λ` at every point for this conserved matter (`dust_conserved`),
+which `no_global_dust_light` forbids. -/
+theorem clausius_not_global (f : Profile) {N₀ E η ħ κ c : ℝ} (hNE : 0 < N₀ * E) (hη : 0 < η)
+    (hħ : 0 < ħ) (hκ : 0 < κ) (hc : 0 < c) :
+    ¬ ∀ x k (_ : IsNull k), (κ * c) * (k ⬝ᵥ (dustT f N₀ E x *ᵥ k)) =
+        ħ * κ / (2 * Real.pi) * η * (-c * ev x (along (ConformallyFlat.cong (lift f) x k)
+          (expansion (ConformallyFlat.metric (lift f)) (ConformallyFlat.cong (lift f) x k)))) := by
+  intro h
+  have hsymm : ∀ x, (dustT f N₀ E x).IsSymm := fun x => Unification.MatterSubstrate.matterT_symm _ _
+  have hd : FrameRegion.divF (ConformallyFlat.frameField (lift (d := 4) f))
+      ⟨fun x => dustT f N₀ E x, dustT_mem f N₀ E⟩ = 0 := by
+    convert dust_conserved f N₀ E using 0
+  obtain ⟨Λ, hΛ⟩ := (ConformallyFlat.conformal_clausius_iff_einstein (lift (d := 4) f) (by norm_num)
+    (fun x => dustT f N₀ E x) (dustT_mem f N₀ E) hd hsymm η ħ κ c hη hħ hκ hc).1 h
+  have hα : 0 < couplingConstant ħ η := by unfold couplingConstant; positivity
+  have := no_global_dust_light f Λ (couplingConstant ħ η) N₀ E 0 hα hNE.le le_rfl
+    (fun x => by rw [lightT_zero, add_zero]; exact hΛ x)
+  exact hNE.ne' this.1
+
+/-- The local horizon geometry at a point `x`: matter `T` (given first), curvature `R̂(x)` computed
+from `e^{2f(x⁰)} η`, pencil weight `c = pencilWeight A ε`, and the first-order flux and area. -/
+def horizonAt (f : Profile) (x : Vec 4) (T : Matrix (Fin 4) (Fin 4) ℝ) (hT : T.IsSymm)
+    (η ħ κ Ap εp : ℝ) (hη : 0 < η) (hħ : 0 < ħ) (hκ : 0 < κ) (hAp : 0 < Ap) (hεp : εp ≠ 0) :
+    HorizonGeometry 4 where
+  T := T
+  R := Rhat f x
+  T_symm := hT
+  R_symm := Rhat_symm f x
+  η := η
+  η_pos := hη
+  ħ := ħ
+  ħ_pos := hħ
+  κ := κ
+  κ_pos := hκ
+  c := RegistrationCore.HorizonPencil.pencilWeight Ap εp
+  c_pos := by rw [RegistrationCore.HorizonPencil.pencilWeight_eq]; positivity
+  deltaQ k := (κ * RegistrationCore.HorizonPencil.pencilWeight Ap εp) * (k ⬝ᵥ (T *ᵥ k))
+  deltaA k := RegistrationCore.HorizonPencil.pencilWeight Ap εp * (k ⬝ᵥ (Rhat f x *ᵥ k))
+  TU := ħ * κ / (2 * Real.pi)
+  heat_flux _ _ := rfl
+  unruh_temp := rfl
+  raychaudhuri_area _ _ := rfl
+
+/-- The horizon geometry at `x` carrying the dust, energy `act/τ₀` per pattern. -/
+abbrev dustHorizon (f : Profile) (x : Vec 4) (N₀ act τ₀ η ħ κ Ap εp : ℝ) (hη : 0 < η) (hħ : 0 < ħ)
+    (hκ : 0 < κ) (hAp : 0 < Ap) (hεp : εp ≠ 0) : HorizonGeometry 4 :=
+  horizonAt f x (dustT f N₀ (act / τ₀) x) (Unification.MatterSubstrate.matterT_symm _ _)
+    η ħ κ Ap εp hη hħ hκ hAp hεp
+
+/-- **THEOREM**. The horizon's `δA` is the one read from the metric's exact light rays. -/
+theorem horizonAt_deltaA_rays (f : Profile) (x : Vec 4) (T : Matrix (Fin 4) (Fin 4) ℝ)
+    (hT : T.IsSymm) (η ħ κ Ap εp : ℝ) (hη : 0 < η) (hħ : 0 < ħ) (hκ : 0 < κ) (hAp : 0 < Ap)
+    (hεp : εp ≠ 0) {k : Vec 4} (hk : IsNull k) :
+    (horizonAt f x T hT η ħ κ Ap εp hη hħ hκ hAp hεp).deltaA k =
+      Unification.Geometry.congruenceDeltaA (ConformallyFlat.congruences (lift f) x)
+        (RegistrationCore.HorizonPencil.pencilWeight Ap εp) k :=
+  (ConformallyFlat.deltaA_from_congruence _ x _ k hk).symm
+
+/-- Section M's `MatterPencils` for the dust at `x`: `N = N₀ e^{−3f}` patterns per frame volume at
+rest (`ℓ = ê₀`), each with action `act` per tick and one tick per `τ₀`, so energy `act/τ₀`
+(`MatterSubstrate.energy_eq_action_mul_fullRate`). -/
+def dustPencils (f : Profile) (x : Vec 4) (N₀ act τ₀ η ħ κ Ap εp : ℝ) (hτ : 0 < τ₀) (hη : 0 < η)
+    (hħ : 0 < ħ) (hκ : 0 < κ) (hAp : 0 < Ap) (hεp : εp ≠ 0) :
+    Unification.MatterSubstrate.MatterPencils
+      (dustHorizon f x N₀ act τ₀ η ħ κ Ap εp hη hħ hκ hAp hεp) where
+  n k := N₀ * Real.exp (-3 * f.1 (x 0)) * (Pi.single 0 1 ⬝ᵥ k)
+  r k := Pi.single 0 1 ⬝ᵥ k
+  τ₀ := τ₀
+  A := Ap
+  ε := εp
+  τ₀_pos := hτ
+  weight_eq := rfl
+  N := N₀ * Real.exp (-3 * f.1 (x 0))
+  act := act
+  ℓ := Pi.single 0 1
+  T_eq := by
+    change dustT f N₀ (act / τ₀) x = _
+    rw [dustT]; congr 1; ring
+  n_eq _ := rfl
+  r_eq _ := rfl
+
+theorem e01_null : IsNull (Pi.single 0 1 + Pi.single 1 1 : Vec 4) := by
+  refine ⟨?_, fun h => by have := congrFun h 0; simp at this⟩
+  simp [minkowskiForm, minkowskiMatrix, mulVec_diagonal, dotProduct, Fin.sum_univ_four,
+    Pi.single_apply]
+
+/-- **THEOREM** (`flux_is_lost_heat` for the dust instance). With `N₀ ≠ 0`, the flux of the counted
+dust is the reversible lost heat of its continuum count, `δQ = T_U ln 2 · bits`, on every null `k` at
+`x` exactly when the action per tick is `ħ ln 2/2π` (section M's `flux_all_iff`). -/
+theorem dust_flux_iff (f : Profile) (x : Vec 4) {N₀ act τ₀ η ħ κ Ap εp : ℝ} (hN₀ : N₀ ≠ 0)
+    (hτ : 0 < τ₀) (hη : 0 < η) (hħ : 0 < ħ) (hκ : 0 < κ) (hAp : 0 < Ap) (hεp : εp ≠ 0) :
+    (∀ k, IsNull k → (dustHorizon f x N₀ act τ₀ η ħ κ Ap εp hη hħ hκ hAp hεp).deltaQ k =
+        (dustHorizon f x N₀ act τ₀ η ħ κ Ap εp hη hħ hκ hAp hεp).TU *
+          (Real.log 2 * (dustPencils f x N₀ act τ₀ η ħ κ Ap εp hτ hη hħ hκ hAp hεp).bits k)) ↔
+      act = ħ * Real.log 2 / (2 * Real.pi) :=
+  (dustPencils f x N₀ act τ₀ η ħ κ Ap εp hτ hη hħ hκ hAp hεp).flux_all_iff e01_null (by
+    change N₀ * Real.exp (-3 * f.1 (x 0)) * (Pi.single 0 1 ⬝ᵥ (Pi.single 0 1 + Pi.single 1 1)) ^ 2 ≠ 0
+    simp [hN₀])
+
+/-- **THEOREM** (the balance for the dust instance). On the dust region of `dust_region_iff`
+(`α N₀ E = 12`, `E = act/τ₀`), at every `x⁰ > ε` and every null `k`, the area law with density `σ`,
+`bits = σ δA` (equivalently, given the heat law, the balance), holds exactly when `σ α act = 1`. -/
+theorem dust_area_iff {f : Profile} {ε : ℝ} (hε : 0 < ε)
+    (hf : ∀ t, ε < t → f.1 t = Real.log (scale 1 0 t)) {x : Vec 4} (hx : ε < x 0)
+    {α N₀ act τ₀ η ħ κ Ap εp σ : ℝ} (hN₀ : N₀ ≠ 0) (hτ : 0 < τ₀) (hη : 0 < η) (hħ : 0 < ħ)
+    (hκ : 0 < κ) (hAp : 0 < Ap) (hεp : εp ≠ 0) (hN : α * (N₀ * (act / τ₀)) = 12)
+    {k : Vec 4} (hk : IsNull k) :
+    (dustPencils f x N₀ act τ₀ η ħ κ Ap εp hτ hη hħ hκ hAp hεp).bits k =
+        σ * (dustHorizon f x N₀ act τ₀ η ħ κ Ap εp hη hħ hκ hAp hεp).deltaA k ↔ σ * α * act = 1 := by
+  rw [(dustPencils f x N₀ act τ₀ η ħ κ Ap εp hτ hη hħ hκ hAp hεp).area_law_iff σ hk]
+  dsimp only [dustPencils, dustHorizon, horizonAt]
+  have e := (dust_region_iff hε hf 0 α N₀ (act / τ₀)).2 ⟨rfl, hN⟩ x hx
+  have hq := null_einsteinL f 0 x hk
+  rw [e, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul, dustT,
+    Unification.MatterSubstrate.matterT_null] at hq
+  rw [← hq]
+  have hk0 : Pi.single 0 1 ⬝ᵥ k ≠ 0 := by
+    simpa [Pi.single_apply] using Unification.Geometry.ConformalCongruence.null_time_ne_zero hk
+  have hX : N₀ * Real.exp (-3 * f.1 (x 0)) * (Pi.single 0 1 ⬝ᵥ k) ^ 2 / τ₀ ≠ 0 := by
+    have := Real.exp_pos (-3 * f.1 (x 0))
+    have := hτ.ne'
+    positivity
+  constructor
+  · intro h
+    have : N₀ * Real.exp (-3 * f.1 (x 0)) * (Pi.single 0 1 ⬝ᵥ k) ^ 2 / τ₀ * (σ * α * act - 1) = 0 := by
+      linear_combination -h
+    exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_left hX)
+  · intro h
+    linear_combination (-(N₀ * Real.exp (-3 * f.1 (x 0)) * (Pi.single 0 1 ⬝ᵥ k) ^ 2 / τ₀)) * h
+
+/-- **THEOREM** (the density the balance needs). With the coupling `α = 2π/(ħη)` and the action per
+tick `ħ ln 2/2π` (what `dust_flux_iff` needs), `σ α act = 1` holds exactly when `σ = η / ln 2`. -/
+theorem sigma_iff {σ ħ η : ℝ} (hħ : 0 < ħ) (hη : 0 < η) :
+    σ * couplingConstant ħ η * (ħ * Real.log 2 / (2 * Real.pi)) = 1 ↔ σ = η / Real.log 2 := by
+  have hl : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  unfold couplingConstant
+  constructor
+  · intro h; field_simp at h ⊢; linarith
+  · intro h; rw [h]; field_simp
+
 end
 
 end Unification.MatterSubstrate.Dust
