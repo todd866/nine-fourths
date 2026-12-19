@@ -56,6 +56,8 @@ Stated by the author on 18 December 2026.
 
 20. **Structure needs alignment, and alignment is when energy enters the record.** Waves in an infinite-dimensional space have to line up at some point if they are to create any kind of structure. When they do line up, there can be sufficient energy for energy transfer to happen in the spacetime record: enough to erase a bit. (Author, 19 December 2026.)
 
+21. **A fold is a dimensional change from which information can be extracted; its thermodynamics is defined from the inside.** The key to a lot of quantum mechanics is that you can create a kind of fold: a dimensional change from which you can extract information. The thermodynamics of that fold is impossible to measure from the outside, but it can be ontologically defined from the inside. (Author, 19 December 2026.)
+
 ## Stock picture against this ontology
 
 A language model arrives with the textbook picture as its default and falls back to it under pressure. Each row is a place where that default differs from the programme. If a draft answer, brief or docstring matches the left column, it has slipped: rewrite it from the right column. Rows are added whenever the author has to correct a slip.
