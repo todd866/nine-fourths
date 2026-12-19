@@ -60,6 +60,8 @@ Stated by the author on 18 December 2026.
 
 22. **Thermodynamics is the study of energy and information; information is energy locked into a configuration.** In an infinite-dimensional substrate where energy moves around, information is produced when the energy gets locked into a certain configuration. This is the cosmology of the folds: a first fold is necessary to have any kind of difference, and a second fold produces the prime numbers. (Author, 19 December 2026.)
 
+23. **The folds are also decoherence.** The mathematics of the primes already talks about temperature, and so it involves thermodynamics. The first fold and the second fold are not only the cosmology of how the universe is created: they are directly relevant to how a pure quantum system experiences decoherence and enters the spacetime record. (Author, 19 December 2026.)
+
 ## Stock picture against this ontology
 
 A language model arrives with the textbook picture as its default and falls back to it under pressure. Each row is a place where that default differs from the programme. If a draft answer, brief or docstring matches the left column, it has slipped: rewrite it from the right column. Rows are added whenever the author has to correct a slip.
