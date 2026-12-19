@@ -248,5 +248,170 @@ variable (b : ℝ) (d o : ℝ → ℝ) (h : Channel b d 0 o) (hb : b ≠ 0)
     Real.exp_le_one_iff, ← mul_zero (strength b), mul_le_mul_iff_right₀ hb', sub_nonpos])
 end
 
+/-! ## Finite transfer from the exact antipode
+
+Here we explicitly extend the phase port equations to θ = π. The
+finite mismatch chart above cannot supply that initial condition.
+Ask for exact endpoints in a finite interval [0,T]. No monotonicity,
+speed profile or upper bound on the incident wave is imposed.
+-/
+
+section
+variable (H r T : ℝ) (θ I O : ℝ → ℝ) (hp : Ports H θ I O)
+  (hH : 0 ≤ H) (hr : 0 < r) (hT : 0 < T)
+  (hi : Continuous I) (ho : Continuous O)
+  (start : θ 0 = Real.pi) (finish : θ T = 0)
+
+-- Integrating the signed rate gives the net release 2H. The gross
+-- output has to carry the supplied energy as well.
+#guard_msgs (drop info) in
+#check (show (∫ t in (0:ℝ)..T, O t ^ 2) = 2*H + ∫ t in (0:ℝ)..T, I t ^ 2 from by
+  have hc : Continuous (fun t => O t ^ 2 - I t ^ 2) := (ho.pow 2).sub (hi.pow 2)
+  have he (t : ℝ) : HasDerivAt (fun s => H * Real.cos (θ s)) (O t ^ 2 - I t ^ 2) t := by
+    obtain ⟨hd, hs⟩ := hp t
+    convert hd.cos.const_mul H using 1
+    linear_combination (O t - I t) * hs
+  have eq := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => he t)
+    (hc.intervalIntegrable 0 T)
+  have hI : Continuous (fun t => I t ^ 2) := hi.pow 2
+  have hO : Continuous (fun t => O t ^ 2) := ho.pow 2
+  rw [intervalIntegral.integral_sub (hO.intervalIntegrable 0 T)
+    (hI.intervalIntegrable 0 T), start, finish, Real.cos_pi, Real.cos_zero] at eq
+  linarith)
+
+-- Multiply half the squared chord from the antipode, 1 + cos θ, by a
+-- decaying weight. Completing the square bounds the derivative by incoming
+-- power. The auxiliary positive rate r is free.
+#guard_msgs (drop info) in
+#check (show 2*r*Real.exp (-(2*(H+r))*T) ≤ ∫ t in (0:ℝ)..T, I t ^ 2 from by
+  let w := fun t => Real.exp (-(2*(H+r))*t)
+  let V := fun t => r * w t * (1 + Real.cos (θ t))
+  let D := fun t => w t * (I t ^ 2 - (I t + r * Real.sin (θ t))^2 -
+      r*(H+r)*(1+Real.cos (θ t))^2)
+  have he (t : ℝ) : HasDerivAt V (D t) t := by
+    obtain ⟨hd, hs⟩ := hp t
+    have hw := ((hasDerivAt_id' t).const_mul (-(2*(H+r)))).exp
+    unfold V D w
+    convert (hw.const_mul r).mul (hd.cos.const_add 1) using 1
+    rw [show O t = H * Real.sin (θ t) - I t by linarith]
+    linear_combination -r * (H+r) * Real.exp (-(2*(H+r))*t) *
+      Real.sin_sq_add_cos_sq (θ t)
+  have hθ : Continuous θ := continuous_iff_continuousAt.mpr fun t => (hp t).1.continuousAt
+  have hc : Continuous D := by unfold D w; fun_prop
+  have hle (t : ℝ) (ht : t ∈ Set.Icc (0:ℝ) T) : D t ≤ I t ^ 2 := by
+    have hw : w t ≤ 1 := Real.exp_le_one_iff.mpr
+      (mul_nonpos_of_nonpos_of_nonneg (by linarith) ht.1)
+    have hpos : 0 ≤ w t := (Real.exp_pos _).le
+    unfold D
+    refine le_trans (b := w t * I t ^ 2) ?_ (mul_le_of_le_one_left (sq_nonneg _) hw)
+    exact mul_le_mul_of_nonneg_left (le_trans (sub_le_self _ (by positivity))
+      (sub_le_self _ (sq_nonneg _))) hpos
+  have hI : Continuous (fun t => I t ^ 2) := hi.pow 2
+  have bound : (∫ t in (0:ℝ)..T, D t) ≤ ∫ t in (0:ℝ)..T, I t ^ 2 :=
+    intervalIntegral.integral_mono_on hT.le (hc.intervalIntegrable 0 T)
+      (hI.intervalIntegrable 0 T) hle
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => he t)
+    (hc.intervalIntegrable 0 T)] at bound
+  simp only [V, w, start, finish, Real.cos_pi, Real.cos_zero] at bound
+  linarith)
+end
+
+-- With r = 1/(2T) the lower bound is exp(−2HT−1)/T. It is
+-- strictly positive for every finite T > 0. For the ten-unit
+-- transition the outgoing integral must therefore exceed ten.
+section
+variable (H T : ℝ) (hT : 0 < T)
+#guard_msgs (drop info) in
+#check
+  let r := 1/(2*T)
+  (show 0 < r ∧ 0 < 2*r*Real.exp (-(2*(H+r))*T) ∧
+      2*r*Real.exp (-(2*(H+r))*T) = Real.exp (-(2*H)*T-1)/T from by
+    unfold r
+    refine ⟨by positivity, by positivity, ?_⟩
+    rw [show -(2*(H+1/(2*T)))*T = -(2*H)*T-1 by field_simp; ring]
+    ring)
+end
+
+/-! ## An explicit finite trajectory in the extended phase model
+
+Take a uniform angular speed v > 0 over the interval from 0 to π/v.
+The formulas extend through the endpoints so derivatives exist there.
+No switch-on or switch-off mechanism is assumed. The signed parameter
+s is −v for the incoming wave and v for the outgoing wave.
+-/
+private def sweep (v t : ℝ) := Real.pi - v*t
+private def wave (H v s t : ℝ) := (H * Real.sin (v*t) + s)/2
+private def budget (H v s : ℝ) := Real.pi * (H^2 + 2*s^2)/(8*v) + H*s/v
+
+section
+variable (H v s : ℝ) (hv : 0 < v)
+
+#guard_msgs (drop info) in
+#check (show Ports H (sweep v) (wave H v (-v)) (wave H v v) ∧
+    sweep v 0 = Real.pi ∧ sweep v (Real.pi/v) = 0 from by
+  refine ⟨?_, by simp [sweep], ?_⟩
+  · intro t
+    unfold sweep wave
+    constructor
+    · convert (((hasDerivAt_id' t).const_mul v).const_sub Real.pi) using 1
+      ring
+    · rw [Real.sin_pi_sub]
+      ring
+  · simp [sweep, mul_div_cancel₀ _ hv.ne'])
+
+#guard_msgs (drop info) in
+#check (show (∫ t in (0:ℝ)..(Real.pi/v), wave H v s t ^ 2) = budget H v s from by
+  let F := fun t => (H^2+2*s^2)/8*t - H^2/(16*v)*Real.sin (2*(v*t)) -
+      H*s/(2*v)*Real.cos (v*t)
+  have he (t : ℝ) : HasDerivAt F (wave H v s t ^ 2) t := by
+    have ht := hasDerivAt_id' t
+    have hvt := ht.const_mul v
+    unfold F wave
+    convert ((ht.const_mul ((H^2+2*s^2)/8)).sub
+      (((hvt.const_mul 2).sin).const_mul (H^2/(16*v)))).sub
+      (hvt.cos.const_mul (H*s/(2*v))) using 1
+    rw [Real.cos_two_mul_eq_one_sub]
+    field_simp
+    ring
+  have hc : Continuous (fun t => wave H v s t ^ 2) := by unfold wave; fun_prop
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => he t)
+    (hc.intervalIntegrable _ _)]
+  simp only [F, budget, mul_div_cancel₀ _ hv.ne', Real.sin_two_pi, Real.cos_pi,
+    mul_zero, Real.sin_zero, Real.cos_zero]
+  ring)
+
+-- Within uniform sweeps the least incident energy occurs at v = H/√2
+-- for H > 0. This does not optimise over general time-dependent drives.
+#guard_msgs (drop info) in
+#check (show budget H v v - budget H v (-v) = 2*H ∧
+    budget H v (-v) - H * (Real.pi * Real.sqrt 2 / 4 - 1) =
+      Real.pi * (Real.sqrt 2 * v - H)^2 / (8*v) from by
+  have hs : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  unfold budget
+  constructor
+  · field_simp
+    ring
+  · field_simp
+    ring_nf
+    rw [hs]
+    ring)
+end
+
+-- The discrete carrier bounds a net transfer. A cap on integrated
+-- outgoing power is an additional physical constraint. Under a cap of
+-- ten, the rescaled alignment example (J = 1/2, k = 4) still fits.
+-- Use H = 7/2 and v = H. The outgoing energy need not be integral.
+#guard_msgs (drop info) in
+#check
+  let H : ℝ := 7/2
+  (show 0 < budget H H (-H) ∧ budget H H H < 10 ∧
+      budget H H H - budget H H (-H) = 7 from by
+    unfold budget H
+    constructor
+    · linarith [Real.pi_gt_three]
+    constructor
+    · linarith [Real.pi_lt_four]
+    · ring)
+
 end
 end PhaseExchange
