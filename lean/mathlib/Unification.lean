@@ -332,6 +332,7 @@ import Unification.RegistrationHeat.BoostedDeficit
 import Unification.RegistrationHeat.RindlerModes
 import Unification.RegistrationHeat.BlindIsotropy
 import Unification.RegistrationHeat.HotSide
+import Unification.RegistrationHeat.InfiniteLadder
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw

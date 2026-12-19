@@ -107,7 +107,7 @@ A language model arrives with the textbook picture as its default and falls back
 | Premise | Modules and docs |
 | --- | --- |
 | 1 | `LerayRegistration`, `EmergentNavierStokes`, `ThermalTime`, `ModularTime`, `RegistrationHeat/ModularFlow` (a record's time is the flow its own state defines); [EMERGENT_NAVIER_STOKES.md](EMERGENT_NAVIER_STOKES.md), [THERMAL_TIME.md](THERMAL_TIME.md) |
-| 3, 4 | `PrimeOrbitStates`, `HilbertHydrodynamics/OrbitSector`, `PrimeBathArrow`, `BlowupHandover` |
+| 3, 4 | `PrimeOrbitStates`, `HilbertHydrodynamics/OrbitSector`, `PrimeBathArrow`, `BlowupHandover`, `RegistrationHeat/InfiniteLadder` (a mode's whole ladder, diagonal states: `every_frame`, one untruncated mode carries every rest frame's boost charge; `entropy_le_log`, its entropy is logarithmic in its energy); [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §AM |
 | 5 | `QuantumClassicalCrossover`, `TimeFromReversibleWhole` |
 | 1, 6 | `RegistrationCore` (`two_clocks`), `RegistrationCoreKinematics`, `RegistrationCoreSchwarzschild`; [REGISTRATION_CORE.md](REGISTRATION_CORE.md), [REGISTRATION_GR.md](REGISTRATION_GR.md) |
 | 6 | `RegistrationHeat/LostCapacity` (READING: a horizon's entropy is the registrations the outside can no longer make, a supremum over the outside's possible records; `lostCapacity_eq`, `quantumCapacity_eq`, `quantum_not_attained`, `capacity_heat_law`, `capacity_of_stream`, `einstein_of_capacity_links`); [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §AC |

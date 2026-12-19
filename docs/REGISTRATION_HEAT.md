@@ -4073,7 +4073,7 @@ In the field equation the term is `δS_crossing`, which enters where Z has `δS_
 | `entry_norm_le_one`, `charge_bound` | `|Re tr(σ K)| ≤ Σ ‖K_ji‖` for every state of a finite sector. | THEOREM |
 | `finite_charge_forces_vacuum` | If finite changes `σ_u` of a finite matter sector realise `Δ⟨K⟩ = coef (T_ab u^a u^b + X)` in every rest frame, then `T_ab ∝ g_ab`. | THEOREM (OBSTRUCTION at the finite rung) |
 
-The finite statement is the proposal in its exact form, and it is a sign as well as a balance: locking energy into matter inside a ball whose links are maximally entangled can only move entanglement out of the cut links into the matter, and the matter's modular energy rises by at least the entropy it takes. The finite route meets the same wall as the first-order one, from the other side: in every rest frame the stress term grows without bound along boosted frames, and a finite matter sector's charge is bounded. For the finite route to give Einstein's equation the matter modes must be infinite-dimensional (premise 4; the oscillators are infinite-dimensional), and the relative-entropy term `D(σ_M ‖ ρ_M)` must be small against the entropy moved. NOT SHOWN.
+The finite statement is the proposal in its exact form, and it is a sign as well as a balance: locking energy into matter inside a ball whose links are maximally entangled can only move entanglement out of the cut links into the matter, and the matter's modular energy rises by at least the entropy it takes. The finite route meets the same wall as the first-order one, from the other side: in every rest frame the stress term grows without bound along boosted frames, and a finite matter sector's charge is bounded. For the finite route to give Einstein's equation the matter modes must be infinite-dimensional (premise 4; the oscillators are infinite-dimensional), and the relative-entropy term `D(σ_M ‖ ρ_M)` must be small against the entropy moved. Section AM builds the first for diagonal states (one untruncated mode carries every frame) and shows the second fails for any fixed number of modes (`D/Q → 1`).
 
 ### (f) Witness (step 4)
 
@@ -4100,7 +4100,7 @@ None new. `ReversibleInside` is a class of variations. The theorems use Z's `Exa
 * `Equilibrium` for variations that change the matter's spectrum: in the graph reading, the crossing balance `E · (link gain) = −δS_crossing` (d).
 * The identification of the graph reading's link gain with whole-link moves of the state reading, and the agreement of the finite matter change with Z's first-order `δS_matter` (the relative-entropy term) (c).
 * Quantum subadditivity (`I ≥ 0`) and the first-order stationarity of `I` at a product for variations that are not reversible inside the region; standard, not in the library.
-* The infinite-dimensional case, where `finite_charge_forces_vacuum` no longer applies (e).
+* The infinite-dimensional case, where `finite_charge_forces_vacuum` no longer applies (e). BUILT for states diagonal in the ladder basis in section AM: one untruncated mode carries every rest frame's charge (`InfiniteLadder.every_frame`, `ladder_carries_dust`); the wall reappears on the link side (`curvature_vacuum_finite_links`) and as the remainder (`remainder_ratio_tendsto`). Non-diagonal states and the operator algebra: NOT SHOWN.
 * The fixed-volume deficit from a fixed set of sites (g).
 
 ### Referee objections (AD)
@@ -4430,7 +4430,7 @@ Lean: `RegistrationHeat/UnboundedModes.lean`. Rung: finite matter sectors along 
 | `restFrame_coord_le`, `restFrame_quad_le` | In a rest frame every component is at most `u⁰`, so `|T_ab u^a u^b| ≤ (u⁰)² Σ_ab |T_ab|`. | THEOREM |
 | `carries_frames` | If `coef (γ² Σ|T_ab| + |X|) ≤ u (N/2) θ(S)`, every rest frame with `u⁰ ≤ γ` and `T(u,u) + X ≥ 0` has a state of the prime cut whose boost charge moves by exactly `coef (T(u,u) + X)`. | THEOREM |
 
-What "every rest frame" needs. Z's probes (`boostProbe` at parameter `k`) have `u⁰ = (k² + 1)/2k`, so the charge they ask grows as `k²` and a member carries probes up to `k` once `N ≳ coef k² Σ|T_ab| / (2u θ(S))`. No finite member carries all of them unless `T ∝ g` (AD's `finite_charge_forces_vacuum`, restated as `whole_link_finite_vacuum`). So every rest frame needs `N = ∞` or `S` infinite, which is the infinite object of (d); for every finite set of frames, and for every bounded boost, a finite member suffices. The negative direction is not needed: in the whole-link class the matter can only take modular energy in (`energy_condition` below), so `T(u,u) + X ≥ 0` is required anyway.
+What "every rest frame" needs. Z's probes (`boostProbe` at parameter `k`) have `u⁰ = (k² + 1)/2k`, so the charge they ask grows as `k²` and a member carries probes up to `k` once `N ≳ coef k² Σ|T_ab| / (2u θ(S))`. No finite member carries all of them unless `T ∝ g` (AD's `finite_charge_forces_vacuum`, restated as `whole_link_finite_vacuum`). So every rest frame needs `N = ∞` or `S` infinite, which is the infinite object of (d); for every finite set of frames, and for every bounded boost, a finite member suffices. Section AM builds the infinite object for states diagonal in the ladder basis: one untruncated mode carries every rest frame (`InfiniteLadder.every_frame`). The negative direction is not needed: in the whole-link class the matter can only take modular energy in (`energy_condition` below), so `T(u,u) + X ≥ 0` is required anyway.
 
 ### (b) The whole-link equation with its remainder (step 2)
 
@@ -4492,7 +4492,7 @@ Neither reading is derived here. Section AL derives the unit from `BallModularEn
 | Product → product reversible changes of the ball | CLASS OF CHANGES (fields of `WholeLinkBall`). Correlated intermediate states (AD's `witness_half_swap`) are not covered. |
 | Uniform links, link sector starting maximally mixed | Fields of `WholeLinkBall` (as in Z). |
 | `Equilibrium` | **Replaced** by `whole_link_equation` + `einstein_remainder`: a theorem with remainder `D`. |
-| `D → 0` | THEOREM on the hot side (AL: `hot_side_room`, `D ≤ rQ`; with whole links `hot_side_whole_links`, `D = Q − Ek ≤ rQ + E`) and for many systems at any `β` (`many_systems`); false for one prime system on the cold side (`prime_cold_obstruction`, `two_pi_third`). A small ball's matter is on the hot side; the hot side and whole links meet only in a window of ball sizes, open iff the first-fold ball holds `≥ K ln 2` quanta `ε₀` (`window_quanta`). |
+| `D → 0` | THEOREM on the hot side (AL: `hot_side_room`, `D ≤ rQ`; with whole links `hot_side_whole_links`, `D = Q − Ek ≤ rQ + E`) and for many systems at any `β` (`many_systems`); false for one prime system on the cold side (`prime_cold_obstruction`, `two_pi_third`). A small ball's matter is on the hot side; the hot side and whole links meet only in a window of ball sizes, open iff the first-fold ball holds `≥ K ln 2` quanta `ε₀` (`window_quanta`). Section AM: false in every frame at once for any fixed number of untruncated modes (`D/Q → 1`), and at fixed `Q` true as the number of modes grows (`many_modes`). |
 
 ### Named hypotheses (AH)
 
@@ -4503,7 +4503,7 @@ Neither reading is derived here. Section AL derives the unit from `BallModularEn
 * `SectorIsArea` from the exchange model (the link sector's marginal against the links the boundary cuts).
 * ~~A matter sector in which the remainder vanishes: many independent prime systems with `k/M → 0`, or the matter at `β ≤ 1`; the heat capacity of the prime cuts at `β ≤ 1` growing with `N` and `S`.~~ Done in AL (`many_systems`, `hot_side_room`, `varE_cut_ge`).
 * ~~The unit `u` (READING A against READING B).~~ Done in AL: `u` is fixed by `BallModularEnergy`; the two readings are two ball sizes (`ball_unit`, `hot_iff_small`).
-* The infinite object as an operator algebra; its modular flow.
+* The infinite object as an operator algebra; its modular flow. (Its diagonal states are built in section AM; there, with this section's ball, a finite link sector forces `G + λg ∝ g` under `SectorIsArea` and `LinkDeficit τ`, `InfiniteLadder.WholeLinkBall.curvature_vacuum_finite_links`, so the hypotheses of `einstein_of_uniform_remainder` leave vacuum on both sides.)
 * Changes that pass through correlated states of the two sectors.
 
 ### Referee objections (AH)
@@ -4680,7 +4680,7 @@ The bound `B_max` grows linearly in the truncation level `N` and in the summed f
 ### Mismatches, stated exactly
 
 1. **This piece and section Z's ball.** The boost charge constructed here is that of a Rindler wedge (a planar horizon with surface gravity `κ`). Z's `BallModularEnergy` (Casini–Huerta–Myers) concerns a ball, whose modular flow is a conformal boost. For the two to be one piece, the ball's cut needs the same continuation for the patterns of a ball (the conformal map from the wedge to the ball's causal diamond), and then `BallModularEnergy` is the statement that the ball's charge is the conformal-Killing energy. NOT SHOWN here; `ModeBall` uses the wedge's charge and keeps `BallModularEnergy` as Z's named hypothesis.
-2. **This piece and section AD at the finite rung.** With `ModularIsBoost` now a theorem for the truncated family, AD's obstruction applies to it (`finite_charge_vacuum`). The two are compatible only on the untruncated ladder, where `B_max → ∞` as `N → ∞`; that is the case not shown below.
+2. **This piece and section AD at the finite rung.** With `ModularIsBoost` now a theorem for the truncated family, AD's obstruction applies to it (`finite_charge_vacuum`). The two are compatible only on the untruncated ladder, where `B_max → ∞` as `N → ∞`. Section AM builds that ladder for diagonal states: the weights, `ModularIsBoost` in diagonal form (`InfiniteLadder.wedge_modular`) and the first law hold on the whole ladder, and the truncations converge (`cut_entropy_tendsto`, `cut_boost_tendsto`).
 3. **This piece and section T's report.** T said `ModularIsBoost` was not statable for the programme's horizon models because none carried a state on the cut with a boost charge. The cut of wedge modes is such a model; the capped Schwarzschild record and the counted records of D‴–D¹⁷ still are not, and nothing here connects their counts to this state.
 
 ### Named hypotheses (AJ)
@@ -4689,7 +4689,7 @@ None new. Inputs (ii) and (iii) are READINGS of premise 19, (iii) with the COMPA
 
 ### NOT SHOWN (AJ)
 
-* **The untruncated mode.** The weights are summable on the whole ladder (`Unruh.hasSum_schmidt`, and `continued_reduced` holds there entry by entry), but `DensityMatrix` is finite-dimensional. A `DensityMatrix` on `ℕ` (or on `Levels J ℕ`) needs a positive trace-class operator on `ℓ²` of trace one, its logarithm as an unbounded self-adjoint operator (the boost charge `n̂` is unbounded), and the KMS condition on a dense domain. The truncation's renormalisation `Σ_{n ≤ N} qⁿ → 1/(1 − q)` converges; nothing here takes the operator limit.
+* **The untruncated mode.** (Diagonal form BUILT in section AM: `InfiniteLadder.wedgeState`, `wedge_modular`, `first_law`, and the truncations converge. What follows remains NOT SHOWN.) The weights are summable on the whole ladder (`Unruh.hasSum_schmidt`, and `continued_reduced` holds there entry by entry), but `DensityMatrix` is finite-dimensional. A `DensityMatrix` on `ℕ` (or on `Levels J ℕ`) needs a positive trace-class operator on `ℓ²` of trace one, its logarithm as an unbounded self-adjoint operator (the boost charge `n̂` is unbounded), and the KMS condition on a dense domain. The truncation's renormalisation `Σ_{n ≤ N} qⁿ → 1/(1 − q)` converges; nothing here takes the operator limit.
 * **A field's worth of modes.** Infinitely many modes, `ω` running over a continuum, give a type III algebra with no density matrix (`ModularTime`); section T's infinite-dimensional list (Tomita–Takesaki, Araki relative entropy) applies.
 * **A general horizon.** Only the Rindler wedge's continuation `x ↦ −x` is formalised. A Schwarzschild or de Sitter horizon needs its own continuation through the horizon (Kruskal or the static patch), with `κ` its surface gravity.
 * **The field step.** That the lowering operators of a field's continued mode are `a_R − t a_L†` and `a_L − t a_R†` (Unruh 1976) is COMPARISON, not formalised.
@@ -4959,6 +4959,100 @@ Checks against AK: at `u = e₀`, `gauss_scalar` is `G(e₀, e₀) = ½ R[h]` (`
 1. **"Gauss's equation is assumed"** (referee). Yes: `sliceScalar` is defined as the trace of the restricted curvature, which is the slice's own scalar curvature by Gauss's equation when its second fundamental form vanishes at the point. What is proved is the algebra that turns it into `2G(u, u)`, the only place the spacetime's matter enters the deficit.
 2. **"The second-order model is not a metric"** (referee). It is the 2-jet of one in normal coordinates; the statement is about order `ℓ⁴`, where only the 2-jet enters, and that is the order of Jacobson's argument. The window theorems carry the explicit `ℓ⁶` remainder of the model; a real metric's remainder at that order is NOT SHOWN.
 3. *My view.* The window form is the honest content: Einstein's equation, the whole tensor with matter, from the counts of links crossing small spheres in ten frames, to a tolerance set by the area per link and the curvature. The exactness of Z's form is a statement about all boosts at once, and both of its walls (finite charge, finite ball) are walls of that statement, not of the link picture.
+## AM. The untruncated ladder: one object for every rest frame
+
+Lean: `RegistrationHeat/InfiniteLadder.lean`. Rung: states diagonal in the ladder basis on a countable set of levels, no truncation (`ℕ` for one mode, `Modes m` for `m` modes). For these, entropy, relative entropy, the Gibbs state, the first law and `ModularIsBoost` are statements about series. Non-diagonal states and the operator algebra are not built. It uses section AJ's `continued_rindler`, `WedgeModes.truncWeight`, `cutState`, `modular`; section AH's `WholeLinkBall`, `restFrame_quad_le`; section AD's `finite_charge_forces_vacuum`; section Z's probes.
+
+**Verdict, plain words first.** The infinite rung removes AD's wall on the matter side and finds it standing in two other places. (1) One untruncated mode is one object that carries the boost charge of every rest frame at once: for every `Q ≥ 0` a state of finite entropy and energy moves modular energy exactly `Q` (`target_spec`), so dust, which no finite sector can carry, is carried (`every_frame`, `ladder_carries_dust`). (2) The remainder is not small, and the brief's expectation that it grows like `log Q` is inverted: `D = Q − ΔS`, and it is the entropy taken, `ΔS`, that grows like `log Q`. One mode holds at most `log(2 + ⟨n⟩) + 1` nats at mean level `⟨n⟩` (`entropy_le_log`), so every state that moves `Q` has `D ≥ Q − log(2 + n̄ + Q/x) − 1` (`remainder_ge`) and `D/Q → 1` (`remainder_ratio_tendsto`). The same holds for any fixed number `m` of modes (`entropy_le_log_modes`: `S ≤ m log(2 + ⟨N⟩/m) + m`). In the whole-link ball the links lost are `E k = ΔS`, so they grow like the logarithm of `T(u,u)` while `T(u,u)` grows as `(u⁰)²`; a symmetric form that grows at most linearly in `u⁰` is a multiple of `g` (`symm_eq_smul_of_restFrame_linear`), and the ball's geometry is `G + λg ∝ g` whatever `T` is (`one_mode_curvature_vacuum`, `modes_curvature_vacuum`). (3) The link sector of AH's ball is finite, and the balance `ΔS_links + ΔS_matter = 0` caps the links lost at `S(ρ_L)/E` in every frame, whatever the matter. So, with `SectorIsArea` and `LinkDeficit τ`, `G + λg ∝ g` for every whole-link ball with a finite link sector, AH's included (`curvature_vacuum_finite_links`), and an exact Einstein equation then forces `T ∝ g` (`stress_vacuum_finite_links`). AD's statement was: a finite matter sector forces `T ∝ g`. This section's: a finite link sector forces `G + λg ∝ g`, and so does a matter sector of finitely many modes, untruncated or not.
+
+### (a) The object (step 1)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `LadderState`, `entropy`, `energy`, `relEnt` | Weights `p ≥ 0` with `HasSum p 1` on any index type; `S = Σ η(p)`, `⟨H⟩ = Σ pH`, `D(σ‖ρ) = Σ σ(log σ − log ρ)` as series; `FiniteEntropy`, `FiniteEnergy` say the series converge. | DEFINITION |
+| `relEnt_nonneg`, `relEnt_eq_zero_iff` | For a faithful reference and a convergent series, `D ≥ 0`, with equality exactly when `σ = ρ` (Gibbs' inequality for series, from `log x ≤ x − 1` term by term). | THEOREM |
+| `gibbs`, `neg_log_gibbs` | Wherever `Z(β) = Σ e^{−βH}` converges, the Gibbs state on the whole ladder, with `−log p_β = βH + log Z` on every level. | THEOREM |
+| `relEnt_gibbs`, `entropy_le_gibbs`, `gibbs_entropy` | For every state of finite entropy and energy, `D(σ‖ρ_β) = −S(σ) + β⟨H⟩_σ + log Z`; `S(σ) ≤ β⟨H⟩_σ + log Z`; `S(ρ_β) = β⟨H⟩_β + log Z`. | THEOREM |
+| `geom`, `geom_energy`, `geom_entropy`, `geom_variance` | One mode, weights `(1 − q) qⁿ`: `⟨n⟩ = n̄ = q/(1 − q)`, `S = (n̄ + 1) log(n̄ + 1) − n̄ log n̄`, variance `n̄(n̄ + 1)`. | THEOREM |
+| `gibbs_linear_p`, `partition_linear` | The Gibbs state of `c n` at `β` is `geom (e^{−βc})`, `Z = 1/(1 − e^{−βc})`. | THEOREM |
+
+### (b) The first law and `ModularIsBoost` on the whole ladder (step 2)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `first_law` | `ΔS = β Δ⟨H⟩ − D(σ ‖ ρ_β)`, exact, for every state of finite entropy and energy, the reference the Gibbs state of finite energy. | THEOREM |
+| `wedgeState_p`, `wedgeState_continued` | The Gibbs state of the boost charge `B(n) = (ħω/κ) n` at `β = 2π/ħ`, untruncated, has weight `(1 − q) qⁿ`, `q = e^{−2πω/κ}`, on every level: AJ's `ψ(n, n)²` for every normalised continued pair. | THEOREM |
+| `wedge_modular` | **`ModularIsBoost` in diagonal form on the whole ladder**: `−log p(n) = (2π/ħ) B(n) + log Z`, `Z = 1/(1 − e^{−2πω/κ})`. | THEOREM |
+| `tendsto_truncZ`, `tendsto_truncWeight`, `tendsto_truncMean`, `tendsto_truncEntropy` | The truncation at level `N`: `Z_N → 1/(1 − q)`, each weight `→ (1 − q) qⁿ`, mean `→ n̄`, entropy `→ (n̄ + 1) log(n̄ + 1) − n̄ log n̄`. | THEOREM |
+| `truncWeight_unit`, `cut_weight_tendsto`, `cut_entropy_tendsto`, `cut_boost_tendsto` | For AJ's one-mode family (`WedgeModes Unit`): the library's `truncWeight` is `q^c/Z_N`; the weights, the von Neumann entropy of `cutState N` and its boost charge under `modular N` converge to the ladder's. | THEOREM |
+
+The relation to the library's finite structure, stated exactly: `WedgeModes.modular N` is `ModularIsBoost` for `cutState N`, a `DensityMatrix` on levels `0..N`; `wedge_modular` is the same identity, level by level, for the ladder state, with `log Z_N` replaced by `log Z`; the truncated quantities converge to the ladder's. For `J` modes with different frequencies the ladder state `gibbs` exists wherever `Z` converges and `neg_log_gibbs` holds, but the convergence of `cutState N` on `Levels J N` to it is shown only for one mode.
+
+### (c) The charge is unbounded, in one object (step 3)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `target_spec` | One mode, reference `geom q`, `x = −log q` the modular energy per quantum. For every `Q ≥ 0` the hotter geometric state with mean level `n̄ + Q/x` has finite entropy and energy, moves modular energy **exactly `Q`**, and has `0 ≤ D ≤ Q`, `D = Q − (S_B(n̄ + Q/x) − S_B(n̄))`, `S_B(t) = (t + 1) log(t + 1) − t log t`. | THEOREM |
+| `target_remainder_le` | `D ≤ Q²/C`, `C = x² n̄(n̄ + 1)` the heat capacity in nats. | THEOREM |
+| `every_frame` | For any symmetric `T`, `X`, `coef > 0` with `T(u,u) + X ≥ 0` in every rest frame: one family of states of **one fixed untruncated mode**, one per rest frame, each of finite entropy and energy, moves the boost charge by exactly `coef (T(u,u) + X)`. | THEOREM |
+| `dust`, `dust_not_vacuum`, `ladder_carries_dust` | Dust `T = ρ δ₀δ₀`, `ρ > 0`, is not a multiple of `g`; it is carried in every rest frame by the ladder, and by no family of states of any finite sector with any charge (AD's `finite_charge_forces_vacuum`). | THEOREM |
+
+So AD's `finite_charge_forces_vacuum` has no analogue on the ladder: the matter side of the finite-rung wall is gone.
+
+### (d) The remainder (step 4)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `entropy_le_log` | Every state of one mode with finite entropy and mean level `t` has `S ≤ log(2 + t) + 1` (variational bound at `q' = (t + 1)/(t + 2)`). | THEOREM |
+| `remainder_ge` | Every state of one mode moving modular energy `Q` has **`D ≥ Q − log(2 + n̄ + Q/x) − 1`**. | THEOREM |
+| `log_ratio_tendsto`, `remainder_ratio_tendsto` | Along the hotter states, **`D/Q → 1`** as `Q → ∞`. | THEOREM |
+| `LadderState.prod`, `entropy_prod`, `hasSum_energy_prod`, `hasSum_relTerm_prod` | Independent ladders: entropy, energy and relative entropy add. | THEOREM |
+| `Modes`, `geomPow`, `entropy_le_log_modes` | `m ≥ 1` modes: every state of total mean level `t` has `S ≤ m log(2 + t/m) + m`. | THEOREM |
+| `relEnt_pow`, `many_modes` | `D(σ^{⊗m} ‖ ρ^{⊗m}) = m D(σ‖ρ)`; `m` modes each taking `Q/m` move exactly `Q` with `D ≤ Q²/(m C)`. | THEOREM |
+| `remainder_ge_modes` | Every state of `m` modes moving `Q` against `m` geometric modes has `D ≥ Q − m log(2 + ⟨N⟩/m) − m`. | THEOREM |
+
+What this says against the brief. For Gibbs-to-Gibbs moves on one mode the remainder does not grow like `log Q`; the entropy taken does. `D = Q − ΔS` with `ΔS ≤ log(2 + n̄ + Q/x) + 1`, so `sup_u D_u = ∞` over rest frames whenever `T` is not vacuum (a `T` not proportional to `g` has `T(u,u)` unbounded on rest frames, Z's `symm_eq_smul_of_restFrame_bounded`), and `einstein_of_uniform_remainder` does not apply. Einstein-with-remainder then says: in each frame the time–time equation holds to within `(τ + 4ħG D_u)/coef` (`LadderLinkBall.einstein_remainder`), and the relative error `D_u/Q_u` tends to `1`, not `0`, along boosts. For `m` modes the same holds at fixed `m` (`remainder_ge_modes`: `D ≥ Q − m log(2 + ⟨N⟩/m) − m`); at fixed `Q` the remainder vanishes as `m → ∞` (`D ≤ Q²/(mC)`). A small remainder in every rest frame needs the number of modes sharing the charge to grow with the boost, `m ≫ Q_u/C ∝ (u⁰)²`.
+
+### (e) The whole-link ball with ladder matter, and the two walls
+
+`LadderLinkBall`: AH's `WholeLinkBall` with the matter an untruncated ladder whose reference is the Gibbs state of its boost charge at `β = 2π/ħ`, the link sector finite and starting uniform, and in each rest frame a reversible change that keeps the ladder basis (a bijection of the joint levels) from `uniform ⊗ ρ` to `σ_L ⊗ σ_u`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `balance`, `matter_first_law`, `signs` | `ΔS_links + ΔS_matter = 0` exactly (entropy adds over the product and is unchanged by the bijection); `ΔS_matter = (2π/ħ) Δ⟨B⟩ − D`; `ΔS_links ≤ 0 ≤ ΔS_matter`. | THEOREM |
+| `whole_link_equation`, `einstein_remainder` | AH's equation and remainder with the matter untruncated: `E k = (2π/ħ) Δ⟨B⟩ − D`; `|(G + λg)(u,u) − 8πG(T(u,u) + X)| ≤ (τ + 4ħG D)/coef`. | THEOREM under `SectorIsArea` (and `LinkDeficit τ`, `BallModularEnergy`) |
+| `symm_eq_smul_of_restFrame_linear`, `restFrame_time_ge_one` | A symmetric form with `|M(u,u)| ≤ A + B u⁰` in every rest frame is `−M₀₀ g`; `u⁰ ≥ 1`. | THEOREM |
+| `curvature_vacuum_of_log`, `stress_vacuum_of_log` | If `ΔS_matter ≤ C₀ + C₁ log(a₀ + b₀ Δ⟨B⟩)` in every rest frame, `G + λg ∝ g`; with an exact Einstein equation, `T ∝ g`. | THEOREM under `SectorIsArea`, `LinkDeficit τ`, `BallModularEnergy` |
+| `one_mode_curvature_vacuum`, `modes_curvature_vacuum` | One untruncated mode, or `m` of them: `G + λg ∝ g`. | THEOREM under the same |
+| `links_lost_le`, `curvature_vacuum_finite_links`, `stress_vacuum_finite_links` | A finite link sector: `0 ≤ E k_u ≤ log|A|` in every frame; `G + λg ∝ g` whatever the matter; with an exact Einstein equation, `T ∝ g`. | THEOREM under `SectorIsArea`, `LinkDeficit τ` |
+| `WholeLinkBall.curvature_vacuum_finite_links`, `WholeLinkBall.stress_vacuum_finite_links` | The same for AH's `WholeLinkBall`: `E k_u ≤ S(ρ_L)`, so `G + λg ∝ g`; with the conclusion of `einstein_of_uniform_remainder`, `T ∝ g`. | THEOREM under `SectorIsArea`, `LinkDeficit τ` |
+
+The pieces, each in its own terms, and what compatibility needs.
+
+1. **The matter (the ladder).** The boost charge it takes in a frame is `Q_u = (2π/ħ) coef (T(u,u) + X)`, of order `(u⁰)²`; one untruncated mode supplies it for every frame. The entanglement it takes, `ΔS_u`, is at most logarithmic in `Q_u` for any fixed number of modes.
+2. **The links (the ball's cut).** Under `SectorIsArea` the links lost are `E k_u = ΔS_links`, and the balance makes this `ΔS_matter`. A link sector that starts in `ρ_L` can lose at most `S(ρ_L)`: for `n` maximally entangled links, all `n` of them.
+3. **The deficit (`LinkDeficit τ`).** `a k_u ≈ coef (G + λg)(u,u)`, one `coef` for every frame.
+
+Pieces 1 and 3 agree, `E k_u ≈ Q_u`, only where `D_u ≪ Q_u`; pieces 2 and 3 agree only where `coef (G + λg)(u,u) ≤ a S(ρ_L)/E + τ`. For every rest frame at once, compatibility needs both: a link sector whose capacity grows with the boost (or a ball whose `coef` is chosen frame by frame, which `LinkDeficit τ` with one `coef` does not allow; Jacobson's first-order argument scales each frame's variation separately), and a matter sector whose entropy grows linearly in its charge, `ΔS_u ≈ Q_u`, so that `D_u/Q_u → 0`. A fixed number of untruncated modes has the first property of the matter (charge) and not the second (entropy). A density of levels that grows as `e^{βE}` at the reference `β` has entropy linear in energy at that temperature; READING, not shown: for the prime oscillators that is the transition `β = 1` (section AH (d), READING B), where `ln Z` diverges.
+
+### Named hypotheses (AM)
+
+None new. `SectorIsArea`, `LinkDeficit τ` and `BallModularEnergy` are AH's, restated on `LadderLinkBall`. The class of changes (bijections of the joint levels, product to product) is a field of `LadderLinkBall`; it is the diagonal form of AH's reversible change.
+
+### NOT SHOWN (AM)
+
+* Non-diagonal states of the ladder: coherences between levels, trace-class operators on `ℓ²`, the modular operator as an unbounded operator, KMS on a dense domain. Every result here is about weights.
+* The operator algebra of the untruncated mode and its type; Araki's relative entropy.
+* A field's worth of modes (`m → ∞` with the frequencies running over a continuum), where `m ≫ Q_u/C` could hold in every frame; and with it a link sector of unbounded capacity.
+* The prime system's infinite product on the hot side (`β ≤ 1`), where `Z` diverges and no Gibbs ladder state exists.
+* The convergence of the library's `cutState N` on `Levels J N` to the ladder for more than one mode.
+* An inhabitant of `LadderLinkBall` satisfying `SectorIsArea`, `LinkDeficit τ` and `BallModularEnergy` together.
+
+### Referee objections (AM)
+
+1. **Jacobson's argument is first order; `D` is second order** (referee). In each frame separately, yes (`target_remainder_le`: `D ≤ Q²/C`). The statement here is about all frames with one ball: `Q_u` grows as `(u⁰)²` and `D_u/Q_u → 1` for any fixed number of modes. Jacobson's limit takes the ball size to zero frame by frame; `LinkDeficit τ` with one `coef` does not.
+2. **The link-side wall is an artefact of a finite link sector** (referee). It is a statement about any link sector that starts in a state of finite entropy: the links lost cannot exceed `S(ρ_L)/E`. A ball's cut has finitely many links.
+3. *My view.* The infinite rung settles the charge question AD left and replaces it by an entropy question: the matter must take entropy in proportion to the modular energy it takes, which is what a heat bath at the reference temperature does and a finite number of modes does not. Both walls are the same requirement seen from the two sides of the balance.
 
 ## E. One law
 
@@ -5032,4 +5126,5 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * AG: a realisation of the equality cases (a horizon whose links are maximally entangled, or whose crossings are in the cut's own state); the identification of X's alignment record with P's forced record (`hjoin`); one object carrying both the classical inflow and the quantum link state; a model in which a record away from a one-way cut has its count rate computed from the exchange's energy without the field equation; the reference state for infinite-dimensional link ends.
 * AK: ~~the link deficit in a boosted frame of the Einstein static universe~~ (done in AN); the lapse equation and the trace-free equation from the counts or the links for curved `h`; a static interior with `ρ > 0` (constant-density Schwarzschild) on the link route.
 * AN: the remainder beyond second order for a real slice (normal coordinates, a surface measure); which slice a link count sees (§AN(e)); `SecondOrderCounted` outside the window, or a reason the exchange supplies it there; the window theorem for a finite matter sector that realises `BallModularEnergy` in the ten probe frames (a witness).
-* AJ: the untruncated wedge mode as an operator state on `ℓ²`; a ball's patterns (conformal map from the wedge), to meet Z's `BallModularEnergy`; the continuation through a Schwarzschild or de Sitter horizon.
+* AJ: the untruncated wedge mode as an operator state on `ℓ²` (its diagonal form is built in AM); a ball's patterns (conformal map from the wedge), to meet Z's `BallModularEnergy`; the continuation through a Schwarzschild or de Sitter horizon.
+* AM: the two walls of the whole-link route, a link sector of finite capacity and a matter sector of finitely many modes; a field's worth of modes sharing the charge (`m ≫ Q_u/C` in every frame), or the matter at the transition `β = 1`; the ball's `coef` chosen frame by frame.
