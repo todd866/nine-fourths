@@ -2896,16 +2896,16 @@ The area statement is untouched. COMPARISON: Jacobson (2015, entanglement equili
 
 **Can `ModularIsBoost` be derived for the programme's own horizon models?** NOT SHOWN, and not statable as they stand: the capped Schwarzschild record (`RegistrationCoreSchwarzschild`), the accelerated clock (`RegistrationCoreKinematics`) and the horizon records of D‴–D¹⁷ carry counts, not a quantum state on the horizon's cut, so there is no `ρ` whose `−ln ρ` could be compared with a boost charge. The quantum horizon cuts of A6–A8 (`QuantumHorizonCut`, `EntangledHorizonStretch`) carry states but no boost generator. The exchange model of section P is not on `origin/main`. What a derivation needs: a state of the horizon's cut, faithful, together with the boost charge `B` of what the cut exchanges, and the normalisation `2π` (the imaginary boost angle at which the cut returns to itself).
 
-**The premise the owner would have to state** (in the programme's vocabulary): *A horizon's record keeps time by its own state and by nothing else, and one period of that time is one full turn, `2π`, of boost angle.*
+**The premise the owner would have to state** (in the programme's vocabulary): *A horizon's record keeps time by its own state and by nothing else, and one period of that time is one full turn, `2π`, of boost angle.* Section AJ: not needed as a premise for patterns that continue through the horizon; for them it is a theorem from premise 19 (`kms_boost_angle_iff`).
 
 ### Named hypotheses (T)
 
-`ModularIsBoost` (c); `ModularLedger.ticks_are_entropy` and `ModularLedger.charge_is_boost` (e). `FluxIsBoostEnergy` (D″) is used unchanged.
+`ModularIsBoost` (c); `ModularLedger.ticks_are_entropy` and `ModularLedger.charge_is_boost` (e). `FluxIsBoostEnergy` (D″) is used unchanged. Section AJ: `ModularIsBoost` is a theorem (`RindlerModes.WedgeModes.modular`) for the cut's state of finitely many patterns that continue through the horizon, truncated at a finite level; it is still assumed for every other state, in particular for the horizon records of D‴–D¹⁷ and for a ball's matter sector beyond a wedge.
 
 ### NOT SHOWN (T)
 
-* The `2π` from the substrate: it sits in `ModularIsBoost`.
-* `ModularIsBoost` for any of the programme's horizon models (none carries a state on the cut with a boost charge).
+* The `2π` from the substrate: it sits in `ModularIsBoost`. Section AJ derives it for wedge modes: two half-turns of the continuation through the horizon (`full_turn_two_half_turns`).
+* `ModularIsBoost` for the programme's counted horizon models (none carries a state on the cut with a boost charge). Section AJ constructs it for the cut of wedge modes (`WedgeModes.modular`).
 * The infinite-dimensional case. Needed: the von Neumann algebra of the cut's modes with a cyclic and separating state, its modular operator `Δ` (Tomita–Takesaki) in place of `ρ`, KMS at `β = 1` (Takesaki's theorem), Araki's relative entropy in place of `D`, and the first law in the form `D(σ ‖ ω) = δ⟨−ln Δ⟩ − δS` where only differences are finite (for a type III algebra `S` itself is infinite and `K` is not in the algebra). The finite theorems here are its finite-cut instance only.
 * That the change of the horizon record's state is linear in the matter crossing (used only to read the second-order deficit as second order in the stress).
 * `Absorbers.ledger` in the modular form.
@@ -3758,7 +3758,7 @@ Gravity, Einstein's equation and the area law hold under both; what is chosen is
 
 ### Named hypotheses (Z)
 
-`ModularIsBoost` (section T, a field of `ExchangeBall`); `ExactLinkDeficit` or `LinkDeficit τ`; `BallModularEnergy`; `Equilibrium`. The link state (pure pairs, uniform `E`) is the model's input, given as fields of `ExchangeBall`, not a hypothesis about nature beyond the choice of the exchange state.
+`ModularIsBoost` (section T, a field of `ExchangeBall`); `ExactLinkDeficit` or `LinkDeficit τ`; `BallModularEnergy`; `Equilibrium`. Section AJ discharges `ModularIsBoost` when the matter sector is a family of wedge modes (`RindlerModes.ModeBall`). The link state (pure pairs, uniform `E`) is the model's input, given as fields of `ExchangeBall`, not a hypothesis about nature beyond the choice of the exchange state.
 
 ### NOT SHOWN (Z)
 
@@ -4258,7 +4258,7 @@ The four-dimensional spacetime of constant curvature `κ` (de Sitter, Minkowski,
 | `einstein_restFrame` | **`G_ab u^a u^b = 3κ` in every rest frame `u`**. | THEOREM |
 | `jetWitness_jet` | `φ = −(κ/4)η(x,x)` is a smooth factor with that jet. | THEOREM |
 
-Rung reached: the curvature at the centre from the 2-jet of the maximally symmetric metric in its conformally flat form. The static metric `−dt² + h_K` (whose `G₀₀ = 3K` and `G_ij = −K h_ij` are standard) is not expressed in the library's conformal or static modules; its `G₀₀ = 3K` enters `time_time_within_links` as a hypothesis, labelled COMPARISON.
+Rung reached: the curvature at the centre from the 2-jet of the maximally symmetric metric in its conformally flat form. `time_time_within_links` takes the static frame's `G₀₀ = 3K` as a hypothesis (`hG00`); section AK discharges it from AF's `confStatic` (`G00_of_slice`, `time_time_static`): `G(e₀, e₀) = ½ R[h] = 3K` for every lapse wherever the slice has `R[h] = 6K`.
 
 ### (d) The join to section Z
 
@@ -4270,7 +4270,7 @@ Rung reached: the curvature at the centre from the 2-jet of the maximally symmet
 | `einstein_symmetric` | **Capstone.** At the centre of a metric with the maximally symmetric jet of curvature `K` (its Einstein tensor computed, not assumed), with `16|K|ℓ², 16|K'|ℓ² ≤ 1` and the fields of `ExchangeBall` as in Z: from `SpheresCounted`, `BallModularEnergy` and `Equilibrium`, `G_ab + Λg_ab = 8πG T_ab` exactly, `G = a/(4ħE)`, with `|Λ − (3K' + 8πG X)| ≤ (2τ + (6π/5)(K² + K'²)ℓ⁶)/(4πℓ⁴/15)`. | THEOREM |
 | `einstein_symmetric_vacuum` | Under the same hypotheses, `8πG T_ab = (Λ − 3K)η_ab`: the family carries vacuum energy only. | THEOREM |
 | `frame_equation` | One rest frame: deficit within `τ`, `BallModularEnergy` and `Equilibrium` in that frame ⇒ `|(G + λg)(u,u) − 8πG(T(u,u) + X)| ≤ τ/coef`. | THEOREM |
-| `time_time_within_links` | **Einstein's time-time equation.** In the static frame, with `G₀₀ = 3K` (`−dt² + h_K`; COMPARISON), `λ = 3K'`, the link statement in that frame and for the reference: `|3K − 3K' − 8πG(T₀₀ + X)| ≤ (2τ + (6π/5)(K² + K'²)ℓ⁶)/(4πℓ⁴/15)`. | THEOREM |
+| `time_time_within_links` | **Einstein's time-time equation.** In the static frame, with `G₀₀ = 3K` (`hG00`; discharged in AK by `time_time_static` for AF's static metric with `R[h] = 6K`), `λ = 3K'`, the link statement in that frame and for the reference: `|3K − 3K' − 8πG(T₀₀ + X)| ≤ (2τ + (6π/5)(K² + K'²)ℓ⁶)/(4πℓ⁴/15)`. | THEOREM |
 
 **How sharply the cosmological term is fixed** (arithmetic of the proved bound, `K' = 0`, `τ = a`). The bound on `Λ` is `15a/(2πℓ⁴) + (9/2)K²ℓ²`: the link term wants large balls, the curvature remainder small ones. Its least value over `ℓ` is `3(1215 aK⁴/(32π))^{1/3}`, that is `3|K|·(1215 a|K|/(32π))^{1/3}`: the cosmological term is fixed to within a fraction `≈ (12.1 a|K|)^{1/3}` of the curvature itself. This is a property of the bound, not a proved optimum.
 
@@ -4286,13 +4286,12 @@ For a general Riemannian slice the expansions `A = Ω_{D−1}r^{D−1}(1 − R_s
 
 ### Named hypotheses (AE)
 
-`SpheresCounted K K' τ` (with its parts `SphereCountedIn`, `ReferenceCounted`). For `time_time_within_links`, `G₀₀ = 3K` at the centre (COMPARISON for `−dt² + h_K`). `BallModularEnergy` and `Equilibrium` from Z, unchanged.
+`SpheresCounted K K' τ` (with its parts `SphereCountedIn`, `ReferenceCounted`). For `time_time_within_links`, `G₀₀ = 3K` at the centre (`hG00`; a theorem in AK for AF's static metric, `time_time_static`). `BallModularEnergy` and `Equilibrium` from Z, unchanged.
 
 ### NOT SHOWN (AE)
 
 * The deficit for a general slice (§(e)), and so `LinkDeficit` at a centre carrying matter other than vacuum energy in every rest frame.
 * General `D` for the constant-curvature slices.
-* The static metric `−dt² + h_K` in the library's geometry (its `G₀₀ = 3K`).
 * `SpheresCounted` from the exchange: that the links crossing a geodesic sphere number its area over `a`; and a volume from the exchange (mismatch 2).
 
 ## AG. At a horizon: forced registrations, lost capacity and the entropy of the cut
@@ -4410,6 +4409,297 @@ None new. `forced_alignment` and `no_hot_horizon_record` use section X's `Cohere
 2. **The energy zero is the free energy, not the ground state** (referee). Yes, and it is stated (`capacity_eq_heat_above_free_energy`). The cut's own state fixes `K = −ln ρ` with no free constant; a zero chosen from outside would be an external clock's energy, which the programme does not have.
 3. **P's count is a worst case, not an expectation** (referee). Yes. `label_entropy_chain` places the weighted label entropy between the count and the cut's entropy; at maximal entanglement all three are equal.
 
+## AH. Unboundedly many modes: the whole-link equation with its remainder
+
+Lean: `RegistrationHeat/UnboundedModes.lean`. Rung: finite matter sectors along a family whose charge grows without bound, the family being Y's prime cuts (`Config S N`: primes in `S`, occupations up to `N`, energy `Σ n_p log p`). The infinite object is not built. Standard results appear as labelled formalisations or COMPARISON.
+
+**Verdict, plain words first.** AD left the registration-free route needing unboundedly many matter modes. This section takes that rung, and the answer has two parts. (1) The charge is no longer the wall. Along the prime cuts the charge the matter can take on grows as `(N/2) Σ_{p∈S} log p`, and a rest frame boosted to time component `u⁰ ≤ γ` asks at most `γ² Σ|T_ab| + |X|`; so for any finite set of frames there is a member that carries them, with `N` growing as `γ²` (`capacity_cut`, `carries_frames`). Whole-link moves then give Einstein's time–time equation exactly up to a remainder, `|(G + λg)(u,u) − 8πG(T(u,u) + X)| ≤ (τ + 4ħG·D)/coef`, where `τ` is the one-link rounding and `D = D(σ_u‖ρ)` is the relative entropy of the matter's new state from its old (`whole_link_equation`, `einstein_remainder`). (2) The remainder does not go to zero for the prime cuts on the cold side. A small remainder needs the matter's heat capacity to be large against the entanglement moved, and on the cold side (`β > 1`) the prime cuts' partition function is bounded by `ζ(β)` uniformly in `N` and `S`, so their thermal room is bounded. Exactly: for every state and every `1 < β₁ ≤ β`, `β₁ D ≥ (β − β₁) ΔS − β ln ζ(β₁)` (`prime_cold_obstruction`). At `β = 2π` (the reading that the oscillators' parameter is the boost angle), whenever the matter takes at least one qubit link's `ln 2`, `D ≥ ΔS/3` for every prime cut (`two_pi_third`); in the ball the remainder is then at least a third of the signal (`prime_ball_obstruction`). This is an OBSTRUCTION, and it is a statement about which matter sector the route can use: one prime system at a cold-side temperature has too little thermal room for whole links to move at first-order cost. What would remove it: a matter sector whose `ln Z` at hotter temperatures grows without bound, either many independent prime systems in the ball with the links moved per system going to zero, or the matter at `β ≤ 1`, which is the other reading of the unit (§(d)).
+
+### (a) The charge grows without bound (step 1)
+
+`gibbsBoost`: the cut's state at `β = 2πu/ħ` satisfies `ModularIsBoost` with boost charge `B = u H`, `u` the boost charge per unit of `log p` (an action). The modular energy a change moves is `Q = (2π/ħ) Δ⟨B⟩ = β Δ⟨H⟩` (`modEnergy_moved`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `gibbsBoost`, `boostCharge_gibbsBoost`, `modEnergy_moved` | A cut's state at `β = 2πu/ħ` has `K = (2π/ħ)(uH) + ln Z`; `⟨B⟩_σ = u ⟨H⟩_σ`; `Q = β Δ⟨H⟩`. | THEOREM |
+| `energy_le_of_le`, `le_energy_of_le` | Every state's energy lies between the least and the greatest configuration energy (the sharp form of AD's `charge_bound` for a diagonal charge). | THEOREM |
+| `reach` | Every energy from the reference `⟨H⟩_β` up to any configuration's energy is reached by a diagonal state (a mixture of the reference and that configuration). | THEOREM |
+| `cutEnergy_top`, `cutEnergy_le_top`, `cutEnergy_flip`, `meanE_zero` | The top configuration has energy `N θ(S)`, `θ(S) = Σ_{p∈S} log p`; the reflection `n_p ↦ N − n_p` sends `E` to `N θ(S) − E`; with every configuration equally weighted the mean is `N θ(S)/2`. | THEOREM |
+| `meanE_le_half` | For `β ≥ 0`, `⟨H⟩_β ≤ N θ(S)/2` (the mean falls with `β`: `d⟨H⟩/dβ = −Var`). | THEOREM |
+| `capacity_cut`, `logSum_ge` | **For `β ≥ 0` the energy the cut can take on above its state is at least `(N/2) θ(S) ≥ (N/2)|S| log 2`**; every value in between is reached; no state exceeds `N θ(S)`. | THEOREM |
+| `restFrame_coord_le`, `restFrame_quad_le` | In a rest frame every component is at most `u⁰`, so `|T_ab u^a u^b| ≤ (u⁰)² Σ_ab |T_ab|`. | THEOREM |
+| `carries_frames` | If `coef (γ² Σ|T_ab| + |X|) ≤ u (N/2) θ(S)`, every rest frame with `u⁰ ≤ γ` and `T(u,u) + X ≥ 0` has a state of the prime cut whose boost charge moves by exactly `coef (T(u,u) + X)`. | THEOREM |
+
+What "every rest frame" needs. Z's probes (`boostProbe` at parameter `k`) have `u⁰ = (k² + 1)/2k`, so the charge they ask grows as `k²` and a member carries probes up to `k` once `N ≳ coef k² Σ|T_ab| / (2u θ(S))`. No finite member carries all of them unless `T ∝ g` (AD's `finite_charge_forces_vacuum`, restated as `whole_link_finite_vacuum`). So every rest frame needs `N = ∞` or `S` infinite, which is the infinite object of (d); for every finite set of frames, and for every bounded boost, a finite member suffices. The negative direction is not needed: in the whole-link class the matter can only take modular energy in (`energy_condition` below), so `T(u,u) + X ≥ 0` is required anyway.
+
+### (b) The whole-link equation with its remainder (step 2)
+
+`WholeLinkBall`: Z's geometry at the centre; links of entanglement `E` and area `a`, with an integer link gain in each rest frame; a link sector starting maximally mixed (the held ends of maximally entangled cut links, AD's `maxEnt_end_scalar`); a faithful matter state with `ModularIsBoost`; and in each rest frame a reversible change of the ball from `ρ_L ⊗ ρ` to `σ_L ⊗ σ_u`.
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `SectorIsArea` | The link sector's entropy change is `E` times the link gain: a link whose entanglement has moved into the matter no longer counts toward the area. | NAMED HYPOTHESIS (identifies AD's state reading with Z's graph reading, which AD left NOT SHOWN) |
+| `balance`, `matter_first_law` | `ΔS_links + ΔS_matter = 0` exactly (AD's `finite_equilibrium`); `ΔS_matter = (2π/ħ) Δ⟨B⟩ − D(σ_u‖ρ)` exactly (T's `first_law`). | THEOREM |
+| `whole_link_equation` | **`E · k = (2π/ħ) Δ⟨B⟩ − D(σ_u‖ρ)`**, `k = −linkGain` the links lost, in every rest frame. | THEOREM under `SectorIsArea` |
+| `signs`, `links_only_lost` | `0 ≤ ΔS_matter ≤ (2π/ħ) Δ⟨B⟩`, `ΔS_links ≤ 0`; links can only be lost. | THEOREM |
+| `energy_condition` | With `BallModularEnergy`: `T_ab u^a u^b + X ≥ 0` in every rest frame. | THEOREM |
+| `einstein_remainder` | Under `SectorIsArea`, `LinkDeficit τ` and `BallModularEnergy` (finite form): **`|(G_ab + λg_ab)u^a u^b − 8πG(T_ab u^a u^b + X)| ≤ (τ + (a/E) D(σ_u‖ρ))/coef`**, `G = a/(4ħE)`, so `a/E = 4ħG`. | THEOREM |
+| `einstein_of_uniform_remainder` | If also `D(σ_u‖ρ) ≤ D_max` in every rest frame: `G_ab + Λ g_ab = 8πG T_ab` exactly, `|Λ − (λ + 8πG X)| ≤ (τ + 4ħG D_max)/coef`. | THEOREM |
+| `whole_link_finite_vacuum` | For a finite matter sector, `BallModularEnergy` in every rest frame forces `T ∝ g`. | THEOREM (the finite rung, again) |
+
+`einstein_remainder` replaces Z's `Equilibrium` by a theorem with a remainder. The signal is `8πG Δ⟨B⟩ = (a/E) Q` and the remainder is `(a/E) D`, so the relative error of the time–time equation in a frame is exactly `D/Q`, plus the one-link rounding `τ/coef`. `einstein_of_uniform_remainder` is the form the family's limit must supply: the remainder bounded over all rest frames.
+
+### (c) The remainder (step 3)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `tilt` | On any cut, the state `p_c (1 + ε(E_c − ⟨H⟩_β))` (where it is a state) raises the energy by `ε Var_β(H)` and has `0 ≤ D ≤ ε² Var_β(H)`. Uses T's `relEnt_le_line`. | THEOREM |
+| `tilt_regime` | With `C = β² Var_β(H)` (the heat capacity in nats), for every `Q` in the window `Q (⟨H⟩_β − E_c) ≤ C/β`: a state moves modular energy `Q` with **`0 ≤ D ≤ Q²/C`**, so `D/Q ≤ Q/C`. | THEOREM |
+| `entropy_le_hotter` | Every state has `S(σ) ≤ β₁ ⟨H⟩_σ + ln Z(β₁)` for every `β₁`. | THEOREM (Gibbs variational principle) |
+| `relEnt_ge` | For energies `≥ 0`, `Z(β) ≥ 1`, every state and every `0 < β₁ ≤ β`: **`β₁ D ≥ (β − β₁) ΔS − β ln Z(β₁)`**. | THEOREM |
+| `remainder_needs_room` | If `D ≤ r ΔS`, then `β ln Z(β₁) ≥ (β − β₁ − rβ₁) ΔS` for every `0 < β₁ ≤ β`. | THEOREM |
+| `partition_cut_ge_one`, `partition_cut_le_zeta` | Every prime cut has `1 ≤ Z_{S,N}(β)`, and for `β > 1`, `Z_{S,N}(β) ≤ ζ(β)`, uniformly in `N` and `S`. | THEOREM |
+| `prime_cold_obstruction` | For every prime cut, every state, `1 < β₁ ≤ β`: **`β₁ D ≥ (β − β₁) ΔS − β ln ζ(β₁)`**. | THEOREM (OBSTRUCTION) |
+| `gasPartition_four`, `two_pi_obstruction` | `ζ(4) = π⁴/90`; at `β = 2π`: `4D ≥ (2π − 4) ΔS − 2π ln(π⁴/90)`. | THEOREM |
+| `two_pi_third` | At `β = 2π`, every prime cut: **`ΔS ≥ ln 2 ⇒ D ≥ ΔS/3`**. | THEOREM (OBSTRUCTION) |
+| `prime_ball_obstruction` | A whole-link ball whose matter is a prime cut at `β = 2π`, links with `E ≥ ln 2`, `k ≥ 1` links lost: `D(σ_u‖ρ) ≥ E k/3`. | THEOREM (OBSTRUCTION) |
+
+The regime. `tilt_regime` says when the remainder is small: the modular energy moved must be small against the heat capacity, `E ≤ Q ≪ C` (the left inequality because at least one whole link moves). `remainder_needs_room` says the same from the other side, with no choice of state: a remainder below a fraction `r` of the entropy moved needs `ln Z(β₁) ≥ (1 − β₁/β − rβ₁/β) ΔS` at every hotter `β₁`. On the cold side the prime cuts have `ln Z(β₁) ≤ ln ζ(β₁)` for every `N` and `S`, a fixed number, so the inequality that fails is `ln ζ(β₁) ≥ (1 − β₁/β − rβ₁/β) E k`: for `k ≥ 1` qubit links at `β = 2π` it fails for every `r < 1/3`. COMPUTATION (`python3`, not in the library): the heat capacity of the prime gas at `β = 2π` is `C ≈ 0.30` nats, below one qubit link's `ln 2 ≈ 0.69`, and the least remainder over all states that take `ln 2` (attained by a Gibbs state, at `β'' ≈ 2.8`) is `D ≈ 0.48`, `D/ΔS ≈ 0.69`; for two links `D/ΔS ≈ 1.16`. The bound `D ≥ ΔS/3` is not sharp; the order is.
+
+Order of limits. For a fixed set of frames (`u⁰ ≤ γ`): first the ball, `coef ≫ a` so that the rounding `τ/coef = a/coef` is small (the ball's deficit spans many links, as in Z); this fixes the signal `Q_u = (2π/ħ) coef (T(u,u) + X)` and the links moved `k_u ≈ Q_u/E`. Then the matter: `N` large enough to carry the frames (`carries_frames`, `N ∝ γ²`) and `C ≫ Q_u` for the remainder (`tilt_regime`). Last, `γ → ∞` for every rest frame, which needs `N → ∞` and, for the remainder, `C → ∞` faster than `γ²`. On the cold side the second step fails: `N, S → ∞` raise the charge without bound but not the thermal room.
+
+What each piece needs to be compatible. The matter's piece (one prime system, cold side) says: for every `1 < β₁ ≤ β`, `ΔS ≤ (β₁/β) Q + ln ζ(β₁)` (`entropy_le_hotter` with `partition_cut_le_zeta`), so each nat of entanglement taken costs at least `β/β₁` nats of modular energy, less a fixed allowance `ln ζ(β₁)`; for large moves the cost approaches `β` nats per nat. Jacobson's piece (the first-order law with `Equilibrium`) says: one nat per nat. They agree only where the matter's `ln Z` at hotter temperatures is large against `E k`. Three ways the pieces could be made compatible, each a statement about the matter sector, none shown: (i) many independent prime systems in the ball, `M` of them, with `k/M → 0` (then `ln Z` and `C` scale with `M`; standard additivity, not formalised here); (ii) the matter at `β ≤ 1`, where `ln Z_{S,N}` is unbounded (Y's `groundWeight_bounded_iff`, CondensationAxis's `partial_products_unbounded`) and the obstruction's bound is empty; (iii) a remainder proportional to the signal, `D_u = c Q_u`, which would rescale `G` by `1 − c`, but the computation shows `D/ΔS` growing with `k` (and `relEnt_ge` bounds it below by `β/β₁ − 1` less a term falling as `1/k`), so the equation would not be linear in `T`.
+
+### (d) The limit object and the unit (step 4)
+
+On the cold side the limit is Y's: for `β > 1`, `Z_{S,N}(β) → Π_{p∈S}(1 − p^{−β})^{−1}` as `N → ∞` (`partition_cut_tendsto`) and `→ ζ(β)` as `S →` all primes (`CondensationAxis.cold_split`); the ground weight stays at least `1/ζ(β)` (`groundWeight_bounded_iff`). The diagonal weights converge to the product over primes of geometric laws, a normalised law on the levels `n` with weight `n^{−β}/ζ(β)`. Its charge is unbounded above (the levels' `log n` are), so it carries every rest frame; its thermal room is bounded by `ln ζ(β₁)`, so `prime_cold_obstruction` holds in the limit as stated. NOT SHOWN: the limit as a state on an operator algebra, and its modular theory.
+
+The unit. `gibbsBoost` ties `β` to the boost charge per unit of `log p`: `β = 2πu/ħ`. Under `ModularIsBoost` the record's flow at parameter `s` is the boost by angle `2πs` (T's `recordFlow_eq_boostFlow`), and Y's `recordFlow_gibbs` makes it the oscillators' flow at parameter `βs`; so one unit of the oscillators' parameter is `2π/β` radians of boost.
+
+* READING A (`u = ħ`): one unit of the oscillators' parameter is one radian of boost (rapidity). Then `β = 2π` (`two_pi_cold`), on the cold side, and the obstruction applies with the numbers above.
+* READING B (`u = ħ/2π`): one unit of the oscillators' parameter is one full turn of the record's flow. Then `β = 1` (`unit_turn_transition`), the transition itself, where `ζ` has its pole, the cuts' `ln Z` is unbounded and the obstruction is empty.
+
+Neither reading is derived. COMPARISON (cited, not formalised): Bost and Connes (1995) prove that for `0 < β ≤ 1` the prime system has a unique KMS state and it generates a factor of type III₁; for `β > 1` the extremal KMS states are type I (Gibbs). The local algebras of relativistic quantum fields, whose modular flow is the boost (Bisognano–Wichmann, the source of `ModularIsBoost`), are type III₁. So the side where this section's obstruction is empty is also the side whose algebra has the type the 2π comes from. That is a coincidence of two cited results, not a theorem here.
+
+### (e) What the registration-free route still assumes
+
+| Assumption | Status after AH |
+| --- | --- |
+| `ModularIsBoost` (the `2π`) | NAMED HYPOTHESIS. For the prime cuts it holds by construction at `β = 2πu/ħ` (`gibbsBoost`); what is open is the unit `u` (§(d)). |
+| `BallModularEnergy` | NAMED HYPOTHESIS, now in finite form (the boost charge a finite change moves). As a statement about the family: carried by a finite member for every bounded set of frames (`carries_frames`); for every rest frame only by the infinite object. |
+| `LinkDeficit τ` | NAMED HYPOTHESIS (branch `ball-deficit` is proving it for constant-curvature slices). |
+| `SectorIsArea` | NAMED HYPOTHESIS, new: the link sector's entropy change is `E` times the link gain (AD's state reading equals Z's graph reading). |
+| Product → product reversible changes of the ball | CLASS OF CHANGES (fields of `WholeLinkBall`). Correlated intermediate states (AD's `witness_half_swap`) are not covered. |
+| Uniform links, link sector starting maximally mixed | Fields of `WholeLinkBall` (as in Z). |
+| `Equilibrium` | **Replaced** by `whole_link_equation` + `einstein_remainder`: a theorem with remainder `D`. |
+| `D → 0` | NOT SHOWN, and false for one prime system on the cold side (`prime_cold_obstruction`, `two_pi_third`). Needs a matter sector with unbounded thermal room (§(c)). |
+
+### Named hypotheses (AH)
+
+`SectorIsArea` (new); `LinkDeficit τ` and the finite form of `BallModularEnergy` (as in Z, restated on `WholeLinkBall`); `ModularIsBoost` (a field).
+
+### NOT SHOWN (AH)
+
+* `SectorIsArea` from the exchange model (the link sector's marginal against the links the boundary cuts).
+* A matter sector in which the remainder vanishes: many independent prime systems with `k/M → 0`, or the matter at `β ≤ 1`; the heat capacity of the prime cuts at `β ≤ 1` growing with `N` and `S`.
+* The unit `u` (READING A against READING B).
+* The infinite object as an operator algebra; its modular flow.
+* Changes that pass through correlated states of the two sectors.
+
+### Referee objections (AH)
+
+1. **The obstruction is an artefact of one prime system; real matter in a ball has many modes** (referee). Partly. The theorem is stated for the prime cuts as Y builds them, one oscillator per prime; `relEnt_ge` holds for any cut and says exactly what more modes must supply: `ln Z` at hotter temperatures of the order of the entanglement moved. Whether premise 4's whole puts one prime system or many in a ball is not derived.
+2. **Jacobson's argument is first order, so `D` is second order and drops out** (referee). At first order along a line, yes (T's `relEnt_div_tendsto`). Whole links are not a line: the smallest move is one link's `E`, and `D/Q` is small only when `E ≪ C`. For one prime system at `β = 2π`, `C ≈ 0.30 < ln 2`.
+3. *My view.* The finite equation `E k = Q − D` is the content of the route, and it says the matter must be a good heat bath for whole links: a system whose temperature barely moves when it absorbs one link. The prime gas on the cold side is a poor one, because its cold-side state is nearly the ground state. Which side of the first fold a ball's matter sits on is now the question the route turns on.
+
+## AK. The time–time equation from link counts, with matter
+
+Lean: `RegistrationHeat/LinkHamiltonian.lean` (the static observer's frame for AF's metric, `hG00` of AE discharged, the link route in one frame, the Hamiltonian constraint as a link statement, the Einstein static universe against the link route, other rest frames). Symbols: `a_link` is the area per link of section Z (`B.a`); `a` is the radius of the Einstein static universe; `α = 8πG`, `G = a_link/(4ħE)`; `coef = 4πℓ⁴/15`; `tol = 2τ + (6π/5)(K² + K'²)ℓ⁶` (AE); `ε = tol/coef`.
+
+**Verdict, plain words first.** AE's time–time equation carried `G₀₀ = 3K` as a COMPARISON because the static metric over a constant-curvature slice was not in the library. AF built it. In the frame of a record at rest (`e₀ = ∂₀/N`, `eᵢ = e^{−V}∂ᵢ`) AF's Einstein tensor has `G(e₀, e₀) = ½ R[h]` for every lapse at every point (`frameEin_00`), so `G(e₀, e₀) = 3K` wherever the link-counted slice has `R[h] = 6K` (`G00_of_slice`): everywhere in the Einstein static universe (`K = 1/a²`), and at any point whose slice has the constant-curvature 2-jet, for every `K` (`scalarH_of_jet`, witness `jetV_jet`). `hG00` is now a theorem for this family (`time_time_static`). The link route itself needs no Einstein tensor: in any frame in which the ball's boundary links count spheres of the slice `K`, `BallModularEnergy` and stationarity give `|3K − 3K' − α(T(u, u) + X)| ≤ ε` (`sphere_frame_bound`). In the static frame `T(e₀, e₀)` is the energy density `ρ` the record at rest reads (`frameT_00`), so the statement is AF's Hamiltonian constraint `R[h] = 2αρ + 2Λ`, with `Λ = 3K' + αX`, to within the link granularity, and with `R[h]` the curvature of the link-counted metric (`hamiltonian_from_links`). The library now holds a case with matter: in the Einstein static universe, with dust `ρ₀ > 0`, the link route reads `|3/a² − 3K' − α(ρ₀ + X)| ≤ ε` at every point (`esu_time_time`). Against AF's exact solution (`αρ₀ = 2/a²`, `Λ = 1/a²`) it fixes exactly one combination, `3K' + αX = Λ` to within `ε`, and leaves the reference curvature `K'` and the modular constant `X` separately free (`esu_link_lambda`). With the count ratio's equation added (uniform `N`, AF's `LapseEqH`) the two together fix `αρ₀` and `Λ` separately, to AF's values, within `2ε/3` and `ε/3` (`esu_links_and_counts`). In a boosted rest frame the Einstein static universe has `G(u, u) = 3/a² + (2/a²)Σᵢuᵢ²` (`esu_every_frame`): a boosted frame's ball is not a constant-curvature ball, and if its links counted spheres of the round slice the matter would be forced to `(2/a²)Σᵢuᵢ² ≤ 2ε` (`esu_boosted_counts`). So the link route now derives one of the static system's equations, the Hamiltonian constraint, in one frame; the lapse equation and the trace-free equation are still read off Einstein's equation.
+
+### What each piece is
+
+* **The ball's boundary (premise 18).** Exchange that leaves no record, counted in links, area `a_link` per link (sections R, W, Z). `SphereCountedIn K τ e₀`: the links crossing the static frame's ball number the area of a geodesic sphere of the slice of curvature `K` over `a_link`, to within `τ/a_link`.
+* **The record at rest (premises 1, 6).** It counts at ratio `N = e^U` to a reference count (AB's `StaticRates`). Its frame is the static observer's orthonormal frame (`frame`, `frame_metric`: the metric there is `η`). The energy density it reads is `ρ = T₀₀/N² = T(e₀, e₀)` (`frameT_00`).
+* **The matter (premises 1, 16).** Energy tied up in the 3+1 mode curves the main mode, and all energy gravitates, registered or not: it enters only through `T(e₀, e₀)` and its modular energy (`BallModularEnergy`), whose first-order entropy change needs no registration (`ModularIsBoost`, a field of `ExchangeBall`; `matter_hasDerivAt`).
+* **The slice (premises 16, 18).** `h = e^{2V}δ` read off the link counts (`ConformalLinks`, `V_of_links`); its curvature `R[h]` is the library's scalar curvature of `−(dx⁰)² + h` (`scalarH_eq`).
+
+### (a) The static observer's frame; `hG00` discharged (step 1)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `scale`, `frame`, `frame_metric` | Components in `e₀ = ∂₀/N`, `eᵢ = e^{−V}∂ᵢ`; in it `confStatic U V` is `η` at every point. | Definition; THEOREM |
+| `frameEin`, `frameT`, `frameEin_00`, `frameT_00` | `G(e₀, e₀) = ½ R[h]` for every lapse `N = e^U` (no condition on `∇N`), at every point; `T(e₀, e₀) = ρ`. | THEOREM |
+| `SliceJet`, `scalarH_of_jet`, `jetV`, `jetV_jet` | The 2-jet of `e^V = (1 + K|x|²/4)^{−1}` at `p` (`V = 0`, `∇V = 0`, `∂ᵢ∂ⱼV = −(K/2)δᵢⱼ`) gives `R[h] = n(n − 1)K`; `V = −(K/4)|x|²` has that jet at `0` for every `K`. | Definition; THEOREM |
+| `esu_scalarH_six`, `esu_G00` | Einstein static universe: `R[h] = 6/a²`, `G(e₀, e₀) = 3/a²` at every point. | THEOREM |
+| `G00_of_slice` | `R[h] = 6K ⇒ G(e₀, e₀) = 3K`. | THEOREM |
+| `time_time_static` | AE's `time_time_within_links` with `hG00` replaced by `B.einstein = frameEin U V p` and `R[h] = 6K`: `|3K − 3K' − α(T₀₀ + X)| ≤ ε`. | THEOREM |
+
+### (b) The link route in one frame
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `deltaA_balance` | `BallModularEnergy` and stationarity in frame `u` ⇒ `δA(u) = −α·coef·(T(u, u) + X)`. | THEOREM |
+| `sphere_frame_bound` | Sphere counts of slice `K` in frame `u` (reference `K'`), with the two above ⇒ `|3K − 3K' − α(T(u, u) + X)| ≤ ε`. No Einstein tensor enters. | THEOREM |
+
+### (c) The Hamiltonian constraint as a link statement (step 3)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `hamiltonian_from_links` | On `ConformalLinks`, at a point whose link-counted slice has `R[h] = 6K`, with `B.stress = frameT U V T p`: `V = ½ log N_μ(e₀)` and `|R[h] − 2αρ − 2(3K' + αX)| ≤ 2ε`. | THEOREM |
+| `links_meet_einstein` | If AF's Einstein equation also holds at `p` with `Λ`, then `|Λ − (3K' + αX)| ≤ ε`. | THEOREM |
+
+**The energy density at a point is fixed by the link counts of small spheres about it**, to within `ε`: `αρ` is within `ε` of `3K − (3K' + αX)`, where `K` is the curvature whose spheres the static frame's ball cuts, and `6K` is the curvature of the link-counted slice. Hypotheses, exactly: `ConformalLinks` (AF; isotropic links with count `e^{2V}`, `StaticRates` at `N = e^U`); `R[h] = 6K` at the point (a theorem for the two families of (a)); `SphereCountedIn K τ e₀` and `ReferenceCounted K' τ` (AE's `SpheresCounted` in the static frame only); `BallModularEnergy` and `Equilibrium` in the static frame only (as the frame's equations `hM`, `hEq`); `ModularIsBoost` (a field of `ExchangeBall`); `16|K|ℓ², 16|K'|ℓ² ≤ 1`; and that the exchange ball's matter is `T` in the static observer's frame (`hT`).
+
+### (d) The Einstein static universe (step 2)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `esuT`, `esu_frameT_00` | Dust at rest of density `ρ₀`, `N = 1`, `h` the round 3-sphere of radius `a`; `T(e₀, e₀) = ρ₀`. | Definition; THEOREM |
+| `esu_einstein_three` | AF's `esu_einstein` at `n = 3`: `αρ₀ = 2/a²` ⇒ Einstein at every point with `Λ = 1/a²`. | THEOREM (witness) |
+| `esu_time_time` | **Capstone with matter.** Link route in the static frame, at any point: `|3/a² − 3K' − α(ρ₀ + X)| ≤ ε`, `ρ₀` free. | THEOREM |
+| `esu_link_lambda` | With `αρ₀ = 2/a²`: Einstein holds with `Λ = 1/a²`, and `|1/a² − (3K' + αX)| ≤ ε`. | THEOREM |
+| `lapH_one`, `esu_links_and_counts` | `ρ₀` free; link route plus the count ratio's equation `LapseEqH` (here `N = 1`: `αρ₀ = 2Λ`) with `Λ = 3K' + αX` ⇒ `|αρ₀ − 2/a²| ≤ 2ε/3`, `|Λ − 1/a²| ≤ ε/3`. | THEOREM |
+
+**What the link route fixes, against AF's exact solution.** The link route fixes `3K − αρ₀ − (3K' + αX)` to within `ε`. With `αρ₀ = 2/a²` (AF) it says `3K' + αX = 1/a² = Λ_AF` to within `ε`: the reference slice's curvature and the modular constant enter only as the sum `3K' + αX`, which is the cosmological term; neither is fixed alone, and the comparison does not choose between them. Matching is exact: AF's `Λ = (n − 1)(n − 2)/(2a²)` at `n = 3` is `1/a²`, and `3K − αρ₀ = 3/a² − 2/a²` is that `Λ`. No mismatch. The split between `ρ₀` and `Λ` is not made by the links: the link statement holds for every pair with the same `3K − αρ₀ − Λ`. It is made by the count ratio's equation (with `N` uniform, `αρ₀ = 2Λ`, AF's `uniform_dust_needs_lambda`), and `esu_links_and_counts` proves that the two together give AF's values.
+
+**How tight** (arithmetic of the proved bound, not a theorem). With `K' = 0`, `τ = a_link`, AE's optimum over `ℓ` gives `ε_min = 3K (1215 a_link K/(32π))^{1/3}`, so `|αρ₀ − 2K|/(2K) ≤ ε_min/(3K) = (1215 a_link/(32π a²))^{1/3} ≈ (12.1 a_link/a²)^{1/3}`: the energy density is fixed by the link counts to a relative precision set by the area per link over the square of the universe's radius.
+
+### (e) Other frames (step 4)
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `two_frames` | Sphere counts of one slice `K` in two rest frames `u`, `v` ⇒ `|α(T(u, u) − T(v, v))| ≤ 2ε`. | THEOREM |
+| `frameT_fluid`, `einC_lam`, `frameEin_of_einstein` | Fluid at rest in the frame: `T = diag(ρ, P, …, P)`; where Einstein holds, `G = αT − Λη` in the frame. | THEOREM |
+| `quad_dust`, `restFrame_spatial` | `T(u, u) = ρ₀(u⁰)²` for dust; `(u⁰)² − 1 = Σᵢuᵢ²` for a rest frame. | THEOREM |
+| `esu_every_frame` | Einstein static universe, every point, every rest frame `u`: `G(u, u) = 3/a² + (2/a²)Σᵢuᵢ²`, `T(u, u) = ρ₀(u⁰)²`, and `G(u, u) − λ − α(T(u, u) + X) = 1/a² − (λ + αX)`. | THEOREM |
+| `esu_boosted_counts` | Round-slice sphere counts in the static frame and in `u` ⇒ `(2/a²)Σᵢuᵢ² ≤ 2ε`. | THEOREM |
+
+**What boosted frames would need.** Jacobson's argument takes the frame equation in every rest frame and so gets the whole tensor. In the Einstein static universe every frame's equation holds at once exactly when `λ + αX = 1/a²` (`esu_every_frame`): the frame equations are not in conflict. What is missing is the deficit: in a frame `u` the ball's links must fall short by `coef·(G(u, u) − λ)` with `G(u, u) = 3/a² + (2/a²)Σᵢuᵢ²`, and the ball orthogonal to a boosted `u` is not a ball of a constant-curvature slice with vanishing extrinsic curvature: its intrinsic curvature and its extrinsic curvature together give `2G(u, u)` (Gauss's equation; COMPARISON). AE's deficit is proved only for constant-curvature slices with no extrinsic curvature, so in a boosted frame the sphere count that would give `G(u, u)` is NOT SHOWN; it needs AE(e)'s general deficit (normal coordinates, a surface measure) with the extrinsic term. `esu_boosted_counts` states the mismatch exactly: counting spheres of the round slice in a boosted frame is compatible with the dust only for boosts with `Σᵢuᵢ² ≤ a²ε`. For the pieces to be compatible in every frame, the link statement in frame `u` must be about the ball of `u`'s own slice, not the round slice.
+
+**What AF's lapse equation supplies instead.** In place of the other frames, the static system has its own decomposition (`einstein_iff_split`): (i) the Hamiltonian constraint, (ii) the lapse equation `(n − 1)Δ_hN = N(α((n − 2)ρ + tr S) − 2Λ)`, the trace of the space–space equation written for the count ratio, (iii) no momentum, (iv) the trace-free space–space equation. For matter at rest (iii) holds identically (`frameT_fluid`). So "Hamiltonian constraint + lapse equation + trace-free condition" is the full static system for matter at rest; with momentum, (iii) is a fourth condition.
+
+| Equation | Ontology's objects | Derivation |
+| --- | --- | --- |
+| (i) Hamiltonian constraint | `h` from link counts (W, `ConformalLinks`), `ρ` read by the record at rest | **From the links**, in the static frame, to within `ε`: `hamiltonian_from_links` (needs `SpheresCounted` in that frame, `BallModularEnergy`, stationarity, `ModularIsBoost`). Reached for slices with `R[h] = 6K` whose sphere counts are those of the constant-curvature slice: the Einstein static universe at every point, and a constant-curvature jet at a point. |
+| (ii) Lapse equation | `N` the count ratio (`StaticRates`) | **Read off Einstein's equation** (`lapse_equation`). For flat `h`, AB's `clausius_lapse` derives it from Clausius on every null direction, which is equivalent to the field equation (D¹⁴); for curved `h` there is no such route. |
+| (iii) No momentum | — | Identically zero for matter at rest. |
+| (iv) Trace-free space–space | `N`, `h` | **Read off Einstein's equation** only. It selects Schwarzschild among the vacuum solutions of (i)–(ii) (AF). |
+
+### Inputs (AK)
+
+Premises 1, 6, 16, 18. Named: none new. Used: `SphereCountedIn`, `ReferenceCounted` (AE), `BallModularEnergy` and `Equilibrium` (Z) as single-frame equations, `ModularIsBoost` (T, a field of `ExchangeBall`), `ConformalLinks` (AF), and `LapseEqH` (AF's lapse equation as a stated condition in `esu_links_and_counts`). Definitions: `scale`, `frame`, `frameEin`, `frameT`, `SliceJet`, `jetV`, `α`, `esuT`.
+
+### NOT SHOWN (AK)
+
+* The deficit in a boosted frame of the Einstein static universe (non-constant-curvature slice with extrinsic curvature), and so the whole tensor from links with matter: (e).
+* The lapse equation and the trace-free equation from the links or the counts, for curved `h`.
+* `SphereCountedIn` from the exchange (AE), and a volume from the exchange (AE mismatch 2).
+* A slice that is constant-curvature only to second order at `p` (`SliceJet`) has `R[h] = 6K` there, but its geodesic spheres are those of the constant-curvature slice only to leading order; `SphereCountedIn K` at such a point is a statement about the links that the geometry matches only to that order. In the Einstein static universe the slice is the constant-curvature slice and the statement is exact.
+
+### Referee objections (AK)
+
+1. **"The link route relates `K` to `ρ` and never uses the Einstein tensor"** (referee). Yes (`sphere_frame_bound`). What the frame computation adds is that `3K` is `G(e₀, e₀)` of the metric whose slice the links count (`G00_of_slice`), so the link statement is the Hamiltonian constraint of that metric, not a relation between two named numbers.
+2. **"One frame is not Einstein's equation"** (referee). Agreed, and stated: one equation of four (three for matter at rest); (e) says exactly what the other frames need and which of the static equations are still read off the field equation.
+
+## AJ. The 2π: a pattern that continues through the horizon
+
+Lean: `RegistrationHeat/RindlerModes.lean` (the pairing forced by the continuation, the cut's state of finitely many wedge modes, `ModularIsBoost` constructed, the temperature and the boost-angle period as theorems, the prime oscillators as wedge modes, the capstones with `ModularIsBoost` discharged). It uses `Unruh.lean` (`wedgeContinuation_eq`, `bogoliubovRatio_eq`, `rindlerBase`, `schmidtCoeffSq`, `squeezeAmplitude`), section T's `ModularFlow`, section Y's `FoldThermo` (`gibbs`, `modHam_gibbs`, `kms_period_iff`) and section Z's `ExchangeBall`.
+
+**Verdict.** Section T moved the `2π` of `T = ħκ/2π` into the named hypothesis `ModularIsBoost` and said the author would have to state it as a premise. It does not have to be stated: it follows from premise 19 for the patterns of the whole that a horizon reads. At a horizon nothing ends; the whole continues through it. A pattern read at a horizon of surface gravity `κ` with boost frequency `ω/κ` is `x^{iω/κ}` on the near side, and continuing it as one analytic function to the far side (`x ↦ −x`) is half a turn of boost angle, `arg(−1) = π`, which multiplies it by `e^{−πω/κ}`. Proved here, for finitely many such patterns truncated at a finite level: the continuation forces the two sides to be paired level by level with weights `(1 − q) qⁿ`, `q = e^{−2πω/κ}`; the near side's state is the Gibbs state of the boost charge at `β = 2π/ħ`, so `ModularIsBoost` is a **theorem** with one `2π/ħ` for every mode whatever its frequency; and then `T = ħκ/2π` with no named hypothesis beyond the inputs below. One period of the cut's own flow is one full turn of boost angle, `2π`, and that full turn is two half-turns of the continuation (`full_turn_two_half_turns`).
+
+Rungs: §(a) one pattern on its whole ladder, coefficientwise (amplitudes `ψ(m, n)` of `|m⟩_L |n⟩_R`, no operator algebra); §(b)–(f) finitely many patterns, levels `0..N` of each, density matrices on `ℂ^{Levels J N}`.
+
+### Inputs
+
+1. **(i) The pattern** is `x^{iω_j/κ}` on the near side: `WedgeModes` carries `ω_j > 0`, `κ > 0`, `ħ > 0`.
+2. **(ii) It continues through the horizon as one analytic function** (premise 19, READING). Its far-side modulus is then `t_j = |(−1)^{iω_j/κ}| = e^{−πω_j/κ}` (`Unruh.bogoliubovRatio_eq`, a theorem of the principal branch).
+3. **(iii) The pairing** (`Continued t ψ`, READING of (ii) for the whole's state of the pair): the state is annihilated by the lowering operators of the continued pattern, `a_R − t a_L†` and `a_L − t a_R†`. COMPARISON: Unruh (1976). The step from a field's mode expansion to these two combinations is not formalised; what is formalised is everything after it, including that these two conditions alone force the two-mode squeezed state (`continued_iff`). `Unruh.RindlerModeReading.reduced_is_positive_squeeze`, previously an input, follows from `Continued` up to the sign of each amplitude (`continued_eq_squeeze`).
+4. **The truncation.** Levels `0..N` of every mode are kept and the pair weights renormalised over them: `p_N(c) = w(c)/Σ_{c'} w(c')`, `w(c) = Π_j (1 − q_j) q_j^{c_j}` (`truncWeight`). This is the finite rung, not a hypothesis about the whole.
+
+### (a) The continuation forces the pairing
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `continued_iff` | `Continued t ψ` exactly when `ψ(m, n) = δ_{mn} tⁿ ψ(0, 0)`: each level on one side is paired with the same level on the other. | THEOREM |
+| `continued_weights` | Normalised on the diagonal and with `t² < 1`: `ψ(n, n)² = (1 − t²) t^{2n}`. | THEOREM |
+| `continued_rindler` | At `t = |(−1)^{iω/κ}|`: `ψ(n, n)² = (1 − q) qⁿ`, `q = e^{−2πω/κ}` (`rindlerBase`). The base is derived from the continuation. | THEOREM |
+| `continued_reduced` | `Σ_n ψ(m, n) ψ(m', n) = δ_{mm'} ψ(m, m)²` on the whole ladder: one side's state is diagonal with these weights. | THEOREM |
+| `continued_eq_squeeze` | The weights are the squared amplitudes `Unruh.squeezeAmplitude` at rapidity `artanh t`. | THEOREM |
+| `continuedPair_spec` | The continued pair `δ_{mn} √(1 − t²) tⁿ` exists and is normalised. | THEOREM |
+
+### (b) The cut's state and `ModularIsBoost`
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `pairWeight_of_continued` | For normalised continued pairs `ψ_j` at `t_j`: `w(c) = Π_j ψ_j(c_j, c_j)²`. | THEOREM |
+| `ptrB_pairVec` | The cut's state is one side of the pure truncated pair `Σ_c √p_N(c) |c⟩|c⟩` (partial trace, `KrausConvex.ptrB`). | THEOREM |
+| `pairWeight_eq`, `cutState_eq_gibbs` | `w(c) = Π_j (1 − q_j) · e^{−(2π/ħ) B(c)}`, so the cut's state is `FoldThermo.gibbs` of the boost charge `B(c) = Σ_j (ħω_j/κ) c_j` at `β = 2π/ħ`. | THEOREM |
+| `modular`, `modHam_cut` | **`ModularIsBoost` constructed**: `K = −ln ρ = (2π/ħ) B + ln Z`, `B = Σ_j (ħω_j/κ) n̂_j` (an action: energy `ħω_j` times the label `1/κ`), with the horizon's `κ`. | THEOREM |
+
+The coefficient `2π/ħ` is the same for every mode and does not depend on `ω_j`, `κ` or `N`: each mode's base is `e^{−(2π/ħ)(ħω_j/κ)}`, and the `ω_j/κ` is the mode's boost charge per quantum over `ħ`. That is the content: the factor is the half-turn squared, and the half-turn is the same for every pattern.
+
+### (c) The temperature with no named hypothesis
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `kms_temperature_iff` | One mode at least, `N ≥ 1`: the cut's state is KMS for the boost clock (`properFlow`, boost angle `κt`) at `T > 0` exactly when `T = ħκ/2π` (`k_B = 1`). | THEOREM |
+| `unruh_temperature` | For a `HorizonGeometry` with the family's `κ`, `ħ`: every KMS temperature of the cut's state is `ħκ/2π`. Section T's `unruh_temp_of_kms` with `ModularIsBoost` discharged. | THEOREM |
+| `properFlow_eq_oscFlow` | The boost clock acts on the cut as each mode turning at its own frequency `ω_j` (`FoldThermo.oscFlow` of `Σ_j ω_j n̂_j`). | THEOREM |
+
+### (d) The fold reading: one period is one full turn
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `kms_boost_angle_iff` | In boost angle, the KMS identity at imaginary angle `iθ` holds exactly at `θ = 2π`, for every family. | THEOREM |
+| `cutState_eq_freq`, `kms_own_period_iff` | In the modes' own parameter the cut's state is Gibbs at `β = 2π/κ` and its KMS period is exactly `2π/κ`. | THEOREM |
+| `one_mode_period` | One mode in its own ladder `n`: Gibbs at `β = 2πω/κ`, KMS period exactly `2πω/κ` (section Y's `kms_period_iff`). | THEOREM |
+| `full_turn_two_half_turns` | The boost-angle period is `2 arg(−1)`; `q_j = |(−1)^{iω_j/κ}|² = e^{−2 arg(−1) ω_j/κ}`. | THEOREM |
+
+So the statement section T asked the author for, *one period of the record's time is one full turn, `2π`, of boost angle*, is a theorem for these states. With Y's `fold_is_temperature`: the cut's own flow (its modular flow, built from its state alone) has KMS period `β_j = 2πω_j/κ` in mode `j`'s own ladder, which is `2π` in boost angle for every `j`. **The half-turn, in the ontology's terms** (READING): the continuation carries a pattern from one side of the cut to the other; that passage is half a turn of boost angle. The near side's outside cannot register what is on the far side (premise 6), so the near side's state is mixed, and its mixing is fixed by the continuation: the weight per level is the half-turn's modulus squared, `|(−1)^{iω/κ}|² = e^{−2πω/κ}`. Going through and back, a full turn, returns the pattern to the side it started on; that is the period of the cut's own flow.
+
+### (e) The prime oscillators as wedge modes
+
+`prime_wedge_modes`: the prime oscillators of a finite set `S`, read as wedge modes of a horizon with surface gravity `κ` (`primeModes`: mode `p` at frequency `log p`, boost frequency `log p/κ`), have as cut state section Y's prime cut at `β = 2π/κ`; and the cuts' weights stay bounded below over all finite sets of primes, the whole splitting into prime oscillators (`CondensationAxis.splits_iff`), exactly when `κ < 2π`. THEOREM. So every prime oscillator is a wedge mode for every `κ` (any positive frequency is), and the first fold's condensation point `β = 1` is the surface gravity `κ = 2π` in the units in which the oscillator of `p` turns at `log p`. READING: on the cold side of the fold, `κ < 2π`, the horizon's cut of the prime oscillators has a limit over all primes; on the hot side it has none.
+
+### (f) The capstones with `ModularIsBoost` discharged
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `heat_is_boost` | Section AC's `qHeat_boost` for the cut: at `T = ħκ/2π` the heat of a crossing is `κ δ⟨B⟩`. | THEOREM |
+| `bits` | Section T's `bits_first_law` for the cut: bits gained `= (2π/ln 2) δ⟨B⟩/ħ − D(σ ‖ ρ)/ln 2`. | THEOREM |
+| `ModeBall.toExchangeBall` | Section Z's `ExchangeBall` with its matter sector these modes; `ρ`, `faithful`, `modular` constructed, not fields. | THEOREM (construction) |
+| `ModeBall.deltaS_matter_modes` | `δS_matter = (2π/κ) Σ_c Re δ_cc Σ_j ω_j c_j`: `2π/κ` times the frequency the perturbation adds. | THEOREM |
+| `ModeBall.einstein_eq`, `einstein_eq_within` | Z's `einstein_without_registration` and `einstein_within_links` for this ball. Remaining hypotheses: `ExactLinkDeficit` (or `LinkDeficit τ`), `BallModularEnergy`, `Equilibrium`. | THEOREM |
+| `boostCharge_mem` | Every state of the cut has `0 ≤ ⟨B⟩ ≤ B_max = (ħN/κ) Σ_j ω_j`. | THEOREM |
+| `finite_charge_vacuum` | Section AD's obstruction for the family, quantitative: if finite changes carry the ball's modular energy in every rest frame, `|T_ab u^a u^b + X| ≤ B_max/coef` in every rest frame and `T_ab ∝ g_ab`. | THEOREM (OBSTRUCTION at the finite rung) |
+
+The bound `B_max` grows linearly in the truncation level `N` and in the summed frequencies `Σ_j ω_j` (so linearly in the number of modes at bounded frequency). AD's generic `charge_bound` sums `|B(c)|` over all `(N + 1)^m` configurations and is far larger; the sharp bound here is the top level of every mode.
+
+### Mismatches, stated exactly
+
+1. **This piece and section Z's ball.** The boost charge constructed here is that of a Rindler wedge (a planar horizon with surface gravity `κ`). Z's `BallModularEnergy` (Casini–Huerta–Myers) concerns a ball, whose modular flow is a conformal boost. For the two to be one piece, the ball's cut needs the same continuation for the patterns of a ball (the conformal map from the wedge to the ball's causal diamond), and then `BallModularEnergy` is the statement that the ball's charge is the conformal-Killing energy. NOT SHOWN here; `ModeBall` uses the wedge's charge and keeps `BallModularEnergy` as Z's named hypothesis.
+2. **This piece and section AD at the finite rung.** With `ModularIsBoost` now a theorem for the truncated family, AD's obstruction applies to it (`finite_charge_vacuum`). The two are compatible only on the untruncated ladder, where `B_max → ∞` as `N → ∞`; that is the case not shown below.
+3. **This piece and section T's report.** T said `ModularIsBoost` was not statable for the programme's horizon models because none carried a state on the cut with a boost charge. The cut of wedge modes is such a model; the capped Schwarzschild record and the counted records of D‴–D¹⁷ still are not, and nothing here connects their counts to this state.
+
+### Named hypotheses (AJ)
+
+None new. Inputs (ii) and (iii) are READINGS of premise 19, (iii) with the COMPARISON stated; (i) and the truncation are the model. `ModularIsBoost` is discharged for `WedgeModes.cutState` (every `J`, `N`); it remains a named hypothesis wherever the matter sector is not a family of wedge modes.
+
+### NOT SHOWN (AJ)
+
+* **The untruncated mode.** The weights are summable on the whole ladder (`Unruh.hasSum_schmidt`, and `continued_reduced` holds there entry by entry), but `DensityMatrix` is finite-dimensional. A `DensityMatrix` on `ℕ` (or on `Levels J ℕ`) needs a positive trace-class operator on `ℓ²` of trace one, its logarithm as an unbounded self-adjoint operator (the boost charge `n̂` is unbounded), and the KMS condition on a dense domain. The truncation's renormalisation `Σ_{n ≤ N} qⁿ → 1/(1 − q)` converges; nothing here takes the operator limit.
+* **A field's worth of modes.** Infinitely many modes, `ω` running over a continuum, give a type III algebra with no density matrix (`ModularTime`); section T's infinite-dimensional list (Tomita–Takesaki, Araki relative entropy) applies.
+* **A general horizon.** Only the Rindler wedge's continuation `x ↦ −x` is formalised. A Schwarzschild or de Sitter horizon needs its own continuation through the horizon (Kruskal or the static patch), with `κ` its surface gravity.
+* **The field step.** That the lowering operators of a field's continued mode are `a_R − t a_L†` and `a_L − t a_R†` (Unruh 1976) is COMPARISON, not formalised.
+
+### Referee objections (AJ)
+
+1. **The `2π` is still put in, now as `arg(−1) = π`** (referee). It is a theorem of the principal branch (`Unruh.arg_neg_real_of_pos`), not a normalisation: the far side of the cut is `x ↦ −x`, and the continuation of `x^{iy}` there is fixed. What is assumed is premise 19's reading (the pattern continues as one analytic function) and the pairing condition (iii).
+2. **Truncation breaks the canonical commutation relations** (referee). Yes: on levels `0..N` no pair of operators satisfies `[a, a†] = 1`. The pairing is derived on the whole ladder (§(a)); the truncation is applied to the resulting weights, and every finite-rung statement is about the renormalised weights, not about truncated operators.
+3. **KMS for a Gibbs state is a tautology** (referee). Yes, labelled as in section T. The content here is which Gibbs state: that the continuation fixes `β = 2π/ħ` for the boost charge, the same for every mode.
+
 ## AI. An exchange that records no direction counts areas as a metric does
 
 Lean: `RegistrationHeat/BlindIsotropy.lean`. Known mathematics is formalised and labelled; the identification of premise 18 with the definition `DirectionBlind` is the one READING.
@@ -4488,7 +4778,7 @@ READING: `DirectionBlind` is premise 18 together with premise 22 (a count that s
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M; satisfied by construction for the dust instance of O), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), `Absorbers.ledger`, `AbsorbedBeyond`, the paid-from-absorbed condition `hpaid` and `Expansion.NullNull` (N; N restates `EnergyIsTickCost` as the saturated budget bound), `ModularIsBoost` with `ModularLedger.ticks_are_entropy` and `ModularLedger.charge_is_boost` (T; under them `unruh_temp` is a theorem and `EnergyIsTickCost` holds to first order with deficit the relative entropy), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section O adds none. Section P adds none; its inputs are listed in §P (Inputs). Section R adds `NoInterior`, `EntryPerBit`, `CrossedAreLost` and `LinkMetric` (R; given `CrossedAreLost`, `LinkMetric` is equivalent to the balance, `linkMetric_iff_balance`). Section Z adds `ExactLinkDeficit` / `LinkDeficit`, `BallModularEnergy` and `Equilibrium` (Z; with them Einstein's equation holds with nothing registered, `einstein_within_links`, and none of N's or R's registration hypotheses is used). Section AD adds none: `ReversibleInside` is a class of variations; for it `Equilibrium` is a theorem and the stress is `X g_ab` (`reversible_inside_forces_vacuum`), and for variations that carry matter `Equilibrium` is restated as the crossing balance `E · (link gain) = −δS_crossing` (AD(d), NOT SHOWN). Section AA adds none; it uses `QuantumCutRecord`. Section U adds `Focusing.GeneratorSegment.raychaudhuri`, `Focusing.CompleteGenerator.raychaudhuri`, `Focusing.NullEnergy`, `CasiniBound.ModularFirstLaw` and `CasiniBound.WedgeModular`, and discharges `SpeedLimit` (`SpeedLimits.speedLimit_of_margolusLevitin`). Section W adds `LinkMetricField` (the link counts are a Lorentzian metric's areas at every point) and `WholeLinks` (whole links on each cross-section; with it `LinkMetric` is a theorem, `linkMetric_of_wholeLinks`). Section Y adds none. Section AC adds `LinksAreCapacity` and uses `NoInterior` and `NullEnergy`; on its capacity ledger (the horizon's count is the outside's lost capacity, `capacityBits`) `LostRegistrars.flux_is_lost_heat` (`capacity_heat_law`, wherever `δQ ≥ 0`), `EnergyIsTickCost` (`energyIsTickCost_capacity`), `CrossedAreLost` (by construction of `CapacityBoundary`), `Absorbers.ledger` with `AbsorbedBeyond` (`capacity_eq_absorbers_iff`: the ledger counts light at `f = 1`), `FluxIsBoostEnergy` and `ModularLedger`'s two hypotheses are not needed; the old ledgers' statements above stand as statements about those ledgers. Section AE adds `SpheresCounted` (the links crossing each geodesic sphere number its area over `a`, to within `τ/a`) and makes the geometric half of `LinkDeficit τ` a theorem for the slices of constant curvature (`area_deficit_bound`, `linkDeficit_of_spheres`; `LinkDeficit` stays a named hypothesis at a general centre). Section AB adds `StaticRates` (records at rest count in fixed ratios to a reference record: the lapse) and `LinkLapse` (W's link metric together with `StaticRates`); D¹⁷'s pointwise test with a lapse, `NullDust`, is a definition. Section AG adds none; it uses `CoherentSupply` and `WholeBits` (X) in `forced_alignment` and `no_hot_horizon_record`, and links P's forced count, AC's lost capacity and Z's cut entropy on one history: forced `=` cut entropy `+` information `=` lost capacity at the unfolded reference (`horizon_whole`, `history_unfolded`). Section AI adds none: its input is the definition `DirectionBlind` (the link counts record no direction; READING of premises 18 and 22), and with the crossing condition `N(x) > 0` it is equivalent to W's metric statement at a point (`blind_iff_metric`), so W's `Isotropic` is no longer needed for the metric to exist; frame-blindness of an area form gives the Lorentzian area form in `2 + 1` (`area_form_2p1`). Section AF adds `ConformalLinks` (W's isotropic links with count `e^{2V}` per unit coordinate area together with `StaticRates` at `N = e^U`) and `StressSupport` (the stress balances the count ratio's gradient, `∇P = −(ρ + P)∇ln N`; equivalent to conservation of the fluid at rest, `stressSupport_iff`).
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M; satisfied by construction for the dust instance of O), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), `Absorbers.ledger`, `AbsorbedBeyond`, the paid-from-absorbed condition `hpaid` and `Expansion.NullNull` (N; N restates `EnergyIsTickCost` as the saturated budget bound), `ModularIsBoost` with `ModularLedger.ticks_are_entropy` and `ModularLedger.charge_is_boost` (T; under them `unruh_temp` is a theorem and `EnergyIsTickCost` holds to first order with deficit the relative entropy), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section O adds none. Section P adds none; its inputs are listed in §P (Inputs). Section R adds `NoInterior`, `EntryPerBit`, `CrossedAreLost` and `LinkMetric` (R; given `CrossedAreLost`, `LinkMetric` is equivalent to the balance, `linkMetric_iff_balance`). Section Z adds `ExactLinkDeficit` / `LinkDeficit`, `BallModularEnergy` and `Equilibrium` (Z; with them Einstein's equation holds with nothing registered, `einstein_within_links`, and none of N's or R's registration hypotheses is used). Section AD adds none: `ReversibleInside` is a class of variations; for it `Equilibrium` is a theorem and the stress is `X g_ab` (`reversible_inside_forces_vacuum`), and for variations that carry matter `Equilibrium` is restated as the crossing balance `E · (link gain) = −δS_crossing` (AD(d), NOT SHOWN). Section AA adds none; it uses `QuantumCutRecord`. Section U adds `Focusing.GeneratorSegment.raychaudhuri`, `Focusing.CompleteGenerator.raychaudhuri`, `Focusing.NullEnergy`, `CasiniBound.ModularFirstLaw` and `CasiniBound.WedgeModular`, and discharges `SpeedLimit` (`SpeedLimits.speedLimit_of_margolusLevitin`). Section W adds `LinkMetricField` (the link counts are a Lorentzian metric's areas at every point) and `WholeLinks` (whole links on each cross-section; with it `LinkMetric` is a theorem, `linkMetric_of_wholeLinks`). Section Y adds none. Section AC adds `LinksAreCapacity` and uses `NoInterior` and `NullEnergy`; on its capacity ledger (the horizon's count is the outside's lost capacity, `capacityBits`) `LostRegistrars.flux_is_lost_heat` (`capacity_heat_law`, wherever `δQ ≥ 0`), `EnergyIsTickCost` (`energyIsTickCost_capacity`), `CrossedAreLost` (by construction of `CapacityBoundary`), `Absorbers.ledger` with `AbsorbedBeyond` (`capacity_eq_absorbers_iff`: the ledger counts light at `f = 1`), `FluxIsBoostEnergy` and `ModularLedger`'s two hypotheses are not needed; the old ledgers' statements above stand as statements about those ledgers. Section AH adds `SectorIsArea` (the link sector's entropy change is `E` times the link gain) and restates `LinkDeficit` and `BallModularEnergy` (finite form) on `WholeLinkBall`; it replaces `Equilibrium` for product-to-product reversible changes by the whole-link equation `E k = (2π/ħ)Δ⟨B⟩ − D` and Einstein's time–time equation with remainder `(τ + 4ħG D)/coef` (`einstein_remainder`), and proves the remainder does not vanish for the prime cuts on the cold side (`prime_cold_obstruction`). Section AE adds `SpheresCounted` (the links crossing each geodesic sphere number its area over `a`, to within `τ/a`) and makes the geometric half of `LinkDeficit τ` a theorem for the slices of constant curvature (`area_deficit_bound`, `linkDeficit_of_spheres`; `LinkDeficit` stays a named hypothesis at a general centre). Section AK adds none: it discharges the COMPARISON `G₀₀ = 3K` of `time_time_within_links` (`G00_of_slice`, `time_time_static`), derives the Hamiltonian constraint in the static frame from `SpheresCounted` in that frame, `BallModularEnergy`, stationarity and `ModularIsBoost` (`hamiltonian_from_links`), and proves the matter-carrying case of the Einstein static universe (`esu_time_time`, `esu_link_lambda`, `esu_links_and_counts`). Section AB adds `StaticRates` (records at rest count in fixed ratios to a reference record: the lapse) and `LinkLapse` (W's link metric together with `StaticRates`); D¹⁷'s pointwise test with a lapse, `NullDust`, is a definition. Section AG adds none; it uses `CoherentSupply` and `WholeBits` (X) in `forced_alignment` and `no_hot_horizon_record`, and links P's forced count, AC's lost capacity and Z's cut entropy on one history: forced `=` cut entropy `+` information `=` lost capacity at the unfolded reference (`horizon_whole`, `history_unfolded`). Section AI adds none: its input is the definition `DirectionBlind` (the link counts record no direction; READING of premises 18 and 22), and with the crossing condition `N(x) > 0` it is equivalent to W's metric statement at a point (`blind_iff_metric`), so W's `Isotropic` is no longer needed for the metric to exist; frame-blindness of an area form gives the Lorentzian area form in `2 + 1` (`area_form_2p1`). Section AJ adds none: it takes premise 19's reading `Continued` (the pair state is annihilated by the continued pattern's lowering operators) as input and discharges `ModularIsBoost` for the cut's state of finitely many wedge modes (`WedgeModes.modular`), so `unruh_temp` is a theorem there with no named hypothesis (`WedgeModes.unruh_temperature`) and Z's capstones hold for that matter sector with `ExactLinkDeficit`/`LinkDeficit`, `BallModularEnergy` and `Equilibrium` only (`ModeBall.einstein_eq`); `ModularIsBoost` stays named elsewhere. Section AF adds `ConformalLinks` (W's isotropic links with count `e^{2V}` per unit coordinate area together with `StaticRates` at `N = e^U`) and `StressSupport` (the stress balances the count ratio's gradient, `∇P = −(ρ + P)∇ln N`; equivalent to conservation of the fluid at rest, `stressSupport_iff`).
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 
@@ -4552,3 +4842,5 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * Z: `Equilibrium` (fixed total modular energy of the ball) from the exchange's own dynamics; a link count in the ball's cross-section that tracks `δA` to within one link (`LinkDeficit τ`) for a real exchange graph; `BallModularEnergy` (the CHM generator) for the exchange's own state rather than as input; non-maximal and non-uniform links in the area law; the infinite-dimensional (type III) version of `cut_entropy`.
 * W: a time-direction law for the link counts (the count on a time-tilted cross-section falling to zero at the signal cone) and the lapse from it, with D¹⁷'s matter dependence; the Crofton integral over a finite cross-section and the whole links crossing it (the content of `WholeLinks`); isotropy, or the linear-image condition, of the exchange from premise 4; the converse of the closure condition (Toupin–Schönberg) and zonoid uniqueness in Lean.
 * AG: a realisation of the equality cases (a horizon whose links are maximally entangled, or whose crossings are in the cut's own state); the identification of X's alignment record with P's forced record (`hjoin`); one object carrying both the classical inflow and the quantum link state; a model in which a record away from a one-way cut has its count rate computed from the exchange's energy without the field equation; the reference state for infinite-dimensional link ends.
+* AK: the link deficit in a boosted frame of the Einstein static universe (a slice with extrinsic curvature; AE(e)'s general deficit plus the extrinsic term), which would give the whole tensor with matter from links; the lapse equation and the trace-free equation from the counts or the links for curved `h`; a static interior with `ρ > 0` (constant-density Schwarzschild) on the link route.
+* AJ: the untruncated wedge mode as an operator state on `ℓ²`; a ball's patterns (conformal map from the wedge), to meet Z's `BallModularEnergy`; the continuation through a Schwarzschild or de Sitter horizon.

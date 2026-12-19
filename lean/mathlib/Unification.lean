@@ -304,7 +304,6 @@ import Unification.Quantum.BlindCycle
 import Unification.Handover
 import Unification.RegistrationHeat.AreaMetricLorentz
 import Unification.RegistrationHeat.LinkCrofton
-import Unification.RegistrationHeat.BlindIsotropy
 import Unification.RegistrationHeat.LinkMetricField
 import Unification.RegistrationHeat.AlignmentThreshold
 import Unification.RegistrationHeat.AlignmentDensity
@@ -325,6 +324,10 @@ import Unification.Geometry.SmallBall
 import Unification.Geometry.SymmetricCentre
 import Unification.RegistrationHeat.BallDeficit
 import Unification.RegistrationHeat.HorizonForced
+import Unification.RegistrationHeat.UnboundedModes
+import Unification.RegistrationHeat.LinkHamiltonian
+import Unification.RegistrationHeat.RindlerModes
+import Unification.RegistrationHeat.BlindIsotropy
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
