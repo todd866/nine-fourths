@@ -2902,11 +2902,101 @@ The area statement is untouched. COMPARISON: Jacobson (2015, entanglement equili
 2. **The `2π` is put in by hand** (referee). Yes: it is the normalisation in `ModularIsBoost`. The theorem is that no other temperature is then possible, and that the same premise gives first-order saturation with the exact deficit.
 3. **The ledger's two hypotheses restate what was assumed before** (referee). Partly. `ticks_are_entropy` identifies the pencil's lost ticks with the record's entropy gain; `charge_is_boost` identifies the emitter's boost charge with the record's. What is proved, not assumed: the deficit is exactly `T_U D`, it is never negative, it vanishes only without change, and it is second order.
 
+## AA. The folds as decoherence: when a pure system enters the record
+
+Premise 23 (author, 19 December 2026): the first and second folds are not only the cosmology of how the universe is made; they are how a pure quantum system decoheres and enters the record. The folds' fourth statement: the first fold is not durable until the second; a distinction made reversibly can be unmade, and holds only once there are independent parts to hold it. Lean: `RegistrationHeat/FoldDecoherence.lean` (§§1–6 below), `RegistrationHeat/FoldDecoherencePrime.lean` (§§7–8).
+
+Rung: finitely many parts `J` (the system is one of them), each with finitely many values `α`; density matrices on `ℂ^(J → α)`. The part that is lost for ever is carried by section P's inflow, the one infinite whole used.
+
+**In plain words.** A system in a superposition `Σ c_a |a⟩` that one other part copies (`|a⟩|0⟩ ↦ |a⟩|a⟩`) is decohered for anyone who holds the system alone, and nothing is registered: whoever holds both can undo the copy, and the record of what that holder holds never ticks. That is the first fold. The distinction becomes durable at one step only: when one of the parts that hold it passes beyond every finite cut (it is lost for ever, as at a horizon). From that step no finite party can undo it, the record that reads the crossing ticks for ever, and the record of what remains pays at least `k_B T H(|c|²)`, one bit `k_B T ln 2` for two equal weights. For the distinction to be in the record as well as durable, some part other than the system must be kept: so at least two parts besides the system, one lost and one kept. That is the second fold.
+
+### (a) What a holder of some of the parts holds
+
+The branching state `branch c = Σ_a c_a |a…a⟩`. A holder of the parts `p` holds `heldMat p c = M Mᴴ`, the partial trace over the other parts, with `M = coeff p c` the same pure state reshaped across the cut (`coeff_eq_branch`, `coeff_isPure`).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `heldMat_eq_diagonal` | If some part is not held: the held state is `Σ_a |c_a|² |a…a⟩⟨a…a|`. Every entry between different configurations is `0`. | THEOREM |
+| `heldMat_weight` | Its weights are `|c_a|²`. No weight rule is assumed: they are the partial trace. | THEOREM |
+| `heldMat_phase_blind` | It depends on `c` only through `|c_a|`. | THEOREM |
+| `entropy_heldState` | Entropy `H(|c|²)` if some part is held and some is not; `0` if all are held (the whole is pure) or none. | THEOREM |
+| `mutualInfo_plateau` | Two holders of disjoint nonempty sets of parts: `I = H(|c|²)` if some part is held by neither, `2 H(|c|²)` if together they hold every part. | THEOREM; formalisation of a KNOWN RESULT (the redundancy plateau of quantum Darwinism for the branching state: Zurek 2009; Blume-Kohout and Zurek 2006) |
+| `no_restore` | With some part not held, `c` and `c` with the sign of one amplitude flipped give the same held state and different `|c⟩⟨c|`: no map at all recovers the system's state from what is held. | THEOREM |
+| `canUndo_iff` | A holder can undo the branching (some map sends what it holds to `|c⟩⟨c|` for every `c`) **exactly when it holds every part**. | THEOREM |
+
+### (b) The first fold: a distinction made reversibly
+
+`copy s`: every part adds the system's value (a controlled shift; the CNOT for two values), a permutation of the configurations (`copy_inner`: unitary).
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `copy_ready`, `ready_product` | The copy takes the system in `c` with every part at `0` (a product) to the branching state, for every `c`. | THEOREM |
+| `uncopy_branch` | The inverse step, on all parts jointly, takes the branching state back, for every `c`: recoherence, with the witness. | THEOREM; formalisation of a KNOWN RESULT (the quantum eraser: Scully and Drühl 1982) |
+| `firstFold_count_zero`, `firstFold_heat_zero` | The record of what a cut holding the system and every part holds has count `0` at every step of the copy and pays nothing (`desc_count_zero_of_recoverable`, P). | THEOREM |
+| `finite_recoheres` | In a whole with finitely many configurations nothing is lost for ever (`finite_whole_returns`, P). | THEOREM |
+| `first_fold` | System and one part: the system alone is diagonal with entropy `H(|c|²)`; the whole has entropy `0`; `I = 2 H(|c|²)`; a holder of both can undo it, neither alone can. | THEOREM |
+
+The system's entropy rises by `H(|c|²)` at the copy and nothing is registered: all of it is correlation (`I = 2H`). It is the situation of `mutualInfo_term_needed` (§A6): a record that already holds a copy of the label absorbs it at no heat. Decohered is not registered.
+
+### (c) The second fold: independent parts, one lost for ever
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `inflow_leaves` | In P's inflow the content of the crossing layer is at layer `−t` after `t` steps; for every finite set `F` of layers there is a step after which it affects no layer of `F` again. | THEOREM |
+| `lost_cannot_undo` | A party that reads finitely many layers and holds every other part (`heldAt`) can, after some step, never undo the branching. | THEOREM |
+| `lost_registers` | Every finite record that reads the crossing layer and keeps its latest observation has an unending count (`horizon_unending`, P). | THEOREM |
+| `second_fold` | System `s`, kept part `r`, lost part `k`: `I(s : r) = H(|c|²)`; no holder that lacks `k` can undo; after `k` enters the inflow no finite party ever can. | THEOREM |
+| `record_holds_iff` | A holder of `s` that lacks a part: its other parts carry `H(|c|²)` about `s` if it holds some part other than `s`, `0` if it holds only `s`. | THEOREM |
+
+**Relation to `registers_iff_cannot_undo` (P), exactly.** Both say a holder registers when it cannot undo a step from what it holds. P's statement is about the configurations: a cut's description record ticks exactly when the step is one-way for it. `canUndo_iff` is about the state: a holder can recover the superposition exactly when it holds every part. They agree at both folds. First fold: the cut that holds system and part can undo in both senses (count `0`; `canUndo_iff`). Second fold: the record that reads the crossing ticks for ever (`lost_registers`), and no finite holder can recover the superposition (`lost_cannot_undo`). They differ for the system alone at the first fold: the copy does not change the system's value, so its description is recoverable and its record never ticks, while its quantum state has decohered. That difference is the correlation term, and it is not a registration.
+
+### (d) The bit is paid at the loss
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `heldMat_eq_pinch` | After a part is lost, the held state is the pinching (onto the value of any one held part) of the held parts' own pure branching state `pureOn` (`entropy_pureOn`: `0`). Losing a part is that registration. | THEOREM |
+| `lossHistory_entropy` | The loss step (`QuantumHistory.repeated`) produces exactly `H(|c|²)`. | THEOREM |
+| `loss_heat` | A record of the held parts that registers the loss step (`QuantumCutRecord`, A6's NAMED HYPOTHESIS, full memory) exports at least `k_B T H(|c|²)` over it; `k_B T ln 2` per bit; exactly one bit for two equal weights. | THEOREM under `QuantumCutRecord` |
+| `loss_entropy_eq_modEnergy` | That entropy is `⟨K⟩` of the pre-loss state under the post-loss record's own generator `K = −ln ρ`, and the post-loss state's own `⟨K⟩`. Exact: a pinching has no first-law shortfall (`pinch_modEnergy_eq`, T). | THEOREM |
+
+So the first durable bit is paid at the step a part is lost, by the record of the parts that remain, and not at the copy. Premise 22 in this case: the information is energy locked into the configuration, measured by the record's own generator; at the fold's temperature `T`, `k_B T H(|c|²) = ⟨k_B T K⟩`. Which temperature: the record's own KMS period (`ModularFlow.kms_iff`, T); the branch `fold-thermo` (first fold = temperature, β the KMS period of the cut's own flow) builds that side and is not duplicated here.
+
+### (e) The prime system's folds, and the finite case
+
+| Result | Statement | Status |
+| --- | --- | --- |
+| `prime_parts_iff` | The whole splits into prime oscillators, and a normalised Gibbs state exists, each exactly when `β > 1`. | THEOREM (`splits_iff`, `gibbs_exists_iff`) |
+| `cold_modes_independent` | Under it the exponents of distinct primes are independent. | THEOREM |
+| `finite_cut_surrogate` | For every `β > 0` every finite cut of primes splits; the cuts' partition functions are bounded (by `ζ(β)`) exactly when `β > 1`. No finite cut sees `β = 1`. | THEOREM |
+| `tunnel_unitary`, `tunnel_add`, `tunnel_left`, `tunnel_half_pi`, `tunnel_pi` | Two levels, `exp(iθσₓ)`: a state on one side is on the other at `θ = π/2` and back at `θ = π`. `θ` labels the reversible change; it is not a time. | THEOREM |
+| `stationary_symmetric` | Every eigenvector of `σₓ` has equal weight on both sides. | THEOREM; formalisation of a KNOWN RESULT in its smallest case (a finite system does not keep a broken symmetry) |
+
+**Theorem, parallel, or not shown.**
+* Theorem, in both: a distinction held for ever needs infinitely many degrees of freedom. Decoherence: `finite_recoheres`, `canUndo_iff`, `lost_cannot_undo`. Primes: `finite_cut_surrogate`.
+* Theorem: at `β > 1` the prime modes are independent in law; at `β ≤ 1` there is no normalised state on the levels.
+* NOT SHOWN: that the prime modes at `β > 1` are tensor factors starting in definite states that can hold a copy as the parts in (c) do. In law they are Gibbs-distributed, and a copy into a part that starts mixed holds less than `H` (hazy environments: Zwolak, Quan and Zurek 2009). The quantum statement needs the Bost–Connes KMS states as states of the prime modes.
+* NOT SHOWN: the many-part tunnelling statement (the splitting falls to zero as the number of parts grows; Anderson 1952; Landsman 2013).
+* NOT SHOWN: a theorem that maps the cosmological folds onto the decoherence folds. Premise 23 states that they are one process; here they share the theorems above.
+
+### (f) Mismatches, and what each piece needs
+
+1. **"Independent parts" is not what makes a distinction durable; loss is.** The folds' fourth statement says the distinction holds once there are independent parts. In the branching state with any number of parts, a holder of every part can still undo it (`canUndo_iff`). Durability needs that no finite holder holds every part, which `lost_cannot_undo` gets from a part carried into an unbounded whole. With one part, lost for ever, the system's decoherence is durable too, but nothing outside the system holds the distinction (`record_holds_iff`). For the two accounts to agree, "independent parts" must mean at least two holders besides the system, separated so that one is beyond every finite cut. That reading makes the statement a theorem (`second_fold`, `record_holds_iff`).
+2. **Independence in the prime system and in the branching state are different things.** At `β > 1` the prime modes are independent in law (a product). The parts that hold a copy are perfectly correlated after the copy; what is a product is their start (`ready_product`). For the prime cold side to be the second fold of decoherence, the prime modes must be the parts' start: definite enough to hold a copy. NOT SHOWN (above).
+3. **Decohered is not registered.** The standard account calls the system decohered at the copy. Here the copy costs nothing and is undone by any holder of both; the first registration is the loss. Both accounts agree on the state; they differ on when the bit is paid, and the folds' account says when.
+
+### Inputs (AA)
+
+P's inflow as the model of a part lost for ever; A6's `QuantumCutRecord` for the heat. The copy is one choice of reversible step that makes the branching state; (a) holds for the branching state however it is made. Section AA adds no named hypothesis.
+
+### NOT SHOWN (AA)
+
+Partial branching (a part holding an imperfect copy, `I < H`); environments that start mixed; the spectrum-broadcast structure for general interactions (Brandão, Piani and Horodecki 2015) beyond the branching state; that a particular environment (scattered photons, the prime modes) realises the parts and the inflow; the infinite-dimensional case of (d) (T's NOT SHOWN applies).
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
 
-Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M; satisfied by construction for the dust instance of O), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), `Absorbers.ledger`, `AbsorbedBeyond` and the paid-from-absorbed condition `hpaid` (N; N restates `EnergyIsTickCost` as the saturated budget bound), `ModularIsBoost` with `ModularLedger.ticks_are_entropy` and `ModularLedger.charge_is_boost` (T; under them `unruh_temp` is a theorem and `EnergyIsTickCost` holds to first order with deficit the relative entropy), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section O adds none. Section P adds none; its inputs are listed in §P (Inputs). Section R adds `NoInterior`, `EntryPerBit`, `CrossedAreLost` and `LinkMetric` (R; given `CrossedAreLost`, `LinkMetric` is equivalent to the balance, `linkMetric_iff_balance`).
+Named hypotheses in the family: `NullEnergy`, `PencilRegistration.area_law`, `LostRegistrars.flux_is_lost_heat` (which implies `NullEnergy` for its pencils), `LostRegistrars.LostBitsPerArea` (which gives `area_law`), `RegistrationBalance` with `CrossSection.density` and `CrossSection.area_change` (D″), `ContinuumPencils.weight_eq`, `FluxIsBoostEnergy` and `EnergyIsTickCost` (which give `flux_is_lost_heat`), `SpeedLimit`, `RecordHistory.fresh` (now a special case: §A3), `CutRegistrar`, `WholeRecord`, `UniformCover` and `MatMulExponent` (both implying or used beside `WholeRecord`), `TripleCoupling` (inhabited), `HorizonCut.capacity_start`/`capacity_stop`, `labels_are_lost`, `HorizonRecord.entropy_le` for a real capacity, `HorizonSaturated` and `HorizonMergeFree` (D‴), `HorizonCut.MergingLaw` (D⁵), `QuantumCutRecord` and `QuantumHorizonCut` (A6), `EntangledCutRecord` and `EntangledHorizonStretch` (A8), `GainsCrossers`, `RecordBathAtUnruh` and the record's write map (D⁷), `EquilibriumCongruences` for a general metric (D¹⁰; constructed for every metric `e^{2φ} η` in D¹³, and to first order for every metric), `FrameRegion.FrameField` and `StrictNullConvergence` (D¹³; the frame field constructed for every metric in `TimeSplit` and strict null convergence restated on the metric as `NullConvergence`, a theorem for one static metric, in D¹⁴), the existence of a merge-free member in the family (D⁹), `CellsAreRegistrars` (D¹²; equivalent to the balance given the heat law, `cells_iff_balance`), `CountRatioIsProperRate` and the inputs of `MatterPencils` (M; satisfied by construction for the dust instance of O), `CrossingsAreRegistrars` (D¹⁵; equal in strength to `CellsAreRegistrars` given the heat law, `crossings_iff_cells`), `AreaIsCount` and `BoundedUnabsorbed` (D¹⁶; `AreaIsCount` equal in strength to `CellsAreRegistrars` given the heat law, `cells_iff_area_is_count`), `Absorbers.ledger`, `AbsorbedBeyond` and the paid-from-absorbed condition `hpaid` (N; N restates `EnergyIsTickCost` as the saturated budget bound), `ModularIsBoost` with `ModularLedger.ticks_are_entropy` and `ModularLedger.charge_is_boost` (T; under them `unruh_temp` is a theorem and `EnergyIsTickCost` holds to first order with deficit the relative entropy), and the existing `Schwarzschild.OutsideSignalsGlobal`. Section L adds none; its inputs are listed in §L (Named hypotheses). Section O adds none. Section P adds none; its inputs are listed in §P (Inputs). Section R adds `NoInterior`, `EntryPerBit`, `CrossedAreLost` and `LinkMetric` (R; given `CrossedAreLost`, `LinkMetric` is equivalent to the balance, `linkMetric_iff_balance`). Section AA adds none; it uses `QuantumCutRecord`.
 
 The quantum ledger is still stated with equality in `one_heat_law`; `RecordedQuantumHistory.quantum_heat_law` proves that every implementation whose labels enter a full record of finite capacity exports at least that ledger's heat. The `clockedBits` computer is a model, not a hypothesis about nature.
 

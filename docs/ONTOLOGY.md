@@ -111,6 +111,7 @@ A language model arrives with the textbook picture as its default and falls back
 | 1, 6 | `RegistrationCore` (`two_clocks`), `RegistrationCoreKinematics`, `RegistrationCoreSchwarzschild`; [REGISTRATION_CORE.md](REGISTRATION_CORE.md), [REGISTRATION_GR.md](REGISTRATION_GR.md) |
 | 7 | `CausalTime`; [CAUSAL_TIME.md](CAUSAL_TIME.md) |
 | 10, 11 | [METATIME_BLOWUP.md](METATIME_BLOWUP.md) |
+| 23 | `RegistrationHeat/FoldDecoherence` (the first fold is a reversible copy that registers nothing; a distinction is durable once a part that holds it is lost for ever, and the bit is paid then), `RegistrationHeat/FoldDecoherencePrime` (the prime modes as parts; the finite case); [REGISTRATION_HEAT.md §AA](REGISTRATION_HEAT.md) |
 
 Work in progress on premises 8, 9, 11 and 12 (the oscillator derivation of Navier–Stokes, relational viscosity, the reversible hand-over, the finite-energy substrate) is listed in the open pull requests.
 
