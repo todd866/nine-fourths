@@ -332,6 +332,7 @@ def crossed (Y : Type*) [Fintype Y] (N t : ℕ) : Finset (Fin N × Y) :=
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y] {N : ℕ}
 
+omit [DecidableEq Y] in
 theorem cutLinks_crossGraph (t : ℕ) :
     (crossGraph Y N t).cutLinks {true} = crossed Y N t := by
   ext l
@@ -354,7 +355,7 @@ variable (E : S → ℝ) (ψ : Fin N × Y → Matrix S S ℂ) (hψ : ∀ l, IsPu
 /-- The state of link `l`'s crossing end (rows of `ψ l`). -/
 def crossEnd (l : Fin N × Y) : DensityMatrix S := reducedLeft (ψ l) (hψ l)
 
-omit [Nonempty S] [DecidableEq Y] in
+omit [Nonempty S] [Fintype Y] [DecidableEq Y] in
 /-- The crossing end's entropy is the link's entanglement. -/
 theorem crossEnd_entropy (l : Fin N × Y) :
     vonNeumannEntropy (crossEnd ψ hψ l) = linkEntropy (ψ l) := rfl
@@ -405,6 +406,7 @@ theorem history_capacity (β : ℝ) (t : ℕ) :
   rw [outside_entropy, ← Finset.sum_add_distrib, capacityNats]
   exact Finset.sum_congr rfl fun l _ => capacity_eq_entropy_add_relEnt E β _
 
+omit [DecidableEq Y] in
 /-- **THEOREM** (at the unfolded reference the lost capacity is the forced count, exactly). -/
 theorem history_unfolded (t : ℕ) : capacityNats E ψ hψ 0 t = forcedNats S Y N t := by
   rw [capacityNats, forcedNats, ← nsmul_eq_mul, ← Finset.sum_const]
@@ -420,7 +422,7 @@ theorem history_le (β : ℝ) (t : ℕ) :
   · linarith [Finset.sum_nonneg fun l (_ : l ∈ crossed Y N t) =>
       relEnt_nonneg (gibbs_faithful E β) (crossEnd ψ hψ l)]
 
-omit [DecidableEq Y] in
+omit [Fintype Y] [DecidableEq Y] in
 /-- **THEOREM** (maximal entanglement). A crossing end is unfolded exactly when its link carries the
 maximal entanglement `ln |S|`. -/
 theorem maxEnt_iff (l : Fin N × Y) :
@@ -485,6 +487,167 @@ theorem horizon_whole {M : Type*} [Fintype M] [DecidableEq M]
   exact hP
 
 end History
+
+/-! ## §3. Whose record: the outside sees the crossings only as the entropy of the cut -/
+
+section Whose
+
+variable {A B κ : Type*} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B] [Fintype κ]
+
+/-- The outside's state after an instrument with Kraus operators `K b` has acted on the ends beyond
+the cut, for a pure whole with coefficient matrix `C` (rows: the outside's ends, columns: the ends
+beyond): `Σ_b (C K_bᵀ)(C K_bᵀ)ᴴ`. A registration made beyond (a pinching, with its heat paid into a
+bath held beyond), a unitary, or nothing at all are cases. -/
+def outsideAfter (C : Matrix A B ℂ) (K : κ → Matrix B B ℂ) : Matrix A A ℂ :=
+  ∑ b, (C * (K b)ᵀ) * (C * (K b)ᵀ)ᴴ
+
+omit [Fintype A] [DecidableEq A] in
+/-- **THEOREM** (outside-blind to what happens beyond; COMPARISON: no-signalling). For every Kraus
+family acting beyond the cut, the outside's state is unchanged: `Σ_b (C K_bᵀ)(C K_bᵀ)ᴴ = C Cᴴ`. -/
+theorem outside_kraus_blind (C : Matrix A B ℂ) (K : κ → Matrix B B ℂ)
+    (hK : ∑ b, (K b)ᴴ * K b = 1) : outsideAfter C K = C * Cᴴ := by
+  unfold outsideAfter
+  have h : ∀ b, (C * (K b)ᵀ) * (C * (K b)ᵀ)ᴴ = C * ((K b)ᴴ * K b)ᵀ * Cᴴ := by
+    intro b
+    rw [conjTranspose_mul, transpose_mul, conjTranspose_transpose_eq_transpose_conjTranspose]
+    simp only [Matrix.mul_assoc]
+  rw [Finset.sum_congr rfl (fun b _ => h b), ← Matrix.sum_mul, ← Matrix.mul_sum, ← transpose_sum,
+    hK, transpose_one, Matrix.mul_one]
+
+end Whose
+
+section WhoseHistory
+
+open CutEntropy
+
+variable {S : Type*} [Fintype S] [DecidableEq S] {Y : Type*} [Fintype Y] [DecidableEq Y] {N : ℕ}
+  (ψ : Fin N × Y → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l))
+
+/-- **THEOREM** (whose record: premise 6). At every stage, whatever instrument acts on the ends
+beyond the cut (in particular, whether or not a record there makes the forced registrations and
+pays for them), the outside's state is the cut's reduced state, and its entropy is the sum of the
+crossed links' entanglement. So the outside's own state shows the crossings only as the entropy of
+the cut. -/
+theorem outside_sees_entropy {κ : Type*} [Fintype κ] (t : ℕ)
+    (K : κ → Matrix (∀ l, (crossGraph Y N t).Rest {true} l → S)
+      (∀ l, (crossGraph Y N t).Rest {true} l → S) ℂ) (hK : ∑ b, (K b)ᴴ * K b = 1) :
+    outsideAfter ((crossGraph Y N t).cutCoeff {true} ψ) K =
+        ((crossGraph Y N t).reduced {true} ψ hψ).mat ∧
+      entropyNats ψ hψ t = ∑ l ∈ crossed Y N t, linkEntropy (ψ l) :=
+  ⟨outside_kraus_blind _ K hK, outside_entropy ψ hψ t⟩
+
+end WhoseHistory
+
+/-! ## §4. "Not hard enough, except at a horizon" (premise 24) -/
+
+section Threshold
+
+open TimeFromReversibleWhole HorizonCollapse AlignmentThreshold
+
+variable {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S]
+
+/-- **THEOREM** (the threshold is met at every crossing, with equality, at the unfolded reference).
+The energy that crosses, `k_B T ⟨K_0⟩_σ`, is exactly the floor price `k_B T ln 2` of the
+`log₂ |S|` bits the crossing forces, for every crossing state `σ` and every `k_B, T`. -/
+theorem threshold_unfolded (E : S → ℝ) (kB T : ℝ) (σ : DensityMatrix S) :
+    kB * T * modEnergy (unfolded E) σ =
+      LostCapacity.floorPrice kB T * Real.logb 2 (Fintype.card S) := by
+  rw [modEnergy_unfolded, LostCapacity.floorPrice, Real.logb]
+  have := (Real.log_pos one_lt_two).ne'
+  field_simp
+
+variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+open Classical in
+/-- **THEOREM** (a one-way cut forces alignment; joined to section X). Let a record `R` of the
+modes' labels satisfy section X's NAMED HYPOTHESIS `CoherentSupply` with whole bits, and let its
+count over the first `t` windows after `p` be at least the count of a finite record that reads what
+crosses the cut and keeps its latest observation (the identification of the two models is this
+condition in the statement; X (f) lists it as NOT SHOWN in general). Then the number of windows
+among the first `t` that contain a payable label is at least the forced bits less the memory, over
+the window budget. -/
+theorem forced_alignment {ι M : Type*} [Fintype ι] [Fintype M] [DecidableEq M] {Mo : Modes ι}
+    {R : RegistrationHeat ℝ} (Sup : CoherentSupply Mo R) (hW : WholeBits R)
+    (C : FiniteCut (ℤ → (Y → S)) (Y → S) M) (hobs : ∀ x, C.obs x = x 0) (hK : KeepsLatest C)
+    (m₀ : M) (p : ℝ)
+    (hjoin : ∀ t : ℕ, (cutCount inflowWhole C m₀).count t ≤ R.count.elapsed p (p + t * Sup.τ))
+    (t : ℕ) :
+    t * (Fintype.card Y * Real.logb 2 (Fintype.card S)) - Real.logb 2 (Fintype.card M) ≤
+      Sup.κ * Mo.ceiling / R.bitCost * ((Finset.range t).filter (Sup.AlignedWindow p)).card :=
+  (horizon_links_count_ge C hobs hK m₀ t).trans ((hjoin t).trans (Sup.count_le_alignedWindows hW p t))
+
+/-- **THEOREM** (a supply that never pays cannot carry a record of what crosses). If the bit costs
+more than the cut can take even at full alignment (`κ (Σ |a_i|)² < k_B T ln 2`), no record under
+`CoherentSupply` with whole bits counts at least what a finite record of a one-way cut is forced to
+count, once a link has at least two states and some link crosses. -/
+theorem no_hot_horizon_record {ι M : Type*} [Fintype ι] [Fintype M] [DecidableEq M] [Nonempty Y]
+    (hS : 2 ≤ Fintype.card S) {Mo : Modes ι} {R : RegistrationHeat ℝ} (Sup : CoherentSupply Mo R)
+    (hW : WholeBits R) (hhot : Sup.κ * Mo.ceiling < R.bitCost)
+    (C : FiniteCut (ℤ → (Y → S)) (Y → S) M) (hobs : ∀ x, C.obs x = x 0) (hK : KeepsLatest C)
+    (m₀ : M) (p : ℝ) :
+    ¬ ∀ t : ℕ, (cutCount inflowWhole C m₀).count t ≤ R.count.elapsed p (p + t * Sup.τ) := by
+  intro hjoin
+  have hc : 0 < (Fintype.card Y : ℝ) * Real.logb 2 (Fintype.card S) :=
+    mul_pos (by exact_mod_cast Fintype.card_pos) (Real.logb_pos one_lt_two (by exact_mod_cast hS))
+  obtain ⟨t, ht⟩ := exists_nat_gt (Real.logb 2 (Fintype.card M) / ((Fintype.card Y : ℝ) *
+    Real.logb 2 (Fintype.card S)))
+  rw [div_lt_iff₀ hc] at ht
+  have h1 := horizon_links_count_ge C hobs hK m₀ t
+  have h2 := hjoin t
+  have h3 := Sup.hot_bath_no_record hW hhot (p := p) (q := p + t * Sup.τ)
+    (by nlinarith [Sup.τ_pos, (Nat.cast_nonneg t : (0 : ℝ) ≤ t)])
+  linarith
+
+end Threshold
+
+/-! ## §5. Area: the capacity route and the entropy route -/
+
+section Area
+
+open CutEntropy
+
+variable {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S] {Y : Type*} [Fintype Y]
+  [DecidableEq Y] {N : ℕ} (E : S → ℝ) (ψ : Fin N × Y → Matrix S S ℂ) (hψ : ∀ l, IsPureState (ψ l))
+
+/-- **THEOREM** (the exact gap between the two area statements). With area `a` per registered bit,
+the area the lost capacity calls for and the area the cut's entropy calls for differ by
+`a Σ_l D(σ_l ‖ ρ_β) / ln 2`. -/
+theorem area_routes_gap (a β : ℝ) (t : ℕ) :
+    a * (capacityNats E ψ hψ β t / Real.log 2) - a * (entropyNats ψ hψ t / Real.log 2) =
+      a * (∑ l ∈ crossed Y N t, quantumRelEnt (crossEnd ψ hψ l) (gibbs E β)) / Real.log 2 := by
+  rw [history_capacity E ψ hψ]; ring
+
+/-- **THEOREM** (the two area statements are one exactly when every crossing is in the cut's own
+state). -/
+theorem area_routes_agree_iff {a : ℝ} (ha : 0 < a) (β : ℝ) (t : ℕ) :
+    a * (capacityNats E ψ hψ β t / Real.log 2) = a * (entropyNats ψ hψ t / Real.log 2) ↔
+      ∀ l ∈ crossed Y N t, crossEnd ψ hψ l = gibbs E β := by
+  rw [← history_capacity_eq_entropy_iff E ψ hψ β t]
+  have := (Real.log_pos one_lt_two).ne'
+  constructor
+  · intro h; field_simp at h; exact h
+  · intro h; rw [h]
+
+/-- **THEOREM** (at the unfolded reference: one statement exactly at maximal entanglement, and the
+gap is `a Σ_l (ln |S| − E(ψ_l)) / ln 2`). -/
+theorem area_routes_unfolded {a : ℝ} (ha : 0 < a) (t : ℕ) :
+    (a * (capacityNats E ψ hψ 0 t / Real.log 2) - a * (entropyNats ψ hψ t / Real.log 2) =
+        a * (∑ l ∈ crossed Y N t, (Real.log (Fintype.card S) - linkEntropy (ψ l))) /
+          Real.log 2) ∧
+      (a * (capacityNats E ψ hψ 0 t / Real.log 2) = a * (entropyNats ψ hψ t / Real.log 2) ↔
+        ∀ l ∈ crossed Y N t, linkEntropy (ψ l) = Real.log (Fintype.card S)) := by
+  refine ⟨?_, ?_⟩
+  · rw [history_unfolded, outside_entropy, forcedNats, Finset.sum_sub_distrib, Finset.sum_const,
+      nsmul_eq_mul]
+    simp only [crossEnd_entropy]
+    ring
+  · rw [history_unfolded, ← history_entropy_eq_forced_iff ψ hψ t]
+    have := (Real.log_pos one_lt_two).ne'
+    constructor
+    · intro h; field_simp at h; exact h.symm
+    · intro h; rw [h]
+
+end Area
 
 end
 
