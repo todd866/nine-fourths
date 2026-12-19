@@ -355,8 +355,8 @@ theorem meanE_drop_ge {b β : ℝ} (hb0 : 0 ≤ b) (hbβ : b ≤ β) (hβ1 : β 
   nlinarith
 
 /-- **THEOREM** (step 2: on the hot side the remainder can be made as small as wanted). For
-`0 < β ≤ 1`, every `0 < r ≤ 1` and every `Q ≥ 0` there is a qubit prime cut `S` (any `S` with
-`Σ_{p∈S} 1/p ≥ 4Q/(r β² (log 2)²)` will do) and a state `σ` of it that moves modular energy
+`0 < β ≤ 1`, every `0 < r ≤ 1` and every `Q ≥ 0` there is a qubit prime cut `S` (the proof takes
+any `S` with `Σ_{p∈S} 1/p ≥ 4Q/(r β² (log 2)²)`) and a state `σ` of it that moves modular energy
 exactly `β Δ⟨H⟩ = Q` with `0 ≤ D(σ ‖ ρ_β) ≤ r Q`. -/
 theorem hot_side_room {β r Q : ℝ} (hβ0 : 0 < β) (hβ1 : β ≤ 1) (hr0 : 0 < r) (hr1 : r ≤ 1)
     (hQ : 0 ≤ Q) :
@@ -648,8 +648,8 @@ theorem ballUnit_unique {d : ℕ} {ℓ ε₀ u x : ℝ} (hx : x ≠ 0)
   rw [h]; ring
 
 /-- **THEOREM** (the lead's factor as a bound). The even spread gives `u = ε₀ ℓ/(d + 1)`; matter
-held at the centre would give `ε₀ ζ^t(0,0) = ε₀ ℓ/2`, and every radial profile gives a value in
-between `0` and `ε₀ ℓ/2` (`ckv_centre_edge`). For `d ≥ 2`, `ε₀ > 0`: the even spread is strictly
+held at the centre would give `ε₀ ζ^t(0,0) = ε₀ ℓ/2`; since `0 ≤ ζ^t ≤ ℓ/2` on the ball (`ckv_centre_edge`), any
+average of `ζ^t` over a radial profile lies in between (not formalised as an average). For `d ≥ 2`, `ε₀ > 0`: the even spread is strictly
 below the centre value. -/
 theorem ballUnit_lt_centre {d : ℕ} (hd : 2 ≤ d) {ℓ ε₀ : ℝ} (hℓ : 0 < ℓ) (hε : 0 < ε₀) :
     ballUnit d ℓ ε₀ < ε₀ * ckvTime ℓ 0 0 := by
