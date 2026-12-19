@@ -1,5 +1,30 @@
 import Unification.Geometry.StaticWitness
 
+/-!
+# Isotropic Schwarzschild as a solution of the static system on conformally flat links
+
+Section AF of `docs/REGISTRATION_HEAT.md`, step 3(i). Known physics, formalised.
+
+**Tools (THEOREMS).**
+* `comp1`, `D_comp1`, `D_comp1'`, `DD_comp1`: a function smooth on `(c, ∞)` of a scalar field
+  `> c` is a scalar field; first- and second-order chain rules for `Geometry.D`.
+* `hfun_ge`, `radF`, `rsm`: the smoothed spatial radius `r̃`, smooth on all of `ℝ^{n+1}`, `r̃ > m/2`
+  everywhere, `r̃ = |x|` where `|x|² ≥ m²/4 + ε/2` (`rsm_germ`, `rsm_at`), with
+  `r̃ ∂_i r̃ = x_i`, `∂_j r̃ ∂_i r̃ + r̃ ∂_j∂_i r̃ = δ_{ij}`, `|∇r̃|² = 1` there (`rsm_first`,
+  `rsm_second`, `rsm_unit`).
+* `ricciJ_radial`: for radial jets the Ricci tensor vanishes as soon as three numbers do.
+
+**The witness.** `gU m r = log((2r − m)/(2r + m))`, `gV m r = 2 log((2r + m)/(2r))`
+(`deriv_gU`, `deriv2_gU`, `deriv_gV`, `deriv2_gV`), `schU = gU ∘ r̃`, `schV = gV ∘ r̃`:
+`N = (1 − m/2r)/(1 + m/2r)`, `h = (1 + m/2r)⁴ δ` (`schwarzschild_values`).
+* `schwarzschild_ricci`, `schwarzschild_vacuum`: at every point with `|p|² > m²/4 + ε/2` (so, for
+  `ε` small, every point with `|p| > m/2`) the Ricci tensor vanishes and the static system holds
+  with `T = 0`, `Λ = 0`.
+* `isoLapse_horizon`: `N > 0` for `r > m/2`, `N(m/2) = 0`, `N → 0` as `r → m/2⁺`.
+* `areal_radius`: the sphere `|x| = r` has `h`-areal radius `(2r + m)²/(4r) ≥ 2m`, equality exactly
+  at `r = m/2`: the horizon is the least sphere, of area `16π m²`.
+-/
+
 namespace Unification.Geometry.StaticSchwarzschild
 
 open Matrix
@@ -418,3 +443,48 @@ theorem areal_radius (_hm : 0 < m) {r : ℝ} (hr : 0 < r) :
 end
 
 end Unification.Geometry.StaticSchwarzschild
+
+#print axioms Unification.Geometry.StaticSchwarzschild.comp1
+#print axioms Unification.Geometry.StaticSchwarzschild.ev_comp1
+#print axioms Unification.Geometry.StaticSchwarzschild.deriv_contDiffOn
+#print axioms Unification.Geometry.StaticSchwarzschild.D_comp1
+#print axioms Unification.Geometry.StaticSchwarzschild.D_comp1'
+#print axioms Unification.Geometry.StaticSchwarzschild.DD_comp1
+#print axioms Unification.Geometry.StaticSchwarzschild.hfun_ge
+#print axioms Unification.Geometry.StaticSchwarzschild.radF
+#print axioms Unification.Geometry.StaticSchwarzschild.radF_inner_pos
+#print axioms Unification.Geometry.StaticSchwarzschild.radF_contDiff
+#print axioms Unification.Geometry.StaticSchwarzschild.radF_eq
+#print axioms Unification.Geometry.StaticSchwarzschild.rsm
+#print axioms Unification.Geometry.StaticSchwarzschild.ev_rsm
+#print axioms Unification.Geometry.StaticSchwarzschild.rsm_gt
+#print axioms Unification.Geometry.StaticSchwarzschild.rsm_pos
+#print axioms Unification.Geometry.StaticSchwarzschild.D0_rsm
+#print axioms Unification.Geometry.StaticSchwarzschild.rsm_germ
+#print axioms Unification.Geometry.StaticSchwarzschild.rsm_at
+#print axioms Unification.Geometry.StaticSchwarzschild.rsm_first
+#print axioms Unification.Geometry.StaticSchwarzschild.rsm_second
+#print axioms Unification.Geometry.StaticSchwarzschild.gU
+#print axioms Unification.Geometry.StaticSchwarzschild.gV
+#print axioms Unification.Geometry.StaticSchwarzschild.lin_pos
+#print axioms Unification.Geometry.StaticSchwarzschild.gU_contDiffOn
+#print axioms Unification.Geometry.StaticSchwarzschild.gV_contDiffOn
+#print axioms Unification.Geometry.StaticSchwarzschild.hasDerivAt_lin
+#print axioms Unification.Geometry.StaticSchwarzschild.deriv_gU
+#print axioms Unification.Geometry.StaticSchwarzschild.hasDerivAt_recip
+#print axioms Unification.Geometry.StaticSchwarzschild.deriv_gV
+#print axioms Unification.Geometry.StaticSchwarzschild.deriv2_gU
+#print axioms Unification.Geometry.StaticSchwarzschild.deriv2_gV
+#print axioms Unification.Geometry.StaticSchwarzschild.sum_spw'
+#print axioms Unification.Geometry.StaticSchwarzschild.ricciJ_radial
+#print axioms Unification.Geometry.StaticSchwarzschild.schU
+#print axioms Unification.Geometry.StaticSchwarzschild.schV
+#print axioms Unification.Geometry.StaticSchwarzschild.D0_schU
+#print axioms Unification.Geometry.StaticSchwarzschild.D0_schV
+#print axioms Unification.Geometry.StaticSchwarzschild.rsm_unit
+#print axioms Unification.Geometry.StaticSchwarzschild.schwarzschild_ricci
+#print axioms Unification.Geometry.StaticSchwarzschild.schwarzschild_vacuum
+#print axioms Unification.Geometry.StaticSchwarzschild.schwarzschild_values
+#print axioms Unification.Geometry.StaticSchwarzschild.isoLapse
+#print axioms Unification.Geometry.StaticSchwarzschild.isoLapse_horizon
+#print axioms Unification.Geometry.StaticSchwarzschild.areal_radius

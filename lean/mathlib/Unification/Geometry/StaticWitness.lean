@@ -158,7 +158,7 @@ theorem esu_einstein {a α ρ₀ : ℝ} (ha : a ≠ 0) (hρ : α * ρ₀ = ((n :
   · simp [fluid, δ_ne (Fin.succ_ne_zero i)]
   · have hT : ev p (fluid 0 (esuV a) (C ρ₀) 0 i.succ j.succ) = 0 := by
       simp [fluid, δ_ne (Fin.succ_ne_zero i)]
-    rw [hT, mul_zero, einC_ss hU (D0_esuV a), scalar_eq hU (D0_esuV a), ricci_eq hU (D0_esuV a),
+    rw [hT, mul_zero, einC_ss, scalar_eq hU (D0_esuV a), ricci_eq hU (D0_esuV a),
       ricciJ, lapseA, esu_scalarH ha]
     simp only [StaticConformal.j1_zero, StaticConformal.j2_zero, δ_ne (Fin.succ_ne_zero _),
       StaticEinstein.δ_succ, mul_zero, zero_mul, Finset.sum_const_zero, add_zero, sub_zero,
@@ -176,3 +176,22 @@ theorem esu_einstein {a α ρ₀ : ℝ} (ha : a ≠ 0) (hρ : α * ρ₀ = ((n :
 end
 
 end Unification.Geometry.StaticWitness
+
+#print axioms Unification.Geometry.StaticWitness.esuW
+#print axioms Unification.Geometry.StaticWitness.ev_esuW
+#print axioms Unification.Geometry.StaticWitness.esuW_pos
+#print axioms Unification.Geometry.StaticWitness.esuV
+#print axioms Unification.Geometry.StaticWitness.ev_esuV
+#print axioms Unification.Geometry.StaticWitness.esu_exp
+#print axioms Unification.Geometry.StaticWitness.D_esuW
+#print axioms Unification.Geometry.StaticWitness.D0_esuV
+#print axioms Unification.Geometry.StaticWitness.esu_j1
+#print axioms Unification.Geometry.StaticWitness.esu_j2
+#print axioms Unification.Geometry.StaticWitness.sum_spw
+#print axioms Unification.Geometry.StaticWitness.spw_sq'
+#print axioms Unification.Geometry.StaticWitness.esu_sum_vv
+#print axioms Unification.Geometry.StaticWitness.esu_sum_Hv
+#print axioms Unification.Geometry.StaticWitness.esu_exp2
+#print axioms Unification.Geometry.StaticWitness.esu_expV2
+#print axioms Unification.Geometry.StaticWitness.esu_scalarH
+#print axioms Unification.Geometry.StaticWitness.esu_einstein

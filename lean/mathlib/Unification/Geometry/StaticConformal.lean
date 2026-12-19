@@ -1,6 +1,39 @@
 import Unification.Geometry.StaticEinstein
 import Unification.Geometry.SingleRicci
 
+/-!
+# The static Einstein system on conformally flat links: `−e^{2U} (dx⁰)² + e^{2V} |dx|²`
+
+Section AF of `docs/REGISTRATION_HEAT.md`, steps 1 and 4. AB (`Geometry/StaticEinstein`) reached
+flat `h`; here `h = e^{2V} δ` with any `V`, any lapse `N = e^U` (`∂₀U = ∂₀V = 0`), any number `n` of
+spatial directions. Everything is computed from `Geometry.gamma`, `Geometry.ricci` and
+`Geometry.scalarCurvature` through `SingleRicci.ev_gamma_diag`; nothing is supplied.
+
+**THEOREMS.**
+* `ev_gamma`, `gamma_eq`, `ev_D_gamma`: the connection and its derivatives.
+* `ricci_sum` (the finite-sum algebra), `ricci_eq`: the Ricci tensor (`ricciJ`):
+  `R₀₀ = e^{2U−2V} (ΔU + |∇U|² + (n − 2) ∇U·∇V)`, `R₀ᵢ = 0`,
+  `R_{ij} = −∂_i∂_jU − ∂_iU∂_jU + ∂_iU∂_jV + ∂_jU∂_iV − (n − 2)(∂_i∂_jV − ∂_iV∂_jV)
+  − δ_{ij}(ΔV + (n − 2)|∇V|² + ∇U·∇V)` (flat `Δ`, `∇`).
+* `spatial_trace`, `scalar_eq`: `R = −2 e^{−2V} A + R[h]`, with `A = ΔU + |∇U|² + (n − 2)∇U·∇V`
+  (`lapseA`) and `R[h] = −(n − 1) e^{−2V} (2ΔV + (n − 2)|∇V|²)` (`scalarH`).
+  `scalarH_eq`: `R[h]` is the library's scalar curvature of `−(dx⁰)² + h`.
+  `lapH_eq`: `Δ_h N = e^{−2V}(ΔN + (n − 2)∇V·∇N) = e^{−2V} N A` (`lapH`).
+* `einC_00`: `(G + Λg)₀₀ = N² (½ R[h] − Λ)`: the lapse drops out of the time–time component.
+* `einstein_iff`: Einstein's equation at a point ⇔ the Hamiltonian constraint `R[h] = 2αρ + 2Λ`
+  (`ρ = T₀₀/N²`, `rho`), `α T₀ᵢ = α Tᵢ₀ = 0`, and the space–space equations.
+* `lapse_equation`: `(n − 1) Δ_h N = N (α ((n − 2) ρ + tr S) − 2Λ)`, `tr S = h^{ij} T_{ij}`
+  (`trS`); `n = 3`, `Λ = 0`, `α = 8πG`: `Δ_h N = 4πG N (ρ + tr S)`.
+* `einstein_iff_split` (`n ≥ 1`): Einstein ⇔ Hamiltonian constraint ∧ lapse equation ∧
+  `α T₀ᵢ = α Tᵢ₀ = 0` ∧ the trace-free space–space equation (`TraceFree`).
+* AB recovered with `V = 0`: `confStatic_zero` (the metric is `staticOf U`), `lapH_zero`,
+  `lapseEqH_zero_iff` (AB's `LapseEq`), `energy_density_zero` (AB's `energy_density_flat`).
+* `div_fluid`, `div_fluid_zero`, `tov_iff`: for a perfect fluid at rest (`fluid`: `T₀₀ = N²ρ`,
+  `T_{ij} = P h_{ij}`), `∇^a T_{aj} = ∂_j P + (ρ + P) ∂_j U`: conservation is exactly
+  `∇P = −(ρ + P) ∇ln N` (Tolman–Oppenheimer–Volkoff), for every `V`. `static_dust_iff`: with
+  `P = 0`, conservation ⇔ `ρ ∂_j U = 0`. `rho_fluid`, `trS_fluid`: `ρ` and `tr S = nP`.
+-/
+
 namespace Unification.Geometry.StaticConformal
 
 open Matrix Jacobson FrameGramSchmidt
@@ -295,6 +328,7 @@ theorem einC_0s (Λ : ℝ) (p : Vec (n + 1)) (j : Fin n) : einC U V Λ p 0 j.suc
 theorem einC_s0 (Λ : ℝ) (p : Vec (n + 1)) (i : Fin n) : einC U V Λ p i.succ 0 = 0 := by
   simp [einC, ricci_s0 hU hV, ev_g, η_apply, δ_ne (Fin.succ_ne_zero i)]
 
+omit hU hV in
 theorem einC_ss (Λ : ℝ) (p : Vec (n + 1)) (i j : Fin n) :
     einC U V Λ p i.succ j.succ = ev p (ricci (confStatic U V) i.succ j.succ) +
       (Λ - 1 / 2 * ev p (scalarCurvature (confStatic U V))) * Real.exp (2 * ev p V) * δ i j := by
@@ -307,7 +341,7 @@ theorem einC_ss (Λ : ℝ) (p : Vec (n + 1)) (i j : Fin n) :
 theorem trace_einC (Λ : ℝ) (p : Vec (n + 1)) :
     ∑ i : Fin n, einC U V Λ p i.succ i.succ = ((n : ℝ) - 1) * lapseA U V p +
       Real.exp (2 * ev p V) * ((1 - (n : ℝ) / 2) * scalarH V p + n * Λ) := by
-  simp only [einC_ss hU hV, δ_self, mul_one, Finset.sum_add_distrib, spatial_trace hU hV,
+  simp only [einC_ss, δ_self, mul_one, Finset.sum_add_distrib, spatial_trace hU hV,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, scalar_eq hU hV]
   have e2 : Real.exp (2 * ev p V) * Real.exp (-2 * ev p V) = 1 := by
     rw [← Real.exp_add]; simp
@@ -591,3 +625,62 @@ theorem trS_fluid (ρ P : Scalar (n + 1)) (p : Vec (n + 1)) :
   linear_combination ((n : ℝ) * ev p P) * e2
 
 end FluidReading
+
+#print axioms Unification.Geometry.StaticConformal.confStatic
+#print axioms Unification.Geometry.StaticConformal.j1
+#print axioms Unification.Geometry.StaticConformal.j2
+#print axioms Unification.Geometry.StaticConformal.Gs
+#print axioms Unification.Geometry.StaticConformal.dGs
+#print axioms Unification.Geometry.StaticConformal.ricciJ
+#print axioms Unification.Geometry.StaticConformal.ricci_sum
+#print axioms Unification.Geometry.StaticConformal.ratio
+#print axioms Unification.Geometry.StaticConformal.ev_D_cons
+#print axioms Unification.Geometry.StaticConformal.ev_gamma
+#print axioms Unification.Geometry.StaticConformal.gamma_eq
+#print axioms Unification.Geometry.StaticConformal.ev_D_gamma
+#print axioms Unification.Geometry.StaticConformal.ricci_eq
+#print axioms Unification.Geometry.StaticConformal.sum_succ_of_zero
+#print axioms Unification.Geometry.StaticConformal.lapseA
+#print axioms Unification.Geometry.StaticConformal.scalarH
+#print axioms Unification.Geometry.StaticConformal.lapH
+#print axioms Unification.Geometry.StaticConformal.lapH_eq
+#print axioms Unification.Geometry.StaticConformal.ricci_00
+#print axioms Unification.Geometry.StaticConformal.ricci_0s
+#print axioms Unification.Geometry.StaticConformal.ricci_s0
+#print axioms Unification.Geometry.StaticConformal.spatial_trace
+#print axioms Unification.Geometry.StaticConformal.ev_inv
+#print axioms Unification.Geometry.StaticConformal.ev_g
+#print axioms Unification.Geometry.StaticConformal.scalar_eq
+#print axioms Unification.Geometry.StaticConformal.einC
+#print axioms Unification.Geometry.StaticConformal.lapse_sq
+#print axioms Unification.Geometry.StaticConformal.einC_00
+#print axioms Unification.Geometry.StaticConformal.einC_0s
+#print axioms Unification.Geometry.StaticConformal.einC_s0
+#print axioms Unification.Geometry.StaticConformal.einC_ss
+#print axioms Unification.Geometry.StaticConformal.trace_einC
+#print axioms Unification.Geometry.StaticConformal.rho
+#print axioms Unification.Geometry.StaticConformal.trS
+#print axioms Unification.Geometry.StaticConformal.Einstein
+#print axioms Unification.Geometry.StaticConformal.einstein_iff
+#print axioms Unification.Geometry.StaticConformal.lapse_equation
+#print axioms Unification.Geometry.StaticConformal.LapseEqH
+#print axioms Unification.Geometry.StaticConformal.TraceFree
+#print axioms Unification.Geometry.StaticConformal.einstein_iff_split
+#print axioms Unification.Geometry.StaticConformal.confStatic_zero
+#print axioms Unification.Geometry.StaticConformal.j1_zero
+#print axioms Unification.Geometry.StaticConformal.j2_zero
+#print axioms Unification.Geometry.StaticConformal.scalarH_zero
+#print axioms Unification.Geometry.StaticConformal.lapH_zero
+#print axioms Unification.Geometry.StaticConformal.lapseEqH_zero_iff
+#print axioms Unification.Geometry.StaticConformal.energy_density_zero
+#print axioms Unification.Geometry.StaticConformal.scalarH_eq
+#print axioms Unification.Geometry.StaticConformal.fluid
+#print axioms Unification.Geometry.StaticConformal.exp_split
+#print axioms Unification.Geometry.StaticConformal.exp_split_neg
+#print axioms Unification.Geometry.StaticConformal.ratio_eq
+#print axioms Unification.Geometry.StaticConformal.div_fluid
+#print axioms Unification.Geometry.StaticConformal.div_fluid_zero
+#print axioms Unification.Geometry.StaticConformal.tov_iff
+#print axioms Unification.Geometry.StaticConformal.static_dust_iff
+#print axioms Unification.Geometry.StaticConformal.rho_fluid
+#print axioms Unification.Geometry.StaticConformal.trS_fluid
