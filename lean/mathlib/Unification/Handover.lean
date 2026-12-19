@@ -47,7 +47,7 @@ two halves are not linked by any theorem.
 **§5 The end of the expanding chart.** `dust_density`, `dustLoad_tendsto` (THEOREMS): on the region
 where the field equation holds, the dust's frame density is `N₀E/(A t² + B t)³` and diverges as
 `x⁰ → 0⁺`. `chart_breakdown` (THEOREM): a description on `x⁰ > ε` for every `ε`, none on all of
-`ℝ⁴`, the content per coordinate cell `N₀E` at every point, the load unbounded near the edge.
+`ℝ⁴`, the content per unit coordinate volume `N₀E` at every point, the load unbounded near the edge.
 `dustBreakdown` instantiates `Breakdown`. The whole is NOT supplied by sections M and O.
 
 **§6 Who registers** (step 2(c)). `who_registers` (THEOREM): in the inflow, the step is recoverable
@@ -533,7 +533,7 @@ def dustBreakdown {A B N₀E : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hAB : 0 < A +
    with this dust and light at every point with `x⁰ > ε` (`exists_profile`, `einstein_dust_light`);
 2. no profile satisfies it at every point of `ℝ⁴`, with any `Λ` (`no_global_dust_light`);
 3. at every such point the frame density is the chart's load at `l = −x⁰`;
-4. the dust's content per coordinate cell is `N₀ E` at every point of every profile
+4. the dust's content per unit coordinate volume is `N₀ E` at every point of every profile
    (`counts_per_cell`);
 5. the load exceeds every bound near the edge. -/
 theorem chart_breakdown {A B α N₀ E R₀ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hAB : 0 < A + B)

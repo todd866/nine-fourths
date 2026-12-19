@@ -2782,6 +2782,77 @@ Premise 18; premise 0 (least forced heat). Named: `NoInterior`, `EntryPerBit`, `
 2. **The entry type builds in `EntryPerBit`** (referee). It does, and it is named; `links_eq_start_add_crossed` proves the count for any entry type with an equivalence. The lower half is proved from premise 0 (`zero_count_entries_ge`).
 3. **The cubic link density is asserted** (referee). It is the definition `cubicLinkArea`; the theorem is that no metric gives it. A lattice count of links through a tilted parallelogram is not formalised.
 
+## V. One hand-over: horizon, blowup and the end of the chart
+
+Lean: `Handover.lean` (namespace `Unification.OneHandover`). Standard physics appears as formalised theorems or as labelled COMPARISON.
+
+**Verdict.** The three cases share one structure, and two of them instantiate it fully from their existing theorems. The fluid fits every field. The horizon fits once one input is added that `RadialEmitter` does not carry: the infalling clock's radius must be continuous from below at the crossing. Even then, its two halves come from two developments that no theorem links (Schwarzschild rays for the description, section P's inflow for the whole). The chart fits the description half and not the whole half: sections M and O give no reversible whole past `x⁰ = 0`. Of the transfer candidates, (a) holds once it says whose count; (b) is false as a general law, and the chart is the counterexample; (c) is reconciled exactly; (d) is proved for the horizon, and it exposes a mismatch with section R's links. Premise 19, on the lead's reading, forces half of `NoInterior` (nothing behind) and not the other half (one outside link per entry), and that gap is proved.
+
+### (a) The structure (THEOREMS)
+
+`Breakdown`: an `edge : ℝ` and a `load : ℝ → ℝ` with `load → +∞` as the label approaches the edge from below. The label is a position along the whole's change, not a time. `load l` is what the clocked 3+1 description must carry to hold at `l`. `Handover G W` adds the whole: a flow `G → W → W` with `flow 0 = id` and `flow (a + b) = flow a ∘ flow b`, and an energy it conserves. The structure does not tie the description's labels to the whole's steps.
+
+* `Breakdown.no_finite_load`, `load_unbounded`, `covered_below`: for every bound `K` there is `l₀ < edge` past which every label needs more than `K`. What a description of load at most `K` covers stops at or below `l₀`.
+* `Handover.whole_continues`, `Handover.handover`: every step of the whole, of any size, is undone by the opposite step, is injective, and keeps the energy. No step is singular.
+
+| Field | Fluid (`fluid`) | Horizon (`horizon`) | Chart (`dustBreakdown`) |
+| --- | --- | --- | --- |
+| label, edge | coordinate `t`, `T★` | the infalling clock's own count `σ`, its crossing `τh` | `l = −x⁰`, `0` |
+| load | `modeCount` (Leray's bound with Premise P) | `horizonLoad`: outside advanced time any registration at `R > r_s` must wait | the dust's frame density `N₀E/(A t² + B t)³` |
+| load → ∞ | `modeCount_tendsto` | `horizonLoad_tendsto`, given continuity of `r` from below at `τh` (an input not in `RadialEmitter`) | `dustLoad_tendsto` |
+| sense of "cannot continue" | Leray's lower bound on the peak; no fixed dimension (`no_fixed_dimension`) | the record ends (`record_capped`); at every finite outside wait it stops short of `τh` (`finite_wait_capped`) | no profile on all of `ℝ⁴` (`no_global_dust_light`); one on `x⁰ > ε` for every `ε` (`chart_breakdown`) |
+| whole | prime sector, `evolve`, energy `‖x‖²` | section P's inflow, `inflowFlow`, energy `inflowEnergy e = ∑ᶠ r, e (x r)` | **NOT SUPPLIED** |
+| labels and steps on one axis | yes | no (NOT SHOWN) | — |
+
+**Findings for step 1.** Horizon: the field that fails without an added input is `load_tendsto`. For a radius that jumps at the crossing, the load stays bounded, so the field cannot be proved from `RadialEmitter` alone. With the input, the delay theorem (`delay_ge`, `delay_log`, `registration_delay`) is the standard exponential redshift (COMPARISON), derived here from the ray equation by a Grönwall estimate. Chart: the field that fails is the whole. The content per unit coordinate volume, `N₀E`, is the same at every point of every profile (`counts_per_cell`), but that is a number carried by the chart, not a reversible whole defined past `x⁰ = 0`. To make the chart a `Handover`, section M's tied-up modes would need a reversible flow whose restriction to `x⁰ > 0` is the dust and whose energy is `N₀E` per unit coordinate volume.
+
+### (b) Transfers
+
+**(a) Does the description's count stay finite up to the hand-over while the whole's change goes on?** It depends whose count, and the label it is read against.
+* Read by the whole's label, what a description of bounded load covers stops short of the edge (`covered_below`). Fluid: every finite registered time covers only `t < T★` (`global_in_registered_time`). Horizon: every finite outside wait covers only `σ` below some `σ₀ < τh` (`finite_wait_capped`), sharper than `record_capped`.
+* Read in the description's own count, it is unending at the edge in both developments: the fluid's registered time diverges at `T★`, and so does the outside advanced-time delay before a tick sent at `σ` is registered, as `σ → τh⁻` (`registration_delay`, `horizonLoad_tendsto`). "The count stays finite" holds only for a count paid at a fixed price from a finite budget (`two_clocks`, `fluid_two_clocks`, `horizon_two_clocks_derived`), not for the description's own count.
+* The whole's change does not stop: `whole_continues` in every instance that has a whole.
+
+**(b) Finite energy, unbounded peak ⇒ modes adding in phase.**
+* THEOREM for amplitudes (`peak_sq_le`, `in_phase_attains`, `modes_ge`): `(∑ ‖aₖ‖)² ≤ N ∑ ‖aₖ‖²`, attained by equal amplitudes. A peak `P` at energy `E` needs `N ≥ P²/E` modes, and only in-phase addition reaches the bound.
+* Fluid: `PeakDescription` (NAMED HYPOTHESIS: a finite-mode description whose ℓ¹ amplitude bounds the peak speed, at energy `≤ E`, the Leray–Hopf energy inequality). `modes_from_energy`: at least `A²/(E (T★ − t))` modes, diverging, without Premise P. Premise P's count `(L U/ν)³ ≥ (LA/ν)³ (T★ − t)^{−3/2}` is the larger one. `handover_fixed_energy`: the prime sector carries every such budget at lifted energy exactly `2`, so premise 12 holds in the continuation (the earlier `handover` used energy `2n`).
+* Horizon: in section P's model the registration per link per step is fixed at `log₂ |S|` (`count_exchange`). Nothing peaks per link. What grows is links × steps. The peak-like quantity in the Schwarzschild description is the delay (the redshift), and it diverges in the label at fixed links.
+* Chart: the frame density diverges at fixed content `N₀E` per unit coordinate volume (`chart_breakdown` items 3 to 5). No mode is added; the frame volume per unit coordinate volume, `e^{3f}`, goes to zero.
+* So the transfer is **false as a general law**, and the chart is the counterexample. A peak at fixed content grows either by modes adding in phase (fluid) or by the description's own volume element vanishing (chart). For the two to be compatible, the chart's volume factor would have to be a count of modes: `e^{3f}` would have to count the substrate modes the dust's comoving content is spread over. NOT SHOWN.
+
+**(c) The hand-over is not a registration (premise 19), yet a one-way crossing is one (section P).** Who registers what (`who_registers`): in the inflow the step is recoverable from the whole's state, so the whole makes no registration. The same step is one-way for the cut that reads the horizon layer, and that cut's record ticks at every step. Any two distinct states stay distinct in the whole at every step. "Nothing ends" is a statement about the whole. "It registers" is a statement about the outside description's cut. Both hold at once. Fluid: `prime_cut_closed`: the prime-sector rotation is one-way for no finite mode cut. Two states that agree on the cut agree there at every label. **Mismatch:** on the horizon's account a hand-over registers for the description because content crosses its cut. The prime sector, as built in `BlowupHandover`, moves no content between modes. It carries the capacity the clocked model lacks, but no crossing. For the fluid account to match, the continuation needs an exchange that moves content from the modes a truncation reads to modes it does not (in Navier–Stokes, the transfer the advection term makes). The prime sector's advection is zero (`advection_zero`). NOT SHOWN.
+
+**(d) "Diffracts into the high-dimensional substrate."** Horizon (THEOREMS): the outside layers are closed under the inflow (`outside_closed`). Two states that agree outside give every record reading the outside the same history forever (`behind_unread_kept`, through `record_blind_iff`). In `crossing_diffracts`, two states differing only at the horizon layer are told apart by the outside cut now. One step later no outside record ever tells them apart again, and the whole keeps them distinct at every step. What crossed is carried by modes the description never reads again, and it is not lost. Fluid: the same holds trivially in the prime sector (`prime_cut_closed`), where nothing crosses. Chart: no whole, so NOT SHOWN.
+
+**Are the boundary record's links the description's remaining access?** Not in section P's model: after the crossing the outside has no exchange link to what crossed (`outside_closed`). Section R's `NoInterior` gives each entry one exchange link to the outside. If that link could return content, the crossing would be two-way, and a record with one more slot need not register a two-way exchange (`twoWay_buffer_count_zero`). **Mismatch, stated as compatibility work:** for (d) and section R to agree, `out e` must be read as "the outside's record holds the bit entry `e` registered", an entry of the record, and not as a channel through which `e` can swap content back. On that reading the remaining access is the record, not the content.
+
+### (c) Premise 19 and `NoInterior`
+
+**The lead's reading** (the lead's, not the author's words): "the 3+1 structure breaks down at the horizon" means no 3+1 region continues behind it. Space is exchange that leaves no record (premise 18), so the reading is `NoContinuation`: no entry has an exchange link to an entry behind it.
+* `noInterior_iff` (THEOREM): `NoInterior ⇔ NoContinuation ∧` every entry has exactly one outside link.
+* `noContinuation_not_noInterior` (THEOREM): a storage with nothing behind whose single entry has no outside link (`0` links for `1` entry), and one whose entry has two (`2` links). Neither is `NoInterior`, and in neither are the links the entries, so `L_t = L₀ + Σ crossed` does not follow.
+* So premise 19, on this reading, **forces the "nothing behind" half of `NoInterior` and not the "one outside link each" half**. The gap is exactly the number of outside links per entry. By (d), that number counts record entries, not exchange channels, so the remaining half is the upper half of `EntryPerBit` (no entry without a registered unit) together with "one entry per registered unit". That is section R's open point, now isolated.
+
+### (d) From the horizon back to the fluid
+
+* `wavenumber_area` (THEOREM, section P's `area_not_volume` read on wavenumbers): if the cut holds the wavenumber box `[0, N)³` and the exchange of mode contents moves content by at most one unit in each wavenumber component (`Local`, a condition: a triad couples `p`, `q`, `p + q`, which need not be neighbours), the cut's description record registers at most `6 N² log₂ |S|` bits a step. That is the box's shell, not its `N³` modes.
+* `steps_from_area`, `steps_diverge` (THEOREMS): if Premise P's demand `κ N³` registrations per unit coordinate time is met by steps that each register at most the shell `6 N² b`, then at least `κ N/(6b)` steps are needed per unit coordinate time. With `N = L ‖u‖_∞/ν` at a Leray blowup this diverges at least like `(T★ − t)^{−1/2}`.
+* A first-law-like identity: `links_gain_eq_bits` applies verbatim to the wavenumber cut, under `NoInterior` and `EntryPerBit` as hypotheses. Nothing new is derived for the fluid by it.
+* NOT SHOWN: that viscous dissipation (premise 9) is such a local exchange in wavenumber space; a blowup set in physical space whose links bound the registrations; any identity tying the fluid's registrations to an area of the flow.
+
+### Named hypotheses (V)
+
+`PeakDescription` (new: a finite-mode description of a Leray blowup at bounded energy). Inputs used where stated: continuity of the infalling clock's radius from below at `τh` (`horizonLoad_tendsto`); `Local` on wavenumbers (`wavenumber_area`); Premise P's demand met by shell-bounded steps (`steps_diverge`, an antecedent). `NoContinuation` is the lead's reading of premise 19, used only in §(c).
+
+### NOT SHOWN (V)
+
+A theorem linking the inflow's steps to the infalling clock's count; a reversible whole past the end of the chart; an exchange in the fluid's continuation that moves content across a mode cut; the "one outside link per entry" half of `NoInterior` from any premise; viscous dissipation as a local wavenumber exchange.
+
+### Referee objections (V)
+
+1. **The structure is thin** (referee). `Breakdown` is one limit and `Handover` a group action. *My view:* that is what the three cases share, and no more was found. The content is in the instances: the delay theorem, the fixed-energy continuation, the mode bound from energy, the reconciliation of (c), the blindness of (d), and the two proved gaps (the chart's whole, `NoInterior`'s second half).
+2. **`PeakDescription` assumes finitely many modes** (referee). A smooth solution has infinitely many nonzero Fourier coefficients. The theorem is about descriptions: any finite-mode description that reproduces the peak at the whole's energy needs that many modes. This is the dimension rung: the bound is about the clocked description, not the infinite-dimensional modes.
+
 ## E. One law
 
 `one_heat_law`: for a finite quantum history and a horizon pencil under the null energy condition, both ledgers satisfy heat `= k_B T ln 2 ×` registrations between any two moments; the quantum ledger exports heat at a step exactly when there was coherence across the blocks the cut distinguishes, and none exactly when the state was block-diagonal; the horizon ledger exports heat exactly when `η δA > 0`, and its temperature is `ħ` times the Unruh count's tick rate. `no_registration_no_heat_no_time` holds for every instance, including `cutHeat` and `clockHeat`.
@@ -2842,4 +2913,5 @@ These are objections an outside referee would raise. Where I hold a view of my o
 * M: ~~the action per tick `ħ ln 2/2π` from the substrate, or its failure~~ (N: it is the saturated budget bound at `T_U`); velocity as a ratio of counts derived from the modes; a cut for the horizon's cross-section that reads the primes of the matter crossing it (which would decide `CellsAreRegistrars`); ~~a dust geometry in `d = 4`~~ (done in O).
 * P: exchange as copies of one frequency from the prime oscillators; whether an accelerated record's horizon is a `LostForever` cut of the substrate (the author's choice between event horizons and every record's own horizon, §P(f)); a horizon whose link number grows by what crosses it, compared with `σ δA`; tick avoidance for returning content at any delay.
 * O: the energy factor `e^{−f}` of light from the substrate or the null congruences; `cells_iff_balance` instantiated for the dust instance; matter at speeds `0 < v < 1` against a metric; a metric selected by the patterns rather than checked against them.
+* V: a theorem linking section P's inflow steps to the infalling clock's count; a reversible whole past the end of the expanding chart (section M's tied-up modes); an exchange in the fluid's continuation that moves content across a mode cut (the prime sector moves none); the "one outside link per entry" half of `NoInterior`, now isolated from premise 19.
 * R: `NoInterior` and the upper half of `EntryPerBit` from the premises, or the author's statement of them; the Lorentzian existence condition for the link metric and a lapse from local registration counts (D¹⁷); an exchange graph that passes `LinkAreasQuadratic`; whether a horizon's added links keep it.
