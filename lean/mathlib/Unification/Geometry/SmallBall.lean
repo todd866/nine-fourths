@@ -15,6 +15,7 @@ All four follow from `Complex.exp_bound` / `Real.exp_bound` as in Mathlib.
 namespace Unification.Geometry.SmallBall
 
 open Real Finset
+open Unification.EntanglementEquilibrium (unitSphereArea areaDeficitCoefficient)
 
 /-- **THEOREM**. `|cos x − (1 − x²/2 + x⁴/24)| ≤ x⁶/600` for `|x| ≤ 1`. -/
 theorem cos_bound6 {x : ℝ} (hx : |x| ≤ 1) :
@@ -341,5 +342,315 @@ theorem ballVolume_bound {K r : ℝ} (hr : 0 ≤ r) (h : 4 * |K| * r ^ 2 ≤ 1) 
     rw [hk2] at this
     rw [ballVolume_pos_closed hK]
     exact this
+
+/-! ## Fixed volume: the algebra -/
+
+/-- **THEOREM** (the fixed-volume step, in units of the curved ball's radius). With `u = K r²`,
+`α = A/(4π r²)`, `ω = 3V/(4π r³)` and `t = ℓ/r` (the flat ball of the same volume has radius `ℓ`,
+so `t³ = ω`): if `|u| ≤ 1/4`, `|α − (1 − u/3)| ≤ u²/15` and `|ω − (1 − u/5)| ≤ u²/40`, then
+`|α − t² + (u/5) t⁴| ≤ u²/4`, and `49/50 ≤ t`. -/
+theorem fixed_volume_core {u α ω t : ℝ} (hu : |u| ≤ 1 / 4) (hα : |α - (1 - u / 3)| ≤ u ^ 2 / 15)
+    (hω : |ω - (1 - u / 5)| ≤ u ^ 2 / 40) (ht : 0 ≤ t) (htω : t ^ 3 = ω) :
+    |α - t ^ 2 + u / 5 * t ^ 4| ≤ u ^ 2 / 4 ∧ 49 / 50 ≤ t := by
+  have hu' := abs_le.mp hu
+  have hu2 : u ^ 2 ≤ 1 / 16 := by nlinarith
+  have hu2' : 0 ≤ u ^ 2 := sq_nonneg u
+  have hω' := abs_le.mp hω
+  have hωlo : 948 / 1000 ≤ ω := by linarith
+  have hωhi : ω ≤ 1052 / 1000 := by linarith
+  have htlo : 49 / 50 ≤ t := by
+    by_contra hc
+    replace hc := not_le.mp hc
+    have : t ^ 3 < (49 / 50) ^ 3 := pow_lt_pow_left₀ hc ht (by norm_num)
+    norm_num at this; linarith
+  have hthi : t ≤ 51 / 50 := by
+    by_contra hc
+    replace hc := not_le.mp hc
+    have : (51 / 50 : ℝ) ^ 3 < t ^ 3 := pow_lt_pow_left₀ hc (by norm_num) (by norm_num)
+    norm_num at this; linarith
+  refine ⟨?_, htlo⟩
+  set m := 1 - 2 * u / 15 with hm
+  have hmlo : 29 / 30 ≤ m := by rw [hm]; linarith
+  -- `|ω² − m³| ≤ u²/14`
+  set δ := ω - (1 - u / 5) with hδ
+  have hD : ω ^ 2 - m ^ 3 = δ * (ω + 1 - u / 5) + u ^ 2 * (-1 / 75 + 8 * u / 3375) := by
+    rw [hδ, hm]; ring
+  have h1 : |δ * (ω + 1 - u / 5)| ≤ u ^ 2 / 40 * (211 / 100) := by
+    rw [abs_mul]
+    apply mul_le_mul hω _ (abs_nonneg _) (by positivity)
+    rw [abs_le]; constructor <;> linarith
+  have h2 : |u ^ 2 * (-1 / 75 + 8 * u / 3375)| ≤ u ^ 2 * (1 / 75 + 2 / 3375) := by
+    rw [abs_mul, abs_of_nonneg hu2']
+    apply mul_le_mul_of_nonneg_left _ hu2'
+    rw [abs_le]; constructor <;> linarith
+  have hDb : |ω ^ 2 - m ^ 3| ≤ u ^ 2 / 14 := by
+    rw [hD]
+    calc _ ≤ |δ * (ω + 1 - u / 5)| + |u ^ 2 * (-1 / 75 + 8 * u / 3375)| := abs_add_le _ _
+      _ ≤ u ^ 2 / 40 * (211 / 100) + u ^ 2 * (1 / 75 + 2 / 3375) := add_le_add h1 h2
+      _ ≤ u ^ 2 / 14 := by linarith
+  -- `|t² − m| ≤ u²/13`
+  have hQ : (93 / 100 : ℝ) ≤ t ^ 4 + t ^ 2 * m + m ^ 2 := by
+    have : (0 : ℝ) ≤ t ^ 4 + t ^ 2 * m := by
+      have : 0 ≤ m := by linarith
+      positivity
+    have : (29 / 30 : ℝ) ^ 2 ≤ m ^ 2 := pow_le_pow_left₀ (by norm_num) hmlo 2
+    norm_num at this
+    linarith
+  have hfac : ω ^ 2 - m ^ 3 = (t ^ 2 - m) * (t ^ 4 + t ^ 2 * m + m ^ 2) := by
+    rw [← htω]; ring
+  have htm : |t ^ 2 - m| ≤ u ^ 2 / 13 := by
+    have hpos : (0 : ℝ) < t ^ 4 + t ^ 2 * m + m ^ 2 := by linarith
+    rw [hfac, abs_mul, abs_of_pos hpos] at hDb
+    have : |t ^ 2 - m| * (93 / 100) ≤ u ^ 2 / 14 :=
+      le_trans (mul_le_mul_of_nonneg_left hQ (abs_nonneg _)) hDb
+    linarith
+  -- the combination
+  have hsplit : α - t ^ 2 + u / 5 * t ^ 4 =
+      (α - (1 - u / 3)) - (t ^ 2 - m) + u / 5 * (((t ^ 2 - m) - 2 * u / 15) * (t ^ 2 + 1)) := by
+    rw [hm]; ring
+  have ht21 : |(t ^ 2 - m) - 2 * u / 15| ≤ |u| * (1 / 52 + 2 / 15) := by
+    calc _ ≤ |t ^ 2 - m| + |2 * u / 15| := abs_sub _ _
+      _ ≤ u ^ 2 / 13 + 2 * |u| / 15 := by
+          refine add_le_add htm (le_of_eq ?_)
+          rw [abs_div, abs_mul]; norm_num
+      _ ≤ |u| * (1 / 52 + 2 / 15) := by
+          have : u ^ 2 = |u| * |u| := by rw [abs_mul_abs_self]; ring
+          have hu0 := abs_nonneg u
+          have : |u| * |u| ≤ |u| * (1 / 4) := mul_le_mul_of_nonneg_left hu hu0
+          rw [‹u ^ 2 = |u| * |u|›]; linarith
+  have htp : |t ^ 2 + 1| ≤ 2041 / 1000 := by
+    rw [abs_of_pos (by positivity)]
+    have : t ^ 2 ≤ (51 / 50) ^ 2 := pow_le_pow_left₀ ht hthi 2
+    norm_num at this; linarith
+  have h3 : |u / 5 * (((t ^ 2 - m) - 2 * u / 15) * (t ^ 2 + 1))| ≤
+      u ^ 2 * ((1 / 52 + 2 / 15) * (2041 / 1000) / 5) := by
+    rw [abs_mul, abs_mul, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 5)]
+    have hu0 := abs_nonneg u
+    calc |u| / 5 * (|(t ^ 2 - m) - 2 * u / 15| * |t ^ 2 + 1|)
+        ≤ |u| / 5 * ((|u| * (1 / 52 + 2 / 15)) * (2041 / 1000)) := by
+          gcongr
+      _ = (|u| * |u|) * ((1 / 52 + 2 / 15) * (2041 / 1000) / 5) := by ring
+      _ = u ^ 2 * ((1 / 52 + 2 / 15) * (2041 / 1000) / 5) := by rw [abs_mul_abs_self]; ring
+  rw [hsplit]
+  calc _ ≤ |(α - (1 - u / 3)) - (t ^ 2 - m)| + |u / 5 * (((t ^ 2 - m) - 2 * u / 15) * (t ^ 2 + 1))| :=
+        abs_add_le _ _
+    _ ≤ (|α - (1 - u / 3)| + |t ^ 2 - m|) + |u / 5 * (((t ^ 2 - m) - 2 * u / 15) * (t ^ 2 + 1))| := by
+        gcongr; exact abs_sub _ _
+    _ ≤ (u ^ 2 / 15 + u ^ 2 / 13) + u ^ 2 * ((1 / 52 + 2 / 15) * (2041 / 1000) / 5) := by
+        gcongr
+    _ = u ^ 2 * (1 / 15 + 1 / 13 + (1 / 52 + 2 / 15) * (2041 / 1000) / 5) := by ring
+    _ ≤ u ^ 2 * (1 / 4) := mul_le_mul_of_nonneg_left (by norm_num) hu2'
+    _ = u ^ 2 / 4 := by ring
+
+/-! ## The fixed-volume area deficit -/
+
+/-- **THEOREM** (in terms of the curved ball's radius). If the curved ball of radius `r > 0`
+(`4|K| r² ≤ 1`) has the volume of the flat ball of radius `ℓ ≥ 0`, then
+`|S_K(r)² − ℓ² + (K/5) ℓ⁴| ≤ K² r⁶/4` and `r ≤ (50/49) ℓ`. -/
+theorem fixed_volume_radius {K r ℓ : ℝ} (hr : 0 < r) (hℓ : 0 ≤ ℓ) (h : 4 * |K| * r ^ 2 ≤ 1)
+    (hV : ballVolume K r = ballVolume 0 ℓ) :
+    |sk K r ^ 2 - ℓ ^ 2 + K / 5 * ℓ ^ 4| ≤ K ^ 2 * r ^ 6 / 4 ∧ r ≤ 50 / 49 * ℓ := by
+  have hr2 : 0 < r ^ 2 := by positivity
+  have hr3 : 0 < r ^ 3 := by positivity
+  set u := K * r ^ 2 with hu
+  have hu1 : |u| ≤ 1 / 4 := by
+    rw [hu, abs_mul, abs_of_pos hr2]; linarith
+  have hA := sk_sq_bound h
+  have hVb := ballVolume_bound hr.le h
+  rw [hV, ballVolume_zero] at hVb
+  have hα : |sk K r ^ 2 / r ^ 2 - (1 - u / 3)| ≤ u ^ 2 / 15 := by
+    have e : sk K r ^ 2 / r ^ 2 - (1 - u / 3) = (sk K r ^ 2 - (r ^ 2 - K * r ^ 4 / 3)) / r ^ 2 := by
+      rw [hu]; field_simp
+    rw [e, abs_div, abs_of_pos hr2, div_le_iff₀ hr2]
+    calc _ ≤ K ^ 2 * r ^ 6 / 15 := hA
+      _ = u ^ 2 / 15 * r ^ 2 := by rw [hu]; ring
+  have hω : |(ℓ / r) ^ 3 - (1 - u / 5)| ≤ u ^ 2 / 40 := by
+    have e : (ℓ / r) ^ 3 - (1 - u / 5) =
+        (3 * (4 * π * ℓ ^ 3 / 3) / (4 * π) - (r ^ 3 - K * r ^ 5 / 5)) / r ^ 3 := by
+      rw [hu]; field_simp
+    rw [e, abs_div, abs_of_pos hr3, div_le_iff₀ hr3]
+    calc _ ≤ K ^ 2 * r ^ 7 / 40 := hVb
+      _ = u ^ 2 / 40 * r ^ 3 := by rw [hu]; ring
+  obtain ⟨hcore, ht⟩ := fixed_volume_core hu1 hα hω (by positivity) rfl
+  refine ⟨?_, ?_⟩
+  · have e : sk K r ^ 2 - ℓ ^ 2 + K / 5 * ℓ ^ 4 =
+        (sk K r ^ 2 / r ^ 2 - (ℓ / r) ^ 2 + u / 5 * (ℓ / r) ^ 4) * r ^ 2 := by
+      rw [hu]; field_simp
+    rw [e, abs_mul, abs_of_pos hr2]
+    calc _ ≤ u ^ 2 / 4 * r ^ 2 := mul_le_mul_of_nonneg_right hcore hr2.le
+      _ = K ^ 2 * r ^ 6 / 4 := by rw [hu]; ring
+  · rw [le_div_iff₀ hr] at ht; linarith
+
+/-- **THEOREM**. `Ω₂ = unitSphereArea 3 = 4π`. -/
+theorem unitSphereArea_three : unitSphereArea 3 = 4 * π := by
+  have hG : Real.Gamma ((3 : ℕ) / 2 : ℝ) = √π / 2 := by
+    rw [show ((3 : ℕ) : ℝ) / 2 = 1 / 2 + 1 by norm_num, Real.Gamma_add_one (by norm_num),
+      Real.Gamma_one_half_eq]
+    ring
+  have hp : π ^ ((3 : ℕ) / 2 : ℝ) = π * √π := by
+    rw [show ((3 : ℕ) : ℝ) / 2 = 1 + 1 / 2 by norm_num, Real.rpow_add Real.pi_pos, Real.rpow_one,
+      Real.sqrt_eq_rpow]
+  have hs : 0 < √π := Real.sqrt_pos.mpr Real.pi_pos
+  rw [unitSphereArea, hG, hp]
+  field_simp
+  norm_num
+
+/-- **THEOREM**. Jacobson's coefficient at `d = 4`: `Ω₂ ℓ⁴/(4² − 1) = 4π ℓ⁴/15`. -/
+theorem areaDeficitCoefficient_four (ℓ : ℝ) : areaDeficitCoefficient 4 ℓ = 4 * π * ℓ ^ 4 / 15 := by
+  rw [areaDeficitCoefficient, show (4 : ℕ) - 1 = 3 from rfl, unitSphereArea_three]
+  norm_num
+
+/-- `ballVolume K` is continuous. -/
+theorem continuous_ballVolume (K : ℝ) : Continuous (ballVolume K) :=
+  intervalIntegral.continuous_primitive
+    (fun a b => (continuous_sphereArea K).intervalIntegrable a b) 0
+
+/-- **THEOREM**. The volume grows with the radius. -/
+theorem ballVolume_mono (K : ℝ) {a b : ℝ} (hab : a ≤ b) : ballVolume K a ≤ ballVolume K b := by
+  have hi := fun x y => (continuous_sphereArea K).intervalIntegrable (μ := MeasureTheory.volume) x y
+  have e := intervalIntegral.integral_interval_sub_left (hi 0 b) (hi 0 a)
+  have : 0 ≤ ∫ s in a..b, sphereArea K s :=
+    intervalIntegral.integral_nonneg hab (fun s _ => sphereArea_nonneg K s)
+  unfold ballVolume; linarith
+
+/-- The volume at `r = 2ℓ` exceeds the flat ball's of radius `ℓ` when `16|K|ℓ² ≤ 1`. -/
+theorem ballVolume_two_gt {K ℓ : ℝ} (hℓ : 0 < ℓ) (hK : 16 * |K| * ℓ ^ 2 ≤ 1) :
+    ballVolume 0 ℓ < ballVolume K (2 * ℓ) := by
+  have h4 : 4 * |K| * (2 * ℓ) ^ 2 ≤ 1 := by nlinarith
+  have hb := abs_le.mp (ballVolume_bound (by positivity : (0 : ℝ) ≤ 2 * ℓ) h4)
+  rw [ballVolume_zero]
+  have hℓ3 : 0 < ℓ ^ 3 := by positivity
+  have hK1 : |K| * ℓ ^ 2 ≤ 1 / 16 := by linarith
+  have hK0 := abs_nonneg K
+  have hKℓ5 : K * ℓ ^ 5 ≤ ℓ ^ 3 / 16 := by
+    have : K * ℓ ^ 5 ≤ |K| * ℓ ^ 2 * ℓ ^ 3 := by
+      rw [show |K| * ℓ ^ 2 * ℓ ^ 3 = |K| * ℓ ^ 5 by ring]
+      exact mul_le_mul_of_nonneg_right (le_abs_self K) (by positivity)
+    nlinarith
+  have hK2ℓ7 : K ^ 2 * ℓ ^ 7 ≤ ℓ ^ 3 / 256 := by
+    have : K ^ 2 * ℓ ^ 7 = (|K| * ℓ ^ 2) ^ 2 * ℓ ^ 3 := by rw [mul_pow, sq_abs]; ring
+    rw [this]
+    have : (|K| * ℓ ^ 2) ^ 2 ≤ (1 / 16) ^ 2 := pow_le_pow_left₀ (by positivity) hK1 2
+    nlinarith
+  have hπ := Real.pi_pos
+  have key : ℓ ^ 3 < 3 * ballVolume K (2 * ℓ) / (4 * π) := by nlinarith
+  rw [lt_div_iff₀ (by positivity)] at key
+  linarith
+
+/-- **THEOREM** (existence). For `ℓ > 0`, `16|K|ℓ² ≤ 1`, a ball of the curved slice has the volume
+of the flat ball of radius `ℓ`, with radius in `(0, 2ℓ)`. -/
+theorem exists_fixed_volume {K ℓ : ℝ} (hℓ : 0 < ℓ) (hK : 16 * |K| * ℓ ^ 2 ≤ 1) :
+    ∃ r, 0 ≤ r ∧ ballVolume K r = ballVolume 0 ℓ := by
+  have h0 : ballVolume K 0 = 0 := by simp [ballVolume]
+  have hpos : 0 ≤ ballVolume 0 ℓ := by rw [ballVolume_zero]; positivity
+  have hmem : ballVolume 0 ℓ ∈ Set.Icc (ballVolume K 0) (ballVolume K (2 * ℓ)) :=
+    ⟨by rw [h0]; exact hpos, (ballVolume_two_gt hℓ hK).le⟩
+  obtain ⟨r, hr, hrV⟩ := intermediate_value_Icc (by positivity : (0 : ℝ) ≤ 2 * ℓ)
+    (continuous_ballVolume K).continuousOn hmem
+  exact ⟨r, hr.1, hrV⟩
+
+/-- **THEOREM** (every such ball is small). If `ballVolume K r = ballVolume 0 ℓ`, `0 ≤ r`, `ℓ > 0`,
+`16|K|ℓ² ≤ 1`, then `0 < r < 2ℓ`. -/
+theorem fixed_volume_radius_lt {K ℓ r : ℝ} (hℓ : 0 < ℓ) (hK : 16 * |K| * ℓ ^ 2 ≤ 1) (hr : 0 ≤ r)
+    (hV : ballVolume K r = ballVolume 0 ℓ) : 0 < r ∧ r < 2 * ℓ := by
+  refine ⟨lt_of_le_of_ne hr fun h => ?_, lt_of_not_ge fun h => ?_⟩
+  · subst h
+    have : ballVolume K 0 = 0 := by simp [ballVolume]
+    rw [this, ballVolume_zero] at hV
+    have : 0 < 4 * π * ℓ ^ 3 / 3 := by positivity
+    linarith
+  · have := ballVolume_mono K h
+    have := ballVolume_two_gt hℓ hK
+    linarith
+
+/-- **THEOREM** (the fixed-volume area deficit of a small ball, `D = 3`, with an explicit error).
+For the slice of constant curvature `K`, a ball of radius `ℓ > 0` with `16|K|ℓ² ≤ 1`, and any ball
+`r ≥ 0` of the curved slice with the flat ball's volume:
+`|δA + (Ω₂ ℓ⁴/15)(3K)| ≤ (6π/5) K² ℓ⁶`, `δA = A_K(r) − A_flat(ℓ)`, where `Ω₂ ℓ⁴/15` is
+`areaDeficitCoefficient 4 ℓ`. -/
+theorem area_deficit_bound {K ℓ r : ℝ} (hℓ : 0 < ℓ) (hK : 16 * |K| * ℓ ^ 2 ≤ 1) (hr : 0 ≤ r)
+    (hV : ballVolume K r = ballVolume 0 ℓ) :
+    |(sphereArea K r - sphereArea 0 ℓ) + areaDeficitCoefficient 4 ℓ * (3 * K)| ≤
+      6 * π / 5 * (K ^ 2 * ℓ ^ 6) := by
+  obtain ⟨hr0, hr2⟩ := fixed_volume_radius_lt hℓ hK hr hV
+  have h4 : 4 * |K| * r ^ 2 ≤ 1 := by
+    have : r ^ 2 ≤ (2 * ℓ) ^ 2 := pow_le_pow_left₀ hr hr2.le 2
+    have := mul_le_mul_of_nonneg_left this (by positivity : 0 ≤ 4 * |K|)
+    nlinarith
+  obtain ⟨hb, hrl⟩ := fixed_volume_radius hr0 hℓ.le h4 hV
+  have e : (sphereArea K r - sphereArea 0 ℓ) + areaDeficitCoefficient 4 ℓ * (3 * K) =
+      4 * π * (sk K r ^ 2 - ℓ ^ 2 + K / 5 * ℓ ^ 4) := by
+    rw [areaDeficitCoefficient_four, sphereArea, sphereArea_zero]; ring
+  have hr6 : r ^ 6 ≤ (50 / 49 * ℓ) ^ 6 := pow_le_pow_left₀ hr hrl 6
+  have hK2 : 0 ≤ K ^ 2 := sq_nonneg K
+  rw [e, abs_mul, abs_of_pos (by positivity)]
+  calc 4 * π * |sk K r ^ 2 - ℓ ^ 2 + K / 5 * ℓ ^ 4| ≤ 4 * π * (K ^ 2 * r ^ 6 / 4) := by gcongr
+    _ ≤ 4 * π * (K ^ 2 * (50 / 49 * ℓ) ^ 6 / 4) := by gcongr
+    _ ≤ 6 * π / 5 * (K ^ 2 * ℓ ^ 6) := by
+        have hπ := Real.pi_pos
+        have : 0 ≤ π * (K ^ 2 * ℓ ^ 6) := by positivity
+        have e2 : 4 * π * (K ^ 2 * (50 / 49 * ℓ) ^ 6 / 4) = (50 / 49) ^ 6 * (π * (K ^ 2 * ℓ ^ 6)) := by
+          ring
+        rw [e2, show 6 * π / 5 * (K ^ 2 * ℓ ^ 6) = 6 / 5 * (π * (K ^ 2 * ℓ ^ 6)) by ring]
+        exact mul_le_mul_of_nonneg_right (by norm_num) this
+
+/-- **THEOREM** (against a curved reference). Two slices, `K` and `K'`, balls `r`, `r'` of each with
+the flat volume of radius `ℓ`: `|(A_K(r) − A_{K'}(r')) + (Ω₂ ℓ⁴/15)(3K − 3K')| ≤ (6π/5)(K² + K'²) ℓ⁶`.
+With `λ = 3K'` this is Jacobson's deficit against a maximally symmetric reference of curvature `λ`. -/
+theorem area_deficit_relative {K K' ℓ r r' : ℝ} (hℓ : 0 < ℓ) (hK : 16 * |K| * ℓ ^ 2 ≤ 1)
+    (hK' : 16 * |K'| * ℓ ^ 2 ≤ 1) (hr : 0 ≤ r) (hV : ballVolume K r = ballVolume 0 ℓ)
+    (hr' : 0 ≤ r') (hV' : ballVolume K' r' = ballVolume 0 ℓ) :
+    |(sphereArea K r - sphereArea K' r') + areaDeficitCoefficient 4 ℓ * (3 * K - 3 * K')| ≤
+      6 * π / 5 * ((K ^ 2 + K' ^ 2) * ℓ ^ 6) := by
+  have h1 := area_deficit_bound hℓ hK hr hV
+  have h2 := area_deficit_bound hℓ hK' hr' hV'
+  have e : (sphereArea K r - sphereArea K' r') + areaDeficitCoefficient 4 ℓ * (3 * K - 3 * K') =
+      ((sphereArea K r - sphereArea 0 ℓ) + areaDeficitCoefficient 4 ℓ * (3 * K)) -
+      ((sphereArea K' r' - sphereArea 0 ℓ) + areaDeficitCoefficient 4 ℓ * (3 * K')) := by ring
+  rw [e]
+  calc _ ≤ _ := abs_sub _ _
+    _ ≤ 6 * π / 5 * (K ^ 2 * ℓ ^ 6) + 6 * π / 5 * (K' ^ 2 * ℓ ^ 6) := add_le_add h1 h2
+    _ = _ := by ring
+
+/-- The radius of a ball of the curved slice with the volume of the flat ball of radius `ℓ`
+(a choice; `0` if there is none). -/
+noncomputable def fixedVolumeRadius (K ℓ : ℝ) : ℝ :=
+  open Classical in if h : ∃ r, 0 ≤ r ∧ ballVolume K r = ballVolume 0 ℓ then h.choose else 0
+
+/-- **THEOREM** (the limit). For fixed `K`, as `ℓ → 0⁺`,
+`δA/ℓ⁴ → −(Ω₂/15) · 3K`, with `δA` the fixed-volume area change and `3K = G₀₀`. -/
+theorem tendsto_area_deficit (K : ℝ) :
+    Filter.Tendsto (fun ℓ => (sphereArea K (fixedVolumeRadius K ℓ) - sphereArea 0 ℓ) / ℓ ^ 4)
+      (nhdsWithin 0 (Set.Ioi 0)) (nhds (-(unitSphereArea 3 / 15) * (3 * K))) := by
+  rw [unitSphereArea_three]
+  have hev : ∀ᶠ ℓ in nhdsWithin (0 : ℝ) (Set.Ioi 0),
+      ‖(sphereArea K (fixedVolumeRadius K ℓ) - sphereArea 0 ℓ) / ℓ ^ 4 - -(4 * π / 15) * (3 * K)‖
+        ≤ 6 * π / 5 * K ^ 2 * ℓ ^ 2 := by
+    have hsmall : ∀ᶠ ℓ in nhds (0 : ℝ), 16 * |K| * ℓ ^ 2 < 1 := by
+      have : Continuous fun ℓ : ℝ => 16 * |K| * ℓ ^ 2 := by fun_prop
+      exact this.continuousAt.eventually_lt continuousAt_const (by simp)
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hsmall] with ℓ hℓ hs
+    have hℓ : 0 < ℓ := hℓ
+    have hex := exists_fixed_volume hℓ hs.le
+    have hspec : 0 ≤ fixedVolumeRadius K ℓ ∧
+        ballVolume K (fixedVolumeRadius K ℓ) = ballVolume 0 ℓ := by
+      rw [fixedVolumeRadius, dite_cond_eq_true (eq_true hex)]; exact hex.choose_spec
+    have hb := area_deficit_bound hℓ hs.le hspec.1 hspec.2
+    rw [areaDeficitCoefficient_four] at hb
+    have hℓ4 : 0 < ℓ ^ 4 := by positivity
+    have e : (sphereArea K (fixedVolumeRadius K ℓ) - sphereArea 0 ℓ) / ℓ ^ 4 -
+        -(4 * π / 15) * (3 * K) =
+        ((sphereArea K (fixedVolumeRadius K ℓ) - sphereArea 0 ℓ) + 4 * π * ℓ ^ 4 / 15 * (3 * K)) /
+          ℓ ^ 4 := by
+      field_simp; ring
+    rw [Real.norm_eq_abs, e, abs_div, abs_of_pos hℓ4, div_le_iff₀ hℓ4]
+    calc _ ≤ _ := hb
+      _ = 6 * π / 5 * K ^ 2 * ℓ ^ 2 * ℓ ^ 4 := by ring
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Filter.Eventually.of_forall fun _ => norm_nonneg _) hev ?_
+  have : Filter.Tendsto (fun ℓ : ℝ => 6 * π / 5 * K ^ 2 * ℓ ^ 2) (nhds 0) (nhds 0) := by
+    have hc : Continuous fun ℓ : ℝ => 6 * π / 5 * K ^ 2 * ℓ ^ 2 := by fun_prop
+    simpa using hc.tendsto 0
+  exact this.mono_left nhdsWithin_le_nhds
 
 end Unification.Geometry.SmallBall
