@@ -22,7 +22,7 @@ Everything is computed from `Geometry.ricci` through `StaticRicci.ricci_eq`.
   `(n − 1) ΔN = N (α ((n − 2) ρ + tr S) − 2Λ)`, the trace-reversed time–time component; for
   `n = 3`, `Λ = 0`, `α = 8πG` it is `ΔN = 4πG N (ρ + tr S)`.
 * `lap_affine`, `poisson_limit` (THEOREMS): for `N = 1 + εΦ`, `ρ = ε ρ₁`, `tr S = ε² s₂`, `Λ = 0`,
-  if the lapse equation holds for three values `ε, ε/2, ε/4` then
+  if the lapse equation holds for every `0 < ε < ε₀` then
   `(n − 1) ΔΦ = α (n − 2) ρ₁`: for `n = 3`, `ΔΦ = 4πG ρ₁` (Poisson).
 * `clausius_iff_static_einstein`, `clausius_lapse` (THEOREMS): D¹⁴'s Clausius ⇔ Einstein,
   read on this metric, is the system above, and Clausius on every null direction gives the lapse
@@ -474,7 +474,7 @@ theorem nullDust_iff (κ : ℝ) (m : Scalar (n + 1)) (p : Vec (n + 1)) :
     have := h (k 0) (fun i => k i.succ) hk
     linarith
 
-/-- **THEOREM** (the test passes with matter). For `U = ½|x|²` (D¹⁴'s `staticMetric`), `n ≥ 1`,
+/-- **THEOREM** (the test passes with matter). For `U = ½|x|²` (D¹⁴'s `staticMetric`) and
 `κ ≠ 0`: `NullDust` holds at the origin with dust of density `m = (n − 1)/κ`, positive for
 `n ≥ 2`, `κ > 0`. So D¹⁷'s `no_matter` (which forbids any matter at every point of the count
 metric) does not hold once the lapse is a field. -/
