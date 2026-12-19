@@ -594,4 +594,242 @@ theorem born_additive (hP : PhaseBlind R) (hR : Relabel R) (hB : Blind R)
 
 end W
 
+/-! ## The rule `‖c a‖²` has every property -/
+
+/-- The rule `‖c a‖ ^ 2`. -/
+noncomputable def bornRule : WeightRule where
+  weight := fun _ _ c a => ‖c a‖ ^ 2
+  nonneg := fun _ _ _ _ _ => by positivity
+  sum_one := fun _ _ _ hc => hc
+
+theorem marginal_bornRule {ι κ : Type} [Fintype ι] [Fintype κ] (Ψ : ι × κ → ℂ) (i : ι) :
+    marginal bornRule Ψ i = (reduced Ψ i i).re := by
+  have h : ∀ z : ℂ, z * star z = ((‖z‖ ^ 2 : ℝ) : ℂ) := by
+    intro z
+    rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  simp only [marginal, reduced, h]
+  rw [← Complex.ofReal_sum, Complex.ofReal_re]
+  rfl
+
+theorem bornRule_phaseBlind : PhaseBlind bornRule := by
+  intro α _ c u hu _
+  funext a
+  show ‖u a * c a‖ ^ 2 = ‖c a‖ ^ 2
+  rw [norm_mul, hu a, one_mul]
+
+theorem bornRule_relabel : Relabel bornRule := fun _ _ _ _ _ _ _ => rfl
+
+theorem bornRule_blind : Blind bornRule := by
+  intro ι κ _ _ Ψ Φ _ _ h i
+  rw [marginal_bornRule, marginal_bornRule, h]
+
+theorem bornRule_unoccupied : Unoccupied bornRule := fun _ _ _ _ _ _ _ => rfl
+
+/-! ## Rules `f (‖c a‖²) / ∑ f (‖c b‖²)` -/
+
+section FRule
+variable (f : ℝ → ℝ) (hf0 : ∀ x, 0 ≤ x → 0 ≤ f x) (hfp : ∀ x, 0 < x → 0 < f x)
+include hf0 hfp
+
+theorem fsum_pos {α : Type} [Fintype α] {c : α → ℂ} (hc : IsState c) :
+    0 < ∑ b, f (‖c b‖ ^ 2) := by
+  have : ∃ a, c a ≠ 0 := by
+    by_contra h
+    push Not at h
+    simp [IsState, h] at hc
+  obtain ⟨a, ha⟩ := this
+  exact Finset.sum_pos' (fun b _ => hf0 _ (by positivity))
+    ⟨a, Finset.mem_univ a, hfp _ (by positivity)⟩
+
+/-- The rule `f (‖c a‖²) / ∑ f (‖c b‖²)`. -/
+noncomputable def fRule : WeightRule where
+  weight := fun _ _ c a => f (‖c a‖ ^ 2) / ∑ b, f (‖c b‖ ^ 2)
+  nonneg := fun _ _ _ hc _ =>
+    div_nonneg (hf0 _ (by positivity)) (fsum_pos f hf0 hfp hc).le
+  sum_one := fun _ _ _ hc => by
+    rw [← Finset.sum_div]; exact div_self (fsum_pos f hf0 hfp hc).ne'
+
+theorem fRule_phaseBlind : PhaseBlind (fRule f hf0 hfp) := by
+  intro α _ c u hu _
+  funext a
+  simp only [fRule, norm_mul, hu, one_mul]
+
+theorem fRule_relabel : Relabel (fRule f hf0 hfp) := by
+  intro α β _ _ e c _
+  funext b
+  simp only [fRule, Function.comp_apply]
+  congr 1
+  exact Equiv.sum_comp e (fun a => f (‖c a‖ ^ 2))
+
+theorem fRule_unoccupied (h0 : f 0 = 0) : Unoccupied (fRule f hf0 hfp) := by
+  intro α β _ _ c _ a
+  simp [fRule, Fintype.sum_sum_type, h0]
+
+/-- THEOREM. With `Blind` and `f 0 = 0`, `f` is linear on `[0, 1)`: `f x = 2 f(1/2) x`. -/
+theorem fRule_linear (hB : Blind (fRule f hf0 hfp)) (h0 : f 0 = 0) {x : ℝ} (hx0 : 0 ≤ x)
+    (hx1 : x < 1) : f x = 2 * f (1 / 2) * x := by
+  have hborn : ∀ {α : Type} [Fintype α] {v : α → ℝ}, IsProb v → ∀ a,
+      f (v a) / ∑ b, f (v b) = v a ∧ 0 < ∑ b, f (v b) := by
+    intro α _ v hv a
+    have hs := isState_sqrt hv
+    have := born_of_blind (fRule_phaseBlind f hf0 hfp) (fRule_relabel f hf0 hfp) hB
+      (fRule_unoccupied f hf0 hfp h0) hs a
+    have hpos := fsum_pos f hf0 hfp hs
+    simp only [fRule, norm_sqrt_sq (hv.1 _)] at this hpos
+    exact ⟨this, hpos⟩
+  have low : ∀ y, 0 ≤ y → y ≤ 1 / 2 → f y = 2 * f (1 / 2) * y := by
+    intro y hy0 hy1
+    let v : Fin 3 → ℝ := ![y, 1 / 2 - y, 1 / 2]
+    have hv : IsProb v := by
+      refine ⟨fun i => ?_, ?_⟩
+      · fin_cases i <;> simp [v] <;> linarith
+      · simp [v, Fin.sum_univ_three]; ring
+    obtain ⟨h1, hS⟩ := hborn hv 0
+    obtain ⟨h2, -⟩ := hborn hv 2
+    simp only [v] at h1 h2 hS
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons] at h1 h2
+    set S := ∑ b, f (![y, 1 / 2 - y, 1 / 2] b)
+    rw [div_eq_iff hS.ne'] at h1 h2
+    rw [h1, h2]; ring
+  by_cases hx : x ≤ 1 / 2
+  · exact low x hx0 hx
+  · push Not at hx
+    let v : Fin 2 → ℝ := ![x, 1 - x]
+    have hv : IsProb v := by
+      refine ⟨fun i => ?_, ?_⟩
+      · fin_cases i <;> simp [v] <;> linarith
+      · simp [v, Fin.sum_univ_two]
+    obtain ⟨h1, hS⟩ := hborn hv 0
+    obtain ⟨h2, -⟩ := hborn hv 1
+    simp only [v, Matrix.cons_val_zero, Matrix.cons_val_one] at h1 h2 hS
+    set S := ∑ b, f (![x, 1 - x] b)
+    rw [div_eq_iff hS.ne'] at h1 h2
+    have hl := low (1 - x) (by linarith) (by linarith)
+    have hS2 : S = 2 * f (1 / 2) := by
+      have : (1 - x) * S = (1 - x) * (2 * f (1 / 2)) := by rw [← h2, hl]; ring
+      exact mul_left_cancel₀ (by linarith) this
+    rw [h1, hS2]; ring
+
+end FRule
+
+/-! ## The power rules `|c|^k` -/
+
+/-- The power rule `f x = x ^ (k/2)`, weights `|c_a|^k / ∑ |c_b|^k`. -/
+noncomputable def powerRule (k : ℝ) : WeightRule :=
+  fRule (fun x => x ^ (k / 2)) (fun _ hx => Real.rpow_nonneg hx _)
+    (fun _ hx => Real.rpow_pos_of_pos hx _)
+
+theorem powerRule_unoccupied {k : ℝ} (hk : k ≠ 0) : Unoccupied (powerRule k) :=
+  fRule_unoccupied _ _ _ (Real.zero_rpow (by intro h; apply hk; linarith))
+
+theorem powerRule_two {α : Type} [Fintype α] {c : α → ℂ} (hc : IsState c) (a : α) :
+    (powerRule 2).weight α c a = ‖c a‖ ^ 2 := by
+  simp only [powerRule, fRule]
+  norm_num
+  rw [show ∑ b, ‖c b‖ ^ 2 = 1 from hc, div_one]
+
+/-- THEOREM. `k = 0` (every alternative weighted alike) violates `Unoccupied`. -/
+theorem power_zero_not_unoccupied : ¬ Unoccupied (powerRule 0) := by
+  intro h
+  have hs : IsState (fun _ : Unit => (1 : ℂ)) := by simp [IsState]
+  have := h Unit Unit _ hs ()
+  simp [powerRule, fRule] at this
+
+/-- The read qubit `ι` and the unread qubit `κ`: `(3/5)|00⟩ + (4/5)|1⟩(3/5|0⟩ + 4/5|1⟩)`. -/
+noncomputable def Ψw : Fin 2 × Fin 2 → ℂ :=
+  fun x => ((![![3 / 5, 0], ![12 / 25, 16 / 25]] x.1 x.2 : ℝ) : ℂ)
+
+/-- The same whole after the reflection `Hw` of the unread qubit. -/
+noncomputable def Φw : Fin 2 × Fin 2 → ℂ :=
+  fun x => ((![![9 / 25, 12 / 25], ![4 / 5, 0]] x.1 x.2 : ℝ) : ℂ)
+
+/-- A rational reflection of the unread qubit, exchanging `|0⟩` and `3/5|0⟩ + 4/5|1⟩`. -/
+noncomputable def Hw : Matrix (Fin 2) (Fin 2) ℂ := !![3 / 5, 4 / 5; 4 / 5, -3 / 5]
+
+theorem Hw_unitary : Hw.conjTranspose * Hw = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Hw, Matrix.mul_apply, Fin.sum_univ_two, Matrix.conjTranspose_apply, map_ofNat] <;>
+    norm_num
+
+theorem witness_step : unread Hw Ψw = Φw := by
+  funext x
+  rcases x with ⟨i, k⟩
+  fin_cases i <;> fin_cases k <;> simp [unread, Hw, Ψw, Φw, Fin.sum_univ_two] <;> norm_num
+
+theorem nsq (r : ℝ) : ‖(r : ℂ)‖ ^ 2 = r ^ 2 := by
+  rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]
+
+theorem witness_state : IsState Ψw := by
+  simp only [IsState, Fintype.sum_prod_type, Fin.sum_univ_two, Ψw, nsq]
+  norm_num
+
+/-- The cut reading `ι` holds the same state before and after the unread reflection. -/
+theorem witness_reduced : reduced Ψw = reduced Φw := by
+  rw [← witness_step, reduced_unread Hw Hw_unitary]
+
+theorem marginal_fRule (f : ℝ → ℝ) (hf0 : ∀ x, 0 ≤ x → 0 ≤ f x)
+    (hfp : ∀ x, 0 < x → 0 < f x) {ι κ : Type} [Fintype ι] [Fintype κ] (Ψ : ι × κ → ℂ)
+    (i : ι) : marginal (fRule f hf0 hfp) Ψ i =
+      (∑ k, f (‖Ψ (i, k)‖ ^ 2)) / ∑ x, f (‖Ψ x‖ ^ 2) := by
+  simp only [marginal, fRule, Finset.sum_div]
+
+theorem pyth (s : ℝ) : (9 / 25 : ℝ) ^ s + (16 / 25 : ℝ) ^ s = 1 ↔ s = 1 := by
+  constructor
+  · intro h
+    by_contra hs
+    rcases lt_or_gt_of_ne hs with hs | hs
+    · have a1 := Real.rpow_lt_rpow_of_exponent_gt (x := 9 / 25) (by norm_num) (by norm_num) hs
+      have a2 := Real.rpow_lt_rpow_of_exponent_gt (x := 16 / 25) (by norm_num) (by norm_num) hs
+      rw [Real.rpow_one] at a1 a2
+      linarith
+    · have a1 := Real.rpow_lt_rpow_of_exponent_gt (x := 9 / 25) (by norm_num) (by norm_num) hs
+      have a2 := Real.rpow_lt_rpow_of_exponent_gt (x := 16 / 25) (by norm_num) (by norm_num) hs
+      rw [Real.rpow_one] at a1 a2
+      linarith
+  · rintro rfl; norm_num
+
+/-- THEOREM. For `k ≠ 0, 2` the power rule violates `UnreadBlind`: on the two-qubit whole
+`Ψw`, the reflection `Hw` of the unread qubit changes the record of the read qubit. -/
+theorem power_not_unreadBlind {k : ℝ} (hk0 : k ≠ 0) (hk2 : k ≠ 2) :
+    ¬ UnreadBlind (powerRule k) := by
+  intro h
+  have hm := h (Fin 2) (Fin 2) Hw Hw_unitary Ψw witness_state 0
+  rw [witness_step] at hm
+  set s := k / 2 with hsdef
+  have hs0 : s ≠ 0 := by intro h'; apply hk0; linarith
+  have hs1 : s ≠ 1 := by intro h'; apply hk2; linarith
+  set A := (9 / 25 : ℝ) ^ s with hA
+  set B := (16 / 25 : ℝ) ^ s with hB
+  have Ap : 0 < A := Real.rpow_pos_of_pos (by norm_num) _
+  have Bp : 0 < B := Real.rpow_pos_of_pos (by norm_num) _
+  have z : (0 : ℝ) ^ s = 0 := Real.zero_rpow hs0
+  have e1 : ((3 / 5 : ℝ) ^ 2) ^ s = A := by rw [hA]; norm_num
+  have e2 : ((12 / 25 : ℝ) ^ 2) ^ s = A * B := by
+    rw [hA, hB, ← Real.mul_rpow (by norm_num) (by norm_num)]; norm_num
+  have e3 : ((16 / 25 : ℝ) ^ 2) ^ s = B * B := by
+    rw [hB, ← Real.mul_rpow (by norm_num) (by norm_num)]; norm_num
+  have e4 : ((9 / 25 : ℝ) ^ 2) ^ s = A * A := by
+    rw [hA, ← Real.mul_rpow (by norm_num) (by norm_num)]; norm_num
+  have e5 : ((4 / 5 : ℝ) ^ 2) ^ s = B := by rw [hB]; norm_num
+  have e0 : ((0 : ℝ) ^ 2) ^ s = 0 := by rw [sq, mul_zero, z]
+  simp only [powerRule, marginal_fRule, Fintype.sum_prod_type, Fin.sum_univ_two, Ψw, Φw, nsq,
+    Matrix.cons_val_zero, Matrix.cons_val_one, ← hsdef] at hm
+  rw [e0, e1, e2, e3, e4, e5] at hm
+  have d1 : 0 < A * A + A * B + (B + 0) := by positivity
+  have d2 : 0 < A + 0 + (A * B + B * B) := by positivity
+  rw [div_eq_div_iff d1.ne' d2.ne'] at hm
+  have key : A * B * ((A + B) ^ 2 - 1) = 0 := by linear_combination hm
+  have hAB : (A + B) ^ 2 = 1 := by
+    rcases mul_eq_zero.mp key with h' | h'
+    · exact absurd h' (by positivity)
+    · linarith
+  have hsum : A + B = 1 := by nlinarith
+  exact hs1 ((pyth s).1 hsum)
+
+/-- THEOREM. For `k ≠ 0, 2` the power rule violates `Blind`. -/
+theorem power_not_blind {k : ℝ} (hk0 : k ≠ 0) (hk2 : k ≠ 2) : ¬ Blind (powerRule k) :=
+  fun h => power_not_unreadBlind hk0 hk2 (blind_unreadBlind h)
+
 end Unification.Quantum.BornFromHeat
