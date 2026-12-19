@@ -1,10 +1,11 @@
 import Unification.RegistrationHeat.LinkCrofton
+import Unification.RegistrationHeat.ExchangeSpace
 
 /-!
 # Does averaging two sector counts preserve metric area?
 
 Run from lean/mathlib with `lake env lean ../../checks/CollectiveArea.lean`
-after building Unification.RegistrationHeat.LinkCrofton.
+after building Unification.RegistrationHeat.{LinkCrofton,ExchangeSpace}.
 
 Take one isotropic direction law μ with finite, nonzero first absolute moment.
 In each sector apply an invertible diagonal map A to the collective direction.
@@ -13,20 +14,63 @@ axis, the count at bivector x is ‖Aᵀ x‖₂. Each sector separately admits 
 metric (linear_image_links_metric). For a centred base law with covariance I,
 the squared normalised count also equals the response variance in that sector.
 
-READING: a receiver samples either sector with equal weight and averages
-the absolute responses. This choice of what is registered is an input.
-The two sectors index laws, independently of how many modes produce each law.
+READING: place one response from each sector at two ports. A reversible
+swap exposes each response once to the same front port over two labels.
+Average the absolute responses over this pair and over the input law.
+This gives equal sector weights without a random choice at either label.
+The detector rule is still an input. An expected magnitude is not itself
+a count of registrations.
 
 Control for a standard Gaussian base: take *both* independent responses
 and sum them with coefficients 1/√2 before taking the absolute value.
 The sum is Gaussian with the same covariance 25 I as the mixture, hence
-has normalised count 5‖x‖₂. Only the coupling arithmetic and the four
-probes are tested here. The Gaussian law and either receiver rule are
+has normalised count 5‖x‖₂. The Gaussian law and either receiver rule are
 model choices, not consequences of reversible exchange.
 -/
 
 namespace CollectiveArea
 open Matrix MeasureTheory Unification.RegistrationCore.LinkCrofton
+open Unification.RegistrationCore Unification.RegistrationCore.ExchangeSpace
+
+/- The port index and the carried sector tag are distinct. Ω is the internal
+state space of a response and may be infinite. The detector has finite output.
+The whole permits arbitrary port contents. Both witnesses below start with
+one response from each sector. -/
+private def swapPorts := Equiv.swap false true
+
+private def inputs {Ω : Type*} (a c : Ω) (i : Bool) : Bool × Ω :=
+  (i, if i then c else a)
+
+section
+variable {Ω D : Type*} [Fintype D] [Nonempty D]
+  (read : Bool × Ω → D) (a b c : Ω) (h : read (false, a) ≠ read (false, b))
+  (initial : Bool → D) (k : ℕ) (energy : Bool × Ω → ℝ)
+
+-- The same energy function applies at both ports.
+#check energy_conserved swapPorts energy (inputs a c)
+#check (swap_involutive false true (inputs a c) :
+  exchange swapPorts (exchange swapPorts (inputs a c)) = inputs a c)
+
+-- A cut retaining both readings can undo the swap at every label.
+#check
+  let both := fun w : Bool → Bool × Ω => read ∘ w
+  let W := (exchangeWhole (S := Bool × Ω) swapPorts).toForwardWhole
+  (desc_count_zero_of_recoverable W
+    (exchangeWhole_surjective swapPorts) (π := both)
+    ⟨(exchange swapPorts).symm, fun w => (exchange swapPorts).symm_apply_apply (both w)⟩
+    initial k : (cutCount W (descRecord both) initial).count k = 0)
+
+-- The front-only description overwrites distinct readings with the same
+-- one. It ticks after the initial fill, even though the swap brings the
+-- original response back on the next step. This is not durable loss.
+#check
+  let front := fun w : Bool → Bool × Ω => read (w false)
+  let W := (exchangeWhole (S := Bool × Ω) swapPorts).toForwardWhole
+  ((desc_tick_iff_oneWay W
+    (exchangeWhole_surjective swapPorts) front (initial false) k).2
+    ⟨inputs a c, inputs b c, h, rfl⟩ :
+    0 < (cutCount W (descRecord front) (initial false)).elapsed (k + 1) (k + 2))
+end
 
 private def gains (sector : Bool) : Fin 3 → ℚ :=
   if sector then ![7, 1, 5] else ![1, 7, 5]
@@ -58,12 +102,30 @@ private def isMeanSquared (a b r : ℚ) : Bool :=
   let d := 4 * r - a - b
   decide (0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ d ∧ d ^ 2 = 4 * a * b)
 
-private def mixture (x : Fin 3 → ℚ) := isMeanSquared (q false x) (q true x)
+-- The sector count already averages over the internal law. Only the tag
+-- is needed to choose the appropriate q at each of the two labels.
+private def mixture (x : Fin 3 → ℚ) :=
+  let w := inputs () ()
+  isMeanSquared (q (w false).1 x) (q (exchange swapPorts w false).1 x)
 
 private def sumVariance (x : Fin 3 → ℚ) := (q false x + q true x) / 2
 
 private def u : Fin 3 → ℚ := ![1, 0, 0]
 private def v : Fin 3 → ℚ := ![0, 1, 0]
+
+-- A binary detector of the projected magnitude meets the distinction
+-- hypothesis h above. The two histories agree at the front for one
+-- label, then the original distinction is accessible again.
+private def detects (p : Bool × (Fin 3 → ℚ)) : Bool :=
+  decide (1 ≤ |(coupling p.1 *ᵥ p.2) ⬝ᵥ u|)
+
+#guard
+  let a := inputs u u
+  let b := inputs v u
+  let step := exchange (S := Bool × (Fin 3 → ℚ)) swapPorts
+  let front := fun w => detects (w false)
+  front a != front b && front (step a) == front (step b) &&
+    front (step (step a)) != front (step (step b))
 
 -- The Gaussian sum passes this test. Passing four probes alone does not
 -- imply a metric. The matrix equality above covers arbitrary arguments.
