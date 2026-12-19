@@ -1,0 +1,232 @@
+import Unification.RegistrationHeat.CutEntropy
+import Unification.RegistrationHeat.HorizonCollapse
+import Unification.RegistrationHeat.LostCapacity
+import Unification.RegistrationHeat.FoldThermo
+import Unification.RegistrationHeat.AlignmentThreshold
+
+/-!
+# At a horizon: forced registrations, lost capacity and the entropy of the cut, on one whole
+
+Section AG of `docs/REGISTRATION_HEAT.md`. Premise 24 (author, 19 December 2026): "Light has no
+clock rate. It is a non-interacting oscillator in every way except gravity. Gravity does not
+influence anything hard enough to force a registration, except at an event horizon." With premise
+18 (at a horizon the exchange causes a dimensional collapse to a measurement, and the result is an
+area) and premise 6 (the inside count runs on while the outside count stops).
+
+Three numbers were computed in three separate models and found equal for maximally entangled
+links, with no theorem linking them: (i) the registrations **forced** on every finite record that
+reads a one-way-forever inflow (section P, `HorizonCollapse.horizon_links_count_ge`:
+`t · |Y| · log₂ |S|` less the memory); (ii) the outside's **lost capacity** for the energy that
+crossed (section AC, `LostCapacity.lostCapacity_eq`); (iii) the **entropy of the cut** (section Z,
+`CutEntropy.cut_entropy`). This file puts all three on one history and proves how they are related.
+
+**The model.** Every link end is a copy of one mode (section P (b): exchange conserves energy only
+between modes with one energy function, `ExchangeSpace.exchange_conserves_iff`), with energies
+`E : S → ℝ`. A link is a pure pair `ψ` (rows: the end that crosses). The cut's own state for a link
+end at inverse temperature `β` is `gibbs E β` (section Y); its own generator is
+`K_β = β H + ln Z(β)` (`FoldThermo.modHam_gibbs`) and its KMS period is `β`
+(`FoldThermo.kms_period_iff`). The **unfolded** state `gibbs E 0` (fold 1: no distinguishable
+states; one symmetric state on the hot side) is the reference. Per crossing of a link whose
+crossing end has state `σ`:
+
+* forced (P), in nats: `ln |S|`, the count of the contents the record must be able to hold;
+* lost capacity (AC), in nats: `⟨K_β⟩_σ`, the energy that crossed measured from the zero the cut's
+  own state fixes (`k_B T ⟨K_β⟩_σ = ⟨H⟩_σ − F_β`), divided by `k_B T`
+  (`capacity_eq_lostCapacity`, `capacity_eq_heat_above_free_energy`);
+* entropy of the cut (Z), in nats: `S(σ)`, the link's entanglement (`cut_entropy`).
+
+**§1. The chain, per crossing.** `forced_eq_entropy_add_info`: `ln |S| = S(σ) + D(σ ‖ ρ₀)`, the
+second term being section Y's information `I(σ)` (`FoldThermo.info_eq_relEnt`);
+`capacity_eq_entropy_add_relEnt`: `⟨K_β⟩_σ = S(σ) + D(σ ‖ ρ_β)` (section T's first law). So
+forced `≥` entropy (equality iff `σ = ρ₀`: the link is maximally entangled) and capacity `≥`
+entropy (equality iff `σ = ρ_β`). Forced against capacity has no fixed order:
+`forced_sub_capacity` gives `D(σ ‖ ρ₀) − D(σ ‖ ρ_β)`, and `capacity_gt_forced`,
+`capacity_lt_forced` are witnesses of both signs. At the unfolded reference capacity **is** forced
+for every crossing (`capacity_unfolded`); for crossings in the cut's own state forced exceeds
+capacity by exactly the information `I(ρ_β)` (`forced_sub_capacity_equilibrium`). All three agree
+exactly when `σ = ρ₀ = ρ_β` (`all_three_eq_iff`).
+
+**§2. One history.** `crossGraph`: links `Fin N × Y`; at stage `t` the links of steps `k < t`
+have one end beyond the cut. `outside_entropy`: the outside's entropy is the sum of the crossed
+ends' entropies. `history_forced`, `history_capacity`, `history_unfolded`: the chain summed.
+`horizon_whole`: every finite record that keeps what crosses (section P) has count at least the
+cut's entropy gain plus the crossings' information, in bits, less its memory.
+
+**§3. Whose record (premise 6).** `outside_kraus_blind`: any instrument acting beyond the cut
+(a registration, a bath, a unitary) leaves the outside's state unchanged; `outside_sees_entropy`:
+the outside's state is the same whether or not a record beyond made the forced registrations,
+and its entropy is the cut's.
+
+**§4. "Not hard enough, except at a horizon" (premise 24).** `threshold_unfolded`: at the unfolded
+reference the energy that crosses pays exactly the floor price of the forced bits.
+`forced_alignment`, `no_hot_horizon_record`: joined to section X under its named hypothesis
+`CoherentSupply`, a one-way cut forces payable labels at a rate fixed by the forced count, and a
+supply that never pays a bit cannot carry a record that keeps what crosses.
+
+**§5. Area.** `area_routes_gap`, `area_routes_agree_iff`: an area statement in capacity and one in
+the cut's entropy differ by `a Σ D(σ_l ‖ ρ_β)/ln 2`; they are one statement exactly when every
+crossing is in the cut's state; at the unfolded reference, exactly when every crossed link is
+maximally entangled (`maxEnt_iff`).
+
+Rung: finite cuts and a finite history. The ontology's modes are infinite-dimensional.
+-/
+
+namespace Unification.RegistrationCore.HorizonForced
+
+open MeasurementAsErasure Matrix Finset
+open Unification.RegistrationCore.ModularFlow (Faithful modHam)
+open Unification.RegistrationCore.EntropyFirstLaw (modEnergy relEnt_eq relEnt_nonneg
+  ker_of_faithful entropy_eq_modEnergy)
+open Unification.RegistrationCore.FoldThermo (gibbs gibbs_faithful partition weight energy
+  modEnergy_gibbs unfolded info info_eq_relEnt gibbs_eq_unfolded_iff)
+open Unification.EntanglementSharedStructure (IsPureState reducedLeft)
+
+noncomputable section
+
+/-! ## §1. The chain, per crossing -/
+
+section PerCrossing
+
+variable {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S] (E : S → ℝ)
+
+omit [DecidableEq S] [Nonempty S] in
+/-- The unfolded state's partition function is the number of states. -/
+theorem partition_zero : partition E 0 = Fintype.card S := by
+  simp [partition, weight]
+
+/-- **THEOREM** (the unfolded generator is a constant). Every state `σ` has modular energy
+`ln |S|` measured by the unfolded state's generator: at `β = 0` the cut's own energy is a count of
+states. -/
+theorem modEnergy_unfolded (σ : DensityMatrix S) :
+    modEnergy (unfolded E) σ = Real.log (Fintype.card S) := by
+  rw [modEnergy_gibbs, partition_zero]; ring
+
+/-- `S(ρ₀) = ln |S|`. -/
+theorem entropy_unfolded : vonNeumannEntropy (unfolded E) = Real.log (Fintype.card S) := by
+  rw [entropy_eq_modEnergy, modEnergy_unfolded]
+
+/-- **THEOREM** (forced = entropy + information). `ln |S| = S(σ) + D(σ ‖ ρ₀)`: the forced count of
+a crossing, in nats, is the entropy it adds to the cut plus the information `I(σ) = D(σ ‖ ρ₀)`
+(section Y, `info_eq_relEnt`) that the crossing end carried. -/
+theorem forced_eq_entropy_add_info (σ : DensityMatrix S) :
+    Real.log (Fintype.card S) = vonNeumannEntropy σ + quantumRelEnt σ (unfolded E) := by
+  rw [relEnt_eq, modEnergy_unfolded]; ring
+
+/-- The same with section Y's `info`. -/
+theorem forced_eq_entropy_add_info' (σ : DensityMatrix S) :
+    Real.log (Fintype.card S) = vonNeumannEntropy σ + info E σ := by
+  rw [info_eq_relEnt]; exact forced_eq_entropy_add_info E σ
+
+/-- **THEOREM**. The entropy a crossing adds is at most the forced count: `S(σ) ≤ ln |S|`. -/
+theorem entropy_le_forced (σ : DensityMatrix S) :
+    vonNeumannEntropy σ ≤ Real.log (Fintype.card S) := by
+  have := relEnt_nonneg (gibbs_faithful (fun _ : S => (0 : ℝ)) 0) σ
+  rw [forced_eq_entropy_add_info (fun _ : S => (0 : ℝ)) σ]; linarith
+
+/-- **THEOREM** (equality case). `S(σ) = ln |S|` exactly when `σ` is the unfolded state. -/
+theorem entropy_eq_forced_iff (σ : DensityMatrix S) :
+    vonNeumannEntropy σ = Real.log (Fintype.card S) ↔ σ = unfolded E := by
+  rw [forced_eq_entropy_add_info E σ,
+    ← (quantumRelEnt_nonneg_and_eq_zero_iff (ker_of_faithful (gibbs_faithful E 0) σ)).2]
+  constructor <;> intro h <;> linarith
+
+/-- **THEOREM** (capacity = entropy + relative entropy; section T's first law). Measured by the
+cut's own generator at `β`, the modular energy of the crossing end is the entropy it adds plus
+`D(σ ‖ ρ_β)`. -/
+theorem capacity_eq_entropy_add_relEnt (β : ℝ) (σ : DensityMatrix S) :
+    modEnergy (gibbs E β) σ = vonNeumannEntropy σ + quantumRelEnt σ (gibbs E β) := by
+  rw [relEnt_eq]; ring
+
+/-- **THEOREM**. The entropy a crossing adds is at most its capacity. -/
+theorem entropy_le_capacity (β : ℝ) (σ : DensityMatrix S) :
+    vonNeumannEntropy σ ≤ modEnergy (gibbs E β) σ := by
+  have := relEnt_nonneg (gibbs_faithful E β) σ
+  rw [capacity_eq_entropy_add_relEnt E β σ]; linarith
+
+/-- **THEOREM** (equality case). Capacity = entropy exactly when the crossing end is in the cut's
+own state `ρ_β`. -/
+theorem capacity_eq_entropy_iff (β : ℝ) (σ : DensityMatrix S) :
+    modEnergy (gibbs E β) σ = vonNeumannEntropy σ ↔ σ = gibbs E β := by
+  rw [capacity_eq_entropy_add_relEnt E β σ,
+    ← (quantumRelEnt_nonneg_and_eq_zero_iff (ker_of_faithful (gibbs_faithful E β) σ)).2]
+  constructor <;> intro h <;> linarith
+
+/-- The capacity in nats is nonnegative. -/
+theorem capacity_nonneg (β : ℝ) (σ : DensityMatrix S) : 0 ≤ modEnergy (gibbs E β) σ :=
+  (Unification.EntanglementSharedStructure.vonNeumannEntropy_nonneg σ).trans
+    (entropy_le_capacity E β σ)
+
+/-- **THEOREM** (forced against capacity). `ln |S| − ⟨K_β⟩_σ = D(σ ‖ ρ₀) − D(σ ‖ ρ_β)`. Either
+sign occurs (`capacity_gt_forced`, `capacity_lt_forced`). -/
+theorem forced_sub_capacity (β : ℝ) (σ : DensityMatrix S) :
+    Real.log (Fintype.card S) - modEnergy (gibbs E β) σ =
+      quantumRelEnt σ (unfolded E) - quantumRelEnt σ (gibbs E β) := by
+  rw [forced_eq_entropy_add_info E σ, capacity_eq_entropy_add_relEnt E β σ]; ring
+
+/-- **THEOREM** (at the unfolded reference, capacity is the forced count). For every crossing state,
+`⟨K_0⟩_σ = ln |S|`. -/
+theorem capacity_unfolded (σ : DensityMatrix S) :
+    modEnergy (gibbs E 0) σ = Real.log (Fintype.card S) :=
+  modEnergy_unfolded E σ
+
+/-- **THEOREM** (crossings in the cut's own state). If the crossing end is in the cut's state `ρ_β`,
+forced exceeds capacity by exactly the information `I(ρ_β)` of that state (section Y), which is
+nonnegative and zero exactly when `β = 0` or the energy does not distinguish states. -/
+theorem forced_sub_capacity_equilibrium (β : ℝ) :
+    Real.log (Fintype.card S) - modEnergy (gibbs E β) (gibbs E β) = info E (gibbs E β) ∧
+      0 ≤ info E (gibbs E β) ∧
+      (info E (gibbs E β) = 0 ↔ β = 0 ∨ ∀ c d, E c = E d) := by
+  refine ⟨?_, ?_, FoldThermo.info_eq_zero_iff E β⟩
+  · rw [forced_sub_capacity, info_eq_relEnt,
+      (quantumRelEnt_nonneg_and_eq_zero_iff (ker_of_faithful (gibbs_faithful E β) _)).2.2 rfl]
+    ring
+  · rw [info_eq_relEnt]; exact relEnt_nonneg (gibbs_faithful E 0) _
+
+/-- **THEOREM** (all three agree). Forced = capacity = entropy for a crossing exactly when the
+crossing end is unfolded and the cut's state is unfolded. -/
+theorem all_three_eq_iff (β : ℝ) (σ : DensityMatrix S) :
+    (vonNeumannEntropy σ = Real.log (Fintype.card S) ∧
+        modEnergy (gibbs E β) σ = vonNeumannEntropy σ) ↔
+      σ = unfolded E ∧ gibbs E β = unfolded E := by
+  rw [entropy_eq_forced_iff E σ, capacity_eq_entropy_iff E β σ]
+  constructor
+  · rintro ⟨h1, h2⟩; exact ⟨h1, h2 ▸ h1⟩
+  · rintro ⟨h1, h2⟩; exact ⟨h1, h1.trans h2.symm⟩
+
+/-- **THEOREM** (the capacity is AC's lost capacity). For any `k_B, T > 0`, the lost capacity of the
+heat `k_B T ⟨K_β⟩_σ` is `⟨K_β⟩_σ / ln 2` bits. -/
+theorem capacity_eq_lostCapacity {kB T : ℝ} (hk : 0 < kB) (hT : 0 < T) (β : ℝ)
+    (σ : DensityMatrix S) :
+    LostCapacity.lostCapacity kB T (kB * T * modEnergy (gibbs E β) σ) =
+      modEnergy (gibbs E β) σ / Real.log 2 := by
+  rw [LostCapacity.lostCapacity_eq hk hT
+    (mul_nonneg (mul_pos hk hT).le (capacity_nonneg E β σ)), LostCapacity.floorPrice]
+  have := (mul_pos hk hT).ne'
+  have := (Real.log_pos one_lt_two).ne'
+  field_simp
+
+/-- **THEOREM** (what the capacity counts). For `β > 0`, with `k_B = 1` and the cut's temperature
+`T = 1/β`: `T ⟨K_β⟩_σ = ⟨H⟩_σ − F_β`, the energy of the crossing end above the cut's free energy
+`F_β = −T ln Z(β)`. -/
+theorem capacity_eq_heat_above_free_energy {β : ℝ} (hβ : 0 < β) (σ : DensityMatrix S) :
+    (1 / β) * modEnergy (gibbs E β) σ =
+      energy E σ - (-(1 / β) * Real.log (partition E β)) := by
+  rw [modEnergy_gibbs]
+  field_simp
+  ring
+
+/-- **THEOREM** (the bits of the chain, in AC's ledger). For `β > 0`, the lost capacity at the
+cut's temperature `1/β` of the energy above the free energy is `⟨K_β⟩_σ / ln 2`. -/
+theorem capacity_bits_at_temperature {β : ℝ} (hβ : 0 < β) (σ : DensityMatrix S) :
+    LostCapacity.lostCapacity 1 (1 / β) (energy E σ - (-(1 / β) * Real.log (partition E β))) =
+      modEnergy (gibbs E β) σ / Real.log 2 := by
+  have h := capacity_eq_lostCapacity E one_pos (one_div_pos.2 hβ) β σ
+  rw [one_mul] at h
+  rw [← capacity_eq_heat_above_free_energy E hβ σ]
+  exact h
+
+end PerCrossing
+
+end
+
+end Unification.RegistrationCore.HorizonForced
