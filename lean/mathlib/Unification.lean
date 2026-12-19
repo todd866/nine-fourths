@@ -34,6 +34,7 @@ import Unification.Geometry.JetCongruence
 import Unification.Geometry.ConformallyFlat
 import Unification.Geometry.FrameGramSchmidt
 import Unification.Geometry.StaticRicci
+import Unification.Geometry.SingleRicci
 import Unification.CodeLayerGeometry
 import Unification.CodeSelection
 import Unification.SelectionGradient
@@ -279,6 +280,7 @@ import Unification.RegistrationHeat.LightSubstrate
 import Unification.RegistrationHeat.LightRecord
 import Unification.RegistrationHeat.RecordGeometry
 import Unification.RegistrationHeat.GrowingRecord
+import Unification.RegistrationHeat.CountMetric
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
