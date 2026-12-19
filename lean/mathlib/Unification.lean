@@ -336,6 +336,7 @@ import Unification.RegistrationHeat.HotSide
 import Unification.RegistrationHeat.InfiniteLadder
 import Unification.RegistrationHeat.SectorArea
 import Unification.RegistrationHeat.WeakLinks
+import Unification.RegistrationHeat.IntegerLadder
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
