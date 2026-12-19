@@ -467,6 +467,133 @@ theorem lost_registers {α M : Type*} [Fintype α] [DecidableEq α] [Nonempty α
 
 end Lost
 
+/-! ## 5. The bit is paid at the second fold -/
+
+section Heat
+
+variable {K α : Type*} [Fintype K] [DecidableEq K] [Nonempty K] [Fintype α] [DecidableEq α]
+
+/-- The branching state of the parts `K` alone, as a column: the held parts' pure state before a
+part is lost. -/
+def column (c : α → ℂ) : Matrix (K → α) Unit ℂ := fun x _ => branch c x
+
+theorem column_isPure {c : α → ℂ} (hc : Normed c) : IsPureState (column (K := K) c) := by
+  rw [isPureState_iff_sum_norm_sq]
+  simp only [column, Finset.univ_unique, Finset.sum_singleton]
+  rw [sum_norm_branch]; exact hc
+
+/-- The pure state `|ψ_K⟩⟨ψ_K|` of the branching state on the parts `K`. -/
+def pureOn (c : α → ℂ) (hc : Normed c) : DensityMatrix (K → α) :=
+  reducedLeft (column c) (column_isPure hc)
+
+/-- **THEOREM**. It is pure: entropy zero. -/
+theorem entropy_pureOn {c : α → ℂ} (hc : Normed c) : vonNeumannEntropy (pureOn (K := K) c hc) = 0 := by
+  rw [pureOn, vonNeumannEntropy_reducedLeft_eq_zero_iff]
+  exact le_antisymm ((sharedDim_le_min _).trans (min_le_of_right_le (by simp)))
+    (one_le_sharedDim (column_isPure hc))
+
+theorem pureOn_mat (c : α → ℂ) (hc : Normed c) (e f : K → α) :
+    (pureOn c hc).mat e f = branch c e * star (branch c f) := by
+  simp [pureOn, column, Matrix.mul_apply]
+
+omit [Nonempty K] in
+theorem branch_eq_zero {c : α → ℂ} {e : K → α} (he : ∀ a, e ≠ cst K a) : branch c e = 0 :=
+  Finset.sum_eq_zero fun a _ => by simp [he a]
+
+theorem branch_cst (c : α → ℂ) (a : α) : branch c (cst K a) = c a := sum_cst_eq a c
+
+end Heat
+
+section HeatHeld
+
+variable {J α : Type*} [Fintype J] [DecidableEq J] [Fintype α] [DecidableEq α]
+variable (p : J → Prop) [DecidablePred p]
+
+/-- **THEOREM** (losing a part is the pinching). If some part is not held, the held parts' state is
+the pinching, onto the value of any one held part `j₀`, of the branching state of the held parts
+alone: `Tr_lost |ψ⟩⟨ψ| = P(|ψ_held⟩⟨ψ_held|)` with blocks labelled by `a`. -/
+theorem heldMat_eq_pinch [Nonempty {j // p j}] (hl : ∃ j, ¬ p j) (j₀ : {j // p j}) {c : α → ℂ} (hc : Normed c) :
+    heldMat p c = pinch (fun e => e j₀) (pureOn (K := {j // p j}) (α := α) c hc).mat := by
+  ext e f
+  rw [heldMat_apply p hl, pinch_apply, pureOn_mat]
+  by_cases he : ∃ a, e = cst _ a
+  · obtain ⟨a, rfl⟩ := he
+    by_cases hf : ∃ b, f = cst _ b
+    · obtain ⟨b, rfl⟩ := hf
+      rw [branch_cst, branch_cst]
+      by_cases hab : a = b
+      · subst hab
+        rw [Finset.sum_eq_single a]
+        · simp [weight, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+        · intro b _ hb; simp [cst_inj, Ne.symm hb]
+        · simp
+      · simp only [cst, hab, ↓reduceIte]
+        exact Finset.sum_eq_zero fun d _ => by
+          split_ifs with h
+          · exact absurd ((cst_inj.1 h.1).trans (cst_inj.1 h.2).symm) hab
+          · rfl
+    · push Not at hf
+      rw [branch_eq_zero hf, star_zero, mul_zero, ite_self]
+      exact Finset.sum_eq_zero fun d _ => by simp [hf d]
+  · push Not at he
+    rw [branch_eq_zero he, zero_mul, ite_self]
+    exact Finset.sum_eq_zero fun d _ => by simp [he d]
+
+/-- The history of the held parts at the step a part is lost: start in their pure branching
+state, then the pinching onto the value `a` of the held part `j₀`. -/
+def lossHistory [Nonempty {j // p j}] (j₀ : {j // p j}) {c : α → ℂ} (hc : Normed c) : QuantumHistory ({j // p j} → α) α :=
+  QuantumHistory.repeated (pureOn c hc) (fun e => e j₀)
+
+/-- **THEOREM** (the step a part is lost produces the entropy `H(|c|²)`). Over the first step of
+the loss history the held parts' entropy goes from `0` to `H(|c|²)`. -/
+theorem lossHistory_entropy [Nonempty J] [Nonempty {j // p j}] (hl : ∃ j, ¬ p j) (j₀ : {j // p j}) {c : α → ℂ}
+    (hc : Normed c) :
+    vonNeumannEntropy ((lossHistory p j₀ hc).state 1) -
+      vonNeumannEntropy (lossHistory p j₀ hc).ρ₀ = branchEntropy c := by
+  have hs : (lossHistory p j₀ hc).state 1 = heldState p c hc := by
+    apply DensityMatrix.ext
+    rw [QuantumHistory.state_succ, heldState_mat, heldMat_eq_pinch p hl j₀ hc]
+    show pinch _ ((lossHistory p j₀ hc).pre 0).mat = _
+    rw [lossHistory, QuantumHistory.repeated_pre_mat]
+    rfl
+  rw [hs, entropy_heldState p hc, ite_eq_left_of_eq_true _ _ (eq_true ⟨⟨j₀.1, j₀.2⟩, hl⟩)]
+  show _ - vonNeumannEntropy (pureOn c hc) = _
+  rw [entropy_pureOn, sub_zero]
+
+/-- **THEOREM** (the bit is paid when the part is lost). Let a record of the held parts register
+the loss step (`QuantumCutRecord`, the NAMED HYPOTHESIS of the quantum heat law) with a full
+memory. Its heat over that step is at least `k_B T H(|c|²)`, that is `k_B T ln 2` per bit of
+`H(|c|²)/ln 2`. For two equal weights this is exactly one bit: `k_B T ln 2`. -/
+theorem loss_heat [Nonempty J] [Nonempty {j // p j}] (hl : ∃ j, ¬ p j) (j₀ : {j // p j}) {c : α → ℂ} (hc : Normed c)
+    {bath : Landauer.ThermalBath} {M : Type*} [Fintype M] [DecidableEq M]
+    (Q : QuantumCutRecord bath ({j // p j} → α) α M) (hQ : Q.hist = lossHistory p j₀ hc)
+    (hfull : Landauer.shannonEntropy Q.init = Real.log (Fintype.card M : ℝ)) :
+    bath.kT * branchEntropy c ≤ Q.toHistory.heat 0 1 := by
+  have h := (Q.quantum_clausius_of_full hfull 1).1
+  rw [hQ, lossHistory_entropy p hl j₀ hc] at h
+  exact h
+
+/-- **THEOREM** (the entropy of the fold is energy locked into the configuration). With
+`K = −ln ρ_held` the post-fold record's own modular Hamiltonian (`EntropyFirstLaw.modEnergy`), the
+entropy produced when a part is lost equals the modular energy of the pre-fold pure state,
+`H(|c|²) = ⟨K⟩_{ψ_held}`, and equals the post-fold state's own `⟨K⟩`. Exact, not first order:
+the shortfall `D` of the first law vanishes for a pinching (`pinch_modEnergy_eq`). At the fold's
+temperature `T`, `k_B T H(|c|²) = ⟨k_B T K⟩`: energy, measured by the record's own generator. -/
+theorem loss_entropy_eq_modEnergy [Nonempty J] [Nonempty {j // p j}] (hl : ∃ j, ¬ p j) (j₀ : {j // p j})
+    {c : α → ℂ} (hc : Normed c) :
+    branchEntropy c = modEnergy (heldState p c hc) (pureOn c hc) ∧
+      branchEntropy c = modEnergy (heldState p c hc) (heldState p c hc) := by
+  have hs : heldState p c hc = pinchDensity (fun e => e j₀) (pureOn c hc) := by
+    apply DensityMatrix.ext
+    rw [heldState_mat, heldMat_eq_pinch p hl j₀ hc]; rfl
+  have hH : vonNeumannEntropy (heldState p c hc) = branchEntropy c := by
+    rw [entropy_heldState p hc, ite_eq_left_of_eq_true _ _ (eq_true ⟨⟨j₀.1, j₀.2⟩, hl⟩)]
+  have h1 := entropy_eq_modEnergy (heldState p c hc)
+  refine ⟨?_, by rw [← hH, h1]⟩
+  rw [← hH, h1, hs, pinch_modEnergy_eq]
+
+end HeatHeld
+
 end
 
 end Unification.RegistrationCore.FoldDecoherence
