@@ -16,6 +16,8 @@ and supply of initially empty energy carriers are modelling inputs.
 Stability here means strict local minimality against every single flip.
 This is stronger than staying put under a tie rule and weaker than
 stability against collective perturbations. Depth counts contacts.
+The last check retains the carriers in a reversible whole and follows
+the distinction after the phase memories have merged.
 -/
 
 namespace PhaseConvention
@@ -210,5 +212,94 @@ open Unification.RegistrationCore
   ((tick_iff_collapse inflowWhole (receiver 0) balanced 2).2
     ⟨0, ⟨early, rfl⟩, fun inj => ne (inj ha hb eq)⟩ :
     0 < (cutCount inflowWhole (receiver 0) balanced).elapsed 2 3)
+
+/-! ## Keep the outgoing carriers in the whole
+
+For each contact, swap each empty-carrier input with its gate output.
+A nontrivial output has positive carrier energy. This defines a permutation
+on the entire local state type. Only its action on empty inputs must agree
+with the receiver. Other inputs need not implement the original gate.
+-/
+private def contact (k : ℤ) (i : Site) : Equiv.Perm (Phase × Carrier) :=
+  (List.ofFn fun n : Fin 16 =>
+    let x := fun j : Site => n.val.testBit j.val
+    Equiv.swap (x, (0 : Carrier)) (gate k i (x, 0))).prod
+
+#guard [0, 1, 2].all fun k => decide (∀ i x, contact k i (x, 0) = gate k i (x, 0))
+#guard [0, 1, 2].all fun k => decide (∀ i p, let q := contact k i p
+  energy k p.1 + p.2.val = energy k q.1 + q.2.val)
+
+private abbrev Bank := ℤ → Carrier
+private abbrev Whole := (ℤ → Site) × Phase × Bank
+
+-- Expose layer zero, perform one reversible contact, put the layer
+-- back and shift. Every outgoing carrier continues toward negative layers.
+private def onBank (k : ℤ) (i : Site) : Equiv.Perm (Phase × Bank) :=
+  let split := (Equiv.prodCongr (Equiv.refl Phase)
+    (Equiv.piSplitAt (0 : ℤ) (fun _ => Carrier))).trans (Equiv.prodAssoc _ _ _).symm
+  split.trans <| (Equiv.prodCongr (contact k i) (Equiv.refl _)).trans <|
+    split.symm.trans (Equiv.prodCongr (Equiv.refl Phase) inflow)
+
+private def coupled (k : ℤ) : ReversibleWhole Whole :=
+  ⟨Equiv.prodShear inflow fun w => onBank k (w 0)⟩
+
+private def start (w : ℤ → Site) : Whole := (w, balanced, fun _ => 0)
+private def run (w : ℤ → Site) (t : ℕ) : Whole :=
+  (coupled 0).T^[t] (start w)
+
+-- A difference in the incoming site at layer one suffices to tell
+-- the two whole histories apart at every label.
+section
+variable (t : ℕ)
+#check
+  let different : start early ≠ start late :=
+    fun h => (show early 1 ≠ late 1 by decide) (congrArg (fun z : Whole => z.1 1) h)
+  (erased_history_distinguished_in_whole_inj (coupled 0).toInjectiveWhole t different :
+    run early t ≠ run late t)
+end
+
+#guard [early, late].all fun w => [0,1,2,3].all fun t => decide ((run w t).2.1 = memory t w)
+
+-- After the reachable merge, the last two transfers are in opposite
+-- order. Reading their total energy alone cannot reconstruct the order.
+private def outgoing (w : ℤ → Site) : List Carrier :=
+  [-1, -2, -3].map (run w 3).2.2
+#guard outgoing early == [0, 6, 2] && outgoing late == [6, 0, 2]
+
+-- Follow the outgoing streams under free transport from the merge.
+-- At this point both phases are all true. Further contacts with empty
+-- carriers leave that pattern and the carriers unchanged.
+private abbrev Packet := Site × Carrier
+private def contents (z : Whole) : ℤ → Packet :=
+  fun r => (z.1 r, z.2.2 r)
+
+private def packets (w : ℤ → Site) := contents (run w 3)
+
+#guard ∀ i, contact 0 i ((fun _ => true), 0) = ((fun _ => true), 0)
+
+section
+variable (w : ℤ → Site) (n : ℕ) (r : ℤ)
+#check (inflow_iterate n (packets w) r :
+  (inflowWhole.T^[n] (packets w)) r = packets w (r + n))
+end
+
+-- A receiver retains the common phase and reads the current contents
+-- of F. It does not archive earlier samples. Compare the two histories,
+-- not the ability to invert an arbitrary phase transformation.
+private def distinguishes (F : Finset ℤ) (n : ℕ) : Bool :=
+  let read := fun w =>
+    let z := run w (3 + n)
+    (z.2.1, fun r : F => contents z r)
+  decide (read early ≠ read late)
+
+-- At release only layers -1 and -2 differ. A receiver reaching down
+-- to -d (d positive) sees the last difference at n=d-1. A gap in F
+-- can hide the difference before then. n is the shift label since
+-- the merge, not a count of the receiver's registrations.
+private def traceFor (F : Finset ℤ) := (List.range 5).map (distinguishes F)
+#guard traceFor {0} == [false, false, false, false, false]
+#guard traceFor {0, -1} == [true, false, false, false, false]
+#guard traceFor {0, -3} == [false, true, true, false, false]
+#guard traceFor {0, -1, -2, -3} == [true, true, true, false, false]
 
 end PhaseConvention
