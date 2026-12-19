@@ -5,11 +5,27 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 
 /-!
-# Taylor bounds for `cos`, `sin`, `cosh`, `sinh` one order past Mathlib's
+# The area deficit of a small ball for the slices of constant curvature (section AE)
 
-Mathlib's `Real.cos_bound` and `Real.sin_bound` stop at `x⁴` and `x⁵`. The fixed-volume area
-deficit of a small ball needs one more order of each, with explicit constants, for `|x| ≤ 1`.
-All four follow from `Complex.exp_bound` / `Real.exp_bound` as in Mathlib.
+Section AE of `docs/REGISTRATION_HEAT.md`. The three-dimensional slice of constant curvature `K` is
+`dr² + S_K(r)² dΩ²` (`sk`). The library has no surface measure on a Riemannian manifold, so the
+sphere's area and the ball's volume are **defined by the radial formulas** (DEFINITION OF THE
+MODEL): `sphereArea K r = 4π S_K(r)²`, `ballVolume K r = ∫₀^r sphereArea K`. COMPARISON: these
+are the areas of geodesic spheres and volumes of geodesic balls of the round sphere, flat space and
+hyperbolic space.
+
+**THEOREMS.**
+* Taylor bounds one order past Mathlib's: `cos_bound6`, `sin_bound7`, `cosh_bound6`, `sinh_bound7`.
+* Closed forms: `sphereArea_pos_closed`, `sphereArea_neg_closed`, `ballVolume_pos_closed`,
+  `ballVolume_neg_closed`, `ballVolume_zero`.
+* To order `K²`: `sk_sq_bound` (`|S_K² − (r² − Kr⁴/3)| ≤ K²r⁶/15`), `ballVolume_bound`
+  (`|3V/(4π) − (r³ − Kr⁵/5)| ≤ K²r⁷/40`), for `4|K|r² ≤ 1`.
+* Fixed volume: `exists_fixed_volume`, `fixed_volume_radius_lt`, `fixed_volume_core`,
+  `fixed_volume_radius`.
+* `areaDeficitCoefficient_four`: Jacobson's `Ω₂ℓ⁴/(4² − 1)` is `4πℓ⁴/15`.
+* `area_deficit_bound`: `|δA + (4πℓ⁴/15)·3K| ≤ (6π/5)K²ℓ⁶` at fixed volume, `16|K|ℓ² ≤ 1`;
+  `area_deficit_relative` against a reference slice `K'`; `tendsto_area_deficit`:
+  `δA/ℓ⁴ → −(Ω₂/15)·3K` as `ℓ → 0⁺`.
 -/
 
 namespace Unification.Geometry.SmallBall

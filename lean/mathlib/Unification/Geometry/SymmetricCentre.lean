@@ -14,9 +14,9 @@ Those two statements are COMPARISON (standard), not proved here.
 The library's smooth scalars are smooth on all of `ℝᵈ`, so that `φ` is not one of them. What is
 proved instead covers it: **for every conformally flat metric `e^{2φ} η` whose conformal factor has,
 at a point `p`, value `0`, first derivatives `0` and second derivatives `−(κ/2) η_ab`** (the 2-jet
-of `−ln(1 + κ η(x,x)/4)` at the origin), the Ricci tensor at `p` is `(d − 1) κ η_ab`
-(`ricci_at_symmetric_jet`), the metric at `p` is `η` (`metric_at_jet`: the coordinates are
-orthonormal there), and for `d = 4` the Einstein tensor at `p` is `−3κ η_ab`
+of `−ln(1 + κ η(x,x)/4)` at the origin), the metric at `p` is `η` (`metric_at_jet`: the
+coordinates are orthonormal there), and for `d = 4` the Ricci tensor at `p` is `3κ η_ab`
+(`ricci_at_symmetric_jet`) and the Einstein tensor at `p` is `−3κ η_ab`
 (`einstein_at_symmetric_jet`), so `G_ab u^a u^b = 3κ` in **every** rest frame `u`
 (`einstein_restFrame`). A smooth witness of the jet: `φ = −(κ/4) η(x,x)` (`jetWitness`).
 

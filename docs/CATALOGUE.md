@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,514 files**, **42,887 theorems and lemmas**, **884,529 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,514 files**, **42,887 theorems and lemmas**, **884,547 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,274 files, 38,367 theorems/lemmas, 781,835 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,274 files, 38,367 theorems/lemmas, 781,853 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -345,7 +345,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`Geometry/FrameRegion.lean`](../lean/mathlib/Unification/Geometry/FrameRegion.lean) (36 theorems) — A region of admissible fields from any metric with an orthonormal frame field — `Geometry/ConformalFRW.lean` builds a `FieldDiffGeom` for the one metric `e^{2x⁰} η`.
 - [`Geometry/JetCongruence.lean`](../lean/mathlib/Unification/Geometry/JetCongruence.lean) (28 theorems) — Focusing for every metric: congruences that are null and geodesic to first order — `Geometry.raychaudhuri_focusing_chart` takes a `ChartEquilibrium`: a congruence that is exactly null and affinely geodesic on...
 - [`Geometry/SingleRicci.lean`](../lean/mathlib/Unification/Geometry/SingleRicci.lean) (10 theorems) — The Ricci tensor of a diagonal metric with one exponent — For a smooth `V` on `ℝ^{n+1}` and an index `j`, `singleMetric j V` is `g = η + (e^{2V} − 1) η_{jj} (dx^j)²`...
-- [`Geometry/SmallBall.lean`](../lean/mathlib/Unification/Geometry/SmallBall.lean) (35 theorems) — Taylor bounds for `cos`, `sin`, `cosh`, `sinh` one order past Mathlib's — Mathlib's `Real.cos_bound` and `Real.sin_bound` stop at `x⁴` and `x⁵`.
+- [`Geometry/SmallBall.lean`](../lean/mathlib/Unification/Geometry/SmallBall.lean) (35 theorems) — The area deficit of a small ball for the slices of constant curvature (section AE) — Section AE of `docs/REGISTRATION_HEAT.md`.
 - [`Geometry/SmoothRegion.lean`](../lean/mathlib/Unification/Geometry/SmoothRegion.lean) (15 theorems) — A continuum region: smooth fields on an open connected set, with Fréchet derivatives — The instance of `FieldDiffGeom` on an open, preconnected set `U ⊆ ℝᵈ`, in the frame's own coordinates...
 - [`Geometry/StaticEinstein.lean`](../lean/mathlib/Unification/Geometry/StaticEinstein.lean) (36 theorems) — The static Einstein equations for `−N² (dx⁰)² + |dx|²`: an equation for the lapse — Section AB of `docs/REGISTRATION_HEAT.md`, step 3.
 - [`Geometry/StaticRicci.lean`](../lean/mathlib/Unification/Geometry/StaticRicci.lean) (21 theorems) — The Ricci tensor of an `x⁰`-independent diagonal metric, and strict null convergence for one that is not `e^{2φ} η` — For every smooth `U` on `ℝ^{n+1}`, `staticOf U` is the metric...

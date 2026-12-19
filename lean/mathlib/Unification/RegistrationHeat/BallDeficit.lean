@@ -22,7 +22,8 @@ With `τ = a`: the links crossing each sphere number its area over `a`, to withi
   `16|K|ℓ², 16|K'|ℓ² ≤ 1`.
 * `einstein_symmetric`: the capstone. At the centre of a conformally flat metric with the maximally
   symmetric 2-jet of curvature `K` (`Geometry/SymmetricCentre.lean`, so `G_ab = −3K η_ab` is
-  computed, not assumed), from `SpheresCounted`, `BallModularEnergy` and `Equilibrium` alone:
+  computed, not assumed), from `SpheresCounted`, `BallModularEnergy` and `Equilibrium` (with the
+  fields of `ExchangeBall` as in section Z, and `16|K|ℓ², 16|K'|ℓ² ≤ 1`):
   `G_ab + Λ g_ab = 8πG T_ab` with `|Λ − (3K' + 8πG X)| ≤ (2τ + (6π/5)(K² + K'²) ℓ⁶)/(4π ℓ⁴/15)`,
   `G = a/(4ħE)`; and `8πG T_ab = (Λ − 3K) η_ab`: the family carries vacuum energy only
   (`einstein_symmetric_vacuum`), as `exact_link_deficit_stress` predicts for any family whose
@@ -121,8 +122,9 @@ theorem linkDeficit_of_spheres {K K' τ : ℝ} (hG : B.einstein = (-(3 * K)) •
 
 /-- **THEOREM** (the capstone for the maximally symmetric family). At the centre `p` of a conformally
 flat metric `e^{2φ} η` with the maximally symmetric 2-jet of curvature `K` (`SymmetricJet φ p K`;
-the ball's Einstein tensor is that metric's, `hG`), and reference `λ = 3K'`: from `SpheresCounted`,
-`BallModularEnergy` and `Equilibrium` alone, `G_ab + Λ g_ab = 8πG T_ab` exactly, with
+the ball's Einstein tensor is that metric's, `hG`), reference `λ = 3K'`, and
+`16|K|ℓ², 16|K'|ℓ² ≤ 1`: from `SpheresCounted`, `BallModularEnergy` and `Equilibrium` (and the
+fields of `ExchangeBall`), `G_ab + Λ g_ab = 8πG T_ab` exactly, with
 `|Λ − (3K' + 8πG X)| ≤ tol / (4πℓ⁴/15)`, `G = a/(4ħE)`. -/
 theorem einstein_symmetric {φ : Geometry.Scalar 4} {p : Geometry.Vec 4} {K K' τ : ℝ}
     (hJ : SymmetricJet φ p K) (hG : B.einstein = einsteinTensor (centreRicci φ p))
