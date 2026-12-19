@@ -1,3 +1,4 @@
+import Unification.RegistrationHeat.CutRecord
 import Unification.RegistrationHeat.LinkCrofton
 import Unification.RegistrationHeat.HorizonCollapse
 
@@ -5,7 +6,7 @@ import Unification.RegistrationHeat.HorizonCollapse
 # Does averaging two sector counts preserve metric area?
 
 Run from lean/mathlib with `lake env lean ../../checks/CollectiveArea.lean`
-after building Unification.RegistrationHeat.{LinkCrofton,HorizonCollapse}.
+after building Unification.RegistrationHeat.{CutRecord,LinkCrofton,HorizonCollapse}.
 
 Take one isotropic direction law μ with finite, nonzero first absolute moment.
 In each sector apply an invertible diagonal map A to the collective direction.
@@ -190,24 +191,91 @@ private def width (r : ℚ) : Option ℕ := do
   guard ((w : ℚ)^2 = r)
   return w
 
-private def bits (x : Fin 3 → ℚ) : Option ℕ := do
+private def allocation (x : Fin 3 → ℚ) : Option (Bool → ℕ) := do
   let a ← width (q false x)
   let b ← width (q true x)
-  let n := fun s : Bool => if s then b else a
-  return crossCount shift (layer n)
+  return fun s => if s then b else a
+
+private def bits (x : Fin 3 → ℚ) : Option ℕ := do
+  return crossCount shift (layer (← allocation x))
+
+private def x : Fin 3 → ℚ := ![5, 0, 12/5]
+private def y : Fin 3 → ℚ := ![5, 0, -12/5]
 
 -- Each sector by itself satisfies the identity, with widths 13,13,10,24
 -- and 37,37,70,24 respectively. Compare the actual combined counts.
 private def probes : Option (ℕ × ℕ × ℕ × ℕ) := do
-  let x : Fin 3 → ℚ := ![5, 0, 12/5]
-  let y : Fin 3 → ℚ := ![5, 0, -12/5]
   return (← bits x, ← bits y, ← bits (x + y), ← bits (x - y))
 
 #guard bits (u + v) == none  -- √50 cannot be a whole number of channels
 #guard probes == some (50, 50, 80, 48)
+private def shortfall : Option ℤ := probes.map fun (a, b, plus, minus) =>
+  2 * (a : ℤ)^2 + 2 * (b : ℤ)^2 - (plus : ℤ)^2 - (minus : ℤ)^2
+
+#guard shortfall == some 1296
+
+/-! ## Can a sector tag distinguish the probes?
+
+Sample uniformly from the disjoint union of crossings of two cuts.
+Each crossing carries its probe and sector. This weights a probe by its
+count. It does not posit a distribution of the bits carried by the links.
+The determinant of the 2 × 2 count table tests independence without logs.
+-/
+open Unification.Landauer
+
+private abbrev Sample (n : Bool → Bool → ℕ) :=
+  (d : Bool) × Crossing shift (layer (n d))
+
+private def tags {n : Bool → Bool → ℕ} (p : Sample n) : Bool × Bool :=
+  let ((sector, _), _) := p.2.val.val
+  (p.1, sector)
+
+section
+variable (n : Bool → Bool → ℕ) [Nonempty (Sample n)]
+#check
+  let law := pushDist (tags (n := n)) ProbDist.uniform
+  (sub_eq_zero.trans (eq_comm.trans (condEntropy_eq_iff_indep law)) :
+    mutualInfo law = 0 ↔ law = (fstDist law).prod (sndDist law))
+end
+
+private def entries (n : Bool → Bool → ℕ) (d s : Bool) : ℤ :=
+  (Finset.univ.filter fun p : Sample n => tags p = (d, s)).card
+
+-- Columns (a,b), (c,d) are the two sectors' counts on x+y and x-y.
+-- Here these probes are orthogonal in both sector forms. With column
+-- lengths r,t, the parallelogram shortfall is (r+t)² minus the squared
+-- length of the column sum, i.e. 2(rt - ac - bd). Swap the coordinates
+-- of the second column in the two-square identity to isolate the same
+-- determinant that tests whether the tag reveals the probe.
+section
+variable (a b c d : ℝ)
+#check (sq_add_sq_mul_sq_add_sq :
+  (a^2 + b^2) * (d^2 + c^2) = (a*d - b*c)^2 + (a*c + b*d)^2)
+end
+
+-- Check the factorisation
+-- shortfall · (rt + ac + bd) = 2(ad - bc)² on the actual crossings.
+private def diagnostic (n : Bool → Bool → ℕ) : Option (ℤ × ℤ) := do
+  let a := entries n false false
+  let b := entries n true false
+  let c := entries n false true
+  let d := entries n true true
+  let r : ℤ := ↑(← width (a^2 + b^2 : ℚ))
+  let t : ℤ := ↑(← width (c^2 + d^2 : ℚ))
+  let gap := (r+t)^2 - ((a+c)^2 + (b+d)^2)
+  let det := a*d - b*c
+  guard (0 < r*t + a*c + b*d)
+  guard (gap * (r*t + a*c + b*d) = 2 * det^2)
+  return (det, gap)
+
 #guard
-  match probes with
-  | some (a, b, plus, minus) => plus^2 + minus^2 != 2 * a^2 + 2 * b^2
-  | none => false
+  (do
+    let plus ← allocation (x + y)
+    let minus ← allocation (x - y)
+    diagnostic (fun d => if d then minus else plus)) == shortfall.map (-1440, ·)
+
+-- Scale the first sector by two for the second. Its share is now 2/3
+-- on both probes, even though the row totals differ.
+#guard diagnostic (fun d s => (if d then 24 else 10) * (if s then 2 else 1)) == some (0, 0)
 
 end CollectiveArea
