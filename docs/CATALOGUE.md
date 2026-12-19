@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,530 files**, **43,620 theorems and lemmas**, **897,031 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,531 files**, **43,663 theorems and lemmas**, **897,694 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,290 files, 39,100 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,291 files, 39,143 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,290 files, 39,100 theorems/lemmas, 794,321 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,291 files, 39,143 theorems/lemmas, 794,983 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -1164,6 +1164,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationHeat/SpeedLimits.lean`](../lean/mathlib/Unification/RegistrationHeat/SpeedLimits.lean) (6 theorems) — The speed limit of a registration, supplied by Margolus–Levitin and Mandelstam–Tamm — `RegistrationHeat/Law.lean` uses `SpeedLimit ħ E t` (`π ħ/(2E) ≤ t`) as a **NAMED HYPOTHESIS** in `speedLimit_energy_ge`...
 - [`RegistrationHeat/TickAction.lean`](../lean/mathlib/Unification/RegistrationHeat/TickAction.lean) (24 theorems) — The action of a tick — Section M of `docs/REGISTRATION_HEAT.md` took one tick of a registered mode to be one full turn of its phase, and found that the horizon pricing `flux_is_lost_heat` then holds exactly...
 - [`RegistrationHeat/UnboundedModes.lean`](../lean/mathlib/Unification/RegistrationHeat/UnboundedModes.lean) (49 theorems) — Unboundedly many modes: the whole-link equation with its remainder — Section AH of `docs/REGISTRATION_HEAT.md`.
+- [`RegistrationHeat/WeakLinks.lean`](../lean/mathlib/Unification/RegistrationHeat/WeakLinks.lean) (43 theorems) — How entangled is a link? The window, the grain and the three counts — Section AO of `docs/REGISTRATION_HEAT.md`. The Schmidt weight written `λ` in the docs is `s` here (`λ` is a Lean keyword).
 - [`RegistrationHeat/Weighted.lean`](../lean/mathlib/Unification/RegistrationHeat/Weighted.lean) (38 theorems) — A real-weighted matter count — `LostRegistrars` (`RegistrationHeat/Pencil.lean`) counts the registrations lost across a null pencil as a sum over a finite set of emitters: the number of emitters is a natural...
 - [`RegistrationHeat/WholeRecord.lean`](../lean/mathlib/Unification/RegistrationHeat/WholeRecord.lean) (17 theorems) — The capacity of the record of the bilinear whole — `TripleCoupling.forced_merge` takes the record's capacity `n ^ w` as an input. This module derives what the model fixes about it.
 - [`RegistrationHeat/Witness.lean`](../lean/mathlib/Unification/RegistrationHeat/Witness.lean) (44 theorems) — A witness for the unification capstones — The capstones `balance_iff_einstein` (`RegistrationHeat/Balance.lean`) and `einstein_of_horizonSaturated_mergeFree`, `einstein_iff_deficit_eq_merged`...
@@ -1406,7 +1407,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,488 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,489 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
