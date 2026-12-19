@@ -109,6 +109,7 @@ A language model arrives with the textbook picture as its default and falls back
 | 3, 4 | `PrimeOrbitStates`, `HilbertHydrodynamics/OrbitSector`, `PrimeBathArrow`, `BlowupHandover` |
 | 5 | `QuantumClassicalCrossover`, `TimeFromReversibleWhole` |
 | 1, 6 | `RegistrationCore` (`two_clocks`), `RegistrationCoreKinematics`, `RegistrationCoreSchwarzschild`; [REGISTRATION_CORE.md](REGISTRATION_CORE.md), [REGISTRATION_GR.md](REGISTRATION_GR.md) |
+| 6 | `RegistrationHeat/LostCapacity` (READING: a horizon's entropy is the registrations the outside can no longer make, a supremum over the outside's possible records; `lostCapacity_eq`, `quantumCapacity_eq`, `quantum_not_attained`, `capacity_heat_law`, `capacity_of_stream`, `einstein_of_capacity_links`); [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §AC |
 | 7 | `CausalTime`; [CAUSAL_TIME.md](CAUSAL_TIME.md) |
 | 10, 11 | [METATIME_BLOWUP.md](METATIME_BLOWUP.md) |
 | 19 | `Handover` (`Breakdown`, `Handover`, instances `fluid`, `horizon`, `dustBreakdown`; `who_registers`, `crossing_diffracts`, `noInterior_iff`); [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §V |
