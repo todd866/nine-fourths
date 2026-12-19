@@ -54,8 +54,9 @@ the cut, an exchange `σ`. `crossCount σ Q`: the exchange links that carry cont
   `inflow_lostForever` (THEOREM): what crosses layer `0` never returns. `horizon_count_ge`,
   `horizon_unending` (THEOREMS): every finite record that reads the horizon layer and keeps its
   latest observation has count `≥ t · log₂ |L| − log₂ |M|` (for `L = Y → S`:
-  `t · |Y| · log₂ |S| − log₂ |M|`), unending. `horizon_desc_heat`: the layer's description record
-  merges exactly `log₂ |L|` bits a step and pays at least `k_B T ln 2` per bit.
+  `t · |Y| · log₂ |S| − log₂ |M|`, `horizon_links_count_ge`), unending. `horizon_desc_heat`:
+  the layer's description record merges exactly `log₂ |L|` bits a step and pays at least
+  `k_B T ln 2` per bit.
 * `twoWay_buffer_count_zero`, `swap_dichotomy` (THEOREMS): when what left the cut returns at the
   next step (a swap of the cut's mode with a mode beyond it), the description-only record ticks
   every step, but a record with one more slot, which still keeps its latest observation, has
@@ -451,7 +452,8 @@ theorem card_face (d N : ℕ) (hN : 1 ≤ N) :
 
 /-- **THEOREM** (the area is attained). Under the conveyor the links that carry content out of the
 box `[0, N)^(d+1)` are exactly those of its face `x₀ = 0`: `N^d` of them. -/
-theorem crossCount_conveyor (d N : ℕ) (hN : 1 ≤ N) : crossCount (conveyor d) (box (d + 1) N) = N ^ d := by
+theorem crossCount_conveyor (d N : ℕ) (hN : 1 ≤ N) :
+    crossCount (conveyor d) (box (d + 1) N) = N ^ d := by
   rw [crossCount_eq, ← card_face d N hN]
   congr 1
   ext x
@@ -497,8 +499,9 @@ non-local jump `N^(d+1) · log₂ |S|`. At `d + 1 = 3`: at most `6 N²`, exactly
 conveyor, `N³` for the jump (in units of `log₂ |S|`). -/
 theorem area_not_volume {d N : ℕ} (hN : 2 ≤ N) (m₀ : box (d + 1) N → S) (k : ℕ) :
     (∀ σ : Equiv.Perm (Fin (d + 1) → ℤ), Local σ →
-      stepMergedBits (exchangeWhole (S := S) σ).toForwardWhole (descRecord (restrict (box (d + 1) N)))
-        m₀ (k + 1) ≤ (2 * (d + 1) * N ^ d : ℕ) * Real.logb 2 (Fintype.card S)) ∧
+      stepMergedBits (exchangeWhole (S := S) σ).toForwardWhole
+        (descRecord (restrict (box (d + 1) N))) m₀ (k + 1) ≤
+          (2 * (d + 1) * N ^ d : ℕ) * Real.logb 2 (Fintype.card S)) ∧
     stepMergedBits (exchangeWhole (S := S) (conveyor d)).toForwardWhole
         (descRecord (restrict (box (d + 1) N))) m₀ (k + 1) =
       (N ^ d : ℕ) * Real.logb 2 (Fintype.card S) ∧
@@ -737,6 +740,17 @@ theorem horizon_count_ge {M : Type*} [Fintype M] [DecidableEq M] (C : FiniteCut 
     Finset.sum_const, Finset.card_range, nsmul_eq_mul] at h
   exact h
 
+/-- **THEOREM** (links × bits per link). For a horizon of `|Y|` links, each in one of `|S|` states
+(`L = Y → S`), every finite record that reads the horizon layer and keeps its latest observation
+has count at least `t · |Y| · log₂ |S| − log₂ |M|` by step `t`. -/
+theorem horizon_links_count_ge {Y S M : Type*} [Fintype Y] [DecidableEq Y] [Fintype S]
+    [DecidableEq S] [Nonempty S] [Fintype M] [DecidableEq M] (C : FiniteCut (ℤ → (Y → S)) (Y → S) M)
+    (hobs : ∀ x, C.obs x = x 0) (hK : KeepsLatest C) (m₀ : M) (t : ℕ) :
+    t * (Fintype.card Y * Real.logb 2 (Fintype.card S)) - Real.logb 2 (Fintype.card M) ≤
+      (cutCount inflowWhole C m₀).count t := by
+  have h := horizon_count_ge C hobs hK m₀ t
+  rwa [Fintype.card_fun, Nat.cast_pow, Real.logb_pow] at h
+
 /-- **THEOREM** (an unending count at the horizon). With at least two layer states, every such
 record's count is unending. -/
 theorem horizon_unending {M : Type*} [Fintype M] [DecidableEq M] (hL : 2 ≤ Fintype.card L)
@@ -744,7 +758,8 @@ theorem horizon_unending {M : Type*} [Fintype M] [DecidableEq M] (hL : 2 ≤ Fin
     (cutCount inflowWhole C m₀).Unending := by
   intro K
   have hl : 0 < Real.logb 2 (Fintype.card L) := Real.logb_pos one_lt_two (by exact_mod_cast hL)
-  obtain ⟨t, ht⟩ := exists_nat_gt ((K + Real.logb 2 (Fintype.card M)) / Real.logb 2 (Fintype.card L))
+  obtain ⟨t, ht⟩ :=
+    exists_nat_gt ((K + Real.logb 2 (Fintype.card M)) / Real.logb 2 (Fintype.card L))
   refine ⟨t, lt_of_lt_of_le ?_ (horizon_count_ge C hobs hK m₀ t)⟩
   rw [div_lt_iff₀ hl] at ht
   linarith
@@ -976,6 +991,7 @@ end Unification.RegistrationCore.HorizonCollapse
 #print axioms Unification.RegistrationCore.HorizonCollapse.inflow_lostForever
 #print axioms Unification.RegistrationCore.HorizonCollapse.inflow_fresh
 #print axioms Unification.RegistrationCore.HorizonCollapse.horizon_count_ge
+#print axioms Unification.RegistrationCore.HorizonCollapse.horizon_links_count_ge
 #print axioms Unification.RegistrationCore.HorizonCollapse.horizon_unending
 #print axioms Unification.RegistrationCore.HorizonCollapse.horizon_desc_heat
 #print axioms Unification.RegistrationCore.HorizonCollapse.twoWay_buffer_count_zero

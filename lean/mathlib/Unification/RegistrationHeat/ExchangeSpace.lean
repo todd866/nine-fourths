@@ -342,7 +342,8 @@ stretch. -/
 theorem region_heat_zero [Fintype S] [DecidableEq ι] [Nonempty S] [DecidableEq S]
     (bath : Landauer.ThermalBath) {ħ : ℝ} (hħ : 0 < ħ) {σ : Equiv.Perm ι} {Q : Finset ι}
     (h : Preserves σ Q) (m₀ : Q → S) {p q : ℕ} (hpq : p ≤ q) :
-    (cutHeat bath hħ (exchangeWhole (S := S) σ).toForwardWhole (descRecord (restrict Q)) m₀).heat q -
+    (cutHeat bath hħ (exchangeWhole (S := S) σ).toForwardWhole
+        (descRecord (restrict Q)) m₀).heat q -
       (cutHeat bath hħ (exchangeWhole (S := S) σ).toForwardWhole
         (descRecord (restrict Q)) m₀).heat p = 0 :=
   (cutHeat bath hħ _ _ m₀).paid_only_registered p q hpq (by
