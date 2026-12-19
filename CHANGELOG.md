@@ -2,9 +2,21 @@
 
 Public history of merged pull requests on `todd866/nine-fourths`, ordered newest first.
 
+## 2026-12-19
+
+- R1 web copy: the tick as a floor bit, radiation at a horizon, the count-metric test; wording moved off "cells"; a list of pieces that do not yet fit together (this change)
+- `RegistrationHeat.CountMetric`, `Geometry.SingleRicci`: the metric a growing record's counts define fixes only the light cone; in four or more dimensions the area is the count only where there is no matter ([#369](https://github.com/todd866/nine-fourths/pull/369))
+- `RegistrationHeat.TickAction`, `RadiationHorizon`: a turn is not a registration; the energy budget bounds the bits, and the tick condition is that bound reached; unabsorbed light fails the horizon pricing, absorbed light meets it iff all of it is absorbed ([#368](https://github.com/todd866/nine-fourths/pull/368))
+
 ## 2026-12-18
 
-- R1 web copy: growing record (step 12) and matter from the substrate (step 14), both in review (this change)
+- `docs/ONTOLOGY.md`: stock-picture row, "cells" are not upstream of spacetime (author, 19 Dec 2026) ([#367](https://github.com/todd866/nine-fourths/pull/367))
+- `docs/ONTOLOGY.md`: premise 18 (space is exchange that leaves no record; a horizon measures it, giving an area); premise 3 note and stock-picture row corrected to the author's words ([#366](https://github.com/todd866/nine-fourths/pull/366))
+- `docs/ONTOLOGY.md`: premise 3 note and a stock-picture row, after an author correction ([#365](https://github.com/todd866/nine-fourths/pull/365))
+- R1 web copy: growing record and matter merged ([#364](https://github.com/todd866/nine-fourths/pull/364))
+- `RegistrationHeat.MatterSubstrate`, `MatterHorizon`: matter as energy tied up in the rhythms the record reads; the horizon flux as a count, holding iff a tick carries action ħ ln 2/2π; no pattern family fits the metric witness in d ≥ 4 ([#363](https://github.com/todd866/nine-fourths/pull/363))
+- R1 web copy: growing record (step 12) and matter from the substrate (step 14), both in review ([#362](https://github.com/todd866/nine-fourths/pull/362))
+- `RegistrationHeat.GrowingRecord`: a record that grows by what it absorbs; discrete focusing law; `AreaIsCount` named, equivalent to the balance; the growth rule alone strictly weaker ([#361](https://github.com/todd866/nine-fourths/pull/361))
 - R1 web copy: light statements merged ([#360](https://github.com/todd866/nine-fourths/pull/360))
 - `RegistrationHeat.LightSubstrate`, `LightRecord`: light as the pattern of the oscillators the record does not read; no count and no heat until absorbed; timeless iff null as a corollary; lattice cube identity ([#358](https://github.com/todd866/nine-fourths/pull/358))
 - R1 web copy: step 13, light as what the record does not measure (in review) ([#359](https://github.com/todd866/nine-fourths/pull/359))
