@@ -342,6 +342,110 @@ theorem region_entropy_blind {C : Matrix Y Z ℂ} (hC : IsPureState C) {U : Matr
 
 end Region
 
+/-! ## §4. Finite changes: product to product -/
+
+section Finite
+
+variable {A B : Type*} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
+
+/-- The product state `ρ_L ⊗ ρ_M`. -/
+def kronDensity (ρL : DensityMatrix A) (ρM : DensityMatrix B) : DensityMatrix (A × B) where
+  mat := ρL.mat ⊗ₖ ρM.mat
+  posSemidef := ρL.posSemidef.kronecker ρM.posSemidef
+  trace_eq_one := by rw [Matrix.trace_kronecker, ρL.trace_eq_one, ρM.trace_eq_one, mul_one]
+
+/-- **THEOREM** (additivity; formalisation of the standard fact). `S(ρ_L ⊗ ρ_M) = S(ρ_L) + S(ρ_M)`. -/
+theorem entropy_kron (ρL : DensityMatrix A) (ρM : DensityMatrix B) :
+    vonNeumannEntropy (kronDensity ρL ρM) = vonNeumannEntropy ρL + vonNeumannEntropy ρM := by
+  set U := eb ρL ⊗ₖ eb ρM
+  have hU : Uᴴ * U = 1 := by
+    rw [conjTranspose_kronecker, ← mul_kronecker_mul, ← Matrix.star_eq_conjTranspose,
+      ← Matrix.star_eq_conjTranspose, eb_star_mul, eb_star_mul, one_kronecker_one]
+  set p : A × B → ℝ := fun x => ew ρL x.1 * ew ρM x.2
+  have hD : (diagonal (fun x => ((p x : ℝ) : ℂ))).IsHermitian := by
+    rw [isHermitian_diagonal_iff]; intro x; exact Complex.conj_ofReal _
+  have hmat : (kronDensity ρL ρM).mat = U * diagonal (fun x => ((p x : ℝ) : ℂ)) * Uᴴ := by
+    have e1 : ρL.mat = eb ρL * diagonal (fun i => ((ew ρL i : ℝ) : ℂ)) * star (eb ρL) :=
+      mat_eq_spec ρL
+    have e2 : ρM.mat = eb ρM * diagonal (fun i => ((ew ρM i : ℝ) : ℂ)) * star (eb ρM) :=
+      mat_eq_spec ρM
+    have hdk : diagonal (fun x => ((p x : ℝ) : ℂ)) =
+        diagonal (fun i => ((ew ρL i : ℝ) : ℂ)) ⊗ₖ diagonal (fun i => ((ew ρM i : ℝ) : ℂ)) := by
+      rw [diagonal_kronecker_diagonal]; congr 1; funext x; simp [p]
+    show ρL.mat ⊗ₖ ρM.mat = _
+    rw [e1, e2, hdk, conjTranspose_kronecker, ← Matrix.star_eq_conjTranspose,
+      ← Matrix.star_eq_conjTranspose, ← mul_kronecker_mul, ← mul_kronecker_mul]
+  rw [vonNeumannEntropy_eq_specEntropy,
+    CutEntropy.specEntropy_conj _ hD hU hmat, specEntropy_diagonal p hD]
+  simp only [p, Fintype.sum_prod_type, Real.negMulLog_mul, Finset.sum_add_distrib,
+    ← Finset.mul_sum, ← Finset.sum_mul, ρL.sum_eigenvalues_eq_one, ρM.sum_eigenvalues_eq_one,
+    one_mul]
+  rfl
+
+/-- **THEOREM** (the lead's statement, exact form). Let a reversible change `U` of a region take a
+product state `ρ_L ⊗ ρ_M` of its link and matter sectors to a product state `σ_L ⊗ σ_M`. Then the
+entropy the link sector loses is exactly the entropy the matter sector gains:
+`ΔS_L + ΔS_M = 0`. -/
+theorem finite_equilibrium (ρL σL : DensityMatrix A) (ρM σM : DensityMatrix B)
+    {U : Matrix (A × B) (A × B) ℂ} (hU : Uᴴ * U = 1)
+    (h : σL.mat ⊗ₖ σM.mat = U * (ρL.mat ⊗ₖ ρM.mat) * Uᴴ) :
+    (vonNeumannEntropy σL - vonNeumannEntropy ρL) +
+      (vonNeumannEntropy σM - vonNeumannEntropy ρM) = 0 := by
+  have := entropy_conj (ρ := kronDensity ρL ρM) (σ := kronDensity σL σM) hU h
+  rw [entropy_kron, entropy_kron] at this
+  linarith
+
+/-- **THEOREM**. A state `c · 1` on a nonempty index has entropy `ln |A|`. -/
+theorem entropy_of_scalar [Nonempty A] (ρ : DensityMatrix A) (c : ℝ)
+    (h : ρ.mat = (c : ℂ) • (1 : Matrix A A ℂ)) :
+    vonNeumannEntropy ρ = Real.log (Fintype.card A) := by
+  have hew := ew_of_scalar ρ c h
+  have hc : (Fintype.card A : ℝ) * c = 1 := by
+    have := ρ.sum_eigenvalues_eq_one
+    simp only [ew] at hew
+    rw [Finset.sum_congr rfl fun i _ => hew i, Finset.sum_const, Finset.card_univ,
+      nsmul_eq_mul] at this
+    exact this
+  have hn : (0 : ℝ) < Fintype.card A := Nat.cast_pos.mpr Fintype.card_pos
+  have hc' : c = (Fintype.card A : ℝ)⁻¹ := by field_simp; linarith
+  unfold vonNeumannEntropy
+  simp only [ew] at hew
+  rw [Finset.sum_congr rfl fun i _ => by rw [hew i], Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul, hc', Real.negMulLog, Real.log_inv]
+  field_simp
+
+/-- **THEOREM** (the sign). If the link sector starts maximally mixed (`ρ_L = c · 1`, as for the held
+ends of maximally entangled cut links), a reversible change of the region from product to product
+can only move entropy out of the link sector into the matter sector: `ΔS_L ≤ 0 ≤ ΔS_M`. -/
+theorem finite_sign [Nonempty A] (ρL σL : DensityMatrix A) (ρM σM : DensityMatrix B) (c : ℝ)
+    (hL : ρL.mat = (c : ℂ) • (1 : Matrix A A ℂ))
+    {U : Matrix (A × B) (A × B) ℂ} (hU : Uᴴ * U = 1)
+    (h : σL.mat ⊗ₖ σM.mat = U * (ρL.mat ⊗ₖ ρM.mat) * Uᴴ) :
+    vonNeumannEntropy σL - vonNeumannEntropy ρL ≤ 0 ∧
+      0 ≤ vonNeumannEntropy σM - vonNeumannEntropy ρM := by
+  have h0 := finite_equilibrium ρL σL ρM σM hU h
+  have hmax : vonNeumannEntropy σL ≤ Real.log (Fintype.card A) := by
+    refine (EntanglementSharedStructure.vonNeumannEntropy_le_log_rank_and_eq_iff σL).1.trans ?_
+    rcases Nat.eq_zero_or_pos σL.mat.rank with hr | hr
+    · rw [hr, Nat.cast_zero, Real.log_zero]
+      exact Real.log_nonneg (by exact_mod_cast Fintype.card_pos)
+    · exact Real.log_le_log (by exact_mod_cast hr) (by exact_mod_cast σL.mat.rank_le_card_width)
+  rw [entropy_of_scalar ρL c hL] at h0 ⊢
+  constructor <;> linarith
+
+/-- **THEOREM** (the matter's modular energy can only rise). In the same situation, with `ρ_M`
+faithful, the matter's modular energy, measured by its own generator, rises by at least the entropy
+it gains: `Δ⟨K_M⟩ ≥ ΔS_M ≥ 0`. -/
+theorem finite_modEnergy_rises [Nonempty A] (ρL σL : DensityMatrix A) (ρM σM : DensityMatrix B)
+    (hM : Faithful ρM) (c : ℝ) (hL : ρL.mat = (c : ℂ) • (1 : Matrix A A ℂ))
+    {U : Matrix (A × B) (A × B) ℂ} (hU : Uᴴ * U = 1)
+    (h : σL.mat ⊗ₖ σM.mat = U * (ρL.mat ⊗ₖ ρM.mat) * Uᴴ) :
+    0 ≤ vonNeumannEntropy σM - vonNeumannEntropy ρM ∧
+      vonNeumannEntropy σM - vonNeumannEntropy ρM ≤ modEnergy ρM σM - modEnergy ρM ρM :=
+  ⟨(finite_sign ρL σL ρM σM c hL hU h).2, entropy_gain_le hM σM⟩
+
+end Finite
+
 end
 
 end Unification.RegistrationCore.CutStationarity
