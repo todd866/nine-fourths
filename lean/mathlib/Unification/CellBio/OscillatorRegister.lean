@@ -91,7 +91,10 @@ detector whose blocks are infinite-dimensional therefore still has infinite rank
 after any number of registrations. What the finite-rank case covers is a mode
 *prepared* at finite rank -- a pure state and finitely many registrations of it,
 which is the draft's test case -- not a thermally occupied mode. An earlier draft of
-this header claimed the opposite; it was wrong.
+this header claimed the opposite; it was wrong. `CellBio.ThermalMode` goes around
+the obstruction rather than removing it: it bounds the production of each finite cut
+of a countable ensemble, and shows a thermal mode read in a rotated basis produces
+strictly positive entropy.
 
 **What the generality here actually buys.** Not escape from finite dimension: every
 inhabitant of `BlockSplit` or `MixedReadout` is supported on the span of its
@@ -171,6 +174,15 @@ theorem dotProduct_gramMatrix (v : ι → H) (x : ι → ℂ) :
   simp only [dotProduct, Pi.star_apply, RCLike.star_def, Matrix.mulVec, gramMatrix,
     Matrix.of_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun i' _ => ?_
+  ring
+
+omit [Fintype ι] in
+/-- Scaling every component scales the Gram matrix. -/
+theorem gramMatrix_smul (c : ℂ) (v : ι → H) :
+    gramMatrix (fun i => c • v i) = ((starRingEnd ℂ) c * c) • gramMatrix v := by
+  ext i i'
+  simp only [gramMatrix, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul,
+    inner_smul_left, inner_smul_right]
   ring
 
 theorem gramMatrix_posSemidef (v : ι → H) : (gramMatrix v).PosSemidef :=
@@ -589,6 +601,105 @@ theorem exists_matrixState_pinch_eq_joint :
       pinchDensity Prod.fst ρ' = S.joint ∧ vonNeumannEntropy ρ' = vonNeumannEntropy S.state :=
   ⟨S.coordDensity, S.pinchDensity_coordDensity, S.vonNeumannEntropy_coordDensity⟩
 
+/-- The coordinate state's entry, block-diagonal or not: the product of the two
+blocks' square roots. -/
+theorem coordDensity_apply (p q : β × J) :
+    S.coordDensity.mat p q = (S.blockRoot p.1 * S.blockRoot q.1) p.2 q.2 := by
+  have h2 : (S.blockRoot p.1 * (S.blockRoot q.1)ᴴ) p.2 q.2
+      = (S.blockRoot p.1 * S.blockRoot q.1) p.2 q.2 := by
+    conv_lhs => rw [S.blockRoot_isHermitian q.1]
+  rw [← h2, Matrix.mul_apply]
+  simp only [coordDensity, coordMat, Matrix.mul_apply, Matrix.conjTranspose_apply,
+    Matrix.of_apply]
+
+/-- **A readout produces entropy exactly when it does not commute with the state.**
+The production is strictly positive iff the coordinate realisation has an off-block
+entry, which is `vonNeumann_pinch_gt_iff` transported along
+`exists_matrixState_pinch_eq_joint`. -/
+theorem production_pos_iff :
+    0 < vonNeumannEntropy S.joint - vonNeumannEntropy S.state
+      ↔ ∃ p q : β × J, p.1 ≠ q.1 ∧ S.coordDensity.mat p q ≠ 0 := by
+  have h := vonNeumann_pinch_gt_iff (β := β) Prod.fst S.coordDensity
+  rw [S.pinchDensity_coordDensity, S.vonNeumannEntropy_coordDensity] at h
+  rw [sub_pos]
+  exact h
+
+/-- **A criterion that needs no square root.** If two outcomes' records fail to
+annihilate each other, the readout produces entropy. (The converse direction is not
+needed and is not claimed: `√A √B = 0` forces `A B = 0`, not the other way about
+without more work.) -/
+theorem production_pos_of_gram_mul_ne_zero {b b' : β} (hbb : b ≠ b')
+    (hne : gramMatrix (S.comp b) * gramMatrix (S.comp b') ≠ 0) :
+    0 < vonNeumannEntropy S.joint - vonNeumannEntropy S.state := by
+  rw [S.production_pos_iff]
+  by_contra hcon
+  push Not at hcon
+  have hzero : S.blockRoot b * S.blockRoot b' = 0 := by
+    ext j j'
+    have := hcon (b, j) (b', j') hbb
+    rw [S.coordDensity_apply (b, j) (b', j')] at this
+    simpa using this
+  refine hne ?_
+  calc gramMatrix (S.comp b) * gramMatrix (S.comp b')
+      = S.blockRoot b * (S.blockRoot b * S.blockRoot b') * S.blockRoot b' := by
+        rw [← Matrix.mul_assoc, S.blockRoot_mul_self b]
+        rw [Matrix.mul_assoc, S.blockRoot_mul_self b']
+    _ = 0 := by rw [hzero]; simp
+
+/-- **A readout already diagonal in the ensemble's own frame produces nothing.** If
+the components are mutually orthogonal and each ensemble member goes to a single
+outcome, the readout merely reads off populations it has not disturbed, and the
+production is exactly zero. This is the case to check a witness against: a detector
+that commutes with the state tests the inequality on `0 ≤ H(p)`. -/
+theorem production_eq_zero_of_sharp
+    (hortho : ∀ (b b' : β) (j j' : J), (b, j) ≠ (b', j') → ⟪S.comp b j, S.comp b' j'⟫_ℂ = 0)
+    (hsharp : ∀ (j : J) (b b' : β), S.comp b j ≠ 0 → S.comp b' j ≠ 0 → b = b') :
+    vonNeumannEntropy S.joint - vonNeumannEntropy S.state = 0 := by
+  have hjoint : S.joint.mat
+      = Matrix.diagonal (fun p : β × J => ((‖S.comp p.1 p.2‖ ^ 2 : ℝ) : ℂ)) := by
+    ext p q
+    simp only [joint, gramDensity_mat, gramMatrix, Matrix.of_apply]
+    by_cases h : p = q
+    · subst h
+      rw [Matrix.diagonal_apply_eq, inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
+      simp only [RCLike.ofReal_eq_complex_ofReal]
+    · rw [Matrix.diagonal_apply_ne _ h]
+      exact hortho p.1 q.1 p.2 q.2 (by simpa using h)
+  have hstate : S.state.mat
+      = Matrix.diagonal (fun j : J => ((‖S.vec j‖ ^ 2 : ℝ) : ℂ)) := by
+    ext j j'
+    simp only [state, gramDensity_mat, gramMatrix, Matrix.of_apply]
+    by_cases h : j = j'
+    · subst h
+      rw [Matrix.diagonal_apply_eq, inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
+      simp only [RCLike.ofReal_eq_complex_ofReal]
+    · rw [Matrix.diagonal_apply_ne _ h, S.inner_vec j j']
+      exact Finset.sum_eq_zero fun b _ => hortho b b j j' (by simpa using h)
+  have hsum : ∀ j : J, ∑ b : β, Real.negMulLog (‖S.comp b j‖ ^ 2)
+      = Real.negMulLog (‖S.vec j‖ ^ 2) := by
+    intro j
+    rw [S.norm_sq_vec j]
+    by_cases hex : ∃ b : β, S.comp b j ≠ 0
+    · obtain ⟨b₀, hb₀⟩ := hex
+      have hother : ∀ b : β, b ≠ b₀ → S.comp b j = 0 := by
+        intro b hb
+        by_contra hbne
+        exact hb (hsharp j b b₀ hbne hb₀)
+      rw [Finset.sum_eq_single b₀
+            (fun b _ hb => by rw [hother b hb, norm_zero]; simp)
+            (fun h => absurd (Finset.mem_univ b₀) h),
+        Finset.sum_eq_single b₀ (fun b _ hb => by rw [hother b hb, norm_zero]; simp)
+            (fun h => absurd (Finset.mem_univ b₀) h)]
+    · push Not at hex
+      have hzero : ∀ b : β, S.comp b j = 0 := hex
+      simp only [hzero, norm_zero]
+      simp
+  rw [EntanglementSharedStructure.vonNeumannEntropy_diagonal _ _ hjoint,
+    EntanglementSharedStructure.vonNeumannEntropy_diagonal _ _ hstate,
+    Fintype.sum_prod_type, Finset.sum_comm]
+  simp only [hsum]
+  exact sub_self _
+
 end MixedReadout
 
 /-- A pure state is the one-member ensemble. -/
@@ -735,4 +846,7 @@ open Unification.CellBio Unification.CellBio.BlockSplit
 #print axioms Unification.CellBio.MixedReadout.vonNeumannEntropy_coordDensity
 #print axioms Unification.CellBio.MixedReadout.production_nonneg
 #print axioms Unification.CellBio.MixedReadout.exists_matrixState_pinch_eq_joint
+#print axioms Unification.CellBio.MixedReadout.production_pos_iff
+#print axioms Unification.CellBio.MixedReadout.production_pos_of_gram_mul_ne_zero
+#print axioms Unification.CellBio.MixedReadout.production_eq_zero_of_sharp
 end Audit

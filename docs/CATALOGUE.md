@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,123 files**, **36,671 theorems and lemmas**, **778,475 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,124 files**, **36,718 theorems and lemmas**, **779,404 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 26 files, 322 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 898 files, 32,403 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 899 files, 32,450 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 3 files, 32 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 13 files, 435 theorems/lemmas
@@ -65,7 +65,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (26 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (898 files, 32,403 theorems/lemmas, 681,672 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (899 files, 32,450 theorems/lemmas, 682,601 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -160,8 +160,9 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CellBio/Networks/MessagePassing.lean`](../lean/mathlib/Unification/CellBio/Networks/MessagePassing.lean) (3 theorems) — Iterative inference of edge scores — On a finite edge set each edge receives fixed evidence and messages from edges, possibly including itself.
 - [`CellBio/Networks/SubnetworkSearch.lean`](../lean/mathlib/Unification/CellBio/Networks/SubnetworkSearch.lean) (6 theorems) — Exact search over small subnetworks — Enumerate subsets of a finite edge pool, enforce an edge budget and a feasibility test, then remove any candidate beaten on total edge score.
 - [`CellBio/Origins/WetDry.lean`](../lean/mathlib/Unification/CellBio/Origins/WetDry.lean) (7 theorems) — Wet–dry cycles with and without carry-over — The wet phase retains a fraction of the preceding stock. The dry phase adds a fixed yield. Complete washout erases dependence on the previous cycle.
-- [`CellBio/OscillatorRegister.lean`](../lean/mathlib/Unification/CellBio/OscillatorRegister.lean) (42 theorems) — Registering an oscillator: the coarse readout with no finite dimension anywhere — `CoarseReadout` proves step 5 for a coarse readout of a state on a **finite** index type.
+- [`CellBio/OscillatorRegister.lean`](../lean/mathlib/Unification/CellBio/OscillatorRegister.lean) (47 theorems) — Registering an oscillator: the coarse readout with no finite dimension anywhere — `CoarseReadout` proves step 5 for a coarse readout of a state on a **finite** index type.
 - [`CellBio/RegisterCycle.lean`](../lean/mathlib/Unification/CellBio/RegisterCycle.lean) (17 theorems) — A cell's register: what a readout produces, and the floor under clearing it — A readout that resolves every basis state produces exactly the Shannon entropy of its own outcome distribution less the entropy of...
+- [`CellBio/ThermalMode.lean`](../lean/mathlib/Unification/CellBio/ThermalMode.lean) (42 theorems) — The thermal case: a mode no finite ensemble exhausts — `OscillatorRegister` proves step 5 -- a readout's entropy production is at most the Born entropy of its outcomes -- for a state of finite rank on a state...
 - [`CellBio.lean`](../lean/mathlib/Unification/CellBio.lean) — Cell biology — This index collects constraints on molecular cycles, membrane transport, motors, copying, sensing, cell lineages and populations. Each result applies under the assumptions of its own model.
 - [`CenteredKernel.lean`](../lean/mathlib/Unification/CenteredKernel.lean) (9 theorems) — Centered torus Laplacian — For `N > 0` and a primitive `N`-th root `ζ`, the Fourier multiplier is the squared centered row frequency plus the squared least-absolute diagonal residue.
 - [`CertaintyFront.lean`](../lean/mathlib/Unification/CertaintyFront.lean) (55 theorems) — Certainty Fronts from Threshold Crossings and Concentration of Measure — Formalizes how a threshold crossing event diffuses certainty outwards via concentration of measure.

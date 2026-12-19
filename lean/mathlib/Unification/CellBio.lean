@@ -5,6 +5,7 @@ import Unification.Anthro.Price
 import Unification.CellBio.RegisterCycle
 import Unification.CellBio.CoarseReadout
 import Unification.CellBio.OscillatorRegister
+import Unification.CellBio.ThermalMode
 import Unification.CellBio.Motors
 import Unification.CellBio.Folding.DelayCoverage
 import Unification.CellBio.Folding.Basin

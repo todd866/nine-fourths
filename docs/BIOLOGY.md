@@ -564,23 +564,95 @@ state space never enters. `vonNeumannEntropy_state_ofBlockSplit` checks the two
 halves fit: a pure state is the `J = Unit` case, where the state's own record is
 the `1 x 1` identity and the inequality degenerates to the identity above.
 
-**What this does not cover, stated exactly.** A state of **infinite rank** -- a
-thermal mode, whose spectrum is `(1-x) x^n` over all `n`. There `S(rho)` is a series
-rather than a finite sum, and the von Neumann entropy is only *lower*
-semicontinuous, so the finite-rank theorem does not transfer by truncating to the
-first `N` levels and passing to the limit. Closing that needs the entropy of a
-trace-class operator, which Mathlib does not have.
+**Where the finite-rank result stops.** Registration does not extend it, and the
+first version of this section claimed it did. **Pinching never lowers rank**: if `u`
+is in the range of `Pi_b` and `Pi_b rho Pi_b u = 0` then `<u, rho u> = 0`, so
+Cauchy-Schwarz for the positive form `(x,y) -> <x, rho y>` puts `u` in `ker rho`;
+the pinch being block diagonal, `ker(pinch rho)` is contained in `ker rho`, so
+`rank rho <= rank(pinch rho)`. A thermally occupied mode read by a detector with
+infinite-dimensional blocks still has infinite rank after any number of
+registrations. So the finite-rank result is about a mode *prepared* at finite rank,
+not a mode at 310 K, and the sentence that said otherwise has been withdrawn -- it
+was the kind of claim this page exists to catch. The mode at 310 K is covered
+instead by the next section, which never needs its state to have finite rank.
 
-Registration does not rescue it, and the first version of this section claimed it
-did. **Pinching never lowers rank**: if `u` is in the range of `Pi_b` and
-`Pi_b rho Pi_b u = 0` then `<u, rho u> = 0`, so Cauchy-Schwarz for the positive
-form `(x,y) -> <x, rho y>` puts `u` in `ker rho`; the pinch being block diagonal,
-`ker(pinch rho)` is contained in `ker rho`, so `rank rho <= rank(pinch rho)`. A
-thermally occupied mode read by a detector with infinite-dimensional blocks still
-has infinite rank after any number of registrations. So the finite-rank case is a
-mode *prepared* at finite rank -- a pure state and finitely many registrations of
-it, which is the draft's own test -- and not a mode at 310 K. The sentence that said
-otherwise has been withdrawn; it was the kind of claim this page exists to catch.
+### The thermal mode: what a finite cut of an unbounded ensemble produces
+
+The first version of this section said a state of **infinite rank** -- a thermally
+occupied mode, spectrum `(1-x) x^n` -- was out of reach, because it needs `S(rho)`
+for infinite support, a trace-class entropy Mathlib does not have. The honest
+correction is narrower than the one that was written here next. The obstruction is
+not removed; it is **sidestepped**. What can be proved without any operator entropy
+is a statement about each finite cut of the ensemble, plus the convergence of those
+bounds. The inequality for `rho` itself is still not proved, and the wording that
+said the trace-class reading was simply *wrong* was itself wrong -- it contradicted
+the concession two sentences later.
+
+What the ontology does supply is the order of business: a readout has finitely many
+outcomes and leaves one finite record, whatever the length of the ensemble the state
+is presented by. So the bound can be stated per cut and the mode's entropy can
+enter only as a limit of finite outcome distributions. Note what the index is: in
+`CountableReadout` it runs over **ensemble members** -- energy levels of the thermal
+mode -- not over registrations. A thermal mode at 310 K is the readout's *input*; it
+is not assembled by a history of registrations, and no appeal to "records are
+finite" makes its ensemble finite.
+
+[ThermalMode](../lean/mathlib/Unification/CellBio/ThermalMode.lean) does this. A
+`CountableReadout` is a finite-outcome readout of a state given as a countable
+ensemble, `comp b j = Pi_b (w j)` with `sum_b sum'_j ||comp b j||^2 = 1`. Then
+
+* `trunc N` is the ensemble cut at its first `N` members, renormalised -- a
+  finite-rank `MixedReadout`, so every theorem above applies to it verbatim;
+* `weight N` is the share of the state that cut carries, `tendsto_weight` sends it
+  to one, and `eventually_weight_pos` says deep enough cuts are not trivial;
+* `production_le_truncEntropy` -- the sharp inequality for each cut, no `eps`: that
+  cut's production is at most the outcome entropy that cut itself shows;
+* `tendsto_truncEntropy` -- the cuts' outcome entropies converge to the mode's. The
+  only finiteness this uses is the finiteness of the **outcomes**: the sum over
+  `beta` is finite, so continuity of `negMulLog` suffices, and the ensemble may be
+  as infinite as it likes;
+* `eventually_production_le` -- hence for every `eps > 0`, all sufficiently deep
+  cuts produce at most `H(p) + eps`, with `H(p)` the mode's own outcome entropy;
+* `heat_ge_production_trunc` -- and each cut's cycle is charged `k_B T` times what
+  it produced.
+
+`thermalMode` is the mode itself: levels occupied as `(1-x) x^n` on `l^2(N, C)`,
+read by a detector that distinguishes the ground state from the rest.
+`thermalMode_weight` computes the share the first `N` levels carry as exactly
+`1 - x^N`, so `thermalMode_weight_lt_one` says no finite cut ever exhausts the mode,
+while `thermalMode_weight_pos` says every cut past the first level holds something,
+and `thermalMode_eventually_production_le_of_one_le` states the bound with nothing
+left to discharge. `thermalMode_shannonEntropy` computes the limit of the bound as
+the binary entropy of the ground-state occupation, `negMulLog x + negMulLog (1-x)`.
+
+**That witness, on its own, tests nothing.** A detector diagonal in the number basis
+*commutes* with a thermal state: it reads populations it does not disturb.
+`thermalMode_production_eq_zero` proves it -- the production is exactly `0` at every
+cut -- so for that readout the inequality says only `0 <= H(p)`. The first draft of
+this section presented it as a test of the bound, which it is not. The general
+criterion is `production_pos_of_gram_mul_ne_zero`: a readout produces entropy as
+soon as two outcomes' Gram matrices fail to annihilate each other (and
+`production_pos_iff` makes that exact, via the coordinate realisation and
+`vonNeumann_pinch_gt_iff`).
+
+`thermalRotated` is the witness with content: **the same state**, presented in the
+ensemble that rotates its two lowest levels into `(|0> +- |1>)/sqrt(2)`, read by the
+**same** ground-state detector. The ensemble is a presentation, not the state, so
+this is the thermal mode again -- but now the detector does not commute with it. The
+Gram product's `(0,0)` entry is `lambda_0 (lambda_0 - lambda_1) / 4`, nonzero
+because `lambda_1 = x lambda_0` with `x < 1`, so `thermalRotated_production_pos`
+gives a **strictly positive** production for a two-member cut, and
+`thermalRotated_heat_pos` turns it into a strictly positive floor on the heat the
+cycle must export. That is the inequality constraining something.
+
+**What is and is not claimed.** The bound is on the production of each finite cut of
+the ensemble, and on the limit of those bounds. It is *not* phrased as
+`S(P(rho)) - S(rho)` for the idealised operator `rho`, which would need a
+trace-class entropy and its lower semicontinuity -- von Neumann entropy is only
+lower semicontinuous, which is exactly why truncate-and-pass-to-the-limit does not
+by itself give the operator statement. Nothing in the module constructs `rho`. What
+the module delivers is: every finite cut obeys step 5, the bounds converge, and for
+a non-commuting detector the production is strictly positive.
 
 Two more things the section should not be read as saying. The generality is **not**
 escape from finite dimension: every inhabitant of `BlockSplit` or `MixedReadout`
@@ -617,9 +689,9 @@ of the latest commit on this branch.
 | 4 | The registration resolution the heat floor implies is one number, not one per chain, and is solved rather than extrapolated | **Done.** Median 1.02 Å, sd 0.05, over 117 rows, solved per chain from the compliance sequences |
 | 5 | That resolution is a *prediction* rather than an input | **Failed, and conceded.** It is set by the unit stiffness and unit thermal energy the walk is computed at; only its near-constancy across chains is a result |
 | 6 | A quantity derived from the ontology predicts folding rate out of sample, and earns its place by the derivation | **Failed, and conceded.** At the resolution where it predicts, the price per registration is an exact affine function of the mean log compliance; it does not survive a leave-one-class-out split; and the family is prior art (Micheletti et al. 2002, `r = 0.73`) |
-| 7 | The paper's status markings match what the companion contains | **Done.** PR #312 would have narrowed step 5's clause and added the coarse readout to the **Not shown** list. Item 3 made both edits wrong: the clause is accurate as the paper already has it, and `[Proved, in review]` is earned. The PR is closed unmerged, with the reasoning on it. One caveat the paper does not make and neither does this row: what the companion proves for *any* cut is finite-dimensional. Item 9 now adds the mode, pure and finite-rank mixed, but not a thermally occupied one |
-| 9 | The coarse-readout result is available for an oscillator -- a state space that is not finite-dimensional, as the ontology's modes are | **Done for every finite-rank state.** `production_eq_bornEntropy` and `heat_ge_production_pure` hold on any complex inner product space with no finiteness hypothesis, as an identity rather than a bound, and `production_le_bornEntropy` and `heat_ge_production_mixed` give the inequality for any finite-rank mixed state presented as an ensemble, from `gramDensity` and unconditional subadditivity, again with no finiteness hypothesis on the space. `production_equalSuperposition` is the draft's own test case on `l^2(N, C)`, production exactly `log 2`, with `not_finiteDimensional_l2` checking the space. A state of infinite rank -- a thermally occupied mode -- is not covered, and registration does not reduce to the covered case, since pinching never lowers rank. In the mixed case the step from the Gram matrix's entropy to the state's is now itself a theorem (`exists_matrixState_pinch_eq_joint`, via a Hermitian matrix square root), which also makes the production nonnegative (`production_nonneg`); what is not constructed is `rho` as an operator on `H`, which no statement needs |
-| 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done.** All four folding modules have been read; the reads are recorded on #305. The `CollapsePrice`/`WaitTime` read found a false borrowed claim, a one-sided bound sold as a bracket, and a stale READING that called a failed prediction untested -- all corrected. The nine-module quantum chain behind item 3 has now had its own read: no mathematical error, and five stale or overstated prose claims -- a surviving "out of reach" docstring, a false provenance sentence on this page, an "open" note in `Purification`, a dropped `k_B T`, and a tensor factor order written backwards in two places -- all corrected in the commit that records the read. The oscillator module of item 9 has now had its own read as well: no mathematical error in the Lean, and the Audit section's axiom prints are clean, but the prose carried a **false claim** -- that finitely many registrations leave a finite-rank state, refuted by the rank-monotonicity of pinching -- plus a unit slip (one bit written as one nat), a backwards justification in `joint`, a witness theorem that stated a Born entropy where the page claimed a production, and the unformalised Gram-to-operator step left unmarked. All are corrected or withdrawn above; the missing production corollary (`production_equalSuperposition_eq`) is now proved; and two of the gaps the read named -- the unformalised bridge and the unproved nonnegativity -- have since been closed rather than only marked |
+| 7 | The paper's status markings match what the companion contains | **Done.** PR #312 would have narrowed step 5's clause and added the coarse readout to the **Not shown** list. Item 3 made both edits wrong: the clause is accurate as the paper already has it, and `[Proved, in review]` is earned. The PR is closed unmerged, with the reasoning on it. One caveat the paper does not make and neither does this row: what the companion proves for *any* cut is finite-dimensional. Item 9 now adds the mode -- pure, finite-rank mixed, and a thermally occupied one as the finite cuts of its ensemble, with the operator statement itself still not proved |
+| 9 | The coarse-readout result is available for an oscillator -- a state space that is not finite-dimensional, as the ontology's modes are | **Done for every finite-rank state; the thermal case is covered as finite cuts, not as an operator.** `production_eq_bornEntropy` and `heat_ge_production_pure` hold on any complex inner product space with no finiteness hypothesis, as an identity rather than a bound, and `production_le_bornEntropy` and `heat_ge_production_mixed` give the inequality for any finite-rank mixed state presented as an ensemble, from `gramDensity` and unconditional subadditivity, again with no finiteness hypothesis on the space. `production_equalSuperposition_eq` is the draft's own test case on `l^2(N, C)`, production exactly `log 2`, with `not_finiteDimensional_l2` checking the space. For a thermally occupied mode, what is proved is one statement per finite cut of its ensemble -- `production_le_truncEntropy` sharply, `eventually_production_le` in the limit -- together with `thermalMode_weight = 1 - x^N`, which shows no finite cut exhausts it. The inequality for `rho` itself is **not** proved and is not claimed: that step wants a trace-class entropy and its lower semicontinuity. The witness is no longer empty: a ground-state detector commutes with a thermal state and produces exactly zero (`thermalMode_production_eq_zero`), so `thermalRotated` presents the same state in a rotated ensemble and gets a strictly positive production (`thermalRotated_production_pos`) and a strictly positive heat floor (`thermalRotated_heat_pos`), with `production_pos_of_gram_mul_ne_zero` and `production_pos_iff` as the general criteria. In the mixed case the step from the Gram matrix's entropy to the state's is itself a theorem (`exists_matrixState_pinch_eq_joint`, via a Hermitian matrix square root), which also makes the production nonnegative (`production_nonneg`); what is not constructed is `rho` as an operator on `H`, which no statement needs |
+| 8 | Every statement above has had an independent adversarial read, and every finding is acted on | **Done.** All four folding modules have been read; the reads are recorded on #305. The `CollapsePrice`/`WaitTime` read found a false borrowed claim, a one-sided bound sold as a bracket, and a stale READING that called a failed prediction untested -- all corrected. The nine-module quantum chain behind item 3 has now had its own read: no mathematical error, and five stale or overstated prose claims -- a surviving "out of reach" docstring, a false provenance sentence on this page, an "open" note in `Purification`, a dropped `k_B T`, and a tensor factor order written backwards in two places -- all corrected in the commit that records the read. The oscillator module of item 9 has now had its own read as well: no mathematical error in the Lean, and the Audit section's axiom prints are clean, but the prose carried a **false claim** -- that finitely many registrations leave a finite-rank state, refuted by the rank-monotonicity of pinching -- plus a unit slip (one bit written as one nat), a backwards justification in `joint`, a witness theorem that stated a Born entropy where the page claimed a production, and the unformalised Gram-to-operator step left unmarked. All are corrected or withdrawn above; the missing production corollary (`production_equalSuperposition_eq`) is now proved; and two of the gaps the read named -- the unformalised bridge and the unproved nonnegativity -- have since been closed rather than only marked. The thermal module of item 9 has had a read of its own, and it found the worst defect of the set: the one witness the section offered, a ground-state detector on a thermal mode, **commutes with the state**, so the inequality it was presented as testing read `0 <= H(p)`. It also found the title and two paragraphs overclaiming ("step 5 for a mode of infinite rank" when every object the inequality touches is a finite cut), the index `j` described as registrations when it runs over ensemble members, an "infinite rank" claim never witnessed, a self-contradicting "that reading was wrong", a dropped lower-semicontinuity sentence, a duplicated sentence spliced into this page, and a row still saying the thermal case was not covered. The empty witness is answered rather than removed: `thermalMode_production_eq_zero` now states its production is zero, `production_pos_of_gram_mul_ne_zero` gives a checkable strictness criterion, and `thermalRotated` is a witness the detector does not commute with. The rest are corrected above |
 
 Two of these came back **failed**, and that is the useful part of writing them down:
 items 5 and 6 were the page's headline claims a day ago. What survives is the heat
@@ -627,8 +699,10 @@ leg -- items 1, 2, 3, 4 and now 9 -- which never used a folding rate and is
 untouched by the rate findings. Item 9 was half open when it was added, on the
 reading that a mixed mode needs the entropy of a trace-class operator; that was a
 shortcut, and redoing it from the premises closed it for every state of finite
-rank, which is every state finitely many registrations can produce. What is left
-out of item 9 is an idealisation, the thermal mode, and not the physical case.
+rank, which is every state finitely many registrations can produce. What is left out of
+item 9 is a real gap, not a phrasing: the thermal mode is covered cut by cut, with
+the bounds converging, and the inequality for the idealised operator is still not
+proved. Claiming otherwise is the mistake this page caught twice in two days.
 Both reads are part of item 8 above, and the claims they corrected are corrected --
 including a false sentence of this section's own, which the oscillator read caught
 and which is now withdrawn in both places it appeared.
