@@ -1,9 +1,89 @@
 import Unification.RegistrationHeat.ExchangeSpace
+import Unification.RegistrationHeat.ArrivalBalance
 
 /-!
 # The horizon as the measurement of exchange
 
-DOCSTRING-PLACEHOLDER
+Premise 18 of `docs/ONTOLOGY.md`: bulk exchange leaves no record; at a black hole event horizon
+it does, the exchange there is a dimensional collapse to a measurement, and the result is an area
+in place of a three-dimensional volume. `ExchangeSpace` proved the first half. This module proves
+what makes a cut different when the exchange crosses it, what the cut must register, and why the
+size of that record is the number of exchange links that cross the cut. Records exist only at the
+cut: the modes on either side hold states and exchange them; nothing in the bulk registers.
+
+**1. One-way exchange is a registration.** (`ExchangeSpace.OneWay`, `Recoverable`.)
+* `oneWay_kept_by_whole` (THEOREM): for an injective whole, two states a one-way step merges for
+  the cut are still distinct in the whole: they differ only beyond the cut. Nothing is lost from
+  the whole; the merge is in the cut's description (premise 0, `tick_iff_collapse`).
+* `oneWay_registers` (THEOREM): for a whole whose step is onto, a one-way step makes the record
+  of the cut's description tick at every step after the first, and on some realised branch every
+  implementing process exports heat, at least `k_B T ln 2` per bit counted.
+* `registers_iff_cannot_undo` (THEOREM): that record has count zero at every step exactly when
+  the cut can undo the step from what it holds (`Recoverable`); otherwise it ticks at every step
+  after the first.
+* `LostForever`: two states the cut tells apart now and never again. `finite_whole_returns`
+  (THEOREM): in a whole with finitely many states every state returns after a common period, so
+  nothing is lost forever for any cut. A horizon needs a whole with infinitely many states.
+
+**2. The bits, exactly.** Modes `ι` (any index type) with states `S`, a finite region `Q` held by
+the cut, an exchange `σ`. `crossCount σ Q`: the exchange links that carry content out of `Q`.
+* `mem_compat_exchange`, `card_compat_exchange` (THEOREMS): at each step after the first, the
+  descriptions the record must merge are those that agree on every mode whose content stays in
+  `Q`: `|S| ^ crossCount` of them.
+* `stepMergedBits_exchange` (THEOREM): the record of `Q`'s description merges exactly
+  `crossCount σ Q · log₂ |S|` bits at every step after the first: bits registered per step =
+  crossing links × bits per link. `count_exchange`: the count up to step `t + 1` is `t` times that.
+  `tick_iff_crossing`: with `|S| ≥ 2` it ticks exactly when some link carries content out.
+
+**3. Why an area.** Sites `ℤ^D`, the cut's region the box `[0, N)^D`.
+* `crossCount_le_boundary`, `crossCount_le_area` (THEOREMS): if the exchange is `Local` (it moves
+  each site's content by at most one step in each direction), at most `N^D − (N − 2)^D ≤
+  2 D N^(D−1)` links carry content out: only the boundary layer can.
+* `crossCount_conveyor` (THEOREM): the conveyor (every content one step along `−e₀`) attains
+  `N^(D−1)`, the face. `crossCount_jump` (THEOREM): a non-local jump by `N` sends every site's
+  content out, `N^D`, the volume.
+* `area_not_volume` (THEOREM): the bits per step for the box, all three cases. At `D = 3`: at
+  most `6 N²`, exactly `N²` for the conveyor, `N³` for the jump (units of `log₂ |S|`). What gives
+  the area is locality of the exchange; it is an input, and so is `D`.
+
+**4. One-way forever forces a count; two-way does not.**
+* `FreshInflow`, `KeepsLatest`; `forced_count_ge` (THEOREM): if what arrives at the cut is
+  independent of what the record holds, any finite record that keeps its latest observation has
+  count at least `Σ_{k<t} log₂ |obs_k| − log₂ |M|` by step `t`.
+* `inflow` (layers `r ∈ ℤ`, content of layer `r + 1` moves to `r`; the cut reads layer `0`):
+  `inflow_lostForever` (THEOREM): what crosses layer `0` never returns. `horizon_count_ge`,
+  `horizon_unending` (THEOREMS): every finite record that reads the horizon layer and keeps its
+  latest observation has count `≥ t · log₂ |L| − log₂ |M|` (for `L = Y → S`:
+  `t · |Y| · log₂ |S| − log₂ |M|`), unending. `horizon_desc_heat`: the layer's description record
+  merges exactly `log₂ |L|` bits a step and pays at least `k_B T ln 2` per bit.
+* `twoWay_buffer_count_zero`, `swap_dichotomy` (THEOREMS): when what left the cut returns at the
+  next step (a swap of the cut's mode with a mode beyond it), the description-only record ticks
+  every step, but a record with one more slot, which still keeps its latest observation, has
+  count zero at every step. Two-way exchange need not be registered by a finite record; one-way
+  exchange must be, by every finite record that keeps what the cut sees.
+
+**5. In the vocabulary of the horizon theorems.**
+* `conveyor_crossing_time` (THEOREM): over `N` steps the conveyor box registers its whole content,
+  `N^D log₂ |S|`, by passing it through one face. `nine_fourths_reading`: with linear size
+  `n^{3/4}`, face `n^{3/2}`, box `n^{9/4}` (D¹⁵'s arithmetic).
+* `linear_near_quadratic`, `fixed_rate_not_gain` (THEOREMS): with the step count read as the
+  parameter along a null generator, a horizon registering at a fixed rate per step stays within a
+  bounded distance of a `CrossSection`'s gain only if that generator does not focus and the rate is
+  zero. The model's horizon count is fixed by the links it holds; `CellsAreRegistrars` and
+  `AreaIsCount` are statements about what the cross-section gains. They are not supplied here.
+
+**INPUTS.** Premise 18 (space is exchange that leaves no record). Locality of the exchange and
+the dimension `D` of its graph (the programme derives `d = 3` for the record,
+`CancellationMeet.coincidence_iff_dim`; that the exchange graph has that dimension is not shown).
+That a horizon is a cut across which content is lost forever (`LostForever`, `FreshInflow`) is the
+model's statement of "one-way"; that a black hole event horizon, or an accelerated record's own
+horizon, is such a cut in the substrate is not shown here (`RegistrationCoreSchwarzschild` and
+`RegistrationCoreKinematics` prove the cut-off of the distant record from rays of a given metric).
+
+**NOT SHOWN.** That a record which can hold returning content always avoids ticks (only period
+two is proved); a construction of the exchange from the prime oscillators (by
+`ExchangeSpace.no_exchange_of_injective` it must use copies of one frequency); the geometric
+`δA = c k·R k` from the exchange; `CellsAreRegistrars` or `AreaIsCount` for the model's horizon.
 -/
 
 namespace Unification.RegistrationCore.HorizonCollapse
@@ -791,6 +871,88 @@ theorem swap_dichotomy (hL : 2 ≤ Fintype.card L) (m₀ : L) (m₁ : L × L) :
 
 end TwoWay
 
+/-! ## 5. In the vocabulary of the horizon theorems -/
+
+section Vocabulary
+
+/-- **THEOREM** (the conveyor over a crossing time). Under the conveyor the description record of
+the box `[0, N)^(d+1)` has registered, after `N + 1` steps, `N^(d+1) · log₂ |S|` bits: the box's
+whole content, once, by passing it through the `N^d` links of one face, one layer a step. The
+record at each step is an area; a volume's worth is registered only over a crossing time. -/
+theorem conveyor_crossing_time {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S] (d N : ℕ)
+    (hN : 1 ≤ N) (m₀ : box (d + 1) N → S) :
+    (cutCount (exchangeWhole (S := S) (conveyor d)).toForwardWhole
+        (descRecord (restrict (box (d + 1) N))) m₀).count (N + 1) =
+      (N ^ (d + 1) : ℕ) * Real.logb 2 (Fintype.card S) := by
+  rw [count_exchange, crossCount_conveyor d N hN]
+  push_cast; ring
+
+/-- **THEOREM** (the nine-fourths arithmetic). With linear size `n^{3/4}` (D¹⁵'s reading of the
+record cut), a face has `(n^{3/4})² = n^{3/2}` links and the box `(n^{3/4})³ = n^{9/4}` sites: the
+horizon registers `n^{3/2}` per step and `n^{9/4}` over a crossing time of `n^{3/4}` steps. -/
+theorem nine_fourths_reading {n : ℝ} (hn : 0 < n) :
+    (n ^ (3 / 4 : ℝ)) ^ (2 : ℕ) = n ^ (3 / 2 : ℝ) ∧ (n ^ (3 / 4 : ℝ)) ^ (3 : ℕ) = n ^ (9 / 4 : ℝ) ∧
+      n ^ (3 / 2 : ℝ) * n ^ (3 / 4 : ℝ) = n ^ (9 / 4 : ℝ) := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [← Real.rpow_natCast, ← Real.rpow_mul hn.le]; norm_num
+  · rw [← Real.rpow_natCast, ← Real.rpow_mul hn.le]; norm_num
+  · rw [← Real.rpow_add hn]; norm_num
+
+/-- A count that grows at a fixed rate per step stays within a bounded distance of a quadratic only
+when both vanish. -/
+theorem linear_near_quadratic {a c B : ℝ} (h : ∀ n : ℕ, 1 ≤ n → |(n : ℝ) ^ 2 * a - n * c| ≤ B) :
+    a = 0 ∧ c = 0 := by
+  have hB : 0 ≤ B := (abs_nonneg _).trans (h 1 le_rfl)
+  have key : ∀ n : ℕ, 1 ≤ n → (n : ℝ) ^ 2 * |a| - n * |c| ≤ B := by
+    intro n hn
+    have h1 := abs_sub_abs_le_abs_sub ((n : ℝ) ^ 2 * a) (n * c)
+    rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ) ^ 2),
+      Nat.abs_cast] at h1
+    linarith [h n hn]
+  have ha : a = 0 := by
+    by_contra ha
+    have hpos : 0 < |a| := abs_pos.2 ha
+    obtain ⟨n, hn⟩ := exists_nat_gt ((B + |c|) / |a| + 1)
+    have hn1 : (1 : ℝ) ≤ n := by
+      have : (0 : ℝ) ≤ (B + |c|) / |a| := div_nonneg (by positivity) hpos.le
+      linarith
+    have hna : B + |c| < n * |a| := by
+      rw [div_add_one hpos.ne', div_lt_iff₀ hpos] at hn; nlinarith
+    have := key n (by exact_mod_cast hn1)
+    nlinarith [abs_nonneg c]
+  refine ⟨ha, ?_⟩
+  by_contra hc
+  have hpos : 0 < |c| := abs_pos.2 hc
+  obtain ⟨n, hn⟩ := exists_nat_gt (B / |c| + 1)
+  have hn1 : (1 : ℝ) ≤ n := by
+    have : (0 : ℝ) ≤ B / |c| := div_nonneg hB hpos.le
+    linarith
+  have := h n (by exact_mod_cast hn1)
+  rw [ha, mul_zero, zero_sub, abs_neg, abs_mul, Nat.abs_cast] at this
+  rw [div_add_one hpos.ne', div_lt_iff₀ hpos] at hn
+  linarith
+
+open HorizonPencil Jacobson in
+/-- **THEOREM** (held, not gained: the exact gap to `AreaIsCount`). Read the step count of the
+horizon record as the parameter along a null generator `k` (the reading of D¹⁵ and D¹⁶). A
+horizon that registers at a fixed rate `c` per step (the conveyor's `|Y| log₂ |S|`,
+`horizon_desc_heat`) stays within a bounded distance of the registrars a `CrossSection` gains along
+that generator only if the generator does not focus (`δA(k) = 0`) and the rate is zero. The rate
+of the model's horizon count is fixed by the links it holds; `CellsAreRegistrars` and `AreaIsCount`
+are statements about what the cross-section gains. -/
+theorem fixed_rate_not_gain {d : ℕ} {H : HorizonGeometry d} (C : CrossSection H)
+    {k : Fin d → ℝ} (hk : IsNull k) {c B : ℝ}
+    (hB : ∀ n : ℕ, 1 ≤ n → |C.gained ((n : ℝ) • k) - n * c| ≤ B) : H.deltaA k = 0 ∧ c = 0 := by
+  have h : ∀ n : ℕ, 1 ≤ n → |(n : ℝ) ^ 2 * C.gained k - n * c| ≤ B := by
+    intro n hn
+    rw [← C.gained_smul hk (by positivity : (n : ℝ) ≠ 0)]
+    exact hB n hn
+  obtain ⟨ha, hc⟩ := linear_near_quadratic h
+  rw [C.gained_eq hk] at ha
+  exact ⟨(mul_eq_zero.1 ha).resolve_left C.σ_pos.ne', hc⟩
+
+end Vocabulary
+
 end
 
 end Unification.RegistrationCore.HorizonCollapse
@@ -818,3 +980,7 @@ end Unification.RegistrationCore.HorizonCollapse
 #print axioms Unification.RegistrationCore.HorizonCollapse.horizon_desc_heat
 #print axioms Unification.RegistrationCore.HorizonCollapse.twoWay_buffer_count_zero
 #print axioms Unification.RegistrationCore.HorizonCollapse.swap_dichotomy
+#print axioms Unification.RegistrationCore.HorizonCollapse.conveyor_crossing_time
+#print axioms Unification.RegistrationCore.HorizonCollapse.nine_fourths_reading
+#print axioms Unification.RegistrationCore.HorizonCollapse.linear_near_quadratic
+#print axioms Unification.RegistrationCore.HorizonCollapse.fixed_rate_not_gain

@@ -27,8 +27,18 @@ current description and nothing else (memory `R`, update: the new description).
 
 **2. Exchange.** `exchange σ`, for a permutation `σ` of the modes, moves the content of mode `j`
 to mode `σ j`. It is a bijection of the whole (`exchangeWhole`), a swap of two modes is its own
-inverse (`swap_involutive`), and for any energy per mode state the total energy is conserved
-(`energy_conserved`; in a region the exchange maps onto itself, `region_energy_conserved`).
+inverse (`swap_involutive`), and for one energy function shared by all modes the total energy is
+conserved (`energy_conserved`; in a region the exchange maps onto itself,
+`region_energy_conserved`).
+* `exchange_conserves_iff` (THEOREM): when each mode has its own energy function (ground state at
+  zero), the exchange conserves the energy of every configuration exactly when it moves content
+  only between modes with the same energy function. `no_exchange_of_injective`: if no two modes
+  share an energy function, the identity is the only energy-conserving exchange. In the prime
+  oscillators every character has its own frequency (`PrimeDuality.frequency_injective`), and
+  section M's `tied_conserved` is the same fact for unitaries: exchange in the sense of premise 18
+  moves energy among copies of one frequency, never between distinct prime characters. A cut that
+  keeps a set of primes registers every copy of a character or none, so no exchange ever crosses
+  it; the cut that a horizon makes must divide the copies.
 * `region_closed`, `region_recoverable` (THEOREMS): if the exchange maps a finite region `Q` onto
   itself, the region's description is closed under it with an injective law, so the step is
   recoverable for the region.
@@ -41,10 +51,11 @@ inverse (`swap_involutive`), and for any energy per mode state the total energy 
   count it would have if nothing moved, and two states that differ only off the cut give every
   such record the same history (`LightSubstrate.record_blind_iff`, `closed_blind`).
 
-The exact condition, in words: an exchange keeps no count for a cut exactly when the cut can undo
-it from what it holds (`desc_count_zero_iff`); this holds when both partners of every exchange the
-cut reads lie in the cut (`region_count_zero`) or neither does (`outside_adds_no_ticks`). What
-happens when one partner lies in the cut and the other beyond it is `HorizonCollapse`.
+The exact condition, in words: for the record of a cut's description, an exchange keeps no count
+exactly when the cut can undo it from what it holds (`desc_count_zero_iff`); this holds when both
+partners of every exchange the cut reads lie in the cut (`region_count_zero`) or neither does
+(`outside_adds_no_ticks`). What happens when one partner lies in the cut and the other beyond it
+is `HorizonCollapse`.
 
 **INPUT.** That the spatial portion of spacetime is exchange of this kind is premise 18; it is not
 derived here. A permutation of mode contents is the simplest energy-conserving reversible
@@ -240,6 +251,46 @@ theorem energy_conserved [Fintype ι] (σ : Equiv.Perm ι) (e : S → ℝ) (x : 
     ∑ i, e (exchange σ x i) = ∑ i, e (x i) :=
   Equiv.sum_comp σ.symm (fun i => e (x i))
 
+/-- **THEOREM** (which modes can exchange). Let each mode `i` have its own energy `e i` of its
+state, with a common ground state `s₀` of energy zero. The exchange by `σ` conserves the total
+energy of every configuration exactly when it only moves content between modes with the same
+energy function: `e (σ j) = e j` for every `j`. -/
+theorem exchange_conserves_iff [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm ι) (e : ι → S → ℝ)
+    (s₀ : S) (h₀ : ∀ i, e i s₀ = 0) :
+    (∀ x : ι → S, ∑ i, e i (exchange σ x i) = ∑ i, e i (x i)) ↔ ∀ j, e (σ j) = e j := by
+  constructor
+  · intro h j
+    funext s
+    let x : ι → S := Function.update (fun _ => s₀) j s
+    have hx := h x
+    have hL : ∑ i, e i (exchange σ x i) = e (σ j) s := by
+      rw [← Equiv.sum_comp σ]
+      simp only [exchange_apply, Equiv.symm_apply_apply]
+      rw [Finset.sum_eq_single j]
+      · simp [x]
+      · intro b _ hb; simp [x, hb, h₀]
+      · simp
+    have hR : ∑ i, e i (x i) = e j s := by
+      rw [Finset.sum_eq_single j]
+      · simp [x]
+      · intro b _ hb; simp [x, hb, h₀]
+      · simp
+    rw [hL, hR] at hx
+    exact hx
+  · intro h x
+    rw [← Equiv.sum_comp σ]
+    simp only [exchange_apply, Equiv.symm_apply_apply, h]
+
+/-- **THEOREM** (no exchange among modes of distinct frequencies). If no two modes have the same
+energy function (in the prime oscillators every mode has its own frequency,
+`PrimeDuality.frequency_injective`), the only exchange that conserves the energy of every
+configuration is the identity. Exchange needs modes of equal frequency: copies of one mode. -/
+theorem no_exchange_of_injective [Fintype ι] [DecidableEq ι] {σ : Equiv.Perm ι} {e : ι → S → ℝ}
+    (he : Function.Injective e) (s₀ : S) (h₀ : ∀ i, e i s₀ = 0)
+    (h : ∀ x : ι → S, ∑ i, e i (exchange σ x i) = ∑ i, e i (x i)) : σ = 1 := by
+  ext j
+  exact he ((exchange_conserves_iff σ e s₀ h₀).1 h j)
+
 /-- The exchange maps the region `Q` onto itself. -/
 def Preserves (σ : Equiv.Perm ι) (Q : Finset ι) : Prop := ∀ i, σ i ∈ Q ↔ i ∈ Q
 
@@ -353,6 +404,8 @@ end Unification.RegistrationCore.ExchangeSpace
 #print axioms Unification.RegistrationCore.ExchangeSpace.swap_involutive
 #print axioms Unification.RegistrationCore.ExchangeSpace.swap_moves
 #print axioms Unification.RegistrationCore.ExchangeSpace.energy_conserved
+#print axioms Unification.RegistrationCore.ExchangeSpace.exchange_conserves_iff
+#print axioms Unification.RegistrationCore.ExchangeSpace.no_exchange_of_injective
 #print axioms Unification.RegistrationCore.ExchangeSpace.region_energy_conserved
 #print axioms Unification.RegistrationCore.ExchangeSpace.region_closed
 #print axioms Unification.RegistrationCore.ExchangeSpace.region_recoverable
