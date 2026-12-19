@@ -287,6 +287,10 @@ import Unification.RegistrationHeat.HorizonCollapse
 import Unification.RegistrationHeat.CountMetric
 import Unification.RegistrationHeat.TickAction
 import Unification.RegistrationHeat.RadiationHorizon
+import Unification.RegistrationHeat.SchwarzschildMechanics
+import Unification.RegistrationHeat.CasiniBound
+import Unification.RegistrationHeat.SpeedLimits
+import Unification.Geometry.FocusingTheorem
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw
