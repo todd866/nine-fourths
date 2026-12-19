@@ -33,6 +33,7 @@ is what the fold creates. Proved from that alone, with no clock anywhere:
 | --- | --- |
 | `fibre_le_two`, `side_ne_of_identified` | A fold identifies at most two things, and they differ exactly by their side. |
 | `side_not_of_base` | If the fold identifies anything, its side is not a function of the collapsed state: a distinction nothing downstream of the collapse could compute. |
+| `side_of_base_iff` | The converse: a fold's side is a function of the collapsed state exactly when the collapse identifies nothing. No collapse, no information; information appears with the collapse. |
 | `FoldsTo.exists_injective`, `FoldsTo.card_le` | `n` folds give an injection into the final state times `n` yes/no values; `card X ≤ 2ⁿ · card Z`. One fold, one bit: dimension used as logic. |
 | `later_side_blind` | A later fold's side cannot tell apart the two leaves of an earlier fold. Order matters, and only a fold's own side reads inside it. |
 | `hinge_eq_zero_iff`, `hinge_surjective`, `recover` | For an exact fold, a field on `X` splits into what the collapse keeps (the sum over leaves) and the **hinge**, the relative motion of the two leaves. The hinge vanishes iff the field is pulled back from `Y`, and every field on `Y` is some hinge. The hinge is the mode the fold adds. |

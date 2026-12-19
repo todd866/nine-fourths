@@ -98,6 +98,25 @@ theorem Fold.side_not_of_base (f : Fold X Y) {a b : X} (hab : a ≠ b)
   apply f.side_ne_of_identified hab h
   rw [hg a, hg b, h]
 
+/-- **No collapse, no information.** A fold's side is a function of the collapsed
+state exactly when the collapse identifies nothing. Before anything is
+identified the side says nothing new; the moment two things are identified it
+carries a bit nothing else does. -/
+theorem Fold.side_of_base_iff (f : Fold X Y) :
+    (∃ g : Y → Bool, ∀ x, f.side x = g (f.base x)) ↔ Function.Injective f.base := by
+  classical
+  constructor
+  · rintro hg a b h
+    by_contra hab
+    exact f.side_not_of_base hab h hg
+  · intro hinj
+    refine ⟨fun y => if hy : ∃ x, f.base x = y then f.side hy.choose else false, fun x => ?_⟩
+    have hx : ∃ x', f.base x' = f.base x := ⟨x, rfl⟩
+    beta_reduce
+    split
+    · next h => exact congrArg f.side (hinj h.choose_spec).symm
+    · next h => exact absurd hx h
+
 /-- The identity is a fold that identifies nothing (side constant). -/
 def Fold.unfolded (X : Type*) : Fold X X where
   base := id
@@ -269,6 +288,7 @@ theorem odd_of_order_reversing (cs : List ℤ) {a b : ℤ} (hab : a < b)
 
 #print axioms Fold.side_not_of_base
 #print axioms Fold.fibre_le_two
+#print axioms Fold.side_of_base_iff
 #print axioms FoldsTo.card_le
 #print axioms later_side_blind
 #print axioms ExactFold.hinge_eq_zero_iff
