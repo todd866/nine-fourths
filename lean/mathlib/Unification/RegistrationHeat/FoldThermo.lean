@@ -39,7 +39,7 @@ Euler product, real and complex `s`); `cweight_mode` (each Euler term is the occ
 cut's state is a product over primes, at every `β`); `truncMode_tendsto`, `partition_cut_tendsto`
 (`N → ∞`, `β > 0`); `groundWeight_bounded_iff` (`S →` all primes: the empty configuration's weight
 stays bounded below uniformly in `S` exactly when `β > 1`, the bound being `1/ζ(β)`; for `0 < β ≤ 1`
-reading more primes drives it to `0`, so the cuts have no limiting law on the levels).
+reading more primes drives it to `0`).
 `fold_is_temperature` is the capstone: on a prime cut, the record's own flow is the oscillators'
 flow at rate `β`, the KMS period in the oscillators' parameter is exactly `β`, and the cuts' limit
 exists exactly where the whole splits into prime oscillators (`CondensationAxis.splits_iff`).
@@ -448,8 +448,9 @@ def groundWeight (β : ℝ) : ℝ := (∏ p ∈ S, modePartition β p)⁻¹
 /-- **THEOREM** (the second fold as a limit of cuts). For `β > 0`, the weight of the empty
 configuration stays bounded below by a positive constant uniformly over all finite sets of primes
 exactly when `β > 1`. On the cold side the bound is `1/ζ(β)`; for `0 < β ≤ 1` it can be made as
-small as one likes by reading more primes (`CondensationAxis.partial_products_unbounded`): the
-cuts' states have no limit as a law on the levels. -/
+small as one likes by reading more primes (`CondensationAxis.partial_products_unbounded`).
+READING (not proved here): with `CondensationAxis.gibbs_exists_iff`, on the hot side there is no
+normalised law on the levels for the cuts' weights to converge to. -/
 theorem groundWeight_bounded_iff {β : ℝ} (hβ : 0 < β) :
     (∃ m > 0, ∀ S : Finset Nat.Primes, m ≤ groundWeight S β) ↔ 1 < β := by
   constructor
