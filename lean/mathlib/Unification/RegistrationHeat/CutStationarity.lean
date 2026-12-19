@@ -336,7 +336,8 @@ theorem reversible_inside_stationary {ρL : DensityMatrix A} {ρM : DensityMatri
 /-- **THEOREM** (step 3: which matter variations a reversible change of the region reaches, at first
 order). At a product reference, the matter marginals of the tangents `i[H, ρ_L ⊗ ρ_M]` of reversible
 changes of the region are exactly the tangents `i[h, ρ_M]` of reversible changes of the matter
-sector alone. -/
+sector alone. `H` and `h` range over all matrices; the reversible changes are the Hermitian ones,
+and the witness `H = 1 ⊗ h` is Hermitian when `h` is. -/
 theorem reachable_matter_iff (ρL : DensityMatrix A) (ρM : Matrix B B ℂ) (δ : Matrix B B ℂ) :
     (∃ H : Matrix (A × B) (A × B) ℂ, partialTraceLeft (tangent H (ρL.mat ⊗ₖ ρM)) = δ) ↔
       ∃ h : Matrix B B ℂ, δ = tangent h ρM := by
@@ -548,7 +549,8 @@ variable {d : ℕ} {V L S ι : Type*} [DecidableEq V] [Fintype L] [DecidableEq L
   [DecidableEq S] [Fintype ι] [DecidableEq ι] (B : ExchangeBall d V L S ι)
 
 /-- **CLASS OF VARIATIONS** (`ReversibleInside`). In every rest frame the ball's matter variation is,
-to first order, a reversible change of the ball: `δ_u = i[h_u, ρ]`. By `reachable_matter_iff` these
+to first order, a reversible change of the ball: `δ_u = i[h_u, ρ]` (`h_u` any matrix; the
+reversible changes are the Hermitian `h_u`, and every conclusion below holds for all `h_u`). By `reachable_matter_iff` these
 are exactly the matter marginals of the tangents `i[H, ρ_L ⊗ ρ]` of reversible changes `e^{iεH}` of
 the whole ball (link sector and matter sector together) at a product reference
 (`reversibleInside_iff_joint`). -/
