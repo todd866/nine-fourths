@@ -4,7 +4,10 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-19
 
-- R1 web copy: the tick as a floor bit, radiation at a horizon, the count-metric test; wording moved off "cells"; a list of pieces that do not yet fit together (this change)
+- R1 web copy: space as exchange that leaves no record, one-way exchange as registration, the 3+1 geometry with matter given first (this change)
+- `Geometry.ConformalTime`, `RegistrationHeat.WitnessDust`: a 3+1 geometry whose matter (patterns at rest, light as streams) is given first; the field equation holds on part of the chart and no smooth profile over all of it carries matter ([#372](https://github.com/todd866/nine-fourths/pull/372))
+- `RegistrationHeat.ExchangeSpace`, `HorizonCollapse`: exchange leaves no record unless it is one-way for the cut; with local exchange the registered bits are bounded by the boundary's links; the area statement is not supplied ([#370](https://github.com/todd866/nine-fourths/pull/370))
+- R1 web copy: the tick as a floor bit, radiation at a horizon, the count-metric test; wording moved off "cells"; a list of pieces that do not yet fit together ([#371](https://github.com/todd866/nine-fourths/pull/371))
 - `RegistrationHeat.CountMetric`, `Geometry.SingleRicci`: the metric a growing record's counts define fixes only the light cone; in four or more dimensions the area is the count only where there is no matter ([#369](https://github.com/todd866/nine-fourths/pull/369))
 - `RegistrationHeat.TickAction`, `RadiationHorizon`: a turn is not a registration; the energy budget bounds the bits, and the tick condition is that bound reached; unabsorbed light fails the horizon pricing, absorbed light meets it iff all of it is absorbed ([#368](https://github.com/todd866/nine-fourths/pull/368))
 
