@@ -23,6 +23,11 @@ saturates every inequality. Under balance the test is also an area bound.
 remaining data. It can replace the original microscopic interaction and run.
 The inequalities do not require the registrar to receive the actual output
 of the shear, or identify its heat with an independently measured flux.
+
+When only the existence of a matching flow recorder matters, `completeFlow`
+also supplies the channel count and recorder. Its 87 inputs include the
+budget at the least admissible channel count. The recorder and the shear
+share a count. No identification of their signals follows.
 -/
 
 namespace SpineCutBudget
@@ -146,6 +151,103 @@ theorem repack_minimum (P : SpinePremises)
     ((mul_le_mul_of_nonneg_left discard (price_pos P.horMeasurer).le).trans
       (registrar_discarded_correlation_heat_ge T p q R erase).2)
 
+/-! ## Allow the recorder to vary at fixed dimension and cutoff
+
+The minimum below is noncomputable. At dimension three the predicate requires
+agreement with the resolved vertex on a nonempty open set. Elsewhere it uses
+Interlock's placeholder. Every complete spine has dimension three by the
+orbit theorem. Minimisation can change the flow recorder and the channel
+count, so use `complete` when either has already been measured.
+-/
+
+open Interlock
+open scoped Classical
+
+theorem recorder_exists (s K : ℕ) : ∃ m, Nonempty (DimFlowRecorder s K m) := by
+  by_cases e : s = 3
+  · subst s
+    exact ⟨_, flowRecorder_nonempty K⟩
+  · refine ⟨⌈(K : ℝ) ^ s / 16⌉₊, ?_⟩
+    rw [DimFlowRecorder]
+    exact ⟨⟨fun _ => Nat.le_ceil _⟩⟩
+    exact e
+
+def leastChannels (s K : ℕ) := Nat.find (recorder_exists s K)
+
+def leastRecorder (s K : ℕ) : DimFlowRecorder s K (leastChannels s K) :=
+  Classical.choice (Nat.find_spec (recorder_exists s K))
+
+theorem least_le {s K m : ℕ} (R : DimFlowRecorder s K m) : leastChannels s K ≤ m :=
+  Nat.find_min' (recorder_exists s K) ⟨R⟩
+
+theorem flow_fits (s K : ℕ) :
+    (∃ m, Nonempty (DimFlowRecorder s K m) ∧ Fits H k m) ↔
+      price H * leastChannels s K ≤ H.deltaQ k := by
+  constructor
+  · rintro ⟨m, ⟨R⟩, fit⟩
+    exact (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (least_le R))
+      (price_pos H).le).trans ((fixed _).mp fit)
+  · exact fun h => ⟨_, ⟨leastRecorder s K⟩, (fixed _).mpr h⟩
+
+theorem flow_area_iff (s K : ℕ) (bal : LedgerBalances H) (hk : IsNull k) :
+    (∃ m, Nonempty (DimFlowRecorder s K m) ∧ Fits H k m) ↔
+      4 * Real.log 2 * measurerPlanckArea H * leastChannels s K ≤ H.deltaA k := by
+  rw [flow_fits, ← fixed, area_iff H bal hk]
+
+def completeFlow (s : ℕ) {B : Landauer.ThermalBath}
+    (C : BitPriceUniform.SingleBathCutoffCascade B) (hk : IsNull k)
+    (funds : price H * leastChannels s ⌊C.cutoffRatio⌋₊ ≤ H.deltaQ k) :=
+  @complete d H k _ hk funds (spatialDim := s) (cascadeBath := B)
+    (cascade := C) (flowRec := leastRecorder s _)
+
+def minimizeFlow (P : SpinePremises) : SpinePremises :=
+  @completeFlow P.horDim P.horMeasurer P.horNull P.spatialDim P.cascadeBath P.cascade P.hHorNull
+    ((flow_fits _ _ _).mp ⟨_, ⟨P.flowRec⟩, existing P⟩)
+    P.pc P.M_bh P.hM_bh P.hSpatialDim P.Spacetime P.spacetimeRegion P.measurerField
+    P.ledgersBalance P.weakField P.orbL P.hOrbL P.orbMass P.hOrbMass P.orbDelta0 P.hOrbDelta0
+    P.orbDeltaV P.hOrbDeltaV P.orbEps P.hOrbEps P.orbDt P.hOrbDt P.maintainsOrbit
+    P.selfSimilar P.hRe_gt P.horBalanced P.hHorEta P.flrw P.flrwBalance
+    P.cosmicWebMeasure P.instCosmicWebProb P.cosmicWebNeg P.cosmicWebSing P.gwM1 P.hGwM1Lo
+    P.hGwM1Hi P.gwM2 P.hGwM2Lo P.hGwM2Hi P.gwMf P.hGwMfLo P.gwChi1 P.hGwChi1Lo P.hGwChi1Hi
+    P.gwChi2 P.hGwChi2Lo P.hGwChi2Hi P.gwChif P.hGwChifLo P.hGwChifHi P.gw250114M P.hGw250114M
+    P.bellS P.hBellS P.opticalClockV P.hOpticalClockV P.torsionK3 P.hTorsionK3 P.torsionEps
+    P.hTorsionEps P.torsionF P.hTorsionFitLo P.hTorsionFitHi P.landauerBath P.landauerProc
+    P.landauerBlank P.hLandauerInit P.hLandauerFinal P.hLandauerCeil P.szilardBath P.szilardProc
+    P.hSzilardJoint P.hSzilardCeil P.MalamentM₁ P.instTopM₁ P.MalamentM₂ P.instTopM₂ P.malament
+    P.hMalamentDist P.omegaLower
+
+theorem minimizeFlow_idempotent (P : SpinePremises) :
+    minimizeFlow (minimizeFlow P) = minimizeFlow P := rfl
+
+/-- At the dimension selected by the orbit premise, the least count is at most
+the library's explicit grid recorder size. -/
+theorem minimized_count (P : SpinePremises) :
+    let K := ⌊P.cascade.cutoffRatio⌋₊
+    (minimizeFlow P).flowChannels = leastChannels 3 K ∧
+    leastChannels 3 K ≤ 6 * (3 * K + 1) ^ 3 := by
+  intro K
+  change leastChannels P.spatialDim K = _ ∧ _
+  rw [spatialDim_eq_three_of_premises P]
+  exact ⟨rfl, least_le (flowRecorder K)⟩
+
+/-- The extra saving over fixed-count compaction is strict precisely when
+the original count exceeds the minimum. The original run can have its own
+additional overhead at fixed count. -/
+theorem flow_saving (P : SpinePremises) :
+    (minimizeFlow P).stepRun.totalHeat ≤ (repack P).stepRun.totalHeat ∧
+    (repack P).stepRun.totalHeat ≤ P.stepRun.totalHeat ∧
+    ((minimizeFlow P).stepRun.totalHeat < (repack P).stepRun.totalHeat ↔
+      (minimizeFlow P).flowChannels < P.flowChannels) := by
+  have lower : (minimizeFlow P).flowChannels ≤ P.flowChannels := least_le P.flowRec
+  have fixedCost : (repack P).stepRun.totalHeat = price P.horMeasurer * P.flowChannels :=
+    cycle_price _ _
+  have minCost : (minimizeFlow P).stepRun.totalHeat =
+      price P.horMeasurer * (minimizeFlow P).flowChannels := cycle_price _ _
+  refine ⟨?_, repack_minimum P P.marginalStep P.pA P.pB P.stepRun P.hDiscard P.hErase, ?_⟩
+  · rw [minCost, fixedCost]
+    exact mul_le_mul_of_nonneg_left (Nat.cast_le.mpr lower) (price_pos _).le
+  · rw [minCost, fixedCost, mul_lt_mul_iff_right₀ (price_pos _), Nat.cast_lt]
+
 -- Catch changes to the constructor interface and check definitional equality
 -- of every projection outside the cut, including dependent fields.
 open Lean Meta in
@@ -163,15 +265,34 @@ run_cmd do
       let props ← xs.filterM fun x => do isProp (← inferType x)
       unless xs.size == 89 && props.size == 43 && result.isConstOf spine do
         throwError "Unexpected compact constructor signature"
+    forallTelescope (← getConstInfo ``completeFlow).type fun xs result => do
+      let props ← xs.filterM fun x => do isProp (← inferType x)
+      unless xs.size == 87 && props.size == 43 && result.isConstOf spine do
+        throwError "Unexpected flow constructor signature {xs.size}, {props.size} propositions"
     withLocalDeclD `P (mkConst spine) fun p => do
-      let q := mkApp (mkConst ``repack) p
-      for name in kept do
+      let checkField (q : Expr) (name : Name) : MetaM Unit := do
         let proj := mkConst (spine ++ name)
         let a := mkApp proj p
         let b := mkApp proj q
         unless (← isDefEq (← inferType a) (← inferType b)) && (← isDefEq a b) do
           throwError "Compaction changed retained field {name}"
 
+      for name in kept do
+        checkField (mkApp (mkConst ``repack) p) name
+        unless name == `flowChannels || name == `flowRec do
+          checkField (mkApp (mkConst ``minimizeFlow) p) name
+
+#print axioms recorder_exists
+#print axioms leastChannels
+#print axioms leastRecorder
+#print axioms least_le
+#print axioms flow_fits
+#print axioms flow_area_iff
+#print axioms completeFlow
+#print axioms minimizeFlow
+#print axioms minimizeFlow_idempotent
+#print axioms minimized_count
+#print axioms flow_saving
 #print axioms fixed
 #print axioms area_iff
 #print axioms complete
