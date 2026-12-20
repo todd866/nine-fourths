@@ -5921,5 +5921,229 @@ theorem launch (b : Fin 2) (d N : ℕ) (z u : Tape) (v : Stack) (a : ℝ)
 
 end ReturnRisk
 
+namespace HorizonTest
+
+open HorizonPencil PhaseOrbit PhaseGate Filter Topology Matrix
+
+variable {n : ℕ} (D : ArrayData 4 n) {r g η c : ℝ} (f : Profile)
+  {θ : ℝ → ℝ} {y : Fin n → ℝ → ℝ} {k : Vec 4}
+
+/-- A chart location chosen by half contrast. The auxiliary ratio 1/3
+locates the test and imposes no frequency condition on the array. -/
+def sampleTime (r : ℝ) := Evidence.tick (1/3) (2*r)
+
+theorem half (hr : 0 < r) :
+    0 < sampleTime r ∧ memory r (sampleTime r) = 1/2 := by
+  refine ⟨Evidence.tick_pos (by norm_num) (by norm_num) (by positivity),?_⟩
+  have e := ReturnRisk.contrast (show (0:ℝ) < 1/3 by norm_num) 1 hr
+  norm_num [sampleTime] at e ⊢
+  linarith
+
+theorem ratio (ev : Coupled D r g θ f y) (freq : r^2 = g * D.temperature * strength D)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (hr : 0 < r)
+    (x : Vec 4) (hx : x 0 = sampleTime r) :
+    f.d1.1 (x 0)^2 - f.d1.d1.1 (x 0) = -(23/16) * r^2 := by
+  rw [PhaseGate.unique D r g θ f ev freq init rest,curvature,hx,(half hr).2,PhaseGate.gain]
+  ring
+
+/-- At the same point the thermal entropy coefficient is positive
+and the geometric target is negative with a fixed relative magnitude. -/
+theorem mismatch (ev : Coupled D r g θ f y) (freq : r^2 = g * D.temperature * strength D)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (hr : 0 < r)
+    (h : Temporal D) (he : 0 < η) (hc : 0 < c) (cal : r = rate D η c)
+    (x : Vec 4) (hx : x 0 = sampleTime r) (hk : IsNull k) :
+    let S := signal D f x * k 0 ^ 2
+    0 < S ∧ Tendsto (D.entropySignal (probe f x k)) (𝓝[≠] 0) (𝓝 S) ∧
+      η * area c f x k = -(23/16) * S := by
+  have sqr := square D he hc
+  rw [← cal] at sqr
+  have a := D.entropy_limit (probe f x k)
+  rw [Conformal.response D h] at a
+  refine ⟨?_,a,?_⟩
+  · have := sq_pos_of_ne_zero (HorizonPencil.null_time_ne_zero hk)
+    rw [signal,← sqr]
+    positivity
+  · rw [focus c f x k hk,ratio D f ev freq init rest hr x hx,signal,← sqr]
+    ring
+
+variable {A : Type*} (F : SpacetimeHorizonField (Vec 4) 4)
+  (loss : ∀ x, LostRegistrars (F.horizon x) A)
+
+/-- Only the Ricci contraction along one null direction is identified.
+The stress tensor and cosmological constant remain unrestricted. -/
+def SameRay (k : Vec 4) : Prop :=
+  ∀ x : Vec 4, 0 ≤ x 0 → k ⬝ᵥ (F.R x *ᵥ k) = k ⬝ᵥ (Rhat f x *ᵥ k)
+
+theorem same_area (share : SameRay f F k) (hk : IsNull k) (x : Vec 4) (hx : 0 ≤ x 0) :
+    (F.horizon x).deltaA k = area F.c f x k := by
+  rw [(F.horizon x).raychaudhuri_area k hk,F.horizon_c,F.horizon_R,share x hx,
+    null_Rhat f x hk,focus F.c f x k hk]
+  norm_num
+
+def Field (η : ℝ) : Prop :=
+  ∃ Λ : ℝ, ∀ x : Vec 4,
+    F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix 4 +
+      Λ • minkowskiMatrix 4 = couplingConstant F.ħ η • F.T x
+
+include loss in
+theorem heat_nonneg (x : Vec 4) (hk : IsNull k) :
+    0 ≤ (F.horizon x).deltaQ k := by
+  have p := horizon_TU_pos (F.horizon x)
+  exact (mul_nonneg p.le (mul_nonneg (Real.log_pos one_lt_two).le
+    ((loss x).bits_nonneg k))).trans ((loss x).heat_ge k hk)
+
+include loss in
+/-- Removing quantum tightness or allowing irreversible emitters does
+not remove the sign conflict. The lower bound on exported heat suffices. -/
+theorem excluded (share : SameRay f F k) (hk : IsNull k)
+    (negative : ∃ x : Vec 4, 0 ≤ x 0 ∧ area F.c f x k < 0) (he : 0 < η) :
+    ¬ Field F η := by
+  intro field
+  obtain ⟨x,hx,neg⟩ := negative
+  have law := (clausius_iff_einstein (by decide : 3 ≤ 4)
+    (fieldWithEta F η he)).mpr field x k hk
+  change (F.horizon x).deltaQ k = (F.horizon x).TU * η * (F.horizon x).deltaA k at law
+  rw [same_area f F share hk x hx] at law
+  have p := horizon_TU_pos (F.horizon x)
+  exact (heat_nonneg F loss x hk).not_gt (law.trans_lt
+    (mul_neg_of_pos_of_neg (mul_pos p he) neg))
+
+variable (cross : ∀ x, CrossSection (F.horizon x))
+  (cuts : ∀ x, HorizonCut (loss x) (cross x))
+  (Q : ∀ x, QuantumHorizonStretch (cuts x)) {σ : ℝ}
+
+/-- The two routes give a joint obstruction for the same future ray.
+This concerns a field sourced exclusively by the given lost registrars. -/
+theorem incompatible (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (hr : 0 < r)
+    (share : SameRay f F k) (hk : IsNull k)
+    (pos : 0 < σ) (common : ∀ x, (cross x).σ = σ)
+    (rev : ∀ x, (loss x).Reversible)
+    (tight : ∀ x k, IsNull k → accounted (cuts x) k = produced (Q x) k) :
+    ¬ Field F (σ * Real.log 2) ∧
+    ¬ (∀ x k, IsNull k → produced (Q x) k = σ * Real.log 2 * (F.horizon x).deltaA k) := by
+  have neg := (PhaseGate.orientation D r g θ f ev freq init rest hr F.c_pos hk).2.2
+  have no := excluded f F loss share hk neg (densityEta_pos pos)
+  exact ⟨no,fun law => no ((einstein_iff_orbit (by decide) F loss cross pos common
+    rev cuts Q tight).mpr law)⟩
+
+/-- Each stream has its own nonnegative count and its own flux.
+Neither individual flux is identified with the net horizon flux. -/
+structure Stream (A : Type*) where
+  geom : HorizonGeometry 4
+  ledger : LostRegistrars geom A
+  sectionData : CrossSection geom
+  cut : HorizonCut ledger sectionData
+  quantum : QuantumHorizonStretch cut
+  reversible : ledger.Reversible
+  tight : ∀ k, IsNull k → accounted cut k = produced quantum k
+
+variable {B : Type*}
+
+theorem flux (s : Stream A) (hk : IsNull k) :
+    s.geom.deltaQ k = s.geom.TU * produced s.quantum k := by
+  rw [tight_bits s.quantum hk (s.tight k hk)]
+  exact s.ledger.heat_law s.reversible k hk
+
+theorem positive_count (s : Stream A) (hk : IsNull k) :
+    0 ≤ produced s.quantum k := by
+  rw [tight_bits s.quantum hk (s.tight k hk)]
+  exact mul_nonneg (Real.log_pos one_lt_two).le (s.ledger.bits_nonneg k)
+
+variable (outward : Vec 4 → Stream A) (inward : Vec 4 → Stream B)
+
+/-- A proposed signed flux identification at a common local temperature.
+This is an additional physical hypothesis. -/
+structure Exchange : Prop where
+  out_temp : ∀ x, (outward x).geom.TU = (F.horizon x).TU
+  in_temp : ∀ x, (inward x).geom.TU = (F.horizon x).TU
+  net : ∀ x k, IsNull k → (F.horizon x).deltaQ k =
+    (outward x).geom.deltaQ k - (inward x).geom.deltaQ k
+
+theorem signed_iff (ex : Exchange F outward inward) (he : 0 < η) :
+    Field F η ↔ ∀ x k, IsNull k →
+      produced (outward x).quantum k - produced (inward x).quantum k =
+        η * (F.horizon x).deltaA k := by
+  have bridge := clausius_iff_einstein (by decide : 3 ≤ 4) (fieldWithEta F η he)
+  change (∀ x k, IsNull k → (F.horizon x).deltaQ k =
+    (F.horizon x).TU * η * (F.horizon x).deltaA k) ↔ Field F η at bridge
+  rw [← bridge]
+  refine forall_congr' fun x => forall_congr' fun v => forall_congr' fun hv => ?_
+  rw [ex.net x v hv,flux (outward x) hv,flux (inward x) hv,ex.out_temp,ex.in_temp,
+    ← mul_sub,mul_assoc,mul_right_inj' (horizon_TU_pos _).ne']
+
+/-- At half contrast the inward entropy must exceed the outward
+entropy by exactly 23/16 of the positive thermal response. -/
+theorem required_inflow (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (hr : 0 < r)
+    (h : Temporal D) (he : 0 < η) (cal : r = rate D η F.c)
+    (share : SameRay f F k) (hk : IsNull k)
+    (ex : Exchange F outward inward) (field : Field F η)
+    (x : Vec 4) (hx : x 0 = sampleTime r) :
+    let S := signal D f x * k 0 ^ 2
+    0 < S ∧ Tendsto (D.entropySignal (probe f x k)) (𝓝[≠] 0) (𝓝 S) ∧
+    produced (inward x).quantum k = produced (outward x).quantum k + 23/16 * S ∧
+    23/16 * S ≤ produced (inward x).quantum k := by
+  intro S
+  obtain ⟨pos,lim,e⟩ := mismatch D f ev freq init rest hr h he F.c_pos cal x hx hk
+  have a := (signed_iff F outward inward ex he).mp field x k hk
+  rw [same_area f F share hk x (hx.symm ▸ (half hr).1.le),e] at a
+  refine ⟨pos,lim,?_,?_⟩ <;> unfold S <;> linarith [positive_count (outward x) hk]
+
+/-- A fixed direction of net transfer cannot cover the transition and
+the late regime on the same ray. The comparison uses the same streams. -/
+theorem reversal (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (hr : 0 < r)
+    (he : 0 < η) (share : SameRay f F k) (hk : IsNull k)
+    (ex : Exchange F outward inward) (field : Field F η) :
+    (∀ x : Vec 4, x 0 = sampleTime r →
+      produced (outward x).quantum k < produced (inward x).quantum k) ∧
+    ∃ T : ℝ, sampleTime r < T ∧ ∀ x : Vec 4, T ≤ x 0 →
+      produced (inward x).quantum k < produced (outward x).quantum k := by
+  have law (x : Vec 4) := (signed_iff F outward inward ex he).mp field x k hk
+  have link (x : Vec 4) (hx : 0 ≤ x 0) :
+      produced (outward x).quantum k - produced (inward x).quantum k =
+      η * (F.c * (2 * Real.exp (-2*f.1 (x 0)) *
+        (f.d1.1 (x 0)^2 - f.d1.d1.1 (x 0)) * k 0 ^ 2)) := by
+    rw [law x,same_area f F share hk x hx,focus F.c f x k hk]
+  have pk := sq_pos_of_ne_zero (HorizonPencil.null_time_ne_zero hk)
+  have hc := F.c_pos
+  constructor
+  · intro x hx
+    apply sub_neg.mp
+    rw [link x (hx.symm ▸ (half hr).1.le),ratio D f ev freq init rest hr x hx]
+    exact mul_neg_of_pos_of_neg he (mul_neg_of_pos_of_neg hc
+      (mul_neg_of_neg_of_pos (mul_neg_of_pos_of_neg (by positivity)
+        (mul_neg_of_neg_of_pos (by norm_num) (sq_pos_of_pos hr))) pk))
+  · have late : Tendsto (fun t => f.d1.1 t ^ 2 - f.d1.d1.1 t) atTop (𝓝 (r^2)) := by
+      rw [PhaseGate.unique D r g θ f ev freq init rest]
+      exact settles r hr
+    obtain ⟨T,ht⟩ := eventually_atTop.1 ((eventually_gt_atTop (sampleTime r)).and
+      (late.eventually (lt_mem_nhds (sq_pos_of_pos hr))))
+    refine ⟨T,(ht T le_rfl).1,?_⟩
+    intro x hx
+    apply sub_pos.mp
+    rw [link x ((half hr).1.trans (ht _ hx).1).le]
+    have p : 0 < f.d1.1 (x 0)^2 - f.d1.d1.1 (x 0) := (ht _ hx).2
+    positivity
+
+#print axioms HorizonTest.half
+#print axioms HorizonTest.ratio
+#print axioms HorizonTest.mismatch
+#print axioms HorizonTest.same_area
+#print axioms HorizonTest.heat_nonneg
+#print axioms HorizonTest.excluded
+#print axioms HorizonTest.incompatible
+#print axioms HorizonTest.flux
+#print axioms HorizonTest.positive_count
+#print axioms HorizonTest.signed_iff
+#print axioms HorizonTest.required_inflow
+#print axioms HorizonTest.reversal
+
+end HorizonTest
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal

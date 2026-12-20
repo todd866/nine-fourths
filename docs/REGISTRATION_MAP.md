@@ -48,12 +48,20 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Continuous history | [Driven.negative_area](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5262) | From rest, a changing profile with endless registration has a negative area target somewhere. | A nonzero null test and the affine clock convention. |
 | Continuous history | [PhaseGate.orientation](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5542) | One signed quadrature controller allows endless recording only forward. | Chosen gain law, signed clock rate and initially quiescent collective modes. |
 | Continuous history | [PhaseGate.transient](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5514) | Both additional stress coefficients vanish in the forward limit. | This limit does not give exact matching throughout the transition. |
+| Shared ray | [HorizonTest.mismatch](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5951) | At half contrast the geometric entropy target is −23/16 times the positive oscillator response. | The specific gain polynomial, calibrated rate, temporal array and zero initial modes. |
+| Shared ray | [HorizonTest.excluded](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5998) | Negative area on a shared ray excludes the field equation with one lost-registrar heat ledger. | Positive density and the ledger flux identification. Reversibility and quantum tightness are unnecessary. |
+| Shared ray | [HorizonTest.incompatible](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6017) | The controller transition excludes both the single-ledger field and its tight orbit entropy law. | Only the future Ricci contraction on one null ray is shared. The orbit equivalence uses tightness and reversibility. |
+| Shared ray | [HorizonTest.signed_iff](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6064) | The field equation is equivalent to an area law for the difference between two orbit entropy contributions. | Separate tight reversible streams at a common local temperature, with net flux identified as their difference. |
+| Shared ray | [HorizonTest.required_inflow](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6078) | At half contrast, inward entropy must exceed outward entropy by 23/16 times the thermal response. | The signed exchange hypothesis, calibration and field equation. |
+| Shared ray | [HorizonTest.reversal](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6097) | Inward entropy dominates at half contrast and outward entropy dominates sufficiently late. | The same streams and null direction throughout. Existence of such streams remains open. |
 
 ## How the proofs connect
 
 In the first export, the proof of `einstein_iff_orbit` uses `tight_bits`, which uses `squeeze`. From there the graph reaches `density`, `orbit_eq`, `evolve_eq` and `average_eq`. The latter steps explain why the quantum state agrees with the averaged orbit. The saturation hypothesis enters at `tight_bits`.
 
-Neither `PhaseGate.orientation` nor `PhaseOrbit.einstein_iff_orbit` has a directed path to the other in the initial export. That observation concerns formal use within this scope. The open physical question is whether one model can realize both sets of hypotheses, including the changing sign of the area target.
+The first export showed two separate results. The new joint theorem `HorizonTest.incompatible` depends on both `PhaseGate.orientation` and `PhaseOrbit.einstein_iff_orbit`. When the two constructions share even one future null direction’s Ricci contraction, the controller requires a negative area change somewhere. The original lost registrars require nonnegative heat. The field equation equates that heat with a positive multiple of the area change, so the two requirements conflict.
+
+A candidate extension assigns independent heat ledgers to outgoing and incoming streams. Their **difference** is the net heat. Under this extra hypothesis, `HorizonTest.reversal` requires a change in which stream dominates. No individual stream needs a negative count. The reversal concerns the net transfer, while the preferred direction of registration stays fixed. The factor 23/16 comes from evaluating this controller’s gain at half contrast. It is model dependent. Constructing both streams from a common dynamics and accounting for their costs remain open.
 
 ## Rebuild and search
 
@@ -70,6 +78,8 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route HorizonTest.incompatible PhaseGate.orientation
+python3 tools/registration_map.py --route HorizonTest.incompatible PhaseOrbit.einstein_iff_orbit
 ```
 
 Search returns up to 40 hits by declaration name or guide text. Routes use unique suffixes and run from a result to a dependency. The default SQLite file is `.lake/registration.sqlite`. To inspect both directions around one result, run the following query in SQLite.
