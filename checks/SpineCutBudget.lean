@@ -2577,14 +2577,10 @@ def holds (f : B × Y → B × Y) (D : Finset B) (n : ℕ) : Set Y :=
   {y | ∀ k : ℕ, 0 < k → k ≤ n → (f^[k] (blank,y)).1 ∈ D}
 
 omit [SFinite ν] in
-/-- The expected length of the initial uninterrupted run in D, truncated
-at any horizon, is at most the number of visible states in D. The initial
-blank lies outside D. This concerns a fixed update and a bath distributed
-according to its reference probability law. -/
-theorem hold_sum [IsProbabilityMeasure ν] {f : B × Y → B × Y}
+theorem hold_mass [IsFiniteMeasure ν] {f : B × Y → B × Y}
     (inv : MeasurePreserving f (Measure.count.prod ν) (Measure.count.prod ν))
     (D : Finset B) (out : blank ∉ D) (n : ℕ) :
-    ∑ j ∈ Finset.range n, ν.real (holds blank f D (j+1)) ≤ D.card := by
+    ∑ j ∈ Finset.range n, ν.real (holds blank f D (j+1)) ≤ D.card * ν.real Set.univ := by
   let μ := (Measure.count : Measure B).prod ν
   let A (i : ℕ) := {blank} ×ˢ holds blank f D (n-i)
   let part (i : ℕ) := f^[i] ⁻¹' A i
@@ -2629,6 +2625,17 @@ theorem hold_sum [IsProbabilityMeasure ν] {f : B × Y → B × Y}
       rw [(inv.iterate n).measureReal_preimage
         (D.measurableSet.prod MeasurableSet.univ).nullMeasurableSet, measureReal_prod_prod]
       simp [Measure.real_def, Measure.count_apply_finset]
+
+omit [SFinite ν] in
+/-- The expected length of the initial uninterrupted run in D, truncated
+at any horizon, is at most the number of visible states in D. The initial
+blank lies outside D. This concerns a fixed update and a bath distributed
+according to its reference probability law. -/
+theorem hold_sum [IsProbabilityMeasure ν] {f : B × Y → B × Y}
+    (inv : MeasurePreserving f (Measure.count.prod ν) (Measure.count.prod ν))
+    (D : Finset B) (out : blank ∉ D) (n : ℕ) :
+    ∑ j ∈ Finset.range n, ν.real (holds blank f D (j+1)) ≤ D.card := by
+  simpa using hold_mass blank ν inv D out n
 
 omit [SFinite ν] in
 /-- If the display must be in D from update d through update n*d,
@@ -2961,6 +2968,152 @@ theorem hundred_updates [NeZero l] :
 #print axioms display_attained
 
 end CyclicDisplay
+
+section WeightedBath
+
+variable [Fintype Y] [MeasurableSingletonClass Y] [IsProbabilityMeasure ν]
+  (f : Equiv.Perm (B × Y))
+
+omit [SFinite ν] [Fintype B] [IsProbabilityMeasure ν] in
+/-- Conservation of the joint measure forces conservation of bath atom
+mass, since all visible states have unit reference weight. -/
+theorem atom_preserved
+    (inv : MeasurePreserving f (Measure.count.prod ν) (Measure.count.prod ν))
+    (x : B × Y) : ν.real {(f x).2} = ν.real {x.2} := by
+  have mass (z : B × Y) : (Measure.count.prod ν).real {z} = ν.real {z.2} := by
+    rw [show ({z} : Set (B × Y)) = {z.1} ×ˢ {z.2} by ext; simp [Prod.ext_iff],
+      measureReal_prod_prod]
+    simp [Measure.real_def]
+  rw [← mass, ← mass x, ← inv.measureReal_preimage (measurableSet_singleton _).nullMeasurableSet]
+  congr 1
+  ext a
+  exact f.injective.eq_iff
+
+omit [SFinite ν] in
+theorem restricted_hold
+    (inv : MeasurePreserving f (Measure.count.prod ν) (Measure.count.prod ν))
+    (D : Finset B) (out : blank ∉ D) (n : ℕ)
+    (S : Set Y) (stable : ∀ x, (f x).2 ∈ S ↔ x.2 ∈ S) :
+    n * ν.real (holds blank f D n ∩ S) ≤ D.card * ν.real S := by
+  have invS := inv.restrict_preimage (MeasurableSet.univ.prod (Set.toFinite S).measurableSet)
+  have pre : f ⁻¹' (Set.univ ×ˢ S) = Set.univ ×ˢ S := by
+    ext x
+    simp [stable]
+  rw [pre, ← Measure.prod_restrict, Measure.restrict_univ] at invS
+  have bound := hold_mass blank (ν.restrict S) invS D out n
+  rw [measureReal_restrict_apply MeasurableSet.univ, Set.univ_inter] at bound
+  refine le_trans ?_ bound
+  rw [← nsmul_eq_mul, ← Finset.card_range n, ← Finset.sum_const, Finset.card_range]
+  refine Finset.sum_le_sum fun i hi => ?_
+  rw [measureReal_restrict_apply (Set.toFinite _).measurableSet]
+  exact measureReal_mono (fun y h => ⟨fun t lo ht => h.1 t lo (ht.trans (Finset.mem_range.mp hi)),h.2⟩)
+
+omit [SFinite ν] [Fintype B] in
+theorem equal_atom_mass (S : Set Y) {a : ℝ} (same : ∀ y ∈ S, ν.real {y} = a) :
+    ν.real S = S.ncard * a := by
+  classical
+  let s := (Set.toFinite S).toFinset
+  have dis : (s : Set Y).PairwiseDisjoint (fun y => ({y} : Set Y)) := by
+    intro i _ j _ ne
+    exact Set.disjoint_singleton.mpr ne
+  have cover : (⋃ y ∈ s, ({y} : Set Y)) = S := by ext; simp [s]
+  have sum := measureReal_biUnion_finset (μ := ν) dis (fun y _ => measurableSet_singleton y)
+  rw [cover] at sum
+  rw [sum, Finset.sum_congr rfl (g := fun _ => a) (fun y hy => same y (by simpa [s] using hy))]
+  have card : S.ncard = s.card := by rw [← Set.ncard_coe_finset]; simp only [s, Set.Finite.coe_toFinset]
+  rw [card, Finset.sum_const, nsmul_eq_mul]
+
+omit [SFinite ν] in
+/-- At the visible capacity limit, each positive probability class has
+exactly the same fraction of successful seeds. -/
+theorem tight_class {n m : ℕ} [NeZero n]
+    (inv : MeasurePreserving f (Measure.count.prod ν) (Measure.count.prod ν))
+    (D : Finset B) (out : blank ∉ D) (size : D.card ≤ m)
+    (success : (m : ℝ) / n ≤ ν.real (holds blank f D n)) {a : ℝ} (ha : 0 < a) :
+    let S := {y : Y | ν.real {y} = a}
+    n * (holds blank f D n ∩ S).ncard = m * S.ncard := by
+  intro S
+  have stay (x : B × Y) : (f x).2 ∈ S ↔ x.2 ∈ S := by
+    simp only [S, Set.mem_ofPred, atom_preserved ν f inv x]
+  have bound (T : Set Y) (stable : ∀ x, (f x).2 ∈ T ↔ x.2 ∈ T) :
+      n * ν.real (holds blank f D n ∩ T) ≤ m * ν.real T :=
+    (restricted_hold blank ν f inv D out n T stable).trans
+      (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr size) measureReal_nonneg)
+  have other := bound Sᶜ (fun x => not_congr (stay x))
+  rw [← Set.sdiff_eq] at other
+  have full := measureReal_inter_add_sdiff (μ := ν) (s := holds blank f D n)
+    (Set.toFinite S).measurableSet
+  have total := measureReal_add_measureReal_compl (μ := ν) (Set.toFinite S).measurableSet
+  rw [probReal_univ] at total
+  have low := (div_le_iff₀ (by exact_mod_cast NeZero.pos n : (0:ℝ) < n)).mp success
+  have eq := le_antisymm (bound S stay) (by nlinarith)
+  rw [equal_atom_mass ν (holds blank f D n ∩ S) (a := a) (fun _ h => h.2),
+    equal_atom_mass ν S (a := a) (fun _ h => h), ← mul_assoc, ← mul_assoc] at eq
+  exact_mod_cast mul_right_cancel₀ ha.ne' eq
+
+omit [SFinite ν] in
+theorem weighted_divisibility {n m : ℕ} [NeZero n] (P : SpinePremises)
+    (budget : Fintype.card B ≤ 1 + 2 ^ P.flowChannels * m)
+    (display : B → Option (Word P)) (start : display blank = none)
+    (step : Word P → Equiv.Perm (B × Y))
+    (inv : ∀ w, MeasurePreserving (step w) (Measure.count.prod ν) (Measure.count.prod ν))
+    (success : ∀ w, (m : ℝ) / n ≤ ν.real {y | ∀ t : ℕ, 1 ≤ t → t ≤ n →
+      display (((step w)^[t] (blank,y)).1) = some w}) {a : ℝ} (ha : 0 < a) :
+    n ∣ m * {y : Y | ν.real {y} = a}.ncard := by
+  classical
+  let D := fun c => Finset.univ.filter (fun b => display b = c)
+  have size : Fintype.card B = ∑ c, (D c).card :=
+    Finset.card_eq_sum_card_fiberwise (f := display)
+      (s := Finset.univ) (t := Finset.univ) (fun _ _ => Finset.mem_univ _)
+  have nonempty : 1 ≤ (D none).card :=
+    Finset.card_pos.mpr ⟨blank,by simp [D,start]⟩
+  rw [size,Fintype.sum_option] at budget
+  have small : ∑ w : Word P, (D (some w)).card ≤ ∑ _w : Word P, m := by
+    simp only [Finset.sum_const,Finset.card_univ,Word,Fintype.card_fin,smul_eq_mul]
+    exact Nat.le_of_add_le_add_left ((Nat.add_le_add_right nonempty _).trans budget)
+  obtain ⟨w,_,le⟩ := Finset.exists_le_of_sum_le Finset.univ_nonempty small
+  have ok : (m : ℝ) / n ≤ ν.real (holds blank (step w) (D (some w)) n) := by
+    simpa [holds,D,Nat.one_le_iff_ne_zero,Nat.pos_iff_ne_zero] using success w
+  have eq := tight_class blank ν (step w) (inv w) (D (some w)) (by simp [D,start]) le ok ha
+  exact ⟨_,eq.symm⟩
+
+omit [SFinite ν] in
+/-- In the 99% example, every positive-mass state has at least 99 peers
+of the same mass, including for a nonuniform finite bath. -/
+theorem weighted_hundred (P : SpinePremises)
+    (budget : Fintype.card B ≤ 1 + 2 ^ P.flowChannels * 99)
+    (display : B → Option (Word P)) (start : display blank = none)
+    (step : Word P → Equiv.Perm (B × Y))
+    (inv : ∀ w, MeasurePreserving (step w) (Measure.count.prod ν) (Measure.count.prod ν))
+    (success : ∀ w, 99 / 100 ≤ ν.real {y | ∀ t : ℕ, 1 ≤ t → t ≤ 100 →
+      display (((step w)^[t] (blank,y)).1) = some w}) :
+    100 ≤ Fintype.card Y ∧
+    ∀ y, 0 < ν.real {y} → 100 ∣ {z : Y | ν.real {z} = ν.real {y}}.ncard := by
+  have div (y : Y) (hy : 0 < ν.real {y}) :
+      100 ∣ {z : Y | ν.real {z} = ν.real {y}}.ncard := by
+    have d := weighted_divisibility blank ν (n := 100) P budget display start step inv
+      (by norm_num; exact success) hy
+    omega
+  refine ⟨?_,div⟩
+  obtain ⟨y,hy⟩ : ∃ y, 0 < ν.real {y} := by
+    by_contra! h
+    have zero := equal_atom_mass ν Set.univ (a := 0)
+      (fun z _ => le_antisymm (h z) measureReal_nonneg)
+    simp at zero
+  have pos : 0 < {z : Y | ν.real {z} = ν.real {y}}.ncard :=
+    (Set.ncard_pos (Set.toFinite _)).mpr ⟨y,rfl⟩
+  rw [← Nat.card_eq_fintype_card]
+  exact (Nat.le_of_dvd pos (div y hy)).trans (Set.ncard_le_card _)
+
+#print axioms weighted_hundred
+#print axioms hold_mass
+#print axioms atom_preserved
+#print axioms restricted_hold
+#print axioms equal_atom_mass
+#print axioms tight_class
+#print axioms weighted_divisibility
+
+end WeightedBath
 
 end Recurrence
 
