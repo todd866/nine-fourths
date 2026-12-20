@@ -1,4 +1,5 @@
 import Unification.RegistrationHeat.QuantumStretch
+import Unification.Geometry.ConformalTime
 import Unification.RegistrationHeat.HorizonForced
 import Mathlib.Analysis.Real.Cardinality
 import Unification.StationaryWholeClock
@@ -986,6 +987,196 @@ theorem sustained (bath : ThermalBath) (i j : ι) (different : i ≠ j)
 #print axioms sustained
 
 end Coupling
+
+section Focusing
+
+open StationaryWholeClock Geometry.ConformalTime
+open scoped ContDiff
+
+variable {K : Matrix ι ι ℂ} (hK : K.IsHermitian)
+
+/-- Modes outside the observer's initial sector. -/
+def outside (K : Matrix ι ι ℂ) (j : ι) := Finset.univ.filter fun i => K i i ≠ K j j
+
+def escape (j : ι) (t : ℝ) :=
+  ∑ i ∈ outside K j, ‖unitaryExp hK t i j‖ ^ 2
+
+def strength (K : Matrix ι ι ℂ) (j : ι) :=
+  ∑ i ∈ outside K j, ‖K i j‖ ^ 2
+
+theorem smooth_entry (i j : ι) :
+    ContDiff ℝ ∞ (fun t => unitaryExp hK t i j) :=
+  contDiff_iff_contDiffAt.mpr fun t => (regular_exp hK i j t).contDiffAt
+
+theorem smooth_escape (j : ι) : ContDiff ℝ ∞ (escape hK j) := by
+  exact ContDiff.sum (fun i _ => (smooth_entry hK i j).norm_sq ℝ)
+
+theorem entry_zero {i j : ι} (hi : i ∈ outside K j) : unitaryExp hK 0 i j = 0 := by
+  have ne : i ≠ j := fun e => (Finset.mem_filter.mp hi).2 (by rw [e])
+  rw [unitaryExp_zero,Matrix.one_apply_ne ne]
+
+theorem escape_zero (j : ι) : escape hK j 0 = 0 := by
+  exact Finset.sum_eq_zero fun i hi => by simp [entry_zero hK hi]
+
+theorem escape_rate (j : ι) :
+    deriv (escape hK j) = fun t => ∑ i ∈ outside K j,
+      2 * inner ℝ (unitaryExp hK t i j) (deriv (fun s => unitaryExp hK s i j) t) := by
+  funext t
+  exact (HasDerivAt.fun_sum (u := outside K j) (fun i _ =>
+    (((smooth_entry hK i j).differentiable (by simp)) t).hasDerivAt.norm_sq)).deriv
+
+theorem escape_rest (j : ι) : deriv (escape hK j) 0 = 0 := by
+  rw [escape_rate]
+  exact Finset.sum_eq_zero fun i hi => by simp [entry_zero hK hi]
+
+theorem escape_second (j : ι) :
+    deriv (deriv (escape hK j)) 0 = 2 * strength K j := by
+  rw [escape_rate,strength,Finset.mul_sum]
+  apply HasDerivAt.deriv
+  apply HasDerivAt.fun_sum
+  intro i hi
+  let f := fun t => unitaryExp hK t i j
+  have smooth : ContDiff ℝ ∞ f := smooth_entry hK i j
+  have diff : Differentiable ℝ (deriv f) :=
+    (contDiff_infty_iff_deriv.mp smooth).2.differentiable (by simp)
+  have first : HasDerivAt f (-Complex.I * K i j) 0 := by
+    simpa [f,unitaryExp_zero] using unitaryExp_hasDerivAt_entry hK 0 i j
+  have calcD := (first.inner ℝ (diff 0).hasDerivAt).const_mul 2
+  rw [first.deriv,show f 0 = 0 from entry_zero hK hi,inner_zero_left,zero_add,
+    real_inner_self_eq_norm_sq,norm_mul,norm_neg,Complex.norm_I,one_mul] at calcD
+  exact calcD
+
+#print axioms smooth_entry
+#print axioms smooth_escape
+#print axioms entry_zero
+#print axioms escape_zero
+#print axioms escape_rate
+#print axioms escape_rest
+#print axioms escape_second
+
+
+omit [DecidableEq ι] in
+theorem strength_pos {i j : ι} (sep : K i i ≠ K j j) (mix : K i j ≠ 0) :
+    0 < strength K j :=
+  Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨i,
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _,sep⟩,sq_pos_of_pos (norm_pos_iff.mpr mix)⟩
+
+/-- Constitutive choice. The log conformal factor responds linearly to escape. -/
+def profile (j : ι) (a : ℝ) : Profile :=
+  ⟨fun t => (-a/2) * escape hK j t, contDiff_const.mul (smooth_escape hK j)⟩
+
+theorem profile_rate (j : ι) (a : ℝ) :
+    (profile hK j a).d1.1 = fun t => (-a/2) * deriv (escape hK j) t := by
+  funext t
+  exact (((smooth_escape hK j).differentiable (by simp) t).hasDerivAt.const_mul (-a/2)).deriv
+
+theorem profile_second (j : ι) (a : ℝ) :
+    (profile hK j a).d1.d1.1 0 = -a * strength K j := by
+  change deriv (profile hK j a).d1.1 0 = _
+  rw [profile_rate,(((contDiff_infty_iff_deriv.mp (smooth_escape hK j)).2.differentiable
+    (by simp) 0).hasDerivAt.const_mul (-a/2)).deriv,escape_second]
+  ring
+
+variable {d : ℕ} [NeZero d]
+
+theorem focusing (j : ι) (a : ℝ) {k : Geometry.Vec d} (hk : IsNull k) :
+    k ⬝ᵥ (Rhat (profile hK j a) 0 *ᵥ k) = ((d : ℝ)-2) * a * strength K j * k 0 ^ 2 := by
+  rw [null_Rhat _ _ hk,Pi.zero_apply,profile_second,profile_rate]
+  simp only [profile,escape_rest,escape_zero,mul_zero,Real.exp_zero]
+  ring
+
+#print axioms strength_pos
+#print axioms profile_rate
+#print axioms profile_second
+#print axioms focusing
+
+
+theorem calibration (j : ι) (hd : 2 < d) {k : Geometry.Vec d} (hk : IsNull k)
+    (time : k 0 ≠ 0) (pos : 0 < strength K j) :
+    Function.Injective (fun a => k ⬝ᵥ (Rhat (profile hK j a) 0 *ᵥ k)) := by
+  intro a b eq
+  simp only [focusing hK j _ hk] at eq
+  have dim : (2 : ℝ) < d := by exact_mod_cast hd
+  exact mul_left_cancel₀ (sub_pos.mpr dim).ne'
+    (mul_right_cancel₀ pos.ne' (mul_right_cancel₀ (pow_ne_zero 2 time) eq))
+
+/-- The all-time extension cannot source everywhere nonnegative density and
+first principal pressure under Einstein's equation with positive coupling. -/
+theorem local_limit (j : ι) (hd : 4 ≤ d) {a : ℝ} (ha : a ≠ 0)
+    (pos : 0 < strength K j) (Λ α : ℝ) (hα : 0 < α)
+    (T : Geometry.Vec d → Matrix (Fin d) (Fin d) ℝ)
+    (field : ∀ x, einsteinL (profile hK j a) Λ x = α • T x)
+    (density : ∀ x, 0 ≤ T x 0 0)
+    (pressure : ∀ x, 0 ≤ T x ⟨1, by omega⟩ ⟨1, by omega⟩) : False := by
+  have flat := (no_global_nonneg_matter hd _ Λ α hα T field density pressure).2.1
+  have zero : (profile hK j a).d1.1 = fun _ => 0 := funext flat
+  have eq := profile_second hK j a
+  change deriv (profile hK j a).d1.1 0 = _ at eq
+  rw [zero,deriv_const'] at eq
+  exact mul_ne_zero (neg_ne_zero.mpr ha) pos.ne' eq.symm
+
+#print axioms calibration
+#print axioms local_limit
+
+
+theorem first_prob (j i : ι) (t : ℝ) :
+    (diagDist ((localHistory hK j t).pre 0)).prob i = ‖unitaryExp hK t i j‖ ^ 2 := by
+  let U := unitaryExp hK t
+  change (unitaryConj U (basisStateMat j) i i).re = ‖U i j‖ ^ 2
+  have col (x : ι) : (U * basisStateMat j) i x = if j = x then U i j else 0 := by
+    by_cases h : j = x <;> simp [Matrix.mul_apply,basisStateMat,Matrix.single_apply,h]
+  rw [unitaryConj,Matrix.mul_apply]
+  simp only [col,ite_mul,zero_mul,Finset.sum_ite_eq,Finset.mem_univ,ite_true,
+    Matrix.conjTranspose_apply,Complex.star_def,Complex.mul_conj,Complex.ofReal_re,Complex.sq_norm]
+
+theorem escape_readout (j : ι) (t : ℝ) :
+    let G := localHistory hK j t
+    escape hK j t = 1 - (blockDist (G.blk 0) (G.pre 0)).prob (G.blk 0 j) := by
+  intro G
+  let p := diagDist (G.pre 0)
+  rw [blockDist_eq_pushDist,pushDist_prob,eq_sub_iff_add_eq,add_comm]
+  have complement : outside K j = Finset.univ.filter (fun i => ¬ G.blk 0 i = G.blk 0 j) := by
+    ext i
+    simp only [outside,Finset.mem_filter,ne_eq]
+    rw [sector_eq (fun i => K i i) i j]
+    rfl
+  have mass : escape hK j t = ∑ i ∈ outside K j, p.prob i :=
+    Finset.sum_congr rfl fun i _ => (first_prob hK j i t).symm
+  rw [mass,complement,Finset.sum_filter_add_sum_filter_not]
+  exact p.sum_eq_one
+
+#print axioms first_prob
+#print axioms escape_readout
+
+
+/-- Only the slope at zero matters for initial focusing, even for nonlinear
+smooth responses to the observed escape probability. -/
+theorem response_focusing (j : ι) (r f : Profile) (base : r.1 0 = 0)
+    (law : ∀ t, f.1 t = r.1 (escape hK j t)) {k : Geometry.Vec d} (hk : IsNull k) :
+    k ⬝ᵥ (Rhat f 0 *ᵥ k) = ((d : ℝ)-2) * (-2 * r.d1.1 0) * strength K j * k 0 ^ 2 := by
+  let p : Profile := ⟨escape hK j,smooth_escape hK j⟩
+  have zero : p.1 0 = 0 := escape_zero hK j
+  have rest : p.d1.1 0 = 0 := escape_rest hK j
+  have second : deriv p.d1.1 0 = 2 * strength K j := escape_second hK j
+  have rate : f.d1.1 = fun t => r.d1.1 (p.1 t) * p.d1.1 t := by
+    change deriv f.1 = _
+    rw [funext law]
+    exact funext fun t => ((r.differentiable _).hasDerivAt.comp t
+      (p.differentiable t).hasDerivAt).deriv
+  have acc : f.d1.d1.1 0 = r.d1.1 0 * (2 * strength K j) := by
+    change deriv f.d1.1 0 = _
+    rw [rate]
+    have h := (((r.d1.differentiable _).hasDerivAt.comp (0 : ℝ)
+      (p.differentiable 0).hasDerivAt).mul (p.d1.differentiable 0).hasDerivAt).deriv
+    simp only [Function.comp_def,rest,mul_zero,zero_add,second,zero] at h
+    exact h
+  rw [null_Rhat _ _ hk,Pi.zero_apply,acc,rate,law,escape_zero,base]
+  simp only [rest,mul_zero,Real.exp_zero]
+  ring
+
+#print axioms response_focusing
+
+end Focusing
 
 end
 end Unification.RegistrationCore.PhaseOrbit
