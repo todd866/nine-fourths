@@ -3163,6 +3163,143 @@ theorem shared_finite_gap (ω : RootNineFourths.ExternalOmegaNineFourths) :
 #print axioms finite_gap
 #print axioms shared_finite_gap
 
+/-- The equilibrium temperature at the arithmetic midpoint mass gives
+the exact energy difference of two Schwarzschild endpoints. This is
+a finite difference identity, without a dynamical equilibrium assumption. -/
+def intervalHeat (pc : PhysicalConstants) (a b : ℝ) :=
+  pc.kB * hawkingTemp pc ((a+b)/2) * jacobsonEta pc *
+    (horizonArea pc b - horizonArea pc a)
+
+theorem interval_energy (pc : PhysicalConstants) {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    intervalHeat pc a b = massEnergy pc b - massEnergy pc a := by
+  rw [intervalHeat,hawkingTemp,jacobsonEta,horizonArea_eq,horizonArea_eq,massEnergy,massEnergy]
+  field_simp [pc.hc.ne',pc.hG.ne',pc.hħ.ne',pc.hkB.ne',Real.pi_pos.ne']
+  ring
+
+def pathHeat (pc : PhysicalConstants) (m : ℕ → ℝ) (n : ℕ) :=
+  ∑ i ∈ Finset.range n, intervalHeat pc (m i) (m (i+1))
+
+theorem path_energy (pc : PhysicalConstants) (m : ℕ → ℝ) (pos : ∀ i, 0 < m i) (n : ℕ) :
+    pathHeat pc m n = massEnergy pc (m n) - massEnergy pc (m 0) := by
+  unfold pathHeat
+  simp_rw [interval_energy pc (pos _) (pos _)]
+  exact Finset.sum_range_sub (fun i => massEnergy pc (m i)) n
+
+/-- An area path with one bit of horizon entropy per registration. -/
+def bitMass (pc : PhysicalConstants) (M : ℝ) (i : ℕ) :=
+  M * Real.sqrt (1 + i * Real.log 2 / (jacobsonEta pc * horizonArea pc M))
+
+theorem bit_positive (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M) (i : ℕ) :
+    0 < bitMass pc M i := by
+  have := jacobsonEta_pos pc
+  have := horizonArea_pos pc hm
+  have := Real.log_pos one_lt_two
+  unfold bitMass
+  positivity
+
+theorem bit_area (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M) (i : ℕ) :
+    jacobsonEta pc * (horizonArea pc (bitMass pc M i) - horizonArea pc M) =
+      i * Real.log 2 := by
+  have eta := jacobsonEta_pos pc
+  have area := horizonArea_pos pc hm
+  have log := Real.log_pos one_lt_two
+  have scale (t : ℝ) : horizonArea pc (M*t) = horizonArea pc M * t^2 := by
+    rw [horizonArea_eq,horizonArea_eq]
+    ring
+  rw [bitMass,scale,Real.sq_sqrt (by positivity)]
+  field_simp
+  ring
+
+theorem bit_interval (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M) (i : ℕ) :
+    let a := bitMass pc M i
+    let b := bitMass pc M (i+1)
+    intervalHeat pc a b = pc.kB * hawkingTemp pc ((a+b)/2) * Real.log 2 := by
+  intro a b
+  rw [intervalHeat,mul_assoc]
+  congr 1
+  have h := bit_area pc hm (i+1)
+  rw [Nat.cast_succ] at h
+  unfold a b
+  linear_combination h - bit_area pc hm i
+
+/-- At fixed area endpoints the total deposit is independent of the
+intermediate partition. Compare with Q priced at the initial bath. -/
+theorem path_ratio (P : SpinePremises)
+    (bath : hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath)
+    (m : ℕ → ℝ) (pos : ∀ i, 0 < m i) (n : ℕ) (start : m 0 = P.M_bh)
+    (area : horizonArea P.pc (m n) - horizonArea P.pc P.M_bh =
+      P.horMeasurer.deltaA P.horNull) :
+    (m n + P.M_bh) * pathHeat P.pc m n =
+      2 * P.M_bh * P.horMeasurer.deltaQ P.horNull := by
+  rw [path_energy P.pc m pos,start,massEnergy,massEnergy]
+  rw [measured_ratio P bath,horizonArea_eq,horizonArea_eq,massEnergy] at area
+  field_simp [P.pc.hc.ne',P.pc.hG.ne',P.hM_bh.ne',Real.pi_pos.ne'] at area
+  nlinarith
+
+
+theorem path_limit (P : SpinePremises)
+    (bath : hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath)
+    (large : 492 * horizonArea P.pc P.M_bh < P.horMeasurer.deltaA P.horNull)
+    (m : ℕ → ℝ) (pos : ∀ i, 0 < m i) (n : ℕ) (start : m 0 = P.M_bh)
+    (area : horizonArea P.pc (m n) - horizonArea P.pc P.M_bh =
+      P.horMeasurer.deltaA P.horNull) :
+    22 * P.M_bh < m n ∧
+      23 * pathHeat P.pc m n < 2 * P.horMeasurer.deltaQ P.horNull := by
+  have eq := path_ratio P bath m pos n start area
+  have final : 22 * P.M_bh < m n := by
+    rw [← area,horizonArea_eq,horizonArea_eq] at large
+    field_simp [P.pc.hc,P.pc.hG,Real.pi_pos] at large
+    nlinarith [pos n,P.hM_bh]
+  have pay : 0 < pathHeat P.pc m n := by
+    rw [path_energy P.pc m pos,start,massEnergy,massEnergy,sub_pos]
+    exact mul_lt_mul_of_pos_right (by linarith [P.hM_bh]) (pow_pos P.pc.hc _)
+  refine ⟨final,lt_of_mul_lt_mul_left ?_ P.hM_bh.le⟩
+  nlinarith [mul_lt_mul_of_pos_right final pay]
+
+theorem bit_endpoint (P : SpinePremises)
+    (cost : price P.horMeasurer * P.flowChannels = P.horMeasurer.deltaQ P.horNull) :
+    horizonArea P.pc (bitMass P.pc P.M_bh P.flowChannels) - horizonArea P.pc P.M_bh =
+      P.horMeasurer.deltaA P.horNull := by
+  apply mul_left_cancel₀ (jacobsonEta_pos P.pc).ne'
+  rw [bit_area P.pc P.hM_bh,← P.hHorEta]
+  rw [price,bath_kT,P.horBalanced _ P.hHorNull] at cost
+  apply mul_left_cancel₀ (temperature_pos P.horMeasurer).ne'
+  linear_combination cost
+
+/-- The area target is attainable by a sequence with exactly one bit
+per step. If the original fixed-bath heat is supplied, over 21/23 of
+it remains outside the final Schwarzschild mass. -/
+theorem shared_path (ω : RootNineFourths.ExternalOmegaNineFourths) :
+    let P := sharedMinimum ω
+    let m := bitMass P.pc P.M_bh
+    let n := P.flowChannels
+    m 0 = P.M_bh ∧ (∀ i, 0 < m i) ∧
+      (∀ i, intervalHeat P.pc (m i) (m (i+1)) =
+        P.pc.kB * hawkingTemp P.pc ((m i + m (i+1))/2) * Real.log 2) ∧
+      horizonArea P.pc (m n) - horizonArea P.pc P.M_bh = P.horMeasurer.deltaA P.horNull ∧
+      22 * P.M_bh < m n ∧
+      21 / 23 * P.stepRun.totalHeat < P.stepRun.totalHeat - pathHeat P.pc m n := by
+  intro P m n
+  obtain ⟨_,_,_,_,bath,_,paid,_⟩ := shared_minimum_spec ω
+  have cost : price P.horMeasurer * P.flowChannels = P.horMeasurer.deltaQ P.horNull :=
+    (cycle_price P.horMeasurer P.flowChannels).symm.trans paid
+  have start : m 0 = P.M_bh := by simp [m,bitMass]
+  have pos : ∀ i, 0 < m i := bit_positive P.pc P.hM_bh
+  have area := bit_endpoint P cost
+  obtain ⟨final,limit⟩ := path_limit P bath (shared_finite_gap ω).2.1 m pos n start area
+  refine ⟨start,pos,bit_interval P.pc P.hM_bh,area,final,?_⟩
+  rw [← show P.stepRun.totalHeat = P.horMeasurer.deltaQ P.horNull from paid] at limit
+  linarith only [limit]
+
+#print axioms interval_energy
+#print axioms path_energy
+#print axioms bit_area
+#print axioms bit_interval
+#print axioms path_ratio
+#print axioms path_limit
+#print axioms bit_endpoint
+#print axioms shared_path
+
 end Deposit
 
 end Matched
