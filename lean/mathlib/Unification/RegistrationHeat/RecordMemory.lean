@@ -548,5 +548,162 @@ theorem scheduled_pencil (P : HorizonPencil.PencilRecord) (h : PencilBudget P)
 
 end Reservoir
 
+section Reuse
+
+variable (p : ℕ) (S : Finset M)
+
+/-- A local history together with the original reservoir seed. -/
+abbrev Seeded (n : ℕ) (r : R) :=
+  {xs // Path H p n xs r} × ↥S
+
+def advance {n : ℕ} (z : R × L) (hz : 0 < (H.joint (p+n)).prob z)
+    (x : Seeded H p S n z.1) : Seeded H p S (n+1) (H.absorb (p+n) z) :=
+  (⟨z :: x.1.val,.step z x.1.property hz⟩,x.2)
+
+instance [Fintype M] (n : ℕ) (r : R) : Finite (Seeded H p S n r) := by
+  induction n generalizing r with
+  | zero =>
+    apply Finite.of_injective (fun x : Seeded H p S 0 r => x.2)
+    rintro ⟨⟨xs,hx⟩,a⟩ ⟨⟨ys,hy⟩,b⟩ eq
+    cases hx
+    cases hy
+    exact Prod.ext rfl eq
+  | succ n ih =>
+    let I := (z : Fibre H (p+n) r) × Seeded H p S n z.val.1
+    let tail : I → Seeded H p S (n+1) r := fun i => (⟨i.1.val :: i.2.1.val, by
+      exact Eq.mp (congrArg (Path H p (n+1) (i.1.val :: i.2.1.val)) i.1.property.2)
+        (Path.step _ i.2.1.property i.1.property.1)⟩,i.2.2)
+    apply Finite.of_surjective tail
+    rintro ⟨⟨xs,hx⟩,a⟩
+    cases hx with
+    | step z past pos => exact ⟨⟨⟨z,pos,rfl⟩,⟨_,past⟩,a⟩,rfl⟩
+
+/-- Only the current record, new label and carried reservoir enter the
+gate. The function c describes the resulting reservoir state on each
+path and is not supplied as an input to the permutation. -/
+def Reuse (d : ℕ) :=
+  ∃ c : ∀ n r, Seeded H p S n r → M,
+    (∀ r x, c 0 r x = x.2.val) ∧
+    ∀ n < d, ∃ V : Equiv.Perm ((R × L) × M),
+      ∀ z (hz : 0 < (H.joint (p+n)).prob z) (x : Seeded H p S n z.1),
+        V (z,c n z.1 x) = ((H.absorb (p+n) z,H.slot),
+          c (n+1) _ (advance H p S z hz x))
+
+theorem reuse_iff [Fintype M] (d : ℕ) :
+    Reuse H p S d ↔ ∀ n ≤ d, ∀ r, Nat.card (Seeded H p S n r) ≤ Nat.card M := by
+  classical
+  constructor
+  · rintro ⟨c,start,run⟩ n hn r
+    apply Nat.card_le_card_of_injective (c n r)
+    induction n generalizing r with
+    | zero =>
+      rintro ⟨⟨xs,hx⟩,a⟩ ⟨⟨ys,hy⟩,b⟩ eq
+      rw [start,start] at eq
+      cases hx
+      cases hy
+      exact Prod.ext rfl (Subtype.ext eq)
+    | succ n ih =>
+      obtain ⟨V,ok⟩ := run n hn
+      have back (t : R) (x : Seeded H p S (n+1) t) :
+          ∃ (z : R × L) (y : Seeded H p S n z.1),
+            x.1.val = z :: y.1.val ∧ x.2 = y.2 ∧
+            V (z,c n z.1 y) = ((t,H.slot),c (n+1) t x) := by
+        rcases x with ⟨⟨xs,hx⟩,a⟩
+        cases hx with
+        | step z px hz => exact ⟨z,(⟨_,px⟩,a),rfl,rfl,ok z hz _⟩
+      intro x y eq
+      obtain ⟨z,i,hx,ax,vx⟩ := back _ x
+      obtain ⟨w,j,hy,ay,vy⟩ := back _ y
+      rw [eq] at vx
+      have same := V.injective (vx.trans vy.symm)
+      have zw := congrArg Prod.fst same
+      change z = w at zw
+      subst w
+      have ij : i = j := ih (Nat.le_of_succ_le hn) z.1 (congrArg Prod.snd same)
+      subst j
+      exact Prod.ext (Subtype.ext (hx.trans hy.symm)) (ax.trans ay.symm)
+  · intro room
+    have encode (n : ℕ) (r : R) (hn : n ≤ d) :
+        Nonempty (Seeded H p S n r ↪ M) := by
+      let := Fintype.ofFinite (Seeded H p S n r)
+      exact Function.Embedding.nonempty_of_card_le (by simpa only [Nat.card_eq_fintype_card] using room n hn r)
+    let c := fun n r (x : Seeded H p S n r) =>
+      if h : n ≠ 0 ∧ n ≤ d then (Classical.choice (encode n r h.2)) x else x.2.val
+    have inj (n : ℕ) (hn : n ≤ d) (r : R) : Function.Injective (c n r) := by
+      by_cases h : n = 0
+      · subst n
+        rintro ⟨⟨xs,hx⟩,a⟩ ⟨⟨ys,hy⟩,b⟩ eq
+        cases hx
+        cases hy
+        exact Prod.ext rfl (Subtype.ext (by simpa [c] using eq))
+      · simpa only [c,dite_eq_left (And.intro h hn)] using
+          (Classical.choice (encode n r hn)).injective
+    refine ⟨c,by simp [c],?_⟩
+    intro n hn
+    let I := (z : {z // 0 < (H.joint (p+n)).prob z}) × Seeded H p S n z.val.1
+    let src := fun i : I => (i.1.val,c n _ i.2)
+    let dst := fun i : I => ((H.absorb (p+n) i.1.val,H.slot),
+      c (n+1) _ (advance H p S _ i.1.property i.2))
+    have hi : Function.Injective src := by
+      rintro ⟨z,x⟩ ⟨w,y⟩ eq
+      have zw : z = w := Subtype.ext (congrArg Prod.fst eq)
+      subst w
+      rw [show x = y from inj n hn.le _ (congrArg Prod.snd eq)]
+    have ho : Function.Injective dst := by
+      rintro ⟨z,x⟩ ⟨w,y⟩ eq
+      have out : H.absorb (p+n) z.val = H.absorb (p+n) w.val :=
+        congrArg (fun t => t.1.1) eq
+      have recover (r : R) (e : H.absorb (p+n) z.val = r) :
+          ∃ a : Seeded H p S (n+1) r, a.1.val = z.val :: x.1.val ∧
+          c (n+1) r a = c (n+1) _ (advance H p S _ z.property x) := by
+        subst r
+        exact ⟨_,rfl,rfl⟩
+      obtain ⟨a,ha,ca⟩ := recover _ out
+      have ax := inj (n+1) hn _ (ca.trans (congrArg Prod.snd eq))
+      have zw : z = w := Subtype.ext (List.cons.inj
+        (ha.symm.trans (congrArg (fun t => t.1.val) ax))).1
+      subst w
+      have xy := inj (n+1) hn _ (congrArg Prod.snd eq)
+      have tails := (List.cons.inj (congrArg (fun t => t.1.val) xy)).2
+      have seed := congrArg Prod.snd xy
+      rw [show x = y from Prod.ext (Subtype.ext tails) seed]
+    obtain ⟨V,ok⟩ := Equiv.Perm.exists_extending_pair src dst hi ho
+    exact ⟨V,fun z hz x => ok ⟨⟨z,hz⟩,x⟩⟩
+
+#print axioms reuse_iff
+
+/-- With every seed allowed, carrying the reservoir through all steps
+has exactly the same feasibility criterion as decoding the past. -/
+theorem reuse_full (B : Type) [Fintype B] [Nonempty B] (d : ℕ) :
+    Reuse H p (Finset.univ : Finset B) d ↔ Decodes H p (p+d) := by
+  classical
+  rw [reuse_iff,decodes_iff_unique,Nat.add_sub_cancel_left]
+  constructor
+  · intro room r xs ys hx hy
+    let T := {zs // Path H p d zs r}
+    let b := Classical.arbitrary B
+    have : Finite T := Finite.of_injective
+      (fun x : T => ((x,⟨b,Finset.mem_univ _⟩) : Seeded H p Finset.univ d r))
+      (fun _ _ h => congrArg Prod.fst h)
+    let := Fintype.ofFinite T
+    have bound : Fintype.card T * Fintype.card B ≤ 1 * Fintype.card B := by
+      simpa only [Seeded,Fintype.card_prod,Nat.card_eq_fintype_card,Fintype.card_coe,
+        Finset.card_univ,one_mul,T] using room d le_rfl r
+    have sub := Fintype.card_le_one_iff_subsingleton.mp
+      (Nat.le_of_mul_le_mul_right bound (Fintype.card_pos (α := B)))
+    exact congrArg Subtype.val (sub.allEq ⟨xs,hx⟩ ⟨ys,hy⟩)
+  · intro unique n hn r
+    have earlier : UniquePast H p n := by
+      induction d,hn using Nat.le_induction with
+      | base => exact unique
+      | succ m le ih => exact ih ((past_step H p m).mp unique).1
+    apply Nat.card_le_card_of_injective (fun x : Seeded H p (Finset.univ : Finset B) n r => x.2.val)
+    intro x y eq
+    exact Prod.ext (Subtype.ext (earlier _ _ _ x.1.property y.1.property)) (Subtype.ext eq)
+
+#print axioms reuse_full
+
+end Reuse
+
 end
 end Unification.RegistrationCore.RecordRecovery
