@@ -1,6 +1,4 @@
-import Unification.SpineWitness
-import Unification.SpineEmergentTime
-import Unification.AreaFromCut
+import SpineCompact
 import Unification.NearThreshold
 import Unification.RegistrationHeat.MergingHorizon
 import Unification.RegistrationHeat.QuantumClausius
@@ -10,26 +8,19 @@ import Unification.RegistrationHeat.QuantumBound
 import Unification.WriteResetCycle
 
 /-!
-# What the spine's cut and registrar require at a fixed horizon
+# Consequences of the compact spine constructor
 
-From `lean/mathlib` run `lake env lean ../../checks/SpineCutBudget.lean`.
+From lean/mathlib with dependencies built, use a temporary import directory.
 
-Hold the channel count n, measurer H and null vector k fixed. The spine asks
-for a reversible interaction on two finite registers, initial product data
-and a finite registrar. Three inequalities link them. The marginal description
-discards at least n bits of correlation. The registrar erases at least as many
-bits as the description discards. Its heat must fit under δQ(k).
-
-The entire block has a witness iff n kT log 2 ≤ δQ(k). Necessity holds for
-every implementation. Sufficiency uses the existing shear on a uniform source
-and one cell reused for n quasistatic erasures. At equality every implementation
-saturates every inequality. Under balance the test is also an area bound.
-
-`complete` supplies 14 fields of `SpinePremises` from one inequality, leaving
-89 inputs including that inequality. This preserves existence for fixed
-remaining data. It can replace the original microscopic interaction and run.
-The inequalities do not require the registrar to receive the actual output
-of the shear, or identify its heat with an independently measured flux.
+```sh
+lake env bash -eu -c '
+  out=$(mktemp -d)
+  trap "unlink $out/SpineCompact.olean && rmdir $out" EXIT
+  export LEAN_PATH="$out:$LEAN_PATH"
+  lean --root=../../checks -o "$out/SpineCompact.olean" ../../checks/SpineCompact.lean
+  lean ../../checks/SpineCutBudget.lean
+'
+```
 
 The spine places no normalization on k. A positive rescaling t multiplies
 both flux and area by t² at fixed pencil weight. For n > 0, allowing that
@@ -48,101 +39,6 @@ open Unification.StosszahlFromErasure Unification.ErasureIntoGeometry
 noncomputable section
 
 variable {d : ℕ} (H : Measurer d) {k : Fin d → ℝ} {n : ℕ}
-
-private def price := H.bath.kT * Real.log 2
-
-private theorem price_pos : 0 < price H :=
-  mul_pos H.bath.kT_pos (Real.log_pos one_lt_two)
-
-private theorem cycle_price (n : ℕ) :
-    (cycleRun H.bath n).totalHeat = price H * n := by
-  refine (RecordPrice.ofSteadyRegistrar_spec (cycleRegistrar H.bath n)).1.trans ?_
-  change (∑ _ : Fin (SteadyRegistrar.resets (SteadyRegistrar.cycle () n)), price H) = _
-  simp [SteadyRegistrar.resets_cycle, mul_comm]
-
--- Existentially quantify just the cut and run. The horizon, vector and
--- number of flow channels are held fixed.
-private def Fits (k : Fin d → ℝ) (n : ℕ) : Prop :=
-  ∃ (A B Cell : Type) (_ : Fintype A) (_ : Fintype B)
-    (_ : DecidableEq Cell) (_ : Fintype Cell)
-    (T : (A × B) ≃ (A × B)) (p : Landauer.ProbDist A) (q : Landauer.ProbDist B)
-    (R : RecordPrice.FiniteRegistrarRun Cell H.bath),
-    (n : ℝ) ≤ coarseEntropyIncreaseBits T p q ∧
-    mutualInfoBits ((p.prod q).mapEquiv T) ≤ R.erasedBits ∧ R.totalHeat ≤ H.deltaQ k
-
-private theorem fixed :
-    Fits H k n ↔ price H * n ≤ H.deltaQ k := by
-  constructor
-  · rintro ⟨A, B, C, fa, fb, dec, fc, T, p, q, R, discard, erase, exportHeat⟩
-    exact (mul_le_mul_of_nonneg_left discard (price_pos H).le).trans
-      ((registrar_discarded_correlation_heat_ge T p q R erase).2.trans exportHeat)
-  · intro funds
-    exact ⟨Fin (2 ^ n), Fin (2 ^ n), Unit, inferInstance, inferInstance, inferInstance,
-      inferInstance, shear (Fin (2 ^ n)), Landauer.ProbDist.uniform,
-      Landauer.ProbDist.pointMass 0, cycleRun H.bath n, (copy_coarseEntropyIncreaseBits n).ge,
-      (copy_mutualInfoBits n).le.trans (cycleRun_erasedBits H.bath n).ge,
-      (cycle_price H n).le.trans funds⟩
-
-private theorem area_iff (bal : LedgerBalances H) (hk : IsNull k) :
-    Fits H k n ↔ 4 * Real.log 2 * measurerPlanckArea H * n ≤ H.deltaA k := by
-  rw [fixed]
-  refine ⟨area_ge_of_balanced_ledger_heat H bal hk, fun h => ?_⟩
-  rw [← log_two_div_eta_eq_four_log_two_planckArea, div_mul_eq_mul_div,
-    div_le_iff₀ H.η_pos] at h
-  rw [price, bath_kT, bal k hk]
-  linarith only [mul_le_mul_of_nonneg_left h (temperature_pos H).le]
-
-private theorem existing (P : SpinePremises) :
-    Fits P.horMeasurer P.horNull P.flowChannels :=
-  ⟨P.MargA, P.MargB, P.HorCell, inferInstance, inferInstance, inferInstance, inferInstance,
-    P.marginalStep, P.pA, P.pB, P.stepRun, P.hDiscard, P.hErase, P.hExport⟩
-
--- Fill the named arguments of the original constructor. Lean abstracts
--- over every remaining input, so there is no duplicate premises schema.
-private def complete (hk : IsNull k) (funds : price H * n ≤ H.deltaQ k) :=
-  @SpinePremises.mk
-    (flowChannels := n)
-    (MargA := Fin (2 ^ n)) (instFintypeMargA := inferInstance)
-    (MargB := Fin (2 ^ n)) (instFintypeMargB := inferInstance)
-    (HorCell := Unit) (instDecEqHorCell := inferInstance) (instFintypeHorCell := inferInstance)
-    (marginalStep := shear (Fin (2 ^ n)))
-    (pA := Landauer.ProbDist.uniform)
-    (pB := Landauer.ProbDist.pointMass 0)
-    (hDiscard := (copy_coarseEntropyIncreaseBits n).ge)
-    (horDim := d) (horMeasurer := H) (horNull := k) (hHorNull := hk)
-    (stepRun := cycleRun H.bath n)
-    (hErase := (copy_mutualInfoBits n).le.trans (cycleRun_erasedBits H.bath n).ge)
-    (hExport := (cycle_price H n).le.trans funds)
-
--- Exercise the reduced constructor on the retained fields of an arbitrary
--- model, with the budget proved from that model. This also checks the
--- full list of arguments that remain after specialization.
-private def repack (P : SpinePremises) : SpinePremises :=
-  @complete P.horDim P.horMeasurer P.horNull P.flowChannels P.hHorNull ((fixed _).mp (existing P))
-    P.pc P.M_bh P.hM_bh P.spatialDim P.hSpatialDim P.Spacetime P.spacetimeRegion P.measurerField
-    P.ledgersBalance P.weakField P.orbL P.hOrbL P.orbMass P.hOrbMass P.orbDelta0 P.hOrbDelta0
-    P.orbDeltaV P.hOrbDeltaV P.orbEps P.hOrbEps P.orbDt P.hOrbDt P.maintainsOrbit P.cascadeBath
-    P.cascade P.selfSimilar P.hRe_gt P.flowRec P.horBalanced P.hHorEta P.flrw P.flrwBalance
-    P.cosmicWebMeasure P.instCosmicWebProb P.cosmicWebNeg P.cosmicWebSing P.gwM1 P.hGwM1Lo
-    P.hGwM1Hi P.gwM2 P.hGwM2Lo P.hGwM2Hi P.gwMf P.hGwMfLo P.gwChi1 P.hGwChi1Lo P.hGwChi1Hi
-    P.gwChi2 P.hGwChi2Lo P.hGwChi2Hi P.gwChif P.hGwChifLo P.hGwChifHi P.gw250114M P.hGw250114M
-    P.bellS P.hBellS P.opticalClockV P.hOpticalClockV P.torsionK3 P.hTorsionK3 P.torsionEps
-    P.hTorsionEps P.torsionF P.hTorsionFitLo P.hTorsionFitHi P.landauerBath P.landauerProc
-    P.landauerBlank P.hLandauerInit P.hLandauerFinal P.hLandauerCeil P.szilardBath P.szilardProc
-    P.hSzilardJoint P.hSzilardCeil P.MalamentM₁ P.instTopM₁ P.MalamentM₂ P.instTopM₂ P.malament
-    P.hMalamentDist P.omegaLower
-
-private theorem repacked_spine (P : SpinePremises) :
-    let Q := repack P
-    Q.horMeasurer.deltaA Q.horNull = P.horMeasurer.deltaA P.horNull ∧
-    Q.flowChannels = P.flowChannels ∧
-    coarseEntropyIncreaseBits Q.marginalStep Q.pA Q.pB = P.flowChannels ∧
-    Q.stepRun.totalHeat = price P.horMeasurer * P.flowChannels ∧
-    ((BulkClause Q ∧ FixedSectorClause ∧ MobileSectorClause ∧ RecordsClause ∧
-      EmergentSpacetimeClause Q ∧ ObservationMatchClause Q ∧ PerPulseLawsClause) ∧
-      RegistrationCore.Schwarzschild.EmergentTimeClause) :=
-  ⟨rfl, rfl, copy_coarseEntropyIncreaseBits _, cycle_price _ _,
-    emergent_spacetime_with_time (repack P)⟩
 
 -- At the minimum heat budget every inequality in the original chain
 -- is tight, even if the construction differs from the canonical one.
@@ -4205,11 +4101,6 @@ end TurnLink
 
 end Reuse
 
-#print axioms fixed
-#print axioms area_iff
-#print axioms complete
-#print axioms existing
-#print axioms repacked_spine
 #print axioms tight
 #print axioms on_ray
 #print axioms too_small
