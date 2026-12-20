@@ -146,6 +146,15 @@ The decoder knows the prefix length. The source retains the
 schedule. This construction assumes ideal angular readings and
 does not supply a mechanism for detecting the reports.
 
+Finally replace the schedule by a reversible pair of phases.
+Each step sends (x,y) to (y,6y−x) modulo 2π. Reading their
+signs supplies the previous and current reports. Every history
+of the coupled receiver is reproduced for suitable initial
+phases. These preparations tolerate measurement error below
+π/6 on each sample. Arbitrarily small changes to the starting
+phases can still change a later bit. The infinite information
+is supplied by preparation, and the step rule is postulated.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -5133,6 +5142,250 @@ variable {R : Type} (a : ℝ) (θ : Real.Angle) (run : runsByCount a)
     rwa [run,run,hz,hw] at state) same
   exact h.symm.trans (eq.trans g))
 end
+
+/-! ### Generating the reports with a pair of phases
+
+The earlier whole advances a supplied sequence. Replace it
+by two angles x,y with the fixed update (y,6y−x) modulo 2π.
+Exchange the two coordinates to reverse the dynamics. Read the
+side of zero in the principal representative of each angle.
+
+The test is whether *every* two-sided report history arises.
+We use the desired history only to find initial conditions.
+It never enters the update. A step is still discrete. This
+does not derive a continuous force law or physical clock.
+-/
+
+private abbrev Driver := Real.Angle × Real.Angle
+
+private def driver : ReversibleWhole Driver :=
+  ⟨{ toFun := fun p => (p.2,6 • p.2 - p.1)
+     invFun := fun p => (6 • p.1 - p.2,p.1)
+     left_inv := by rintro ⟨x,y⟩; simp
+     right_inv := by rintro ⟨x,y⟩; simp }⟩
+
+private def readSide (x : Real.Angle) : Bool := decide (0 < x.toReal)
+
+-- Find representatives in the central half of the circle.
+-- The two neighbours determine a correction of at most π/6
+-- to the nominal value ±π/3. The interval is closed under the
+-- correction and the map is monotone in all its inputs.
+private def turnSign (b : Bool) : ℝ := if b then 2*Real.pi else -(2*Real.pi)
+private def represents (w : ℤ → Bool) (x : ℤ → ℝ) : Prop :=
+  ∀ i, x i ∈ Set.Icc (-Real.pi/2) (Real.pi/2) ∧
+    6*x i = x (i-1) + x (i+1) + turnSign (w i)
+
+#guard_msgs (drop info) in
+#check (show ∀ w, ∃ x, represents w x from by
+  intro w
+  have : Fact (-Real.pi/2 ≤ Real.pi/2) := ⟨by linarith [Real.pi_pos]⟩
+  let I := Set.Icc (-Real.pi/2) (Real.pi/2)
+  let F : (ℤ → ↥I) →o (ℤ → ↥I) :=
+    { toFun := fun x i => ⟨((x (i-1)).val + (x (i+1)).val + turnSign (w i))/6,by
+        have h := (x (i-1)).property
+        have g := (x (i+1)).property
+        unfold turnSign
+        split <;> constructor <;> linarith [h.1,h.2,g.1,g.2,Real.pi_pos]⟩
+      monotone' := by
+        intro x y le i
+        have l : (x (i-1)).val ≤ (y (i-1)).val := le (i-1)
+        have r : (x (i+1)).val ≤ (y (i+1)).val := le (i+1)
+        change ((x (i-1)).val + (x (i+1)).val + turnSign (w i))/6 ≤
+          ((y (i-1)).val + (y (i+1)).val + turnSign (w i))/6
+        linarith }
+  refine ⟨fun i => (F.lfp i).val,?_⟩
+  intro i
+  refine ⟨(F.lfp i).property,?_⟩
+  have h := congrArg Subtype.val (congrFun F.map_lfp i)
+  change ((F.lfp (i-1)).val + (F.lfp (i+1)).val + turnSign (w i))/6 = (F.lfp i).val at h
+  linarith)
+
+private def driveAt (x : ℤ → ℝ) (i : ℤ) : Driver := (↑(x (i-1)),↑(x i))
+
+private def plays (w : ℤ → Bool) (x : ℤ → ℝ) : Prop :=
+  ∀ i, driver.T (driveAt x i) = driveAt x (i+1) ∧
+    readSide (driveAt x i).1 = w (i-1) ∧ readSide (driveAt x i).2 = w i
+
+-- A perturbation to the measured angle smaller than π/6
+-- cannot change the reported bit on this orbit. This does
+-- not allow perturbing the state before subsequent iterations.
+#guard_msgs (drop info) in
+#check (show ∀ w x, represents w x → plays w x ∧
+    ∀ i (e : ℝ), |e| < Real.pi/6 → readSide ↑(x i + e) = w i from by
+  intro w x code
+  have read (i : ℤ) (e : ℝ) (he : |e| < Real.pi/6) : readSide ↑(x i + e) = w i := by
+    obtain ⟨hl,hu⟩ := (code i).1
+    obtain ⟨el,eu⟩ := abs_lt.mp he
+    have repr : (↑(x i + e) : Real.Angle).toReal = x i + e :=
+      Real.Angle.toReal_coe_eq_self_iff.mpr (by constructor <;> linarith [Real.pi_pos])
+    have eq := (code i).2
+    obtain ⟨l,r⟩ := (code (i-1)).1
+    obtain ⟨l',r'⟩ := (code (i+1)).1
+    rw [readSide,repr]
+    cases h : w i <;> simp [h,turnSign] at eq ⊢ <;> linarith
+  have see (i : ℤ) : readSide ↑(x i) = w i := by
+    simpa using read i 0 (by rw [abs_zero]; positivity)
+  refine ⟨fun i => ⟨?_,see _,see _⟩,read⟩
+  have wraps : (↑(turnSign (w i)) : Real.Angle) = 0 := by
+    cases w i <;> simp [turnSign,Real.Angle.coe_two_pi]
+  change ((↑(x i) : Real.Angle),6 • (↑(x i) : Real.Angle) - ↑(x (i-1))) = _
+  unfold driveAt
+  have eq : (6:ℕ) * (x i) - x (i-1) = x (i+1) + turnSign (w i) := by
+    push_cast
+    linarith [(code i).2]
+  rw [add_sub_cancel_right,← Real.Angle.natCast_mul_eq_nsmul,← Real.Angle.coe_sub,eq,
+    Real.Angle.coe_add,wraps,add_zero])
+
+-- The sequence below is an observation of the orbit. No
+-- sequence occurs in the state type of the coupled dynamics.
+private def turnMap : Equiv.Perm Driver := driver.T
+private def heard (p : Driver) (i : ℤ) := readSide ((turnMap ^ i) p).2
+
+#guard_msgs (drop info) in
+#check (show ∀ w x, plays w x → heard (driveAt x 0) = w from by
+  intro w x h
+  have adv (i : ℤ) : turnMap ^ (i+1) = turnMap * turnMap ^ i := by
+    rw [add_comm,zpow_add,zpow_one]
+  have orbit (i : ℤ) : (turnMap ^ i) (driveAt x 0) = driveAt x i := by
+    induction i using Int.induction_on with
+    | zero => rfl
+    | succ n ih =>
+      rw [adv,Equiv.Perm.mul_apply,ih]
+      exact (h n).1
+    | pred n ih =>
+      apply turnMap.injective
+      have e := (h (-(n:ℤ)-1)).1
+      rw [sub_add_cancel] at e
+      rw [← Equiv.Perm.mul_apply,← adv,sub_add_cancel,ih]
+      exact e.symm
+  funext i
+  rw [heard,orbit]
+  exact (h i).2.2)
+
+private def driven {R : Type} (a : ℝ) (u : Control R) :
+    ReversibleWhole (Driver × Real.Angle × R) :=
+  ⟨Equiv.prodShear turnMap fun p =>
+    let b := readSide p.1
+    let c := readSide p.2
+    let δ : Real.Angle := if b = c then 0 else if b then -↑(Real.pi*a^2) else ↑(Real.pi*a)
+    Equiv.prodShear (Equiv.addRight δ) fun θ => u (b,θ) c⟩
+
+private def recordView {R : Type} (z : Driver × Real.Angle × R) : Reports × R :=
+  ((heard z.1,z.2.1),z.2.2)
+
+-- A decoder can compare the two descriptions at every step.
+-- Surjectivity means that restricting to this autonomous driver
+-- leaves none of the earlier histories out.
+section
+variable {R : Type} (onto : Function.Surjective heard)
+
+#guard_msgs (drop info) in
+#check (show Function.Surjective (recordView (R := R)) ∧ ∀ (a : ℝ) (u : Control R) n z,
+    recordView ((driven a u).T^[n] z) = (recorder a u).T^[n] (recordView z) from by
+  constructor
+  · rintro ⟨⟨w,θ⟩,m⟩
+    obtain ⟨p,rfl⟩ := onto w
+    exact ⟨(p,θ,m),rfl⟩
+  intro a u n z
+  have step (y : Driver × Real.Angle × R) :
+      recordView ((driven a u).T y) = (recorder a u).T (recordView y) := by
+    rcases y with ⟨p,θ,m⟩
+    have shift : heard (turnMap p) = inflow (heard p) := by
+      funext i
+      change readSide ((turnMap ^ i) (turnMap p)).2 = readSide ((turnMap ^ (i+1)) p).2
+      rw [zpow_add_one,Equiv.Perm.mul_apply]
+    have before : heard p (-1) = readSide p.1 := by rw [heard,zpow_neg_one]; rfl
+    have now : heard p 0 = readSide p.2 := rfl
+    change ((heard (turnMap p),_),_) =
+      ((inflow (heard p),θ + reportTurn a (heard p)),u (heard p (-1),θ) (heard p 0) m)
+    rw [reportTurn,before,now,shift]
+    rfl
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',step,ih,Function.iterate_succ_apply'])
+end
+
+/-! ### Reading accuracy and preparation accuracy
+
+There is no uniform tolerance for the initial phases. If two
+desired words agree before report N, their prepared starting
+phases differ by at most π / 3^N in each coordinate. This also
+applies when their bits at N are opposite. The construction puts
+the information into the initial conditions.
+-/
+
+#guard_msgs (drop info) in
+#check (show ∀ (w v : ℤ → Bool) x y, represents w x → represents v y →
+    ∀ N : ℕ, (∀ i : ℤ, i < N → w i = v i) →
+    |x (-1)-y (-1)| ≤ Real.pi*(1/3)^N ∧ |x 0-y 0| ≤ Real.pi*(1/3)^N from by
+  intro w v x y hx hy N eq
+  have bound (n : ℕ) (i : ℤ) (hi : i+n ≤ N) : |x i-y i| ≤ Real.pi*(1/3)^n := by
+    induction n generalizing i with
+    | zero =>
+      rw [pow_zero,mul_one]
+      obtain ⟨l,r⟩ := (hx i).1
+      obtain ⟨l',r'⟩ := (hy i).1
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
+    | succ n ih =>
+      have l := abs_le.mp (ih (i-1) (by omega))
+      have r := abs_le.mp (ih (i+1) (by omega))
+      have h := (hx i).2
+      rw [eq i (by omega)] at h
+      rw [pow_succ]
+      apply abs_le.mpr
+      constructor <;> linarith [(hy i).2,l.1,l.2,r.1,r.2]
+  exact ⟨bound N (-1) (by omega),bound N 0 (by omega)⟩)
+
+section
+variable (prepare : ∀ w, ∃ x, represents w x)
+  (recover : ∀ w x, represents w x → heard (driveAt x 0) = w)
+  (close : ∀ (w v : ℤ → Bool) x y, represents w x → represents v y →
+    ∀ N : ℕ, (∀ i : ℤ, i < N → w i = v i) →
+    |x (-1)-y (-1)| ≤ Real.pi*(1/3)^N ∧ |x 0-y 0| ≤ Real.pi*(1/3)^N)
+
+#guard_msgs (drop info) in
+#check (show Function.Surjective heard ∧
+    ∀ w, ∃ p, heard p = w ∧ ∀ ε : ℝ, 0 < ε → ∃ q, ∃ N : ℕ,
+      |p.1.toReal-q.1.toReal| < ε ∧ |p.2.toReal-q.2.toReal| < ε ∧
+      (∀ i : ℤ, i < N → heard p i = heard q i) ∧ heard p N ≠ heard q N from by
+  constructor
+  · intro w
+    obtain ⟨x,hx⟩ := prepare w
+    exact ⟨driveAt x 0,recover w x hx⟩
+  intro w
+  obtain ⟨x,hx⟩ := prepare w
+  refine ⟨driveAt x 0,recover w x hx,?_⟩
+  intro ε pos
+  obtain ⟨N,hN⟩ := exists_pow_lt_of_lt_one (div_pos pos Real.pi_pos)
+    (show (1:ℝ)/3 < 1 by norm_num)
+  have size := (lt_div_iff₀' Real.pi_pos).mp hN
+  let v : ℤ → Bool := fun i => if i = N then !w i else w i
+  have eq (i : ℤ) (hi : i < N) : w i = v i := by simp [v,hi.ne]
+  obtain ⟨y,hy⟩ := prepare v
+  obtain ⟨l,r⟩ := close w v x y hx hy N eq
+  have coord (b f) (h : represents b f) (i) : (↑(f i) : Real.Angle).toReal = f i := by
+    obtain ⟨lo,up⟩ := (h i).1
+    exact Real.Angle.toReal_coe_eq_self_iff.mpr (by constructor <;> linarith [Real.pi_pos])
+  refine ⟨driveAt y 0,N,?_,?_,?_,?_⟩
+  · simpa [driveAt,coord w x hx,coord v y hy] using l.trans_lt size
+  · simpa [driveAt,coord w x hx,coord v y hy] using r.trans_lt size
+  · rw [recover w x hx,recover v y hy]
+    exact eq
+  rw [recover w x hx,recover v y hy]
+  simp [v])
+end
+
+-- Continuity here concerns the uncoupled pair of phases.
+-- Reading a side at the cut is a separate discontinuous operation.
+#guard_msgs (drop info) in
+#check (show Continuous driver.T ∧ Continuous driver.T.symm ∧
+    ∀ p : Driver, Prod.swap (driver.T (Prod.swap p)) = driver.T.symm p from by
+  refine ⟨?_,?_,fun _ => rfl⟩
+  · change Continuous (fun p : Driver => (p.2,(6:ℕ) • p.2 - p.1))
+    fun_prop
+  change Continuous (fun p : Driver => ((6:ℕ) • p.1 - p.2,p.1))
+  fun_prop)
 
 end
 end PhaseRegistration
