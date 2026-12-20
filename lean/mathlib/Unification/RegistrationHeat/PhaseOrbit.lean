@@ -9141,6 +9141,234 @@ theorem thermal_criterion (r : ℝ) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
 
 end Pointer.Mixed
 
+
+namespace Pointer.Mixed
+
+open Filter Topology FiniteBath FoldThermo
+
+def branch (ν : ProbDist Cell) (b : Bool) : ProbDist Cell where
+  prob a := ν.prob (gate b a)
+  nonneg a := ν.nonneg (gate b a)
+  sum_eq_one := (Equiv.sum_comp (gate b) ν.prob).trans ν.sum_eq_one
+
+theorem gain_eq (ν : ProbDist Cell) :
+    mutualInfo (law ν) = shannonEntropy (sndDist (law ν)) - shannonEntropy ν := by
+  have h (b : Bool) (a : Cell) :
+      (law ν).prob (b,a) = (fstDist (law ν)).prob b * (branch ν b).prob a := by
+    rw [first]
+    simp [law,branch,ProbDist.uniformBit,ProbDist.uniform]
+    ring
+  have e (b : Bool) : shannonEntropy (branch ν b) = shannonEntropy ν :=
+    Equiv.sum_comp (gate b) (fun a => Real.negMulLog (ν.prob a))
+  rw [mutualInfo,condEntropy_eq_sum_of_cond _ _ h]
+  simp only [e,← Finset.sum_mul,ProbDist.sum_eq_one,one_mul]
+
+theorem output (ν : ProbDist Cell) (a : Cell) :
+    (sndDist (law ν)).prob a =
+      ν.prob (gate true a) / 2 + ν.prob (gate false a) / 2 := by
+  simp only [sndDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,law]
+  simp
+
+def bitEnergy (b : Bool) : ℝ := if b then 1 else 0
+def active (r : ℝ) := (supply r).prob none + (supply r).prob (some true)
+
+theorem split_weight (r : ℝ) (b : Bool) :
+    (supply r).prob (if b then some true else none) =
+      active r * (Reservoir.thermal bitEnergy r).prob b := by
+  have h : FoldThermo.partition bitEnergy r = Real.exp (-r) + 1 := by
+    simp [FoldThermo.partition,weight,bitEnergy]
+  have p := Real.exp_pos (-r)
+  cases b <;> simp [active,supply,Reservoir.thermal,prob,FiniteBath.partition,h,
+    weight,bitEnergy,gapEnergy] <;> field_simp <;> ring
+
+theorem conversion (r : ℝ) :
+    mutualInfo (law (supply r)) = active r * info bitEnergy (gibbs bitEnergy r) := by
+  have equal : (supply r).prob (some false) = (supply r).prob (some true) := rfl
+  have half (b : Bool) :
+      (sndDist (law (supply r))).prob (some b) = active r * (1/2) := by
+    rw [output,active]
+    cases b <;> simp [gate,Equiv.swap_apply_def,equal] <;> ring
+  have empty : (sndDist (law (supply r))).prob none = (supply r).prob (some true) := by
+    rw [output]
+    simp [gate,equal]
+  have ent : ∀ b : Bool, Real.negMulLog ((supply r).prob (if b then some true else none)) =
+      (Reservoir.thermal bitEnergy r).prob b * Real.negMulLog (active r) +
+      active r * Real.negMulLog ((Reservoir.thermal bitEnergy r).prob b) := by
+    intro b
+    rw [split_weight,Real.negMulLog_mul]
+  have norm := (Reservoir.thermal bitEnergy r).sum_eq_one
+  rw [Fintype.sum_bool] at norm
+  have h1 := ent true
+  have h0 := ent false
+  simp only [↓reduceIte,Bool.false_eq_true] at h1 h0
+  have hlog : Real.negMulLog (1/2) = Real.log 2 / 2 := by
+    simp [Real.negMulLog]
+    ring
+  rw [gain_eq,← Reuse.thermal_info]
+  simp only [shannonEntropy,Fintype.sum_option,Fintype.sum_bool,half,empty,equal,
+    Real.negMulLog_mul,hlog,h1,h0,Fintype.card_bool,Nat.cast_ofNat]
+  linear_combination -Real.negMulLog (active r) * norm
+
+#print axioms gain_eq
+#print axioms output
+#print axioms split_weight
+#print axioms conversion
+
+theorem active_bounds (r : ℝ) : 1/2 ≤ active r ∧ active r ≤ 1 := by
+  have eq := (supply r).sum_eq_one
+  have same : (supply r).prob (some false) = (supply r).prob (some true) := rfl
+  rw [Fintype.sum_option,Fintype.sum_bool,same] at eq
+  unfold active
+  constructor
+  · linarith [(supply r).nonneg none]
+  · linarith [(supply r).nonneg (some true)]
+
+def order (r : ℝ) := info bitEnergy (gibbs bitEnergy r)
+
+theorem quadratic_order {r : ℝ} (hr : 0 ≤ r) :
+    ∃ d ∈ Set.Icc 0 r, order r = varE bitEnergy d / 2 * r^2 := by
+  have zero : order 0 = 0 := sub_self _
+  rcases hr.eq_or_lt with h|h
+  · subst r
+    exact ⟨0,⟨le_rfl,le_rfl⟩,by simp [zero]⟩
+  have der (x : ℝ) : HasDerivAt order (x * varE bitEnergy x) x :=
+    (hasDerivAt_info_locked bitEnergy x).2
+  have dc : Continuous order := continuous_iff_continuousAt.mpr fun x => (der x).continuousAt
+  have ds (x : ℝ) : HasDerivAt (fun z : ℝ => z^2) (2*x) x := by
+    simpa using! (hasDerivAt_id' x).pow 2
+  obtain ⟨c,hc,e⟩ := exists_ratio_hasDerivAt_eq_ratio_slope order
+    (fun z => z * varE bitEnergy z) h dc.continuousOn (fun x _ => der x)
+    (fun z => z^2) (fun z => 2*z) (by fun_prop) (fun x _ => ds x)
+  refine ⟨c,⟨hc.1.le,hc.2.le⟩,?_⟩
+  rw [zero,sub_zero,zero_pow (by decide : (2:ℕ) ≠ 0),sub_zero] at e
+  apply mul_left_cancel₀ hc.1.ne'
+  linear_combination -e / 2
+
+def recorded (r : ℕ → ℝ) (i : ℕ) := mutualInfo (law (supply (r i)))
+
+theorem order_nonneg (r : ℝ) : 0 ≤ order r := by
+  have e := mutualInfo_nonneg (law (supply r))
+  rw [conversion] at e
+  exact nonneg_of_mul_nonneg_right e (by linarith [(active_bounds r).1] : 0 < active r)
+
+theorem comparable (r : ℕ → ℝ) :
+    Summable (recorded r) ↔ Summable (fun i => order (r i)) := by
+  constructor
+  · intro h
+    refine Summable.of_nonneg_of_le (fun i => order_nonneg _) ?_ (h.mul_left 2)
+    intro i
+    rw [recorded,conversion]
+    change order (r i) ≤ 2 * (active (r i) * order (r i))
+    nlinarith [mul_le_mul_of_nonneg_right (active_bounds (r i)).1 (order_nonneg (r i))]
+  · intro h
+    refine Summable.of_nonneg_of_le (fun i => mutualInfo_nonneg _) ?_ h
+    intro i
+    rw [recorded,conversion]
+    exact mul_le_of_le_one_left (order_nonneg _) (active_bounds _).2
+
+#print axioms active_bounds
+#print axioms quadratic_order
+#print axioms order_nonneg
+#print axioms comparable
+
+variable (temp : ℕ → ℝ)
+
+theorem recorded_nonneg (n : ℕ) : 0 ≤ recorded temp n := mutualInfo_nonneg _
+
+theorem summable_iff {M : ℝ}
+    (bounds : ∀ i, temp i ∈ Set.Icc 0 M) :
+    Summable (recorded temp) ↔ Summable (fun i => (temp i)^2) := by
+  rw [comparable]
+  have diff : bitEnergy false ≠ bitEnergy true := by simp [bitEnergy]
+  have nonempty : (Set.Icc 0 M).Nonempty := ⟨_,bounds 0⟩
+  obtain ⟨l,_,hl⟩ := isCompact_Icc.exists_isMinOn nonempty (Current.variance_cont bitEnergy).continuousOn
+  obtain ⟨u,_,hu⟩ := isCompact_Icc.exists_isMaxOn nonempty (Current.variance_cont bitEnergy).continuousOn
+  constructor
+  · intro hs
+    have pos := half_pos (Current.variance_pos bitEnergy diff l)
+    refine Summable.of_nonneg_of_le (fun i => sq_nonneg _) ?_ (hs.div_const (varE bitEnergy l / 2))
+    intro i
+    obtain ⟨d,hd,eq⟩ := quadratic_order (bounds i).1
+    rw [le_div_iff₀ pos]
+    rw [eq,mul_comm]
+    exact mul_le_mul_of_nonneg_right
+      (div_le_div_of_nonneg_right (hl (show d ∈ Set.Icc 0 M from ⟨hd.1,hd.2.trans (bounds i).2⟩))
+        (by norm_num)) (sq_nonneg _)
+  · intro hs
+    refine Summable.of_nonneg_of_le (fun i => order_nonneg (temp i)) ?_ (hs.mul_left (varE bitEnergy u / 2))
+    intro i
+    obtain ⟨d,hd,eq⟩ := quadratic_order (bounds i).1
+    rw [eq]
+    exact mul_le_mul_of_nonneg_right
+      (div_le_div_of_nonneg_right (hu (show d ∈ Set.Icc 0 M from ⟨hd.1,hd.2.trans (bounds i).2⟩))
+        (by norm_num)) (sq_nonneg _)
+
+/-- Fixed resonant pulses, with an independent thermal cell and an
+independent uniform input bit at each step. The geometry is matched
+to the resulting mutual information at the integer endpoints. -/
+def Tracks (f : Profile) (k : Vec 4) :=
+  (∀ n, areaIntegral f k 0 n = 2 * ∑ i ∈ Finset.range n, recorded temp i) ∧
+  ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)
+
+theorem realizes {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    Tracks temp (response (recorded_nonneg temp)) k := by
+  refine ⟨fun n => ?_,fun _ => convergence _ (by decide) _ hk⟩
+  rw [affine_flux _ hk,flux_eq _ _ (ray_time unit) hk 0 n (Nat.zero_le n),
+    Nat.Ico_zero_eq_range,unit]
+  norm_num
+
+theorem criterion {M : ℝ}
+    (bounds : ∀ i, temp i ∈ Set.Icc 0 M) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ f, Tracks temp f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) ↔
+      ¬ Summable (fun i => (temp i)^2) := by
+  rw [← summable_iff temp bounds,not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (recorded_nonneg temp)]
+  constructor
+  · intro all
+    have big := (all _ (realizes temp hk unit)).2
+    exact Source.growth_of_samples
+      (fun t => ricciSquare (response (recorded_nonneg temp)) (ray k t))
+      (fun n => ∑ i ∈ Finset.range n, recorded temp i)
+      (fun _ => Finset.sum_nonneg fun i _ => recorded_nonneg temp i)
+      (Source.response_square (recorded_nonneg temp) unit) big
+  · intro grows f fits
+    exact forced_endpoint f hk unit _ fits.1 grows fits.2
+
+theorem shared_threshold {M : ℝ} (bounds : ∀ i, temp i ∈ Set.Icc 0 M)
+    {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ f, Tracks temp f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) ↔
+    (∀ f, Current.Matches gapEnergy temp f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) := by
+  have diff : gapEnergy none ≠ gapEnergy (some true) := by simp [gapEnergy]
+  rw [criterion temp bounds hk unit,Current.criterion gapEnergy temp diff bounds hk unit]
+
+#print axioms recorded_nonneg
+#print axioms summable_iff
+#print axioms realizes
+#print axioms criterion
+#print axioms shared_threshold
+
+
+theorem power_law {p : ℝ} (hp : 0 ≤ p) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ f, Tracks (Current.tailTemp p) f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) ↔ p ≤ 1/2 := by
+  have b (i : ℕ) : Current.tailTemp p i ∈ Set.Icc (0 : ℝ) 1 := by
+    unfold Current.tailTemp
+    exact ⟨by positivity,one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 1)
+      (Real.one_le_rpow (by simp) hp) |>.trans (by norm_num)⟩
+  have diff : gapEnergy none ≠ gapEnergy (some true) := by simp [gapEnergy]
+  rw [shared_threshold _ b hk unit,Current.power_threshold gapEnergy hp diff hk unit]
+
+#print axioms power_law
+
+end Pointer.Mixed
+
 end PhaseFlow
 
 end Exchange
