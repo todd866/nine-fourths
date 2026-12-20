@@ -1401,6 +1401,158 @@ theorem rigid_spectrum (E : B → ℝ) (L : ℕ)
 #print axioms rigid_levels
 #print axioms rigid_spectrum
 
+omit [Fintype B] [Nonempty B] in
+private theorem swap_routes (E : B → ℝ) (S : Finset (Fin (2^m) × B))
+    (g : Fin (2^m) × B → B) (inj : Set.InjOn g S)
+    (step : ∀ x ∈ S, E (g x) = E x.2 + price center * m) :
+    ∃ F : Equiv.Perm (State m × Bool × B),
+      (∀ s, E (F s).2.2 + (if (F s).2.1 then price center * m else 0) =
+        E s.2.2 + (if s.2.1 then price center * m else 0)) ∧
+      ∀ x ∈ S, F (routed e x.1 m,true,x.2) = (blank m,false,g x) := by
+  classical
+  let pair : ↥S × Bool → State m × Bool × B := fun z =>
+    if z.2 then (blank m,false,g z.1.val) else (routed e z.1.val.1 m,true,z.1.val.2)
+  have one : Function.Injective pair := by
+    rintro ⟨x,a⟩ ⟨y,b⟩ h
+    cases a <;> cases b <;> simp [pair] at h
+    · have eq := congrArg (fun s : State m => e.symm s.2.2) h.1
+      simp only [(recover e _).2] at eq
+      exact Prod.ext (Subtype.ext (Prod.ext eq h.2)) rfl
+    · exact Prod.ext (Subtype.ext (inj x.property y.property h)) rfl
+  let flip : Equiv.Perm (↥S × Bool) := (Equiv.refl ↥S).prodCongr (Equiv.swap false true)
+  let F := flip.extendDomain (Equiv.ofInjective pair one)
+  have hit (z) : F (pair z) = pair (flip z) :=
+    Equiv.Perm.extendDomain_apply_image flip (Equiv.ofInjective pair one) z
+  refine ⟨F,?_,fun x hx => hit (⟨x,hx⟩,false)⟩
+  intro s
+  by_cases h : s ∈ Set.range pair
+  · obtain ⟨⟨x,b⟩,rfl⟩ := h
+    rw [hit]
+    cases b <;> simp [pair,flip,step _ x.property]
+  · have eq : F s = s :=
+      Equiv.Perm.extendDomain_apply_not_subtype flip (Equiv.ofInjective pair one) h
+    rw [eq]
+
+omit [Nonempty B] in
+private theorem join_levels (m L : ℕ) (f : B → ℝ)
+    (grid : ∀ b, ∃ j : ℕ, j ≤ L ∧ f b = j)
+    (count : ∀ j : ℕ, j < L →
+      (Finset.univ.filter fun b => f b = (j:ℝ)+1).card =
+        2^m * (Finset.univ.filter fun b => f b = j).card) :
+    ∃ g : Fin (2^m) × B → B,
+      (∀ x, f x.2 < L → f (g x) = f x.2 + 1) ∧
+      Set.InjOn g {x | f x.2 < L} ∧
+      ∀ b, 0 < f b → ∃ x, f x.2 < L ∧ g x = b := by
+  classical
+  let A (r : ℝ) := Finset.univ.filter fun b => f b = r
+  have mem (r) (b) : b ∈ A r ↔ f b = r := by simp [A]
+  have size (r : ℝ) (h : r < L) (b : B) (hb : f b = r) :
+      Fintype.card (Fin (2^m) × ↥(A r)) = Fintype.card ↥(A (r+1)) := by
+    obtain ⟨j,_,hj⟩ := grid b
+    rw [← hb,hj] at h ⊢
+    rw [Fintype.card_prod,Fintype.card_fin,Fintype.card_coe,Fintype.card_coe]
+    exact (count j (by exact_mod_cast h)).symm
+  let D (r : ℝ) := Fin (2^m) × ↥(A r)
+  have build (r : ℝ) (h : r < L) (u : ∃ b, f b = r) :
+      Nonempty (D r ≃ ↥(A (r+1))) := by
+    obtain ⟨b,hb⟩ := u
+    exact ⟨Fintype.equivOfCardEq (size r h b hb)⟩
+  let T (r : ℝ) (h : r < L) (u : ∃ b, f b = r) := (build r h u).some
+  let g (x : Fin (2^m) × B) := if h : f x.2 < L then
+    (T (f x.2) h ⟨x.2,rfl⟩ (x.1,⟨x.2,(mem _ _).mpr rfl⟩)).val else x.2
+  have act (r : ℝ) (h : r < L) (u : ∃ b, f b = r) (x : Fin (2^m) × B) (hx : f x.2 = r) :
+      g x = (T r h u (x.1,⟨x.2,(mem _ _).mpr hx⟩)).val := by
+    subst r
+    simp only [g,dite_eq_left h]
+  have rise (x : Fin (2^m) × B) (hx : f x.2 < L) : f (g x) = f x.2 + 1 := by
+    rw [act _ hx ⟨x.2,rfl⟩ x rfl]
+    exact (mem _ _).mp (Subtype.property _)
+  refine ⟨g,rise,?_,?_⟩
+  · intro x hx y hy eq
+    have same := add_right_cancel (((rise x hx).symm.trans (congrArg f eq)).trans (rise y hy))
+    rw [act _ hy ⟨y.2,rfl⟩ x same,act _ hy ⟨y.2,rfl⟩ y rfl] at eq
+    exact congrArg (fun z : D (f y.2) => (z.1,z.2.val))
+      ((T _ hy ⟨y.2,rfl⟩).injective (Subtype.ext eq))
+  · intro b hb
+    obtain ⟨j,hj,h⟩ := grid b
+    cases j with
+    | zero => simp [h] at hb
+    | succ j =>
+      have lt : j < L := hj
+      rw [Nat.cast_succ] at h
+      have u : ∃ c, f c = (j:ℝ) := by
+        have pos : 0 < (A ((j:ℝ)+1)).card := Finset.card_pos.mpr ⟨b,(mem _ _).mpr h⟩
+        rw [show (A ((j:ℝ)+1)).card = 2^m * (A j).card from count j lt] at pos
+        obtain ⟨c,hc⟩ := Finset.card_pos.mp (Nat.pos_of_mul_pos_left pos)
+        exact ⟨c,(mem _ _).mp hc⟩
+      have l : (j:ℝ) < L := by exact_mod_cast lt
+      obtain ⟨⟨i,c⟩,eq⟩ := (T j l u).surjective ⟨b,(mem _ _).mpr h⟩
+      have hc := (mem _ _).mp c.property
+      refine ⟨(i,c.val),hc.trans_lt l,?_⟩
+      rw [act _ l u _ hc]
+      exact congrArg Subtype.val eq
+
+/-- Exact characterization at the minimum range. The spectrum fixes
+the number of states per level relative to the bottom. Each bijection
+between adjacent levels gives a choice of reversible encoding. -/
+theorem optimal_spectrum_iff (E : B → ℝ) (L : ℕ) :
+    ((∀ i j, E i - E j ≤ L * (price center * m)) ∧
+      ∃ (F : Equiv.Perm (State m × Bool × B)) (S : Finset (Fin (2^m) × B)),
+        (∀ s, E (F s).2.2 + (if (F s).2.1 then price center * m else 0) =
+          E s.2.2 + (if s.2.1 then price center * m else 0)) ∧
+        (∀ x ∈ S, ∃ b, F (routed e x.1 m,true,x.2) = (blank m,false,b)) ∧
+        (∑ x ∈ S, (gibbs center.bath E).prob x.2 / (2 : ℝ)^m) = L / ((L:ℝ)+1)) ↔
+    ∃ a : B, (∀ b, ∃ j : ℕ, j ≤ L ∧ E b = E a + j * (price center * m)) ∧
+      ∀ j : ℕ, j < L →
+        (Finset.univ.filter fun b => E b = E a + ((j:ℝ)+1) * (price center * m)).card =
+          2^m * (Finset.univ.filter fun b => E b = E a + j * (price center * m)).card := by
+  classical
+  constructor
+  · rintro ⟨span,F,S,law,ok,sat⟩
+    exact rigid_spectrum e E L span F law S ok sat
+  rintro ⟨a,levels,counts⟩
+  let Q := price center * m
+  have pos : 0 < Q := mul_pos (price_pos center) (Nat.cast_pos.mpr (NeZero.pos _))
+  let f := fun b => (E b - E a) / Q
+  have eq (b : B) (r : ℝ) : E b = E a + r * (price center * m) ↔ f b = r := by
+    unfold f
+    rw [div_eq_iff pos.ne',sub_eq_iff_eq_add',show Q = price center * m from rfl]
+  simp only [eq] at levels counts
+  have bounds (b) : 0 ≤ f b ∧ f b ≤ L := by
+    obtain ⟨j,hj,h⟩ := levels b
+    rw [h]
+    exact ⟨Nat.cast_nonneg _,Nat.cast_le.mpr hj⟩
+  have energy (b) : E b = E a + f b * Q := (eq b _).mpr rfl
+  constructor
+  · intro i j
+    rw [energy i,energy j,add_sub_add_left_eq_sub,← sub_mul]
+    exact mul_le_mul_of_nonneg_right ((sub_le_self _ (bounds j).1).trans (bounds i).2) pos.le
+  obtain ⟨g,rise,inj,onto⟩ := join_levels m L f levels counts
+  let S := Finset.univ.filter fun x : Fin (2^m) × B => f x.2 < L
+  have mem (x) : x ∈ S ↔ f x.2 < L := by simp [S]
+  have one : Set.InjOn g S := fun x hx y hy => inj ((mem x).mp hx) ((mem y).mp hy)
+  have up (x) (hx : x ∈ S) := rise x ((mem x).mp hx)
+  have step (x) (hx : x ∈ S) : E (g x) = E x.2 + price center * m := by
+    rw [energy (g x),energy x.2,up x hx]
+    unfold Q
+    ring
+  obtain ⟨F,law,ok⟩ := swap_routes e E S g one step
+  refine ⟨F,S,law,fun x hx => ⟨g x,ok x hx⟩,?_⟩
+  have gap := potential_gap m E f L S g one step up
+  have bottom (b) (hb : b ∈ (S.image g)ᶜ) : f b = 0 := by
+    apply le_antisymm _ (bounds b).1
+    by_contra! h
+    obtain ⟨x,hx,rfl⟩ := onto b h
+    exact Finset.mem_compl.mp hb (Finset.mem_image_of_mem g ((mem x).mpr hx))
+  have top (x) (hx : x ∈ Sᶜ) : f x.2 = L :=
+    le_antisymm (bounds x.2).2 (le_of_not_gt (fun h => Finset.mem_compl.mp hx ((mem x).mpr h)))
+  dsimp only at gap
+  rw [Finset.sum_eq_zero (s := (S.image g)ᶜ) (fun b hb => by rw [bottom b hb,mul_zero]),
+    Finset.sum_eq_zero (s := Sᶜ) (fun x hx => by rw [top x hx,sub_self,mul_zero]),add_zero] at gap
+  exact (eq_div_iff (by positivity)).mpr (sub_eq_zero.mp gap).symm
+
+#print axioms optimal_spectrum_iff
+
 /-- At the minimum horizon a certified success rate above L/(L+1)
 requires at least L+1 flux quanta of energy range, even with arbitrary
 degeneracies and nonuniform level spacing. -/
