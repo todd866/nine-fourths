@@ -3751,6 +3751,201 @@ theorem shared_preparation (ω : RootNineFourths.ExternalOmegaNineFourths) (W : 
 
 #print axioms shared_preparation
 
+section Return
+
+variable (h : n ≤ L) (hn : 0 < n)
+
+theorem run_level (x : Payload n) :
+    Recycling.level (runTape h x) = Recycling.level (emptyTape L) + price center * n := by
+  have d := Recycling.deposit (p := 1) one_pos _ _ _ (run_exists h x).choose_spec
+  simpa [runTape,mul_comm] using d
+
+include hn in
+theorem run_nonempty (x : Payload n) : runTape h x ≠ emptyTape L := by
+  intro eq
+  have d := run_level h x
+  rw [eq] at d
+  linarith [mul_pos (price_pos center) (Nat.cast_pos.mpr hn : (0:ℝ) < n)]
+
+/- A fixed-length loaded tape goes to empty. Empty resamples a
+uniform word of the same length. All other states are fixed. -/
+open scoped Classical in
+def returnLaw (b : Recycling.Bath 1 L) (h : n ≤ L) :=
+  if b = emptyTape L then pushDist (runTape h) ProbDist.uniform
+  else if b ∈ Set.range (runTape h) then ProbDist.pointMass (emptyTape L)
+  else ProbDist.pointMass b
+
+include hn in
+theorem return_loaded (x : Payload n) :
+    returnLaw (runTape h x) h = ProbDist.pointMass (emptyTape L) := by
+  simp [returnLaw,run_nonempty h hn x]
+
+theorem return_empty :
+    returnLaw (emptyTape L) h = pushDist (runTape h) ProbDist.uniform := by
+  simp [returnLaw]
+
+include hn in
+theorem return_balance (a b : Recycling.Bath 1 L) :
+    let g := gibbs center.bath (Recycling.level (w := 1) (L := L))
+    g.prob a * (returnLaw a h).prob b = g.prob b * (returnLaw b h).prob a := by
+  classical
+  intro g
+  have edge (y : Recycling.Bath 1 L) :
+      g.prob (emptyTape L) * (returnLaw (emptyTape L) h).prob y =
+      g.prob y * (returnLaw y h).prob (emptyTape L) := by
+    by_cases e : y = emptyTape L
+    · rw [e]
+    rw [return_empty,pushDist_prob]
+    by_cases r : y ∈ Set.range (runTape h)
+    · obtain ⟨x,rfl⟩ := r
+      have singleton : Finset.univ.filter (fun z => runTape h z = runTape h x) = {x} := by
+        ext z
+        simp [(run_injective h).eq_iff]
+      rw [singleton,Finset.sum_singleton,return_loaded h hn]
+      have ratio : g.prob (runTape h x) = g.prob (emptyTape L) / (2:ℝ)^n :=
+        shifted_mass n Recycling.level _ _ (run_level h x)
+      rw [ratio]
+      simp [ProbDist.uniform,ProbDist.pointMass,Payload,Tape,div_eq_mul_inv]
+    · have none : ∀ x, runTape h x ≠ y := fun x eq => r ⟨x,eq⟩
+      simp [none,returnLaw,e,r,ProbDist.pointMass,Ne.symm e]
+  by_cases ea : a = emptyTape L
+  · rw [ea]; exact edge b
+  by_cases eb : b = emptyTape L
+  · rw [eb]; exact (edge a).symm
+  by_cases ab : a = b
+  · rw [ab]
+  simp only [returnLaw,ea,eb,↓reduceIte]
+  split_ifs <;> simp [ProbDist.pointMass,ea,eb,ab,Ne.symm ab]
+
+variable (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M)
+    (R : Recycling.Bath 1 L → ℝ)
+    (conserve : ∀ s, tapeTotal pc M R (Recycling.recycle one_pos s) = tapeTotal pc M R s)
+
+include conserve hn in
+theorem return_protocol :
+    ∃ P : Protocol (Recycling.Bath 1 L) (hawkingBath pc M hm) 1,
+      (∀ i, P.energy i = tapeHeat pc M R) ∧
+      (∀ x, P.kernel 0 (runTape h x) = ProbDist.pointMass (emptyTape L)) ∧
+      P.kernel 0 (emptyTape L) = pushDist (runTape h) ProbDist.uniform := by
+  refine ⟨⟨fun _ => tapeHeat pc M R,fun _ b => returnLaw b h,?_⟩,
+    fun _ => rfl,return_loaded h hn,return_empty h⟩
+  intro i x y
+  simp only [tape_gibbs pc hm R conserve]
+  exact return_balance h hn x y
+
+include conserve hm in
+theorem return_drop (x : Payload n) :
+    tapeHeat pc M R (runTape h x) - tapeHeat pc M R (emptyTape L) =
+      (hawkingBath pc M hm).kT * Real.log 2 * n := by
+  obtain ⟨c,r⟩ := (tape_rigidity pc M R).mp conserve
+  have depth : (runTape h x).1.val = n := by
+    have d := run_level h x
+    apply Nat.cast_injective (R := ℝ)
+    apply mul_left_cancel₀ (price_pos center).ne'
+    simpa [Recycling.level,emptyTape] using d
+  simp only [tapeHeat,r,reserveAt,depth,emptyTape,Fin.val_zero,Nat.cast_zero,chargeAt,hawkingBath_kT]
+  ring
+
+/- Exact return for a whole depth exhausts the reverse probability
+from empty. The same kernel cannot also return a different depth. -/
+include conserve in
+theorem return_depth_unique (P : Protocol (Recycling.Bath 1 L) (hawkingBath pc M hm) 1)
+    (energy : P.energy 0 = tapeHeat pc M R)
+    (all : ∀ x, (P.kernel 0 (runTape h x)).prob (emptyTape L) = 1)
+    {m : ℕ} (k : m ≤ L) (y : Payload m)
+    (other : 0 < (P.kernel 0 (runTape k y)).prob (emptyTape L)) : m = n := by
+  classical
+  let p := P.kernel 0 (emptyTape L)
+  let g := gibbs center.bath (Recycling.level (w := 1) (L := L))
+  have bal (b : Recycling.Bath 1 L) :
+      g.prob (emptyTape L) * p.prob b = g.prob b * (P.kernel 0 b).prob (emptyTape L) := by
+    have d := P.detailedBalance 0 (emptyTape L) b
+    rw [show (0 : Fin 1).castSucc = 0 by rfl,energy,tape_gibbs pc hm R conserve,
+      tape_gibbs pc hm R conserve] at d
+    exact d
+  have pos (b) : 0 < g.prob b := FeedbackBound.gibbs_prob_pos _ _ _
+  have each (x : Payload n) : p.prob (runTape h x) = ((2:ℝ)^n)⁻¹ := by
+    apply mul_left_cancel₀ (pos (emptyTape L)).ne'
+    rw [bal,all,mul_one,← div_eq_mul_inv]
+    exact shifted_mass n Recycling.level _ _ (run_level h x)
+  let S := Finset.univ.image (runTape h)
+  have total : ∑ b ∈ S, p.prob b = 1 := by
+    unfold S
+    rw [Finset.sum_image (run_injective h).injOn]
+    simp [each,Payload,Tape]
+  have mem : runTape k y ∈ S := by
+    by_contra miss
+    have add := Finset.sum_le_sum_of_subset_of_nonneg
+      (Finset.subset_univ (insert (runTape k y) S)) (f := p.prob) (fun b _ _ => p.nonneg b)
+    rw [Finset.sum_insert miss,total,p.sum_eq_one] at add
+    have plus := mul_pos (pos (runTape k y)) other
+    rw [← bal] at plus
+    exact (not_lt_of_ge (mul_nonpos_of_nonneg_of_nonpos (pos _).le
+      (show p.prob (runTape k y) ≤ 0 by linarith))) plus
+  obtain ⟨x,_,eq⟩ := Finset.mem_image.mp mem
+  have a := run_level h x
+  rw [eq,run_level k y] at a
+  exact Nat.cast_injective (R := ℝ) (mul_left_cancel₀ (price_pos center).ne' (add_left_cancel a))
+
+include conserve hn hm in
+theorem finite_return_limit {A : Type} [Fintype A] [Nonempty A] (E : A → ℝ)
+    (U : Equiv.Perm (Recycling.Bath 1 L × A))
+    (law : ∀ s, tapeHeat pc M R (U s).1 + E (U s).2 = tapeHeat pc M R s.1 + E s.2)
+    (x : Payload n) :
+    (∑ a : A, if (U (runTape h x,a)).1 = emptyTape L then
+      (gibbs (hawkingBath pc M hm) E).prob a else 0) < 1 := by
+  obtain ⟨a,_,maxE⟩ := Finset.exists_max_image Finset.univ E Finset.univ_nonempty
+  have miss : (U (runTape h x,a)).1 ≠ emptyTape L := by
+    intro eq
+    have d := law (runTape h x,a)
+    rw [eq] at d
+    have pos := mul_pos (mul_pos (hawkingBath pc M hm).kT_pos (Real.log_pos one_lt_two))
+      (Nat.cast_pos.mpr hn : (0:ℝ) < n)
+    have drop := return_drop h pc hm R conserve x
+    have cap := maxE (U (runTape h x,a)).2 (Finset.mem_univ _)
+    dsimp only at d
+    linarith
+  let g := gibbs (hawkingBath pc M hm) E
+  refine lt_of_lt_of_eq (Finset.sum_lt_sum ?_ ?_) g.sum_eq_one
+  · intro b _
+    split
+    · exact le_rfl
+    · exact g.nonneg _
+  · refine ⟨a,Finset.mem_univ _,?_⟩
+    rw [ite_eq_right miss]
+    exact FeedbackBound.gibbs_prob_pos _ _ _
+
+#print axioms return_protocol
+#print axioms return_drop
+#print axioms return_depth_unique
+#print axioms finite_return_limit
+
+end Return
+
+theorem shared_return (ω : RootNineFourths.ExternalOmegaNineFourths) :
+    let P := sharedMinimum ω
+    let N := P.flowChannels
+    let R := fun b : Recycling.Bath 1 N => reserveAt P.pc P.M_bh b.1.val
+    let h : N ≤ N := le_rfl
+    ∃ U : Protocol (Recycling.Bath 1 N) P.horMeasurer.bath 1,
+      (∀ i, U.energy i = tapeHeat P.pc P.M_bh R) ∧
+      ∀ x, U.kernel 0 (runTape h x) = ProbDist.pointMass (emptyTape N) ∧
+        U.energy 0 (runTape h x) - U.energy 1 (emptyTape N) = P.horMeasurer.deltaQ P.horNull := by
+  intro P N R h
+  obtain ⟨_,_,_,_,bath,count,paid,_⟩ := shared_minimum_spec ω
+  have pos : 0 < N := by
+    rw [show N = _ from count]
+    exact lt_of_lt_of_le (by decide : 0 < 8976) (recorder_floor (leastRecorder 3 mK))
+  have e : hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath := bath
+  have law := return_protocol h pos P.pc P.hM_bh R (tape_conserve P.pc P.M_bh)
+  rw [e] at law
+  obtain ⟨U,energy,reset,_⟩ := law
+  refine ⟨U,energy,fun x => ⟨reset x,?_⟩⟩
+  rw [energy,energy,return_drop h P.pc P.hM_bh R (tape_conserve P.pc P.M_bh),e]
+  exact (cycle_price P.horMeasurer P.flowChannels).symm.trans paid
+
+#print axioms shared_return
+
 end Preparation
 
 end DepthEnergy
