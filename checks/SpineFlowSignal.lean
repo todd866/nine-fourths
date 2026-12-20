@@ -8,9 +8,12 @@ Build SpineCompact as in SpineCutBudget.lean, then run
 
 A uniform choice of word can be realised by preparing selected velocities
 inside the recorder's agreement set. Their decoded updates distinguish the
-words even along one positive ray. This assumes exact amplitude readout.
-It supplies neither a distribution of naturally occurring velocities nor
-one independently varying bit per product channel.
+words even along one positive ray. For scalar readings of the update norm,
+`robust_supply` finds a positive interval of width L where all words can
+be copied under errors strictly below ε > 0 exactly when
+2 ε (2^flowChannels − 1) ≤ L. The endpoints are available to the encoder.
+This gives no distribution of naturally occurring velocities or independent
+variation of the product channels. The bound concerns scalar norm readings.
 -/
 
 namespace SpineFlowSignal
@@ -145,6 +148,129 @@ theorem sign_obstruction (P : SpinePremises) :
 #print axioms cutoff_ge
 #print axioms recorded
 #print axioms supply
+
+/-- Uniform recovery from scalar errors strictly below ε. -/
+def Reliable {N : ℕ} (x : Fin N → ℝ) (readout : ℝ → Fin N) (ε : ℝ) : Prop :=
+  ∀ i y, |y - x i| < ε → readout y = i
+
+/-- Sharp scalar packing bound. If a smaller interval worked, placing
+readings in half-open bins of width 2ε would give an injection into N−1 bins. -/
+theorem packing {N : ℕ} [NeZero N] {a L ε : ℝ} (he : 0 < ε)
+    {x : Fin N → ℝ} {readout : ℝ → Fin N} (ok : Reliable x readout ε)
+    (bounds : ∀ i, x i ∈ Set.Icc a (a + L)) :
+    2 * ε * ((N - 1 : ℕ) : ℝ) ≤ L := by
+  by_contra! h
+  have pos : 0 < 2 * ε := by positivity
+  let z (i : Fin N) := (x i - a) / (2 * ε)
+  have nonneg (i) : 0 ≤ z i := div_nonneg (sub_nonneg.mpr (bounds i).1) pos.le
+  let bin (i : Fin N) : Fin (N - 1) := ⟨⌊z i⌋₊, (Nat.floor_lt (nonneg i)).mpr
+    ((div_lt_iff₀ pos).mpr (by linarith [(bounds i).2]))⟩
+  have inj : Function.Injective bin := by
+    intro i j eq
+    have same : ⌊z i⌋₊ = ⌊z j⌋₊ := congrArg Fin.val eq
+    have gap (p q : Fin N) (e : ⌊z p⌋₊ = ⌊z q⌋₊) : x p - x q < 2 * ε := by
+      have g := Nat.lt_floor_add_one (z p)
+      rw [e] at g
+      have t : z p - z q < 1 := by linarith [Nat.floor_le (nonneg q)]
+      unfold z at t
+      rw [← sub_div, div_lt_iff₀ pos] at t
+      linarith
+    have l := gap i j same
+    have r := gap j i same.symm
+    exact (ok i ((x i + x j)/2) (abs_lt.mpr (by constructor <;> linarith))).symm.trans
+      (ok j _ (abs_lt.mpr (by constructor <;> linarith)))
+  have count := Fintype.card_le_of_injective bin inj
+  simp only [Fintype.card_fin] at count
+  have hn := NeZero.ne N
+  omega
+
+theorem grid {N : ℕ} [NeZero N] (a : ℝ) {ε : ℝ} (he : 0 < ε) :
+    ∃ readout, Reliable (fun i : Fin N => a + 2 * ε * i.val) readout ε := by
+  classical
+  let near (y : ℝ) (i : Fin N) := |y - (a + 2 * ε * i.val)| < ε
+  refine ⟨fun y => if h : ∃ i, near y i then h.choose else 0, ?_⟩
+  intro i y hi
+  have h : ∃ j, near y j := ⟨i, hi⟩
+  simp only [dite_eq_left h]
+  have unique (j k : Fin N) (hj : near y j) (hk : near y k) : j ≤ k := by
+    by_contra! lt
+    have d : (k.val : ℝ) + 1 ≤ j.val := by exact_mod_cast (show k.val + 1 ≤ j.val from lt)
+    unfold near at hj hk
+    nlinarith [(abs_lt.mp hj).1, (abs_lt.mp hk).2]
+  exact le_antisymm (unique _ _ h.choose_spec hi) (unique _ _ hi h.choose_spec)
+
+/-- A nonzero update provides a positive interval of attainable norms. -/
+theorem amplitude_interval (R : SelfUpdateRecorder K m) (hK : 2 ≤ K)
+    (ho : IsOpen U) (hne : U.Nonempty)
+    (agree : ∀ v ∈ U, R.eval v = resolvedVertex K v v) :
+    ∃ a L : ℝ, 0 < a ∧ 0 < L ∧ ∃ prep : ℝ → resolvedVelocities K,
+      ∀ x ∈ Set.Icc a (a + L), prep x ∈ U ∧ ‖R.eval (prep x)‖ = x := by
+  obtain ⟨u, hu, nz⟩ := nonzero_update hK ho hne
+  let a := ‖resolvedVertex K u u‖
+  have ha : 0 < a := norm_pos_iff.mpr nz
+  let prep (x : ℝ) := Real.sqrt (x / a) • u
+  have cont : Continuous prep :=
+    (Real.continuous_sqrt.comp (continuous_id.div_const a)).smul continuous_const
+  have mem : prep a ∈ U := by simpa [prep, div_self ha.ne'] using hu
+  obtain ⟨r, hr, sub⟩ := Metric.isOpen_iff.mp (ho.preimage cont) a mem
+  refine ⟨a, r/2, ha, by positivity, prep, ?_⟩
+  intro x hx
+  have ok : prep x ∈ U := sub (show x ∈ Metric.ball a r by
+    rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+    constructor <;> linarith [hx.1, hx.2])
+  refine ⟨ok, ?_⟩
+  rw [agree _ ok]
+  unfold prep
+  rw [resolvedVertex_smul_left, resolvedVertex_smul_right, smul_smul,
+    Real.mul_self_sqrt (div_nonneg (ha.le.trans hx.1) ha.le), norm_smul,
+    Real.norm_eq_abs, abs_of_nonneg (div_nonneg (ha.le.trans hx.1) ha.le)]
+  exact div_mul_cancel₀ _ ha.ne'
+
+/-- For a fixed attainable interval, exact feasibility of copying every word
+under arbitrary scalar errors strictly below ε. The interval is selected once
+for the recorder, before the error budget is specified. -/
+theorem robust_supply (P : SpinePremises) :
+    let R := (recorded P).1
+    ∃ a L : ℝ, 0 < a ∧ 0 < L ∧ ∀ ε : ℝ, 0 < ε →
+      ((∃ (prepare : Word P → resolvedVelocities (cutoff P)) (readout : ℝ → Word P),
+        (∀ w, prepare w ∈ (recorded P).2.1) ∧
+        (∀ w, ‖R.eval (prepare w)‖ ∈ Set.Icc a (a + L)) ∧
+        ∀ w y, |y - ‖R.eval (prepare w)‖| < ε →
+          (repack P).marginalStep (readout y, (0 : Word P)) = (w, w)) ↔
+        2 * ε * ((2 : ℝ) ^ P.flowChannels - 1) ≤ L) := by
+  intro R
+  obtain ⟨ho, hn, agree⟩ := (recorded P).2.2
+  obtain ⟨a, L, ha, hl, prep, good⟩ := amplitude_interval R (cutoff_ge P) ho hn agree
+  refine ⟨a, L, ha, hl, ?_⟩
+  intro ε he
+  have cast : ((2 ^ P.flowChannels - 1 : ℕ) : ℝ) = (2 : ℝ) ^ P.flowChannels - 1 := by
+    rw [Nat.cast_sub (by exact Nat.one_le_pow _ _ (by decide)), Nat.cast_pow,
+      Nat.cast_ofNat, Nat.cast_one]
+  rw [← cast]
+  constructor
+  · rintro ⟨prepare, readout, _, bounds, copy⟩
+    exact packing he (readout := readout) (x := fun w => ‖R.eval (prepare w)‖)
+      (fun w y h => congrArg Prod.fst (copy w y h)) bounds
+  · intro fits
+    let x (w : Word P) := a + 2 * ε * w.val
+    have bounds (w : Word P) : x w ∈ Set.Icc a (a + L) := by
+      refine ⟨le_add_of_nonneg_right (by positivity), add_le_add_right ?_ _⟩
+      exact (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (Nat.le_sub_one_of_lt w.isLt))
+        (by positivity)).trans fits
+    obtain ⟨readout, ok⟩ := grid (N := 2 ^ P.flowChannels) a he
+    refine ⟨fun w => prep (x w), readout, fun w => (good _ (bounds w)).1, ?_, ?_⟩
+    · intro w
+      rw [(good _ (bounds w)).2]
+      exact bounds w
+    · intro w y h
+      rw [(good _ (bounds w)).2] at h
+      change (readout y, readout y + 0) = (w, w)
+      rw [ok w y h, add_zero]
+
+#print axioms packing
+#print axioms grid
+#print axioms amplitude_interval
+#print axioms robust_supply
 
 end
 end SpineFlowSignal
