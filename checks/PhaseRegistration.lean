@@ -88,8 +88,16 @@ can read it at the starting charge.
 Both transfers can run on a positive-charge pulse using the
 difference port. For a return with zero outgoing wave, the store
 can supply the input from its charge and one retained sign bit.
-At detector silence charge alone cannot choose the input. The
-route and the switch between absorption and emission are supplied.
+At detector silence charge alone cannot choose the input.
+
+Finally repeat the uniform outward route and quadratic return.
+Given the starting direction, when can charge and angle alone
+select the active leg? For a turn strictly inside the calibrated
+range, the switch must occur by half charge and each trip must
+advance by one Nth of a full turn for an integer N of at least
+eight. These conditions suffice on the exact orbit. The test
+does not address noise, controller cost or uniqueness of motion
+under a discontinuous switching rule.
 
 Run from lean/mathlib after building the library imports.
 
@@ -3637,6 +3645,7 @@ private def portLeg (q₀ D : ℝ) (i b back : Bool) (r m : ℝ) (α β : Real.A
   (∀ t ∈ Set.Icc r m, 0 < E t ∧ E t < 2) ∧
   (∀ t, HasDerivAt E (P t) t) ∧
   ∃ θ : ℝ → ℝ, (θ r : Real.Angle) = α ∧ (θ m : Real.Angle) = β ∧
+    (∀ t, (θ t : Real.Angle) = α + byProfile (turnProfile q₀ D) i (E r) (E t)) ∧
     ∀ t, HasDerivAt θ (turnRate q₀ D i (E t) * P t) t
 
 private def legRule : Prop :=
@@ -3666,7 +3675,7 @@ variable (ports : connected)
     exact h
   let u := fun q => (q-q₀)/D
   let F := fun q => Real.pi * (if i then (u q)^2 else u q)
-  refine ⟨law,?_,de,fun t => α.toReal + (F (E t)-F (E r)),?_,?_,?_⟩
+  refine ⟨law,?_,de,fun t => α.toReal + (F (E t)-F (E r)),?_,?_,?_,?_⟩
   · intro t ht
     apply range
     unfold traversal
@@ -3675,6 +3684,9 @@ variable (ports : connected)
     · exact ht
   · simp
   · rw [Real.Angle.coe_add,Real.Angle.coe_toReal,Real.Angle.coe_sub]
+    rfl
+  · intro t
+    rw [Real.Angle.coe_add,Real.Angle.coe_toReal,Real.Angle.coe_sub]
     rfl
   intro t
   have du := ((de t).sub_const q₀).div_const D
@@ -3715,6 +3727,251 @@ variable (step : legRule)
   dsimp only at h
   rw [start,finish,add_assoc] at h
   exact h)
+end
+
+/-! ### Can the current charge and angle select the next leg?
+
+Fix the sign bit. Let u be the charge increase divided by the
+calibrated scale D. Turn at u = a, strictly between 0 and 1.
+Every trip takes the uniform route out and the quadratic one
+back. Start at angle zero. At a join use the newly starting leg.
+The reader sees u and the angle modulo a full turn. It has no
+trip counter or extra direction bit.
+
+The angle gained per trip in units of π is a - a². At a given
+charge the two formulas below include the gains from previous
+trips. The test asks for one reader on the entire repeated path,
+including every intermediate charge.
+-/
+
+private def outward (a : ℝ) (n : ℕ) (u : ℝ) : Real.Angle :=
+  ↑(Real.pi * (n*(a-a^2) + u))
+
+private def inward (a : ℝ) (n : ℕ) (u : ℝ) : Real.Angle :=
+  ↑(Real.pi * ((n+1:ℝ)*(a-a^2) + u^2))
+
+private def selects (a : ℝ) (back : ℝ → Real.Angle → Prop) : Prop :=
+  ∀ n : ℕ, ∀ u ∈ Set.Icc (0:ℝ) a,
+    (back u (outward a n u) ↔ u = a) ∧ (back u (inward a n u) ↔ u ≠ 0)
+
+private def angleSwitch (N : ℕ) (a u : ℝ) (θ : Real.Angle) : Prop :=
+  u = a ∨ (u ≠ 0 ∧ N • (θ - ↑(Real.pi*u)) ≠ 0)
+
+-- A collision with the first return already makes the rule
+-- impossible. If the step does not divide a full turn, use
+-- the leftover angle after the last step short of that turn.
+#guard_msgs (drop info) in
+#check (show ∀ a : ℝ, 0 < a → a < 1 →
+    ((∃ back, selects a back) ↔ a ≤ 1/2 ∧ ∃ N : ℕ, 8 ≤ N ∧ N*(a-a^2) = 2) from by
+  intro a ha h1
+  have pos : 0 < a-a^2 := by nlinarith
+  constructor
+  · rintro ⟨back,hb⟩
+    have separate (n : ℕ) (u : ℝ) (hu : 0 < u) (lt : u < a) :
+        outward a n u ≠ inward a 0 u := by
+      have inside := show u ∈ Set.Icc (0:ℝ) a from ⟨hu.le,lt.le⟩
+      intro eq
+      have h := (hb 0 u inside).2.mpr hu.ne'
+      rw [← eq] at h
+      exact lt.ne ((hb n u inside).1.mp h)
+    have half : a ≤ 1/2 := by
+      by_contra! h
+      apply separate 0 (1-a) (by linarith) (by linarith)
+      unfold outward inward
+      congr 1
+      push_cast
+      ring
+    let N := ⌊2/(a-a^2)⌋₊
+    have lo : N*(a-a^2) ≤ 2 := (le_div_iff₀ pos).mp (Nat.floor_le (by positivity))
+    have hi : 2 < (N+1:ℝ)*(a-a^2) := (div_lt_iff₀ pos).mp (Nat.lt_floor_add_one _)
+    have hit : N*(a-a^2) = 2 := by
+      by_contra ne
+      let v := 2 - N*(a-a^2)
+      have vp : 0 < v := sub_pos.mpr (lt_of_le_of_ne lo ne)
+      have vl : v < a-a^2 := by unfold v; linarith
+      obtain ⟨u,hu,eq⟩ := intermediate_value_Icc ha.le
+        (show ContinuousOn (fun x : ℝ => x-x^2) (Set.Icc 0 a) by fun_prop)
+        (show v ∈ Set.Icc (0-0^2:ℝ) (a-a^2) from ⟨by simpa using vp.le,vl.le⟩)
+      change u-u^2 = v at eq
+      apply separate (N+1) u (by nlinarith [hu.1]) (lt_of_le_of_ne hu.2 (by
+        intro e; rw [e] at eq; exact vl.ne eq.symm))
+      apply Real.Angle.angle_eq_iff_two_pi_dvd_sub.mpr
+      refine ⟨1,?_⟩
+      push_cast
+      unfold v at eq
+      linear_combination Real.pi * eq
+    refine ⟨half,N,?_,hit⟩
+    have low : (8:ℝ) ≤ N := by
+      nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) N) (sq_nonneg (a-1/2))]
+    exact_mod_cast low
+  rintro ⟨half,N,hN,period⟩
+  have np : 0 < (N:ℝ) := by exact_mod_cast (show 0 < N by omega)
+  refine ⟨angleSwitch N a,?_⟩
+  intro n u hu
+  have base (j : ℕ) : (↑(Real.pi * ((j:ℝ)*N*(a-a^2))) : Real.Angle) = 0 := by
+    rw [mul_assoc (j:ℝ),period,show Real.pi * (j * 2) = (j:ℝ)*(2*Real.pi) by ring,
+      Real.Angle.natCast_mul_eq_nsmul,Real.Angle.coe_two_pi,smul_zero]
+  have out : N • (outward a n u - ↑(Real.pi*u)) = 0 := by
+    rw [outward,← Real.Angle.coe_sub,← Real.Angle.natCast_mul_eq_nsmul]
+    convert base n using 2
+    ring
+  constructor
+  · simp [angleSwitch,out]
+  constructor
+  · rintro (eq|h)
+    · exact eq.symm ▸ ha.ne'
+    · exact h.1
+  intro nz
+  rcases hu.2.eq_or_lt with h|h
+  · exact Or.inl h
+  refine Or.inr ⟨nz,?_⟩
+  have up := lt_of_le_of_ne hu.1 (Ne.symm nz)
+  have lower : 0 < N*(u-u^2) := mul_pos np (by nlinarith)
+  have upper : N*(u-u^2) < 2 := by
+    rw [← period]
+    have diff := mul_pos (sub_pos.mpr h) (show 0 < 1-a-u by linarith)
+    exact mul_lt_mul_of_pos_left (by nlinarith) np
+  have eq : N • (inward a n u - ↑(Real.pi*u)) =
+      (↑(Real.pi * (((n+1:ℕ):ℝ)*N*(a-a^2))) : Real.Angle) - ↑(Real.pi*(N*(u-u^2))) := by
+    rw [inward,← Real.Angle.coe_sub,← Real.Angle.natCast_mul_eq_nsmul,
+      ← Real.Angle.coe_sub]
+    congr 1
+    push_cast
+    ring
+  rw [eq,base,zero_sub,neg_ne_zero]
+  intro zero
+  obtain ⟨k,hk⟩ := Real.Angle.coe_eq_zero_iff.mp zero
+  rw [zsmul_eq_mul] at hk
+  have ek : 2*(k:ℝ) = N*(u-u^2) := by
+    apply mul_left_cancel₀ Real.pi_ne_zero
+    linarith
+  have kp : (0:ℤ) < k := by exact_mod_cast (show (0:ℝ) < k by linarith)
+  have kl : k < (1:ℤ) := by exact_mod_cast (show (k:ℝ) < 1 by linarith)
+  omega)
+
+-- If the initial direction is arbitrary and hidden from the
+-- selector, any interior reading can come from either leg.
+#guard_msgs (drop info) in
+#check (show ∀ a : ℝ, 0 < a → ¬ ∃ back : ℝ → Real.Angle → Prop,
+    ∀ α : Real.Angle, selects a (fun u θ => back u (α+θ)) from by
+  rintro a ha ⟨back,h⟩
+  have inside : a/2 ∈ Set.Icc (0:ℝ) a := ⟨by linarith,by linarith⟩
+  have out := (h (-(outward a 0 (a/2))) 0 _ inside).1
+  have ret := (h (-(inward a 0 (a/2))) 0 _ inside).2
+  simp only [neg_add_cancel] at out ret
+  linarith [out.mp (ret.mpr (by linarith))])
+
+-- Every integer from eight onwards occurs. N is the first
+-- return of the direction at the base charge. It counts trips,
+-- not the dimension of the store.
+#guard_msgs (drop info) in
+#check (show ∀ N : ℕ, 8 ≤ N →
+    ∃ a : ℝ, 0 < a ∧ a ≤ 1/2 ∧ N*(a-a^2) = 2 ∧
+      outward a N 0 = 0 ∧ ∀ n : ℕ, 0 < n → n < N → outward a n 0 ≠ 0 from by
+  intro N hN
+  have large : (8:ℝ) ≤ N := by exact_mod_cast hN
+  obtain ⟨a,ha,eq⟩ := intermediate_value_Icc (show (0:ℝ) ≤ 1/2 by norm_num)
+    (show ContinuousOn (fun x : ℝ => N*(x-x^2)) (Set.Icc 0 (1/2)) by fun_prop)
+    (show (2:ℝ) ∈ Set.Icc ((N:ℝ)*(0-0^2)) ((N:ℝ)*(1/2-(1/2)^2)) from ⟨by norm_num,by linarith⟩)
+  change N*(a-a^2) = 2 at eq
+  have pos := lt_of_le_of_ne ha.1 (by intro h; rw [← h] at eq; norm_num at eq)
+  refine ⟨a,pos,ha.2,eq,?_,?_⟩
+  · rw [outward,eq,add_zero,mul_comm,Real.Angle.coe_two_pi]
+  intro n hn lt hit
+  have np : 0 < (n:ℝ) := by exact_mod_cast hn
+  have diff : 0 < a-a^2 := by nlinarith [ha.2]
+  have low := mul_pos np diff
+  have high := mul_lt_mul_of_pos_right (show (n:ℝ) < N by exact_mod_cast lt) diff
+  obtain ⟨k,hk⟩ := Real.Angle.coe_eq_zero_iff.mp hit
+  rw [zsmul_eq_mul] at hk
+  have ek : 2*(k:ℝ) = n*(a-a^2) := by
+    apply mul_left_cancel₀ Real.pi_ne_zero
+    linarith
+  have kp : (0:ℤ) < k := by exact_mod_cast (show (0:ℝ) < k by linarith)
+  have kl : k < (1:ℤ) := by exact_mod_cast (show (k:ℝ) < 1 by linarith)
+  omega)
+
+-- Match the selector to the wave trajectories. At the point
+-- labelled s on the outward leg the return visits the same
+-- charge at r+m-s. Strict increase ensures all intermediate
+-- charges occur and only the joins take the endpoint values.
+section
+variable (step : legRule) (power : ∀ b, quietPower (fun t => charge (pairAt b t)))
+
+#guard_msgs (drop info) in
+#check (show ∀ b (r m D : ℝ), r < m → 0 < D →
+    (∀ s ∈ Set.Icc r m, 0 < charge (pairAt b s) ∧ charge (pairAt b s) < 2) →
+    let E := fun s => charge (pairAt b s)
+    let u := fun s => (E s - E r)/D
+    let a := u m
+    let A := byProfile (turnProfile (E r) D)
+    (∀ n : ℕ, portLeg (E r) D false b false r m (outward a n 0) (outward a n a) ∧
+      portLeg (E r) D true b true r m (outward a n a) (outward a (n+1) 0)) ∧
+    ∀ back, selects a back ↔ ∀ n : ℕ, ∀ s ∈ Set.Icc r m,
+      (back (u s) (outward a n 0 + A false (E r) (E s)) ↔ s = m) ∧
+      (back (u s) (outward a n a + A true (E m) (E s)) ↔ s ≠ r) from by
+  intro b r m D rm hd range E u a A
+  have out (n : ℕ) (s : ℝ) :
+      outward a n 0 + A false (E r) (E s) = outward a n (u s) := by
+    simp only [A,byProfile,turnProfile,Bool.false_eq_true,ite_false,outward,
+      ← Real.Angle.coe_sub,← Real.Angle.coe_add]
+    congr 1
+    unfold u
+    ring
+  have ret (n : ℕ) (s : ℝ) :
+      outward a n a + A true (E m) (E s) = inward a n (u s) := by
+    simp only [A,byProfile,turnProfile,ite_true,outward,inward,
+      ← Real.Angle.coe_sub,← Real.Angle.coe_add]
+    congr 1
+    unfold a u
+    ring
+  have start : u r = 0 := by simp [u]
+  constructor
+  · intro n
+    constructor
+    · rw [show outward a n a = _ from (out n m).symm]
+      exact step _ _ hd false b false r m _ range
+    have finish : outward a (n+1) 0 = outward a n a + A true (E m) (E r) := by
+      rw [ret,start,inward,outward]
+      push_cast
+      congr 1
+      ring
+    rw [finish]
+    have h := step (E r) D hd true b true r m (outward a n a) range
+    dsimp only at h
+    rw [show traversal true r m r = m by simp [traversal],
+      show traversal true r m m = r by simp [traversal]] at h
+    exact h
+  have de : quietPower E := power b
+  have ce : Continuous E := continuous_iff_continuousAt.mpr fun s => (de s).continuousAt
+  have mono : StrictMonoOn E (Set.Icc r m) := by
+    apply strictMonoOn_of_deriv_pos (convex_Icc r m) ce.continuousOn
+    intro s hs
+    rw [(de s).deriv]
+    obtain ⟨p,h⟩ : 0 < E s ∧ E s < 2 := range s (interior_subset hs)
+    nlinarith
+  have rise : StrictMonoOn u (Set.Icc r m) := fun _ ht _ hs lt =>
+    div_lt_div_of_pos_right (sub_lt_sub_right (mono ht hs lt) _) hd
+  have hr := Set.left_mem_Icc.mpr rm.le
+  have hm := Set.right_mem_Icc.mpr rm.le
+  have top (s) (hs : s ∈ Set.Icc r m) : u s = a ↔ s = m :=
+    ⟨fun h => rise.injOn hs hm h,fun h => by rw [h]⟩
+  have bottom (s) (hs : s ∈ Set.Icc r m) : u s ≠ 0 ↔ s ≠ r := by
+    rw [← start]
+    exact not_congr ⟨fun h => rise.injOn hs hr h,fun h => by rw [h]⟩
+  intro back
+  constructor
+  · intro read n s hs
+    have inside : u s ∈ Set.Icc (0:ℝ) a :=
+      ⟨start ▸ rise.monotoneOn hr hs hs.1,rise.monotoneOn hs hm hs.2⟩
+    rw [out,ret,← top s hs,← bottom s hs]
+    exact read n _ inside
+  intro read n v hv
+  obtain ⟨s,hs,rfl⟩ := intermediate_value_Icc rm.le
+    (show ContinuousOn u (Set.Icc r m) by unfold u; fun_prop)
+    (show v ∈ Set.Icc (u r) (u m) by rw [start]; exact hv)
+  rw [top s hs,bottom s hs,← out,← ret]
+  exact read n s hs)
 end
 
 end
