@@ -6025,6 +6025,125 @@ theorem shared_drive (ω : RootNineFourths.ExternalOmegaNineFourths) (Q : ℝ) :
 
 #print axioms shared_drive
 
+section Exposure
+
+variable {Sample : Type}
+
+/-- Each drive bit controls the imaginary sign of one mode. -/
+def driveView (ρ : Fin n → Sample → ℂ) (x : Tape n) :=
+  projections ρ (fun i => wavePoint (true,x i))
+
+open scoped Classical in
+def exposed (ρ : Fin n → Sample → ℂ) :=
+  Finset.univ.filter fun i => ∃ t, (ρ i t).im ≠ 0
+
+def visibleBits (S : Finset (Fin n)) (x : Tape n) : S → Bool := fun i => x i
+
+theorem driveView_eq (ρ : Fin n → Sample → ℂ) (x y : Tape n) :
+    driveView ρ x = driveView ρ y ↔ visibleBits (exposed ρ) x = visibleBits (exposed ρ) y := by
+  classical
+  constructor
+  · intro h
+    funext ⟨i,hi⟩
+    obtain ⟨t,ht⟩ := (Finset.mem_filter.mp hi).2
+    have e := congrFun (congrFun h i) t
+    change x i = y i
+    simp only [driveView,projections,Complex.mul_re,wavePoint,sub_right_inj] at e
+    have eq := mul_right_cancel₀ ht e
+    cases a : x i <;> cases b : y i <;> first | rfl | norm_num [a,b,signAmp] at eq
+  · intro h
+    funext i t
+    by_cases hz : (ρ i t).im = 0
+    · simp [driveView,projections,Complex.mul_re,wavePoint,hz]
+    have eq : x i = y i := congrFun h ⟨i,Finset.mem_filter.mpr ⟨Finset.mem_univ _,t,hz⟩⟩
+    simp [driveView,projections,eq]
+
+theorem visible_uniform (S : Finset (Fin n)) :
+    pushDist (visibleBits S) ProbDist.uniform = ProbDist.uniform := by
+  let e := Equiv.piEquivPiSubtypeProd (fun i => i ∈ S) (fun _ => Bool)
+  ext y
+  let f := fun z : (S → Bool) × ({i // i ∉ S} → Bool) =>
+    if z.1 = y then (Fintype.card (Tape n) : ℝ)⁻¹ else 0
+  rw [pushDist_prob,Finset.sum_filter]
+  change (∑ x, f (e x)) = _
+  rw [Equiv.sum_comp e f,Fintype.sum_prod_type_right]
+  have card : Fintype.card (Tape n) = Fintype.card (S → Bool) *
+      Fintype.card ({i // i ∉ S} → Bool) := (Fintype.card_congr e).trans (Fintype.card_prod _ _)
+  simp only [f,Finset.sum_ite_eq',Finset.mem_univ,ite_true,Finset.sum_const,
+    Finset.card_univ,nsmul_eq_mul,card,Nat.cast_mul,ProbDist.uniform]
+  field_simp
+
+/-- Any finite encoding preserving exactly the distinctions of the real
+measurements gives the same entropy, including for correlated input. -/
+theorem view_entropy (ρ : Fin n → Sample → ℂ) (read : Tape n → Y)
+    (faithful : ∀ x y, read x = read y ↔ driveView ρ x = driveView ρ y)
+    (p : ProbDist (Tape n)) :
+    shannonEntropy (pushDist read p) =
+      shannonEntropy (pushDist (visibleBits (exposed ρ)) p) := by
+  let v := visibleBits (exposed ρ)
+  have mass (x : Tape n) : (pushDist read p).prob (read x) = (pushDist v p).prob (v x) := by
+    rw [pushDist_prob,pushDist_prob]
+    congr 1
+    ext y
+    simp only [Finset.mem_filter,faithful,driveView_eq,v]
+  rw [shannonEntropy_eq_neg_sum,shannonEntropy_eq_neg_sum,
+    sum_pushDist_mul read p (fun y => Real.log ((pushDist read p).prob y)),
+    sum_pushDist_mul v p (fun y => Real.log ((pushDist v p).prob y))]
+  simp only [mass,v]
+
+theorem view_reset (bath : ThermalBath) (ρ : Fin n → Sample → ℂ) (read : Tape n → Y)
+    (faithful : ∀ x y, read x = read y ↔ driveView ρ x = driveView ρ y) (Q : ℝ) :
+    DriveReset bath ProbDist.uniform read Q ↔
+      bath.kT * Real.log 2 * ((n : ℝ) - (exposed ρ).card) ≤ Q := by
+  rw [drive_reset_iff,view_entropy ρ read faithful,visible_uniform,
+    shannonEntropy_uniform,shannonEntropy_uniform]
+  simp [Tape,Real.log_pow]
+  ring_nf
+
+/-- Sample through local tick d, with an independent first quarter turn
+for each mode. A mode may have no turn in the sampled window. -/
+def delayedAxes (delay : Fin n → ℕ) (d : ℕ) (i : Fin n) (t : Fin (d+1)) : ℂ :=
+  if delay i ≤ t.val then Complex.I else 1
+
+theorem delayed_exposure (delay : Fin n → ℕ) (d : ℕ) :
+    exposed (delayedAxes delay d) = Finset.univ.filter (fun i => delay i ≤ d) := by
+  classical
+  ext i
+  simp only [exposed,Finset.mem_filter,Finset.mem_univ,true_and]
+  constructor
+  · rintro ⟨t,h⟩
+    by_contra late
+    have e : ¬delay i ≤ t.val := fun a => late (a.trans (Nat.le_of_lt_succ t.isLt))
+    simp [delayedAxes,e] at h
+  · intro h
+    exact ⟨Fin.last d,by simp [delayedAxes,h]⟩
+
+#print axioms driveView_eq
+#print axioms visible_uniform
+#print axioms view_entropy
+#print axioms view_reset
+#print axioms delayed_exposure
+
+theorem shared_delayed_drive (ω : RootNineFourths.ExternalOmegaNineFourths)
+    (delay : Fin (sharedMinimum ω).flowChannels → ℕ) (d : ℕ) (Q : ℝ) :
+    let P := sharedMinimum ω
+    let seen := Finset.univ.filter (fun i => delay i ≤ d)
+    DriveReset P.horMeasurer.bath ProbDist.uniform (visibleBits seen) Q ↔
+      P.horMeasurer.deltaQ P.horNull ≤ Q + price P.horMeasurer * seen.card := by
+  intro P seen
+  obtain ⟨_,_,_,_,_,_,paid,_⟩ := shared_minimum_spec ω
+  have eq : price P.horMeasurer * P.flowChannels = P.horMeasurer.deltaQ P.horNull :=
+    (cycle_price P.horMeasurer P.flowChannels).symm.trans paid
+  have faithful (x y) : visibleBits seen x = visibleBits seen y ↔
+      driveView (delayedAxes delay d) x = driveView (delayedAxes delay d) y := by
+    rw [driveView_eq,delayed_exposure]
+  rw [view_reset _ _ _ faithful,delayed_exposure,mul_sub,sub_le_iff_le_add,← eq]
+  rfl
+
+#print axioms shared_delayed_drive
+
+end Exposure
+
 end Driven
 
 end PhaseRecord
