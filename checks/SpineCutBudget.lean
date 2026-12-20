@@ -5145,6 +5145,148 @@ theorem wave_escape (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq
   exact limit
 
 #print axioms wave_escape
+
+omit [DecidableEq I] [Nonempty I] in
+/-- Opposite phases cancel the interference term in every directional
+trace, even with a continuing input stream. The entire background must
+be the same in both runs. -/
+theorem opposite_readings (b v : Network I ℂ) (n : ℕ) (u : I → Fin d → ℝ)
+    (k : Fin d → ℝ) :
+    waveReading U (b+v) n u k + waveReading U (b-v) n u k =
+      2 * (waveReading U b n u k + waveReading U v n u k) := by
+  have plus : netRun (scatteringMap U) (b+v) n =
+      netRun (scatteringMap U) b n + netRun (scatteringMap U) v n :=
+    map_add (propagation U n) b v
+  have minus : netRun (scatteringMap U) (b-v) n =
+      netRun (scatteringMap U) b n - netRun (scatteringMap U) v n :=
+    map_sub (propagation U n) b v
+  unfold waveReading
+  simp only [plus,minus,Prod.snd_add,Prod.snd_sub,Pi.add_apply,Pi.sub_apply,
+    ← Finset.sum_add_distrib,Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun r _ => ?_
+  rw [mul_add,mul_sub,normSq_add,normSq_sub]
+  ring
+
+/-- Two phase pairs compare signed inputs without measuring the
+background separately. -/
+def contrast (b v w : Network I ℂ) (n : ℕ) (u : I → Fin d → ℝ) (k : Fin d → ℝ) :=
+  ((waveReading U (b+v) n u k + waveReading U (b-v) n u k) -
+   (waveReading U (b+w) n u k + waveReading U (b-w) n u k)) / 2
+
+omit [DecidableEq I] [Nonempty I] in
+theorem contrast_eq (b v w : Network I ℂ) (n : ℕ) (u : I → Fin d → ℝ)
+    (k : Fin d → ℝ) :
+    contrast U b v w n u k = waveReading U v n u k - waveReading U w n u k := by
+  rw [contrast,opposite_readings,opposite_readings]
+  ring
+
+omit [Nonempty I] in
+theorem contrast_escape (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (background : Network I ℂ) (a b : I) (gain heat : ℝ)
+    (phase : I → ℂ) (unit : ∀ i, normSq (phase i) = 1)
+    (u : I → Fin d → ℝ) (k : Fin d → ℝ) (cal : ∀ i, (u i ⬝ᵥ k) ^ 2 = 1) :
+    Filter.Tendsto (fun n => contrast U background (wave a b gain heat phase)
+      (wave a b (-gain) (-heat) phase) n u k) Filter.atTop (nhds (gain + heat)) := by
+  simp only [contrast_eq]
+  exact wave_escape U conserve a b gain heat phase unit u k cal
+
+#print axioms contrast_eq
+#print axioms contrast_escape
+
+def held (b : Network I ℂ) (n : ℕ) := ∑ i, stock (scatteringMap U) normSq b n i
+def released (b : Network I ℂ) (n : ℕ) := ∑ i, emitted (scatteringMap U) normSq b n i
+
+omit [DecidableEq I] [Nonempty I] in
+private theorem interference (b v : Network I ℂ) (n : ℕ) :
+    (held U (b+v) n - held U b n - held U v n) ^ 2 ≤ 4 * (held U b n * held U v n) := by
+  let amp (x : Network I ℂ) (p : I × I) := (propagation U n x).1 p.1 p.2
+  have total (x) : held U x n = ∑ p, normSq (amp x p) := by
+    rw [Fintype.sum_prod_type]
+    rfl
+  have mix : held U (b+v) n - held U b n - held U v n =
+      2 * ∑ p, (amp b p * conj (amp v p)).re := by
+    rw [total,total,total,← Finset.sum_sub_distrib,← Finset.sum_sub_distrib,Finset.mul_sum]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    have eq : amp (b+v) p = amp b p + amp v p := by simp [amp]
+    rw [eq,normSq_add]
+    ring
+  have cs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
+    (fun p => ‖amp b p‖) (fun p => ‖amp v p‖)
+  rw [mix,mul_pow,total,total]
+  simp only [normSq_eq_norm_sq]
+  rw [show (2 : ℝ) ^ 2 = 4 by norm_num]
+  apply mul_le_mul_of_nonneg_left _ (by norm_num)
+  refine le_trans (sq_le_sq.mpr ?_) cs
+  refine le_trans (Finset.abs_sum_le_sum_abs _ _) (le_trans (Finset.sum_le_sum ?_) (le_abs_self _))
+  intro p _
+  simpa only [norm_mul,norm_conj] using abs_re_le_norm (amp b p * conj (amp v p))
+
+omit [DecidableEq I] [Nonempty I] in
+private theorem loaded_balance (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (x : Network I ℂ) (n : ℕ) :
+    released U x n + held U x n = held U x 0 + ∑ i, received normSq x n i := by
+  let f := scatteringMap U
+  have h := Finset.sum_congr (s₁ := Finset.univ) rfl
+    (fun i _ => node_balance f normSq x conserve n i)
+  simp only [Finset.sum_add_distrib,Finset.sum_sub_distrib] at h
+  have eq := add_right_cancel (h.trans
+    (congrArg ((∑ i, received normSq x n i) + ·) Finset.sum_comm))
+  unfold released held
+  unfold f at eq
+  linarith
+
+omit [DecidableEq I] [Nonempty I] in
+theorem preload_bound (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (b : Network I ℂ) (quiet : ∀ r : ℕ, b.2 r = 0) (v : I → ℂ) (n : ℕ) :
+    (released U (b + launch v) n - released U b n - escaped U v n) ^ 2 ≤
+      4 * (held U b 0 * remaining U v n) := by
+  have rb := loaded_balance U conserve b n
+  have rx := loaded_balance U conserve (b+launch v) n
+  have rv := loaded_balance U conserve (launch v) n
+  have empty : held U (launch v) 0 = 0 := by simp [held,stock,netRun,launch]
+  have same : held U (b+launch v) 0 = held U b 0 := by simp [held,stock,netRun,launch]
+  have quiet₀ (i) : received normSq b n i = 0 := by simp [received,quiet]
+  have fresh (i) : received normSq (b+launch v) n i = received normSq (launch v) n i := by
+    simp [received,quiet]
+  simp only [quiet₀,Finset.sum_const_zero,add_zero] at rb
+  simp only [fresh,same] at rx
+  have cap : held U b n ≤ held U b 0 :=
+    (le_add_of_nonneg_left (show 0 ≤ released U b n from Finset.sum_nonneg fun _ _ =>
+      Finset.sum_nonneg fun _ _ => normSq_nonneg _)).trans_eq rb
+  have eq : released U (b+launch v) n - released U b n - released U (launch v) n =
+      -(held U (b+launch v) n - held U b n - held U (launch v) n) := by linarith
+  change (_ - _ - released U (launch v) n) ^ 2 ≤ _
+  rw [eq,neg_sq]
+  exact (interference U b (launch v) n).trans (mul_le_mul_of_nonneg_left
+    (mul_le_mul_of_nonneg_right cap (Finset.sum_nonneg fun _ _ =>
+      Finset.sum_nonneg fun _ _ => normSq_nonneg _)) (by norm_num))
+
+#print axioms preload_bound
+
+omit [DecidableEq I] [Nonempty I] in
+/-- With no ongoing input, one baseline subtraction suffices in the
+limit. The energy already present need never leave the network. -/
+theorem preload_escape (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (b : Network I ℂ) (quiet : ∀ r : ℕ, b.2 r = 0) (v : I → ℂ) :
+    Filter.Tendsto (fun n => released U (b+launch v) n - released U b n)
+      Filter.atTop (nhds (∑ i, normSq (v i))) := by
+  have summable : Summable (fun r => remaining U v (r+1)) :=
+    summable_of_sum_range_le (fun _ => Finset.sum_nonneg fun _ _ =>
+      Finset.sum_nonneg fun _ _ => normSq_nonneg _) (residence_bound U conserve v)
+  have tail : Filter.Tendsto (remaining U v) Filter.atTop (nhds 0) :=
+    (Filter.tendsto_add_atTop_iff_nat 1).mp summable.tendsto_atTop_zero
+  have bound := ((tail.const_mul (held U b 0)).const_mul 4).sqrt
+  simp only [mul_zero,Real.sqrt_zero] at bound
+  let err := fun n => released U (b+launch v) n - released U b n - escaped U v n
+  have vanish : Filter.Tendsto err Filter.atTop (nhds 0) := by
+    refine squeeze_zero_norm (fun n => ?_) bound
+    rw [Real.norm_eq_abs,← Real.sqrt_sq_eq_abs]
+    exact Real.sqrt_le_sqrt (preload_bound U conserve b quiet v n)
+  have total := vanish.add (complete_escape U conserve v)
+  rw [zero_add] at total
+  simpa only [err,sub_add_cancel] using total
+
+#print axioms preload_escape
 end Escape
 end Amplitudes
 end Scattering
