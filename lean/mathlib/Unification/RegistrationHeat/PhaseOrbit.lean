@@ -15659,6 +15659,283 @@ theorem retained_strict (hn : 0 < n) :
 #print axioms recorded_hit
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Parity.Price
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Parity.Scratch
+
+open Filter Topology CellGate
+
+variable (times : ℕ → ℝ) (n : ℕ)
+
+theorem rate_bounds (j : ℕ) :
+    0 ≤ hazard times n j ∧ hazard times n j ≤ Slow.reach n ∧ Slow.reach n < 1 :=
+  ⟨(limits times n j).1,mul_le_of_le_one_left (Slow.reach_bounds n).1
+    (interval (times j)).2,(Slow.reach_bounds n).2⟩
+
+/-- Probability of the antisymmetric outcome conditional on a miss. -/
+def rate (j : ℕ) := (Slow.reach n - hazard times n j) / 2 / (1 - hazard times n j)
+
+theorem half_aux {r a : ℝ} (h : 0 ≤ a ∧ a ≤ r ∧ r < 1) :
+    0 ≤ (r-a)/2/(1-a) ∧ (r-a)/2/(1-a) ≤ 1/2 := by
+  have p := sub_pos.mpr (h.2.1.trans_lt h.2.2)
+  exact ⟨div_nonneg (div_nonneg (sub_nonneg.mpr h.2.1) (by norm_num)) p.le,
+    (div_le_iff₀ p).mpr (by linarith [h.2.2])⟩
+
+theorem half (j : ℕ) : 0 ≤ rate times n j ∧ rate times n j ≤ 1/2 :=
+  half_aux (rate_bounds times n j)
+
+def law (j : ℕ) : ProbDist Bool where
+  prob b := if b then rate times n j else 1 - rate times n j
+  nonneg b := by
+    have h := half times n j
+    cases b <;> simp only [Bool.false_eq_true,ite_true,ite_false] <;> linarith
+  sum_eq_one := by simp
+
+theorem toggle_aux (x r a : ℝ) (h : 0 ≤ a ∧ a ≤ r ∧ r < 1) :
+    x * (1-a) * ((r-a)/2/(1-a)) = (x*r-x*a)/2 := by
+  have p := sub_pos.mpr (h.2.1.trans_lt h.2.2)
+  rw [mul_assoc,mul_div_cancel₀ _ p.ne']
+  ring
+
+#print axioms toggle_aux
+
+theorem toggle_mass (j : ℕ) :
+    live times n (j+1) * rate times n j =
+      (live times n j * Slow.reach n - mass times n j)/2 := by
+  rw [advance_live,rate,mass]
+  exact toggle_aux _ _ _ (rate_bounds times n j)
+
+theorem toggle_trace (ρ : DensityMatrix Pair) (j : ℕ) :
+    (toggleBit n (label n j) (pending (series (Slow.times n) n) 0 ρ.mat j)).trace.re =
+      live (Slow.times n) n (j+1) * (law (Slow.times n) n j).prob true := by
+  have tr (M : Op Pair) : (Z M).trace = M.trace := by simp [Matrix.trace,Z_entry]
+  rw [toggle_eq,Matrix.trace_smul,tr,smul_eq_mul,Complex.mul_re,Feedback.trace_pending]
+  change _ = _ * rate (Slow.times n) n j
+  rw [toggle_mass,mass]
+  have e : hazard (Slow.times n) n j = CellGate.seen n (label n j) := by
+    rw [hazard,forward_pulse]
+    rfl
+  rw [e]
+  simp [CellGate.hidden]
+  ring
+
+def cost (j : ℕ) := live times n (j+1) * shannonEntropy (law times n j)
+
+def reset (B : ThermalBath) (j : ℕ) :=
+  tightProcess B (law times n j) (ProbDist.pointMass false)
+
+theorem heat (B : ThermalBath) (k : ℕ) :
+    (∑ j ∈ Finset.range k, live times n (j+1) * (reset times n B j).heat) / B.kT =
+      ∑ j ∈ Finset.range k, cost times n j := by
+  rw [Finset.sum_div]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [mul_div_assoc]
+  simp [reset,tightProcess,shannonEntropy_pointMass,mul_div_cancel_left₀ _ B.kT_pos.ne',cost]
+
+theorem lower_binary {x : ℝ} (h : 0 ≤ x ∧ x ≤ 1/2) :
+    x * Real.log 2 ≤ binary x := by
+  have h1 : x ≤ 1 := by linarith [h.2]
+  apply le_trans _ (le_add_of_nonneg_right
+    (Real.negMulLog_nonneg (sub_nonneg.mpr h1) (sub_le_self 1 h.1)))
+  rcases h.1.eq_or_lt with z|p
+  · simp [← z]
+  have le := Real.log_le_log p h.2
+  rw [one_div,Real.log_inv] at le
+  rw [Real.negMulLog]
+  linarith only [mul_le_mul_of_nonneg_left le p.le]
+
+theorem cost_bounds (j : ℕ) :
+    0 ≤ cost times n j ∧ cost times n j ≤ live times n j * Real.log 2 ∧
+    live times n j * (Slow.reach n * Real.log 2 / 2) ≤
+      cost times n j + mass times n j * (Real.log 2 / 2) := by
+  have l := (alive times n (j+1)).1
+  have h : shannonEntropy (law times n j) = binary (rate times n j) := by
+    simp [shannonEntropy,law,binary]
+  have le : live times n (j+1) ≤ live times n j := by
+    rw [advance_live]
+    exact mul_le_of_le_one_right (alive times n j).1 (sub_le_self _ (limits times n j).1)
+  unfold cost
+  refine ⟨mul_nonneg l (shannonEntropy_nonneg _),mul_le_mul le
+    (by simpa using shannonEntropy_le_log_card (law times n j))
+    (shannonEntropy_nonneg _) (alive times n j).1,?_⟩
+  have low := mul_le_mul_of_nonneg_left (lower_binary (half times n j)) l
+  rw [← mul_assoc,toggle_mass] at low
+  rw [h]
+  linarith only [low]
+
+theorem criterion (hn : 0 < n) :
+    Summable (cost times n) ↔ Summable (live times n) := by
+  constructor
+  · intro small
+    have r : 0 < Slow.reach n := sub_pos.mpr (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')
+    let c := Slow.reach n * Real.log 2 / 2
+    have cp : 0 < c := div_pos (mul_pos r (Real.log_pos (by norm_num))) (by norm_num)
+    have bound : Summable (fun j => live times n j * c) :=
+      Summable.of_nonneg_of_le (fun j => mul_nonneg (alive times n j).1 cp.le)
+        (fun j => (cost_bounds times n j).2.2)
+        (small.add ((mass_summable times n).mul_right (Real.log 2 / 2)))
+    exact (bound.div_const c).congr (fun _ => mul_div_cancel_right₀ _ cp.ne')
+  · intro small
+    exact Summable.of_nonneg_of_le (fun j => (cost_bounds times n j).1)
+      (fun j => (cost_bounds times n j).2.1) (small.mul_right (Real.log 2))
+
+def cumulative (k : ℕ) := ∑ j ∈ Finset.range k, cost times n j
+
+theorem divergent_iff (hn : 0 < n) :
+    Tendsto (cumulative times n) atTop atTop ↔ ¬ Summable (live times n) := by
+  rw [← criterion times n hn,not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (fun j => (cost_bounds times n j).1)]
+  rfl
+
+theorem slow_heat (hn : 0 < n) (B : ThermalBath) :
+    Tendsto (fun k => (∑ j ∈ Finset.range k,
+      live (Slow.times n) n (j+1) * (reset (Slow.times n) n B j).heat) / B.kT)
+      atTop atTop := by
+  simp only [heat]
+  exact (divergent_iff _ n hn).mpr (slow_infinite_mean n hn)
+
+theorem gap_limit (hn : 0 < n) (save : Bool) :
+    Tendsto (fun k => cumulative (Slow.times n) n k - Price.extra n k save)
+      atTop atTop := by
+  have big := (divergent_iff _ n hn).mpr (slow_infinite_mean n hn)
+  apply tendsto_atTop_mono _ (tendsto_atTop_add_const_right _ (-Real.log 2) big)
+  intro k
+  rw [← sub_eq_add_neg]
+  exact sub_le_sub_left (Price.cap n k save) _
+
+theorem geometry (hn : 0 < n) {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1) :
+    (∃ f, FitsPrice f k (cumulative times n)) ∧
+    ∀ f, FitsPrice f k (cumulative times n) →
+      (Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop ↔
+        ¬ Summable (live times n)) := by
+  refine ⟨⟨_,interpolate (cost times n) (fun j => (cost_bounds times n j).1) hk rayUnit⟩,
+    fun f fit => ?_⟩
+  exact (geometric_iff f hk rayUnit _ fit).trans (divergent_iff times n hn)
+
+/-- Classical correction transcript given exactly k consecutive misses. -/
+def transcript (k : ℕ) : ProbDist (Fin k → Bool) :=
+  ProbDist.pi (fun i : Fin k => law times n i)
+
+theorem transcript_entropy (k : ℕ) :
+    shannonEntropy (transcript times n k) =
+      ∑ j ∈ Finset.range k, shannonEntropy (law times n j) := by
+  rw [transcript,shannonEntropy_pi]
+  exact Fin.sum_univ_eq_sum_range (fun j => shannonEntropy (law times n j)) k
+
+/-- Average over the known first hit or timeout. Only the correction
+transcript is cleared, with no side information beyond the stopping log. -/
+theorem conditional_cost (k : ℕ) :
+    (∑ j ∈ Finset.range k, mass times n j * shannonEntropy (transcript times n j)) +
+      live times n k * shannonEntropy (transcript times n k) = cumulative times n k := by
+  induction k with
+  | zero => simp [transcript_entropy,cumulative]
+  | succ k ih =>
+    have step : shannonEntropy (transcript times n (k+1)) =
+        shannonEntropy (transcript times n k) + shannonEntropy (law times n k) := by
+      rw [transcript_entropy,transcript_entropy,Finset.sum_range_succ]
+    have bal : mass times n k + live times n (k+1) = live times n k := by
+      rw [mass,advance_live]; ring
+    rw [Finset.sum_range_succ,step,cumulative,Finset.sum_range_succ]
+    change _ = cumulative times n k + live times n (k+1) * shannonEntropy (law times n k)
+    rw [← ih]
+    linear_combination shannonEntropy (transcript times n k) * bal
+
+def clearTape (B : ThermalBath) (k : ℕ) :=
+  tightProcess B (transcript times n k) (ProbDist.pointMass (fun _ => false))
+
+theorem tape_heat (B : ThermalBath) (k : ℕ) :
+    ((∑ j ∈ Finset.range k, mass times n j * (clearTape times n B j).heat) +
+      live times n k * (clearTape times n B k).heat) / B.kT = cumulative times n k := by
+  rw [add_div,Finset.sum_div,← conditional_cost]
+  simp only [mul_div_assoc,clearTape,tightProcess,shannonEntropy_pointMass,sub_zero,
+    mul_div_cancel_left₀ _ B.kT_pos.ne']
+
+/-- Unnormalized probe along one specified sequence of miss outcomes. -/
+def pathState (M : Op Pair) (bits : ℕ → Bool) : ℕ → Op Pair
+  | 0 => M
+  | j+1 => if bits j then toggleBit n (label n j) (pathState M bits j)
+           else keep n (label n j) (pathState M bits j)
+
+theorem branch_weight (j : ℕ) (b : Bool) :
+    (1-hazard (Slow.times n) n j) * (law (Slow.times n) n j).prob b =
+      if b then CellGate.hidden n (label n j)/2
+      else quiet n + CellGate.hidden n (label n j)/2 := by
+  have bal := survival_factor n j
+  have w : (1-hazard (Slow.times n) n j) * rate (Slow.times n) n j =
+      CellGate.hidden n (label n j)/2 := by
+    have e := toggle_mass (Slow.times n) n j
+    rw [advance_live,mass,mul_assoc] at e
+    apply mul_left_cancel₀ (Feedback.positive n (Slow.times n) j).ne'
+    rw [e]
+    have h : hazard (Slow.times n) n j = CellGate.seen n (label n j) := by
+      rw [hazard,forward_pulse]; rfl
+    rw [h,CellGate.hidden]
+    ring
+  cases b
+  · simp only [law,Bool.false_eq_true,ite_false,mul_sub,mul_one,w]
+    linarith only [bal]
+  · exact w
+
+theorem path_entry (M : Op Pair) (bits : ℕ → Bool) (x y : Pair) (h : x.1 = y.1) (k : ℕ) :
+    pathState n M bits k x y =
+      ((live (Slow.times n) n k *
+        (∏ i ∈ Finset.range k, (law (Slow.times n) n i).prob (bits i)) : ℝ) : ℂ) * M x y := by
+  induction k with
+  | zero => simp [pathState,live,remaining]
+  | succ k ih =>
+    rw [pathState,advance_live,Finset.prod_range_succ,mul_mul_mul_comm,
+      branch_weight]
+    cases hb : bits k <;>
+      simp only [Bool.false_eq_true,ite_false,ite_true,toggle_eq,keep_eq,Matrix.smul_apply,
+        smul_eq_mul,Z_entry,h,ih,Complex.ofReal_mul,Complex.ofReal_div,Complex.ofReal_add,
+        Complex.ofReal_ofNat] <;> ring
+
+theorem path_probability (ρ : DensityMatrix Pair) (bits : ℕ → Bool) (k : ℕ) :
+    (pathState n ρ.mat bits k).trace.re = live (Slow.times n) n k *
+      (transcript (Slow.times n) n k).prob (fun i => bits i) := by
+  have tr : ∑ i, ρ.mat i i = 1 := ρ.trace_eq_one
+  simp only [Matrix.trace,Matrix.diag_apply,path_entry n ρ.mat bits _ _ rfl,
+    ← Finset.mul_sum,tr,mul_one,Complex.ofReal_re,transcript,ProbDist.pi]
+  rw [Fin.prod_univ_eq_prod_range (fun j => (law (Slow.times n) n j).prob (bits j)) k]
+
+theorem path_hit (M : Op Pair) (bits : ℕ → Bool) (k : ℕ) (c : Bool) :
+    takeBlock n (label n k) c (pathState n M bits k) =
+      ((transcript (Slow.times n) n k).prob (fun i => bits i) : ℂ) •
+        firstHit (series (Slow.times n) n) 0 k M c := by
+  rw [firstHit,hitMap,pending_sector,Stop.symmetric,Nat.add_zero,series,forward_pulse]
+  change hitMap (effect n (pulse (label n k).val)) c _ = _
+  rw [hitMap]
+  ext x y
+  simp only [Matrix.smul_apply,smul_eq_mul,clip_entry,label,start]
+  split
+  · next h =>
+    rw [path_entry n M bits x y (h.1.trans h.2.symm)]
+    simp only [transcript,ProbDist.pi,Fin.prod_univ_eq_prod_range
+      (fun j => (law (Slow.times n) n j).prob (bits j)) k,Complex.ofReal_mul]
+    ring
+  · simp
+
+#print axioms path_hit
+#print axioms branch_weight
+#print axioms path_entry
+#print axioms path_probability
+#print axioms transcript_entropy
+#print axioms conditional_cost
+#print axioms tape_heat
+#print axioms divergent_iff
+#print axioms slow_heat
+#print axioms gap_limit
+#print axioms geometry
+#print axioms rate_bounds
+#print axioms half_aux
+#print axioms half
+#print axioms toggle_mass
+#print axioms toggle_trace
+#print axioms heat
+#print axioms lower_binary
+#print axioms cost_bounds
+#print axioms criterion
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Parity.Scratch
 end PhaseFlow
 
 end Exchange
