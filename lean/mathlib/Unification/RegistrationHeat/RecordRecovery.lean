@@ -254,7 +254,83 @@ theorem heat_of_ambiguity (p q : ℕ) (hpq : p ≤ q) (ambiguous : ¬ Decodes H 
   exact lt_of_lt_of_le (mul_pos bath.kT_pos
     (lt_of_le_of_ne (H.mergedInfo_nonneg p q) (Ne.symm ambiguous))) (H.heat_ge_merged p q)
 
+/-- Each update clears a copy of the input pair while retaining its
+absorbed output. The budget sums the separate step costs. It need
+not equal the heat of the original implementation. -/
+def Budgets (p q : ℕ) : Set ℝ :=
+  {B | ∃ (blank : R × L) (Q : ℕ → ℝ),
+    (∀ k ∈ Finset.Ico p q, ClearGiven bath (H.joint k) id (H.absorb k) blank (Q k)) ∧
+    ∑ k ∈ Finset.Ico p q, Q k ≤ B}
+
+theorem clear_step (k : ℕ) (blank : R × L) (Q : ℝ) :
+    ClearGiven bath (H.joint k) id (H.absorb k) blank Q ↔ bath.kT * H.merged k ≤ Q := by
+  have inj : Function.Injective (fun x => (id x,H.absorb k x)) :=
+    fun _ _ h => congrArg Prod.fst h
+  rw [clear_given_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,
+    HorizonRecord.merged,H.record_succ]
+
+theorem minimum_budget (p q : ℕ) : IsLeast (Budgets H p q) (bath.kT * H.mergedInfo p q) := by
+  unfold HorizonRecord.mergedInfo
+  rw [Finset.mul_sum]
+  constructor
+  · obtain ⟨blank,_,_⟩ := Finset.exists_ne_zero_of_sum_ne_zero
+      ((H.joint p).sum_eq_one.trans_ne one_ne_zero)
+    exact ⟨blank,fun k => bath.kT * H.merged k,fun k _ => (clear_step H k blank _).mpr le_rfl,
+      le_rfl⟩
+  · rintro B ⟨blank,Q,h,le⟩
+    exact (Finset.sum_le_sum fun k hk => (clear_step H k blank _).mp (h k hk)).trans le
+
+/-- No saturation assumption. The change in unused capacity is
+measured in nats. Its thermal value is the optimal budget exactly
+when capacity growth matches incoming conditional information. -/
+theorem growth_iff_minimum {p q : ℕ} (le : p ≤ q) :
+    H.cap q - H.cap p = H.condInfo p q ↔
+      IsLeast (Budgets H p q) (bath.kT * (H.deficit q - H.deficit p)) := by
+  have ledger := H.growth_sub_info_eq le
+  constructor
+  · intro eq
+    rw [show H.deficit q - H.deficit p = H.mergedInfo p q by linarith]
+    exact minimum_budget H p q
+  · intro h
+    have eq := mul_left_cancel₀ bath.kT_pos.ne' (h.unique (minimum_budget H p q))
+    linarith
+
+theorem balanced_decodes {p q : ℕ} (le : p ≤ q)
+    (balance : H.cap q - H.cap p = H.condInfo p q) :
+    Decodes H p q ↔ H.deficit q = H.deficit p := by
+  rw [decodes_iff_unique,unique_iff H p q le,H.mergeFree_iff]
+  have ledger := H.growth_sub_info_eq le
+  constructor <;> intro h <;> linarith
+
 open HorizonPencil Jacobson Matrix
+
+def PencilBudget (P : PencilRecord) :=
+  IsLeast (Budgets P.hist P.p P.q) (P.bath.kT * (P.hist.deficit P.q - P.hist.deficit P.p))
+
+theorem pencil_decodes (P : PencilRecord) (h : PencilBudget P) :
+    Decodes P.hist P.p P.q ↔ P.hist.deficit P.q = P.hist.deficit P.p :=
+  balanced_decodes P.hist P.hpq ((growth_iff_minimum P.hist P.hpq).mpr h)
+
+/-- The existing geometric and matter hypotheses remain. Neither
+endpoint needs to saturate its capacity. -/
+theorem einstein_iff_minimum {d : ℕ} {M ι : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (loss : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
+    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (loss x).Reversible)
+    (cut : ∀ x, HorizonCut (loss x) (C x)) :
+    (∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ↔
+      ∀ x k, IsNull k → PencilBudget ((cut x).pencil k) := by
+  rw [← balance_iff_einstein hd F loss C hσ hCσ hR]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun hk => ?_
+  exact ((cut x).balance_at_iff hk).trans (growth_iff_minimum _ ((cut x).pencil k).hpq)
+
+#print axioms pencil_decodes
+#print axioms clear_step
+#print axioms minimum_budget
+#print axioms growth_iff_minimum
+#print axioms balanced_decodes
+#print axioms einstein_iff_minimum
 
 /-- Under the existing field, flux, common density, reversible emitter,
 capacity and label assumptions, with saturation at both endpoints,

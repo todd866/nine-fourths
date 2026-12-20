@@ -39,6 +39,40 @@ theorem controller_decodes {N : ℕ} (p n : ℕ) (law : Landauer.ProbDist (Fin (
 
 #print axioms controller_decodes
 
+section Unsaturated
+
+open RegistrationCore RegistrationCore.RecordRecovery RegistrationCore.HorizonPencil Matrix
+
+/-- In the existing one-point field witness any stored fraction below
+one admits Einstein balance with positive heat and no terminal decoder
+on every null pencil. -/
+theorem balanced_loss {d : ℕ} (hd : 3 ≤ d) {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ < 1) :
+    ∃ (F : SpacetimeHorizonField Unit d) (L : ∀ x, LostRegistrars (F.horizon x) Unit)
+      (C : ∀ x, CrossSection (F.horizon x)) (cut : ∀ x, HorizonCut (L x) (C x)) (σ : ℝ),
+      0 < σ ∧ (∀ x, (C x).σ = σ) ∧ (∀ x, (L x).Reversible) ∧
+      (∀ x, (cut x).MergingLaw fun _ => θ) ∧
+      (∃ Λ : ℝ, ∀ x : Unit,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ∧
+      ∀ x k, IsNull k →
+        let P := (cut x).pencil k
+        PencilBudget P ∧ ¬ Decodes P.hist P.p P.q ∧ 0 < P.hist.heat P.p P.q := by
+  obtain ⟨F,L,C,cut,σ,pos,density,rev,start,frac,_,gap,field⟩ :=
+    merging_unsaturated_inhabited hd h0 h1
+  refine ⟨F,L,C,cut,σ,pos,density,rev,frac,field,?_⟩
+  intro x k hk P
+  have budget := (einstein_iff_minimum hd F L C pos density rev cut).mp field x k hk
+  have none : ¬ Decodes P.hist P.p P.q := by
+    intro dec
+    have eq := (pencil_decodes P budget).mp dec
+    have z := (P.hist.saturated_iff P.p).mp (start x k hk)
+    exact (gap x k hk).2.ne' (eq.trans z)
+  exact ⟨budget,none,heat_of_ambiguity P.hist P.p P.q P.hpq none⟩
+
+#print axioms balanced_loss
+
+end Unsaturated
+
 end SpineCutBudget.SharedHorizon
 
 namespace SpineCutBudget.SharedHorizon.Density.Single
