@@ -2,6 +2,7 @@ import Unification.SpineWitness
 import Unification.SpineEmergentTime
 import Unification.AreaFromCut
 import Unification.NearThreshold
+import Unification.RegistrationHeat.MergingHorizon
 import Unification.RegistrationHeat.Saturation
 import Unification.RegistrationHeat.QuantumBound
 import Unification.WriteResetCycle
@@ -1635,6 +1636,102 @@ private theorem certain_iff (P : SpinePremises)
     rw [iff_card.mpr inj, div_self pos.ne'] at ew
     exact ⟨w, hw, ew⟩
 
+open MergingRecord
+
+private theorem reading_law {A : Type} [Fintype A] [DecidableEq A] [DecidableEq C]
+    (J : ProbDist (A × B)) (f : A → C) :
+    retained J f = pushDist f (fstMarginal J) := by
+  rw [← first, pushDist_pushDist]
+  rfl
+
+private theorem reading_capacity {A : Type} [Fintype A] [Nonempty A] [DecidableEq A]
+    [DecidableEq C] (f : A → C) (q : ProbDist A) :
+    shannonEntropy (pushDist f q) ≤ Real.log (registrations f : ℝ) :=
+  shannonEntropy_le_log_card_of_support _ (written f) (Finset.univ_nonempty.image f)
+    (fun _ hc => push_prob_eq_zero_of_not_written f q hc)
+
+-- A saturated seed of any size. The next cut has one cell per attained reading.
+private theorem heat_saturation {A R : Type} [Fintype A] [Nonempty A] [DecidableEq A]
+    [Fintype R] [DecidableEq R] [DecidableEq C] [DecidableEq B]
+    (J : ProbDist (A × B)) (f : A → C) (ha : Fintype.card A = 2 ^ n)
+    (hb : Fintype.card B = 2 ^ n) (full : (n : ℝ) ≤ mutualInfoBits J)
+    (seed : ProbDist R) (a : A) :
+    let q := fstMarginal J
+    let r := (registrations f : ℝ) / (2 : ℝ) ^ n
+    let floor := H.bath.kT * (-Real.log r)
+    let cap := shannonEntropy seed
+    let record := mergeRecord H.bath f seed q (f a) a cap
+      (cap + Real.log (registrations f : ℝ)) le_rfl
+      (add_le_add_right (reading_capacity f q) cap)
+    (∀ Q, LocalReset H J f blank Q → floor ≤ Q) ∧
+      (LocalReset H J f blank floor ↔ record.Saturated 1) := by
+  have pos : 0 < (registrations f : ℝ) :=
+    Nat.cast_pos.mpr (Finset.univ_nonempty.image f).card_pos
+  dsimp only
+  simp_rw [access_cost H J f ha hb full, (max_info J ha hb full).2.2, reading_law,
+    Real.log_div pos.ne' (show (2 : ℝ) ^ n ≠ 0 by positivity), Real.log_pow, neg_sub]
+  have bound := reading_capacity f (fstMarginal J)
+  constructor
+  · intro Q paid
+    exact (mul_le_mul_of_nonneg_left (sub_le_sub_left bound _) H.bath.kT_pos.le).trans paid
+  · rw [mul_le_mul_iff_right₀ H.bath.kT_pos, sub_le_sub_iff_left,
+      mergeRecord_saturated_one_iff _ _ _ _ _ _ _ _ _ rfl, registrations,
+      ← shannonEntropy_eq_log_card_iff _ (written f) (Finset.univ_nonempty.image f)
+        (fun _ hc => push_prob_eq_zero_of_not_written f (fstMarginal J) hc)]
+    exact ⟨le_antisymm bound, fun h => h.ge⟩
+
+-- The store experiment and the endpoint heat test use the same spine
+-- distribution. The endpoint test does not implement the store experiment.
+private theorem spine_heat (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [Nonempty P.MargA] [DecidableEq P.MargA] [DecidableEq P.MargB] [DecidableEq C]
+    (f : P.MargA → C) (b : P.MargB) (a : P.MargA) :
+    let M := P.horMeasurer
+    let J := output P
+    let q := fstMarginal J
+    let r := (registrations f : ℝ) / (2 : ℝ) ^ P.flowChannels
+    let floor := M.bath.kT * (-Real.log r)
+    let seed := P.pA
+    let cap := shannonEntropy seed
+    let record := mergeRecord M.bath f seed q (f a) a cap
+      (cap + Real.log (registrations f : ℝ)) le_rfl
+      (add_le_add_right (reading_capacity f q) cap)
+    Optimum M (exposed J f) energy store ready b r ∧
+      (∀ Q, LocalReset M J f b Q → floor ≤ Q) ∧
+      (LocalReset M J f b floor ↔ record.Saturated 1) := by
+  have : Nonempty P.MargB := ⟨b⟩
+  obtain ⟨g, hg⟩ := guess_exists (exposed (output P) f)
+  have opt := sharp P.horMeasurer _ energy store ready b hg
+  rw [spine_guess P ha hb f hg, ha, Nat.cast_pow, Nat.cast_ofNat] at opt
+  exact ⟨opt, heat_saturation P.horMeasurer b _ f ha hb (full_output P) P.pA a⟩
+
+-- A 2+2 split and a 1+3 split have the same number of readings.
+-- Only the balanced split can meet the one-bit endpoint budget.
+private def rare (x : Pair) : Bool := x.1 && x.2
+
+private theorem skew :
+    registrations (Prod.fst : Pair → Bool) = registrations rare ∧
+    LocalReset oneBit twoBits Prod.fst (false, false) (price oneBit) ∧
+    ¬ LocalReset oneBit twoBits rare (false, false) (price oneBit) := by
+  refine ⟨by decide, partial_access.2.1 _ |>.mpr le_rfl, ?_⟩
+  have card : Fintype.card Pair = 2 ^ 2 := by decide
+  have full : ((2 : ℕ) : ℝ) ≤ mutualInfoBits twoBits :=
+    (full_iff _ card card).mpr ⟨Equiv.refl _, rfl⟩
+  have frequency : (retained twoBits rare).prob true = 1 / 4 := by
+    rw [retained, pushDist_prob, Finset.sum_filter, Fintype.sum_prod_type]
+    norm_num [rare, twoBits, codeReadoutJoint, channelJoint, ProbDist.pointMass, ProbDist.uniform,
+      Pair, Fintype.sum_prod_type, Fintype.sum_bool]
+  rw [access_cost _ _ _ card card full, (max_info _ card card full).2.2, price,
+    mul_le_mul_iff_right₀ oneBit.bath.kT_pos]
+  intro le
+  have eq : shannonEntropy (retained twoBits rare) = Real.log (Fintype.card Bool : ℝ) := by
+    apply le_antisymm (shannonEntropy_le_log_card _)
+    norm_num at le ⊢
+    linarith
+  rw [(NearThreshold.shannonEntropy_eq_log_card_iff_uniform _).mp eq] at frequency
+  norm_num [ProbDist.uniform] at frequency
+
 end Reuse
 
 #print axioms fixed
@@ -1689,6 +1786,11 @@ end Reuse
 #print axioms spine_guess
 #print axioms spine_batch
 #print axioms certain_iff
+#print axioms reading_law
+#print axioms reading_capacity
+#print axioms heat_saturation
+#print axioms spine_heat
+#print axioms skew
 
 end
 end SpineCutBudget
