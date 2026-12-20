@@ -5312,6 +5312,229 @@ theorem restoration_capacity {A : Type} [Fintype A] (E : A → ℝ) (s : A)
 #print axioms late_codes
 #print axioms restoration_capacity
 
+section Receiver
+
+variable {A : Type} [Fintype A]
+
+/-- Receiver energies are measured in units of one fixed bit charge.
+All seeds at the specified energy must work under one permutation. -/
+def RestoresLevel (E : A → ℝ) (u : ℝ) (n : ℕ) (b : Recycling.Bath 1 D)
+    (c : (Fin n → Bool) → Recycling.Bath 1 D) :=
+  ∃ W : Equiv.Perm (Recycling.Bath 1 D × A),
+    (∀ z, ((W z).1.1.val : ℝ) + E (W z).2 = z.1.1.val + E z.2) ∧
+    ∀ x (s : A), E s = u → (W (c x,s)).1 = b
+
+def statesAt (E : A → ℝ) (u : ℝ) := Nat.card {s // E s = u}
+
+theorem restore_level_iff (E : A → ℝ) (u : ℝ) (n : ℕ) (b : Recycling.Bath 1 D)
+    (c : (Fin n → Bool) → Recycling.Bath 1 D)
+    (inj : Function.Injective c) (rise : ∀ x, (c x).1.val = b.1.val + n) :
+    RestoresLevel E u n b c ↔ 2^n * statesAt E u ≤ statesAt E (u+n) := by
+  classical
+  let I := (Fin n → Bool) × {s // E s = u}
+  let O := {s // E s = u+n}
+  have count : Fintype.card I = 2^n * statesAt E u := by
+    simp [I,statesAt,Nat.card_eq_fintype_card]
+  have target : Fintype.card O = statesAt E (u+n) := by
+    simp [O,statesAt,Nat.card_eq_fintype_card]
+  rw [← count,← target]
+  constructor
+  · rintro ⟨W,law,back⟩
+    have output (i : I) : E (W (c i.1,i.2.val)).2 = u+n := by
+      have h := law (c i.1,i.2.val)
+      rw [back _ _ i.2.property] at h
+      simp only [rise,i.2.property,Nat.cast_add] at h
+      linarith
+    let f : I → O := fun i => ⟨_,output i⟩
+    apply Fintype.card_le_of_injective f
+    intro i j eq
+    have same := W.injective (show W (c i.1,i.2.val) = W (c j.1,j.2.val) from
+      Prod.ext ((back _ _ i.2.property).trans (back _ _ j.2.property).symm)
+        (congrArg Subtype.val eq))
+    exact Prod.ext (inj (congrArg Prod.fst same)) (Subtype.ext (congrArg Prod.snd same))
+  · intro room
+    let f : I ↪ O := Classical.choice (Function.Embedding.nonempty_of_card_le room)
+    let H := fun z : Recycling.Bath 1 D × A => (z.1.1.val : ℝ) + E z.2
+    let shell := fun z => H z = b.1.val + (u+n)
+    let src : I → Subtype shell := fun i => ⟨(c i.1,i.2.val),by
+      simp only [shell,H,rise,Nat.cast_add,i.2.property]; ring⟩
+    let dst : I → Subtype shell := fun i => ⟨(b,(f i).val),by
+      simp only [shell,H,(f i).property]⟩
+    have hi : Function.Injective src := by
+      intro i j eq
+      have e := congrArg Subtype.val eq
+      exact Prod.ext (inj (congrArg Prod.fst e)) (Subtype.ext (congrArg Prod.snd e))
+    have ho : Function.Injective dst := by
+      intro i j eq
+      exact f.injective (Subtype.ext (congrArg Prod.snd (congrArg Subtype.val eq)))
+    obtain ⟨V,ok⟩ := Equiv.Perm.exists_extending_pair src dst hi ho
+    let W := V.extendDomain (Equiv.refl (Subtype shell))
+    refine ⟨W,?_,?_⟩
+    · intro z
+      by_cases hz : shell z
+      · have e : W z = (V ⟨z,hz⟩).val :=
+          Equiv.Perm.extendDomain_apply_image V (Equiv.refl _) ⟨z,hz⟩
+        rw [e]
+        exact (V ⟨z,hz⟩).property.trans hz.symm
+      · have e : W z = z := Equiv.Perm.extendDomain_apply_not_subtype V (Equiv.refl _) hz
+        rw [e]
+    · intro x s hs
+      let i : I := (x,⟨s,hs⟩)
+      have e : W (c x,s) = (V (src i)).val :=
+        Equiv.Perm.extendDomain_apply_image V (Equiv.refl _) (src i)
+      rw [e,ok]
+
+theorem late_level_iff (E : A → ℝ) (u : ℝ) (n : ℕ) (b : Recycling.Bath 1 D)
+    (G : Equiv.Perm (ClockCell (k+1) D)) (law : ∀ z, units (G z) = units z)
+    (c : (Fin n → Bool) → Recycling.Bath 1 D)
+    (ok : ∀ x, Through k (Nat.le_succ k) G (lateSeries k n x) b (c x)) :
+    RestoresLevel E u n b c ↔ 2^n * statesAt E u ≤ statesAt E (u+n) := by
+  apply restore_level_iff
+  · intro x y eq
+    have hx := ok x
+    rw [eq] at hx
+    have same := (late_codes k n x).2.1.trans (late_codes k n y).2.1.symm
+    have hist := (history_recovered k (Nat.le_succ k) G _ _ hx (ok y) same).1
+    rw [(late_codes k n x).2.2,(late_codes k n y).2.2] at hist
+    funext i
+    exact congrArg Prod.snd (congrFun (List.ofFn_injective hist) i)
+  · intro x
+    rw [through_balance k (Nat.le_succ k) G law _ _ _ (ok x),(late_codes k n x).1]
+
+
+theorem area_capacity (pc : PhysicalConstants) {M : ℝ} (hmass : 0 < M)
+    (a r n : ℕ) (ha : 0 < a) :
+    2^n * a ≤ r ↔ 0 < r ∧ jacobsonEta pc *
+      (horizonArea pc (bitMass pc M n) - horizonArea pc M) ≤
+        Real.log r - Real.log a := by
+  rw [bit_area pc hmass]
+  by_cases hr : 0 < r
+  · rw [and_iff_right hr,le_sub_iff_add_le]
+    have eq : n * Real.log 2 + Real.log a = Real.log (((2^n*a : ℕ) : ℝ)) := by
+      rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,Real.log_mul (by positivity)
+        (by positivity),Real.log_pow]
+    rw [eq,Real.log_le_log_iff (by positivity) (by positivity)]
+    exact Nat.cast_le.symm
+  · exact iff_of_false (fun h => hr (lt_of_lt_of_le (by positivity) h)) (fun h => hr h.1)
+
+theorem restore_area_iff (pc : PhysicalConstants) {M : ℝ} (hmass : 0 < M)
+    (E : A → ℝ) (u : ℝ) (live : 0 < statesAt E u) (n : ℕ) (b : Recycling.Bath 1 D)
+    (G : Equiv.Perm (ClockCell (k+1) D)) (law : ∀ z, units (G z) = units z)
+    (c : (Fin n → Bool) → Recycling.Bath 1 D)
+    (ok : ∀ x, Through k (Nat.le_succ k) G (lateSeries k n x) b (c x)) :
+    RestoresLevel E u n b c ↔ 0 < statesAt E (u+n) ∧
+      jacobsonEta pc * (horizonArea pc (bitMass pc M n) - horizonArea pc M) ≤
+        Real.log (statesAt E (u+n)) - Real.log (statesAt E u) :=
+  (late_level_iff k E u n b G law c ok).trans (area_capacity pc hmass _ _ _ live)
+
+#print axioms restore_level_iff
+#print axioms late_level_iff
+#print axioms area_capacity
+#print axioms restore_area_iff
+
+end Receiver
+
+section Anchor
+
+/- The pattern returns to its starting state. Each isolated anchor
+reset has the same fine and coarse laws. External input covers heat
+and the change in stored energy. Duration is a local reading. -/
+include time in
+theorem anchor_power {X : Type} (orbit : Equiv.Perm X) (x : X) (energy : X → ℝ)
+    (n : ℕ) (active : 0 < n) (cycle : orbit^[n] x = x)
+    (lt : k < J) (hm : Measurable T) (input heat : ℕ → ℝ)
+    (reset : ∀ i < n, MergeAt P k lt hm (heat i))
+    (balance : ∀ i < n, input i = heat i + (energy (orbit^[i+1] x) - energy (orbit^[i] x)))
+    (duration : ℝ) (elapsed : 0 < duration) :
+    let loss := shannonEntropy (timedLaw P J hm) - shannonEntropy (timedLaw P k hm)
+    let rate := (n : ℝ) / duration
+    0 < rate * (P.horMeasurer.bath.kT * loss) ∧
+      rate * (P.horMeasurer.bath.kT * loss) ≤ (∑ i ∈ Finset.range n, input i) / duration := by
+  intro loss rate
+  have pos : 0 < loss := (merge_price P k hm time lt).1
+  have total : (∑ i ∈ Finset.range n, input i) = ∑ i ∈ Finset.range n, heat i := by
+    rw [Finset.sum_congr rfl (fun i hi => balance i (Finset.mem_range.mp hi)),
+      Finset.sum_add_distrib,Finset.sum_range_sub (fun i => energy (orbit^[i] x)),cycle]
+    simp
+  have lower : (n : ℝ) * (P.horMeasurer.bath.kT * loss) ≤ ∑ i ∈ Finset.range n, heat i := by
+    have le := Finset.sum_le_sum (s := Finset.range n) fun i hi =>
+      (merge_iff P k hm lt (heat i)).mp (reset i (Finset.mem_range.mp hi))
+    simpa [loss] using le
+  refine ⟨mul_pos (div_pos (Nat.cast_pos.mpr active) elapsed)
+    (mul_pos P.horMeasurer.bath.kT_pos pos),?_⟩
+  unfold rate
+  rw [total,div_mul_eq_mul_div]
+  exact div_le_div_of_nonneg_right lower elapsed.le
+
+#print axioms anchor_power
+
+/-- Multiplication by i retains the whole phase and advances a quarter turn. -/
+def quarterTurn : Equiv.Perm ℂ where
+  toFun z := z * Complex.I
+  invFun z := -(z * Complex.I)
+  left_inv z := by simp [mul_assoc]
+  right_inv z := by simp [mul_assoc]
+
+theorem phase_orbit (z : ℂ) :
+    ‖quarterTurn z‖ = ‖z‖ ∧ quarterTurn^[4] z = z ∧
+    (quarterTurn z).re = -z.im ∧ (quarterTurn^[2] z).re = -z.re := by
+  change ‖z * Complex.I‖ = _ ∧ (((z * Complex.I) * Complex.I) * Complex.I) * Complex.I = _ ∧
+    (z * Complex.I).re = _ ∧ ((z * Complex.I) * Complex.I).re = _
+  simp [mul_assoc]
+
+/-- A real projection closes under a complex multiplier precisely when
+the unobserved quadrature does not contribute to the next reading. -/
+theorem phase_prediction (u : ℂ) :
+    (∃ f : ℝ → ℝ, ∀ z : ℂ, f z.re = (z*u).re) ↔ u.im = 0 := by
+  constructor
+  · rintro ⟨f,h⟩
+    have a := h 0
+    have b := h Complex.I
+    simp at a b
+    linarith
+  · intro h
+    exact ⟨fun x => x * u.re,fun z => by simp [Complex.mul_re,h]⟩
+
+theorem phase_pair : Function.Injective (fun z : ℂ => (z.re,(quarterTurn z).re)) := by
+  intro z w eq
+  simp only [Prod.mk.injEq,(phase_orbit _).2.2.1,neg_inj] at eq
+  exact Complex.ext eq.1 eq.2
+
+open Unification.RootNineFourths Whole in
+theorem internal_duration {A B C : Type} [AddCommGroup A] [Module ℝ A]
+    [AddCommGroup B] [Module ℝ B] [AddCommGroup C] [Module ℝ C]
+    {law : A → B → C} {n : ℕ} {ι : Type} [Fintype ι]
+    (r : LinearContainsMatMul ℝ law n) (alg : BilinearAlg ℝ law ι)
+    (ω : ExternalOmegaNineFourths) (hn : ω.n₀ ≤ n)
+    (throughput duration : ℝ) (positive : 0 < throughput)
+    (budget : (Fintype.card ι : ℝ) ≤ throughput * duration) :
+    ω.c * (n : ℝ)^((9:ℝ)/4) / throughput ≤ duration := by
+  rw [div_le_iff₀ positive,mul_comm duration]
+  exact (ω.rankLower n hn).trans ((Nat.cast_le.mpr
+    (separatedRank_le_card_of_linearContains r alg)).trans budget)
+
+#print axioms phase_orbit
+#print axioms phase_prediction
+#print axioms phase_pair
+#print axioms internal_duration
+
+include time in
+theorem phase_anchor (z : ℂ) (lt : k < J) (hm : Measurable T) (input heat : ℕ → ℝ)
+    (reset : ∀ i < 4, MergeAt P k lt hm (heat i))
+    (balance : ∀ i < 4, input i = heat i +
+      (‖quarterTurn^[i+1] z‖^2 - ‖quarterTurn^[i] z‖^2))
+    (duration : ℝ) (elapsed : 0 < duration) :
+    let loss := shannonEntropy (timedLaw P J hm) - shannonEntropy (timedLaw P k hm)
+    0 < (4 / duration) * (P.horMeasurer.bath.kT * loss) ∧
+      (4 / duration) * (P.horMeasurer.bath.kT * loss) ≤
+        (∑ i ∈ Finset.range 4, input i) / duration := by
+  simpa only [Nat.cast_ofNat] using anchor_power P k time quarterTurn z (fun w => ‖w‖^2)
+    4 (by decide) (phase_orbit z).2.1 lt hm input heat reset balance duration elapsed
+
+#print axioms phase_anchor
+
+end Anchor
+
 end Restoration
 
 end Series
