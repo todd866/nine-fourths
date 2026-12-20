@@ -5680,6 +5680,259 @@ theorem no_orientation (o x : X) (measure : State X → ℝ)
 
 end Fanout
 
+
+namespace Copies
+
+open Fanout
+variable {X : Type*} [Fintype X] [DecidableEq X] (o : X) (μ : ProbDist X)
+
+/-- Read the outgoing cell of the reversible register after each crossing. -/
+def outgoing (n : ℕ) (x : X) := ((forward o)^[n+1] (ready o x)).2 0
+
+omit [Fintype X] in
+theorem label (n : ℕ) (x : X) : outgoing o n x = x :=
+  copy_survives o x (n+1) 0 (Nat.succ_pos n)
+
+/-- A finite quantum history realizing the statistics of the classical
+outgoing labels. The infinite shift itself is not a finite quantum channel. -/
+def readings : QuantumHistory X X :=
+  history μ (fun _ => 1) (fun _ => norm_one) (outgoing o)
+
+theorem single (n : ℕ) :
+    blockDist ((readings o μ).blk n) ((readings o μ).pre n) = μ := by
+  rw [← QuantumHistory.seqDist_last,readings,sequence,pushDist_pushDist]
+  change pushDist (fun x => outgoing o (Fin.last n).val x) μ = μ
+  simp only [label,pushDist_id']
+
+theorem joint (n : ℕ) {Y : Type*} [Fintype Y] [DecidableEq Y] (y : Y)
+    (u : ℕ → Y → X → Y) :
+    shannonEntropy ((readings o μ).recJoint (ProbDist.pointMass y) u n) =
+      shannonEntropy μ := by
+  rw [readings,joint_image]
+  apply shannonEntropy_push_of_injective
+  intro i j h
+  have e := congrArg Prod.snd h
+  simpa only [label] using e
+
+theorem total (n : ℕ) (hn : 0 < n) :
+    shannonEntropy ((readings o μ).seqDist n) = shannonEntropy μ := by
+  rw [readings,sequence]
+  apply shannonEntropy_push_of_injective
+  intro i j h
+  have e := congrFun h ⟨0,hn⟩
+  simpa only [word,label] using e
+
+theorem area {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) {n : ℕ} (hn : 0 < n) :
+    areaIntegral (outcomeProfile (readings o μ)) k 0 n = 2 * shannonEntropy μ ∧
+    areaIntegral (outcomeProfile (readings o μ)) k 1 n = 0 := by
+  have a := outcomeProfile_area (readings o μ) hk unit (Nat.zero_le n)
+  have b := outcomeProfile_area (readings o μ) hk unit (show 1 ≤ n from hn)
+  rw [information,total o μ n hn,QuantumHistory.seqDist_eq_sum _ 0,
+    Finset.range_zero,Finset.sum_empty] at a
+  rw [information,total o μ n hn,total o μ 1 (by decide)] at b
+  constructor <;> linarith
+
+#print axioms label
+#print axioms single
+#print axioms joint
+#print axioms total
+#print axioms area
+
+
+variable (erase : ℕ → Bool)
+
+def policy (n : ℕ) (_ x : X) := if erase n then o else x
+
+def scheduled : QuantumCutRecord B X X X where
+  hist := readings o μ
+  init := ProbDist.pointMass o
+  u := policy o erase
+  slot := o
+  proc n := tightProcess B
+    ((readings o μ).recJoint (ProbDist.pointMass o) (policy o erase) n)
+    (((readings o μ).recLaw (ProbDist.pointMass o) (policy o erase) (n+1)).prod
+      (ProbDist.pointMass o))
+  initial_eq _ := rfl
+  final_eq _ := rfl
+
+theorem retained (n : ℕ) :
+    (scheduled B o μ erase).toHistory.record (n+1) =
+      if erase n then ProbDist.pointMass o else μ := by
+  rw [QuantumCutRecord.toHistory_record]
+  let G := readings o μ
+  change G.recLaw (ProbDist.pointMass o) (policy o erase) (n+1) = _
+  rw [QuantumHistory.recLaw_succ]
+  by_cases h : erase n = true
+  · simp only [policy,h,ite_true,pushDist_const]
+  · have eq : (fun p : X × X => policy o erase n p.1 p.2) = Prod.snd := by
+      funext p
+      simp [policy,h]
+    rw [eq,ite_eq_right h]
+    exact (G.sndDist_recJoint _ _ n).trans (single o μ n)
+
+theorem step (n : ℕ) :
+    ((scheduled B o μ erase).proc n).heat = if erase n then B.kT * shannonEntropy μ else 0 := by
+  have eq := retained B o μ erase n
+  rw [QuantumCutRecord.toHistory_record] at eq
+  change (readings o μ).recLaw (ProbDist.pointMass o) (policy o erase) (n+1) = _ at eq
+  simp only [scheduled,tightProcess,joint,eq,shannonEntropy_prod,shannonEntropy_pointMass]
+  split <;> simp [shannonEntropy_pointMass]
+
+def resets (n : ℕ) := (Finset.range n).filter (fun i => erase i = true)
+
+theorem cost (n : ℕ) :
+    (scheduled B o μ erase).toHistory.heat 0 n =
+      ((resets erase n).card : ℝ) * (B.kT * shannonEntropy μ) := by
+  rw [CorrRecordHistory.heat,Nat.Ico_zero_eq_range]
+  simp only [QuantumCutRecord.toHistory,step,← Finset.sum_filter,Finset.sum_const,
+    nsmul_eq_mul,resets]
+
+#print axioms retained
+#print axioms step
+#print axioms cost
+
+
+variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+theorem memory_image (y : Y) (u : ℕ → Y → X → Y) (n : ℕ) :
+    (readings o μ).recLaw (ProbDist.pointMass y) u n =
+      pushDist (fun x => cutMemAt u n y (word (outgoing o) n x)) μ := by
+  rw [← QuantumHistory.fstDist_recJoint,readings,joint_image,fstDist,pushDist_pushDist]
+  rfl
+
+variable (R : QuantumCutRecord B X X Y) (same : R.hist = readings o μ)
+    {y : Y} (init : R.init = ProbDist.pointMass y)
+
+include same init
+
+theorem lower (n : ℕ) :
+    B.kT * (shannonEntropy μ - shannonEntropy (R.toHistory.record (n+1))) ≤
+      (R.proc n).heat := by
+  have h := heat_ge_of_second_law (R.proc n)
+  rw [R.initial_eq,R.final_eq,shannonEntropy_prod,shannonEntropy_pointMass,add_zero,
+    same,init,joint] at h
+  rw [QuantumCutRecord.toHistory_record,same,init]
+  exact h
+
+theorem record_le (n : ℕ) :
+    shannonEntropy (R.toHistory.record n) ≤ shannonEntropy μ := by
+  rw [QuantumCutRecord.toHistory_record,same,init,memory_image]
+  exact shannonEntropy_push_le _ _
+
+/-- Finite memory and a deterministic start give a finite set of possible
+entropy deficits, even for a time-varying update. -/
+theorem eventual_storage (bounded : ∃ C : ℝ, ∀ n : ℕ, R.toHistory.heat 0 n ≤ C) :
+    ∀ᶠ n in atTop, shannonEntropy (R.toHistory.record (n+1)) = shannonEntropy μ := by
+  let gap (n : ℕ) := B.kT * (shannonEntropy μ - shannonEntropy (R.toHistory.record (n+1)))
+  obtain ⟨C,hC⟩ := bounded
+  have summ : Summable gap := by
+    apply summable_of_sum_range_le (c := C)
+    · intro n
+      exact mul_nonneg B.kT_pos.le (sub_nonneg.mpr (record_le B o μ R same init _))
+    · intro n
+      have h := hC n
+      rw [CorrRecordHistory.heat,Nat.Ico_zero_eq_range] at h
+      exact le_trans (Finset.sum_le_sum fun i _ => lower B o μ R same init i) h
+  let f (g : X → Y) := B.kT * (shannonEntropy μ - shannonEntropy (pushDist g μ))
+  have closed : IsClosed (Set.range f \ {0}) := (Set.finite_range f).sdiff.isClosed
+  have avoid := summ.tendsto_atTop_zero.eventually
+    (closed.isOpen_compl.mem_nhds (show (0 : ℝ) ∈ (Set.range f \ {0})ᶜ by simp))
+  filter_upwards [avoid] with n hn
+  have mem : gap n ∈ Set.range f := by
+    unfold gap
+    rw [QuantumCutRecord.toHistory_record,same,init,memory_image]
+    exact ⟨_,rfl⟩
+  have z : gap n = 0 := by
+    by_contra ne
+    exact hn ⟨mem,ne⟩
+  exact (sub_eq_zero.mp ((mul_eq_zero.mp z).resolve_left B.kT_pos.ne')).symm
+
+#print axioms memory_image
+#print axioms lower
+#print axioms record_le
+#print axioms eventual_storage
+
+
+omit same init [Fintype X] [Fintype Y] [DecidableEq Y] in
+theorem trajectory (y : Y) (u : Y → X → Y) (n : ℕ) (x : X) :
+    cutMemAt (fun _ => u) n y (word (outgoing o) n x) = (fun z => u z x)^[n] y := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [cutMemAt_succ,Function.iterate_succ_apply']
+    change u (cutMemAt (fun _ => u) n y (word (outgoing o) n x))
+      (outgoing o (Fin.last n).val x) = _
+    rw [ih,label]
+
+/-- A fixed update returning all seeds to the initial blank after a positive
+number of reads necessarily repeats that loss. -/
+theorem recurrent_reset (u : Y → X → Y) (fixed : R.u = fun _ => u)
+    {d : ℕ} (period : 0 < d) (resetsAll : ∀ x, (fun z => u z x)^[d] y = y)
+    (pos : 0 < shannonEntropy μ) :
+    Tendsto (fun n => R.toHistory.heat 0 n) atTop atTop := by
+  have mono : Monotone (fun n => R.toHistory.heat 0 n) := by
+    apply monotone_nat_of_le_succ
+    intro n
+    rw [CorrRecordHistory.heat,CorrRecordHistory.heat,Finset.sum_Ico_succ_top (Nat.zero_le n)]
+    exact le_add_of_nonneg_right ((mul_nonneg B.kT_pos.le
+      (sub_nonneg.mpr (record_le B o μ R same init _))).trans (lower B o μ R same init n))
+  rw [tendsto_atTop]
+  intro C
+  by_cases bc : ∃ n, C ≤ R.toHistory.heat 0 n
+  · obtain ⟨n,h⟩ := bc
+    exact eventually_atTop.2 ⟨n,fun m hm => h.trans (mono hm)⟩
+  push Not at bc
+  exfalso
+  have ev := eventual_storage B o μ R same init ⟨C,fun n => (bc n).le⟩
+  obtain ⟨N,hN⟩ := eventually_atTop.1 ev
+  have le : N+1 ≤ d * (N+1) := Nat.le_mul_of_pos_left _ period
+  have e := hN (d * (N+1) - 1) (by omega)
+  rw [Nat.sub_add_cancel (by omega),QuantumCutRecord.toHistory_record,same,init,
+    fixed,memory_image] at e
+  have eq : (fun x => cutMemAt (fun _ => u) (d * (N+1)) y
+      (word (outgoing o) (d * (N+1)) x)) = fun _ => y := by
+    funext x
+    rw [trajectory,Function.iterate_mul,Function.iterate_fixed (resetsAll x)]
+  rw [eq,pushDist_const,shannonEntropy_pointMass] at e
+  exact pos.ne e
+
+#print axioms trajectory
+#print axioms recurrent_reset
+
+
+omit same init
+
+/-- The state itself decides whether to store or clear. -/
+def toggle : Option X → X → Option X
+  | none, x => some x
+  | some _, _ => none
+
+def alternatingReset : QuantumCutRecord B X X (Option X) where
+  hist := readings o μ
+  init := ProbDist.pointMass none
+  u _ := toggle
+  slot := o
+  proc n := tightProcess B
+    ((readings o μ).recJoint (ProbDist.pointMass none) (fun _ => toggle) n)
+    (((readings o μ).recLaw (ProbDist.pointMass none) (fun _ => toggle) (n+1)).prod
+      (ProbDist.pointMass o))
+  initial_eq _ := rfl
+  final_eq _ := rfl
+
+theorem separation (pos : 0 < shannonEntropy μ) {k : Vec 4}
+    (hk : IsNull k) (unit : k 0 = 1) :
+    Tendsto (fun n => (alternatingReset B o μ).toHistory.heat 0 n) atTop atTop ∧
+    (∀ n, (scheduled B o μ (fun _ => false)).toHistory.heat 0 n = 0) ∧
+    (∀ n : ℕ, 1 ≤ n → areaIntegral (outcomeProfile (readings o μ)) k 1 n = 0) := by
+  refine ⟨recurrent_reset B o μ (alternatingReset B o μ) rfl (y := none) rfl
+    toggle rfl (d := 2) (by decide) (fun _ => rfl) pos,?_,fun _ hn => (area o μ hk unit hn).2⟩
+  intro n
+  simp [cost,resets]
+
+#print axioms separation
+
+end Copies
+
 end Exchange
 
 end Hidden
