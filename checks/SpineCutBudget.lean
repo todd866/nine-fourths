@@ -4291,6 +4291,92 @@ def completeField {s : ℕ} (hd : 3 ≤ s + 1) {r : Geometry.Region X (s + 1)}
     (hSpatialDim := by omega) (Spacetime := X) (spacetimeRegion := r)
     (measurerField := ms) (ledgersBalance := (field_registration ms hd).mp test)
 
+/-- A symmetric fit to the finite area readings, with the target ray
+fixed in advance. No off-probe area measurement enters this test. -/
+def ProbeBudget (hd : 3 ≤ d) (k : Fin d → ℝ) (cost : ℝ) : Prop :=
+  ∃ A : Matrix (Fin d) (Fin d) ℝ, A.IsSymm ∧
+    (∀ v, Probe hd v → v ⬝ᵥ (A *ᵥ v) = H.deltaA v) ∧ cost ≤ k ⬝ᵥ (A *ᵥ k)
+
+theorem area_fit (hd : 3 ≤ d) (A : Matrix (Fin d) (Fin d) ℝ) (sym : A.IsSymm)
+    {ε : ℝ} (pos : 0 ≤ ε) (samples : ∀ v, Probe hd v → |v ⬝ᵥ (A *ᵥ v) - H.deltaA v| ≤ ε)
+    (hk : IsNull k) :
+    |k ⬝ᵥ (A *ᵥ k) - H.deltaA k| ≤ 3 * ε / 2 * (∑ i, |k i|) ^ 2 := by
+  let B := A - H.pencil • H.R
+  have eval (v) (hv : IsNull v) : v ⬝ᵥ (B *ᵥ v) = v ⬝ᵥ (A *ᵥ v) - H.deltaA v := by
+    unfold B
+    rw [Matrix.sub_mulVec,dotProduct_sub,Matrix.smul_mulVec,dotProduct_smul,
+      smul_eq_mul,H.raychaudhuri_area v hv]
+  rw [← eval k hk]
+  refine null_error hd B (sym.sub (H.R_symm.smul _)) pos ?_ k hk
+  intro v hv
+  rw [eval v (inFan_isNull hd hv.inFan)]
+  exact samples v hv
+
+theorem probe_budget_iff (hd : 3 ≤ d) (hk : IsNull k) (cost : ℝ) :
+    ProbeBudget H hd k cost ↔ cost ≤ H.deltaA k := by
+  constructor
+  · rintro ⟨A,sym,samples,le⟩
+    have e := area_fit H hd A sym (le_refl 0)
+      (fun v hv => by rw [samples v hv,sub_self,abs_zero]) hk
+    have eq : k ⬝ᵥ (A *ᵥ k) = H.deltaA k := by simpa [sub_eq_zero] using e
+    exact le.trans_eq eq
+  · intro le
+    have eval (v) (hv : IsNull v) : v ⬝ᵥ ((H.pencil • H.R) *ᵥ v) = H.deltaA v := by
+      rw [Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,H.raychaudhuri_area v hv]
+    exact ⟨_,H.R_symm.smul H.pencil,fun v hv => eval v (inFan_isNull hd hv.inFan),
+      le.trans_eq (eval k hk).symm⟩
+
+theorem probe_flow_iff (hd : 3 ≤ d) (hk : IsNull k) (bal : LedgerBalances H) (K : ℕ) :
+    ProbeBudget H hd k (4 * Real.log 2 * measurerPlanckArea H * leastChannels 3 K) ↔
+      ∃ m, Nonempty (Interlock.DimFlowRecorder 3 K m) ∧ Fits H k m :=
+  (probe_budget_iff H hd hk _).trans (flow_area_iff H 3 K bal hk).symm
+
+/-- The orbit and flow tests now use the same local bath. Both balance and
+funding use only the probe directions at each point. -/
+def completeOrbitField {s : ℕ} (hd : 3 ≤ s + 1) {r : Geometry.Region X (s + 1)}
+    (ms : MeasurerField r) (test : FieldTest ms hd) (x : X)
+    (wf : LedgerOrbit.WeakFieldLimit s r ms)
+    (orbit : OrbitTest wf (ms.measurer x).bath 1 1 1 1 1 1)
+    (pc : BlackHole.PhysicalConstants) (M : ℝ) (hM : 0 < M)
+    {bath : Landauer.ThermalBath} (C : BitPriceUniform.SingleBathCutoffCascade bath)
+    {v : Fin (s + 1) → ℝ} (hv : IsNull v)
+    (budget : ProbeBudget (ms.measurer x) hd v
+      (4 * Real.log 2 * measurerPlanckArea (ms.measurer x) * leastChannels 3 ⌊C.cutoffRatio⌋₊)) :=
+  let bal := (finite_balance (ms.measurer x) hd).mpr (test x)
+  @completeOrbit (s+1) (ms.measurer x) v s X r ms wf (by omega)
+    ((field_registration ms hd).mp test) orbit pc M hM bath C hv
+    ((flow_fits _ _ _).mp ((probe_flow_iff _ hd hv bal _).mp budget)) (horBalanced := bal)
+
+#print axioms area_fit
+#print axioms probe_budget_iff
+#print axioms probe_flow_iff
+#print axioms completeOrbitField
+
+/-- A noisy fit decides feasibility outside its error interval. -/
+theorem noisy_probe_flow (hd : 3 ≤ d) (hk : IsNull k) (bal : LedgerBalances H)
+    (K : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (sym : A.IsSymm)
+    {ε : ℝ} (pos : 0 ≤ ε) (samples : ∀ v, Probe hd v → |v ⬝ᵥ (A *ᵥ v) - H.deltaA v| ≤ ε) :
+    let margin := 3 * ε / 2 * (∑ i, |k i|) ^ 2
+    let cost := 4 * Real.log 2 * measurerPlanckArea H * leastChannels 3 K
+    let ok := ∃ m, Nonempty (Interlock.DimFlowRecorder 3 K m) ∧ Fits H k m
+    (cost ≤ k ⬝ᵥ (A *ᵥ k) - margin → ok) ∧ (k ⬝ᵥ (A *ᵥ k) + margin < cost → ¬ ok) := by
+  intro margin cost ok
+  have bound := abs_le.mp (area_fit H hd A sym pos samples hk)
+  have iffFit : ok ↔ cost ≤ H.deltaA k := flow_area_iff H 3 K bal hk
+  rw [iffFit]
+  unfold margin
+  constructor <;> intro h <;> linarith
+
+#print axioms noisy_probe_flow
+
+open Lean Meta in
+run_cmd do
+  Lean.Elab.Command.liftTermElabM do
+    forallTelescope (← getConstInfo ``completeOrbitField).type fun xs result => do
+      let props ← xs.filterM fun x => do isProp (← inferType x)
+      unless xs.size == 73 && props.size == 36 && result.isConstOf ``SpinePremises do
+        throwError "Unexpected shared field signature {xs.size}, {props.size} propositions"
+
 theorem funded_stress {channels : ℕ} (x : X) (hk : IsNull k) (hn : 0 < channels)
     (fit : Fits (F.measurer x) k channels) : 0 < k ⬝ᵥ (region.T x *ᵥ k) := by
   have pos := (mul_pos (price_pos _) (Nat.cast_pos.mpr hn)).trans_le ((fixed _).mp fit)
