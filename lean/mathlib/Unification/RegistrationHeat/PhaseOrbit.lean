@@ -1176,6 +1176,188 @@ theorem response_focusing (j : ι) (r f : Profile) (base : r.1 0 = 0)
 
 #print axioms response_focusing
 
+
+/-- A rise followed by a smaller secant slope forces negative second
+derivative between the endpoints. -/
+theorem bend (u : ℝ → ℝ) (hu : Differentiable ℝ u)
+    (hu' : Differentiable ℝ (deriv u)) {t b : ℝ} (ht : 0 < t) (hb : t < b)
+    (drop : (u b - u t) / (b - t) < (u t - u 0) / t) :
+    ∃ s ∈ Set.Ioo 0 b, deriv (deriv u) s < 0 := by
+  obtain ⟨x,hx,dx⟩ := exists_deriv_eq_slope u ht hu.continuous.continuousOn hu.differentiableOn
+  obtain ⟨y,hy,dy⟩ := exists_deriv_eq_slope u hb hu.continuous.continuousOn hu.differentiableOn
+  have xy := hx.2.trans hy.1
+  obtain ⟨s,hs,ds⟩ := exists_deriv_eq_slope (deriv u) xy
+    hu'.continuous.continuousOn hu'.differentiableOn
+  refine ⟨s,⟨hx.1.trans hs.1,hs.2.trans hy.2⟩,?_⟩
+  rw [ds,dy,dx,sub_zero]
+  exact div_neg_of_neg_of_pos (sub_neg.mpr drop) (sub_pos.mpr xy)
+
+/-- The inverse scale factor controls the sign of null Ricci curvature. -/
+def inverseScale (f : Profile) : Profile :=
+  ⟨fun t => Real.exp (-f.1 t),f.2.neg.exp⟩
+
+theorem inverse_acc (f : Profile) (s : ℝ) :
+    (inverseScale f).d1.d1.1 s = Real.exp (-f.1 s) * (f.d1.1 s ^ 2 - f.d1.d1.1 s) := by
+  have rate : (inverseScale f).d1.1 = fun t => Real.exp (-f.1 t) * (-f.d1.1 t) :=
+    funext fun t => (f.differentiable t).hasDerivAt.neg.exp.deriv
+  change deriv (inverseScale f).d1.1 s = _
+  rw [rate]
+  have h := ((f.differentiable s).hasDerivAt.neg.exp.mul
+    (f.d1.differentiable s).hasDerivAt.neg).deriv
+  change deriv ((fun t => Real.exp ((-f.1) t)) * -f.d1.1) s = _
+  rw [h]
+  simp only [Profile.d1,Pi.neg_apply]
+  ring
+
+#print axioms bend
+#print axioms inverse_acc
+
+
+/-- A finite deadline for defocusing. The upper bound is needed only at b. -/
+theorem deadline (f : Profile) {t b M : ℝ} (ht : 0 < t) (hb : t < b)
+    (bound : (inverseScale f).1 b ≤ M)
+    (exceeds : M < (inverseScale f).1 0 +
+      b * (((inverseScale f).1 t - (inverseScale f).1 0) / t)) :
+    ∃ s ∈ Set.Ioo 0 b, ∀ {d : ℕ} [NeZero d], 2 < d →
+      ∀ (x : Geometry.Vec d), x 0 = s → ∀ (k : Geometry.Vec d), IsNull k → k 0 ≠ 0 →
+        k ⬝ᵥ (Rhat f x *ᵥ k) < 0 := by
+  let u := inverseScale f
+  have drop : (u.1 b - u.1 t) / (b - t) < (u.1 t - u.1 0) / t := by
+    rw [div_lt_iff₀ (sub_pos.mpr hb)]
+    have h : u.1 b < u.1 0 + b * ((u.1 t - u.1 0) / t) := bound.trans_lt exceeds
+    linarith [div_mul_cancel₀ (u.1 t - u.1 0) ht.ne']
+  obtain ⟨s,hs,neg⟩ := bend u.1 u.differentiable u.d1.differentiable ht hb drop
+  change (inverseScale f).d1.d1.1 s < 0 at neg
+  rw [inverse_acc] at neg
+  have sign : f.d1.1 s ^ 2 - f.d1.d1.1 s < 0 :=
+    neg_of_mul_neg_right neg (Real.exp_pos _).le
+  refine ⟨s,hs,?_⟩
+  intro n _ hn x hx k hk time
+  rw [null_Rhat _ _ hk,hx]
+  have dim : (2 : ℝ) < n := by exact_mod_cast hn
+  exact mul_neg_of_neg_of_pos (mul_neg_of_pos_of_neg
+    (mul_pos (sub_pos.mpr dim) (Real.exp_pos _)) sign) (sq_pos_of_ne_zero time)
+
+#print axioms deadline
+
+
+theorem escape_range (j : ι) (t : ℝ) : escape hK j t ∈ Set.Icc (0 : ℝ) 1 := by
+  refine ⟨Finset.sum_nonneg fun i _ => sq_nonneg _,?_⟩
+  rw [escape_readout]
+  exact sub_le_self _ (ProbDist.nonneg _ _)
+
+/-- Continuity on the full physical probability interval suffices. -/
+theorem readout_ceiling (j : ι) (r : ℝ → ℝ) (hr : ContinuousOn r (Set.Icc 0 1))
+    (f : Profile) (law : ∀ t, f.1 t = r (escape hK j t)) :
+    ∃ p ∈ Set.Icc (0 : ℝ) 1, ∀ t, (inverseScale f).1 t ≤ Real.exp (-r p) := by
+  obtain ⟨p,hp,minimal⟩ := isCompact_Icc.exists_isMinOn
+    (Set.nonempty_Icc.mpr zero_le_one) hr
+  refine ⟨p,hp,fun t => ?_⟩
+  change Real.exp (-f.1 t) ≤ _
+  rw [law,Real.exp_le_exp,neg_le_neg_iff]
+  exact minimal (escape_range hK j t)
+
+/-- Any observed contraction forces failure of future null convergence for
+a metric driven continuously by the instantaneous first-read probability. -/
+theorem readout_limit (j : ι) (r : ℝ → ℝ) (hr : ContinuousOn r (Set.Icc 0 1))
+    (f : Profile) (law : ∀ t, f.1 t = r (escape hK j t))
+    {t : ℝ} (ht : 0 < t) (contracts : f.1 t < f.1 0) :
+    ∃ s > 0, ∀ {d : ℕ} [NeZero d], 2 < d →
+      ∀ (x : Geometry.Vec d), x 0 = s → ∀ (k : Geometry.Vec d), IsNull k → k 0 ≠ 0 →
+        k ⬝ᵥ (Rhat f x *ᵥ k) < 0 := by
+  obtain ⟨p,_,bound⟩ := readout_ceiling hK j r hr f law
+  let u := (inverseScale f).1
+  let slope := (u t - u 0) / t
+  have pos : 0 < slope := div_pos (sub_pos.mpr (Real.exp_lt_exp.mpr
+    (neg_lt_neg contracts))) ht
+  let M := Real.exp (-r p)
+  obtain ⟨b,hb⟩ := exists_gt (max t ((M - u 0) / slope))
+  have exceeds : M < u 0 + b * slope := by
+    linarith [(div_lt_iff₀ pos).mp (lt_of_le_of_lt (le_max_right _ _) hb)]
+  obtain ⟨s,hs,neg⟩ := deadline f ht ((le_max_left _ _).trans_lt hb) (bound b) exceeds
+  exact ⟨s,hs.1,@neg⟩
+
+#print axioms escape_range
+#print axioms readout_ceiling
+#print axioms readout_limit
+
+
+open Filter
+open scoped Topology
+
+theorem starts_contracting (i j : ι) (sep : K i i ≠ K j j) (mix : K i j ≠ 0)
+    (r : Profile) (slope : r.d1.1 0 < 0) (f : Profile)
+    (law : ∀ t, f.1 t = r.1 (escape hK j t)) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), f.1 t < f.1 0 := by
+  have first : HasDerivAt (fun t => unitaryExp hK t i j) (-Complex.I * K i j) 0 := by
+    simpa [unitaryExp_zero] using unitaryExp_hasDerivAt_entry hK 0 i j
+  have nz := first.eventually_ne (c := 0)
+    (mul_ne_zero (neg_ne_zero.mpr Complex.I_ne_zero) mix)
+  have escapes : Tendsto (escape hK j) (𝓝[>] 0) (𝓝[>] 0) := by
+    apply tendsto_nhdsWithin_iff.mpr
+    constructor
+    · simpa only [escape_zero] using
+        (smooth_escape hK j).continuous.continuousWithinAt (x := 0) (s := Set.Ioi 0) |>.tendsto
+    · filter_upwards [nz.filter_mono (nhdsGT_le_nhdsNE 0)] with t ht
+      change 0 < escape hK j t
+      unfold escape
+      exact Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨i,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _,sep⟩,sq_pos_of_pos (norm_pos_iff.mpr ht)⟩
+  have neg := (r.differentiable 0).hasDerivAt.tendsto_slope_zero_right.eventually
+    (gt_mem_nhds slope)
+  filter_upwards [escapes.eventually neg,escapes.eventually self_mem_nhdsWithin] with t hn hp
+  change 0 < escape hK j t at hp
+  rw [law,law,escape_zero]
+  simp only [smul_eq_mul,zero_add] at hn
+  exact sub_neg.mp (neg_of_mul_neg_right hn (inv_nonneg.mpr (le_of_lt hp)))
+
+#print axioms starts_contracting
+
+
+/-- The same separated coupling that drives registration forces a sign
+reversal for this whole class of instantaneous geometric responses.
+The parameter s is the duration of uninterrupted unitary evolution. -/
+theorem reversal (i j : ι) (sep : K i i ≠ K j j) (mix : K i j ≠ 0)
+    (r : Profile) (base : r.1 0 = 0) (slope : r.d1.1 0 < 0)
+    (f : Profile) (law : ∀ t, f.1 t = r.1 (escape hK j t)) (hd : 2 < d) :
+    ∃ s > 0, ∀ (k : Geometry.Vec d), IsNull k → k 0 ≠ 0 →
+      0 < k ⬝ᵥ (Rhat f 0 *ᵥ k) ∧
+      ∀ x : Geometry.Vec d, x 0 = s → k ⬝ᵥ (Rhat f x *ᵥ k) < 0 := by
+  obtain ⟨t,ht,contracts⟩ := (eventually_mem_nhdsWithin.and
+    (starts_contracting hK i j sep mix r slope f law)).exists
+  obtain ⟨s,hs,neg⟩ := readout_limit hK j r.1 r.2.continuous.continuousOn f law ht contracts
+  refine ⟨s,hs,fun k hk time => ⟨?_,fun x hx => neg hd x hx k hk time⟩⟩
+  rw [response_focusing hK j r f base law hk]
+  have dim : (2 : ℝ) < d := by exact_mod_cast hd
+  exact mul_pos (mul_pos (mul_pos (sub_pos.mpr dim)
+    (mul_pos_of_neg_of_neg (by norm_num) slope)) (strength_pos sep mix)) (sq_pos_of_ne_zero time)
+
+#print axioms reversal
+
+
+/-- Under Einstein's equation even a freely chosen cosmological constant
+cannot maintain the null energy condition for this response. -/
+theorem negative_null_energy (i j : ι) (sep : K i i ≠ K j j) (mix : K i j ≠ 0)
+    (r : Profile) (base : r.1 0 = 0) (slope : r.d1.1 0 < 0)
+    (f : Profile) (law : ∀ t, f.1 t = r.1 (escape hK j t)) (hd : 2 < d)
+    (Λ α : ℝ) (hα : 0 < α) (T : Geometry.Vec d → Matrix (Fin d) (Fin d) ℝ)
+    (field : ∀ x : Geometry.Vec d, 0 ≤ x 0 → einsteinL f Λ x = α • T x) :
+    ∃ x : Geometry.Vec d, 0 < x 0 ∧ ∀ k : Geometry.Vec d, IsNull k → k 0 ≠ 0 →
+      k ⬝ᵥ (T x *ᵥ k) < 0 := by
+  obtain ⟨s,hs,flip⟩ := reversal hK i j sep mix r base slope f law hd
+  let x : Geometry.Vec d := fun _ => s
+  refine ⟨x,hs,fun k hk time => ?_⟩
+  have null : k ⬝ᵥ (minkowskiMatrix d *ᵥ k) = 0 := hk.1
+  have eq := congrArg (fun A => k ⬝ᵥ (A *ᵥ k)) (field x hs.le)
+  simp only [einsteinL,Matrix.add_mulVec,Matrix.sub_mulVec,Matrix.smul_mulVec,
+    dotProduct_add,dotProduct_sub,dotProduct_smul,smul_eq_mul,null,mul_zero,
+    sub_zero,add_zero] at eq
+  have neg := (flip k hk time).2 x rfl
+  rw [eq] at neg
+  exact neg_of_mul_neg_right neg hα.le
+
+#print axioms negative_null_energy
+
 end Focusing
 
 end
