@@ -2439,6 +2439,157 @@ theorem admissible_constants {a : ℝ} (ha : 1 ≤ a) (Λ : ℝ) :
 
 end FixedGeometry
 
+section Radial
+open Filter Topology Unification.LedgerOrbit Unification.RecordLocalityD3
+variable {s : ℕ}
+
+private theorem constant_radial {f : ℝ → ℝ}
+    (h : ∀ r, 0 < r → HasDerivAt f 0 r) {r : ℝ} (hr : 0 < r) : f r = f 1 :=
+  isOpen_Ioi.is_const_of_deriv_eq_zero (convex_Ioi (0 : ℝ)).isPreconnected
+    (fun x hx => (h x hx).differentiableAt.differentiableWithinAt)
+    (fun x hx => (h x hx).deriv) hr (show (0:ℝ) < 1 from one_pos)
+
+/-- A constant radial source contributes a quadratic potential. A finite
+limit at infinity excludes it, regardless of the inner Gauss flux. -/
+theorem radial_source_zero (hs : 3 ≤ s) {A C : ℝ} (ha : 0 < A) (V : ℝ → ℝ)
+    (diff : ∀ r, 0 < r → DifferentiableAt ℝ V r)
+    (lap : ∀ r, 0 < r → HasDerivAt (fun x => sphereArea s A x * deriv V x)
+      (sphereArea s A r * C) r)
+    {b : ℝ} (decay : Tendsto V atTop (𝓝 b)) : C = 0 := by
+  have sp : 0 < (s:ℝ) := Nat.cast_pos.mpr (by omega)
+  let J := fun r : ℝ => sphereArea s A r * deriv V r - A * C / s * r ^ (s:ℝ)
+  have flux (r : ℝ) (hr : 0 < r) : HasDerivAt J 0 r := by
+    have hp : HasDerivAt (fun t : ℝ => t ^ (s:ℝ)) (s * r ^ ((s:ℝ) - 1)) r :=
+      Real.hasDerivAt_rpow_const (Or.inl hr.ne')
+    convert (lap r hr).sub (hp.const_mul (A*C/s)) using 1
+    unfold sphereArea
+    field_simp
+    ring
+  let B := J 1 / A
+  have slope (r : ℝ) (hr : 0 < r) :
+      deriv V r = radialField s B 1 r + C / s * r := by
+    have eq := constant_radial flux hr
+    change A * r ^ ((s:ℝ)-1) * deriv V r - A*C/s * r ^ (s:ℝ) = J 1 at eq
+    rw [show r ^ (s:ℝ) = r ^ ((s:ℝ)-1) * r by
+      rw [← Real.rpow_add_one hr.ne',sub_add_cancel]] at eq
+    unfold radialField B
+    have pos := Real.rpow_pos_of_pos hr ((s:ℝ)-1)
+    field_simp at eq ⊢
+    linarith
+  let P := ledgerPotentialFormula s B 1
+  let W := fun r : ℝ => V r - P r - C / (2*s) * r^2
+  have flat (r : ℝ) (hr : 0 < r) : HasDerivAt W 0 r := by
+    have h := (diff r hr).hasDerivAt.sub
+      (hasDerivAt_ledgerPotentialFormula (Gd:=B) (M:=1) hs hr)
+    convert h.sub ((hasDerivAt_pow 2 r).const_mul (C/(2*s))) using 1
+    rw [slope r hr]
+    norm_num
+    ring
+  have tail : Tendsto P atTop (𝓝 0) := by
+    have hg := (radialGreen_tendsto_zero_iff (d:=s) (by omega)).mpr hs
+    have h := hg.const_mul (-(B * 1 / ((s:ℝ) - 2)))
+    rw [mul_zero] at h
+    exact h.congr fun r => (ledgerPotentialFormula_eq_radialGreen hs B 1 r).symm
+  have limit := ((decay.sub tail).sub (tendsto_const_nhds (x:=W 1))).div_atTop
+    (tendsto_pow_atTop (by decide : (2:ℕ) ≠ 0))
+  have same : Tendsto (fun _ : ℝ => C / (2*s)) atTop (𝓝 0) := by
+    apply limit.congr'
+    filter_upwards [eventually_gt_atTop (0:ℝ)] with r hr
+    have eq := constant_radial flat hr
+    change V r - P r - C / (2*s) * r^2 = W 1 at eq
+    change (V r - P r - W 1) / r^2 = _
+    rw [div_eq_iff (by positivity)]
+    linarith
+  exact (div_eq_zero_iff.mp (tendsto_nhds_unique tendsto_const_nhds same)).resolve_right
+    (by positivity)
+
+
+variable {r : Geometry.Region X (s + 1)} {F : MeasurerField r}
+
+private theorem vacuum_component (hs : 3 ≤ s) {Λ : ℝ} (eq : fieldAt F Λ)
+    (x : X) (vac : ∀ i, r.T x i i = 0) :
+    r.R x 0 0 = -2 * Λ / ((s:ℝ) - 1) := by
+  have large : (3:ℝ) ≤ s := by exact_mod_cast hs
+  have tr : minkowskiTrace (r.T x) = 0 := by simp [minkowskiTrace_eq,vac]
+  have h := congrArg minkowskiTrace (eq x)
+  have metric := minkowskiTrace_minkowskiMatrix (s+1)
+  unfold minkowskiTrace at h metric tr
+  simp only [Matrix.mul_add,Matrix.mul_sub,Matrix.mul_smul,Matrix.trace_add,Matrix.trace_sub,
+    Matrix.trace_smul,smul_eq_mul,metric,tr,Nat.cast_succ,mul_zero] at h
+  have time := congrFun (congrFun (eq x) 0) 0
+  simp [minkowskiMatrix,vac] at time
+  unfold minkowskiTrace at time
+  apply (eq_div_iff (by linarith : (s:ℝ)-1 ≠ 0)).mpr
+  nlinarith [congrArg (fun y : ℝ => y * (s:ℝ)) time]
+
+/-- The diagonal vacuum, radial equation and a finite limiting potential
+already imply the zero-constant obligation in WeakFieldLimit. No completed
+weak field, source mass, inner flux or prescribed limiting value is used. -/
+theorem exterior_constant_zero (hs : 3 ≤ s) (F : MeasurerField r)
+    (A : ℝ) (ha : 0 < A) (point : ℝ → X) (V : ℝ → ℝ)
+    (diff : ∀ t, 0 < t → DifferentiableAt ℝ V t)
+    (vac : ∀ t, 0 < t → ∀ i, r.T (point t) i i = 0)
+    (lap : ∀ t, 0 < t → HasDerivAt (fun x => sphereArea s A x * deriv V x)
+      (sphereArea s A t * r.R (point t) 0 0) t)
+    {b : ℝ} (decay : Tendsto V atTop (𝓝 b)) (Λ : ℝ) (eq : fieldAt F Λ) : Λ = 0 := by
+  have large : (3:ℝ) ≤ s := by exact_mod_cast hs
+  have source := radial_source_zero hs ha V diff (C := -2 * Λ / ((s:ℝ)-1)) (by
+    intro t ht
+    rw [← vacuum_component hs eq (point t) (vac t ht)]
+    exact lap t ht) decay
+  have := (div_eq_zero_iff.mp source).resolve_right (by linarith)
+  linarith
+
+/-- Supply the existing orbit interface from its other fields. -/
+def radialLimit (hs : 3 ≤ s) (F : MeasurerField r)
+    (A : ℝ) (ha : 0 < A) (M : ℝ) (hm : 0 < M) (point : ℝ → X) (V : ℝ → ℝ)
+    (diff : ∀ t, 0 < t → DifferentiableAt ℝ V t)
+    (vac : ∀ t, 0 < t → ∀ i, r.T (point t) i i = 0)
+    (lap : ∀ t, 0 < t → HasDerivAt (fun x => sphereArea s A x * deriv V x)
+      (sphereArea s A t * r.R (point t) 0 0) t)
+    (inner : Tendsto (fun t => sphereArea s A t * deriv V t)
+      (nhdsWithin (0:ℝ) (Set.Ioi 0)) (𝓝 (A * newtonGd s A F.ħ F.η * M)))
+    (decay : Tendsto V atTop (𝓝 0)) : WeakFieldLimit s r F where
+  unitSphereArea := A
+  unitSphereArea_pos := ha
+  sourceMass := M
+  sourceMass_pos := hm
+  radialPoint := point
+  potential := V
+  potential_differentiable := diff
+  lambda_zero := exterior_constant_zero hs F A ha point V diff vac lap decay
+  exterior_static_vacuum := vac
+  linearised_ricci00_eq_laplacian := lap
+  inner_gauss_flux := inner
+  potential_tendsto_zero := decay
+
+#print axioms radial_source_zero
+#print axioms exterior_constant_zero
+#print axioms radialLimit
+
+/-- With the exterior data, calibrated probes determine the equation
+with zero cosmological term without an extra stress reading. -/
+theorem radial_count_field (hs : 3 ≤ s) (F : MeasurerField r)
+    (A : ℝ) (ha : 0 < A) (point : ℝ → X) (V : ℝ → ℝ)
+    (diff : ∀ t, 0 < t → DifferentiableAt ℝ V t)
+    (vac : ∀ t, 0 < t → ∀ i, r.T (point t) i i = 0)
+    (lap : ∀ t, 0 < t → HasDerivAt (fun x => sphereArea s A x * deriv V x)
+      (sphereArea s A t * r.R (point t) 0 0) t)
+    {b : ℝ} (decay : Tendsto V atTop (𝓝 b))
+    (m : ℕ) [NeZero m] {entropy : ℝ} (cal : entropy = m * Real.log 2) :
+    (∀ x v, Probe (by omega : 3 ≤ s+1) v → countProbe (F.measurer x) v m entropy) ↔
+      fieldAt F 0 := by
+  rw [count_field F (by omega) m cal]
+  constructor
+  · rintro ⟨Λ,h⟩
+    rw [← exterior_constant_zero hs F A ha point V diff vac lap decay Λ h]
+    exact h
+  · exact fun h => ⟨0,h⟩
+
+#print axioms radial_count_field
+
+end Radial
+
 end CountProbes
 
 end Spectrum
