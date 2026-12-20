@@ -8076,6 +8076,138 @@ theorem train_schedule {count pulses : ℕ} (h : Schedule count pulses) :
 #print axioms queue_eq
 #print axioms train_budget
 #print axioms train_schedule
+
+/-- A real orthogonal reflection on two complex ports. -/
+def reflectPorts (a b : ℝ) (z : ℂ × ℂ) : ℂ × ℂ :=
+  (a * z.1 + b * z.2, b * z.1 - a * z.2)
+
+theorem reflect_twice {a b : ℝ} (unit : a^2 + b^2 = 1) :
+    Function.Involutive (reflectPorts a b) := by
+  have eq : (a : ℂ)^2 + (b : ℂ)^2 = 1 := by exact_mod_cast unit
+  intro z
+  apply Prod.ext <;> simp only [reflectPorts]
+  · linear_combination z.1 * eq
+  · linear_combination z.2 * eq
+
+theorem reflect_power {a b : ℝ} (unit : a^2 + b^2 = 1) (z : ℂ × ℂ) :
+    normSq (reflectPorts a b z).1 + normSq (reflectPorts a b z).2 =
+    normSq z.1 + normSq z.2 := by
+  simp [reflectPorts,normSq_apply]
+  linear_combination (z.1.re^2 + z.1.im^2 + z.2.re^2 + z.2.im^2) * unit
+
+def portion (m : ℕ) := (cycleRun center.bath m).totalHeat / center.deltaQ nullVec4
+
+theorem portion_bounds {m : ℕ} (ok : (cycleRun center.bath m).totalHeat ≤ center.deltaQ nullVec4) :
+    0 ≤ portion m ∧ portion m ≤ 1 := by
+  have pos : 0 < center.deltaQ nullVec4 := (interior_positive 0 (by norm_num)).2.1
+  refine ⟨div_nonneg ?_ pos.le,(div_le_one pos).mpr ok⟩
+  rw [cycle_price center]
+  exact mul_nonneg (price_pos _).le (Nat.cast_nonneg _)
+
+def splitBatch (m : ℕ) := reflectPorts (Real.sqrt (portion m)) (Real.sqrt (1 - portion m))
+
+theorem split_unit {m : ℕ} (ok : (cycleRun center.bath m).totalHeat ≤ center.deltaQ nullVec4) :
+    Real.sqrt (portion m) ^ 2 + Real.sqrt (1 - portion m) ^ 2 = 1 := by
+  obtain ⟨lo,hi⟩ := portion_bounds ok
+  rw [Real.sq_sqrt lo,Real.sq_sqrt (sub_nonneg.mpr hi)]
+  ring
+
+abbrev Control := {m : ℕ // (cycleRun center.bath m).totalHeat ≤ center.deltaQ nullVec4}
+abbrev Ports := Fin 2 → ℂ × ℂ
+
+/-- Keep the control and both outputs. A second pass recovers the inputs. -/
+def receiver : Equiv.Perm (Control × Ports) :=
+  let step := fun z : Control × Ports => (z.1,fun i => splitBatch z.1.val (z.2 i))
+  have inv : Function.Involutive step := by
+    intro z
+    refine Prod.ext rfl ?_
+    funext i
+    exact reflect_twice (split_unit z.1.property) (z.2 i)
+  ⟨step,step,inv,inv⟩
+
+def pickup (z : Fin 2 → ℂ) (k : Fin 4 → ℝ) :=
+  ∑ i, normSq (z i) * (axes i ⬝ᵥ k)^2
+
+theorem receiver_balance (c : Control) (z : Ports) (k : Fin 4 → ℝ) :
+    let out := (receiver (c,z)).2
+    pickup (fun i => (out i).1) k + pickup (fun i => (out i).2) k =
+      pickup (fun i => (z i).1) k + pickup (fun i => (z i).2) k := by
+  intro out
+  rw [pickup,pickup,pickup,pickup,← Finset.sum_add_distrib,← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← add_mul,← add_mul]
+  exact congrArg (· * (axes i ⬝ᵥ k)^2) (reflect_power (split_unit c.property) (z i))
+
+def tap (p n : ℕ) : Ports :=
+  fun i => ((netRun (scatteringMap relay) (train p) (n+1)).2 (-1) i,0)
+
+theorem tap_reading {p n : ℕ} (lt : n < p) (k : Fin 4 → ℝ) :
+    pickup (fun i => (tap p n i).1) k = center.deltaQ k := by
+  have eq (i : Fin 2) : (tap p n i).1 = sample p n := by
+    unfold tap
+    rw [Scattering.next_stream]
+    simp [scatteringMap,relay,ports,loop_sample]
+  have hp : 0 < SpineWitnessCurved.total := by linarith [disk_lower]
+  change _ = field.deltaQ 0 k
+  rw [directional]
+  simp [pickup,eq,sample,lt,normSq_ofReal,← sq,Real.sq_sqrt hp.le,
+    axes,basisVec,Fin.sum_univ_succ,dotProduct,disk]
+  ring
+
+theorem exact_split (c : Control) {p n : ℕ} (lt : n < p) :
+    let out := (receiver (c,tap p n)).2
+    pickup (fun i => (out i).1) nullVec4 = (cycleRun center.bath c.val).totalHeat ∧
+    ∀ k, pickup (fun i => (out i).1) k + pickup (fun i => (out i).2) k =
+      center.deltaQ k := by
+  intro out
+  constructor
+  · have eq (i : Fin 2) : normSq (out i).1 = portion c.val * normSq (tap p n i).1 := by
+      change normSq (Real.sqrt (portion c.val) * (tap p n i).1 +
+        (Real.sqrt (1 - portion c.val) : ℂ) * 0) = _
+      rw [mul_zero,add_zero,normSq_mul,normSq_ofReal,← sq,Real.sq_sqrt (portion_bounds c.property).1]
+    simp only [pickup,eq,mul_assoc,← Finset.mul_sum]
+    change portion c.val * pickup (fun i => (tap p n i).1) nullVec4 = _
+    rw [tap_reading lt,portion,div_mul_cancel₀ _ (show 0 < center.deltaQ nullVec4 from
+      (interior_positive 0 (by norm_num)).2.1).ne']
+  · intro k
+    refine (receiver_balance c (tap p n) k).trans ?_
+    rw [tap_reading lt]
+    simp [pickup,tap]
+
+#print axioms receiver
+#print axioms receiver_balance
+#print axioms tap_reading
+#print axioms exact_split
+
+/-- Allocate the entire schedule from measured samples. The second
+output accounts for all unused energy at the central generator. -/
+theorem receiver_schedule {count pulses : ℕ} (h : Schedule count pulses) :
+    ∃ c : Fin pulses → Control,
+      (∑ i, (c i).val) = count ∧
+      let out := fun i : Fin pulses => (receiver (c i,tap pulses i.val)).2
+      (∑ i, pickup (fun j => (out i j).1) nullVec4) =
+        (cycleRun center.bath count).totalHeat ∧
+      (∑ i, pickup (fun j => (out i j).2) nullVec4) =
+        pulses * center.deltaQ nullVec4 - (cycleRun center.bath count).totalHeat := by
+  obtain ⟨l,rfl,rfl,ok⟩ := h
+  let c : Fin l.length → Control := fun i => ⟨l[i],ok _ (List.getElem_mem i.isLt)⟩
+  have size : (∑ i, (c i).val) = l.sum := by
+    change (∑ i, l.get i) = _
+    rw [← List.sum_ofFn,List.ofFn_get]
+  refine ⟨c,size,?_⟩
+  intro out
+  have paid : (∑ i, pickup (fun j => (out i j).1) nullVec4) =
+      (cycleRun center.bath l.sum).totalHeat := by
+    calc
+      _ = ∑ i, (cycleRun center.bath (c i).val).totalHeat :=
+        Finset.sum_congr rfl fun i _ => (exact_split (c i) i.isLt).1
+      _ = _ := by simp only [cycle_price center,← Finset.mul_sum,← Nat.cast_sum,size]
+  refine ⟨paid,?_⟩
+  rw [eq_sub_iff_add_eq,add_comm,← paid,← Finset.sum_add_distrib]
+  simpa using Finset.sum_congr (s₁ := Finset.univ) rfl
+    (fun (i : Fin l.length) _ => (exact_split (c i) i.isLt).2 nullVec4)
+
+#print axioms receiver_schedule
 end Train
 
 theorem scale_required : 1 < factor := by
