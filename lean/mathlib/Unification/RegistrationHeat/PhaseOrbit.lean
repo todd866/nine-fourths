@@ -2592,6 +2592,212 @@ theorem clearing_balance {n : ℕ} (fits : n ≤ N) :
 #print axioms clear_eq
 #print axioms clearing_balance
 
+
+/-- Net entropy exported to the bath or retained in memory, in nats. -/
+def budget {M : Type*} [Fintype M] [DecidableEq M] {bath : ThermalBath}
+    (R : QuantumCutRecord bath ι β M) (m n : ℕ) :=
+  R.toHistory.heat m n / bath.kT +
+    (shannonEntropy (R.toHistory.record n) - shannonEntropy (R.toHistory.record m))
+
+def information (m n : ℕ) :=
+  shannonEntropy (G.seqDist n) - shannonEntropy (G.seqDist m)
+
+theorem required {M : Type*} [Fintype M] [DecidableEq M]
+    (R : QuantumCutRecord B ι β M) (same : R.hist = G) {m n : ℕ} (mn : m ≤ n) :
+    information G m n ≤ budget R m n := by
+  have bound := R.heat_ge_outcomes mn
+  rw [same] at bound
+  unfold budget information
+  rw [← sub_le_iff_le_add,le_div_iff₀ B.kT_pos,mul_comm]
+  exact bound
+
+theorem attained {n : ℕ} (fits : n ≤ N) :
+    shannonEntropy ((record G B blank N N).toHistory.record n) =
+      shannonEntropy (G.seqDist n) := by
+  apply le_antisymm
+  · rw [QuantumCutRecord.toHistory_record]
+    change shannonEntropy (G.recLaw (ProbDist.pointMass (fun _ => blank)) (write N N) n) ≤ _
+    unfold QuantumHistory.recLaw
+    refine (shannonEntropy_push_le _ _).trans ?_
+    rw [shannonEntropy_prod,shannonEntropy_pointMass,zero_add]
+  · have h := required G B (record G B blank N N) rfl (Nat.zero_le n)
+    have init : (record G B blank N N).toHistory.record 0 =
+        ProbDist.pointMass (fun _ => blank) := by
+      rw [QuantumCutRecord.toHistory_record,QuantumHistory.recLaw_zero]
+      rfl
+    rw [information,budget,free G B blank N N fits fits,init,shannonEntropy_pointMass,
+      G.seqDist_eq_sum 0] at h
+    simpa using h
+
+theorem optimal {m n : ℕ} (mn : m ≤ n) (fits : n ≤ N) :
+    budget (record G B blank N N) m n = information G m n := by
+  rw [budget,free G B blank N N fits fits,attained G B blank N fits,
+    attained G B blank N (mn.trans fits),zero_div,zero_add,information]
+
+#print axioms required
+#print axioms attained
+#print axioms optimal
+
+
+theorem batch_cost {n : ℕ} (fits : n ≤ N) :
+    (clear G B blank N n).heat / B.kT = shannonEntropy (G.seqDist n) := by
+  rw [clear_eq,mul_div_cancel_left₀ _ B.kT_pos.ne']
+  have h := attained G B blank N fits
+  rw [QuantumCutRecord.toHistory_record] at h
+  exact h
+
+theorem discard_excess {n : ℕ} (fits : n ≤ N) :
+    budget (record G B blank N 0) 0 n = information G 0 n +
+      ∑ i ∈ Finset.range n, overlap G blank N i := by
+  rw [budget,idle,idle,sub_self,add_zero,clearing_balance G B blank N fits,
+    add_div,batch_cost G B blank N fits,mul_div_cancel_left₀ _ B.kT_pos.ne',
+    information,G.seqDist_eq_sum 0]
+  simp
+
+/-- A recorder attains the minimum exactly when there is no excess heat
+and its current memory is as predictive as the full past at every step. -/
+theorem optimal_iff {M : Type*} [Fintype M] [DecidableEq M]
+    (R : QuantumCutRecord B ι β M) (same : R.hist = G) {m n : ℕ} (mn : m ≤ n) :
+    budget R m n = information G m n ↔
+      budget R m n = R.toHistory.condInfo m n ∧
+      ∀ i ∈ Finset.Ico m n, condEntropy (G.seqJoint i) =
+        condEntropy (G.recJoint R.init R.u i) := by
+  have lower : R.toHistory.condInfo m n ≤ budget R m n := by
+    unfold budget
+    rw [← sub_le_iff_le_add,le_div_iff₀ B.kT_pos,mul_comm]
+    exact R.toHistory.heat_ge mn
+  subst G
+  have step := fun i (_ : i ∈ Finset.Ico m n) =>
+    R.hist.condEntropy_seqJoint_le_recJoint R.init R.u i
+  have eq : information R.hist m n = R.toHistory.condInfo m n ↔
+      ∀ i ∈ Finset.Ico m n, condEntropy (R.hist.seqJoint i) =
+        condEntropy (R.hist.recJoint R.init R.u i) := by
+    rw [information,← (R.hist.entropy_stretch_le mn).2]
+    exact Finset.sum_eq_sum_iff_of_le step
+  have le : information R.hist m n ≤ R.toHistory.condInfo m n := by
+    rw [information,← (R.hist.entropy_stretch_le mn).2]
+    exact Finset.sum_le_sum step
+  rw [← eq]
+  exact ⟨fun h => ⟨le_antisymm (h.trans_le le) lower,le_antisymm le (lower.trans_eq h)⟩,
+    fun h => h.1.trans h.2.symm⟩
+
+#print axioms batch_cost
+#print axioms discard_excess
+#print axioms optimal_iff
+
+
+/-- The possible budgets on N cells include all policies on that space,
+with arbitrary initial distributions and admissible processes. -/
+def costs (m n : ℕ) : Set ℝ :=
+  {z | ∃ R : QuantumCutRecord B ι β (Fin N → β), R.hist = G ∧ budget R m n = z}
+
+include blank in
+theorem least {m n : ℕ} (mn : m ≤ n) (fits : n ≤ N) :
+    IsLeast (costs G B N m n) (information G m n) := by
+  refine ⟨⟨record G B blank N N,rfl,optimal G B blank N mn fits⟩,?_⟩
+  rintro _ ⟨R,same,rfl⟩
+  exact required G B R same mn
+
+/-- Feed the conditional entropy of each new label into the existing
+delayed metric. This choice uses only the quantum history. -/
+def outcomeProfile : Profile :=
+  response (fun i => condEntropy_nonneg (G.seqJoint i))
+
+theorem outcomeProfile_area {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    {m n : ℕ} (mn : m ≤ n) :
+    areaIntegral (outcomeProfile G) k m n / 2 = information G m n := by
+  rw [affine_flux _ hk,outcomeProfile,flux_eq _ _ (ray_time unit) hk m n mn,
+    (G.entropy_stretch_le mn).2,unit,information]
+  norm_num
+
+include blank in
+theorem outcomeProfile_least {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    {m n : ℕ} (mn : m ≤ n) (fits : n ≤ N) :
+    IsLeast (costs G B N m n) (areaIntegral (outcomeProfile G) k m n / 2) := by
+  rw [outcomeProfile_area G hk unit mn]
+  exact least G B blank N mn fits
+
+theorem outcomeProfile_bounds {M : Type*} [Fintype M] [DecidableEq M]
+    (R : QuantumCutRecord B ι β M) (same : R.hist = G)
+    {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) {m n : ℕ} (mn : m ≤ n) :
+    vonNeumannEntropy (G.state n) - vonNeumannEntropy (G.state m) ≤
+      areaIntegral (outcomeProfile G) k m n / 2 ∧
+    areaIntegral (outcomeProfile G) k m n / 2 ≤ budget R m n := by
+  rw [outcomeProfile_area G hk unit mn]
+  exact ⟨(G.entropy_stretch_le mn).1.trans_eq (G.entropy_stretch_le mn).2,
+    required G B R same mn⟩
+
+#print axioms least
+#print axioms outcomeProfile_area
+#print axioms outcomeProfile_least
+#print axioms outcomeProfile_bounds
+
+
+include blank in
+/-- A minimum-budget postulate fixes the boundary velocities up to the
+initial velocity. This equivalence has no interpolation hypothesis. -/
+theorem least_iff_speed (f : Profile) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ n : ℕ, IsLeast (costs G B n 0 n) (areaIntegral f k 0 n / 2)) ↔
+      ∀ n : ℕ, speed f (n + 1) = speed f 1 - shannonEntropy (G.seqDist n) := by
+  have eq (n : ℕ) : information G 0 n = shannonEntropy (G.seqDist n) := by
+    simp [information,G.seqDist_eq_sum 0]
+  have area (n : ℕ) : areaIntegral f k 0 n / 2 = speed f 1 - speed f (n+1) := by
+    rw [endpoints f hk unit]
+    norm_num
+  constructor
+  · intro h n
+    have e := (h n).unique (least G B blank n (Nat.zero_le n) le_rfl)
+    rw [eq,area] at e
+    linarith
+  · intro h n
+    rw [area,h,sub_sub_cancel,← eq]
+    exact least G B blank n (Nat.zero_le n) le_rfl
+
+#print axioms least_iff_speed
+
+
+theorem capacity_bound {M : Type*} [Fintype M] [DecidableEq M]
+    (R : QuantumCutRecord B ι β M) (same : R.hist = G)
+    {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) {m n : ℕ} (mn : m ≤ n) :
+    areaIntegral (outcomeProfile G) k m n / 2 - Real.log (Fintype.card M : ℝ) ≤
+      R.toHistory.heat m n / B.kT := by
+  have bound := (outcomeProfile_bounds G B R same hk unit mn).2
+  unfold budget at bound
+  linarith [shannonEntropy_nonneg (R.toHistory.record m),
+    shannonEntropy_le_log_card (R.toHistory.record n)]
+
+/-- One interval works for every finite window, including repeated
+diagonal labels outside the separated pair. The geometry is independent
+of both the bath and the choice of recorder. -/
+theorem oscillator_minimum (i j : ι) (sep : K i i ≠ K j j) (mix : K i j ≠ 0)
+    {a b : ℝ} (ab : a < b) :
+    ∃ t ∈ Set.Ioo a b, ∀ (k : Vec 4), IsNull k → k 0 = 1 →
+      let H := localHistory hK j t
+      let f := outcomeProfile H
+      (∀ s, 0 ≤ k ⬝ᵥ (Rhat f (ray k s) *ᵥ k)) ∧
+      ∀ (m n : ℕ), m < n →
+        0 < areaIntegral f k m n ∧
+        ∀ bath : ThermalBath, IsLeast (costs H bath n m n) (areaIntegral f k m n / 2) := by
+  obtain ⟨bad,count,all⟩ := fixed_ticks hK i j sep mix
+  have miss : ¬ Set.Ioo a b ⊆ bad := fun h =>
+    ab.not_ge (Cardinal.Real.Ioo_countable_iff.mp (count.mono h))
+  obtain ⟨t,mem,good⟩ := Set.not_subset.mp miss
+  refine ⟨t,mem,fun k hk unit => ?_⟩
+  intro H f
+  refine ⟨fun s => convergence _ (by decide) _ hk,?_⟩
+  intro m n mn
+  refine ⟨?_,fun bath => outcomeProfile_least H bath j n hk unit mn.le le_rfl⟩
+  have inc : StrictMono (fun l => vonNeumannEntropy (H.state l)) :=
+    strictMono_nat_of_lt_succ (all t good)
+  have lower := (H.entropy_stretch_le mn.le).1.trans_eq (H.entropy_stretch_le mn.le).2
+  have h : 0 < areaIntegral f k m n / 2 := by
+    rw [show f = outcomeProfile H from rfl,outcomeProfile_area H hk unit mn.le]
+    exact lt_of_lt_of_le (sub_pos.mpr (inc mn)) lower
+  linarith
+
+#print axioms capacity_bound
+#print axioms oscillator_minimum
+
 end Tape
 
 end Retarded
