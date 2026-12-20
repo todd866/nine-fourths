@@ -12614,6 +12614,142 @@ theorem contrast (B : ThermalBath) (ρ : DensityMatrix Pair)
 #print axioms contrast
 
 end Pointer.Wave.Box.MixedPort.Compare.Online
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online
+
+variable {n : ℕ} {Y : Type} [Fintype Y] [DecidableEq Y]
+
+/-- Joint computational-basis readout of the probe sector and the available
+archive. The unmeasured input density may have arbitrary coherences. -/
+def observe (ρ : DensityMatrix Pair) (g : Word n → Y) :=
+  pushDist (fun z : Pair × Archive n => (z.1.1,g z.2.1,z.2.2))
+    (diagDist (experiment n ρ))
+
+def liftWord (z : Word n × Pair) : Pair × Archive n :=
+  (z.2,z.1,send z.1 z.2.1)
+
+theorem basis_law (ρ : DensityMatrix Pair) (n : ℕ) :
+    diagDist (experiment n ρ) =
+      pushDist liftWord (ProbDist.uniform.prod (diagDist ρ)) := by
+  ext ⟨i,x,y⟩
+  rw [pushDist_prob,Finset.sum_filter,Finset.sum_eq_single (x,i)]
+  · simp only [diagDist,entry_word,liftWord,Prod.mk.injEq,ProbDist.prod]
+    by_cases h : y = send x i.1
+    · simp [h,Complex.mul_re,mul_comm]
+    · simp [h,Ne.symm h]
+  · rintro ⟨u,j⟩ _ h
+    rw [ite_eq_right]
+    intro e
+    simp only [liftWord,Prod.mk.injEq] at e
+    exact h (Prod.ext e.2.1 e.1)
+  · simp
+
+def report (g : Word n → Y) (z : Word n × Bool) :=
+  (z.2,g z.1,send z.1 z.2)
+
+theorem law (ρ : DensityMatrix Pair) (g : Word n → Y) :
+    observe ρ g =
+      pushDist (report g) (ProbDist.uniform.prod (blockDist Prod.fst ρ)) := by
+  rw [observe,basis_law,pushDist_pushDist,blockDist_eq_pushDist,← pushDist_prod_map_snd,
+    pushDist_pushDist]
+  rfl
+
+omit [Fintype Y] [DecidableEq Y] in
+theorem injective (g : Word n → Y) : Function.Injective (report g) := by
+  rintro ⟨x,b⟩ ⟨y,c⟩ h
+  simp only [report,Prod.mk.injEq] at h
+  obtain ⟨rfl,_,e⟩ := h
+  have inv := congrArg (fun w => send w b) e
+  simp only [undo] at inv
+  exact Prod.ext inv rfl
+
+theorem original (p : ProbDist Bool) (n : ℕ) :
+    pushDist (fun z : Word n × Bool => (z.1,send z.1 z.2)) (ProbDist.uniform.prod p) =
+      joint p n := by
+  ext ⟨x,y⟩
+  rw [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,Finset.sum_eq_single x]
+  · simp [ProbDist.prod,joint,given,pushDist_prob,Finset.sum_filter,mul_add,mul_ite]
+  · intro a _ h
+    simp [h]
+  · simp
+
+theorem observed_marginals (ρ : DensityMatrix Pair) (g : Word n → Y) :
+    fstDist (observe ρ g) = blockDist Prod.fst ρ ∧
+    sndDist (observe ρ g) = retained (blockDist Prod.fst ρ) g := by
+  rw [law]
+  constructor
+  · rw [fstDist,pushDist_pushDist]
+    exact sndDist_prod _ _
+  · rw [sndDist,pushDist_pushDist,retained,← original,pushDist_pushDist]
+    rfl
+
+theorem observed_information (B : ThermalBath) (ρ : DensityMatrix Pair) (g : Word n → Y) :
+    mutualInfo (observe ρ g) = excess B (blockDist Prod.fst ρ) g := by
+  have h := shannonEntropy_eq_add_condEntropy (observe ρ g)
+  rw [(observed_marginals ρ g).1] at h
+  have e : shannonEntropy (observe ρ g) =
+      shannonEntropy (ProbDist.uniform (Ω := Word n)) + shannonEntropy (blockDist Prod.fst ρ) := by
+    rw [law,shannonEntropy_push_of_injective (injective g),shannonEntropy_prod]
+  rw [mutualInfo,(observed_marginals ρ g).2,difference]
+  linarith
+
+#print axioms basis_law
+#print axioms law
+#print axioms injective
+#print axioms original
+#print axioms observed_marginals
+#print axioms observed_information
+
+
+theorem decomposition (B : ThermalBath) (ρ : DensityMatrix Pair) (g : Word n → Y) :
+    (clearWith B (blockDist Prod.fst ρ) g).heat / B.kT =
+      lost g + mutualInfo (observe ρ g) := by
+  rw [observed_information B,excess,sub_div,known]
+  ring
+
+theorem no_loss (g : Word n → Y) : lost g = 0 ↔ Function.Injective g := by
+  rw [lost,sub_eq_zero,eq_comm,shannonEntropy_push_eq_iff_injOn]
+  constructor
+  · intro h x y e
+    have pos (z : Word n) : 0 < ProbDist.uniform.prob z := by
+      simp only [ProbDist.uniform]
+      positivity
+    exact h (pos x) (pos y) e
+  · exact fun h => h.injOn
+
+theorem tight_iff (B : ThermalBath) (ρ : DensityMatrix Pair) (g : Word n → Y) :
+    (clearWith B (blockDist Prod.fst ρ) g).heat / B.kT =
+      mutualInfo (observe ρ g) ↔ Function.Injective g := by
+  rw [decomposition,← no_loss,add_eq_right]
+
+theorem tag_information (ρ : DensityMatrix Pair) (n : ℕ) (B : ThermalBath) :
+    mutualInfo (observe ρ (tagWord n)) =
+      (withInput B (blockDist Prod.fst ρ) n).heat / B.kT := by
+  rw [observed_information B,full_signal,normalized]
+  rfl
+
+variable {R : ℕ → Type} [∀ m, Fintype (R m)] [∀ m, DecidableEq (R m)]
+
+theorem same_area_iff (B : ThermalBath) (ρ : DensityMatrix Pair) (g : ∀ m, Word m → R m)
+    (f : Profile) (k : Vec 4)
+    (fit : FitsPrice f k (fun m => (clearWith B (blockDist Prod.fst ρ) (g m)).heat / B.kT)) :
+    FitsPrice f k (fun m => mutualInfo (observe ρ (g m))) ↔
+      ∀ m, Function.Injective (g m) := by
+  constructor
+  · intro h m
+    apply (tight_iff B ρ (g m)).mp
+    exact mul_left_cancel₀ (by norm_num : (2:ℝ) ≠ 0) ((fit.1 m).symm.trans (h.1 m))
+  · intro h
+    exact ⟨fun m => (fit.1 m).trans
+      (congrArg (fun x : ℝ => 2*x) ((tight_iff B ρ (g m)).mpr (h m))),fit.2⟩
+
+#print axioms decomposition
+#print axioms no_loss
+#print axioms tight_iff
+#print axioms tag_information
+#print axioms same_area_iff
+
+end Pointer.Wave.Box.MixedPort.Compare.Online
 end PhaseFlow
 
 end Exchange
