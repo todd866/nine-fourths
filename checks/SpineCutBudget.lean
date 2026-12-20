@@ -7895,6 +7895,114 @@ theorem disk_lower : 1 / 8 ≤ SpineWitnessCurved.total := by
     _ ≤ SpineWitnessCurved.total := setIntegral_le_integral hi (Filter.Eventually.of_forall fun x =>
       Real.smoothTransition.nonneg _)
 
+/-- The factor includes the spatial contribution to the null contraction.
+Derive it before integrating, without substituting the unit source mass. -/
+theorem heat_density (x : Geometry.Vec 2) (v : Fin 4 → ℝ) :
+    field.deltaQ x v = (v 0 ^ 2 + v 1 ^ 2) * SpineWitnessCurved.region.T x 0 0 := by
+  have eq : frames.R x = Matrix.diagonal ![2 * (SpineWitnessCurved.scale * disk x),
+    2 * (SpineWitnessCurved.scale * disk x), 0, 0] := chart_ricci x
+  change ((1 : ℝ) / 1 * 1) * (v ⬝ᵥ ((stressScale wEta • frames.R x) *ᵥ v)) =
+    _ * (stressScale wEta • frames.R x) 0 0
+  rw [eq,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul]
+  simp [mulVec, dotProduct, Fin.sum_univ_succ]
+  ring
+
+theorem heat_mass (v : Fin 4 → ℝ) :
+    (∫ x : Geometry.Vec 2, field.deltaQ x v) = (v 0 ^ 2 + v 1 ^ 2) * weak.sourceMass := by
+  simp_rw [heat_density]
+  rw [integral_const_mul,source_mass]
+
+/-- Recover a local reading from its plane integral using the known disk
+profile. The integral alone would leave the spatial distribution free. -/
+theorem local_from_total (x : Geometry.Vec 2) (v : Fin 4 → ℝ) :
+    field.deltaQ x v = disk x / SpineWitnessCurved.total *
+      (∫ y : Geometry.Vec 2, field.deltaQ y v) := by
+  simp_rw [directional]
+  rw [integral_div,integral_const_mul]
+  change _ = _ * (_ * SpineWitnessCurved.total / SpineWitnessCurved.total)
+  have ht : 0 < SpineWitnessCurved.total := by linarith [disk_lower]
+  field_simp
+
+theorem exterior_mass (r : ℝ) (hr : 1 / 2 ≤ r) :
+    weak.sourceMass = -r * weak.potential r := by
+  have pot := (exterior_law r hr ![r,0] (by simp)).2.1
+  rw [source_mass] at pot
+  have pos : 0 < r := by linarith
+  rw [pot]
+  field_simp
+
+def inferredHeat (r Φ : ℝ) (x : Geometry.Vec 2) (v : Fin 4 → ℝ) :=
+  disk x / SpineWitnessCurved.total * ((v 0 ^ 2 + v 1 ^ 2) * (-r * Φ))
+
+theorem exterior_heat (r : ℝ) (hr : 1 / 2 ≤ r) (x : Geometry.Vec 2) (v : Fin 4 → ℝ) :
+    (field.measurer x).deltaQ v = inferredHeat r (weak.potential r) x v := by
+  change field.deltaQ x v = _
+  rw [local_from_total,heat_mass,exterior_mass r hr]
+  rfl
+
+theorem exterior_flow (r : ℝ) (hr : 1 / 2 ≤ r) (x : Geometry.Vec 2)
+    (v : Fin 4 → ℝ) (K : ℕ) :
+    (∃ m, Nonempty (Interlock.DimFlowRecorder 3 K m) ∧ Fits (field.measurer x) v m) ↔
+      price (field.measurer x) * leastChannels 3 K ≤ inferredHeat r (weak.potential r) x v := by
+  rw [flow_fits,exterior_heat r hr]
+
+#print axioms heat_density
+#print axioms heat_mass
+#print axioms local_from_total
+#print axioms exterior_mass
+#print axioms exterior_heat
+#print axioms exterior_flow
+/-- The absolute sensitivity is exact. Farther exterior readings at the
+same absolute precision have proportionally larger uncertainty. -/
+theorem exterior_error (r : ℝ) (hr : 1 / 2 ≤ r) (x : Geometry.Vec 2)
+    (v : Fin 4 → ℝ) (Φ : ℝ) :
+    |inferredHeat r Φ x v - (field.measurer x).deltaQ v| =
+      disk x / SpineWitnessCurved.total * (v 0 ^ 2 + v 1 ^ 2) * r * |Φ - weak.potential r| := by
+  rw [exterior_heat r hr]
+  have ht : 0 < SpineWitnessCurved.total := by linarith [disk_lower]
+  have hp : 0 < r := by linarith
+  have hd : 0 ≤ disk x := Real.smoothTransition.nonneg _
+  let a := disk x / SpineWitnessCurved.total * (v 0 ^ 2 + v 1 ^ 2) * r
+  have ha : 0 ≤ a := by unfold a; positivity
+  have diff : inferredHeat r Φ x v - inferredHeat r (weak.potential r) x v =
+      -(a * (Φ - weak.potential r)) := by unfold inferredHeat a; ring
+  rw [diff,abs_neg,abs_mul,abs_of_nonneg ha]
+
+theorem exterior_decision (r : ℝ) (hr : 1 / 2 ≤ r) (x : Geometry.Vec 2)
+    (v : Fin 4 → ℝ) (K : ℕ) {Φ ε : ℝ} (err : |Φ - weak.potential r| ≤ ε) :
+    let margin := disk x / SpineWitnessCurved.total * (v 0 ^ 2 + v 1 ^ 2) * r * ε
+    let cost := price (field.measurer x) * leastChannels 3 K
+    let ok := ∃ m, Nonempty (Interlock.DimFlowRecorder 3 K m) ∧ Fits (field.measurer x) v m
+    (cost ≤ inferredHeat r Φ x v - margin → ok) ∧
+    (inferredHeat r Φ x v + margin < cost → ¬ ok) := by
+  intro margin cost ok
+  have ht : 0 < SpineWitnessCurved.total := by linarith [disk_lower]
+  have hp : 0 < r := by linarith
+  have hd : 0 ≤ disk x := Real.smoothTransition.nonneg _
+  have bound : |inferredHeat r Φ x v - (field.measurer x).deltaQ v| ≤ margin := by
+    rw [exterior_error r hr]
+    exact mul_le_mul_of_nonneg_left err (by positivity)
+  have iffFit : ok ↔ cost ≤ (field.measurer x).deltaQ v := flow_fits _ _ _
+  rw [iffFit]
+  rw [abs_le] at bound
+  constructor <;> intro h <;> linarith
+
+#print axioms exterior_error
+#print axioms exterior_decision
+
+/-- Under balance the same integral is obtained from the area ledger. -/
+theorem area_mass (v : Fin 4 → ℝ) (hv : IsNull v) :
+    (∫ x : Geometry.Vec 2, (field.measurer x).temperature * (field.measurer x).η *
+      (field.measurer x).deltaA v) = (v 0 ^ 2 + v 1 ^ 2) * weak.sourceMass := by
+  have test := (field_registration field (by decide : 3 ≤ 4)).mpr SpineWitnessCurved.balance
+  have eq (x : Geometry.Vec 2) : (field.measurer x).temperature * (field.measurer x).η *
+      (field.measurer x).deltaA v = field.deltaQ x v :=
+    (((finite_balance _ (by decide : 3 ≤ 4)).mpr (test x)) v hv).symm
+  simp_rw [eq]
+  exact heat_mass v
+
+#print axioms area_mass
+
 theorem normalized_bound (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v)
     (time : |v 0| ≤ 1) : field.deltaQ x v ≤ 16 := by
   have eq := hv.1
