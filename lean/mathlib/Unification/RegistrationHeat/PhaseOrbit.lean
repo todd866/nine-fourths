@@ -5933,6 +5933,238 @@ theorem separation (pos : 0 < shannonEntropy μ) {k : Vec 4}
 
 end Copies
 
+
+namespace Ledger
+
+/-- On a plateau the inverse scale velocity is constant even between
+samples, by null convergence. -/
+theorem plateau (f : Profile) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (conv : ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k))
+    (flat : ∀ n : ℕ, 1 ≤ n → areaIntegral f k 1 n = 0)
+    {t : ℝ} (ht : 2 ≤ t) :
+    (inverseScale f).d1.1 t = (inverseScale f).d1.1 2 := by
+  have mono := speed_monotone f hk unit conv
+  obtain ⟨n,hn⟩ := exists_nat_gt t
+  have le : 1 ≤ n := by exact_mod_cast (show (1 : ℝ) ≤ n by linarith)
+  have e := flat n le
+  rw [endpoints f hk unit,speed_eq,speed_eq] at e
+  norm_num at e
+  exact le_antisymm ((mono (show t ≤ (n : ℝ)+1 by linarith)).trans (by linarith)) (mono ht)
+
+/-- A plateau forces the vacuum Einstein form in the orthonormal frame
+throughout the open late region. The initial slope is left free. -/
+theorem vacuum (f : Profile) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (conv : ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k))
+    (flat : ∀ n : ℕ, 1 ≤ n → areaIntegral f k 1 n = 0)
+    (x : Vec 4) (hx : 2 < x 0) :
+    Rhat f x = (3 * ((inverseScale f).d1.1 2)^2) • minkowskiMatrix 4 := by
+  have localEq : (inverseScale f).d1.1 =ᶠ[𝓝 (x 0)] fun _ => (inverseScale f).d1.1 2 := by
+    filter_upwards [lt_mem_nhds hx] with t ht
+    exact plateau f hk unit conv flat ht.le
+  have acc : (inverseScale f).d1.d1.1 (x 0) = 0 := by
+    change deriv (inverseScale f).d1.1 (x 0) = 0
+    rw [localEq.deriv_eq,deriv_const]
+  rw [inverse_acc] at acc
+  have eq := sub_eq_zero.mp ((mul_eq_zero.mp acc).resolve_left (Real.exp_pos _).ne')
+  have vel : (inverseScale f).d1.1 (x 0) = Real.exp (-f.1 (x 0)) * (-f.d1.1 (x 0)) :=
+    (f.differentiable _).hasDerivAt.neg.exp.deriv
+  rw [Rhat_eq,← eq,← plateau f hk unit conv flat hx.le,vel,
+    show -2 * f.1 (x 0) = -f.1 (x 0) + -f.1 (x 0) by ring,Real.exp_add]
+  norm_num
+  congr 1
+  ring
+
+#print axioms plateau
+#print axioms vacuum
+
+
+variable {X Y Z : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    [Fintype Z] [DecidableEq Z] (R : QuantumCutRecord B X Y Z)
+
+theorem nonneg (n : ℕ) : 0 ≤ budget R n (n+1) := by
+  refine le_trans ?_ (required R.hist B R rfl (Nat.le_succ n))
+  rw [information,QuantumHistory.seqDist_succ,add_sub_cancel_left]
+  exact condEntropy_nonneg _
+
+theorem telescope {m n : ℕ} (mn : m ≤ n) :
+    ∑ i ∈ Finset.Ico m n, budget R i (i+1) = budget R m n := by
+  induction n, mn using Nat.le_induction with
+  | base => simp [budget,CorrRecordHistory.heat]
+  | succ n le ih =>
+    rw [Finset.sum_Ico_succ_top le,ih]
+    simp only [budget,CorrRecordHistory.heat,Finset.sum_Ico_succ_top le,
+      Finset.sum_Ico_succ_top (le_refl n),Finset.Ico_self,Finset.sum_empty]
+    ring
+
+/-- An alternative source postulate. Use the actual heat plus memory
+entropy change of a specified recorder in place of the minimum budget. -/
+def Matches (f : Profile) (k : Vec 4) :=
+  ∀ m n : ℕ, m ≤ n → areaIntegral f k m n = 2 * budget R m n
+
+def Admissible (f : Profile) (k : Vec 4) :=
+  Matches B R f k ∧ ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)
+
+theorem realizes {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    Admissible B R (response (nonneg B R)) k := by
+  refine ⟨?_,fun _ => convergence _ (by decide) _ hk⟩
+  intro m n mn
+  rw [affine_flux _ hk,flux_eq _ _ (ray_time unit) hk m n mn,telescope B R mn,unit]
+  norm_num
+
+theorem endpoint {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (f : Profile) (h : Admissible B R f k)
+    (grows : Tendsto (fun n => R.toHistory.heat 0 n) atTop atTop) :
+    (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  apply forced_endpoint f hk unit (budget R 0) (fun n => h.1 0 n (Nat.zero_le n)) _ h.2
+  have large := grows.atTop_mul_const (inv_pos.mpr B.kT_pos)
+  refine tendsto_atTop_mono (fun n => ?_) (tendsto_atTop_add_const_right _
+    (-shannonEntropy (R.toHistory.record 0)) large)
+  rw [budget,div_eq_mul_inv]
+  linarith [shannonEntropy_nonneg (R.toHistory.record n)]
+
+#print axioms nonneg
+#print axioms telescope
+#print axioms realizes
+#print axioms endpoint
+
+
+/-- Exact late Einstein equation, with the cosmological term determined
+by the inverse scale velocity at the end of the first payment. -/
+theorem late_equation (f : Profile) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (conv : ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k))
+    (flat : ∀ n : ℕ, 1 ≤ n → areaIntegral f k 1 n = 0)
+    (x : Vec 4) (hx : 2 < x 0) :
+    einsteinL f (3 * ((inverseScale f).d1.1 2)^2) x = 0 := by
+  let c := 3 * ((inverseScale f).d1.1 2)^2
+  have tr : minkowskiTrace (c • minkowskiMatrix 4) = c * 4 := by
+    simpa using minkowskiTrace_comb (d := 4) c 0
+  rw [einsteinL,vacuum f hk unit conv flat x hx,tr]
+  ext i j
+  simp only [Matrix.add_apply,Matrix.sub_apply,Matrix.smul_apply,smul_eq_mul,Matrix.zero_apply,c]
+  ring
+
+theorem no_flux (f : Profile) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    {Λ : ℝ} (empty : ∀ x : Vec 4, 2 < x 0 → einsteinL f Λ x = 0)
+    (n : ℕ) (hn : 1 ≤ n) : areaIntegral f k 1 n = 0 := by
+  rcases hn.eq_or_lt with h|h
+  · subst n; simp [areaIntegral]
+  have lt : 2 < (n : ℝ)+1 := by
+    have : (1 : ℝ) < n := by exact_mod_cast h
+    linarith
+  have diff := (inverseScale f).d1.differentiable
+  obtain ⟨t,ht,eq⟩ := exists_deriv_eq_slope _ lt diff.continuous.continuousOn diff.differentiableOn
+  have e := empty (ray k t) (by rw [ray_time unit]; exact ht.1)
+  have z := congrArg (fun M => k ⬝ᵥ (M *ᵥ k)) e
+  rw [einsteinL,einstein_eq] at z
+  rw [quad_comb,hk.1,unit,ray_time unit,Matrix.zero_mulVec,dotProduct_zero] at z
+  norm_num at z
+  have acc : deriv (inverseScale f).d1.1 t = 0 := by
+    change (inverseScale f).d1.d1.1 t = 0
+    rw [inverse_acc]
+    have zero : f.d1.1 t ^ 2 - f.d1.d1.1 t = 0 := by
+      exact z
+    rw [zero,mul_zero]
+  rw [acc,eq_comm,div_eq_zero_iff] at eq
+  have speedEq := sub_eq_zero.mp (eq.resolve_right (sub_pos.mpr lt).ne')
+  rw [endpoints f hk unit,speed_eq,speed_eq,speedEq]
+  norm_num
+
+#print axioms late_equation
+#print axioms no_flux
+
+
+theorem vacuum_iff {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (f : Profile) (h : Admissible B R f k) :
+    (∃ Λ : ℝ, ∀ x : Vec 4, 2 < x 0 → einsteinL f Λ x = 0) ↔
+      ∀ n : ℕ, 1 ≤ n → budget R 1 n = 0 := by
+  constructor
+  · rintro ⟨Λ,empty⟩ n hn
+    have e := no_flux f hk unit empty n hn
+    rw [h.1 1 n hn] at e
+    linarith
+  · intro zero
+    exact ⟨_,late_equation f hk unit h.2 (fun n hn => by rw [h.1 1 n hn,zero n hn,mul_zero])⟩
+
+open Copies
+
+variable (o : X) (μ : ProbDist X) (erase : ℕ → Bool)
+
+/-- Erasing the current copy reopens a full information deficit on the
+following read, independent of the next reset decision. -/
+theorem next_charge (n : ℕ) :
+    budget (scheduled B o μ erase) (n+1) (n+2) =
+      if erase n then shannonEntropy μ else 0 := by
+  rw [budget,CorrRecordHistory.heat,Finset.sum_Ico_succ_top (le_refl (n+1)),
+    Finset.Ico_self,Finset.sum_empty,zero_add,retained,retained]
+  change ((scheduled B o μ erase).proc (n+1)).heat / B.kT + _ = _
+  rw [step]
+  split_ifs <;> simp [shannonEntropy_pointMass,B.kT_pos.ne']
+
+#print axioms vacuum_iff
+#print axioms next_charge
+
+
+theorem scheduled_vacuum_iff {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (pos : 0 < shannonEntropy μ) (f : Profile)
+    (h : Admissible B (scheduled B o μ erase) f k) :
+    (∃ Λ : ℝ, ∀ x : Vec 4, 2 < x 0 → einsteinL f Λ x = 0) ↔
+      ∀ n, erase n = false := by
+  rw [vacuum_iff B _ hk unit f h]
+  constructor
+  · intro all n
+    by_contra! on
+    have eq := all (n+2) (by omega)
+    rw [← telescope B _ (show 1 ≤ n+2 by omega),
+      Finset.sum_Ico_succ_top (show 1 ≤ n+1 by omega),
+      telescope B _ (show 1 ≤ n+1 by omega),all _ (by omega),
+      next_charge,ite_eq_left (show erase n = true by simp [on])] at eq
+    linarith
+  · intro off n hn
+    rw [← telescope B _ hn]
+    apply Finset.sum_eq_zero
+    intro i hi
+    have ge := (Finset.mem_Ico.mp hi).1
+    obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show i ≠ 0 by omega)
+    rw [next_charge,off]
+    simp
+
+/-- Two consistent sources with the same repeated outcomes. Only the
+recorder changes. Both conclusions hold for every admissible interpolation. -/
+theorem contrast {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (pos : 0 < shannonEntropy μ) (f g : Profile)
+    (keep : Admissible B (scheduled B o μ (fun _ => false)) f k)
+    (reset : Admissible B (alternatingReset B o μ) g k) :
+    (∃ Λ : ℝ, ∀ x : Vec 4, 2 < x 0 → einsteinL f Λ x = 0) ∧
+    (∃ L, Tendsto (affineClock g) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare g (ray k t)) atTop atTop := by
+  exact ⟨(scheduled_vacuum_iff B o μ _ hk unit pos f keep).mpr (fun _ => rfl),
+    endpoint B _ hk unit g reset (Copies.separation B o μ pos hk unit).1⟩
+
+#print axioms scheduled_vacuum_iff
+#print axioms contrast
+
+
+/-- No function of the quantum history alone matches both recorders even
+on the second interval. This obstruction does not require null convergence. -/
+theorem no_history_rule (pos : 0 < shannonEntropy μ) (k : Vec 4)
+    (choose : QuantumHistory X X → Profile) :
+    ¬ ∀ e : ℕ → Bool, Matches B (scheduled B o μ e)
+      (choose (scheduled B o μ e).hist) k := by
+  intro all
+  have h (e : ℕ → Bool) : areaIntegral (choose (readings o μ)) k 1 2 =
+      2 * (if e 0 then shannonEntropy μ else 0) := by
+    rw [← next_charge B o μ e 0]
+    exact all e 1 2 (by decide)
+  have a := h (fun _ => false)
+  have b := h (fun _ => true)
+  norm_num at a b
+  linarith
+
+#print axioms no_history_rule
+
+end Ledger
+
 end Exchange
 
 end Hidden
