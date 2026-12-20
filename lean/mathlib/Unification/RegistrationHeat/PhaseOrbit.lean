@@ -13696,6 +13696,200 @@ theorem fixed_contrast (p : ProbDist Bool) (t : ℝ) (hn : 0 < n)
 #print axioms fixed_contrast
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Slow
+
+open Filter Topology
+
+/-- The schedule depends on the calculated survival probability, not on
+knowledge of the branch or on measurements of an ensemble. -/
+def target (s : ℝ) := Real.exp (-(1/s))
+
+theorem duration (s : ℝ) (hs : 0 ≤ s) :
+    ∃ t ∈ Set.Icc (0:ℝ) (Real.pi/2), weight t = target s := by
+  have cont : Continuous weight := by
+    unfold weight
+    simp only [Pointer.success,Pointer.residual,Pointer.stay,phaseAt]
+    fun_prop
+  apply intermediate_value_Icc (show (0:ℝ) ≤ Real.pi/2 by positivity) cont.continuousOn
+  have e : weight (Real.pi/2) = 1 :=
+    (Pointer.faithful (Real.pi/2) (false,true)).mpr ⟨0,by simp⟩
+  have z : weight 0 = 0 := by
+    rw [weight,Pointer.success,Pointer.residual,Pointer.stay,phaseAt]
+    norm_num
+  rw [e,z]
+  exact ⟨(Real.exp_pos _).le,Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))⟩
+
+variable (n : ℕ)
+
+def reach := 1 - (2/3:ℝ)^n
+
+theorem reach_bounds : 0 ≤ reach n ∧ reach n < 1 :=
+  ⟨sub_nonneg.mpr (pow_le_one₀ (by norm_num) (by norm_num)),sub_lt_self _ (by positivity)⟩
+
+def forecast : ℕ → ℝ
+  | 0 => 1
+  | j+1 => forecast j * (1-target (forecast j) * reach n)
+
+theorem forecast_pos (j : ℕ) : 0 < forecast n j := by
+  induction j with
+  | zero => simp [forecast]
+  | succ j ih =>
+    have h : target (forecast n j) ≤ 1 :=
+      Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))
+    rw [forecast]
+    exact mul_pos ih (sub_pos.mpr
+      ((mul_le_of_le_one_left (reach_bounds n).1 h).trans_lt (reach_bounds n).2))
+
+def times (j : ℕ) := (duration (forecast n j) (forecast_pos n j).le).choose
+
+theorem scheduled (j : ℕ) :
+    times n j ∈ Set.Icc (0:ℝ) (Real.pi/2) ∧ weight (times n j) = target (forecast n j) :=
+  (duration (forecast n j) (forecast_pos n j).le).choose_spec
+
+theorem realized (j : ℕ) : live (times n) n j = forecast n j := by
+  induction j with
+  | zero => simp [live,remaining,forecast]
+  | succ j ih => rw [advance_live,ih,hazard,(scheduled n j).2]; rfl
+
+theorem tail_bound (m k : ℕ) :
+    forecast n m * (1 - ∑ j ∈ Finset.range k, weight (times n (j+m))) ≤
+      forecast n (k+m) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.sum_range_succ,show k.succ+m = (k+m)+1 by omega]
+    have w := (interval (times n (k+m))).1
+    have le : weight (times n (k+m)) * reach n ≤ weight (times n (k+m)) :=
+      mul_le_of_le_one_right w (reach_bounds n).2.le
+    have a := mul_le_mul_of_nonneg_right ih
+      (sub_nonneg.mpr (interval (times n (k+m))).2)
+    have b := mul_le_mul_of_nonneg_left (sub_le_sub_left le 1) (forecast_pos n (k+m)).le
+    have c := mul_nonneg (mul_nonneg (forecast_pos n m).le w)
+      (Finset.sum_nonneg (s := Finset.range k)
+        (f := fun j => weight (times n (j+m))) fun j _ => (interval _).1)
+    rw [show forecast n (k+m+1) =
+      forecast n (k+m) * (1-weight (times n (k+m)) * reach n) by
+        rw [(scheduled n (k+m)).2]; rfl]
+    linarith only [a,b,c]
+
+#print axioms duration
+#print axioms reach_bounds
+#print axioms forecast_pos
+#print axioms scheduled
+#print axioms realized
+#print axioms tail_bound
+
+
+theorem persistent_aux (w f : ℕ → ℝ) (nn : ∀ i, 0 ≤ w i) (fp : ∀ i, 0 < f i)
+    (tail : ∀ m k, f m * (1 - ∑ j ∈ Finset.range k, w (j+m)) ≤ f (k+m))
+    (spec : ∀ i, w i = target (f i)) : ¬ Summable w := by
+  intro hs
+  obtain ⟨m,hm⟩ := ((tendsto_sum_nat_add w).eventually
+    (gt_mem_nhds (by norm_num : (0:ℝ) < 1/2))).exists
+  change (∑' j, w (j+m)) < 1/2 at hm
+  have pos := fp m
+  have threshold : 0 < target (f m / 2) := Real.exp_pos _
+  have small := (summable_nat_add_iff (f := w) m).mpr hs
+  obtain ⟨k,hk⟩ := (small.tendsto_atTop_zero.eventually (gt_mem_nhds threshold)).exists
+  have le := small.sum_le_tsum (Finset.range k) (fun i _ => nn (i+m))
+  have lower : f m / 2 ≤ f (k+m) := by
+    refine le_trans ?_ (tail m k)
+    have h := le.trans hm.le
+    change (∑ i ∈ Finset.range k, w ((i+m))) ≤ 1/2 at h
+    linarith only [mul_le_mul_of_nonneg_left h pos.le]
+  change w ((k+m)) < target (f m / 2) at hk
+  rw [spec (k+m)] at hk
+  exact hk.not_ge (Real.exp_le_exp.mpr
+    (neg_le_neg (one_div_le_one_div_of_le (by positivity) lower)))
+
+#print axioms persistent_aux
+
+theorem persistent : ¬ Summable (fun j => weight (times n j)) :=
+  persistent_aux _ (forecast n) (fun j => (interval (times n j)).1) (forecast_pos n)
+    (tail_bound n) (fun j => (scheduled n j).2)
+
+theorem registers (hn : 0 < n) : Registers (times n) n :=
+  (criterion _ hn).mpr (persistent n)
+
+theorem eventual_hit (hn : 0 < n) :
+    Tendsto (live (times n) n) atTop (𝓝 0) := by
+  have validAll : ∀ i, admissible (series (times n) n i) := fun i => valid _ _
+  have e := (average_iff _ validAll).mp (registers n hn) false
+  exact (eventual _ validAll false).mpr e 0
+
+theorem weak_limit (hn : 0 < n) :
+    Tendsto (fun j => weight (times n j)) atTop (𝓝 0) := by
+  have h : Tendsto (forecast n) atTop (𝓝 0) := by
+    simpa only [funext (realized n)] using eventual_hit n hn
+  have right : Tendsto (forecast n) atTop (𝓝[>] 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ h
+      (Filter.Eventually.of_forall (forecast_pos n))
+  simp only [fun j => (scheduled n j).2,target,one_div]
+  exact Real.tendsto_exp_atBot.comp
+    (tendsto_neg_atTop_atBot.comp (tendsto_inv_nhdsGT_zero.comp right))
+
+theorem entropy_aux (s r : ℝ) (sp : 0 < s) (rlim : 0 ≤ r ∧ r ≤ 1) (le : r ≤ target s) :
+    r ≤ s * binary r := by
+  rcases rlim.1.eq_or_lt with z|rp
+  · have eq : r = 0 := z.symm
+    simp [eq,binary]
+  have logle : Real.log r ≤ -(1/s) := (Real.log_le_log rp le).trans_eq (Real.log_exp _)
+  have second := Real.negMulLog_nonneg (sub_nonneg.mpr rlim.2) (sub_le_self _ rlim.1)
+  calc
+    r = s * (-(r * (-(1/s)))) := by field_simp
+    _ ≤ s * Real.negMulLog r := by
+      rw [Real.negMulLog]
+      apply mul_le_mul_of_nonneg_left _ sp.le
+      linarith only [mul_le_mul_of_nonneg_left logle rp.le]
+    _ ≤ _ := mul_le_mul_of_nonneg_left (le_add_of_nonneg_right second) sp.le
+
+#print axioms entropy_aux
+
+theorem entropy_floor (j : ℕ) :
+    hazard (times n) n j ≤ timing (times n) n j := by
+  let s := forecast n j
+  let r := hazard (times n) n j
+  have sp : 0 < s := forecast_pos n j
+  have rlim := limits (times n) n j
+  have le : r ≤ target s := by
+    unfold r hazard
+    rw [(scheduled n j).2]
+    exact mul_le_of_le_one_right (Real.exp_pos _).le (reach_bounds n).2.le
+  rw [timing,realized]
+  change r ≤ s * binary r
+  exact entropy_aux s r sp rlim le
+
+#print axioms persistent
+#print axioms registers
+#print axioms eventual_hit
+#print axioms weak_limit
+#print axioms entropy_floor
+
+
+theorem infinite_timing (hn : 0 < n) : ¬ Summable (timing (times n) n) := by
+  intro small
+  have h := Summable.of_nonneg_of_le (fun j => (limits (times n) n j).1)
+    (entropy_floor n) small
+  have pos : 0 < reach n := sub_pos.mpr (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')
+  apply persistent n
+  change Summable (fun j => weight (times n j) * reach n) at h
+  exact (h.div_const (reach n)).congr (fun j => mul_div_cancel_right₀ _ pos.ne')
+
+theorem divergence (hn : 0 < n) (p : ProbDist Bool) {k : Vec 4}
+    (hk : IsNull k) (rayUnit : k 0 = 1) :
+    (∃ f, FitsPrice f k (budget (times n) n p)) ∧
+    ∀ f, FitsPrice f k (budget (times n) n p) →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  refine ⟨matched _ n p hk rayUnit,fun f fit => ?_⟩
+  have big := (endpoint_iff _ n p f hk rayUnit fit).mpr (infinite_timing n hn)
+  exact forced_endpoint f hk rayUnit _ fit.1 ((geometric_iff f hk rayUnit _ fit).mp big) fit.2
+
+#print axioms infinite_timing
+#print axioms divergence
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Slow
 end PhaseFlow
 
 end Exchange
