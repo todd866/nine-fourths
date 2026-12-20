@@ -444,12 +444,14 @@ def mode (t : ℝ) (i : ι) := Complex.exp (-Complex.I * (t : ℂ) * (hK.eigenva
 theorem mode_unit (t : ℝ) (i : ι) : ‖mode hK t i‖ = 1 := by
   simp [mode,Complex.norm_exp]
 
-/-- Every sufficiently short positive shift separates all distinct
+/- Every sufficiently short positive shift separates all distinct
 energies simultaneously. This uses finite dimension. -/
-theorem short_separates :
-    ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ i j, mode hK t i = mode hK t j ↔
-      hK.eigenvalues i = hK.eigenvalues j := by
-  let z := fun (t : ℝ) (i : ι) => -Complex.I * (t : ℂ) * (hK.eigenvalues i : ℂ)
+omit [DecidableEq ι] in
+theorem separate_rates (rate : ι → ℝ) :
+    ∀ᶠ (t : ℝ) in 𝓝[>] (0 : ℝ), ∀ i j, Complex.exp (-Complex.I * (t : ℂ) * rate i) =
+      Complex.exp (-Complex.I * (t : ℂ) * rate j) ↔
+      rate i = rate j := by
+  let z := fun (t : ℝ) (i : ι) => -Complex.I * (t : ℂ) * (rate i : ℂ)
   have near : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ i, (z t i).im ∈ Set.Ioo (-Real.pi) Real.pi := by
     rw [eventually_all]
     intro i
@@ -466,7 +468,14 @@ theorem short_separates :
     have nz : -Complex.I * (t : ℂ) ≠ 0 := by simp [ht]
     exact Complex.ofReal_injective (mul_left_cancel₀ nz e)
   · intro eq
-    simp [mode,eq]
+    rw [eq]
+
+#print axioms separate_rates
+
+theorem short_separates :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ i j, mode hK t i = mode hK t j ↔
+      hK.eigenvalues i = hK.eigenvalues j :=
+  separate_rates hK.eigenvalues
 
 abbrev basisChange := Unitary.conjStarAlgAut ℂ (Matrix ι ι ℂ) hK.eigenvectorUnitary
 
@@ -607,6 +616,204 @@ theorem repeated_cut (A : Matrix ι ι ℂ) (t : ℕ → ℝ)
 #print axioms repeated_cut
 
 end Generator
+
+section Coupling
+
+open StationaryWholeClock Filter
+open scoped Topology
+
+variable {K : Matrix ι ι ℂ} (hK : K.IsHermitian)
+
+/-- In a specified mode basis the observer reads the diagonal energies.
+The entire matrix, including the couplings, drives the evolution. -/
+def localHistory (j : ι) (t : ℝ) : QuantumHistory ι ι where
+  ρ₀ := basisState j
+  U _ := unitaryExp hK t
+  unitary _ := (unitaryExp_isUnitary hK t).2
+  blk _ := sector (fun i => K i i)
+
+def Tangent (f : ℝ → Matrix ι ι ℂ) (D : Matrix ι ι ℂ) :=
+  ∀ i j, HasDerivAt (fun t => f t i j) (D i j) (0 : ℝ)
+
+omit [DecidableEq ι] in
+theorem product_tangent {f g : ℝ → Matrix ι ι ℂ} {D E : Matrix ι ι ℂ}
+    (hf : Tangent f D) (hg : Tangent g E) :
+    Tangent (fun t => f t * g t) (D * g 0 + f 0 * E) := by
+  intro i j
+  simp only [Matrix.add_apply,Matrix.mul_apply,← Finset.sum_add_distrib]
+  exact HasDerivAt.fun_sum (fun k _ => (hf i k).mul (hg k j))
+
+theorem flow_tangent {f : ℝ → Matrix ι ι ℂ} {D : Matrix ι ι ℂ}
+    (hf : Tangent f D) :
+    Tangent (fun t => unitaryConj (unitaryExp hK t) (f t))
+      (((-Complex.I) • K) * f 0 + D + f 0 * (-((-Complex.I) • K))) := by
+  have pos : Tangent (unitaryExp hK) ((-Complex.I) • K) := by
+    intro i j
+    simpa only [unitaryExp_zero,Matrix.mul_one] using unitaryExp_hasDerivAt_entry hK 0 i j
+  have neg : Tangent (fun t => (unitaryExp hK t)ᴴ) (-((-Complex.I) • K)) := by
+    intro i j
+    have d := (unitaryExp_hasDerivAt_entry hK (-(0 : ℝ)) i j).scomp (0 : ℝ)
+      (hasDerivAt_id' (0 : ℝ)).neg
+    simpa only [Function.comp_def,unitaryExp_conjTranspose,neg_zero,unitaryExp_zero,
+      Matrix.mul_one,neg_one_smul,Matrix.neg_apply] using d
+  simpa only [unitaryExp_zero,conjTranspose_one,Matrix.one_mul,Matrix.mul_one,unitaryConj]
+    using product_tangent (product_tangent pos hf) neg
+
+theorem local_zero (j : ι) (n : ℕ) :
+    ((localHistory hK j 0).state n).mat = basisStateMat j := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [QuantumHistory.state_succ,pinchDensity_mat]
+    have pre : ((localHistory hK j 0).pre n).mat = basisStateMat j := by
+      change unitaryConj (unitaryExp hK 0) ((localHistory hK j 0).state n).mat = _
+      rw [ih,unitaryExp_zero,unitaryConj,conjTranspose_one,Matrix.one_mul,Matrix.mul_one]
+    rw [pre]
+    ext a b
+    rw [pinch_apply]
+    split
+    · rfl
+    · next ne =>
+        have ab : a ≠ b := fun e => ne (by rw [e])
+        simp [basisStateMat,Matrix.single_apply]
+        exact fun e f => ab (e.symm.trans f)
+
+#print axioms product_tangent
+#print axioms flow_tangent
+#print axioms local_zero
+
+theorem local_tangent (j : ι) (n : ℕ) :
+    ∃ D, Tangent (fun t => ((localHistory hK j t).state n).mat) D ∧
+      ∀ i, K i i ≠ K j j → D i j = 0 := by
+  induction n with
+  | zero =>
+    refine ⟨0,fun i l => ?_,fun _ _ => rfl⟩
+    exact hasDerivAt_const (0 : ℝ) (basisStateMat j i l)
+  | succ n ih =>
+    obtain ⟨D,dD,_⟩ := ih
+    let B := ((-Complex.I) • K) * basisStateMat j + D +
+      basisStateMat j * (-((-Complex.I) • K))
+    have step := flow_tangent hK dD
+    rw [local_zero] at step
+    let g := sector fun i => K i i
+    refine ⟨pinch g B,?_,?_⟩
+    · intro a b
+      have pre (t : ℝ) : ((localHistory hK j t).state (n+1)).mat a b =
+          if g a = g b then ((localHistory hK j t).pre n).mat a b else 0 :=
+        pinch_apply g _ _ _
+      simp only [pre,pinch_apply]
+      split
+      · exact step a b
+      · exact hasDerivAt_const _ _
+    · intro i ne
+      rw [pinch_apply,ite_eq_right (mt (sector_eq (fun a => K a a) i j).mpr ne)]
+
+theorem local_response (i j : ι) (sep : K i i ≠ K j j) (n : ℕ) :
+    HasDerivAt (fun t => ((localHistory hK j t).pre n).mat i j)
+      (-Complex.I * K i j) (0 : ℝ) := by
+  obtain ⟨D,dD,zero⟩ := local_tangent hK j n
+  have step := flow_tangent hK dD
+  rw [local_zero] at step
+  have ne : i ≠ j := fun e => sep (by rw [e])
+  have entry := step i j
+  rw [Matrix.add_apply,Matrix.add_apply,zero i sep,add_zero,basisStateMat,
+    Matrix.mul_single_apply_same,Matrix.single_mul_apply_of_ne _ _ _ _ _ ne,
+    add_zero,mul_one,Matrix.smul_apply,smul_eq_mul] at entry
+  exact entry
+
+#print axioms local_tangent
+#print axioms local_response
+
+/-- The interval can depend on the requested depth. One interval is
+used for every step of that run. No positive lower bound on the size
+of the entropy increments is claimed. -/
+theorem local_ticks (i j : ι) (sep : K i i ≠ K j j) (coupled : K i j ≠ 0) (depth : ℕ) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ n < depth,
+      vonNeumannEntropy ((localHistory hK j t).state n) <
+        vonNeumannEntropy ((localHistory hK j t).state (n+1)) := by
+  suffices h : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ n : Fin depth,
+      vonNeumannEntropy ((localHistory hK j t).state n.val) <
+        vonNeumannEntropy ((localHistory hK j t).state (n.val+1)) from
+    h.mono fun _ ht n hn => ht ⟨n,hn⟩
+  rw [eventually_all]
+  intro n
+  have nz : -Complex.I * K i j ≠ 0 := mul_ne_zero (neg_ne_zero.mpr Complex.I_ne_zero) coupled
+  have response := (local_response hK i j sep n.val).eventually_ne (c := 0) nz
+  filter_upwards [response.filter_mono (nhdsGT_le_nhdsNE 0)] with t ht
+  let G := localHistory hK j t
+  have cross : G.blk n.val i ≠ G.blk n.val j :=
+    mt (sector_eq (fun a => K a a) i j).mpr sep
+  rw [QuantumHistory.state_succ,← QuantumHistory.entropy_pre]
+  exact (vonNeumann_pinch_gt_iff _ _).mpr ⟨i,j,cross,ht⟩
+
+theorem local_heat {M : Type*} [Fintype M] [DecidableEq M] (bath : ThermalBath)
+    (i j : ι) (sep : K i i ≠ K j j) (coupled : K i j ≠ 0) (depth : ℕ) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ Q : QuantumCutRecord bath ι ι M,
+      Q.hist = localHistory hK j t → ∀ n < depth,
+        shannonEntropy (Q.toHistory.record n) = Real.log (Fintype.card M : ℝ) →
+        0 < Q.toHistory.heat n (n+1) := by
+  filter_upwards [local_ticks hK i j sep coupled depth] with t ht
+  intro Q same n hn full
+  have lower := Q.quantum_clausius_stretch_of_full (Nat.le_succ n) full
+  rw [same] at lower
+  exact lt_of_lt_of_le (mul_pos bath.kT_pos (sub_pos.mpr (ht n hn))) lower
+
+#print axioms local_ticks
+#print axioms local_heat
+
+def localPhase (K : Matrix ι ι ℂ) (t : ℝ) (i : ι) :=
+  Complex.exp (-Complex.I * (t : ℂ) * (K i i).re)
+
+theorem local_readout (j : ι) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ read : Matrix ι ι ℂ →+ Matrix ι ι ℂ,
+      OriginBlind (localPhase K t) read → FaithfulOnFixed (localPhase K t) read →
+      ∀ n A, read A = pinch ((localHistory hK j t).blk n) A := by
+  filter_upwards [separate_rates (fun i => (K i i).re)] with t ht
+  intro read blind fixed n
+  have norm (i) : ‖localPhase K t i‖ = 1 := by simp [localPhase,Complex.norm_exp]
+  apply (unique_readout _ norm _ _ read).mp ⟨blind,fixed⟩
+  intro a b
+  rw [show localPhase K t a = localPhase K t b ↔ _ from ht a b]
+  refine Iff.trans ?_ (sector_eq (fun x => K x x) a b)
+  have real (i : ι) : ((K i i).re : ℂ) = K i i := by
+    have same := hK.apply i i
+    have im := congrArg Complex.im same
+    simp only [Complex.star_def,Complex.conj_im] at im
+    apply Complex.ext
+    · rfl
+    · rw [Complex.ofReal_im]
+      linarith
+  exact ⟨fun h => (real a).symm.trans ((congrArg Complex.ofReal h).trans (real b)),
+    fun h => congrArg Complex.re h⟩
+
+/-- A one-state memory discards the outcome after every step. -/
+def discard (bath : ThermalBath) (j : ι) (t : ℝ) : QuantumCutRecord bath ι ι Unit where
+  hist := localHistory hK j t
+  init := ProbDist.pointMass ()
+  u _ _ _ := ()
+  slot := j
+  proc k := tightProcess bath
+    ((localHistory hK j t).recJoint (ProbDist.pointMass ()) (fun _ _ _ => ()) k)
+    (((localHistory hK j t).recLaw (ProbDist.pointMass ()) (fun _ _ _ => ()) (k+1)).prod
+      (ProbDist.pointMass j))
+  initial_eq _ := rfl
+  final_eq _ := rfl
+
+theorem discard_heat (bath : ThermalBath) (i j : ι) (sep : K i i ≠ K j j)
+    (coupled : K i j ≠ 0) (depth : ℕ) :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ n < depth, 0 < (discard hK bath j t).toHistory.heat n (n+1) := by
+  filter_upwards [local_heat (M := Unit) hK bath i j sep coupled depth] with t ht
+  intro n hn
+  apply ht _ rfl n hn
+  have eq (p : ProbDist Unit) : p = ProbDist.pointMass () := by
+    ext x
+    simpa [ProbDist.pointMass] using p.sum_eq_one
+  rw [eq ((discard hK bath j t).toHistory.record n),shannonEntropy_pointMass,Fintype.card_unit,Nat.cast_one,Real.log_one]
+
+#print axioms local_readout
+#print axioms discard_heat
+
+end Coupling
 
 end
 end Unification.RegistrationCore.PhaseOrbit
