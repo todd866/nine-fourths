@@ -11056,6 +11056,201 @@ theorem persists (i : Site d) {n : ℕ} (h : n ≤ 2*(d+1))
 #print axioms persists
 
 end Pointer.Wave.Box
+
+namespace Pointer.Wave.Box.Port
+
+open Control
+
+variable {d : ℕ}
+
+abbrev Stream := ℕ → LogBit
+abbrev Config (d : ℕ) := Board d × Stream × Stream
+
+def push (a : LogBit) (s : Stream) : Stream
+  | 0 => a
+  | n+1 => s n
+
+theorem rebuild (s : Stream) : push (s 0) (fun n => s (n+1)) = s := by
+  funext n
+  cases n <;> rfl
+
+theorem push_eq (a b : LogBit) (s t : Stream) :
+    push a s = push b t ↔ a = b ∧ s = t := by
+  constructor
+  · intro h
+    exact ⟨congrFun h 0,funext fun n => congrFun h (n+1)⟩
+  · rintro ⟨rfl,rfl⟩
+    rfl
+
+def switchAt (i : Site d) (x : Board d) := Equiv.swap (none,none) (site i x)
+
+/-- One two-sided tape split at a stationary interaction site. No external
+counter selects which slot meets the board. -/
+def flow (i : Site d) : Equiv.Perm (Config d) where
+  toFun p := (advance d p.1,fun k => p.2.1 (k+1),
+    push (switchAt i p.1 (p.2.1 0)) p.2.2)
+  invFun p := ((advance d).symm p.1,
+    push (switchAt i ((advance d).symm p.1) (p.2.2 0)) p.2.1,fun k => p.2.2 (k+1))
+  left_inv := by
+    rintro ⟨x,s,t⟩
+    simp [switchAt,push,rebuild]
+  right_inv := by
+    rintro ⟨x,s,t⟩
+    simp [switchAt,push,rebuild]
+
+def unusedTape : Stream := fun _ => (none,none)
+
+def branch (i : Site d) (n : ℕ) (b : Bool) (past : Stream) : Config d :=
+  (flow i)^[n] (initial d (some b),unusedTape,past)
+
+theorem supply (i : Site d) (n : ℕ) (b : Bool) (past : Stream) :
+    (branch i n b past).1 = label d n (some b) ∧ (branch i n b past).2.1 = unusedTape := by
+  induction n with
+  | zero => exact ⟨rfl,rfl⟩
+  | succ n ih =>
+    rw [branch,Function.iterate_succ_apply']
+    change advance d (branch i n b past).1 = _ ∧
+      (fun k => (branch i n b past).2.1 (k+1)) = _
+    rw [ih.1,ih.2,label,label,Function.iterate_succ_apply']
+    exact ⟨rfl,rfl⟩
+
+def out (i : Site d) (n : ℕ) (b : Bool) (past : Stream) := (branch i n b past).2.2
+
+theorem emission (i : Site d) (n : ℕ) (b : Bool) (past : Stream) :
+    out i (n+1) b past = push (atBit i n b) (out i n b past) := by
+  rw [out,branch,Function.iterate_succ_apply']
+  change push (switchAt i (branch i n b past).1 ((branch i n b past).2.1 0))
+    (out i n b past) = _
+  rw [(supply i n b past).1,(supply i n b past).2]
+  simp [switchAt,unusedTape,atBit]
+
+theorem retained (i : Site d) (n k : ℕ) (b : Bool) (past : Stream) :
+    out i (n+1+k) b past k = atBit i n b := by
+  induction k with
+  | zero => rw [Nat.add_zero,emission]; rfl
+  | succ k ih => rw [← Nat.add_assoc,emission]; exact ih
+
+#print axioms rebuild
+#print axioms push_eq
+#print axioms supply
+#print axioms emission
+#print axioms retained
+
+
+theorem first_record (i : Site d) (n : ℕ) (past : Stream) :
+    out i n false past = out i n true past ↔ n ≤ i.val.natAbs := by
+  induction n with
+  | zero => exact iff_of_true rfl (Nat.zero_le _)
+  | succ n ih =>
+    rw [emission,emission,push_eq,ih]
+    by_cases h : n ≤ i.val.natAbs
+    · have bounds := Finset.mem_Icc.mp i.property
+      have e := reached i (show n ≤ d+1 by omega)
+      change (site i (label d n (some false)) = site i (label d n (some true)) ∧ _) ↔ _
+      rw [e]
+      omega
+    · simp [h,show ¬ n+1 ≤ i.val.natAbs by omega]
+
+
+def logAt (i : Site d) (n : ℕ) (past : Stream) (b : Bool) : Fin n → LogBit :=
+  fun k => out i n b past k.val
+
+theorem tail (i : Site d) (n m : ℕ) (b : Bool) (past : Stream) :
+    out i n b past (m+n) = past m := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [emission,← Nat.add_assoc]; exact ih
+
+theorem finite_log (i : Site d) (n : ℕ) (past : Stream) (b c : Bool) :
+    logAt i n past b = logAt i n past c ↔ out i n b past = out i n c past := by
+  constructor
+  · intro h
+    funext k
+    by_cases hk : k < n
+    · exact congrFun h ⟨k,hk⟩
+    · rw [show k = k-n+n by omega,tail,tail]
+  · intro h
+    funext k
+    exact congrFun h k.val
+
+abbrev Record (n : ℕ) := Fin n → LogBit
+
+def joint (i : Site d) (n : ℕ) (past : Stream) (ρ : Op Pair) :
+    Op (Whole d × Record n) :=
+  Matrix.of fun x y =>
+    if x.2 = logAt i n past x.1.1.1 ∧ y.2 = logAt i n past y.1.1.1
+    then run d n ρ x.1 y.1 else 0
+
+def localState (i : Site d) (n : ℕ) (past : Stream) (ρ : Op Pair) :=
+  trMem (joint i n past ρ)
+
+theorem local_entry (i : Site d) (n : ℕ) (past : Stream) (ρ : Op Pair) (x y : Whole d) :
+    localState i n past ρ x y =
+      if logAt i n past x.1.1 = logAt i n past y.1.1 then run d n ρ x y else 0 := by
+  simp [localState,trMem,joint,ite_and]
+
+theorem local_eq (i : Site d) (n : ℕ) (past : Stream) (ρ : Op Pair) :
+    localState i n past ρ =
+      run d n (if n ≤ i.val.natAbs then ρ else average phase 2 ρ) := by
+  ext x y
+  rw [local_entry]
+  have e := (finite_log i n past false true).trans (first_record i n past)
+  by_cases h : n ≤ i.val.natAbs
+  · have a : logAt i n past x.1.1 = logAt i n past y.1.1 := by
+      cases x.1.1 <;> cases y.1.1 <;> simp [e.mpr h]
+    rw [ite_eq_left h,ite_eq_left a]
+  · have ne := mt e.mp h
+    have inj : Function.Injective (logAt i n past) := by
+      intro b c
+      cases b <;> cases c <;> simp [ne,Ne.symm ne]
+    rw [ite_eq_right h,dephase,propagate,propagate]
+    simp only [pack,Matrix.of_apply,pinch_apply,inj.eq_iff]
+    split_ifs <;> rfl
+
+#print axioms first_record
+#print axioms tail
+#print axioms finite_log
+#print axioms local_entry
+#print axioms local_eq
+
+
+theorem step_local (i : Site d) (n : ℕ) (past : Stream) (ρ : Op Pair) :
+    localState i (n+1) past ρ =
+      unitaryConj (pulse d) (deposit i (localState i n past ρ)) := by
+  have step (M : Op Pair) : unitaryConj (pulse d) (run d n M) = run d (n+1) M := by
+    rw [run,run,Function.iterate_succ_apply']
+  rw [local_eq,local_eq,← show contact (some i) = deposit i from rfl,deposit_run,step]
+  have bounds := Finset.mem_Icc.mp i.property
+  by_cases h : n ≤ i.val.natAbs
+  · have e := hit_window i (show n ≤ 2*(d+1) by omega)
+    rw [ite_eq_left h]
+    by_cases a : n+1 ≤ i.val.natAbs
+    · have off : hit n (some i) ≠ true := by
+        rw [ne_eq,e]
+        dsimp only
+        omega
+      simp [reducePhase,off,a]
+    · have on : hit n (some i) = true := by
+        rw [e]
+        dsimp only
+        omega
+      simp [reducePhase,on,a]
+  · have same := absorbed true (hit n (some i)) ρ
+    simp only [Bool.true_or] at same
+    rw [ite_eq_right h,ite_eq_right (show ¬ n+1 ≤ i.val.natAbs by omega)]
+    exact congrArg (run d (n+1)) same.symm
+
+theorem finite_channel (i : Site d) (n : ℕ) (past : Stream) (ρ : Op Pair) :
+    localState i n past ρ =
+      (fun X => unitaryConj (pulse d) (deposit i X))^[n] (run d 0 ρ) := by
+  induction n with
+  | zero => simp [local_eq]
+  | succ n ih => rw [step_local,ih,Function.iterate_succ_apply']
+
+#print axioms step_local
+#print axioms finite_channel
+
+end Pointer.Wave.Box.Port
 end PhaseFlow
 
 end Exchange
