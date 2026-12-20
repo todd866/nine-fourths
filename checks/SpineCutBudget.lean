@@ -1,4 +1,4 @@
-import SpineCompact
+import SpineFlowSignal
 import Unification.NearThreshold
 import Unification.RegistrationHeat.MergingHorizon
 import Unification.RegistrationHeat.QuantumClausius
@@ -15,9 +15,10 @@ From lean/mathlib with dependencies built, use a temporary import directory.
 ```sh
 lake env bash -eu -c '
   out=$(mktemp -d)
-  trap "unlink $out/SpineCompact.olean && rmdir $out" EXIT
+  trap "unlink $out/SpineFlowSignal.olean; unlink $out/SpineCompact.olean; rmdir $out" EXIT
   export LEAN_PATH="$out:$LEAN_PATH"
   lean --root=../../checks -o "$out/SpineCompact.olean" ../../checks/SpineCompact.lean
+  lean --root=../../checks -o "$out/SpineFlowSignal.olean" ../../checks/SpineFlowSignal.lean
   lean ../../checks/SpineCutBudget.lean
 '
 ```
@@ -514,6 +515,94 @@ private theorem calibrated_reset (P : SpinePremises)
   ring_nf
 
 end Spine
+
+section Adaptive
+open SpineFlowSignal Landauer MeasureTheory Whole
+open scoped ENNReal
+
+/-- Law of the second register in any chosen binary labelling, even when
+the observation history and decision time depend on the source word. -/
+theorem written_law (P : SpinePremises)
+    (out : Word P × ℝ → Word P × Word P)
+    (ok : ∀ᵐ i ∂source P, out i = (i.1,i.1))
+    (bits : Word P ≃ (Fin P.flowChannels → Bool)) (x : Fin P.flowChannels → Bool) :
+    (source P {i | bits (out i).2 = x}).toReal =
+      (ProbDist.uniformBits P.flowChannels).prob x := by
+  have eq : {i | bits (out i).2 = x} =ᵐ[source P] {i | i.1 = bits.symm x} := by
+    filter_upwards [ok] with i hi
+    rw [hi]
+    exact bits.eq_symm_apply.symm
+  rw [measure_congr eq, word_law, ProbDist.uniformBits_eq_uniform]
+  change (Fintype.card (Word P) : ℝ)⁻¹ = (Fintype.card (Fin P.flowChannels → Bool) : ℝ)⁻¹
+  rw [Fintype.card_congr bits]
+
+/-- At the first certified pair the written register has precisely the
+product of the registrar's input laws. Clearing this word in isolation
+has the compact run's heat as its exact endpoint threshold. This excludes
+access to the first register or stopping index and leaves the observation
+and controller costs unspecified. -/
+theorem adaptive_registrar (P : SpinePremises) :
+    let R := (repack P).stepRun
+    ∃ (a ε : ℝ) (b : Word P → ℝ) (v : ℝ × ℝ → resolvedVelocities (cutoff P))
+      (readout : ℝ → Word P) (order : Fin P.flowChannels ≃ Fin (SteadyRegistrar.resets R.ops)),
+      0 < ε ∧ Continuous v ∧
+      ∀ y : Word P × ℝ → ℕ → resolvedVelocities (cutoff P),
+        (∀ t, Measurable fun i => ‖y i t‖) →
+        (∀ᵐ i ∂source P, ∀ t, dist (y i t) ((recorded P).1.eval
+          (v (dilation^[t] (initialRay (P := P) b i)))) < ε) →
+        ∃ T : Word P × ℝ → ℕ, Measurable T ∧
+          (∀ᵐ i ∂source P, fires a ε (fun s => ‖y i s‖) (T i) ∧
+            (∀ s < T i, ¬ fires a ε (fun j => ‖y i j‖) s)) ∧
+          (∫⁻ i, ((T i + 2 : ℕ) : ℝ≥0∞) ∂source P) ∈
+            Set.Icc (ENNReal.ofReal 3) (ENNReal.ofReal (15/4)) ∧
+          ∀ bits : Word P ≃ (Fin P.flowChannels → Bool),
+            let written := fun i => bits ((repack P).marginalStep
+              (readout ‖y i (T i + 1)‖, (0 : Word P))).2
+            (∀ x, (source P {i | written i = x}).toReal =
+              (ProbDist.pi fun j => (R.resetProc (order j)).initial).prob x) ∧
+            R.totalHeat = price P.horMeasurer * P.flowChannels ∧
+            (∀ k : Fin P.horDim → ℝ, IsNull k →
+              (R.totalHeat ≤ P.horMeasurer.deltaQ k ↔
+                4 * Real.log 2 * measurerPlanckArea P.horMeasurer * P.flowChannels ≤
+                  P.horMeasurer.deltaA k)) ∧
+            ∀ (blank : Fin P.flowChannels → Bool) (Q : ℝ),
+              (∃ proc : ThermodynamicProcess (Ω := Fin P.flowChannels → Bool) P.horMeasurer.bath,
+                (∀ x, proc.initial.prob x = (source P {i | written i = x}).toReal) ∧
+                proc.final = ProbDist.pointMass blank ∧ proc.heat ≤ Q) ↔ R.totalHeat ≤ Q := by
+  intro R
+  obtain ⟨a,ε,b,v,readout,he,cv,works⟩ := adaptive_mean P
+  let order : Fin P.flowChannels ≃ Fin (SteadyRegistrar.resets R.ops) :=
+    finCongr (SteadyRegistrar.resets_cycle () P.flowChannels).symm
+  refine ⟨a,ε,b,v,readout,order,he,cv,?_⟩
+  intro y hm noise
+  obtain ⟨T,mt,ok,mean⟩ := works y hm noise
+  refine ⟨T,mt,ok.mono (fun _ h => ⟨h.1,h.2.1⟩),mean,?_⟩
+  intro bits written
+  let out (i : Word P × ℝ) : Word P × Word P :=
+    (repack P).marginalStep (readout ‖y i (T i + 1)‖, (0 : Word P))
+  have law := written_law P out (ok.mono fun _ h => h.2.2.2) bits
+  have heat : R.totalHeat = price P.horMeasurer * P.flowChannels := cycle_price _ _
+  refine ⟨law,heat,?_,?_⟩
+  · intro k hk
+    rw [heat, ← fixed, area_iff _ P.horBalanced hk]
+  intro blank Q
+  constructor
+  · rintro ⟨proc,init,final,paid⟩
+    have uniform : proc.initial = ProbDist.uniformBits P.flowChannels := by
+      ext x
+      exact (init x).trans (law x)
+    rw [heat, price, mul_comm]
+    exact (landauer_m_bit_erasure _ blank proc uniform final).trans paid
+  · intro paid
+    refine ⟨⟨ProbDist.uniformBits P.flowChannels, ProbDist.pointMass blank, R.totalHeat,
+      second_law_of_heat_ge_entropy_drop _ _ ?_⟩, fun x => (law x).symm, rfl, paid⟩
+    rw [shannonEntropy_uniformBits, shannonEntropy_pointMass, heat, price]
+    exact le_of_eq (by ring)
+
+#print axioms written_law
+#print axioms adaptive_registrar
+
+end Adaptive
 
 section TwoBits
 
