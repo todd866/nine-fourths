@@ -8912,6 +8912,235 @@ theorem log_threshold (times : ℕ → ℝ) {p : ℝ} (hp : 0 < p)
 
 end Pointer.FiniteBath
 
+
+namespace Pointer.Mixed
+
+open scoped Kronecker
+open Filter Topology Control FiniteBath
+
+def diagCell (ν : ProbDist Cell) : Op Cell :=
+  Matrix.diagonal fun a => ((ν.prob a : ℝ) : ℂ)
+
+def gate (b : Bool) : Equiv.Perm Cell := Equiv.swap none (some b)
+
+theorem disjoint (a : Cell) {b c : Bool} (h : b ≠ c) :
+    gate b a ≠ gate c a := by
+  cases b <;> cases c <;> try contradiction
+  all_goals
+    cases a with
+    | none => decide
+    | some d => cases d <;> decide
+
+theorem reduced_mixed (ν : ProbDist Cell) (ρ : Op Pair) :
+    trMem (unitaryConj V (ρ ⊗ₖ diagCell ν)) = average phase 2 ρ := by
+  rw [dephase]
+  ext i j
+  simp only [trMem,action,route,Matrix.kroneckerMap_apply,pinch_apply]
+  by_cases e : i.1 = j.1
+  · have s : ∑ a, (ν.prob (gate j.1 a) : ℂ) = 1 := by
+      rw [← Complex.ofReal_sum,Equiv.sum_comp (gate j.1) ν.prob,ν.sum_eq_one,Complex.ofReal_one]
+    simp only [e,↓reduceIte,diagCell,Matrix.diagonal_apply_eq,← Finset.mul_sum]
+    rw [show ∑ a, (ν.prob ((Equiv.swap none (some j.1)) a) : ℂ) = 1 from s,mul_one]
+  · simp only [e,↓reduceIte]
+    apply Finset.sum_eq_zero
+    intro a _
+    have ne := disjoint a e
+    unfold gate at ne
+    rw [diagCell,Matrix.diagonal_apply_ne _ ne,mul_zero]
+
+theorem pointer_state (ν : ProbDist Cell) (x : Pair) (a c : Cell) :
+    trSys (unitaryConj V (basisStateMat x ⊗ₖ diagCell ν)) a c =
+      diagCell ν (gate x.1 a) (gate x.1 c) := by
+  simp [trSys,action,route,Matrix.kroneckerMap_apply,basisStateMat,Matrix.single_apply,ite_mul,gate]
+
+theorem uniform_output (x : Pair) :
+    trSys (unitaryConj V (basisStateMat x ⊗ₖ diagCell ProbDist.uniform)) =
+      diagCell ProbDist.uniform := by
+  ext a c
+  rw [pointer_state]
+  simp [diagCell,Matrix.diagonal_apply,(gate x.1).injective.eq_iff,ProbDist.uniform]
+
+def law (ν : ProbDist Cell) : ProbDist (Bool × Cell) where
+  prob x := ν.prob (gate x.1 x.2) / 2
+  nonneg x := div_nonneg (ν.nonneg _) (by norm_num)
+  sum_eq_one := by
+    rw [Fintype.sum_prod_type]
+    simp only [← Finset.sum_div,Equiv.sum_comp,ν.sum_eq_one,Fintype.sum_bool]
+    norm_num
+
+theorem from_pulse (ν : ProbDist Cell) (b : Bool) (a : Cell) :
+    (law ν).prob (b,a) =
+      (trSys (unitaryConj V (basisStateMat (b,!b) ⊗ₖ diagCell ν)) a a).re / 2 := by
+  rw [pointer_state]
+  simp [diagCell,law]
+
+theorem first (ν : ProbDist Cell) : fstDist (law ν) = ProbDist.uniformBit := by
+  ext b
+  simp only [fstDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,law]
+  have e (x : Bool) : (∑ a, if x = b then ν.prob (gate x a) / 2 else 0) =
+      if x = b then (1:ℝ)/2 else 0 := by
+    by_cases h : x = b
+    · simp only [h,↓reduceIte,← Finset.sum_div,Equiv.sum_comp,ν.sum_eq_one]
+    · simp [h]
+  simp only [e,Finset.sum_ite_eq',Finset.mem_univ,↓reduceIte]
+  simp [ProbDist.uniformBit,ProbDist.uniform]
+
+#print axioms disjoint
+#print axioms reduced_mixed
+#print axioms pointer_state
+#print axioms uniform_output
+#print axioms from_pulse
+#print axioms first
+
+theorem erased_iff (ν : ProbDist Cell) :
+    mutualInfo (law ν) = 0 ↔ ν = ProbDist.uniform := by
+  constructor
+  · intro h
+    have ind := indep_of_condEntropy_eq (sub_eq_zero.mp h).symm
+    rw [first] at ind
+    have same (a : Cell) : ν.prob (gate false a) = ν.prob (gate true a) := by
+      have l := congrArg (fun p : ProbDist (Bool × Cell) => p.prob (false,a)) ind
+      have r := congrArg (fun p : ProbDist (Bool × Cell) => p.prob (true,a)) ind
+      simp only [law,ProbDist.prod,ProbDist.uniformBit,ProbDist.uniform] at l r
+      linarith
+    have a := same none
+    have b := same (some false)
+    have c := ν.sum_eq_one
+    simp [Cell,gate] at a b c
+    rw [show Equiv.swap (none : Cell) (some true) (some false) = some false by decide] at b
+    ext x
+    norm_num [Cell,ProbDist.uniform]
+    cases x with
+    | none => linarith
+    | some y => cases y <;> linarith
+  · rintro rfl
+    have h : law ProbDist.uniform = ProbDist.uniformBit.prod ProbDist.uniform := by
+      ext x
+      simp [law,ProbDist.uniformBit,ProbDist.prod,ProbDist.uniform]
+      ring
+    rw [mutualInfo,h,sndDist_prod,condEntropy_prod,sub_self]
+
+theorem supply_uniform (r : ℝ) :
+    supply r = ProbDist.uniform ↔ r = 0 := by
+  constructor
+  · intro e
+    have p : (supply r).prob none = (supply r).prob (some true) := by
+      rw [e]; rfl
+    change FoldThermo.prob gapEnergy r none = FoldThermo.prob gapEnergy r (some true) at p
+    rw [FoldThermo.prob,FoldThermo.prob,div_left_inj₀ (FoldThermo.partition_pos _ _).ne'] at p
+    simp [FoldThermo.weight,gapEnergy] at p
+    have e := congrArg Real.log p
+    simpa [eq_comm] using e
+  · rintro rfl
+    ext a
+    change FoldThermo.prob gapEnergy 0 a = _
+    rw [FoldThermo.prob,FiniteBath.partition]
+    norm_num [Cell,ProbDist.uniform,FoldThermo.weight]
+
+theorem supplied_info (r : ℝ) : mutualInfo (law (supply r)) = 0 ↔ r = 0 :=
+  (erased_iff _).trans (supply_uniform r)
+
+#print axioms erased_iff
+#print axioms supply_uniform
+#print axioms supplied_info
+
+theorem refill (μ ν : ProbDist Cell) :
+    trMem (unitaryConj (unitaryExp (hermitian (β := Cell)) (Real.pi/2))
+      (diagCell μ ⊗ₖ diagCell ν)) = diagCell ν := by
+  rw [half_period]
+  have e (A : Op (Cell × Cell)) (i j : Cell × Cell) :
+      unitaryConj (flipOp Cell) A i j = A i.swap j.swap := by
+    simp [unitaryConj,Matrix.mul_apply,flipOp,Matrix.conjTranspose_apply,ite_mul,mul_ite]
+  ext i j
+  simp only [trMem,e,Prod.swap_prod_mk,Matrix.kroneckerMap_apply,← Finset.sum_mul]
+  simp [diagCell,← Complex.ofReal_sum,μ.sum_eq_one]
+
+/-- An independent bath copy is swapped in before each pulse.
+The reduced probe map is independent of the bath temperature. -/
+theorem reuse (μ : ProbDist Cell) (r : ℝ) (ρ : Op Pair) :
+    let fresh := trMem (unitaryConj (unitaryExp (hermitian (β := Cell)) (Real.pi/2))
+      (diagCell μ ⊗ₖ diagCell (supply r)))
+    trMem (unitaryConj (pulse (Real.pi/2)) (ρ ⊗ₖ fresh)) = average phase 2 ρ := by
+  dsimp only
+  rw [refill,pulse,realization,reduced_mixed]
+
+def gain (ν : ProbDist Cell) (_ : ℕ) := mutualInfo (law ν)
+
+theorem nonneg (ν : ProbDist Cell) (n : ℕ) : 0 ≤ gain ν n := mutualInfo_nonneg _
+
+def matched (ν : ProbDist Cell) (f : Profile) (k : Vec 4) :=
+  (∀ n, areaIntegral f k 0 n = 2 * ∑ i ∈ Finset.range n, gain ν i) ∧
+  ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)
+
+theorem exists_match (ν : ProbDist Cell) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    matched ν (response (nonneg ν)) k := by
+  refine ⟨fun n => ?_,fun _ => convergence _ (by decide) _ hk⟩
+  rw [affine_flux _ hk,flux_eq _ _ (ray_time unit) hk 0 n (Nat.zero_le n),
+    Nat.Ico_zero_eq_range,unit]
+  norm_num
+
+theorem uniform_clock (t : ℝ) :
+    affineClock (response (nonneg ProbDist.uniform)) t = t := by
+  have z := (erased_iff ProbDist.uniform).mpr rfl
+  simp [affineClock,response,scale,rate,gain,z]
+
+theorem endpoint_iff (ν : ProbDist Cell) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ f, matched ν f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) ↔ ν ≠ ProbDist.uniform := by
+  constructor
+  · intro all eq
+    subst ν
+    obtain ⟨L,h⟩ := (all _ (exists_match ProbDist.uniform hk unit)).1
+    have e : affineClock (response (nonneg ProbDist.uniform)) = id := funext uniform_clock
+    rw [e] at h
+    exact not_tendsto_atTop_of_tendsto_nhds h tendsto_id
+  · intro ne f h
+    have p : 0 < mutualInfo (law ν) :=
+      lt_of_le_of_ne (mutualInfo_nonneg _) (Ne.symm (mt (erased_iff ν).mp ne))
+    apply forced_endpoint f hk unit _ h.1 _ h.2
+    simpa [gain] using (tendsto_natCast_atTop_atTop (R := ℝ)).atTop_mul_const p
+
+#print axioms refill
+#print axioms reuse
+#print axioms nonneg
+#print axioms exists_match
+#print axioms uniform_clock
+#print axioms endpoint_iff
+
+/-- Access to the label before coupling changes what can be recovered. -/
+def decode (initial final : Cell) : Bool :=
+  if gate true initial = final then true else false
+
+theorem recover (a : Cell) (b : Bool) : decode a (gate b a) = b := by
+  cases b
+  · simp [decode,disjoint a (show true ≠ false by decide)]
+  · simp [decode]
+
+theorem uniform_marginal (ρ : DensityMatrix Pair) :
+    trSys (unitaryConj V (ρ.mat ⊗ₖ diagCell ProbDist.uniform)) =
+      diagCell ProbDist.uniform := by
+  ext a c
+  have inv (i : Pair) : diagCell ProbDist.uniform (gate i.1 a) (gate i.1 c) =
+      diagCell ProbDist.uniform a c := by
+    simp [diagCell,Matrix.diagonal_apply,(gate i.1).injective.eq_iff,ProbDist.uniform]
+  have tr : ∑ i, ρ.mat i i = 1 := ρ.trace_eq_one
+  simp only [trSys,action,route,Matrix.kroneckerMap_apply]
+  unfold gate at inv
+  simp only [inv,← Finset.sum_mul,tr,one_mul]
+
+theorem thermal_criterion (r : ℝ) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ f, matched (supply r) f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) ↔ r ≠ 0 := by
+  rw [endpoint_iff _ hk unit,ne_eq,supply_uniform]
+
+#print axioms recover
+#print axioms uniform_marginal
+#print axioms thermal_criterion
+
+end Pointer.Mixed
+
 end PhaseFlow
 
 end Exchange
