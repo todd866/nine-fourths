@@ -3666,6 +3666,141 @@ private theorem half_duration (φ : X ≃ Fin 4)
 
 end Duration
 
+section Timer
+
+-- Age zero and false is the ready state. A true sample starts the
+-- timer. The next sample distinguishes the two possible starting phases.
+-- The permutation also specifies the unused wraparound transitions.
+variable (k : ℕ)
+
+private abbrev Cell (k : ℕ) := Fin (k+1) × Bool
+
+private def advance (o : Bool) : Equiv.Perm (Cell k) :=
+  let base : Equiv.Perm (Cell k) := Equiv.prodShear (finRotate (k+1)) fun i =>
+    if i = 0 then Equiv.swap true o else Equiv.refl Bool
+  base.trans (Equiv.swap (base (0,false)) (0,o))
+
+private theorem advance_start (o : Bool) : advance k o (0,false) = (0,o) := by
+  simp [advance]
+
+private theorem advance_run (o : Bool) (x : Cell k) (used : x ≠ (0,false))
+    (space : x.1.val < k) :
+    advance k o x = (⟨x.1.val + 1, by omega⟩, if x.1 = 0 then o else x.2) := by
+  let base : Equiv.Perm (Cell k) := Equiv.prodShear (finRotate (k+1)) fun i =>
+    if i = 0 then Equiv.swap true o else Equiv.refl Bool
+  have age : (base x).1 = (⟨x.1.val + 1, by omega⟩ : Fin (k+1)) := by
+    change finRotate _ x.1 = _
+    apply Fin.ext
+    rw [finRotate_apply, Fin.val_add_one]
+    simp [show x.1 ≠ Fin.last k from fun h => by rw [h, Fin.val_last] at space; omega]
+  have ne : base x ≠ (0,o) := by
+    intro eq
+    have h := congrArg Fin.val (age.symm.trans (congrArg Prod.fst eq))
+    simp at h
+  change Equiv.swap (base (0,false)) (0,o) (base x) = _
+  rw [Equiv.swap_apply_of_ne_of_ne (fun eq => used (base.injective eq)) ne]
+  refine Prod.ext age ?_
+  rcases x with ⟨i,b⟩
+  by_cases h : i = 0
+  · subst i
+    cases b
+    · exact (used rfl).elim
+    · simp [base, Equiv.prodShear]
+  · simp [base, Equiv.prodShear, h]
+
+private def display (x : Cell k) : Bool :=
+  if x.1 = 0 then x.2 else (quarter^[x.1.val - 1] (true,x.2)).2
+
+private def timer (bit : X → Bool) : FiniteCut X Bool (Cell k) :=
+  ⟨bit, fun x o => advance k o x⟩
+
+omit [Fintype O] in
+private theorem timer_tracks (bit : X → Bool)
+    (flip : ∀ x, bit (step (step x)) = !bit x) :
+    Tracks step (0,false) (timer k bit) (display k) (k+1) := by
+  intro t ht x
+  let seq := fun i : ℕ => bit ((step^[i]) x)
+  let state := fun i => recordAtF ⟨step⟩ (timer k bit) (0,false) (i+1) x
+  have move (i) : state (i+1) = advance k (seq (i+1)) (state i) := by
+    unfold state
+    rw [recordAtF_succ]
+    rfl
+  have inv (i : ℕ) (hi : i ≤ k) :
+      (state i).1.val ≤ i ∧
+      ((state i).1 = 0 → (state i).2 = seq i) ∧
+      ((state i).1 ≠ 0 → (quarter^[(state i).1.val - 1]) (true,(state i).2) =
+        (seq (i-1), seq i)) := by
+    induction i with
+    | zero =>
+      have init : state 0 = (0,seq 0) := advance_start k _
+      simp [init]
+    | succ i ih =>
+      obtain ⟨age,first,run⟩ := ih (by omega)
+      rw [move]
+      by_cases unused : state i = (0,false)
+      · rw [unused, advance_start]
+        simp
+      rw [advance_run k _ _ unused (by omega)]
+      have pos : (⟨(state i).1.val + 1, by omega⟩ : Fin (k+1)) ≠ 0 := by
+        intro eq
+        simpa using congrArg Fin.val eq
+      refine ⟨Nat.succ_le_succ age, fun eq => (pos eq).elim, fun _ => ?_⟩
+      simp only [Nat.add_sub_cancel]
+      split_ifs with h
+      · have val : (state i).2 = true := by
+          cases eq : (state i).2
+          · exact (unused (Prod.ext h eq)).elim
+          · rfl
+        rw [h, Fin.val_zero, Function.iterate_zero_apply, ← first h, val]
+      · have a : 0 < (state i).1.val := Nat.pos_of_ne_zero (fun eq => h (Fin.ext eq))
+        have prev : seq (i+1) = !seq (i-1) := by
+          have eq : i+1 = (i-1)+1+1 := by omega
+          unfold seq
+          rw [eq, Function.iterate_succ_apply', Function.iterate_succ_apply', flip]
+        have succ : (state i).1.val = ((state i).1.val - 1) + 1 := by omega
+        rw [succ, Function.iterate_succ_apply', run h, prev]
+        rfl
+  obtain ⟨_,first,run⟩ := inv t (by omega)
+  change display k (state t) = seq t
+  unfold display
+  split_ifs with h
+  · exact first h
+  · rw [run h]
+
+omit [Fintype O] in
+private theorem timer_reversible (bit : X → Bool) :
+    Function.Bijective (jointStepF ⟨step⟩ (timer k bit)) :=
+  (Equiv.prodShear step fun x => advance k (bit x)).bijective
+
+omit [Fintype O] in
+private theorem exact_duration [Fintype X] (φ : X ≃ Fin 4)
+    (turn : ∀ x, φ (step x) = Turn.whole.T (φ x)) :
+    let bit := Turn.half.obs ∘ φ
+    IsLeast {size : ℕ | ∃ (R : Type) (_ : Fintype R) (sensor : FiniteCut X Bool R)
+        (seed : R) (decode : R → Bool), Fintype.card R = size ∧ sensor.obs = bit ∧
+        Function.Bijective (jointStepF ⟨step⟩ sensor) ∧ Tracks step seed sensor decode (k+1)}
+      (2 * (k+1)) ∧
+    ¬ Tracks step (0,false) (timer k bit) (display k) (k+2) := by
+  intro bit
+  have flip (x) : bit (step (step x)) = !bit x := by
+    unfold bit
+    simp only [Function.comp_apply, turn]
+    exact (by decide : ∀ v, Turn.half.obs (Turn.whole.T (Turn.whole.T v)) =
+      !Turn.half.obs v) _
+  have card : Fintype.card (Cell k) = 2 * (k+1) := by
+    simp [Cell, Nat.mul_comm]
+  have rev := timer_reversible step k bit
+  refine ⟨⟨⟨Cell k, inferInstance, timer k bit, (0,false), display k, card, rfl, rev,
+    timer_tracks step k bit flip⟩, ?_⟩, ?_⟩
+  · rintro size ⟨R,inst,sensor,init,decode,rfl,obs,joint,ok⟩
+    exact half_duration step init sensor decode _ φ turn obs joint.1 ok
+  · intro more
+    have le := half_duration step (0,false) (timer k bit) (display k) _ φ turn rfl rev.1 more
+    rw [card] at le
+    omega
+
+end Timer
+
 end Window
 
 end TurnLink
@@ -3802,6 +3937,11 @@ end Reuse
 #print axioms live_size
 #print axioms duration_bound
 #print axioms half_duration
+#print axioms advance_start
+#print axioms advance_run
+#print axioms timer_tracks
+#print axioms timer_reversible
+#print axioms exact_duration
 
 end
 end SpineCutBudget
