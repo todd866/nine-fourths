@@ -2792,6 +2792,157 @@ theorem orbit_mass {bath : Landauer.ThermalBath} {v : Fin (s+1) → ℝ}
 
 #print axioms orbit_mass
 
+section Matched
+open Unification.BlackHole Unification.ErasureIntoGeometry
+
+/-- Use the measurer's k_B = 1 convention. Matching entropy density
+fixes G/c³ to the coupling in the measured field. -/
+def matchedConstants (H : Measurer d) : PhysicalConstants where
+  G := H.c ^ 3 / (4 * H.ħ * H.η)
+  c := H.c
+  ħ := H.ħ
+  kB := 1
+  hG := by have := H.c_pos; have := H.ħ_pos; have := H.η_pos; positivity
+  hc := H.c_pos
+  hħ := H.ħ_pos
+  hkB := one_pos
+
+def matchedMass (H : Measurer d) := H.ℓ * H.ħ * H.η / H.c
+
+theorem matched_positive (H : Measurer d) : 0 < matchedMass H :=
+  div_pos (mul_pos (mul_pos H.ℓ_pos H.ħ_pos) H.η_pos) H.c_pos
+
+theorem matched_eta (H : Measurer d) : H.η = jacobsonEta (matchedConstants H) := by
+  simp only [jacobsonEta,matchedConstants]
+  field_simp [H.c_pos.ne',H.ħ_pos.ne',H.η_pos.ne']
+
+theorem matched_diameter (H : Measurer d) :
+    H.ℓ = 2 * schwarzschildRadius (matchedConstants H) (matchedMass H) := by
+  simp only [schwarzschildRadius,matchedConstants,matchedMass]
+  field_simp [H.c_pos.ne',H.ħ_pos.ne',H.η_pos.ne']
+  ring
+
+theorem matched_bath (H : Measurer d) :
+    hawkingBath (matchedConstants H) (matchedMass H) (matched_positive H) = H.bath := by
+  have temp := measurer_temperature_eq_hawking_kT (matchedConstants H) (matched_positive H)
+    H rfl rfl (matched_diameter H)
+  rw [hawkingBath_kT,show (matchedConstants H).kB = 1 from rfl,one_mul] at temp
+  unfold hawkingBath Measurer.bath
+  exact ThermalBath.mk.injEq .. |>.mpr ⟨rfl,temp.symm⟩
+
+/-- These equalities are additional cross-sector identifications. They
+are not required by the general spine. -/
+theorem match_iff (H : Measurer d) (pc : PhysicalConstants) (M : ℝ) (hm : 0 < M) :
+    (pc.c = H.c ∧ pc.ħ = H.ħ ∧ H.η = jacobsonEta pc ∧ hawkingBath pc M hm = H.bath) ↔
+      pc = matchedConstants H ∧ M = matchedMass H := by
+  constructor
+  · rintro ⟨hc,hh,eta,bath⟩
+    have hk : pc.kB = 1 := congrArg ThermalBath.k bath
+    have hg : pc.G = H.c ^ 3 / (4 * H.ħ * H.η) := by
+      rw [← hc,← hh,eta,jacobsonEta]
+      field_simp [pc.hG.ne',pc.hc.ne',pc.hħ.ne']
+    have eq : pc = matchedConstants H := by
+      cases pc
+      exact (PhysicalConstants.mk.injEq ..).mpr ⟨hg,hc,hh,hk⟩
+    subst pc
+    have ht : hawkingTemp (matchedConstants H) M =
+        hawkingTemp (matchedConstants H) (matchedMass H) :=
+      congrArg ThermalBath.T (bath.trans (matched_bath H).symm)
+    let p := matchedConstants H
+    have pos := matched_positive H
+    change hawkingTemp p M = hawkingTemp p (matchedMass H) at ht
+    unfold hawkingTemp at ht
+    field_simp [p.hG.ne',p.hc.ne',p.hħ.ne',p.hkB.ne',Real.pi_pos.ne'] at ht
+    exact ⟨rfl,by linarith⟩
+  · rintro ⟨rfl,rfl⟩
+    exact ⟨rfl,rfl,matched_eta H,matched_bath H⟩
+
+
+def completeMatched (x : X) {v : Fin (s+1) → ℝ} (hv : IsNull v)
+    (orbit : D.boundedOrbit (F.measurer x).bath)
+    (probes : FieldTest F (Nat.le_succ_of_le (D.maintenance_floor hv orbit)))
+    {bath : Landauer.ThermalBath} (C : BitPriceUniform.SingleBathCutoffCascade bath)
+    (budget : ProbeBudget (F.measurer x) (Nat.le_succ_of_le (D.maintenance_floor hv orbit)) v
+      (4 * Real.log 2 * measurerPlanckArea (F.measurer x) * leastChannels 3 ⌊C.cutoffRatio⌋₊)) :=
+  D.completeFromOrbit F x hv orbit probes (matchedConstants (F.measurer x))
+    (matchedMass (F.measurer x)) (matched_positive (F.measurer x)) C budget
+    (hHorEta := matched_eta (F.measurer x))
+
+open Lean Meta in
+run_cmd do
+  Lean.Elab.Command.liftTermElabM do
+    forallTelescope (← getConstInfo ``completeMatched).type fun xs result => do
+      let props ← xs.filterM fun x => do isProp (← inferType x)
+      unless xs.size == 68 && props.size == 33 && result.isConstOf ``SpinePremises do
+        throwError "Unexpected matched signature {xs.size}, {props.size} propositions"
+
+/-- Identification with the orbital source needs an independent relation
+between the critical radius and the resolution length. -/
+theorem same_source_iff {bath : Landauer.ThermalBath} {v : Fin (s+1) → ℝ}
+    (hv : IsNull v) (orbit : D.boundedOrbit bath)
+    (probes : FieldTest F (Nat.le_succ_of_le (D.maintenance_floor hv orbit)))
+    {t : ℝ} (ht : 0 < t) (crit : deriv (effectivePotential 1 D.V) t = 0) (x : X) :
+    matchedMass (F.measurer x) = D.massAtOne F ↔
+      F.ℓ x * F.ħ * F.η * t * newtonGd s D.A F.ħ F.η = F.c := by
+  rw [D.orbit_mass F hv orbit probes ht crit]
+  change F.ℓ x * F.ħ * F.η / F.c = _ ↔ _
+  have pos := newtonGd_pos (D.maintenance_floor hv orbit) D.positive F.ħ_pos F.η_pos
+  rw [div_eq_div_iff F.c_pos.ne' (mul_pos ht pos).ne',one_mul,← mul_assoc]
+
+private theorem quarter_threshold :
+    Interlock.horizonInterlockThreshold naturalUnits (1/4) ≤
+      Interlock.horizonInterlockThreshold naturalUnits 1 := by
+  unfold Interlock.horizonInterlockThreshold
+  have pos := bhBits_pos naturalUnits (by norm_num : (0:ℝ) < 1/4)
+  apply max_le_max le_rfl
+  apply Real.rpow_le_rpow (by positivity) _ (by norm_num)
+  rw [bhBits_natural,bhBits_natural]
+  have log := Real.log_pos one_lt_two
+  field_simp
+  nlinarith [Real.pi_pos]
+
+#print axioms matched_bath
+#print axioms match_iff
+#print axioms same_source_iff
+#print axioms completeMatched
+
+/-- The minimum chart has unit resolution in natural units, hence
+diameter matching gives mass 1/4 while the orbital source has mass 1. -/
+def matchedMinimum (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ) :
+    SpinePremises :=
+  let P := atMinimum ω U
+  have hm : (0:ℝ) < 1/4 := by norm_num
+  have bal := (field_registration _ _).mp (field_check minimumScale)
+  { P with
+    M_bh := 1/4
+    hM_bh := hm
+    maintainsOrbit := (orbit_transfer _ (exterior minimum_gt_one.le) (by decide) bal
+      (hawkingBath naturalUnits (1/4) hm) one_pos one_pos one_pos one_pos one_pos one_pos).mp
+        (orbit_check minimum_gt_one.le)
+    hRe_gt := quarter_threshold.trans_lt P.hRe_gt }
+
+theorem matched_minimum_spec (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ) :
+    let P := matchedMinimum ω U
+    P.M_bh = 1/4 ∧ P.weakField.sourceMass = 1 ∧
+    hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath ∧
+    P.stepRun.totalHeat = P.horMeasurer.deltaQ P.horNull ∧
+    ((BulkClause P ∧ FixedSectorClause ∧ MobileSectorClause ∧ RecordsClause ∧
+      EmergentSpacetimeClause P ∧ ObservationMatchClause P ∧ PerPulseLawsClause) ∧
+      RegistrationCore.Schwarzschild.EmergentTimeClause) := by
+  intro P
+  refine ⟨rfl,rfl,?_,exact_cost,emergent_spacetime_with_time _⟩
+  have diam : P.horMeasurer.ℓ = 2 * schwarzschildRadius P.pc P.M_bh := by
+    change (1:ℝ) = 2 * schwarzschildRadius naturalUnits (1/4)
+    rw [schwarzschildRadius_natural]
+    norm_num
+  have h := measurer_temperature_eq_hawking_kT P.pc P.hM_bh P.horMeasurer rfl rfl diam
+  rw [hawkingBath_kT,show P.pc.kB = 1 from rfl,one_mul] at h
+  exact (ThermalBath.mk.injEq ..).mpr ⟨rfl,h.symm⟩
+
+#print axioms matched_minimum_spec
+
+end Matched
+
 end RadialData
 
 end Radial
