@@ -1,4 +1,6 @@
 import Unification.RegistrationHeat.QuantumStretch
+import Unification.RegistrationHeat.HorizonForced
+import Mathlib.Analysis.Real.Cardinality
 import Unification.StationaryWholeClock
 
 /-!
@@ -812,6 +814,176 @@ theorem discard_heat (bath : ThermalBath) (i j : ι) (sep : K i i ≠ K j j)
 
 #print axioms local_readout
 #print axioms discard_heat
+
+/-- Analytic dependence on the common sample interval. -/
+def Regular (f : ℝ → Matrix ι ι ℂ) :=
+  ∀ i j t, AnalyticAt ℝ (fun s => f s i j) t
+
+omit [DecidableEq ι] in
+theorem regular_product {f g : ℝ → Matrix ι ι ℂ} (hf : Regular f) (hg : Regular g) :
+    Regular (fun t => f t * g t) := by
+  intro i j t
+  simp only [Matrix.mul_apply]
+  exact Finset.analyticAt_fun_sum _ (fun k _ => (hf i k t).mul (hg k j t))
+
+theorem regular_exp : Regular (unitaryExp hK) := by
+  unfold unitaryExp spectralMapC
+  apply regular_product
+  · apply regular_product
+    · exact fun _ _ _ => analyticAt_const
+    · intro i j t
+      simp only [diagonal_apply]
+      split
+      · apply (analyticAt_cexp.restrictScalars (𝕜 := ℝ)).comp
+        exact (analyticAt_const.mul (Complex.ofRealCLM.analyticAt t)).mul analyticAt_const
+      · exact analyticAt_const
+  · exact fun _ _ _ => analyticAt_const
+
+theorem regular_pre (j : ι) (n : ℕ) :
+    Regular (fun t => ((localHistory hK j t).pre n).mat) := by
+  have mix {f : ℝ → Matrix ι ι ℂ} (hf : Regular f) :
+      Regular (fun t => unitaryConj (unitaryExp hK t) (f t)) := by
+    unfold unitaryConj
+    apply regular_product (regular_product (regular_exp hK) hf)
+    intro a b t
+    simp only [unitaryExp_conjTranspose]
+    exact (regular_exp hK a b (-t)).comp (analyticAt_id.neg)
+  induction n with
+  | zero => exact mix (f := fun _ => basisStateMat j) (fun _ _ _ => analyticAt_const)
+  | succ n ih =>
+    apply mix (f := fun t => ((localHistory hK j t).state (n+1)).mat)
+    intro a b t
+    let g := sector fun i => K i i
+    have read (s : ℝ) : ((localHistory hK j s).state (n+1)).mat a b =
+        if g a = g b then ((localHistory hK j s).pre n).mat a b else 0 :=
+      pinch_apply g _ _ _
+    simp only [read]
+    split
+    · exact ih a b t
+    · exact analyticAt_const
+
+theorem exceptional (i j : ι) (sep : K i i ≠ K j j) (coupled : K i j ≠ 0) (n : ℕ) :
+    Set.Countable {t | ((localHistory hK j t).pre n).mat i j = 0} := by
+  let f := fun t => ((localHistory hK j t).pre n).mat i j
+  have analytic : AnalyticOnNhd ℝ f Set.univ := fun t _ => regular_pre hK j n i j t
+  have nz : -Complex.I * K i j ≠ 0 := mul_ne_zero (neg_ne_zero.mpr Complex.I_ne_zero) coupled
+  rcases analytic.eqOn_zero_or_eventually_ne_zero_of_preconnected isPreconnected_univ with h | h
+  · obtain ⟨t,ht⟩ := ((local_response hK i j sep n).eventually_ne (c := 0) nz).exists
+    exact (ht (h (Set.mem_univ t))).elim
+  · apply IsLindelof.countable_of_isDiscrete (IsLindelof.of_coe)
+    simpa only [Set.inter_univ] using
+      (isDiscrete_of_codiscreteWithin (s := {t | f t = 0}) (U := Set.univ) h)
+
+#print axioms regular_product
+#print axioms regular_exp
+#print axioms regular_pre
+#print axioms exceptional
+
+
+/-- The union of exceptional intervals over all steps remains countable.
+Every other interval works unchanged for all steps. -/
+theorem fixed_ticks (i j : ι) (sep : K i i ≠ K j j) (coupled : K i j ≠ 0) :
+    ∃ bad : Set ℝ, bad.Countable ∧ ∀ t ∉ bad, ∀ n : ℕ,
+      vonNeumannEntropy ((localHistory hK j t).state n) <
+        vonNeumannEntropy ((localHistory hK j t).state (n+1)) := by
+  refine ⟨_,Set.countable_iUnion (exceptional hK i j sep coupled),?_⟩
+  intro t good n
+  let G := localHistory hK j t
+  have cross : G.blk n i ≠ G.blk n j := mt (sector_eq (fun a => K a a) i j).mpr sep
+  rw [QuantumHistory.state_succ,← QuantumHistory.entropy_pre]
+  exact (vonNeumann_pinch_gt_iff _ _).mpr ⟨i,j,cross,fun eq => good (Set.mem_iUnion.mpr ⟨n,eq⟩)⟩
+
+theorem shrinking (j : ι) (t : ℝ) :
+    let S := fun n => vonNeumannEntropy ((localHistory hK j t).state n)
+    Tendsto (fun n => S (n+1) - S n) atTop (𝓝 0) := by
+  intro S
+  have : Nonempty ι := ⟨j⟩
+  have mono : Monotone S := monotone_nat_of_le_succ (localHistory hK j t).entropy_succ_ge
+  have bound : BddAbove (Set.range S) := by
+    refine ⟨Real.log (Fintype.card ι : ℝ),?_⟩
+    rintro _ ⟨n,rfl⟩
+    exact HorizonForced.entropy_le_forced _
+  have conv := tendsto_atTop_ciSup mono bound
+  simpa using (conv.comp (tendsto_add_atTop_nat 1)).sub conv
+
+theorem fixed_run (bath : ThermalBath) (i j : ι) (sep : K i i ≠ K j j)
+    (coupled : K i j ≠ 0) {a b : ℝ} (ab : a < b) :
+    ∃ t ∈ Set.Ioo a b, ∀ n : ℕ,
+      vonNeumannEntropy ((localHistory hK j t).state n) <
+        vonNeumannEntropy ((localHistory hK j t).state (n+1)) ∧
+      0 < (discard hK bath j t).toHistory.heat n (n+1) := by
+  obtain ⟨bad,count,all⟩ := fixed_ticks hK i j sep coupled
+  have miss : ¬ Set.Ioo a b ⊆ bad := fun h =>
+    ab.not_ge (Cardinal.Real.Ioo_countable_iff.mp (count.mono h))
+  obtain ⟨t,mem,good⟩ := Set.not_subset.mp miss
+  refine ⟨t,mem,fun n => ⟨all t good n,?_⟩⟩
+  let Q := discard hK bath j t
+  have full : shannonEntropy (Q.toHistory.record n) = Real.log (Fintype.card Unit : ℝ) := by
+    have eq : Q.toHistory.record n = ProbDist.pointMass () := by
+      ext x
+      simpa [ProbDist.pointMass] using (Q.toHistory.record n).sum_eq_one
+    rw [eq,shannonEntropy_pointMass,Fintype.card_unit,Nat.cast_one,Real.log_one]
+  exact lt_of_lt_of_le (mul_pos bath.kT_pos (sub_pos.mpr (all t good n)))
+    (Q.quantum_clausius_stretch_of_full (Nat.le_succ n) full)
+
+#print axioms fixed_ticks
+#print axioms shrinking
+#print axioms fixed_run
+
+/-- With distinct diagonal energies, resetting a one-state recorder
+pays for the whole outcome distribution at each step. -/
+theorem discard_cost (bath : ThermalBath) (j : ι) (t : ℝ)
+    (distinct : Function.Injective (fun i => K i i)) (n : ℕ) :
+    (discard hK bath j t).toHistory.heat n (n+1) =
+      bath.kT * vonNeumannEntropy ((localHistory hK j t).state (n+1)) := by
+  let Q := discard hK bath j t
+  let G := localHistory hK j t
+  have inj : Function.Injective (G.blk n) :=
+    fun a b eq => distinct ((sector_eq (fun i => K i i) a b).mpr eq)
+  have cut : pinchDensity (G.blk n) (G.pre n) = pinchDensity (fun i => i) (G.pre n) := by
+    apply DensityMatrix.ext
+    ext a b
+    simp only [pinchDensity_mat,pinch_apply,inj.eq_iff]
+  have point (p : ProbDist Unit) : p = ProbDist.pointMass () := by
+    ext x
+    simpa [ProbDist.pointMass] using p.sum_eq_one
+  have out := G.sndDist_recJoint Q.init Q.u n
+  have same : shannonEntropy (G.recJoint Q.init Q.u n) =
+      shannonEntropy (diagDist (G.pre n)) := by
+    have eq : shannonEntropy (sndDist (G.recJoint Q.init Q.u n)) =
+        shannonEntropy (G.recJoint Q.init Q.u n) :=
+      (shannonEntropy_push_eq_iff_injOn Prod.snd _).mpr
+        (fun _ _ _ _ h => Prod.ext (Subsingleton.elim _ _) h)
+    rw [← eq,out,blockDist_eq_pushDist]
+    exact (shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn
+  have cost : Q.toHistory.heat n (n+1) = (Q.proc n).heat := by simp [CorrRecordHistory.heat,QuantumCutRecord.toHistory]
+  rw [cost]
+  change bath.kT * (shannonEntropy (G.recJoint Q.init Q.u n) -
+    shannonEntropy ((G.recLaw Q.init Q.u (n+1)).prod (ProbDist.pointMass j))) =
+    bath.kT * vonNeumannEntropy (G.state (n+1))
+  rw [point (G.recLaw _ _ _),shannonEntropy_prod,shannonEntropy_pointMass,
+    shannonEntropy_pointMass,add_zero,sub_zero,same,G.state_succ,cut,vonNeumann_pinch_id]
+
+theorem sustained (bath : ThermalBath) (i j : ι) (different : i ≠ j)
+    (distinct : Function.Injective (fun i => K i i)) (coupled : K i j ≠ 0)
+    {a b : ℝ} (ab : a < b) :
+    ∃ t ∈ Set.Ioo a b, ∃ c : ℝ, 0 < c ∧ ∀ n : ℕ,
+      (n : ℝ) * c ≤ (discard hK bath j t).toHistory.heat 0 n := by
+  obtain ⟨t,mem,run⟩ := fixed_run hK bath i j (fun eq => different (distinct eq)) coupled ab
+  let Q := discard hK bath j t
+  refine ⟨t,mem,Q.toHistory.heat 0 1,(run 0).2,?_⟩
+  have mono := monotone_nat_of_le_succ (localHistory hK j t).entropy_succ_ge
+  intro n
+  have lower (k : ℕ) : Q.toHistory.heat 0 1 ≤ (Q.toHistory.proc k).heat := by
+    have step : Q.toHistory.heat k (k+1) = (Q.toHistory.proc k).heat := by
+      simp [CorrRecordHistory.heat]
+    rw [← step,discard_cost hK bath j t distinct 0,discard_cost hK bath j t distinct k]
+    exact mul_le_mul_of_nonneg_left (mono (Nat.succ_le_succ (Nat.zero_le k))) bath.kT_pos.le
+  simpa [CorrRecordHistory.heat] using
+    (Finset.sum_le_sum (s := Finset.range n) (fun k _ => lower k))
+
+#print axioms discard_cost
+#print axioms sustained
 
 end Coupling
 
