@@ -5048,6 +5048,272 @@ theorem failure_heat (lt : k < J) (room : J-k ≤ D)
 #print axioms matched_series
 #print axioms failure_heat
 
+section Restoration
+
+abbrev Tick (J : ℕ) := Fin (J+1) × Bool
+abbrev LogState (J D : ℕ) := List (Tick J) × Recycling.Bath 1 D
+
+def ticks {j : ℕ} (hj : j ≤ J) (ts : List ℕ) : List (Tick J) :=
+  ts.map fun t => (⟨min t j,Nat.lt_succ_of_le ((min_le_right t j).trans hj)⟩,decide (t ≤ j))
+
+def chronological (U : Equiv.Perm (ClockCell J D)) (x : Tick J) (b : Recycling.Bath 1 D) :=
+  let y := U (x.1,x.2,b)
+  ((y.1,y.2.1),y.2.2)
+
+def forward (U : Equiv.Perm (ClockCell J D)) :
+    List (Tick J) → Recycling.Bath 1 D → LogState J D
+  | [], b => ([],b)
+  | x :: xs, b =>
+    let y := chronological U x b
+    let z := forward U xs y.2
+    (y.1 :: z.1,z.2)
+
+def backward (U : Equiv.Perm (ClockCell J D)) :
+    List (Tick J) → Recycling.Bath 1 D → LogState J D
+  | [], b => ([],b)
+  | x :: xs, b =>
+    let z := backward U xs b
+    let y := chronological U.symm x z.2
+    (y.1 :: z.1,y.2)
+
+theorem undo_tick (x : Tick J) (b : Recycling.Bath 1 D) :
+    chronological U.symm (chronological U x b).1 (chronological U x b).2 = (x,b) := by
+  simp [chronological]
+
+def logGate (U : Equiv.Perm (ClockCell J D)) : Equiv.Perm (LogState J D) where
+  toFun z := forward U z.1 z.2
+  invFun z := backward U z.1 z.2
+  left_inv := by
+    rintro ⟨xs,b⟩
+    induction xs generalizing b with
+    | nil => rfl
+    | cons x xs ih =>
+      simp only [forward,backward,ih,undo_tick]
+  right_inv := by
+    rintro ⟨xs,b⟩
+    induction xs generalizing b with
+    | nil => rfl
+    | cons x xs ih =>
+      have inv := undo_tick U.symm x (backward U xs b).2
+      simp only [Equiv.symm_symm] at inv
+      simp only [backward,forward,inv,ih]
+
+def logUnits (z : LogState J D) := (z.1.map fun x => x.1.val).sum + z.2.1.val
+
+theorem log_conserve (law : ∀ z, units (U z) = units z) (z : LogState J D) :
+    logUnits (logGate U z) = logUnits z := by
+  obtain ⟨xs,b⟩ := z
+  change logUnits (forward U xs b) = _
+  induction xs generalizing b with
+  | nil => rfl
+  | cons x xs ih =>
+    have step := law (x.1,x.2,b)
+    specialize ih (chronological U x b).2
+    simp only [forward,logUnits,List.map_cons,List.sum_cons,chronological,units] at ih step ⊢
+    omega
+
+theorem log_through (ts : List ℕ) (b c : Recycling.Bath 1 D)
+    (ok : Through k hk U ts b c) :
+    logGate U (ticks (le_refl J) ts,b) = (ticks hk ts,c) := by
+  change forward U (ticks (le_refl J) ts) b = _
+  induction ts generalizing b with
+  | nil => rw [show b = c from ok]; rfl
+  | cons t ts ih =>
+    obtain ⟨a,step,tail⟩ := ok
+    specialize ih a tail
+    unfold stamp at step
+    simp only [ticks,List.map_cons,forward,chronological,step] at ih ⊢
+    rw [ih]
+
+variable {Bcap : ℕ}
+
+abbrev Twin (J D Bcap : ℕ) := List (Tick J) × Recycling.Bath 1 D × Recycling.Bath 1 Bcap
+
+def twinUnits (z : Twin J D Bcap) := logUnits (z.1,z.2.1) + z.2.2.1.val
+
+/-- Undo the original timing merge, then replay it into a fresh sink.
+The same permutation handles every list length without a trigger oracle. -/
+def transfer (U : Equiv.Perm (ClockCell J D)) (V : Equiv.Perm (ClockCell J Bcap)) :
+    Equiv.Perm (Twin J D Bcap) :=
+  let e := (Equiv.prodAssoc (List (Tick J)) (Recycling.Bath 1 D) (Recycling.Bath 1 Bcap)).symm
+  let f := ((Equiv.refl (List (Tick J))).prodCongr
+    (Equiv.prodComm (Recycling.Bath 1 D) (Recycling.Bath 1 Bcap))).trans
+      (Equiv.prodAssoc _ _ _).symm
+  (e.trans (((logGate U).symm.prodCongr (Equiv.refl _)).trans e.symm)).trans
+    (f.trans (((logGate V).prodCongr (Equiv.refl _)).trans f.symm))
+
+theorem transfer_apply (V : Equiv.Perm (ClockCell J Bcap)) (z : Twin J D Bcap) :
+    let a := (logGate U).symm (z.1,z.2.1)
+    let b := logGate V (a.1,z.2.2)
+    transfer U V z = (b.1,a.2,b.2) := rfl
+
+theorem transfer_conserve (V : Equiv.Perm (ClockCell J Bcap))
+    (law : ∀ z, units (U z) = units z) (other : ∀ z, units (V z) = units z)
+    (z : Twin J D Bcap) : twinUnits (transfer U V z) = twinUnits z := by
+  let a := (logGate U).symm (z.1,z.2.1)
+  have old := log_conserve U law a
+  rw [show logGate U a = (z.1,z.2.1) from (logGate U).apply_symm_apply _] at old
+  have fresh := log_conserve V other (a.1,z.2.2)
+  change twinUnits ((logGate V (a.1,z.2.2)).1,a.2,(logGate V (a.1,z.2.2)).2) = _
+  unfold twinUnits logUnits at *
+  dsimp only at old fresh ⊢
+  omega
+
+theorem transfer_success (V : Equiv.Perm (ClockCell J Bcap))
+    (ts : List ℕ) {b c : Recycling.Bath 1 D} {s f : Recycling.Bath 1 Bcap}
+    (old : Through k hk U ts b c) (fresh : Through k hk V ts s f) :
+    transfer U V (ticks hk ts,c,s) = (ticks hk ts,b,f) := by
+  have a := (logGate U).symm_apply_eq.mpr (log_through k hk U ts b c old).symm
+  have d := log_through k hk V ts s f fresh
+  simp only [transfer_apply,a,d]
+
+theorem transfer_necessary (law : ∀ z, units (U z) = units z)
+    (ts : List ℕ) {b c : Recycling.Bath 1 D} (old : Through k hk U ts b c)
+    (W : Equiv.Perm (Twin J D Bcap)) (cons : ∀ z, twinUnits (W z) = twinUnits z)
+    {s f : Recycling.Bath 1 Bcap} (back : W (ticks hk ts,c,s) = (ticks hk ts,b,f)) :
+    f.1.val = s.1.val + slotsUsed J k ts := by
+  have e := cons (ticks hk ts,c,s)
+  rw [back] at e
+  simp only [twinUnits,logUnits] at e
+  have d := through_balance k hk U law ts b c old
+  omega
+
+open scoped Classical in
+def restoreChance (W : Equiv.Perm (Twin J D Bcap)) (ts : List ℕ)
+    (b c : Recycling.Bath 1 D) :=
+  ∑ s : Recycling.Bath 1 Bcap, if ∃ f, W (ticks hk ts,c,s) = (ticks hk ts,b,f)
+    then (gibbs center.bath Recycling.level).prob s else 0
+
+/-- A single energy-conserving restoration works for every successful
+history of the original gate. It is optimal even against competitors
+chosen after the history is known. -/
+theorem restore_series (law : ∀ z, units (U z) = units z) (Bcap : ℕ) :
+    ∃ W : Equiv.Perm (Twin J D Bcap), (∀ z, twinUnits (W z) = twinUnits z) ∧
+      ∀ ts b c, Through k hk U ts b c →
+        (∀ s, (∃ f, W (ticks hk ts,c,s) = (ticks hk ts,b,f)) ↔
+          s.1.val + slotsUsed J k ts ≤ Bcap) ∧
+        restoreChance k hk W ts b c = ((Bcap+1-slotsUsed J k ts : ℕ) : ℝ) / (Bcap+1 : ℕ) ∧
+        ∀ A : Equiv.Perm (Twin J D Bcap), (∀ z, twinUnits (A z) = twinUnits z) →
+          restoreChance k hk A ts b c ≤ restoreChance k hk W ts b c := by
+  classical
+  obtain ⟨V,other,step⟩ := merge_path k hk Bcap
+  let W := transfer U V
+  have cons := transfer_conserve U V law other
+  refine ⟨W,cons,?_⟩
+  intro ts b c old
+  have must (A : Equiv.Perm (Twin J D Bcap)) (keep : ∀ z, twinUnits (A z) = twinUnits z)
+      (s : Recycling.Bath 1 Bcap) (ok : ∃ f, A (ticks hk ts,c,s) = (ticks hk ts,b,f)) :
+      s.1.val + slotsUsed J k ts ≤ Bcap := by
+    obtain ⟨f,h⟩ := ok
+    rw [← transfer_necessary k hk U law ts old A keep h]
+    exact Nat.le_of_lt_succ f.1.isLt
+  have exactFit (s : Recycling.Bath 1 Bcap) :
+      (∃ f, W (ticks hk ts,c,s) = (ticks hk ts,b,f)) ↔ s.1.val + slotsUsed J k ts ≤ Bcap := by
+    refine ⟨must W cons s,?_⟩
+    intro room
+    obtain ⟨f,fresh⟩ := (through_capacity k hk V other step ts s).mpr room
+    exact ⟨f,transfer_success k hk U V ts old fresh⟩
+  refine ⟨exactFit,?_,?_⟩
+  · let xs : List (Tape 1) := List.replicate (slotsUsed J k ts) (fun _ => false)
+    have size : xs.length = slotsUsed J k ts := by simp [xs]
+    have target := Recycling.survival (p := 1) one_pos xs Bcap
+    rw [size] at target
+    unfold restoreChance
+    refine Eq.trans (Finset.sum_congr rfl fun s _ => ?_) target
+    simp only [exactFit,Recycling.reuse_iff,size]
+  · intro A keep
+    apply Finset.sum_le_sum
+    intro s _
+    split
+    next h => rw [ite_eq_left ((exactFit s).mpr (must A keep s h))]
+    next => exact ite_nonneg ((gibbs center.bath Recycling.level).nonneg s) le_rfl
+
+theorem history_recovered (ts vs : List ℕ) {b a c : Recycling.Bath 1 D}
+    (old : Through k hk U ts b c) (other : Through k hk U vs a c)
+    (eq : ticks hk ts = ticks hk vs) :
+    ticks (le_refl J) ts = ticks (le_refl J) vs ∧ b = a := by
+  have e := (logGate U).injective ((log_through k hk U ts b c old).trans
+    ((congrArg (fun x => (x,c)) eq).trans (log_through k hk U vs a c other).symm))
+  exact ⟨congrArg Prod.fst e,congrArg Prod.snd e⟩
+
+/-- For an adjacent cutoff drop, each late record hides a binary
+choice. All these choices give the same visible coarse list. -/
+def lateSeries (n : ℕ) (x : Fin n → Bool) :=
+  List.ofFn fun i => if x i then k+1 else k+2
+
+theorem late_codes (n : ℕ) (x : Fin n → Bool) :
+    slotsUsed (k+1) k (lateSeries k n x) = n ∧
+    ticks (Nat.le_succ k) (lateSeries k n x) =
+      List.replicate n ((Fin.last k).castSucc,false) ∧
+    ticks (le_refl (k+1)) (lateSeries k n x) =
+      List.ofFn (fun i => (Fin.last (k+1),x i)) := by
+  have cost (i : Fin n) : min (if x i then k+1 else k+2) (k+1) -
+      min (if x i then k+1 else k+2) k = 1 := by split <;> omega
+  have short (i : Fin n) :
+      ((ticks (Nat.le_succ k) [if x i then k+1 else k+2]).head (by simp [ticks])) =
+      ((Fin.last k).castSucc,false) := by
+    cases x i <;> simp [ticks,Fin.ext_iff]
+  have long (i : Fin n) :
+      ((ticks (le_refl (k+1)) [if x i then k+1 else k+2]).head (by simp [ticks])) =
+      (Fin.last (k+1),x i) := by
+    cases x i <;> simp [ticks,Fin.ext_iff]
+  simp only [ticks,lateSeries,slotsUsed,List.map_ofFn,Function.comp_def]
+  constructor
+  · simp [cost,List.ofFn_const]
+  constructor
+  · rw [← List.ofFn_const]
+    exact congrArg List.ofFn (funext short)
+  · exact congrArg List.ofFn (funext long)
+
+/-- The receiving system must distinguish all 2^n histories at
+the same energy. E is measured in units of one bit charge. -/
+theorem restoration_capacity {A : Type} [Fintype A] (E : A → ℝ) (s : A)
+    (n : ℕ) (b : Recycling.Bath 1 D) (G : Equiv.Perm (ClockCell (k+1) D))
+    (law : ∀ z, units (G z) = units z)
+    (W : Equiv.Perm (LogState (k+1) D × A))
+    (cons : ∀ z, (logUnits (W z).1 : ℝ) + E (W z).2 = logUnits z.1 + E z.2)
+    (ok : ∀ x : Fin n → Bool, ∃ c a,
+      Through k (Nat.le_succ k) G (lateSeries k n x) b c ∧
+      W ((ticks (Nat.le_succ k) (lateSeries k n x),c),s) =
+        ((ticks (Nat.le_succ k) (lateSeries k n x),b),a)) :
+    2^n ≤ Nat.card {a // E a = E s + n} := by
+  classical
+  choose c a h eq using ok
+  have level (x) : E (a x) = E s + n := by
+    have d := through_balance k (Nat.le_succ k) G law _ _ _ (h x)
+    rw [(late_codes k n x).1] at d
+    have e := cons ((ticks (Nat.le_succ k) (lateSeries k n x),c x),s)
+    rw [eq x] at e
+    simp only [logUnits,d,Nat.cast_add] at e
+    linarith
+  let f : (Fin n → Bool) → {a // E a = E s + n} := fun x => ⟨a x,level x⟩
+  have inj : Function.Injective f := by
+    intro x y he
+    have same := (late_codes k n x).2.1.trans (late_codes k n y).2.1.symm
+    have ax : a x = a y := congrArg Subtype.val he
+    have start := W.injective ((eq x).trans ((congrArg₂ Prod.mk
+      (congrArg (fun z => (z,b)) same) ax).trans (eq y).symm))
+    have cx : c x = c y := congrArg (fun z => z.1.2) start
+    have hx := h x
+    rw [cx] at hx
+    have hist := (history_recovered k (Nat.le_succ k) G _ _ hx (h y) same).1
+    rw [(late_codes k n x).2.2,(late_codes k n y).2.2] at hist
+    funext i
+    exact congrArg Prod.snd (congrFun (List.ofFn_injective hist) i)
+  simpa [Nat.card_eq_fintype_card] using Nat.card_le_card_of_injective f inj
+
+#print axioms log_conserve
+#print axioms log_through
+#print axioms transfer_conserve
+#print axioms transfer_success
+#print axioms transfer_necessary
+#print axioms restore_series
+#print axioms history_recovered
+#print axioms late_codes
+#print axioms restoration_capacity
+
+end Restoration
+
 end Series
 
 end PhysicalMerge
