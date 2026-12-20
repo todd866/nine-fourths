@@ -529,5 +529,316 @@ theorem shared_gain {T : ℝ} [Fact (0 < T)] {m : ℕ} (hm : 0 < m)
 
 end Bank
 
+namespace Response
+
+open Matrix
+open PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare
+  (classicalState classical_entropy)
+
+def rotate (x : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
+  !![Real.cos x, -Real.sin x; Real.sin x, Real.cos x]
+
+theorem unitary (x : ℝ) : (rotate x)ᴴ * rotate x = 1 := by
+  have a : (Real.sin x : ℂ)^2 + (Real.cos x : ℂ)^2 = 1 := by
+    exact_mod_cast Real.sin_sq_add_cos_sq x
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [rotate,Matrix.mul_apply,Fin.sum_univ_two,Matrix.conjTranspose_apply,
+      -Complex.ofReal_cos,-Complex.ofReal_sin] <;> first | ring1 | linear_combination a
+
+def trial (hq : 0 < q) (x : ℝ) : QuantumHistory (Fin 2) (Fin 2) where
+  ρ₀ := classicalState (Bank.bit hq)
+  U _ := rotate x
+  unitary _ := unitary x
+  blk _ := id
+
+def excited (q : ℝ) := q / (1 + q)
+
+def after (q x : ℝ) := excited q + (1 - 2 * excited q) * Real.sin x ^ 2
+
+def outcome (hq : 0 < q) (x : ℝ) := diagDist ((trial hq x).state 1)
+
+theorem born (hq : 0 < q) (x : ℝ) : (outcome hq x).prob 1 = after q x := by
+  rw [outcome,QuantumHistory.state_succ]
+  simp only [diagDist,pinchDensity_mat,pinch_apply,ite_true]
+  change (unitaryConj (rotate x) (classicalState (Bank.bit hq)).mat 1 1).re = _
+  have a : (Bank.bit hq).prob 0 = 1 / (1 + q) := by
+    simp [Bank.bit,sectorLaw,weight,partition,Fin.sum_univ_two]
+  have b : (Bank.bit hq).prob 1 = q / (1 + q) := by
+    simp [Bank.bit,sectorLaw,weight,partition,Fin.sum_univ_two]
+  simp [unitaryConj,rotate,Matrix.mul_apply,Fin.sum_univ_two,Matrix.conjTranspose_apply,
+    vecMul,dotProduct,classicalState,a,b,after,excited,
+    -Complex.ofReal_cos,-Complex.ofReal_sin,-Complex.ofReal_div,-one_div]
+  field_simp
+  linear_combination q * (Real.sin_sq_add_cos_sq x)
+
+theorem binary (p : ProbDist (Fin 2)) :
+    shannonEntropy p = Real.binEntropy (p.prob 1) := by
+  have e : 1 - p.prob 1 = p.prob 0 := by
+    have a := p.sum_eq_one
+    rw [Fin.sum_univ_two] at a
+    linarith
+  rw [Real.binEntropy,Real.log_inv,Real.log_inv,e]
+  simp [shannonEntropy,Fin.sum_univ_two,Real.negMulLog]
+
+def gain (hq : 0 < q) (x : ℝ) :=
+  vonNeumannEntropy ((trial hq x).state 1) - vonNeumannEntropy ((trial hq x).state 0)
+
+theorem gain_eq (hq : 0 < q) (x : ℝ) :
+    gain hq x = Real.binEntropy (after q x) - Real.binEntropy (excited q) := by
+  have e : pinchDensity (fun i => i) ((trial hq x).state 1) = (trial hq x).state 1 := by
+    apply DensityMatrix.ext
+    rw [QuantumHistory.state_succ]
+    ext i j
+    by_cases h : i = j <;> simp [pinchDensity_mat,pinch_apply,trial,h]
+  have b := vonNeumann_pinch_id ((trial hq x).state 1)
+  rw [e] at b
+  rw [gain,b]
+  change shannonEntropy (outcome hq x) - vonNeumannEntropy (classicalState (Bank.bit hq)) = _
+  rw [binary,born,classical_entropy,Bank.bit_entropy]
+  rfl
+
+def contrast (q : ℝ) := 1 - 2 * excited q
+
+theorem response (q : ℝ) (a : ℝ) :
+    Tendsto (fun t : ℝ => (after q (t*a) - excited q) / t^2) (𝓝[≠] 0)
+      (𝓝 (contrast q * a^2)) := by
+  have s : ContinuousAt (dslope Real.sin 0) 0 :=
+    continuousAt_dslope_same.mpr Real.differentiableAt_sin
+  have f : Tendsto (fun t : ℝ => t*a) (𝓝[≠] 0) (𝓝 0) := by
+    simpa using (continuous_id.continuousWithinAt (x := (0:ℝ))
+      (s := ({0} : Set ℝ)ᶜ)).tendsto.mul_const a
+  have e := ((s.tendsto.comp f).pow 2).const_mul (contrast q * a^2)
+  rw [dslope_same,Real.deriv_sin,Real.cos_zero,one_pow,mul_one] at e
+  apply e.congr'
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  have ne : t ≠ 0 := ht
+  have h := sub_smul_dslope Real.sin 0 (t*a)
+  simp only [sub_zero,smul_eq_mul,Real.sin_zero] at h
+  simp only [Function.comp_apply,after,contrast,← h]
+  field_simp
+  ring
+
+theorem weak_gain (hq : 0 < q) (a : ℝ) :
+    Tendsto (fun t : ℝ => gain hq (t*a) / t^2) (𝓝[≠] 0)
+      (𝓝 (contrast q * a^2 * (-Real.log q))) := by
+  have pos : 0 < excited q := by unfold excited; positivity
+  have low : excited q < 1 := (div_lt_one (by positivity : 0 < 1+q)).mpr (by linarith)
+  have f : ContinuousAt (dslope Real.binEntropy (excited q)) (excited q) :=
+    continuousAt_dslope_same.mpr (Real.differentiableAt_binEntropy pos.ne' low.ne)
+  have g : Tendsto (fun t : ℝ => after q (t*a)) (𝓝[≠] 0) (𝓝 (excited q)) := by
+    have hc : Continuous (fun t : ℝ => after q (t*a)) := by unfold after; fun_prop
+    simpa [after] using (hc.continuousWithinAt (x := 0) (s := ({0} : Set ℝ)ᶜ)).tendsto
+  have b := (response q a).mul (f.tendsto.comp g)
+  have log : dslope Real.binEntropy (excited q) (excited q) = -Real.log q := by
+    rw [dslope_same,Real.deriv_binEntropy,← Real.log_div (sub_ne_zero.mpr low.ne') pos.ne',
+      show (1 - excited q) / excited q = q⁻¹ by unfold excited; field_simp; ring,Real.log_inv]
+  rw [log] at b
+  apply b.congr'
+  filter_upwards with t
+  have e := sub_smul_dslope Real.binEntropy (excited q) (after q (t*a))
+  rw [smul_eq_mul] at e
+  simp only [Function.comp_apply,gain_eq]
+  rw [div_mul_eq_mul_div,e]
+
+#print axioms unitary
+#print axioms born
+#print axioms binary
+#print axioms gain_eq
+#print axioms response
+#print axioms weak_gain
+
+/-- Each row specifies one linear coupling. Frequencies and directions
+are fixed before a probe k is chosen. -/
+structure ArrayData (d n : ℕ) where
+  ħ : ℝ
+  κ : ℝ
+  hp : 0 < ħ
+  kp : 0 < κ
+  ω : Fin n → ℝ
+  wp : ∀ i, 0 < ω i
+  row : Fin n → Fin d → ℝ
+
+namespace ArrayData
+
+variable {n : ℕ} (D : ArrayData d n)
+
+def base (i : Fin n) := rindlerBase (D.ω i) D.κ
+
+theorem valid (i : Fin n) : 0 < D.base i ∧ D.base i < 1 :=
+  rindlerBase_mem_Ioo _ _ (D.wp i) D.kp
+
+def temperature := D.ħ * D.κ / (2 * Real.pi)
+
+def entropyWeight (i : Fin n) := contrast (D.base i) * (-Real.log (D.base i))
+
+def energyWeight (i : Fin n) := D.ħ * D.ω i * contrast (D.base i)
+
+theorem thermal (i : Fin n) : D.energyWeight i = D.temperature * D.entropyWeight i := by
+  unfold energyWeight temperature entropyWeight base rindlerBase
+  rw [Real.log_exp]
+  have := D.kp
+  field_simp
+
+def form (w : Fin n → ℝ) : Matrix (Fin d) (Fin d) ℝ :=
+  ∑ i, w i • vecMulVec (D.row i) (D.row i)
+
+theorem symmetric (w : Fin n → ℝ) : (D.form w).IsSymm := by
+  unfold IsSymm
+  ext i j
+  simp [form,Matrix.sum_apply,vecMulVec,mul_comm]
+
+theorem quadratic (w : Fin n → ℝ) (k : Fin d → ℝ) :
+    k ⬝ᵥ (D.form w *ᵥ k) = ∑ i, w i * (D.row i ⬝ᵥ k)^2 := by
+  rw [form,Matrix.sum_mulVec,dotProduct_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,vecMulVec_mulVec]
+  have e : MulOpposite.op (D.row i ⬝ᵥ k) • D.row i = (D.row i ⬝ᵥ k) • D.row i := by
+    funext j
+    simp [mul_comm]
+  rw [e,dotProduct_smul,smul_eq_mul,dotProduct_comm k,pow_two]
+
+def entropySignal (k : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, gain (D.valid i).1 (t * (D.row i ⬝ᵥ k)) / t^2
+
+/-- Change in the mean excitation energy with level gap ħω,
+per squared probe strength. The rotation is externally driven. -/
+def energySignal (k : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, D.ħ * D.ω i *
+    ((after (D.base i) (t * (D.row i ⬝ᵥ k)) - excited (D.base i)) / t^2)
+
+theorem entropy_limit (k : Fin d → ℝ) :
+    Tendsto (D.entropySignal k) (𝓝[≠] 0) (𝓝 (k ⬝ᵥ (D.form D.entropyWeight *ᵥ k))) := by
+  rw [quadratic]
+  unfold entropySignal
+  apply tendsto_finsetSum
+  intro i _
+  rw [entropyWeight,mul_right_comm]
+  exact weak_gain (D.valid i).1 _
+
+theorem energy_limit (k : Fin d → ℝ) :
+    Tendsto (D.energySignal k) (𝓝[≠] 0) (𝓝 (k ⬝ᵥ (D.form D.energyWeight *ᵥ k))) := by
+  rw [quadratic]
+  unfold energySignal
+  apply tendsto_finsetSum
+  intro i _
+  rw [energyWeight,mul_assoc (D.ħ * D.ω i)]
+  exact (response _ _).const_mul _
+
+theorem first_law (k : Fin d → ℝ) :
+    k ⬝ᵥ (D.form D.energyWeight *ᵥ k) =
+      D.temperature * (k ⬝ᵥ (D.form D.entropyWeight *ᵥ k)) := by
+  rw [quadratic,quadratic,Finset.mul_sum]
+  simp only [thermal,mul_assoc]
+
+theorem positive_weight (i : Fin n) : 0 < D.entropyWeight i := by
+  obtain ⟨p,h⟩ := D.valid i
+  apply mul_pos _ (neg_pos.mpr (Real.log_neg p h))
+  unfold contrast excited
+  rw [sub_pos,← mul_div_assoc,div_lt_iff₀ (by positivity)]
+  linarith
+
+theorem visible (k : Fin d → ℝ) (i : Fin n) (hit : D.row i ⬝ᵥ k ≠ 0) :
+    0 < k ⬝ᵥ (D.form D.entropyWeight *ᵥ k) := by
+  rw [quadratic]
+  exact Finset.sum_pos' (fun j _ => mul_nonneg (D.positive_weight j).le (sq_nonneg _))
+    ⟨i,Finset.mem_univ _,mul_pos (D.positive_weight i) (sq_pos_of_ne_zero hit)⟩
+
+/-- A local response model. The two forms are interpreted as flux
+and entropy per unit squared drive. The conversions to stress and
+curvature use the supplied pencil weight and entropy density.
+No metric or spacetime evolution is constructed here. -/
+def localModel {η c : ℝ} (he : 0 < η) (hc : 0 < c) : HorizonThermo d where
+  T := (D.κ * c)⁻¹ • D.form D.energyWeight
+  R := (η * c)⁻¹ • D.form D.entropyWeight
+  T_symm := (D.symmetric _).smul _
+  R_symm := (D.symmetric _).smul _
+  η := η
+  η_pos := he
+  ħ := D.ħ
+  ħ_pos := D.hp
+  κ := D.κ
+  κ_pos := D.kp
+  c := c
+  c_pos := hc
+  deltaQ k := k ⬝ᵥ (D.form D.energyWeight *ᵥ k)
+  deltaA k := (k ⬝ᵥ (D.form D.entropyWeight *ᵥ k)) / η
+  TU := D.temperature
+  unruh_temp := rfl
+  heat_flux k _ := by
+    rw [Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,mul_inv_cancel_left₀
+      (mul_pos D.kp hc).ne']
+  raychaudhuri_area k _ := by
+    rw [Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul]
+    field_simp
+  clausius k _ := by
+    rw [first_law]
+    field_simp
+
+theorem shared_limit {T : ℝ} [Fact (0 < T)] {m : ℕ} (hm : 0 < m)
+    (L : Law T) (law : Represents m L) (k : Fin d → ℝ) :
+    Tendsto (fun t : ℝ => ∑ i,
+      let H := trial (D.valid i).1 (t * (D.row i ⬝ᵥ k))
+      (vonNeumannEntropy (Shared.state hm L law H 1) -
+        vonNeumannEntropy (Shared.state hm L law H 0)) / t^2)
+      (𝓝[≠] 0) (𝓝 (k ⬝ᵥ (D.form D.entropyWeight *ᵥ k))) := by
+  simp only [Shared.state_eq]
+  exact D.entropy_limit k
+
+theorem pointwise {η c : ℝ} (he : 0 < η) (hc : 0 < c) (hd : 3 ≤ d) :
+    let H := D.localModel he hc
+    ∃! f : ℝ, couplingConstant D.ħ η • H.T = H.R + f • minkowskiMatrix d :=
+  jacobson_pointwise hd (D.localModel he hc)
+
+/-- Negative flux cannot be represented by this choice of thermal
+inputs and linear drives, even if the coupling directions are free. -/
+theorem flux_nonneg (k : Fin d → ℝ) {y : ℝ}
+    (lim : Tendsto (D.energySignal k) (𝓝[≠] 0) (𝓝 y)) : 0 ≤ y := by
+  rw [tendsto_nhds_unique lim (D.energy_limit k),first_law,quadratic]
+  exact mul_nonneg (div_pos (mul_pos D.hp D.kp) (by positivity)).le
+    (Finset.sum_nonneg fun i _ => mul_nonneg (D.positive_weight i).le (sq_nonneg _))
+
+/-- On a separately supplied spacetime field, identify only temperature
+and the limiting excitation energy with the horizon temperature and flux.
+The remaining entropy-to-area test is equivalent to the field equation. -/
+theorem field_test {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (modes : M → ArrayData d n)
+    (temp : ∀ x, (modes x).temperature = (F.horizon x).TU)
+    (flux : ∀ x k, IsNull k → Tendsto ((modes x).energySignal k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x k, IsNull k → Tendsto ((modes x).entropySignal k)
+      (𝓝[≠] 0) (𝓝 (F.η * (F.horizon x).deltaA k))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  rw [← clausius_iff_einstein hd F]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun hk => ?_
+  have e := tendsto_nhds_unique (flux x k hk) ((modes x).energy_limit k)
+  rw [e,first_law,← temp,mul_assoc]
+  have pos : 0 < (modes x).temperature :=
+    div_pos (mul_pos (modes x).hp (modes x).kp) (by positivity)
+  rw [mul_right_inj' pos.ne']
+  exact ⟨fun h => tendsto_nhds_unique ((modes x).entropy_limit k) h,
+    fun h => h ▸ (modes x).entropy_limit k⟩
+
+#print axioms valid
+#print axioms thermal
+#print axioms symmetric
+#print axioms quadratic
+#print axioms entropy_limit
+#print axioms energy_limit
+#print axioms first_law
+#print axioms positive_weight
+#print axioms visible
+#print axioms shared_limit
+#print axioms pointwise
+#print axioms flux_nonneg
+#print axioms field_test
+
+end ArrayData
+
+end Response
+
 end
 end Unification.RegistrationCore.ThermalDigits
