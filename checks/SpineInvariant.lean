@@ -1193,6 +1193,104 @@ theorem shifted_mass (m : ℕ) (E : B → ℝ) (i j : B)
   rw [split,Real.exp_sub,Real.exp_nat_mul,Real.exp_log (by norm_num : (0:ℝ) < 2)]
   ring
 
+/-- The gap in the probability bound counts unused outputs above the
+bottom and failed inputs below the top, weighted by distance in levels. -/
+theorem potential_gap [DecidableEq B] (m : ℕ) (E f : B → ℝ) (W : ℝ)
+    (S : Finset (Fin (2^m) × B)) (g : Fin (2^m) × B → B)
+    (inj : Set.InjOn g S)
+    (step : ∀ x ∈ S, E (g x) = E x.2 + price center * m)
+    (rise : ∀ x ∈ S, f (g x) = f x.2 + 1) :
+    let q := gibbs center.bath E
+    let p := fun x : Fin (2^m) × B => q.prob x.2 / (2 : ℝ)^m
+    W - (∑ x ∈ S, p x) * (W+1) =
+      (∑ b ∈ (S.image g)ᶜ, q.prob b * f b) + ∑ x ∈ Sᶜ, p x * (W - f x.2) := by
+  intro q p
+  have total : ∑ x, p x * (W - f x.2) = ∑ b, q.prob b * (W - f b) := by
+    rw [Fintype.sum_prod_type]
+    simp only [p,div_mul_eq_mul_div,← Finset.sum_div,Finset.sum_const,
+      Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_pow,Nat.cast_ofNat]
+    exact mul_div_cancel_left₀ _ (by positivity : (2 : ℝ)^m ≠ 0)
+  have spent : (∑ x ∈ S, p x) * (W+1) =
+      (∑ b ∈ S.image g, q.prob b * f b) + ∑ x ∈ S, p x * (W - f x.2) := by
+    rw [Finset.sum_mul,Finset.sum_image inj,← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro x hx
+    have eq : q.prob (g x) = p x := shifted_mass m E _ _ (step x hx)
+    rw [eq,rise x hx]
+    ring
+  have all : (∑ b, q.prob b * f b) + ∑ x, p x * (W - f x.2) = W := by
+    rw [total]
+    simp_rw [mul_sub,Finset.sum_sub_distrib,← Finset.sum_mul,q.sum_eq_one]
+    ring
+  rw [← Finset.sum_add_sum_compl (S.image g),← Finset.sum_add_sum_compl S] at all
+  rw [spent]
+  linarith only [all]
+
+/-- Equality forces each populated level to carry a full copy of the
+word alphabet for every state one step below. -/
+theorem rigid_levels (m L : ℕ) (E f : B → ℝ)
+    (lo : ∀ b, 0 ≤ f b) (hi : ∀ b, f b ≤ L)
+    (S : Finset (Fin (2^m) × B)) (g : Fin (2^m) × B → B)
+    (inj : Set.InjOn g S)
+    (step : ∀ x ∈ S, E (g x) = E x.2 + price center * m)
+    (rise : ∀ x ∈ S, f (g x) = f x.2 + 1)
+    (sat : (∑ x ∈ S, (gibbs center.bath E).prob x.2 / (2 : ℝ)^m) = L / ((L:ℝ)+1)) :
+    (∀ b, ∃ j : ℕ, j ≤ L ∧ f b = j) ∧
+    (∀ j : ℕ, j < L →
+      (Finset.univ.filter fun b => f b = (j:ℝ)+1).card =
+        2^m * (Finset.univ.filter fun b => f b = j).card) := by
+  classical
+  let q := gibbs center.bath E
+  let p := fun x : Fin (2^m) × B => q.prob x.2 / (2 : ℝ)^m
+  have gap := potential_gap m E f L S g inj step rise
+  dsimp only at gap
+  rw [sat,div_mul_cancel₀ _ (by positivity),sub_self] at gap
+  have up : ∀ b ∈ (S.image g)ᶜ, 0 ≤ q.prob b * f b :=
+    fun b _ => mul_nonneg (q.nonneg b) (lo b)
+  have dn : ∀ x ∈ Sᶜ, 0 ≤ p x * (L - f x.2) :=
+    fun x _ => mul_nonneg (div_nonneg (q.nonneg _) (by positivity)) (sub_nonneg.mpr (hi _))
+  obtain ⟨u,d⟩ := (add_eq_zero_iff_of_nonneg (Finset.sum_nonneg up)
+    (Finset.sum_nonneg dn)).mp gap.symm
+  have prev (b) (h : 0 < f b) : ∃ x ∈ S, g x = b := by
+    apply Finset.mem_image.mp
+    by_contra hn
+    exact (mul_pos (FeedbackBound.gibbs_prob_pos center.bath E b) h).ne'
+      ((Finset.sum_eq_zero_iff_of_nonneg up).mp u b (Finset.mem_compl.mpr hn))
+  have next (x : Fin (2^m) × B) (h : f x.2 < L) : x ∈ S := by
+    by_contra hn
+    have pos : 0 < p x := div_pos (FeedbackBound.gibbs_prob_pos _ _ _) (by positivity)
+    exact (mul_pos pos (sub_pos.mpr h)).ne'
+      ((Finset.sum_eq_zero_iff_of_nonneg dn).mp d x (Finset.mem_compl.mpr hn))
+  constructor
+  · suffices ∀ n : ℕ, ∀ b, f b ≤ n → ∃ j : ℕ, j ≤ n ∧ f b = j from fun b => this L b (hi b)
+    intro n
+    induction n with
+    | zero =>
+      intro b h
+      exact ⟨0,le_rfl,le_antisymm h (by simpa using lo b)⟩
+    | succ n ih =>
+      intro b h
+      rcases (lo b).eq_or_lt with hz | hp
+      · exact ⟨0,Nat.zero_le _,by simpa using hz.symm⟩
+      obtain ⟨x,hx,rfl⟩ := prev b hp
+      rw [rise x hx,Nat.cast_succ] at h
+      obtain ⟨j,hj,he⟩ := ih x.2 (le_of_add_le_add_right h)
+      exact ⟨j+1,Nat.succ_le_succ hj,by rw [rise x hx,he,Nat.cast_succ]⟩
+  · intro j hj
+    let A := (Finset.univ : Finset (Fin (2^m))) ×ˢ (Finset.univ.filter fun b => f b = j)
+    have mem (x : Fin (2^m) × B) : x ∈ A ↔ f x.2 = j := by simp [A]
+    have good (x) (hx : x ∈ A) := next x (by rw [(mem x).mp hx]; exact_mod_cast hj)
+    rw [← Fintype.card_fin (2^m),← Finset.card_univ,← Finset.card_product]
+    symm
+    apply Finset.card_bij (fun x _ => g x)
+    · intro x hx
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,by rw [rise x (good x hx),(mem x).mp hx]⟩
+    · exact fun x hx y hy => inj (good x hx) (good y hy)
+    · intro b hb
+      have he := (Finset.mem_filter.mp hb).2
+      obtain ⟨x,hx,rfl⟩ := prev b (by rw [he]; positivity)
+      rw [rise x hx] at he
+      exact ⟨x,(mem x).mpr (add_right_cancel he),rfl⟩
 /-- A potential that increases by one on every successful bath transition
 bounds reset probability, regardless of spectral multiplicities. -/
 theorem potential_bound (m : ℕ) (E f : B → ℝ) (W : ℝ)
@@ -1203,33 +1301,36 @@ theorem potential_bound (m : ℕ) (E f : B → ℝ) (W : ℝ)
     (rise : ∀ x ∈ S, f (g x) = f x.2 + 1) :
     (∑ x ∈ S, (gibbs center.bath E).prob x.2 / (2 : ℝ)^m) * (W+1) ≤ W := by
   classical
-  let q := gibbs center.bath E
-  let p := fun x : Fin (2^m) × B => q.prob x.2 / (2 : ℝ)^m
-  have up : ∑ x ∈ S, q.prob (g x) * f (g x) ≤ ∑ b, q.prob b * f b := by
-    rw [← Finset.sum_image (f := fun b => q.prob b * f b) inj]
-    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
-      (fun b _ _ => mul_nonneg (q.nonneg b) (lo b))
-  have down : ∑ x ∈ S, p x * (W - f x.2) ≤ ∑ b, q.prob b * (W - f b) := by
-    refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S)
-      (fun x _ _ => mul_nonneg (div_nonneg (q.nonneg x.2) (by positivity))
-        (sub_nonneg.mpr (hi x.2)))) ?_
-    rw [Fintype.sum_prod_type]
-    simp only [p,div_mul_eq_mul_div,← Finset.sum_div,Finset.sum_const,
-      Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,Nat.cast_pow,Nat.cast_ofNat]
-    exact le_of_eq (mul_div_cancel_left₀ _ (by positivity : (2 : ℝ)^m ≠ 0))
-  rw [Finset.sum_mul]
-  refine le_trans (Finset.sum_le_sum (s:=S) (g:=fun x =>
-    q.prob (g x) * f (g x) + p x * (W - f x.2)) ?_) ?_
-  · intro x hx
-    have eq : q.prob (g x) = p x := shifted_mass m E _ _ (step x hx)
-    rw [eq,rise x hx]
-    change p x * _ ≤ _
-    exact le_of_eq (by ring)
-  · rw [Finset.sum_add_distrib]
-    refine (add_le_add up down).trans_eq ?_
-    simp_rw [mul_sub,Finset.sum_sub_distrib,← Finset.sum_mul,q.sum_eq_one]
-    ring
+  apply sub_nonneg.mp
+  rw [potential_gap m E f W S g inj step rise]
+  exact add_nonneg (Finset.sum_nonneg fun b _ => mul_nonneg (ProbDist.nonneg _ _) (lo b))
+    (Finset.sum_nonneg fun x _ => mul_nonneg (div_nonneg (ProbDist.nonneg _ _) (by positivity))
+      (sub_nonneg.mpr (hi x.2)))
 
+omit [Fintype B] [Nonempty B] in
+private theorem route_injection (E : B → ℝ)
+    (F : Equiv.Perm (State m × Bool × B))
+    (law : ∀ s, E (F s).2.2 + (if (F s).2.1 then price center * m else 0) =
+      E s.2.2 + (if s.2.1 then price center * m else 0))
+    (S : Finset (Fin (2^m) × B))
+    (ok : ∀ x ∈ S, ∃ b, F (routed e x.1 m,true,x.2) = (blank m,false,b)) :
+    ∃ g : Fin (2^m) × B → B, Set.InjOn g S ∧
+      ∀ x ∈ S, E (g x) = E x.2 + price center * m := by
+  let Q := price center * m
+  let g := fun x : Fin (2^m) × B => (F (routed e x.1 m,true,x.2)).2.2
+  have good (x) (hx : x ∈ S) : F (routed e x.1 m,true,x.2) = (blank m,false,g x) := by
+    obtain ⟨b,h⟩ := ok x hx
+    simp [g,h]
+  have step (x) (hx : x ∈ S) : E (g x) = E x.2 + Q := by
+    have h := law (routed e x.1 m,true,x.2)
+    simpa [good x hx] using h
+  refine ⟨g,?_,step⟩
+  · intro x hx y hy eq
+    have h := F.injective ((good x hx).trans ((congrArg (fun b => (blank m,false,b)) eq).trans
+      (good y hy).symm))
+    refine Prod.ext ?_ (congrArg (fun s => s.2.2) h)
+    exact (recover e x.1).2.symm.trans ((congrArg (fun s => e.symm s.1.2.2) h).trans
+      (recover e y.1).2)
 
 /-- The gate can touch the routed state, a charged work bit and an arbitrary
 finite bath. Successful attempts clear every logical slot and the work bit.
@@ -1246,32 +1347,59 @@ theorem spectrum_bound (E : B → ℝ) (L : ℕ)
   let Q := price center * m
   have pos : 0 < Q := mul_pos (price_pos center) (Nat.cast_pos.mpr (NeZero.pos _))
   let f := fun b => (⌊(E b - E a) / Q⌋₊ : ℝ)
-  let g := fun x : Fin (2^m) × B => (F (routed e x.1 m,true,x.2)).2.2
-  have good (x) (hx : x ∈ S) : F (routed e x.1 m,true,x.2) = (blank m,false,g x) := by
-    obtain ⟨b,h⟩ := ok x hx
-    simp [g,h]
-  have step (x) (hx : x ∈ S) : E (g x) = E x.2 + Q := by
-    have h := law (routed e x.1 m,true,x.2)
-    simpa [good x hx] using h
+  obtain ⟨g,inj,step⟩ := route_injection e E F law S ok
   apply (le_div_iff₀ (by positivity : 0 < (L:ℝ)+1)).mpr
-  refine potential_bound m E f L (fun _ => Nat.cast_nonneg _) ?_ S g ?_ step ?_
+  refine potential_bound m E f L (fun _ => Nat.cast_nonneg _) ?_ S g inj step ?_
   · intro b
     apply Nat.cast_le.mpr
     apply Nat.le_of_lt_succ
     rw [Nat.floor_lt (div_nonneg (sub_nonneg.mpr (low b (Finset.mem_univ _))) pos.le),
       Nat.cast_succ,div_lt_iff₀ pos]
     exact span b a
-  · intro x hx y hy eq
-    have h := F.injective ((good x hx).trans ((congrArg (fun b => (blank m,false,b)) eq).trans
-      (good y hy).symm))
-    refine Prod.ext ?_ (congrArg (fun s => s.2.2) h)
-    exact (recover e x.1).2.symm.trans ((congrArg (fun s => e.symm s.1.2.2) h).trans
-      (recover e y.1).2)
   · intro x hx
     unfold f
     rw [step x hx,add_sub_right_comm,add_div,div_self pos.ne',
       Nat.floor_add_one (div_nonneg (sub_nonneg.mpr (low _ (Finset.mem_univ _))) pos.le),
       Nat.cast_add,Nat.cast_one]
+
+/-- At the smallest span LQ supporting L/(L+1), the energy levels
+and the ratio of adjacent multiplicities are forced. -/
+theorem rigid_spectrum (E : B → ℝ) (L : ℕ)
+    (span : ∀ i j, E i - E j ≤ L * (price center * m))
+    (F : Equiv.Perm (State m × Bool × B))
+    (law : ∀ s, E (F s).2.2 + (if (F s).2.1 then price center * m else 0) =
+      E s.2.2 + (if s.2.1 then price center * m else 0))
+    (S : Finset (Fin (2^m) × B))
+    (ok : ∀ x ∈ S, ∃ b, F (routed e x.1 m,true,x.2) = (blank m,false,b))
+    (sat : (∑ x ∈ S, (gibbs center.bath E).prob x.2 / (2 : ℝ)^m) = L / ((L:ℝ)+1)) :
+    ∃ a : B, (∀ b, ∃ j : ℕ, j ≤ L ∧ E b = E a + j * (price center * m)) ∧
+      ∀ j : ℕ, j < L →
+        (Finset.univ.filter fun b => E b = E a + ((j:ℝ)+1) * (price center * m)).card =
+          2^m * (Finset.univ.filter fun b => E b = E a + j * (price center * m)).card := by
+  obtain ⟨a,_,low⟩ := Finset.exists_min_image Finset.univ E Finset.univ_nonempty
+  let Q := price center * m
+  have pos : 0 < Q := mul_pos (price_pos center) (Nat.cast_pos.mpr (NeZero.pos _))
+  let f := fun b => (E b - E a) / Q
+  obtain ⟨g,inj,step⟩ := route_injection e E F law S ok
+  have rise (x) (hx : x ∈ S) : f (g x) = f x.2 + 1 := by
+    unfold f
+    rw [step x hx,add_sub_right_comm,add_div,div_self pos.ne']
+  obtain ⟨grid,count⟩ := rigid_levels m L E f
+    (fun b => div_nonneg (sub_nonneg.mpr (low b (Finset.mem_univ _))) pos.le)
+    (fun b => (div_le_iff₀ pos).mpr (span b a)) S g inj step rise sat
+  have eq (b : B) (r : ℝ) : E b = E a + r * (price center * m) ↔ f b = r := by
+    unfold f
+    rw [div_eq_iff pos.ne',sub_eq_iff_eq_add',show Q = price center * m from rfl]
+  refine ⟨a,?_,?_⟩
+  · intro b
+    obtain ⟨j,hj,h⟩ := grid b
+    exact ⟨j,hj,(eq b j).mpr h⟩
+  · intro j hj
+    simpa only [eq] using count j hj
+
+#print axioms potential_gap
+#print axioms rigid_levels
+#print axioms rigid_spectrum
 
 /-- At the minimum horizon a certified success rate above L/(L+1)
 requires at least L+1 flux quanta of energy range, even with arbitrary
