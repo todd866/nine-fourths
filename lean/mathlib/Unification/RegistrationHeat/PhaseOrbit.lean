@@ -332,6 +332,164 @@ theorem observe_eq (ρ : DensityMatrix ι) (U : ℕ → Matrix ι ι ℂ)
 
 #print axioms observe_eq
 
+namespace MissedTick
+
+open Filter Topology
+
+/-- A fresh binary control advances all modes together with probability p.
+Only the ensemble mean is retained. -/
+def step (p : ℝ) (w : ι → ℂ) (M : Matrix ι ι ℂ) :=
+  (1 - (p : ℂ)) • M + (p : ℂ) • unitaryConj (turn w 1) M
+
+def factor (p : ℝ) (z : ℂ) := 1 - (p : ℂ) + (p : ℂ) * z
+
+theorem entry (p : ℝ) (w : ι → ℂ) (M : Matrix ι ι ℂ) (i j : ι) (n : ℕ) :
+    (step p w)^[n] M i j = factor p (w i * conj (w j)) ^ n * M i j := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',step,Matrix.add_apply,Matrix.smul_apply,Matrix.smul_apply,
+      smul_eq_mul,smul_eq_mul,tick_entry,ih,pow_succ]
+    unfold factor
+    ring
+
+def weight (p : ℝ) (b : Bool) := if b then p else 1 - p
+
+def tape (n : ℕ) {p : ℝ} (hp : 0 ≤ p) (hq : p ≤ 1) : ProbDist (Fin n → Bool) where
+  prob x := ∏ t, weight p (x t)
+  nonneg x := Finset.prod_nonneg fun t _ => by
+    unfold weight
+    split
+    · exact hp
+    · exact sub_nonneg.mpr hq
+  sum_eq_one := by
+    rw [← Fintype.prod_sum (fun (_ : Fin n) (b : Bool) => weight p b)]
+    simp [weight]
+
+def ticks {n : ℕ} (x : Fin n → Bool) := ∑ t, (x t).toNat
+
+/-- Each complete tape selects one reversible turn. Forgetting the tape
+gives exactly the iterated channel, even at finite depth. -/
+theorem paths {p : ℝ} (hp : 0 ≤ p) (hq : p ≤ 1) (w : ι → ℂ) (M : Matrix ι ι ℂ) (n : ℕ) :
+    (step p w)^[n] M = ∑ x : Fin n → Bool,
+      ((tape n hp hq).prob x : ℂ) • unitaryConj (turn w (ticks x)) M := by
+  ext i j
+  let z := w i * conj (w j)
+  have f : factor p z ^ n = ∑ x : Fin n → Bool,
+      ((tape n hp hq).prob x : ℂ) * z ^ ticks x := by
+    have e := Fintype.prod_sum (fun (_ : Fin n) (b : Bool) =>
+      (weight p b : ℂ) * z ^ b.toNat)
+    simp only [Finset.prod_mul_distrib,Finset.prod_pow_eq_pow_sum] at e
+    simpa [tape,ticks,Fintype.sum_bool,weight,factor,add_comm] using e
+  rw [entry,Matrix.sum_apply,show w i * conj (w j) = z from rfl,f,Finset.sum_mul]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [Matrix.smul_apply,smul_eq_mul,unitaryConj,turn,diagonal_conjTranspose,mul_diagonal,
+    diagonal_mul]
+  simp [z,mul_pow,mul_assoc,mul_comm,mul_left_comm]
+
+#print axioms paths
+
+theorem gap (p : ℝ) (z : ℂ) (hz : ‖z‖ = 1) :
+    ‖factor p z‖ ^ 2 = 1 - p * (1 - p) * ‖z - 1‖ ^ 2 := by
+  have a : z.re * z.re + z.im * z.im = 1 := by
+    rw [← Complex.normSq_apply,← Complex.sq_norm,hz,one_pow]
+  simp [factor,Complex.sq_norm,Complex.normSq_apply]
+  linear_combination p * a
+
+theorem decay {p : ℝ} (hp : 0 < p) (hq : p < 1) (z : ℂ) (hz : ‖z‖ = 1)
+    (ne : z ≠ 1) : ‖factor p z‖ < 1 := by
+  have h := mul_pos (mul_pos hp (sub_pos.mpr hq)) (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr
+    (sub_ne_zero.mpr ne)))
+  nlinarith [gap p z hz]
+
+omit [Fintype ι] in
+theorem multiplier {p : ℝ} (hp : 0 < p) (hq : p < 1) (w : ι → ℂ)
+    (unit : ∀ i, ‖w i‖ = 1) (i j : ι) :
+    Tendsto (fun n : ℕ => factor p (w i * conj (w j)) ^ n) atTop
+      (𝓝 (if sector w i = sector w j then (1 : ℂ) else 0)) := by
+  have e := (resonance w unit i j).trans (sector_eq w i j)
+  split
+  · next h => simp [e.mpr h,factor]
+  · next h =>
+      exact tendsto_pow_atTop_nhds_zero_of_norm_lt_one
+        (decay hp hq _ (by simp [unit]) (mt e.mp h))
+
+def run (ρ : Matrix ι ι ℂ) (U : ℕ → Matrix ι ι ℂ) (w : ℕ → ι → ℂ)
+    (p : ℕ → ℝ) (n : ℕ) : ℕ → Matrix ι ι ℂ
+  | 0 => ρ
+  | k+1 => (step (p k) (w k))^[n] (unitaryConj (U k) (run ρ U w p n k))
+
+/-- Each observation has its own bias and spectrum. The limit is taken
+at fixed history depth with n independent trials per observation. -/
+theorem history_limit (ρ : DensityMatrix ι) (U : ℕ → Matrix ι ι ℂ)
+    (mix : ∀ k, (U k)ᴴ * U k = 1) (w : ℕ → ι → ℂ) (unit : ∀ k i, ‖w k i‖ = 1)
+    (p : ℕ → ℝ) (hp : ∀ k, 0 < p k) (hq : ∀ k, p k < 1) (k : ℕ) (i j : ι) :
+    Tendsto (fun n => run ρ.mat U w p n k i j) atTop
+      (𝓝 (((history ρ U mix w).state k).mat i j)) := by
+  induction k generalizing i j with
+  | zero => exact tendsto_const_nhds
+  | succ k ih =>
+    have h : Tendsto (fun n => unitaryConj (U k) (run ρ.mat U w p n k) i j) atTop
+        (𝓝 (unitaryConj (U k) ((history ρ U mix w).state k).mat i j)) := by
+      simp only [unitaryConj,Matrix.mul_apply]
+      apply tendsto_finsetSum
+      intro a _
+      apply Tendsto.mul_const
+      apply tendsto_finsetSum
+      intro b _
+      exact (ih b a).const_mul _
+    simp only [run,entry]
+    change Tendsto _ _ (𝓝 (pinch (sector (w k))
+      (unitaryConj (U k) ((history ρ U mix w).state k).mat) i j))
+    simpa only [pinch_apply,ite_mul,one_mul,zero_mul] using
+      (multiplier (hp k) (hq k) (w k) (unit k) i j).mul h
+
+/-- Applies to a supplied quantum stretch whenever its sector labels
+agree with the equality classes of the actual phase increments. -/
+theorem compatible (H : QuantumHistory ι β) (w : ℕ → ι → ℂ)
+    (unit : ∀ k i, ‖w k i‖ = 1)
+    (classes : ∀ k i j, w k i = w k j ↔ H.blk k i = H.blk k j)
+    (p : ℕ → ℝ) (hp : ∀ k, 0 < p k) (hq : ∀ k, p k < 1) (k : ℕ) (i j : ι) :
+    Tendsto (fun n => run H.ρ₀.mat H.U w p n k i j) atTop
+      (𝓝 ((H.state k).mat i j)) := by
+  have eq (a : ℕ) : ((history H.ρ₀ H.U H.unitary w).state a).mat = (H.state a).mat := by
+    induction a with
+    | zero => rfl
+    | succ a ih =>
+      change pinch (sector (w a)) (unitaryConj (H.U a)
+        ((history H.ρ₀ H.U H.unitary w).state a).mat) =
+        pinch (H.blk a) (unitaryConj (H.U a) (H.state a).mat)
+      rw [ih]
+      ext b c
+      simp only [pinch_apply,← sector_eq,classes]
+  rw [← eq]
+  exact history_limit H.ρ₀ H.U H.unitary w unit p hp hq k i j
+
+/-- Reusing one fair control for all trials can retain a coherence
+that fresh fair controls remove. The phase difference is half a turn. -/
+theorem reused (n : ℕ) :
+    let w : Bool → ℂ := fun b => if b then -1 else 1
+    let M : Matrix Bool Bool ℂ := Matrix.of fun _ _ => 1 / 2
+    (step (1/2) w)^[2*n+2] M true false = 0 ∧
+    step (1/2) (fun b => w b ^ (2*n+2)) M true false = 1/2 := by
+  intro w M
+  constructor
+  · rw [entry]
+    norm_num [factor,w,pow_add]
+  · rw [step,Matrix.add_apply,Matrix.smul_apply,Matrix.smul_apply,smul_eq_mul,smul_eq_mul,
+      tick_entry]
+    norm_num [w,M,pow_add,pow_mul]
+
+#print axioms compatible
+#print axioms reused
+#print axioms entry
+#print axioms gap
+#print axioms decay
+#print axioms multiplier
+#print axioms history_limit
+
+end MissedTick
+
 def orbit (H : QuantumHistory ι β) (n : ℕ) :=
   evolve H.ρ₀.mat H.U (fun k i => frequency (H.blk k i)) (Fintype.card β + 1) n
 
