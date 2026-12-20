@@ -3339,24 +3339,128 @@ theorem adaptive_display (hm : m ≤ n)
         ∃ T : Word P × ℝ → ℕ, Measurable T ∧
           (∫⁻ i, ((T i + 2 : ℕ) : ℝ≥0∞) ∂source P) ∈
             Set.Icc (ENNReal.ofReal 3) (ENNReal.ofReal (15/4)) ∧
+          let write := fun i => (repack P).marginalStep
+            (readout ‖y i (T i + 1)‖, (0 : Word P))
+          (∀ w : Word P, (source P {i | (write i).2 = w}).toReal = (repack P).pA.prob w) ∧
           ∀ᵐ i ∂source P, fires a ε (fun s => ‖y i s‖) (T i) ∧
             (∀ s < T i, ¬ fires a ε (fun j => ‖y i j‖) s) ∧
             Deadline i.2 (T i) ∧
-            let u := ((repack P).marginalStep (readout ‖y i (T i + 1)‖, (0 : Word P))).2
-            u = i.1 ∧ (m : ℝ) / n ≤ ν.real {z | ∀ t : ℕ, 1 ≤ t → t ≤ n →
-              display (G^[t] ((u,seed),z)).1.2 = some i.1} := by
+            write i = (i.1,i.1) ∧ (m : ℝ) / n ≤ ν.real {z | ∀ t : ℕ, 1 ≤ t → t ≤ n →
+              display (G^[t] (((write i).2,seed),z)).1.2 = some i.1} := by
   obtain ⟨seed,display,G,start,fix,inv,good⟩ := (retained_iff ν P hm).mpr div
   obtain ⟨a,ε,b,v,readout,he,cv,works⟩ := adaptive_mean P
   refine ⟨seed,display,G,a,ε,b,v,readout,start,fix,inv,he,cv,?_⟩
   intro y meas noise
   obtain ⟨T,mt,ok,mean⟩ := works y meas noise
   refine ⟨T,mt,mean,?_⟩
+  intro write
+  constructor
+  · intro w
+    have eq : {i | (write i).2 = w} =ᵐ[source P] {i | i.1 = w} := by
+      filter_upwards [ok] with i hi
+      have hw : write i = (i.1,i.1) := hi.2.2.2
+      rw [hw]
+      rfl
+    rw [measure_congr eq]
+    exact word_law P w
   filter_upwards [ok] with i hi
   refine ⟨hi.1,hi.2.1,hi.2.2.1,?_⟩
-  rw [hi.2.2.2]
+  rw [show write i = (i.1,i.1) from hi.2.2.2]
   exact ⟨rfl,good i.1⟩
 
 #print axioms adaptive_display
+
+open RegistrationCore
+
+omit [SFinite ν] [Fintype B] in
+def bathLaw : ProbDist Y where
+  prob y := ν.real {y}
+  nonneg _ := measureReal_nonneg
+  sum_eq_one := by rw [sum_measureReal_singleton,Finset.coe_univ,probReal_univ]
+
+variable [DecidableEq B] [DecidableEq C] [DecidableEq Y]
+
+omit [SFinite ν] [MeasurableSpace B] [MeasurableSingletonClass B] in
+/-- Restore the control and visible register to blank and return the
+finite bath to its original law, independent of the retained reading.
+The thermodynamic process uses the horizon bath as an external reservoir.
+The source and initial finite bath are sampled independently. -/
+theorem recovery_budget (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
+    (t : ℕ) (read : Word P → C) (Q : ℝ) :
+    let q : ProbDist (Word P) := (repack P).pA
+    let record := pushDist read q
+    let start := pushDist (fun x : Word P × Y =>
+      (read x.1,G^[t] ((x.1,seed),x.2))) (q.prod (bathLaw ν))
+    let finish := record.prod ((ProbDist.pointMass ((0 : Word P),seed)).prod (bathLaw ν))
+    (∃ proc : ThermodynamicProcess (Ω := C × (Word P × B) × Y) P.horMeasurer.bath,
+      proc.initial = start ∧ proc.final = finish ∧ proc.heat ≤ Q) ↔
+      (repack P).stepRun.totalHeat - P.horMeasurer.bath.kT * shannonEntropy record ≤ Q := by
+  intro q record start finish
+  have inj : Function.Injective (fun x : Word P × Y =>
+      (read x.1,G^[t] ((x.1,seed),x.2))) := by
+    intro x y h
+    have eq := (G.injective.iterate t) (congrArg Prod.snd h)
+    exact congrArg (fun z : (Word P × B) × Y => (z.1.1,z.2)) eq
+  have run : shannonEntropy start = shannonEntropy (q.prod (bathLaw ν)) :=
+    (shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn
+  have hq : shannonEntropy q = P.flowChannels * Real.log 2 := by
+    change shannonEntropy (ProbDist.uniform : ProbDist (Fin (2 ^ P.flowChannels))) = _
+    rw [shannonEntropy_uniform_fin, Nat.cast_pow, Nat.cast_ofNat, Real.log_pow]
+  have cost : P.horMeasurer.bath.kT * (shannonEntropy start - shannonEntropy finish) =
+      (repack P).stepRun.totalHeat - P.horMeasurer.bath.kT * shannonEntropy record := by
+    rw [run,shannonEntropy_prod,hq,show (repack P).stepRun.totalHeat =
+      price P.horMeasurer * P.flowChannels from cycle_price _ _,price]
+    unfold finish
+    rw [shannonEntropy_prod,shannonEntropy_prod,shannonEntropy_pointMass]
+    ring
+  rw [← cost]
+  constructor
+  · rintro ⟨proc,h₁,h₂,paid⟩
+    rw [← h₁,← h₂]
+    exact (heat_ge_of_second_law proc).trans paid
+  · intro paid
+    exact ⟨⟨_,_,_,second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩,rfl,rfl,paid⟩
+
+#print axioms recovery_budget
+
+omit [SFinite ν] [Fintype C] [DecidableEq B] [DecidableEq C] [DecidableEq Y] in
+/-- Returning each bath seed exactly by reversible operations requires
+enough side information to distinguish every word. With that information,
+first undo the display and then clear the known control by a swap. -/
+theorem reversible_recovery_iff (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
+    (inv : MeasurePreserving G (Measure.count.prod ν) (Measure.count.prod ν))
+    (t : ℕ) (read : Word P → C) :
+    (∃ R : C → Equiv.Perm ((Word P × B) × Y),
+      (∀ c, MeasurePreserving (R c) (Measure.count.prod ν) (Measure.count.prod ν)) ∧
+      ∀ w y, R (read w) (G^[t] ((w,seed),y)) = (((0 : Word P),seed),y)) ↔
+      Function.Injective read := by
+  classical
+  constructor
+  · rintro ⟨R,_,ok⟩ u v eq
+    obtain ⟨y,_⟩ := (Filter.Eventually.of_forall (f := ae ν) (fun _ => trivial)).exists
+    have hu := ok u y
+    rw [eq] at hu
+    have h := (G.injective.iterate t) ((R _).injective (hu.trans (ok v y).symm))
+    exact congrArg (fun z : (Word P × B) × Y => z.1.1) h
+  · intro inj
+    let U := (G ^ t).symm
+    let swap := fun c => Equiv.swap (Function.invFun read c,seed) ((0 : Word P),seed)
+    refine ⟨fun c => U.trans ((swap c).prodCongr (Equiv.refl Y)),?_,?_⟩
+    · have h : MeasurePreserving (G ^ t) (Measure.count.prod ν) (Measure.count.prod ν) := by
+        rw [Equiv.Perm.coe_pow]
+        exact inv.iterate t
+      have back : MeasurePreserving U (Measure.count.prod ν) (Measure.count.prod ν) := by
+        apply preserves_atoms
+        intro x
+        have eq := atom_preserved ν _ h (U x)
+        rw [show (G ^ t) (U x) = x from (G ^ t).apply_symm_apply x] at eq
+        exact eq.symm
+      exact fun c => ((perm_count (swap c)).prod (MeasurePreserving.id ν)).comp back
+    intro w y
+    rw [← Equiv.Perm.coe_pow]
+    simp [U,swap,Function.leftInverse_invFun inj w]
+
+#print axioms reversible_recovery_iff
 end WeightedBath
 
 end Recurrence
