@@ -7080,6 +7080,162 @@ theorem full_support_scan (bath : ThermalBath) (b c : Fin n) (d e : ℕ)
 
 end Replay
 
+section Deadline
+
+theorem scan_member (b i : Fin n) (d : ℕ) :
+    i ∈ exposed (scanAxes b d) ↔ ∃ k < d, i = b + (k : Fin n) := by
+  rw [mem_exposed]
+  constructor
+  · rintro ⟨t,h⟩
+    refine ⟨t.val,t.isLt,?_⟩
+    by_contra ne
+    simp [scanAxes,staggered,ne] at h
+  · rintro ⟨k,hk,rfl⟩
+    exact ⟨⟨k,hk⟩,by simp [scanAxes,staggered]⟩
+
+theorem scan_join (b : Fin n) (d e : ℕ) :
+    exposed (scanAxes b d) ∪ exposed (scanAxes (b + (d : Fin n)) e) =
+      exposed (scanAxes b (d+e)) := by
+  ext i
+  rw [Finset.mem_union,scan_member,scan_member,scan_member]
+  constructor
+  · rintro (⟨k,hk,h⟩ | ⟨k,hk,h⟩)
+    · exact ⟨k,by omega,h⟩
+    · exact ⟨d+k,by omega,by rw [Nat.cast_add,← add_assoc,h]⟩
+  · rintro ⟨k,hk,rfl⟩
+    by_cases h : k < d
+    · exact Or.inl ⟨k,h,rfl⟩
+    · refine Or.inr ⟨k-d,by omega,?_⟩
+      rw [add_assoc,← Nat.cast_add,Nat.add_sub_of_le (le_of_not_gt h)]
+
+/-- A scan of d samples ends and the detector immediately gets e more
+samples before it must clear the first label. -/
+def DeadlineReset (bath : ThermalBath) (b : Fin n) (d e : ℕ) (ε Q : ℝ) :=
+  ClearGiven bath ProbDist.uniform (scalarLabel (scanAxes b d) ε)
+    (scalarLabel (scanAxes (b + (d : Fin n)) e) ε) (fun _ => false) Q
+
+theorem deadline_price (bath : ThermalBath) (b : Fin n) (d e : ℕ)
+    (he : 0 ≤ ε) (small : ε < 1) (Q : ℝ) :
+    DeadlineReset bath b d e ε Q ↔
+      bath.kT * Real.log 2 * (min d (n-e) : ℕ) ≤ Q := by
+  rw [DeadlineReset,revisit_cost _ _ _ _ _ he small]
+  have size := Finset.card_union_of_disjoint
+    (Finset.sdiff_disjoint (t := exposed (scanAxes b d))
+      (s := exposed (scanAxes (b + (d : Fin n)) e)))
+  rw [Finset.sdiff_union_self_eq_union,scan_join,scan_card,scan_card] at size
+  have eq : (exposed (scanAxes b d) \ exposed (scanAxes (b + (d : Fin n)) e)).card =
+      min d (n-e) := by omega
+  rw [eq]
+
+/-- Count only distinctions lost at resets. The index labels successive
+trials, each with a uniform source and only its own return scan available. -/
+def losses (n : ℕ) (d e : ℕ → ℕ) (k : ℕ) :=
+  ∑ j ∈ Finset.range k, min (d j) (n - e j)
+
+def lossClock (n : ℕ) (d e : ℕ → ℕ) : TickCount ℕ where
+  count k := losses n d e k
+  mono := by
+    intro i j h
+    exact Nat.cast_le.mpr (Finset.sum_le_sum_of_subset (Finset.range_mono h))
+
+def Funded (bath : ThermalBath) (b : Fin n) (d e : ℕ → ℕ) (ε : ℝ) (E : ℕ → ℝ) :=
+  (∀ k, 0 ≤ E k) ∧ ∀ k, DeadlineReset bath b (d k) (e k) ε (E k - E (k+1))
+
+
+variable {bath : ThermalBath} {b : Fin n} {d e : ℕ → ℕ} {E : ℕ → ℝ}
+
+theorem loss_budget (he : 0 ≤ ε) (small : ε < 1) (h : Funded bath b d e ε E) (k : ℕ) :
+    bath.kT * Real.log 2 * ((lossClock n d e).count k - (lossClock n d e).count 0) ≤
+      E 0 - E k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have step := (deadline_price bath b (d k) (e k) he small _).mp (h.2 k)
+    have inc : (lossClock n d e).count (k+1) =
+        (lossClock n d e).count k + (min (d k) (n - e k) : ℕ) := by
+      simp [lossClock,losses,Finset.sum_range_succ]
+    rw [inc]
+    linarith
+
+theorem scan_clocks (he : 0 ≤ ε) (small : ε < 1) (h : Funded bath b d e ε E)
+    {A : TickCount ℕ} (inside : A.Unending) :
+    (lossClock n d e).Ends ∧ ¬ A.SharedClock (lossClock n d e) ∧
+      ∃ M : ℝ, ∀ K : ℝ, ∃ k, 0 ≤ k ∧ K ≤ A.elapsed 0 k ∧
+        (lossClock n d e).elapsed 0 k ≤ M :=
+  two_clocks inside (mul_pos bath.kT_pos (Real.log_pos one_lt_two)) h.1 0 (loss_budget he small h)
+
+theorem reserve_iff (bath : ThermalBath) (b : Fin n) (d e : ℕ → ℕ)
+    (he : 0 ≤ ε) (small : ε < 1) :
+    (∃ E, Funded bath b d e ε E) ↔ ∃ K, ∀ k ≥ K, d k = 0 ∨ n ≤ e k := by
+  let price := bath.kT * Real.log 2
+  have pos : 0 < price := mul_pos bath.kT_pos (Real.log_pos one_lt_two)
+  constructor
+  · rintro ⟨E,h⟩
+    obtain ⟨N,hn⟩ := exists_nat_gt (E 0 / price)
+    have bd : BddAbove (Set.range (losses n d e)) := by
+      refine ⟨N,?_⟩
+      rintro _ ⟨k,rfl⟩
+      have pay := loss_budget he small h k
+      have bound : price * (losses n d e k : ℝ) ≤ E 0 := by
+        simp only [lossClock,losses,Finset.range_zero,Finset.sum_empty,Nat.cast_zero,sub_zero] at pay
+        exact pay.trans (sub_le_self _ (h.1 k))
+      exact_mod_cast ((le_div_iff₀' pos).mpr bound).trans hn.le
+    obtain ⟨K,hK⟩ := Nat.sSup_mem (Set.range_nonempty _) bd
+    refine ⟨K,?_⟩
+    intro k hk
+    have le : losses n d e (k+1) ≤ losses n d e K := by
+      rw [hK]
+      exact le_csSup bd ⟨_,rfl⟩
+    have mono : losses n d e K ≤ losses n d e k :=
+      Finset.sum_le_sum_of_subset (Finset.range_mono hk)
+    unfold losses at le mono
+    rw [Finset.sum_range_succ] at le
+    omega
+  · rintro ⟨K,hK⟩
+    let cost := fun j => price * (min (d j) (n - e j) : ℕ)
+    let E := fun k => ∑ j ∈ Finset.Ico k K, cost j
+    refine ⟨E,fun k => Finset.sum_nonneg fun j _ => mul_nonneg pos.le (Nat.cast_nonneg _),?_⟩
+    intro k
+    rw [deadline_price _ _ _ _ he small]
+    by_cases hk : k < K
+    · have eq : E k = cost k + E (k+1) := Finset.sum_eq_sum_Ico_succ_bot hk cost
+      rw [eq,add_sub_cancel_right]
+    · have zero : min (d k) (n-e k) = 0 := by have := hK k (by omega); omega
+      simp [E,zero,Finset.Ico_eq_empty_of_le (le_of_not_gt hk),
+        Finset.Ico_eq_empty_of_le (show K ≤ k+1 by omega)]
+
+/-- With replenishment and a remaining reserve, a missed return on
+every active trial forces cumulative input to grow at least linearly. -/
+theorem deadline_supply (he : 0 ≤ ε) (small : ε < 1) (input : ℕ → ℝ)
+    (safe : ∀ k, 0 ≤ E k) (active : ∀ k, 0 < d k) (early : ∀ k, e k < n)
+    (pay : ∀ k, DeadlineReset bath b (d k) (e k) ε (E k + input k - E (k+1))) (k : ℕ) :
+    bath.kT * Real.log 2 * k ≤ E 0 + ∑ j ∈ Finset.range k, input j := by
+  have bound (j : ℕ) : bath.kT * Real.log 2 ≤ E j + input j - E (j+1) := by
+    have le : (1 : ℝ) ≤ (min (d j) (n - e j) : ℕ) := by
+      exact_mod_cast (show 1 ≤ min (d j) (n - e j) by
+        have := active j
+        have := early j
+        omega)
+    exact (le_mul_of_one_le_right (mul_pos bath.kT_pos (Real.log_pos one_lt_two)).le le).trans
+      ((deadline_price _ _ _ _ he small _).mp (pay j))
+  suffices h : bath.kT * Real.log 2 * k + E k ≤ E 0 + ∑ j ∈ Finset.range k, input j by
+    exact (le_add_of_nonneg_right (safe k)).trans h
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.cast_succ,Finset.sum_range_succ]
+    linarith [bound k]
+
+#print axioms scan_member
+#print axioms scan_join
+#print axioms deadline_price
+#print axioms loss_budget
+#print axioms scan_clocks
+#print axioms reserve_iff
+#print axioms deadline_supply
+
+end Deadline
+
 end Revisit
 
 end Circulation
