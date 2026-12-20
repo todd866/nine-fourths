@@ -1,3 +1,5 @@
+import Mathlib.Probability.ProductMeasure
+import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Unification.RegistrationHeat.ThermalDigits
@@ -1920,6 +1922,254 @@ theorem signed_pair {κ d : ℝ} (hk : 0 < κ) (ha : 0 < a) (hd : 0 < d) :
 #print axioms signed_pair
 
 end Evidence
+
+namespace Persistence
+
+open Evidence MeasureTheory Filter Topology
+
+variable {q a : ℝ} (hq : 0 < q)
+
+def overlap (q : ℝ) := 2 * (Real.sqrt q / (1+q))
+
+include hq in
+theorem contracts (cold : q < 1) : overlap q < 1 := by
+  have e := Real.sq_sqrt hq.le
+  have ne : Real.sqrt q ≠ 1 := by intro z; rw [z] at e; linarith
+  rw [overlap,← mul_div_assoc,div_lt_one (by positivity)]
+  nlinarith [sq_pos_of_ne_zero (sub_ne_zero.mpr ne)]
+
+/-- The two likelihoods have constant geometric mean at fixed length. -/
+theorem product (rs : List (Fin 2)) :
+    likelihood hq 0 rs * likelihood hq 1 rs =
+      ((Real.sqrt q / (1+q)) ^ rs.length)^2 := by
+  induction rs with
+  | nil => simp [likelihood]
+  | cons r rs ih =>
+    simp only [likelihood,List.map_cons,List.prod_cons,List.length_cons] at *
+    rw [mul_mul_mul_comm,ih,pow_succ _ rs.length,mul_pow _ _ 2,div_pow _ _ 2,Real.sq_sqrt hq.le]
+    rw [mul_comm _ (q / (1 + q)^2)]
+    congr 1
+    fin_cases r <;> simp [Bank.bit,sectorLaw,partition,weight,Fin.sum_univ_two] <;> field_simp
+
+def signed (q a : ℝ) (b : Fin 2) (rs : List (Fin 2)) :=
+  if b = 1 then displacement q a rs else -displacement q a rs
+
+theorem exact_mass (ha : 0 < a) (b : Fin 2) (rs : List (Fin 2)) :
+    likelihood hq b rs =
+      Real.exp (a * signed q a b rs) * (Real.sqrt q / (1+q)) ^ rs.length := by
+  have p := product hq rs
+  have e := word hq ha rs
+  rw [odds,show 2*a*displacement q a rs = a*displacement q a rs + a*displacement q a rs by ring,
+    Real.exp_add,← sq] at e
+  have nonneg (i : Fin 2) : 0 ≤ likelihood hq i rs := by
+    unfold likelihood
+    apply List.prod_nonneg
+    intro x hx
+    obtain ⟨r,_,rfl⟩ := List.mem_map.mp hx
+    exact (Bank.bit hq).nonneg _
+  apply (sq_eq_sq₀ (nonneg b) (by positivity)).mp
+  rw [mul_pow,← p]
+  fin_cases b
+  · simp [signed,e,Real.exp_neg]
+    field_simp
+  · simp [signed,e]
+    ring
+
+variable {v : ℝ}
+
+theorem per_word (ha : 0 < a) (b : Fin 2) {N : ℕ} (r : Fin N → Fin 2)
+    (low : signed q a b (List.ofFn r) ≤ v * N) :
+    likelihood hq b (List.ofFn r) ≤ (Real.exp (a*v) * (Real.sqrt q / (1+q))) ^ N := by
+  rw [exact_mass hq ha,List.length_ofFn,mul_pow,← Real.exp_nat_mul]
+  apply mul_le_mul_of_nonneg_right _ (by positivity)
+  apply Real.exp_le_exp.mpr
+  nlinarith [mul_le_mul_of_nonneg_left low ha.le]
+
+variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    (record : Ω → ℕ → Fin 2) (b : Fin 2)
+
+def prefixWord (N : ℕ) (x : Ω) (i : Fin N) := record x i.val
+
+/-- Only the finite word laws are needed. Successive prefixes of the
+same stream are typically very strongly dependent. -/
+def Fresh : Prop := ∀ N (r : Fin N → Fin 2),
+  μ {x | prefixWord record N x = r} = ENNReal.ofReal (likelihood hq b (List.ofFn r))
+
+def position (q a : ℝ) (N : ℕ) (x : Ω) :=
+  signed q a b (List.ofFn (prefixWord record N x))
+
+theorem error (law : Fresh hq μ record b) (ha : 0 < a) (v : ℝ) (N : ℕ) :
+    μ {x | position record b q a N x ≤ v * N} ≤
+      ENNReal.ofReal (overlap q * Real.exp (a*v)) ^ N := by
+  let S := {x | position record b q a N x ≤ v * N}
+  let E (r : Fin N → Fin 2) := S ∩ {x | prefixWord record N x = r}
+  let C := Real.exp (a*v) * (Real.sqrt q / (1+q))
+  have small (r : Fin N → Fin 2) : μ (E r) ≤ ENNReal.ofReal (C ^ N) := by
+    rcases (E r).eq_empty_or_nonempty with h|⟨x,hx,e⟩
+    · simp [h]
+    have low : signed q a b (List.ofFn r) ≤ v * N := by
+      change prefixWord record N x = r at e
+      rw [← e]
+      exact hx
+    apply (measure_mono (Set.inter_subset_right (s := S) (t := {x | prefixWord record N x = r}))).trans
+    rw [law N r]
+    exact ENNReal.ofReal_le_ofReal (per_word hq ha b r low)
+  calc
+    μ S ≤ μ (⋃ r ∈ Finset.univ, E r) := by
+      apply measure_mono
+      intro x hx
+      exact Set.mem_iUnion₂.mpr ⟨prefixWord record N x,Finset.mem_univ _,hx,rfl⟩
+    _ ≤ ∑ r ∈ Finset.univ, μ (E r) := measure_biUnion_finset_le _ _
+    _ ≤ ∑ _r : Fin N → Fin 2, ENNReal.ofReal (C ^ N) :=
+      Finset.sum_le_sum fun r _ => small r
+    _ = _ := by
+      have cp : 0 ≤ C := by unfold C; positivity
+      rw [show overlap q * Real.exp (a*v) = 2*C by unfold overlap C; ring,
+        ENNReal.ofReal_mul (by norm_num),ENNReal.ofReal_pow cp,mul_pow]
+      simp [nsmul_eq_mul]
+
+theorem eventual (law : Fresh hq μ record b) (ha : 0 < a)
+    (slow : overlap q * Real.exp (a*v) < 1) :
+    ∀ᵐ x ∂μ, ∀ᶠ N : ℕ in atTop, v * N < position record b q a N x := by
+  let bad (N : ℕ) := {x | position record b q a N x ≤ v * N}
+  have e : ENNReal.ofReal (overlap q * Real.exp (a*v)) < 1 := by
+    exact ENNReal.ofReal_lt_one.mpr slow
+  have s : (∑' N, μ (bad N)) ≠ ⊤ :=
+    ((tsum_le_tsum (error hq μ record b law ha v)).trans_lt
+      (tsum_geometric_lt_top.mpr e)).ne
+  simpa [bad] using (ae_eventually_notMem (s := bad) s)
+
+theorem escape (law : Fresh hq μ record b) (ha : 0 < a) (cold : q < 1) :
+    ∀ᵐ x ∂μ, Tendsto (fun N => position record b q a N x) atTop atTop := by
+  have lt := contracts hq cold
+  have p : 0 < overlap q := by unfold overlap; positivity
+  let v := -Real.log (overlap q) / (2*a)
+  have vp : 0 < v := div_pos (neg_pos.mpr (Real.log_neg p lt)) (by positivity)
+  have slow : overlap q * Real.exp (a*v) < 1 := by
+    have e : a*v < -Real.log (overlap q) := by
+      unfold v
+      have := Real.log_neg p lt
+      field_simp
+      linarith
+    have u := Real.exp_lt_exp.mpr e
+    rw [Real.exp_neg,Real.exp_log p] at u
+    exact (mul_lt_mul_of_pos_left u p).trans_eq (mul_inv_cancel₀ p.ne')
+  filter_upwards [eventual hq μ record b law ha slow] with x hx
+  exact tendsto_atTop_mono' atTop (hx.mono fun _ h => h.le)
+    (tendsto_natCast_atTop_atTop.const_mul_atTop vp)
+
+def sample : Measure (Fin 2) :=
+  ∑ r : Fin 2, ENNReal.ofReal ((Bank.bit hq).prob r) • Measure.dirac r
+
+theorem atom (r : Fin 2) : sample hq {r} = ENNReal.ofReal ((Bank.bit hq).prob r) := by
+  fin_cases r <;> simp [sample]
+
+theorem sample_prob : IsProbabilityMeasure (sample hq) where
+  measure_univ := by
+    simp only [sample,sum_apply,smul_apply,
+      measure_univ,smul_eq_mul,mul_one]
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => (Bank.bit hq).nonneg i),
+      (Bank.bit hq).sum_eq_one,ENNReal.ofReal_one]
+
+attribute [local instance] sample_prob
+
+def stream := Measure.infinitePi (fun _ : ℕ => sample hq)
+
+def compareBit (b : Fin 2) (x : ℕ → Fin 2) (j : ℕ) := b + x j
+
+theorem independent : Fresh hq (stream hq) (compareBit b) b := by
+  intro N r
+  let t (j : ℕ) : Set (Fin 2) := if hj : j < N then {b + r ⟨j,hj⟩} else Set.univ
+  have eq : {x | prefixWord (compareBit b) N x = r} = Set.pi (Finset.range N) t := by
+    ext x
+    constructor
+    · intro hx j hj
+      have m := Finset.mem_range.mp hj
+      have e := congrFun (show prefixWord (compareBit b) N x = r from hx) ⟨j,m⟩
+      simp only [t,dite_eq_left m,Set.mem_singleton_iff,← e]
+      exact (congrArg Prod.snd (Evidence.reversible (b,x j))).symm
+    · intro hx
+      funext i
+      have e := hx i.val (Finset.mem_range.mpr i.isLt)
+      simp only [t,dite_eq_left i.isLt,Set.mem_singleton_iff] at e
+      rw [prefixWord,compareBit,e]
+      exact congrArg Prod.snd (Evidence.reversible (b,r i))
+  rw [eq,stream,Measure.infinitePi_pi _ (by intro j _; exact Set.toFinite _ |>.measurableSet)]
+  rw [← Fin.prod_univ_eq_prod_range]
+  simp only [t,dite_eq_left (Fin.isLt _),atom,likelihood,List.map_ofFn,List.prod_ofFn,Function.comp_apply]
+  rw [ENNReal.ofReal_prod_of_nonneg (fun i _ => (Bank.bit hq).nonneg (b + r i))]
+
+theorem probability : IsProbabilityMeasure (stream hq) := by
+  unfold stream
+  infer_instance
+
+/-- With equal initial weights on the two latent values, this is the
+posterior probability assigned to the specified one. -/
+def confidence (b : Fin 2) (rs : List (Fin 2)) :=
+  likelihood hq b rs / (likelihood hq 0 rs + likelihood hq 1 rs)
+
+theorem confidence_eq (ha : 0 < a) (rs : List (Fin 2)) :
+    confidence hq b rs = 1 / (1 + Real.exp (-(2*a*signed q a b rs))) := by
+  have pos : 0 < (Real.sqrt q / (1+q)) ^ rs.length := by positivity
+  rw [confidence,exact_mass hq ha,exact_mass hq ha,exact_mass hq ha,
+    show 2*a*signed q a b rs = a*signed q a b rs + a*signed q a b rs by ring,
+    Real.exp_neg,Real.exp_add]
+  fin_cases b <;> simp [signed,Real.exp_neg] <;> field_simp
+  ring
+
+theorem persistent (ha : 0 < a) (cold : q < 1) :
+    ∀ᵐ x ∂stream hq,
+      Tendsto (fun N => position (compareBit b) b q a N x) atTop atTop ∧
+      Tendsto (fun N => confidence hq b (List.ofFn (prefixWord (compareBit b) N x)))
+        atTop (𝓝 1) := by
+  filter_upwards [escape hq _ _ b (independent hq b) ha cold] with x hx
+  refine ⟨hx,?_⟩
+  have z := Real.tendsto_exp_neg_atTop_nhds_zero.comp
+    (hx.const_mul_atTop (by positivity : 0 < 2*a))
+  simp only [confidence_eq hq b ha]
+  simpa [position,Function.comp_def] using (z.const_add 1).inv₀ (by norm_num)
+
+/-- Reversals of individual steps persist even after the cumulative
+sign has settled. A thermal one flips either value of the latent bit. -/
+theorem reversals :
+    ∀ᵐ x ∂stream hq, ∀ N : ℕ, ∃ j ≥ N, compareBit b x j ≠ b := by
+  rw [ae_all_iff]
+  intro N
+  rw [ae_iff]
+  let S := {x : ℕ → Fin 2 | ¬ ∃ j ≥ N, compareBit b x j ≠ b}
+  have e (k : ℕ) : stream hq S ≤ ENNReal.ofReal ((1/(1+q))^k) := by
+    have sub : S ⊆ Set.pi (↑(Finset.Ico N (N+k)) : Set ℕ) (fun _ => {(0 : Fin 2)}) := by
+      intro x hx j hj
+      have u : b + x j = b := by
+        by_contra ne
+        exact hx ⟨j,(Finset.mem_Ico.mp hj).1,ne⟩
+      exact add_left_cancel (u.trans (add_zero b).symm)
+    apply (measure_mono sub).trans
+    rw [stream,Measure.infinitePi_pi _ (by intro i _; exact measurableSet_singleton _)]
+    rw [ENNReal.ofReal_pow (by positivity : 0 ≤ 1/(1+q))]
+    simp [atom,Bank.bit,sectorLaw,partition,weight,Fin.sum_univ_two]
+  have z := tendsto_pow_atTop_nhds_zero_of_lt_one
+    (by positivity : 0 ≤ 1 / (1+q)) ((div_lt_one (by positivity)).mpr (by linarith))
+  have u : Tendsto (fun k : ℕ => ENNReal.ofReal ((1/(1+q))^k)) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using (ENNReal.continuous_ofReal.tendsto 0).comp z
+  exact nonpos_iff_eq_zero.mp (le_of_tendsto_of_tendsto' tendsto_const_nhds u e)
+
+#print axioms contracts
+#print axioms product
+#print axioms exact_mass
+#print axioms per_word
+#print axioms error
+#print axioms eventual
+#print axioms escape
+#print axioms atom
+#print axioms sample_prob
+#print axioms independent
+#print axioms probability
+#print axioms confidence_eq
+#print axioms persistent
+#print axioms reversals
+
+end Persistence
 
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
