@@ -840,5 +840,306 @@ end ArrayData
 
 end Response
 
+namespace Conformal
+
+open Geometry Geometry.ConformalTime Response Matrix
+
+variable {n : ℕ} (D : ArrayData 4 n)
+
+/-- In this chart the fixed linear drives sense only the time component. -/
+def Temporal : Prop := ∀ i (k : Vec 4), D.row i ⬝ᵥ k = D.row i 0 * k 0
+
+def strength := ∑ i, D.entropyWeight i * (D.row i 0)^2
+
+theorem nonnegative : 0 ≤ strength D :=
+  Finset.sum_nonneg fun i _ => mul_nonneg (D.positive_weight i).le (sq_nonneg _)
+
+theorem positive (i : Fin n) (h : D.row i 0 ≠ 0) : 0 < strength D :=
+  Finset.sum_pos' (fun j _ => mul_nonneg (D.positive_weight j).le (sq_nonneg _))
+    ⟨i,Finset.mem_univ _,mul_pos (D.positive_weight i) (sq_pos_of_ne_zero h)⟩
+
+def probe (f : Profile) (x k : Vec 4) := Real.exp (-f.1 (x 0)) • k
+
+def signal (f : Profile) (x : Vec 4) := Real.exp (-2 * f.1 (x 0)) * strength D
+
+theorem response (h : Temporal D) (f : Profile) (x k : Vec 4) :
+    probe f x k ⬝ᵥ (D.form D.entropyWeight *ᵥ probe f x k) = signal D f x * k 0 ^ 2 := by
+  rw [D.quadratic,signal,strength,Finset.mul_sum,Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [h]
+  simp only [probe,Pi.smul_apply,smul_eq_mul]
+  rw [show -2 * f.1 (x 0) = -f.1 (x 0) + -f.1 (x 0) by ring,Real.exp_add]
+  ring
+
+def area (c : ℝ) (f : Profile) (x k : Vec 4) :=
+  congruenceDeltaA (ConformallyFlat.congruences (lift f) x) c k
+
+theorem focus (c : ℝ) (f : Profile) (x k : Vec 4) (hk : IsNull k) :
+    area c f x k = c * (2 * Real.exp (-2 * f.1 (x 0)) *
+      (f.d1.1 (x 0)^2 - f.d1.d1.1 (x 0)) * k 0 ^ 2) := by
+  rw [area,ConformallyFlat.deltaA_from_congruence _ _ _ _ hk]
+  change c * (k ⬝ᵥ (Rhat f x *ᵥ k)) = _
+  rw [null_Rhat f x hk]
+  norm_num
+
+variable {η c : ℝ}
+
+def Matches (η c : ℝ) (f : Profile) : Prop :=
+  ∀ x k : Vec 4, IsNull k →
+    Tendsto (D.entropySignal (probe f x k)) (𝓝[≠] 0) (𝓝 (η * area c f x k))
+
+def rate (η c : ℝ) := Real.sqrt (strength D / (2 * η * c))
+
+theorem square (he : 0 < η) (hc : 0 < c) : 2 * η * c * rate D η c ^ 2 = strength D := by
+  rw [rate,Real.sq_sqrt (div_nonneg (nonnegative D) (by positivity))]
+  field_simp
+
+theorem sufficient (h : Temporal D) (he : 0 < η) (hc : 0 < c) (f : Profile)
+    (ode : ∀ t, f.d1.1 t ^ 2 - f.d1.d1.1 t = rate D η c ^ 2) :
+    Matches D η c f := by
+  intro x k hk
+  have a := D.entropy_limit (probe f x k)
+  rw [response D h,signal,← square D he hc] at a
+  rw [focus c f x k hk,ode]
+  convert a using 2
+  ring
+
+theorem necessary (h : Temporal D) (he : 0 < η) (hc : 0 < c) (f : Profile)
+    (test : Matches D η c f) {k : Vec 4} (hk : IsNull k) (t : ℝ) :
+    f.d1.1 t ^ 2 - f.d1.d1.1 t = rate D η c ^ 2 := by
+  let x : Vec 4 := fun _ => t
+  have e := tendsto_nhds_unique (test x k hk) (D.entropy_limit (probe f x k))
+  rw [response D h,signal,← square D he hc,focus c f x k hk] at e
+  have ne := null_time_ne_zero hk
+  apply mul_left_cancel₀ (show 2 * η * c * Real.exp (-2 * f.1 t) * k 0 ^ 2 ≠ 0 by positivity)
+  dsimp only [x] at e
+  linear_combination e
+
+def linear (a : ℝ) : Profile := ⟨fun t => a * t,by fun_prop⟩
+
+theorem first (a t : ℝ) : (linear a).d1.1 t = a := by
+  exact ((hasDerivAt_id' t).const_mul a).deriv.trans (mul_one _)
+
+theorem second (a t : ℝ) : (linear a).d1.d1.1 t = 0 := by
+  change deriv (linear a).d1.1 t = _
+  rw [show (linear a).d1.1 = fun _ => a from funext (first a),deriv_const']
+
+theorem branches (h : Temporal D) (he : 0 < η) (hc : 0 < c) :
+    Matches D η c (linear (rate D η c)) ∧ Matches D η c (linear (-rate D η c)) := by
+  constructor <;> apply sufficient D h he hc <;> intro t <;> simp [first,second]
+
+/-- For nonnegative slope, the bounded ratio (f'−a)/(f'+a)
+cannot grow exponentially on the entire future half-line. -/
+theorem rigidity (f : Profile) {a : ℝ} (ha : 0 < a)
+    (ode : ∀ t, f.d1.1 t ^ 2 - f.d1.d1.1 t = a ^ 2)
+    (expands : ∀ t, 0 ≤ f.d1.1 t) (t : ℝ) : f.d1.1 t = a := by
+  let r (s : ℝ) := (f.d1.1 s - a) / (f.d1.1 s + a)
+  let y (s : ℝ) := r s / Real.exp (2*a*s)
+  have pos (s : ℝ) := add_pos_of_nonneg_of_pos (expands s) ha
+  have bound (s : ℝ) : |r s| ≤ 1 := by
+    rw [abs_le]
+    unfold r
+    constructor
+    · rw [le_div_iff₀ (pos s)]; linarith [expands s]
+    · rw [div_le_iff₀ (pos s)]; linarith
+  have dy (s : ℝ) : HasDerivAt y 0 s := by
+    have d : HasDerivAt f.d1.1 (f.d1.1 s ^ 2 - a ^ 2) s := by
+      rw [show f.d1.1 s ^ 2 - a ^ 2 = f.d1.d1.1 s by linarith [ode s]]
+      exact (f.d1.differentiable s).hasDerivAt
+    have b := ((d.sub_const a).div (d.add_const a) (pos s).ne').div
+      ((hasDerivAt_id' s).const_mul (2*a)).exp (Real.exp_pos _).ne'
+    convert b using 1
+    simp only [Pi.div_apply]
+    have ne := (pos s).ne'
+    field_simp
+    ring
+  have same := is_const_of_deriv_eq_zero (fun s => (dy s).differentiableAt)
+    (fun s => (dy s).deriv)
+  have z : y t = 0 := by
+    by_contra hn
+    let s := Real.log (2 / |y t|) / (2*a)
+    have e : Real.exp (2*a*s) = 2 / |y t| := by
+      rw [show 2*a*s = Real.log (2 / |y t|) by unfold s; field_simp, Real.exp_log (by positivity)]
+    have b := same t s
+    have u : y t * (2 / |y t|) = r s := by
+      rw [← e, b]
+      exact div_mul_cancel₀ _ (Real.exp_pos _).ne'
+    have v := bound s
+    rw [← u,abs_mul,abs_of_pos (by positivity : 0 < 2 / |y t|),
+      mul_div_cancel₀ _ (abs_ne_zero.mpr hn)] at v
+    norm_num at v
+  have b := (div_eq_zero_iff.mp z).resolve_right (Real.exp_pos _).ne'
+  exact sub_eq_zero.mp ((div_eq_zero_iff.mp b).resolve_right (pos t).ne')
+
+theorem unique_expanding (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) {k : Vec 4} (hk : IsNull k) (f : Profile)
+    (test : Matches D η c f) (init : f.1 0 = 0) (expands : ∀ t, 0 ≤ f.d1.1 t) :
+    f = linear (rate D η c) := by
+  let a := rate D η c
+  have ha : 0 < a := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have p := rigidity f ha (necessary D h he hc f test hk) expands
+  have z (s : ℝ) : HasDerivAt (fun t => f.1 t - a*t) 0 s := by
+    have e : HasDerivAt f.1 a s := (p s) ▸ (f.differentiable s).hasDerivAt
+    simpa using! e.sub ((hasDerivAt_id' s).const_mul a)
+  apply Subtype.ext
+  funext t
+  have e := is_const_of_deriv_eq_zero (fun s => (z s).differentiableAt)
+    (fun s => (z s).deriv) t 0
+  exact sub_eq_zero.mp (by simpa [init] using! e)
+
+/-- The measured null component fixes density plus pressure. The
+isotropic pressure term is invisible on null vectors. -/
+def enthalpy (c a t : ℝ) :=
+  D.temperature * (Real.exp (-2 * (a * t)) * strength D) / (D.κ * c)
+
+def stress (c a : ℝ) (p : ℝ → ℝ) (x : Vec 4) :=
+  p (x 0) • minkowskiMatrix 4 + enthalpy D c a (x 0) • e00 4
+
+theorem flux (h : Temporal D) (hc : 0 < c) (a : ℝ) (p : ℝ → ℝ) (x k : Vec 4)
+    (hk : IsNull k) :
+    Tendsto (D.energySignal (probe (linear a) x k)) (𝓝[≠] 0)
+      (𝓝 ((D.κ * c) * (k ⬝ᵥ (stress D c a p x *ᵥ k)))) := by
+  have b := D.energy_limit (probe (linear a) x k)
+  rw [D.first_law,response D h,signal] at b
+  rw [stress,quad_comb,hk.1,mul_zero,zero_add,enthalpy]
+  convert b using 2
+  simp only [linear]
+  have := D.kp
+  field_simp
+
+theorem derivative (c a t : ℝ) :
+    HasDerivAt (enthalpy D c a) (-2 * a * enthalpy D c a t) t := by
+  have e := ((((hasDerivAt_id' t).const_mul a).const_mul (-2)).exp.mul_const
+    (strength D)).const_mul D.temperature
+  unfold enthalpy
+  convert e.div_const (D.κ * c) using 1
+  ring
+
+/-- Homogeneous fluid continuity in conformal time,
+ρ' = -3 a (ρ + p), with ρ = enthalpy - p. -/
+def Conserved (c a : ℝ) (p : ℝ → ℝ) :=
+  ∀ t, HasDerivAt (fun s => enthalpy D c a s - p s)
+    (-3 * a * enthalpy D c a t) t
+
+theorem pressure (c a : ℝ) (p : ℝ → ℝ) :
+    Conserved D c a p ↔ ∃ z : ℝ, ∀ t, p t = z - enthalpy D c a t / 2 := by
+  constructor
+  · intro cons
+    let u (t : ℝ) := enthalpy D c a t * (3/2) - (enthalpy D c a t - p t)
+    have z (t : ℝ) : HasDerivAt u 0 t := by
+      convert ((derivative D c a t).mul_const (3/2)).sub (cons t) using 1
+      ring
+    refine ⟨u 0,fun t => ?_⟩
+    rw [← is_const_of_deriv_eq_zero (fun s => (z s).differentiableAt)
+      (fun s => (z s).deriv) t 0]
+    unfold u
+    ring
+  · rintro ⟨z,e⟩ t
+    have d := derivative D c a t
+    simp only [e]
+    convert d.sub ((d.div_const 2).const_sub z) using 1
+    ring
+
+theorem field_at (he : 0 < η) (hc : 0 < c) {a : ℝ} (slope : a^2 = rate D η c ^ 2)
+    (p : ℝ → ℝ) (z : ℝ) (e : ∀ t, p t = z - enthalpy D c a t / 2) (x : Vec 4) :
+    einsteinL (linear a) (couplingConstant D.ħ η * z) x =
+      couplingConstant D.ħ η • stress D c a p x := by
+  have link : couplingConstant D.ħ η * enthalpy D c a (x 0) =
+      2 * Real.exp (-2 * (a * x 0)) * a ^ 2 := by
+    rw [enthalpy,couplingConstant,ArrayData.temperature,← square D he hc,← slope]
+    have := D.hp
+    have := D.kp
+    field_simp
+  rw [einsteinL,einstein_eq,first,second,stress,e,smul_add,smul_smul,smul_smul]
+  simp only [linear]
+  norm_num at link
+  congr 2
+  · norm_num
+    linear_combination link / 2
+  · norm_num
+    linear_combination -link
+
+theorem field (he : 0 < η) (hc : 0 < c) {a : ℝ} (slope : a^2 = rate D η c ^ 2)
+    (p : ℝ → ℝ) (cons : Conserved D c a p) :
+    ∃ Λ : ℝ, ∀ x : Vec 4, einsteinL (linear a) Λ x =
+      couplingConstant D.ħ η • stress D c a p x := by
+  obtain ⟨z,e⟩ := (pressure D c a p).mp cons
+  exact ⟨_,field_at D he hc slope p z e⟩
+
+theorem negative_pressure (hc : 0 < c) (active : 0 < strength D) (a t : ℝ) :
+    0 - enthalpy D c a t / 2 < 0 := by
+  have hp := D.hp
+  have kp := D.kp
+  unfold enthalpy ArrayData.temperature
+  exact sub_neg.mpr (by positivity)
+
+/-- Both time orientations give the same response rule. This uses
+the zero integration constant in the homogeneous continuity equation. -/
+theorem realization (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    {a : ℝ} (slope : a^2 = rate D η c ^ 2) :
+    let p : ℝ → ℝ := fun t => 0 - enthalpy D c a t / 2
+    Matches D η c (linear a) ∧ Conserved D c a p ∧
+    (∀ x k : Vec 4, IsNull k →
+      Tendsto (D.energySignal (probe (linear a) x k)) (𝓝[≠] 0)
+        (𝓝 ((D.κ * c) * (k ⬝ᵥ (stress D c a p x *ᵥ k))))) ∧
+    ∀ x : Vec 4, einsteinL (linear a) 0 x =
+      couplingConstant D.ħ η • stress D c a p x := by
+  intro p
+  have cons := (pressure D c a p).mpr ⟨0,fun _ => rfl⟩
+  refine ⟨sufficient D h he hc _ (by intro t; rw [first,second,sub_zero,slope]),
+    cons,flux D h hc a p,?_⟩
+  simpa only [mul_zero] using field_at D he hc slope p 0 (fun _ => rfl)
+
+/-- Concrete one-mode input. Its frequency and temperature parameters
+can be chosen independently of any metric profile. -/
+def single {ħ κ ω : ℝ} (hp : 0 < ħ) (kp : 0 < κ) (wp : 0 < ω) : ArrayData 4 1 where
+  ħ := ħ
+  κ := κ
+  hp := hp
+  kp := kp
+  ω _ := ω
+  wp _ := wp
+  row _ i := if i = 0 then 1 else 0
+
+theorem single_active {ħ κ ω : ℝ} (hp : 0 < ħ) (kp : 0 < κ) (wp : 0 < ω) :
+    Temporal (single hp kp wp) ∧ 0 < strength (single hp kp wp) := by
+  constructor
+  · intro i k
+    simp [single,dotProduct]
+  · exact positive _ 0 (by simp [single])
+
+theorem curved {ħ κ ω : ℝ} (hp : 0 < ħ) (kp : 0 < κ) (wp : 0 < ω)
+    (he : 0 < η) (hc : 0 < c) (x k : Vec 4) (hk : IsNull k) :
+    0 < area c (linear (rate (single hp kp wp) η c)) x k := by
+  have act := (single_active hp kp wp).2
+  have t := null_time_ne_zero hk
+  rw [focus _ _ _ _ hk,first,second,sub_zero,rate,Real.sq_sqrt (by positivity)]
+  positivity
+
+#print axioms nonnegative
+#print axioms positive
+#print axioms response
+#print axioms focus
+#print axioms square
+#print axioms sufficient
+#print axioms necessary
+#print axioms first
+#print axioms second
+#print axioms branches
+#print axioms rigidity
+#print axioms unique_expanding
+#print axioms flux
+#print axioms derivative
+#print axioms pressure
+#print axioms field_at
+#print axioms field
+#print axioms negative_pressure
+#print axioms realization
+#print axioms single_active
+#print axioms curved
+
+end Conformal
+
 end
 end Unification.RegistrationCore.ThermalDigits
