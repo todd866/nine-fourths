@@ -4262,6 +4262,194 @@ theorem scattered_recovery (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
     (traffic scatterer id initial (steps+1)) residual a b stress proc init final routes
 
 #print axioms scattered_recovery
+
+section Amplitudes
+
+open Complex
+
+/-- Can the next channel energies be predicted from present energies
+alone, with phases discarded? -/
+def EnergyClosed (U : (I → ℂ) ≃ₗ[ℂ] (I → ℂ)) : Prop :=
+  ∀ x y, (∀ i, normSq (x i) = normSq (y i)) → ∀ j, normSq (U x j) = normSq (U y j)
+
+/-- A lossless complex linear node admits this reduction precisely when
+its energy update just permutes channels. The phases may still change. -/
+theorem energy_closed_iff (U : (I → ℂ) ≃ₗ[ℂ] (I → ℂ))
+    (conserve : ∀ x, ∑ j, normSq (U x j) = ∑ j, normSq (x j)) :
+    EnergyClosed U ↔ ∃ e : Equiv.Perm I, ∀ x j, normSq (U x j) = normSq (x (e j)) := by
+  classical
+  constructor
+  · intro closed
+    let basis := fun i : I => (Pi.single i (1 : ℂ) : I → ℂ)
+    have pick (j : I) : ∃ i, U (basis i) j ≠ 0 := by
+      by_contra! h
+      obtain ⟨x,hx⟩ := U.surjective (basis j)
+      have expand : ∑ i, x i • basis i = x := by
+        ext k
+        simp [Finset.sum_apply,basis,Pi.single_apply]
+      have eq := congrFun hx j
+      rw [← expand,map_sum,Finset.sum_apply] at eq
+      simp [h,basis] at eq
+    choose p nz using pick
+    have row (j : I) (y : I → ℂ) (zero : y (p j) = 0) : U y j = 0 := by
+      let v := (U y j / U (basis (p j)) j) • basis (p j)
+      have eq : U v j = U y j := by
+        simp only [v,map_smul,Pi.smul_apply,smul_eq_mul,div_mul_cancel₀ _ (nz j)]
+      have same (i) : normSq ((y + v) i) = normSq ((y - v) i) := by
+        by_cases hi : i = p j
+        · subst i
+          simp [zero]
+        · simp [v,basis,hi]
+      have h := closed _ _ same j
+      rw [map_add,map_sub,Pi.add_apply,Pi.sub_apply,eq,sub_self,map_zero,
+        normSq_eq_zero] at h
+      linear_combination h / 2
+    have inj : Function.Injective p := by
+      intro j k eq
+      obtain ⟨x,hx⟩ := U.surjective (basis j)
+      have form (i : I) (y : I → ℂ) : U y i = y (p i) * U (basis (p i)) i := by
+        have h := row i (y - y (p i) • basis (p i)) (by simp [basis])
+        simpa [map_sub,map_smul,sub_eq_zero] using h
+      by_contra ne
+      have z := form k x
+      rw [hx,show basis j k = 0 from Pi.single_eq_of_ne (Ne.symm ne) _] at z
+      have hx0 := (mul_eq_zero.mp z.symm).resolve_right (nz k)
+      have bad := row j x (eq.symm ▸ hx0)
+      rw [hx] at bad
+      simp [basis] at bad
+    let e := Equiv.ofBijective p ⟨inj,Finite.surjective_of_injective inj⟩
+    refine ⟨e,fun x j => ?_⟩
+    let y : I → ℂ := Pi.single (p j) (x (p j))
+    have same := row j (x-y) (by simp [y])
+    rw [map_sub,Pi.sub_apply,sub_eq_zero] at same
+    have h := conserve y
+    rw [Finset.sum_eq_single j] at h
+    · rw [same,h]
+      simp [y,Pi.single_apply,e,apply_ite normSq]
+      rfl
+    · intro k _ ne
+      rw [row k y (by simp [y,inj.ne ne]),map_zero]
+    · simp
+  · rintro ⟨e,he⟩ x y eq j
+    rw [he,he,eq]
+
+#print axioms energy_closed_iff
+
+
+/-- A signed input is encoded by two runs, with nonnegative energies
+in both. The phases are free wherever the input has positive energy. -/
+def wave (a b : I) (gain heat : ℝ) (phase : I → ℂ) : Network I ℂ :=
+  (0,fun r i => if r = 0 then
+    phase i * (Real.sqrt (max ((if i = a then gain else 0) +
+      (if i = b then heat else 0)) 0) : ℂ) else 0)
+
+omit [Fintype I] in
+theorem wave_input (a b : I) (gain heat : ℝ) (phase : I → ℂ)
+    (unit : ∀ i, normSq (phase i) = 1) (steps : ℕ) (i : I) :
+    received normSq (wave a b gain heat phase) (steps+1) i =
+      max ((if i = a then gain else 0) + (if i = b then heat else 0)) 0 := by
+  rw [received,Finset.sum_range_succ']
+  simp [wave,unit,normSq_ofReal,← sq,Real.sq_sqrt]
+  exact Finset.sum_eq_zero fun x _ => by simp [show (x : ℤ) + 1 ≠ 0 by omega]
+
+variable (U : I → (Option I → ℂ) ≃ₗ[ℂ] (Option I → ℂ))
+
+def scatteringMap (i : I) : Equiv.Perm (Option I → ℂ) := (U i).toEquiv
+
+/-- Subtract boundary records after propagating the two inputs through
+the same reversible linear nodes. No linearity of energy transport is
+required. Each node preserves the squared norm in each run. -/
+theorem wave_routes
+    (conserve : ∀ i x, ∑ j, normSq (U i x j) = ∑ j, normSq (x j))
+    (a b : I) (gain heat : ℝ) (phase : I → ℂ) (unit : ∀ i, normSq (phase i) = 1)
+    (steps : ℕ) :
+    let pos := wave a b gain heat phase
+    let neg := wave a b (-gain) (-heat) phase
+    let f := scatteringMap U
+    Routes (emitted f normSq pos (steps+1) - emitted f normSq neg (steps+1))
+      (traffic f normSq pos (steps+1) - traffic f normSq neg (steps+1))
+      (stock f normSq pos (steps+1) - stock f normSq neg (steps+1)) a b gain heat := by
+  intro pos neg f i
+  have hp := node_balance f normSq pos conserve (steps+1) i
+  have hn := node_balance f normSq neg conserve (steps+1) i
+  have input : received normSq pos (steps+1) i - received normSq neg (steps+1) i =
+      (if i = a then gain else 0) + (if i = b then heat else 0) := by
+    rw [wave_input a b gain heat phase unit,wave_input a b (-gain) (-heat) phase unit]
+    split_ifs <;> simp only [max_def] <;> split_ifs <;> linarith
+  have empty : stock f normSq pos 0 i = stock f normSq neg 0 i := rfl
+  simp only [Pi.sub_apply,Finset.sum_sub_distrib]
+  linarith
+
+#print axioms wave_routes
+
+/-- A directional receiver scales each outgoing complex amplitude before
+measuring its squared magnitude. Sum over the terminal boundary trace. -/
+def waveReading (x : Network I ℂ) (n : ℕ) (u : I → Fin d → ℝ) (k : Fin d → ℝ) :=
+  ∑ i, ∑ r ∈ Finset.range n, normSq (((u i ⬝ᵥ k : ℝ) : ℂ) *
+    (netRun (scatteringMap U) x n).2 (-1 - (r : ℤ)) i)
+
+omit [DecidableEq I] in
+theorem wave_reading_eq (x : Network I ℂ) (n : ℕ) (u : I → Fin d → ℝ) (k : Fin d → ℝ) :
+    waveReading U x n u k = ∑ i, emitted (scatteringMap U) normSq x n i * (u i ⬝ᵥ k) ^ 2 := by
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [emitted,Finset.sum_mul,normSq_mul,normSq_ofReal,sq]
+  exact Finset.sum_congr rfl fun r _ => mul_comm _ _
+
+omit [DecidableEq I] in
+theorem wave_stress_iff (hd : 3 ≤ d) (x y : Network I ℂ) (n : ℕ) (u : I → Fin d → ℝ) :
+    (∀ k, IsNull k → H.deltaQ k = waveReading U x n u k - waveReading U y n u k) ↔
+      ∃! r : ℝ, ((H.c / H.ℓ) * H.pencil) • H.T -
+        packetStress (emitted (scatteringMap U) normSq x n -
+          emitted (scatteringMap U) normSq y n) u = r • minkowskiMatrix d := by
+  rw [← packet_stress_iff H _ u hd]
+  simp only [wave_reading_eq,Pi.sub_apply,sub_mul,Finset.sum_sub_distrib]
+
+#print axioms wave_stress_iff
+
+omit [SFinite ν] [MeasurableSpace B] [MeasurableSingletonClass B] in
+/-- Encode the mean heat contributions as a difference of two wave
+experiments. Comparing the physical flux to these directional readings
+is an explicit calibration hypothesis. -/
+theorem wave_recovery (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
+    (t : ℕ) (read : Word P → C) (ready : M) (level : Z → ℝ)
+    (R : C → Equiv.Perm (((Word P × B) × Y) × Z × M))
+    (hd : 3 ≤ P.horDim) (k : Fin P.horDim → ℝ) (hk : IsNull k)
+    (direction : I → Fin P.horDim → ℝ) (a b : I)
+    (conserve : ∀ i x, ∑ j, normSq (U i x j) = ∑ j, normSq (x j))
+    (phase : I → ℂ) (unit : ∀ i, normSq (phase i) = 1) (steps : ℕ) :
+    let bath := P.horMeasurer.bath
+    let words : ProbDist (Word P) := (repack P).pA
+    let record := pushDist read words
+    let start := pushDist (fun x : Word P × Y =>
+      (read x.1,G^[t] ((x.1,seed),x.2))) (words.prod (bathLaw ν))
+    let finish := record.prod ((ProbDist.pointMass ((0 : Word P),seed)).prod (bathLaw ν))
+    let q := ((start.prod (ProbDist.pointMass ready)).prod (gibbs bath level)).mapEquiv
+      (recoveryStep R)
+    let gain := stateEnergy (sndMarginal q) level - stateEnergy (gibbs bath level) level
+    ∀ proc : ThermodynamicProcess (Ω := (C × (Word P × B) × Y) × M) bath,
+      proc.initial = fstMarginal q → proc.final = finish.prod (ProbDist.pointMass ready) →
+      let pos := wave a b gain proc.heat phase
+      let neg := wave a b (-gain) (-proc.heat) phase
+      let f := scatteringMap U
+      let out := emitted f normSq pos (steps+1) - emitted f normSq neg (steps+1)
+      let residual := stock f normSq pos (steps+1) - stock f normSq neg (steps+1)
+      (∀ v, IsNull v → P.horMeasurer.deltaQ v =
+        waveReading U pos (steps+1) direction v - waveReading U neg (steps+1) direction v) →
+      let excess := proc.heat - bath.kT * (shannonEntropy proc.initial - shannonEntropy proc.final)
+      0 ≤ excess ∧
+        P.horMeasurer.temperature * P.horMeasurer.η * P.horMeasurer.deltaA k +
+          (∑ i, residual i) + (∑ i, out i * (1 - (direction i ⬝ᵥ k) ^ 2)) =
+        (repack P).stepRun.totalHeat - bath.kT * shannonEntropy record +
+          reservoirLoss bath level q + excess := by
+  intro bath words record start finish q gain proc init final pos neg f packets residual matchFlux
+  have stress := (wave_stress_iff P.horMeasurer U hd pos neg (steps+1) direction).mp matchFlux
+  have routes := wave_routes U conserve a b gain proc.heat phase unit steps
+  exact routed_recovery ν P packets seed G t read ready level R hd k hk direction
+    (traffic f normSq pos (steps+1) - traffic f normSq neg (steps+1))
+    residual a b stress proc init final routes
+
+#print axioms wave_recovery
+end Amplitudes
 end Scattering
 end BoundaryTransport
 end AverageRecovery
