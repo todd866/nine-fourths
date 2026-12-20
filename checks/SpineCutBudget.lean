@@ -7674,6 +7674,99 @@ theorem threshold {a : ℝ} (ha : 0 < a) :
 
 #print axioms threshold
 
+open MeasureTheory
+
+theorem directional (x : Geometry.Vec 2) (v : Fin 4 → ℝ) :
+    field.deltaQ x v = (v 0 ^ 2 + v 1 ^ 2) * disk x / SpineWitnessCurved.total := by
+  have eq : frames.R x = Matrix.diagonal ![2 * (SpineWitnessCurved.scale * disk x), 2 * (SpineWitnessCurved.scale * disk x), 0, 0] :=
+    chart_ricci x
+  change ((1 : ℝ) / 1 * 1) * (v ⬝ᵥ ((stressScale wEta • frames.R x) *ᵥ v)) = _
+  rw [eq,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul]
+  have hp : 0 < stressScale wEta := by unfold stressScale; have := wEta_pos; positivity
+  simp [mulVec, dotProduct, Fin.sum_univ_succ, SpineWitnessCurved.scale, _root_.mul_inv_rev, div_eq_mul_inv]
+  field_simp
+
+theorem disk_lower : 1 / 8 ≤ SpineWitnessCurved.total := by
+  have hi : Integrable disk := by
+    by_contra h
+    have pos := (interior_positive 0 (by norm_num)).2.1
+    rw [directional, SpineWitnessCurved.total, integral_undef h] at pos
+    simp at pos
+  let a : Geometry.Vec 2 := fun _ => -1/4
+  let b : Geometry.Vec 2 := fun _ => 1/4
+  have hab : a ≤ b := by intro i; norm_num [a,b]
+  have mid : Real.smoothTransition (1/2) = 1/2 := by
+    have h := Real.smoothTransition.pos_denom (1/2)
+    unfold Real.smoothTransition
+    rw [div_eq_iff h.ne']
+    norm_num
+    ring
+  calc
+    1 / 8 = ∫ _ : Geometry.Vec 2 in Set.Icc a b, (1/2 : ℝ) := by
+      rw [setIntegral_const, Measure.real, Real.volume_Icc_pi_toReal hab]
+      norm_num [a,b,Fin.prod_univ_succ]
+    _ ≤ ∫ x in Set.Icc a b, disk x := by
+      refine setIntegral_mono_on (integrableOn_const measure_Icc_lt_top.ne)
+        hi.integrableOn measurableSet_Icc ?_
+      intro x hx
+      have sq (i) : x i ^ 2 ≤ 1/16 := by
+        have lo : -1/4 ≤ x i := hx.1 i
+        have up : x i ≤ 1/4 := hx.2 i
+        nlinarith
+      exact mid.ge.trans (Real.smoothTransition.monotone (by linarith [sq 0,sq 1]))
+    _ ≤ SpineWitnessCurved.total := setIntegral_le_integral hi (Filter.Eventually.of_forall fun x =>
+      Real.smoothTransition.nonneg _)
+
+theorem normalized_bound (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v)
+    (time : |v 0| ≤ 1) : field.deltaQ x v ≤ 16 := by
+  have eq := hv.1
+  simp [minkowskiForm,minkowskiMatrix,mulVec,dotProduct,Fin.sum_univ_succ] at eq
+  have h0 : v 0 ^ 2 ≤ 1 := by nlinarith [abs_le.mp time |>.1, abs_le.mp time |>.2]
+  have h1 : v 1 ^ 2 ≤ 1 := by nlinarith [sq_nonneg (v 2),sq_nonneg (v 3)]
+  rw [directional,div_le_iff₀ (by linarith [disk_lower] : 0 < SpineWitnessCurved.total)]
+  have h := mul_le_mul_of_nonneg_left (show disk x ≤ 1 from Real.smoothTransition.le_one _)
+    (show 0 ≤ v 0 ^ 2 + v 1 ^ 2 by positivity)
+  linarith [disk_lower]
+
+/-- A conservative upper bound for this chart at fixed time normalization. -/
+theorem normalized_capacity (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v)
+    (time : |v 0| ≤ 1) {count : ℕ} (fit : Fits (field.measurer x) v count) :
+    count < 192 := by
+  have p : 1 / 12 < price (field.measurer x) := by
+    rw [price,bath_kT,measurer_temperature]
+    change 1 / 12 < 1 * 1 / (2 * Real.pi * 1) * Real.log 2
+    rw [div_mul_eq_mul_div,lt_div_iff₀ (by positivity)]
+    linarith [Real.pi_lt_four,Real.log_two_gt_d9]
+  have budget := ((fixed _).mp fit).trans (normalized_bound x v hv time)
+  by_contra! h
+  have lo : (192 : ℝ) ≤ count := by exact_mod_cast h
+  linarith [mul_le_mul_of_nonneg_left lo (price_pos (field.measurer x)).le]
+
+theorem normalized_obstruction (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v)
+    (time : |v 0| ≤ 1) : ¬ Fits (field.measurer x) v mM := by
+  intro fit
+  have hk : 1 ≤ mK := by
+    unfold mK mCascade
+    rw [lossyCascade_cutoffRatio]
+    exact Nat.le_floor (by push_cast; linarith [wThreshold_pos])
+  have low : 384 ≤ mM := by
+    unfold mM
+    exact Nat.mul_le_mul_left 6 (Nat.pow_le_pow_left (show 4 ≤ 3 * mK + 1 by omega) 3)
+  exact (not_lt.mpr (le_trans (by decide : 192 ≤ 384) low)) (normalized_capacity x v hv time fit)
+
+theorem scale_required : 1 < factor := by
+  by_contra! h
+  have fit := (threshold (a := 1) one_pos).mpr h
+  rw [one_smul] at fit
+  exact normalized_obstruction 0 nullVec4 nullVec4_isNull (by norm_num [nullVec4,basisVec]) fit
+
+#print axioms directional
+#print axioms disk_lower
+#print axioms normalized_bound
+#print axioms normalized_capacity
+#print axioms normalized_obstruction
+#print axioms scale_required
+
 theorem tests : FieldTest field (by decide) :=
   (field_registration field _).mpr SpineWitnessCurved.balance
 
