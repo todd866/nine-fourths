@@ -8823,6 +8823,147 @@ theorem original_spare (q : ProbDist (Fin (mM+1))) :
 #print axioms one_spare_slot
 #print axioms original_spare
 end ControllerLedger
+section JointTape
+open FeedbackBound
+variable {N : ℕ}
+
+abbrev Packet (N : ℕ) := Σ r : Fin (N+1), Fin r.val → Bool
+abbrev Tape (w : ℕ) := Fin w → Bool
+
+/-- The last true bit marks the payload length. -/
+def pack (z : Packet N) : Tape (N+1) := fun i =>
+  if h : i.val < z.1.val then z.2 ⟨i.val,h⟩ else decide (i = z.1)
+
+theorem pack_injective : Function.Injective (pack (N := N)) := by
+  rintro ⟨r,x⟩ ⟨s,y⟩ eq
+  have le (r s : Fin (N+1)) (x : Tape r.val) (y : Tape s.val)
+      (e : pack ⟨r,x⟩ = pack ⟨s,y⟩) : r ≤ s := by
+    by_contra! h
+    have := congrFun e r
+    simp [pack,not_lt.mpr h.le,h.ne'] at this
+  obtain rfl := le_antisymm (le r s x y eq) (le s r y x eq.symm)
+  have ex : x = y := by
+    funext i
+    have h := congrFun eq ⟨i.val,by omega⟩
+    simpa [pack,i.isLt] using h
+  rw [ex]
+
+theorem packet_size (N : ℕ) : Fintype.card (Packet N) + 1 = 2^(N+1) := by
+  simp only [Packet,Fintype.card_sigma,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin]
+  rw [Fin.sum_univ_eq_sum_range (fun i => (2:ℕ)^i)]
+  induction N with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ,pow_succ _ (n+1)]
+    omega
+
+theorem width_floor (pos : 0 < N) {w : ℕ} (e : Packet N ↪ Tape w) : N+1 ≤ w := by
+  have h := Fintype.card_le_of_embedding e
+  simp only [Tape,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin] at h
+  by_contra! low
+  have le := h.trans (Nat.pow_le_pow_right (by decide : 0 < 2) (show w ≤ N by omega))
+  have gt := one_lt_pow₀ (by decide : (1:ℕ) < 2) pos.ne'
+  have eq := packet_size N
+  rw [pow_succ] at eq
+  omega
+
+def keep (m : ℕ) (x : Tape N) : Tape N := fun i => if i.val < m then x i else false
+
+def strip (a b : ℕ) (x : Tape N) : Tape b := fun i =>
+  if h : a + i.val < N then x ⟨a + i.val,h⟩ else false
+
+theorem tape_drop (q : ProbDist (Tape N)) (a b : ℕ) :
+    shannonEntropy (pushDist (keep (a+b)) q) - shannonEntropy (pushDist (keep a) q)
+      ≤ b * Real.log 2 := by
+  let J := pushDist (fun x => (keep a x,strip a b x)) q
+  let join := fun z : Tape N × Tape b => fun i : Fin N =>
+    if i.val < a then z.1 i else
+    if g : i.val - a < b then z.2 ⟨i.val-a,g⟩ else false
+  have eq : pushDist join J = pushDist (keep (a+b)) q := by
+    unfold J
+    rw [pushDist_pushDist]
+    congr 1
+    funext x i
+    simp only [Function.comp_apply,join,keep,strip]
+    by_cases h : i.val < a
+    · simp [h,show i.val < a+b by omega]
+    have ee : a + (i.val-a) = i.val := by omega
+    by_cases g : i.val - a < b
+    · simp [h,g,ee,i.isLt,show i.val < a+b by omega]
+    · simp [h,g,show ¬ i.val < a+b by omega]
+  have fst : pushDist Prod.fst J = pushDist (keep a) q := by
+    unfold J
+    rw [pushDist_pushDist]
+    rfl
+  have lo := shannonEntropy_push_le join J
+  rw [eq] at lo
+  have mi := FeedbackBound.mutualInfo_nonneg J
+  unfold FeedbackBound.mutualInfo at mi
+  have fe : pushDist Prod.fst J = fstMarginal J := first J
+  rw [← fe,fst] at mi
+  have cap := shannonEntropy_le_log_card (sndMarginal J)
+  simp only [Tape,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin,Nat.cast_pow,
+    Nat.cast_ofNat,Real.log_pow] at cap
+  linarith
+
+/-- The length marker is part of the stored data. The receiver
+always sees the same initial demand, independent of the payload. -/
+def tapeLaw (p : ℕ) (q : ProbDist (Packet N)) (j : ℕ) :=
+  pushDist (keep (pending (N+1) p j)) (pushDist pack q)
+
+theorem tape_step (p : ℕ) (q : ProbDist (Packet N)) (j : ℕ) :
+    let y := serve (pending (N+1) p j) (tap p j)
+    ∃ proc : ThermodynamicProcess (Ω := Tape (N+1)) center.bath,
+      proc.initial = tapeLaw p q j ∧ proc.final = tapeLaw p q (j+1) ∧
+      proc.heat = firstEnergy y.2 := by
+  intro y
+  refine ⟨⟨_,_,_,second_law_of_heat_ge_entropy_drop _ _ ?_⟩,rfl,rfl,rfl⟩
+  let m := (selectBatch (pending (N+1) p j) (tap p j)).val
+  have cap : m ≤ pending (N+1) p j := min_le_left _ _
+  have split : pending (N+1) p (j+1) + m = pending (N+1) p j :=
+    Nat.sub_add_cancel cap
+  have drop := tape_drop (pushDist pack q) (pending (N+1) p (j+1)) m
+  rw [split] at drop
+  change center.bath.kT * (shannonEntropy (tapeLaw p q j) -
+    shannonEntropy (tapeLaw p q (j+1))) ≤ firstEnergy y.2
+  unfold firstEnergy y
+  rw [service_heat,cycle_price center]
+  refine (mul_le_mul_of_nonneg_left drop center.bath.kT_pos.le).trans ?_
+  unfold price m
+  exact le_of_eq (by ring)
+
+theorem tape_run (p : ℕ) (q : ProbDist (Packet N)) (room : N+1 ≤ p * slots) :
+    tapeLaw p q 0 = pushDist pack q ∧
+    tapeLaw p q p = ProbDist.pointMass (fun _ => false) ∧
+    (∑ j ∈ Finset.range p, firstEnergy (serve (pending (N+1) p j) (tap p j)).2) =
+      price center * (N+1 : ℕ) := by
+  have done : pending (N+1) p p = 0 := by
+    rw [pending_eq,min_self,Nat.sub_eq_zero_of_le room]
+  refine ⟨?_,?_,?_⟩
+  · unfold tapeLaw
+    rw [pushDist_pushDist]
+    congr 1
+    funext x i
+    simp [keep,pending,i.isLt]
+  · unfold tapeLaw
+    rw [done,show keep (N := N+1) 0 = fun _ _ => false by funext x i; simp [keep],
+      pushDist_const]
+  · unfold firstEnergy
+    rw [prefix_cost,done,Nat.sub_zero,cycle_price center]
+
+theorem original_tape : Schedule (mM+1) 333334 := by
+  rw [schedule_iff,mM,cutoff_exact]
+  exact le_trans (by decide : 6 * (3 * 33 + 1) ^ 3 + 1 ≤ 333334 * 18)
+    (Nat.mul_le_mul_left _ slots_lower)
+
+#print axioms pack_injective
+#print axioms packet_size
+#print axioms width_floor
+#print axioms tape_drop
+#print axioms tape_step
+#print axioms tape_run
+#print axioms original_tape
+end JointTape
 end LostHistory
 
 
