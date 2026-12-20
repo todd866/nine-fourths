@@ -3349,6 +3349,267 @@ theorem undersized [Nonempty β] (R : QuantumCutRecord B (β × β) β M)
 
 #print axioms undersized
 
+
+namespace Exchange
+
+def flipOp (β : Type*) [DecidableEq β] : Matrix (β × β) (β × β) ℂ :=
+  Matrix.of fun i j => if i.swap = j then 1 else 0
+
+def generator (β : Type*) [DecidableEq β] : Matrix (β × β) (β × β) ℂ := 1 - flipOp β
+
+omit [Fintype β] in
+theorem hermitian : (generator β).IsHermitian := by
+  have h : (flipOp β).IsHermitian := by
+    ext i j
+    have eq : j.swap = i ↔ i.swap = j :=
+      ⟨fun e => by rw [← e,Prod.swap_swap],fun e => by rw [← e,Prod.swap_swap]⟩
+    simp [flipOp,Matrix.conjTranspose_apply,eq]
+  exact Matrix.isHermitian_one.sub h
+
+theorem flip_vec (v : β × β → ℂ) (i : β × β) : (flipOp β *ᵥ v) i = v i.swap := by
+  simp [flipOp,Matrix.mulVec,dotProduct,ite_mul]
+
+theorem swap_of_phase (t : ℝ)
+    (phase : Complex.exp (-Complex.I * (t : ℂ) * ((2 : ℝ) : ℂ)) = -1) :
+    unitaryExp (hermitian (β := β)) t = flipOp β := by
+  apply Matrix.ext_of_mulVec_single
+  intro j
+  let v : β × β → ℂ := Pi.single j 1
+  let u := flipOp β *ᵥ v
+  have plus : generator β *ᵥ (v + u) = 0 := by
+    rw [generator,Matrix.sub_mulVec,Matrix.one_mulVec]
+    ext i
+    simp [u,flip_vec,add_comm]
+  have minus : generator β *ᵥ (v - u) = ((2 : ℝ) : ℂ) • (v - u) := by
+    rw [generator,Matrix.sub_mulVec,Matrix.one_mulVec]
+    ext i
+    simp [u,flip_vec]
+    ring
+  have hp := unitaryExp_mulVec_of_zero hermitian plus t
+  have hm := unitaryExp_mulVec_of_eigen hermitian minus t
+  rw [phase,neg_one_smul,Matrix.mulVec_sub] at hm
+  rw [Matrix.mulVec_add] at hp
+  change unitaryExp hermitian t *ᵥ v = u
+  ext i
+  have p := congrFun hp i
+  have m := congrFun hm i
+  simp only [Pi.add_apply,Pi.sub_apply,Pi.neg_apply] at p m
+  linear_combination (p + m) / 2
+
+theorem half_period :
+    unitaryExp (hermitian (β := β)) (Real.pi / 2) = flipOp β := by
+  have phase : Complex.exp (-Complex.I * ((Real.pi / 2 : ℝ) : ℂ) * ((2 : ℝ) : ℂ)) = -1 := by
+    rw [show -Complex.I * ((Real.pi / 2 : ℝ) : ℂ) * ((2 : ℝ) : ℂ) =
+        -(Real.pi * Complex.I) by push_cast; ring,Complex.exp_neg,Complex.exp_pi_mul_I]
+    simp
+  exact swap_of_phase _ phase
+
+#print axioms swap_of_phase
+#print axioms hermitian
+#print axioms flip_vec
+#print axioms half_period
+
+
+/-- The same generator, duration and second-coordinate probe at every step. -/
+def run : QuantumHistory (β × β) β where
+  ρ₀ := sqrtState (ν.prod ν)
+  U _ := unitaryExp hermitian (Real.pi / 2)
+  unitary _ := (unitaryExp_isUnitary hermitian _).2
+  blk _ := Prod.snd
+
+def orbit (n : ℕ) : Equiv.Perm (β × β) :=
+  if n % 2 = 0 then Equiv.refl _ else Equiv.prodComm _ _
+
+omit [Fintype β] [DecidableEq β] in
+theorem advance (n : ℕ) (i : β × β) :
+    orbit (n+1) i = (orbit n i).swap ∧ (orbit (n+1) i).2 = alternate n i := by
+  by_cases h : n % 2 = 0
+  · have h' : (n+1) % 2 ≠ 0 := by omega
+    simp [orbit,alternate,h,h']
+  · have h' : (n+1) % 2 = 0 := by omega
+    simp [orbit,alternate,h,h']
+
+theorem flip_diag (D : Matrix (β × β) (β × β) ℂ) (i : β × β) :
+    (flipOp β * D * (flipOp β)ᴴ) i i = D i.swap i.swap := by
+  simp [Matrix.mul_apply,Matrix.conjTranspose_apply,flipOp,ite_mul,mul_ite]
+
+theorem path (n : ℕ) (b : Fin n → β) (i : β × β) :
+    ((run ν).branchOp n b (orbit n i) (orbit n i)).re =
+      if word alternate n i = b then (ν.prod ν).prob i else 0 := by
+  induction n with
+  | zero =>
+    rw [ite_eq_left_iff.mpr (fun h => (h (Subsingleton.elim _ _)).elim)]
+    simp only [QuantumHistory.branchOp,QuantumHistory.seqOp,Matrix.one_mul,
+      Matrix.conjTranspose_one,Matrix.mul_one]
+    exact congrArg (fun q : ProbDist (β × β) => q.prob i) (diagDist_sqrtState (ν.prod ν))
+  | succ n ih =>
+    let P := blockProj (Prod.snd : β × β → β) (b (Fin.last n))
+    let S := flipOp β
+    have eq : (run ν).branchOp (n+1) b =
+        P * (S * (run ν).branchOp n (Fin.init b) * Sᴴ) * P := by
+      unfold QuantumHistory.branchOp
+      simp only [QuantumHistory.seqOp,Matrix.conjTranspose_mul,blockProj_conjTranspose,Matrix.mul_assoc]
+      simp only [run,half_period,P,S]
+    rw [eq]
+    unfold P blockProj S
+    simp only [Matrix.mul_diagonal,Matrix.diagonal_mul,flip_diag,(advance n i).2,word_eq]
+    rw [(advance n i).1,Prod.swap_swap]
+    by_cases h : alternate n i = b (Fin.last n)
+    · simpa [h] using ih (Fin.init b)
+    · simp [h]
+
+theorem law (n : ℕ) : (run ν).seqDist n = pushDist (word alternate n) (ν.prod ν) := by
+  ext b
+  rw [pushDist_prob,Finset.sum_filter]
+  change ((run ν).branchOp n b).trace.re = _
+  rw [Matrix.trace,Complex.re_sum,← Equiv.sum_comp (orbit n)]
+  exact Finset.sum_congr rfl fun i _ => path ν n b i
+
+#print axioms advance
+#print axioms flip_diag
+#print axioms path
+#print axioms law
+
+
+theorem same_law (n : ℕ) :
+    (run ν).seqDist n = (alternating ν z hz).seqDist n := by
+  rw [law,alternating,sequence]
+
+theorem same_joint (μ : ProbDist M) (u : ℕ → M → β → M) (n : ℕ) :
+    (run ν).recJoint μ u n = (alternating ν z hz).recJoint μ u n := by
+  unfold QuantumHistory.recJoint
+  rw [same_law ν z hz]
+
+theorem same_memory (μ : ProbDist M) (u : ℕ → M → β → M) (n : ℕ) :
+    (run ν).recLaw μ u n = (alternating ν z hz).recLaw μ u n := by
+  unfold QuantumHistory.recLaw
+  rw [same_law ν z hz]
+
+/-- Every thermodynamic process for the fixed probe is admissible on the
+alternating history with the same initial register and updates. -/
+def replay (R : QuantumCutRecord B (β × β) β M) (same : R.hist = run ν) :
+    QuantumCutRecord B (β × β) β M where
+  hist := alternating ν z hz
+  init := R.init
+  u := R.u
+  slot := R.slot
+  proc := R.proc
+  initial_eq n := by rw [R.initial_eq,same,same_joint ν z hz]
+  final_eq n := by rw [R.final_eq,same,same_memory ν z hz]
+
+theorem bound (R : QuantumCutRecord B (β × β) β M) (same : R.hist = run ν) (n : ℕ) :
+    2 * shannonEntropy ν - Real.log (Fintype.card M : ℝ) ≤
+      R.toHistory.heat n (n+2) / B.kT := by
+  let phase := fun _ : β × β => (1 : ℂ)
+  have unit : ∀ i, ‖phase i‖ = 1 := fun _ => norm_one
+  have pairBound := pair_information ν phase unit R.init R.u n
+  dsimp only at pairBound
+  rw [← same_joint ν phase unit,← same_joint ν phase unit,← same,shannonEntropy_eq_add_condEntropy] at pairBound
+  change 2 * shannonEntropy ν ≤ shannonEntropy (R.toHistory.record n) +
+    condEntropy (R.toHistory.joint n) + condEntropy (R.toHistory.joint (n+1)) at pairBound
+  have heat := R.toHistory.heat_ge (show n ≤ n+2 by omega)
+  rw [CorrRecordHistory.condInfo,Finset.sum_Ico_succ_top (by omega),
+    Finset.sum_Ico_succ_top (le_refl n),Finset.Ico_self,Finset.sum_empty,zero_add] at heat
+  have lower := (le_div_iff₀' B.kT_pos).mpr heat
+  linarith [shannonEntropy_le_log_card (R.toHistory.record (n+2))]
+
+theorem sufficient_pair (n : ℕ) :
+    ((record (run ν) B blank 2 2).toHistory.proc n).heat = 0 := by
+  let phase := fun _ : β × β => (1 : ℂ)
+  have unit : ∀ i, ‖phase i‖ = 1 := fun _ => norm_one
+  have eq := two_cells B blank ν phase unit n
+  simp only [QuantumCutRecord.toHistory,record,tightProcess] at eq ⊢
+  rw [same_joint ν phase unit,same_memory ν phase unit]
+  exact eq
+
+theorem same_geometry : outcomeProfile (run ν) = outcomeProfile (alternating ν z hz) := by
+  have eq : (fun i => condEntropy ((run ν).seqJoint i)) =
+      (fun i => condEntropy ((alternating ν z hz).seqJoint i)) := by
+    funext i
+    unfold QuantumHistory.seqJoint
+    rw [same_law ν z hz]
+  apply Subtype.ext
+  change (fun t => -Real.log (scale (fun i => condEntropy ((run ν).seqJoint i)) t)) = _
+  rw [eq]
+  rfl
+
+#print axioms same_law
+#print axioms same_joint
+#print axioms same_memory
+#print axioms bound
+#print axioms sufficient_pair
+#print axioms same_geometry
+
+
+/-- If a single unequal pair has zero amplitude to remain in its original
+mode, the antisymmetric component must have acquired exactly a half turn. -/
+theorem resonance {a b : β} (ne : a ≠ b) (t : ℝ)
+    (zero : unitaryExp hermitian t (a,b) (a,b) = 0) :
+    Complex.exp (-Complex.I * (t : ℂ) * 2) = -1 := by
+  let v : β × β → ℂ := Pi.single (a,b) 1
+  let u := flipOp β *ᵥ v
+  have plus : generator β *ᵥ (v + u) = 0 := by
+    rw [generator,Matrix.sub_mulVec,Matrix.one_mulVec]
+    ext i
+    simp [u,flip_vec,add_comm]
+  have minus : generator β *ᵥ (v - u) = ((2 : ℝ) : ℂ) • (v - u) := by
+    rw [generator,Matrix.sub_mulVec,Matrix.one_mulVec]
+    ext i
+    simp [u,flip_vec]
+    ring
+  have hp := congrFun (unitaryExp_mulVec_of_zero hermitian plus t) (a,b)
+  have hm := congrFun (unitaryExp_mulVec_of_eigen hermitian minus t) (a,b)
+  have stay : (unitaryExp hermitian t *ᵥ v) (a,b) = 0 := by
+    simpa [v,Matrix.mulVec,dotProduct,Pi.single_apply,mul_ite] using zero
+  have off : u (a,b) = 0 := by simp [u,v,flipOp,Ne.symm ne]
+  have on : v (a,b) = 1 := by simp [v]
+  simp only [Matrix.mulVec_add,Matrix.mulVec_sub,Pi.add_apply,Pi.sub_apply,Pi.smul_apply,
+    smul_eq_mul,stay,zero_add,zero_sub,on,off,add_zero,sub_zero,mul_one,Complex.ofReal_ofNat] at hp hm
+  rw [← hm,hp]
+
+theorem selected_interval {a b : β} (ne : a ≠ b) (t : ℝ)
+    (zero : unitaryExp hermitian t (a,b) (a,b) = 0) :
+    ∃ n : ℤ, t = Real.pi / 2 + n * Real.pi := by
+  have eq := resonance ne t zero
+  rw [← Complex.exp_pi_mul_I,Complex.exp_eq_exp_iff_exists_int] at eq
+  obtain ⟨n,h⟩ := eq
+  refine ⟨-n-1,?_⟩
+  have im := congrArg Complex.im h
+  simp [Complex.mul_im,Complex.mul_re] at im
+  push_cast
+  linarith
+
+#print axioms resonance
+#print axioms selected_interval
+
+
+theorem swap_iff {a b : β} (ne : a ≠ b) (t : ℝ) :
+    unitaryExp (hermitian (β := β)) t = flipOp β ↔
+      ∃ n : ℤ, t = Real.pi / 2 + n * Real.pi := by
+  constructor
+  · intro eq
+    exact selected_interval ne t (by rw [eq]; simp [flipOp,Ne.symm ne])
+  · rintro ⟨n,rfl⟩
+    apply swap_of_phase
+    rw [← Complex.exp_pi_mul_I,Complex.exp_eq_exp_iff_exists_int]
+    refine ⟨-n-1,?_⟩
+    push_cast
+    ring
+
+theorem earliest {a b : β} (ne : a ≠ b) {t : ℝ} (posT : 0 < t)
+    (zero : unitaryExp hermitian t (a,b) (a,b) = 0) : Real.pi / 2 ≤ t := by
+  obtain ⟨n,eq⟩ := selected_interval ne t zero
+  by_cases hn : 0 ≤ n
+  · have h : (0 : ℝ) ≤ n := by exact_mod_cast hn
+    linarith [mul_nonneg h Real.pi_pos.le]
+  · have h : (n : ℝ) ≤ -1 := by exact_mod_cast (show n ≤ -1 by omega)
+    linarith [mul_le_mul_of_nonneg_right h Real.pi_pos.le,Real.pi_pos]
+
+#print axioms swap_iff
+#print axioms earliest
+
+end Exchange
+
 end Hidden
 
 end Latest
