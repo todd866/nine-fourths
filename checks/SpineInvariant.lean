@@ -6461,6 +6461,166 @@ theorem separate_vs_pool (bath : ThermalBath) (he : 0 ≤ ε) (hn : 2 ≤ n)
 
 end Pool
 
+section Scalar
+
+variable {ρ : Fin n → Sample → ℂ} {ε : ℝ}
+
+def scalar (ρ : Fin n → Sample → ℂ) (x : Tape n) (t : Sample) :=
+  ∑ i, driveView ρ x i t
+
+def ScalarRead (ρ : Fin n → Sample → ℂ) (ε : ℝ) {Z : Type} (read : Tape n → Z) :=
+  ∃ decode : (Sample → ℝ) → Z, ∀ x r, (∀ t, |r t - scalar ρ x t| ≤ ε) → decode r = read x
+
+def ScalarReset (bath : ThermalBath) (ρ : Fin n → Sample → ℂ) (ε : ℝ)
+    (p : ProbDist (Tape n)) (Q : ℝ) :=
+  ∃ (Z : Type) (_ : Fintype Z) (_ : DecidableEq Z) (read : Tape n → Z),
+    ScalarRead ρ ε read ∧ DriveReset bath p read Q
+
+def overlap (ρ : Fin n → Sample → ℂ) (ε : ℝ) (x y : Tape n) :=
+  ∀ t, |scalar ρ x t - scalar ρ y t| ≤ 2 * ε
+
+theorem scalar_read_iff {Z : Type} (read : Tape n → Z) :
+    ScalarRead ρ ε read ↔ ∀ x y, overlap ρ ε x y → read x = read y := by
+  classical
+  constructor
+  · rintro ⟨decode,ok⟩ x y close
+    let r := fun t => (scalar ρ x t + scalar ρ y t) / 2
+    have mid (t) := abs_le.mp (close t)
+    exact (ok x r (fun t => abs_le.mpr (by unfold r; constructor <;> linarith [mid t]))).symm.trans
+      (ok y r (fun t => abs_le.mpr (by unfold r; constructor <;> linarith [mid t])))
+  · intro h
+    let fits := fun (r : Sample → ℝ) (x : Tape n) => ∀ t, |r t - scalar ρ x t| ≤ ε
+    let pick := fun r => if k : ∃ x, fits r x then k.choose else fun _ => false
+    refine ⟨fun r => read (pick r),?_⟩
+    intro x r hx
+    have k : ∃ y, fits r y := ⟨x,hx⟩
+    have hp : fits r (pick r) := by simpa only [pick,dite_eq_left k] using k.choose_spec
+    apply h
+    intro t
+    exact abs_le.mpr (by constructor <;> linarith [abs_le.mp (hp t),abs_le.mp (hx t)])
+
+/-- Neighbouring error intervals may overlap in chains. The quotient
+identifies the whole chain. Choose one tape per class as its finite label. -/
+def scalarLabel (ρ : Fin n → Sample → ℂ) (ε : ℝ) (x : Tape n) : Tape n :=
+  (Quot.mk (overlap ρ ε) x).out
+
+theorem label_read (ρ : Fin n → Sample → ℂ) (ε : ℝ) :
+    ScalarRead ρ ε (scalarLabel ρ ε) := by
+  rw [scalar_read_iff]
+  exact fun _ _ h => congrArg Quot.out (Quot.sound h)
+
+theorem scalar_factor {Z : Type} {read : Tape n → Z} (h : ScalarRead ρ ε read) :
+    read = read ∘ scalarLabel ρ ε := by
+  let f := Quot.lift read ((scalar_read_iff _).mp h)
+  funext x
+  exact congrArg f (Quot.out_eq (Quot.mk (overlap ρ ε) x)).symm
+
+theorem scalar_cost (bath : ThermalBath) (p : ProbDist (Tape n)) (Q : ℝ) :
+    ScalarReset bath ρ ε p Q ↔
+      bath.kT * (shannonEntropy p - shannonEntropy (pushDist (scalarLabel ρ ε) p)) ≤ Q := by
+  constructor
+  · rintro ⟨Z,inst,dec,read,h,ok⟩
+    rw [drive_reset_iff,scalar_factor h] at ok
+    apply le_trans _ ok
+    apply mul_le_mul_of_nonneg_left _ bath.kT_pos.le
+    apply sub_le_sub_left
+    simpa only [pushDist_pushDist,Function.comp_def] using
+      shannonEntropy_push_le read (pushDist (scalarLabel ρ ε) p)
+  · intro ok
+    exact ⟨_,inferInstance,inferInstance,_,label_read ρ ε,(drive_reset_iff ..).mpr ok⟩
+
+theorem scalar_free_iff (bath : ThermalBath) :
+    ScalarReset bath ρ ε ProbDist.uniform 0 ↔
+      ∀ x y, x ≠ y → ∃ t, 2 * ε < |scalar ρ x t - scalar ρ y t| := by
+  constructor
+  · intro ok
+    rw [scalar_cost,← le_div_iff₀' bath.kT_pos,zero_div,sub_nonpos] at ok
+    have eq := le_antisymm (shannonEntropy_push_le _ _) ok
+    have inj := (shannonEntropy_push_eq_iff_injOn _ _).mp eq
+    have pos (x : Tape n) : 0 < ProbDist.uniform.prob x := by
+      simp only [ProbDist.uniform]
+      positivity
+    intro x y ne
+    by_contra! close
+    exact ne (inj (pos x) (pos y) ((scalar_read_iff _).mp (label_read ρ ε) x y close))
+  · intro sep
+    have ok : ScalarRead ρ ε id := by
+      rw [scalar_read_iff]
+      intro x y h
+      by_contra ne
+      obtain ⟨t,gt⟩ := sep x y ne
+      exact gt.not_ge (h t)
+    refine ⟨Tape n,inferInstance,inferInstance,id,ok,?_⟩
+    rw [drive_reset_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr Function.injective_id.injOn,
+      sub_self,mul_zero]
+
+/-- Every sample includes every mode, with one quarter turn relative
+to the others. The other modes contribute a known real background. -/
+def staggered (n : ℕ) (i t : Fin n) : ℂ := if i = t then Complex.I else 1
+
+theorem staggered_unit (n : ℕ) (i t : Fin n) : ‖staggered n i t‖ = 1 := by
+  unfold staggered
+  split <;> simp
+
+theorem staggered_gap (x y : Tape n) (i : Fin n) (h : x i ≠ y i) :
+    |scalar (staggered n) x i - scalar (staggered n) y i| = 2 := by
+  unfold scalar
+  rw [← Finset.sum_sub_distrib,Finset.sum_eq_single i]
+  · cases ex : x i <;> cases ey : y i <;>
+      first | exact False.elim (h (ex.trans ey.symm)) | norm_num [staggered,driveView,projections,wavePoint,signAmp,ex,ey]
+  · intro j _ ne
+    simp [staggered,driveView,projections,wavePoint,ne]
+  · simp
+
+theorem staggered_free (bath : ThermalBath) (n : ℕ) (small : ε < 1) :
+    ScalarReset bath (staggered n) ε ProbDist.uniform 0 := by
+  rw [scalar_free_iff]
+  intro x y ne
+  obtain ⟨i,hi⟩ := Function.ne_iff.mp ne
+  exact ⟨i,by rw [staggered_gap x y i hi]; linarith⟩
+
+theorem scalar_precision (bath : ThermalBath) (hn : 0 < n) (unit : ∀ i t, ‖ρ i t‖ = 1)
+    (ok : ScalarReset bath ρ ε ProbDist.uniform 0) : ε < 1 := by
+  let i : Fin n := ⟨0,hn⟩
+  let x : Tape n := fun _ => false
+  let y : Tape n := fun j => decide (j = i)
+  have ne : x ≠ y := fun eq => by simpa [x,y] using congrFun eq i
+  obtain ⟨t,gt⟩ := (scalar_free_iff bath).mp ok x y ne
+  unfold scalar at gt
+  rw [← Finset.sum_sub_distrib,Finset.sum_eq_single i] at gt
+  · have eq : driveView ρ x i t - driveView ρ y i t = 2 * (ρ i t).im := by
+      simp [driveView,projections,wavePoint,signAmp,x,y]
+      ring
+    rw [eq,abs_mul,abs_of_pos (by norm_num : (0 : ℝ) < 2)] at gt
+    linarith [(Complex.abs_im_le_norm (ρ i t)).trans_eq (unit i t)]
+  · intro j _ hj
+    simp [driveView,projections,x,y,hj]
+  · simp
+
+/-- With n samples the tolerance bound is attained as a strict threshold.
+The comparison uses the same scalar detector and number of samples. -/
+theorem scalar_timing (bath : ThermalBath) (he : 0 ≤ ε) (hn : 2 ≤ n) :
+    (ScalarReset bath (staggered n) ε ProbDist.uniform 0 ↔ ε < 1) ∧
+    ∀ a : Fin n → ℂ, ¬ ScalarReset bath (fun _ : Fin n => a) ε ProbDist.uniform 0 := by
+  constructor
+  · exact ⟨scalar_precision bath (by omega) (staggered_unit n),staggered_free bath n⟩
+  · intro a ok
+    have pooledOK : PoolReset bath a ε (ProbDist.uniform : ProbDist (Tape n)) 0 := ok
+    exact (lt_irrefl (0 : ℝ)) (pool_positive he hn pooledOK)
+
+#print axioms scalar_read_iff
+#print axioms label_read
+#print axioms scalar_factor
+#print axioms scalar_cost
+#print axioms scalar_free_iff
+#print axioms staggered_unit
+#print axioms staggered_gap
+#print axioms staggered_free
+#print axioms scalar_precision
+#print axioms scalar_timing
+
+end Scalar
+
 end Exposure
 
 end Driven
