@@ -19019,6 +19019,166 @@ theorem sharp_cost (g : ℕ) [NeZero g] (B : ThermalBath) :
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip
+
+open Filter Topology
+
+variable {X : Type*} {p : ℕ} [NeZero p] (n : ℕ) {d g : ℕ} {s : X → Fin p}
+
+/-- Couple an emitted hit to an offset jump by the sector separation.
+The choice of this displacement is a model input. -/
+def shift (g : ℕ) (s : X → Fin p) (z : Bool × X) : Fin p :=
+  if z.1 then ⟨(g+(s z.2).val)%p,Nat.mod_lt _ (NeZero.pos p)⟩ else s z.2
+
+theorem distinct (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) : Function.Injective (shift g s) := by
+  have clear := (criterion n hn hd g s).mp ok
+  rintro ⟨a,x⟩ ⟨b,y⟩ e
+  have eq := congrArg Fin.val e
+  cases a <;> cases b
+  · exact Prod.ext rfl (inj e)
+  · exact ((clear y x).1 eq.symm).elim
+  · exact ((clear x y).1 eq).elim
+  · have h : Nat.ModEq p (s x).val (s y).val := Nat.ModEq.add_left_cancel' g eq
+    unfold Nat.ModEq at h
+    rw [Nat.mod_eq_of_lt (s x).isLt,Nat.mod_eq_of_lt (s y).isLt] at h
+    exact Prod.ext rfl (inj (Fin.ext h))
+
+theorem ambiguous (hn : 0 < n) (hd : 0 < d) (g : ℕ) (s : X → Fin p) (x : X) :
+    ¬ Robust n d g (shift g s) := by
+  intro h
+  exact ((criterion n hn hd g _).mp h (false,x) (true,x)).1 rfl
+
+def event (j : ℕ) : ProbDist Bool where
+  prob b := if b then hazard (Slow.times n) n j else 1-hazard (Slow.times n) n j
+  nonneg b := by
+    have h := limits (Slow.times n) n j
+    cases b
+    · exact sub_nonneg.mpr h.2
+    · exact h.1
+  sum_eq_one := by simp
+
+theorem active (j : ℕ) : ‖(orbit n j).2.wait‖^2 = live (Slow.times n) n j := by
+  rw [waiting,Complex.norm_real,Real.norm_eq_abs,sq_abs,Real.sq_sqrt (alive _ _ _).1]
+
+theorem conditional (j : ℕ) :
+    (event n j).prob true =
+      ‖(orbit n (j+1)).2.sent 0‖^2 / ‖(orbit n j).2.wait‖^2 := by
+  have h := carried n j 0
+  rw [Nat.add_zero] at h
+  have pos := Feedback.positive n (Slow.times n) j
+  have nn : 0 ≤ mass (Slow.times n) n j := mul_nonneg pos.le (limits _ _ _).1
+  rw [active,h,Complex.norm_real,Real.norm_eq_abs,sq_abs,Real.sq_sqrt nn,
+    mass,mul_comm,mul_div_cancel_right₀ _ pos.ne']
+  rfl
+
+variable [Fintype X]
+
+def disturbed (g : ℕ) (s : X → Fin p) (q : ProbDist X) (j : ℕ) :=
+  pushDist (shift g s) ((event n j).prod q)
+
+theorem drop (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) (j : ℕ) :
+    shannonEntropy (disturbed n g s q j) - shannonEntropy (pushDist s q) =
+      binary (hazard (Slow.times n) n j) := by
+  rw [disturbed,(shannonEntropy_push_eq_iff_injOn _ _).mpr
+    (distinct n hn hd inj ok).injOn,(shannonEntropy_push_eq_iff_injOn s q).mpr inj.injOn,
+    shannonEntropy_prod,add_sub_cancel_right]
+  simp [shannonEntropy,event,binary]
+
+variable (B : ThermalBath)
+
+def repair (g : ℕ) (s : X → Fin p) (q : ProbDist X) (j : ℕ) :=
+  tightProcess B (disturbed n g s q j) (pushDist s q)
+
+/-- Expected heat in bath units, charging a repair only while the
+trial is active, including the step on which it first emits. -/
+def cost (P : ℕ → ThermodynamicProcess (Ω := Fin p) B) (k : ℕ) :=
+  ∑ j ∈ Finset.range k, ‖(orbit n j).2.wait‖^2 * ((P j).heat / B.kT)
+
+theorem exact_cost (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) :
+    cost n B (repair n B g s q) = budget (Slow.times n) n (ProbDist.pointMass false) := by
+  funext k
+  rw [split_budget,shannonEntropy_pointMass,mul_zero,add_zero,cost]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [active,repair,tightProcess]
+  simp only [mul_div_cancel_left₀ _ B.kT_pos.ne',drop n hn hd inj ok,timing]
+
+theorem least (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X)
+    (P : ℕ → ThermodynamicProcess (Ω := Fin p) B)
+    (initial : ∀ j, (P j).initial = disturbed n g s q j)
+    (final : ∀ j, (P j).final = pushDist s q) (k : ℕ) :
+    budget (Slow.times n) n (ProbDist.pointMass false) k ≤ cost n B P k := by
+  rw [← exact_cost n B hn hd inj ok q,cost,cost]
+  apply Finset.sum_le_sum
+  intro j _
+  apply mul_le_mul_of_nonneg_left _ (sq_nonneg _)
+  apply div_le_div_of_nonneg_right _ B.kT_pos.le
+  have h := heat_ge_of_second_law (P j)
+  rw [initial,final] at h
+  exact h
+
+theorem geometry (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) {v : Vec 4}
+    (hv : IsNull v) (unit : v 0 = 1) :
+    let Q := cost n B (repair n B g s q)
+    (∃ f, FitsPrice f v Q) ∧
+    ∀ f, FitsPrice f v Q →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare f (ray v t)) atTop atTop := by
+  rw [exact_cost n B hn hd inj ok q]
+  exact Slow.divergence n hn _ hv unit
+
+theorem rare (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) :
+    Tendsto (fun k => ∑ j ∈ Finset.range k, ‖(orbit n (j+1)).2.sent 0‖^2)
+      atTop (𝓝 1) ∧
+    Tendsto (fun j => (repair n B g s q j).heat) atTop (𝓝 0) ∧
+    Tendsto (cost n B (repair n B g s q)) atTop atTop := by
+  have mass_eq (j : ℕ) : ‖(orbit n (j+1)).2.sent 0‖^2 = mass (Slow.times n) n j := by
+    have e := carried n j 0
+    rw [Nat.add_zero] at e
+    rw [e,Complex.norm_real,Real.norm_eq_abs,sq_abs,Real.sq_sqrt]
+    exact mul_nonneg (alive _ _ _).1 (limits _ _ _).1
+  refine ⟨?_,?_,?_⟩
+  · simp only [mass_eq,mass_sum]
+    simpa using (Slow.eventual_hit n hn).const_sub 1
+  · have h : Tendsto (hazard (Slow.times n) n) atTop (𝓝 0) := by
+      unfold hazard
+      simpa using (Slow.weak_limit n hn).mul_const (1-(2/3:ℝ)^n)
+    have c : Continuous binary := by
+      unfold binary
+      exact Real.continuous_negMulLog.add
+        (Real.continuous_negMulLog.comp (continuous_const.sub continuous_id))
+    have t := (c.continuousAt.tendsto.comp h).const_mul B.kT
+    have z : binary 0 = 0 := by simp [binary]
+    simp only [Function.comp_def,z,mul_zero] at t
+    simp only [repair,tightProcess,drop n hn hd inj ok]
+    exact t
+  · rw [exact_cost n B hn hd inj ok q]
+    have e : budget (Slow.times n) n (ProbDist.pointMass false) =
+        fun k => ∑ j ∈ Finset.range k, timing (Slow.times n) n j := by
+      funext k
+      rw [split_budget,shannonEntropy_pointMass,mul_zero,add_zero]
+    rw [e]
+    exact (not_summable_iff_tendsto_nat_atTop_of_nonneg
+      (timing_nonneg (Slow.times n) n)).mp (Slow.infinite_timing n hn)
+
+#print axioms rare
+#print axioms distinct
+#print axioms ambiguous
+#print axioms active
+#print axioms conditional
+#print axioms drop
+#print axioms exact_cost
+#print axioms least
+#print axioms geometry
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip
+
 end PhaseFlow
 
 end Exchange
