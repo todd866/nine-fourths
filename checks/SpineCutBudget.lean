@@ -1430,6 +1430,114 @@ private theorem disturbance (U : Bool → Equiv.Perm State)
 
 end Exchange
 
+/-!
+For equal-energy records, a retained reading selects a reversible operation.
+The finite Gibbs bath starts independent of the reading and record. Success
+requires both a blank record and exact return of the initially definite store.
+A joint operation on independent copies can use the entire vector of readings.
+-/
+section Reuse
+
+open Landauer FeedbackBound WriteFluctuation
+
+variable {B C E S : Type} [Fintype B] [Fintype C] [Fintype E] [Nonempty E]
+  [DecidableEq S] (p : ProbDist (C × B)) (energy : E → ℝ) (store : S → ℝ)
+  (ready : S) (blank : B)
+
+private def Conserves (U : C → Equiv.Perm (B × E × S)) : Prop :=
+  ∀ c x, energy (U c x).2.1 + store (U c x).2.2 = energy x.2.1 + store x.2.2
+
+-- Sum the input masses of the unique preimages of all successful
+-- outputs. The store starts and finishes in the same definite state.
+private def reusable (U : C → Equiv.Perm (B × E × S)) :=
+  ∑ c, ∑ z : E,
+    let x := (U c).symm (blank, z, ready)
+    if x.2.2 = ready then p.prob (c, x.1) * (gibbs H.bath energy).prob x.2.1 else 0
+
+private def Guesses (g : C → B) : Prop :=
+  ∀ c b, p.prob (c, b) ≤ p.prob (c, g c)
+
+private theorem guess_exists [Nonempty B] : ∃ g, Guesses p g := by
+  have pick (c : C) : ∃ b, ∀ x, p.prob (c, x) ≤ p.prob (c, b) := by
+    obtain ⟨b, _, h⟩ := Finset.exists_max_image Finset.univ
+      (fun x => p.prob (c, x)) Finset.univ_nonempty
+    exact ⟨b, fun x => h x (Finset.mem_univ _)⟩
+  choose g h using pick
+  exact ⟨g, h⟩
+
+private theorem guess_bound {g : C → B} (hg : Guesses p g)
+    (U : C → Equiv.Perm (B × E × S)) (law : Conserves energy store U) :
+    reusable H p energy ready blank U ≤ ∑ c, p.prob (c, g c) := by
+  refine Finset.sum_le_sum fun c _ => ?_
+  calc
+    _ ≤ ∑ z : E, p.prob (c, g c) * (gibbs H.bath energy).prob z := by
+      refine Finset.sum_le_sum fun z _ => ?_
+      let x := (U c).symm (blank, z, ready)
+      dsimp only
+      split_ifs with ok
+      · have eq := law c x
+        rw [show U c x = _ from (U c).apply_symm_apply _, show x.2.2 = ready from ok] at eq
+        have same : energy z = energy x.2.1 := add_right_cancel eq
+        have weight : (gibbs H.bath energy).prob x.2.1 = (gibbs H.bath energy).prob z := by
+          simp [gibbs, boltzmann, same]
+        exact (mul_le_mul_of_nonneg_right (hg c x.1)
+          ((gibbs H.bath energy).nonneg x.2.1)).trans_eq (congrArg _ weight)
+      · exact mul_nonneg (p.nonneg _) ((gibbs H.bath energy).nonneg _)
+    _ = _ := by rw [← Finset.mul_sum, ProbDist.sum_eq_one, mul_one]
+
+private def Optimum (r : ℝ) : Prop :=
+  (∀ U, Conserves energy store U → reusable H p energy ready blank U ≤ r) ∧
+  ∃ U, Conserves energy store U ∧ (∀ c x, (U c x).2 = x.2) ∧
+    reusable H p energy ready blank U = r
+
+private theorem sharp {g : C → B} (hg : Guesses p g) :
+    Optimum H p energy store ready blank (∑ c, p.prob (c, g c)) := by
+  classical
+  let U : C → Equiv.Perm (B × E × S) := fun c =>
+    Equiv.prodCongr (Equiv.swap (g c) blank) (Equiv.refl (E × S))
+  refine ⟨guess_bound H p energy store ready blank hg, U, fun _ _ => rfl,
+    fun _ _ => rfl, ?_⟩
+  apply Finset.sum_congr rfl
+  intro c _
+  have inv (z : E) : (U c).symm (blank,z,ready) = (g c,z,ready) := by simp [U]
+  simp [inv, ← Finset.mul_sum, ProbDist.sum_eq_one]
+
+private def block (m : ℕ) [DecidableEq C] [DecidableEq B] :
+    ProbDist ((Fin m → C) × (Fin m → B)) :=
+  (ProbDist.pi (fun _ : Fin m => p)).mapEquiv
+    (Equiv.arrowProdEquivProdArrow (Fin m) (fun _ => C) (fun _ => B))
+
+private theorem batch [DecidableEq C] [DecidableEq B] {g : C → B}
+    (hg : Guesses p g) (m : ℕ) :
+    Optimum H (block p m) energy store ready (fun _ => blank)
+      ((∑ c, p.prob (c, g c)) ^ m) := by
+  let G := fun (c : Fin m → C) i => g (c i)
+  have best : Guesses (block p m) G := by
+    intro c b
+    exact Finset.prod_le_prod₀ (s := Finset.univ)
+      (fun i _ => p.nonneg (c i, b i)) (fun i _ => hg (c i) (b i))
+  have eq : (∑ c, (block p m).prob (c, G c)) = (∑ c, p.prob (c, g c)) ^ m := by
+    change (∑ c : Fin m → C, ∏ i : Fin m, p.prob (c i, g (c i))) = _
+    rw [← Fintype.prod_sum (fun (_ : Fin m) (c : C) => p.prob (c, g c))]
+    simp
+  rw [← eq]
+  exact sharp H _ energy store ready _ best
+
+private theorem pair_batch (m : ℕ) :
+    Optimum H (block incoming m) energy store ready (fun _ => (false, false))
+      ((1 / 2 : ℝ) ^ m) := by
+  let g := fun c : Bool => (c, false)
+  have hg : Guesses incoming g := by
+    rintro c ⟨x, y⟩
+    simp [g, masses]
+    split <;> norm_num
+  have eq : (∑ c, incoming.prob (c, g c)) = 1 / 2 := by
+    norm_num [g, Fintype.sum_bool, masses]
+  rw [← eq]
+  exact batch H incoming energy store ready _ hg m
+
+end Reuse
+
 #print axioms fixed
 #print axioms area_iff
 #print axioms complete
@@ -1473,6 +1581,11 @@ end Exchange
 #print axioms crossings
 #print axioms moves_store
 #print axioms disturbance
+#print axioms guess_exists
+#print axioms guess_bound
+#print axioms sharp
+#print axioms batch
+#print axioms pair_batch
 
 end
 end SpineCutBudget
