@@ -2063,14 +2063,11 @@ theorem chart_stress_error (a : ℝ) {r : Geometry.Region Plane 4} (G : Measurer
 #print axioms stress_error
 #print axioms chart_stress_error
 
-
-/-- The factor two cannot be reduced using only the two local sets of
-probe readings, the reference component and equality of traces. -/
-theorem stress_error_attained :
+private theorem extremal_pair :
     ∃ A R : Matrix (Fin 4) (Fin 4) ℝ, A.IsSymm ∧ R.IsSymm ∧
       (∀ v, Probe (by decide : 3 ≤ 4) v → |v ⬝ᵥ (A *ᵥ v)| ≤ 1) ∧
       (∀ v, Probe (by decide : 3 ≤ 4) v → |v ⬝ᵥ (R *ᵥ v)| ≤ 1) ∧
-      R 0 0 = 0 ∧ minkowskiTrace A = minkowskiTrace R ∧ |A 1 1| = 2 := by
+      R 0 0 = 0 ∧ minkowskiTrace A = minkowskiTrace R ∧ A 1 1 = 2 := by
   let A : Matrix (Fin 4) (Fin 4) ℝ :=
     !![-1,0,0,0; 0,2,1/3,1/3; 0,1/3,0,1; 0,1/3,1,0]
   let R : Matrix (Fin 4) (Fin 4) ℝ :=
@@ -2097,7 +2094,128 @@ theorem stress_error_attained :
   · norm_num [trace_four,A,R]
   · norm_num [A]
 
+/-- The factor two cannot be reduced using only the two local sets of
+probe readings, the reference component and equality of traces. -/
+theorem stress_error_attained :
+    ∃ A R : Matrix (Fin 4) (Fin 4) ℝ, A.IsSymm ∧ R.IsSymm ∧
+      (∀ v, Probe (by decide : 3 ≤ 4) v → |v ⬝ᵥ (A *ᵥ v)| ≤ 1) ∧
+      (∀ v, Probe (by decide : 3 ≤ 4) v → |v ⬝ᵥ (R *ᵥ v)| ≤ 1) ∧
+      R 0 0 = 0 ∧ minkowskiTrace A = minkowskiTrace R ∧ |A 1 1| = 2 := by
+  obtain ⟨A,R,sa,sr,pa,pr,z,t,h⟩ := extremal_pair
+  exact ⟨A,R,sa,sr,pa,pr,z,t,by rw [h]; norm_num⟩
+
 #print axioms stress_error_attained
+
+open scoped ContDiff
+
+/-- Interpolate the extremal matrices at fixed trace. The metric term
+changes the anchor without changing any null measurement. -/
+private theorem sharp_profile {ε δ : ℝ} (he : 0 ≤ ε) (hd : 0 ≤ δ) :
+    ∃ D : Plane → Matrix (Fin 4) (Fin 4) ℝ,
+      (∀ i j, ContDiff ℝ ∞ (fun x => D x i j)) ∧ (∀ x, (D x).IsSymm) ∧
+      (∀ x, minkowskiTrace (D x) = minkowskiTrace (D 0)) ∧
+      (∀ x v, Probe (by decide : 3 ≤ 4) v → |v ⬝ᵥ (D x *ᵥ v)| ≤ ε) ∧
+      |D 0 0 0| = δ ∧ |D (fun _ => 1) 1 1| = 2 * ε + δ := by
+  obtain ⟨A,R,sa,sr,pa,pr,z,tr,h⟩ := extremal_pair
+  let w := fun x : Plane => Real.smoothTransition (x 0)
+  have smooth : ContDiff ℝ ∞ w := Real.smoothTransition.contDiff.comp (by fun_prop)
+  have low : w 0 = 0 := Real.smoothTransition.zero_of_nonpos le_rfl
+  have high : w (fun _ => 1) = 1 := Real.smoothTransition.one_of_one_le le_rfl
+  let D := fun x : Plane => (ε * w x) • A + (ε * (1 - w x)) • R + δ • minkowskiMatrix 4
+  refine ⟨D,?_,?_,?_,?_,?_,?_⟩
+  · intro i j
+    simp only [D,Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+    fun_prop
+  · intro x
+    exact ((sa.smul _).add (sr.smul _)).add ((minkowskiMatrix_isSymm _).smul _)
+  · intro x
+    have trace (y) : minkowskiTrace (D y) =
+        ε * minkowskiTrace R + δ * minkowskiTrace (minkowskiMatrix 4) := by
+      simp only [D,minkowskiTrace,Matrix.mul_add,Matrix.mul_smul,Matrix.trace_add,
+        Matrix.trace_smul,smul_eq_mul]
+      unfold minkowskiTrace at tr
+      rw [tr]
+      ring
+    rw [trace,trace]
+  · intro x v hv
+    have null := inFan_isNull (by decide : 3 ≤ 4) hv.inFan
+    have p : 0 ≤ ε * w x := mul_nonneg he (Real.smoothTransition.nonneg _)
+    have q : 0 ≤ ε * (1 - w x) := mul_nonneg he
+      (sub_nonneg.mpr (Real.smoothTransition.le_one _))
+    simp only [D,Matrix.add_mulVec,Matrix.smul_mulVec,dotProduct_add,dotProduct_smul,
+      smul_eq_mul,show v ⬝ᵥ (minkowskiMatrix 4 *ᵥ v) = 0 from null.1,mul_zero,add_zero]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul,abs_mul (ε * (1 - w x)),abs_of_nonneg p,abs_of_nonneg q]
+    exact (add_le_add (mul_le_mul_of_nonneg_left (pa v hv) p)
+      (mul_le_mul_of_nonneg_left (pr v hv) q)).trans_eq (by ring)
+  · simp [D,low,z,minkowskiMatrix,abs_of_nonneg hd]
+  · simp [D,high,h,minkowskiMatrix,mul_comm ε,abs_of_nonneg (by positivity : 0 ≤ 2 * ε + δ)]
+
+
+private def addStress (F : MeasurerField region)
+    (D : X → Matrix (Fin d) (Fin d) ℝ) (sym : ∀ x, (D x).IsSymm)
+    (zero : region.div D = 0) :
+    MeasurerField { region with T := region.T + D
+                                conserved := by rw [map_add,region.conserved,zero,zero_add] } where
+  ℓ := F.ℓ
+  ℓ_pos := F.ℓ_pos
+  c := F.c
+  c_pos := F.c_pos
+  η := F.η
+  η_pos := F.η_pos
+  ħ := F.ħ
+  ħ_pos := F.ħ_pos
+  pencil := F.pencil
+  pencil_pos := F.pencil_pos
+  deltaQ x v := ((F.c / F.ℓ x) * F.pencil) * (v ⬝ᵥ ((region.T x + D x) *ᵥ v))
+  T_symm x := (F.T_symm x).add (sym x)
+  generators := F.generators
+  heat_flux _ _ _ := rfl
+
+private theorem same_area_after_stress (F : MeasurerField region)
+    (D : X → Matrix (Fin d) (Fin d) ℝ) (sym : ∀ x, (D x).IsSymm)
+    (zero : region.div D = 0) (x : X) :
+    ((addStress F D sym zero).measurer x).deltaA = (F.measurer x).deltaA := rfl
+
+/-- Both error coefficients are attainable simultaneously on one chart.
+The perturbed stress obeys the chart divergence and retains the apparatus.
+No field equation or energy condition is imposed on the perturbed stress. -/
+theorem chart_stress_attained (a : ℝ) {ε δ : ℝ} (he : 0 ≤ ε) (hd : 0 ≤ δ) :
+    ∃ (r : Geometry.Region Plane 4) (G : MeasurerField r),
+      r.toFrames = (chart a).toFrames ∧ r.div = (chart a).div ∧
+      G.ℓ = (measurements a).ℓ ∧ G.c = (measurements a).c ∧
+      G.pencil = (measurements a).pencil ∧
+      (∀ x, (G.measurer x).deltaA = ((measurements a).measurer x).deltaA) ∧
+      (∀ i j, ContDiff ℝ ∞ (fun x => r.T x i j - (chart a).T x i j)) ∧
+      (∀ x v, Probe (by decide : 3 ≤ 4) v →
+        |calibratedHeat G x v - calibratedHeat (measurements a) x v| ≤ ε) ∧
+      |r.T 0 0 0 - (chart a).T 0 0 0| = δ ∧
+      |r.T (fun _ => 1) 1 1 - (chart a).T (fun _ => 1) 1 1| = 2 * ε + δ := by
+  obtain ⟨D,smooth,sym,tr,bound,low,high⟩ := sharp_profile he hd
+  have zero : (chart a).div D = 0 := by
+    funext x i
+    change minkowskiTrace (D x) / 4 - minkowskiTrace (D 0) / 4 = 0
+    rw [tr x,sub_self]
+  refine ⟨_,addStress (measurements a) D sym zero,rfl,rfl,rfl,rfl,rfl,
+    same_area_after_stress _ _ _ _,?_,?_,?_,?_⟩
+  · intro i j
+    change ContDiff ℝ ∞ (fun x => (chart a).T x i j + D x i j - (chart a).T x i j)
+    simp only [add_sub_cancel_left]
+    exact smooth i j
+  · intro x v hv
+    have null := inFan_isNull (by decide : 3 ≤ 4) hv.inFan
+    rw [calibrated_heat _ x null,calibrated_heat _ x null]
+    change |v ⬝ᵥ (((chart a).T x + D x) *ᵥ v) - v ⬝ᵥ ((chart a).T x *ᵥ v)| ≤ ε
+    rw [Matrix.add_mulVec,dotProduct_add,add_sub_cancel_left]
+    exact bound x v hv
+  · change |(chart a).T 0 0 0 + D 0 0 0 - (chart a).T 0 0 0| = δ
+    rw [add_sub_cancel_left,low]
+  · let p : Plane := fun _ => 1
+    change |(chart a).T p 1 1 + D p 1 1 - (chart a).T p 1 1| = _
+    rw [add_sub_cancel_left]
+    exact high
+
+#print axioms chart_stress_attained
 
 end Stress
 
