@@ -1525,9 +1525,8 @@ private theorem batch [DecidableEq C] [DecidableEq B] {g : C → B}
   rw [← eq]
   exact sharp H _ energy store ready _ best
 
-private theorem pair_batch (m : ℕ) :
-    Optimum H (block incoming m) energy store ready (fun _ => (false, false))
-      ((1 / 2 : ℝ) ^ m) := by
+private theorem pair_guess :
+    ∃ g, Guesses incoming g ∧ (∑ c, incoming.prob (c, g c)) = 1 / 2 := by
   let g := fun c : Bool => (c, false)
   have hg : Guesses incoming g := by
     rintro c ⟨x, y⟩
@@ -1535,6 +1534,12 @@ private theorem pair_batch (m : ℕ) :
     split <;> norm_num
   have eq : (∑ c, incoming.prob (c, g c)) = 1 / 2 := by
     norm_num [g, Fintype.sum_bool, masses]
+  exact ⟨g, hg, eq⟩
+
+private theorem pair_batch (m : ℕ) :
+    Optimum H (block incoming m) energy store ready (fun _ => (false, false))
+      ((1 / 2 : ℝ) ^ m) := by
+  obtain ⟨g, hg, eq⟩ := pair_guess
   rw [← eq]
   exact batch H incoming energy store ready _ hg m
 
@@ -2194,6 +2199,121 @@ private theorem flat_level (bath : ThermalBath) :
 
 end Memory
 
+section MeasuredBath
+
+open MeasureTheory
+
+-- The ready region R includes all allowed bath states, with any
+-- auxiliary registers fixed. It has unit mass in the reference measure.
+-- Success returns to R with a blank record. Invariance of the product
+-- measure is an explicit assumption on the whole controlled operation.
+variable {Y : Type} [MeasurableSpace Y] [MeasurableSpace B] [MeasurableSingletonClass B]
+  (ν : Measure Y) [SFinite ν] (R : Set Y) (T : C → Equiv.Perm (B × Y))
+
+private def hitMass (c : C) (b : B) :=
+  ((Measure.count : Measure B).prod ν).real
+    (({b} ×ˢ R) ∩ (T c) ⁻¹' ({blank} ×ˢ R))
+
+private def measuredSuccess :=
+  ∑ c, ∑ b, p.prob (c,b) * hitMass blank ν R T c b
+
+private theorem measured_bound (hR : MeasurableSet R) (unit : ν R = 1)
+    (inv : ∀ c, MeasurePreserving (T c) (Measure.count.prod ν) (Measure.count.prod ν))
+    {g : C → B} (hg : Guesses p g) :
+    measuredSuccess p blank ν R T ≤ ∑ c, p.prob (c, g c) := by
+  let μ := (Measure.count : Measure B).prod ν
+  refine Finset.sum_le_sum fun c _ => ?_
+  let target := (T c) ⁻¹' ({blank} ×ˢ R)
+  have measurable := (measurableSet_singleton blank).prod hR
+  have full : μ target = 1 := by
+    rw [show μ target = _ from (inv c).measure_preimage measurable.nullMeasurableSet,
+      Measure.prod_prod, Measure.count_singleton, unit, one_mul]
+  let part := fun b : B => ({b} ×ˢ R) ∩ target
+  have sep : (↑(Finset.univ : Finset B) : Set B).PairwiseDisjoint part := by
+    intro b _ a _ ne
+    exact Set.disjoint_left.mpr fun x hx hy =>
+      ne ((show x.1 = b from hx.1.1).symm.trans (show x.1 = a from hy.1.1))
+  have hm (b : B) (_ : b ∈ Finset.univ) : MeasurableSet (part b) :=
+    ((measurableSet_singleton b).prod hR).inter ((inv c).measurable measurable)
+  have small : μ target ≠ ⊤ := by simp [full]
+  have bound : ∑ b, hitMass blank ν R T c b ≤ 1 := by
+    change ∑ b, μ.real (part b) ≤ 1
+    rw [← measureReal_biUnion_finset sep hm (fun b _ =>
+      ne_top_of_le_ne_top small (measure_mono (Set.inter_subset_right)))]
+    have sub : (⋃ b ∈ Finset.univ, part b) ⊆ target :=
+      Set.iUnion_subset fun _ => Set.iUnion_subset fun _ => Set.inter_subset_right
+    exact (measureReal_mono sub small).trans_eq (by simp [Measure.real_def, full])
+  calc
+    _ ≤ ∑ b, p.prob (c,g c) * hitMass blank ν R T c b :=
+      Finset.sum_le_sum fun b _ => mul_le_mul_of_nonneg_right (hg c b) measureReal_nonneg
+    _ ≤ _ := by
+      rw [← Finset.mul_sum]
+      exact (mul_le_mul_of_nonneg_left bound (p.nonneg _)).trans_eq (mul_one _)
+
+private theorem measured_sharp (hR : MeasurableSet R) (unit : ν R = 1)
+    {g : C → B} (hg : Guesses p g) :
+    IsGreatest {r | ∃ W : C → Equiv.Perm (B × Y),
+      (∀ c, MeasurePreserving (W c) (Measure.count.prod ν) (Measure.count.prod ν)) ∧
+      measuredSuccess p blank ν R W = r} (∑ c, p.prob (c, g c)) := by
+  classical
+  constructor
+  · let swap := fun c => Equiv.swap (g c) blank
+    let W := fun c => Equiv.prodCongr (swap c) (Equiv.refl Y)
+    have perm (c : C) : MeasurePreserving (swap c) Measure.count Measure.count := by
+      refine ⟨measurable_of_countable _, Measure.ext_of_singleton fun b => ?_⟩
+      have pre : (swap c) ⁻¹' {b} = {(swap c).symm b} := by
+        ext a
+        exact (swap c).eq_symm_apply.symm
+      rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _), pre,
+        Measure.count_singleton, Measure.count_singleton]
+    refine ⟨W, fun c => (perm c).prod (MeasurePreserving.id ν), ?_⟩
+    refine Finset.sum_congr rfl fun c _ => ?_
+    have pre : (W c) ⁻¹' ({blank} ×ˢ R) = {g c} ×ˢ R := by
+      ext x
+      have eq : swap c x.1 = blank ↔ x.1 = g c := by
+        rw [← Equiv.eq_symm_apply]
+        simp [swap]
+      exact and_congr_left' eq
+    rw [Finset.sum_eq_single (g c)]
+    · simp [hitMass, pre, Measure.real_def, Measure.prod_prod, unit]
+    · intro b _ ne
+      have disj : ({b} ×ˢ R) ∩ ({g c} ×ˢ R) = ∅ :=
+        Set.eq_empty_of_forall_notMem fun x h =>
+          ne ((show x.1 = b from h.1.1).symm.trans (show x.1 = g c from h.2.1))
+      simp [hitMass, pre, disj]
+    · simp
+  · rintro r ⟨W, inv, rfl⟩
+    exact measured_bound p blank ν R W hR unit inv hg
+
+private theorem measured_spine (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [MeasurableSpace P.MargB] [MeasurableSingletonClass P.MargB]
+    [DecidableEq P.MargB] [DecidableEq C] (read : P.MargA → C) (b : P.MargB)
+    (hR : MeasurableSet R) (unit : ν R = 1) :
+    IsGreatest {r | ∃ W : C → Equiv.Perm (P.MargB × Y),
+      (∀ c, MeasurePreserving (W c) (Measure.count.prod ν) (Measure.count.prod ν)) ∧
+      measuredSuccess (exposed (output P) read) b ν R W = r}
+      ((registrations read : ℝ) / (2 : ℝ) ^ P.flowChannels) := by
+  have : Nonempty P.MargB := ⟨b⟩
+  obtain ⟨g, hg⟩ := guess_exists (exposed (output P) read)
+  have opt := measured_sharp _ b ν R hR unit hg
+  rw [spine_guess P ha hb read hg, ha, Nat.cast_pow, Nat.cast_ofNat] at opt
+  exact opt
+
+-- The real line has infinite volume. The ready interval has volume one.
+private theorem interval_pair :
+    IsGreatest {r | ∃ W : Bool → Equiv.Perm (Pair × ℝ),
+      (∀ c, MeasurePreserving (W c) (Measure.count.prod volume) (Measure.count.prod volume)) ∧
+      measuredSuccess incoming (false,false) volume (Set.Icc (0 : ℝ) 1) W = r}
+      (1 / 2 : ℝ) := by
+  obtain ⟨g, hg, eq⟩ := pair_guess
+  rw [← eq]
+  exact measured_sharp incoming _ volume _ measurableSet_Icc
+    (by simp [Real.volume_Icc]) hg
+
+end MeasuredBath
+
 end Reuse
 
 #print axioms fixed
@@ -2268,6 +2388,10 @@ end Reuse
 #print axioms flat_level
 #print axioms spine_recovery
 #print axioms pair_cycle
+#print axioms measured_bound
+#print axioms measured_sharp
+#print axioms measured_spine
+#print axioms interval_pair
 
 end
 end SpineCutBudget
