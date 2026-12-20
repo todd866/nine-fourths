@@ -7524,6 +7524,191 @@ theorem finite_preparation {N : ℕ} (stop : ∀ i ≥ N, temp i = 0)
 
 end Current
 
+
+namespace PhaseFlow
+
+open Control
+abbrev Pair := Bool × Bool
+abbrev U := Three.bits.U 0
+abbrev keepAmp := (1 - Complex.I)/2
+abbrev D := (1 + Complex.I)/2
+
+theorem pulse_unit : U * Uᴴ = 1 ∧ Uᴴ * U = 1 :=
+  unitaryExp_isUnitary hermitian (Real.pi/4)
+
+theorem entries (ρ : Op Pair) (i j : Pair) :
+    unitaryConj U ρ i j =
+      (keepAmp * ρ i j + D * ρ i.swap j) * D +
+      (keepAmp * ρ i j.swap + D * ρ i.swap j.swap) * keepAmp := by
+  have left (M : Op Pair) (x y : Pair) :
+      (U * M) x y = keepAmp * M x y + D * M x.swap y := by
+    rw [U,Three.quarter,Matrix.add_mul,Matrix.smul_mul,Matrix.smul_mul,Matrix.one_mul]
+    simp [Matrix.mul_apply,flipOp,ite_mul,keepAmp,D]
+  have right (M : Op Pair) : (M * Uᴴ) i j = M i j * D + M i j.swap * keepAmp := by
+    have e := left Mᴴ j i
+    have h := congrArg star e
+    rw [← Matrix.conjTranspose_apply,Matrix.conjTranspose_mul,Matrix.conjTranspose_conjTranspose] at h
+    simpa [Matrix.conjTranspose_apply,keepAmp,D,Complex.star_def,mul_comm,sub_eq_add_neg] using h
+  rw [unitaryConj,right,left,left]
+
+theorem interference (ρ : Op Pair) (h : ρ.IsHermitian) (i : Pair) :
+    (unitaryConj U ρ i i).re =
+      ((ρ i i).re + (ρ i.swap i.swap).re)/2 + (ρ i i.swap).im := by
+  have e : ρ i.swap i = star (ρ i i.swap) := by
+    rw [← Matrix.conjTranspose_apply,h.eq]
+  rw [entries,e]
+  simp [keepAmp,D,Complex.mul_re,Complex.mul_im]
+  ring
+
+def leftEnergy (ρ : Op Pair) := (trMem ρ true true).re
+def rightEnergy (ρ : Op Pair) := (trSys ρ true true).re
+def directed (ρ : Op Pair) := (ρ (true,false) (false,true)).im
+
+theorem left_flow (ρ : Op Pair) (h : ρ.IsHermitian) :
+    leftEnergy (unitaryConj U ρ) =
+      (leftEnergy ρ + rightEnergy ρ)/2 + directed ρ := by
+  have e : (ρ (true,true) (true,true)).im = 0 := by
+    have z := congrArg Complex.im (h.apply (true,true) (true,true))
+    simp at z
+    linarith
+  simp only [leftEnergy,rightEnergy,trSys,trMem,Fintype.sum_bool,Complex.add_re,
+    interference ρ h,Prod.swap_prod_mk,e,directed]
+  ring
+
+#print axioms pulse_unit
+#print axioms entries
+#print axioms interference
+#print axioms left_flow
+
+theorem right_flow (ρ : Op Pair) (h : ρ.IsHermitian) :
+    rightEnergy (unitaryConj U ρ) =
+      (leftEnergy ρ + rightEnergy ρ)/2 - directed ρ := by
+  have e : (ρ (true,true) (true,true)).im = 0 := by
+    have z := congrArg Complex.im (h.apply (true,true) (true,true))
+    simp at z
+    linarith
+  have neg : (ρ (false,true) (true,false)).im = -(ρ (true,false) (false,true)).im := by
+    rw [← Complex.conj_im,← Complex.star_def,← Matrix.conjTranspose_apply,h.eq]
+  simp only [leftEnergy,rightEnergy,trSys,trMem,Fintype.sum_bool,Complex.add_re,
+    interference ρ h,Prod.swap_prod_mk,e,directed,neg]
+  ring
+
+def seed (b : Bool) : DensityMatrix Pair :=
+  unitaryConjDensity pulse_unit.2 (basisState (b,!b))
+
+theorem seed_entry (b : Bool) (i j : Pair) :
+    (seed b).mat i j = U i (b,!b) * star (U j (b,!b)) := by
+  change unitaryConj U (basisStateMat (b,!b)) i j = _
+  rw [unitaryConj,basisStateMat,Matrix.mul_apply,Finset.sum_eq_single (b,!b)]
+  · simp [Matrix.conjTranspose_apply]
+  · intro z _ h
+    simp [h]
+  · simp
+
+theorem signal (b : Bool) : directed (seed b).mat = if b then -(1/2 : ℝ) else 1/2 := by
+  rw [directed,seed_entry,U,Three.quarter]
+  cases b <;> norm_num [flipOp,Matrix.one_apply,Complex.star_def,Complex.mul_im]
+
+#print axioms right_flow
+#print axioms seed_entry
+#print axioms signal
+
+theorem indistinguishable (b : Bool) :
+    trMem (seed b).mat = (1/2 : ℂ) • (1 : Op Bool) ∧
+    trSys (seed b).mat = (1/2 : ℂ) • (1 : Op Bool) := by
+  constructor <;> ext i j <;> simp only [trMem,trSys,Fintype.sum_bool,seed_entry,U,Three.quarter]
+  all_goals
+    cases b <;> cases i <;> cases j <;>
+      norm_num [flipOp,Matrix.one_apply,Complex.star_def,Complex.mul_re,Complex.mul_im] <;> ring <;> norm_num [Complex.I_sq]
+
+theorem balanced (b : Bool) :
+    leftEnergy (seed b).mat = 1/2 ∧ rightEnergy (seed b).mat = 1/2 := by
+  rw [leftEnergy,rightEnergy,(indistinguishable b).1,(indistinguishable b).2]
+  norm_num
+
+theorem opposite_flows (b : Bool) :
+    leftEnergy (unitaryConj U (seed b).mat) = (if b then 0 else 1) ∧
+    rightEnergy (unitaryConj U (seed b).mat) = (if b then 1 else 0) := by
+  rw [left_flow _ (seed b).isHermitian,right_flow _ (seed b).isHermitian,
+    (balanced b).1,(balanced b).2,signal]
+  cases b <;> norm_num
+
+def phase (i : Pair) : ℂ := if i.1 then -1 else 1
+
+theorem dephase (ρ : Op Pair) :
+    average phase 2 ρ = pinch Prod.fst ρ := by
+  apply average_eq _ (by decide)
+  · intro i; simp [phase]; split <;> simp
+  · intro i; unfold phase; split <;> norm_num
+  · intro i j
+    unfold phase
+    cases i.1 <;> cases j.1 <;> norm_num
+
+theorem erased_flow (ρ : Op Pair) (h : ρ.IsHermitian) :
+    leftEnergy (unitaryConj U (average phase 2 ρ)) = (leftEnergy ρ + rightEnergy ρ)/2 ∧
+    rightEnergy (unitaryConj U (average phase 2 ρ)) = (leftEnergy ρ + rightEnergy ρ)/2 := by
+  rw [dephase,left_flow _ (pinch_isHermitian _ h),right_flow _ (pinch_isHermitian _ h)]
+  simp [directed,leftEnergy,rightEnergy,trMem,trSys,pinch_apply]
+
+theorem entropy_price (b : Bool) :
+    vonNeumannEntropy (seed b) < vonNeumannEntropy (pinchDensity Prod.fst (seed b)) := by
+  apply (vonNeumann_pinch_gt_iff _ _).mpr
+  refine ⟨(true,false),(false,true),by decide,?_⟩
+  intro zero
+  have e := signal b
+  rw [directed,zero] at e
+  cases b <;> norm_num at e
+
+#print axioms indistinguishable
+#print axioms balanced
+#print axioms opposite_flows
+#print axioms dephase
+#print axioms erased_flow
+#print axioms entropy_price
+
+theorem conjugate (i j : Pair) : (seed false).mat i j = star ((seed true).mat i j) := by
+  have amp (x : Pair) : U x (false,true) = star (U x (true,false)) := by
+    rcases x with ⟨a,b⟩
+    rw [U,Three.quarter]
+    cases a <;> cases b <;> norm_num [flipOp,Matrix.one_apply,Complex.star_def]
+    ring
+  simp only [seed_entry,Bool.not_false,Bool.not_true,amp,star_mul,star_star,mul_comm]
+
+theorem unbiased : directed ((1/2 : ℂ) • ((seed false).mat + (seed true).mat)) = 0 := by
+  simp [directed,conjugate,Complex.mul_im]
+
+theorem entropy_of_transfer (ρ : DensityMatrix Pair)
+    (equal : leftEnergy ρ.mat = rightEnergy ρ.mat)
+    (moves : leftEnergy (unitaryConj U ρ.mat) ≠ leftEnergy ρ.mat) :
+    vonNeumannEntropy ρ < vonNeumannEntropy (pinchDensity Prod.fst ρ) := by
+  apply (vonNeumann_pinch_gt_iff _ _).mpr
+  refine ⟨(true,false),(false,true),by decide,?_⟩
+  intro zero
+  apply moves
+  rw [left_flow _ ρ.isHermitian,directed,zero,equal]
+  simp
+
+#print axioms conjugate
+#print axioms unbiased
+#print axioms entropy_of_transfer
+
+
+/-- An ideal threshold readout supplies the address for the reversible copier.
+The empty tape and the choice of forward iteration are inputs. -/
+noncomputable def readLeft (ρ : Op Pair) : Option Bool := by
+  classical
+  exact if leftEnergy ρ > 1/2 then some true else some false
+
+theorem records (b : Bool) (n i : ℕ) (hi : i < n) :
+    ((Fanout.forward none)^[n]
+      (Fanout.ready none (readLeft (unitaryConj U (seed b).mat)))).2 i = some (!b) := by
+  rw [Fanout.copy_survives _ _ _ _ hi,readLeft,(opposite_flows b).1]
+  cases b <;> norm_num
+
+#print axioms records
+
+end PhaseFlow
+
 end Exchange
 
 end Hidden
