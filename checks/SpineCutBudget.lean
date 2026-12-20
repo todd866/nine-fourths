@@ -3113,6 +3113,155 @@ theorem weighted_hundred (P : SpinePremises)
 #print axioms tight_class
 #print axioms weighted_divisibility
 
+
+variable {n m : ℕ} [NeZero n] (P : SpinePremises)
+  (e : Option (Word P × Fin m) ≃ B) (w : Word P)
+
+omit [SFinite ν] [Fintype B] [MeasurableSpace B] [MeasurableSingletonClass B] in
+private theorem class_cycle (hm : m ≤ n)
+    (div : ∀ a : ℝ, 0 < a → n ∣ m * {y : Y | ν.real {y} = a}.ncard) (a : ℝ) :
+    ∃ g : Equiv.Perm (B × Y), (∀ x, ν.real {x.2} = a → ν.real {(g x).2} = a) ∧
+      (m : ℝ) / n * ν.real {y : Y | ν.real {y} = a} ≤
+        ν.real ({y | ∀ t : ℕ, 1 ≤ t → t ≤ n →
+          Option.map Prod.fst (e.symm ((g^[t] (e none,y)).1)) = some w} ∩
+          {y : Y | ν.real {y} = a}) := by
+  classical
+  let S := {y : Y | ν.real {y} = a}
+  have mass := equal_atom_mass ν S (a := a) (fun _ h => h)
+  by_cases ha : 0 < a
+  · let l := Fintype.card S
+    have card : S.ncard = l := (Set.ncard_ofPred _).trans Nat.card_eq_fintype_card
+    have dvd : n ∣ m * S.ncard := div a ha
+    rw [card] at dvd
+    obtain ⟨k,hk⟩ := dvd
+    have le : k ≤ l := Nat.le_of_mul_le_mul_left
+      (by rw [← hk]; exact Nat.mul_le_mul_right l hm) (NeZero.pos n)
+    obtain ⟨layout⟩ := Function.Embedding.nonempty_of_card_le
+      (show Fintype.card (Fin k × Fin n) ≤ Fintype.card (Fin m × Fin l) by
+        simp only [Fintype.card_prod,Fintype.card_fin,hk,Nat.mul_comm k n,le_refl])
+    let enc : Fin l ≃ S := (Fintype.equivFin S).symm
+    let lift : B × Fin l → B × Y := fun z => (z.1,(enc z.2).val)
+    have inj : Function.Injective lift := fun _ _ h =>
+      Prod.ext (congrArg (@Prod.fst B Y) h) (enc.injective (Subtype.ext (congrArg Prod.snd h)))
+    let g := Equiv.Perm.extendDomain (wheel P le layout e w) (Equiv.ofInjective lift inj)
+    have maps : Function.Semiconj lift (wheel P le layout e w) g :=
+      fun z => (Equiv.Perm.extendDomain_apply_image _ (Equiv.ofInjective lift inj) z).symm
+    refine ⟨g,?_,?_⟩
+    · intro x h
+      let z := (x.1,enc.symm ⟨x.2,h⟩)
+      have eq : lift z = x := by simp [z,lift]
+      rw [← eq, ← maps z]
+      exact (enc _).property
+    let seed := fun i : Fin k => (enc (Fin.castLE le i)).val
+    have uniq : Function.Injective seed := fun _ _ h =>
+      Fin.ext (congrArg (@Fin.val l) (enc.injective (Subtype.ext h)))
+    refine le_trans (b := ν.real (Set.range seed)) ?_ (measureReal_mono ?_)
+    · have same : ∀ y ∈ Set.range seed, ν.real {y} = a := by
+        rintro _ ⟨i,rfl⟩
+        exact (enc _).property
+      have eq : (m : ℝ) * l = (n : ℝ) * k := by exact_mod_cast hk
+      rw [mass,card,equal_atom_mass ν _ same,Set.ncard_range_of_injective uniq,
+        Nat.card_eq_fintype_card,Fintype.card_fin,← mul_assoc,div_mul_eq_mul_div,eq,
+        mul_div_cancel_left₀ _ (by exact_mod_cast NeZero.ne n)]
+    · rintro _ ⟨i,rfl⟩
+      refine ⟨fun t lo hi => ?_,(enc _).property⟩
+      rw [show (e none,seed i) = lift (e none,Fin.castLE le i) from rfl,
+        ← maps.iterate_right t _]
+      exact wheel_visible le P layout e w i t lo hi
+  · refine ⟨Equiv.refl _,fun _ h => h,?_⟩
+    rw [mass]
+    exact le_trans (mul_nonpos_of_nonneg_of_nonpos (by positivity)
+      (mul_nonpos_of_nonneg_of_nonpos (by positivity) (le_of_not_gt ha))) measureReal_nonneg
+
+
+omit [SFinite ν] [Fintype B] in
+private theorem class_sum (U : Set Y) :
+    ∑ a ∈ Finset.univ.image (fun y : Y => ν.real {y}),
+      ν.real (U ∩ {y : Y | ν.real {y} = a}) = ν.real U := by
+  classical
+  let s := Finset.univ.image (fun y : Y => ν.real {y})
+  let part := fun a => U ∩ {y : Y | ν.real {y} = a}
+  have dis : (s : Set ℝ).PairwiseDisjoint part := by
+    intro i _ j _ ne
+    exact Set.disjoint_left.mpr fun _ h h' => ne (h.2.symm.trans h'.2)
+  have cover : (⋃ a ∈ s, part a) = U := by
+    ext y
+    simp only [Set.mem_iUnion,exists_prop]
+    exact ⟨fun ⟨_,_,h⟩ => h.1,fun h => ⟨_,Finset.mem_image_of_mem _ (Finset.mem_univ y),h,rfl⟩⟩
+  exact (measureReal_biUnion_finset (μ := ν) dis
+    (fun _ _ => (Set.toFinite _).measurableSet)).symm.trans (congrArg ν.real cover)
+
+omit [SFinite ν] in
+private theorem weighted_cycle (hm : m ≤ n)
+    (div : ∀ a : ℝ, 0 < a → n ∣ m * {y : Y | ν.real {y} = a}.ncard) :
+    ∃ G : Equiv.Perm (B × Y), MeasurePreserving G (Measure.count.prod ν) (Measure.count.prod ν) ∧
+      (m : ℝ) / n ≤ ν.real {y | ∀ t : ℕ, 1 ≤ t → t ≤ n →
+        Option.map Prod.fst (e.symm ((G^[t] (e none,y)).1)) = some w} := by
+  classical
+  choose g stable prob using class_cycle ν P e w hm div
+  let wt := fun x : B × Y => ν.real {x.2}
+  let F := fun x => g (wt x) x
+  have keep (x) : wt (F x) = wt x := stable _ x rfl
+  have inj : Function.Injective F := by
+    intro x y h
+    have eq := (keep x).symm.trans ((congrArg wt h).trans (keep y))
+    unfold F at h
+    rw [eq] at h
+    exact (g _).injective h
+  let G := Equiv.ofBijective F ⟨inj,Finite.surjective_of_injective inj⟩
+  refine ⟨G,?_,?_⟩
+  · refine ⟨measurable_of_countable _,Measure.ext_of_singleton fun x => ?_⟩
+    rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _),
+      show G ⁻¹' {x} = {G.symm x} by ext a; exact G.eq_symm_apply.symm]
+    have mass (z : B × Y) : Measure.count.prod ν {z} = ν {z.2} := by
+      rw [show ({z} : Set (B × Y)) = {z.1} ×ˢ {z.2} by ext; simp [Prod.ext_iff],
+        Measure.prod_prod,Measure.count_singleton,one_mul]
+    rw [mass,mass]
+    apply (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).mp
+    exact (keep (G.symm x)).symm.trans (congrArg wt (G.apply_symm_apply x))
+  · have run (a : ℝ) (x : B × Y) (h : wt x = a) (t : ℕ) :
+        G^[t] x = (g a)^[t] x := by
+      induction t generalizing x with
+      | zero => rfl
+      | succ t ih =>
+        rw [Function.iterate_succ_apply,Function.iterate_succ_apply,ih (G x) ((keep x).trans h)]
+        have eq : G x = g a x := congrArg (fun b => g b x) h
+        rw [eq]
+    rw [← class_sum ν]
+    have total := class_sum ν Set.univ
+    simp only [Set.univ_inter,probReal_univ] at total
+    conv_lhs => rw [← mul_one ((m : ℝ) / n),← total,Finset.mul_sum]
+    refine Finset.sum_le_sum fun a _ => (prob a).trans (measureReal_mono ?_)
+    intro y h
+    refine ⟨fun t lo hi => ?_,h.2⟩
+    rw [run a _ h.2]
+    exact h.1 t lo hi
+
+
+omit [SFinite ν] [Fintype B] in
+/-- At the tight display budget a prescribed finite bath works precisely
+when every positive atom-weight class can admit an m/n fraction of seeds.
+The repeated permutation may depend on the word. -/
+theorem weighted_iff (hm : m ≤ n) :
+    (let A := Fin (1 + 2 ^ P.flowChannels * m)
+     ∃ (seed : A) (display : A → Option (Word P))
+       (step : Word P → Equiv.Perm (A × Y)), display seed = none ∧
+       (∀ u, MeasurePreserving (step u) (Measure.count.prod ν) (Measure.count.prod ν)) ∧
+       ∀ u, (m : ℝ) / n ≤ ν.real {y | ∀ t : ℕ, 1 ≤ t → t ≤ n →
+         display (((step u)^[t] (seed,y)).1) = some u}) ↔
+    ∀ a : ℝ, 0 < a → n ∣ m * {y : Y | ν.real {y} = a}.ncard := by
+  constructor
+  · rintro ⟨seed,display,step,start,inv,success⟩ a ha
+    exact weighted_divisibility seed ν P (by simp) display start step inv success ha
+  · intro div
+    let A := Fin (1 + 2 ^ P.flowChannels * m)
+    let code : Option (Word P × Fin m) ≃ A :=
+      Fintype.equivOfCardEq (by simp [A, Word, Nat.add_comm])
+    choose step inv success using fun u => weighted_cycle ν P code u hm div
+    exact ⟨code none,fun b => Option.map Prod.fst (code.symm b),step,by simp,inv,success⟩
+
+#print axioms weighted_iff
+
 end WeightedBath
 
 end Recurrence
