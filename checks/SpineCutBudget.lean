@@ -2250,6 +2250,39 @@ private theorem measured_bound (hR : MeasurableSet R) (unit : ν R = 1)
       rw [← Finset.mul_sum]
       exact (mul_le_mul_of_nonneg_left bound (p.nonneg _)).trans_eq (mul_one _)
 
+private theorem measured_swap (unit : ν R = 1) (g : C → B) :
+    ∃ W : C → Equiv.Perm (B × Y),
+      (∀ (ρ : Measure Y) [SFinite ρ], ∀ c,
+        MeasurePreserving (W c) (Measure.count.prod ρ) (Measure.count.prod ρ)) ∧
+      (∀ c x, (W c x).2 = x.2) ∧
+      measuredSuccess p blank ν R W = ∑ c, p.prob (c, g c) := by
+  classical
+  let swap := fun c => Equiv.swap (g c) blank
+  let W := fun c => Equiv.prodCongr (swap c) (Equiv.refl Y)
+  have perm (c : C) : MeasurePreserving (swap c) Measure.count Measure.count := by
+    refine ⟨measurable_of_countable _, Measure.ext_of_singleton fun b => ?_⟩
+    have pre : (swap c) ⁻¹' {b} = {(swap c).symm b} := by
+      ext a
+      exact (swap c).eq_symm_apply.symm
+    rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _), pre,
+      Measure.count_singleton, Measure.count_singleton]
+  refine ⟨W, fun ρ _ c => (perm c).prod (MeasurePreserving.id ρ), fun _ _ => rfl, ?_⟩
+  refine Finset.sum_congr rfl fun c _ => ?_
+  have pre : (W c) ⁻¹' ({blank} ×ˢ R) = {g c} ×ˢ R := by
+    ext x
+    have eq : swap c x.1 = blank ↔ x.1 = g c := by
+      rw [← Equiv.eq_symm_apply]
+      simp [swap]
+    exact and_congr_left' eq
+  rw [Finset.sum_eq_single (g c)]
+  · simp [hitMass, pre, Measure.real_def, Measure.prod_prod, unit]
+  · intro b _ ne
+    have disj : ({b} ×ˢ R) ∩ ({g c} ×ˢ R) = ∅ :=
+      Set.eq_empty_of_forall_notMem fun x h =>
+        ne ((show x.1 = b from h.1.1).symm.trans (show x.1 = g c from h.2.1))
+    simp [hitMass, pre, disj]
+  · simp
+
 private theorem measured_sharp (hR : MeasurableSet R) (unit : ν R = 1)
     {g : C → B} (hg : Guesses p g) :
     IsGreatest {r | ∃ W : C → Equiv.Perm (B × Y),
@@ -2257,31 +2290,8 @@ private theorem measured_sharp (hR : MeasurableSet R) (unit : ν R = 1)
       measuredSuccess p blank ν R W = r} (∑ c, p.prob (c, g c)) := by
   classical
   constructor
-  · let swap := fun c => Equiv.swap (g c) blank
-    let W := fun c => Equiv.prodCongr (swap c) (Equiv.refl Y)
-    have perm (c : C) : MeasurePreserving (swap c) Measure.count Measure.count := by
-      refine ⟨measurable_of_countable _, Measure.ext_of_singleton fun b => ?_⟩
-      have pre : (swap c) ⁻¹' {b} = {(swap c).symm b} := by
-        ext a
-        exact (swap c).eq_symm_apply.symm
-      rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _), pre,
-        Measure.count_singleton, Measure.count_singleton]
-    refine ⟨W, fun c => (perm c).prod (MeasurePreserving.id ν), ?_⟩
-    refine Finset.sum_congr rfl fun c _ => ?_
-    have pre : (W c) ⁻¹' ({blank} ×ˢ R) = {g c} ×ˢ R := by
-      ext x
-      have eq : swap c x.1 = blank ↔ x.1 = g c := by
-        rw [← Equiv.eq_symm_apply]
-        simp [swap]
-      exact and_congr_left' eq
-    rw [Finset.sum_eq_single (g c)]
-    · simp [hitMass, pre, Measure.real_def, Measure.prod_prod, unit]
-    · intro b _ ne
-      have disj : ({b} ×ˢ R) ∩ ({g c} ×ˢ R) = ∅ :=
-        Set.eq_empty_of_forall_notMem fun x h =>
-          ne ((show x.1 = b from h.1.1).symm.trans (show x.1 = g c from h.2.1))
-      simp [hitMass, pre, disj]
-    · simp
+  · obtain ⟨W, pres, _, eq⟩ := measured_swap p blank ν R unit g
+    exact ⟨W, pres ν, eq⟩
   · rintro r ⟨W, inv, rfl⟩
     exact measured_bound p blank ν R W hR unit inv hg
 
@@ -2311,6 +2321,78 @@ private theorem interval_pair :
   rw [← eq]
   exact measured_sharp incoming _ volume _ measurableSet_Icc
     (by simp [Real.volume_Icc]) hg
+
+-- The energy includes any work store in Y. The record levels are
+-- degenerate, so the Boltzmann density depends only on the Y coordinate.
+private def weight (bath : ThermalBath) (L : Y → ℝ) (y : Y) :=
+  ENNReal.ofReal (boltzmann bath L y)
+
+private def thermal (bath : ThermalBath) (L : Y → ℝ) :=
+  let Z := (ν.withDensity (weight bath L)) R
+  ν.withDensity (Z⁻¹ • weight bath L)
+
+omit [SFinite ν] in
+private theorem normalized (bath : ThermalBath) {L : Y → ℝ} (m : Measurable L)
+    (pos : (ν.withDensity (weight bath L)) R ≠ 0)
+    (fin : (ν.withDensity (weight bath L)) R ≠ ⊤) :
+    thermal ν R bath L R = 1 := by
+  have hw : Measurable (weight bath L) := by
+    unfold weight boltzmann
+    fun_prop
+  unfold thermal
+  rw [withDensity_smul _ hw, smul_apply, smul_eq_mul, ENNReal.inv_mul_cancel pos fin]
+
+omit [Fintype B] [Fintype C] [MeasurableSingletonClass B] in
+private theorem thermal_invariant (bath : ThermalBath) {L : Y → ℝ} (m : Measurable L)
+    (pres : ∀ c, MeasurePreserving (T c) (Measure.count.prod ν) (Measure.count.prod ν))
+    (law : ∀ c x, L (T c x).2 = L x.2) (c : C) :
+    MeasurePreserving (T c) (Measure.count.prod (thermal ν R bath L))
+      (Measure.count.prod (thermal ν R bath L)) := by
+  let Z := (ν.withDensity (weight bath L)) R
+  let w := Z⁻¹ • weight bath L
+  have hw : Measurable w := by
+    unfold w weight boltzmann
+    fun_prop
+  have same : (fun x : B × Y => w (T c x).2) = fun x => w x.2 := by
+    funext x
+    simp [w, weight, boltzmann, law c x]
+  refine ⟨(pres c).measurable, ?_⟩
+  unfold thermal
+  rw [prod_withDensity_right hw]
+  ext s hs
+  rw [Measure.map_apply (pres c).measurable hs, withDensity_apply _ ((pres c).measurable hs),
+    withDensity_apply _ hs]
+  have changeVars := ((pres c).restrict_preimage hs).lintegral_comp (hw.comp measurable_snd)
+  simp only [Function.comp_def] at changeVars
+  rw [same] at changeVars
+  exact changeVars
+
+private theorem thermal_spine (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [MeasurableSpace P.MargB] [MeasurableSingletonClass P.MargB]
+    [DecidableEq P.MargB] [DecidableEq C] (read : P.MargA → C) (b : P.MargB)
+    (hR : MeasurableSet R) {L : Y → ℝ} (m : Measurable L)
+    (pos : (ν.withDensity (weight P.horMeasurer.bath L)) R ≠ 0)
+    (fin : (ν.withDensity (weight P.horMeasurer.bath L)) R ≠ ⊤) :
+    let μ := thermal ν R P.horMeasurer.bath L
+    IsGreatest {r | ∃ W : C → Equiv.Perm (P.MargB × Y),
+      (∀ c, MeasurePreserving (W c) (Measure.count.prod ν) (Measure.count.prod ν)) ∧
+      (∀ c x, L (W c x).2 = L x.2) ∧
+      measuredSuccess (exposed (output P) read) b μ R W = r}
+      ((registrations read : ℝ) / (2 : ℝ) ^ P.flowChannels) := by
+  let μ := thermal ν R P.horMeasurer.bath L
+  have unit := normalized ν R P.horMeasurer.bath m pos fin
+  have : Nonempty P.MargB := ⟨b⟩
+  have : SFinite μ := by unfold μ thermal; infer_instance
+  constructor
+  · obtain ⟨g, hg⟩ := guess_exists (exposed (output P) read)
+    obtain ⟨W, pres, same, eq⟩ := measured_swap (exposed (output P) read) b μ R unit g
+    rw [spine_guess P ha hb read hg, ha, Nat.cast_pow, Nat.cast_ofNat] at eq
+    exact ⟨W, pres ν, fun c x => congrArg L (same c x), eq⟩
+  · rintro r ⟨W, pres, law, eq⟩
+    exact (measured_spine μ R P ha hb read b hR unit).2
+      ⟨W, thermal_invariant ν R W _ m pres law, eq⟩
 
 end MeasuredBath
 
@@ -2392,6 +2474,10 @@ end Reuse
 #print axioms measured_sharp
 #print axioms measured_spine
 #print axioms interval_pair
+#print axioms measured_swap
+#print axioms normalized
+#print axioms thermal_invariant
+#print axioms thermal_spine
 
 end
 end SpineCutBudget
