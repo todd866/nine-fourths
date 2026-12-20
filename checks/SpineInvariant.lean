@@ -418,5 +418,160 @@ theorem count_range (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ) 
 
 end Counts
 
+section Transcript
+
+open Unification.RecordPrice Unification.Landauer Unification.RegistrationCore
+open Unification.FeedbackBound
+
+variable {n m : ℕ}
+
+theorem bit_support (p : ProbDist Bool) (h : 0 < shannonEntropy p) (b : Bool) :
+    0 < p.prob b := by
+  rw [bit_law] at h
+  have eq := p.sum_eq_one
+  rw [Fintype.sum_bool] at eq
+  apply lt_of_le_of_ne (p.nonneg b)
+  intro zero
+  cases b
+  · rw [show p.prob true = 1 by linarith,Real.binEntropy_one] at h
+    exact h.false
+  · rw [← zero,Real.binEntropy_zero] at h
+    exact h.false
+
+/-- At equality in the entropy bound the reset transcript must have
+independent coordinates. Independence is a conclusion here. -/
+theorem product_forced (J : ProbDist (Fin n → Bool)) (law : Fin n → ProbDist Bool)
+    (marg : ∀ i, pushDist (fun w => w i) J = law i)
+    (active : ∀ i, 0 < shannonEntropy (law i))
+    (tight : shannonEntropy J = ∑ i, shannonEntropy (law i)) :
+    J = ProbDist.pi law := by
+  have pos (i) (b) := bit_support (law i) (active i) b
+  have full (w) : 0 < (ProbDist.pi law).prob w := Finset.prod_pos (s := Finset.univ) fun i _ => pos i (w i)
+  apply (klDiv_eq_zero_iff (fun w h => absurd h (full w).ne')).mp
+  have cross (i : Fin n) :
+      ∑ w, J.prob w * Real.log ((law i).prob (w i)) = -shannonEntropy (law i) := by
+    rw [← sum_pushDist_mul (fun w : Fin n → Bool => w i) J (fun b => Real.log ((law i).prob b)),
+      marg,shannonEntropy_eq_neg_sum,neg_neg]
+  have term (w) : J.prob w * Real.log (J.prob w / (ProbDist.pi law).prob w) =
+      J.prob w * Real.log (J.prob w) - ∑ i, J.prob w * Real.log ((law i).prob (w i)) := by
+    by_cases h : J.prob w = 0
+    · simp [h]
+    rw [Real.log_div h (full w).ne',mul_sub,← Finset.mul_sum]
+    congr 2
+    unfold ProbDist.pi
+    rw [Real.log_prod (fun i _ => (pos i (w i)).ne')]
+  unfold klDiv
+  simp_rw [term]
+  rw [Finset.sum_sub_distrib,Finset.sum_comm (s := Finset.univ) (t := Finset.univ (α := Fin n))]
+  simp_rw [cross]
+  rw [Finset.sum_neg_distrib,← tight,shannonEntropy_eq_neg_sum,neg_neg,sub_self]
+
+
+def interactionOutput (m : ℕ) : ProbDist (Fin (2 ^ m)) :=
+  sndMarginal (((ProbDist.uniform : ProbDist (Fin (2 ^ m))).prod
+    (ProbDist.pointMass 0)).mapEquiv (shear _))
+
+theorem lossless (code : Fin (2 ^ m) → (Fin n → Bool)) (inj : Function.Injective code)
+    (law : Fin n → ProbDist Bool)
+    (marg : ∀ i, pushDist (fun w => w i) (pushDist code (interactionOutput m)) = law i)
+    (active : ∀ i, 0 < shannonEntropy (law i))
+    (budget : ∑ i, shannonEntropy (law i) = m * Real.log 2) :
+    Function.Bijective code ∧ n = m := by
+  have tight : shannonEntropy (pushDist code (interactionOutput m)) =
+      ∑ i, shannonEntropy (law i) := by
+    rw [budget,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,interactionOutput,
+      shear_copy,sndMarginal_copyDist,shannonEntropy_uniform_fin,Nat.cast_pow,
+      Nat.cast_ofNat,Real.log_pow]
+  have eq := product_forced _ law marg active tight
+  have onto : Function.Surjective code := by
+    intro w
+    by_contra miss
+    have zero : (pushDist code (interactionOutput m)).prob w = 0 := by
+      rw [pushDist_prob]
+      apply Finset.sum_eq_zero
+      intro x hx
+      exact False.elim (miss ⟨x,(Finset.mem_filter.mp hx).2⟩)
+    rw [eq] at zero
+    exact (Finset.prod_pos (s := Finset.univ)
+      (fun i _ => bit_support (law i) (active i) (w i))).ne' zero
+  have sizes := Fintype.card_congr (Equiv.ofBijective code ⟨inj,onto⟩)
+  simp only [Fintype.card_fin,Fintype.card_fun,Fintype.card_bool] at sizes
+  exact ⟨⟨inj,onto⟩, (pow_right_strictMono₀ (by decide : (1:ℕ) < 2)).injective sizes.symm⟩
+
+theorem uniform_coordinate (e : Fin (2 ^ m) ≃ (Fin n → Bool)) (i : Fin n) :
+    pushDist (fun w => w i) (pushDist e (interactionOutput m)) = ProbDist.uniformBit := by
+  let flip : (Fin n → Bool) ≃ (Fin n → Bool) :=
+    ⟨fun w j => !(w j),fun w j => !(w j),by intro w; ext; simp,by intro w; ext; simp⟩
+  let perm := (e.trans flip).trans e.symm
+  let p := pushDist (fun w => w i) (pushDist e (interactionOutput m))
+  have same : p.prob true = p.prob false := by
+    unfold p
+    rw [pushDist_pushDist,interactionOutput,shear_copy,sndMarginal_copyDist,
+      pushDist_prob,pushDist_prob,Finset.sum_filter,Finset.sum_filter]
+    refine Fintype.sum_equiv perm _ _ ?_
+    intro x
+    simp [perm,flip,ProbDist.uniform]
+  have total := p.sum_eq_one
+  rw [Fintype.sum_bool] at total
+  change p = _
+  apply ProbDist.ext
+  intro b
+  cases b <;> norm_num [ProbDist.uniformBit,ProbDist.uniform] <;> linarith
+
+variable {Cell : Type} [DecidableEq Cell] [Fintype Cell] {bath : ThermalBath}
+
+def Encodes (R : FiniteRegistrarRun Cell bath) (m : ℕ) : Prop :=
+  ∃ code : Fin (2 ^ m) → (Fin (SteadyRegistrar.resets R.ops) → Bool),
+    Function.Injective code ∧ ∀ i,
+      pushDist (fun w => w i) (pushDist code (interactionOutput m)) = (R.resetProc i).initial
+
+theorem encoded_count (R : FiniteRegistrarRun Cell bath) (bits : R.erasedBits = m)
+    (active : ∀ i, 0 < shannonEntropy (R.resetProc i).initial) :
+    Encodes R m ↔ SteadyRegistrar.resets R.ops = m := by
+  constructor
+  · rintro ⟨code,inj,marg⟩
+    rw [FiniteRegistrarRun.erasedBits,div_eq_iff (Real.log_pos one_lt_two).ne',
+      R.erasedEntropy_eq_sum_initial] at bits
+    exact (lossless code inj (fun i => (R.resetProc i).initial) marg active bits).2
+  · intro size
+    let e : Fin (2 ^ m) ≃ (Fin (SteadyRegistrar.resets R.ops) → Bool) :=
+      Fintype.equivOfCardEq (by simp [size])
+    exact ⟨e,e.injective,fun i => (uniform_coordinate e i).trans
+      (((count_floor R bits).2.mp size) i).symm⟩
+
+/-- The actual copy output admits a lossless transcript at the threshold.
+This is a distributional encoding contract. It does not impose a
+microscopic transport mechanism between the interaction and each cell. -/
+theorem minimum_encodes (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ) :
+    let P := atMinimum ω U
+    Encodes P.stepRun P.flowChannels ∧
+    (∀ i, 0 < shannonEntropy (P.stepRun.resetProc i).initial) := by
+  let R := cycleRun ((measurements minimumScale).measurer 0).bath (leastChannels 3 mK)
+  have active : ∀ i, 0 < shannonEntropy (R.resetProc i).initial := by
+    intro i
+    change 0 < shannonEntropy ProbDist.uniformBit
+    rw [shannonEntropy_uniformBit]
+    exact Real.log_pos one_lt_two
+  have bits : R.erasedBits = leastChannels 3 mK := cycleRun_erasedBits _ _
+  exact ⟨(encoded_count R bits active).mpr (SteadyRegistrar.resets_cycle () _),active⟩
+
+theorem threshold_transcript (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ)
+    (R : FiniteRegistrarRun Cell (atMinimum ω U).horMeasurer.bath)
+    (same : R.erasedBits = (atMinimum ω U).stepRun.erasedBits)
+    (active : ∀ i, 0 < shannonEntropy (R.resetProc i).initial) :
+    Encodes R (leastChannels 3 mK) ↔ SteadyRegistrar.resets R.ops = leastChannels 3 mK :=
+  encoded_count R (same.trans
+    (cycleRun_erasedBits ((measurements minimumScale).measurer 0).bath (leastChannels 3 mK))) active
+
+#print axioms bit_support
+#print axioms product_forced
+#print axioms lossless
+#print axioms uniform_coordinate
+#print axioms encoded_count
+#print axioms minimum_encodes
+#print axioms threshold_transcript
+
+end Transcript
+
 end SpineCutBudget.SharedHorizon.Density.Single
 end
