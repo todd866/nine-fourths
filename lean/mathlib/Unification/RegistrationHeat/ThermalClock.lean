@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Unification.RegistrationHeat.ThermalDigits
 import Unification.Metatime
 
@@ -989,21 +990,28 @@ def reading (a t : ℝ) :=
 def decode (q a t p : ℝ) :=
   Real.arcsin (Real.sqrt ((p - excited q) / contrast q)) / scale a t
 
-theorem recover_drive (cold : q < 1) (ha : 0 < a) (ode : Solves f a)
+theorem recover_bounded {b : ℝ} (bound : a ≤ b) (cold : q < 1) (ha : 0 < a) (ode : Solves f a)
     (init : f.1 0 = 0) (ht : 0 < t) :
-    decode q a t (reading f hq a t) = Real.exp (-f.1 t) := by
+    decode q b t (reading f hq b t) = Real.exp (-f.1 t) := by
   have c : 0 < contrast q := by
     unfold contrast excited
     rw [sub_pos,← mul_div_assoc,div_lt_iff₀ (by positivity)]
     linarith
-  have s : 0 < scale a t := by unfold scale; positivity
+  have s : 0 < scale b t := by unfold scale; positivity
   have lo := mul_pos s (Real.exp_pos (-f.1 t))
-  have hi := mul_le_mul_of_nonneg_left (drive_bounds f ha ode init ht).2 s.le
-  rw [show scale a t * Real.exp (a*t) = Real.pi / 2 from
+  have hi := mul_le_mul_of_nonneg_left
+    ((drive_bounds f ha ode init ht).2.trans (Real.exp_le_exp.mpr
+      (mul_le_mul_of_nonneg_right bound ht.le))) s.le
+  rw [show scale b t * Real.exp (b*t) = Real.pi / 2 from
     div_mul_cancel₀ _ (Real.exp_pos _).ne'] at hi
   have sn := Real.sin_nonneg_of_nonneg_of_le_pi lo.le (hi.trans (by linarith [Real.pi_pos]))
   rw [decode,reading,born,after,add_sub_cancel_left,← contrast,mul_div_cancel_left₀ _ c.ne',
     Real.sqrt_sq sn,Real.arcsin_sin (by linarith [Real.pi_pos]) hi,mul_div_cancel_left₀ _ s.ne']
+
+theorem recover_drive (cold : q < 1) (ha : 0 < a) (ode : Solves f a)
+    (init : f.1 0 = 0) (ht : 0 < t) :
+    decode q a t (reading f hq a t) = Real.exp (-f.1 t) :=
+  recover_bounded f hq le_rfl cold ha ode init ht
 
 /-- The gap to the expanding slope sets the upper bound on affine writes. -/
 def deficit (q a t p : ℝ) :=
@@ -1116,6 +1124,7 @@ theorem certified_bound (h : Temporal D) (he : 0 < η) (hc : 0 < c)
 #print axioms envelope
 #print axioms limits
 #print axioms drive_bounds
+#print axioms recover_bounded
 #print axioms recover_drive
 #print axioms recover
 #print axioms reconstruct
@@ -1126,6 +1135,188 @@ theorem certified_bound (h : Temporal D) (he : 0 < η) (hc : 0 < c)
 #print axioms certified_bound
 
 end Calibration
+
+namespace Inference
+
+open Conformal.Affine Calibration
+
+variable (f : Profile) {a b t : ℝ}
+
+/-- The unknown slope drops out of the three-point relation at 0, t, 2t. -/
+theorem recurrence (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0) (t : ℝ) :
+    (Real.exp (-f.1 (2*t)) + 1) / (2 * Real.exp (-f.1 t)) = Real.cosh (a*t) := by
+  have u := envelope f ode init t
+  have v := envelope f ode init (2*t)
+  have e : Real.exp (a*t) * Real.exp (-(a*t)) = 1 := by
+    rw [← Real.exp_add,add_neg_cancel,Real.exp_zero]
+  rw [show a*(2*t) = a*t + a*t by ring,neg_add,Real.exp_add,Real.exp_add] at v
+  rw [div_eq_iff (by positivity),Real.cosh_eq]
+  apply mul_left_cancel₀ (show 2*a ≠ 0 by positivity)
+  linear_combination v - (Real.exp (a*t) + Real.exp (-(a*t))) * u - 2*a * e
+
+/-- Two probabilities use the same known upper bound on the rate. -/
+def estimate (q b t p₁ p₂ : ℝ) :=
+  Real.arcosh ((decode q b (2*t) p₂ + 1) / (2 * decode q b t p₁)) / t
+
+def slope (q b t p₁ p₂ : ℝ) :=
+  let r := estimate q b t p₁ p₂
+  r - 2*r * (decode q b t p₁ - Real.exp (-(r*t))) /
+    (Real.exp (r*t) - Real.exp (-(r*t)))
+
+variable {q : ℝ} (hq : 0 < q)
+
+theorem inverse (cold : q < 1) (ha : 0 < a) (bound : a ≤ b)
+    (ode : Solves f a) (init : f.1 0 = 0) (ht : 0 < t) :
+    let p₁ := reading f hq b t
+    let p₂ := reading f hq b (2*t)
+    estimate q b t p₁ p₂ = a ∧ slope q b t p₁ p₂ = f.d1.1 0 := by
+  have u := recover_bounded f hq bound cold ha ode init ht
+  have v := recover_bounded f hq bound cold ha ode init (show 0 < 2*t by positivity)
+  dsimp only
+  constructor
+  · rw [estimate,v,u,recurrence f ha ode init,Real.arcosh_cosh (mul_pos ha ht).le,
+      mul_div_cancel_right₀ _ ht.ne']
+  · simp only [slope,estimate,v,u,recurrence f ha ode init,Real.arcosh_cosh (mul_pos ha ht).le,
+      mul_div_cancel_right₀ _ ht.ne']
+    have e := recover f hq cold ha ode init ht
+    rw [deficit,recover_drive f hq cold ha ode init ht] at e
+    rw [e,sub_sub_cancel]
+
+variable {n : ℕ} (D : ArrayData 4 n) (i : Fin n) (k : Vec 4) {η c : ℝ}
+
+def inferred (b t : ℝ) :=
+  estimate (D.base i) b t (measured f D i k b t) (measured f D i k b (2*t))
+
+theorem calibrated (hit : D.row i ⬝ᵥ k ≠ 0) (ha : 0 < a) (bound : a ≤ b)
+    (ode : Solves f a) (init : f.1 0 = 0) (ht : 0 < t) :
+    inferred f D i k b t = a ∧
+    slope (D.base i) b t (measured f D i k b t) (measured f D i k b (2*t)) = f.d1.1 0 := by
+  simp only [inferred,implements f D i k hit]
+  exact inverse f (D.valid i).1 (D.valid i).2 ha bound ode init ht
+
+/-- Under the constant-coefficient evolution, matching fixes precisely
+the product of the entropy and area normalizations. -/
+theorem match_test (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (hk : IsNull k) (hit : D.row i ⬝ᵥ k ≠ 0) (ha : 0 < a) (bound : a ≤ b)
+    (ode : Solves f a) (init : f.1 0 = 0) (ht : 0 < t) :
+    Matches D η c f ↔ η * c = strength D / (2 * inferred f D i k b t ^ 2) := by
+  rw [(calibrated f D i k hit ha bound ode init ht).1,eq_div_iff (by positivity)]
+  have e := square D he hc
+  constructor
+  · intro m
+    rw [← necessary D h he hc f m hk 0,ode] at e
+    linarith
+  · intro m
+    apply sufficient D h he hc
+    intro u
+    rw [ode]
+    apply mul_left_cancel₀ (show 2 * η * c ≠ 0 by positivity)
+    linarith
+
+/-- The sum of the two displaced drives relative to the central drive
+depends only on the displacement. This is a separate dynamical hypothesis. -/
+def wave (t : ℝ) := Real.exp (-f.1 t)
+
+def Stationary : Prop := ∀ u v : ℝ,
+  wave f (u+v) + wave f (u-v) = wave f u * (wave f v + wave f (-v))
+
+def velocity (t : ℝ) := -f.d1.1 t * wave f t
+
+def acceleration (t : ℝ) := (f.d1.1 t ^ 2 - f.d1.d1.1 t) * wave f t
+
+theorem wave_deriv (t : ℝ) : HasDerivAt (wave f) (velocity f t) t :=
+  (f.differentiable t).hasDerivAt.neg.exp.congr_deriv (by simp [velocity,wave,Profile.d1,mul_comm])
+
+theorem velocity_deriv (t : ℝ) : HasDerivAt (velocity f) (acceleration f t) t := by
+  have e : HasDerivAt f.d1.1 (f.d1.d1.1 t) t := (f.d1.differentiable t).hasDerivAt
+  convert e.neg.mul (wave_deriv f t) using 1
+  · rfl
+  unfold acceleration velocity
+  rw [Pi.neg_apply]
+  ring
+
+theorem stationary_solves (stat : Stationary f)
+    (origin : f.d1.1 0 ^ 2 - f.d1.d1.1 0 = a ^ 2) (init : f.1 0 = 0) : Solves f a := by
+  intro u
+  have d (v : ℝ) : velocity f (u+v) - velocity f (u-v) =
+      wave f u * (velocity f v - velocity f (-v)) := by
+    have l := ((wave_deriv f (u+v)).comp v ((hasDerivAt_id' v).const_add u)).add
+      ((wave_deriv f (u-v)).comp v ((hasDerivAt_id' v).const_sub u))
+    have r := ((wave_deriv f v).add ((wave_deriv f (-v)).comp v
+      (hasDerivAt_id' v).neg)).const_mul (wave f u)
+    have eq : ((fun x => wave f (u+x)) + fun x => wave f (u-x)) =
+        fun x => wave f u * (wave f x + wave f (-x)) := funext (stat u)
+    simp only [Function.comp_def,eq] at l r
+    simpa [sub_eq_add_neg] using l.unique r
+  have l := ((velocity_deriv f (u+0)).comp 0 ((hasDerivAt_id' (0:ℝ)).const_add u)).sub
+    ((velocity_deriv f (u-0)).comp 0 ((hasDerivAt_id' (0:ℝ)).const_sub u))
+  have r := ((velocity_deriv f 0).sub ((velocity_deriv f (-0)).comp 0
+    (hasDerivAt_id' (0:ℝ)).neg)).const_mul (wave f u)
+  have eq : ((fun x => velocity f (u+x)) - fun x => velocity f (u-x)) =
+      fun x => wave f u * (velocity f x - velocity f (-x)) := funext d
+  simp only [Function.comp_def,eq] at l r
+  have e := l.unique r
+  simp [acceleration,origin,wave,init] at e
+  apply mul_right_cancel₀ (Real.exp_pos (-f.1 u)).ne'
+  linarith
+
+theorem stationary_of_solves (ha : 0 < a) (ode : Solves f a)
+    (init : f.1 0 = 0) : Stationary f := by
+  intro u v
+  have sym : wave f v + wave f (-v) = Real.exp (a*v) + Real.exp (-(a*v)) := by
+    have e := envelope f ode init (-v)
+    rw [mul_neg,neg_neg] at e
+    unfold wave
+    apply mul_left_cancel₀ (show 2*a ≠ 0 by positivity)
+    linear_combination envelope f ode init v + e
+  rw [sym]
+  have p := envelope f ode init (u+v)
+  have m := envelope f ode init (u-v)
+  rw [mul_add,neg_add,Real.exp_add,Real.exp_add] at p
+  rw [sub_eq_add_neg u v,mul_add,mul_neg,neg_add,neg_neg,Real.exp_add,Real.exp_add] at m
+  unfold wave
+  apply mul_left_cancel₀ (show 2*a ≠ 0 by positivity)
+  linear_combination p + m - (Real.exp (a*v) + Real.exp (-(a*v))) * envelope f ode init u
+
+/-- Global matching splits into a shift law and one scalar normalization.
+No known value of the rate is needed to state the shift law. -/
+theorem match_iff_stationary (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) (hk : IsNull k) (init : f.1 0 = 0) :
+    Matches D η c f ↔ Stationary f ∧
+      2 * η * c * (f.d1.1 0 ^ 2 - f.d1.d1.1 0) = strength D := by
+  constructor
+  · intro m
+    have ha : 0 < rate D η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+    have ode := necessary D h he hc f m hk
+    exact ⟨stationary_of_solves f ha ode init,by rw [ode,square D he hc]⟩
+  · rintro ⟨stat,norm⟩
+    apply sufficient D h he hc
+    apply stationary_solves f stat _ init
+    apply mul_left_cancel₀ (show 2*η*c ≠ 0 by positivity)
+    rw [norm,square D he hc]
+
+/-- With positive bounded curvature at the origin and the shift law, the
+two thermal probabilities determine exactly which normalizations match. -/
+theorem observed_match (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (hk : IsNull k) (hit : D.row i ⬝ᵥ k ≠ 0) (init : f.1 0 = 0)
+    (stat : Stationary f) (pos : 0 < f.d1.1 0 ^ 2 - f.d1.d1.1 0)
+    (bound : Real.sqrt (f.d1.1 0 ^ 2 - f.d1.d1.1 0) ≤ b) (ht : 0 < t) :
+    Matches D η c f ↔ η * c = strength D / (2 * inferred f D i k b t ^ 2) :=
+  match_test f D i k h he hc hk hit (Real.sqrt_pos.mpr pos) bound
+    (stationary_solves f stat (Real.sq_sqrt pos.le).symm init) init ht
+
+#print axioms recurrence
+#print axioms inverse
+#print axioms calibrated
+#print axioms match_test
+#print axioms wave_deriv
+#print axioms velocity_deriv
+#print axioms stationary_solves
+#print axioms stationary_of_solves
+#print axioms match_iff_stationary
+#print axioms observed_match
+
+end Inference
 
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
