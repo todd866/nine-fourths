@@ -6283,6 +6283,184 @@ theorem shared_resolution (ω : RootNineFourths.ExternalOmegaNineFourths)
 
 end Resolution
 
+section Pool
+
+variable {a : Sample → ℂ} {ε : ℝ}
+
+/-- The anchor receives one real sum at each sample. All modes share
+a relative phase. The error bound applies after summation. -/
+def pooled (a : Sample → ℂ) (x : Tape n) (t : Sample) :=
+  ∑ i, driveView (fun _ => a) x i t
+
+def population (x : Tape n) : Fin (n+1) :=
+  ⟨(Finset.univ.filter fun i => x i).card,Nat.lt_succ_of_le (by
+    simpa using (Finset.card_filter_le Finset.univ (fun i => x i = true)))⟩
+
+theorem population_onto (n : ℕ) : Function.Surjective (population (n := n)) := by
+  intro k
+  obtain ⟨s,_,hk⟩ := Finset.exists_subset_card_eq
+    (show k.val ≤ (Finset.univ : Finset (Fin n)).card by simpa using Nat.le_of_lt_succ k.isLt)
+  refine ⟨fun i => decide (i ∈ s),Fin.ext ?_⟩
+  simp [population,hk]
+
+def sumSignal (a : Sample → ℂ) (k : Fin (n+1)) (t : Sample) :=
+  n * ((a t).re + (a t).im) - 2 * k.val * (a t).im
+
+theorem pooled_eq (a : Sample → ℂ) (x : Tape n) : pooled a x = sumSignal a (population x) := by
+  funext t
+  have term (i : Fin n) : driveView (fun _ => a) x i t =
+      ((a t).re + (a t).im) - (if x i then 2 * (a t).im else 0) := by
+    cases ex : x i <;> simp [driveView,projections,wavePoint,signAmp,ex]
+    ring
+  simp only [pooled,term,Finset.sum_sub_distrib,← Finset.sum_filter,Finset.sum_const,
+    nsmul_eq_mul,Finset.card_univ,Fintype.card_fin,sumSignal,population]
+  ring
+
+def PoolRead (a : Sample → ℂ) (ε : ℝ) {Z : Type} (read : Tape n → Z) :=
+  ∃ decode : (Sample → ℝ) → Z, ∀ x r, (∀ t, |r t - pooled a x t| ≤ ε) → decode r = read x
+
+open scoped Classical in
+def poolCode (a : Sample → ℂ) (ε : ℝ) (x : Tape n) : Fin (n+1) :=
+  if ∃ t, ε < |(a t).im| then population x else 0
+
+theorem pool_factor (he : 0 ≤ ε) {Z : Type} {read : Tape n → Z} (h : PoolRead a ε read) :
+    ∃ g : Fin (n+1) → Z, read = g ∘ poolCode a ε := by
+  classical
+  obtain ⟨decode,ok⟩ := h
+  let g := fun k : Fin (n+1) => decode (sumSignal a k)
+  have val (k : Fin (n+1)) (r : Sample → ℝ) (hr : ∀ t, |r t - sumSignal a k t| ≤ ε) :
+      decode r = g k := by
+    obtain ⟨x,rfl⟩ := population_onto n k
+    exact (ok x r (by rwa [pooled_eq])).trans
+      (ok x _ (by simp [pooled_eq,he])).symm
+  refine ⟨g,?_⟩
+  funext x
+  have eq : read x = g (population x) := (ok x _ (by simp [pooled_eq,he])).symm
+  rw [eq,Function.comp_apply,poolCode]
+  split
+  · rfl
+  · next blind =>
+    push Not at blind
+    suffices all : ∀ k : Fin (n+1), g k = g 0 from all _
+    intro k
+    induction k using Fin.induction with
+    | zero => rfl
+    | succ i ih =>
+      let r := fun t => sumSignal a i.castSucc t - (a t).im
+      have right : decode r = g i.succ := by
+        apply val
+        intro t
+        convert blind t using 2
+        simp [r,sumSignal]
+        ring
+      have left : decode r = g i.castSucc := by
+        apply val
+        intro t
+        simpa [r] using blind t
+      exact right.symm.trans (left.trans ih)
+
+theorem pool_attained (a : Sample → ℂ) (ε : ℝ) (n : ℕ) :
+    PoolRead a ε (poolCode (n := n) a ε) := by
+  classical
+  by_cases hit : ∃ t, ε < |(a t).im|
+  · let fits := fun (r : Sample → ℝ) (k : Fin (n+1)) => ∀ t, |r t - sumSignal a k t| ≤ ε
+    let pick := fun r => if h : ∃ k, fits r k then h.choose else 0
+    refine ⟨pick,?_⟩
+    intro x r hr
+    rw [pooled_eq] at hr
+    have h : ∃ k, fits r k := ⟨population x,hr⟩
+    have hp : fits r (pick r) := by simpa only [pick,dite_eq_left h] using h.choose_spec
+    simp only [poolCode,ite_eq_left hit]
+    obtain ⟨t,ht⟩ := hit
+    have unique (j k : Fin (n+1)) (hj : fits r j) (hk : fits r k) (lt : j < k) : False := by
+      have gap : (1 : ℝ) ≤ k.val - (j.val : ℝ) := by
+        rw [le_sub_iff_add_le,add_comm]
+        exact_mod_cast (show j.val + 1 ≤ k.val from lt)
+      have A := abs_le.mp (hj t)
+      have B := abs_le.mp (hk t)
+      unfold sumSignal at A B
+      have he := (abs_nonneg _).trans (hj t)
+      rcases lt_abs.mp ht with pos | neg
+      · have := mul_le_mul_of_nonneg_right gap (show 0 ≤ (a t).im by linarith)
+        linarith
+      · have := mul_le_mul_of_nonpos_right gap (show (a t).im ≤ 0 by linarith)
+        linarith
+    exact le_antisymm (le_of_not_gt (unique _ _ hr hp)) (le_of_not_gt (unique _ _ hp hr))
+  · exact ⟨fun _ => 0,fun _ _ _ => by simp [poolCode,hit]⟩
+
+def PoolReset (bath : ThermalBath) (a : Sample → ℂ) (ε : ℝ)
+    (p : ProbDist (Tape n)) (Q : ℝ) :=
+  ∃ (Z : Type) (_ : Fintype Z) (_ : DecidableEq Z) (read : Tape n → Z),
+    PoolRead a ε read ∧ DriveReset bath p read Q
+
+theorem pool_reset_iff (bath : ThermalBath) (he : 0 ≤ ε) (p : ProbDist (Tape n)) (Q : ℝ) :
+    PoolReset bath a ε p Q ↔
+      bath.kT * (shannonEntropy p - shannonEntropy (pushDist (poolCode a ε) p)) ≤ Q := by
+  constructor
+  · rintro ⟨Z,inst,dec,read,h,ok⟩
+    obtain ⟨g,rfl⟩ := pool_factor he h
+    rw [drive_reset_iff] at ok
+    apply le_trans _ ok
+    apply mul_le_mul_of_nonneg_left _ bath.kT_pos.le
+    apply sub_le_sub_left
+    simpa only [pushDist_pushDist,Function.comp_def] using
+      shannonEntropy_push_le g (pushDist (poolCode a ε) p)
+  · intro ok
+    exact ⟨_,inferInstance,inferInstance,_,pool_attained a ε n,(drive_reset_iff ..).mpr ok⟩
+
+theorem pool_cost_floor {bath : ThermalBath} {Q : ℝ} (he : 0 ≤ ε)
+    (ok : PoolReset bath a ε (ProbDist.uniform : ProbDist (Tape n)) Q) :
+    bath.kT * (n * Real.log 2 - Real.log (n+1 : ℝ)) ≤ Q := by
+  have cap := shannonEntropy_le_log_card
+    (pushDist (poolCode a ε) (ProbDist.uniform : ProbDist (Tape n)))
+  rw [pool_reset_iff bath he,shannonEntropy_uniform] at ok
+  simp only [Tape,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin,Nat.cast_pow,
+    Nat.cast_ofNat,Real.log_pow] at ok
+  simp only [Fintype.card_fin,Nat.cast_add,Nat.cast_one] at cap
+  exact le_trans (mul_le_mul_of_nonneg_left (sub_le_sub_left cap _) bath.kT_pos.le) ok
+
+theorem pool_positive {bath : ThermalBath} {Q : ℝ} (he : 0 ≤ ε) (hn : 2 ≤ n)
+    (ok : PoolReset bath a ε (ProbDist.uniform : ProbDist (Tape n)) Q) : 0 < Q := by
+  apply lt_of_lt_of_le _ (pool_cost_floor he ok)
+  apply mul_pos bath.kT_pos
+  apply sub_pos.mpr
+  rw [← Real.log_pow]
+  apply Real.log_lt_log (by positivity)
+  have size : n + 1 < 2 ^ n := by
+    clear ok
+    induction n, hn using Nat.le_induction with
+    | base => decide
+    | succ k _ ih => rw [pow_succ]; omega
+  exact_mod_cast size
+
+#print axioms population_onto
+#print axioms pooled_eq
+#print axioms pool_factor
+#print axioms pool_attained
+#print axioms pool_reset_iff
+#print axioms pool_cost_floor
+#print axioms pool_positive
+
+/-- With the same phases and tolerance, changing only the readout
+can decide whether zero heat is feasible in the entropy ledger. -/
+theorem separate_vs_pool (bath : ThermalBath) (he : 0 ≤ ε) (hn : 2 ≤ n)
+    (hit : ∃ t, ε < |(a t).im|) :
+    ReliableReset bath (fun _ => a) ε (ProbDist.uniform : ProbDist (Tape n)) 0 ∧
+    ¬ PoolReset bath a ε (ProbDist.uniform : ProbDist (Tape n)) 0 := by
+  have full : resolved (fun _ : Fin n => a) ε = Finset.univ := by
+    ext i
+    rw [mem_resolved]
+    exact iff_of_true hit (Finset.mem_univ _)
+  constructor
+  · rw [resolution_cost _ he,full]
+    simp
+  · intro ok
+    exact (lt_irrefl (0 : ℝ)) (pool_positive he hn ok)
+
+#print axioms separate_vs_pool
+
+end Pool
+
 end Exposure
 
 end Driven
