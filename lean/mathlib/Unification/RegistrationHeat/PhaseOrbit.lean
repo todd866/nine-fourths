@@ -17880,6 +17880,152 @@ theorem record (j : ℕ) :
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint
+
+open Filter Topology
+
+/-- Controller labels are orthogonal with counting measure. This is a
+choice of quantum encoding, including for arbitrarily close labels. -/
+abbrev State := lp (fun _ : Control => Waves) 2
+
+def transport (e : Equiv.Perm Control) (U : Control → Waves ≃ₗᵢ[ℂ] Waves)
+    (w : State) : State :=
+  ⟨fun v => U v (w (e v)),memℓp_gen (by
+    simp only [LinearIsometryEquiv.norm_map]
+    exact ((lp.memℓp w).summable (by norm_num)).comp_injective e.injective)⟩
+
+theorem transport_norm (e : Equiv.Perm Control) (U : Control → Waves ≃ₗᵢ[ℂ] Waves)
+    (w : State) : ‖transport e U w‖ = ‖w‖ := by
+  have hp : 0 < (2 : ENNReal).toReal := by norm_num
+  have s := (e.hasSum_iff).mpr (lp.hasSum_norm hp w)
+  have t := lp.hasSum_norm hp (transport e U w)
+  change HasSum (fun v => ‖U v (w (e v))‖ ^ (2 : ENNReal).toReal) _ at t
+  simp only [LinearIsometryEquiv.norm_map] at t
+  have a := t.unique s
+  apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+  simpa using a
+
+variable (n : ℕ)
+
+/-- Apply the pulse selected by the old label, then move the label.
+The same operator acts at every step, without measuring the label. -/
+def tick : State ≃ₗᵢ[ℂ] State where
+  toFun := transport (reversible n).symm (fun v => pulseUnitary n ((reversible n).symm v))
+  invFun := transport (reversible n) (fun u => (pulseUnitary n u).symm)
+  left_inv w := by
+    apply lp.ext
+    funext u
+    simp [transport]
+  right_inv w := by
+    apply lp.ext
+    funext v
+    simp [transport]
+  map_add' v w := by
+    apply lp.ext
+    funext u
+    rw [lp.coeFn_add,Pi.add_apply]
+    simp [transport]
+  map_smul' c w := by
+    apply lp.ext
+    funext u
+    simp [transport,lp.coeFn_smul]
+  norm_map' := transport_norm _ _
+
+theorem follow (w : State) (u : Control) :
+    tick n w (reversible n u) = pulseUnitary n u (w u) := by
+  change pulseUnitary n ((reversible n).symm (reversible n u))
+    (w ((reversible n).symm (reversible n u))) = _
+  rw [Equiv.symm_apply_apply]
+
+theorem path (w : State) (u : Control) (j : ℕ) :
+    ((tick n)^[j]) w (((reversible n)^[j]) u) = evolve n u j (w u) := by
+  induction j generalizing u w with
+  | zero => rfl
+  | succ j ih =>
+    rw [Function.iterate_succ_apply (tick n),Function.iterate_succ_apply (reversible n),ih,follow]
+    rfl
+
+def origin : Control := ⟨1,show (0:ℝ) < 1 from zero_lt_one⟩
+
+def launch : State := lp.single 2 origin start
+
+theorem observed (j : ℕ) :
+    unpack (((tick n)^[j]) launch (((reversible n)^[j]) origin)) = (orbit n j).2 := by
+  rw [path,launch,lp.single_apply_self]
+  exact record n j
+
+theorem support (j : ℕ) (u : Control) (h : u ≠ ((reversible n)^[j]) origin) :
+    ((tick n)^[j]) launch u = 0 := by
+  obtain ⟨v,rfl⟩ := (reversible n).surjective.iterate j u
+  have ne : v ≠ origin := fun e => h (congrArg _ e)
+  rw [path,launch,lp.single_apply_ne _ _ _ ne,map_zero]
+
+theorem drift (hn : 0 < n) (u : Control) :
+    StrictMono (fun j : ℕ => ((reversible n).symm^[j]) u) := by
+  apply strictMono_nat_of_lt_succ
+  intro j
+  rw [Function.iterate_succ_apply']
+  generalize ((reversible n).symm^[j]) u = v
+  have h : reversible n ((reversible n).symm v) < (reversible n).symm v :=
+    update_lt n hn ((reversible n).symm v).property
+  rwa [Equiv.apply_symm_apply] at h
+
+theorem local_power (w : State) (u : Control) (j : ℕ) :
+    ‖((tick n)^[j]) w u‖ = ‖w (((reversible n).symm^[j]) u)‖ := by
+  induction j generalizing u with
+  | zero => rfl
+  | succ j ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply (reversible n).symm]
+    change ‖pulseUnitary n ((reversible n).symm u)
+      (((tick n)^[j]) w ((reversible n).symm u))‖ = _
+    rw [LinearIsometryEquiv.norm_map,ih]
+
+/-- Every fixed controller label loses all probability asymptotically,
+although the norm on the whole Hilbert space is constant. -/
+theorem fades (hn : 0 < n) (w : State) (u : Control) :
+    Tendsto (fun j : ℕ => ‖((tick n)^[j]) w u‖ ^ 2) atTop (𝓝 0) := by
+  have s : Summable (fun v => ‖w v‖ ^ 2) := by
+    simpa using (lp.memℓp w).summable (by norm_num)
+  simp only [local_power]
+  exact (s.comp_injective (drift n hn u).injective).tendsto_atTop_zero
+
+theorem window (hn : 0 < n) (w : State) (s : Finset Control) :
+    Tendsto (fun j : ℕ => ∑ u ∈ s, ‖((tick n)^[j]) w u‖ ^ 2) atTop (𝓝 0) := by
+  simpa using tendsto_finsetSum s (fun u _ => fades n hn w u)
+
+#print axioms window
+
+theorem no_mode (hn : 0 < n) (w : State) (c : ℂ) (hc : ‖c‖ = 1)
+    (e : tick n w = c • w) : w = 0 := by
+  apply lp.ext
+  funext u
+  have k (j : ℕ) : ‖((tick n)^[j]) w u‖ = ‖w u‖ := by
+    induction j generalizing u with
+    | zero => rfl
+    | succ j ih =>
+      have a : ‖w ((reversible n).symm u)‖ = ‖w u‖ := by
+        have b := local_power n w u 1
+        change ‖tick n w u‖ = _ at b
+        rw [e,lp.coeFn_smul,Pi.smul_apply,norm_smul,hc,one_mul] at b
+        exact b.symm
+      rw [local_power,Function.iterate_succ_apply,← local_power,ih,a]
+  have t := fades n hn w u
+  simp only [k] at t
+  have z : ‖w u‖ ^ 2 = 0 := tendsto_nhds_unique tendsto_const_nhds t
+  exact norm_eq_zero.mp (sq_eq_zero_iff.mp z)
+
+#print axioms transport_norm
+#print axioms follow
+#print axioms path
+#print axioms observed
+#print axioms support
+#print axioms drift
+#print axioms local_power
+#print axioms fades
+#print axioms no_mode
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint
+
 end PhaseFlow
 
 end Exchange
