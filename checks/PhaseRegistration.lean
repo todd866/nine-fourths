@@ -79,6 +79,12 @@ at zero. For a reversal, halfway through the charge transfer the
 store points perpendicular to its start. Allow the rotation to
 depend on the starting charge and that prediction can fail.
 
+Finally allow the angular reference itself to depend on charge.
+Test whether one change of reference works for every route.
+If the two rules are available as reversible transfers, a round
+trip via the halfway charge leaves a 45° difference. The rotor
+can read it at the starting charge.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -3307,6 +3313,186 @@ end
   refine ⟨fun x y => F y - F x,fun _ _ _ => by ring,fun _ _ => by ring,?_⟩
   simp only [a,b,c,sub_zero,Real.cos_pi_div_four]
   exact ⟨trivial,trivial,by ring,by positivity⟩)
+
+/-! ### Which changes of direction can a common reader detect?
+
+Changing the zero of angle at each charge can change every open
+transfer. A reader recalibrated by the same amount sees the same
+relative angle. Compare two routes by going out along one and
+returning along the other. The start and end now use one frame.
+
+Assume each route is available between every pair of allowed
+states and composes within that route. One reference route and
+one base state suffice to compare all routes. This is a condition
+on the interface. It does not supply a device for reversing the
+quiet pulse.
+-/
+
+section
+variable {I Q : Type}
+
+/-- I indexes the routes and Q the allowed charge states.
+Angles are taken modulo full turns. -/
+private def composes (A : I → Q → Q → Real.Angle) : Prop :=
+  ∀ i x y z, A i x y + A i y z = A i x z
+
+private def circuit (A : I → Q → Q → Real.Angle) (j : I) (o : Q) (i : I) (x : Q) :=
+  A i o x + A j x o
+
+private def sharedRotation (A B : I → Q → Q → Real.Angle) (o : Q) : Prop :=
+  ∃ f : Q → Real.Angle, f o = 0 ∧ ∀ i x y, B i x y = A i x y + f y - f x
+
+#guard_msgs (drop info) in
+#check (show ∀ (A B : I → Q → Q → Real.Angle), composes A → composes B →
+    ∀ j o, ∀ {T : Type} (read : Real.Angle → T), Function.Injective read →
+    ((∀ i x, read (circuit A j o i x) = read (circuit B j o i x)) ↔ sharedRotation A B o) from by
+  intro A B ha hb j o T read inj
+  constructor
+  · intro eq
+    let f := fun x => A j x o - B j x o
+    have shift (i : I) (x : Q) : B i o x = A i o x + f x := by
+      have e : A i o x + A j x o = B i o x + B j x o := inj (eq i x)
+      unfold f
+      rw [← add_sub_assoc,e,add_sub_cancel_right]
+    refine ⟨f,?_,?_⟩
+    · have a := ha j o o o
+      have b := hb j o o o
+      simp only [add_eq_left] at a b
+      simp [f,a,b]
+    intro i x y
+    apply add_left_cancel (a := B i o x)
+    rw [hb,shift,shift,← ha i o x y]
+    abel
+  · rintro ⟨f,_,shift⟩
+    intro i x
+    apply congrArg read
+    rw [circuit,circuit,shift,shift]
+    abel)
+end
+
+-- Use opposite preparations of the difference mode on two
+-- identical copies. Couple only the projection on the selected
+-- axis to the rotor and subtract the initial squared speeds.
+-- A second pair of copies tests the perpendicular axis.
+private def along (a b d R : ℝ) (θ : Real.Angle) :=
+  launch a b d (R*θ.cos) - launch a b (-d) (R*θ.cos)
+
+private def readAxes (a b d R : ℝ) (θ : Real.Angle) :=
+  (along a b d R θ, along a b d R (θ - ↑(Real.pi/2)))
+
+#guard_msgs (drop info) in
+#check (show ∀ a b d R : ℝ, 0 < a → 0 < b → 0 < d → 0 < R →
+    (∀ θ ψ, along a b d R θ = along a b d R ψ ↔ θ = ψ ∨ θ = -ψ) ∧
+    Function.Injective (readAxes a b d R) from by
+  intro a b d R ha hb hd hr
+  let L := 4*Real.pi^2*a*b*d*R
+  have pos : 0 < L := by unfold L; positivity
+  have val (θ : Real.Angle) : along a b d R θ = L*θ.cos := by
+    unfold along launch L
+    ring
+  constructor
+  · intro θ ψ
+    rw [val,val,mul_right_inj' pos.ne',Real.Angle.cos_eq_iff_eq_or_eq_neg]
+  intro θ ψ eq
+  simp only [readAxes,Prod.mk.injEq,val,mul_right_inj' pos.ne',
+    Real.Angle.cos_sub_pi_div_two] at eq
+  induction θ using Real.Angle.induction_on
+  induction ψ using Real.Angle.induction_on
+  exact Real.Angle.cos_sin_inj eq.1 eq.2)
+
+-- A joint change of the state and reader angles is invisible.
+#guard_msgs (drop info) in
+#check (show ∀ a b d R (θ φ α : Real.Angle),
+    readAxes a b d R ((θ+α)-(φ+α)) = readAxes a b d R (θ-φ) from by
+  intros
+  rw [add_sub_add_right_eq_sub])
+
+-- Take the two transfer rules above, with angles measured
+-- from q₀. A single route can be relabelled while keeping both
+-- endpoints fixed. With both routes available in one apparatus,
+-- go out by the uniform rule and back by the quadratic rule.
+private def turnProfile (q₀ D : ℝ) (quadratic : Bool) (x : ℝ) : Real.Angle :=
+  let u := (x-q₀)/D
+  ↑(Real.pi * (if quadratic then u^2 else u))
+
+private def byProfile (F : Bool → ℝ → Real.Angle) (i : Bool) (x y : ℝ) :=
+  F i y - F i x
+
+#guard_msgs (drop info) in
+#check (show ∀ q₀ D : ℝ, 0 < D →
+    let F := turnProfile q₀ D
+    let A := byProfile F
+    composes A ∧
+    (∃ f : ℝ → Real.Angle, f q₀ = 0 ∧ f (q₀+D) = 0 ∧
+      ∀ x y, A true x y = A false x y + f y - f x) ∧
+    circuit A true q₀ false (q₀+D) = 0 ∧
+    circuit A true q₀ false (q₀+D/2) = ↑(Real.pi/4) ∧
+    circuit A false q₀ true (q₀+D/2) = -↑(Real.pi/4) ∧
+    ¬ sharedRotation (byProfile (fun _ => F false)) A q₀ from by
+  intro q₀ D hd F A
+  have start (i) : F i q₀ = 0 := by cases i <;> simp [F,turnProfile]
+  have finish (i) : F i (q₀+D) = ↑Real.pi := by cases i <;> simp [F,turnProfile,hd.ne']
+  have m : (q₀+D/2-q₀)/D = 1/2 := by field_simp; ring
+  have left : F false (q₀+D/2) = ↑(Real.pi/2) := by
+    simp only [F,turnProfile,m,Bool.false_eq_true,ite_false]
+    congr 1
+    ring
+  have right : F true (q₀+D/2) = ↑(Real.pi/4) := by
+    simp only [F,turnProfile,m,ite_true]
+    congr 1
+    ring
+  have out : circuit A true q₀ false (q₀+D/2) = ↑(Real.pi/4) := by
+    simp only [circuit,A,byProfile,start,left,right,sub_zero,zero_sub,← sub_eq_add_neg,
+      ← Real.Angle.coe_sub]
+    congr 1
+    ring
+  refine ⟨?_,⟨fun x => F true x - F false x,by simp [start],by simp [finish],?_⟩,
+    by simp [circuit,A,byProfile,start,finish],out,?_,?_⟩
+  · intro i x y z
+    unfold A byProfile
+    abel
+  · intro x y
+    dsimp only [A,byProfile]
+    abel
+  · rw [← out]
+    unfold circuit A byProfile
+    abel
+  rintro ⟨f,_,shift⟩
+  have z : circuit A true q₀ false (q₀+D/2) = 0 := by
+    rw [circuit,shift,shift]
+    unfold byProfile
+    abel
+  rw [out] at z
+  have bad := congrArg Real.Angle.sin z
+  simp only [Real.Angle.sin_coe,Real.sin_pi_div_four,Real.Angle.sin_zero] at bad
+  exact (by positivity : 0 < Real.sqrt 2 / 2).ne' bad)
+
+-- The first axis distinguishes the mixed trip from no turn.
+-- Reading both axes distinguishes its two traversal orders.
+section
+variable (a b d R : ℝ)
+  (oneAxis : ∀ θ ψ, along a b d R θ = along a b d R ψ ↔ θ = ψ ∨ θ = -ψ)
+  (bothAxes : Function.Injective (readAxes a b d R))
+
+#guard_msgs (drop info) in
+#check (show let θ : Real.Angle := ↑(Real.pi/4)
+    along a b d R θ ≠ along a b d R 0 ∧
+    along a b d R θ = along a b d R (-θ) ∧
+    readAxes a b d R θ ≠ readAxes a b d R (-θ) from by
+  intro θ
+  have lt : 0 < Real.Angle.sin θ := by
+    rw [show θ = ↑(Real.pi/4) from rfl,Real.Angle.sin_coe,Real.sin_pi_div_four]
+    positivity
+  refine ⟨?_,(oneAxis _ _).mpr (Or.inr (neg_neg θ).symm),?_⟩
+  · rw [Ne,oneAxis,neg_zero,or_self]
+    intro eq
+    rw [eq,Real.Angle.sin_zero] at lt
+    exact lt_irrefl _ lt
+  intro eq
+  have e := congrArg Real.Angle.sin (bothAxes eq)
+  rw [Real.Angle.sin_neg] at e
+  linarith)
+end
 
 end
 end PhaseRegistration
