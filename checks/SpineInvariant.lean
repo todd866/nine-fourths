@@ -573,5 +573,187 @@ theorem threshold_transcript (ω : RootNineFourths.ExternalOmegaNineFourths) (U 
 
 end Transcript
 
+namespace Route
+open scoped Fin.CommRing
+
+open Unification.Landauer Unification.RegistrationCore
+variable {m : ℕ} [NeZero m]
+
+/-- Cyclic address, occupied cell and a finite destination for prior bits. -/
+abbrev State (m : ℕ) := Fin m × Bool × (Fin m → Bool)
+
+def store (s : State m) : State m :=
+  (s.1, s.2.2 s.1, Function.update s.2.2 s.1 s.2.1)
+
+omit [NeZero m] in
+theorem store_twice (s : State m) : store (store s) = s := by
+  simp [store]
+
+/-- The same permutation at every step. First exchange the cell with
+the addressed slot, then advance and copy by controlled XOR. -/
+def step (w : Fin m → Bool) : Equiv.Perm (State m) :=
+  let exchange : Equiv.Perm (State m) := ⟨store,store,store_twice,store_twice⟩
+  let next : Equiv.Perm (State m) :=
+    ⟨fun s => (s.1 + 1, s.2.1 ^^ w (s.1 + 1), s.2.2),
+     fun s => (s.1 - 1, s.2.1 ^^ w s.1, s.2.2),
+     fun s => by simp, fun s => by simp⟩
+  exchange.trans next
+
+def start (w : Fin m → Bool) : State m := (0,w 0,fun _ => false)
+
+def run (w : Fin m → Bool) (t : ℕ) := (step w)^[t] (start w)
+
+theorem trace_run (w : Fin m → Bool) (t : ℕ) (ht : t ≤ m) :
+    run w t = ((t : Fin m),w (t : Fin m),fun i => if i.val < t then w i else false) := by
+  induction t with
+  | zero => simp [run,start]
+  | succ t ih =>
+    have val : (t : Fin m).val = t := by simp [Fin.val_natCast,Nat.mod_eq_of_lt (by omega : t < m)]
+    rw [show run w (t+1) = step w (run w t) by unfold run; rw [Function.iterate_succ_apply'],
+      ih (by omega)]
+    simp [step,store,val]
+    funext i
+    by_cases h : i = (t : Fin m)
+    · subst i
+      simp [val]
+    · have ne : i.val ≠ t := fun eq => h (Fin.ext (eq.trans val.symm))
+      rw [Function.update_of_ne h]
+      simp only [le_iff_lt_or_eq,ne,or_false]
+
+theorem finish (w : Fin m → Bool) : run w m = (0,w 0,w) := by
+  rw [trace_run w m le_rfl]
+  simp
+
+theorem before_write (w : Fin m → Bool) (i : Fin m) :
+    (run w i.val).2.1 = w i ∧ (store (run w i.val)).2.1 = false ∧
+    (run w (i.val+1)).2.1 = w (i+1) := by
+  rw [trace_run w _ i.isLt.le,trace_run w _ i.isLt]
+  simp [store]
+
+
+variable (e : Fin (2 ^ m) ≃ (Fin m → Bool))
+
+def routed (x : Fin (2 ^ m)) (t : ℕ) := run (e ((shear _ (x,0)).2)) t
+
+theorem sample (x : Fin (2 ^ m)) (i : Fin m) :
+    (routed e x i.val).2.1 = e x i ∧ (store (routed e x i.val)).2.1 = false ∧
+    (routed e x (i.val+1)).2.1 = e x (i+1) := by
+  simp only [routed,shear,Equiv.coe_fn_mk,add_zero]
+  exact before_write _ _
+
+omit [NeZero m] in
+theorem input_law (i : Fin m) :
+    pushDist (fun x => e x i) ProbDist.uniform = ProbDist.uniformBit := by
+  have h := uniform_coordinate e i
+  rw [pushDist_pushDist,interactionOutput,shear_copy,sndMarginal_copyDist] at h
+  exact h
+
+omit [NeZero m] in
+theorem copy_law (i : Fin m) :
+    pushDist (fun x => (e x i,e x i)) ProbDist.uniform = ProbDist.copyDist ProbDist.uniformBit := by
+  have h := congrArg (pushDist (fun b : Bool => (b,b))) (input_law e i)
+  rw [pushDist_pushDist] at h
+  refine h.trans ?_
+  ext ⟨b,c⟩
+  cases b <;> cases c <;> simp [pushDist_prob,Finset.sum_filter,ProbDist.copyDist]
+
+omit [NeZero m] in
+theorem blank_law (i : Fin m) :
+    pushDist (fun x => (e x i,false)) ProbDist.uniform =
+      ProbDist.uniformBit.prod (ProbDist.pointMass false) := by
+  have h := congrArg (pushDist (fun b : Bool => (b,false))) (input_law e i)
+  rw [pushDist_pushDist] at h
+  refine h.trans ?_
+  ext ⟨b,c⟩
+  cases b <;> cases c <;> simp [pushDist_prob,Finset.sum_filter,ProbDist.prod,
+    ProbDist.pointMass]
+
+def Matches {bath : ThermalBath} (R : RecordPrice.FiniteRegistrarRun Unit bath) : Prop :=
+  R.ops = SteadyRegistrar.cycle () m ∧
+  ∃ (r : Fin m ≃ Fin (SteadyRegistrar.resets R.ops))
+    (j : Fin m ≃ Fin (SteadyRegistrar.writes R.ops)), ∀ i : Fin m,
+    (r i).val = i.val ∧ (j i).val = i.val ∧
+    pushDist (fun x => (routed e x i.val).2.1) ProbDist.uniform = (R.resetProc (r i)).initial ∧
+    pushDist (fun x => (store (routed e x i.val)).2.1) ProbDist.uniform =
+      (R.resetProc (r i)).final ∧
+    pushDist (fun x => (e x (i+1),(store (routed e x i.val)).2.1)) ProbDist.uniform =
+      (R.writeProc (j i)).initial ∧
+    pushDist (fun x => (e x (i+1),(routed e x (i.val+1)).2.1)) ProbDist.uniform =
+      (R.writeProc (j i)).final
+
+theorem matches_cycle (bath : ThermalBath) : Matches e (cycleRun bath m) := by
+  refine ⟨rfl,finCongr (SteadyRegistrar.resets_cycle () m).symm,
+    finCongr (SteadyRegistrar.writes_cycle () m).symm,fun i => ⟨rfl,rfl,?_,?_,?_,?_⟩⟩
+  · simp_rw [(fun x => (sample e x i).1)]
+    exact input_law e i
+  · simp_rw [(fun x => (sample e x i).2.1)]
+    change pushDist (fun _ : Fin (2^m) => false) ProbDist.uniform = ProbDist.pointMass false
+    ext b
+    cases b <;> simp [pushDist_prob,ProbDist.pointMass,ProbDist.sum_eq_one]
+  · simp_rw [(fun x => (sample e x i).2.1)]
+    exact blank_law e (i+1)
+  · simp_rw [(fun x => (sample e x i).2.2)]
+    exact copy_law e (i+1)
+
+theorem recover (x : Fin (2 ^ m)) :
+    routed e x m = (0,e x 0,e x) ∧ e.symm (routed e x m).2.2 = x := by
+  simp [routed,shear,finish]
+
+/-- The output register is retained as a control. The permutation
+is defined even on nonblank history buffers. -/
+def update : Equiv.Perm (Fin (2 ^ m) × State m) where
+  toFun z := (z.1,step (e z.1) z.2)
+  invFun z := (z.1,(step (e z.1)).symm z.2)
+  left_inv z := by simp
+  right_inv z := by simp
+
+theorem trajectory (x : Fin (2 ^ m)) (t : ℕ) :
+    let y := (shear _ (x,0)).2
+    (update e)^[t] (y,start (e y)) = (y,routed e x t) := by
+  intro y
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [Function.iterate_succ_apply',ih]
+    unfold routed run
+    rw [Function.iterate_succ_apply']
+    rfl
+
+local instance : NeZero (leastChannels 3 mK) :=
+  ⟨(lt_of_lt_of_le (by decide : 0 < 8976) (recorder_floor (leastRecorder 3 mK))).ne'⟩
+
+/-- At the threshold every binary labeling gives the required stage
+laws. The slot buffer starts blank and finishes with the full word.
+Heat here is the registrar's endpoint accounting. -/
+theorem threshold_route (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ)
+    (bits : Fin (2 ^ leastChannels 3 mK) ≃ (Fin (leastChannels 3 mK) → Bool)) :
+    let P := atMinimum ω U
+    Matches bits P.stepRun ∧
+    P.stepRun.totalHeat = P.horMeasurer.deltaQ P.horNull ∧
+    ∀ x : Fin (2 ^ leastChannels 3 mK),
+      let y : Fin (2 ^ leastChannels 3 mK) := (P.marginalStep (x,(0 : Fin (2 ^ leastChannels 3 mK)))).2
+      (update bits)^[leastChannels 3 mK] (y,start (bits y)) = (x,0,bits x 0,bits x) := by
+  intro P
+  refine ⟨matches_cycle bits ((measurements minimumScale).measurer 0).bath,exact_cost,?_⟩
+  intro x
+  change (update bits)^[leastChannels 3 mK] ((shear _ (x,0)).2,
+    start (bits (shear _ (x,0)).2)) = _
+  rw [trajectory,(recover bits x).1]
+  simp [shear]
+
+#print axioms store_twice
+#print axioms step
+#print axioms trace_run
+#print axioms finish
+#print axioms before_write
+#print axioms sample
+#print axioms matches_cycle
+#print axioms recover
+#print axioms update
+#print axioms trajectory
+#print axioms threshold_route
+
+end Route
+
 end SpineCutBudget.SharedHorizon.Density.Single
 end
