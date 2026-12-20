@@ -1903,6 +1903,20 @@ private def Restore (q : ProbDist (C × D)) (budget : ℝ) : Prop :=
   ∃ r : ThermodynamicProcess (Ω := C × D) H.bath, r.initial = q ∧
     r.final = (fstMarginal q).prod (ProbDist.pointMass fresh) ∧ r.heat ≤ budget
 
+omit [DecidableEq C] in
+private theorem restore_endpoint (q : ProbDist (C × D)) (Q : ℝ) :
+    Restore H fresh q Q ↔ H.bath.kT * residual q ≤ Q := by
+  have cost : shannonEntropy q -
+      shannonEntropy ((fstMarginal q).prod (ProbDist.pointMass fresh)) = residual q := by
+    rw [shannonEntropy_prod, shannonEntropy_pointMass, add_zero, residual]
+  rw [← cost]
+  constructor
+  · rintro ⟨r, initial, final, paid⟩
+    rw [← final, ← initial]
+    exact (heat_ge_of_second_law r).trans paid
+  · intro paid
+    exact ⟨⟨_, _, _, second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩, rfl, rfl, paid⟩
+
 omit [DecidableEq S] [DecidableEq B] in
 private theorem restore_cost (ok : Implements p energy store ready blank fresh U) (Q : ℝ) :
     let q := saved H p energy ready fresh U
@@ -1918,24 +1932,11 @@ private theorem restore_cost (ok : Implements p energy store ready blank fresh U
     conv => rhs; rw [← fstMarginal_prod p (gibbs H.bath energy), ← first, ← first,
       pushDist_pushDist]
     rfl
-  have cost : shannonEntropy (fstMarginal q) -
-      shannonEntropy ((fstMarginal (fstMarginal q)).prod (ProbDist.pointMass fresh)) =
-      residual p + FeedbackBound.mutualInfo q +
-        FeedbackBound.klDiv (sndMarginal q) (gibbs H.bath energy) := by
-    have h := memory_balance H p energy store ready blank fresh U ok
-    rw [shannonEntropy_prod, shannonEntropy_pointMass, same, residual]
-    change shannonEntropy (fstMarginal q) = _ at h
-    rw [h]
-    unfold q
-    ring
-  dsimp only
-  constructor
-  · rintro ⟨r, initial, final, paid⟩
-    rw [← cost, ← final, ← initial]
-    exact (heat_ge_of_second_law r).trans paid
-  · intro paid
-    rw [← cost] at paid
-    exact ⟨⟨_, _, _, second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩, rfl, rfl, paid⟩
+  have h := memory_balance H p energy store ready blank fresh U ok
+  dsimp only at h ⊢
+  unfold q at same
+  rw [restore_endpoint, residual, h, same, residual]
+  ring_nf
 
 omit [DecidableEq S] [DecidableEq B] in
 private theorem restore_tight (ok : Implements p energy store ready blank fresh U) :
@@ -2573,17 +2574,120 @@ private theorem stop_collision :
 -- A fresh counter makes any stopping rule reversible on the enlarged
 -- state. The original state is recovered by undoing exactly that many
 -- steps. There is no assumption that the counter is free to reuse.
-private theorem keep_depth {X : Type} (u : Equiv.Perm X) (depth : X → ℕ) :
-    ∃ W : Equiv.Perm (X × ℕ), ∀ x,
-      W (x,0) = ((u^[depth x]) x, depth x) := by
-  let save := Equiv.prodShear (Equiv.refl X) fun x => Equiv.swap 0 (depth x)
-  let run := Equiv.prodShear (Equiv.refl ℕ) fun n => u ^ n
+private theorem keep_code {X K : Type} [DecidableEq K] (u : Equiv.Perm X)
+    (code : X → K) (ticks : K → ℕ) (zero : K) :
+    ∃ W : Equiv.Perm (X × K), ∀ x,
+      W (x,zero) = ((u^[ticks (code x)]) x, code x) := by
+  let save := Equiv.prodShear (Equiv.refl X) fun x => Equiv.swap zero (code x)
+  let run := Equiv.prodShear (Equiv.refl K) fun n => u ^ ticks n
   refine ⟨save.trans ((Equiv.prodComm _ _).trans (run.trans (Equiv.prodComm _ _))), ?_⟩
   intro x
-  change ((u ^ (Equiv.swap 0 (depth x) 0)) x, Equiv.swap 0 (depth x) 0) = _
+  change ((u ^ ticks (Equiv.swap zero (code x) zero)) x, Equiv.swap zero (code x) zero) = _
   rw [Equiv.swap_apply_left, Equiv.Perm.coe_pow]
 
+private theorem keep_depth {X : Type} (u : Equiv.Perm X) (depth : X → ℕ) :
+    ∃ W : Equiv.Perm (X × ℕ), ∀ x,
+      W (x,0) = ((u^[depth x]) x, depth x) :=
+  keep_code u depth id 0
+
 end MeasuredBath
+
+section Clock
+
+variable {A D : Type} [Fintype A] [DecidableEq A] [Fintype D] [DecidableEq D]
+  (q : ProbDist A) (u : Equiv.Perm A) (count : A → D) (ticks : D → ℕ) (zero : D)
+
+private def stopped (a : A) := (u^[ticks (count a)]) a
+
+private def clockLaw :=
+  pushDist (fun a => (stopped u count ticks a, count a)) q
+
+-- The cost depends on the information lost at stopping, regardless
+-- of the choice of finite code for the elapsed number of ticks.
+private theorem clock_cost (Q : ℝ) :
+    Restore H zero (clockLaw q u count ticks) Q ↔
+      H.bath.kT * (shannonEntropy q -
+        shannonEntropy (pushDist (stopped u count ticks) q)) ≤ Q := by
+  have keep : shannonEntropy (clockLaw q u count ticks) = shannonEntropy q := by
+    apply (shannonEntropy_push_eq_iff_injOn _ _).mpr
+    intro x _ y _ eq
+    obtain ⟨W, run⟩ := keep_code u count ticks zero
+    exact congrArg Prod.fst (W.injective ((run x).trans (eq.trans (run y).symm)))
+  have out : fstMarginal (clockLaw q u count ticks) = pushDist (stopped u count ticks) q := by
+    rw [← first, clockLaw, pushDist_pushDist]
+    rfl
+  rw [restore_endpoint, residual, keep, out]
+
+private theorem clock_free :
+    Restore H zero (clockLaw q u count ticks) 0 ↔
+      Set.InjOn (stopped u count ticks) {a | 0 < q.prob a} := by
+  rw [clock_cost, ← shannonEntropy_push_eq_iff_injOn]
+  constructor
+  · intro h
+    exact le_antisymm (shannonEntropy_push_le _ _) (sub_nonpos.mp
+      (le_of_mul_le_mul_left (by rw [mul_zero]; exact h) H.bath.kT_pos))
+  · intro h
+    rw [h, sub_self, mul_zero]
+
+open Fin.NatCast
+
+-- The tick is fixed by the enumeration of states, independently of
+-- the reading. Stop at a chosen representative of the reading class.
+private def tick (A : Type) [Fintype A] : Equiv.Perm A :=
+  (Fintype.equivFin A).trans ((finRotate _).trans (Fintype.equivFin A).symm)
+
+variable [Nonempty A] [DecidableEq C] (f : A → C)
+
+private def distance (a : A) : Fin (Fintype.card A) :=
+  Fintype.equivFin A (Function.invFun f (f a)) - Fintype.equivFin A a
+
+omit [DecidableEq A] [DecidableEq C] [Fintype C] in
+private theorem clock_target (a : A) :
+    stopped (tick A) (distance f) Fin.val a = Function.invFun f (f a) := by
+  have : NeZero (Fintype.card A) := ⟨Fintype.card_pos.ne'⟩
+  let e := Fintype.equivFin A
+  have move (k : ℕ) : e (((tick A)^[k]) a) = e a + (Nat.cast k : Fin (Fintype.card A)) := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', show ∀ x, e (tick A x) = finRotate _ (e x) from
+        fun x => e.apply_symm_apply _, finRotate_apply, ih, Nat.cast_succ, add_assoc]
+  apply e.injective
+  rw [stopped, move, Fin.cast_val_eq_self]
+  exact add_sub_cancel _ _
+
+private theorem reading_entropy :
+    shannonEntropy (pushDist (stopped (tick A) (distance f) Fin.val) q) =
+      shannonEntropy (pushDist f q) := by
+  have repr : stopped (tick A) (distance f) Fin.val = Function.invFun f ∘ f :=
+    funext (clock_target f)
+  have read : f ∘ stopped (tick A) (distance f) Fin.val = f := by
+    funext a
+    rw [Function.comp_apply, clock_target]
+    exact Function.invFun_eq ⟨a, rfl⟩
+  apply le_antisymm
+  · rw [repr, ← pushDist_pushDist]
+    exact shannonEntropy_push_le _ _
+  · have le := shannonEntropy_push_le f
+      (pushDist (stopped (tick A) (distance f) Fin.val) q)
+    rw [pushDist_pushDist, read] at le
+    exact le
+
+private theorem spine_clock (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [Nonempty P.MargA] [DecidableEq P.MargA] [DecidableEq P.MargB]
+    (read : P.MargA → C) (b : P.MargB) (Q : ℝ) :
+    let J := output P
+    let r := clockLaw (fstMarginal J) (tick P.MargA) (distance read) Fin.val
+    Restore P.horMeasurer (⟨0, Fintype.card_pos⟩ : Fin (Fintype.card P.MargA)) r Q ↔
+      LocalReset P.horMeasurer J read b Q := by
+  dsimp only
+  obtain ⟨left, _, both⟩ := max_info _ ha hb (full_output P)
+  rw [clock_cost, reading_entropy, access_cost _ _ _ ha hb (full_output P),
+    reading_law, left, both]
+
+end Clock
 
 end Reuse
 
@@ -2675,6 +2779,13 @@ end Reuse
 #print axioms phase_depth
 #print axioms stop_collision
 #print axioms keep_depth
+#print axioms keep_code
+#print axioms restore_endpoint
+#print axioms clock_cost
+#print axioms clock_free
+#print axioms clock_target
+#print axioms reading_entropy
+#print axioms spine_clock
 
 end
 end SpineCutBudget
