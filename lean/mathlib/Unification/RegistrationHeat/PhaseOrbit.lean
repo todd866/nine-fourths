@@ -1,3 +1,4 @@
+import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Unification.RegistrationHeat.CutStationarity
@@ -18401,6 +18402,164 @@ theorem implements (hn : 0 < n) {d : ℕ} (hd : 0 < d) (L : Law T)
 #print axioms realizes
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary
+
+open scoped InnerProductSpace
+
+/-- A signed two-outcome observable. Its expectation on a unit vector
+is the probability of reporting the first sector minus the second. -/
+structure Test where
+  A : State →ₗ[ℂ] State
+  symmetric : ∀ x y, ⟪A x,y⟫_ℂ = ⟪x,A y⟫_ℂ
+  bound : ∀ x, ‖A x‖ ≤ ‖x‖
+
+/-- Equal priors, with conditional vectors of squared norm two. -/
+def risk (R : Test) (x y : State) : ℝ :=
+  (4 - ((⟪x,R.A x⟫_ℂ).re - (⟪y,R.A y⟫_ℂ).re)) / 8
+
+theorem score (R : Test) (x y : State) :
+    (⟪x,R.A x⟫_ℂ).re - (⟪y,R.A y⟫_ℂ).re = (⟪x-y,R.A (x+y)⟫_ℂ).re := by
+  have e : (⟪x,R.A y⟫_ℂ).re = (⟪y,R.A x⟫_ℂ).re := by
+    rw [← R.symmetric,← inner_conj_symm y (R.A x),Complex.conj_re]
+  rw [map_add,inner_sub_left,inner_add_right,inner_add_right,
+    Complex.sub_re,Complex.add_re,Complex.add_re,e]
+  ring
+
+theorem lower (R : Test) (x y : State) :
+    (4 - ‖x-y‖ * ‖x+y‖) / 8 ≤ risk R x y := by
+  rw [risk,score]
+  have e : (⟪x-y,R.A (x+y)⟫_ℂ).re ≤ ‖x-y‖ * ‖x+y‖ :=
+    (re_inner_le_norm (𝕜 := ℂ) _ _).trans
+      (mul_le_mul_of_nonneg_left (R.bound _) (norm_nonneg _))
+  linarith
+
+def mirror (z : State) : Test where
+  A := (Submodule.reflection (Submodule.span ℂ {z})).toLinearEquiv.toLinearMap
+  symmetric := by
+    intro x y
+    let U := Submodule.reflection (Submodule.span ℂ {z})
+    change ⟪U x,y⟫_ℂ = ⟪x,U y⟫_ℂ
+    have e := U.inner_map_map x (U y)
+    have inv : U (U y) = y := Submodule.reflection_reflection _ _
+    rwa [inv] at e
+  bound := by
+    intro x
+    exact (LinearIsometryEquiv.norm_map _ x).le
+
+theorem bisect (u v : State) (hu : ⟪u,u⟫_ℂ = 6) (hv : ⟪v,v⟫_ℂ = 6)
+    (huv : ⟪u,v⟫_ℂ = 0) : (mirror (u+v)).A u = v := by
+  have hvu : ⟪v,u⟫_ℂ = 0 := by rw [← inner_conj_symm,huv,map_zero]
+  have e : ⟪u+v,u+v⟫_ℂ = 12 := by
+    rw [inner_add_left,inner_add_right,inner_add_right,hu,hv,huv,hvu]
+    norm_num
+  change Submodule.reflection (Submodule.span ℂ {u+v}) u = v
+  rw [Submodule.reflection_singleton_apply,← inner_self_eq_norm_sq_to_K,e,
+    inner_add_left,hu,hvu,add_zero,two_smul,← add_smul]
+  norm_num
+
+theorem sharp (x y : State) (xx : ⟪x,x⟫_ℂ = 2) (yy : ⟪y,y⟫_ℂ = 2)
+    (xy : ⟪x,y⟫_ℂ = 1) :
+    (∀ R, (2-Real.sqrt 3)/4 ≤ risk R x y) ∧
+    ∃ R, risk R x y = (2-Real.sqrt 3)/4 := by
+  have yx : ⟪y,x⟫_ℂ = 1 := by rw [← inner_conj_symm,xy,map_one]
+  have plus : ⟪x+y,x+y⟫_ℂ = 6 := by
+    rw [inner_add_left,inner_add_right,inner_add_right,xx,yy,xy,yx]
+    norm_num
+  have minus : ⟪x-y,x-y⟫_ℂ = 2 := by
+    rw [inner_sub_left,inner_sub_right,inner_sub_right,xx,yy,xy,yx]
+    norm_num
+  have sq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  constructor
+  · intro R
+    have a : ‖x+y‖^2 = 6 := by
+      rw [← inner_self_eq_norm_sq (𝕜 := ℂ),plus]; norm_num
+    have b : ‖x-y‖^2 = 2 := by
+      rw [← inner_self_eq_norm_sq (𝕜 := ℂ),minus]; norm_num
+    have eq : ‖x-y‖ * ‖x+y‖ = 2 * Real.sqrt 3 := by
+      apply (sq_eq_sq₀ (by positivity) (by positivity)).mp
+      rw [mul_pow,mul_pow,a,b,sq3]
+      norm_num
+    have h := lower R x y
+    rw [eq] at h
+    linarith
+  · let v := (Real.sqrt 3 : ℂ) • (x-y)
+    have vv : ⟪v,v⟫_ℂ = 6 := by
+      have c : (Real.sqrt 3 : ℂ)^2 = 3 := by exact_mod_cast sq3
+      unfold v
+      rw [inner_smul_left,inner_smul_right,minus,Complex.conj_ofReal]
+      linear_combination 2 * c
+    have uv : ⟪x+y,v⟫_ℂ = 0 := by
+      unfold v
+      rw [inner_smul_right,inner_add_left,inner_sub_right,inner_sub_right,xx,yy,xy,yx]
+      ring
+    refine ⟨mirror ((x+y)+v),?_⟩
+    rw [risk,score,bisect _ _ plus vv uv]
+    unfold v
+    rw [inner_smul_right,minus]
+    simp
+    ring
+
+variable (n : ℕ)
+
+theorem matched (hn : 0 < n) {d : ℕ} (hd : 0 < d) (a b : ℕ)
+    (gap : ((a : ℤ)-b).natAbs = d) :
+    let x := incoming n d a
+    let y := incoming n d b
+    (∀ R, (2-Real.sqrt 3)/4 ≤ risk R x y) ∧
+    ∃ R, risk R x y = (2-Real.sqrt 3)/4 := by
+  apply sharp
+  · rw [lag n hn hd,ite_eq_left rfl]
+  · rw [lag n hn hd,ite_eq_left rfl]
+  · rw [lag n hn hd,ite_eq_right (show b ≠ a by omega),
+      ite_eq_left (show ((b : ℤ)-a).natAbs = d by omega)]
+
+theorem perfect (x y : State) (xx : ⟪x,x⟫_ℂ = 2) (yy : ⟪y,y⟫_ℂ = 2)
+    (xy : ⟪x,y⟫_ℂ = 0) : risk (mirror x) x y = 0 := by
+  have a : (mirror x).A x = x :=
+    Submodule.reflection_mem_subspace_eq_self (Submodule.mem_span_singleton_self x)
+  have b : (mirror x).A y = -y := by
+    change Submodule.reflection (Submodule.span ℂ {x}) y = -y
+    rw [Submodule.reflection_singleton_apply,xy]
+    simp
+  rw [risk,a,b,inner_neg_right,xx,yy]
+  norm_num
+
+theorem readable (hn : 0 < n) {d : ℕ} (hd : 0 < d) {a b : ℕ} (ne : a ≠ b) :
+    (∃ R, risk R (incoming n d a) (incoming n d b) = 0) ↔
+      ((a : ℤ)-b).natAbs ≠ d := by
+  constructor
+  · rintro ⟨R,hR⟩ gap
+    have le := (matched n hn hd a b gap).1 R
+    rw [hR] at le
+    nlinarith [Real.sq_sqrt (show (0:ℝ) ≤ 3 by norm_num)]
+  · intro h
+    refine ⟨_,perfect _ _ ?_ ?_ ?_⟩
+    · rw [lag n hn hd,ite_eq_left rfl]
+    · rw [lag n hn hd,ite_eq_left rfl]
+    · rw [lag n hn hd,ite_eq_right ne.symm,
+        ite_eq_right (show ((b : ℤ)-a).natAbs ≠ d by omega)]
+
+/-- With distinct delays, perfect sector recovery is equivalent to
+complete removal of any chosen nonzero cross-sector entry. -/
+theorem record_iff (hn : 0 < n) {d : ℕ} (hd : 0 < d) (steps : Bool → ℕ)
+    (M : Op Pair) (i j : Pair) (ne : steps i.1 ≠ steps j.1) (signal : M i j ≠ 0) :
+    (∃ R, risk R (incoming n d (steps i.1)) (incoming n d (steps j.1)) = 0) ↔
+      controlled n d steps M i j = 0 := by
+  rw [readable n hn hd ne,controlled,Matrix.of_apply,lag n hn hd,weight_two n hn hd,
+    ite_eq_right ne]
+  split <;> simp_all
+
+#print axioms record_iff
+#print axioms perfect
+#print axioms readable
+#print axioms score
+#print axioms lower
+#print axioms bisect
+#print axioms sharp
+#print axioms matched
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary
 
 end PhaseFlow
 
