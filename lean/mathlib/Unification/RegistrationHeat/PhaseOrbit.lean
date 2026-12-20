@@ -16931,6 +16931,232 @@ theorem endpoint (hn : 0 < n) (A : ∀ j, Record (Slow.times n) n p j (Y j))
 #print axioms equality
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Durable
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Sharp
+
+/-- Public sector projections in a common Heisenberg picture. Persistence
+is imposed only between neighbours. No joint measurement is supplied. -/
+structure Family (ι : Type*) [Fintype ι] [DecidableEq ι] (k : ℕ) where
+  P : ℕ → Bool → Op ι
+  adj : ∀ i ≤ k, ∀ b, (P i b)ᴴ = P i b
+  square : ∀ i ≤ k, ∀ b, P i b * P i b = P i b
+  apart : ∀ i ≤ k, ∀ b c, b ≠ c → P i b * P i c = 0
+  stable : ∀ i < k, ∀ b, P i b * P (i+1) b = P i b
+
+variable {k : ℕ} (F : Family ι k)
+
+theorem nested {i j : ℕ} (ij : i ≤ j) (jk : j ≤ k) (b : Bool) :
+    F.P i b * F.P j b = F.P i b := by
+  induction j,ij using Nat.le_induction with
+  | base => exact F.square i jk b
+  | succ j _ ih =>
+    have e := ih (Nat.le_of_succ_le jk)
+    calc
+      _ = (F.P i b * F.P j b) * F.P (j+1) b := by rw [e]
+      _ = _ := by rw [Matrix.mul_assoc,F.stable j jk b,e]
+
+theorem earlier {i j : ℕ} (ij : i ≤ j) (jk : j ≤ k) (b c : Bool) :
+    F.P i b * F.P j c = if b = c then F.P i b else 0 := by
+  have e := nested F ij jk b
+  by_cases h : b = c
+  · subst c; simpa using e
+  rw [ite_eq_right h]
+  calc
+    _ = (F.P i b * F.P j b) * F.P j c := by rw [e]
+    _ = 0 := by rw [Matrix.mul_assoc,F.apart j jk b c h,Matrix.mul_zero]
+
+def delta (j : Fin k) (b : Bool) := F.P (j.val+1) b - F.P j.val b
+
+theorem delta_adj (j : Fin k) (b : Bool) : (delta F j b)ᴴ = delta F j b := by
+  rw [delta,Matrix.conjTranspose_sub,F.adj _ j.isLt,F.adj _ j.isLt.le]
+
+theorem later {i j : ℕ} (ij : i ≤ j) (jk : j ≤ k) (b c : Bool) :
+    F.P j c * F.P i b = if b = c then F.P i b else 0 := by
+  have e := congrArg Matrix.conjTranspose (earlier F ij jk b c)
+  rw [Matrix.conjTranspose_mul,F.adj _ jk,F.adj _ (ij.trans jk)] at e
+  split <;> simp_all only [ite_true,ite_false,Matrix.conjTranspose_zero,F.adj _ (ij.trans jk)]
+
+theorem different_steps (i j : Fin k) (h : i < j) (b c : Bool) :
+    delta F i b * delta F j c = 0 := by
+  have le : i.val+1 ≤ j.val := h
+  have weak := (Nat.le_succ i.val).trans le
+  rw [delta,delta,Matrix.sub_mul,Matrix.mul_sub,Matrix.mul_sub,
+    earlier F (le.trans (Nat.le_succ _)) j.isLt,earlier F le j.isLt.le,
+    earlier F (weak.trans (Nat.le_succ _)) j.isLt,earlier F weak j.isLt.le,
+    sub_self,sub_self,sub_zero]
+
+theorem same_step (j : Fin k) (b c : Bool) :
+    delta F j b * delta F j c = if b = c then delta F j b else 0 := by
+  have le := Nat.le_succ j.val
+  rw [delta,delta,Matrix.sub_mul,Matrix.mul_sub,Matrix.mul_sub,
+    earlier F le_rfl j.isLt,later F le j.isLt,earlier F le j.isLt,
+    earlier F le_rfl j.isLt.le]
+  by_cases e : b = c
+  · subst c; simp
+  simp [e,Ne.symm e]
+
+def hit (x : Fin k × Bool) := delta F x.1 x.2
+
+theorem orthogonal (x y : Fin k × Bool) :
+    hit F x * hit F y = if x = y then hit F x else 0 := by
+  rcases x with ⟨i,b⟩
+  rcases y with ⟨j,c⟩
+  rcases lt_trichotomy i j with h|h|h
+  · simp [hit,different_steps F i j h,h.ne]
+  · subst j; simp [hit,same_step]
+  have e := congrArg Matrix.conjTranspose (different_steps F j i h c b)
+  rw [Matrix.conjTranspose_mul,delta_adj,delta_adj,Matrix.conjTranspose_zero] at e
+  simp [hit,h.ne',e]
+
+def measure : Log k → Op ι
+  | none => 1 - ∑ x, hit F x
+  | some x => hit F x
+
+theorem complete : ∑ x, measure F x = 1 := by
+  rw [Fintype.sum_option]
+  exact sub_add_cancel _ _
+
+theorem hermitian (x : Log k) : (measure F x)ᴴ = measure F x := by
+  cases x
+  · simp [measure,Matrix.conjTranspose_sum,hit,delta_adj]
+  exact delta_adj F _ _
+
+theorem projective (x y : Log k) :
+    measure F x * measure F y = if x = y then measure F x else 0 := by
+  have e (z : Fin k × Bool) : measure F none * hit F z = 0 := by
+    rw [measure,Matrix.sub_mul,Matrix.one_mul,Finset.sum_mul]
+    simp [orthogonal]
+  cases y with
+  | some y =>
+    cases x with
+    | none => exact e y
+    | some x => simpa [measure] using orthogonal F x y
+  | none =>
+    cases x with
+    | none =>
+      rw [ite_eq_left rfl]
+      conv_lhs => rhs; rw [measure]
+      rw [Matrix.mul_sub,Matrix.mul_one,Finset.mul_sum]
+      simp [e]
+    | some x =>
+      simp [measure,Matrix.mul_sub,Finset.mul_sum,orthogonal]
+
+/-- Earlier public projections are coarse readings of the timing
+measurement when the initial public sectors are empty. -/
+theorem past_sum (j : ℕ) (le : j ≤ k) (b : Bool) :
+    ∑ r : Fin j, measure F (some (⟨r.val,r.isLt.trans_le le⟩,b)) =
+      F.P j b - F.P 0 b := by
+  change (∑ r : Fin j, (F.P (r.val+1) b - F.P r.val b)) = _
+  rw [Fin.sum_univ_eq_sum_range (fun i => F.P (i+1) b - F.P i b) j,
+    Finset.sum_range_sub (fun i => F.P i b)]
+
+variable (times : ℕ → ℝ) (n : ℕ) (p : ProbDist Bool) (ρ : DensityMatrix ι)
+
+def Matches :=
+  ∀ j ≤ k, ∀ b, ((F.P j b * ρ.mat).trace).re = (1-live times n j) * p.prob b
+
+theorem born (h : Matches F times n p ρ) (x : Log k) :
+    ((measure F x * ρ.mat).trace).re = (logLaw times n p k).prob x := by
+  have e (y : Fin k × Bool) :
+      ((hit F y * ρ.mat).trace).re = (logLaw times n p k).prob (some y) := by
+    rcases y with ⟨j,b⟩
+    change ((delta F j b * ρ.mat).trace).re = mass times n j * p.prob b
+    rw [delta,Matrix.sub_mul,Matrix.trace_sub,Complex.sub_re,h _ j.isLt,h _ j.isLt.le,
+      advance_live,mass]
+    ring
+  cases x with
+  | some y => exact e y
+  | none =>
+    have total := (logLaw times n p k).sum_eq_one
+    rw [Fintype.sum_option] at total
+    rw [measure,Matrix.sub_mul,Matrix.one_mul,Finset.sum_mul,Matrix.trace_sub,
+      ρ.trace_eq_one,Complex.sub_re,Complex.one_re,Matrix.trace_sum,Complex.re_sum]
+    simp only [e]
+    exact sub_eq_of_eq_add total.symm
+
+open scoped ComplexOrder in
+/-- A fixed finite-dimensional unitary conjugation cannot enlarge a
+globally persistent sharp sector. -/
+theorem rigid (j : Fin k) (b : Bool) (U : Op ι) (unit : Uᴴ * U = 1)
+    (step : F.P (j.val+1) b = unitaryConj U (F.P j.val b)) :
+    F.P (j.val+1) b = F.P j.val b := by
+  have z : (delta F j b).trace = 0 := by
+    rw [delta,step,unitaryConj,Matrix.trace_sub,Matrix.trace_mul_comm,
+      ← Matrix.mul_assoc,unit,Matrix.one_mul,sub_self]
+  have e : delta F j b = 0 := by
+    apply Matrix.trace_conjTranspose_mul_self_eq_zero_iff.mp
+    rw [delta_adj,same_step,ite_eq_left rfl,z]
+  exact sub_eq_zero.mp e
+
+theorem obstruction (h : Matches F times n p ρ) (j : Fin k) (b : Bool)
+    (positive : mass times n j * p.prob b ≠ 0) (U : Op ι) (unit : Uᴴ * U = 1) :
+    F.P (j.val+1) b ≠ unitaryConj U (F.P j.val b) := by
+  intro step
+  have e := born F times n p ρ h (some (j,b))
+  apply positive
+  refine e.symm.trans ?_
+  simp [measure,hit,delta,rigid F j b U unit step]
+
+/-- A concrete family on the final coherent register. -/
+def archive (m : ℕ) : Family (Space m) m where
+  P j b := blockProj (fun x => Durable.view j x.2) (some b)
+  adj j _ b := by
+    ext x y
+    by_cases h : x = y
+    · subst y; simp [Matrix.conjTranspose_apply]
+    simp [Matrix.conjTranspose_apply,h,Ne.symm h]
+  square j _ b := by
+    ext x y
+    simp [blockProj,Matrix.diagonal_apply]
+    grind
+  apart j _ b c ne := by
+    ext x y
+    simp [blockProj,Matrix.diagonal_apply]
+    grind
+  stable j hj b := by
+    ext x y
+    have e := (Durable.stable_view x.2).2 j hj b
+    by_cases h : x = y
+    · subst y
+      by_cases a : Durable.view j x.2 = some b
+      · simp [blockProj,a,e a]
+      simp [blockProj,a]
+    simp [blockProj,h]
+
+theorem archive_match (σ : DensityMatrix Pair) (m : ℕ) :
+    ∃ τ : DensityMatrix (Space m), τ.mat = joint times n m σ.mat ∧
+      Matches (archive m) times n (blockDist Prod.fst σ) τ := by
+  obtain ⟨τ,eq⟩ := physical times n m σ
+  refine ⟨τ,eq,?_⟩
+  intro j hj b
+  rw [← Durable.snapshots m times n (blockDist Prod.fst σ) j hj b,pushDist_prob,Finset.sum_filter]
+  rw [eq]
+  simp only [archive,blockProj,Matrix.trace,Matrix.diag_apply,Matrix.diagonal_mul,
+    Complex.re_sum,ite_mul,one_mul,zero_mul]
+  rw [Fintype.sum_prod_type,Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [← law times n m σ x]
+  by_cases h : Durable.view j x = some b
+  · simp [h,readBlock,Matrix.trace,Complex.re_sum]
+  simp [h]
+
+#print axioms archive_match
+#print axioms past_sum
+#print axioms born
+#print axioms rigid
+#print axioms obstruction
+#print axioms nested
+#print axioms earlier
+#print axioms delta_adj
+#print axioms later
+#print axioms different_steps
+#print axioms same_step
+#print axioms orthogonal
+#print axioms complete
+#print axioms hermitian
+#print axioms projective
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Sharp
 end PhaseFlow
 
 end Exchange
