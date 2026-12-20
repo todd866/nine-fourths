@@ -3,6 +3,7 @@ import Unification.SpineEmergentTime
 import Unification.AreaFromCut
 import Unification.NearThreshold
 import Unification.RegistrationHeat.MergingHorizon
+import Unification.RegistrationHeat.QuantumClausius
 import Unification.RegistrationHeat.Saturation
 import Unification.RegistrationHeat.QuantumBound
 import Unification.WriteResetCycle
@@ -1836,6 +1837,155 @@ private theorem pair_memory :
     ¬ EnoughMemory rare Bool ∧ EnoughMemory rare (Fin 3) := by
   unfold EnoughMemory
   decide
+
+open GibbsClausius
+
+variable [DecidableEq E] (U : C → Equiv.Perm (B × D × E × S))
+
+-- The final reading, auxiliary memory and bath. The cleared register
+-- and restored store are constant on the supported inputs.
+private def projectOut (x : (C × B) × E) : (C × D) × E :=
+  let y := U x.1.1 (x.1.2, fresh, x.2, ready)
+  ((x.1.1, y.2.1), y.2.2.1)
+
+private def saved :=
+  pushDist (projectOut ready fresh U) (p.prod (gibbs H.bath energy))
+
+omit [DecidableEq S] [DecidableEq B] in
+private theorem memory_balance (ok : Implements p energy store ready blank fresh U) :
+    let q := saved H p energy ready fresh U
+    shannonEntropy (fstMarginal q) = shannonEntropy p + FeedbackBound.mutualInfo q +
+      FeedbackBound.klDiv (sndMarginal q) (gibbs H.bath energy) := by
+  let g := gibbs H.bath energy
+  let q := saved H p energy ready fresh U
+  have pos (x : (C × B) × E) (h : 0 < (p.prod g).prob x) : 0 < p.prob x.1 :=
+    pos_of_mul_pos_left h (g.nonneg x.2)
+  have keep : shannonEntropy q = shannonEntropy p + shannonEntropy g := by
+    refine Eq.trans ((shannonEntropy_push_eq_iff_injOn _ _).mpr ?_) (shannonEntropy_prod _ _)
+    rintro ⟨⟨c,b⟩,z⟩ hx ⟨⟨d,a⟩,w⟩ hy eq
+    obtain rfl : c = d := congrArg (fun t => t.1.1) eq
+    obtain ⟨hb,hs⟩ := ok.2 c b (pos _ hx) z
+    obtain ⟨ha,ht⟩ := ok.2 c a (pos _ hy) w
+    have same := (U c).injective (show U c (b,fresh,z,ready) = U c (a,fresh,w,ready) from
+      Prod.ext (hb.trans ha.symm) (Prod.ext (congrArg (fun t => t.1.2) eq)
+        (Prod.ext (congrArg Prod.snd eq) (hs.trans ht.symm))))
+    exact Prod.ext (Prod.ext rfl (congrArg Prod.fst same)) (congrArg (fun t => t.2.2.1) same)
+  have balanceE : stateEnergy (sndMarginal q) energy = stateEnergy g energy := by
+    conv => rhs; rw [← sndMarginal_prod p g]
+    rw [← second, ← second, stateEnergy, stateEnergy]
+    unfold q saved
+    rw [pushDist_pushDist, sum_pushDist_mul, sum_pushDist_mul]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rcases ((p.prod g).nonneg x).eq_or_lt with hz | hx
+    · change (p.prod g).prob x * _ = _
+      rw [← hz, zero_mul, zero_mul]
+    have law := ok.1 x.1.1 (x.1.2, fresh, x.2, ready)
+    rw [(ok.2 x.1.1 x.1.2 (pos x hx) x.2).2] at law
+    exact congrArg (fun r => (p.prod g).prob x * r) (add_right_cancel law)
+  have div : FeedbackBound.klDiv (sndMarginal q) g =
+      -shannonEntropy (sndMarginal q) + stateEnergy (sndMarginal q) energy / H.bath.kT +
+        Real.log (partition H.bath energy) := klDiv_gibbs _ _
+  rw [balanceE] at div
+  unfold g at keep
+  rw [shannonEntropy_gibbs] at keep
+  change shannonEntropy (fstMarginal q) = shannonEntropy p + FeedbackBound.mutualInfo q +
+    FeedbackBound.klDiv (sndMarginal q) g
+  rw [FeedbackBound.mutualInfo, keep, div]
+  unfold g
+  ring
+
+private def Restore (q : ProbDist (C × D)) (budget : ℝ) : Prop :=
+  ∃ r : ThermodynamicProcess (Ω := C × D) H.bath, r.initial = q ∧
+    r.final = (fstMarginal q).prod (ProbDist.pointMass fresh) ∧ r.heat ≤ budget
+
+omit [DecidableEq S] [DecidableEq B] in
+private theorem restore_cost (ok : Implements p energy store ready blank fresh U) (Q : ℝ) :
+    let q := saved H p energy ready fresh U
+    Restore H fresh (fstMarginal q) Q ↔
+      H.bath.kT * (residual p + FeedbackBound.mutualInfo q +
+        FeedbackBound.klDiv (sndMarginal q) (gibbs H.bath energy)) ≤ Q := by
+  classical
+  let q := saved H p energy ready fresh U
+  have same : fstMarginal (fstMarginal q) = fstMarginal p := by
+    rw [← first, ← first]
+    unfold q saved
+    rw [pushDist_pushDist, pushDist_pushDist]
+    conv => rhs; rw [← fstMarginal_prod p (gibbs H.bath energy), ← first, ← first,
+      pushDist_pushDist]
+    rfl
+  have cost : shannonEntropy (fstMarginal q) -
+      shannonEntropy ((fstMarginal (fstMarginal q)).prod (ProbDist.pointMass fresh)) =
+      residual p + FeedbackBound.mutualInfo q +
+        FeedbackBound.klDiv (sndMarginal q) (gibbs H.bath energy) := by
+    have h := memory_balance H p energy store ready blank fresh U ok
+    rw [shannonEntropy_prod, shannonEntropy_pointMass, same, residual]
+    change shannonEntropy (fstMarginal q) = _ at h
+    rw [h]
+    unfold q
+    ring
+  dsimp only
+  constructor
+  · rintro ⟨r, initial, final, paid⟩
+    rw [← cost, ← final, ← initial]
+    exact (heat_ge_of_second_law r).trans paid
+  · intro paid
+    rw [← cost] at paid
+    exact ⟨⟨_, _, _, second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩, rfl, rfl, paid⟩
+
+omit [DecidableEq S] [DecidableEq B] in
+private theorem restore_tight (ok : Implements p energy store ready blank fresh U) :
+    let q := saved H p energy ready fresh U
+    let floor := H.bath.kT * residual p
+    (∀ Q, Restore H fresh (fstMarginal q) Q → floor ≤ Q) ∧
+      (Restore H fresh (fstMarginal q) floor ↔
+        q = (fstMarginal q).prod (gibbs H.bath energy)) := by
+  let q := saved H p energy ready fresh U
+  let g := gibbs H.bath energy
+  have ac : ∀ z, g.prob z = 0 → (sndMarginal q).prob z = 0 :=
+    fun z h => ((gibbs_prob_pos _ _ z).ne' h).elim
+  have mi := FeedbackBound.mutualInfo_nonneg q
+  have kl := FeedbackBound.klDiv_nonneg ac
+  dsimp only
+  simp_rw [restore_cost H p energy store ready blank fresh U ok]
+  dsimp only [q, g] at mi kl
+  constructor
+  · intro Q paid
+    exact (mul_le_mul_of_nonneg_left (by linarith) H.bath.kT_pos.le).trans paid
+  · rw [mul_le_mul_iff_right₀ H.bath.kT_pos]
+    constructor
+    · intro le
+      have ind := (FeedbackBound.mutualInfo_eq_zero_iff q).mp (by linarith)
+      have eq := (FeedbackBound.klDiv_eq_zero_iff ac).mp (by linarith)
+      exact ind.trans (by rw [eq])
+    · intro ind
+      change q = (fstMarginal q).prod g at ind
+      have eq : sndMarginal q = g := by rw [ind, sndMarginal_prod]
+      have zero := (FeedbackBound.mutualInfo_eq_zero_iff q).mpr (by rw [eq]; exact ind)
+      rw [zero, (FeedbackBound.klDiv_eq_zero_iff ac).mpr eq, add_zero, add_zero]
+
+-- With access to the retained reading but no access to the spent bath,
+-- the auxiliary reset cannot lower the original endpoint heat threshold.
+omit [DecidableEq S] in
+private theorem spine_restore (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [DecidableEq P.MargB] (read : P.MargA → C) (b : P.MargB)
+    (V : C → Equiv.Perm (P.MargB × D × E × S))
+    (ok : Implements (exposed (output P) read) energy store ready b fresh V) :
+    let M := P.horMeasurer
+    let J := output P
+    let q := saved M (exposed J read) energy ready fresh V
+    let floor := M.bath.kT * (P.flowChannels * Real.log 2 - shannonEntropy (retained J read))
+    (∀ Q, Restore M fresh (fstMarginal q) Q → LocalReset M J read b Q) ∧
+      (Restore M fresh (fstMarginal q) floor ↔
+        q = (fstMarginal q).prod (gibbs M.bath energy)) := by
+  have tight := restore_tight P.horMeasurer _ energy store ready b fresh V ok
+  dsimp only at tight ⊢
+  rw [before _ _ ha hb (full_output P)] at tight
+  refine ⟨fun Q paid => ?_, tight.2⟩
+  rw [access_cost _ _ _ ha hb (full_output P), (max_info _ ha hb (full_output P)).2.2]
+  exact tight.1 Q paid
+
 end Memory
 
 end Reuse
@@ -1901,6 +2051,10 @@ end Reuse
 #print axioms sufficient
 #print axioms spine_memory
 #print axioms pair_memory
+#print axioms memory_balance
+#print axioms restore_cost
+#print axioms restore_tight
+#print axioms spine_restore
 
 end
 end SpineCutBudget
