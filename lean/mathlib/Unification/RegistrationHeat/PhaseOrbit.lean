@@ -18145,6 +18145,137 @@ theorem measured_limit (hn : 0 < n) (L : Law T) (h : Represents n L)
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay
+
+open MeasureTheory AddCircle
+open scoped InnerProductSpace
+
+variable (n : ℕ)
+
+def atStep (j : ℕ) := ((tick n)^[j]) launch
+
+theorem gram (hn : 0 < n) (i j : ℕ) :
+    ⟪atStep n i,atStep n j⟫_ℂ = if i = j then 1 else 0 := by
+  induction i generalizing j with
+  | zero =>
+    change correlation n j = _
+    rw [moments n hn]
+    simp [eq_comm]
+  | succ i ih =>
+    cases j with
+    | zero =>
+      rw [← inner_conj_symm]
+      change conj (correlation n (i+1)) = _
+      rw [moments n hn]
+      simp
+    | succ j =>
+      unfold atStep
+      rw [Function.iterate_succ_apply',Function.iterate_succ_apply' (tick n) j,
+        LinearIsometryEquiv.inner_map_map]
+      simpa [atStep] using ih j
+
+/-- Equal coherent weights. The normalization is performed on the
+correlation, with the denominator proved below. -/
+def source (d : ℕ) := launch + atStep n d
+
+theorem propagated (d j : ℕ) :
+    ((tick n)^[j]) (source n d) = atStep n j + atStep n (j+d) := by
+  induction j with
+  | zero => rw [zero_add]; rfl
+  | succ j ih =>
+    rw [Function.iterate_succ_apply',ih,map_add,Nat.succ_add]
+    simp only [atStep,Function.iterate_succ_apply']
+
+theorem overlap (hn : 0 < n) {d : ℕ} (hd : 0 < d) (j : ℕ) :
+    ⟪source n d,((tick n)^[j]) (source n d)⟫_ℂ =
+      if j = 0 then 2 else if j = d then 1 else 0 := by
+  rw [propagated]
+  change ⟪atStep n 0 + atStep n d, _⟫_ℂ = _
+  rw [inner_add_left,inner_add_right,inner_add_right,gram n hn,gram n hn,
+    gram n hn,gram n hn]
+  split_ifs <;> first | omega | norm_num
+
+theorem weight_two (hn : 0 < n) {d : ℕ} (hd : 0 < d) :
+    ⟪source n d,source n d⟫_ℂ = 2 := overlap n hn hd 0
+
+variable {T : ℝ} [Fact (0 < T)]
+
+def component (k : ℤ) : Law T :=
+  (innerSL ℂ (fourierLp (T := T) 2 k)).comp
+    (ContinuousMap.toLp (E := ℂ) 2 haarAddCircle ℂ)
+
+theorem value (k m : ℤ) :
+    component (T := T) k (fourier m) = if k = m then 1 else 0 :=
+  orthonormal_iff_ite.mp (orthonormal_fourier (T := T)) k m
+
+def response (d : ℕ) : Law T :=
+  uniform + (2 : ℂ)⁻¹ • (component (d : ℤ) + component (-(d : ℤ)))
+
+theorem harmonic {d : ℕ} (hd : 0 < d) (m : ℤ) :
+    response (T := T) d (fourier m) =
+      if m = 0 then 1 else if m.natAbs = d then (2 : ℂ)⁻¹ else 0 := by
+  change uniform (T := T) (fourier m) + (2 : ℂ)⁻¹ *
+    (component (T := T) d (fourier m) + component (T := T) (-(d : ℤ)) (fourier m)) = _
+  rw [coefficient,value,value]
+  split_ifs <;> first | omega | ring
+
+def RepresentsPair (d : ℕ) (L : Law T) : Prop :=
+  ∀ m : ℤ, L (fourier m) =
+    let c := ⟪source n d,((tick n)^[m.natAbs]) (source n d)⟫_ℂ /
+      ⟪source n d,source n d⟫_ℂ
+    if m < 0 then conj c else c
+
+theorem unique (hn : 0 < n) {d : ℕ} (hd : 0 < d) (L : Law T) :
+    RepresentsPair n d L ↔ L = response d := by
+  have eq (m : ℤ) : (
+    let c := ⟪source n d,((tick n)^[m.natAbs]) (source n d)⟫_ℂ /
+      ⟪source n d,source n d⟫_ℂ
+    if m < 0 then conj c else c) = response (T := T) d (fourier m) := by
+    rw [harmonic hd,overlap n hn hd,weight_two n hn hd]
+    simp only [Int.natAbs_eq_zero]
+    split_ifs <;> norm_num
+    rw [one_div,show (starRingEnd ℂ) 2 = 2 by rw [map_ofNat]]
+  constructor
+  · intro h
+    apply ContinuousLinearMap.ext_on
+      (Submodule.dense_iff_topologicalClosure_eq_top.mpr (span_fourier_closure_eq_top (T := T)))
+    rintro _ ⟨m,rfl⟩
+    exact (h m).trans (eq m)
+  · rintro rfl m
+    exact (eq m).symm
+
+theorem entry (hn : 0 < n) {d : ℕ} (hd : 0 < d) (L : Law T)
+    (h : RepresentsPair n d L) (freq : Bool → ℤ) (sep : Function.Injective freq)
+    (M : Op Pair) (i j : Pair) (cross : i.1 ≠ j.1) :
+    observe L freq M i j =
+      if (freq i.1 - freq j.1).natAbs = d then (2 : ℂ)⁻¹ * M i j else 0 := by
+  rw [(unique n hn hd L).mp h,observe,Matrix.of_apply,harmonic hd,
+    ite_eq_right (sub_ne_zero.mpr (sep.ne cross)),ite_mul,zero_mul]
+
+#print axioms entry
+
+/-- One nonzero cross-sector matrix entry identifies the absolute
+integer gap when the delay can be varied. -/
+theorem detects (hn : 0 < n) {d : ℕ} (hd : 0 < d) (L : Law T)
+    (h : RepresentsPair n d L) (freq : Bool → ℤ) (sep : Function.Injective freq)
+    (M : Op Pair) (i j : Pair) (cross : i.1 ≠ j.1) (signal : M i j ≠ 0) :
+    observe L freq M i j ≠ average phase 2 M i j ↔
+      (freq i.1 - freq j.1).natAbs = d := by
+  rw [(unique n hn hd L).mp h,dephase,pinch_apply,observe,Matrix.of_apply,harmonic hd]
+  have ne : freq i.1 - freq j.1 ≠ 0 := sub_ne_zero.mpr (sep.ne cross)
+  by_cases e : (freq i.1 - freq j.1).natAbs = d <;> simp [e,ne,cross,signal]
+
+#print axioms gram
+#print axioms propagated
+#print axioms overlap
+#print axioms weight_two
+#print axioms value
+#print axioms harmonic
+#print axioms unique
+#print axioms detects
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay
+
 end PhaseFlow
 
 end Exchange
