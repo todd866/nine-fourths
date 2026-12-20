@@ -6165,6 +6165,228 @@ theorem no_history_rule (pos : 0 < shannonEntropy μ) (k : Vec 4)
 
 end Ledger
 
+
+namespace Source
+
+open Ledger
+variable {X Y Z : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    [Fintype Z] [DecidableEq Z] (R : QuantumCutRecord B X Y Z)
+
+/-- Same observed evolution, initial law, memory algorithm and cleared slot.
+Only the thermodynamic implementations may differ. -/
+def Same (P : QuantumCutRecord B X Y Z) :=
+  P.hist = R.hist ∧ P.init = R.init ∧ P.u = R.u ∧ P.slot = R.slot
+
+def floorCost (n : ℕ) := condEntropy (R.hist.recJoint R.init R.u n)
+
+theorem invariant {P : QuantumCutRecord B X Y Z} (h : Same B R P) :
+    floorCost B P = floorCost B R ∧
+    (∀ n, P.toHistory.record n = R.toHistory.record n) ∧
+    (∀ n, (P.proc n).initial = (R.proc n).initial ∧ (P.proc n).final = (R.proc n).final) := by
+  obtain ⟨hh,hi,hu,hs⟩ := h
+  constructor
+  · funext i; simp only [floorCost,hh,hi,hu]
+  simp only [QuantumCutRecord.toHistory_record,P.initial_eq,R.initial_eq,
+    P.final_eq,R.final_eq,hh,hi,hu,hs,and_self,forall_const]
+
+theorem bound (n : ℕ) : floorCost B R n ≤ budget R n (n+1) := by
+  have h := R.toHistory.heat_ge (Nat.le_succ n)
+  rw [CorrRecordHistory.condInfo,Finset.sum_Ico_succ_top (le_refl n),
+    Finset.Ico_self,Finset.sum_empty,zero_add] at h
+  rw [budget,← sub_le_iff_le_add,le_div_iff₀' B.kT_pos]
+  exact h
+
+theorem drop (n : ℕ) :
+    shannonEntropy (R.proc n).initial - shannonEntropy (R.proc n).final =
+      floorCost B R n - (shannonEntropy (R.toHistory.record (n+1)) -
+        shannonEntropy (R.toHistory.record n)) := by
+  rw [R.initial_eq,R.final_eq,shannonEntropy_prod,shannonEntropy_pointMass,
+    shannonEntropy_eq_add_condEntropy,QuantumHistory.fstDist_recJoint,
+    QuantumCutRecord.toHistory_record,QuantumCutRecord.toHistory_record,floorCost]
+  ring
+
+variable (q : ℕ → ℝ) (above : ∀ i, floorCost B R i ≤ q i)
+
+/-- The abstract second-law process interface admits every excess above
+the floor. This is a statement about that interface, without a microscopic
+realization of the heat source. -/
+def implement (ok : ∀ i, floorCost B R i ≤ q i) : QuantumCutRecord B X Y Z where
+  hist := R.hist
+  init := R.init
+  u := R.u
+  slot := R.slot
+  proc n := {
+    initial := (R.proc n).initial
+    final := (R.proc n).final
+    heat := B.kT * (q n - (shannonEntropy (R.toHistory.record (n+1)) -
+      shannonEntropy (R.toHistory.record n)))
+    second_law := second_law_of_heat_ge_entropy_drop _ _ (by
+      rw [drop]
+      exact mul_le_mul_of_nonneg_left (sub_le_sub (ok n) le_rfl) B.kT_pos.le) }
+  initial_eq := R.initial_eq
+  final_eq := R.final_eq
+
+#print axioms invariant
+#print axioms bound
+#print axioms drop
+
+
+theorem same_implementation : Same B R (implement B R q above) :=
+  ⟨rfl,rfl,rfl,rfl⟩
+
+theorem exact_budget (n : ℕ) : budget (implement B R q above) n (n+1) = q n := by
+  have eq := (invariant B R (same_implementation B R q above)).2.1
+  rw [budget,eq,eq,CorrRecordHistory.heat,Finset.sum_Ico_succ_top (le_refl n),
+    Finset.Ico_self,Finset.sum_empty,zero_add]
+  change B.kT * (q n - _) / B.kT + _ = _
+  rw [mul_div_cancel_left₀ _ B.kT_pos.ne',sub_add_cancel]
+
+theorem budget_iff :
+    (∃ P, Same B R P ∧ ∀ n, budget P n (n+1) = q n) ↔
+      ∀ n, floorCost B R n ≤ q n := by
+  constructor
+  · rintro ⟨P,same,eq⟩ n
+    rw [← eq,← (invariant B R same).1]
+    exact bound B P n
+  · intro h
+    exact ⟨_,same_implementation B R q h,exact_budget B R q h⟩
+
+/-- An admissible profile exists for exactly the proposed local charges
+above the conditional entropy of the next outcome given the current memory. -/
+theorem area_iff {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∃ P f, Same B R P ∧ Admissible B P f k ∧
+      ∀ n, areaIntegral f k n (n+1) = 2 * q n) ↔
+      ∀ n, floorCost B R n ≤ q n := by
+  rw [← budget_iff]
+  constructor
+  · rintro ⟨P,f,same,ok,eq⟩
+    refine ⟨P,same,fun n => ?_⟩
+    have e := eq n
+    rw [ok.1 n (n+1) (Nat.le_succ n)] at e
+    linarith
+  · rintro ⟨P,same,eq⟩
+    have ok := realizes B P hk unit
+    exact ⟨P,_,same,ok,fun n => by rw [ok.1 n (n+1) (Nat.le_succ n),eq]⟩
+
+#print axioms same_implementation
+#print axioms exact_budget
+#print axioms budget_iff
+#print axioms area_iff
+
+
+theorem floor_nonneg (n : ℕ) : 0 ≤ floorCost B R n := condEntropy_nonneg _
+
+theorem minimal {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    Admissible B (implement B R _ (fun n => le_refl (floorCost B R n)))
+      (response (floor_nonneg B R)) k := by
+  refine ⟨?_,fun _ => convergence _ (by decide) _ hk⟩
+  intro m n mn
+  rw [affine_flux _ hk,flux_eq _ _ (ray_time unit) hk m n mn,
+    ← telescope B _ mn,unit]
+  simp only [exact_budget]
+  norm_num
+
+theorem sample_square {k : Vec 4} (unit : k 0 = 1) (n : ℕ) :
+    ricciSquare (response (floor_nonneg B R)) (ray k (n+1)) =
+      36 * (∑ i ∈ Finset.range n, floorCost B R i)^4 := by
+  let f := response (floor_nonneg B R)
+  let t := (n : ℝ) + 1
+  have rest : (inverseScale f).d1.d1.1 t = 0 := by
+    change deriv (deriv (inverseScale (response (floor_nonneg B R))).1) t = 0
+    rw [inverse,show deriv (scale (floorCost B R)) = rate (floorCost B R) from
+      funext fun s => (velocity _ s).deriv]
+    exact rate_rest _ n
+  rw [inverse_acc] at rest
+  have eq := sub_eq_zero.mp ((mul_eq_zero.mp rest).resolve_left (Real.exp_pos _).ne')
+  have vel : Real.exp (-f.1 t) * (-f.d1.1 t) = ∑ i ∈ Finset.range n, floorCost B R i := by
+    have h : (inverseScale f).d1.1 t = Real.exp (-f.1 t) * (-f.d1.1 t) :=
+      (f.differentiable t).hasDerivAt.neg.exp.deriv
+    rw [← h]
+    change deriv (inverseScale (response (floor_nonneg B R))).1 t = _
+    rw [inverse,(velocity _ t).deriv]
+    exact tick _ n
+  change ricciSquare f _ = _
+  rw [ricciSquare,Rhat_eq,mixed_trace,ray_time unit,← vel,
+    show (n : ℝ)+1 = t from rfl,← eq,
+    show -2 * f.1 t = -f.1 t + -f.1 t by ring,Real.exp_add]
+  norm_num
+  ring
+
+theorem cumulative_lower {P : QuantumCutRecord B X Y Z} (h : Same B R P) (n : ℕ) :
+    ∑ i ∈ Finset.range n, floorCost B R i ≤ budget P 0 n := by
+  rw [← telescope B P (Nat.zero_le n),Nat.Ico_zero_eq_range,← (invariant B R h).1]
+  exact Finset.sum_le_sum (fun i _ => bound B P i)
+
+#print axioms floor_nonneg
+#print axioms minimal
+#print axioms sample_square
+#print axioms cumulative_lower
+
+
+theorem growth_of_samples (v : ℝ → ℝ) (u : ℕ → ℝ)
+    (nn : ∀ n, 0 ≤ u n) (eq : ∀ n : ℕ, v (n+1) = 36 * (u n)^4)
+    (big : Tendsto v atTop atTop) : Tendsto u atTop atTop := by
+  have samples := big.comp (tendsto_atTop_add_const_right _ (1 : ℝ)
+    tendsto_natCast_atTop_atTop)
+  apply tendsto_atTop.2
+  intro b
+  filter_upwards [samples.eventually (eventually_gt_atTop (36 * (max b 0)^4))] with n hn
+  change 36 * (max b 0)^4 < v ((n : ℝ)+1) at hn
+  rw [eq] at hn
+  apply le_of_not_gt
+  intro below
+  exact hn.not_ge (mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ (nn n) (below.le.trans (le_max_left b 0)) 4) (by norm_num))
+
+#print axioms growth_of_samples
+
+/-- Under the actual-budget area law, divergence for every implementation
+and every null-convergent interpolation is equivalent to unbounded cumulative
+conditional entropy. A large optional heat excess cannot force this invariant. -/
+theorem forced_iff {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ P f, Same B R P → Admissible B P f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) ↔
+    Tendsto (fun n => ∑ i ∈ Finset.range n, floorCost B R i) atTop atTop := by
+  constructor
+  · intro all
+    have big := (all _ _ (same_implementation B R _ (fun n => le_refl (floorCost B R n)))
+      (minimal B R hk unit)).2
+    exact growth_of_samples (fun t => ricciSquare (response (floor_nonneg B R)) (ray k t))
+      (fun n => ∑ i ∈ Finset.range n, floorCost B R i)
+      (fun _ => Finset.sum_nonneg fun i _ => floor_nonneg B R i)
+      (sample_square B R unit) big
+  · intro grows P f same ok
+    apply forced_endpoint f hk unit (budget P 0) (fun n => ok.1 _ _ (Nat.zero_le n)) _ ok.2
+    exact tendsto_atTop_mono (cumulative_lower B R same) grows
+
+#print axioms forced_iff
+
+
+/-- Even if the least cost is zero, the formal process interface allows
+an extra nat of production per step with the same boundary distributions. -/
+theorem optional_divergence {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    ∃ P f, Same B R P ∧ Admissible B P f k ∧
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  let q := fun i => floorCost B R i + 1
+  have above : ∀ i, floorCost B R i ≤ q i := fun i => le_add_of_nonneg_right zero_le_one
+  let P := implement B R q above
+  have h := realizes B P hk unit
+  refine ⟨P,_,same_implementation B R q above,h,?_⟩
+  apply forced_endpoint _ hk unit (budget P 0) (fun n => h.1 _ _ (Nat.zero_le n)) _ h.2
+  refine tendsto_atTop_mono (fun n => ?_) tendsto_natCast_atTop_atTop
+  rw [← telescope B P (Nat.zero_le n),Nat.Ico_zero_eq_range]
+  calc
+    (n : ℝ) = ∑ _i ∈ Finset.range n, (1 : ℝ) := by simp
+    _ ≤ _ := Finset.sum_le_sum fun i _ => by
+      rw [show budget P i (i+1) = q i from exact_budget B R q above i]
+      exact le_add_of_nonneg_left (floor_nonneg B R i)
+
+#print axioms optional_divergence
+
+end Source
+
 end Exchange
 
 end Hidden
