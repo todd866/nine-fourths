@@ -2571,6 +2571,130 @@ theorem thermal_obstruction (P : SpinePremises) {b : Word P → ℝ}
   rw [reset,label] at showWord
   exact different showWord
 
+/-- Starting at blank, display a symbol in D after each of the first n
+applications of the same update. The hidden state is carried along. -/
+def holds (f : B × Y → B × Y) (D : Finset B) (n : ℕ) : Set Y :=
+  {y | ∀ k : ℕ, 0 < k → k ≤ n → (f^[k] (blank,y)).1 ∈ D}
+
+omit [SFinite ν] in
+/-- The expected length of the initial uninterrupted run in D, truncated
+at any horizon, is at most the number of visible states in D. The initial
+blank lies outside D. This concerns a fixed update and a bath distributed
+according to its reference probability law. -/
+theorem hold_sum [IsProbabilityMeasure ν] {f : B × Y → B × Y}
+    (inv : MeasurePreserving f (Measure.count.prod ν) (Measure.count.prod ν))
+    (D : Finset B) (out : blank ∉ D) (n : ℕ) :
+    ∑ j ∈ Finset.range n, ν.real (holds blank f D (j+1)) ≤ D.card := by
+  let μ := (Measure.count : Measure B).prod ν
+  let A (i : ℕ) := {blank} ×ˢ holds blank f D (n-i)
+  let part (i : ℕ) := f^[i] ⁻¹' A i
+  have ma (i) : MeasurableSet (A i) := by
+    apply (measurableSet_singleton blank).prod
+    simp only [holds, Set.ofPred_forall]
+    refine MeasurableSet.iInter fun k => MeasurableSet.iInter fun _ =>
+      MeasurableSet.iInter fun _ => ?_
+    have h := measurable_fst.comp ((inv.iterate k).measurable.comp
+      (measurable_const (a := blank) |>.prodMk measurable_id))
+    exact h D.measurableSet
+  have into (x : B × Y) {i : ℕ} (hx : x ∈ part i) {j : ℕ}
+      (lt : i < j) (le : j ≤ n) : (f^[j] x).1 ∈ D := by
+    have e : f^[i] x = (blank,(f^[i] x).2) := Prod.ext hx.1 rfl
+    have step := hx.2 (j-i) (by omega) (by omega)
+    rw [← e, ← Function.iterate_add_apply, Nat.sub_add_cancel lt.le] at step
+    exact step
+  have sep : (↑(Finset.range n) : Set ℕ).PairwiseDisjoint part := by
+    intro i hi j hj ne
+    have il := Finset.mem_range.mp hi
+    have jl := Finset.mem_range.mp hj
+    refine Set.disjoint_left.mpr fun x hx hy => ?_
+    rcases lt_or_gt_of_ne ne with lt | gt
+    · exact out ((show (f^[j] x).1 = blank from hy.1) ▸ into x hx lt jl.le)
+    · exact out ((show (f^[i] x).1 = blank from hx.1) ▸ into x hy gt il.le)
+  have sub : (⋃ i ∈ Finset.range n, part i) ⊆
+      f^[n] ⁻¹' ((D : Set B) ×ˢ (Set.univ : Set Y)) :=
+    Set.iUnion_subset fun i => Set.iUnion_subset fun hi x hx =>
+      ⟨into x hx (Finset.mem_range.mp hi) le_rfl,Set.mem_univ _⟩
+  have size (i) : μ.real (part i) = ν.real (holds blank f D (n-i)) := by
+    rw [show μ.real (part i) = μ.real (A i) from
+      (inv.iterate i).measureReal_preimage (ma i).nullMeasurableSet]
+    simp [A, μ, Measure.prod_prod, Measure.real_def]
+  rw [← Finset.sum_range_reflect]
+  calc
+    _ = ∑ i ∈ Finset.range n, μ.real (part i) := by
+      refine Finset.sum_congr rfl fun i hi => ?_
+      rw [size, show n-1-i+1 = n-i by have := Finset.mem_range.mp hi; omega]
+    _ ≤ _ := by
+      rw [← measureReal_biUnion_finset sep (fun i _ => (inv.iterate i).measurable (ma i))]
+      refine (measureReal_mono sub).trans_eq ?_
+      rw [(inv.iterate n).measureReal_preimage
+        (D.measurableSet.prod MeasurableSet.univ).nullMeasurableSet, measureReal_prod_prod]
+      simp [Measure.real_def, Measure.count_apply_finset]
+
+omit [SFinite ν] in
+/-- If the display must be in D from update d through update n*d,
+sample every d updates. The success probability times n cannot exceed
+the number of visible states displaying the word. -/
+theorem hold_window [IsProbabilityMeasure ν] {f : B × Y → B × Y}
+    (inv : MeasurePreserving f (Measure.count.prod ν) (Measure.count.prod ν))
+    (D : Finset B) (out : blank ∉ D) (d n : ℕ) :
+    n * ν.real {y | ∀ k : ℕ, d ≤ k → k ≤ n*d → (f^[k] (blank,y)).1 ∈ D} ≤ D.card := by
+  refine le_trans ?_ (hold_sum blank ν (inv.iterate d) D out n)
+  rw [← nsmul_eq_mul, ← Finset.card_range n, ← Finset.sum_const, Finset.card_range]
+  refine Finset.sum_le_sum fun i hi => measureReal_mono ?_
+  intro y success k pos hk
+  rw [← Function.iterate_mul, Nat.mul_comm d]
+  exact success _ (by simpa using Nat.mul_le_mul_right d pos)
+    (Nat.mul_le_mul_right d (hk.trans (Finset.mem_range.mp hi)))
+
+/-- A reversible implementation with just one visible state for the word.
+At a constant tip reading, display from the second sample through sample
+2n has probability at most 1/n over the initial Gibbs bath, for n positive.
+The hidden variables can have arbitrary cardinality. -/
+theorem thermal_window (P : SpinePremises) (word : B) (different : blank ≠ word)
+    (f : Equiv.Perm (B × Y)) {L : Y → ℝ} (m : Measurable L)
+    (pos : (ν.withDensity (weight P.horMeasurer.bath L)) Set.univ ≠ 0)
+    (fin : (ν.withDensity (weight P.horMeasurer.bath L)) Set.univ ≠ ⊤)
+    (pres : MeasurePreserving f (Measure.count.prod ν) (Measure.count.prod ν))
+    (law : ∀ s, L (f s).2 = L s.2) (n : ℕ) :
+    let μ := thermal ν Set.univ P.horMeasurer.bath L
+    n * μ.real {y | ∀ k : ℕ, 2 ≤ k → k ≤ n*2 → (f^[k] (blank,y)).1 = word} ≤ 1 := by
+  intro μ
+  let _ : IsProbabilityMeasure μ := ⟨normalized ν Set.univ P.horMeasurer.bath m pos fin⟩
+  have inv := thermal_invariant ν Set.univ (fun _ : Unit => f)
+    P.horMeasurer.bath m (fun _ => pres) (fun _ => law) ()
+  simpa using hold_window blank μ inv {word} (by simpa) 2 n
+
+omit [SFinite ν] in
+/-- Each word may drive a different update, but they share the visible
+register and blank. A uniform lower bound p on success through n blocks
+of d updates imposes an aggregate visible memory requirement. -/
+theorem display_capacity [IsProbabilityMeasure ν] (P : SpinePremises)
+    (display : B → Option (Word P)) (start : display blank = none)
+    (f : Word P → B × Y → B × Y)
+    (inv : ∀ w, MeasurePreserving (f w) (Measure.count.prod ν) (Measure.count.prod ν))
+    (d n : ℕ) {p : ℝ} (success : ∀ w, p ≤ ν.real {y | ∀ k : ℕ, d ≤ k → k ≤ n*d →
+      display (((f w)^[k] (blank,y)).1) = some w}) :
+    1 + (2 : ℝ) ^ P.flowChannels * n * p ≤ Fintype.card B := by
+  classical
+  let D := fun c => Finset.univ.filter (fun b => display b = c)
+  have size : Fintype.card B = ∑ c, (D c).card := by
+    exact Finset.card_eq_sum_card_fiberwise (f := display)
+      (s := Finset.univ) (t := Finset.univ) (fun _ _ => Finset.mem_univ _)
+  have noneSize : 1 ≤ ((D none).card : ℝ) := by
+    exact_mod_cast Finset.card_pos.mpr (show (D none).Nonempty from ⟨blank,by simp [D,start]⟩)
+  have bound (w : Word P) : (n : ℝ) * p ≤ ((D (some w)).card : ℝ) := by
+    refine le_trans (mul_le_mul_of_nonneg_left (success w) (Nat.cast_nonneg n)) ?_
+    simpa [D] using hold_window blank ν (inv w) (D (some w)) (by simp [D,start]) d n
+  rw [size, Nat.cast_sum, Fintype.sum_option]
+  refine add_le_add noneSize ?_
+  simpa [Word, mul_assoc] using Finset.sum_le_sum (s := Finset.univ) (fun w _ => bound w)
+
+#print axioms display_capacity
+#print axioms holds
+#print axioms hold_sum
+#print axioms hold_window
+#print axioms thermal_window
+
 #print axioms weight
 #print axioms thermal
 #print axioms blank_recurrence
