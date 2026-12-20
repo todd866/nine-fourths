@@ -1732,6 +1732,112 @@ private theorem skew :
   rw [(NearThreshold.shannonEntropy_eq_log_card_iff_uniform _).mp eq] at frequency
   norm_num [ProbDist.uniform] at frequency
 
+section Memory
+
+variable {A D : Type} [Fintype A] [Fintype D] [DecidableEq C]
+  [DecidableEq B] [DecidableEq D] (f : A → C) (fresh : D)
+
+-- Record and auxiliary memory have constant energy. Every bath state
+-- is possible. The store must return exactly. The bath may change.
+private def Implements (U : C → Equiv.Perm (B × D × E × S)) : Prop :=
+  (∀ c x, energy (U c x).2.2.1 + store (U c x).2.2.2 =
+    energy x.2.2.1 + store x.2.2.2) ∧
+  ∀ c b, 0 < p.prob (c,b) → ∀ z,
+    let y := U c (b,fresh,z,ready)
+    y.1 = blank ∧ y.2.2.2 = ready
+
+private def EnoughMemory (D : Type) [Fintype D] : Prop :=
+  ∀ c, Fintype.card {a // f a = c} ≤ Fintype.card D
+
+omit [DecidableEq B] [DecidableEq D] [DecidableEq S] in
+private theorem necessary (e : A ≃ B)
+    (pos : ∀ a, 0 < p.prob (f a, e a))
+    {U : C → Equiv.Perm (B × D × E × S)}
+    (ok : Implements p energy store ready blank fresh U) : EnoughMemory f D := by
+  intro c
+  let src (x : {a // f a = c} × E) := (e x.1.val, fresh, x.2, ready)
+  let y (x : {a // f a = c} × E) := U c (src x)
+  let enc (x : {a // f a = c} × E) := ((y x).2.1, (y x).2.2.1)
+  have form (x) : y x = (blank, (enc x).1, (enc x).2, ready) := by
+    have h := pos x.1.val
+    rw [x.1.property] at h
+    obtain ⟨hb, hr⟩ := ok.2 c _ h x.2
+    exact Prod.ext hb (Prod.ext rfl (Prod.ext rfl hr))
+  have inj : Function.Injective enc := by
+    intro x w eq
+    have same : y x = y w := by rw [form x, form w, eq]
+    have h := (U c).injective same
+    exact Prod.ext (Subtype.ext (e.injective (congrArg Prod.fst h)))
+      (congrArg (fun t => t.2.2.1) h)
+  have le := Fintype.card_le_of_injective enc inj
+  rw [Fintype.card_prod, Fintype.card_prod] at le
+  exact Nat.le_of_mul_le_mul_right le Fintype.card_pos
+
+omit [Fintype E] [Nonempty E] [DecidableEq S] in
+private theorem sufficient (e : A ≃ B)
+    (support : ∀ c b, 0 < p.prob (c,b) → f (e.symm b) = c)
+    (room : EnoughMemory f D) :
+    ∃ U, Implements p energy store ready blank fresh U ∧
+      ∀ c x, (U c x).2.2 = x.2.2 := by
+  classical
+  let code (c : C) : {a // f a = c} ↪ D :=
+    Classical.choice (Function.Embedding.nonempty_of_card_le (room c))
+  let tag (c : C) (b : B) : D :=
+    if h : f (e.symm b) = c then code c ⟨e.symm b,h⟩ else fresh
+  let read (c : C) (t : D) : B :=
+    if h : ∃ a, code c a = t then e h.choose.val else blank
+  have recover (c b) (h : f (e.symm b) = c) : read c (tag c b) = b := by
+    let a : {x // f x = c} := ⟨e.symm b,h⟩
+    have hit : ∃ x, code c x = tag c b := ⟨a, by simp [tag, h, a]⟩
+    have eq : hit.choose = a := (code c).injective
+      (hit.choose_spec.trans (by simp [tag, h, a]))
+    unfold read
+    rw [dite_eq_left hit, eq]
+    exact e.apply_symm_apply b
+  let write (c : C) : Equiv.Perm (B × D × E × S) :=
+    Equiv.prodShear (Equiv.refl B) fun b =>
+      Equiv.prodCongr (Equiv.swap fresh (tag c b)) (Equiv.refl _)
+  let clear (c : C) : Equiv.Perm (B × D × E × S) :=
+    (Equiv.prodComm _ _).trans ((Equiv.prodShear (Equiv.refl _) fun x =>
+      Equiv.swap (read c x.1) blank).trans (Equiv.prodComm _ _))
+  refine ⟨fun c => (write c).trans (clear c), ⟨fun _ _ => rfl, ?_⟩, fun _ _ => rfl⟩
+  intro c b pos z
+  exact ⟨by
+    change Equiv.swap (read c (Equiv.swap fresh (tag c b) fresh)) blank b = blank
+    rw [Equiv.swap_apply_left, recover c b (support c b pos), Equiv.swap_apply_left], rfl⟩
+
+omit [DecidableEq S] in
+private theorem spine_memory (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [DecidableEq P.MargB] (read : P.MargA → C) (b : P.MargB) :
+    let q := exposed (output P) read
+    ((∃ U, Implements q energy store ready b fresh U) ↔ EnoughMemory read D) ∧
+    (EnoughMemory read D → ∃ U, Implements q energy store ready b fresh U ∧
+      ∀ c x, (U c x).2.2 = x.2.2) := by
+  have : Nonempty P.MargA := Fintype.card_pos_iff.mp (by rw [ha]; positivity)
+  obtain ⟨e, he⟩ := forced_copy (output P) ha hb (full_output P)
+  let q := exposed (output P) read
+  have law (c x) : 0 < q.prob (c,x) ↔ read (e.symm x) = c := by
+    unfold q
+    rw [he, reading_mass]
+    split_ifs with h
+    · exact iff_of_true (by positivity) h
+    · exact iff_of_false (lt_irrefl _) h
+  have build := sufficient q energy store ready b read fresh e (fun c x => (law c x).mp)
+  refine ⟨⟨?_, fun room => (build room).imp fun _ h => h.1⟩, build⟩
+  rintro ⟨U, ok⟩
+  exact necessary q energy store ready b read fresh e
+    (fun a => (law _ _).mpr (by rw [e.symm_apply_apply])) ok
+
+private theorem pair_memory :
+    ¬ EnoughMemory (Prod.fst : Pair → Bool) Unit ∧
+    EnoughMemory (Prod.fst : Pair → Bool) Bool ∧
+    ¬ EnoughMemory rare Bool ∧ EnoughMemory rare (Fin 3) := by
+  unfold EnoughMemory
+  decide
+end Memory
+
 end Reuse
 
 #print axioms fixed
@@ -1791,6 +1897,10 @@ end Reuse
 #print axioms heat_saturation
 #print axioms spine_heat
 #print axioms skew
+#print axioms necessary
+#print axioms sufficient
+#print axioms spine_memory
+#print axioms pair_memory
 
 end
 end SpineCutBudget
