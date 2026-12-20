@@ -3945,6 +3945,136 @@ theorem recovery_area (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
   rfl
 
 #print axioms recovery_area
+
+section BoundaryTransport
+open Matrix
+variable {I : Type} [Fintype I] (out : I → ℝ) (u : I → Fin d → ℝ)
+
+/-- Integrated boundary stress for signed energy packets with prescribed
+covectors. The boost and pencil factor is on the measurer side. -/
+def packetStress : Matrix (Fin d) (Fin d) ℝ :=
+  ∑ i, out i • vecMulVec (u i) (u i)
+
+private theorem packet_eval (k : Fin d → ℝ) :
+    k ⬝ᵥ (packetStress out u *ᵥ k) = ∑ i, out i * (u i ⬝ᵥ k) ^ 2 := by
+  rw [packetStress,Matrix.sum_mulVec,dotProduct_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have eq : vecMulVec (u i) (u i) *ᵥ k = (u i ⬝ᵥ k) • u i := by
+    rw [vecMulVec_mulVec]
+    ext j
+    change u i j * (u i ⬝ᵥ k) = (u i ⬝ᵥ k) * u i j
+    exact mul_comm _ _
+  rw [Matrix.smul_mulVec,eq,dotProduct_smul,dotProduct_smul,smul_eq_mul,smul_eq_mul,
+    dotProduct_comm k (u i),sq]
+
+/-- Matching the independently specified boundary packets on all null
+directions determines integrated stress up to a single metric term. -/
+theorem packet_stress_iff (hd : 3 ≤ d) :
+    (∀ k, IsNull k → H.deltaQ k = ∑ i, out i * (u i ⬝ᵥ k) ^ 2) ↔
+      ∃! r : ℝ, ((H.c / H.ℓ) * H.pencil) • H.T - packetStress out u =
+        r • minkowskiMatrix d := by
+  have eval (k) (hk : IsNull k) :
+      k ⬝ᵥ ((((H.c / H.ℓ) * H.pencil) • H.T - packetStress out u) *ᵥ k) =
+        H.deltaQ k - ∑ i, out i * (u i ⬝ᵥ k) ^ 2 := by
+    rw [Matrix.sub_mulVec,dotProduct_sub,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,
+      packet_eval,H.heat_flux k hk]
+  constructor
+  · intro h
+    have sym : (packetStress out u).IsSymm := by
+      ext i j
+      simp only [transpose_apply,packetStress,Matrix.sum_apply,Matrix.smul_apply,vecMulVec_apply]
+      exact Finset.sum_congr rfl fun a _ => congrArg (out a • ·) (mul_comm _ _)
+    apply symm_eq_smul_minkowski_of_null_vanish hd _ ((H.T_symm.smul _).sub sym)
+    intro k hk
+    rw [eval k hk,h k hk,sub_self]
+  · rintro ⟨r,eq,_⟩ k hk
+    apply sub_eq_zero.mp
+    rw [← eval k hk,eq,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,
+      show k ⬝ᵥ (minkowskiMatrix d *ᵥ k) = 0 from hk.1,mul_zero]
+
+
+variable [DecidableEq I]
+
+/-- Local signed energy balance. Internal transfers are counted at both
+endpoints. The two sources may coincide. The residual includes storage
+in the network and energy leaving by other routes. -/
+def Routes (wire : I → I → ℝ) (residual : I → ℝ) (a b : I) (gain heat : ℝ) : Prop :=
+  ∀ i, out i + residual i + ∑ j, wire i j =
+    (if i = a then gain else 0) + (if i = b then heat else 0) + ∑ j, wire j i
+
+theorem Routes.total {wire : I → I → ℝ} {residual : I → ℝ} {a b : I} {gain heat : ℝ}
+    (h : Routes out wire residual a b gain heat) :
+    (∑ i, out i) + (∑ i, residual i) = gain + heat := by
+  have eq := Finset.sum_congr (s₁ := Finset.univ) rfl (fun i _ => h i)
+  simp only [Finset.sum_add_distrib,Finset.sum_ite_eq',Finset.mem_univ,ite_true] at eq
+  exact add_right_cancel (eq.trans (congrArg (gain + heat + ·) Finset.sum_comm))
+
+/-- The measured flux differs from injected heat by the signed residual
+and the receiver's directional weighting of the outgoing packets. -/
+theorem routed_flux (hd : 3 ≤ d) (k : Fin d → ℝ) (hk : IsNull k)
+    (stress : ∃! r : ℝ, ((H.c / H.ℓ) * H.pencil) • H.T - packetStress out u =
+      r • minkowskiMatrix d)
+    {wire : I → I → ℝ} {residual : I → ℝ} {a b : I} {gain heat : ℝ}
+    (h : Routes out wire residual a b gain heat) :
+    H.deltaQ k + (∑ i, residual i) + (∑ i, out i * (1 - (u i ⬝ᵥ k) ^ 2)) =
+      gain + heat := by
+  rw [(packet_stress_iff H out u hd).mpr stress k hk,← Routes.total out h]
+  simp only [mul_sub,mul_one,Finset.sum_sub_distrib]
+  ring
+
+#print axioms packet_stress_iff
+#print axioms routed_flux
+
+omit [SFinite ν] [MeasurableSpace B] [MeasurableSingletonClass B] in
+/-- Use local balances for the actual reversible attempt and the actual
+completion process. The geometric term alone equals the minimum heat
+when the network has zero net residual, all active packet weights are
+one and completion saturates the entropy bound. The stress match is a
+separate physical input. -/
+theorem routed_recovery (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
+    (t : ℕ) (read : Word P → C) (ready : M) (level : Z → ℝ)
+    (R : C → Equiv.Perm (((Word P × B) × Y) × Z × M))
+    (hd : 3 ≤ P.horDim) (k : Fin P.horDim → ℝ) (hk : IsNull k)
+    (direction : I → Fin P.horDim → ℝ) (wire : I → I → ℝ) (residual : I → ℝ) (a b : I)
+    (stress : ∃! r : ℝ,
+      ((P.horMeasurer.c / P.horMeasurer.ℓ) * P.horMeasurer.pencil) • P.horMeasurer.T -
+        packetStress out direction = r • minkowskiMatrix P.horDim) :
+    let bath := P.horMeasurer.bath
+    let words : ProbDist (Word P) := (repack P).pA
+    let record := pushDist read words
+    let start := pushDist (fun x : Word P × Y =>
+      (read x.1,G^[t] ((x.1,seed),x.2))) (words.prod (bathLaw ν))
+    let finish := record.prod ((ProbDist.pointMass ((0 : Word P),seed)).prod (bathLaw ν))
+    let q := ((start.prod (ProbDist.pointMass ready)).prod (gibbs bath level)).mapEquiv
+      (recoveryStep R)
+    let gain := stateEnergy (sndMarginal q) level - stateEnergy (gibbs bath level) level
+    ∀ proc : ThermodynamicProcess (Ω := (C × (Word P × B) × Y) × M) bath,
+      proc.initial = fstMarginal q → proc.final = finish.prod (ProbDist.pointMass ready) →
+      Routes out wire residual a b gain proc.heat →
+      let excess := proc.heat - bath.kT * (shannonEntropy proc.initial - shannonEntropy proc.final)
+      0 ≤ excess ∧
+        P.horMeasurer.temperature * P.horMeasurer.η * P.horMeasurer.deltaA k +
+          (∑ i, residual i) + (∑ i, out i * (1 - (direction i ⬝ᵥ k) ^ 2)) =
+        (repack P).stepRun.totalHeat - bath.kT * shannonEntropy record +
+          reservoirLoss bath level q + excess := by
+  intro bath words record start finish q gain proc init final routes excess
+  refine ⟨sub_nonneg.mpr (heat_ge_of_second_law proc),?_⟩
+  rw [← P.horBalanced k hk,routed_flux P.horMeasurer out direction hd k hk stress routes]
+  let floor := (repack P).stepRun.totalHeat - bath.kT * shannonEntropy record +
+    reservoirLoss bath level q
+  have same (Q : ℝ) : floor ≤ Q ↔ gain + bath.kT *
+      (shannonEntropy proc.initial - shannonEntropy proc.final) ≤ Q := by
+    rw [init,final]
+    exact (average_recovery ν P seed G t read ready level R Q).symm.trans
+      (finish_cost bath _ _ gain Q)
+  have eq := le_antisymm ((same _).mpr le_rfl) ((same _).mp le_rfl)
+  change gain + proc.heat = floor + excess
+  rw [eq]
+  unfold excess
+  ring
+
+#print axioms routed_recovery
+end BoundaryTransport
 end AverageRecovery
 end WeightedBath
 
