@@ -5,6 +5,7 @@ import Unification.NearThreshold
 import Unification.RegistrationHeat.MergingHorizon
 import Unification.RegistrationHeat.QuantumClausius
 import Unification.RegistrationHeat.Saturation
+import Unification.RegistrationHeat.TickAction
 import Unification.RegistrationHeat.QuantumBound
 import Unification.WriteResetCycle
 
@@ -3217,6 +3218,156 @@ private theorem shared_order [Nonempty P.MargA]
 
 end Sources
 
+section TurnLink
+
+open TickAction TimeFromReversibleWhole
+
+variable {X M : Type} [Fintype M]
+
+private def observe (f : X → M) : FiniteCut X M M := ⟨f, fun _ o => o⟩
+
+-- A surjective phase coordinate intertwining the two steps preserves
+-- the compatible memories and hence the overwrite clock.
+private theorem pull_count (step : Equiv.Perm X) (φ : X → Fin 4)
+    (onto : Function.Surjective φ) (turn : ∀ x, φ (step x) = Turn.whole.T (φ x))
+    (cut : FiniteCut (Fin 4) M M) (overwrite : ∀ m o, cut.u m o = o) (m : M) (t : ℕ) :
+    (cutCount ⟨step⟩ (observe (cut.obs ∘ φ)) m).count (t+1) =
+      (cutCount Turn.whole cut m).count (t+1) := by
+  let W : ForwardWhole X := ⟨step⟩
+  let L := observe (cut.obs ∘ φ)
+  have update : ∀ i o, L.u i o = o := fun _ _ => rfl
+  have same (o : M) : compatibleMem W L m 1 o = compatibleMem Turn.whole cut m 1 o := by
+    ext a
+    rw [mem_compatibleMem, mem_compatibleMem]
+    simp only [LightSubstrate.recordAtF_overwrite L update,
+      LightSubstrate.recordAtF_overwrite cut overwrite, Function.iterate_one,
+      Function.iterate_zero, id_eq]
+    constructor
+    · rintro ⟨x,h,g⟩
+      exact ⟨φ x,h, by rw [← turn]; exact g⟩
+    · rintro ⟨v,h,g⟩
+      obtain ⟨x,rfl⟩ := onto v
+      rw [← turn] at g
+      exact ⟨x,h,g⟩
+  have obs : realizedObs W L 1 = realizedObs Turn.whole cut 1 := by
+    ext a
+    constructor
+    · rintro ⟨x,rfl⟩
+      exact ⟨φ x, by simp only [Function.iterate_one, ← turn]; rfl⟩
+    · rintro ⟨v,rfl⟩
+      obtain ⟨x,rfl⟩ := onto v
+      exact ⟨x, by simp only [Function.iterate_one, ← turn]; rfl⟩
+  rw [overwrite_count_eq W step.surjective L update, overwrite_count_eq Turn.whole
+    Turn.whole_surjective cut overwrite]
+  simp only [stepMergedBits, stepMergedBitsAt, postUpdateMem, same, obs, update, overwrite]
+
+private def angle : Pair ≃ Fin 4 where
+  toFun p := if p.1 then (if p.2 then 0 else 1) else (if p.2 then 3 else 2)
+  invFun v := (decide (v.val < 2), decide (v.val = 0 ∨ v.val = 3))
+  left_inv := by decide
+  right_inv := by decide
+
+private def mirror : Equiv.Perm Pair where
+  toFun p := (p.1, !p.2)
+  invFun p := (p.1, !p.2)
+  left_inv := by decide
+  right_inv := by decide
+
+-- The two source partitions are half-turn observations in quadrature.
+-- Reversing the square only complements the second binary label.
+private theorem source_phase (P : SpinePremises)
+    [DecidableEq P.MargA] [DecidableEq P.MargB] [Nonempty P.MargA]
+    (read : P.MargA → P.MargA × P.MargB) (h : Decodes P read)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    (nl : 2 ≤ registrations (Prod.fst ∘ read))
+    (nr : 2 ≤ registrations (Prod.snd ∘ read))
+    (step : Equiv.Perm P.MargA) (ok : Shared P read step) :
+    ∃ φ : P.MargA ≃ Fin 4, (∀ x, φ (step x) = Turn.whole.T (φ x)) ∧
+      (∀ x y, Turn.half.obs (φ x) = Turn.half.obs (φ y) ↔ (read x).1 = (read y).1) ∧
+      (∀ x y, Turn.half.obs (φ (step x)) = Turn.half.obs (φ (step y)) ↔
+        (read x).2 = (read y).2) := by
+  obtain ⟨l,r⟩ := (shared_iff P read h ha hb nl nr).mp ⟨step,ok⟩
+  obtain ⟨e,hl,hr⟩ := corners P read h ha hb l r
+  have half : ∀ p : Pair, Turn.half.obs (angle p) = p.1 := by decide
+  rcases shared_order P read h ha hb step ok e hl hr with forward | backward
+  · refine ⟨e.trans angle, ?_, ?_, ?_⟩
+    · intro x
+      simp only [Equiv.trans_apply, forward]
+      exact (by decide : ∀ p, angle (quarter p) = Turn.whole.T (angle p)) _
+    · simp only [Equiv.trans_apply, half, hl, implies_true]
+    · intro x y
+      simp only [Equiv.trans_apply, half, forward]
+      exact hr x y
+  · refine ⟨(e.trans mirror).trans angle, ?_, ?_, ?_⟩
+    · intro x
+      simp only [Equiv.trans_apply, backward]
+      exact (by decide : ∀ p, angle (mirror (quarter.symm p)) =
+        Turn.whole.T (angle (mirror p))) _
+    · intro x y
+      simp only [Equiv.trans_apply, half]
+      exact hl x y
+    · intro x y
+      simp only [Equiv.trans_apply, half, backward]
+      change (!(e x).2) = (!(e y).2) ↔ _
+      simp [hr]
+
+-- One sample cannot predict the next. Two consecutive samples identify
+-- the whole phase, so the following sample is then determined.
+omit [Fintype M] in
+private theorem two_samples (step : Equiv.Perm X) (φ : X ≃ Fin 4)
+    (turn : ∀ x, φ (step x) = Turn.whole.T (φ x))
+    (f : X → M) (label : ∀ x y, Turn.half.obs (φ x) = Turn.half.obs (φ y) ↔ f x = f y) :
+    (¬ ∃ g : M → M, ∀ x, f (step x) = g (f x)) ∧
+      Function.Injective (fun x => (f x, f (step x))) := by
+  constructor
+  · rintro ⟨g, law⟩
+    have same : f (φ.symm 0) = f (φ.symm 1) := by
+      rw [← label, φ.apply_symm_apply, φ.apply_symm_apply]
+      decide
+    have eq := (label (step (φ.symm 0)) (step (φ.symm 1))).mpr (by rw [law, law, same])
+    rw [turn, turn, φ.apply_symm_apply, φ.apply_symm_apply] at eq
+    exact (by decide : Turn.half.obs (Turn.whole.T 0) ≠ Turn.half.obs (Turn.whole.T 1)) eq
+  · intro x y eq
+    have a := (label x y).mpr (congrArg Prod.fst eq)
+    have b := (label (step x) (step y)).mpr (congrArg Prod.snd eq)
+    rw [turn, turn] at b
+    exact φ.injective ((by decide : ∀ i j, Turn.half.obs i = Turn.half.obs j →
+      Turn.half.obs (Turn.whole.T i) = Turn.half.obs (Turn.whole.T j) → i = j) _ _ a b)
+
+private theorem phase_counts (step : Equiv.Perm X) (φ : X ≃ Fin 4)
+    (turn : ∀ x, φ (step x) = Turn.whole.T (φ x)) (t : ℕ) :
+    let W : ForwardWhole X := ⟨step⟩
+    (cutCount W (observe φ) 0).count (t+1) = 0 ∧
+    (cutCount W (observe (Turn.half.obs ∘ φ)) false).count (t+1) = t ∧
+    (cutCount W (observe (Turn.half.obs ∘ φ ∘ step)) false).count (t+1) = t := by
+  have full := pull_count step φ φ.surjective turn Turn.exact (fun _ _ => rfl) 0 t
+  rw [Turn.exact_count] at full
+  have l := pull_count step φ φ.surjective turn Turn.half (fun _ _ => rfl) false t
+  have r := pull_count step (φ ∘ step) (φ.surjective.comp step.surjective)
+    (fun x => turn (step x)) Turn.half (fun _ _ => rfl) false t
+  rw [Turn.half_count] at l r
+  exact ⟨full,l,r⟩
+
+private theorem shared_observations (P : SpinePremises)
+    [DecidableEq P.MargA] [DecidableEq P.MargB] [Nonempty P.MargA]
+    (read : P.MargA → P.MargA × P.MargB) (h : Decodes P read)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    (nl : 2 ≤ registrations (Prod.fst ∘ read))
+    (nr : 2 ≤ registrations (Prod.snd ∘ read))
+    (step : Equiv.Perm P.MargA) (ok : Shared P read step) :
+    (¬ ∃ g : P.MargA → P.MargA, ∀ x, (read (step x)).1 = g (read x).1) ∧
+    (¬ ∃ g : P.MargB → P.MargB, ∀ x, (read (step x)).2 = g (read x).2) ∧
+    Function.Injective (fun x => ((read x).1, (read (step x)).1)) ∧
+    Function.Injective (fun x => ((read x).2, (read (step x)).2)) := by
+  obtain ⟨φ,turn,l,r⟩ := source_phase P read h ha hb nl nr step ok
+  have a := two_samples step φ turn (Prod.fst ∘ read) l
+  have b := two_samples step (step.trans φ) (fun x => turn (step x)) (Prod.snd ∘ read) r
+  exact ⟨a.1,b.1,a.2,b.2⟩
+
+end TurnLink
+
 end Reuse
 
 #print axioms fixed
@@ -3334,6 +3485,11 @@ end Reuse
 #print axioms shared_iff
 #print axioms only_turn
 #print axioms shared_order
+#print axioms pull_count
+#print axioms source_phase
+#print axioms two_samples
+#print axioms phase_counts
+#print axioms shared_observations
 
 end
 end SpineCutBudget
