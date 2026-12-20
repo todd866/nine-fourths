@@ -4731,6 +4731,150 @@ theorem heat_area_iff [Nonempty β] {a b : β} (ne : a ≠ b)
 
 end ThermalSelection
 
+
+namespace Program
+
+section
+omit [Nonempty β] [Fintype β] [DecidableEq β] [Fintype M] [DecidableEq M]
+
+/-- A representation respects composition and identity on the entire memory,
+and intertwines the action on every encoded state. -/
+def Represents (q : β × β → M) : Prop :=
+  ∃ act : Equiv.Perm (β × β) →* Equiv.Perm M, Function.Injective act ∧
+    ∀ p x, act p (q x) = q (p x)
+
+def Tracks (q : β × β → M) : Prop :=
+  ∃ update : M → M, ∀ x, update (q x) = q x.swap
+
+theorem faithful {q : β × β → M} (h : Function.Injective q) : Represents q := by
+  classical
+  let e := Equiv.ofInjective q h
+  refine ⟨Equiv.Perm.extendDomainHom e,Equiv.Perm.extendDomainHom_injective e,?_⟩
+  intro p x
+  exact Equiv.Perm.extendDomain_apply_image p e x
+
+theorem tracks {q : β × β → M} (h : Represents q) : Tracks q := by
+  obtain ⟨act,_,comm⟩ := h
+  exact ⟨act (Equiv.prodComm β β),comm _⟩
+
+theorem decode {q : β × β → M} (read : M → β) (visible : ∀ x, read (q x) = x.2)
+    (h : Tracks q) : Function.Injective q := by
+  obtain ⟨u,hu⟩ := h
+  have left (x : β × β) : read (u (q x)) = x.1 := by rw [hu,visible]; rfl
+  intro x y eq
+  exact Prod.ext (by rw [← left x,eq,left]) (by rw [← visible x,eq,visible])
+
+theorem tracks_iff {q : β × β → M} (read : M → β) (visible : ∀ x, read (q x) = x.2) :
+    Tracks q ↔ Represents q := ⟨fun h => faithful (decode read visible h),tracks⟩
+
+/-- Two histories meet at the same observed value and separate under the same swap. -/
+theorem fork {a b : β} (ne : a ≠ b) (c : β) :
+    (a,c).2 = (b,c).2 ∧ (a,c).swap.2 ≠ (b,c).swap.2 ∧
+      ¬ Tracks (Prod.snd : β × β → β) := by
+  refine ⟨rfl,ne,?_⟩
+  intro h
+  exact ne (congrArg Prod.fst (decode id (fun _ => rfl) h
+    (show (a,c).2 = (b,c).2 from rfl)))
+
+#print axioms faithful
+#print axioms tracks
+#print axioms decode
+#print axioms tracks_iff
+#print axioms fork
+
+
+/-- Direction of deterministic postprocessing, with the same underlying histories. -/
+def Factors {X Y Z : Type*} (q : X → Y) (r : X → Z) := ∃ f : Y → Z, ∀ x, f (q x) = r x
+
+theorem compose {X Y Z W : Type*} {q : X → Y} {r : X → Z} {s : X → W}
+    (h : Factors q r) (k : Factors r s) : Factors q s := by
+  obtain ⟨f,hf⟩ := h
+  obtain ⟨g,hg⟩ := k
+  exact ⟨g ∘ f,fun x => by rw [Function.comp_apply,hf,hg]⟩
+
+/-- After discarding the earlier reading no deterministic continuation of
+the retained value alone can recover a memory that tracks the exchange. -/
+theorem strict_loss {q : β × β → M} (read : M → β) (visible : ∀ x, read (q x) = x.2)
+    (h : Tracks q) {a b : β} (ne : a ≠ b) {Z : Type*} {r : β × β → Z}
+    (post : Factors Prod.snd r) : Factors q r ∧ ¬ Factors r q := by
+  refine ⟨compose ⟨read,visible⟩ post,?_⟩
+  intro back
+  obtain ⟨f,hf⟩ := compose post back
+  have eq : q (a,a) = q (b,a) := (hf (a,a)).symm.trans (hf (b,a))
+  exact ne (congrArg Prod.fst (decode read visible h eq))
+
+def cells (init : β) (x : β × β) :=
+  cutMemAt (write 2 2) 2 (fun _ => init) (word alternate 2 x)
+
+theorem contents (init : β) (x : β × β) :
+    cells init x 0 = x.1 ∧ cells init x 1 = x.2 := by
+  constructor <;> rfl
+
+theorem cells_program (init : β) : Represents (cells init) := by
+  apply faithful
+  intro x y eq
+  apply Prod.ext
+  · exact congrFun eq 0
+  · exact congrFun eq 1
+
+#print axioms compose
+#print axioms strict_loss
+#print axioms contents
+#print axioms cells_program
+
+end
+
+omit [Nonempty β]
+
+open ThermalSelection
+
+theorem rolling_swap (herm : H.IsHermitian) {α g t : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi) (n : ℕ) :
+    ((rolling (experiment ν herm t) B blank).toHistory.proc (n+1)).heat =
+      B.kT * shannonEntropy ν := by
+  let phase := fun _ : β × β => (1 : ℂ)
+  have one : ∀ i, ‖phase i‖ = 1 := fun _ => norm_one
+  have eq (m : ℕ) : (experiment ν herm t).seqDist m = (alternating ν phase one).seqDist m :=
+    (phase_blind ν herm (phase_unit (α+g) t) (exchange_flow herm form hit) m).trans
+      (same_law ν phase one m)
+  have cost := rolling_cost B blank ν phase one n
+  simp only [QuantumCutRecord.toHistory,rolling,tightProcess,
+    QuantumHistory.recJoint,QuantumHistory.recLaw,eq] at cost ⊢
+  exact cost
+
+#print axioms rolling_swap
+
+
+/-- At resonance the thermal threshold coincides with the least capacity for
+a readable representation. This is existential on both sides. -/
+theorem feasible_iff_program [Nonempty β] (herm : H.IsHermitian) {α g t : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi)
+    {a b : β} (ne : a ≠ b) (slots : ℕ) :
+    Feasible B (experiment ProbDist.uniform herm t) slots ↔
+      ∃ (q : β × β → Fin slots) (read : Fin slots → β),
+        (∀ x, read (q x) = x.2) ∧ Represents q := by
+  have mix : unitaryExp herm t (a,b) (b,a) ≠ 0 := by
+    rw [exchange_flow herm form hit]
+    simp [flipOp,phaseAt,Complex.exp_ne_zero]
+  rw [feasible_iff B herm t form ne mix slots]
+  constructor
+  · rintro ⟨_,size⟩
+    have le : Fintype.card (β × β) ≤ Fintype.card (Fin slots) := by
+      simpa [sq] using size
+    obtain ⟨q⟩ := Function.Embedding.nonempty_of_card_le le
+    refine ⟨q,Prod.snd ∘ Function.invFun q,?_,faithful q.injective⟩
+    intro x
+    rw [Function.comp_apply,Function.leftInverse_invFun q.injective x]
+  · rintro ⟨q,read,visible,act⟩
+    have le := Fintype.card_le_of_injective q (decode read visible (tracks act))
+    exact ⟨hit,by simpa [sq] using le⟩
+
+#print axioms feasible_iff_program
+
+end Program
+
 end Exchange
 
 end Hidden
