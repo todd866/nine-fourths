@@ -4646,6 +4646,217 @@ theorem pad_mean_real :
 #print axioms merge_funded
 #print axioms pad_mean_real
 
+section PhysicalMerge
+open Unification.WriteFluctuation
+
+variable {J D : ℕ}
+
+/-- The register holds elapsed pairs capped at the current cutoff,
+and a flag which is true for an on-time trigger. -/
+abbrev ClockCell (J D : ℕ) := Fin (J+1) × Bool × Recycling.Bath 1 D
+
+def stamp {j : ℕ} (h : j ≤ J) (t : ℕ) (b : Recycling.Bath 1 D) : ClockCell J D :=
+  (⟨min t j, Nat.lt_succ_of_le ((min_le_right t j).trans h)⟩,decide (t ≤ j),b)
+
+def units (z : ClockCell J D) := z.1.val + z.2.2.1.val
+
+def locate (j : Fin J) (s : Recycling.State 1 1 D) : ClockCell J D :=
+  (if s.2.1 0 then j.succ else j.castSucc,s.1 0,s.2.2)
+
+theorem locate_inj (j : Fin J) : Function.Injective (locate (D := D) j) := by
+  intro a b eq
+  have x := congrArg (fun z => z.2.1) eq
+  have y := congrArg (fun z => z.1.val) eq
+  refine Prod.ext ?_ (Prod.ext ?_ (congrArg (fun z => z.2.2) eq))
+  · funext i
+    fin_cases i
+    exact x
+  · funext i
+    fin_cases i
+    change a.2.1 0 = b.2.1 0
+    by_cases ha : a.2.1 0 <;> by_cases hb : b.2.1 0 <;>
+      simp [locate,ha,hb] at y ⊢
+
+open scoped Classical in
+def lowerGate (j : Fin J) (D : ℕ) : Equiv.Perm (ClockCell J D) :=
+  (Recycling.recycle (w := 1) (p := 1) (L := D) one_pos).extendDomain
+    (Equiv.ofInjective _ (locate_inj j))
+
+theorem lower_locate (j : Fin J) (s : Recycling.State 1 1 D) :
+    lowerGate j D (locate j s) = locate j (Recycling.recycle one_pos s) := by
+  classical
+  exact Equiv.Perm.extendDomain_apply_image (Recycling.recycle one_pos)
+    (Equiv.ofInjective _ (locate_inj j)) s
+
+theorem lower_conserve (j : Fin J) (z : ClockCell J D) :
+    units (lowerGate j D z) = units z := by
+  classical
+  by_cases h : z ∈ Set.range (locate j)
+  · obtain ⟨s,rfl⟩ := h
+    rw [lower_locate]
+    by_cases hx : s ∈ Set.range (Recycling.pair 1)
+    · obtain ⟨⟨⟨i,u,v⟩,b⟩,rfl⟩ := hx
+      rw [Recycling.recycle_pair]
+      cases b <;> simp [units,locate,Recycling.pair,Recycling.flipSide] <;> omega
+    · rw [Recycling.recycle_else one_pos s hx]
+  · have fixed : lowerGate j D z = z :=
+      Equiv.Perm.extendDomain_apply_not_subtype (Recycling.recycle one_pos)
+        (Equiv.ofInjective _ (locate_inj j)) h
+    rw [fixed]
+
+theorem early_fixed (j : Fin J) (t : ℕ) (b : Recycling.Bath 1 D) (early : t ≤ j.val) :
+    lowerGate j D (stamp j.isLt t b) = stamp j.isLt t b := by
+  classical
+  by_cases h : stamp j.isLt t b ∈ Set.range (locate j)
+  · obtain ⟨s,eq⟩ := h
+    have out := congrArg (fun z => z.2.1) eq
+    have idx := congrArg (fun z => z.1.val) eq
+    rw [← eq,lower_locate,Recycling.recycle_else]
+    rintro ⟨⟨⟨i,u,v⟩,a⟩,rfl⟩
+    cases a <;> simp [locate,stamp,Recycling.pair,Nat.le_succ_of_le early] at idx out; omega
+  · exact Equiv.Perm.extendDomain_apply_not_subtype (Recycling.recycle one_pos)
+      (Equiv.ofInjective _ (locate_inj j)) h
+
+theorem lower_step (j : Fin J) (t : ℕ) (b : Recycling.Bath 1 D)
+    (room : b.1.val + (min t (j.val+1) - min t j.val) ≤ D) :
+    ∃ c, lowerGate j D (stamp j.isLt t b) = stamp j.isLt.le t c := by
+  by_cases ht : t ≤ j.val
+  · refine ⟨b,?_⟩
+    rw [early_fixed j t b ht]
+    simp [stamp,ht,Nat.le_succ_of_le ht]
+  · have late : j.val + 1 ≤ t := by omega
+    let x : Tape 1 := fun _ => decide (t ≤ j.val+1)
+    have h : b.1.val < D := by omega
+    have eq : stamp j.isLt t b = locate j (Recycling.start 1 x b) := by
+      simp [stamp,locate,Recycling.start,x,min_eq_right late,Fin.succ]
+    rw [eq,lower_locate]
+    obtain ⟨a,c,_⟩ := Recycling.succeeds (p := 1) one_pos x b h
+    refine ⟨(Recycling.recycle one_pos (Recycling.start 1 x b)).2.2,?_⟩
+    simp [stamp,locate,a,c,ht,min_eq_right (by omega : j.val ≤ t),Fin.castSucc]
+    rfl
+
+theorem lower_many {j : ℕ} (hj : j ≤ J) (hk : k ≤ j) (D : ℕ) :
+    ∃ U : Equiv.Perm (ClockCell J D), (∀ z, units (U z) = units z) ∧
+      ∀ t (b : Recycling.Bath 1 D), b.1.val + (min t j - min t k) ≤ D →
+        ∃ c, U (stamp hj t b) = stamp (hk.trans hj) t c := by
+  induction j,hk using Nat.le_induction with
+  | base => exact ⟨Equiv.refl _,fun _ => rfl,fun _ b _ => ⟨b,rfl⟩⟩
+  | succ j hk ih =>
+    let i : Fin J := ⟨j,hj⟩
+    obtain ⟨V,cons,ok⟩ := ih (Nat.le_of_succ_le hj)
+    refine ⟨(lowerGate i D).trans V,fun z => (cons _).trans (lower_conserve i z),?_⟩
+    intro t b room
+    obtain ⟨c,step⟩ := lower_step i t b (by dsimp [i]; omega)
+    have bal := lower_conserve i (stamp hj t b)
+    rw [step] at bal
+    simp only [units,stamp,i] at bal
+    obtain ⟨a,done⟩ := ok t c (by omega)
+    exact ⟨a,(congrArg V step).trans done⟩
+
+theorem merge_path (hk : k ≤ J) (D : ℕ) :
+    ∃ U : Equiv.Perm (ClockCell J D), (∀ z, units (U z) = units z) ∧
+      ∀ t (b : Recycling.Bath 1 D),
+        (∃ c, U (stamp le_rfl t b) = stamp hk t c) ↔
+          b.1.val + (min t J - min t k) ≤ D := by
+  obtain ⟨U,law,ok⟩ := lower_many k (le_refl J) hk D
+  refine ⟨U,law,fun t b => ⟨?_,ok t b⟩⟩
+  rintro ⟨c,eq⟩
+  have bal := law (stamp le_rfl t b)
+  rw [eq] at bal
+  simp only [units,stamp] at bal
+  omega
+
+theorem merge_probability (hk : k ≤ J) (U : Equiv.Perm (ClockCell J D))
+    (ok : ∀ t (b : Recycling.Bath 1 D),
+      (∃ c, U (stamp le_rfl t b) = stamp hk t c) ↔
+        b.1.val + (min t J - min t k) ≤ D) (t : ℕ) :
+    (∑ b : Recycling.Bath 1 D,
+      if (U (stamp le_rfl t b)).1 = (stamp hk t b).1 ∧
+        (U (stamp le_rfl t b)).2.1 = (stamp hk t b).2.1 then
+        (gibbs center.bath Recycling.level).prob b else 0) =
+      ((D+1-(min t J - min t k) : ℕ) : ℝ) / (D+1 : ℕ) := by
+  let xs : List (Tape 1) := List.replicate (min t J - min t k) (fun _ => false)
+  have size : xs.length = min t J - min t k := by simp [xs]
+  have target := Recycling.survival (p := 1) one_pos xs D
+  rw [size] at target
+  refine Eq.trans (Finset.sum_congr rfl fun b _ => ?_) target
+  have eq : ((U (stamp le_rfl t b)).1 = (stamp hk t b).1 ∧
+      (U (stamp le_rfl t b)).2.1 = (stamp hk t b).2.1) ↔
+      ∃ c, U (stamp le_rfl t b) = stamp hk t c := by
+    constructor
+    · rintro ⟨a,d⟩
+      refine ⟨(U (stamp le_rfl t b)).2.2,?_⟩
+      exact Prod.ext a (Prod.ext d rfl)
+    · rintro ⟨c,e⟩
+      rw [e]
+      exact ⟨rfl,rfl⟩
+  simp only [eq,ok,Recycling.reuse_iff,size]
+
+
+theorem stamp_record {j : ℕ} (hj : j ≤ J) (b : Recycling.Bath 1 D)
+    (w v : Word P) (t s : ℕ) :
+    (w,stamp hj t b) = (v,stamp hj s b) ↔
+      recordAt P bits j w t = recordAt P bits j v s := by
+  rw [record_eq]
+  simp only [stamp,Prod.mk.injEq,Fin.mk.injEq,decide_eq_decide, and_true]
+  exact and_congr_right fun _ => by omega
+
+theorem thermal_merge (hk : k ≤ J) (D : ℕ) :
+    let R := fun b : Recycling.Bath 1 D => reserveAt P.pc P.M_bh b.1.val
+    let g := gibbs (hawkingBath P.pc P.M_bh P.hM_bh) (tapeHeat P.pc P.M_bh R)
+    ∃ U : Equiv.Perm (ClockCell J D), (∀ z, units (U z) = units z) ∧
+      ∀ t, (∑ b : Recycling.Bath 1 D,
+        if (U (stamp le_rfl t b)).1 = (stamp hk t b).1 ∧
+          (U (stamp le_rfl t b)).2.1 = (stamp hk t b).2.1 then g.prob b else 0) =
+        ((D+1-(min t J - min t k) : ℕ) : ℝ) / (D+1 : ℕ) := by
+  intro R g
+  obtain ⟨U,law,ok⟩ := merge_path k hk D
+  refine ⟨U,law,fun t => ?_⟩
+  unfold g
+  simp_rw [tape_gibbs P.pc P.hM_bh R (tape_conserve P.pc P.M_bh)]
+  exact merge_probability k hk U ok t
+
+#print axioms stamp_record
+#print axioms thermal_merge
+
+
+/-- The gate acts on the timing code and sink alone. Its energy
+uses the matched price per stored bit. The word is a spectator. -/
+theorem word_merge (hk : k ≤ J) (D : ℕ) :
+    ∃ V : Equiv.Perm (Word P × ClockCell J D),
+      (∀ z, (V z).1 = z.1 ∧ units (V z).2 = units z.2) ∧
+      ∀ w t (b : Recycling.Bath 1 D),
+        (∃ c, V (w,stamp le_rfl t b) = (w,stamp hk t c) ∧
+          price P.horMeasurer * c.1.val - price P.horMeasurer * b.1.val =
+            price P.horMeasurer * ((recordAt P bits J w t).1.val : ℝ) -
+            price P.horMeasurer * ((recordAt P bits k w t).1.val : ℝ)) ↔
+          b.1.val + (min t J - min t k) ≤ D := by
+  obtain ⟨U,law,ok⟩ := merge_path k hk D
+  refine ⟨(Equiv.refl _).prodCongr U,fun z => ⟨rfl,law z.2⟩,?_⟩
+  intro w t b
+  constructor
+  · rintro ⟨c,eq,_⟩
+    exact (ok t b).mp ⟨c,congrArg Prod.snd eq⟩
+  · intro room
+    obtain ⟨c,eq⟩ := (ok t b).mpr room
+    refine ⟨c,congrArg (fun a => (w,a)) eq,?_⟩
+    have bal := law (stamp le_rfl t b)
+    rw [eq] at bal
+    simp only [units,stamp] at bal
+    have e : ((min t k : ℕ) : ℝ) + c.1.val = ((min t J : ℕ) : ℝ) + b.1.val := by
+      exact_mod_cast bal
+    rw [record_depth,record_depth]
+    simp only [Nat.cast_add]
+    linear_combination price P.horMeasurer * e
+
+#print axioms lower_conserve
+#print axioms lower_step
+#print axioms merge_path
+#print axioms merge_probability
+#print axioms word_merge
+
+end PhysicalMerge
+
 end Timing
 
 end Overflow
