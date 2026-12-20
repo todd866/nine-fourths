@@ -8178,6 +8178,120 @@ theorem exact_split (c : Control) {p n : ℕ} (lt : n < p) :
 #print axioms receiver_balance
 #print axioms tap_reading
 #print axioms exact_split
+/-- Select whole resets locally, without consulting the pulse index or
+the length of the train. Only calibrated full pulses and silence occur. -/
+def readCount (z : Ports) := ⌊pickup (fun i => (z i).1) nullVec4 / price center⌋₊
+
+def selectBatch (r : ℕ) (z : Ports) : Control :=
+  ⟨min r (min (readCount z) slots), (batch_fits _).mpr
+    ((min_le_right _ _).trans (min_le_right _ _))⟩
+
+def serve (r : ℕ) (z : Ports) : ℕ × Ports :=
+  let c := selectBatch r z
+  (r - c.val,(receiver (c,z)).2)
+
+/-- The first output carries the batch count at the known bit price.
+Both outputs must still be available to invert the reflection. -/
+def undoServe (y : ℕ × Ports) : ℕ × Ports :=
+  let c := selectBatch (readCount y.2) y.2
+  (y.1 + c.val,(receiver.symm (c,y.2)).2)
+
+theorem silent {p n : ℕ} (h : p ≤ n) : tap p n = 0 := by
+  funext i
+  unfold tap
+  rw [Scattering.next_stream]
+  simp [scatteringMap,relay,ports,loop_sample,sample,not_lt.mpr h]
+
+theorem selected (r p n : ℕ) :
+    (selectBatch r (tap p n)).val = if n < p then min r slots else 0 := by
+  by_cases lt : n < p
+  · simp [selectBatch,readCount,tap_reading lt,lt,slots]
+  · simp [selectBatch,readCount,silent (le_of_not_gt lt),pickup,lt]
+
+theorem service_heat (r p n : ℕ) :
+    pickup (fun i => ((serve r (tap p n)).2 i).1) nullVec4 =
+      (cycleRun center.bath (selectBatch r (tap p n)).val).totalHeat := by
+  by_cases lt : n < p
+  · exact (exact_split _ lt).1
+  · rw [selected,ite_eq_right lt,cycle_price center,silent (le_of_not_gt lt)]
+    simp [serve,receiver,splitBatch,reflectPorts,pickup]
+
+theorem service_inverse (r p n : ℕ) : undoServe (serve r (tap p n)) = (r,tap p n) := by
+  let c := selectBatch r (tap p n)
+  let y := serve r (tap p n)
+  have read : readCount y.2 = c.val := by
+    unfold readCount y
+    rw [service_heat,cycle_price center,mul_comm,mul_div_cancel_right₀ _ (price_pos center).ne',
+      Nat.floor_natCast]
+  have dec : selectBatch (readCount y.2) y.2 = c := by
+    apply Subtype.ext
+    have le := (batch_fits _).mp c.property
+    simp [selectBatch,read,min_eq_left le]
+  change undoServe y = _
+  unfold undoServe
+  rw [dec]
+  refine Prod.ext (Nat.sub_add_cancel (show c.val ≤ r from min_le_left _ _)) ?_
+  have inv := congrArg Prod.snd (receiver.symm_apply_apply (c,tap p n))
+  exact inv
+
+def pending (count p : ℕ) : ℕ → ℕ
+  | 0 => count
+  | n+1 => (serve (pending count p n) (tap p n)).1
+
+theorem pending_eq (count p n : ℕ) :
+    pending count p n = count - min n p * slots := by
+  induction n with
+  | zero => simp [pending]
+  | succ n ih =>
+    rw [pending,serve]
+    simp only [selected,ih]
+    by_cases h : n < p
+    · rw [ite_eq_left h,min_eq_left h.le,show min (n+1) p = n+1 from min_eq_left h,Nat.succ_mul]
+      omega
+    · rw [ite_eq_right h,min_eq_right (by omega : p ≤ n),min_eq_right (by omega : p ≤ n+1),
+        Nat.sub_zero]
+
+theorem completion (count p n : ℕ) :
+    pending count p n = 0 ↔ Schedule count (min n p) := by
+  rw [pending_eq,schedule_iff,Nat.sub_eq_zero_iff_le]
+
+#print axioms selected
+#print axioms service_heat
+#print axioms service_inverse
+#print axioms pending_eq
+#print axioms completion
+
+/-- The measured first output up to any stopping point accounts for
+exactly the operations completed, including after the train ends. -/
+theorem prefix_cost (count p n : ℕ) :
+    (∑ j ∈ Finset.range n, pickup
+      (fun i => ((serve (pending count p j) (tap p j)).2 i).1) nullVec4) =
+      (cycleRun center.bath (count - pending count p n)).totalHeat := by
+  induction n with
+  | zero => simp [pending,cycle_price center]
+  | succ n ih =>
+    rw [Finset.sum_range_succ,ih,service_heat]
+    simp only [cycle_price center,← mul_add,← Nat.cast_add]
+    have le : pending count p n ≤ count := by rw [pending_eq]; omega
+    have cap : (selectBatch (pending count p n) (tap p n)).val ≤ pending count p n :=
+      min_le_left _ _
+    have eq : count - pending count p (n+1) = count - pending count p n +
+        (selectBatch (pending count p n) (tap p n)).val := by
+      simp only [pending,serve]
+      omega
+    rw [eq]
+
+theorem original_completion :
+    pending mM 333334 333334 = 0 ∧
+    (∑ j ∈ Finset.range 333334, pickup
+      (fun i => ((serve (pending mM 333334 j) (tap 333334 j)).2 i).1) nullVec4) =
+      (cycleRun center.bath mM).totalHeat := by
+  have done := (completion mM 333334 333334).mpr (by rw [min_self]; exact original_schedule)
+  exact ⟨done,by rw [prefix_cost,done,Nat.sub_zero]⟩
+
+#print axioms prefix_cost
+#print axioms original_completion
+
 
 /-- Allocate the entire schedule from measured samples. The second
 output accounts for all unused energy at the central generator. -/
