@@ -586,5 +586,225 @@ theorem geometric_limit {η c : ℝ} (he : 0 < η) (hc : 0 < c)
 
 end Sampling
 
+namespace Outcomes
+
+open Filter Topology Landauer MeasurementAsErasure Sampling
+
+variable {q : ℝ} (hq : 0 < q)
+
+theorem split (x : ℝ) :
+    shannonEntropy (outcome hq x) = shannonEntropy (Bank.bit hq) + gain hq x := by
+  rw [gain_eq,Bank.bit_entropy,binary,born,excited]
+  ring
+
+theorem baseline : 0 < shannonEntropy (Bank.bit hq) := by
+  rw [Bank.bit_entropy]
+  exact Real.binEntropy_pos (by positivity) ((div_lt_one (by positivity)).mpr (by linarith))
+
+variable {M : Type*} [Fintype M] [DecidableEq M] {B : ThermalBath}
+
+/-- With no side information in memory, recording the thermal output
+incurs the full input entropy in addition to the quantum increase. -/
+theorem fresh (H : CorrRecordHistory B M (Fin 2)) (x : ℕ → ℝ)
+    (ind : ∀ j, H.joint j = (H.record j).prod (outcome hq (x j))) (N : ℕ) :
+    H.condInfo 0 N = N * shannonEntropy (Bank.bit hq) +
+      ∑ j ∈ Finset.range N, gain hq (x j) := by
+  simp only [CorrRecordHistory.condInfo,Nat.Ico_zero_eq_range,ind,condEntropy_prod,
+    split,Finset.sum_add_distrib,Finset.sum_const,Finset.card_range,nsmul_eq_mul]
+
+theorem fresh_heat (H : CorrRecordHistory B M (Fin 2)) (x : ℕ → ℝ)
+    (ind : ∀ j, H.joint j = (H.record j).prod (outcome hq (x j))) (N : ℕ) :
+    B.kT * (N * shannonEntropy (Bank.bit hq) + (∑ j ∈ Finset.range N, gain hq (x j)) -
+      Real.log (Fintype.card M : ℝ)) ≤ H.heat 0 N := by
+  rw [← fresh hq H x ind]
+  exact H.heat_ge_sub_capacity (Nat.zero_le _)
+
+theorem diverges (H : CorrRecordHistory B M (Fin 2)) (x : ℕ → ℝ)
+    (ind : ∀ j, H.joint j = (H.record j).prod (outcome hq (x j))) :
+    Tendsto (fun N => H.heat 0 N) atTop atTop := by
+  apply tendsto_atTop_mono _ ((tendsto_atTop_add_const_right _
+    (-Real.log (Fintype.card M : ℝ))
+    (tendsto_natCast_atTop_atTop.atTop_mul_const (baseline hq))).const_mul_atTop B.kT_pos)
+  intro N
+  refine le_trans ?_ (fresh_heat hq H x ind N)
+  rw [← sub_eq_add_neg]
+  apply mul_le_mul_of_nonneg_left _ B.kT_pos.le
+  exact sub_le_sub (le_add_of_nonneg_right
+    (Finset.sum_nonneg fun j _ => sub_nonneg.mpr ((trial hq (x j)).entropy_succ_ge 0))) le_rfl
+
+/-- A classical input tag is retained. The rotation flips the
+energy label with probability sin² x. -/
+def noise (x : ℝ) : ProbDist (Fin 2) where
+  prob b := if b = 0 then Real.cos x ^ 2 else Real.sin x ^ 2
+  nonneg b := by split <;> exact sq_nonneg _
+  sum_eq_one := by simp [Fin.sum_univ_two]
+
+def combine (z : Fin 2 × Fin 2) := (z.1,z.1 + z.2)
+
+def tagged (x : ℝ) := pushDist combine ((Bank.bit hq).prod (noise x))
+
+theorem input (x : ℝ) : fstDist (tagged hq x) = Bank.bit hq := by
+  rw [fstDist,tagged,pushDist_pushDist]
+  exact fstDist_prod _ _
+
+theorem price (x : ℝ) : condEntropy (tagged hq x) = Real.binEntropy (Real.sin x ^ 2) := by
+  have inj : Function.Injective combine := by
+    rintro ⟨a,b⟩ ⟨c,d⟩ e
+    simp [combine] at e
+    obtain ⟨rfl,e⟩ := e
+    simp_all
+  have e := shannonEntropy_eq_add_condEntropy (tagged hq x)
+  rw [input,tagged,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,shannonEntropy_prod] at e
+  rw [tagged,← add_left_cancel e,binary]
+  simp [noise]
+
+theorem output (x : ℝ) : sndDist (tagged hq x) = outcome hq x := by
+  have b : (sndDist (tagged hq x)).prob 1 = (outcome hq x).prob 1 := by
+    rw [born,sndDist,tagged,pushDist_pushDist,pushDist_prob,Finset.sum_filter,
+      Fintype.sum_prod_type]
+    simp [Fin.sum_univ_two,combine,ProbDist.prod,noise,Bank.bit,sectorLaw,partition,
+      weight,after,excited]
+    field_simp
+    linear_combination q * (Real.sin_sq_add_cos_sq x)
+  ext i
+  fin_cases i
+  · have a := (sndDist (tagged hq x)).sum_eq_one
+    have e := (outcome hq x).sum_eq_one
+    rw [Fin.sum_univ_two] at a e
+    change (sndDist (tagged hq x)).prob 0 = (outcome hq x).prob 0
+    linarith
+  · exact b
+
+/-- The gap is exactly the remaining uncertainty about the input
+given the output. -/
+theorem gap (x : ℝ) :
+    condEntropy (tagged hq x) = gain hq x + condEntropy (pushDist Prod.swap (tagged hq x)) := by
+  have e := shannonEntropy_eq_add_condEntropy (pushDist Prod.swap (tagged hq x))
+  have inj : Function.Injective (Prod.swap : Fin 2 × Fin 2 → Fin 2 × Fin 2) :=
+    (Equiv.prodComm _ _).injective
+  rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,
+    fstDist,pushDist_pushDist] at e
+  change _ = shannonEntropy (sndDist (tagged hq x)) + _ at e
+  rw [shannonEntropy_eq_add_condEntropy,input,output,split] at e
+  linarith
+
+theorem entropy_upper {p : ℝ} (hp : 0 ≤ p) (le : p ≤ 1) :
+    Real.binEntropy p ≤ 5 * p ^ (3/4 : ℝ) := by
+  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+  have e := Real.negMulLog_le_one_sub_self (sub_nonneg.mpr le)
+  rw [sub_sub_cancel] at e
+  rcases hp.eq_or_lt with rfl|pos
+  · norm_num
+  have f : p ≤ p ^ (3/4 : ℝ) := by
+    simpa using Real.rpow_le_rpow_of_exponent_ge pos le
+      (by norm_num : (3/4 : ℝ) ≤ 1)
+  have u := Real.neg_rpow_div_le_log hp (by norm_num : (0:ℝ) < 1/4)
+  have a : p ^ (3/4 : ℝ) = p * p ^ (-(1/4 : ℝ)) := by
+    rw [show (3/4 : ℝ) = 1 + -(1/4 : ℝ) by norm_num,Real.rpow_add pos,Real.rpow_one]
+  rw [Real.negMulLog_def] at e ⊢
+  linarith [mul_le_mul_of_nonneg_left u hp]
+
+theorem price_bound (x : ℝ) : condEntropy (tagged hq x) ≤ 5 * |x| ^ (3/2 : ℝ) := by
+  rw [price]
+  have h : Real.sin x ^ 2 ≤ 1 := by
+    nlinarith [Real.sin_sq_add_cos_sq x,sq_nonneg (Real.cos x)]
+  apply (entropy_upper (sq_nonneg _) h).trans
+  apply mul_le_mul_of_nonneg_left _ (by norm_num)
+  have b : Real.sin x ^ 2 ≤ |x|^2 := by
+    rw [← sq_abs (Real.sin x)]
+    exact pow_le_pow_left₀ (abs_nonneg _) Real.abs_sin_le_abs 2
+  apply (Real.rpow_le_rpow (sq_nonneg _) b (by norm_num : (0:ℝ) ≤ 3/4)).trans_eq
+  rw [← Real.rpow_natCast_mul (abs_nonneg x)]
+  norm_num
+
+variable {a : ℝ} {n : ℕ} (D : ArrayData 4 n) (k : Vec 4)
+
+def angle (u : ℝ) (i : Fin n) := u * (D.row i ⬝ᵥ k)
+
+def conditional (u : ℝ) := ∑ i, condEntropy (tagged (D.valid i).1 (angle D k u i))
+
+theorem cost_ge (u : ℝ) : pulse D k u ≤ conditional D k u := by
+  apply Finset.sum_le_sum
+  intro i _
+  rw [gap]
+  exact le_add_of_nonneg_right (condEntropy_nonneg _)
+
+theorem affine_cost (ha : 0 < a) (hit : 0 < coefficient D k) :
+    Tendsto (fun N => ∑ j ∈ Finset.range N, conditional D k (drive a (marker a j))) atTop atTop :=
+  tendsto_atTop_mono (fun _ => Finset.sum_le_sum fun _ _ => cost_ge D k _) (affine_total D k ha hit)
+
+theorem proper_cost (ha : 0 < a) (C : RegisteredClock) {times : ℕ → ℝ}
+    (sched : Timed a C times) :
+    Summable (fun j => conditional D k (drive a (times j))) := by
+  have s : Summable (fun j : ℕ => 1 / (j+1 : ℝ)^(3/2 : ℝ)) := by
+    simpa using (summable_nat_add_iff (f := fun i : ℕ => 1 / (i : ℝ)^(3/2 : ℝ)) 1).mpr
+      (Real.summable_one_div_nat_rpow.mpr (by norm_num : (1:ℝ) < 3/2))
+  unfold conditional
+  apply summable_sum
+  intro i _
+  let M := (C.channel.rate / a) * |D.row i ⬝ᵥ k|
+  refine Summable.of_nonneg_of_le (fun _ => condEntropy_nonneg _) ?_
+    (s.mul_left (5 * M^(3/2 : ℝ)))
+  intro j
+  have b : |angle D k (drive a (times j)) i| ≤ M / (j+1 : ℝ) := by
+    rw [angle,abs_mul,abs_of_pos (show 0 < drive a (times j) from Real.exp_pos _)]
+    exact (mul_le_mul_of_nonneg_right (proper_bound ha C sched j) (abs_nonneg _)).trans_eq
+      (by unfold M; ring)
+  apply (price_bound _ _).trans
+  apply (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (abs_nonneg _) b
+    (by norm_num : (0:ℝ) ≤ 3/2)) (by norm_num : (0:ℝ) ≤ 5)).trans_eq
+  have r := C.channel.rate_pos
+  rw [Real.div_rpow (by unfold M; positivity) (by positivity)]
+  ring
+
+/-- Ideal entropy-drop process for clearing the output, keeping the input tag. -/
+def clearOutput (bath : ThermalBath) (x : ℝ) :=
+  tightProcess bath (tagged hq x) ((Bank.bit hq).prod (ProbDist.pointMass (0 : Fin 2)))
+
+theorem clear_heat (bath : ThermalBath) (x : ℝ) :
+    (clearOutput hq bath x).heat / bath.kT = condEntropy (tagged hq x) := by
+  simp only [clearOutput,tightProcess,mul_div_cancel_left₀ _ bath.kT_pos.ne',
+    shannonEntropy_prod,shannonEntropy_pointMass,add_zero]
+  rw [shannonEntropy_eq_add_condEntropy,input,add_sub_cancel_left]
+
+/-- Joint reset also pays for the tag. -/
+def clearBoth (bath : ThermalBath) (x : ℝ) :=
+  tightProcess bath (tagged hq x) (ProbDist.pointMass (0,0))
+
+theorem both_heat (bath : ThermalBath) (x : ℝ) :
+    (clearBoth hq bath x).heat / bath.kT =
+      shannonEntropy (Bank.bit hq) + condEntropy (tagged hq x) := by
+  simp only [clearBoth,tightProcess,mul_div_cancel_left₀ _ bath.kT_pos.ne',
+    shannonEntropy_pointMass,sub_zero]
+  rw [shannonEntropy_eq_add_condEntropy,input]
+
+theorem both_diverge (bath : ThermalBath) (x : ℕ → ℝ) :
+    Tendsto (fun N => ∑ j ∈ Finset.range N, (clearBoth hq bath (x j)).heat / bath.kT)
+      atTop atTop := by
+  apply tendsto_atTop_mono _ (tendsto_natCast_atTop_atTop.atTop_mul_const (baseline hq))
+  intro N
+  simp only [both_heat,Finset.sum_add_distrib,Finset.sum_const,Finset.card_range,nsmul_eq_mul]
+  exact le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ => condEntropy_nonneg _)
+
+#print axioms split
+#print axioms baseline
+#print axioms fresh
+#print axioms fresh_heat
+#print axioms diverges
+#print axioms input
+#print axioms price
+#print axioms output
+#print axioms gap
+#print axioms entropy_upper
+#print axioms price_bound
+#print axioms cost_ge
+#print axioms affine_cost
+#print axioms proper_cost
+#print axioms clear_heat
+#print axioms both_heat
+#print axioms both_diverge
+
+end Outcomes
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
