@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Unification.RegistrationHeat.CutStationarity
 import Unification.RegistrationHeat.QuantumStretch
@@ -18025,6 +18026,124 @@ theorem no_mode (hn : 0 < n) (w : State) (c : ℂ) (hc : ‖c‖ = 1)
 #print axioms no_mode
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum
+
+open MeasureTheory AddCircle
+open scoped InnerProductSpace
+
+variable (n : ℕ)
+
+theorem start_norm : ‖start‖ = 1 := by
+  have z : HasSum (sq (0 : ℕ → ℂ)) 0 := by
+    rw [show sq (0 : ℕ → ℂ) = (fun _ => (0:ℝ)) by funext i; simp [sq]]
+    exact hasSum_zero
+  have e := (finite start).unique (total (z := readyLines) z z)
+  apply (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp
+  simpa [readyLines] using e
+
+theorem departing (hn : 0 < n) :
+    StrictAnti (fun j : ℕ => ((reversible n)^[j]) origin) := by
+  apply strictAnti_nat_of_succ_lt
+  intro j
+  rw [Function.iterate_succ_apply']
+  exact update_lt n hn (((reversible n)^[j]) origin).property
+
+def correlation (j : ℕ) : ℂ := ⟪launch,((tick n)^[j]) launch⟫_ℂ
+
+theorem moments (hn : 0 < n) (j : ℕ) :
+    correlation n j = if j = 0 then 1 else 0 := by
+  by_cases h : j = 0
+  · subst j
+    rw [correlation,Function.iterate_zero_apply,inner_self_eq_norm_sq_to_K,
+      launch,lp.norm_single (by norm_num),start_norm]
+    simp
+  have ne : origin ≠ ((reversible n)^[j]) origin :=
+    fun e => h ((departing n hn).injective (show
+      ((reversible n)^[j]) origin = ((reversible n)^[0]) origin from e.symm))
+  rw [correlation,ite_eq_right h]
+  change ⟪lp.single 2 origin start,((tick n)^[j]) launch⟫_ℂ = _
+  rw [lp.inner_single_left,support n j origin ne,inner_zero_right]
+
+variable {T : ℝ} [Fact (0 < T)]
+abbrev Law (T : ℝ) := C(AddCircle T, ℂ) →L[ℂ] ℂ
+
+/-- Two-sided spectral moments, using conjugate symmetry at negative lags. -/
+def Represents (L : Law T) : Prop :=
+  ∀ k : ℤ, L (fourier k) =
+    if k < 0 then conj (correlation n k.natAbs) else correlation n k.natAbs
+
+def uniform : Law T :=
+  (innerSL ℂ (fourierLp (T := T) 2 0)).comp
+    (ContinuousMap.toLp (E := ℂ) 2 haarAddCircle ℂ)
+
+theorem integral (f : C(AddCircle T, ℂ)) :
+    uniform f = ∫ x, f x ∂haarAddCircle := by
+  change ⟪ContinuousMap.toLp 2 haarAddCircle ℂ (fourier 0),
+    ContinuousMap.toLp 2 haarAddCircle ℂ f⟫_ℂ = _
+  rw [ContinuousMap.inner_toLp]
+  simp
+
+theorem coefficient (k : ℤ) :
+    uniform (T := T) (fourier k) = if k = 0 then 1 else 0 := by
+  change ⟪fourierLp (T := T) 2 0,fourierLp 2 k⟫_ℂ = _
+  rw [orthonormal_iff_ite.mp (orthonormal_fourier (T := T)) 0 k]
+  simp [eq_comm]
+
+theorem determined (hn : 0 < n) (L : Law T) : Represents n L ↔ L = uniform := by
+  have e (k : ℤ) : (if k < 0 then conj (correlation n k.natAbs) else
+      correlation n k.natAbs) = uniform (T := T) (fourier k) := by
+    rw [coefficient,moments n hn]
+    by_cases h : k = 0
+    · simp [h]
+    · simp [h]
+  constructor
+  · intro h
+    apply ContinuousLinearMap.ext_on
+      (Submodule.dense_iff_topologicalClosure_eq_top.mpr (span_fourier_closure_eq_top (T := T)))
+    rintro _ ⟨k,rfl⟩
+    exact (h k).trans (e k)
+  · rintro rfl k
+    exact (e k).symm
+
+/-- The two sectors may carry any integer frequencies. The cut only
+detects whether their frequencies coincide. -/
+def observe (L : Law T) (freq : Bool → ℤ) (M : Op Pair) : Op Pair :=
+  Matrix.of fun i j => L (fourier (freq i.1 - freq j.1)) * M i j
+
+theorem phase_cut (hn : 0 < n) (L : Law T) (h : Represents n L)
+    (freq : Bool → ℤ) (sep : Function.Injective freq) (M : Op Pair) :
+    observe L freq M = average phase 2 M := by
+  rw [(determined n hn L).mp h,dephase]
+  ext i j
+  simp only [observe,Matrix.of_apply,coefficient,sub_eq_zero,sep.eq_iff,pinch_apply]
+  split <;> simp
+
+theorem degenerate (hn : 0 < n) (L : Law T) (h : Represents n L)
+    (a : ℤ) (M : Op Pair) : observe L (fun _ => a) M = M := by
+  rw [(determined n hn L).mp h]
+  ext i j
+  simp [observe,coefficient]
+
+theorem measured_limit (hn : 0 < n) (L : Law T) (h : Represents n L)
+    (freq : Bool → ℤ) (sep : Function.Injective freq) (ρ : DensityMatrix Pair) (i j : Pair) :
+    Tendsto (fun m => (∑ b, ∑ r : Fin m,
+      block n m ρ.mat (some (r,b))) i j)
+      atTop (𝓝 (observe L freq ρ.mat i j)) := by
+  rw [phase_cut n hn L h freq sep]
+  exact dephasing n hn ρ i j
+
+#print axioms degenerate
+#print axioms measured_limit
+#print axioms start_norm
+#print axioms departing
+#print axioms moments
+#print axioms integral
+#print axioms coefficient
+#print axioms determined
+#print axioms phase_cut
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum
 
 end PhaseFlow
 
