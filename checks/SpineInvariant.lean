@@ -1,5 +1,6 @@
 import SpineCutBudget
 import Unification.RegistrationClock
+import Unification.RegistrationHeat.RecordRecovery
 
 /-!
 # Compact spine at the curvature threshold
@@ -8,6 +9,7 @@ Build the three local imports as in SpineCutBudget.lean. With the same
 temporary directory on LEAN_PATH, finish from lean/mathlib with
 
 ```sh
+lake build Unification.RegistrationHeat.RecordRecovery
 lean --root=../../checks -o "$out/SpineCutBudget.olean" ../../checks/SpineCutBudget.lean
 lean ../../checks/SpineInvariant.lean
 ```
@@ -6826,32 +6828,7 @@ theorem pair_faithful (b c : Fin n) (d e : ℕ) (he : 0 ≤ ε) (small : ε < 1)
     exact ⟨funext fun i => funext fun t => congrFun (congrFun h i) (Sum.inl t),
       funext fun i => funext fun t => congrFun (congrFun h i) (Sum.inr t)⟩
 
-/-- The later record is kept. The earlier label is reset to a fixed tape. -/
-def ClearGiven (bath : ThermalBath) (p : ProbDist (Tape n)) (first later : Tape n → Tape n)
-    (blank : Tape n) (Q : ℝ) :=
-  ∃ proc : ThermodynamicProcess (Ω := Tape n × Tape n) bath,
-    proc.initial = pushDist (fun x => (first x,later x)) p ∧
-    proc.final = pushDist (fun x => (blank,later x)) p ∧ proc.heat ≤ Q
-
-omit [NeZero n] in
-theorem clear_given_iff (bath : ThermalBath) (p : ProbDist (Tape n))
-    (first later : Tape n → Tape n) (blank : Tape n) (Q : ℝ) :
-    ClearGiven bath p first later blank Q ↔
-      bath.kT * (shannonEntropy (pushDist (fun x => (first x,later x)) p) -
-        shannonEntropy (pushDist later p)) ≤ Q := by
-  let f := fun y : Tape n => (blank,y)
-  have inj : Function.Injective f := fun _ _ h => congrArg Prod.snd h
-  have eq : shannonEntropy (pushDist (fun x => (blank,later x)) p) =
-      shannonEntropy (pushDist later p) := by
-    rw [← (shannonEntropy_push_eq_iff_injOn f (pushDist later p)).mpr inj.injOn,pushDist_pushDist]
-    rfl
-  rw [← eq]
-  constructor
-  · rintro ⟨proc,h,k,paid⟩
-    rw [← h,← k]
-    exact (heat_ge_of_second_law proc).trans paid
-  · intro h
-    exact ⟨⟨_,_,_,second_law_of_heat_ge_entropy_drop _ _ h⟩,rfl,rfl,le_rfl⟩
+open Unification.RegistrationCore.RecordRecovery
 
 theorem revisit_cost (bath : ThermalBath) (b c : Fin n) (d e : ℕ)
     (he : 0 ≤ ε) (small : ε < 1) (blank : Tape n) (Q : ℝ) :
@@ -6947,7 +6924,6 @@ theorem revisit_reversible (bath : ThermalBath) (b c : Fin n) (d e : ℕ)
 
 #print axioms both_exposed
 #print axioms pair_faithful
-#print axioms clear_given_iff
 #print axioms revisit_cost
 #print axioms revisit_free
 #print axioms scan_uncompute
@@ -6957,35 +6933,6 @@ theorem revisit_reversible (bath : ThermalBath) (b c : Fin n) (d e : ℕ)
 section Replay
 
 variable (p : ProbDist (Tape n)) (first later : Tape n → Tape n)
-
-def Predicts := ∀ x y, 0 < p.prob x → 0 < p.prob y → later x = later y → first x = first y
-
-omit [NeZero n] in
-theorem predict_iff (bath : ThermalBath) (blank : Tape n) :
-    ClearGiven bath p first later blank 0 ↔ Predicts p first later := by
-  let pair := fun x => (first x,later x)
-  let law := pushDist pair p
-  have proj : pushDist Prod.snd law = pushDist later p := by
-    unfold law
-    rw [pushDist_pushDist]
-    rfl
-  rw [clear_given_iff,← le_div_iff₀' bath.kT_pos,zero_div,sub_nonpos,← proj]
-  change shannonEntropy law ≤ shannonEntropy (pushDist Prod.snd law) ↔ _
-  rw [(shannonEntropy_push_le Prod.snd law).ge_iff_eq,shannonEntropy_push_eq_iff_injOn]
-  constructor
-  · intro inj x y hx hy eq
-    have pos (z) (hz : 0 < p.prob z) : 0 < law.prob (pair z) :=
-      hz.trans_le (le_pushDist_prob pair p z)
-    exact congrArg Prod.fst (inj (pos x hx) (pos y hy) eq)
-  · have witness (z) (hz : 0 < law.prob z) : ∃ x, 0 < p.prob x ∧ pair x = z := by
-      unfold law at hz
-      rw [pushDist_prob] at hz
-      obtain ⟨x,hx,ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hz.ne'
-      exact ⟨x,lt_of_le_of_ne (p.nonneg x) (Ne.symm ne),(Finset.mem_filter.mp hx).2⟩
-    intro dep u hu v hv eq
-    obtain ⟨x,hx,rfl⟩ := witness u hu
-    obtain ⟨y,hy,rfl⟩ := witness v hv
-    exact Prod.ext (dep x y hx hy eq) eq
 
 /-- The later reading is the only control supplied by the source.
 Copy it into the second register, clear the first, then undo the copy. -/
@@ -7072,7 +7019,6 @@ theorem full_support_scan (bath : ThermalBath) (b c : Fin n) (d e : ℕ)
     positivity
   simp only [Predicts,full,pos,true_implies]
 
-#print axioms predict_iff
 #print axioms replay_gate_iff
 #print axioms replay_zero
 #print axioms replay_scan
