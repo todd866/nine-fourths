@@ -7772,6 +7772,96 @@ theorem directional (x : Geometry.Vec 2) (v : Fin 4 → ℝ) :
   simp [mulVec, dotProduct, Fin.sum_univ_succ, SpineWitnessCurved.scale, _root_.mul_inv_rev, div_eq_mul_inv]
   field_simp
 
+section Profile
+
+variable {Y : Type} {r : Geometry.Region Y d} (F : MeasurerField r)
+  (o : Y) (u : Fin d → ℝ) (w : Y → (Fin d → ℝ) → ℝ)
+
+/-- The two amplitudes are independent. The shape is shared, including
+the conversion of local area to heat units. -/
+def CommonProfile : Prop :=
+  ∀ x v, IsNull v →
+    (F.measurer x).deltaQ v = w x v * (F.measurer o).deltaQ u ∧
+    (F.measurer x).temperature * (F.measurer x).η * (F.measurer x).deltaA v =
+      w x v * ((F.measurer o).temperature * (F.measurer o).η * (F.measurer o).deltaA u)
+
+theorem one_reading (hd : 3 ≤ d) (hu : IsNull u) (profile : CommonProfile F o u w) :
+    FieldTest F hd ↔ gap (F.measurer o) u = 0 := by
+  constructor
+  · intro test
+    exact sub_eq_zero.mpr (((finite_balance _ hd).mpr (test o)) u hu)
+  · intro eq x
+    apply (finite_balance _ hd).mp
+    intro v hv
+    obtain ⟨heat,area⟩ := profile x v hv
+    rw [heat,area,sub_eq_zero.mp eq]
+
+end Profile
+
+def shape (x : Geometry.Vec 2) (v : Fin 4 → ℝ) :=
+  (v 0 ^ 2 + v 1 ^ 2) * disk x / 2
+
+/-- Obtain the area profile directly from the chart, independently of
+the ledger balance to be tested. -/
+theorem chart_area (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v) :
+    (field.measurer x).deltaA v =
+      (v 0 ^ 2 + v 1 ^ 2) * (2 * (SpineWitnessCurved.scale * disk x)) := by
+  rw [(field.measurer x).raychaudhuri_area v hv]
+  change 1 * (v ⬝ᵥ (frames.R x *ᵥ v)) = _
+  have eq : frames.R x = Matrix.diagonal ![2 * (SpineWitnessCurved.scale * disk x),
+    2 * (SpineWitnessCurved.scale * disk x), 0, 0] := chart_ricci x
+  rw [eq]
+  simp [mulVec, dotProduct, Fin.sum_univ_succ]
+  ring
+
+private theorem same_temp (x : Geometry.Vec 2) :
+    (field.measurer x).temperature = (field.measurer 0).temperature := by
+  rw [measurer_temperature,measurer_temperature]
+  rw [show (field.measurer x).ħ = (field.measurer 0).ħ from rfl,
+    show (field.measurer x).c = (field.measurer 0).c from rfl,
+    show (field.measurer x).ℓ = (field.measurer 0).ℓ from rfl]
+
+theorem chart_profile : CommonProfile field 0 nullVec4 shape := by
+  intro x v hv
+  constructor
+  · change field.deltaQ x v = shape x v * field.deltaQ 0 nullVec4
+    rw [directional,directional]
+    unfold shape
+    norm_num [show disk 0 = 1 by norm_num [disk],nullVec4,basisVec]
+    ring
+  · rw [chart_area x v hv,chart_area 0 nullVec4 nullVec4_isNull]
+    rw [same_temp x]
+    have same : (field.measurer x).η = (field.measurer 0).η := rfl
+    rw [same]
+    unfold shape
+    norm_num [show disk 0 = 1 by norm_num [disk],nullVec4,basisVec]
+    ring
+
+theorem chart_test : FieldTest field (by decide : 3 ≤ 4) ↔ gap center nullVec4 = 0 :=
+  one_reading field 0 nullVec4 shape _ nullVec4_isNull chart_profile
+
+#print axioms one_reading
+#print axioms chart_area
+#print axioms chart_profile
+#print axioms chart_test
+
+
+theorem chart_joint (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v) (K : ℕ) :
+    ((∃ Λ : ℝ, ∀ y : Geometry.Vec 2,
+      SpineWitnessCurved.region.R y -
+        ((1 / 2 : ℝ) * minkowskiTrace (SpineWitnessCurved.region.R y)) • minkowskiMatrix 4 +
+        Λ • minkowskiMatrix 4 = (8 * Real.pi * newtonG field.ħ field.η) • SpineWitnessCurved.region.T y) ∧
+      ∃ m, Nonempty (Interlock.DimFlowRecorder 3 K m) ∧ Fits (field.measurer x) v m) ↔
+    gap center nullVec4 = 0 ∧ price center * leastChannels 3 K ≤
+      shape x v * center.deltaQ nullVec4 := by
+  rw [← field_equation field (by decide : 3 ≤ 4),chart_test,flow_fits,
+    (chart_profile x v hv).1]
+  have same : price (field.measurer x) = price center := by
+    rw [price,price,bath_kT,bath_kT,same_temp x]
+  rw [same]
+
+#print axioms chart_joint
+
 private theorem disk_integrable : Integrable disk := by
   by_contra h
   have pos := (interior_positive 0 (by norm_num)).2.1
