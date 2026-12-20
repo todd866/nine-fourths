@@ -5576,5 +5576,350 @@ theorem orientation {y : Fin n → ℝ → ℝ} (ev : Coupled D r g θ f y)
 
 end PhaseGate
 
+namespace ReturnRisk
+
+open Evidence Persistence SignFeedback Filter MeasureTheory
+
+variable {q : ℝ} (hq : 0 < q)
+
+/-- Zeros reinforce a positive lead and ones oppose it. This counter
+measures the accumulated opposition before the first tie. -/
+def count (w : Tape) (N : ℕ) : ℤ :=
+  ∑ j ∈ Finset.range N, if w j = 1 then 1 else -1
+
+def First (d N : ℕ) (w : Tape) : Prop :=
+  count w N = d ∧ ∀ j < N, count w j ≠ d
+
+def Hit (d : ℕ) (w : Tape) : Prop := ∃ N, count w N = d
+
+theorem step (w : Tape) (N : ℕ) :
+    count w (N+1) = count w N + if w N = 1 then 1 else -1 :=
+  Finset.sum_range_succ _ _
+
+theorem crosses (w : Tape) (d N : ℕ) (h : (d : ℤ) ≤ count w N) : Hit d w := by
+  induction N with
+  | zero =>
+    simp [count] at h
+    exact ⟨0,by simp [count,h]⟩
+  | succ N ih =>
+    by_cases e : count w (N+1) = d
+    · exact ⟨N+1,e⟩
+    rw [step] at h e
+    apply ih
+    split at h <;> split at e <;> omega
+
+theorem distance (q : ℝ) (w : Tape) (N : ℕ) :
+    displacement q 1 (List.ofFn (prefixWord id N w)) = count w N * tick q 1 := by
+  induction N with
+  | zero => simp [count,displacement]
+  | succ N ih =>
+    unfold displacement at *
+    rw [List.ofFn_succ',List.concat_eq_append,step]
+    simp only [List.map_append,List.sum_append,List.map_singleton,List.sum_singleton]
+    rw [show (fun i : Fin N => prefixWord id (N+1) w i.castSucc) =
+        prefixWord id N w from rfl,ih]
+    by_cases h : w N = 1 <;> simp [prefixWord,h] <;> ring
+
+theorem transport {N d : ℕ} (r : Fin N → Fin 2) (h : First d N (Scatter.pad r)) :
+    likelihood hq 0 (List.ofFn r) = q^d * likelihood hq 1 (List.ofFn r) := by
+  have e := distance q (Scatter.pad r) N
+  rw [h.1,show prefixWord id N (Scatter.pad r) = r by
+    funext i; simp [prefixWord,Scatter.pad]] at e
+  rw [word hq one_pos,e,odds,tick]
+  push_cast
+  rw [show 2*1*((d:ℝ)*(-Real.log q/(2*1))) = -(d * Real.log q) by ring,
+    Real.exp_neg,Real.exp_nat_mul,Real.exp_log hq]
+  field_simp
+
+theorem local_test (w : Tape) (d N : ℕ) :
+    First d N (Scatter.pad (prefixWord id N w)) ↔ First d N w := by
+  have e (j : ℕ) (hj : j ≤ N) : count (Scatter.pad (prefixWord id N w)) j = count w j := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    have l := (Finset.mem_range.mp hi).trans_le hj
+    simp [Scatter.pad,l,prefixWord]
+  unfold First
+  rw [e N le_rfl]
+  exact and_congr_right fun _ => forall_congr' fun j =>
+    forall_congr' fun hj => by rw [e j hj.le]
+
+def cell (b : Fin 2) (d N : ℕ) (r : Fin N → Fin 2) : Set Tape :=
+  {z | First d N (Scatter.pad r) ∧ prefixWord (compareBit b) N z = r}
+
+theorem measurable_cell (b : Fin 2) (d N : ℕ) (r : Fin N → Fin 2) :
+    MeasurableSet (cell b d N r) := by
+  have m : Measurable (prefixWord (compareBit b) N) :=
+    Measurable.of_eval fun i => (measurable_of_finite (fun a : Fin 2 => b+a)).comp
+      (measurable_pi_apply i.val)
+  by_cases h : First d N (Scatter.pad r)
+  · simp only [cell,h,true_and]
+    exact m (measurableSet_singleton r)
+  · simp [cell,h]
+
+def passage (b : Fin 2) (d N : ℕ) := {z : Tape | First d N (compareBit b z)}
+
+theorem partition_cells (b : Fin 2) (d N : ℕ) :
+    passage b d N = ⋃ r, cell b d N r := by
+  ext z
+  rw [Set.mem_iUnion]
+  constructor
+  · intro h
+    exact ⟨_,(local_test _ _ _).mpr h,rfl⟩
+  · rintro ⟨r,h,e⟩
+    subst r
+    exact (local_test _ _ _).mp h
+
+theorem mass (b : Fin 2) (d N : ℕ) :
+    stream hq (passage b d N) = ∑' r, stream hq (cell b d N r) := by
+  rw [partition_cells]
+  apply measure_iUnion _ (measurable_cell b d N)
+  intro r s ne
+  exact Set.disjoint_left.mpr fun _ hr hs => ne (hr.2.symm.trans hs.2)
+
+theorem passage_ratio (d N : ℕ) :
+    stream hq (passage 0 d N) = ENNReal.ofReal (q^d) * stream hq (passage 1 d N) := by
+  rw [mass,mass,← ENNReal.tsum_mul_left]
+  apply tsum_congr
+  intro r
+  by_cases e : First d N (Scatter.pad r)
+  · simp only [cell,e,true_and]
+    rw [independent hq 0 N r,independent hq 1 N r,transport hq r e,
+      ENNReal.ofReal_mul (by positivity)]
+  · simp [cell,e]
+
+theorem total (b : Fin 2) (d : ℕ) :
+    stream hq {z | Hit d (compareBit b z)} = ∑' N, stream hq (passage b d N) := by
+  have eq : {z | Hit d (compareBit b z)} = ⋃ N, passage b d N := by
+    ext z
+    rw [Set.mem_iUnion]
+    constructor
+    · intro h
+      change ∃ N, count (compareBit b z) N = d at h
+      exact ⟨Nat.find h,Nat.find_spec h,fun j hj => Nat.find_min h hj⟩
+    · rintro ⟨N,h⟩
+      exact ⟨N,h.1⟩
+  rw [eq]
+  apply measure_iUnion
+  · intro j k ne
+    apply Set.disjoint_left.mpr
+    intro z hj hk
+    rcases lt_or_gt_of_ne ne with l|l
+    · exact hk.2 j l hj.1
+    · exact hj.2 k l hk.1
+  · intro N
+    rw [partition_cells]
+    exact MeasurableSet.iUnion (measurable_cell b d N)
+
+theorem eventual_hit (cold : q < 1) (d : ℕ) :
+    stream hq {z | Hit d (compareBit 1 z)} = 1 := by
+  let := probability hq
+  have ae : ∀ᵐ z ∂stream hq, Hit d (compareBit 1 z) := by
+    filter_upwards [escape hq _ _ 1 (independent hq 1) one_pos cold] with z h
+    obtain ⟨N,hn⟩ := (h.eventually (eventually_ge_atTop (d * tick q 1))).exists
+    have e := distance q (compareBit 1 z) N
+    change displacement q 1 (List.ofFn (prefixWord id N (compareBit 1 z))) ≥ _ at hn
+    rw [e] at hn
+    apply crosses _ _ N
+    have l := le_of_mul_le_mul_right hn (tick_pos hq cold one_pos)
+    exact_mod_cast l
+  exact (measure_congr (ae_eq_univ.mpr ae)).trans measure_univ
+
+theorem risk (cold : q < 1) (d : ℕ) :
+    stream hq {z | Hit d z} = ENNReal.ofReal (q^d) := by
+  have h := total hq 0 d
+  rw [show compareBit 0 = id by funext z j; simp [compareBit]] at h
+  simp only [id_eq] at h
+  rw [h]
+  simp_rw [passage_ratio hq]
+  rw [ENNReal.tsum_mul_left,← total,eventual_hit hq cold,mul_one]
+
+open Scatter
+
+def trial (b : Fin 2) (d : ℕ) (z u : Tape) (v : Stack) (N : ℕ) :=
+  dynamics^[N] (World.mk (dir b * d) (fun j => (z j,u j)) v)
+
+theorem input_at (b : Fin 2) (d : ℕ) (z u : Tape) (v : Stack) (N j : ℕ) :
+    (trial b d z u v N).incoming j = (z (N+j),u (N+j)) := by
+  induction N generalizing j with
+  | zero => simp [trial]
+  | succ N ih =>
+    have e : trial b d z u v (N+1) = forward (trial b d z u v N) :=
+      Function.iterate_succ_apply' _ _ _
+    rw [e]
+    simp [forward,pop,ih,Nat.add_assoc,Nat.add_comm 1]
+
+theorem before (b : Fin 2) (d : ℕ) (z u : Tape) (v : Stack) (N : ℕ)
+    (safe : ∀ j < N, count z j < d) :
+    (trial b d z u v N).value = dir b * (d - (count z N : ℝ)) := by
+  induction N with
+  | zero => simp [trial,count]
+  | succ N ih =>
+    have e : trial b d z u v (N+1) = forward (trial b d z u v N) :=
+      Function.iterate_succ_apply' _ _ _
+    have h : (count z N : ℝ) < d := by exact_mod_cast safe N (by omega)
+    rw [e,step]
+    simp only [forward,input_at,Nat.add_zero,ih (fun j hj => safe j (by omega))]
+    have p := sub_pos.mpr h
+    generalize z N = r
+    fin_cases b <;> fin_cases r <;> simp [dir,gate,p,p.ne',h.not_gt,(sub_neg.mpr h).ne] <;> ring
+
+theorem below (z : Tape) (d j : ℕ) (miss : ∀ i ≤ j, count z i ≠ d) :
+    count z j < d := by
+  induction j with
+  | zero =>
+    have e := miss 0 le_rfl
+    simp [count] at e ⊢
+    omega
+  | succ j ih =>
+    have l := ih (fun i hi => miss i (by omega))
+    have e := miss (j+1) le_rfl
+    rw [step] at e ⊢
+    split at e <;> split <;> omega
+
+theorem tie_iff (b : Fin 2) (d : ℕ) (z u : Tape) (v : Stack) :
+    (∃ N, (trial b d z u v N).value = 0) ↔ Hit d z := by
+  constructor
+  · rintro ⟨N,h⟩
+    by_contra miss
+    have l (j : ℕ) := below z d j (fun i _ e => miss ⟨i,e⟩)
+    rw [before b d z u v N (fun j _ => l j)] at h
+    have p : (count z N : ℝ) < d := by exact_mod_cast l N
+    exact (mul_ne_zero (show dir b ≠ 0 by unfold dir; split <;> norm_num) (sub_pos.mpr p).ne') h
+  · intro hit
+    unfold Hit at hit
+    refine ⟨Nat.find hit,?_⟩
+    rw [before b d z u v _ (fun j hj => below z d j
+      (fun i hi => Nat.find_min hit (hi.trans_lt hj))),Nat.find_spec hit]
+    simp
+
+theorem tie_probability (cold : q < 1) (b : Fin 2) (d : ℕ) (u : Tape) (v : Stack) :
+    stream hq {z | ∃ N, (trial b d z u v N).value = 0} = ENNReal.ofReal (q^d) := by
+  simp_rw [tie_iff]
+  exact risk hq cold d
+
+theorem departure (b : Fin 2) (d : ℕ) (z u : Tape) (v : Stack) {N : ℕ}
+    (h : First d N z) :
+    (trial b d z u v N).value = 0 ∧ (trial b d z u v (N+1)).value = dir (u N) := by
+  have zero : (trial b d z u v N).value = 0 := by
+    rw [before b d z u v N (fun j hj => below z d j
+      (fun i hi => h.2 i (hi.trans_lt hj))),h.1]
+    simp
+  have e : trial b d z u v (N+1) = forward (trial b d z u v N) :=
+    Function.iterate_succ_apply' _ _ _
+  exact ⟨zero,by rw [e]; simp [forward,zero,input_at,gate]⟩
+
+def switchAt (b : Fin 2) (d N : ℕ) :=
+  passage 0 d N ×ˢ {u : Tape | u N ≠ b}
+
+theorem fair_coin (b : Fin 2) (N : ℕ) :
+    stream one_pos {u : Tape | u N ≠ b} = 1/2 := by
+  have eq : {u : Tape | u N ≠ b} =
+      Set.pi (↑({N} : Finset ℕ) : Set ℕ) (fun _ => {1+b}) := by
+    ext u
+    simp [Set.pi]
+    generalize u N = j
+    fin_cases j <;> fin_cases b <;> decide
+  let := sample_prob (show (0:ℝ) < 1 from one_pos)
+  rw [eq,stream,Measure.infinitePi_pi _ (by intro i _; exact measurableSet_singleton _)]
+  fin_cases b <;> simp [atom,Bank.bit,sectorLaw,partition,weight]
+
+theorem switch_probability (cold : q < 1) (b : Fin 2) (d : ℕ) :
+    ((stream hq).prod (stream one_pos)) (⋃ N, switchAt b d N) =
+      ENNReal.ofReal (q^d) * (1/2) := by
+  let := probability hq
+  let := probability (show (0:ℝ) < 1 from one_pos)
+  rw [measure_iUnion]
+  · simp only [switchAt,Measure.prod_prod,fair_coin]
+    rw [ENNReal.tsum_mul_right,← total]
+    have e : compareBit 0 = id := by funext z j; simp [compareBit]
+    rw [e]
+    simp only [id_eq,risk hq cold]
+  · intro j k ne
+    apply Set.disjoint_left.mpr
+    intro z hj hk
+    rcases lt_or_gt_of_ne ne with l|l
+    · exact hk.1.2 j l hj.1.1
+    · exact hj.1.2 k l hk.1.1
+  · intro N
+    unfold switchAt
+    rw [partition_cells]
+    have m : Measurable (fun u : Tape => u N) := measurable_pi_apply N
+    exact (MeasurableSet.iUnion (measurable_cell 0 d N)).prod
+      (m (measurableSet_singleton b)).compl
+
+include hq in
+/-- At d thermal steps of the controller quadrature, the same risk
+determines the contrast that modulates the collective acceleration. -/
+theorem contrast (d : ℕ) {a : ℝ} (ha : 0 < a) :
+    PhaseGate.memory a (d * tick q (2*a)) = (1 - q^d)/(1 + q^d) := by
+  have e : 2*a*(d * tick q (2*a)) = -(d * Real.log q)/2 := by
+    unfold tick
+    field_simp
+  rw [PhaseGate.memory,Real.tanh_eq,e]
+  let x := -(d * Real.log q)/2
+  have k : Real.exp (-x) = Real.exp x * q^d := by
+    rw [show q^d = Real.exp (d * Real.log q) by rw [Real.exp_nat_mul,Real.exp_log hq],
+      ← Real.exp_add]
+    congr 1
+    unfold x
+    ring
+  change (Real.exp x - Real.exp (-x))/(Real.exp x + Real.exp (-x)) = _
+  rw [k]
+  have := Real.exp_pos x
+  field_simp
+
+theorem thermal_scale {n : ℕ} (D : ArrayData 4 n) (i : Fin n) (d : ℕ) :
+    -D.temperature * Real.log (D.base i ^ d) = d * (D.ħ * D.ω i) := by
+  rw [Real.log_pow]
+  unfold ArrayData.temperature ArrayData.base Unification.Unruh.rindlerBase
+  rw [Real.log_exp]
+  have := D.kp
+  field_simp
+
+/-- The gate is launched from the sign on leaving the first tie.
+This compares two initializations, without resetting a running history. -/
+theorem launch (b : Fin 2) (d N : ℕ) (z u : Tape) (v : Stack) (a : ℝ)
+    (event : (z,u) ∈ switchAt b d N) :
+    (trial b d z u v N).value = 0 ∧
+    PhaseGate.path ((trial b d z u v (N+1)).value * a) =
+      Conformal.Affine.reverse (PhaseGate.path (dir b * a)) := by
+  have h : First d N z := by
+    have e : compareBit 0 z = z := by funext j; simp [compareBit]
+    exact e ▸ (show First d N (compareBit 0 z) from event.1)
+  have ne : u N ≠ b := event.2
+  obtain ⟨zero,stepEq⟩ := departure b d z u v h
+  refine ⟨zero,?_⟩
+  rw [stepEq,PhaseGate.reverse_path]
+  have flip : dir (u N) = -dir b := by
+    generalize u N = j at *
+    fin_cases j <;> fin_cases b <;> simp_all [dir]
+  rw [flip,neg_mul]
+
+#print axioms ReturnRisk.step
+#print axioms ReturnRisk.crosses
+#print axioms ReturnRisk.distance
+#print axioms ReturnRisk.transport
+#print axioms ReturnRisk.local_test
+#print axioms ReturnRisk.measurable_cell
+#print axioms ReturnRisk.partition_cells
+#print axioms ReturnRisk.mass
+#print axioms ReturnRisk.passage_ratio
+#print axioms ReturnRisk.total
+#print axioms ReturnRisk.eventual_hit
+#print axioms ReturnRisk.risk
+#print axioms ReturnRisk.input_at
+#print axioms ReturnRisk.before
+#print axioms ReturnRisk.below
+#print axioms ReturnRisk.tie_iff
+#print axioms ReturnRisk.tie_probability
+#print axioms ReturnRisk.departure
+#print axioms ReturnRisk.fair_coin
+#print axioms ReturnRisk.switch_probability
+#print axioms ReturnRisk.contrast
+#print axioms ReturnRisk.thermal_scale
+#print axioms ReturnRisk.launch
+
+end ReturnRisk
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
