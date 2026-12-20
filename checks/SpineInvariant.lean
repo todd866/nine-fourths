@@ -4855,6 +4855,201 @@ theorem word_merge (hk : k ≤ J) (D : ℕ) :
 #print axioms merge_probability
 #print axioms word_merge
 
+section Series
+
+/-- A successful series threads the actual output bath into the next
+request. The word passes unchanged as in word_merge. -/
+def Through (hk : k ≤ J) (U : Equiv.Perm (ClockCell J D)) :
+    List ℕ → Recycling.Bath 1 D → Recycling.Bath 1 D → Prop
+  | [], b, c => b = c
+  | t :: ts, b, c => ∃ a, U (stamp le_rfl t b) = stamp hk t a ∧ Through hk U ts a c
+
+def slotsUsed (J k : ℕ) (ts : List ℕ) := (ts.map fun t => min t J - min t k).sum
+
+variable (hk : k ≤ J) (U : Equiv.Perm (ClockCell J D))
+
+theorem through_balance (law : ∀ z, units (U z) = units z) (ts : List ℕ)
+    (b c : Recycling.Bath 1 D) (ok : Through k hk U ts b c) :
+    c.1.val = b.1.val + slotsUsed J k ts := by
+  induction ts generalizing b with
+  | nil =>
+    change b = c at ok
+    simp [ok,slotsUsed]
+  | cons t ts ih =>
+    obtain ⟨a,step,tail⟩ := ok
+    have e := law (stamp le_rfl t b)
+    rw [step] at e
+    simp only [units,stamp] at e
+    rw [ih a tail]
+    simp only [slotsUsed,List.map_cons,List.sum_cons]
+    omega
+
+theorem through_capacity (law : ∀ z, units (U z) = units z)
+    (step : ∀ t (b : Recycling.Bath 1 D),
+      (∃ c, U (stamp le_rfl t b) = stamp hk t c) ↔
+        b.1.val + (min t J - min t k) ≤ D)
+    (ts : List ℕ) (b : Recycling.Bath 1 D) :
+    (∃ c, Through k hk U ts b c) ↔ b.1.val + slotsUsed J k ts ≤ D := by
+  constructor
+  · rintro ⟨c,ok⟩
+    rw [← through_balance k hk U law ts b c ok]
+    exact Nat.le_of_lt_succ c.1.isLt
+  · induction ts generalizing b with
+    | nil => exact fun _ => ⟨b,rfl⟩
+    | cons t ts ih =>
+      intro room
+      simp only [slotsUsed,List.map_cons,List.sum_cons] at room
+      obtain ⟨a,eq⟩ := (step t b).mpr (by omega)
+      have e := law (stamp le_rfl t b)
+      rw [eq] at e
+      simp only [units,stamp] at e
+      obtain ⟨c,tail⟩ := ih a (by unfold slotsUsed; omega)
+      exact ⟨c,a,eq,tail⟩
+
+open scoped Classical in
+def seriesChance (ts : List ℕ) :=
+  ∑ b : Recycling.Bath 1 D, if ∃ c, Through k hk U ts b c
+    then (gibbs center.bath Recycling.level).prob b else 0
+
+theorem best_series (hk : k ≤ J) (D : ℕ) :
+    ∃ U : Equiv.Perm (ClockCell J D), (∀ z, units (U z) = units z) ∧
+      ∀ ts, seriesChance k hk U ts =
+        ((D+1-slotsUsed J k ts : ℕ) : ℝ) / (D+1 : ℕ) ∧
+      ∀ V : Equiv.Perm (ClockCell J D), (∀ z, units (V z) = units z) →
+        seriesChance k hk V ts ≤ seriesChance k hk U ts := by
+  classical
+  obtain ⟨A,law,step⟩ := merge_path k hk D
+  refine ⟨A,law,fun ts => ?_⟩
+  have fits := through_capacity k hk A law step ts
+  constructor
+  · let xs : List (Tape 1) := List.replicate (slotsUsed J k ts) (fun _ => false)
+    have size : xs.length = slotsUsed J k ts := by simp [xs]
+    have target := Recycling.survival (p := 1) one_pos xs D
+    rw [size] at target
+    unfold seriesChance
+    refine Eq.trans (Finset.sum_congr rfl fun b _ => ?_) target
+    simp only [fits,Recycling.reuse_iff,size]
+  · intro V cons
+    apply Finset.sum_le_sum
+    intro b _
+    split
+    next h =>
+      obtain ⟨c,hc⟩ := h
+      have room := through_balance k hk V cons ts b c hc
+      rw [ite_eq_left ((fits b).mpr (by omega))]
+    next =>
+      exact ite_nonneg ((gibbs center.bath Recycling.level).nonneg b) le_rfl
+
+theorem pad_integral {T : Word P × ℝ → ℕ} (hm : Measurable T) :
+    Integrable (fun i => ((min (T i) k + 1 : ℕ) : ℝ)) (source P) ∧
+    (∫ i, ((min (T i) k + 1 : ℕ) : ℝ) ∂source P) = padMean P T k := by
+  have am : AEStronglyMeasurable (fun i => ((min (T i) k + 1 : ℕ) : ℝ)) (source P) := by fun_prop
+  constructor
+  · apply (integrable_const ((k:ℝ)+1)).mono'
+    · exact am
+    · filter_upwards with i
+      rw [Real.norm_of_nonneg (by positivity)]
+      push_cast
+      exact add_le_add_left (min_le_right _ _) _
+  · rw [integral_eq_lintegral_of_nonneg_ae (Filter.Eventually.of_forall fun i => Nat.cast_nonneg _) am]
+    simp only [ENNReal.ofReal_natCast]
+    rw [mean_padding P k hm,ENNReal.toReal_add (ENNReal.sum_ne_top.mpr
+      (fun _ _ => measure_ne_top _ _)) ENNReal.one_ne_top,
+      ENNReal.toReal_sum (fun _ _ => measure_ne_top _ _),ENNReal.toReal_one]
+    rfl
+
+include hk in
+theorem slots_average (ts : List (Word P × ℝ → ℕ)) (meas : ∀ T ∈ ts, Measurable T) :
+    let load := fun i => (slotsUsed J k (ts.map fun T => T i) : ℝ)
+    Integrable load (source P) ∧
+    (∫ i, load i ∂source P) =
+      (ts.map fun T => padMean P T J - padMean P T k).sum := by
+  induction ts with
+  | nil => simp [slotsUsed]
+  | cons T ts ih =>
+    have mt := meas T (by simp)
+    obtain ⟨ij,ej⟩ := pad_integral P J mt
+    obtain ⟨ik,ek⟩ := pad_integral P k mt
+    obtain ⟨it,et⟩ := ih (fun S h => meas S (List.mem_cons_of_mem _ h))
+    let g := fun i => (slotsUsed J k (ts.map fun S => S i) : ℝ)
+    have eq : (fun i => (slotsUsed J k ((T :: ts).map fun S => S i) : ℝ)) =
+        fun i => ((min (T i) J + 1 : ℕ) : ℝ) - ((min (T i) k + 1 : ℕ) : ℝ) + g i := by
+      funext i
+      simp only [slotsUsed,g,List.map_cons,List.sum_cons,Nat.cast_add,
+        Nat.cast_sub (min_le_min_left (T i) hk)]
+      ring
+    dsimp only
+    rw [eq]
+    refine ⟨(ij.sub ik).add it,?_⟩
+    have sub : Integrable (fun i => ((min (T i) J + 1 : ℕ) : ℝ) - ((min (T i) k + 1 : ℕ) : ℝ)) (source P) := ij.sub ik
+    unfold g
+    rw [integral_add sub it,integral_sub ij ik,ej,ek,et]
+    rfl
+
+theorem series_failure (best : ∀ ts, seriesChance k hk U ts =
+    ((D+1-slotsUsed J k ts : ℕ) : ℝ) / (D+1 : ℕ)) (ts : List ℕ) :
+    1 - seriesChance k hk U ts =
+      (min (slotsUsed J k ts) (D+1) : ℕ) / ((D+1 : ℕ) : ℝ) := by
+  rw [best,sub_div' (by positivity : (0:ℝ) < ((D+1 : ℕ) : ℝ)).ne']
+  have eq : D+1-slotsUsed J k ts + min (slotsUsed J k ts) (D+1) = D+1 := by omega
+  congr 1
+  rw [one_mul,sub_eq_iff_eq_add']
+  exact_mod_cast eq.symm
+
+/-- For a sink large enough for an empty start on every stream,
+the loss in success probability at a thermal start depends only on
+the marginal timing laws. The trigger indices may be correlated. -/
+theorem mean_failure (best : ∀ ts, seriesChance k hk U ts =
+    ((D+1-slotsUsed J k ts : ℕ) : ℝ) / (D+1 : ℕ))
+    (ts : List (Word P × ℝ → ℕ)) (meas : ∀ T ∈ ts, Measurable T)
+    (room : ∀ i, slotsUsed J k (ts.map fun T => T i) ≤ D) :
+    (∫ i, 1 - seriesChance k hk U (ts.map fun T => T i) ∂source P) =
+      (ts.map fun T => padMean P T J - padMean P T k).sum / ((D+1 : ℕ) : ℝ) := by
+  have eq (i) := series_failure k hk U best (ts.map fun T => T i)
+  simp_rw [eq,fun i => min_eq_left (Nat.le_succ_of_le (room i))]
+  rw [integral_div]
+  exact congrArg (fun x : ℝ => x / ((D+1 : ℕ) : ℝ)) (slots_average P k hk ts meas).2
+
+#print axioms through_balance
+#print axioms through_capacity
+#print axioms best_series
+#print axioms slots_average
+#print axioms series_failure
+#print axioms mean_failure
+
+open scoped Classical in
+theorem matched_series (ts : List ℕ) :
+    let R := fun b : Recycling.Bath 1 D => reserveAt P.pc P.M_bh b.1.val
+    let g := gibbs (hawkingBath P.pc P.M_bh P.hM_bh) (tapeHeat P.pc P.M_bh R)
+    (∑ b : Recycling.Bath 1 D, if ∃ c, Through k hk U ts b c then g.prob b else 0) =
+      seriesChance k hk U ts := by
+  intro R g
+  unfold g seriesChance
+  simp_rw [tape_gibbs P.pc P.hM_bh R (tape_conserve P.pc P.M_bh)]
+
+include time in
+theorem failure_heat (lt : k < J) (room : J-k ≤ D)
+    (best : ∀ ts, seriesChance k hk U ts =
+      ((D+1-slotsUsed J k ts : ℕ) : ℝ) / (D+1 : ℕ)) (hm : Measurable T) :
+    let fail := ∫ i, 1 - seriesChance k hk U [T i] ∂source P
+    0 < fail ∧ MergeAt P k lt hm (price P.horMeasurer * (fail * ((D+1 : ℕ) : ℝ))) := by
+  intro fail
+  have room' : ∀ i, slotsUsed J k ([T].map fun S => S i) ≤ D := by
+    intro i
+    simp [slotsUsed]
+    omega
+  have eq : fail = (padMean P T J - padMean P T k) / ((D+1 : ℕ) : ℝ) := by
+    simpa [fail] using mean_failure P k hk U best [T] (by simp [hm]) room'
+  rw [eq,div_mul_cancel₀ _ (by positivity)]
+  obtain ⟨pos,le⟩ := merge_price P k hm time lt
+  exact ⟨div_pos (pos_of_mul_pos_left (pos.trans_le le) (Real.log_pos one_lt_two).le)
+    (by positivity),(merge_funded P k hm time lt).2⟩
+
+#print axioms matched_series
+#print axioms failure_heat
+
+end Series
+
 end PhysicalMerge
 
 end Timing
