@@ -30,6 +30,13 @@ sample as the first silent one. One extra threshold that marks
 that first sample lets three states suffice indefinitely for this
 single pulse. The sign survives in the hidden state.
 
+Finally, reuse one receiver across r+1 complete pulses with any
+sequence of signs. Each pulse begins at its peak and ends on the
+first silent sample. With the unsigned marker, the exact capacity
+required is 3 times 2^r states. With a sign reading at clearing,
+two states suffice for every length. A late start can make that
+two-state rule display the wrong bit.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -980,6 +987,314 @@ variable (N L : ℕ) (hN : 0 < N)
   have ha : advances N k true = 1 := by simp [advances]; omega
   rw [hr,hr]
   simp [ha,show 0 < k by omega,display])
+end
+
+/-! ## Reusing the receiver for independent signs
+
+Feed one receiver a sequence of prepared pulses. Each starts at
+its peak and runs through its first silent sample, inclusive. The
+next pulse inherits the entire receiver memory. Only the source
+is prepared anew. This is a protocol for the sampled phase paths.
+It assumes a supply of pulses and does not model their preparation.
+
+A word lists the most recent pulse first. All words are allowed.
+The display must show each sign through the live samples, then
+clear, even on the last pulse. The receiver gets no pulse index.
+-/
+
+section
+variable {O M : Type} [Fintype M]
+
+private def carried (N : ℕ) (C : FiniteCut (Bool × ℕ) O M) (blank : M) :
+    (k : ℕ) → (Fin k → Bool) → M
+  | 0, _ => blank
+  | k+1, w => recordAtF forward C (carried N C blank k (Fin.tail w)) (N+1) (w 0,0)
+
+private def repeats (N n : ℕ) (C : FiniteCut (Bool × ℕ) O M)
+    (blank : M) (view : M → Bool) : Prop :=
+  view blank = false ∧ ∀ k < n, ∀ (w : Fin k → Bool) (b : Bool),
+    let R := recordAtF forward C (carried N C blank k w)
+    (∀ i, 0 < i → i ≤ N → view (R i (b,0)) = b) ∧ view (R (N+1) (b,0)) = false
+
+-- With identical readings at clearing, the state after k pulses
+-- still determines the whole word. The last positive display also
+-- needs its own states, disjoint from all cleared states.
+#guard_msgs (drop info) in
+#check (show ∀ (N r : ℕ), 0 < N → ∀ (C : FiniteCut (Bool × ℕ) O M)
+    (blank : M) (view : M → Bool),
+    (∀ o, Function.Injective (fun m => C.u m o)) →
+    C.obs (true,N) = C.obs (false,N) →
+    repeats N (r+1) C blank view →
+    (∀ k ≤ r+1, Function.Injective (carried N C blank k)) ∧
+    3 * 2^r ≤ Fintype.card M from by
+  intro N r hN C blank view hi hs h
+  let R := carried N C blank
+  let live := fun (m : M) (b : Bool) => recordAtF forward C m N (b,0)
+  have last (k : ℕ) (w : Fin (k+1) → Bool) :
+      R (k+1) w = C.u (live (R k (Fin.tail w)) (w 0)) (C.obs (false,N)) := by
+    have step (i : ℕ) : forward.T^[i] (w 0,0) = (w 0,i) := by
+      induction i with
+      | zero => rfl
+      | succ i ih => rw [Function.iterate_succ_apply',ih]; rfl
+    have same : C.obs (forward.T^[N] (w 0,0)) = C.obs (false,N) := by
+      rw [step]
+      cases w 0 <;> first | rfl | exact hs
+    rw [← same]
+    rfl
+  have undo (b : Bool) (i : ℕ) :
+      Function.Injective (fun m => recordAtF forward C m i (b,0)) := by
+    induction i with
+    | zero => exact Function.injective_id
+    | succ i ih => exact (hi (C.obs (forward.T^[i] (b,0)))).comp ih
+  have inj (k : ℕ) (hk : k ≤ r+1) : Function.Injective (R k) := by
+    induction k with
+    | zero => exact fun _ _ _ => Subsingleton.elim _ _
+    | succ k ih =>
+      intro w v hw
+      rw [last,last] at hw
+      have he := hi _ hw
+      have sign : w 0 = v 0 :=
+        ((h.2 k hk (Fin.tail w) (w 0)).1 N hN le_rfl).symm.trans
+          ((congrArg view he).trans ((h.2 k hk (Fin.tail v) (v 0)).1 N hN le_rfl))
+      change live _ (w 0) = live _ (v 0) at he
+      rw [sign] at he
+      have tail := ih (by omega) (undo _ N he)
+      exact (Fin.cons_self_tail w).symm.trans (by rw [sign,tail,Fin.cons_self_tail])
+  let pos := fun w => live (R r w) true
+  have sep (w : Fin (r+1) → Bool) (v : Fin r → Bool) : R (r+1) w ≠ pos v := by
+    intro he
+    have a : view (R (r+1) w) = false := (h.2 r (Nat.lt_succ_self r) (Fin.tail w) (w 0)).2
+    have b : view (pos v) = true := (h.2 r (Nat.lt_succ_self r) v true).1 N hN le_rfl
+    rw [he,b] at a
+    contradiction
+  have embed : Function.Injective (Sum.elim (R (r+1)) pos) := by
+    intro x y he
+    cases x <;> cases y
+    · exact congrArg Sum.inl (inj _ le_rfl he)
+    · exact (sep _ _ he).elim
+    · exact (sep _ _ he.symm).elim
+    · exact congrArg Sum.inr (inj r (by omega) (undo true N he))
+  have card := Fintype.card_le_of_injective _ embed
+  simp only [Fintype.card_sum,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin,pow_succ] at card
+  exact ⟨inj, by omega⟩)
+end
+
+/-! ### The two observation rules
+
+Use the original peak and presence readings, plus either the
+presence or the signed reading of the finer detector. At the peak
+apply the permutation selected by the sign. On weak live samples
+do nothing. On silence apply the permutation selected by the extra
+reading. Each pulse uses the same rule.
+-/
+
+private def device {D M : Type} [Fintype M] (N : ℕ) (mark : Option Bool → D)
+    (load : Bool → Equiv.Perm M) (close : D → Equiv.Perm M) :
+    FiniteCut (Bool × ℕ) (Reading × D) M :=
+  ⟨fun p => ((peakCut N).obs p, mark (readF (N+1) p)),
+   fun m o => match o.1.1 with
+     | some b => load b m
+     | none => if o.1.2 then m else close o.2 m⟩
+
+private def pulseRule (N : ℕ) : Prop :=
+  ∀ {D M : Type} [Fintype M] (mark : Option Bool → D)
+      (load : Bool → Equiv.Perm M) (close : D → Equiv.Perm M),
+    let C := device N mark load close
+    (∀ o, Function.Injective (fun m => C.u m o)) ∧
+    (∀ m k, (cutCount forward C m).count k = 0) ∧
+    ∀ (m : M) (b : Bool),
+      (∀ i, 0 < i → i ≤ N → recordAtF forward C m i (b,0) = load b m) ∧
+      recordAtF forward C m (N+1) (b,0) = close (mark (some b)) (load b m)
+
+section
+variable (N : ℕ) (hN : 0 < N)
+  (hs : ∀ D b (n : ℕ), sample D b n = if n < D then some b else none)
+
+#guard_msgs (drop info) in
+#check (show pulseRule N from by
+  intro D M inst mark load close C
+  have inj (o : Reading × D) : Function.Injective (fun m => C.u m o) := by
+    rcases o with ⟨⟨_|b,f⟩,d⟩
+    · cases f
+      · exact (close d).injective
+      · exact Function.injective_id
+    · exact (load b).injective
+  refine ⟨inj, fun m => sliceInjective_updateCutTime_eq_zero forward C inj m, ?_⟩
+  intro m b
+  have step (i : ℕ) : forward.T^[i] (b,0) = (b,i) := by
+    induction i with
+    | zero => rfl
+    | succ i ih => rw [Function.iterate_succ_apply',ih]; rfl
+  have next (i : ℕ) : recordAtF forward C m (i+1) (b,0) =
+      C.u (recordAtF forward C m i (b,0)) (C.obs (b,i)) := by
+    rw [← step i]
+    rfl
+  have live (i : ℕ) (hi : 0 < i) (hle : i ≤ N) :
+      recordAtF forward C m i (b,0) = load b m := by
+    induction i with
+    | zero => omega
+    | succ i ih =>
+      rw [next]
+      by_cases hz : i = 0
+      · subst i
+        simp [C,device,peakCut,readF,hs,recordAtF,foldHistory]
+      rw [ih (by omega) (by omega)]
+      simp [C,device,peakCut,readF,hs,hz,show i < N by omega]
+  exact ⟨live, by rw [next,live N hN le_rfl]; simp [C,device,peakCut,readF,hs,hN.ne']⟩)
+end
+
+/-! ### Sharp capacity with the unsigned marker
+
+For r+1 pulses put B = 2^r. Before each peak the stored word
+is a number x below B, padded with leading zeros. A negative peak
+leaves x in place. A positive peak moves it to 2B+x, the region
+where the display is true. Clearing maps those two regions to 2x
+and 2x+1 respectively. This appends one bit. The maps specified on
+these inputs extend to permutations of all 3B states. No promise
+is made about a further pulse after capacity is reached.
+-/
+
+section
+variable (N : ℕ) (hN : 0 < N) (hp : pulseRule N)
+  (hs : ∀ D b (n : ℕ), sample D b n = if n < D then some b else none)
+
+#guard_msgs (drop info) in
+#check (show ∀ r : ℕ,
+    let M := Fin (3 * 2^r)
+    ∃ (C : FiniteCut (Bool × ℕ) (Reading × Bool) M) (blank : M) (view : M → Bool),
+      C.obs = (machine N 1 true).obs ∧ C.obs (true,N) = C.obs (false,N) ∧
+      (∀ o, Function.Injective (fun m => C.u m o)) ∧
+      repeats N (r+1) C blank view from by
+  intro r M
+  let B := 2^r
+  have hb : 0 < B := by unfold B; positivity
+  let base : Fin B → M := fun x => ⟨x.val, by change x.val < 3*B; omega⟩
+  let peak : Bool → Fin B → M := fun b x =>
+    ⟨if b then 2*B + x.val else x.val, by change _ < 3*B; split <;> omega⟩
+  let pack : Bool × Fin B → M := fun p =>
+    ⟨2*p.2.val + (if p.1 then 1 else 0), by change _ < 3*B; split <;> omega⟩
+  have hin : Function.Injective base := by
+    intro x y he
+    have e := congrArg Fin.val he
+    exact Fin.ext e
+  have hpeak : Function.Injective (Function.uncurry peak) := by
+    rintro ⟨b,x⟩ ⟨c,y⟩ he
+    have e := congrArg Fin.val he
+    cases b <;> cases c <;> simp [Function.uncurry,peak] at e ⊢ <;> omega
+  have hpack : Function.Injective pack := by
+    rintro ⟨b,x⟩ ⟨c,y⟩ he
+    have e := congrArg Fin.val he
+    cases b <;> cases c <;> simp [pack] at e ⊢ <;> omega
+  have select (b : Bool) : ∃ f : Equiv.Perm M, ∀ x, f (base x) = peak b x := by
+    apply Equiv.Perm.exists_extending_pair _ _ hin
+    intro x y he
+    exact congrArg Prod.snd (hpeak (a₁ := (b,x)) (a₂ := (b,y)) he)
+  choose load hl using select
+  obtain ⟨put,hu⟩ := Equiv.Perm.exists_extending_pair _ _ hpeak hpack
+  let close := fun d : Bool => if d then put else Equiv.refl M
+  let C := device N Option.isSome load close
+  let blank : M := ⟨0, by change 0 < 3*B; omega⟩
+  let view := fun x : M => decide (2*B ≤ x.val)
+  have rule := hp Option.isSome load close
+  have putBit (b : Bool) (x : Fin B) :
+      recordAtF forward C (base x) (N+1) (b,0) = pack (b,x) := by
+    rw [(rule.2.2 _ _).2,hl]
+    exact hu (b,x)
+  have small (k : ℕ) (hk : k ≤ r) (w : Fin k → Bool) :
+      (carried N C blank k w).val < 2^k := by
+    induction k with
+    | zero => simp [carried,blank]
+    | succ k ih =>
+      have h := ih (by omega) (Fin.tail w)
+      have bound : 2^k ≤ B := Nat.pow_le_pow_right (by decide) (by omega)
+      let x : Fin B := ⟨_, h.trans_le bound⟩
+      change (recordAtF forward C (base x) (N+1) (w 0,0)).val < _
+      rw [putBit,pow_succ]
+      simp only [pack,x]
+      split <;> omega
+  refine ⟨C, blank, view, ?_, ?_, rule.1, ?_, ?_⟩
+  · funext p
+    simp [C,device,machine]
+  · simp [C,device,peakCut,readF,hs,hN.ne']
+  · simp [view,blank]; omega
+  · intro k hk w b R
+    have bound : 2^k ≤ B := Nat.pow_le_pow_right (by decide) (by omega)
+    let x : Fin B := ⟨_, (small k (by omega) w).trans_le bound⟩
+    constructor
+    · intro i hi hle
+      change view (recordAtF forward C (base x) i (b,0)) = b
+      rw [(rule.2.2 _ _).1 i hi hle,hl]
+      cases b <;> simp [view,peak]
+      omega
+    · change view (recordAtF forward C (base x) (N+1) (b,0)) = false
+      rw [putBit]
+      cases b <;> simp [view,pack]
+      omega)
+end
+
+/-! ### Reusing one bit with the signed reading
+
+When the finer detector still gives the sign on clearing, the
+same flip can be applied twice. The whole memory then returns to
+blank. This works for arbitrarily many complete pulses. Starting
+partway through a pulse breaks the pairing, so this does not meet
+the earlier requirement covering all starting offsets.
+-/
+
+section
+variable (N : ℕ) (hp : pulseRule N) (hN : 0 < N)
+  (hs : ∀ D b (n : ℕ), sample D b n = if n < D then some b else none)
+  (hm : ∀ b j k, recordAtF forward (peakCut N) false k (b,j) =
+    if j = 0 ∧ 0 < k ∧ k ≤ N then b else false)
+
+-- Check the target display directly against the original receiver.
+#guard_msgs (drop info) in
+#check (show (∀ n, repeats N n (peakCut N) false id) ∧
+    recordAtF forward (peakCut N) false 1 (true,N) = false from by
+  have clear (k : ℕ) (w : Fin k → Bool) : carried N (peakCut N) false k w = false := by
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [carried,ih,hm,ite_eq_right (by omega)]
+  refine ⟨?_, by rw [hm,ite_eq_right (by omega)]⟩
+  intro n
+  refine ⟨rfl,?_⟩
+  intro k _ w b R
+  unfold R
+  rw [clear]
+  exact ⟨fun i hi hle => by simp [hm,hi,hle], by simp [hm]⟩)
+
+#guard_msgs (drop info) in
+#check (show ∃ C : FiniteCut (Bool × ℕ) (Reading × Option Bool) Bool,
+    C.obs = (informed N).obs ∧
+    (∀ o, Function.Injective (fun m => C.u m o)) ∧
+    (∀ k w, carried N C false k w = false) ∧
+    (∀ n, repeats N n C false id) ∧
+    recordAtF forward C false 1 (true,N) = true from by
+  let flip := fun b : Bool => if b then Equiv.swap false true else Equiv.refl Bool
+  let close := fun o : Option Bool => flip (o.getD false)
+  let C := device N id flip close
+  have rule := hp id flip close
+  have clear (k : ℕ) (w : Fin k → Bool) : carried N C false k w = false := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [carried,ih,(rule.2.2 _ _).2]
+      cases w 0 <;> simp [flip,close]
+  have late : recordAtF forward C false 1 (true,N) = true := by
+    change C.u false (C.obs (true,N)) = true
+    simp [C,device,peakCut,readF,hs,hN.ne',flip,close]
+  refine ⟨C,rfl,rule.1,clear,?_,late⟩
+  intro n
+  refine ⟨rfl,?_⟩
+  intro k _ w b R
+  unfold R
+  rw [clear]
+  constructor
+  · intro i hi hle
+    rw [(rule.2.2 _ _).1 i hi hle]
+    cases b <;> simp [flip]
+  · rw [(rule.2.2 _ _).2]
+    cases b <;> simp [flip,close])
 end
 
 end
