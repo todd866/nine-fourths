@@ -18872,6 +18872,153 @@ theorem optimal (hn : 0 < n) {d g : ℕ} (hd : 0 < d) (hg : 0 < g) (off : g ≠ 
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset
+
+open scoped InnerProductSpace
+
+variable {X : Type*} {p : ℕ} [NeZero p] (n : ℕ)
+
+/-- The same detector must work without being told which offset occurred. -/
+def Robust (d g : ℕ) (s : X → Fin p) :=
+  ∃ R : Fin p → Test, ∀ j x,
+    (R (reading n p (j+(s x).val))).A (incoming n d j) = incoming n d j ∧
+    (R (reading n p (j+(s x).val))).A (incoming n d (g+j)) = -incoming n d (g+j)
+
+def Clear (d g : ℕ) (s : X → Fin p) :=
+  ∀ x y, (g+(s x).val)%p ≠ (s y).val ∧
+    (g+d+(s x).val)%p ≠ (s y).val ∧
+    (g+(s x).val)%p ≠ (d+(s y).val)%p
+
+theorem test (hn : 0 < n) (d g : ℕ) (s : X → Fin p) :
+    Robust n d g s ↔ ∀ i j x y, (i+(s x).val)%p = (j+(s y).val)%p →
+      ⟪incoming n d i,incoming n d (g+j)⟫_ℂ = 0 := by
+  constructor
+  · rintro ⟨R,h⟩ i j x y e
+    have same : reading n p (i+(s x).val) = reading n p (j+(s y).val) :=
+      Fin.ext (by rw [residue n hn,residue n hn,e])
+    have sym := (R (reading n p (j+(s y).val))).symmetric (incoming n d i) (incoming n d (g+j))
+    have hi := (h i x).1
+    rw [same] at hi
+    rw [hi,(h j y).2,inner_neg_right] at sym
+    linear_combination sym / 2
+  · intro h
+    let P (t : Fin p) (j : ℕ) := ∃ x, reading n p (j+(s x).val) = t
+    have each (t : Fin p) : ∃ R : Test, ∀ j, P t j →
+        R.A (incoming n d j) = incoming n d j ∧
+        R.A (incoming n d (g+j)) = -incoming n d (g+j) := by
+      apply (separate (incoming n d) g (P t)).mpr
+      rintro i ⟨x,hx⟩ j ⟨y,hy⟩
+      exact h i j x y (by rw [← residue n hn,← residue n hn (j+(s y).val),hx,hy])
+    choose R hr using each
+    exact ⟨R,fun j x => hr _ j ⟨x,rfl⟩⟩
+
+theorem criterion (hn : 0 < n) {d : ℕ} (hd : 0 < d) (g : ℕ) (s : X → Fin p) :
+    Robust n d g s ↔ Clear d g s := by
+  rw [test n hn]
+  have zero (i j : ℕ) : ⟪incoming n d i,incoming n d (g+j)⟫_ℂ = 0 ↔
+      g+j ≠ i ∧ g+j ≠ d+i ∧ g+d+j ≠ i := by
+    rw [lag n hn hd]
+    split_ifs <;> first | omega | (norm_num; omega)
+  simp only [zero]
+  constructor
+  · intro h x y
+    refine ⟨fun e => (h g 0 x y ?_).1 rfl,
+      fun e => (h (g+d) 0 x y ?_).2.2 rfl,
+      fun e => (h g d x y e).2.1 (Nat.add_comm g d)⟩ <;>
+      rw [zero_add,Nat.mod_eq_of_lt (s y).isLt,e]
+  · intro h i j x y he
+    have sep (a b : ℕ) (e : a+j = b+i) :
+        (a+(s x).val)%p = (b+(s y).val)%p := by
+      apply Nat.ModEq.add_left_cancel' j
+      rw [show j+(a+(s x).val) = b+(i+(s x).val) by omega,
+        show j+(b+(s y).val) = b+(j+(s y).val) by omega]
+      exact Nat.ModEq.add_left b he
+    exact ⟨fun e => (h x y).1 (by simpa [Nat.mod_eq_of_lt (s y).isLt] using sep g 0 (by omega)),
+      fun e => (h x y).2.2 (sep g d e),
+      fun e => (h x y).2.1 (by simpa [Nat.mod_eq_of_lt (s y).isLt] using sep (g+d) 0 (by omega))⟩
+
+variable [Fintype X]
+
+theorem packing (hn : 0 < n) {d g : ℕ} (hd : 0 < d) {s : X → Fin p}
+    (inj : Function.Injective s) (ok : Robust n d g s) :
+    2 * Fintype.card X ≤ p := by
+  have clear := (criterion n hn hd g s).mp ok
+  let f : Bool × X → Fin p := fun z =>
+    if z.1 then ⟨(g+(s z.2).val)%p,Nat.mod_lt _ (NeZero.pos p)⟩ else s z.2
+  have one : Function.Injective f := by
+    rintro ⟨a,x⟩ ⟨b,y⟩ e
+    have eq := congrArg Fin.val e
+    cases a <;> cases b
+    · exact Prod.ext rfl (inj e)
+    · exact ((clear y x).1 eq.symm).elim
+    · exact ((clear x y).1 eq).elim
+    · have h : Nat.ModEq p (s x).val (s y).val := Nat.ModEq.add_left_cancel' g eq
+      unfold Nat.ModEq at h
+      rw [Nat.mod_eq_of_lt (s x).isLt,Nat.mod_eq_of_lt (s y).isLt] at h
+      exact Prod.ext rfl (inj (Fin.ext h))
+  simpa using Fintype.card_le_of_injective f one
+
+/-- Preparing a robust phase from a uniform register, without side information.
+The output law can be arbitrary on the allowed offsets. -/
+theorem preparation (hn : 0 < n) {d g : ℕ} (hd : 0 < d) {s : X → Fin p}
+    (inj : Function.Injective s) (ok : Robust n d g s) (q : ProbDist X)
+    (B : ThermalBath) (proc : ThermodynamicProcess (Ω := Fin p) B)
+    (initial : proc.initial = ProbDist.uniform) (final : proc.final = pushDist s q) :
+    B.kT * Real.log 2 ≤ proc.heat := by
+  have le := heat_ge_of_second_law proc
+  rw [initial,final,shannonEntropy_uniform,Fintype.card_fin] at le
+  have pos : 0 < Fintype.card X := by
+    by_contra! h
+    have emp := Fintype.card_eq_zero_iff.mp (Nat.eq_zero_of_le_zero h)
+    have e := q.sum_eq_one
+    simp at e
+  have cap : (2:ℝ) * Fintype.card X ≤ p := by exact_mod_cast packing n hn hd inj ok
+  have h := Real.log_le_log (by positivity) cap
+  rw [Real.log_mul (by norm_num) (by positivity)] at h
+  refine le_trans (mul_le_mul_of_nonneg_left ?_ B.kT_pos.le) le
+  linarith only [h,shannonEntropy_push_le s q,shannonEntropy_le_log_card q]
+
+/-- With period and source delay twice the sector separation, the
+entire first half of the cycle can remain unresolved. -/
+def half (g : ℕ) (i : Fin g) : Fin (2*g) := ⟨i.val,by omega⟩
+
+theorem half_injective (g : ℕ) : Function.Injective (half g) := by
+  intro i j h
+  have e := congrArg Fin.val h
+  exact Fin.ext e
+
+theorem half_works (hn : 0 < n) (g : ℕ) [NeZero g] :
+    Robust n (2*g) g (half g) := by
+  have pos := NeZero.pos g
+  apply (criterion n hn (show 0 < 2*g by omega) g (half g)).mpr
+  intro i j
+  simp only [half]
+  rw [show g+2*g+i.val = (g+i.val)+2*g by omega,Nat.add_mod_right,
+    Nat.add_mod_left,Nat.mod_eq_of_lt (show g+i.val < 2*g by omega),
+    Nat.mod_eq_of_lt (show j.val < 2*g by omega)]
+  omega
+
+theorem sharp_cost (g : ℕ) [NeZero g] (B : ThermalBath) :
+    (tightProcess B ProbDist.uniform (pushDist (half g) ProbDist.uniform)).heat =
+      B.kT * Real.log 2 := by
+  have ent := (shannonEntropy_push_eq_iff_injOn (half g) ProbDist.uniform).mpr
+    (half_injective g).injOn
+  have pos := NeZero.pos g
+  change B.kT * (shannonEntropy (ProbDist.uniform : ProbDist (Fin (2*g))) -
+    shannonEntropy (pushDist (half g) ProbDist.uniform)) = _
+  rw [ent,shannonEntropy_uniform,shannonEntropy_uniform,Fintype.card_fin,Fintype.card_fin,
+    Nat.cast_mul,Nat.cast_ofNat,Real.log_mul (by norm_num) (by positivity),add_sub_cancel_right]
+
+#print axioms half_injective
+#print axioms half_works
+#print axioms sharp_cost
+#print axioms test
+#print axioms criterion
+#print axioms packing
+#print axioms preparation
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset
+
 end PhaseFlow
 
 end Exchange
