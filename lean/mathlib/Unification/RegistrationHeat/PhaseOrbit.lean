@@ -16223,6 +16223,254 @@ theorem same_timeout (ρ : DensityMatrix Pair) (k : ℕ) :
 #print axioms undo_column
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Reuse
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Deferred
+
+open CellGate Filter Topology
+open scoped Kronecker
+
+/-- Only the blank and the two sector tags are used. -/
+def frame (u : ℝ) : Op (Pair × Slot) := Matrix.of fun x y =>
+  if x.1 = y.1 then Reuse.mix (Real.sqrt u) (Real.sqrt (1-u)) x.1.1 x.2 y.2 else 0
+
+theorem adj (u : ℝ) : (frame u)ᴴ = frame u := by
+  ext ⟨i,x⟩ ⟨j,y⟩
+  by_cases h : i = j
+  · subst j; simp [frame,Matrix.conjTranspose_apply,Reuse.adj]
+  simp [frame,Matrix.conjTranspose_apply,h,Ne.symm h]
+
+theorem square {u : ℝ} (h : 0 ≤ u ∧ u ≤ 1) : frame u * frame u = 1 := by
+  have norm : Real.sqrt u * Real.sqrt u + Real.sqrt (1-u) * Real.sqrt (1-u) = 1 := by
+    rw [Real.mul_self_sqrt h.1,Real.mul_self_sqrt (sub_nonneg.mpr h.2)]
+    ring
+  ext ⟨i,x⟩ ⟨j,y⟩
+  by_cases e : i = j
+  · subst j
+    simpa [Matrix.mul_apply,Fintype.sum_prod_type,frame,ite_mul,mul_ite,
+      Matrix.one_apply] using Reuse.invol _ _ norm i.1 x y
+  simp [Matrix.mul_apply,Fintype.sum_prod_type,frame,ite_mul,mul_ite,e]
+
+def state (u : ℝ) (M : Op Pair) := unitaryConj (frame u) (Reuse.ready M)
+
+def column (u : ℝ) (b : Bool) (x : Slot) : ℂ :=
+  if x = none then Real.sqrt u else if x = some (b,false) then Real.sqrt (1-u) else 0
+
+theorem entry (u : ℝ) (M : Op Pair) (i j : Pair) (x y : Slot) :
+    state u M (i,x) (j,y) = column u i.1 x * M i j * star (column u j.1 y) := by
+  have col (i j : Pair) (x : Slot) :
+      frame u (i,x) (j,none) = if i = j then column u i.1 x else 0 := by
+    by_cases h : x = none
+    · simp [frame,column,Reuse.mix,h]
+    simp [frame,column,Reuse.mix,h]
+  simp [state,Reuse.ready,unitaryConj,Matrix.mul_apply,Fintype.sum_prod_type,
+    Matrix.conjTranspose_apply,Matrix.kroneckerMap_apply,basisStateMat,
+    Matrix.single_apply,ite_and,mul_ite,ite_mul,col,apply_ite (starRingEnd ℂ)]
+
+theorem initial (M : Op Pair) : state 1 M = Reuse.ready M := by
+  ext ⟨i,x⟩ ⟨j,y⟩
+  rw [entry]
+  by_cases hx : x = none <;> by_cases hy : y = none <;>
+    simp [column,Reuse.ready,Matrix.kroneckerMap_apply,basisStateMat,Matrix.single_apply,hx,hy] <;> grind
+
+variable (n : ℕ)
+
+/-- The update depends only on the current controller value, independently
+of the eventual readout cutoff. -/
+def step (u : ℝ) := frame (update n u) * frame u
+
+theorem unitary {u : ℝ} (h : 0 < u ∧ u ≤ 1) : (step n u)ᴴ * step n u = 1 := by
+  have v := And.intro (update_pos n h.1).le ((update_bounds n h.1).2.trans h.2)
+  rw [step,Matrix.conjTranspose_mul,adj,adj,Matrix.mul_assoc,← Matrix.mul_assoc
+    (frame (update n u)),square v,Matrix.one_mul,square ⟨h.1.le,h.2⟩]
+
+theorem advance {u : ℝ} (h : 0 ≤ u ∧ u ≤ 1) (M : Op Pair) :
+    unitaryConj (step n u) (state u M) = state (update n u) M := by
+  have e : step n u * frame u = frame (update n u) := by
+    rw [step,Matrix.mul_assoc,square h,Matrix.mul_one]
+  rw [state,state,unitaryConj,unitaryConj,unitaryConj]
+  simp only [← Matrix.mul_assoc,e]
+  rw [Matrix.mul_assoc,← Matrix.conjTranspose_mul,e]
+
+def run (M : Op Pair) : ℕ → Op (Pair × Slot)
+  | 0 => Reuse.ready M
+  | k+1 => unitaryConj (step n ((update n)^[k] 1)) (run M k)
+
+theorem coherent (M : Op Pair) (k : ℕ) :
+    run n M k = state (live (Slow.times n) n k) M := by
+  induction k with
+  | zero => simp [run,live,remaining,initial]
+  | succ k ih =>
+    rw [run,ih,trajectory,← Slow.realized,advance n (alive _ _ _),
+      Slow.realized,Slow.realized,Slow.forecast]
+    rfl
+
+def readBlock (X : Op (Pair × Slot)) (x : Slot) : Op Pair :=
+  Matrix.of fun i j => X (i,x) (j,x)
+
+theorem timeout (M : Op Pair) (k : ℕ) :
+    readBlock (run n M k) none = (live (Slow.times n) n k : ℂ) • M := by
+  ext i j
+  simp only [readBlock,Matrix.of_apply,coherent,entry,column,ite_true,Matrix.smul_apply,
+    smul_eq_mul,Complex.star_def,Complex.conj_ofReal]
+  rw [mul_right_comm,← Complex.ofReal_mul,Real.mul_self_sqrt (alive _ _ _).1]
+
+theorem pooled (M : Op Pair) (k : ℕ) (b : Bool) :
+    readBlock (run n M k) (some (b,false)) =
+      ∑ j ∈ Finset.range k, Reuse.output n M j b := by
+  simp only [Reuse.same_first]
+  change _ = collected (series (Slow.times n) n) 0 k M b
+  rw [collected_eq,Stop.symmetric]
+  ext i j
+  simp only [readBlock,Matrix.of_apply,coherent,entry,column,reduceCtorEq,ite_false,
+    Option.some.injEq,Prod.mk.injEq,and_true,Matrix.smul_apply,smul_eq_mul,clip_entry]
+  by_cases hi : i.1 = b
+  · by_cases hj : j.1 = b
+    · simp only [hi,hj,ite_true,and_self,Complex.star_def,Complex.conj_ofReal]
+      rw [mul_right_comm,← Complex.ofReal_mul,Real.mul_self_sqrt (sub_nonneg.mpr
+        (alive _ _ _).2),Complex.ofReal_sub,Complex.ofReal_one]
+    · simp [hj,Ne.symm hj]
+  · simp [hi,Ne.symm hi]
+
+theorem unused (M : Op Pair) (k : ℕ) (b : Bool) :
+    readBlock (run n M k) (some (b,true)) = 0 := by
+  ext i j
+  simp [readBlock,coherent,entry,column]
+
+theorem registered (hn : 0 < n) (ρ : DensityMatrix Pair) (i j : Pair) :
+    Tendsto (fun k => (∑ b, readBlock (run n ρ.mat k) (some (b,false))) i j)
+      atTop (𝓝 (average phase 2 ρ.mat i j)) := by
+  simp only [pooled]
+  exact Reuse.registered n hn ρ i j
+
+variable (p : ProbDist Bool)
+
+def law (k : ℕ) : ProbDist (Option Bool) where
+  prob
+    | none => live (Slow.times n) n k
+    | some b => (1-live (Slow.times n) n k) * p.prob b
+  nonneg x := by
+    cases x
+    · exact (alive _ _ _).1
+    · exact mul_nonneg (sub_nonneg.mpr (alive _ _ _).2) (p.nonneg _)
+  sum_eq_one := by
+    rw [Fintype.sum_option]
+    simp only [← Finset.mul_sum,p.sum_eq_one,mul_one]
+    ring
+
+theorem sector_prob (ρ : DensityMatrix Pair) (k : ℕ) (b : Bool) :
+    (readBlock (run n ρ.mat k) (some (b,false))).trace.re =
+      (law n (blockDist Prod.fst ρ) k).prob (some b) := by
+  rw [pooled]
+  simp only [Reuse.same_first]
+  change (collected (series (Slow.times n) n) 0 k ρ.mat b).trace.re = _
+  rw [collected_eq,Stop.symmetric,Matrix.trace_smul,smul_eq_mul,clipSector,
+    ← trace_blockProj_mul_eq_sandwich,← blockDist_prob_ofReal,← Complex.ofReal_one,
+    ← Complex.ofReal_sub,← Complex.ofReal_mul,Complex.ofReal_re]
+  rfl
+
+theorem none_prob (ρ : DensityMatrix Pair) (k : ℕ) :
+    (readBlock (run n ρ.mat k) none).trace.re =
+      (law n (blockDist Prod.fst ρ) k).prob none := by
+  rw [timeout,Matrix.trace_smul,ρ.trace_eq_one,smul_eq_mul,mul_one,Complex.ofReal_re]
+  rfl
+
+def price (k : ℕ) := shannonEntropy (law n p k)
+
+theorem split_price (k : ℕ) :
+    price n p k = binary (live (Slow.times n) n k) +
+      (1-live (Slow.times n) n k) * shannonEntropy p := by
+  rw [price,shannonEntropy,Fintype.sum_option]
+  simp only [law,Real.negMulLog_mul,Finset.sum_add_distrib,← Finset.sum_mul,
+    ← Finset.mul_sum,p.sum_eq_one,one_mul,binary,shannonEntropy]
+  ring
+
+def reset (B : ThermalBath) (k : ℕ) :=
+  tightProcess B (law n p k) (ProbDist.pointMass none)
+
+theorem heat (B : ThermalBath) (k : ℕ) :
+    (reset n p B k).heat / B.kT = price n p k := by
+  simp [reset,tightProcess,shannonEntropy_pointMass,price,mul_div_cancel_left₀ _ B.kT_pos.ne']
+
+theorem price_limit (hn : 0 < n) :
+    Tendsto (price n p) atTop (𝓝 (shannonEntropy p)) := by
+  have t := Slow.eventual_hit n hn
+  have cont : Continuous binary := by unfold binary; fun_prop
+  have h := (cont.continuousAt.tendsto.comp t).add
+    (((tendsto_const_nhds (x := (1:ℝ))).sub t).mul_const (shannonEntropy p))
+  have z : binary 0 = 0 := by simp [binary]
+  simp only [Function.comp_def,z,sub_zero,one_mul,zero_add] at h
+  exact h.congr (fun k => (split_price n p k).symm)
+
+theorem heat_gap (hn : 0 < n) (B : ThermalBath) :
+    Tendsto (fun j => ((resetLog (Slow.times n) n B p j).heat - (reset n p B j).heat) / B.kT)
+      atTop atTop := by
+  have big := (not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (timing_nonneg (Slow.times n) n)).mp (Slow.infinite_timing n hn)
+  apply tendsto_atTop_mono _ (tendsto_atTop_add_const_right _ (-Real.log 3) big)
+  intro j
+  rw [sub_div,reset_price,heat,split_budget,← sub_eq_add_neg]
+  have bound : price n p j ≤ Real.log 3 := by
+    simpa [price] using shannonEntropy_le_log_card (law n p j)
+  exact sub_le_sub (le_add_of_nonneg_right
+    (mul_nonneg (sub_nonneg.mpr (alive _ _ _).2) (shannonEntropy_nonneg _))) bound
+
+theorem overshoot_aux {x H : ℝ} (pos : 0 < x) (le : x ≤ 1) (low : x < Real.exp (-H)) :
+    H < binary x + (1-x)*H := by
+  have small := Real.log_lt_log pos low
+  rw [Real.log_exp] at small
+  have nn := Real.negMulLog_nonneg (sub_nonneg.mpr le) (sub_le_self _ pos.le)
+  unfold binary
+  rw [Real.negMulLog]
+  linarith only [mul_lt_mul_of_pos_left small pos,nn]
+
+theorem overshoot (hn : 0 < n) :
+    ∀ᶠ j in atTop, shannonEntropy p < price n p j := by
+  filter_upwards [(Slow.eventual_hit n hn).eventually
+    (gt_mem_nhds (Real.exp_pos (-shannonEntropy p)))] with j low
+  rw [split_price]
+  exact overshoot_aux (Feedback.positive _ _ _) (alive _ _ _).2 low
+
+theorem price_mono (q : ℕ → ℝ) (f : Profile) {k : Vec 4}
+    (hk : IsNull k) (rayUnit : k 0 = 1) (fit : FitsPrice f k q) : Monotone q := by
+  intro i j hij
+  have le := speed_monotone f hk rayUnit fit.2 (show (i:ℝ)+1 ≤ (j:ℝ)+1 from
+    add_le_add_left (Nat.cast_le.mpr hij) _)
+  rw [matched_speed f hk rayUnit q fit.1,matched_speed f hk rayUnit q fit.1] at le
+  exact le_of_add_le_add_right le
+
+/-- Single-cutoff entropy cannot serve as cumulative area production
+under the null convergence condition. -/
+theorem no_match (hn : 0 < n) (f : Profile) {k : Vec 4}
+    (hk : IsNull k) (rayUnit : k 0 = 1) : ¬ FitsPrice f k (price n p) := by
+  intro fit
+  obtain ⟨j,hj⟩ := (overshoot n p hn).exists
+  have mono := price_mono _ f hk rayUnit fit
+  exact hj.not_ge (le_of_tendsto_of_tendsto tendsto_const_nhds (price_limit n p hn)
+    (eventually_atTop.2 ⟨j,fun _ le => mono le⟩))
+
+#print axioms heat_gap
+#print axioms overshoot_aux
+#print axioms overshoot
+#print axioms price_mono
+#print axioms no_match
+#print axioms unused
+#print axioms registered
+#print axioms sector_prob
+#print axioms none_prob
+#print axioms split_price
+#print axioms heat
+#print axioms price_limit
+#print axioms adj
+#print axioms square
+#print axioms entry
+#print axioms initial
+#print axioms unitary
+#print axioms advance
+#print axioms coherent
+#print axioms timeout
+#print axioms pooled
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Deferred
 end PhaseFlow
 
 end Exchange
