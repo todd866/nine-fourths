@@ -12256,6 +12256,192 @@ theorem threshold (B : ThermalBath) (ρ : DensityMatrix Pair) (g : ∀ m, Word m
 #print axioms threshold
 
 end Pointer.Wave.Box.MixedPort.Compare
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online
+
+variable {n : ℕ}
+
+def rest (x : Word (n+1)) : Word n := fun i => x i.succ
+
+def project (z : Archive (n+1)) : LogBit × Archive n :=
+  (z.1 0,rest z.1,rest z.2)
+
+theorem tail_law (p : ProbDist Bool) (x : Word (n+1)) (v : Word n) :
+    (∑ y : Word (n+1), if rest y = v then (given p x).prob y else 0) =
+      (given p (rest x)).prob v := by
+  rw [← Finset.sum_filter,← pushDist_prob]
+  rw [given,pushDist_pushDist]
+  rfl
+
+theorem uniform_step (x : Word (n+1)) :
+    ProbDist.uniform.prob x =
+      ProbDist.uniform.prob (x 0) * ProbDist.uniform.prob (rest x) := by
+  simp [ProbDist.uniform,Word,pow_succ,mul_comm]
+
+theorem project_law (p : ProbDist Bool) (n : ℕ) :
+    pushDist project (joint p (n+1)) = ProbDist.uniform.prod (joint p n) := by
+  ext ⟨a,u,v⟩
+  rw [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  have tail : rest (Fin.cons a u) = u := by funext j; simp [rest]
+  have e (x : Word (n+1)) :
+      (∑ y, if project (x,y) = (a,u,v) then (joint p (n+1)).prob (x,y) else 0) =
+        if x = Fin.cons a u then
+          ProbDist.uniform.prob x * (given p (rest x)).prob v else 0 := by
+    have eq : x = Fin.cons a u ↔ x 0 = a ∧ rest x = u := by
+      constructor
+      · rintro rfl
+        exact ⟨by simp,tail⟩
+      · rintro ⟨rfl,rfl⟩
+        funext j
+        cases j using Fin.cases <;> simp [rest]
+    simp only [eq]
+    rw [← tail_law,Finset.mul_sum]
+    simp only [project,Prod.mk.injEq,joint,mul_ite]
+    by_cases h : x 0 = a <;> by_cases k : rest x = u <;> simp [h,k]
+  simp only [e,Finset.sum_ite_eq',Finset.mem_univ,ite_true]
+  rw [uniform_step]
+  simp [ProbDist.prod,joint,tail,mul_assoc]
+
+variable {Y Z : Type} [Fintype Y] [DecidableEq Y] [Fintype Z] [DecidableEq Z]
+
+def prior (g : Word n → Y) (z : Archive (n+1)) :=
+  ((z.1 0,g (rest z.1)),rest z.2)
+
+theorem prior_law (g : Word n → Y) (p : ProbDist Bool) :
+    pushDist (prior g) (joint p (n+1)) =
+      pushDist (fun z : LogBit × Y × Word n => ((z.1,z.2.1),z.2.2))
+        (ProbDist.uniform.prod (retained p g)) := by
+  rw [retained,← pushDist_prod_map_snd,← project_law,pushDist_pushDist,pushDist_pushDist]
+  rfl
+
+theorem prior_entropy (g : Word n → Y) (p : ProbDist Bool) :
+    condEntropy (pushDist (prior g) (joint p (n+1))) = condEntropy (retained p g) := by
+  rw [prior_law]
+  let J := retained p g
+  let f := fun z : LogBit × Y × Word n => ((z.1,z.2.1),z.2.2)
+  have inj : Function.Injective f := by
+    rintro ⟨a,b,c⟩ ⟨d,e,h⟩
+    simp [f]
+    exact fun h k l => ⟨h,k,l⟩
+  have e : fstDist (pushDist f (ProbDist.uniform.prod J)) =
+      ProbDist.uniform.prod (fstDist J) := by
+    rw [fstDist,fstDist,pushDist_pushDist,← pushDist_prod_map_snd]
+    rfl
+  have a := shannonEntropy_eq_add_condEntropy (pushDist f (ProbDist.uniform.prod J))
+  rw [shannonEntropy_push_of_injective inj,e,shannonEntropy_prod,shannonEntropy_prod,
+    shannonEntropy_eq_add_condEntropy J] at a
+  rw [← add_assoc] at a
+  exact (add_left_cancel a).symm
+
+#print axioms tail_law
+#print axioms uniform_step
+#print axioms project_law
+#print axioms prior_law
+#print axioms prior_entropy
+
+
+theorem step (p : ProbDist Bool) (g : Word n → Y) (h : Word (n+1) → Z)
+    (u : LogBit × Y → Z) (update : ∀ x, h x = u (x 0,g (rest x))) :
+    condEntropy (retained p g) ≤ condEntropy (retained p h) := by
+  let J := retained p h
+  let drop := fun z : Z × Word (n+1) => (z.1,rest z.2)
+  have e : pushDist (fun z => (u z.1,z.2)) (pushDist (prior g) (joint p (n+1))) =
+      pushDist drop J := by
+    unfold J retained
+    rw [pushDist_pushDist,pushDist_pushDist]
+    congr 1
+    funext z
+    simp [prior,drop,update]
+  have a := condEntropy_le_push (pushDist (prior g) (joint p (n+1))) u
+  rw [prior_entropy,e] at a
+  have b := shannonEntropy_push_le drop J
+  have c : fstDist (pushDist drop J) = fstDist J := by
+    rw [fstDist,pushDist_pushDist]
+    rfl
+  rw [shannonEntropy_eq_add_condEntropy,c,shannonEntropy_eq_add_condEntropy J] at b
+  exact a.trans (le_of_add_le_add_left b)
+
+variable {R : ℕ → Type} [∀ m, Fintype (R m)] [∀ m, DecidableEq (R m)]
+
+def Streaming (g : ∀ m, Word m → R m) :=
+  ∀ m, ∃ u : LogBit × R m → R (m+1), ∀ x, g (m+1) x = u (x 0,g m (rest x))
+
+theorem monotone_price (B : ThermalBath) (p : ProbDist Bool) (g : ∀ m, Word m → R m)
+    (online : Streaming g) :
+    Monotone (fun m => (clearWith B p (g m)).heat / B.kT) := by
+  apply monotone_nat_of_le_succ
+  intro m
+  obtain ⟨u,h⟩ := online m
+  simp only [clear_eq]
+  exact step p _ _ u h
+
+theorem starts_zero (B : ThermalBath) (p : ProbDist Bool) (g : Word 0 → Y) :
+    (clearWith B p g).heat / B.kT = 0 := by
+  rw [clear_eq]
+  apply le_antisymm _ (condEntropy_nonneg _)
+  have h := condEntropy_le (retained p g)
+  rw [(marginals p g).2,shannonEntropy_uniform] at h
+  simpa [Word] using h
+
+theorem realizes (B : ThermalBath) (p : ProbDist Bool) (g : ∀ m, Word m → R m)
+    (online : Streaming g) {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1) :
+    ∃ f, FitsPrice f k (fun m => (clearWith B p (g m)).heat / B.kT) := by
+  let q := fun m => (clearWith B p (g m)).heat / B.kT
+  let w := fun m => q (m+1) - q m
+  have nn (m : ℕ) : 0 ≤ w m := sub_nonneg.mpr (monotone_price B p g online (Nat.le_succ m))
+  have sums : (fun m => ∑ i ∈ Finset.range m, w i) = q := by
+    funext m
+    induction m with
+    | zero => exact (Finset.sum_range_zero w).trans (starts_zero B p (g 0)).symm
+    | succ m ih => rw [Finset.sum_range_succ,ih]; unfold w; ring
+  exact ⟨_,sums ▸ interpolate w nn hk rayUnit⟩
+
+#print axioms step
+#print axioms monotone_price
+#print axioms starts_zero
+#print axioms realizes
+
+
+/-- The state type and update are fixed for the entire input stream. -/
+def machine (initialState : Y) (u : LogBit × Y → Y) : ∀ m, Word m → Y
+  | 0, _ => initialState
+  | m+1, x => u (x 0,machine initialState u m (rest x))
+
+open Filter Topology
+
+theorem finite_loss (g : ∀ m, Word m → Y) :
+    Tendsto (fun m => lost (g m)) atTop atTop := by
+  have large : Tendsto (fun m : ℕ => (m:ℝ) * Real.log 9) atTop atTop :=
+    tendsto_natCast_atTop_atTop.atTop_mul_const (Real.log_pos (by norm_num))
+  apply tendsto_atTop_mono _ (tendsto_atTop_add_const_right _ (-Real.log (Fintype.card Y)) large)
+  intro m
+  have h : shannonEntropy (ProbDist.uniform (Ω := Word m)) = (m:ℝ) * Real.log 9 := by
+    rw [shannonEntropy_uniform]
+    simp only [Word,Fintype.card_fun,Fintype.card_fin,show Fintype.card LogBit = 9 by decide,
+      Nat.cast_pow,Real.log_pow]
+    norm_num
+  dsimp only [lost]
+  rw [h,← sub_eq_add_neg]
+  exact sub_le_sub_left (shannonEntropy_le_log_card _) _
+
+theorem finite_endpoint (B : ThermalBath) (ρ : DensityMatrix Pair)
+    (initialState : Y) (u : LogBit × Y → Y)
+    {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1) :
+    let q := fun m => (clearWith B (blockDist Prod.fst ρ) (machine initialState u m)).heat / B.kT
+    (∃ f, FitsPrice f k q) ∧
+    ∀ f, FitsPrice f k q →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  let g := machine initialState u
+  have online : Streaming (R := fun _ => Y) g := fun _ => ⟨u,fun _ => rfl⟩
+  refine ⟨realizes (R := fun _ => Y) B _ g online hk rayUnit,fun f fit => ?_⟩
+  have big := (threshold (R := fun _ => Y) B ρ g f hk rayUnit fit).mpr (finite_loss g)
+  exact forced_endpoint f hk rayUnit _ fit.1 ((geometric_iff f hk rayUnit _ fit).mp big) fit.2
+
+#print axioms finite_loss
+#print axioms finite_endpoint
+
+end Pointer.Wave.Box.MixedPort.Compare.Online
 end PhaseFlow
 
 end Exchange
