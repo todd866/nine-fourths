@@ -8560,6 +8560,112 @@ theorem obstruction :
 #print axioms equation
 #print axioms obstruction
 
+section ExteriorData
+
+open Filter
+open scoped Topology ContDiff
+
+abbrev Outside := {p : Vec 4 // 1 < 4 * ev p radiusSq}
+
+def partials : List (Fin 4) → Scalar 4 → Scalar 4
+  | [], f => f
+  | i :: rest, f => D i (partials rest f)
+
+theorem exterior_metric {a : ℝ} (ha : 1 ≤ a) (p : Vec 4) (hp : 1 ≤ 4 * ev p radiusSq)
+    (i j : Fin 4) :
+    ev p ((Dilation.metric a chartMetric).g i j) = minkowskiMatrix 4 i j := by
+  have sq : ev (a • p) radiusSq = a ^ 2 * ev p radiusSq := by
+    simp [radiusSq,ev_coordS]
+    ring
+  have out : 1 ≤ 4 * ev (a • p) radiusSq := by
+    rw [sq]
+    nlinarith [mul_le_mul_of_nonneg_right (show 1 ≤ a ^ 2 by nlinarith)
+      (show 0 ≤ ev p radiusSq by linarith)]
+  change ev (a • p) (expS SpineWitnessCurved.exponent * C (minkowskiMatrix 4 i j)) = _
+  rw [map_mul,exterior_factor _ out,ev_C,one_mul]
+
+/-- Every finite sequence of coordinate derivatives is available at every
+point strictly outside the original source ball. -/
+def jets (a : ℝ) (p : Outside) (l : List (Fin 4)) (i j : Fin 4) :=
+  ev p.val (partials l ((Dilation.metric a chartMetric).g i j))
+
+theorem same_jets {a : ℝ} (ha : 1 ≤ a) : jets a = jets 1 := by
+  funext p l i j
+  induction l generalizing p with
+  | nil =>
+    exact (exterior_metric ha p.val p.property.le i j).trans
+      (exterior_metric le_rfl p.val p.property.le i j).symm
+  | cons k l ih =>
+    have hc : Continuous (fun q => 4 * ev q radiusSq) :=
+      continuous_const.mul (show ContDiff ℝ ∞ radiusSq.val from radiusSq.property).continuous
+    have eq : (partials l ((Dilation.metric a chartMetric).g i j)).val =ᶠ[𝓝 p.val]
+        (partials l ((Dilation.metric 1 chartMetric).g i j)).val := by
+      filter_upwards [hc.continuousAt.eventually (lt_mem_nhds p.property)] with q hq
+      exact ih ⟨q,hq⟩
+    exact congrArg (fun L : Vec 4 →L[ℝ] ℝ => L (Pi.single k 1)) eq.fderiv_eq
+
+def planeData (a : ℝ) (x : Plane) (i j : Fin 4) :=
+  (ev (embed x) ((Dilation.metric a chartMetric).g i j),
+    fun k => ev (embed x) (D k ((Dilation.metric a chartMetric).g i j)))
+
+theorem same_plane (a : ℝ) : planeData a = planeData 1 := by
+  funext x i j
+  have n (b : ℝ) : NormalAt (Dilation.metric b chartMetric) (embed x) := (family b).normal x
+  exact Prod.ext (((n a).metric_at i j).trans ((n 1).metric_at i j).symm)
+    (funext fun k => ((n a).dg_zero k i j).trans ((n 1).dg_zero k i j).symm)
+
+abbrev ExteriorJets := Outside → List (Fin 4) → Fin 4 → Fin 4 → ℝ
+abbrev PlaneData := Plane → Fin 4 → Fin 4 → ℝ × (Fin 4 → ℝ)
+
+def funded (a : ℝ) :=
+  ∃ m, Nonempty (Interlock.DimFlowRecorder 3 mK m) ∧ Fits ((measurements a).measurer 0) nullVec4 m
+
+/-- Even the joint data cannot classify the central budget. -/
+theorem joint_obstruction :
+    ¬ ∃ predict : (ℝ → ℝ) → ExteriorJets → PlaneData → Prop, ∀ (a : ℝ) (ha : 1 ≤ a),
+      predict (exterior ha).potential (jets a) (planeData a) ↔ funded a := by
+  rintro ⟨predict,h⟩
+  apply obstruction
+  refine ⟨fun V => predict V (jets 1) (planeData 1),fun a ha => ?_⟩
+  have eq := h a ha
+  rw [same_jets ha,same_plane a] at eq
+  exact eq
+
+/-- The time-time Ricci component at the common origin. -/
+def centralRicci (a : ℝ) := ev (embed 0) (ricci (Dilation.metric a chartMetric) 0 0)
+
+theorem ricci_signal (a : ℝ) :
+    2 * stressScale wEta * centralRicci a = signal (concentrated a) := by
+  have h : stressScale wEta * centralRicci a = concentrated a 0 :=
+    (congrArg (fun M : Matrix (Fin 4) (Fin 4) ℝ => M 0 0) (same_T a 0)).trans
+      (local_density a 0)
+  rw [mul_assoc,h]
+  rfl
+
+theorem ricci_identifies {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
+    centralRicci a = centralRicci b ↔ a = b := by
+  refine ⟨fun eq => (center_identifies ha hb).mp ?_,fun eq => congrArg centralRicci eq⟩
+  rw [← ricci_signal,← ricci_signal,eq]
+
+theorem ricci_decision (a : ℝ) :
+    funded a ↔ price center * leastChannels 3 mK ≤ 2 * stressScale wEta * centralRicci a := by
+  have cost : price ((measurements a).measurer 0) = price center := by
+    rw [price,price,bath_kT,bath_kT,measurer_temperature,measurer_temperature]
+    exact Eq.trans (b := (1:ℝ) * 1 / (2 * Real.pi * 1) * Real.log 2) rfl rfl
+  have heat : ((measurements a).measurer 0).deltaQ nullVec4 = signal (concentrated a) :=
+    local_signal a
+  rw [funded,flow_fits,cost,heat,ricci_signal]
+
+#print axioms exterior_metric
+#print axioms same_jets
+#print axioms same_plane
+#print axioms joint_obstruction
+#print axioms ricci_signal
+#print axioms ricci_identifies
+#print axioms ricci_decision
+
+end ExteriorData
+
 end Single
 
 end LocalCharts
