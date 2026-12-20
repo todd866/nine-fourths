@@ -939,5 +939,193 @@ theorem clock_separates (h : Temporal D) (he : 0 < η) (hc : 0 < c)
 
 end Feedback
 
+namespace Calibration
+
+open Conformal.Affine
+
+variable (f : Profile) {a t : ℝ}
+
+/-- The two first integrals determine the drive, including for nonlinear profiles. -/
+theorem envelope (ode : Solves f a) (init : f.1 0 = 0) (t : ℝ) :
+    2*a * Real.exp (-f.1 t) =
+      (a - f.d1.1 0) * Real.exp (a*t) + (a + f.d1.1 0) * Real.exp (-(a*t)) := by
+  have neg : Solves f (-a) := fun s => by rw [ode,neg_sq]
+  have u := congrArg (· * Real.exp (a*t)) (invariant f ode init t)
+  have v := congrArg (· * Real.exp (-(a*t))) (invariant f neg init t)
+  rw [mul_assoc,← Real.exp_add,sub_add_cancel] at u
+  rw [mul_assoc,← Real.exp_add,neg_mul,sub_add_cancel] at v
+  linear_combination u - v
+
+theorem limits (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0) :
+    -a ≤ f.d1.1 0 ∧ f.d1.1 0 ≤ a := by
+  have aux (g : Profile) (o : Solves g a) (z : g.1 0 = 0) : g.d1.1 0 ≤ a := by
+    by_contra! h
+    rw [expanding g ha o z h.le,first] at h
+    exact lt_irrefl _ h
+  have e := aux (reverse f) (reversed f ode) (by simp [reverse,init])
+  rw [reverse_first,neg_zero] at e
+  exact ⟨by linarith,aux f ode init⟩
+
+theorem drive_bounds (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0) (ht : 0 < t) :
+    Real.exp (-(a*t)) ≤ Real.exp (-f.1 t) ∧ Real.exp (-f.1 t) ≤ Real.exp (a*t) := by
+  obtain ⟨lo,hi⟩ := limits f ha ode init
+  have pos := mul_pos ha ht
+  have gap := sub_pos.mpr (Real.exp_lt_exp.mpr (show -(a*t) < a*t by linarith))
+  have e := envelope f ode init t
+  constructor
+  · apply le_of_mul_le_mul_left _ (show 0 < 2*a by positivity)
+    linarith only [e,mul_nonneg (sub_nonneg.mpr hi) gap.le]
+  · apply le_of_mul_le_mul_left _ (show 0 < 2*a by positivity)
+    linarith only [e,mul_nonneg (show 0 ≤ a + f.d1.1 0 by linarith) gap.le]
+
+/-- Calibration is chosen before knowing the branch. -/
+def scale (a t : ℝ) := Real.pi / 2 / Real.exp (a*t)
+
+variable {q : ℝ} (hq : 0 < q)
+
+def reading (a t : ℝ) :=
+  (outcome hq (scale a t * Real.exp (-f.1 t))).prob 1
+
+def decode (q a t p : ℝ) :=
+  Real.arcsin (Real.sqrt ((p - excited q) / contrast q)) / scale a t
+
+theorem recover_drive (cold : q < 1) (ha : 0 < a) (ode : Solves f a)
+    (init : f.1 0 = 0) (ht : 0 < t) :
+    decode q a t (reading f hq a t) = Real.exp (-f.1 t) := by
+  have c : 0 < contrast q := by
+    unfold contrast excited
+    rw [sub_pos,← mul_div_assoc,div_lt_iff₀ (by positivity)]
+    linarith
+  have s : 0 < scale a t := by unfold scale; positivity
+  have lo := mul_pos s (Real.exp_pos (-f.1 t))
+  have hi := mul_le_mul_of_nonneg_left (drive_bounds f ha ode init ht).2 s.le
+  rw [show scale a t * Real.exp (a*t) = Real.pi / 2 from
+    div_mul_cancel₀ _ (Real.exp_pos _).ne'] at hi
+  have sn := Real.sin_nonneg_of_nonneg_of_le_pi lo.le (hi.trans (by linarith [Real.pi_pos]))
+  rw [decode,reading,born,after,add_sub_cancel_left,← contrast,mul_div_cancel_left₀ _ c.ne',
+    Real.sqrt_sq sn,Real.arcsin_sin (by linarith [Real.pi_pos]) hi,mul_div_cancel_left₀ _ s.ne']
+
+/-- The gap to the expanding slope sets the upper bound on affine writes. -/
+def deficit (q a t p : ℝ) :=
+  2*a * (decode q a t p - Real.exp (-(a*t))) / (Real.exp (a*t) - Real.exp (-(a*t)))
+
+theorem recover (cold : q < 1) (ha : 0 < a) (ode : Solves f a)
+    (init : f.1 0 = 0) (ht : 0 < t) :
+    deficit q a t (reading f hq a t) = a - f.d1.1 0 := by
+  have pos := mul_pos ha ht
+  have gap := sub_pos.mpr (Real.exp_lt_exp.mpr (show -(a*t) < a*t by linarith))
+  rw [deficit,recover_drive f hq cold ha ode init ht,div_eq_iff gap.ne']
+  linear_combination envelope f ode init t
+
+theorem reconstruct (cold : q < 1) (ha : 0 < a) (ode : Solves f a)
+    (init : f.1 0 = 0) (ht : 0 < t) (u : ℝ) :
+    let d := deficit q a t (reading f hq a t)
+    Real.exp (-f.1 u) =
+      (d * Real.exp (a*u) + (2*a-d) * Real.exp (-(a*u))) / (2*a) := by
+  dsimp only
+  rw [recover f hq cold ha ode init ht,eq_div_iff (by positivity : 2*a ≠ 0)]
+  linear_combination envelope f ode init u
+
+theorem capacity (cold : q < 1) (ha : 0 < a) (ode : Solves f a)
+    (init : f.1 0 = 0) (ht : 0 < t) :
+    let d := deficit q a t (reading f hq a t)
+    ((∃ C, OnRay f C ∧ Endless C) ↔ d = 0) ∧
+    (0 < d → ∀ C, OnRay f C → ∀ u : ℝ, 0 ≤ u → (C.count u : ℝ) < C.channel.rate / d) := by
+  dsimp only
+  rw [recover f hq cold ha ode init ht,selection f ha ode init]
+  refine ⟨⟨?_,fun e => expanding f ha ode init (by linarith)⟩,
+    fun pos C ray _ hu => finite_writes f ode init (sub_pos.mp pos) C ray hu⟩
+  rintro rfl
+  rw [first,sub_self]
+
+open Matrix Landauer MeasurementAsErasure
+
+variable {n : ℕ} (D : ArrayData 4 n) (i : Fin n) (k : Vec 4)
+
+/-- Rescale a visible ray to implement the calibration with the feedback controller. -/
+def instrument (a t : ℝ) : Feedback.Policy n Unit where
+  mode _ := i
+  time _ := t
+  ray _ := (scale a t / (D.row i ⬝ᵥ k)) • k
+  update _ _ := ()
+
+def measured (a t : ℝ) :=
+  (sndDist (Feedback.readout D (instrument D i k a t) f 1 ())).prob 1
+
+theorem implements (hit : D.row i ⬝ᵥ k ≠ 0) (a t : ℝ) :
+    measured f D i k a t = reading f (D.valid i).1 a t := by
+  rw [measured,Feedback.readout,Outcomes.output]
+  simp only [Feedback.phase,instrument,one_mul,Outcomes.angle,dotProduct_smul,
+    smul_eq_mul,div_mul_cancel₀ _ hit,reading,mul_comm (scale a t)]
+
+variable {η c : ℝ}
+
+theorem identify (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) (hk : IsNull k) (hit : D.row i ⬝ᵥ k ≠ 0)
+    (init : f.1 0 = 0) (m : Matches D η c f) (ht : 0 < t) :
+    let r := rate D η c
+    let d := deficit (D.base i) r t (measured f D i k r t)
+    f.d1.1 0 = r - d ∧ ((∃ C, OnRay f C ∧ Endless C) ↔ d = 0) ∧
+      (0 < d → ∀ C, OnRay f C → ∀ u : ℝ, 0 ≤ u → (C.count u : ℝ) < C.channel.rate / d) := by
+  have ha : 0 < rate D η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have ode := necessary D h he hc f m hk
+  dsimp only
+  rw [implements f D i k hit]
+  refine ⟨?_,capacity f (D.valid i).1 (D.valid i).2 ha ode init ht⟩
+  rw [recover f (D.valid i).1 (D.valid i).2 ha ode init ht,sub_sub_cancel]
+
+theorem calibrated_field (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) (hk : IsNull k) (hit : D.row i ⬝ᵥ k ≠ 0)
+    (init : f.1 0 = 0) (m : Matches D η c f) (ht : 0 < t)
+    (edge : deficit (D.base i) (rate D η c) t (measured f D i k (rate D η c) t) = 0)
+    (p : ℝ → ℝ) (cons : Conserved D c (rate D η c) p) :
+    ∃ Λ : ℝ, ∀ x : Vec 4, einsteinL f Λ x =
+      couplingConstant D.ħ η • stress D c (rate D η c) p x :=
+  selected_field f D h he hc active hk init m
+    ((identify f D i k h he hc active hk hit init m ht).2.1.mpr edge) p cons
+
+/-- A supplied lower bound on the true probability suffices for a
+finite-capacity certificate whenever its decoded deficit is positive. -/
+theorem certified_bound (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) (hk : IsNull k) (hit : D.row i ⬝ᵥ k ≠ 0)
+    (init : f.1 0 = 0) (m : Matches D η c f) (ht : 0 < t)
+    {p : ℝ} (low : p ≤ measured f D i k (rate D η c) t)
+    (pos : 0 < deficit (D.base i) (rate D η c) t p)
+    (C : RegisteredClock) (ray : OnRay f C) {u : ℝ} (hu : 0 ≤ u) :
+    (C.count u : ℝ) < C.channel.rate / deficit (D.base i) (rate D η c) t p := by
+  let r := rate D η c
+  have ha : 0 < r := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have gap := sub_pos.mpr (Real.exp_lt_exp.mpr (show -(r*t) < r*t by
+    linarith [mul_pos ha ht]))
+  have co : 0 < contrast (D.base i) := by
+    obtain ⟨b,e⟩ := D.valid i
+    unfold contrast excited
+    rw [sub_pos,← mul_div_assoc,div_lt_iff₀ (by positivity)]
+    linarith
+  have le : deficit (D.base i) r t p ≤ deficit (D.base i) r t (measured f D i k r t) := by
+    apply div_le_div_of_nonneg_right _ gap.le
+    apply mul_le_mul_of_nonneg_left _ (by positivity)
+    refine sub_le_sub ?_ le_rfl
+    apply div_le_div_of_nonneg_right _ (by unfold scale; positivity)
+    apply Real.arcsin_le_arcsin
+    apply Real.sqrt_le_sqrt
+    exact div_le_div_of_nonneg_right (sub_le_sub low le_rfl) co.le
+  exact ((identify f D i k h he hc active hk hit init m ht).2.2 (pos.trans_le le) C ray u hu).trans_le
+    (div_le_div_of_nonneg_left C.channel.rate_pos.le pos le)
+
+#print axioms envelope
+#print axioms limits
+#print axioms drive_bounds
+#print axioms recover_drive
+#print axioms recover
+#print axioms reconstruct
+#print axioms capacity
+#print axioms implements
+#print axioms identify
+#print axioms calibrated_field
+#print axioms certified_bound
+
+end Calibration
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
