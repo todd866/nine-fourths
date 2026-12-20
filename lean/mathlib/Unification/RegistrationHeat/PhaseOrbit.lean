@@ -15936,6 +15936,293 @@ theorem path_hit (M : Op Pair) (bits : ℕ → Bool) (k : ℕ) (c : Bool) :
 #print axioms criterion
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Parity.Scratch
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Reuse
+
+open CellGate Filter Topology
+open scoped Kronecker
+
+/-- A two-level reflection swaps the normalized miss amplitude with the blank.
+It acts as the identity on the reporting subspace. -/
+def mix (a d : ℝ) (b : Bool) : Op Slot := Matrix.of fun x y =>
+  if x = none then
+    if y = none then (a : ℂ) else if y = some (b,false) then d else 0
+  else if x = some (b,false) then
+    if y = none then (d : ℂ) else if y = some (b,false) then -(a : ℂ) else 0
+  else if x = y then 1 else 0
+
+theorem row (a d : ℝ) (b : Bool) (x : Slot) (f : Slot → ℂ) :
+    ∑ y, mix a d b x y * f y =
+      if x = none then a * f none + d * f (some (b,false))
+      else if x = some (b,false) then d * f none - a * f (some (b,false))
+      else f x := by
+  by_cases h : x = none
+  · subst x
+    simp [mix,ite_mul,Fintype.sum_option]
+  by_cases e : x = some (b,false)
+  · subst x
+    simp [mix,ite_mul,Fintype.sum_option,sub_eq_add_neg]
+  simp only [mix,Matrix.of_apply,h,e,ite_false,ite_mul,zero_mul,one_mul,
+    Finset.sum_ite_eq,Finset.mem_univ,ite_true]
+
+theorem adj (a d : ℝ) (b : Bool) (x y : Slot) :
+    star (mix a d b y x) = mix a d b x y := by
+  simp only [mix,Matrix.of_apply]
+  by_cases hx : x = none
+  · subst x; by_cases h : y = none <;> simp [h]; split <;> simp
+  by_cases hy : y = none
+  · subst y; simp [hx]; split <;> simp
+  by_cases ht : x = some (b,false)
+  · subst x; simp [hy,eq_comm]; split <;> simp
+  by_cases hu : y = some (b,false)
+  · subst y; simp [hx,ht]
+  simp [hx,hy,ht,hu,eq_comm]
+
+theorem invol (a d : ℝ) (norm : a*a + d*d = 1) (b : Bool) (x y : Slot) :
+    ∑ z, mix a d b x z * mix a d b z y = if x = y then 1 else 0 := by
+  have e : (a : ℂ)*a + (d : ℂ)*d = 1 := by exact_mod_cast norm
+  rw [row a d b x (fun z => mix a d b z y)]
+  by_cases hx : x = none
+  · subst x
+    by_cases h : y = none
+    · subst y; simpa [mix] using e
+    by_cases t : y = some (b,false)
+    · subst y; simp [mix]; ring
+    simp [mix,h,t,Ne.symm h]
+  by_cases ht : x = some (b,false)
+  · subst x
+    by_cases h : y = none
+    · subst y; simp [mix]; ring
+    by_cases t : y = some (b,false)
+    · subst y; simp [mix]; linear_combination e
+    simp [mix,h,t,Ne.symm t]
+  simp [mix,hx,ht]
+
+variable (n : ℕ) (s : Label)
+
+def length := Real.sqrt (quiet n + CellGate.hidden n s)
+def a := Real.sqrt (quiet n) / length n s
+def coeffD := Real.sqrt (CellGate.hidden n s) / length n s
+
+theorem length_aux (q u : ℝ) (hq : 0 < q) (hu : 0 ≤ u) :
+    Real.sqrt (q+u) ≠ 0 :=
+  (Real.sqrt_pos.mpr (add_pos_of_pos_of_nonneg hq hu)).ne'
+
+#print axioms length_aux
+
+theorem length_pos : length n s ≠ 0 :=
+  length_aux _ _ (Silence.quiet_pos n) (CellGate.weights n s).2.2.1
+
+theorem norm_eq : a n s * a n s + coeffD n s * coeffD n s = 1 := by
+  have h := CellGate.weights n s
+  have p := length_pos n s
+  rw [a,coeffD,div_mul_div_comm,div_mul_div_comm,← add_div,
+    Real.mul_self_sqrt h.1,Real.mul_self_sqrt h.2.2.1,
+    div_eq_one_iff_eq (mul_ne_zero p p)]
+  exact (Real.mul_self_sqrt (add_nonneg h.1 h.2.2.1)).symm
+
+theorem undo_column (b : Bool) (x : Slot) :
+    ∑ y, mix (a n s) (coeffD n s) b x y * (amp n s b y : ℂ) =
+      if x = none then (length n s : ℂ)
+      else if x = some (b,false) then 0 else (amp n s b x : ℂ) := by
+  rw [row _ _ _ _ (fun y => (amp n s b y : ℂ))]
+  have e : a n s * length n s = Real.sqrt (quiet n) :=
+    div_mul_cancel₀ _ (length_pos n s)
+  have f : coeffD n s * length n s = Real.sqrt (CellGate.hidden n s) :=
+    div_mul_cancel₀ _ (length_pos n s)
+  have h : (a n s : ℂ)*a n s + (coeffD n s : ℂ)*coeffD n s = 1 := by exact_mod_cast norm_eq n s
+  split
+  · simp only [amp,ite_true,Bool.false_eq_true,ite_false,← e,← f,Complex.ofReal_mul]
+    linear_combination (length n s : ℂ) * h
+  split
+  · simp only [amp,ite_true,Bool.false_eq_true,ite_false,← e,← f,Complex.ofReal_mul]
+    ring
+  rfl
+
+def clean : Op (Pair × Slot) := Matrix.of fun x y =>
+  if x.1 = y.1 then mix (a n s) (coeffD n s) x.1.1 x.2 y.2 else 0
+
+theorem clean_adj : (clean n s)ᴴ = clean n s := by
+  ext ⟨i,x⟩ ⟨j,y⟩
+  by_cases h : i = j
+  · subst j; simp [clean,Matrix.conjTranspose_apply,adj]
+  simp [clean,Matrix.conjTranspose_apply,h,Ne.symm h]
+
+theorem clean_square : clean n s * clean n s = 1 := by
+  ext ⟨i,x⟩ ⟨j,y⟩
+  by_cases h : i = j
+  · subst j
+    simpa [Matrix.mul_apply,Fintype.sum_prod_type,clean,ite_mul,mul_ite,
+      Matrix.one_apply] using invol _ _ (norm_eq n s) i.1 x y
+  simp [Matrix.mul_apply,Fintype.sum_prod_type,clean,ite_mul,mul_ite,h]
+
+def combined := clean n s * CellGate.gate n s
+
+theorem combined_unitary : (combined n s)ᴴ * combined n s = 1 := by
+  rw [combined,Matrix.conjTranspose_mul,clean_adj,Matrix.mul_assoc,← Matrix.mul_assoc
+    (clean n s),clean_square,Matrix.one_mul,(CellGate.unitary n s).2]
+
+def out (b : Bool) (x : Slot) : ℂ :=
+  if x = none then (length n s : ℂ)
+  else if x = some (b,false) then 0 else (amp n s b x : ℂ)
+
+theorem combined_column (i j : Pair) (x : Slot) :
+    combined n s (i,x) (j,none) = if i = j then out n s i.1 x else 0 := by
+  by_cases h : i = j
+  · subst j
+    simpa [combined,Matrix.mul_apply,Fintype.sum_prod_type,clean,CellGate.gate,ite_mul,mul_ite,
+      CellGate.column,out] using undo_column n s i.1 x
+  simp [combined,Matrix.mul_apply,Fintype.sum_prod_type,clean,CellGate.gate,ite_mul,mul_ite,h]
+
+def ready (M : Op Pair) := M ⊗ₖ basisStateMat (none : Slot)
+
+def evolve (X : Op (Pair × Slot)) := unitaryConj (combined n s) X
+
+theorem evolved (M : Op Pair) (i j : Pair) (x y : Slot) :
+    evolve n s (ready M) (i,x) (j,y) =
+      out n s i.1 x * M i j * star (out n s j.1 y) := by
+  simp [evolve,ready,unitaryConj,Matrix.mul_apply,Fintype.sum_prod_type,
+    Matrix.conjTranspose_apply,Matrix.kroneckerMap_apply,basisStateMat,
+    Matrix.single_apply,ite_and,mul_ite,ite_mul,combined_column,apply_ite (starRingEnd ℂ)]
+
+def privateSlot : Slot → Prop
+  | none => True
+  | some (_,flag) => flag = false
+
+open Classical in
+def noReport (X : Op (Pair × Slot)) : Op (Pair × Slot) :=
+  Matrix.of fun x y => if privateSlot x.2 ∧ privateSlot y.2 then X x y else 0
+
+def reported (X : Op (Pair × Slot)) (b : Bool) : Op Pair :=
+  Matrix.of fun i j => X (i,some (b,true)) (j,some (b,true))
+
+theorem private_zero (b c : Bool) : out n s b (some (c,false)) = 0 := by
+  by_cases e : b = c
+  · subst c; simp [out]
+  simp [out,amp,e]
+
+theorem fresh (M : Op Pair) :
+    noReport (evolve n s (ready M)) =
+      ready (((quiet n + CellGate.hidden n s : ℝ) : ℂ) • M) := by
+  have sq : (length n s : ℂ) * (length n s : ℂ) =
+      ((quiet n + CellGate.hidden n s : ℝ) : ℂ) := by
+    rw [← Complex.ofReal_mul,length,Real.mul_self_sqrt
+      (add_nonneg (CellGate.weights n s).1 (CellGate.weights n s).2.2.1)]
+  ext ⟨i,x⟩ ⟨j,y⟩
+  simp only [noReport,Matrix.of_apply,evolved]
+  simp only [ready,Matrix.kroneckerMap_apply,basisStateMat,
+    Matrix.single_apply,Matrix.smul_apply,smul_eq_mul]
+  have z (b : Bool) : out n s b none = (length n s : ℂ) := rfl
+  rcases x with _|⟨c,_|_⟩ <;> rcases y with _|⟨d,_|_⟩ <;>
+    simp [privateSlot,private_zero,z]
+  rw [mul_right_comm,sq,Complex.ofReal_add]
+
+theorem same_report (M : Op Pair) (b : Bool) :
+    reported (evolve n s (ready M)) b = takeBlock n s b M := by
+  rw [← CellGate.hit]
+  ext i j
+  simp [reported,evolved,CellGate.block,CellGate.entry,out]
+
+/-- No fresh cell enters this recursion. Only the public flag is measured. -/
+def waiting (M : Op Pair) : ℕ → Op (Pair × Slot)
+  | 0 => ready M
+  | j+1 => noReport (evolve n (Parity.label n j) (waiting M j))
+
+def output (M : Op Pair) (j : ℕ) (b : Bool) :=
+  reported (evolve n (Parity.label n j) (waiting n M j)) b
+
+theorem reuse (M : Op Pair) (k : ℕ) :
+    waiting n M k = ready ((live (Slow.times n) n k : ℂ) • M) := by
+  induction k with
+  | zero => simp [waiting,live,remaining]
+  | succ k ih =>
+    rw [waiting,ih,fresh,Parity.survival_factor,smul_smul,advance_live,
+      Complex.ofReal_mul,mul_comm]
+
+theorem recovered (M : Op Pair) (k : ℕ) :
+    (live (Slow.times n) n k : ℂ)⁻¹ • waiting n M k = ready M := by
+  rw [reuse]
+  ext ⟨i,x⟩ ⟨j,y⟩
+  simp only [ready,Matrix.smul_apply,Matrix.kroneckerMap_apply,smul_eq_mul,mul_assoc]
+  rw [inv_mul_cancel_left₀ (Complex.ofReal_ne_zero.mpr (Feedback.positive _ _ _).ne')]
+
+theorem same_first (M : Op Pair) (j : ℕ) (b : Bool) :
+    output n M j b = firstHit (series (Slow.times n) n) 0 j M b := by
+  rw [output,reuse,same_report,firstHit,hitMap,pending_sector,Stop.symmetric,
+    Nat.add_zero,series,forward_pulse]
+  change hitMap (effect n (pulse (Parity.label n j).val)) b _ = _
+  rw [hitMap]
+  ext x y
+  simp only [Matrix.smul_apply,smul_eq_mul,clip_entry,Parity.label,start]
+  split <;> simp
+
+theorem registered (hn : 0 < n) (ρ : DensityMatrix Pair) (i j : Pair) :
+    Tendsto (fun k => (∑ b, ∑ m ∈ Finset.range k, output n ρ.mat m b) i j)
+      atTop (𝓝 (average phase 2 ρ.mat i j)) := by
+  simp only [same_first]
+  exact Slow.registers n hn 0 ρ i j
+
+theorem same_log (ρ : DensityMatrix Pair) (k : ℕ) (j : Fin k) (b : Bool) :
+    (output n ρ.mat j b).trace.re =
+      (logLaw (Slow.times n) n (blockDist Prod.fst ρ) k).prob (some (j,b)) := by
+  rw [same_first,hit_probability]
+
+/-- The measured alphabet has just two sector reports and a common miss. -/
+def flag : Slot → Option Bool
+  | none => none
+  | some (b,f) => if f then some b else none
+
+def projector (r : Option Bool) : Op (Pair × Slot) :=
+  blockProj (fun x => flag x.2) r
+
+theorem resolution : ∑ r, projector r = 1 :=
+  sum_blockProj (fun x : Pair × Slot => flag x.2)
+
+theorem compression (X : Op (Pair × Slot)) :
+    projector none * X * projector none = noReport X := by
+  ext ⟨i,x⟩ ⟨j,y⟩
+  rcases x with _|⟨b,_|_⟩ <;> rcases y with _|⟨c,_|_⟩ <;>
+    simp [projector,blockProj,Matrix.diagonal_mul,Matrix.mul_diagonal,flag,noReport,privateSlot]
+
+theorem public_block (X : Op (Pair × Slot)) (b : Bool) :
+    trMem (projector (some b) * X * projector (some b)) = reported X b := by
+  ext i j
+  cases b <;> simp [trMem,projector,blockProj,Matrix.diagonal_mul,Matrix.mul_diagonal,
+    Fintype.sum_option,Fintype.sum_prod_type,flag,reported]
+
+theorem same_timeout (ρ : DensityMatrix Pair) (k : ℕ) :
+    (waiting n ρ.mat k).trace.re =
+      (logLaw (Slow.times n) n (blockDist Prod.fst ρ) k).prob none := by
+  have tr : ∑ i, ρ.mat i i = 1 := ρ.trace_eq_one
+  rw [reuse]
+  simp [ready,Matrix.trace,Fintype.sum_prod_type,Matrix.kroneckerMap_apply,
+    basisStateMat,Matrix.single_apply,← Finset.mul_sum,tr,logLaw]
+
+#print axioms resolution
+#print axioms compression
+#print axioms public_block
+#print axioms same_timeout
+#print axioms reuse
+#print axioms recovered
+#print axioms same_first
+#print axioms registered
+#print axioms same_log
+#print axioms evolved
+#print axioms private_zero
+#print axioms fresh
+#print axioms same_report
+#print axioms clean_adj
+#print axioms clean_square
+#print axioms combined_unitary
+#print axioms combined_column
+#print axioms row
+#print axioms adj
+#print axioms invol
+#print axioms length_pos
+#print axioms norm_eq
+#print axioms undo_column
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Reuse
 end PhaseFlow
 
 end Exchange
