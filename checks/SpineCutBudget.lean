@@ -1,3 +1,4 @@
+import Mathlib.Dynamics.Ergodic.Conservative
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import SpineFlowSignal
 import Unification.NearThreshold
@@ -2443,10 +2444,10 @@ private theorem interval_pair :
 
 -- The energy includes any work store in Y. The record levels are
 -- degenerate, so the Boltzmann density depends only on the Y coordinate.
-private def weight (bath : ThermalBath) (L : Y → ℝ) (y : Y) :=
+def weight (bath : ThermalBath) (L : Y → ℝ) (y : Y) :=
   ENNReal.ofReal (boltzmann bath L y)
 
-private def thermal (bath : ThermalBath) (L : Y → ℝ) :=
+def thermal (bath : ThermalBath) (L : Y → ℝ) :=
   let Z := (ν.withDensity (weight bath L)) R
   ν.withDensity (Z⁻¹ • weight bath L)
 
@@ -2485,6 +2486,98 @@ private theorem thermal_invariant (bath : ThermalBath) {L : Y → ℝ} (m : Meas
   simp only [Function.comp_def] at changeVars
   rw [same] at changeVars
   exact changeVars
+
+section Recurrence
+
+open Filter SpineFlowSignal Whole
+
+omit [SFinite ν] in
+/-- Under a constant reading, a finite visible register coupled to any
+finite invariant bath measure returns to its initial symbol arbitrarily
+late for almost every hidden seed. Only the visible symbol has to recur. -/
+theorem blank_recurrence [IsFiniteMeasure ν] (f : B × Y → B × Y)
+    (inv : MeasurePreserving f (Measure.count.prod ν) (Measure.count.prod ν)) :
+    ∀ᵐ y ∂ν, ∀ N : ℕ, ∃ n ≥ N, (f^[n] (blank,y)).1 = blank := by
+  let region : Set (B × Y) := {blank} ×ˢ Set.univ
+  have measurable : MeasurableSet region := (measurableSet_singleton blank).prod
+    MeasurableSet.univ
+  have back := inv.conservative.ae_mem_imp_frequently_image_mem measurable.nullMeasurableSet
+  filter_upwards [Measure.ae_count_iff.mp (Measure.ae_ae_of_ae_prod back) blank] with y hy
+  intro N
+  obtain ⟨n,hn,ret⟩ := frequently_atTop.mp (hy ⟨rfl,Set.mem_univ _⟩) N
+  exact ⟨n,hn,ret.1⟩
+
+omit [SFinite ν] in
+/-- The constant tip reading is compatible with a positive mass of inputs.
+For almost every bath seed there is positive source mass on which an
+admissible stream brings the visible register back to blank arbitrarily
+late. A display of that register alone cannot permanently show a different
+word on these streams. The same bath evolves throughout the run. -/
+theorem recurrent_source [IsFiniteMeasure ν] (P : SpinePremises) {b : Word P → ℝ}
+    {v : ℝ × ℝ → resolvedVelocities (cutoff P)} (cv : Continuous v) (flat : FlatTips b v)
+    {δ : ℝ} (hd : 0 < δ) (w : Word P)
+    (step : resolvedVelocities (cutoff P) → B × Y → B × Y)
+    (inv : MeasurePreserving (step ((recorded P).1.eval (v (ray (b w) 1))))
+      (Measure.count.prod ν) (Measure.count.prod ν)) :
+    ∀ᵐ y ∂ν, 0 < source P {i | i.1 = w ∧
+      ∃ stream : ℕ → resolvedVelocities (cutoff P),
+        (∀ t, dist (stream t) ((recorded P).1.eval
+          (v (dilation^[t] (initialRay (P := P) b i)))) < δ) ∧
+        ∀ N : ℕ, ∃ n ≥ N, (states step (blank,y) stream n).1 = blank} := by
+  let x := (recorded P).1.eval (v (ray (b w) 1))
+  filter_upwards [blank_recurrence blank ν (step x) inv] with y back
+  apply (near_tip P cv flat hd w).trans_le
+  apply measure_mono
+  intro i hi
+  refine ⟨hi.1,fun _ => x,hi.2,?_⟩
+  intro N
+  obtain ⟨n,hn,ret⟩ := back N
+  exact ⟨n,hn,by rw [constant_states]; exact ret⟩
+
+/-- For a degenerate finite record and a bath with finite positive partition
+function, a volume- and energy-preserving update at the tip of a single ray
+already rules out the permanent display guarantee for almost every Gibbs
+seed, when the initial display differs from that ray's word. No assumption
+of a finite hidden state space or of a uniform decision deadline is used. -/
+theorem thermal_obstruction (P : SpinePremises) {b : Word P → ℝ}
+    {v : ℝ × ℝ → resolvedVelocities (cutoff P)} (cv : Continuous v) (flat : FlatTips b v)
+    {δ : ℝ} (hd : 0 < δ) (w : Word P)
+    (display : B → Option (Word P)) (different : display blank ≠ some w)
+    (step : resolvedVelocities (cutoff P) → Equiv.Perm (B × Y))
+    {L : Y → ℝ} (m : Measurable L)
+    (pos : (ν.withDensity (weight P.horMeasurer.bath L)) Set.univ ≠ 0)
+    (fin : (ν.withDensity (weight P.horMeasurer.bath L)) Set.univ ≠ ⊤)
+    (pres : MeasurePreserving (step ((recorded P).1.eval (v (ray (b w) 1))))
+      (Measure.count.prod ν) (Measure.count.prod ν))
+    (law : ∀ s, L (step ((recorded P).1.eval (v (ray (b w) 1))) s).2 = L s.2) :
+    ∀ᵐ y ∂thermal ν Set.univ P.horMeasurer.bath L,
+      ¬ ∀ᵐ i ∂source P, ∀ stream : ℕ → resolvedVelocities (cutoff P),
+        (∀ t, dist (stream t) ((recorded P).1.eval
+          (v (dilation^[t] (initialRay (P := P) b i)))) < δ) →
+        ∃ N, ∀ n ≥ N, display (states (fun x => step x) (blank,y) stream n).1 = some i.1 := by
+  let μ := thermal ν Set.univ P.horMeasurer.bath L
+  let _ : IsProbabilityMeasure μ := ⟨normalized ν Set.univ P.horMeasurer.bath m pos fin⟩
+  let x := (recorded P).1.eval (v (ray (b w) 1))
+  have inv := thermal_invariant ν Set.univ (fun _ : Unit => step x)
+    P.horMeasurer.bath m (fun _ => pres) (fun _ => law) ()
+  filter_upwards [recurrent_source blank μ P cv flat hd w (fun z => step z) inv] with y back
+  intro durable
+  apply back.ne'
+  refine measure_mono_null ?_ (ae_iff.mp durable)
+  rintro i ⟨label,stream,noise,returns⟩ good
+  obtain ⟨N,locked⟩ := good stream noise
+  obtain ⟨n,late,reset⟩ := returns N
+  have showWord := locked n late
+  rw [reset,label] at showWord
+  exact different showWord
+
+#print axioms weight
+#print axioms thermal
+#print axioms blank_recurrence
+#print axioms recurrent_source
+#print axioms thermal_obstruction
+
+end Recurrence
 
 private theorem thermal_spine (P : SpinePremises)
     (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
