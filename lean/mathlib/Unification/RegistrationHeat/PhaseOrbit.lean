@@ -18561,6 +18561,173 @@ theorem record_iff (hn : 0 < n) {d : ℕ} (hd : 0 < d) (steps : Bool → ℕ)
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed
+
+open Filter Topology
+open scoped InnerProductSpace
+
+/-- A single test reads both sectors without access to the age. -/
+def Tracks (R : Test) (x : ℕ → State) (g k : ℕ) :=
+  ∀ j ≤ k, R.A (x j) = x j ∧ R.A (x (g+j)) = -x (g+j)
+
+theorem separate (x : ℕ → State) (g : ℕ) (P : ℕ → Prop) :
+    (∃ R : Test, ∀ j, P j → R.A (x j) = x j ∧ R.A (x (g+j)) = -x (g+j)) ↔ ∀ i, P i → ∀ j, P j → ⟪x i,x (g+j)⟫_ℂ = 0 := by
+  constructor
+  · rintro ⟨R,h⟩ i hi j hj
+    have e := R.symmetric (x i) (x (g+j))
+    rw [(h i hi).1,(h j hj).2,inner_neg_right] at e
+    linear_combination e / 2
+  · intro h
+    let V := Submodule.span ℂ {z | ∃ j, P j ∧ z = x (g+j)}
+    let U := Submodule.reflection Vᗮ
+    have inv (y : State) : U (U y) = y := Submodule.reflection_reflection _ _
+    let R : Test := {
+      A := U.toLinearEquiv.toLinearMap
+      symmetric := by
+        intro a b
+        change ⟪U a,b⟫_ℂ = ⟪a,U b⟫_ℂ
+        have e := U.inner_map_map a (U b)
+        rwa [inv] at e
+      bound := fun a => (U.norm_map a).le }
+    refine ⟨R,fun i hi => ⟨?_,?_⟩⟩
+    · change Vᗮ.reflection (x i) = x i
+      apply Submodule.reflection_mem_subspace_eq_self
+      have sub : V ≤ (Submodule.span ℂ {x i})ᗮ := by
+        apply Submodule.span_le.mpr
+        rintro z ⟨j,hj,rfl⟩
+        exact Submodule.mem_orthogonal_singleton_iff_inner_right.mpr (h i hi j hj)
+      exact fun z hz => Submodule.mem_orthogonal_singleton_iff_inner_left.mp (sub hz)
+    · change Vᗮ.reflection (x (g+i)) = -x (g+i)
+      apply Submodule.reflection_mem_subspace_orthogonalComplement_eq_neg
+      exact V.le_orthogonal_orthogonal (Submodule.subset_span ⟨i,hi,rfl⟩)
+
+theorem criterion (x : ℕ → State) (g k : ℕ) :
+    (∃ R, Tracks R x g k) ↔ ∀ i ≤ k, ∀ j ≤ k, ⟪x i,x (g+j)⟫_ℂ = 0 := by
+  exact separate x g (fun j => j ≤ k)
+
+#print axioms separate
+
+variable (n : ℕ)
+
+theorem window_iff (hn : 0 < n) {d : ℕ} (hd : 0 < d) (g k : ℕ) :
+    (∃ R, Tracks R (incoming n d) g k) ↔ k < g ∧ k < ((g : ℤ)-d).natAbs := by
+  rw [criterion]
+  have zero (i j : ℕ) : ⟪incoming n d i,incoming n d (g+j)⟫_ℂ = 0 ↔
+      i ≠ g+j ∧ ((g : ℤ)+j-i).natAbs ≠ d := by
+    rw [lag n hn hd]
+    push_cast
+    split_ifs <;> simp_all [eq_comm]
+  simp only [zero]
+  constructor
+  · intro h
+    have a : k < g := by
+      by_contra! e
+      exact (h g e 0 (Nat.zero_le _)).1 rfl
+    refine ⟨a,?_⟩
+    by_contra! e
+    rcases le_total d g with dg|gd
+    · exact (h (g-d) (by omega) 0 (by omega)).2 (by omega)
+    · exact (h 0 (by omega) (d-g) (by omega)).2 (by omega)
+  · intro h i hi j hj
+    constructor <;> omega
+
+/-- The expected signed output on a conditional vector of squared norm two. -/
+def bias (R : Test) (d j : ℕ) := (⟪incoming n d j,R.A (incoming n d j)⟫_ℂ).re
+
+theorem bounded (hn : 0 < n) {d : ℕ} (hd : 0 < d) (R : Test) (j : ℕ) :
+    |bias n R d j| ≤ 2 := by
+  let z := incoming n d j
+  have sq : ‖z‖^2 = 2 := by
+    rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]
+    have e : ⟪z,z⟫_ℂ = 2 := by unfold z; rw [lag n hn hd,ite_eq_left rfl]
+    rw [e]
+    norm_num
+  exact (Complex.abs_re_le_norm _).trans ((norm_inner_le_norm (𝕜 := ℂ) z (R.A z)).trans
+    ((mul_le_mul_of_nonneg_left (R.bound z) (norm_nonneg _)).trans (by rw [← pow_two,sq])))
+
+def excess (R : Test) (d g m : ℕ) :=
+  ∑ j ∈ Finset.range m, (risk R (incoming n d j) (incoming n d (g+j)) - 1/2)
+
+theorem endpoint (R : Test) (d g m : ℕ) :
+    excess n R d g m = ((∑ i ∈ Finset.range g, bias n R d (m+i)) -
+      ∑ i ∈ Finset.range g, bias n R d i) / 8 := by
+  have e := Finset.sum_range_add (bias n R d) m g
+  rw [Nat.add_comm m g,Finset.sum_range_add] at e
+  have f (j : ℕ) : risk R (incoming n d j) (incoming n d (g+j)) - 1/2 =
+      (bias n R d (g+j) - bias n R d j)/8 := by unfold risk bias; ring
+  simp only [excess,f,← Finset.sum_div,Finset.sum_sub_distrib]
+  linarith only [e]
+
+theorem bound (hn : 0 < n) {d : ℕ} (hd : 0 < d) (R : Test) (g m : ℕ) :
+    |excess n R d g m| ≤ (g : ℝ)/2 := by
+  rw [endpoint,abs_div,abs_of_pos (by norm_num : (0:ℝ) < 8)]
+  have aux (a : ℕ → ℕ) : |∑ i ∈ Finset.range g, bias n R d (a i)| ≤ (g : ℝ)*2 := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    simpa using Finset.sum_le_sum (s := Finset.range g) (fun i _ => bounded n hn hd R (a i))
+  have e := abs_sub (∑ i ∈ Finset.range g, bias n R d (m+i))
+    (∑ i ∈ Finset.range g, bias n R d i)
+  linarith only [e,aux (fun i => m+i),aux (fun i => i)]
+
+theorem chance (hn : 0 < n) {d : ℕ} (hd : 0 < d) (R : Test) (g : ℕ) :
+    Tendsto (fun m : ℕ => (∑ j ∈ Finset.range m,
+      risk R (incoming n d j) (incoming n d (g+j))) / (m : ℝ)) atTop (𝓝 (1/2)) := by
+  have lim : Tendsto (fun m : ℕ => excess n R d g m / (m : ℝ)) atTop (𝓝 0) := by
+    have small : Tendsto (fun m : ℕ => ((g : ℝ)/2) / (m : ℝ)) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+    refine squeeze_zero_norm' ?_ small
+    filter_upwards with m
+    rw [Real.norm_eq_abs,abs_div,abs_of_nonneg (show (0:ℝ) ≤ m from Nat.cast_nonneg m)]
+    exact div_le_div_of_nonneg_right (bound n hn hd R g m) (Nat.cast_nonneg m)
+  have h := lim.add_const (1/2)
+  rw [zero_add] at h
+  apply h.congr'
+  filter_upwards [eventually_gt_atTop 0] with m hm
+  have nz : (m : ℝ) ≠ 0 := by positivity
+  simp only [excess,Finset.sum_sub_distrib,Finset.sum_const,Finset.card_range,nsmul_eq_mul]
+  field_simp
+  ring
+
+/-- A periodic age tag with period greater than g + d separates
+all potentially conflicting ages, without storing the cycle number. -/
+theorem tagged (hn : 0 < n) {d : ℕ} (hd : 0 < d) {g : ℕ} (hg : 0 < g) (off : g ≠ d)
+    {p : ℕ} (hp : g+d < p) :
+    ∃ readout : Fin p → Test, ∀ j : ℕ,
+      let R := readout ⟨j%p,Nat.mod_lt _ (by omega)⟩
+      R.A (incoming n d j) = incoming n d j ∧
+      R.A (incoming n d (g+j)) = -incoming n d (g+j) := by
+  have each (t : Fin p) : ∃ R : Test, ∀ j : ℕ, j%p = t.val →
+      R.A (incoming n d j) = incoming n d j ∧
+      R.A (incoming n d (g+j)) = -incoming n d (g+j) := by
+    apply (separate (incoming n d) g (fun j => j%p = t.val)).mpr
+    intro i hi j hj
+    rw [← hi] at hj
+    have sep : i = j ∨ i+p ≤ j ∨ j+p ≤ i := by
+      have a := Nat.mod_add_div i p
+      have b := Nat.mod_add_div j p
+      rcases lt_trichotomy (i/p) (j/p) with h|h|h
+      · have e := Nat.mul_le_mul_left p (Nat.succ_le_of_lt h)
+        rw [Nat.mul_succ] at e
+        omega
+      · rw [h] at a
+        omega
+      · have e := Nat.mul_le_mul_left p (Nat.succ_le_of_lt h)
+        rw [Nat.mul_succ] at e
+        omega
+    rw [lag n hn hd,ite_eq_right (show g+j ≠ i by omega),
+      ite_eq_right (show (((g+j : ℕ) : ℤ)-i).natAbs ≠ d by omega)]
+  choose R h using each
+  exact ⟨R,fun i => h ⟨i%p,Nat.mod_lt _ (by omega)⟩ i rfl⟩
+
+#print axioms tagged
+#print axioms criterion
+#print axioms window_iff
+#print axioms bounded
+#print axioms endpoint
+#print axioms bound
+#print axioms chance
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed
+
 end PhaseFlow
 
 end Exchange
