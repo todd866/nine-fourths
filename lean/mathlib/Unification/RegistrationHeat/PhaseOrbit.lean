@@ -9748,6 +9748,169 @@ theorem finite_ratio :
 
 end Pointer.Mixed
 
+
+namespace Pointer.Mixed.History
+
+open Filter Topology FiniteBath
+
+abbrev Bits (n : ℕ) := Fin n → Bool
+
+/-- Newest bit first. The whole history acts by a permutation of the pointer. -/
+def act : (n : ℕ) → Bits n → Equiv.Perm Cell
+  | 0, _ => 1
+  | n+1, w => gate (w 0) * act n (fun i => w i.succ)
+
+def given (ν : ProbDist Cell) (n : ℕ) (w : Bits n) : ProbDist Cell where
+  prob a := ν.prob ((act n w).symm a)
+  nonneg _ := ν.nonneg _
+  sum_eq_one := (Equiv.sum_comp _ ν.prob).trans ν.sum_eq_one
+
+def joint (ν : ProbDist Cell) (n : ℕ) : ProbDist (Bits n × Cell) where
+  prob x := (ProbDist.uniformBits n).prob x.1 * (given ν n x.1).prob x.2
+  nonneg x := mul_nonneg (ProbDist.nonneg _ x.1) (ProbDist.nonneg _ x.2)
+  sum_eq_one := by
+    rw [Fintype.sum_prod_type]
+    simp only [← Finset.mul_sum,ProbDist.sum_eq_one,mul_one]
+
+theorem inputs (ν : ProbDist Cell) (n : ℕ) :
+    fstDist (joint ν n) = ProbDist.uniformBits n := by
+  ext w
+  simp only [fstDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,joint]
+  have e (x : Bits n) :
+      (∑ a, if x = w then (ProbDist.uniformBits n).prob x * (given ν n x).prob a else 0) =
+        if x = w then (ProbDist.uniformBits n).prob x else 0 := by
+    by_cases h : x = w <;> simp [h,← Finset.mul_sum,ProbDist.sum_eq_one]
+  simp only [e,Finset.sum_ite_eq',Finset.mem_univ,↓reduceIte]
+
+theorem marginal (ν : ProbDist Cell) (n : ℕ) (a : Cell) :
+    (sndDist (joint ν n)).prob a = ∑ w, (joint ν n).prob (w,a) := by
+  simp only [sndDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  simp
+
+theorem cons (ν : ProbDist Cell) (n : ℕ) (b : Bool) (w : Bits n) (a : Cell) :
+    (joint ν (n+1)).prob (Fin.cons b w,a) = (joint ν n).prob (w,gate b a) / 2 := by
+  have e : (act (n+1) (Fin.cons b w)).symm a = (act n w).symm (gate b a) := by
+    apply (act (n+1) (Fin.cons b w)).injective
+    simp [act,gate,Equiv.Perm.mul_apply]
+  simp only [joint,given,e]
+  simp [ProbDist.uniformBits,ProbDist.pi,
+    ProbDist.uniformBit,ProbDist.uniform]
+  ring
+
+theorem final_cell (ν : ProbDist Cell) (n : ℕ) :
+    sndDist (joint ν n) = reuseCell^[n] ν := by
+  induction n with
+  | zero =>
+    ext a
+    rw [marginal]
+    simp [joint,given,act,ProbDist.uniformBits,ProbDist.pi]
+    rfl
+  | succ n ih =>
+    ext a
+    rw [marginal,← (Fin.consEquiv (fun _ : Fin (n+1) => Bool)).sum_comp,
+      Fintype.sum_prod_type,Fintype.sum_bool,Function.iterate_succ_apply',← ih,reuseCell,output,
+      marginal,marginal]
+    simp only [Fin.consEquiv,Equiv.coe_fn_mk,cons,Finset.sum_div]
+
+theorem retained (ν : ProbDist Cell) (n : ℕ) :
+    mutualInfo (joint ν n) = ∑ i ∈ Finset.range n, gainAt ν i := by
+  have h (w : Bits n) (a : Cell) : (joint ν n).prob (w,a) =
+      (fstDist (joint ν n)).prob w * (given ν n w).prob a := by
+    rw [inputs]; rfl
+  have e (w : Bits n) : shannonEntropy (given ν n w) = shannonEntropy ν :=
+    Equiv.sum_comp (act n w).symm (fun a => Real.negMulLog (ν.prob a))
+  rw [mutualInfo,final_cell,condEntropy_eq_sum_of_cond _ _ h,finite_balance]
+  simp only [e,← Finset.sum_mul,ProbDist.sum_eq_one,one_mul]
+
+#print axioms inputs
+#print axioms marginal
+#print axioms cons
+#print axioms final_cell
+#print axioms retained
+
+/-- Take a single snapshot after the last input. Each occupied tape
+cell is read after an arbitrary additional number of copier steps. -/
+def archive (ν : ProbDist Cell) (n i delay : ℕ) :=
+  pushDist (fun z : Bits n × Cell =>
+    (z.1, ((Fanout.forward (none : Cell))^[i + 1 + delay]
+      (Fanout.ready none z.2)).2 i)) (joint ν n)
+
+theorem archive_eq (ν : ProbDist Cell) (n i delay : ℕ) :
+    archive ν n i delay = joint ν n := by
+  have e (a : Cell) :
+      ((Fanout.forward none)^[i+1+delay] (Fanout.ready none a)).2 i = a :=
+    Fanout.copy_survives _ _ _ _ (by omega)
+  simp only [archive,e,Prod.mk.eta,pushDist_id']
+
+theorem durable (ν : ProbDist Cell) (n i delay : ℕ) :
+    mutualInfo (archive ν n i delay) = ∑ j ∈ Finset.range n, gainAt ν j := by
+  rw [archive_eq,retained]
+
+theorem capacity (ν : ProbDist Cell) (n : ℕ) :
+    mutualInfo (joint ν n) ≤ leftOver ν := by
+  rw [retained,finite_balance,leftOver]
+  exact sub_le_sub (by simpa [Cell] using shannonEntropy_le_log_card (reuseCell^[n] ν)) le_rfl
+
+theorem limit (ν : ProbDist Cell) :
+    Tendsto (fun n => mutualInfo (joint ν n)) atTop (𝓝 (leftOver ν)) := by
+  simp only [retained]
+  exact (exhausted ν).tendsto_sum_nat
+
+#print axioms archive_eq
+#print axioms durable
+#print axioms capacity
+#print axioms limit
+
+/-- Two identical consecutive controls undo each other. -/
+theorem cancel (n : ℕ) (w : Bits n) (b : Bool) :
+    act (n+2) (Fin.cons b (Fin.cons b w)) = act n w := by
+  ext a
+  simp [act,gate]
+
+theorem collision (n : ℕ) (w : Bits n) :
+    ∃ x y : Bits (n+2), x ≠ y ∧ ∀ a, act (n+2) x a = act (n+2) y a := by
+  refine ⟨Fin.cons true (Fin.cons true w),Fin.cons false (Fin.cons false w),?_,?_⟩
+  · intro h
+    have e := congrFun h 0
+    simp at e
+  · intro a
+    rw [cancel,cancel]
+
+/-- These two minima refer to classical reset with and without access
+to the full word. This does not assume a finite bath achieves either. -/
+def saving (B : ThermalBath) (ν : ProbDist Cell) (n i delay : ℕ) :=
+  let J := archive ν n i delay
+  ((tightProcess B (sndDist J) (ProbDist.pointMass none)).heat -
+    (tightProcess B J ((fstDist J).prod (ProbDist.pointMass none))).heat) / B.kT
+
+theorem priced (B : ThermalBath) (ν : ProbDist Cell) (n i delay : ℕ) :
+    saving B ν n i delay = ∑ j ∈ Finset.range n, gainAt ν j := by
+  rw [← durable ν n i delay]
+  unfold saving
+  dsimp only
+  rw [div_eq_iff B.kT_pos.ne']
+  simp only [tightProcess,shannonEntropy_prod,shannonEntropy_pointMass,
+    shannonEntropy_eq_add_condEntropy (archive ν n i delay),mutualInfo]
+  ring
+
+theorem archived_ratio (temp : ℕ → ℝ) (nn : ∀ i, 0 ≤ temp i)
+    (small : Tendsto temp atTop (𝓝 0)) (large : ¬ Summable (fun i => (temp i)^2)) :
+    ∃ depth : ℕ → ℕ, (∀ i, 0 < depth i) ∧ ∀ (slot delay : ℕ → ℕ),
+      Tendsto (fun n => (∑ i ∈ Finset.range n,
+        mutualInfo (archive (supply (temp i)) (depth i) (slot i) (delay i))) /
+        (∑ i ∈ Finset.range n, Current.source gapEnergy temp i)) atTop (𝓝 1) := by
+  obtain ⟨d,h,e⟩ := finite_ratio temp nn small large
+  refine ⟨d,h,fun slot delay => ?_⟩
+  simp only [durable]
+  exact e
+
+#print axioms cancel
+#print axioms collision
+#print axioms priced
+#print axioms archived_ratio
+
+end Pointer.Mixed.History
+
 end PhaseFlow
 
 end Exchange
