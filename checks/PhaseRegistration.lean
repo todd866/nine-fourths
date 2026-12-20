@@ -189,6 +189,14 @@ An observable return need not merge any receiver records.
 The continuous parameter and the unit return interval are
 still assumptions.
 
+For the receiver, only the order of the returns is needed.
+Take the first positive instant when the second bank is empty
+again. Any increasing change of parameter onto the real line
+fixing zero gives the same next state on the moving section.
+With the same displayed record, the endpoint alone gives n
+bits of count over n+1 reports. Including the change flag
+gives zero. These counts compare possible histories.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -6335,6 +6343,207 @@ variable (B : Stage → Banks) (view : showsBanks B) (inj : Function.Injective t
   rw [act]
   change (B (ofProd turnHomeo (p,0+(i:ℝ)))).1 = _
   rw [ofProd_add_int,view _ _ (by simp),start,ep])
+end
+
+/-! ### Counting by the order of bank returns
+
+Use only moving states at the return. A stationary state
+has an empty second bank throughout, so there is no least
+positive return there. Each leg may have a different strictly
+increasing reparametrisation onto the real line fixing zero.
+Neither a duration nor an index enters the first-return test.
+-/
+
+private abbrev Moving := {p : Driver // turnMap p ≠ p}
+
+private def returns : ReversibleWhole Moving :=
+  ⟨{ toFun := fun p => ⟨turnMap p.val,fun h => p.property (turnMap.injective h)⟩
+     invFun := fun p => ⟨turnMap.symm p.val,fun h => p.property (by
+       rw [turnMap.apply_symm_apply] at h
+       exact turnMap.symm_apply_eq.mp h.symm |>.symm)⟩
+     left_inv := fun p => Subtype.ext (turnMap.symm_apply_apply _)
+     right_inv := fun p => Subtype.ext (turnMap.apply_symm_apply _) }⟩
+
+private def landing (B : Stage → Banks) (p : Moving) : Set.range B :=
+  bankState B (zeroSection turnHomeo p.val)
+
+private def followsReturns (B : Stage → Banks)
+    (F : Unification.MeanDimensionFlow.Flow (Set.range B))
+    (ρ : Moving → ℝ ≃o ℝ) (T : Moving → Moving) : Prop :=
+  ∀ p, ∃ t, IsLeast {r : ℝ | 0 < r ∧ (F.act (ρ p r) (landing B p)).val.2 = 0} t ∧
+    F.act (ρ p t) (landing B p) = landing B (T p)
+
+section
+variable (B : Stage → Banks) (view : showsBanks B) (inj : Function.Injective tone)
+  (start : ∀ p, relay p 0 = (tone p,0)) (blank : blankBank)
+  (F : Unification.MeanDimensionFlow.Flow (Set.range B))
+  (act : ∀ r x, F.act r (bankState B x) = bankState B ((suspensionFlow turnHomeo).act r x))
+
+#guard_msgs (drop info) in
+#check (show (∀ p, (landing B p).val = (tone p.val,0)) ∧
+    ∀ ρ : Moving → ℝ ≃o ℝ, (∀ p, ρ p 0 = 0) →
+      ∀ T, followsReturns B F ρ T ↔ T = returns.T from by
+  have atZero (p : Moving) : (landing B p).val = (tone p.val,0) := by
+    change B (ofProd turnHomeo (p.val,0)) = _
+    rw [view _ _ (by simp),start]
+  refine ⟨atZero,?_⟩
+  intro ρ origin
+  have first : followsReturns B F ρ returns.T := by
+    intro p
+    have step : F.act 1 (landing B p) = landing B (returns.T p) := by
+      unfold landing
+      rw [act,zeroSection,suspensionFlow_act_ofProd,ofProd_add_one]
+      rfl
+    refine ⟨(ρ p).symm 1,⟨⟨?_,?_⟩,?_⟩,?_⟩
+    · rw [← (ρ p).lt_iff_lt,origin,OrderIso.apply_symm_apply]
+      norm_num
+    · rw [OrderIso.apply_symm_apply,step,atZero]
+    · rintro r ⟨hr,empty⟩
+      rw [← (ρ p).le_iff_le,OrderIso.apply_symm_apply]
+      by_contra! h
+      have pos : 0 < ρ p r := (origin p) ▸ (ρ p).strictMono hr
+      rw [landing,act,zeroSection,suspensionFlow_act_ofProd,zero_add] at empty
+      change (B (ofProd turnHomeo (p.val,ρ p r))).2 = 0 at empty
+      rw [view _ _ ⟨pos.le,h.le⟩] at empty
+      exact p.property (((blank _ _ ⟨pos.le,h⟩).1.mp empty).resolve_left pos.ne')
+    rw [OrderIso.apply_symm_apply,step]
+  intro T
+  refine ⟨?_,fun h => h.symm ▸ first⟩
+  intro follows
+  funext p
+  obtain ⟨s,hs,es⟩ := follows p
+  obtain ⟨t,ht,et⟩ := first p
+  rw [hs.unique ht] at es
+  have eq := congrArg Subtype.val (es.symm.trans et)
+  rw [atZero,atZero] at eq
+  exact Subtype.ext (inj (congrArg Prod.fst eq)))
+end
+
+-- At a return, decode the first bank only. Its two unit
+-- signals give the previous and current side. The tag selects
+-- how much of that information reaches the receiving bit.
+private def bankCut {T : Type} (B : Stage → Banks) (tag : Bool → Bool → T) :
+    FiniteCut Moving (Bool × T) Bool :=
+  ⟨fun p =>
+    let q := Function.invFun tone (landing B p).val.1
+    (readSide q.2,tag (readSide q.1) (readSide q.2)),fun _ o => o.1⟩
+
+private def readsReturns {T : Type} (B : Stage → Banks) (tag : Bool → Bool → T) (a : ℝ) : Prop :=
+  ∀ (p : Moving) (z : Reports), heard p.val = z.1 → ∀ k,
+    (bankCut B tag).obs (returns.T^[k] p) = (tagged tag).obs ((reports a).T^[k] z)
+
+section
+variable (B : Stage → Banks) (inj : Function.Injective tone)
+  (atZero : ∀ p : Moving, (landing B p).val = (tone p.val,0))
+
+#guard_msgs (drop info) in
+#check (show ∀ {T} (tag : Bool → Bool → T) a, readsReturns B tag a from by
+  intro T tag a p z h k
+  have pair (x : Moving) (y : Reports) (eq : heard x.val = y.1) :
+      (bankCut B tag).obs x = (tagged tag).obs y := by
+    have read : Function.invFun tone (tone x.val) = x.val :=
+      Function.leftInverse_invFun inj x.val
+    simp only [bankCut,atZero,read,tagged,← eq]
+    rw [heard,heard,zpow_neg_one]
+    rfl
+  apply pair
+  induction k with
+  | zero => exact h
+  | succ k ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply']
+    funext i
+    change readSide ((turnMap ^ i) (turnMap (returns.T^[k] p).val)).2 =
+      ((reports a).T^[k] z).1 (i+1)
+    rw [← ih,heard,zpow_add_one,Equiv.Perm.mul_apply])
+end
+
+section
+variable (B : Stage → Banks) (moving : ∀ w : ℤ → Bool, ∃ p, turnHomeo p ≠ p ∧ heard p = w)
+  {T : Type} (tag : Bool → Bool → T) (a : ℝ) (same : readsReturns B tag a)
+
+-- Both directions matter for the count. A moving source
+-- realises every report sequence, even a constant one. Hence
+-- the two descriptions give exactly the same compatible
+-- memories and the same possible observations at every index.
+#guard_msgs (drop info) in
+#check (show ∀ m n,
+    let W := returns.toForwardWhole
+    let V := (reports a).toForwardWhole
+    let C := bankCut B tag
+    let D := tagged tag
+    (∀ p z, heard p.val = z.1 → recordAtF W C m n p = recordAtF V D m n z) ∧
+    (∀ o, compatibleMem W C m n o = compatibleMem V D m n o) ∧
+    (cutCount W C m).count n = (cutCount V D m).count n from by
+  intro m n W V C D
+  have matchMem (p : Moving) (z : Reports) (h : heard p.val = z.1) (k) :
+      recordAtF W C m k p = recordAtF V D m k z := by
+    cases k with
+    | zero => rfl
+    | succ k =>
+      change (C.obs (W.T^[k] p)).1 = (D.obs (V.T^[k] z)).1
+      exact congrArg Prod.fst (same p z h k)
+  have old (k o) : compatibleMem W C m k o = compatibleMem V D m k o := by
+    ext b
+    rw [mem_compatibleMem,mem_compatibleMem]
+    constructor
+    · rintro ⟨p,hb,ho⟩
+      let z : Reports := (heard p.val,0)
+      exact ⟨z,(matchMem p z rfl k).symm.trans hb,(same p z rfl k).symm.trans ho⟩
+    rintro ⟨z,hb,ho⟩
+    obtain ⟨p,active,h⟩ := moving z.1
+    let q : Moving := ⟨p,active⟩
+    exact ⟨q,(matchMem q z h k).trans hb,(same q z h k).trans ho⟩
+  refine ⟨fun p z h => matchMem p z h n,old n,?_⟩
+  rw [ExchangeSpace.count_eq_sum,ExchangeSpace.count_eq_sum]
+  apply Finset.sum_congr rfl
+  intro k _
+  have seen : realizedObs W C k = realizedObs V D k := by
+    ext o
+    constructor
+    · rintro ⟨p,ho⟩
+      let z : Reports := (heard p.val,0)
+      exact ⟨z,(same p z rfl k).symm.trans ho⟩
+    rintro ⟨z,ho⟩
+    obtain ⟨p,active,h⟩ := moving z.1
+    exact ⟨⟨p,active⟩,(same ⟨p,active⟩ z h k).trans ho⟩
+  have bits (o) : stepMergedBitsAt W C m k o = stepMergedBitsAt V D m k o := by
+    unfold stepMergedBitsAt
+    rw [postUpdateMem_eq,postUpdateMem_eq,old]
+    rfl
+  unfold stepMergedBits
+  simp only [seen,bits])
+end
+
+-- Apply the previous two tag counts to any first-return
+-- implementation. The elapsed parameter between two events
+-- plays no role. Both receivers display the same bit. The
+-- counts use all compatible starts, not a single trajectory.
+section
+variable (B : Stage → Banks) (F : Unification.MeanDimensionFlow.Flow (Set.range B))
+  (next : ∀ ρ : Moving → ℝ ≃o ℝ, (∀ p, ρ p 0 = 0) →
+    ∀ T, followsReturns B F ρ T ↔ T = returns.T)
+  (a : ℝ)
+  (transfer : ∀ {T} (tag : Bool → Bool → T) m k,
+    (cutCount returns.toForwardWhole (bankCut B tag) m).count k =
+      (cutCount (reports a).toForwardWhole (tagged tag) m).count k)
+  (counts : ∀ m n,
+    (cutCount (reports a).toForwardWhole (tagged (fun _ _ => ())) m).count (n+1) = n ∧
+    (cutCount (reports a).toForwardWhole (tagged (fun b c => xor b c)) m).count (n+1) = 0)
+
+#guard_msgs (drop info) in
+#check (show ∀ (ρ : Moving → ℝ ≃o ℝ), (∀ p, ρ p 0 = 0) →
+    ∀ W : ForwardWhole Moving, followsReturns B F ρ W.T →
+    ∀ m n,
+      let C := bankCut B (fun _ _ => ())
+      let D := bankCut B (fun b c => xor b c)
+      (∀ p, recordAtF W C m (n+1) p = recordAtF W D m (n+1) p) ∧
+      (cutCount W C m).count (n+1) = n ∧
+      (cutCount W D m).count (n+1) = 0 from by
+  rintro ρ origin ⟨step⟩ h m n C D
+  have eq : step = returns.T := (next ρ origin _).mp h
+  subst step
+  exact ⟨fun _ => rfl,(transfer _ m _).trans (counts m n).1,
+    (transfer _ m _).trans (counts m n).2⟩)
 end
 
 end
