@@ -4449,6 +4449,167 @@ theorem wave_recovery (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
     residual a b stress proc init final routes
 
 #print axioms wave_recovery
+
+open scoped ComplexConjugate
+
+/-- Two inputs give the same energy readings and the same complex
+cross terms on a specified set of ordered pairs. -/
+def SameRecord (pairs : I → I → Prop) (x y : I → ℂ) : Prop :=
+  (∀ i, normSq (x i) = normSq (y i)) ∧
+  ∀ i j, pairs i j → x i * conj (x j) = y i * conj (y j)
+
+omit [Fintype I] [DecidableEq I] in
+theorem SameRecord.cross {pairs : I → I → Prop} {x y : I → ℂ}
+    (h : SameRecord pairs x y) (i j : I) (obs : i = j ∨ pairs i j ∨ pairs j i) :
+    x i * conj (x j) = y i * conj (y j) := by
+  rcases obs with rfl|forward|back
+  · rw [mul_conj,mul_conj,h.1]
+  · exact h.2 _ _ forward
+  · have eq := congrArg (starRingEnd ℂ) (h.2 _ _ back)
+    simpa only [map_mul,conj_conj,mul_comm] using eq
+
+def response (F : (I → ℂ) ≃ₗ[ℂ] (I → ℂ)) (j i : I) :=
+  F (Pi.single i 1) j
+
+private theorem expand_response (F : (I → ℂ) ≃ₗ[ℂ] (I → ℂ)) (x : I → ℂ) (j : I) :
+    F x j = ∑ i, x i * response F j i := by
+  have eq : ∑ i, x i • (Pi.single i (1 : ℂ) : I → ℂ) = x := by
+    ext k
+    simp [Finset.sum_apply,Pi.single_apply]
+  conv_lhs => rw [← eq,map_sum,Finset.sum_apply]
+  simp [map_smul,response]
+
+/-- Exact dependency of one output cross term on a fixed input record.
+The two tests with relative phases 1 and i isolate both quadratures. -/
+theorem predict_cross_iff (F : (I → ℂ) ≃ₗ[ℂ] (I → ℂ)) (pairs : I → I → Prop) (j l : I) :
+    (∀ x y, SameRecord pairs x y → F x j * conj (F x l) = F y j * conj (F y l)) ↔
+      ∀ i k, response F j i ≠ 0 → response F l k ≠ 0 →
+        i = k ∨ pairs i k ∨ pairs k i := by
+  constructor
+  · intro predict i k hi hk
+    by_contra! h
+    obtain ⟨ne,missing,rev⟩ := h
+    have test (t : ℂ) :
+        (response F j i + t * response F j k) * conj (response F l i + t * response F l k) =
+        (response F j i - t * response F j k) * conj (response F l i - t * response F l k) := by
+      let a : I → ℂ := Pi.single i 1
+      let b : I → ℂ := t • (Pi.single k (1 : ℂ) : I → ℂ)
+      have same : SameRecord pairs (a+b) (a-b) := by
+        constructor
+        · intro l
+          by_cases hit : l = i
+          · subst l
+            simp [b,ne]
+          · simp [a,hit]
+        · intro l m seen
+          have left : a l * conj (b m) = 0 := by
+            by_cases li : l = i
+            · subst l
+              have mk : m ≠ k := fun eq => missing (eq ▸ seen)
+              simp [b,mk]
+            · simp [a,li]
+          have right : b l * conj (a m) = 0 := by
+            by_cases lk : l = k
+            · subst l
+              have mi : m ≠ i := fun eq => rev (eq ▸ seen)
+              simp [a,mi]
+            · simp [b,lk]
+          simp only [Pi.add_apply,Pi.sub_apply,map_add,map_sub,mul_add,mul_sub,
+            add_mul,sub_mul,left,right,add_zero,zero_add,sub_zero,zero_sub,sub_neg_eq_add]
+      simpa [a,b,response] using predict _ _ same
+    have realTest := test 1
+    have imagTest := test Complex.I
+    simp only [map_add,map_sub,map_mul,one_mul,Complex.conj_I] at realTest imagTest
+    have diff : Complex.I * (response F j k * conj (response F l i) -
+        response F j i * conj (response F l k)) = 0 := by
+      linear_combination imagTest / 2
+    have equal := (mul_eq_zero.mp diff).resolve_left Complex.I_ne_zero
+    have zero : response F j i * conj (response F l k) = 0 := by
+      linear_combination realTest / 4 - equal / 2
+    exact mul_ne_zero hi (by simpa using hk : conj (response F l k) ≠ 0) zero
+  · intro cover x y same
+    rw [expand_response F x j,expand_response F x l,expand_response F y j,expand_response F y l,map_sum,map_sum,
+      Finset.sum_mul,Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.mul_sum,Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    by_cases hi : response F j i = 0
+    · simp [hi]
+    by_cases hk : response F l k = 0
+    · simp [hk]
+    rw [map_mul,map_mul]
+    linear_combination response F j i * conj (response F l k) *
+      same.cross i k (cover i k hi hk)
+
+/-- With fixed comparisons and arbitrary inputs, including zeros,
+every pair that contributes to a common output must be compared.
+Either orientation suffices. -/
+theorem predict_energy_iff (F : (I → ℂ) ≃ₗ[ℂ] (I → ℂ)) (pairs : I → I → Prop) :
+    (∀ x y, SameRecord pairs x y → ∀ j, normSq (F x j) = normSq (F y j)) ↔
+      ∀ j i k, response F j i ≠ 0 → response F j k ≠ 0 →
+        i = k ∨ pairs i k ∨ pairs k i := by
+  constructor
+  · intro predict j
+    apply (predict_cross_iff F pairs j j).mp
+    intro x y same
+    rw [mul_conj,mul_conj,predict x y same j]
+  · intro cover x y same j
+    have eq := (predict_cross_iff F pairs j j).mpr (cover j) x y same
+    rwa [mul_conj,mul_conj,Complex.ofReal_inj] at eq
+
+#print axioms predict_cross_iff
+#print axioms predict_energy_iff
+
+/-- A fixed record predicts its own evolution through any number of
+interactions exactly when it covers the inputs to every recorded pair,
+including the diagonal energy readings. -/
+theorem predict_iterates_iff (F : (I → ℂ) ≃ₗ[ℂ] (I → ℂ)) (pairs : I → I → Prop) :
+    (∀ x y, SameRecord pairs x y → ∀ n : ℕ, SameRecord pairs (F^[n] x) (F^[n] y)) ↔
+      ∀ j l, j = l ∨ pairs j l → ∀ i k, response F j i ≠ 0 → response F l k ≠ 0 →
+        i = k ∨ pairs i k ∨ pairs k i := by
+  constructor
+  · intro run j l obs
+    apply (predict_cross_iff F pairs j l).mp
+    intro x y h
+    exact (run x y h 1).cross j l (obs.imp_right Or.inl)
+  · intro cover x y same n
+    induction n with
+    | zero => exact same
+    | succ n ih =>
+      rw [Function.iterate_succ_apply',Function.iterate_succ_apply']
+      exact ⟨(predict_energy_iff F pairs).mpr (fun j => cover j j (Or.inl rfl)) _ _ ih,
+        fun j l pair => (predict_cross_iff F pairs j l).mpr (cover j l (Or.inr pair)) _ _ ih⟩
+
+omit [Fintype I] [DecidableEq I] in
+/-- If the record chooses a live reference after reading the energies,
+one comparison to that reference per other channel suffices for every
+linear interaction. This statement needs no preselected mixing matrix. -/
+theorem live_reference (x y : I → ℂ) (r : I) (live : x r ≠ 0)
+    (same : SameRecord (fun i j => i = r ∧ j ≠ r) x y) :
+    (∃ z : ℂ, normSq z = 1 ∧ y = z • x) ∧
+    ∀ F : (I → ℂ) →ₗ[ℂ] (I → ℂ), ∀ i j,
+      F x i * conj (F x j) = F y i * conj (F y j) := by
+  let z := conj (x r) / conj (y r)
+  have nz : normSq (y r) ≠ 0 := by rw [← same.1 r]; simpa using live
+  have unit : normSq z = 1 := by
+    rw [normSq_div,normSq_conj,normSq_conj,same.1 r,div_self nz]
+  have eq : y = z • x := by
+    funext i
+    have cross := same.cross i r (by
+      by_cases h : i = r
+      · exact Or.inl h
+      · exact Or.inr (Or.inr ⟨rfl,h⟩))
+    have ne : conj (y r) ≠ 0 := by simpa using nz
+    change y i = (conj (x r) / conj (y r)) * x i
+    rw [div_mul_eq_mul_div,eq_div_iff ne,mul_comm (conj (x r))]
+    exact cross.symm
+  refine ⟨⟨z,unit,eq⟩,fun F i j => ?_⟩
+  have h : z * conj z = 1 := by rw [mul_conj,unit,ofReal_one]
+  conv_rhs => rw [eq,map_smul,Pi.smul_apply,Pi.smul_apply,smul_eq_mul,smul_eq_mul,map_mul]
+  linear_combination -F x i * conj (F x j) * h
+
+#print axioms predict_iterates_iff
+#print axioms live_reference
 end Amplitudes
 end Scattering
 end BoundaryTransport
