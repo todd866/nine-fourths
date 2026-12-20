@@ -44,6 +44,12 @@ Restricting the drive to the difference input raises the required
 capacity to two model units. These are storage requirements for
 controlled returns. The signs are supplied by a reversible shift.
 
+For one positive tail returning to a negative peak, a linear
+oscillator with two fixed couplings attains the smaller storage
+bound. At the empty peak a switch is essential. The charge cannot
+remain nonnegative and differentiable across a join to the exact
+quiet pulse, even for an arbitrarily short outgoing interval.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -1651,6 +1657,309 @@ variable (N : ℕ) (hb : decayBounds N)
   · intro h
     exact ⟨fun b => (h (fun _ => b) 0).1,
       fun b c => (h (fun i => if i = 0 then b else c) 0).2⟩)
+end
+
+/-! ## Can a fixed interaction make the return?
+
+There are two separate requirements. One is to reach the next
+peak. The other is to join the quiet outgoing pulse there. The
+controlled model allowed the ports to switch at each join.
+
+At an interior peak where the store is empty and remains
+nonnegative nearby, a differentiable charge must have derivative
+zero. The difference input must then match the difference output,
+even with the common port available. The quiet pulse has difference
+input zero and outgoing power four there. A smooth join to that
+pulse would contradict the power balance.
+-/
+
+section
+variable (hpower : ∀ x y A B C D, exterior 1 1 1 x y A B C D →
+    ∀ t, HasDerivAt (fun s => charge (x s,y s))
+      (B t ^ 2 + D t ^ 2 - (A t ^ 2 + C t ^ 2)) t)
+
+#guard_msgs (drop info) in
+#check (show ∀ x y A B C D, exterior 1 1 1 x y A B C D →
+    ∀ t b, (x t,y t) = pairAt b 0 →
+    (∀ᶠ r in 𝓝 t, 0 ≤ charge (x r,y r)) →
+    C t = D t ∧ (C t)^2 = 1 from by
+  intro x y A B C D hx t b hpeak hpos
+  have hp : pulse 0 = Real.pi/2 := by simp [pulse,angle,Real.arctan_one]; ring
+  have zero : charge (x t,y t) = 0 := by
+    rw [hpeak]
+    cases b <;> simp [charge,pairAt,signed,hp]
+  have low : IsLocalMin (fun r => charge (x r,y r)) t := by
+    filter_upwards [hpos] with r hr
+    exact zero.le.trans hr
+  have h := low.hasDerivAt_eq_zero (hpower _ _ _ _ _ _ hx t)
+  have ex := congrArg Prod.fst hpeak
+  have ey := congrArg Prod.snd hpeak
+  have hA := (hx t).1
+  have hC := (hx t).2.1
+  cases b <;> simp [pairAt,signed,hp] at ex ey <;>
+    simp [ex,ey] at hA hC <;> rw [show B t = -A t by linarith] at h <;>
+    (have eq : C t = D t := by nlinarith only [h,hC]
+     exact ⟨eq,by nlinarith only [hC,eq]⟩))
+
+-- Even if the port values at the join can be assigned freely,
+-- the charge of the exact quiet pulse has right derivative four.
+-- A nonnegative differentiable continuation cannot meet it at zero.
+variable (hpulse : ∀ b : Bool, exterior 1 1 1 (signed b) (-(signed b)) 0 0 0
+    (fun t => 2 * Real.sin (signed b t)))
+
+#guard_msgs (drop info) in
+#check (show ∀ (b : Bool) (δ : ℝ), 0 < δ → ∀ E : ℝ → ℝ,
+    (∀ t ∈ Set.Icc (0:ℝ) δ, E t = charge (pairAt b t)) →
+    (∀ᶠ t in 𝓝 (0:ℝ), 0 ≤ E t) → ¬ DifferentiableAt ℝ E 0 from by
+  intro b δ hδ E he hn hd
+  have hp : pulse 0 = Real.pi/2 := by simp [pulse,angle,Real.arctan_one]; ring
+  have hi := Set.left_mem_Icc.mpr hδ.le
+  have hzero : E 0 = 0 := by
+    rw [he 0 hi]
+    cases b <;> simp [charge,pairAt,signed,hp]
+  have low : IsLocalMin E 0 := by
+    filter_upwards [hn] with t ht
+    exact hzero.le.trans ht
+  have d : HasDerivAt (fun t => charge (pairAt b t)) 4 0 := by
+    have h := hpower _ _ _ _ _ _ (hpulse b) 0
+    cases b <;> norm_num [pairAt,signed,hp] at h ⊢ <;> exact h
+  have right : HasDerivWithinAt E 4 (Set.Icc (0:ℝ) δ) 0 :=
+    d.hasDerivWithinAt.congr_of_mem he hi
+  have uniq := uniqueDiffOn_Icc hδ 0 hi
+  have eq := (hd.hasDerivAt.hasDerivWithinAt.derivWithin uniq).symm.trans
+    (right.derivWithin uniq)
+  linarith [low.hasDerivAt_eq_zero hd.hasDerivAt])
+end
+
+/-! ### A conservative interaction of three real coordinates
+
+Use x and y for the difference and sum of the two sines of half
+angles, normalised by √2. The remaining coordinate z stores 2z².
+Two constant couplings a and b give a skew symmetric linear
+system. No waveforms are specified. The formulas below solve its
+initial value problem, then recover the four waves from the state.
+-/
+
+private def rotor (a b : ℝ) (x y z : ℝ → ℝ) : Prop :=
+  ∀ t, HasDerivAt x (-Real.pi*a*y t) t ∧
+       HasDerivAt y (Real.pi*(a*x t + b*z t)) t ∧
+       HasDerivAt z (-Real.pi*b*y t) t
+
+-- The squared distance of any two solutions is constant.
+-- In particular, the state at one label fixes the whole trajectory.
+#guard_msgs (drop info) in
+#check (show ∀ a b x y z u v w, rotor a b x y z → rotor a b u v w →
+    ∀ t, (x t-u t)^2 + (y t-v t)^2 + (z t-w t)^2 =
+         (x 0-u 0)^2 + (y 0-v 0)^2 + (z 0-w 0)^2 from by
+  intro a b x y z u v w h g t
+  let F := fun r => (x r-u r)^2 + (y r-v r)^2 + (z r-w r)^2
+  have hd (s : ℝ) : HasDerivAt F 0 s := by
+    obtain ⟨hx,hy,hz⟩ := h s
+    obtain ⟨hu,hv,hw⟩ := g s
+    convert (((hx.sub hu).pow 2).add ((hy.sub hv).pow 2)).add ((hz.sub hw).pow 2) using 1
+    norm_num
+    ring
+  exact is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
+    (fun s => (hd s).deriv) t 0)
+
+private def mix (x y : ℝ) := Real.sqrt 2 / 2 * (x+y)
+private def readAngle (v : ℝ) := 2 * Real.arcsin v
+private def rate (v d : ℝ) := 2 * ((1 / Real.sqrt (1-v^2))*d)
+
+-- On the unit sphere, the only singularities of the two angle
+-- charts have z = 0 and y nonzero. The orbit below avoids them.
+private def chartRule : Prop :=
+  ∀ x y z : ℝ, x^2 + y^2 + z^2 = 1 → (z = 0 → y = 0) →
+    |mix x y| < 1 ∧ |mix (-x) y| < 1 ∧
+    charge (readAngle (mix x y),readAngle (mix (-x) y)) = 2*z^2
+
+#guard_msgs (drop info) in
+#check (show chartRule from by
+  intro x y z he hz
+  have sq (u : ℝ) : mix u y ^ 2 = (u+y)^2/2 := by
+    rw [mix,mul_pow,div_pow,Real.sq_sqrt (by norm_num)]
+    ring
+  have strict (u : ℝ) (hu : u^2+y^2+z^2 = 1) : |mix u y| < 1 := by
+    have h : 0 < (u-y)^2 + 2*z^2 := by
+      by_cases h : z = 0
+      · have hy := hz h
+        rw [hy,h] at hu ⊢
+        nlinarith
+      · exact add_pos_of_nonneg_of_pos (sq_nonneg _) (by positivity)
+    nlinarith only [hu,h,sq u,sq_abs (mix u y)]
+  have ha := strict x he
+  have hb := strict (-x) (by simpa using he)
+  have read (u : ℝ) (h : |u| < 1) : Real.cos (readAngle u) = 1 - 2*u^2 := by
+    rw [readAngle,Real.cos_two_mul_eq_one_sub,
+      Real.sin_arcsin (abs_lt.mp h).1.le (abs_lt.mp h).2.le]
+  refine ⟨ha,hb,?_⟩
+  simp only [charge,read _ ha,read _ hb,sq]
+  linarith)
+
+-- Each rate is a function of the current state and the two
+-- constant couplings. The exterior variables below depend on
+-- these rates and the two current phase readings only.
+private def waveRule : Prop :=
+  ∀ a b x y z, rotor a b x y z →
+    (∀ t, (x t)^2 + (y t)^2 + (z t)^2 = 1) → (∀ t, z t = 0 → y t = 0) →
+    let θ := fun t => readAngle (mix (x t) (y t))
+    let φ := fun t => readAngle (mix (-(x t)) (y t))
+    let u := fun t => -Real.pi*a*y t
+    let v := fun t => Real.pi*(a*x t + b*z t)
+    let p := fun t => rate (mix (x t) (y t)) (mix (u t) (v t))
+    let q := fun t => rate (mix (-(x t)) (y t)) (mix (-(u t)) (v t))
+    let S := fun (s t : ℝ) => (Real.sin (θ t)+Real.sin (φ t))/2 + s*(p t+q t)/4
+    let D := fun (s t : ℝ) => (Real.sin (θ t)-Real.sin (φ t))/2 + s*(p t-q t)/4
+    exterior 1 1 1 θ φ (S 1) (S (-1)) (D 1) (D (-1)) ∧
+      ∀ t, charge (θ t,φ t) = 2*(z t)^2
+
+section
+variable (hc : chartRule)
+
+#guard_msgs (drop info) in
+#check (show waveRule from by
+  intro a b x y z h he hz θ φ u v p q S D
+  have fit (t : ℝ) := hc _ _ _ (he t) (hz t)
+  refine ⟨?_,fun t => (fit t).2.2⟩
+  intro t
+  obtain ⟨hx,hy,_⟩ := h t
+  have move (f : ℝ → ℝ) (d : ℝ) (hf : HasDerivAt f d t) (ha : |mix (f t) (y t)| < 1) :
+      HasDerivAt (fun r => readAngle (mix (f r) (y r)))
+        (rate (mix (f t) (y t)) (mix d (v t))) t := by
+    have hu : HasDerivAt (fun r => mix (f r) (y r)) (mix d (v t)) t :=
+      (hf.add hy).const_mul (Real.sqrt 2 / 2)
+    have ho := Real.hasDerivAt_arcsin (x := mix (f t) (y t))
+      (abs_lt.mp ha).1.ne' (abs_lt.mp ha).2.ne
+    exact (ho.comp t hu).const_mul 2
+  have hθ : HasDerivAt θ (p t) t := move _ _ hx (fit t).1
+  have hφ : HasDerivAt φ (q t) t := move _ _ hx.neg (fit t).2.1
+  refine ⟨by unfold S; ring,by unfold D; ring,?_,?_⟩
+  · convert hθ using 1
+    unfold S D
+    ring
+  · convert hφ using 1
+    unfold S D
+    ring)
+end
+
+/-! ### A half turn takes the positive tail to the negative peak
+
+The initial difference is a²-b². The sum coordinate starts at
+zero and the store coordinate starts at 2ab. A half turn takes
+the difference to -1 with both other coordinates zero.
+-/
+
+private def turnRule : Prop :=
+  ∀ a b : ℝ, 0 < a → 0 < b → a^2+b^2 = 1 →
+    ∃ x y z, rotor a b x y z ∧
+      (∀ t, (x t)^2 + (y t)^2 + (z t)^2 = 1) ∧ (∀ t, z t = 0 → y t = 0) ∧
+      x 0 = a^2-b^2 ∧ y 0 = 0 ∧ z 0 = 2*a*b ∧
+      x 1 = -1 ∧ y 1 = 0 ∧ z 1 = 0 ∧
+      ∀ t, 0 ≤ z t ∧ z t ≤ 2*a*b
+
+#guard_msgs (drop info) in
+#check (show turnRule from by
+  intro a b ha hb he
+  let x := fun t => a^2 * Real.cos (Real.pi*t) - b^2
+  let y := fun t => a * Real.sin (Real.pi*t)
+  let z := fun t => a*b*(1 + Real.cos (Real.pi*t))
+  refine ⟨x,y,z,?_,?_,?_,by simp [x],by simp [y],by simp [z]; ring,
+    by simp [x]; linarith, by simp [y], by simp [z],?_⟩
+  · intro t
+    have hd : HasDerivAt (fun s => Real.pi*s) Real.pi t := by
+      simpa only [mul_one] using (hasDerivAt_id' t).const_mul Real.pi
+    refine ⟨?_,?_,?_⟩
+    · convert (hd.cos.const_mul (a^2)).sub_const (b^2) using 1
+      unfold y
+      ring
+    · convert hd.sin.const_mul a using 1
+      unfold x z
+      linear_combination Real.pi*a*Real.cos (Real.pi*t) * he
+    · convert (hd.cos.const_add 1).const_mul (a*b) using 1
+      unfold y
+      ring
+  · intro t
+    unfold x y z
+    linear_combination (a^2 * Real.cos (Real.pi*t)^2 + b^2 + 1) * he +
+      a^2 * Real.sin_sq_add_cos_sq (Real.pi*t)
+  · intro t ht
+    have hcos := (mul_eq_zero.mp ht).resolve_left (mul_pos ha hb).ne'
+    have hsin := Real.sin_sq_add_cos_sq (Real.pi*t)
+    unfold y
+    rw [show Real.cos (Real.pi*t) = -1 by linarith] at hsin
+    rw [show Real.sin (Real.pi*t) = 0 by nlinarith, mul_zero]
+  · intro t
+    unfold z
+    constructor
+    · exact mul_nonneg (mul_pos ha hb).le (by linarith [Real.neg_one_le_cos (Real.pi*t)])
+    · nlinarith [mul_nonneg (mul_pos ha hb).le (sub_nonneg.mpr (Real.cos_le_one (Real.pi*t)))])
+
+-- Pick the couplings from the detector threshold once, before
+-- the turn. The starting charge equals the entire available
+-- capacity. No intermediate state needs more. The end state is
+-- the opposite peak. The pulse and rotor obey different laws at
+-- their join, as the peak power check requires.
+section
+variable (N : ℕ) (hb : decayBounds N) (ht : turnRule) (hw : waveRule)
+
+#guard_msgs (drop info) in
+#check (show
+    (∃ (a b : ℝ) (x y z : ℝ → ℝ), 0 < a ∧ 0 < b ∧ a^2+b^2 = 1 ∧ rotor a b x y z ∧
+      (∀ t, (x t)^2 + (y t)^2 + (z t)^2 = 1) ∧
+      (∀ t, z t = 0 → y t = 0) ∧
+      (readAngle (mix (x 0) (y 0)),readAngle (mix (-(x 0)) (y 0))) = pairAt true N ∧
+      (readAngle (mix (x 1) (y 1)),readAngle (mix (-(x 1)) (y 1))) = pairAt false 0 ∧
+      2*(z 0)^2 = capacity N ∧ z 1 = 0 ∧ ∀ t, 2*(z t)^2 ≤ capacity N) ∧
+    leg (capacity N) false (pairAt true N) (pairAt false 0) from by
+  obtain ⟨hl,_,range,hpos,hpeak⟩ := hb
+  have hn := (range N (Set.right_mem_Icc.mpr (Nat.cast_nonneg _))).2
+  let d := Real.sqrt 2 * Real.sin (pulse N/2)
+  have hc : capacity N = 2*(1-d^2) := by
+    have h := Real.cos_two_mul_eq_one_sub (pulse N/2)
+    rw [show 2*(pulse N/2) = pulse N by ring] at h
+    rw [capacity,h]
+    unfold d
+    rw [mul_pow,Real.sq_sqrt (by norm_num)]
+  let a := Real.sqrt ((1+d)/2)
+  let b := Real.sqrt ((1-d)/2)
+  have ha : 0 < (1+d)/2 := by nlinarith
+  have hb : 0 < (1-d)/2 := by nlinarith
+  have h₁ : a^2 = (1+d)/2 := Real.sq_sqrt ha.le
+  have h₂ : b^2 = (1-d)/2 := Real.sq_sqrt hb.le
+  have hnorm : a^2+b^2 = 1 := by linarith
+  have hp : 0 < a := Real.sqrt_pos.mpr ha
+  have hq : 0 < b := Real.sqrt_pos.mpr hb
+  obtain ⟨x,y,z,hr,he,hz,hx,hy,hstart,hx',hy',hend,hrange⟩ := ht a b hp hq hnorm
+  have read (u : ℝ) : readAngle (mix (-u) 0) = -readAngle (mix u 0) := by
+    simp [readAngle,mix,Real.arcsin_neg]
+  have first : readAngle (mix (x 0) (y 0)) = pulse N := by
+    have h : mix d 0 = Real.sin (pulse N/2) := by
+      unfold mix d
+      linear_combination Real.sin (pulse N/2)/2 * Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)
+    rw [hx,hy,show a^2-b^2 = d by linarith,h,readAngle,
+        Real.arcsin_sin (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])]
+    ring
+  have last : readAngle (mix 1 0) = Real.pi/2 := by
+    have h : mix 1 0 = Real.sin (Real.pi/4) := by simp [mix,Real.sin_pi_div_four]
+    rw [h,readAngle,Real.arcsin_sin (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])]
+    ring
+  have p : (readAngle (mix (x 0) (y 0)),readAngle (mix (-(x 0)) (y 0))) = pairAt true N := by
+    rw [hy] at first ⊢
+    rw [read,first]
+    rfl
+  have q : (readAngle (mix (x 1) (y 1)),readAngle (mix (-(x 1)) (y 1))) = pairAt false 0 := by
+    rw [hx',hy',neg_neg,read,last]
+    simp [pairAt,signed,hpeak]
+  have full : 2*(2*a*b)^2 = capacity N := by rw [hc,mul_pow,mul_pow,h₁,h₂]; ring
+  have bound (t : ℝ) : 2*(z t)^2 ≤ capacity N := by
+    rw [← full]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (hrange t).1 (hrange t).2 2) (by norm_num)
+  refine ⟨⟨a,b,x,y,z,hp,hq,hnorm,hr,he,hz,p,q,by rw [hstart,full],hend,bound⟩,?_⟩
+  have h := hw _ _ _ _ _ hr he hz
+  refine ⟨_,_,_,_,_,_,h.1,p,q,?_⟩
+  intro t _
+  rw [h.2]
+  exact ⟨⟨by positivity,bound t⟩,by simp⟩)
 end
 
 end
