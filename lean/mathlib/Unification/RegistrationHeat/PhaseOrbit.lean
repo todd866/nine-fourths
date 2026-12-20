@@ -8259,6 +8259,218 @@ theorem no_finite_cut (t : ℝ) (hp : 0 < residual t)
 
 end Pointer
 
+
+namespace Pointer
+
+open Filter Topology
+
+/-- The measured first bit is uniform. Both preparations have one excitation. -/
+def outcome (t : ℝ) (b : Bool) (a : Cell) :=
+  (unitaryConj (pulse t) (inputCell (basisStateMat (b,!b)))
+    ((b,!b),a) ((b,!b),a)).re
+
+theorem law (t : ℝ) (b : Bool) (a : Cell) :
+    outcome t b a = if a = none then residual t
+      else if a = some b then 1 - residual t else 0 := by
+  rw [outcome,diagonal_cell,inputCell,entry]
+  cases a with
+  | none => simp [basisStateMat,Matrix.kroneckerMap_apply]
+  | some c =>
+    by_cases h : c = b <;> simp [basisStateMat,Matrix.kroneckerMap_apply,h]
+
+theorem normalized (t : ℝ) (b : Bool) : ∑ a, outcome t b a = 1 := by
+  simp [law,Fintype.sum_option]
+
+def joint (t : ℝ) : ProbDist (Cell × Bool) where
+  prob x := outcome t x.2 x.1 / 2
+  nonneg x := by
+    have q : 0 ≤ residual t := Complex.normSq_nonneg _
+    have p : 0 ≤ 1 - residual t := by rw [← weights]; exact Complex.normSq_nonneg _
+    rw [law]
+    split_ifs <;> positivity
+  sum_eq_one := by
+    rw [Fintype.sum_prod_type,Finset.sum_comm]
+    simp only [← Finset.sum_div,normalized,Fintype.sum_bool]
+    norm_num
+
+theorem prior (t : ℝ) : sndDist (joint t) = ProbDist.uniformBit := by
+  ext b
+  simp only [sndDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,joint]
+  cases b <;> simp [law,ProbDist.uniformBit,ProbDist.uniform] <;> ring
+
+theorem marginal (t : ℝ) (a : Cell) :
+    (fstDist (joint t)).prob a = if a = none then residual t else (1 - residual t)/2 := by
+  simp only [fstDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,joint]
+  have e (x : Cell) : (∑ b : Bool, if x = a then outcome t b x / 2 else 0) =
+      if x = a then ∑ b : Bool, outcome t b x / 2 else 0 := by
+    by_cases h : x = a <;> simp [h]
+  simp only [e,Finset.sum_ite_eq',Finset.mem_univ,↓reduceIte]
+  cases a with
+  | none => simp [law]; ring
+  | some c => cases c <;> simp [law]
+
+def posterior : Cell → ProbDist Bool
+  | none => ProbDist.uniformBit
+  | some b => ProbDist.pointMass b
+
+theorem posterior_law (t : ℝ) (a : Cell) (b : Bool) :
+    (joint t).prob (a,b) = (fstDist (joint t)).prob a * (posterior a).prob b := by
+  rw [marginal]
+  cases a with
+  | none =>
+    simp [joint,law,posterior,ProbDist.uniformBit,ProbDist.uniform]
+    ring
+  | some c =>
+    cases c <;> cases b <;> simp [joint,law,posterior,ProbDist.pointMass]
+
+theorem information (t : ℝ) :
+    mutualInfo (joint t) = (1 - residual t) * Real.log 2 := by
+  rw [mutualInfo,prior,shannonEntropy_uniformBit,
+    condEntropy_eq_sum_of_cond _ posterior (posterior_law t),Fintype.sum_option]
+  simp [posterior,marginal,shannonEntropy_pointMass,shannonEntropy_uniformBit]
+  ring
+
+#print axioms law
+#print axioms normalized
+#print axioms prior
+#print axioms marginal
+#print axioms posterior_law
+#print axioms information
+
+variable (times : ℕ → ℝ)
+
+def gained (i : ℕ) := mutualInfo (joint (times i))
+
+theorem positive (i : ℕ) : 0 ≤ gained times i := mutualInfo_nonneg _
+
+theorem summable_gain (x : Pair) :
+    Summable (gained times) ↔ Summable (fun i => written (times i) x) := by
+  have e : gained times = fun i => written (times i) x * Real.log 2 := by
+    funext i
+    rw [gained,information,success]
+  rw [e]
+  constructor
+  · intro hs
+    have ne := (Real.log_pos (by norm_num : (1:ℝ) < 2)).ne'
+    simpa only [mul_div_cancel_right₀ _ ne] using hs.div_const (Real.log 2)
+  · intro hs
+    exact hs.mul_right _
+
+/-- Each interval is charged the mutual information of a fresh uniform
+input and its own blank pointer. Area matching and null convergence are
+additional hypotheses on a temporal conformal profile. -/
+def Matches (f : Profile) (k : Vec 4) :=
+  (∀ n, areaIntegral f k 0 n = 2 * ∑ i ∈ Finset.range n, gained times i) ∧
+  ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)
+
+theorem realizes {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    Matches times (response (positive times)) k := by
+  refine ⟨fun n => ?_,fun _ => convergence _ (by decide) _ hk⟩
+  rw [affine_flux _ hk,flux_eq _ _ (ray_time unit) hk 0 n (Nat.zero_le n),
+    Nat.Ico_zero_eq_range,unit]
+  norm_num
+
+theorem criterion (x : Pair) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ f, Matches times f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) ↔
+      ¬ Summable (fun i => written (times i) x) := by
+  rw [← summable_gain times x,not_summable_iff_tendsto_nat_atTop_of_nonneg (positive times)]
+  constructor
+  · intro all
+    have big := (all _ (realizes times hk unit)).2
+    exact Source.growth_of_samples
+      (fun t => ricciSquare (response (positive times)) (ray k t))
+      (fun n => ∑ i ∈ Finset.range n, gained times i)
+      (fun _ => Finset.sum_nonneg fun i _ => positive times i)
+      (Source.response_square (positive times) unit) big
+  · intro grows f fits
+    exact forced_endpoint f hk unit _ fits.1 grows fits.2
+
+#print axioms positive
+#print axioms summable_gain
+#print axioms realizes
+#print axioms criterion
+
+/-- Start a probe at any offset and pass it through n fresh cells. -/
+def window (m n : ℕ) := (List.range n).map (fun i => times (i+m))
+def factor (m n : ℕ) := ((window times m n).map residual).prod
+
+theorem next_factor (m n : ℕ) :
+    factor times m (n+1) = factor times m n * residual (times (n+m)) := by
+  simp [factor,window,List.range_succ]
+
+theorem bounds (x : Pair) (m n : ℕ) :
+    let S := ∑ i ∈ Finset.range n, written (times (i+m)) x
+    0 ≤ factor times m n ∧ 1 - S ≤ factor times m n ∧
+      factor times m n ≤ Real.exp (-S) := by
+  dsimp only
+  induction n with
+  | zero => simp [factor,window]
+  | succ n ih =>
+    rw [next_factor,Finset.sum_range_succ,neg_add,Real.exp_add]
+    have q : 0 ≤ residual (times (n+m)) := Complex.normSq_nonneg _
+    have p : 0 ≤ written (times (n+m)) x := by
+      rw [success,← weights]; exact Complex.normSq_nonneg _
+    have e : residual (times (n+m)) = 1 - written (times (n+m)) x := by
+      rw [success]; ring
+    have s := Finset.sum_nonneg (s := Finset.range n)
+      (f := fun i => written (times (i+m)) x) (fun i _ => by
+        rw [success,← weights]; exact Complex.normSq_nonneg _)
+    refine ⟨mul_nonneg ih.1 q,?_,mul_le_mul ih.2.2 ?_ q (Real.exp_pos _).le⟩
+    · refine le_trans ?_ (mul_le_mul_of_nonneg_right ih.2.1 q)
+      rw [e]
+      nlinarith [mul_nonneg s p]
+    · rw [e,sub_eq_neg_add]
+      exact Real.add_one_le_exp _
+
+theorem all_tails (x : Pair) :
+    (∀ m, Tendsto (factor times m) atTop (𝓝 0)) ↔
+      ¬ Summable (fun i => written (times i) x) := by
+  let w := fun i => written (times i) x
+  have pos (i : ℕ) : 0 ≤ w i := by
+    unfold w
+    rw [success,← weights]
+    exact Complex.normSq_nonneg _
+  constructor
+  · intro fades hs
+    obtain ⟨m,hm⟩ := ((tendsto_sum_nat_add w).eventually
+      (gt_mem_nhds (by norm_num : (0:ℝ) < 1/2))).exists
+    obtain ⟨n,hn⟩ := ((fades m).eventually (gt_mem_nhds (by norm_num : (0:ℝ) < 1/2))).exists
+    have le := ((summable_nat_add_iff (f := w) m).mpr hs).sum_le_tsum
+      (Finset.range n) (fun i _ => pos (i+m))
+    have low : 1 - (∑ i ∈ Finset.range n, w (i+m)) ≤ factor times m n :=
+      (bounds times x m n).2.1
+    change (∑' i, w (i+m)) < 1/2 at hm
+    change factor times m n < 1/2 at hn
+    linarith
+  · intro h m
+    have d := (not_summable_iff_tendsto_nat_atTop_of_nonneg (fun i => pos (i+m))).mp
+      (mt (summable_nat_add_iff (f := w) m).mp h)
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp d))
+      (fun n => (bounds times x m n).1) (fun n => (bounds times x m n).2.2)
+
+theorem signal_endpoint {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ f, Matches times f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) ↔
+    ∀ m, Tendsto (fun n => directed (stream (window times m n) (seed false).mat)) atTop (𝓝 0) := by
+  rw [criterion times (false,true) hk unit,← all_tails times (false,true)]
+  simp only [attenuation,signal,Bool.false_eq_true,↓reduceIte]
+  constructor
+  · intro h m
+    simpa [factor] using (h m).mul_const (1/2:ℝ)
+  · intro h m
+    unfold factor
+    simpa [mul_assoc] using (h m).mul_const (2:ℝ)
+
+#print axioms next_factor
+#print axioms bounds
+#print axioms all_tails
+#print axioms signal_endpoint
+
+end Pointer
 end PhaseFlow
 
 end Exchange
