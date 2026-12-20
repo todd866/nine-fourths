@@ -4276,6 +4276,176 @@ theorem frame_cost (x : Fin (k+1) × Word P)
 #print axioms trigger_return
 #print axioms frame_cost
 
+section Overflow
+
+/-- At the last available position write a one for a late trigger.
+All earlier padding and every on-time frame have zero padding. -/
+def lateWord (w : Word P) : Payload (P.flowChannels+(k+1)) :=
+  fun i => if h : i.val < P.flowChannels then bits w ⟨i.val,h⟩
+    else fun _ => decide (i.val = P.flowChannels+k)
+
+def lateFrame (w : Word P) := runTape (le_refl _) (lateWord P bits k w)
+
+theorem late_inj : Function.Injective (lateFrame P bits k) := by
+  intro u v eq
+  have e := run_injective (le_refl _) eq
+  apply bits.injective
+  funext i
+  simpa [lateWord,i.isLt] using congrFun e
+    (⟨i.val,by omega⟩ : Fin (P.flowChannels+(k+1)))
+
+theorem late_depth (w : Word P) :
+    (lateFrame P bits k w).1.val = P.flowChannels+(k+1) := by
+  apply Nat.cast_injective (R := ℝ)
+  apply mul_left_cancel₀ (price_pos center).ne'
+  simpa [lateFrame,Recycling.level,emptyTape] using
+    run_level (le_refl _) (lateWord P bits k w)
+
+theorem late_distinct (x : Fin (k+1) × Word P) (w : Word P) :
+    frame P bits k 1 x ≠ lateFrame P bits k w := by
+  rintro eq
+  have depth := frame_depth P bits k 1 x
+  rw [eq,late_depth] at depth
+  obtain ⟨i,u⟩ := x
+  have last : i = Fin.last k := Fin.ext (by simp at depth ⊢; omega)
+  subst i
+  have same : padWord _ (k+1) (bits u) = lateWord P bits k w :=
+    run_injective (le_refl _) eq
+  let j : Fin (P.flowChannels+(k+1)) := ⟨P.flowChannels+k,by omega⟩
+  have bad := congrFun (congrFun same j) 0
+  simp [padWord,lateWord,j] at bad
+
+def records := frames P bits k 1 ∪ Finset.univ.image (lateFrame P bits k)
+
+theorem records_weight :
+    (∑ b ∈ records P bits k, ((2:ℝ)^b.1.val)⁻¹) = 1 := by
+  have disj : Disjoint (frames P bits k 1) (Finset.univ.image (lateFrame P bits k)) := by
+    refine Finset.disjoint_left.mpr ?_
+    intro b a c
+    obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp a
+    obtain ⟨w,_,e⟩ := Finset.mem_image.mp c
+    exact late_distinct P bits k x w e.symm
+  rw [records,Finset.sum_union disj,frame_weight,Finset.sum_image (late_inj P bits k).injOn]
+  simp only [late_depth,Finset.sum_const,Finset.card_univ,Word,Fintype.card_fin,
+    nsmul_eq_mul,Nat.cast_pow,Nat.cast_ofNat,pow_one,inv_pow]
+  rw [pow_add,pow_succ]
+  field_simp
+  ring
+
+def recordAt (w : Word P) (t : ℕ) :=
+  if h : t ≤ k then frame P bits k 1 (⟨t,Nat.lt_succ_of_le h⟩,w) else lateFrame P bits k w
+
+theorem record_eq (w v : Word P) (t s : ℕ) :
+    recordAt P bits k w t = recordAt P bits k v s ↔
+      w = v ∧ min t (k+1) = min s (k+1) := by
+  unfold recordAt
+  split_ifs with ht hs hs
+  · rw [(frame_inj P bits k 1).eq_iff]
+    simp [Fin.ext_iff,min_eq_left (show t ≤ k+1 by omega),min_eq_left (show s ≤ k+1 by omega),
+      and_comm]
+  · exact iff_of_false (late_distinct P bits k _ _) (by omega)
+  · exact iff_of_false (Ne.symm (late_distinct P bits k _ _)) (by omega)
+  · rw [(late_inj P bits k).eq_iff]
+    simp [min_eq_right (show k+1 ≤ t by omega),min_eq_right (show k+1 ≤ s by omega)]
+
+theorem record_depth (w : Word P) (t : ℕ) :
+    (recordAt P bits k w t).1.val = P.flowChannels + (min t k + 1) := by
+  unfold recordAt
+  split
+  · rw [frame_depth,min_eq_left (by assumption)]
+  · rw [late_depth,min_eq_right (by omega)]
+
+theorem return_all :
+    let N := P.flowChannels+(k+1)
+    let R := fun b : Recycling.Bath 1 N => reserveAt P.pc P.M_bh b.1.val
+    ∃ U : Protocol (Recycling.Bath 1 N) (hawkingBath P.pc P.M_bh P.hM_bh) 1,
+      (∀ j, U.energy j = tapeHeat P.pc P.M_bh R) ∧
+      ∀ w t, (U.kernel 0 (recordAt P bits k w t)).prob (emptyTape N) = 1 := by
+  intro N R
+  obtain ⟨U,energy,ok⟩ := (code_budget P.pc P.hM_bh R (tape_conserve P.pc P.M_bh)
+    (records P bits k)).mpr (records_weight P bits k).le
+  refine ⟨U,energy,fun w t => le_antisymm (ProbDist.prob_le_one _ _) ?_⟩
+  have mem : recordAt P bits k w t ∈ records P bits k := by
+    unfold recordAt
+    split
+    · exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨_,Finset.mem_univ _,rfl⟩)
+    · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨_,Finset.mem_univ _,rfl⟩)
+  simpa only [mem,↓reduceIte] using ok (recordAt P bits k w t)
+
+
+/-- The overflow family uses all remaining probability from empty.
+Even one more distinct state cannot share perfect recovery. -/
+theorem records_maximal (b : Recycling.Bath 1 (P.flowChannels+(k+1))) :
+    let N := P.flowChannels+(k+1)
+    let R := fun a : Recycling.Bath 1 N => reserveAt P.pc P.M_bh a.1.val
+    SupportsReturn (hawkingBath P.pc P.M_bh P.hM_bh) (tapeHeat P.pc P.M_bh R)
+      (fun a => if a ∈ insert b (records P bits k) then 1 else 0) ↔
+      b ∈ records P bits k := by
+  intro N R
+  rw [code_budget P.pc P.hM_bh R (tape_conserve P.pc P.M_bh)]
+  by_cases mem : b ∈ records P bits k
+  · rw [Finset.insert_eq_of_mem mem,records_weight]
+    simp [mem]
+  · rw [Finset.sum_insert mem,records_weight]
+    exact iff_of_false (by linarith [show 0 < ((2:ℝ)^b.1.val)⁻¹ by positivity]) mem
+
+theorem record_cost (w : Word P) (t : ℕ)
+    (bath : hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath)
+    (paid : price P.horMeasurer * P.flowChannels = P.stepRun.totalHeat) :
+    let N := P.flowChannels+(k+1)
+    let E := tapeHeat P.pc P.M_bh (fun b : Recycling.Bath 1 N => reserveAt P.pc P.M_bh b.1.val)
+    E (recordAt P bits k w t) - E (emptyTape N) =
+      P.stepRun.totalHeat + price P.horMeasurer * (min t k + 1 : ℕ) := by
+  intro N E
+  let x : Fin (k+1) × Word P := (⟨min t k,Nat.lt_succ_of_le (min_le_right _ _)⟩,w)
+  have same : E (recordAt P bits k w t) = E (frame P bits k 1 x) := by
+    simp only [E,tapeHeat,record_depth,frame_depth,x]
+  rw [same]
+  exact frame_cost P bits k 1 x bath paid
+
+theorem mean_padding {T : Word P × ℝ → ℕ} (hm : Measurable T) :
+    (∫⁻ i, ((min (T i) k + 1 : ℕ) : ℝ≥0∞) ∂source P) =
+      (∑ j ∈ Finset.range k, source P {i | j < T i}) + 1 := by
+  let f (j : ℕ) := {i | j < T i}.indicator (1 : Word P × ℝ → ℝ≥0∞)
+  have sets (j : ℕ) : MeasurableSet {i | j < T i} :=
+    measurableSet_lt measurable_const hm
+  have count (i) : (min (T i) k : ℕ) = (Finset.range k |>.filter fun j => j < T i).card := by
+    have eq : (Finset.range k).filter (fun j => j < T i) = Finset.range (min (T i) k) := by
+      ext j
+      simp [lt_min_iff,and_comm]
+    rw [eq,Finset.card_range]
+  have sum (i) : ((min (T i) k : ℕ) : ℝ≥0∞) = ∑ j ∈ Finset.range k, f j i := by
+    rw [count]
+    simp [f,Set.indicator]
+  simp only [Nat.cast_add,Nat.cast_one,sum]
+  rw [lintegral_add_right _ measurable_const,lintegral_finsetSum (f := f) _ (fun j _ =>
+    (measurable_const.indicator (sets j)))]
+  have integral (j) : (∫⁻ i, f j i ∂source P) = source P {i | j < T i} :=
+    lintegral_indicator_one (sets j)
+  simp [integral]
+
+theorem padding_bound {T : Word P × ℝ → ℕ} (hm : Measurable T)
+    (time : ∀ᵐ i ∂source P, Deadline i.2 (T i)) :
+    (∫⁻ i, ((min (T i) k + 1 : ℕ) : ℝ≥0∞) ∂source P) ≤ ENNReal.ofReal (11/4) := by
+  rw [mean_padding P k hm]
+  have high := tsum_le_tsum (fun n => (deadline_tail P time n).2)
+  rw [geometric_mass (by norm_num)] at high
+  have sub := sum_le_tsum (Finset.range k) (f := fun j => source P {i | j < T i})
+  refine (add_le_add_left (sub.trans high) 1).trans ?_
+  rw [show (11:ℝ)/4 = 2 * (7/8) + 1 by norm_num, ENNReal.ofReal_add (by norm_num) (by norm_num)]
+  norm_num
+
+#print axioms record_eq
+#print axioms record_depth
+#print axioms records_weight
+#print axioms return_all
+#print axioms records_maximal
+#print axioms record_cost
+#print axioms mean_padding
+#print axioms padding_bound
+
+end Overflow
+
 end Trigger
 
 end Preparation
