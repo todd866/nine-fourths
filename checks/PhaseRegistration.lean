@@ -104,8 +104,14 @@ throughout the interior, and the net turn must divide a full
 revolution exactly. Together these conditions suffice. Every
 positive integer period occurs. Even perfect charge readings
 leave no uniform tolerance for angular error near the base.
-Controller cost and uniqueness under discontinuous switching
-remain open.
+
+One correctly initialised direction bit toggled on each endpoint
+arrival removes the period restriction. This bit is separate from
+the preparation sign. Its update merges no records. With a suitable
+turning point even the original wave circuit can run indefinitely
+without an exact angular return. This assumes one event per arrival.
+The physical cost of the controller and uniqueness under discontinuous
+switching remain open.
 
 Run from lean/mathlib after building the library imports.
 
@@ -4128,6 +4134,162 @@ variable (step : legRule) (power : ∀ b, quietPower (fun t => charge (pairAt b 
     (show v ∈ Set.Icc (u r) (u m) by rw [start]; exact hv)
   rw [top s hs,bottom s hs,← out,← ret]
   exact read n s hs)
+end
+
+/-! ### What changes if the controller retains one direction bit?
+
+Keep the preparation sign separate. A step here goes from one
+charge endpoint to the next. The whole retains the leg and the
+angle. The receiver starts with the correct leg and receives
+one event at each arrival, with no angular reading. Between
+arrivals the bit stays fixed. Missed or repeated events are
+outside this test.
+-/
+
+private def legCycle (U V : Real.Angle) : ReversibleWhole (Bool × Real.Angle) :=
+  ⟨{ toFun := fun p => (!p.1, p.2 + if p.1 then V else U)
+     invFun := fun p => (!p.1, p.2 - if p.1 then U else V)
+     left_inv := by rintro ⟨b,θ⟩; cases b <;> simp
+     right_inv := by rintro ⟨b,θ⟩; cases b <;> simp }⟩
+
+private def legBit (a : ℝ) : FiniteCut (Bool × Real.Angle) ℝ Bool :=
+  ⟨fun p => if p.1 then 0 else a,fun m u => if u = 0 ∨ u = a then !m else m⟩
+
+-- Step lengths U and V are the signed angles of the two legs.
+-- There is no restriction on their sum or the initial angle.
+#guard_msgs (drop info) in
+#check (show ∀ a : ℝ, 0 < a → ∀ U V,
+    let W := (legCycle U V).toForwardWhole
+    let C := legBit a
+    (∀ m k, (cutCount W C m).count k = 0) ∧
+    (∀ m k, stepMergedBits W C m k = 0) ∧
+    (∀ p k, recordAtF W C p.1 k p = (W.T^[k] p).1) ∧
+    (∀ u ∈ Set.Ioc (0:ℝ) a, C.u false u = true ↔ u = a) ∧
+    (∀ u ∈ Set.Ico (0:ℝ) a, C.u true u = true ↔ u ≠ 0) ∧
+    (∀ (θ : Real.Angle) (n : ℕ), W.T^[2*n] (false,θ) = (false,θ+n • (U+V))) from by
+  intro a _ U V W C
+  have inv (u : ℝ) : Function.Injective (fun m => C.u m u) := by
+    intro x y eq
+    by_cases h : u = 0 ∨ u = a <;> simpa [C,legBit,h] using eq
+  have advance (p : Bool × Real.Angle) : C.u p.1 (C.obs p) = (W.T p).1 := by
+    rcases p with ⟨b,θ⟩
+    change C.u b (C.obs (b,θ)) = !b
+    cases b <;> simp [C,legBit]
+  refine ⟨fun m => sliceInjective_updateCutTime_eq_zero W C inv m,?_,?_,?_,?_,?_⟩
+  · intro m k
+    exact (stepMergedBits_eq_zero_iff W C m k).mpr fun u _ => (inv u).injOn
+  · intro p k
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      change C.u (recordAtF W C p.1 k p) (C.obs (W.T^[k] p)) = _
+      rw [ih,advance,Function.iterate_succ_apply']
+  · intro u hu
+    simp [C,legBit,hu.1.ne']
+  · intro u hu
+    simp [C,legBit,hu.2.ne]
+  intro θ n
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Nat.mul_succ,add_comm,Function.iterate_add_apply,ih,add_smul,one_smul]
+    change (false,(θ+n • (U+V)+U)+V) = _
+    rw [add_assoc,add_assoc])
+
+-- Match each step of the reversible whole to an actual port
+-- trajectory, including arbitrary initial store directions.
+private def waveCycle (a : ℝ) :=
+  legCycle ↑(Real.pi*a) (-↑(Real.pi*a^2))
+
+section
+variable (step : legRule)
+
+#guard_msgs (drop info) in
+#check (show ∀ b (r m a : ℝ), r < m → 0 < a → charge (pairAt b r) < charge (pairAt b m) →
+    (∀ s ∈ Set.Icc r m, 0 < charge (pairAt b s) ∧ charge (pairAt b s) < 2) →
+    let q := charge (pairAt b r)
+    let p := charge (pairAt b m)
+    ∃ D : ℝ, 0 < D ∧ (p-q)/D = a ∧ ∀ z : Bool × Real.Angle,
+      portLeg q D z.1 b z.1 r m z.2 ((waveCycle a).T z).2 from by
+  intro b r m a _ ha rise range q p
+  let D := (p-q)/a
+  have pos : 0 < D := div_pos (sub_pos.mpr rise) ha
+  have eq : (p-q)/D = a := by rw [div_eq_iff pos.ne']; unfold D; field_simp
+  refine ⟨D,pos,eq,?_⟩
+  rintro ⟨back,θ⟩
+  have h := step q D pos back b back r m θ range
+  have base (i) : turnProfile q D i q = 0 := by cases i <;> simp [turnProfile]
+  have first : turnProfile q D false p = ↑(Real.pi*a) := by simp [turnProfile,eq]
+  have second : turnProfile q D true p = ↑(Real.pi*a^2) := by simp [turnProfile,eq]
+  cases back
+  · change portLeg q D false b false r m θ (θ + (turnProfile q D false p -
+      turnProfile q D false q)) at h
+    rw [base,first,sub_zero] at h
+    exact h
+  · dsimp only at h
+    rw [show traversal true r m r = m by simp [traversal],
+      show traversal true r m m = r by simp [traversal]] at h
+    change portLeg q D true b true r m θ (θ + (turnProfile q D true q -
+      turnProfile q D true p)) at h
+    rw [base,second,zero_sub] at h
+    exact h)
+end
+
+-- A setting in the first half of the charge range whose
+-- direction never returns. Its gain per trip in units of π
+-- is (√2 - 1)/2.
+private def irrationalTurn := 1 - Real.sqrt 2 / 2
+
+#guard_msgs (drop info) in
+#check (show let a := irrationalTurn
+    0 < a ∧ a < 1/2 ∧ ∀ n : ℕ, 0 < n → outward a n 0 ≠ 0 from by
+  intro a
+  have sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have sp := Real.sqrt_pos.mpr (by norm_num : (0:ℝ) < 2)
+  have eq : a-a^2 = (Real.sqrt 2-1)/2 := by unfold a irrationalTurn; nlinarith
+  refine ⟨by unfold a irrationalTurn; nlinarith,by unfold a irrationalTurn; nlinarith,?_⟩
+  intro n hn hit
+  rw [outward,add_zero,eq] at hit
+  obtain ⟨k,hk⟩ := Real.Angle.coe_eq_zero_iff.mp hit
+  rw [zsmul_eq_mul] at hk
+  have ek : 2*(k:ℝ) = n*((Real.sqrt 2-1)/2) := by
+    apply mul_left_cancel₀ Real.pi_ne_zero
+    linarith
+  apply irrational_sqrt_two.ne_rational (4*k+n) n
+  push_cast
+  rw [eq_div_iff (by positivity)]
+  linarith)
+
+-- The same wave circuit fails the memoryless test but has a
+-- two-state direction record. From every initial angle, the
+-- full state differs after any positive number of round trips.
+section
+variable (bounds : 0 < irrationalTurn ∧ irrationalTurn < 1/2 ∧
+    ∀ n : ℕ, 0 < n → outward irrationalTurn n 0 ≠ 0)
+  (criterion : ∀ a : ℝ, 0 < a → a < 1 →
+    ((∃ back, selects a back) ↔ a ≤ 1/2 ∧ ∃ N : ℕ, 8 ≤ N ∧ N*(a-a^2) = 2))
+  (iterate : ∀ (θ : Real.Angle) (n : ℕ),
+    (waveCycle irrationalTurn).toForwardWhole.T^[2*n] (false,θ) =
+    (false,θ+n • ((↑(Real.pi*irrationalTurn) : Real.Angle) + -↑(Real.pi*irrationalTurn^2))))
+
+#guard_msgs (drop info) in
+#check (show (¬∃ back, selects irrationalTurn back) ∧
+    ∀ θ : Real.Angle, ∀ n : ℕ, 0 < n →
+      (waveCycle irrationalTurn).toForwardWhole.T^[2*n] (false,θ) ≠ (false,θ) from by
+  obtain ⟨pos,half,never⟩ := bounds
+  constructor
+  · intro read
+    obtain ⟨_,N,large,hit⟩ := (criterion _ pos (by linarith)).mp read
+    apply never N (by omega)
+    rw [outward,hit,add_zero,mul_comm,Real.Angle.coe_two_pi]
+  intro θ n hn eq
+  rw [iterate,Prod.mk.injEq,add_eq_left] at eq
+  apply never n hn
+  have h := eq.2
+  rw [← sub_eq_add_neg,← Real.Angle.coe_sub,← Real.Angle.natCast_mul_eq_nsmul] at h
+  rw [outward]
+  convert h using 2
+  ring)
 end
 
 end
