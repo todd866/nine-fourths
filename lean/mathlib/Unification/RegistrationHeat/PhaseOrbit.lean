@@ -14351,6 +14351,232 @@ theorem no_linear_step (hn : 0 < n) (x : Pair) (L : Op Pair →ₗ[ℂ] Op Pair)
 #print axioms finite_normalized
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Feedback
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory
+
+open Filter Topology
+
+/- All future scalar observations of one fixed linear continuation. -/
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+def observations (L : V →ₗ[ℝ] V) (read : V →ₗ[ℝ] ℝ) : V →ₗ[ℝ] (ℕ → ℝ) where
+  toFun x j := read ((L ^ j) x)
+  map_add' x y := by ext j; simp
+  map_smul' c x := by ext j; simp
+
+def fading : Submodule ℝ (ℕ → ℝ) where
+  carrier := {f | Tendsto f atTop (𝓝 0)}
+  zero_mem' := tendsto_const_nhds
+  add_mem' := by
+    intro f g hf hg
+    change Tendsto f atTop (𝓝 0) at hf
+    change Tendsto g atTop (𝓝 0) at hg
+    change Tendsto (fun i => f i + g i) atTop (𝓝 0)
+    simpa using hf.add hg
+  smul_mem' := by
+    intro c f hf
+    change Tendsto f atTop (𝓝 0) at hf
+    change Tendsto (fun i => c * f i) atTop (𝓝 0)
+    simpa using hf.const_smul c
+
+def shift (f : ℕ → ℝ) (i j : ℕ) := f (i+j)
+
+theorem shift_mem (L : V →ₗ[ℝ] V) (read : V →ₗ[ℝ] ℝ) (x : V)
+    (f : ℕ → ℝ) (model : ∀ j, read ((L ^ j) x) = f j)
+    (vanish : Tendsto f atTop (𝓝 0)) (i : ℕ) :
+    shift f i ∈ (observations L read).range ⊓ fading := by
+  constructor
+  · refine ⟨(L ^ i) x,?_⟩
+    ext j
+    change read ((L ^ j) ((L ^ i) x)) = f (i+j)
+    rw [add_comm,← model,pow_add,mul_apply_eq_comp]
+  · change Tendsto (fun j => f (i+j)) atTop (𝓝 0)
+    simpa only [Function.comp_def,add_comm i] using vanish.comp (tendsto_add_atTop_nat i)
+
+def total (f : ℕ → ℝ) (m : ℕ) := ∑ i ∈ Finset.range m, f i
+
+def blend (f : ℕ → ℝ) (m : ℕ) :=
+  (total f m)⁻¹ • ∑ i ∈ Finset.range m, shift f i
+
+theorem blend_entry (f : ℕ → ℝ) (m j : ℕ) :
+    (∑ i ∈ Finset.range m, shift f i j) - total f m =
+      (∑ i ∈ Finset.range j, f (m+i)) - total f j := by
+  have eq := Finset.sum_range_add f m j
+  rw [Nat.add_comm m j,Finset.sum_range_add] at eq
+  simp only [shift,total,add_comm _ j]
+  linarith only [eq]
+
+/-- Divergent expected waiting would yield a constant trace by averaging
+shifted survival curves, normalized by the total waiting mass. -/
+theorem blend_limit (f : ℕ → ℝ) (vanish : Tendsto f atTop (𝓝 0))
+    (big : Tendsto (total f) atTop atTop) :
+    Tendsto (blend f) atTop (𝓝 (fun _ => 1)) := by
+  apply tendsto_pi_nhds.mpr
+  intro j
+  have tail : Tendsto (fun m => ∑ i ∈ Finset.range j, f (m+i)) atTop (𝓝 0) := by
+    have e : (0:ℝ) = ∑ _i ∈ Finset.range j, (0:ℝ) := by simp
+    rw [e]
+    apply tendsto_finsetSum
+    intro i _
+    exact vanish.comp (tendsto_add_atTop_nat i)
+  have small := (tail.sub (tendsto_const_nhds (x := total f j))).div_atTop big
+  have lim := small.add (tendsto_const_nhds (x := (1:ℝ)))
+  rw [zero_add] at lim
+  apply lim.congr'
+  filter_upwards [big.eventually (eventually_gt_atTop 0)] with m hm
+  simp only [blend,Pi.smul_apply,Finset.sum_apply,smul_eq_mul,← blend_entry]
+  field_simp
+  ring
+
+theorem finite_mean [FiniteDimensional ℝ V] (L : V →ₗ[ℝ] V) (read : V →ₗ[ℝ] ℝ) (x : V)
+    (f : ℕ → ℝ) (model : ∀ j, read ((L ^ j) x) = f j)
+    (vanish : Tendsto f atTop (𝓝 0)) (nn : ∀ j, 0 ≤ f j) : Summable f := by
+  by_contra h
+  have big := (not_summable_iff_tendsto_nat_atTop_of_nonneg nn).mp h
+  let W := (observations L read).range ⊓ fading
+  have : FiniteDimensional ℝ W := Submodule.finiteDimensional_of_le
+    (show W ≤ (observations L read).range from inf_le_left)
+  have mem (m : ℕ) : blend f m ∈ W :=
+    W.smul_mem _ (W.sum_mem fun i _ => shift_mem L read x f model vanish i)
+  have one : (fun _ => (1:ℝ)) ∈ W :=
+    W.isClosed_of_finiteDimensional.mem_of_tendsto (blend_limit f vanish big)
+      (Eventually.of_forall mem)
+  have bad : Tendsto (fun _ : ℕ => (1:ℝ)) atTop (𝓝 0) := one.2
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds bad)
+
+variable (times : ℕ → ℝ) (n : ℕ)
+
+theorem timing_le (j : ℕ) : timing times n j ≤ live times n j := by
+  apply mul_le_of_le_one_right (alive times n j).1
+  have h := limits times n j
+  unfold binary
+  exact (add_le_add (Real.negMulLog_le_one_sub_self h.1)
+    (Real.negMulLog_le_one_sub_self (sub_nonneg.mpr h.2))).trans (by linarith)
+
+theorem finite_entropy [FiniteDimensional ℝ V] (L : V →ₗ[ℝ] V) (read : V →ₗ[ℝ] ℝ)
+    (x : V) (model : ∀ j, read ((L ^ j) x) = live times n j)
+    (vanish : Tendsto (live times n) atTop (𝓝 0)) : Summable (timing times n) :=
+  Summable.of_nonneg_of_le (timing_nonneg times n) (timing_le times n)
+    (finite_mean L read x _ model vanish (fun j => (alive times n j).1))
+
+theorem slow_infinite_mean (hn : 0 < n) : ¬ Summable (live (Slow.times n) n) :=
+  fun h => Slow.infinite_timing n hn (Summable.of_nonneg_of_le
+    (timing_nonneg _ n) (timing_le _ n) h)
+
+theorem no_finite_memory [FiniteDimensional ℝ V] (hn : 0 < n)
+    (L : V →ₗ[ℝ] V) (read : V →ₗ[ℝ] ℝ) (x : V) :
+    ¬ ∀ j, read ((L ^ j) x) = live (Slow.times n) n j :=
+  fun model => Slow.infinite_timing n hn
+    (finite_entropy _ n L read x model (Slow.eventual_hit n hn))
+
+theorem endpoint_excluded [FiniteDimensional ℝ V] (L : V →ₗ[ℝ] V) (read : V →ₗ[ℝ] ℝ)
+    (x : V) (model : ∀ j, read ((L ^ j) x) = live times n j)
+    (reg : Registers times n) (p : ProbDist Bool) (f : Profile) {k : Vec 4}
+    (hk : IsNull k) (rayUnit : k 0 = 1) (fit : FitsPrice f k (budget times n p)) :
+    ¬ Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  have ok : ∀ i, admissible (series times n i) := fun i => valid _ _
+  have van := (eventual _ ok false).mpr ((average_iff _ ok).mp reg false) 0
+  exact fun h => (endpoint_iff _ n p f hk rayUnit fit).mp h
+    (finite_entropy times n L read x model van)
+
+#print axioms timing_le
+#print axioms finite_entropy
+#print axioms slow_infinite_mean
+#print axioms no_finite_memory
+#print axioms endpoint_excluded
+#print axioms shift_mem
+#print axioms blend_entry
+#print axioms blend_limit
+#print axioms finite_mean
+
+/-- A classical register with finitely supported quantum blocks. -/
+abbrev Label := Set.Ioi (0:ℝ)
+abbrev Joint := Label →₀ Op Pair
+
+def start : Label := ⟨1,show (0:ℝ) < 1 from zero_lt_one⟩
+
+def takeBlock (s : Label) (b : Bool) : Op Pair →ₗ[ℂ] Op Pair where
+  toFun := hitMap (effect n (pulse s.val)) b
+  map_add' A B := by simp [hitMap,clipSector,Matrix.mul_add,Matrix.add_mul,smul_add]
+  map_smul' c A := by
+    simp only [hitMap,clipSector,Matrix.mul_smul,Matrix.smul_mul,RingHom.id_apply]
+    exact smul_comm _ _ _
+
+def fadeBlock : Op Pair →ₗ[ℂ] Op Pair where
+  toFun := damp ((2/3)^n)
+  map_add' A B := by ext i j; simp [damp,mul_add]
+  map_smul' c A := by ext i j; simp [damp]; ring
+
+def missBlock (s : Label) : Op Pair →ₗ[ℂ] Op Pair :=
+  fadeBlock n - ∑ b, takeBlock n s b
+
+def advance : Joint →ₗ[ℂ] Joint :=
+  Finsupp.lsum ℂ (fun s => (Finsupp.lsingle (reversible n s)).comp (missBlock n s))
+
+def report (b : Bool) : Joint →ₗ[ℂ] Op Pair :=
+  Finsupp.lsum ℂ (fun s => takeBlock n s b)
+
+theorem advance_one (s : Label) (M : Op Pair) :
+    advance n (Finsupp.single s M) =
+      Finsupp.single (reversible n s) (again (effect n (pulse s.val)) M) := by
+  rw [advance,Finsupp.lsum_single,LinearMap.comp_apply,missBlock,LinearMap.sub_apply,
+    LinearMap.sum_apply]
+  rfl
+
+theorem joint_orbit (M : Op Pair) (j : ℕ) :
+    (advance n ^ j) (Finsupp.single start M) =
+      Finsupp.single (((reversible n)^[j]) start)
+        (pending (series (Slow.times n) n) 0 M j) := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [pow_succ',mul_apply_eq_comp,ih,advance_one,Function.iterate_succ_apply',
+      pending,Nat.add_zero,series,forward_pulse]
+    rfl
+
+theorem joint_hit (M : Op Pair) (j : ℕ) (b : Bool) :
+    report n b ((advance n ^ j) (Finsupp.single start M)) =
+      firstHit (series (Slow.times n) n) 0 j M b := by
+  rw [joint_orbit,report,Finsupp.lsum_single,firstHit,Nat.add_zero,series,forward_pulse]
+  rfl
+
+def forget : Joint →ₗ[ℂ] Op Pair :=
+  Finsupp.lsum ℂ (fun _ => LinearMap.id)
+
+def survivalRead : Joint →ₗ[ℝ] ℝ where
+  toFun x := (forget x).trace.re
+  map_add' x y := by simp
+  map_smul' c x := by
+    rw [← Complex.coe_smul, map_smul,Matrix.trace_smul,smul_eq_mul]
+    simp
+
+theorem joint_survival (ρ : DensityMatrix Pair) (j : ℕ) :
+    survivalRead (((advance n).restrictScalars ℝ ^ j) (Finsupp.single start ρ.mat)) =
+      live (Slow.times n) n j := by
+  have eq (m : ℕ) (x : Joint) :
+      ((advance n).restrictScalars ℝ ^ m) x = (advance n ^ m) x := by
+    induction m with
+    | zero => rfl
+    | succ i ih => rw [pow_succ',pow_succ',mul_apply_eq_comp,mul_apply_eq_comp,ih]; rfl
+  rw [eq,joint_orbit]
+  change (forget _).trace.re = _
+  rw [forget,Finsupp.lsum_single]
+  exact Feedback.trace_pending n ρ _ j
+
+theorem joint_average (hn : 0 < n) (ρ : DensityMatrix Pair) (i j : Pair) :
+    Tendsto (fun k => (∑ b, ∑ m ∈ Finset.range k,
+      report n b ((advance n ^ m) (Finsupp.single start ρ.mat))) i j)
+      atTop (𝓝 (average phase 2 ρ.mat i j)) := by
+  simp only [joint_hit]
+  exact Slow.registers n hn 0 ρ i j
+
+#print axioms joint_survival
+#print axioms joint_average
+#print axioms advance_one
+#print axioms joint_orbit
+#print axioms joint_hit
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory
 end PhaseFlow
 
 end Exchange
