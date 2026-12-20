@@ -6286,23 +6286,23 @@ theorem minimal {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
   simp only [exact_budget]
   norm_num
 
-theorem sample_square {k : Vec 4} (unit : k 0 = 1) (n : ℕ) :
-    ricciSquare (response (floor_nonneg B R)) (ray k (n+1)) =
-      36 * (∑ i ∈ Finset.range n, floorCost B R i)^4 := by
-  let f := response (floor_nonneg B R)
+theorem response_square {w : ℕ → ℝ} (pos : ∀ i, 0 ≤ w i) {k : Vec 4} (unit : k 0 = 1) (n : ℕ) :
+    ricciSquare (response pos) (ray k (n+1)) =
+      36 * (∑ i ∈ Finset.range n, w i)^4 := by
+  let f := response pos
   let t := (n : ℝ) + 1
   have rest : (inverseScale f).d1.d1.1 t = 0 := by
-    change deriv (deriv (inverseScale (response (floor_nonneg B R))).1) t = 0
-    rw [inverse,show deriv (scale (floorCost B R)) = rate (floorCost B R) from
+    change deriv (deriv (inverseScale (response pos)).1) t = 0
+    rw [inverse,show deriv (scale w) = rate w from
       funext fun s => (velocity _ s).deriv]
     exact rate_rest _ n
   rw [inverse_acc] at rest
   have eq := sub_eq_zero.mp ((mul_eq_zero.mp rest).resolve_left (Real.exp_pos _).ne')
-  have vel : Real.exp (-f.1 t) * (-f.d1.1 t) = ∑ i ∈ Finset.range n, floorCost B R i := by
+  have vel : Real.exp (-f.1 t) * (-f.d1.1 t) = ∑ i ∈ Finset.range n, w i := by
     have h : (inverseScale f).d1.1 t = Real.exp (-f.1 t) * (-f.d1.1 t) :=
       (f.differentiable t).hasDerivAt.neg.exp.deriv
     rw [← h]
-    change deriv (inverseScale (response (floor_nonneg B R))).1 t = _
+    change deriv (inverseScale (response pos)).1 t = _
     rw [inverse,(velocity _ t).deriv]
     exact tick _ n
   change ricciSquare f _ = _
@@ -6311,6 +6311,13 @@ theorem sample_square {k : Vec 4} (unit : k 0 = 1) (n : ℕ) :
     show -2 * f.1 t = -f.1 t + -f.1 t by ring,Real.exp_add]
   norm_num
   ring
+
+#print axioms response_square
+
+theorem sample_square {k : Vec 4} (unit : k 0 = 1) (n : ℕ) :
+    ricciSquare (response (floor_nonneg B R)) (ray k (n+1)) =
+      36 * (∑ i ∈ Finset.range n, floorCost B R i)^4 :=
+  response_square (floor_nonneg B R) unit n
 
 theorem cumulative_lower {P : QuantumCutRecord B X Y Z} (h : Same B R P) (n : ℕ) :
     ∑ i ∈ Finset.range n, floorCost B R i ≤ budget P 0 n := by
@@ -6669,6 +6676,472 @@ theorem optimal_price {a b : β} (low : ∀ i, E a ≤ E i) (gapE : E a < E b)
 #print axioms optimal_price
 
 end Reservoir
+
+
+namespace Reuse
+
+open Reservoir Control FoldThermo
+variable (p : ProbDist β) (α g : ℝ)
+
+theorem interval (t : ℝ) : 0 ≤ stay α g t ∧ stay α g t ≤ 1 := by
+  refine ⟨sq_nonneg _,?_⟩
+  have eq := Partial.weights _ _ (phase_unit (α+g) t) (phase_unit (α-g) t)
+  exact le_trans (le_add_of_nonneg_right (sq_nonneg _)) eq.le
+
+/-- The used cell, after tracing out one independently prepared uniform register. -/
+def after (t : ℝ) : ProbDist β where
+  prob i := stay α g t * p.prob i + (1 - stay α g t) * (ProbDist.uniform.prob i)
+  nonneg i := add_nonneg (mul_nonneg (interval α g t).1 (p.nonneg i))
+    (mul_nonneg (sub_nonneg.mpr (interval α g t).2) (ProbDist.uniform.nonneg i))
+  sum_eq_one := by
+    rw [Finset.sum_add_distrib,← Finset.mul_sum,← Finset.mul_sum,
+      p.sum_eq_one,ProbDist.sum_eq_one]
+    ring
+
+variable (hH : H.IsHermitian)
+    (form : H = (α : ℂ) • (1 : Op (β × β)) + (g : ℂ) • flipOp β)
+
+theorem diagonal_real (V : Op (β × β)) (i : β × β) :
+    (V * input p * Vᴴ) i i = (population p V i : ℂ) := by
+  rw [population,Matrix.mul_apply,Complex.re_sum,Complex.ofReal_sum]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [input,Matrix.mul_diagonal,Matrix.conjTranspose_apply,Complex.star_def,
+    mul_right_comm,Complex.mul_conj,← Complex.ofReal_mul,Complex.ofReal_re]
+
+include form
+
+omit [Nonempty β] in
+theorem support (t : ℝ) (i j : β × β) (nz : unitaryExp hH t i j ≠ 0) :
+    j = i ∨ j = i.swap := by
+  by_contra! h
+  simp [split_flow hH form,flipOp,h.1.symm,h.2.symm] at nz
+
+theorem reduced (t : ℝ) :
+    let V := unitaryExp hH t
+    trSys (V * input p * Vᴴ) = Matrix.diagonal fun j => ((after p α g t).prob j : ℂ) := by
+  intro V
+  ext j l
+  by_cases same : j = l
+  · subst l
+    rw [Matrix.diagonal_apply_eq]
+    change (∑ i, (V * input p * Vᴴ) (i,j) (i,j)) = _
+    simp only [diagonal_real,← Complex.ofReal_sum]
+    rw [marginal p hH form]
+    simp [after,ProbDist.uniform,div_eq_mul_inv]
+  · rw [Matrix.diagonal_apply_ne _ same]
+    apply Finset.sum_eq_zero
+    intro i _
+    rw [Matrix.mul_apply]
+    apply Finset.sum_eq_zero
+    intro k _
+    rw [input,Matrix.mul_diagonal,Matrix.conjTranspose_apply]
+    by_cases h : V (i,j) k = 0
+    · simp [h]
+    by_cases e : V (i,l) k = 0
+    · simp [e]
+    have a := support α g hH form t (i,j) k h
+    have b := support α g hH form t (i,l) k e
+    simp only [Prod.swap_prod_mk] at a b
+    grind
+
+#print axioms interval
+#print axioms diagonal_real
+#print axioms support
+#print axioms reduced
+
+
+omit form
+
+variable (time : ℕ → ℝ)
+
+def cell : ℕ → ProbDist β
+  | 0 => p
+  | n+1 => after (cell n) α g (time n)
+
+def remaining (n : ℕ) := ∏ i ∈ Finset.range n, stay α g (time i)
+
+theorem fraction (n : ℕ) :
+    0 ≤ remaining α g time n ∧ remaining α g time n ≤ 1 := by
+  induction n with
+  | zero => simp [remaining]
+  | succ n ih =>
+    rw [remaining,Finset.prod_range_succ]
+    exact ⟨mul_nonneg ih.1 (interval _ _ _).1,
+      (mul_le_of_le_one_left (interval _ _ _).1 ih.2).trans (interval _ _ _).2⟩
+
+omit [DecidableEq β] in
+theorem law (n : ℕ) (a : β) :
+    (cell p α g time n).prob a - (Fintype.card β : ℝ)⁻¹ =
+      remaining α g time n * (p.prob a - (Fintype.card β : ℝ)⁻¹) := by
+  induction n with
+  | zero => simp [cell,remaining]
+  | succ n ih =>
+    rw [cell,remaining,Finset.prod_range_succ]
+    simp only [after,ProbDist.uniform]
+    unfold remaining at ih
+    linear_combination stay α g (time n) * ih
+
+include form in
+theorem physical_step (n : ℕ) :
+    let V := unitaryExp hH (time n)
+    trSys (V * input (cell p α g time n) * Vᴴ) =
+      Matrix.diagonal fun j => ((cell p α g time (n+1)).prob j : ℂ) :=
+  reduced _ α g hH form _
+
+def advantage (a : β) (n : ℕ) :=
+  success (cell p α g time n) (unitaryExp hH (time n)) a - (Fintype.card β : ℝ)⁻¹
+
+include form in
+theorem total_advantage (a : β) (n : ℕ) :
+    ∑ i ∈ Finset.range n, advantage p α g hH time a i =
+      (1 - remaining α g time n) * (p.prob a - (Fintype.card β : ℝ)⁻¹) := by
+  induction n with
+  | zero => simp [remaining]
+  | succ n ih =>
+    rw [Finset.sum_range_succ,ih,advantage,success_eq _ hH form,
+      div_eq_mul_inv]
+    have eq := law p α g time n a
+    unfold remaining at eq ⊢
+    rw [Finset.prod_range_succ]
+    linear_combination (1 - stay α g (time n)) * eq
+
+variable (E : β → ℝ) (r : ℝ)
+
+def energyAt (n : ℕ) := ∑ i, (cell (thermal E r) α g time n).prob i * E i
+
+theorem deposited (n : ℕ) :
+    energyAt α g time E r n - meanE E r =
+      (1 - remaining α g time n) * locked E (gibbs E r) := by
+  rw [energyAt,locked,unfolded,energy_gibbs,energy_gibbs,meanE,meanE,
+    ← Finset.sum_sub_distrib,← Finset.sum_sub_distrib,Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  have eq := law (thermal E r) α g time n i
+  have unif : FoldThermo.prob E 0 i = (Fintype.card β : ℝ)⁻¹ := by
+    simp [FoldThermo.prob,weight,partition]
+  rw [unif]
+  change (_ - _ = _ * (FoldThermo.prob E r i - _)) at eq
+  linear_combination E i * eq
+
+#print axioms fraction
+#print axioms law
+#print axioms physical_step
+#print axioms total_advantage
+#print axioms deposited
+
+
+include form
+
+theorem finite_supply (a : β) (top : (Fintype.card β : ℝ)⁻¹ ≤ p.prob a) :
+    Summable (advantage p α g hH time a) := by
+  apply summable_of_sum_range_le (c := p.prob a - (Fintype.card β : ℝ)⁻¹)
+  · intro n
+    rw [advantage,success_eq _ hH form,div_eq_mul_inv]
+    have h := (law p α g time n a).symm ▸
+      mul_nonneg (fraction α g time n).1 (sub_nonneg.mpr top)
+    linarith [mul_nonneg (sub_nonneg.mpr (interval α g (time n)).2) h]
+  · intro n
+    rw [total_advantage p α g hH form]
+    exact mul_le_of_le_one_left (sub_nonneg.mpr top) (sub_le_self _ (fraction _ _ _ n).1)
+
+theorem fades (a : β) (top : (Fintype.card β : ℝ)⁻¹ ≤ p.prob a) :
+    Tendsto (fun n => success (cell p α g time n) (unitaryExp hH (time n)) a)
+      atTop (𝓝 (Fintype.card β : ℝ)⁻¹) := by
+  simpa [advantage] using (finite_supply p α g hH form time a top).tendsto_atTop_zero.add_const
+    (Fintype.card β : ℝ)⁻¹
+
+theorem exhausted {m : ℕ} (hit : ∃ z : ℤ, g*time m = Real.pi / 2 + z * Real.pi)
+    {n : ℕ} (later : m < n) (a : β) :
+    success (cell p α g time n) (unitaryExp hH (time n)) a = (Fintype.card β : ℝ)⁻¹ := by
+  have zero : remaining α g time n = 0 := by
+    apply Finset.prod_eq_zero (Finset.mem_range.mpr later)
+    simp [stay,(opposite α g _).mpr hit]
+  have e := law p α g time n a
+  rw [zero,zero_mul,sub_eq_zero] at e
+  rw [success_eq _ hH form,e,div_eq_mul_inv]
+  ring
+
+#print axioms finite_supply
+#print axioms fades
+#print axioms exhausted
+
+
+omit form
+
+/- Each batch starts with one fresh cell. The clock counts completed
+batches, each of which can contain many exchanges with that same cell. -/
+variable (times : ℕ → ℕ → ℝ) (uses : ℕ → ℕ)
+
+def spent (j : ℕ) := 1 - remaining α g (times j) (uses j)
+
+def output (a : β) (j : ℕ) :=
+  ∑ i ∈ Finset.range (uses j), advantage p α g hH (times j) a i
+
+def deposit (j : ℕ) :=
+  energyAt α g (times j) E r (uses j) - meanE E r
+
+theorem spent_bounds (j : ℕ) : 0 ≤ spent α g times uses j ∧ spent α g times uses j ≤ 1 :=
+  ⟨sub_nonneg.mpr (fraction _ _ _ _).2,sub_le_self _ (fraction _ _ _ _).1⟩
+
+include form in
+theorem output_eq (a : β) (n : ℕ) :
+    ∑ j ∈ Finset.range n, output p α g hH times uses a j =
+      (∑ j ∈ Finset.range n, spent α g times uses j) *
+        (p.prob a - (Fintype.card β : ℝ)⁻¹) := by
+  rw [Finset.sum_mul]
+  exact Finset.sum_congr rfl fun j _ => total_advantage p α g hH form (times j) a (uses j)
+
+theorem deposits_eq (n : ℕ) :
+    ∑ j ∈ Finset.range n, deposit α g E r times uses j =
+      (∑ j ∈ Finset.range n, spent α g times uses j) * locked E (gibbs E r) := by
+  rw [Finset.sum_mul]
+  exact Finset.sum_congr rfl fun j _ => deposited α g (times j) E r (uses j)
+
+theorem locked_pos {a b : β} (hr : 0 < r) (diff : E a ≠ E b) :
+    0 < locked E (gibbs E r) := by
+  have pos : 0 < info E (gibbs E r) := by
+    refine lt_of_le_of_ne ?_ ?_
+    · rw [info_eq_relEnt]
+      exact EntropyFirstLaw.relEnt_nonneg (gibbs_faithful E 0) _
+    · intro h
+      exact diff (((info_eq_zero_iff E r).mp h.symm).resolve_left hr.ne' a b)
+  exact pos_of_mul_pos_right (pos.trans_le (info_le_locked E r)) hr.le
+
+include form in
+theorem sustained_iff {a b : β} (hr : 0 < r) (low : ∀ i, E a ≤ E i) (gapE : E a < E b) :
+    Tendsto (fun n => ∑ j ∈ Finset.range n, output (thermal E r) α g hH times uses a j)
+        atTop atTop ↔
+      Tendsto (fun n => ∑ j ∈ Finset.range n, deposit α g E r times uses j) atTop atTop := by
+  have d := sub_pos.mpr (ground E r hr low gapE).2.1
+  have e := locked_pos E r hr gapE.ne
+  simp_rw [output_eq _ α g hH form,deposits_eq]
+  constructor
+  · intro h
+    simpa only [← mul_assoc, mul_inv_cancel_right₀ d.ne',mul_one] using
+      (h.atTop_mul_const (inv_pos.mpr d)).atTop_mul_const e
+  · intro h
+    simpa only [← mul_assoc, mul_inv_cancel_right₀ e.ne',mul_one] using
+      (h.atTop_mul_const (inv_pos.mpr e)).atTop_mul_const d
+
+#print axioms spent_bounds
+#print axioms output_eq
+#print axioms deposits_eq
+#print axioms locked_pos
+#print axioms sustained_iff
+
+
+def share (n : ℕ) := remaining α g time n * (1 - stay α g (time n))
+
+theorem share_bounds (n : ℕ) : 0 ≤ share α g time n ∧ share α g time n ≤ 1 := by
+  have x := fraction α g time n
+  have y := interval α g (time n)
+  exact ⟨mul_nonneg x.1 (sub_nonneg.mpr y.2),
+    (mul_le_of_le_one_left (sub_nonneg.mpr y.2) x.2).trans (sub_le_self _ y.1)⟩
+
+theorem shares (n : ℕ) :
+    ∑ i ∈ Finset.range n, share α g time i = 1 - remaining α g time n := by
+  induction n with
+  | zero => simp [remaining]
+  | succ n ih =>
+    rw [Finset.sum_range_succ,ih,share]
+    unfold remaining
+    rw [Finset.prod_range_succ]
+    ring
+
+def outgoing (n : ℕ) : ProbDist β where
+  prob i := share α g time n * p.prob i + (1 - share α g time n) * ProbDist.uniform.prob i
+  nonneg i := add_nonneg (mul_nonneg (share_bounds _ _ _ n).1 (p.nonneg i))
+    (mul_nonneg (sub_nonneg.mpr (share_bounds _ _ _ n).2) (ProbDist.uniform.nonneg i))
+  sum_eq_one := by
+    rw [Finset.sum_add_distrib,← Finset.mul_sum,← Finset.mul_sum,
+      p.sum_eq_one,ProbDist.sum_eq_one]
+    ring
+
+include form in
+theorem output_law (n : ℕ) (a : β) :
+    (outgoing p α g time n).prob a =
+      success (cell p α g time n) (unitaryExp hH (time n)) a := by
+  rw [success_eq _ hH form,div_eq_mul_inv]
+  simp only [outgoing,ProbDist.uniform,share]
+  linear_combination (stay α g (time n) - 1) * law p α g time n a
+
+omit [DecidableEq β] in
+theorem entropy_floor (n : ℕ) :
+    share α g time n * shannonEntropy p +
+      (1 - share α g time n) * Real.log (Fintype.card β : ℝ) ≤
+        shannonEntropy (outgoing p α g time n) := by
+  rw [← shannonEntropy_uniform (Ω := β)]
+  unfold shannonEntropy
+  rw [Finset.mul_sum,Finset.mul_sum,← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro i _
+  exact Real.concaveOn_negMulLog.2 (Set.mem_Ici.mpr (p.nonneg i))
+    (Set.mem_Ici.mpr (ProbDist.uniform.nonneg i)) (share_bounds α g time n).1
+    (sub_nonneg.mpr (share_bounds α g time n).2) (by ring)
+
+theorem thermal_info :
+    Real.log (Fintype.card β : ℝ) - shannonEntropy (thermal E r) = info E (gibbs E r) := by
+  have eq : shannonEntropy (thermal E r) = r * meanE E r + Real.log (partition E r) := by
+    rw [shannonEntropy,meanE,← one_mul (Real.log _),← sum_prob E r,Finset.sum_mul,Finset.mul_sum,
+      ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    simp only [Real.negMulLog,thermal,log_prob]
+    ring
+  rw [eq,info,unfolded,entropy_gibbs,entropy_gibbs]
+  simp [partition,weight]
+
+#print axioms share_bounds
+#print axioms shares
+#print axioms output_law
+#print axioms entropy_floor
+#print axioms thermal_info
+
+
+/-- Separate output registers, charged by their marginal entropy changes.
+No joint uncomputation or reuse of the discarded registers is included. -/
+def charge (j : ℕ) :=
+  r * deposit α g E r times uses j +
+    ∑ i ∈ Finset.range (uses j),
+      (shannonEntropy (outgoing (thermal E r) α g (times j) i) -
+        Real.log (Fintype.card β : ℝ))
+
+theorem charge_bounds (j : ℕ) :
+    spent α g times uses j * quantumRelEnt (unfolded E) (gibbs E r) ≤
+      charge α g E r times uses j ∧
+    charge α g E r times uses j ≤ spent α g times uses j * (r * locked E (gibbs E r)) := by
+  rw [charge,deposit,deposited,spent]
+  let L := Real.log (Fintype.card β : ℝ)
+  let d := fun i => shannonEntropy (outgoing (thermal E r) α g (times j) i) - L
+  have lower : (∑ i ∈ Finset.range (uses j), share α g (times j) i) *
+      (-info E (gibbs E r)) ≤ ∑ i ∈ Finset.range (uses j), d i := by
+    rw [Finset.sum_mul,← thermal_info]
+    apply Finset.sum_le_sum
+    intro i _
+    unfold d L
+    linarith [entropy_floor (thermal E r) α g (times j) i]
+  have upper : (∑ i ∈ Finset.range (uses j), d i) ≤ 0 :=
+    Finset.sum_nonpos fun _ _ => sub_nonpos.mpr (shannonEntropy_le_log_card _)
+  rw [shares,info_eq_locked] at lower
+  unfold d L at lower upper
+  constructor <;> linarith
+
+theorem excess_pos {a b : β} (hr : 0 < r) (diff : E a ≠ E b) :
+    0 < quantumRelEnt (unfolded E) (gibbs E r) := by
+  have pos := quantumRelEnt_nonneg_and_eq_zero_iff
+    (EntropyFirstLaw.ker_of_faithful (gibbs_faithful E r) (unfolded E))
+  apply pos.1.lt_of_ne
+  intro eq
+  have same := (gibbs_eq_unfolded_iff E r).mp (pos.2.mp eq.symm).symm
+  exact diff ((same.resolve_left hr.ne') a b)
+
+theorem charge_iff {a b : β} (hr : 0 < r) (diff : E a ≠ E b) :
+    Tendsto (fun n => ∑ j ∈ Finset.range n, charge α g E r times uses j) atTop atTop ↔
+      Tendsto (fun n => ∑ j ∈ Finset.range n, deposit α g E r times uses j) atTop atTop := by
+  have d := excess_pos E r hr diff
+  have e := locked_pos E r hr diff
+  constructor
+  · intro h
+    have le (n : ℕ) : ∑ j ∈ Finset.range n, charge α g E r times uses j ≤
+        (∑ j ∈ Finset.range n, deposit α g E r times uses j) * r := by
+      rw [deposits_eq, mul_assoc,mul_comm (locked _ _),Finset.sum_mul]
+      exact Finset.sum_le_sum fun i _ => (charge_bounds α g E r times uses i).2
+    simpa only [mul_inv_cancel_right₀ hr.ne'] using
+      (tendsto_atTop_mono le h).atTop_mul_const (inv_pos.mpr hr)
+  · intro h
+    simp_rw [deposits_eq] at h
+    have large := (h.atTop_mul_const (inv_pos.mpr e)).atTop_mul_const d
+    simp only [mul_inv_cancel_right₀ e.ne'] at large
+    refine tendsto_atTop_mono (fun n => ?_) large
+    rw [Finset.sum_mul]
+    exact Finset.sum_le_sum fun i _ => (charge_bounds α g E r times uses i).1
+
+#print axioms charge_bounds
+#print axioms excess_pos
+#print axioms charge_iff
+
+
+/-- The area postulate is separate from the microscopic exchange calculation.
+One geometric interval represents a completed batch. -/
+def MatchesCells (f : Profile) (k : Vec 4) :=
+  (∀ n, areaIntegral f k 0 n = 2 * ∑ j ∈ Finset.range n, charge α g E r times uses j) ∧
+  ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)
+
+theorem charge_nn (j : ℕ) : 0 ≤ charge α g E r times uses j :=
+  le_trans (mul_nonneg (spent_bounds α g times uses j).1
+    (EntropyFirstLaw.relEnt_nonneg (gibbs_faithful E r) _)) (charge_bounds _ _ _ _ _ _ j).1
+
+theorem realizes {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    MatchesCells α g E r times uses (response (charge_nn α g E r times uses)) k := by
+  refine ⟨fun n => ?_,fun _ => convergence _ (by decide) _ hk⟩
+  rw [affine_flux _ hk,flux_eq _ _ (ray_time unit) hk 0 n (Nat.zero_le n),
+    Nat.Ico_zero_eq_range,unit]
+  norm_num
+
+include form in
+theorem geometric_iff {a b : β} (hr : 0 < r) (low : ∀ i, E a ≤ E i) (gapE : E a < E b)
+    {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ f, MatchesCells α g E r times uses f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) ↔
+    Tendsto (fun n => ∑ j ∈ Finset.range n, output (thermal E r) α g hH times uses a j)
+      atTop atTop := by
+  rw [sustained_iff α g hH form E r times uses hr low gapE,
+    ← charge_iff α g E r times uses hr gapE.ne]
+  constructor
+  · intro all
+    have big := (all _ (realizes α g E r times uses hk unit)).2
+    exact Source.growth_of_samples
+      (fun t => ricciSquare (response (charge_nn α g E r times uses)) (ray k t))
+      (fun n => ∑ j ∈ Finset.range n, charge α g E r times uses j)
+      (fun _ => Finset.sum_nonneg fun j _ => charge_nn α g E r times uses j)
+      (Source.response_square (charge_nn α g E r times uses) unit) big
+  · intro grows f fits
+    exact forced_endpoint f hk unit _ fits.1 grows fits.2
+
+#print axioms charge_nn
+#print axioms realizes
+#print axioms geometric_iff
+
+
+include form
+
+theorem finite_cells (a : β) (top : (Fintype.card β : ℝ)⁻¹ ≤ p.prob a) (n : ℕ) :
+    ∑ j ∈ Finset.range n, output p α g hH times uses a j ≤
+      (n : ℝ) * (p.prob a - (Fintype.card β : ℝ)⁻¹) := by
+  rw [output_eq _ _ _ _ form]
+  apply mul_le_mul_of_nonneg_right _ (sub_nonneg.mpr top)
+  simpa using (Finset.sum_le_sum (s := Finset.range n)
+    (fun j _ => (spent_bounds α g times uses j).2))
+
+theorem fresh_resonance {t : ℝ} (hit : ∃ z : ℤ, g*t = Real.pi / 2 + z * Real.pi)
+    (a : β) (n : ℕ) :
+    ∑ j ∈ Finset.range n, output p α g hH (fun _ _ => t) (fun _ => 1) a j =
+      (n : ℝ) * (p.prob a - (Fintype.card β : ℝ)⁻¹) := by
+  rw [output_eq _ _ _ _ form]
+  simp [spent,remaining,stay,(opposite α g t).mpr hit]
+
+/-- With fixed resonant timing on the fresh cells, a stream of fresh cells saturates
+the bound while the cumulative benefit of a reused cell stays bounded. -/
+theorem supply_contrast {t : ℝ} (hit : ∃ z : ℤ, g*t = Real.pi / 2 + z * Real.pi)
+    {a : β} (top : (Fintype.card β : ℝ)⁻¹ < p.prob a) :
+    Tendsto (fun n => ∑ j ∈ Finset.range n,
+      output p α g hH (fun _ _ => t) (fun _ => 1) a j) atTop atTop ∧
+    ∀ n : ℕ, ∑ i ∈ Finset.range n, advantage p α g hH time a i ≤
+      p.prob a - (Fintype.card β : ℝ)⁻¹ := by
+  constructor
+  · simp_rw [fresh_resonance p α g hH form hit]
+    exact tendsto_natCast_atTop_atTop.atTop_mul_const (sub_pos.mpr top)
+  · intro n
+    rw [total_advantage p α g hH form]
+    exact mul_le_of_le_one_left (sub_nonneg.mpr top.le) (sub_le_self _ (fraction _ _ _ n).1)
+
+#print axioms finite_cells
+#print axioms fresh_resonance
+#print axioms supply_contrast
+
+end Reuse
 
 end Exchange
 
