@@ -290,5 +290,301 @@ theorem selected_field (h : Temporal D) (he : 0 < η) (hc : 0 < c)
 
 end Affine
 
+namespace Sampling
+
+open Filter Topology Matrix Asymptotics
+open HorizonPencil (null_time_ne_zero)
+
+variable {a : ℝ} {n : ℕ} (D : ArrayData 4 n) (k : Vec 4)
+
+/-- Each trial begins with the same thermal input. This sums the
+individual gains, so it does not describe repeated use without reset. -/
+def pulse (u : ℝ) :=
+  ∑ i, gain (D.valid i).1 (u * (D.row i ⬝ᵥ k))
+
+theorem nonneg (u : ℝ) : 0 ≤ pulse D k u :=
+  Finset.sum_nonneg fun i _ => sub_nonneg.mpr ((trial (D.valid i).1 _).entropy_succ_ge 0)
+
+def coefficient := k ⬝ᵥ (D.form D.entropyWeight *ᵥ k)
+
+theorem limit {u : ℕ → ℝ} (pos : ∀ i, 0 < u i) (small : Tendsto u atTop (𝓝 0)) :
+    Tendsto (fun i => pulse D k (u i) / (u i)^2) atTop (𝓝 (coefficient D k)) := by
+  have g : Tendsto u atTop (𝓝[≠] 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ small
+      (Eventually.of_forall fun i => (pos i).ne')
+  simp only [pulse,Finset.sum_div]
+  exact (D.entropy_limit k).comp g
+
+theorem criterion (hit : 0 < coefficient D k) {u : ℕ → ℝ}
+    (pos : ∀ i, 0 < u i) (small : Tendsto u atTop (𝓝 0)) :
+    Summable (fun i => pulse D k (u i)) ↔ Summable (fun i => (u i)^2) := by
+  have e := isTheta_of_div_tendsto_nhds_ne_zero (limit D k pos small) hit.ne'
+  exact ⟨fun h => summable_of_isBigO_nat h e.1,fun h => summable_of_isBigO_nat h e.2⟩
+
+/-- Attenuation of a fixed coordinate drive in the local frame. -/
+def drive (a t : ℝ) := Real.exp (-(a*t))
+
+theorem local_probe (a : ℝ) (x : Vec 4) :
+    pulse D k (drive a (x 0)) = pulse D (probe (linear a) x k) 1 := by
+  simp [pulse,probe,linear,drive,dotProduct_smul]
+
+theorem affine_time (ha : 0 < a) (t : ℝ) :
+    affineClock (linear a) t = (Real.exp (2*a*t) - 1) / (2*a) := by
+  have ode : Affine.Solves (linear a) (-a) := fun s => by rw [first,second,sub_zero,neg_sq]
+  have e := Affine.identity (linear a) ode (by simp [linear]) t
+  rw [first] at e
+  change (-a-a) * _ + Real.exp (a*t - -a*t) = 1 at e
+  rw [show a*t - -a*t = 2*a*t by ring] at e
+  rw [eq_div_iff (by positivity)]
+  linarith
+
+def proper (a t : ℝ) := (Real.exp (a*t) - 1) / a
+
+theorem proper_rate (ha : 0 < a) (t : ℝ) :
+    HasDerivAt (proper a) (Real.exp (a*t)) t := by
+  unfold proper
+  convert ((((hasDerivAt_id' t).const_mul a).exp).sub_const 1).div_const a using 1
+  field_simp
+
+theorem redshift (ha : 0 < a) (t : ℝ) :
+    drive a t = 1 / (1 + a * proper a t) ∧
+    drive a t ^ 2 = 1 / (1 + 2*a * affineClock (linear a) t) := by
+  rw [drive,proper,affine_time ha,mul_div_cancel₀ _ ha.ne',
+    mul_div_cancel₀ _ (show 2*a ≠ 0 by positivity),sq,← Real.exp_add,
+    show -(a*t) + -(a*t) = -(2*a*t) by ring]
+  simp [Real.exp_neg]
+
+def marker (a : ℝ) (j : ℕ) := Real.log (j+1 : ℝ) / (2*a)
+
+theorem at_marker (ha : 0 < a) (j : ℕ) :
+    affineClock (linear a) (marker a j) = j / (2*a) := by
+  rw [affine_time ha,marker,mul_div_cancel₀ _ (by positivity),Real.exp_log (by positivity)]
+  simp
+
+theorem affine_scale (ha : 0 < a) (j : ℕ) :
+    drive a (marker a j) ^ 2 = 1 / (j+1 : ℝ) := by
+  rw [(redshift ha _).2,at_marker ha,mul_div_cancel₀ _ (by positivity),add_comm]
+
+theorem affine_small (ha : 0 < a) :
+    Tendsto (fun j => drive a (marker a j)) atTop (𝓝 0) := by
+  have t : Tendsto (fun j : ℕ => 1 / (j+1 : ℝ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
+  have e (j : ℕ) := (Real.sqrt_sq (Real.exp_pos (-(a*marker a j))).le).symm
+  have r (j : ℕ) : drive a (marker a j) = Real.sqrt (1 / (j+1 : ℝ)) := by
+    rw [← affine_scale ha]; exact e j
+  simp only [r]
+  simpa using t.sqrt
+
+theorem affine_gain (ha : 0 < a) :
+    Tendsto (fun j : ℕ => (j+1 : ℝ) * pulse D k (drive a (marker a j))) atTop
+      (𝓝 (coefficient D k)) := by
+  simpa only [affine_scale ha,one_div,div_inv_eq_mul,mul_comm] using
+    limit D k (u := fun j => drive a (marker a j)) (fun _ => Real.exp_pos _) (affine_small ha)
+
+theorem affine_total (ha : 0 < a) (hit : 0 < coefficient D k) :
+    Tendsto (fun N => ∑ j ∈ Finset.range N, pulse D k (drive a (marker a j))) atTop atTop := by
+  rw [← not_summable_iff_tendsto_nat_atTop_of_nonneg (fun _ => nonneg D k _),
+    criterion D k hit (u := fun j => drive a (marker a j)) (fun _ => Real.exp_pos _) (affine_small ha)]
+  simp only [affine_scale ha]
+  simpa using mt (summable_nat_add_iff (f := fun i : ℕ => 1 / (i : ℝ)) 1).mp
+    Real.not_summable_one_div_natCast
+
+/-- Probe j+1 requires that many completed writes on the clock.
+The chart times may be irregular. -/
+def Timed (a : ℝ) (C : RegisteredClock) (times : ℕ → ℝ) :=
+  C.ownTime = proper a ∧ C.work 0 = 0 ∧
+    ∀ j, 0 ≤ times j ∧ j + 1 ≤ C.count (times j)
+
+theorem proper_bound (ha : 0 < a) (C : RegisteredClock) {times : ℕ → ℝ}
+    (sched : Timed a C times) (j : ℕ) :
+    drive a (times j) ≤ (C.channel.rate / a) / (j+1 : ℝ) := by
+  obtain ⟨clock,reset,h⟩ := sched
+  have e := (Nat.cast_le (α := ℝ) |>.mpr (h j).2).trans (C.count_from_reset (h j).1 reset)
+  rw [clock,Nat.cast_add,Nat.cast_one,show proper a 0 = 0 by simp [proper],sub_zero] at e
+  have r := C.channel.rate_pos
+  rw [drive,Real.exp_neg,inv_eq_one_div,div_le_div_iff₀ (Real.exp_pos _) (by positivity)]
+  unfold proper at e
+  field_simp at e ⊢
+  linarith
+
+theorem proper_small (ha : 0 < a) (C : RegisteredClock) {times : ℕ → ℝ}
+    (sched : Timed a C times) : Tendsto (fun j => drive a (times j)) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop))
+      (fun _ => (Real.exp_pos _).le) (proper_bound ha C sched)
+
+theorem proper_total (ha : 0 < a) (C : RegisteredClock) {times : ℕ → ℝ}
+    (sched : Timed a C times) (hit : 0 < coefficient D k) :
+    Summable (fun j => pulse D k (drive a (times j))) := by
+  have small := proper_small ha C sched
+  rw [criterion D k hit (u := fun j => drive a (times j)) (fun _ => Real.exp_pos _) small]
+  have s : Summable (fun j : ℕ => 1 / (j+1 : ℝ)^2) := by
+    simpa using (summable_nat_add_iff (f := fun i : ℕ => 1 / (i : ℝ)^2) 1).mpr
+      (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2))
+  refine Summable.of_nonneg_of_le (fun _ => sq_nonneg _) ?_
+    (s.mul_left ((C.channel.rate / a)^2))
+  intro j
+  simpa [mul_pow,div_eq_mul_inv,drive] using pow_le_pow_left₀ (Real.exp_pos _).le (proper_bound ha C sched j) 2
+
+/-- The parameter above has the metric proper-time rate of the
+comoving coordinate line. -/
+def axis : Vec 4 := fun i => if i = 0 then 1 else 0
+
+theorem proper_metric (ha : 0 < a) (x : Vec 4) :
+    metricForm (ConformalTime.metric (linear a)) x axis axis =
+      -(deriv (proper a) (x 0))^2 := by
+  rw [(proper_rate ha _).deriv]
+  have h := ConformallyFlat.metricForm_scaled (lift (linear a)) x axis axis
+  change metricForm (ConformalTime.metric (linear a)) x
+    (Real.exp (-(a * x 0)) • axis) axis = Real.exp (a * x 0) * minkowskiForm axis axis at h
+  have b : minkowskiForm axis axis = -1 := by
+    norm_num [minkowskiForm,minkowskiMatrix,dotProduct,mulVec,axis,Fin.sum_univ_succ]
+  rw [b,metricForm,smul_dotProduct,smul_eq_mul,Real.exp_neg] at h
+  unfold metricForm
+  have p := Real.exp_pos (a * x 0)
+  field_simp at h
+  linarith
+
+def observer (ha : 0 < a) : RegisteredClock where
+  ownTime := proper a
+  time_mono := (strictMono_of_deriv_pos (fun t => by
+    rw [(proper_rate ha t).deriv]; exact Real.exp_pos _)).monotone
+  channel := ⟨1,one_pos⟩
+  work t := max 0 (proper a t)
+  work_nonneg _ := le_max_left _ _
+  work_mono _ _ h := max_le_max le_rfl ((strictMono_of_deriv_pos (f := proper a)
+    (fun t => by rw [(proper_rate ha t).deriv]; exact Real.exp_pos _)).monotone h)
+  rate_bound s t le := by
+    have m := (strictMono_of_deriv_pos (f := proper a)
+      (fun t => by rw [(proper_rate ha t).deriv]; exact Real.exp_pos _)).monotone le
+    change max 0 (proper a t) - max 0 (proper a s) ≤ 1 * _
+    rw [one_mul]
+    rcases le_total 0 (proper a s) with h|h
+    · rw [max_eq_right h,max_eq_right (h.trans m)]
+    rw [max_eq_left h,sub_zero]
+    exact max_le (sub_nonneg.mpr m) (by linarith)
+
+theorem observer_schedule (ha : 0 < a) :
+    Timed a (observer ha) (fun j => Real.log (1 + a * (j+1 : ℝ)) / a) := by
+  refine ⟨rfl,by simp [observer,proper],fun j => ?_⟩
+  have h : 0 ≤ a * (j+1 : ℝ) := by positivity
+  refine ⟨div_nonneg (Real.log_nonneg (by linarith)) ha.le,Nat.le_floor ?_⟩
+  apply le_trans _ (le_max_right _ _)
+  rw [proper,mul_div_cancel₀ _ ha.ne',Real.exp_log (by positivity),add_sub_cancel_left,
+    mul_div_cancel_left₀ _ ha.ne']
+  simp
+
+theorem marker_count (ha : 0 < a) (j : ℕ) :
+    (Affine.registrar (linear a) ⟨2*a,by positivity⟩).count (marker a j) = j := by
+  simp [RegisteredClock.count,Affine.registrar,at_marker ha,
+    mul_div_cancel₀ _ (show 2*a ≠ 0 by positivity)]
+
+theorem incompatible (ha : 0 < a) (hit : 0 < coefficient D k) (C : RegisteredClock) :
+    ¬ Timed a C (fun j => marker a (j+1)) := by
+  intro sched
+  have s := (summable_nat_add_iff (f := fun j => pulse D k (drive a (marker a j))) 1).mp
+    (proper_total D k ha C sched hit)
+  exact (not_summable_iff_tendsto_nat_atTop_of_nonneg (fun _ => nonneg D k _)).mpr
+    (affine_total D k ha hit) s
+
+/-- Per trial, the drive supplies the change of mean excitation
+energy of the fresh modes. No preparation cost is included. -/
+def energy (u : ℝ) :=
+  ∑ i, D.ħ * D.ω i *
+    (after (D.base i) (u * (D.row i ⬝ᵥ k)) - excited (D.base i))
+
+theorem energy_nonneg (u : ℝ) : 0 ≤ energy D k u := by
+  apply Finset.sum_nonneg
+  intro i _
+  obtain ⟨p,h⟩ := D.valid i
+  have b : 0 < 1 - 2 * excited (D.base i) := by
+    unfold excited
+    rw [sub_pos,← mul_div_assoc,div_lt_iff₀ (by positivity)]
+    linarith
+  rw [after,add_sub_cancel_left]
+  exact mul_nonneg (mul_pos D.hp (D.wp i)).le (mul_nonneg b.le (sq_nonneg _))
+
+theorem energy_limit {u : ℕ → ℝ} (pos : ∀ i, 0 < u i) (small : Tendsto u atTop (𝓝 0)) :
+    Tendsto (fun i => energy D k (u i) / (u i)^2) atTop
+      (𝓝 (D.temperature * coefficient D k)) := by
+  have g : Tendsto u atTop (𝓝[≠] 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ small
+      (Eventually.of_forall fun i => (pos i).ne')
+  rw [coefficient,← D.first_law]
+  simp only [energy,Finset.sum_div,mul_div_assoc]
+  exact (D.energy_limit k).comp g
+
+theorem same_budget (hit : 0 < coefficient D k) {u : ℕ → ℝ}
+    (pos : ∀ i, 0 < u i) (small : Tendsto u atTop (𝓝 0)) :
+    Summable (fun i => energy D k (u i)) ↔ Summable (fun i => pulse D k (u i)) := by
+  have temp : 0 < D.temperature := div_pos (mul_pos D.hp D.kp) (by positivity)
+  have e := isTheta_of_div_tendsto_nhds_ne_zero (energy_limit D k pos small)
+    (mul_pos temp hit).ne'
+  rw [criterion D k hit pos small]
+  exact ⟨fun h => summable_of_isBigO_nat h e.1,fun h => summable_of_isBigO_nat h e.2⟩
+
+theorem affine_energy (ha : 0 < a) (hit : 0 < coefficient D k) :
+    Tendsto (fun N => ∑ j ∈ Finset.range N, energy D k (drive a (marker a j))) atTop atTop := by
+  rw [← not_summable_iff_tendsto_nat_atTop_of_nonneg (fun _ => energy_nonneg D k _),
+    same_budget D k hit (u := fun j => drive a (marker a j)) (fun _ => Real.exp_pos _)
+      (affine_small ha)]
+  exact (not_summable_iff_tendsto_nat_atTop_of_nonneg (fun _ => nonneg D k _)).mpr
+    (affine_total D k ha hit)
+
+theorem bright (h : Temporal D) (active : 0 < strength D) (hk : IsNull k) :
+    0 < coefficient D k := by
+  have e := Conformal.response D h (linear 0) 0 k
+  have ne := null_time_ne_zero hk
+  simpa [signal,probe,linear,coefficient] using
+    (show 0 < probe (linear 0) 0 k ⬝ᵥ (D.form D.entropyWeight *ᵥ probe (linear 0) 0 k) by
+      rw [e,signal]; positivity)
+
+theorem proper_energy (ha : 0 < a) (C : RegisteredClock) {times : ℕ → ℝ}
+    (sched : Timed a C times) (hit : 0 < coefficient D k) :
+    Summable (fun j => energy D k (drive a (times j))) :=
+  (same_budget D k hit (u := fun j => drive a (times j)) (fun _ => Real.exp_pos _)
+    (proper_small ha C sched)).mpr (proper_total D k ha C sched hit)
+
+theorem geometric_limit {η c : ℝ} (he : 0 < η) (hc : 0 < c)
+    (h : Temporal D) (active : 0 < strength D) (hk : IsNull k) :
+    let b := rate D η c
+    Tendsto (fun j : ℕ => (j+1 : ℝ) * pulse D k (drive b (marker b j))) atTop
+      (𝓝 (η * area c (linear b) 0 k)) := by
+  intro b
+  have ha : 0 < b := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have g : Matches D η c (linear b) := (branches D h he hc).1
+  have e := tendsto_nhds_unique (D.entropy_limit (probe (linear b) 0 k)) (g 0 k hk)
+  rw [← e,show probe (linear b) 0 k = k by simp [probe,linear]]
+  exact affine_gain D k ha
+
+#print axioms nonneg
+#print axioms limit
+#print axioms criterion
+#print axioms local_probe
+#print axioms affine_time
+#print axioms proper_rate
+#print axioms redshift
+#print axioms at_marker
+#print axioms affine_scale
+#print axioms affine_small
+#print axioms affine_gain
+#print axioms affine_total
+#print axioms proper_bound
+#print axioms proper_small
+#print axioms proper_total
+#print axioms proper_metric
+#print axioms observer_schedule
+#print axioms marker_count
+#print axioms incompatible
+#print axioms energy_nonneg
+#print axioms energy_limit
+#print axioms same_budget
+#print axioms affine_energy
+#print axioms bright
+#print axioms proper_energy
+#print axioms geometric_limit
+
+end Sampling
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
