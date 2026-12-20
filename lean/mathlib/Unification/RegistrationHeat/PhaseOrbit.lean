@@ -16471,6 +16471,238 @@ theorem no_match (hn : 0 < n) (f : Profile) {k : Vec 4}
 #print axioms pooled
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Deferred
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History
+
+open Filter Topology
+
+abbrev Log (k : ℕ) := Option (Fin k × Bool)
+abbrev Space (k : ℕ) := Pair × Log k
+
+variable (times : ℕ → ℝ) (n k : ℕ)
+
+/-- Existing time slots pass through untouched. Only the waiting amplitude
+splits between another wait and the new sector-labelled time slot. -/
+def extend (v : Space k → ℂ) : Space (k+1) → ℂ
+  | (i,none) => Real.sqrt (1-hazard times n k) * v (i,none)
+  | (i,some (j,b)) => Fin.lastCases
+      (if i.1 = b then (Real.sqrt (hazard times n k) : ℂ) * v (i,none) else 0)
+      (fun r => v (i,some (r,b))) j
+
+theorem old (v : Space k → ℂ) (i : Pair) (r : Fin k) (b : Bool) :
+    extend times n k v (i,some (r.castSucc,b)) = v (i,some (r,b)) := by
+  simp [extend]
+
+theorem newest (v : Space k → ℂ) (i : Pair) (b : Bool) :
+    extend times n k v (i,some (Fin.last k,b)) =
+      if i.1 = b then (Real.sqrt (hazard times n k) : ℂ) * v (i,none) else 0 := by
+  simp [extend]
+
+theorem split_inner {r : ℝ} (h : 0 ≤ r ∧ r ≤ 1) (x y : ℂ) :
+    star ((Real.sqrt (1-r) : ℂ)*x) * ((Real.sqrt (1-r) : ℂ)*y) +
+    star ((Real.sqrt r : ℂ)*x) * ((Real.sqrt r : ℂ)*y) = star x * y := by
+  have a : (Real.sqrt (1-r) : ℂ)^2 = 1 - (r : ℂ) := by
+    rw [← Complex.ofReal_pow,Real.sq_sqrt (sub_nonneg.mpr h.2),Complex.ofReal_sub,
+      Complex.ofReal_one]
+  have b : (Real.sqrt r : ℂ)^2 = (r : ℂ) := by
+    rw [← Complex.ofReal_pow,Real.sq_sqrt h.1]
+  simp only [star_mul',Complex.star_def,Complex.conj_ofReal]
+  linear_combination (conj x * y) * a + (conj x * y) * b
+
+theorem preserves (v w : Space k → ℂ) :
+    (∑ x, star (extend times n k v x) * extend times n k w x) =
+      ∑ x, star (v x) * w x := by
+  rw [Fintype.sum_prod_type,Fintype.sum_prod_type (f := fun x : Space k => star (v x) * w x)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Fintype.sum_option,Fintype.sum_option (f := fun x : Log k => star (v (i,x)) * w (i,x))]
+  simp only [Fintype.sum_prod_type]
+  rw [Fin.sum_univ_castSucc]
+  simp only [old,newest]
+  have last : ∑ b : Bool, star (if i.1 = b then (Real.sqrt (hazard times n k) : ℂ) *
+        v (i,none) else 0) * (if i.1 = b then (Real.sqrt (hazard times n k) : ℂ) *
+        w (i,none) else 0) =
+      star ((Real.sqrt (hazard times n k) : ℂ) * v (i,none)) *
+        ((Real.sqrt (hazard times n k) : ℂ) * w (i,none)) := by
+    cases hi : i.1 <;> simp
+  rw [last]
+  simp only [extend]
+  linear_combination split_inner (limits times n k) (v (i,none)) (w (i,none))
+
+def amplitude (b : Bool) : Log k → ℝ
+  | none => Real.sqrt (live times n k)
+  | some (j,c) => if b = c then Real.sqrt (mass times n j) else 0
+
+def encode : Matrix (Space k) Pair ℂ := Matrix.of fun x i =>
+  if x.1 = i then (amplitude times n k i.1 x.2 : ℂ) else 0
+
+theorem next (i : Pair) (x : Space (k+1)) :
+    encode times n (k+1) x i = extend times n k (fun y => encode times n k y i) x := by
+  rcases x with ⟨z,_|⟨j,b⟩⟩
+  · simp only [extend,encode,Matrix.of_apply,amplitude,advance_live,
+      Real.sqrt_mul (alive times n k).1,Complex.ofReal_mul]
+    split <;> ring
+  · induction j using Fin.lastCases with
+    | cast j => rw [old]; rfl
+    | last =>
+      rw [newest]
+      by_cases h : z = i
+      · subst z
+        simp only [encode,Matrix.of_apply,ite_true,amplitude,Fin.val_last,mass,
+          Real.sqrt_mul (alive times n k).1]
+        split <;> simp [mul_comm]
+      simp [encode,h]
+
+theorem isometry : (encode times n k)ᴴ * encode times n k = 1 := by
+  induction k with
+  | zero =>
+    ext i j
+    rw [Matrix.mul_apply,Finset.sum_eq_single (j,none)]
+    · by_cases e : j = i
+      · subst j; simp [Matrix.conjTranspose_apply,encode,amplitude,live,remaining]
+      simp [Matrix.conjTranspose_apply,encode,e,Ne.symm e]
+    · rintro ⟨z,_|⟨r,b⟩⟩ _ h
+      · simp at h
+        simp [encode,h]
+      · exact Fin.elim0 r
+    · simp
+  | succ k ih =>
+    ext i j
+    rw [← ih,Matrix.mul_apply,Matrix.mul_apply]
+    simp only [Matrix.conjTranspose_apply,next]
+    exact preserves times n k (fun y => encode times n k y i) (fun y => encode times n k y j)
+
+def joint (M : Op Pair) := encode times n k * M * (encode times n k)ᴴ
+
+theorem undo (M : Op Pair) :
+    (encode times n k)ᴴ * joint times n k M * encode times n k = M := by
+  rw [joint]
+  simp only [← Matrix.mul_assoc,isometry,Matrix.one_mul]
+  rw [Matrix.mul_assoc,isometry,Matrix.mul_one]
+
+open scoped ComplexOrder in
+theorem physical (ρ : DensityMatrix Pair) :
+    ∃ σ : DensityMatrix (Space k), σ.mat = joint times n k ρ.mat := by
+  refine ⟨⟨_,ρ.posSemidef.mul_mul_conjTranspose_same (encode times n k),?_⟩,rfl⟩
+  rw [Matrix.trace_mul_comm,← Matrix.mul_assoc,isometry,Matrix.one_mul,ρ.trace_eq_one]
+
+theorem entry (M : Op Pair) (i j : Pair) (x y : Log k) :
+    joint times n k M (i,x) (j,y) =
+      (amplitude times n k i.1 x : ℂ) * M i j * (amplitude times n k j.1 y : ℂ) := by
+  rw [joint,Matrix.mul_apply,Finset.sum_eq_single j]
+  · rw [Matrix.mul_apply,Finset.sum_eq_single i]
+    · simp [encode,Matrix.conjTranspose_apply]
+    · intro z _ h; simp [encode,Ne.symm h]
+    · simp
+  · intro z _ h; simp [encode,Matrix.conjTranspose_apply,Ne.symm h]
+  · simp
+
+def readBlock (M : Op Pair) (x : Log k) : Op Pair :=
+  Matrix.of fun i j => joint times n k M (i,x) (j,x)
+
+theorem waiting (M : Op Pair) :
+    readBlock times n k M none = (live times n k : ℂ) • M := by
+  ext i j
+  simp only [readBlock,Matrix.of_apply,entry,amplitude,Matrix.smul_apply,smul_eq_mul]
+  rw [mul_right_comm,← Complex.ofReal_mul,Real.mul_self_sqrt (alive _ _ _).1]
+
+theorem hit (M : Op Pair) (r : Fin k) (b : Bool) :
+    readBlock times n k M (some (r,b)) = firstHit (series times n) 0 r M b := by
+  have pos : 0 ≤ mass times n r :=
+    mul_nonneg (alive times n r).1 (limits times n r).1
+  rw [firstHit,hitMap,pending_sector,Stop.symmetric,smul_smul,Nat.add_zero,series,
+    chance_eq,mul_comm,← Complex.ofReal_mul]
+  change _ = (mass times n r : ℂ) • clipSector b M
+  ext i j
+  simp only [readBlock,Matrix.of_apply,entry,amplitude,Matrix.smul_apply,smul_eq_mul,clip_entry]
+  by_cases hi : i.1 = b
+  · by_cases hj : j.1 = b
+    · simp only [hi,hj,ite_true,and_self]
+      rw [mul_right_comm,← Complex.ofReal_mul,Real.mul_self_sqrt pos]
+    · simp [hj]
+  · simp [hi]
+
+theorem law (ρ : DensityMatrix Pair) (x : Log k) :
+    (readBlock times n k ρ.mat x).trace.re =
+      (logLaw times n (blockDist Prod.fst ρ) k).prob x := by
+  rcases x with _|⟨r,b⟩
+  · rw [waiting,Matrix.trace_smul,ρ.trace_eq_one,smul_eq_mul,mul_one,Complex.ofReal_re]
+    rfl
+  · rw [hit,hit_probability]
+
+theorem persistent (M : Op Pair) (r : Fin k) (b : Bool) :
+    readBlock times n (k+1) M (some (r.castSucc,b)) =
+      readBlock times n k M (some (r,b)) := by
+  rw [hit,hit]
+  rfl
+
+theorem pooled (M : Op Pair) (b : Bool) :
+    (∑ r : Fin k, readBlock (Slow.times n) n k M (some (r,b))) =
+      Deferred.readBlock (Deferred.run n M k) (some (b,false)) := by
+  rw [Deferred.pooled,← Fin.sum_univ_eq_sum_range (fun j => Reuse.output n M j b) k]
+  simp only [hit,Reuse.same_first]
+
+theorem timeout (M : Op Pair) :
+    readBlock (Slow.times n) n k M none =
+      Deferred.readBlock (Deferred.run n M k) none := by
+  rw [waiting,Deferred.timeout]
+
+theorem quantum_limit (hn : 0 < n) (ρ : DensityMatrix Pair) (i j : Pair) :
+    Tendsto (fun m => (∑ b, ∑ r : Fin m,
+      readBlock (Slow.times n) n m ρ.mat (some (r,b))) i j)
+      atTop (𝓝 (average phase 2 ρ.mat i j)) := by
+  simp only [pooled]
+  exact Deferred.registered n hn ρ i j
+
+/-- The measured laws have identical sector marginals. Keeping orthogonal
+time slots changes which reset price can match the area integral. -/
+theorem contrast (hn : 0 < n) (ρ : DensityMatrix Pair) (B : ThermalBath)
+    {v : Vec 4} (hv : IsNull v) (unit : v 0 = 1) :
+    let p := blockDist Prod.fst ρ
+    Tendsto (fun j => ((resetLog (Slow.times n) n B p j).heat -
+      (Deferred.reset n p B j).heat) / B.kT) atTop atTop ∧
+    (∃ f, FitsPrice f v (budget (Slow.times n) n p) ∧
+      Tendsto (fun t => ricciSquare f (ray v t)) atTop atTop) ∧
+    ¬ ∃ g, FitsPrice g v (Deferred.price n p) := by
+  let p := blockDist Prod.fst ρ
+  obtain ⟨⟨f,fit⟩,all⟩ := Slow.divergence n hn p hv unit
+  exact ⟨Deferred.heat_gap n p hn B,⟨f,fit,(all f fit).2⟩,
+    fun ⟨g,hg⟩ => Deferred.no_match n p hn g hv unit hg⟩
+
+/-- No uniformly bounded classical alphabet can retain the entire timing
+entropy. This applies even when all observations are deferred. -/
+theorem alphabet_growth (hn : 0 < n) (p : ProbDist Bool)
+    (X : ℕ → Type*) [∀ m, Fintype (X m)] (records : ∀ m, ProbDist (X m))
+    (faithful : ∀ m, budget (Slow.times n) n p m ≤ shannonEntropy (records m)) :
+    Tendsto (fun m => Real.log (Fintype.card (X m))) atTop atTop := by
+  have big := (not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (timing_nonneg (Slow.times n) n)).mp (Slow.infinite_timing n hn)
+  apply tendsto_atTop_mono _ big
+  intro m
+  refine le_trans ?_ ((faithful m).trans (shannonEntropy_le_log_card _))
+  rw [split_budget]
+  exact le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr (alive _ _ _).2)
+    (shannonEntropy_nonneg _))
+
+#print axioms law
+#print axioms persistent
+#print axioms pooled
+#print axioms timeout
+#print axioms quantum_limit
+#print axioms contrast
+#print axioms alphabet_growth
+#print axioms undo
+#print axioms physical
+#print axioms entry
+#print axioms waiting
+#print axioms hit
+#print axioms old
+#print axioms newest
+#print axioms split_inner
+#print axioms preserves
+#print axioms next
+#print axioms isometry
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History
 end PhaseFlow
 
 end Exchange
