@@ -4117,6 +4117,167 @@ theorem shared_control_bits (ω : RootNineFourths.ExternalOmegaNineFourths)
 
 end MixedDepth
 
+section Trigger
+
+open SpineFlowSignal MeasureTheory
+open scoped ENNReal
+
+/-- Every word occurs at every first-trigger index with positive
+probability, even if the allowed observation error depends on the word. -/
+theorem trigger_support (P : SpinePremises) {T : Word P × ℝ → ℕ}
+    (time : ∀ᵐ i ∂source P, Deadline i.2 (T i)) (w : Word P) (t : ℕ) :
+    0 < source P {i | i.1 = w ∧ T i = t} := by
+  let u : ℝ := (2^t : ℝ)⁻¹
+  have up : 0 < u := by unfold u; positivity
+  have ul : u ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ (by norm_num))
+  let I := Set.Ioo (7/8*u) u
+  have sub : I ⊆ Set.Ioc (0:ℝ) 1 :=
+    fun r hr => ⟨lt_trans (by positivity) hr.1,hr.2.le.trans ul⟩
+  have mass : 0 < source P ({w} ×ˢ I) := by
+    rw [rectangle,Measure.restrict_apply measurableSet_Ioo,Set.inter_eq_self_of_subset_left sub,
+      Real.volume_Ioo,Measure.count_singleton,one_mul]
+    exact ENNReal.mul_pos (ENNReal.inv_pos.mpr (ENNReal.natCast_ne_top _)).ne'
+      (ENNReal.ofReal_pos.mpr (by linarith)).ne'
+  refine mass.trans_le (measure_mono_ae ?_)
+  filter_upwards [time] with i hi
+  intro mem
+  refine ⟨mem.1,le_antisymm (le_of_not_gt ?_) (le_of_not_gt ?_)⟩
+  · intro lt
+    have low := mem.2.1
+    unfold u at low
+    rw [← div_eq_mul_inv,div_lt_iff₀ (by positivity),mul_comm] at low
+    exact (hi.2 t lt).not_ge low.le
+  · intro lt
+    have high := mem.2.2
+    unfold u at high
+    rw [← one_div,lt_div_iff₀ (by positivity),mul_comm] at high
+    exact high.not_ge (hi.1.trans (mul_le_mul_of_nonneg_right
+      (pow_le_pow_right₀ (by norm_num) lt) (sub mem.2).1.le))
+
+/-- Keep the registrar word, followed by one blank per elapsed
+pair and d additional blanks. Total tape depth encodes the index. -/
+def padWord (m j : ℕ) (x : Payload m) : Payload (m+j) :=
+  fun i => if h : i.val < m then x ⟨i.val,h⟩ else fun _ => false
+
+theorem pad_inj (m j : ℕ) : Function.Injective (padWord m j) := by
+  intro x y eq
+  funext i
+  simpa [padWord,i.isLt] using congrFun eq (⟨i.val,by omega⟩ : Fin (m+j))
+
+variable (P : SpinePremises) (bits : Word P ≃ Payload P.flowChannels) (k d : ℕ)
+
+def frame (x : Fin (k+1) × Word P) : Recycling.Bath 1 (P.flowChannels+(k+d)) :=
+  runTape (Nat.add_le_add_left (Nat.add_le_add_right (Nat.le_of_lt_succ x.1.isLt) d)
+    P.flowChannels) (padWord _ (x.1.val+d) (bits x.2))
+
+theorem frame_depth (x : Fin (k+1) × Word P) :
+    (frame P bits k d x).1.val = P.flowChannels + (x.1.val+d) := by
+  apply Nat.cast_injective (R := ℝ)
+  apply mul_left_cancel₀ (price_pos center).ne'
+  unfold frame
+  have h := run_level (Nat.add_le_add_left (Nat.add_le_add_right
+    (Nat.le_of_lt_succ x.1.isLt) d) P.flowChannels) (padWord _ (x.1.val+d) (bits x.2))
+  simpa [Recycling.level,emptyTape] using h
+
+theorem frame_inj : Function.Injective (frame P bits k d) := by
+  rintro ⟨i,x⟩ ⟨j,y⟩ eq
+  have h := frame_depth P bits k d (i,x)
+  rw [eq,frame_depth] at h
+  dsimp only at h
+  have ij : i = j := Fin.ext (by omega)
+  subst j
+  have e := (run_injective _ eq)
+  exact Prod.ext rfl (bits.injective (pad_inj _ _ e))
+
+def frames := Finset.univ.image (frame P bits k d)
+
+theorem frame_weight :
+    (∑ b ∈ frames P bits k d, ((2:ℝ)^b.1.val)⁻¹) =
+      (2 - (2:ℝ)⁻¹ ^ k) / 2^d := by
+  unfold frames
+  rw [Finset.sum_image (frame_inj P bits k d).injOn,Fintype.sum_prod_type]
+  simp only [frame_depth,Finset.sum_const,Finset.card_univ,Word,Fintype.card_fin,
+    nsmul_eq_mul,Nat.cast_pow,Nat.cast_ofNat]
+  have term (t : ℕ) : (2:ℝ)^P.flowChannels * (2^(P.flowChannels+(t+d)))⁻¹ =
+      (2:ℝ)⁻¹ ^ t / 2^d := by
+    rw [pow_add,pow_add,inv_pow]
+    field_simp
+  simp_rw [term]
+  rw [← Finset.sum_div,Fin.sum_univ_eq_sum_range (fun i => (2:ℝ)⁻¹ ^ i)]
+  congr 1
+  induction k with
+  | zero => norm_num
+  | succ k ih => rw [Finset.sum_range_succ,ih,pow_succ]; ring
+
+
+/-- For at least two possible firing times, one extra slot is
+necessary and sufficient within this padding family. -/
+theorem frame_recovery (hk : 0 < k) :
+    let N := P.flowChannels+(k+d)
+    let R := fun b : Recycling.Bath 1 N => reserveAt P.pc P.M_bh b.1.val
+    SupportsReturn (hawkingBath P.pc P.M_bh P.hM_bh) (tapeHeat P.pc P.M_bh R)
+      (fun b => if b ∈ frames P bits k d then 1 else 0) ↔ 0 < d := by
+  intro N R
+  rw [code_budget P.pc P.hM_bh R (tape_conserve P.pc P.M_bh),frame_weight,
+    div_le_iff₀ (by positivity),one_mul]
+  constructor
+  · intro le
+    by_contra! h
+    rw [show d = 0 by omega,pow_zero] at le
+    have lt : (2:ℝ)⁻¹ ^ k < 1 := pow_lt_one₀ (by norm_num) (by norm_num) hk.ne'
+    linarith
+  · intro hd
+    have le : (2:ℝ)^1 ≤ 2^d := pow_le_pow_right₀ (by norm_num) hd
+    rw [pow_one] at le
+    exact (sub_le_self _ (by positivity)).trans le
+
+theorem trigger_return {T : Word P × ℝ → ℕ} (time : ∀ᵐ i ∂source P, Deadline i.2 (T i))
+    (hk : 0 < k) :
+    let N := P.flowChannels+(k+1)
+    let R := fun b : Recycling.Bath 1 N => reserveAt P.pc P.M_bh b.1.val
+    ∃ U : Protocol (Recycling.Bath 1 N) (hawkingBath P.pc P.M_bh P.hM_bh) 1,
+      (∀ j, U.energy j = tapeHeat P.pc P.M_bh R) ∧
+      (∀ i : Word P × ℝ, ∀ h : T i ≤ k,
+        (U.kernel 0 (frame P bits k 1 (⟨T i,Nat.lt_succ_of_le h⟩,i.1))).prob (emptyTape N) = 1) ∧
+      ENNReal.ofReal (1/2 * (1/2)^k) ≤ source P {i | k < T i} ∧
+      source P {i | k < T i} ≤ ENNReal.ofReal (7/8 * (1/2)^k) := by
+  intro N R
+  obtain ⟨U,energy,ok⟩ := (frame_recovery P bits k 1 hk).mpr one_pos
+  refine ⟨U,energy,?_,deadline_tail P time k⟩
+  intro i h
+  let x : Fin (k+1) × Word P := (⟨T i,Nat.lt_succ_of_le h⟩,i.1)
+  have mem : frame P bits k 1 x ∈ frames P bits k 1 :=
+    Finset.mem_image.mpr ⟨x,Finset.mem_univ _,rfl⟩
+  have a := ok (frame P bits k 1 x)
+  simp only [mem,↓reduceIte] at a
+  exact le_antisymm (ProbDist.prob_le_one _ _) a
+
+theorem frame_cost (x : Fin (k+1) × Word P)
+    (bath : hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath)
+    (paid : price P.horMeasurer * P.flowChannels = P.stepRun.totalHeat) :
+    let N := P.flowChannels+(k+d)
+    let E := tapeHeat P.pc P.M_bh (fun b : Recycling.Bath 1 N => reserveAt P.pc P.M_bh b.1.val)
+    E (frame P bits k d x) - E (emptyTape N) =
+      P.stepRun.totalHeat + price P.horMeasurer * (x.1.val+d : ℕ) := by
+  intro N E
+  have eq : chargeAt P.pc P.M_bh = price P.horMeasurer := by
+    rw [price,← bath,hawkingBath_kT]
+    rfl
+  simp only [E,tapeHeat,reserveAt]
+  rw [frame_depth,eq,← paid]
+  simp only [emptyTape,Fin.val_zero,Nat.cast_zero,Nat.cast_add]
+  ring
+
+#print axioms trigger_support
+#print axioms frame_depth
+#print axioms frame_inj
+#print axioms frame_weight
+#print axioms frame_recovery
+#print axioms trigger_return
+#print axioms frame_cost
+
+end Trigger
+
 end Preparation
 
 end DepthEnergy
