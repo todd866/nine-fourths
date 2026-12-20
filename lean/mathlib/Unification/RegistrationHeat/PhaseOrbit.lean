@@ -19362,6 +19362,270 @@ theorem endpoint (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side.Stream
+
+variable {k : ℕ} {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+abbrev Time (k : ℕ) := Option (Fin k)
+
+/-- None is still waiting. Some y is the first label, frozen after a hit. -/
+def cell (tag : Time k → Y) (m : ℕ) : Time k → Option Y
+  | none => none
+  | some i => if i.val < m then some (tag (some i)) else none
+
+/-- None is a miss while waiting. Some none is the current hit.
+Some (some y) is an old record. -/
+def input (tag : Time k → Y) (m : ℕ) : Time k → Option (Option Y)
+  | none => none
+  | some i => if i.val < m then some (some (tag (some i)))
+      else if i.val = m then some none else none
+
+def write (tag : Time k → Y) (m : ℕ) : Option (Option Y) → Option Y
+  | none => none
+  | some none => if h : m < k then some (tag (some ⟨m,h⟩)) else none
+  | some (some y) => some y
+
+omit [Fintype Y] [DecidableEq Y] in
+theorem causal (tag : Time k → Y) (m : ℕ) (z : Time k) :
+    write tag m (input tag m z) = cell tag (m+1) z := by
+  cases z with
+  | none => rfl
+  | some i =>
+    rcases lt_trichotomy i.val m with h|h|h
+    · simp [input,cell,h,Nat.lt_succ_of_lt h,write]
+    · subst m
+      simp [input,cell,write,i.isLt]
+    · simp [input,cell,h.not_gt,h.ne',show ¬i.val < m+1 by omega,write]
+
+variable (μ : ProbDist (Time k))
+
+def stored (tag : Time k → Y) (m : ℕ) := pushDist (cell tag m) μ
+def available (tag : Time k → Y) (m : ℕ) := pushDist (input tag m) μ
+
+theorem evolves (tag : Time k → Y) (m : ℕ) :
+    pushDist (write tag m) (available μ tag m) = stored μ tag (m+1) := by
+  rw [available,stored,pushDist_pushDist,show write tag m ∘ input tag m =
+    cell tag (m+1) by funext z; exact causal tag m z]
+
+theorem blank_entropy (tag : Time k → Y) : shannonEntropy (stored μ tag 0) = 0 := by
+  have e : cell tag 0 = fun _ => none := by funext z; cases z <;> simp [cell]
+  rw [stored,e,pushDist_const,shannonEntropy_pointMass]
+
+theorem lossless (m : ℕ) :
+    shannonEntropy (available μ id m) = shannonEntropy (stored μ id (m+1)) := by
+  rw [← evolves]
+  symm
+  apply (shannonEntropy_push_eq_iff_injOn _ _).mpr
+  have range_in (x : Option (Option (Time k))) (h : 0 < (available μ id m).prob x) :
+      ∃ z, input id m z = x := by
+    by_contra! ne
+    simp [available,pushDist_prob,ne] at h
+  intro x hx y hy e
+  obtain ⟨u,rfl⟩ := range_in x hx
+  obtain ⟨v,rfl⟩ := range_in y hy
+  rw [causal,causal] at e
+  have factor (z : Time k) :
+      input id m z = (cell id (m+1) z).bind (input id m) := by
+    cases z with
+    | none => rfl
+    | some i =>
+      by_cases h : i.val < m+1
+      · simp [cell,h]
+      · simp [cell,h,input,show ¬ i.val < m by omega,show i.val ≠ m by omega]
+  rw [factor u,factor v,e]
+
+theorem old (m : ℕ) (f : Time k → Y) (y : Y) :
+      (available μ f m).prob (some (some y)) = (stored μ f m).prob (some y) := by
+    rw [available,stored,pushDist_prob,pushDist_prob]
+    congr 1
+    apply Finset.filter_congr
+    rintro (_|i) _
+    · simp [input,cell]
+    · simp only [input,cell]; split_ifs <;> simp
+
+theorem split (tag : Time k → Y) (m : ℕ) :
+    shannonEntropy (available μ tag m) - shannonEntropy (stored μ tag m) =
+      shannonEntropy (available μ id m) - shannonEntropy (stored μ id m) := by
+  have miss : (available μ tag m).prob none = (available μ id m).prob none := by
+    rw [available,available,pushDist_prob,pushDist_prob]
+    congr 1
+    apply Finset.filter_congr
+    rintro (_|i) _
+    · simp [input]
+    · simp only [input]; split_ifs <;> simp
+  have hit : (available μ tag m).prob (some none) = (available μ id m).prob (some none) := by
+    rw [available,available,pushDist_prob,pushDist_prob]
+    congr 1
+    apply Finset.filter_congr
+    rintro (_|i) _
+    · simp [input]
+    · simp only [input]; split_ifs <;> simp
+  have wait : (stored μ tag m).prob none = (stored μ id m).prob none := by
+    rw [stored,stored,pushDist_prob,pushDist_prob]
+    congr 1
+    apply Finset.filter_congr
+    rintro (_|i) _
+    · simp [cell]
+    · simp only [cell]; split_ifs <;> simp
+  simp only [shannonEntropy,Fintype.sum_option,old,miss,hit,wait]
+  ring
+
+def loss (tag : Time k → Y) (m : ℕ) :=
+  shannonEntropy (available μ tag m) - shannonEntropy (stored μ tag (m+1))
+
+theorem nonnegative (tag : Time k → Y) (m : ℕ) : 0 ≤ loss μ tag m := by
+  rw [loss,sub_nonneg,← evolves]
+  exact shannonEntropy_push_le _ _
+
+theorem full : shannonEntropy (stored μ id k) = shannonEntropy μ := by
+  apply (shannonEntropy_push_eq_iff_injOn _ _).mpr
+  have e (z : Time k) : (cell id k z).join = z := by
+    cases z with
+    | none => rfl
+    | some i => simp [cell,i.isLt]
+  intro x _ y _ eq
+  exact (e x).symm.trans ((congrArg Option.join eq).trans (e y))
+
+def finish (tag : Time k → Y) (z : Option Y) := z.getD (tag none)
+
+theorem final_law (tag : Time k → Y) :
+    pushDist (finish tag) (stored μ tag k) = pushDist tag μ := by
+  rw [stored,pushDist_pushDist]
+  congr 1
+  funext z
+  cases z with
+  | none => rfl
+  | some i => simp [cell,i.isLt,finish]
+
+theorem total (tag : Time k → Y) :
+    (∑ j ∈ Finset.range k, loss μ tag j) +
+      (shannonEntropy (stored μ tag k) - shannonEntropy (pushDist tag μ)) =
+      shannonEntropy μ - shannonEntropy (pushDist tag μ) := by
+  let F (i : ℕ) := shannonEntropy (stored μ id i) - shannonEntropy (stored μ tag i)
+  have e (i : ℕ) : loss μ tag i = F (i+1) - F i := by
+    have h := split μ tag i
+    rw [lossless] at h
+    unfold F loss
+    linarith only [h]
+  simp only [e]
+  rw [Finset.sum_range_sub F]
+  simp only [F,full,blank_entropy]
+  ring
+
+variable {X : Type*} [Fintype X] {p : ℕ} [NeZero p] (n : ℕ)
+  {d g : ℕ} {s : X → Fin p} (B : ThermalBath)
+
+def frame (g : ℕ) (s : X → Fin p) (z : X × Option (Option Y)) : Fin p × Option Y :=
+  (shift g s (decide (z.2 = some none),z.1),z.2.join)
+
+omit [Fintype X] [Fintype Y] in
+theorem decode (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) : Function.Injective (frame (Y := Y) g s) := by
+  rintro ⟨x,a⟩ ⟨y,b⟩ h
+  obtain ⟨e,f⟩ := Prod.mk.inj h
+  obtain ⟨u,v⟩ := Prod.mk.inj (distinct n hn hd inj ok e)
+  apply Prod.ext v
+  change a = b
+  rcases a with _|(_|a) <;> rcases b with _|(_|b) <;> simp_all
+
+def raw (g : ℕ) (s : X → Fin p) (q : ProbDist X) (tag : Time k → Y) (m : ℕ) :=
+  pushDist (frame g s) (q.prod (available μ tag m))
+
+def clean (s : X → Fin p) (q : ProbDist X) (tag : Time k → Y) (m : ℕ) :=
+  pushDist (fun z : X × Option Y => (s z.1,z.2)) (q.prod (stored μ tag m))
+
+def process (g : ℕ) (s : X → Fin p) (q : ProbDist X) (tag : Time k → Y) (m : ℕ) :=
+  tightProcess B (raw μ g s q tag m) (clean μ s q tag (m+1))
+
+theorem heat (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) (tag : Time k → Y) (m : ℕ) :
+    (process μ B g s q tag m).heat / B.kT = loss μ tag m := by
+  have f : Function.Injective (fun z : X × Option Y => (s z.1,z.2)) :=
+    fun _ _ h => Prod.ext (inj (Prod.mk.inj h).1) (Prod.mk.inj h).2
+  simp only [process,tightProcess,mul_div_cancel_left₀ _ B.kT_pos.ne',raw,clean]
+  rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr (decode n hn hd inj ok).injOn,
+    (shannonEntropy_push_eq_iff_injOn _ _).mpr f.injOn,shannonEntropy_prod,shannonEntropy_prod]
+  unfold loss
+  ring
+
+def timeLaw (k : ℕ) := pushDist (Option.map Prod.fst) (law n k)
+
+theorem timing_entropy :
+    shannonEntropy (timeLaw n k) = shannonEntropy (law n k) := by
+  apply (shannonEntropy_push_eq_iff_injOn _ _).mpr
+  have e (z : Log k) (h : 0 < (law n k).prob z) :
+      Option.map (fun i => (i,false)) (Option.map Prod.fst z) = z := by
+    rcases z with _|⟨i,_|_⟩
+    · rfl
+    · rfl
+    · simp [law,logLaw,ProbDist.pointMass] at h
+  intro x hx y hy eq
+  exact (e x hx).symm.trans ((congrArg (Option.map (fun i => (i,false))) eq).trans (e y hy))
+
+/-- The deadline merges a timeout with any hit assigned the same label. -/
+def close (tag : Time k → Y) :=
+  tightProcess B (stored μ tag k) (pushDist (fun z => some (tag z)) μ)
+
+theorem close_heat (tag : Time k → Y) :
+    (close μ B tag).heat / B.kT =
+      shannonEntropy (stored μ tag k) - shannonEntropy (pushDist tag μ) := by
+  have e : pushDist (fun z => some (tag z)) μ = pushDist some (pushDist tag μ) := by
+    rw [pushDist_pushDist]; rfl
+  simp only [close,tightProcess,mul_div_cancel_left₀ _ B.kT_pos.ne',e]
+  rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr (show Function.Injective (@some Y) from fun _ _ h => Option.some.inj h).injOn]
+
+theorem online (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) (tag : Time k → Y) :
+    (∑ j ∈ Finset.range k, (process (timeLaw n k) B g s q tag j).heat / B.kT) +
+      (close (timeLaw n k) B tag).heat / B.kT =
+      charge n B g s q (tag ∘ Option.map Prod.fst) := by
+  simp only [heat _ n B hn hd inj ok,close_heat]
+  rw [total,timing_entropy]
+  have e := balance n B hn hd inj ok q (tag ∘ Option.map Prod.fst)
+  rw [exact_cost n B hn hd inj ok q] at e
+  rw [timeLaw,pushDist_pushDist]
+  exact sub_eq_of_eq_add e.symm
+
+/-- A single deterministic update per step works for every input law.
+It reads only the disturbed phase and the previously stored cell. -/
+theorem transition (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (tag : Time k → Y) (m : ℕ) [Nonempty X] :
+    ∃ F : Fin p × Option Y → Fin p × Option Y,
+      (∀ x u, F (frame g s (x,u)) = (s x,write tag m u)) ∧
+      ∀ (ν : ProbDist (Time k)) (q : ProbDist X),
+        pushDist F (raw ν g s q tag m) = clean ν s q tag (m+1) := by
+  classical
+  let F (z : Fin p × Option Y) :=
+    let a := Function.invFun (frame (Y := Y) g s) z
+    (s a.1,write tag m a.2)
+  have e (x : X) (u : Option (Option Y)) :
+      F (frame g s (x,u)) = (s x,write tag m u) := by
+    simp only [F,Function.leftInverse_invFun (decode n hn hd inj ok) (x,u)]
+  refine ⟨F,e,fun ν q => ?_⟩
+  rw [raw,pushDist_pushDist,clean,← evolves,← pushDist_prod_map_snd,pushDist_pushDist]
+  congr 1
+  funext z
+  exact e z.1 z.2
+
+#print axioms transition
+#print axioms decode
+#print axioms heat
+#print axioms timing_entropy
+#print axioms close_heat
+#print axioms online
+#print axioms old
+#print axioms causal
+#print axioms evolves
+#print axioms blank_entropy
+#print axioms lossless
+#print axioms split
+#print axioms nonnegative
+#print axioms full
+#print axioms final_law
+#print axioms total
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side.Stream
+
 end PhaseFlow
 
 end Exchange
