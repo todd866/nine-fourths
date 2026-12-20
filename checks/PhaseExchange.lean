@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import PhaseConvention
 import Unification.FoldContinuousExchange
@@ -13,6 +14,11 @@ The exchange is reversible when incoming and outgoing waves are kept.
 Extending the phase law to π lets us compare a prescribed input with
 a second phase connected by a lossless pair of waves. In the latter
 case we test whether the first phase can reach alignment and stay there.
+
+A different junction lets the two phases share one outgoing wave.
+We test when the first phase can retain a direction and how long
+that signal can remain visible if a second wave carries away the
+difference between the two responses.
 
 Run from lean/mathlib after building the library imports.
 
@@ -662,6 +668,444 @@ a full turn. This exchange supplies a pulse but no enduring lock.
 A bound on free storage is different from the earlier bound on
 integrated outgoing power. -/
 #guard (10 : ℚ)^2 - (2 * 5)^2 = 0 ∧ (10 : ℚ)^2 - (2 * (7/2))^2 = 51
+
+/-! ## Can the first phase retain a direction?
+
+Keep the same two storage laws and change the connection. A third
+wave carries the sum of the two responses away under quiet input.
+At the junction (o,p,a) arrive and (i,j,b) leave. Here o,p leave
+the two systems and a comes from outside. This particular scattering
+matrix is an assumption. Its square is the identity and it preserves
+instantaneous power.
+-/
+
+private def junction (o p a i j b : ℝ) : Prop :=
+  3*i = o - 2*p + 2*a ∧ 3*j = p - 2*o + 2*a ∧ 3*b = 2*o + 2*p + a
+
+private def routed (H G : ℝ) (θ φ A B : ℝ → ℝ) : Prop :=
+  ∃ i j o p, Ports H θ i o ∧ Ports G φ j p ∧
+    ∀ t, junction (o t) (p t) (A t) (i t) (j t) (B t)
+
+-- A second channel, with incoming C and outgoing D, can couple to
+-- the difference of the two responses. Its gain k is zero for this
+-- junction. We will vary k below to test the stability of the readout.
+private def exterior (H G k : ℝ) (θ φ A B C D : ℝ → ℝ) : Prop :=
+  ∀ t, A t + B t = H * Real.sin (θ t) + G * Real.sin (φ t) ∧
+       C t + D t = k * (H * Real.sin (θ t) - G * Real.sin (φ t)) ∧
+       HasDerivAt θ (A t - B t + k*(C t - D t)) t ∧
+       HasDerivAt φ (A t - B t - k*(C t - D t)) t
+
+private def shared (H G : ℝ) (θ φ A B : ℝ → ℝ) : Prop :=
+  exterior H G 0 θ φ A B 0 0
+
+section
+variable (o p a i j b H G : ℝ) (θ φ A B : ℝ → ℝ)
+#guard_msgs (drop info) in
+#check (show junction o p a i j b →
+    junction i j b o p a ∧ i^2 + j^2 + b^2 = o^2 + p^2 + a^2 from by
+  rintro ⟨hi,hj,hb⟩
+  constructor
+  · unfold junction
+    exact ⟨by linarith, by linarith, by linarith⟩
+  · linear_combination
+      ((3*i + (o-2*p+2*a))/9)*hi + ((3*j + (p-2*o+2*a))/9)*hj +
+      ((3*b + (2*o+2*p+a))/9)*hb)
+
+#guard_msgs (drop info) in
+#check (show routed H G θ φ A B ↔ shared H G θ φ A B from by
+  constructor
+  · rintro ⟨i,j,o,p,h,l,hj⟩ t
+    obtain ⟨hd,hs⟩ := h t
+    obtain ⟨he,hg⟩ := l t
+    obtain ⟨h₁,h₂,h₃⟩ := hj t
+    simp only [zero_mul, add_zero, sub_zero, Pi.zero_apply]
+    exact ⟨by linarith, trivial, by convert hd using 1; linarith, by convert he using 1; linarith⟩
+  · intro hx
+    let f := fun t => H * Real.sin (θ t)
+    let g := fun t => G * Real.sin (φ t)
+    let d := fun t => A t - B t
+    refine ⟨fun t => (f t + d t)/2, fun t => (g t + d t)/2,
+      fun t => (f t - d t)/2, fun t => (g t - d t)/2, ?_, ?_, ?_⟩
+    · intro t
+      constructor
+      · convert (hx t).2.2.1 using 1
+        unfold d
+        ring
+      · unfold f
+        ring
+    · intro t
+      constructor
+      · convert (hx t).2.2.2 using 1
+        unfold d
+        ring
+      · unfold g
+        ring
+    · intro t
+      have hh : A t + B t = f t + g t := (hx t).1
+      unfold junction d
+      exact ⟨by linarith, by linarith, by linarith⟩)
+
+-- Equal angular rates preserve the initial separation, even under
+-- incoming disturbances. The second phase supplies the direction.
+#guard_msgs (drop info) in
+#check (show shared H G θ φ A B → ∀ t, θ t - φ t = θ 0 - φ 0 from by
+  intro hx t
+  have hd (s : ℝ) : HasDerivAt (fun r => θ r - φ r) 0 s := by
+    simpa [Pi.sub_def] using (hx s).2.2.1.sub (hx s).2.2.2
+  exact is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
+    (fun s => (hd s).deriv) t 0)
+
+-- Mirror preparations have the same energy readings at both phases
+-- and the same outgoing power. Signed wave amplitudes can tell them apart.
+#guard_msgs (drop info) in
+#check (show shared H G θ φ A B →
+    shared H G (fun t => 2*Real.pi - θ t) (-φ) (-A) (-B) ∧
+    ∀ t, storage H (2*Real.pi - θ t) = storage H (θ t) ∧
+      storage G (-φ t) = storage G (φ t) ∧ (-B t)^2 = B t^2 from by
+  intro hx
+  refine ⟨?_, by simp [storage, Real.cos_two_pi_sub]⟩
+  intro t
+  obtain ⟨hs,_,hd,he⟩ := hx t
+  simp only [Pi.neg_apply, Real.sin_two_pi_sub, Real.sin_neg, Pi.zero_apply,
+    zero_mul, add_zero, sub_zero] at *
+  exact ⟨by linarith, trivial, by convert hd.const_sub (2*Real.pi) using 1; ring,
+    by convert he.neg using 1; ring⟩)
+end
+
+/-! ### A collective coordinate with a finite initial mismatch
+
+Write H = R cos α and G = R sin α with 0 < α < π/2. Then
+R² = H² + G². At separation π/2 the sum of the two responses
+is R sin u, where θ = α + u. The combined storage has a constant
+part H + G − R and an exchangeable part R (1 − cos u).
+-/
+section
+variable (R α : ℝ) (u A B : ℝ → ℝ)
+#guard_msgs (drop info) in
+#check (show
+    (shared (R * Real.cos α) (R * Real.sin α)
+      (fun t => α + u t) (fun t => α + u t - Real.pi/2) A B ↔ Ports R u A B) ∧
+    ∀ t, storage (R * Real.cos α) (α + u t) +
+      storage (R * Real.sin α) (α + u t - Real.pi/2) =
+      R * Real.cos α + R * Real.sin α - R + storage R (u t) from by
+  let f := fun t => R * Real.cos α * Real.sin (α + u t)
+  let g := fun t => R * Real.sin α * Real.sin (α + u t - Real.pi/2)
+  have he (t : ℝ) : f t + g t = R * Real.sin (u t) := by
+    unfold f g
+    rw [Real.sin_sub_pi_div_two, Real.sin_add, Real.cos_add]
+    linear_combination R * Real.sin (u t) * (Real.sin_sq_add_cos_sq α)
+  refine ⟨⟨?_,?_⟩,?_⟩
+  · intro hx t
+    obtain ⟨hs,_,hd,_⟩ := hx t
+    exact ⟨by simpa using hd.sub_const α, hs.trans (he t)⟩
+  · intro hp t
+    obtain ⟨hd,hs⟩ := hp t
+    exact ⟨hs.trans (he t).symm, by simp, by simpa using hd.const_add α,
+      by simpa using (hd.const_add α).sub_const (Real.pi/2)⟩
+  · intro t
+    unfold storage
+    rw [Real.cos_sub_pi_div_two, Real.cos_add, Real.sin_add]
+    linear_combination -R * Real.cos (u t) * (Real.sin_sq_add_cos_sq α))
+end
+
+-- The common mode can start at any v strictly between −π and π.
+-- In particular v = π − α starts the first phase exactly at π.
+-- The same finite channel run backwards supplies a controlled return.
+section
+variable (b v : ℝ) (hb : b ≠ 0) (hl : -Real.pi < v) (hu : v < Real.pi)
+#guard_msgs (drop info) in
+#check (show ∃ u B, Ports (strength b) u 0 B ∧
+    Ports (strength b) (fun t => u (-t)) (fun t => B (-t)) 0 ∧
+    u 0 = v ∧ Tendsto u atTop (𝓝 0) ∧ Continuous B from by
+  let a := Real.tan (v/2)
+  let d := fun t => a * Real.exp (-(b^2/2)*t)
+  let o := fun t => b * d t
+  have h : Channel b d 0 o := solution b a
+  have hp : Ports (strength b) (phase d) 0 (port b d o) := by
+    intro t
+    have hd := (h t).1
+    simp only [Pi.zero_apply, mul_zero] at hd
+    constructor
+    · convert ((Real.hasDerivAt_arctan (d t)).comp t hd).const_mul 2 using 1
+      · rfl
+      simp only [Pi.zero_apply, port, o]
+      ring
+    · simp only [Pi.zero_apply, port, o, phase, Function.comp_apply,
+        angle, strength, Real.sin_two_mul, Real.sin_arctan, Real.cos_arctan]
+      have hs : Real.sqrt (1 + d t ^ 2) ^ 2 = 1 + d t ^ 2 := Real.sq_sqrt (by positivity)
+      field_simp
+      rw [hs]
+      ring
+  refine ⟨phase d, port b d o, hp, ?_, ?_, ?_, ?_⟩
+  · intro t
+    obtain ⟨hd,hs⟩ := hp (-t)
+    constructor
+    · convert hd.comp t (hasDerivAt_id' t).neg using 1
+      · rfl
+      simp
+    · simpa using hs
+  · have h₀ : d 0 = a := by simp [d]
+    simp only [phase, Function.comp_apply, angle, h₀, a,
+      Real.arctan_tan (show -(Real.pi / 2) < v / 2 by linarith)
+        (show v / 2 < Real.pi / 2 by linarith)]
+    ring
+  · have hd : Tendsto d atTop (𝓝 0) := by
+      simpa [sub_eq_add_neg, ← two_mul] using (aligns h hb (fun _ => 0)).div_const 2
+    have ha : Continuous angle := by unfold angle; fun_prop
+    have hh := (ha.tendsto 0).comp hd
+    rw [show angle 0 = 0 by simp [angle]] at hh
+    exact hh
+  · have hc : Continuous d := continuous_iff_continuousAt.mpr fun t => (h t).1.continuousAt
+    unfold port o
+    fun_prop (disch := (intro t; positivity)))
+end
+
+/-! ### Reading the direction at the first phase
+
+Start at (π,π/2) or (π,−π/2). A detector of the sine of the
+first phase initially sees zero in both cases. With quiet input its
+limiting values have opposite signs. The stored energy available
+to the common channel tends to zero, leaving a positive margin
+R − H against a disturbance in that channel.
+-/
+section
+variable (R α : ℝ) (hR : 0 < R) (ha : 0 < α) (ha' : α < Real.pi/2)
+  (u A B : ℝ → ℝ)
+#guard_msgs (drop info) in
+#check (show u 0 = Real.pi - α → Tendsto u atTop (𝓝 0) →
+    let θ := fun t => α + u t
+    let φ := fun t => θ t - Real.pi/2
+    θ 0 = Real.pi ∧ 2*Real.pi - θ 0 = Real.pi ∧ φ 0 = Real.pi/2 ∧
+    0 < Real.sin α ∧
+    Tendsto (fun t => Real.sin (θ t)) atTop (𝓝 (Real.sin α)) ∧
+    Tendsto (fun t => Real.sin (2*Real.pi - θ t)) atTop (𝓝 (-Real.sin α)) ∧
+    ∀ᶠ t in atTop, storage R (u t) < (R - R * Real.cos α)/2 from by
+  intro hi hlim θ φ
+  have hs : Tendsto (fun t => Real.sin (θ t)) atTop (𝓝 (Real.sin α)) := by
+    have hh : Tendsto θ atTop (𝓝 α) := by simpa [θ] using hlim.const_add α
+    exact (Real.continuous_sin.tendsto α).comp hh
+  refine ⟨by simp [θ,hi], by simp [θ,hi]; ring, by simp [φ,θ,hi]; ring,
+    Real.sin_pos_of_pos_of_lt_pi ha (by linarith), hs, ?_, ?_⟩
+  · simp only [Real.sin_two_pi_sub]
+    exact hs.neg
+  · have he : Continuous (storage R) := by unfold storage; fun_prop
+    apply ((he.tendsto 0).comp hlim).eventually (gt_mem_nhds ?_)
+    have hc := Real.cos_lt_cos_of_nonneg_of_le_pi_div_two (le_refl 0) ha'.le ha
+    rw [Real.cos_zero] at hc
+    simp only [storage, Real.cos_zero]
+    nlinarith)
+
+-- The energy budget here is the sum of remaining collective storage
+-- at s and incident energy until t. With less than R − H, neither
+-- mirrored reading can reach zero. The statement applies at every
+-- later label for which the budget holds.
+#guard_msgs (drop info) in
+#check (show Ports R u A B → Continuous A → Continuous B →
+    ∀ s t : ℝ, s ≤ t →
+    storage R (u s) + (∫ r in s..t, A r ^ 2) < R - R * Real.cos α →
+    0 < Real.sin (α + u t) ∧ Real.sin (2*Real.pi - (α + u t)) < 0 from by
+  intro hp hi ho s t hst hbudget
+  have hd (r : ℝ) : HasDerivAt (fun x => storage R (u x)) (A r ^ 2 - B r ^ 2) r := by
+    obtain ⟨hu,he⟩ := hp r
+    unfold storage
+    convert (hu.cos.const_sub 1).const_mul R using 1
+    linear_combination (A r - B r) * he
+  have he := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hd r)
+    (((hi.pow 2).sub (ho.pow 2)).intervalIntegrable s t)
+  have hin : Continuous (fun r => A r ^ 2) := hi.pow 2
+  have hout' : Continuous (fun r => B r ^ 2) := ho.pow 2
+  rw [intervalIntegral.integral_sub (hin.intervalIntegrable s t)
+    (hout'.intervalIntegrable s t)] at he
+  have hout : 0 ≤ ∫ r in s..t, B r ^ 2 :=
+    intervalIntegral.integral_nonneg hst (fun _ _ => sq_nonneg _)
+  have hc : Real.cos α < Real.cos (u t) := by
+    have hh : storage R (u t) < R - R * Real.cos α := by linarith
+    unfold storage at hh
+    exact (mul_lt_mul_iff_right₀ hR).mp (by linarith)
+  have hca : 0 < Real.cos α := Real.cos_pos_of_mem_Ioo ⟨by linarith, ha'⟩
+  have hsa := Real.sin_pos_of_pos_of_lt_pi ha (by linarith)
+  have hs : -Real.sin α < Real.sin (u t) := by
+    nlinarith [Real.sin_sq_add_cos_sq α, Real.sin_sq_add_cos_sq (u t),
+      mul_pos (sub_pos.mpr hc) (show 0 < Real.cos (u t) + Real.cos α by linarith)]
+  rw [Real.sin_two_pi_sub, Real.sin_add]
+  have hpos := add_pos (mul_pos hsa (sub_pos.mpr hc)) (mul_pos hca (sub_pos.mpr hs))
+  constructor <;> linarith)
+
+-- Equality is attainable with the reverse quiet solution at v = −α.
+-- The combined budget includes the storage at the start of the return.
+-- That contribution tends to zero as the start recedes to −∞.
+#guard_msgs (drop info) in
+#check (show Ports R u A 0 → Continuous A → u 0 = -α →
+    ∀ s : ℝ, storage R (u s) + (∫ r in s..(0:ℝ), A r ^ 2) = R - R * Real.cos α ∧
+      Real.sin (α + u 0) = 0 from by
+  intro hp hi hu s
+  have hd (t : ℝ) : HasDerivAt (fun x => storage R (u x)) (A t ^ 2) t := by
+    obtain ⟨ht,he⟩ := hp t
+    simp only [Pi.zero_apply, sub_zero, add_zero] at ht he
+    unfold storage
+    convert (ht.cos.const_sub 1).const_mul R using 1
+    linear_combination A t * he
+  have hh := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t)
+    ((hi.pow 2).intervalIntegrable s 0)
+  rw [hu, storage, storage, Real.cos_neg] at hh
+  exact ⟨by unfold storage; linarith, by simp [hu]⟩)
+end
+
+/-! This protects a local readout against disturbances at the common
+port. The initial separation carries the sign already. A second
+independent input could change that separation. Neither a permanent
+loss of the outgoing wave nor a thermodynamic registration follows
+from the junction equations. -/
+
+/-! ### What if the separation can move?
+
+Use the sum of the two responses as before, and couple their
+difference to a second exterior with amplitude gain k. A and C
+arrive, B and D leave. Here k is a wave coupling, independent of
+the earlier quartet coefficient. The same k in the angular rates
+and in the second wave makes the power balance exact. This choice
+of interaction lets us vary the number of independent responses
+the exterior can carry without changing either storage law.
+-/
+
+section
+variable (H G k : ℝ) (θ φ A B C D : ℝ → ℝ)
+
+#guard_msgs (drop info) in
+#check (show exterior H G k θ φ A B C D →
+    exterior H G k (fun t => θ (-t)) (fun t => φ (-t))
+      (fun t => B (-t)) (fun t => A (-t)) (fun t => D (-t)) (fun t => C (-t)) ∧
+    ∀ t, HasDerivAt (fun s => storage H (θ s) + storage G (φ s))
+      (A t ^ 2 + C t ^ 2 - (B t ^ 2 + D t ^ 2)) t from by
+  intro hx
+  constructor
+  · intro t
+    obtain ⟨ha,hc,hd,he⟩ := hx (-t)
+    refine ⟨by linarith, by linarith, ?_, ?_⟩
+    · convert hd.comp t (hasDerivAt_id' t).neg using 1
+      · rfl
+      ring
+    · convert he.comp t (hasDerivAt_id' t).neg using 1
+      · rfl
+      ring
+  · intro t
+    obtain ⟨ha,hc,hd,he⟩ := hx t
+    unfold storage
+    convert ((hd.cos.const_sub 1).const_mul H).add ((he.cos.const_sub 1).const_mul G) using 1
+    linear_combination (A t - B t)*ha + (C t - D t)*hc)
+
+-- First bound how fast the separation can drift. The sum response
+-- cancels from its derivative. Next complete the square in the
+-- second response. Whenever |H sin θ| ≥ m, at least 4 k² m²/(1+k²)
+-- of power escapes under quiet inputs.
+#guard_msgs (drop info) in
+#check (show exterior H G k θ φ 0 B 0 D → 0 < H → 0 < G →
+    ∀ s t : ℝ, s ≤ t →
+    (θ s - φ s = Real.pi/2 →
+      G - (storage H (θ s) + storage G (φ s)) ≤
+        G * (Real.sin (θ t) + 2*k^2*(H+G)*(t-s))) ∧
+    (k ≠ 0 → ∀ m : ℝ, 0 < m →
+      (∀ r ∈ Set.Icc s t, m ≤ |H * Real.sin (θ r)|) →
+      t - s ≤ (1+k^2) * (storage H (θ s) + storage G (φ s)) / (4*k^2*m^2)) from by
+  intro hx hH hG s t hst
+  let E := fun r => storage H (θ r) + storage G (φ r)
+  have hu (r : ℝ) : HasDerivAt E (-(B r ^ 2 + D r ^ 2)) r := by
+    obtain ⟨ha,hc,hd,he⟩ := hx r
+    simp only [Pi.zero_apply, zero_add, zero_sub] at ha hc hd he
+    unfold E storage
+    convert ((hd.cos.const_sub 1).const_mul H).add ((he.cos.const_sub 1).const_mul G) using 1
+    linear_combination -B r * ha - D r * hc
+  constructor
+  · intro hsep
+    let gap := fun r => θ r - φ r
+    have hg (r : ℝ) : HasDerivAt gap
+        (-(2*k^2)*(H * Real.sin (θ r) - G * Real.sin (φ r))) r := by
+      obtain ⟨_,hc,ha,hb⟩ := hx r
+      simp only [Pi.zero_apply, zero_add] at hc ha hb
+      convert ha.sub hb using 1
+      rw [hc]
+      ring
+    have hbound (r : ℝ) (_ : r ∈ Set.univ) : ‖deriv gap r‖ ≤ 2*k^2*(H+G) := by
+      rw [(hg r).deriv, Real.norm_eq_abs, abs_mul, abs_neg,
+        abs_of_nonneg (by positivity : 0 ≤ 2*k^2)]
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      apply abs_le.mpr
+      constructor <;> nlinarith [Real.neg_one_le_sin (θ r), Real.sin_le_one (θ r),
+        Real.neg_one_le_sin (φ r), Real.sin_le_one (φ r)]
+    have hg' := (convex_univ : Convex ℝ (Set.univ : Set ℝ)).norm_image_sub_le_of_norm_deriv_le
+      (fun r _ => (hg r).differentiableAt) hbound (Set.mem_univ s) (Set.mem_univ t)
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hst)] at hg'
+    have hcos := Real.abs_cos_sub_cos_le (θ t - Real.pi/2) (φ t)
+    rw [Real.cos_sub_pi_div_two, show θ t - Real.pi/2 - φ t = gap t - gap s by
+      unfold gap; linarith] at hcos
+    have hrel := (abs_le.mp (hcos.trans hg')).1
+    have hE : Antitone E := by
+      apply antitone_of_deriv_nonpos (fun r => (hu r).differentiableAt)
+      intro r
+      rw [(hu r).deriv]
+      exact neg_nonpos.mpr (by positivity)
+    have hle := hE hst
+    unfold E at hle
+    have hn : 0 ≤ storage H (θ t) := mul_nonneg hH.le (sub_nonneg.mpr (Real.cos_le_one _))
+    unfold storage at *
+    linarith [mul_le_mul_of_nonneg_left hrel hG.le]
+  intro hk m hm hread
+  let F := fun r => (1+k^2) * E r + 4*k^2*m^2*r
+  have hd (r : ℝ) : HasDerivAt F (4*k^2*m^2 - (1+k^2)*(B r ^ 2 + D r ^ 2)) r := by
+    unfold F
+    convert ((hu r).const_mul (1+k^2)).add ((hasDerivAt_id' r).const_mul (4*k^2*m^2)) using 1
+    ring
+  have hf : Differentiable ℝ F := fun r => (hd r).differentiableAt
+  have hanti : AntitoneOn F (Set.Icc s t) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Icc s t) hf.continuous.continuousOn hf.differentiableOn
+    intro r hr
+    rw [(hd r).deriv]
+    let x := H * Real.sin (θ r)
+    let y := G * Real.sin (φ r)
+    have h₁ : B r = x + y := by simpa [x,y] using (hx r).1
+    have h₂ : D r = k * (x - y) := by simpa [x,y] using (hx r).2.1
+    have hm' : m^2 ≤ x^2 := by
+      simpa only [sq_abs] using pow_le_pow_left₀ hm.le (hread r (interior_subset hr)) 2
+    rw [h₁,h₂]
+    linear_combination 4*k^2*hm' + sq_nonneg ((1-k^2)*x + (1+k^2)*y)
+  have he := hanti (Set.left_mem_Icc.mpr hst) (Set.right_mem_Icc.mpr hst) hst
+  have hn : 0 ≤ E t := add_nonneg
+    (mul_nonneg hH.le (sub_nonneg.mpr (Real.cos_le_one _)))
+    (mul_nonneg hG.le (sub_nonneg.mpr (Real.cos_le_one _)))
+  apply (le_div_iff₀ (by positivity : 0 < 4*k^2*m^2)).mpr
+  change _ ≤ (1+k^2) * E s
+  unfold F at he
+  linarith [mul_nonneg (show 0 ≤ 1+k^2 by positivity) hn])
+end
+
+/-! Any nonzero gain therefore rules out a fixed positive reading
+margin lasting forever under quiet inputs. This duration bound
+does not say that the sign must reverse or that a clock ticks. -/
+
+/-! Take H = 3 and G = 4 at the resting configuration of the shared
+channel. Then R = 5, the energy is 2 and H sin θ is 12/5. For a
+signal threshold of 6/5, the first inequality above guarantees the
+signal through 1/(140 k²) for k ≠ 0. The second excludes an unbroken
+signal beyond 25(1+k²)/(72 k²). Both bounds grow as the inverse
+square of a small amplitude gain. These are bounds on the evolution
+parameter for any solution, with no registration rule imposed. -/
+section
+variable (k Δ z : ℝ)
+#guard_msgs (drop info) in
+#check (show
+    (let α := Real.arctan (4/3)
+     storage 3 α + storage 4 (α - Real.pi/2) = 2 ∧ 3 * Real.sin α = 12/5) ∧
+    (4 - 2 ≤ 4 * (z + 2*k^2*(3+4)*Δ) → 140*k^2*Δ ≤ 1 → 6/5 ≤ 3*z) ∧
+    (Δ ≤ (1+k^2)*2/(4*k^2*(6/5)^2) → Δ ≤ 25*(1+k^2)/(72*k^2)) from by
+  refine ⟨?_, by intros; linarith, ?_⟩
+  · have hs : Real.sqrt (1 + (4/3:ℝ)^2) = 5/3 :=
+      (Real.sqrt_eq_iff_eq_sq (by norm_num) (by norm_num)).mpr (by norm_num)
+    simp only [storage, Real.cos_sub_pi_div_two, Real.cos_arctan, Real.sin_arctan, hs]
+    norm_num
+  · intro h
+    convert h using 1
+    ring)
+end
 
 end
 end PhaseExchange
