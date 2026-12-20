@@ -568,13 +568,17 @@ theorem level_ray (b r : ℝ) : level (ray b r) = min r 1 * b := by
 def fires (a ε : ℝ) (y : ℕ → ℝ) (t : ℕ) :=
   3 * ε < 2 * (y t - a) - (y (t+1) - a)
 
+/-- Pair index t consumes t + 2 samples, starting at sample zero. -/
+def Deadline (r : ℝ) (t : ℕ) : Prop :=
+  1 ≤ 2 ^ (t+1) * r ∧ ∀ n < t, 2 ^ n * r < 7/8
+
 /-- The first certified pair is finite. Every certified pair ends on the
 plateau, even with arbitrary error strictly below ε at each sample. -/
 theorem plateau {a ε b r : ℝ} (he : 0 < ε) (hb : 8 * ε ≤ b) (hr : 0 < r)
     {y : ℕ → ℝ}
     (noise : ∀ t, |y t - (a + min (2 ^ t * r) 1 * b)| < ε) :
     ∃ t, fires a ε y t ∧ (∀ s < t, ¬ fires a ε y s) ∧
-      1 ≤ 2 ^ (t+1) * r ∧ |y (t+1) - (a + b)| < ε := by
+      Deadline r t ∧ |y (t+1) - (a + b)| < ε := by
   classical
   have stop : ∃ t, fires a ε y t := by
     obtain ⟨t, ht⟩ := pow_unbounded_of_one_lt (1/r) (by norm_num : (1:ℝ) < 2)
@@ -598,7 +602,16 @@ theorem plateau {a ε b r : ℝ} (he : 0 < ε) (hb : 8 * ε ≤ b) (hr : 0 < r)
     unfold fires at hit
     linarith [(abs_lt.mp l).2, (abs_lt.mp u).1]
   rw [min_eq_right sat, one_mul] at u
-  exact ⟨sat,u⟩
+  refine ⟨⟨sat, ?_⟩,u⟩
+  intro n hn
+  by_contra! h
+  apply Nat.find_min stop hn
+  have lo := (abs_lt.mp (noise n)).1
+  have hi := (abs_lt.mp (noise (n+1))).2
+  rw [min_eq_right (by rw [pow_succ]; linarith : 1 ≤ 2 ^ (n+1) * r), one_mul] at hi
+  have hmin : (7:ℝ)/8 ≤ min (2 ^ n * r) 1 := le_min h (by norm_num)
+  unfold fires
+  nlinarith [mul_le_mul_of_nonneg_right hmin (by linarith : 0 ≤ b)]
 
 def fan {I : Type} (b : I → ℝ) := ⋃ i, ray (b i) '' Set.Icc (0 : ℝ) 1
 
@@ -626,7 +639,7 @@ theorem adaptive_supply (P : SpinePremises) :
         ∀ y : ℕ → ℝ, (∀ t, |y t - ‖(recorded P).1.eval
           (v (dilation^[t] (ray (b w) r)))‖| < ε) →
         ∃ t, fires a ε y t ∧ (∀ s < t, ¬ fires a ε y s) ∧
-          1 ≤ 2 ^ (t+1) * r ∧
+          Deadline r t ∧
           (repack P).marginalStep (readout (y (t+1)), (0 : Word P)) = (w,w) := by
   obtain ⟨ho, hn, agree⟩ := (recorded P).2.2
   obtain ⟨a,L,_,hl,prep,cont,good⟩ :=
@@ -785,6 +798,7 @@ theorem depth_separation (P : SpinePremises) :
           (v (dilation^[t] (initialRay (P := P) b i)))) < ε) →
         ∃ t, fires a ε (fun s => ‖y s‖) t ∧
           (∀ s < t, ¬ fires a ε (fun j => ‖y j‖) s) ∧
+          Deadline i.2 t ∧
           (repack P).marginalStep (readout ‖y (t+1)‖, (0 : Word P)) = (i.1,i.1)) ∧
       ∀ (n : ℕ) (δ : ℝ), 0 < δ →
         ¬ ∃ decode : (Fin n → resolvedVelocities (cutoff P)) → Word P,
@@ -795,9 +809,9 @@ theorem depth_separation (P : SpinePremises) :
   refine ⟨a,ε,b,v,readout,he,cv,?_,fun n _ hd => fixed_fails P b cv n hd⟩
   filter_upwards [radius_ae P] with i hi
   intro y noise
-  obtain ⟨t,hit,first,_,copied⟩ := (ok i.1 i.2 hi.1).2 (fun s => ‖y s‖)
+  obtain ⟨t,hit,first,time,copied⟩ := (ok i.1 i.2 hi.1).2 (fun s => ‖y s‖)
     (fun s => (abs_norm_sub_norm_le _ _).trans_lt (by rw [← dist_eq_norm]; exact noise s))
-  exact ⟨t,hit,first,copied⟩
+  exact ⟨t,hit,first,time,copied⟩
 
 #print axioms rectangle
 #print axioms source_probability
@@ -806,6 +820,147 @@ theorem depth_separation (P : SpinePremises) :
 #print axioms fan_full
 #print axioms fixed_fails
 #print axioms depth_separation
+theorem radius_mass (P : SpinePremises) {x : ℝ} (hx : x ≤ 1) :
+    source P (Set.univ ×ˢ Set.Ioo 0 x) = ENNReal.ofReal x := by
+  have sub : Set.Ioo 0 x ⊆ Set.Ioc (0 : ℝ) 1 := fun _ h => ⟨h.1,h.2.le.trans hx⟩
+  rw [rectangle, Measure.restrict_apply measurableSet_Ioo, Set.inter_eq_self_of_subset_left sub,
+    Real.volume_Ioo, sub_zero, Measure.count_univ, ENat.card_eq_coe_fintype_card, ← mul_assoc]
+  have cancel := ENNReal.inv_mul_cancel
+    (by exact_mod_cast Fintype.card_ne_zero : (Fintype.card (Word P) : ℝ≥0∞) ≠ 0)
+    (ENNReal.natCast_ne_top _)
+  simpa using congrArg (fun q : ℝ≥0∞ => q * ENNReal.ofReal x) cancel
+
+theorem deadline_tail (P : SpinePremises) {T : Word P × ℝ → ℕ}
+    (time : ∀ᵐ i ∂source P, Deadline i.2 (T i)) (n : ℕ) :
+    ENNReal.ofReal (1/2 * (1/2)^n) ≤ source P {i | n < T i} ∧
+    source P {i | n < T i} ≤ ENNReal.ofReal (7/8 * (1/2)^n) := by
+  have h : (1/2 : ℝ)^n ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  rw [← radius_mass P (show (1:ℝ)/2 * (1/2)^n ≤ 1 by linarith),
+      ← radius_mass P (show (7:ℝ)/8 * (1/2)^n ≤ 1 by linarith)]
+  constructor
+  · apply measure_mono_ae
+    filter_upwards [time] with i hi
+    intro mem
+    have r := mem.2.2
+    rw [one_div_pow, ← div_eq_mul_one_div, lt_div_iff₀ (by positivity)] at r
+    change n < T i
+    by_contra! late
+    have pow := pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (Nat.succ_le_succ late)
+    have g := hi.1.trans (mul_le_mul_of_nonneg_right pow mem.2.1.le)
+    rw [pow_succ] at g
+    linarith
+  · apply measure_mono_ae
+    filter_upwards [time, radius_ae P] with i hi hr
+    intro late
+    refine ⟨Set.mem_univ _, hr.1, ?_⟩
+    rw [one_div_pow, ← div_eq_mul_one_div, lt_div_iff₀ (by positivity)]
+    rw [mul_comm]
+    exact hi.2 n late
+
+theorem sample_mean (P : SpinePremises) {T : Word P × ℝ → ℕ} (hm : Measurable T) :
+    (∫⁻ i, ((T i + 2 : ℕ) : ℝ≥0∞) ∂source P) =
+      (∑' n : ℕ, source P {i | n < T i}) + 2 := by
+  let f (n : ℕ) := {i | n < T i}.indicator (1 : Word P × ℝ → ℝ≥0∞)
+  have sets (n : ℕ) : MeasurableSet {i | n < T i} :=
+    measurableSet_lt measurable_const hm
+  have count (i) : (T i : ℝ≥0∞) = ∑' n, f n i := by
+    rw [tsum_eq_sum (s := Finset.range (T i)) (fun n hn => by
+      exact Set.indicator_of_notMem (show i ∉ {i | n < T i} from
+        fun h => hn (Finset.mem_range.mpr h)) _)]
+    calc
+      _ = ∑ _n ∈ Finset.range (T i), (1 : ℝ≥0∞) := by simp
+      _ = _ := Finset.sum_congr rfl fun n hn =>
+        (Set.indicator_of_mem (show i ∈ {i | n < T i} from Finset.mem_range.mp hn) (1 : Word P × ℝ → ℝ≥0∞)).symm
+  simp only [Nat.cast_add, Nat.cast_ofNat, count]
+  rw [lintegral_add_right _ measurable_const, lintegral_tsum (f := f)
+    (fun n => (measurable_const.indicator (sets n)).aemeasurable)]
+  have integral (n) : (∫⁻ i, f n i ∂source P) = source P {i | n < T i} := lintegral_indicator_one (sets n)
+  simp [integral]
+
+theorem geometric_mass {c : ℝ} (hc : 0 ≤ c) :
+    (∑' n : ℕ, ENNReal.ofReal (c * (1/2)^n)) = ENNReal.ofReal (2*c) := by
+  have h := summable_geometric_of_lt_one (by norm_num : (0:ℝ) ≤ 1/2)
+    (by norm_num : (1:ℝ)/2 < 1)
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => mul_nonneg hc (by positivity)) (h.mul_left c),
+    tsum_mul_left, tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
+  congr 1
+  ring
+
+/-- Uniform in the word count, for any measurable first firing index
+satisfying the bounds proved in depth_separation. The first pair costs two
+samples and each additional pair reuses its predecessor's last sample. -/
+theorem expected_samples (P : SpinePremises) {T : Word P × ℝ → ℕ} (hm : Measurable T)
+    (time : ∀ᵐ i ∂source P, Deadline i.2 (T i)) :
+    (∫⁻ i, ((T i + 2 : ℕ) : ℝ≥0∞) ∂source P) ∈
+      Set.Icc (ENNReal.ofReal 3) (ENNReal.ofReal (15/4)) := by
+  rw [sample_mean P hm]
+  have low := tsum_le_tsum (fun n => (deadline_tail P time n).1)
+  have high := tsum_le_tsum (fun n => (deadline_tail P time n).2)
+  rw [geometric_mass (by norm_num)] at low high
+  constructor
+  · refine le_trans ?_ (add_le_add_left low 2)
+    norm_num
+  · refine le_trans (add_le_add_left high 2) ?_
+    rw [show (15:ℝ)/4 = 2 * (7/8) + 2 by norm_num, ENNReal.ofReal_add (by norm_num) (by norm_num)]
+    norm_num
+
+/-- For any admissible observation stream with measurable sample norms, the
+actual first trigger is measurable up to a null set. Assign zero on the
+exceptional streams that never trigger. No noise independence is needed. -/
+theorem adaptive_mean (P : SpinePremises) :
+    ∃ (a ε : ℝ) (b : Word P → ℝ) (v : ℝ × ℝ → resolvedVelocities (cutoff P))
+      (readout : ℝ → Word P), 0 < ε ∧ Continuous v ∧
+      ∀ y : Word P × ℝ → ℕ → resolvedVelocities (cutoff P),
+        (∀ t, Measurable fun i => ‖y i t‖) →
+        (∀ᵐ i ∂source P, ∀ t, dist (y i t) ((recorded P).1.eval
+          (v (dilation^[t] (initialRay (P := P) b i)))) < ε) →
+        ∃ T : Word P × ℝ → ℕ, Measurable T ∧
+          (∀ᵐ i ∂source P, fires a ε (fun s => ‖y i s‖) (T i) ∧
+            (∀ s < T i, ¬ fires a ε (fun j => ‖y i j‖) s) ∧
+            Deadline i.2 (T i) ∧
+            (repack P).marginalStep (readout ‖y i (T i + 1)‖, (0 : Word P)) = (i.1,i.1)) ∧
+          (∫⁻ i, ((T i + 2 : ℕ) : ℝ≥0∞) ∂source P) ∈
+            Set.Icc (ENNReal.ofReal 3) (ENNReal.ofReal (15/4)) := by
+  classical
+  obtain ⟨a,ε,b,v,readout,he,cv,works,_⟩ := depth_separation P
+  refine ⟨a,ε,b,v,readout,he,cv,?_⟩
+  intro y hm noise
+  let hit (i : Word P × ℝ) := fires a ε (fun s => ‖y i s‖)
+  have measurableHit (n) : MeasurableSet {i | hit i n} :=
+    measurableSet_lt measurable_const
+      ((measurable_const.mul ((hm n).sub measurable_const)).sub ((hm (n+1)).sub measurable_const))
+  let p (i : Word P × ℝ) (n : ℕ) := hit i n ∨ ¬ ∃ k, hit i k
+  have total (i) : ∃ n, p i n := by
+    by_cases h : ∃ k, hit i k
+    · exact ⟨h.choose, Or.inl h.choose_spec⟩
+    · exact ⟨0, Or.inr h⟩
+  let T (i) := Nat.find (total i)
+  have mt : Measurable T := by
+    apply measurable_find total
+    intro k
+    rw [show {x | p x k} = {i | hit i k} ∪ (⋃ n, {i | hit i n})ᶜ by ext; simp [p]]
+    exact (measurableHit k).union (MeasurableSet.iUnion measurableHit).compl
+  have result : ∀ᵐ i ∂source P, hit i (T i) ∧ (∀ s < T i, ¬ hit i s) ∧
+      Deadline i.2 (T i) ∧
+      (repack P).marginalStep (readout ‖y i (T i + 1)‖, (0 : Word P)) = (i.1,i.1) := by
+    filter_upwards [works,noise] with i ok hi
+    obtain ⟨t,h,first,rest⟩ := ok (y i) hi
+    have eq : T i = t := by
+      refine le_antisymm (Nat.find_min' (total i) (Or.inl h)) (le_of_not_gt ?_)
+      intro lt
+      rcases Nat.find_spec (total i) with yes | no
+      · exact first _ lt yes
+      · exact no ⟨t,h⟩
+    rw [eq]
+    exact ⟨h,first,rest⟩
+  exact ⟨T,mt,result,expected_samples P mt (result.mono fun _ h => h.2.2.1)⟩
+
+#print axioms radius_mass
+#print axioms deadline_tail
+#print axioms sample_mean
+#print axioms geometric_mass
+#print axioms expected_samples
+#print axioms adaptive_mean
 
 end
 end SpineFlowSignal
