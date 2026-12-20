@@ -753,6 +753,145 @@ theorem threshold_route (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Mat
 #print axioms trajectory
 #print axioms threshold_route
 
+section Restoration
+
+def blank (m : ℕ) [NeZero m] : State m := (0,false,fun _ => false)
+
+/-- Loading the first bit into the blank cell is an involution when
+the source word remains available. -/
+def loadBit : Equiv.Perm (Fin (2 ^ m) × State m) where
+  toFun z := (z.1,z.2.1,z.2.2.1 ^^ e z.1 0,z.2.2.2)
+  invFun z := (z.1,z.2.1,z.2.2.1 ^^ e z.1 0,z.2.2.2)
+  left_inv z := by simp
+  right_inv z := by simp
+
+theorem prepare (x : Fin (2 ^ m)) :
+    loadBit e (x,blank m) = (x,start (e x)) := by simp [loadBit,blank,start]
+
+theorem complete_route (x : Fin (2 ^ m)) :
+    (update e)^[m] (loadBit e (x,blank m)) = (x,routed e x m) := by
+  rw [prepare]
+  simpa [shear] using trajectory e x m
+
+variable {C : Type} (read : Fin (2 ^ m) → C)
+
+/-- A retained reading controls a permutation of the whole buffer.
+The address, cell and all history slots must return to their blank state. -/
+def Reusable : Prop :=
+  ∃ undo : C → Equiv.Perm (State m), ∀ x, undo (read x) (routed e x m) = blank m
+
+theorem reuse_iff : Reusable e read ↔ Function.Injective read := by
+  constructor
+  · rintro ⟨undo,ok⟩ x y eq
+    have left := ok x
+    rw [eq] at left
+    have same := (undo (read y)).injective (left.trans (ok y).symm)
+    exact (recover e x).2.symm.trans ((congrArg (fun s : State m => e.symm s.2.2) same).trans
+      (recover e y).2)
+  · intro inj
+    classical
+    refine ⟨fun c => Equiv.swap (routed e (Function.invFun read c) m) (blank m),fun x => ?_⟩
+    dsimp only
+    rw [Function.leftInverse_invFun inj x,Equiv.swap_apply_left]
+
+variable [Fintype C] [DecidableEq C]
+
+def loadedLaw := pushDist (fun x => (read x,routed e x m)) ProbDist.uniform
+
+def restoredLaw := (pushDist read ProbDist.uniform).prod (ProbDist.pointMass (blank m))
+
+theorem loaded_entropy : shannonEntropy (loadedLaw e read) = m * Real.log 2 := by
+  have inj : Function.Injective (fun x => (read x,routed e x m)) := by
+    intro x y h
+    have same : routed e x m = routed e y m := congrArg Prod.snd h
+    exact (recover e x).2.symm.trans ((congrArg (fun s : State m => e.symm s.2.2) same).trans
+      (recover e y).2)
+  rw [loadedLaw,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,shannonEntropy_uniform_fin,
+    Nat.cast_pow,Nat.cast_ofNat,Real.log_pow]
+
+def CanRestore (bath : ThermalBath) (Q : ℝ) :=
+  ∃ proc : ThermodynamicProcess (Ω := C × State m) bath,
+    proc.initial = loadedLaw e read ∧ proc.final = restoredLaw read ∧ proc.heat ≤ Q
+
+theorem restore_iff (bath : ThermalBath) (Q : ℝ) :
+    CanRestore e read bath Q ↔
+      bath.kT * (m * Real.log 2 - shannonEntropy (pushDist read ProbDist.uniform)) ≤ Q := by
+  rw [← loaded_entropy e read,← show shannonEntropy (restoredLaw read) =
+      shannonEntropy (pushDist read ProbDist.uniform) by rw [restoredLaw,shannonEntropy_prod,shannonEntropy_pointMass,add_zero]]
+  constructor
+  · rintro ⟨proc,h,k,paid⟩
+    rw [← h,← k]
+    exact (heat_ge_of_second_law proc).trans paid
+  · intro h
+    exact ⟨⟨_,_,_,second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩,rfl,rfl,h⟩
+
+
+theorem free_iff (bath : ThermalBath) :
+    CanRestore e read bath 0 ↔ Reusable e read := by
+  have H : shannonEntropy (ProbDist.uniform : ProbDist (Fin (2 ^ m))) = m * Real.log 2 := by
+    rw [shannonEntropy_uniform_fin,Nat.cast_pow,Nat.cast_ofNat,Real.log_pow]
+  rw [restore_iff,reuse_iff,← H,← le_div_iff₀' bath.kT_pos,zero_div,sub_nonpos]
+  constructor
+  · intro h
+    have eq := le_antisymm (shannonEntropy_push_le read ProbDist.uniform) h
+    have inj := (shannonEntropy_push_eq_iff_injOn _ _).mp eq
+    have pos (x : Fin (2^m)) : 0 < ProbDist.uniform.prob x := by
+      simp only [ProbDist.uniform,Fintype.card_fin]
+      positivity
+    exact fun x y hxy => inj (pos x) (pos y) hxy
+  · intro inj
+    exact ((shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn).ge
+
+theorem isolated (bath : ThermalBath) (Q : ℝ) :
+    CanRestore e (fun _ => ()) bath Q ↔ bath.kT * (m * Real.log 2) ≤ Q := by
+  rw [restore_iff]
+  have eq : pushDist (fun _ : Fin (2 ^ m) => ()) ProbDist.uniform = ProbDist.pointMass () := by
+    ext x
+    simp [pushDist_prob,ProbDist.pointMass,ProbDist.sum_eq_one]
+  rw [eq,shannonEntropy_pointMass,sub_zero]
+
+theorem preparation_heat (bath : ThermalBath) :
+    let before := (ProbDist.uniform : ProbDist (Fin (2 ^ m))).prod (ProbDist.pointMass (blank m))
+    ∃ proc : ThermodynamicProcess (Ω := Fin (2 ^ m) × State m) bath,
+      proc.initial = before ∧ proc.final = before.mapEquiv (loadBit e) ∧ proc.heat = 0 := by
+  intro before
+  refine ⟨⟨before,before.mapEquiv (loadBit e),0,second_law_of_heat_ge_entropy_drop _ _ ?_⟩,rfl,rfl,rfl⟩
+  rw [shannonEntropy_mapEquiv,sub_self,mul_zero]
+
+/-- Conditional on charging the registrar and the buffer restoration as
+two separate processes. The routing permutation alone does not impose
+this additive accounting. -/
+theorem separate_charge (bath : ThermalBath) (Q : ℝ) :
+    CanRestore e read bath (Q - bath.kT * (m * Real.log 2)) ↔
+      bath.kT * (2 * (m * Real.log 2) - shannonEntropy (pushDist read ProbDist.uniform)) ≤ Q := by
+  rw [restore_iff,le_sub_iff_add_le]
+  ring_nf
+
+/-- After paying the full registrar heat, the minimum horizon leaves
+room for a separate cleanup exactly when the output is recoverable. -/
+theorem threshold_cleanup (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ)
+    (bits : Fin (2 ^ leastChannels 3 mK) ≃ (Fin (leastChannels 3 mK) → Bool))
+    (seen : Fin (2 ^ leastChannels 3 mK) → C) :
+    let P := atMinimum ω U
+    CanRestore bits seen P.horMeasurer.bath
+      (P.horMeasurer.deltaQ P.horNull - P.stepRun.totalHeat) ↔ Function.Injective seen := by
+  intro P
+  have paid : P.stepRun.totalHeat = P.horMeasurer.deltaQ P.horNull := exact_cost
+  rw [paid,sub_self,free_iff,reuse_iff]
+
+#print axioms prepare
+#print axioms complete_route
+#print axioms reuse_iff
+#print axioms loaded_entropy
+#print axioms restore_iff
+#print axioms free_iff
+#print axioms isolated
+#print axioms preparation_heat
+#print axioms separate_charge
+#print axioms threshold_cleanup
+
+end Restoration
+
 end Route
 
 end SpineCutBudget.SharedHorizon.Density.Single
