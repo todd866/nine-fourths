@@ -4312,6 +4312,257 @@ theorem geometric_limit {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
 
 end Three
 
+
+namespace Partial
+
+omit [Nonempty β]
+
+def firstTwo : (n : ℕ) → (Fin (n+2) → β) → (Fin 2 → β)
+  | 0, s => s
+  | n+1, s => firstTwo n (Fin.init s)
+
+theorem marginal (G : QuantumHistory (β × β) β) (n : ℕ) :
+    pushDist (firstTwo n) (G.seqDist (n+2)) = G.seqDist 2 := by
+  induction n with
+  | zero => exact pushDist_id' _
+  | succ n ih =>
+    rw [show (firstTwo (β := β) (n+1)) = firstTwo n ∘ Fin.init from rfl,
+      ← pushDist_pushDist,G.seqDist_init,ih]
+
+variable (herm : H.IsHermitian) (t : ℝ) {A D : ℂ}
+
+def amp (n : ℕ) (s : Fin n → β) :=
+  (experiment ν herm t).seqOp n s *ᵥ sqrtAmp (ν.prod ν)
+
+theorem step (flow : unitaryExp herm t =
+    A • (1 : Matrix (β × β) (β × β) ℂ) + D • flipOp β)
+    (n : ℕ) (s : Fin (n+1) → β) (i : β × β) :
+    amp ν herm t (n+1) s i = if i.2 = s (Fin.last n) then
+      A * amp ν herm t n (Fin.init s) i + D * amp ν herm t n (Fin.init s) i.swap else 0 := by
+  unfold amp
+  rw [QuantumHistory.seqOp,show (experiment ν herm t).U n = unitaryExp herm t from rfl,flow,
+    ← Matrix.mulVec_mulVec,← Matrix.mulVec_mulVec,Matrix.add_mulVec,
+    Matrix.smul_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec]
+  simp [-Matrix.mulVec_mulVec,blockProj,Matrix.mulVec_diagonal,flip_vec,ite_mul,
+    show (experiment ν herm t).blk n = Prod.snd from rfl]
+
+def localized (v : β × β → ℂ) (i : β × β) :=
+  i.1 ≠ i.2 ∧ ∀ j, j ≠ i → v j = 0
+
+theorem single_mass {n : ℕ} {s : Fin n → β} {i : β × β}
+    (loc : localized (amp ν herm t n s) i) :
+    ((experiment ν herm t).seqDist n).prob s = ‖amp ν herm t n s i‖ ^ 2 := by
+  rw [sequence_mass,Finset.sum_eq_single i]
+  · rfl
+  · intro j _ h
+    change ‖amp ν herm t n s j‖ ^ 2 = 0
+    simp [loc.2 j h]
+  · simp
+
+omit [Fintype β] in
+theorem advance {v w : β × β → ℂ} {i : β × β} (c : β) (loc : localized v i)
+    (eq : ∀ j, w j = if j.2 = c then A * v j + D * v j.swap else 0) :
+    ∃ j, localized w j ∧ ‖w j‖ ^ 2 ≤ max (‖A‖ ^ 2) (‖D‖ ^ 2) * ‖v i‖ ^ 2 := by
+  have ne := loc.1
+  have off := loc.2
+  have zero : v i.swap = 0 := off _ (fun h => ne (congrArg Prod.snd h))
+  by_cases h : i.2 = c
+  · refine ⟨i,⟨ne,fun j hj => ?_⟩,?_⟩
+    · rw [eq,off j hj]
+      split
+      · rw [off j.swap (by grind [Prod.swap])]
+        ring
+      · rfl
+    · rw [eq,ite_eq_left h,zero,mul_zero,add_zero,norm_mul,mul_pow]
+      exact mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _)
+  · refine ⟨i.swap,⟨ne.symm,fun j hj => ?_⟩,?_⟩
+    · rw [eq,off j.swap (by grind [Prod.swap])]
+      split
+      · rw [off j (by grind)]
+        ring
+      · rfl
+    · rw [eq,zero,Prod.swap_swap]
+      split
+      · rw [mul_zero,zero_add,norm_mul,mul_pow]
+        exact mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _)
+      · simp only [norm_zero,zero_pow (by decide : 2 ≠ 0)]
+        positivity
+
+#print axioms marginal
+#print axioms step
+#print axioms single_mass
+#print axioms advance
+
+
+variable (flow : unitaryExp herm t =
+    A • (1 : Matrix (β × β) (β × β) ℂ) + D • flipOp β)
+
+include flow
+
+theorem change_pair {a b : β} (ne : a ≠ b) :
+    localized (amp ν herm t 2 ![a,b]) (a,b) ∧
+    ((experiment ν herm t).seqDist 2).prob ![a,b] =
+      ‖D‖ ^ 2 * (‖A+D‖ ^ 2 * (ν.prob b * ν.prob a)) := by
+  have one (i : β × β) : amp ν herm t 1 (Fin.init ![a,b]) i =
+      if i.2 = a then (A+D) * sqrtAmp (ν.prod ν) i else 0 := by
+    rw [step ν herm t flow]
+    have sym : sqrtAmp (ν.prod ν) i.swap = sqrtAmp (ν.prod ν) i := by
+      simp [sqrtAmp,ProbDist.prod,mul_comm]
+    simp only [amp,QuantumHistory.seqOp,Matrix.one_mulVec,sym,add_mul]
+    rfl
+  have loc : localized (amp ν herm t 2 ![a,b]) (a,b) := by
+    refine ⟨ne,?_⟩
+    rintro ⟨i,j⟩ h
+    rw [step ν herm t flow,one,one,show (![a,b] : Fin 2 → β) (Fin.last 1) = b from rfl]
+    simp only [Prod.swap_prod_mk]
+    grind
+  refine ⟨loc,?_⟩
+  rw [single_mass ν herm t loc,step ν herm t flow,one,one,
+    show (![a,b] : Fin 2 → β) (Fin.last 1) = b from rfl]
+  simp [ne.symm,mul_pow,amp_sq]
+
+theorem decay {s : Fin 2 → β} {i : β × β} (loc : localized (amp ν herm t 2 s) i)
+    (n : ℕ) (u : Fin (n+2) → β) (h : firstTwo n u = s) :
+    ∃ j, localized (amp ν herm t (n+2) u) j ∧
+      ‖amp ν herm t (n+2) u j‖ ^ 2 ≤ (max (‖A‖ ^ 2) (‖D‖ ^ 2)) ^ n := by
+  induction n with
+  | zero =>
+    change u = s at h
+    subst u
+    refine ⟨i,loc,?_⟩
+    rw [← single_mass ν herm t loc,pow_zero]
+    exact ProbDist.prob_le_one _ _
+  | succ n ih =>
+    obtain ⟨j,hj,bound⟩ := ih (Fin.init u) h
+    obtain ⟨k,hk,le⟩ := advance (u (Fin.last (n+2))) hj (step ν herm t flow (n+2) u)
+    exact ⟨k,hk,le.trans (by rw [pow_succ' _ n]; exact mul_le_mul_of_nonneg_left bound ((sq_nonneg _).trans (le_max_left _ _)))⟩
+
+#print axioms change_pair
+#print axioms decay
+
+
+omit flow in
+theorem entropy_bound (G : QuantumHistory (β × β) β) (s : Fin 2 → β)
+    (n : ℕ) {r : ℝ}
+    (small : ∀ u, firstTwo n u = s → (G.seqDist (n+2)).prob u ≤ r ^ n) :
+    (n : ℝ) * ((G.seqDist 2).prob s * (-Real.log r)) ≤ shannonEntropy (G.seqDist (n+2)) := by
+  rw [show (n : ℝ) * ((G.seqDist 2).prob s * (-Real.log r)) =
+      (G.seqDist 2).prob s * (-Real.log (r ^ n)) by rw [Real.log_pow]; ring,
+    ← marginal G n,pushDist_prob,Finset.sum_mul,Finset.sum_filter,shannonEntropy]
+  apply Finset.sum_le_sum
+  intro u _
+  let P := G.seqDist (n+2)
+  have nn := P.nonneg u
+  split
+  next h =>
+    rcases nn.eq_or_lt with zero|lt
+    · change P.prob u * _ ≤ Real.negMulLog (P.prob u)
+      simp [← zero,Real.negMulLog]
+    · have le := Real.log_le_log lt (small u h)
+      unfold Real.negMulLog
+      linarith [mul_le_mul_of_nonneg_left le nn]
+  next => exact Real.negMulLog_nonneg nn (P.prob_le_one u)
+
+theorem growth {a b : β} (ne : a ≠ b) (ha : 0 < ν.prob a) (hb : 0 < ν.prob b)
+    (mix : D ≠ 0) (unit : ‖A+D‖ = 1) (lt : max (‖A‖ ^ 2) (‖D‖ ^ 2) < 1) :
+    Tendsto (fun n => shannonEntropy ((experiment ν herm t).seqDist n)) atTop atTop := by
+  let G := experiment ν herm t
+  obtain ⟨loc,eq⟩ := change_pair ν herm t flow ne
+  have pos : 0 < (G.seqDist 2).prob ![a,b] := by
+    unfold G
+    rw [eq,unit]
+    positivity
+  have pr : 0 < max (‖A‖ ^ 2) (‖D‖ ^ 2) :=
+    lt_of_lt_of_le (by positivity : 0 < ‖D‖ ^ 2) (le_max_right _ _)
+  rw [← tendsto_add_atTop_iff_nat 2]
+  refine tendsto_atTop_mono (fun n => entropy_bound G ![a,b] n (r := max (‖A‖ ^ 2) (‖D‖ ^ 2)) ?_)
+    (tendsto_natCast_atTop_atTop.atTop_mul_const (mul_pos pos (neg_pos.mpr (Real.log_neg pr lt))))
+  intro u h
+  obtain ⟨j,hj,bound⟩ := decay ν herm t flow loc n u h
+  exact (single_mass ν herm t hj).le.trans bound
+
+#print axioms entropy_bound
+#print axioms growth
+
+
+omit flow
+
+theorem weights (x y : ℂ) (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) :
+    ‖(x+y)/2‖ ^ 2 + ‖(x-y)/2‖ ^ 2 = 1 := by
+  simp only [Complex.sq_norm,Complex.normSq_div,Complex.normSq_add,Complex.normSq_sub]
+  rw [← Complex.sq_norm,← Complex.sq_norm,hx,hy]
+  norm_num
+  ring
+
+variable {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    {a b : β} (ne : a ≠ b) (ha : 0 < ν.prob a) (hb : 0 < ν.prob b)
+    (mix : unitaryExp herm t (a,b) (b,a) ≠ 0)
+
+include form ne ha hb mix
+
+theorem partial_growth (stay : unitaryExp herm t (a,b) (a,b) ≠ 0) :
+    Tendsto (fun n => shannonEntropy ((experiment ν herm t).seqDist n)) atTop atTop := by
+  rw [split_flow herm form] at mix stay
+  simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,Matrix.one_apply,flipOp,
+    Matrix.of_apply,Prod.swap_prod_mk,Prod.mk.injEq,ne,ne.symm,ite_false,
+    mul_zero,zero_add,add_zero,ite_true,mul_one,and_self] at mix stay
+  apply growth ν herm t (split_flow herm form t) ne ha hb mix
+  · rw [show ∀ x y : ℂ, (x+y)/2 + (x-y)/2 = x by intros; ring,phase_unit]
+  · have eq := weights _ _ (phase_unit (α+g) t) (phase_unit (α-g) t)
+    exact max_lt (by linarith [sq_pos_of_pos (norm_pos_iff.mpr mix)])
+      (by linarith [sq_pos_of_pos (norm_pos_iff.mpr stay)])
+
+theorem heat_growth (stay : unitaryExp herm t (a,b) (a,b) ≠ 0)
+    (R : QuantumCutRecord B (β × β) β M) (same : R.hist = experiment ν herm t) :
+    Tendsto (fun n => R.toHistory.heat 0 n / B.kT) atTop atTop := by
+  refine tendsto_atTop_mono (fun n => ?_)
+    (tendsto_atTop_add_const_right _ (-Real.log (Fintype.card M : ℝ))
+      (partial_growth ν herm t form ne ha hb mix stay))
+  have lower := required (experiment ν herm t) B R same (Nat.zero_le n)
+  rw [information,budget,QuantumHistory.seqDist_eq_sum _ 0,Finset.range_zero,
+    Finset.sum_empty,sub_zero] at lower
+  linarith [shannonEntropy_le_log_card (R.toHistory.record n),
+    shannonEntropy_nonneg (R.toHistory.record 0)]
+
+#print axioms weights
+#print axioms partial_growth
+#print axioms heat_growth
+
+
+/-- Bounded cumulative heat and nonzero exchange force a resonance.
+This selects a phase class, leaving the coupling and sampling interval linked. -/
+theorem resonance_of_bounded_heat
+    (R : QuantumCutRecord B (β × β) β M) (same : R.hist = experiment ν herm t)
+    (bound : ∃ C : ℝ, ∀ n : ℕ, R.toHistory.heat 0 n / B.kT ≤ C) :
+    ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi := by
+  apply (transfer_iff herm form ne t).mp
+  by_contra stay
+  obtain ⟨C,hC⟩ := bound
+  obtain ⟨n,hn⟩ := ((heat_growth (B := B) ν herm t form ne ha hb mix stay R same).eventually
+    (eventually_gt_atTop C)).exists
+  exact (hC n).not_gt hn
+
+/-- This conclusion uses the specified conformal response to outcome entropy. -/
+theorem geometric_limit (stay : unitaryExp herm t (a,b) (a,b) ≠ 0)
+    {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    let G := experiment ν herm t
+    (∃ L, Tendsto (affineClock (outcomeProfile G)) atTop (𝓝 L)) ∧
+      Tendsto (fun s => ricciSquare (outcomeProfile G) (ray k s)) atTop atTop := by
+  intro G
+  apply forced_endpoint _ hk unit _ _ (partial_growth ν herm t form ne ha hb mix stay)
+  · intro s
+    exact convergence _ (by decide) _ hk
+  · intro n
+    have eq := outcomeProfile_area G hk unit (Nat.zero_le n)
+    rw [information,G.seqDist_eq_sum 0,Finset.range_zero,Finset.sum_empty,sub_zero] at eq
+    linarith
+
+#print axioms resonance_of_bounded_heat
+#print axioms geometric_limit
+
+end Partial
+
 end Exchange
 
 end Hidden
