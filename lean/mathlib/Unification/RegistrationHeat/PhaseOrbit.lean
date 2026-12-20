@@ -9532,6 +9532,222 @@ theorem curvature_ratio {k : Vec 4} (unit : k 0 = 1) :
 
 end Pointer.Mixed
 
+
+namespace Pointer.Mixed
+
+open Filter Topology FiniteBath FoldThermo
+
+/-- Only the outgoing pointer marginal is reused. Each input bit is fresh
+and uniform. The gain is evaluated immediately after that contact. -/
+def reuseCell (ν : ProbDist Cell) := sndDist (law ν)
+
+def leftOver (ν : ProbDist Cell) := Real.log 3 - shannonEntropy ν
+
+def gainAt (ν : ProbDist Cell) (n : ℕ) :=
+  mutualInfo (law (reuseCell^[n] ν))
+
+theorem balance (ν : ProbDist Cell) :
+    leftOver ν = mutualInfo (law ν) + leftOver (reuseCell ν) := by
+  rw [gain_eq,reuseCell,leftOver,leftOver]
+  ring
+
+theorem finite_balance (ν : ProbDist Cell) (n : ℕ) :
+    ∑ i ∈ Finset.range n, gainAt ν i = shannonEntropy (reuseCell^[n] ν) - shannonEntropy ν := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ,ih,gainAt,gain_eq,Function.iterate_succ_apply']
+    unfold reuseCell
+    ring
+
+theorem complement (ν : ProbDist Cell) (a : Cell) :
+    (reuseCell ν).prob a = (1 - ν.prob (a.map Bool.not)) / 2 := by
+  rw [reuseCell,output]
+  have e := ν.sum_eq_one
+  rw [Fintype.sum_option,Fintype.sum_bool] at e
+  cases a with
+  | none => simp [gate]; linarith
+  | some b => cases b <;> simp [gate,Equiv.swap_apply_def] <;> linarith
+
+theorem deviation (ν : ProbDist Cell) (a : Cell) (n : ℕ) :
+    |(reuseCell^[n] ν).prob a - 1/3| ≤ (1/2 : ℝ)^n := by
+  induction n generalizing a with
+  | zero =>
+    simp only [Function.iterate_zero_apply,pow_zero]
+    rw [abs_le]
+    constructor <;> linarith [ν.nonneg a,ν.prob_le_one a]
+  | succ n ih =>
+    have e := abs_le.mp (ih (a.map Bool.not))
+    rw [Function.iterate_succ_apply',complement,pow_succ,abs_le]
+    constructor <;> linarith [e.1,e.2]
+
+theorem uniform_limit (ν : ProbDist Cell) (a : Cell) :
+    Tendsto (fun n => (reuseCell^[n] ν).prob a) atTop (𝓝 (1/3)) := by
+  apply tendsto_iff_dist_tendsto_zero.mpr
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num))
+    (fun n => dist_nonneg) ?_
+  intro n
+  simpa only [Real.dist_eq] using deviation ν a n
+
+theorem entropy_limit (ν : ProbDist Cell) :
+    Tendsto (fun n => shannonEntropy (reuseCell^[n] ν)) atTop (𝓝 (Real.log 3)) := by
+  have e : Real.log 3 = shannonEntropy (ProbDist.uniform (Ω := Cell)) := by
+    rw [shannonEntropy_uniform]
+    norm_num [Cell]
+  rw [e]
+  unfold shannonEntropy
+  apply tendsto_finsetSum
+  intro i _
+  have h : Tendsto (fun n => (reuseCell^[n] ν).prob i) atTop
+      (𝓝 ((ProbDist.uniform (Ω := Cell)).prob i)) := by
+    simpa [ProbDist.uniform,Cell] using uniform_limit ν i
+  exact Real.continuous_negMulLog.continuousAt.tendsto.comp h
+
+theorem exhausted (ν : ProbDist Cell) : HasSum (gainAt ν) (leftOver ν) := by
+  rw [hasSum_iff_tendsto_nat_of_nonneg (show ∀ i, 0 ≤ gainAt ν i from fun i => mutualInfo_nonneg _)]
+  simp only [finite_balance]
+  exact (entropy_limit ν).sub_const _
+
+#print axioms balance
+#print axioms finite_balance
+#print axioms complement
+#print axioms deviation
+#print axioms uniform_limit
+#print axioms entropy_limit
+#print axioms exhausted
+
+def cellOrder (r : ℝ) := info gapEnergy (gibbs gapEnergy r)
+
+theorem cell_total (r : ℝ) : leftOver (supply r) = cellOrder r := by
+  simpa [leftOver,Cell,cellOrder,supply] using Reuse.thermal_info gapEnergy r
+
+theorem lifetime (r : ℝ) :
+    HasSum (gainAt (supply r)) (cellOrder r) := by
+  rw [← cell_total]
+  exact exhausted _
+
+theorem remainder (r : ℝ) :
+    HasSum (gainAt (reuseCell (supply r))) (cellOrder r - mutualInfo (law (supply r))) := by
+  rw [← cell_total,balance,add_sub_cancel_left]
+  exact exhausted _
+
+theorem quadratic_cell {r : ℝ} (hr : 0 ≤ r) :
+    ∃ d ∈ Set.Icc 0 r, cellOrder r = varE gapEnergy d / 2 * r^2 := by
+  have zero : cellOrder 0 = 0 := sub_self _
+  rcases hr.eq_or_lt with h|h
+  · subst r
+    exact ⟨0,⟨le_rfl,le_rfl⟩,by simp [zero]⟩
+  have der (x : ℝ) : HasDerivAt cellOrder (x * varE gapEnergy x) x :=
+    (hasDerivAt_info_locked gapEnergy x).2
+  have dc : Continuous cellOrder := continuous_iff_continuousAt.mpr fun x => (der x).continuousAt
+  have ds (x : ℝ) : HasDerivAt (fun z : ℝ => z^2) (2*x) x := by
+    simpa using! (hasDerivAt_id' x).pow 2
+  obtain ⟨c,hc,e⟩ := exists_ratio_hasDerivAt_eq_ratio_slope cellOrder
+    (fun z => z * varE gapEnergy z) h dc.continuousOn (fun x _ => der x)
+    (fun z => z^2) (fun z => 2*z) (by fun_prop) (fun x _ => ds x)
+  refine ⟨c,⟨hc.1.le,hc.2.le⟩,?_⟩
+  rw [zero,sub_zero,zero_pow (by decide : (2:ℕ) ≠ 0),sub_zero] at e
+  apply mul_left_cancel₀ hc.1.ne'
+  linear_combination -e / 2
+
+variable (temp : ℕ → ℝ) (nn : ∀ i, 0 ≤ temp i) (small : Tendsto temp atTop (𝓝 0))
+  (large : ¬ Summable (fun i => (temp i)^2))
+
+theorem ledger (i : ℕ) :
+    recorded temp i + leftOver (reuseCell (supply (temp i))) + Current.source gapEnergy temp i =
+      temp i * locked gapEnergy (gibbs gapEnergy (temp i)) := by
+  rw [recorded,← balance,cell_total,cellOrder,info_eq_locked,Current.source_eq]
+  ring
+
+include nn small large in
+theorem lifetime_ratio :
+    Tendsto (fun n => (∑ i ∈ Finset.range n, leftOver (supply (temp i))) /
+      (∑ i ∈ Finset.range n, Current.source gapEnergy temp i)) atTop (𝓝 1) := by
+  choose x hx ex using fun i => quadratic_cell (nn i)
+  have tx : Tendsto x atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds small
+      (fun i => (hx i).1) (fun i => (hx i).2)
+  have h := ((Current.variance_cont gapEnergy).continuousAt.tendsto.comp tx).div_const 2
+  rw [cell_variance,show (2:ℝ)/9/2 = 1/9 by norm_num] at h
+  obtain ⟨_,b,_,hb,_,eb⟩ := coefficients temp nn small
+  have e := (normalized_limit temp large h).div (normalized_limit temp large hb) (by norm_num)
+  rw [div_self (by norm_num : (1:ℝ)/9 ≠ 0)] at e
+  have grows := (not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (fun i => sq_nonneg (temp i))).mp large
+  apply e.congr'
+  filter_upwards [grows.eventually (eventually_gt_atTop 0)] with n hn
+  simp only [cell_total,ex,eb]
+  exact div_div_div_cancel_right₀ hn.ne' _ _
+
+include nn small large in
+theorem remainder_ratio :
+    Tendsto (fun n => (∑ i ∈ Finset.range n, leftOver (reuseCell (supply (temp i)))) /
+      (∑ i ∈ Finset.range n, Current.source gapEnergy temp i)) atTop (𝓝 (1/4)) := by
+  have e := (lifetime_ratio temp nn small large).sub (total_ratio temp nn small large)
+  rw [show (1:ℝ)-3/4 = 1/4 by norm_num] at e
+  apply e.congr
+  intro n
+  simp only [← sub_div,← Finset.sum_sub_distrib,recorded]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [balance,add_sub_cancel_left]
+
+#print axioms cell_total
+#print axioms lifetime
+#print axioms remainder
+#print axioms quadratic_cell
+#print axioms ledger
+#print axioms lifetime_ratio
+#print axioms remainder_ratio
+
+def spent (depth : ℕ → ℕ) (i : ℕ) :=
+  ∑ j ∈ Finset.range (depth i), gainAt (supply (temp i)) j
+
+theorem finite_depth :
+    ∃ depth : ℕ → ℕ, (∀ i, 0 < depth i) ∧
+      Summable (fun i => leftOver (supply (temp i)) - spent temp depth i) := by
+  have pick (i : ℕ) : ∃ n : ℕ, 0 < n ∧
+      |leftOver (supply (temp i)) - ∑ j ∈ Finset.range n, gainAt (supply (temp i)) j| ≤
+        (1/2 : ℝ)^i := by
+    have e := (exhausted (supply (temp i))).tendsto_sum_nat
+    obtain ⟨n,hn,h⟩ := ((eventually_gt_atTop (0 : ℕ)).and
+      ((Metric.tendsto_nhds.mp e) ((1/2 : ℝ)^i) (by positivity))).exists
+    rw [Real.dist_eq,abs_sub_comm] at h
+    exact ⟨n,hn,h.le⟩
+  choose d hd he using pick
+  refine ⟨d,hd,?_⟩
+  apply Summable.of_norm_bounded
+    (summable_geometric_of_lt_one (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num))
+  intro i
+  rw [Real.norm_eq_abs]
+  exact he i
+
+include nn small large in
+theorem finite_ratio :
+    ∃ depth : ℕ → ℕ, (∀ i, 0 < depth i) ∧
+      Tendsto (fun n => (∑ i ∈ Finset.range n, spent temp depth i) /
+        (∑ i ∈ Finset.range n, Current.source gapEnergy temp i)) atTop (𝓝 1) := by
+  obtain ⟨d,hd,h⟩ := finite_depth temp
+  refine ⟨d,hd,?_⟩
+  obtain ⟨_,b,_,hb,_,eb⟩ := coefficients temp nn small
+  have growth : Tendsto (fun n => ∑ i ∈ Finset.range n, Current.source gapEnergy temp i)
+      atTop atTop := by
+    simp only [eb]
+    exact weighted_growth temp large hb (by norm_num)
+  have e := (lifetime_ratio temp nn small large).sub
+    (h.hasSum.tendsto_sum_nat.div_atTop growth)
+  rw [sub_zero] at e
+  apply e.congr
+  intro n
+  simp only [Finset.sum_sub_distrib,← sub_div,sub_sub_cancel]
+
+#print axioms finite_depth
+#print axioms finite_ratio
+
+end Pointer.Mixed
+
 end PhaseFlow
 
 end Exchange
