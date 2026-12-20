@@ -53,7 +53,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Shared ray | [HorizonTest.incompatible](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6017) | The controller transition excludes both the single-ledger field and its tight orbit entropy law. | Only the future Ricci contraction on one null ray is shared. The orbit equivalence uses tightness and reversibility. |
 | Shared ray | [HorizonTest.signed_iff](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6064) | The field equation is equivalent to an area law for the difference between two orbit entropy contributions. | Separate tight reversible streams at a common local temperature, with net flux identified as their difference. |
 | Shared ray | [HorizonTest.required_inflow](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6078) | At half contrast, inward entropy must exceed outward entropy by 23/16 times the thermal response. | The signed exchange hypothesis, calibration and field equation. |
-| Shared ray | [HorizonTest.reversal](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6097) | Inward entropy dominates at half contrast and outward entropy dominates sufficiently late. | The same streams and null direction throughout. Existence of such streams remains open. |
+| Shared ray | [HorizonTest.reversal](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6097) | Inward entropy dominates at half contrast and outward entropy dominates sufficiently late. | The same streams and null direction throughout. A local construction appears below. |
+| Paired probes | [QuadratureStreams.append_heat](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6210) | Each append operation exports zero heat while memory grows. | The cut heat differs from the horizon energy flux. Clearing storage is a separate process. |
+| Paired probes | [QuadratureStreams.area_law](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6240) | The two orbit entropy contributions differ by the conformal entropy–area target. | Calibrated collective coupling and initial rest. Each local witness is constructed separately. |
+| Paired probes | [QuadratureStreams.measured](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6266) | Both orbit entropy values are weak response limits on one array. | Temporal coupling rows and phase-dependent probe amplitudes. |
+| Paired probes | [QuadratureStreams.field_iff](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6325) | The field equation is equivalent to the net measured energy flux test. | A supplied spacetime horizon field with matching Ricci tensor and temperature. |
+| Paired probes | [QuadratureStreams.observed_stress](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6387) | The energy response difference equals the null flux of the fluid plus the controller correction. | A specified pressure law and calibrated gain. |
+| Paired probes | [QuadratureStreams.crossing](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6401) | At half contrast the outward and inward responses are S/4 and 27S/16. | S is the positive unsplit entropy response. The individual values depend on the chosen split. |
+| Paired probes | [QuadratureStreams.late_outward](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6412) | Outward entropy eventually dominates on every nonzero null test. | Positive rate and active array. No global field equation is used. |
 
 ## How the proofs connect
 
@@ -61,7 +68,15 @@ In the first export, the proof of `einstein_iff_orbit` uses `tight_bits`, which 
 
 The first export showed two separate results. The new joint theorem `HorizonTest.incompatible` depends on both `PhaseGate.orientation` and `PhaseOrbit.einstein_iff_orbit`. When the two constructions share even one future null direction’s Ricci contraction, the controller requires a negative area change somewhere. The original lost registrars require nonnegative heat. The field equation equates that heat with a positive multiple of the area change, so the two requirements conflict.
 
-A candidate extension assigns independent heat ledgers to outgoing and incoming streams. Their **difference** is the net heat. Under this extra hypothesis, `HorizonTest.reversal` requires a change in which stream dominates. No individual stream needs a negative count. The reversal concerns the net transfer, while the preferred direction of registration stays fixed. The factor 23/16 comes from evaluating this controller’s gain at half contrast. It is model dependent. Constructing both streams from a common dynamics and accounting for their costs remain open.
+A candidate extension assigns independent heat ledgers to outgoing and incoming streams. Their **difference** is the net heat. Under this extra hypothesis, `HorizonTest.reversal` requires a change in which stream dominates. No individual stream needs a negative count. The reversal concerns the net transfer, while the preferred direction of registration stays fixed. The factor 23/16 comes from evaluating this controller’s gain at half contrast. It is model dependent. The local witnesses below realize that reversal.
+
+## What the two probes measure
+
+For the common quadrature contrast m, choose the outward weight m⁴ + (1−m)²(1−m²) and the inward weight (1+m)²(1−m²). Both are positive at finite chart times. Subtracting them gives the controller gain m⁴ − 4m(1−m²). This split is a choice. The gain alone leaves the common background undetermined.
+
+The probes scale the same array input by the square roots of these weights. Their weak entropy and energy responses match the orbit entropy and horizon flux of two explicit local append witnesses. Each witness gets a dust density chosen from its weighted response. The net energy signal agrees with the corrected fluid stress on null tests. The memory register grows in this construction, so zero heat for the append step does not price cyclic operation.
+
+These results construct local witnesses at each point. What remains open is a single microscopic evolution that produces the two histories, funds or clears their registers, and supplies the global horizon geometry. The database distinguishes the conditional global theorem `field_iff` from the local measurement identity `observed_stress`.
 
 ## Rebuild and search
 
@@ -78,6 +93,8 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route QuadratureStreams.observed_stress Driven.field
+python3 tools/registration_map.py --route QuadratureStreams.area_law PhaseOrbit.witness
 python3 tools/registration_map.py --route HorizonTest.incompatible PhaseGate.orientation
 python3 tools/registration_map.py --route HorizonTest.incompatible PhaseOrbit.einstein_iff_orbit
 ```

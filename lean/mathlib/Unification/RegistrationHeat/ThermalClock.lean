@@ -6145,5 +6145,305 @@ theorem reversal (ev : Coupled D r g θ f y)
 
 end HorizonTest
 
+namespace QuadratureStreams
+
+open HorizonPencil PhaseOrbit PhaseGate HorizonTest Matrix Filter Topology
+
+/-- Two positive response weights. Their difference realizes the signed
+gain, while their common background is a modelling choice. -/
+def weight (outward : Bool) (m : ℝ) :=
+  if outward then m^4 + (1-m)^2 * (1-m^2) else (1+m)^2 * (1-m^2)
+
+theorem difference (m : ℝ) :
+    weight true m - weight false m = PhaseGate.gain m := by
+  simp [weight,PhaseGate.gain]
+  ring
+
+theorem positive (b : Bool) (r t : ℝ) : 0 < weight b (memory r t) := by
+  have p := sub_pos.mpr (Real.tanh_sq_lt_one (2*r*t))
+  have a := sub_pos.mpr (Real.tanh_lt_one (2*r*t))
+  have c : 0 < 1 + Real.tanh (2*r*t) := by linarith [Real.neg_one_lt_tanh (2*r*t)]
+  cases b <;> simp only [weight,memory,Bool.false_eq_true,↓reduceIte] <;> positivity
+
+def streamOf (W : WitnessData) : HorizonTest.Stream Unit where
+  geom := W.horizon 4
+  ledger := W.lost 4
+  sectionData := W.crossSection 4
+  cut := W.cut
+  quantum := W.quantumStretch
+  reversible := W.lost_reversible
+  tight _ hk := (PhaseOrbit.witness W hk).2.1
+
+variable {n : ℕ} (D : ArrayData 4 n) (r : ℝ) (f : Profile)
+  {η c : ℝ} (he : 0 < η) (hc : 0 < c) (active : 0 < strength D)
+
+/-- Each local append witness uses the same mode temperature and density
+of bits per area. Only its dust density varies between the two streams. -/
+def data (b : Bool) (x : Vec 4) : WitnessData where
+  ρ := D.temperature * (signal D f x * weight b (memory r (x 0))) / (D.κ*c)
+  σ := η / Real.log 2
+  ħ := D.ħ
+  κ := D.κ
+  c := c
+  A₀ := 0
+  ρ_pos := by
+    have := Collective.temperature_pos D
+    have := positive b r (x 0)
+    have := D.kp
+    have := active
+    have := hc
+    unfold signal
+    positivity
+  σ_pos := div_pos he (Real.log_pos one_lt_two)
+  ħ_pos := D.hp
+  κ_pos := D.kp
+  c_pos := hc
+  A₀_nonneg := le_rfl
+
+def channel (b : Bool) (x : Vec 4) := streamOf (data D r f he hc active b x)
+
+variable (x : Vec 4) {k : Vec 4}
+
+theorem temperature (b : Bool) :
+    (channel D r f he hc active b x).geom.TU = D.temperature := rfl
+
+theorem append_heat (b : Bool) (hk : IsNull k) :
+    (channel D r f he hc active b x).cut.heat k = 0 :=
+  (PhaseOrbit.witness (data D r f he hc active b x) hk).1
+
+theorem response (b : Bool) (hk : IsNull k) :
+    produced (channel D r f he hc active b x).quantum k =
+      weight b (memory r (x 0)) * (signal D f x * k 0 ^ 2) := by
+  let W := data D r f he hc active b x
+  have e := HorizonTest.flux (streamOf W) hk
+  change (W.horizon 4).deltaQ k = D.temperature * _ at e
+  rw [(W.horizon 4).heat_flux k hk] at e
+  change D.κ * c * (k ⬝ᵥ (dustT W.ρ *ᵥ k)) = _ at e
+  rw [dust_quad] at e
+  have t := Collective.temperature_pos D
+  have p := D.kp
+  apply mul_left_cancel₀ t.ne'
+  change D.temperature * produced (streamOf W).quantum k = _
+  rw [← e]
+  simp only [W,data]
+  field_simp
+
+theorem net (hk : IsNull k) :
+    produced (channel D r f he hc active true x).quantum k -
+    produced (channel D r f he hc active false x).quantum k =
+    PhaseGate.gain (memory r (x 0)) * (signal D f x * k 0^2) := by
+  rw [response D r f he hc active x true hk,response D r f he hc active x false hk,
+    ← sub_mul,difference]
+
+variable {g : ℝ} {y : Fin n → ℝ → ℝ} {θ : ℝ → ℝ}
+
+theorem area_law (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D) (cal : r = rate D η c)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (hk : IsNull k) :
+    produced (channel D r f he hc active true x).quantum k -
+    produced (channel D r f he hc active false x).quantum k =
+    η * area c f x k := by
+  have sqr := square D he hc
+  rw [← cal] at sqr
+  rw [net D r f he hc active x hk,PhaseGate.unique D r g θ f ev freq init rest,
+    focus c _ x k hk,curvature,signal,← sqr]
+  ring
+
+theorem heat_law (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D) (cal : r = rate D η c)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (hk : IsNull k) :
+    (channel D r f he hc active true x).geom.deltaQ k -
+    (channel D r f he hc active false x).geom.deltaQ k =
+    D.temperature * (η * area c f x k) := by
+  rw [HorizonTest.flux _ hk,HorizonTest.flux _ hk,temperature,temperature,← mul_sub,
+    area_law D r f he hc active x ev freq cal init rest hk]
+
+/-- Both target entropies are small-pulse limits on the same thermal
+array. The two probe amplitudes use only the current phase and drive. -/
+def test (θ : ℝ → ℝ) (b : Bool) (k : Vec 4) :=
+  Real.sqrt (weight b (contrastAt θ (x 0))) • probe f x k
+
+theorem measured (clk : Quadrature.Clock θ (2*r)) (h : Temporal D)
+    (b : Bool) (hk : IsNull k) :
+    Tendsto (D.entropySignal (test f x θ b k)) (𝓝[≠] 0)
+      (𝓝 (produced (channel D r f he hc active b x).quantum k)) := by
+  have a := D.entropy_limit (test f x θ b k)
+  rw [test,readout r θ clk,mulVec_smul,dotProduct_smul,smul_dotProduct,
+    smul_eq_mul,smul_eq_mul,Conformal.response D h] at a
+  rw [response D r f he hc active x b hk,test,readout r θ clk]
+  convert a using 2
+  rw [← mul_assoc (Real.sqrt _),Real.mul_self_sqrt (positive b r _).le]
+
+include he hc active in
+theorem signed_limit (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D) (cal : r = rate D η c)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (h : Temporal D) (hk : IsNull k) :
+    Tendsto (fun u => D.entropySignal (test f x θ true k) u -
+      D.entropySignal (test f x θ false k) u) (𝓝[≠] 0) (𝓝 (η * area c f x k)) := by
+  rw [← area_law D r f he hc active x ev freq cal init rest hk]
+  exact (measured D r f he hc active x ev.1 h true hk).sub
+    (measured D r f he hc active x ev.1 h false hk)
+
+theorem measured_flux (clk : Quadrature.Clock θ (2*r)) (h : Temporal D)
+    (b : Bool) (hk : IsNull k) :
+    Tendsto (D.energySignal (test f x θ b k)) (𝓝[≠] 0)
+      (𝓝 ((channel D r f he hc active b x).geom.deltaQ k)) := by
+  have a := D.energy_limit (test f x θ b k)
+  have e := tendsto_nhds_unique (D.entropy_limit (test f x θ b k))
+    (measured D r f he hc active x clk h b hk)
+  rw [D.first_law,e] at a
+  rw [HorizonTest.flux _ hk,temperature]
+  exact a
+
+variable (F : SpacetimeHorizonField (Vec 4) 4)
+
+/-- The empirical flux identification can be tested using differences
+of energy signals, without a prior assumption about the net entropy. -/
+def ReadsFlux (θ : ℝ → ℝ) :=
+  ∀ x k, IsNull k →
+    Tendsto (fun u => D.energySignal (test f x θ true k) u -
+      D.energySignal (test f x θ false k) u) (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))
+
+theorem exchange_iff (clk : Quadrature.Clock θ (2*r)) (h : Temporal D)
+    (temp : ∀ x, (F.horizon x).TU = D.temperature) :
+    Exchange F (channel D r f he hc active true) (channel D r f he hc active false) ↔
+      ReadsFlux D f F θ := by
+  have law (x k : Vec 4) (hk : IsNull k) :=
+    (measured_flux D r f he hc active x clk h true hk).sub
+      (measured_flux D r f he hc active x clk h false hk)
+  constructor
+  · intro ex z v hv
+    rw [ex.net z v hv]
+    exact law z v hv
+  · intro reading
+    exact ⟨fun z => (temp z).symm,fun z => (temp z).symm,
+      fun z v hv => tendsto_nhds_unique (reading z v hv) (law z v hv)⟩
+
+include he active in
+/-- The area side is supplied by the controller and the conformal
+curvature. The remaining test on the field is a measured energy flux. -/
+theorem field_iff (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D) (cal : r = rate D η F.c)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (h : Temporal D)
+    (temp : ∀ z, (F.horizon z).TU = D.temperature)
+    (ricci : ∀ z, F.R z = Rhat f z) :
+    HorizonTest.Field F η ↔ ReadsFlux D f F θ := by
+  have pos := F.c_pos
+  have eq (z v : Vec 4) (hv : IsNull v) :
+      (F.horizon z).deltaA v = area F.c f z v := by
+    rw [(F.horizon z).raychaudhuri_area v hv,F.horizon_c,F.horizon_R,ricci,
+      null_Rhat f z hv,focus F.c f z v hv]
+    norm_num
+  rw [← exchange_iff D r f he pos active F ev.1 h temp]
+  constructor
+  · intro field
+    have e := (clausius_iff_einstein (by decide : 3 ≤ 4) (fieldWithEta F η he)).mpr field
+    refine ⟨fun z => (temp z).symm,fun z => (temp z).symm,?_⟩
+    intro z v hv
+    have a := e z v hv
+    change (F.horizon z).deltaQ v = (F.horizon z).TU * η * (F.horizon z).deltaA v at a
+    rw [a,temp,eq z v hv,heat_law D r f he pos active z ev freq cal init rest hv,mul_assoc]
+  · intro ex
+    apply (signed_iff F _ _ ex he).mpr
+    intro z v hv
+    rw [eq z v hv]
+    exact area_law D r f he pos active z ev freq cal init rest hv
+
+open TwoBranches
+
+/-- A concrete local stress including the controller contribution. -/
+def stressAt (η c g : ℝ) (θ : ℝ → ℝ) (p : ℝ → ℝ) (x : Vec 4) :=
+  fluid f D c p x + (couplingConstant D.ħ η)⁻¹ •
+    Driven.correction D f (PhaseGate.input D g θ f) (rate D η c) x
+
+theorem stress_flux (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D) (cal : r = rate D η c)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0)
+    (p : ℝ → ℝ) (z : ℝ) (pressure : ∀ t, p t = z - fluidEnthalpy f D c t / 2)
+    (hk : IsNull k) :
+    (channel D r f he hc active true x).geom.deltaQ k -
+    (channel D r f he hc active false x).geom.deltaQ k =
+    (D.κ*c) * (k ⬝ᵥ (stressAt D f η c g θ p x *ᵥ k)) := by
+  rw [heat_law D r f he hc active x ev freq cal init rest hk]
+  have hp := D.hp
+  have pos : 0 < couplingConstant D.ħ η := by unfold couplingConstant; positivity
+  have e : einsteinL f (couplingConstant D.ħ η * z) x =
+      couplingConstant D.ħ η • stressAt D f η c g θ p x := by
+    rw [stressAt,smul_add,smul_smul,mul_inv_cancel₀ pos.ne',one_smul]
+    exact Driven.field D f y _ ev.2 (cal ▸ freq) he hc p z pressure x
+  have a : area c f x k = c * (k ⬝ᵥ (einsteinL f (couplingConstant D.ħ η * z) x *ᵥ k)) := by
+    rw [area,ConformallyFlat.deltaA_from_congruence _ _ _ _ hk]
+    change c * (k ⬝ᵥ (Rhat f x *ᵥ k)) = _
+    simp only [einsteinL,add_mulVec,sub_mulVec,smul_mulVec,dotProduct_add,
+      dotProduct_sub,dotProduct_smul,smul_eq_mul]
+    have zero := hk.1
+    unfold minkowskiForm at zero
+    rw [zero]
+    ring
+  rw [a,e,smul_mulVec,dotProduct_smul,smul_eq_mul,ArrayData.temperature,couplingConstant]
+  field_simp
+
+include he hc active in
+theorem observed_stress (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D) (cal : r = rate D η c)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (h : Temporal D)
+    (p : ℝ → ℝ) (z : ℝ) (pressure : ∀ t, p t = z - fluidEnthalpy f D c t / 2)
+    (hk : IsNull k) :
+    Tendsto (fun u => D.energySignal (test f x θ true k) u -
+      D.energySignal (test f x θ false k) u) (𝓝[≠] 0)
+      (𝓝 ((D.κ*c) * (k ⬝ᵥ (stressAt D f η c g θ p x *ᵥ k)))) := by
+  rw [← stress_flux D r f he hc active x ev freq cal init rest p z pressure hk]
+  exact (measured_flux D r f he hc active x ev.1 h true hk).sub
+    (measured_flux D r f he hc active x ev.1 h false hk)
+
+/-- Both quantum streams have positive entropy at half contrast.
+The inward excess follows without assuming a field or net flux. -/
+theorem crossing (hr : 0 < r) (hx : x 0 = sampleTime r) (hk : IsNull k) :
+    let S := signal D f x * k 0 ^ 2
+    0 < S ∧
+    produced (channel D r f he hc active true x).quantum k = S/4 ∧
+    produced (channel D r f he hc active false x).quantum k = 27*S/16 := by
+  intro S
+  have pos := sq_pos_of_ne_zero (HorizonPencil.null_time_ne_zero hk)
+  refine ⟨by unfold S signal; positivity,?_,?_⟩ <;>
+    rw [response D r f he hc active x _ hk,hx,(half hr).2] <;>
+    simp [weight,S] <;> ring
+
+theorem late_outward (hr : 0 < r) (hk : IsNull k) :
+    ∃ T : ℝ, sampleTime r < T ∧ ∀ z : Vec 4, T ≤ z 0 →
+      produced (channel D r f he hc active false z).quantum k <
+      produced (channel D r f he hc active true z).quantum k := by
+  have m := saturates r hr
+  have lim : Tendsto (fun t => PhaseGate.gain (memory r t)) atTop (𝓝 1) := by
+    simpa [PhaseGate.gain] using! (m.pow 4).sub ((m.const_mul 4).mul ((m.pow 2).const_sub 1))
+  obtain ⟨T,ht⟩ := eventually_atTop.1 ((eventually_gt_atTop (sampleTime r)).and
+    (lim.eventually (lt_mem_nhds one_pos)))
+  refine ⟨T,(ht T le_rfl).1,?_⟩
+  intro z hz
+  apply sub_pos.mp
+  rw [net D r f he hc active z hk]
+  have pos := sq_pos_of_ne_zero (HorizonPencil.null_time_ne_zero hk)
+  exact mul_pos (ht _ hz).2 (by unfold signal; positivity)
+
+#print axioms QuadratureStreams.difference
+#print axioms QuadratureStreams.positive
+#print axioms QuadratureStreams.temperature
+#print axioms QuadratureStreams.append_heat
+#print axioms QuadratureStreams.response
+#print axioms QuadratureStreams.net
+#print axioms QuadratureStreams.area_law
+#print axioms QuadratureStreams.heat_law
+#print axioms QuadratureStreams.measured
+#print axioms QuadratureStreams.signed_limit
+#print axioms QuadratureStreams.measured_flux
+#print axioms QuadratureStreams.exchange_iff
+#print axioms QuadratureStreams.field_iff
+#print axioms QuadratureStreams.stress_flux
+#print axioms QuadratureStreams.observed_stress
+#print axioms QuadratureStreams.crossing
+#print axioms QuadratureStreams.late_outward
+
+end QuadratureStreams
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
