@@ -1994,14 +1994,17 @@ private def Recovers (V : C → Equiv.Perm (B × D × E × S)) : Prop :=
   ∀ c b, 0 < p.prob (c,b) → ∀ z,
     ∃ w, V c (U c (b,fresh,z,ready)) = (blank,fresh,w,ready)
 
-omit [Fintype D] [DecidableEq S] [DecidableEq B] [DecidableEq D] [DecidableEq E] in
-private theorem recovery_iff (ok : Implements p energy store ready blank fresh U) :
+-- A single inhabited finite energy level suffices, even if other levels are infinite.
+omit [Fintype E] [Nonempty E] [Fintype D] [DecidableEq S] [DecidableEq B] [DecidableEq D] [DecidableEq E] in
+private theorem level_recovery (base : E)
+    (small : Finite {z // energy z = energy base})
+    (ok : Implements p energy store ready blank fresh U) :
     (∃ V, Recovers p energy store ready blank fresh U V) ↔ residual p = 0 := by
   classical
   rw [residual, sub_eq_zero, ← first, eq_comm (a := shannonEntropy p),
     shannonEntropy_push_eq_iff_injOn]
   constructor
-  · rintro ⟨V, _, done⟩ ⟨c,b⟩ hb ⟨d,a⟩ ha (h : c = d)
+  · rintro ⟨V, lawV, done⟩ ⟨c,b⟩ hb ⟨d,a⟩ ha (h : c = d)
     subst d
     let W := (U c).trans (V c)
     let out (x : B) (z : E) := (W (x,fresh,z,ready)).2.2.1
@@ -2016,10 +2019,20 @@ private theorem recovery_iff (ok : Implements p energy store ready blank fresh U
       have same : W (b,fresh,z,ready) = W (b,fresh,w,ready) := by
         rw [form b hb z, form b hb w, eq]
       exact congrArg (fun t => t.2.2.1) (W.injective same)
-    let z := Classical.arbitrary E
-    obtain ⟨w, hw⟩ := Finite.surjective_of_injective inj (out a z)
-    have same : W (b,fresh,w,ready) = W (a,fresh,z,ready) := by
-      rw [form b hb w, form a ha z, hw]
+    have keep (x) (hx : 0 < p.prob (c,x)) (z) : energy (out x z) = energy z := by
+      have law := (lawV c (U c (x,fresh,z,ready))).trans (ok.1 c (x,fresh,z,ready))
+      change energy (W (x,fresh,z,ready)).2.2.1 + store (W (x,fresh,z,ready)).2.2.2 =
+        energy z + store ready at law
+      rw [form x hx z] at law
+      exact add_right_cancel law
+    let level := {z // energy z = energy base}
+    let step : level → level := fun z => ⟨out b z, (keep b hb z).trans z.property⟩
+    have one : Function.Injective step := fun _ _ eq =>
+      Subtype.ext (inj (congrArg Subtype.val eq))
+    obtain ⟨w, hw⟩ := Finite.surjective_of_injective one ⟨out a base, keep a ha base⟩
+    have eq : out b w = out a base := congrArg Subtype.val hw
+    have same : W (b,fresh,w,ready) = W (a,fresh,base,ready) := by
+      rw [form b hb w, form a ha base, eq]
     exact Prod.ext rfl (congrArg Prod.fst (W.injective same))
   · intro inj
     have pick (c : C) : ∃ b, ∀ x, 0 < p.prob (c,x) → b = x := by
@@ -2039,8 +2052,42 @@ private theorem recovery_iff (ok : Implements p energy store ready blank fresh U
     · intro c b hb z
       exact ⟨z, by simp [V, hg c b hb]⟩
 
-omit [Fintype D] [DecidableEq S] [DecidableEq D] [DecidableEq E] in
+omit [Fintype D] [DecidableEq S] [DecidableEq B] [DecidableEq D] [DecidableEq E] in
+private theorem recovery_iff (ok : Implements p energy store ready blank fresh U) :
+    (∃ V, Recovers p energy store ready blank fresh U V) ↔ residual p = 0 := by
+  exact level_recovery p energy store ready blank fresh U (Classical.arbitrary E)
+    (by infer_instance) ok
+
+-- A discrete Gibbs law with a finite partition sum has no infinitely
+-- degenerate energy level. This argument needs no countability assumption.
+omit [Fintype E] [Nonempty E] [DecidableEq E] in
+private theorem finite_level (bath : ThermalBath)
+    (normal : Summable (boltzmann bath energy)) (base : E) :
+    Finite {z // energy z = energy base} := by
+  let L := {z // energy z = energy base}
+  have sub : Summable (fun _ : L => boltzmann bath energy base) := by
+    have eq : boltzmann bath energy ∘ (Subtype.val : L → E) =
+        fun _ : L => boltzmann bath energy base := by
+      funext z
+      simp only [Function.comp_apply, boltzmann, z.property]
+    rw [← eq]
+    exact normal.comp_injective Subtype.val_injective
+  by_contra h
+  have : Infinite L := ⟨h⟩
+  exact (Real.exp_pos _).ne' ((summable_const_iff _).mp sub)
+
+omit [Fintype E] [Fintype D] [DecidableEq S] [DecidableEq B] [DecidableEq D]
+    [DecidableEq E] in
+private theorem gibbs_recovery (bath : ThermalBath)
+    (normal : Summable (boltzmann bath energy))
+    (ok : Implements p energy store ready blank fresh U) :
+    (∃ V, Recovers p energy store ready blank fresh U V) ↔ residual p = 0 := by
+  exact level_recovery p energy store ready blank fresh U (Classical.arbitrary E)
+    (finite_level energy bath normal _) ok
+
+omit [Fintype E] [Fintype D] [DecidableEq S] [DecidableEq D] [DecidableEq E] in
 private theorem spine_recovery (P : SpinePremises)
+    (normal : Summable (boltzmann P.horMeasurer.bath energy))
     (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
     (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
     [DecidableEq P.MargB] (read : P.MargA → C) (b : P.MargB)
@@ -2050,7 +2097,7 @@ private theorem spine_recovery (P : SpinePremises)
     (possible ↔ Function.Injective read) ∧
       (possible ↔ LocalReset P.horMeasurer (output P) read b 0) := by
   dsimp only
-  rw [recovery_iff _ energy store ready b fresh W ok,
+  rw [gibbs_recovery _ energy store ready b fresh W _ normal ok,
     zero_iff _ _ _ ha hb (full_output P)]
   suffices h : residual (exposed (output P) read) = 0 ↔ Function.Injective read from ⟨h,h⟩
   rw [← zero_iff P.horMeasurer _ _ ha hb (full_output P) b,
@@ -2091,6 +2138,59 @@ private theorem pair_cycle :
       (show 0 < incoming.prob (false,false,false) by norm_num [masses])
       (show 0 < incoming.prob (false,false,true) by norm_num [masses]) rfl
     simp at eq
+
+
+-- Outside the Gibbs hypothesis, one flat infinite level can take a bit
+-- reversibly. Exchange the two tagged copies of ℕ with the untagged copy.
+private def pack : Option Bool × ℕ × Unit → Option Bool × ℕ × Unit
+  | (some b, z, s) => (none, Equiv.boolProdNatEquivNat (b,z), s)
+  | (none, z, s) =>
+    let t := Equiv.boolProdNatEquivNat.symm z
+    (some t.1, t.2, s)
+
+private theorem flat_level (bath : ThermalBath) :
+    ¬ Summable (boltzmann bath (fun _ : ℕ => 0)) ∧
+    residual incoming ≠ 0 ∧
+    ∃ U V, Implements incoming (fun _ : ℕ => 0) (fun _ : Unit => 0) ()
+        (false,false) (none : Option Bool) U ∧
+      Recovers incoming (fun _ : ℕ => 0) (fun _ : Unit => 0) ()
+        (false,false) (none : Option Bool) U V := by
+  have inv : Function.Involutive pack := by
+    rintro ⟨_ | b,z,s⟩ <;> simp [pack]
+  let write : Equiv.Perm (Pair × Option Bool × ℕ × Unit) :=
+    Equiv.prodShear (Equiv.refl Pair) fun b =>
+      Equiv.prodCongr (Equiv.swap none (some b.2)) (Equiv.refl _)
+  let clear (c : Bool) : Equiv.Perm (Pair × Option Bool × ℕ × Unit) :=
+    (Equiv.prodComm _ _).trans ((Equiv.prodShear (Equiv.refl _) fun x =>
+      Equiv.swap (c,x.1.getD false) (false,false)).trans (Equiv.prodComm _ _))
+  let U := fun c => write.trans (clear c)
+  let V := fun _ : Bool => Equiv.prodCongr (Equiv.refl Pair) (inv.toPerm)
+  have run (c b z) : U c ((c,b),none,z,()) = ((false,false),some b,z,()) := by
+    change (Equiv.swap (c,(Equiv.swap none (some b) none).getD false) (false,false) (c,b),
+      Equiv.swap none (some b) none,z,()) = _
+    simp
+  refine ⟨?_, ?_, U, V, ⟨fun _ _ => rfl, ?_⟩, fun _ _ => rfl, ?_⟩
+  · intro h
+    exact (Real.exp_pos _).ne' ((summable_const_iff (β := ℕ) (Real.exp (-0 / bath.kT))).mp h)
+  · have card : Fintype.card Pair = 2 ^ 2 := by decide
+    have full : ((2 : ℕ) : ℝ) ≤ mutualInfoBits twoBits :=
+      (full_iff _ card card).mpr ⟨Equiv.refl _, rfl⟩
+    rw [incoming, before _ _ card card full, pair_reading, shannonEntropy_uniformBit]
+    norm_num
+    linarith [Real.log_pos (show (1 : ℝ) < 2 by norm_num)]
+  · rintro c ⟨x,b⟩ h z
+    rw [masses] at h
+    split_ifs at h with hc
+    · subst x
+      simp only [run, and_self]
+    · exact (lt_irrefl _ h).elim
+  · rintro c ⟨x,b⟩ h z
+    rw [masses] at h
+    split_ifs at h with hc
+    · subst x
+      rw [run]
+      exact ⟨Equiv.boolProdNatEquivNat (b,z), rfl⟩
+    · exact (lt_irrefl _ h).elim
 
 end Memory
 
@@ -2162,6 +2262,10 @@ end Reuse
 #print axioms restore_tight
 #print axioms spine_restore
 #print axioms recovery_iff
+#print axioms level_recovery
+#print axioms finite_level
+#print axioms gibbs_recovery
+#print axioms flat_level
 #print axioms spine_recovery
 #print axioms pair_cycle
 
