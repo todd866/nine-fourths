@@ -216,7 +216,7 @@ theorem grid {N : ℕ} [NeZero N] (a : ℝ) {ε : ℝ} (he : 0 < ε) :
 theorem amplitude_interval (R : SelfUpdateRecorder K m) (hK : 2 ≤ K)
     (ho : IsOpen U) (hne : U.Nonempty)
     (agree : ∀ v ∈ U, R.eval v = resolvedVertex K v v) :
-    ∃ a L : ℝ, 0 < a ∧ 0 < L ∧ ∃ prep : ℝ → resolvedVelocities K,
+    ∃ a L : ℝ, 0 < a ∧ 0 < L ∧ ∃ prep : ℝ → resolvedVelocities K, Continuous prep ∧
       ∀ x ∈ Set.Icc a (a + L), prep x ∈ U ∧ ‖R.eval (prep x)‖ = x := by
   obtain ⟨u, hu, nz⟩ := nonzero_update hK ho hne
   let a := ‖resolvedVertex K u u‖
@@ -226,7 +226,7 @@ theorem amplitude_interval (R : SelfUpdateRecorder K m) (hK : 2 ≤ K)
     (Real.continuous_sqrt.comp (continuous_id.div_const a)).smul continuous_const
   have mem : prep a ∈ U := by simpa [prep, div_self ha.ne'] using hu
   obtain ⟨r, hr, sub⟩ := Metric.isOpen_iff.mp (ho.preimage cont) a mem
-  refine ⟨a, r/2, ha, by positivity, prep, ?_⟩
+  refine ⟨a, r/2, ha, by positivity, prep, cont, ?_⟩
   intro x hx
   have ok : prep x ∈ U := sub (show x ∈ Metric.ball a r by
     rw [Metric.mem_ball, Real.dist_eq, abs_lt]
@@ -253,7 +253,7 @@ theorem robust_supply (P : SpinePremises) :
         2 * ε * ((2 : ℝ) ^ P.flowChannels - 1) ≤ L) := by
   intro R
   obtain ⟨ho, hn, agree⟩ := (recorded P).2.2
-  obtain ⟨a, L, ha, hl, prep, good⟩ := amplitude_interval R (cutoff_ge P) ho hn agree
+  obtain ⟨a, L, ha, hl, prep, _, good⟩ := amplitude_interval R (cutoff_ge P) ho hn agree
   refine ⟨a, L, ha, hl, ?_⟩
   intro ε he
   have cast : ((2 ^ P.flowChannels - 1 : ℕ) : ℝ) = (2 : ℝ) ^ P.flowChannels - 1 := by
@@ -519,6 +519,160 @@ theorem orbit_obstruction (P : SpinePremises) (n : ℕ)
   exact Nat.zero_ne_one (congrArg Fin.val eq)
 
 #print axioms orbit_obstruction
+
+/-! ## A reversible source with variable decision depth
+
+Encode the word in the slope of a ray. All rays meet at the origin.
+Dilation doubles both coordinates. The observed displacement from baseline
+grows linearly until the first coordinate reaches one, then stays at the
+slope. The receiver can certify saturation from two noisy samples.
+The slope is supplied initially. This example does not produce a word
+from an unlabelled initial state.
+-/
+
+def dilation : (ℝ × ℝ) ≃ₜ (ℝ × ℝ) where
+  toFun p := (2 * p.1, 2 * p.2)
+  invFun p := (p.1 / 2, p.2 / 2)
+  left_inv p := by ext <;> simp
+  right_inv p := by ext <;> simp <;> ring
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+def ray (b r : ℝ) : ℝ × ℝ := (r, r * b)
+
+theorem advance (b r : ℝ) (t : ℕ) :
+    dilation^[t] (ray b r) = ray b (2 ^ t * r) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Function.iterate_succ_apply', ih]
+    change (2 * (2 ^ t * r), 2 * (2 ^ t * r * b)) = _
+    unfold ray
+    ext <;> simp only [pow_succ] <;> ring
+
+def level (p : ℝ × ℝ) := p.2 / max 1 p.1
+
+theorem level_ray (b r : ℝ) : level (ray b r) = min r 1 * b := by
+  change r * b / max 1 r = _
+  rcases le_total r 1 with h | h
+  · rw [max_eq_left h, min_eq_left h, div_one]
+  · rw [max_eq_right h, min_eq_right h, one_mul]
+    exact mul_div_cancel_left₀ b (by linarith : r ≠ 0)
+
+def fires (a ε : ℝ) (y : ℕ → ℝ) (t : ℕ) :=
+  3 * ε < 2 * (y t - a) - (y (t+1) - a)
+
+/-- The first certified pair is finite. Every certified pair ends on the
+plateau, even with arbitrary error strictly below ε at each sample. -/
+theorem plateau {a ε b r : ℝ} (he : 0 < ε) (hb : 8 * ε ≤ b) (hr : 0 < r)
+    {y : ℕ → ℝ}
+    (noise : ∀ t, |y t - (a + min (2 ^ t * r) 1 * b)| < ε) :
+    ∃ t, fires a ε y t ∧ (∀ s < t, ¬ fires a ε y s) ∧
+      1 ≤ 2 ^ (t+1) * r ∧ |y (t+1) - (a + b)| < ε := by
+  classical
+  have stop : ∃ t, fires a ε y t := by
+    obtain ⟨t, ht⟩ := pow_unbounded_of_one_lt (1/r) (by norm_num : (1:ℝ) < 2)
+    have h := (div_lt_iff₀ hr).mp ht
+    have h' : 1 ≤ 2 ^ (t+1) * r := by rw [pow_succ]; linarith
+    have l := noise t
+    have u := noise (t+1)
+    rw [min_eq_right h.le, one_mul] at l
+    rw [min_eq_right h', one_mul] at u
+    exact ⟨t, by unfold fires; linarith [(abs_lt.mp l).1, (abs_lt.mp u).2]⟩
+  let t := Nat.find stop
+  have hit : fires a ε y t := Nat.find_spec stop
+  refine ⟨t, hit, fun s hs => Nat.find_min stop hs, ?_⟩
+  have l := noise t
+  have u := noise (t+1)
+  have sat : 1 ≤ 2 ^ (t+1) * r := by
+    by_contra! h
+    rw [pow_succ] at h
+    rw [min_eq_left (by linarith : 2 ^ t * r ≤ 1)] at l
+    rw [pow_succ, min_eq_left h.le] at u
+    unfold fires at hit
+    linarith [(abs_lt.mp l).2, (abs_lt.mp u).1]
+  rw [min_eq_right sat, one_mul] at u
+  exact ⟨sat,u⟩
+
+def fan {I : Type} (b : I → ℝ) := ⋃ i, ray (b i) '' Set.Icc (0 : ℝ) 1
+
+theorem fan_connected {I : Type} [Nonempty I] (b : I → ℝ) : IsConnected (fan b) := by
+  have zero (i : I) : (0 : ℝ × ℝ) ∈ ray (b i) '' Set.Icc (0 : ℝ) 1 :=
+    ⟨0, by simp, by simp [ray]⟩
+  refine ⟨⟨0, Set.mem_iUnion.mpr ⟨Classical.arbitrary I, zero _⟩⟩,
+    isPreconnected_iUnion ⟨0, Set.mem_iInter.mpr zero⟩ ?_⟩
+  exact fun i => isPreconnected_Icc.image _ (by unfold ray; fun_prop)
+
+theorem delay (n : ℕ) :
+    ∃ r ∈ Set.Ioc (0 : ℝ) 1, ∀ t : ℕ, 1 ≤ 2 ^ (t+1) * r → n < t := by
+  refine ⟨1 / 2 ^ (n + 2), ⟨by positivity, one_div_le_one_div_of_le
+    (by norm_num : (0:ℝ) < 1) (one_le_pow₀ (by norm_num)) |>.trans (by norm_num)⟩, ?_⟩
+  intro t h
+  by_contra! ht
+  rw [← mul_div_assoc, mul_one, le_div_iff₀ (by positivity), one_mul] at h
+  exact (not_lt_of_ge h) (pow_lt_pow_right₀ (by norm_num) (by omega))
+
+theorem adaptive_supply (P : SpinePremises) :
+    ∃ (a ε : ℝ) (b : Word P → ℝ) (v : ℝ × ℝ → resolvedVelocities (cutoff P))
+      (readout : ℝ → Word P), 0 < ε ∧ Continuous v ∧ IsConnected (fan b) ∧
+      ∀ w r, 0 < r →
+        (∀ t : ℕ, v (dilation^[t] (ray (b w) r)) ∈ (recorded P).2.1) ∧
+        ∀ y : ℕ → ℝ, (∀ t, |y t - ‖(recorded P).1.eval
+          (v (dilation^[t] (ray (b w) r)))‖| < ε) →
+        ∃ t, fires a ε y t ∧ (∀ s < t, ¬ fires a ε y s) ∧
+          1 ≤ 2 ^ (t+1) * r ∧
+          (repack P).marginalStep (readout (y (t+1)), (0 : Word P)) = (w,w) := by
+  obtain ⟨ho, hn, agree⟩ := (recorded P).2.2
+  obtain ⟨a,L,_,hl,prep,cont,good⟩ :=
+    amplitude_interval (recorded P).1 (cutoff_ge P) ho hn agree
+  let N := 2 ^ P.flowChannels
+  let ε := L / (8 + 2 * (N : ℝ))
+  have he : 0 < ε := by unfold ε; positivity
+  let b (w : Word P) := 8 * ε + 2 * ε * w.val
+  have lower (w) : 8 * ε ≤ b w := le_add_of_nonneg_right (by positivity)
+  have upper (w) : b w ≤ L := by
+    have d : ε * (8 + 2 * (N : ℝ)) = L := div_mul_cancel₀ _ (by positivity)
+    have h : (w.val : ℝ) < N := by exact_mod_cast w.isLt
+    unfold b
+    nlinarith
+  let v (p : ℝ × ℝ) := prep (a + level p)
+  have cv : Continuous v := by
+    have cl : Continuous level := continuous_snd.div ((continuous_const (y := (1:ℝ))).max continuous_fst)
+      (fun p => ne_of_gt (lt_of_lt_of_le zero_lt_one (le_max_left _ _)))
+    exact cont.comp (continuous_const.add cl)
+  obtain ⟨readout, ok⟩ := grid (N := 2 ^ P.flowChannels) (a + 8 * ε) he
+  refine ⟨a, ε, b, v, readout, he, cv, fan_connected b, ?_⟩
+  intro w r hr
+  have valid (t : ℕ) : a + min (2 ^ t * r) 1 * b w ∈ Set.Icc a (a + L) := by
+    have bp := (by positivity : 0 < 8 * ε).le.trans (lower w)
+    exact ⟨le_add_of_nonneg_right (mul_nonneg (by positivity) bp),
+      add_le_add_right ((mul_le_of_le_one_left bp (min_le_right _ _)).trans (upper w)) a⟩
+  constructor
+  · intro t
+    unfold v
+    rw [advance, level_ray]
+    exact (good _ (valid t)).1
+  intro y noise
+  have measure (t : ℕ) : |y t - (a + min (2 ^ t * r) 1 * b w)| < ε := by
+    have h := noise t
+    unfold v at h
+    rw [advance, level_ray, (good _ (valid t)).2] at h
+    exact h
+  obtain ⟨t,hit,first,sat,close⟩ := plateau he (lower w) hr measure
+  refine ⟨t,hit,first,sat,?_⟩
+  change (readout (y (t+1)), readout (y (t+1)) + 0) = (w,w)
+  unfold b at close
+  rw [← add_assoc] at close
+  rw [ok w _ close, add_zero]
+
+#print axioms dilation
+#print axioms advance
+#print axioms level_ray
+#print axioms fires
+#print axioms plateau
+#print axioms fan_connected
+#print axioms delay
+#print axioms adaptive_supply
 
 end
 end SpineFlowSignal
