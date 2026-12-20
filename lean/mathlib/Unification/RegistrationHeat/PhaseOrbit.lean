@@ -2348,6 +2348,252 @@ theorem ambiguous (f : Profile) :
 #print axioms ripple_rest
 #print axioms ambiguous
 
+
+namespace Tape
+
+/-- N cells, initially blank. The policy writes the first L labels,
+up to the physical capacity, then leaves the cells untouched. -/
+def write (N L n : ℕ) (m : Fin N → β) (b : β) : Fin N → β :=
+  fun i => if i.val = n ∧ n < L then b else m i
+
+def record (G : QuantumHistory ι β) (B : ThermalBath) (blank : β) (N L : ℕ) :
+    QuantumCutRecord B ι β (Fin N → β) where
+  hist := G
+  init := ProbDist.pointMass (fun _ => blank)
+  u := write N L
+  slot := blank
+  proc n := tightProcess B
+    (G.recJoint (ProbDist.pointMass (fun _ => blank)) (write N L) n)
+    ((G.recLaw (ProbDist.pointMass (fun _ => blank)) (write N L) (n+1)).prod
+      (ProbDist.pointMass blank))
+  initial_eq _ := rfl
+  final_eq _ := rfl
+
+variable (G : QuantumHistory ι β) (B : ThermalBath) (blank : β) (N L : ℕ)
+
+omit [Fintype β] [DecidableEq β] in
+theorem untouched (n : ℕ) (m : Fin N → β) (b : Fin n → β) (i : Fin N)
+    (late : n ≤ i.val ∨ L ≤ i.val) :
+    cutMemAt (write N L) n m b i = m i := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [cutMemAt_succ,write,ite_eq_right (by omega)]
+    exact ih _ (by omega)
+
+theorem fresh (n : ℕ) (p : (Fin N → β) × β)
+    (hp : 0 < (G.recJoint (ProbDist.pointMass (fun _ => blank)) (write N L) n).prob p)
+    (i : Fin N) (late : n ≤ i.val ∨ L ≤ i.val) : p.1 i = blank := by
+  by_contra ne
+  apply hp.ne'
+  rw [QuantumHistory.recJoint,pushDist_prob]
+  apply Finset.sum_eq_zero
+  intro z hz
+  have eq := (Finset.mem_filter.mp hz).2
+  have h : z.1 ≠ (fun _ => blank) := by
+    intro same
+    apply ne
+    rw [← eq]
+    exact (untouched N L n z.1 (Fin.init z.2) i late).trans (congrFun same i)
+  simp [ProbDist.prod,ProbDist.pointMass,h]
+
+#print axioms untouched
+#print axioms fresh
+
+
+theorem saved (n : ℕ) (fits : n < N) (active : n < L) :
+    ((record G B blank N L).toHistory.proc n).heat = 0 := by
+  let ν : ProbDist (Fin N → β) := ProbDist.pointMass (fun _ => blank)
+  change B.kT * (shannonEntropy (G.recJoint ν (write N L) n) -
+    shannonEntropy ((G.recLaw ν (write N L) (n+1)).prod (ProbDist.pointMass blank))) = 0
+  rw [shannonEntropy_prod,shannonEntropy_pointMass,add_zero,G.recLaw_succ]
+  suffices eq : shannonEntropy (pushDist (fun p : (Fin N → β) × β => write N L n p.1 p.2)
+      (G.recJoint ν (write N L) n)) = shannonEntropy (G.recJoint ν (write N L) n) by
+    rw [eq,sub_self,mul_zero]
+  apply (shannonEntropy_push_eq_iff_injOn _ _).mpr
+  intro p hp z hz same
+  apply Prod.ext
+  · funext i
+    by_cases h : i.val = n
+    · exact (fresh G blank N L n p hp i (Or.inl h.ge)).trans
+        (fresh G blank N L n z hz i (Or.inl h.ge)).symm
+    · simpa [write,h] using congrFun same i
+  · simpa [write,active] using congrFun same ⟨n,fits⟩
+
+theorem free {m n : ℕ} (fits : n ≤ N) (active : n ≤ L) :
+    (record G B blank N L).toHistory.heat m n = 0 :=
+  Finset.sum_eq_zero fun i hi => saved G B blank N L i
+    ((Finset.mem_Ico.mp hi).2.trans_le fits) ((Finset.mem_Ico.mp hi).2.trans_le active)
+
+theorem idle (n : ℕ) :
+    (record G B blank N 0).toHistory.record n = ProbDist.pointMass (fun _ => blank) := by
+  rw [QuantumCutRecord.toHistory_record]
+  change G.recLaw (ProbDist.pointMass (fun _ => blank)) (write N 0) n = _
+  induction n with
+  | zero => rw [G.recLaw_zero]
+  | succ n ih =>
+    rw [G.recLaw_succ]
+    have eq : (fun p : (Fin N → β) × β => write N 0 n p.1 p.2) = Prod.fst := by
+      funext p i
+      simp [write]
+    rw [eq]
+    exact (G.fstDist_recJoint _ _ n).trans ih
+
+#print axioms saved
+#print axioms free
+#print axioms idle
+
+
+theorem idle_cost (n : ℕ) :
+    ((record G B blank N 0).toHistory.proc n).heat =
+      B.kT * shannonEntropy (blockDist (G.blk n) (G.pre n)) := by
+  let ν : ProbDist (Fin N → β) := ProbDist.pointMass (fun _ => blank)
+  let J := G.recJoint ν (write N 0) n
+  have eq : shannonEntropy (sndDist J) = shannonEntropy J := by
+    apply (shannonEntropy_push_eq_iff_injOn Prod.snd J).mpr
+    intro p hp z hz same
+    refine Prod.ext ?_ same
+    funext i
+    exact (fresh G blank N 0 n p hp i (Or.inr (Nat.zero_le _))).trans
+      (fresh G blank N 0 n z hz i (Or.inr (Nat.zero_le _))).symm
+  have unchanged : G.recLaw ν (write N 0) (n+1) = ProbDist.pointMass (fun _ => blank) := by
+    have h := idle G B blank N (n+1)
+    rw [QuantumCutRecord.toHistory_record] at h
+    exact h
+  change B.kT * (shannonEntropy J -
+    shannonEntropy ((G.recLaw ν (write N 0) (n+1)).prod (ProbDist.pointMass blank))) = _
+  rw [unchanged,shannonEntropy_prod,shannonEntropy_pointMass,shannonEntropy_pointMass,
+    add_zero,sub_zero,← eq]
+  rw [show sndDist J = _ from G.sndDist_recJoint ν (write N 0) n]
+
+theorem idle_discard (j : ι) (t : ℝ) (m n : ℕ) :
+    (record (localHistory hK j t) B j N 0).toHistory.heat m n =
+      (discard hK B j t).toHistory.heat m n := by
+  let H := localHistory hK j t
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [idle_cost]
+  let ν := ProbDist.pointMass ()
+  let u := fun (_ : ℕ) (_ : Unit) (_ : ι) => ()
+  let J := H.recJoint ν u l
+  have eq : shannonEntropy (sndDist J) = shannonEntropy J :=
+    (shannonEntropy_push_eq_iff_injOn Prod.snd _).mpr
+      (fun _ _ _ _ h => Prod.ext (Subsingleton.elim _ _) h)
+  have point : H.recLaw ν u (l+1) = ProbDist.pointMass () := by
+    ext x
+    simpa [ProbDist.pointMass] using (H.recLaw ν u (l+1)).sum_eq_one
+  change _ = B.kT * (shannonEntropy J -
+    shannonEntropy ((H.recLaw ν u (l+1)).prod (ProbDist.pointMass j)))
+  rw [point,shannonEntropy_prod,shannonEntropy_pointMass,shannonEntropy_pointMass,
+    add_zero,sub_zero,← eq,show sndDist J = _ from H.sndDist_recJoint ν u l]
+
+#print axioms idle_cost
+#print axioms idle_discard
+
+
+theorem memory_gain {m n : ℕ} (mn : m ≤ n) (fits : n ≤ N)
+    (gain : vonNeumannEntropy (G.state m) < vonNeumannEntropy (G.state n)) :
+    shannonEntropy ((record G B blank N N).toHistory.record m) <
+      shannonEntropy ((record G B blank N N).toHistory.record n) := by
+  have bound := (record G B blank N N).quantum_clausius_stretch mn
+  rw [free G B blank N N fits fits] at bound
+  have le := nonpos_of_mul_nonpos_right bound B.kT_pos
+  change vonNeumannEntropy (G.state n) - vonNeumannEntropy (G.state m) - _ ≤ 0 at le
+  linarith
+
+/-- Two recorders start with the same finite memory and receive the same
+quantum sequence. Across any prescribed finite depth, the choice of whether
+to retain the labels changes both the heat and the memory entropy. -/
+theorem policy_split (i j : ι) (sep : K i i ≠ K j j) (mix : K i j ≠ 0)
+    {a b : ℝ} (ab : a < b) :
+    ∃ t ∈ Set.Ioo a b, ∀ N : ℕ,
+      let H := localHistory hK j t
+      let S := record H B j N N
+      let E := record H B j N 0
+      S.hist = E.hist ∧ S.init = E.init ∧
+      ∀ n < N, vonNeumannEntropy (H.state n) < vonNeumannEntropy (H.state (n+1)) ∧
+        S.toHistory.heat n (n+1) = 0 ∧
+        shannonEntropy (S.toHistory.record n) < shannonEntropy (S.toHistory.record (n+1)) ∧
+        0 < E.toHistory.heat n (n+1) := by
+  obtain ⟨t,mem,run⟩ := fixed_run hK B i j sep mix ab
+  refine ⟨t,mem,fun n => ⟨rfl,rfl,?_⟩⟩
+  intro l hl
+  refine ⟨(run l).1,free _ _ _ _ _ hl hl,memory_gain _ _ _ _ (Nat.le_succ _) hl (run l).1,?_⟩
+  rw [idle_discard]
+  exact (run l).2
+
+/-- Any common prediction of the integrated affine response has a linear
+worst-case error on these two policies, even if fitted anew at every N. -/
+theorem area_mismatch (i j : ι) (different : i ≠ j)
+    (distinct : Function.Injective (fun i => K i i)) (mix : K i j ≠ 0)
+    {a b : ℝ} (ab : a < b) :
+    ∃ t ∈ Set.Ioo a b, ∃ c : ℝ, 0 < c ∧ ∀ (N : ℕ) (f : Profile) (k : Vec 4),
+      let H := localHistory hK j t
+      let error := fun L => |areaIntegral f k 0 N -
+        2 * ((record H B j N L).toHistory.heat 0 N / B.kT)|
+      (N : ℝ) * c ≤ max (error N) (error 0) := by
+  obtain ⟨t,mem,c,hc,bill⟩ := sustained hK B i j different distinct mix ab
+  refine ⟨t,mem,c / B.kT,div_pos hc B.kT_pos,?_⟩
+  intro n f k H error
+  have le : (n : ℝ) * (c / B.kT) ≤ (discard hK B j t).toHistory.heat 0 n / B.kT := by
+    rw [← mul_div_assoc]
+    exact div_le_div_of_nonneg_right (bill n) B.kT_pos.le
+  dsimp only [error,H]
+  rw [free _ _ _ _ _ le_rfl le_rfl,idle_discard,zero_div,mul_zero,sub_zero]
+  rcases le_total ((n : ℝ) * (c / B.kT)) (areaIntegral f k 0 n) with h|h
+  · exact le_max_of_le_left (h.trans (le_abs_self _))
+  · apply le_max_of_le_right
+    apply le_trans _ (neg_le_abs _)
+    linarith
+
+#print axioms memory_gain
+#print axioms policy_split
+#print axioms area_mismatch
+
+
+/-- Clear all cells together without side information, in the same tight
+process model used for the individual reads. -/
+def clear (n : ℕ) :=
+  tightProcess B ((record G B blank N N).toHistory.record n)
+    (ProbDist.pointMass (fun _ : Fin N => blank))
+
+def overlap (n : ℕ) :=
+  let J := G.recJoint (ProbDist.pointMass (fun _ => blank)) (write N N) n
+  shannonEntropy (fstDist J) + shannonEntropy (sndDist J) - shannonEntropy J
+
+theorem overlap_nonneg (n : ℕ) : 0 ≤ overlap G blank N n :=
+  sub_nonneg.mpr (shannonEntropy_le_add_marginals _)
+
+theorem clear_eq (n : ℕ) : (clear G B blank N n).heat =
+    B.kT * shannonEntropy (G.recLaw (ProbDist.pointMass (fun _ => blank)) (write N N) n) := by
+  unfold clear tightProcess
+  simp only [QuantumCutRecord.toHistory_record,shannonEntropy_pointMass,sub_zero]
+  rfl
+
+theorem clearing_balance {n : ℕ} (fits : n ≤ N) :
+    (record G B blank N 0).toHistory.heat 0 n = (clear G B blank N n).heat +
+      B.kT * ∑ i ∈ Finset.range n, overlap G blank N i := by
+  rw [clear_eq,CorrRecordHistory.heat,← Finset.range_eq_Ico]
+  induction n with
+  | zero => simp [G.recLaw_zero,shannonEntropy_pointMass]
+  | succ n ih =>
+    let ν : ProbDist (Fin N → β) := ProbDist.pointMass (fun _ => blank)
+    have paid := saved G B blank N N n fits fits
+    change B.kT * (shannonEntropy (G.recJoint ν (write N N) n) -
+      shannonEntropy ((G.recLaw ν (write N N) (n+1)).prod (ProbDist.pointMass blank))) = 0 at paid
+    rw [shannonEntropy_prod,shannonEntropy_pointMass,add_zero] at paid
+    have same := sub_eq_zero.mp ((mul_eq_zero.mp paid).resolve_left B.kT_pos.ne')
+    rw [Finset.sum_range_succ,Finset.sum_range_succ,ih (Nat.le_of_succ_le fits),idle_cost]
+    simp only [overlap,G.fstDist_recJoint,G.sndDist_recJoint]
+    unfold ν at same
+    rw [same]
+    ring
+
+#print axioms overlap_nonneg
+#print axioms clear_eq
+#print axioms clearing_balance
+
+end Tape
+
 end Retarded
 
 end Focusing
