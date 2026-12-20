@@ -13136,6 +13136,181 @@ theorem weighted_average (p : ProbDist Bool) (hp : ∀ b, 0 < p.prob b)
 #print axioms weighted_average
 
 end Pointer.Wave.Box.MixedPort.Compare.Online
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat
+
+open Control Filter Topology
+open scoped ComplexOrder
+
+variable {n : ℕ}
+
+def clipSector (b : Bool) (M : Op Pair) := blockProj Prod.fst b * M * blockProj Prod.fst b
+
+def hitMap (E : Bool → Op (Archive n)) (b : Bool) (M : Op Pair) :=
+  (chance (E b) b : ℂ) • clipSector b M
+
+/-- Unnormalized continuation after discarding a fresh inconclusive archive. -/
+def again (E : Bool → Op (Archive n)) (M : Op Pair) :=
+  damp ((2/3)^n) M - ∑ b, hitMap E b M
+
+theorem hit_eq {E : Bool → Op (Archive n)} (h : admissible E) (b : Bool)
+    (ρ : DensityMatrix Pair) : selectProbe (E b) ρ = hitMap E b ρ.mat :=
+  projective (h.1 b) ρ
+
+theorem again_eq {E : Bool → Op (Archive n)} (h : admissible E)
+    (ρ : DensityMatrix Pair) :
+    selectProbe (1 - ∑ b, E b) ρ = again E ρ.mat := by
+  have one : selectProbe (1 : Op (Archive n)) ρ = damp ((2/3)^n) ρ.mat := by
+    rw [← probe_state,selectProbe,Matrix.one_kronecker_one,Matrix.mul_one]
+    rfl
+  rw [again,← one]
+  simp only [← hit_eq h,Fintype.sum_bool]
+  ext i j
+  simp only [select_entry,Matrix.sub_apply,Matrix.add_apply,mul_sub,mul_add,
+    Finset.sum_sub_distrib,Finset.sum_add_distrib]
+
+theorem clip_entry (b : Bool) (M : Op Pair) (i j : Pair) :
+    clipSector b M i j = if i.1 = b ∧ j.1 = b then M i j else 0 := by
+  rw [clipSector,blockProj,Matrix.mul_diagonal,Matrix.diagonal_mul]
+  split_ifs <;> simp_all
+
+theorem survival (E : Bool → Op (Archive n)) (b : Bool) (M : Op Pair) :
+    clipSector b (again E M) = (1 - (chance (E b) b : ℂ)) • clipSector b M := by
+  ext ⟨a,i⟩ ⟨c,j⟩
+  cases a <;> cases c <;> cases b <;>
+    simp [clip_entry,again,hitMap,damp] <;> ring
+
+theorem calibration {E : Op (Archive n)} {b : Bool} (h : Sound E b) :
+    ∃ t ∈ Set.Icc (0:ℝ) (Real.pi/2), Pointer.written t (false,true) = chance E b := by
+  have pos : 0 ≤ chance E b := Finset.sum_nonneg fun x _ =>
+    mul_nonneg (ProbDist.nonneg _ x) (Complex.nonneg_iff.mp
+      (h.positive.diag_nonneg (i := path x b))).1
+  have upper := (optimal_bound h).trans (sub_le_self _ (by positivity))
+  have cont : Continuous (fun t => Pointer.written t (false,true)) := by
+    simp only [Pointer.success,Pointer.residual,Pointer.stay,phaseAt]
+    fun_prop
+  apply intermediate_value_Icc (show (0:ℝ) ≤ Real.pi/2 by positivity) cont.continuousOn
+  have e := (Pointer.faithful (Real.pi/2) (false,true)).mpr ⟨0,by simp⟩
+  have z : Pointer.written 0 (false,true) = 0 := by
+    rw [Pointer.success,Pointer.residual,Pointer.stay,phaseAt]
+    norm_num
+  rw [e,z]
+  exact ⟨pos,upper⟩
+
+#print axioms hit_eq
+#print axioms again_eq
+#print axioms clip_entry
+#print axioms survival
+#print axioms calibration
+
+
+variable {depth : ℕ → ℕ} (E : ∀ i, Bool → Op (Archive (depth i)))
+
+def efficiency (b : Bool) (i : ℕ) := chance (E i b) b
+
+def pending (m : ℕ) (M : Op Pair) : ℕ → Op Pair
+  | 0 => M
+  | k+1 => again (E (k+m)) (pending m M k)
+
+def firstHit (m k : ℕ) (M : Op Pair) (b : Bool) :=
+  hitMap (E (k+m)) b (pending E m M k)
+
+def collected (m k : ℕ) (M : Op Pair) (b : Bool) :=
+  ∑ j ∈ Finset.range k, firstHit E m j M b
+
+def remaining (b : Bool) (m k : ℕ) :=
+  ∏ j ∈ Finset.range k, (1 - efficiency E b (j+m))
+
+theorem pending_sector (b : Bool) (m k : ℕ) (M : Op Pair) :
+    clipSector b (pending E m M k) = (remaining E b m k : ℂ) • clipSector b M := by
+  induction k with
+  | zero => simp [pending,remaining]
+  | succ k ih =>
+    rw [pending,survival,ih,smul_smul]
+    simp only [remaining,Finset.prod_range_succ,efficiency,Complex.ofReal_mul,
+      Complex.ofReal_sub,Complex.ofReal_one]
+    rw [mul_comm]
+
+theorem collected_eq (m k : ℕ) (M : Op Pair) (b : Bool) :
+    collected E m k M b = (1 - (remaining E b m k : ℂ)) • clipSector b M := by
+  induction k with
+  | zero => simp [collected,remaining]
+  | succ k ih =>
+    rw [collected,Finset.sum_range_succ]
+    unfold collected at ih
+    rw [ih,firstHit,hitMap,pending_sector,smul_smul,← add_smul]
+    simp only [remaining,Finset.prod_range_succ,efficiency,Complex.ofReal_mul,
+      Complex.ofReal_sub,Complex.ofReal_one]
+    congr 1
+    ring
+
+variable (valid : ∀ i, admissible (E i))
+
+include valid in
+theorem eventual (b : Bool) :
+    (∀ m, Tendsto (remaining E b m) atTop (𝓝 0)) ↔ ¬ Summable (efficiency E b) := by
+  choose t _ ht using fun i => calibration ((valid i).1 b)
+  have rate : efficiency E b = fun i => Pointer.written (t i) (false,true) :=
+    funext fun i => (ht i).symm
+  have eq (m : ℕ) : remaining E b m = Pointer.factor t m := by
+    funext k
+    induction k with
+    | zero => simp [remaining,Pointer.factor,Pointer.window]
+    | succ k ih =>
+      rw [Pointer.next_factor,← ih]
+      simp only [remaining,Finset.prod_range_succ,rate,Pointer.success,sub_sub_cancel]
+  simp only [eq,rate]
+  exact Pointer.all_tails t (false,true)
+
+include valid in
+theorem convergence (active : ∀ b, ¬ Summable (efficiency E b)) (m : ℕ)
+    (ρ : DensityMatrix Pair) (i j : Pair) :
+    Tendsto (fun k => (∑ b, collected E m k ρ.mat b) i j) atTop
+      (𝓝 (average phase 2 ρ.mat i j)) := by
+  have per (b : Bool) : Tendsto (fun k => collected E m k ρ.mat b i j) atTop
+      (𝓝 (clipSector b ρ.mat i j)) := by
+    have z := Complex.continuous_ofReal.continuousAt.tendsto.comp
+      (((eventual E valid b).mpr (active b)) m)
+    simp only [collected_eq,Matrix.smul_apply,smul_eq_mul]
+    simpa only [Function.comp_def,Complex.ofReal_zero,sub_zero,one_mul] using
+      ((tendsto_const_nhds (x := (1:ℂ))).sub z).mul_const (clipSector b ρ.mat i j)
+  simp only [dephase,pinch,Fintype.sum_bool,Matrix.add_apply]
+  exact (per true).add (per false)
+
+#print axioms pending_sector
+#print axioms collected_eq
+#print axioms eventual
+#print axioms convergence
+
+
+theorem basis_entry (b : Bool) (m k : ℕ) :
+    (∑ c, collected E m k (basisState (b,false)).mat c) (b,false) (b,false) =
+      1 - (remaining E b m k : ℂ) := by
+  cases b <;> simp [collected_eq,clip_entry,basisState,basisStateMat]
+
+include valid in
+theorem average_iff :
+    (∀ m (ρ : DensityMatrix Pair) (i j : Pair),
+      Tendsto (fun k => (∑ b, collected E m k ρ.mat b) i j) atTop
+        (𝓝 (average phase 2 ρ.mat i j))) ↔
+      ∀ b, ¬ Summable (efficiency E b) := by
+  refine ⟨?_,convergence E valid⟩
+  intro all b
+  apply (eventual E valid b).mp
+  intro m
+  have t := all m (basisState (b,false)) (b,false) (b,false)
+  simp only [basis_entry,dephase,pinch_apply,ite_true] at t
+  have one : (basisState (b,false)).mat (b,false) (b,false) = 1 := by
+    simp [basisState,basisStateMat]
+  rw [one] at t
+  have z := (tendsto_const_nhds (x := (1:ℂ))).sub t
+  simpa only [Function.comp_def,sub_sub_cancel,sub_self,Complex.ofReal_re,Complex.zero_re]
+    using Complex.continuous_re.continuousAt.tendsto.comp z
+
+#print axioms basis_entry
+#print axioms average_iff
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat
 end PhaseFlow
 
 end Exchange
