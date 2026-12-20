@@ -3499,6 +3499,173 @@ private theorem window_turn (φ : X ≃ Fin 4)
   rw [Function.iterate_succ_apply' _ (t+1), Function.iterate_succ_apply' _ t,
     turn, turn, turn, flip]
 
+section Duration
+
+variable [Fintype X] (sensor : FiniteCut X Bool M)
+  (decode : M → Bool) (n : ℕ)
+
+-- A ready memory can coincide with a running memory only at phases
+-- whose preceding bit equals its fixed decoded value.
+private def Tracks : Prop :=
+  ∀ t < n, ∀ x, decode (recordAtF ⟨step⟩ sensor seed (t+1) x) = sensor.obs ((step^[t]) x)
+
+private def live : Set (X × M) :=
+  {z | ∃ t ≤ n, ∃ x, (jointStepF ⟨step⟩ sensor)^[t] (x,seed) = z}
+
+omit [Fintype X] in
+private theorem live_next (ok : Tracks step seed sensor decode (n+1)) (z)
+    (hz : z ∈ live step seed sensor n) :
+    decode (sensor.u z.2 (sensor.obs z.1)) = sensor.obs z.1 := by
+  obtain ⟨t,ht,x,rfl⟩ := hz
+  have h := ok t (by omega) x
+  rw [jointStepF_iterate_eq]
+  rw [recordAtF_succ] at h
+  exact h
+
+omit [Fintype X] in
+private theorem live_prev (ok : Tracks step seed sensor decode n) (z)
+    (hz : z ∈ live step seed sensor n) (used : z.2 ≠ seed) :
+    decode z.2 = sensor.obs (step.symm z.1) := by
+  obtain ⟨t,ht,x,rfl⟩ := hz
+  cases t with
+  | zero => exact (used rfl).elim
+  | succ t =>
+    rw [jointStepF_iterate_eq]
+    change decode (recordAtF _ _ _ _ _) = sensor.obs (step.symm ((step^[t+1]) x))
+    rw [Function.iterate_succ_apply', Equiv.symm_apply_apply]
+    exact ok t ht x
+
+private theorem live_size
+    (rev : Function.Injective (jointStepF ⟨step⟩ sensor))
+    (pair : Function.Bijective (fun x => (sensor.obs (step.symm x), sensor.obs x)))
+    (ok : Tracks step seed sensor decode n) :
+    2 * (n + 1) + 2 ≤ Nat.card (live step seed sensor n) := by
+  classical
+  let J := jointStepF (show ForwardWhole X from ⟨step⟩) sensor
+  let e := Equiv.ofBijective _ pair
+  let bad := fun i : Bool => e.symm (!decode seed, i)
+  have last (i) : sensor.obs (step.symm (bad i)) = !decode seed :=
+    congrArg Prod.fst (e.apply_symm_apply (!decode seed,i))
+  let start : (Bool × Fin n) ⊕ X → X := Sum.elim (fun p => bad p.1) id
+  let age : (Bool × Fin n) ⊕ X → ℕ := Sum.elim (fun p => p.2.val) (fun _ => n)
+  have bound (p) : age p ≤ n := by
+    cases p with
+    | inl p => exact p.2.isLt.le
+    | inr _ => exact le_rfl
+  let path := fun p => J^[age p] (start p, seed)
+  have inside (p) : path p ∈ live step seed sensor n := ⟨_, bound p, _, rfl⟩
+  have separate (p q) (lt : age p < age q) : path p ≠ path q := by
+    intro eq
+    have le := bound q
+    have prev : sensor.obs (step.symm (start p)) = !decode seed := by
+      cases p with
+      | inl p => exact last p.1
+      | inr x => exact (lt.not_ge le).elim
+    obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le lt
+    have split : age q = age p + (k+1) := by omega
+    unfold path at eq
+    rw [split, Function.iterate_add_apply] at eq
+    have hit := rev.iterate (age p) eq
+    have h := ok k (by omega) (start q)
+    rw [jointStepF_iterate_eq, Prod.mk.injEq] at hit
+    rw [hit.1] at prev
+    change sensor.obs (step.symm ((step^[k+1]) (start q))) = _ at prev
+    rw [Function.iterate_succ_apply', Equiv.symm_apply_apply] at prev
+    have impossible := (congrArg decode hit.2).trans (h.trans prev)
+    cases hs : decode seed <;> simp [hs] at impossible
+  have inject : Function.Injective path := by
+    intro p q eq
+    have same := le_antisymm (le_of_not_gt (fun h => separate _ _ h eq.symm))
+      (le_of_not_gt (fun h => separate _ _ h eq))
+    unfold path at eq
+    rw [same] at eq
+    have h : start p = start q := congrArg Prod.fst (rev.iterate (age q) eq)
+    cases p <;> cases q
+    · exact congrArg Sum.inl (Prod.ext (congrArg Prod.snd (e.symm.injective h)) (Fin.ext same))
+    · exact (Fin.isLt _ |>.ne same).elim
+    · exact (Fin.isLt _ |>.ne same.symm).elim
+    · exact congrArg Sum.inr h
+  have size := Fintype.card_le_of_injective (fun p => (⟨path p,inside p⟩ : ↥(live step seed sensor n)))
+    (fun _ _ h => inject (congrArg Subtype.val h))
+  have card : Fintype.card X = 4 := (Fintype.card_congr e).trans (by decide)
+  rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_bool, Fintype.card_fin, card] at size
+  rw [Nat.card_eq_fintype_card]
+  omega
+
+-- At most two reachable joint states need an extra label beyond the
+-- next memory value. They are the two initial phases whose previous
+-- bit disagrees with the fixed seed decoder.
+private theorem duration_bound
+    (rev : Function.Injective (jointStepF ⟨step⟩ sensor))
+    (pair : Function.Bijective (fun x => (sensor.obs (step.symm x), sensor.obs x)))
+    (ok : Tracks step seed sensor decode (n+1)) :
+    2 * (n + 1) ≤ Fintype.card M := by
+  classical
+  have short : Tracks step seed sensor decode n :=
+    fun t ht => ok t (by omega)
+  let L := ↥(live step seed sensor n)
+  let prior (z : L) := sensor.obs (step.symm z.val.1)
+  let bit (z : L) := sensor.obs z.val.1
+  let next (z : L) := sensor.u z.val.2 (bit z)
+  have last (z : L) : decode (next z) = bit z :=
+    live_next step seed sensor decode n ok _ z.property
+  have old (z : L) (h : decode z.val.2 ≠ prior z) :
+      z.val.2 = seed ∧ prior z = !decode seed := by
+    have eq : z.val.2 = seed := by
+      by_contra used
+      exact h (live_prev step seed sensor decode n short _ z.property used)
+    rw [eq] at h
+    exact ⟨eq, by cases h1 : prior z <;> cases h2 : decode seed <;> simp_all only
+      [Bool.not_true, Bool.not_false, ne_eq, not_true_eq_false]⟩
+  let code := fun z : L => if decode z.val.2 = prior z then
+    (Sum.inl (next z) : M ⊕ Bool) else Sum.inr (bit z)
+  have inj : Function.Injective code := by
+    intro x y eq
+    unfold code at eq
+    split_ifs at eq with hx hy hy
+    · have h := Sum.inl.inj eq
+      have same := (last x).symm.trans ((congrArg decode h).trans (last y))
+      have equal : (x.val.1, x.val.2) = (x.val.1, y.val.2) := by
+        apply rev
+        refine Prod.ext rfl ?_
+        change sensor.u _ (bit x) = sensor.u _ (bit x)
+        change sensor.u x.val.2 (bit x) = sensor.u y.val.2 (bit y) at h
+        rw [← same] at h
+        exact h
+      have mem : x.val.2 = y.val.2 := (congrArg Prod.snd equal : (x.val.1,x.val.2).2 = (x.val.1,y.val.2).2)
+      exact Subtype.ext (Prod.ext (pair.1 (Prod.ext (hx.symm.trans
+        ((congrArg decode mem).trans hy)) same)) mem)
+    · obtain ⟨a,b⟩ := old x hx
+      obtain ⟨c,d⟩ := old y hy
+      exact Subtype.ext (Prod.ext (pair.1 (Prod.ext (b.trans d.symm) (Sum.inr.inj eq)))
+        (a.trans c.symm))
+  have hi := Fintype.card_le_of_injective code inj
+  rw [Fintype.card_sum, Fintype.card_bool] at hi
+  have lo := live_size step seed sensor decode n rev pair short
+  rw [Nat.card_eq_fintype_card] at lo
+  exact Nat.le_of_add_le_add_right (lo.trans hi)
+
+private theorem half_duration (φ : X ≃ Fin 4)
+    (turn : ∀ x, φ (step x) = Turn.whole.T (φ x))
+    (obs : sensor.obs = Turn.half.obs ∘ φ)
+    (rev : Function.Injective (jointStepF ⟨step⟩ sensor))
+    (ok : Tracks step seed sensor decode n) :
+    2 * n ≤ Fintype.card M := by
+  cases n with
+  | zero => simp
+  | succ k =>
+    apply duration_bound step seed sensor decode k rev _ ok
+    have sep := (two_samples step φ turn sensor.obs (by rw [obs]; exact fun _ _ => Iff.rfl)).2
+    refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨?_, ?_⟩
+    · intro x y eq
+      apply step.symm.injective
+      apply sep
+      simpa only [step.apply_symm_apply] using eq
+    · rw [Fintype.card_congr φ]
+      decide
+
+end Duration
+
 end Window
 
 end TurnLink
@@ -3630,6 +3797,11 @@ end Reuse
 #print axioms finite_return
 #print axioms half_window
 #print axioms window_turn
+#print axioms live_next
+#print axioms live_prev
+#print axioms live_size
+#print axioms duration_bound
+#print axioms half_duration
 
 end
 end SpineCutBudget
