@@ -3811,13 +3811,41 @@ section UnknownTime
 
 variable (times : ProbDist (Fin (n+1))) (initial : ProbDist X)
 
-private def timed :=
-  pushDist (fun p => (p.1, atTime step seed sensor n p.1 p.2)) (times.prod initial)
+-- The joint law may correlate the duration with the initial state.
+-- The duration is the number of observations minus two.
+private def sampled (law : ProbDist (Fin (n+1) × X)) :=
+  pushDist (fun p => (p.1, atTime step seed sensor n p.1 p.2)) law
+
+private theorem sampled_time (law : ProbDist (Fin (n+1) × X)) :
+    fstMarginal (sampled step seed sensor n law) = fstMarginal law := by
+  rw [← first, sampled, pushDist_pushDist]
+  exact first law
+
+private theorem timing_balance (law : ProbDist (Fin (n+1) × X))
+    (sep : Function.Injective (fun x => (sensor.obs x, sensor.obs (step x))))
+    (rev : Function.Injective (jointStepF ⟨step⟩ sensor))
+    (ok : Tracks step seed sensor decode (n+2)) :
+    let q := sampled step seed sensor n law
+    shannonEntropy q = shannonEntropy law ∧
+    shannonEntropy (sndMarginal q) = shannonEntropy (sndMarginal law) +
+      FeedbackBound.mutualInfo q - FeedbackBound.mutualInfo law := by
+  let q := sampled step seed sensor n law
+  have keep : shannonEntropy q = shannonEntropy law := by
+    apply (shannonEntropy_push_eq_iff_injOn _ _).mpr
+    rintro ⟨i,x⟩ _ ⟨j,y⟩ _ eq
+    obtain rfl : i = j := congrArg Prod.fst eq
+    exact Prod.ext rfl (step.injective.iterate _ (same_phase step seed sensor decode n
+      sep rev ok i i x y (congrArg Prod.snd eq)))
+  refine ⟨keep, ?_⟩
+  unfold q at keep
+  rw [FeedbackBound.mutualInfo, FeedbackBound.mutualInfo, keep, sampled_time]
+  ring
+
+private def timed := sampled step seed sensor n (times.prod initial)
 
 private theorem time_marginal :
     fstMarginal (timed step seed sensor n times initial) = times := by
-  rw [← first, timed, pushDist_pushDist]
-  exact (first (times.prod initial)).trans (fstMarginal_prod _ _)
+  rw [timed, sampled_time, fstMarginal_prod]
 
 private theorem time_entropy
     (sep : Function.Injective (fun x => (sensor.obs x, sensor.obs (step x))))
@@ -3825,17 +3853,11 @@ private theorem time_entropy
     (ok : Tracks step seed sensor decode (n+2)) :
     let q := timed step seed sensor n times initial
     shannonEntropy (sndMarginal q) = shannonEntropy initial + FeedbackBound.mutualInfo q := by
-  let q := timed step seed sensor n times initial
-  have keep : shannonEntropy q = shannonEntropy times + shannonEntropy initial := by
-    refine Eq.trans ((shannonEntropy_push_eq_iff_injOn _ _).mpr ?_) (shannonEntropy_prod _ _)
-    rintro ⟨i,x⟩ _ ⟨j,y⟩ _ eq
-    obtain rfl : i = j := congrArg Prod.fst eq
-    exact Prod.ext rfl (step.injective.iterate _ (same_phase step seed sensor decode n
-      sep rev ok i i x y (congrArg Prod.snd eq)))
-  dsimp only
-  unfold q at keep
-  rw [FeedbackBound.mutualInfo, keep, time_marginal]
-  ring
+  have eq := (timing_balance step seed sensor decode n (times.prod initial) sep rev ok).2
+  have zero : FeedbackBound.mutualInfo (times.prod initial) = 0 := by
+    rw [FeedbackBound.mutualInfo_eq_zero_iff, fstMarginal_prod, sndMarginal_prod]
+  rw [sndMarginal_prod, zero, sub_zero] at eq
+  exact eq
 
 private theorem time_positive
     (sep : Function.Injective (fun x => (sensor.obs x, sensor.obs (step x))))
@@ -3852,7 +3874,7 @@ private theorem time_positive
   have earlier (x : X) : ∃ y, atTime step seed sensor n i y = atTime step seed sensor n j x := by
     let m := atTime step seed sensor n j x
     have later : 0 < q.prob (j,m) := by
-      unfold q timed
+      unfold q timed sampled
       rw [pushDist_prob]
       exact Finset.sum_pos' (fun z _ => (times.prod initial).nonneg z)
         ⟨(j,x), Finset.mem_filter.mpr ⟨Finset.mem_univ _,rfl⟩, mul_pos hj (full x)⟩
@@ -3862,7 +3884,7 @@ private theorem time_positive
       rw [ind, ProbDist.prod, fst]
       exact mul_pos hi snd
     by_contra! miss
-    unfold q timed at pos
+    unfold q timed sampled at pos
     rw [pushDist_prob, Finset.sum_filter] at pos
     apply pos.not_ge
     refine Finset.sum_nonpos fun z _ => ?_
@@ -4083,6 +4105,98 @@ private theorem exact_duration [Fintype X] (φ : X ≃ Fin 4)
     rw [card] at le
     omega
 
+-- Stop one sample after the first true bit. On the quarter-turn cycle
+-- the first true bit occurs within three samples, so four suffice.
+private def triggered (v : Fin 4) : Fin 3 :=
+  if Turn.half.obs v then 0 else if Turn.half.obs (Turn.whole.T v) then 1 else 2
+
+private def received (v : Fin 4) :=
+  atTime (finRotate 4) (0,false) (timer 3 Turn.half.obs) 2 (triggered v) v
+
+private theorem trigger_table :
+    (∀ v, Turn.half.obs ((Turn.whole.T^[(triggered v).val]) v) = true ∧
+      ∀ j < (triggered v).val, Turn.half.obs ((Turn.whole.T^[j]) v) = false) ∧
+    (∀ v, received v = (1,decide (v ≠ 1))) := by
+  decide
+
+private def triggerLaw :=
+  pushDist (fun x => (triggered x, received x)) ProbDist.uniform
+
+private theorem trigger_joint :
+    shannonEntropy triggerLaw = 2 * Real.log 2 ∧
+    shannonEntropy (fstMarginal triggerLaw) = 3 / 2 * Real.log 2 ∧
+    shannonEntropy (sndMarginal triggerLaw) = 2 * Real.log 2 - 3 / 4 * Real.log 3 := by
+  have total : shannonEntropy triggerLaw = 2 * Real.log 2 := by
+    have inj : Function.Injective (fun x => (triggered x, received x)) := by
+      exact fun x y => (by decide : ∀ a b, (triggered a, received a) =
+        (triggered b, received b) → a = b) x y
+    rw [triggerLaw, (shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,
+      shannonEntropy_uniform, log_size (n := 2) (by decide)]
+    norm_num
+  have four : Real.log 4 = 2 * Real.log 2 := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
+    norm_num
+  refine ⟨total, ?_, ?_⟩
+  · have law : fstMarginal triggerLaw = pushDist triggered ProbDist.uniform := by
+      rw [← first, triggerLaw, pushDist_pushDist]
+      rfl
+    have table : ∀ v, triggered v = if v.val < 2 then 0 else if v.val = 2 then 2 else 1 :=
+      by decide
+    rw [law]
+    simp only [shannonEntropy, pushDist_prob, Finset.sum_filter]
+    norm_num [ table, ProbDist.uniform,
+      Fin.sum_univ_succ, Real.negMulLog_def, Real.log_div, four]
+    ring
+  · let bit := fun v : Fin 4 => decide (v ≠ 1)
+    let encode := fun b : Bool => ((1 : Fin 4),b)
+    have law : sndMarginal triggerLaw = pushDist encode (pushDist bit ProbDist.uniform) := by
+      rw [← second, triggerLaw, pushDist_pushDist, pushDist_pushDist]
+      congr 1
+      exact funext trigger_table.2
+    have inj : Function.Injective encode := fun _ _ h => congrArg Prod.snd h
+    rw [law, (shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn]
+    simp only [shannonEntropy, pushDist_prob, Finset.sum_filter]
+    norm_num [ bit, ProbDist.uniform,
+      Fintype.sum_bool, Fin.sum_univ_succ, Real.negMulLog_def, Real.log_div, four]
+    ring
+
+-- The stopping time remains a separate record. Keeping it, losing
+-- access to it and clearing both registers are three distinct tests.
+private theorem trigger_prices (Q : ℝ) :
+    let clear := fun {A : Type} [Fintype A] [DecidableEq A] (q : ProbDist A) (a : A) =>
+      ∃ r : ThermodynamicProcess (Ω := A) H.bath, r.initial = q ∧
+        r.final = ProbDist.pointMass a ∧ r.heat ≤ Q
+    Tracks (finRotate 4) (0,false) (timer 3 Turn.half.obs) (display 3) 4 ∧
+    Function.Bijective (jointStepF Turn.whole (timer 3 Turn.half.obs)) ∧
+    (Restore H (0,false) triggerLaw Q ↔ price H / 2 ≤ Q) ∧
+    (clear (sndMarginal triggerLaw) (0,false) ↔
+      H.bath.kT * (2 * Real.log 2 - 3 / 4 * Real.log 3) ≤ Q) ∧
+    (clear triggerLaw (0,0,false) ↔ 2 * price H ≤ Q) := by
+  intro clear
+  have eq {A : Type} [Fintype A] [DecidableEq A] (q : ProbDist A) (a : A) :
+      clear q a ↔ H.bath.kT * shannonEntropy q ≤ Q := by
+    have cost : shannonEntropy q - shannonEntropy (ProbDist.pointMass a) =
+        shannonEntropy q := by rw [shannonEntropy_pointMass, sub_zero]
+    rw [← cost]
+    constructor
+    · rintro ⟨r,initial,final,paid⟩
+      rw [← initial, ← final]
+      exact (heat_ge_of_second_law r).trans paid
+    · intro paid
+      exact ⟨⟨_, _, _, second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩, rfl, rfl, paid⟩
+  have move : (⇑(finRotate 4)) = Turn.whole.T := by funext x; rw [finRotate_apply]; rfl
+  have joint : (⟨finRotate 4⟩ : ForwardWhole (Fin 4)) = Turn.whole := by
+    rw [move]
+  obtain ⟨allH,t,m⟩ := trigger_joint
+  refine ⟨timer_tracks _ _ _ (by decide), ?_, ?_, ?_, ?_⟩
+  · rw [← joint]
+    exact timer_reversible _ _ _
+  · rw [restore_endpoint, residual, allH, t, price]
+    ring_nf
+  · rw [eq, m]
+  · rw [eq, allH, price]
+    ring_nf
+
 end Timer
 
 end Window
@@ -4237,6 +4351,11 @@ end Reuse
 #print axioms time_entropy
 #print axioms time_positive
 #print axioms time_prices
+#print axioms sampled_time
+#print axioms timing_balance
+#print axioms trigger_table
+#print axioms trigger_joint
+#print axioms trigger_prices
 
 end
 end SpineCutBudget
