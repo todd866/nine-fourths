@@ -5008,5 +5008,300 @@ theorem branches_from_tape {η c : ℝ} (h : Temporal D) (he : 0 < η) (hc : 0 <
 
 end Programming
 
+namespace Driven
+
+open Conformal.Affine Inference TwoBranches Filter Topology
+
+variable {n : ℕ} (D : ArrayData 4 n) (f : Profile) (y u : Fin n → ℝ → ℝ)
+  {g a η c : ℝ}
+
+/-- The extra mode derivatives u are supplied by a controller. -/
+def Flow (g : ℝ) : Prop :=
+  (∀ t, HasDerivAt (wave f) (NormalModes.current D y t) t) ∧
+  ∀ i t, HasDerivAt (y i) (g * D.energyWeight i * D.row i 0 * wave f t + u i t) t
+
+def source (t : ℝ) := ∑ i, D.row i 0 * u i t
+
+theorem balance (ev : Flow D f y u g) (freq : a^2 = g * D.temperature * strength D)
+    (t : ℝ) : Inference.acceleration f t = a^2 * wave f t + source D u t := by
+  have e : velocity f = NormalModes.current D y :=
+    funext fun s => (wave_deriv f s).unique (ev.1 s)
+  have d : HasDerivAt (NormalModes.current D y)
+      (∑ i, D.row i 0 * (g * D.energyWeight i * D.row i 0 * wave f t + u i t)) t := by
+    apply HasDerivAt.fun_sum
+    intro i _
+    exact (ev.2 i t).const_mul _
+  simp only [mul_add,Finset.sum_add_distrib,Collective.collapse,← freq,← e] at d
+  exact (velocity_deriv f t).unique d
+
+theorem unchanged_iff (ev : Flow D f y u g)
+    (freq : rate D η c ^ 2 = g * D.temperature * strength D)
+    (h : Temporal D) (he : 0 < η) (hc : 0 < c) {k : Vec 4} (hk : IsNull k) :
+    Matches D η c f ↔ ∀ t, source D u t = 0 := by
+  constructor
+  · intro m t
+    have e := balance D f y u ev freq t
+    rw [Inference.acceleration,necessary D h he hc f m hk t] at e
+    linarith
+  · intro zero
+    apply sufficient D h he hc
+    intro t
+    apply mul_right_cancel₀ (show wave f t ≠ 0 from (Real.exp_pos _).ne')
+    exact (balance D f y u ev freq t).trans (by rw [zero,add_zero])
+
+/-- Additional enthalpy in units with the gravitational coupling absorbed. -/
+def extra (t : ℝ) := 2 * wave f t * source D u t
+
+def density (a t : ℝ) := 3 * Real.exp (-2*f.1 t) * (f.d1.1 t ^ 2 - a^2)
+
+theorem continuity (ev : Flow D f y u g)
+    (freq : a^2 = g * D.temperature * strength D) (t : ℝ) :
+    HasDerivAt (density f a) (-3*f.d1.1 t * extra D f u t) t := by
+  have d : HasDerivAt f.1 (f.d1.1 t) t := (f.differentiable t).hasDerivAt
+  have b : HasDerivAt f.d1.1 (f.d1.d1.1 t) t := (f.d1.differentiable t).hasDerivAt
+  convert (((d.const_mul (-2)).exp.const_mul 3).mul ((b.pow 2).sub_const (a^2))) using 1
+  · rfl
+  have e := balance D f y u ev freq t
+  rw [Inference.acceleration] at e
+  rw [show Real.exp (-2*f.1 t) = wave f t ^ 2 by
+    rw [wave,sq,← Real.exp_add]; congr 1; ring,extra]
+  norm_num
+  linear_combination 6 * f.d1.1 t * wave f t * e
+
+def correction (a : ℝ) (x : Vec 4) :=
+  (extra D f u (x 0) - density f a (x 0)) • minkowskiMatrix 4 +
+    extra D f u (x 0) • e00 4
+
+theorem field (ev : Flow D f y u g)
+    (freq : rate D η c ^ 2 = g * D.temperature * strength D)
+    (he : 0 < η) (hc : 0 < c) (p : ℝ → ℝ) (z : ℝ)
+    (pressure : ∀ t, p t = z - fluidEnthalpy f D c t / 2) (x : Vec 4) :
+    einsteinL f (couplingConstant D.ħ η * z) x =
+      couplingConstant D.ħ η • fluid f D c p x + correction D f u (rate D η c) x := by
+  have link : couplingConstant D.ħ η * fluidEnthalpy f D c (x 0) =
+      2 * Real.exp (-2 * f.1 (x 0)) * rate D η c ^ 2 := by
+    rw [fluidEnthalpy,couplingConstant,ArrayData.temperature,← square D he hc]
+    have := D.hp
+    have := D.kp
+    field_simp
+  have e := balance D f y u ev freq (x 0)
+  rw [Inference.acceleration] at e
+  have sqw : Real.exp (-2*f.1 (x 0)) = wave f (x 0) ^ 2 := by
+    rw [wave,sq,← Real.exp_add]; congr 1; ring
+  rw [einsteinL,einstein_eq,fluid,pressure,smul_add,smul_smul,smul_smul,correction,
+    add_add_add_comm,← add_smul,← add_smul,density,extra,sqw]
+  rw [sqw] at link
+  norm_num
+  congr 2
+  · linear_combination link / 2 + 2 * wave f (x 0) * e
+  · linear_combination -link + 2 * wave f (x 0) * e
+
+/-- The extra source also measures exactly the mismatch of the
+oscillator entropy limit with the geometric area target. -/
+theorem area_limit (ev : Flow D f y u g)
+    (freq : rate D η c ^ 2 = g * D.temperature * strength D)
+    (h : Temporal D) (he : 0 < η) (hc : 0 < c) (x k : Vec 4) (hk : IsNull k) :
+    Tendsto (D.entropySignal (probe f x k)) (𝓝[≠] 0)
+      (𝓝 (η * area c f x k - η*c*extra D f u (x 0)*k 0^2)) := by
+  have b := D.entropy_limit (probe f x k)
+  rw [Conformal.response D h,signal,← square D he hc] at b
+  have e := balance D f y u ev freq (x 0)
+  rw [Inference.acceleration] at e
+  have sqw : Real.exp (-2*f.1 (x 0)) = wave f (x 0) ^ 2 := by
+    rw [wave,sq,← Real.exp_add]; congr 1; ring
+  rw [focus c f x k hk,extra,sqw]
+  rw [sqw] at b
+  convert b using 2
+  linear_combination 2 * η*c * wave f (x 0) * k 0^2 * e
+
+theorem increasing (acc : ∀ t : ℝ, 0 ≤ t → 0 ≤ Inference.acceleration f t) :
+    MonotoneOn (velocity f) (Set.Ici 0) := by
+  apply monotoneOn_of_deriv_nonneg (convex_Ici _)
+  · exact (continuous_iff_continuousAt.mpr fun t =>
+      (velocity_deriv f t).continuousAt).continuousOn
+  · exact fun t _ => (velocity_deriv f t).differentiableAt.differentiableWithinAt
+  · intro t h
+    rw [(velocity_deriv f t).deriv]
+    exact acc t (interior_subset h)
+
+theorem ceiling (acc : ∀ t : ℝ, 0 ≤ t → 0 ≤ Inference.acceleration f t)
+    {s : ℝ} (hs : 0 ≤ s) (pos : 0 < velocity f s) (t : ℝ) :
+    affineClock f t ≤ affineClock f s + Real.exp (f.1 s) / velocity f s := by
+  rcases le_total t s with h|h
+  · exact ((clock_strict f).monotone h).trans (le_add_of_nonneg_right (by positivity))
+  let m (r : ℝ) := velocity f s * affineClock f r + Real.exp (f.1 r)
+  have d (r : ℝ) : HasDerivAt m
+      ((velocity f s - velocity f r) * Real.exp (2*f.1 r)) r := by
+    have e : HasDerivAt f.1 (f.d1.1 r) r := (f.differentiable r).hasDerivAt
+    convert ((clock_rate f r).const_mul (velocity f s)).add e.exp using 1
+    rw [sub_mul,show velocity f r = -f.d1.1 r * Real.exp (-f.1 r) from rfl,mul_assoc,← Real.exp_add,
+      show -f.1 r + 2*f.1 r = f.1 r by ring]
+    ring
+  have anti : AntitoneOn m (Set.Ici s) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Ici _)
+    · exact (continuous_iff_continuousAt.mpr fun r => (d r).continuousAt).continuousOn
+    · exact fun r _ => (d r).differentiableAt.differentiableWithinAt
+    · intro r hr
+      have l : s ≤ r := interior_subset hr
+      rw [(d r).deriv]
+      exact mul_nonpos_of_nonpos_of_nonneg
+        (sub_nonpos.mpr (increasing f acc hs (hs.trans l) l)) (Real.exp_pos _).le
+  have b := anti (le_refl s) h h
+  unfold m at b
+  rw [← sub_le_iff_le_add',le_div_iff₀ pos]
+  linarith [Real.exp_pos (f.1 t)]
+
+theorem stationary (rest : velocity f 0 = 0)
+    (acc : ∀ t : ℝ, 0 ≤ t → 0 ≤ Inference.acceleration f t)
+    (writes : ∃ C, OnRay f C ∧ Endless C) :
+    ∀ t : ℝ, 0 ≤ t → f.1 t = f.1 0 := by
+  obtain ⟨C,ray,endless⟩ := writes
+  have zero (s : ℝ) (hs : 0 ≤ s) : velocity f s = 0 := by
+    refine le_antisymm ?_ (rest.ge.trans (increasing f acc (le_refl (0:ℝ)) hs hs))
+    by_contra! pos
+    obtain ⟨n,hn⟩ := exists_nat_gt (C.channel.rate *
+      (affineClock f s + Real.exp (f.1 s) / velocity f s))
+    obtain ⟨t,ht,le⟩ := endless n
+    have e := C.count_from_reset ht ray.2
+    rw [ray.1,Affine.origin,sub_zero] at e
+    exact hn.not_ge ((Nat.cast_le.mpr le).trans (e.trans
+      (mul_le_mul_of_nonneg_left (ceiling f acc hs pos t) C.channel.rate_pos.le)))
+  have d (s : ℝ) (hs : s ∈ interior (Set.Ici (0:ℝ))) : deriv (wave f) s = 0 :=
+    (wave_deriv f s).deriv.trans (zero s (interior_subset hs))
+  have cont : ContinuousOn (wave f) (Set.Ici 0) :=
+    (continuous_iff_continuousAt.mpr fun t => (wave_deriv f t).continuousAt).continuousOn
+  have diff : DifferentiableOn ℝ (wave f) (interior (Set.Ici 0)) :=
+    fun t _ => (wave_deriv f t).differentiableAt.differentiableWithinAt
+  have inc := monotoneOn_of_deriv_nonneg (convex_Ici _) cont diff (fun s h => (d s h).ge)
+  have dec := antitoneOn_of_deriv_nonpos (convex_Ici _) cont diff (fun s h => (d s h).le)
+  intro t ht
+  exact neg_injective (Real.exp_injective (le_antisymm (dec (le_refl (0:ℝ)) ht ht)
+    (inc (le_refl (0:ℝ)) ht ht)))
+
+theorem negative_required (ev : Flow D f y u g)
+    (freq : a^2 = g * D.temperature * strength D)
+    (rest : NormalModes.current D y 0 = 0)
+    (changes : ∃ t : ℝ, 0 ≤ t ∧ f.1 t ≠ f.1 0)
+    (writes : ∃ C, OnRay f C ∧ Endless C) :
+    ∃ t : ℝ, 0 ≤ t ∧ extra D f u t < -(2 * wave f t ^ 2 * a ^ 2) := by
+  by_contra! bound
+  obtain ⟨s,hs,ne⟩ := changes
+  apply ne
+  refine stationary f (((wave_deriv f 0).unique (ev.1 0)).trans rest) ?_ writes s hs
+  intro t ht
+  rw [balance D f y u ev freq]
+  apply nonneg_of_mul_nonneg_right _ (show 0 < 2 * wave f t by unfold wave; positivity)
+  have h := bound t ht
+  unfold extra at h
+  linarith
+
+/-- Inverse control realizes a specified smooth history. This does not
+derive the controller from a record or assign its thermodynamic cost. -/
+theorem realize (active : 0 < strength D) (g : ℝ) :
+    ∃ U, Flow D f (Collective.modes D f) U g := by
+  refine ⟨fun i t => D.entropyWeight i * D.row i 0 * Inference.acceleration f t /
+      strength D - g * D.energyWeight i * D.row i 0 * wave f t,?_,?_⟩
+  · intro t
+    have e : NormalModes.current D (Collective.modes D f) t = velocity f t := by
+      calc
+        _ = (∑ i, D.entropyWeight i * D.row i 0 ^ 2) * velocity f t / strength D := by
+          rw [Finset.sum_mul,Finset.sum_div]
+          apply Finset.sum_congr rfl
+          intro i _
+          unfold Collective.modes
+          ring
+        _ = _ := mul_div_cancel_left₀ _ active.ne'
+    rw [e]
+    exact wave_deriv f t
+  · intro i t
+    rw [add_sub_cancel]
+    exact ((velocity_deriv f t).const_mul (D.entropyWeight i * D.row i 0)).div_const _
+
+def cubic : Profile := ⟨fun t => t^3,by fun_prop⟩
+
+theorem cubic_first (t : ℝ) : cubic.d1.1 t = 3*t^2 := by
+  simp [Profile.d1,cubic]
+
+theorem cubic_endless : ∃ C, OnRay cubic C ∧ Endless C := by
+  have bound : MonotoneOn (fun t => affineClock cubic t - t) (Set.Ici 0) := by
+    have d (t : ℝ) := (clock_rate cubic t).sub (hasDerivAt_id' t)
+    apply monotoneOn_of_deriv_nonneg (convex_Ici _)
+    · exact (continuous_iff_continuousAt.mpr fun t => (d t).continuousAt).continuousOn
+    · exact fun t _ => (d t).differentiableAt.differentiableWithinAt
+    · intro t ht
+      have p : 0 ≤ t := interior_subset ht
+      change 0 ≤ deriv (affineClock cubic - (fun x => x)) t
+      rw [(d t).deriv]
+      exact sub_nonneg.mpr (Real.one_le_exp_iff.mpr (by unfold cubic; dsimp; positivity))
+  let r : InfiniteWhole.BoundedRateChannel := ⟨1,one_pos⟩
+  refine ⟨_,ray_registrar cubic r,fun n => ⟨n,by positivity,Nat.le_floor ?_⟩⟩
+  apply le_trans _ (le_max_right _ _)
+  have e := bound (le_refl (0:ℝ)) (Nat.cast_nonneg (α := ℝ) n) (Nat.cast_nonneg (α := ℝ) n)
+  simpa [r,Affine.origin] using e
+
+theorem cubic_past : ¬ ∃ C, OnRay (reverse cubic) C ∧ Endless C := by
+  intro writes
+  have rest : velocity (reverse cubic) 0 = 0 := by
+    simp [velocity,reverse_first,cubic_first]
+  have acc (t : ℝ) (ht : 0 ≤ t) : 0 ≤ Inference.acceleration (reverse cubic) t := by
+    have e : (reverse cubic).d1.1 = fun s => -(3*s^2) := by
+      funext s
+      simp [reverse_first,cubic_first]
+    have h : (reverse cubic).d1.d1.1 t = -(6*t) := by
+      change deriv (reverse cubic).d1.1 t = _
+      rw [e]
+      refine ((((hasDerivAt_id' t).pow 2).const_mul 3).neg).deriv.trans ?_
+      ring
+    rw [Inference.acceleration,h]
+    exact mul_nonneg (by nlinarith [sq_nonneg ((reverse cubic).d1.1 t)]) (Real.exp_pos _).le
+  have e := stationary _ rest acc writes 1 one_pos.le
+  norm_num [reverse,cubic] at e
+
+/-- The area target itself becomes negative on a nonzero null test.
+Adding another nonnegative entropy response cannot repair this case. -/
+theorem negative_area (rest : velocity f 0 = 0)
+    (changes : ∃ t : ℝ, 0 ≤ t ∧ f.1 t ≠ f.1 0)
+    (writes : ∃ C, OnRay f C ∧ Endless C)
+    (hc : 0 < c) {k : Vec 4} (hk : IsNull k) :
+    ∃ x : Vec 4, 0 ≤ x 0 ∧ area c f x k < 0 := by
+  obtain ⟨s,hs,ne⟩ := changes
+  by_contra! h
+  apply ne
+  refine stationary f rest ?_ writes s hs
+  intro t ht
+  have e := h (fun _ => t) ht
+  rw [focus c f _ k hk] at e
+  have p := sq_pos_of_ne_zero (HorizonPencil.null_time_ne_zero hk)
+  rw [Inference.acceleration]
+  exact mul_nonneg (nonneg_of_mul_nonneg_right
+    (nonneg_of_mul_nonneg_left (nonneg_of_mul_nonneg_right e hc) p)
+    (by positivity)) (Real.exp_pos _).le
+
+theorem example_flow (active : 0 < strength D) (g : ℝ) :
+    ∃ y u, Flow D cubic y u g ∧ (∀ i, y i 0 = 0) ∧
+      (∃ C, OnRay cubic C ∧ Endless C) ∧
+      ¬ ∃ C, OnRay (reverse cubic) C ∧ Endless C := by
+  obtain ⟨U,flow⟩ := realize D cubic active g
+  exact ⟨_,U,flow,fun i => by simp [Collective.modes,velocity,cubic_first],
+    cubic_endless,cubic_past⟩
+
+#print axioms Driven.balance
+#print axioms Driven.unchanged_iff
+#print axioms Driven.continuity
+#print axioms Driven.field
+#print axioms Driven.area_limit
+#print axioms Driven.increasing
+#print axioms Driven.ceiling
+#print axioms Driven.stationary
+#print axioms Driven.negative_required
+#print axioms Driven.realize
+#print axioms Driven.cubic_first
+#print axioms Driven.cubic_endless
+#print axioms Driven.cubic_past
+#print axioms Driven.negative_area
+#print axioms Driven.example_flow
+
+end Driven
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
