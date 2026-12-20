@@ -1,3 +1,4 @@
+import Unification.RegistrationHeat.CutStationarity
 import Unification.RegistrationHeat.QuantumStretch
 import Unification.Geometry.ConformalTime
 import Unification.RegistrationHeat.HorizonForced
@@ -11375,6 +11376,189 @@ theorem limit (i : Site d) (ρ : Op Pair) (x y : Whole d) :
 #print axioms repeated
 #print axioms finite_read
 #print axioms limit
+
+end Pointer.Wave.Box.MixedPort
+
+namespace Pointer.Wave.Box.MixedPort
+
+open Control CutStationarity
+open scoped ComplexOrder Kronecker
+
+variable {d : ℕ}
+
+def slot : DensityMatrix LogBit where
+  mat := uniformSlot
+  posSemidef := Matrix.posSemidef_diagonal_iff.mpr fun _ => by
+    simp
+  trace_eq_one := by
+    rw [uniformSlot,Matrix.trace_diagonal,Finset.sum_const,Finset.card_univ]
+    norm_num [show Fintype.card LogBit = 9 by decide]
+
+def jointOut (i : Site d) (ρ : DensityMatrix (Whole d)) :=
+  unitaryConjDensity (gate_unitary i).2 (kronDensity ρ slot)
+
+theorem slot_fixed (i : Site d) (ρ : DensityMatrix (Whole d)) :
+    margM (jointOut i ρ) = slot := by
+  apply DensityMatrix.ext
+  exact unchanged i ρ
+
+theorem balance (i : Site d) (ρ : DensityMatrix (Whole d)) :
+    CutStationarity.mutualInfo (jointOut i ρ) =
+      vonNeumannEntropy (margL (jointOut i ρ)) - vonNeumannEntropy ρ := by
+  have e : vonNeumannEntropy (jointOut i ρ) =
+      vonNeumannEntropy (kronDensity ρ slot) :=
+    entropy_conj (gate_unitary i).2 rfl
+  rw [CutStationarity.mutualInfo,slot_fixed,e,entropy_kron]
+  ring
+
+def turn (d : ℕ) (ρ : DensityMatrix (Whole d)) :=
+  unitaryConjDensity (reversible d).2 ρ
+
+theorem turns (ρ : DensityMatrix (Whole d)) (n : ℕ) :
+    ((turn d)^[n] ρ).mat = (unitaryConj (pulse d))^[n] ρ.mat ∧
+      vonNeumannEntropy ((turn d)^[n] ρ) = vonNeumannEntropy ρ := by
+  induction n with
+  | zero => exact ⟨rfl,rfl⟩
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply' (unitaryConj _)]
+    constructor
+    · rw [← ih.1]
+      rfl
+    · exact (entropy_conj (ρ := (turn d)^[n] ρ) (reversible d).2 rfl).trans ih.2
+
+def cycleState (i : Site d) (ρ : DensityMatrix (Whole d)) :=
+  (turn d)^[2*(d+1)] (margL (jointOut i ρ))
+
+theorem cycle_mat (i : Site d) (ρ : DensityMatrix (Whole d)) (n : ℕ) :
+    ((cycleState i)^[n] ρ).mat = (roundTrip i)^[n] ρ.mat := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply' (roundTrip i),
+      ← ih,cycleState,(turns _ _).1]
+    rfl
+
+theorem accumulated (i : Site d) (ρ : DensityMatrix (Whole d)) (n : ℕ) :
+    ∑ k ∈ Finset.range n, CutStationarity.mutualInfo (jointOut i ((cycleState i)^[k] ρ)) =
+      vonNeumannEntropy ((cycleState i)^[n] ρ) - vonNeumannEntropy ρ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ,ih,balance,Function.iterate_succ_apply',cycleState,
+      (turns _ _).2]
+    ring
+
+#print axioms slot_fixed
+#print axioms balance
+#print axioms turns
+#print axioms cycle_mat
+#print axioms accumulated
+
+
+/-- Concavity bound at the weights fixed by the six agreeing labels. -/
+theorem third {X : Type} [Fintype X] [DecidableEq X] (ρ π σ : DensityMatrix X)
+    (mix : σ.mat + σ.mat + σ.mat = ρ.mat + ρ.mat + π.mat) :
+    2 * vonNeumannEntropy ρ + vonNeumannEntropy π ≤ 3 * vonNeumannEntropy σ := by
+  have ker (v : X → ℂ) (h : σ.mat *ᵥ v = 0) :
+      ρ.mat *ᵥ v = 0 ∧ π.mat *ᵥ v = 0 := by
+    have e := congrArg (fun M => star v ⬝ᵥ (M *ᵥ v)) mix.symm
+    simp only [Matrix.add_mulVec,h,add_zero,dotProduct_add,dotProduct_zero] at e
+    have a := ρ.posSemidef.dotProduct_mulVec_nonneg v
+    have b := π.posSemidef.dotProduct_mulVec_nonneg v
+    have z := (add_eq_zero_iff_of_nonneg (add_nonneg a a) b).mp e
+    exact ⟨ρ.posSemidef.dotProduct_mulVec_zero_iff.mp
+      ((add_eq_zero_iff_of_nonneg a a).mp z.1).1,π.posSemidef.dotProduct_mulVec_zero_iff.mp z.2⟩
+  have u := (quantumRelEnt_nonneg_and_eq_zero_iff (ρ := ρ) (σ := σ)
+    (fun v h => (ker v h).1)).1
+  have w := (quantumRelEnt_nonneg_and_eq_zero_iff (ρ := π) (σ := σ)
+    (fun v h => (ker v h).2)).1
+  have e := congrArg (fun M => (M * matrixLog σ.isHermitian).trace.re) mix
+  simp only [Matrix.add_mul,Matrix.trace_add,Complex.add_re] at e
+  simp only [quantumRelEnt,Matrix.mul_sub,Matrix.trace_sub,Complex.sub_re] at u w
+  rw [vonNeumannEntropy_eq_neg_trace_log,vonNeumannEntropy_eq_neg_trace_log,
+    vonNeumannEntropy_eq_neg_trace_log]
+  linarith only [e,u,w]
+
+theorem mixture (i : Site d) (ρ : DensityMatrix (Whole d)) (M : Op Pair)
+    (encoded : ρ.mat = run d (d+1) M) :
+    let σ := margL (jointOut i ρ)
+    let π := pinchDensity (fun x : Whole d => x.1.1) ρ
+    σ.mat + σ.mat + σ.mat = ρ.mat + ρ.mat + π.mat := by
+  change trMem (collide i ρ.mat) + trMem (collide i ρ.mat) + trMem (collide i ρ.mat) =
+    ρ.mat + ρ.mat + pinch (fun x : Whole d => x.1.1) ρ.mat
+  rw [encoded,collision,propagate,propagate]
+  ext x y
+  simp only [Matrix.add_apply,pinch_apply,pack,Matrix.of_apply,damp]
+  split_ifs <;> ring
+
+theorem lower (i : Site d) (ρ : DensityMatrix (Whole d)) (M : Op Pair)
+    (encoded : ρ.mat = run d (d+1) M) :
+    vonNeumannEntropy (pinchDensity (fun x : Whole d => x.1.1) ρ) - vonNeumannEntropy ρ ≤
+      3 * CutStationarity.mutualInfo (jointOut i ρ) := by
+  rw [balance]
+  linarith only [third ρ (pinchDensity (fun x : Whole d => x.1.1) ρ)
+    (margL (jointOut i ρ)) (mixture i ρ M encoded)]
+
+#print axioms third
+#print axioms mixture
+#print axioms lower
+
+
+def erased (ρ : DensityMatrix (Whole d)) := pinchDensity (fun x : Whole d => x.1.1) ρ
+
+theorem fixed_cut (i : Site d) (ρ : DensityMatrix (Whole d)) (M : Op Pair)
+    (encoded : ρ.mat = run d (d+1) M) (n : ℕ) :
+    erased ((cycleState i)^[n] ρ) = erased ρ := by
+  apply DensityMatrix.ext
+  rw [erased,erased,pinchDensity_mat,pinchDensity_mat,cycle_mat,encoded,repeated,
+    propagate,propagate]
+  ext x y
+  simp only [pinch_apply,pack,Matrix.of_apply,damp]
+  split_ifs <;> simp
+
+def gap (ρ : DensityMatrix (Whole d)) := vonNeumannEntropy (erased ρ) - vonNeumannEntropy ρ
+
+theorem residual (i : Site d) (ρ : DensityMatrix (Whole d)) (M : Op Pair)
+    (encoded : ρ.mat = run d (d+1) M) (n : ℕ) :
+    gap ((cycleState i)^[n] ρ) ≤ (2/3:ℝ)^n * gap ρ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have e := lower i ((cycleState i)^[n] ρ) (damp ((2/3)^n) M)
+      (by rw [cycle_mat,encoded,repeated])
+    rw [balance] at e
+    change gap ((cycleState i)^[n] ρ) ≤ _ at e
+    have same := (fixed_cut i ρ M encoded (n+1)).trans (fixed_cut i ρ M encoded n).symm
+    rw [gap,same,pow_succ]
+    rw [Function.iterate_succ_apply' (cycleState i) n ρ]
+    have s : vonNeumannEntropy (cycleState i ((cycleState i)^[n] ρ)) =
+        vonNeumannEntropy (margL (jointOut i ((cycleState i)^[n] ρ))) := (turns _ _).2
+    rw [s]
+    unfold gap at ih e
+    unfold gap
+    linarith only [e,ih]
+
+open Filter Topology in
+theorem total (i : Site d) (ρ : DensityMatrix (Whole d)) (M : Op Pair)
+    (encoded : ρ.mat = run d (d+1) M) :
+    Tendsto (fun n => ∑ k ∈ Finset.range n,
+      CutStationarity.mutualInfo (jointOut i ((cycleState i)^[k] ρ))) atTop (𝓝 (gap ρ)) := by
+  have t : Tendsto (fun n : ℕ => (2/3:ℝ)^n * gap ρ) atTop (𝓝 0) := by
+    simpa only [zero_mul] using (tendsto_pow_atTop_nhds_zero_of_lt_one
+      (by norm_num : (0:ℝ) ≤ 2/3) (by norm_num)).mul_const (gap ρ)
+  have z : Tendsto (fun n => gap ((cycleState i)^[n] ρ)) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds t
+      (fun _ => sub_nonneg.mpr (vonNeumann_pinch_ge _ _)) (residual i ρ M encoded)
+  have h := (tendsto_const_nhds (x := gap ρ)).sub z
+  rw [sub_zero] at h
+  refine h.congr' (Filter.Eventually.of_forall fun n => ?_)
+  dsimp only
+  rw [accumulated,gap,gap,fixed_cut i ρ M encoded]
+  ring
+
+#print axioms fixed_cut
+#print axioms residual
+#print axioms total
 
 end Pointer.Wave.Box.MixedPort
 end PhaseFlow
