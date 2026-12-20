@@ -1161,6 +1161,181 @@ private theorem least_heat :
     apply mul_le_mul_of_nonneg_right (by linarith)
     exact (mul_pos oneBit.bath.kT_pos (Real.log_pos (by norm_num : (1 : ℝ) < 3))).le
 
+/-!
+## What changes when the work store is included?
+
+Hold both the retained bit and the incoming bath bit fixed. If the
+output record is independent of the unknown input bit for each such
+pair, reversibility forces the bath to distinguish both inputs. Its
+energy gain is then fixed, including for the simple exchange. The cheaper
+interaction fails this stronger test on unsuccessful attempts.
+
+Assume the record states are energetically degenerate. A three-level
+work store starts in its middle state. Every control lifts to a permutation
+of record, bath and store conserving energy on every state. Starting at
+the middle reproduces the given control, with each increase in bath
+energy matched by a decrease in stored energy. The store can end up
+correlated with the other systems. Preparing it again is a separate task.
+
+For these controls, requiring the store to return to the middle on every
+supported input reduces the best blank probability to 1/2. This condition
+is stronger than zero average work. The construction gives a discrete
+reversible step, without specifying a continuous Hamiltonian.
+-/
+
+-- If the record carries no dependence on the unknown bit at each
+-- fixed bath input, reversibility places that entire bit in the bath.
+private def Hides (U : Bool → Equiv.Perm (Pair × Bool)) :=
+  ∀ c z, (U c ((c, false), z)).1 = (U c ((c, true), z)).1
+
+private theorem hidden_bit_heat (U : Bool → Equiv.Perm (Pair × Bool)) (h : Hides U) :
+    transferred oneBit incoming level (joint U) = oneBit.bath.kT * Real.log 3 / 4 := by
+  let hit (x : Bool) : ℝ := if x then 1 else 0
+  have split (c z : Bool) :
+      hit (U c ((c, false), z)).2 + hit (U c ((c, true), z)).2 = 1 := by
+    have ne : (U c ((c, false), z)).2 ≠ (U c ((c, true), z)).2 := by
+      intro eq
+      have := (U c).injective (Prod.ext (h c z) eq)
+      simp at this
+    generalize (U c ((c, false), z)).2 = a at *
+    generalize (U c ((c, true), z)).2 = b at *
+    cases a <;> cases b <;> simp [hit] at ne ⊢
+  have high : (sndMarginal (finalLaw U)).prob true = 1 / 2 := by
+    let F (x : (Bool × Pair) × Bool) := (finalLaw U).prob x * hit x.2
+    have move : (sndMarginal (finalLaw U)).prob true =
+        ∑ x, (incoming.prod cell).prob x * hit ((joint U x).2) := by
+      calc
+        _ = ∑ x, F x := by simp [F, hit, Fintype.sum_prod_type, sndMarginal]
+        _ = ∑ x, F (joint U x) := (Equiv.sum_comp (joint U) F).symm
+        _ = _ := by simp [F, finalLaw, ProbDist.mapEquiv]
+    rw [move]
+    norm_num [Fintype.sum_prod_type, Fintype.sum_bool, Pair, ProbDist.prod, joint,
+      masses, populations.1, populations.2]
+    linarith [split false false, split false true, split true false, split true true]
+  rw [charge, high]
+  simp [level]
+  ring
+
+private theorem comparison : Hides exchange ∧ ¬ Hides efficient := by
+  constructor
+  · intro c z
+    rw [(same_success c false z).1, (same_success c true z).1]
+  · intro h
+    have := h false true
+    rw [(same_success false false true).2, (same_success false true true).2] at this
+    contradiction
+
+-- A finite work store with three equally spaced energy levels.
+-- none is the middle level, some false the bottom and some true the top.
+private abbrev State := Pair × Bool
+private abbrev Store := Option Bool
+
+private def stored : Store → ℝ
+  | none => level true
+  | some z => 2 * level z
+
+-- Each of the two intermediate total energies has room for a copy
+-- of the whole record and bath. The two extremes remain fixed.
+private def place (shell : Bool) (x : State) : State × Store :=
+  (x, if shell = x.2 then none else some shell)
+
+private def step (V : Equiv.Perm State) (s : State × Store) : State × Store :=
+  match s.2 with
+  | none => place s.1.2 (V s.1)
+  | some z => if z = s.1.2 then s else place z (V s.1)
+
+private theorem on_shell (V : Equiv.Perm State) (z : Bool) (x : State) :
+    step V (place z x) = place z (V x) := by
+  by_cases h : z = x.2
+  · simp [place, step, h]
+  · simp [place, step, h]
+
+private theorem undo (V : Equiv.Perm State) (s : State × Store) :
+    step V.symm (step V s) = s := by
+  rcases s with ⟨x, _ | z⟩
+  · change step V.symm (place x.2 (V x)) = _
+    rw [on_shell, V.symm_apply_apply]
+    simp [place]
+  · by_cases h : z = x.2
+    · simp [step, h]
+    · rw [show step V (x, some z) = place z (V x) by simp [step, h],
+        on_shell, V.symm_apply_apply]
+      simp [place, h]
+
+private def powered (V : Equiv.Perm State) : Equiv.Perm (State × Store) :=
+  ⟨step V, step V.symm, undo V, undo V.symm⟩
+
+private def total (s : State × Store) := level s.1.2 + stored s.2
+
+private theorem conservative (V : Equiv.Perm State) :
+    (∀ s, total (powered V s) = total s) ∧
+    ∀ x, (powered V (x, none)).1 = V x ∧
+      stored none - stored (powered V (x, none)).2 = level (V x).2 - level x.2 := by
+  have law (z : Bool) (x : State) : total (place z x) = level z + level true := by
+    rcases x with ⟨b, w⟩
+    cases z <;> cases w <;> simp [place, total, stored, level]
+    ring
+  have all (s) : total (powered V s) = total s := by
+    change total (step V s) = _
+    rcases s with ⟨x, _ | z⟩
+    · exact law x.2 (V x)
+    · by_cases h : z = x.2
+      · simp [step, h]
+      · rw [show step V (x, some z) = place z (V x) by simp [step, h], law]
+        simpa [place, h] using (law z x).symm
+  refine ⟨all, fun x => ⟨rfl, ?_⟩⟩
+  have h := all (x, none)
+  change level (V x).2 + stored (powered V (x, none)).2 = level x.2 + stored none at h
+  linarith
+
+-- If every supported input must return the store to its initial
+-- charge, both unknown inputs compete for a single blank at each z.
+private def Returns (U : Bool → Equiv.Perm State) :=
+  ∀ c b z, (powered (U c) (((c, b), z), none)).2 = none
+
+private theorem cyclic_bound (U : Bool → Equiv.Perm State) (h : Returns U) :
+    success U ≤ 1 / 2 := by
+  have preserve (c b z : Bool) : (U c ((c, b), z)).2 = z := by
+    have eq := ((conservative (U c)).2 ((c, b), z)).2
+    rw [h] at eq
+    change _ = _ - level z at eq
+    have pos : 0 < level true :=
+      mul_pos oneBit.bath.kT_pos (Real.log_pos (by norm_num : (1 : ℝ) < 3))
+    have low : level false = 0 := by simp [level]
+    generalize (U c ((c, b), z)).2 = w at eq ⊢
+    cases z <;> cases w <;> first | rfl | linarith
+  have bound (c z : Bool) :
+      (finalLaw U).prob ((c, false, false), z) ≤ 1 / 4 * cell.prob z := by
+    let x := (U c).symm ((false, false), z)
+    change incoming.prob (c, x.1) * cell.prob x.2 ≤ _
+    rw [show incoming.prob (c, x.1) = _ from masses c x.1.1 x.1.2]
+    split_ifs with hc
+    · have eq : U c x = ((false, false), z) := Equiv.apply_symm_apply _ _
+      have hz := preserve c x.1.2 x.2
+      have he : x.1 = (c, x.1.2) := Prod.ext hc.symm rfl
+      have : x.2 = z := hz.symm.trans (congrArg Prod.snd
+        (show U c ((c, x.1.2), x.2) = ((false, false), z) from by rw [← he]; exact eq))
+      rw [this]
+    · rw [zero_mul]
+      exact mul_nonneg (by norm_num) (cell.nonneg z)
+  change (∑ c : Bool, ∑ z : Bool, (finalLaw U).prob ((c, false, false), z)) ≤ 1 / 2
+  refine le_trans (Finset.sum_le_sum (fun c _ => Finset.sum_le_sum
+    (fun z _ => bound c z))) ?_
+  norm_num [populations.1, populations.2]
+
+private def keepCharge (c : Bool) : Equiv.Perm State where
+  toFun x := ((xor c x.1.1, x.1.2), x.2)
+  invFun x := ((xor c x.1.1, x.1.2), x.2)
+  left_inv x := by simp
+  right_inv x := by simp
+
+private theorem cyclic_best : Returns keepCharge ∧ success keepCharge = 1 / 2 := by
+  constructor
+  · intro c b z
+    cases z <;> rfl
+  · norm_num [success, sndMarginal, localOut, fstMarginal, ProbDist.mapEquiv, joint,
+      keepCharge, ProbDist.prod, masses, populations.1, populations.2, Fintype.sum_bool]
+
 end Exchange
 
 #print axioms fixed
@@ -1197,6 +1372,11 @@ end Exchange
 #print axioms same_success
 #print axioms tradeoff
 #print axioms least_heat
+#print axioms hidden_bit_heat
+#print axioms comparison
+#print axioms conservative
+#print axioms cyclic_bound
+#print axioms cyclic_best
 
 end
 end SpineCutBudget
