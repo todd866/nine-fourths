@@ -118,8 +118,15 @@ toggle fails. A reader that overwrites its bit with the reported
 endpoint stays correct. Its count over n+1 reports is n bits if
 an arrival and a repeat can look identical at either endpoint.
 A tag distinguishing the two at both endpoints removes the count
-while leaving the displayed record unchanged. Producing the tag
-lies outside that reader.
+while leaving the displayed record unchanged.
+
+The receiver can generate the tag from its old bit and the
+incoming report after the first sample. If a repeat always has
+the same label, a lossless binary tag must signal change or its
+complement. For a fixed final endpoint the n tags encode all
+n previous reports. Discarding that information and retaining
+only the endpoint costs one bit per update after the first under
+the uniform implementation contract.
 
 Run from lean/mathlib after building the library imports.
 
@@ -4493,6 +4500,184 @@ variable {M : Type} [Fintype M] [DecidableEq M] (a : ℝ)
     exact ⟨(fun _ => b,0),read k _⟩
   have bound := forced_count_ge fresh keepLast n
   simpa [both] using bound)
+end
+
+/-! ### Generating the tag at the receiver
+
+The receiver has only the current report and its previous bit.
+It can send a tag out as it writes the new endpoint. After the
+first report this gives exactly the tagged observation above.
+The first report has no such guarantee for an arbitrary blank.
+
+For lossless transmission the two possible old bits must give
+different tags at each fixed endpoint. If the tag itself must
+also give repeats the same name at both endpoints, a binary tag
+is forced up to swapping its labels. Just copying the old bit is
+lossless too, but needs the endpoint to interpret it.
+-/
+
+private def sendTag {T : Type} (tag : Bool → Bool → T) (p : Bool × Bool) :=
+  (p.2,tag p.1 p.2)
+
+#guard_msgs (drop info) in
+#check (show ∀ {T} (tag : Bool → Bool → T),
+    Function.Injective (sendTag tag) ↔ distinguishes tag from by
+  intro T tag
+  constructor
+  · intro inj c h
+    have e := inj (show sendTag tag (false,c) = sendTag tag (true,c) by simp [sendTag,h])
+    simp at e
+  intro good
+  rintro ⟨b,c⟩ ⟨d,f⟩ eq
+  obtain ⟨rfl,h⟩ := Prod.mk.inj eq
+  cases b <;> cases d <;> first | rfl | exact False.elim (good _ h) | exact False.elim (good _ h.symm))
+
+#guard_msgs (drop info) in
+#check (show ∀ tag : Bool → Bool → Bool,
+    distinguishes tag ∧ tag false false = tag true true ↔
+      ∃ r : Bool, ∀ b c, tag b c = xor (xor b c) r from by
+  intro tag
+  constructor
+  · rintro ⟨good,same⟩
+    refine ⟨tag false false,?_⟩
+    have off : ∀ a b : Bool, a ≠ b → a = !b := by decide
+    have left := off _ _ (good false).symm
+    have right := off _ _ ((good true).trans_eq same.symm)
+    intro b c
+    cases b <;> cases c <;> simp [left,right,← same]
+  rintro ⟨r,h⟩
+  constructor
+  · intro c; cases c <;> simp [h]
+  simp [h])
+
+section
+variable (a : ℝ) (tracksBare : currentRecord (fun _ _ => ()) a)
+
+#guard_msgs (drop info) in
+#check (show ∀ {T} (tag : Bool → Bool → T) m k z,
+    let W := (reports a).toForwardWhole
+    let C := tagged (fun _ _ => ())
+    let old := recordAtF W C m (k+1) z
+    let now := C.obs (W.T^[k+1] z)
+    sendTag tag (old,now.1) = (tagged tag).obs (W.T^[k+1] z) ∧
+      (sendTag tag (old,now.1)).1 = C.u old now from by
+  intro T tag m k z W C old now
+  unfold old
+  rw [tracksBare]
+  exact ⟨rfl,rfl⟩)
+end
+
+-- Fix the last endpoint c. Read the other n reports newest
+-- first. Each tag links the next older report to its successor.
+-- No tag from the initial blank is needed.
+private def sent (tag : Bool → Bool → Bool) :
+    (n : ℕ) → Bool → (Fin n → Bool) → (Fin n → Bool)
+  | 0, _, w => w
+  | n+1, c, w => Fin.cons (sendTag tag (w 0,c)).2 (sent tag n (w 0) (Fin.tail w))
+
+section
+variable (tag : Bool → Bool → Bool) (inj : Function.Injective (sendTag tag))
+
+#guard_msgs (drop info) in
+#check (show ∀ n c, Function.Bijective (sent tag n c) from by
+  intro n
+  induction n with
+  | zero => intro _; exact Function.bijective_id
+  | succ n ih =>
+    intro c
+    apply Finite.injective_iff_bijective.mp
+    intro w v eq
+    have head : tag (w 0) c = tag (v 0) c := by
+      simpa only [sent,Fin.cons_zero,sendTag] using congrFun eq 0
+    have old : w 0 = v 0 := congrArg Prod.fst
+      (inj (show sendTag tag (w 0,c) = sendTag tag (v 0,c) from Prod.ext rfl head))
+    have tail : Fin.tail w = Fin.tail v := by
+      apply (ih (v 0)).injective
+      funext i
+      simpa only [sent,Fin.cons_succ,old] using congrFun eq i.succ
+    exact (Fin.cons_self_tail w).symm.trans (by rw [old,tail,Fin.cons_self_tail]))
+end
+
+-- Even if the decoder knows c, a separate store that can
+-- recover every history without access to the original schedule
+-- needs at least 2^n states. The output above attains this size.
+#guard_msgs (drop info) in
+#check (show ∀ tag n c, Function.Bijective (sent tag n c) → ∀ {R : Type} [Fintype R],
+    (∃ write : (Fin n → Bool) → R, Function.Injective (write ∘ sent tag n c)) ↔
+      2^n ≤ Fintype.card R from by
+  intro tag n c bij R inst
+  constructor
+  · rintro ⟨_,h⟩
+    simpa [Fintype.card_fun] using Fintype.card_le_of_injective _ h
+  intro bound
+  obtain ⟨f⟩ : Nonempty ((Fin n → Bool) ↪ R) :=
+    Function.Embedding.nonempty_iff_card_le.mpr (by simpa [Fintype.card_fun] using bound)
+  exact ⟨f,f.injective.comp bij.injective⟩)
+
+/-! ### Discarding the tag
+
+Suppose only the new endpoint is left available. The process
+then implements the bare overwrite. On either endpoint after
+the first report the implementation contract takes a uniform
+mixture of the two compatible old bits. Its minimum heat is
+one bit's cost on either branch. With the tag as additional
+side information, the contract instead permits zero heat on
+each realised branch.
+
+These are alternative descriptions of the receiver boundary.
+Do not add their costs. No erasure of the whole schedule, no
+thermal distribution of wave histories and no microscopic
+mechanism for resetting a physical wire are assumed.
+-/
+
+section
+variable (a : ℝ) (bareFit : tagCompat (fun _ _ => ()) a)
+  (tag : Bool → Bool → Bool) (fit : tagCompat tag a) (good : distinguishes tag)
+
+#guard_msgs (drop info) in
+#check (show ∀ (bath : ThermalBath) m k c,
+    let W := (reports a).toForwardWhole
+    let C := tagged (fun _ _ => ())
+    let D := tagged tag
+    (∀ Q : ℝ, (∃ p : ThermodynamicProcess (Ω := Bool) bath,
+      Implements W C m (k+1) (c,()) p ∧ p.heat ≤ Q) ↔ bath.kT * Real.log 2 ≤ Q) ∧
+    (∀ old, ∃ p : ThermodynamicProcess (Ω := Bool) bath,
+      Implements W D m (k+1) (c,tag old c) p ∧ p.heat = 0) from by
+  intro bath m k c W C D
+  constructor
+  · intro Q
+    have mem : compatibleMem W C m (k+1) (c,()) = Finset.univ := by
+      ext b
+      rw [bareFit]
+      simp
+    have post : postUpdateMem W C m (k+1) (c,()) = {c} := by
+      rw [postUpdateMem_eq,mem]
+      ext b
+      simp [C,tagged,eq_comm]
+    constructor
+    · rintro ⟨p,hp,hq⟩
+      have h := collapse_heat_ge W C m (k+1) (c,()) p hp
+      exact le_trans (by simpa [stepMergedBitsAt,post,mem] using h) hq
+    intro hq
+    have ha : (compatibleMem W C m (k+1) (c,())).Nonempty := mem.symm ▸ Finset.univ_nonempty
+    let U := ProbDist.uniformOn _ ha
+    let V := pushDist (fun b => C.u b (c,())) U
+    have hu : shannonEntropy U = Real.log 2 := by
+      unfold U
+      rw [shannonEntropy_uniformOn,mem]
+      simp
+    refine ⟨⟨U, V, bath.kT * Real.log 2, ?_⟩, ⟨ha,rfl,rfl⟩, hq⟩
+    apply second_law_of_heat_ge_entropy_drop
+    rw [hu]
+    exact mul_le_mul_of_nonneg_left (sub_le_self _ (shannonEntropy_nonneg V)) bath.kT_pos.le
+  intro old
+  let t := tag old c
+  have ha : (compatibleMem W D m (k+1) (c,t)).Nonempty :=
+    ⟨old,(fit m k c t old).mpr rfl⟩
+  apply (collapse_free_iff bath W D m (k+1) (c,t) ha).mpr
+  intro b hb d hd _
+  have eq := ((fit m k c t b).mp hb).trans ((fit m k c t d).mp hd).symm
+  cases b <;> cases d <;> first | rfl | exact False.elim (good c eq) | exact False.elim (good c eq.symm))
 end
 
 end
