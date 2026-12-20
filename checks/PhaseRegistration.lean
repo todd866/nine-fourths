@@ -30,12 +30,19 @@ sample as the first silent one. One extra threshold that marks
 that first sample lets three states suffice indefinitely for this
 single pulse. The sign survives in the hidden state.
 
-Finally, reuse one receiver across r+1 complete pulses with any
+Next, reuse one receiver across r+1 complete pulses with any
 sequence of signs. Each pulse begins at its peak and ends on the
 first silent sample. With the unsigned marker, the exact capacity
 required is 3 times 2^r states. With a sign reading at clearing,
 two states suffice for every length. A late start can make that
 two-state rule display the wrong bit.
+
+For the same complete pulses, test the energy capacity needed to
+return the pair to its next peak. An ideal store that can drive
+both inputs needs exactly the energy released by one pulse.
+Restricting the drive to the difference input raises the required
+capacity to two model units. These are storage requirements for
+controlled returns. The signs are supplied by a reversible shift.
 
 Run from lean/mathlib after building the library imports.
 
@@ -994,8 +1001,8 @@ end
 Feed one receiver a sequence of prepared pulses. Each starts at
 its peak and runs through its first silent sample, inclusive. The
 next pulse inherits the entire receiver memory. Only the source
-is prepared anew. This is a protocol for the sampled phase paths.
-It assumes a supply of pulses and does not model their preparation.
+is prepared anew. First check the memory requirement assuming a
+supply of pulses. The last sections test the return to each peak.
 
 A word lists the most recent pulse first. All words are allowed.
 The display must show each sign through the live samples, then
@@ -1295,6 +1302,355 @@ variable (N : ℕ) (hp : pulseRule N) (hN : 0 < N)
     cases b <;> simp [flip]
   · rw [(rule.2.2 _ _).2]
     cases b <;> simp [flip,close])
+end
+
+/-! ## Returning the wave energy to prepare the next peak
+
+At unit gains the two phases store 2 - cos θ - cos φ. Give the
+source an ideal energy store, empty at each peak. It accepts both
+outgoing waves and supplies both incoming waves at their net power.
+Its charge is therefore cos θ + cos φ. Require the charge to stay
+between zero and capacity Q throughout each segment.
+
+A return consists of finitely many controlled segments between
+samples. The phases must agree at the joins. The port amplitudes
+can change there. With quietCommon true the incoming common wave
+is zero. The difference wave can still drive the return. The
+controls and the sign sequence are supplied, with no bound on
+power or model for the cost of the controls.
+-/
+
+private def charge (p : ℝ × ℝ) := Real.cos p.1 + Real.cos p.2
+private def pairAt (b : Bool) (t : ℝ) := (signed b t, -signed b t)
+
+private def leg (Q : ℝ) (quietCommon : Bool) (p q : ℝ × ℝ) : Prop :=
+  ∃ x y A B C D : ℝ → ℝ, exterior 1 1 1 x y A B C D ∧
+    (x 0,y 0) = p ∧ (x 1,y 1) = q ∧
+    ∀ t ∈ Set.Icc (0:ℝ) 1, charge (x t,y t) ∈ Set.Icc 0 Q ∧
+      (quietCommon = true → A t = 0)
+
+private def cycling (N : ℕ) (Q : ℝ) (quietCommon : Bool) : Prop :=
+  (∀ b t, t ∈ Set.Icc (0:ℝ) N → charge (pairAt b t) ∈ Set.Icc 0 Q) ∧
+  ∀ b c, Relation.ReflTransGen (leg Q quietCommon) (pairAt b N) (pairAt c 0)
+
+-- The charge follows the same exterior power law on the quiet
+-- pulse and every controlled return segment.
+#guard_msgs (drop info) in
+#check (show ∀ x y A B C D, exterior 1 1 1 x y A B C D →
+    ∀ t, HasDerivAt (fun s => charge (x s,y s))
+      (B t ^ 2 + D t ^ 2 - (A t ^ 2 + C t ^ 2)) t from by
+  intro x y A B C D h t
+  obtain ⟨ha,hc,hd,he⟩ := h t
+  unfold charge
+  convert hd.cos.add he.cos using 1
+  linear_combination (B t - A t)*ha + (D t - C t)*hc)
+
+-- If the common input is quiet, the deficit 1 - cos (x+y)
+-- has derivative -2 * charge * deficit. From a mirrored start it
+-- stays zero. Crossing x = 0 would therefore fill a two-unit store.
+private def barrier : Prop :=
+  ∀ (Q : ℝ), Q < 2 → ∀ p q, Relation.ReflTransGen (leg Q true) p q →
+    Real.cos (p.1+p.2) = 1 → 0 < p.1 → Real.cos (q.1+q.2) = 1 ∧ 0 < q.1
+
+#guard_msgs (drop info) in
+#check (show barrier from by
+  intro Q hQ p q h hsum hpos
+  induction h with
+  | refl => exact ⟨hsum,hpos⟩
+  | tail _ hl ih =>
+    obtain ⟨x,y,A,B,C,D,hx,rfl,rfl,hr⟩ := hl
+    let F := fun t => Real.cos (x t + y t)
+    have hd (t : ℝ) : HasDerivAt F (-Real.sin (x t+y t) *
+        ((A t - B t + 1*(C t - D t)) + (A t - B t - 1*(C t - D t)))) t :=
+      ((hx t).2.2.1.add (hx t).2.2.2).cos
+    have hf : Differentiable ℝ F := fun t => (hd t).differentiableAt
+    have mono : MonotoneOn F (Set.Icc 0 1) := by
+      apply monotoneOn_of_deriv_nonneg (convex_Icc 0 1) hf.continuous.continuousOn hf.differentiableOn
+      intro t ht
+      obtain ⟨hbound,hzero⟩ := hr t (interior_subset ht)
+      have a := hzero rfl
+      have b : B t = Real.sin (x t) + Real.sin (y t) := by simpa [a] using (hx t).1
+      rw [(hd t).deriv,a,b]
+      have key : Real.sin (x t + y t) * (Real.sin (x t) + Real.sin (y t)) =
+          charge (x t,y t) * (1 - Real.cos (x t + y t)) := by
+        simp only [charge,Real.sin_add,Real.cos_add]
+        linear_combination Real.cos (y t) * Real.sin_sq_add_cos_sq (x t) +
+          Real.cos (x t) * Real.sin_sq_add_cos_sq (y t)
+      nlinarith only [key,mul_nonneg hbound.1 (sub_nonneg.mpr (Real.cos_le_one (x t + y t)))]
+    have same (t : ℝ) (ht : t ∈ Set.Icc (0:ℝ) 1) : F t = 1 :=
+      le_antisymm (Real.cos_le_one _) (ih.1 ▸ mono (Set.left_mem_Icc.mpr zero_le_one) ht ht.1)
+    refine ⟨same 1 (Set.right_mem_Icc.mpr zero_le_one),?_⟩
+    change 0 < x 1
+    by_contra! hneg
+    have cx : Continuous x := continuous_iff_continuousAt.mpr fun t =>
+      (hx t).2.2.1.continuousAt
+    obtain ⟨s,hs,hz⟩ := intermediate_value_Icc' zero_le_one cx.continuousOn
+      (show (0:ℝ) ∈ Set.Icc (x 1) (x 0) from ⟨hneg,ih.2.le⟩)
+    have he := same s hs
+    have hb := (hr s hs).1.2
+    simp [F,charge,hz] at he hb
+    linarith)
+
+/-! ### Straight segments at the two ports
+
+Set the incoming and outgoing amplitudes from the specified
+constant angular rates. Opposite angles need no common wave.
+-/
+
+private def ramp (a b t : ℝ) := a + (b-a)*t
+private def straight : Prop :=
+  ∀ (Q : ℝ) (quiet : Bool) (x y u v : ℝ),
+    (∀ t ∈ Set.Icc (0:ℝ) 1, charge (ramp x u t, ramp y v t) ∈ Set.Icc 0 Q) →
+    (quiet = true → y = -x ∧ v = -u) → leg Q quiet (x,y) (u,v)
+
+#guard_msgs (drop info) in
+#check (show straight from by
+  intro Q quiet x y u v hb hm
+  let X := ramp x u
+  let Y := ramp y v
+  let sum := fun (s t : ℝ) => (Real.sin (X t) + Real.sin (Y t))/2 + s/4
+  let diff := fun (s t : ℝ) => (Real.sin (X t) - Real.sin (Y t))/2 + s/4
+  let a := (u-x)+(v-y)
+  let c := (u-x)-(v-y)
+  refine ⟨X,Y,sum a,sum (-a),diff c,diff (-c),?_,by simp [X,Y,ramp],
+    by simp [X,Y,ramp],?_⟩
+  · intro t
+    have d (p q : ℝ) : HasDerivAt (ramp p q) (q-p) t := by
+      simpa only [mul_one] using! (((hasDerivAt_id' t).const_mul (q-p)).const_add p)
+    refine ⟨by unfold sum; ring, by unfold diff; ring,?_,?_⟩
+    · convert d x u using 1
+      unfold sum diff a c
+      ring
+    · convert d y v using 1
+      unfold sum diff a c
+      ring
+  · intro t ht
+    refine ⟨hb t ht,?_⟩
+    intro h
+    obtain ⟨hy,hv⟩ := hm h
+    have he : Y t = -X t := by unfold Y X ramp; rw [hy,hv]; ring
+    simp only [sum,he,Real.sin_neg,a,hy,hv]
+    ring)
+
+-- The release by a positive integer N exceeds one unit and
+-- stays below two. This leaves enough room to move one phase
+-- while the other stays at a peak.
+private def capacity (N : ℕ) := 2 * Real.cos (pulse N)
+
+private def decayBounds (N : ℕ) : Prop :=
+  1 ≤ capacity N ∧ capacity N < 2 ∧
+  (∀ t, t ∈ Set.Icc (0:ℝ) N → pulse N ≤ pulse t ∧ pulse t ≤ Real.pi/2) ∧
+  0 < pulse N ∧ pulse 0 = Real.pi/2
+
+#guard_msgs (drop info) in
+#check (show ∀ N, 0 < N → decayBounds N from by
+  intro N hN
+  have peak : pulse 0 = Real.pi/2 := by simp [pulse,angle,Real.arctan_one]; ring
+  have anti : Antitone pulse := by
+    intro x y h
+    exact mul_le_mul_of_nonneg_left (Real.arctan_le_arctan_iff.mpr
+      (Real.exp_le_exp.mpr (by linarith))) (by norm_num)
+  have hn : (1:ℝ) ≤ N := by exact_mod_cast hN
+  have hp : 0 < pulse N := mul_pos (by norm_num) (Real.arctan_pos.mpr (Real.exp_pos _))
+  have small : Real.exp (-2*N) ≤ 1/3 := by
+    rw [neg_mul,Real.exp_neg,inv_eq_one_div]
+    exact one_div_le_one_div_of_le (by norm_num) (by linarith [Real.add_one_le_exp (2*N)])
+  refine ⟨?_,?_,fun t ht => ⟨anti ht.2,(anti ht.1).trans_eq peak⟩,hp,peak⟩
+  · have hs : Real.exp (-2*N)^2 ≤ (1/3:ℝ)^2 :=
+      pow_le_pow_left₀ (Real.exp_pos _).le small 2
+    rw [capacity,pulse,angle,Real.cos_two_mul_eq_one_sub,Real.sin_arctan,
+      div_pow,Real.sq_sqrt (by positivity)]
+    field_simp
+    rw [neg_mul] at hs
+    linarith
+  · have ha : pulse N ≤ Real.pi := by
+      have := (anti (show (0:ℝ) ≤ N by positivity)).trans_eq peak
+      linarith [Real.pi_pos]
+    have := Real.cos_lt_cos_of_nonneg_of_le_pi (le_refl 0) ha hp
+    rw [Real.cos_zero] at this
+    unfold capacity
+    linarith)
+
+/-! ### Exact energy capacity for all transitions
+
+The difference input alone can reverse a sign by driving the pair
+through zero together. With both inputs, first return to the old
+peak, then move one phase at a time to the new peak. A phase held
+at a peak keeps one unit of energy in the pair. The store needs
+only the capacity already required by the outgoing pulse.
+-/
+
+section
+variable (N : ℕ) (hb : decayBounds N) (hs : straight) (hi : barrier)
+
+#guard_msgs (drop info) in
+#check (show ∀ Q quiet, cycling N Q quiet ↔ (if quiet then 2 else capacity N) ≤ Q from by
+  intro Q quiet
+  obtain ⟨hl,hu,range,hpos,hpeak⟩ := hb
+  have hn := (range N (Set.right_mem_Icc.mpr (Nat.cast_nonneg _))).2
+  constructor
+  · intro h
+    cases quiet
+    · simpa [capacity,charge,pairAt,signed,two_mul] using
+        (h.1 true N (Set.right_mem_Icc.mpr (Nat.cast_nonneg _))).2
+    · change 2 ≤ Q
+      by_contra! hQ
+      have hbad := (hi Q hQ _ _ (h.2 true false)
+        (by simp [pairAt]) (by simpa [pairAt,signed] using hpos)).2
+      simp [pairAt,signed,hpeak] at hbad
+      linarith only [hbad,Real.pi_pos]
+  intro hQ
+  have hc : capacity N ≤ Q := by split at hQ <;> linarith only [hu,hQ]
+  have inside (a b t : ℝ) (ha : |a| ≤ Real.pi/2) (hb : |b| ≤ Real.pi/2)
+      (ht : t ∈ Set.Icc (0:ℝ) 1) : |ramp a b t| ≤ Real.pi/2 := by
+    rcases abs_le.mp ha with ⟨ha,ha'⟩
+    rcases abs_le.mp hb with ⟨hb,hb'⟩
+    unfold ramp
+    rw [abs_le]
+    constructor
+    · linarith only [mul_nonneg (sub_nonneg.mpr ht.2) (sub_nonneg.mpr ha),
+        mul_nonneg ht.1 (sub_nonneg.mpr hb)]
+    · linarith only [mul_nonneg (sub_nonneg.mpr ht.2) (sub_nonneg.mpr ha'),
+        mul_nonneg ht.1 (sub_nonneg.mpr hb')]
+  have nonneg (a : ℝ) (h : |a| ≤ Real.pi/2) : 0 ≤ Real.cos a :=
+    Real.cos_nonneg_of_mem_Icc (by simpa [neg_div] using abs_le.mp h)
+  have region (a : ℝ) (lo : pulse N ≤ |a|) (up : |a| ≤ Real.pi/2) :
+      charge (a,-a) ∈ Set.Icc 0 Q := by
+    have e := Real.cos_le_cos_of_nonneg_of_le_pi hpos.le (by linarith only [up,Real.pi_pos] : |a| ≤ Real.pi) lo
+    rw [Real.cos_abs] at e
+    simp only [Set.mem_Icc,charge,Real.cos_neg]
+    unfold capacity at hc
+    constructor <;> linarith only [nonneg a up,e,hc]
+  have atPeak (b : Bool) : |signed b 0| ≤ Real.pi/2 := by
+    cases b <;> simp [signed,hpeak,abs_of_pos (show 0 < Real.pi/2 by positivity)]
+  have atEnd (b : Bool) : |signed b N| ≤ Real.pi/2 := by
+    cases b <;> simpa [signed,abs_of_pos hpos] using hn
+  have zero (b : Bool) : Real.cos (signed b 0) = 0 := by
+    cases b <;> simp [signed,hpeak]
+  have opp (a b t : ℝ) : ramp (-a) (-b) t = -ramp a b t := by unfold ramp; ring
+  constructor
+  · intro b t ht
+    obtain ⟨lo,up⟩ := range t ht
+    have ht' : 0 < pulse t := lt_of_lt_of_le hpos lo
+    apply region <;> cases b <;> simp [signed,abs_of_pos ht',lo,up]
+  intro b c
+  cases quiet
+  · have one : leg Q false (pairAt b N) (pairAt b 0) := by
+      apply hs _ _ _ _ _ _ _ (by simp)
+      intro t ht
+      rw [opp]
+      apply region _ _ (inside _ _ _ (atEnd b) (atPeak b) ht)
+      have lo : pulse N ≤ ramp (pulse N) (pulse 0) t := by
+        unfold ramp
+        rw [hpeak]
+        exact le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr hn) ht.1)
+      cases b <;> simp [signed,opp,abs_of_pos (hpos.trans_le lo),lo]
+    have still (a t : ℝ) : ramp a a t = a := by simp [ramp]
+    have two : leg Q false (pairAt b 0) (signed c 0,-signed b 0) := by
+      apply hs _ _ _ _ _ _ _ (by simp)
+      intro t ht
+      have hn' := nonneg _ (inside _ _ _ (atPeak b) (atPeak c) ht)
+      simpa only [charge,still,Real.cos_neg,zero,add_zero,zero_add] using
+        (show Real.cos (ramp (signed b 0) (signed c 0) t) ∈ Set.Icc 0 Q from
+          ⟨hn',(Real.cos_le_one _).trans (hl.trans hc)⟩)
+    have three : leg Q false (signed c 0,-signed b 0) (pairAt c 0) := by
+      apply hs _ _ _ _ _ _ _ (by simp)
+      intro t ht
+      rw [opp]
+      have hn' := nonneg _ (inside _ _ _ (atPeak b) (atPeak c) ht)
+      simpa only [charge,still,Real.cos_neg,zero,add_zero,zero_add] using
+        (show Real.cos (ramp (signed b 0) (signed c 0) t) ∈ Set.Icc 0 Q from
+          ⟨hn',(Real.cos_le_one _).trans (hl.trans hc)⟩)
+    exact .tail (.tail (.single one) two) three
+  · apply Relation.ReflTransGen.single
+    apply hs _ _ _ _ _ _ _ (by simp)
+    intro t ht
+    rw [opp]
+    have hn' := nonneg _ (inside _ _ _ (atEnd b) (atPeak c) ht)
+    change 2 ≤ Q at hQ
+    simp only [Set.mem_Icc,charge,Real.cos_neg]
+    constructor <;> linarith only [hQ,hn',Real.cos_le_one (ramp (signed b N) (signed c 0) t)])
+end
+
+/-! ### One reversible sign source for the receiver
+
+The two-sided shift carries the full sign sequence, including
+past choices. At a peak, the current and next signs select a
+return path. Reuse that choice for each occurrence of the same
+ordered pair. The receiver samples only the pulse, including the
+first silent sample. It has no access to the return controls.
+
+Grouping the samples of each pulse into one update compares the
+carried memory. Such grouping does not compute the count of
+individual merges within the pulse.
+-/
+
+private def blockCut {O M : Type} [Fintype M] (N : ℕ)
+    (C : FiniteCut (Bool × ℕ) O M) : FiniteCut (ℤ → Bool) Bool M :=
+  ⟨fun w => w 0, fun m b => recordAtF forward C m (N+1) (b,0)⟩
+
+private def recent (k : ℕ) (w : ℤ → Bool) : Fin k → Bool :=
+  fun i => w ((k : ℤ) - 1 - i.val)
+
+section
+variable {O M : Type} [Fintype M] (N : ℕ)
+  (C : FiniteCut (Bool × ℕ) O M) (blank : M)
+
+#guard_msgs (drop info) in
+#check (show
+    (∀ k v, ∃ w, recent k w = v) ∧
+    ∀ k w, recordAt bernoulliReversibleWhole (blockCut N C) blank k w =
+      carried N C blank k (recent k w) from by
+  constructor
+  · intro k v
+    refine ⟨fun z => if h : ((k:ℤ)-1-z).toNat < k then v ⟨_,h⟩ else false,?_⟩
+    funext i
+    simp [recent,show (k:ℤ)-1-((k:ℤ)-1-i.val) = i.val by ring]
+  intro k w
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have head : recent (k+1) w 0 = w k := by
+      unfold recent
+      congr 1
+      simp
+    have tail : Fin.tail (recent (k+1) w) = recent k w := by
+      funext i
+      unfold Fin.tail recent
+      congr 1
+      simp only [Fin.val_succ, Nat.cast_add, Nat.cast_one]
+      ring
+    change recordAtF forward C
+      (recordAt bernoulliReversibleWhole (blockCut N C) blank k w)
+      (N+1) ((bernoulliShiftEquiv^[k] w) 0,0) = _
+    rw [ih,bernoulliShiftEquiv_iterate,zero_add,carried,head,tail])
+end
+
+-- The capacity test applies to all transitions in every stream.
+-- At each peak the store is empty again. No net heat for an
+-- irreversible receiver is supplied by a cycle of this store.
+section
+variable (N : ℕ) (hb : decayBounds N)
+  (hc : ∀ Q quiet, cycling N Q quiet ↔ (if quiet then 2 else capacity N) ≤ Q)
+
+#guard_msgs (drop info) in
+#check (show
+    (∀ b, charge (pairAt b 0) = 0 ∧ charge (pairAt b N) = capacity N) ∧
+    ∀ Q quiet, (if quiet then 2 else capacity N) ≤ Q ↔
+      ∀ (w : ℤ → Bool) (k : ℕ),
+        let s := bernoulliShiftEquiv^[k] w
+        (∀ t ∈ Set.Icc (0:ℝ) N, charge (pairAt (s 0) t) ∈ Set.Icc 0 Q) ∧
+        Relation.ReflTransGen (leg Q quiet) (pairAt (s 0) N) (pairAt (s 1) 0) from by
+  refine ⟨?_,?_⟩
+  · intro b
+    cases b <;> simp [charge,pairAt,capacity,signed,hb.2.2.2.2,two_mul]
+  intro Q quiet
+  rw [← hc]
+  constructor
+  · exact fun h w k => ⟨h.1 _,h.2 _ _⟩
+  · intro h
+    exact ⟨fun b => (h (fun _ => b) 0).1,
+      fun b c => (h (fun i => if i = 0 then b else c) 0).2⟩)
 end
 
 end
