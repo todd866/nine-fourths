@@ -13890,6 +13890,141 @@ theorem divergence (hn : 0 < n) (p : ProbDist Bool) {k : Vec 4}
 #print axioms divergence
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Slow
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop
+
+open Filter Topology
+
+variable (times : ℕ → ℝ) (n : ℕ)
+
+/-- The successful pulse's conditional surprise, weighted by its first-hit mass.
+Zero hazards contribute zero by the real logarithm convention. -/
+def surprise (j : ℕ) := mass times n j * (-Real.log (hazard times n j))
+
+theorem mass_summable : Summable (mass times n) := by
+  apply summable_of_sum_range_le (c := 1)
+  · intro j
+    exact mul_nonneg (alive times n j).1 (limits times n j).1
+  · intro k
+    rw [mass_sum]
+    exact sub_le_self _ (alive times n k).1
+
+theorem surprise_bounds (j : ℕ) :
+    0 ≤ surprise times n j ∧ surprise times n j ≤ timing times n j ∧
+    timing times n j ≤ surprise times n j + mass times n j := by
+  have a := (alive times n j).1
+  have h := limits times n j
+  have b := sub_nonneg.mpr h.2
+  have eq : surprise times n j = live times n j * Real.negMulLog (hazard times n j) := by
+    unfold surprise mass Real.negMulLog
+    ring
+  rw [eq,timing,binary,mul_add]
+  refine ⟨mul_nonneg a (Real.negMulLog_nonneg h.1 h.2),
+    le_add_of_nonneg_right (mul_nonneg a (Real.negMulLog_nonneg b (sub_le_self _ h.1))),
+    add_le_add le_rfl (mul_le_mul_of_nonneg_left ?_ a)⟩
+  simpa only [sub_sub_cancel] using Real.negMulLog_le_one_sub_self b
+
+/-- All the failed trials together contribute at most one nat in expectation. -/
+theorem surprise_iff : Summable (timing times n) ↔ Summable (surprise times n) := by
+  constructor
+  · exact Summable.of_nonneg_of_le (fun j => (surprise_bounds times n j).1)
+      (fun j => (surprise_bounds times n j).2.1)
+  · intro h
+    exact Summable.of_nonneg_of_le (timing_nonneg times n)
+      (fun j => (surprise_bounds times n j).2.2) (h.add (mass_summable times n))
+
+theorem bounded_surprise (C : ℝ)
+    (bound : ∀ j, -Real.log (hazard times n j) ≤ C) :
+    Summable (timing times n) := by
+  apply (surprise_iff times n).mpr
+  exact Summable.of_nonneg_of_le (fun j => (surprise_bounds times n j).1)
+    (fun j => mul_le_mul_of_nonneg_left (bound j)
+      (mul_nonneg (alive times n j).1 (limits times n j).1))
+    ((mass_summable times n).mul_right C)
+
+theorem log_bound {x ε : ℝ} (pos : 0 < ε) (nn : 0 ≤ x) (h : 0 < x → ε ≤ x) :
+    -Real.log x ≤ max 0 (-Real.log ε) := by
+  rcases nn.eq_or_lt with z|p
+  · rw [← z,Real.log_zero,neg_zero]
+    exact le_max_left _ _
+  exact le_trans (neg_le_neg (Real.log_le_log pos (h p))) (le_max_right _ _)
+
+#print axioms log_bound
+
+theorem small_positive {r : ℕ → ℝ} (nn : ∀ j, 0 ≤ r j)
+    (unbounded : ∀ C : ℝ, ¬ (∀ j, -Real.log (r j) ≤ C)) (ε : ℝ) (pos : 0 < ε) :
+    ∃ j, 0 < r j ∧ r j < ε := by
+  by_contra absent
+  apply unbounded (max 0 (-Real.log ε))
+  intro j
+  exact log_bound pos (nn j) (fun p => le_of_not_gt (fun lt => absent ⟨j,p,lt⟩))
+
+#print axioms small_positive
+
+theorem weak_hits (big : ¬ Summable (timing times n)) (ε : ℝ) (pos : 0 < ε) :
+    ∃ j, 0 < hazard times n j ∧ hazard times n j < ε :=
+  small_positive (r := hazard times n) (fun j => (limits times n j).1)
+    (fun C h => big (bounded_surprise times n C h)) ε pos
+
+/-- Even arbitrary state updates cannot evade the finite output restriction. -/
+theorem finite_control {X : Type*} [Finite X] (read : X → ℝ) (state : ℕ → X)
+    (outputs : ∀ j, times j = read (state j)) : Summable (timing times n) := by
+  let cost := fun x => -Real.log (weight (read x) * (1-(2/3:ℝ)^n))
+  obtain ⟨C,hC⟩ := (Set.finite_range cost).bddAbove
+  apply bounded_surprise times n C
+  intro j
+  rw [hazard,outputs]
+  exact hC (Set.mem_range_self (f := cost) (state j))
+
+theorem autonomous_limit {X : Type*} [Finite X] (read : X → ℝ) (miss : X → X)
+    (initial : X) (p : ProbDist Bool) {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1)
+    (f : Profile) (fit : FitsPrice f k (budget (fun j => read (miss^[j] initial)) n p)) :
+    ¬ Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  intro h
+  exact (endpoint_iff _ n p f hk rayUnit fit).mp h
+    (finite_control _ n read (fun j => miss^[j] initial) (fun _ => rfl))
+
+theorem slow_requires_infinite (hn : 0 < n) {X : Type*} (read : X → ℝ) (state : ℕ → X)
+    (outputs : ∀ j, Slow.times n j = read (state j)) : Infinite X := by
+  exact ⟨fun fin => by
+    let _ := fin
+    exact Slow.infinite_timing n hn (finite_control _ n read state outputs)⟩
+
+/-- A single exact real register suffices. It is updated only on a miss. -/
+def update (s : ℝ) := s * (1-Slow.target s * Slow.reach n)
+
+def pulse (s : ℝ) := if h : 0 ≤ s then (Slow.duration s h).choose else 0
+
+theorem trajectory (j : ℕ) : (update n)^[j] 1 = Slow.forecast n j := by
+  induction j with
+  | zero => rfl
+  | succ j ih => rw [Function.iterate_succ_apply',ih,Slow.forecast,update]
+
+theorem autonomous_pulse (j : ℕ) : Slow.times n j = pulse ((update n)^[j] 1) := by
+  rw [trajectory,pulse,dite_eq_left (Slow.forecast_pos n j).le]
+  rfl
+
+theorem infinite_orbit (hn : 0 < n) :
+    (Set.range (fun j : ℕ => (update n)^[j] 1)).Infinite := by
+  intro fin
+  let state := fun j : ℕ => (update n)^[j] 1
+  let _ : Finite (Set.range state) := fin.to_subtype
+  exact (slow_requires_infinite n hn (fun x : Set.range state => pulse x.val)
+    (fun j => ⟨state j,Set.mem_range_self j⟩) (autonomous_pulse n)).not_finite inferInstance
+
+#print axioms trajectory
+#print axioms autonomous_pulse
+#print axioms infinite_orbit
+#print axioms mass_summable
+#print axioms surprise_bounds
+#print axioms surprise_iff
+#print axioms bounded_surprise
+#print axioms weak_hits
+#print axioms finite_control
+#print axioms autonomous_limit
+#print axioms slow_requires_infinite
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop
 end PhaseFlow
 
 end Exchange
