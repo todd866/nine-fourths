@@ -9418,6 +9418,149 @@ theorem receiver_survival (hp : 0 < p) (room : N+1 ≤ p * slots)
 #print axioms optimal
 #print axioms history
 #print axioms receiver_survival
+section Delimiter
+
+def marked (xs : List (Packet N)) : List (Tape (N+1)) :=
+  (codec N) none :: xs.map pack
+
+/-- Apply the inverse to the blank bank and discharged store array.
+The inverse must restore the charged array before a step is accepted.
+Fuel is bounded by the bath depth, independent of the run length. -/
+def rewind (U : Equiv.Perm (State (N+1) p L)) :
+    ℕ → Bath (N+1) L → Option (List (Packet N) × Bath (N+1) L)
+  | 0, _ => none
+  | fuel+1, b =>
+    let y := U.symm ((fun _ => false),(fun _ => false),b)
+    if y.2.1 = (fun _ => true) then
+      match (codec N).symm y.1 with
+      | none => some ([],y.2.2)
+      | some x => (rewind U fuel y.2.2).map (fun r => (r.1 ++ [x],r.2))
+    else none
+
+theorem undo_last (U : Equiv.Perm (State w p L)) (xs : List (Tape w))
+    (x : Tape w) (b f : Bath w L) (ok : reuse U (xs ++ [x]) b = some f) :
+    ∃ c, reuse U xs b = some c ∧
+      U.symm ((fun _ => false),(fun _ => false),f) = start p x c := by
+  induction xs generalizing b with
+  | nil =>
+    simp only [List.nil_append,reuse] at ok
+    split at ok
+    next h =>
+      refine ⟨b,rfl,?_⟩
+      apply U.injective
+      rw [U.apply_symm_apply]
+      exact Prod.ext h.1.symm (Prod.ext h.2.symm (Option.some.inj ok).symm)
+    next => contradiction
+  | cons a xs ih =>
+    simp only [List.cons_append,reuse] at ok ⊢
+    split at ok
+    next h =>
+      rw [ite_eq_left h]
+      exact ih _ ok
+    next => contradiction
+
+theorem restore (U : Equiv.Perm (State (N+1) p L)) (xs : List (Packet N))
+    (b f : Bath (N+1) L) (ok : reuse U (marked xs) b = some f)
+    (fuel : ℕ) (room : xs.length < fuel) :
+    rewind U fuel f = some (xs,b) := by
+  induction xs using List.reverseRecOn generalizing f fuel with
+  | nil =>
+    obtain ⟨c,hc,back⟩ := undo_last U [] (codec N none) b f ok
+    change some b = some c at hc
+    obtain rfl := Option.some.inj hc
+    cases fuel with
+    | zero => omega
+    | succ k => simp [rewind,back,start]
+  | append_singleton xs x ih =>
+    have eq : marked (xs ++ [x]) = marked xs ++ [codec N (some x)] := by
+      simp only [marked,List.map_append,List.map_cons,List.map_nil,List.cons_append]
+      rfl
+    rw [eq] at ok
+    obtain ⟨c,hc,back⟩ := undo_last U _ _ _ _ ok
+    cases fuel with
+    | zero => omega
+    | succ k =>
+      have lt : xs.length < k := by simp at room; omega
+      simp [rewind,back,start,ih c hc k lt]
+
+theorem restore_unknown (hp : 0 < p) (xs : List (Packet N))
+    (b f : Bath (N+1) L) (ok : reuse (recycle hp) (marked xs) b = some f) :
+    rewind (recycle hp) L f = some (xs,b) := by
+  have room := (reuse_iff hp (marked xs) b).mp (by rw [ok]; rfl)
+  simp [marked] at room
+  exact restore _ xs b f ok L (by omega)
+
+theorem marked_chance (hp : 0 < p) (xs : List (Packet N)) (L : ℕ) :
+    chance (L := L) (recycle hp) (marked xs) = ((L-xs.length : ℕ) : ℝ) / (L+1 : ℕ) := by
+  rw [survival]
+  simp [marked]
+
+/-- Without framing, an arbitrary final bath is itself a possible
+initial bath for the empty run. -/
+theorem unmarked_ambiguous (hp : 0 < p) (hL : 0 < L) (x : Packet N) :
+    ¬ ∃ decode : Bath (N+1) L → List (Packet N),
+      ∀ xs b f, reuse (recycle hp) (xs.map pack) b = some f → decode f = xs := by
+  rintro ⟨decode,ok⟩
+  let b : Bath (N+1) L := ⟨0,fun _ _ => false⟩
+  have fits := (reuse_iff hp [pack x] b).mpr (by simp [b]; omega)
+  obtain ⟨f,h⟩ := Option.isSome_iff_exists.mp fits
+  have empty := ok [] f f rfl
+  have one := ok [x] b f h
+  simp [empty] at one
+
+theorem deposit (hp : 0 < p) (xs : List (Tape w)) (b f : Bath w L)
+    (ok : reuse (recycle hp) xs b = some f) :
+    level f = level b + xs.length * (price center * w) := by
+  induction xs generalizing b with
+  | nil =>
+    simp [reuse] at ok
+    simp [ok]
+  | cons x xs ih =>
+    have fits := (reuse_iff hp (x :: xs) b).mp (by rw [ok]; rfl)
+    rw [List.length_cons] at fits
+    obtain ⟨a,c,gain⟩ := succeeds hp x b (by omega)
+    simp only [reuse,a,c,and_self,↓reduceIte] at ok
+    rw [ih _ ok,gain,List.length_cons,Nat.cast_add,Nat.cast_one]
+    ring
+
+theorem marked_cost (hp : 0 < p) (xs : List (Packet N)) (b f : Bath (N+1) L)
+    (ok : reuse (recycle hp) (marked xs) b = some f) :
+    level f - level b = (xs.length + 1 : ℕ) * price center * (N+1 : ℕ) := by
+  rw [deposit hp _ _ _ ok]
+  simp [marked,mul_assoc]
+
+/-- The marker passes through exactly the same receiver as a payload.
+Restoration requires the stored information to be returned to the
+outside along with the recharged store arrays. -/
+theorem framed_receiver (hp : 0 < p) (room : N+1 ≤ p * slots)
+    (xs : List (Packet N)) (b f : Bath (N+1) L)
+    (ok : reuse (recycle hp)
+      ((none :: xs.map some).map fun z => (runBanks p (codec N z) p).2) b = some f) :
+    rewind (recycle hp) L f = some (xs,b) ∧
+    level f - level b = (xs.length + 1 : ℕ) * ∑ i ∈ Finset.range p, gapEnergy (N+1) p i := by
+  have done : pending (N+1) p p = 0 := by
+    rw [pending_eq,min_self,Nat.sub_eq_zero_of_le room]
+  have send (z : Option (Packet N)) : (runBanks p (codec N z) p).2 = codec N z := by
+    rw [runBanks_eq,done]
+    funext i
+    simp [banksAt]
+  have eq : ((none :: xs.map some).map fun z => (runBanks p (codec N z) p).2) = marked xs := by
+    simp only [send,List.map_cons,List.map_map]
+    rfl
+  rw [eq] at ok
+  refine ⟨restore_unknown hp xs b f ok,?_⟩
+  rw [marked_cost hp xs b f ok,
+    (transfer_complete p room (⟨0,fun _ => false⟩ : Packet N)).2,mul_assoc]
+
+#print axioms undo_last
+#print axioms restore
+#print axioms restore_unknown
+#print axioms marked_chance
+#print axioms unmarked_ambiguous
+#print axioms deposit
+#print axioms marked_cost
+#print axioms framed_receiver
+end Delimiter
 end Reuse
 end Recycling
 end JointTape
