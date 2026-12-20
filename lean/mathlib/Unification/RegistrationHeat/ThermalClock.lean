@@ -2171,5 +2171,254 @@ theorem reversals :
 
 end Persistence
 
+namespace SignFeedback
+
+open Evidence Persistence Filter Topology MeasureTheory
+
+abbrev Tape := ℕ → Fin 2
+
+variable (x tie : Tape)
+
+/-- At zero, a new fair bit selects the next step. Away from zero a
+fresh thermal zero reinforces the current sign and a one opposes it.
+The depth is unbounded, and neither input tape is modified. -/
+def depth : ℕ → ℕ
+  | 0 => 0
+  | n+1 => if depth n = 0 ∨ x n = 0 then depth n + 1 else depth n - 1
+
+/-- At a tie this is the proposed sign of the outgoing step. -/
+def side : ℕ → Fin 2
+  | 0 => tie 0
+  | n+1 => if depth x (n+1) = 0 then tie (n+1) else side n
+
+def outputBit (n : ℕ) :=
+  if depth x n = 0 then side x tie n else side x tie n + x n
+
+def dir (b : Fin 2) : ℝ := if b = 1 then 1 else -1
+
+def score (n : ℕ) := dir (side x tie n) * (depth x n : ℝ)
+
+theorem step (n : ℕ) :
+    score x tie (n+1) = score x tie n + dir (outputBit x tie n) := by
+  have e : score x tie (n+1) = dir (side x tie n) * (depth x (n+1) : ℝ) := by
+    rw [score,side]
+    split
+    · simp_all
+    · rfl
+  rw [e,score,outputBit,depth]
+  by_cases z : depth x n = 0
+  · simp [z]
+  by_cases h : x n = 0
+  · simp [z,h,mul_add]
+  have flip : dir (side x tie n + x n) = -dir (side x tie n) := by
+    generalize side x tie n = b
+    generalize x n = r at *
+    fin_cases r <;> fin_cases b <;> simp_all [dir]
+  simp [z,h,Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr z),flip]
+  ring
+
+theorem cumulative (n : ℕ) :
+    score x tie n = ∑ j ∈ Finset.range n, dir (outputBit x tie j) := by
+  induction n with
+  | zero => simp [score,depth]
+  | succ n ih => rw [step,ih,Finset.sum_range_succ]
+
+theorem tie_side {n : ℕ} (zero : depth x n = 0) : side x tie n = tie n := by
+  cases n with
+  | zero => rfl
+  | succ n => rw [side,ite_eq_left zero]
+
+variable {q a : ℝ} (hq : 0 < q)
+
+include hq in
+theorem radial (cold : q < 1) (ha : 0 < a) (n : ℕ) :
+    position (compareBit 0) 0 q a n x ≤ depth x n * tick q a := by
+  have pos := tick_pos hq cold ha
+  induction n with
+  | zero => simp [position,signed,displacement,depth]
+  | succ n ih =>
+    have e : position (compareBit 0) 0 q a (n+1) x =
+        position (compareBit 0) 0 q a n x -
+          (if x n = 1 then tick q a else -tick q a) := by
+      unfold position signed displacement
+      rw [List.ofFn_succ',List.concat_eq_append]
+      have p : prefixWord (compareBit 0) n x = fun i => x i.val := by
+        funext i
+        simp [prefixWord,compareBit]
+      simp [p,prefixWord,compareBit]
+      ring
+    rw [e,depth]
+    by_cases h : depth x n = 0 ∨ x n = 0
+    · rw [ite_eq_left h]
+      push_cast
+      split <;> nlinarith
+    · rw [ite_eq_right h]
+      have ne : depth x n ≠ 0 := fun u => h (.inl u)
+      have one : x n = 1 := by
+        have hn : x n ≠ 0 := fun u => h (.inr u)
+        revert hn
+        generalize x n = r
+        fin_cases r <;> decide
+      rw [ite_eq_left one,Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr ne)]
+      push_cast
+      nlinarith
+
+theorem grows (cold : q < 1) :
+    ∀ᵐ z ∂stream hq, Tendsto (fun n => (depth z n : ℝ)) atTop atTop := by
+  filter_upwards [escape hq _ _ 0 (independent hq 0) one_pos cold] with z hz
+  have p := tick_pos hq cold one_pos
+  have u := tendsto_atTop_mono (radial z hq cold one_pos) hz
+  simpa only [mul_div_cancel_right₀ _ p.ne'] using u.atTop_div_const p
+
+theorem last_zero (esc : Tendsto (fun n => (depth x n : ℝ)) atTop atTop) :
+    ∃ k, depth x k = 0 ∧ ∀ n > k, depth x n ≠ 0 := by
+  obtain ⟨N,hN⟩ := eventually_atTop.1 (esc.eventually (eventually_gt_atTop 0))
+  let S := (Finset.range (N+1)).filter (fun j => depth x j = 0)
+  have ne : S.Nonempty := ⟨0,by simp [S,depth]⟩
+  refine ⟨S.max' ne,(Finset.mem_filter.mp (S.max'_mem ne)).2,?_⟩
+  intro n hn zero
+  have lt : n < N := by
+    by_contra! h
+    simpa [zero] using hN n h
+  exact hn.not_ge (Finset.le_max' S n (Finset.mem_filter.mpr
+    ⟨Finset.mem_range.mpr (by omega),zero⟩))
+
+theorem after_last {k : ℕ} (zero : depth x k = 0) (last : ∀ n > k, depth x n ≠ 0)
+    (n : ℕ) (hn : k ≤ n) : side x tie n = tie k := by
+  induction n, hn using Nat.le_induction with
+  | base => exact tie_side x tie zero
+  | succ n h ih => rw [side,ite_eq_right (last _ (by omega)),ih]
+
+theorem selected (cold : q < 1) :
+    ∀ᵐ z ∂stream hq, ∃ k, depth z k = 0 ∧ ∀ u : Tape,
+      (∀ᶠ n in atTop, side z u n = u k) ∧
+      Tendsto (fun n => dir (u k) * score z u n) atTop atTop ∧
+      ∀ N : ℕ, ∃ j ≥ N, outputBit z u j ≠ u k := by
+  filter_upwards [grows hq cold,reversals hq 0] with z esc rev
+  obtain ⟨k,zero,last⟩ := last_zero z esc
+  refine ⟨k,zero,fun u => ?_⟩
+  have stable := after_last z u zero last
+  refine ⟨eventually_atTop.2 ⟨k,stable⟩,esc.congr' ?_,?_⟩
+  · filter_upwards [eventually_ge_atTop k] with n hn
+    simp only [score,stable n hn,dir]
+    split <;> ring
+  · intro N
+    obtain ⟨j,hj,h⟩ := rev (max N (k+1))
+    have l : j > k := by omega
+    refine ⟨j,by omega,?_⟩
+    rw [outputBit,ite_eq_right (last j l),stable j l.le]
+    simp [compareBit] at h
+    simpa using h
+
+/-- Conditional on any escaping thermal tape, the selected sign has
+equal weights under an independent fair tie tape. -/
+theorem fair (esc : Tendsto (fun n => (depth x n : ℝ)) atTop atTop) (b : Fin 2) :
+    stream one_pos {u | ∀ᶠ n in atTop, side x u n = b} = 1/2 := by
+  obtain ⟨k,zero,last⟩ := last_zero x esc
+  have eq : {u | ∀ᶠ n in atTop, side x u n = b} =
+      Set.pi (↑({k} : Finset ℕ) : Set ℕ) (fun _ => {b}) := by
+    ext u
+    have e : (∀ᶠ n in atTop, side x u n = b) ↔ u k = b := by
+      constructor
+      · intro h
+        obtain ⟨n,hn,en⟩ := ((eventually_ge_atTop k).and h).exists
+        exact (after_last x u zero last n hn).symm.trans en
+      · intro h
+        exact eventually_atTop.2 ⟨k,fun n hn => (after_last x u zero last n hn).trans h⟩
+    simpa [Set.pi] using e
+  let := sample_prob (show (0:ℝ) < 1 from one_pos)
+  rw [eq,stream,Measure.infinitePi_pi _ (by intro i _; exact measurableSet_singleton _)]
+  simp [atom,Bank.bit,sectorLaw,partition,weight]
+
+/-- The score update can be undone if its emitted bit is retained. -/
+theorem undo (n : ℕ) :
+    score x tie n = score x tie (n+1) - dir (outputBit x tie n) := by
+  rw [step,add_sub_cancel_right]
+
+/-- At the level of score alone, opposite first steps can already
+merge at the second step. -/
+theorem merge :
+    let z : Tape := fun _ => 1
+    let l : Tape := fun _ => 0
+    let r : Tape := fun _ => 1
+    score z l 1 ≠ score z r 1 ∧ score z l 2 = score z r 2 := by
+  norm_num [score,depth,side,dir]
+
+theorem late_return (cold : q < 1) (N : ℕ) :
+    stream hq {z | ∃ n ≥ N, depth z n = 0} ≤
+      ENNReal.ofReal (overlap q) ^ N * (1 - ENNReal.ofReal (overlap q))⁻¹ := by
+  let E (j : ℕ) := {z | depth z (N+j) = 0}
+  let r := ENNReal.ofReal (overlap q)
+  have bound (j : ℕ) : stream hq (E j) ≤ r ^ (N+j) := by
+    have e := Persistence.error hq _ _ 0 (independent hq 0) one_pos 0 (N+j)
+    simp only [mul_zero,zero_mul,Real.exp_zero,mul_one] at e
+    refine le_trans (measure_mono ?_) e
+    intro z hz
+    change depth z (N+j) = 0 at hz
+    have u := radial z hq cold one_pos (N+j)
+    simpa [hz] using u
+  calc
+    _ ≤ stream hq (⋃ j, E j) := by
+      apply measure_mono
+      rintro z ⟨n,hn,h⟩
+      obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le hn
+      exact Set.mem_iUnion.mpr ⟨j,h⟩
+    _ ≤ ∑' j, stream hq (E j) := measure_iUnion_le _
+    _ ≤ ∑' j, r ^ (N+j) := tsum_le_tsum bound
+    _ = _ := by
+      simp only [pow_add,ENNReal.tsum_mul_left,ENNReal.tsum_geometric,r]
+
+/-- Any finite prefix still admits a continuation returning to zero.
+Thus the eventual sign is not certified by any finite run. -/
+theorem can_return (N : ℕ) :
+    ∃ z : Tape, (∀ j < N, z j = x j) ∧ depth z (N + depth x N) = 0 := by
+  let z : Tape := fun j => if j < N then x j else 1
+  have same (j : ℕ) (hj : j ≤ N) : depth z j = depth x j := by
+    induction j with
+    | zero => rfl
+    | succ j ih =>
+      rw [depth,depth,ih (by omega),show z j = x j from ite_eq_left (by omega)]
+  have run (j : ℕ) (hj : j ≤ depth x N) : depth z (N+j) = depth x N - j := by
+    induction j with
+    | zero => simpa using same N le_rfl
+    | succ j ih =>
+      rw [← Nat.add_assoc,depth,ih (by omega)]
+      have pos : depth x N - j ≠ 0 := by omega
+      simp [pos,z]
+      omega
+  exact ⟨z,fun j hj => ite_eq_left hj,by rw [run _ le_rfl,Nat.sub_self]⟩
+
+/-- On the selected orientation the reciprocal quadrature drive tends
+to zero, even though contrary steps keep occurring. -/
+theorem drive_limit (cold : q < 1) (ha : 0 < a) :
+    ∀ᵐ z ∂stream hq, ∀ u : Tape, ∃ b : Fin 2,
+      (∀ᶠ n in atTop, side z u n = b) ∧
+      Tendsto (fun n => Quadrature.read (Quadrature.phase a) 0
+        (tick q a * (dir b * score z u n))) atTop (𝓝 0) := by
+  filter_upwards [selected hq cold] with z hz
+  obtain ⟨k,_,h⟩ := hz
+  intro u
+  refine ⟨u k,(h u).1,?_⟩
+  have e := ((h u).2.1.const_mul_atTop (tick_pos hq cold ha)).const_mul_atTop ha
+  simpa [Quadrature.read_eq _ (Quadrature.exists_clock a),Function.comp_def] using
+    Real.tendsto_exp_neg_atTop_nhds_zero.comp e
+
+#print axioms step
+#print axioms cumulative
+#print axioms tie_side
+#print axioms radial
+#print axioms grows
+#print axioms last_zero
+#print axioms after_last
+#print axioms selected
+#print axioms fair
+#print axioms undo
+#print axioms merge
+#print axioms late_return
+#print axioms can_return
+#print axioms drive_limit
+
+end SignFeedback
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
