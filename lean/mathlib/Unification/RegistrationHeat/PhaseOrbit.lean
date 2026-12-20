@@ -17157,6 +17157,148 @@ theorem archive_match (σ : DensityMatrix Pair) (m : ℕ) :
 #print axioms projective
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Sharp
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Prepared
+
+/-- Only branches reached from this preparation must survive every later readout.
+No operator inclusion on the rest of the space is required. -/
+structure Trial (ι : Type*) [Fintype ι] (k : ℕ) where
+  ψ : ι → ℂ
+  unit : star ψ ⬝ᵥ ψ = 1
+  P : ℕ → Bool → Op ι
+  adj : ∀ i ≤ k, ∀ b, (P i b)ᴴ = P i b
+  stays : ∀ i j, i ≤ j → j ≤ k → ∀ b c,
+    P j c *ᵥ (P i b *ᵥ ψ) = if b = c then P i b *ᵥ ψ else 0
+
+variable {k : ℕ} (T : Trial ι k)
+
+def prepare (F : Sharp.Family ι k) (ψ : ι → ℂ) (h : star ψ ⬝ᵥ ψ = 1) : Trial ι k where
+  ψ := ψ
+  unit := h
+  P := F.P
+  adj := F.adj
+  stays := by
+    intro i j ij jk b c
+    rw [mulVec_mulVec, Sharp.later F ij jk b c]
+    split <;> simp
+
+omit [DecidableEq ι]
+
+def v (i : ℕ) (b : Bool) := T.P i b *ᵥ T.ψ
+
+theorem overlap {i j : ℕ} (ij : i ≤ j) (jk : j ≤ k) (b c : Bool) :
+    star (v T j c) ⬝ᵥ v T i b = if b = c then star T.ψ ⬝ᵥ v T i b else 0 := by
+  unfold v
+  rw [star_mulVec,T.adj _ jk,← dotProduct_mulVec,T.stays i j ij jk b c]
+  split <;> simp
+
+def diff (j : Fin k) (b : Bool) := v T (j.val+1) b - v T j.val b
+
+theorem past (j : Fin k) {i : ℕ} (ij : i ≤ j.val) (b c : Bool) :
+    star (diff T j c) ⬝ᵥ v T i b = 0 := by
+  rw [diff,star_sub,sub_dotProduct,overlap T (Nat.le_succ_of_le ij) j.isLt,
+    overlap T ij j.isLt.le,sub_self]
+
+theorem same (j : Fin k) (b c : Bool) :
+    star (diff T j c) ⬝ᵥ diff T j b =
+      if b = c then star T.ψ ⬝ᵥ diff T j b else 0 := by
+  have e : star (v T j.val c) ⬝ᵥ diff T j b = 0 := by
+    rw [Matrix.star_dotProduct,past T j le_rfl,star_zero]
+  conv_lhs => lhs; arg 1; unfold diff
+  rw [star_sub,sub_dotProduct,e,sub_zero,diff,dotProduct_sub,dotProduct_sub,
+    overlap T le_rfl j.isLt,overlap T (Nat.le_succ _) j.isLt]
+  split <;> simp
+
+theorem prior (i j : Fin k) (ij : i < j) (b c : Bool) :
+    star (diff T j c) ⬝ᵥ diff T i b = 0 := by
+  conv_lhs => rhs; unfold diff
+  rw [dotProduct_sub,past T j (show i.val+1 ≤ j.val from ij),
+    past T j (show i.val ≤ j.val from ij.le),sub_self]
+
+def residual := T.ψ - (v T k false + v T k true)
+
+theorem silent {i : ℕ} (ik : i ≤ k) (b : Bool) : star (residual T) ⬝ᵥ v T i b = 0 := by
+  rw [residual,star_sub,star_add,sub_dotProduct,add_dotProduct,overlap T ik le_rfl,
+    overlap T ik le_rfl]
+  cases b <;> simp
+
+def branch : Log k → ι → ℂ
+  | none => residual T
+  | some (j,b) => diff T j b
+
+theorem orth {x y : Log k} (h : x ≠ y) : star (branch T x) ⬝ᵥ branch T y = 0 := by
+  have e (j : Fin k) (b : Bool) : star (residual T) ⬝ᵥ diff T j b = 0 := by
+    rw [diff,dotProduct_sub,silent T j.isLt,silent T j.isLt.le,sub_self]
+  rcases x with _ | ⟨i,b⟩ <;> rcases y with _ | ⟨j,c⟩
+  · exact (h rfl).elim
+  · exact e j c
+  · change star (diff T i b) ⬝ᵥ residual T = 0
+    rw [Matrix.star_dotProduct,e,star_zero]
+  · change star (diff T i b) ⬝ᵥ diff T j c = 0
+    rcases lt_trichotomy i j with ij|ij|ij
+    · rw [Matrix.star_dotProduct,prior T i j ij,star_zero]
+    · subst j
+      rw [same,ite_eq_right (show c ≠ b by intro eq; subst c; exact h rfl)]
+    · exact prior T j i ij c b
+
+variable {times : ℕ → ℝ} {n : ℕ} {p : ProbDist Bool}
+
+def Matches (s : ℕ → ℝ) (r : ℕ) (q : ProbDist Bool) :=
+  ∀ j ≤ k, ∀ b, star T.ψ ⬝ᵥ v T j b = (((1-live s r j) * q.prob b : ℝ) : ℂ)
+
+theorem born (h : Matches T times n p) (x : Log k) :
+    star (branch T x) ⬝ᵥ branch T x = ((logLaw times n p k).prob x : ℂ) := by
+  rcases x with _ | ⟨j,b⟩
+  · change star (residual T) ⬝ᵥ residual T = (live times n k : ℂ)
+    have e : star T.ψ ⬝ᵥ residual T = (live times n k : ℂ) := by
+      have total : p.prob true + p.prob false = 1 := by simpa using p.sum_eq_one
+      rw [residual,dotProduct_sub,T.unit,dotProduct_add,h k le_rfl,h k le_rfl,
+        ← Complex.ofReal_add,← mul_add, add_comm (p.prob false),total,mul_one]
+      push_cast
+      ring
+    conv_lhs => rhs; unfold residual
+    rw [dotProduct_sub,dotProduct_add,silent T le_rfl,silent T le_rfl,
+      Matrix.star_dotProduct,e]
+    simp
+  · change star (diff T j b) ⬝ᵥ diff T j b = ((mass times n j.val * p.prob b : ℝ) : ℂ)
+    rw [same,ite_eq_left rfl,diff,dotProduct_sub,h _ j.isLt,h _ j.isLt.le,advance_live,mass]
+    push_cast
+    ring
+
+theorem independent (h : Matches T times n p)
+    (full : ∀ z, (logLaw times n p k).prob z ≠ 0) : LinearIndependent ℂ (branch T) := by
+  apply Fintype.linearIndependent_iff.mpr
+  intro g hg x
+  have e := congrArg (fun w => star (branch T x) ⬝ᵥ w) hg
+  rw [dotProduct_sum,dotProduct_zero,Finset.sum_eq_single x] at e
+  · rw [dotProduct_smul,born T h,smul_eq_mul] at e
+    exact (mul_eq_zero.mp e).resolve_right (by exact_mod_cast full x)
+  · intro y _ hy
+    rw [dotProduct_smul,orth T hy.symm,smul_zero]
+  · simp
+
+theorem slots (hn : 0 < n) (hp : ∀ b, 0 < p.prob b)
+    (h : Matches T (Slow.times n) n p) : k * 2 + 1 ≤ Fintype.card ι := by
+  have full : ∀ z, (logLaw (Slow.times n) n p k).prob z ≠ 0 := by
+    intro z
+    cases z with
+    | none => exact (Feedback.positive n (Slow.times n) k).ne'
+    | some rb =>
+      change mass (Slow.times n) n rb.1 * p.prob rb.2 ≠ 0
+      exact mul_ne_zero (Durable.support_ne (Parity.Price.positive_mass n hn rb.1)) (hp rb.2).ne'
+  simpa [Log] using (independent T h full).fintype_card_le_finrank
+
+#print axioms overlap
+#print axioms past
+#print axioms same
+#print axioms prior
+#print axioms silent
+#print axioms orth
+#print axioms born
+#print axioms independent
+#print axioms slots
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Prepared
+
 end PhaseFlow
 
 end Exchange
