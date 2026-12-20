@@ -703,6 +703,132 @@ theorem reuse_full (B : Type) [Fintype B] [Nonempty B] (d : ℕ) :
 
 #print axioms reuse_full
 
+
+/-- The stored list is newest first, so foldr feeds the oldest label
+to the gate first. There is no step index in the gate input. -/
+def carry (V : Equiv.Perm ((R × L) × M)) (xs : List (R × L)) (b : M) :=
+  xs.foldr (fun z m => (V (z,m)).2) b
+
+variable (E : (R × L) × M → ℝ) (d : ℕ)
+
+def Stationary :=
+  ∃ V : Equiv.Perm ((R × L) × M), (∀ x, E (V x) = E x) ∧
+    ∀ n < d, ∀ z, 0 < (H.joint (p+n)).prob z →
+      ∀ xs, Path H p n xs z.1 → ∀ b ∈ S,
+        (V (z,carry V xs b)).1 = (H.absorb (p+n) z,H.slot)
+
+/-- A proposed transition graph may visit the same edge many times.
+It extends to a conserving permutation exactly when it preserves
+energy and equality of states in both directions. -/
+theorem transition_iff {X I : Type} [Finite X] (energy : X → ℝ) (src dst : I → X) :
+    (∃ V : Equiv.Perm X, (∀ x, energy (V x) = energy x) ∧ ∀ i, V (src i) = dst i) ↔
+      (∀ i, energy (dst i) = energy (src i)) ∧
+      ∀ i j, src i = src j ↔ dst i = dst j := by
+  constructor
+  · rintro ⟨V,cons,ok⟩
+    exact ⟨fun i => by rw [← ok,cons],fun i j => by rw [← ok,← ok,V.injective.eq_iff]⟩
+  · rintro ⟨cons,same⟩
+    let T := Set.range (fun i => (src i,dst i))
+    have pair (x y : T) : x.val.1 = y.val.1 ↔ x.val.2 = y.val.2 := by
+      rcases x with ⟨_,i,rfl⟩
+      rcases y with ⟨_,j,rfl⟩
+      exact same i j
+    have law (x : T) : energy x.val.2 = energy x.val.1 := by
+      rcases x with ⟨_,i,rfl⟩
+      exact cons i
+    obtain ⟨V,hV,ok⟩ := extend_energy energy (fun x : T => x.val.1) (fun x => x.val.2)
+      (fun x y h => Subtype.ext (Prod.ext h ((pair x y).mp h)))
+      (fun x y h => Subtype.ext (Prod.ext ((pair x y).mpr h) h)) law
+    exact ⟨V,hV,fun i => ok ⟨_,i,rfl⟩⟩
+
+abbrev Visit :=
+  (n : Fin d) × (z : {z // 0 < (H.joint (p+n.val)).prob z}) × Seeded H p S n.val z.val.1
+
+def Compatible :=
+  ∃ c : ∀ n r, Seeded H p S n r → M,
+    (∀ r x, c 0 r x = x.2.val) ∧
+    let src := fun i : Visit H p S d => (i.2.1.val,c i.1.val _ i.2.2)
+    let dst := fun i : Visit H p S d => ((H.absorb (p+i.1.val) i.2.1.val,H.slot),
+      c (i.1.val+1) _ (advance H p S _ i.2.1.property i.2.2))
+    (∀ i, E (dst i) = E (src i)) ∧ ∀ i j, src i = src j ↔ dst i = dst j
+
+theorem stationary_iff [Fintype M] :
+    Stationary H p S E d ↔ Compatible H p S E d := by
+  constructor
+  · rintro ⟨V,cons,ok⟩
+    refine ⟨fun _ _ x => carry V x.1.val x.2.val,?_,?_⟩
+    · rintro r ⟨⟨xs,hx⟩,b⟩
+      cases hx
+      rfl
+    · apply (transition_iff _ _ _).mp
+      refine ⟨V,cons,?_⟩
+      rintro ⟨⟨n,hn⟩,⟨z,hz⟩,⟨xs,hx⟩,b⟩
+      exact Prod.ext (ok n hn z hz xs hx _ b.property) rfl
+  · rintro ⟨c,start,fit⟩
+    obtain ⟨V,cons,ok⟩ := (transition_iff _ _ _).mpr fit
+    have run (n : ℕ) (hn : n < d) (z) (hz : 0 < (H.joint (p+n)).prob z)
+        (x : Seeded H p S n z.1) :
+        V (z,c n z.1 x) = ((H.absorb (p+n) z,H.slot),c (n+1) _ (advance H p S z hz x)) :=
+      ok ⟨⟨n,hn⟩,⟨z,hz⟩,x⟩
+    have realises (n : ℕ) (hn : n ≤ d) (r) (x : Seeded H p S n r) :
+        carry V x.1.val x.2.val = c n r x := by
+      rcases x with ⟨⟨xs,hx⟩,b⟩
+      induction hx with
+      | start r => exact (start r _).symm
+      | step z past pos ih =>
+        have prev := ih (Nat.le_of_succ_le hn)
+        exact (congrArg (fun m => (V (z,m)).2) prev).trans
+          (congrArg Prod.snd (run _ hn z pos (⟨_,past⟩,b)))
+    refine ⟨V,cons,?_⟩
+    intro n hn z hz xs hx b hb
+    let x : Seeded H p S n z.1 := (⟨xs,hx⟩,⟨b,hb⟩)
+    exact (congrArg (fun m => (V (z,m)).1) (realises n hn.le _ x)).trans
+      (congrArg Prod.fst (run n hn z hz x))
+
+#print axioms transition_iff
+#print axioms stationary_iff
+
+theorem stationary_reuse (h : Stationary H p S E d) : Reuse H p S d := by
+  obtain ⟨V,_,ok⟩ := h
+  refine ⟨fun _ _ x => carry V x.1.val x.2.val,?_,?_⟩
+  · rintro r ⟨⟨xs,hx⟩,b⟩
+    cases hx
+    rfl
+  · intro n hn
+    exact ⟨V,fun z hz x => Prod.ext (ok n hn z hz _ x.1.property _ x.2.property) rfl⟩
+
+/-- At full support, the reservoir states after any one supported
+prefix exhaust the reservoir again. Thus requiring all seeds just at
+the start already forces the exact-cycle condition at each step. -/
+theorem stationary_full [Fintype M] (e : R × L → ℝ) (u : M → ℝ) :
+    Stationary H p Finset.univ (fun x => e x.1 + u x.2) d ↔
+      ExactCycle H e u p (p+d) := by
+  constructor
+  · rintro ⟨V,cons,ok⟩
+    have inj (n : ℕ) (hn : n ≤ d) (r xs) (hx : Path H p n xs r) :
+        Function.Injective (carry V xs) := by
+      induction hx with
+      | start => exact Function.injective_id
+      | step z past pos ih =>
+        intro a b eq
+        have vis := fun m => ok _ hn z pos _ past m (Finset.mem_univ _)
+        exact ih (Nat.le_of_succ_le hn) (congrArg Prod.snd
+          (V.injective (Prod.ext ((vis a).trans (vis b).symm) eq)))
+    refine ⟨V,cons,?_⟩
+    intro j hj z hz b
+    rw [Finset.mem_Ico] at hj
+    obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le hj.1
+    have hn := Nat.lt_of_add_lt_add_left hj.2
+    obtain ⟨xs,hx⟩ := path_exists H p n z.1 (hz.trans_le (le_pushDist_prob Prod.fst _ z))
+    obtain ⟨a,rfl⟩ := Finite.surjective_of_injective (inj n hn.le _ _ hx) b
+    exact ok n hn z hz xs hx a (Finset.mem_univ _)
+  · rintro ⟨V,cons,ok⟩
+    exact ⟨V,cons,fun n hn z hz _ _ _ _ => ok (p+n)
+      (Finset.mem_Ico.mpr ⟨Nat.le_add_right _ _,Nat.add_lt_add_left hn _⟩) z hz _⟩
+
+#print axioms stationary_reuse
+#print axioms stationary_full
+
 end Reuse
 
 end
