@@ -132,5 +132,113 @@ theorem invariant_iff {a : ℝ} (ha : 1 ≤ a) (U : Matˣ) :
 
 #print axioms invariant_iff
 
+section Stages
+
+open Unification.StosszahlFromErasure Unification.RecordPrice Unification.Landauer
+
+variable {Cell A B : Type} [DecidableEq Cell] [Fintype Cell] [Fintype A] [Fintype B]
+  {bath : ThermalBath}
+
+def resetLoss (R : FiniteRegistrarRun Cell bath) (i : Fin (SteadyRegistrar.resets R.ops)) :=
+  (R.resetProc i).heat - bath.kT * (shannonEntropy (R.resetProc i).initial -
+    shannonEntropy (R.resetProc i).final)
+
+/-- The heat above the erased-bit floor is exactly the sum of nonnegative
+write heats and reset losses, even for nonuniform reset distributions. -/
+theorem stage_sum (R : FiniteRegistrarRun Cell bath) :
+    R.writeHeat + ∑ i, resetLoss R i =
+      R.totalHeat - R.erasedBits * (bath.kT * Real.log 2) := by
+  unfold resetLoss FiniteRegistrarRun.totalHeat FiniteRegistrarRun.resetHeat
+    FiniteRegistrarRun.erasedBits FiniteRegistrarRun.erasedEntropy
+  rw [Finset.sum_sub_distrib,← Finset.mul_sum]
+  have pos := Real.log_pos (show (1:ℝ) < 2 by norm_num)
+  field_simp
+  ring
+
+theorem stage_bounds (R : FiniteRegistrarRun Cell bath) {budget : ℝ}
+    (cap : R.totalHeat - R.erasedBits * (bath.kT * Real.log 2) ≤ budget) :
+    (∀ j, (R.writeProc j).heat ≤ budget) ∧ (∀ i, resetLoss R i ≤ budget) := by
+  rw [← stage_sum] at cap
+  have nn (i) : 0 ≤ resetLoss R i := sub_nonneg.mpr (heat_ge_of_second_law _)
+  constructor
+  · intro j
+    have le : (R.writeProc j).heat ≤ R.writeHeat :=
+      Finset.single_le_sum (fun k _ => R.writeProc_heat_nonneg k) (Finset.mem_univ j)
+    exact le.trans ((le_add_of_nonneg_right (Finset.sum_nonneg fun i _ => nn i)).trans cap)
+  · intro i
+    exact (Finset.single_le_sum (fun k _ => nn k) (Finset.mem_univ i)).trans
+      ((le_add_of_nonneg_left R.writeHeat_nonneg).trans cap)
+
+variable {m : ℕ} (rec : Interlock.DimFlowRecorder 3 mK m)
+  (T : (A × B) ≃ (A × B)) (p : ProbDist A) (q : ProbDist B)
+
+include rec in
+theorem rigid_cut (H : Measurer 4) (R : FiniteRegistrarRun Cell H.bath)
+    (discard : (m : ℝ) ≤ coarseEntropyIncreaseBits T p q)
+    (erase : mutualInfoBits ((p.prod q).mapEquiv T) ≤ R.erasedBits)
+    (cap : R.totalHeat ≤ price H * leastChannels 3 mK) :
+    m = leastChannels 3 mK ∧ coarseEntropyIncreaseBits T p q = m ∧
+    R.erasedBits = m ∧ R.totalHeat = price H * m ∧
+    (∀ j, (R.writeProc j).heat = 0) ∧ (∀ i, resetLoss R i = 0) := by
+  rw [← coarseEntropyIncreaseBits_eq_mutualInfoBits] at erase
+  have lower : (leastChannels 3 mK : ℝ) ≤ m := Nat.cast_le.mpr (least_le rec)
+  have floor : price H * R.erasedBits ≤ R.totalHeat := by
+    rw [mul_comm]
+    exact R.totalHeat_ge_erasedBits
+  have upper := le_of_mul_le_mul_left (floor.trans cap) (price_pos H)
+  have eq := le_antisymm ((discard.trans erase).trans upper) lower
+  have bits := le_antisymm (upper.trans lower) (discard.trans erase)
+  have heat := le_antisymm (cap.trans_eq (congrArg (price H * ·) eq.symm))
+    (by rw [← bits]; exact floor)
+  have exactRun : R.totalHeat - R.erasedBits * (H.bath.kT * Real.log 2) ≤ 0 := by
+    rw [heat,bits,price,mul_comm,sub_self]
+  obtain ⟨writes,resets⟩ := stage_bounds R exactRun
+  exact ⟨Nat.cast_injective (R := ℝ) eq,le_antisymm (erase.trans bits.le) discard,
+    bits,heat,fun j => le_antisymm (writes j) (R.writeProc_heat_nonneg j),
+    fun i => le_antisymm (resets i) (sub_nonneg.mpr (heat_ge_of_second_law _))⟩
+
+include rec in
+theorem minimum_forces (R : FiniteRegistrarRun Cell ((measurements minimumScale).measurer 0).bath)
+    (discard : (m : ℝ) ≤ coarseEntropyIncreaseBits T p q)
+    (erase : mutualInfoBits ((p.prod q).mapEquiv T) ≤ R.erasedBits)
+    (exported : R.totalHeat ≤ ((measurements minimumScale).measurer 0).deltaQ nullVec4) :
+    m = leastChannels 3 mK ∧ coarseEntropyIncreaseBits T p q = m ∧
+    R.erasedBits = m ∧ R.totalHeat = price ((measurements minimumScale).measurer 0) * m ∧
+    (∀ j, (R.writeProc j).heat = 0) ∧ (∀ i, resetLoss R i = 0) := by
+  apply rigid_cut rec T p q _ R discard erase
+  rw [← exact_cost,cycle_price ((measurements minimumScale).measurer 0)] at exported
+  exact exported
+
+include rec in
+/-- At larger concentrations the additional heat must cover both the
+extra erased bits and all thermodynamic losses, jointly. -/
+theorem excess_bound (a : ℝ) (R : FiniteRegistrarRun Cell ((measurements a).measurer 0).bath)
+    (discard : (m : ℝ) ≤ coarseEntropyIncreaseBits T p q)
+    (erase : mutualInfoBits ((p.prod q).mapEquiv T) ≤ R.erasedBits)
+    (exported : R.totalHeat ≤ ((measurements a).measurer 0).deltaQ nullVec4) :
+    (leastChannels 3 mK : ℝ) ≤ R.erasedBits ∧
+    price center * (R.erasedBits - leastChannels 3 mK) + (R.writeHeat + ∑ i, resetLoss R i) ≤
+      (a ^ 2 - minimumScale ^ 2) * center.deltaQ nullVec4 := by
+  rw [← coarseEntropyIncreaseBits_eq_mutualInfoBits] at erase
+  refine ⟨(Nat.cast_le.mpr (least_le rec)).trans (discard.trans erase),?_⟩
+  have cost : price ((measurements a).measurer 0) = price center := by
+    rw [price,price,bath_kT,bath_kT,measurer_temperature,measurer_temperature]
+    exact Eq.trans (b := (1:ℝ) * 1 / (2 * Real.pi * 1) * Real.log 2) rfl rfl
+  have heat : ((measurements a).measurer 0).deltaQ nullVec4 =
+      signal (concentrated a) := local_signal a
+  rw [heat,center_signal] at exported
+  have costEq : ((measurements a).measurer 0).bath.kT * Real.log 2 = price center := cost
+  rw [stage_sum,costEq,sub_mul,
+    ← (cost_formula minimumScale).mp exact_cost]
+  linarith only [exported]
+
+#print axioms stage_sum
+#print axioms stage_bounds
+#print axioms rigid_cut
+#print axioms minimum_forces
+#print axioms excess_bound
+
+end Stages
+
 end SpineCutBudget.SharedHorizon.Density.Single
 end
