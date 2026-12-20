@@ -1710,5 +1710,216 @@ theorem endless_iff (clk : Clock θ a) (ha : 0 < a) (init : f.1 0 = 0)
 
 end Quadrature
 
+namespace Evidence
+
+open Landauer MeasurementAsErasure Outcomes Quadrature
+
+variable {q a : ℝ} (hq : 0 < q)
+
+/-- A latent bit with odds x is compared to a fresh thermal bit. The
+pair retains the latent bit, so the comparison itself is reversible. -/
+def joint {x : ℝ} (hx : 0 < x) :=
+  pushDist combine ((Bank.bit hx).prod (Bank.bit hq))
+
+theorem reversible : Function.Involutive combine := by
+  unfold Function.Involutive
+  decide
+
+theorem cells {x : ℝ} (hx : 0 < x) (b r : Fin 2) :
+    (joint hq hx).prob (b,r) = (Bank.bit hx).prob b * (Bank.bit hq).prob (b+r) := by
+  rw [joint,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  fin_cases b <;> fin_cases r <;> simp [Fin.sum_univ_two,combine,ProbDist.prod]
+
+def evidence {x : ℝ} (hx : 0 < x) (r : Fin 2) :=
+  (joint hq hx).prob (0,r) + (joint hq hx).prob (1,r)
+
+theorem masses {x : ℝ} (hx : 0 < x) :
+    evidence hq hx 1 = (q+x)/((1+x)*(1+q)) ∧
+    evidence hq hx 0 = (1+x*q)/((1+x)*(1+q)) := by
+  simp [evidence,cells,Bank.bit,sectorLaw,partition,weight,Fin.sum_univ_two]
+  constructor <;> field_simp
+
+def posterior {x : ℝ} (hx : 0 < x) (r : Fin 2) (b : Fin 2) :=
+  (joint hq hx).prob (b,r) / evidence hq hx r
+
+theorem update {x : ℝ} (hx : 0 < x) (b : Fin 2) :
+    posterior hq hx 1 b = (Bank.bit (div_pos hx hq)).prob b ∧
+    posterior hq hx 0 b = (Bank.bit (mul_pos hx hq)).prob b := by
+  unfold posterior
+  rw [(masses hq hx).1,(masses hq hx).2,cells,cells]
+  fin_cases b <;> simp [Bank.bit,sectorLaw,partition,weight,Fin.sum_univ_two] <;>
+    constructor <;> field_simp
+
+theorem average {x : ℝ} (hx : 0 < x) (b : Fin 2) :
+    evidence hq hx 1 * posterior hq hx 1 b + evidence hq hx 0 * posterior hq hx 0 b =
+      (Bank.bit hx).prob b := by
+  have p := masses hq hx
+  have m : 0 < evidence hq hx 1 := by rw [p.1]; positivity
+  have n : 0 < evidence hq hx 0 := by rw [p.2]; positivity
+  rw [posterior,posterior,mul_div_cancel₀ _ m.ne',mul_div_cancel₀ _ n.ne',cells,cells,
+    ← mul_add]
+  have z := (Bank.bit hq).sum_eq_one
+  rw [Fin.sum_univ_two] at z
+  fin_cases b <;> simp [add_comm _ ((Bank.bit hq).prob 0),z]
+
+theorem reinforces {x : ℝ} (hx : 0 < x) (cold : q < 1) :
+    evidence hq hx 0 < evidence hq hx 1 ↔ 1 < x := by
+  rw [(masses hq hx).1,(masses hq hx).2,div_lt_div_iff_of_pos_right (by positivity)]
+  constructor
+  · intro e
+    by_contra! h
+    nlinarith [mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr cold.le)]
+  · intro e
+    nlinarith [mul_pos (sub_pos.mpr e) (sub_pos.mpr cold)]
+
+def odds (a t : ℝ) := Real.exp (2*a*t)
+
+theorem phase_law (a t : ℝ) :
+    noise (Quadrature.phase a t) = Bank.bit (show 0 < odds a t from Real.exp_pos _) := by
+  have e : odds a t = Real.exp (a*t)^2 := by rw [odds,show 2*a*t = a*t+a*t by ring,
+    Real.exp_add,sq]
+  ext b
+  fin_cases b <;> simp [noise,Quadrature.phase,Real.sin_arctan,Real.cos_arctan,div_pow,
+    Real.sq_sqrt (by positivity : 0 ≤ 1 + Real.exp (a*t)^2),Bank.bit,sectorLaw,
+    partition,weight,Fin.sum_univ_two,e]
+
+def tick (q a : ℝ) := -Real.log q / (2*a)
+
+include hq in
+theorem tick_pos (cold : q < 1) (ha : 0 < a) : 0 < tick q a :=
+  div_pos (neg_pos.mpr (Real.log_neg hq cold)) (by positivity)
+
+include hq in
+theorem translation (ha : 0 < a) (t : ℝ) :
+    odds a (t + tick q a) = odds a t / q ∧ odds a (t - tick q a) = odds a t * q := by
+  have e : 2*a*tick q a = -Real.log q := mul_div_cancel₀ _ (by positivity)
+  unfold odds
+  rw [mul_add,mul_sub,e,sub_neg_eq_add,Real.exp_add,Real.exp_neg,Real.exp_log hq,
+    Real.exp_add,Real.exp_log hq,div_eq_mul_inv]
+  exact ⟨rfl,rfl⟩
+
+theorem conditional_phase (ha : 0 < a) (t : ℝ) (b : Fin 2) :
+    let hx : 0 < odds a t := Real.exp_pos _
+    posterior hq hx 1 b = (noise (Quadrature.phase a (t + tick q a))).prob b ∧
+    posterior hq hx 0 b = (noise (Quadrature.phase a (t - tick q a))).prob b := by
+  dsimp only
+  rw [phase_law,phase_law]
+  simpa only [Bank.bit,sectorLaw,(translation hq ha t).1,(translation hq ha t).2] using
+    update hq (show 0 < odds a t from Real.exp_pos _) b
+
+/-- The first comparison is unbiased. Either initial result makes its
+own repetition more probable under a fresh independent comparison. -/
+theorem first_pair (cold : q < 1) :
+    evidence hq one_pos 1 = 1/2 ∧ evidence hq one_pos 0 = 1/2 ∧
+    1/2 < evidence hq (div_pos one_pos hq) 1 ∧
+    1/2 < evidence hq (mul_pos one_pos hq) 0 := by
+  rw [(masses hq one_pos).1,(masses hq one_pos).2,
+    (masses hq (div_pos one_pos hq)).1,(masses hq (mul_pos one_pos hq)).2]
+  have e := sq_pos_of_ne_zero (sub_ne_zero.mpr cold.ne)
+  refine ⟨?_,?_,?_,?_⟩ <;> field_simp <;> nlinarith
+
+/-- After swapping latent and thermal inputs, the recorded marginal is
+the existing quantum trial's energy outcome. -/
+theorem quantum (a t : ℝ) :
+    sndDist (joint hq (show 0 < odds a t from Real.exp_pos _)) =
+      outcome hq (Quadrature.phase a t) := by
+  rw [← output,tagged,joint,← phase_law,sndDist,sndDist,pushDist_pushDist,pushDist_pushDist]
+  ext r
+  rw [pushDist_prob,pushDist_prob,Finset.sum_filter,Finset.sum_filter,
+    Fintype.sum_prod_type,Fintype.sum_prod_type]
+  rw [Finset.sum_comm]
+  simp [combine,ProbDist.prod,add_comm,mul_comm]
+  rfl
+
+variable {n : ℕ} (D : ArrayData 4 n) (i : Fin n)
+
+theorem frequency (ha : 0 < a) :
+    tick (D.base i) a = Real.pi * D.ω i / (D.κ * a) := by
+  unfold tick ArrayData.base Unification.Unruh.rindlerBase
+  rw [Real.log_exp]
+  have := D.kp
+  field_simp
+
+/-- A fixed thermal mode gives only discrete steps. A continuum of
+positive frequencies at fixed κ realizes every positive step size. -/
+theorem tune {κ d : ℝ} (hk : 0 < κ) (ha : 0 < a) (hd : 0 < d) :
+    ∃ ω : ℝ, 0 < ω ∧ tick (Unification.Unruh.rindlerBase ω κ) a = d := by
+  refine ⟨d * κ * a / Real.pi,by positivity,?_⟩
+  unfold tick Unification.Unruh.rindlerBase
+  rw [Real.log_exp]
+  field_simp
+
+/-- For a fixed latent bit, the probability of a word of comparison
+results factors over fresh thermal bits. -/
+def likelihood (b : Fin 2) (rs : List (Fin 2)) :=
+  (rs.map fun r => (Bank.bit hq).prob (b+r)).prod
+
+def displacement (q a : ℝ) (rs : List (Fin 2)) :=
+  (rs.map fun r => if r = 1 then tick q a else -tick q a).sum
+
+theorem word (ha : 0 < a) (rs : List (Fin 2)) :
+    likelihood hq 1 rs = odds a (displacement q a rs) * likelihood hq 0 rs := by
+  induction rs with
+  | nil => simp [likelihood,displacement,odds]
+  | cons r rs ih =>
+    simp only [likelihood,List.map_cons,List.prod_cons,displacement,List.sum_cons] at *
+    rw [ih,add_comm _ (List.map _ rs).sum]
+    fin_cases r
+    · simp [← sub_eq_add_neg,(translation hq ha _).2,
+        Bank.bit,sectorLaw,partition,weight,Fin.sum_univ_two]
+      ring
+    · simp [(translation hq ha _).1,
+        Bank.bit,sectorLaw,partition,weight,Fin.sum_univ_two]
+      field_simp
+
+/-- The probability of staying on the increasing path for N trials
+from a balanced prior goes to zero. -/
+theorem straight_rare (cold : q < 1) :
+    Filter.Tendsto (fun N => (likelihood hq 0 (List.replicate N 1) +
+      likelihood hq 1 (List.replicate N 1)) / 2) Filter.atTop (nhds 0) := by
+  have p := tendsto_pow_atTop_nhds_zero_of_lt_one
+    (by positivity : 0 ≤ q / (1+q)) ((div_lt_one (by positivity)).mpr (by linarith))
+  have u := tendsto_pow_atTop_nhds_zero_of_lt_one
+    (by positivity : 0 ≤ 1 / (1+q)) ((div_lt_one (by positivity)).mpr (by linarith))
+  simpa [likelihood,Bank.bit,sectorLaw,partition,weight,Fin.sum_univ_two] using
+    (p.add u).div_const 2
+
+/-- Conditioning a balanced input once realizes either displacement
+with equal probability, when the frequency can be chosen for that size. -/
+theorem signed_pair {κ d : ℝ} (hk : 0 < κ) (ha : 0 < a) (hd : 0 < d) :
+    ∃ ω : ℝ, ∃ hw : 0 < ω,
+      let hp := (Unification.Unruh.rindlerBase_mem_Ioo ω κ hw hk).1
+      let hx : 0 < odds a 0 := Real.exp_pos _
+      evidence hp hx 1 = 1/2 ∧ evidence hp hx 0 = 1/2 ∧
+      ∀ b : Fin 2, posterior hp hx 1 b = (noise (Quadrature.phase a d)).prob b ∧
+        posterior hp hx 0 b = (noise (Quadrature.phase a (-d))).prob b := by
+  obtain ⟨ω,hw,e⟩ := tune hk ha hd
+  obtain ⟨hp,cold⟩ := Unification.Unruh.rindlerBase_mem_Ioo ω κ hw hk
+  refine ⟨ω,hw,?_,?_,?_⟩
+  · simpa only [odds,mul_zero,Real.exp_zero] using (first_pair hp cold).1
+  · simpa only [odds,mul_zero,Real.exp_zero] using (first_pair hp cold).2.1
+  · intro b
+    simpa only [e,zero_add,zero_sub] using conditional_phase hp ha 0 b
+
+#print axioms reversible
+#print axioms cells
+#print axioms masses
+#print axioms update
+#print axioms average
+#print axioms reinforces
+#print axioms phase_law
+#print axioms tick_pos
+#print axioms translation
+#print axioms conditional_phase
+#print axioms first_pair
+#print axioms quantum
+#print axioms frequency
+#print axioms tune
+#print axioms word
+#print axioms straight_rare
+#print axioms signed_pair
+
+end Evidence
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
