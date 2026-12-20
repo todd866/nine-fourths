@@ -2420,5 +2420,238 @@ theorem drive_limit (cold : q < 1) (ha : 0 < a) :
 
 end SignFeedback
 
+namespace Scatter
+
+open SignFeedback Persistence Filter Topology MeasureTheory Landauer MeasurementAsErasure
+
+abbrev Cell := Fin 2 × Fin 2
+abbrev Stack := ℕ → Cell
+
+/-- At zero we exchange the thermal and tie slots. Otherwise the
+current sign controls a permutation of the thermal bit. -/
+def gate (s : ℝ) (c : Cell) : Cell :=
+  if s = 0 then c.swap else if 0 < s then (1 + c.1,c.2) else c
+
+theorem involution (s : ℝ) : Function.Involutive (gate s) := by
+  intro c
+  unfold gate
+  split
+  · exact Prod.swap_swap _
+  · split
+    · exact Prod.ext (congrArg Prod.snd (Evidence.reversible (1,c.1))) rfl
+    · rfl
+
+structure World where
+  value : ℝ
+  incoming : Stack
+  outgoing : Stack
+
+def push (c : Cell) (v : Stack) : Stack
+  | 0 => c
+  | n+1 => v n
+
+def pop (v : Stack) : Stack := fun n => v (n+1)
+
+theorem restore (v : Stack) : push (v 0) (pop v) = v := by
+  funext n
+  cases n <;> rfl
+
+def forward (w : World) : World :=
+  let c := gate w.value (w.incoming 0)
+  ⟨w.value + dir c.1,pop w.incoming,push c w.outgoing⟩
+
+def backward (w : World) : World :=
+  let c := w.outgoing 0
+  let s := w.value - dir c.1
+  ⟨s,push (gate s c) w.incoming,pop w.outgoing⟩
+
+/-- One fixed permutation, with no external time index or blank stack. -/
+def dynamics : Equiv.Perm World where
+  toFun := forward
+  invFun := backward
+  left_inv := by
+    rintro ⟨s,u,v⟩
+    simp only [forward,backward,push,add_sub_cancel_right,involution s _,restore]
+    rfl
+  right_inv := by
+    rintro ⟨s,u,v⟩
+    simp only [forward,backward,push,involution _ _,sub_add_cancel,restore]
+    rfl
+
+variable (x u : Tape) (v : Stack)
+
+def start : World := ⟨0,fun j => (x j,u j),v⟩
+
+def run (n : ℕ) := dynamics^[n] (start x u v)
+
+theorem gate_output (j : ℕ) :
+    (gate (score x u j) (x j,u j)).1 = outputBit x u j := by
+  rw [gate,outputBit,score]
+  by_cases z : depth x j = 0
+  · simp [z,tie_side x u z]
+  have pos : 0 < (depth x j : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero z
+  rw [ite_eq_right z]
+  generalize side x u j = b
+  fin_cases b <;> simp [dir,pos,pos.ne',pos.not_gt]
+
+theorem orbit (n : ℕ) :
+    (run x u v n).value = score x u n ∧
+    (∀ j, (run x u v n).incoming j = (x (n+j),u (n+j))) := by
+  induction n with
+  | zero => simp [run,start,score,depth]
+  | succ n ih =>
+    have e : run x u v (n+1) = forward (run x u v n) := Function.iterate_succ_apply' _ _ _
+    rw [e]
+    simp only [forward,ih.1,ih.2,Nat.add_zero,gate_output,step,pop]
+    simp [Nat.add_assoc,Nat.add_comm 1]
+
+theorem emitted (n : ℕ) :
+    (run x u v (n+1)).outgoing = push (gate (score x u n) (x n,u n)) (run x u v n).outgoing := by
+  have e : run x u v (n+1) = forward (run x u v n) := Function.iterate_succ_apply' _ _ _
+  rw [e]
+  simp only [forward,(orbit x u v n).1,(orbit x u v n).2,Nat.add_zero]
+
+variable {q : ℝ} (hq : 0 < q)
+
+theorem selects (cold : q < 1) :
+    ∀ᵐ z ∂stream hq, ∃ k, ∀ t : Tape, ∀ past : Stack,
+      Tendsto (fun n => dir (t k) * (run z t past n).value) atTop atTop ∧
+      ∀ N : ℕ, ∃ j ≥ N, ((run z t past (j+1)).outgoing 0).1 ≠ t k := by
+  filter_upwards [selected hq cold] with z h
+  obtain ⟨k,_,lock⟩ := h
+  refine ⟨k,fun t past => ?_⟩
+  simp only [(orbit z t past _).1,emitted,push,gate_output]
+  exact (lock t).2
+
+variable {N : ℕ}
+
+abbrev Block (N : ℕ) := (Fin N → Fin 2) × (Fin N → Fin 2)
+
+def pad (p : Fin N → Fin 2) : Tape := fun n => if h : n < N then p ⟨n,h⟩ else 0
+
+def encode (p : Block N) (i : Fin N) : Cell :=
+  gate (score (pad p.1) (pad p.2) i.val) (p.1 i,p.2 i)
+
+theorem encoded_bit (p : Block N) (i : Fin N) :
+    (encode p i).1 = outputBit (pad p.1) (pad p.2) i.val := by
+  rw [← gate_output]
+  simp [encode,pad,i.isLt]
+
+theorem lossless : Function.Injective (encode (N := N)) := by
+  intro p r h
+  have e (i : Fin N) : (p.1 i,p.2 i) = (r.1 i,r.2 i) := by
+    have s : score (pad p.1) (pad p.2) i.val = score (pad r.1) (pad r.2) i.val := by
+      rw [cumulative,cumulative]
+      apply Finset.sum_congr rfl
+      intro j hj
+      let k : Fin N := ⟨j,(Finset.mem_range.mp hj).trans i.isLt⟩
+      exact congrArg dir ((encoded_bit p k).symm.trans ((congrArg Prod.fst
+        (congrFun h k)).trans (encoded_bit r k)))
+    have eq := congrFun h i
+    rw [encode,encode,s] at eq
+    exact (involution _).injective eq
+  exact Prod.ext (funext fun i => congrArg Prod.fst (e i))
+    (funext fun i => congrArg Prod.snd (e i))
+
+open PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Shared.Ladder
+
+def inputs (N : ℕ) :=
+  (iid (Bank.bit hq) N).prod (iid (Bank.bit one_pos) N)
+
+theorem entropy (N : ℕ) :
+    shannonEntropy (pushDist encode (inputs hq N)) =
+      N * (shannonEntropy (Bank.bit hq) + shannonEntropy (Bank.bit one_pos)) := by
+  rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr lossless.injOn,inputs,
+    shannonEntropy_prod,Bank.parallel,Bank.parallel,mul_add]
+
+/-- Group the emitted direction bits and residual bits into two words. -/
+def splitBlock (p : Block N) : Block N :=
+  (fun i => (encode p i).1,fun i => (encode p i).2)
+
+def visible (N : ℕ) := fstDist (pushDist splitBlock (inputs hq N))
+
+theorem visible_entropy (N : ℕ) :
+    N * shannonEntropy (Bank.bit hq) ≤ shannonEntropy (visible hq N) := by
+  have inj : Function.Injective (splitBlock (N := N)) := by
+    intro p r e
+    apply lossless
+    funext j
+    exact Prod.ext (congrFun (congrArg Prod.fst e) j) (congrFun (congrArg Prod.snd e) j)
+  let J := pushDist splitBlock (inputs hq N)
+  have e := shannonEntropy_eq_add_condEntropy J
+  have cap := (condEntropy_le J).trans (shannonEntropy_le_log_card (sndDist J))
+  have fair : shannonEntropy (Bank.bit one_pos) = Real.log 2 := by
+    rw [Bank.bit_entropy,Real.binEntropy]
+    norm_num
+    ring
+  have full : shannonEntropy J = N * shannonEntropy (Bank.bit hq) + N * Real.log 2 := by
+    unfold J
+    rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,inputs,
+      shannonEntropy_prod,Bank.parallel,Bank.parallel,fair]
+  simp [Real.log_pow] at cap
+  change _ ≤ shannonEntropy (fstDist J)
+  linarith
+
+theorem clear_visible {bath : ThermalBath}
+    (proc : ThermodynamicProcess (Ω := Fin N → Fin 2) bath)
+    (startLaw : proc.initial = visible hq N) (blank : Fin N → Fin 2)
+    (cleared : proc.final = ProbDist.pointMass blank) :
+    bath.kT * (N * shannonEntropy (Bank.bit hq)) ≤ proc.heat := by
+  refine le_trans ?_ (erasure_to_pointMass_heat_ge proc blank cleared)
+  rw [startLaw]
+  exact mul_le_mul_of_nonneg_left (visible_entropy hq N) bath.kT_pos.le
+
+/-- The finite block law uses exactly the gates applied by the autonomous
+permutation, independently of the rest of the input and output stacks. -/
+theorem block_orbit (i : Fin N) :
+    let p : Block N := (fun j => x j.val,fun j => u j.val)
+    encode p i = (run x u v (i.val+1)).outgoing 0 := by
+  let p : Block N := (fun j => x j.val,fun j => u j.val)
+  have e (j : ℕ) (hj : j ≤ N) : score (pad p.1) (pad p.2) j = score x u j := by
+    induction j with
+    | zero => simp [score,depth]
+    | succ j ih =>
+      rw [step,step,← gate_output,← gate_output,ih (by omega)]
+      simp [pad,p,show j < N by omega]
+  rw [emitted,push]
+  change encode p i = _
+  rw [encode,e _ i.isLt.le]
+
+theorem score_merges (past : Stack) :
+    let l := start (fun _ => 1) (fun _ => 0) past
+    let r := start (fun _ => 1) (fun _ => 1) past
+    (dynamics l).value ≠ (dynamics r).value ∧
+    (dynamics (dynamics l)).value = (dynamics (dynamics r)).value ∧
+    dynamics (dynamics l) ≠ dynamics (dynamics r) := by
+  let z : Tape := fun _ => 1
+  let a : Tape := fun _ => 0
+  have e := SignFeedback.merge
+  change score z a 1 ≠ score z z 1 ∧ score z a 2 = score z z 2 at e
+  rw [← (orbit z a past 1).1,← (orbit z z past 1).1,
+    ← (orbit z a past 2).1,← (orbit z z past 2).1] at e
+  refine ⟨e.1,e.2,fun h => e.1 ?_⟩
+  exact congrArg World.value (dynamics.injective h)
+
+theorem inverse_laws : Function.LeftInverse backward forward ∧
+    Function.RightInverse backward forward :=
+  ⟨dynamics.left_inv,dynamics.right_inv⟩
+
+#print axioms inverse_laws
+#print axioms involution
+#print axioms restore
+#print axioms gate_output
+#print axioms orbit
+#print axioms emitted
+#print axioms selects
+#print axioms encoded_bit
+#print axioms lossless
+#print axioms entropy
+#print axioms visible_entropy
+#print axioms clear_visible
+#print axioms block_orbit
+#print axioms score_merges
+
+end Scatter
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
