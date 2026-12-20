@@ -20,8 +20,15 @@ integer offset and the clearing receiver counts six bits.
 A receiver that loads only at the peak counts one bit on the
 forward domain. It clears on the fourth sample in this example.
 An extra sign reading through that sample reduces the count to
-zero. The two versions have identical memory histories. The last
-sections compare the energy budgets for these receivers.
+zero. The two versions have identical memory histories. We compare
+their energy budgets and ask how a fixed reversible receiver could
+reproduce the same visible bit for every allowed start.
+
+For N > 0, reproducing the display through L identical silent
+samples takes exactly L+2 internal states, counting the clearing
+sample as the first silent one. One extra threshold that marks
+that first sample lets three states suffice indefinitely for this
+single pulse. The sign survives in the hidden state.
 
 Run from lean/mathlib after building the library imports.
 
@@ -721,6 +728,258 @@ variable (bath : ThermalBath) (N : ℕ) (hN : 0 < N)
   · intro k o ho
     exact (collapse_free_iff bath forward R false k o
       (compatibleMem_nonempty_of_mem_realizedObs forward R false k ho)).mpr (inject k o ho))
+end
+
+/-! ## A fixed reversible receiver
+
+The zero count for the informed receiver was checked separately
+at each step on the memories compatible at that step. Now ask for
+one fixed update, injective in its internal state for each reading,
+and one fixed projection to the visible bit. The source continues
+unchanged. All starts at or after the peak use the same blank state.
+
+For N > 0 the bit is true after N samples from the positive peak. It must
+stay false from the next sample on. A receiver started blank at
+position N sees the identical future and has to stay false from
+the outset. If the next L readings are identical, this takes at
+least L+2 internal states.
+-/
+
+private def tracks {O M : Type} [Fintype M] (N t : ℕ)
+    (C : FiniteCut (Bool × ℕ) O M) (blank : M) (view : M → Bool) : Prop :=
+  ∀ k ≤ t, ∀ w, view (recordAtF forward C blank k w) =
+    recordAtF forward (peakCut N) false k w
+
+section
+variable (N : ℕ) (hN : 0 < N)
+  (hm : ∀ b j k, recordAtF forward (peakCut N) false k (b,j) =
+    if j = 0 ∧ 0 < k ∧ k ≤ N then b else false)
+  {O M : Type} [Fintype M] (C : FiniteCut (Bool × ℕ) O M)
+  (blank : M) (view : M → Bool)
+  (hi : ∀ o, Function.Injective (fun m => C.u m o))
+
+-- L = 1 gives a three-state lower bound even if C can see the
+-- full current source state. The original observation stays silent
+-- for every L, so no finite such receiver can match it forever.
+#guard_msgs (drop info) in
+#check (show ∀ L : ℕ, tracks N (N+L) C blank view →
+    (∀ i < L, C.obs (true,N+i) = C.obs (true,N)) →
+    L+2 ≤ Fintype.card M from by
+  intro L ht hobs
+  let R := recordAtF forward C blank
+  let f := fun m => C.u m (C.obs (true,N))
+  let a := R N (true,0)
+  have step (j k : ℕ) : forward.T^[k] (true,j) = (true,j+k) := by
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [Function.iterate_succ_apply',ih]; rfl
+  have move (j k : ℕ) : R (k+1) (true,j) = C.u (R k (true,j)) (C.obs (true,j+k)) := by
+    rw [← step]
+    rfl
+  have runs (i : ℕ) (h : i ≤ L) :
+      f^[i] a = R (N+i) (true,0) ∧ f^[i] blank = R i (true,N) := by
+    induction i with
+    | zero => exact ⟨rfl,rfl⟩
+    | succ i ih =>
+      obtain ⟨hu,hv⟩ := ih (by omega)
+      rw [Function.iterate_succ_apply',Function.iterate_succ_apply',hu,hv,
+        ← Nat.add_assoc, move, move, zero_add,hobs i h]
+      exact ⟨rfl,rfl⟩
+  have start : view a = true := by
+    unfold a R
+    rw [ht N (by omega), hm]
+    simp [hN]
+  have noRepeat (i j : ℕ) (hij : i < j) (hj : j ≤ L) : f^[i] a ≠ f^[j] a := by
+    intro he
+    have hg : a = f^[j-i] a := by
+      apply (hi (C.obs (true,N))).iterate i
+      change f^[i] a = f^[i] (f^[j-i] a)
+      rw [← Function.iterate_add_apply, Nat.add_sub_of_le hij.le]
+      exact he
+    have hfalse : view (f^[j-i] a) = false := by
+      rw [(runs (j-i) (by omega)).1, ht _ (by omega), hm, ite_eq_right (by omega)]
+    exact (by decide : true ≠ false) (start.symm.trans ((congrArg view hg).trans hfalse))
+  have distinct (i : ℕ) (h : i ≤ L) : f^[i] a ≠ f^[L] blank := by
+    intro he
+    have hg : a = f^[L-i] blank := by
+      apply (hi (C.obs (true,N))).iterate i
+      change f^[i] a = f^[i] (f^[L-i] blank)
+      rw [← Function.iterate_add_apply, Nat.add_sub_of_le h]
+      exact he
+    have hfalse : view (f^[L-i] blank) = false := by
+      rw [(runs (L-i) (by omega)).2, ht _ (by omega), hm, ite_eq_right (by omega)]
+    exact (by decide : true ≠ false) (start.symm.trans ((congrArg view hg).trans hfalse))
+  let encode : Option (Fin (L+1)) → M
+    | none => f^[L] blank
+    | some i => f^[i.val] a
+  have hinj : Function.Injective encode := by
+    intro x y he
+    cases x <;> cases y
+    · rfl
+    · exact (distinct _ (by omega) he.symm).elim
+    · exact (distinct _ (by omega) he).elim
+    · rename_i i j
+      rcases lt_trichotomy i.val j.val with h | h | h
+      · exact (noRepeat _ _ h (by omega) he).elim
+      · exact congrArg some (Fin.ext h)
+      · exact (noRepeat _ _ h (by omega) he.symm).elim
+  have he := Fintype.card_le_of_injective encode hinj
+  rw [Fintype.card_option,Fintype.card_fin] at he
+  exact he)
+end
+
+/-! ### Matching the bound
+
+Use one blank state and a cycle of L+1 states. Only position zero
+on the cycle displays true. A positive peak swaps that position
+with the blank. Silence advances the cycle while the blank stays
+put. This implements the requested display through L silent
+samples. The next one brings the visible bit back.
+
+The marked version adds a single amplitude test. The finer detector
+is still live on the first silent sample, so the cycle advances
+exactly once. It never needs the finer detector's sign. Both rules
+are permutations for every input, including inputs the pulse never
+produces. Neither rule receives the step index.
+-/
+
+open Fin.NatCast
+
+private abbrev Cell (L : ℕ) := Option (Fin (L+1))
+private def display {L : ℕ} (m : Cell L) : Bool := decide (m = some 0)
+
+private def action (L : ℕ) (o : Reading × Bool) : Equiv.Perm (Cell L) :=
+  if o.1.1 = some true then Equiv.swap none (some 0)
+  else if o.1.2 = false ∧ o.2 = true then Equiv.optionCongr (Equiv.addRight 1)
+  else Equiv.refl _
+
+private def machine (N L : ℕ) (marked : Bool) :
+    FiniteCut (Bool × ℕ) (Reading × Bool) (Cell L) :=
+  ⟨fun p => ((peakCut N).obs p, !marked || (readF (N+1) p).isSome),
+    fun m o => action L o m⟩
+
+private def advances (N k : ℕ) (marked : Bool) :=
+  if marked then min (k-N) 1 else k-N
+
+section
+variable (N L : ℕ) (marked : Bool) (hN : 0 < N)
+  (hs : ∀ D b (n : ℕ), sample D b n = if n < D then some b else none)
+
+#guard_msgs (drop info) in
+#check (show
+    let C := machine N L marked
+    (∀ o, Function.Injective (fun m => C.u m o)) ∧
+    (∀ k, (cutCount forward C none).count k = 0) ∧
+    (∀ b j k, recordAtF forward C none k (b,j) =
+      if j = 0 ∧ b = true ∧ 0 < k then some (advances N k marked : Fin (L+1)) else none) from by
+  intro C
+  have inj (o : Reading × Bool) : Function.Injective (fun m => C.u m o) :=
+    (action L o).injective
+  refine ⟨inj, sliceInjective_updateCutTime_eq_zero forward C inj none, ?_⟩
+  intro b j k
+  have obs (i : ℕ) : C.obs (forward.T^[i] (b,j)) =
+      ((if j+i = 0 then some b else none, decide (j+i < N)),
+        !marked || decide (j+i < N+1)) := by
+    have step : forward.T^[i] (b,j) = (b,j+i) := by
+      induction i with
+      | zero => rfl
+      | succ i ih => rw [Function.iterate_succ_apply',ih]; rfl
+    rw [step]
+    simp only [C,machine,peakCut,readF,hs]
+    by_cases h : j+i < N <;> by_cases q : j+i < N+1 <;> simp [h,q]
+  induction k with
+  | zero => simp [recordAtF,foldHistory]
+  | succ k ih =>
+    change action L (C.obs (forward.T^[k] (b,j))) (recordAtF forward C none k (b,j)) = _
+    rw [ih,obs]
+    by_cases hp : j+k = 0
+    · have hj : j = 0 := by omega
+      have hk : k = 0 := by omega
+      subst j k
+      cases b
+      · simp [action]
+        split <;> rfl
+      · simp [action, advances, show 1 - N = 0 by omega]
+    rw [ite_eq_right hp]
+    by_cases ha : j = 0 ∧ b = true
+    · obtain ⟨rfl,rfl⟩ := ha
+      have hk : 0 < k := by omega
+      simp only [action, zero_add, reduceCtorEq, ↓reduceIte, hk, Nat.succ_pos, and_self]
+      split
+      · rename_i h
+        have hinc : advances N (k+1) marked = advances N k marked + 1 := by
+          cases marked <;> simp [advances] at h ⊢ <;> omega
+        rw [hinc,Nat.cast_add,Nat.cast_one]
+        rfl
+      · rename_i h
+        have heq : advances N (k+1) marked = advances N k marked := by
+          cases marked <;> simp [advances] at h ⊢ <;> omega
+        rw [heq]
+        rfl
+    · rw [ite_eq_right (by tauto : ¬ (j = 0 ∧ b = true ∧ 0 < k)),
+          ite_eq_right (by tauto : ¬ (j = 0 ∧ b = true ∧ 0 < k+1))]
+      simp only [action, reduceCtorEq, ↓reduceIte]
+      split <;> rfl)
+end
+
+-- Specialise the state formula to the required visible history.
+-- The unmarked machine receives a constant extra flag. Its only
+-- varying input is the original reading. The marked machine needs
+-- two positions on the cycle, for three internal states in total.
+section
+variable (N L : ℕ) (hN : 0 < N)
+  (hs : ∀ D b (n : ℕ), sample D b n = if n < D then some b else none)
+  (hm : ∀ b j k, recordAtF forward (peakCut N) false k (b,j) =
+    if j = 0 ∧ 0 < k ∧ k ≤ N then b else false)
+  (hr : ∀ R (flag b : Bool) j k, recordAtF forward (machine N R flag) none k (b,j) =
+    if j = 0 ∧ b = true ∧ 0 < k then some (advances N k flag : Fin (R+1)) else none)
+
+#guard_msgs (drop info) in
+#check (show
+    let C := machine N L false
+    (∀ i : ℕ, C.obs (true,N+i) = (silent,true)) ∧
+    Fintype.card (Cell L) = L+2 ∧ tracks N (N+L) C none display ∧
+    display (recordAtF forward C none (N+L+1) (true,0)) = true ∧
+    recordAtF forward (peakCut N) false (N+L+1) (true,0) = false ∧
+    Fintype.card (Cell 1) = 3 ∧
+    (∀ t, tracks N t (machine N 1 true) none display) from by
+  intro C
+  have agrees (R : ℕ) (flag : Bool) (k : ℕ) (b : Bool) (j : ℕ)
+      (hfit : advances N k flag < R+1) :
+      display (recordAtF forward (machine N R flag) none k (b,j)) =
+        recordAtF forward (peakCut N) false k (b,j) := by
+    have hz : (advances N k flag : Fin (R+1)) = 0 ↔ k ≤ N := by
+      rw [Fin.ext_iff, Fin.val_cast_of_lt hfit, Fin.val_zero]
+      unfold advances
+      split <;> omega
+    rw [hr,hm]
+    by_cases hj : j = 0 <;> by_cases hp : 0 < k <;> cases b <;>
+      simp [display,hj,hp,hz]
+  refine ⟨?_, by simp [Cell], ?_, ?_, ?_, by simp [Cell], ?_⟩
+  · intro i
+    have hb : ¬ N+i < N := by omega
+    simp [C,machine,peakCut,readF,hs,hN.ne',hb,silent]
+  · rintro k hk ⟨b,j⟩
+    exact agrees L false k b j (by simp [advances]; omega)
+  · unfold C
+    rw [hr,ite_eq_left (by simp)]
+    have he : advances N (N+L+1) false = L+1 := by simp [advances]; omega
+    simp [display,he]
+  · rw [hm,ite_eq_right (by omega)]
+  · rintro t k _ ⟨b,j⟩
+    exact agrees 1 true k b j (by simp [advances]))
+
+-- After the marked receiver clears, both peak runs display false.
+-- Their internal states still determine which sign arrived.
+#guard_msgs (drop info) in
+#check (show ∀ k, N < k →
+    recordAtF forward (machine N 1 true) none k (true,0) = some 1 ∧
+    recordAtF forward (machine N 1 true) none k (false,0) = none ∧
+    display (L := 1) (some 1) = display (L := 1) none from by
+  intro k hk
+  have ha : advances N k true = 1 := by simp [advances]; omega
+  rw [hr,hr]
+  simp [ha,show 0 < k by omega,display])
 end
 
 end
