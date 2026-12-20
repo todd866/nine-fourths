@@ -4610,6 +4610,150 @@ theorem live_reference (x y : I → ℂ) (r : I) (live : x r ≠ 0)
 
 #print axioms predict_iterates_iff
 #print axioms live_reference
+
+omit [DecidableEq I] in
+private theorem normalized_error (a b : I → ℝ)
+    (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 ≤ b i)
+    (ua : ∑ i, a i ^ 2 = 1) (ub : ∑ i, b i ^ 2 = 1)
+    {t s δ : ℝ} (ht : 0 < t) (hd : 0 ≤ δ)
+    (err : ∑ i, (s * b i - t * a i) ^ 2 ≤ δ ^ 2 * t ^ 2) :
+    ∑ i, |b i ^ 2 - a i ^ 2| ≤ 2 * δ := by
+  let f := ∑ i, b i * a i
+  have expansion (u v : ℝ) :
+      ∑ i, (u * b i - v * a i) ^ 2 = u ^ 2 + v ^ 2 - 2 * u * v * f := by
+    simp_rw [show ∀ i, (u * b i - v * a i) ^ 2 =
+      u ^ 2 * b i ^ 2 + v ^ 2 * a i ^ 2 - 2 * u * v * (b i * a i) from fun i => by ring]
+    rw [Finset.sum_sub_distrib,Finset.sum_add_distrib,← Finset.mul_sum,← Finset.mul_sum,
+      ← Finset.mul_sum,ua,ub,mul_one,mul_one]
+  rw [expansion] at err
+  have gap : 1 - f ^ 2 ≤ δ ^ 2 := by
+    apply le_of_mul_le_mul_right _ (sq_pos_of_pos ht)
+    nlinarith only [err,sq_nonneg (s - t * f)]
+  have cs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
+    (fun i => |b i - a i|) (fun i => b i + a i)
+  have diff (i) : |b i - a i| * (b i + a i) = |b i ^ 2 - a i ^ 2| := by
+    rw [sq_sub_sq,abs_mul,abs_of_nonneg (add_nonneg (hb i) (ha i)),mul_comm]
+  have low := expansion 1 1
+  have high := expansion 1 (-1)
+  simp only [one_mul,neg_one_mul,sub_neg_eq_add] at low high
+  simp only [diff,sq_abs,low,high] at cs
+  nlinarith only [cs,gap,hd]
+
+/-- The diagonal entry is the measured reference energy. Each other
+entry is one complex comparison with the same reference. -/
+def comparisons (x : I → ℂ) (r : I) := conj (x r) • x
+
+omit [DecidableEq I] in
+private theorem comparison_energy (x : I → ℂ) (r : I)
+    (unit : ∑ i, normSq (x i) = 1) :
+    ∑ i, normSq (comparisons x r i) = normSq (x r) := by
+  simp only [comparisons,Pi.smul_apply,smul_eq_mul,normSq_mul,normSq_conj,
+    ← Finset.mul_sum,unit,mul_one]
+
+
+omit [DecidableEq I] in
+/-- Normalize the measured comparison vector by its own energy. For any
+number of exact lossless updates, total variation in output energies is
+at most the relative Euclidean error of the initial comparisons. -/
+theorem stable_prediction (F : (I → ℂ) ≃ₗ[ℂ] (I → ℂ))
+    (conserve : ∀ x, ∑ i, normSq (F x i) = ∑ i, normSq (x i))
+    (x c : I → ℂ) (r : I) (unit : ∑ i, normSq (x i) = 1) (live : x r ≠ 0)
+    {δ : ℝ} (hd : 0 ≤ δ) (small : δ < 1)
+    (noise : ∑ i, normSq (c i - comparisons x r i) ≤ δ ^ 2 * normSq (x r)) :
+    let mass := ∑ i, normSq (c i)
+    0 < mass ∧ ∀ n : ℕ, ∑ i, |normSq (F^[n] c i) / mass - normSq (F^[n] x i)| ≤ 2 * δ := by
+  intro mass
+  have pos : 0 < normSq (x r) := by rw [normSq_eq_norm_sq]; exact sq_pos_of_pos (norm_pos_iff.mpr live)
+  have nonzero : 0 < mass := by
+    by_contra! h
+    have zero (i) : c i = 0 := by
+      apply normSq_eq_zero.mp
+      exact le_antisymm ((Finset.single_le_sum (f := fun j => normSq (c j))
+        (fun j _ => normSq_nonneg _) (Finset.mem_univ i)).trans h) (normSq_nonneg _)
+    simp only [zero,zero_sub,normSq_neg,comparison_energy x r unit] at noise
+    exact (not_lt.mpr noise) (mul_lt_of_lt_one_left pos (by nlinarith))
+  refine ⟨nonzero,fun n => ?_⟩
+  have keep (v : I → ℂ) : ∑ i, normSq (F^[n] v i) = ∑ i, normSq (v i) := by
+    induction n with
+    | zero => rfl
+    | succ k ih => rw [Function.iterate_succ_apply',conserve,ih]
+  have linear : F^[n] (c - comparisons x r) = F^[n] c - conj (x r) • F^[n] x := by
+    clear keep
+    induction n with
+    | zero => rfl
+    | succ k ih => simp only [Function.iterate_succ_apply',ih,map_sub,map_smul]
+  let s := Real.sqrt mass
+  have hs : 0 < s := Real.sqrt_pos.mpr nonzero
+  have ss : s ^ 2 = mass := Real.sq_sqrt nonzero.le
+  let a := fun i => ‖F^[n] x i‖
+  let b := fun i => ‖F^[n] c i‖ / s
+  have ua : ∑ i, a i ^ 2 = 1 := by simp only [a,← normSq_eq_norm_sq,keep,unit]
+  have power (i) : b i ^ 2 = normSq (F^[n] c i) / mass := by
+    unfold b
+    rw [div_pow,ss,normSq_eq_norm_sq]
+  have ub : ∑ i, b i ^ 2 = 1 := by
+    simp only [power,← Finset.sum_div,keep]
+    exact div_self nonzero.ne'
+  have err : ∑ i, (s * b i - ‖x r‖ * a i) ^ 2 ≤ δ ^ 2 * ‖x r‖ ^ 2 := by
+    have h := keep (c - comparisons x r)
+    rw [linear] at h
+    rw [← normSq_eq_norm_sq]
+    refine le_trans (Finset.sum_le_sum ?_) (h.le.trans noise)
+    intro i _
+    simp only [b,a,mul_div_cancel₀ _ hs.ne',Pi.sub_apply,Pi.smul_apply,smul_eq_mul,
+      normSq_eq_norm_sq]
+    have bound := abs_norm_sub_norm_le (F^[n] c i) (conj (x r) * F^[n] x i)
+    rw [norm_mul,norm_conj] at bound
+    exact sq_le_sq.mpr (bound.trans (le_abs_self _))
+  have tv := normalized_error a b (fun _ => norm_nonneg _)
+    (fun _ => div_nonneg (norm_nonneg _) hs.le) ua ub (norm_pos_iff.mpr live) hd err
+  simpa only [power,a,← normSq_eq_norm_sq] using tv
+
+#print axioms stable_prediction
+
+variable [Nonempty I]
+
+/-- Selection uses the measured energies only. -/
+def reference (reading : I → ℝ) : I :=
+  (Finset.exists_max_image Finset.univ reading Finset.univ_nonempty).choose
+
+omit [DecidableEq I] in
+theorem reference_bound (x : I → ℂ) (reading : I → ℝ)
+    (unit : ∑ i, normSq (x i) = 1) {ε : ℝ}
+    (accuracy : ∀ i, |reading i - normSq (x i)| ≤ ε) :
+    1 / (Fintype.card I : ℝ) - 2 * ε ≤ normSq (x (reference reading)) := by
+  let r := reference reading
+  have top : ∀ i, reading i ≤ reading r := fun i =>
+    (Finset.exists_max_image Finset.univ reading Finset.univ_nonempty).choose_spec.2
+      i (Finset.mem_univ _)
+  have bound : ∑ i, normSq (x i) ≤ ∑ _i : I, (normSq (x r) + 2 * ε) := by
+    refine Finset.sum_le_sum fun i _ => ?_
+    linarith [(abs_sub_le_iff.mp (accuracy i)).2,(abs_sub_le_iff.mp (accuracy r)).1,top i]
+  rw [unit,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,mul_comm] at bound
+  exact sub_le_iff_le_add.mpr ((div_le_iff₀ (by exact_mod_cast Fintype.card_pos (α := I))).mpr bound)
+
+omit [DecidableEq I] in
+/-- Uniform guarantee for the strongest measured channel. Only the
+initial readings are noisy. Every subsequent update uses the same
+specified lossless linear map. -/
+theorem adaptive_prediction (x : I → ℂ) (reading : I → ℝ)
+    (unit : ∑ i, normSq (x i) = 1) {ε δ : ℝ}
+    (accuracy : ∀ i, |reading i - normSq (x i)| ≤ ε)
+    (margin : 2 * ε < 1 / (Fintype.card I : ℝ)) (hd : 0 ≤ δ) (small : δ < 1)
+    (c : I → ℂ) (noise : ∑ i, normSq (c i - comparisons x (reference reading) i) ≤
+      δ ^ 2 * (1 / (Fintype.card I : ℝ) - 2 * ε)) :
+    let mass := ∑ i, normSq (c i)
+    0 < mass ∧ ∀ F : (I → ℂ) ≃ₗ[ℂ] (I → ℂ),
+      (∀ y, ∑ i, normSq (F y i) = ∑ i, normSq (y i)) →
+      ∀ n : ℕ, ∑ i, |normSq (F^[n] c i) / mass - normSq (F^[n] x i)| ≤ 2 * δ := by
+  have bound := reference_bound x reading unit accuracy
+  have live := mt normSq_eq_zero.mpr ((sub_pos.mpr margin).trans_le bound).ne'
+  have err := noise.trans (mul_le_mul_of_nonneg_left bound (sq_nonneg δ))
+  exact ⟨(stable_prediction (LinearEquiv.refl ℂ _) (fun _ => rfl) x c _ unit live hd small err).1,
+    fun F keep => (stable_prediction F keep x c _ unit live hd small err).2⟩
+
+#print axioms reference_bound
+#print axioms adaptive_prediction
 end Amplitudes
 end Scattering
 end BoundaryTransport
