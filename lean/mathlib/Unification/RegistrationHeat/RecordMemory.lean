@@ -1086,5 +1086,139 @@ theorem supply_balance [Fintype M] (h : Supplies slot price label) :
 
 end Supply
 
+section Ensemble
+
+open Filter
+
+variable {I : Type} (slot : L) (price : L → ℝ) (labels : I → ℕ → L) (N : ℕ)
+
+/-- One emitter with a selectable starting phase for each trace. -/
+def SharedSource :=
+  ∃ (u : Fin N → ℝ) (s : I → ℕ → Fin N) (U : Equiv.Perm (L × Fin N)),
+    (∀ x, price (U x).1 + u (U x).2 = price x.1 + u x.2) ∧
+    ∀ i n, U (slot,s i n) = (labels i n,s i (n+1))
+
+def future (x : I × ℕ) := fun j : ℕ => labels x.1 (x.2+j)
+
+def transfer (f : ℕ → L) (n : ℕ) := ∑ j ∈ Finset.range n, (price (f j) - price slot)
+
+/- The upper limit of cumulative transfers assigns a common energy
+to identical futures, independent of which trace produced them. -/
+omit [DecidableEq L] [Fintype L] in
+theorem future_energy (f : ℕ → L)
+    (fin : (Set.range (transfer slot price (fun n => f (n+1)))).Finite) :
+    limsup (transfer slot price f) atTop = price (f 0) - price slot +
+      limsup (transfer slot price (fun n => f (n+1))) atTop := by
+  let g := transfer slot price (fun n => f (n+1))
+  obtain ⟨a,ha⟩ := fin.bddAbove
+  obtain ⟨b,hb⟩ := fin.bddBelow
+  have above : IsBoundedUnder (· ≤ ·) atTop g :=
+    ⟨a,eventually_map.mpr (Eventually.of_forall fun n => ha ⟨n,rfl⟩)⟩
+  have below : IsBoundedUnder (· ≥ ·) atTop g :=
+    ⟨b,eventually_map.mpr (Eventually.of_forall fun n => hb ⟨n,rfl⟩)⟩
+  rw [← limsup_nat_add (transfer slot price f) 1,
+    ← limsup_const_add atTop g _ above below.isCoboundedUnder_le]
+  congr 1
+  funext n
+  simp only [g,transfer,Finset.sum_range_succ',add_comm]
+
+omit [DecidableEq L] in
+theorem shared_source_iff :
+    SharedSource slot price labels N ↔
+      Nonempty (↥(Set.range (future labels)) ↪ Fin N) ∧
+      ∀ x, (Set.range (transfer slot price (future labels x))).Finite := by
+  classical
+  let next := fun x : I × ℕ => (x.1,x.2+1)
+  have tail (x : I × ℕ) (j : ℕ) : future labels (next x) j = future labels x (j+1) := by
+    simp only [next,future,Nat.add_assoc,Nat.add_comm 1 j]
+  constructor
+  · rintro ⟨u,s,U,cons,ok⟩
+    let phase := fun x : I × ℕ => s x.1 x.2
+    have read (x) : U (slot,phase x) = (future labels x 0,phase (next x)) := ok _ _
+    have same (x y) (eq : phase x = phase y) : future labels x = future labels y := by
+      funext j
+      induction j generalizing x y with
+      | zero => exact congrArg Prod.fst ((read x).symm.trans
+          ((congrArg (fun a => U (slot,a)) eq).trans (read y)))
+      | succ j ih =>
+        rw [← tail,← tail]
+        exact ih _ _ (congrArg Prod.snd ((read x).symm.trans
+          ((congrArg (fun a => U (slot,a)) eq).trans (read y))))
+    constructor
+    · let pick := fun x : ↥(Set.range (future labels)) => x.property.choose
+      refine ⟨⟨fun x => phase (pick x),?_⟩⟩
+      intro x y eq
+      exact Subtype.ext (x.property.choose_spec.symm.trans
+        ((same _ _ eq).trans y.property.choose_spec))
+    · intro x
+      apply (Set.finite_range (fun a => u (phase x) - u a)).subset
+      rintro _ ⟨n,rfl⟩
+      refine ⟨s x.1 (x.2+n),?_⟩
+      induction n with
+      | zero => simp [phase,transfer]
+      | succ n ih =>
+        have law := cons (slot,s x.1 (x.2+n))
+        rw [ok] at law
+        rw [← Nat.add_assoc]
+        unfold transfer at *
+        rw [Finset.sum_range_succ]
+        simp only [future] at *
+        linarith
+  · rintro ⟨⟨enc⟩,fin⟩
+    let code := fun x => enc ⟨future labels x,x,rfl⟩
+    have same (x y) : code x = code y ↔ future labels x = future labels y := by
+      exact ⟨fun h => congrArg Subtype.val (enc.injective h),fun h => congrArg enc (Subtype.ext h)⟩
+    let value := fun f => limsup (transfer slot price f) atTop
+    let u := Function.extend enc (fun x => value x.val) (fun _ => 0)
+    have energy (x) : u (code x) = value (future labels x) :=
+      enc.injective.extend_apply _ _ _
+    let src := fun x => (slot,code x)
+    let dst := fun x => (future labels x 0,code (next x))
+    have fit : ∀ x, price (dst x).1 + u (dst x).2 = price (src x).1 + u (src x).2 := by
+      intro x
+      have h := fin (next x)
+      rw [funext (tail x)] at h
+      have law := future_energy slot price _ h
+      simp only [src,dst,energy,value,funext (tail x)]
+      linarith
+    have agree (x y) : src x = src y ↔ dst x = dst y := by
+      simp only [src,dst,Prod.mk.injEq,true_and,same]
+      constructor
+      · intro eq
+        exact ⟨congrFun eq 0,funext fun j => by rw [tail,tail,eq]⟩
+      · rintro ⟨h,t⟩
+        funext j
+        cases j with
+        | zero => exact h
+        | succ j => rw [← tail,← tail,t]
+    obtain ⟨U,cons,ok⟩ := (transition_iff (fun x => price x.1 + u x.2) src dst).mpr ⟨fit,agree⟩
+    exact ⟨u,fun i n => code (i,n),U,cons,fun i n => ok (i,n)⟩
+
+#print axioms future_energy
+#print axioms shared_source_iff
+
+omit [DecidableEq R] [DecidableEq L] in
+theorem shared_registrar_iff [Fintype M] (V : Equiv.Perm ((R × L) × M))
+    (y : I → ℕ → R × M)
+    (run : ∀ i n, V (((y i n).1,labels i n),(y i n).2) =
+      (((y i (n+1)).1,slot),(y i (n+1)).2))
+    (energy : R × M → ℝ)
+    (cons : ∀ x, energy ((V x).1.1,(V x).2) + price (V x).1.2 =
+      energy (x.1.1,x.2) + price x.1.2) :
+    SharedSource slot price labels N ↔ Nonempty (↥(Set.range (future labels)) ↪ Fin N) := by
+  rw [shared_source_iff]
+  refine and_iff_left ?_
+  rintro ⟨i,k⟩
+  let z := fun n => y i (k+n)
+  apply (Set.finite_range (fun a => energy a - energy (z 0))).subset
+  rintro _ ⟨n,rfl⟩
+  refine ⟨z n,?_⟩
+  exact (label_balance slot price (future labels (i,k)) V z
+    (fun j => run i (k+j)) energy cons n).symm
+
+#print axioms shared_registrar_iff
+
+end Ensemble
+
 end
 end Unification.RegistrationCore.RecordRecovery
