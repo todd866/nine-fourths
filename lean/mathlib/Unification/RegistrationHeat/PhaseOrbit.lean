@@ -13487,6 +13487,215 @@ theorem fixed_duration (hn : 0 < n) (t : ℝ) :
 #print axioms fixed_duration
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop
+
+open Filter Topology
+
+variable (times : ℕ → ℝ) (n : ℕ)
+
+def hazard (j : ℕ) := weight (times j) * (1-(2/3:ℝ)^n)
+def live (k : ℕ) := remaining (series times n) false 0 k
+def mass (j : ℕ) := live times n j * hazard times n j
+
+theorem limits (j : ℕ) : 0 ≤ hazard times n j ∧ hazard times n j ≤ 1 := by
+  have h := interval (times j)
+  exact ⟨mul_nonneg h.1 (sub_nonneg.mpr (pow_le_one₀ (by norm_num) (by norm_num))),
+    (mul_le_of_le_one_right h.1 (sub_le_self _ (by positivity))).trans h.2⟩
+
+theorem symmetric (k : ℕ) (b : Bool) :
+    remaining (series times n) b 0 k = live times n k := by
+  simp only [live,remaining,efficiency,series,chance_eq]
+
+theorem advance_live (k : ℕ) :
+    live times n (k+1) = live times n k * (1-hazard times n k) := by
+  simp only [live,remaining,Finset.prod_range_succ,efficiency,series,chance_eq,hazard,Nat.add_zero]
+
+theorem alive (k : ℕ) : 0 ≤ live times n k ∧ live times n k ≤ 1 := by
+  induction k with
+  | zero => simp [live,remaining]
+  | succ k ih =>
+    rw [advance_live]
+    exact ⟨mul_nonneg ih.1 (sub_nonneg.mpr (limits times n k).2),
+      (mul_le_of_le_one_right ih.1 (sub_le_self _ (limits times n k).1)).trans ih.2⟩
+
+theorem mass_sum (k : ℕ) :
+    ∑ j ∈ Finset.range k, mass times n j = 1 - live times n k := by
+  induction k with
+  | zero => simp [live,remaining]
+  | succ k ih => rw [Finset.sum_range_succ,ih,advance_live,mass]; ring
+
+/-- None denotes no detection up to the cutoff. A success stores its first
+trial index and the measured sector, and stops the experiment. -/
+def logLaw (p : ProbDist Bool) (k : ℕ) : ProbDist (Option (Fin k × Bool)) where
+  prob
+    | none => live times n k
+    | some (j,b) => mass times n j * p.prob b
+  nonneg x := by
+    rcases x with _|⟨j,b⟩
+    · exact (alive times n k).1
+    · exact mul_nonneg (mul_nonneg (alive times n j).1 (limits times n j).1) (p.nonneg b)
+  sum_eq_one := by
+    rw [Fintype.sum_option,Fintype.sum_prod_type]
+    simp only [← Finset.mul_sum,p.sum_eq_one,mul_one]
+    rw [Fin.sum_univ_eq_sum_range (mass times n) k,mass_sum]
+    ring
+
+theorem hit_probability (ρ : DensityMatrix Pair) (k : ℕ) (j : Fin k) (b : Bool) :
+    (logLaw times n (blockDist Prod.fst ρ) k).prob (some (j,b)) =
+      (firstHit (series times n) 0 j ρ.mat b).trace.re := by
+  rw [firstHit,hitMap,pending_sector,symmetric,smul_smul,Matrix.trace_smul,smul_eq_mul,
+    clipSector,← trace_blockProj_mul_eq_sandwich,← blockDist_prob_ofReal]
+  change mass times n j * _ = _
+  rw [mass,mul_comm (live times n j),Nat.add_zero,series,chance_eq]
+  rw [← Complex.ofReal_mul,← Complex.ofReal_mul,Complex.ofReal_re]
+  rfl
+
+theorem pending_probability (ρ : DensityMatrix Pair) (k : ℕ) :
+    (logLaw times n (blockDist Prod.fst ρ) k).prob none =
+      (pending (series times n) 0 ρ.mat k).trace.re := by
+  have diag (i : Pair) : pending (series times n) 0 ρ.mat k i i =
+      (live times n k : ℂ) * ρ.mat i i := by
+    have e := congrFun (congrFun (pending_sector (series times n) i.1 0 k ρ.mat) i) i
+    simpa only [symmetric,clip_entry,ite_true,and_self,Matrix.smul_apply,smul_eq_mul] using e
+  have tr : ∑ i, ρ.mat i i = 1 := ρ.trace_eq_one
+  simp only [logLaw,Matrix.trace,Matrix.diag_apply,diag,← Finset.mul_sum,tr,mul_one,
+    Complex.ofReal_re]
+
+#print axioms limits
+#print axioms symmetric
+#print axioms advance_live
+#print axioms alive
+#print axioms mass_sum
+#print axioms hit_probability
+#print axioms pending_probability
+
+
+def binary (r : ℝ) := Real.negMulLog r + Real.negMulLog (1-r)
+
+def timing (j : ℕ) := live times n j * binary (hazard times n j)
+
+def budget (p : ProbDist Bool) (k : ℕ) := shannonEntropy (logLaw times n p k)
+
+theorem timing_nonneg (j : ℕ) : 0 ≤ timing times n j := by
+  have h := limits times n j
+  exact mul_nonneg (alive times n j).1 (add_nonneg (Real.negMulLog_nonneg h.1 h.2)
+    (Real.negMulLog_nonneg (sub_nonneg.mpr h.2) (sub_le_self _ h.1)))
+
+theorem time_entropy (k : ℕ) :
+    Real.negMulLog (live times n k) + ∑ j ∈ Finset.range k, Real.negMulLog (mass times n j) =
+      ∑ j ∈ Finset.range k, timing times n j := by
+  induction k with
+  | zero => simp [live,remaining]
+  | succ k ih =>
+    rw [Finset.sum_range_succ,Finset.sum_range_succ,advance_live,mass,
+      Real.negMulLog_mul,Real.negMulLog_mul,← ih,timing,binary]
+    ring
+
+theorem split_budget (p : ProbDist Bool) (k : ℕ) :
+    budget times n p k = (∑ j ∈ Finset.range k, timing times n j) +
+      (1-live times n k) * shannonEntropy p := by
+  rw [budget,shannonEntropy,Fintype.sum_option,Fintype.sum_prod_type]
+  have e (i : Fin k) :
+      ∑ b, Real.negMulLog ((logLaw times n p k).prob (some (i,b))) =
+        Real.negMulLog (mass times n i) + mass times n i * shannonEntropy p := by
+    simp only [logLaw,Real.negMulLog_mul,Finset.sum_add_distrib,← Finset.sum_mul,
+      ← Finset.mul_sum,p.sum_eq_one,one_mul,shannonEntropy]
+  simp only [e,Finset.sum_add_distrib,← Finset.sum_mul]
+  rw [Fin.sum_univ_eq_sum_range (fun j => Real.negMulLog (mass times n j)) k,
+    Fin.sum_univ_eq_sum_range (mass times n) k,mass_sum,← time_entropy]
+  change Real.negMulLog (live times n k) + _ = _
+  ring
+
+def resetLog (B : ThermalBath) (p : ProbDist Bool) (k : ℕ) :=
+  tightProcess B (logLaw times n p k) (ProbDist.pointMass none)
+
+theorem reset_price (B : ThermalBath) (p : ProbDist Bool) (k : ℕ) :
+    (resetLog times n B p k).heat / B.kT = budget times n p k := by
+  simp [resetLog,tightProcess,shannonEntropy_pointMass,budget,
+    mul_div_cancel_left₀ _ B.kT_pos.ne']
+
+theorem matched (p : ProbDist Bool) {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1) :
+    ∃ f, FitsPrice f k (budget times n p) := by
+  let w := fun j => timing times n j + mass times n j * shannonEntropy p
+  have nn (j : ℕ) : 0 ≤ w j := add_nonneg (timing_nonneg times n j)
+    (mul_nonneg (mul_nonneg (alive times n j).1 (limits times n j).1)
+      (shannonEntropy_nonneg _))
+  have eq : (fun m => ∑ j ∈ Finset.range m, w j) = budget times n p := by
+    funext m
+    simp only [w,Finset.sum_add_distrib,← Finset.sum_mul,mass_sum,split_budget]
+  exact ⟨_,eq ▸ interpolate w nn hk rayUnit⟩
+
+theorem endpoint_iff (p : ProbDist Bool) (f : Profile) {k : Vec 4}
+    (hk : IsNull k) (rayUnit : k 0 = 1) (fit : FitsPrice f k (budget times n p)) :
+    Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop ↔
+      ¬ Summable (timing times n) := by
+  rw [geometric_iff f hk rayUnit _ fit,not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (timing_nonneg times n)]
+  constructor
+  · intro h
+    apply tendsto_atTop_mono _ (tendsto_atTop_add_const_right _ (-shannonEntropy p) h)
+    intro m
+    rw [split_budget]
+    linarith [mul_nonneg (alive times n m).1 (shannonEntropy_nonneg p)]
+  · apply tendsto_atTop_mono
+    intro m
+    rw [split_budget]
+    exact le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr (alive times n m).2)
+      (shannonEntropy_nonneg _))
+
+#print axioms timing_nonneg
+#print axioms time_entropy
+#print axioms split_budget
+#print axioms reset_price
+#print axioms matched
+#print axioms endpoint_iff
+
+
+/-- For a fixed pulse the probability of still waiting is geometric. -/
+theorem geometric (t : ℝ) (k : ℕ) :
+    live (fun _ => t) n k = (1-hazard (fun _ => t) n 0)^k := by
+  induction k with
+  | zero => simp [live,remaining]
+  | succ k ih => rw [advance_live,ih,pow_succ]; rfl
+
+theorem series_finite (r : ℝ) (hr : 0 ≤ r ∧ r ≤ 1) :
+    Summable (fun j : ℕ => (1-r)^j * binary r) := by
+  rcases hr.1.eq_or_lt with z|pos
+  · subst r
+    simp [binary]
+  · have h : 1-r < 1 := by linarith
+    exact (summable_geometric_of_lt_one (sub_nonneg.mpr hr.2) h).mul_right (binary r)
+
+#print axioms series_finite
+
+theorem finite_time (t : ℝ) : Summable (timing (fun _ => t) n) := by
+  have eq : timing (fun _ => t) n = fun j =>
+      (1-hazard (fun _ => t) n 0)^j * binary (hazard (fun _ => t) n 0) := by
+    funext j
+    rw [timing,geometric]
+    rfl
+  rw [eq]
+  exact series_finite _ (limits (fun _ => t) n 0)
+
+theorem fixed_contrast (p : ProbDist Bool) (t : ℝ) (hn : 0 < n)
+    (visible : phaseAt 2 t ≠ 1) {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1) :
+    Registers (fun _ => t) n ∧
+    (∀ f, Pointer.Matches (fun _ => t) f k →
+      Tendsto (fun s => ricciSquare f (ray k s)) atTop atTop) ∧
+    (∃ g, FitsPrice g k (budget (fun _ => t) n p)) ∧
+    ∀ g, FitsPrice g k (budget (fun _ => t) n p) →
+      ¬ Tendsto (fun s => ricciSquare g (ray k s)) atTop atTop := by
+  have reg := (fixed_duration hn t).mpr visible
+  refine ⟨reg,fun f hf => ((signal_geometry _ hn hk rayUnit).mp reg f hf).2,
+    matched _ n p hk rayUnit,fun g hg large => ?_⟩
+  exact ((endpoint_iff _ n p g hk rayUnit hg).mp large) (finite_time n t)
+
+#print axioms geometric
+#print axioms finite_time
+#print axioms fixed_contrast
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop
 end PhaseFlow
 
 end Exchange
