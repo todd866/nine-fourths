@@ -8664,6 +8664,108 @@ theorem ricci_decision (a : ℝ) :
 #print axioms ricci_identifies
 #print axioms ricci_decision
 
+section Invariants
+open scoped Matrix
+
+abbrev Mat := Matrix (Fin 4) (Fin 4) ℝ
+
+/-- Raise one index after changing basis. G is the inverse metric,
+R the covariant Ricci tensor and U carries new coordinates to old. -/
+def raised (G R : Mat) (U : Matˣ) : Mat :=
+  ((↑U⁻¹ : Mat) * G * (↑U⁻¹ : Mat)ᵀ) * ((↑U : Mat)ᵀ * R * (↑U : Mat))
+
+theorem raised_conj (G R : Mat) (U : Matˣ) :
+    raised G R U = (↑U⁻¹ : Mat) * (G * R) * (↑U : Mat) := by
+  have inv : (↑U⁻¹ : Mat)ᵀ * (↑U : Mat)ᵀ = 1 := by
+    rw [← transpose_mul,Units.mul_inv,transpose_one]
+  unfold raised
+  simp only [← Matrix.mul_assoc]
+  rw [Matrix.mul_assoc _ (↑U⁻¹ : Mat)ᵀ,inv,Matrix.mul_one]
+
+theorem square_trace (G R : Mat) (U : Matˣ) :
+    Matrix.trace (raised G R U ^ 2) = Matrix.trace ((G * R) ^ 2) := by
+  rw [raised_conj,sq,sq,← Matrix.trace_units_conj' U ((G * R) * (G * R))]
+  congr 1
+  simp only [← Matrix.mul_assoc]
+  rw [Matrix.mul_assoc _ (↑U : Mat) (↑U⁻¹ : Mat),Units.mul_inv,Matrix.mul_one]
+
+def curvatureData (a : ℝ) (x : Plane) (U : Matˣ) :=
+  raised (atPoint (embed x) (Dilation.metric a chartMetric).inv) ((family a).R x) U
+
+theorem inverse_at (a : ℝ) (x : Plane) :
+    atPoint (embed x) (Dilation.metric a chartMetric).inv = minkowskiMatrix 4 := by
+  have n : NormalAt (Dilation.metric a chartMetric) (embed x) := (family a).normal x
+  ext i j
+  rw [atPoint,n.inverse_at]
+  by_cases h : i = j <;> simp [h,Ne.symm,minkowskiMatrix,sign]
+
+theorem contractions (a : ℝ) (x : Plane) (U : Matˣ) :
+    Matrix.trace (curvatureData a x U) = 0 ∧
+    Matrix.trace (curvatureData a x U ^ 2) = 2 * (2 * amplitude a x) ^ 2 := by
+  have shape : (family a).R x = Matrix.diagonal
+      ![2 * amplitude a x,2 * amplitude a x,0,0] :=
+    (same_R a x).trans (mixedFrames_R_true _)
+  unfold curvatureData
+  rw [inverse_at,shape,square_trace,raised_conj,Matrix.trace_units_conj']
+  generalize amplitude a x = c
+  simp [sq,minkowskiMatrix,Matrix.trace,Fin.sum_univ_four]
+  ring
+
+def ricciSquare (a : ℝ) (x : Plane) (U : Matˣ) :=
+  Matrix.trace (curvatureData a x U ^ 2)
+
+/-- The positive density fixes the square-root branch in this family. -/
+theorem density_from_square (a : ℝ) (x : Plane) (U : Matˣ) :
+    stressScale wEta * Real.sqrt (ricciSquare a x U / 2) = concentrated a x := by
+  have hp : 0 < stressScale wEta := by unfold stressScale; have := wEta_pos; positivity
+  have nn : 0 ≤ amplitude a x :=
+    div_nonneg (nonnegative a x) (by positivity)
+  rw [ricciSquare,(contractions a x U).2,mul_div_cancel_left₀ _ (by norm_num : (2:ℝ) ≠ 0),
+    Real.sqrt_sq (by positivity),amplitude]
+  field_simp
+
+theorem square_identifies {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b) (U V : Matˣ) :
+    ricciSquare a 0 U = ricciSquare b 0 V ↔ a = b := by
+  constructor
+  · intro eq
+    apply (center_identifies ha hb).mp
+    unfold signal
+    rw [← density_from_square a 0 U,← density_from_square b 0 V,eq]
+  · rintro rfl
+    exact (contractions a 0 U).2.trans (contractions a 0 V).2.symm
+
+/-- The basis used for the curvature reading is arbitrary. The target
+recorder and its physical null generator are still fixed. -/
+theorem square_decision (a : ℝ) (U : Matˣ) :
+    funded a ↔ price center * leastChannels 3 mK ≤
+      2 * (stressScale wEta * Real.sqrt (ricciSquare a 0 U / 2)) := by
+  rw [ricci_decision,ricci_signal,density_from_square]
+  rfl
+
+theorem scalar_obstruction :
+    ¬ ∃ predict : (ℝ → ℝ) → ExteriorJets → PlaneData → (Plane → ℝ) → Prop,
+      ∀ (a : ℝ) (ha : 1 ≤ a) (U : Plane → Matˣ),
+      predict (exterior ha).potential (jets a) (planeData a)
+        (fun x => Matrix.trace (curvatureData a x (U x))) ↔ funded a := by
+  rintro ⟨predict,h⟩
+  apply joint_obstruction
+  refine ⟨fun V j p => predict V j p (fun _ => 0),fun a ha => ?_⟩
+  have eq := h a ha (fun _ => 1)
+  rw [show (fun x => Matrix.trace (curvatureData a x 1)) = (fun _ => 0) from
+    funext fun x => (contractions a x 1).1] at eq
+  exact eq
+
+#print axioms raised_conj
+#print axioms square_trace
+#print axioms inverse_at
+#print axioms contractions
+#print axioms density_from_square
+#print axioms square_identifies
+#print axioms square_decision
+#print axioms scalar_obstruction
+
+end Invariants
+
 end ExteriorData
 
 end Single
