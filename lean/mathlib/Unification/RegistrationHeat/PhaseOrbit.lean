@@ -1,3 +1,4 @@
+import Mathlib.Analysis.InnerProductSpace.l2Space
 import Unification.RegistrationHeat.CutStationarity
 import Unification.RegistrationHeat.QuantumStretch
 import Unification.Geometry.ConformalTime
@@ -17709,6 +17710,175 @@ theorem rewind (j : ℕ) (x : Control × Lines) :
 #print axioms dephasing
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace
+
+abbrev Site := Unit ⊕ ℕ ⊕ ℕ
+abbrev Waves := lp (fun _ : Site => ℂ) 2
+
+def unpack (w : Waves) : Lines := ⟨w (.inl ()),fun i => w (.inr (.inl i)),
+  fun i => w (.inr (.inr i))⟩
+
+def pack (z : Lines) : Site → ℂ
+  | .inl _ => z.wait
+  | .inr (.inl i) => z.feed i
+  | .inr (.inr i) => z.sent i
+
+theorem pair {r : ℝ} (h : 0 ≤ r ∧ r ≤ 1) (x y : ℂ) :
+    ‖mix r x y‖^2 + ‖emit r x y‖^2 = ‖x‖^2 + ‖y‖^2 := by
+  have e : conj (mix r x y) * mix r x y + conj (emit r x y) * emit r x y =
+      conj x * x + conj y * y := by
+    have d := undo_pair h x y
+    calc
+      _ = conj x * mix r (mix r x y) (emit r x y) +
+          conj y * emit r (mix r x y) (emit r x y) := by
+            simp only [mix,emit,map_add,map_sub,map_mul,Complex.conj_ofReal]
+            ring
+      _ = _ := by rw [d.1,d.2]
+  simp only [Complex.conj_mul'] at e
+  exact_mod_cast e
+
+def power (z : Lines) (i : Site) := ‖pack z i‖ ^ 2
+def sq (f : ℕ → ℂ) (i : ℕ) := ‖f i‖ ^ 2
+
+theorem total {z : Lines} {a b : ℝ} (f : HasSum (sq z.feed) a) (g : HasSum (sq z.sent) b) :
+    HasSum (power z) (‖z.wait‖^2 + (a+b)) := by
+  apply HasSum.sum
+  · simp [Function.comp_def,power,pack]
+  · exact HasSum.sum (f := power z ∘ Sum.inr) f g
+
+theorem tail (f : ℕ → ℂ) {a : ℝ} (h : HasSum (sq f) a) :
+    HasSum (sq (fun i => f (i+1))) (a - ‖f 0‖^2) := by
+  have e := (hasSum_nat_add_iff' (f := sq f) 1).mpr h
+  rw [Finset.sum_range_one] at e
+  exact e
+
+theorem cons (x : ℂ) (f : ℕ → ℂ) {a : ℝ} (h : HasSum (sq f) a) :
+    HasSum (sq (fun i => Nat.casesOn i x f)) (a + ‖x‖^2) := by
+  let d : ℕ → ℂ := fun i => Nat.casesOn i x f
+  have e : HasSum (fun i => sq d (i+1)) a := by
+    rw [show (fun i => sq d (i+1)) = sq f by funext i; rfl]
+    exact h
+  have p := (hasSum_nat_add_iff (f := sq d) 1).mp e
+  rw [Finset.sum_range_one] at p
+  exact p
+
+theorem finite (w : Waves) : HasSum (power (unpack w)) (‖w‖ ^ 2) := by
+  have e : pack (unpack w) = ⇑w := by
+    funext i
+    rcases i with _|i|i <;> rfl
+  unfold power
+  rw [e]
+  simpa using lp.hasSum_norm (by norm_num : 0 < (2 : ENNReal).toReal) w
+
+theorem balance {r : ℝ} (h : 0 ≤ r ∧ r ≤ 1) (w : Waves) :
+    HasSum (power (forward r (unpack w))) (‖w‖ ^ 2) ∧
+    HasSum (power (backward r (unpack w))) (‖w‖ ^ 2) := by
+  let z := unpack w
+  have hf :=
+    (finite w).summable.comp_injective
+      (show Function.Injective (fun i : ℕ => (Sum.inr (Sum.inl i) : Site)) by simp [Function.Injective])
+  have hg :=
+    (finite w).summable.comp_injective
+      (show Function.Injective (fun i : ℕ => (Sum.inr (Sum.inr i) : Site)) by simp [Function.Injective])
+  have f : Summable (sq z.feed) := hf
+  have g : Summable (sq z.sent) := hg
+  rw [(finite w).unique (total (z := z) f.hasSum g.hasSum)]
+  constructor
+  · have e := total (z := forward r z) (tail _ f.hasSum)
+      (cons (emit r z.wait (z.feed 0)) _ g.hasSum)
+    convert e using 1
+    change ‖z.wait‖^2 + _ = ‖mix r z.wait (z.feed 0)‖^2 + _
+    linarith only [pair h z.wait (z.feed 0)]
+  · have e := total (z := backward r z) (cons (emit r z.wait (z.sent 0)) _ f.hasSum)
+      (tail _ g.hasSum)
+    convert e using 1
+    change ‖z.wait‖^2 + _ = ‖mix r z.wait (z.sent 0)‖^2 + _
+    linarith only [pair h z.wait (z.sent 0)]
+
+def bundle (z : Lines) {a : ℝ} (s : HasSum (power z) a) : Waves :=
+  ⟨pack z,memℓp_gen (by unfold power at s; simpa using s.summable)⟩
+
+theorem injective : Function.Injective unpack := by
+  intro v w h
+  apply lp.ext
+  funext i
+  rcases i with _|i|i
+  · exact congrArg Lines.wait h
+  · exact congrArg (fun z => z.feed i) h
+  · exact congrArg (fun z => z.sent i) h
+
+/-- Each controller value selects a unitary on the entire amplitude
+space, including coherent input from either line. -/
+def unitary (r : ℝ) (h : 0 ≤ r ∧ r ≤ 1) : Waves ≃ₗᵢ[ℂ] Waves where
+  toFun w := bundle _ (balance h w).1
+  invFun w := bundle _ (balance h w).2
+  left_inv w := injective ((scatter r h).symm_apply_apply (unpack w))
+  right_inv w := injective ((scatter r h).apply_symm_apply (unpack w))
+  map_add' v w := by
+    apply lp.ext
+    funext i
+    rw [lp.coeFn_add,Pi.add_apply]
+    rcases i with _|i|(_|i) <;>
+      simp [bundle,pack,forward,unpack,mix,emit] <;> ring
+  map_smul' c w := by
+    apply lp.ext
+    funext i
+    rcases i with _|i|(_|i) <;>
+      simp [bundle,pack,forward,unpack,mix,emit,lp.coeFn_smul] <;> ring
+  norm_map' w := by
+    have e := (finite (bundle _ (balance h w).1)).unique (balance h w).1
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp e
+
+variable (n : ℕ)
+
+def pulseUnitary (u : Control) : Waves ≃ₗᵢ[ℂ] Waves :=
+  unitary _ (limits (fun _ => pulse u.val) n 0)
+
+theorem step (u : Control) (w : Waves) :
+    unpack (pulseUnitary n u w) = gate n u (unpack w) := rfl
+
+/-- The controller follows the same orbit for every amplitude input. -/
+def evolve (u : Control) : ℕ → Waves ≃ₗᵢ[ℂ] Waves
+  | 0 => LinearIsometryEquiv.refl ℂ Waves
+  | j+1 => (pulseUnitary n u).trans (evolve (reversible n u) j)
+
+theorem trajectory_eq (u : Control) (j : ℕ) (w : Waves) :
+    unpack (evolve n u j w) = (((system n)^[j]) (u,unpack w)).2 := by
+  induction j generalizing u w with
+  | zero => rfl
+  | succ j ih =>
+    rw [Function.iterate_succ_apply]
+    exact ih (reversible n u) (pulseUnitary n u w)
+
+theorem separation (u : Control) (j : ℕ) (v w : Waves) :
+    dist (evolve n u j v) (evolve n u j w) = dist v w :=
+  (evolve n u j).isometry.dist_eq v w
+
+def start : Waves := by
+  have z : HasSum (sq (0 : ℕ → ℂ)) 0 := by
+    rw [show sq (0 : ℕ → ℂ) = (fun _ => (0:ℝ)) by funext i; simp [sq]]
+    exact hasSum_zero
+  exact bundle readyLines (total (z := readyLines) z z)
+
+theorem record (j : ℕ) :
+    unpack (evolve n ⟨1,show (0:ℝ) < 1 from zero_lt_one⟩ j start) = (orbit n j).2 := by
+  rw [trajectory_eq]
+  rfl
+
+#print axioms trajectory_eq
+#print axioms separation
+#print axioms record
+#print axioms pair
+#print axioms total
+#print axioms tail
+#print axioms cons
+#print axioms finite
+#print axioms balance
+#print axioms injective
+#print axioms step
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace
 
 end PhaseFlow
 
