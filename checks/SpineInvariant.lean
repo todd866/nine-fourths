@@ -1010,6 +1010,100 @@ theorem horizon_allocation (ω : RootNineFourths.ExternalOmegaNineFourths) (U : 
 #print axioms slot_transfer
 #print axioms horizon_allocation
 
+section Reservoir
+open Unification.WriteFluctuation
+variable {L : ℕ}
+
+abbrev Coupled (m L : ℕ) := (Fin m × Bool) × Recycling.State m 1 L
+
+def attach (s : State m) (b : Recycling.Bath m L) : Coupled m L :=
+  ((s.1,s.2.1),Recycling.start 1 s.2.2 b)
+
+/-- The last cell duplicates slot zero. Undo the copy only when the
+bath has room. No access to the controlling register is required. -/
+def clearCell (s : Coupled m L) : Coupled m L :=
+  ((s.1.1,s.1.2 ^^ (if s.2.2.2.1.val < L then s.2.1 0 else false)),s.2)
+
+theorem clear_twice (s : Coupled m L) : clearCell (clearCell s) = s := by
+  simp [clearCell]
+
+def gate : Equiv.Perm (Coupled m L) :=
+  (show Equiv.Perm (Coupled m L) from ⟨clearCell,clearCell,clear_twice,clear_twice⟩).trans
+    ((Equiv.refl _).prodCongr (Recycling.recycle (p:=1) one_pos))
+
+/-- The address, cell and history have degenerate energies. -/
+theorem gate_energy (s : Coupled m L) :
+    Recycling.energy (fun _ => price center * m) (gate s).2 =
+    Recycling.energy (fun _ => price center * m) s.2 :=
+  Recycling.conserve (p:=1) one_pos (fun _ => price center * m) (by simp) s.2
+
+def visible (s : Coupled m L) : State m := (s.1.1,s.1.2,s.2.1)
+
+theorem unload (x : Fin (2 ^ m)) (b : Recycling.Bath m L) (room : b.1.val < L) :
+    let z := gate (attach (routed e x m) b)
+    visible z = blank m ∧ z.2.2.1 = (fun _ => false) ∧
+      Recycling.level z.2.2.2 = Recycling.level b + price center * m := by
+  rw [(recover e x).1]
+  obtain ⟨t,c,h⟩ := Recycling.succeeds (p:=1) one_pos (e x) b room
+  exact ⟨Prod.ext rfl (Prod.ext (by simp [visible,gate,clearCell,attach,Recycling.start,room,blank]) t),c,h⟩
+
+theorem full (s : State m) (b : Recycling.Bath m L) (h : b.1.val = L) :
+    gate (attach s b) = attach s b := by
+  exact Prod.ext (by simp [gate,clearCell,attach,Recycling.start,h]) (Recycling.top one_pos s.2.2 b h)
+
+theorem failed_charge (x : Fin (2 ^ m)) (L : ℕ) :
+    (∑ b : Recycling.Bath m L,
+      if (gate (attach (routed e x m) b)).2.2.1 = (fun _ => false)
+      then 0 else (gibbs center.bath Recycling.level).prob b) = 1 / (L+1 : ℕ) :=
+  Recycling.failure_mass (p:=1) one_pos (routed e x m).2.2 L
+
+/-- On success the final bath alone suffices to reconstruct the word,
+since every other output of the gate is fixed. -/
+def fromBath (b : Recycling.Bath m L) : Fin (2 ^ m) :=
+  e.symm (gate.symm ((0,false),(fun _ => false,fun _ => false,b))).2.1
+
+theorem read_bath (x : Fin (2 ^ m)) (b : Recycling.Bath m L) (room : b.1.val < L) :
+    fromBath e (gate (attach (routed e x m) b)).2.2.2 = x := by
+  let z := gate (attach (routed e x m) b)
+  obtain ⟨v,c,_⟩ := unload e x b room
+  have eq : ((0,false),(fun _ => false,fun _ => false,z.2.2.2)) = z := by
+    exact Prod.ext (congrArg (fun s : State m => (s.1,s.2.1)) v.symm)
+      (Prod.ext (congrArg (fun s : State m => s.2.2) v.symm) (Prod.ext c.symm rfl))
+  unfold fromBath
+  rw [eq]
+  unfold z
+  rw [Equiv.symm_apply_apply]
+  exact (recover e x).2
+
+/-- Conditional on available capacity, the whole route returns to
+blank and transfers the measured flux using one charged work bit. -/
+theorem threshold_unload (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ)
+    (bits : Fin (2 ^ leastChannels 3 mK) ≃ (Fin (leastChannels 3 mK) → Bool))
+    (x : Fin (2 ^ leastChannels 3 mK)) (b : Recycling.Bath (leastChannels 3 mK) L)
+    (room : b.1.val < L) :
+    let y := (update bits)^[leastChannels 3 mK] (loadBit bits (x,blank _))
+    let z := gate (attach y.2 b)
+    visible z = blank _ ∧ z.2.2.1 = (fun _ => false) ∧ fromBath bits z.2.2.2 = x ∧
+      Recycling.level z.2.2.2 = Recycling.level b +
+        (atMinimum ω U).horMeasurer.deltaQ (atMinimum ω U).horNull := by
+  rw [complete_route]
+  obtain ⟨v,c,h⟩ := unload bits x b room
+  refine ⟨v,c,read_bath bits x b room,h.trans (congrArg (Recycling.level b + ·) ?_)⟩
+  have cost : price ((measurements minimumScale).measurer 0) = price center := by
+    rw [price,price,bath_kT,bath_kT,measurer_temperature,measurer_temperature]
+    exact Eq.trans (b := (1:ℝ) * 1 / (2 * Real.pi * 1) * Real.log 2) rfl rfl
+  rw [← cost,← cycle_price]
+  exact exact_cost
+
+#print axioms gate_energy
+#print axioms unload
+#print axioms full
+#print axioms failed_charge
+#print axioms read_bath
+#print axioms threshold_unload
+
+end Reservoir
+
 end Route
 
 end SpineCutBudget.SharedHorizon.Density.Single
