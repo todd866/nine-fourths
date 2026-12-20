@@ -113,6 +113,14 @@ without an exact angular return. This assumes one event per arrival.
 The physical cost of the controller and uniqueness under discontinuous
 switching remain open.
 
+Now permit repeated reports of the same endpoint. The bare
+toggle fails. A reader that overwrites its bit with the reported
+endpoint stays correct. Its count over n+1 reports is n bits if
+an arrival and a repeat can look identical at either endpoint.
+A tag distinguishing the two at both endpoints removes the count
+while leaving the displayed record unchanged. Producing the tag
+lies outside that reader.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -4290,6 +4298,201 @@ variable (bounds : 0 < irrationalTurn ∧ irrationalTurn < 1/2 ∧
   rw [outward]
   convert h using 2
   ring)
+end
+
+/-! ### Repeated reports of one arrival
+
+Let each report name the current endpoint. The two endpoints
+alternate on actual travel, but the same endpoint can be
+reported again before any travel. No arrivals are skipped.
+Allow every such schedule, with no bound on repeats. The
+schedule is extra input. A report step need not be a wave leg.
+
+The whole keeps the two-sided schedule. A change of endpoint
+runs exactly one previous wave step. A duplicate leaves both
+the leg and the angle alone. The comparison below is over the
+allowed histories at a fixed report index, with no distribution
+assumed for the schedules.
+-/
+
+open Unification.RegistrationCore.HorizonCollapse
+
+private abbrev Reports := (ℤ → Bool) × Real.Angle
+
+private def atEndpoint (z : Reports) : Bool × Real.Angle := (z.1 (-1),z.2)
+
+private def reportTurn (a : ℝ) (w : ℤ → Bool) : Real.Angle :=
+  if w (-1) = w 0 then 0 else if w (-1) then -↑(Real.pi*a^2) else ↑(Real.pi*a)
+
+private def reports (a : ℝ) : ReversibleWhole Reports :=
+  ⟨{ toFun := fun z => (inflow z.1,z.2 + reportTurn a z.1)
+     invFun := fun z => (inflow.symm z.1,z.2 - reportTurn a (inflow.symm z.1))
+     left_inv := by rintro ⟨w,θ⟩; simp
+     right_inv := by rintro ⟨w,θ⟩; simp }⟩
+
+#guard_msgs (drop info) in
+#check (show ∀ a : ℝ, ∀ z : Reports,
+    atEndpoint ((reports a).T z) =
+      if z.1 (-1) = z.1 0 then atEndpoint z else (waveCycle a).T (atEndpoint z) from by
+  rintro a ⟨w,θ⟩
+  change (w (-1+1),θ + reportTurn a w) =
+    if w (-1) = w 0 then (w (-1),θ) else
+      (!w (-1),θ + if w (-1) then -↑(Real.pi*a^2) else ↑(Real.pi*a))
+  rw [neg_add_cancel]
+  unfold reportTurn
+  cases w (-1) <;> cases w 0 <;> simp)
+
+-- Endpoint alone and endpoint with an extra tag both store
+-- exactly the next leg. A tag may distinguish a repeat from a
+-- new arrival. The update stores only the endpoint in either case.
+private def tagged {T : Type} (tag : Bool → Bool → T) : FiniteCut Reports (Bool × T) Bool :=
+  ⟨fun z => (z.1 0, tag (z.1 (-1)) (z.1 0)),fun _ o => o.1⟩
+
+private def distinguishes {T : Type} (tag : Bool → Bool → T) : Prop :=
+  ∀ c, tag false c ≠ tag true c
+
+private def currentRecord {T : Type} (tag : Bool → Bool → T) (a : ℝ) : Prop :=
+  let W := (reports a).toForwardWhole
+  ∀ m k z, recordAtF W (tagged tag) m (k+1) z = (atEndpoint (W.T^[k+1] z)).1
+
+#guard_msgs (drop info) in
+#check (show ∀ {T} (tag : Bool → Bool → T) a, currentRecord tag a from by
+  intro T tag a
+  unfold currentRecord
+  intro W m k z
+  rw [Function.iterate_succ_apply']
+  change (W.T^[k] z).1 0 = (W.T^[k] z).1 (-1+1)
+  rw [neg_add_cancel])
+
+section
+variable {T : Type} (tag : Bool → Bool → T) (a : ℝ) (tracks : currentRecord tag a)
+
+-- At every step after the first, the compatible old records
+-- are precisely the previous endpoints that fit the report.
+private def tagCompat {T : Type} (f : Bool → Bool → T) (a : ℝ) : Prop :=
+  ∀ m k c t b, b ∈ compatibleMem (reports a).toForwardWhole (tagged f) m (k+1) (c,t) ↔
+    f b c = t
+
+#guard_msgs (drop info) in
+#check (show tagCompat tag a from by
+  intro m k c t b
+  rw [mem_compatibleMem]
+  constructor
+  · rintro ⟨z,rfl,h⟩
+    rw [tracks]
+    simp only [tagged,Prod.mk.injEq] at h
+    rw [← h.1]
+    exact h.2
+  intro e
+  let w : ℤ → Bool := fun i => if i = 0 then c else b
+  have onto := (reports a).T.surjective.iterate (k+1)
+  obtain ⟨z,hz⟩ := onto (w,0)
+  change (reports a).toForwardWhole.T^[k+1] z = (w,0) at hz
+  refine ⟨z,?_,?_⟩
+  · rw [tracks,hz]
+    simp [atEndpoint,w]
+  · rw [hz]
+    simp [tagged,w,e])
+end
+
+section
+variable {T : Type} (tag : Bool → Bool → T) (a : ℝ) (fit : tagCompat tag a)
+
+-- Both receivers overwrite. The count takes the largest merge
+-- across compatible histories at the same report index. Ambiguity
+-- at just one of the endpoints suffices to attain a full bit.
+open scoped Classical in
+#guard_msgs (drop info) in
+#check (show ∀ m n, (cutCount (reports a).toForwardWhole (tagged tag) m).count (n+1) =
+    if distinguishes tag then 0 else (n:ℝ) from by
+  intro m n
+  let W := (reports a).toForwardWhole
+  let C := tagged tag
+  rw [ExchangeSpace.count_eq_sum,Finset.sum_range_succ',ExchangeSpace.stepMergedBits_zero_eq_zero,add_zero]
+  split
+  · rename_i good
+    apply Finset.sum_eq_zero
+    intro k _
+    apply (stepMergedBits_eq_zero_iff W C m (k+1)).mpr
+    rintro ⟨c,t⟩ _ b hb d hd _
+    have eq := ((fit m k c t b).mp hb).trans ((fit m k c t d).mp hd).symm
+    cases b <;> cases d <;> first | rfl | exact False.elim (good c eq) | exact False.elim (good c eq.symm)
+  rename_i bad
+  unfold distinguishes at bad
+  push Not at bad
+  obtain ⟨c,hc⟩ := bad
+  let o := (c,tag true c)
+  have each (k : ℕ) : stepMergedBits W C m (k+1) = 1 := by
+    have mem : compatibleMem W C m (k+1) o = Finset.univ := by
+      ext b
+      change b ∈ compatibleMem _ _ _ _ (c,tag true c) ↔ _
+      rw [fit,iff_true_intro (Finset.mem_univ b),iff_true]
+      cases b
+      · exact hc
+      · rfl
+    have post : postUpdateMem W C m (k+1) o = {c} := by
+      rw [postUpdateMem_eq,mem]
+      ext b
+      simp [C,tagged,o,eq_comm]
+    have full : stepMergedBitsAt W C m (k+1) o = 1 := by
+      unfold stepMergedBitsAt
+      rw [post,mem]
+      simp
+    have realObs : o ∈ realizedObs W C (k+1) := by
+      obtain ⟨z,_,hz⟩ := (mem_compatibleMem W C m (k+1) o true).mp (by simp [mem])
+      exact ⟨z,hz⟩
+    exact le_antisymm (by simpa using stepMergedBits_le_logb_card W C m (k+1))
+      (full.ge.trans (stepMergedBitsAt_le_stepMergedBits W C m (k+1) realObs))
+  change (∑ k ∈ Finset.range n, stepMergedBits W C m (k+1)) = _
+  simp [each])
+end
+
+-- A single change flag works. The original unconditional toggle
+-- gets the wrong leg if fired again at the same endpoint.
+#guard_msgs (drop info) in
+#check (show distinguishes (fun b c => xor b c) ∧
+    ¬ distinguishes (fun _ _ => ()) ∧
+    ∀ a : ℝ, ∀ b : Bool, (legBit a).u b (if b then a else 0) ≠ b from by
+  refine ⟨?_,fun h => h false rfl,?_⟩
+  · intro c; cases c <;> decide
+  intro a b
+  cases b <;> simp [legBit])
+
+-- Apply the horizon theorem to the very same whole. For an
+-- untagged endpoint, unrestricted repetition allows either next
+-- report after any finite prefix. Retaining auxiliary states can
+-- postpone the count only up to the capacity of the receiver.
+section
+variable {M : Type} [Fintype M] [DecidableEq M] (a : ℝ)
+  (C : FiniteCut Reports Bool M) (obs : ∀ z, C.obs z = z.1 0) (keepLast : KeepsLatest C)
+
+#guard_msgs (drop info) in
+#check (show ∀ m (n : ℕ), (n:ℝ) - Real.logb 2 (Fintype.card M) ≤
+    (cutCount (reports a).toForwardWhole C m).count n from by
+  intro m n
+  let W := (reports a).toForwardWhole
+  have shift (k : ℕ) (z : Reports) : (W.T^[k] z).1 = inflowWhole.T^[k] z.1 := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [Function.iterate_succ_apply',Function.iterate_succ_apply']
+      change inflowWhole.T (W.T^[k] z).1 = _
+      rw [ih]
+  have read (k : ℕ) (z : Reports) : C.obs (W.T^[k] z) = z.1 k := by
+    rw [obs,shift,inflow_iterate,zero_add]
+  have fresh : FreshInflow W C m := by
+    intro k z y
+    refine ⟨(fun i => if i < k then z.1 i else y.1 i,z.2),?_,by simp [read]⟩
+    unfold recordAtF
+    congr 1
+    funext j
+    simp [historyF,read,show (↑j.val:ℤ) < k by exact_mod_cast j.isLt]
+  have both (k : ℕ) : obsAt W C k = Finset.univ := by
+    ext b
+    simp only [obsAt,Finset.mem_filter,Finset.mem_univ,true_and,iff_true]
+    exact ⟨(fun _ => b,0),read k _⟩
+  have bound := forced_count_ge fresh keepLast n
+  simpa [both] using bound)
 end
 
 end
