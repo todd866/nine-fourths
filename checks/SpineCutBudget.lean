@@ -4027,6 +4027,43 @@ theorem routed_flux (hd : 3 ≤ d) (k : Fin d → ℝ) (hk : IsNull k)
 #print axioms routed_flux
 
 omit [SFinite ν] [MeasurableSpace B] [MeasurableSingletonClass B] in
+theorem recovery_cost (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
+    (t : ℕ) (read : Word P → C) (ready : M) (level : Z → ℝ)
+    (R : C → Equiv.Perm (((Word P × B) × Y) × Z × M)) :
+    let bath := P.horMeasurer.bath
+    let words : ProbDist (Word P) := (repack P).pA
+    let record := pushDist read words
+    let start := pushDist (fun x : Word P × Y =>
+      (read x.1,G^[t] ((x.1,seed),x.2))) (words.prod (bathLaw ν))
+    let finish := record.prod ((ProbDist.pointMass ((0 : Word P),seed)).prod (bathLaw ν))
+    let q := ((start.prod (ProbDist.pointMass ready)).prod (gibbs bath level)).mapEquiv
+      (recoveryStep R)
+    let gain := stateEnergy (sndMarginal q) level - stateEnergy (gibbs bath level) level
+    ∀ proc : ThermodynamicProcess (Ω := (C × (Word P × B) × Y) × M) bath,
+      proc.initial = fstMarginal q → proc.final = finish.prod (ProbDist.pointMass ready) →
+      let excess := proc.heat - bath.kT * (shannonEntropy proc.initial - shannonEntropy proc.final)
+      0 ≤ excess ∧
+        gain + proc.heat =
+        (repack P).stepRun.totalHeat - bath.kT * shannonEntropy record +
+          reservoirLoss bath level q + excess := by
+  intro bath words record start finish q gain proc init final excess
+  refine ⟨sub_nonneg.mpr (heat_ge_of_second_law proc),?_⟩
+  let floor := (repack P).stepRun.totalHeat - bath.kT * shannonEntropy record +
+    reservoirLoss bath level q
+  have same (Q : ℝ) : floor ≤ Q ↔ gain + bath.kT *
+      (shannonEntropy proc.initial - shannonEntropy proc.final) ≤ Q := by
+    rw [init,final]
+    exact (average_recovery ν P seed G t read ready level R Q).symm.trans
+      (finish_cost bath _ _ gain Q)
+  have eq := le_antisymm ((same _).mpr le_rfl) ((same _).mp le_rfl)
+  change gain + proc.heat = floor + excess
+  rw [eq]
+  unfold excess
+  ring
+
+#print axioms recovery_cost
+
+omit [SFinite ν] [MeasurableSpace B] [MeasurableSingletonClass B] in
 /-- Use local balances for the actual reversible attempt and the actual
 completion process. The geometric term alone equals the minimum heat
 when the network has zero net residual, all active packet weights are
@@ -4059,20 +4096,8 @@ theorem routed_recovery (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
         (repack P).stepRun.totalHeat - bath.kT * shannonEntropy record +
           reservoirLoss bath level q + excess := by
   intro bath words record start finish q gain proc init final routes excess
-  refine ⟨sub_nonneg.mpr (heat_ge_of_second_law proc),?_⟩
   rw [← P.horBalanced k hk,routed_flux P.horMeasurer out direction hd k hk stress routes]
-  let floor := (repack P).stepRun.totalHeat - bath.kT * shannonEntropy record +
-    reservoirLoss bath level q
-  have same (Q : ℝ) : floor ≤ Q ↔ gain + bath.kT *
-      (shannonEntropy proc.initial - shannonEntropy proc.final) ≤ Q := by
-    rw [init,final]
-    exact (average_recovery ν P seed G t read ready level R Q).symm.trans
-      (finish_cost bath _ _ gain Q)
-  have eq := le_antisymm ((same _).mpr le_rfl) ((same _).mp le_rfl)
-  change gain + proc.heat = floor + excess
-  rw [eq]
-  unfold excess
-  ring
+  exact recovery_cost ν P seed G t read ready level R proc init final
 
 #print axioms routed_recovery
 
@@ -5439,6 +5464,60 @@ theorem preload_escape (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, nor
 
 #print axioms preload_escape
 end Escape
+omit [SFinite ν] [MeasurableSpace B] [MeasurableSingletonClass B] [Nonempty I] in
+/-- A common repeatable background cancels. The remaining probe discrepancy
+bounds the corrected area in heat units at any finite readout depth. -/
+theorem contrast_recovery_error (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
+    (t : ℕ) (read : Word P → C) (ready : M) (level : Z → ℝ)
+    (R : C → Equiv.Perm (((Word P × B) × Y) × Z × M))
+    (hd : 3 ≤ P.horDim) (k : Fin P.horDim → ℝ) (hk : IsNull k)
+    (direction : I → Fin P.horDim → ℝ) (a b : I)
+    (conserve : ∀ i x, ∑ j, normSq (U i x j) = ∑ j, normSq (x j))
+    (phase : I → ℂ) (unit : ∀ i, normSq (phase i) = 1) (steps : ℕ)
+    (bg : Network I ℂ) {ε : ℝ} (nonneg : 0 ≤ ε) :
+    let bath := P.horMeasurer.bath
+    let words : ProbDist (Word P) := (repack P).pA
+    let record := pushDist read words
+    let start := pushDist (fun x : Word P × Y =>
+      (read x.1,G^[t] ((x.1,seed),x.2))) (words.prod (bathLaw ν))
+    let finish := record.prod ((ProbDist.pointMass ((0 : Word P),seed)).prod (bathLaw ν))
+    let q := ((start.prod (ProbDist.pointMass ready)).prod (gibbs bath level)).mapEquiv
+      (recoveryStep R)
+    let gain := stateEnergy (sndMarginal q) level - stateEnergy (gibbs bath level) level
+    ∀ proc : ThermodynamicProcess (Ω := (C × (Word P × B) × Y) × M) bath,
+      proc.initial = fstMarginal q → proc.final = finish.prod (ProbDist.pointMass ready) →
+      let pos := wave a b gain proc.heat phase
+      let neg := wave a b (-gain) (-proc.heat) phase
+      let f := scatteringMap U
+      let out := emitted f normSq pos (steps+1) - emitted f normSq neg (steps+1)
+      let residual := stock f normSq pos (steps+1) - stock f normSq neg (steps+1)
+      (∀ v, Probe hd v → |P.horMeasurer.deltaQ v -
+        contrast U bg pos neg (steps+1) direction v| ≤ ε) →
+      let excess := proc.heat - bath.kT * (shannonEntropy proc.initial - shannonEntropy proc.final)
+      0 ≤ excess ∧
+        |P.horMeasurer.temperature * P.horMeasurer.η * P.horMeasurer.deltaA k +
+          (∑ i, residual i) + (∑ i, out i * (1 - (direction i ⬝ᵥ k) ^ 2)) - (
+        (repack P).stepRun.totalHeat - bath.kT * shannonEntropy record +
+          reservoirLoss bath level q + excess)| ≤ 3 * ε / 2 * (∑ i, |k i|) ^ 2 := by
+  intro bath words record start finish q gain proc init final pos neg f packets residual matchFlux
+  obtain ⟨low,cost⟩ := recovery_cost ν P seed G t read ready level R proc init final
+  refine ⟨low,?_⟩
+  simp only [contrast_eq] at matchFlux
+  have bound := wave_probe_error P.horMeasurer U hd pos neg (steps+1) direction
+    nonneg matchFlux k hk
+  have total : (∑ i, packets i) + (∑ i, residual i) = gain + proc.heat :=
+    Routes.total packets (wave_routes U conserve a b gain proc.heat phase unit steps)
+  have flux : waveReading U pos (steps+1) direction k - waveReading U neg (steps+1) direction k =
+      ∑ i, packets i * (direction i ⬝ᵥ k) ^ 2 := by
+    simp only [wave_reading_eq,packets,f,Pi.sub_apply,sub_mul,Finset.sum_sub_distrib]
+  rw [flux] at bound
+  rw [← P.horBalanced k hk,← cost,← total]
+  simp only [mul_sub,mul_one,Finset.sum_sub_distrib]
+  convert bound using 2
+  ring
+
+#print axioms contrast_recovery_error
+
 end Amplitudes
 end Scattering
 end BoundaryTransport
