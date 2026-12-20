@@ -1,4 +1,5 @@
 import PhaseExchange
+import Unification.MeanDimensionFlow
 import Mathlib.Topology.Covering.AddCircle
 import Mathlib.Topology.Homotopy.Lifting
 import Unification.RegistrationCoreCuts
@@ -165,7 +166,18 @@ all two-sided histories at integer samples. Different
 windings can agree at every such sample and separate by
 half a turn in between. The two real modes have a conserved
 product, but no nonzero solution stays bounded for all real
-parameters. This leaves the physical energy budget open.
+parameters.
+
+The unbounded growth is specific to that real lift. The
+library's compact suspension gives a continuous flow with
+the same return rule. One internal cycle phase and two
+banks of four real amplitudes identify its state. Their
+total squared amplitude stays at two. At phase zero one
+bank gives the two driver angles and the other is empty.
+No continuous decoder to those two angles works over the
+entire flow while agreeing at every return. This model
+postulates the cycle phase. Its squared amplitude constraint
+does not determine the physical energy or cost of readout.
 
 Run from lean/mathlib after building the library imports.
 
@@ -5635,6 +5647,297 @@ variable (allWords : Function.Surjective heard) (allPairs : Function.Surjective 
       rw [← advance,Int.cast_sub,Int.cast_one,sub_add_cancel]
   intro i
   rw [orbit]
+  rfl)
+end
+
+/-! ### A compact motion with an internal cycle phase
+
+Use the library suspension. Its state joins (p,1) to
+(driver.T p,0) and retains the fractional cycle as a circle
+phase. The two driver angles are read at phase zero. There
+is no requirement to keep two separate unit signals between
+readings. Instead use two banks of four real amplitudes.
+-/
+
+open Unification.MeanDimensionFlow
+open Unification.MeanDimensionFlow.UnitSuspension
+
+local instance : CompactSpace Real.Angle := by
+  change CompactSpace (AddCircle (2*Real.pi))
+  infer_instance
+
+private def turnHomeo : Driver ≃ₜ Driver :=
+  { driver.T with
+    continuous_toFun := by
+      change Continuous (fun p : Driver => (p.2,(6:ℕ) • p.2 - p.1))
+      fun_prop
+    continuous_invFun := by
+      change Continuous (fun p : Driver => ((6:ℕ) • p.1 - p.2,p.1))
+      fun_prop }
+
+private abbrev Stage := UnitSuspension turnHomeo
+private abbrev Bank := Fin 4 → ℝ
+private abbrev Banks := Bank × Bank
+
+private def tone (p : Driver) : Bank :=
+  ![p.1.cos,p.1.sin,p.2.cos,p.2.sin]
+
+private def intensity (x : Bank) : ℝ := ∑ i, (x i)^2
+
+#guard_msgs (drop info) in
+#check (show Continuous tone ∧ Function.Injective tone ∧ ∀ p, intensity (tone p) = 2 from by
+  refine ⟨?_,?_,?_⟩
+  · apply continuous_pi
+    intro i
+    fin_cases i <;> simp [tone]
+    · exact Real.Angle.continuous_cos.comp continuous_fst
+    · exact Real.Angle.continuous_sin.comp continuous_fst
+    · exact Real.Angle.continuous_cos.comp continuous_snd
+    exact Real.Angle.continuous_sin.comp continuous_snd
+  · have unique (x y : Real.Angle) (hc : x.cos = y.cos) (hs : x.sin = y.sin) : x = y := by
+      induction x using Real.Angle.induction_on with
+      | h x =>
+        induction y using Real.Angle.induction_on with
+        | h y => exact Real.Angle.cos_sin_inj hc hs
+    intro p q eq
+    exact Prod.ext (unique _ _ (congrFun eq 0) (congrFun eq 1))
+      (unique _ _ (congrFun eq 2) (congrFun eq 3))
+  intro p
+  simp [intensity,tone,Fin.sum_univ_succ]
+  linarith [Real.Angle.cos_sq_add_sin_sq p.1,Real.Angle.cos_sq_add_sin_sq p.2])
+
+-- For u=(1-t)² and v=t², the first bank blends successive
+-- tones with weights u²,v². The other bank carries their
+-- difference. Its sign matters for recovery.
+private def relay (p : Driver) (t : ℝ) : Banks :=
+  let u := (1-t)^2
+  let v := t^2
+  let D := u^2+v^2
+  let x := tone p
+  let y := tone (turnHomeo p)
+  (fun i => (u^2*x i + v^2*y i)/D,fun i => u*v*(x i-y i)/D)
+
+#guard_msgs (drop info) in
+#check (show (∀ t : ℝ, 0 < ((1-t)^2)^2 + (t^2)^2) ∧
+    ∀ p, relay p 0 = (tone p,0) ∧ relay p 1 = (tone (turnHomeo p),0) from by
+  constructor
+  · intro t
+    by_cases h : t = 0
+    · norm_num [h]
+    positivity
+  intro p
+  simp [relay,funext_iff])
+
+section
+variable (cont : Continuous tone) (inj : Function.Injective tone)
+  (level : ∀ p, intensity (tone p) = 2)
+  (pos : ∀ t : ℝ, 0 < ((1-t)^2)^2 + (t^2)^2)
+
+#guard_msgs (drop info) in
+#check (show Continuous (fun z : Driver × ℝ => relay z.1 z.2) ∧
+    (∀ p t, intensity (relay p t).1 + intensity (relay p t).2 = 2) ∧
+    (∀ t : ℝ, t < 1 → Function.Injective (fun p => relay p t)) from by
+  refine ⟨?_,?_,?_⟩
+  · have l : Continuous (fun z : Driver × ℝ => (1-z.2)^2) := by fun_prop
+    have r : Continuous (fun z : Driver × ℝ => z.2^2) := by fun_prop
+    have x (i : Fin 4) : Continuous (fun z : Driver × ℝ => tone z.1 i) :=
+      (continuous_apply i).comp (cont.comp continuous_fst)
+    have y (i : Fin 4) : Continuous (fun z : Driver × ℝ => tone (turnHomeo z.1) i) :=
+      (continuous_apply i).comp (cont.comp (turnHomeo.continuous.comp continuous_fst))
+    have d := (l.pow 2).add (r.pow 2)
+    refine Continuous.prodMk (continuous_pi fun i => ?_) (continuous_pi fun i => ?_)
+    · exact (((l.pow 2).mul (x i)).add ((r.pow 2).mul (y i))).div d fun z => (pos z.2).ne'
+    exact ((l.mul r).mul ((x i).sub (y i))).div d fun z => (pos z.2).ne'
+  · intro p t
+    let u := (1-t)^2
+    let v := t^2
+    have d : 0 < u^2 + v^2 := pos t
+    have law (x y : ℝ) :
+        (u^2+v^2)*(((u^2*x+v^2*y)/(u^2+v^2))^2 + (u*v*(x-y)/(u^2+v^2))^2) =
+          u^2*x^2 + v^2*y^2 := by
+      field_simp
+      ring
+    have s := Finset.sum_congr (s₁ := Finset.univ) rfl
+      (fun i _ => law (tone p i) (tone (turnHomeo p) i))
+    rw [← Finset.mul_sum,Finset.sum_add_distrib,Finset.sum_add_distrib,
+      ← Finset.mul_sum,← Finset.mul_sum] at s
+    apply mul_left_cancel₀ d.ne'
+    change (u^2+v^2) * (intensity (relay p t).1 + intensity (relay p t).2) =
+      u^2 * intensity (tone p) + v^2 * intensity (tone (turnHomeo p)) at s
+    rw [s,level,level]
+    ring
+  intro t ht p q eq
+  let u := (1-t)^2
+  let v := t^2
+  have d : 0 < u^2 + v^2 := pos t
+  have recover (r : Driver) (i) :
+      u * (relay r t).1 i + v * (relay r t).2 i = u * tone r i := by
+    change u*((u^2*tone r i + v^2*tone (turnHomeo r) i)/(u^2+v^2)) +
+      v*(u*v*(tone r i-tone (turnHomeo r) i)/(u^2+v^2)) = _
+    field_simp
+    ring
+  apply inj
+  funext i
+  apply mul_left_cancel₀ (show u ≠ 0 from pow_ne_zero _ (sub_pos.mpr ht).ne')
+  change relay p t = relay q t at eq
+  rw [← recover,← recover,eq])
+end
+
+-- Glue the interval displays at the return. Away from the
+-- seam the two banks determine the driver if the cycle phase
+-- is known. At the seam the second bank is empty.
+private def chart (z : Driver × unitInterval) : Stage :=
+  ofProd turnHomeo (z.1,z.2)
+
+private def showsBanks (B : Stage → Banks) : Prop :=
+  ∀ p t, t ∈ Set.Icc (0:ℝ) 1 → B (ofProd turnHomeo (p,t)) = relay p t
+
+section
+variable (cont : Continuous (fun z : Driver × ℝ => relay z.1 z.2))
+  (ends : ∀ p, relay p 0 = (tone p,0) ∧ relay p 1 = (tone (turnHomeo p),0))
+
+#guard_msgs (drop info) in
+#check (show ∀ x y, chart x = chart y → relay x.1 x.2 = relay y.1 y.2 from by
+    rintro ⟨p,⟨s,hs⟩⟩ ⟨q,⟨t,ht⟩⟩ e
+    change ofProd turnHomeo (p,s) = ofProd turnHomeo (q,t) at e
+    obtain ⟨n,eq,act⟩ := (ofProd_eq_iff turnHomeo).mp e
+    change s = t + (n:ℝ) at eq
+    change (turnHomeo ^ n) p = q at act
+    change relay p s = relay q t
+    have low : -1 ≤ n := by exact_mod_cast (show (-1:ℝ) ≤ n by linarith [hs.1,ht.2])
+    have high : n ≤ 1 := by exact_mod_cast (show (n:ℝ) ≤ 1 by linarith [hs.2,ht.1])
+    interval_cases n
+    · norm_num at eq
+      have es : s = 0 := by linarith [hs.1,ht.2]
+      have et : t = 1 := by linarith [hs.1,ht.2]
+      have ep : turnHomeo q = p := by
+        rw [← act,zpow_neg_one]
+        exact turnHomeo.apply_symm_apply p
+      rw [es,et,(ends _).1,(ends _).2,ep]
+    · simp at eq act
+      rw [eq,act]
+    norm_num at eq act
+    rw [show s = 1 by linarith [hs.2,ht.1],show t = 0 by linarith [hs.2,ht.1],
+      (ends _).1,(ends _).2,act])
+
+#guard_msgs (drop info) in
+#check (show Topology.IsQuotientMap chart from by
+  have hc : Continuous chart :=
+    (continuous_ofProd turnHomeo).comp (show Continuous (fun z : Driver × unitInterval =>
+      (z.1,(z.2:ℝ))) by fun_prop)
+  apply Topology.IsQuotientMap.of_surjective_continuous _ hc
+  intro z
+  obtain ⟨p,t,ht,h⟩ := exists_rep_Ico turnHomeo z
+  exact ⟨(p,⟨t,ht.1,ht.2.le⟩),h.symm⟩)
+
+variable (quot : Topology.IsQuotientMap chart)
+  (fit : ∀ x y, chart x = chart y → relay x.1 x.2 = relay y.1 y.2)
+
+#guard_msgs (drop info) in
+#check (show ∃ B : Stage → Banks, Continuous B ∧ showsBanks B from by
+  let f (z : Driver × unitInterval) := relay z.1 z.2
+  obtain ⟨rep,right⟩ := quot.surjective.hasRightInverse
+  let B := f ∘ rep
+  have factor : B ∘ chart = f := funext fun x => fit _ x (right _)
+  refine ⟨B,?_,?_⟩
+  · rw [quot.continuous_iff,factor]
+    have c := cont.comp (show Continuous (fun z : Driver × unitInterval => (z.1,(z.2:ℝ))) by fun_prop)
+    simp only [Function.comp_def] at c
+    exact c
+  intro p t ht
+  change B (chart (p,⟨t,ht⟩)) = f (p,⟨t,ht⟩)
+  exact congrFun factor _)
+end
+
+section
+variable (B : Stage → Banks) (hc : Continuous B) (showB : showsBanks B)
+  (level : ∀ p t, intensity (relay p t).1 + intensity (relay p t).2 = 2)
+  (unique : ∀ t : ℝ, t < 1 → Function.Injective (fun p => relay p t))
+
+-- The joint reading is a continuous embedding. In particular
+-- it specifies the full state, hence also the past and future.
+#guard_msgs (drop info) in
+#check (show Topology.IsClosedEmbedding (fun z : Stage => (phase turnHomeo z,B z)) ∧
+    ∀ z, intensity (B z).1 + intensity (B z).2 = 2 from by
+  constructor
+  · apply ((continuous_phase turnHomeo).prodMk hc).isClosedEmbedding
+    intro x y eq
+    obtain ⟨p,s,hs,rfl⟩ := exists_rep_Ico turnHomeo x
+    obtain ⟨q,t,ht,rfl⟩ := exists_rep_Ico turnHomeo y
+    obtain ⟨clock,bank⟩ := Prod.mk.inj eq
+    rw [phase_ofProd,phase_ofProd] at clock
+    have same : s = t := (AddCircle.coe_eq_coe_iff_of_mem_Ico
+      (a := 0) (p := (1:ℝ)) (by simpa using hs) (by simpa using ht)).mp clock
+    subst t
+    rw [showB _ _ ⟨hs.1,hs.2.le⟩,showB _ _ ⟨hs.1,hs.2.le⟩] at bank
+    rw [unique s hs.2 bank]
+  intro z
+  obtain ⟨p,t,ht,rfl⟩ := exists_rep_Ico turnHomeo z
+  rw [showB _ _ ⟨ht.1,ht.2.le⟩]
+  exact level p t)
+end
+
+section
+variable (B : Stage → Banks) (showB : showsBanks B)
+  (start : ∀ p, relay p 0 = (tone p,0)) (allWords : Function.Surjective heard)
+
+-- Phase zero is the return event. The two banks display the
+-- exact tones there, with an empty second bank. Every two-sided
+-- sequence occurs under the same continuous flow.
+#guard_msgs (drop info) in
+#check (show
+    (∀ p t, phase turnHomeo ((suspensionFlow turnHomeo).act t (zeroSection turnHomeo p)) = 0 ↔
+      ∃ n : ℤ, (n : ℝ) = t) ∧
+    ∀ w : ℤ → Bool, ∃ p, ∀ i : ℤ,
+      B ((suspensionFlow turnHomeo).act i (zeroSection turnHomeo p)) =
+        (tone ((turnMap ^ i) p),0) ∧ readSide ((turnMap ^ i) p).2 = w i from by
+  constructor
+  · intro p t
+    rw [zeroSection,suspensionFlow_act_ofProd,zero_add,phase_ofProd,AddCircle.coe_eq_zero_iff]
+    simp [zsmul_eq_mul]
+  intro w
+  obtain ⟨p,rfl⟩ := allWords w
+  refine ⟨p,fun i => ⟨?_,rfl⟩⟩
+  have act (n : ℤ) : (turnHomeo ^ n) p = (turnMap ^ n) p := by
+    induction n using Int.induction_on generalizing p with
+    | zero => rfl
+    | succ n ih =>
+      rw [zpow_add_one,zpow_add_one,Homeomorph.mul_apply,Equiv.Perm.mul_apply,ih]
+      rfl
+    | pred n ih =>
+      rw [zpow_sub_one,zpow_sub_one,Homeomorph.mul_apply,Equiv.Perm.mul_apply,ih]
+      rfl
+  rw [zeroSection,suspensionFlow_act_ofProd,ofProd_add_int,act,
+    showB _ 0 (by simp),start])
+end
+
+-- No continuous map on the whole compact state space can
+-- report the two driver angles correctly at every return.
+-- Such a map would give the forbidden deformation above.
+section
+variable (obstruction : ¬ ∃ H : unitInterval × Driver → Driver, Continuous H ∧
+    (∀ p, H (0,p) = p) ∧ (∀ p, H (1,p) = driver.T p))
+
+#guard_msgs (drop info) in
+#check (show ¬ ∃ read : Stage → Driver, Continuous read ∧
+    ∀ p, read (zeroSection turnHomeo p) = p from by
+  rintro ⟨read,cont,correct⟩
+  let S := suspensionFlow turnHomeo
+  let H (z : unitInterval × Driver) := read (S.act z.1 (zeroSection turnHomeo z.2))
+  apply obstruction
+  refine ⟨H,?_,?_,?_⟩
+  · have c := cont.comp (S.continuous_act.comp
+      ((continuous_subtype_val.comp (continuous_fst (Y := Driver) (X := unitInterval))).prodMk
+        ((continuous_zeroSection turnHomeo).comp continuous_snd)))
+    exact c
+  · intro p
+    change read (S.act 0 (zeroSection turnHomeo p)) = p
+    rw [S.map_zero,correct]
+  intro p
+  have eq := congrFun (zeroSection_equivariant turnHomeo) p
+  change read ((suspensionFlow turnHomeo).act 1 (zeroSection turnHomeo p)) = _
+  rw [← show zeroSection turnHomeo (turnHomeo p) =
+    (suspensionFlow turnHomeo).act 1 (zeroSection turnHomeo p) from eq,correct]
   rfl)
 end
 
