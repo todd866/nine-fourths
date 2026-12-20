@@ -240,5 +240,183 @@ theorem excess_bound (a : ℝ) (R : FiniteRegistrarRun Cell ((measurements a).me
 
 end Stages
 
+section Counts
+
+open Unification.RecordPrice Unification.Landauer
+
+theorem bit_law (p : ProbDist Bool) :
+    shannonEntropy p = Real.binEntropy (p.prob true) := by
+  have eq := p.sum_eq_one
+  rw [Fintype.sum_bool] at eq
+  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub,shannonEntropy,Fintype.sum_bool,
+    show 1 - p.prob true = p.prob false by linarith]
+
+theorem bit_max (p : ProbDist Bool) : shannonEntropy p = Real.log 2 ↔ p = ProbDist.uniformBit := by
+  constructor
+  · rw [bit_law,Real.binEntropy_eq_log_two]
+    intro h
+    have eq := p.sum_eq_one
+    rw [Fintype.sum_bool] at eq
+    apply ProbDist.ext
+    intro b
+    cases b <;> norm_num [ProbDist.uniformBit,ProbDist.uniform] <;> linarith
+  · rintro rfl
+    exact shannonEntropy_uniformBit
+
+theorem law_exists {s : ℝ} (lo : 0 ≤ s) (hi : s ≤ Real.log 2) :
+    ∃ p : ProbDist Bool, shannonEntropy p = s := by
+  obtain ⟨x,hx,e⟩ := intermediate_value_Icc (show (0:ℝ) ≤ 2⁻¹ by norm_num)
+    Real.binEntropy_continuous.continuousOn
+    (show s ∈ Set.Icc (Real.binEntropy 0) (Real.binEntropy 2⁻¹) by simpa using And.intro lo hi)
+  let p : ProbDist Bool := {
+    prob := fun b => if b then x else 1 - x
+    nonneg := by
+      intro b
+      cases b
+      · simp only [Bool.false_eq_true,↓reduceIte]
+        linarith [hx.2]
+      · exact hx.1
+    sum_eq_one := by rw [Fintype.sum_bool]; simp }
+  exact ⟨p,(bit_law p).trans e⟩
+
+theorem count_floor {Cell : Type} [DecidableEq Cell] [Fintype Cell] {bath : ThermalBath}
+    (R : FiniteRegistrarRun Cell bath) {m : ℕ} (bits : R.erasedBits = m) :
+    m ≤ SteadyRegistrar.resets R.ops ∧
+    (SteadyRegistrar.resets R.ops = m ↔ R.UniformCellReset) := by
+  have pos := Real.log_pos (show (1:ℝ) < 2 by norm_num)
+  rw [FiniteRegistrarRun.erasedBits,div_eq_iff pos.ne',R.erasedEntropy_eq_sum_initial] at bits
+  have nn (i) : 0 ≤ Real.log 2 - shannonEntropy (R.resetProc i).initial := by
+    rw [bit_law]
+    exact sub_nonneg.mpr Real.binEntropy_le_log_two
+  have total : (∑ i, (Real.log 2 - shannonEntropy (R.resetProc i).initial)) =
+      (SteadyRegistrar.resets R.ops - (m : ℝ)) * Real.log 2 := by
+    rw [Finset.sum_sub_distrib,bits,sub_mul]
+    simp
+  have bound := Finset.sum_nonneg (s := Finset.univ) (fun i _ => nn i)
+  rw [total] at bound
+  refine ⟨Nat.cast_le (α := ℝ) |>.mp (sub_nonneg.mp (nonneg_of_mul_nonneg_left bound pos)),?_⟩
+  constructor
+  · intro eq i
+    have le := Finset.single_le_sum (fun j _ => nn j) (Finset.mem_univ i)
+    rw [total,eq,sub_self,zero_mul] at le
+    exact (bit_max _).mp (sub_eq_zero.mp (le_antisymm le (nn i))).symm
+  · intro uniform
+    unfold FiniteRegistrarRun.UniformCellReset at uniform
+    simp_rw [uniform,shannonEntropy_uniformBit] at bits
+    simp only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul] at bits
+    exact Nat.cast_injective (R := ℝ) (mul_right_cancel₀ pos.ne' bits)
+
+def bitCycle (bath : ThermalBath) (p : ProbDist Bool) (n : ℕ) :
+    FiniteRegistrarRun Unit bath where
+  ops := SteadyRegistrar.cycle () n
+  start := Finset.univ
+  final := Finset.univ
+  valid := SteadyRegistrar.run_cycle () Finset.univ (Finset.mem_univ ()) n
+  writeDist _ := p
+  writeBlank _ := false
+  writeProc _ := idealBitCopy bath p false
+  write_init _ := rfl
+  write_final _ := rfl
+  resetBlank _ := false
+  resetProc _ := {
+    initial := p
+    final := ProbDist.pointMass false
+    heat := bath.kT * shannonEntropy p
+    second_law := second_law_of_heat_ge_entropy_drop _ _ (by
+      rw [shannonEntropy_pointMass,sub_zero]) }
+  reset_final _ := rfl
+
+theorem distribute (bath : ThermalBath) {m n : ℕ} (hm : 0 < m) (hn : m ≤ n) :
+    ∃ R : FiniteRegistrarRun Unit bath,
+      SteadyRegistrar.resets R.ops = n ∧ R.IsSteadyCycle ∧
+      R.erasedBits = m ∧ R.totalHeat = (bath.kT * Real.log 2) * m ∧
+      (∀ i, 0 < shannonEntropy (R.resetProc i).initial) ∧
+      (∀ i j, (R.resetProc i).initial = R.writeDist j) := by
+  have pos := Real.log_pos (show (1:ℝ) < 2 by norm_num)
+  have np : 0 < (n : ℝ) := Nat.cast_pos.mpr (hm.trans_le hn)
+  have mp : 0 < (m : ℝ) := Nat.cast_pos.mpr hm
+  have lo : 0 < (m : ℝ) * Real.log 2 / n := by positivity
+  have hi : (m : ℝ) * Real.log 2 / n ≤ Real.log 2 := by
+    rw [div_le_iff₀ np,mul_comm (Real.log 2)]
+    exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hn) pos.le
+  obtain ⟨p,hp⟩ := law_exists lo.le hi
+  refine ⟨bitCycle bath p n,SteadyRegistrar.resets_cycle () n,rfl,?_,?_,
+    fun i => show 0 < shannonEntropy p from hp.symm ▸ lo,fun _ _ => rfl⟩
+  · rw [FiniteRegistrarRun.erasedBits,FiniteRegistrarRun.erasedEntropy_eq_sum_initial]
+    change (∑ _ : Fin (SteadyRegistrar.resets (SteadyRegistrar.cycle () n)), shannonEntropy p) /
+      Real.log 2 = _
+    simp only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,
+      SteadyRegistrar.resets_cycle,hp]
+    field_simp
+  · rw [FiniteRegistrarRun.totalHeat,FiniteRegistrarRun.writeHeat,FiniteRegistrarRun.resetHeat]
+    change (∑ _ : Fin (SteadyRegistrar.writes (SteadyRegistrar.cycle () n)), (0:ℝ)) +
+      (∑ _ : Fin (SteadyRegistrar.resets (SteadyRegistrar.cycle () n)), bath.kT * shannonEntropy p) = _
+    simp only [Finset.sum_const_zero,zero_add,Finset.sum_const,Finset.card_univ,
+      Fintype.card_fin,nsmul_eq_mul,SteadyRegistrar.resets_cycle,hp]
+    field_simp
+
+def withRun (P : SpinePremises) (R : FiniteRegistrarRun Unit P.horMeasurer.bath)
+    (erased : R.erasedBits = P.stepRun.erasedBits) (heat : R.totalHeat = P.stepRun.totalHeat) :
+    SpinePremises :=
+  { P with
+    HorCell := Unit
+    instDecEqHorCell := inferInstance
+    instFintypeHorCell := inferInstance
+    stepRun := R
+    hErase := P.hErase.trans_eq erased.symm
+    hExport := heat.le.trans P.hExport }
+
+/-- The same field, null generator, flow recorder and reversible interaction
+admit a steady run of n positive-entropy resets at unchanged cost. -/
+def AdmitsCount (P : SpinePremises) (n : ℕ) : Prop :=
+    ∃ Q : SpinePremises, HEq Q.measurerField P.measurerField ∧ HEq Q.horMeasurer P.horMeasurer ∧
+      HEq Q.horNull P.horNull ∧ HEq Q.flowRec P.flowRec ∧ HEq Q.marginalStep P.marginalStep ∧
+      Q.flowChannels = P.flowChannels ∧
+      Q.stepRun.totalHeat = P.stepRun.totalHeat ∧ Q.stepRun.erasedBits = P.stepRun.erasedBits ∧
+      SteadyRegistrar.resets Q.stepRun.ops = n ∧ Q.stepRun.IsSteadyCycle ∧
+      (∀ i, 0 < shannonEntropy (Q.stepRun.resetProc i).initial) ∧
+      (∀ i j, (Q.stepRun.resetProc i).initial = Q.stepRun.writeDist j) ∧
+      (Q.stepRun.UniformCellReset ↔ n = P.flowChannels)
+
+theorem replace_run (P : SpinePremises) (bits : P.stepRun.erasedBits = P.flowChannels)
+    (heat : P.stepRun.totalHeat = price P.horMeasurer * P.flowChannels)
+    {n : ℕ} (pos : 0 < P.flowChannels) (hn : P.flowChannels ≤ n) :
+    AdmitsCount P n := by
+  obtain ⟨R,size,steady,e,c,positive,matchLaw⟩ := distribute P.horMeasurer.bath pos hn
+  have E := e.trans bits.symm
+  have C := c.trans heat.symm
+  have iffCount := (count_floor R e).2
+  rw [size] at iffCount
+  exact ⟨withRun P R E C,HEq.rfl,HEq.rfl,HEq.rfl,HEq.rfl,HEq.rfl,rfl,C,E,size,steady,positive,matchLaw,iffCount.symm⟩
+
+theorem count_range (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ) (n : ℕ) :
+    AdmitsCount (atMinimum ω U) n ↔ leastChannels 3 mK ≤ n := by
+  let P := atMinimum ω U
+  have bits : P.stepRun.erasedBits = P.flowChannels :=
+    cycleRun_erasedBits ((measurements minimumScale).measurer 0).bath (leastChannels 3 mK)
+  have heat : P.stepRun.totalHeat = price P.horMeasurer * P.flowChannels :=
+    cycle_price ((measurements minimumScale).measurer 0) (leastChannels 3 mK)
+  constructor
+  · rintro ⟨Q,_,_,_,_,_,_,_,e,size,_⟩
+    have le := (count_floor Q.stepRun (e.trans bits)).1
+    rw [size] at le
+    exact le
+  · intro hn
+    have pos : 0 < leastChannels 3 mK :=
+      lt_of_lt_of_le (by decide : 0 < 8976) (recorder_floor (leastRecorder 3 mK))
+    exact replace_run P bits heat pos hn
+
+#print axioms bit_law
+#print axioms bit_max
+#print axioms law_exists
+#print axioms count_floor
+#print axioms bitCycle
+#print axioms distribute
+#print axioms withRun
+#print axioms replace_run
+#print axioms count_range
+
+end Counts
+
 end SpineCutBudget.SharedHorizon.Density.Single
 end
