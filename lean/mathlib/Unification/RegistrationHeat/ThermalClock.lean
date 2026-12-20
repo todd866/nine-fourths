@@ -4796,5 +4796,217 @@ theorem endpoints (ha : 0 < a) (freq : a^2 = g * D.temperature * strength D)
 
 end InitialData
 
+namespace Programming
+
+open Scatter SignFeedback Persistence InitialData Conformal.Affine Filter MeasureTheory
+
+variable {n : ℕ} (seed : Fin n → Bool) (delay : Fin n → ℕ)
+
+/-- At zero score keep the supplied signs. Each mode changes its preparation
+once the score passes its own threshold, in either direction. -/
+def mask (s : ℝ) (i : Fin n) : Bool :=
+  if delay i < s then true else if s < -(delay i : ℝ) then false else seed i
+
+abbrev State (n : ℕ) := World × (Fin n → ℝ)
+
+def control : Equiv.Perm (State n) where
+  toFun p := (p.1,InitialData.flip (mask seed delay p.1.value) p.2)
+  invFun p := (p.1,InitialData.flip (mask seed delay p.1.value) p.2)
+  left_inv _ := Prod.ext rfl (InitialData.undo _ _)
+  right_inv _ := Prod.ext rfl (InitialData.undo _ _)
+
+/-- Undo the current sign control, advance the reversible score machine,
+then apply the next control. This programs initial data for separate
+collective solutions, without splicing their chart trajectories. -/
+def step : Equiv.Perm (State n) :=
+  ((control seed delay).symm.trans (Scatter.dynamics.prodCongr (Equiv.refl _))).trans
+    (control seed delay)
+
+variable (x u : Tape) (v : Stack) (z : Fin n → ℝ)
+
+def prepare (j : ℕ) :=
+  (step seed delay)^[j] (start x u v,InitialData.flip seed z)
+
+theorem orbit (j : ℕ) :
+    prepare seed delay x u v z j =
+      (run x u v j,InitialData.flip (mask seed delay (run x u v j).value) z) := by
+  induction j with
+  | zero =>
+    have e : mask seed delay 0 = seed := by
+      funext i
+      simp [mask,not_lt.mpr (Nat.cast_nonneg (α := ℝ) (delay i))]
+    change (_,InitialData.flip seed z) = (_,InitialData.flip (mask seed delay 0) z)
+    rw [e]
+    rfl
+  | succ j ih =>
+    have e : prepare seed delay x u v z (j+1) =
+        step seed delay (prepare seed delay x u v z j) := Function.iterate_succ_apply' _ _ _
+    rw [e,ih]
+    change control seed delay ((Scatter.dynamics.prodCongr (Equiv.refl _))
+      ((control seed delay).symm (control seed delay (run x u v j,z)))) = _
+    rw [Equiv.symm_apply_apply]
+    have h : run x u v (j+1) = Scatter.dynamics (run x u v j) :=
+      Function.iterate_succ_apply' _ _ _
+    rw [h]
+    rfl
+
+theorem unchanged (j : ℕ) (i : Fin n) :
+    (prepare seed delay x u v z j).2 i ^ 2 = z i ^ 2 := by
+  rw [orbit]
+  simp only [InitialData.flip]
+  split <;> simp
+
+def target (b : Fin 2) : Bool := decide (b = 1)
+
+theorem stable {b : Fin 2}
+    (esc : Tendsto (fun j => dir b * (run x u v j).value) atTop atTop) :
+    ∀ᶠ j in atTop, (prepare seed delay x u v z j).2 = InitialData.flip (fun _ => target b) z := by
+  have allModes : ∀ᶠ j in atTop, ∀ i, mask seed delay (run x u v j).value i = target b := by
+    rw [Filter.eventually_all]
+    intro i
+    filter_upwards [esc.eventually (eventually_gt_atTop (delay i : ℝ))] with j hj
+    fin_cases b
+    · simp [dir] at hj
+      have h : (run x u v j).value < -(delay i : ℝ) := by linarith
+      have l : ¬ (delay i : ℝ) < (run x u v j).value := by linarith [(Nat.cast_nonneg (α := ℝ) (delay i))]
+      simp [mask,l,h,target]
+    · simp [dir] at hj
+      simp [mask,hj,target]
+  filter_upwards [allModes] with j hj
+  rw [orbit,funext hj]
+
+variable (D : ArrayData 4 n) {a g q : ℝ}
+
+def data (a : ℝ) (j : ℕ) :=
+  (prepare seed delay x u v (aligned D a) j).2
+
+theorem admissible (ha : 0 < a) (freq : a^2 = g * D.temperature * strength D)
+    (active : 0 < strength D) (j : ℕ) :
+    ∃ f, Starts D (data seed delay x u v D a j) g f := by
+  unfold data
+  rw [orbit]
+  exact (mask_flow D _ ha freq active).imp fun _ h => h.1
+
+theorem unique {w : Fin n → ℝ} (ha : 0 < a) (freq : a^2 = g * D.temperature * strength D)
+    {f F : Profile} (s : Starts D w g f) (r : Starts D w g F) : f = F := by
+  have e := (InitialData.slope D w s).trans (InitialData.slope D w r).symm
+  obtain ⟨init,y,ev,_⟩ := s
+  obtain ⟨init',Y,ev',_⟩ := r
+  apply Subtype.ext
+  funext t
+  apply neg_injective
+  apply Real.exp_injective
+  apply mul_left_cancel₀ (show 2*a ≠ 0 by positivity)
+  rw [Affine.shape f (NormalModes.dynamics D f y ev freq) init,
+    Affine.shape F (NormalModes.dynamics D F Y ev' freq) init',e]
+
+def Locked (a g : ℝ) (b : Fin 2) : Prop :=
+  ∀ᶠ j in atTop, ∀ f, Starts D (data seed delay x u v D a j) g f ↔ f = linear (dir b * a)
+
+theorem lock_of_escape (ha : 0 < a) (freq : a^2 = g * D.temperature * strength D)
+    (active : 0 < strength D) {b : Fin 2}
+    (esc : Tendsto (fun j => dir b * (run x u v j).value) atTop atTop) :
+    Locked seed delay x u v D a g b := by
+  filter_upwards [stable seed delay x u v (aligned D a) esc] with j hj
+  have e : Starts D (data seed delay x u v D a j) g (linear (dir b * a)) := by
+    rw [data,hj]
+    have h := InitialData.endpoints D ha freq active
+    fin_cases b
+    · simpa [dir,target,InitialData.flip,show InitialData.flip (fun _ : Fin n => false) (aligned D a) = aligned D a by
+        funext i; simp [InitialData.flip]] using h.1
+    · simpa [dir,target] using h.2.1
+  intro f
+  exact ⟨fun s => unique D ha freq s e,fun h => h.symm ▸ e⟩
+
+theorem exclusive (ha : 0 < a) {b c : Fin 2}
+    (l : Locked seed delay x u v D a g b) (r : Locked seed delay x u v D a g c) :
+    b = c := by
+  obtain ⟨j,h,k⟩ := (l.and r).exists
+  have e := (k _).mp ((h _).mpr rfl)
+  have f := congrArg (fun F : Profile => F.d1.1 0) e
+  simp only [first] at f
+  fin_cases b <;> fin_cases c <;> simp [dir] at f ⊢ <;> linarith
+
+variable (hq : 0 < q)
+
+/-- Almost every thermal tape selects a single tie location for all
+finite mode thresholds. Contrary emitted bits continue after selection. -/
+theorem selection (cold : q < 1) (ha : 0 < a)
+    (freq : a^2 = g * D.temperature * strength D) (active : 0 < strength D) :
+    ∀ᵐ z ∂stream hq, ∃ k, ∀ t : Tape, ∀ past : Stack,
+      Locked seed delay z t past D a g (t k) ∧
+      ∀ N : ℕ, ∃ j ≥ N, ((run z t past (j+1)).outgoing 0).1 ≠ t k := by
+  filter_upwards [Scatter.selects hq cold] with z h
+  obtain ⟨k,e⟩ := h
+  exact ⟨k,fun t past =>
+    ⟨lock_of_escape seed delay z t past D ha freq active (e t past).1,(e t past).2⟩⟩
+
+theorem unbiased (cold : q < 1) (ha : 0 < a)
+    (freq : a^2 = g * D.temperature * strength D) (active : 0 < strength D) :
+    ∀ᵐ z ∂stream hq, ∀ b : Fin 2,
+      stream one_pos {t | Locked seed delay z t v D a g b} = 1/2 := by
+  filter_upwards [selection seed delay D hq cold ha freq active] with z h
+  obtain ⟨k,e⟩ := h
+  intro b
+  have eq : {t | Locked seed delay z t v D a g b} =
+      Set.pi (↑({k} : Finset ℕ) : Set ℕ) (fun _ => {b}) := by
+    ext t
+    have iff : Locked seed delay z t v D a g b ↔ t k = b := by
+      exact ⟨exclusive seed delay z t v D ha (e t v).1,fun p => p ▸ (e t v).1⟩
+    simpa [Set.pi] using iff
+  let := sample_prob (show (0:ℝ) < 1 from one_pos)
+  rw [eq,stream,Measure.infinitePi_pi _ (by intro i _; exact measurableSet_singleton _)]
+  simp [atom,Bank.bit,sectorLaw,partition,weight]
+
+theorem balanced_start (ha : 0 < a) (freq : a^2 = g * D.temperature * strength D)
+    (active : 0 < strength D) (balance : 2*share D seed = strength D) :
+    ∃ f, Starts D (data seed delay x u v D a 0) g f ∧ f = reverse f := by
+  obtain ⟨f,s⟩ := admissible seed delay x u v D ha freq active 0
+  exact ⟨f,s,(symmetric_iff D seed ha freq active s).mpr balance⟩
+
+def oriented (b : Fin 2) (f : Profile) := if b = 1 then f else reverse f
+
+/-- Use a mode's thermal ratio for the law of the independent input tape.
+Both orientations use the same pressure constant. -/
+theorem branches_from_tape {η c : ℝ} (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (freq : rate D η c ^ 2 = g * D.temperature * strength D) (active : 0 < strength D)
+    (i : Fin n) (p : ℝ → ℝ) (cons : Conserved D c (rate D η c) p) :
+    let a := rate D η c
+    ∃ Λ : ℝ, ∀ᵐ z ∂stream (D.valid i).1, ∃ k, ∀ t : Tape, ∀ past : Stack,
+      ∀ᶠ j in atTop, ∃ f, Starts D (data seed delay z t past D a j) g f ∧
+        Matches D η c f ∧ (∃ C, OnRay (oriented (t k) f) C ∧ Endless C) ∧
+        ∀ w : Vec 4, einsteinL f Λ w = couplingConstant D.ħ η •
+          stress D c (dir (t k)*a) (fun s => p (dir (t k)*s)) w := by
+  intro a
+  have ha : 0 < a := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  obtain ⟨Λ,field⟩ := Feedback.paired_field D he hc p cons
+  obtain ⟨_,_,back,front⟩ := InitialData.endpoints D ha freq active
+  refine ⟨Λ,?_⟩
+  filter_upwards [selection seed delay D (D.valid i).1 (D.valid i).2 ha freq active] with z hz
+  obtain ⟨k,lock⟩ := hz
+  refine ⟨k,fun t past => ?_⟩
+  filter_upwards [(lock t past).1] with j hj
+  refine ⟨linear (dir (t k)*a),(hj _).mpr rfl,?_⟩
+  generalize t k = b
+  fin_cases b
+  · simp [dir,oriented]
+    exact ⟨(branches D h he hc).2,back,fun w => (field w).2⟩
+  · simp [dir,oriented]
+    exact ⟨(branches D h he hc).1,front,fun w => (field w).1⟩
+
+#print axioms Programming.orbit
+#print axioms Programming.unchanged
+#print axioms Programming.stable
+#print axioms Programming.admissible
+#print axioms Programming.unique
+#print axioms Programming.lock_of_escape
+#print axioms Programming.exclusive
+#print axioms Programming.selection
+#print axioms Programming.unbiased
+#print axioms Programming.balanced_start
+#print axioms Programming.branches_from_tape
+
+end Programming
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
