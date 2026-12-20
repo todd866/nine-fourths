@@ -7686,12 +7686,14 @@ theorem directional (x : Geometry.Vec 2) (v : Fin 4 → ℝ) :
   simp [mulVec, dotProduct, Fin.sum_univ_succ, SpineWitnessCurved.scale, _root_.mul_inv_rev, div_eq_mul_inv]
   field_simp
 
+private theorem disk_integrable : Integrable disk := by
+  by_contra h
+  have pos := (interior_positive 0 (by norm_num)).2.1
+  rw [directional, SpineWitnessCurved.total, integral_undef h] at pos
+  simp at pos
+
 theorem disk_lower : 1 / 8 ≤ SpineWitnessCurved.total := by
-  have hi : Integrable disk := by
-    by_contra h
-    have pos := (interior_positive 0 (by norm_num)).2.1
-    rw [directional, SpineWitnessCurved.total, integral_undef h] at pos
-    simp at pos
+  have hi := disk_integrable
   let a : Geometry.Vec 2 := fun _ => -1/4
   let b : Geometry.Vec 2 := fun _ => 1/4
   have hab : a ≤ b := by intro i; norm_num [a,b]
@@ -7823,6 +7825,133 @@ theorem pooling_floor {count pulses : ℕ} (R : Interlock.DimFlowRecorder 3 mK c
 #print axioms price_bound
 #print axioms compact_obstruction
 #print axioms pooling_floor
+
+theorem disk_upper : SpineWitnessCurved.total ≤ 1 := by
+  let a : Geometry.Vec 2 := fun _ => -1/2
+  let b : Geometry.Vec 2 := fun _ => 1/2
+  have hab : a ≤ b := by intro i; norm_num [a,b]
+  have hi := disk_integrable
+  have supp : Function.support disk ⊆ Set.Icc a b := by
+    intro x hx
+    have lt : 4 * (x 0 ^ 2 + x 1 ^ 2) < 1 := by
+      by_contra! h
+      exact hx (Real.smoothTransition.zero_of_nonpos (sub_nonpos.mpr h))
+    constructor <;> intro i <;> fin_cases i <;> norm_num [a,b] <;>
+      nlinarith [sq_nonneg (x 0),sq_nonneg (x 1)]
+  unfold SpineWitnessCurved.total
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Set.Icc a b)
+    (fun x hx => not_not.mp fun ne => hx (supp ne))]
+  calc
+    _ ≤ ∫ _ : Geometry.Vec 2 in Set.Icc a b, (1 : ℝ) :=
+      setIntegral_mono_on hi.integrableOn (integrableOn_const measure_Icc_lt_top.ne)
+        measurableSet_Icc (fun _ _ => Real.smoothTransition.le_one _)
+    _ = 1 := by
+      rw [setIntegral_const, Measure.real, Real.volume_Icc_pi_toReal hab]
+      norm_num [a,b,Fin.prod_univ_succ]
+
+theorem peak : center.deltaQ nullVec4 = 2 / SpineWitnessCurved.total := by
+  change field.deltaQ 0 nullVec4 = _
+  rw [directional]
+  norm_num [disk,nullVec4,basisVec]
+
+def slots := ⌊center.deltaQ nullVec4 / price center⌋₊
+
+theorem slots_lower : 18 ≤ slots := by
+  apply Nat.le_floor
+  rw [le_div_iff₀ (price_pos center),peak]
+  have low : 2 ≤ 2 / SpineWitnessCurved.total := by
+    rw [le_div_iff₀ (by linarith [disk_lower] : 0 < SpineWitnessCurved.total)]
+    linarith [disk_upper]
+  refine le_trans ?_ low
+  rw [price,bath_kT,measurer_temperature]
+  change (18:ℕ) * (1 * 1 / (2 * Real.pi * 1) * Real.log 2) ≤ (2:ℝ)
+  field_simp
+  norm_num
+  linarith [Real.pi_gt_d2,Real.log_two_lt_d9]
+
+theorem batch_fits (n : ℕ) :
+    (cycleRun center.bath n).totalHeat ≤ center.deltaQ nullVec4 ↔ n ≤ slots := by
+  have pos : 0 < center.deltaQ nullVec4 := (interior_positive 0 (by norm_num)).2.1
+  rw [cycle_price center,slots,Nat.le_floor_iff (div_pos pos (price_pos center)).le,
+      le_div_iff₀ (price_pos center),mul_comm]
+
+/-- Repeated central readings at fixed normalization, with a fresh
+budget each time. Idle pulses are allowed. Unused heat does not carry. -/
+def Schedule (count pulses : ℕ) : Prop :=
+  ∃ batches : List ℕ, batches.length = pulses ∧ batches.sum = count ∧
+    ∀ n ∈ batches, (cycleRun center.bath n).totalHeat ≤ center.deltaQ nullVec4
+
+theorem schedule_iff (count pulses : ℕ) : Schedule count pulses ↔ count ≤ pulses * slots := by
+  simp only [Schedule,batch_fits]
+  constructor
+  · rintro ⟨l,rfl,rfl,h⟩
+    induction l with
+    | nil => simp
+    | cons a l ih =>
+      have le := ih (fun i hi => h i (List.mem_cons_of_mem _ hi))
+      have ha := h a (by simp)
+      rw [List.sum_cons,List.length_cons,Nat.succ_mul]
+      omega
+  · induction pulses generalizing count with
+    | zero =>
+      intro h
+      rw [Nat.zero_mul] at h
+      exact ⟨[],rfl,(Nat.eq_zero_of_le_zero h).symm,by simp⟩
+    | succ p ih =>
+      rw [Nat.succ_mul]
+      intro h
+      obtain ⟨l,len,sum,ok⟩ := ih (count - slots) (by omega)
+      refine ⟨min count slots :: l, by simp [len], ?_, ?_⟩
+      · rw [List.sum_cons,sum]
+        omega
+      · intro n hn
+        rcases List.mem_cons.mp hn with rfl | hl
+        · exact min_le_right _ _
+        · exact ok n hl
+
+theorem batch_trace (l : List ℕ) :
+    l.flatMap (fun n => (cycleRun center.bath n).ops) = (cycleRun center.bath l.sum).ops ∧
+    (l.map (fun n => (cycleRun center.bath n).totalHeat)).sum =
+      (cycleRun center.bath l.sum).totalHeat ∧
+    (l.map (fun n => (cycleRun center.bath n).erasedBits)).sum =
+      (cycleRun center.bath l.sum).erasedBits := by
+  have append (a b : ℕ) : SteadyRegistrar.cycle () a ++ SteadyRegistrar.cycle () b =
+      SteadyRegistrar.cycle () (a + b) := by
+    induction a with
+    | zero => simp [SteadyRegistrar.cycle]
+    | succ a ih => simp [Nat.succ_add,SteadyRegistrar.cycle,ih]
+  induction l with
+  | nil => exact ⟨rfl, by simp [cycle_price center], by simp [cycleRun_erasedBits]⟩
+  | cons n l ih =>
+    simp only [List.flatMap_cons,List.map_cons,List.sum_cons,ih.1,ih.2.1,ih.2.2]
+    exact ⟨append n l.sum,by simp [cycle_price center,mul_add],by simp [cycleRun_erasedBits]⟩
+
+theorem original_schedule : Schedule mM 333334 := by
+  apply (schedule_iff _ _).mpr
+  unfold mM
+  rw [cutoff_exact]
+  exact le_trans (by decide : 6 * (3 * 33 + 1) ^ 3 ≤ 333334 * 18)
+    (Nat.mul_le_mul_left _ slots_lower)
+
+theorem minimum_pulses {count pulses : ℕ} (R : Interlock.DimFlowRecorder 3 mK count)
+    (h : Schedule count pulses) : 62 ≤ pulses := by
+  have cap := normalized_capacity 0 nullVec4 nullVec4_isNull
+    (by norm_num [nullVec4,basisVec])
+    ((fixed center).mpr (by
+      rw [← cycle_price center]
+      exact (batch_fits slots).mpr le_rfl))
+  have floor := recorder_floor R
+  have le := ((schedule_iff _ _).mp h).trans (Nat.mul_le_mul_left pulses cap.le)
+  omega
+
+#print axioms disk_upper
+#print axioms peak
+#print axioms slots_lower
+#print axioms batch_fits
+#print axioms schedule_iff
+#print axioms batch_trace
+#print axioms original_schedule
+#print axioms minimum_pulses
 
 theorem scale_required : 1 < factor := by
   by_contra! h
