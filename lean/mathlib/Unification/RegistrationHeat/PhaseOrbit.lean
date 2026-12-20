@@ -3736,25 +3736,30 @@ theorem isotropic_iff (herm : H.IsHermitian) {a b : β} (ne : a ≠ b) :
 antisymmetric energies. -/
 def phaseAt (E t : ℝ) := Complex.exp (-Complex.I * (t : ℂ) * (E : ℂ))
 
-theorem split_flow (herm : H.IsHermitian) {α g : ℝ}
-    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+theorem involution_flow {X : Type*} [Fintype X] [DecidableEq X]
+    {K S : Matrix X X ℂ} (sq : S * S = 1) (herm : K.IsHermitian) {α g : ℝ}
+    (form : K = (α : ℂ) • (1 : Matrix X X ℂ) + (g : ℂ) • S)
     (t : ℝ) :
     unitaryExp herm t =
-      ((phaseAt (α+g) t + phaseAt (α-g) t)/2) • (1 : Matrix (β × β) (β × β) ℂ) +
-      ((phaseAt (α+g) t - phaseAt (α-g) t)/2) • flipOp β := by
+      ((phaseAt (α+g) t + phaseAt (α-g) t)/2) • (1 : Matrix X X ℂ) +
+      ((phaseAt (α+g) t - phaseAt (α-g) t)/2) • S := by
   apply Matrix.ext_of_mulVec_single
   intro j
-  let v : β × β → ℂ := Pi.single j 1
-  let u := flipOp β *ᵥ v
-  have plus : H *ᵥ (v+u) = ((α+g : ℝ) : ℂ) • (v+u) := by
+  let v : X → ℂ := Pi.single j 1
+  let u := S *ᵥ v
+  have plus : K *ᵥ (v+u) = ((α+g : ℝ) : ℂ) • (v+u) := by
     rw [form,Matrix.add_mulVec,Matrix.smul_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec]
     ext i
-    simp [u,flip_vec]
+    simp only [u,Matrix.mulVec_add,Matrix.mulVec_mulVec,sq,Matrix.one_mulVec,
+      Pi.add_apply,Pi.smul_apply,smul_eq_mul]
+    push_cast
     ring
-  have minus : H *ᵥ (v-u) = ((α-g : ℝ) : ℂ) • (v-u) := by
+  have minus : K *ᵥ (v-u) = ((α-g : ℝ) : ℂ) • (v-u) := by
     rw [form,Matrix.add_mulVec,Matrix.smul_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec]
     ext i
-    simp [u,flip_vec]
+    simp only [u,Matrix.mulVec_sub,Matrix.mulVec_mulVec,sq,Matrix.one_mulVec,
+      Pi.add_apply,Pi.sub_apply,Pi.smul_apply,smul_eq_mul]
+    push_cast
     ring
   have hp := unitaryExp_mulVec_of_eigen herm plus t
   have hm := unitaryExp_mulVec_of_eigen herm minus t
@@ -3766,6 +3771,21 @@ theorem split_flow (herm : H.IsHermitian) {α g : ℝ}
   have m := congrFun hm i
   simp only [Pi.add_apply,Pi.sub_apply,Pi.smul_apply,smul_eq_mul,phaseAt,u,v] at p m ⊢
   linear_combination (p + m) / 2
+
+#print axioms involution_flow
+
+theorem split_flow (herm : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    (t : ℝ) :
+    unitaryExp herm t =
+      ((phaseAt (α+g) t + phaseAt (α-g) t)/2) • (1 : Matrix (β × β) (β × β) ℂ) +
+      ((phaseAt (α+g) t - phaseAt (α-g) t)/2) • flipOp β := by
+  apply involution_flow _ herm form
+  apply Matrix.ext_of_mulVec_single
+  intro j
+  rw [← Matrix.mulVec_mulVec,Matrix.one_mulVec]
+  funext i
+  rw [flip_vec,flip_vec,Prod.swap_swap]
 
 #print axioms split_flow
 
@@ -5146,6 +5166,212 @@ theorem recorder_iff (init : β) (wires : (Fin 2 → β) → (Fin 2 → β) → 
 #print axioms recorder_iff
 
 end Control
+
+
+namespace Address
+
+omit [Nonempty β]
+open Control
+
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+/-- A fixed interaction. The first register is read without changing it.
+Its value selects the partner of the reference state in the second register. -/
+def gate (o : X) (i : X × X) : X × X := (i.1,Equiv.swap o i.1 i.2)
+
+omit [Fintype X] in
+theorem twice (o : X) : Function.Involutive (gate o) := by
+  intro i
+  simp [gate]
+
+def S (o : X) : Op (X × X) := Matrix.of fun i j => if gate o i = j then 1 else 0
+
+theorem square (o : X) : S o * S o = 1 := by
+  ext i j
+  rw [Matrix.mul_apply,Finset.sum_eq_single (gate o i)]
+  · simp [S,twice o i,Matrix.one_apply]
+  · intro j _ h
+    simp [S,Ne.symm h]
+  · simp
+
+def coupling (o : X) (α g : ℝ) : Op (X × X) := (α : ℂ) • (1 : Op (X × X)) + (g : ℂ) • S o
+
+omit [Fintype X] in
+theorem herm (o : X) (α g : ℝ) : (coupling o α g).IsHermitian := by
+  have self : (S o).IsHermitian := by
+    ext i j
+    have eq : gate o j = i ↔ gate o i = j := by
+      constructor <;> intro e <;> rw [← e,twice o _]
+    simp [S,Matrix.conjTranspose_apply,eq]
+  unfold coupling
+  apply Matrix.IsHermitian.add
+  · exact Matrix.isHermitian_one.smul (by simp [IsSelfAdjoint])
+  · exact self.smul (by simp [IsSelfAdjoint])
+
+#print axioms twice
+#print axioms square
+#print axioms herm
+
+
+def action (o : X) : Equiv.Perm (X × X) := (twice o).toPerm
+
+theorem exact_pulse (o : X) (α g t : ℝ)
+    (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi) :
+    unitaryExp (herm o α g) t = phaseAt (α+g) t • S o := by
+  rw [involution_flow (square o) (herm o α g) (α := α) (g := g) rfl,
+    (opposite α g t).mpr hit,add_neg_cancel,zero_div,zero_smul,zero_add]
+  congr 1
+  ring
+
+theorem routes_iff {o x : X} (ne : o ≠ x) (α g t : ℝ) :
+    Routes (unitaryExp (herm o α g) t) (action o) ↔
+      ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi := by
+  constructor
+  · intro h
+    have moved : (x,o) ≠ action o (x,o) := by
+      change (x,o) ≠ gate o (x,o)
+      simp [gate,ne]
+    have zero := not_ne_iff.mp (mt (h (x,o) (x,o)).mp moved)
+    rw [involution_flow (square o) (herm o α g) (α := α) (g := g) rfl] at zero
+    rw [← opposite α]
+    simp [S,gate,ne.symm,div_eq_zero_iff] at zero
+    linear_combination zero
+  · intro hit i j
+    rw [exact_pulse o α g t hit]
+    change _ ↔ j = gate o i
+    have eq : gate o j = i ↔ j = gate o i := by
+      constructor
+      · intro e; rw [← e,twice o _]
+      · intro e; rw [e,twice o _]
+    simp [S,eq,phaseAt,Complex.exp_ne_zero]
+
+#print axioms exact_pulse
+#print axioms routes_iff
+
+
+open ThermalSelection
+
+theorem heat_iff [Nonempty β] (hH : H.IsHermitian) {α g t : ℝ}
+    (form : H = (α : ℂ) • (1 : Op (β × β)) + (g : ℂ) • flipOp β)
+    {a b : β} (ne : a ≠ b) (mix : unitaryExp hH t (a,b) (b,a) ≠ 0)
+    {o x : X} (different : o ≠ x) (slots : ℕ) :
+    Feasible B (experiment ProbDist.uniform hH t) slots ↔
+      Routes (unitaryExp (herm o α g) t) (action o) ∧ Fintype.card β ^ 2 ≤ slots := by
+  rw [feasible_iff B hH t form ne mix slots,routes_iff different]
+
+theorem accessible (hH : H.IsHermitian) {α g t : ℝ}
+    (form : H = (α : ℂ) • (1 : Op (β × β)) + (g : ℂ) • flipOp β)
+    (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi)
+    (x : β × β) :
+    ν.prob x.1 * ν.prob x.2 ≤
+      ((record (experiment ν hH t) B blank 2 2).toHistory.record 2).prob
+        (Program.cells blank x) := by
+  let G := experiment ν hH t
+  let init := fun _ : Fin 2 => blank
+  let w := word alternate 2 x
+  have lower : ν.prob x.1 * ν.prob x.2 ≤ (G.seqDist 2).prob w := by
+    unfold G
+    rw [phase_blind ν hH (phase_unit (α+g) t) (exchange_flow hH form hit),law]
+    exact le_pushDist_prob _ (ν.prod ν) x
+  have le := le_pushDist_prob
+    (fun z : (Fin 2 → β) × (Fin 2 → β) => cutMemAt (write 2 2) 2 z.1 z.2)
+    ((ProbDist.pointMass init).prod (G.seqDist 2)) (init,w)
+  rw [QuantumCutRecord.toHistory_record]
+  refine le_trans ?_ le
+  simpa [ProbDist.prod,ProbDist.pointMass] using lower
+
+omit [Fintype X] in
+theorem reply (o x : X) : gate o (x,o) = (x,x) := by simp [gate]
+
+omit [Fintype β] in
+theorem history_needed (init : β) (o : Fin 2 → β) {a b : β} (ne : a ≠ b) (c : β) :
+    ¬ ∃ f : β → (Fin 2 → β), ∀ i : β,
+      f c = (gate o (Program.cells init (i,c),o)).2 := by
+  rintro ⟨f,h⟩
+  have eq := (h a).symm.trans (h b)
+  rw [reply,reply] at eq
+  exact ne (congrFun eq 0)
+
+#print axioms heat_iff
+#print axioms accessible
+#print axioms reply
+#print axioms history_needed
+
+
+/-- Each instruction receives a fresh classical address. The same joint
+unitary acts each time. The list is in matrix product order, rightmost first. -/
+def Runs (U : Op (X × X)) (μ : ProbDist X) (p : Equiv.Perm X) :=
+  ∃ l : List X, (∀ a ∈ l, 0 < μ.prob a) ∧ ∃ f : X → Equiv.Perm X,
+    (∀ a ∈ l, ∀ i j, U j (a,i) ≠ 0 ↔ j = (a,f a i)) ∧ (l.map f).prod = p
+
+theorem compile (o : X) (U : Op (X × X)) (route : Routes U (action o))
+    (μ : ProbDist X) (full : ∀ a, 0 < μ.prob a) (p : Equiv.Perm X) : Runs U μ p := by
+  let f := fun a => Equiv.swap o a
+  have gen : ∃ l : List X, (l.map f).prod = p := by
+    induction p using Equiv.Perm.swap_induction_on with
+    | one => exact ⟨[],rfl⟩
+    | swap_mul p x y ne ih =>
+      obtain ⟨l,hl⟩ := ih
+      by_cases h : x = o
+      · subst x
+        exact ⟨y::l,by simp [hl,f]⟩
+      refine ⟨y::x::y::l,?_⟩
+      simp only [List.map_cons,List.prod_cons,hl]
+      unfold f
+      rw [← mul_assoc,← mul_assoc,Equiv.swap_comm o x,
+        Equiv.swap_mul_swap_mul_swap h ne,Equiv.swap_comm y x]
+  obtain ⟨l,eq⟩ := gen
+  exact ⟨l,fun a _ => full a,f,fun a _ i j => route (a,i) j,eq⟩
+
+/-- Full support concerns possible instructions across fresh preparations.
+One alternating history need not supply an arbitrary instruction stream. -/
+theorem recorded_programs (hH : H.IsHermitian) {α g t : ℝ}
+    (form : H = (α : ℂ) • (1 : Op (β × β)) + (g : ℂ) • flipOp β)
+    (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi)
+    (pos : ∀ i, 0 < ν.prob i) {o x : Fin 2 → β} (ne : o ≠ x)
+    (p : Equiv.Perm (Fin 2 → β)) :
+    Runs (unitaryExp (herm o α g) t)
+      ((record (experiment ν hH t) B blank 2 2).toHistory.record 2) p := by
+  apply compile o _ ((routes_iff ne α g t).mpr hit)
+  intro a
+  obtain ⟨y,rfl⟩ := cells_onto blank a
+  exact (mul_pos (pos _) (pos _)).trans_le (accessible B blank ν hH form hit y)
+
+#print axioms compile
+#print axioms recorded_programs
+
+
+/-- Reusing one frozen record cannot provide arbitrary programs. -/
+theorem frozen_iff (o a : X) (U : Op (X × X)) (route : Routes U (action o))
+    (p : Equiv.Perm X) :
+    Runs U (ProbDist.pointMass a) p ↔ p = 1 ∨ p = Equiv.swap o a := by
+  constructor
+  · rintro ⟨l,pos,f,step,rfl⟩
+    induction l with
+    | nil => exact Or.inl rfl
+    | cons b l ih =>
+      have eq : b = a := by
+        by_contra miss
+        have h := pos b (by simp)
+        simp [ProbDist.pointMass,miss] at h
+      subst b
+      have op : f a = Equiv.swap o a := by
+        ext i
+        have h := (route (a,i) (a,f a i)).mp ((step a (by simp) i _).mpr rfl)
+        exact congrArg Prod.snd h
+      rw [List.map_cons,List.prod_cons,op]
+      rcases ih (fun x hx => pos x (by simp [hx])) (fun x hx => step x (by simp [hx])) with e|e
+      · right; rw [e,mul_one]
+      · left; rw [e,Equiv.swap_mul_self]
+  · rintro (rfl|rfl)
+    · exact ⟨[],by simp,fun x => Equiv.swap o x,by simp,rfl⟩
+    · refine ⟨[a],?_,fun x => Equiv.swap o x,fun x _ i j => route (x,i) j,?_⟩
+      · simp [ProbDist.pointMass]
+      · simp
+
+#print axioms frozen_iff
+
+end Address
 
 end Exchange
 
