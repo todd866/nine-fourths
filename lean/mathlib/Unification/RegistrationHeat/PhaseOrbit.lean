@@ -18276,6 +18276,132 @@ theorem detects (hn : 0 < n) {d : ℕ} (hd : 0 < d) (L : Law T)
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector
+
+open Filter Topology
+open scoped InnerProductSpace
+
+variable (n : ℕ)
+
+def label (j : ℕ) := ((reversible n)^[j]) origin
+def incoming (d k : ℕ) := ((tick n)^[k]) (source n d)
+
+theorem resolved (hn : 0 < n) {d : ℕ} (hd : 0 < d) (k : ℕ) :
+    unpack (incoming n d k (label n k)) = (orbit n k).2 ∧
+    unpack (incoming n d k (label n (k+d))) = (orbit n (k+d)).2 ∧
+    ∀ u, u ≠ label n k → u ≠ label n (k+d) → incoming n d k u = 0 := by
+  have ne : label n k ≠ label n (k+d) :=
+    fun e => (show k ≠ k+d by omega) ((departing n hn).injective e)
+  unfold incoming
+  rw [propagated,lp.coeFn_add]
+  simp only [Pi.add_apply,atStep]
+  refine ⟨?_,?_,?_⟩
+  · rw [support n (k+d) _ ne,add_zero]
+    exact observed n k
+  · rw [support n k _ ne.symm,zero_add]
+    exact observed n (k+d)
+  · intro u hu hv
+    rw [support n k u hu,support n (k+d) u hv,zero_add]
+
+/-- At a given label the outgoing position and sector are retained
+as separate orthogonal records. Waiting amplitudes are excluded. -/
+def hits (k : ℕ) (z : Lines) (M : Op Pair) : Op Pair :=
+  ∑ b : Bool, ∑ r : Fin k, Matrix.of fun i j =>
+    let a (c : Bool) : ℂ := if c = b then z.sent (k-(r.val+1)) else 0
+    a i.1 * M i j * star (a j.1)
+
+theorem single (k : ℕ) (M : Op Pair) :
+    hits k (orbit n k).2 M =
+      ∑ b, ∑ r : Fin k, block n k M (some (r,b)) := by
+  apply Finset.sum_congr rfl
+  intro b _
+  apply Finset.sum_congr rfl
+  intro r _
+  ext i j
+  rw [blocks,readBlock,Matrix.of_apply,Matrix.of_apply,History.entry]
+  change output n k i.1 (some (r,b)) * M i j * star (output n k j.1 (some (r,b))) = _
+  rw [amplitudes,amplitudes,Complex.star_def,Complex.conj_ofReal]
+
+/-- Trace over the two occupied controller labels. The denominator
+is the squared norm of the unnormalized coherent source. -/
+def traced (d k : ℕ) (M : Op Pair) (i j : Pair) :=
+  (hits k (unpack (incoming n d k (label n k))) M i j +
+   hits (k+d) (unpack (incoming n d k (label n (k+d)))) M i j) /
+    ⟪source n d,source n d⟫_ℂ
+
+theorem limit (hn : 0 < n) {d : ℕ} (hd : 0 < d) (ρ : DensityMatrix Pair) (i j : Pair) :
+    Tendsto (fun k => traced n d k ρ.mat i j) atTop (𝓝 (average phase 2 ρ.mat i j)) := by
+  have e := dephasing n hn ρ i j
+  have a := (e.add (e.comp (tendsto_add_atTop_nat d))).div_const (2 : ℂ)
+  have half (x : ℂ) : (x+x)/2 = x := by ring
+  rw [half] at a
+  simp only [traced,(fun k => (resolved n hn hd k).1),
+    (fun k => (resolved n hn hd k).2.1),weight_two n hn hd,single]
+  exact a
+
+variable {T : ℝ} [Fact (0 < T)]
+
+theorem mismatch (hn : 0 < n) {d : ℕ} (hd : 0 < d) (L : Law T)
+    (h : RepresentsPair n d L) (freq : Bool → ℤ) (sep : Function.Injective freq)
+    (ρ : DensityMatrix Pair) (i j : Pair) (cross : i.1 ≠ j.1) (signal : ρ.mat i j ≠ 0) :
+    ¬ Tendsto (fun k => traced n d k ρ.mat i j) atTop (𝓝 (observe L freq ρ.mat i j)) ↔
+      (freq i.1 - freq j.1).natAbs = d := by
+  rw [← detects n hn hd L h freq sep ρ.mat i j cross signal]
+  have e := limit n hn hd ρ i j
+  exact not_congr ⟨fun a => tendsto_nhds_unique a e,fun a => a.symm ▸ e⟩
+
+/-- An alternative coupling advances the same joint unitary by a
+sector-dependent number of steps. Trace out the resulting environment
+using the inner product of the two conditional states. -/
+def controlled (d : ℕ) (steps : Bool → ℕ) (M : Op Pair) : Op Pair :=
+  Matrix.of fun i j =>
+    (⟪incoming n d (steps j.1),incoming n d (steps i.1)⟫_ℂ /
+      ⟪source n d,source n d⟫_ℂ) * M i j
+
+theorem lag (hn : 0 < n) {d : ℕ} (hd : 0 < d) (a b : ℕ) :
+    ⟪incoming n d b,incoming n d a⟫_ℂ =
+      if a = b then 2 else if ((a : ℤ) - b).natAbs = d then 1 else 0 := by
+  unfold incoming
+  rw [propagated,propagated,inner_add_left,inner_add_right,inner_add_right,
+    gram n hn,gram n hn,gram n hn,gram n hn]
+  split_ifs <;> first | omega | norm_num
+
+theorem realizes (hn : 0 < n) {d : ℕ} (hd : 0 < d) (L : Law T)
+    (h : RepresentsPair n d L) (steps : Bool → ℕ) (M : Op Pair) :
+    controlled n d steps M = observe L (fun c => (steps c : ℤ)) M := by
+  rw [(unique n hn hd L).mp h]
+  ext i j
+  rw [controlled,observe,Matrix.of_apply,Matrix.of_apply,lag n hn hd,weight_two n hn hd,
+    harmonic hd]
+  simp only [sub_eq_zero,Int.natCast_inj]
+  split_ifs <;> ring
+
+/-- A common frequency offset is unobservable. Subtract the smaller
+label so both branches can be implemented with forward steps only. -/
+def delays (f : Bool → ℤ) (b : Bool) :=
+  (f b - min (f true) (f false)).toNat
+
+theorem implements (hn : 0 < n) {d : ℕ} (hd : 0 < d) (L : Law T)
+    (h : RepresentsPair n d L) (freq : Bool → ℤ) (M : Op Pair) :
+    controlled n d (delays freq) M = observe L freq M := by
+  have shift (b : Bool) :
+      (delays freq b : ℤ) = freq b - min (freq true) (freq false) := by
+    unfold delays
+    cases b <;> omega
+  rw [realizes n hn hd L h]
+  ext i j
+  simp only [observe,Matrix.of_apply,shift,sub_sub_sub_cancel_right]
+
+#print axioms implements
+#print axioms resolved
+#print axioms single
+#print axioms limit
+#print axioms mismatch
+#print axioms lag
+#print axioms realizes
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector
+
 end PhaseFlow
 
 end Exchange
