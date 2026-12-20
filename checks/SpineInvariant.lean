@@ -6787,6 +6787,170 @@ theorem scalar_and_clear (bath : ThermalBath) (ρ : Fin n → Sample → ℂ) (�
 #print axioms clear_label_iff
 #print axioms scalar_and_clear
 
+section Revisit
+
+/-- Two scans of the same tape. The second starting index includes
+the displacement accumulated before the second observation window. -/
+def bothAxes (b c : Fin n) (d e : ℕ) (i : Fin n) : Fin d ⊕ Fin e → ℂ :=
+  Sum.elim (scanAxes b d i) (scanAxes c e i)
+
+def scanPair (b c : Fin n) (d e : ℕ) (ε : ℝ) (x : Tape n) :=
+  (scalarLabel (scanAxes b d) ε x,scalarLabel (scanAxes c e) ε x)
+
+theorem both_exposed (b c : Fin n) (d e : ℕ) :
+    exposed (bothAxes b c d e) = exposed (scanAxes b d) ∪ exposed (scanAxes c e) := by
+  ext i
+  rw [Finset.mem_union,mem_exposed,mem_exposed,mem_exposed]
+  constructor
+  · rintro ⟨t,h⟩
+    cases t with
+    | inl t => exact Or.inl ⟨t,h⟩
+    | inr t => exact Or.inr ⟨t,h⟩
+  · rintro (⟨t,h⟩ | ⟨t,h⟩)
+    · exact ⟨Sum.inl t,h⟩
+    · exact ⟨Sum.inr t,h⟩
+
+theorem pair_faithful (b c : Fin n) (d e : ℕ) (he : 0 ≤ ε) (small : ε < 1)
+    (x y : Tape n) :
+    scanPair b c d e ε x = scanPair b c d e ε y ↔
+      driveView (bothAxes b c d e) x = driveView (bothAxes b c d e) y := by
+  rw [scanPair,scanPair,Prod.mk.injEq,scan_faithful b d he small,scan_faithful c e he small]
+  constructor
+  · rintro ⟨h,k⟩
+    funext i t
+    cases t with
+    | inl t => exact congrFun (congrFun h i) t
+    | inr t => exact congrFun (congrFun k i) t
+  · intro h
+    exact ⟨funext fun i => funext fun t => congrFun (congrFun h i) (Sum.inl t),
+      funext fun i => funext fun t => congrFun (congrFun h i) (Sum.inr t)⟩
+
+/-- The later record is kept. The earlier label is reset to a fixed tape. -/
+def ClearGiven (bath : ThermalBath) (p : ProbDist (Tape n)) (first later : Tape n → Tape n)
+    (blank : Tape n) (Q : ℝ) :=
+  ∃ proc : ThermodynamicProcess (Ω := Tape n × Tape n) bath,
+    proc.initial = pushDist (fun x => (first x,later x)) p ∧
+    proc.final = pushDist (fun x => (blank,later x)) p ∧ proc.heat ≤ Q
+
+omit [NeZero n] in
+theorem clear_given_iff (bath : ThermalBath) (p : ProbDist (Tape n))
+    (first later : Tape n → Tape n) (blank : Tape n) (Q : ℝ) :
+    ClearGiven bath p first later blank Q ↔
+      bath.kT * (shannonEntropy (pushDist (fun x => (first x,later x)) p) -
+        shannonEntropy (pushDist later p)) ≤ Q := by
+  let f := fun y : Tape n => (blank,y)
+  have inj : Function.Injective f := fun _ _ h => congrArg Prod.snd h
+  have eq : shannonEntropy (pushDist (fun x => (blank,later x)) p) =
+      shannonEntropy (pushDist later p) := by
+    rw [← (shannonEntropy_push_eq_iff_injOn f (pushDist later p)).mpr inj.injOn,pushDist_pushDist]
+    rfl
+  rw [← eq]
+  constructor
+  · rintro ⟨proc,h,k,paid⟩
+    rw [← h,← k]
+    exact (heat_ge_of_second_law proc).trans paid
+  · intro h
+    exact ⟨⟨_,_,_,second_law_of_heat_ge_entropy_drop _ _ h⟩,rfl,rfl,le_rfl⟩
+
+theorem revisit_cost (bath : ThermalBath) (b c : Fin n) (d e : ℕ)
+    (he : 0 ≤ ε) (small : ε < 1) (blank : Tape n) (Q : ℝ) :
+    ClearGiven bath ProbDist.uniform (scalarLabel (scanAxes b d) ε)
+      (scalarLabel (scanAxes c e) ε) blank Q ↔
+      bath.kT * Real.log 2 * (exposed (scanAxes b d) \ exposed (scanAxes c e)).card ≤ Q := by
+  rw [clear_given_iff]
+  change bath.kT * (shannonEntropy (pushDist (scanPair b c d e ε) ProbDist.uniform) - _) ≤ Q ↔ _
+  rw [view_entropy _ _ (pair_faithful b c d e he small),
+    view_entropy _ _ (scan_faithful c e he small),both_exposed,
+    visible_uniform,visible_uniform,shannonEntropy_uniform,shannonEntropy_uniform]
+  let S := exposed (scanAxes b d)
+  let T := exposed (scanAxes c e)
+  have size : (S ∪ T).card = (S \ T).card + T.card := by
+    rw [← Finset.card_union_of_disjoint Finset.sdiff_disjoint,Finset.sdiff_union_self_eq_union]
+  unfold S T at size
+  simp only [Fintype.card_fun,Fintype.card_bool,Fintype.card_coe,size,Nat.cast_pow,
+    Nat.cast_ofNat,Nat.cast_add,Real.log_pow]
+  ring_nf
+
+theorem revisit_free (bath : ThermalBath) (b c : Fin n) (d e : ℕ)
+    (he : 0 ≤ ε) (small : ε < 1) (blank : Tape n) :
+    ClearGiven bath ProbDist.uniform (scalarLabel (scanAxes b d) ε)
+      (scalarLabel (scanAxes c e) ε) blank 0 ↔
+      exposed (scanAxes b d) ⊆ exposed (scanAxes c e) := by
+  rw [revisit_cost bath b c d e he small,← le_div_iff₀'
+    (mul_pos bath.kT_pos (Real.log_pos one_lt_two)),zero_div]
+  simp [Finset.sdiff_eq_empty_iff_subset]
+
+/-- A controlled swap acts on every input, including records that
+could never arise from a common tape. -/
+def controlledClear (f : Tape n → Tape n) (blank : Tape n) :
+    Equiv.Perm (Tape n × Tape n) where
+  toFun z := (Equiv.swap (f z.2) blank z.1,z.2)
+  invFun z := (Equiv.swap (f z.2) blank z.1,z.2)
+  left_inv z := by simp
+  right_inv z := by simp
+
+theorem scan_uncompute (b c : Fin n) (d e : ℕ) (he : 0 ≤ ε) (small : ε < 1)
+    (blank : Tape n) :
+    (∃ U : Equiv.Perm (Tape n × Tape n), ∀ x,
+      U (scanPair b c d e ε x) = (blank,scalarLabel (scanAxes c e) ε x)) ↔
+      exposed (scanAxes b d) ⊆ exposed (scanAxes c e) := by
+  let first := scalarLabel (scanAxes b d) ε
+  let later := scalarLabel (scanAxes c e) ε
+  have same (a : Fin n) (k : ℕ) (x y : Tape n) :
+      scalarLabel (scanAxes a k) ε x = scalarLabel (scanAxes a k) ε y ↔
+        ∀ i ∈ exposed (scanAxes a k), x i = y i := by
+    rw [scan_faithful a k he small,driveView_eq]
+    exact ⟨fun h i hi => congrFun h ⟨i,hi⟩,fun h => funext fun i => h i i.property⟩
+  constructor
+  · rintro ⟨U,ok⟩ i hi
+    by_contra miss
+    let x : Tape n := fun _ => false
+    let y : Tape n := fun j => decide (j = i)
+    have eq : later x = later y := (same c e x y).mpr fun j hj => by
+      have ne : j ≠ i := fun h => miss (h ▸ hj)
+      simp [x,y,ne]
+    have h : scanPair b c d e ε x = scanPair b c d e ε y :=
+      U.injective ((ok x).trans ((congrArg (fun z => (blank,z)) eq).trans (ok y).symm))
+    have bad := (same b d x y).mp (congrArg Prod.fst h) i hi
+    simp [x,y] at bad
+  · intro sub
+    have dep (x y) (eq : later x = later y) : first x = first y :=
+      (same b d x y).mpr fun i hi => (same c e x y).mp eq i (sub hi)
+    have ok : ScalarRead (scanAxes c e) ε first :=
+      (scalar_read_iff _).mpr fun x y h =>
+        dep x y ((scalar_read_iff _).mp (label_read _ _) x y h)
+    refine ⟨controlledClear first blank,?_⟩
+    intro x
+    have eq : first (later x) = first x := (congrFun (scalar_factor ok) x).symm
+    change (Equiv.swap (first (later x)) blank (first x),later x) = _
+    rw [eq,Equiv.swap_apply_left]
+
+theorem later_port (b : Fin n) (x : Tape n) (delay : ℕ) {e : ℕ} (t : Fin e) :
+    port b ((circulate n ^ (delay + t.val)) (fun i => wavePoint (true,x i))) =
+      scalar (scanAxes (b + (delay : Fin n)) e) x t := by
+  let s : Fin (delay + e) := ⟨delay + t.val,Nat.add_lt_add_left t.isLt delay⟩
+  have eq := fixed_port b x s
+  simpa only [s,scalar,driveView,projections,scanAxes,Nat.cast_add,add_assoc] using eq
+
+theorem revisit_reversible (bath : ThermalBath) (b c : Fin n) (d e : ℕ)
+    (he : 0 ≤ ε) (small : ε < 1) (blank : Tape n) :
+    ClearGiven bath ProbDist.uniform (scalarLabel (scanAxes b d) ε)
+      (scalarLabel (scanAxes c e) ε) blank 0 ↔
+      ∃ U : Equiv.Perm (Tape n × Tape n), ∀ x,
+        U (scanPair b c d e ε x) = (blank,scalarLabel (scanAxes c e) ε x) := by
+  rw [revisit_free bath b c d e he small,scan_uncompute b c d e he small]
+
+#print axioms both_exposed
+#print axioms pair_faithful
+#print axioms clear_given_iff
+#print axioms revisit_cost
+#print axioms revisit_free
+#print axioms scan_uncompute
+#print axioms later_port
+#print axioms revisit_reversible
+
+end Revisit
+
 end Circulation
 
 end Scalar
