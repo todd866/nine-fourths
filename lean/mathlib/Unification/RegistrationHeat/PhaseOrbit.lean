@@ -19179,6 +19179,189 @@ theorem rare (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side
+
+open Filter Topology
+
+variable {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq Y]
+  {p k : ℕ} [NeZero p] (n : ℕ) {d g : ℕ} {s : X → Fin p}
+
+abbrev Bits (k : ℕ) := Fin k → Bool
+
+def prefixBits (m : ℕ) (z : Log k) (i : Fin k) : Bool :=
+  decide (i.val < m ∧ z = some (i,false))
+
+def law (k : ℕ) := logLaw (Slow.times n) n (ProbDist.pointMass false) k
+
+/-- The tag is available as side information throughout. It may depend
+on the entire stopping log, so this is a conditional accounting model. -/
+def info (tag : Log k → Y) (m : ℕ) :=
+  pushDist (fun z => (tag z,prefixBits m z)) (law n k)
+
+theorem early (tag : Log k → Y) :
+    shannonEntropy (info n tag 0) = shannonEntropy (pushDist tag (law n k)) := by
+  let f : Y → Y × Bits k := fun y => (y,fun _ => false)
+  have e : info n tag 0 = pushDist f (pushDist tag (law n k)) := by
+    rw [info,pushDist_pushDist]
+    congr 1
+  rw [e]
+  apply (shannonEntropy_push_eq_iff_injOn _ _).mpr
+  exact (show Function.Injective f from fun _ _ h => congrArg Prod.fst h).injOn
+
+theorem late (tag : Log k → Y) :
+    shannonEntropy (info n tag k) = budget (Slow.times n) n (ProbDist.pointMass false) k := by
+  have recover (z : Log k) (h : 0 < (law n k).prob z) :
+      z = none ∨ ∃ i, z = some (i,false) := by
+    rcases z with _|⟨i,_|_⟩
+    · exact Or.inl rfl
+    · exact Or.inr ⟨i,rfl⟩
+    · simp [law,logLaw,ProbDist.pointMass] at h
+  apply (shannonEntropy_push_eq_iff_injOn _ _).mpr
+  intro x hx y hy e
+  have a (i : Fin k) : x = some (i,false) ↔ y = some (i,false) := by
+    have u := congrArg (fun z : Y × Bits k => z.2 i) e
+    simpa [prefixBits,i.isLt] using u
+  rcases recover x hx with rfl|⟨i,rfl⟩
+  · rcases recover y hy with rfl|⟨i,rfl⟩
+    · rfl
+    · exact (a i).mpr rfl
+  · exact ((a i).mp rfl).symm
+
+def remove (m : ℕ) (w : Bits k) : Bits k :=
+  fun i => if i.val = m then false else w i
+
+def pulseBit (m : ℕ) (w : Bits k) : Bool :=
+  if h : m < k then w ⟨m,h⟩ else false
+
+theorem restore (m : ℕ) {w v : Bits k} (bit : pulseBit m w = pulseBit m v)
+    (tail : remove m w = remove m v) : w = v := by
+  funext i
+  by_cases e : i.val = m
+  · subst m
+    simpa [pulseBit,i.isLt] using bit
+  · simpa [remove,e] using congrFun tail i
+
+theorem shorten (m : ℕ) (z : Log k) :
+    remove m (prefixBits (m+1) z) = prefixBits m z := by
+  funext i
+  by_cases e : i.val = m
+  · simp [remove,e,prefixBits]
+  · have h : i.val < m+1 ↔ i.val < m := by omega
+    simp only [remove,e,ite_false,prefixBits,h]
+
+def loadBit (g : ℕ) (s : X → Fin p) (m : ℕ) (z : X × Y × Bits k) :
+    Fin p × Y × Bits k :=
+  (shift g s (pulseBit m z.2.2,z.1),z.2.1,remove m z.2.2)
+
+omit [Fintype X] [Fintype Y] [DecidableEq Y] in
+theorem faithful (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (m : ℕ) :
+    Function.Injective (loadBit (Y := Y) (k := k) g s m) := by
+  rintro ⟨x,y,w⟩ ⟨x',y',v⟩ e
+  obtain ⟨a,b⟩ := Prod.mk.inj e
+  obtain ⟨c,f⟩ := Prod.mk.inj (distinct n hn hd inj ok a)
+  exact Prod.ext f (Prod.ext (Prod.mk.inj b).1 (restore m c (Prod.mk.inj b).2))
+
+variable (B : ThermalBath)
+
+def prior (g : ℕ) (s : X → Fin p) (q : ProbDist X) (tag : Log k → Y) (m : ℕ) :=
+  pushDist (loadBit g s m) (q.prod (info n tag (m+1)))
+
+def after (s : X → Fin p) (q : ProbDist X) (tag : Log k → Y) (m : ℕ) :=
+  pushDist (fun z : X × Y × Bits k => (s z.1,z.2)) (q.prod (info n tag m))
+
+def clear (g : ℕ) (s : X → Fin p) (q : ProbDist X) (tag : Log k → Y) (m : ℕ) :=
+  tightProcess B (prior n g s q tag m) (after n s q tag m)
+
+theorem step (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) (tag : Log k → Y) (m : ℕ) :
+    (clear n B g s q tag m).heat / B.kT =
+      shannonEntropy (info n tag (m+1)) - shannonEntropy (info n tag m) := by
+  have f : Function.Injective (fun z : X × Y × Bits k => (s z.1,z.2)) :=
+    fun _ _ h => Prod.ext (inj (Prod.mk.inj h).1) (Prod.mk.inj h).2
+  simp only [clear,tightProcess,mul_div_cancel_left₀ _ B.kT_pos.ne',prior,after]
+  rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr (faithful n hn hd inj ok m).injOn,
+    (shannonEntropy_push_eq_iff_injOn _ _).mpr f.injOn,shannonEntropy_prod,shannonEntropy_prod]
+  ring
+
+def charge (g : ℕ) (s : X → Fin p) (q : ProbDist X) (tag : Log k → Y) :=
+  ∑ m ∈ Finset.range k, (clear n B g s q tag m).heat / B.kT
+
+theorem balance (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) (tag : Log k → Y) :
+    charge n B g s q tag + shannonEntropy (pushDist tag (law n k)) =
+      cost n B (repair n B g s q) k := by
+  simp only [charge,step n B hn hd inj ok,exact_cost n B hn hd inj ok q]
+  rw [Finset.sum_range_sub (fun m => shannonEntropy (info n tag m)),late,early,
+    sub_add_cancel]
+
+theorem free_iff (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) (tag : Log k → Y) :
+    charge n B g s q tag = 0 ↔ Set.InjOn tag {z | 0 < (law n k).prob z} := by
+  rw [← shannonEntropy_push_eq_iff_injOn]
+  have e := balance n B hn hd inj ok q tag
+  rw [exact_cost n B hn hd inj ok q] at e
+  change _ + _ = shannonEntropy (law n k) at e
+  exact ⟨fun h => by rwa [h,zero_add] at e,fun h => by linarith⟩
+
+theorem nonnegative (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) (tag : Log k → Y) (m : ℕ) :
+    0 ≤ (clear n B g s q tag m).heat / B.kT := by
+  let f : Y × Bits k → Y × Bits k := fun z => (z.1,remove m z.2)
+  have e : pushDist f (info n tag (m+1)) = info n tag m := by
+    rw [info,pushDist_pushDist,info]
+    simp only [Function.comp_def,f,shorten]
+  rw [step n B hn hd inj ok,sub_nonneg,← e]
+  exact shannonEntropy_push_le _ _
+
+theorem lower (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) (tag : Log k → Y)
+    (P : ℕ → ThermodynamicProcess (Ω := Fin p × Y × Bits k) B)
+    (initial : ∀ j < k, (P j).initial = prior n g s q tag j)
+    (final : ∀ j < k, (P j).final = after n s q tag j) :
+    cost n B (repair n B g s q) k ≤
+      (∑ j ∈ Finset.range k, (P j).heat / B.kT) + shannonEntropy (pushDist tag (law n k)) := by
+  rw [← balance n B hn hd inj ok q tag]
+  apply add_le_add_left
+  apply Finset.sum_le_sum
+  intro j hj
+  have h := heat_ge_of_second_law (P j)
+  rw [initial j (Finset.mem_range.mp hj),final j (Finset.mem_range.mp hj)] at h
+  exact div_le_div_of_nonneg_right h B.kT_pos.le
+
+theorem finite_memory (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) (tags : ∀ m, Log m → Y) :
+    Tendsto (fun m => charge n B g s q (tags m)) atTop atTop := by
+  have big := (rare n B hn hd inj ok q).2.2
+  apply tendsto_atTop_mono _ (tendsto_atTop_add_const_right _ (-Real.log (Fintype.card Y)) big)
+  intro m
+  have e := balance n B hn hd inj ok q (tags m)
+  have le := shannonEntropy_le_log_card (pushDist (tags m) (law n m))
+  linarith only [e,le]
+
+theorem endpoint (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (q : ProbDist X) (tags : ∀ m, Log m → Y)
+    (f : Profile) {v : Vec 4} (hv : IsNull v) (unit : v 0 = 1)
+    (fit : FitsPrice f v (fun m => charge n B g s q (tags m))) :
+    (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare f (ray v t)) atTop atTop :=
+  forced_endpoint f hv unit _ fit.1 (finite_memory n B hn hd inj ok q tags) fit.2
+
+#print axioms nonnegative
+#print axioms lower
+#print axioms finite_memory
+#print axioms endpoint
+#print axioms early
+#print axioms late
+#print axioms restore
+#print axioms shorten
+#print axioms faithful
+#print axioms step
+#print axioms balance
+#print axioms free_iff
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side
+
 end PhaseFlow
 
 end Exchange
