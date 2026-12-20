@@ -12932,6 +12932,210 @@ theorem information_rate (ρ : DensityMatrix Pair) (n : ℕ) (B : ThermalBath) :
 #print axioms information_rate
 
 end Pointer.Wave.Box.MixedPort.Compare.Online
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online
+
+open Control
+open scoped ComplexOrder Kronecker
+
+variable {n : ℕ}
+
+def path (x : Word n) (b : Bool) : Archive n := (x,send x b)
+
+/-- A single conclusive effect on the entire archive, with no restriction
+to a diagonal measurement or to a particular reference compression. -/
+structure Sound (E : Op (Archive n)) (b : Bool) : Prop where
+  positive : E.PosSemidef
+  bounded : (1-E).PosSemidef
+  correct : ∀ x : Word n, E (path x (!b)) (path x (!b)) = 0
+
+def chance (E : Op (Archive n)) (b : Bool) :=
+  ∑ x : Word n, ProbDist.uniform.prob x * (E (path x b) (path x b)).re
+
+def selectProbe (E : Op (Archive n)) (ρ : DensityMatrix Pair) :=
+  trMem ((experiment n ρ).mat * ((1 : Op Pair) ⊗ₖ E))
+
+theorem select_entry (E : Op (Archive n)) (ρ : DensityMatrix Pair) (i j : Pair) :
+    selectProbe E ρ i j =
+      ∑ x : Word n, (ρ.mat i j * (ProbDist.uniform.prob x : ℂ)) *
+        E (path x j.1) (path x i.1) := by
+  simp only [selectProbe,trMem,Matrix.mul_apply,Fintype.sum_prod_type,
+    Matrix.kroneckerMap_apply,Matrix.one_apply,entry_word]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rcases j with ⟨b,c⟩
+  cases b <;> cases c <;> simp [ite_mul,mul_ite,ite_and,path]
+
+theorem zero_col {E : Op (Archive n)} (pos : E.PosSemidef) {x : Archive n}
+    (h : E x x = 0) (y : Archive n) : E y x = 0 := by
+  let v : Archive n → ℂ := Pi.single x 1
+  have z : star v ⬝ᵥ (E *ᵥ v) = 0 := by
+    simp [v,Matrix.mulVec_single,h]
+  have e := congrFun (pos.dotProduct_mulVec_zero_iff.mp z) y
+  simpa [v,Matrix.mulVec_single] using e
+
+theorem projective {E : Op (Archive n)} {b : Bool} (h : Sound E b)
+    (ρ : DensityMatrix Pair) :
+    selectProbe E ρ = (chance E b : ℂ) • sector ρ b := by
+  ext i j
+  rw [select_entry,Matrix.smul_apply,smul_eq_mul,sector,blockProj,
+    Matrix.mul_diagonal,Matrix.diagonal_mul]
+  have off (x : Word n) (a : Bool) (ne : a ≠ b) : E (path x a) (path x a) = 0 := by
+    rw [show a = !b by cases a <;> cases b <;> simp_all]
+    exact h.correct x
+  by_cases hi : i.1 = b
+  · by_cases hj : j.1 = b
+    · simp only [hi,hj,ite_true,one_mul,mul_one,chance,Complex.ofReal_sum,Finset.sum_mul]
+      refine Finset.sum_congr rfl fun x _ => ?_
+      have e : ((E (path x b) (path x b)).re : ℂ) = E (path x b) (path x b) := by
+        apply Complex.ext
+        · simp
+        · exact (Complex.nonneg_iff.mp (h.positive.diag_nonneg (i := path x b))).2
+      rw [Complex.ofReal_mul,e]
+      ring
+    · simp only [hj,ite_false,mul_zero]
+      apply Finset.sum_eq_zero
+      intro x _
+      have z := zero_col h.positive (off x _ hj) (path x i.1)
+      have e := congrArg star z
+      rw [← Matrix.conjTranspose_apply,h.positive.isHermitian.eq,star_zero] at e
+      rw [e,mul_zero]
+  · simp only [hi,ite_false,zero_mul,mul_zero]
+    apply Finset.sum_eq_zero
+    intro x _
+    rw [zero_col h.positive (off x _ hi),mul_zero]
+
+theorem optimal_bound {E : Op (Archive n)} {b : Bool} (h : Sound E b) :
+    chance E b ≤ 1 - (2/3:ℝ)^n := by
+  rw [← miss,← ProbDist.sum_eq_one (ProbDist.uniform (Ω := Word n)),Finset.sum_filter,
+    ← Finset.sum_sub_distrib]
+  refine Finset.sum_le_sum fun x _ => ?_
+  by_cases s : silent x
+  · have eq : path x b = path x (!b) := by
+      unfold silent at s
+      cases b <;> simp [path,s]
+    rw [ite_eq_left s,sub_self,eq,h.correct]
+    simp
+  · have e := (Complex.nonneg_iff.mp (h.bounded.diag_nonneg (i := path x b))).1
+    simp at e
+    rw [ite_eq_right s,sub_zero]
+    exact mul_le_of_le_one_right (ProbDist.nonneg _ x) e
+
+#print axioms select_entry
+#print axioms zero_col
+#print axioms projective
+#print axioms optimal_bound
+
+
+def tagEffect (n : ℕ) (b : Bool) : Op (Archive n) :=
+  blockProj (fun z => verdict (tagWord n z.1) z.2) (some b)
+
+theorem tag_diag (x : Word n) (b c : Bool) :
+    tagEffect n b (path x c) (path x c) =
+      if ¬ silent x ∧ c = b then 1 else 0 := by
+  simp only [tagEffect,blockProj_apply,path,verdict_eq,ite_true]
+  by_cases h : silent x <;> simp [h]
+
+theorem tag_sound (n : ℕ) (b : Bool) : Sound (tagEffect n b) b := by
+  refine ⟨blockProj_posSemidef _ _,?_,fun x => ?_⟩
+  · have eq : 1 - tagEffect n b = Matrix.diagonal (fun z : Archive n =>
+        if verdict (tagWord n z.1) z.2 = some b then (0:ℂ) else 1) := by
+      ext x y
+      by_cases h : x = y
+      · subst y
+        simp [tagEffect]
+        split <;> simp
+      · simp [tagEffect,h]
+    rw [eq]
+    exact Matrix.posSemidef_diagonal_iff.mpr fun _ => by split <;> simp
+  · rw [tag_diag]
+    cases b <;> simp
+
+theorem tag_optimal (n : ℕ) (b : Bool) :
+    chance (tagEffect n b) b = 1 - (2/3:ℝ)^n := by
+  rw [← miss,← ProbDist.sum_eq_one (ProbDist.uniform (Ω := Word n)),Finset.sum_filter,
+    ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [tag_diag]
+  by_cases h : silent x <;> simp [h]
+
+/-- Every optimal error-free effect gives the same unnormalized probe state.
+The effect itself can vary on unused archive states. -/
+theorem rigidity {E : Op (Archive n)} {b : Bool} (h : Sound E b)
+    (best : ∀ F : Op (Archive n), Sound F b → chance F b ≤ chance E b) (ρ : DensityMatrix Pair) :
+    selectProbe E ρ = instrument ρ n (some b) := by
+  have e := best _ (tag_sound n b)
+  rw [tag_optimal] at e
+  rw [projective h,le_antisymm (optimal_bound h) e,conclusive]
+  push_cast
+  rfl
+
+theorem forced_average (E : Bool → Op (Archive n)) (h : ∀ b, Sound (E b) b)
+    (best : ∀ b (F : Op (Archive n)), Sound F b → chance F b ≤ chance (E b) b)
+    (ρ : DensityMatrix Pair) (hn : 0 < n) :
+    let M := ∑ b, selectProbe (E b) ρ
+    M.trace⁻¹ • M = average phase 2 ρ.mat := by
+  have e : (∑ b, selectProbe (E b) ρ) = accepted ρ n :=
+    Finset.sum_congr rfl fun b _ => rigidity (h b) (best b) ρ
+  dsimp only
+  rw [e,normalized_accept ρ hn]
+
+#print axioms tag_diag
+#print axioms tag_sound
+#print axioms tag_optimal
+#print axioms rigidity
+#print axioms forced_average
+
+
+theorem tag_complete (n : ℕ) :
+    (1 - ∑ b, tagEffect n b).PosSemidef := by
+  let label := fun z : Archive n => verdict (tagWord n z.1) z.2
+  have e := sum_blockProj label
+  rw [Fintype.sum_option] at e
+  have h : 1 - ∑ b, tagEffect n b = blockProj label none := by
+    rw [← e]
+    unfold tagEffect
+    exact add_sub_cancel_right _ _
+  rw [h]
+  exact blockProj_posSemidef _ _
+
+def admissible (E : Bool → Op (Archive n)) :=
+  (∀ b, Sound (E b) b) ∧ (1 - ∑ b, E b).PosSemidef
+
+def success (p : ProbDist Bool) (E : Bool → Op (Archive n)) :=
+  ∑ b, p.prob b * chance (E b) b
+
+theorem weighted (p : ProbDist Bool) (E : Bool → Op (Archive n)) (h : admissible E) :
+    success p E ≤ 1 - (2/3:ℝ)^n := by
+  calc
+    _ ≤ ∑ b, p.prob b * (1-(2/3:ℝ)^n) := Finset.sum_le_sum fun b _ =>
+      mul_le_mul_of_nonneg_left (optimal_bound (h.1 b)) (p.nonneg b)
+    _ = _ := by rw [← Finset.sum_mul,p.sum_eq_one,one_mul]
+
+theorem weighted_average (p : ProbDist Bool) (hp : ∀ b, 0 < p.prob b)
+    (E : Bool → Op (Archive n)) (h : admissible E)
+    (best : ∀ F : Bool → Op (Archive n), admissible F → success p F ≤ success p E)
+    (ρ : DensityMatrix Pair) (hn : 0 < n) :
+    let M := ∑ b, selectProbe (E b) ρ
+    M.trace⁻¹ • M = average phase 2 ρ.mat := by
+  refine forced_average E h.1 ?_ ρ hn
+  intro b F good
+  refine (optimal_bound good).trans ?_
+  by_contra! less
+  have strict : success p E < success p (tagEffect n) := by
+    apply Finset.sum_lt_sum
+    · intro c _
+      rw [tag_optimal]
+      exact mul_le_mul_of_nonneg_left (optimal_bound (h.1 c)) (p.nonneg c)
+    · refine ⟨b,Finset.mem_univ _,?_⟩
+      rw [tag_optimal]
+      exact mul_lt_mul_of_pos_left less (hp b)
+  exact strict.not_ge (best _ ⟨tag_sound n,tag_complete n⟩)
+
+#print axioms tag_complete
+#print axioms weighted
+#print axioms weighted_average
+
+end Pointer.Wave.Box.MixedPort.Compare.Online
 end PhaseFlow
 
 end Exchange
