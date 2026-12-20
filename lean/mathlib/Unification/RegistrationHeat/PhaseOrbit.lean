@@ -9911,6 +9911,244 @@ theorem archived_ratio (temp : ℕ → ℝ) (nn : ∀ i, 0 ≤ temp i)
 
 end Pointer.Mixed.History
 
+
+namespace Pointer.Echo
+
+open Control
+open scoped Kronecker
+
+def mark (ρ : Op Pair) := unitaryConj V (inputCell ρ)
+
+theorem undo (ρ : Op Pair) : unitaryConj V (mark ρ) = inputCell ρ := by
+  ext i j
+  rw [action,mark,action,twice,twice]
+
+theorem supported (ρ : Op Pair) (i j : Joint) :
+    mark ρ i j = if i.2 = some i.1.1 ∧ j.2 = some j.1.1 then ρ i.1 j.1 else 0 := by
+  rcases i with ⟨i,a⟩
+  rcases j with ⟨j,b⟩
+  simp [mark,inputCell,entry]
+
+variable {A : Type} [Fintype A] [DecidableEq A] (o : A) (tag : Cell → A)
+
+/-- A second register interacts only with the pointer. The labels need
+not distinguish the two outcomes. -/
+def toggle (x : Joint × A) : Joint × A :=
+  (x.1,Equiv.swap o (tag x.1.2) x.2)
+
+omit [Fintype A] in
+theorem toggle_twice : Function.Involutive (toggle o tag) := by
+  intro x
+  simp [toggle]
+
+def W : Op (Joint × A) :=
+  Matrix.of fun i j => if toggle o tag i = j then 1 else 0
+
+def copy (X : Op (Joint × A)) := unitaryConj (W o tag) X
+
+theorem action_copy (X : Op (Joint × A)) (i j : Joint × A) :
+    copy o tag X i j = X (toggle o tag i) (toggle o tag j) := by
+  simp [copy,unitaryConj,W,Matrix.mul_apply,Matrix.conjTranspose_apply,ite_mul,mul_ite]
+
+omit [Fintype A] in
+theorem adjoint : (W o tag)ᴴ = W o tag := by
+  ext i j
+  have e : toggle o tag j = i ↔ toggle o tag i = j := by
+    constructor <;> intro H <;> rw [← H,toggle_twice o tag]
+  simp [W,Matrix.conjTranspose_apply,e]
+
+theorem copy_unit : W o tag * (W o tag)ᴴ = 1 ∧ (W o tag)ᴴ * W o tag = 1 := by
+  have h : W o tag * (W o tag)ᴴ = 1 := by
+    ext i j
+    simpa [copy,unitaryConj,Matrix.one_apply,(toggle_twice o tag).injective.eq_iff]
+      using action_copy o tag 1 i j
+  have adj := adjoint o tag
+  exact ⟨h,by rw [adj] at h ⊢; exact h⟩
+
+theorem recover_all (ρ : Op Pair) :
+    unitaryConj V (trMem (copy o tag (copy o tag (mark ρ ⊗ₖ basisStateMat o)))) =
+      inputCell ρ := by
+  have twiceCopy (X : Op (Joint × A)) : copy o tag (copy o tag X) = X := by
+    ext i j
+    rw [action_copy,action_copy,toggle_twice o tag,toggle_twice o tag]
+  have drop : trMem (mark ρ ⊗ₖ basisStateMat o) = mark ρ := by
+    ext i j
+    simp [trMem,Matrix.kroneckerMap_apply,basisStateMat,Matrix.single_apply,mul_ite]
+  rw [twiceCopy,drop,undo]
+
+def visible (ρ : Op Pair) := trMem (copy o tag (mark ρ ⊗ₖ basisStateMat o))
+
+theorem visible_entry (ρ : Op Pair) (i j : Joint) :
+    visible o tag ρ i j =
+      if tag i.2 = tag j.2 then mark ρ i j else 0 := by
+  have e (x a : A) : o = Equiv.swap o x a ↔ a = x := by
+    constructor
+    · intro h
+      have u := congrArg (Equiv.swap o x) h
+      simpa [eq_comm] using u
+    · rintro rfl; simp
+  simp [visible,trMem,action_copy,toggle,Matrix.kroneckerMap_apply,basisStateMat,
+    Matrix.single_apply,e,mul_ite,ite_and]
+
+theorem visible_eq (ρ : Op Pair) :
+    visible o tag ρ = mark (pinch (fun i : Pair => tag (some i.1)) ρ) := by
+  ext i j
+  rw [visible_entry,supported,supported,pinch_apply]
+  by_cases a : i.2 = some i.1.1 <;> by_cases b : j.2 = some j.1.1 <;> simp [a,b]
+
+#print axioms undo
+#print axioms supported
+#print axioms toggle_twice
+#print axioms action_copy
+#print axioms copy_unit
+#print axioms recover_all
+#print axioms visible_entry
+#print axioms visible_eq
+
+theorem distinguish (h : tag (some false) ≠ tag (some true)) (ρ : Op Pair) :
+    visible o tag ρ = mark (average phase 2 ρ) := by
+  have inj : Function.Injective (fun b : Bool => tag (some b)) := by
+    intro b c
+    cases b <;> cases c <;> simp [h,Ne.symm h]
+  rw [visible_eq,dephase]
+  congr 1
+  ext i j
+  simp only [pinch_apply,inj.eq_iff]
+
+theorem ignore (h : tag (some false) = tag (some true)) (ρ : Op Pair) :
+    visible o tag ρ = mark ρ := by
+  rw [visible_eq]
+  congr 1
+  ext i j
+  have e : tag (some i.1) = tag (some j.1) := by
+    cases i.1 <;> cases j.1 <;> simp [h]
+  simp [pinch_apply,e]
+
+theorem reset_only (h : tag (some false) ≠ tag (some true)) (ρ : Op Pair) :
+    unitaryConj V (visible o tag ρ) = inputCell (average phase 2 ρ) := by
+  rw [distinguish o tag h,undo]
+
+theorem same_seeds :
+    average phase 2 (seed false).mat = average phase 2 (seed true).mat := by
+  rw [dephase,dephase]
+  ext ⟨i,j⟩ ⟨k,l⟩
+  simp only [pinch_apply,conjugate]
+  by_cases e : i = k
+  · subst k
+    simp only [↓reduceIte,seed_entry,U,Three.quarter]
+    cases i <;> cases j <;> cases l <;>
+      norm_num [flipOp,Matrix.one_apply,Complex.star_def,Complex.mul_re,Complex.mul_im] <;> ring
+  · simp [e]
+
+theorem no_local_decoder (h : tag (some false) ≠ tag (some true)) :
+    ¬ ∃ decode : Op Joint → ℝ, ∀ b : Bool,
+      decode (visible o tag (seed b).mat) = directed (seed b).mat := by
+  rintro ⟨decode,ok⟩
+  have f := ok false
+  have t := ok true
+  rw [distinguish o tag h,same_seeds,signal] at f
+  rw [distinguish o tag h,signal] at t
+  norm_num at f t
+  linarith
+
+theorem local_recovery_iff :
+    (∃ recover : Op Joint → Op Pair, ∀ ρ : DensityMatrix Pair,
+      recover (visible o tag ρ.mat) = ρ.mat) ↔ tag (some false) = tag (some true) := by
+  constructor
+  · rintro ⟨recover,r⟩
+    by_contra h
+    exact no_local_decoder o tag h ⟨fun X => directed (recover X),fun b =>
+      congrArg directed (r (seed b))⟩
+  · intro h
+    refine ⟨fun X => trMem (unitaryConj V X),fun ρ => ?_⟩
+    dsimp only
+    rw [ignore o tag h,undo]
+    ext i j
+    simp [trMem,inputCell,Matrix.kroneckerMap_apply,basisStateMat]
+
+#print axioms distinguish
+#print axioms ignore
+#print axioms reset_only
+#print axioms same_seeds
+#print axioms no_local_decoder
+#print axioms local_recovery_iff
+
+/-- The extra coupling coherently writes a finite sample of the tape
+profile. The tape positions in S are precisely the sampled cells traced out. -/
+def sample (S : Finset ℕ) (n : ℕ) (a : Cell) : S → Cell :=
+  fun i => ((Fanout.forward none)^[n] (Fanout.ready none a)).2 i.val
+
+theorem sample_eq (S : Finset ℕ) (n : ℕ) (a : Cell) (i : S) :
+    sample S n a i = if i.val < n then a else none := by
+  simp [sample,Fanout.profile]
+
+theorem outside (S : Finset ℕ) (n : ℕ) :
+    sample S n (some false) = sample S n (some true) ↔ ∀ i ∈ S, n ≤ i := by
+  constructor
+  · intro h i hi
+    have e := congrFun h (⟨i,hi⟩ : S)
+    by_contra! lt
+    simp [sample_eq,lt] at e
+  · intro h
+    funext i
+    simp [sample_eq,not_lt.mpr (h i.val i.property)]
+
+theorem tape_criterion (S : Finset ℕ) (n : ℕ) :
+    (∃ recover : Op Joint → Op Pair, ∀ ρ : DensityMatrix Pair,
+      recover (visible (fun _ => none) (sample S n) ρ.mat) = ρ.mat) ↔
+      ∀ i ∈ S, n ≤ i := by
+  rw [local_recovery_iff,outside]
+
+theorem locked (S : Finset ℕ) {i : ℕ} (hi : i ∈ S) {n : ℕ} (reached : i < n)
+    (delay : ℕ) :
+    ¬ ∃ decode : Op Joint → ℝ, ∀ b : Bool,
+      decode (visible (fun _ => none) (sample S (n+delay)) (seed b).mat) =
+        directed (seed b).mat := by
+  apply no_local_decoder
+  intro e
+  have t := (outside S (n+delay)).mp e i hi
+  omega
+
+theorem entropy (h : tag (some false) ≠ tag (some true)) (b : Bool) :
+    let localState := trMem (unitaryConj V (visible o tag (seed b).mat))
+    ∃ σ : DensityMatrix Pair, σ.mat = localState ∧
+      vonNeumannEntropy (seed b) < vonNeumannEntropy σ := by
+  refine ⟨pinchDensity Prod.fst (seed b),?_,entropy_price b⟩
+  rw [reset_only o tag h,dephase,pinchDensity_mat]
+  ext i j
+  simp [trMem,inputCell,Matrix.kroneckerMap_apply,basisStateMat]
+
+#print axioms sample_eq
+#print axioms outside
+#print axioms tape_criterion
+#print axioms locked
+#print axioms entropy
+
+omit [Fintype A] in
+theorem coupling : (1 - W o tag).IsHermitian :=
+  Matrix.isHermitian_one.sub (adjoint o tag)
+
+theorem oscillator :
+    unitaryExp (coupling o tag) (Real.pi/2) = W o tag := by
+  have sq := (copy_unit o tag).1
+  rw [adjoint] at sq
+  have form : 1 - W o tag =
+      ((1:ℝ) : ℂ) • (1 : Op (Joint × A)) + ((-1:ℝ) : ℂ) • W o tag := by
+    simp [sub_eq_add_neg]
+  have p : phaseAt 2 (Real.pi/2) = -1 := by
+    rw [phaseAt,show -Complex.I * ((Real.pi / 2 : ℝ) : ℂ) * ((2 : ℝ) : ℂ) =
+        -(Real.pi * Complex.I) by push_cast; ring,Complex.exp_neg,Complex.exp_pi_mul_I]
+    simp
+  rw [involution_flow sq (coupling o tag) form,show (1:ℝ) - -1 = 2 by norm_num,p,
+      show (1:ℝ) + -1 = 0 by norm_num,show phaseAt 0 (Real.pi/2) = 1 by simp [phaseAt]]
+  norm_num
+
+#print axioms adjoint
+#print axioms coupling
+#print axioms oscillator
+
+end Pointer.Echo
+
 end PhaseFlow
 
 end Exchange
