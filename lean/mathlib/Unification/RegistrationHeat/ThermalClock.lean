@@ -2833,5 +2833,297 @@ theorem gibbs (c : Cell) :
 
 end Energetics
 
+namespace RadialBalance
+
+open Filter Topology
+
+/-- Each depth may contain any finite number of microstates, including
+the incoming cell and internal memory. The state space may be infinite. -/
+structure Model (X : Type*) where
+  level : X → ℕ
+  ball : ℕ → Finset X
+  mem : ∀ n x, x ∈ ball n ↔ level x ≤ n
+  update : Equiv.Perm X
+  adjacent : ∀ x, level (update x) = level x + 1 ∨ level x = level (update x) + 1
+  weight : X → ℝ
+  positive : ∀ x, 0 < weight x
+  invariant : ∀ x, weight (update x) = weight x
+
+namespace Model
+
+variable {X : Type*} (M : Model X)
+
+def shell (n : ℕ) := (M.ball n).filter (fun x => M.level x = n)
+
+def up (n : ℕ) := (M.shell n).filter (fun x => M.level (M.update x) = n+1)
+
+def down (n : ℕ) := (M.shell n).filter (fun x => M.level (M.update x) ≠ n+1)
+
+def mass (n : ℕ) := ∑ x ∈ M.shell n, M.weight x
+
+def outward (n : ℕ) := ∑ x ∈ M.up n, M.weight x
+
+def inward (n : ℕ) := ∑ x ∈ M.down n, M.weight x
+
+theorem member (x : X) (n : ℕ) : x ∈ M.shell n ↔ M.level x = n := by
+  simp [shell,M.mem]
+  omega
+
+theorem partition (n : ℕ) : M.outward n + M.inward n = M.mass n :=
+  Finset.sum_filter_add_sum_filter_not (M.shell n)
+    (fun x => M.level (M.update x) = n+1) M.weight
+
+/-- Invariant weights imply equal total traffic across each finite cut.
+No detailed balance or time reversal involution is assumed. -/
+theorem flux (n : ℕ) : M.outward n = M.inward (n+1) := by
+  let stay := (M.ball n).filter (fun x => M.level (M.update x) ≤ n)
+  have cut : (M.ball n).filter (fun x => ¬ M.level (M.update x) ≤ n) = M.up n := by
+    ext x
+    simp only [up,Finset.mem_filter,M.member,M.mem]
+    have := M.adjacent x
+    omega
+  have source : (∑ x ∈ stay, M.weight x) + M.outward n = ∑ x ∈ M.ball n, M.weight x := by
+    unfold outward
+    rw [← cut]
+    exact Finset.sum_filter_add_sum_filter_not _ _ _
+  have into (x : X) : x ∈ M.down (n+1) ↔ n < M.level x ∧ M.level (M.update x) ≤ n := by
+    simp only [down,Finset.mem_filter,M.member]
+    have := M.adjacent x
+    omega
+  classical
+  have dis : Disjoint stay (M.down (n+1)) := by
+    rw [Finset.disjoint_left]
+    intro x h g
+    exact (into x |>.mp g).1.not_ge ((M.mem n x).mp (Finset.mem_filter.mp h).1)
+  have image : ∑ x ∈ stay ∪ M.down (n+1), M.weight x = ∑ x ∈ M.ball n, M.weight x := by
+    refine Finset.sum_bij (fun x _ => M.update x) ?_ ?_ ?_ ?_
+    · intro x hx
+      simp only [Finset.mem_union,stay,Finset.mem_filter,M.mem,into] at hx
+      rw [M.mem]
+      omega
+    · exact fun _ _ _ _ e => M.update.injective e
+    · intro y hy
+      refine ⟨M.update.symm y,?_,M.update.apply_symm_apply y⟩
+      simp only [Finset.mem_union,stay,Finset.mem_filter,M.mem,into,M.update.apply_symm_apply]
+      rw [M.mem] at hy
+      omega
+    · exact fun x _ => (M.invariant x).symm
+  rw [Finset.sum_union dis] at image
+  exact add_left_cancel (source.trans image.symm)
+
+/-- Only a ratio of total shell weights is required. The same
+probability law need not hold separately at each microstate. -/
+def Bias (q : ℝ) : Prop := ∀ n, M.inward (n+1) = q * M.outward (n+1)
+
+theorem origin : M.outward 0 = M.mass 0 := by
+  have e : M.up 0 = M.shell 0 := by
+    ext x
+    simp only [up,Finset.mem_filter,M.member]
+    have := M.adjacent x
+    omega
+  rw [outward,e,mass]
+
+variable {q : ℝ}
+
+theorem growth (bias : M.Bias q) (n : ℕ) : q^n * M.outward n = M.mass 0 := by
+  induction n with
+  | zero => simpa using M.origin
+  | succ n ih =>
+    rw [pow_succ,mul_assoc,← bias,← M.flux,ih]
+
+theorem mass_formula (bias : M.Bias q) (n : ℕ) :
+    q^(n+1) * M.mass (n+1) = (1+q) * M.mass 0 := by
+  rw [← M.partition,bias,← M.growth bias (n+1)]
+  ring
+
+theorem divergence (bias : M.Bias q) (hq : 0 < q) (cold : q < 1)
+    (start : 0 < M.mass 0) : Tendsto M.outward atTop atTop := by
+  have e : M.outward = fun n : ℕ => (q⁻¹)^n * M.mass 0 := by
+    funext n
+    rw [inv_pow,← M.growth bias n,inv_mul_cancel_left₀ (by positivity)]
+  rw [e]
+  exact (tendsto_pow_atTop_atTop_of_one_lt (one_lt_inv₀ hq |>.mpr cold)).atTop_mul_const start
+
+theorem capacity {W : ℝ} (bound : ∀ x, M.weight x ≤ W) (n : ℕ) :
+    M.outward n ≤ (M.shell n).card * W := by
+  calc
+    _ ≤ M.mass n := by
+      rw [← M.partition]
+      exact le_add_of_nonneg_right (Finset.sum_nonneg fun x _ => (M.positive x).le)
+    _ ≤ ∑ _x ∈ M.shell n, W := Finset.sum_le_sum fun x _ => bound x
+    _ = _ := by simp
+
+theorem required_states (bias : M.Bias q) (hq : 0 < q) {W : ℝ}
+    (bound : ∀ x, M.weight x ≤ W) (n : ℕ) :
+    (q⁻¹)^n * M.mass 0 ≤ (M.shell n).card * W := by
+  rw [inv_pow,← M.growth bias n,inv_mul_cancel_left₀ (by positivity)]
+  exact M.capacity bound n
+
+theorem no_bounded_cells (bias : M.Bias q) (hq : 0 < q) (cold : q < 1)
+    (start : 0 < M.mass 0) {W : ℝ} (pos : 0 < W) (bound : ∀ x, M.weight x ≤ W)
+    (K : ℕ) : ¬ ∀ n, (M.shell n).card ≤ K := by
+  intro cap
+  obtain ⟨n,hn⟩ := ((M.divergence bias hq cold start).eventually
+    (eventually_gt_atTop (K * W))).exists
+  exact hn.not_ge ((M.capacity bound n).trans
+    (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (cap n)) pos.le))
+
+/-- The equilibrium weight need not factor into a cell and a potential.
+Even interaction energies can be included if bounded below. -/
+theorem gibbs_bound (H : X → ℝ) {β L : ℝ} (temp : 0 < β) (floor : ∀ x, L ≤ H x)
+    (law : ∀ x, M.weight x = Real.exp (-β * H x)) (x : X) :
+    M.weight x ≤ Real.exp (-β * L) := by
+  rw [law]
+  exact Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_left (floor x) (by linarith))
+
+variable {d : ℕ} (D : ArrayData 4 d) (i : Fin d)
+
+theorem thermal_capacity (bias : M.Bias (D.base i)) (H : X → ℝ)
+    {L : ℝ} (floor : ∀ x, L ≤ H x)
+    (law : ∀ x, M.weight x = Real.exp (-(D.temperature)⁻¹ * H x)) (n : ℕ) :
+    Real.exp (n * (D.ħ * D.ω i / D.temperature)) * M.mass 0 ≤
+      (M.shell n).card * Real.exp (-(D.temperature)⁻¹ * L) := by
+  have temp := Collective.temperature_pos D
+  have p := D.hp
+  have k := D.kp
+  have e : (D.base i)⁻¹ = Real.exp (D.ħ * D.ω i / D.temperature) := by
+    unfold ArrayData.base Unification.Unruh.rindlerBase ArrayData.temperature
+    rw [← Real.exp_neg]
+    congr 1
+    field_simp
+  rw [Real.exp_nat_mul,← e]
+  exact M.required_states bias (D.valid i).1
+    (M.gibbs_bound H (inv_pos.mpr temp) floor law) n
+
+/-- If all microscopic weights are equal, one step of multiplicity
+growth determines the oscillator frequency. -/
+theorem selected_frequency (bias : M.Bias (D.base i)) (flat : ∀ x, M.weight x = 1)
+    (start : 0 < M.mass 0) (n : ℕ) :
+    D.ω i = D.κ / (2 * Real.pi) *
+      Real.log ((M.up (n+1)).card / ((M.up n).card : ℝ)) := by
+  have hp := (D.valid i).1
+  have pos : 0 < M.outward n := pos_of_mul_pos_right
+    (by rw [M.growth bias n]; exact start) (by positivity)
+  have card (j : ℕ) : ((M.up j).card : ℝ) = M.outward j := by simp [outward,flat]
+  have e : M.outward (n+1) / M.outward n = (D.base i)⁻¹ := by
+    rw [div_eq_iff pos.ne',M.flux n,bias,inv_mul_cancel_left₀ hp.ne']
+  rw [card,card,e,Real.log_inv]
+  unfold ArrayData.base Unification.Unruh.rindlerBase
+  rw [Real.log_exp]
+  have := D.kp
+  field_simp
+
+end Model
+
+namespace Channels
+
+/-- At edge n there are B^n channels. Each channel has one state
+pointing out from n and one pointing in from n+1. -/
+abbrev State (B : ℕ) := Σ n : ℕ, Fin (B^n) × Bool
+
+variable (B : ℕ)
+
+def level (x : State B) := x.1 + (if x.2.2 then 1 else 0)
+
+def flip (x : State B) : State B := ⟨x.1,x.2.1,!x.2.2⟩
+
+theorem twice (x : State B) : flip B (flip B x) = x := by simp [flip]
+
+def network : Model (State B) where
+  level := level B
+  ball n := ((Finset.range (n+1)).sigma
+    (fun j => (Finset.univ : Finset (Fin (B^j) × Bool)))).filter (fun x => level B x ≤ n)
+  mem n x := by
+    rw [Finset.mem_filter,Finset.mem_sigma,Finset.mem_range]
+    exact ⟨fun h => h.2,fun h => ⟨⟨by unfold level at h; omega,Finset.mem_univ _⟩,h⟩⟩
+  update := ⟨flip B,flip B,twice B,twice B⟩
+  adjacent := by
+    rintro ⟨j,r,b⟩
+    cases b <;> simp [flip,level]
+  weight _ := 1
+  positive _ := one_pos
+  invariant _ := rfl
+
+theorem outward_count (n : ℕ) : (network B).outward n = (B:ℝ)^n := by
+  let f : Fin (B^n) → State B := fun i => ⟨n,i,false⟩
+  have inj : Function.Injective f := by
+    intro i j e
+    simpa [f] using e
+  have eq : (network B).up n = Finset.univ.image f := by
+    ext x
+    rw [Model.up,Finset.mem_filter,Model.member]
+    obtain ⟨j,r,b⟩ := x
+    rw [Finset.mem_image]
+    constructor
+    · intro h
+      cases b
+      · have e : j = n := h.1
+        subst j
+        exact ⟨r,Finset.mem_univ _,rfl⟩
+      · change j+1 = n ∧ j = n+1 at h
+        omega
+    · rintro ⟨i,_,e⟩
+      rw [← e]
+      exact ⟨rfl,rfl⟩
+  rw [Model.outward,eq]
+  simp [network,Finset.card_image_of_injective _ inj]
+
+theorem bias (pos : 0 < B) : (network B).Bias (B:ℝ)⁻¹ := by
+  intro n
+  rw [← Model.flux,outward_count,outward_count,pow_succ',inv_mul_cancel_left₀ (by positivity)]
+
+/-- Equilibrium shell bias alone gives no pathwise escape. -/
+theorem periodic (x : State B) :
+    (network B).update ((network B).update x) = x := twice B x
+
+theorem thermal_iff {d : ℕ} (D : ArrayData 4 d) (i : Fin d) (pos : 0 < B) :
+    (network B).Bias (D.base i) ↔
+      D.ω i = D.κ / (2 * Real.pi) * Real.log (B:ℝ) := by
+  constructor
+  · intro h
+    have e := h 0
+    rw [← Model.flux,outward_count,outward_count,pow_zero,pow_one] at e
+    have bp : (0:ℝ) < B := by positivity
+    have u : D.base i = (B:ℝ)⁻¹ := by
+      rw [← one_div,eq_div_iff bp.ne']
+      exact e.symm
+    have l := congrArg Real.log u
+    unfold ArrayData.base Unification.Unruh.rindlerBase at l
+    rw [Real.log_exp,Real.log_inv] at l
+    have k := D.kp
+    field_simp at l ⊢
+    linarith
+  · intro h
+    have k := D.kp
+    have e : D.base i = (B:ℝ)⁻¹ := by
+      unfold ArrayData.base Unification.Unruh.rindlerBase
+      rw [h,show -2 * Real.pi * (D.κ / (2 * Real.pi) * Real.log (B:ℝ)) / D.κ =
+        -Real.log (B:ℝ) by field_simp,Real.exp_neg,Real.exp_log (by positivity)]
+    rw [e]
+    exact bias B pos
+
+end Channels
+
+#print axioms Model.member
+#print axioms Model.partition
+#print axioms Model.flux
+#print axioms Model.origin
+#print axioms Model.growth
+#print axioms Model.mass_formula
+#print axioms Model.divergence
+#print axioms Model.capacity
+#print axioms Model.required_states
+#print axioms Model.no_bounded_cells
+#print axioms Model.gibbs_bound
+#print axioms Model.thermal_capacity
+#print axioms Model.selected_frequency
+#print axioms Channels.twice
+#print axioms Channels.outward_count
+#print axioms Channels.bias
+#print axioms Channels.periodic
+#print axioms Channels.thermal_iff
+
+end RadialBalance
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
