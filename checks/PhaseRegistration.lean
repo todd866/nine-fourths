@@ -128,6 +128,16 @@ n previous reports. Discarding that information and retaining
 only the endpoint costs one bit per update after the first under
 the uniform implementation contract.
 
+What survives in the wave alone? Start from a known endpoint
+and angle. Among n further reports, the final endpoint and
+angle depend only on how many changes occurred. At the
+aperiodic setting they determine this number exactly. To
+reconstruct the positions as well, the smallest extra record
+then has n choose floor(n/2) states. For eight reports, the
+70 ways to place four changes share a single final wave state.
+Even an arbitrarily long common continuation cannot always
+reveal whether the most recent report was a repeat.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -4678,6 +4688,210 @@ variable (a : ℝ) (bareFit : tagCompat (fun _ _ => ()) a)
   intro b hb d hd _
   have eq := ((fit m k c t b).mp hb).trans ((fit m k c t d).mp hd).symm
   cases b <;> cases d <;> first | rfl | exact False.elim (good c eq) | exact False.elim (good c eq.symm))
+end
+
+/-! ### How much of the report history survives in the wave?
+
+Fix the initial endpoint and store angle. A change runs a leg.
+A repeat takes no wave step. Consequently the endpoint and
+angle depend on the number of changes, even when the reports
+are arbitrarily interleaved. The schedule remains in the whole.
+-/
+
+private def arrivals (n : ℕ) (z : Reports) :=
+  (Finset.range n).filter fun i : ℕ => z.1 (-1+i) ≠ z.1 i
+
+private def projected (a : ℝ) (n : ℕ) (z : Reports) :=
+  atEndpoint ((reports a).T^[n] z)
+
+private def runsByCount (a : ℝ) : Prop :=
+  ∀ n z, projected a n z = (waveCycle a).T^[(arrivals n z).card] (atEndpoint z)
+
+section
+variable (a : ℝ) (step : ∀ z : Reports, atEndpoint ((reports a).T z) =
+  if z.1 (-1) = z.1 0 then atEndpoint z else (waveCycle a).T (atEndpoint z))
+
+#guard_msgs (drop info) in
+#check (show runsByCount a from by
+  intro n z
+  have shift (k : ℕ) : ((reports a).T^[k] z).1 = inflowWhole.T^[k] z.1 := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [Function.iterate_succ_apply',Function.iterate_succ_apply']
+      change inflowWhole.T ((reports a).T^[k] z).1 = _
+      rw [ih]
+  unfold projected arrivals
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',step,shift,inflow_iterate,inflow_iterate,zero_add,
+      Finset.range_add_one,Finset.filter_insert]
+    have fresh : n ∉ (Finset.range n).filter (fun i : ℕ => z.1 (-1+i) ≠ z.1 i) := by simp
+    by_cases h : z.1 (-1+n) = z.1 n
+    · rw [ite_eq_left h,ite_eq_right (not_not.mpr h),ih]
+    rw [ite_eq_right h,ite_eq_left h,Finset.card_insert_of_notMem fresh,Function.iterate_succ_apply',ih])
+end
+
+-- Conversely every choice of change positions is realised by
+-- some schedule. The position 0 compares the first report with
+-- the known initial endpoint, here false.
+private def sideAfter (s : Finset ℕ) : ℕ → Bool
+  | 0 => false
+  | k+1 => if k ∈ s then !sideAfter s k else sideAfter s k
+
+private def schedule (θ : Real.Angle) (s : Finset ℕ) : Reports :=
+  (fun i => sideAfter s (i+1).toNat,θ)
+
+#guard_msgs (drop info) in
+#check (show ∀ θ n s, s ⊆ Finset.range n →
+    atEndpoint (schedule θ s) = (false,θ) ∧ arrivals n (schedule θ s) = s from by
+  intro θ n s hs
+  refine ⟨rfl,?_⟩
+  ext i
+  rw [arrivals,Finset.mem_filter]
+  change i ∈ Finset.range n ∧ sideAfter s (-1+(i:ℤ)+1).toNat ≠
+    sideAfter s ((i:ℤ)+1).toNat ↔ i ∈ s
+  rw [show (-1+(i:ℤ)+1).toNat = i by omega,show ((i:ℤ)+1).toNat = i+1 by omega,sideAfter]
+  by_cases h : i ∈ s
+  · rw [ite_eq_left h]
+    exact ⟨fun _ => h,fun _ => ⟨hs h,by cases sideAfter s i <;> decide⟩⟩
+  simp [h])
+
+-- If no positive number of round trips returns the wave to
+-- its start, the projection identifies the exact number of legs.
+-- This uses perfect angle resolution and a fixed initial state.
+private def resolves (a : ℝ) (θ : Real.Angle) : Prop :=
+  Function.Injective fun k : ℕ => (waveCycle a).T^[k] (false,θ)
+
+section
+variable (a : ℝ) (never : ∀ θ : Real.Angle, ∀ n : ℕ, 0 < n →
+  (waveCycle a).toForwardWhole.T^[2*n] (false,θ) ≠ (false,θ))
+
+#guard_msgs (drop info) in
+#check (show ∀ θ, resolves a θ from by
+  intro θ
+  let T := (waveCycle a).T
+  let p := (false,θ)
+  have diff (i j : ℕ) (lt : i < j) : T^[i] p ≠ T^[j] p := by
+    intro eq
+    obtain ⟨d,rfl⟩ := Nat.exists_eq_add_of_le lt.le
+    rw [Function.iterate_add_apply] at eq
+    have once := (T.injective.iterate i) eq
+    apply never θ d (by omega)
+    change T^[2*d] p = p
+    rw [two_mul,Function.iterate_add_apply,← once,← once]
+  intro i j eq
+  exact le_antisymm (le_of_not_gt fun h => diff j i h eq.symm) (le_of_not_gt fun h => diff i j h eq))
+end
+
+-- Give a decoder the exact final endpoint and angle. Its
+-- additional record may depend on the whole change pattern
+-- within the n reports. It has no access to the source during
+-- decoding. This tests storage capacity at a fixed horizon,
+-- without requiring a single online update for all horizons.
+private def recoversArrivals (a : ℝ) (θ : Real.Angle) (n : ℕ) (R : Type) : Prop :=
+  ∃ write : Finset ℕ → R, ∀ z w : Reports,
+    atEndpoint z = (false,θ) → atEndpoint w = (false,θ) →
+    projected a n z = projected a n w →
+    write (arrivals n z) = write (arrivals n w) → arrivals n z = arrivals n w
+
+section
+variable (a : ℝ) (θ : Real.Angle) (run : runsByCount a)
+  (realise : ∀ θ n s, s ⊆ Finset.range n →
+    atEndpoint (schedule θ s) = (false,θ) ∧ arrivals n (schedule θ s) = s)
+
+-- For any turn setting, all schedules with k changes share one
+-- final state. The largest such family occurs at k = floor(n/2).
+#guard_msgs (drop info) in
+#check (show ∀ n {R : Type} [Fintype R], recoversArrivals a θ n R →
+    n.choose (n/2) ≤ Fintype.card R from by
+  rintro n R inst ⟨write,read⟩
+  let G := (Finset.range n).powersetCard (n/2)
+  have inj : Function.Injective (fun s : ↥G => write s.val) := by
+    rintro ⟨s,hs⟩ ⟨t,ht⟩ eq
+    obtain ⟨sub,cs⟩ := Finset.mem_powersetCard.mp hs
+    obtain ⟨sub',ct⟩ := Finset.mem_powersetCard.mp ht
+    obtain ⟨p,h⟩ := realise θ n s sub
+    obtain ⟨q,g⟩ := realise θ n t sub'
+    have same := read _ _ p q (by rw [run,run,p,q,h,g,cs,ct]) (by rw [h,g]; exact eq)
+    exact Subtype.ext (h.symm.trans (same.trans g))
+  simpa [G,Finset.card_powersetCard] using Fintype.card_le_of_injective _ inj)
+end
+
+section
+variable (a : ℝ) (θ : Real.Angle) (run : runsByCount a) (exactLegs : resolves a θ)
+
+-- At an aperiodic setting the wave tells the decoder which
+-- family to use. The same storage states can therefore be reused
+-- for different numbers of changes.
+#guard_msgs (drop info) in
+#check (show ∀ n {R : Type} [Fintype R], n.choose (n/2) ≤ Fintype.card R →
+    recoversArrivals a θ n R from by
+  intro n R inst enough
+  let G (k : ℕ) := (Finset.range n).powersetCard k
+  have fits (k : ℕ) : Nonempty (↥(G k) ↪ R) := by
+    apply Function.Embedding.nonempty_iff_card_le.mpr
+    simpa [G,Finset.card_powersetCard] using (Nat.choose_le_middle k n).trans enough
+  let enc (k : ℕ) := Classical.choice (fits k)
+  let write (s : Finset ℕ) := if h : s ⊆ Finset.range n then
+      enc s.card ⟨s,Finset.mem_powersetCard.mpr ⟨h,rfl⟩⟩
+    else enc 0 ⟨∅,by simp [G]⟩
+  have code (k : ℕ) (s : Finset ℕ) (h : s ⊆ Finset.range n) (c : s.card = k) :
+      write s = enc k ⟨s,Finset.mem_powersetCard.mpr ⟨h,c⟩⟩ := by
+    subst k
+    simp [write,h]
+  refine ⟨write,?_⟩
+  intro z w hz hw state same
+  rw [run,run,hz,hw] at state
+  have count : (arrivals n z).card = (arrivals n w).card := exactLegs state
+  have sub (x : Reports) : arrivals n x ⊆ Finset.range n := Finset.filter_subset _ _
+  rw [code _ _ (sub z) count,code _ _ (sub w) rfl] at same
+  exact congrArg Subtype.val ((enc _).injective same))
+end
+
+-- Even watching every subsequent endpoint and angle cannot
+-- recover whether the second report was a repeat. Start at
+-- false. The first two reports are true,true or false,true,
+-- then the same arbitrary continuation, including further legs.
+private def delayed (θ : Real.Angle) (u : ℤ → Bool) (first : Bool) : Reports :=
+  (fun i => if i < 0 then false else if i = 0 then first else if i = 1 then true else u i,θ)
+
+section
+variable (a : ℝ) (run : runsByCount a)
+
+#guard_msgs (drop info) in
+#check (show ∀ θ u,
+    let start := delayed θ u
+    (∀ b, atEndpoint (start b) = (false,θ) ∧ (start b).1 0 = b ∧ (start b).1 1 = true) ∧
+    (∀ i : ℤ, 2 ≤ i → ∀ b, (start b).1 i = u i) ∧
+    (∀ j, projected a (2+j) (start true) = projected a (2+j) (start false)) from by
+  intro θ u start
+  have init (b) : atEndpoint (start b) = (false,θ) := rfl
+  refine ⟨fun b => ⟨init b,rfl,rfl⟩,?_,?_⟩
+  · intro i hi b
+    simp [start,delayed,show ¬i < 0 by omega,show i ≠ 0 by omega,show i ≠ 1 by omega]
+  intro j
+  rw [run,run,init,init]
+  suffices count : (arrivals (2+j) (start true)).card = (arrivals (2+j) (start false)).card by
+    rw [count]
+  have next (n : ℕ) (b) : (arrivals (n+1) (start b)).card =
+      (arrivals n (start b)).card + if (start b).1 (-1+n) = (start b).1 n then 0 else 1 := by
+    unfold arrivals
+    rw [Finset.range_add_one,Finset.filter_insert]
+    have fresh : n ∉ (Finset.range n).filter (fun i : ℕ => (start b).1 (-1+i) ≠ (start b).1 i) :=
+      by simp
+    split_ifs <;> first | contradiction | simp [Finset.card_insert_of_notMem fresh]
+  induction j with
+  | zero =>
+    change (arrivals (1+1) (start true)).card = (arrivals (1+1) (start false)).card
+    rw [next,next,show (1:ℕ) = 0+1 by rfl,next,next]
+    simp [arrivals,start,delayed]
+  | succ j ih =>
+    rw [← Nat.add_assoc,next,next,ih]
+    have agree (i : ℤ) (hi : 0 < i) : (start true).1 i = (start false).1 i := by
+      simp [start,delayed,hi.ne']
+    rw [agree _ (by omega),agree _ (by omega)])
 end
 
 end
