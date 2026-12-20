@@ -892,6 +892,124 @@ theorem threshold_cleanup (ω : RootNineFourths.ExternalOmegaNineFourths) (U : M
 
 end Restoration
 
+section Inclusive
+
+/-- The state of the complete route includes the controlling register.
+The auxiliary cell and all history slots initially have definite values. -/
+def jointStart (m : ℕ) [NeZero m] : ProbDist (Fin (2 ^ m) × State m) :=
+  pushDist (fun x => (x,blank m)) ProbDist.uniform
+
+def jointEnd := pushDist (fun x => (x,routed e x m)) ProbDist.uniform
+
+theorem joint_entropy :
+    shannonEntropy (jointStart m) = shannonEntropy (jointEnd e) := by
+  have inj (f : Fin (2 ^ m) → State m) : Function.Injective (fun x => (x,f x)) :=
+    fun _ _ h => congrArg Prod.fst h
+  rw [jointStart,jointEnd,(shannonEntropy_push_eq_iff_injOn _ _).mpr (inj _).injOn,
+    (shannonEntropy_push_eq_iff_injOn _ _).mpr (inj _).injOn]
+
+theorem joint_route :
+    pushDist (fun z => (update e)^[m] (loadBit e z)) (jointStart m) = jointEnd e := by
+  rw [jointStart,pushDist_pushDist,jointEnd]
+  exact congrArg (fun f => pushDist f ProbDist.uniform) (funext (complete_route e))
+
+variable {C : Type} [Fintype C] [DecidableEq C] (read : Fin (2 ^ m) → C)
+
+theorem access :
+    pushDist (fun z => (read z.1,z.2)) (jointEnd e) = loadedLaw e read := by
+  rw [jointEnd,pushDist_pushDist]
+  rfl
+
+/-- Price the full reversible route and then change the accessible
+system to the retained reading and buffer. The change of access is
+assumed. Neither obtaining nor discarding access is a charged stage. -/
+def WholeThenRestore (bath : ThermalBath) (Q : ℝ) : Prop :=
+  ∃ proc : ThermodynamicProcess (Ω := Fin (2 ^ m) × State m) bath,
+    proc.initial = jointStart m ∧
+    proc.final = pushDist (fun z => (update e)^[m] (loadBit e z)) proc.initial ∧
+    (∃ clean : ThermodynamicProcess (Ω := C × State m) bath,
+      clean.initial = pushDist (fun z => (read z.1,z.2)) proc.final ∧
+      clean.final = restoredLaw read ∧ proc.heat + clean.heat ≤ Q)
+
+theorem whole_iff (bath : ThermalBath) (Q : ℝ) :
+    WholeThenRestore e read bath Q ↔ CanRestore e read bath Q := by
+  constructor
+  · rintro ⟨proc,h,k,clean,b,c,le⟩
+    rw [h,joint_route] at k
+    rw [k,access] at b
+    have low := heat_ge_of_second_law proc
+    rw [h,k,joint_entropy e,sub_self,mul_zero] at low
+    exact ⟨clean,b,c,by linarith⟩
+  · rintro ⟨clean,b,c,le⟩
+    have ok : bath.kT * (shannonEntropy (jointStart m) - shannonEntropy (jointEnd e)) ≤ 0 := by
+      rw [joint_entropy e,sub_self,mul_zero]
+    refine ⟨⟨jointStart m,jointEnd e,0,second_law_of_heat_ge_entropy_drop _ _ ok⟩,
+      rfl,(joint_route e).symm,clean,?_,c,?_⟩
+    · exact b.trans (access e read).symm
+    · exact (zero_add _).le.trans le
+
+
+theorem allocation (bath : ThermalBath) (Q : ℝ) :
+    WholeThenRestore e read bath Q ↔
+      (cycleRun bath m).totalHeat ≤ Q + bath.kT * shannonEntropy (pushDist read ProbDist.uniform) := by
+  have heat : (cycleRun bath m).totalHeat = bath.kT * (m * Real.log 2) := by
+    refine (RecordPrice.ofSteadyRegistrar_spec (cycleRegistrar bath m)).1.trans ?_
+    change (∑ _ : Fin (SteadyRegistrar.resets (SteadyRegistrar.cycle () m)),
+      bath.kT * Real.log 2) = _
+    simp [SteadyRegistrar.resets_cycle]
+    ring
+  rw [whole_iff,restore_iff,heat,mul_sub,sub_le_iff_le_add]
+
+theorem isolated_comparison (bath : ThermalBath) :
+    let cost := bath.kT * (m * Real.log 2)
+    WholeThenRestore e (fun _ => ()) bath cost ∧
+    ¬ CanRestore e (fun _ => ()) bath (cost - cost) := by
+  intro cost
+  rw [whole_iff,isolated,isolated,sub_self]
+  have pos : 0 < (m : ℝ) := Nat.cast_pos.mpr (NeZero.pos _)
+  exact ⟨le_rfl,(mul_pos bath.kT_pos (mul_pos pos (Real.log_pos one_lt_two))).not_ge⟩
+
+end Inclusive
+
+/-- The receiving slot starts blank and ends with exactly the bit the
+cell gave up. This is a samplewise statement before the next write. -/
+theorem slot_transfer (x : Fin (2 ^ m)) (i : Fin m) :
+    let s := routed e x i.val
+    (s.2.1,s.2.2 i) = (e x i,false) ∧
+    ((store s).2.1,(store s).2.2 i) = (false,e x i) := by
+  intro s
+  have before : s.1 = i := by
+    unfold s routed
+    rw [trace_run _ _ i.isLt.le]
+    simp
+  have bit : s.2.1 = e x i := (sample e x i).1
+  have cleared : (store s).2.1 = false := (sample e x i).2.1
+  change s.2.2 s.1 = false at cleared
+  rw [before] at cleared
+  simp [store,before,bit,cleared]
+
+theorem horizon_allocation (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ)
+    (bits : Fin (2 ^ leastChannels 3 mK) ≃ (Fin (leastChannels 3 mK) → Bool))
+    {C : Type} [Fintype C] [DecidableEq C] (seen : Fin (2 ^ leastChannels 3 mK) → C)
+    (Q : ℝ) :
+    let P := atMinimum ω U
+    WholeThenRestore bits seen P.horMeasurer.bath Q ↔
+      P.horMeasurer.deltaQ P.horNull ≤
+        Q + P.horMeasurer.bath.kT * shannonEntropy (pushDist seen ProbDist.uniform) := by
+  intro P
+  have paid : (cycleRun P.horMeasurer.bath (leastChannels 3 mK)).totalHeat =
+      P.horMeasurer.deltaQ P.horNull := exact_cost
+  rw [allocation,paid]
+
+#print axioms joint_entropy
+#print axioms joint_route
+#print axioms access
+#print axioms whole_iff
+#print axioms allocation
+#print axioms isolated_comparison
+#print axioms slot_transfer
+#print axioms horizon_allocation
+
 end Route
 
 end SpineCutBudget.SharedHorizon.Density.Single
