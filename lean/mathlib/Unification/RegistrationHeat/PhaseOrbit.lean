@@ -13311,6 +13311,182 @@ theorem average_iff :
 #print axioms average_iff
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock
+
+open Control Filter Topology
+open scoped ComplexOrder
+
+variable {n : ℕ}
+
+local instance archiveEq (m : ℕ) : DecidableEq (Archive m) := inferInstance
+
+def readTag (x : Archive n) := verdict (tagWord n x.1) x.2
+
+def switch (z : Archive n × Cell) :=
+  (z.1,Equiv.swap none (readTag z.1) z.2)
+
+theorem twice_switch (n : ℕ) : Function.Involutive (switch (n := n)) := by
+  intro z
+  simp [switch]
+
+def S (n : ℕ) : Op (Archive n × Cell) :=
+  Matrix.of fun i j => if switch i = j then 1 else 0
+
+theorem square (n : ℕ) : S n * S n = 1 := by
+  ext i j
+  rw [Matrix.mul_apply,Finset.sum_eq_single (switch i)]
+  · simp [S,twice_switch n i,Matrix.one_apply]
+  · intro j _ h
+    simp [S,Ne.symm h]
+  · simp
+
+theorem herm (n : ℕ) : (1 - S n).IsHermitian := by
+  apply Matrix.isHermitian_one.sub
+  ext i j
+  have e : switch j = i ↔ switch i = j := by
+    constructor <;> intro h <;> rw [← h,twice_switch n]
+  simp [S,Matrix.conjTranspose_apply,e]
+
+def rotate (n : ℕ) (t : ℝ) := unitaryExp (herm n) t
+
+theorem split_rotate (n : ℕ) (t : ℝ) :
+    rotate n t = Pointer.stay t • (1 : Op (Archive n × Cell)) + Pointer.move t • S n := by
+  have form : 1 - S n = ((1 : ℝ) : ℂ) • (1 : Op (Archive n × Cell)) +
+      ((-1 : ℝ) : ℂ) • S n := by simp [sub_eq_add_neg]
+  rw [rotate,involution_flow (square n) (herm n) form]
+  norm_num [Pointer.stay,Pointer.move,phaseAt]
+
+/-- Transition from a blank pointer to the conclusive label. -/
+def transition (n : ℕ) (t : ℝ) (b : Bool) : Op (Archive n) :=
+  Matrix.of fun x y => rotate n t (x,some b) (y,none)
+
+theorem amplitude (n : ℕ) (t : ℝ) (b : Bool) :
+    transition n t b = Pointer.move t • tagEffect n b := by
+  ext x y
+  have e : Equiv.swap none (readTag x) (some b) = none ↔ readTag x = some b := by
+    constructor
+    · intro h
+      simpa [eq_comm] using congrArg (Equiv.swap none (readTag x)) h
+    · intro h
+      simp [h]
+  simp only [transition,Matrix.of_apply,split_rotate,Matrix.add_apply,Matrix.smul_apply,
+    Matrix.one_apply,S,switch,Prod.mk.injEq,e,tagEffect,blockProj_apply,smul_eq_mul]
+  unfold readTag
+  split_ifs <;> simp
+  all_goals grind only
+
+def effect (n : ℕ) (t : ℝ) (b : Bool) := (transition n t b)ᴴ * transition n t b
+
+def weight (t : ℝ) := Pointer.written t (false,true)
+
+theorem interval (t : ℝ) : 0 ≤ weight t ∧ weight t ≤ 1 := by
+  rw [weight,Pointer.success]
+  constructor
+  · rw [← Pointer.weights]
+    exact Complex.normSq_nonneg _
+  · exact sub_le_self _ (Complex.normSq_nonneg _)
+
+theorem effect_eq (n : ℕ) (t : ℝ) (b : Bool) :
+    effect n t b = (weight t : ℂ) • tagEffect n b := by
+  rw [effect,amplitude,Matrix.conjTranspose_smul,Matrix.smul_mul,Matrix.mul_smul,smul_smul,
+    tagEffect,blockProj_conjTranspose,blockProj_mul_same,mul_comm (star _),Complex.star_def,
+    Complex.mul_conj,Pointer.weights,weight,Pointer.success]
+
+theorem chance_eq (n : ℕ) (t : ℝ) (b : Bool) :
+    chance (effect n t b) b = weight t * (1-(2/3:ℝ)^n) := by
+  rw [effect_eq,← tag_optimal n b,chance,chance,Finset.mul_sum]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  simp [Matrix.smul_apply,Complex.mul_re]
+  ring
+
+#print axioms twice_switch
+#print axioms square
+#print axioms herm
+#print axioms split_rotate
+#print axioms amplitude
+#print axioms interval
+#print axioms effect_eq
+#print axioms chance_eq
+
+
+theorem unused {M : Op (Archive n)} (h : (1-M).PosSemidef) (t : ℝ) :
+    (1 - (weight t : ℂ) • M).PosSemidef := by
+  have e : 1 - (weight t : ℂ) • M =
+      (((1-weight t : ℝ) : ℂ) • (1 : Op (Archive n))) + (weight t : ℂ) • (1-M) := by
+    rw [Complex.ofReal_sub,Complex.ofReal_one,sub_smul,one_smul,smul_sub]
+    abel
+  rw [e]
+  exact (Matrix.PosSemidef.one.smul (Complex.zero_le_real.mpr (sub_nonneg.mpr (interval t).2))).add
+    (h.smul (Complex.zero_le_real.mpr (interval t).1))
+
+theorem valid (n : ℕ) (t : ℝ) : admissible (effect n t) := by
+  constructor
+  · intro b
+    rw [effect_eq]
+    have h := tag_sound n b
+    refine ⟨h.positive.smul (Complex.zero_le_real.mpr (interval t).1),unused h.bounded t,?_⟩
+    intro x
+    rw [Matrix.smul_apply,h.correct,smul_zero]
+  · simp only [effect_eq,← Finset.smul_sum]
+    exact unused (tag_complete n) t
+
+variable (times : ℕ → ℝ)
+
+def series (n : ℕ) (i : ℕ) := effect n (times i)
+
+def Registers (n : ℕ) :=
+  ∀ m (ρ : DensityMatrix Pair) (i j : Pair),
+    Tendsto (fun k => (∑ b, collected (series times n) m k ρ.mat b) i j) atTop
+      (𝓝 (average phase 2 ρ.mat i j))
+
+theorem criterion (hn : 0 < n) :
+    Registers times n ↔ ¬ Summable (fun i => weight (times i)) := by
+  rw [Registers,average_iff (series times n) (fun i => valid n (times i))]
+  have pos : 0 < 1-(2/3:ℝ)^n := sub_pos.mpr
+    (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')
+  have e (b : Bool) : efficiency (series times n) b =
+      fun i => weight (times i) * (1-(2/3:ℝ)^n) := funext fun i => chance_eq n (times i) b
+  simp only [e]
+  constructor
+  · intro h s
+    exact h false (s.mul_right _)
+  · intro h b s
+    apply h
+    simpa only [mul_div_cancel_right₀ _ pos.ne'] using s.div_const (1-(2/3:ℝ)^n)
+
+theorem signal_geometry (hn : 0 < n) {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1) :
+    Registers times n ↔
+      ∀ f, Pointer.Matches times f k →
+        (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  rw [criterion times hn,Pointer.criterion times (false,true) hk rayUnit]
+  rfl
+
+#print axioms unused
+#print axioms valid
+#print axioms criterion
+#print axioms signal_geometry
+
+
+theorem blind (t : ℝ) : weight t = 0 ↔ phaseAt 2 t = 1 := by
+  rw [weight,Pointer.success,← Pointer.weights,Complex.normSq_eq_zero,Pointer.move,
+    div_eq_zero_iff,sub_eq_zero]
+  norm_num [eq_comm]
+
+theorem fixed_duration (hn : 0 < n) (t : ℝ) :
+    Registers (fun _ => t) n ↔ phaseAt 2 t ≠ 1 := by
+  rw [criterion _ hn,ne_eq,← blind]
+  constructor
+  · intro h e
+    exact h (by simp [e])
+  · intro ne s
+    exact ne (tendsto_nhds_unique tendsto_const_nhds s.tendsto_atTop_zero)
+
+#print axioms blind
+#print axioms fixed_duration
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock
 end PhaseFlow
 
 end Exchange
