@@ -15439,6 +15439,226 @@ theorem bit_entropy (hn : 0 < n) (ρ : DensityMatrix Pair) :
 #print axioms ignored
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Parity
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Parity.Price
+
+open Filter Topology CellGate
+
+variable (n : ℕ)
+
+def even (j : ℕ) := (1 + Silence.fraction (Slow.times n) n j)/2
+
+def bit (j : ℕ) : ProbDist Bool where
+  prob b := if b then 1 - even n j else even n j
+  nonneg b := by
+    obtain ⟨p,h⟩ := Silence.Decode.fraction_bounds (Slow.times n) n j
+    cases b <;> simp only [even,Bool.false_eq_true,ite_true,ite_false] <;> linarith
+  sum_eq_one := by simp
+
+theorem bit_entropy_eq (j : ℕ) : shannonEntropy (bit n j) = binary (even n j) := by
+  simp [shannonEntropy,bit,binary,add_comm]
+
+theorem bit_limit (hn : 0 < n) :
+    Tendsto (fun j => shannonEntropy (bit n j)) atTop (𝓝 (Real.log 2)) := by
+  have e := bit_entropy n hn (seed false)
+  simp only [parity_law] at e
+  simp only [bit_entropy_eq,even]
+  exact e
+
+theorem bit_bound (j : ℕ) : shannonEntropy (bit n j) ≤ Real.log 2 := by
+  simpa using shannonEntropy_le_log_card (bit n j)
+
+/-- Parity only affects the sign across sectors. -/
+theorem inside (M : Op Pair) (j : ℕ) (b : Bool) (x y : Pair) (h : x.1 = y.1) :
+    runBit n M j b x y =
+      (live (Slow.times n) n j : ℂ) * ((bit n j).prob b : ℂ) * M x y := by
+  have a := congrFun (congrFun (corrected n M j) x) y
+  have d := congrFun (congrFun (difference n M j) x) y
+  simp only [Matrix.add_apply,Matrix.sub_apply,Z_entry,h,ite_true,
+    Matrix.smul_apply,smul_eq_mul] at a d
+  have l := Complex.ofReal_ne_zero.mpr (Feedback.positive n (Slow.times n) j).ne'
+  cases b <;> simp only [bit,even,Silence.fraction,Bool.false_eq_true,ite_true,ite_false,
+    Complex.ofReal_sub,Complex.ofReal_one,Complex.ofReal_div,Complex.ofReal_add,
+    Complex.ofReal_ofNat]
+  · have e := congrArg₂ (· + ·) a d
+    linear_combination (norm := (field_simp; ring)) e / 2
+  · have e := congrArg₂ (· - ·) a d
+    linear_combination (norm := (field_simp; ring)) e / 2
+
+theorem timeout (ρ : DensityMatrix Pair) (j : ℕ) (b : Bool) :
+    (runBit n ρ.mat j b).trace.re = live (Slow.times n) n j * (bit n j).prob b := by
+  have tr : ∑ i, ρ.mat i i = 1 := ρ.trace_eq_one
+  simp only [Matrix.trace,Matrix.diag_apply,inside n ρ.mat j b _ _ rfl,
+    ← Finset.mul_sum,tr,mul_one,← Complex.ofReal_mul,Complex.ofReal_re]
+
+theorem tagged_hit (M : Op Pair) (j : ℕ) (b c : Bool) :
+    takeBlock n (label n j) c (runBit n M j b) =
+      ((bit n j).prob b : ℂ) • firstHit (series (Slow.times n) n) 0 j M c := by
+  rw [firstHit,hitMap,pending_sector,Stop.symmetric,Nat.add_zero,series,forward_pulse]
+  change hitMap (effect n (pulse (label n j).val)) c _ = _
+  rw [hitMap]
+  ext x y
+  simp only [Matrix.smul_apply,smul_eq_mul,clip_entry,label,start]
+  split
+  · next h =>
+    rw [inside n M j b x y (h.1.trans h.2.symm)]
+    ring
+  · simp
+
+variable (p : ProbDist Bool) (k : ℕ)
+
+/-- Save the parity on a timeout. The flag controls whether a success also logs it. -/
+def side (save : Bool) : Option (Fin k × Bool) → ProbDist Bool
+  | none => bit n k
+  | some (j,_) => if save then bit n j else ProbDist.pointMass false
+
+def logWith (save : Bool) : ProbDist (Option (Fin k × Bool) × Bool) where
+  prob x := (logLaw (Slow.times n) n p k).prob x.1 * (side n k save x.1).prob x.2
+  nonneg x := mul_nonneg (ProbDist.nonneg _ _) (ProbDist.nonneg _ _)
+  sum_eq_one := by
+    rw [Fintype.sum_prod_type]
+    simp only [← Finset.mul_sum,ProbDist.sum_eq_one,mul_one]
+
+theorem recorded_hit (ρ : DensityMatrix Pair) (j : Fin k) (c b : Bool) :
+    (logWith n (blockDist Prod.fst ρ) k true).prob (some (j,c),b) =
+      (takeBlock n (label n j) c (runBit n ρ.mat j b)).trace.re := by
+  rw [tagged_hit,Matrix.trace_smul,smul_eq_mul,Complex.mul_re,
+    Complex.ofReal_re,Complex.ofReal_im,zero_mul,sub_zero,mul_comm,← hit_probability]
+  rfl
+
+def hitCost (j : ℕ) := mass (Slow.times n) n j * shannonEntropy (bit n j)
+def extra (save : Bool) :=
+  live (Slow.times n) n k * shannonEntropy (bit n k) +
+    if save then ∑ j ∈ Finset.range k, hitCost n j else 0
+
+theorem chain (save : Bool) :
+    shannonEntropy (logWith n p k save) = budget (Slow.times n) n p k +
+      ∑ x, (logLaw (Slow.times n) n p k).prob x * shannonEntropy (side n k save x) := by
+  rw [shannonEntropy,Fintype.sum_prod_type]
+  simp only [logWith,Real.negMulLog_mul,Finset.sum_add_distrib,← Finset.sum_mul,
+    ← Finset.mul_sum,ProbDist.sum_eq_one,one_mul]
+  rfl
+
+theorem entropy (save : Bool) :
+    shannonEntropy (logWith n p k save) = budget (Slow.times n) n p k + extra n k save := by
+  rw [chain,Fintype.sum_option,Fintype.sum_prod_type]
+  cases save
+  · simp [side,shannonEntropy_pointMass,extra,logLaw]
+  · have row (j : Fin k) :
+        ∑ c, (logLaw (Slow.times n) n p k).prob (some (j,c)) *
+          shannonEntropy (side n k true (some (j,c))) = hitCost n j := by
+      simp only [side,ite_true,logLaw,← Finset.sum_mul,← Finset.mul_sum,p.sum_eq_one,mul_one]
+      rfl
+    simp only [row,Fin.sum_univ_eq_sum_range (hitCost n) k]
+    rfl
+
+def reset (B : ThermalBath) (save : Bool) :=
+  tightProcess B (logWith n p k save) (ProbDist.pointMass (none,false))
+
+theorem heat_gap (B : ThermalBath) (save : Bool) :
+    ((reset n p k B save).heat - (resetLog (Slow.times n) n B p k).heat) / B.kT =
+      extra n k save := by
+  rw [sub_div,reset_price]
+  simp [reset,tightProcess,shannonEntropy_pointMass,entropy,mul_div_cancel_left₀ _ B.kT_pos.ne']
+
+theorem cap (save : Bool) : extra n k save ≤ Real.log 2 := by
+  let p : ProbDist Bool := ProbDist.pointMass false
+  have e := chain n p k save
+  rw [entropy,add_right_inj] at e
+  rw [e]
+  let q := logLaw (Slow.times n) n p k
+  calc
+    _ ≤ ∑ x, q.prob x * Real.log 2 := Finset.sum_le_sum fun x _ =>
+      mul_le_mul_of_nonneg_left (by simpa using shannonEntropy_le_log_card (side n k save x))
+        (q.nonneg x)
+    _ = _ := by rw [← Finset.sum_mul,q.sum_eq_one,one_mul]
+
+theorem hitCost_nn (j : ℕ) : 0 ≤ hitCost n j :=
+  mul_nonneg (mul_nonneg (alive _ n j).1 (limits _ n j).1) (shannonEntropy_nonneg _)
+
+theorem summable_cost : Summable (hitCost n) :=
+  Summable.of_nonneg_of_le (hitCost_nn n)
+    (fun j => mul_le_mul_of_nonneg_left (bit_bound n j)
+      (mul_nonneg (alive _ n j).1 (limits _ n j).1))
+    ((mass_summable (Slow.times n) n).mul_right (Real.log 2))
+
+theorem timeout_limit (hn : 0 < n) :
+    Tendsto (fun j => extra n j false) atTop (𝓝 0) := by
+  simpa [extra] using (Slow.eventual_hit n hn).mul (bit_limit n hn)
+
+theorem retained_limit (hn : 0 < n) :
+    Tendsto (fun j => extra n j true) atTop (𝓝 (∑' j, hitCost n j)) := by
+  simpa [extra] using (timeout_limit n hn).add (summable_cost n).hasSum.tendsto_sum_nat
+
+theorem positive_mass (hn : 0 < n) (j : ℕ) :
+    0 < mass (Slow.times n) n j ∧ 0 < Slow.forecast n j := by
+  refine ⟨?_,Slow.forecast_pos n j⟩
+  rw [mass,hazard,(Slow.scheduled n j).2]
+  exact mul_pos (Feedback.positive _ _ _) (mul_pos (Real.exp_pos _)
+    (sub_pos.mpr (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')))
+
+theorem total_mass (hn : 0 < n) : HasSum (mass (Slow.times n) n) 1 := by
+  have e := (mass_summable (Slow.times n) n).hasSum
+  have lim := (tendsto_const_nhds (x := (1:ℝ))).sub (Slow.eventual_hit n hn)
+  have ht := e.tendsto_sum_nat
+  simp only [mass_sum] at ht
+  rw [sub_zero] at lim
+  rwa [tendsto_nhds_unique ht lim] at e
+
+theorem strict_average (w H : ℕ → ℝ) (hw : HasSum w 1) (aux : ℕ → Prop)
+    (support : ∀ i, 0 < w i ∧ aux i)
+    (bounds : ∀ i, 0 ≤ H i ∧ H i ≤ Real.log 2) (zero : H 0 = 0)
+    (lim : Tendsto H atTop (𝓝 (Real.log 2))) (sm : Summable (fun i => w i * H i)) :
+    0 < (∑' i, w i * H i) ∧ (∑' i, w i * H i) < Real.log 2 := by
+  have pos : ∀ i, 0 < w i := fun i => (support i).1
+  have lp : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  constructor
+  · obtain ⟨j,hj⟩ := (lim.eventually (lt_mem_nhds lp)).exists
+    exact (mul_pos (pos j) hj).trans_le
+      (sm.le_tsum j (fun i _ => mul_nonneg (pos i).le (bounds i).1))
+  · have sum : HasSum (fun i => w i * Real.log 2) (Real.log 2) := by
+      simpa using hw.mul_right (Real.log 2)
+    have lt : w 0 * H 0 < w 0 * Real.log 2 := by
+      rw [zero,mul_zero]
+      exact mul_pos (pos 0) lp
+    exact hasSum_lt (fun i => mul_le_mul_of_nonneg_left (bounds i).2 (pos i).le)
+      lt sm.hasSum sum
+
+theorem initial_bit : shannonEntropy (bit n 0) = 0 := by
+  rw [bit_entropy_eq]
+  have e : even n 0 = 1 := by
+    norm_num [even,Silence.fraction,live,remaining]
+  simp [e,binary]
+
+theorem retained_strict (hn : 0 < n) :
+    0 < (∑' j, hitCost n j) ∧ (∑' j, hitCost n j) < Real.log 2 :=
+  strict_average (mass (Slow.times n) n) (fun j => shannonEntropy (bit n j))
+    (total_mass n hn) (fun j => 0 < Slow.forecast n j) (positive_mass n hn)
+    (fun j => ⟨shannonEntropy_nonneg _,bit_bound n j⟩) (initial_bit n)
+    (bit_limit n hn) (summable_cost n)
+
+#print axioms positive_mass
+#print axioms strict_average
+#print axioms initial_bit
+#print axioms total_mass
+#print axioms retained_strict
+#print axioms chain
+#print axioms entropy
+#print axioms heat_gap
+#print axioms cap
+#print axioms hitCost_nn
+#print axioms summable_cost
+#print axioms timeout_limit
+#print axioms retained_limit
+#print axioms bit_entropy_eq
+#print axioms bit_limit
+#print axioms bit_bound
+#print axioms inside
+#print axioms timeout
+#print axioms tagged_hit
+#print axioms recorded_hit
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Parity.Price
 end PhaseFlow
 
 end Exchange
