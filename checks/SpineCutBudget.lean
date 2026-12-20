@@ -2396,6 +2396,54 @@ private theorem thermal_spine (P : SpinePremises)
     exact (measured_spine μ R P ha hb read b hR unit).2
       ⟨W, thermal_invariant ν R W _ m pres law, eq⟩
 
+-- Partition the outputs by the branch used. Global bijectivity ensures
+-- that the preimages of distinct output pieces never overlap.
+private theorem branch_volume {X I : Type} [MeasurableSpace X] [Countable I]
+    (μ : Measure X) (W : Equiv.Perm X) (step : I → Equiv.Perm X) (pick : X → I)
+    (visible : ∀ i, MeasurableSet {y | pick (W.symm y) = i})
+    (run : ∀ x, W x = step (pick x) x)
+    (keep : ∀ i, MeasurePreserving (step i) μ μ) :
+    MeasurePreserving W μ μ := by
+  let piece (s : Set X) (i : I) := s ∩ {y | pick (W.symm y) = i}
+  have split (s : Set X) : (⋃ i, piece s i) = s := by
+    ext y
+    exact ⟨fun h => (Set.mem_iUnion.mp h).choose_spec.1,
+      fun h => Set.mem_iUnion.mpr ⟨_, h, rfl⟩⟩
+  have disj (s : Set X) : Pairwise (Function.onFun Disjoint (piece s)) := by
+    intro i j ne
+    exact Set.disjoint_left.mpr fun _ hi hj => ne (hi.2.symm.trans hj.2)
+  have pre (s : Set X) (i : I) :
+      W ⁻¹' piece s i = (step i) ⁻¹' piece s i := by
+    have same (y : X) (hy : y ∈ piece s i) : W.symm y = (step i).symm y := by
+      have h := run (W.symm y)
+      rw [W.apply_symm_apply, show pick (W.symm y) = i from hy.2] at h
+      exact (step i).eq_symm_apply.mpr h.symm
+    ext x
+    constructor
+    · intro h
+      have eq := congrArg (step i) (same (W x) h)
+      simp only [Equiv.symm_apply_apply, Equiv.apply_symm_apply] at eq
+      exact Set.mem_preimage.mpr (eq.symm ▸ (show W x ∈ piece s i from h))
+    · intro h
+      have eq := congrArg W (same (step i x) h)
+      simp only [Equiv.symm_apply_apply, Equiv.apply_symm_apply] at eq
+      exact Set.mem_preimage.mpr (eq ▸ (show step i x ∈ piece s i from h))
+  have m : Measurable W := by
+    intro s hs
+    rw [← split s, Set.preimage_iUnion]
+    exact MeasurableSet.iUnion fun i => by
+      rw [pre]
+      exact (keep i).measurable (hs.inter (visible i))
+  refine ⟨m, ?_⟩
+  ext s hs
+  have hm (i : I) : MeasurableSet (piece s i) := hs.inter (visible i)
+  have dp : Pairwise (Function.onFun Disjoint (fun i => W ⁻¹' piece s i)) :=
+    fun _ _ h => (disj s h).preimage W
+  rw [Measure.map_apply m hs, ← split s, Set.preimage_iUnion,
+    measure_iUnion dp (fun i => m (hm i)), measure_iUnion (disj s) hm]
+  exact tsum_congr fun i => by
+    rw [pre, (keep i).measure_preimage (hm i).nullMeasurableSet]
+
 variable [AddGroup Y] [MeasurableAdd₂ Y] [ν.IsAddLeftInvariant]
 
 -- Each instruction acts on one register using the other as control.
@@ -2408,6 +2456,11 @@ private inductive PhaseProgram (L : Y → ℝ) : Equiv.Perm (B × Y) → Prop
         ((Equiv.prodShear (Equiv.refl Y) σ).trans (Equiv.prodComm Y B)))
   | seq {u v} (first : PhaseProgram L u) (next : PhaseProgram L v) :
       PhaseProgram L (u.trans v)
+  | branch {W : Equiv.Perm (B × Y)} (step : ℕ → Equiv.Perm (B × Y))
+      (pick : B × Y → ℕ)
+      (visible : ∀ i, MeasurableSet {y | pick (W.symm y) = i})
+      (run : ∀ x, W x = step (pick x) x)
+      (programs : ∀ i, PhaseProgram L (step i)) : PhaseProgram L W
 
 private theorem phase_laws {L : Y → ℝ} {W : Equiv.Perm (B × Y)}
     (prog : PhaseProgram L W) :
@@ -2427,6 +2480,31 @@ private theorem phase_laws {L : Y → ℝ} {W : Equiv.Perm (B × Y)}
       fun _ => rfl⟩
   | seq _ _ h k =>
     exact ⟨k.1.comp h.1, fun x => (k.2 _).trans (h.2 x)⟩
+  | branch step pick visible run _ ih =>
+    refine ⟨branch_volume _ _ step pick visible run (fun i => (ih i).1), ?_⟩
+    intro x
+    rw [run x]
+    exact (ih (pick x)).2 x
+
+-- There need be no common bound on the number of steps. A variable
+-- stopping rule must still give a permutation, with measurable output
+-- classes for each depth. The depth need not be a retained reading.
+omit [MeasurableAdd₂ Y] [MeasurableSingletonClass B] [Fintype B] in
+private theorem phase_depth {L : Y → ℝ} {u W : Equiv.Perm (B × Y)}
+    (prog : PhaseProgram L u) (depth : B × Y → ℕ)
+    (visible : ∀ n, MeasurableSet {y | depth (W.symm y) = n})
+    (run : ∀ x, W x = (u^[depth x]) x) : PhaseProgram L W := by
+  apply PhaseProgram.branch (fun n => u ^ n) depth visible
+  · intro x
+    rw [Equiv.Perm.coe_pow, run x]
+  · intro n
+    induction n with
+    | zero =>
+      rw [pow_zero]
+      exact PhaseProgram.update (fun _ => Equiv.refl B) measurable_snd
+    | succ n ih =>
+      rw [pow_succ]
+      exact PhaseProgram.seq prog ih
 
 -- If the phase is fixed pointwise, reversibility on the finite record
 -- gives a permutation at each phase. This includes the optimal swap.
@@ -2473,6 +2551,37 @@ private theorem phase_spine (P : SpinePremises)
   · rintro r ⟨W, prog, eq⟩
     exact (thermal_spine ν R P ha hb read b hR m pos fin).2
       ⟨W, fun c => (phase_laws ν (prog c)).1, fun c => (phase_laws ν (prog c)).2, eq⟩
+
+-- Stop on the first blank bit. Each tick is reversible, but forgetting
+-- whether zero or one tick fired merges the two inputs at every phase.
+private theorem stop_collision :
+    let tick := Equiv.prodCongr (Equiv.swap false true) (Equiv.refl ℝ)
+    let depth := fun x : Bool × ℝ => if x.1 then 1 else 0
+    PhaseProgram (fun _ => 0) tick ∧
+      (∀ x, (tick^[depth x]) x = (false, x.2)) ∧
+      ¬ ∃ W : Equiv.Perm (Bool × ℝ), ∀ x, W x = (tick^[depth x]) x := by
+  intro tick depth
+  have stop (x : Bool × ℝ) : (tick^[depth x]) x = (false, x.2) := by
+    rcases x with ⟨_ | _, y⟩ <;> simp [depth, tick]
+  refine ⟨PhaseProgram.update (fun _ => Equiv.swap false true)
+    ((measurable_of_countable _).comp measurable_snd), stop, ?_⟩
+  rintro ⟨W, run⟩
+  have eq : W (true,0) = W (false,0) := by rw [run, run, stop, stop]
+  have h : true = false := congrArg Prod.fst (W.injective eq)
+  cases h
+
+-- A fresh counter makes any stopping rule reversible on the enlarged
+-- state. The original state is recovered by undoing exactly that many
+-- steps. There is no assumption that the counter is free to reuse.
+private theorem keep_depth {X : Type} (u : Equiv.Perm X) (depth : X → ℕ) :
+    ∃ W : Equiv.Perm (X × ℕ), ∀ x,
+      W (x,0) = ((u^[depth x]) x, depth x) := by
+  let save := Equiv.prodShear (Equiv.refl X) fun x => Equiv.swap 0 (depth x)
+  let run := Equiv.prodShear (Equiv.refl ℕ) fun n => u ^ n
+  refine ⟨save.trans ((Equiv.prodComm _ _).trans (run.trans (Equiv.prodComm _ _))), ?_⟩
+  intro x
+  change ((u ^ (Equiv.swap 0 (depth x) 0)) x, Equiv.swap 0 (depth x) 0) = _
+  rw [Equiv.swap_apply_left, Equiv.Perm.coe_pow]
 
 end MeasuredBath
 
@@ -2562,6 +2671,10 @@ end Reuse
 #print axioms phase_laws
 #print axioms phase_fixed
 #print axioms phase_spine
+#print axioms branch_volume
+#print axioms phase_depth
+#print axioms stop_collision
+#print axioms keep_depth
 
 end
 end SpineCutBudget
