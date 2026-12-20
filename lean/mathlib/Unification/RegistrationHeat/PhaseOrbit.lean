@@ -12750,6 +12750,188 @@ theorem same_area_iff (B : ThermalBath) (ρ : DensityMatrix Pair) (g : ∀ m, Wo
 #print axioms same_area_iff
 
 end Pointer.Wave.Box.MixedPort.Compare.Online
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online
+
+open Control
+variable {n : ℕ}
+
+def verdict (a : Cell) (y : Word n) : Cell :=
+  if silent y then none else some (decide (tagWord n (send y true) = a))
+
+theorem silent_send (x : Word n) (b : Bool) : silent (send x b) ↔ silent x := by
+  have inv (c : Bool) : send (send x b) c = x ↔ send x b = send x c := by
+    constructor <;> intro e
+    · simpa only [undo] using congrArg (fun w => send w c) e
+    · rw [e,undo]
+  unfold silent
+  cases b
+  · rw [undo,eq_comm,inv]
+  · rw [undo,inv,eq_comm]
+
+theorem verdict_eq (x : Word n) (b : Bool) :
+    verdict (tagWord n x) (send x b) = if silent x then none else some b := by
+  by_cases h : silent x
+  · simp [verdict,silent_send,h]
+  · have ne := mt (separates (send x b)).mp (mt (silent_send x b).mp h)
+    cases b
+    · rw [undo] at ne
+      simp [verdict,silent_send,h,Ne.symm ne]
+    · simp [verdict,silent_send,h,undo]
+
+/-- The measured label depends only on the compressed reference and output.
+The probe index does not enter the test. -/
+def test (z : Pair × Archive n) := verdict (tagWord n z.2.1) z.2.2
+
+def instrument (ρ : DensityMatrix Pair) (n : ℕ) (a : Cell) : Op Pair :=
+  let P := blockProj (test (n := n)) a
+  trMem (P * (experiment n ρ).mat * P)
+
+def sector (ρ : DensityMatrix Pair) (b : Bool) : Op Pair :=
+  blockProj Prod.fst b * ρ.mat * blockProj Prod.fst b
+
+def piece (ρ : DensityMatrix Pair) (x : Word n) (a : Cell) (i j : Pair) :=
+  ∑ y : Word n, if verdict (tagWord n x) y = a then
+    (experiment n ρ).mat (i,x,y) (j,x,y) else 0
+
+theorem instrument_entry (ρ : DensityMatrix Pair) (n : ℕ) (a : Cell) (i j : Pair) :
+    instrument ρ n a i j = ∑ x : Word n, piece ρ x a i j := by
+  simp only [instrument,trMem,Fintype.sum_prod_type,piece,blockProj,Matrix.diagonal_mul,
+    Matrix.mul_diagonal]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+  by_cases h : verdict (tagWord n x) y = a <;> simp [test,h]
+
+theorem piece_eq (ρ : DensityMatrix Pair) (x : Word n) (a : Cell) (i j : Pair) :
+    piece ρ x a i j = if silent x then
+      (if a = none then ρ.mat i j * (ProbDist.uniform.prob x : ℂ) else 0)
+    else (if a = some i.1 ∧ i.1 = j.1 then ρ.mat i j * (ProbDist.uniform.prob x : ℂ)
+      else 0) := by
+  rw [piece,Finset.sum_eq_single (send x i.1)]
+  · rw [verdict_eq,entry_word]
+    by_cases h : silent x
+    · have eq : send x i.1 = send x j.1 := by
+        unfold silent at h
+        cases i.1 <;> cases j.1 <;> simp [h]
+      simp [h,eq,eq_comm]
+    · have inj : Function.Injective (send x) := by
+        unfold silent at h
+        intro b c
+        cases b <;> cases c <;> simp [h,Ne.symm h]
+      simp only [h,ite_false,inj.eq_iff]
+      split_ifs <;> first | rfl | grind only
+  · intro y _ h
+    simp [entry_word,h]
+  · simp
+
+#print axioms silent_send
+#print axioms verdict_eq
+#print axioms instrument_entry
+#print axioms piece_eq
+
+
+theorem weights (n : ℕ) (u v : ℂ) :
+    (∑ x : Word n, if silent x then u * (ProbDist.uniform.prob x : ℂ)
+      else v * (ProbDist.uniform.prob x : ℂ)) =
+    (2/3:ℂ)^n * u + (1-(2/3:ℂ)^n) * v := by
+  have e (x : Word n) :
+      (if silent x then u * (ProbDist.uniform.prob x : ℂ) else v * (ProbDist.uniform.prob x : ℂ)) =
+      (u-v) * (↑(if silent x then ProbDist.uniform.prob x else 0 : ℝ) : ℂ) +
+        v * (ProbDist.uniform.prob x : ℂ) := by
+    split <;> push_cast <;> ring
+  simp only [e,Finset.sum_add_distrib,← Finset.mul_sum,← Complex.ofReal_sum,
+    ← Finset.sum_filter,miss,ProbDist.sum_eq_one]
+  push_cast
+  ring
+
+theorem inconclusive (ρ : DensityMatrix Pair) (n : ℕ) :
+    instrument ρ n none = ((2/3:ℂ)^n) • ρ.mat := by
+  ext i j
+  rw [instrument_entry]
+  simpa [piece_eq] using weights n (ρ.mat i j) 0
+
+theorem conclusive (ρ : DensityMatrix Pair) (n : ℕ) (b : Bool) :
+    instrument ρ n (some b) = (1-(2/3:ℂ)^n) • sector ρ b := by
+  ext i j
+  rw [instrument_entry]
+  have e (x : Word n) : piece ρ x (some b) i j =
+      if silent x then 0 * (ProbDist.uniform.prob x : ℂ)
+      else sector ρ b i j * (ProbDist.uniform.prob x : ℂ) := by
+    rw [piece_eq,sector,blockProj,Matrix.mul_diagonal,Matrix.diagonal_mul]
+    by_cases h : i.1 = b <;> by_cases k : j.1 = b <;>
+      simp [h,k,eq_comm] <;> grind
+  simp only [e,weights,Matrix.smul_apply,smul_eq_mul,mul_zero,zero_add]
+
+theorem trace_result (ρ : DensityMatrix Pair) (n : ℕ) (a : Cell) :
+    (instrument ρ n a).trace = ((blockDist test (experiment n ρ)).prob a : ℂ) := by
+  rw [blockDist_prob_ofReal,trace_blockProj_mul_eq_sandwich]
+  simp only [instrument,Matrix.trace,Matrix.diag_apply,trMem,Fintype.sum_prod_type]
+
+theorem outcome_law (ρ : DensityMatrix Pair) (n : ℕ) :
+    (blockDist test (experiment n ρ)).prob none = (2/3:ℝ)^n ∧
+    ∀ b, (blockDist test (experiment n ρ)).prob (some b) =
+      (1-(2/3:ℝ)^n) * (blockDist Prod.fst ρ).prob b := by
+  constructor
+  · apply Complex.ofReal_injective
+    rw [← trace_result,inconclusive,Matrix.trace_smul,ρ.trace_eq_one,smul_eq_mul,mul_one]
+    push_cast
+    rfl
+  · intro b
+    apply Complex.ofReal_injective
+    rw [← trace_result,conclusive,Matrix.trace_smul,smul_eq_mul,sector,
+      ← trace_blockProj_mul_eq_sandwich,← blockDist_prob_ofReal]
+    push_cast
+    rfl
+
+#print axioms weights
+#print axioms inconclusive
+#print axioms conclusive
+#print axioms trace_result
+#print axioms outcome_law
+
+
+def accepted (ρ : DensityMatrix Pair) (n : ℕ) :=
+  ∑ b : Bool, instrument ρ n (some b)
+
+theorem accepted_eq (ρ : DensityMatrix Pair) (n : ℕ) :
+    accepted ρ n = (1-(2/3:ℂ)^n) • average phase 2 ρ.mat := by
+  simp only [accepted,conclusive,← Finset.smul_sum,dephase,pinch,sector]
+
+theorem accepted_trace (ρ : DensityMatrix Pair) (n : ℕ) :
+    (accepted ρ n).trace = 1-(2/3:ℂ)^n := by
+  rw [accepted_eq,Matrix.trace_smul,dephase,pinch_trace,ρ.trace_eq_one,smul_eq_mul,mul_one]
+
+theorem normalized_accept (ρ : DensityMatrix Pair) (hn : 0 < n) :
+    (accepted ρ n).trace⁻¹ • accepted ρ n = average phase 2 ρ.mat := by
+  have pos : 0 < 1-(2/3:ℝ)^n := sub_pos.mpr
+    (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')
+  have nz : 1-(2/3:ℂ)^n ≠ 0 := by
+    simpa using (Complex.ofReal_ne_zero.mpr pos.ne')
+  rw [accepted_trace,accepted_eq,inv_smul_smul₀ nz]
+
+theorem retry (ρ : DensityMatrix Pair) (n : ℕ) :
+    (instrument ρ n none).trace⁻¹ • instrument ρ n none = ρ.mat := by
+  rw [inconclusive,Matrix.trace_smul,ρ.trace_eq_one,smul_eq_mul,mul_one,
+    inv_smul_smul₀ (pow_ne_zero _ (by norm_num))]
+
+theorem information_rate (ρ : DensityMatrix Pair) (n : ℕ) (B : ThermalBath) :
+    mutualInfo (observe ρ (tagWord n)) =
+      (accepted ρ n).trace.re * shannonEntropy (blockDist Prod.fst ρ) ∧
+    excess B (blockDist Prod.fst ρ) (tagWord n) =
+      (accepted ρ n).trace.re * shannonEntropy (blockDist Prod.fst ρ) := by
+  have e : (accepted ρ n).trace = ((1-(2/3:ℝ)^n : ℝ) : ℂ) := by
+    rw [accepted_trace]
+    push_cast
+    rfl
+  rw [observed_information B,full_signal,e,Complex.ofReal_re]
+  exact ⟨rfl,rfl⟩
+
+#print axioms accepted_eq
+#print axioms accepted_trace
+#print axioms normalized_accept
+#print axioms retry
+#print axioms information_rate
+
+end Pointer.Wave.Box.MixedPort.Compare.Online
 end PhaseFlow
 
 end Exchange
