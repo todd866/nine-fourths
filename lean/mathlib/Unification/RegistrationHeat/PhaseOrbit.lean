@@ -15248,6 +15248,197 @@ theorem separation (hn : 0 < n) :
 #print axioms optimal
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Silence.Decode
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Parity
+
+open CellGate Filter Topology
+
+/-- Two complementary projectors on the unreported tag subspace.
+False selects the symmetric combination and true the antisymmetric one. -/
+def test (b : Bool) : Op Bool :=
+  Matrix.of fun i j => if b && (i != j) then -(1/2) else 1/2
+
+theorem projectors (b : Bool) :
+    (test b)ᴴ = test b ∧ test b * test b = test b ∧ test b + test (!b) = 1 := by
+  refine ⟨?_,?_,?_⟩ <;> ext i j <;> cases b <;> cases i <;> cases j <;>
+    norm_num [test,Matrix.mul_apply,Matrix.conjTranspose_apply,Matrix.one_apply]
+
+def Z (M : Op Pair) := unitaryConj (PhaseOrbit.turn phase 1) M
+
+theorem Z_unitary : (PhaseOrbit.turn phase 1)ᴴ * PhaseOrbit.turn phase 1 = 1 :=
+  PhaseOrbit.reversible phase (fun i => by simp [phase]; split <;> simp) 1
+
+theorem Z_entry (M : Op Pair) (i j : Pair) :
+    Z M i j = if i.1 = j.1 then M i j else -M i j := by
+  rw [Z,tick_entry]
+  cases hi : i.1 <;> cases hj : j.1 <;> simp [phase,hi,hj]
+
+theorem twice (M : Op Pair) : Z (Z M) = M := by
+  ext i j
+  simp only [Z_entry]
+  split <;> simp
+
+theorem add (M N : Op Pair) : Z (M+N) = Z M + Z N := by
+  ext i j
+  simp only [Z_entry,Matrix.add_apply]
+  split <;> ring
+
+theorem scaleZ (c : ℂ) (M : Op Pair) : Z (c • M) = c • Z M := by
+  ext i j
+  simp only [Z_entry,Matrix.smul_apply,smul_eq_mul]
+  split <;> ring
+
+variable (n : ℕ) (s : Label)
+
+/-- Select the tag projector before discarding the private cell. -/
+def select (b : Bool) (M : Op Pair) : Op Pair := Matrix.of fun i j =>
+  ∑ x : Bool, ∑ y : Bool, test b y x *
+    CellGate.write n s M (i,some (x,false)) (j,some (y,false))
+
+theorem select_eq (b : Bool) (M : Op Pair) :
+    select n s b M = ((hidden n s : ℂ)/2) • (if b then Z M else M) := by
+  ext i j
+  have sq : (Real.sqrt (hidden n s) : ℂ)^2 = (hidden n s : ℂ) := by
+    rw [← Complex.ofReal_pow,Real.sq_sqrt (CellGate.weights n s).2.2.1]
+  cases b <;> simp only [select,Matrix.of_apply,Fintype.sum_bool,CellGate.entry,CellGate.amp,test,
+    Bool.false_eq_true,ite_false,ite_true,Matrix.smul_apply,smul_eq_mul,Z_entry] <;>
+    cases hi : i.1 <;> cases hj : j.1 <;> simp <;> ring_nf <;> rw [sq] <;> ring
+
+/-- Blank and symmetric outcomes leave the correction bit unchanged. -/
+def keep (M : Op Pair) := CellGate.block n s M none + select n s false M
+def toggleBit (M : Op Pair) := select n s true M
+
+theorem keep_eq (M : Op Pair) :
+    keep n s M = ((quiet n : ℂ) + (hidden n s : ℂ)/2) • M := by
+  rw [keep,blank_block,select_eq,add_smul]
+  rfl
+
+theorem toggle_eq (M : Op Pair) :
+    toggleBit n s M = ((hidden n s : ℂ)/2) • Z M := select_eq n s true M
+
+theorem ignored (M : Op Pair) : keep n s M + toggleBit n s M = missBlock n s M := by
+  rw [keep,toggleBit,add_assoc,← CellGate.miss,select_eq,select_eq,Fintype.sum_bool,
+    tag_block,tag_block]
+  apply congrArg (fun T => CellGate.block n s M none + T)
+  ext ⟨a,i⟩ ⟨b,j⟩
+  cases a <;> cases b <;> simp [Z_entry,clip_entry] <;> ring
+
+def label (j : ℕ) := ((Stop.reversible n)^[j]) start
+
+def runBit (M : Op Pair) : ℕ → Bool → Op Pair
+  | 0,b => if b then 0 else M
+  | j+1,b => keep n (label n j) (runBit M j b) + toggleBit n (label n j) (runBit M j (!b))
+
+theorem survival_factor (j : ℕ) :
+    quiet n + hidden n (label n j) = 1 - hazard (Slow.times n) n j := by
+  have e := (CellGate.weights n (label n j)).2.2.2
+  rw [hazard,forward_pulse]
+  exact eq_sub_of_add_eq e
+
+theorem correct_single (A B : Op Pair) :
+    keep n s A + toggleBit n s B + Z (keep n s B + toggleBit n s A) =
+      ((quiet n + hidden n s : ℝ) : ℂ) • (A + Z B) := by
+  rw [keep_eq,keep_eq,toggle_eq,toggle_eq,add,scaleZ,scaleZ,twice,Complex.ofReal_add]
+  ext i j
+  simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+  ring
+
+theorem corrected (M : Op Pair) (k : ℕ) :
+    runBit n M k false + Z (runBit n M k true) =
+      (live (Slow.times n) n k : ℂ) • M := by
+  induction k with
+  | zero => simp [runBit,Z,unitaryConj,live,remaining]
+  | succ k ih =>
+    simp only [runBit,Bool.not_false,Bool.not_true]
+    rw [correct_single,ih,survival_factor,smul_smul,advance_live,Complex.ofReal_mul,mul_comm]
+
+theorem forget_bit (M : Op Pair) (k : ℕ) :
+    runBit n M k false + runBit n M k true = pending (series (Slow.times n) n) 0 M k := by
+  induction k with
+  | zero => simp [runBit,pending]
+  | succ k ih =>
+    simp only [runBit,Bool.not_false,Bool.not_true]
+    rw [add_add_add_comm,add_comm (toggleBit _ _ _),add_add_add_comm,
+      ignored,ignored,← map_add,ih,pending,Nat.add_zero,series,forward_pulse,
+      missBlock,LinearMap.sub_apply,LinearMap.sum_apply]
+    rfl
+
+theorem difference_single (A B : Op Pair) :
+    keep n s A + toggleBit n s B - Z (keep n s B + toggleBit n s A) =
+      (quiet n : ℂ) • (A - Z B) := by
+  rw [keep_eq,keep_eq,toggle_eq,toggle_eq,add,scaleZ,scaleZ,twice]
+  ext i j
+  simp only [Matrix.add_apply,Matrix.sub_apply,Matrix.smul_apply,smul_eq_mul]
+  ring
+
+theorem difference (M : Op Pair) (k : ℕ) :
+    runBit n M k false - Z (runBit n M k true) = ((quiet n ^ k : ℝ) : ℂ) • M := by
+  induction k with
+  | zero => simp [runBit,Z,unitaryConj]
+  | succ k ih =>
+    simp only [runBit,Bool.not_false,Bool.not_true]
+    rw [difference_single,ih,smul_smul,pow_succ',Complex.ofReal_mul]
+
+theorem normalized (M : Op Pair) (k : ℕ) :
+    (live (Slow.times n) n k : ℂ)⁻¹ • (runBit n M k false + Z (runBit n M k true)) = M := by
+  rw [corrected,inv_smul_smul₀ (Complex.ofReal_ne_zero.mpr (Feedback.positive _ _ _).ne')]
+
+theorem parity_law (ρ : DensityMatrix Pair) (k : ℕ) :
+    (runBit n ρ.mat k false).trace.re / live (Slow.times n) n k =
+      (1 + Silence.fraction (Slow.times n) n k)/2 := by
+  have a := congrArg (fun T : Op Pair => T.trace.re) (corrected n ρ.mat k)
+  have d := congrArg (fun T : Op Pair => T.trace.re) (difference n ρ.mat k)
+  simp only [Matrix.trace_add,Matrix.trace_sub,Matrix.trace_smul,ρ.trace_eq_one,
+    smul_eq_mul,mul_one,Complex.add_re,Complex.sub_re,Complex.ofReal_re] at a d
+  have pos := Feedback.positive n (Slow.times n) k
+  unfold Silence.fraction
+  field_simp
+  linarith only [a,d]
+
+theorem matches_optimum (ρ : DensityMatrix Pair) (k : ℕ) :
+    (runBit n ρ.mat k false).trace.re / live (Slow.times n) n k =
+      Silence.Decode.score (Slow.times n) n k Silence.Decode.detector :=
+  (parity_law n ρ k).trans (Silence.Decode.optimal _ _ _).1.symm
+
+theorem fair_limit (hn : 0 < n) (ρ : DensityMatrix Pair) :
+    Tendsto (fun k => (runBit n ρ.mat k false).trace.re / live (Slow.times n) n k)
+      atTop (𝓝 (1/2)) := by
+  simp only [matches_optimum]
+  exact Silence.Decode.score_limit _ n hn (Slow.infinite_timing n hn)
+
+theorem bit_entropy (hn : 0 < n) (ρ : DensityMatrix Pair) :
+    Tendsto (fun k => binary ((runBit n ρ.mat k false).trace.re / live (Slow.times n) n k))
+      atTop (𝓝 (Real.log 2)) := by
+  have cont : Continuous binary := by unfold binary; fun_prop
+  have e : binary (1/2) = Real.log 2 := by
+    rw [binary,show (1:ℝ)-1/2 = 1/2 by norm_num,Real.negMulLog,one_div,Real.log_inv]
+    ring
+  rw [← e]
+  exact cont.continuousAt.tendsto.comp (fair_limit n hn ρ)
+
+#print axioms bit_entropy
+#print axioms difference_single
+#print axioms difference
+#print axioms normalized
+#print axioms parity_law
+#print axioms matches_optimum
+#print axioms fair_limit
+#print axioms survival_factor
+#print axioms correct_single
+#print axioms corrected
+#print axioms forget_bit
+#print axioms projectors
+#print axioms Z_unitary
+#print axioms Z_entry
+#print axioms twice
+#print axioms add
+#print axioms scaleZ
+#print axioms select_eq
+#print axioms keep_eq
+#print axioms toggle_eq
+#print axioms ignored
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Parity
 end PhaseFlow
 
 end Exchange
