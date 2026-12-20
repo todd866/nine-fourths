@@ -8415,6 +8415,148 @@ theorem sharp_readout (ε : ℝ) : CanRead ε ↔ ε < price center / 2 := by
 #print axioms sharp_readout
 end Readout
 
+section LostHistory
+open Landauer RegistrationCore
+
+/-- All future port amplitudes and the current counter are still
+available after the first n outputs have left the receiver. -/
+def futureView (p n r : ℕ) : ℕ × (ℕ → Ports) :=
+  (pending r p n,fun j => (serve (pending r p (n+j)) (tap p (n+j))).2)
+
+def limitCount (p n : ℕ) := min n p * slots
+
+theorem same_future (p n r s : ℕ) :
+    futureView p n r = futureView p n s ↔
+      r = s ∨ (r ≤ limitCount p n ∧ s ≤ limitCount p n) := by
+  constructor
+  · intro h
+    have eq := congrArg Prod.fst h
+    change pending r p n = pending s p n at eq
+    rw [pending_eq,pending_eq] at eq
+    unfold limitCount
+    omega
+  · rintro (rfl | ⟨hr,hs⟩)
+    · rfl
+    have eq (j : ℕ) (hj : n ≤ j) : pending r p j = pending s p j := by
+      have le : limitCount p n ≤ min j p * slots :=
+        Nat.mul_le_mul_right _ (min_le_min_right p hj)
+      rw [pending_eq,pending_eq,Nat.sub_eq_zero_of_le (hr.trans le),
+        Nat.sub_eq_zero_of_le (hs.trans le)]
+    refine Prod.ext (eq n le_rfl) ?_
+    funext j
+    simp only [futureView,eq (n+j) (by omega)]
+
+/-- Read the count from the energy already sent to the first output,
+before losing access to it. -/
+def recorded (p n r : ℕ) : Fin (limitCount p n + 1) :=
+  let energy := ∑ j ∈ Finset.range n,
+    firstEnergy (serve (pending r p j) (tap p j)).2
+  ⟨min (nearestBatch energy) (limitCount p n),Nat.lt_succ_of_le (min_le_right _ _)⟩
+
+theorem recorded_eq (p n r : ℕ) :
+    (recorded p n r).val = min r (limitCount p n) := by
+  simp only [recorded,firstEnergy,prefix_cost,cycle_price center]
+  have round (m : ℕ) : nearestBatch (price center * m) = m := by
+    unfold nearestBatch
+    rw [mul_comm,mul_div_cancel_right₀ _ (price_pos center).ne']
+    apply (Nat.floor_eq_iff (by positivity)).mpr
+    constructor <;> linarith
+  rw [round,pending_eq]
+  unfold limitCount
+  omega
+
+theorem record_recovers (p n r : ℕ) :
+    (futureView p n r).1 + (recorded p n r).val = r := by
+  change pending r p n + _ = _
+  rw [pending_eq,recorded_eq,limitCount]
+  omega
+
+variable {M : Type} [Fintype M]
+
+omit [Fintype M] in
+private theorem finished_injective (p n : ℕ) (save : ℕ → M)
+    (ok : Function.Injective fun r => (futureView p n r,save r)) :
+    Function.Injective (fun r : Fin (limitCount p n + 1) => save r.val) := by
+  intro a b h
+  exact Fin.ext (ok (Prod.ext ((same_future _ _ _ _).mpr
+    (.inr ⟨Nat.le_of_lt_succ a.isLt,Nat.le_of_lt_succ b.isLt⟩)) h))
+
+theorem record_injective (p n : ℕ) :
+    Function.Injective fun r => (futureView p n r,recorded p n r) := by
+  intro a b eq
+  have h := congrArg (fun z => z.1.1 + z.2.val) eq
+  exact (record_recovers p n a).symm.trans (h.trans (record_recovers p n b))
+
+theorem history_floor (p n : ℕ) (save : ℕ → M)
+    (ok : Function.Injective fun r => (futureView p n r,save r)) :
+    limitCount p n + 1 ≤ Fintype.card M := by
+  have inj := finished_injective p n save ok
+  simpa using Fintype.card_le_of_injective _ inj
+
+/-- Isolated clearing in the entropy-drop process model. The distribution
+is over requests that have completed. Every future view is identical
+on this set, so a sufficient record carries the full request entropy. -/
+theorem history_cost [DecidableEq M] (p n : ℕ) (save : ℕ → M)
+    (ok : Function.Injective fun r => (futureView p n r,save r))
+    (law : ProbDist (Fin (limitCount p n + 1))) (blank : M) (Q : ℝ) :
+    (∃ proc : ThermodynamicProcess (Ω := M) center.bath,
+      proc.initial = pushDist (fun r => save r.val) law ∧
+      proc.final = ProbDist.pointMass blank ∧ proc.heat ≤ Q) ↔
+    center.bath.kT * shannonEntropy law ≤ Q := by
+  have inj := finished_injective p n save ok
+  have eq := (shannonEntropy_push_eq_iff_injOn _ law).mpr inj.injOn
+  have cost : shannonEntropy (pushDist (fun r => save r.val) law) -
+      shannonEntropy (ProbDist.pointMass blank) = shannonEntropy law := by
+    rw [eq,shannonEntropy_pointMass,sub_zero]
+  rw [← cost]
+  constructor
+  · rintro ⟨proc,h₁,h₂,paid⟩
+    rw [← h₁,← h₂]
+    exact (heat_ge_of_second_law proc).trans paid
+  · intro paid
+    exact ⟨⟨_,_,_,second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩,rfl,rfl,paid⟩
+
+/-- The worst-case memory bound is independent of the prior.
+The logarithmic heat formula here assumes uniform completed demand. -/
+theorem uniform_history [DecidableEq M] (p n : ℕ) (save : ℕ → M)
+    (ok : Function.Injective fun r => (futureView p n r,save r))
+    (blank : M) (Q : ℝ) :
+    (∃ proc : ThermodynamicProcess (Ω := M) center.bath,
+      proc.initial = pushDist (fun r : Fin (limitCount p n + 1) => save r.val) ProbDist.uniform ∧
+      proc.final = ProbDist.pointMass blank ∧ proc.heat ≤ Q) ↔
+    center.bath.kT * Real.log (↑(limitCount p n + 1 : ℕ)) ≤ Q := by
+  rw [history_cost p n save ok,shannonEntropy_uniform_fin]
+
+theorem original_history (save : ℕ → M)
+    (ok : Function.Injective fun r => (futureView 333334 333334 r,save r)) :
+    6000001 ≤ Fintype.card M ∧
+    22 * price center < center.bath.kT * Real.log (↑(limitCount 333334 333334 + 1 : ℕ)) := by
+  have low : 6000001 ≤ limitCount 333334 333334 + 1 := by
+    have le := (schedule_iff _ _).mp original_schedule
+    unfold mM at le
+    rw [cutoff_exact] at le
+    unfold limitCount
+    rw [min_self]
+    omega
+  refine ⟨low.trans (history_floor _ _ save ok),?_⟩
+  have lt : (2:ℝ) ^ 22 < (↑(limitCount 333334 333334 + 1 : ℕ) : ℝ) := by
+    exact_mod_cast (show 2^22 < limitCount 333334 333334 + 1 by omega)
+  have bound := mul_lt_mul_of_pos_left (Real.log_lt_log (by positivity) lt) center.bath.kT_pos
+  rw [Real.log_pow] at bound
+  norm_num at bound ⊢
+  unfold price
+  linarith
+
+#print axioms record_injective
+#print axioms uniform_history
+#print axioms original_history
+#print axioms same_future
+#print axioms recorded_eq
+#print axioms record_recovers
+#print axioms history_floor
+#print axioms history_cost
+end LostHistory
+
 
 
 /-- Allocate the entire schedule from measured samples. The second
