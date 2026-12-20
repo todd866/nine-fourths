@@ -12091,6 +12091,171 @@ theorem realizable (ρ : DensityMatrix Pair) (B : ThermalBath)
 #print axioms realizable
 
 end Pointer.Wave.Box.MixedPort.Compare
+
+namespace Pointer.Wave.Box.MixedPort.Compare
+
+open Filter Topology
+
+variable {n : ℕ} {Y : Type} [Fintype Y] [DecidableEq Y]
+
+def retained (p : ProbDist Bool) (g : Word n → Y) :=
+  pushDist (fun z : Archive n => (g z.1,z.2)) (joint p n)
+
+def lost (g : Word n → Y) :=
+  shannonEntropy (ProbDist.uniform (Ω := Word n)) -
+    shannonEntropy (pushDist g ProbDist.uniform)
+
+theorem marginals (p : ProbDist Bool) (g : Word n → Y) :
+    fstDist (retained p g) = pushDist g ProbDist.uniform ∧
+    sndDist (retained p g) = ProbDist.uniform := by
+  constructor
+  · rw [← inputs p n,fstDist,retained,pushDist_pushDist,fstDist,pushDist_pushDist]
+    rfl
+  · rw [← outputs p n,sndDist,retained,pushDist_pushDist,sndDist]
+    rfl
+
+theorem bounds (p : ProbDist Bool) (g : Word n → Y) :
+    lost g ≤ condEntropy (retained p g) ∧
+    condEntropy (retained p g) ≤ lost g + shannonEntropy p := by
+  have a := shannonEntropy_push_le Prod.snd (retained p g)
+  change shannonEntropy (sndDist (retained p g)) ≤ _ at a
+  have b : shannonEntropy (retained p g) ≤ shannonEntropy (joint p n) :=
+    shannonEntropy_push_le _ _
+  rw [(marginals p g).2,shannonEntropy_eq_add_condEntropy,(marginals p g).1] at a
+  rw [shannonEntropy_eq_add_condEntropy,shannonEntropy_eq_add_condEntropy,
+    (marginals p g).1,inputs,entropy] at b
+  have h := mul_nonneg (by positivity : 0 ≤ (2/3:ℝ)^n) (shannonEntropy_nonneg p)
+  unfold lost
+  constructor <;> linarith
+
+def clearWith (B : ThermalBath) (p : ProbDist Bool) (g : Word n → Y) :=
+  tightProcess B (retained p g)
+    ((pushDist g ProbDist.uniform).prod (ProbDist.pointMass (clear n)))
+
+theorem clear_eq (B : ThermalBath) (p : ProbDist Bool) (g : Word n → Y) :
+    (clearWith B p g).heat / B.kT = condEntropy (retained p g) := by
+  simp only [clearWith,tightProcess,shannonEntropy_prod,shannonEntropy_pointMass,
+    shannonEntropy_eq_add_condEntropy (retained p g),(marginals p g).1,mul_div_cancel_left₀ _ B.kT_pos.ne']
+  ring
+
+#print axioms marginals
+#print axioms bounds
+#print axioms clear_eq
+
+/-- Bounded increasing inverse-scale velocity supplies arbitrarily late
+points of bounded curvature, even if the acceleration has narrow spikes. -/
+theorem late_sample (f : Profile) {k : Vec 4} (rayUnit : k 0 = 1)
+    (mono : Monotone (inverseScale f).d1.1) {C : ℝ} (pos : 0 < C)
+    (cap : ∀ t, 0 ≤ t → |(inverseScale f).d1.1 t| ≤ C)
+    (base : (inverseScale f).1 0 ≤ C) (t : ℝ) (ht : 1 ≤ t) :
+    ∃ s, t < s ∧ ricciSquare f (ray k s) ≤ (21*C^2)^2 + 3*(9*C^2)^2 := by
+  let a := inverseScale f
+  have lt : t < 2*t := by linarith
+  have diff := a.d1.differentiable
+  obtain ⟨s,hs,e⟩ := exists_deriv_eq_slope _ lt diff.continuous.continuousOn diff.differentiableOn
+  have sp : 0 < s := by linarith [hs.1]
+  have h : |a.d1.1 s| ≤ C := cap _ sp.le
+  have v : a.d1.1 s ^ 2 ≤ C^2 := by
+    simpa using pow_le_pow_left₀ (abs_nonneg _) h 2
+  have scaleLe : a.1 s ≤ 3*C*t := by
+    have d := a.differentiable
+    obtain ⟨x,hx,eq⟩ := exists_deriv_eq_slope _ sp d.continuous.continuousOn d.differentiableOn
+    have b : deriv a.1 x ≤ C := (le_abs_self _).trans (cap x hx.1.le)
+    rw [eq,sub_zero,div_le_iff₀ sp] at b
+    change a.1 0 ≤ C at base
+    nlinarith [hs.2]
+  have accel : a.d1.d1.1 s * t = a.d1.1 (2*t) - a.d1.1 t := by
+    change deriv a.d1.1 s * t = _
+    rw [e,show 2*t-t = t by ring,div_mul_cancel₀ _ (by linarith : t ≠ 0)]
+  have nonneg : 0 ≤ a.d1.d1.1 s :=
+    nonneg_of_mul_nonneg_left (accel.symm ▸ sub_nonneg.mpr (mono lt.le) :
+      0 ≤ a.d1.d1.1 s * t) (by linarith)
+  have upper : a.1 s * a.d1.d1.1 s ≤ 6*C^2 := by
+    have u : a.d1.1 (2*t) - a.d1.1 t ≤ 2*C := by
+      have u₁ := (abs_le.mp (cap (2*t) (by linarith))).2
+      have u₂ := (abs_le.mp (cap t (by linarith))).1
+      unfold a
+      linarith
+    calc
+      _ ≤ 3*C*t * a.d1.d1.1 s := mul_le_mul_of_nonneg_right scaleLe nonneg
+      _ = 3*C * (a.d1.1 (2*t) - a.d1.1 t) := by rw [← accel]; ring
+      _ ≤ _ := by nlinarith
+  have low : 0 ≤ a.1 s * a.d1.d1.1 s := mul_nonneg (Real.exp_pos _).le nonneg
+  have b₁ : |3*a.d1.1 s^2-3*(a.1 s * a.d1.d1.1 s)| ≤ 21*C^2 :=
+    abs_le.mpr (by constructor <;> linarith [sq_nonneg (a.d1.1 s)])
+  have b₂ : |3*a.d1.1 s^2-a.1 s * a.d1.d1.1 s| ≤ 9*C^2 :=
+    abs_le.mpr (by constructor <;> linarith [sq_nonneg (a.d1.1 s)])
+  refine ⟨s,hs.1,?_⟩
+  rw [square_formula f rayUnit]
+  simpa only [sq_abs] using add_le_add (pow_le_pow_left₀ (abs_nonneg _) b₁ 2)
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) b₂ 2) (by norm_num : (0:ℝ) ≤ 3))
+
+#print axioms late_sample
+
+
+theorem bounded_visits (v : ℝ → ℝ) (M : ℝ)
+    (visits : ∀ t : ℝ, 1 ≤ t → ∃ s, t < s ∧ v s ≤ M) :
+    ¬ Tendsto v atTop atTop := by
+  intro big
+  obtain ⟨u,hu⟩ := eventually_atTop.1 (big.eventually (eventually_gt_atTop M))
+  obtain ⟨s,hs,z⟩ := visits (max 1 u) (le_max_left _ _)
+  exact (not_lt_of_ge z) (hu s ((le_max_right 1 u).trans hs.le))
+
+#print axioms bounded_visits
+
+/-- For every smooth matched interpolation, divergence along the whole
+ray requires unbounded growth of the sampled budget. -/
+theorem geometric_iff (f : Profile) {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1)
+    (q : ℕ → ℝ) (fit : FitsPrice f k q) :
+    Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop ↔ Tendsto q atTop atTop := by
+  refine ⟨fun big => ?_,fun h => (forced_endpoint f hk rayUnit q fit.1 h fit.2).2⟩
+  have mono := speed_monotone f hk rayUnit fit.2
+  let a := inverseScale f
+  have grows (b : ℝ) : ∃ t, b ≤ a.d1.1 t := by
+    by_contra! h
+    let C := |a.1 0| + |a.d1.1 0| + |b| + 1
+    have pos : 0 < C := by unfold C; positivity
+    have base : a.1 0 ≤ C := by
+      unfold C
+      linarith only [le_abs_self (a.1 0),abs_nonneg (a.d1.1 0),abs_nonneg b]
+    have cap (t : ℝ) (ht : 0 ≤ t) : |a.d1.1 t| ≤ C := by
+      have l : a.d1.1 0 ≤ a.d1.1 t := mono ht
+      unfold C
+      rw [abs_le]
+      constructor <;> linarith only [l,h t,neg_le_abs (a.d1.1 0),abs_nonneg (a.1 0),
+        abs_nonneg (a.d1.1 0),abs_nonneg b,le_abs_self b]
+    exact bounded_visits (fun s => ricciSquare f (ray k s)) _
+      (late_sample f rayUnit mono pos cap base) big
+  apply tendsto_atTop.2
+  intro b
+  obtain ⟨t,ht⟩ := grows (b + a.d1.1 1)
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop t)] with n hn
+  have e := mono (show t ≤ (n:ℝ)+1 from hn.trans (le_add_of_nonneg_right zero_le_one))
+  rw [matched_speed f hk rayUnit q fit.1] at e
+  exact le_of_add_le_add_right (ht.trans e)
+
+variable {R : ℕ → Type} [∀ m, Fintype (R m)] [∀ m, DecidableEq (R m)]
+
+theorem threshold (B : ThermalBath) (ρ : DensityMatrix Pair) (g : ∀ m, Word m → R m)
+    (f : Profile) {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1)
+    (fit : FitsPrice f k (fun m => (clearWith B (blockDist Prod.fst ρ) (g m)).heat / B.kT)) :
+    Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop ↔
+      Tendsto (fun m => lost (g m)) atTop atTop := by
+  rw [geometric_iff f hk rayUnit _ fit]
+  simp only [clear_eq]
+  let p := blockDist Prod.fst ρ
+  constructor
+  · intro h
+    apply tendsto_atTop_mono _ (tendsto_atTop_add_const_right _ (-shannonEntropy p) h)
+    intro m
+    change condEntropy (retained p (g m)) + -shannonEntropy p ≤ lost (g m)
+    linarith [(bounds p (g m)).2]
+  · exact tendsto_atTop_mono (fun m => (bounds p (g m)).1)
+
+#print axioms geometric_iff
+#print axioms threshold
+
+end Pointer.Wave.Box.MixedPort.Compare
 end PhaseFlow
 
 end Exchange
