@@ -28,6 +28,12 @@ When only the existence of a matching flow recorder matters, `completeFlow`
 also supplies the channel count and recorder. Its 87 inputs include the
 budget at the least admissible channel count. The recorder and the shear
 share a count. No identification of their signals follows.
+
+For existence, `completeOrbit` reduces 87 inputs to 75. One bounded orbit
+at unit settings in the horizon bath selects the spatial dimension used
+for funding. The same field and weak potential support bounded maintenance
+in the Hawking bath at every positive setting. The constructor chooses
+unit settings, so use `completeFlow` to retain supplied numerical values.
 -/
 
 namespace SpineCutBudget
@@ -248,6 +254,86 @@ theorem flow_saving (P : SpinePremises) :
     exact mul_le_mul_of_nonneg_left (Nat.cast_le.mpr lower) (price_pos _).le
   · rw [minCost, fixedCost, mul_lt_mul_iff_right₀ (price_pos _), Nat.cast_lt]
 
+section Orbit
+
+variable {s : ℕ} {X : Type} {r : Geometry.Region X (s + 1)}
+    {ms : MeasurerField r} (wf : LedgerOrbit.WeakFieldLimit s r ms)
+
+def OrbitTest (bath : Landauer.ThermalBath) (L m δ v ε dt : ℝ) : Prop :=
+  ∃ a : ℝ, 0 < a ∧ deriv (LedgerOrbit.effectivePotential L wf.potential) a = 0 ∧
+    BddAbove (Set.range (RecordMaintenanceCost.maintenanceHeat bath
+      (PolyaReturns.srwReturnProb s) 1 a
+      (deriv (deriv (LedgerOrbit.effectivePotential L wf.potential)) a) m δ v ε dt))
+
+variable (hs : 1 ≤ s) (bal : ∀ x, registrationLedger (ms.measurer x)
+  (Chain.horizonRegistrar ms.toPencils x))
+
+include hs bal in
+theorem orbit_dimension (bath : Landauer.ThermalBath) {L m δ v ε dt : ℝ}
+    (hL : 0 < L) (hm : 0 < m) (hδ : 0 < δ) (hv : 0 < v) (he : 0 < ε) (ht : 0 < dt) :
+    OrbitTest wf bath L m δ v ε dt ↔ s = 3 :=
+  PolyaReturns.ledger_maintenance_bounded_iff_d3_srw hs bath (canonicalCleanOverwrite bath)
+    hL hm hδ hv he ht r ms (Chain.horizonRegistrar ms.toPencils)
+    (fun x => by rw [Chain.horizonRegistrar_kT, Chain.horizonBath_kT,
+      ms.measurer_temperature_eq_TU x]) bal wf
+
+include hs bal in
+/-- Boundedness transfers. Neither the radius nor the numerical heat bound
+is asserted to be invariant under a change of bath or settings. -/
+theorem orbit_transfer (bath : Landauer.ThermalBath) {L m δ v ε dt : ℝ}
+    (hL : 0 < L) (hm : 0 < m) (hδ : 0 < δ) (hv : 0 < v) (he : 0 < ε) (ht : 0 < dt) :
+    OrbitTest wf H.bath 1 1 1 1 1 1 ↔ OrbitTest wf bath L m δ v ε dt :=
+  (orbit_dimension wf hs bal H.bath one_pos one_pos one_pos one_pos one_pos one_pos).trans
+    (orbit_dimension wf hs bal bath hL hm hδ hv he ht).symm
+
+/-- Select the dimension before testing the flow budget. This specializes
+the orbit settings only for existence of a spine. -/
+def completeOrbit (hs' : 1 ≤ s) (bal' : ∀ x, registrationLedger (ms.measurer x)
+    (Chain.horizonRegistrar ms.toPencils x))
+    (test : OrbitTest wf H.bath 1 1 1 1 1 1)
+    (pc : BlackHole.PhysicalConstants) (M : ℝ) (hM : 0 < M)
+    {B : Landauer.ThermalBath} (C : BitPriceUniform.SingleBathCutoffCascade B)
+    (hk : IsNull k) (funds : price H * leastChannels 3 ⌊C.cutoffRatio⌋₊ ≤ H.deltaQ k) :=
+  let dim := (orbit_dimension wf hs' bal' H.bath one_pos one_pos one_pos one_pos
+    one_pos one_pos).mp test
+  @completeFlow d H k s B C hk (by rw [dim]; exact funds)
+    pc M hM hs' X r ms bal' wf 1 one_pos 1 one_pos 1 one_pos 1 one_pos 1 one_pos 1 one_pos
+    ((orbit_transfer H wf hs' bal' (BlackHole.hawkingBath pc M hM)
+      one_pos one_pos one_pos one_pos one_pos one_pos).mp test)
+
+end Orbit
+
+#print axioms orbit_dimension
+#print axioms orbit_transfer
+#print axioms completeOrbit
+
+/-- A completed model supplies both reduced tests, without a new funding
+or horizon-bath orbit hypothesis. -/
+def normalizeOrbit (P : SpinePremises) : SpinePremises :=
+  @completeOrbit P.horDim P.horMeasurer P.horNull P.spatialDim P.Spacetime P.spacetimeRegion
+    P.measurerField P.weakField P.hSpatialDim P.ledgersBalance
+    ((orbit_transfer P.horMeasurer P.weakField P.hSpatialDim P.ledgersBalance
+      (BlackHole.hawkingBath P.pc P.M_bh P.hM_bh) P.hOrbL P.hOrbMass P.hOrbDelta0
+      P.hOrbDeltaV P.hOrbEps P.hOrbDt).mpr P.maintainsOrbit)
+    P.pc P.M_bh P.hM_bh P.cascadeBath P.cascade P.hHorNull
+    (by rw [← spatialDim_eq_three_of_premises P]
+        exact (flow_fits _ _ _).mp ⟨_, ⟨P.flowRec⟩, existing P⟩)
+    P.selfSimilar P.hRe_gt P.horBalanced P.hHorEta P.flrw P.flrwBalance
+    P.cosmicWebMeasure P.instCosmicWebProb P.cosmicWebNeg P.cosmicWebSing P.gwM1 P.hGwM1Lo
+    P.hGwM1Hi P.gwM2 P.hGwM2Lo P.hGwM2Hi P.gwMf P.hGwMfLo P.gwChi1 P.hGwChi1Lo P.hGwChi1Hi
+    P.gwChi2 P.hGwChi2Lo P.hGwChi2Hi P.gwChif P.hGwChifLo P.hGwChifHi P.gw250114M P.hGw250114M
+    P.bellS P.hBellS P.opticalClockV P.hOpticalClockV P.torsionK3 P.hTorsionK3 P.torsionEps
+    P.hTorsionEps P.torsionF P.hTorsionFitLo P.hTorsionFitHi P.landauerBath P.landauerProc
+    P.landauerBlank P.hLandauerInit P.hLandauerFinal P.hLandauerCeil P.szilardBath P.szilardProc
+    P.hSzilardJoint P.hSzilardCeil P.MalamentM₁ P.instTopM₁ P.MalamentM₂ P.instTopM₂ P.malament
+    P.hMalamentDist P.omegaLower
+
+theorem normalizeOrbit_idempotent (P : SpinePremises) :
+    normalizeOrbit (normalizeOrbit P) = normalizeOrbit P := rfl
+
+#print axioms normalizeOrbit
+#print axioms normalizeOrbit_idempotent
+
 -- Catch changes to the constructor interface and check definitional equality
 -- of every projection outside the cut, including dependent fields.
 open Lean Meta in
@@ -269,6 +355,10 @@ run_cmd do
       let props ← xs.filterM fun x => do isProp (← inferType x)
       unless xs.size == 87 && props.size == 43 && result.isConstOf spine do
         throwError "Unexpected flow constructor signature {xs.size}, {props.size} propositions"
+    forallTelescope (← getConstInfo ``completeOrbit).type fun xs result => do
+      let props ← xs.filterM fun x => do isProp (← inferType x)
+      unless xs.size == 75 && props.size == 37 && result.isConstOf spine do
+        throwError "Unexpected orbit constructor signature {xs.size}, {props.size} propositions"
     withLocalDeclD `P (mkConst spine) fun p => do
       let checkField (q : Expr) (name : Name) : MetaM Unit := do
         let proj := mkConst (spine ++ name)
@@ -281,6 +371,10 @@ run_cmd do
         checkField (mkApp (mkConst ``repack) p) name
         unless name == `flowChannels || name == `flowRec do
           checkField (mkApp (mkConst ``minimizeFlow) p) name
+          unless #[`orbL, `hOrbL, `orbMass, `hOrbMass, `orbDelta0, `hOrbDelta0,
+              `orbDeltaV, `hOrbDeltaV, `orbEps, `hOrbEps, `orbDt, `hOrbDt,
+              `maintainsOrbit].contains name do
+            checkField (mkApp (mkConst ``normalizeOrbit) p) name
 
 #print axioms recorder_exists
 #print axioms leastChannels
