@@ -1,0 +1,86 @@
+# Registration, oscillators and gravity
+
+Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
+
+1. The horizon argument starts with a quantum history. Uniform averaging realizes its dephasing step. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
+2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction.
+
+**The missing connection** is one dynamics that supplies the averaging law, the thermal spectrum and the horizon geometry together. Deriving an area law with given geometry does not construct that geometry. In particular, the driven transition has a negative area target somewhere. A positive entropy contribution alone cannot restore the original match there.
+
+The [ontology](ONTOLOGY.md) gives the physical interpretation. The [input register](BRIDGES.md) lists assumptions of the wider programme. The [entry audit](../survey/SPINE_ENTRY_AUDIT.md) covers the seven-clause theorem. [SpineCompact](../checks/SpineCompact.lean) reduces the inputs for an existence construction by choosing witnesses. [SpineInvariant](../checks/SpineInvariant.lean) also uses the record recovery work. These are separate checks. The results below have not all been integrated into the [entry theorem](../lean/mathlib/Unification/Spine.lean).
+
+## What actually gets smaller
+
+[complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
+
+Two places where the compact checks directly use the indexed record theory are worth tracking.
+
+- [controller_decodes](../checks/SpineInvariant.lean#L32) uses [decodes_iff_unique](../lean/mathlib/Unification/RegistrationHeat/RecordRecovery.lean#L229) and [unique_iff](../lean/mathlib/Unification/RegistrationHeat/RecordRecovery.lean#L209) to tell when different completed requests hide earlier commands.
+- [revisit_cost](../checks/SpineInvariant.lean#L6891) uses [clear_given_iff](../lean/mathlib/Unification/RegistrationHeat/RecordRecovery.lean#L38) to price the axes visible to an earlier scan and lost to a later one. [depth_separation](../checks/SpineFlowSignal.lean#L817) explains why allowing a variable observation window can matter even for the same recorder.
+
+## Reading guide
+
+Each row names a conditional Lean theorem. The last column highlights selected assumptions or limitations. Follow the theorem link for the complete statement. Row order is a reading route. The database records actual declaration references independently.
+
+| Topic | Lean result | What follows | Inputs and limits |
+| --- | --- | --- | --- |
+| Orbit | [average_eq](../lean/mathlib/Unification/RegistrationHeat/PhaseOrbit.lean#L238) | A full uniform phase average gives block dephasing. | Common period and prescribed phase classes. The averaging rule needs a physical origin. |
+| Orbit | [orbit_eq](../lean/mathlib/Unification/RegistrationHeat/PhaseOrbit.lean#L496) | The averaged orbit reproduces each supplied quantum state. | A quantum history fixes the measurement and its blocks. |
+| Accounting | [squeeze](../lean/mathlib/Unification/RegistrationHeat/PhaseOrbit.lean#L534) | Registered information lies between quantum entropy growth and heat divided by kT plus memory growth. | Quantum realization and lost labels on a null pencil. |
+| Accounting | [witness](../lean/mathlib/Unification/RegistrationHeat/PhaseOrbit.lean#L574) | A growing record can absorb positive quantum entropy growth at zero exported heat. | An append model. Reusing the memory requires separate accounting. |
+| Horizon | [einstein_iff_orbit](../lean/mathlib/Unification/RegistrationHeat/PhaseOrbit.lean#L552) | The orbit entropy–area law is equivalent to the field equation under the stated horizon conditions. | Geometry, common density, reversible emitters and tight accounting on every null pencil. |
+| Storage | [implementation_iff](../lean/mathlib/Unification/RegistrationHeat/RecordMemory.lean#L196) | The largest number of inputs merging to one output fixes the minimum number of auxiliary states. | A blank register and a finite model. State count alone does not determine heat. |
+| Storage | [clear_given_iff](../lean/mathlib/Unification/RegistrationHeat/RecordRecovery.lean#L38) | Conditional entropy times kT sets the clearing budget when the later record is kept. | The finite second-law process model and a specified source distribution. |
+| Storage | [clear_storage](../lean/mathlib/Unification/RegistrationHeat/RecordMemory.lean#L202) | Clearing the hidden register has the same threshold as the efficient absorption step. | A reversible implementation and the visible absorbed record. |
+| Thermal modes | [wedge_record](../lean/mathlib/Unification/RegistrationHeat/ThermalDigits.lean#L80) | A finite digit readout of the wedge distribution has the specified record law. | Energy basis, wedge preparation and digit readout. |
+| Thermal modes | [necessary](../lean/mathlib/Unification/RegistrationHeat/ThermalDigits.lean#L908) | Matching the thermal entropy response to area forces a scalar curvature equation. | Temporal coupling rows, conformal chart and a nonzero null test. |
+| Thermal modes | [Collective.normalization](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L1410) | Matching fixes the collective gain normalization. | A specified reversible linear coupling and positive response strength. |
+| Thermal modes | [SpectrumTest.unique_tuning](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L4292) | A positive common tuning exists uniquely above a sharp strength threshold. | A shared chart interval and fixed coupling rows. This does not select the phase averaging measure. |
+| Recording | [Capacity.exact_count](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L4426) | A reset clock can make n writes exactly when its service rate exceeds n times the directional cutoff. | Bounded service on a chosen affine parameter. |
+| Recording | [Capacity.prediction](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L4475) | Two directional thresholds determine the oscillator response contrast and geometric contribution to the field equation. | Access to a family of clocks. A free pressure offset remains. |
+| Recording | [InitialData.global_iff](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L4631) | A bound on the projected initial mode amplitudes characterizes global solutions. | The collective rate and active coupling are supplied. |
+| Feedback | [Programming.unbiased](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L4944) | Under fair tie bits the two eventual branches have equal probability for almost every thermal tape. | Repeated preparations, fresh inputs and a chosen feedback rule. |
+| Feedback | [ReturnRisk.tie_probability](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5795) | A lead of d returns to a tie with probability qᵈ. | Fresh thermal inputs with 0 < q < 1. |
+| Feedback | [ReturnRisk.switch_probability](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5826) | The probability of reaching a first tie and leaving it with the opposite sign is qᵈ/2. | Independent fair tie bits. Later switches are possible. |
+| Feedback | [ReturnRisk.launch](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5881) | The opposite sign at launch reverses the controller profile. | This compares initializations. A reset during a running trajectory remains open. |
+| Continuous history | [Driven.unchanged_iff](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5037) | The original entropy–area match survives exactly when projected forcing vanishes. | Calibrated gain and temporal couplings. |
+| Continuous history | [Driven.field](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5075) | The projected source determines a correction to the field equation. | The specified pressure law and conformal geometry. |
+| Continuous history | [Driven.negative_area](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5262) | From rest, a changing profile with endless registration has a negative area target somewhere. | A nonzero null test and the affine clock convention. |
+| Continuous history | [PhaseGate.orientation](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5542) | One signed quadrature controller allows endless recording only forward. | Chosen gain law, signed clock rate and initially quiescent collective modes. |
+| Continuous history | [PhaseGate.transient](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L5514) | Both additional stress coefficients vanish in the forward limit. | This limit does not give exact matching throughout the transition. |
+
+## How the proofs connect
+
+In the first export, the proof of `einstein_iff_orbit` uses `tight_bits`, which uses `squeeze`. From there the graph reaches `density`, `orbit_eq`, `evolve_eq` and `average_eq`. The latter steps explain why the quantum state agrees with the averaged orbit. The saturation hypothesis enters at `tight_bits`.
+
+Neither `PhaseGate.orientation` nor `PhaseOrbit.einstein_iff_orbit` has a directed path to the other in the initial export. That observation concerns formal use within this scope. The open physical question is whether one model can realize both sets of hypotheses, including the changing sign of the area target.
+
+## Rebuild and search
+
+From a clean source checkout with the project toolchain, build the two entry modules and export their registration dependencies. Run the exporter only on trusted Lean modules. It loads compiled initializers.
+
+```sh
+mkdir -p .lake
+(
+  cd lean/mathlib
+  lake build Unification.RegistrationHeat.ThermalClock Unification.RegistrationHeat.RecordMemory &&
+  lake env lean --run scripts/RegistrationMap.lean ../../.lake/registration.jsonl
+) &&
+python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
+python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
+python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+```
+
+Search returns up to 40 hits by declaration name or guide text. Routes use unique suffixes and run from a result to a dependency. The default SQLite file is `.lake/registration.sqlite`. To inspect both directions around one result, run the following query in SQLite.
+
+```sql
+SELECT * FROM dependencies
+WHERE uses_from LIKE '%.PhaseOrbit.squeeze'
+   OR depends_on LIKE '%.PhaseOrbit.squeeze';
+```
+
+- `snapshot` records the source commit and comparison commit. `item.file_status` compares the entire source file to that baseline. An identical file can still be outside the main library import tree.
+- `reading` joins this guide to source locations. Building checks every table link against the exported name, module and source line. Rebuild the Lean modules before exporting after any source change.
+- `edge` stores directed references, including those within a module. `dependencies` resolves both endpoints. A statement reference takes precedence over a body reference. Bodies include proofs, definitions and generated helpers attributed to their parent declarations. A path shows formal use, which can include a type or definition shared by several models.
+- The [whole-library report](CONNECTIVITY.md) measures cross-module uses. This export only covers selected registration modules reachable from the two entries. It excludes other namespaces, the separate `checks/` constructors from automatic extraction and work outside the registration brief. Counts from the two exports have different denominators.
