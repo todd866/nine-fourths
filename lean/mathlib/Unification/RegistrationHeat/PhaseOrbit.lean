@@ -14190,6 +14190,167 @@ theorem directional_contrast (hn : 0 < n) (p : ProbDist Bool) {k : Vec 4}
 #print axioms probability_arrow
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Feedback
+
+open Filter Topology Control
+
+variable (n : ℕ) (ρ : DensityMatrix Pair)
+
+/-- The feedback variable is the probability mass of the entire pending branch.
+It need not be accessible in a single normalized specimen. -/
+def drive (M : Op Pair) := pulse M.trace.re
+
+def step (M : Op Pair) := again (effect n (drive M)) M
+
+def output (j : ℕ) := drive ((step n)^[j] ρ.mat)
+
+theorem trace_pending (times : ℕ → ℝ) (j : ℕ) :
+    (pending (series times n) 0 ρ.mat j).trace.re = live times n j :=
+  (pending_probability times n ρ j).symm
+
+theorem closed (j : ℕ) :
+    (step n)^[j] ρ.mat = pending (series (Slow.times n) n) 0 ρ.mat j := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [Function.iterate_succ_apply',ih,step,drive,trace_pending,Slow.realized,
+      pending,Nat.add_zero,series,autonomous_pulse,trajectory]
+
+theorem emitted : output n ρ = Slow.times n := by
+  funext j
+  rw [output,closed,drive,trace_pending,Slow.realized,autonomous_pulse,trajectory]
+
+theorem mass_step (j : ℕ) :
+    ((step n)^[j+1] ρ.mat).trace.re = update n ((step n)^[j] ρ.mat).trace.re := by
+  rw [closed,closed,trace_pending,trace_pending,Slow.realized,Slow.realized,Slow.forecast]
+  rfl
+
+theorem orientation (hn : 0 < n) (j : ℕ) :
+    ((step n)^[j+1] ρ.mat).trace.re < ((step n)^[j] ρ.mat).trace.re := by
+  rw [mass_step]
+  apply update_lt n hn
+  rw [closed,trace_pending,Slow.realized]
+  exact Slow.forecast_pos n j
+
+theorem consequences (hn : 0 < n) :
+    Registers (output n ρ) n ∧ ¬ Summable (timing (output n ρ) n) ∧
+    Tendsto (fun j => ((step n)^[j] ρ.mat).trace.re) atTop (𝓝 0) := by
+  rw [emitted]
+  refine ⟨Slow.registers n hn,Slow.infinite_timing n hn,?_⟩
+  simp only [closed,trace_pending]
+  exact Slow.eventual_hit n hn
+
+variable (times : ℕ → ℝ)
+
+theorem positive_aux {f w : ℕ → ℝ} {a : ℝ} (init : 0 < f 0)
+    (next : ∀ i, f (i+1) = f i * (1-w i * a))
+    (bound : ∀ i, w i ≤ 1) (ha : 0 ≤ a ∧ a < 1) (j : ℕ) : 0 < f j := by
+  induction j with
+  | zero => exact init
+  | succ j ih =>
+    rw [next]
+    exact mul_pos ih (sub_pos.mpr ((mul_le_of_le_one_left ha.1 (bound j)).trans_lt ha.2))
+
+#print axioms positive_aux
+
+theorem positive (j : ℕ) : 0 < live times n j :=
+  positive_aux (f := live times n) (w := fun i => weight (times i)) (a := Slow.reach n)
+    (by simp [live,remaining]) (advance_live times n) (fun i => (interval (times i)).2)
+    (Slow.reach_bounds n) j
+
+/-- If the probe starts without inter-sector coherence, every miss leaves
+the same conditional state, for any choice of durations. -/
+theorem ray (diagonal : ∀ i j : Pair, i.1 ≠ j.1 → ρ.mat i j = 0) (k : ℕ) :
+    pending (series times n) 0 ρ.mat k = (live times n k : ℂ) • ρ.mat := by
+  induction k with
+  | zero => simp [pending,live,remaining]
+  | succ k ih =>
+    ext i j
+    by_cases h : i.1 = j.1
+    · have e := congrFun (congrFun
+        (pending_sector (series times n) j.1 0 (k+1) ρ.mat) i) j
+      simpa only [symmetric,clip_entry,h,ite_true,and_self,Matrix.smul_apply] using e
+    · rw [pending,ih,again,Matrix.sub_apply,Fintype.sum_bool,Matrix.add_apply]
+      simp [hitMap,clip_entry,damp,diagonal i j h]
+
+/-- A controller reading only the normalized pending matrix is insensitive
+to positive rescaling, even if its readout is nonlinear. -/
+def ScaleBlind (read : Op Pair → ℝ) :=
+  ∀ (M : Op Pair) (s : ℝ), 0 < s → read ((s : ℂ) • M) = read M
+
+theorem finite_normalized (diagonal : ∀ i j : Pair, i.1 ≠ j.1 → ρ.mat i j = 0)
+    (read : Op Pair → ℝ) (blind : ScaleBlind read)
+    (law : ∀ j, times j = read (pending (series times n) 0 ρ.mat j)) :
+    Summable (timing times n) := by
+  have eq : times = fun _ => read ρ.mat := by
+    funext j
+    exact (law j).trans ((congrArg read (ray n ρ times diagonal j)).trans
+      (blind _ _ (positive n times j)))
+  rw [eq]
+  exact finite_time n _
+
+theorem basis_diagonal (x : Pair) (i j : Pair) (h : i.1 ≠ j.1) :
+    (basisState x).mat i j = 0 := by
+  have ne : i ≠ j := fun e => h (congrArg Prod.fst e)
+  simp [basisState,basisStateMat]
+  grind
+
+theorem no_local_rule (hn : 0 < n) (x : Pair) (read : Op Pair → ℝ)
+    (blind : ScaleBlind read) :
+    ¬ ∀ j, output n (basisState x) j =
+      read ((step n)^[j] (basisState x).mat) := by
+  simp only [emitted,closed]
+  exact fun law => Slow.infinite_timing n hn
+    (finite_normalized n (basisState x) (Slow.times n) (basis_diagonal x) read blind law)
+
+theorem gain_strict (hn : 0 < n) {s : ℝ} (pos : 0 < s) (small : s < 1) :
+    s * update n 1 < update n s := by
+  have r : 0 < Slow.reach n := sub_pos.mpr (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')
+  have e : Slow.target s < Slow.target 1 :=
+    Real.exp_lt_exp.mpr (neg_lt_neg (one_div_lt_one_div_of_lt pos small))
+  rw [update,one_mul,update]
+  exact mul_lt_mul_of_pos_left (sub_lt_sub_left (mul_lt_mul_of_pos_right e r) _) pos
+
+theorem two_steps (hn : 0 < n) :
+    Slow.forecast n 1 * Slow.forecast n 1 < Slow.forecast n 2 := by
+  have small := update_lt n hn (show (0:ℝ) < 1 from zero_lt_one)
+  exact gain_strict n hn (Slow.forecast_pos n 1) small
+
+/-- Even two consecutive misses on a basis input rule out a single fixed
+linear continuation map on the probe alone. -/
+theorem no_linear_step (hn : 0 < n) (x : Pair) (L : Op Pair →ₗ[ℂ] Op Pair)
+    (first : L (basisState x).mat = step n (basisState x).mat) :
+    L (step n (basisState x).mat) ≠ step n (step n (basisState x).mat) := by
+  have eq (j : ℕ) : (step n)^[j] (basisState x).mat =
+      (Slow.forecast n j : ℂ) • (basisState x).mat := by
+    rw [closed,ray n _ _ (basis_diagonal x),Slow.realized]
+  intro second
+  change L ((step n)^[1] (basisState x).mat) = (step n)^[2] (basisState x).mat at second
+  rw [eq 1,map_smul,first,eq 2] at second
+  change (Slow.forecast n 1 : ℂ) • ((step n)^[1] (basisState x).mat) = _ at second
+  rw [eq 1,smul_smul] at second
+  have tr := congrArg Matrix.trace second
+  rw [Matrix.trace_smul,Matrix.trace_smul,(basisState x).trace_eq_one,smul_eq_mul,
+    smul_eq_mul,mul_one,mul_one,← Complex.ofReal_mul] at tr
+  exact (two_steps n hn).ne (Complex.ofReal_injective tr)
+
+#print axioms basis_diagonal
+#print axioms no_local_rule
+#print axioms gain_strict
+#print axioms two_steps
+#print axioms no_linear_step
+#print axioms trace_pending
+#print axioms closed
+#print axioms emitted
+#print axioms mass_step
+#print axioms orientation
+#print axioms consequences
+#print axioms positive
+#print axioms ray
+#print axioms finite_normalized
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Feedback
 end PhaseFlow
 
 end Exchange
