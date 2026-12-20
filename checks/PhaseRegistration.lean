@@ -50,6 +50,11 @@ bound. At the empty peak a switch is essential. The charge cannot
 remain nonnegative and differentiable across a join to the exact
 quiet pulse, even for an arbitrarily short outgoing interval.
 
+On the resulting alternating orbit, the exact phases select the
+law at every join. Charge alone cannot select it. Two receivers
+at the same switch have different counts according to whether the
+update preserves the previous bit or identifies its two values.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -1855,7 +1860,7 @@ private def turnRule : Prop :=
       (∀ t, (x t)^2 + (y t)^2 + (z t)^2 = 1) ∧ (∀ t, z t = 0 → y t = 0) ∧
       x 0 = a^2-b^2 ∧ y 0 = 0 ∧ z 0 = 2*a*b ∧
       x 1 = -1 ∧ y 1 = 0 ∧ z 1 = 0 ∧
-      ∀ t, 0 ≤ z t ∧ z t ≤ 2*a*b
+      (∀ t, 0 ≤ z t ∧ z t ≤ 2*a*b) ∧ ∀ t ∈ Set.Ioo (0:ℝ) 1, 0 < y t
 
 #guard_msgs (drop info) in
 #check (show turnRule from by
@@ -1864,7 +1869,7 @@ private def turnRule : Prop :=
   let y := fun t => a * Real.sin (Real.pi*t)
   let z := fun t => a*b*(1 + Real.cos (Real.pi*t))
   refine ⟨x,y,z,?_,?_,?_,by simp [x],by simp [y],by simp [z]; ring,
-    by simp [x]; linarith, by simp [y], by simp [z],?_⟩
+    by simp [x]; linarith, by simp [y], by simp [z],?_,?_⟩
   · intro t
     have hd : HasDerivAt (fun s => Real.pi*s) Real.pi t := by
       simpa only [mul_one] using (hasDerivAt_id' t).const_mul Real.pi
@@ -1892,7 +1897,20 @@ private def turnRule : Prop :=
     unfold z
     constructor
     · exact mul_nonneg (mul_pos ha hb).le (by linarith [Real.neg_one_le_cos (Real.pi*t)])
-    · nlinarith [mul_nonneg (mul_pos ha hb).le (sub_nonneg.mpr (Real.cos_le_one (Real.pi*t)))])
+    · nlinarith [mul_nonneg (mul_pos ha hb).le (sub_nonneg.mpr (Real.cos_le_one (Real.pi*t)))]
+  · intro t h
+    exact mul_pos ha (Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos h.1)
+      (by simpa using mul_lt_mul_of_pos_left h.2 Real.pi_pos)))
+
+private def phases (x y : ℝ → ℝ) (t : ℝ) :=
+  (readAngle (mix (x t) (y t)),readAngle (mix (-(x t)) (y t)))
+
+private def returnPath (N : ℕ) (a b : ℝ) (x y z : ℝ → ℝ) : Prop :=
+  0 < a ∧ 0 < b ∧ a^2+b^2 = 1 ∧ rotor a b x y z ∧
+  (∀ t, (x t)^2 + (y t)^2 + (z t)^2 = 1) ∧ (∀ t, z t = 0 → y t = 0) ∧
+  phases x y 0 = pairAt true N ∧ phases x y 1 = pairAt false 0 ∧
+  2*(z 0)^2 = capacity N ∧ z 1 = 0 ∧ (∀ t, 2*(z t)^2 ≤ capacity N) ∧
+  ∀ t ∈ Set.Ioo (0:ℝ) 1, 0 < y t
 
 -- Pick the couplings from the detector threshold once, before
 -- the turn. The starting charge equals the entire available
@@ -1904,12 +1922,7 @@ variable (N : ℕ) (hb : decayBounds N) (ht : turnRule) (hw : waveRule)
 
 #guard_msgs (drop info) in
 #check (show
-    (∃ (a b : ℝ) (x y z : ℝ → ℝ), 0 < a ∧ 0 < b ∧ a^2+b^2 = 1 ∧ rotor a b x y z ∧
-      (∀ t, (x t)^2 + (y t)^2 + (z t)^2 = 1) ∧
-      (∀ t, z t = 0 → y t = 0) ∧
-      (readAngle (mix (x 0) (y 0)),readAngle (mix (-(x 0)) (y 0))) = pairAt true N ∧
-      (readAngle (mix (x 1) (y 1)),readAngle (mix (-(x 1)) (y 1))) = pairAt false 0 ∧
-      2*(z 0)^2 = capacity N ∧ z 1 = 0 ∧ ∀ t, 2*(z t)^2 ≤ capacity N) ∧
+    (∃ a b x y z, returnPath N a b x y z) ∧
     leg (capacity N) false (pairAt true N) (pairAt false 0) from by
   obtain ⟨hl,_,range,hpos,hpeak⟩ := hb
   have hn := (range N (Set.right_mem_Icc.mpr (Nat.cast_nonneg _))).2
@@ -1929,7 +1942,7 @@ variable (N : ℕ) (hb : decayBounds N) (ht : turnRule) (hw : waveRule)
   have hnorm : a^2+b^2 = 1 := by linarith
   have hp : 0 < a := Real.sqrt_pos.mpr ha
   have hq : 0 < b := Real.sqrt_pos.mpr hb
-  obtain ⟨x,y,z,hr,he,hz,hx,hy,hstart,hx',hy',hend,hrange⟩ := ht a b hp hq hnorm
+  obtain ⟨x,y,z,hr,he,hz,hx,hy,hstart,hx',hy',hend,hrange,hinside⟩ := ht a b hp hq hnorm
   have read (u : ℝ) : readAngle (mix (-u) 0) = -readAngle (mix u 0) := by
     simp [readAngle,mix,Real.arcsin_neg]
   have first : readAngle (mix (x 0) (y 0)) = pulse N := by
@@ -1954,12 +1967,307 @@ variable (N : ℕ) (hb : decayBounds N) (ht : turnRule) (hw : waveRule)
   have bound (t : ℝ) : 2*(z t)^2 ≤ capacity N := by
     rw [← full]
     exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (hrange t).1 (hrange t).2 2) (by norm_num)
-  refine ⟨⟨a,b,x,y,z,hp,hq,hnorm,hr,he,hz,p,q,by rw [hstart,full],hend,bound⟩,?_⟩
+  refine ⟨⟨a,b,x,y,z,hp,hq,hnorm,hr,he,hz,p,q,by rw [hstart,full],hend,bound,hinside⟩,?_⟩
   have h := hw _ _ _ _ _ hr he hz
   refine ⟨_,_,_,_,_,_,h.1,p,q,?_⟩
   intro t _
   rw [h.2]
   exact ⟨⟨by positivity,bound t⟩,by simp⟩)
+end
+
+/-! ## Selecting the next law from the current phases
+
+On the exact paths, use the rotor when the store is full or
+the angles are no longer opposite. Otherwise use the quiet pulse.
+This is a proposed switching rule. It reads no label or external
+sign sequence. The rule selects a branch on a prescribed orbit.
+It assumes exact comparisons and an instantaneous change of law.
+
+At the tail the store fills. The sum coordinate of the rotor
+then stays nonzero until the opposite peak. Negating all three
+coordinates gives the return for the other sign, with the same
+two couplings. The two paths therefore join in alternation.
+-/
+
+private def useRotor (N : ℕ) (p : ℝ × ℝ) : Prop :=
+  charge p = capacity N ∨ p.1 + p.2 ≠ 0
+
+private def pulseSwitch (N : ℕ) : Prop :=
+  ∀ b t, t ∈ Set.Icc (0:ℝ) N → (useRotor N (pairAt b t) ↔ t = N)
+
+section
+variable (N : ℕ) (hb : decayBounds N)
+
+#guard_msgs (drop info) in
+#check (show pulseSwitch N from by
+  intro b t ht
+  obtain ⟨_,hu⟩ := hb.2.2.1 t ht
+  have peak : charge (pairAt b t) = 2*Real.cos (pulse t) := by
+    cases b <;> simp [charge,pairAt,signed,two_mul]
+  have sum : (pairAt b t).1 + (pairAt b t).2 = 0 := by simp [pairAt]
+  rw [useRotor,peak,sum,capacity]
+  constructor
+  · intro h
+    by_contra hn
+    have hlt : pulse N < pulse t := mul_lt_mul_of_pos_left
+      (Real.arctan_lt_arctan_iff.mpr (Real.exp_lt_exp.mpr
+        (by linarith [lt_of_le_of_ne ht.2 hn]))) (by norm_num)
+    have hcos := Real.cos_lt_cos_of_nonneg_of_le_pi hb.2.2.2.1.le
+      (by linarith [Real.pi_pos] : pulse t ≤ Real.pi) hlt
+    rcases h with h | h
+    · linarith
+    · exact h rfl
+  · intro h; exact Or.inl (by rw [h]))
+end
+
+private def returning (x y : ℝ → ℝ) (s : Bool) (t : ℝ) :=
+  if s then phases x y t else phases (-x) (-y) t
+
+private def returnSwitch (N : ℕ) (x y : ℝ → ℝ) : Prop :=
+  ∀ s, returning x y s 0 = pairAt s N ∧ returning x y s 1 = pairAt (!s) 0 ∧
+    ∀ t ∈ Set.Icc (0:ℝ) 1, useRotor N (returning x y s t) ↔ t < 1
+
+section
+variable (N : ℕ) (a b : ℝ) (x y z : ℝ → ℝ) (hb : decayBounds N)
+  (h : returnPath N a b x y z) (hc : chartRule)
+
+#guard_msgs (drop info) in
+#check (show rotor a b (-x) (-y) (-z) ∧ returnSwitch N x y from by
+  obtain ⟨_,_,_,hr,he,hz,h0,h1,_,_,_,hy⟩ := h
+  have neg (t : ℝ) : phases (-x) (-y) t = -phases x y t := by
+    have odd (u v : ℝ) : mix (-u) (-v) = -mix u v := by unfold mix; ring
+    simp only [phases,Pi.neg_apply,odd,readAngle,Real.arcsin_neg]
+    ext <;> simp
+  have symm (p : ℝ × ℝ) : useRotor N (-p) ↔ useRotor N p := by
+    change (charge (-p) = capacity N ∨ -p.1 + -p.2 ≠ 0) ↔ _
+    rw [← neg_add]
+    simp only [useRotor,charge,Prod.fst_neg,Prod.snd_neg,Real.cos_neg,neg_ne_zero]
+  have rule (t : ℝ) (ht : t ∈ Set.Icc (0:ℝ) 1) : useRotor N (phases x y t) ↔ t < 1 := by
+    rcases ht.2.eq_or_lt with rfl | lt
+    · have hp := hb.2.2.2.2
+      have hl := hb.1
+      rw [h1]
+      simp [useRotor,charge,pairAt,signed,hp]
+      linarith
+    refine iff_of_true ?_ lt
+    rcases ht.1.eq_or_lt with rfl | pos
+    · left
+      rw [h0]
+      simp [charge,capacity,pairAt,signed,two_mul]
+    right
+    obtain ⟨hu,hv,_⟩ := hc _ _ _ (he t) (hz t)
+    intro eq
+    change readAngle (mix (x t) (y t)) + readAngle (mix (-(x t)) (y t)) = 0 at eq
+    unfold readAngle at eq
+    have hv' : Real.arcsin (mix (x t) (y t)) = -Real.arcsin (mix (-(x t)) (y t)) :=
+      by linarith
+    have heq := congrArg Real.sin hv'
+    rw [Real.sin_neg,Real.sin_arcsin (abs_lt.mp hu).1.le (abs_lt.mp hu).2.le,
+      Real.sin_arcsin (abs_lt.mp hv).1.le (abs_lt.mp hv).2.le] at heq
+    unfold mix at heq
+    nlinarith only [heq,mul_pos (Real.sqrt_pos.mpr (by norm_num : (0:ℝ) < 2)) (hy t ⟨pos,lt⟩)]
+  constructor
+  · intro t
+    obtain ⟨hx,hy,hz⟩ := hr t
+    refine ⟨?_,?_,?_⟩
+    · convert hx.neg using 1; simp
+    · convert hy.neg using 1; simp; ring
+    · convert hz.neg using 1; simp
+  · intro s
+    cases s
+    · simp only [returning,Bool.false_eq_true,↓reduceIte,neg,symm,h0,h1]
+      exact ⟨by simp [pairAt,signed],by simp [pairAt,signed],rule⟩
+    · exact ⟨h0,h1,rule⟩)
+end
+
+-- Every interior charge occurs on both branches. A rule using only
+-- that number cannot tell the receiver which dynamics apply.
+section
+variable (N : ℕ) (a b : ℝ) (x y z : ℝ → ℝ) (hb : decayBounds N)
+  (h : returnPath N a b x y z) (hc : chartRule)
+  (hp : pulseSwitch N) (hr : returnSwitch N x y)
+
+#guard_msgs (drop info) in
+#check (show ∀ q ∈ Set.Ioo 0 (capacity N),
+    ∃ t ∈ Set.Ioo (0:ℝ) N, ∃ u ∈ Set.Ioo (0:ℝ) 1,
+      charge (pairAt true t) = q ∧ charge (phases x y u) = q ∧
+      ¬useRotor N (pairAt true t) ∧ useRotor N (phases x y u) from by
+  intro q hq
+  obtain ⟨_,_,_,rot,he,hz,_,_,full,empty,_,_⟩ := h
+  let f := fun t => charge (pairAt true t)
+  let g := fun t => 2 * (z t)^2
+  have cf : Continuous f := by unfold f charge pairAt signed pulse angle; simp; fun_prop
+  have cz : Continuous z := continuous_iff_continuousAt.mpr fun t => (rot t).2.2.continuousAt
+  have cg : Continuous g := by unfold g; fun_prop
+  have f0 : f 0 = 0 := by simp [f,charge,pairAt,signed,hb.2.2.2.2]
+  have fn : f N = capacity N := by simp [f,charge,pairAt,signed,capacity,two_mul]
+  have g0 : g 0 = capacity N := full
+  have g1 : g 1 = 0 := by simp [g,empty]
+  obtain ⟨t,ht,et⟩ := intermediate_value_Icc (Nat.cast_nonneg N) cf.continuousOn
+    (show q ∈ Set.Icc (f 0) (f N) from ⟨f0.trans_le hq.1.le,hq.2.le.trans_eq fn.symm⟩)
+  obtain ⟨u,hu,eu⟩ := intermediate_value_Icc' zero_le_one cg.continuousOn
+    (show q ∈ Set.Icc (g 1) (g 0) from ⟨g1.trans_le hq.1.le,hq.2.le.trans_eq g0.symm⟩)
+  have st : t < N := ht.2.lt_of_ne (by rintro rfl; exact hq.2.ne (et.symm.trans fn))
+  have su : u < 1 := hu.2.lt_of_ne (by rintro rfl; exact hq.1.ne (g1.symm.trans eu))
+  exact ⟨t,⟨ht.1.lt_of_ne (by rintro rfl; exact hq.1.ne (f0.symm.trans et)),st⟩,
+    u,⟨hu.1.lt_of_ne (by rintro rfl; exact hq.2.ne (eu.symm.trans g0)),su⟩,
+    et, (hc _ _ _ (he u) (hz u)).2.2.trans eu,mt (hp true t ht).mp st.ne,
+    ((hr true).2.2 u hu).mpr su⟩)
+end
+
+/-! ### Reversibility at the samples
+
+Index the samples of a quiet pulse by its sign and a position
+from zero through N. On the last sample, take the entire return
+to the opposite peak. The exact phase pair determines both indices.
+The test for starting a return reads the phases alone. This model
+does not assign a common duration to quiet and return steps.
+-/
+
+private abbrev Site (N : ℕ) := Bool × Fin (N+1)
+private def sampledPair {N : ℕ} (p : Site N) := pairAt p.1 p.2.val
+
+private def alternate (N : ℕ) : ReversibleWhole (Site N) :=
+  let flip := fun p : Site N => (if p.2.val = N then !p.1 else p.1,p.2)
+  have inv : Function.Involutive flip := by
+    rintro ⟨s,j⟩
+    by_cases h : j.val = N <;> simp [flip,h]
+  ⟨(inv.toPerm).trans (Equiv.prodCongr (Equiv.refl Bool) (Equiv.addRight 1))⟩
+
+open scoped Classical in
+private def toggle (N : ℕ) : FiniteCut (Site N) Bool Bool :=
+  ⟨fun p => decide (useRotor N (sampledPair p)),fun m o => if o then !m else m⟩
+
+private def follows (N : ℕ) : Prop :=
+  let W := (alternate N).toForwardWhole
+  (∀ p, (toggle N).obs p = true ↔ p.2.val = N) ∧
+  (∀ s (k : ℕ) (hk : k ≤ N), W.T^[k] (s,0) = (s,⟨k,by omega⟩)) ∧
+  (∀ s, W.T^[N+1] (s,0) = (!s,0))
+
+section
+variable (N : ℕ) (hp : pulseSwitch N)
+  (ha : StrictAnti threshold) (ht : ∀ D, 0 < threshold D)
+
+#guard_msgs (drop info) in
+#check (show Function.Injective (sampledPair (N := N)) ∧ follows N from by
+  constructor
+  · rintro ⟨s,i⟩ ⟨b,j⟩ he
+    have e := congrArg (fun p => Real.sin p.1) he
+    change Real.sin (signed s i.val) = Real.sin (signed b j.val) at e
+    have f (i j : Fin (N+1)) (h : Real.sin (pulse i.val) = Real.sin (pulse j.val)) :
+        i = j := Fin.ext (ha.injective h)
+    have pi : 0 < Real.sin (pulse i.val) := ht _
+    have pj : 0 < Real.sin (pulse j.val) := ht _
+    cases s <;> cases b <;> simp [signed] at e ⊢ <;> first | exact f _ _ e | linarith
+  unfold follows
+  intro W
+  have along (s : Bool) (k : ℕ) (hk : k ≤ N) :
+      W.T^[k] (s,0) = (s,⟨k,by omega⟩) := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [Function.iterate_succ_apply',ih (by omega)]
+      let j : Fin (N+1) := ⟨k,by omega⟩
+      change ((if k = N then !s else s), j+1) = _
+      rw [ite_eq_right (by omega)]
+      congr 1
+      apply Fin.ext
+      rw [Fin.val_add_one_of_lt (by change k < N; omega)]
+  refine ⟨?_,along,?_⟩
+  · rintro ⟨s,i⟩
+    have h : (i.val:ℝ) ∈ Set.Icc (0:ℝ) N :=
+      ⟨by positivity,by exact_mod_cast (show i.val ≤ N by omega)⟩
+    simp [toggle,sampledPair,hp s _ h]
+  · intro s
+    rw [Function.iterate_succ_apply',along s N le_rfl]
+    change ((if N = N then !s else s), Fin.last N + 1) = _
+    simp)
+end
+
+/-! ### Does the switch register a bit?
+
+A bit tracking the sign toggles on each return. Given the same
+switch reading, the update is a permutation of this bit. It tracks
+the sign when initialised to it. A different receiver loads at the
+peak and clears on silence as before. At the very same switch, the
+two peak starts reach that receiver with different records. Its
+update then identifies them.
+-/
+
+private def erasing (N : ℕ) : FiniteCut (Site N) Reading Bool :=
+  ⟨fun p => (peakCut N).obs (p.1,p.2.val),(peakCut N).u⟩
+
+section
+variable (N : ℕ) (hf : follows N)
+  (hh : ∀ s, recordAtF forward (peakCut N) false N (s,0) = s ∧
+    (peakCut N).obs (forward.T^[N] (s,0)) = silent)
+
+#guard_msgs (drop info) in
+#check (show
+    let W := (alternate N).toForwardWhole
+    (∀ m k, (cutCount W (toggle N) m).count k = 0) ∧
+    (∀ p k, recordAtF W (toggle N) p.1 k p = (W.T^[k] p).1) ∧
+    (∀ s, (toggle N).obs (W.T^[N] (s,0)) = true) from by
+  intro W
+  obtain ⟨flag,along,_⟩ := hf
+  have inv (o : Bool) : Function.Injective (fun m => (toggle N).u m o) := by
+    intro m n e
+    cases o <;> simpa [toggle] using e
+  have advance (p : Site N) : (toggle N).u p.1 ((toggle N).obs p) = (W.T p).1 := by
+    change (if (toggle N).obs p then !p.1 else p.1) = if p.2.val = N then !p.1 else p.1
+    simp only [flag p]
+  refine ⟨fun m => sliceInjective_updateCutTime_eq_zero W (toggle N) inv m,?_,?_⟩
+  · intro p k
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      change (toggle N).u (recordAtF W (toggle N) p.1 k p) ((toggle N).obs (W.T^[k] p)) = _
+      rw [ih,advance,Function.iterate_succ_apply']
+  · intro s
+    apply (flag _).mpr
+    rw [along s N le_rfl])
+
+-- Any receiver with the peak update and these first N+1 readings
+-- has the same two compatible memories at clearing.
+private def synced (N : ℕ) {Ω : Type} (W : ForwardWhole Ω)
+    (C : FiniteCut Ω Reading Bool) (start : Bool → Ω) : Prop :=
+  C.u = (peakCut N).u ∧ ∀ s k, k ≤ N →
+    C.obs (W.T^[k] (start s)) = (peakCut N).obs (forward.T^[k] (s,0))
+
+#guard_msgs (drop info) in
+#check (show ∀ {Ω : Type} (W : ForwardWhole Ω)
+    (C : FiniteCut Ω Reading Bool) (start : Bool → Ω),
+    synced N W C start → 0 < (cutCount W C false).elapsed N (N+1) from by
+  intro Ω W C start h
+  obtain ⟨hu,obs⟩ := h
+  have mem (s : Bool) (k : ℕ) (hk : k ≤ N) :
+      recordAtF W C false k (start s) = recordAtF forward (peakCut N) false k (s,0) := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      change C.u (recordAtF W C false k (start s)) (C.obs (W.T^[k] (start s))) = _
+      rw [hu]
+      exact congrArg₂ (peakCut N).u (ih (by omega)) (obs s k (by omega))
+  have same (s : Bool) : C.obs (W.T^[N] (start s)) = silent :=
+    (obs s N le_rfl).trans (hh s).2
+  have ok (s : Bool) : s ∈ compatibleMem W C false N silent :=
+    (mem_compatibleMem W C false N silent s).mpr
+      ⟨start s,(mem s N le_rfl).trans (hh s).1,same s⟩
+  have eq : C.u true silent = C.u false silent := by rw [hu]; rfl
+  exact (tick_iff_collapse W C false N).mpr
+    ⟨silent,⟨start true,same true⟩,fun i => (by decide : true ≠ false) (i (ok true) (ok false) eq)⟩)
+
+#guard_msgs (drop info) in
+#check (show synced N (alternate N).toForwardWhole (erasing N) (fun s => (s,0)) from by
+  obtain ⟨_,along,_⟩ := hf
+  refine ⟨rfl,?_⟩
+  intro s k hk
+  have move : forward.T^[k] (s,0) = (s,k) := by
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [Function.iterate_succ_apply',ih (by omega)]; rfl
+  exact (congrArg (erasing N).obs (along s k hk)).trans
+    (congrArg (peakCut N).obs move.symm))
 end
 
 end
