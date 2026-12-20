@@ -4563,6 +4563,174 @@ theorem geometric_limit (stay : unitaryExp herm t (a,b) (a,b) ≠ 0)
 
 end Partial
 
+
+namespace ThermalSelection
+
+omit [Nonempty β]
+
+variable (herm : H.IsHermitian) (t : ℝ) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    (res : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi)
+
+include form res
+
+theorem free_pair (n : ℕ) :
+    ((record (experiment ν herm t) B blank 2 2).toHistory.proc n).heat = 0 := by
+  have lawEq := phase_blind ν herm (phase_unit (α+g) t) (exchange_flow herm form res)
+  have eq := sufficient_pair B blank ν n
+  simp only [QuantumCutRecord.toHistory,record,tightProcess,
+    QuantumHistory.recJoint,QuantumHistory.recLaw,lawEq] at eq ⊢
+  exact eq
+
+def asExchange (R : QuantumCutRecord B (β × β) β M)
+    (same : R.hist = experiment ν herm t)
+    (eq : ∀ n, (experiment ν herm t).seqDist n = (run ν).seqDist n) :
+    QuantumCutRecord B (β × β) β M where
+  hist := run ν
+  init := R.init
+  u := R.u
+  slot := R.slot
+  proc := R.proc
+  initial_eq n := by rw [R.initial_eq,same]; unfold QuantumHistory.recJoint; rw [eq]
+  final_eq n := by rw [R.final_eq,same]; unfold QuantumHistory.recLaw; rw [eq]
+
+theorem accumulated (R : QuantumCutRecord B (β × β) β M)
+    (same : R.hist = experiment ν herm t) (n : ℕ) :
+    (n : ℝ) * (2 * shannonEntropy ν - Real.log (Fintype.card M : ℝ)) ≤
+      R.toHistory.heat 0 (2*n) / B.kT := by
+  induction n with
+  | zero => simp [CorrRecordHistory.heat]
+  | succ n ih =>
+    let S := asExchange B ν herm t R same
+      (phase_blind ν herm (phase_unit (α+g) t) (exchange_flow herm form res))
+    have step := Exchange.bound B ν S (show S.hist = run ν from rfl) (2*n)
+    have eq : S.toHistory.heat (2*n) (2*n+2) = R.toHistory.heat (2*n) (2*n+2) := by
+      unfold CorrRecordHistory.heat
+      apply Finset.sum_congr rfl
+      intro i _
+      rfl
+    rw [eq] at step
+    rw [Nat.cast_succ,add_mul,one_mul,Nat.mul_succ]
+    have plus := add_le_add ih step
+    rw [← add_div,CorrRecordHistory.heat,CorrRecordHistory.heat,
+      Finset.sum_Ico_consecutive _ (Nat.zero_le _) (by omega)] at plus
+    exact plus
+
+#print axioms free_pair
+#print axioms accumulated
+
+
+omit res in
+theorem capacity [Nonempty β] {a b : β} (ne : a ≠ b)
+    (mix : unitaryExp herm t (a,b) (b,a) ≠ 0)
+    (R : QuantumCutRecord B (β × β) β M)
+    (same : R.hist = experiment ProbDist.uniform herm t)
+    (upper : ∃ C : ℝ, ∀ n : ℕ, R.toHistory.heat 0 n / B.kT ≤ C) :
+    (∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi) ∧ Fintype.card β ^ 2 ≤ Fintype.card M := by
+  have pos (x : β) : 0 < (ProbDist.uniform (Ω := β)).prob x := by
+    simp [ProbDist.uniform]
+    positivity
+  have hit := Partial.resonance_of_bounded_heat (B := B) ProbDist.uniform herm t form ne
+    (pos a) (pos b) mix R same upper
+  refine ⟨hit,?_⟩
+  by_contra! small
+  have size : (Fintype.card M : ℝ) < (Fintype.card β : ℝ) ^ 2 := by exact_mod_cast small
+  have gap := Real.log_lt_log R.init.card_pos_real size
+  rw [Real.log_pow] at gap
+  norm_num at gap
+  obtain ⟨C,hC⟩ := upper
+  obtain ⟨n,hn⟩ := exists_nat_gt (C / (2 * Real.log (Fintype.card β : ℝ) -
+    Real.log (Fintype.card M : ℝ)))
+  have le := accumulated B ProbDist.uniform herm t form hit R same n
+  rw [shannonEntropy_uniform] at le
+  exact ((div_lt_iff₀ (sub_pos.mpr gap)).mp hn).not_ge (le.trans (hC _))
+
+#print axioms capacity
+
+
+omit form res
+
+universe uRec
+
+/-- A single finite recorder operates for all time with a fixed bound on total heat. -/
+def Feasible {γ : Type uRec} [Fintype γ] [DecidableEq γ] (bath : ThermalBath)
+    (G : QuantumHistory (γ × γ) γ) (slots : ℕ) : Prop :=
+  ∃ (S : Type uRec) (_ : Fintype S) (_ : DecidableEq S),
+    Fintype.card S ≤ slots ∧ ∃ R : QuantumCutRecord bath (γ × γ) γ S,
+      R.hist = G ∧ ∃ C : ℝ, ∀ n : ℕ, R.toHistory.heat 0 n / bath.kT ≤ C
+
+include form
+
+theorem feasible_pair (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi)
+    {slots : ℕ} (size : Fintype.card β ^ 2 ≤ slots) (initial : β) :
+    Feasible B (experiment ν herm t) slots := by
+  let R := record (experiment ν herm t) B initial 2 2
+  refine ⟨Fin 2 → β,inferInstance,inferInstance,?_,R,rfl,0,?_⟩
+  · simpa only [Fintype.card_fun,Fintype.card_fin] using size
+  · intro n
+    have zero : ∀ i, (R.toHistory.proc i).heat = 0 := free_pair B initial ν herm t form hit
+    simp [CorrRecordHistory.heat,zero]
+
+/-- Sharp memory and timing criterion for uniform input and nonzero transfer. -/
+theorem feasible_iff [Nonempty β] {a b : β} (ne : a ≠ b)
+    (mix : unitaryExp herm t (a,b) (b,a) ≠ 0) (slots : ℕ) :
+    Feasible B (experiment ProbDist.uniform herm t) slots ↔
+      (∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi) ∧ Fintype.card β ^ 2 ≤ slots := by
+  constructor
+  · rintro ⟨S,fs,ds,size,R,same,upper⟩
+    obtain ⟨hit,lower⟩ := capacity B herm t form ne mix R same upper
+    exact ⟨hit,lower.trans size⟩
+  · rintro ⟨hit,size⟩
+    exact feasible_pair B ProbDist.uniform herm t form hit size a
+
+#print axioms feasible_pair
+#print axioms feasible_iff
+
+
+/-- In the outcome-driven conformal model, even a bounded tail of the area
+integral forces complete exchange. At resonance the tail vanishes identically. -/
+theorem bounded_area_iff {a b : β} (ne : a ≠ b) (ha : 0 < ν.prob a) (hb : 0 < ν.prob b)
+    (mix : unitaryExp herm t (a,b) (b,a) ≠ 0) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∃ C : ℝ, ∀ n : ℕ, 2 ≤ n →
+      areaIntegral (outcomeProfile (experiment ν herm t)) k 2 n ≤ C) ↔
+      ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi := by
+  constructor
+  · rintro ⟨C,hC⟩
+    apply (transfer_iff herm form ne t).mp
+    by_contra stay
+    have grow := Partial.partial_growth ν herm t form ne ha hb mix stay
+    obtain ⟨n,hn,large⟩ := ((eventually_ge_atTop 2).and (grow.eventually
+      (eventually_gt_atTop (C/2 + shannonEntropy ((experiment ν herm t).seqDist 2))))).exists
+    have eq := outcomeProfile_area (experiment ν herm t) hk unit hn
+    rw [information] at eq
+    linarith [hC n hn]
+  · intro hit
+    refine ⟨0,fun n hn => ?_⟩
+    have sy := (isotropic_iff herm ne).mpr ⟨α,g,form⟩
+    have zero := (transfer_iff herm form ne t).mpr hit
+    let phase := fun _ : β × β => (1 : ℂ)
+    have one : ∀ i, ‖phase i‖ = 1 := fun _ => norm_one
+    rw [selected_geometry ν herm sy ne zero,same_geometry ν phase one,
+      area_stationary ν phase one hk unit le_rfl hn]
+
+theorem heat_area_iff [Nonempty β] {a b : β} (ne : a ≠ b)
+    (mix : unitaryExp herm t (a,b) (b,a) ≠ 0) (slots : ℕ)
+    {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    Feasible B (experiment ProbDist.uniform herm t) slots ↔
+      (∃ C : ℝ, ∀ n : ℕ, 2 ≤ n →
+        areaIntegral (outcomeProfile (experiment ProbDist.uniform herm t)) k 2 n ≤ C) ∧
+        Fintype.card β ^ 2 ≤ slots := by
+  have pos (x : β) : 0 < (ProbDist.uniform (Ω := β)).prob x := by
+    simp [ProbDist.uniform]
+    positivity
+  rw [feasible_iff B herm t form ne mix slots,
+    bounded_area_iff ProbDist.uniform herm t form ne (pos a) (pos b) mix hk unit]
+
+#print axioms bounded_area_iff
+#print axioms heat_area_iff
+
+end ThermalSelection
+
 end Exchange
 
 end Hidden
