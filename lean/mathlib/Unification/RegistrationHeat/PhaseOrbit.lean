@@ -1752,6 +1752,229 @@ theorem speed_heat (bath : ThermalBath) (i j : ι) (different : i ≠ j)
 
 #print axioms speed_heat
 
+
+theorem half_transition : (∫ x in (0 : ℝ)..1, Real.smoothTransition x) = 1/2 := by
+  have symmetry (x : ℝ) : Real.smoothTransition x + Real.smoothTransition (1-x) = 1 := by
+    unfold Real.smoothTransition
+    rw [sub_sub_cancel,add_comm (expNegInvGlue (1-x)),← add_div,
+      div_self (Real.smoothTransition.pos_denom x).ne']
+  have hc := Real.smoothTransition.continuous
+  have rev : Continuous (fun x : ℝ => Real.smoothTransition (1-x)) :=
+    hc.comp (continuous_const.sub continuous_id)
+  have h := intervalIntegral.integral_add (μ := MeasureTheory.volume) (hc.intervalIntegrable 0 1) (rev.intervalIntegrable 0 1)
+  simp_rw [symmetry] at h
+  rw [intervalIntegral.integral_comp_sub_left,sub_self,sub_zero,
+    intervalIntegral.integral_const,smul_eq_mul] at h
+  linarith
+
+theorem pulse_weight {a b : ℝ} (ha : 0 ≤ a) (hb : a + 1 ≤ b) :
+    (∫ x in (0 : ℝ)..b, Real.smoothTransition (x-a)) = b-a-1/2 := by
+  have hc := Real.smoothTransition.continuous
+  have left : (∫ x in (0 : ℝ)-a..0, Real.smoothTransition x) = ∫ _ in (0 : ℝ)-a..0, (0 : ℝ) := by
+    apply intervalIntegral.integral_congr
+    intro x hx
+    rw [Set.uIcc_of_le (by linarith)] at hx
+    exact Real.smoothTransition.zero_of_nonpos hx.2
+  have right : (∫ x in (1 : ℝ)..b-a, Real.smoothTransition x) = ∫ _ in (1 : ℝ)..b-a, (1 : ℝ) := by
+    apply intervalIntegral.integral_congr
+    intro x hx
+    rw [Set.uIcc_of_le (by linarith)] at hx
+    exact Real.smoothTransition.one_of_one_le hx.1
+  rw [intervalIntegral.integral_comp_sub_right,
+    ← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable _ 0) (hc.intervalIntegrable _ _),
+    ← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable 0 1) (hc.intervalIntegrable _ _),
+    left,right,half_transition,intervalIntegral.integral_const,intervalIntegral.integral_const,
+    smul_eq_mul,smul_eq_mul]
+  ring
+
+def moment (q : ℕ → ℝ) (N : ℕ) :=
+  ∑ i ∈ Finset.range N, q i * ((N : ℝ) - i - 1/2)
+
+theorem scale_tick (q : ℕ → ℝ) (N : ℕ) :
+    scale q (N + 1 : ℝ) = 1 + moment q N := by
+  unfold scale moment
+  congr 1
+  have eq : (∫ t in (0 : ℝ)..(N + 1 : ℝ), rate q t) =
+       ∫ t in (0 : ℝ)..(N + 1 : ℝ), ∑ i ∈ Finset.range N,
+         q i * Real.smoothTransition (t - (i + 1 : ℝ)) := by
+    apply intervalIntegral.integral_congr
+    intro t ht
+    rw [Set.uIcc_of_le (by positivity)] at ht
+    exact finite_rate q ht.2
+  have hc (i : ℕ) : Continuous (fun t : ℝ => q i * Real.smoothTransition (t - (i + 1 : ℝ))) :=
+    continuous_const.mul (Real.smoothTransition.continuous.comp (continuous_id.sub continuous_const))
+  rw [eq,intervalIntegral.integral_finsetSum (fun i _ => (hc i).intervalIntegrable _ _)]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have h : (i : ℝ) + 1 ≤ N := by exact_mod_cast Finset.mem_range.mp hi
+  rw [intervalIntegral.integral_const_mul,pulse_weight (by positivity) (by linarith)]
+  ring
+
+#print axioms half_transition
+#print axioms pulse_weight
+#print axioms scale_tick
+
+
+/-- Area of the parallelogram from its metric Gram determinant. -/
+def patch (f : Profile) (x v w : Vec d) :=
+  Real.sqrt (metricForm (metric f) x v v * metricForm (metric f) x w w -
+    metricForm (metric f) x v w * metricForm (metric f) x w v)
+
+theorem orthogonal (f : Profile) (x v w : Vec d) (h : minkowskiForm v w = 0) :
+    metricForm (metric f) x v w = 0 := by
+  have eq := ConformallyFlat.metricForm_scaled (lift f) x v w
+  rw [h,mul_zero,metricForm,smul_dotProduct,smul_eq_mul] at eq
+  exact (mul_eq_zero.mp eq).resolve_left (Real.exp_pos _).ne'
+
+theorem patch_width (f : Profile) (x v w : Vec d) (hv : minkowskiForm v v = 1)
+    (hw : minkowskiForm w w = 1) (perp : minkowskiForm v w = 0) :
+    patch f x v w = width f (x 0) ^ 2 := by
+  rw [patch,separation f x v hv,separation f x w hw,orthogonal f x v w perp,zero_mul,
+    sub_zero,← pow_two,Real.sqrt_sq (sq_nonneg _)]
+
+theorem patch_moment {k : Vec d} (unit : k 0 = 1) (v w : Vec d) (hv : minkowskiForm v v = 1)
+    (hw : minkowskiForm w w = 1) (perp : minkowskiForm v w = 0) (N : ℕ) :
+    patch (response pos) (ray k (N + 1)) v w = ((1 + moment q N)⁻¹) ^ 2 := by
+  rw [patch_width _ _ _ _ hv hw perp,ray_time unit,width]
+  change Real.exp (-Real.log (scale q (N + 1))) ^ 2 = _
+  rw [Real.exp_neg,Real.exp_log (positive pos _),scale_tick]
+
+#print axioms orthogonal
+#print axioms patch_width
+#print axioms patch_moment
+
+
+theorem shifted_transport (f : Profile) {k : Vec d} (unit : k 0 = 1)
+    (v : Vec d) (spatial : v 0 = 0) (t : ℝ) :
+    HasDerivAt (fun s => ray k s + v)
+      (deriv (affineClock f) t • value (ray k t + v) (beam f k)) t := by
+  have eq : value (ray k t + v) (beam f k) = value (ray k t) (beam f k) := by
+    ext i
+    simp only [value,beam,ConformallyFlat.rescale,map_mul,ConformallyFlat.ev_eφ,
+      ev_C,ev_lift,Pi.add_apply,spatial,add_zero]
+  rw [eq]
+  exact (transport f unit t).add_const v
+
+theorem delayed_speed (t : ℝ) : speed (response pos) t = -rate q t := by
+  rw [speed_eq]
+  change -deriv (inverseScale (response pos)).1 t = _
+  rw [inverse pos,(velocity q t).deriv]
+
+/-- At a positive cumulative rate, the remaining affine parameter within
+the chart is bounded by the current width divided by that rate. -/
+theorem affine_bound {s t : ℝ} (st : s < t) (hs : 0 < rate q s) :
+    affineClock (response pos) t - affineClock (response pos) s <
+      width (response pos) s / rate q s := by
+  let f := response pos
+  let g := fun x => width f x + rate q s * affineClock f x
+  have diff (x : ℝ) : HasDerivAt g
+      (deriv (width f) x + rate q s * deriv (affineClock f) x) x := by
+    have dw : DifferentiableAt ℝ (width f) x := (f.differentiable x).hasDerivAt.exp.differentiableAt
+    exact dw.hasDerivAt.add (((clock_rate f x).differentiableAt.hasDerivAt).const_mul _)
+  have dg : Differentiable ℝ g := fun x => (diff x).differentiableAt
+  obtain ⟨x,hx,eq⟩ := exists_deriv_eq_slope g st dg.continuous.continuousOn dg.differentiableOn
+  have h : 0 < deriv (affineClock f) x := by rw [(clock_rate f x).deriv]; exact Real.exp_pos _
+  have slope : deriv (width f) x / deriv (affineClock f) x = -rate q x := delayed_speed pos x
+  have nonpos : deriv g x ≤ 0 := by
+    rw [(diff x).deriv,(div_eq_iff h.ne').mp slope]
+    linarith [mul_le_mul_of_nonneg_right (increasing pos hx.1.le) h.le]
+  rw [eq] at nonpos
+  have dec := (div_le_iff₀ (sub_pos.mpr st)).mp nonpos
+  rw [zero_mul] at dec
+  change width f t + rate q s * affineClock f t - (width f s + rate q s * affineClock f s) ≤ 0 at dec
+  change affineClock f t - affineClock f s < width f s / rate q s
+  rw [lt_div_iff₀ hs]
+  have hw : 0 < width f t := Real.exp_pos _
+  linarith
+
+#print axioms shifted_transport
+#print axioms delayed_speed
+#print axioms affine_bound
+
+
+theorem finite_clock (first : 0 < q 0) :
+    BddAbove (Set.range (affineClock (response pos))) := by
+  let f := response pos
+  have two : rate q 2 = q 0 := by simpa [one_add_one_eq_two] using tick q 1
+  refine ⟨affineClock f 2 + width f 2 / q 0,?_⟩
+  rintro _ ⟨t,rfl⟩
+  rcases le_or_gt t 2 with ht|ht
+  · exact ((clock_strict f).monotone ht).trans (le_add_of_nonneg_right
+      (div_nonneg (Real.exp_pos _).le first.le))
+  · have bound := affine_bound pos ht (two.symm ▸ first)
+    rw [two] at bound
+    exact (sub_le_iff_le_add'.mp bound.le)
+
+theorem area_limit (first : 0 < q 0) {k : Vec d} (unit : k 0 = 1)
+    (v w : Vec d) (hv : minkowskiForm v v = 1) (hw : minkowskiForm w w = 1)
+    (perp : minkowskiForm v w = 0) :
+    Tendsto (fun n : ℕ => patch (response pos) (ray k (n + 1)) v w) atTop (𝓝 0) := by
+  have lower : Tendsto (fun n : ℕ => 1 + q 0 * ((n : ℝ) - 0 - 1/2)) atTop atTop := by
+    simp only [sub_zero]
+    exact tendsto_atTop_add_const_left _ _
+      ((tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop).const_mul_atTop first)
+  have grows : Tendsto (fun n => 1 + moment q n) atTop atTop := by
+    apply tendsto_atTop_mono' _ _ lower
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    apply add_le_add_right
+    unfold moment
+    have le := Finset.single_le_sum (s := Finset.range n)
+      (f := fun i => q i * ((n : ℝ) - i - 1/2))
+      (fun i hi => mul_nonneg (pos i) (by
+        have h : (i : ℝ) + 1 ≤ n := by exact_mod_cast Finset.mem_range.mp hi
+        linarith)) (Finset.mem_range.mpr hn)
+    simpa using le
+  simp_rw [patch_moment pos unit v w hv hw perp]
+  simpa using (grows.inv_tendsto_atTop.pow 2)
+
+#print axioms finite_clock
+#print axioms area_limit
+
+
+/-- The area and affine extent are evaluated on the same selected discard
+history, allowing degenerate sectors away from the separated pair. -/
+theorem screen_history (bath : ThermalBath) (i j : ι) (sep : K i i ≠ K j j)
+    (mix : K i j ≠ 0) {a b : ℝ} (ab : a < b) :
+    ∃ t ∈ Set.Ioo a b, ∃ f : Profile,
+      (∀ n, vonNeumannEntropy ((localHistory hK j t).state n) <
+        vonNeumannEntropy ((localHistory hK j t).state (n+1))) ∧
+      BddAbove (Set.range (affineClock f)) ∧
+      ∀ (k v w : Vec 4), IsNull k → k 0 = 1 →
+        minkowskiForm v v = 1 → minkowskiForm w w = 1 → minkowskiForm v w = 0 →
+        (∀ N : ℕ, patch f (ray k (N + 1)) v w =
+          ((1 + moment (fun n => (discard hK bath j t).toHistory.heat n (n+1) / bath.kT) N)⁻¹)^2) ∧
+        Tendsto (fun n : ℕ => patch f (ray k (n + 1)) v w) atTop (𝓝 0) := by
+  obtain ⟨t,mem,run⟩ := fixed_run hK bath i j sep mix ab
+  let payments := fun n => (discard hK bath j t).toHistory.heat n (n+1) / bath.kT
+  have paid (n : ℕ) : 0 < payments n := div_pos (run n).2 bath.kT_pos
+  have nn (n : ℕ) := (paid n).le
+  refine ⟨t,mem,response nn,fun n => (run n).1,finite_clock nn (paid 0),?_⟩
+  intro k v w _ unit hv hw perp
+  exact ⟨patch_moment nn unit v w hv hw perp,area_limit nn (paid 0) unit v w hv hw perp⟩
+
+#print axioms screen_history
+
+
+/-- A fixed finite patch cannot pay an unbounded discard bill by net area
+loss at any constant nonnegative conversion factor, even in another profile. -/
+theorem finite_area_limit (bath : ThermalBath) (i j : ι) (different : i ≠ j)
+    (distinct : Function.Injective (fun i => K i i)) (mix : K i j ≠ 0)
+    {a b : ℝ} (ab : a < b) :
+    ∃ t ∈ Set.Ioo a b, ∀ (f : Profile) (k v w : Vec 4) (σ : ℝ), 0 ≤ σ →
+      ∀ᶠ n : ℕ in atTop, σ * (patch f (ray k 1) v w - patch f (ray k (n + 1)) v w) <
+        (discard hK bath j t).toHistory.heat 0 n / bath.kT := by
+  obtain ⟨t,mem,c,hc,bill⟩ := sustained hK bath i j different distinct mix ab
+  refine ⟨t,mem,fun f k v w σ hσ => ?_⟩
+  have grows : Tendsto (fun n : ℕ => (n : ℝ) * c) atTop atTop :=
+    tendsto_natCast_atTop_atTop.atTop_mul_const hc
+  filter_upwards [grows.eventually (eventually_gt_atTop
+    (σ * patch f (ray k 1) v w * bath.kT))] with n hn
+  rw [lt_div_iff₀ bath.kT_pos]
+  exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_left (sub_le_self _ (Real.sqrt_nonneg _)) hσ) bath.kT_pos.le)
+    (lt_of_lt_of_le hn (bill n))
+
+#print axioms finite_area_limit
+
 end Retarded
 
 end Focusing
