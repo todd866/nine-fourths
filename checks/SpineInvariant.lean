@@ -1,4 +1,5 @@
 import SpineCutBudget
+import Unification.RegistrationClock
 
 /-!
 # Compact spine at the curvature threshold
@@ -7233,6 +7234,120 @@ theorem deadline_supply (he : 0 ≤ ε) (small : ε < 1) (input : ℕ → ℝ)
 #print axioms scan_clocks
 #print axioms reserve_iff
 #print axioms deadline_supply
+
+section ThermalWindow
+
+variable {Place : Type} (C : RegistrationClock Place) (N : Place → ℝ)
+  (hN : ∀ x, 0 < N x)
+
+/-- Sampling premise: a separate local clock permits one return sample
+per completed tick, starting on a tick boundary. Q prices only clearing
+the first record. The reference clock's own operation is excluded. -/
+def TimedReset (x : Place) (b : Fin n) (d : ℕ) (ε t Q : ℝ) :=
+  ∃ e : ℕ, (e : ℝ) ≤ (C.placeCount N hN x).elapsed 0 t ∧
+    DeadlineReset (C.bath x) b d e ε Q
+
+theorem timed_price (x : Place) (b : Fin n) (d : ℕ) (he : 0 ≤ ε) (small : ε < 1)
+    {t : ℝ} (ht : 0 ≤ t) (Q : ℝ) :
+    TimedReset C N hN x b d ε t Q ↔
+      (C.bath x).kT * Real.log 2 *
+        (min d (n - ⌊(C.placeCount N hN x).elapsed 0 t⌋₊) : ℕ) ≤ Q := by
+  constructor
+  · rintro ⟨e,le,ok⟩
+    have cap := Nat.le_floor le
+    apply le_trans _ ((deadline_price _ _ _ _ he small _).mp ok)
+    apply mul_le_mul_of_nonneg_left _ (mul_pos (C.bath x).kT_pos (Real.log_pos one_lt_two)).le
+    exact Nat.cast_le.mpr (min_le_min_left _ (Nat.sub_le_sub_left cap n))
+  · intro ok
+    exact ⟨_,Nat.floor_le ((C.placeCount N hN x).elapsed_nonneg ht),
+      (deadline_price _ _ _ _ he small _).mpr ok⟩
+
+theorem timed_free (x : Place) (b : Fin n) {d : ℕ} (hd : 0 < d)
+    (he : 0 ≤ ε) (small : ε < 1) (t : ℝ) :
+    TimedReset C N hN x b d ε t 0 ↔
+      (n : ℝ) ≤ C.kB * (C.T x * N x) / C.ħ * t := by
+  rw [← sub_zero t,← RegistrationClock.placeCount_elapsed C N hN x 0 t,sub_zero]
+  have zero (e : ℕ) : DeadlineReset (C.bath x) b d e ε 0 ↔ n ≤ e := by
+    rw [deadline_price _ _ _ _ he small,← le_div_iff₀'
+      (mul_pos (C.bath x).kT_pos (Real.log_pos one_lt_two)),zero_div]
+    rw [← Nat.cast_zero (R := ℝ),Nat.cast_le]
+    omega
+  constructor
+  · rintro ⟨e,le,ok⟩
+    exact (Nat.cast_le.mpr ((zero e).mp ok)).trans le
+  · intro le
+    exact ⟨n,le,(zero n).mpr le_rfl⟩
+
+/-- Only binary feasibility observations are compared, at one fixed
+ring length and one nonempty initial scan. -/
+theorem deadline_tolman (b : Fin n) {d : ℕ} (hd : 0 < d) (he : 0 ≤ ε) (small : ε < 1) :
+    (∀ x y t, 0 ≤ t → (TimedReset C N hN x b d ε t 0 ↔ TimedReset C N hN y b d ε t 0)) ↔
+      ∃ T₀ : ℝ, ∀ x, C.T x * N x = T₀ := by
+  let rate := fun x => C.kB * (C.T x * N x) / C.ħ
+  have pos (x) : 0 < rate x :=
+    div_pos (mul_pos C.kB_pos (mul_pos (C.T_pos x) (hN x))) C.ħ_pos
+  constructor
+  · intro same
+    have le (x y : Place) : rate x ≤ rate y := by
+      let t := (n : ℝ) / rate x
+      have ht : 0 < t := div_pos (Nat.cast_pos.mpr (NeZero.pos n)) (pos x)
+      have eq : rate x * t = n := mul_div_cancel₀ _ (pos x).ne'
+      have test := same x y t ht.le
+      rw [timed_free _ _ _ _ _ hd he small,timed_free _ _ _ _ _ hd he small] at test
+      exact (mul_le_mul_iff_left₀ ht).mp (eq.le.trans (test.mp eq.ge))
+    rw [← RegistrationClock.uniform_iff_tolman]
+    intro x y t
+    have eq := le_antisymm (le x y) (le y x)
+    unfold rate at eq
+    simp only [RegistrationClock.ticks_eq,RegistrationClock.tickRate,ThermalTime.properTime]
+    convert congrArg (fun r : ℝ => r * t) eq using 1 <;> ring
+  · rintro ⟨T₀,eq⟩ x y t _
+    rw [timed_free _ _ _ _ _ hd he small,timed_free _ _ _ _ _ hd he small,eq,eq]
+
+theorem static_budget (S : StaticRegistrationClock Place) (x : Place) (b : Fin n) (d : ℕ)
+    (he : 0 ≤ ε) (small : ε < 1) {t : ℝ} (ht : 0 ≤ t) (Q : ℝ) :
+    TimedReset S.toRegistrationClock S.N S.N_pos x b d ε t Q ↔
+      S.kB * S.Tinf * Real.log 2 * (min d (n - ⌊S.killingTicks t⌋₊) : ℕ) ≤ S.N x * Q := by
+  rw [timed_price _ _ _ _ _ _ he small ht,RegistrationClock.placeCount_elapsed,
+    S.tolman,sub_zero,div_mul_eq_mul_div,← StaticRegistrationClock.killingTicks,
+    ← mul_le_mul_iff_right₀ (S.N_pos x)]
+  change S.N x * (S.kB * S.T x * Real.log 2 * _) ≤ _ ↔ _
+  rw [← S.tolman x]
+  ring_nf
+
+/-- If the reference clock is itself run solely for the return samples,
+its paid cycles must be included. Taking no further samples attains the
+minimum over all allowed stopping choices in the reset ledger. -/
+theorem dedicated_clock (x : Place) (b : Fin n) (d : ℕ) (he : 0 ≤ ε) (small : ε < 1)
+    {t : ℝ} (ht : 0 ≤ t) (B : ℝ) :
+    (∃ (e : ℕ) (Q : ℝ), (e : ℝ) ≤ (C.placeCount N hN x).elapsed 0 t ∧
+      DeadlineReset (C.bath x) b d e ε Q ∧ C.heat x e + Q ≤ B) ↔
+      C.kB * C.T x * Real.log 2 * (min d n : ℕ) ≤ B := by
+  let price := C.kB * C.T x * Real.log 2
+  have pos : 0 < price := mul_pos (C.kT_pos x) (Real.log_pos one_lt_two)
+  constructor
+  · rintro ⟨e,Q,_,reset,paid⟩
+    have low : price * (min d (n-e) : ℕ) ≤ Q :=
+      (deadline_price _ _ _ _ he small _).mp reset
+    have ticks : price * e ≤ C.heat x e := by rw [mul_comm]; exact C.heat_ge x e
+    have cnt : (min d n : ℕ) ≤ e + min d (n-e) := by omega
+    apply le_trans _ paid
+    have le := mul_le_mul_of_nonneg_left (Nat.cast_le (α := ℝ) |>.mpr cnt) pos.le
+    rw [Nat.cast_add,mul_add] at le
+    exact le.trans (add_le_add ticks low)
+  · intro le
+    refine ⟨0,B,by simpa using (C.placeCount N hN x).elapsed_nonneg ht,?_,?_⟩
+    · rw [deadline_price _ _ _ _ he small,Nat.sub_zero]
+      exact le
+    · simp [RegistrationClock.heat]
+
+#print axioms timed_price
+#print axioms timed_free
+#print axioms deadline_tolman
+#print axioms static_budget
+#print axioms dedicated_clock
+
+end ThermalWindow
 
 end Deadline
 
