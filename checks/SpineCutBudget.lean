@@ -8082,6 +8082,135 @@ theorem compact_obstruction (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNul
   have := recorder_floor R
   omega
 
+/-! A reduced inverse problem on plane densities. Only the original
+density comes with the curved chart. We retain the mass potential law
+and the central directional heat law as observables. -/
+namespace Density
+
+abbrev Plane := Geometry.Vec 2
+
+def concentrated (a : ℝ) (x : Plane) :=
+  a ^ 2 * SpineWitnessCurved.region.T (a • x) 0 0
+
+def potential (ρ : Plane → ℝ) (r : ℝ) := -(∫ x, ρ x) / r
+
+def signal (ρ : Plane → ℝ) := 2 * ρ 0
+
+theorem mass {a : ℝ} (ha : 1 ≤ a) :
+    (∫ x, concentrated a x) = weak.sourceMass := by
+  have pos : 0 < a := by linarith
+  unfold concentrated
+  rw [integral_const_mul,Measure.integral_comp_smul_of_nonneg volume
+    (fun x : Plane => SpineWitnessCurved.region.T x 0 0) a (hR := pos.le)]
+  have dim : Module.finrank ℝ Plane = 2 := by simp [Plane,Geometry.Vec]
+  rw [dim,smul_eq_mul,source_mass]
+  field_simp
+
+theorem outside {a : ℝ} (ha : 1 ≤ a) (x : Plane)
+    (hx : 1 ≤ 4 * (x 0 ^ 2 + x 1 ^ 2)) : concentrated a x = 0 := by
+  have h : 1 ≤ 4 * ((a • x) 0 ^ 2 + (a • x) 1 ^ 2) := by
+    simp only [Pi.smul_apply,smul_eq_mul,mul_pow]
+    nlinarith [mul_le_mul_of_nonneg_right (show 1 ≤ a ^ 2 by nlinarith)
+      (show 0 ≤ x 0 ^ 2 + x 1 ^ 2 by positivity)]
+  rw [concentrated,(exterior_vacuum _ h).2]
+  simp
+
+theorem same_exterior {a : ℝ} (ha : 1 ≤ a) (r : ℝ) (hr : 1 / 2 ≤ r) :
+    potential (concentrated a) r = weak.potential r := by
+  rw [potential,mass ha,exterior_mass r hr]
+  have pos : 0 < r := by linarith
+  field_simp
+
+theorem center_signal (a : ℝ) :
+    signal (concentrated a) = a ^ 2 * center.deltaQ nullVec4 := by
+  change 2 * (a ^ 2 * SpineWitnessCurved.region.T (a • (0 : Plane)) 0 0) =
+    a ^ 2 * field.deltaQ 0 nullVec4
+  rw [smul_zero,heat_density]
+  norm_num [nullVec4,basisVec]
+  ring
+
+theorem nonnegative (a : ℝ) (x : Plane) : 0 ≤ concentrated a x := by
+  apply mul_nonneg (sq_nonneg _)
+  have h := (heat_density (a • x) nullVec4).symm.trans (directional _ _)
+  norm_num [nullVec4,basisVec] at h
+  have ht : 0 < SpineWitnessCurved.total := by linarith [disk_lower]
+  have hd : 0 ≤ disk (a • x) := Real.smoothTransition.nonneg _
+  nlinarith [div_nonneg (mul_nonneg (show (0:ℝ) ≤ 2 by norm_num) hd) ht.le]
+
+theorem center_identifies {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
+    signal (concentrated a) = signal (concentrated b) ↔ a = b := by
+  have pos : 0 < center.deltaQ nullVec4 := (interior_positive 0 (by norm_num)).2.1
+  rw [center_signal,center_signal,mul_left_inj' pos.ne']
+  constructor
+  · intro h
+    nlinarith
+  · rintro rfl
+    rfl
+
+
+abbrev Exterior := {r : ℝ // 1 / 2 ≤ r} → ℝ
+
+def readings (ρ : Plane → ℝ) : Exterior := fun r => potential ρ r.val
+
+/-- Even the entire exterior function cannot classify the central
+budget for a cost above the original central signal. -/
+theorem no_classifier {cost : ℝ} (high : center.deltaQ nullVec4 < cost) :
+    ¬ ∃ predict : Exterior → Prop, ∀ a : ℝ, 1 ≤ a →
+      (predict (readings (concentrated a)) ↔ cost ≤ signal (concentrated a)) := by
+  rintro ⟨predict,correct⟩
+  have pos : 0 < center.deltaQ nullVec4 := (interior_positive 0 (by norm_num)).2.1
+  let a := Real.sqrt (cost / center.deltaQ nullVec4)
+  have above := (one_lt_div pos).mpr high
+  have ha : 1 ≤ a := by
+    unfold a
+    exact Real.one_le_sqrt.mpr above.le
+  have eq : readings (concentrated a) = readings (concentrated 1) := by
+    funext r
+    exact (same_exterior ha r.val r.property).trans (same_exterior le_rfl r.val r.property).symm
+  have enough : predict (readings (concentrated a)) := by
+    apply (correct a ha).mpr
+    rw [center_signal,show a ^ 2 = cost / center.deltaQ nullVec4 from
+      Real.sq_sqrt (by linarith),div_mul_cancel₀ _ pos.ne']
+  rw [eq] at enough
+  have low := (correct 1 le_rfl).mp enough
+  rw [center_signal,one_pow,one_mul] at low
+  exact high.not_ge low
+
+theorem classifier_iff (cost : ℝ) :
+    (∃ predict : Exterior → Prop, ∀ a : ℝ, 1 ≤ a →
+      (predict (readings (concentrated a)) ↔ cost ≤ signal (concentrated a))) ↔
+    cost ≤ center.deltaQ nullVec4 := by
+  constructor
+  · intro h
+    exact le_of_not_gt (fun high => no_classifier high h)
+  · intro low
+    refine ⟨fun _ => True,fun a ha => iff_of_true trivial ?_⟩
+    rw [center_signal]
+    have pos : 0 < center.deltaQ nullVec4 := (interior_positive 0 (by norm_num)).2.1
+    exact low.trans (le_mul_of_one_le_left pos.le (by nlinarith))
+
+theorem cutoff_not_identified :
+    ¬ ∃ predict : Exterior → Prop, ∀ a : ℝ, 1 ≤ a →
+      (predict (readings (concentrated a)) ↔
+        price center * leastChannels 3 mK ≤ signal (concentrated a)) := by
+  apply no_classifier
+  apply lt_of_not_ge
+  intro funded
+  exact compact_obstruction 0 nullVec4 nullVec4_isNull
+    (by norm_num [nullVec4,basisVec]) (leastRecorder 3 mK) ((fixed _).mpr funded)
+
+#print axioms mass
+#print axioms outside
+#print axioms same_exterior
+#print axioms center_signal
+#print axioms nonnegative
+#print axioms center_identifies
+#print axioms no_classifier
+#print axioms classifier_iff
+#print axioms cutoff_not_identified
+
+end Density
+
 theorem normalized_obstruction (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v)
     (time : |v 0| ≤ 1) : ¬ Fits (field.measurer x) v mM :=
   compact_obstruction x v hv time (flowRecorder mK)
