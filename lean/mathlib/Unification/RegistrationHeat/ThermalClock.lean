@@ -5303,5 +5303,278 @@ theorem example_flow (active : 0 < strength D) (g : ℝ) :
 
 end Driven
 
+namespace PhaseGate
+
+open Conformal.Affine Inference Filter Topology
+
+variable {n : ℕ} (D : ArrayData 4 n) (r : ℝ)
+
+/-- The signed clock rate supplies the initial orientation. The controller
+reads a bounded contrast of the two reciprocal quadratures. -/
+def contrastAt (θ : ℝ → ℝ) (t : ℝ) :=
+  (Real.tan (θ t) - (Real.tan (θ t))⁻¹) / (Real.tan (θ t) + (Real.tan (θ t))⁻¹)
+
+def memory (t : ℝ) := Real.tanh (2*r*t)
+
+theorem readout (θ : ℝ → ℝ) (clk : Quadrature.Clock θ (2*r)) (t : ℝ) :
+    contrastAt θ t = memory r t := by
+  rw [contrastAt,Quadrature.ratio θ clk,memory,Real.tanh_eq,Real.exp_neg]
+
+theorem update (t : ℝ) :
+    HasDerivAt (memory r) (2*r*(1-memory r t ^ 2)) t := by
+  have d := (hasDerivAt_id' t).const_mul (2*r)
+  unfold memory
+  simp only [Real.tanh_eq_sinh_div_cosh]
+  apply (d.sinh.div d.cosh (Real.cosh_pos _).ne').congr_deriv
+  field_simp
+
+def path : Profile := ⟨fun t => r*t - memory r t / 2,by
+  simp only [memory,Real.tanh_eq_sinh_div_cosh]
+  have h : ∀ t : ℝ, Real.cosh (2*r*t) ≠ 0 := fun _ => (Real.cosh_pos _).ne'
+  fun_prop⟩
+
+theorem first (t : ℝ) : (path r).d1.1 t = r * memory r t ^ 2 := by
+  refine (((hasDerivAt_id' t).const_mul r).sub ((update r t).div_const 2)).deriv.trans ?_
+  ring
+
+theorem second (t : ℝ) : (path r).d1.d1.1 t = 4*r^2*memory r t*(1-memory r t^2) := by
+  change deriv (path r).d1.1 t = _
+  rw [funext (first r)]
+  refine (((update r t).pow 2).const_mul r).deriv.trans ?_
+  ring
+
+def gain (m : ℝ) := m^4 - 4*m*(1-m^2)
+
+theorem curvature (t : ℝ) :
+    (path r).d1.1 t ^ 2 - (path r).d1.d1.1 t = r^2 * gain (memory r t) := by
+  rw [first,second,gain]
+  ring
+
+theorem reverse_path : reverse (path r) = path (-r) := by
+  apply Subtype.ext
+  funext t
+  simp [reverse,path,memory,mul_neg,neg_mul]
+
+variable (g : ℝ) (θ : ℝ → ℝ) (f : Profile)
+
+/-- Autonomous gain modulation. No chart time enters the gate separately
+from the current quadratures and drive. -/
+def input (i : Fin n) (t : ℝ) :=
+  (gain (contrastAt θ t) - 1) * (g * D.energyWeight i * D.row i 0 * wave f t)
+
+def Coupled (y : Fin n → ℝ → ℝ) :=
+  Quadrature.Clock θ (2*r) ∧ Driven.Flow D f y (input D g θ f) g
+
+theorem realizes (active : 0 < strength D) (freq : r^2 = g * D.temperature * strength D)
+    (clk : Quadrature.Clock θ (2*r)) :
+    Coupled D r g θ (path r) (Collective.modes D (path r)) := by
+  obtain ⟨_,h,_⟩ := Driven.realize D (path r) active g
+  refine ⟨clk,h,?_⟩
+  intro i t
+  convert ((velocity_deriv (path r) t).const_mul (D.entropyWeight i * D.row i 0)).div_const
+    (strength D) using 1
+  · rfl
+  rw [input,readout r θ clk,Inference.acceleration,curvature,freq,D.thermal]
+  field_simp
+  ring
+
+theorem equation {y : Fin n → ℝ → ℝ} (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D) (t : ℝ) :
+    Inference.acceleration f t = r^2 * gain (memory r t) * wave f t := by
+  rw [Driven.balance D f y _ ev.2 freq,Driven.source]
+  simp only [input,readout r θ ev.1,mul_left_comm (D.row _ 0) (gain (memory r t) - 1),
+    ← Finset.mul_sum,Collective.collapse,← freq]
+  ring
+
+/-- The gate determines the whole profile from a unit drive at rest. -/
+theorem unique {y : Fin n → ℝ → ℝ} (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) : f = path r := by
+  have zero : velocity f 0 = 0 := by
+    rw [(wave_deriv f 0).unique (ev.2.1 0)]
+    simp [NormalModes.current,rest]
+  let F := path r
+  let W (t : ℝ) := velocity f t * wave F t - wave f t * velocity F t
+  have d (t : ℝ) : HasDerivAt W 0 t := by
+    apply (((velocity_deriv f t).mul (wave_deriv F t)).sub
+      ((wave_deriv f t).mul (velocity_deriv F t))).congr_deriv
+    rw [equation D r g θ f ev freq]
+    unfold F
+    rw [Inference.acceleration,curvature]
+    ring
+  have e (t : ℝ) : velocity f t * wave F t = wave f t * velocity F t := by
+    apply sub_eq_zero.mp
+    change W t = 0
+    rw [is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt)
+      (fun s => (d s).deriv) t 0]
+    simp [W,F,velocity,first,memory,show f.d1.1 0 = 0 by
+      simpa [velocity,wave,init] using zero]
+  have z (t : ℝ) : HasDerivAt (fun s => wave f s / wave F s) 0 t := by
+    apply ((wave_deriv f t).div (wave_deriv F t) (Real.exp_pos _).ne').congr_deriv
+    simp [e]
+  apply Subtype.ext
+  funext t
+  have q := is_const_of_deriv_eq_zero (fun s => (z s).differentiableAt)
+    (fun s => (z s).deriv) t 0
+  simp [wave,F,path,memory,init,div_eq_iff (Real.exp_pos _).ne'] at q
+  simp only [path,memory]
+  linarith
+
+theorem endless (hr : 0 < r) : ∃ C, OnRay (path r) C ∧ Endless C := by
+  have mono : Monotone (path r).1 := by
+    apply monotone_of_deriv_nonneg (fun t => (path r).differentiable t)
+    intro t
+    change 0 ≤ (path r).d1.1 t
+    rw [first]
+    positivity
+  have bound : MonotoneOn (fun t => affineClock (path r) t - t) (Set.Ici 0) := by
+    have d (t : ℝ) := (clock_rate (path r) t).sub (hasDerivAt_id' t)
+    apply monotoneOn_of_deriv_nonneg (convex_Ici _)
+    · exact (continuous_iff_continuousAt.mpr fun t => (d t).continuousAt).continuousOn
+    · exact fun t _ => (d t).differentiableAt.differentiableWithinAt
+    · intro t ht
+      have p : 0 ≤ t := interior_subset ht
+      have h : 0 ≤ (path r).1 t := (show (path r).1 0 = 0 by simp [path,memory]) ▸ mono p
+      change 0 ≤ deriv (affineClock (path r) - (fun x => x)) t
+      rw [(d t).deriv]
+      exact sub_nonneg.mpr (Real.one_le_exp_iff.mpr (by positivity))
+  let b : InfiniteWhole.BoundedRateChannel := ⟨1,one_pos⟩
+  refine ⟨_,ray_registrar (path r) b,fun n => ⟨n,by positivity,Nat.le_floor ?_⟩⟩
+  apply le_trans _ (le_max_right _ _)
+  have e := bound (le_refl (0:ℝ)) (Nat.cast_nonneg (α := ℝ) n) (Nat.cast_nonneg (α := ℝ) n)
+  simpa [b,Affine.origin] using e
+
+theorem finite_reverse (hr : 0 < r) :
+    ¬ ∃ C, OnRay (reverse (path r)) C ∧ Endless C := by
+  rw [reverse_path]
+  intro writes
+  have rest : velocity (path (-r)) 0 = 0 := by simp [velocity,first,memory]
+  have acc (t : ℝ) (ht : 0 ≤ t) : 0 ≤ Inference.acceleration (path (-r)) t := by
+    have m : memory (-r) t ≤ 0 := by
+      rw [memory,Real.tanh_eq_sinh_div_cosh]
+      exact div_nonpos_of_nonpos_of_nonneg (Real.sinh_nonpos_iff.mpr
+        (by rw [mul_neg,neg_mul]; exact neg_nonpos.mpr (by positivity))) (Real.cosh_pos _).le
+    have l : memory (-r) t ^ 2 < 1 := Real.tanh_sq_lt_one _
+    rw [Inference.acceleration,curvature,gain]
+    exact mul_nonneg (mul_nonneg (sq_nonneg _) (sub_nonneg.mpr
+      ((mul_nonpos_of_nonpos_of_nonneg (by linarith) (sub_nonneg.mpr l.le)).trans
+        (by positivity)))) (Real.exp_pos _).le
+  have e := Driven.stationary _ rest acc writes (1/r) (by positivity)
+  have l := Real.tanh_lt_one 2
+  simp [path,memory,hr.ne'] at e
+  linarith
+
+theorem reflection {y : Fin n → ℝ → ℝ} (ev : Coupled D r g θ f y) :
+    Coupled D (-r) g (fun t => θ (-t)) (reverse f) (fun i t => -y i (-t)) := by
+  refine ⟨⟨by simpa using ev.1.1,?_⟩,?_,?_⟩
+  · intro t
+    obtain ⟨lo,hi,d⟩ := ev.1.2 (-t)
+    refine ⟨lo,hi,?_⟩
+    apply (d.comp t (hasDerivAt_id' t).neg).congr_deriv
+    ring
+  · intro t
+    have d := (ev.2.1 (-t)).comp t (hasDerivAt_id' t).neg
+    simpa [wave,reverse,NormalModes.current,Function.comp_def,Finset.sum_neg_distrib] using! d
+  · intro i t
+    have d := ((ev.2.2 i (-t)).comp t (hasDerivAt_id' t).neg).neg
+    simpa [wave,reverse,input,contrastAt,Function.comp_def] using! d
+
+theorem saturates (hr : 0 < r) : Tendsto (memory r) atTop (𝓝 1) := by
+  have z : Tendsto (fun t : ℝ => Real.exp (-(2*r*t))) atTop (𝓝 0) :=
+    Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_id.const_mul_atTop (show 0 < 2*r by positivity))
+  have b := z.pow 2
+  have e := (b.const_sub 1).div (b.const_add 1) (by norm_num)
+  have eq : memory r = fun t => (1 - Real.exp (-(2*r*t)) ^ 2) /
+      (1 + Real.exp (-(2*r*t)) ^ 2) := by
+    funext t
+    rw [memory,Real.tanh_eq,Real.exp_neg]
+    have := Real.exp_pos (2*r*t)
+    field_simp
+  rw [eq]
+  simpa using! e
+
+theorem settles (hr : 0 < r) :
+    Tendsto (fun t => (path r).d1.1 t ^ 2 - (path r).d1.d1.1 t) atTop (𝓝 (r^2)) := by
+  have m := saturates r hr
+  have h := ((m.pow 4).sub ((m.const_mul 4).mul ((m.pow 2).const_sub 1))).const_mul (r^2)
+  simp only [curvature,gain]
+  simpa using h
+
+theorem fades (hr : 0 < r) :
+    Tendsto (wave (path r)) atTop (𝓝 0) := by
+  have up : Tendsto (path r).1 atTop atTop := by
+    refine tendsto_atTop.2 fun b => ?_
+    filter_upwards [eventually_ge_atTop ((b+1)/r)] with t ht
+    have m : memory r t < 1 := Real.tanh_lt_one _
+    change b ≤ r*t - memory r t / 2
+    linarith [(div_le_iff₀' hr).mp ht]
+  exact Real.tendsto_exp_neg_atTop_nhds_zero.comp up
+
+theorem transient {y : Fin n → ℝ → ℝ} (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (hr : 0 < r) :
+    Tendsto (Driven.extra D f (input D g θ f)) atTop (𝓝 0) ∧
+    Tendsto (Driven.density f r) atTop (𝓝 0) := by
+  have eq := unique D r g θ f ev freq init rest
+  subst f
+  have w := fades r hr
+  have s := settles r hr
+  have m := saturates r hr
+  constructor
+  · have e (t : ℝ) : Driven.source D (input D g θ (path r)) t =
+        ((path r).d1.1 t ^ 2 - (path r).d1.d1.1 t) * wave (path r) t -
+        r^2 * wave (path r) t := by
+      have b := Driven.balance D _ y _ ev.2 freq t
+      rw [Inference.acceleration] at b
+      linarith
+    unfold Driven.extra
+    simp only [e]
+    simpa using! (w.const_mul 2).mul ((s.mul w).sub (w.const_mul (r^2)))
+  · have e (t : ℝ) : Real.exp (-2*(path r).1 t) = wave (path r) t ^ 2 := by
+      rw [wave,sq,← Real.exp_add]; congr 1; ring
+    unfold Driven.density
+    simp only [e,first]
+    simpa using! ((w.pow 2).const_mul 3).mul ((((m.pow 2).const_mul r).pow 2).sub_const (r^2))
+
+/-- The selected direction persists in a single history. Its transition
+still violates the original positive area target on some null test. -/
+theorem orientation {y : Fin n → ℝ → ℝ} (ev : Coupled D r g θ f y)
+    (freq : r^2 = g * D.temperature * strength D)
+    (init : f.1 0 = 0) (rest : ∀ i, y i 0 = 0) (hr : 0 < r)
+    {c : ℝ} (hc : 0 < c) {k : Vec 4} (hk : IsNull k) :
+    (∃ C, OnRay f C ∧ Endless C) ∧
+    (¬ ∃ C, OnRay (reverse f) C ∧ Endless C) ∧
+    ∃ x : Vec 4, 0 ≤ x 0 ∧ area c f x k < 0 := by
+  rw [unique D r g θ f ev freq init rest]
+  refine ⟨endless r hr,finite_reverse r hr,
+    Driven.negative_area _ (by simp [velocity,first,memory]) ?_ (endless r hr) hc hk⟩
+  refine ⟨1/r,by positivity,?_⟩
+  have m : memory r (1/r) < 1 := Real.tanh_lt_one _
+  change r*(1/r) - memory r (1/r)/2 ≠ r*0 - memory r 0/2
+  rw [show memory r 0 = 0 by simp [memory],one_div,mul_inv_cancel₀ hr.ne']
+  rw [one_div] at m
+  linarith
+
+#print axioms PhaseGate.readout
+#print axioms PhaseGate.update
+#print axioms PhaseGate.first
+#print axioms PhaseGate.second
+#print axioms PhaseGate.curvature
+#print axioms PhaseGate.reverse_path
+#print axioms PhaseGate.realizes
+#print axioms PhaseGate.equation
+#print axioms PhaseGate.unique
+#print axioms PhaseGate.endless
+#print axioms PhaseGate.finite_reverse
+#print axioms PhaseGate.reflection
+#print axioms PhaseGate.saturates
+#print axioms PhaseGate.settles
+#print axioms PhaseGate.fades
+#print axioms PhaseGate.transient
+#print axioms PhaseGate.orientation
+
+end PhaseGate
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
