@@ -14809,6 +14809,233 @@ theorem no_single_miss (hn : 0 < n) (A : Op Pair) :
 #print axioms reflection_square
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.CellGate
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Silence
+
+open Filter Topology CellGate
+
+variable (times : ℕ → ℝ) (n : ℕ)
+
+/-- Conditional weight of the all-blank path among histories with no report. -/
+def fraction (k : ℕ) := quiet n ^ k / live times n k
+def unusedWeight (i : ℕ) := 1 - weight (times i)
+def odds (i : ℕ) := unusedWeight times i * (Slow.reach n / quiet n)
+
+theorem quiet_pos : 0 < quiet n := by unfold quiet; positivity
+
+theorem unused_nn (i : ℕ) : 0 ≤ unusedWeight times i :=
+  sub_nonneg.mpr (interval _).2
+
+theorem odds_nn (i : ℕ) : 0 ≤ odds times n i :=
+  mul_nonneg (unused_nn times i) (div_nonneg (Slow.reach_bounds n).1 (quiet_pos n).le)
+
+theorem factorization (i : ℕ) :
+    1 - hazard times n i = quiet n * (1 + odds times n i) := by
+  have p := quiet_pos n
+  unfold odds unusedWeight hazard
+  rw [show 1-(2/3:ℝ)^n = Slow.reach n from rfl]
+  have e : Slow.reach n = 1 - quiet n := rfl
+  rw [e]
+  field_simp
+  ring
+
+theorem comparison (k : ℕ) :
+    let S := ∑ i ∈ Finset.range k, odds times n i
+    quiet n ^ k * (1+S) ≤ live times n k ∧
+    live times n k ≤ quiet n ^ k * Real.exp S := by
+  dsimp only
+  induction k with
+  | zero => simp [live,remaining]
+  | succ k ih =>
+    let S := ∑ i ∈ Finset.range k, odds times n i
+    have sn : 0 ≤ S := Finset.sum_nonneg fun i _ => odds_nn times n i
+    have p := quiet_pos n
+    have a := odds_nn times n k
+    rw [advance_live,factorization,Finset.sum_range_succ,pow_succ,Real.exp_add]
+    constructor
+    · refine le_trans ?_ (mul_le_mul_of_nonneg_right ih.1 (by positivity))
+      have h := mul_nonneg (pow_nonneg p.le (k+1)) (mul_nonneg sn a)
+      rw [pow_succ] at h
+      unfold S at h
+      linarith only [h]
+    · have h := mul_le_mul ih.2
+        (mul_le_mul_of_nonneg_left (Real.add_one_le_exp (odds times n k)) p.le)
+        (by positivity) (by positivity)
+      rw [add_comm (odds times n k) 1] at h
+      exact h.trans_eq (by ring)
+
+theorem bounded (small : Summable (unusedWeight times)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ k, live times n k ≤ quiet n ^ k * C := by
+  have summ : Summable (odds times n) := small.mul_right _
+  refine ⟨Real.exp (∑' i, odds times n i),Real.exp_pos _,fun k => ?_⟩
+  exact (comparison times n k).2.trans (mul_le_mul_of_nonneg_left
+    (Real.exp_le_exp.mpr (summ.sum_le_tsum _ (fun i _ => odds_nn times n i)))
+    (pow_nonneg (quiet_pos n).le _))
+
+theorem fraction_iff (hn : 0 < n) :
+    Tendsto (fraction times n) atTop (𝓝 0) ↔ ¬ Summable (unusedWeight times) := by
+  have p := quiet_pos n
+  constructor
+  · intro lim small
+    obtain ⟨C,c,h⟩ := bounded times n small
+    obtain ⟨k,hk⟩ := (lim.eventually (gt_mem_nhds (one_div_pos.mpr c))).exists
+    have lt := (div_lt_div_iff₀ (Feedback.positive n times k) c).mp hk
+    rw [one_mul] at lt
+    exact lt.not_ge (h k)
+  · intro big
+    have r : 0 < Slow.reach n := sub_pos.mpr (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')
+    have pos := div_pos r p
+    have ns : ¬ Summable (odds times n) := by
+      intro h
+      apply big
+      exact (h.div_const _).congr (fun i => mul_div_cancel_right₀ _ pos.ne')
+    have d := (not_summable_iff_tendsto_nat_atTop_of_nonneg (odds_nn times n)).mp ns
+    have lim := (tendsto_const_nhds (x := (1:ℝ))).div_atTop
+      (tendsto_atTop_add_const_left _ 1 d)
+    apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds lim
+    · intro k
+      exact div_nonneg (pow_nonneg p.le _) (Feedback.positive n times k).le
+    · intro k
+      have sn := Finset.sum_nonneg (s := Finset.range k) (fun i _ => odds_nn times n i)
+      exact (div_le_div_iff₀ (Feedback.positive n times k)
+        (add_pos_of_pos_of_nonneg zero_lt_one sn)).mpr (by rw [one_mul]; exact (comparison times n k).1)
+
+theorem finite_if_retained (hn : 0 < n) (small : Summable (unusedWeight times)) :
+    Summable (timing times n) := by
+  obtain ⟨C,_,bound⟩ := bounded times n small
+  have lt : quiet n < 1 := pow_lt_one₀ (by norm_num) (by norm_num) hn.ne'
+  exact Summable.of_nonneg_of_le (timing_nonneg times n)
+    (fun k => (timing_le times n k).trans (bound k))
+    ((summable_geometric_of_lt_one (quiet_pos n).le lt).mul_right C)
+
+/-- Keep only the blank outcome at each step of the reversible cell model. -/
+def untouched (M : Op Pair) : ℕ → Op Pair
+  | 0 => M
+  | j+1 => CellGate.block n (((reversible n)^[j]) start) (untouched M j) none
+
+theorem untouched_eq (M : Op Pair) (k : ℕ) :
+    untouched n M k = ((quiet n ^ k : ℝ) : ℂ) • M := by
+  induction k with
+  | zero => simp [untouched]
+  | succ k ih =>
+    rw [untouched,blank_block,ih,smul_smul,pow_succ',Complex.ofReal_mul]
+
+theorem blank_probability (ρ : DensityMatrix Pair) (k : ℕ) :
+    (untouched n ρ.mat k).trace.re /
+      (pending (series (Slow.times n) n) 0 ρ.mat k).trace.re =
+      fraction (Slow.times n) n k := by
+  rw [untouched_eq,Matrix.trace_smul,ρ.trace_eq_one,smul_eq_mul,mul_one,
+    Complex.ofReal_re,Feedback.trace_pending]
+  rfl
+
+theorem cross (M : Op Pair) (i j : Pair) (h : i.1 ≠ j.1) (k : ℕ) :
+    pending (series times n) 0 M k i j = ((quiet n ^ k : ℝ) : ℂ) * M i j := by
+  induction k with
+  | zero => simp [pending]
+  | succ k ih =>
+    rw [pending,again,Matrix.sub_apply,Fintype.sum_bool,Matrix.add_apply]
+    have ne (b : Bool) : ¬ (i.1 = b ∧ j.1 = b) := fun e => h (e.1.trans e.2.symm)
+    simp only [hitMap,Matrix.smul_apply,clip_entry,ne,ite_false,smul_zero,add_zero,sub_zero,
+      damp,Matrix.of_apply,h,ih,pow_succ',Complex.ofReal_mul,mul_assoc]
+    simp [quiet]
+
+/-- Normalize by the probability of the entire no-report history. -/
+def conditional (M : Op Pair) (k : ℕ) :=
+  (live times n k : ℂ)⁻¹ • pending (series times n) 0 M k
+
+theorem conditional_entry (M : Op Pair) (i j : Pair) (k : ℕ) :
+    conditional times n M k i j =
+      if i.1 = j.1 then M i j else (fraction times n k : ℂ) * M i j := by
+  rw [conditional,Matrix.smul_apply,smul_eq_mul]
+  split
+  · next h =>
+    have e := congrFun (congrFun (pending_sector (series times n) j.1 0 k M) i) j
+    simp only [Stop.symmetric,clip_entry,h,ite_true,and_self,Matrix.smul_apply,smul_eq_mul] at e
+    rw [e,inv_mul_cancel_left₀ (Complex.ofReal_ne_zero.mpr (Feedback.positive n times k).ne')]
+  · next h =>
+    rw [cross times n M i j h,fraction,Complex.ofReal_div,div_eq_mul_inv]
+    ring
+
+def SilentDephasing :=
+  ∀ (M : Op Pair) (i j : Pair),
+    Tendsto (fun k => conditional times n M k i j) atTop (𝓝 (average phase 2 M i j))
+
+theorem silent_iff (hn : 0 < n) :
+    SilentDephasing times n ↔ ¬ Summable (unusedWeight times) := by
+  rw [← fraction_iff times n hn]
+  constructor
+  · intro all
+    have e := all testInput (false,false) (true,false)
+    simp [conditional_entry,dephase,pinch_apply,testInput,Matrix.vecMulVec] at e
+    simpa only [Function.comp_def,Complex.ofReal_re,Complex.zero_re] using
+      Complex.continuous_re.continuousAt.tendsto.comp e
+  · intro lim M i j
+    rw [dephase,pinch_apply]
+    simp only [conditional_entry]
+    by_cases h : i.1 = j.1
+    · simp [h]
+    · have e := Complex.continuous_ofReal.continuousAt.tendsto.comp lim
+      simpa [h,Function.comp_def] using e.mul_const (M i j)
+
+theorem dichotomy (hn : 0 < n) : Registers times n ∨ SilentDephasing times n := by
+  rw [criterion times hn,silent_iff times n hn]
+  by_cases h : Summable (fun i => weight (times i))
+  · right
+    intro small
+    have e := (h.add small).tendsto_atTop_zero
+    simp [unusedWeight] at e
+  exact Or.inl h
+
+theorem entropy_forces_silence (hn : 0 < n) (big : ¬ Summable (timing times n)) :
+    SilentDephasing times n :=
+  (silent_iff times n hn).mpr (fun small => big (finite_if_retained times n hn small))
+
+theorem both (hn : 0 < n) :
+    Registers (Slow.times n) n ∧ SilentDephasing (Slow.times n) n ∧
+    Tendsto (fraction (Slow.times n) n) atTop (𝓝 0) := by
+  have sil := entropy_forces_silence _ n hn (Slow.infinite_timing n hn)
+  exact ⟨Slow.registers n hn,sil,(fraction_iff _ n hn).mpr ((silent_iff _ n hn).mp sil)⟩
+
+/-- At every finite cutoff the conditional map is still injective as
+a linear map. No positivity claim is made for its algebraic inverse. -/
+theorem finite_injective (k : ℕ) : Function.Injective (fun M => conditional times n M k) := by
+  intro M N eq
+  have pos : 0 < fraction times n k :=
+    div_pos (pow_pos (quiet_pos n) k) (Feedback.positive n times k)
+  ext i j
+  have e := congrFun (congrFun eq i) j
+  change conditional times n M k i j = conditional times n N k i j at e
+  rw [conditional_entry,conditional_entry] at e
+  split at e
+  · exact e
+  · exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr pos.ne') e
+
+theorem matched_silence (hn : 0 < n) (p : ProbDist Bool) (f : Profile) {k : Vec 4}
+    (hk : IsNull k) (rayUnit : k 0 = 1) (fit : FitsPrice f k (budget times n p))
+    (big : Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) :
+    SilentDephasing times n :=
+  entropy_forces_silence times n hn ((endpoint_iff times n p f hk rayUnit fit).mp big)
+
+#print axioms finite_injective
+#print axioms matched_silence
+#print axioms untouched_eq
+#print axioms blank_probability
+#print axioms cross
+#print axioms conditional_entry
+#print axioms silent_iff
+#print axioms dichotomy
+#print axioms entropy_forces_silence
+#print axioms both
+#print axioms quiet_pos
+#print axioms unused_nn
+#print axioms odds_nn
+#print axioms factorization
+#print axioms comparison
+#print axioms bounded
+#print axioms fraction_iff
+#print axioms finite_if_retained
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Silence
 end PhaseFlow
 
 end Exchange
