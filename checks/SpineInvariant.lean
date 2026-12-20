@@ -3300,6 +3300,181 @@ theorem shared_path (ω : RootNineFourths.ExternalOmegaNineFourths) :
 #print axioms bit_endpoint
 #print axioms shared_path
 
+section Auxiliary
+
+/-- A fixed charge per request, priced at the initial mass. -/
+def chargeAt (pc : PhysicalConstants) (M : ℝ) :=
+  pc.kB * hawkingTemp pc M * Real.log 2
+
+/-- The extra energy required at each depth if the mass follows bitMass. -/
+def reserveAt (pc : PhysicalConstants) (M : ℝ) (i : ℕ) :=
+  chargeAt pc M * i - pathHeat pc (bitMass pc M) i
+
+theorem reserve_strict (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M) :
+    StrictMono (reserveAt pc M) := by
+  have eta := jacobsonEta_pos pc
+  have area := horizonArea_pos pc hm
+  have log := Real.log_pos one_lt_two
+  have inc : StrictMono (bitMass pc M) := by
+    intro i j ij
+    unfold bitMass
+    exact mul_lt_mul_of_pos_left (Real.sqrt_lt_sqrt (by positivity)
+      (add_lt_add_right (div_lt_div_of_pos_right (mul_lt_mul_of_pos_right
+        (Nat.cast_lt.mpr ij) log) (mul_pos eta area)) _)) hm
+  apply strictMono_nat_of_lt_succ
+  intro i
+  have start : bitMass pc M 0 = M := by simp [bitMass]
+  have mid : M < (bitMass pc M i + bitMass pc M (i+1))/2 := by
+    linarith [inc.monotone (Nat.zero_le i),inc (Nat.lt_succ_self i)]
+  have heat : intervalHeat pc (bitMass pc M i) (bitMass pc M (i+1)) < chargeAt pc M := by
+    rw [bit_interval pc hm,chargeAt]
+    apply mul_lt_mul_of_pos_right _ log
+    apply mul_lt_mul_of_pos_left _ pc.hkB
+    have := pc.hG
+    have := pc.hħ
+    have := pc.hc
+    have := pc.hkB
+    unfold hawkingTemp
+    exact div_lt_div_of_pos_left (by positivity) (by positivity)
+      (mul_lt_mul_of_pos_right (mul_lt_mul_of_pos_left mid (by positivity)) pc.hkB)
+  simp only [reserveAt,pathHeat,Finset.sum_range_succ,Nat.cast_succ]
+  linarith
+
+/-- Any finite receiver with a fixed energy function realizing every
+prefix needs at least L+1 states, even if it stores no tape labels. -/
+theorem reserve_capacity (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M)
+    {A : Type} [Fintype A] {L : ℕ} (a : Fin (L+1) → A) (E : A → ℝ)
+    (balance : ∀ i, pathHeat pc (bitMass pc M) i.val + (E (a i) - E (a 0)) =
+      chargeAt pc M * i.val) : L+1 ≤ Fintype.card A := by
+  have inj : Function.Injective a := by
+    intro i j eq
+    apply Fin.ext
+    apply (reserve_strict pc hm).injective
+    unfold reserveAt
+    have h := balance i
+    rw [eq] at h
+    linarith [balance j]
+  simpa using Fintype.card_le_of_injective a inj
+
+variable {L : ℕ}
+abbrev Bank (L : ℕ) := Recycling.State 1 1 L × Fin (L+1)
+
+def sync (s : Recycling.State 1 1 L) : Bank L := (s,s.2.2.1)
+
+theorem sync_inj : Function.Injective (sync (L := L)) :=
+  fun _ _ h => congrArg Prod.fst h
+
+/- Couple the reserve to the tape depth. Leave unmatched inputs fixed. -/
+open scoped Classical in
+def depositGate (L : ℕ) : Equiv.Perm (Bank L) :=
+  (Recycling.recycle (w := 1) (L := L) (p := 1) one_pos).extendDomain
+    (Equiv.ofInjective _ sync_inj)
+
+theorem deposit_sync (s : Recycling.State 1 1 L) :
+    depositGate L (sync s) = sync (Recycling.recycle one_pos s) := by
+  classical
+  exact Equiv.Perm.extendDomain_apply_image (Recycling.recycle one_pos)
+    (Equiv.ofInjective _ sync_inj) s
+
+def combined (pc : PhysicalConstants) (M : ℝ) (s : Bank L) :=
+  (if s.1.2.1 0 then chargeAt pc M else 0) +
+    massEnergy pc (bitMass pc M s.1.2.2.1.val) + reserveAt pc M s.2.val
+
+theorem combined_sync (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M)
+    (s : Recycling.State 1 1 L) :
+    combined pc M (sync s) = massEnergy pc M +
+      (if s.2.1 0 then chargeAt pc M else 0) + chargeAt pc M * s.2.2.1.val := by
+  have start : bitMass pc M 0 = M := by simp [bitMass]
+  unfold combined sync
+  simp only [reserveAt,path_energy pc _ (bit_positive pc hm),start]
+  ring
+
+theorem deposit_conserve (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M) (s : Bank L) :
+    combined pc M (depositGate L s) = combined pc M s := by
+  classical
+  by_cases h : s ∈ Set.range (sync (L := L))
+  · obtain ⟨x,rfl⟩ := h
+    rw [deposit_sync,combined_sync pc hm,combined_sync pc hm]
+    by_cases hx : x ∈ Set.range (Recycling.pair 1)
+    · obtain ⟨⟨⟨j,u,v⟩,b⟩,rfl⟩ := hx
+      rw [Recycling.recycle_pair]
+      cases b <;> simp [Recycling.flipSide,Recycling.pair] <;> ring
+    · rw [Recycling.recycle_else one_pos x hx]
+  · have fixed : depositGate L s = s :=
+      Equiv.Perm.extendDomain_apply_not_subtype (Recycling.recycle one_pos)
+        (Equiv.ofInjective _ sync_inj) h
+    rw [fixed]
+
+theorem deposit_step (x : Tape 1) (b : Recycling.Bath 1 L) (h : b.1.val < L) :
+    let y := depositGate L (sync (Recycling.start 1 x b))
+    y.1.1 = (fun _ => false) ∧ y.1.2.1 = (fun _ => false) ∧
+      y.1.2.2.1 = y.2 ∧ y.2.val = b.1.val + 1 := by
+  rw [deposit_sync]
+  obtain ⟨a,c,_⟩ := Recycling.succeeds (p := 1) one_pos x b h
+  exact ⟨a,c,rfl,Recycling.advance one_pos x b h⟩
+
+/-- For any supplied word there is a trajectory using the same gate
+at every step. Each request brings one charged work bit. -/
+theorem deposit_run (xs : ℕ → Tape 1) (L : ℕ) :
+    ∃ b : ℕ → Recycling.Bath 1 L,
+      (∀ i ≤ L, (b i).1.val = i) ∧
+      ∀ i < L, depositGate L (sync (Recycling.start 1 (xs i) (b i))) =
+        sync ((fun _ => false),(fun _ => false),b (i+1)) := by
+  let next (i : ℕ) (b : Recycling.Bath 1 L) :=
+    (Recycling.recycle (p := 1) one_pos (Recycling.start 1 (xs i) b)).2.2
+  let b : ℕ → Recycling.Bath 1 L :=
+    Nat.rec ⟨0,fun j => Fin.elim0 j⟩ next
+  have depth (i : ℕ) (hi : i ≤ L) : (b i).1.val = i := by
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      have d := ih (by omega)
+      exact (Recycling.advance (p := 1) one_pos (xs i) (b i) (by omega)).trans
+        (congrArg Nat.succ d)
+  refine ⟨b,depth,?_⟩
+  intro i hi
+  rw [deposit_sync]
+  have d := depth i hi.le
+  obtain ⟨a,c,_⟩ := Recycling.succeeds (p := 1) one_pos (xs i) (b i) (by omega)
+  exact congrArg sync (Prod.ext a (Prod.ext c rfl))
+
+theorem reserve_realizes (pc : PhysicalConstants) (M : ℝ) (i : Fin (L+1)) :
+    pathHeat pc (bitMass pc M) i.val +
+      (reserveAt pc M i.val - reserveAt pc M 0) = chargeAt pc M * i.val := by
+  have z : reserveAt pc M 0 = 0 := by simp [reserveAt,pathHeat]
+  rw [z,reserveAt]
+  ring
+
+theorem shared_store (ω : RootNineFourths.ExternalOmegaNineFourths) :
+    let P := sharedMinimum ω
+    let n := P.flowChannels
+    let E := reserveAt P.pc P.M_bh
+    StrictMono E ∧ E 0 = 0 ∧
+      pathHeat P.pc (bitMass P.pc P.M_bh) n + E n = P.stepRun.totalHeat ∧
+      21 / 23 * P.stepRun.totalHeat < E n := by
+  intro P n E
+  obtain ⟨_,_,_,_,bath,_,_,_⟩ := shared_minimum_spec ω
+  have eq : chargeAt P.pc P.M_bh = price P.horMeasurer := by
+    rw [price,← bath,hawkingBath_kT]
+    rfl
+  have pay : chargeAt P.pc P.M_bh * n = P.stepRun.totalHeat := by
+    rw [eq]
+    exact (cycle_price P.horMeasurer P.flowChannels).symm
+  refine ⟨reserve_strict P.pc P.hM_bh,by simp [E,reserveAt,pathHeat],?_⟩
+  unfold E reserveAt
+  rw [pay]
+  exact ⟨by ring,(shared_path ω).2.2.2.2.2⟩
+
+#print axioms reserve_strict
+#print axioms reserve_capacity
+#print axioms deposit_conserve
+#print axioms deposit_step
+#print axioms deposit_run
+#print axioms reserve_realizes
+#print axioms shared_store
+
+end Auxiliary
+
 end Deposit
 
 end Matched
