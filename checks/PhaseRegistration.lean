@@ -1,5 +1,6 @@
 import PhaseExchange
 import Unification.RegistrationCoreCuts
+import Unification.RegistrationHeat.Collapse
 import Unification.RegistrationHeat.Law
 
 /-!
@@ -15,6 +16,12 @@ starting at the peak give one merge on the fourth sample. Over
 all starts at or after the peak, the clearing receiver counts
 three bits and the retaining receiver counts zero. Allow every
 integer offset and the clearing receiver counts six bits.
+
+A receiver that loads only at the peak counts one bit on the
+forward domain. It clears on the fourth sample in this example.
+An extra sign reading through that sample reduces the count to
+zero. The two versions have identical memory histories. The last
+sections compare the energy budgets for these receivers.
 
 Run from lean/mathlib after building the library imports.
 
@@ -375,6 +382,345 @@ variable (N : ℕ) (R : RegistrationHeat ℕ) (scale : ℝ) (hscale : 0 < scale)
   rw [he] at hheat
   have hn' := (div_lt_iff₀ R.bitCost_pos).mp hn
   linarith [mul_le_mul_of_nonneg_left hbound hscale.le])
+end
+
+/-! ## Preparing the bit from the pulse
+
+Use two thresholds on the same phase at each sample. The higher
+threshold reads the sign at the peak. The lower one only reports
+whether a signal is still present. A receiver on the forward domain
+loads the bit at the peak, holds it through the weaker samples and
+clears it on silence. It cannot load a bit from a late start.
+
+The receiver does not read the sample index. N sets the lower
+threshold. For N = 1 the two thresholds coincide.
+-/
+
+open Unification.Landauer
+
+private abbrev Reading := Option Bool × Bool
+private def peakCut (N : ℕ) : FiniteCut (Bool × ℕ) Reading Bool :=
+  ⟨fun p => (readF 1 p, (readF N p).isSome),
+   fun m o => o.1.getD (if o.2 then m else false)⟩
+
+private def silent : Reading := (none, false)
+
+section
+variable (N : ℕ) (hN : 0 < N)
+  (hs : ∀ L b (n : ℕ), sample L b n = if n < L then some b else none)
+
+-- Use the exact detector rule checked at the start of the file.
+-- Every allowed starting offset participates in the standard count.
+-- At the clearing sample the two peak starts alone already cover
+-- the full compatible memory, with the same silent observation.
+#guard_msgs (drop info) in
+#check (show
+    let C := peakCut N
+    let M := recordAtF forward C false
+    (∀ b j k, M k (b,j) = if j = 0 ∧ 0 < k ∧ k ≤ N then b else false) ∧
+    (∀ b, M N (b,0) = b ∧ C.obs (forward.T^[N] (b,0)) = silent) ∧
+    compatibleMem forward C false N silent = Finset.univ ∧
+    stepMergedBitsAt forward C false N silent = 1 ∧
+    (∀ k, (cutCount forward C false).count k = if N < k then 1 else 0) from by
+  intro C M
+  have obs (b : Bool) (j k : ℕ) : C.obs (forward.T^[k] (b,j)) =
+      (if j+k = 0 then some b else none, decide (j+k < N)) := by
+    have step : forward.T^[k] (b,j) = (b,j+k) := by
+      induction k with
+      | zero => rfl
+      | succ k ih => rw [Function.iterate_succ_apply', ih]; rfl
+    rw [step]
+    change (sample 1 b ↑(j+k : ℕ), (sample N b ↑(j+k : ℕ)).isSome) = _
+    rw [hs,hs]
+    by_cases h : j+k < N <;> simp [h]
+  have mem (b : Bool) (j k : ℕ) :
+      M k (b,j) = if j = 0 ∧ 0 < k ∧ k ≤ N then b else false := by
+    induction k with
+    | zero => simp [M,recordAtF,foldHistory]
+    | succ k ih =>
+      change C.u (M k (b,j)) (C.obs (forward.T^[k] (b,j))) = _
+      rw [ih,obs]
+      simp only [C,peakCut,decide_eq_true_eq]
+      split_ifs <;> first | rfl | omega
+  have hit (b : Bool) : M N (b,0) = b ∧ C.obs (forward.T^[N] (b,0)) = silent := by
+    rw [mem,obs]
+    simp [hN,hN.ne',silent]
+  have hc : compatibleMem forward C false N silent = Finset.univ := by
+    ext b
+    simp only [Finset.mem_univ, iff_true, mem_compatibleMem]
+    exact ⟨(b,0), (hit b).1, (hit b).2⟩
+  have hb : stepMergedBitsAt forward C false N silent = 1 := by
+    have hpost : postUpdateMem forward C false N silent = {false} := by
+      rw [postUpdateMem_eq,hc]
+      ext b
+      simp [C,peakCut,silent]
+    unfold stepMergedBitsAt
+    rw [hc,hpost]
+    simp
+  have step (k : ℕ) : stepMergedBits forward C false k = if k = N then 1 else 0 := by
+    split
+    · subst k
+      have hr : silent ∈ realizedObs forward C N := ⟨(true,0),(hit true).2⟩
+      exact le_antisymm (by simpa using stepMergedBits_le_logb_card forward C false N)
+        (hb.ge.trans (stepMergedBitsAt_le_stepMergedBits forward C false N hr))
+    · rename_i hne
+      rw [stepMergedBits_eq_zero_iff]
+      intro o _ m₁ h₁ m₂ h₂ he
+      have good (m : Bool) (hm : m ∈ compatibleMem forward C false k o) :
+          if k = 0 then m = false else C.u m o = m := by
+        obtain ⟨⟨b,j⟩, rfl,rfl⟩ := (mem_compatibleMem forward C false k o m).mp hm
+        change if k = 0 then M k (b,j) = false else C.u (M k (b,j)) _ = M k (b,j)
+        rw [obs,mem]
+        simp only [C,peakCut,decide_eq_true_eq]
+        split_ifs <;> first | rfl | omega
+      have ha := good m₁ h₁
+      have hd := good m₂ h₂
+      by_cases hk : k = 0
+      · rw [ite_eq_left hk] at ha hd
+        exact ha.trans hd.symm
+      · rw [ite_eq_right hk] at ha hd
+        exact ha.symm.trans (he.trans hd)
+  refine ⟨mem,hit,hc,hb,?_⟩
+  intro k
+  change updateCutTime forward C false k = _
+  induction k with
+  | zero => simp [updateCutTime_zero]
+  | succ k ih =>
+    rw [updateCutTime_succ, ih, step]
+    split_ifs <;> first | norm_num; done | omega)
+end
+
+/-! ## Cost of that single merge
+
+Use the library's implementation contract, which takes the uniform
+distribution over compatible memories on the given observation.
+At the clearing step a fair choice between the two peak starts
+realises it. The model requires the second law and admits equality.
+This is a budget test. It gives no microscopic erasure protocol.
+-/
+
+private def affordable (bath : ThermalBath) (N : ℕ) (Q : ℝ) : Prop :=
+  ∃ p : ThermodynamicProcess (Ω := Bool) bath,
+    Implements forward (peakCut N) false N silent p ∧ p.heat ≤ Q
+
+section
+variable (bath : ThermalBath) (N : ℕ)
+  (hc : compatibleMem forward (peakCut N) false N silent = Finset.univ)
+  (hb : stepMergedBitsAt forward (peakCut N) false N silent = 1)
+  (ht : ∀ k, (cutCount forward (peakCut N) false).count k = if N < k then 1 else 0)
+
+#guard_msgs (drop info) in
+#check (show
+    (∀ Q : ℝ, affordable bath N Q ↔ bath.kT * Real.log 2 ≤ Q) ∧
+    (∀ k : ℕ, k ≠ N → ∀ o ∈ realizedObs forward (peakCut N) k,
+      ∃ p : ThermodynamicProcess (Ω := Bool) bath,
+        Implements forward (peakCut N) false k o p ∧ p.heat = 0) from by
+  constructor
+  · intro Q
+    constructor
+    · rintro ⟨p,hp,hq⟩
+      have hh := collapse_heat_ge forward (peakCut N) false N silent p hp
+      rw [hb,mul_one] at hh
+      exact hh.trans hq
+    · intro hq
+      have ha : (compatibleMem forward (peakCut N) false N silent).Nonempty := by
+        rw [hc]
+        exact Finset.univ_nonempty
+      let U := ProbDist.uniformOn _ ha
+      let V := pushDist (fun m => (peakCut N).u m silent) U
+      have hu : shannonEntropy U = Real.log 2 := by
+        unfold U
+        rw [shannonEntropy_uniformOn,hc]
+        simp
+      refine ⟨⟨U, V, bath.kT * Real.log 2, ?_⟩, ⟨ha,rfl,rfl⟩, hq⟩
+      apply second_law_of_heat_ge_entropy_drop
+      rw [hu]
+      exact mul_le_mul_of_nonneg_left (sub_le_self _ (shannonEntropy_nonneg V)) bath.kT_pos.le
+  · intro k hne o ho
+    have ha := compatibleMem_nonempty_of_mem_realizedObs forward (peakCut N) false k ho
+    apply (collapse_free_iff bath forward (peakCut N) false k o ha).mpr
+    by_contra h
+    have hpos := (tick_iff_collapse forward (peakCut N) false k).mpr ⟨o,ho,h⟩
+    rw [TickCount.elapsed,ht,ht] at hpos
+    split_ifs at hpos <;> first | linarith | omega)
+end
+
+/-! ## Energy available at the clearing sample
+
+Compare two budgets for a receiver starting at the peak. With
+storage it can draw on the difference wave from label 0 through
+label N. Without storage we give it just the last sampling interval.
+The factor scale converts wave energy into the usable budget. This
+assumes a source of work with that conversion, lossless storage in
+the first case and no access to the wave sign during erasure. The
+model does not derive these engineering assumptions.
+
+For either peak sign the total released by label N is 2 cos(θ N).
+It approaches two from below. The final interval contributes a
+vanishing amount. At any positive temperature the second budget
+therefore fails for sufficiently delayed clearing.
+-/
+
+open Filter
+open scoped Topology
+
+private def released (b : Bool) (m n : ℕ) :=
+  ∫ r in (m:ℝ)..(n:ℝ), (2 * Real.sin (signed b r))^2
+
+section
+variable (bath : ThermalBath) (b : Bool) (scale : ℝ) (hscale : 0 < scale)
+  (hpulse : exterior 1 1 1 (signed b) (-(signed b)) 0 0 0
+    (fun t => 2 * Real.sin (signed b t)))
+  (hb : ∀ N : ℕ, 0 < N → ∀ Q : ℝ, affordable bath N Q ↔ bath.kT * Real.log 2 ≤ Q)
+
+#guard_msgs (drop info) in
+#check (show
+    (∀ n, released b 0 n = 2 * Real.cos (pulse n)) ∧
+    ((∃ N : ℕ, 0 < N ∧ affordable bath N (scale * released b 0 N)) ↔
+      bath.kT * Real.log 2 < 2 * scale) ∧
+    (∀ᶠ n : ℕ in atTop,
+      (affordable bath (n+1) (scale * released b 0 (n+1)) ↔
+        bath.kT * Real.log 2 < 2 * scale) ∧
+      ¬ affordable bath (n+1) (scale * released b n (n+1))) from by
+  let F := fun t => 2 * Real.cos (signed b t)
+  have hd (t : ℝ) : HasDerivAt F ((2 * Real.sin (signed b t))^2) t := by
+    have hu := (hpulse t).2.2.1
+    unfold F
+    convert hu.cos.const_mul 2 using 1
+    simp only [Pi.zero_apply]
+    ring
+  have hc : Continuous (signed b) :=
+    continuous_iff_continuousAt.mpr fun t => (hpulse t).2.2.1.continuousAt
+  have hw : Continuous (fun t => (2 * Real.sin (signed b t))^2) := by fun_prop
+  have bal (m n : ℕ) : released b m n = F n - F m :=
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd t) (hw.intervalIntegrable m n)
+  have hf (n : ℕ) : F n = 2 * Real.cos (pulse n) := by cases b <;> simp [F,signed]
+  have hzero : F (0:ℕ) = 0 := by
+    rw [hf]
+    simp [pulse, angle, Real.arctan_one, show (2:ℝ)*(Real.pi/4) = Real.pi/2 by ring]
+  have total (n : ℕ) : released b 0 n = 2 * Real.cos (pulse n) := by
+    rw [bal,hzero,sub_zero,hf]
+  have upper (n : ℕ) : scale * released b 0 n < 2 * scale := by
+    have hp : 0 < pulse n := mul_pos (by norm_num) (Real.arctan_pos.mpr (Real.exp_pos _))
+    have hu : pulse n ≤ Real.pi := by
+      unfold pulse angle
+      linarith [Real.arctan_lt_pi_div_two (Real.exp (-2*(n:ℝ)))]
+    have hh := Real.cos_lt_cos_of_nonneg_of_le_pi (le_refl 0) hu hp
+    rw [Real.cos_zero] at hh
+    rw [total]
+    nlinarith
+  have lim : Tendsto (fun n : ℕ => scale * released b 0 n) atTop (𝓝 (2*scale)) := by
+    have he : Tendsto (fun n : ℕ => Real.exp (-2*(n:ℝ))) atTop (𝓝 0) := by
+      simp_rw [neg_mul]
+      exact Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
+        (tendsto_natCast_atTop_atTop.const_mul_atTop (by norm_num : (0:ℝ) < 2)))
+    have hc' : Continuous (fun x => scale * (2 * Real.cos (angle x))) := by
+      unfold angle
+      fun_prop
+    simp_rw [total]
+    simpa [Function.comp_def, pulse, angle, mul_comm] using (hc'.tendsto 0).comp he
+  have later := lim.comp (tendsto_add_atTop_nat 1)
+  have last : Tendsto (fun n => scale * released b n (n+1)) atTop (𝓝 0) := by
+    have h := later.sub lim
+    rw [sub_self] at h
+    refine h.congr' (Eventually.of_forall fun n => ?_)
+    simp only [Function.comp_apply, bal]
+    ring
+  have below := last.eventually (gt_mem_nhds (mul_pos bath.kT_pos (Real.log_pos one_lt_two)))
+  refine ⟨total, ?_, ?_⟩
+  · constructor
+    · rintro ⟨n, hn, hh⟩
+      exact ((hb n hn _).mp hh).trans_lt (upper n)
+    · intro h
+      obtain ⟨n,hn,hu⟩ := ((eventually_gt_atTop 0).and
+        (lim.eventually (lt_mem_nhds h))).exists
+      exact ⟨n,hn,(hb n hn _).mpr hu.le⟩
+  · by_cases h : bath.kT * Real.log 2 < 2 * scale
+    · filter_upwards [below, later.eventually (lt_mem_nhds h)] with n hn hu
+      rw [hb _ (Nat.succ_pos n), hb _ (Nat.succ_pos n)]
+      exact ⟨iff_of_true hu.le h, not_le.mpr hn⟩
+    · filter_upwards [below] with n hn
+      rw [hb _ (Nat.succ_pos n), hb _ (Nat.succ_pos n)]
+      exact ⟨iff_of_false (fun he => h (he.trans_lt (upper _))) h, not_le.mpr hn⟩)
+end
+
+/-! ## The sign at the clearing sample
+
+Give the receiver one more reading, from the threshold for N+1.
+Keep the same memory update, including clearing on the original
+schedule. The memory histories agree exactly. At step N, the finer
+reading distinguishes every compatible old memory. The core charges
+zero ticks and its branchwise implementation test permits zero heat.
+
+This comparison conditions on the extra reading being available.
+It does not pay for acquiring or subsequently discarding that reading.
+-/
+
+private def informed (N : ℕ) : FiniteCut (Bool × ℕ) (Reading × Option Bool) Bool :=
+  ⟨fun p => ((peakCut N).obs p, readF (N+1) p), fun m o => (peakCut N).u m o.1⟩
+
+section
+variable (bath : ThermalBath) (N : ℕ) (hN : 0 < N)
+  (hs : ∀ b (n : ℕ), sample (N+1) b n = if n < N+1 then some b else none)
+  (hm : ∀ b j k, recordAtF forward (peakCut N) false k (b,j) =
+    if j = 0 ∧ 0 < k ∧ k ≤ N then b else false)
+  (ht : ∀ k, (cutCount forward (peakCut N) false).count k = if N < k then 1 else 0)
+
+#guard_msgs (drop info) in
+#check (show
+    let C := peakCut N
+    let R := informed N
+    (∀ k w, recordAtF forward R false k w = recordAtF forward C false k w) ∧
+    (∀ k, (cutCount forward R false).count k = 0) ∧
+    (∀ k, ∀ o ∈ realizedObs forward R k, ∃ p : ThermodynamicProcess (Ω := Bool) bath,
+      Implements forward R false k o p ∧ p.heat = 0) from by
+  intro C R
+  have same (k : ℕ) (w : Bool × ℕ) :
+      recordAtF forward R false k w = recordAtF forward C false k w := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      change C.u (recordAtF forward R false k w) (C.obs (forward.T^[k] w)) =
+        C.u (recordAtF forward C false k w) (C.obs (forward.T^[k] w))
+      rw [ih]
+  have inject (k : ℕ) (o : Reading × Option Bool) (ho : o ∈ realizedObs forward R k) :
+      Set.InjOn (fun m => R.u m o) (compatibleMem forward R false k o : Set Bool) := by
+    by_cases hk : k = N
+    · subst k
+      have known (m : Bool) (h : m ∈ compatibleMem forward R false N o) :
+          m = o.2.getD false := by
+        obtain ⟨⟨b,j⟩,rfl,rfl⟩ := (mem_compatibleMem forward R false N o m).mp h
+        have step (i : ℕ) : forward.T^[i] (b,j) = (b,j+i) := by
+          induction i with
+          | zero => rfl
+          | succ i ih => rw [Function.iterate_succ_apply',ih]; rfl
+        rw [same,step]
+        change recordAtF forward (peakCut N) false N (b,j) =
+          (sample (N+1) b ↑(j+N : ℕ)).getD false
+        rw [hm,hs]
+        split_ifs <;> first | rfl | omega
+      exact fun m hm' n hn _ => (known m hm').trans (known n hn).symm
+    · have liftMem (m : Bool) (h : m ∈ compatibleMem forward R false k o) :
+          m ∈ compatibleMem forward C false k o.1 := by
+        obtain ⟨w,hw,hw'⟩ := (mem_compatibleMem forward R false k o m).mp h
+        exact (mem_compatibleMem forward C false k o.1 m).mpr
+          ⟨w,(same k w).symm.trans hw,congrArg Prod.fst hw'⟩
+      obtain ⟨w,hw⟩ := ho
+      intro m ha n hb he
+      by_contra hne
+      have hpos := (tick_iff_collapse forward C false k).mpr
+        ⟨o.1, ⟨w,congrArg Prod.fst hw⟩, fun inj => hne (inj (liftMem m ha) (liftMem n hb) he)⟩
+      unfold C at hpos
+      rw [TickCount.elapsed,ht,ht] at hpos
+      split_ifs at hpos <;> first | linarith | omega
+  refine ⟨same,?_,?_⟩
+  · intro k
+    change (∑ i ∈ Finset.range k, stepMergedBits forward R false i) = 0
+    exact Finset.sum_eq_zero fun i _ =>
+      (stepMergedBits_eq_zero_iff forward R false i).mpr (inject i)
+  · intro k o ho
+    exact (collapse_free_iff bath forward R false k o
+      (compatibleMem_nonempty_of_mem_realizedObs forward R false k ho)).mpr (inject k o ho))
 end
 
 end
