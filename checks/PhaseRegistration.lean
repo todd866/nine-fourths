@@ -179,6 +179,16 @@ entire flow while agreeing at every return. This model
 postulates the cycle phase. Its squared amplitude constraint
 does not determine the physical energy or cost of readout.
 
+The two banks also evolve autonomously without a separate
+phase reading. The cross term between them and the intensity
+of the second bank determine the fractional cycle in motion.
+Only stationary readings lose phase. On moving trajectories
+the second bank vanishes precisely at returns. Every binary
+history has a moving realisation, including a constant history.
+An observable return need not merge any receiver records.
+The continuous parameter and the unit return interval are
+still assumptions.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -5939,6 +5949,392 @@ variable (obstruction : ¬ ∃ H : unitInterval × Driver → Driver, Continuous
   rw [← show zeroSection turnHomeo (turnHomeo p) =
     (suspensionFlow turnHomeo).act 1 (zeroSection turnHomeo p) from eq,correct]
   rfl)
+end
+
+/-! ### Do the banks require a separate phase reading?
+
+Both endpoint tones have squared amplitude two. This fixes a
+relation between the cross term of the banks and the intensity
+of the second bank. Whenever that bank is nonzero, the relation
+determines the fractional cycle. At zero we must distinguish a
+return from a stationary pair.
+-/
+
+private def crossTerm (z : Banks) : ℝ := ∑ i, z.1 i * z.2 i
+
+private def balanceAt (t : ℝ) (z : Banks) : Prop :=
+  let u := (1-t)^2
+  let v := t^2
+  2*u*v*crossTerm z = (u^2-v^2)*intensity z.2
+
+section
+variable (level : ∀ p, intensity (tone p) = 2)
+  (pos : ∀ t : ℝ, 0 < ((1-t)^2)^2 + (t^2)^2)
+
+#guard_msgs (drop info) in
+#check (show ∀ p t, balanceAt t (relay p t) from by
+  intro p t
+  let u := (1-t)^2
+  let v := t^2
+  let c := u^2*v^2/(u^2+v^2)
+  have d : 0 < u^2+v^2 := pos t
+  have law (x y : ℝ) :
+      let a := (u^2*x+v^2*y)/(u^2+v^2)
+      let b := u*v*(x-y)/(u^2+v^2)
+      2*u*v*(a*b) - (u^2-v^2)*b^2 = c*(x^2-y^2) := by
+    intro a b
+    unfold a b c
+    field_simp
+    ring
+  have eq := Finset.sum_congr (s₁ := Finset.univ) rfl
+    (fun i _ => law (tone p i) (tone (turnHomeo p) i))
+  rw [Finset.sum_sub_distrib,← Finset.mul_sum,← Finset.mul_sum,← Finset.mul_sum,
+    Finset.sum_sub_distrib] at eq
+  change 2*u*v*crossTerm (relay p t) - (u^2-v^2)*intensity (relay p t).2 =
+    c*(intensity (tone p)-intensity (tone (turnHomeo p))) at eq
+  rw [level,level,sub_self,mul_zero] at eq
+  exact sub_eq_zero.mp eq)
+end
+
+#guard_msgs (drop info) in
+#check (show ∀ (z : Banks) (s t : ℝ), 0 < s → s < 1 → 0 < t → t < 1 →
+    z.2 ≠ 0 → balanceAt s z → balanceAt t z → s = t from by
+  intro z s t hs ls ht lt ex a b
+  have light : 0 < intensity z.2 := by
+    obtain ⟨i,hi⟩ := Function.ne_iff.mp ex
+    exact Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨i,Finset.mem_univ _,sq_pos_of_ne_zero hi⟩
+  let u := (1-s)^2
+  let v := s^2
+  let r := (1-t)^2
+  let w := t^2
+  change 2*u*v*crossTerm z = (u^2-v^2)*intensity z.2 at a
+  change 2*r*w*crossTerm z = (r^2-w^2)*intensity z.2 at b
+  have _l := sub_pos.mpr ls
+  have _h := sub_pos.mpr lt
+  have plus : 0 < u*r+v*w := by unfold u v r w; positivity
+  have dif : u*w-v*r = 0 := by
+    apply mul_right_cancel₀ light.ne'
+    apply mul_right_cancel₀ plus.ne'
+    linear_combination u*v*b - r*w*a
+  have nonzero : 0 < (1-s)*t+s*(1-t) := by positivity
+  apply sub_eq_zero.mp
+  apply mul_right_cancel₀ nonzero.ne'
+  unfold u v r w at dif
+  linear_combination -dif)
+
+private def blankBank : Prop :=
+  ∀ p t, t ∈ Set.Ico (0:ℝ) 1 →
+    ((relay p t).2 = 0 ↔ t = 0 ∨ turnHomeo p = p) ∧
+    ((relay p t).2 = 0 → relay p t = (tone p,0))
+
+section
+variable (inj : Function.Injective tone) (start : ∀ p, relay p 0 = (tone p,0))
+  (pos : ∀ t : ℝ, 0 < ((1-t)^2)^2 + (t^2)^2)
+
+#guard_msgs (drop info) in
+#check (show blankBank from by
+  intro p t ht
+  have fixed (e : turnHomeo p = p) : relay p t = (tone p,0) := by
+    let u := (1-t)^2
+    let v := t^2
+    have d : 0 < u^2+v^2 := pos t
+    unfold relay
+    rw [e]
+    apply Prod.ext
+    · funext i
+      change (u^2*tone p i + v^2*tone p i)/(u^2+v^2) = tone p i
+      rw [div_eq_iff d.ne']
+      ring
+    simp [funext_iff]
+  have zero (h : (relay p t).2 = 0) : t = 0 ∨ turnHomeo p = p := by
+    by_cases hz : t = 0
+    · exact Or.inl hz
+    right
+    apply inj
+    funext i
+    have eq := congrFun h i
+    change (1-t)^2*t^2*(tone p i-tone (turnHomeo p) i)/(((1-t)^2)^2+(t^2)^2) = 0 at eq
+    rw [div_eq_zero_iff,or_iff_left (pos t).ne'] at eq
+    have u : (1-t)^2*t^2 ≠ 0 := mul_ne_zero (pow_ne_zero _ (sub_pos.mpr ht.2).ne')
+      (pow_ne_zero _ hz)
+    exact (sub_eq_zero.mp ((mul_eq_zero.mp eq).resolve_left u)).symm
+  have output (h : t = 0 ∨ turnHomeo p = p) : relay p t = (tone p,0) := by
+    rcases h with rfl | e
+    · exact start p
+    exact fixed e
+  exact ⟨⟨zero,fun h => congrArg Prod.snd (output h)⟩,fun h => output (zero h)⟩)
+end
+
+-- Equality of bank readings loses only the phase along a
+-- stationary pair. At any moving pair the banks separate all
+-- fractional phases, including the instant of return.
+private def sameBanks : Prop :=
+  ∀ p q s t, s ∈ Set.Ico (0:ℝ) 1 → t ∈ Set.Ico (0:ℝ) 1 →
+    (relay p s = relay q t ↔ p = q ∧ (s = t ∨ turnHomeo p = p))
+
+section
+variable (inj : Function.Injective tone)
+  (pick : ∀ t : ℝ, t < 1 → Function.Injective (fun p => relay p t))
+  (blank : blankBank) (law : ∀ p t, balanceAt t (relay p t))
+  (unique : ∀ (z : Banks) (s t : ℝ), 0 < s → s < 1 → 0 < t → t < 1 →
+    z.2 ≠ 0 → balanceAt s z → balanceAt t z → s = t)
+
+#guard_msgs (drop info) in
+#check (show sameBanks from by
+  intro p q s t hs ht
+  constructor
+  · intro h
+    by_cases empty : (relay p s).2 = 0
+    · have also : (relay q t).2 = 0 := h ▸ empty
+      have sig := ((blank p s hs).2 empty).symm.trans (h.trans ((blank q t ht).2 also))
+      have ep : p = q := inj (congrArg Prod.fst sig)
+      subst q
+      have left := (blank p s hs).1.mp empty
+      have right := (blank p t ht).1.mp also
+      exact ⟨rfl,by grind⟩
+    have ls : 0 < s := lt_of_le_of_ne hs.1 (fun e => empty ((blank p s hs).1.mpr (.inl e.symm)))
+    have lt : 0 < t := lt_of_le_of_ne ht.1 (fun e => empty (by
+      rw [h]; exact (blank q t ht).1.mpr (.inl e.symm)))
+    have eq := unique _ s t ls hs.2 lt ht.2 empty (law p s) (h.symm ▸ law q t)
+    subst t
+    exact ⟨pick _ hs.2 h,.inl rfl⟩
+  rintro ⟨rfl,rfl | fixed⟩
+  · rfl
+  rw [(blank p s hs).2 ((blank p s hs).1.mpr (.inr fixed)),
+      (blank p t ht).2 ((blank p t ht).1.mpr (.inr fixed))])
+end
+
+section
+variable (B : Stage → Banks) (view : showsBanks B) (blank : blankBank) (same : sameBanks)
+
+-- Losing the phase on a stationary pair changes no later or
+-- earlier bank reading. Off stationary trajectories, the second
+-- bank alone marks the returns by vanishing.
+#guard_msgs (drop info) in
+#check (show
+    (∀ x y, B x = B y → ∀ r : ℝ,
+      B ((suspensionFlow turnHomeo).act r x) = B ((suspensionFlow turnHomeo).act r y)) ∧
+    (∀ z, (B z).2 = 0 ↔ phase turnHomeo z = 0 ∨
+      ∀ r : ℝ, B ((suspensionFlow turnHomeo).act r z) = B z) from by
+  have rest (p) (hp : turnHomeo p = p) (t : ℝ) :
+      B (ofProd turnHomeo (p,t)) = (tone p,0) := by
+    have stays (i : ℤ) : (turnHomeo ^ i) p = p := by
+      induction i using Int.induction_on with
+      | zero => rfl
+      | succ n ih => rw [zpow_add_one,Homeomorph.mul_apply,hp,ih]
+      | pred n ih =>
+        have back : turnHomeo.symm p = p := turnHomeo.symm_apply_eq.mpr hp.symm
+        rw [zpow_sub_one,Homeomorph.mul_apply]
+        change (turnHomeo ^ (-(n:ℤ))) (turnHomeo.symm p) = p
+        rw [back,ih]
+    have h : Int.fract t ∈ Set.Ico (0:ℝ) 1 := ⟨Int.fract_nonneg _,Int.fract_lt_one _⟩
+    rw [ofProd_floor_fract,stays,view _ _ ⟨h.1,h.2.le⟩]
+    exact (blank _ _ h).2 ((blank _ _ h).1.mpr (.inr hp))
+  constructor
+  · intro x y
+    obtain ⟨p,s,hs,rfl⟩ := exists_rep_Ico turnHomeo x
+    obtain ⟨q,t,ht,rfl⟩ := exists_rep_Ico turnHomeo y
+    rw [view p s ⟨hs.1,hs.2.le⟩,view q t ⟨ht.1,ht.2.le⟩,same p q s t hs ht]
+    rintro ⟨rfl,rfl | hp⟩ r
+    · rfl
+    rw [suspensionFlow_act_ofProd,suspensionFlow_act_ofProd,rest p hp,rest p hp]
+  intro z
+  obtain ⟨p,s,hs,rfl⟩ := exists_rep_Ico turnHomeo z
+  have phaseZero : phase turnHomeo (ofProd turnHomeo (p,s)) = 0 ↔ s = 0 := by
+    rw [phase_ofProd]
+    exact AddCircle.coe_eq_zero_iff_of_mem_Ico hs
+  rw [phaseZero]
+  constructor
+  · intro empty
+    rw [view _ _ ⟨hs.1,hs.2.le⟩] at empty
+    rcases (blank _ _ hs).1.mp empty with h | hp
+    · exact .inl h
+    exact .inr fun r => by rw [suspensionFlow_act_ofProd,rest p hp,rest p hp]
+  have first : (B (ofProd turnHomeo (p,0))).2 = 0 := by
+    rw [view _ _ (by simp)]
+    exact (blank _ _ (by simp)).1.mpr (.inl rfl)
+  rintro (rfl | fixed)
+  · exact first
+  rw [← fixed (-s),suspensionFlow_act_ofProd,add_neg_cancel]
+  exact first)
+end
+
+-- Construct a jointly continuous, reversible flow directly
+-- on the attainable bank readings. No choice of a particular
+-- fractional phase can affect this flow.
+private def bankState (B : Stage → Banks) (x : Stage) : Set.range B :=
+  ⟨B x,x,rfl⟩
+
+section
+variable (B : Stage → Banks) (cont : Continuous B)
+  (future : ∀ x y, B x = B y → ∀ r : ℝ,
+      B ((suspensionFlow turnHomeo).act r x) = B ((suspensionFlow turnHomeo).act r y))
+
+#guard_msgs (drop info) in
+#check (show ∃ F : Unification.MeanDimensionFlow.Flow (Set.range B), ∀ r x,
+    F.act r (bankState B x) = bankState B ((suspensionFlow turnHomeo).act r x) from by
+  let S := suspensionFlow turnHomeo
+  let πB := bankState B
+  have onto : Function.Surjective πB := by
+    rintro ⟨_,x,rfl⟩
+    exact ⟨x,rfl⟩
+  have hc : Continuous πB := cont.subtype_mk _
+  obtain ⟨lift,right⟩ := onto.hasRightInverse
+  let move (r : ℝ) (b : Set.range B) := πB (S.act r (lift b))
+  have agree (r) (x) : move r (πB x) = πB (S.act r x) :=
+    Subtype.ext (future _ _ (congrArg Subtype.val (right (πB x))) r)
+  refine ⟨⟨move,?_,?_,?_⟩,agree⟩
+  · intro b
+    obtain ⟨x,rfl⟩ := onto b
+    exact (agree _ _).trans (congrArg πB (S.map_zero x))
+  · intro r t b
+    obtain ⟨x,rfl⟩ := onto b
+    rw [agree (r+t) x,agree r x,agree t (S.act r x),S.map_add]
+  let q := Prod.map (id : ℝ → ℝ) πB
+  have proper : IsProperMap q := isProperMap_id.prodMap hc.isProperMap
+  have surj : Function.Surjective q := by
+    rintro ⟨r,b⟩
+    obtain ⟨x,rfl⟩ := onto b
+    exact ⟨(r,x),rfl⟩
+  have quot := proper.isClosedMap.isQuotientMap proper.continuous surj
+  apply quot.continuous_iff.mpr
+  have eq : (fun z : ℝ × Set.range B => move z.1 z.2) ∘ q =
+      πB ∘ (fun z : ℝ × Stage => S.act z.1 z.2) := funext fun _ => agree _ _
+  rw [eq]
+  exact hc.comp S.continuous_act)
+end
+
+-- A constant report need not come from a stationary pair.
+-- The two positive angles 5π/8 and 7π/8 trade places at each
+-- step. Their negatives give the other constant word.
+#guard_msgs (drop info) in
+#check (show ∀ b : Bool, ∃ p, turnHomeo p ≠ p ∧ ∀ i, heard p i = b from by
+  intro b
+  let a := if b then Real.pi else -Real.pi
+  let x := 5*a/8
+  let y := 7*a/8
+  let p : Driver := (↑x,↑y)
+  let q : Driver := (↑y,↑x)
+  have zero : (↑(2*a) : Real.Angle) = 0 := by
+    cases b <;> simp [a,Real.Angle.coe_two_pi]
+  have e : turnMap p = q := by
+    refine Prod.ext rfl ?_
+    change (6:ℕ) • (↑y : Real.Angle) - ↑x = ↑x
+    rw [← Real.Angle.natCast_mul_eq_nsmul,← Real.Angle.coe_sub,
+      show (6:ℕ)*y - x = x + (2*a+2*a) by push_cast; unfold x y; ring,
+      Real.Angle.coe_add,Real.Angle.coe_add,zero,add_zero,add_zero]
+  have f : turnMap q = p := by
+    refine Prod.ext rfl ?_
+    change (6:ℕ) • (↑x : Real.Angle) - ↑y = ↑y
+    rw [← Real.Angle.natCast_mul_eq_nsmul,← Real.Angle.coe_sub,
+      show (6:ℕ)*x - y = y + 2*a by push_cast; unfold x y; ring,
+      Real.Angle.coe_add,zero,add_zero]
+  have xval : (↑x : Real.Angle).toReal = x := by
+    apply Real.Angle.toReal_coe_eq_self_iff.mpr
+    cases b <;> simp [x,a] <;> constructor <;> linarith [Real.pi_pos]
+  have yval : (↑y : Real.Angle).toReal = y := by
+    apply Real.Angle.toReal_coe_eq_self_iff.mpr
+    cases b <;> simp [y,a] <;> constructor <;> linarith [Real.pi_pos]
+  refine ⟨p,?_,?_⟩
+  · intro h
+    change turnMap p = p at h
+    rw [e] at h
+    have eq : (↑y : Real.Angle).toReal = (↑x : Real.Angle).toReal :=
+      congrArg Real.Angle.toReal (congrArg Prod.fst h)
+    rw [yval,xval] at eq
+    cases b <;> simp [y,x,a] at eq
+  intro i
+  have cycle (n : ℤ) : (turnMap ^ n) p = p ∨ (turnMap ^ n) p = q := by
+    induction n using Int.induction_on with
+    | zero => exact Or.inl rfl
+    | succ n ih =>
+      rw [add_comm,zpow_add,zpow_one,Equiv.Perm.mul_apply]
+      rcases ih with g | g <;> rw [g] <;> first | exact .inl f | exact .inr e
+    | pred n ih =>
+      rw [sub_eq_add_neg,add_comm,zpow_add,zpow_neg_one,Equiv.Perm.mul_apply]
+      have r : turnMap⁻¹ p = q := turnMap.symm_apply_eq.mpr f.symm
+      have s : turnMap⁻¹ q = p := turnMap.symm_apply_eq.mpr e.symm
+      rcases ih with g | g <;> rw [g] <;> first | exact .inl s | exact .inr r
+  rw [heard]
+  rcases cycle i with h | h <;> rw [h] <;> cases b <;>
+    simp [p,q,readSide,xval,yval] <;> simp [x,y,a] <;> linarith [Real.pi_pos])
+
+section
+variable (allWords : Function.Surjective heard)
+  (twoCycle : ∀ b : Bool, ∃ p, turnHomeo p ≠ p ∧ ∀ i, heard p i = b)
+
+#guard_msgs (drop info) in
+#check (show ∀ w : ℤ → Bool, ∃ p, turnHomeo p ≠ p ∧ heard p = w from by
+  intro w
+  obtain ⟨p,rfl⟩ := allWords w
+  by_cases fixed : turnHomeo p = p
+  · have step : turnMap p = p := fixed
+    have inverse : turnMap⁻¹ p = p := turnMap.symm_apply_eq.mpr step.symm
+    obtain ⟨q,hq,h⟩ := twoCycle (readSide p.2)
+    refine ⟨q,hq,?_⟩
+    funext i
+    have stay (n : ℤ) : (turnMap ^ n) p = p := by
+      induction n using Int.induction_on with
+      | zero => rfl
+      | succ n ih => rw [zpow_add_one,Equiv.Perm.mul_apply,step,ih]
+      | pred n ih => rw [zpow_sub_one,Equiv.Perm.mul_apply,inverse,ih]
+    rw [h,heard,stay]
+  exact ⟨p,fixed,rfl⟩)
+end
+
+-- For every word there is a moving realisation. Read returns
+-- from the second bank, then decode the tones in the first.
+-- A return need not change the decoded bit.
+section
+variable (B : Stage → Banks) (view : showsBanks B) (inj : Function.Injective tone)
+  (start : ∀ p, relay p 0 = (tone p,0))
+  (moving : ∀ w : ℤ → Bool, ∃ p, turnHomeo p ≠ p ∧ heard p = w)
+  (marks : ∀ z, (B z).2 = 0 ↔ phase turnHomeo z = 0 ∨
+    ∀ r : ℝ, B ((suspensionFlow turnHomeo).act r z) = B z)
+  (clock : ∀ p t, phase turnHomeo ((suspensionFlow turnHomeo).act t (zeroSection turnHomeo p)) = 0 ↔
+    ∃ n : ℤ, (n : ℝ) = t)
+  (F : Unification.MeanDimensionFlow.Flow (Set.range B))
+  (act : ∀ r x, F.act r (bankState B x) = bankState B ((suspensionFlow turnHomeo).act r x))
+
+#guard_msgs (drop info) in
+#check (show ∀ w : ℤ → Bool, ∃ z : Set.range B,
+    (∀ t, (F.act t z).val.2 = 0 ↔ ∃ n : ℤ, (n:ℝ) = t) ∧
+    ∀ i : ℤ, ∃ p, (F.act i z).val.1 = tone p ∧ readSide p.2 = w i from by
+  intro w
+  obtain ⟨p,hp,rfl⟩ := moving w
+  let S := suspensionFlow turnHomeo
+  let x := zeroSection turnHomeo p
+  refine ⟨bankState B x,?_,?_⟩
+  · intro t
+    rw [act]
+    change (B (S.act t x)).2 = 0 ↔ _
+    rw [marks,clock]
+    refine or_iff_left ?_
+    intro still
+    have same (r : ℝ) : B (S.act r x) = B (S.act t x) := by
+      have e := still (r-t)
+      rw [← S.map_add,add_sub_cancel] at e
+      exact e
+    have eq := (same 1).trans (same 0).symm
+    rw [S.map_zero] at eq
+    change B (ofProd turnHomeo (p,0+1)) = B (ofProd turnHomeo (p,0)) at eq
+    rw [ofProd_add_one,view _ _ (by simp),view _ _ (by simp),start,start] at eq
+    exact hp (inj (congrArg Prod.fst eq))
+  intro i
+  clear hp
+  have ep (k : ℤ) : (turnHomeo ^ k) p = (turnMap ^ k) p := by
+    induction k using Int.induction_on generalizing p with
+    | zero => rfl
+    | succ k ih =>
+      rw [zpow_add_one,zpow_add_one,Homeomorph.mul_apply,Equiv.Perm.mul_apply,ih]
+      rfl
+    | pred k ih =>
+      rw [zpow_sub_one,zpow_sub_one,Homeomorph.mul_apply,Equiv.Perm.mul_apply,ih]
+      rfl
+  refine ⟨(turnMap ^ i) p,?_,rfl⟩
+  rw [act]
+  change (B (ofProd turnHomeo (p,0+(i:ℝ)))).1 = _
+  rw [ofProd_add_int,view _ _ (by simp),start,ep])
 end
 
 end
