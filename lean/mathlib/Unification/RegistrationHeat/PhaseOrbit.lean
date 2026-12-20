@@ -2141,6 +2141,213 @@ theorem bounded_samples_iff {k : Vec 4} (unit : k 0 = 1) :
 
 #print axioms bounded_samples_iff
 
+
+/-- Trace of the square of the mixed Ricci tensor in the orthonormal frame. -/
+def ricciSquare (f : Profile) (x : Vec 4) :=
+  Matrix.trace ((minkowskiMatrix 4 * Rhat f x) ^ 2)
+
+theorem mixed_trace (a b : ℝ) :
+    Matrix.trace ((minkowskiMatrix 4 * (a • minkowskiMatrix 4 + b • e00 4)) ^ 2) =
+      (a-b)^2 + 3*a^2 := by
+  have diag : minkowskiMatrix 4 * (a • minkowskiMatrix 4 + b • e00 4) =
+      Matrix.diagonal (fun i : Fin 4 => if i = 0 then a-b else a) := by
+    rw [Matrix.mul_add,Matrix.mul_smul,Matrix.mul_smul,minkowskiMatrix_mul_self]
+    ext i j
+    by_cases hi : i = 0
+    · subst i
+      by_cases hj : j = 0
+      · subst j
+        simp [minkowskiMatrix,e00,δ,sub_eq_add_neg]
+      · simp [minkowskiMatrix,e00,δ,hj,Ne.symm hj]
+    · by_cases hj : i = j
+      · subst j
+        simp [minkowskiMatrix,e00,δ,hi]
+      · simp [minkowskiMatrix,e00,δ,hi,hj]
+  rw [diag,pow_two,Matrix.diagonal_mul_diagonal,Matrix.trace_diagonal]
+  simp [Fin.sum_univ_succ]
+  ring
+
+theorem square_bound (f : Profile) (x : Vec 4) :
+    9 * speed f (x 0) ^ 4 ≤ ricciSquare f x := by
+  have vel : (inverseScale f).d1.1 (x 0) = Real.exp (-f.1 (x 0)) * (-f.d1.1 (x 0)) :=
+    (f.differentiable _).hasDerivAt.neg.exp.deriv
+  rw [ricciSquare,Rhat_eq,mixed_trace,speed_eq,vel,
+    show -2 * f.1 (x 0) = -f.1 (x 0) + -f.1 (x 0) by ring,Real.exp_add]
+  norm_num
+  have h := sq_nonneg (Real.exp (-f.1 (x 0)) ^ 2 *
+    (f.d1.1 (x 0) ^ 2 + 2 * f.d1.d1.1 (x 0)))
+  linear_combination 3 * h
+
+#print axioms mixed_trace
+#print axioms square_bound
+
+
+/-- Matching the integrated response determines a velocity difference,
+independent of how payments are distributed within each tick. -/
+theorem matched_speed (f : Profile) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (Q : ℕ → ℝ) (matchesHeat : ∀ n, areaIntegral f k 0 n = 2 * Q n) (n : ℕ) :
+    (inverseScale f).d1.1 (n + 1) = Q n + (inverseScale f).d1.1 1 := by
+  have eq := matchesHeat n
+  rw [endpoints f hk unit,speed_eq,speed_eq] at eq
+  norm_num at eq
+  linarith
+
+theorem forced_samples (f : Profile) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (Q : ℕ → ℝ) (matchesHeat : ∀ n, areaIntegral f k 0 n = 2 * Q n)
+    (unbounded : Tendsto Q atTop atTop) :
+    Tendsto (fun n : ℕ => ricciSquare f (ray k (n + 1))) atTop atTop := by
+  have large := tendsto_atTop_add_const_right _ ((inverseScale f).d1.1 1) unbounded
+  have limit := ((tendsto_pow_atTop (n := 4) (by decide)).comp large).const_mul_atTop
+    (show (0 : ℝ) < 9 by norm_num)
+  refine tendsto_atTop_mono (fun n => ?_) limit
+  have h := square_bound f (ray k (n + 1))
+  rw [ray_time unit,speed_eq,matched_speed f hk unit Q matchesHeat,show ∀ x : ℝ, (-x)^4 = x^4 by intro x; ring] at h
+  exact h
+
+theorem speed_monotone (f : Profile) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (converges : ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)) :
+    Monotone (inverseScale f).d1.1 := by
+  apply monotone_of_deriv_nonneg (inverseScale f).d1.differentiable
+  intro t
+  change 0 ≤ (inverseScale f).d1.d1.1 t
+  rw [inverse_acc]
+  have h := converges t
+  rw [null_Rhat _ _ hk,ray_time unit,unit,one_pow,mul_one] at h
+  exact mul_nonneg (Real.exp_pos _).le (nonneg_of_mul_nonneg_right h (by norm_num; positivity))
+
+#print axioms matched_speed
+#print axioms forced_samples
+#print axioms speed_monotone
+
+
+theorem clock_ceiling (f : Profile) (grows : Tendsto (inverseScale f).d1.1 atTop atTop) :
+    BddAbove (Set.range (affineClock f)) := by
+  obtain ⟨s,hs⟩ := eventually_atTop.1 (grows.eventually (eventually_ge_atTop 1))
+  let g := fun t => width f t + affineClock f t
+  have diff (x : ℝ) : HasDerivAt g
+      (deriv (width f) x + deriv (affineClock f) x) x := by
+    have dw : DifferentiableAt ℝ (width f) x := (f.differentiable x).hasDerivAt.exp.differentiableAt
+    exact dw.hasDerivAt.add (clock_rate f x).differentiableAt.hasDerivAt
+  have dg : Differentiable ℝ g := fun x => (diff x).differentiableAt
+  have le (t : ℝ) : affineClock f t ≤ g t := le_add_of_nonneg_left (Real.exp_pos _).le
+  refine ⟨g s,?_⟩
+  rintro _ ⟨t,rfl⟩
+  rcases le_or_gt t s with h|h
+  · exact ((clock_strict f).monotone h).trans (le s)
+  obtain ⟨x,hx,eq⟩ := exists_deriv_eq_slope g h dg.continuous.continuousOn dg.differentiableOn
+  have slope : speed f x ≤ -1 := by rw [speed_eq]; exact neg_le_neg (hs x hx.1.le)
+  have posClock : 0 < deriv (affineClock f) x := by rw [(clock_rate f x).deriv]; exact Real.exp_pos _
+  have nonpos : deriv g x ≤ 0 := by
+    rw [(diff x).deriv]
+    linarith [(div_le_iff₀ posClock).mp slope]
+  rw [eq,div_le_iff₀ (sub_pos.mpr h),zero_mul] at nonpos
+  exact (le t).trans (sub_nonpos.mp nonpos)
+
+#print axioms clock_ceiling
+
+
+/-- With null convergence, any interpolation matching the integrated
+payments has divergent Ricci contraction along the whole future ray. -/
+theorem forced_endpoint (f : Profile) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (Q : ℕ → ℝ) (matchesHeat : ∀ n, areaIntegral f k 0 n = 2 * Q n)
+    (unbounded : Tendsto Q atTop atTop)
+    (converges : ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)) :
+    (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  have large := tendsto_atTop_add_const_right _ ((inverseScale f).d1.1 1) unbounded
+  have grows : Tendsto (inverseScale f).d1.1 atTop atTop := by
+    apply tendsto_atTop.2
+    intro b
+    obtain ⟨n,hn⟩ := (large.eventually (eventually_ge_atTop b)).exists
+    filter_upwards [eventually_ge_atTop ((n : ℝ) + 1)] with t ht
+    apply le_trans _ (speed_monotone f hk unit converges ht)
+    rw [matched_speed f hk unit Q matchesHeat]
+    exact hn
+  refine ⟨⟨_,tendsto_atTop_ciSup (clock_strict f).monotone (clock_ceiling f grows)⟩,?_⟩
+  have limit := ((tendsto_pow_atTop (n := 4) (by decide)).comp grows).const_mul_atTop
+    (show (0 : ℝ) < 9 by norm_num)
+  refine tendsto_atTop_mono (fun t => ?_) limit
+  have h := square_bound f (ray k t)
+  rw [ray_time unit,speed_eq,show ∀ x : ℝ, (-x)^4 = x^4 by intro x; ring] at h
+  exact h
+
+theorem discard_obstruction (bath : ThermalBath) (i j : ι) (different : i ≠ j)
+    (distinct : Function.Injective (fun i => K i i)) (mix : K i j ≠ 0)
+    {a b : ℝ} (ab : a < b) :
+    ∃ t ∈ Set.Ioo a b, ∀ (f : Profile) (k : Vec 4), IsNull k → k 0 = 1 →
+      (∀ n, areaIntegral f k 0 n =
+        2 * ((discard hK bath j t).toHistory.heat 0 n / bath.kT)) →
+      Tendsto (fun n : ℕ => ricciSquare f (ray k (n + 1))) atTop atTop ∧
+      ((∀ s, 0 ≤ k ⬝ᵥ (Rhat f (ray k s) *ᵥ k)) →
+        (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun s => ricciSquare f (ray k s)) atTop atTop) := by
+  obtain ⟨t,mem,c,hc,bill⟩ := sustained hK bath i j different distinct mix ab
+  refine ⟨t,mem,fun f k hk unit eq => ?_⟩
+  let Q := fun n => (discard hK bath j t).toHistory.heat 0 n / bath.kT
+  have grows : Tendsto Q atTop atTop := by
+    refine tendsto_atTop_mono (fun n => ?_)
+      (tendsto_natCast_atTop_atTop.atTop_mul_const (div_pos hc bath.kT_pos))
+    rw [← mul_div_assoc]
+    exact div_le_div_of_nonneg_right (bill n) bath.kT_pos.le
+  exact ⟨forced_samples f hk unit Q eq grows,forced_endpoint f hk unit Q eq grows⟩
+
+#print axioms forced_endpoint
+#print axioms discard_obstruction
+
+
+/-- Adding a smooth ripple to inverse scale preserves both scale and
+velocity at the tick boundaries. No null convergence is assumed here. -/
+def ripple (t : ℝ) := Real.sin (Real.pi * t) ^ 2
+
+theorem smooth_ripple : ContDiff ℝ ∞ ripple :=
+  ((contDiff_const.mul contDiff_id).sin).pow 2
+
+theorem ripple_rest (n : ℕ) : ripple (n + 1) = 0 ∧ deriv ripple (n + 1) = 0 := by
+  have zero : ripple (n + 1) = 0 := by
+    have h := Real.sin_nat_mul_pi (n+1)
+    push_cast at h
+    rw [ripple,mul_comm,h]
+    norm_num
+  refine ⟨zero,IsLocalMin.deriv_eq_zero ?_⟩
+  exact Eventually.of_forall fun t => zero.trans_le (sq_nonneg _)
+
+theorem ambiguous (f : Profile) :
+    ∃ g : Profile, g.1 (3/2) ≠ f.1 (3/2) ∧
+      (∀ n : ℕ, g.1 (n + 1) = f.1 (n + 1)) ∧
+      ∀ (k : Vec 4), IsNull k → k 0 = 1 →
+        ∀ m n, areaIntegral g k m n = areaIntegral f k m n := by
+  let u := (inverseScale f).1
+  have posU (t : ℝ) : 0 < u t := Real.exp_pos _
+  have ok (t : ℝ) : 0 < u t + ripple t :=
+    add_pos_of_pos_of_nonneg (posU t) (sq_nonneg _)
+  let g : Profile := ⟨fun t => -Real.log (u t + ripple t),
+    (((inverseScale f).2.add smooth_ripple).log (fun t => (ok t).ne')).neg⟩
+  have inv : (inverseScale g).1 = fun t => u t + ripple t := by
+    funext t
+    change Real.exp (- -Real.log (u t + ripple t)) = _
+    rw [neg_neg,Real.exp_log (ok t)]
+  have same (n : ℕ) : speed g (n + 1) = speed f (n + 1) := by
+    rw [speed_eq,speed_eq]
+    change -deriv (inverseScale g).1 (n + 1) = -deriv u (n + 1)
+    rw [inv,deriv_fun_add ((inverseScale f).differentiable _)
+      (smooth_ripple.differentiable (by simp) _),(ripple_rest n).2,add_zero]
+  refine ⟨g,?_,?_,?_⟩
+  · intro eq
+    have h := congrFun inv (3/2)
+    change Real.exp (-g.1 (3/2)) = _ at h
+    rw [eq,ripple,show Real.pi * (3/2) = Real.pi / 2 + Real.pi by ring,Real.sin_add_pi,Real.sin_pi_div_two,neg_one_sq] at h
+    change u (3/2) = u (3/2) + 1 at h
+    linarith
+  · intro n
+    change -Real.log (Real.exp (-f.1 (n + 1)) + ripple (n + 1)) = _
+    rw [(ripple_rest n).1,add_zero,Real.log_exp,neg_neg]
+  · intro k hk unit m n
+    rw [endpoints g hk unit,endpoints f hk unit,same,same]
+
+#print axioms smooth_ripple
+#print axioms ripple_rest
+#print axioms ambiguous
+
 end Retarded
 
 end Focusing
