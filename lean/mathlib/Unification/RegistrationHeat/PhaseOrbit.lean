@@ -9369,6 +9369,169 @@ theorem power_law {p : ℝ} (hp : 0 ≤ p) {k : Vec 4} (hk : IsNull k) (unit : k
 
 end Pointer.Mixed
 
+
+namespace Pointer.Mixed
+
+open Filter Topology FiniteBath FoldThermo
+
+theorem bit_variance : varE bitEnergy 0 = 1/4 := by
+  norm_num [varE,meanE,prob,FoldThermo.partition,weight,bitEnergy]
+
+theorem cell_variance : varE gapEnergy 0 = 2/9 := by
+  norm_num [varE,meanE,prob,FoldThermo.partition,weight,gapEnergy,Cell]
+
+theorem continuous_active : Continuous active := by
+  have p (a : Cell) : Continuous (fun r => FoldThermo.prob gapEnergy r a) :=
+    (continuous_iff_continuousAt.mpr fun r => (hasDerivAt_weight gapEnergy r a).continuousAt).div
+      (continuous_iff_continuousAt.mpr fun r => (hasDerivAt_partition gapEnergy r).continuousAt)
+      (fun r => (partition_pos gapEnergy r).ne')
+  exact (p none).add (p (some true))
+
+theorem active_zero : active 0 = 2/3 := by
+  unfold active
+  rw [(supply_uniform 0).mpr rfl]
+  norm_num [ProbDist.uniform,Cell]
+
+variable (temp : ℕ → ℝ) (nn : ∀ i, 0 ≤ temp i) (small : Tendsto temp atTop (𝓝 0))
+
+include nn small in
+theorem coefficients :
+    ∃ a b : ℕ → ℝ, Tendsto a atTop (𝓝 (1/12)) ∧ Tendsto b atTop (𝓝 (1/9)) ∧
+      (∀ i, recorded temp i = a i * (temp i)^2) ∧
+      (∀ i, Current.source gapEnergy temp i = b i * (temp i)^2) := by
+  choose x hx ex using fun i => quadratic_order (nn i)
+  choose y hy ey using fun i => Current.quadratic gapEnergy (nn i)
+  have tx : Tendsto x atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds small
+      (fun i => (hx i).1) (fun i => (hx i).2)
+  have ty : Tendsto y atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds small
+      (fun i => (hy i).1) (fun i => (hy i).2)
+  refine ⟨fun i => active (temp i) * (varE bitEnergy (x i)/2),
+    fun i => varE gapEnergy (y i)/2,?_,?_,?_,?_⟩
+  · have h := (continuous_active.continuousAt.tendsto.comp small).mul
+      (((Current.variance_cont bitEnergy).continuousAt.tendsto.comp tx).div_const 2)
+    rw [bit_variance,active_zero,show (2:ℝ)/3 * (1/4/2) = 1/12 by norm_num] at h
+    exact h
+  · have h := ((Current.variance_cont gapEnergy).continuousAt.tendsto.comp ty).div_const 2
+    rw [cell_variance,show (2:ℝ)/9/2 = 1/9 by norm_num] at h
+    exact h
+  · intro i
+    rw [recorded,conversion,mul_assoc]
+    exact congrArg (active (temp i) * ·) (ex i)
+  · intro i
+    rw [Current.source_eq]
+    exact ey i
+
+#print axioms bit_variance
+#print axioms cell_variance
+#print axioms continuous_active
+#print axioms active_zero
+#print axioms coefficients
+
+variable (large : ¬ Summable (fun i => (temp i)^2))
+
+include large in
+theorem weighted_growth {a : ℕ → ℝ} {c : ℝ} (ha : Tendsto a atTop (𝓝 c)) (hc : 0 < c) :
+    Tendsto (fun n => ∑ i ∈ Finset.range n, a i * (temp i)^2) atTop atTop := by
+  obtain ⟨N,hN⟩ := eventually_atTop.1 (ha.eventually (lt_mem_nhds (half_lt_self hc)))
+  let gap (n : ℕ) := (∑ i ∈ Finset.range n, a i * (temp i)^2) -
+    c/2 * ∑ i ∈ Finset.range n, (temp i)^2
+  have cmp (n : ℕ) (hn : N ≤ n) : gap N ≤ gap n := by
+    induction n, hn using Nat.le_induction with
+    | base => exact le_rfl
+    | succ n hn ih =>
+      apply ih.trans
+      simp only [gap,Finset.sum_range_succ]
+      linarith [mul_le_mul_of_nonneg_right (show c/2 ≤ a n from (hN n hn).le) (sq_nonneg (temp n))]
+  have grows := (not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (fun i => sq_nonneg (temp i))).mp large
+  refine tendsto_atTop_mono' _ ?_
+    (tendsto_atTop_add_const_left _ (gap N) (grows.const_mul_atTop (half_pos hc)))
+  filter_upwards [eventually_ge_atTop N] with n hn
+  exact le_sub_iff_add_le.mp (cmp n hn)
+
+include large in
+theorem normalized_limit {a : ℕ → ℝ} {c : ℝ} (ha : Tendsto a atTop (𝓝 c)) :
+    Tendsto (fun n => (∑ i ∈ Finset.range n, a i * (temp i)^2) /
+      (∑ i ∈ Finset.range n, (temp i)^2)) atTop (𝓝 c) := by
+  have grows := (not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (fun i => sq_nonneg (temp i))).mp large
+  have pos := grows.eventually (eventually_gt_atTop 0)
+  apply tendsto_order.2
+  constructor
+  · intro l hl
+    have d := weighted_growth temp large (ha.sub_const l) (sub_pos.mpr hl)
+    filter_upwards [pos,d.eventually (eventually_gt_atTop 0)] with n hn h
+    rw [lt_div_iff₀ hn]
+    simp only [sub_mul,Finset.sum_sub_distrib,← Finset.mul_sum] at h
+    exact sub_pos.mp h
+  · intro u hu
+    have d := weighted_growth temp large (ha.const_sub u) (sub_pos.mpr hu)
+    filter_upwards [pos,d.eventually (eventually_gt_atTop 0)] with n hn h
+    rw [div_lt_iff₀ hn]
+    simp only [sub_mul,Finset.sum_sub_distrib,← Finset.mul_sum] at h
+    exact sub_pos.mp h
+
+include nn small large in
+theorem total_ratio :
+    Tendsto (fun n => (∑ i ∈ Finset.range n, recorded temp i) /
+      (∑ i ∈ Finset.range n, Current.source gapEnergy temp i)) atTop (𝓝 (3/4)) := by
+  obtain ⟨a,b,ha,hb,ea,eb⟩ := coefficients temp nn small
+  have e := (normalized_limit temp large ha).div (normalized_limit temp large hb) (by norm_num)
+  rw [show (1:ℝ)/12 / (1/9) = 3/4 by norm_num] at e
+  have grows := (not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (fun i => sq_nonneg (temp i))).mp large
+  apply e.congr'
+  filter_upwards [grows.eventually (eventually_gt_atTop 0)] with n hn
+  simp only [ea,eb]
+  exact div_div_div_cancel_right₀ hn.ne' _ _
+
+#print axioms weighted_growth
+#print axioms normalized_limit
+#print axioms total_ratio
+
+include nn small large in
+theorem area_ratio {f g : Profile} {k : Vec 4}
+    (p : Tracks temp f k) (q : Current.Matches gapEnergy temp g k) :
+    Tendsto (fun n : ℕ => areaIntegral f k 0 n / areaIntegral g k 0 n)
+      atTop (𝓝 (3/4)) := by
+  apply (total_ratio temp nn small large).congr
+  intro n
+  rw [p.1,q.1,mul_div_mul_left _ _ (by norm_num : (2:ℝ) ≠ 0)]
+
+include nn small large in
+theorem incompatible {f : Profile} {k : Vec 4} (p : Tracks temp f k) :
+    ¬ Current.Matches gapEnergy temp f k := by
+  intro q
+  have e := area_ratio temp nn small large p q
+  obtain ⟨n,h1,h2⟩ := ((e.eventually (lt_mem_nhds (by norm_num : (0:ℝ) < 3/4))).and
+    (e.eventually (gt_mem_nhds (by norm_num : (3:ℝ)/4 < 1)))).exists
+  by_cases z : areaIntegral f k 0 n = 0
+  · simp [z] at h1
+  · simp [div_self z] at h2
+
+include nn small large in
+/-- Only the explicit smooth response profiles have the sample identity
+used below. The integrated ratio above is independent of interpolation. -/
+theorem curvature_ratio {k : Vec 4} (unit : k 0 = 1) :
+    Tendsto (fun n : ℕ =>
+      ricciSquare (response (recorded_nonneg temp)) (ray k (n+1)) /
+      ricciSquare (response (Current.positive gapEnergy temp)) (ray k (n+1)))
+      atTop (𝓝 (81/256)) := by
+  have e := (total_ratio temp nn small large).pow 4
+  rw [show ((3:ℝ)/4)^4 = 81/256 by norm_num] at e
+  apply e.congr
+  intro n
+  rw [Source.response_square _ unit,Source.response_square _ unit,
+    mul_div_mul_left _ _ (by norm_num : (36:ℝ) ≠ 0),div_pow]
+
+#print axioms area_ratio
+#print axioms incompatible
+#print axioms curvature_ratio
+
+end Pointer.Mixed
+
 end PhaseFlow
 
 end Exchange
