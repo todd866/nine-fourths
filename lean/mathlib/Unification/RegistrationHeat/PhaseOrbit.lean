@@ -10873,6 +10873,189 @@ theorem window (i : Site d) {n : ℕ} (h : n ≤ 2*(d+1)) :
 
 end Pointer.Wave.Box
 
+
+namespace Pointer.Wave.Box
+
+open Control
+open scoped Kronecker
+
+variable {d : ℕ}
+
+abbrev LogBit := Cell × Cell
+
+/-- Only the two rows at i control this reversible write. -/
+def stamp (i : Site d) (x : Whole d × LogBit) : Whole d × LogBit :=
+  (x.1,Equiv.swap (none,none) (site i x.1.2) x.2)
+
+theorem twice_stamp (i : Site d) : Function.Involutive (stamp i) := by
+  intro x
+  simp [stamp]
+
+def gate (i : Site d) : Op (Whole d × LogBit) :=
+  Matrix.of fun x y => if stamp i x = y then 1 else 0
+
+theorem gate_entry (i : Site d) (X : Op (Whole d × LogBit)) (x y : Whole d × LogBit) :
+    unitaryConj (gate i) X x y = X (stamp i x) (stamp i y) := by
+  simp [unitaryConj,gate,Matrix.mul_apply,Matrix.conjTranspose_apply,ite_mul,mul_ite]
+
+theorem gate_unitary (i : Site d) :
+    gate i * (gate i)ᴴ = 1 ∧ (gate i)ᴴ * gate i = 1 := by
+  have h : gate i * (gate i)ᴴ = 1 := by
+    ext x y
+    simpa [unitaryConj,Matrix.one_apply,(twice_stamp i).injective.eq_iff]
+      using gate_entry i 1 x y
+  have adj : (gate i)ᴴ = gate i := by
+    ext x y
+    have e : stamp i y = x ↔ stamp i x = y := by
+      constructor <;> intro H <;> rw [← H,twice_stamp i]
+    simp [gate,Matrix.conjTranspose_apply,e]
+  exact ⟨h,by rw [adj] at h ⊢; exact h⟩
+
+/-- The written register never interacts again. -/
+def deposit (i : Site d) (M : Op (Whole d)) :=
+  trMem (unitaryConj (gate i) (M ⊗ₖ basisStateMat (none,none)))
+
+theorem deposit_entry (i : Site d) (M : Op (Whole d)) (x y : Whole d) :
+    deposit i M x y = if site i x.2 = site i y.2 then M x y else 0 := by
+  have e (x a : LogBit) : (none,none) = Equiv.swap (none,none) x a ↔ a = x := by
+    constructor
+    · intro h
+      have u := congrArg (Equiv.swap (none,none) x) h
+      simpa [eq_comm] using u
+    · rintro rfl; simp
+  simp [deposit,trMem,gate_entry,stamp,Matrix.kroneckerMap_apply,basisStateMat,
+    Matrix.single_apply,e,mul_ite,ite_and]
+
+def hit (n : ℕ) : Option (Site d) → Bool
+  | none => false
+  | some i => decide (atBit i n false ≠ atBit i n true)
+
+def contact : Option (Site d) → Op (Whole d) → Op (Whole d)
+  | none => id
+  | some i => deposit i
+
+def reducePhase (b : Bool) (ρ : Op Pair) := if b then average phase 2 ρ else ρ
+
+theorem deposit_run (n : ℕ) (s : Option (Site d)) (ρ : Op Pair) :
+    contact s (run d n ρ) = run d n (reducePhase (hit n s) ρ) := by
+  cases s with
+  | none => rfl
+  | some i =>
+    rw [contact,propagate,propagate]
+    ext x y
+    rw [deposit_entry]
+    simp only [pack,Matrix.of_apply]
+    by_cases h : x.2 = label d n (some x.1.1) ∧ y.2 = label d n (some y.1.1)
+    · rw [ite_eq_left h,ite_eq_left h,h.1,h.2]
+      change (if atBit i n x.1.1 = atBit i n y.1.1 then _ else _) = _
+      by_cases e : atBit i n false = atBit i n true
+      · have a : atBit i n x.1.1 = atBit i n y.1.1 := by
+          cases x.1.1 <;> cases y.1.1 <;> simp [e]
+        simp [a,reducePhase,hit,e]
+      · have inj : Function.Injective (atBit i n) := by
+          intro b c
+          cases b <;> cases c <;> simp [e,Ne.symm e]
+        simp [inj.eq_iff,reducePhase,hit,dephase,pinch_apply]
+    · simp [h]
+
+#print axioms twice_stamp
+#print axioms gate_entry
+#print axioms gate_unitary
+#print axioms deposit_entry
+#print axioms deposit_run
+
+
+/-- Each slot allows a fresh record before the same wave step. -/
+def drive : List (Option (Site d)) → Op (Whole d) → Op (Whole d)
+  | [], M => M
+  | s :: ss, M => drive ss (unitaryConj (pulse d) (contact s M))
+
+def registered (n : ℕ) : List (Option (Site d)) → Bool
+  | [] => false
+  | s :: ss => hit n s || registered (n+1) ss
+
+theorem absorbed (a b : Bool) (ρ : Op Pair) :
+    reducePhase b (reducePhase a ρ) = reducePhase (a || b) ρ := by
+  ext i j
+  cases a <;> cases b <;> simp [reducePhase,dephase,pinch_apply]
+  exact fun h e => (h e).elim
+
+theorem driven (ss : List (Option (Site d))) (n : ℕ) (ρ : Op Pair) :
+    drive ss (run d n ρ) =
+      run d (n + ss.length) (reducePhase (registered n ss) ρ) := by
+  induction ss generalizing n ρ with
+  | nil => rfl
+  | cons s ss ih =>
+    have step (M : Op Pair) : unitaryConj (pulse d) (run d n M) = run d (n+1) M := by
+      rw [run,run,Function.iterate_succ_apply']
+    rw [drive,deposit_run,step,ih,absorbed,registered,List.length_cons,
+      show n + 1 + ss.length = n + (ss.length + 1) by omega]
+
+theorem cycles (k n : ℕ) (ρ : Op Pair) :
+    run d (n + k * (2*(d+1))) ρ = run d n ρ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.succ_mul,← Nat.add_assoc]
+    refine Eq.trans ?_ ih
+    rw [propagate,propagate]
+    congr 1
+    exact funext (periodic d _)
+
+theorem return_channel (ss : List (Option (Site d))) (k : ℕ)
+    (len : ss.length = k * (2*(d+1))) (ρ : Op Pair) :
+    drive ss (run d 0 ρ) = run d 0 (reducePhase (registered 0 ss) ρ) := by
+  rw [driven,len,cycles]
+
+theorem accessible (ss : List (Option (Site d))) (n : ℕ) :
+    (∃ read : Op (Whole d) → Op Pair, ∀ ρ : DensityMatrix Pair,
+      read (drive ss (run d n ρ.mat)) = ρ.mat) ↔ registered n ss = false := by
+  constructor
+  · rintro ⟨read,h⟩
+    by_contra diff
+    have e : drive ss (run d n (seed false).mat) = drive ss (run d n (seed true).mat) := by
+      simp only [driven,reducePhase,Bool.eq_true_of_not_eq_false diff,ite_true,Echo.same_seeds]
+    have ne := congrArg read e
+    rw [h,h] at ne
+    have bad := congrArg directed ne
+    rw [signal,signal] at bad
+    norm_num at bad
+  · intro eq
+    let f := label d (n + ss.length)
+    refine ⟨fun M => Matrix.of fun x y =>
+      M (x,f (some x.1)) (y,f (some y.1)),fun ρ => ?_⟩
+    rw [driven,eq,propagate]
+    ext x y
+    simp [pack,f,reducePhase]
+
+#print axioms absorbed
+#print axioms driven
+#print axioms cycles
+#print axioms return_channel
+#print axioms accessible
+
+
+theorem hit_window (i : Site d) {n : ℕ} (h : n ≤ 2*(d+1)) :
+    hit n (some i) = true ↔
+      let r := min n (2*(d+1)-n);
+      -(r:ℤ) ≤ i.val ∧ i.val ≤ r := by
+  have e := window i h
+  rw [recovery] at e
+  simp only [hit,decide_eq_true_eq,ne_eq,e,not_not]
+
+theorem persists (i : Site d) {n : ℕ} (h : n ≤ 2*(d+1))
+    (inside : let r := min n (2*(d+1)-n);
+              -(r:ℤ) ≤ i.val ∧ i.val ≤ r)
+    (ss : List (Option (Site d))) (ρ : Op Pair) :
+    drive (some i :: ss) (run d n ρ) =
+      run d (n + (ss.length+1)) (average phase 2 ρ) := by
+  rw [driven,registered,(hit_window i h).mpr inside]
+  rfl
+
+#print axioms hit_window
+#print axioms persists
+
+end Pointer.Wave.Box
 end PhaseFlow
 
 end Exchange
