@@ -67,6 +67,10 @@ peak forces their ratio. An arbitrarily small increase in the ratio
 can reverse the sign while leaving charge in the store. A continuous
 path to the mirror preparation then needs at least two real store
 coordinates if it is to preserve the charge of the quiet pulse.
+Power fixes how fast the radius changes. For a constant angle
+per unit charge, reaching the mirror state requires an odd number
+of half turns. Leaving the direction fixed gives the same charge
+history and a different squared speed at the next rotor contact.
 
 Run from lean/mathlib after building the library imports.
 
@@ -2844,8 +2848,8 @@ the internal store coordinates across the intervening quiet pulse.
 One real coordinate cannot change sign along this pulse. Two
 coordinates in the same store suffice. Rotate the direction by
 half a turn as a function of charge, without changing the charge
-or adding another wave channel. This is a continuous path in the
-store. It gives no equation for driving that rotation.
+or adding another wave channel. The next section tests a local
+equation for driving that rotation at positive charge.
 -/
 
 private def storePassage (r t k h : ℝ) (E : ℝ → ℝ) : Prop :=
@@ -2913,6 +2917,201 @@ variable (N : ℕ) (d h a b : ℝ) (hr : partialReturn N d h a b)
     fun_prop
   exact ⟨r,k,rr,path,hs r N k h rr.2 hk hkh _ ce er en (fun s ht => (range s ht).1),
     x,y,z,rot,hx,hy,hz,hx',hy',hz'⟩)
+end
+
+/-! ### What does the measured power fix?
+
+At positive charge q = 2(x² + y²), the power fixes the radial
+velocity. Every angular velocity is compatible with that reading.
+The quiet pulse supplies power 4 - q². We can therefore drive the
+store from its present coordinates, with no external label.
+
+Test an extra assumption. Let the angle advanced per unit charge
+be constant. The required change of direction then constrains
+that constant. The quiet power by itself cannot select it.
+-/
+
+private def velocity (q P ω x y : ℝ) : ℝ × ℝ :=
+  (P/(2*q)*x - ω*y, P/(2*q)*y + ω*x)
+
+#guard_msgs (drop info) in
+#check (show ∀ q P x y u v : ℝ, 0 < q → q = 2*(x^2+y^2) →
+    (4*(x*u+y*v) = P ↔ ∃! ω, (u,v) = velocity q P ω x y) from by
+  intro q P x y u v hq norm
+  constructor
+  · intro power
+    refine ⟨2*(x*v-y*u)/q,?_,?_⟩
+    · rw [← power]
+      apply Prod.ext <;> simp only [velocity] <;> field_simp <;> rw [norm] <;> ring
+    intro ω eq
+    rw [eq_div_iff hq.ne']
+    simp only [velocity,Prod.mk.injEq] at eq
+    rw [eq.1,eq.2,norm]
+    ring
+  · rintro ⟨ω,eq,_⟩
+    simp only [velocity,Prod.mk.injEq] at eq
+    rw [eq.1,eq.2]
+    field_simp
+    rw [norm]
+    ring)
+
+private def quietPower (E : ℝ → ℝ) : Prop :=
+  ∀ s, HasDerivAt E (4 - (E s)^2) s
+
+section
+variable (hp : ∀ b : Bool, exterior 1 1 1 (signed b) (-(signed b)) 0 0 0
+    (fun t => 2 * Real.sin (signed b t)))
+  (hw : ∀ x y A B C D, exterior 1 1 1 x y A B C D →
+    ∀ t, HasDerivAt (fun s => charge (x s,y s))
+      (B t ^ 2 + D t ^ 2 - (A t ^ 2 + C t ^ 2)) t)
+
+#guard_msgs (drop info) in
+#check (show ∀ b, quietPower (fun t => charge (pairAt b t)) from by
+  intro b s
+  convert hw _ _ _ _ _ _ (hp b) s using 1
+  · rfl
+  simp only [pairAt,charge,Real.cos_neg,Pi.zero_apply]
+  linear_combination -4 * Real.sin_sq_add_cos_sq (signed b s))
+end
+
+private def storeMotion (r t k g : ℝ) (E X Y : ℝ → ℝ) : Prop :=
+  X r = k ∧ Y r = 0 ∧ ∀ s ∈ Set.Icc r t,
+    let q := E s
+    let P := 4 - q^2
+    let V := velocity q P (g*P) (X s) (Y s)
+    2*((X s)^2+(Y s)^2) = q ∧ HasDerivAt X V.1 s ∧ HasDerivAt Y V.2 s
+
+private def response : Prop :=
+  ∀ r t k h g : ℝ, 0 < k → 0 < h → ∀ E, quietPower E →
+    E r = 2*k^2 → E t = 2*h^2 → (∀ s ∈ Set.Icc r t, 0 < E s) →
+    ∃ X Y, storeMotion r t k g E X Y ∧
+      X t = h*Real.cos (g*(2*h^2-2*k^2)) ∧ Y t = h*Real.sin (g*(2*h^2-2*k^2))
+
+#guard_msgs (drop info) in
+#check (show response from by
+  intro r t k h g hk hh E law er et pos
+  let R := fun s => Real.sqrt (E s/2)
+  let α := fun s => g*(E s - 2*k^2)
+  have start : R r = k := by
+    unfold R
+    rw [er,show 2*k^2/2 = k^2 by ring,Real.sqrt_sq hk.le]
+  have finish : R t = h := by
+    unfold R
+    rw [et,show 2*h^2/2 = h^2 by ring,Real.sqrt_sq hh.le]
+  refine ⟨fun s => R s*Real.cos (α s),fun s => R s*Real.sin (α s),
+    ⟨by simp [start,α,er],by simp [α,er],?_⟩,by simp [finish,α,et],by simp [finish,α,et]⟩
+  intro s hs
+  have ep := pos s hs
+  have eq : R s ^ 2 = E s / 2 := Real.sq_sqrt (by positivity)
+  have rp : 0 < R s := by unfold R; positivity
+  have dr : HasDerivAt R ((4-(E s)^2)/(2*E s)*R s) s := by
+    convert ((law s).div_const 2).sqrt (by positivity) using 1
+    change _ = _ / (2 * R s)
+    field_simp
+    rw [eq]
+    ring
+  have da : HasDerivAt α (g*(4-(E s)^2)) s :=
+    ((law s).sub_const (2*k^2)).const_mul g
+  refine ⟨?_,?_,?_⟩
+  · rw [mul_pow,mul_pow,← mul_add,Real.cos_sq_add_sin_sq,eq]
+    ring
+  · convert dr.mul da.cos using 1
+    unfold velocity
+    dsimp
+    ring
+  · convert dr.mul da.sin using 1
+    unfold velocity
+    dsimp
+    ring)
+
+-- Compare two responses with the same power history and gain.
+-- The squared separation divided by charge stays constant.
+private def responseUnique : Prop :=
+  ∀ r t k g E X Y U V, quietPower E → (∀ s ∈ Set.Icc r t, 0 < E s) →
+    storeMotion r t k g E X Y → storeMotion r t k g E U V →
+    ∀ s ∈ Set.Icc r t, X s = U s ∧ Y s = V s
+
+#guard_msgs (drop info) in
+#check (show responseUnique from by
+  intro r t k g E X Y U V law pos H K s hs
+  let F := fun w => ((X w - U w)^2 + (Y w - V w)^2) / E w
+  have hd (w : ℝ) (hw : w ∈ Set.Icc r t) : HasDerivAt F 0 w := by
+    obtain ⟨_,hx,hy⟩ := H.2.2 w hw
+    obtain ⟨_,hu,hv⟩ := K.2.2 w hw
+    have ep := pos w hw
+    convert ((((hx.sub hu).pow 2).add ((hy.sub hv).pow 2)).div (law w) ep.ne') using 1
+    simp only [velocity,Nat.cast_ofNat,Nat.reduceSub,pow_one,Pi.sub_apply,Pi.add_apply,Pi.pow_apply]
+    field_simp
+    ring
+  have start : F r = 0 := by simp [F,H.1,H.2.1,K.1,K.2.1]
+  rcases hs.1.eq_or_lt with he|hlt
+  · rw [← he,H.1,H.2.1,K.1,K.2.1]
+    exact ⟨rfl,rfl⟩
+  have sub : Set.Icc r s ⊆ Set.Icc r t := Set.Icc_subset_Icc_right hs.2
+  obtain ⟨w,_,eq⟩ := exists_hasDerivAt_eq_slope F (fun _ => 0) hlt
+    (fun z hz => (hd z (sub hz)).continuousAt.continuousWithinAt)
+    (fun z hz => hd z (sub (Set.Ioo_subset_Icc_self hz)))
+  rw [start,sub_zero,eq_div_iff (sub_pos.mpr hlt).ne',zero_mul] at eq
+  have zero := (div_eq_zero_iff.mp (show F s = 0 from eq.symm)).resolve_right (pos s hs).ne'
+  exact ⟨by nlinarith [sq_nonneg (Y s - V s)],by nlinarith [sq_nonneg (X s - U s)]⟩)
+
+-- Return the first store coordinate to the same rotor port.
+-- Its contribution to the initial common-mode velocity is π b z.
+-- Squaring the velocity also removes any choice of sign for that mode.
+private def launch (a b x z : ℝ) := (Real.pi*(a*x + b*z))^2
+
+#guard_msgs (drop info) in
+#check (show ∀ a b x y z, rotor a b x y z →
+    (deriv y 0)^2 = launch a b (x 0) (z 0) from by
+  intro a b x y z hr
+  rw [(hr 0).2.1.deriv]
+  rfl)
+
+private def gainTest (r t k h a b d : ℝ) (E : ℝ → ℝ) : Prop :=
+  (∀ g X Y, storeMotion r t k g E X Y →
+    ((X t,Y t) = (-h,0) ↔ ∃ n : ℤ, Real.pi + n*(2*Real.pi) = g*(2*h^2-2*k^2))) ∧
+  ∃ X Y U V, storeMotion r t k (Real.pi/(2*h^2-2*k^2)) E X Y ∧ storeMotion r t k 0 E U V ∧
+    (X t,Y t) = (-h,0) ∧ (U t,V t) = (h,0) ∧
+    launch a b (-d) (U t) < launch a b (-d) (X t)
+
+section
+variable (N : ℕ) (d h a b : ℝ) (hd : 0 < d) (ha : 0 < a) (hb : 0 < b)
+  (hr : partialReturn N d h a b)
+  (hp : ∀ b, quietPower (fun t => charge (pairAt b t)))
+  (drive : response) (unique : responseUnique)
+
+#guard_msgs (drop info) in
+#check (show ∃ r k, r ∈ Set.Ioo (0:ℝ) N ∧ 0 < k ∧ k < h ∧
+    leg (capacity N) false (pairAt true N) (pairAt false r) ∧
+    gainTest r N k h a b d (fun t => charge (pairAt false t)) ∧
+    ∃ x y z, rotor a b x y z ∧ x 0 = d ∧ y 0 = 0 ∧ z 0 = h ∧
+      x 1 = -differenceAt r ∧ y 1 = 0 ∧ z 1 = k from by
+  obtain ⟨r,k,rr,hk,hkh,path,er,en,range,x,y,z,rot,hx,hy,hz,hx',hy',hz',_⟩ := hr
+  refine ⟨r,k,rr,hk,hkh,path,?_,x,y,z,rot,hx,hy,hz,hx',hy',hz'⟩
+  have hh := hk.trans hkh
+  have pos := fun s hs => (range s hs).1
+  have get := fun g => drive r N k h g hk hh _ (hp false) er en pos
+  constructor
+  · intro g X Y H
+    obtain ⟨U,V,K,u,v⟩ := get g
+    obtain ⟨ex,ey⟩ := unique _ _ _ _ _ _ _ _ _ (hp false) pos H K N (Set.right_mem_Icc.mpr rr.2.le)
+    rw [ex,ey,u,v,← Real.cos_eq_neg_one_iff]
+    constructor
+    · intro he
+      apply mul_left_cancel₀ hh.ne'
+      simpa using congrArg Prod.fst he
+    intro he
+    have hs := Real.sin_sq_add_cos_sq (g*(2*h^2-2*k^2))
+    rw [he] at hs
+    simp [he,show Real.sin (g*(2*h^2-2*k^2)) = 0 by nlinarith]
+  have gap : 2*h^2-2*k^2 ≠ 0 := by nlinarith
+  obtain ⟨X,Y,H,ex,ey⟩ := get (Real.pi/(2*h^2-2*k^2))
+  obtain ⟨U,V,K,eu,ev⟩ := get 0
+  simp [gap] at ex ey eu ev
+  refine ⟨X,Y,U,V,H,K,by rw [ex,ey],by rw [eu,ev],?_⟩
+  rw [ex,eu,launch,launch]
+  have diff : 0 < 4*Real.pi^2*a*b*d*h := by positivity
+  linarith only [diff])
 end
 
 end
