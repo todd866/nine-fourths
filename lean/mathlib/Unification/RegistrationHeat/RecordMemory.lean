@@ -91,32 +91,112 @@ theorem level_embedding {I J A : Type} [Finite I] [Finite J]
 #print axioms extend_energy
 #print axioms level_embedding
 
+/-- Every prepared state must work for every supported input.
+Outside that set the permutation is constrained only by energy. -/
+def Prepared (S : Finset M) (E : (R × L) × M → ℝ) :=
+  ∃ V, (∀ m ∈ S, Implements H k m V) ∧ ∀ x, E (V x) = E x
+
+theorem prepared_iff [Fintype M] (S : Finset M) (E : (R × L) × M → ℝ) :
+    Prepared H k S E ↔ ∀ r a,
+      Nat.card {i : Fibre H k r × ↥S // E (i.1.val,i.2.val) = a} ≤
+      Nat.card {m : M // E ((r,H.slot),m) = a} := by
+  classical
+  let f := fun r (i : Fibre H k r × ↥S) => E (i.1.val,i.2.val)
+  let g := fun r (m : M) => E ((r,H.slot),m)
+  constructor
+  · rintro ⟨V,ok,cons⟩ r a
+    let src := fun i : Fibre H k r × ↥S => (i.1.val,i.2.val)
+    have read (i : Fibre H k r × ↥S) : (V (src i)).1 = (r,H.slot) := by
+      exact (ok _ i.2.property _ i.1.property.1).trans (Prod.ext i.1.property.2 rfl)
+    have law (i) : g r (V (src i)).2 = f r i := by
+      unfold g
+      rw [← read i,Prod.mk.eta]
+      exact cons _
+    apply Nat.card_le_card_of_injective (fun i : {i // f r i = a} =>
+      (⟨(V (src i.val)).2,(law _).trans i.property⟩ : {m // g r m = a}))
+    intro i j h
+    have same := V.injective (Prod.ext ((read i.val).trans (read j.val).symm)
+      (congrArg Subtype.val h))
+    exact Subtype.ext (Prod.ext (Subtype.ext (congrArg Prod.fst same))
+      (Subtype.ext (congrArg Prod.snd same)))
+  · intro room
+    choose enc inj law using fun r => level_embedding (f r) (g r) (room r)
+    let I := (r : R) × (Fibre H k r × ↥S)
+    let src := fun i : I => (i.2.1.val,i.2.2.val)
+    let dst := fun i : I => ((i.1,H.slot),enc i.1 i.2)
+    have hi : Function.Injective src := by
+      rintro ⟨r,x,m⟩ ⟨s,y,n⟩ eq
+      have hx : x.val = y.val := congrArg Prod.fst eq
+      have hr := x.property.2.symm.trans ((congrArg (H.absorb k) hx).trans y.property.2)
+      subst s
+      have hm : m = n := Subtype.ext (congrArg Prod.snd eq)
+      rw [show x = y from Subtype.ext hx,hm]
+    have ho : Function.Injective dst := by
+      rintro ⟨r,x⟩ ⟨s,y⟩ eq
+      have hr : r = s := congrArg (fun w => w.1.1) eq
+      subst s
+      rw [show x = y from inj r (congrArg Prod.snd eq)]
+    obtain ⟨V,cons,ok⟩ := extend_energy E src dst hi ho (fun i => law _ _)
+    refine ⟨V,?_,cons⟩
+    intro m hm z hz
+    exact congrArg Prod.fst (ok ⟨H.absorb k z,⟨z,hz,rfl⟩,⟨m,hm⟩⟩)
+
+theorem prepared_flat [Fintype M] (S : Finset M) :
+    Prepared H k S (fun _ => 0) ↔
+      ∀ r, Fintype.card (Fibre H k r) * S.card ≤ Fintype.card M := by
+  rw [prepared_iff]
+  constructor
+  · intro h r
+    simpa [Nat.card_eq_fintype_card] using h r 0
+  · intro h r a
+    by_cases ha : (0 : ℝ) = a
+    · subst a
+      simpa [Nat.card_eq_fintype_card] using h r
+    · simp [ha]
+
+def largestFibre := Finset.univ.sup fun r => Fintype.card (Fibre H k r)
+
+/-- For a uniform reservoir with constant energy, divide this maximum
+by its size to get the probability of drawing a state guaranteed to
+work for every supported input. No input weighting is used. -/
+theorem prepared_max (B : Type) [Fintype B] :
+    IsGreatest {n | ∃ S : Finset B, Prepared H k S (fun _ => 0) ∧ S.card = n}
+      (Fintype.card B / largestFibre H k) := by
+  classical
+  have pos : ∃ z, 0 < (H.joint k).prob z := by
+    by_contra! h
+    have le := Finset.sum_nonpos (s := Finset.univ) (fun z _ => h z)
+    rw [(H.joint k).sum_eq_one] at le
+    exact one_pos.not_ge le
+  obtain ⟨z,hz⟩ := pos
+  have upper (r : R) : Fintype.card (Fibre H k r) ≤ largestFibre H k :=
+    Finset.le_sup (f := fun t => Fintype.card (Fibre H k t)) (Finset.mem_univ r)
+  have hp : 0 < largestFibre H k :=
+    lt_of_lt_of_le (Fintype.card_pos_iff.mpr ⟨⟨z,hz,rfl⟩⟩) (upper (H.absorb k z))
+  constructor
+  · obtain ⟨S,_,hs⟩ := Finset.exists_subset_card_eq
+      (s := (Finset.univ : Finset B)) (show Fintype.card B / largestFibre H k ≤ _ by
+        rw [Finset.card_univ]
+        exact Nat.div_le_self _ _)
+    refine ⟨S,(prepared_flat H k S).mpr fun r => ?_,hs⟩
+    rw [hs,mul_comm]
+    exact (Nat.mul_le_mul_left _ (upper r)).trans (Nat.div_mul_le_self _ _)
+  · rintro n ⟨S,hS,rfl⟩
+    obtain ⟨r,_,hr⟩ := Finset.exists_mem_eq_sup Finset.univ
+      (show (Finset.univ : Finset R).Nonempty from ⟨z.1,Finset.mem_univ _⟩)
+      (fun t => Fintype.card (Fibre H k t))
+    rw [Nat.le_div_iff_mul_le hp,mul_comm,largestFibre,hr]
+    exact (prepared_flat H k S).mp hS r
+
+#print axioms prepared_max
+#print axioms prepared_iff
+#print axioms prepared_flat
+
 theorem implementation_iff [Fintype M] :
     (∃ V, Implements H k blank V) ↔
       ∀ r, Fintype.card (Fibre H k r) ≤ Fintype.card M := by
   classical
-  constructor
-  · rintro ⟨V,h⟩
-    exact fibre_bound H k blank V h
-  · intro room
-    let enc := fun r => Classical.choice (Function.Embedding.nonempty_of_card_le (room r))
-    let S := {z : R × L // 0 < (H.joint k).prob z}
-    let src := fun z : S => (z.val,blank)
-    let dst := fun z : S => ((H.absorb k z.val,H.slot),
-      enc (H.absorb k z.val) ⟨z.val,z.property,rfl⟩)
-    have inj : Function.Injective dst := by
-      intro x y heq
-      have out : H.absorb k x.val = H.absorb k y.val := congrArg (fun w => w.1.1) heq
-      have tag : enc (H.absorb k x.val) ⟨x.val,x.property,rfl⟩ =
-          enc (H.absorb k y.val) ⟨y.val,y.property,rfl⟩ := congrArg Prod.snd heq
-      have move (r : R) (h : H.absorb k x.val = r) :
-          enc (H.absorb k x.val) ⟨x.val,x.property,rfl⟩ = enc r ⟨x.val,x.property,h⟩ := by
-        subst r
-        rfl
-      have eq := (enc (H.absorb k y.val)).injective ((move _ out).symm.trans tag)
-      exact Subtype.ext (congrArg (fun z : Fibre H k (H.absorb k y.val) => z.val) eq)
-    obtain ⟨V,hV⟩ := Equiv.Perm.exists_extending_pair src dst (fun _ _ h => Subtype.ext (congrArg Prod.fst h)) inj
-    exact ⟨V,fun z hz => congrArg Prod.fst (hV ⟨z,hz⟩)⟩
+  simpa [Prepared] using prepared_flat H k ({blank} : Finset M)
 
 theorem clear_storage [Fintype M] [DecidableEq M] (ok : Implements H k blank U) (Q : ℝ) :
     ClearGiven bath (H.joint k) (fun z => (U (z,blank)).2) (H.absorb k) blank Q ↔
