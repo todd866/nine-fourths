@@ -8555,6 +8555,161 @@ theorem original_history (save : ℕ → M)
 #print axioms record_recovers
 #print axioms history_floor
 #print axioms history_cost
+
+section ControllerLedger
+variable {N : ℕ} (p : ℕ) (law : ProbDist (Fin (N+1)))
+
+def counter (j : ℕ) (r : Fin (N+1)) : Fin (N+1) :=
+  ⟨pending r.val p j,by rw [pending_eq]; exact lt_of_le_of_lt (Nat.sub_le _ _) r.isLt⟩
+
+def command (j : ℕ) (r : Fin (N+1)) : Fin (slots+1) :=
+  let c := selectBatch r.val (tap p j)
+  ⟨c.val,Nat.lt_succ_of_le ((batch_fits _).mp c.property)⟩
+
+def decrement (z : Fin (N+1) × Fin (slots+1)) : Fin (N+1) :=
+  ⟨z.1.val - z.2.val,lt_of_le_of_lt (Nat.sub_le _ _) z.1.isLt⟩
+
+def controlLaw (j : ℕ) := pushDist (counter p j) law
+def pairedLaw (j : ℕ) :=
+  pushDist (fun r => (r,command p j r)) (controlLaw p law j)
+
+theorem control_entropy (j : ℕ) :
+    shannonEntropy (pairedLaw p law j) = shannonEntropy (controlLaw p law j) :=
+  (shannonEntropy_push_eq_iff_injOn _ _).mpr
+    (fun _ _ _ _ eq => congrArg Prod.fst eq)
+
+theorem counter_marginal (j : ℕ) : fstDist (pairedLaw p law j) = controlLaw p law j := by
+  unfold fstDist pairedLaw controlLaw
+  rw [pushDist_pushDist,pushDist_pushDist]
+  rfl
+
+/-- A second-law process at equality models the isolated counter
+update. The wave outputs have left the accessible system. -/
+def ledger : HorizonRecord center.bath (Fin (N+1)) (Fin (slots+1)) :=
+  HorizonRecord.ofStates {
+    joint := pairedLaw p law
+    absorb := fun _ => decrement
+    slot := 0
+    proc := fun j => ⟨pairedLaw p law j,
+      (controlLaw p law (j+1)).prod (ProbDist.pointMass 0),_,
+      second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩
+    initial_eq := fun _ => rfl
+    final_eq := fun j => by rw [counter_marginal]
+    rec_succ := fun j => by
+      rw [counter_marginal]
+      unfold pairedLaw controlLaw
+      rw [pushDist_pushDist,pushDist_pushDist]
+      rfl
+  } (fun _ => Finset.univ) (fun _ => Finset.univ_nonempty)
+    (fun _ _ h => (h (Finset.mem_univ _)).elim)
+
+theorem ledger_record (j : ℕ) : (ledger p law).record j = controlLaw p law j :=
+  counter_marginal p law j
+
+theorem control_loss (j : ℕ) : (ledger p law).merged j =
+    shannonEntropy (controlLaw p law j) - shannonEntropy (controlLaw p law (j+1)) := by
+  rw [HorizonRecord.merged,ledger_record,← control_entropy p law j]
+  rfl
+
+theorem lost_entropy (n : ℕ) :
+    (ledger p law).mergedInfo 0 n = shannonEntropy law - shannonEntropy (controlLaw p law n) := by
+  have start : shannonEntropy (controlLaw p law 0) = shannonEntropy law :=
+    (shannonEntropy_push_eq_iff_injOn _ _).mpr
+      (fun _ _ _ _ eq => Fin.ext (congrArg Fin.val eq))
+  induction n with
+  | zero => simp [HorizonRecord.mergedInfo,start]
+  | succ n ih =>
+    unfold HorizonRecord.mergedInfo at ih ⊢
+    rw [Finset.sum_Ico_succ_top (Nat.zero_le _),ih,control_loss]
+    ring
+
+theorem ledger_heat (n : ℕ) : (ledger p law).heat 0 n =
+    center.bath.kT * (ledger p law).mergedInfo 0 n := by
+  unfold CorrRecordHistory.heat HorizonRecord.mergedInfo
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [control_loss]
+  change center.bath.kT * (shannonEntropy (pairedLaw p law j) -
+    shannonEntropy ((controlLaw p law (j+1)).prod (ProbDist.pointMass (0 : Fin (slots+1))))) = _
+  rw [shannonEntropy_prod,shannonEntropy_pointMass,add_zero,control_entropy]
+
+#print axioms ledger
+#print axioms control_loss
+#print axioms lost_entropy
+#print axioms ledger_heat
+
+/-- Keep the remaining demand while clearing the saved cumulative
+reading. The least joint process heat equals the sum of step costs. -/
+theorem clear_history (n : ℕ) (Q : ℝ) :
+    (∃ proc : ThermodynamicProcess (Ω := Fin (N+1) × Fin (limitCount p n + 1)) center.bath,
+      proc.initial = pushDist (fun r => (counter p n r,recorded p n r.val)) law ∧
+      proc.final = (controlLaw p law n).prod (ProbDist.pointMass 0) ∧ proc.heat ≤ Q) ↔
+      (ledger p law).heat 0 n ≤ Q := by
+  have inj : Function.Injective (fun r : Fin (N+1) => (counter p n r,recorded p n r.val)) := by
+    intro a b eq
+    have h := congrArg (fun z => z.1.val + z.2.val) eq
+    exact Fin.ext ((record_recovers p n a.val).symm.trans
+      (h.trans (record_recovers p n b.val)))
+  have cost : (ledger p law).heat 0 n = center.bath.kT *
+      (shannonEntropy (pushDist (fun r => (counter p n r,recorded p n r.val)) law) -
+       shannonEntropy ((controlLaw p law n).prod (ProbDist.pointMass (0 : Fin (limitCount p n + 1))))) := by
+    rw [ledger_heat,lost_entropy,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,
+      shannonEntropy_prod,shannonEntropy_pointMass,add_zero]
+  rw [cost]
+  constructor
+  · rintro ⟨proc,h₁,h₂,paid⟩
+    rw [← h₁,← h₂]
+    exact (heat_ge_of_second_law proc).trans paid
+  · intro paid
+    exact ⟨⟨_,_,_,second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩,rfl,rfl,paid⟩
+
+/-- No charge until two possible requests have both completed. -/
+theorem free_iff (n : ℕ) :
+    (ledger p law).heat 0 n = 0 ↔
+    Set.Subsingleton {r : Fin (N+1) | 0 < law.prob r ∧ r.val ≤ limitCount p n} := by
+  rw [ledger_heat,lost_entropy,mul_eq_zero,or_iff_right center.bath.kT_pos.ne',
+    sub_eq_zero,eq_comm,controlLaw,shannonEntropy_push_eq_iff_injOn]
+  constructor
+  · intro inj a ha b hb
+    apply inj ha.1 hb.1
+    apply Fin.ext
+    change pending a.val p n = pending b.val p n
+    exact congrArg Prod.fst ((same_future p n _ _).mpr (.inr ⟨ha.2,hb.2⟩))
+  · intro sub a ha b hb eq
+    have e : pending a.val p n = pending b.val p n := congrArg Fin.val eq
+    rw [pending_eq,pending_eq] at e
+    by_cases h : a.val = b.val
+    · exact Fin.ext h
+    · exact sub (x := a) (y := b) ⟨ha,by unfold limitCount; omega⟩
+        ⟨hb,by unfold limitCount; omega⟩
+
+#print axioms clear_history
+#print axioms free_iff
+
+theorem heat_monotone : Monotone (fun n => (ledger p law).heat 0 n) := by
+  intro i j le
+  simp only [ledger_heat,HorizonRecord.mergedInfo]
+  apply mul_le_mul_of_nonneg_left _ center.bath.kT_pos.le
+  exact Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.Ico_subset_Ico le_rfl le) (fun k _ _ => (ledger p law).merged_nonneg k)
+
+/-- Once a pair in the support has merged, every later clearing
+requires positive heat, even with access to the pending counter. -/
+theorem persistent_cost {a b : Fin (N+1)} (ha : 0 < law.prob a) (hb : 0 < law.prob b)
+    (diff : a ≠ b) {n : ℕ} (done : max a.val b.val ≤ limitCount p n) :
+    ∀ j ≥ n, 0 < (ledger p law).heat 0 j := by
+  have pos : 0 < (ledger p law).heat 0 n := by
+    refine lt_of_le_of_ne ?_ ?_
+    · rw [ledger_heat]
+      exact mul_nonneg center.bath.kT_pos.le ((ledger p law).mergedInfo_nonneg 0 n)
+    · intro h
+      exact diff (((free_iff p law n).mp h.symm)
+        ⟨ha,(max_le_iff.mp done).1⟩ ⟨hb,(max_le_iff.mp done).2⟩)
+  exact fun _ le => pos.trans_le (heat_monotone p law le)
+
+#print axioms heat_monotone
+#print axioms persistent_cost
+end ControllerLedger
 end LostHistory
 
 
