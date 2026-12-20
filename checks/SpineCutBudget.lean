@@ -2250,6 +2250,15 @@ private theorem measured_bound (hR : MeasurableSet R) (unit : ν R = 1)
       rw [← Finset.mul_sum]
       exact (mul_le_mul_of_nonneg_left bound (p.nonneg _)).trans_eq (mul_one _)
 
+private theorem perm_count (σ : Equiv.Perm B) :
+    MeasurePreserving σ Measure.count Measure.count := by
+  refine ⟨measurable_of_countable _, Measure.ext_of_singleton fun b => ?_⟩
+  have pre : σ ⁻¹' {b} = {σ.symm b} := by
+    ext a
+    exact σ.eq_symm_apply.symm
+  rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _), pre,
+    Measure.count_singleton, Measure.count_singleton]
+
 private theorem measured_swap (unit : ν R = 1) (g : C → B) :
     ∃ W : C → Equiv.Perm (B × Y),
       (∀ (ρ : Measure Y) [SFinite ρ], ∀ c,
@@ -2259,14 +2268,7 @@ private theorem measured_swap (unit : ν R = 1) (g : C → B) :
   classical
   let swap := fun c => Equiv.swap (g c) blank
   let W := fun c => Equiv.prodCongr (swap c) (Equiv.refl Y)
-  have perm (c : C) : MeasurePreserving (swap c) Measure.count Measure.count := by
-    refine ⟨measurable_of_countable _, Measure.ext_of_singleton fun b => ?_⟩
-    have pre : (swap c) ⁻¹' {b} = {(swap c).symm b} := by
-      ext a
-      exact (swap c).eq_symm_apply.symm
-    rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _), pre,
-      Measure.count_singleton, Measure.count_singleton]
-  refine ⟨W, fun ρ _ c => (perm c).prod (MeasurePreserving.id ρ), fun _ _ => rfl, ?_⟩
+  refine ⟨W, fun ρ _ c => (perm_count (swap c)).prod (MeasurePreserving.id ρ), fun _ _ => rfl, ?_⟩
   refine Finset.sum_congr rfl fun c _ => ?_
   have pre : (W c) ⁻¹' ({blank} ×ˢ R) = {g c} ×ˢ R := by
     ext x
@@ -2394,6 +2396,84 @@ private theorem thermal_spine (P : SpinePremises)
     exact (measured_spine μ R P ha hb read b hR unit).2
       ⟨W, thermal_invariant ν R W _ m pres law, eq⟩
 
+variable [AddGroup Y] [MeasurableAdd₂ Y] [ν.IsAddLeftInvariant]
+
+-- Each instruction acts on one register using the other as control.
+-- The phase space may itself be a product of oscillator groups.
+private inductive PhaseProgram (L : Y → ℝ) : Equiv.Perm (B × Y) → Prop
+  | shift (δ : B → Y) (stable : ∀ b y, L (δ b + y) = L y) :
+      PhaseProgram L (Equiv.prodShear (Equiv.refl B) fun b => Equiv.addLeft (δ b))
+  | update (σ : Y → Equiv.Perm B) (m : Measurable (fun x : Y × B => σ x.1 x.2)) :
+      PhaseProgram L ((Equiv.prodComm B Y).trans
+        ((Equiv.prodShear (Equiv.refl Y) σ).trans (Equiv.prodComm Y B)))
+  | seq {u v} (first : PhaseProgram L u) (next : PhaseProgram L v) :
+      PhaseProgram L (u.trans v)
+
+private theorem phase_laws {L : Y → ℝ} {W : Equiv.Perm (B × Y)}
+    (prog : PhaseProgram L W) :
+    MeasurePreserving W (Measure.count.prod ν) (Measure.count.prod ν) ∧
+      ∀ x, L (W x).2 = L x.2 := by
+  induction prog with
+  | shift δ stable =>
+    have m : Measurable (fun x : B × Y => δ x.1 + x.2) :=
+      ((measurable_of_countable δ).comp measurable_fst).add measurable_snd
+    exact ⟨(MeasurePreserving.id Measure.count).skew_product (g := fun b y => δ b + y)
+      m (Filter.Eventually.of_forall fun b => map_add_left_eq_self ν (δ b)), fun x =>
+        stable x.1 x.2⟩
+  | update σ m =>
+    have mid := (MeasurePreserving.id ν).skew_product (g := fun y b => σ y b)
+      m (Filter.Eventually.of_forall fun y => (perm_count (σ y)).map_eq)
+    exact ⟨Measure.measurePreserving_swap.comp (mid.comp Measure.measurePreserving_swap),
+      fun _ => rfl⟩
+  | seq _ _ h k =>
+    exact ⟨k.1.comp h.1, fun x => (k.2 _).trans (h.2 x)⟩
+
+-- If the phase is fixed pointwise, reversibility on the finite record
+-- gives a permutation at each phase. This includes the optimal swap.
+omit [MeasurableAdd₂ Y] [MeasurableSingletonClass B] in
+private theorem phase_fixed (L : Y → ℝ) (W : Equiv.Perm (B × Y))
+    (m : Measurable W) (same : ∀ x, (W x).2 = x.2) : PhaseProgram L W := by
+  let row := fun y (b : B) => (W (b,y)).1
+  have inj (y : Y) : Function.Injective (row y) := by
+    intro b a h
+    exact congrArg Prod.fst (W.injective (show W (b,y) = W (a,y) from
+      Prod.ext h ((same (b,y)).trans (same (a,y)).symm)))
+  let σ := fun y => Equiv.ofBijective (row y)
+    ⟨inj y, Finite.surjective_of_injective (inj y)⟩
+  have eq : W = (Equiv.prodComm B Y).trans
+      ((Equiv.prodShear (Equiv.refl Y) σ).trans (Equiv.prodComm Y B)) := by
+    apply Equiv.ext
+    intro x
+    exact Prod.ext rfl (same x)
+  rw [eq]
+  exact PhaseProgram.update σ (measurable_fst.comp (m.comp measurable_swap))
+
+private theorem phase_spine (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [MeasurableSpace P.MargB] [MeasurableSingletonClass P.MargB]
+    [DecidableEq P.MargB] [DecidableEq C] (read : P.MargA → C) (b : P.MargB)
+    (hR : MeasurableSet R) {L : Y → ℝ} (m : Measurable L)
+    (pos : (ν.withDensity (weight P.horMeasurer.bath L)) R ≠ 0)
+    (fin : (ν.withDensity (weight P.horMeasurer.bath L)) R ≠ ⊤) :
+    let μ := thermal ν R P.horMeasurer.bath L
+    IsGreatest {r | ∃ W : C → Equiv.Perm (P.MargB × Y),
+      (∀ c, PhaseProgram L (W c)) ∧
+      measuredSuccess (exposed (output P) read) b μ R W = r}
+      ((registrations read : ℝ) / (2 : ℝ) ^ P.flowChannels) := by
+  let μ := thermal ν R P.horMeasurer.bath L
+  have unit := normalized ν R P.horMeasurer.bath m pos fin
+  have : Nonempty P.MargB := ⟨b⟩
+  have : SFinite μ := by unfold μ thermal; infer_instance
+  constructor
+  · obtain ⟨g, hg⟩ := guess_exists (exposed (output P) read)
+    obtain ⟨W, pres, same, eq⟩ := measured_swap (exposed (output P) read) b μ R unit g
+    rw [spine_guess P ha hb read hg, ha, Nat.cast_pow, Nat.cast_ofNat] at eq
+    exact ⟨W, fun c => phase_fixed L (W c) (pres ν c).measurable (same c), eq⟩
+  · rintro r ⟨W, prog, eq⟩
+    exact (thermal_spine ν R P ha hb read b hR m pos fin).2
+      ⟨W, fun c => (phase_laws ν (prog c)).1, fun c => (phase_laws ν (prog c)).2, eq⟩
+
 end MeasuredBath
 
 end Reuse
@@ -2478,6 +2558,10 @@ end Reuse
 #print axioms normalized
 #print axioms thermal_invariant
 #print axioms thermal_spine
+#print axioms perm_count
+#print axioms phase_laws
+#print axioms phase_fixed
+#print axioms phase_spine
 
 end
 end SpineCutBudget
