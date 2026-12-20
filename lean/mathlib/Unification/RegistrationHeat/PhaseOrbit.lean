@@ -3053,6 +3053,304 @@ theorem rolling_balance (j : ι) (t : ℝ)
 
 #print axioms rolling_balance
 
+
+namespace Hidden
+
+variable (p : ProbDist ι) (w : ι → ℂ) (hw : ∀ i, ‖w i‖ = 1) (read : ℕ → ι → β)
+
+def history : QuantumHistory ι β where
+  ρ₀ := sqrtState p
+  U _ := turn w 1
+  unitary _ := reversible w hw 1
+  blk := read
+
+def word (n : ℕ) (i : ι) (l : Fin n) := read l.val i
+
+omit [Fintype ι] [DecidableEq ι] [Fintype β] [DecidableEq β] in
+theorem word_eq (n : ℕ) (i : ι) (b : Fin (n+1) → β) :
+    word read (n+1) i = b ↔
+      word read n i = Fin.init b ∧ read n i = b (Fin.last n) := by
+  constructor
+  · rintro rfl
+    exact ⟨rfl,rfl⟩
+  · rintro ⟨h,e⟩
+    funext l
+    refine Fin.lastCases e (fun j => ?_) l
+    exact congrFun h j
+
+omit [Fintype β] in
+theorem branch_diagonal (n : ℕ) (b : Fin n → β) (i : ι) :
+    ((history p w hw read).branchOp n b i i).re =
+      if word read n i = b then p.prob i else 0 := by
+  let H := history p w hw read
+  induction n with
+  | zero =>
+    rw [ite_eq_left_iff.mpr (fun h => (h (Subsingleton.elim _ _)).elim)]
+    simp only [QuantumHistory.branchOp,QuantumHistory.seqOp,Matrix.one_mul,
+      Matrix.conjTranspose_one,Matrix.mul_one]
+    exact congrArg (fun q : ProbDist ι => q.prob i) (diagDist_sqrtState p)
+  | succ n ih =>
+    let P := blockProj (read n) (b (Fin.last n))
+    let U := turn w 1
+    have eq : H.branchOp (n+1) b =
+        P * U * H.branchOp n (Fin.init b) * Uᴴ * P := by
+      unfold QuantumHistory.branchOp
+      simp only [QuantumHistory.seqOp,Matrix.conjTranspose_mul,blockProj_conjTranspose,Matrix.mul_assoc]
+      rfl
+    change (H.branchOp (n+1) b i i).re = _
+    rw [eq]
+    simp only [word_eq]
+    rw [Matrix.mul_assoc P U]
+    unfold P U blockProj turn
+    simp only [Matrix.diagonal_conjTranspose,Matrix.mul_diagonal,Matrix.diagonal_mul,
+      pow_one,Pi.star_apply,Complex.star_def]
+    by_cases h : read n i = b (Fin.last n)
+    · simp only [h,ite_true,one_mul,mul_one,and_true]
+      rw [mul_comm (w i),mul_assoc,Complex.mul_conj,Complex.normSq_eq_norm_sq,hw]
+      simpa [H] using ih (Fin.init b)
+    · simp [h]
+
+#print axioms word_eq
+#print axioms branch_diagonal
+
+
+theorem sequence (n : ℕ) :
+    (history p w hw read).seqDist n = pushDist (word read n) p := by
+  ext b
+  rw [pushDist_prob,Finset.sum_filter]
+  change ((history p w hw read).branchOp n b).trace.re = _
+  rw [Matrix.trace,Complex.re_sum]
+  exact Finset.sum_congr rfl fun i _ => branch_diagonal p w hw read n b i
+
+theorem pair (blank : β) (n : ℕ) :
+    (history p w hw read).recJoint (ProbDist.pointMass blank) overwrite (n+1) =
+      pushDist (fun i => (read n i,read (n+1) i)) p := by
+  rw [rolling_joint,QuantumHistory.seqJoint,sequence,pushDist_pushDist,pushDist_pushDist]
+  rfl
+
+#print axioms sequence
+#print axioms pair
+
+
+def alternate (n : ℕ) (x : β × β) := if n % 2 = 0 then x.1 else x.2
+
+omit [Fintype β] [DecidableEq β] in
+theorem two_readings {n : ℕ} (hn : 2 ≤ n) :
+    Function.Injective (word (alternate (β := β)) n) := by
+  intro x y eq
+  exact Prod.ext (congrFun eq ⟨0,by omega⟩) (congrFun eq ⟨1,by omega⟩)
+
+omit [Fintype β] [DecidableEq β] in
+theorem adjacent (n : ℕ) :
+    Function.Injective (fun i : β × β => (alternate n i,alternate (n+1) i)) := by
+  intro x y eq
+  by_cases h : n % 2 = 0
+  · have h' : (n+1) % 2 ≠ 0 := by omega
+    simpa [alternate,h,h'] using eq
+  · have h' : (n+1) % 2 = 0 := by omega
+    simp [alternate,h,h'] at eq
+    exact Prod.ext eq.2 eq.1
+
+#print axioms two_readings
+#print axioms adjacent
+
+
+variable (ν : ProbDist β) (z : β × β → ℂ) (hz : ∀ i, ‖z i‖ = 1)
+
+abbrev alternating := history (ν.prod ν) z hz alternate
+
+theorem word_entropy {n : ℕ} (hn : 2 ≤ n) :
+    shannonEntropy ((alternating ν z hz).seqDist n) = 2 * shannonEntropy ν := by
+  rw [alternating,sequence,shannonEntropy_push_of_injective (two_readings hn),
+    shannonEntropy_prod,two_mul]
+
+theorem area_stationary {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    {m n : ℕ} (hm : 2 ≤ m) (mn : m ≤ n) :
+    areaIntegral (outcomeProfile (alternating ν z hz)) k m n = 0 := by
+  have eq := outcomeProfile_area (alternating ν z hz) hk unit mn
+  rw [information,word_entropy ν z hz (hm.trans mn),word_entropy ν z hz hm] at eq
+  linarith
+
+theorem last_law (n : ℕ) :
+    (alternating ν z hz).recLaw (ProbDist.pointMass blank) overwrite (n+1) = ν := by
+  let H := alternating ν z hz
+  rw [QuantumHistory.recLaw_succ]
+  change sndDist (H.recJoint (ProbDist.pointMass blank) overwrite n) = _
+  rw [H.sndDist_recJoint,← H.seqDist_last]
+  unfold H alternating
+  rw [sequence,pushDist_pushDist]
+  change pushDist (alternate n) (ν.prod ν) = _
+  by_cases h : n % 2 = 0
+  · rw [show alternate (β := β) n = Prod.fst by funext x; simp [alternate,h]]
+    exact fstDist_prod _ _
+  · rw [show alternate (β := β) n = Prod.snd by funext x; simp [alternate,h]]
+    exact sndDist_prod _ _
+
+theorem rolling_cost (n : ℕ) :
+    ((rolling (alternating ν z hz) B blank).toHistory.proc (n+1)).heat =
+      B.kT * shannonEntropy ν := by
+  let H := alternating ν z hz
+  change B.kT * (shannonEntropy (H.recJoint (ProbDist.pointMass blank) overwrite (n+1)) -
+    shannonEntropy ((H.recLaw (ProbDist.pointMass blank) overwrite (n+1+1)).prod
+      (ProbDist.pointMass blank))) = _
+  unfold H
+  rw [last_law,shannonEntropy_prod,shannonEntropy_pointMass]
+  rw [alternating,pair,shannonEntropy_push_of_injective (adjacent n),shannonEntropy_prod]
+  ring
+
+#print axioms word_entropy
+#print axioms area_stationary
+#print axioms last_law
+#print axioms rolling_cost
+
+
+/-- A deterministic recorder starting blank is also an image of the
+original hidden mode. -/
+theorem joint_image {M : Type*} [Fintype M] [DecidableEq M] (m : M)
+    (u : ℕ → M → β → M) (n : ℕ) :
+    (history p w hw read).recJoint (ProbDist.pointMass m) u n =
+      pushDist (fun i => (cutMemAt u n m (word read n i),read n i)) p := by
+  let F := fun b : Fin (n+1) → β => (cutMemAt u n m (Fin.init b),b (Fin.last n))
+  have eq : (history p w hw read).recJoint (ProbDist.pointMass m) u n =
+      pushDist F ((history p w hw read).seqDist (n+1)) := by
+    ext x
+    rw [QuantumHistory.recJoint,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,
+      pushDist_prob,Finset.sum_filter,Finset.sum_eq_single m]
+    · simp [ProbDist.prod,ProbDist.pointMass,F]
+    · intro a _ h
+      simp [ProbDist.prod,ProbDist.pointMass,h]
+    · simp
+  rw [eq,sequence,pushDist_pushDist]
+  rfl
+
+theorem frozen (n : ℕ) (hn : 2 ≤ n) :
+    (record (alternating ν z hz) B blank 2 2).toHistory.record n =
+      (record (alternating ν z hz) B blank 2 2).toHistory.record 2 := by
+  induction n, hn using Nat.le_induction with
+  | base => rfl
+  | succ n le ih =>
+    rw [← ih,QuantumCutRecord.toHistory_record,QuantumCutRecord.toHistory_record]
+    rw [QuantumHistory.recLaw_succ]
+    have eq : (fun p : (Fin 2 → β) × β => write 2 2 n p.1 p.2) = Prod.fst := by
+      funext a i
+      simp [write,not_lt.mpr le]
+    change pushDist (fun p : (Fin 2 → β) × β => write 2 2 n p.1 p.2)
+      ((alternating ν z hz).recJoint (ProbDist.pointMass (fun _ => blank)) (write 2 2) n) = _
+    rw [eq]
+    exact QuantumHistory.fstDist_recJoint _ _ _ _
+
+theorem two_cells (n : ℕ) :
+    ((record (alternating ν z hz) B blank 2 2).toHistory.proc n).heat = 0 := by
+  by_cases h : n < 2
+  · exact saved _ _ _ _ _ _ h h
+  have hn := le_of_not_gt h
+  let H := alternating ν z hz
+  let R := record H B blank 2 2
+  let J := H.recJoint R.init R.u n
+  have full : shannonEntropy (R.toHistory.record n) = 2 * shannonEntropy ν := by
+    rw [show R = record (alternating ν z hz) B blank 2 2 from rfl,
+      frozen B blank ν z hz n hn,attained _ _ _ _ le_rfl,word_entropy ν z hz le_rfl]
+  have lower : shannonEntropy (R.toHistory.record n) ≤ shannonEntropy J :=
+    shannonEntropy_push_le Prod.fst J
+  have upper : shannonEntropy J ≤ 2 * shannonEntropy ν := by
+    change shannonEntropy ((history (ν.prod ν) z hz alternate).recJoint
+      (ProbDist.pointMass (fun _ : Fin 2 => blank)) (write 2 2) n) ≤ _
+    rw [joint_image]
+    exact (shannonEntropy_push_le _ _).trans_eq (by rw [shannonEntropy_prod,two_mul])
+  have same := le_antisymm upper (full.symm.trans_le lower)
+  change B.kT * (shannonEntropy J -
+    shannonEntropy ((H.recLaw R.init R.u (n+1)).prod (ProbDist.pointMass blank))) = 0
+  have final : H.recLaw R.init R.u (n+1) = R.toHistory.record n := by
+    change R.hist.recLaw R.init R.u (n+1) = _
+    rw [← QuantumCutRecord.toHistory_record]
+    exact (frozen B blank ν z hz (n+1) (by omega)).trans (frozen B blank ν z hz n hn).symm
+  rw [final,shannonEntropy_prod,shannonEntropy_pointMass,add_zero,same,full,sub_self,mul_zero]
+
+#print axioms joint_image
+#print axioms frozen
+#print axioms two_cells
+
+
+variable {M : Type*} [Fintype M] [DecidableEq M]
+
+theorem joint_general (μ : ProbDist M) (u : ℕ → M → β → M) (n : ℕ) :
+    (history p w hw read).recJoint μ u n =
+      pushDist (fun y : M × ι => (cutMemAt u n y.1 (word read n y.2),read n y.2))
+        (μ.prod p) := by
+  rw [QuantumHistory.recJoint,sequence,← pushDist_prod_map_snd,pushDist_pushDist]
+  rfl
+
+theorem pair_information (μ : ProbDist M) (u : ℕ → M → β → M) (n : ℕ) :
+    let H := alternating ν z hz
+    2 * shannonEntropy ν ≤ shannonEntropy (H.recJoint μ u n) +
+      condEntropy (H.recJoint μ u (n+1)) := by
+  intro H
+  let J := pushDist (fun y : M × (β × β) =>
+    ((cutMemAt u n y.1 (word alternate n y.2),alternate n y.2),alternate (n+1) y.2))
+    (μ.prod (ν.prod ν))
+  have before : fstDist J = H.recJoint μ u n := by
+    unfold fstDist J H alternating
+    rw [pushDist_pushDist,joint_general]
+    rfl
+  have after : pushDist (fun x : (M × β) × β => (u n x.1.1 x.1.2,x.2)) J =
+      H.recJoint μ u (n+1) := by
+    unfold J H alternating
+    rw [pushDist_pushDist,joint_general]
+    rfl
+  have labels := shannonEntropy_push_le (fun x : (M × β) × β => (x.1.2,x.2)) J
+  have marginal : pushDist (fun x : (M × β) × β => (x.1.2,x.2)) J =
+      pushDist (fun i => (alternate n i,alternate (n+1) i)) (ν.prod ν) := by
+    unfold J
+    rw [pushDist_pushDist]
+    conv_rhs => rw [← sndDist_prod μ (ν.prod ν)]
+    simp only [sndDist,pushDist_pushDist]
+    rfl
+  rw [marginal,shannonEntropy_push_of_injective (adjacent n),shannonEntropy_prod,
+    ← two_mul,shannonEntropy_eq_add_condEntropy J,before] at labels
+  rw [← after]
+  exact labels.trans (add_le_add_right (condEntropy_le_push J (fun x => u n x.1 x.2)) _)
+
+#print axioms joint_general
+#print axioms pair_information
+
+
+/-- Each pair of consecutive readings specifies the full hidden mode.
+Even a randomized initial register must export whatever cannot fit. -/
+theorem capacity_cost (R : QuantumCutRecord B (β × β) β M)
+    (same : R.hist = alternating ν z hz) (n : ℕ) :
+    2 * shannonEntropy ν - Real.log (Fintype.card M : ℝ) ≤
+      R.toHistory.heat n (n+2) / B.kT := by
+  have pairBound := pair_information ν z hz R.init R.u n
+  dsimp only at pairBound
+  rw [← same,shannonEntropy_eq_add_condEntropy] at pairBound
+  change 2 * shannonEntropy ν ≤ shannonEntropy (R.toHistory.record n) +
+    condEntropy (R.toHistory.joint n) + condEntropy (R.toHistory.joint (n+1)) at pairBound
+  have heat := R.toHistory.heat_ge (show n ≤ n+2 by omega)
+  rw [CorrRecordHistory.condInfo,Finset.sum_Ico_succ_top (by omega),
+    Finset.sum_Ico_succ_top (le_refl n),Finset.Ico_self,Finset.sum_empty,zero_add] at heat
+  have lower := (le_div_iff₀' B.kT_pos).mpr heat
+  linarith [shannonEntropy_le_log_card (R.toHistory.record (n+2))]
+
+#print axioms capacity_cost
+
+
+theorem undersized [Nonempty β] (R : QuantumCutRecord B (β × β) β M)
+    (same : R.hist = alternating ProbDist.uniform z hz)
+    (small : Fintype.card M < Fintype.card β ^ 2) (n : ℕ) :
+    0 < R.toHistory.heat n (n+2) := by
+  have lower := capacity_cost B ProbDist.uniform z hz R same n
+  rw [shannonEntropy_uniform] at lower
+  have size : (Fintype.card M : ℝ) < (Fintype.card β : ℝ) ^ 2 := by exact_mod_cast small
+  have gap := Real.log_lt_log R.init.card_pos_real size
+  rw [Real.log_pow] at gap
+  norm_num at gap
+  have h := (lt_div_iff₀ B.kT_pos).mp ((sub_pos.mpr gap).trans_le lower)
+  simpa using h
+
+#print axioms undersized
+
+end Hidden
+
 end Latest
 
 end Tape
