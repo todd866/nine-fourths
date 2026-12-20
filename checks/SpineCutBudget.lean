@@ -4181,6 +4181,78 @@ theorem probe_error (hd : 3 ≤ d) (A : Matrix (Fin d) (Fin d) ℝ) (sym : A.IsS
 #print axioms probe_error
 
 
+theorem null_error (hd : 3 ≤ d) (A : Matrix (Fin d) (Fin d) ℝ) (sym : A.IsSymm)
+    {ε : ℝ} (pos : 0 ≤ ε) (test : ∀ v, Probe hd v → |v ⬝ᵥ (A *ᵥ v)| ≤ ε)
+    (k : Fin d → ℝ) (hk : IsNull k) :
+    |k ⬝ᵥ (A *ᵥ k)| ≤ 3 * ε / 2 * (∑ i, |k i|) ^ 2 := by
+  obtain ⟨r,bound⟩ := probe_error hd A sym pos test
+  let B := A - r • minkowskiMatrix d
+  have same : k ⬝ᵥ (B *ᵥ k) = k ⬝ᵥ (A *ᵥ k) := by
+    unfold B
+    rw [Matrix.sub_mulVec,dotProduct_sub,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,
+      show k ⬝ᵥ (minkowskiMatrix d *ᵥ k) = 0 from hk.1,mul_zero,sub_zero]
+  rw [← same,sq,← mul_assoc,Finset.mul_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [abs_mul,mul_comm |k i|]
+  have row : |(B *ᵥ k) i| ≤ 3 * ε / 2 * ∑ j, |k j| := by
+    rw [Finset.mul_sum]
+    refine (Finset.abs_sum_le_sum_abs (fun j => B i j * k j) Finset.univ).trans (Finset.sum_le_sum fun j _ => ?_)
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_right (bound i j) (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_right row (abs_nonneg _)
+
+def gap (v : Fin d → ℝ) := H.deltaQ v - H.temperature * H.η * H.deltaA v
+
+/-- Only the measured directions require a one-sided heat bound. -/
+theorem ledger_error (hd : 3 ≤ d) {ε : ℝ}
+    (floor : ∀ v, Probe hd v → 0 ≤ gap H v)
+    (total : ∑ v ∈ (finite_probes hd).toFinset, gap H v ≤ ε)
+    (k : Fin d → ℝ) (hk : IsNull k) :
+    |gap H k| ≤ 3 * ε / 2 * (∑ i, |k i|) ^ 2 := by
+  have nn : ∀ v ∈ (finite_probes hd).toFinset, 0 ≤ gap H v :=
+    fun v hv => floor v ((finite_probes hd).mem_toFinset.mp hv)
+  let A := (H.c / H.ℓ * H.pencil) • H.T - (H.temperature * H.η * H.pencil) • H.R
+  have eval (v) (hv : IsNull v) : v ⬝ᵥ (A *ᵥ v) = gap H v := by
+    unfold A gap
+    rw [Matrix.sub_mulVec,dotProduct_sub,Matrix.smul_mulVec,Matrix.smul_mulVec,
+      dotProduct_smul,dotProduct_smul,smul_eq_mul,smul_eq_mul,H.heat_flux v hv,
+      H.raychaudhuri_area v hv]
+    ring
+  rw [← eval k hk]
+  refine null_error hd A ((H.T_symm.smul _).sub (H.R_symm.smul _))
+    ((Finset.sum_nonneg nn).trans total) ?_ k hk
+  intro v hv
+  rw [eval v (inFan_isNull hd hv.inFan),abs_of_nonneg (floor v hv)]
+  exact (Finset.single_le_sum nn ((finite_probes hd).mem_toFinset.mpr hv)).trans total
+
+theorem finite_balance (hd : 3 ≤ d) :
+    LedgerBalances H ↔ (∀ v, Probe hd v → 0 ≤ gap H v) ∧
+      ∑ v ∈ (finite_probes hd).toFinset, gap H v ≤ 0 := by
+  constructor
+  · intro bal
+    have zero (v) (hv : Probe hd v) : gap H v = 0 :=
+      sub_eq_zero.mpr (bal v (inFan_isNull hd hv.inFan))
+    exact ⟨fun v hv => (zero v hv).ge, (Finset.sum_eq_zero fun v hv =>
+      zero v ((finite_probes hd).mem_toFinset.mp hv)).le⟩
+  · rintro ⟨floor,total⟩ v hv
+    simpa [gap,sub_eq_zero] using ledger_error H hd floor total v hv
+
+/-- Supply the local horizon balance and flow budget before assembling
+the remaining spine fields. No completed spine is an input. -/
+def completeProbes (hd : 3 ≤ d) (s : ℕ) {B : Landauer.ThermalBath}
+    (C : BitPriceUniform.SingleBathCutoffCascade B) (hk : IsNull k)
+    (floor : ∀ v, Probe hd v → 0 ≤ gap H v)
+    (total : ∑ v ∈ (finite_probes hd).toFinset, gap H v ≤ 0)
+    (area : 4 * Real.log 2 * measurerPlanckArea H * leastChannels s ⌊C.cutoffRatio⌋₊ ≤ H.deltaA k) :=
+  let bal := (finite_balance H hd).mpr ⟨floor,total⟩
+  @completeFlow d H k s B C hk ((flow_fits H s _).mp
+    ((flow_area_iff H s _ bal hk).mpr area)) (horBalanced := bal)
+
+#print axioms null_error
+#print axioms ledger_error
+#print axioms finite_balance
+#print axioms completeProbes
+
 omit [DecidableEq I] in
 /-- A finite calibration certificate with a direction-dependent
 extrapolation bound. No normalization of the target ray is implicit. -/
@@ -4198,24 +4270,11 @@ theorem packet_error (hd : 3 ≤ d) {ε : ℝ} (pos : 0 ≤ ε)
     unfold A
     rw [Matrix.sub_mulVec,dotProduct_sub,Matrix.smul_mulVec,
       dotProduct_smul,smul_eq_mul,packet_eval,H.heat_flux v hv]
-  obtain ⟨r,bound⟩ := probe_error hd A ((H.T_symm.smul _).sub sym) pos (by
-    intro v hv
-    rw [eval v (inFan_isNull hd hv.inFan)]
-    exact test v hv)
-  let B := A - r • minkowskiMatrix d
-  have same : k ⬝ᵥ (B *ᵥ k) = k ⬝ᵥ (A *ᵥ k) := by
-    unfold B
-    rw [Matrix.sub_mulVec,dotProduct_sub,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,
-      show k ⬝ᵥ (minkowskiMatrix d *ᵥ k) = 0 from hk.1,mul_zero,sub_zero]
-  rw [← eval k hk,← same,sq,← mul_assoc,Finset.mul_sum]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-  rw [abs_mul,mul_comm |k i|]
-  have row : |(B *ᵥ k) i| ≤ 3 * ε / 2 * ∑ j, |k j| := by
-    rw [Finset.mul_sum]
-    refine (Finset.abs_sum_le_sum_abs (fun j => B i j * k j) Finset.univ).trans (Finset.sum_le_sum fun j _ => ?_)
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_right (bound i j) (abs_nonneg _)
-  exact mul_le_mul_of_nonneg_right row (abs_nonneg _)
+  rw [← eval k hk]
+  refine null_error hd A ((H.T_symm.smul _).sub sym) pos ?_ k hk
+  intro v hv
+  rw [eval v (inFan_isNull hd hv.inFan)]
+  exact test v hv
 
 #print axioms packet_error
 end Calibration
