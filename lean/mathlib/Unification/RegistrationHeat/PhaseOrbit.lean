@@ -8080,6 +8080,185 @@ theorem implements (s : TapeState) (b : Bool) (ctrl : s 0 = some b) :
 
 end Pointer
 
+
+namespace Pointer
+
+open scoped Kronecker
+
+def stay (t : ℝ) : ℂ := (1 + phaseAt 2 t)/2
+def move (t : ℝ) : ℂ := (1 - phaseAt 2 t)/2
+def residual (t : ℝ) : ℝ := Complex.normSq (stay t)
+abbrev pulse (t : ℝ) := unitaryExp generator_hermitian t
+
+theorem split_pulse (t : ℝ) :
+    pulse t = stay t • (1 : Control.Op Joint) + move t • V := by
+  apply Matrix.ext_of_mulVec_single
+  intro j
+  rw [pulse,pulse_vec,Matrix.add_mulVec,Matrix.smul_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec]
+  funext i
+  simp only [Pi.add_apply,Pi.sub_apply,Pi.smul_apply,smul_eq_mul,stay,move]
+  ring
+
+theorem selected (t : ℝ) :
+    residual t = 0 ↔ ∃ n : ℤ, t = Real.pi / 2 + n * Real.pi := by
+  have e := opposite 1 1 t
+  rw [show (1:ℝ)-1 = 0 by ring,show (1:ℝ)+1 = 2 by ring,one_mul,
+    show phaseAt 0 t = 1 by simp [phaseAt]] at e
+  rw [← e,residual,Complex.normSq_eq_zero,stay,div_eq_zero_iff]
+  norm_num
+  constructor <;> intro h <;> linear_combination h
+
+theorem weights (t : ℝ) : Complex.normSq (move t) = 1 - residual t := by
+  have h : Complex.normSq (phaseAt 2 t) = 1 := by
+    rw [Complex.normSq_eq_norm_sq,phase_unit,one_pow]
+  simp [residual,move,stay,Complex.normSq_apply] at h ⊢
+  nlinarith
+
+def inputCell (ρ : Control.Op Pair) := ρ ⊗ₖ basisStateMat (none : Cell)
+def channel (t : ℝ) (ρ : Control.Op Pair) :=
+  trMem (unitaryConj (pulse t) (inputCell ρ))
+
+theorem diagonal_cell (t : ℝ) (ρ : Control.Op Pair) (i j : Pair) (a : Cell) :
+    unitaryConj (pulse t) (inputCell ρ) (i,a) (j,a) =
+      (residual t : ℂ) * inputCell ρ (i,a) (j,a) +
+      (1 - (residual t : ℂ)) * unitaryConj V (inputCell ρ) (i,a) (j,a) := by
+  have left (M : Control.Op Joint) (x y : Joint) :
+      (V * M) x y = M (route x) y := by
+    simp [V,Matrix.mul_apply,ite_mul]
+  have right (M : Control.Op Joint) (x y : Joint) :
+      (M * Vᴴ) x y = M x (route y) := by
+    simp [V,Matrix.mul_apply,Matrix.conjTranspose_apply,mul_ite]
+  have cross (x y : Pair) :
+      inputCell ρ (route (x,a)) (y,a) = 0 ∧ inputCell ρ (x,a) (route (y,a)) = 0 := by
+    cases a <;> simp [inputCell,route,Matrix.kroneckerMap_apply,basisStateMat]
+  have coeff : 1 - (residual t : ℂ) = move t * star (move t) := by
+    rw [Complex.star_def,Complex.mul_conj,weights]
+    push_cast
+    rfl
+  rw [action,split_pulse,unitaryConj,coeff,residual,← Complex.mul_conj,← Complex.star_def]
+  simp only [Matrix.conjTranspose_add,Matrix.conjTranspose_smul,Matrix.conjTranspose_one,
+    Matrix.add_mul,Matrix.mul_add,Matrix.smul_mul,Matrix.mul_smul,Matrix.one_mul,Matrix.mul_one,
+    Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,right,left,(cross i j).1,(cross i j).2]
+  ring
+
+#print axioms split_pulse
+#print axioms selected
+#print axioms weights
+#print axioms diagonal_cell
+
+theorem response_law (t : ℝ) (ρ : Control.Op Pair) :
+    channel t ρ = (residual t : ℂ) • ρ + (1 - (residual t : ℂ)) • average phase 2 ρ := by
+  rw [← reduced]
+  ext i j
+  simp only [channel,trMem,diagonal_cell,Finset.sum_add_distrib,← Finset.mul_sum,
+    Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+  simp [inputCell,Matrix.kroneckerMap_apply,basisStateMat]
+
+theorem survives (t : ℝ) (ρ : Control.Op Pair) :
+    directed (channel t ρ) = residual t * directed ρ := by
+  rw [response_law,dephase]
+  simp [directed,pinch_apply,Complex.mul_im]
+
+def written (t : ℝ) (x : Pair) : ℝ :=
+  (unitaryConj (pulse t) (inputCell (basisStateMat x))
+    (x,some x.1) (x,some x.1)).re
+
+theorem success (t : ℝ) (x : Pair) : written t x = 1 - residual t := by
+  rw [written,diagonal_cell,inputCell,entry]
+  simp [basisStateMat,Matrix.kroneckerMap_apply]
+
+theorem faithful (t : ℝ) (x : Pair) :
+    written t x = 1 ↔ ∃ n : ℤ, t = Real.pi / 2 + n * Real.pi := by
+  rw [success,← selected]
+  constructor <;> intro h <;> linarith
+
+theorem cut_iff (t : ℝ) (x : Pair) :
+    (∀ ρ : DensityMatrix Pair, channel t ρ.mat = average phase 2 ρ.mat) ↔ written t x = 1 := by
+  rw [faithful,← selected]
+  constructor
+  · intro h
+    have e := survives t (seed false).mat
+    rw [h,dephase,signal] at e
+    simp [directed,pinch_apply] at e
+    exact e
+  · intro h ρ
+    rw [response_law,h]
+    simp
+
+/-- Each application uses a fresh blank pointer. -/
+def stream : List ℝ → Control.Op Pair → Control.Op Pair
+  | [], ρ => ρ
+  | t :: ts, ρ => stream ts (channel t ρ)
+
+theorem attenuation (ts : List ℝ) (ρ : Control.Op Pair) :
+    directed (stream ts ρ) = (ts.map residual).prod * directed ρ := by
+  induction ts generalizing ρ with
+  | nil => simp [stream]
+  | cons t ts ih =>
+    rw [stream,ih,survives,List.map_cons,List.prod_cons]
+    ring
+
+theorem finite_cut (ts : List ℝ) (ρ : Control.Op Pair) (nz : directed ρ ≠ 0) :
+    directed (stream ts ρ) = 0 ↔ ∃ t ∈ ts, ∃ n : ℤ, t = Real.pi / 2 + n * Real.pi := by
+  rw [attenuation,mul_eq_zero,or_iff_left nz,List.prod_eq_zero_iff,List.mem_map]
+  simp only [selected]
+
+#print axioms response_law
+#print axioms survives
+#print axioms success
+#print axioms faithful
+#print axioms cut_iff
+#print axioms attenuation
+#print axioms finite_cut
+
+open Filter Topology
+
+theorem entry_law (t : ℝ) (ρ : Control.Op Pair) (i j : Pair) :
+    channel t ρ i j = if i.1 = j.1 then ρ i j else (residual t : ℂ) * ρ i j := by
+  rw [response_law,dephase]
+  by_cases h : i.1 = j.1 <;> simp [pinch_apply,h]
+  ring
+
+theorem repeated_entry (t : ℝ) (ρ : Control.Op Pair) (i j : Pair) (n : ℕ) :
+    (channel t)^[n] ρ i j =
+      if i.1 = j.1 then ρ i j else ((residual t ^ n : ℝ) : ℂ) * ρ i j := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',entry_law,ih,pow_succ]
+    split <;> simp
+    ring
+
+theorem limit_cut (t : ℝ) (q : residual t < 1)
+    (ρ : Control.Op Pair) (i j : Pair) :
+    Tendsto (fun n : ℕ => (channel t)^[n] ρ i j) atTop (𝓝 (average phase 2 ρ i j)) := by
+  have p := tendsto_pow_atTop_nhds_zero_of_lt_one
+    (show 0 ≤ residual t from Complex.normSq_nonneg _) q
+  simp only [repeated_entry,dephase,pinch_apply]
+  by_cases e : i.1 = j.1
+  · simp only [e,↓reduceIte]
+    exact tendsto_const_nhds
+  · simpa [e] using (Complex.continuous_ofReal.continuousAt.tendsto.comp p).mul_const (ρ i j)
+
+theorem no_finite_cut (t : ℝ) (hp : 0 < residual t)
+    (ρ : Control.Op Pair) (nz : directed ρ ≠ 0) (n : ℕ) :
+    (channel t)^[n] ρ ≠ average phase 2 ρ := by
+  intro eq
+  have e := repeated_entry t ρ (true,false) (false,true) n
+  rw [eq,dephase] at e
+  have ne : ρ (true,false) (false,true) ≠ 0 := by
+    intro z
+    apply nz
+    simp [directed,z]
+  simp [pinch_apply,ne,hp.ne'] at e
+
+#print axioms entry_law
+#print axioms repeated_entry
+#print axioms limit_cut
+#print axioms no_finite_cut
+
+end Pointer
+
 end PhaseFlow
 
 end Exchange
