@@ -1866,6 +1866,125 @@ def shiftField (F : MeasurerField region) (c : ℝ)
       dotProduct_smul,smul_eq_mul,show u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = 0 from hu.1,
       mul_zero,add_zero]
 
+section Stress
+open Matrix
+variable {other : Geometry.Region X d}
+
+/-- Remove the known apparatus gain before comparing readings. -/
+def calibratedHeat (F : MeasurerField region) (x : X) (v : Fin d → ℝ) :=
+  F.deltaQ x v / ((F.c / F.ℓ x) * F.pencil)
+
+theorem calibrated_heat (F : MeasurerField region) (x : X) {v : Fin d → ℝ}
+    (hv : IsNull v) : calibratedHeat F x v = v ⬝ᵥ (region.T x *ᵥ v) := by
+  rw [calibratedHeat,F.heat_flux x v hv,mul_div_cancel_left₀ _
+    (mul_pos (div_pos F.c_pos (F.ℓ_pos x)) F.pencil_pos).ne']
+
+/-- The two apparatuses may differ. The second stress must also be
+conserved under the first region's divergence. No field equation or
+thermal balance is assumed. -/
+theorem stress_ambiguity (F : MeasurerField region) (G : MeasurerField other)
+    (hd : 3 ≤ d) (conserved : region.div other.T = 0) :
+    (∀ x v, Probe hd v → calibratedHeat F x v = calibratedHeat G x v) ↔
+      ∃ c : ℝ, region.extDeriv (fun _ => c) = 0 ∧
+        other.T = region.T + scalarMetricField d (fun _ => c) := by
+  constructor
+  · intro test
+    have localForm (x : X) : ∃ c : ℝ, other.T x - region.T x = c • minkowskiMatrix d := by
+      obtain ⟨c,h⟩ := probe_error hd (other.T x - region.T x)
+        ((G.T_symm x).sub (F.T_symm x)) (le_refl (0:ℝ)) (by
+          intro v hv
+          have null := inFan_isNull hd hv.inFan
+          rw [Matrix.sub_mulVec,dotProduct_sub,← calibrated_heat G x null,
+            ← calibrated_heat F x null,test x v hv,sub_self,abs_zero])
+      refine ⟨c,sub_eq_zero.mp ?_⟩
+      ext i j
+      simpa using h i j
+    choose f hf using localForm
+    have diff : other.T - region.T = scalarMetricField d f := funext hf
+    have zero : region.extDeriv f = 0 := by
+      rw [← region.div_scalar_metric,diff.symm,map_sub,conserved,region.conserved,sub_self]
+    obtain ⟨c,hc⟩ := region.connected_const f zero
+    rw [show f = fun _ => c from funext hc] at diff zero
+    exact ⟨c,zero,sub_eq_iff_eq_add'.mp diff⟩
+  · rintro ⟨c,_,shift⟩ x v hv
+    have null := inFan_isNull hd hv.inFan
+    rw [calibrated_heat F x null,calibrated_heat G x null,shift,Pi.add_apply,scalarMetricField,
+      Matrix.add_mulVec,Matrix.smul_mulVec,dotProduct_add,dotProduct_smul,smul_eq_mul,
+      show v ⬝ᵥ (minkowskiMatrix d *ᵥ v) = 0 from null.1,mul_zero,add_zero]
+
+/-- A single diagonal component at one reference point resolves the
+entire ambiguity, even when the remaining stress varies across the region. -/
+theorem stress_identification (F : MeasurerField region) (G : MeasurerField other)
+    (hd : 3 ≤ d) (conserved : region.div other.T = 0) (a : X) (i : Fin d) :
+    ((∀ x v, Probe hd v → calibratedHeat F x v = calibratedHeat G x v) ∧
+      region.T a i i = other.T a i i) ↔ region.T = other.T := by
+  constructor
+  · rintro ⟨test,ref⟩
+    obtain ⟨c,_,shift⟩ := (stress_ambiguity F G hd conserved).mp test
+    rw [shift,Pi.add_apply,scalarMetricField,Matrix.add_apply,Matrix.smul_apply,
+      smul_eq_mul,minkowskiMatrix,Matrix.diagonal_apply_eq] at ref
+    have zero : c = 0 := by split at ref <;> linarith
+    rw [shift,zero]
+    ext x j k
+    simp [scalarMetricField]
+  · intro eq
+    refine ⟨?_,by rw [eq]⟩
+    intro x v hv
+    have null := inFan_isNull hd hv.inFan
+    rw [calibrated_heat F x null,calibrated_heat G x null,eq]
+
+/-- A scalar linear observation resolves the ambiguity exactly when it
+responds to a metric contribution. The reverse implication uses the
+admissible unit shift as an explicit indistinguishable field. -/
+theorem one_reading_iff (F : MeasurerField region) (hd : 3 ≤ d) (a : X)
+    (flat : region.extDeriv (fun _ => 1) = 0)
+    (read : Matrix (Fin d) (Fin d) ℝ →ₗ[ℝ] ℝ) :
+    (∀ {r : Geometry.Region X d} (G : MeasurerField r),
+      region.div r.T = 0 →
+      (∀ x v, Probe hd v → calibratedHeat F x v = calibratedHeat G x v) →
+      read (region.T a) = read (r.T a) → region.T = r.T) ↔
+      read (minkowskiMatrix d) ≠ 0 := by
+  constructor
+  · intro identify blind
+    let G := shiftField F 1 flat
+    have same : region.T = (shiftRegion region 1 flat).T :=
+      identify G (shiftRegion region 1 flat).conserved (fun _ _ _ => rfl) (by
+        change read (region.T a) = read (region.T a + (1:ℝ) • minkowskiMatrix d)
+        rw [one_smul,map_add,blind,add_zero])
+    let i : Fin d := ⟨0,by omega⟩
+    have h := congrFun same a
+    change region.T a = region.T a + (1:ℝ) • minkowskiMatrix d at h
+    have diag := congrFun (congrFun h i) i
+    simp [minkowskiMatrix,i] at diag
+  · intro sensitive r G conserved test ref
+    obtain ⟨c,_,shift⟩ := (stress_ambiguity F G hd conserved).mp test
+    rw [shift,Pi.add_apply,scalarMetricField,map_add,map_smul,smul_eq_mul] at ref
+    have zero : c = 0 := (mul_eq_zero.mp (by linarith : c * read (minkowskiMatrix d) = 0)).resolve_right sensitive
+    rw [shift,zero]
+    ext x j k
+    simp [scalarMetricField]
+
+/-- For a directional stress measurement the exact criterion is a
+nonzero Minkowski norm. Another null direction cannot suffice. -/
+theorem directional_reading_iff (F : MeasurerField region) (hd : 3 ≤ d) (a : X)
+    (flat : region.extDeriv (fun _ => 1) = 0) (u : Fin d → ℝ) :
+    (∀ {r : Geometry.Region X d} (G : MeasurerField r),
+      region.div r.T = 0 →
+      (∀ x v, Probe hd v → calibratedHeat F x v = calibratedHeat G x v) →
+      u ⬝ᵥ (region.T a *ᵥ u) = u ⬝ᵥ (r.T a *ᵥ u) → region.T = r.T) ↔
+      minkowskiForm u u ≠ 0 := by
+  let read : Matrix (Fin d) (Fin d) ℝ →ₗ[ℝ] ℝ :=
+    { toFun := fun A => u ⬝ᵥ (A *ᵥ u)
+      map_add' := fun _ _ => by rw [Matrix.add_mulVec,dotProduct_add]
+      map_smul' := fun _ _ => by rw [Matrix.smul_mulVec,dotProduct_smul]; rfl }
+  exact one_reading_iff F hd a flat read
+
+#print axioms stress_ambiguity
+#print axioms stress_identification
+#print axioms one_reading_iff
+#print axioms directional_reading_iff
+
+end Stress
 
 theorem shifted_equation (F : MeasurerField region) (c : ℝ)
     (flat : region.extDeriv (fun _ => c) = 0) {Λ : ℝ} (eq : fieldAt F Λ) :
