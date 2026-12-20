@@ -10580,6 +10580,299 @@ theorem finite_preparation (rev : Bool) (n d : ℕ) (s : Cell → State)
 
 end Pointer.Wave
 
+
+namespace Pointer.Wave.Box
+
+open Control
+
+abbrev Site (d : ℕ) := ↥(Finset.Icc (-(d:ℤ)) (d:ℤ))
+abbrev Strip (d : ℕ) := Site d → Cell
+abbrev Board (d : ℕ) := Strip d × Strip d
+
+variable {d : ℕ}
+
+def clip (d : ℕ) (s : Row) : Strip d := fun i => s i
+def pad (s : Strip d) : Row :=
+  fun i => if h : i ∈ Finset.Icc (-(d:ℤ)) (d:ℤ) then s ⟨i,h⟩ else none
+
+def tick (now old : Strip d) : Strip d := clip d (update (pad now) (pad old))
+
+theorem toggle (now old : Strip d) : tick now (tick now old) = old := by
+  funext i
+  simp [tick,clip,update,pad,i.property]
+
+def advance (d : ℕ) : Equiv.Perm (Board d) where
+  toFun s := (s.2,tick s.2 s.1)
+  invFun s := (tick s.1 s.2,s.1)
+  left_inv s := by simp [toggle]
+  right_inv s := by simp [toggle]
+
+def initial (d : ℕ) (a : Cell) : Board d := (clip d (block a 0),clip d (block a 0))
+
+theorem pad_clip (a : Cell) {n : ℕ} (h : n ≤ d) :
+    pad (clip d (block a n)) = block a n := by
+  funext i
+  unfold pad
+  split
+  · rfl
+  · next e =>
+    rw [Finset.mem_Icc] at e
+    simp only [block]
+    split <;> first | rfl | omega
+
+theorem growth (a : Cell) {n : ℕ} (h : n ≤ d + 1) :
+    (advance d)^[n] (initial d a) =
+      (clip d (block a (n-1)),clip d (block a n)) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',ih (by omega)]
+    refine Prod.ext rfl ?_
+    change tick (clip d (block a n)) (clip d (block a (n-1))) = _
+    rw [tick,pad_clip a (show n ≤ d by omega),pad_clip a (show n-1 ≤ d by omega),expand]
+
+theorem mirror (s : Board d) (n : ℕ) :
+    ((advance d)^[n] s).swap = (advance d).symm^[n] s.swap := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply',← ih]
+    rfl
+
+theorem filled (a : Cell) (d : ℕ) :
+    (advance d)^[d+1] (initial d a) = (fun _ => a,fun _ => a) := by
+  rw [growth a le_rfl]
+  apply Prod.ext <;> funext i
+  all_goals
+    have e := Finset.mem_Icc.mp i.property
+    simp only [clip,block]
+    split <;> first | rfl | omega
+
+theorem recurrence (a : Cell) (d : ℕ) :
+    (advance d)^[2*(d+1)] (initial d a) = initial d a := by
+  have e : (advance d).symm^[d+1] (initial d a) = (advance d)^[d+1] (initial d a) := by
+    have m := mirror (initial d a) (d+1)
+    rw [filled] at m
+    rw [filled]
+    exact m.symm
+  rw [two_mul,Function.iterate_add_apply,← e]
+  exact (Function.LeftInverse.iterate (advance d).apply_symm_apply (d+1)) _
+
+#print axioms toggle
+#print axioms pad_clip
+#print axioms growth
+#print axioms mirror
+#print axioms filled
+#print axioms recurrence
+
+/-- The basis permutation acts trivially on the probe. -/
+abbrev Whole (d : ℕ) := Pair × Board d
+
+def perm (d : ℕ) : Equiv.Perm (Whole d) :=
+  Equiv.prodCongr (Equiv.refl _) (advance d)
+
+def pulse (d : ℕ) : Op (Whole d) :=
+  Matrix.of fun i j => if (perm d).symm i = j then 1 else 0
+
+theorem transport (M : Op (Whole d)) (i j : Whole d) :
+    unitaryConj (pulse d) M i j = M ((perm d).symm i) ((perm d).symm j) := by
+  simp [unitaryConj,pulse,Matrix.mul_apply,Matrix.conjTranspose_apply,ite_mul,mul_ite]
+
+theorem reversible (d : ℕ) :
+    pulse d * (pulse d)ᴴ = 1 ∧ (pulse d)ᴴ * pulse d = 1 := by
+  have e : pulse d * (pulse d)ᴴ = 1 := by
+    ext i j
+    simpa [unitaryConj,Matrix.one_apply,(perm d).symm.injective.eq_iff] using
+      transport (1 : Op (Whole d)) i j
+  exact ⟨e,mul_eq_one_comm.mp e⟩
+
+def pack (f : Cell → Board d) (ρ : Op Pair) : Op (Whole d) :=
+  Matrix.of fun i j =>
+    if i.2 = f (some i.1.1) ∧ j.2 = f (some j.1.1) then ρ i.1 j.1 else 0
+
+def label (d n : ℕ) (a : Cell) := (advance d)^[n] (initial d a)
+
+def run (d n : ℕ) (ρ : Op Pair) :=
+  (unitaryConj (pulse d))^[n] (pack (initial d) ρ)
+
+theorem propagate (d n : ℕ) (ρ : Op Pair) :
+    run d n ρ = pack (label d n) ρ := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change (unitaryConj (pulse d))^[n+1] _ = _
+    rw [Function.iterate_succ_apply']
+    unfold run at ih
+    rw [ih]
+    ext ⟨i,x⟩ ⟨j,y⟩
+    rw [transport]
+    simp [pack,perm,label,Function.iterate_succ_apply',Equiv.symm_apply_eq]
+
+theorem full_return (d : ℕ) (ρ : Op Pair) :
+    run d (2*(d+1)) ρ = run d 0 ρ := by
+  rw [propagate]
+  have e : label d (2*(d+1)) = initial d := funext fun a => recurrence a d
+  rw [e]
+  rfl
+
+def site (i : Site d) (s : Board d) := (s.1 i,s.2 i)
+
+theorem reached (i : Site d) {n : ℕ} (hn : n ≤ d+1) :
+    site i (label d n (some false)) = site i (label d n (some true)) ↔
+      ¬ (-(n:ℤ) ≤ i.val ∧ i.val ≤ n) := by
+  unfold label
+  rw [growth _ hn,growth _ hn]
+  simp only [site,clip,block]
+  split_ifs <;> first | omega | simp_all
+
+#print axioms transport
+#print axioms reversible
+#print axioms propagate
+#print axioms full_return
+#print axioms reached
+
+abbrev Rest (i : Site d) := {j : Site d // j ≠ i} → Cell × Cell
+
+def other (i : Site d) (s : Board d) : Rest i := fun j => site j.val s
+
+def join (i : Site d) (x : Rest i) (a : Cell × Cell) : Board d :=
+  (fun j => if h : j = i then a.1 else (x ⟨j,h⟩).1,
+   fun j => if h : j = i then a.2 else (x ⟨j,h⟩).2)
+
+theorem split_site (i : Site d) (x : Rest i) (a : Cell × Cell) (s : Board d) :
+    join i x a = s ↔ x = other i s ∧ a = site i s := by
+  constructor
+  · rintro rfl
+    constructor
+    · funext j
+      simp [other,site,join,j.property]
+    · simp [site,join]
+  · rintro ⟨rfl,rfl⟩
+    apply Prod.ext <;> funext j <;> by_cases h : j = i <;> simp [join,other,site,h]
+
+/-- Partial trace over both time slices at a single site.
+The probe and every other lattice site remain available. -/
+def omitSite (i : Site d) (M : Op (Whole d)) : Op (Pair × Rest i) :=
+  Matrix.of fun x y => ∑ a : Cell × Cell,
+    M (x.1,join i x.2 a) (y.1,join i y.2 a)
+
+def seen (i : Site d) (n : ℕ) (ρ : Op Pair) := omitSite i (run d n ρ)
+
+def atBit (i : Site d) (n : ℕ) (b : Bool) := site i (label d n (some b))
+def restAt (i : Site d) (n : ℕ) (b : Bool) := other i (label d n (some b))
+
+theorem seen_entry (i : Site d) (n : ℕ) (ρ : Op Pair) (x y : Pair × Rest i) :
+    seen i n ρ x y =
+      if x.2 = restAt i n x.1.1 ∧ y.2 = restAt i n y.1.1 then
+        pinch (fun p : Pair => atBit i n p.1) ρ x.1 y.1 else 0 := by
+  rw [seen,propagate]
+  simp only [omitSite,Matrix.of_apply,pack,split_site,restAt,atBit,pinch_apply]
+  by_cases a : x.2 = other i (label d n (some x.1.1)) <;>
+    by_cases b : y.2 = other i (label d n (some y.1.1)) <;> simp [a,b,ite_and]
+
+theorem recovery (i : Site d) (n : ℕ) :
+    (∃ read : Op (Pair × Rest i) → Op Pair, ∀ ρ : DensityMatrix Pair,
+      read (seen i n ρ.mat) = ρ.mat) ↔ atBit i n false = atBit i n true := by
+  constructor
+  · rintro ⟨read,h⟩
+    by_contra diff
+    have inj : Function.Injective (atBit i n) := by
+      intro b c
+      cases b <;> cases c <;> simp [diff,Ne.symm diff]
+    have e : seen i n (seed false).mat = seen i n (seed true).mat := by
+      ext x y
+      have z := congrFun (congrFun Echo.same_seeds x.1) y.1
+      simp only [dephase,pinch_apply] at z
+      simp only [seen_entry,pinch_apply,inj.eq_iff,z]
+    have ne := congrArg read e
+    rw [h,h] at ne
+    have bad := congrArg directed ne
+    rw [signal,signal] at bad
+    norm_num at bad
+  · intro eq
+    refine ⟨fun M => Matrix.of fun x y =>
+      M (x,restAt i n x.1) (y,restAt i n y.1),fun ρ => ?_⟩
+    ext x y
+    have e : atBit i n x.1 = atBit i n y.1 := by
+      cases x.1 <;> cases y.1 <;> simp [eq]
+    simp [seen_entry,pinch_apply,e]
+
+#print axioms split_site
+#print axioms seen_entry
+#print axioms recovery
+
+def embed (f : Cell → Board d) : Matrix (Whole d) Pair ℂ :=
+  Matrix.of fun x i => if x = (i,f (some i.1)) then 1 else 0
+
+theorem isometry (f : Cell → Board d) : (embed f)ᴴ * embed f = 1 := by
+  ext i j
+  rw [Matrix.mul_apply,Finset.sum_eq_single (j,f (some j.1))]
+  · by_cases e : i = j <;> simp [Matrix.conjTranspose_apply,embed,Matrix.one_apply,e,Ne.symm]
+  · intro x _ h
+    simp [embed,h]
+  · simp
+
+theorem packed (f : Cell → Board d) (ρ : Op Pair) :
+    pack f ρ = embed f * ρ * (embed f)ᴴ := by
+  have left (i : Pair) (a : Board d) (j : Pair) :
+      (embed f * ρ) (i,a) j = if a = f (some i.1) then ρ i j else 0 := by
+    rw [Matrix.mul_apply,Finset.sum_eq_single i]
+    · simp [embed,ite_mul]
+    · intro x _ h
+      simp [embed,h.symm]
+    · simp
+  ext ⟨i,a⟩ ⟨j,b⟩
+  rw [Matrix.mul_apply,Finset.sum_eq_single j]
+  · rw [left]
+    simp [pack,Matrix.conjTranspose_apply,embed]
+    split_ifs <;> simp_all
+  · intro x _ h
+    simp [Matrix.conjTranspose_apply,embed,h.symm]
+  · simp
+
+open scoped ComplexOrder in
+theorem physical (d n : ℕ) (ρ : DensityMatrix Pair) :
+    ∃ σ : DensityMatrix (Whole d), σ.mat = run d n ρ.mat := by
+  rw [propagate,packed]
+  refine ⟨⟨_,ρ.posSemidef.mul_mul_conjTranspose_same (embed (label d n)),?_⟩,rfl⟩
+  rw [Matrix.trace_mul_comm,← Matrix.mul_assoc,isometry,Matrix.one_mul,ρ.trace_eq_one]
+
+theorem reflected_label (a : Cell) {n : ℕ} (h : n ≤ 2*(d+1)) :
+    label d (2*(d+1)-n) a = (label d n a).swap := by
+  rw [label,label,mirror]
+  apply ((advance d).injective.iterate n)
+  rw [← Function.iterate_add_apply,Nat.add_sub_of_le h,recurrence]
+  exact ((Function.LeftInverse.iterate (advance d).apply_symm_apply n) (initial d a)).symm
+
+theorem periodic (d n : ℕ) (a : Cell) :
+    label d (n + 2*(d+1)) a = label d n a := by
+  rw [label,Function.iterate_add_apply,recurrence]
+  rfl
+
+theorem window (i : Site d) {n : ℕ} (h : n ≤ 2*(d+1)) :
+    (∃ read : Op (Pair × Rest i) → Op Pair, ∀ ρ : DensityMatrix Pair,
+      read (seen i n ρ.mat) = ρ.mat) ↔
+      let r := min n (2*(d+1)-n)
+      ¬ (-(r:ℤ) ≤ i.val ∧ i.val ≤ r) := by
+  rw [recovery]
+  dsimp only
+  by_cases hn : n ≤ d+1
+  · rw [min_eq_left (by omega : n ≤ 2*(d+1)-n)]
+    exact reached i hn
+  · rw [min_eq_right (by omega : 2*(d+1)-n ≤ n)]
+    have e := reached i (show 2*(d+1)-n ≤ d+1 by omega)
+    rw [reflected_label _ h,reflected_label _ h] at e
+    simpa only [site,Prod.mk.injEq,and_comm,atBit,Prod.swap] using e
+
+#print axioms isometry
+#print axioms packed
+#print axioms physical
+#print axioms reflected_label
+#print axioms periodic
+#print axioms window
+
+end Pointer.Wave.Box
+
 end PhaseFlow
 
 end Exchange
