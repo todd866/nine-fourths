@@ -62,6 +62,12 @@ decoder of the current sign alone. At fixed error this can extend
 the delay before the return by at most one sample. These checks
 perturb the readings while leaving the source orbit unchanged.
 
+Finally vary the source couplings themselves. Hitting the opposite
+peak forces their ratio. An arbitrarily small increase in the ratio
+can reverse the sign while leaving charge in the store. A continuous
+path to the mirror preparation then needs at least two real store
+coordinates if it is to preserve the charge of the quiet pulse.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -2538,6 +2544,375 @@ variable (ha : StrictAnti threshold) (ht : ∀ j, 0 < threshold j)
     have h := ha.antitone (show n+1 ≤ m by omega)
     unfold margin
     linarith [ht (m+1),ht m])
+end
+
+/-! ## Changing the couplings while keeping the same tail
+
+Write the starting rotor state as (d,0,h), with d and h positive
+and d²+h² = 1. The target is (-1,0,0). The quantity a z - b x
+is constant. Thus a h = b (1+d) is necessary at every speed.
+Changing both couplings in the same proportion changes the rate.
+Changing their ratio can prevent an exact return at every label.
+-/
+
+private def mismatch (a b d h : ℝ) := a*h - b*(1+d)
+
+#guard_msgs (drop info) in
+#check (show ∀ a b x y z, rotor a b x y z →
+    (∀ t, a*z t - b*x t = a*z 0 - b*x 0) ∧
+    (∀ t, x t = -1 → z t = 0 → mismatch a b (x 0) (z 0) = 0) ∧
+    ∀ c : ℝ, rotor (c*a) (c*b) (fun t => x (c*t)) (fun t => y (c*t)) (fun t => z (c*t)) from by
+  intro a b x y z hr
+  have hd (s : ℝ) : HasDerivAt (fun t => a*z t - b*x t) 0 s := by
+    obtain ⟨hx,_,hz⟩ := hr s
+    convert (hz.const_mul a).sub (hx.const_mul b) using 1
+    ring
+  have same := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt) (fun s => (hd s).deriv)
+  refine ⟨fun t => same t 0,?_,?_⟩
+  · intro t hx hz
+    have e := same t 0
+    rw [hx,hz] at e
+    unfold mismatch
+    linarith
+  · intro c t
+    obtain ⟨hx,hy,hz⟩ := hr (c*t)
+    have h : HasDerivAt (fun r => c*r) c t := by
+      simpa only [mul_one] using (hasDerivAt_id' t).const_mul c
+    refine ⟨?_,?_,?_⟩
+    · convert hx.comp t h using 1 <;> first | rfl | ring
+    · convert hy.comp t h using 1 <;> first | rfl | ring
+    · convert hz.comp t h using 1 <;> first | rfl | ring)
+
+-- Normalise the speed so the half turn ends at label one.
+-- The two endpoint identities record the miss in the difference
+-- and store coordinates without dividing by the mismatch.
+private def turnFrom (a b d h : ℝ) : Prop :=
+  ∃ x y z, rotor a b x y z ∧
+    x 0 = d ∧ y 0 = 0 ∧ z 0 = h ∧ y 1 = 0 ∧
+    (∀ t, (x t)^2 + (y t)^2 + (z t)^2 = 1) ∧
+    (∀ t, x 1 ≤ x t ∧ z 1 ≤ z t ∧ z t ≤ h) ∧
+    (∀ t ∈ Set.Ioo (0:ℝ) 1, 0 < y t) ∧
+    (1+d)*(1+x 1) = (mismatch a b d h)^2 ∧
+    (1+d)*z 1 = mismatch a b d h * (a*(1+d) + b*h) ∧
+    x 1+d = 2*b*(b*d-a*h)
+
+section
+variable (a b d h : ℝ) (ha : 0 < a) (hb : 0 < b) (hd : 0 < d) (hh : 0 < h)
+  (hab : a^2+b^2 = 1) (hdh : d^2+h^2 = 1)
+  (hiso : ∀ a b x y z u v w, rotor a b x y z → rotor a b u v w →
+    ∀ t, (x t-u t)^2 + (y t-v t)^2 + (z t-w t)^2 =
+         (x 0-u 0)^2 + (y 0-v 0)^2 + (z 0-w 0)^2)
+
+#guard_msgs (drop info) in
+#check (show turnFrom a b d h from by
+  let p := a*d + b*h
+  have hp : 0 < p := by unfold p; positivity
+  let x := fun t => d - a*p*(1 - Real.cos (Real.pi*t))
+  let y := fun t => p*Real.sin (Real.pi*t)
+  let z := fun t => h - b*p*(1 - Real.cos (Real.pi*t))
+  have hr : rotor a b x y z := by
+    intro t
+    have dt : HasDerivAt (fun r => Real.pi*r) Real.pi t := by
+      simpa only [mul_one] using (hasDerivAt_id' t).const_mul Real.pi
+    refine ⟨?_,?_,?_⟩
+    · convert ((dt.cos.const_sub 1).const_mul (a*p)).const_sub d using 1
+      unfold y
+      ring
+    · convert dt.sin.const_mul p using 1
+      unfold x z p
+      linear_combination -Real.pi*(a*d+b*h)*(1-Real.cos (Real.pi*t))*hab
+    · convert ((dt.cos.const_sub 1).const_mul (b*p)).const_sub h using 1
+      unfold y
+      ring
+  have zero : rotor a b 0 0 0 := by
+    intro t
+    simp
+  have last : x 1 = d - 2*a*p ∧ z 1 = h - 2*b*p := by
+    simp [x,z]; constructor <;> ring
+  refine ⟨x,y,z,hr,by simp [x],by simp [y],by simp [z],by simp [y],?_,?_,?_,?_,?_,?_⟩
+  · intro t
+    simpa [x,y,z,hdh] using hiso _ _ _ _ _ _ _ _ hr zero t
+  · intro t
+    have low := Real.neg_one_le_cos (Real.pi*t)
+    have high := Real.cos_le_one (Real.pi*t)
+    rw [last.1,last.2]
+    unfold x z
+    constructor
+    · nlinarith only [mul_nonneg (mul_pos ha hp).le (sub_nonneg.mpr low)]
+    constructor
+    · nlinarith only [mul_nonneg (mul_pos hb hp).le (sub_nonneg.mpr low)]
+    · exact sub_le_self _ (mul_nonneg (mul_pos hb hp).le (sub_nonneg.mpr high))
+  · intro t ht
+    exact mul_pos hp (Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos ht.1)
+      (by simpa using mul_lt_mul_of_pos_left ht.2 Real.pi_pos))
+  · rw [last.1]
+    unfold mismatch p
+    linear_combination -(1+d)^2*hab - a^2*hdh
+  · rw [last.2]
+    unfold mismatch p
+    linear_combination -(1+d)*h*hab - a*b*hdh
+  · rw [last.1]
+    unfold p
+    linear_combination -2*d*hab)
+end
+
+-- At the nearest approach, the squared distance to (-1,0,0)
+-- is 2 times the squared mismatch divided by 1+d. This vanishes
+-- precisely for the calibrated ratio.
+section
+variable (a b d h : ℝ) (hd : 0 < d) (turn : turnFrom a b d h)
+
+#guard_msgs (drop info) in
+#check (show ∃ x y z, rotor a b x y z ∧ x 0 = d ∧ y 0 = 0 ∧ z 0 = h ∧
+    (let distSq := fun t => (x t+1)^2+(y t)^2+(z t)^2
+     (∀ t, distSq 1 ≤ distSq t) ∧ (1+d)*distSq 1 = 2*(mismatch a b d h)^2) ∧
+    ((∃ t, x t = -1 ∧ y t = 0 ∧ z t = 0) ↔ mismatch a b d h = 0) from by
+  obtain ⟨x,y,z,hr,hx,hy,hz,hend,unit,bounds,_,ex,ez,_⟩ := turn
+  let D := fun t => (x t+1)^2+(y t)^2+(z t)^2
+  have formula (t : ℝ) : D t = 2*(1+x t) := by
+    unfold D
+    linarith only [unit t]
+  have low (t : ℝ) : D 1 ≤ D t := by
+    rw [formula,formula]
+    linarith only [(bounds t).1]
+  have error : (1+d)*D 1 = 2*(mismatch a b d h)^2 := by rw [formula]; linarith only [ex]
+  refine ⟨x,y,z,hr,hx,hy,hz,⟨low,error⟩,?_⟩
+  constructor
+  · rintro ⟨t,h₁,h₂,h₃⟩
+    have le := low t
+    have zero : D t = 0 := by simp [D,h₁,h₂,h₃]
+    nlinarith only [error, mul_le_mul_of_nonneg_left (le.trans_eq zero)
+      (by positivity : 0 ≤ 1+d),sq_nonneg (mismatch a b d h)]
+  · intro hm
+    rw [hm] at ex ez
+    exact ⟨1,by nlinarith, hend,by nlinarith⟩)
+end
+
+/-! ### A reversed sign with energy still in the store
+
+Increase a relative to b so that a h > b (1+d). The store
+coordinate stays strictly positive throughout the return. The
+half turn ends on the opposite quiet pulse at a label r strictly
+between its peak and its tail. This still satisfies the two-port
+equations and the same capacity bound. Continuing that quiet pulse
+from r to N never empties the store.
+-/
+
+private def differenceAt (s : ℝ) := Real.sqrt 2 * Real.sin (pulse s/2)
+private def storeAt (N : ℕ) := Real.sqrt (Real.cos (pulse N))
+
+private def tailData (N : ℕ) (d h : ℝ) : Prop :=
+  d = differenceAt N ∧ 0 < d ∧ 0 < h ∧ d^2+h^2 = 1 ∧ 2*h^2 = capacity N
+
+section
+variable (N : ℕ) (hb : decayBounds N)
+
+#guard_msgs (drop info) in
+#check (show tailData N (differenceAt N) (storeAt N) from by
+  obtain ⟨hl,_,range,hp,_⟩ := hb
+  have hn := (range N (Set.right_mem_Icc.mpr (Nat.cast_nonneg _))).2
+  unfold capacity at hl
+  have pos : 0 < Real.cos (pulse N) := by linarith
+  refine ⟨rfl,mul_pos (by positivity) (Real.sin_pos_of_pos_of_lt_pi (by positivity)
+    (by linarith [Real.pi_pos])),Real.sqrt_pos.mpr pos,?_,?_⟩
+  · have eq := Real.cos_two_mul_eq_one_sub (pulse N/2)
+    rw [show 2*(pulse N/2) = pulse N by ring] at eq
+    rw [differenceAt,storeAt,Real.sq_sqrt pos.le,mul_pow,Real.sq_sqrt (by norm_num)]
+    linarith
+  · rw [storeAt,capacity,Real.sq_sqrt pos.le])
+end
+
+private def partialReturn (N : ℕ) (d h a b : ℝ) : Prop :=
+  ∃ (r k : ℝ), r ∈ Set.Ioo (0:ℝ) N ∧ 0 < k ∧ k < h ∧
+    leg (capacity N) false (pairAt true N) (pairAt false r) ∧
+    charge (pairAt false r) = 2*k^2 ∧ charge (pairAt false N) = 2*h^2 ∧
+    (∀ s ∈ Set.Icc r (N:ℝ), 0 < charge (pairAt false s) ∧ charge (pairAt false s) ≤ capacity N) ∧
+    ∃ x y z, rotor a b x y z ∧ x 0 = d ∧ y 0 = 0 ∧ z 0 = h ∧
+      x 1 = -differenceAt r ∧ y 1 = 0 ∧ z 1 = k ∧
+      (∀ t, k ≤ z t ∧ z t ≤ h) ∧ (∀ t ∈ Set.Ioo (0:ℝ) 1, 0 < y t)
+
+section
+variable (N : ℕ) (a b d h : ℝ) (ha : 0 < a) (hb : 0 < b)
+  (ht : tailData N d h) (hd : decayBounds N)
+  (turn : turnFrom a b d h) (hw : waveRule)
+
+#guard_msgs (drop info) in
+#check (show 0 < mismatch a b d h → partialReturn N d h a b from by
+  intro hm
+  obtain ⟨de,dp,hp,_,cap⟩ := ht
+  obtain ⟨_,_,range,pos,peak⟩ := hd
+  obtain ⟨x,y,z,hr,hx,hy,hz,hend,unit,bounds,inside,ex,ez,shift⟩ := turn
+  have kz : 0 < z 1 := pos_of_mul_pos_right (ez.symm ▸
+    (mul_pos hm (by positivity : 0 < a*(1+d)+b*h)) : 0 < (1+d)*z 1) (by positivity)
+  have lower : -1 < x 1 := by
+    have := pos_of_mul_pos_right (ex.symm ▸ sq_pos_of_pos hm : 0 < (1+d)*(1+x 1))
+      (by positivity : 0 ≤ 1+d)
+    linarith
+  have upper : x 1 < -d := by
+    have hneg : b*d-a*h < 0 := by unfold mismatch at hm; linarith
+    linarith only [shift,mul_neg_of_pos_of_neg (by positivity : 0 < 2*b) hneg]
+  have lt : z 1 < h := by
+    have le := (bounds 1).2.2
+    have diff : z 1 ≠ h := by
+      intro e
+      have hh := unit 1
+      have init := unit 0
+      rw [hx,hy,hz] at init
+      rw [e,hend] at hh
+      nlinarith only [hh,init,mul_pos (by linarith : 0 < -x 1-d) (by linarith : 0 < -x 1+d)]
+    exact le.lt_of_ne diff
+  have origin : differenceAt 0 = 1 := by
+    rw [differenceAt,peak,show Real.pi/2/2 = Real.pi/4 by ring,Real.sin_pi_div_four]
+    nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+  have cont : Continuous differenceAt := by unfold differenceAt pulse angle; fun_prop
+  obtain ⟨r,rr,er⟩ := intermediate_value_Icc' (Nat.cast_nonneg N) cont.continuousOn
+    (show -x 1 ∈ Set.Icc (differenceAt N) (differenceAt 0) by rw [← de,origin]; constructor <;> linarith)
+  have rp : 0 < r := rr.1.lt_of_ne (by rintro rfl; linarith)
+  have rn : r < N := rr.2.lt_of_ne (by intro e; rw [e] at er; linarith)
+  have read (s : ℝ) (hs : s ∈ Set.Icc (0:ℝ) N) : readAngle (mix (differenceAt s) 0) = pulse s := by
+    obtain ⟨lo,up⟩ := range s hs
+    have idx : mix (differenceAt s) 0 = Real.sin (pulse s/2) := by
+      unfold mix differenceAt
+      linear_combination Real.sin (pulse s/2)/2 * Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)
+    rw [idx,readAngle,Real.arcsin_sin (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])]
+    ring
+  have odd (u : ℝ) : readAngle (mix (-u) 0) = -readAngle (mix u 0) := by
+    simp [readAngle,mix,Real.arcsin_neg]
+  have start : phases x y 0 = pairAt true N := by
+    rw [phases,hx,hy,de,odd,read _ (Set.right_mem_Icc.mpr (Nat.cast_nonneg N))]
+    rfl
+  have finish : phases x y 1 = pairAt false r := by
+    rw [phases,hend,← er,show x 1 = -differenceAt r by linarith,odd,read r rr]
+    simp [pairAt,signed]
+  have waves := hw a b x y z hr unit (fun t hz' =>
+    ((kz.trans_le (bounds t).2.1).ne' hz').elim)
+  refine ⟨r,z 1,⟨rp,rn⟩,kz,lt,?_,?_,?_,?_,x,y,z,hr,hx,hy,hz,by linarith,hend,rfl,
+    fun t => (bounds t).2,inside⟩
+  · refine ⟨_,_,_,_,_,_,waves.1,start,finish,?_⟩
+    intro t _
+    rw [waves.2,← cap]
+    exact ⟨⟨by positivity,mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ (kz.le.trans (bounds t).2.1) (bounds t).2.2 2) (by norm_num)⟩,by simp⟩
+  · rw [← finish]
+    exact waves.2 1
+  · rw [cap]
+    simp [charge,pairAt,signed,capacity,two_mul]
+  · intro s hs
+    have sp := rp.trans_le hs.1
+    obtain ⟨lo,_⟩ := range s ⟨sp.le,hs.2⟩
+    have less : pulse s < Real.pi/2 := by
+      rw [← peak]
+      exact mul_lt_mul_of_pos_left (Real.arctan_lt_arctan_iff.mpr
+        (Real.exp_lt_exp.mpr (by linarith))) (by norm_num)
+    have cp := Real.cos_pos_of_mem_Ioo
+      (show pulse s ∈ Set.Ioo (-(Real.pi/2)) (Real.pi/2) from ⟨by linarith [Real.pi_pos],less⟩)
+    have le := Real.cos_le_cos_of_nonneg_of_le_pi pos.le (by linarith [Real.pi_pos] : pulse s ≤ Real.pi) lo
+    simp only [charge,pairAt,signed,Bool.false_eq_true,↓reduceIte,Real.cos_neg,neg_neg,capacity]
+    constructor <;> linarith)
+end
+
+-- Such perturbations exist arbitrarily close to calibration.
+-- Add ε to the numerator of the calibrated ratio (1+d)/h,
+-- then normalise the speed.
+#guard_msgs (drop info) in
+#check (show ∀ d h : ℝ, 0 < d → 0 < h → ∀ ε : ℝ, 0 < ε →
+    ∃ a b, 0 < a ∧ 0 < b ∧ a^2+b^2 = 1 ∧ a/b = (1+d+ε)/h ∧
+      0 < mismatch a b d h ∧ mismatch a b d h < ε from by
+  intro d h hd hh ε he
+  let L := Real.sqrt ((1+d+ε)^2 + h^2)
+  have sq : L^2 = (1+d+ε)^2 + h^2 := Real.sq_sqrt (by positivity)
+  have pos : 0 < L := by unfold L; positivity
+  have large : h < L := by nlinarith [sq_pos_of_pos (by positivity : 0 < 1+d+ε)]
+  let a := (1+d+ε)/L
+  let b := h/L
+  have eq : mismatch a b d h = ε*h/L := by unfold mismatch a b; ring
+  refine ⟨a,b,div_pos (by positivity) pos,div_pos hh pos,?_,?_,?_,?_⟩
+  · unfold a b
+    rw [div_pow,div_pow,← add_div,← sq,div_self (by positivity)]
+  · unfold a b
+    field_simp
+  · rw [eq]; positivity
+  · rw [eq,div_lt_iff₀ pos]
+    exact mul_lt_mul_of_pos_left large he)
+
+/-! ### Keeping the stored energy while changing direction
+
+The mirror return starts with the store coordinate -h. The
+positive return above leaves it at k > 0. Require continuity of
+the internal store coordinates across the intervening quiet pulse.
+
+One real coordinate cannot change sign along this pulse. Two
+coordinates in the same store suffice. Rotate the direction by
+half a turn as a function of charge, without changing the charge
+or adding another wave channel. This is a continuous path in the
+store. It gives no equation for driving that rotation.
+-/
+
+private def storePassage (r t k h : ℝ) (E : ℝ → ℝ) : Prop :=
+  (¬∃ z : ℝ → ℝ, ContinuousOn z (Set.Icc r t) ∧ z r = k ∧ z t = -h ∧
+    ∀ s ∈ Set.Icc r t, 2*(z s)^2 = E s) ∧
+  ∃ X Y : ℝ → ℝ, Continuous X ∧ Continuous Y ∧ Continuous (X ∘ E) ∧ Continuous (Y ∘ E) ∧
+    (X (E r),Y (E r)) = (k,0) ∧ (X (E t),Y (E t)) = (-h,0) ∧
+    ∀ s ∈ Set.Icc r t, 2*((X (E s))^2 + (Y (E s))^2) = E s
+
+#guard_msgs (drop info) in
+#check (show ∀ r t k h : ℝ, r < t → 0 < k → k < h → ∀ E : ℝ → ℝ,
+    Continuous E → E r = 2*k^2 → E t = 2*h^2 → (∀ s ∈ Set.Icc r t, 0 < E s) →
+    storePassage r t k h E from by
+  intro r t k h hrt hk hkh E ce er et pos
+  have hh := hk.trans hkh
+  constructor
+  · rintro ⟨z,hz,hk',hh',law⟩
+    obtain ⟨s,hs,eq⟩ := intermediate_value_Icc' hrt.le hz
+      (show (0:ℝ) ∈ Set.Icc (z t) (z r) by rw [hk',hh']; exact ⟨by linarith,hk.le⟩)
+    have h := law s hs
+    rw [eq] at h
+    linarith [pos s hs]
+  let α := fun q => Real.pi*((q-2*k^2)/(2*h^2-2*k^2))
+  have gap : 2*h^2-2*k^2 ≠ 0 := by nlinarith
+  have start : α (E r) = 0 := by simp [α,er]
+  have finish : α (E t) = Real.pi := by simp [α,et,gap]
+  let radius := fun q : ℝ => Real.sqrt (q/2)
+  have atK : radius (E r) = k := by
+    unfold radius
+    rw [er,show 2*k^2/2 = k^2 by ring,Real.sqrt_sq hk.le]
+  have atH : radius (E t) = h := by
+    unfold radius
+    rw [et,show 2*h^2/2 = h^2 by ring,Real.sqrt_sq hh.le]
+  have ca : Continuous α := by unfold α; fun_prop
+  have cr : Continuous radius := by unfold radius; fun_prop
+  have cx := cr.mul (Real.continuous_cos.comp ca)
+  have cy := cr.mul (Real.continuous_sin.comp ca)
+  refine ⟨_,_,cx,cy,cx.comp ce,cy.comp ce,?_,?_,?_⟩
+  · simp [Function.comp_def,start,atK]
+  · simp [Function.comp_def,finish,atH]
+  intro s hs
+  have hr : radius (E s)^2 = E s/2 := Real.sq_sqrt (by linarith [pos s hs])
+  simp only [Pi.mul_apply,Function.comp_apply]
+  rw [mul_pow,mul_pow,← mul_add,Real.cos_sq_add_sin_sq,hr]
+  ring)
+
+-- Apply the continuity test to the actual charge between the
+-- shortened return and the next tail of the negative pulse.
+section
+variable (N : ℕ) (d h a b : ℝ) (hr : partialReturn N d h a b)
+  (hs : ∀ r t k h : ℝ, r < t → 0 < k → k < h → ∀ E : ℝ → ℝ,
+    Continuous E → E r = 2*k^2 → E t = 2*h^2 → (∀ s ∈ Set.Icc r t, 0 < E s) →
+    storePassage r t k h E)
+
+#guard_msgs (drop info) in
+#check (show ∃ r k, r ∈ Set.Ioo (0:ℝ) N ∧
+    leg (capacity N) false (pairAt true N) (pairAt false r) ∧
+    storePassage r N k h (fun t => charge (pairAt false t)) ∧
+    ∃ x y z, rotor a b x y z ∧ x 0 = d ∧ y 0 = 0 ∧ z 0 = h ∧
+      x 1 = -differenceAt r ∧ y 1 = 0 ∧ z 1 = k from by
+  obtain ⟨r,k,rr,hk,hkh,path,er,en,range,x,y,z,rot,hx,hy,hz,hx',hy',hz',_⟩ := hr
+  have ce : Continuous (fun t => charge (pairAt false t)) := by
+    unfold charge pairAt signed pulse angle
+    simp
+    fun_prop
+  exact ⟨r,k,rr,path,hs r N k h rr.2 hk hkh _ ce er en (fun s ht => (range s ht).1),
+    x,y,z,rot,hx,hy,hz,hx',hy',hz'⟩)
 end
 
 end
