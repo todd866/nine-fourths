@@ -1,4 +1,6 @@
 import PhaseExchange
+import Mathlib.Topology.Covering.AddCircle
+import Mathlib.Topology.Homotopy.Lifting
 import Unification.RegistrationCoreCuts
 import Unification.RegistrationHeat.Collapse
 import Unification.RegistrationHeat.Law
@@ -154,6 +156,16 @@ phases. These preparations tolerate measurement error below
 π/6 on each sample. Arbitrarily small changes to the starting
 phases can still change a later bit. The infinite information
 is supplied by preparation, and the step rule is postulated.
+
+No jointly continuous evolution from the identity on the
+entire angle pair space gives this update. Retaining real
+representatives makes a continuous solution possible. Two
+linear modes realise the step after wrapping and reproduce
+all two-sided histories at integer samples. Different
+windings can agree at every such sample and separate by
+half a turn in between. The two real modes have a conserved
+product, but no nonzero solution stays bounded for all real
+parameters. This leaves the physical energy budget open.
 
 Run from lean/mathlib after building the library imports.
 
@@ -5152,8 +5164,8 @@ side of zero in the principal representative of each angle.
 
 The test is whether *every* two-sided report history arises.
 We use the desired history only to find initial conditions.
-It never enters the update. A step is still discrete. This
-does not derive a continuous force law or physical clock.
+It never enters the update. A step here is discrete. Below
+we test continuous realisations of the source separately.
 -/
 
 private abbrev Driver := Real.Angle × Real.Angle
@@ -5386,6 +5398,245 @@ end
     fun_prop
   change Continuous (fun p : Driver => ((6:ℕ) • p.1 - p.2,p.1))
   fun_prop)
+
+/-! ### Can a continuous evolution on the two angles produce the step?
+
+Ask for joint continuity in the starting pair and in the
+parameter from zero to one. Even without requiring intermediate
+maps to be invertible, no such evolution works on the whole
+torus. On starting pairs (0,y), the first output would have to
+deform a constant into one full turn. Lifting that deformation
+would give a continuous real representative for every angle.
+-/
+
+#guard_msgs (drop info) in
+#check (show ¬ ∃ H : unitInterval × Driver → Driver, Continuous H ∧
+    (∀ p, H (0,p) = p) ∧ (∀ p, H (1,p) = driver.T p) from by
+  rintro ⟨H,cont,start,finish⟩
+  have cov : IsCoveringMap ((↑) : ℝ → Real.Angle) :=
+    AddCircle.isCoveringMap_coe (2*Real.pi)
+  let h : C(unitInterval × Real.Angle,Real.Angle) :=
+    ⟨fun z => (H (z.1,(0,z.2))).1,by fun_prop⟩
+  let f : C(Real.Angle,ℝ) := ContinuousMap.const _ 0
+  have init (x : Real.Angle) : h (0,x) = (↑(f x) : Real.Angle) := by
+    change (H (0,(0,x))).1 = (↑(0:ℝ) : Real.Angle)
+    rw [start,Real.Angle.coe_zero]
+  let L := cov.liftHomotopy h f init
+  have atOne (x : Real.Angle) : (↑(L (1,x)) : Real.Angle) = x := by
+    have e := congrFun (cov.liftHomotopy_lifts h f init) (1,x)
+    change (↑(L (1,x)) : Real.Angle) = (H (1,(0,x))).1 at e
+    rw [finish] at e
+    exact e
+  let g (x : ℝ) := L (1,↑x) - x
+  have flat (x : ℝ) : (↑(g x) : Real.Angle) = 0 := by
+    unfold g
+    rw [Real.Angle.coe_sub,atOne,sub_self]
+  have eq := cov.const_of_comp (show Continuous g by unfold g; fun_prop)
+    (fun x y => (flat x).trans (flat y).symm) (2*Real.pi) 0
+  unfold g at eq
+  rw [Real.Angle.coe_two_pi,Real.Angle.coe_zero] at eq
+  linarith [Real.pi_pos])
+
+/-! ### A continuous flow before wrapping
+
+Use two real amplitudes. One grows by a factor 3+√8 per unit
+and the other shrinks by its reciprocal 3−√8. Their product
+is invariant. These modes give two unwrapped coordinates by
+an invertible linear change of variables. Wrap only when
+reading the angles. Different representatives of a single
+angle pair need not agree between integer readings.
+-/
+
+private def gainUp : ℝ := 3+Real.sqrt 8
+private def gainDown : ℝ := 3-Real.sqrt 8
+private def modeRate := Real.log gainUp
+
+private def modes (t : ℝ) (p : ℝ × ℝ) : ℝ × ℝ :=
+  (Real.exp (modeRate*t)*p.1,Real.exp (-(modeRate*t))*p.2)
+
+private def fromModes (p : ℝ × ℝ) : ℝ × ℝ :=
+  (p.1+p.2,gainUp*p.1+gainDown*p.2)
+
+private def coverPair (p : ℝ × ℝ) : Driver := (↑(fromModes p).1,↑(fromModes p).2)
+
+#guard_msgs (drop info) in
+#check (show 0 < modeRate ∧ (∀ p, modes 0 p = p) ∧
+    (∀ s t p, modes (s+t) p = modes s (modes t p)) ∧
+    Continuous (fun z : ℝ × (ℝ × ℝ) => modes z.1 z.2) ∧
+    ∀ t p, (modes t p).1 * (modes t p).2 = p.1*p.2 ∧
+      HasDerivAt (fun s => (modes s p).1) (modeRate * (modes t p).1) t ∧
+      HasDerivAt (fun s => (modes s p).2) (-modeRate * (modes t p).2) t from by
+  refine ⟨Real.log_pos (by unfold gainUp; linarith [Real.sqrt_nonneg 8]),?_,?_,?_,?_⟩
+  · intro p; simp [modes]
+  · intro s t p
+    simp [modes,mul_add,Real.exp_add,mul_assoc,mul_left_comm]
+  · unfold modes; fun_prop
+  intro t p
+  unfold modes
+  refine ⟨?_,?_,?_⟩
+  · have _e := Real.exp_pos (modeRate*t)
+    rw [Real.exp_neg]
+    field_simp
+  · convert (((hasDerivAt_id' t).const_mul modeRate).exp.mul_const p.1) using 1
+    ring
+  convert (((hasDerivAt_id' t).const_mul modeRate).neg.exp.mul_const p.2) using 1
+  simp only [Pi.neg_apply]
+  ring)
+
+#guard_msgs (drop info) in
+#check (show Function.Bijective fromModes ∧ Function.Surjective coverPair ∧
+    Continuous coverPair from by
+  have ne : gainUp - gainDown ≠ 0 := by
+    unfold gainUp gainDown
+    linarith [Real.sqrt_pos.mpr (by norm_num : (8:ℝ) > 0)]
+  have onto : Function.Surjective fromModes := by
+    rintro ⟨x,y⟩
+    refine ⟨((y-gainDown*x)/(gainUp-gainDown),(gainUp*x-y)/(gainUp-gainDown)),?_⟩
+    ext <;> simp only [fromModes] <;> field_simp <;> ring
+  refine ⟨⟨?_,onto⟩,?_,?_⟩
+  · rintro ⟨u,v⟩ ⟨s,t⟩ eq
+    simp only [fromModes,Prod.mk.injEq] at eq
+    have e : u = s := by
+      apply mul_left_cancel₀ ne
+      linear_combination eq.2 - gainDown*eq.1
+    exact Prod.ext e (show v = t by linarith [eq.1])
+  · rintro ⟨x,y⟩
+    obtain ⟨p,h⟩ := onto (x.toReal,y.toReal)
+    exact ⟨p,by simp [coverPair,h]⟩
+  unfold coverPair fromModes
+  fun_prop)
+
+-- The two factors are the distinct roots of r²−6r+1.
+-- Every interval of length one gives the same driver step,
+-- including intervals that start at a nonintegral parameter.
+#guard_msgs (drop info) in
+#check (show ∀ p : ℝ × ℝ, ∀ t : ℝ,
+    fromModes (modes (t+1) p) = ((fromModes (modes t p)).2,
+      6*(fromModes (modes t p)).2 - (fromModes (modes t p)).1) ∧
+    coverPair (modes (t+1) p) = driver.T (coverPair (modes t p)) from by
+  intro p t
+  have sq : Real.sqrt 8 ^ 2 = 8 := Real.sq_sqrt (by norm_num)
+  have up : Real.exp modeRate = gainUp :=
+    Real.exp_log (by unfold gainUp; positivity)
+  have down : Real.exp (-modeRate) = gainDown := by
+    rw [Real.exp_neg,up]
+    apply inv_eq_of_mul_eq_one_right
+    unfold gainUp gainDown
+    nlinarith
+  have step : fromModes (modes (t+1) p) = ((fromModes (modes t p)).2,
+      6*(fromModes (modes t p)).2 - (fromModes (modes t p)).1) := by
+    simp only [fromModes,modes,mul_add,mul_one,neg_add_rev,Real.exp_add,up,down,Prod.mk.injEq]
+    constructor
+    · ring
+    unfold gainUp gainDown
+    linear_combination (Real.exp (modeRate*t)*p.1+Real.exp (-(modeRate*t))*p.2)*sq
+  refine ⟨step,?_⟩
+  unfold coverPair
+  rw [step]
+  change (_, (↑(6*(fromModes (modes t p)).2 - (fromModes (modes t p)).1) : Real.Angle)) =
+    (_, (6:ℕ) • (↑(fromModes (modes t p)).2 : Real.Angle) - ↑(fromModes (modes t p)).1)
+  rw [Real.Angle.coe_sub,← Real.Angle.natCast_mul_eq_nsmul]
+  norm_num)
+
+section
+variable (onto : Function.Surjective fromModes)
+  (atZero : ∀ p, modes 0 p = p)
+  (step : ∀ p : ℝ × ℝ, ∀ t : ℝ,
+    fromModes (modes (t+1) p) = ((fromModes (modes t p)).2,
+      6*(fromModes (modes t p)).2 - (fromModes (modes t p)).1) ∧
+    coverPair (modes (t+1) p) = driver.T (coverPair (modes t p)))
+
+-- Start with a single extra winding of the first coordinate.
+-- The two readings agree at every nonnegative integer. At
+-- some intermediate point they differ by half a turn.
+#guard_msgs (drop info) in
+#check (show ∃ p q, fromModes p = (2*Real.pi,0) ∧ fromModes q = (0,0) ∧
+    (∀ n : ℕ, coverPair (modes n p) = coverPair (modes n q)) ∧
+    ∃ t ∈ Set.Ioo (0:ℝ) 1,
+      (coverPair (modes t p)).1 - (coverPair (modes t q)).1 = ↑Real.pi from by
+  obtain ⟨p,hp⟩ := onto (2*Real.pi,0)
+  obtain ⟨q,hq⟩ := onto (0,0)
+  refine ⟨p,q,hp,hq,?_,?_⟩
+  · intro n
+    induction n with
+    | zero => simp [atZero,coverPair,hp,hq,Real.Angle.coe_two_pi]
+    | succ n ih => rw [Nat.cast_succ,(step p n).2,(step q n).2,ih]
+  let d := fun t => (fromModes (modes t p)).1 - (fromModes (modes t q)).1
+  have d0 : d 0 = 2*Real.pi := by simp [d,atZero,hp,hq]
+  have d1 : d 1 = 0 := by
+    have ep := (step p 0).1
+    have eq := (step q 0).1
+    rw [zero_add,atZero,hp] at ep
+    rw [zero_add,atZero,hq] at eq
+    simp [d,ep,eq]
+  obtain ⟨t,ht,hit⟩ := intermediate_value_Icc' (zero_le_one' ℝ)
+    (show ContinuousOn d (Set.Icc (0:ℝ) 1) by unfold d fromModes modes; fun_prop)
+    (show Real.pi ∈ Set.Icc (d 1) (d 0) by rw [d0,d1]; constructor <;> linarith [Real.pi_pos])
+  have lo : t ≠ 0 := by rintro rfl; linarith [Real.pi_pos]
+  have hi : t ≠ 1 := by rintro rfl; linarith [Real.pi_pos]
+  refine ⟨t,⟨lt_of_le_of_ne ht.1 lo.symm,lt_of_le_of_ne ht.2 hi⟩,?_⟩
+  change (↑(fromModes (modes t p)).1 : Real.Angle) - ↑(fromModes (modes t q)).1 = _
+  rw [← Real.Angle.coe_sub,← hit])
+end
+
+-- The conserved product gives no bound on either amplitude.
+-- Only the origin stays bounded in both directions in this flow.
+section
+variable (pos : 0 < modeRate)
+
+#guard_msgs (drop info) in
+#check (show ∀ p, (∃ B : ℝ, ∀ t, |(modes t p).1| ≤ B ∧ |(modes t p).2| ≤ B) ↔
+    p = (0,0) from by
+  intro p
+  constructor
+  · rintro ⟨B,h⟩
+    have vanish (x : ℝ) (bound : ∀ t, |Real.exp (modeRate*t)*x| ≤ B) : x = 0 := by
+      by_contra ne
+      have hx := abs_pos.mpr ne
+      have b := bound (B/|x|/modeRate)
+      rw [mul_div_cancel₀ _ pos.ne',abs_mul,abs_of_pos (Real.exp_pos _)] at b
+      have e := (mul_le_mul_of_nonneg_right (Real.add_one_le_exp (B/|x|)) hx.le).trans b
+      rw [add_mul,div_mul_cancel₀ _ hx.ne',one_mul] at e
+      linarith
+    refine Prod.ext (vanish p.1 (fun t => (h t).1)) (vanish p.2 ?_)
+    intro t
+    simpa [modes] using (h (-t)).2
+  rintro rfl
+  exact ⟨0,fun _ => by simp [modes]⟩)
+end
+
+-- Transfer the complete two-sided readout, including negative
+-- indices. The real motion supplies the phase source only.
+-- The receiver still samples and updates at discrete events.
+section
+variable (allWords : Function.Surjective heard) (allPairs : Function.Surjective coverPair)
+  (atZero : ∀ p, modes 0 p = p)
+  (advance : ∀ p t, coverPair (modes (t+1) p) = driver.T (coverPair (modes t p)))
+
+#guard_msgs (drop info) in
+#check (show ∀ w : ℤ → Bool, ∃ p, ∀ i : ℤ,
+    readSide (coverPair (modes i p)).2 = w i from by
+  intro w
+  obtain ⟨z,rfl⟩ := allWords w
+  obtain ⟨p,rfl⟩ := allPairs z
+  refine ⟨p,?_⟩
+  have adv (i : ℤ) : turnMap ^ (i+1) = turnMap * turnMap ^ i := by
+    rw [add_comm,zpow_add,zpow_one]
+  have orbit (i : ℤ) : coverPair (modes i p) = (turnMap ^ i) (coverPair p) := by
+    induction i using Int.induction_on with
+    | zero => rw [Int.cast_zero,atZero]; rfl
+    | succ n ih =>
+      rw [Int.cast_add,Int.cast_one,advance,ih,adv,Equiv.Perm.mul_apply]
+      rfl
+    | pred n ih =>
+      apply turnMap.injective
+      rw [← Equiv.Perm.mul_apply,← adv,sub_add_cancel,← ih]
+      change driver.T (coverPair (modes _ p)) = _
+      rw [← advance,Int.cast_sub,Int.cast_one,sub_add_cancel]
+  intro i
+  rw [orbit]
+  rfl)
+end
 
 end
 end PhaseRegistration
