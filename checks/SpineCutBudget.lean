@@ -8963,6 +8963,155 @@ theorem original_tape : Schedule (mM+1) 333334 := by
 #print axioms tape_step
 #print axioms tape_run
 #print axioms original_tape
+
+/-- The extra symbol denotes an empty tape. No additional codeword
+is needed for it. -/
+def encode : Option (Packet N) → Tape (N+1)
+  | none => fun _ => false
+  | some z => pack z
+
+def codec (N : ℕ) : Option (Packet N) ≃ Tape (N+1) := by
+  refine Equiv.ofBijective encode ((Fintype.bijective_iff_injective_and_card _).mpr ⟨?_,?_⟩)
+  · have ne (z : Packet N) : pack z ≠ fun _ => false := by
+      intro h
+      simpa [pack] using congrFun h z.1
+    rintro (_|a) (_|b) h
+    · rfl
+    · exact (ne b h.symm).elim
+    · exact (ne a h).elim
+    · exact congrArg some (pack_injective h)
+  · simp only [Fintype.card_option,Tape,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin,
+      packet_size]
+
+theorem pack_entropy (q : ProbDist (Packet N)) :
+    shannonEntropy (pushDist pack q) = shannonEntropy q :=
+  (shannonEntropy_push_eq_iff_injOn _ _).mpr pack_injective.injOn
+
+abbrev Banks (w : ℕ) := Tape w × Tape w
+
+/-- Exchange just the cells cleared in this batch with a second bank. -/
+def exchange (a b : ℕ) (z : Banks N) : Banks N :=
+  (fun i => if a ≤ i.val ∧ i.val < b then z.2 i else z.1 i,
+   fun i => if a ≤ i.val ∧ i.val < b then z.1 i else z.2 i)
+
+theorem exchange_twice (a b : ℕ) : Function.Involutive (exchange (N := N) a b) := by
+  intro z
+  apply Prod.ext <;> funext i <;> by_cases h : a ≤ i.val ∧ i.val < b <;> simp [exchange,h]
+
+def banksAt (m : ℕ) (x : Tape N) : Banks N :=
+  (keep m x,fun i => if i.val < m then false else x i)
+
+theorem exchange_step {a b : ℕ} (le : a ≤ b) (x : Tape N) :
+    exchange a b (banksAt b x) = banksAt a x := by
+  apply Prod.ext <;> funext i <;> simp only [exchange,banksAt,keep] <;> split_ifs <;>
+    first | rfl | omega
+
+abbrev Feed := (Fin 2 → ℂ) × Bool
+
+open scoped Classical in
+/-- Calibrated exchange between a pulse and an initially unexcited
+two-level store. The bank swap is enabled only on the two matched
+states. Both directions use the same gate. -/
+def gate (a b : ℕ) (v : Fin 2 → ℂ) (z : Banks N × Feed) : Banks N × Feed :=
+  if z.2 = (v,false) then (exchange a b z.1,(0,true))
+  else if z.2 = (0,true) then (exchange a b z.1,(v,false)) else z
+
+theorem gate_twice (a b : ℕ) (v : Fin 2 → ℂ) :
+    Function.Involutive (gate (N := N) a b v) := by
+  rintro ⟨z,f⟩
+  by_cases h : f = (v,false)
+  · subst f
+    simp [gate,exchange_twice a b z]
+  by_cases g : f = (0,true)
+  · subst f
+    simp [gate,exchange_twice a b z]
+  simp [gate,h,g]
+
+def feedEnergy (q : ℝ) (f : Feed) :=
+  pickup f.1 nullVec4 + if f.2 then q else 0
+
+theorem gate_energy (a b : ℕ) (v : Fin 2 → ℂ) (q : ℝ)
+    (matchQ : pickup v nullVec4 = q) (z : Banks N × Feed) :
+    feedEnergy q (gate a b v z).2 = feedEnergy q z.2 := by
+  have zero : pickup 0 nullVec4 = 0 := by simp [pickup]
+  unfold gate
+  split_ifs with h g
+  · rw [h]; simp [feedEnergy,zero,matchQ]
+  · rw [g]; simp [feedEnergy,zero,matchQ]
+  · rfl
+
+#print axioms codec
+#print axioms pack_entropy
+#print axioms exchange_step
+#print axioms gate_twice
+#print axioms gate_energy
+
+def drive (w p j : ℕ) : Fin 2 → ℂ :=
+  fun i => ((serve (pending w p j) (tap p j)).2 i).1
+
+def gapEnergy (w p j : ℕ) :=
+  (cycleRun center.bath (selectBatch (pending w p j) (tap p j)).val).totalHeat
+
+def transfer (p j : ℕ) : Equiv.Perm (Banks N × Feed) :=
+  let step := gate (N := N) (pending N p (j+1)) (pending N p j) (drive N p j)
+  have inv : Function.Involutive step := gate_twice _ _ _
+  ⟨step,step,inv,inv⟩
+
+theorem transfer_energy (p j : ℕ) (z : Banks N × Feed) :
+    feedEnergy (gapEnergy N p j) (transfer p j z).2 = feedEnergy (gapEnergy N p j) z.2 :=
+  gate_energy _ _ (drive N p j) _ (service_heat _ _ _) z
+
+/-- Each interaction has its own initially unexcited store. -/
+def runBanks (p : ℕ) (x : Tape N) : ℕ → Banks N
+  | 0 => (x,fun _ => false)
+  | j+1 => (transfer p j (runBanks p x j,drive N p j,false)).1
+
+@[simp] theorem transfer_apply (p j : ℕ) (z : Banks N × Feed) :
+    transfer p j z = gate (pending N p (j+1)) (pending N p j) (drive N p j) z := rfl
+
+theorem runBanks_eq (p : ℕ) (x : Tape N) (j : ℕ) :
+    runBanks p x j = banksAt (pending N p j) x := by
+  induction j with
+  | zero =>
+    apply Prod.ext <;> funext i <;> simp [runBanks,banksAt,pending,keep,i.isLt]
+  | succ j ih =>
+    rw [runBanks,ih]
+    have le : pending N p (j+1) ≤ pending N p j := by
+      rw [pending]
+      exact Nat.sub_le _ _
+    simp [gate,exchange_step le]
+
+theorem transfer_step (p j : ℕ) (x : Tape N) :
+    transfer p j (runBanks p x j,drive N p j,false) =
+      (runBanks p x (j+1),0,true) := by
+  rw [runBanks]
+  simp [gate]
+
+theorem visible_law (p j : ℕ) (q : ProbDist (Packet N)) :
+    pushDist (fun z => (runBanks p (pack z) j).1) q = tapeLaw p q j := by
+  unfold tapeLaw
+  rw [pushDist_pushDist]
+  simp only [runBanks_eq,banksAt,Function.comp_def]
+
+theorem transfer_complete (p : ℕ) (room : N+1 ≤ p * slots) (z : Packet N) :
+    runBanks p (pack z) p = ((fun _ => false),pack z) ∧
+    (∑ j ∈ Finset.range p, gapEnergy (N+1) p j) = price center * (N+1 : ℕ) := by
+  have done : pending (N+1) p p = 0 := by
+    rw [pending_eq,min_self,Nat.sub_eq_zero_of_le room]
+  constructor
+  · rw [runBanks_eq,done]
+    apply Prod.ext <;> funext i <;> simp [banksAt,keep]
+  · have eq (j : ℕ) : gapEnergy (N+1) p j =
+        firstEnergy (serve (pending (N+1) p j) (tap p j)).2 :=
+      (service_heat _ _ _).symm
+    simp only [eq,firstEnergy]
+    rw [prefix_cost,done,Nat.sub_zero,cycle_price center]
+
+#print axioms transfer_energy
+#print axioms runBanks_eq
+#print axioms transfer_step
+#print axioms visible_law
+#print axioms transfer_complete
 end JointTape
 end LostHistory
 
