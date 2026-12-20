@@ -3125,5 +3125,242 @@ end Channels
 
 end RadialBalance
 
+namespace Routing
+
+open RadialBalance RadialBalance.Channels Filter Topology
+
+variable {B : ℕ} (pos : 0 < B)
+
+def extend {n : ℕ} (r : Fin (B^n)) : Fin (B^(n+1)) :=
+  ⟨r.val,r.isLt.trans_le (Nat.pow_le_pow_right pos (Nat.le_succ n))⟩
+
+/-- At each vertex, pair the arriving channels with equally indexed
+outward ones. Extra channels reflect. This operation preserves depth. -/
+def scatter : State B → State B
+  | ⟨n,r,true⟩ => ⟨n+1,extend pos r,false⟩
+  | ⟨0,r,false⟩ => ⟨0,r,false⟩
+  | ⟨n+1,r,false⟩ =>
+    if h : r.val < B^n then ⟨n,⟨r.val,h⟩,true⟩ else ⟨n+1,r,false⟩
+
+theorem involution : Function.Involutive (scatter pos) := by
+  rintro ⟨n,r,b⟩
+  cases b
+  · cases n with
+    | zero => rfl
+    | succ n =>
+      by_cases h : r.val < B^n
+      · rw [scatter,dite_eq_left h,scatter]
+        rfl
+      · rw [scatter,dite_eq_right h,scatter,dite_eq_right h]
+  · rw [scatter,scatter,dite_eq_left (show (extend pos r).val < B^n from r.isLt)]
+    rfl
+
+theorem preserves (x : State B) : level B (scatter pos x) = level B x := by
+  obtain ⟨n,r,b⟩ := x
+  cases b
+  · cases n with
+    | zero => rfl
+    | succ n => rw [scatter]; split <;> rfl
+  · rfl
+
+def route : Equiv.Perm (State B) where
+  toFun x := scatter pos (flip B x)
+  invFun x := flip B (scatter pos x)
+  left_inv x := by dsimp only; rw [involution pos _,twice]
+  right_inv x := by dsimp only; rw [twice,involution pos _]
+
+theorem reversal (x : State B) :
+    scatter pos (route pos (scatter pos x)) = (route pos).symm x := by
+  exact involution pos _
+
+def model : Model (State B) where
+  level := level B
+  ball := (network B).ball
+  mem := (network B).mem
+  update := route pos
+  adjacent x := by
+    change level B (scatter pos (flip B x)) = _ ∨ _ = level B (scatter pos (flip B x)) + 1
+    rw [preserves]
+    exact (network B).adjacent x
+  weight _ := 1
+  positive _ := one_pos
+  invariant _ := rfl
+
+theorem counts (n : ℕ) : (model pos).outward n = (B:ℝ)^n := by
+  have eq : (model pos).up n = (network B).up n := by
+    ext x
+    simp only [Model.up,Finset.mem_filter,Model.member]
+    change level B x = n ∧ level B (scatter pos (flip B x)) = n+1 ↔ _
+    rw [preserves]
+    rfl
+  rw [Model.outward,eq]
+  exact outward_count B n
+
+theorem same_bias (q : ℝ) : (model pos).Bias q ↔ (network B).Bias q := by
+  simp only [Model.Bias,← Model.flux,counts,outward_count]
+
+theorem compatible {d : ℕ} (D : ArrayData 4 d) (i : Fin d) :
+    (model pos).Bias (D.base i) ↔
+      D.ω i = D.κ / (2 * Real.pi) * Real.log (B:ℝ) :=
+  (same_bias pos _).trans (thermal_iff B D i pos)
+
+theorem ray {n : ℕ} (r : Fin (B^n)) (k : ℕ) :
+    level B ((route pos)^[k] ⟨n,r,false⟩) = n+k := by
+  induction k generalizing n with
+  | zero => rfl
+  | succ k ih =>
+    rw [Function.iterate_succ_apply]
+    change level B ((route pos)^[k] ⟨n+1,extend pos r,false⟩) = _
+    rw [ih]
+    omega
+
+theorem escape (x : State B) :
+    Tendsto (fun k => level B ((route pos)^[k] x)) atTop atTop := by
+  obtain ⟨n,r,b⟩ := x
+  cases b
+  · simp only [ray]
+    exact tendsto_atTop_mono (fun k => Nat.le_add_left k n) tendsto_id
+  · induction n with
+    | zero =>
+      rw [← tendsto_add_atTop_iff_nat 1]
+      simp only [Function.iterate_succ_apply]
+      change Tendsto (fun k => level B ((route pos)^[k] ⟨0,r,false⟩)) atTop atTop
+      simp only [ray,zero_add]
+      exact tendsto_id
+    | succ n ih =>
+      rw [← tendsto_add_atTop_iff_nat 1]
+      simp only [Function.iterate_succ_apply]
+      change Tendsto (fun k => level B ((route pos)^[k] (scatter pos ⟨n+1,r,false⟩))) atTop atTop
+      simp only [scatter]
+      split
+      · exact ih _
+      · simp only [ray]
+        exact tendsto_atTop_mono (fun k => Nat.le_add_left k (n+1)) tendsto_id
+
+theorem mirror (x : State B) (k : ℕ) :
+    scatter pos ((route pos)^[k] (scatter pos x)) = (route pos).symm^[k] x := by
+  induction k with
+  | zero => exact involution pos x
+  | succ k ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply',← ih]
+    simp only [route,Equiv.coe_fn_mk,Equiv.coe_fn_symm_mk,involution pos _]
+
+theorem reverse_escape (x : State B) :
+    Tendsto (fun k => level B ((route pos).symm^[k] x)) atTop atTop := by
+  simp only [← mirror pos,preserves]
+  exact escape pos _
+
+def root (B : ℕ) : State B := ⟨0,⟨0,by simp⟩,false⟩
+
+theorem two_sided (k : ℕ) :
+    level B ((route pos)^[k] (root B)) = k ∧ level B ((route pos).symm^[k] (root B)) = k := by
+  rw [← mirror pos,preserves,show scatter pos (root B) = root B from rfl]
+  simp only [root,ray,zero_add,and_self]
+
+/-- δ is the supplied chart interval between successive depths. -/
+def slope (B : ℕ) (δ : ℝ) := Real.log (B:ℝ) / (2*δ)
+
+variable {d : ℕ} (D : ArrayData 4 d) {δ η c : ℝ}
+
+theorem sampled_signal (hd : 0 < δ) (k : ℕ) (x : Vec 4) (hx : x 0 = k * δ) :
+    signal D (linear (slope B δ)) x =
+      strength D / (model pos).outward (level B ((route pos)^[k] (root B))) := by
+  have hp : (0:ℝ) < B := by positivity
+  rw [signal,(two_sided pos k).1,counts]
+  change Real.exp (-2 * (slope B δ * x 0)) * _ = _
+  rw [hx,show -2 * (slope B δ * (k * δ)) = -((k:ℝ) * Real.log (B:ℝ)) by
+    unfold slope; field_simp,Real.exp_neg,Real.exp_nat_mul,Real.exp_log hp]
+  ring
+
+theorem calibrated (i : Fin d) (bias : (model pos).Bias (D.base i))
+    {a : ℝ} (ha : 0 < a) : slope B (Evidence.tick (D.base i) a) = a := by
+  have e := (compatible pos D i).mp bias
+  have k := D.kp
+  have t := Evidence.tick_pos (D.valid i).1 (D.valid i).2 ha
+  rw [slope,div_eq_iff (by positivity),Evidence.frequency D i ha,e]
+  field_simp
+
+theorem entropy_on_ray (h : Temporal D) (hd : 0 < δ) (n : ℕ) (x k : Vec 4)
+    (hx : x 0 = n * δ) :
+    Tendsto (D.entropySignal (probe (linear (slope B δ)) x k)) (𝓝[≠] 0)
+      (𝓝 (strength D / (model pos).outward (level B ((route pos)^[n] (root B))) * k 0 ^ 2)) := by
+  have e := D.entropy_limit (probe (linear (slope B δ)) x k)
+  rw [Conformal.response D h,sampled_signal pos D hd n x hx] at e
+  exact e
+
+theorem on_branch (i : Fin d) (bias : (model pos).Bias (D.base i))
+    (h : Temporal D) (he : 0 < η) (hc : 0 < c) (active : 0 < strength D)
+    (p : ℝ → ℝ) (cons : Conserved D c (rate D η c) p) :
+    let a := slope B (Evidence.tick (D.base i) (rate D η c))
+    Matches D η c (linear a) ∧ ∃ Λ : ℝ, ∀ x : Vec 4, einsteinL (linear a) Λ x =
+      couplingConstant D.ħ η • stress D c a p x := by
+  have ha : 0 < rate D η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  dsimp only
+  rw [calibrated pos D i bias ha]
+  exact ⟨(branches D h he hc).1,field D he hc rfl p cons⟩
+
+/-- A matching profile cannot have weaker signal on both sides at
+equal chart offsets. Its two drives sum to at least twice the initial one. -/
+theorem one_side (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) {k : Vec 4} (hk : IsNull k)
+    (f : Profile) (init : f.1 0 = 0) (m : Matches D η c f)
+    (x y : Vec 4) (opposite : y 0 = -x 0) :
+    strength D ≤ signal D f x ∨ strength D ≤ signal D f y := by
+  let a := rate D η c
+  have ha : 0 < a := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have ode : Affine.Solves f a := necessary D h he hc f m hk
+  have e := Calibration.envelope f ode init (-(x 0))
+  rw [mul_neg,neg_neg] at e
+  have sum : Real.exp (-f.1 (x 0)) + Real.exp (-f.1 (y 0)) =
+      Real.exp (a*x 0) + Real.exp (-(a*x 0)) := by
+    rw [opposite]
+    apply mul_left_cancel₀ (show 2*a ≠ 0 by positivity)
+    linear_combination Calibration.envelope f ode init (x 0) + e
+  have weak (u : Vec 4) (lt : signal D f u < strength D) : Real.exp (-f.1 (u 0)) < 1 := by
+    have r : Real.exp (-2*f.1 (u 0)) < 1 :=
+      lt_of_mul_lt_mul_right (by simpa only [signal,one_mul] using lt :
+        Real.exp (-2*f.1 (u 0)) * strength D < 1 * strength D) active.le
+    rw [Real.exp_lt_one_iff] at r ⊢
+    linarith
+  by_contra! contra
+  linarith [weak x contra.1,weak y contra.2,Real.add_one_le_exp (a*x 0),
+    Real.add_one_le_exp (-(a*x 0))]
+
+/-- The inverse channel count interpretation works on either outward
+branch. A single normalized matching profile cannot realize both readings
+even at the first pair of opposite sample points. -/
+theorem obstruction (growth : 1 < B) (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) {k : Vec 4} (hk : IsNull k)
+    (f : Profile) (init : f.1 0 = 0) (m : Matches D η c f)
+    (x y : Vec 4) (opposite : y 0 = -x 0) :
+    ¬ (signal D f x = strength D / (model pos).outward (level B (route pos (root B))) ∧
+       signal D f y = strength D / (model pos).outward (level B ((route pos).symm (root B)))) := by
+  rintro ⟨p,r⟩
+  have e : level B (route pos (root B)) = 1 := (two_sided pos 1).1
+  have u : level B ((route pos).symm (root B)) = 1 := (two_sided pos 1).2
+  have z := one_side D h he hc active hk f init m x y opposite
+  rw [p,r,e,u,counts,pow_one,or_self] at z
+  exact (div_lt_self active (show (1:ℝ) < B by exact_mod_cast growth)).not_ge z
+
+#print axioms involution
+#print axioms preserves
+#print axioms reversal
+#print axioms counts
+#print axioms same_bias
+#print axioms compatible
+#print axioms ray
+#print axioms escape
+#print axioms mirror
+#print axioms reverse_escape
+#print axioms two_sided
+#print axioms sampled_signal
+#print axioms calibrated
+#print axioms entropy_on_ray
+#print axioms on_branch
+#print axioms one_side
+#print axioms obstruction
+
+end Routing
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
