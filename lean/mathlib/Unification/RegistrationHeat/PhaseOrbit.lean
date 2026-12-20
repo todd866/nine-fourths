@@ -19801,6 +19801,173 @@ theorem slots (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side.Stream.Bath
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side.Stream.Workspace
+
+variable {X Y D : Type*} {k p : ℕ} [NeZero p]
+
+def code (tag : Time k → Y) (aux : Time k → D) (t : Time k) := (tag t,aux t)
+
+def held (tag : Time k → Y) (aux : Time k → D) (o : D) : Time k → Option Y × D
+  | none => (none,o)
+  | some i => (some (tag (some i)),aux (some i))
+
+theorem held_inj {tag : Time k → Y} {aux : Time k → D} (o : D)
+    (h : Function.Injective (code tag aux)) : Function.Injective (held tag aux o) := by
+  rintro (_|i) (_|j) e
+  · rfl
+  · simp [held] at e
+  · simp [held] at e
+  · apply h
+    simpa [code,held] using e
+
+abbrev Register (p : ℕ) (Y D : Type*) := Fin p × Option Y × D
+
+/-- At stage i, a hit arrives as a shifted phase with a blank cell.
+All other cells, including previous hits, are left alone. -/
+def before (g : ℕ) (s : X → Fin p) (tag : Time k → Y) (aux : Time k → D)
+    (o : D) (i : Fin k) (z : X × Time k) : Register p Y D :=
+  if z.2 = some i then (shift g s (true,z.1),none,o)
+  else (s z.1,held tag aux o z.2)
+
+def ready (s : X → Fin p) (tag : Time k → Y) (aux : Time k → D) (o : D)
+    (z : X × Time k) : Register p Y D := (s z.1,held tag aux o z.2)
+
+def done (s : X → Fin p) (tag : Time k → Y) (aux : Time k → D)
+    (z : X × Time k) : Register p Y D := (s z.1,some (tag z.2),aux z.2)
+
+def Runs (g : ℕ) (s : X → Fin p) (tag : Time k → Y) (aux : Time k → D) (o : D) :=
+  (∀ i : Fin k, ∃ U : Equiv.Perm (Register p Y D),
+    ∀ z, U (before g s tag aux o i z) = ready s tag aux o z) ∧
+  ∃ V : Equiv.Perm (Register p Y D), ∀ z, V (ready s tag aux o z) = done s tag aux z
+
+variable (n : ℕ) {g d : ℕ} {s : X → Fin p} {tag : Time k → Y} {aux : Time k → D}
+
+theorem before_inj (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (o : D) (i : Fin k) (h : Function.Injective (code tag aux)) :
+    Function.Injective (before g s tag aux o i) := by
+  have f := distinct n hn hd inj ok
+  rintro ⟨x,t⟩ ⟨y,u⟩ e
+  simp only [before] at e
+  split_ifs at e with a b b
+  · exact Prod.ext (Prod.mk.inj (f (Prod.mk.inj e).1)).2 (a.trans b.symm)
+  · have eq : shift g s (true,x) = shift g s (false,y) := (Prod.mk.inj e).1
+    exact (by have := (Prod.mk.inj (f eq)).1; contradiction)
+  · have eq : shift g s (false,x) = shift g s (true,y) := (Prod.mk.inj e).1
+    exact (by have := (Prod.mk.inj (f eq)).1; contradiction)
+  · exact Prod.ext (inj (Prod.mk.inj e).1) (held_inj o h (Prod.mk.inj e).2)
+
+theorem construct [Finite X] (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (o : D) (h : Function.Injective (code tag aux)) :
+    Runs g s tag aux o := by
+  have a : Function.Injective (ready s tag aux o) := by
+    intro x y e
+    exact Prod.ext (inj (Prod.mk.inj e).1) (held_inj o h (Prod.mk.inj e).2)
+  have b : Function.Injective (done s tag aux) := by
+    intro x y e
+    obtain ⟨u,v⟩ := Prod.mk.inj e
+    obtain ⟨c,f⟩ := Prod.mk.inj v
+    exact Prod.ext (inj u) (h (Prod.ext (Option.some.inj c) f))
+  exact ⟨fun i => Equiv.Perm.exists_extending_pair _ _ (before_inj n hn hd inj ok o i h) a,
+    Equiv.Perm.exists_extending_pair _ _ a b⟩
+
+theorem necessary (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (x : X) {o : D} (run : Runs g s tag aux o) :
+    Function.Injective (code tag aux) := by
+  have f := distinct n hn hd inj ok
+  obtain ⟨V,hV⟩ := run.2
+  have sep (i : Fin k) (t : Time k) (ne : t ≠ some i) :
+      code tag aux (some i) ≠ code tag aux t := by
+    intro e
+    have same : done s tag aux (x,some i) = done s tag aux (x,t) := by
+      exact Prod.ext rfl (Prod.ext (congrArg some (Prod.mk.inj e).1) (Prod.mk.inj e).2)
+    rw [← hV,← hV] at same
+    have a := V.injective same
+    obtain ⟨U,hU⟩ := run.1 i
+    rw [← hU,← hU] at a
+    have b := U.injective a
+    simp only [before,ne,ite_true,ite_false] at b
+    have eq : shift g s (true,x) = shift g s (false,x) := (Prod.mk.inj b).1
+    have := (Prod.mk.inj (f eq)).1
+    contradiction
+  rintro (_|i) (_|j) e
+  · rfl
+  · exact (sep j none (by simp) e.symm).elim
+  · exact (sep i none (by simp) e).elim
+  · by_contra ne
+    exact sep i (some j) (Ne.symm ne) e
+
+theorem size [Finite X] [Fintype D] [DecidableEq Y] (hn : 0 < n) (hd : 0 < d)
+    (inj : Function.Injective s) (ok : Robust n d g s) (x : X) (o : D) (label : Time k → Y) :
+    (∃ a : Time k → D, Runs g s label a o) ↔
+      ∀ y, Fintype.card {t // label t = y} ≤ Fintype.card D := by
+  constructor
+  · rintro ⟨a,ha⟩ y
+    apply Fintype.card_le_of_injective (fun t : {t // label t = y} => a t.val)
+    intro u v e
+    exact Subtype.ext (necessary n hn hd inj ok x ha (Prod.ext (u.property.trans v.property.symm) e))
+  · intro h
+    let f (y : Y) : {t // label t = y} ↪ D :=
+      Classical.choice (Function.Embedding.nonempty_of_card_le (h y))
+    let a (t : Time k) := f (label t) ⟨t,rfl⟩
+    refine ⟨a,construct n hn hd inj ok o ?_⟩
+    intro u v e
+    obtain ⟨eq,b⟩ := Prod.mk.inj e
+    have rep (t : Time k) (y : Y) (he : label t = y) : a t = f y ⟨t,he⟩ := by
+      subst y; rfl
+    change a u = a v at b
+    rw [rep u (label v) eq,rep v (label v) rfl] at b
+    exact congrArg Subtype.val ((f (label v)).injective b)
+
+variable [Fintype D] [DecidableEq D] [Fintype Y] [DecidableEq Y]
+
+def erase (B : ThermalBath) (μ : ProbDist (Time k)) (label : Time k → Y)
+    (a : Time k → D) (o : D) :=
+  tightProcess B (pushDist (code label a) μ) (pushDist (fun t => (label t,o)) μ)
+
+theorem clean_entropy (μ : ProbDist (Time k)) (label : Time k → Y) (o : D) :
+    shannonEntropy (pushDist (fun t => (label t,o)) μ) = shannonEntropy (pushDist label μ) := by
+  let f (y : Y) := (y,o)
+  have e : pushDist (fun t => (label t,o)) μ = pushDist f (pushDist label μ) := by
+    rw [pushDist_pushDist]; rfl
+  rw [e,shannonEntropy_push_eq_iff_injOn]
+  exact (show Function.Injective f from fun _ _ h => (Prod.mk.inj h).1).injOn
+
+/-- This is the entropy-drop price for clearing the auxiliary index
+jointly with the visible label while leaving the latter intact. -/
+theorem price (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (x : X) {o : D} (run : Runs g s tag aux o)
+    (B : ThermalBath) (μ : ProbDist (Time k)) :
+    (erase B μ tag aux o).heat / B.kT =
+      shannonEntropy μ - shannonEntropy (pushDist tag μ) := by
+  simp only [erase,tightProcess,mul_div_cancel_left₀ _ B.kT_pos.ne',clean_entropy]
+  rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr (necessary n hn hd inj ok x run).injOn]
+
+theorem minimum [Fintype X] [DecidableEq X] (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (x : X) {o : D} (run : Runs g s tag aux o)
+    (B : ThermalBath) (P : ThermodynamicProcess (Ω := Y × D) B)
+    (initial : P.initial = pushDist (code tag aux) (timeLaw n k))
+    (final : P.final = pushDist (fun t => (tag t,o)) (timeLaw n k)) :
+    charge n B g s (ProbDist.pointMass x) (tag ∘ Option.map Prod.fst) ≤ P.heat / B.kT := by
+  have e := heat_ge_of_second_law P
+  rw [initial,final,clean_entropy,(shannonEntropy_push_eq_iff_injOn _ _).mpr
+    (necessary n hn hd inj ok x run).injOn,timing_entropy] at e
+  have h := balance n B hn hd inj ok (ProbDist.pointMass x) (tag ∘ Option.map Prod.fst)
+  rw [exact_cost n B hn hd inj ok (ProbDist.pointMass x)] at h
+  change _ + _ = shannonEntropy (law n k) at h
+  rw [timeLaw,pushDist_pushDist,← h,add_sub_cancel_right,mul_comm] at e
+  exact (le_div_iff₀ B.kT_pos).mpr e
+
+#print axioms clean_entropy
+#print axioms price
+#print axioms minimum
+#print axioms held_inj
+#print axioms before_inj
+#print axioms construct
+#print axioms necessary
+#print axioms size
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side.Stream.Workspace
+
 end PhaseFlow
 
 end Exchange
