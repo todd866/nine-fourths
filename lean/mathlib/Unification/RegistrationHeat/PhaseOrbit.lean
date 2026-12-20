@@ -18302,6 +18302,157 @@ theorem measured_limit (hn : 0 < n) (L : Law T) (h : Represents n L)
 #print axioms determined
 #print axioms phase_cut
 
+namespace Shared
+
+variable {V D : Type*} [Fintype V] [DecidableEq V] [Fintype D] [DecidableEq D]
+  {B : ℕ}
+
+theorem digit (h : 0 < B) (a b : Fin B) (r : ℤ) :
+    r * B + (a.val : ℤ) - b.val = 0 ↔ r = 0 ∧ a = b := by
+  constructor
+  · intro e
+    have eq : a = b := by
+      apply Fin.ext
+      have m := congrArg (fun z : ℤ => z % B) (show r * B + a.val = (b.val : ℤ) by omega)
+      have ha : (a.val : ℤ) < B := by exact_mod_cast a.isLt
+      have hb : (b.val : ℤ) < B := by exact_mod_cast b.isLt
+      simpa [Int.add_emod,Int.emod_eq_of_lt (by positivity) ha,
+        Int.emod_eq_of_lt (by positivity) hb] using m
+    subst b
+    have z : r * B = 0 := by omega
+    exact ⟨(mul_eq_zero.mp z).resolve_right (by positivity),rfl⟩
+  · rintro ⟨rfl,rfl⟩; simp
+
+/-- All stages see the same point of the circle. No intermediate
+observation is performed. The coupling at stage k has weight B^k. -/
+def path (M : Matrix V V ℂ) (U : ℕ → Matrix V V ℂ) (f : ℕ → V → Fin B) :
+    ℕ → V → V → C(AddCircle T, ℂ)
+  | 0,i,j => M i j • fourier 0
+  | k+1,i,j => fourier (((f k i).val - ((f k j).val : ℤ)) * (B : ℤ)^k) *
+      ∑ b, ∑ a, (U k i b * conj (U k j a)) • path M U f k b a
+
+theorem shift (m a : ℤ) (c : ℂ) (g : C(AddCircle T, ℂ)) :
+    uniform (fourier m * (fourier a * (c • g))) =
+      c * uniform (fourier (m + a) * g) := by
+  have e : fourier m * (fourier a * (c • g)) = c • (fourier (m + a) * g) := by
+    ext x
+    simp only [ContinuousMap.mul_apply,ContinuousMap.smul_apply,smul_eq_mul,fourier_add]
+    ring
+  rw [e,map_smul,smul_eq_mul]
+
+theorem moment (h : 0 < B) (H : QuantumHistory V D) (f : ℕ → V → Fin B)
+    (classes : ∀ k i j, f k i = f k j ↔ H.blk k i = H.blk k j)
+    (k : ℕ) (i j : V) (r : ℤ) :
+    uniform (T := T) (fourier (r * (B : ℤ)^k) * path H.ρ₀.mat H.U f k i j) =
+      if r = 0 then (H.state k).mat i j else 0 := by
+  induction k generalizing i j r with
+  | zero =>
+    have e : fourier (T := T) r * (H.ρ₀.mat i j • fourier 0) = H.ρ₀.mat i j • fourier r := by
+      ext x
+      simp [mul_comm]
+    rw [path,pow_zero,mul_one,e,map_smul,smul_eq_mul,coefficient]
+    split <;> simp
+    rfl
+  | succ k ih =>
+    let s := r * B + (f k i).val - (f k j).val
+    have eq : r * (B : ℤ)^(k+1) + ((f k i).val - ((f k j).val : ℤ)) * (B : ℤ)^k =
+        s * (B : ℤ)^k := by unfold s; ring
+    have z : s = 0 ↔ r = 0 ∧ H.blk k i = H.blk k j := by
+      rw [← classes]; exact digit h _ _ r
+    simp only [path,Finset.mul_sum,map_sum,shift,eq,ih]
+    change _ = if r = 0 then pinch (H.blk k) (unitaryConj (H.U k) (H.state k).mat) i j else 0
+    by_cases hr : r = 0 <;> by_cases he : H.blk k i = H.blk k j <;>
+      simp [z,hr,he,pinch_apply,unitaryConj,Matrix.mul_apply,Matrix.conjTranspose_apply,
+        Finset.mul_sum,mul_assoc,mul_comm,mul_left_comm]
+
+def phaseAt (f : ℕ → V → Fin B) (k : ℕ) (x : AddCircle T) (i : V) :=
+  fourier (((f k i).val : ℤ) * (B : ℤ)^k) x
+
+omit [Fact (0 < T)] in
+theorem phase_unit (f : ℕ → V → Fin B) (k : ℕ) (x : AddCircle T) :
+    (PhaseOrbit.turn (phaseAt f k x) 1)ᴴ * PhaseOrbit.turn (phaseAt f k x) 1 = 1 :=
+  PhaseOrbit.reversible _ (fun _ => Circle.norm_coe _) _
+
+def snapshot (M : Matrix V V ℂ) (U : ℕ → Matrix V V ℂ) (f : ℕ → V → Fin B)
+    (k : ℕ) (x : AddCircle T) := Matrix.of fun i j => path M U f k i j x
+
+omit [Fact (0 < T)] [DecidableEq V] in
+theorem initial_snapshot (M : Matrix V V ℂ) (U : ℕ → Matrix V V ℂ) (f : ℕ → V → Fin B)
+    (x : AddCircle T) : snapshot M U f 0 x = M := by
+  ext i j
+  simp [snapshot,path]
+
+#print axioms initial_snapshot
+
+omit [Fact (0 < T)] in
+theorem advance (M : Matrix V V ℂ) (U : ℕ → Matrix V V ℂ) (f : ℕ → V → Fin B)
+    (k : ℕ) (x : AddCircle T) :
+    snapshot M U f (k+1) x = unitaryConj (PhaseOrbit.turn (phaseAt f k x) 1)
+      (unitaryConj (U k) (snapshot M U f k x)) := by
+  ext i j
+  rw [tick_entry]
+  simp only [snapshot,Matrix.of_apply,path,phaseAt,ContinuousMap.mul_apply,
+    add_mul,neg_mul,sub_eq_add_neg,fourier_add,fourier_neg]
+  congr 1
+  simp [unitaryConj,Matrix.mul_apply,Matrix.conjTranspose_apply,Finset.mul_sum,
+    mul_assoc,mul_comm,mul_left_comm]
+  rw [Finset.sum_comm]
+
+theorem shared_readout (h : 0 < B) (H : QuantumHistory V D) (f : ℕ → V → Fin B)
+    (classes : ∀ k i j, f k i = f k j ↔ H.blk k i = H.blk k j)
+    (k : ℕ) (i j : V) :
+    uniform (T := T) (path H.ρ₀.mat H.U f k i j) = (H.state k).mat i j := by
+  have e : (fourier (T := T) 0) = 1 := by ext x; simp
+  simpa only [zero_mul,e,one_mul,ite_true] using moment (T := T) h H f classes k i j 0
+
+/-- Choose one integer digit for each sector. The extra slot keeps
+the base positive even when the label type is empty. -/
+def digits (H : QuantumHistory V D) (k : ℕ) (i : V) : Fin (Fintype.card D + 1) :=
+  ((Fintype.equivFin D) (H.blk k i)).castSucc
+
+def reduced (L : Law T) (H : QuantumHistory V D) (k : ℕ) :=
+  Matrix.of fun i j => L (path H.ρ₀.mat H.U (digits H) k i j)
+
+theorem from_spectrum {m : ℕ} (hm : 0 < m) (L : Law T) (law : Represents m L)
+    (H : QuantumHistory V D) (k : ℕ) : reduced L H k = (H.state k).mat := by
+  rw [(determined m hm L).mp law]
+  ext i j
+  exact shared_readout (Nat.succ_pos _) H (digits H) (by intros; simp [digits]) k i j
+
+def state {m : ℕ} (hm : 0 < m) (L : Law T) (law : Represents m L)
+    (H : QuantumHistory V D) (k : ℕ) : DensityMatrix V where
+  mat := reduced L H k
+  posSemidef := by rw [from_spectrum hm L law]; exact (H.state k).posSemidef
+  trace_eq_one := by rw [from_spectrum hm L law]; exact (H.state k).trace_eq_one
+
+theorem state_eq {m : ℕ} (hm : 0 < m) (L : Law T) (law : Represents m L)
+    (H : QuantumHistory V D) (k : ℕ) : state hm L law H k = H.state k := by
+  unfold state
+  simp only [from_spectrum hm L law]
+
+theorem heat_bound {m : ℕ} (hm : 0 < m) (L : Law T) (law : Represents m L)
+    {d : ℕ} {G : HorizonGeometry d} {A : Type*} {R : LostRegistrars G A}
+    {C : CrossSection G} {c : HorizonCut R C} (q : QuantumHorizonStretch c)
+    {k : Fin d → ℝ} (hk : IsNull k) :
+    let S := state hm L law (q.quantum k).hist
+    vonNeumannEntropy (S (c.pencil k).q) - vonNeumannEntropy (S (c.pencil k).p) ≤
+      Real.log 2 * R.bits k ∧ Real.log 2 * R.bits k ≤ accounted c k := by
+  dsimp only
+  simp only [state_eq]
+  exact ⟨q.entropy_le_bits hk,(PhaseOrbit.squeeze q hk).2⟩
+
+#print axioms heat_bound
+#print axioms from_spectrum
+#print axioms state_eq
+#print axioms phase_unit
+#print axioms advance
+#print axioms shared_readout
+#print axioms digit
+#print axioms shift
+#print axioms moment
+
+end Shared
+
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum
 
 namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay
