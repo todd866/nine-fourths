@@ -1553,6 +1553,120 @@ theorem optimal_spectrum_iff (E : B → ℝ) (L : ℕ) :
 
 #print axioms optimal_spectrum_iff
 
+/-- Relative log counts remove the arbitrary multiplicity of the ground
+level. Explicit positivity excludes the convention log 0 = 0. -/
+theorem log_counts_iff (N : ℕ → ℕ) (m L : ℕ) (base : 0 < N 0) :
+    (∀ j, j < L → N (j+1) = 2^m * N j) ↔
+      ∀ j, j ≤ L → 0 < N j ∧
+        Real.log (N j) - Real.log (N 0) = j * (m * Real.log 2) := by
+  constructor
+  · intro step j
+    induction j with
+    | zero => intro _; exact ⟨base,by simp⟩
+    | succ j ih =>
+      intro h
+      obtain ⟨pos,eq⟩ := ih (Nat.le_of_succ_le h)
+      rw [step j h]
+      refine ⟨by positivity,?_⟩
+      rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,Real.log_mul (by positivity)
+        (by positivity),Real.log_pow,Nat.cast_succ]
+      linarith
+  · intro h j hj
+    obtain ⟨p,e⟩ := h j hj.le
+    obtain ⟨u,v⟩ := h (j+1) hj
+    apply Nat.cast_injective (R:=ℝ)
+    rw [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
+    apply Real.log_injOn_pos (Set.mem_Ioi.mpr (by positivity)) (Set.mem_Ioi.mpr (by positivity))
+    rw [Real.log_mul (by positivity) (by positivity),Real.log_pow]
+    rw [Nat.cast_succ] at v
+    linarith
+
+/-- On a ray with flux equal to the word price, balance is equivalent
+to the area law for the relative state counts of the bath. -/
+theorem count_balance_iff {d : ℕ} (H : Measurer d) (k : Fin d → ℝ)
+    (m L : ℕ) (live : 0 < L) (N : ℕ → ℕ) (base : 0 < N 0)
+    (step : ∀ j, j < L → N (j+1) = 2^m * N j)
+    (flux : H.deltaQ k = price H * m) :
+    H.deltaQ k = H.temperature * H.η * H.deltaA k ↔
+      ∀ j, j ≤ L → Real.log (N j) - Real.log (N 0) = j * (H.η * H.deltaA k) := by
+  have counts := (log_counts_iff N m L base).mp step
+  rw [flux,price,bath_kT,mul_assoc,mul_assoc,mul_left_cancel_iff_of_pos (temperature_pos H)]
+  rw [mul_comm (Real.log 2)]
+  constructor
+  · intro eq j hj
+    rw [← eq]
+    exact (counts j hj).2
+  · intro h
+    simpa using (counts 1 live).2.symm.trans (h 1 live)
+
+
+def population (E : B → ℝ) (a : B) (Q : ℝ) (j : ℕ) :=
+  (Finset.univ.filter fun b => E b = E a + j * Q).card
+
+/-- At fixed flux and temperature, the measured area and the spectrum
+characterize optimal reset. The area controls the change in log population
+relative to the bottom, leaving its absolute size unspecified. -/
+theorem area_spectrum_iff {d : ℕ} (H : Measurer d) (k : Fin d → ℝ)
+    (temp : H.temperature = center.temperature)
+    (flux : H.deltaQ k = price center * m)
+    (bal : H.deltaQ k = H.temperature * H.η * H.deltaA k)
+    (E : B → ℝ) (L : ℕ) :
+    ((∀ i j, E i - E j ≤ L * H.deltaQ k) ∧
+      ∃ (F : Equiv.Perm (State m × Bool × B)) (S : Finset (Fin (2^m) × B)),
+        (∀ s, E (F s).2.2 + (if (F s).2.1 then H.deltaQ k else 0) =
+          E s.2.2 + (if s.2.1 then H.deltaQ k else 0)) ∧
+        (∀ x ∈ S, ∃ b, F (routed e x.1 m,true,x.2) = (blank m,false,b)) ∧
+        (∑ x ∈ S, (gibbs center.bath E).prob x.2 / (2 : ℝ)^m) = L / ((L:ℝ)+1)) ↔
+    ∃ a : B, (∀ b, ∃ j : ℕ, j ≤ L ∧ E b = E a + j * H.deltaQ k) ∧
+      ∀ j : ℕ, j ≤ L →
+        0 < population E a (H.deltaQ k) j ∧
+        Real.log (population E a (H.deltaQ k) j) - Real.log (population E a (H.deltaQ k) 0) =
+          j * (H.η * H.deltaA k) := by
+  have area : H.η * H.deltaA k = m * Real.log 2 := by
+    apply mul_left_cancel₀ (temperature_pos H).ne'
+    rw [← mul_assoc,← bal,flux,price,bath_kT,temp]
+    ring
+  simp only [flux,area]
+  rw [optimal_spectrum_iff]
+  apply exists_congr
+  intro a
+  have base : 0 < population E a (price center * m) 0 :=
+    Finset.card_pos.mpr ⟨a,by simp⟩
+  rw [← log_counts_iff _ _ _ base]
+  simp only [population,Nat.cast_succ]
+
+#print axioms log_counts_iff
+#print axioms count_balance_iff
+#print axioms area_spectrum_iff
+
+/-- The measured equivalence for the actual minimum spine, at its fixed
+null generator. No additional balance or temperature hypothesis is needed. -/
+theorem minimum_area_spectrum (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ)
+    (bits : Fin (2 ^ leastChannels 3 mK) ≃ (Fin (leastChannels 3 mK) → Bool))
+    (E : B → ℝ) (L : ℕ) :
+    let n := leastChannels 3 mK
+    let H := (atMinimum ω U).horMeasurer
+    let k := (atMinimum ω U).horNull
+    ((∀ i j, E i - E j ≤ L * H.deltaQ k) ∧
+      ∃ (F : Equiv.Perm (State n × Bool × B)) (S : Finset (Fin (2^n) × B)),
+        (∀ s, E (F s).2.2 + (if (F s).2.1 then H.deltaQ k else 0) =
+          E s.2.2 + (if s.2.1 then H.deltaQ k else 0)) ∧
+        (∀ x ∈ S, ∃ b, F (routed bits x.1 n,true,x.2) = (blank n,false,b)) ∧
+        (∑ x ∈ S, (gibbs center.bath E).prob x.2 / (2 : ℝ)^n) = L / ((L:ℝ)+1)) ↔
+    ∃ a : B, (∀ b, ∃ j : ℕ, j ≤ L ∧ E b = E a + j * H.deltaQ k) ∧
+      ∀ j : ℕ, j ≤ L →
+        0 < population E a (H.deltaQ k) j ∧
+        Real.log (population E a (H.deltaQ k) j) - Real.log (population E a (H.deltaQ k) 0) =
+          j * (H.η * H.deltaA k) := by
+  let P := atMinimum ω U
+  have temp : P.horMeasurer.temperature = center.temperature := by
+    rw [measurer_temperature,measurer_temperature]
+    exact Eq.trans (b := (1:ℝ) * 1 / (2 * Real.pi * 1)) rfl rfl
+  exact area_spectrum_iff bits P.horMeasurer P.horNull temp (threshold_price ω U).symm
+    (P.horBalanced P.horNull P.hHorNull) E L
+
+#print axioms minimum_area_spectrum
+
 /-- At the minimum horizon a certified success rate above L/(L+1)
 requires at least L+1 flux quanta of energy range, even with arbitrary
 degeneracies and nonuniform level spacing. -/
