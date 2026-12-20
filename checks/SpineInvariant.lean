@@ -6889,6 +6889,14 @@ def controlledClear (f : Tape n → Tape n) (blank : Tape n) :
   left_inv z := by simp
   right_inv z := by simp
 
+theorem scan_label_eq (he : 0 ≤ ε) (small : ε < 1) (a : Fin n) (k : ℕ) (x y : Tape n) :
+    scalarLabel (scanAxes a k) ε x = scalarLabel (scanAxes a k) ε y ↔
+      ∀ i ∈ exposed (scanAxes a k), x i = y i := by
+  rw [scan_faithful a k he small,driveView_eq]
+  exact ⟨fun h i hi => congrFun h ⟨i,hi⟩,fun h => funext fun i => h i i.property⟩
+
+#print axioms scan_label_eq
+
 theorem scan_uncompute (b c : Fin n) (d e : ℕ) (he : 0 ≤ ε) (small : ε < 1)
     (blank : Tape n) :
     (∃ U : Equiv.Perm (Tape n × Tape n), ∀ x,
@@ -6896,11 +6904,7 @@ theorem scan_uncompute (b c : Fin n) (d e : ℕ) (he : 0 ≤ ε) (small : ε < 1
       exposed (scanAxes b d) ⊆ exposed (scanAxes c e) := by
   let first := scalarLabel (scanAxes b d) ε
   let later := scalarLabel (scanAxes c e) ε
-  have same (a : Fin n) (k : ℕ) (x y : Tape n) :
-      scalarLabel (scanAxes a k) ε x = scalarLabel (scanAxes a k) ε y ↔
-        ∀ i ∈ exposed (scanAxes a k), x i = y i := by
-    rw [scan_faithful a k he small,driveView_eq]
-    exact ⟨fun h i hi => congrFun h ⟨i,hi⟩,fun h => funext fun i => h i i.property⟩
+  have same := scan_label_eq (n := n) he small
   constructor
   · rintro ⟨U,ok⟩ i hi
     by_contra miss
@@ -6948,6 +6952,133 @@ theorem revisit_reversible (bath : ThermalBath) (b c : Fin n) (d e : ℕ)
 #print axioms scan_uncompute
 #print axioms later_port
 #print axioms revisit_reversible
+
+section Replay
+
+variable (p : ProbDist (Tape n)) (first later : Tape n → Tape n)
+
+def Predicts := ∀ x y, 0 < p.prob x → 0 < p.prob y → later x = later y → first x = first y
+
+omit [NeZero n] in
+theorem predict_iff (bath : ThermalBath) (blank : Tape n) :
+    ClearGiven bath p first later blank 0 ↔ Predicts p first later := by
+  let pair := fun x => (first x,later x)
+  let law := pushDist pair p
+  have proj : pushDist Prod.snd law = pushDist later p := by
+    unfold law
+    rw [pushDist_pushDist]
+    rfl
+  rw [clear_given_iff,← le_div_iff₀' bath.kT_pos,zero_div,sub_nonpos,← proj]
+  change shannonEntropy law ≤ shannonEntropy (pushDist Prod.snd law) ↔ _
+  rw [(shannonEntropy_push_le Prod.snd law).ge_iff_eq,shannonEntropy_push_eq_iff_injOn]
+  constructor
+  · intro inj x y hx hy eq
+    have pos (z) (hz : 0 < p.prob z) : 0 < law.prob (pair z) :=
+      hz.trans_le (le_pushDist_prob pair p z)
+    exact congrArg Prod.fst (inj (pos x hx) (pos y hy) eq)
+  · have witness (z) (hz : 0 < law.prob z) : ∃ x, 0 < p.prob x ∧ pair x = z := by
+      unfold law at hz
+      rw [pushDist_prob] at hz
+      obtain ⟨x,hx,ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hz.ne'
+      exact ⟨x,lt_of_le_of_ne (p.nonneg x) (Ne.symm ne),(Finset.mem_filter.mp hx).2⟩
+    intro dep u hu v hv eq
+    obtain ⟨x,hx,rfl⟩ := witness u hu
+    obtain ⟨y,hy,rfl⟩ := witness v hv
+    exact Prod.ext (dep x y hx hy eq) eq
+
+/-- The later reading is the only control supplied by the source.
+Copy it into the second register, clear the first, then undo the copy. -/
+def replayGate (blank : Tape n) (U : Equiv.Perm (Tape n × Tape n)) (y : Tape n) :
+    Equiv.Perm (Tape n × Tape n) :=
+  let copy := Equiv.prodCongr (Equiv.refl (Tape n)) (Equiv.swap blank y)
+  (copy.trans U).trans copy.symm
+
+omit [NeZero n] in
+theorem replay_gate_iff (blank : Tape n) :
+    (∃ U : Equiv.Perm (Tape n × Tape n), ∀ x, 0 < p.prob x →
+      replayGate blank U (later x) (first x,blank) = (blank,blank)) ↔
+      Predicts p first later := by
+  classical
+  constructor
+  · rintro ⟨U,ok⟩ x y hx hy eq
+    have h := ok x hx
+    rw [eq] at h
+    exact congrArg Prod.fst ((replayGate blank U (later y)).injective
+      (h.trans (ok y hy).symm))
+  · intro dep
+    let pick := fun z => if h : ∃ x, 0 < p.prob x ∧ later x = z then h.choose else blank
+    refine ⟨controlledClear (first ∘ pick) blank,?_⟩
+    intro x hx
+    have h : ∃ y, 0 < p.prob y ∧ later y = later x := ⟨x,hx,rfl⟩
+    have eq : first (pick (later x)) = first x := by
+      simp only [pick,dite_eq_left h]
+      exact dep _ _ h.choose_spec.1 hx h.choose_spec.2
+    simp [replayGate,controlledClear,eq]
+
+/-- The source is unchanged on every input, including inconsistent
+registers. Only its later reading selects the controlled permutation. -/
+def closedReplay (blank : Tape n) (U : Equiv.Perm (Tape n × Tape n)) :
+    Equiv.Perm (Tape n × (Tape n × Tape n)) where
+  toFun z := (z.1,replayGate blank U (later z.1) z.2)
+  invFun z := (z.1,(replayGate blank U (later z.1)).symm z.2)
+  left_inv z := by simp
+  right_inv z := by simp
+
+omit [NeZero n] in
+theorem replay_zero (bath : ThermalBath) (blank : Tape n) :
+    ClearGiven bath p first later blank 0 ↔
+      ∃ U : Equiv.Perm (Tape n × Tape n), ∀ x, 0 < p.prob x →
+        closedReplay later blank U (x,first x,blank) = (x,blank,blank) := by
+  rw [predict_iff,← replay_gate_iff p first later blank]
+  simp only [closedReplay,Equiv.coe_fn_mk,Prod.mk.injEq,true_and]
+
+theorem replay_scan (bath : ThermalBath) (b c : Fin n) (d e : ℕ)
+    (he : 0 ≤ ε) (small : ε < 1) (blank : Tape n) :
+    ClearGiven bath p (scalarLabel (scanAxes b d) ε) (scalarLabel (scanAxes c e) ε) blank 0 ↔
+      ∀ x y, 0 < p.prob x → 0 < p.prob y →
+        (∀ i ∈ exposed (scanAxes c e), x i = y i) →
+        ∀ i ∈ exposed (scanAxes b d), x i = y i := by
+  simp only [predict_iff,Predicts,scan_label_eq he small]
+
+/-- A common random sign repeated around the ring can be recovered
+at any port from one sample, however long the initial scan. -/
+theorem repeated_sign (bath : ThermalBath) (b c : Fin n) (d : ℕ)
+    (he : 0 ≤ ε) (small : ε < 1) (blank : Tape n) (q : ProbDist Bool) :
+    ClearGiven bath (pushDist (fun bit _ => bit) q) (scalarLabel (scanAxes b d) ε)
+      (scalarLabel (scanAxes c 1) ε) blank 0 := by
+  rw [replay_scan _ bath b c d 1 he small]
+  have constant (x : Tape n) (hx : 0 < (pushDist (fun bit _ => bit) q).prob x) :
+      ∀ i, x i = x c := by
+    rw [pushDist_prob] at hx
+    obtain ⟨bit,h,_⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx.ne'
+    have eq : (fun _ : Fin n => bit) = x := (Finset.mem_filter.mp h).2
+    rw [← eq]
+    exact fun _ => rfl
+  intro x y hx hy eq i _
+  have mem : c ∈ exposed (scanAxes c 1) :=
+    (mem_exposed _ _).mpr ⟨0,by simp [scanAxes,staggered]⟩
+  exact (constant x hx i).trans ((eq c mem).trans (constant y hy i).symm)
+
+/-- With every tape possible, even very small probabilities of
+disagreement restore the full coordinate coverage requirement. -/
+theorem full_support_scan (bath : ThermalBath) (b c : Fin n) (d e : ℕ)
+    (he : 0 ≤ ε) (small : ε < 1) (blank : Tape n) (full : ∀ x, 0 < p.prob x) :
+    ClearGiven bath p (scalarLabel (scanAxes b d) ε) (scalarLabel (scanAxes c e) ε) blank 0 ↔
+      exposed (scanAxes b d) ⊆ exposed (scanAxes c e) := by
+  rw [← revisit_free bath b c d e he small blank,predict_iff,predict_iff]
+  have pos (x : Tape n) : 0 < ProbDist.uniform.prob x := by
+    simp only [ProbDist.uniform]
+    positivity
+  simp only [Predicts,full,pos,true_implies]
+
+#print axioms predict_iff
+#print axioms replay_gate_iff
+#print axioms replay_zero
+#print axioms replay_scan
+#print axioms repeated_sign
+#print axioms full_support_scan
+
+end Replay
 
 end Revisit
 
