@@ -829,6 +829,142 @@ theorem stationary_full [Fintype M] (e : R × L → ℝ) (u : M → ℝ) :
 #print axioms stationary_reuse
 #print axioms stationary_full
 
+/-- One reservoir and one gate for arbitrarily long runs. The label
+stream is supplied, as in Stationary. -/
+def Perpetual :=
+  ∃ V : Equiv.Perm ((R × L) × M), (∀ x, E (V x) = E x) ∧
+    ∀ n z, 0 < (H.joint (p+n)).prob z →
+      ∀ xs, Path H p n xs z.1 → ∀ b ∈ S,
+        (V (z,carry V xs b)).1 = (H.absorb (p+n) z,H.slot)
+
+/-- Even if different gates are proposed for different finite depths,
+one of the finitely many permutations must work at all depths. -/
+theorem perpetual_iff [Fintype M] :
+    Perpetual H p S E ↔ ∀ n, Stationary H p S E n := by
+  classical
+  constructor
+  · rintro ⟨V,cons,ok⟩ n
+    exact ⟨V,cons,fun j _ => ok j⟩
+  · intro works
+    by_contra fail
+    let G := {V : Equiv.Perm ((R × L) × M) // ∀ x, E (V x) = E x}
+    have bad (V : G) : ∃ n, ¬ ∀ z, 0 < (H.joint (p+n)).prob z →
+        ∀ xs, Path H p n xs z.1 → ∀ b ∈ S,
+          (V.val (z,carry V.val xs b)).1 = (H.absorb (p+n) z,H.slot) := by
+      by_contra h
+      exact fail ⟨V.val,V.property,fun n => Classical.byContradiction (fun no => h ⟨n,no⟩)⟩
+    choose failure miss using bad
+    obtain ⟨V,cons,ok⟩ := works (Finset.univ.sup failure + 1)
+    let W : G := ⟨V,cons⟩
+    exact miss W (ok _ (Nat.lt_succ_of_le (Finset.le_sup (f := failure) (Finset.mem_univ W))))
+
+variable (e : R × L → ℝ) (u : M → ℝ)
+
+/-- Signed energy transferred to the reservoir during registrations.
+Supplying each next label is outside this accounting boundary. -/
+def deposit : List (R × L) → ℝ
+  | [] => 0
+  | z :: xs => deposit xs + (e z - e (H.absorb (p+xs.length) z,H.slot))
+
+theorem path_length {n xs r} (hx : Path H p n xs r) : xs.length = n := by
+  induction hx with
+  | start => rfl
+  | step _ _ _ ih => simp [ih]
+
+theorem deposit_law (V : Equiv.Perm ((R × L) × M))
+    (cons : ∀ x, e (V x).1 + u (V x).2 = e x.1 + u x.2)
+    (ok : ∀ n < d, ∀ z, 0 < (H.joint (p+n)).prob z →
+      ∀ xs, Path H p n xs z.1 → ∀ b ∈ S,
+        (V (z,carry V xs b)).1 = (H.absorb (p+n) z,H.slot))
+    {n xs r} (hn : n ≤ d) (hx : Path H p n xs r) {b} (hb : b ∈ S) :
+    u (carry V xs b) = u b + deposit H p e xs := by
+  induction hx with
+  | start => simp [carry,deposit]
+  | @step n xs z past pos ih =>
+    have law := cons (z,carry V xs b)
+    rw [ok n hn z pos xs past b hb] at law
+    rw [deposit,path_length H p past]
+    change u (V (z,carry V xs b)).2 = _
+    change _ + _ = e z + u (carry V xs b) at law
+    linarith [ih (Nat.le_of_succ_le hn)]
+
+#print axioms perpetual_iff
+#print axioms path_length
+#print axioms deposit_law
+
+/-- Count strictly positive transfers, allowing any number of steps
+that exchange no energy. -/
+def rises : List (R × L) → ℕ
+  | [] => 0
+  | z :: xs => rises xs + if e (H.absorb (p+xs.length) z,H.slot) < e z then 1 else 0
+
+/-- With no withdrawal along the run, every positive transfer uses a
+new level, even when there is no prescribed minimum transfer size. -/
+theorem level_limit [Fintype M]
+    (works : Stationary H p S (fun x => e x.1 + u x.2) d)
+    (ready : S.Nonempty)
+    (up : ∀ j < d, ∀ z, 0 < (H.joint (p+j)).prob z →
+      e (H.absorb (p+j) z,H.slot) ≤ e z)
+    {n xs r} (hn : n ≤ d) (hx : Path H p n xs r) :
+    rises H p e xs < (Finset.univ.image u).card := by
+  obtain ⟨V,cons,ok⟩ := works
+  obtain ⟨b,hb⟩ := ready
+  let levels := Finset.univ.image u
+  let below := fun a : M => levels.filter (fun t => t ≤ u a)
+  have bound : rises H p e xs < (below (carry V xs b)).card := by
+    induction hx with
+    | start =>
+      exact Finset.card_pos.mpr ⟨u b,Finset.mem_filter.mpr
+        ⟨Finset.mem_image.mpr ⟨b,Finset.mem_univ _,rfl⟩,le_rfl⟩⟩
+    | @step n xs z past pos ih =>
+      let a := carry V xs b
+      let c := carry V (z :: xs) b
+      have diff : u c = u a + (e z - e (H.absorb (p+n) z,H.slot)) := by
+        have h := cons (z,a)
+        change e (V (z,carry V xs b)).1 + u c = e z + u a at h
+        rw [ok n hn z pos xs past b hb] at h
+        linarith
+      have le : u a ≤ u c := by linarith [up n hn z pos]
+      have sub : below a ⊆ below c := fun t ht =>
+        Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp ht).1,
+          (Finset.mem_filter.mp ht).2.trans le⟩
+      have prev : rises H p e xs < (below a).card := ih (Nat.le_of_succ_le hn)
+      rw [rises,path_length H p past]
+      split
+      · next h =>
+          have lt : u a < u c := by linarith
+          have strict : below a ⊂ below c := by
+            refine ⟨sub,fun back => lt.not_ge ?_⟩
+            exact (Finset.mem_filter.mp (back (show u c ∈ below c from Finset.mem_filter.mpr
+              ⟨Finset.mem_image.mpr ⟨c,Finset.mem_univ _,rfl⟩,le_rfl⟩))).2
+          exact lt_of_le_of_lt prev (Finset.card_lt_card strict)
+      · exact lt_of_lt_of_le prev (Finset.card_le_card sub)
+  exact lt_of_lt_of_le bound (Finset.card_le_card (Finset.filter_subset _ _))
+
+#print axioms level_limit
+
+/-- Even with withdrawals, all cumulative transfers across all depths
+must translate every allowed seed energy into the fixed spectrum. -/
+theorem perpetual_spectrum
+    (works : Perpetual H p S (fun x => e x.1 + u x.2)) {b} (hb : b ∈ S) :
+    {q | ∃ n xs r, Path H p n xs r ∧ deposit H p e xs = q} ⊆
+      Set.range (fun a => u a - u b) := by
+  obtain ⟨V,cons,ok⟩ := works
+  rintro _ ⟨n,xs,r,hx,rfl⟩
+  refine ⟨carry V xs b,?_⟩
+  have law := deposit_law H p S n e u V cons (fun j _ => ok j) le_rfl hx hb
+  exact sub_eq_iff_eq_add'.mpr law
+
+theorem finite_failure [Fintype M] {b} (hb : b ∈ S)
+    (many : Set.Infinite {q | ∃ n xs r, Path H p n xs r ∧ deposit H p e xs = q}) :
+    ∃ d, ¬ Stationary H p S (fun x => e x.1 + u x.2) d := by
+  by_contra! all
+  exact many ((Set.finite_range _).subset
+    (perpetual_spectrum H p S e u ((perpetual_iff _ _ _ _).mpr all) hb))
+
+#print axioms perpetual_spectrum
+#print axioms finite_failure
+
 end Reuse
 
 end
