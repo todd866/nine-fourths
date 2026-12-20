@@ -1075,6 +1075,15 @@ theorem read_bath (x : Fin (2 ^ m)) (b : Recycling.Bath m L) (room : b.1.val < L
   rw [Equiv.symm_apply_apply]
   exact (recover e x).2
 
+theorem threshold_price (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ) :
+    price center * leastChannels 3 mK =
+      (atMinimum ω U).horMeasurer.deltaQ (atMinimum ω U).horNull := by
+  have cost : price ((measurements minimumScale).measurer 0) = price center := by
+    rw [price,price,bath_kT,bath_kT,measurer_temperature,measurer_temperature]
+    exact Eq.trans (b := (1:ℝ) * 1 / (2 * Real.pi * 1) * Real.log 2) rfl rfl
+  rw [← cost,← cycle_price]
+  exact exact_cost
+
 /-- Conditional on available capacity, the whole route returns to
 blank and transfers the measured flux using one charged work bit. -/
 theorem threshold_unload (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ)
@@ -1089,12 +1098,75 @@ theorem threshold_unload (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Ma
   rw [complete_route]
   obtain ⟨v,c,h⟩ := unload bits x b room
   refine ⟨v,c,read_bath bits x b room,h.trans (congrArg (Recycling.level b + ·) ?_)⟩
-  have cost : price ((measurements minimumScale).measurer 0) = price center := by
-    rw [price,price,bath_kT,bath_kT,measurer_temperature,measurer_temperature]
-    exact Eq.trans (b := (1:ℝ) * 1 / (2 * Real.pi * 1) * Real.log 2) rfl rfl
-  rw [← cost,← cycle_price]
-  exact exact_cost
+  exact threshold_price ω U
 
+/-- Expected increase of bath energy for one attempt, including stalls. -/
+def meanDeposit (F : Equiv.Perm (Coupled m L)) (s : State m) : ℝ :=
+  ∑ b : Recycling.Bath m L, (gibbs center.bath Recycling.level).prob b *
+    (Recycling.level (F (attach s b)).2.2.2 - Recycling.level b)
+
+/-- A full bath cannot gain energy. Elsewhere the charged bit supplies
+at most one word's price. The same gate attains both bounds pointwise. -/
+theorem optimal_deposit (F : Equiv.Perm (Coupled m L))
+    (conserves : ∀ s, Recycling.energy (fun _ => price center * m) (F s).2 =
+      Recycling.energy (fun _ => price center * m) s.2)
+    (x : Fin (2 ^ m)) :
+    meanDeposit F (routed e x m) ≤ meanDeposit (L:=L) gate (routed e x m) := by
+  apply Finset.sum_le_sum
+  intro b _
+  apply mul_le_mul_of_nonneg_left _ (ProbDist.nonneg _ _)
+  apply sub_le_sub_right
+  let z := F (attach (routed e x m) b)
+  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ b.1.isLt) with h | h
+  · rw [(unload e x b h).2.2]
+    have law := conserves (attach (routed e x m) b)
+    change Recycling.energy _ z.2 = _ at law
+    simp only [Recycling.energy,Fin.sum_univ_one,attach,Recycling.start,↓reduceIte] at law
+    change Recycling.level z.2.2.2 ≤ _
+    have nn : 0 ≤ if z.2.2.1 0 then price center * m else 0 :=
+      ite_nonneg (mul_nonneg (price_pos center).le (Nat.cast_nonneg _)) le_rfl
+    linarith only [law,nn]
+  · rw [full _ b h]
+    change Recycling.level z.2.2.2 ≤ Recycling.level b
+    unfold Recycling.level
+    rw [h]
+    exact mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (Nat.le_of_lt_succ z.2.2.2.1.isLt))
+      (mul_nonneg (price_pos center).le (Nat.cast_nonneg _))
+
+theorem mean_gate (x : Fin (2 ^ m)) (L : ℕ) :
+    meanDeposit (L:=L) gate (routed e x m) =
+      (1 - 1 / (L+1 : ℕ)) * (price center * m) := by
+  let q := gibbs center.bath (Recycling.level (w:=m) (L:=L))
+  rw [← failed_charge e x L,← q.sum_eq_one,← Finset.sum_sub_distrib,Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro b _
+  rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ b.1.isLt) with h | h
+  · obtain ⟨_,c,d⟩ := unload e x b h
+    rw [c,d,ite_eq_left rfl,sub_zero,add_sub_cancel_left]
+  · have ne : (fun _ : Fin 1 => true) ≠ (fun _ => false) :=
+      fun h => by simpa using congrFun h 0
+    rw [full _ b h]
+    simp [attach,Recycling.start,ne,q]
+
+
+/-- Even the optimal mean deposit falls strictly short of the horizon
+flux for every finite Gibbs bath in this family. -/
+theorem finite_shortfall (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ)
+    (bits : Fin (2 ^ leastChannels 3 mK) ≃ (Fin (leastChannels 3 mK) → Bool))
+    (x : Fin (2 ^ leastChannels 3 mK)) (L : ℕ) :
+    let Q := (atMinimum ω U).horMeasurer.deltaQ (atMinimum ω U).horNull
+    Q - meanDeposit (L:=L) gate (routed bits x (leastChannels 3 mK)) =
+      Q / (L+1 : ℕ) ∧ 0 < Q / (L+1 : ℕ) := by
+  dsimp only
+  rw [mean_gate,← threshold_price ω U]
+  constructor
+  · ring
+  · exact div_pos (mul_pos (price_pos center) (Nat.cast_pos.mpr (NeZero.pos _)))
+      (Nat.cast_pos.mpr (Nat.succ_pos _))
+
+#print axioms optimal_deposit
+#print axioms mean_gate
+#print axioms finite_shortfall
 #print axioms gate_energy
 #print axioms unload
 #print axioms full
