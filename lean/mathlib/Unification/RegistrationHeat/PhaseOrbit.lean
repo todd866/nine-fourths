@@ -18728,6 +18728,150 @@ theorem tagged (hn : 0 < n) {d : ℕ} (hd : 0 < d) {g : ℕ} (hg : 0 < g) (off :
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference
+
+open scoped InnerProductSpace
+
+variable (n : ℕ) {p : ℕ} [NeZero p]
+
+/-- A second launch under the same evolution, synchronized at preparation.
+Its detector bins orthogonal controller labels into finitely many classes. -/
+def bin (p : ℕ) [NeZero p] (u : Control) : Fin p :=
+  ⟨Function.invFun (label n) u % p,Nat.mod_lt _ (NeZero.pos p)⟩
+
+def reading (p : ℕ) [NeZero p] (j : ℕ) : Fin p := bin n p (label n j)
+
+theorem residue (hn : 0 < n) (j : ℕ) : (reading n p j).val = j % p := by
+  have inj : Function.Injective (label n) := (departing n hn).injective
+  simp only [reading,bin,Function.leftInverse_invFun inj j]
+
+theorem synchronized (hn : 0 < n) (j : ℕ) (u : Control) (h : atStep n j u ≠ 0) :
+    (bin n p u).val = j % p := by
+  have e : u = label n j := by
+    by_contra ne
+    exact h (support n j u ne)
+  subst u
+  exact residue n hn j
+
+theorem occupied (j : ℕ) : ‖atStep n j (label n j)‖ = 1 := by
+  rw [atStep,label,path,LinearIsometryEquiv.norm_map,launch,lp.single_apply_self,start_norm]
+
+def Accurate (d g p : ℕ) [NeZero p] :=
+  ∃ R : Fin p → Test, ∀ j,
+    (R (reading n p j)).A (incoming n d j) = incoming n d j ∧
+    (R (reading n p j)).A (incoming n d (g+j)) = -incoming n d (g+j)
+
+def Allowed (d g p : ℕ) :=
+  g % p ≠ 0 ∧ (g+d) % p ≠ 0 ∧ g % p ≠ d % p
+
+theorem phase_test (hn : 0 < n) (d g : ℕ) :
+    Accurate n d g p ↔ ∀ i j : ℕ, i%p = j%p →
+      ⟪incoming n d i,incoming n d (g+j)⟫_ℂ = 0 := by
+  constructor
+  · rintro ⟨R,h⟩ i j he
+    have e : reading n p i = reading n p j := Fin.ext (by rw [residue n hn,residue n hn,he])
+    have sym := (R (reading n p j)).symmetric (incoming n d i) (incoming n d (g+j))
+    have hi := (h i).1
+    rw [e] at hi
+    rw [hi,(h j).2,inner_neg_right] at sym
+    linear_combination sym / 2
+  · intro h
+    have each (t : Fin p) : ∃ R : Test, ∀ j, reading n p j = t →
+        R.A (incoming n d j) = incoming n d j ∧
+        R.A (incoming n d (g+j)) = -incoming n d (g+j) := by
+      apply (separate (incoming n d) g (fun j => reading n p j = t)).mpr
+      intro i hi j hj
+      exact h i j (by rw [← residue n hn,← residue n hn j,hi,hj])
+    choose R hr using each
+    exact ⟨R,fun j => hr _ j rfl⟩
+
+theorem periods (hn : 0 < n) {d : ℕ} (hd : 0 < d) (g : ℕ) :
+    Accurate n d g p ↔ Allowed d g p := by
+  rw [phase_test n hn]
+  have zero (i j : ℕ) : ⟪incoming n d i,incoming n d (g+j)⟫_ℂ = 0 ↔
+      g+j ≠ i ∧ g+j ≠ d+i ∧ g+d+j ≠ i := by
+    rw [lag n hn hd]
+    split_ifs <;> first | omega | (norm_num; omega)
+  simp only [zero]
+  constructor
+  · intro h
+    refine ⟨fun e => (h g 0 (by simpa using e)).1 rfl,
+      fun e => (h (g+d) 0 (by simpa using e)).2.2 rfl,
+      fun e => (h g d e).2.1 (Nat.add_comm g d)⟩
+  · rintro ⟨a,b,c⟩ i j he
+    have sep (s t : ℕ) (h : s+j = t+i) : s%p = t%p :=
+      Nat.ModEq.add_right_cancel (show Nat.ModEq p j i from he.symm)
+        (show Nat.ModEq p (s+j) (t+i) by rw [h])
+    exact ⟨fun e => a (by simpa using sep g 0 (by omega)),
+      fun e => c (sep g d e),fun e => b (by simpa using sep (g+d) 0 (by omega))⟩
+
+/-- Only the sampled phase is erased. Uniform sampling is over one period. -/
+def sampled (p : ℕ) [NeZero p] : ProbDist (Fin p) :=
+  pushDist (fun j : Fin p => reading n p j.val) ProbDist.uniform
+
+theorem flat (hn : 0 < n) : sampled n p = ProbDist.uniform := by
+  have e : (fun j : Fin p => reading n p j.val) = id := by
+    funext j
+    apply Fin.ext
+    rw [residue n hn,Nat.mod_eq_of_lt j.isLt]
+    rfl
+  rw [sampled,e]
+  exact pushDist_id' _
+
+theorem minimum (hn : 0 < n) (B : ThermalBath)
+    (proc : ThermodynamicProcess (Ω := Fin p) B) (o : Fin p)
+    (initial : proc.initial = sampled n p) (final : proc.final = ProbDist.pointMass o) :
+    B.kT * Real.log p ≤ proc.heat := by
+  have h := erasure_to_pointMass_heat_ge proc o final
+  rw [initial,flat n hn,shannonEntropy_uniform,Fintype.card_fin] at h
+  exact h
+
+theorem tight (hn : 0 < n) (B : ThermalBath) (o : Fin p) :
+    (tightProcess B (sampled n p) (ProbDist.pointMass o)).heat =
+      B.kT * Real.log p := by
+  simp [tightProcess,flat n hn,shannonEntropy_pointMass,shannonEntropy_uniform]
+
+/-- Optimize over periodic residues. The infimum is attained within
+the thermodynamic process model, for a uniformly sampled reading. -/
+theorem optimal (hn : 0 < n) {d g : ℕ} (hd : 0 < d) (hg : 0 < g) (off : g ≠ d)
+    (B : ThermalBath) :
+    ∃ (m : ℕ) (inst : NeZero m), letI := inst; Accurate n d g m ∧
+      (tightProcess B (sampled n m) (ProbDist.pointMass 0)).heat = B.kT * Real.log m ∧
+      ∀ (q : ℕ) [NeZero q], Accurate n d g q →
+        ∀ (proc : ThermodynamicProcess (Ω := Fin q) B) (o : Fin q),
+          proc.initial = sampled n q → proc.final = ProbDist.pointMass o →
+          m ≤ q ∧ B.kT * Real.log m ≤ proc.heat := by
+  classical
+  have ex : ∃ q, 0 < q ∧ Allowed d g q := by
+    refine ⟨g+d+1,by omega,?_⟩
+    unfold Allowed
+    rw [Nat.mod_eq_of_lt (show g < g+d+1 by omega),
+      Nat.mod_eq_of_lt (show g+d < g+d+1 by omega),
+      Nat.mod_eq_of_lt (show d < g+d+1 by omega)]
+    exact ⟨hg.ne',by omega,off⟩
+  let m := Nat.find ex
+  have hm : 0 < m ∧ Allowed d g m := Nat.find_spec ex
+  let _ : NeZero m := ⟨hm.1.ne'⟩
+  refine ⟨m,inferInstance,(periods n hn hd g).mpr hm.2,tight n hn B 0,?_⟩
+  intro q inst hq proc o initial final
+  have le : m ≤ q := Nat.find_min' ex ⟨NeZero.pos q,(periods n hn hd g).mp hq⟩
+  have cost := minimum n hn B proc o initial final
+  refine ⟨le,le_trans ?_ cost⟩
+  exact mul_le_mul_of_nonneg_left (Real.log_le_log (by exact_mod_cast hm.1)
+    (by exact_mod_cast le)) B.kT_pos.le
+
+#print axioms optimal
+#print axioms residue
+#print axioms synchronized
+#print axioms occupied
+#print axioms phase_test
+#print axioms periods
+#print axioms flat
+#print axioms minimum
+#print axioms tight
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference
+
 end PhaseFlow
 
 end Exchange
