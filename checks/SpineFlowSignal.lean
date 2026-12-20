@@ -34,6 +34,9 @@ word in a slope before observation begins.
 first certified pair freezes the memory at the word. The internal state
 count is 3 · 2^m + 10 for m bits. This is a sufficient size. The source
 dilation is reversible and the receiver update merges distinct states.
+`durable_merge` extends the necessity of a merge to every finite stationary
+receiver meeting the same permanent memory display guarantee. This argument
+uses constant admissible observations near the tips of the constructed rays.
 -/
 
 namespace SpineFlowSignal
@@ -636,9 +639,13 @@ theorem delay (n : ℕ) :
   rw [← mul_div_assoc, mul_one, le_div_iff₀ (by positivity), one_mul] at h
   exact (not_lt_of_ge h) (pow_lt_pow_right₀ (by norm_num) (by omega))
 
+/-- At each slope the supplied velocity stays fixed past unit radius. -/
+def FlatTips {I V : Type} (b : I → ℝ) (v : ℝ × ℝ → V) :=
+  ∀ w r, 1 ≤ r → v (ray (b w) r) = v (ray (b w) 1)
+
 theorem adaptive_supply (P : SpinePremises) :
     ∃ (a ε : ℝ) (b : Word P → ℝ) (v : ℝ × ℝ → resolvedVelocities (cutoff P))
-      (readout : ℝ → Word P), 0 < ε ∧ Continuous v ∧ IsConnected (fan b) ∧
+      (readout : ℝ → Word P), 0 < ε ∧ Continuous v ∧ IsConnected (fan b) ∧ FlatTips b v ∧
       ∀ w r, 0 < r →
         (∀ t : ℕ, v (dilation^[t] (ray (b w) r)) ∈ (recorded P).2.1 ∧
           ‖(recorded P).1.eval (v (dilation^[t] (ray (b w) r)))‖ ∈
@@ -667,7 +674,10 @@ theorem adaptive_supply (P : SpinePremises) :
       (fun p => ne_of_gt (lt_of_lt_of_le zero_lt_one (le_max_left _ _)))
     exact cont.comp (continuous_const.add cl)
   obtain ⟨readout, ok⟩ := grid (N := 2 ^ P.flowChannels) (a + 8 * ε) he
-  refine ⟨a, ε, b, v, readout, he, cv, fan_connected b, ?_⟩
+  refine ⟨a, ε, b, v, readout, he, cv, fan_connected b, ?_, ?_⟩
+  · intro w r h
+    unfold v
+    rw [level_ray, level_ray, min_eq_right h, min_self]
   intro w r hr
   have valid (t : ℕ) : a + min (2 ^ t * r) 1 * b w ∈ Set.Icc a (a + L) := by
     have bp := (by positivity : 0 < 8 * ε).le.trans (lower w)
@@ -819,7 +829,7 @@ theorem depth_separation (P : SpinePremises) :
           ∀ᵐ i ∂source P, ∀ y, (∀ t, dist (y t)
             (history P n dilation v (initialRay (P := P) b i) t) < δ) →
             (repack P).marginalStep (decode y, (0 : Word P)) = (i.1,i.1) := by
-  obtain ⟨a,ε,b,v,readout,he,cv,_,ok⟩ := adaptive_supply P
+  obtain ⟨a,ε,b,v,readout,he,cv,_,_,ok⟩ := adaptive_supply P
   refine ⟨a,ε,b,v,readout,he,cv,?_,fun n _ hd => fixed_fails P b cv n hd⟩
   filter_upwards [radius_ae P] with i hi
   intro y noise
@@ -1091,15 +1101,15 @@ allowed perturbations, with no counter or time field in memory. -/
 theorem finite_latch (P : SpinePremises) :
     ∃ (a ε : ℝ) (b : Word P → ℝ) (v : ℝ × ℝ → resolvedVelocities (cutoff P))
       (decode : ℝ → Word P), 0 < ε ∧ Continuous v ∧
-      FullOn (source P) (initialRay (P := P) b) (fan b) ∧ IsConnected (fan b) ∧
+      FullOn (source P) (initialRay (P := P) b) (fan b) ∧ IsConnected (fan b) ∧ FlatTips b v ∧
       ∀ w r, 0 < r → ∀ y : ℕ → resolvedVelocities (cutoff P),
         (∀ t, dist (y t) ((recorded P).1.eval (v (dilation^[t] (ray (b w) r)))) < ε/2) →
         let stream := fun t => symbol (levels P) a ε ‖y t‖
         ∃ t, Deadline r t ∧
           (∀ n ≤ t, runLatch a ε decode stream (n+1) = .inl (some (stream n))) ∧
           ∀ k, runLatch a ε decode stream (t+2+k) = .inr w := by
-  obtain ⟨a,ε,b,v,decode,he,cv,conn,works⟩ := adaptive_supply P
-  refine ⟨a,ε,b,v,decode,he,cv,fan_full P b,conn,?_⟩
+  obtain ⟨a,ε,b,v,decode,he,cv,conn,flat,works⟩ := adaptive_supply P
+  refine ⟨a,ε,b,v,decode,he,cv,fan_full P b,conn,flat,?_⟩
   intro w r hr y noise stream
   obtain ⟨bounds,certify⟩ := works w r hr
   have rounded (t : ℕ) :
@@ -1118,6 +1128,152 @@ theorem finite_latch (P : SpinePremises) :
 #print axioms latch_write_merge
 #print axioms latch_size
 #print axioms finite_latch
+/-! ## Necessity of a merge for permanent display
+
+A finite receiver uses a fixed update rule and a display of memory alone.
+Repeatedly feeding the tip reading of one ray is admissible on a set of
+positive probability, at every strictly positive tolerance. Even injectivity
+restricted to states reached from the seed on this constant stream forces
+the initial display to recur arbitrarily late.
+-/
+
+theorem returns_late {M : Type} [Finite M] (f : M → M) (seed : M)
+    (inj : Set.InjOn f (Set.range fun n : ℕ => f^[n] seed)) (N : ℕ) :
+    ∃ n ≥ N, f^[n] seed = seed := by
+  have cancel (k d : ℕ) (h : f^[k+d] seed = f^[k] seed) : f^[d] seed = seed := by
+    induction k with
+    | zero => simpa using h
+    | succ k ih =>
+      rw [Nat.succ_add, Function.iterate_succ_apply', Function.iterate_succ_apply'] at h
+      exact ih (inj ⟨k+d,rfl⟩ ⟨k,rfl⟩ h)
+  obtain ⟨i,j,ne,eq⟩ := Finite.exists_ne_map_eq_of_infinite
+    (fun n : ℕ => f^[n * (N+1)] seed)
+  have later (a b : ℕ) (lt : a < b)
+      (same : f^[a*(N+1)] seed = f^[b*(N+1)] seed) :
+      ∃ n ≥ N, f^[n] seed = seed := by
+    have le := Nat.mul_le_mul_right (N+1) lt
+    rw [Nat.succ_mul] at le
+    refine ⟨b*(N+1) - a*(N+1), by omega, cancel (a*(N+1)) _ ?_⟩
+    rw [Nat.add_sub_of_le (by omega)]
+    exact same.symm
+  exact (lt_or_gt_of_ne ne).elim (fun h => later i j h eq) (fun h => later j i h eq.symm)
+
+def states {M A : Type} (step : A → M → M) (seed : M) (input : ℕ → A) : ℕ → M
+  | 0 => seed
+  | n+1 => step (input n) (states step seed input n)
+
+theorem constant_states {M A : Type} (step : A → M → M) (seed : M) (x : A) (n : ℕ) :
+    states step seed (fun _ => x) n = (step x)^[n] seed := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [states, ih, Function.iterate_succ_apply']
+
+theorem near_tip (P : SpinePremises) {b : Word P → ℝ}
+    {v : ℝ × ℝ → resolvedVelocities (cutoff P)} (cv : Continuous v) (flat : FlatTips b v)
+    {δ : ℝ} (hd : 0 < δ) (w : Word P) :
+    0 < source P {i | i.1 = w ∧ ∀ t : ℕ,
+      dist ((recorded P).1.eval (v (ray (b w) 1)))
+        ((recorded P).1.eval (v (dilation^[t] (initialRay (P := P) b i)))) < δ} := by
+  have cont := (recorder_continuous (recorded P).1).comp
+    (cv.comp (show Continuous (ray (b w)) by unfold ray; fun_prop))
+  obtain ⟨e,he,near⟩ := Metric.continuousAt_iff.mp (cont.continuousAt (x := 1)) δ hd
+  let l := max (1/2 : ℝ) (1-e)
+  have lt : l < 1 := max_lt (by norm_num) (by linarith)
+  have sub : Set.Ioc l 1 ⊆ Set.Ioc (0 : ℝ) 1 :=
+    Set.Ioc_subset_Ioc (le_trans (by norm_num) (le_max_left _ _)) le_rfl
+  refine lt_of_lt_of_le ?_ (measure_mono (s := {w} ×ˢ Set.Ioc l 1) ?_)
+  · rw [rectangle, Measure.count_singleton, Measure.restrict_apply measurableSet_Ioc,
+      Set.inter_eq_self_of_subset_left sub, Real.volume_Ioc, one_mul]
+    exact ENNReal.mul_pos (ENNReal.inv_pos.mpr (ENNReal.natCast_ne_top _)).ne'
+      (ENNReal.ofReal_pos.mpr (sub_pos.mpr lt)).ne'
+  · rintro ⟨j,r⟩ ⟨hj,hr⟩
+    change j = w at hj
+    subst j
+    refine ⟨rfl, ?_⟩
+    intro t
+    simp only [initialRay, advance]
+    rcases t with _ | t
+    · rw [pow_zero, one_mul, dist_comm]
+      apply near (x := r)
+      rw [Real.dist_eq, abs_lt]
+      have h := (le_max_right _ _).trans_lt hr.1
+      constructor <;> linarith [hr.2]
+    · have h := (le_max_left _ _).trans_lt hr.1
+      have pow := one_le_pow₀ (n := t) (by norm_num : (1:ℝ) ≤ 2)
+      have sat : 1 ≤ 2 ^ (t+1) * r := by rw [pow_succ]; nlinarith
+      rw [flat w _ sat, dist_self]
+      exact hd
+
+/-- For every word other than the seed display, two distinct reachable
+states must merge under that word's tip reading. This conclusion requires
+permanent display, a shared seed and a finite time-independent receiver.
+It permits arbitrary processing of the full incoming update vector. -/
+theorem durable_merge (P : SpinePremises) {b : Word P → ℝ}
+    {v : ℝ × ℝ → resolvedVelocities (cutoff P)} (cv : Continuous v) (flat : FlatTips b v)
+    {δ : ℝ} (hd : 0 < δ) {M : Type} [Finite M]
+    (step : resolvedVelocities (cutoff P) → M → M) (seed : M) (display : M → Option (Word P))
+    (durable : ∀ᵐ i ∂source P, ∀ y : ℕ → resolvedVelocities (cutoff P),
+      (∀ t, dist (y t) ((recorded P).1.eval (v (dilation^[t] (initialRay (P := P) b i)))) < δ) →
+      ∃ N, ∀ n ≥ N, display (states step seed y n) = some i.1)
+    (w : Word P) (different : display seed ≠ some w) :
+    let f := step ((recorded P).1.eval (v (ray (b w) 1)))
+    ∃ j k : ℕ, f^[j] seed ≠ f^[k] seed ∧ f (f^[j] seed) = f (f^[k] seed) := by
+  intro f
+  let x := (recorded P).1.eval (v (ray (b w) 1))
+  have stable : ∃ N, ∀ n ≥ N, display (states step seed (fun _ => x) n) = some w := by
+    by_contra never
+    apply (near_tip P cv flat hd w).ne'
+    refine measure_mono_null ?_ (ae_iff.mp durable)
+    intro i hi good
+    have result := good (fun _ => x) hi.2
+    rw [hi.1] at result
+    exact never result
+  obtain ⟨N,hn⟩ := stable
+  by_contra! no
+  have inj : Set.InjOn f (Set.range fun n : ℕ => f^[n] seed) := by
+    rintro _ ⟨j,rfl⟩ _ ⟨k,rfl⟩ eq
+    exact by_contra fun ne => no j k ne eq
+  obtain ⟨n,late,back⟩ := returns_late f seed inj N
+  have shown := hn n late
+  rw [constant_states] at shown
+  change display (f^[n] seed) = some w at shown
+  rw [back] at shown
+  exact different shown
+
+/-- The finite latch meets the permanent-display premise of durable_merge,
+including a blank initial display. -/
+theorem durable_witness (P : SpinePremises) :
+    ∃ (δ : ℝ) (b : Word P → ℝ) (v : ℝ × ℝ → resolvedVelocities (cutoff P))
+      (step : resolvedVelocities (cutoff P) → Memory (levels P) (Word P) →
+        Memory (levels P) (Word P)) (display : Memory (levels P) (Word P) → Option (Word P)),
+      0 < δ ∧ Continuous v ∧ FlatTips b v ∧ display (.inl none) = none ∧
+      ∀ᵐ i ∂source P, ∀ y : ℕ → resolvedVelocities (cutoff P),
+        (∀ t, dist (y t) ((recorded P).1.eval (v (dilation^[t] (initialRay (P := P) b i)))) < δ) →
+        ∃ N, ∀ n ≥ N, display (states step (.inl none) y n) = some i.1 := by
+  obtain ⟨a,ε,b,v,decode,he,cv,_,_,flat,works⟩ := finite_latch P
+  let step := fun (x : resolvedVelocities (cutoff P)) s =>
+    latch a ε decode s (symbol (levels P) a ε ‖x‖)
+  let display : Memory (levels P) (Word P) → Option (Word P) := Sum.elim (fun _ => none) some
+  refine ⟨ε/2,b,v,step,display,by positivity,cv,flat,rfl,?_⟩
+  filter_upwards [radius_ae P] with i hi
+  intro y noise
+  obtain ⟨t,_,_,locked⟩ := works i.1 i.2 hi.1 y noise
+  let stream := fun n => symbol (levels P) a ε ‖y n‖
+  have eq (n) : states step (.inl none) y n = runLatch a ε decode stream n := by
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [states, runLatch, ih]
+  refine ⟨t+2, ?_⟩
+  intro n hn
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hn
+  rw [eq, locked k]
+  rfl
+
+#print axioms durable_witness
+#print axioms returns_late
+#print axioms constant_states
+#print axioms near_tip
+#print axioms durable_merge
 
 end
 end SpineFlowSignal
