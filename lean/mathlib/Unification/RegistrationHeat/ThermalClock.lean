@@ -4380,5 +4380,169 @@ theorem realization (h : Temporal D) (he : 0 < η) (hc : 0 < c) (hd : 0 < δ)
 
 end SpectrumTest
 
+namespace Capacity
+
+open Conformal.Affine Filter Topology
+
+variable (f : Profile) {a : ℝ}
+
+/-- The minimum service rate in the sense of an infimum for one write.
+The parameter t is a chart coordinate, not the clock's work. -/
+def cutoff (a : ℝ) := a - f.d1.1 0
+
+def Can (R : ℝ) (n : ℕ) : Prop :=
+  ∃ C : RegisteredClock, OnRay f C ∧ C.channel.rate = R ∧
+    ∃ t : ℝ, 0 ≤ t ∧ n ≤ C.count t
+
+/-- A finite waiting time suffices anywhere inside the open affine budget. -/
+theorem reach (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0)
+    {u : ℝ} (hu : 0 ≤ u) (room : u * cutoff f a < 1) :
+    ∃ t : ℝ, 0 ≤ t ∧ u ≤ affineClock f t := by
+  let d := 1 - u * cutoff f a
+  have hd : 0 < d := sub_pos.mpr room
+  let t := (u+1) / d
+  refine ⟨t,div_nonneg (by positivity) hd.le,?_⟩
+  by_contra! h
+  have neg : Solves f (-a) := fun s => by rw [ode,neg_sq]
+  have x := identity f ode init t
+  have y := identity f neg init t
+  have bounds := Calibration.limits f ha ode init
+  have low : 0 ≤ cutoff f a := sub_nonneg.mpr bounds.2
+  have b : d ≤ Real.exp (f.1 t - a*t) := by
+    unfold d
+    unfold cutoff at *
+    nlinarith
+  have e := mul_le_mul (Real.add_one_le_exp (2*a*t)) b hd.le (Real.exp_pos _).le
+  rw [← Real.exp_add,show 2*a*t + (f.1 t - a*t) = f.1 t - -a*t by ring] at e
+  have td : t*d = u+1 := div_mul_cancel₀ _ hd.ne'
+  have l : (2*a*t+1)*d = 1 + (a+f.d1.1 0)*u + 2*a := by
+    rw [add_mul,mul_assoc,td,one_mul]
+    unfold d cutoff
+    ring
+  rw [l] at e
+  have := mul_le_mul_of_nonneg_left h.le (show 0 ≤ a + f.d1.1 0 by linarith)
+  linarith
+
+theorem exact_count (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0)
+    (R : ℝ) (n : ℕ) : Can f R n ↔ n * cutoff f a < R := by
+  constructor
+  · rintro ⟨C,ray,rfl,t,ht,le⟩
+    rcases (Calibration.limits f ha ode init).2.eq_or_lt with e|h
+    · simpa [cutoff,e] using C.channel.rate_pos
+    exact (lt_div_iff₀ (sub_pos.mpr h)).mp
+      ((Nat.cast_le.mpr le).trans_lt (finite_writes f ode init h C ray ht))
+  · intro h
+    have low : 0 ≤ cutoff f a := sub_nonneg.mpr (Calibration.limits f ha ode init).2
+    have pos : 0 < R := lt_of_le_of_lt (by positivity) h
+    obtain ⟨t,ht,le⟩ := reach f ha ode init (u := n/R) (by positivity)
+      (by rw [div_mul_eq_mul_div,div_lt_one pos]; exact h)
+    let r : InfiniteWhole.BoundedRateChannel := ⟨R,pos⟩
+    refine ⟨_,ray_registrar f r,rfl,t,ht,Nat.le_floor ?_⟩
+    exact ((div_le_iff₀' pos).mp le).trans (le_max_right _ _)
+
+/-- The threshold is defined solely by possible registrations across
+service rates. This presumes access to a family of clocks. -/
+def Threshold (b : ℝ) : Prop := ∀ R : ℝ, Can f R 1 ↔ b < R
+
+theorem recover (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0)
+    (b : ℝ) : Threshold f b ↔ b = cutoff f a := by
+  have e (R : ℝ) : Can f R 1 ↔ cutoff f a < R := by
+    simpa using exact_count f ha ode init R 1
+  constructor
+  · intro test
+    exact le_antisymm (le_of_not_gt (fun h => lt_irrefl _ ((test b).mp ((e b).mpr h))))
+      (le_of_not_gt (fun h => lt_irrefl _ ((e _).mp ((test _).mpr h))))
+  · rintro rfl
+    exact e
+
+theorem pair (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0)
+    {b d : ℝ} (front : Threshold f b) (back : Threshold (reverse f) d) :
+    b+d = 2*a ∧ d-b = 2*f.d1.1 0 ∧ b*d = a^2 - f.d1.1 0^2 := by
+  rw [(recover f ha ode init b).mp front,
+    (recover _ ha (reversed f ode) (by simp [reverse,init]) d).mp back,
+    cutoff,cutoff,reverse_first,neg_zero]
+  constructor
+  · ring
+  constructor <;> ring
+
+open NormalModes TwoBranches
+
+variable {n : ℕ} (D : ArrayData 4 n) (y : Fin n → ℝ → ℝ)
+  {η c g : ℝ} (k : Vec 4)
+
+/-- The unordered pair determines both the oscillator contrast and the
+geometric shift in the field equation. The pressure offset remains free. -/
+theorem prediction (ev : Collective.Evolves D f g y) (h : Temporal D)
+    (he : 0 < η) (hc : 0 < c) (active : 0 < strength D) (hk : IsNull k)
+    (norm : 2 * η * c * g * D.temperature = 1) (init : f.1 0 = 0)
+    {b d : ℝ} (front : Threshold f b) (back : Threshold (reverse f) d)
+    (p : ℝ → ℝ) (z : ℝ) (pressure : ∀ t, p t = z - fluidEnthalpy f D c t / 2)
+    (t : ℝ) :
+    let r := (b+d)/2
+    r = rate D η c ∧
+    Tendsto (fun u =>
+      (experiment D f y k r t false u - experiment D f y k r t true u) /
+        Sampling.coefficient D k) (𝓝[≠] 0) (𝓝 (2*b*d / (b+d)^2)) ∧
+    ∀ x : Vec 4, einsteinL f (couplingConstant D.ħ η * z - 3*b*d) x =
+      couplingConstant D.ħ η • fluid f D c p x := by
+  intro r
+  have ha : 0 < rate D η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have m := (Collective.normalization D f g y ev h he hc active init hk).mpr norm
+  have ode := necessary D h he hc f m hk
+  obtain ⟨sum,_,prod⟩ := pair f ha ode init front back
+  have e : r = rate D η c := by unfold r; linarith
+  refine ⟨e,?_,?_⟩
+  · have freq := (ode 0).symm.trans (Collective.curvature D f g y ev 0)
+    rw [e,show 2*b*d / (b+d)^2 = loss f (rate D η c) by
+      rw [mul_assoc,prod,sum,loss]
+      ring]
+    exact loss_limit D f y k ev ha freq init (Sampling.bright D k h active hk) t
+  · intro x
+    rw [show couplingConstant D.ħ η * z - 3*b*d =
+      couplingConstant D.ħ η * z + 3 * (f.d1.1 0 ^ 2 - rate D η c ^ 2) by
+        linear_combination -3 * prod]
+    exact field_identity f D he hc ode init p z pressure x
+
+/-- Assigning each threshold to its ray recovers the full normalized drive. -/
+theorem reconstruct (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0)
+    {b d : ℝ} (front : Threshold f b) (back : Threshold (reverse f) d) (t : ℝ) :
+    let r := (b+d)/2
+    Inference.wave f t = (b * Real.exp (r*t) + d * Real.exp (-(r*t))) / (b+d) := by
+  intro r
+  obtain ⟨sum,diff,_⟩ := pair f ha ode init front back
+  have e : r = a := by unfold r; linarith
+  rw [e,eq_div_iff (by linarith),sum,mul_comm,Inference.wave,
+    show b = a - f.d1.1 0 by linarith,show d = a + f.d1.1 0 by linarith]
+  exact Calibration.envelope f ode init t
+
+/-- All one-write feasibility tests agree across orientations exactly
+when the normalized profile itself is invariant under reversal. -/
+theorem indistinguishable (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0) :
+    (∀ R, Can f R 1 ↔ Can (reverse f) R 1) ↔ f = reverse f := by
+  constructor
+  · intro tests
+    let b := cutoff f a
+    have front : Threshold f b := (recover f ha ode init b).mpr rfl
+    have back : Threshold (reverse f) b := fun R => (tests R).symm.trans (front R)
+    apply Subtype.ext
+    funext t
+    apply neg_injective
+    apply Real.exp_injective
+    change Inference.wave f t = Inference.wave f (-t)
+    rw [reconstruct f ha ode init front back t,reconstruct f ha ode init front back (-t)]
+    simp [add_comm]
+  · intro e R
+    exact iff_of_eq (congrArg (fun g => Can g R 1) e)
+
+#print axioms reach
+#print axioms exact_count
+#print axioms recover
+#print axioms pair
+#print axioms prediction
+#print axioms reconstruct
+#print axioms indistinguishable
+
+end Capacity
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
