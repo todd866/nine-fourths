@@ -6387,6 +6387,289 @@ theorem optional_divergence {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
 
 end Source
 
+
+namespace Reservoir
+
+open Control
+variable (bath : ProbDist β) (U : Op (β × β))
+
+/-- Here the register starts maximally mixed and independent of a diagonal
+bath of the same size. This is a separate preparation from experiment. -/
+def input : Op (β × β) :=
+  Matrix.diagonal fun i => (((ProbDist.uniform.prod bath).prob i : ℝ) : ℂ)
+
+def population (i : β × β) := ((U * input bath * Uᴴ) i i).re
+
+def success (a : β) := ∑ b, population bath U (a,b)
+
+theorem born (i : β × β) :
+    population bath U i =
+      (∑ j, ‖U i j‖ ^ 2 * bath.prob j.2) / (Fintype.card β : ℝ) := by
+  rw [population,Matrix.mul_apply,Complex.re_sum,Finset.sum_div]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [input,Matrix.mul_diagonal,Matrix.conjTranspose_apply,Complex.star_def,
+    mul_right_comm,Complex.mul_conj,← Complex.ofReal_mul,Complex.ofReal_re,Complex.sq_norm]
+  simp only [ProbDist.prod,ProbDist.uniform]
+  ring
+
+omit [Nonempty β] in
+theorem row (unit : U * Uᴴ = 1) (i : β × β) : ∑ j, ‖U i j‖ ^ 2 = 1 := by
+  have e := congrArg (fun A : Op (β × β) => (A i i).re) unit
+  simpa only [Matrix.mul_apply,Matrix.conjTranspose_apply,Complex.star_def,Complex.mul_conj,
+    Complex.re_sum,Complex.ofReal_re,Complex.sq_norm,Matrix.one_apply_eq,Complex.one_re] using e
+
+theorem gap (unit : U * Uᴴ = 1) (a : β) :
+    bath.prob a - success bath U a =
+      (∑ b, ∑ j, ‖U (a,b) j‖ ^ 2 * (bath.prob a - bath.prob j.2)) /
+        (Fintype.card β : ℝ) := by
+  simp only [success,born,mul_sub,Finset.sum_sub_distrib,← Finset.sum_mul,row U unit,
+    one_mul,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,← Finset.sum_div]
+  rw [sub_div,mul_div_cancel_left₀ _ (by positivity : (Fintype.card β : ℝ) ≠ 0)]
+
+theorem ceiling (unit : U * Uᴴ = 1) {a : β} (top : ∀ i, bath.prob i ≤ bath.prob a) :
+    success bath U a ≤ bath.prob a := by
+  rw [← sub_nonneg,gap bath U unit]
+  exact div_nonneg (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun j _ =>
+    mul_nonneg (sq_nonneg _) (sub_nonneg.mpr (top j.2))) (by positivity)
+
+#print axioms born
+#print axioms row
+#print axioms gap
+#print axioms ceiling
+
+
+variable (hH : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Op (β × β)) + (g : ℂ) • flipOp β)
+
+def stay (α g t : ℝ) :=
+  ‖(phaseAt (α+g) t + phaseAt (α-g) t)/2‖ ^ 2
+
+include form
+
+theorem distribution (t : ℝ) (i : β × β) :
+    population bath (unitaryExp hH t) i =
+      (stay α g t * bath.prob i.2 + (1 - stay α g t) * bath.prob i.1) /
+        (Fintype.card β : ℝ) := by
+  let V := unitaryExp hH t
+  have eq : ∑ j, ‖V i j‖ ^ 2 * (bath.prob j.2 - bath.prob i.1) =
+      stay α g t * (bath.prob i.2 - bath.prob i.1) := by
+    rw [Finset.sum_eq_single i]
+    · by_cases same : i.swap = i
+      · have d : i.2 = i.1 := congrArg Prod.fst same
+        simp [d]
+      · simp [V,split_flow hH form,flipOp,same,stay]
+    · intro j _ diff
+      by_cases e : i.swap = j
+      · subst j; simp
+      · simp [V,split_flow hH form,flipOp,e,diff.symm]
+    · simp
+  simp only [mul_sub,Finset.sum_sub_distrib,← Finset.sum_mul,row V (unitaryExp_isUnitary hH t).1,
+    one_mul] at eq
+  rw [born]
+  congr 1
+  unfold V at eq
+  linarith
+
+theorem success_eq (t : ℝ) (a : β) :
+    success bath (unitaryExp hH t) a =
+      stay α g t / (Fintype.card β : ℝ) + (1 - stay α g t) * bath.prob a := by
+  simp only [success,distribution bath hH form,← Finset.sum_div,Finset.sum_add_distrib,
+    ← Finset.mul_sum,bath.sum_eq_one,Finset.sum_const,Finset.card_univ,nsmul_eq_mul]
+  field_simp
+
+theorem optimal_iff {a : β} (above : (Fintype.card β : ℝ)⁻¹ < bath.prob a) (t : ℝ) :
+    success bath (unitaryExp hH t) a = bath.prob a ↔
+      ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi := by
+  rw [success_eq bath hH form,← opposite α]
+  have zero : stay α g t = 0 ↔ phaseAt (α-g) t = -phaseAt (α+g) t := by
+    simp [stay,div_eq_zero_iff,eq_neg_iff_add_eq_zero,add_comm]
+  rw [← zero,div_eq_mul_inv]
+  constructor
+  · intro h
+    apply (mul_eq_zero.mp (show stay α g t * (bath.prob a - (Fintype.card β : ℝ)⁻¹) = 0
+      by linarith)).resolve_right (sub_pos.mpr above).ne'
+  · intro e; rw [e]; ring
+
+#print axioms distribution
+#print axioms success_eq
+#print axioms optimal_iff
+
+
+omit form
+
+open FoldThermo
+variable (E : β → ℝ) (r : ℝ)
+
+def thermal : ProbDist β where
+  prob := FoldThermo.prob E r
+  nonneg i := (prob_pos E r i).le
+  sum_eq_one := sum_prob E r
+
+theorem ground {a b : β} (hr : 0 < r) (low : ∀ i, E a ≤ E i) (gapE : E a < E b) :
+    (∀ i, (thermal E r).prob i ≤ (thermal E r).prob a) ∧
+    (Fintype.card β : ℝ)⁻¹ < (thermal E r).prob a ∧ (thermal E r).prob a < 1 := by
+  have top (i : β) : (thermal E r).prob i ≤ (thermal E r).prob a := by
+    unfold thermal FoldThermo.prob weight
+    exact div_le_div_of_nonneg_right (Real.exp_le_exp.mpr
+      (mul_le_mul_of_nonpos_left (low i) (by linarith))) (partition_pos E r).le
+  have ne : a ≠ b := fun h => gapE.ne (congrArg E h)
+  have strict : (thermal E r).prob b < (thermal E r).prob a :=
+    lt_of_le_of_ne (top b) (prob_ne E hr.ne' gapE.ne')
+  refine ⟨top,?_,?_⟩
+  · have h := Finset.sum_lt_sum (s := Finset.univ) (fun i _ => top i)
+      ⟨b,Finset.mem_univ _,strict⟩
+    rw [ProbDist.sum_eq_one,Finset.sum_const,Finset.card_univ,nsmul_eq_mul] at h
+    rw [← one_div,div_lt_iff₀' (by positivity)]
+    exact h
+  · have h := Finset.sum_le_sum_of_subset_of_nonneg
+      (Finset.subset_univ ({a,b} : Finset β)) (fun i _ _ => (thermal E r).nonneg i)
+    rw [ProbDist.sum_eq_one,Finset.sum_pair ne] at h
+    exact lt_of_lt_of_le (lt_add_of_pos_right _ (prob_pos E r b)) h
+
+theorem imperfect (unit : U * Uᴴ = 1) {a b : β} (hr : 0 < r)
+    (low : ∀ i, E a ≤ E i) (gapE : E a < E b) :
+    success (thermal E r) U a < 1 := by
+  obtain ⟨top,_,lt⟩ := ground E r hr low gapE
+  exact (ceiling _ U unit top).trans_lt lt
+
+include form in
+theorem reset_iff_bounded {a b : β} (hr : 0 < r) (low : ∀ i, E a ≤ E i)
+    (gapE : E a < E b) (t : ℝ) (mix : unitaryExp hH t (a,b) (b,a) ≠ 0) :
+    success (thermal E r) (unitaryExp hH t) a = (thermal E r).prob a ↔
+      ThermalSelection.Feasible B (experiment ProbDist.uniform hH t) (Fintype.card β ^ 2) := by
+  have ne : a ≠ b := fun h => gapE.ne (congrArg E h)
+  rw [optimal_iff _ hH form (ground E r hr low gapE).2.1,
+    ThermalSelection.feasible_iff B hH t form ne mix, and_iff_left le_rfl]
+
+#print axioms ground
+#print axioms imperfect
+#print axioms reset_iff_bounded
+
+
+open EntropyFirstLaw
+
+def gain (V : Op (β × β)) :=
+  (∑ j, (∑ i, population (thermal E r) V (i,j)) * E j) - meanE E r
+
+include form
+
+theorem marginal (t : ℝ) (j : β) :
+    ∑ i, population bath (unitaryExp hH t) (i,j) =
+      stay α g t * bath.prob j + (1 - stay α g t) / (Fintype.card β : ℝ) := by
+  simp only [distribution bath hH form,← Finset.sum_div,Finset.sum_add_distrib,
+    ← Finset.mul_sum,bath.sum_eq_one,Finset.sum_const,Finset.card_univ,nsmul_eq_mul]
+  field_simp
+
+theorem conservation (t : ℝ) :
+    gain E r (unitaryExp hH t) +
+      ((∑ i, success (thermal E r) (unitaryExp hH t) i * E i) - meanE E 0) = 0 := by
+  have eq (i : β) : FoldThermo.prob E 0 i = (Fintype.card β : ℝ)⁻¹ := by
+    simp [FoldThermo.prob,weight,partition]
+  rw [gain,meanE,meanE]
+  rw [← Finset.sum_sub_distrib,← Finset.sum_sub_distrib,← Finset.sum_add_distrib]
+  apply Finset.sum_eq_zero
+  intro i _
+  rw [marginal _ hH form,success_eq _ hH form,eq]
+  simp only [thermal,div_eq_mul_inv]
+  ring
+
+theorem gain_eq (t : ℝ) :
+    gain E r (unitaryExp hH t) = (1 - stay α g t) * locked E (gibbs E r) := by
+  have eq (i : β) : FoldThermo.prob E 0 i = (Fintype.card β : ℝ)⁻¹ := by
+    simp [FoldThermo.prob,weight,partition]
+  rw [gain,locked,unfolded,energy_gibbs,energy_gibbs,meanE,meanE,
+    ← Finset.sum_sub_distrib,← Finset.sum_sub_distrib,Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [marginal _ hH form,eq]
+  simp only [thermal,div_eq_mul_inv]
+  ring
+
+theorem exchange_gain {t : ℝ} (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi) :
+    r * gain E r (unitaryExp hH t) =
+      info E (gibbs E r) + quantumRelEnt (unfolded E) (gibbs E r) := by
+  rw [gain_eq hH form,stay,(opposite α g t).mpr hit,info_eq_locked]
+  simp
+
+theorem strict_gain {t : ℝ} (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi)
+    {a b : β} (hr : 0 < r) (diff : E a ≠ E b) :
+    info E (gibbs E r) < r * gain E r (unitaryExp hH t) := by
+  rw [exchange_gain hH form E r hit]
+  apply lt_add_of_pos_right
+  have pos := quantumRelEnt_nonneg_and_eq_zero_iff
+    (ker_of_faithful (gibbs_faithful E r) (unfolded E))
+  apply pos.1.lt_of_ne
+  intro eq
+  have same := (gibbs_eq_unfolded_iff E r).mp (pos.2.mp eq.symm).symm
+  exact diff ((same.resolve_left hr.ne') a b)
+
+#print axioms marginal
+#print axioms conservation
+#print axioms gain_eq
+#print axioms exchange_gain
+#print axioms strict_gain
+
+
+omit form in
+theorem initial_product :
+    input (thermal E r) = (unfolded E).mat ⊗ₖ (gibbs E r).mat := by
+  have eq (i : β) : FoldThermo.prob E 0 i = (Fintype.card β : ℝ)⁻¹ := by
+    simp [FoldThermo.prob,weight,partition]
+  ext ⟨i,j⟩ ⟨k,l⟩
+  by_cases a : i = k <;> by_cases b : j = l <;>
+    simp [input,thermal,ProbDist.prod,ProbDist.uniform,Matrix.kroneckerMap_apply,
+      unfolded,gibbs,a,b,eq]
+
+theorem final_product {t : ℝ} (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi) :
+    let V := unitaryExp hH t
+    V * input (thermal E r) * Vᴴ = (gibbs E r).mat ⊗ₖ (unfolded E).mat := by
+  intro V
+  have e : V = phaseAt (α+g) t • flipOp β := exchange_flow hH form hit
+  rw [e,Matrix.conjTranspose_smul,Matrix.smul_mul,Matrix.smul_mul,Matrix.mul_smul,smul_smul,
+    Complex.star_def,Complex.mul_conj,Complex.normSq_eq_norm_sq,phase_unit,one_pow,
+    Complex.ofReal_one,one_smul,initial_product]
+  ext i j
+  rw [Matrix.mul_apply,Finset.sum_eq_single j.swap]
+  · have h : flipOp β j j.swap = 1 := by simp [flipOp]
+    rw [Matrix.conjTranspose_apply,h,star_one,mul_one,Matrix.mul_apply,Finset.sum_eq_single i.swap]
+    · simp [flipOp,Matrix.kroneckerMap_apply,mul_comm]
+    · intro z _ hz
+      simp [flipOp,hz.symm]
+    · simp
+  · intro z _ hz
+    simp [Matrix.conjTranspose_apply,flipOp,hz.symm]
+  · simp
+
+#print axioms initial_product
+#print axioms final_product
+
+
+/-- The selected exchange is optimal even among arbitrary joint unitaries.
+At this optimum the bath receives strictly more energy than kT times the
+register entropy drop. No pure blank is attained at finite temperature. -/
+theorem optimal_price {a b : β} (low : ∀ i, E a ≤ E i) (gapE : E a < E b)
+    {t : ℝ} (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi) :
+    let V := unitaryExp hH t
+    let p := thermal E B.kT⁻¹
+    IsGreatest {s : ℝ | ∃ W : Op (β × β), W * Wᴴ = 1 ∧ s = success p W a}
+      (success p V a) ∧ success p V a < 1 ∧
+    B.kT * (vonNeumannEntropy (unfolded E) - vonNeumannEntropy (gibbs E B.kT⁻¹)) <
+      gain E B.kT⁻¹ V := by
+  intro V p
+  have hr := inv_pos.mpr B.kT_pos
+  obtain ⟨top,above,lt⟩ := ground E _ hr low gapE
+  have eq : success p V a = p.prob a := (optimal_iff p hH form above t).mpr hit
+  refine ⟨⟨⟨V,(unitaryExp_isUnitary hH t).1,rfl⟩,?_⟩,eq.trans_lt lt,?_⟩
+  · rintro _ ⟨W,unit,rfl⟩
+    exact (ceiling _ W unit top).trans_eq eq.symm
+  · have h := strict_gain hH form E _ hit hr gapE.ne
+    rw [inv_mul_eq_div] at h
+    exact (lt_div_iff₀' B.kT_pos).mp h
+
+#print axioms optimal_price
+
+end Reservoir
+
 end Exchange
 
 end Hidden
