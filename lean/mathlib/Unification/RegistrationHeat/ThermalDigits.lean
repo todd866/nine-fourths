@@ -275,5 +275,259 @@ theorem quantum_bound (Q : QuantumHorizonStretch c) (hq : 0 < q) (lt : q < 1)
 #print axioms partition_product
 #print axioms record_prob
 
+namespace Bank
+
+/-- Each independent oscillator contributes the parity of its level. -/
+def bit (hq : 0 < q) : ProbDist (Fin 2) := sectorLaw hq 0
+
+theorem bit_entropy (hq : 0 < q) :
+    shannonEntropy (bit hq) = Real.binEntropy (q / (1 + q)) := by
+  have e : 1 - q / (1 + q) = 1 / (1 + q) := by field_simp; ring
+  rw [Real.binEntropy,Real.log_inv,Real.log_inv,e]
+  simp [bit,shannonEntropy,sectorLaw,partition,weight,Fin.sum_univ_two,Real.negMulLog]
+
+theorem bit_lt (hq : 0 < q) (lt : q < 1) : shannonEntropy (bit hq) < Real.log 2 := by
+  rw [bit_entropy,Real.binEntropy_lt_log_two]
+  intro e
+  field_simp at e
+  linarith
+
+theorem parallel (p : ProbDist (Fin 2)) (n : ℕ) :
+    shannonEntropy (iid p n) = n * shannonEntropy p := by
+  induction n with
+  | zero => simp [shannonEntropy,iid]
+  | succ n ih =>
+    rw [Nat.cast_succ,add_mul,one_mul,add_comm (_ * _ : ℝ),← ih,← shannonEntropy_prod]
+    unfold shannonEntropy
+    rw [← (Fin.snocEquiv (n := n) (fun _ => Fin 2)).sum_comp]
+    apply Finset.sum_congr rfl
+    rintro ⟨a,x⟩ _
+    simp [iid,Fin.prod_univ_castSucc,Fin.snocEquiv_apply,ProbDist.prod,mul_comm]
+
+/-- Even correlated parity labels cannot fill a binary register if
+one marginal is the parity of a positive-frequency thermal mode. -/
+theorem strict {n : ℕ} (p : ProbDist (Fin (n+1) → Fin 2)) (hq : 0 < q) (lt : q < 1)
+    (last : pushDist (fun x => x (Fin.last n)) p = bit hq) :
+    shannonEntropy p < (↑(n+1 : ℕ) : ℝ) * Real.log 2 := by
+  let e := (Fin.snocEquiv (n := n) (fun _ => Fin 2)).symm
+  let J := pushDist e p
+  have a : fstDist J = bit hq := by
+    unfold J fstDist
+    rw [pushDist_pushDist]
+    exact last
+  have b : shannonEntropy J = shannonEntropy p :=
+    (shannonEntropy_push_eq_iff_injOn _ _).mpr e.injective.injOn
+  have s : condEntropy J ≤ (n : ℝ) * Real.log 2 := by
+    apply (condEntropy_le _).trans
+    simpa [Fintype.card_fun,Real.log_pow] using shannonEntropy_le_log_card (sndDist J)
+  rw [← b,shannonEntropy_eq_add_condEntropy,a,Nat.cast_succ,add_mul,one_mul]
+  linarith [bit_lt hq lt]
+
+/-- At finite positive frequency no parity bit has entropy ln 2.
+An integral bit target therefore needs one additional oscillator. -/
+def count (b : ℝ) : ℕ := if b = 0 then 0 else ⌊b⌋₊ + 1
+
+theorem least {b : ℝ} (hb : 0 ≤ b) (hq : 0 < q) (lt : q < 1) (n : ℕ)
+    (enough : Real.log 2 * b ≤ shannonEntropy (iid (bit hq) n)) : count b ≤ n := by
+  unfold count
+  split
+  · omega
+  next ne =>
+    have pos := hb.lt_of_ne (Ne.symm ne)
+    rw [parallel] at enough
+    have hn : 0 < n := by
+      by_contra! h
+      rw [show n = 0 by omega,Nat.cast_zero,zero_mul] at enough
+      exact (mul_pos (Real.log_pos one_lt_two) pos).not_ge enough
+    have e := enough.trans_lt (mul_lt_mul_of_pos_left (bit_lt hq lt)
+      (by exact_mod_cast hn : 0 < (n : ℝ)))
+    rw [mul_comm] at e
+    exact Nat.floor_lt hb |>.mpr (lt_of_mul_lt_mul_right e (Real.log_pos one_lt_two).le)
+
+theorem minimum {b : ℝ} (hb : 0 ≤ b) {n : ℕ} (p : ProbDist (Fin (n+1) → Fin 2))
+    (hq : 0 < q) (lt : q < 1) (last : pushDist (fun x => x (Fin.last n)) p = bit hq)
+    (enough : Real.log 2 * b ≤ shannonEntropy p) : count b ≤ n + 1 := by
+  have e := enough.trans_lt (strict p hq lt last)
+  rw [mul_comm] at e
+  have small := (Nat.floor_lt hb).mpr (lt_of_mul_lt_mul_right e (Real.log_pos one_lt_two).le)
+  unfold count
+  split <;> omega
+
+theorem fit {b : ℝ} (hb : 0 ≤ b) :
+    ∃ (q : ℝ) (hq : 0 < q), q < 1 ∧
+      shannonEntropy (iid (bit hq) (count b)) = Real.log 2 * b := by
+  by_cases z : b = 0
+  · exact ⟨1/2,by norm_num,by norm_num,by rw [parallel,z]; simp [count]⟩
+  let n := count b
+  have e : b < (n : ℝ) := by simpa [n,count,z] using Nat.lt_floor_add_one b
+  have hn := hb.trans_lt e
+  let a := Real.log 2 * b / n
+  have ha : 0 < a := div_pos (mul_pos (Real.log_pos one_lt_two) (hb.lt_of_ne (Ne.symm z))) hn
+  have low : Real.binEntropy 0 < a := by simpa
+  have high : a < Real.binEntropy (2:ℝ)⁻¹ := by
+    rw [Real.binEntropy_two_inv]
+    exact (div_lt_iff₀ hn).mpr (mul_lt_mul_of_pos_left e (Real.log_pos one_lt_two))
+  obtain ⟨p,hp,eq⟩ := intermediate_value_Icc (by norm_num : (0 : ℝ) ≤ 2⁻¹)
+    Real.binEntropy_continuous.continuousOn ⟨low.le,high.le⟩
+  have pos : 0 < p := hp.1.lt_of_ne fun h => low.ne (h ▸ eq)
+  have half : p < 2⁻¹ := hp.2.lt_of_ne fun h => high.ne (by rw [← h,eq])
+  have u : 0 < 1 - p := by linarith
+  refine ⟨p / (1-p),div_pos pos u,(div_lt_iff₀ u).mpr (by linarith),?_⟩
+  have r : p / (1-p) / (1 + p / (1-p)) = p := by field_simp; ring
+  rw [parallel,bit_entropy,r,eq]
+  exact mul_div_cancel₀ _ hn.ne'
+
+theorem tune {b κ : ℝ} (hb : 0 ≤ b) (hκ : 0 < κ) :
+    ∃ (ω : ℝ) (hω : 0 < ω),
+      shannonEntropy (iid (bit (rindlerBase_mem_Ioo ω κ hω hκ).1) (count b)) =
+        Real.log 2 * b := by
+  obtain ⟨r,hr,lt,e⟩ := fit hb
+  let ω := -Real.log r * κ / (2 * Real.pi)
+  have hω : 0 < ω := div_pos (mul_pos (neg_pos.mpr (Real.log_neg hr lt)) hκ)
+    (by positivity)
+  have eq : rindlerBase ω κ = r := by
+    unfold rindlerBase
+    rw [show -2 * Real.pi * ω / κ = Real.log r by
+      unfold ω; field_simp,Real.exp_log hr]
+  refine ⟨ω,hω,?_⟩
+  simpa only [parallel,bit_entropy,eq] using e
+
+theorem parity {ħ ω κ : ℝ} (hħ : 0 < ħ) (hω : 0 < ω) (hκ : 0 < κ) (a : Fin 2) :
+    HasSum (fun j : ℕ => (wedgeState hħ hω hκ).p (a.val + 2 * j))
+      ((bit (rindlerBase_mem_Ioo ω κ hω hκ).1).prob a) := by
+  simpa [index,tone,bit,record] using wedge_record hħ hω hκ (fun _ : Fin 1 => a)
+
+variable (W : WitnessData) [NeZero d]
+
+theorem nonneg (k : Fin d → ℝ) : 0 ≤ (W.lost d).bits k := by
+  rw [W.lost_bits]
+  exact mul_nonneg W.σ_pos.le (W.horizon_deltaA_nonneg k)
+
+def frequency (k : Fin d → ℝ) := (tune (nonneg W k) W.κ_pos).choose
+
+theorem frequency_pos (k : Fin d → ℝ) : 0 < frequency W k :=
+  (tune (nonneg W k) W.κ_pos).choose_spec.choose
+
+abbrev Word (k : Fin d → ℝ) := Fin (count ((W.lost d).bits k)) → Fin 2
+
+def labels (k : Fin d → ℝ) : ProbDist (Word W k) :=
+  iid (bit (rindlerBase_mem_Ioo _ _ (frequency_pos W k) W.κ_pos).1) _
+
+/-- The append distribution is a product of the actual parity
+marginals of the untruncated wedge modes. -/
+theorem source (k : Fin d → ℝ) (x : Word W k) :
+    (labels W k).prob x = ∏ i, ∑' j : ℕ,
+      (wedgeState W.ħ_pos (frequency_pos W k) W.κ_pos).p ((x i).val + 2 * j) := by
+  simp only [labels,iid]
+  exact Finset.prod_congr rfl fun i _ =>
+    (parity W.ħ_pos (frequency_pos W k) W.κ_pos (x i)).tsum_eq.symm
+
+theorem calibrated (k : Fin d → ℝ) :
+    shannonEntropy (labels W k) = Real.log 2 * (W.lost d).bits k :=
+  (tune (nonneg W k) W.κ_pos).choose_spec.choose_spec
+
+theorem total (k : Fin d → ℝ) :
+    shannonEntropy W.μ₀ + shannonEntropy (labels W k) = W.cap₁ k := by
+  rw [W.μ₀_entropy,calibrated,W.lost_bits,WitnessData.cap₀,WitnessData.cap₁]
+  ring
+
+def pencil (k : Fin d → ℝ) : PencilRecord where
+  R := Fin (entN W.h₀_nonneg + 1) × Word W k
+  β := Word W k
+  bath := W.bath
+  hist := appendRecord W.bath W.μ₀ (labels W k) 0 W.cap₀ (W.cap₁ k) W.μ₀_entropy.le
+    (total W k).le
+  p := 0
+  q := 1
+  hpq := zero_le_one
+
+def cut : HorizonCut (W.lost d) (W.crossSection d) where
+  pencil k := pencil W k
+  capacity_start k hk := W.cut.capacity_start k hk
+  capacity_stop k hk := W.cut.capacity_stop k hk
+  labels_are_lost k _ :=
+    (appendRecord_condInfo W.bath W.μ₀ (labels W k) 0 W.cap₀ (W.cap₁ k) W.μ₀_entropy.le
+      (total W k).le).trans (calibrated W k)
+
+def quantum : QuantumHorizonStretch (cut (d := d) W) where
+  V k := Word W k
+  quantum k := appendQuantum W.bath W.μ₀ (labels W k) 0
+  realises k _ := (appendQuantum_toHistory W.bath W.μ₀ (labels W k) 0).symm
+
+theorem scaling {k : Fin d → ℝ} (hk : IsNull k) {t : ℝ} (ht : t ≠ 0) :
+    let b := t ^ 2 * (W.lost d).bits k
+    let n : ℝ := count ((W.lost d).bits (t • k))
+    b < n ∧ n ≤ b + 1 := by
+  rw [W.lost_bits_smul hk ht]
+  have pos := mul_pos (sq_pos_of_ne_zero ht) (W.lost_bits_pos hk)
+  simp only [count,ite_eq_right pos.ne',Nat.cast_add,Nat.cast_one]
+  exact ⟨Nat.lt_floor_add_one _,add_le_add_left (Nat.floor_le pos.le) _⟩
+
+theorem saturated : (cut (d := d) W).HorizonSaturated := fun k _ =>
+  ⟨appendRecord_saturated_zero W.bath W.μ₀ (labels W k) 0 W.cap₀ (W.cap₁ k) W.μ₀_entropy.le
+      (total W k).le W.μ₀_entropy,
+    appendRecord_saturated_one W.bath W.μ₀ (labels W k) 0 W.cap₀ (W.cap₁ k) W.μ₀_entropy.le
+      (total W k).le (total W k)⟩
+
+theorem merge_free : (cut (d := d) W).HorizonMergeFree := fun k _ =>
+  appendRecord_mergeFree W.bath W.μ₀ (labels W k) 0 W.cap₀ (W.cap₁ k) W.μ₀_entropy.le
+    (total W k).le
+
+/-- This is an inverse construction for the given dust geometry.
+The zero heat refers only to the append process. -/
+theorem exact_append (k : Fin d → ℝ) :
+    (cut W).heat k = 0 ∧ PhaseOrbit.accounted (cut W) k = PhaseOrbit.produced (quantum W) k ∧
+    PhaseOrbit.produced (quantum W) k = Real.log 2 * (W.σ * (W.horizon d).deltaA k) := by
+  let J := appendHistory W.bath W.μ₀ (labels W k) 0
+  have zero : (cut W).heat k = 0 := by
+    change J.heat 0 1 = 0
+    simp only [CorrRecordHistory.heat,Nat.Ico_zero_eq_range,Finset.range_one,
+      Finset.sum_singleton,J,appendHistory,tightProcess,appendJoint,fstDist_prod,
+      shannonEntropy_prod,shannonEntropy_pointMass,add_zero,sub_self,mul_zero]
+  have eq : PhaseOrbit.produced (quantum W) k = shannonEntropy (labels W k) := by
+    simp only [PhaseOrbit.produced,PhaseOrbit.density_eq]
+    exact appendQHist_entropy (labels W k) 0
+  rw [eq]
+  refine ⟨zero,?_,by rw [calibrated,W.lost_bits]⟩
+  simp only [PhaseOrbit.accounted,zero,zero_div,zero_add]
+  change shannonEntropy (J.record (0+1)) - shannonEntropy (J.record 0) = _
+  unfold J
+  rw [appendHistory_record_succ,appendHistory_record_zero,shannonEntropy_prod,
+    shannonEntropy_prod,shannonEntropy_pointMass]
+  ring
+
+theorem shared_gain {T : ℝ} [Fact (0 < T)] {m : ℕ} (hm : 0 < m)
+    (L : Law T) (law : Represents m L) (k : Fin d → ℝ) :
+    let H := ((quantum W).quantum k).hist
+    vonNeumannEntropy (Shared.state hm L law H 1) -
+      vonNeumannEntropy (Shared.state hm L law H 0) =
+        Real.log 2 * (W.σ * (W.horizon d).deltaA k) := by
+  have e := (exact_append W k).2.2
+  simp only [PhaseOrbit.produced,PhaseOrbit.density_eq] at e
+  simp only [Shared.state_eq]
+  exact e
+
+#print axioms bit_entropy
+#print axioms bit_lt
+#print axioms parallel
+#print axioms strict
+#print axioms least
+#print axioms minimum
+#print axioms fit
+#print axioms tune
+#print axioms parity
+#print axioms nonneg
+#print axioms frequency_pos
+#print axioms source
+#print axioms calibrated
+#print axioms total
+#print axioms scaling
+#print axioms saturated
+#print axioms merge_free
+#print axioms exact_append
+#print axioms shared_gain
+
+end Bank
+
 end
 end Unification.RegistrationCore.ThermalDigits
