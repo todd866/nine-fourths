@@ -1536,6 +1536,105 @@ private theorem pair_batch (m : ℕ) :
   rw [← eq]
   exact batch H incoming energy store ready _ hg m
 
+open RegistrationCore
+
+private theorem reading_mass {A : Type} [Fintype A] [Nonempty A] [DecidableEq B]
+    [DecidableEq C] (e : A ≃ B) (f : A → C) (c : C) (b : B) :
+    (exposed (codeReadoutJoint ProbDist.uniform e) f).prob (c, b) =
+      if f (e.symm b) = c then 1 / (Fintype.card A : ℝ) else 0 := by
+  classical
+  unfold exposed
+  rw [pushDist_prob, Finset.sum_filter, Fintype.sum_prod_type]
+  rw [Finset.sum_eq_single (e.symm b)]
+  · rw [Finset.sum_eq_single b]
+    · simp [codeReadoutJoint, channelJoint, ProbDist.pointMass, ProbDist.uniform]
+    · intro y _ h
+      simp [h]
+    · simp
+  · intro a _ h
+    have ne : b ≠ e a := fun eq => h (by rw [eq, e.symm_apply_apply])
+    apply Finset.sum_eq_zero
+    intro y _
+    by_cases hy : y = b
+    · simp [hy, codeReadoutJoint, channelJoint, ProbDist.pointMass, ne]
+    · simp [hy]
+  · simp
+
+-- Only readings actually reached by f count. Multiple records may share
+-- a reading, and unused labels contribute no guessing probability.
+private theorem spine_guess (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [DecidableEq P.MargB] [DecidableEq C] (f : P.MargA → C)
+    {g : C → P.MargB} (hg : Guesses (exposed (output P) f) g) :
+    (∑ c, (exposed (output P) f).prob (c, g c)) =
+      (Finset.univ.image f).card / (Fintype.card P.MargA : ℝ) := by
+  classical
+  have : Nonempty P.MargB := Fintype.card_pos_iff.mp (by rw [hb]; positivity)
+  have : Nonempty P.MargA := Fintype.card_pos_iff.mp (by rw [ha]; positivity)
+  obtain ⟨e, he⟩ := forced_copy (output P) ha hb (full_output P)
+  let q := exposed (output P) f
+  change Guesses q g at hg
+  have row (c : C) : q.prob (c, g c) =
+      if c ∈ Finset.univ.image f then 1 / (Fintype.card P.MargA : ℝ) else 0 := by
+    have mass (x : P.MargB) : q.prob (c, x) =
+        if f (e.symm x) = c then 1 / (Fintype.card P.MargA : ℝ) else 0 := by
+      unfold q
+      rw [he, reading_mass]
+    split_ifs with hit
+    · obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hit
+      apply le_antisymm
+      · rw [mass]
+        split <;> first | exact le_rfl | positivity
+      · simpa only [mass, Equiv.symm_apply_apply, ite_true] using hg (f a) (e a)
+    · rw [mass, ite_eq_right (fun h => hit (Finset.mem_image.mpr ⟨_, Finset.mem_univ _, h⟩))]
+  change (∑ c, q.prob (c, g c)) = _
+  simp_rw [row]
+  rw [← Finset.sum_filter]
+  simp [div_eq_mul_inv]
+
+private theorem spine_batch (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [DecidableEq P.MargB] [DecidableEq C] (f : P.MargA → C) (b : P.MargB) (m : ℕ) :
+    Optimum P.horMeasurer (block (exposed (output P) f) m) energy store ready
+      (fun _ => b) (((Finset.univ.image f).card / (2 : ℝ) ^ P.flowChannels) ^ m) := by
+  classical
+  have : Nonempty P.MargB := ⟨b⟩
+  obtain ⟨g, hg⟩ := guess_exists (exposed (output P) f)
+  have result := batch P.horMeasurer _ energy store ready b hg m
+  rw [spine_guess P ha hb f hg, ha, Nat.cast_pow, Nat.cast_ofNat] at result
+  exact result
+
+private theorem certain_iff (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [DecidableEq P.MargB] [DecidableEq C] (f : P.MargA → C) (b : P.MargB) :
+    (∃ U, Conserves energy store U ∧
+      reusable P.horMeasurer (exposed (output P) f) energy ready b U = 1) ↔
+      Function.Injective f := by
+  classical
+  have : Nonempty P.MargB := ⟨b⟩
+  let q := exposed (output P) f
+  obtain ⟨g, hg⟩ := guess_exists q
+  have single := sharp P.horMeasurer q energy store ready b hg
+  rw [spine_guess P ha hb f hg] at single
+  have pos : 0 < (Fintype.card P.MargA : ℝ) := by rw [ha]; positivity
+  have iff_card : (Finset.univ.image f).card = Fintype.card P.MargA ↔ Function.Injective f := by
+    rw [← Finset.card_univ, Finset.card_image_iff, Finset.coe_univ, Set.injOn_univ]
+  constructor
+  · rintro ⟨w, hw, ew⟩
+    have le := single.1 w hw
+    unfold q at le
+    rw [ew, le_div_iff₀ pos, one_mul] at le
+    apply iff_card.mp
+    exact le_antisymm (by simpa using Finset.card_image_le (s := Finset.univ) (f := f))
+      (by exact_mod_cast le)
+  · intro inj
+    obtain ⟨w, hw, _, ew⟩ := single.2
+    rw [iff_card.mpr inj, div_self pos.ne'] at ew
+    exact ⟨w, hw, ew⟩
+
 end Reuse
 
 #print axioms fixed
@@ -1586,6 +1685,10 @@ end Reuse
 #print axioms sharp
 #print axioms batch
 #print axioms pair_batch
+#print axioms reading_mass
+#print axioms spine_guess
+#print axioms spine_batch
+#print axioms certain_iff
 
 end
 end SpineCutBudget
