@@ -9560,6 +9560,185 @@ theorem framed_receiver (hp : 0 < p) (room : N+1 ≤ p * slots)
 #print axioms deposit
 #print axioms marked_cost
 #print axioms framed_receiver
+section Accounting
+open GibbsClausius
+
+/-- At most L payloads, with one additional marker. -/
+abbrev Logs (N L : ℕ) := Σ j : Fin (L+1), Fin j.val → Packet N
+
+def charge (z : Logs N L) := (z.1.val + 1 : ℕ) * price center * (N+1 : ℕ)
+
+theorem log_partition (N L : ℕ) :
+    partition center.bath (charge (N := N) (L := L)) < 1 := by
+  let d : ℝ := 2^(N+1)
+  have dp : 0 < d := by unfold d; positivity
+  have large : 1 < d := one_lt_pow₀ (by norm_num) (Nat.succ_ne_zero _)
+  let a := (d-1)/d
+  have ap : 0 < a := div_pos (by linarith) dp
+  have card : (Fintype.card (Packet N) : ℝ) = d-1 := by
+    apply eq_sub_of_add_eq
+    unfold d
+    exact_mod_cast packet_size N
+  have term (j : Fin (L+1)) :
+      (∑ y : Fin j.val → Packet N, boltzmann center.bath charge (⟨j,y⟩ : Logs N L)) =
+      a ^ j.val * (1-a) := by
+    have e : -((↑(j.val+1 : ℕ) : ℝ) * price center * (↑(N+1 : ℕ) : ℝ)) / center.bath.kT =
+        -((↑(j.val+1 : ℕ) : ℝ) * ((↑(N+1 : ℕ) : ℝ) * Real.log 2)) := by
+      unfold price
+      have := center.bath.kT_pos
+      field_simp
+    simp only [boltzmann,charge,e,Real.exp_neg,Real.exp_nat_mul,Real.exp_log (by norm_num : (0:ℝ) < 2),
+      Finset.sum_const,Finset.card_univ,Fintype.card_fun,Fintype.card_fin,nsmul_eq_mul,Nat.cast_pow,card]
+    change (d-1)^j.val * (d^(j.val+1))⁻¹ = _
+    unfold a
+    rw [pow_succ,div_pow]
+    field_simp
+    ring
+  rw [partition,Fintype.sum_sigma]
+  simp_rw [term]
+  rw [Fin.sum_univ_eq_sum_range (fun j => a^j * (1-a)),← Finset.sum_mul]
+  nlinarith [geom_sum_mul a (L+1),pow_pos ap (L+1)]
+
+theorem charge_bound (q : ProbDist (Logs N L)) :
+    center.bath.kT * shannonEntropy q < stateEnergy q charge := by
+  let : Nonempty (Logs N L) := ⟨⟨0,fun _ => ⟨0,fun _ => false⟩⟩⟩
+  have le := kl_gibbs_nonneg (bath := center.bath) q charge
+  rw [klDiv_gibbs] at le
+  have neg := Real.log_neg (partition_pos center.bath _) (log_partition N L)
+  rw [mul_comm,← lt_div_iff₀ center.bath.kT_pos]
+  linarith
+
+abbrev Trial (N L : ℕ) := Logs N L × Bath (N+1) L
+
+def ending (hp : 0 < p) (x : Trial N L) :=
+  reuse (recycle hp) (marked (List.ofFn x.1.2)) x.2
+
+def filled (hp : 0 < p) (x : Trial N L) := (ending hp x).getD x.2
+
+variable (hp : 0 < p) (q : ProbDist (Trial N L))
+    (ok : ∀ x, 0 < q.prob x → (ending hp x).isSome = true)
+
+include ok in
+theorem filled_entropy : shannonEntropy (pushDist (filled hp) q) = shannonEntropy q := by
+  apply (shannonEntropy_push_eq_iff_injOn _ _).mpr
+  have inv (x : Trial N L) (hx : 0 < q.prob x) :
+      rewind (recycle hp) L (filled hp x) = some (List.ofFn x.1.2,x.2) := by
+    obtain ⟨f,h⟩ := Option.isSome_iff_exists.mp (ok x hx)
+    unfold filled
+    rw [h]
+    exact restore_unknown hp _ _ _ h
+  rintro ⟨⟨j,u⟩,b⟩ hx ⟨⟨k,v⟩,c⟩ hy eq
+  have e := (inv _ hx).symm.trans ((congrArg (rewind (recycle hp) L) eq).trans (inv _ hy))
+  have same : List.ofFn u = List.ofFn v := congrArg Prod.fst (Option.some.inj e)
+  have last : b = c := congrArg Prod.snd (Option.some.inj e)
+  have jk : j = k := Fin.ext (by simpa using congrArg List.length same)
+  subst k
+  obtain rfl := List.ofFn_injective same
+  rw [last]
+
+include ok in
+theorem mean_deposit :
+    stateEnergy (pushDist (filled hp) q) level - stateEnergy (pushDist Prod.snd q) level =
+      stateEnergy (pushDist Prod.fst q) charge := by
+  unfold stateEnergy
+  rw [sum_pushDist_mul,sum_pushDist_mul,sum_pushDist_mul,← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rcases (q.nonneg x).eq_or_lt with h|h
+  · simp [← h]
+  obtain ⟨f,hf⟩ := Option.isSome_iff_exists.mp (ok x h)
+  rw [← mul_sub]
+  congr 1
+  unfold filled
+  rw [hf]
+  simpa [charge] using (marked_cost hp (List.ofFn x.1.2) x.2 f hf)
+
+variable {C : Type} [Fintype C] [DecidableEq C] (read : Logs N L → C)
+
+def retainedLaw := pushDist (fun x : Trial N L => (read x.1,x.2)) q
+
+def loss := center.bath.kT * (shannonEntropy q - shannonEntropy (retainedLaw q read))
+
+theorem below_deposit : loss q read < stateEnergy (pushDist Prod.fst q) charge := by
+  have le := shannonEntropy_push_le Prod.snd (retainedLaw q read)
+  unfold retainedLaw at le
+  rw [pushDist_pushDist] at le
+  change shannonEntropy (pushDist Prod.snd q) ≤ _ at le
+  have mi := FeedbackBound.mutualInfo_nonneg q
+  unfold FeedbackBound.mutualInfo at mi
+  have fst : pushDist Prod.fst q = fstMarginal q := ProbDist.ext (pushDist_fst_prob q)
+  have snd : pushDist Prod.snd q = sndMarginal q := ProbDist.ext (pushDist_snd_prob q)
+  rw [← fst,← snd] at mi
+  refine lt_of_le_of_lt (mul_le_mul_of_nonneg_left ?_ center.bath.kT_pos.le)
+    (charge_bound (pushDist Prod.fst q))
+  unfold retainedLaw
+  linarith
+
+include ok in
+/-- Restore the initial bath law and keep only a summary of the
+requests, including its correlations with that bath. The summary
+register starts blank. The heat sink is a separate external bath. -/
+theorem restore_budget (blank : C) (Q : ℝ) :
+    (∃ proc : ThermodynamicProcess (Ω := C × Bath (N+1) L) center.bath,
+      proc.initial = (ProbDist.pointMass blank).prod (pushDist (filled hp) q) ∧
+      proc.final = retainedLaw q read ∧ proc.heat ≤ Q) ↔ loss q read ≤ Q := by
+  have eq : loss q read = center.bath.kT *
+      (shannonEntropy ((ProbDist.pointMass blank).prod (pushDist (filled hp) q)) -
+        shannonEntropy (retainedLaw q read)) := by
+    rw [shannonEntropy_prod,shannonEntropy_pointMass,zero_add,filled_entropy hp q ok]
+    rfl
+  rw [eq]
+  constructor
+  · rintro ⟨proc,h₁,h₂,paid⟩
+    rw [← h₁,← h₂]
+    exact (heat_ge_of_second_law proc).trans paid
+  · intro paid
+    exact ⟨⟨_,_,_,second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩,rfl,rfl,paid⟩
+
+theorem loss_zero :
+    loss q read = 0 ↔ Set.InjOn (fun x : Trial N L => (read x.1,x.2)) {x | 0 < q.prob x} := by
+  rw [loss,mul_eq_zero,or_iff_right center.bath.kT_pos.ne',sub_eq_zero,eq_comm,
+    retainedLaw,shannonEntropy_push_eq_iff_injOn]
+
+include ok in
+/-- With degenerate summary energies the drop in mean reservoir energy
+suffices to pay the external sink, even without extracting work. -/
+theorem heat_only (blank : C) :
+    ∃ proc : ThermodynamicProcess (Ω := C × Bath (N+1) L) center.bath,
+      proc.initial = (ProbDist.pointMass blank).prod (pushDist (filled hp) q) ∧
+      proc.final = retainedLaw q read ∧
+      proc.heat = stateEnergy proc.initial (fun x => level x.2) -
+        stateEnergy proc.final (fun x => level x.2) ∧ loss q read < proc.heat := by
+  let src := (ProbDist.pointMass blank).prod (pushDist (filled hp) q)
+  let dst := retainedLaw q read
+  let Q := stateEnergy (pushDist Prod.fst q) charge
+  have bound : loss q read < Q := below_deposit q read
+  have enough : center.bath.kT * (shannonEntropy src - shannonEntropy dst) ≤ Q := by
+    unfold src dst
+    rw [shannonEntropy_prod,shannonEntropy_pointMass,zero_add,filled_entropy hp q ok]
+    exact bound.le
+  refine ⟨⟨src,dst,Q,second_law_of_heat_ge_entropy_drop _ _ enough⟩,rfl,rfl,?_,bound⟩
+  have snd (r : ProbDist (C × Bath (N+1) L)) :
+      stateEnergy r (fun x => level x.2) = stateEnergy (pushDist Prod.snd r) level :=
+    (sum_pushDist_mul _ _ _).symm
+  change Q = stateEnergy src _ - stateEnergy dst _
+  rw [snd,snd]
+  have source : pushDist Prod.snd src = pushDist (filled hp) q := by
+    rw [second,sndMarginal_prod]
+  have target : pushDist Prod.snd dst = pushDist Prod.snd q := by
+    unfold dst retainedLaw
+    rw [pushDist_pushDist]
+    rfl
+  rw [source,target,mean_deposit hp q ok]
+
+#print axioms log_partition
+#print axioms charge_bound
+#print axioms filled_entropy
+#print axioms mean_deposit
+#print axioms below_deposit
+#print axioms restore_budget
+#print axioms loss_zero
+#print axioms heat_only
+end Accounting
 end Delimiter
 end Reuse
 end Recycling
