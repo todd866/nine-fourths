@@ -14577,6 +14577,238 @@ theorem joint_average (hn : 0 < n) (ρ : DensityMatrix Pair) (i j : Pair) :
 #print axioms joint_hit
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.CellGate
+
+open scoped Kronecker
+
+/-- Blank, or a sector tag with a flag indicating whether it was reported. -/
+abbrev Slot := Option (Bool × Bool)
+
+variable (n : ℕ) (s : Label)
+
+def quiet := (2/3:ℝ)^n
+def seen := weight (pulse s.val) * Slow.reach n
+def hidden := Slow.reach n - seen n s
+
+theorem weights : 0 ≤ quiet n ∧ 0 ≤ seen n s ∧ 0 ≤ hidden n s ∧
+    quiet n + hidden n s + seen n s = 1 := by
+  have r := (Slow.reach_bounds n).1
+  have w := interval (pulse s.val)
+  refine ⟨by unfold quiet; positivity,mul_nonneg w.1 r,
+    sub_nonneg.mpr (mul_le_of_le_one_left r w.2),?_⟩
+  unfold hidden Slow.reach quiet
+  ring
+
+def amp (b : Bool) : Slot → ℝ
+  | none => Real.sqrt (quiet n)
+  | some (c,flag) => if b = c then Real.sqrt (if flag then seen n s else hidden n s) else 0
+
+theorem normalized (b : Bool) : ∑ x, amp n s b x * amp n s b x = 1 := by
+  obtain ⟨q,h,u,e⟩ := weights n s
+  cases b <;> simp [Fintype.sum_option,Fintype.sum_prod_type,amp,
+    Real.mul_self_sqrt q,Real.mul_self_sqrt h,Real.mul_self_sqrt u] <;> linarith
+
+def v (b : Bool) (x : Slot) := (if x = none then 1 else 0) + amp n s b x
+def scale := 1 + Real.sqrt (quiet n)
+
+theorem scale_pos : 0 < scale n := by unfold scale; positivity
+
+theorem vv (b : Bool) : ∑ x, v n s b x * v n s b x = 2 * scale n := by
+  simp only [v,add_mul,mul_add,Finset.sum_add_distrib,normalized]
+  simp [scale,ite_mul,mul_ite,amp]
+  ring
+
+/-- A real symmetric reflection taking the blank to the prescribed column. -/
+def reflect (b : Bool) : Op Slot := Matrix.of fun x y =>
+  ((v n s b x * v n s b y / scale n - (if x = y then 1 else 0) : ℝ) : ℂ)
+
+theorem column (b : Bool) (x : Slot) : reflect n s b x none = (amp n s b x : ℂ) := by
+  have e : v n s b none = scale n := by simp [v,amp,scale]
+  simp only [reflect,Matrix.of_apply,e,mul_div_cancel_right₀ _ (scale_pos n).ne']
+  simp [v]
+
+theorem symmetric (b : Bool) (x y : Slot) :
+    star (reflect n s b y x) = reflect n s b x y := by
+  simp [reflect,mul_comm,eq_comm]
+
+theorem reflection_square (b : Bool) (x y : Slot) :
+    ∑ z, reflect n s b x z * reflect n s b z y = if x = y then 1 else 0 := by
+  let f := v n s b
+  let d := scale n
+  have nz : d ≠ 0 := (scale_pos n).ne'
+  have e : ∑ z, f z * f z = 2 * d := vv n s b
+  have expand (z : Slot) :
+      (f x * f z / d - (if x = z then 1 else 0)) *
+      (f z * f y / d - (if z = y then 1 else 0)) =
+      (f x * f y / d^2) * (f z * f z) -
+        (if x = z then f z * f y / d else 0) -
+        (if z = y then f x * f z / d else 0) +
+        (if x = z then (if z = y then 1 else 0) else 0) := by
+    split_ifs <;> ring
+  simp only [reflect,Matrix.of_apply,← Complex.ofReal_mul,← Complex.ofReal_sum]
+  change ((∑ z, (f x * f z / d - (if x = z then 1 else 0)) *
+    (f z * f y / d - (if z = y then 1 else 0)) : ℝ) : ℂ) = _
+  simp only [expand,Finset.sum_add_distrib,Finset.sum_sub_distrib,← Finset.mul_sum,e]
+  simp only [Finset.sum_ite_eq,Finset.sum_ite_eq',Finset.mem_univ,ite_true]
+  have cancel : f x * f y / d^2 * (2*d) - f x * f y / d - f x * f y / d = 0 := by
+    field_simp
+    ring
+  rw [cancel,zero_add]
+  split <;> simp
+
+def gate : Op (Pair × Slot) := Matrix.of fun x y =>
+  if x.1 = y.1 then reflect n s x.1.1 x.2 y.2 else 0
+
+theorem hermitian : (gate n s)ᴴ = gate n s := by
+  ext ⟨i,x⟩ ⟨j,y⟩
+  by_cases h : i = j
+  · subst j
+    simp [Matrix.conjTranspose_apply,gate,symmetric]
+  · simp [Matrix.conjTranspose_apply,gate,h,Ne.symm h]
+
+theorem square : gate n s * gate n s = 1 := by
+  ext ⟨i,x⟩ ⟨j,y⟩
+  by_cases h : i = j
+  · subst j
+    simpa [Matrix.mul_apply,Fintype.sum_prod_type,gate,ite_mul,mul_ite,
+      Matrix.one_apply] using reflection_square n s i.1 x y
+  · simp [Matrix.mul_apply,Fintype.sum_prod_type,gate,ite_mul,mul_ite,
+      h]
+
+theorem unitary : gate n s * (gate n s)ᴴ = 1 ∧ (gate n s)ᴴ * gate n s = 1 := by
+  rw [hermitian,square]
+  exact ⟨rfl,rfl⟩
+
+def write (M : Op Pair) := unitaryConj (gate n s) (M ⊗ₖ basisStateMat (none : Slot))
+
+theorem erase (M : Op Pair) :
+    unitaryConj (gate n s) (write n s M) = M ⊗ₖ basisStateMat (none : Slot) := by
+  rw [write,unitaryConj,unitaryConj,hermitian]
+  simp only [← Matrix.mul_assoc,square,Matrix.one_mul]
+  rw [Matrix.mul_assoc,square,Matrix.mul_one]
+
+theorem entry (M : Op Pair) (i j : Pair) (x y : Slot) :
+    write n s M (i,x) (j,y) =
+      (amp n s i.1 x : ℂ) * M i j * (amp n s j.1 y : ℂ) := by
+  simp [write,unitaryConj,Matrix.mul_apply,Fintype.sum_prod_type,gate,
+    Matrix.conjTranspose_apply,Matrix.kroneckerMap_apply,basisStateMat,
+    Matrix.single_apply,ite_and,mul_ite,ite_mul,column,apply_ite (starRingEnd ℂ)]
+
+def block (M : Op Pair) (x : Slot) : Op Pair :=
+  Matrix.of fun i j => write n s M (i,x) (j,x)
+
+theorem tag_block (M : Op Pair) (b flag : Bool) :
+    block n s M (some (b,flag)) =
+      ((if flag then seen n s else hidden n s : ℝ) : ℂ) • clipSector b M := by
+  have pos : 0 ≤ (if flag then seen n s else hidden n s : ℝ) := by
+    split
+    · exact (weights n s).2.1
+    · exact (weights n s).2.2.1
+  ext i j
+  simp only [block,Matrix.of_apply,entry,amp,Matrix.smul_apply,smul_eq_mul,clip_entry]
+  by_cases hi : i.1 = b
+  · by_cases hj : j.1 = b
+    · simp only [hi,hj,ite_true,and_self]
+      rw [mul_right_comm,← Complex.ofReal_mul,Real.mul_self_sqrt pos]
+    · simp [hj]
+  · simp [hi]
+
+theorem hit (M : Op Pair) (b : Bool) :
+    block n s M (some (b,true)) = takeBlock n s b M := by
+  rw [tag_block]
+  change _ = hitMap (effect n (pulse s.val)) b M
+  rw [hitMap,chance_eq]
+  rfl
+
+theorem blank_block (M : Op Pair) :
+    block n s M none = (quiet n : ℂ) • M := by
+  ext i j
+  simp only [block,Matrix.of_apply,entry,amp,Matrix.smul_apply,smul_eq_mul]
+  rw [mul_right_comm,← Complex.ofReal_mul,Real.mul_self_sqrt (weights n s).1]
+
+theorem miss (M : Op Pair) :
+    block n s M none + ∑ b, block n s M (some (b,false)) = missBlock n s M := by
+  rw [blank_block,missBlock,LinearMap.sub_apply,LinearMap.sum_apply]
+  simp only [tag_block,← hit, Bool.false_eq_true,ite_false,ite_true,Fintype.sum_bool]
+  change _ = damp ((2/3)^n) M - _
+  ext ⟨a,i⟩ ⟨b,j⟩
+  cases a <;> cases b <;>
+    simp [Matrix.smul_apply,clip_entry,damp,hidden,Slow.reach,quiet] <;> ring
+
+theorem gap {w r : ℝ} (low : w < 1) (pos : 0 < r) : 0 < r - w * r :=
+  sub_pos.mpr (mul_lt_of_lt_one_left pos low)
+
+#print axioms gap
+
+theorem private_pos (hn : 0 < n) : 0 ≤ quiet n ∧ 0 < hidden n s := by
+  refine ⟨(weights n s).1,?_⟩
+  have r : 0 < Slow.reach n := sub_pos.mpr (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')
+  have hp : 0 < s.val := s.property
+  have low : Slow.target s.val < 1 := Real.exp_lt_one_iff.mpr
+    (neg_lt_zero.mpr (one_div_pos.mpr hp))
+  unfold hidden seen
+  rw [pulse,dite_eq_left hp.le,(Slow.duration _ hp.le).choose_spec.2]
+  exact gap low r
+
+def testInput : Op Pair := Matrix.vecMulVec (fun _ => 1) (fun _ => 1)
+
+theorem test_entry (a b : Bool) :
+    missBlock n s testInput (a,false) (b,false) =
+      ((if a = b then quiet n + hidden n s else quiet n : ℝ) : ℂ) := by
+  rw [← miss,blank_block,Fintype.sum_bool,tag_block,tag_block]
+  cases a <;> cases b <;> simp [clip_entry,testInput,Matrix.vecMulVec]
+
+theorem minor {q p : ℝ} (bounds : 0 ≤ q ∧ 0 < p) (M : Op Pair)
+    (entries : ∀ a b : Bool, M (a,false) (b,false) =
+      ((if a = b then q + p else q : ℝ) : ℂ))
+    (det : M (false,false) (false,false) * M (true,false) (true,false) =
+      M (false,false) (true,false) * M (true,false) (false,false)) : False := by
+  simp only [entries, Bool.false_eq_true, Bool.true_eq_false,ite_false,ite_true,
+    ← Complex.ofReal_mul] at det
+  have h := Complex.ofReal_injective det
+  obtain ⟨hq,hp⟩ := bounds
+  nlinarith [mul_nonneg hq hp.le, mul_pos hp hp]
+
+#print axioms minor
+
+/-- A miss cannot be implemented by a single Kraus operator. On a
+coherent rank-one test input its two-sector minor has positive determinant. -/
+theorem no_single_miss (hn : 0 < n) (A : Op Pair) :
+    missBlock n s testInput ≠ A * testInput * Aᴴ := by
+  intro eq
+  let M := missBlock n s testInput
+  have det : M (false,false) (false,false) * M (true,false) (true,false) =
+      M (false,false) (true,false) * M (true,false) (false,false) := by
+    unfold M
+    rw [eq,testInput,Matrix.mul_vecMulVec,Matrix.vecMulVec_mul]
+    simp only [Matrix.vecMulVec_apply]
+    ring
+  have hp := private_pos n s hn
+  have entries := test_entry n s
+  exact @minor (quiet n) (hidden n s) hp M entries det
+
+#print axioms private_pos
+#print axioms test_entry
+#print axioms no_single_miss
+#print axioms hermitian
+#print axioms square
+#print axioms unitary
+#print axioms erase
+#print axioms entry
+#print axioms tag_block
+#print axioms hit
+#print axioms blank_block
+#print axioms miss
+#print axioms weights
+#print axioms normalized
+#print axioms scale_pos
+#print axioms vv
+#print axioms column
+#print axioms symmetric
+#print axioms reflection_square
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.CellGate
 end PhaseFlow
 
 end Exchange
