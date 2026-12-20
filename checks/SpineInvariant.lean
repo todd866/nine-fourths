@@ -1692,6 +1692,121 @@ theorem required_span (ω : RootNineFourths.ExternalOmegaNineFourths) (U : Matˣ
 #print axioms spectrum_bound
 #print axioms required_span
 
+section CountProbes
+open Unification.LedgerFromRecords
+variable {d : ℕ}
+
+/-- Compare one word's entropy with each probe at the local word price.
+Scaling preserves the sign of the flux. A zero reading has its own test. -/
+def countProbe (H : Measurer d) (k : Fin d → ℝ) (m : ℕ) (entropy : ℝ) : Prop :=
+  (H.deltaQ k = 0 ∧ H.deltaA k = 0) ∨
+    ∃ t : ℝ, 0 < t ∧ |H.deltaQ (t • k)| = price H * m ∧
+      H.η * H.deltaA (t • k) = H.deltaQ (t • k) / |H.deltaQ (t • k)| * entropy
+
+theorem count_probe_iff (H : Measurer d) (k : Fin d → ℝ) (hk : IsNull k)
+    (m : ℕ) [NeZero m] {entropy : ℝ} (cal : entropy = m * Real.log 2) :
+    countProbe H k m entropy ↔ H.deltaQ k = H.temperature * H.η * H.deltaA k := by
+  have pos := mul_pos (price_pos H) (Nat.cast_pos.mpr (NeZero.pos m))
+  have cost : price H * m = H.temperature * entropy := by
+    rw [price,bath_kT,cal]
+    ring
+  have T := temperature_pos H
+  have scaled (t : ℝ) (ht : 0 < t) :
+      H.deltaQ (t • k) = H.temperature * H.η * H.deltaA (t • k) ↔
+      H.deltaQ k = H.temperature * H.η * H.deltaA k := by
+    rw [(rescale H hk ht).2,(AreaFromCut.null_area_smul H hk ht.ne').2,
+      mul_left_comm (H.temperature * H.η),mul_right_inj' (pow_ne_zero 2 ht.ne')]
+  have readout (v : Fin d → ℝ) (heat : |H.deltaQ v| = price H * m) :
+      H.η * H.deltaA v = H.deltaQ v / |H.deltaQ v| * entropy ↔
+      H.deltaQ v = H.temperature * H.η * H.deltaA v := by
+    rw [heat,← mul_right_inj' T.ne',← mul_assoc H.temperature H.η,
+      mul_left_comm H.temperature,← cost,div_mul_cancel₀ _ pos.ne',eq_comm]
+  constructor
+  · rintro (⟨h,a⟩ | ⟨t,ht,heat,area⟩)
+    · rw [h,a,mul_zero]
+    · exact (scaled t ht).mp ((readout _ heat).mp area)
+  intro bal
+  by_cases zero : H.deltaQ k = 0
+  · left
+    exact ⟨zero,(mul_eq_zero.mp (bal.symm.trans zero)).resolve_left
+      (mul_pos T H.η_pos).ne'⟩
+  right
+  let t := Real.sqrt (price H * m / |H.deltaQ k|)
+  have hp := abs_pos.mpr zero
+  have ht : 0 < t := Real.sqrt_pos.mpr (div_pos pos hp)
+  have heat : |H.deltaQ (t • k)| = price H * m := by
+    rw [(rescale H hk ht).2,abs_mul,abs_of_nonneg (sq_nonneg t)]
+    unfold t
+    rw [Real.sq_sqrt (div_pos pos hp).le,div_mul_cancel₀ _ hp.ne']
+  exact ⟨t,ht,heat,(readout _ heat).mpr ((scaled t ht).mpr bal)⟩
+
+
+theorem finite_count_probes (H : Measurer d) (hd : 3 ≤ d)
+    (m : ℕ) [NeZero m] {entropy : ℝ} (cal : entropy = m * Real.log 2) :
+    (∀ v, Probe hd v → countProbe H v m entropy) ↔ LedgerBalances H := by
+  constructor
+  · intro test
+    have zero (v) (hv : Probe hd v) : gap H v = 0 :=
+      sub_eq_zero.mpr ((count_probe_iff H v (inFan_isNull hd hv.inFan) m cal).mp (test v hv))
+    exact (finite_balance H hd).mpr ⟨fun v hv => (zero v hv).ge,
+      (Finset.sum_eq_zero fun v hv => zero v ((finite_probes hd).mem_toFinset.mp hv)).le⟩
+  · intro bal v hv
+    have hk := inFan_isNull hd hv.inFan
+    exact (count_probe_iff H v hk m cal).mpr (bal v hk)
+
+variable {X : Type} {region : Geometry.Region X d}
+
+theorem count_field (F : MeasurerField region) (hd : 3 ≤ d)
+    (m : ℕ) [NeZero m] {entropy : ℝ} (cal : entropy = m * Real.log 2) :
+    (∀ x v, Probe hd v → countProbe (F.measurer x) v m entropy) ↔
+      ∃ Λ : ℝ, ∀ x : X,
+        region.R x - ((1 / 2 : ℝ) * minkowskiTrace (region.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = (8 * Real.pi * newtonG F.ħ F.η) • region.T x := by
+  rw [← field_equation F hd]
+  exact forall_congr' fun x =>
+    (finite_count_probes (F.measurer x) hd m cal).trans (finite_balance _ hd)
+
+/-- A single optimal finite reference bath supplies the entropy standard
+for every point. Only the probe calibration depends on the local temperature.
+This is a test of the measured field, with no ledger balance input. -/
+theorem routed_count_field (F : MeasurerField region) (hd : 3 ≤ d)
+    (E : B → ℝ) (L : ℕ) (live : 0 < L)
+    (span : ∀ i j, E i - E j ≤ L * (price center * m))
+    (gate : Equiv.Perm (State m × Bool × B))
+    (law : ∀ s, E (gate s).2.2 + (if (gate s).2.1 then price center * m else 0) =
+      E s.2.2 + (if s.2.1 then price center * m else 0))
+    (S : Finset (Fin (2^m) × B))
+    (ok : ∀ x ∈ S, ∃ b, gate (routed e x.1 m,true,x.2) = (blank m,false,b))
+    (sat : (∑ x ∈ S, (gibbs center.bath E).prob x.2 / (2 : ℝ)^m) = L / ((L:ℝ)+1))
+    (a : B) (ground : ∀ b, E a ≤ E b) :
+    let N := population E a (price center * m)
+    0 < N 0 ∧ 0 < N 1 ∧
+    ((∀ x v, Probe hd v → countProbe (F.measurer x) v m (Real.log (N 1) - Real.log (N 0))) ↔
+      ∃ Λ : ℝ, ∀ x : X,
+        region.R x - ((1 / 2 : ℝ) * minkowskiTrace (region.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = (8 * Real.pi * newtonG F.ħ F.η) • region.T x) := by
+  intro N
+  obtain ⟨b,grid,steps⟩ := rigid_spectrum e E L span gate law S ok sat
+  obtain ⟨i,_,hi⟩ := grid a
+  have eq : E b = E a := by
+    apply le_antisymm _ (ground b)
+    rw [hi]
+    exact le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _)
+      (mul_nonneg (price_pos center).le (Nat.cast_nonneg _)))
+  rw [eq] at steps
+  have base : 0 < N 0 := Finset.card_pos.mpr ⟨a,by simp⟩
+  have step (j : ℕ) (h : j < L) : N (j+1) = 2^m * N j := by
+    simpa only [N,population,Nat.cast_succ] using steps j h
+  obtain ⟨pos,cal⟩ := (log_counts_iff N m L base).mp step 1 live
+  exact ⟨base,pos,count_field F hd m (by simpa using cal)⟩
+
+#print axioms count_probe_iff
+#print axioms finite_count_probes
+#print axioms count_field
+#print axioms routed_count_field
+
+end CountProbes
+
 end Spectrum
 
 end Reservoir
