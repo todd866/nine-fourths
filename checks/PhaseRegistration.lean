@@ -90,14 +90,22 @@ difference port. For a return with zero outgoing wave, the store
 can supply the input from its charge and one retained sign bit.
 At detector silence charge alone cannot choose the input.
 
-Finally repeat the uniform outward route and quadratic return.
+Repeat the uniform outward route and quadratic return.
 Given the starting direction, when can charge and angle alone
 select the active leg? For a turn strictly inside the calibrated
 range, the switch must occur by half charge and each trip must
 advance by one Nth of a full turn for an integer N of at least
-eight. These conditions suffice on the exact orbit. The test
-does not address noise, controller cost or uniqueness of motion
-under a discontinuous switching rule.
+eight. These conditions suffice on the exact orbit.
+
+Now let the two profiles vary. With a continuous difference
+starting at zero, orient any nonzero net turn positively.
+The difference must stay strictly between its endpoint values
+throughout the interior, and the net turn must divide a full
+revolution exactly. Together these conditions suffice. Every
+positive integer period occurs. Even perfect charge readings
+leave no uniform tolerance for angular error near the base.
+Controller cost and uniqueness under discontinuous switching
+remain open.
 
 Run from lean/mathlib after building the library imports.
 
@@ -3754,69 +3762,102 @@ private def selects (a : ℝ) (back : ℝ → Real.Angle → Prop) : Prop :=
   ∀ n : ℕ, ∀ u ∈ Set.Icc (0:ℝ) a,
     (back u (outward a n u) ↔ u = a) ∧ (back u (inward a n u) ↔ u ≠ 0)
 
-private def angleSwitch (N : ℕ) (a u : ℝ) (θ : Real.Angle) : Prop :=
-  u = a ∨ (u ≠ 0 ∧ N • (θ - ↑(Real.pi*u)) ≠ 0)
+/-! ### Changing the rotation rules
 
--- A collision with the first return already makes the rule
--- impossible. If the step does not divide a full turn, use
--- the leftover angle after the last step short of that turn.
+Use any two angle profiles F and G, in units of π, with the same
+reference at zero charge increase. At the top, changing from F to
+G leaves a difference d = F a - G a. Each trip adds d to the base
+direction. A shared shift of the profiles changes the reference
+at each charge and cancels in their difference.
+
+Take the orientation with d positive first. Only the difference
+has to be continuous. The profiles may turn back on themselves.
+-/
+
+private def readable (a : ℝ) (F G : ℝ → ℝ) : Prop :=
+  let d := F a - G a
+  ∃ back : ℝ → Real.Angle → Prop, ∀ n : ℕ, ∀ u ∈ Set.Icc (0:ℝ) a,
+    (back u ↑(Real.pi * (n*d + F u)) ↔ u = a) ∧
+    (back u ↑(Real.pi * ((n+1:ℝ)*d + G u)) ↔ u ≠ 0)
+
+private def profileRule : Prop :=
+  ∀ (a : ℝ) (F G : ℝ → ℝ), 0 < a → F 0 = G 0 →
+    ContinuousOn (fun u => F u - G u) (Set.Icc 0 a) → 0 < F a - G a →
+    (readable a F G ↔
+      (∀ u ∈ Set.Ioo (0:ℝ) a, 0 < F u - G u ∧ F u - G u < F a - G a) ∧
+      ∃ N : ℕ, N*(F a - G a) = 2)
+
+private def angleSwitch (N : ℕ) (F : ℝ → ℝ) (a u : ℝ) (θ : Real.Angle) : Prop :=
+  u = a ∨ (u ≠ 0 ∧ N • (θ - ↑(Real.pi*F u)) ≠ 0)
+
+-- Meeting either endpoint value of the difference in the
+-- interior causes a collision. If a full turn leaves a nonzero
+-- remainder after whole steps of size d, that remainder is
+-- reached in the interior and gives a collision as well.
 #guard_msgs (drop info) in
-#check (show ∀ a : ℝ, 0 < a → a < 1 →
-    ((∃ back, selects a back) ↔ a ≤ 1/2 ∧ ∃ N : ℕ, 8 ≤ N ∧ N*(a-a^2) = 2) from by
-  intro a ha h1
-  have pos : 0 < a-a^2 := by nlinarith
+#check (show profileRule from by
+  intro a F G ha same cont pos
+  let g := fun u => F u - G u
+  let d := g a
+  have start : g 0 = 0 := sub_eq_zero.mpr same
+  have dp : 0 < d := pos
   constructor
   · rintro ⟨back,hb⟩
-    have separate (n : ℕ) (u : ℝ) (hu : 0 < u) (lt : u < a) :
-        outward a n u ≠ inward a 0 u := by
-      have inside := show u ∈ Set.Icc (0:ℝ) a from ⟨hu.le,lt.le⟩
+    have separate (n : ℕ) (u : ℝ) (hu : u ∈ Set.Ioo (0:ℝ) a) :
+        (↑(Real.pi * (n*d + F u)) : Real.Angle) ≠ ↑(Real.pi * (d + G u)) := by
+      have inside := Set.Ioo_subset_Icc_self hu
       intro eq
-      have h := (hb 0 u inside).2.mpr hu.ne'
-      rw [← eq] at h
-      exact lt.ne ((hb n u inside).1.mp h)
-    have half : a ≤ 1/2 := by
+      have h := (hb 0 u inside).2.mpr hu.1.ne'
+      change back u ↑(Real.pi * (((0:ℕ)+1:ℝ)*d + G u)) at h
+      rw [Nat.cast_zero,zero_add,one_mul,← eq] at h
+      exact hu.2.ne ((hb n u inside).1.mp h)
+    have interior (u : ℝ) (hu : u ∈ Set.Ioo (0:ℝ) a) : 0 < g u ∧ g u < d := by
+      constructor
+      · by_contra! h
+        obtain ⟨v,hv,eq⟩ := intermediate_value_Icc hu.2.le
+          (show ContinuousOn g (Set.Icc u a) from cont.mono (Set.Icc_subset_Icc_left hu.1.le))
+          (show (0:ℝ) ∈ Set.Icc (g u) (g a) from ⟨h,dp.le⟩)
+        apply separate 1 v ⟨hu.1.trans_le hv.1,lt_of_le_of_ne hv.2
+          (fun e => dp.ne (e ▸ eq.symm : 0 = g a))⟩
+        rw [Nat.cast_one,one_mul,sub_eq_zero.mp (show F v - G v = 0 from eq)]
       by_contra! h
-      apply separate 0 (1-a) (by linarith) (by linarith)
-      unfold outward inward
-      congr 1
-      push_cast
-      ring
-    let N := ⌊2/(a-a^2)⌋₊
-    have lo : N*(a-a^2) ≤ 2 := (le_div_iff₀ pos).mp (Nat.floor_le (by positivity))
-    have hi : 2 < (N+1:ℝ)*(a-a^2) := (div_lt_iff₀ pos).mp (Nat.lt_floor_add_one _)
-    have hit : N*(a-a^2) = 2 := by
-      by_contra ne
-      let v := 2 - N*(a-a^2)
-      have vp : 0 < v := sub_pos.mpr (lt_of_le_of_ne lo ne)
-      have vl : v < a-a^2 := by unfold v; linarith
-      obtain ⟨u,hu,eq⟩ := intermediate_value_Icc ha.le
-        (show ContinuousOn (fun x : ℝ => x-x^2) (Set.Icc 0 a) by fun_prop)
-        (show v ∈ Set.Icc (0-0^2:ℝ) (a-a^2) from ⟨by simpa using vp.le,vl.le⟩)
-      change u-u^2 = v at eq
-      apply separate (N+1) u (by nlinarith [hu.1]) (lt_of_le_of_ne hu.2 (by
-        intro e; rw [e] at eq; exact vl.ne eq.symm))
-      apply Real.Angle.angle_eq_iff_two_pi_dvd_sub.mpr
-      refine ⟨1,?_⟩
-      push_cast
-      unfold v at eq
-      linear_combination Real.pi * eq
-    refine ⟨half,N,?_,hit⟩
-    have low : (8:ℝ) ≤ N := by
-      nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) N) (sq_nonneg (a-1/2))]
-    exact_mod_cast low
-  rintro ⟨half,N,hN,period⟩
-  have np : 0 < (N:ℝ) := by exact_mod_cast (show 0 < N by omega)
-  refine ⟨angleSwitch N a,?_⟩
+      obtain ⟨v,hv,eq⟩ := intermediate_value_Icc hu.1.le
+        (show ContinuousOn g (Set.Icc 0 u) from cont.mono (Set.Icc_subset_Icc_right hu.2.le))
+        (show d ∈ Set.Icc (g 0) (g u) from ⟨by rw [start]; exact dp.le,h⟩)
+      have vp := lt_of_le_of_ne hv.1 (by intro e; rw [← e,start] at eq; exact dp.ne eq)
+      apply separate 0 v ⟨vp,hv.2.trans_lt hu.2⟩
+      rw [Nat.cast_zero,zero_mul,zero_add,sub_eq_iff_eq_add.mp (show F v - G v = d from eq)]
+    let N := ⌊2/d⌋₊
+    have lo : N*d ≤ 2 := (le_div_iff₀ dp).mp (Nat.floor_le (by positivity))
+    have hi : 2 < (N+1:ℝ)*d := (div_lt_iff₀ dp).mp (Nat.lt_floor_add_one _)
+    refine ⟨interior,N,?_⟩
+    change N*d = 2
+    by_contra ne
+    obtain ⟨u,hu,eq⟩ := intermediate_value_Ioo ha.le
+      (show ContinuousOn g (Set.Icc 0 a) from cont)
+      (show 2 - N*d ∈ Set.Ioo (g 0) (g a) from
+        ⟨by rw [start]; exact sub_pos.mpr (lt_of_le_of_ne lo ne),show 2-N*d < d by linarith⟩)
+    apply separate (N+1) u hu
+    apply Real.Angle.angle_eq_iff_two_pi_dvd_sub.mpr
+    refine ⟨1,?_⟩
+    push_cast
+    change F u - G u = 2 - N*d at eq
+    linear_combination Real.pi * eq
+  rintro ⟨inside,N,period⟩
+  change N*d = 2 at period
+  have np : 0 < (N:ℝ) := pos_of_mul_pos_left (period.symm ▸ (by norm_num : (0:ℝ) < 2)) dp.le
+  refine ⟨angleSwitch N F a,?_⟩
   intro n u hu
-  have base (j : ℕ) : (↑(Real.pi * ((j:ℝ)*N*(a-a^2))) : Real.Angle) = 0 := by
+  have base (j : ℕ) : (↑(Real.pi * ((j:ℝ)*N*d)) : Real.Angle) = 0 := by
     rw [mul_assoc (j:ℝ),period,show Real.pi * (j * 2) = (j:ℝ)*(2*Real.pi) by ring,
       Real.Angle.natCast_mul_eq_nsmul,Real.Angle.coe_two_pi,smul_zero]
-  have out : N • (outward a n u - ↑(Real.pi*u)) = 0 := by
-    rw [outward,← Real.Angle.coe_sub,← Real.Angle.natCast_mul_eq_nsmul]
+  have out : N • ((↑(Real.pi * (n*d + F u)) : Real.Angle) - ↑(Real.pi*F u)) = 0 := by
+    rw [← Real.Angle.coe_sub,← Real.Angle.natCast_mul_eq_nsmul]
     convert base n using 2
     ring
   constructor
-  · simp [angleSwitch,out]
+  · change angleSwitch N F a u ↑(Real.pi * (n*d + F u)) ↔ u = a
+    simp [angleSwitch,out]
   constructor
   · rintro (eq|h)
     · exact eq.symm ▸ ha.ne'
@@ -3825,29 +3866,174 @@ private def angleSwitch (N : ℕ) (a u : ℝ) (θ : Real.Angle) : Prop :=
   rcases hu.2.eq_or_lt with h|h
   · exact Or.inl h
   refine Or.inr ⟨nz,?_⟩
-  have up := lt_of_le_of_ne hu.1 (Ne.symm nz)
-  have lower : 0 < N*(u-u^2) := mul_pos np (by nlinarith)
-  have upper : N*(u-u^2) < 2 := by
-    rw [← period]
-    have diff := mul_pos (sub_pos.mpr h) (show 0 < 1-a-u by linarith)
-    exact mul_lt_mul_of_pos_left (by nlinarith) np
-  have eq : N • (inward a n u - ↑(Real.pi*u)) =
-      (↑(Real.pi * (((n+1:ℕ):ℝ)*N*(a-a^2))) : Real.Angle) - ↑(Real.pi*(N*(u-u^2))) := by
-    rw [inward,← Real.Angle.coe_sub,← Real.Angle.natCast_mul_eq_nsmul,
-      ← Real.Angle.coe_sub]
+  obtain ⟨up,lt⟩ := inside u ⟨lt_of_le_of_ne hu.1 nz.symm,h⟩
+  have lower := mul_pos np up
+  have upper : N*(F u-G u) < 2 := (mul_lt_mul_of_pos_left lt np).trans_eq period
+  have eq : N • ((↑(Real.pi * ((n+1:ℝ)*d + G u)) : Real.Angle) - ↑(Real.pi*F u)) =
+      (↑(Real.pi * (((n+1:ℕ):ℝ)*N*d)) : Real.Angle) - ↑(Real.pi*(N*(F u-G u))) := by
+    rw [← Real.Angle.coe_sub,← Real.Angle.natCast_mul_eq_nsmul,← Real.Angle.coe_sub]
     congr 1
     push_cast
     ring
+  change N • ((↑(Real.pi * ((n+1:ℝ)*d + G u)) : Real.Angle) - ↑(Real.pi*F u)) ≠ 0
   rw [eq,base,zero_sub,neg_ne_zero]
   intro zero
   obtain ⟨k,hk⟩ := Real.Angle.coe_eq_zero_iff.mp zero
   rw [zsmul_eq_mul] at hk
-  have ek : 2*(k:ℝ) = N*(u-u^2) := by
+  have ek : 2*(k:ℝ) = N*(F u-G u) := by
     apply mul_left_cancel₀ Real.pi_ne_zero
     linarith
   have kp : (0:ℤ) < k := by exact_mod_cast (show (0:ℝ) < k by linarith)
   have kl : k < (1:ℤ) := by exact_mod_cast (show (k:ℝ) < 1 by linarith)
   omega)
+
+-- Reversing the orientation preserves readability. If the
+-- net angle is zero even as a real number, the two readings
+-- at a given charge need only be distinct modulo a full turn.
+#guard_msgs (drop info) in
+#check (show ∀ a F G, readable a F G ↔ readable a (-F) (-G) from by
+  have reflect (a : ℝ) (F G : ℝ → ℝ) : readable a F G → readable a (-F) (-G) := by
+    rintro ⟨back,hb⟩
+    refine ⟨fun u θ => back u (-θ),?_⟩
+    intro n u hu
+    simp only [Pi.neg_apply,← Real.Angle.coe_neg]
+    convert hb n u hu using 4 <;> ring
+  intro a F G
+  exact ⟨reflect a F G,fun h => by simpa using reflect a (-F) (-G) h⟩)
+
+#guard_msgs (drop info) in
+#check (show ∀ a F G, 0 < a → F a = G a → (readable a F G ↔
+    ∀ u ∈ Set.Ioo (0:ℝ) a, (↑(Real.pi * F u) : Real.Angle) ≠ ↑(Real.pi * G u)) from by
+  intro a F G ha eq
+  simp only [readable,eq,sub_self,mul_zero,zero_add]
+  constructor
+  · rintro ⟨back,hb⟩ u hu e
+    obtain ⟨x,y⟩ := hb 0 u (Set.Ioo_subset_Icc_self hu)
+    rw [e] at x
+    exact hu.2.ne (x.mp (y.mpr hu.1.ne'))
+  intro separate
+  refine ⟨fun u θ => u = a ∨ (u ≠ 0 ∧ θ ≠ ↑(Real.pi * F u)),?_⟩
+  intro _ u hu
+  refine ⟨by simp,?_⟩
+  constructor
+  · rintro (h|h)
+    · exact h.symm ▸ ha.ne'
+    · exact h.1
+  intro nz
+  rcases hu.2.eq_or_lt with h|h
+  · exact Or.inl h
+  exact Or.inr ⟨nz,(separate u ⟨lt_of_le_of_ne hu.1 nz.symm,h⟩).symm⟩)
+
+private def firstReturn (d : ℝ) (N : ℕ) : Prop :=
+  (↑(Real.pi * (N*d)) : Real.Angle) = 0 ∧
+  ∀ n : ℕ, 0 < n → n < N → (↑(Real.pi * (n*d)) : Real.Angle) ≠ 0
+
+private def periodRule : Prop :=
+  ∀ (d : ℝ) (N : ℕ), 0 < d → N*d = 2 → firstReturn d N
+
+#guard_msgs (drop info) in
+#check (show periodRule from by
+  intro d N diff eq
+  constructor
+  · rw [eq,mul_comm,Real.Angle.coe_two_pi]
+  intro n hn lt hit
+  have np : 0 < (n:ℝ) := by exact_mod_cast hn
+  have low := mul_pos np diff
+  have high := mul_lt_mul_of_pos_right (show (n:ℝ) < N by exact_mod_cast lt) diff
+  obtain ⟨k,hk⟩ := Real.Angle.coe_eq_zero_iff.mp hit
+  rw [zsmul_eq_mul] at hk
+  have ek : 2*(k:ℝ) = n*d := by
+    apply mul_left_cancel₀ Real.pi_ne_zero
+    linarith
+  have kp : (0:ℤ) < k := by exact_mod_cast (show (0:ℝ) < k by linarith)
+  have kl : k < (1:ℤ) := by exact_mod_cast (show (k:ℝ) < 1 by linarith)
+  omega)
+
+section
+variable (rule : profileRule) (period : periodRule)
+
+-- No lower bound above one survives a change of profiles.
+-- With a linear difference of 2/N over the unit interval,
+-- each positive N works.
+#guard_msgs (drop info) in
+#check (show ∀ N : ℕ, 0 < N → firstReturn (2/N) N ∧
+    readable 1 (fun u => (2/N)*u) (fun _ => 0) from by
+  intro N hn
+  have slope : 0 < 2/(N:ℝ) := by positivity
+  refine ⟨period _ _ slope (by field_simp),?_⟩
+  apply (rule _ _ _ zero_lt_one (by simp) (by fun_prop) (by simpa using slope)).mpr
+  simp only [sub_zero,mul_one]
+  refine ⟨fun u hu => ⟨mul_pos slope hu.1,?_⟩,N,?_⟩
+  · simpa using mul_lt_mul_of_pos_left hu.2 slope
+  field_simp)
+
+-- For the wave circuit, the difference u-u² can reach at
+-- most 1/4. Beyond u = 1/2 it repeats an earlier value.
+#guard_msgs (drop info) in
+#check (show ∀ a : ℝ, 0 < a → a < 1 →
+    ((∃ back, selects a back) ↔ a ≤ 1/2 ∧ ∃ N : ℕ, 8 ≤ N ∧ N*(a-a^2) = 2) from by
+  intro a ha h1
+  change readable a (fun u => u) (fun u => u^2) ↔ _
+  rw [rule _ _ _ ha (by norm_num) (by fun_prop) (by nlinarith)]
+  constructor
+  · rintro ⟨inside,N,hit⟩
+    have half : a ≤ 1/2 := by
+      by_contra! h
+      have clash := (inside (1-a) ⟨by linarith,by linarith⟩).2
+      nlinarith
+    refine ⟨half,N,?_,hit⟩
+    have low : (8:ℝ) ≤ N := by
+      nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) N) (sq_nonneg (a-1/2))]
+    exact_mod_cast low
+  rintro ⟨half,N,_,hit⟩
+  refine ⟨?_,N,hit⟩
+  intro u hu
+  have diff := mul_pos (sub_pos.mpr hu.2) (show 0 < 1-a-u by linarith [hu.2])
+  constructor <;> nlinarith [hu.1,hu.2])
+
+-- Every integer from eight onwards occurs. N is the first
+-- return of the direction at the base charge. It counts trips,
+-- not the dimension of the store.
+#guard_msgs (drop info) in
+#check (show ∀ N : ℕ, 8 ≤ N →
+    ∃ a : ℝ, 0 < a ∧ a ≤ 1/2 ∧ N*(a-a^2) = 2 ∧
+      firstReturn (a-a^2) N from by
+  intro N hN
+  have large : (8:ℝ) ≤ N := by exact_mod_cast hN
+  obtain ⟨a,ha,eq⟩ := intermediate_value_Icc (show (0:ℝ) ≤ 1/2 by norm_num)
+    (show ContinuousOn (fun x : ℝ => N*(x-x^2)) (Set.Icc 0 (1/2)) by fun_prop)
+    (show (2:ℝ) ∈ Set.Icc ((N:ℝ)*(0-0^2)) ((N:ℝ)*(1/2-(1/2)^2)) from ⟨by norm_num,by linarith⟩)
+  change N*(a-a^2) = 2 at eq
+  have pos := lt_of_le_of_ne ha.1 (by intro h; rw [← h] at eq; norm_num at eq)
+  exact ⟨a,pos,ha.2,eq,period _ _ (by nlinarith [ha.2]) eq⟩)
+end
+
+-- Even perfect charge measurements cannot compensate for a
+-- positive uniform angular error allowance on a continuous path.
+-- Compare the first return with the second outward leg just
+-- above the base charge. At the same u, the error needed to
+-- make them look identical tends to zero. No endpoint ambiguity
+-- or assumption on the net angle is needed.
+#guard_msgs (drop info) in
+#check (show ∀ (a : ℝ) (F G : ℝ → ℝ), 0 < a → F 0 = G 0 →
+    ContinuousOn (fun u => F u - G u) (Set.Icc 0 a) →
+    ∀ ε : ℝ, 0 < ε →
+    let d := F a - G a
+    ¬ ∃ back : ℝ → Real.Angle → Prop,
+      ∀ u ∈ Set.Ioo (0:ℝ) a, ∀ e : ℝ, |e| < ε →
+        ¬ back u ↑(Real.pi * (d + F u + e)) ∧ back u ↑(Real.pi * (d + G u + e)) from by
+  rintro a F G ha same cont ε he d ⟨back,hb⟩
+  obtain ⟨δ,hd,near⟩ := Metric.continuousWithinAt_iff.mp
+    (cont 0 (Set.left_mem_Icc.mpr ha.le)) ε he
+  obtain ⟨u,hu,lt⟩ := exists_between (lt_min ha hd)
+  have inside : u ∈ Set.Ioo (0:ℝ) a := ⟨hu,lt.trans_le (min_le_left _ _)⟩
+  have small := near (Set.Ioo_subset_Icc_self inside)
+    (show dist u 0 < δ by rw [Real.dist_eq,sub_zero,abs_of_pos hu]; exact lt.trans_le (min_le_right _ _))
+  simp only [Real.dist_eq,same,sub_self,sub_zero] at small
+  have out := (hb u inside 0 (by simpa using he)).1
+  have ret := (hb u inside (F u-G u) small).2
+  rw [show d+G u+(F u-G u) = d+F u+0 by ring] at ret
+  exact out ret)
 
 -- If the initial direction is arbitrary and hidden from the
 -- selector, any interior reading can come from either leg.
@@ -3860,36 +4046,6 @@ private def angleSwitch (N : ℕ) (a u : ℝ) (θ : Real.Angle) : Prop :=
   have ret := (h (-(inward a 0 (a/2))) 0 _ inside).2
   simp only [neg_add_cancel] at out ret
   linarith [out.mp (ret.mpr (by linarith))])
-
--- Every integer from eight onwards occurs. N is the first
--- return of the direction at the base charge. It counts trips,
--- not the dimension of the store.
-#guard_msgs (drop info) in
-#check (show ∀ N : ℕ, 8 ≤ N →
-    ∃ a : ℝ, 0 < a ∧ a ≤ 1/2 ∧ N*(a-a^2) = 2 ∧
-      outward a N 0 = 0 ∧ ∀ n : ℕ, 0 < n → n < N → outward a n 0 ≠ 0 from by
-  intro N hN
-  have large : (8:ℝ) ≤ N := by exact_mod_cast hN
-  obtain ⟨a,ha,eq⟩ := intermediate_value_Icc (show (0:ℝ) ≤ 1/2 by norm_num)
-    (show ContinuousOn (fun x : ℝ => N*(x-x^2)) (Set.Icc 0 (1/2)) by fun_prop)
-    (show (2:ℝ) ∈ Set.Icc ((N:ℝ)*(0-0^2)) ((N:ℝ)*(1/2-(1/2)^2)) from ⟨by norm_num,by linarith⟩)
-  change N*(a-a^2) = 2 at eq
-  have pos := lt_of_le_of_ne ha.1 (by intro h; rw [← h] at eq; norm_num at eq)
-  refine ⟨a,pos,ha.2,eq,?_,?_⟩
-  · rw [outward,eq,add_zero,mul_comm,Real.Angle.coe_two_pi]
-  intro n hn lt hit
-  have np : 0 < (n:ℝ) := by exact_mod_cast hn
-  have diff : 0 < a-a^2 := by nlinarith [ha.2]
-  have low := mul_pos np diff
-  have high := mul_lt_mul_of_pos_right (show (n:ℝ) < N by exact_mod_cast lt) diff
-  obtain ⟨k,hk⟩ := Real.Angle.coe_eq_zero_iff.mp hit
-  rw [zsmul_eq_mul] at hk
-  have ek : 2*(k:ℝ) = n*(a-a^2) := by
-    apply mul_left_cancel₀ Real.pi_ne_zero
-    linarith
-  have kp : (0:ℤ) < k := by exact_mod_cast (show (0:ℝ) < k by linarith)
-  have kl : k < (1:ℤ) := by exact_mod_cast (show (k:ℝ) < 1 by linarith)
-  omega)
 
 -- Match the selector to the wave trajectories. At the point
 -- labelled s on the outward leg the return visits the same
