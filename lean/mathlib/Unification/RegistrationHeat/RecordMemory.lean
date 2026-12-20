@@ -359,5 +359,114 @@ theorem fixed_pencil [Fintype M] [DecidableEq M] (P : HorizonPencil.PencilRecord
 
 end Energy
 
+section Reservoir
+
+variable {B : Type} [Fintype B] [Nonempty B] (e : R × L → ℝ) (u : B → ℝ)
+
+/-- The bath can change freely subject to total energy conservation.
+The same permutation must work from every bath state. There is no
+other storage available at the boundaries. -/
+def ExactCycle (p q : ℕ) :=
+  ∃ V : Equiv.Perm ((R × L) × B),
+    (∀ x, e (V x).1 + u (V x).2 = e x.1 + u x.2) ∧
+    ∀ j ∈ Finset.Ico p q, ∀ z, 0 < (H.joint j).prob z →
+      ∀ b, (V (z,b)).1 = (H.absorb j z,H.slot)
+
+/-- A finite reservoir with unrestricted starting state adds no
+capacity for exact registration. The system energy is additive at
+the boundaries. No assumption on the final bath distribution. -/
+theorem exact_cycle_iff (p q : ℕ) :
+    ExactCycle H e u p q ↔ SharedRoom H () (fun x => e x.1) p q := by
+  rw [← fixed_iff]
+  constructor
+  · rintro ⟨V,cons,ok⟩
+    obtain ⟨b,hb,minimal⟩ := Finset.exists_min_image Finset.univ u Finset.univ_nonempty
+    let S := {z : R × L // ∃ j ∈ Finset.Ico p q, 0 < (H.joint j).prob z}
+    let out := fun z : S => (V (z.val,b)).1
+    let move := fun (z : S) (a : B) => (V (z.val,a)).2
+    have read (z : S) (a : B) : (V (z.val,a)).1 = out z := by
+      obtain ⟨j,hj,hz⟩ := z.property
+      exact (ok j hj _ hz a).trans (ok j hj _ hz b).symm
+    have onto (z : S) : Function.Surjective (move z) := by
+      apply Finite.surjective_of_injective
+      intro a c h
+      exact congrArg Prod.snd (V.injective (Prod.ext ((read z a).trans (read z c).symm) h))
+    have inj : Function.Injective out := by
+      intro x y h
+      obtain ⟨a,ha⟩ := onto x (move y b)
+      exact Subtype.ext (congrArg Prod.fst (V.injective
+        (Prod.ext ((read x a).trans h) ha)))
+    have keep (z : S) : e (out z) = e z.val := by
+      have law (a : B) : e (out z) + u (move z a) = e z.val + u a := by
+        rw [← read z a]
+        exact cons (z.val,a)
+      obtain ⟨a,ha⟩ := onto z b
+      have h := law a
+      rw [ha] at h
+      linarith [law b,minimal a (Finset.mem_univ _),minimal (move z b) (Finset.mem_univ _)]
+    obtain ⟨W,hW,run⟩ := extend_energy e (fun z : S => z.val) out Subtype.val_injective inj keep
+    refine ⟨W.prodCongr (Equiv.refl Unit),?_,fun x => hW x.1⟩
+    intro j hj z hz
+    exact (run ⟨z,j,hj,hz⟩).trans (ok j hj z hz b)
+  · rintro ⟨W,ok,cons⟩
+    let i := Equiv.prodPUnit (R × L)
+    let T := i.symm.trans (W.trans i)
+    refine ⟨T.prodCongr (Equiv.refl B),fun x => congrArg (· + u x.2) (cons (x.1,())),?_⟩
+    exact fun j hj z hz _ => ok j hj z hz
+
+#print axioms exact_cycle_iff
+
+/-- Allow a different permutation for each step. The two remaining
+requirements are recoverability of the history and energy matching
+on the supported inputs. -/
+theorem scheduled_iff (p q : ℕ) (le : p ≤ q) :
+    (∀ j ∈ Finset.Ico p q, ExactCycle H e u j (j+1)) ↔
+      Decodes H p q ∧ ∀ j ∈ Finset.Ico p q, ∀ z, 0 < (H.joint j).prob z →
+        e (H.absorb j z,H.slot) = e z := by
+  rw [← inPlace_iff H p q le]
+  have one (j : ℕ) : Finset.Ico j (j+1) = {j} := by
+    ext i
+    rw [Finset.mem_Ico, Finset.mem_singleton]
+    omega
+  simp only [exact_cycle_iff,← fixed_iff,one,Finset.mem_singleton,
+    forall_eq,InPlace]
+  constructor
+  · intro h
+    constructor
+    · intro j hj
+      obtain ⟨V,ok,_⟩ := h j hj
+      exact ⟨V,ok⟩
+    · intro j hj z hz
+      obtain ⟨V,ok,cons⟩ := h j hj
+      rw [← ok z hz]
+      exact cons (z,())
+  · rintro ⟨works,law⟩ j hj
+    obtain ⟨V,ok⟩ := works j hj
+    let S := {z // 0 < (H.joint j).prob z}
+    let src := fun z : S => (z.val,())
+    have inj : Function.Injective src := fun _ _ h => Subtype.ext (congrArg Prod.fst h)
+    have keep (z : S) : e (V (src z)).1 = e (src z).1 := by
+      unfold src
+      rw [ok _ z.property]
+      exact law j hj _ z.property
+    obtain ⟨W,cons,run⟩ := extend_energy (fun x => e x.1) src (V ∘ src) inj
+      (V.injective.comp inj) keep
+    refine ⟨W,?_,cons⟩
+    intro z hz
+    exact (congrArg Prod.fst (run ⟨z,hz⟩)).trans (ok z hz)
+
+theorem scheduled_pencil (P : HorizonPencil.PencilRecord) (h : PencilBudget P)
+    (energy : P.R × P.β → ℝ) :
+    (∀ j ∈ Finset.Ico P.p P.q, ExactCycle P.hist energy u j (j+1)) ↔
+      P.hist.deficit P.q = P.hist.deficit P.p ∧
+      ∀ j ∈ Finset.Ico P.p P.q, ∀ z, 0 < (P.hist.joint j).prob z →
+        energy (P.hist.absorb j z,P.hist.slot) = energy z := by
+  rw [scheduled_iff _ _ _ _ _ P.hpq,pencil_decodes P h]
+
+#print axioms scheduled_iff
+#print axioms scheduled_pencil
+
+end Reservoir
+
 end
 end Unification.RegistrationCore.RecordRecovery
