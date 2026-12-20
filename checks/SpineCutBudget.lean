@@ -9560,6 +9560,140 @@ theorem framed_receiver (hp : 0 < p) (room : N+1 ≤ p * slots)
 #print axioms deposit
 #print axioms marked_cost
 #print axioms framed_receiver
+section TwoBaths
+variable {D : ℕ}
+
+abbrev Coupled (N L D : ℕ) := Bath (N+1) L × Bath (N+1) D
+
+def combined (z : Coupled N L D) := level z.1 + level z.2
+
+/-- Move a whole marked history. The left input and right output
+each encode both the history and the corresponding prior bath. -/
+def Moves (hp : 0 < p) (a b : Coupled N L D) : Prop :=
+  ∃ xs : List (Packet N),
+    reuse (recycle hp) (marked xs) b.1 = some a.1 ∧
+    reuse (recycle hp) (marked xs) a.2 = some b.2
+
+theorem moves_right {hp : 0 < p} {a b c : Coupled N L D}
+    (h : Moves hp a b) (k : Moves hp a c) : b = c := by
+  obtain ⟨xs,src,dst⟩ := h
+  obtain ⟨ys,src',dst'⟩ := k
+  have eq := Option.some.inj ((restore_unknown hp xs _ _ src).symm.trans
+    (restore_unknown hp ys _ _ src'))
+  obtain rfl := congrArg Prod.fst eq
+  exact Prod.ext (congrArg Prod.snd eq) (Option.some.inj (dst.symm.trans dst'))
+
+theorem moves_left {hp : 0 < p} {a b c : Coupled N L D}
+    (h : Moves hp b a) (k : Moves hp c a) : b = c := by
+  have rev {x y : Coupled N L D} : Moves hp x y → Moves hp y.swap x.swap := by
+    rintro ⟨xs,src,dst⟩
+    exact ⟨xs,dst,src⟩
+  exact Prod.swap_injective (moves_right (rev h) (rev k))
+
+theorem moves_energy {hp : 0 < p} {a b : Coupled N L D} (h : Moves hp a b) :
+    combined b = combined a := by
+  obtain ⟨xs,src,dst⟩ := h
+  unfold combined
+  linarith [marked_cost hp xs _ _ src,marked_cost hp xs _ _ dst]
+
+/-- One permutation for all histories, all lengths and all admissible
+seeds. Its unconstrained transitions only need to conserve energy. -/
+theorem transport_exists (hp : 0 < p) (N L D : ℕ) :
+    ∃ U : Equiv.Perm (Coupled N L D), (∀ z, combined (U z) = combined z) ∧
+      ∀ a b, Moves hp a b → U a = b := by
+  let I := {z : Coupled N L D × Coupled N L D // Moves hp z.1 z.2}
+  let src : I → Coupled N L D := fun z => z.val.1
+  let dst : I → Coupled N L D := fun z => z.val.2
+  have hi : Function.Injective src := by
+    rintro ⟨⟨a,b⟩,h⟩ ⟨⟨c,d⟩,k⟩ eq
+    change a = c at eq
+    subst c
+    exact Subtype.ext (Prod.ext rfl (moves_right h k))
+  have ho : Function.Injective dst := by
+    rintro ⟨⟨a,b⟩,h⟩ ⟨⟨c,d⟩,k⟩ eq
+    change b = d at eq
+    subst d
+    exact Subtype.ext (Prod.ext (moves_left h k) rfl)
+  obtain ⟨U,cons,ok⟩ := extend_energy combined src dst hi ho (fun i => moves_energy i.property)
+  exact ⟨U,cons,fun a b h => ok ⟨(a,b),h⟩⟩
+
+theorem sink_required (hp : 0 < p) (xs : List (Packet N))
+    {b f : Bath (N+1) L} (ok : reuse (recycle hp) (marked xs) b = some f)
+    (U : Equiv.Perm (Coupled N L D)) (cons : ∀ z, combined (U z) = combined z)
+    (s : Bath (N+1) D) (back : (U (f,s)).1 = b) :
+    s.1.val + (marked xs).length ≤ D := by
+  let t := (U (f,s)).2
+  have bal : level b + level t = level f + level s := by
+    have e := cons (f,s)
+    unfold combined at e
+    rw [back] at e
+    exact e
+  rw [deposit hp _ _ _ ok] at bal
+  have pos := mul_pos (price_pos center) (Nat.cast_pos.mpr (Nat.succ_pos N))
+  have eq : s.1.val + (marked xs).length = t.1.val := by
+    apply Nat.cast_injective (R := ℝ)
+    apply mul_left_cancel₀ pos.ne'
+    rw [Nat.cast_add,mul_add]
+    unfold level at bal
+    linarith
+  rw [eq]
+  exact Nat.le_of_lt_succ t.1.isLt
+
+def restorationChance (U : Equiv.Perm (Coupled N L D)) (f b : Bath (N+1) L) :=
+  ∑ s : Bath (N+1) D, if (U (f,s)).1 = b then (gibbs center.bath level).prob s else 0
+
+theorem sink_bound (hp : 0 < p) (xs : List (Packet N))
+    {b f : Bath (N+1) L} (ok : reuse (recycle hp) (marked xs) b = some f)
+    (U : Equiv.Perm (Coupled N L D)) (cons : ∀ z, combined (U z) = combined z) :
+    restorationChance U f b ≤ ((D-xs.length : ℕ) : ℝ) / (D+1 : ℕ) := by
+  rw [← marked_chance hp xs D]
+  apply Finset.sum_le_sum
+  intro s _
+  by_cases h : (U (f,s)).1 = b
+  · have fits := (reuse_iff hp (marked xs) s).mpr (sink_required hp xs ok U cons s h)
+    simp [h,fits]
+  · rw [ite_eq_right h]
+    apply ite_nonneg
+    · exact (gibbs center.bath level).nonneg s
+    · exact le_rfl
+
+theorem exact_restoration (hp : 0 < p) (N L D : ℕ) :
+    ∃ U : Equiv.Perm (Coupled N L D), (∀ z, combined (U z) = combined z) ∧
+      ∀ (xs : List (Packet N)) (b f : Bath (N+1) L),
+      reuse (recycle hp) (marked xs) b = some f →
+      (∀ s : Bath (N+1) D, (U (f,s)).1 = b ↔ s.1.val + (marked xs).length ≤ D) ∧
+      (∀ s : Bath (N+1) D, (U (f,s)).1 = b →
+        rewind (recycle hp) D (U (f,s)).2 = some (xs,s)) ∧
+      restorationChance U f b = ((D-xs.length : ℕ) : ℝ) / (D+1 : ℕ) := by
+  obtain ⟨U,cons,move⟩ := transport_exists hp N L D
+  refine ⟨U,cons,?_⟩
+  intro xs b f ok
+  have send (s : Bath (N+1) D) (h : s.1.val + (marked xs).length ≤ D) :
+      ∃ t, U (f,s) = (b,t) ∧ reuse (recycle hp) (marked xs) s = some t := by
+    obtain ⟨t,ht⟩ := Option.isSome_iff_exists.mp ((reuse_iff hp _ _).mpr h)
+    exact ⟨t,move (f,s) (b,t) ⟨xs,ok,ht⟩,ht⟩
+  have iffBack (s : Bath (N+1) D) :
+      (U (f,s)).1 = b ↔ s.1.val + (marked xs).length ≤ D := by
+    refine ⟨sink_required hp xs ok U cons s,?_⟩
+    intro h
+    obtain ⟨t,e,_⟩ := send s h
+    exact congrArg Prod.fst e
+  refine ⟨iffBack,?_,?_⟩
+  · intro s h
+    obtain ⟨t,e,ht⟩ := send s ((iffBack s).mp h)
+    rw [e]
+    exact restore_unknown hp xs _ _ ht
+  · rw [← marked_chance hp xs D]
+    simp only [restorationChance,chance,iffBack,reuse_iff]
+
+#print axioms moves_right
+#print axioms moves_left
+#print axioms moves_energy
+#print axioms transport_exists
+#print axioms sink_required
+#print axioms sink_bound
+#print axioms exact_restoration
+end TwoBaths
 section Accounting
 open GibbsClausius
 
