@@ -4444,6 +4444,210 @@ theorem padding_bound {T : Word P × ℝ → ℕ} (hm : Measurable T)
 #print axioms mean_padding
 #print axioms padding_bound
 
+section Timing
+
+variable {T : Word P × ℝ → ℕ} (hm : Measurable T)
+  (time : ∀ᵐ i ∂source P, Deadline i.2 (T i))
+
+def atTime (T : Word P × ℝ → ℕ) (w : Word P) (j : ℕ) :=
+  (source P).real {i | i.1 = w ∧ T i = j}
+
+def later (T : Word P × ℝ → ℕ) (w : Word P) (j : ℕ) :=
+  (source P).real {i | i.1 = w ∧ j < T i}
+
+include hm in
+theorem split_time (w : Word P) (j : ℕ) :
+    atTime P T w j + later P T w j = (source P).real {i | i.1 = w ∧ j ≤ T i} := by
+  let A := {i : Word P × ℝ | i.1 = w ∧ T i = j}
+  let B := {i : Word P × ℝ | i.1 = w ∧ j < T i}
+  have dis : Disjoint A B := Set.disjoint_left.mpr fun _ h g => (ne_of_gt g.2) h.2
+  have mb : MeasurableSet B :=
+    (measurable_fst (measurableSet_singleton w)).inter (measurableSet_lt measurable_const hm)
+  have union : A ∪ B = {i | i.1 = w ∧ j ≤ T i} := by
+    ext i
+    simp only [A,B,Set.mem_union,Set.mem_ofPred_eq,← and_or_left]
+    exact and_congr_right fun _ => by omega
+  exact (measureReal_union dis mb).symm.trans (congrArg (source P).real union)
+
+include hm in
+theorem split_late (w : Word P) (j : ℕ) :
+    atTime P T w (j+1) + later P T w (j+1) = later P T w j :=
+  split_time P hm w (j+1)
+
+include hm in
+theorem time_total (w : Word P) (j : ℕ) :
+    (∑ i ∈ Finset.range (j+1), atTime P T w i) + later P T w j = (repack P).pA.prob w := by
+  induction j with
+  | zero =>
+    rw [Finset.sum_range_one,split_time P hm]
+    simpa [Measure.real] using word_law P w
+  | succ j ih =>
+    rw [Finset.sum_range_succ,add_assoc,split_late P hm,ih]
+
+/-- Joint law of the word and the capped index, including overflow. -/
+def timedLaw (hm : Measurable T) : ProbDist (Word P × Fin (k+2)) where
+  prob x := if x.2.val < k+1 then atTime P T x.1 x.2.val else later P T x.1 k
+  nonneg _ := by split <;> exact ENNReal.toReal_nonneg
+  sum_eq_one := by
+    rw [Fintype.sum_prod_type]
+    refine Eq.trans (Finset.sum_congr rfl fun w _ => ?_) (repack P).pA.sum_eq_one
+    rw [Fin.sum_univ_castSucc]
+    simp only [Fin.val_castSucc,Fin.isLt,↓reduceIte,Fin.val_last,lt_self_iff_false]
+    rw [Fin.sum_univ_eq_sum_range (atTime P T w)]
+    exact time_total P hm w k
+
+theorem timed_entropy (w : Word P) :
+    (∑ i : Fin (k+2), Real.negMulLog ((timedLaw P k hm).prob (w,i))) =
+      (∑ j ∈ Finset.range (k+1), Real.negMulLog (atTime P T w j)) +
+      Real.negMulLog (later P T w k) := by
+  rw [Fin.sum_univ_castSucc]
+  simp only [timedLaw,Fin.val_castSucc,Fin.isLt,↓reduceIte,Fin.val_last,lt_self_iff_false]
+  rw [Fin.sum_univ_eq_sum_range (fun j => Real.negMulLog (atTime P T w j))]
+
+def splitInfo (T : Word P × ℝ → ℕ) (w : Word P) (j : ℕ) :=
+  later P T w j * Real.binEntropy (atTime P T w (j+1) / later P T w j)
+
+include time hm in
+theorem split_info (w : Word P) (j : ℕ) :
+    0 < splitInfo P T w j ∧ splitInfo P T w j ≤ later P T w j * Real.log 2 ∧
+    Real.negMulLog (atTime P T w (j+1)) + Real.negMulLog (later P T w (j+1)) =
+      Real.negMulLog (later P T w j) + splitInfo P T w j := by
+  have pos (i) : 0 < atTime P T w i :=
+    ENNReal.toReal_pos (trigger_support P time w i).ne' (measure_ne_top _ _)
+  have a := pos (j+1)
+  have b : 0 < later P T w (j+1) := by
+    rw [← split_late P hm]
+    exact add_pos_of_pos_of_nonneg (pos _) ENNReal.toReal_nonneg
+  have eq := split_late P hm w j
+  have c : 0 < later P T w j := eq ▸ add_pos a b
+  let p := atTime P T w (j+1) / later P T w j
+  have lt : p < 1 := (div_lt_one c).mpr (by linarith)
+  refine ⟨mul_pos c (Real.binEntropy_pos (div_pos a c) lt),
+    mul_le_mul_of_nonneg_left Real.binEntropy_le_log_two c.le,?_⟩
+  have yes : atTime P T w (j+1) = later P T w j * p := (mul_div_cancel₀ _ c.ne').symm
+  have no : later P T w (j+1) = later P T w j * (1-p) := by
+    rw [mul_sub,mul_one,← yes]; linarith
+  change _ = _ + later P T w j * Real.binEntropy p
+  rw [yes,no,Real.negMulLog_mul,Real.negMulLog_mul,
+    Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+  ring
+
+
+include hm in
+theorem later_sum (j : ℕ) :
+    ∑ w, later P T w j = (source P).real {i | j < T i} := by
+  let A (w : Word P) := {i : Word P × ℝ | i.1 = w ∧ j < T i}
+  have dis : Set.PairwiseDisjoint (↑(Finset.univ : Finset (Word P))) A := by
+    intro w _ v _ ne
+    exact Set.disjoint_left.mpr fun _ a b => ne (a.1.symm.trans b.1)
+  have meas (w) (_ : w ∈ (Finset.univ : Finset (Word P))) : MeasurableSet (A w) :=
+    (measurable_fst (measurableSet_singleton w)).inter (measurableSet_lt measurable_const hm)
+  have union : (⋃ w ∈ (Finset.univ : Finset (Word P)), A w) = {i | j < T i} := by
+    ext; simp [A]
+  rw [← union,measureReal_biUnion_finset dis meas]
+  rfl
+
+include time in
+theorem refine_price :
+    let δ := shannonEntropy (timedLaw P (k+1) hm) - shannonEntropy (timedLaw P k hm)
+    δ = ∑ w, splitInfo P T w k ∧ 0 < δ ∧
+      δ ≤ (source P).real {i | k < T i} * Real.log 2 := by
+  intro δ
+  have eq : δ = ∑ w, splitInfo P T w k := by
+    unfold δ shannonEntropy
+    rw [Fintype.sum_prod_type,Fintype.sum_prod_type,← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro w _
+    rw [timed_entropy,timed_entropy,Finset.sum_range_succ]
+    linarith only [(split_info P hm time w k).2.2]
+  refine ⟨eq,?_,?_⟩
+  · rw [eq]
+    exact Finset.sum_pos (fun w _ => (split_info P hm time w k).1) Finset.univ_nonempty
+  · rw [eq,← later_sum P hm k,Finset.sum_mul]
+    exact Finset.sum_le_sum fun w _ => (split_info P hm time w k).2.1
+
+def padMean (T : Word P × ℝ → ℕ) (j : ℕ) :=
+  (∑ i ∈ Finset.range j, (source P).real {x | i < T x}) + 1
+
+include time in
+theorem merge_price {J : ℕ} (lt : k < J) :
+    let δ := shannonEntropy (timedLaw P J hm) - shannonEntropy (timedLaw P k hm)
+    0 < δ ∧ δ ≤ (padMean P T J - padMean P T k) * Real.log 2 := by
+  induction J,lt using Nat.le_induction with
+  | base =>
+    simpa [padMean,Finset.sum_range_succ] using (refine_price P k hm time).2
+  | succ j _ ih =>
+    obtain ⟨a,b⟩ := (refine_price P j hm time).2
+    obtain ⟨c,d⟩ := ih
+    dsimp only
+    unfold padMean at d ⊢
+    rw [Finset.sum_range_succ]
+    constructor <;> linarith
+
+theorem timed_prob (x : Word P × Fin (k+2)) :
+    (timedLaw P k hm).prob x =
+      (source P).real {i | i.1 = x.1 ∧ min (T i) (k+1) = x.2.val} := by
+  simp only [timedLaw]
+  split <;> simp only [atTime,later] <;> apply congrArg (source P).real <;> ext i <;>
+    simp only [Set.mem_ofPred_eq] <;> apply and_congr_right <;> intro _ <;> omega
+
+/-- Both timing records are embedded in the same logical register.
+An isolated merge leaves the word and the capped time accessible. -/
+def coarse {J : ℕ} (lt : k < J) (x : Word P × Fin (k+2)) : Word P × Fin (J+2) :=
+  (x.1,⟨x.2.val,lt_of_lt_of_le x.2.isLt (Nat.add_le_add_right lt.le 2)⟩)
+
+theorem coarse_inj {J : ℕ} (lt : k < J) : Function.Injective (coarse P k lt) := by
+  intro x y e
+  have a := congrArg Prod.fst e
+  have b := congrArg (fun z => z.2.val) e
+  exact Prod.ext a (Fin.ext b)
+
+def MergeAt {J : ℕ} (lt : k < J) (hm : Measurable T) (Q : ℝ) :=
+  ∃ d : ThermodynamicProcess (Ω := Word P × Fin (J+2)) P.horMeasurer.bath,
+    d.initial = timedLaw P J hm ∧ d.final = pushDist (coarse P k lt) (timedLaw P k hm) ∧
+    d.heat ≤ Q
+
+theorem merge_iff {J : ℕ} (lt : k < J) (Q : ℝ) :
+    MergeAt P k lt hm Q ↔ P.horMeasurer.bath.kT *
+      (shannonEntropy (timedLaw P J hm) - shannonEntropy (timedLaw P k hm)) ≤ Q := by
+  have ent := (shannonEntropy_push_eq_iff_injOn (coarse P k lt) (timedLaw P k hm)).mpr
+    (coarse_inj P k lt).injOn
+  rw [← ent]
+  constructor
+  · rintro ⟨d,a,b,c⟩
+    have le := heat_ge_of_second_law d
+    rw [a,b] at le
+    exact le.trans c
+  · intro le
+    exact ⟨⟨_,_,Q,second_law_of_heat_ge_entropy_drop _ _ le⟩,rfl,rfl,le_rfl⟩
+
+include time in
+theorem merge_funded {J : ℕ} (lt : k < J) :
+    ¬ MergeAt P k lt hm 0 ∧
+    MergeAt P k lt hm (price P.horMeasurer * (padMean P T J - padMean P T k)) := by
+  obtain ⟨pos,le⟩ := merge_price P k hm time lt
+  rw [merge_iff,merge_iff,price]
+  exact ⟨not_le.mpr (mul_pos P.horMeasurer.bath.kT_pos pos),
+    by linarith only [mul_le_mul_of_nonneg_left le P.horMeasurer.bath.kT_pos.le]⟩
+
+include hm in
+theorem pad_mean_real :
+    (∫⁻ i, ((min (T i) k + 1 : ℕ) : ℝ≥0∞) ∂source P).toReal = padMean P T k := by
+  rw [mean_padding P k hm,ENNReal.toReal_add (ENNReal.sum_ne_top.mpr
+    (fun _ _ => measure_ne_top _ _)) ENNReal.one_ne_top,
+    ENNReal.toReal_sum (fun _ _ => measure_ne_top _ _),ENNReal.toReal_one]
+  rfl
+
+#print axioms timed_prob
+#print axioms split_info
+#print axioms refine_price
+#print axioms merge_price
+#print axioms merge_iff
+#print axioms merge_funded
+#print axioms pad_mean_real
+
+end Timing
+
 end Overflow
 
 end Trigger
