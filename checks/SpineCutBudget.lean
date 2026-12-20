@@ -8292,6 +8292,130 @@ theorem original_completion :
 #print axioms prefix_cost
 #print axioms original_completion
 
+section Readout
+
+def firstEnergy (z : Ports) := pickup (fun i => (z i).1) nullVec4
+def secondEnergy (z : Ports) := pickup (fun i => (z i).2) nullVec4
+
+def capped (m : ℕ) : Control := ⟨min m slots,(batch_fits _).mpr (min_le_right _ _)⟩
+
+/-- Distinguish the two possible arrivals with one threshold comparison. -/
+def sensed (r : ℕ) (e : ℝ) (z : Ports) : ℕ × Ports :=
+  let c := capped (if center.deltaQ nullVec4 / 2 < e then r else 0)
+  (r - c.val,(receiver (c,z)).2)
+
+theorem sensed_eq (r p n : ℕ) {e : ℝ}
+    (err : |e - firstEnergy (tap p n)| < center.deltaQ nullVec4 / 2) :
+    sensed r e (tap p n) = serve r (tap p n) := by
+  have eq : capped (if center.deltaQ nullVec4 / 2 < e then r else 0) =
+      selectBatch r (tap p n) := by
+    apply Subtype.ext
+    rw [selected]
+    unfold firstEnergy at err
+    by_cases h : n < p
+    · rw [tap_reading h] at err
+      have gt : center.deltaQ nullVec4 / 2 < e := by linarith [(abs_lt.mp err).1]
+      simp [capped,gt,h]
+    · rw [silent (le_of_not_gt h)] at err
+      simp [pickup] at err
+      have le : ¬ center.deltaQ nullVec4 / 2 < e := by linarith [(abs_lt.mp err).2]
+      simp [capped,le,h]
+  unfold sensed serve
+  rw [eq]
+
+def sensedPending (count p : ℕ) (e : ℕ → ℝ) : ℕ → ℕ
+  | 0 => count
+  | n+1 => (sensed (sensedPending count p e n) (e n) (tap p n)).1
+
+theorem sensed_path (count p : ℕ) (e : ℕ → ℝ)
+    (err : ∀ n, |e n - firstEnergy (tap p n)| < center.deltaQ nullVec4 / 2) (n : ℕ) :
+    sensedPending count p e n = count - min n p * slots := by
+  rw [← pending_eq]
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [sensedPending,ih,sensed_eq _ _ _ (err n),pending]
+
+def nearestBatch (e : ℝ) := ⌊e / price center + 1/2⌋₊
+
+theorem decode_paid (r p n : ℕ) {e : ℝ}
+    (err : |e - firstEnergy (serve r (tap p n)).2| < price center / 2) :
+    nearestBatch e = (selectBatch r (tap p n)).val := by
+  unfold firstEnergy at err
+  rw [service_heat,cycle_price center] at err
+  obtain ⟨lo,hi⟩ := abs_lt.mp err
+  have pos := price_pos center
+  have low : ((selectBatch r (tap p n)).val : ℝ) - 1/2 < e / price center :=
+    (lt_div_iff₀ pos).mpr (by linarith)
+  have high : e / price center < ((selectBatch r (tap p n)).val : ℝ) + 1/2 :=
+    (div_lt_iff₀ pos).mpr (by linarith)
+  unfold nearestBatch
+  have nn : (0 : ℝ) ≤ (selectBatch r (tap p n)).val := Nat.cast_nonneg _
+  apply (Nat.floor_eq_iff (by linarith)).mpr
+  constructor <;> linarith
+
+def undoSensed (e : ℝ) (y : ℕ × Ports) : ℕ × Ports :=
+  let c := capped (nearestBatch e)
+  (y.1 + c.val,(receiver.symm (c,y.2)).2)
+
+theorem undo_sensed (r p n : ℕ) {e : ℝ}
+    (err : |e - firstEnergy (serve r (tap p n)).2| < price center / 2) :
+    undoSensed e (serve r (tap p n)) = (r,tap p n) := by
+  let c := selectBatch r (tap p n)
+  have dec : capped (nearestBatch e) = c := by
+    rw [decode_paid r p n err]
+    exact Subtype.ext (min_eq_left ((batch_fits _).mp c.property))
+  unfold undoSensed
+  rw [dec]
+  refine Prod.ext (Nat.sub_add_cancel (show c.val ≤ r from min_le_left _ _)) ?_
+  have inv := congrArg Prod.snd (receiver.symm_apply_apply (c,tap p n))
+  exact inv
+
+#print axioms sensed_eq
+#print axioms sensed_path
+#print axioms decode_paid
+#print axioms undo_sensed
+
+/-- The decoder has access to the residual demand and both scalar
+energies. Each sensor may independently err by up to ε. -/
+def CanRead (ε : ℝ) : Prop :=
+  ∃ D : ℕ → ℝ → ℝ → ℕ, ∀ r p n a b,
+    let y := serve r (tap p n)
+    |a - firstEnergy y.2| ≤ ε → |b - secondEnergy y.2| ≤ ε →
+      D y.1 a b = r
+
+theorem sharp_readout (ε : ℝ) : CanRead ε ↔ ε < price center / 2 := by
+  constructor
+  · rintro ⟨D,ok⟩
+    by_contra! h
+    let a := price center / 2
+    let b := center.deltaQ nullVec4 - a
+    have amb (r : ℕ) (small : r ≤ 1) : D 0 a b = r := by
+      have count : (selectBatch r (tap 1 0)).val = r := by
+        rw [selected,ite_eq_left (by decide : 0 < 1),min_eq_left (by have := slots_lower; omega)]
+      have paid : firstEnergy (serve r (tap 1 0)).2 = price center * r := by
+        rw [firstEnergy,service_heat,count,cycle_price center]
+      have both : firstEnergy (serve r (tap 1 0)).2 +
+          secondEnergy (serve r (tap 1 0)).2 = center.deltaQ nullVec4 :=
+        (exact_split (selectBatch r (tap 1 0)) (by decide : 0 < 1)).2 nullVec4
+      have rem : (serve r (tap 1 0)).1 = 0 := Nat.sub_eq_zero_of_le count.ge
+      rw [← rem]
+      have pos := price_pos center
+      apply ok r 1 0 a b <;> rw [abs_le] <;> simp only [b,a] <;>
+        interval_cases r <;> norm_num at paid both ⊢ <;> constructor <;> linarith
+    have zero := amb 0 (by decide)
+    have one := amb 1 le_rfl
+    omega
+  · intro h
+    refine ⟨fun rem a _ => rem + nearestBatch a,?_⟩
+    intro r p n a b y ha _
+    change y.1 + nearestBatch a = r
+    rw [decode_paid r p n (ha.trans_lt h)]
+    exact Nat.sub_add_cancel (show (selectBatch r (tap p n)).val ≤ r from min_le_left _ _)
+
+#print axioms sharp_readout
+end Readout
+
+
 
 /-- Allocate the entire schedule from measured samples. The second
 output accounts for all unused energy at the central generator. -/
