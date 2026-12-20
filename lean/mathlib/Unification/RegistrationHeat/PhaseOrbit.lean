@@ -3864,6 +3864,188 @@ theorem selected_geometry (herm : H.IsHermitian) (symm : Isotropic H)
 
 #print axioms selected_geometry
 
+
+theorem sequence_mass (herm : H.IsHermitian) (t : ℝ) (n : ℕ) (b : Fin n → β) :
+    ((experiment ν herm t).seqDist n).prob b =
+      ∑ i, ‖((experiment ν herm t).seqOp n b *ᵥ sqrtAmp (ν.prod ν)) i‖ ^ 2 := by
+  let V := (experiment ν herm t).seqOp n b
+  let x := sqrtAmp (ν.prod ν)
+  change (V * Matrix.vecMulVec x (star x) * Vᴴ).trace.re = _
+  rw [Matrix.mul_vecMulVec,Matrix.vecMulVec_mul,← Matrix.star_mulVec,
+    Matrix.trace_vecMulVec,dotProduct,Complex.re_sum]
+  exact Finset.sum_congr rfl fun i _ => by
+    rw [Pi.star_apply,Complex.star_def,Complex.mul_conj,Complex.ofReal_re,Complex.sq_norm]
+
+theorem symmetric_start (herm : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    (t : ℝ) :
+    unitaryExp herm t *ᵥ sqrtAmp (ν.prod ν) =
+      phaseAt (α+g) t • sqrtAmp (ν.prod ν) := by
+  have inv : flipOp β *ᵥ sqrtAmp (ν.prod ν) = sqrtAmp (ν.prod ν) := by
+    ext i
+    rw [flip_vec]
+    simp [sqrtAmp,ProbDist.prod,mul_comm]
+  rw [split_flow herm form,Matrix.add_mulVec,Matrix.smul_mulVec,Matrix.smul_mulVec,
+    Matrix.one_mulVec,inv,← add_smul]
+  congr 1
+  ring
+
+theorem repeated_amplitude (herm : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    (t : ℝ) (a i : β) :
+    let ψ := sqrtAmp (ν.prod ν)
+    let e := phaseAt (α+g) t
+    let o := phaseAt (α-g) t
+    ((experiment ν herm t).seqOp 2 (fun _ => a) *ᵥ ψ) (i,a) =
+      (if i = a then e else (e+o)/2) * (e * ψ (i,a)) := by
+  intro ψ e o
+  let P := blockProj (Prod.snd : β × β → β) a
+  let U := unitaryExp herm t
+  change ((P * U * (P * U * 1)) *ᵥ ψ) (i,a) = _
+  rw [Matrix.mul_one,← Matrix.mulVec_mulVec,← Matrix.mulVec_mulVec,← Matrix.mulVec_mulVec]
+  have first : U *ᵥ ψ = e • ψ := symmetric_start ν herm form t
+  rw [first]
+  unfold U
+  rw [split_flow herm form,Matrix.add_mulVec,Matrix.smul_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec]
+  unfold P blockProj
+  simp only [Matrix.mulVec_diagonal,Pi.add_apply,Pi.smul_apply,smul_eq_mul,flip_vec,
+    Prod.swap_prod_mk,ite_true,one_mul]
+  by_cases h : i = a
+  · subst i
+    simp [e]
+    ring
+  · simp [h,e,o]
+
+#print axioms sequence_mass
+#print axioms symmetric_start
+#print axioms repeated_amplitude
+
+
+omit [DecidableEq β] in
+theorem amp_sq (i : β × β) :
+    ‖sqrtAmp (ν.prod ν) i‖ ^ 2 = ν.prob i.1 * ν.prob i.2 := by
+  have h := sqrtAmp_mul_star (ν.prod ν) i
+  rw [Complex.star_def,Complex.mul_conj,Complex.ofReal_inj] at h
+  rw [Complex.sq_norm,h]
+  rfl
+
+/-- An unequal pair with positive weight makes the probability of a
+repeated reading strictly larger than its independent value off resonance. -/
+theorem repeat_bound (herm : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    {a b : β} (ne : a ≠ b) (t : ℝ) :
+    ν.prob a * ν.prob a +
+      ‖(phaseAt (α+g) t + phaseAt (α-g) t)/2‖ ^ 2 * (ν.prob b * ν.prob a) ≤
+      ((experiment ν herm t).seqDist 2).prob (fun _ => a) := by
+  rw [sequence_mass]
+  let s : Finset (β × β) := {(a,a),(b,a)}
+  have sub : s ⊆ Finset.univ := Finset.subset_univ _
+  refine le_trans ?_ (Finset.sum_le_sum_of_subset_of_nonneg sub (fun i _ _ => sq_nonneg _))
+  rw [show s = insert (a,a) {(b,a)} from rfl,Finset.sum_insert (by simp [ne]),Finset.sum_singleton]
+  simp only [repeated_amplitude ν herm form,ite_true,ite_eq_right ne.symm,
+    norm_mul,phase_unit,one_mul,mul_pow,amp_sq]
+  exact le_rfl
+
+theorem repeat_selects (herm : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    {a b : β} (ne : a ≠ b) (ha : 0 < ν.prob a) (hb : 0 < ν.prob b) {t : ℝ}
+    (eq : ((experiment ν herm t).seqDist 2).prob (fun _ => a) = ν.prob a * ν.prob a) :
+    ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi := by
+  have le := repeat_bound ν herm form ne t
+  rw [eq,add_le_iff_nonpos_right] at le
+  have h := nonpos_of_mul_nonpos_left le (mul_pos hb ha)
+  have zero := le_antisymm h (sq_nonneg _)
+  rw [sq_eq_zero_iff,norm_eq_zero,div_eq_zero_iff] at zero
+  rw [← opposite α]
+  linear_combination zero.resolve_right (by norm_num)
+
+#print axioms amp_sq
+#print axioms repeat_bound
+#print axioms repeat_selects
+
+
+variable [Nonempty β]
+
+theorem pair_ceiling (herm : H.IsHermitian) (t : ℝ) :
+    shannonEntropy ((experiment ProbDist.uniform herm t).seqDist 2) ≤
+      2 * Real.log (Fintype.card β : ℝ) := by
+  simpa [Fintype.card_fun,Real.log_pow] using
+    shannonEntropy_le_log_card ((experiment ProbDist.uniform herm t).seqDist 2)
+
+theorem maximal_iff (herm : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    {a b : β} (ne : a ≠ b) (t : ℝ) :
+    shannonEntropy ((experiment ProbDist.uniform herm t).seqDist 2) =
+      2 * Real.log (Fintype.card β : ℝ) ↔
+      ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi := by
+  constructor
+  · intro sat
+    let P := (experiment ProbDist.uniform herm t).seqDist 2
+    have eq : shannonEntropy P = Real.log ((Finset.univ : Finset (Fin 2 → β)).card : ℝ) := by
+      simpa [Fintype.card_fun,Real.log_pow,P] using sat
+    have flat := (shannonEntropy_eq_log_card_iff P Finset.univ Finset.univ_nonempty
+      (by simp)).mp eq (fun _ => a) (Finset.mem_univ _)
+    apply repeat_selects ProbDist.uniform herm form ne
+    · simp [ProbDist.uniform]; positivity
+    · simp [ProbDist.uniform]; positivity
+    · simpa [P,Fintype.card_fun,ProbDist.uniform,pow_two] using flat
+  · intro res
+    rw [phase_blind ProbDist.uniform herm (phase_unit (α+g) t) (exchange_flow herm form res),
+      law,shannonEntropy_push_of_injective (two_readings le_rfl),
+      shannonEntropy_prod,shannonEntropy_uniform,two_mul]
+
+#print axioms pair_ceiling
+#print axioms maximal_iff
+
+
+/-- Entropy carried by two successive labels for a uniform product input. -/
+def yieldPair (herm : H.IsHermitian) (t : ℝ) :=
+  shannonEntropy ((experiment ProbDist.uniform herm t).seqDist 2)
+
+theorem first_peak (herm : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    {a b : β} (ne : a ≠ b) (coupled : g ≠ 0) :
+    IsLeast {t : ℝ | 0 < t ∧ ∀ s : ℝ, 0 < s → yieldPair herm s ≤ yieldPair herm t}
+      ((Real.pi / 2) / |g|) := by
+  let τ := (Real.pi / 2) / |g|
+  have posτ : 0 < τ := div_pos (by positivity) (abs_pos.mpr coupled)
+  have hits : yieldPair herm τ = 2 * Real.log (Fintype.card β : ℝ) := by
+    apply (maximal_iff herm form ne τ).mpr
+    have step : |g| * τ = Real.pi / 2 := mul_div_cancel₀ _ (abs_pos.mpr coupled).ne'
+    rcases lt_or_gt_of_ne coupled with neg|pos
+    · rw [abs_of_neg neg] at step
+      refine ⟨-1,?_⟩
+      push_cast
+      linarith
+    · rw [abs_of_pos pos] at step
+      exact ⟨0,by simpa using step⟩
+  refine ⟨⟨posτ,fun s _ => (pair_ceiling herm s).trans_eq hits.symm⟩,?_⟩
+  rintro t ⟨ht,best⟩
+  have full := le_antisymm (pair_ceiling herm t) (hits.symm.trans_le (best τ posτ))
+  obtain ⟨n,eq⟩ := (maximal_iff herm form ne t).mp full
+  rw [div_le_iff₀' (abs_pos.mpr coupled),← abs_of_pos ht,← abs_mul,eq]
+  rcases le_or_gt 0 n with hn|hn
+  · have h : (0 : ℝ) ≤ n := by exact_mod_cast hn
+    exact le_trans (le_add_of_nonneg_right (mul_nonneg h Real.pi_pos.le)) (le_abs_self _)
+  · have h : (n : ℝ) ≤ -1 := by exact_mod_cast (show n ≤ -1 by omega)
+    apply le_trans _ (neg_le_abs _)
+    linarith [mul_le_mul_of_nonneg_right h Real.pi_pos.le]
+
+theorem area_peak (herm : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    {a b : β} (ne : a ≠ b) (t : ℝ) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    areaIntegral (outcomeProfile (experiment ProbDist.uniform herm t)) k 0 2 =
+      4 * Real.log (Fintype.card β : ℝ) ↔
+      ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi := by
+  have eq := outcomeProfile_area (experiment ProbDist.uniform herm t) hk unit (Nat.zero_le 2)
+  rw [information,QuantumHistory.seqDist_eq_sum _ 0,Finset.range_zero,
+    Finset.sum_empty,sub_zero] at eq
+  rw [← maximal_iff herm form ne]
+  constructor <;> intro h <;> linarith
+
+#print axioms first_peak
+#print axioms area_peak
+
 end Exchange
 
 end Hidden
