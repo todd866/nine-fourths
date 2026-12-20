@@ -7707,6 +7707,182 @@ theorem records (b : Bool) (n i : ℕ) (hi : i < n) :
 
 #print axioms records
 
+
+namespace Feedback
+
+abbrev TapeState := ℤ → Option Bool
+
+/-- The previous bit chooses the sign of the exchange pulse. -/
+def drive (b : Bool) : Op Pair := if b then U else Uᴴ
+
+theorem drive_unit (b : Bool) :
+    drive b * (drive b)ᴴ = 1 ∧ (drive b)ᴴ * drive b = 1 := by
+  cases b
+  · simpa [drive] using And.intro pulse_unit.2 pulse_unit.1
+  · exact pulse_unit
+
+def probe := (seed false).mat
+
+theorem restore (b : Bool) (ρ : Op Pair) :
+    unitaryConj (drive b)ᴴ (unitaryConj (drive b) ρ) = ρ :=
+  (unitaryConj_invertible (drive_unit b).1 (drive_unit b).2 ρ).1
+
+theorem response (b : Bool) :
+    leftEnergy (unitaryConj (drive b) probe) = if b then 1 else 0 := by
+  cases b
+  · change leftEnergy (unitaryConj Uᴴ (unitaryConj U (basisStateMat (false,true)))) = 0
+    rw [(unitaryConj_invertible pulse_unit.1 pulse_unit.2 _).1]
+    simp [leftEnergy,trMem,basisStateMat]
+  · exact (opposite_flows false).1
+
+def sense (ρ : Op Pair) : Option Bool → Option Bool
+  | none => none
+  | some b => readLeft (unitaryConj (drive b) ρ)
+
+theorem echo (c : Option Bool) : sense probe c = c := by
+  cases c with
+  | none => rfl
+  | some b =>
+    rw [sense,readLeft,response]
+    cases b <;> norm_num
+
+def step (ρ : Op Pair) (s : TapeState) : TapeState :=
+  fun i => if i = 0 then Equiv.swap none (sense ρ (s 0)) (s (-1)) else s (i-1)
+
+def back (ρ : Op Pair) (s : TapeState) : TapeState :=
+  fun i => if i = -1 then Equiv.swap none (sense ρ (s 1)) (s 0) else s (i+1)
+
+def evolution (ρ : Op Pair) : Equiv.Perm TapeState where
+  toFun := step ρ
+  invFun := back ρ
+  left_inv s := by
+    funext i
+    by_cases h : i = -1
+    · subst i; simp [back,step]
+    · simp [back,step,h,show i + 1 ≠ 0 by omega]
+  right_inv s := by
+    funext i
+    by_cases h : i = 0
+    · subst i; simp [back,step]
+    · simp [back,step,h,show i - 1 ≠ -1 by omega]
+
+def block (c : Option Bool) (n : ℕ) : TapeState :=
+  fun i => if 0 ≤ i ∧ i ≤ n then c else none
+
+theorem growth (c : Option Bool) (n : ℕ) :
+    (step probe)^[n] (block c 0) = block c n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',ih]
+    funext i
+    by_cases h : i = 0
+    · subst i; simp [step,block,echo]; omega
+    · unfold step
+      simp only [h,↓reduceIte]
+      unfold block
+      split_ifs <;> first | rfl | omega
+
+#print axioms drive_unit
+#print axioms restore
+#print axioms response
+#print axioms echo
+#print axioms growth
+
+theorem incoming (s : TapeState) (n : ℕ) (i : ℤ) (hi : i < 0) :
+    (step probe)^[n] s i = s (i - n) := by
+  induction n generalizing i with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',step,ite_eq_right_of_eq_false _ _ (eq_false (ne_of_lt hi)),ih _ (by omega)]
+    congr 1
+    omega
+
+theorem renewal (s : TapeState) (n : ℕ) :
+    (step probe)^[n+1] s 0 = (step probe)^[n] s 0 ↔ s (-1 - n) = none := by
+  rw [Function.iterate_succ_apply',step,ite_eq_left_of_eq_true _ _ (eq_true rfl),echo,incoming s n (-1) (by decide)]
+  generalize (step probe)^[n] s 0 = c
+  constructor
+  · intro h
+    apply (Equiv.swap none c).injective
+    simpa using h
+  · intro h
+    simp [h]
+
+theorem sustained (s : TapeState) (n : ℕ) :
+    (∀ k ≤ n, (step probe)^[k] s 0 = s 0) ↔ ∀ k < n, s (-1 - (k : ℕ)) = none := by
+  constructor
+  · intro h k hk
+    exact (renewal s k).mp ((h _ hk).trans (h k hk.le).symm)
+  · intro h k hk
+    induction k with
+    | zero => rfl
+    | succ k ih => exact ((renewal s k).mpr (h k hk)).trans (ih (by omega))
+
+#print axioms incoming
+#print axioms renewal
+#print axioms sustained
+
+/-- Classical control and ideal readout of the density matrix are supplied.
+The inverse pulse uses the old control, which shifts to cell one. -/
+def cycle (p : Op Pair × TapeState) : Op Pair × TapeState :=
+  let t := step p.1 p.2
+  (match t 1 with
+    | none => p.1
+    | some b => unitaryConj (drive b)ᴴ (unitaryConj (drive b) p.1), t)
+
+theorem cycle_eq (ρ : Op Pair) (s : TapeState) :
+    cycle (ρ,s) = (ρ, evolution ρ s) := by
+  unfold cycle
+  refine Prod.ext ?_ rfl
+  change (match step ρ s 1 with
+    | none => ρ
+    | some b => unitaryConj (drive b)ᴴ (unitaryConj (drive b) ρ)) = ρ
+  split
+  · rfl
+  · exact restore _ _
+
+theorem repeated (s : TapeState) (n : ℕ) :
+    cycle^[n] (probe,s) = (probe,(step probe)^[n] s) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',ih,cycle_eq,Function.iterate_succ_apply']
+    rfl
+
+theorem seeded (b : Bool) (n : ℕ) :
+    cycle^[n] (probe,block (readLeft (unitaryConj U (seed b).mat)) 0) =
+      (probe,block (some (!b)) n) := by
+  rw [repeated,growth,readLeft,(opposite_flows b).1]
+  cases b <;> norm_num
+
+theorem unseeded (n : ℕ) :
+    cycle^[n] (probe,fun _ => none) = (probe,fun _ => none) := by
+  have h (k : ℕ) : block none k = fun _ => none := by
+    funext i
+    simp [block]
+  simpa only [h] using (repeated (block none 0) n).trans
+    (congrArg (fun s => (probe,s)) (growth none n))
+
+#print axioms cycle_eq
+#print axioms repeated
+#print axioms seeded
+#print axioms unseeded
+
+theorem cycle_bijective : Function.Bijective cycle := by
+  constructor
+  · rintro ⟨ρ,s⟩ ⟨σ,t⟩ h
+    rw [cycle_eq,cycle_eq] at h
+    have e : ρ = σ := congrArg Prod.fst h
+    subst σ
+    exact Prod.ext rfl ((evolution ρ).injective (congrArg Prod.snd h))
+  · rintro ⟨ρ,s⟩
+    exact ⟨(ρ,(evolution ρ).symm s), by rw [cycle_eq,Equiv.apply_symm_apply]⟩
+
+#print axioms cycle_bijective
+
+end Feedback
+
 end PhaseFlow
 
 end Exchange
