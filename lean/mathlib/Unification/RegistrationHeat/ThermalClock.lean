@@ -3362,5 +3362,211 @@ theorem obstruction (growth : 1 < B) (h : Temporal D) (he : 0 < η) (hc : 0 < c)
 
 end Routing
 
+namespace TwoBranches
+
+open Conformal.Affine Filter Topology Matrix Inference
+
+variable (f : Profile) {a : ℝ}
+
+/-- The product of the two first integrals is independent of chart time. -/
+theorem first_integral (ode : Solves f a) (init : f.1 0 = 0) (t : ℝ) :
+    Real.exp (-2 * f.1 t) * (f.d1.1 t ^ 2 - a^2) = f.d1.1 0 ^ 2 - a^2 := by
+  have neg : Solves f (-a) := fun s => by rw [ode,neg_sq]
+  have e := congrArg₂ (· * ·) (invariant f ode init t) (invariant f neg init t)
+  rw [mul_mul_mul_comm,← Real.exp_add,show -f.1 t - a*t + (-f.1 t - -a*t) = -2*f.1 t by ring] at e
+  linear_combination e
+
+variable {n : ℕ} (D : ArrayData 4 n) {η c : ℝ}
+
+def fluidEnthalpy (c t : ℝ) :=
+  D.temperature * (Real.exp (-2 * f.1 t) * strength D) / (D.κ * c)
+
+def fluid (c : ℝ) (p : ℝ → ℝ) (x : Vec 4) :=
+  p (x 0) • minkowskiMatrix 4 + fluidEnthalpy f D c (x 0) • e00 4
+
+theorem flux_limit (h : Temporal D) (hc : 0 < c) (p : ℝ → ℝ) (x k : Vec 4)
+    (hk : IsNull k) :
+    Tendsto (D.energySignal (probe f x k)) (𝓝[≠] 0)
+      (𝓝 ((D.κ * c) * (k ⬝ᵥ (fluid f D c p x *ᵥ k)))) := by
+  have b := D.energy_limit (probe f x k)
+  rw [D.first_law,Conformal.response D h,signal] at b
+  rw [fluid,quad_comb,hk.1,mul_zero,zero_add,fluidEnthalpy]
+  convert b using 2
+  have := D.kp
+  field_simp
+
+theorem dilution (c t : ℝ) :
+    HasDerivAt (fluidEnthalpy f D c) (-2 * f.d1.1 t * fluidEnthalpy f D c t) t := by
+  have d : HasDerivAt f.1 (f.d1.1 t) t := (f.differentiable t).hasDerivAt
+  have e := (((d.const_mul (-2)).exp.mul_const (strength D)).const_mul D.temperature)
+  unfold fluidEnthalpy
+  convert e.div_const (D.κ * c) using 1
+  ring
+
+def Continuity (c : ℝ) (p : ℝ → ℝ) :=
+  ∀ t, HasDerivAt (fun s => fluidEnthalpy f D c s - p s)
+    (-3 * f.d1.1 t * fluidEnthalpy f D c t) t
+
+theorem pressure_law (c : ℝ) (p : ℝ → ℝ) :
+    Continuity f D c p ↔ ∃ z : ℝ, ∀ t, p t = z - fluidEnthalpy f D c t / 2 := by
+  constructor
+  · intro cons
+    let u (t : ℝ) := fluidEnthalpy f D c t * (3/2) - (fluidEnthalpy f D c t - p t)
+    have z (t : ℝ) : HasDerivAt u 0 t := by
+      convert ((dilution f D c t).mul_const (3/2)).sub (cons t) using 1
+      ring
+    refine ⟨u 0,fun t => ?_⟩
+    rw [← is_const_of_deriv_eq_zero (fun s => (z s).differentiableAt)
+      (fun s => (z s).deriv) t 0]
+    unfold u
+    ring
+  · rintro ⟨z,e⟩ t
+    have d := dilution f D c t
+    simp only [e]
+    convert d.sub ((d.div_const 2).const_sub z) using 1
+    ring
+
+theorem field_identity (he : 0 < η) (hc : 0 < c)
+    (ode : Solves f (rate D η c)) (init : f.1 0 = 0)
+    (p : ℝ → ℝ) (z : ℝ) (e : ∀ t, p t = z - fluidEnthalpy f D c t / 2) (x : Vec 4) :
+    einsteinL f (couplingConstant D.ħ η * z + 3 * (f.d1.1 0 ^ 2 - rate D η c ^ 2)) x =
+      couplingConstant D.ħ η • fluid f D c p x := by
+  have link : couplingConstant D.ħ η * fluidEnthalpy f D c (x 0) =
+      2 * Real.exp (-2 * f.1 (x 0)) * rate D η c ^ 2 := by
+    rw [fluidEnthalpy,couplingConstant,ArrayData.temperature,← square D he hc]
+    have := D.hp
+    have := D.kp
+    field_simp
+  have d := first_integral f ode init (x 0)
+  rw [einsteinL,einstein_eq,fluid,e,smul_add,smul_smul,smul_smul]
+  norm_num at link d
+  congr 2
+  · norm_num
+    linear_combination link / 2 - 3 * d + 2 * Real.exp (-(2 * f.1 (x 0))) * ode (x 0)
+  · norm_num
+    linear_combination -link + 2 * Real.exp (-(2 * f.1 (x 0))) * ode (x 0)
+
+theorem matched_field (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    {k : Vec 4} (hk : IsNull k) (init : f.1 0 = 0) (m : Matches D η c f)
+    (p : ℝ → ℝ) (cons : Continuity f D c p) :
+    ∃ Λ : ℝ, ∀ x : Vec 4, einsteinL f Λ x = couplingConstant D.ħ η • fluid f D c p x := by
+  obtain ⟨z,e⟩ := (pressure_law f D c p).mp cons
+  exact ⟨_,field_identity f D he hc (necessary D h he hc f m hk) init p z e⟩
+
+/-- Average the two reciprocal amplitudes before computing the response. -/
+theorem mean_drive (a t : ℝ) :
+    wave (symmetric a) t = (wave (linear a) t + wave (linear (-a)) t) / 2 := by
+  simp [wave,symmetric,linear,Real.cosh_eq,add_comm]
+  exact Real.exp_log (by positivity)
+
+theorem unique_even (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0)
+    (even : ∀ t, f.1 (-t) = f.1 t) : f = symmetric a := by
+  have eq : reverse f = f := Subtype.ext (funext even)
+  have e := reverse_first f 0
+  rw [eq,neg_zero] at e
+  have z : f.d1.1 0 = 0 := by linarith
+  apply Subtype.ext
+  funext t
+  apply neg_injective
+  apply Real.exp_injective
+  have u := Calibration.envelope f ode init t
+  rw [z] at u
+  change _ = wave (symmetric a) t
+  rw [mean_drive]
+  simp only [wave,linear,neg_mul,neg_neg]
+  apply mul_left_cancel₀ (show 2*a ≠ 0 by positivity)
+  linear_combination u
+
+theorem squared (x : Vec 4) :
+    signal D f x = wave f (x 0)^2 * strength D := by
+  rw [signal,wave,sq,← Real.exp_add,show -2 * f.1 (x 0) = -f.1 (x 0) + -f.1 (x 0) by ring]
+
+/-- The arithmetic mean of the two entropy coefficients exceeds the
+coefficient of the mean drive by the variance term. -/
+theorem variance (a : ℝ) (x : Vec 4) :
+    (signal D (linear a) x + signal D (linear (-a)) x) / 2 =
+      signal D (symmetric a) x +
+        (wave (linear a) (x 0) - wave (linear (-a)) (x 0))^2 * strength D / 4 := by
+  rw [squared,squared,squared,mean_drive]
+  ring
+
+theorem symmetric_field (h : Temporal D) (he : 0 < η) (hc : 0 < c) (z : ℝ) :
+    let a := rate D η c
+    let f := symmetric a
+    let p := fun t => z - fluidEnthalpy f D c t / 2
+    Matches D η c f ∧ Continuity f D c p ∧
+    (∀ x k : Vec 4, IsNull k →
+      Tendsto (D.energySignal (probe f x k)) (𝓝[≠] 0)
+        (𝓝 ((D.κ * c) * (k ⬝ᵥ (fluid f D c p x *ᵥ k))))) ∧
+    ∀ x : Vec 4, einsteinL f (couplingConstant D.ħ η * z - 3*a^2) x =
+      couplingConstant D.ħ η • fluid f D c p x := by
+  intro a f p
+  refine ⟨sufficient D h he hc f (symmetric_solves a),
+    (pressure_law f D c p).mpr ⟨z,fun _ => rfl⟩,flux_limit f D h hc p,?_⟩
+  have eq := field_identity f D he hc (symmetric_solves a) (by simp [f,symmetric]) p z
+    (fun _ => rfl)
+  have zero : f.d1.1 0 = 0 := by simp [f,symmetric_first]
+  rw [zero] at eq
+  convert eq using 1
+  simp [a,sub_eq_add_neg]
+
+open Routing RadialBalance.Channels
+
+variable {B : ℕ} (pos : 0 < B)
+
+/-- A different readout from simply dividing by the outward count.
+The two amplitudes are reciprocal and only their mean is squared. -/
+theorem routed_signal {δ : ℝ} (hd : 0 < δ) (k : ℕ) (x : Vec 4)
+    (hx : x 0 = k * δ) :
+    let m := (model pos).outward (level B ((route pos)^[k] (root B)))
+    signal D (symmetric (Routing.slope B δ)) x = (m + 2 + m⁻¹) * strength D / 4 := by
+  have hp : (0:ℝ) < B := by positivity
+  dsimp only
+  rw [squared,mean_drive,(two_sided pos k).1,counts]
+  simp only [wave,linear,neg_mul,neg_neg,hx]
+  let r := Routing.slope B δ * (k * δ)
+  have e : Real.exp r ^ 2 = (B:ℝ)^k := by
+    rw [sq,← Real.exp_add,show r+r = (k:ℝ) * Real.log (B:ℝ) by
+      unfold r Routing.slope; field_simp; ring,Real.exp_nat_mul,Real.exp_log hp]
+  rw [Real.exp_neg,← e]
+  have p := Real.exp_pos r
+  change (((Real.exp r)⁻¹ + Real.exp r) / 2)^2 * _ = _
+  field_simp
+  ring
+
+/-- Averaging the two responses after squaring cannot produce an even
+matching profile at a nonzero offset in the active model. -/
+theorem excludes_response_mean (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) {k : Vec 4} (hk : IsNull k)
+    (init : f.1 0 = 0) (m : Matches D η c f) (even : ∀ t, f.1 (-t) = f.1 t)
+    (x : Vec 4) (hx : x 0 ≠ 0) :
+    let a := rate D η c
+    signal D f x < (signal D (linear a) x + signal D (linear (-a)) x) / 2 := by
+  intro a
+  have ha : 0 < a := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have ne : wave (linear a) (x 0) ≠ wave (linear (-a)) (x 0) := by
+    simp only [wave,linear,neg_mul,neg_neg,ne_eq,Real.exp_eq_exp]
+    intro eq
+    exact (mul_ne_zero ha.ne' hx) (by linarith)
+  rw [unique_even f ha (necessary D h he hc f m hk) init even,variance]
+  exact lt_add_of_pos_right _ (div_pos (mul_pos (sq_pos_of_ne_zero (sub_ne_zero.mpr ne))
+    active) (by norm_num))
+
+#print axioms first_integral
+#print axioms flux_limit
+#print axioms dilution
+#print axioms pressure_law
+#print axioms field_identity
+#print axioms matched_field
+#print axioms mean_drive
+#print axioms unique_even
+#print axioms squared
+#print axioms variance
+#print axioms symmetric_field
+#print axioms routed_signal
+#print axioms excludes_response_mean
+
+end TwoBranches
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
