@@ -1,4 +1,5 @@
 import Unification.RegistrationHeat.RecordRecovery
+import Unification.RegistrationHeat.HorizonCollapse
 
 /-!
 # Reversible storage for single and repeated absorptions
@@ -966,6 +967,124 @@ theorem finite_failure [Fintype M] {b} (hb : b ∈ S)
 #print axioms finite_failure
 
 end Reuse
+
+section Supply
+
+variable (slot : L) (price : L → ℝ) (label : ℕ → L)
+
+/-- A finite source takes the empty carrier and emits the next label.
+Its phase and energy levels can be chosen for this particular trace. -/
+def Supplies :=
+  ∃ (d : ℕ) (u : Fin d → ℝ) (s : ℕ → Fin d) (U : Equiv.Perm (L × Fin d)),
+    (∀ x, price (U x).1 + u (U x).2 = price x.1 + u x.2) ∧
+    ∀ n, U (slot,s n) = (label n,s (n+1))
+
+variable (V : Equiv.Perm ((R × L) × M)) (y : ℕ → R × M)
+  (run : ∀ n, V (((y n).1,label n),(y n).2) = (((y (n+1)).1,slot),(y (n+1)).2))
+
+omit [DecidableEq R] [DecidableEq L] in
+include run in
+theorem supply_period [Fintype M] (h : Supplies slot price label) :
+    ∃ d : ℕ, 0 < d ∧ Function.Periodic y d ∧ Function.Periodic label d := by
+  classical
+  obtain ⟨k,_,s,U,_,emit⟩ := h
+  let T := fun x : ((R × L) × M) × Fin k =>
+    let q := U (x.1.1.2,x.2)
+    (V ((x.1.1.1,q.1),x.1.2),q.2)
+  have inj : Function.Injective T := by
+    rintro ⟨⟨⟨r,l⟩,m⟩,a⟩ ⟨⟨⟨r',l'⟩,m'⟩,a'⟩ eq
+    have same := V.injective (congrArg Prod.fst eq)
+    have last := congrArg Prod.snd eq
+    have mem := congrArg Prod.snd same
+    have src : (l,a) = (l',a') := U.injective
+      (Prod.ext (congrArg (fun x => x.1.2) same) last)
+    cases Prod.mk.inj src with
+    | intro hl ha =>
+      subst l'
+      subst a'
+      exact Prod.ext (Prod.ext (Prod.ext (congrArg (fun x => x.1.1) same) rfl)
+        mem) rfl
+  let state := fun n => ((((y n).1,slot),(y n).2),s n)
+  have step (n) : T (state n) = state (n+1) := by
+    simp only [T,state,emit,run]
+  obtain ⟨d,hd,back⟩ := (HorizonCollapse.finite_whole_returns (R := R) inj).1
+  have cycle (n) : state (n+d) = state n := by
+    have it (j : ℕ) : state (n+j) = T^[j] (state n) := by
+      induction j with
+      | zero => rfl
+      | succ j ih => rw [← Nat.add_assoc,← step,ih,Function.iterate_succ_apply']
+    exact (it d).trans (back _)
+  refine ⟨d,hd,fun n => ?_,fun n => ?_⟩
+  · exact Prod.ext (congrArg (fun x => x.1.1.1) (cycle n)) (congrArg (fun x => x.1.2) (cycle n))
+  · have hs : s (n+d) = s n := congrArg Prod.snd (cycle n)
+    exact congrArg Prod.fst ((emit (n+d)).symm.trans
+      ((congrArg (fun a => U (slot,a)) hs).trans (emit n)))
+
+variable (energy : R × M → ℝ)
+  (cons : ∀ x, energy ((V x).1.1,(V x).2) + price (V x).1.2 =
+    energy (x.1.1,x.2) + price x.1.2)
+
+omit [DecidableEq R] [DecidableEq L] in
+include run cons in
+theorem supply_iff [Fintype M] :
+    Supplies slot price label ↔
+      ∃ d : ℕ, 0 < d ∧ Function.Periodic y d ∧ Function.Periodic label d := by
+  constructor
+  · exact supply_period slot price label V y run
+  · rintro ⟨d,hd,hy,hl⟩
+    let s := fun n : ℕ => (⟨n % d,Nat.mod_lt _ hd⟩ : Fin d)
+    let u := fun i : Fin d => -energy (y i.val)
+    let src := fun n => (slot,s n)
+    let dst := fun n => (label n,s (n+1))
+    have value (n) : u (s n) = -energy (y n) := congrArg (fun z => -energy z) (hy.map_mod_nat n)
+    refine ⟨d,u,s,?_⟩
+    apply (transition_iff (fun x => price x.1 + u x.2) src dst).mpr
+    constructor
+    · intro n
+      have law := cons (((y n).1,label n),(y n).2)
+      rw [run n] at law
+      simp only [Prod.mk.eta] at law
+      simp only [src,dst,value]
+      linarith
+    · intro i j
+      constructor
+      · intro eq
+        have h : i ≡ j [MOD d] := congrArg Fin.val (congrArg Prod.snd eq)
+        exact Prod.ext ((hl.map_mod_nat i).symm.trans
+          ((congrArg label h).trans (hl.map_mod_nat j))) (Fin.ext (h.add_right 1))
+      · intro eq
+        have h : i+1 ≡ j+1 [MOD d] := congrArg Fin.val (congrArg Prod.snd eq)
+        exact Prod.ext rfl (Fin.ext (Nat.ModEq.add_right_cancel' 1 h))
+
+/- Net label energy relative to returning the empty slot. -/
+omit [DecidableEq R] [DecidableEq L] [Fintype R] [Fintype L] in
+include run cons in
+theorem label_balance (n : ℕ) :
+    ∑ i ∈ Finset.range n, (price (label i) - price slot) =
+      energy (y n) - energy (y 0) := by
+  rw [← Finset.sum_range_sub (fun i => energy (y i)) n]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have h := cons (((y i).1,label i),(y i).2)
+  rw [run i] at h
+  simp only [Prod.mk.eta] at h
+  linarith
+
+omit [DecidableEq R] [DecidableEq L] in
+include run cons in
+theorem supply_balance [Fintype M] (h : Supplies slot price label) :
+    ∃ d : ℕ, 0 < d ∧ Function.Periodic y d ∧ Function.Periodic label d ∧
+      ∑ i ∈ Finset.range d, (price (label i) - price slot) = 0 := by
+  obtain ⟨d,hd,hy,hl⟩ := supply_period slot price label V y run h
+  refine ⟨d,hd,hy,hl,?_⟩
+  rw [label_balance slot price label V y run energy cons d,
+    show y d = y 0 by simpa using hy 0,sub_self]
+
+#print axioms label_balance
+#print axioms supply_balance
+#print axioms supply_period
+#print axioms supply_iff
+
+end Supply
 
 end
 end Unification.RegistrationCore.RecordRecovery
