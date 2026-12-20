@@ -1,6 +1,7 @@
 import Mathlib.Dynamics.Ergodic.Conservative
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import SpineFlowSignal
+import Unification.LedgerFromRecords
 import Unification.NearThreshold
 import Unification.RegistrationHeat.MergingHorizon
 import Unification.RegistrationHeat.QuantumClausius
@@ -4075,6 +4076,124 @@ theorem routed_recovery (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
 
 #print axioms routed_recovery
 
+
+section Calibration
+
+open LedgerFromRecords
+
+/-- Use both signs on each axis and just one orientation of each
+spatial pair. The scale of each probe is part of the test. -/
+inductive Probe (hd : 3 ≤ d) : (Fin d → ℝ) → Prop
+  | plus (i : Fin d) (hi : i.val ≠ 0) :
+      Probe hd ((1 : ℝ) • basisVec ⟨0, by omega⟩ + (1 : ℝ) • basisVec i)
+  | minus (i : Fin d) (hi : i.val ≠ 0) :
+      Probe hd ((1 : ℝ) • basisVec ⟨0, by omega⟩ + (-1 : ℝ) • basisVec i)
+  | pair (i j : Fin d) (hi : i.val ≠ 0) (lt : i < j) :
+      Probe hd ((5 : ℝ) • basisVec ⟨0, by omega⟩ + (3 : ℝ) • basisVec i + (4 : ℝ) • basisVec j)
+
+theorem Probe.inFan {hd : 3 ≤ d} {k} (h : Probe hd k) : InFan hd k := by
+  cases h with
+  | plus i hi => exact .plus i hi
+  | minus i hi => exact .minus i hi
+  | pair i j hi lt => exact .pyth i j hi (by omega) lt.ne
+
+theorem finite_probes (hd : 3 ≤ d) : {k | Probe hd k}.Finite :=
+  (fan_finite hd).subset fun _ h => Probe.inFan h
+
+/-- Absolute error on the probes controls every entry after removing
+the unobservable metric term. The factor 3/2 uses the 5,3,4 scale. -/
+theorem probe_error (hd : 3 ≤ d) (A : Matrix (Fin d) (Fin d) ℝ) (sym : A.IsSymm)
+    {ε : ℝ} (pos : 0 ≤ ε) (test : ∀ k, Probe hd k → |k ⬝ᵥ (A *ᵥ k)| ≤ ε) :
+    ∃ r : ℝ, ∀ i j, |(A - r • minkowskiMatrix d) i j| ≤ 3 * ε / 2 := by
+  let z : Fin d := ⟨0,by omega⟩
+  have axis (i : Fin d) (hi : i.val ≠ 0) :
+      |A z z + 2 * A z i + A i i| ≤ ε ∧ |A z z - 2 * A z i + A i i| ≤ ε := by
+    have p := test _ (.plus i hi)
+    have m := test _ (.minus i hi)
+    rw [symm_quad_two sym 1 1 z i] at p
+    rw [symm_quad_two sym 1 (-1) z i] at m
+    constructor
+    · convert p using 2; ring
+    · convert m using 2; ring
+  have off (i j : Fin d) (hi : i.val ≠ 0) (lt : i < j) : |A i j| ≤ 3 * ε / 2 := by
+    have p := test _ (.pair i j hi lt)
+    rw [symm_quad_three sym 5 3 4 z i j] at p
+    obtain ⟨ip,im⟩ := axis i hi
+    obtain ⟨jp,jm⟩ := axis j (by omega)
+    rw [abs_le] at ip im jp jm p ⊢
+    constructor <;> linarith
+  have time (i : Fin d) (hi : i.val ≠ 0) : |A z i| ≤ 3 * ε / 2 := by
+    obtain ⟨p,m⟩ := axis i hi
+    rw [abs_le] at p m ⊢
+    constructor <;> linarith
+  refine ⟨-A z z,fun i j => ?_⟩
+  simp only [Matrix.sub_apply,Matrix.smul_apply,smul_eq_mul,minkowskiMatrix]
+  by_cases eq : i = j
+  · subst j
+    rw [diagonal_apply_eq]
+    by_cases hi : i.val = 0
+    · have h : i = z := Fin.ext hi
+      rw [ite_eq_left hi,h]
+      simp
+      positivity
+    rw [ite_eq_right hi]
+    obtain ⟨p,m⟩ := axis i hi
+    rw [abs_le] at p m ⊢
+    constructor <;> linarith
+  rw [diagonal_apply_ne _ eq,mul_zero,sub_zero]
+  by_cases hi : i.val = 0
+  · rw [show i = z from Fin.ext hi]
+    exact time j (by omega)
+  by_cases hj : j.val = 0
+  · rw [show j = z from Fin.ext hj,sym.apply z i]
+    exact time i hi
+  rcases lt_or_gt_of_ne eq with lt | lt
+  · exact off i j hi lt
+  rw [sym.apply j i]
+  exact off j i hj lt
+
+#print axioms finite_probes
+#print axioms probe_error
+
+
+omit [DecidableEq I] in
+/-- A finite calibration certificate with a direction-dependent
+extrapolation bound. No normalization of the target ray is implicit. -/
+theorem packet_error (hd : 3 ≤ d) {ε : ℝ} (pos : 0 ≤ ε)
+    (test : ∀ k, Probe hd k → |H.deltaQ k - ∑ i, out i * (u i ⬝ᵥ k) ^ 2| ≤ ε)
+    (k : Fin d → ℝ) (hk : IsNull k) :
+    |H.deltaQ k - ∑ i, out i * (u i ⬝ᵥ k) ^ 2| ≤ 3 * ε / 2 * (∑ i, |k i|) ^ 2 := by
+  let A := ((H.c / H.ℓ) * H.pencil) • H.T - packetStress out u
+  have sym : (packetStress out u).IsSymm := by
+    ext i j
+    simp only [transpose_apply,packetStress,Matrix.sum_apply,Matrix.smul_apply,vecMulVec_apply]
+    exact Finset.sum_congr rfl fun a _ => congrArg (out a • ·) (mul_comm _ _)
+  have eval (v) (hv : IsNull v) :
+      v ⬝ᵥ (A *ᵥ v) = H.deltaQ v - ∑ i, out i * (u i ⬝ᵥ v) ^ 2 := by
+    unfold A
+    rw [Matrix.sub_mulVec,dotProduct_sub,Matrix.smul_mulVec,
+      dotProduct_smul,smul_eq_mul,packet_eval,H.heat_flux v hv]
+  obtain ⟨r,bound⟩ := probe_error hd A ((H.T_symm.smul _).sub sym) pos (by
+    intro v hv
+    rw [eval v (inFan_isNull hd hv.inFan)]
+    exact test v hv)
+  let B := A - r • minkowskiMatrix d
+  have same : k ⬝ᵥ (B *ᵥ k) = k ⬝ᵥ (A *ᵥ k) := by
+    unfold B
+    rw [Matrix.sub_mulVec,dotProduct_sub,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,
+      show k ⬝ᵥ (minkowskiMatrix d *ᵥ k) = 0 from hk.1,mul_zero,sub_zero]
+  rw [← eval k hk,← same,sq,← mul_assoc,Finset.mul_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [abs_mul,mul_comm |k i|]
+  have row : |(B *ᵥ k) i| ≤ 3 * ε / 2 * ∑ j, |k j| := by
+    rw [Finset.mul_sum]
+    refine (Finset.abs_sum_le_sum_abs (fun j => B i j * k j) Finset.univ).trans (Finset.sum_le_sum fun j _ => ?_)
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_right (bound i j) (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_right row (abs_nonneg _)
+
+#print axioms packet_error
+end Calibration
 namespace Scattering
 
 variable {V : Type}
@@ -4406,6 +4525,38 @@ theorem wave_stress_iff (hd : 3 ≤ d) (x y : Network I ℂ) (n : ℕ) (u : I �
 
 #print axioms wave_stress_iff
 
+omit [DecidableEq I] in
+theorem wave_probe_error (hd : 3 ≤ d) (x y : Network I ℂ) (n : ℕ)
+    (u : I → Fin d → ℝ) {ε : ℝ} (pos : 0 ≤ ε)
+    (test : ∀ v, Probe hd v →
+      |H.deltaQ v - (waveReading U x n u v - waveReading U y n u v)| ≤ ε)
+    (k : Fin d → ℝ) (hk : IsNull k) :
+    |H.deltaQ k - (waveReading U x n u k - waveReading U y n u k)| ≤
+      3 * ε / 2 * (∑ i, |k i|) ^ 2 := by
+  let packets := emitted (scatteringMap U) normSq x n - emitted (scatteringMap U) normSq y n
+  have eq (v) : waveReading U x n u v - waveReading U y n u v =
+      ∑ i, packets i * (u i ⬝ᵥ v) ^ 2 := by
+    simp only [wave_reading_eq,packets,Pi.sub_apply,sub_mul,Finset.sum_sub_distrib]
+  simp_rw [eq] at test ⊢
+  exact packet_error H packets u hd pos test k hk
+
+omit [DecidableEq I] in
+theorem wave_probe_iff (hd : 3 ≤ d) (x y : Network I ℂ) (n : ℕ) (u : I → Fin d → ℝ) :
+    (∀ v, Probe hd v → H.deltaQ v = waveReading U x n u v - waveReading U y n u v) ↔
+      ∃! r : ℝ, ((H.c / H.ℓ) * H.pencil) • H.T -
+        packetStress (emitted (scatteringMap U) normSq x n -
+          emitted (scatteringMap U) normSq y n) u = r • minkowskiMatrix d := by
+  rw [← wave_stress_iff H U hd x y n u]
+  constructor
+  · intro test k hk
+    have le := wave_probe_error H U hd x y n u (le_refl 0)
+      (fun v hv => by rw [test v hv,sub_self,abs_zero]) k hk
+    simpa [sub_eq_zero] using le
+  · exact fun h k hk => h k (LedgerFromRecords.inFan_isNull hd hk.inFan)
+
+#print axioms wave_probe_error
+#print axioms wave_probe_iff
+
 omit [SFinite ν] [MeasurableSpace B] [MeasurableSingletonClass B] in
 /-- Encode the mean heat contributions as a difference of two wave
 experiments. Comparing the physical flux to these directional readings
@@ -4433,7 +4584,7 @@ theorem wave_recovery (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
       let f := scatteringMap U
       let out := emitted f normSq pos (steps+1) - emitted f normSq neg (steps+1)
       let residual := stock f normSq pos (steps+1) - stock f normSq neg (steps+1)
-      (∀ v, IsNull v → P.horMeasurer.deltaQ v =
+      (∀ v, Probe hd v → P.horMeasurer.deltaQ v =
         waveReading U pos (steps+1) direction v - waveReading U neg (steps+1) direction v) →
       let excess := proc.heat - bath.kT * (shannonEntropy proc.initial - shannonEntropy proc.final)
       0 ≤ excess ∧
@@ -4442,7 +4593,7 @@ theorem wave_recovery (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
         (repack P).stepRun.totalHeat - bath.kT * shannonEntropy record +
           reservoirLoss bath level q + excess := by
   intro bath words record start finish q gain proc init final pos neg f packets residual matchFlux
-  have stress := (wave_stress_iff P.horMeasurer U hd pos neg (steps+1) direction).mp matchFlux
+  have stress := (wave_probe_iff P.horMeasurer U hd pos neg (steps+1) direction).mp matchFlux
   have routes := wave_routes U conserve a b gain proc.heat phase unit steps
   exact routed_recovery ν P packets seed G t read ready level R hd k hk direction
     (traffic f normSq pos (steps+1) - traffic f normSq neg (steps+1))
