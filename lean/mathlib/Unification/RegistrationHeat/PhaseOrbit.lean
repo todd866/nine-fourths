@@ -12442,6 +12442,178 @@ theorem finite_endpoint (B : ThermalBath) (ρ : DensityMatrix Pair)
 #print axioms finite_endpoint
 
 end Pointer.Wave.Box.MixedPort.Compare.Online
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online
+
+open Filter Topology
+
+variable {n : ℕ} {Y : Type} [Fintype Y] [DecidableEq Y]
+
+/-- Difference from the cost of the same experiment with a known branch. -/
+def excess (B : ThermalBath) (p : ProbDist Bool) (g : Word n → Y) :=
+  ((clearWith B p g).heat - (clearWith B (ProbDist.pointMass false) g).heat) / B.kT
+
+theorem known (B : ThermalBath) (b : Bool) (g : Word n → Y) :
+    (clearWith B (ProbDist.pointMass b) g).heat / B.kT = lost g := by
+  rw [clear_eq]
+  have h := bounds (ProbDist.pointMass b) g
+  rw [shannonEntropy_pointMass,add_zero] at h
+  exact le_antisymm h.2 h.1
+
+theorem difference (B : ThermalBath) (p : ProbDist Bool) (g : Word n → Y) :
+    excess B p g = shannonEntropy (retained p g) -
+      shannonEntropy (ProbDist.uniform (Ω := Word n)) := by
+  rw [excess,sub_div,known,clear_eq,lost,shannonEntropy_eq_add_condEntropy,(marginals p g).1]
+  ring
+
+theorem ceiling (B : ThermalBath) (p : ProbDist Bool) (g : Word n → Y) :
+    0 ≤ excess B p g ∧ excess B p g ≤ (1-(2/3:ℝ)^n) * shannonEntropy p := by
+  constructor
+  · rw [excess,sub_div,known,clear_eq]
+    exact sub_nonneg.mpr (bounds p g).1
+  · rw [difference,← entropy p n]
+    have h : shannonEntropy (retained p g) ≤ shannonEntropy (joint p n) :=
+      shannonEntropy_push_le _ _
+    rw [shannonEntropy_eq_add_condEntropy (joint p n),inputs] at h
+    linarith
+
+/-- At the newest position where the two candidate words can differ, keep
+just the first row. All three diagonal pairs have different first rows. -/
+def update (z : LogBit × Cell) : Cell :=
+  if z.1.1 = z.1.2 then z.1.1 else z.2
+
+def tagWord := machine none update
+
+theorem local_test : ∀ (a : LogBit) (u v : Cell),
+    update (flip false a,u) = update (flip true a,v) ↔
+      flip false a = flip true a ∧ u = v := by
+  decide
+
+theorem separates (x : Word n) :
+    tagWord n (send x false) = tagWord n (send x true) ↔ silent x := by
+  induction n with
+  | zero => exact iff_of_true rfl (Subsingleton.elim _ _)
+  | succ n ih =>
+    change update (flip false (x 0),tagWord n (send (rest x) false)) =
+      update (flip true (x 0),tagWord n (send (rest x) true)) ↔ _
+    rw [local_test,ih]
+    constructor
+    · rintro ⟨a,b⟩
+      funext j
+      cases j using Fin.cases with
+      | zero => exact a
+      | succ j => exact congrFun b j
+    · intro h
+      exact ⟨congrFun h 0,funext fun j => congrFun h j.succ⟩
+
+theorem support_word (p : ProbDist Bool) (x y : Word n)
+    (h : 0 < (joint p n).prob (x,y)) : ∃ b, x = send y b := by
+  by_contra! no
+  have ne (b : Bool) : send x b ≠ y := by
+    intro e
+    apply no b
+    rw [← e,undo]
+  simp [joint,given,pushDist_prob,Finset.sum_filter,ne] at h
+
+theorem recover_word (y : Word n) (b c : Bool)
+    (h : tagWord n (send y b) = tagWord n (send y c)) : send y b = send y c := by
+  cases b <;> cases c
+  · rfl
+  · exact (separates y).mp h
+  · exact ((separates y).mp h.symm).symm
+  · rfl
+
+theorem preserve (p : ProbDist Bool) (n : ℕ) :
+    shannonEntropy (retained p (tagWord n)) = shannonEntropy (joint p n) := by
+  apply (shannonEntropy_push_eq_iff_injOn _ _).mpr
+  rintro ⟨x,y⟩ hx ⟨u,v⟩ hu e
+  change (tagWord n x,y) = (tagWord n u,v) at e
+  obtain ⟨a,rfl⟩ := Prod.mk.inj e
+  obtain ⟨b,rfl⟩ := support_word p x y hx
+  obtain ⟨c,rfl⟩ := support_word p u y hu
+  rw [recover_word y b c a]
+
+theorem full_signal (B : ThermalBath) (p : ProbDist Bool) (n : ℕ) :
+    excess B p (tagWord n) = (1-(2/3:ℝ)^n) * shannonEntropy p := by
+  rw [difference,preserve,shannonEntropy_eq_add_condEntropy,inputs,entropy]
+  ring
+
+#print axioms known
+#print axioms difference
+#print axioms ceiling
+#print axioms local_test
+#print axioms separates
+#print axioms support_word
+#print axioms recover_word
+#print axioms preserve
+#print axioms full_signal
+
+
+theorem supported_pair (p : ProbDist Bool) (hp : ∀ b, 0 < p.prob b)
+    (x : Word n) (b : Bool) : 0 < (joint p n).prob (x,send x b) := by
+  apply mul_pos
+  · simp only [ProbDist.uniform]
+    positivity
+  · exact (hp b).trans_le (le_pushDist_prob (send x) p b)
+
+theorem triangle : ∀ a c : Cell, ∃ b d : Bool, flip b (a,a) = flip d (c,c) := by
+  decide
+
+theorem minimum_states (B : ThermalBath) (p : ProbDist Bool) (hp : ∀ b, 0 < p.prob b)
+    (g : Word (n+1) → Y)
+    (full : excess B p g = (1-(2/3:ℝ)^(n+1)) * shannonEntropy p) :
+    3 ≤ Fintype.card Y := by
+  rw [difference,← entropy p (n+1)] at full
+  have eq : shannonEntropy (retained p g) = shannonEntropy (joint p (n+1)) := by
+    rw [shannonEntropy_eq_add_condEntropy (joint p (n+1)),inputs]
+    linarith
+  unfold retained at eq
+  have inj := (shannonEntropy_push_eq_iff_injOn _ _).mp eq
+  let w : Cell → Word (n+1) := fun a _ => (a,a)
+  have unique : Function.Injective (fun a => g (w a)) := by
+    intro a c h
+    obtain ⟨b,d,e⟩ := triangle a c
+    have same : send (w a) b = send (w c) d := funext fun _ => e
+    have z := inj (supported_pair p hp (w a) b) (supported_pair p hp (w c) d)
+      (Prod.ext h same)
+    exact congrArg (fun r : Archive (n+1) => (r.1 0).1) z
+  rw [show 3 = Fintype.card Cell by decide]
+  exact Fintype.card_le_of_injective _ unique
+
+variable {R : ℕ → Type} [∀ m, Fintype (R m)] [∀ m, DecidableEq (R m)]
+
+theorem excess_finite (B : ThermalBath) (p : ProbDist Bool) (g : ∀ m, Word m → R m)
+    (f : Profile) {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1)
+    (fit : FitsPrice f k (fun m => excess B p (g m))) :
+    ¬ Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  rw [geometric_iff f hk rayUnit _ fit]
+  intro big
+  obtain ⟨m,hm⟩ := (big.eventually (eventually_gt_atTop (shannonEntropy p))).exists
+  have upper := (ceiling B p (g m)).2
+  have a := mul_nonneg (by positivity : 0 ≤ (2/3:ℝ)^m) (shannonEntropy_nonneg p)
+  change shannonEntropy p < excess B p (g m) at hm
+  linarith
+
+theorem contrast (B : ThermalBath) (ρ : DensityMatrix Pair)
+    {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1) :
+    let p := blockDist Prod.fst ρ
+    ∃ f g, FitsPrice f k (fun m => (clearWith B p (tagWord m)).heat / B.kT) ∧
+      FitsPrice g k (fun m => excess B p (tagWord m)) ∧
+      Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop ∧
+      ¬ Tendsto (fun t => ricciSquare g (ray k t)) atTop atTop := by
+  obtain ⟨⟨f,h⟩,all⟩ := finite_endpoint B ρ none update hk rayUnit
+  obtain ⟨g,e⟩ := (realizable ρ B hk rayUnit).1
+  refine ⟨f,g,h,?_,(all f h).2,no_divergence ρ g hk rayUnit e⟩
+  simp only [full_signal]
+  exact e
+
+#print axioms supported_pair
+#print axioms triangle
+#print axioms minimum_states
+#print axioms excess_finite
+#print axioms contrast
+
+end Pointer.Wave.Box.MixedPort.Compare.Online
 end PhaseFlow
 
 end Exchange
