@@ -1,0 +1,381 @@
+import PhaseExchange
+import Unification.RegistrationCoreCuts
+import Unification.RegistrationHeat.Law
+
+/-!
+# When does a fading phase advance a finite receiver's count?
+
+The two signs are mirror preparations. Sample at integer labels.
+The threshold is the amplitude at label N, and equality is silent.
+First check the actual trajectory and detector. Then compare a
+receiver which clears a bit on silence with one which keeps it.
+
+For example, set N = 3 and take seven samples. The two signs
+starting at the peak give one merge on the fourth sample. Over
+all starts at or after the peak, the clearing receiver counts
+three bits and the retaining receiver counts zero. Allow every
+integer offset and the clearing receiver counts six bits.
+
+Run from lean/mathlib after building the library imports.
+
+```sh
+lake env bash -eu -c '
+  out=$(mktemp -d)
+  export LEAN_PATH="$out:$LEAN_PATH"
+  for m in PhaseConvention PhaseExchange; do
+    lean --root=../../checks -o "$out/$m.olean" "../../checks/$m.lean"
+  done
+  lean ../../checks/PhaseRegistration.lean
+  unlink "$out/PhaseExchange.olean"
+  unlink "$out/PhaseConvention.olean"
+  rmdir "$out"
+'
+```
+-/
+
+namespace PhaseRegistration
+open PhaseExchange Unification.TimeFromReversibleWhole Unification.RegistrationCore
+noncomputable section
+
+private def pulse (t : ℝ) := angle (Real.exp (-2*t))
+private def signed (b : Bool) (t : ℝ) := if b then pulse t else -pulse t
+private def threshold (N : ℕ) := Real.sin (pulse N)
+private def sample (N : ℕ) (b : Bool) (j : ℤ) := detect (threshold N) (signed b j)
+
+-- Both channels are connected, with equal unit gains and quiet inputs.
+-- The sum response vanishes. The difference wave carries the sign.
+#guard_msgs (drop info) in
+#check (show ∀ b : Bool, exterior 1 1 1 (signed b) (-(signed b)) 0 0 0
+    (fun t => 2 * Real.sin (signed b t)) from by
+  intro b t
+  let d := fun s : ℝ => Real.exp (-2*s)
+  have hd : HasDerivAt d (d t * (-2)) t := by
+    simpa [d] using ((hasDerivAt_id' t).const_mul (-2)).exp
+  have hp : HasDerivAt pulse (-(2 * Real.sin (pulse t))) t := by
+    convert ((Real.hasDerivAt_arctan (d t)).comp t hd).const_mul 2 using 1
+    · rfl
+    change -(2 * Real.sin (2 * Real.arctan (d t))) = _
+    rw [Real.sin_two_mul, Real.sin_arctan, Real.cos_arctan]
+    have hs : Real.sqrt (1 + d t ^ 2) ^ 2 = 1 + d t ^ 2 := Real.sq_sqrt (by positivity)
+    field_simp
+    rw [hs]
+  have hu : HasDerivAt (signed b) (-(2 * Real.sin (signed b t))) t := by
+    cases b
+    · change HasDerivAt (-pulse) (-(2 * Real.sin (-pulse t))) t
+      simpa using hp.neg
+    · exact hp
+  simp only [Pi.zero_apply, Pi.neg_apply, Real.sin_neg, one_mul, zero_add, sub_zero, zero_sub]
+  exact ⟨by ring, by ring, hu, by simpa using hu.neg⟩)
+
+-- The first N nonnegative samples reveal the sign. N = 0 leaves
+-- no visible sample on this half of the trajectory.
+#guard_msgs (drop info) in
+#check (show StrictAnti threshold ∧ (∀ N, 0 < threshold N) ∧
+    ∀ N b (n : ℕ), sample N b n = if n < N then some b else none from by
+  have hb (n : ℕ) : 0 < pulse n ∧ pulse n ≤ Real.pi/2 := by
+    unfold pulse angle
+    have hu : Real.exp (-2*(n:ℝ)) ≤ 1 := Real.exp_le_one_iff.mpr (by simp)
+    have hv := Real.arctan_le_arctan_iff.mpr hu
+    rw [Real.arctan_one] at hv
+    exact ⟨mul_pos (by norm_num) (Real.arctan_pos.mpr (Real.exp_pos _)), by linarith⟩
+  have hpos (n : ℕ) : 0 < threshold n :=
+    Real.sin_pos_of_pos_of_lt_pi (hb n).1 (by linarith [(hb n).2,Real.pi_pos])
+  have ha : StrictAnti threshold := by
+    intro m n hm
+    apply Real.sin_lt_sin_of_lt_of_le_pi_div_two (by linarith [(hb n).1,Real.pi_pos]) (hb m).2
+    unfold pulse angle
+    apply mul_lt_mul_of_pos_left _ (by norm_num)
+    apply Real.arctan_strictMono
+    rw [Real.exp_lt_exp]
+    linarith [show (m:ℝ) < n by exact_mod_cast hm]
+  refine ⟨ha,hpos,?_⟩
+  intro N b n
+  have hp : 0 < Real.sin (pulse n) := hpos n
+  have he : threshold N < Real.sin (pulse n) ↔ n < N := ha.lt_iff_gt
+  cases b <;> simp [sample, signed, detect, Real.sin_neg, hp, not_lt.mpr hp.le, abs_of_pos hp, he])
+
+/-! ## Starting at the peak or later
+
+The state (b,j) specifies a sign and a position on its trajectory.
+Both receivers start at false. Both copy any visible sign into their
+one-bit memory. A silent sample clears the first receiver and leaves
+the second alone. The observation type distinguishes a negative sign
+from silence even though both leave a cleared bit in the first
+receiver.
+-/
+
+private def forward : ForwardWhole (Bool × ℕ) :=
+  ⟨fun p => (p.1, p.2+1)⟩
+
+private def whole : ReversibleWhole (Bool × ℤ) :=
+  ⟨Equiv.prodCongr (Equiv.refl Bool) (Equiv.addRight (1 : ℤ))⟩
+
+private def readF (N : ℕ) (p : Bool × ℕ) := sample N p.1 p.2
+private def readZ (N : ℕ) (p : Bool × ℤ) := sample N p.1 p.2
+
+private def clear {Ω : Type} (obs : Ω → Option Bool) : FiniteCut Ω (Option Bool) Bool :=
+  ⟨obs, fun _ o => o.getD false⟩
+private def keep {Ω : Type} (obs : Ω → Option Bool) : FiniteCut Ω (Option Bool) Bool :=
+  ⟨obs, fun m o => o.getD m⟩
+
+section
+variable (N : ℕ)
+  (hs : ∀ b (n : ℕ), sample N b n = if n < N then some b else none)
+
+-- Use the sampled trajectory just checked. Restricting the two
+-- initial states to (true,0) and (false,0) gives exactly one
+-- meeting of previously distinct clear memories when N > 0.
+#guard_msgs (drop info) in
+#check (show
+    let C := clear (readF N)
+    let K := keep (readF N)
+    let M := recordAtF forward C false
+    (∀ n : ℕ, (M n (true,0) ≠ M n (false,0) ∧
+        M (n+1) (true,0) = M (n+1) (false,0)) ↔ 0 < N ∧ n = N) ∧
+    (∀ b (n : ℕ), 0 < N → recordAtF forward K false (n+1) (b,0) = b) ∧
+    (∀ n, (cutCount forward K false).count n = 0) from by
+  intro C K M
+  have obs (b : Bool) (j n : ℕ) : readF N (forward.T^[n] (b,j)) =
+      if j+n < N then some b else none := by
+    have step : forward.T^[n] (b,j) = (b,j+n) := by
+      induction n with
+      | zero => rfl
+      | succ n ih => rw [Function.iterate_succ_apply', ih]; rfl
+    rw [step]
+    exact hs b _
+  have last (b : Bool) (j n : ℕ) : M (n+1) (b,j) = if j+n < N then b else false := by
+    change (readF N (forward.T^[n] (b,j))).getD false = _
+    rw [obs]
+    split <;> rfl
+  have kept (b : Bool) (j n : ℕ) :
+      recordAtF forward K false (n+1) (b,j) = if j < N then b else false := by
+    induction n with
+    | zero =>
+      change (readF N (forward.T^[0] (b,j))).getD false = _
+      rw [obs, Nat.add_zero]
+      split <;> rfl
+    | succ n ih =>
+      change (readF N (forward.T^[n+1] (b,j))).getD (recordAtF forward K false (n+1) (b,j)) = _
+      rw [obs, ih]
+      by_cases h : j+n.succ < N
+      · simp [h, show j < N by omega]
+      · simp [h]
+  refine ⟨?_, fun b n hn => (kept b 0 n).trans (ite_eq_left hn), ?_⟩
+  · intro n
+    cases n with
+    | zero =>
+      have blank (p : Bool × ℕ) : M 0 p = false := by simp only [M, recordAtF, foldHistory]
+      rw [blank, blank]
+      simp
+      omega
+    | succ n =>
+      simp only [last, zero_add]
+      split_ifs <;> simp <;> omega
+  · intro n
+    change (∑ k ∈ Finset.range n, stepMergedBits forward K false k) = 0
+    apply Finset.sum_eq_zero
+    intro k _
+    rw [stepMergedBits_eq_zero_iff]
+    intro o _ m₁ h₁ m₂ h₂ he
+    cases o with
+    | none => exact he
+    | some b =>
+      have forced (m : Bool) (hm : m ∈ compatibleMem forward K false k (some b)) :
+          m = if k = 0 then false else b := by
+        obtain ⟨⟨a,j⟩, rfl,ho⟩ := (mem_compatibleMem forward K false k (some b) m).mp hm
+        change readF N (forward.T^[k] (a,j)) = _ at ho
+        rw [obs] at ho
+        split at ho
+        · cases k with
+          | zero => rfl
+          | succ n =>
+            have : a = b := Option.some.inj ho
+            rw [kept, ite_eq_left (show j < N by omega), this, ite_eq_right (by omega)]
+        · contradiction
+      exact (forced m₁ h₁).trans (forced m₂ h₂).symm)
+end
+
+/-! ## What the count ranges over
+
+At step k the library counts the largest merge on any realised
+observation, from all starting states of the whole. Different steps
+can use different starting states. For an overwrite, a visible sign
+followed by silence is enough to realise a full bit at that step
+when both signs are possible.
+
+On the forward domain the sign can be at its last visible sample
+at any of the first N positions. On the full reversible domain
+any finite delay can be realised by choosing the starting point.
+The samples at negative labels come from the same phase law.
+
+The first write onto a blank bit costs zero merged bits. After n
+further samples the counts are min(n,N) and n respectively. Even
+in the second case each individual trajectory goes silent for good.
+-/
+
+section
+variable (N : ℕ) (hN : 0 < N)
+  (hs : ∀ b (n : ℕ), sample N b n = if n < N then some b else none)
+
+#guard_msgs (drop info) in
+#check (show
+    let C := clear (readF N)
+    let W := whole.toForwardWhole
+    let Z := clear (readZ N)
+    (∀ n : ℕ, (cutCount forward C false).count (n+1) = (min n N : ℕ)) ∧
+    (∀ n : ℕ, (cutCount W Z false).count (n+1) = n) ∧
+    (∀ p : Bool × ℤ, ∃ n : ℕ, ∀ m : ℕ, n ≤ m → readZ N (W.T^[m] p) = none) from by
+  intro C W Z
+  have blank {Ω : Type} (V : ForwardWhole Ω) (R : FiniteCut Ω (Option Bool) Bool)
+      (k : ℕ) (h : ∀ w, recordAtF V R false k w = false) : stepMergedBits V R false k = 0 := by
+    rw [stepMergedBits_eq_zero_iff]
+    intro o _ m₁ h₁ m₂ h₂ _
+    obtain ⟨w, hw, _⟩ := (mem_compatibleMem V R false k o m₁).mp h₁
+    obtain ⟨v, hv, _⟩ := (mem_compatibleMem V R false k o m₂).mp h₂
+    exact hw.symm.trans ((h w).trans ((h v).symm.trans hv))
+  have start {Ω : Type} (V : ForwardWhole Ω) (R : FiniteCut Ω (Option Bool) Bool) :
+      updateCutTime V R false 1 = 0 := by
+    rw [updateCutTime_succ, updateCutTime_zero, blank V R 0 (fun _ => rfl), add_zero]
+  have bit {Ω : Type} (V : ForwardWhole Ω) (obs : Ω → Option Bool) (k : ℕ)
+      (w : Bool → Ω)
+      (hp : ∀ b, obs (V.T^[k] (w b)) = some b)
+      (hq : ∀ b, obs (V.T^[k+1] (w b)) = none) :
+      stepMergedBits V (clear obs) false (k+1) = 1 := by
+    let R := clear obs
+    have hc : compatibleMem V R false (k+1) none = Finset.univ := by
+      ext b
+      simp only [Finset.mem_univ, iff_true, mem_compatibleMem]
+      refine ⟨w b, ?_, hq b⟩
+      change (obs (V.T^[k] (w b))).getD false = b
+      rw [hp]
+      rfl
+    have hm : postUpdateMem V R false (k+1) none = {false} := by
+      unfold postUpdateMem
+      rw [hc]
+      ext b
+      simp [R,clear]
+    have hbit : stepMergedBitsAt V R false (k+1) none = 1 := by
+      unfold stepMergedBitsAt
+      rw [hc,hm]
+      simp
+    have hr : none ∈ realizedObs V R (k+1) := ⟨w true,hq true⟩
+    exact le_antisymm (by simpa using stepMergedBits_le_logb_card V R false (k+1))
+      (hbit.ge.trans (stepMergedBitsAt_le_stepMergedBits V R false (k+1) hr))
+  have stepF (b : Bool) (j k : ℕ) : forward.T^[k] (b,j) = (b,j+k) := by
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [Function.iterate_succ_apply', ih]; rfl
+  have stepZ (b : Bool) (j : ℤ) (k : ℕ) : W.T^[k] (b,j) = (b,j+k) := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Function.iterate_succ_apply',ih]
+      change (b,j+k+1) = _
+      simp [add_assoc]
+  have high (b : Bool) : sample N b (↑(N-1 : ℕ)) = some b := by
+    rw [hs, ite_eq_left (by omega)]
+  have low (b : Bool) : sample N b N = none := by rw [hs,ite_eq_right (by omega)]
+  refine ⟨?_,?_,?_⟩
+  · intro n
+    change updateCutTime forward C false (n+1) = _
+    induction n with
+    | zero => simpa using start forward C
+    | succ n ih =>
+      rw [updateCutTime_succ,ih]
+      by_cases h : n < N
+      · have hb : stepMergedBits forward C false (n+1) = 1 := by
+          apply bit forward (readF N) n (fun b => (b,N-1-n))
+          · intro b
+            rw [stepF,show N-1-n+n = N-1 by omega]
+            exact high b
+          · intro b
+            rw [stepF,show N-1-n+(n+1) = N by omega]
+            exact low b
+        rw [hb,min_eq_left h.le,min_eq_left h]
+        simp
+      · have hz : stepMergedBits forward C false (n+1) = 0 := by
+          apply blank
+          rintro ⟨b,j⟩
+          change (readF N (forward.T^[n] (b,j))).getD false = false
+          rw [stepF]
+          change (sample N b (↑(j+n : ℕ))).getD false = false
+          rw [hs,ite_eq_right (by omega)]
+          rfl
+        rw [hz, add_zero, min_eq_right (by omega : N ≤ n),
+          min_eq_right (by omega : N ≤ n+1)]
+  · intro n
+    change updateCutTime W Z false (n+1) = _
+    induction n with
+    | zero => simpa using start W Z
+    | succ n ih =>
+      have hb : stepMergedBits W Z false (n+1) = 1 := by
+        apply bit W (readZ N) n (fun b => (b,(N:ℤ)-1-n))
+        · intro b
+          rw [stepZ,show (N:ℤ)-1-n+n = ↑(N-1 : ℕ) by omega]
+          exact high b
+        · intro b
+          rw [stepZ,show (N:ℤ)-1-n+↑(n+1 : ℕ) = N by omega]
+          exact low b
+      rw [updateCutTime_succ,ih,hb]
+      simp
+  · rintro ⟨b,j⟩
+    refine ⟨((N:ℤ)-j).toNat, ?_⟩
+    intro m hm
+    rw [stepZ,show j + (m:ℤ) = ↑(j + m : ℤ).toNat by omega]
+    change sample N b ↑(j + m : ℤ).toNat = none
+    rw [hs,ite_eq_right (by omega)])
+end
+
+/-! ## Testing a heat budget against one pulse
+
+The registration heat law sets a positive price for each bit in
+the count. If that count includes every starting offset, the heat
+ledger eventually exceeds the wave energy of any one pulse over
+any interval, even with a fixed positive conversion factor.
+
+This rules out using one pulse as the sole energy budget for that
+ledger. It does not identify outgoing power with heat. The comparison
+also does not put all the maximising preparations on one history.
+-/
+
+section
+variable (N : ℕ) (R : RegistrationHeat ℕ) (scale : ℝ) (hscale : 0 < scale)
+  (hcount : ∀ n : ℕ,
+    (cutCount whole.toForwardWhole (clear (readZ N)) false).count (n+1) = n)
+  (hpulse : ∀ b : Bool, exterior 1 1 1 (signed b) (-(signed b)) 0 0 0
+    (fun t => 2 * Real.sin (signed b t)))
+
+#guard_msgs (drop info) in
+#check (show R.count = cutCount whole.toForwardWhole (clear (readZ N)) false →
+    ∃ n : ℕ, ∀ b : Bool, ∀ s t : ℝ, s ≤ t →
+      scale * (∫ r in s..t, (2 * Real.sin (signed b r))^2) < R.heat (n+1) - R.heat 1 from by
+  intro hr
+  obtain ⟨n,hn⟩ := exists_nat_gt (4*scale / R.bitCost)
+  refine ⟨n, ?_⟩
+  intro b s t _
+  let E := fun r => 2 * (1 - Real.cos (signed b r))
+  have hd (r : ℝ) : HasDerivAt (fun x => -E x) ((2 * Real.sin (signed b r))^2) r := by
+    have hu := (hpulse b r).2.2.1
+    unfold E
+    convert ((hu.cos.const_sub 1).const_mul 2).neg using 1
+    simp only [Pi.zero_apply]
+    ring
+  have hc : Continuous (signed b) :=
+    continuous_iff_continuousAt.mpr fun r => (hpulse b r).2.2.1.continuousAt
+  have hw : Continuous (fun r => (2 * Real.sin (signed b r))^2) := by fun_prop
+  have hbound : (∫ r in s..t, (2 * Real.sin (signed b r))^2) ≤ 4 := by
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hd r)
+      (hw.intervalIntegrable s t)]
+    unfold E
+    linarith [Real.neg_one_le_cos (signed b s), Real.cos_le_one (signed b t)]
+  have he : R.count.elapsed 1 (n+1) = n := by
+    rw [hr, TickCount.elapsed, hcount, hcount 0]
+    simp
+  have hheat := R.heat_ge_bitCost (by omega : 1 ≤ n+1)
+  rw [he] at hheat
+  have hn' := (div_lt_iff₀ R.bitCost_pos).mp hn
+  linarith [mul_le_mul_of_nonneg_left hbound hscale.le])
+end
+
+end
+end PhaseRegistration

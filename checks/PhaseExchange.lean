@@ -43,7 +43,7 @@ open FoldContinuousExchange PhaseConvention Filter
 open scoped Topology
 noncomputable section
 
-private def angle (x : ℝ) := 2 * Real.arctan x
+def angle (x : ℝ) := 2 * Real.arctan x
 private def strength (b : ℝ) := b^2/2
 private def storage (H θ : ℝ) := H * (1 - Real.cos θ)
 private def port (b : ℝ) (d w : ℝ → ℝ) (t : ℝ) := b * w t / (1 + d t ^ 2)
@@ -693,7 +693,7 @@ private def routed (H G : ℝ) (θ φ A B : ℝ → ℝ) : Prop :=
 -- A second channel, with incoming C and outgoing D, can couple to
 -- the difference of the two responses. Its gain k is zero for this
 -- junction. We will vary k below to test the stability of the readout.
-private def exterior (H G k : ℝ) (θ φ A B C D : ℝ → ℝ) : Prop :=
+def exterior (H G k : ℝ) (θ φ A B C D : ℝ → ℝ) : Prop :=
   ∀ t, A t + B t = H * Real.sin (θ t) + G * Real.sin (φ t) ∧
        C t + D t = k * (H * Real.sin (θ t) - G * Real.sin (φ t)) ∧
        HasDerivAt θ (A t - B t + k*(C t - D t)) t ∧
@@ -1365,7 +1365,7 @@ The underlying trajectories still differ. The loss of this readout
 alone establishes no irreversible registration or clock.
 -/
 
-private def detect (ε x : ℝ) : Option Bool :=
+def detect (ε x : ℝ) : Option Bool :=
   if ε < |Real.sin x| then some (decide (0 < Real.sin x)) else none
 
 section
