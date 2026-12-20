@@ -3598,6 +3598,161 @@ theorem shared_full_tape (ω : RootNineFourths.ExternalOmegaNineFourths)
 
 #print axioms shared_full_tape
 
+section Preparation
+
+open Unification.GibbsClausius
+
+def emptyTape (L : ℕ) : Recycling.Bath 1 L := ⟨0,fun _ _ => false⟩
+
+abbrev Payload (n : ℕ) := Fin n → Tape 1
+
+variable {n : ℕ}
+
+theorem run_exists (h : n ≤ L) (x : Payload n) :
+    ∃ b, Recycling.reuse (Recycling.recycle (p := 1) one_pos)
+      (List.ofFn x) (emptyTape L) = some b := by
+  apply Option.isSome_iff_exists.mp
+  rw [Recycling.reuse_iff]
+  simpa [emptyTape] using h
+
+def runTape (h : n ≤ L) (x : Payload n) := (run_exists h x).choose
+
+theorem run_injective (h : n ≤ L) : Function.Injective (runTape h) := by
+  intro x y eq
+  have a := (run_exists h x).choose_spec
+  change _ = some (runTape h x) at a
+  rw [eq] at a
+  exact List.ofFn_injective (Recycling.history _ _ _ (by simp) _ _ _ a
+    (run_exists h y).choose_spec).1
+
+theorem run_energy (h : n ≤ L) (q : ProbDist (Payload n)) :
+    stateEnergy (pushDist (runTape h) q) Recycling.level = n * price center := by
+  unfold stateEnergy
+  rw [sum_pushDist_mul]
+  have e (x : Payload n) : Recycling.level (runTape h x) = n * price center := by
+    have d := Recycling.deposit (p := 1) one_pos _ _ _ (run_exists h x).choose_spec
+    simpa [runTape,emptyTape,Recycling.level] using d
+  simp_rw [e]
+  rw [← Finset.sum_mul,q.sum_eq_one,one_mul]
+
+/-- Excess free energy above Gibbs for a tape prepared empty and then
+loaded by the reversible gate. The word can have correlated bits. -/
+theorem run_free_energy (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M)
+    (R : Recycling.Bath 1 L → ℝ)
+    (conserve : ∀ s, tapeTotal pc M R (Recycling.recycle one_pos s) = tapeTotal pc M R s)
+    (h : n ≤ L) (q : ProbDist (Payload n)) :
+    let T := hawkingBath pc M hm
+    let E := tapeHeat pc M R
+    FeedbackBound.noneqFreeEnergy T E (pushDist (runTape h) q) - freeEnergy T E =
+      T.kT * (Real.log (L+1 : ℕ) + (n * Real.log 2 - shannonEntropy q)) := by
+  intro T E
+  let p := pushDist (runTape h) q
+  have ent : shannonEntropy p = shannonEntropy q :=
+    (shannonEntropy_push_eq_iff_injOn _ _).mpr (run_injective h).injOn
+  have div : FeedbackBound.klDiv p (gibbs T E) =
+      -shannonEntropy p + stateEnergy p Recycling.level / center.bath.kT +
+        Real.log (partition center.bath (Recycling.level (w := 1) (L := L))) := by
+    change GibbsClausius.klDiv p (gibbs T E).prob = _
+    rw [show (gibbs T E).prob = (gibbs center.bath Recycling.level).prob from
+      funext (tape_gibbs pc hm R conserve)]
+    exact klDiv_gibbs _ _
+  rw [FeedbackBound.noneqFreeEnergy_eq_freeEnergy_add_klDiv,add_sub_cancel_left]
+  change T.kT * FeedbackBound.klDiv p _ = _
+  rw [div,ent,Recycling.partition_size,show stateEnergy p Recycling.level = _ from run_energy h q,price]
+  have := center.bath.kT_pos
+  field_simp
+  ring
+
+theorem uniform_run_free_energy (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M)
+    (R : Recycling.Bath 1 L → ℝ)
+    (conserve : ∀ s, tapeTotal pc M R (Recycling.recycle one_pos s) = tapeTotal pc M R s)
+    (h : n ≤ L) :
+    let T := hawkingBath pc M hm
+    let E := tapeHeat pc M R
+    FeedbackBound.noneqFreeEnergy T E (pushDist (runTape h) ProbDist.uniform) - freeEnergy T E =
+      T.kT * Real.log (L+1 : ℕ) := by
+  have eq : shannonEntropy (ProbDist.uniform : ProbDist (Payload n)) = n * Real.log 2 := by
+    rw [shannonEntropy_uniform]
+    simp [Payload,Tape,Real.log_pow]
+  simpa only [eq,sub_self,add_zero] using run_free_energy pc hm R conserve h ProbDist.uniform
+
+/-- Work supplied equals energy gained plus heat sent to the bath.
+This contract permits every Clausius-compatible transition. -/
+def CanPrepare (T : ThermalBath) (E : Recycling.Bath 1 L → ℝ)
+    (q : ProbDist (Recycling.Bath 1 L)) (W : ℝ) :=
+  ∃ d : ThermodynamicProcess (Ω := Recycling.Bath 1 L) T,
+    d.initial = gibbs T E ∧ d.final = q ∧
+    W = FeedbackBound.meanEnergy d.final E - FeedbackBound.meanEnergy d.initial E + d.heat
+
+theorem prepare_iff (T : ThermalBath) (E : Recycling.Bath 1 L → ℝ)
+    (q : ProbDist (Recycling.Bath 1 L)) (W : ℝ) :
+    CanPrepare T E q W ↔ FeedbackBound.noneqFreeEnergy T E q - freeEnergy T E ≤ W := by
+  rw [← FeedbackBound.noneqFreeEnergy_gibbs]
+  unfold FeedbackBound.noneqFreeEnergy
+  constructor
+  · rintro ⟨d,a,b,w⟩
+    have le := heat_ge_of_second_law d
+    rw [a,b] at le w
+    linarith
+  · intro le
+    let Q := W - (FeedbackBound.meanEnergy q E - FeedbackBound.meanEnergy (gibbs T E) E)
+    have ok : T.kT * (shannonEntropy (gibbs T E) - shannonEntropy q) ≤ Q := by
+      unfold Q
+      linarith
+    refine ⟨⟨_,_,Q,second_law_of_heat_ge_entropy_drop _ _ ok⟩,rfl,rfl,?_⟩
+    dsimp [Q]
+    ring
+
+/-- At n=0 this is empty preparation. At n=L it prices a uniform
+full tape directly from equilibrium, without a prescribed writing path. -/
+theorem prepare_uniform_iff (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M)
+    (R : Recycling.Bath 1 L → ℝ)
+    (conserve : ∀ s, tapeTotal pc M R (Recycling.recycle one_pos s) = tapeTotal pc M R s)
+    (h : n ≤ L) (W : ℝ) :
+    let T := hawkingBath pc M hm
+    CanPrepare T (tapeHeat pc M R) (pushDist (runTape h) ProbDist.uniform) W ↔
+      T.kT * Real.log (L+1 : ℕ) ≤ W := by
+  intro T
+  rw [prepare_iff,uniform_run_free_energy pc hm R conserve h]
+
+#print axioms run_free_energy
+#print axioms uniform_run_free_energy
+#print axioms prepare_iff
+#print axioms prepare_uniform_iff
+
+theorem shared_preparation (ω : RootNineFourths.ExternalOmegaNineFourths) (W : ℝ) :
+    let P := sharedMinimum ω
+    let N := P.flowChannels
+    let T := P.horMeasurer.bath
+    let R := fun b : Recycling.Bath 1 N => reserveAt P.pc P.M_bh b.1.val
+    let cost := T.kT * Real.log (N+1 : ℕ)
+    (CanPrepare T (tapeHeat P.pc P.M_bh R)
+      (pushDist (runTape (Nat.zero_le N)) ProbDist.uniform) W ↔ cost ≤ W) ∧
+    P.horMeasurer.deltaQ P.horNull + 13 * price P.horMeasurer < P.stepRun.totalHeat + cost := by
+  intro P N T R cost
+  obtain ⟨_,_,_,_,bath,count,paid,_⟩ := shared_minimum_spec ω
+  constructor
+  · have eq := prepare_uniform_iff P.pc P.hM_bh R (tape_conserve P.pc P.M_bh)
+      (Nat.zero_le N) W
+    have e : hawkingBath P.pc P.M_bh P.hM_bh = T := bath
+    simpa only [e] using eq
+  · have channels : 8976 ≤ N := by
+      rw [show N = _ from count]
+      exact recorder_floor (leastRecorder 3 mK)
+    have lt : (2:ℝ)^13 < ((N+1 : ℕ) : ℝ) := by
+      exact_mod_cast (show 2^13 < N+1 by omega)
+    have log := Real.log_lt_log (by positivity) lt
+    rw [Real.log_pow] at log
+    norm_num at log
+    rw [show P.stepRun.totalHeat = P.horMeasurer.deltaQ P.horNull from paid,price,add_lt_add_iff_left]
+    unfold cost T
+    rw [Nat.cast_add,Nat.cast_one]
+    linarith only [mul_lt_mul_of_pos_left log P.horMeasurer.bath.kT_pos]
+
+#print axioms shared_preparation
+
+end Preparation
+
 end DepthEnergy
 
 end Auxiliary
