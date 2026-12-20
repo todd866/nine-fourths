@@ -3366,6 +3366,141 @@ private theorem shared_observations (P : SpinePremises)
   have b := two_samples step (step.trans φ) (fun x => turn (step x)) (Prod.snd ∘ read) r
   exact ⟨a.1,b.1,a.2,b.2⟩
 
+section Window
+
+variable {O : Type} (step : Equiv.Perm X) (cut : FiniteCut X O M) (seed : M)
+
+-- The decoder always sees the most recent sample, including the first.
+private def Faithful : Prop :=
+  ∃ decode : M → O, ∀ t x,
+    decode (recordAtF ⟨step⟩ cut seed (t+1) x) = cut.obs ((step^[t]) x)
+
+private theorem memory_min [Fintype X]
+    (separate : Function.Injective (fun x => (cut.obs x, cut.obs (step x))))
+    (faith : Faithful step cut seed)
+    (zero : stepMergedBits ⟨step⟩ cut seed 1 = 0) :
+    Fintype.card X ≤ Fintype.card M := by
+  let W : ForwardWhole X := ⟨step⟩
+  obtain ⟨decode, last⟩ := faith
+  apply Fintype.card_le_of_injective (recordAtF W cut seed 2)
+  intro x y eq
+  have next : cut.obs (step x) = cut.obs (step y) :=
+    (last 1 x).symm.trans ((congrArg decode eq).trans (last 1 y))
+  have same := (stepMergedBits_eq_zero_iff W cut seed 1).mp zero (cut.obs (step x)) ⟨x,rfl⟩
+  have mem (z : X) (h : cut.obs (step z) = cut.obs (step x)) :
+      recordAtF W cut seed 1 z ∈ compatibleMem W cut seed 1 (cut.obs (step x)) :=
+    (mem_compatibleMem _ _ _ _ _ _).mpr ⟨z,rfl,h⟩
+  rw [recordAtF_succ, recordAtF_succ] at eq
+  change cut.u _ (cut.obs (step x)) = cut.u _ (cut.obs (step y)) at eq
+  rw [← next] at eq
+  have prev := same (mem x rfl) (mem y next.symm) eq
+  exact separate (Prod.ext ((last 0 x).symm.trans ((congrArg decode prev).trans (last 0 y))) next)
+
+variable [Fintype O] (f : X → O) (start : O × O)
+
+private def window : FiniteCut X O (O × O) := ⟨f, fun m o => (m.2, o)⟩
+
+private theorem window_zero (separate : Function.Injective (fun x => (f x, f (step x)))) :
+    Faithful step (window f) start ∧
+    ∀ t, stepMergedBits ⟨step⟩ (window f) start t = 0 := by
+  let W : ForwardWhole X := ⟨step⟩
+  have last (t x) : (recordAtF W (window f) start (t+1) x).2 = f ((step^[t]) x) := by
+    rw [recordAtF_succ]
+    rfl
+  refine ⟨⟨Prod.snd,last⟩, ?_⟩
+  rintro (_ | t)
+  · exact stepMergedBits_zero _ _ _
+  apply (stepMergedBits_eq_zero_iff W _ _ _).mpr
+  intro o _ a ha b hb eq
+  obtain ⟨x,rfl,hx⟩ := (mem_compatibleMem _ _ _ _ _ _).mp ha
+  obtain ⟨y,rfl,hy⟩ := (mem_compatibleMem _ _ _ _ _ _).mp hb
+  have prev : f ((step^[t]) x) = f ((step^[t]) y) := by
+    rw [← last, ← last]
+    exact congrArg Prod.fst eq
+  have next : f ((step^[t+1]) x) = f ((step^[t+1]) y) := hx.trans hy.symm
+  rw [Function.iterate_succ_apply', Function.iterate_succ_apply'] at next
+  have same := step.injective.iterate t (separate (Prod.ext prev next))
+  rw [same]
+
+-- Compatibility is tested at one time at a time. Global injectivity
+-- would force every initial memory to recur simultaneously. A fixed
+-- decoder could then report only one value at that positive time.
+omit [Fintype O] in
+private theorem finite_return [Fintype X] (faith : Faithful step cut seed)
+    (varies : ∃ x y, cut.obs x ≠ cut.obs y) :
+    ¬ Function.Injective (jointStepF ⟨step⟩ cut) := by
+  intro inj
+  let W : ForwardWhole X := ⟨step⟩
+  let U := Equiv.ofBijective (jointStepF W cut) ⟨inj, Finite.surjective_of_injective inj⟩
+  obtain ⟨t, ht⟩ := Nat.exists_eq_succ_of_ne_zero (orderOf_pos U).ne'
+  have back (x : X) : recordAtF W cut seed (t+1) x = seed := by
+    have eq : (jointStepF W cut)^[t+1] (x,seed) = (x,seed) := by
+      change U^[t+1] (x,seed) = _
+      rw [← Equiv.Perm.coe_pow, ← show orderOf U = t + 1 from ht, pow_orderOf_eq_one]
+      rfl
+    rw [jointStepF_iterate_eq] at eq
+    exact congrArg Prod.snd eq
+  obtain ⟨decode, last⟩ := faith
+  have constant (x : X) : cut.obs x = decode seed := by
+    obtain ⟨y,rfl⟩ := step.surjective.iterate t x
+    exact (last t y).symm.trans (congrArg decode (back y))
+  obtain ⟨x,y,diff⟩ := varies
+  exact diff ((constant x).trans (constant y).symm)
+
+-- Compare two receivers of the very same half-turn bit.
+private theorem half_window [Fintype X] (φ : X ≃ Fin 4)
+    (turn : ∀ x, φ (step x) = Turn.whole.T (φ x)) :
+    let bit := Turn.half.obs ∘ φ
+    let W : ForwardWhole X := ⟨step⟩
+    (∀ t, (cutCount W (observe bit) false).count (t+1) = t) ∧
+    Faithful step (window bit) (false,false) ∧
+    (∀ t, (cutCount W (window bit) (false,false)).count t = 0) ∧
+    (∀ (receiver : FiniteCut X Bool M) (m : M), receiver.obs = bit →
+      Faithful step receiver m →
+      (stepMergedBits W receiver m 1 = 0 → 4 ≤ Fintype.card M) ∧
+      ¬ Function.Injective (jointStepF W receiver)) := by
+  intro bit W
+  have separate := (two_samples step φ turn bit (fun _ _ => Iff.rfl)).2
+  obtain ⟨faith,zero⟩ := window_zero step bit (false,false) separate
+  refine ⟨fun t => (phase_counts step φ turn t).2.1, faith, ?_, ?_⟩
+  · intro t
+    change ∑ k ∈ Finset.range t, stepMergedBits ⟨step⟩ (window bit) (false,false) k = 0
+    exact Finset.sum_eq_zero fun k _ => zero k
+  · intro receiver m obs accurate
+    constructor
+    · intro noMerge
+      have sep : Function.Injective (fun x => (receiver.obs x, receiver.obs (step x))) := by
+        rw [obs]
+        exact separate
+      have bound := memory_min step receiver m sep accurate noMerge
+      rw [Fintype.card_congr φ, Fintype.card_fin] at bound
+      exact bound
+    · apply finite_return step receiver m accurate
+      refine ⟨φ.symm 0, φ.symm 2, ?_⟩
+      rw [obs]
+      unfold bit
+      simp only [Function.comp_apply, Equiv.apply_symm_apply]
+      decide
+
+-- Once both cells have been filled, the reachable memory follows the
+-- same reversible square as the phase, including on repeated runs.
+private theorem window_turn (φ : X ≃ Fin 4)
+    (turn : ∀ x, φ (step x) = Turn.whole.T (φ x)) (t : ℕ) (x : X) :
+    let cut := window (Turn.half.obs ∘ φ)
+    let memory := fun k => recordAtF ⟨step⟩ cut (false,false) k x
+    memory (t+3) = quarter (memory (t+2)) := by
+  intro cut memory
+  have flip : ∀ v, Turn.half.obs (Turn.whole.T (Turn.whole.T v)) = !Turn.half.obs v :=
+    by decide
+  unfold memory
+  rw [recordAtF_succ, recordAtF_succ, recordAtF_succ]
+  change (Turn.half.obs (φ ((step^[t+1]) x)), Turn.half.obs (φ ((step^[t+2]) x))) =
+    (Turn.half.obs (φ ((step^[t+1]) x)), !Turn.half.obs (φ ((step^[t]) x)))
+  rw [Function.iterate_succ_apply' _ (t+1), Function.iterate_succ_apply' _ t,
+    turn, turn, turn, flip]
+
+end Window
+
 end TurnLink
 
 end Reuse
@@ -3490,6 +3625,11 @@ end Reuse
 #print axioms two_samples
 #print axioms phase_counts
 #print axioms shared_observations
+#print axioms memory_min
+#print axioms window_zero
+#print axioms finite_return
+#print axioms half_window
+#print axioms window_turn
 
 end
 end SpineCutBudget
