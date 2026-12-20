@@ -4074,6 +4074,195 @@ theorem routed_recovery (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
   ring
 
 #print axioms routed_recovery
+
+namespace Scattering
+
+variable {V : Type}
+
+/-- Directed internal channels and a two-sided boundary stream. At each
+update index zero supplies fresh inputs, negative indices keep outputs. -/
+abbrev Network (I V : Type) := (I → I → V) × (ℤ → I → V)
+
+def ports (x : Network I V) (i : I) : Option I → V
+  | none => x.2 0 i
+  | some j => x.1 i j
+
+private def scatter (f : I → (Option I → V) → Option I → V) (x : Network I V) :
+    Network I V :=
+  (fun i j => f i (ports x i) (some j),
+    Function.update x.2 0 (fun i => f i (ports x i) none))
+
+omit [Fintype I] [DecidableEq I] in
+private theorem scatter_cancel (f g : I → (Option I → V) → Option I → V)
+    (inv : ∀ i p, g i (f i p) = p) (x : Network I V) :
+    scatter g (scatter f x) = x := by
+  have eq (i) : ports (scatter f x) i = f i (ports x i) := by
+    funext j
+    cases j <;> simp [ports,scatter]
+  apply Prod.ext
+  · funext i j
+    change g i (ports (scatter f x) i) (some j) = _
+    rw [eq,inv]
+    rfl
+  · funext t i
+    by_cases h : t = 0
+    · subst t
+      simp only [scatter,Function.update_self]
+      change g i (ports (scatter f x) i) none = _
+      rw [eq,inv]
+      rfl
+    simp [scatter,h]
+
+variable (σ : I → Equiv.Perm (Option I → V))
+
+/-- The same update is used throughout. It scatters each bundle, swaps
+the ends of internal channels and shifts the boundary stream. -/
+def networkStep : Equiv.Perm (Network I V) :=
+  let localStep : Equiv.Perm (Network I V) :=
+    ⟨scatter (fun i => σ i),scatter (fun i => (σ i).symm),
+      scatter_cancel _ _ (fun i => (σ i).left_inv),
+      scatter_cancel _ _ (fun i => (σ i).right_inv)⟩
+  let move : Equiv.Perm (Network I V) :=
+    ⟨fun x => (fun i j => x.1 j i,fun t => x.2 (t+1)),
+      fun x => (fun i j => x.1 j i,fun t => x.2 (t-1)),
+      fun x => by simp,fun x => by simp⟩
+  localStep.trans move
+
+def netRun (x : Network I V) (r : ℕ) := (networkStep σ)^[r] x
+
+omit [Fintype I] [DecidableEq I] in
+private theorem next_stream (x : Network I V) (r : ℕ) (t : ℤ) :
+    (netRun σ x (r+1)).2 t =
+      Function.update (netRun σ x r).2 0 (fun i => σ i (ports (netRun σ x r) i) none) (t+1) := by
+  unfold netRun
+  rw [Function.iterate_succ_apply']
+  rfl
+
+omit [Fintype I] [DecidableEq I] in
+theorem fresh_input (x : Network I V) (r : ℕ) (t : ℤ) (ht : 0 ≤ t) :
+    (netRun σ x r).2 t = x.2 (t+r) := by
+  induction r generalizing t with
+  | zero => simp [netRun]
+  | succ r ih =>
+    rw [next_stream,Function.update_of_ne (by omega),ih _ (by omega)]
+    rw [show t + 1 + (r : ℤ) = t + ((r + 1 : ℕ) : ℤ) by omega]
+
+
+variable (E : V → ℝ) (x : Network I V)
+
+def received (n : ℕ) (i : I) := ∑ r ∈ Finset.range n, E (x.2 r i)
+
+def emitted (n : ℕ) (i : I) :=
+  ∑ r ∈ Finset.range n, E ((netRun σ x n).2 (-1 - (r : ℤ)) i)
+
+def traffic (n : ℕ) (i j : I) :=
+  ∑ r ∈ Finset.range n, E ((netRun σ x (r+1)).1 j i)
+
+def stock (n : ℕ) (i : I) := ∑ j, E ((netRun σ x n).1 i j)
+
+omit [Fintype I] [DecidableEq I] in
+private theorem emitted_succ (n : ℕ) (i : I) :
+    emitted σ E x (n+1) i = emitted σ E x n i + E (σ i (ports (netRun σ x n) i) none) := by
+  unfold emitted
+  rw [Finset.sum_range_succ']
+  congr 1
+  · refine Finset.sum_congr rfl fun r _ => ?_
+    rw [next_stream,Function.update_of_ne (by omega),
+      show -1 - ((r + 1 : ℕ) : ℤ) + 1 = -1 - (r : ℤ) by omega]
+  · rw [next_stream]
+    simp
+
+omit [DecidableEq I] in
+theorem node_balance (conserve : ∀ i p, ∑ j, E (σ i p j) = ∑ j, E (p j))
+    (n : ℕ) (i : I) :
+    emitted σ E x n i + (stock σ E x n i - stock σ E x 0 i) +
+      ∑ j, traffic σ E x n i j =
+      received E x n i + ∑ j, traffic σ E x n j i := by
+  induction n with
+  | zero => simp [emitted,traffic,received]
+  | succ n ih =>
+    have step := conserve i (ports (netRun σ x n) i)
+    rw [Fintype.sum_option,Fintype.sum_option] at step
+    have link (j : I) : (netRun σ x (n+1)).1 j i =
+        σ i (ports (netRun σ x n) i) (some j) := by
+      unfold netRun
+      rw [Function.iterate_succ_apply']
+      rfl
+    have feed : ports (netRun σ x n) i none = x.2 n i := by
+      simp only [ports,fresh_input σ x n 0 le_rfl,zero_add]
+    simp_rw [← link,feed] at step
+    change E (σ i (ports (netRun σ x n) i) none) +
+      (∑ j, E ((netRun σ x (n+1)).1 j i)) = E (x.2 n i) + stock σ E x n i at step
+    have add (a b : I) : traffic σ E x (n+1) a b =
+        traffic σ E x n a b + E ((netRun σ x (n+1)).1 b a) := Finset.sum_range_succ _ _
+    rw [emitted_succ,show received E x (n+1) i = received E x n i + E (x.2 n i)
+      from Finset.sum_range_succ _ _]
+    simp only [add,Finset.sum_add_distrib]
+    unfold stock at *
+    linarith
+
+/-- Only the integrated source readings are supplied. Transfers, the
+change in stored energy and the outgoing record come from the orbit. -/
+theorem network_routes (conserve : ∀ i p, ∑ j, E (σ i p j) = ∑ j, E (p j))
+    (n : ℕ) (a b : I) (gain heat : ℝ)
+    (supply : ∀ i, received E x n i =
+      (if i = a then gain else 0) + (if i = b then heat else 0)) :
+    Routes (emitted σ E x n) (traffic σ E x n) (fun i => stock σ E x n i - stock σ E x 0 i)
+      a b gain heat := by
+  intro i
+  rw [← supply]
+  exact node_balance σ E x conserve n i
+
+#print axioms networkStep
+#print axioms network_routes
+
+def pulse (a b : I) (gain heat : ℝ) : Network I ℝ :=
+  (0,fun r i => if r = 0 then (if i = a then gain else 0) + (if i = b then heat else 0) else 0)
+
+omit [SFinite ν] [MeasurableSpace B] [MeasurableSingletonClass B] in
+/-- Inject the two signed mean heat contributions into an initially empty
+network. The update acts on signed currents. No positivity or microscopic
+realization of these currents is assumed. The independent physical test
+is the stress match for the emitted packets. -/
+theorem scattered_recovery (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
+    (t : ℕ) (read : Word P → C) (ready : M) (level : Z → ℝ)
+    (R : C → Equiv.Perm (((Word P × B) × Y) × Z × M))
+    (hd : 3 ≤ P.horDim) (k : Fin P.horDim → ℝ) (hk : IsNull k)
+    (direction : I → Fin P.horDim → ℝ) (a b : I)
+    (scatterer : I → Equiv.Perm (Option I → ℝ))
+    (conserve : ∀ i p, ∑ j, scatterer i p j = ∑ j, p j) (steps : ℕ) :
+    let bath := P.horMeasurer.bath
+    let words : ProbDist (Word P) := (repack P).pA
+    let record := pushDist read words
+    let start := pushDist (fun x : Word P × Y =>
+      (read x.1,G^[t] ((x.1,seed),x.2))) (words.prod (bathLaw ν))
+    let finish := record.prod ((ProbDist.pointMass ((0 : Word P),seed)).prod (bathLaw ν))
+    let q := ((start.prod (ProbDist.pointMass ready)).prod (gibbs bath level)).mapEquiv
+      (recoveryStep R)
+    let gain := stateEnergy (sndMarginal q) level - stateEnergy (gibbs bath level) level
+    ∀ proc : ThermodynamicProcess (Ω := (C × (Word P × B) × Y) × M) bath,
+      proc.initial = fstMarginal q → proc.final = finish.prod (ProbDist.pointMass ready) →
+      let initial := pulse a b gain proc.heat
+      let out := emitted scatterer id initial (steps+1)
+      let residual := fun i => stock scatterer id initial (steps+1) i - stock scatterer id initial 0 i
+      (∃! r : ℝ, ((P.horMeasurer.c / P.horMeasurer.ℓ) * P.horMeasurer.pencil) •
+        P.horMeasurer.T - packetStress out direction = r • minkowskiMatrix P.horDim) →
+      let excess := proc.heat - bath.kT * (shannonEntropy proc.initial - shannonEntropy proc.final)
+      0 ≤ excess ∧
+        P.horMeasurer.temperature * P.horMeasurer.η * P.horMeasurer.deltaA k +
+          (∑ i, residual i) + (∑ i, out i * (1 - (direction i ⬝ᵥ k) ^ 2)) =
+        (repack P).stepRun.totalHeat - bath.kT * shannonEntropy record +
+          reservoirLoss bath level q + excess := by
+  intro bath words record start finish q gain proc init final initial packets residual stress
+  have supply (i : I) : received id initial (steps+1) i =
+      (if i = a then gain else 0) + (if i = b then proc.heat else 0) := by
+    simp [received,initial,pulse]
+  have routes := network_routes scatterer id initial conserve (steps+1) a b gain proc.heat supply
+  exact routed_recovery ν P packets seed G t read ready level R hd k hk direction
+    (traffic scatterer id initial (steps+1)) residual a b stress proc init final routes
+
+#print axioms scattered_recovery
+end Scattering
 end BoundaryTransport
 end AverageRecovery
 end WeightedBath
