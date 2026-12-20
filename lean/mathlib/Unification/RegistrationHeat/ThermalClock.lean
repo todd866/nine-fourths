@@ -2653,5 +2653,185 @@ theorem inverse_laws : Function.LeftInverse backward forward ∧
 
 end Scatter
 
+namespace Energetics
+
+open Scatter SignFeedback Persistence Filter Topology MeasureTheory Landauer
+
+/-- Additive local conservation with the same cell Hamiltonian on
+incoming and outgoing slots, allowing an arbitrary score potential. -/
+def Balanced (H : Cell → ℝ) (V : ℝ → ℝ) : Prop :=
+  ∀ s c, V s + H c = V (s + dir (gate s c).1) + H (gate s c)
+
+theorem degenerate {H : Cell → ℝ} {V : ℝ → ℝ} (bal : Balanced H V) (c : Cell) :
+    H c = H (0,0) := by
+  have up := bal 0 (1,1)
+  have sw := bal 0 (0,1)
+  have x := bal 1 (1,0)
+  have y := bal 1 (1,1)
+  norm_num [gate,dir] at up sw x y
+  obtain ⟨i,j⟩ := c
+  fin_cases i <;> fin_cases j <;> norm_num <;> linarith
+
+variable {q gap : ℝ} (hq : 0 < q)
+
+def supply := (Bank.bit hq).prod (Bank.bit one_pos)
+
+/-- A biased input law cannot be a Gibbs law for any such H. -/
+theorem not_gibbs (cold : q < 1) {H : Cell → ℝ} {V : ℝ → ℝ}
+    (bal : Balanced H V) (β Z : ℝ) :
+    ¬ ∀ c, (supply hq).prob c = Real.exp (-β * H c) / Z := by
+  intro eq
+  have e := eq (1,0)
+  rw [degenerate bal,← eq (0,0)] at e
+  simp [supply,ProbDist.prod,Bank.bit,sectorLaw,partition,weight,Fin.sum_univ_two] at e
+  field_simp at e
+  linarith
+
+/-- Dual rail encoding with one excitation per pair of modes. -/
+def rails (b : Fin 2) : ℕ × ℕ := (b.val,1-b.val)
+
+def quanta (p : ℕ × ℕ) := p.1+p.2
+
+theorem single (b : Fin 2) : quanta (rails b) = 1 := by
+  fin_cases b <;> rfl
+
+def railEnergy (gap : ℝ) (c : Cell) :=
+  gap * (quanta (rails c.1) + quanta (rails c.2) : ℕ)
+
+theorem rail_balanced (gap : ℝ) : Balanced (railEnergy gap) (fun _ => 0) := by
+  intro s c
+  simp [railEnergy,single]
+
+/-- With one gapped thermal slot and a degenerate tie slot, the
+change of cell energy must be supplied by another system. -/
+def energy (gap : ℝ) (c : Cell) := gap * c.1.val
+
+def work (gap s : ℝ) (c : Cell) := energy gap (gate s c) - energy gap c
+
+/-- The extra real coordinate is an ideal work reservoir with no lower bound. -/
+def powered (gap : ℝ) : Equiv.Perm (World × ℝ) where
+  toFun p := (dynamics p.1,p.2 - work gap p.1.value (p.1.incoming 0))
+  invFun p :=
+    let w := dynamics.symm p.1
+    (w,p.2 + work gap w.value (w.incoming 0))
+  left_inv := by intro p; simp
+  right_inv := by intro p; simp
+
+theorem balance (gap : ℝ) (p : World × ℝ) :
+    (powered gap p).2 + energy gap ((powered gap p).1.outgoing 0) =
+      p.2 + energy gap (p.1.incoming 0) := by
+  change p.2 - work gap p.1.value (p.1.incoming 0) +
+    energy gap (gate p.1.value (p.1.incoming 0)) = _
+  unfold work
+  ring
+
+variable (x u : Tape)
+
+def cost (gap : ℝ) (N : ℕ) :=
+  ∑ j ∈ Finset.range N, work gap (score x u j) (x j,u j)
+
+theorem battery (gap initial : ℝ) (v : Stack) (N : ℕ) :
+    (powered gap)^[N] (start x u v,initial) = (run x u v N,initial - cost x u gap N) := by
+  induction N with
+  | zero => simp [run,cost]
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',ih]
+    have e : run x u v (n+1) = dynamics (run x u v n) := Function.iterate_succ_apply' _ _ _
+    rw [e]
+    simp only [powered,Equiv.coe_fn_mk,(orbit x u v n).1,(orbit x u v n).2,
+      Nat.add_zero,cost,Finset.sum_range_succ,sub_sub]
+
+theorem local_work (gap : ℝ) (n : ℕ) (nz : depth x n ≠ 0) :
+    work gap (score x u n) (x n,u n) =
+      if side x u n = 1 then gap * (score x u (n+1) - score x u n) else 0 := by
+  rw [step,add_sub_cancel_left,outputBit,ite_eq_right nz]
+  have pos : 0 < (depth x n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero nz
+  unfold work energy gate score
+  generalize side x u n = b
+  generalize x n = r
+  fin_cases b <;> fin_cases r <;> simp [dir,pos,pos.ne',pos.not_gt]
+
+theorem tail_cost (gap : ℝ) {k : ℕ} (zero : depth x k = 0)
+    (last : ∀ n > k, depth x n ≠ 0) (n : ℕ) (hn : k+1 ≤ n) :
+    cost x u gap n = cost x u gap (k+1) +
+      if u k = 1 then gap * (score x u n - score x u (k+1)) else 0 := by
+  induction n, hn using Nat.le_induction with
+  | base => simp
+  | succ n h ih =>
+    have e : cost x u gap (n+1) =
+        cost x u gap n + work gap (score x u n) (x n,u n) := Finset.sum_range_succ _ _
+    rw [e,ih,local_work x u gap n (last n h),after_last x u zero last n (by omega)]
+    split <;> ring
+
+theorem draw_iff (hp : 0 < gap) (esc : Tendsto (fun n => (depth x n : ℝ)) atTop atTop) :
+    Tendsto (cost x u gap) atTop atTop ↔ ∀ᶠ n in atTop, side x u n = 1 := by
+  obtain ⟨k,zero,last⟩ := last_zero x esc
+  have stable := after_last x u zero last
+  have e := tail_cost x u gap zero last
+  constructor
+  · intro h
+    by_cases b : u k = 1
+    · exact eventually_atTop.2 ⟨k,fun n hn => (stable n hn).trans b⟩
+    obtain ⟨n,hn,lt⟩ := ((eventually_ge_atTop (k+1)).and
+      (h.eventually (eventually_gt_atTop (cost x u gap (k+1))))).exists
+    rw [e n hn,ite_eq_right b,add_zero] at lt
+    exact (lt_irrefl _ lt).elim
+  · intro h
+    refine tendsto_atTop_mono' atTop ?_
+      (tendsto_atTop_add_const_left _ (cost x u gap (k+1))
+        ((tendsto_atTop_add_const_right _ (-score x u (k+1)) esc).const_mul_atTop hp))
+    filter_upwards [h,eventually_ge_atTop (k+1)] with n en hn
+    have b := (stable n (by omega)).symm.trans en
+    rw [e n hn,ite_eq_left b]
+    simp [score,en,dir,sub_eq_add_neg]
+
+theorem draw_probability (cold : q < 1) (hp : 0 < gap) :
+    ∀ᵐ z ∂stream hq, stream one_pos {t | Tendsto (cost z t gap) atTop atTop} = 1/2 := by
+  filter_upwards [grows hq cold] with z esc
+  simp only [draw_iff z _ hp esc]
+  exact fair z esc 1
+
+theorem depleted (hp : 0 < gap) (esc : Tendsto (fun n => (depth x n : ℝ)) atTop atTop)
+    (plus : ∀ᶠ n in atTop, side x u n = 1) (initial : ℝ) (v : Stack) :
+    ∀ᶠ n in atTop, ((powered gap)^[n] (start x u v,initial)).2 < 0 := by
+  filter_upwards [((draw_iff x u hp esc).mpr plus).eventually
+    (eventually_gt_atTop initial)] with n h
+  rw [battery]
+  exact sub_neg.mpr h
+
+variable {n : ℕ} (D : ArrayData 4 n) (i : Fin n)
+
+/-- The single gapped slot has exactly the array's thermal input
+weights at inverse temperature 1/T, with a fair second slot. -/
+theorem gibbs (c : Cell) :
+    (supply (D.valid i).1).prob c =
+      Real.exp (-(D.temperature)⁻¹ * energy (D.ħ * D.ω i) c) / (2 * (1 + D.base i)) := by
+  have p := D.hp
+  have k := D.kp
+  have h := (D.valid i).1
+  have e : Real.exp (-(D.temperature)⁻¹ * (D.ħ * D.ω i)) = D.base i := by
+    unfold ArrayData.temperature ArrayData.base Unification.Unruh.rindlerBase
+    congr 1
+    field_simp
+  obtain ⟨r,b⟩ := c
+  fin_cases r <;> simp [supply,ProbDist.prod,Bank.bit,sectorLaw,partition,weight,energy]
+  field_simp
+  simpa [div_eq_mul_inv,mul_comm] using e.symm
+
+#print axioms degenerate
+#print axioms not_gibbs
+#print axioms single
+#print axioms rail_balanced
+#print axioms balance
+#print axioms battery
+#print axioms local_work
+#print axioms tail_cost
+#print axioms draw_iff
+#print axioms draw_probability
+#print axioms depleted
+#print axioms gibbs
+
+end Energetics
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
