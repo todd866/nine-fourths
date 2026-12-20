@@ -1358,6 +1358,203 @@ theorem negative_null_energy (i j : ι) (sep : K i i ≠ K j j) (mix : K i j ≠
 
 #print axioms negative_null_energy
 
+namespace Retarded
+
+/-- Step n ends at n+1. Its heat enters the rate over the following tick. -/
+def rate (q : ℕ → ℝ) (t : ℝ) :=
+  ∑' n : ℕ, q n * Real.smoothTransition (t - (n + 1 : ℝ))
+
+theorem finite_rate (q : ℕ → ℝ) {t : ℝ} {N : ℕ} (ht : t ≤ N + 1) :
+    rate q t = ∑ n ∈ Finset.range N, q n * Real.smoothTransition (t - (n + 1 : ℝ)) := by
+  apply tsum_eq_sum
+  intro n hn
+  have le : (N : ℝ) ≤ n := by exact_mod_cast le_of_not_gt (mt Finset.mem_range.mpr hn)
+  rw [Real.smoothTransition.zero_of_nonpos (by linarith),mul_zero]
+
+theorem tick (q : ℕ → ℝ) (N : ℕ) :
+    rate q (N + 1 : ℝ) = ∑ n ∈ Finset.range N, q n := by
+  rw [finite_rate q (N := N) le_rfl]
+  refine Finset.sum_congr rfl fun n hn => ?_
+  have h : (n : ℝ) + 1 ≤ N := by exact_mod_cast Finset.mem_range.mp hn
+  rw [Real.smoothTransition.one_of_one_le (by linarith),mul_one]
+
+theorem smooth (q : ℕ → ℝ) : ContDiff ℝ ∞ (rate q) := by
+  apply contDiff_iff_contDiffAt.mpr
+  intro t
+  obtain ⟨N,hN⟩ := exists_nat_gt t
+  have h : ContDiff ℝ ∞ (fun x : ℝ =>
+      ∑ n ∈ Finset.range N, q n * Real.smoothTransition (x - (n + 1 : ℝ))) :=
+    ContDiff.sum fun _ _ => contDiff_const.mul
+      (Real.smoothTransition.contDiff.comp (contDiff_id.sub contDiff_const))
+  apply h.contDiffAt.congr_of_eventuallyEq
+  filter_upwards [gt_mem_nhds hN] with x hx
+  exact finite_rate q (by change x < N at hx; linarith)
+
+theorem increasing {q : ℕ → ℝ} (pos : ∀ n, 0 ≤ q n) : Monotone (rate q) := by
+  intro a b hab
+  obtain ⟨N,hN⟩ := exists_nat_gt b
+  rw [finite_rate q (N := N) (t := a) (by linarith),finite_rate q (N := N) (by linarith)]
+  exact Finset.sum_le_sum fun n _ => mul_le_mul_of_nonneg_left
+    (Real.smoothTransition.monotone (sub_le_sub_right hab _)) (pos n)
+
+#print axioms finite_rate
+#print axioms tick
+#print axioms smooth
+#print axioms increasing
+
+
+def scale (q : ℕ → ℝ) (t : ℝ) := 1 + ∫ x in (0 : ℝ)..t, rate q x
+
+theorem velocity (q : ℕ → ℝ) (t : ℝ) : HasDerivAt (scale q) (rate q t) t := by
+  have hc := (smooth q).continuous
+  exact (intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable 0 t)
+    (hc.stronglyMeasurableAtFilter _ _) hc.continuousAt).const_add 1
+
+theorem smooth_scale (q : ℕ → ℝ) : ContDiff ℝ ∞ (scale q) := by
+  apply contDiff_infty_iff_deriv.mpr
+  refine ⟨fun t => (velocity q t).differentiableAt,?_⟩
+  rw [show deriv (scale q) = rate q from funext fun t => (velocity q t).deriv]
+  exact smooth q
+
+theorem positive {q : ℕ → ℝ} (pos : ∀ n, 0 ≤ q n) (t : ℝ) : 0 < scale q t := by
+  by_cases ht : 0 ≤ t
+  · have nn : 0 ≤ ∫ x in (0 : ℝ)..t, rate q x :=
+      intervalIntegral.integral_nonneg ht fun x _ =>
+        tsum_nonneg fun n => mul_nonneg (pos n) (Real.smoothTransition.nonneg _)
+    exact add_pos_of_pos_of_nonneg one_pos nn
+  · have eq : (∫ x in (0 : ℝ)..t, rate q x) = ∫ _ in (0 : ℝ)..t, (0 : ℝ) := by
+      apply intervalIntegral.integral_congr
+      intro x hx
+      rw [Set.uIcc_of_ge (le_of_not_ge ht)] at hx
+      simpa using finite_rate q (N := 0) (t := x) (by linarith [hx.2])
+    simp [scale,eq]
+
+#print axioms velocity
+#print axioms smooth_scale
+#print axioms positive
+
+
+variable {q : ℕ → ℝ} (pos : ∀ n, 0 ≤ q n)
+
+/-- Constitutive law: the inverse scale velocity tracks cumulative payments. -/
+def response : Profile :=
+  ⟨fun t => -Real.log (scale q t), ((smooth_scale q).log fun t => (positive pos t).ne').neg⟩
+
+theorem inverse : (inverseScale (response pos)).1 = scale q := by
+  funext t
+  change Real.exp (- -Real.log (scale q t)) = _
+  rw [neg_neg,Real.exp_log (positive pos t)]
+
+theorem null_payment (x : Geometry.Vec d) {k : Geometry.Vec d} (hk : IsNull k) :
+    k ⬝ᵥ (Rhat (response pos) x *ᵥ k) =
+      ((d : ℝ)-2) * scale q (x 0) * deriv (rate q) (x 0) * k 0 ^ 2 := by
+  let f := response pos
+  have acc := inverse_acc f (x 0)
+  change deriv (deriv (inverseScale (response pos)).1) (x 0) = _ at acc
+  rw [inverse pos,show deriv (scale q) = rate q from funext fun t => (velocity q t).deriv] at acc
+  have eq : scale q (x 0) = Real.exp (-f.1 (x 0)) := congrFun (inverse pos).symm _
+  rw [null_Rhat _ _ hk,acc,eq]
+  change ((d : ℝ) - 2) * Real.exp (-2 * f.1 (x 0)) * _ * _ = _
+  rw [show -2 * f.1 (x 0) = -f.1 (x 0) + -f.1 (x 0) by ring,Real.exp_add]
+  ring
+
+theorem convergence (hd : 2 < d) (x : Geometry.Vec d) {k : Geometry.Vec d} (hk : IsNull k) :
+    0 ≤ k ⬝ᵥ (Rhat (response pos) x *ᵥ k) := by
+  rw [null_payment pos x hk]
+  have dim : (2 : ℝ) < d := by exact_mod_cast hd
+  exact mul_nonneg (mul_nonneg (mul_nonneg (sub_pos.mpr dim).le (positive pos _).le)
+    (increasing pos).deriv_nonneg) (sq_nonneg _)
+
+#print axioms inverse
+#print axioms null_payment
+#print axioms convergence
+
+
+/-- Coordinate-time integral of frame null Ricci weighted by the conformal
+factor. The curve is parametrized by coordinate time, with fixed frame k. -/
+def flux (f : Profile) (x : ℝ → Geometry.Vec d) (k : Geometry.Vec d) (m n : ℕ) :=
+  ∫ t in (m + 1 : ℝ)..(n + 1 : ℝ), Real.exp (f.1 t) * (k ⬝ᵥ (Rhat f (x t) *ᵥ k))
+
+theorem flux_eq (x : ℝ → Geometry.Vec d) (hx : ∀ t, x t 0 = t)
+    {k : Geometry.Vec d} (hk : IsNull k) (m n : ℕ) (mn : m ≤ n) :
+    flux (response pos) x k m n =
+      ((d : ℝ)-2) * k 0 ^ 2 * ∑ i ∈ Finset.Ico m n, q i := by
+  have point (t : ℝ) :
+      Real.exp ((response pos).1 t) * (k ⬝ᵥ (Rhat (response pos) (x t) *ᵥ k)) =
+        (((d : ℝ)-2) * k 0 ^ 2) * deriv (rate q) t := by
+    rw [null_payment pos _ hk,hx]
+    have eq : Real.exp ((response pos).1 t) = (scale q t)⁻¹ := by
+      change Real.exp (-Real.log (scale q t)) = _
+      rw [Real.exp_neg,Real.exp_log (positive pos t)]
+    rw [eq]
+    have nz := (positive pos t).ne'
+    field_simp
+  have diff := (contDiff_infty_iff_deriv.mp (smooth q))
+  unfold flux
+  simp_rw [point]
+  rw [intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => (diff.1 t).hasDerivAt)
+      (diff.2.continuous.intervalIntegrable _ _),tick,tick,
+    Finset.sum_Ico_eq_sub _ mn]
+
+#print axioms flux_eq
+
+
+/-- One oscillator interval and one geometry work for all baths and all
+windows of the discard protocol. Each payment uses full post-read entropy,
+not the increment in von Neumann entropy. -/
+theorem oscillator (bath : ThermalBath) (i j : ι) (different : i ≠ j)
+    (distinct : Function.Injective (fun i => K i i)) (mix : K i j ≠ 0)
+    {a b : ℝ} (ab : a < b) :
+    ∃ t ∈ Set.Ioo a b, ∃ f : Profile,
+      (∀ n : ℕ, vonNeumannEntropy ((localHistory hK j t).state n) <
+        vonNeumannEntropy ((localHistory hK j t).state (n+1))) ∧
+      (∀ n : ℕ, 0 < (discard hK bath j t).toHistory.heat n (n+1)) ∧
+      (∀ {d : ℕ} [NeZero d], 2 < d → ∀ (y k : Geometry.Vec d), IsNull k →
+        0 ≤ k ⬝ᵥ (Rhat f y *ᵥ k)) ∧
+      ∀ (B : ThermalBath) {d : ℕ} [NeZero d] (x : ℝ → Geometry.Vec d),
+        (∀ s, x s 0 = s) → ∀ k : Geometry.Vec d, IsNull k → ∀ m n : ℕ, m ≤ n →
+        flux f x k m n = ((d : ℝ)-2) * k 0 ^ 2 *
+          ((discard hK B j t).toHistory.heat m n / B.kT) := by
+  obtain ⟨t,mem,run⟩ := fixed_run hK bath i j (fun eq => different (distinct eq)) mix ab
+  let payments := fun n : ℕ => vonNeumannEntropy ((localHistory hK j t).state (n+1))
+  have nn (n : ℕ) : 0 ≤ payments n := by
+    have h := (run n).2
+    rw [discard_cost hK bath j t distinct n] at h
+    exact (pos_of_mul_pos_right h bath.kT_pos.le).le
+  refine ⟨t,mem,response nn,fun n => (run n).1,fun n => (run n).2,?_,?_⟩
+  · intro dim _ hd y k hk
+    exact convergence nn hd y hk
+  intro B dim _ x hx k hk m n mn
+  rw [flux_eq nn x hx hk m n mn,CorrRecordHistory.heat,Finset.sum_div]
+  congr 1
+  refine Finset.sum_congr rfl fun l _ => ?_
+  have step : (discard hK B j t).toHistory.heat l (l+1) =
+      ((discard hK B j t).toHistory.proc l).heat := by simp [CorrRecordHistory.heat]
+  rw [← step,discard_cost hK B j t distinct l,mul_div_cancel_left₀ _ B.kT_pos.ne']
+
+#print axioms oscillator
+
+
+/-- Later choices cannot alter the metric before their payment is complete. -/
+theorem causal {w : ℕ → ℝ} (other : ∀ n, 0 ≤ w n) {N : ℕ}
+    (same : ∀ n < N, q n = w n) {t : ℝ} (early : t ≤ N + 1) :
+    (response pos).1 t = (response other).1 t := by
+  have eq : scale q t = scale w t := by
+    unfold scale
+    congr 1
+    apply intervalIntegral.integral_congr
+    intro x hx
+    have le : x ≤ N + 1 := hx.2.trans (max_le (by positivity) early)
+    rw [finite_rate q le,finite_rate w le]
+    exact Finset.sum_congr rfl fun n hn => by rw [same n (Finset.mem_range.mp hn)]
+  change -Real.log (scale q t) = -Real.log (scale w t)
+  rw [eq]
+
+#print axioms causal
+
+end Retarded
+
 end Focusing
 
 end
