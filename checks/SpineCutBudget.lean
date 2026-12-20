@@ -4652,16 +4652,15 @@ private theorem comparison_energy (x : I → ℂ) (r : I)
 
 
 omit [DecidableEq I] in
-/-- Normalize the measured comparison vector by its own energy. For any
-number of exact lossless updates, total variation in output energies is
-at most the relative Euclidean error of the initial comparisons. -/
-theorem stable_prediction (F : (I → ℂ) ≃ₗ[ℂ] (I → ℂ))
-    (conserve : ∀ x, ∑ i, normSq (F x i) = ∑ i, normSq (x i))
+private theorem stable_observation
     (x c : I → ℂ) (r : I) (unit : ∑ i, normSq (x i) = 1) (live : x r ≠ 0)
     {δ : ℝ} (hd : 0 ≤ δ) (small : δ < 1)
     (noise : ∑ i, normSq (c i - comparisons x r i) ≤ δ ^ 2 * normSq (x r)) :
     let mass := ∑ i, normSq (c i)
-    0 < mass ∧ ∀ n : ℕ, ∑ i, |normSq (F^[n] c i) / mass - normSq (F^[n] x i)| ≤ 2 * δ := by
+    0 < mass ∧ ∀ {O : Type} [Fintype O] (T : (I → ℂ) → (O → ℂ)),
+      (∀ v, ∑ i, normSq (T v i) = ∑ i, normSq (v i)) →
+      T (c - comparisons x r) = T c - conj (x r) • T x →
+      ∑ i, |normSq (T c i) / mass - normSq (T x i)| ≤ 2 * δ := by
   intro mass
   have pos : 0 < normSq (x r) := by rw [normSq_eq_norm_sq]; exact sq_pos_of_pos (norm_pos_iff.mpr live)
   have nonzero : 0 < mass := by
@@ -4672,23 +4671,15 @@ theorem stable_prediction (F : (I → ℂ) ≃ₗ[ℂ] (I → ℂ))
         (fun j _ => normSq_nonneg _) (Finset.mem_univ i)).trans h) (normSq_nonneg _)
     simp only [zero,zero_sub,normSq_neg,comparison_energy x r unit] at noise
     exact (not_lt.mpr noise) (mul_lt_of_lt_one_left pos (by nlinarith))
-  refine ⟨nonzero,fun n => ?_⟩
-  have keep (v : I → ℂ) : ∑ i, normSq (F^[n] v i) = ∑ i, normSq (v i) := by
-    induction n with
-    | zero => rfl
-    | succ k ih => rw [Function.iterate_succ_apply',conserve,ih]
-  have linear : F^[n] (c - comparisons x r) = F^[n] c - conj (x r) • F^[n] x := by
-    clear keep
-    induction n with
-    | zero => rfl
-    | succ k ih => simp only [Function.iterate_succ_apply',ih,map_sub,map_smul]
+  refine ⟨nonzero,?_⟩
+  intro O inst T keep linear
   let s := Real.sqrt mass
   have hs : 0 < s := Real.sqrt_pos.mpr nonzero
   have ss : s ^ 2 = mass := Real.sq_sqrt nonzero.le
-  let a := fun i => ‖F^[n] x i‖
-  let b := fun i => ‖F^[n] c i‖ / s
+  let a := fun i => ‖T x i‖
+  let b := fun i => ‖T c i‖ / s
   have ua : ∑ i, a i ^ 2 = 1 := by simp only [a,← normSq_eq_norm_sq,keep,unit]
-  have power (i) : b i ^ 2 = normSq (F^[n] c i) / mass := by
+  have power (i) : b i ^ 2 = normSq (T c i) / mass := by
     unfold b
     rw [div_pow,ss,normSq_eq_norm_sq]
   have ub : ∑ i, b i ^ 2 = 1 := by
@@ -4702,12 +4693,36 @@ theorem stable_prediction (F : (I → ℂ) ≃ₗ[ℂ] (I → ℂ))
     intro i _
     simp only [b,a,mul_div_cancel₀ _ hs.ne',Pi.sub_apply,Pi.smul_apply,smul_eq_mul,
       normSq_eq_norm_sq]
-    have bound := abs_norm_sub_norm_le (F^[n] c i) (conj (x r) * F^[n] x i)
+    have bound := abs_norm_sub_norm_le (T c i) (conj (x r) * T x i)
     rw [norm_mul,norm_conj] at bound
     exact sq_le_sq.mpr (bound.trans (le_abs_self _))
   have tv := normalized_error a b (fun _ => norm_nonneg _)
     (fun _ => div_nonneg (norm_nonneg _) hs.le) ua ub (norm_pos_iff.mpr live) hd err
   simpa only [power,a,← normSq_eq_norm_sq] using tv
+
+omit [DecidableEq I] in
+/-- Normalize the measured comparison vector by its own energy. For any
+number of exact lossless updates, total variation in output energies is
+at most the relative Euclidean error of the initial comparisons. -/
+theorem stable_prediction (F : (I → ℂ) ≃ₗ[ℂ] (I → ℂ))
+    (conserve : ∀ x, ∑ i, normSq (F x i) = ∑ i, normSq (x i))
+    (x c : I → ℂ) (r : I) (unit : ∑ i, normSq (x i) = 1) (live : x r ≠ 0)
+    {δ : ℝ} (hd : 0 ≤ δ) (small : δ < 1)
+    (noise : ∑ i, normSq (c i - comparisons x r i) ≤ δ ^ 2 * normSq (x r)) :
+    let mass := ∑ i, normSq (c i)
+    0 < mass ∧ ∀ n : ℕ, ∑ i, |normSq (F^[n] c i) / mass - normSq (F^[n] x i)| ≤ 2 * δ := by
+  have stable := stable_observation x c r unit live hd small noise
+  refine ⟨stable.1,fun n => ?_⟩
+  have keep (v : I → ℂ) : ∑ i, normSq (F^[n] v i) = ∑ i, normSq (v i) := by
+    induction n with
+    | zero => rfl
+    | succ k ih => rw [Function.iterate_succ_apply',conserve,ih]
+  have linear : F^[n] (c - comparisons x r) = F^[n] c - conj (x r) • F^[n] x := by
+    clear keep
+    induction n with
+    | zero => rfl
+    | succ k ih => simp only [Function.iterate_succ_apply',ih,map_sub,map_smul]
+  exact stable.2 (F^[n]) keep linear
 
 #print axioms stable_prediction
 
@@ -4754,6 +4769,158 @@ theorem adaptive_prediction (x : I → ℂ) (reading : I → ℝ)
 
 #print axioms reference_bound
 #print axioms adaptive_prediction
+
+def launch (v : I → ℂ) : Network I ℂ :=
+  (0,fun r => if r = 0 then v else 0)
+
+/-- Include every emitted sample and every internal channel still
+carrying amplitude. The finite output space grows with the horizon. -/
+def snapshot (n : ℕ) (v : I → ℂ) :
+    (I × Fin (n+1)) ⊕ (I × I) → ℂ :=
+  let y := netRun (scatteringMap U) (launch v) (n+1)
+  Sum.elim (fun p => y.2 (-1 - (p.2.val : ℤ)) p.1) (fun p => y.1 p.1 p.2)
+
+omit [DecidableEq I] [Nonempty I] [Fintype I] in
+private theorem net_linear (x y : Network I ℂ) (z : ℂ) (n : ℕ) :
+    netRun (scatteringMap U) (x - z • y) n =
+      netRun (scatteringMap U) x n - z • netRun (scatteringMap U) y n := by
+  let f := scatteringMap U
+  have step (p q : Network I ℂ) :
+      networkStep f (p - z • q) = networkStep f p - z • networkStep f q := by
+    have act (i) : U i (ports (p - z • q) i) = U i (ports p i) - z • U i (ports q i) := by
+      rw [← map_smul,← map_sub]
+      congr 1
+      funext j
+      cases j <;> rfl
+    apply Prod.ext
+    · funext i j
+      exact congrFun (act j) (some i)
+    · funext t i
+      by_cases h : t+1 = 0
+      · simp only [networkStep,Equiv.trans_apply,Equiv.coe_fn_mk,scatter,h,Function.update_self,
+          Prod.snd_sub,Prod.smul_snd,Pi.sub_apply,Pi.smul_apply]
+        exact congrFun (act i) none
+      simp [networkStep,scatter,h]
+  unfold netRun
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [Function.iterate_succ_apply',Function.iterate_succ_apply',
+      Function.iterate_succ_apply',ih,step]
+
+omit [DecidableEq I] [Nonempty I] in
+theorem snapshot_energy (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (n : ℕ) (v : I → ℂ) :
+    ∑ i, normSq (snapshot U n v i) = ∑ i, normSq (v i) := by
+  let f := scatteringMap U
+  let x := launch v
+  have h := Finset.sum_congr (s₁ := Finset.univ) rfl
+    (fun i _ => node_balance f normSq x conserve (n+1) i)
+  simp only [Finset.sum_add_distrib] at h
+  have cancel := add_right_cancel (h.trans
+    (congrArg ((∑ i, received normSq x (n+1) i) + ·) Finset.sum_comm))
+  have start (i) : stock f normSq x 0 i = 0 := by simp [stock,netRun,x,launch]
+  have entry (i) : received normSq x (n+1) i = normSq (v i) := by
+    rw [received,Finset.sum_range_succ']
+    simp [x,launch]
+    exact Finset.sum_eq_zero fun j _ => by simp [show (j : ℤ) + 1 ≠ 0 by omega]
+  simp only [start,sub_zero,entry] at cancel
+  rw [Fintype.sum_sum_type,Fintype.sum_prod_type,Fintype.sum_prod_type,← cancel]
+  congr 1
+  · exact Finset.sum_congr rfl fun i _ => Fin.sum_univ_eq_sum_range
+      (fun r => normSq ((netRun f x (n+1)).2 (-1 - (r : ℤ)) i)) _
+
+#print axioms snapshot_energy
+
+omit [DecidableEq I] [Nonempty I] in
+private theorem weighted_error (p q w : I → ℝ) (hp : ∑ i, p i = 1) (hq : ∑ i, q i = 1)
+    {δ W : ℝ} (pos : 0 ≤ W) (hw : ∀ i, w i ∈ Set.Icc 0 W)
+    (tv : ∑ i, |p i - q i| ≤ 2 * δ) :
+    |(∑ i, p i * w i) - ∑ i, q i * w i| ≤ W * δ := by
+  have eq : ∑ i, (p i - q i) * (2 * w i - W) =
+      2 * ((∑ i, p i * w i) - ∑ i, q i * w i) := by
+    simp_rw [show ∀ i, (p i - q i) * (2 * w i - W) =
+        2 * (p i * w i - q i * w i) - W * (p i - q i) from fun i => by ring]
+    rw [Finset.sum_sub_distrib,← Finset.mul_sum,← Finset.mul_sum,
+      Finset.sum_sub_distrib,Finset.sum_sub_distrib,hp,hq,sub_self,mul_zero,sub_zero]
+  have h : |∑ i, (p i - q i) * (2 * w i - W)| ≤ 2 * (W * δ) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    rw [mul_left_comm]
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left tv pos)
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    rw [abs_mul,mul_comm W]
+    apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+    obtain ⟨lo,hi⟩ := hw i
+    exact abs_le.mpr ⟨by linarith,by linarith⟩
+  rw [eq,abs_mul,abs_of_pos (by norm_num : (0 : ℝ) < 2)] at h
+  linarith
+
+omit [DecidableEq I] [Nonempty I] in
+private theorem weighted_snapshot (v : I → ℂ) (n : ℕ) (u : I → Fin d → ℝ) (k : Fin d → ℝ) :
+    ∑ i, normSq (snapshot U n v i) *
+      Sum.elim (fun p : I × Fin (n+1) => (u p.1 ⬝ᵥ k) ^ 2) (fun _ => 0) i =
+        waveReading U (launch v) (n+1) u k := by
+  rw [wave_reading_eq,Fintype.sum_sum_type]
+  simp only [Sum.elim_inr,mul_zero,Finset.sum_const_zero,add_zero]
+  rw [Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [emitted,Finset.sum_mul]
+  exact Fin.sum_univ_eq_sum_range
+    (fun r => normSq ((netRun (scatteringMap U) (launch v) (n+1)).2 (-1 - (r : ℤ)) i) *
+      (u i ⬝ᵥ k) ^ 2) _
+
+
+omit [DecidableEq I] in
+/-- Uniform error for the directional boundary receiver at any positive
+observation horizon. Normalize by initial comparison energy, including
+energy that has yet to exit. There is no lower bound on emitted energy. -/
+theorem stable_wave_reading
+    (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (x : I → ℂ) (reading : I → ℝ) (unit : ∑ i, normSq (x i) = 1) {ε δ : ℝ}
+    (accuracy : ∀ i, |reading i - normSq (x i)| ≤ ε)
+    (margin : 2 * ε < 1 / (Fintype.card I : ℝ)) (hd : 0 ≤ δ) (small : δ < 1)
+    (c : I → ℂ) (noise : ∑ i, normSq (c i - comparisons x (reference reading) i) ≤
+      δ ^ 2 * (1 / (Fintype.card I : ℝ) - 2 * ε))
+    (u : I → Fin d → ℝ) (k : Fin d → ℝ) {W : ℝ}
+    (weights : ∀ i, (u i ⬝ᵥ k) ^ 2 ≤ W) :
+    let mass := ∑ i, normSq (c i)
+    0 < mass ∧ ∀ n : ℕ, |waveReading U (launch c) (n+1) u k / mass -
+      waveReading U (launch x) (n+1) u k| ≤ W * δ := by
+  intro mass
+  have bound := reference_bound x reading unit accuracy
+  have live := mt normSq_eq_zero.mpr ((sub_pos.mpr margin).trans_le bound).ne'
+  have err := noise.trans (mul_le_mul_of_nonneg_left bound (sq_nonneg δ))
+  have stable := stable_observation x c _ unit live hd small err
+  refine ⟨stable.1,fun n => ?_⟩
+  let z := conj (x (reference reading))
+  have lin : snapshot U n (c - comparisons x (reference reading)) =
+      snapshot U n c - z • snapshot U n x := by
+    have eq : launch (c - comparisons x (reference reading)) = launch c - z • launch x := by
+      apply Prod.ext
+      · simp [launch]
+      · funext t
+        by_cases h : t = 0 <;> simp [launch,h,comparisons,z]
+    funext j
+    simp only [snapshot,eq,net_linear]
+    cases j <;> rfl
+  have keep := snapshot_energy U conserve n
+  have tv := stable.2 (snapshot U n) keep lin
+  let w : (I × Fin (n+1)) ⊕ (I × I) → ℝ :=
+    Sum.elim (fun p => (u p.1 ⬝ᵥ k) ^ 2) (fun _ => 0)
+  have pos := (sq_nonneg _).trans (weights (reference reading))
+  have hw (j) : w j ∈ Set.Icc 0 W := by
+    cases j with
+    | inl p => exact ⟨sq_nonneg _,weights p.1⟩
+    | inr p => exact ⟨le_rfl,pos⟩
+  have h := weighted_error (fun j => normSq (snapshot U n c j) / mass)
+    (fun j => normSq (snapshot U n x j)) w
+    (by rw [← Finset.sum_div,keep]; exact div_self stable.1.ne')
+    ((keep x).trans unit) pos hw tv
+  unfold w at h
+  simp only [div_mul_eq_mul_div,← Finset.sum_div,weighted_snapshot] at h
+  exact h
+
+#print axioms stable_wave_reading
 end Amplitudes
 end Scattering
 end BoundaryTransport
