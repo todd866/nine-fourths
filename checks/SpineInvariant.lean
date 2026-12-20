@@ -1984,6 +1984,121 @@ theorem directional_reading_iff (F : MeasurerField region) (hd : 3 ≤ d) (a : X
 #print axioms one_reading_iff
 #print axioms directional_reading_iff
 
+private theorem axis_error (A : Matrix (Fin 4) (Fin 4) ℝ) (sym : A.IsSymm)
+    {ε : ℝ} (test : ∀ v, Probe (by decide : 3 ≤ 4) v → |v ⬝ᵥ (A *ᵥ v)| ≤ ε)
+    (i : Fin 4) (hi : i.val ≠ 0) : |A 0 0 + A i i| ≤ ε := by
+  have p := test _ (.plus i hi)
+  have n := test _ (.minus i hi)
+  let z : Fin 4 := ⟨0,by decide⟩
+  rw [symm_quad_two sym 1 1 ⟨0,by decide⟩ i,abs_le] at p
+  rw [symm_quad_two sym 1 (-1) ⟨0,by decide⟩ i,abs_le] at n
+  change |A z z + A i i| ≤ ε
+  rw [abs_le]
+  constructor <;> linarith
+
+private theorem trace_four (A : Matrix (Fin 4) (Fin 4) ℝ) :
+    minkowskiTrace A = -A 0 0 + A 1 1 + A 2 2 + A 3 3 := by
+  rw [minkowskiTrace_eq,show Finset.univ.erase (0 : Fin 4) = {1,2,3} by decide]
+  simp
+  ring
+
+/-- Compare errors at a target and a reference point. Only the time
+component at the reference is needed in addition to the probe readings.
+The drift term measures the change of the normalized trace error. -/
+theorem stress_error (A R : Matrix (Fin 4) (Fin 4) ℝ) (sa : A.IsSymm) (sr : R.IsSymm)
+    {ε δ τ : ℝ} (pos : 0 ≤ ε)
+    (test : ∀ v, Probe (by decide : 3 ≤ 4) v → |v ⬝ᵥ (A *ᵥ v)| ≤ ε)
+    (reference : ∀ v, Probe (by decide : 3 ≤ 4) v → |v ⬝ᵥ (R *ᵥ v)| ≤ ε)
+    (anchor : |R 0 0| ≤ δ)
+    (drift : |minkowskiTrace A / 4 - minkowskiTrace R / 4| ≤ τ)
+    (i j : Fin 4) : |A i j| ≤ 2 * ε + δ + τ := by
+  by_cases ij : i = j
+  · subst j
+    have a1 := abs_le.mp (axis_error A sa test 1 (by decide))
+    have a2 := abs_le.mp (axis_error A sa test 2 (by decide))
+    have a3 := abs_le.mp (axis_error A sa test 3 (by decide))
+    have r1 := abs_le.mp (axis_error R sr reference 1 (by decide))
+    have r2 := abs_le.mp (axis_error R sr reference 2 (by decide))
+    have r3 := abs_le.mp (axis_error R sr reference 3 (by decide))
+    rw [trace_four,trace_four,abs_le] at drift
+    rw [abs_le] at anchor ⊢
+    fin_cases i <;> norm_num <;> constructor <;> linarith
+  obtain ⟨c,h⟩ := probe_error (by decide : 3 ≤ 4) A sa pos test
+  have off := h i j
+  rw [Matrix.sub_apply,Matrix.smul_apply,minkowskiMatrix,Matrix.diagonal_apply_ne _ ij,
+    smul_zero,sub_zero] at off
+  linarith [le_trans (abs_nonneg _) anchor,le_trans (abs_nonneg _) drift]
+
+private theorem trace_from_div (D : Plane → Matrix (Fin 4) (Fin 4) ℝ)
+    (h : SpineWitnessCurved.region.div D = 0) (y : Plane) :
+    minkowskiTrace (D y) / 4 = minkowskiTrace (D 0) / 4 := by
+  apply sub_eq_zero.mp
+  exact congrFun (congrFun h y) 0
+
+/-- The concentrated chart uses the difference of normalized traces
+from the origin as its divergence. Shared conservation sets drift to zero. -/
+theorem chart_stress_error (a : ℝ) {r : Geometry.Region Plane 4} (G : MeasurerField r)
+    (conserved : (chart a).div r.T = 0) (p : Plane) {ε δ : ℝ} (pos : 0 ≤ ε)
+    (test : ∀ x v, Probe (by decide : 3 ≤ 4) v →
+      |calibratedHeat G x v - calibratedHeat (measurements a) x v| ≤ ε)
+    (anchor : |r.T p 0 0 - (chart a).T p 0 0| ≤ δ)
+    (x : Plane) (i j : Fin 4) :
+    |r.T x i j - (chart a).T x i j| ≤ 2 * ε + δ := by
+  let D := r.T - (chart a).T
+  have zero : (chart a).div D = 0 := by
+    rw [show D = r.T - (chart a).T from rfl,map_sub,conserved,(chart a).conserved,sub_self]
+  have atOrigin := trace_from_div D zero
+  have sym (y : Plane) : (D y).IsSymm := (G.T_symm y).sub ((measurements a).T_symm y)
+  have bound (y : Plane) (v) (hv : Probe (by decide : 3 ≤ 4) v) :
+      |v ⬝ᵥ (D y *ᵥ v)| ≤ ε := by
+    have null := inFan_isNull (by decide : 3 ≤ 4) hv.inFan
+    have h := test y v hv
+    rw [calibrated_heat G y null,calibrated_heat (measurements a) y null] at h
+    simpa only [D,Pi.sub_apply,Matrix.sub_mulVec,dotProduct_sub] using h
+  have drift : |minkowskiTrace (D x) / 4 - minkowskiTrace (D p) / 4| ≤ 0 := by
+    rw [atOrigin x,atOrigin p,sub_self,abs_zero]
+  simpa only [D,Pi.sub_apply,Matrix.sub_apply,add_zero] using
+    stress_error (D x) (D p) (sym x) (sym p) pos (bound x) (bound p) anchor drift i j
+
+#print axioms stress_error
+#print axioms chart_stress_error
+
+
+/-- The factor two cannot be reduced using only the two local sets of
+probe readings, the reference component and equality of traces. -/
+theorem stress_error_attained :
+    ∃ A R : Matrix (Fin 4) (Fin 4) ℝ, A.IsSymm ∧ R.IsSymm ∧
+      (∀ v, Probe (by decide : 3 ≤ 4) v → |v ⬝ᵥ (A *ᵥ v)| ≤ 1) ∧
+      (∀ v, Probe (by decide : 3 ≤ 4) v → |v ⬝ᵥ (R *ᵥ v)| ≤ 1) ∧
+      R 0 0 = 0 ∧ minkowskiTrace A = minkowskiTrace R ∧ |A 1 1| = 2 := by
+  let A : Matrix (Fin 4) (Fin 4) ℝ :=
+    !![-1,0,0,0; 0,2,1/3,1/3; 0,1/3,0,1; 0,1/3,1,0]
+  let R : Matrix (Fin 4) (Fin 4) ℝ :=
+    !![0,0,0,0; 0,1,-1,-1; 0,-1,1,-1; 0,-1,-1,1]
+  have sa : A.IsSymm := by ext i j; fin_cases i <;> fin_cases j <;> rfl
+  have sr : R.IsSymm := by ext i j; fin_cases i <;> fin_cases j <;> rfl
+  refine ⟨A,R,sa,sr,?_,?_,rfl,?_,?_⟩
+  · intro v h
+    cases h with
+    | plus i hi | minus i hi =>
+      rw [symm_quad_two sa]
+      fin_cases i <;> first | contradiction | norm_num [A]
+    | pair i j hi lt =>
+      rw [symm_quad_three sa]
+      fin_cases i <;> fin_cases j <;> first | contradiction | norm_num [A]
+  · intro v h
+    cases h with
+    | plus i hi | minus i hi =>
+      rw [symm_quad_two sr]
+      fin_cases i <;> first | contradiction | norm_num [R]
+    | pair i j hi lt =>
+      rw [symm_quad_three sr]
+      fin_cases i <;> fin_cases j <;> first | contradiction | norm_num [R]
+  · norm_num [trace_four,A,R]
+  · norm_num [A]
+
+#print axioms stress_error_attained
+
 end Stress
 
 theorem shifted_equation (F : MeasurerField region) (c : ℝ)
