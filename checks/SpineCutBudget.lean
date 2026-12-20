@@ -4253,6 +4253,69 @@ def completeProbes (hd : 3 ≤ d) (s : ℕ) {B : Landauer.ThermalBath}
 #print axioms finite_balance
 #print axioms completeProbes
 
+section Field
+
+variable {X : Type} {region : Geometry.Region X d} (F : MeasurerField region)
+
+/-- Finite in direction at each point. The region may be infinite. -/
+def FieldTest (hd : 3 ≤ d) : Prop :=
+  ∀ x, (∀ v, Probe hd v → 0 ≤ gap (F.measurer x) v) ∧
+    ∑ v ∈ (finite_probes hd).toFinset, gap (F.measurer x) v ≤ 0
+
+theorem field_registration (hd : 3 ≤ d) :
+    FieldTest F hd ↔ ∀ x, registrationLedger (F.measurer x)
+      (Chain.horizonRegistrar F.toPencils x) := by
+  apply forall_congr'
+  intro x
+  rw [registrationLedger_iff_ledger _ _ (by
+    rw [Chain.horizonRegistrar_kT, Chain.horizonBath_kT, F.measurer_temperature_eq_TU x])]
+  exact (finite_balance _ hd).symm
+
+theorem field_equation (hd : 3 ≤ d) :
+    FieldTest F hd ↔ ∃ Λ : ℝ, ∀ x : X,
+      region.R x - ((1 / 2 : ℝ) * minkowskiTrace (region.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG F.ħ F.η) • region.T x :=
+  (field_registration F hd).trans
+    (einstein_iff_canonical_landauer_ledgers_balance hd region F)
+
+/-- A stronger constructor identifies the thermodynamic horizon with
+a specified point of the very field used for the orbital sector. -/
+def completeField {s : ℕ} (hd : 3 ≤ s + 1) {r : Geometry.Region X (s + 1)}
+    (ms : MeasurerField r) (test : FieldTest ms hd) (x : X)
+    {B : Landauer.ThermalBath} (C : BitPriceUniform.SingleBathCutoffCascade B)
+    {v : Fin (s + 1) → ℝ} (hv : IsNull v)
+    (area : 4 * Real.log 2 * measurerPlanckArea (ms.measurer x) *
+      leastChannels s ⌊C.cutoffRatio⌋₊ ≤ (ms.measurer x).deltaA v) :=
+  @completeProbes (s + 1) (ms.measurer x) v hd s B C hv (test x).1 (test x).2 area
+    (hSpatialDim := by omega) (Spacetime := X) (spacetimeRegion := r)
+    (measurerField := ms) (ledgersBalance := (field_registration ms hd).mp test)
+
+theorem funded_stress {channels : ℕ} (x : X) (hk : IsNull k) (hn : 0 < channels)
+    (fit : Fits (F.measurer x) k channels) : 0 < k ⬝ᵥ (region.T x *ᵥ k) := by
+  have pos := (mul_pos (price_pos _) (Nat.cast_pos.mpr hn)).trans_le ((fixed _).mp fit)
+  change 0 < F.deltaQ x k at pos
+  rw [F.heat_flux x k hk] at pos
+  exact pos_of_mul_pos_right pos
+    (mul_pos (div_pos F.c_pos (F.ℓ_pos x)) F.pencil_pos).le
+
+/-- The example's separate funded horizon cannot be replaced by any
+point of its vacuum field at its original channel count. -/
+theorem vacuum_obstruction (x : Geometry.Vec (3 + 1)) (v : Fin 4 → ℝ) (hv : IsNull v) :
+    ¬ Fits ((vacuumMeasurerField wEta wEta_pos).measurer x) v wM := by
+  intro fit
+  have pos := funded_stress (vacuumMeasurerField wEta wEta_pos) x hv
+    (show 0 < wM by unfold wM; positivity) fit
+  rw [flatVacuum_T] at pos
+  simp at pos
+
+#print axioms field_registration
+#print axioms field_equation
+#print axioms completeField
+#print axioms funded_stress
+#print axioms vacuum_obstruction
+
+end Field
+
 omit [DecidableEq I] in
 /-- A finite calibration certificate with a direction-dependent
 extrapolation bound. No normalization of the target ray is implicit. -/
