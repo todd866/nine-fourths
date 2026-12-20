@@ -138,6 +138,14 @@ then has n choose floor(n/2) states. For eight reports, the
 Even an arbitrarily long common continuation cannot always
 reveal whether the most recent report was a repeat.
 
+The same capacity suffices while the reports are arriving. Fix
+a positive maximum length. One reversible receiver works for
+every prefix up to that length. It reads the current endpoint,
+the exact angle and the new report, without a report counter.
+The decoder knows the prefix length. The source retains the
+schedule. This construction assumes ideal angular readings and
+does not supply a mechanism for detecting the reports.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -4892,6 +4900,238 @@ variable (a : ℝ) (run : runsByCount a)
     have agree (i : ℤ) (hi : 0 < i) : (start true).1 i = (start false).1 i := by
       simp [start,delayed,hi.ne']
     rw [agree _ (by omega),agree _ (by omega)])
+end
+
+/-! ### Can a fixed receiver write the record as reports arrive?
+
+The previous encoding used a whole set of positions. Instead
+store the ages of past changes, measured in subsequent reports.
+Each report increments every age and adds age zero only for an
+arrival. No report index enters this operation. The decoder
+knows the length of the requested prefix, so it can also
+recover any initial string of repeats.
+-/
+
+private def ages (n : ℕ) (s : Finset ℕ) := s.image (fun i => n-1-i)
+
+private def ageStep (b c : Bool) (s : Finset ℕ) :=
+  if b = c then s.image Nat.succ else insert 0 (s.image Nat.succ)
+
+#guard_msgs (drop info) in
+#check (show ∀ n s, s ⊆ Finset.range n →
+    ages n s ⊆ Finset.range n ∧ (ages n s).card = s.card ∧ ages n (ages n s) = s from by
+  intro n s hs
+  have lt (i) (hi : i ∈ s) := Finset.mem_range.mp (hs hi)
+  refine ⟨?_,Finset.card_image_of_injOn ?_,?_⟩
+  · intro j hj
+    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hj
+    exact Finset.mem_range.mpr (by have := lt i hi; omega)
+  · intro i hi j hj eq
+    change n-1-i = n-1-j at eq
+    have := lt i hi
+    have := lt j hj
+    omega
+  unfold ages
+  rw [Finset.image_image]
+  have h : Set.EqOn ((fun i => n-1-i) ∘ (fun i => n-1-i)) id (s : Set ℕ) := by
+    intro i hi
+    change n-1-(n-1-i) = i
+    have := lt i hi
+    omega
+  rw [Finset.image_congr h,Finset.image_id])
+
+#guard_msgs (drop info) in
+#check (show ∀ n z, ages (n+1) (arrivals (n+1) z) =
+    ageStep (z.1 (-1+n)) (z.1 n) (ages n (arrivals n z)) from by
+  intro n z
+  have shift : ages (n+1) (arrivals n z) = (ages n (arrivals n z)).image Nat.succ := by
+    unfold ages
+    rw [Finset.image_image]
+    apply Finset.image_congr
+    intro i hi
+    have lt := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
+    change n+1-1-i = (n-1-i).succ
+    omega
+  rw [ageStep,← shift]
+  unfold ages arrivals
+  rw [Finset.range_add_one,Finset.filter_insert]
+  split_ifs <;> first | contradiction | rfl | simp [Finset.image_insert])
+
+#guard_msgs (drop info) in
+#check (show ∀ b c, Function.Injective (ageStep b c) ∧
+    ∀ n s, s ⊆ Finset.range n →
+      ageStep b c s ⊆ Finset.range (n+1) ∧
+      (ageStep b c s).card = s.card + if b = c then 0 else 1 from by
+  intro b c
+  have see (i : ℕ) (s) : i+1 ∈ ageStep b c s ↔ i ∈ s := by
+    by_cases h : b = c <;> simp [ageStep,h]
+  constructor
+  · intro s t same
+    ext i
+    rw [← see i s,← see i t,same]
+  intro n s sub
+  constructor
+  · intro i hi
+    cases i with
+    | zero => simp
+    | succ i =>
+      have lt := Finset.mem_range.mp (sub ((see i s).mp hi))
+      exact Finset.mem_range.mpr (Nat.succ_lt_succ lt)
+  have size := Finset.card_image_of_injective s Nat.succ_injective
+  by_cases h : b = c <;> simp [ageStep,h,size])
+
+-- If the wave resolves the number of changes, the record
+-- may reuse a state for sets of different sizes. Any successful
+-- encoding above must separate sets of the same size.
+private def withinCount {R : Type} (N : ℕ) (write : Finset ℕ → R) : Prop :=
+  ∀ s t, s ⊆ Finset.range N → t ⊆ Finset.range N → s.card = t.card → write s = write t → s = t
+
+section
+variable {R : Type} (a : ℝ) (θ : Real.Angle) (run : runsByCount a)
+  (realise : ∀ θ n s, s ⊆ Finset.range n →
+    atEndpoint (schedule θ s) = (false,θ) ∧ arrivals n (schedule θ s) = s)
+
+#guard_msgs (drop info) in
+#check (show ∀ N, recoversArrivals a θ N R → ∃ write : Finset ℕ → R, withinCount N write from by
+  rintro N ⟨write,read⟩
+  refine ⟨write,?_⟩
+  intro s t hs ht card eq
+  obtain ⟨p,h⟩ := realise θ N s hs
+  obtain ⟨q,g⟩ := realise θ N t ht
+  have same := read _ _ p q (by rw [run,run,p,q,h,g,card]) (by rw [h,g]; exact eq)
+  exact h.symm.trans (same.trans g))
+end
+
+-- Extend each required update to a permutation of the whole
+-- memory. The wave gives the count k before this report. Only
+-- sets of k ages below N need to be updated at that count.
+private abbrev Control (R : Type) := (Bool × Real.Angle) → Bool → Equiv.Perm R
+
+private def advancesAges {R : Type} (a : ℝ) (θ : Real.Angle) (N : ℕ)
+    (write : Finset ℕ → R) (u : Control R) : Prop :=
+  ∀ s, s ⊆ Finset.range N → ∀ c,
+    let p := (waveCycle a).T^[s.card] (false,θ)
+    u p c (write s) = write (ageStep p.1 c s)
+
+section
+variable {R : Type} (a : ℝ) (θ : Real.Angle) (exactLegs : resolves a θ)
+  (pushAge : ∀ b c, Function.Injective (ageStep b c) ∧
+    ∀ n s, s ⊆ Finset.range n → ageStep b c s ⊆ Finset.range (n+1) ∧
+      (ageStep b c s).card = s.card + if b = c then 0 else 1)
+
+#guard_msgs (drop info) in
+#check (show ∀ N (write : Finset ℕ → R), withinCount (N+1) write →
+    ∃ u, advancesAges a θ N write u from by
+  intro N write good
+  let leg := fun k : ℕ => (waveCycle a).T^[k] (false,θ)
+  let G (k : ℕ) := (Finset.range N).powersetCard k
+  have perms (k : ℕ) (b c : Bool) : ∃ σ : Equiv.Perm R,
+      ∀ s : ↥(G k), σ (write s.val) = write (ageStep b c s.val) := by
+    apply Equiv.Perm.exists_extending_pair (fun s : ↥(G k) => write s.val)
+      (fun s => write (ageStep b c s.val))
+    · rintro ⟨s,hs⟩ ⟨t,ht⟩ eq
+      obtain ⟨sub,cs⟩ := Finset.mem_powersetCard.mp hs
+      obtain ⟨sub',ct⟩ := Finset.mem_powersetCard.mp ht
+      have inc := Finset.range_mono (Nat.le_succ N)
+      exact Subtype.ext (good _ _ (sub.trans inc) (sub'.trans inc) (cs.trans ct.symm) eq)
+    rintro ⟨s,hs⟩ ⟨t,ht⟩ eq
+    obtain ⟨sub,cs⟩ := Finset.mem_powersetCard.mp hs
+    obtain ⟨sub',ct⟩ := Finset.mem_powersetCard.mp ht
+    obtain ⟨l,ls⟩ := (pushAge b c).2 N s sub
+    obtain ⟨r,rs⟩ := (pushAge b c).2 N t sub'
+    exact Subtype.ext ((pushAge b c).1 (good _ _ l r (by rw [ls,rs,cs,ct]) eq))
+  choose σ act using perms
+  refine ⟨fun p c => σ (Function.invFun leg p) p.1 c,?_⟩
+  intro s hs c p
+  have count : Function.invFun leg p = s.card := Function.leftInverse_invFun exactLegs s.card
+  change σ (Function.invFun leg p) p.1 c (write s) = _
+  rw [count]
+  exact act s.card p.1 c ⟨s,Finset.mem_powersetCard.mpr ⟨hs,rfl⟩⟩)
+end
+
+-- The coupled system is reversible. The source retains its
+-- schedule. The local update has access only to the current
+-- endpoint, angle and incoming report, together with its own
+-- memory. The count is read using exact angles on the orbit.
+private def recorder {R : Type} (a : ℝ) (u : Control R) : ReversibleWhole (Reports × R) :=
+  ⟨Equiv.prodShear (reports a).T fun z => u (atEndpoint z) (z.1 0)⟩
+
+private def onlineRecovery (a : ℝ) (θ : Real.Angle) (N : ℕ) (R : Type) : Prop :=
+  ∃ (u : Control R) (blank : R), ∀ n ≤ N, ∀ z w : Reports,
+    atEndpoint z = (false,θ) → atEndpoint w = (false,θ) →
+    projected a n z = projected a n w →
+    ((recorder a u).T^[n] (z,blank)).2 = ((recorder a u).T^[n] (w,blank)).2 →
+    arrivals n z = arrivals n w
+
+section
+variable {R : Type} (a : ℝ) (θ : Real.Angle) (run : runsByCount a) (exactLegs : resolves a θ)
+  (mirror : ∀ n s, s ⊆ Finset.range n →
+    ages n s ⊆ Finset.range n ∧ (ages n s).card = s.card ∧ ages n (ages n s) = s)
+  (next : ∀ n z, ages (n+1) (arrivals (n+1) z) =
+    ageStep (z.1 (-1+n)) (z.1 n) (ages n (arrivals n z)))
+
+#guard_msgs (drop info) in
+#check (show ∀ N (write : Finset ℕ → R) u, withinCount (N+1) write →
+    advancesAges a θ N write u → onlineRecovery a θ (N+1) R from by
+  intro N write u good advance
+  let W := (recorder a u).T
+  let blank := write ∅
+  have shift (n : ℕ) (z : Reports) : ((reports a).T^[n] z).1 = inflowWhole.T^[n] z.1 := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [Function.iterate_succ_apply',Function.iterate_succ_apply']
+      change inflowWhole.T ((reports a).T^[n] z).1 = _
+      rw [ih]
+  have sub (n) (z) : arrivals n z ⊆ Finset.range n := Finset.filter_subset _ _
+  have enc (z) (hz : atEndpoint z = (false,θ)) (n) (hn : n ≤ N+1) :
+      W^[n] (z,blank) = ((reports a).T^[n] z,write (ages n (arrivals n z))) := by
+    induction n with
+    | zero => simp [arrivals,ages,blank]
+    | succ n ih =>
+      rw [Function.iterate_succ_apply',ih (by omega),Function.iterate_succ_apply']
+      change ((reports a).T _,u (projected a n z) (((reports a).T^[n] z).1 0)
+        (write (ages n (arrivals n z)))) = _
+      rw [next,shift,inflow_iterate,zero_add]
+      obtain ⟨bounds,card,_⟩ := mirror n _ (sub n z)
+      have old : (projected a n z).1 = z.1 (-1+n) := by
+        change ((reports a).T^[n] z).1 (-1) = _
+        rw [shift,inflow_iterate]
+      rw [← old,run,hz,← card]
+      exact Prod.ext rfl (advance _ (bounds.trans (Finset.range_mono (by omega))) _)
+  refine ⟨u,blank,?_⟩
+  intro n hn z w hz hw state same
+  rw [run,run,hz,hw] at state
+  have count : (arrivals n z).card = (arrivals n w).card := exactLegs state
+  change (W^[n] (z,blank)).2 = (W^[n] (w,blank)).2 at same
+  rw [enc z hz n hn,enc w hw n hn] at same
+  obtain ⟨sz,cz,ez⟩ := mirror n _ (sub n z)
+  obtain ⟨sw,cw,ew⟩ := mirror n _ (sub n w)
+  have inc := Finset.range_mono hn
+  have eq := good _ _ (sz.trans inc) (sw.trans inc) (by rw [cz,cw,count]) same
+  exact ez.symm.trans ((congrArg (ages n) eq).trans ew))
+end
+
+-- Conversely run any proposed recorder on the prepared
+-- schedule for each set. Its final memory is an encoding
+-- of the kind used in the fixed horizon lower bound.
+section
+variable {R : Type} (a : ℝ) (θ : Real.Angle) (run : runsByCount a)
+  (realise : ∀ θ n s, s ⊆ Finset.range n →
+    atEndpoint (schedule θ s) = (false,θ) ∧ arrivals n (schedule θ s) = s)
+
+#guard_msgs (drop info) in
+#check (show ∀ N, onlineRecovery a θ N R → recoversArrivals a θ N R from by
+  rintro N ⟨u,blank,read⟩
+  refine ⟨fun s => ((recorder a u).T^[N] (schedule θ s,blank)).2,?_⟩
+  intro z w hz hw state same
+  have sub (x) : arrivals N x ⊆ Finset.range N := Finset.filter_subset _ _
+  obtain ⟨p,h⟩ := realise θ N _ (sub z)
+  obtain ⟨q,g⟩ := realise θ N _ (sub w)
+  have eq := read N le_rfl _ _ p q (by
+    rw [run,run,p,q,h,g]
+    rwa [run,run,hz,hw] at state) same
+  exact h.symm.trans (eq.trans g))
 end
 
 end
