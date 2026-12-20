@@ -15036,6 +15036,218 @@ theorem matched_silence (hn : 0 < n) (p : ProbDist Bool) (f : Profile) {k : Vec 
 #print axioms finite_if_retained
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Silence
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Silence.Decode
+
+open Filter Topology CellGate
+
+variable (times : ℕ → ℝ) (n k : ℕ)
+
+theorem fraction_bounds : 0 < fraction times n k ∧ fraction times n k ≤ 1 := by
+  have pos := Feedback.positive n times k
+  refine ⟨div_pos (pow_pos (quiet_pos n) k) pos,(div_le_one pos).mpr ?_⟩
+  have sn := Finset.sum_nonneg (s := Finset.range k) (fun i _ => odds_nn times n i)
+  exact (le_mul_of_one_le_right (pow_nonneg (quiet_pos n).le k)
+    (le_add_of_nonneg_right sn)).trans (comparison times n k).1
+
+theorem lossless_iff (hn : 0 < n) :
+    fraction times n k = 1 ↔ ∀ i < k, weight (times i) = 1 := by
+  rw [fraction,div_eq_one_iff_eq (Feedback.positive n times k).ne']
+  have p := pow_pos (quiet_pos n) k
+  have r : 0 < Slow.reach n := sub_pos.mpr (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')
+  constructor
+  · intro eq i hi
+    have le := (comparison times n k).1
+    rw [← eq] at le
+    have sum := (mul_le_iff_le_one_right p).mp le
+    have a := Finset.single_le_sum (f := odds times n)
+      (fun j _ => odds_nn times n j) (Finset.mem_range.mpr hi)
+    have z : odds times n i = 0 := le_antisymm (by linarith only [a,sum]) (odds_nn times n i)
+    exact (sub_eq_zero.mp ((mul_eq_zero.mp z).resolve_right (div_pos r (quiet_pos n)).ne')).symm
+  · intro all
+    have z : ∑ i ∈ Finset.range k, odds times n i = 0 :=
+      Finset.sum_eq_zero fun i hi => by simp [odds,unusedWeight,all i (Finset.mem_range.mp hi)]
+    have e := comparison times n k
+    simp only [z,Real.exp_zero,add_zero,mul_one] at e
+    exact le_antisymm e.1 e.2
+
+/-- A binary measurement is tested only through linearity and its probability bounds. -/
+def Valid (D : Op Pair →ₗ[ℝ] ℝ) :=
+  ∀ ρ : DensityMatrix Pair, 0 ≤ D ρ.mat ∧ D ρ.mat ≤ 1
+
+def detector : Op Pair →ₗ[ℝ] ℝ where
+  toFun M := leftEnergy (unitaryConj U M)
+  map_add' A B := by
+    simp [unitaryConj,Matrix.mul_add,Matrix.add_mul,leftEnergy,trMem,Finset.sum_add_distrib]
+  map_smul' c A := by
+    rw [← Complex.coe_smul]
+    simp [unitaryConj,leftEnergy,trMem,
+      ← Finset.mul_sum,Complex.mul_re]
+
+theorem valid_detector : Valid detector := by
+  intro ρ
+  let σ := unitaryConjDensity pulse_unit.2 ρ
+  have e : detector ρ.mat = (blockDist Prod.fst σ).prob true := by
+    change leftEnergy σ.mat = _
+    simp [leftEnergy,trMem,blockProj,Matrix.trace,Fintype.sum_prod_type,Matrix.diagonal_mul]
+  rw [e]
+  exact ⟨ProbDist.nonneg _ _,ProbDist.prob_le_one _ _⟩
+
+theorem detects (b : Bool) : detector (seed b).mat = if b then 0 else 1 :=
+  (opposite_flows b).1
+
+theorem seed_gap :
+    conditional times n (seed false).mat k - conditional times n (seed true).mat k =
+      fraction times n k • ((seed false).mat - (seed true).mat) := by
+  have e := Pointer.Echo.same_seeds
+  rw [dephase,dephase] at e
+  ext i j
+  rw [Matrix.sub_apply,conditional_entry,conditional_entry,← Complex.coe_smul,
+    Matrix.smul_apply,smul_eq_mul,Matrix.sub_apply]
+  split
+  · next h =>
+    have eq := congrFun (congrFun e i) j
+    simp only [pinch_apply,h,ite_true] at eq
+    rw [eq,sub_self,mul_zero]
+  · ring
+
+/-- Equal prior probabilities. The detector returns the probability of guessing false. -/
+def score (D : Op Pair →ₗ[ℝ] ℝ) :=
+  (D (conditional times n (seed false).mat k) +
+    (1-D (conditional times n (seed true).mat k)))/2
+
+theorem score_eq (D : Op Pair →ₗ[ℝ] ℝ) :
+    score times n k D =
+      (1 + fraction times n k * (D (seed false).mat - D (seed true).mat))/2 := by
+  have e := congrArg D (seed_gap times n k)
+  rw [map_sub,map_smul,map_sub,smul_eq_mul] at e
+  unfold score
+  linarith only [e]
+
+theorem optimal :
+    score times n k detector = (1 + fraction times n k)/2 ∧
+    ∀ D, Valid D → score times n k D ≤ score times n k detector := by
+  have eq : score times n k detector = (1 + fraction times n k)/2 := by
+    simp [score_eq,detects]
+  refine ⟨eq,fun D h => ?_⟩
+  rw [eq,score_eq]
+  have le := (sub_le_self (D (seed false).mat) (h (seed true)).1).trans (h (seed false)).2
+  exact div_le_div_of_nonneg_right (add_le_add le_rfl
+    (mul_le_of_le_one_right (fraction_bounds times n k).1.le le)) (by norm_num)
+
+/-- Allow any deterministic linear recovery preserving density matrices,
+a class containing every quantum channel on the probe. -/
+def Recoverable :=
+  ∃ R : Op Pair →ₗ[ℝ] Op Pair,
+    (∀ ρ : DensityMatrix Pair, ∃ σ : DensityMatrix Pair, R ρ.mat = σ.mat) ∧
+    ∀ ρ : DensityMatrix Pair, R (conditional times n ρ.mat k) = ρ.mat
+
+theorem recoverable_iff :
+    Recoverable times n k ↔ fraction times n k = 1 := by
+  constructor
+  · rintro ⟨R,valid,undo⟩
+    have ok : Valid (detector.comp R) := by
+      intro ρ
+      obtain ⟨σ,e⟩ := valid ρ
+      simp only [LinearMap.comp_apply,e]
+      exact valid_detector σ
+    have h := (optimal times n k).2 _ ok
+    rw [(optimal times n k).1] at h
+    simp only [score,LinearMap.comp_apply,undo,detects,Bool.false_eq_true,ite_false,ite_true] at h
+    exact le_antisymm (fraction_bounds times n k).2 (by linarith only [h])
+  · intro eq
+    refine ⟨LinearMap.id,fun ρ => ⟨ρ,rfl⟩,fun ρ => ?_⟩
+    ext i j
+    simp [conditional_entry,eq]
+
+theorem recovery_boundary (hn : 0 < n) :
+    Recoverable times n k ↔ ∀ i < k, weight (times i) = 1 :=
+  (recoverable_iff times n k).trans (lossless_iff times n k hn)
+
+theorem score_limit (hn : 0 < n) (big : ¬ Summable (timing times n)) :
+    Tendsto (fun j => score times n j detector) atTop (𝓝 (1/2)) := by
+  have lim := (fraction_iff times n hn).mpr (fun h => big (finite_if_retained times n hn h))
+  simp only [fun j => (optimal times n j).1]
+  simpa using ((tendsto_const_nhds (x := (1:ℝ))).add lim).div_const 2
+
+theorem drop_aux {x y z a : ℝ} (px : 0 < x) (py : 0 < y) (pz : 0 < z) (pa : 0 < a) :
+    x * z / (y * (z * (1+a))) < x / y := by
+  rw [div_lt_div_iff₀ (by positivity) py]
+  linarith only [mul_pos (mul_pos (mul_pos px pz) py) pa]
+
+theorem compare_scores {x y z w r : ℝ} (px : 0 < x) (py : 0 < y)
+    (pz : 0 < z) (pr : 0 < r) (bounds : 0 ≤ w ∧ w ≤ 1) (low : w ≠ 1)
+    :
+    (1+x*z/(y*(z*(1+(1-w)*(r/z)))))/2 < (1+x/y)/2 := by
+  have pa : 0 < (1-w)*(r/z) := mul_pos
+    (sub_pos.mpr (lt_of_le_of_ne bounds.2 low)) (div_pos pr pz)
+  linarith only [drop_aux px py pz pa]
+
+#print axioms compare_scores
+
+theorem compare_steps {P : Prop} (proof : P) {x y z w r a b t d : ℝ} (px : 0 < x) (py : 0 < y)
+    (pz : 0 < z) (pr : 0 < r) (bounds : 0 ≤ w ∧ w ≤ 1) (low : w ≠ 1)
+    (prev : a = (1+x/y)/2) (next : b = (1+t/d)/2)
+    (num : t = x*z) (den : d = y*(z*(1+(1-w)*(r/z)))) : P ∧ b < a := by
+  refine ⟨proof,?_⟩
+  rw [prev,next,num,den]
+  exact compare_scores px py pz pr bounds low
+
+#print axioms compare_steps
+
+theorem score_expanded :
+    score times n k detector = (1 + quiet n ^ k / live times n k)/2 := by
+  rw [(optimal times n k).1,fraction]
+
+theorem live_expanded :
+    live times n (k+1) =
+      live times n k * (quiet n * (1+(1-weight (times k))*(Slow.reach n / quiet n))) := by
+  rw [advance_live,factorization,odds,unusedWeight]
+
+#print axioms score_expanded
+#print axioms live_expanded
+
+theorem drop_if (hn : 0 < n) (low : weight (times k) ≠ 1) :
+    (Function.Injective (fun M => conditional times n M (k+1)) ∧
+      ¬ Recoverable times n (k+1)) ∧
+    score times n (k+1) detector < score times n k detector := by
+  have r : 0 < Slow.reach n := sub_pos.mpr (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')
+  have fail : ¬ Recoverable times n (k+1) := fun h =>
+    low ((recovery_boundary times n (k+1) hn).mp h k (Nat.lt_succ_self k))
+  exact compare_steps (And.intro (finite_injective times n (k+1)) fail) (x := quiet n ^ k) (y := live times n k)
+    (z := quiet n) (w := weight (times k)) (r := Slow.reach n)
+    (t := quiet n ^ (k+1)) (d := live times n (k+1))
+    (pow_pos (quiet_pos n) k) (Feedback.positive n times k) (quiet_pos n) r
+    (interval (times k)) low (score_expanded times n k) (score_expanded times n (k+1))
+    (pow_succ _ _) (live_expanded times n k)
+
+theorem weak_pulse : weight (Slow.times n k) ≠ 1 := by
+  rw [(Slow.scheduled n k).2]
+  exact (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr (one_div_pos.mpr
+    (Slow.forecast_pos n k)))).ne
+
+theorem separation (hn : 0 < n) :
+    (Function.Injective (fun M => conditional (Slow.times n) n M (k+1)) ∧
+      ¬ Recoverable (Slow.times n) n (k+1)) ∧
+    score (Slow.times n) n (k+1) detector < score (Slow.times n) n k detector :=
+  drop_if (Slow.times n) n k hn (weak_pulse n k)
+
+#print axioms drop_aux
+#print axioms drop_if
+#print axioms weak_pulse
+#print axioms recoverable_iff
+#print axioms recovery_boundary
+#print axioms score_limit
+#print axioms separation
+#print axioms fraction_bounds
+#print axioms lossless_iff
+#print axioms valid_detector
+#print axioms detects
+#print axioms seed_gap
+#print axioms score_eq
+#print axioms optimal
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.Silence.Decode
 end PhaseFlow
 
 end Exchange
