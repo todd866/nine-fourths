@@ -55,6 +55,13 @@ law at every join. Charge alone cannot select it. Two receivers
 at the same switch have different counts according to whether the
 update preserves the previous bit or identifies its two values.
 
+With bounded observation error, exact continuous switching has
+no uniform tolerance. At the sampled positions a correctly
+initialised sign bit can tolerate strictly more error than a
+decoder of the current sign alone. At fixed error this can extend
+the delay before the return by at most one sample. These checks
+perturb the readings while leaving the source orbit unchanged.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -2268,6 +2275,269 @@ private def synced (N : ℕ) {Ω : Type} (W : ForwardWhole Ω)
     | succ k ih => rw [Function.iterate_succ_apply',ih (by omega)]; rfl
   exact (congrArg (erasing N).obs (along s k hk)).trans
     (congrArg (peakCut N).obs move.symm))
+end
+
+/-! ## What can a detector with bounded error recover?
+
+The continuous switching test has no uniform tolerance. Even on
+the positive pulse alone, a point strictly before the tail can
+give the same perturbed phase pair as the tail. This obstruction
+concerns exact switching at the prescribed point.
+-/
+
+section
+variable (N : ℕ) (hN : 0 < N) (hp : pulseSwitch N)
+
+#guard_msgs (drop info) in
+#check (show ∀ ε : ℝ, 0 < ε → ¬ ∃ classify : ℝ × ℝ → Bool,
+    ∀ t ∈ Set.Icc (0:ℝ) N, ∀ q, dist q (pairAt true t) ≤ ε →
+      (classify q = true ↔ useRotor N (pairAt true t)) from by
+  rintro ε he ⟨classify,h⟩
+  have hc : Continuous (pairAt true) := by
+    unfold pairAt signed pulse angle
+    simp
+    fun_prop
+  obtain ⟨δ,hd,close⟩ := Metric.continuousAt_iff.mp (hc.continuousAt (x := (N:ℝ))) ε he
+  have hn : (0:ℝ) < N := by exact_mod_cast hN
+  obtain ⟨t,ht,lt⟩ := exists_between (max_lt hn (sub_lt_self _ hd))
+  have before : t ∈ Set.Icc (0:ℝ) N := ⟨(lt_of_le_of_lt (le_max_left _ _) ht).le,lt.le⟩
+  have near : dist t (N:ℝ) < δ := by
+    rw [Real.dist_eq,abs_lt]
+    constructor <;> linarith [lt_of_le_of_lt (le_max_right _ _) ht]
+  have atTail := Set.right_mem_Icc.mpr hn.le
+  have hit := (h N atTail _ (by simpa using he.le : dist (pairAt true N) (pairAt true N) ≤ ε)).mpr
+    ((hp true N atTail).mpr rfl)
+  exact lt.ne ((hp true t before).mp
+    ((h t before _ ((dist_comm _ _).trans_le (close near).le)).mp hit)))
+end
+
+/-! ### Two sharp error bounds at the samples
+
+Let N = n+1. The input is one signed sine reading r with arbitrary
+additive error of magnitude at most ε at each sample. A sign
+decoder must distinguish the two weakest samples. A switch decoder
+must distinguish the last sample from its neighbour of the same
+sign. The midpoint between their magnitudes is the optimal cutoff.
+The bounds are strict since an error at the endpoint admits a tie.
+-/
+
+private def signal {N : ℕ} (p : Site N) := Real.sin (sampledPair p).1
+private def margin (n : ℕ) := (threshold n - threshold (n+1))/2
+private def midpoint (n : ℕ) := (threshold n + threshold (n+1))/2
+private def flagAt (n : ℕ) (r : ℝ) : Bool := decide (|r| ≤ midpoint n)
+
+-- At this spacing the switch margin always exceeds the smallest
+-- sign amplitude. The factor three is enough for strict separation.
+#guard_msgs (drop info) in
+#check (show (∀ n, threshold n = 1 / Real.cosh (2*n)) ∧
+    ∀ n, threshold (n+1) < margin n from by
+  have form (n : ℕ) : threshold n = 1 / Real.cosh (2*n) := by
+    rw [threshold,pulse,angle,Real.sin_two_mul,Real.sin_arctan,Real.cos_arctan,
+      Real.cosh_eq,neg_mul,Real.exp_neg]
+    have h := Real.sq_sqrt (show 0 ≤ 1 + (Real.exp (2*n))⁻¹ ^ 2 by positivity)
+    rw [mul_assoc,div_mul_div_comm,← sq,h]
+    field_simp
+  have grow : 3 < Real.cosh 2 := by
+    have low : 6 < Real.exp 2 := by
+      have h := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 1/5+1) (Real.add_one_le_exp (1/5)) 10
+      rw [← Real.exp_nat_mul,show (↑(10:ℕ):ℝ)*(1/5) = 2 by norm_num] at h
+      exact lt_of_lt_of_le (by norm_num) h
+    rw [Real.cosh_eq]
+    linarith [Real.exp_pos (-2)]
+  refine ⟨form,?_⟩
+  intro n
+  have large : 3 * Real.cosh (2*n) < Real.cosh (2*↑(n+1 : ℕ)) := by
+    rw [Nat.cast_add,Nat.cast_one,mul_add,mul_one,Real.cosh_add]
+    have pos := mul_nonneg (Real.sinh_nonneg_iff.mpr (by positivity : 0 ≤ 2*(n:ℝ)))
+      (Real.sinh_nonneg_iff.mpr (by norm_num : (0:ℝ) ≤ 2))
+    nlinarith only [pos,mul_lt_mul_of_pos_left grow (Real.cosh_pos (2*n))]
+  have sep : 3 * threshold (n+1) < threshold n := by
+    rw [form,form,← mul_div_assoc,div_lt_div_iff₀ (Real.cosh_pos _) (Real.cosh_pos _)]
+    simpa using large
+  unfold margin
+  linarith)
+
+private def recovers {N : ℕ} (ε : ℝ) (target : Site N → Bool) (decode : ℝ → Bool) : Prop :=
+  ∀ p r, |r - signal p| ≤ ε → decode r = target p
+
+private def instant (n : ℕ) (ε : ℝ) : Prop :=
+  ∃ decode, recovers ε (fun p : Site (n+1) => p.1) decode
+
+section
+variable (n : ℕ) (ha : StrictAnti threshold) (ht : ∀ j, 0 < threshold j)
+  (hf : follows (n+1))
+
+#guard_msgs (drop info) in
+#check (show ∀ ε, instant n ε ↔ ε < threshold (n+1) from by
+  intro ε
+  constructor
+  · rintro ⟨decode,h⟩
+    by_contra! hle
+    have same (b : Bool) : decode 0 = b := by
+      apply h (b,Fin.last (n+1))
+      rw [zero_sub,abs_neg]
+      cases b <;> simp only [signal,sampledPair,pairAt,signed,Bool.false_eq_true,
+        ↓reduceIte,Real.sin_neg,abs_neg] <;> exact (abs_of_pos (ht (n+1))).trans_le hle
+    exact (by decide : true ≠ false) ((same true).symm.trans (same false))
+  · intro he
+    refine ⟨fun r => decide (0 < r),?_⟩
+    rintro ⟨b,i⟩ r hr
+    have hi : ε < Real.sin (pulse i.val) := he.trans_le (ha.antitone (by omega))
+    cases b <;> simp [signal,sampledPair,pairAt,signed,abs_le] at hr ⊢ <;> linarith)
+
+-- The construction returns exactly the original observation
+-- of the toggle receiver, including at the first possible N = 1.
+#guard_msgs (drop info) in
+#check (show ∀ ε,
+    (ε < margin n → recovers ε (toggle (n+1)).obs (flagAt n)) ∧
+    ((∃ decode, recovers ε (toggle (n+1)).obs decode) ↔ ε < margin n) from by
+  intro ε
+  have flag := hf.1
+  have good (he : ε < margin n) : recovers ε (toggle (n+1)).obs (flagAt n) := by
+    intro p r hr
+    have hb : |signal p| = threshold p.2.val := by
+      rcases p with ⟨b,i⟩
+      cases b <;> simp only [signal,sampledPair,pairAt,signed,Bool.false_eq_true,
+        ↓reduceIte,Real.sin_neg,abs_neg] <;> exact abs_of_pos (ht i.val)
+    have err := abs_sub_abs_le_abs_sub r (signal p)
+    have err' := abs_sub_abs_le_abs_sub (signal p) r
+    rw [abs_sub_comm (signal p) r] at err'
+    rw [hb] at err err'
+    apply Bool.eq_iff_iff.mpr
+    rw [flagAt,decide_eq_true_eq,flag]
+    unfold margin at he
+    unfold midpoint
+    constructor
+    · intro h
+      by_contra hne
+      have le : threshold n ≤ threshold p.2.val := ha.antitone (by omega)
+      linarith
+    · intro h
+      rw [h] at err
+      linarith
+  refine ⟨good,?_,fun he => ⟨_,good he⟩⟩
+  rintro ⟨decode,h⟩
+  by_contra! large
+  let before : Site (n+1) := (true,⟨n,by omega⟩)
+  let tail : Site (n+1) := (true,Fin.last (n+1))
+  have tie (p : Site (n+1)) (hval : signal p = threshold n ∨ signal p = threshold (n+1)) :
+      decode (midpoint n) = (toggle (n+1)).obs p := by
+    apply h
+    unfold midpoint
+    unfold margin at large
+    have ht := ha (Nat.lt_succ_self n)
+    rcases hval with h | h <;> rw [h,abs_le] <;> constructor <;> linarith
+  have h₁ := tie before (Or.inl rfl)
+  have h₂ := tie tail (Or.inr rfl)
+  have bad := (flag before).mp (h₁.symm.trans (h₂.trans ((flag tail).mpr rfl)))
+  exact (Nat.ne_of_lt (Nat.lt_succ_self n)) bad)
+end
+
+/-! ### What one preserved bit buys
+
+Start with the correct sign at an arbitrary point on the sampled
+orbit. The bit is the only memory and is itself the reported sign.
+Use the same update at every sample. Errors may change adversarially.
+For each fixed reading the proposed update permutes the bit.
+
+Even allowing arbitrary updates of that bit, one step from a
+positive sign forces the switch decision. Giving the receiver a
+position counter or a known starting index would change this test.
+-/
+
+private def runBit (update : Bool → ℝ → Bool) (start : Bool) (r : ℕ → ℝ) : ℕ → Bool
+  | 0 => start
+  | k+1 => update (runBit update start r k) (r k)
+
+private def throughNoise (n : ℕ) (ε : ℝ) (update : Bool → ℝ → Bool) : Prop :=
+  let W := (alternate (n+1)).toForwardWhole
+  ∀ p : Site (n+1), ∀ r k, (∀ i < k, |r i - signal (W.T^[i] p)| ≤ ε) →
+    runBit update p.1 r k = (W.T^[k] p).1
+
+private def flipIfTail (n : ℕ) (m : Bool) (r : ℝ) :=
+  if flagAt n r then !m else m
+
+section
+variable (n : ℕ) (hf : follows (n+1))
+  (hg : ∀ ε, ε < margin n → recovers ε (toggle (n+1)).obs (flagAt n))
+  (ha : StrictAnti threshold)
+
+#guard_msgs (drop info) in
+#check (show
+    (∀ r, Function.Injective (fun m => flipIfTail n m r)) ∧
+    ∀ ε, (ε < margin n → throughNoise n ε (flipIfTail n)) ∧
+         ((∃ update, throughNoise n ε update) ↔ ε < margin n) from by
+  constructor
+  · intro r m m' eq
+    cases h : flagAt n r <;> simpa [flipIfTail,h] using eq
+  intro ε
+  let W := (alternate (n+1)).toForwardWhole
+  have good (he : ε < margin n) : throughNoise n ε (flipIfTail n) := by
+    unfold throughNoise
+    intro W p r k h
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [runBit,ih (fun i hi => h i (by omega))]
+      have step (s : Site (n+1)) (v : ℝ) (hv : |v - signal s| ≤ ε) :
+          flipIfTail n s.1 v = (W.T s).1 := by
+        change (if flagAt n v then !s.1 else s.1) = if s.2.val = n+1 then !s.1 else s.1
+        simp only [hg ε he s v hv,hf.1 s]
+      rw [step _ _ (h k (Nat.lt_succ_self _)),Function.iterate_succ_apply']
+  refine ⟨good,?_,fun he => ⟨_,good he⟩⟩
+  rintro ⟨update,h⟩
+  by_contra! large
+  let v := midpoint n
+  have step (j : Fin (n+1+1)) (hj : j.val = n ∨ j.val = n+1) :
+      update true v = (W.T (true,j)).1 := by
+    apply h (true,j) (fun _ => v) 1
+    intro i hi
+    have hi0 : i = 0 := by omega
+    subst i
+    change |midpoint n - threshold j.val| ≤ ε
+    have hlt := ha (Nat.lt_succ_self n)
+    unfold midpoint
+    unfold margin at large
+    rcases hj with hj | hj <;> rw [hj,abs_le] <;> constructor <;> linarith
+  have early : update true v = true := by
+    rw [step ⟨n,by omega⟩ (Or.inl rfl)]
+    change (if n = n+1 then !true else true) = true
+    simp
+  have late : update true v = false := by
+    rw [step (Fin.last (n+1)) (Or.inr rfl)]
+    change (if n+1 = n+1 then !true else true) = false
+    simp
+  exact (by decide : true ≠ false) (early.symm.trans late))
+end
+
+-- The gain in tolerated delay is at most one sample at fixed
+-- error. Every delay has a nonempty interval of errors attaining
+-- that gain. Below, n denotes the penultimate sample index.
+section
+variable (ha : StrictAnti threshold) (ht : ∀ j, 0 < threshold j)
+  (hgap : ∀ n, threshold (n+1) < margin n)
+  (hi : ∀ n ε, instant n ε ↔ ε < threshold (n+1))
+  (hu : ∀ n ε, (∃ update, throughNoise n ε update) ↔ ε < margin n)
+
+#guard_msgs (drop info) in
+#check (show ∀ n, (∃ ε : ℝ, 0 < ε ∧ threshold (n+1) ≤ ε ∧ ε < margin n) ∧
+    ∀ ε, ((¬instant n ε ∧ ∃ update, throughNoise n ε update) ↔
+      threshold (n+1) ≤ ε ∧ ε < margin n) ∧
+      ((∃ update, throughNoise n ε update) → ∀ m < n, instant m ε) ∧
+      (¬instant n ε → ∀ m > n, ¬∃ update, throughNoise m ε update) from by
+  intro n
+  refine ⟨⟨threshold (n+1),ht _,le_rfl,hgap n⟩,?_⟩
+  intro ε
+  simp only [hi,hu,not_lt]
+  refine ⟨trivial,?_,?_⟩
+  · intro he m hm
+    have h := ha.antitone (show m+1 ≤ n by omega)
+    unfold margin at he
+    linarith [ht (n+1),ht n]
+  · intro he m hm
+    have h := ha.antitone (show n+1 ≤ m by omega)
+    unfold margin
+    linarith [ht (m+1),ht m])
 end
 
 end
