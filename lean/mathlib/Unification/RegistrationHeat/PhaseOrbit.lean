@@ -1553,6 +1553,205 @@ theorem causal {w : ℕ → ℝ} (other : ∀ n, 0 ≤ w n) {N : ℕ}
 
 #print axioms causal
 
+
+open Geometry
+open Geometry.ConformalFRW (eta δ η_apply ev_C)
+
+/-- Parallel coordinate rays, with tangent normalized for affine transport. -/
+def beam (f : Profile) (k : Vec d) : Velocity d :=
+  ConformallyFlat.rescale (lift f) (fun i => Geometry.C (k i))
+
+theorem beam_free (f : Profile) {k : Vec d} (hk : IsNull k) (y : Vec d) :
+    ev y (tangentSquare (metric f) (beam f k)) = 0 ∧
+    ∀ a, ev y (acceleration (metric f) (beam f k) a) = 0 := by
+  have null : ∑ i, eta i * k i * k i = 0 := by
+    have h := hk.1
+    simp [minkowskiForm,mulVec,dotProduct,η_apply,δ,ite_mul] at h
+    convert h using 1
+    exact Finset.sum_congr rfl fun _ _ => by ring
+  constructor
+  · rw [beam,ConformallyFlat.ev_tangentSquare]
+    simp only [ev_C,null,mul_zero]
+  · intro a
+    rw [beam,ConformallyFlat.ev_acceleration]
+    simp [ev_C,D_const,null]
+
+def affineClock (f : Profile) (t : ℝ) :=
+  ∫ s in (0 : ℝ)..t, Real.exp (2 * f.1 s)
+
+theorem clock_rate (f : Profile) (t : ℝ) :
+    HasDerivAt (affineClock f) (Real.exp (2 * f.1 t)) t := by
+  have hc : Continuous (fun s => Real.exp (2 * f.1 s)) :=
+    Real.continuous_exp.comp (continuous_const.mul f.2.continuous)
+  exact intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable 0 t)
+    (hc.stronglyMeasurableAtFilter _ _) hc.continuousAt
+
+def ray (k : Vec d) (t : ℝ) : Vec d := t • k
+
+theorem ray_time {k : Vec d} (unit : k 0 = 1) (t : ℝ) : ray k t 0 = t := by
+  simp [ray,unit]
+
+theorem transport (f : Profile) {k : Vec d} (unit : k 0 = 1) (t : ℝ) :
+    HasDerivAt (ray k) (deriv (affineClock f) t • value (ray k t) (beam f k)) t := by
+  suffices deriv (affineClock f) t • value (ray k t) (beam f k) = k by
+    rw [this]
+    have h := (hasDerivAt_id' t).smul_const k
+    rw [one_smul] at h
+    exact h
+  ext i
+  simp only [(clock_rate f t).deriv,Pi.smul_apply,smul_eq_mul,value,beam,
+    ConformallyFlat.rescale,map_mul,ConformallyFlat.ev_eφ,ev_C,ev_lift,ray_time unit]
+  rw [← mul_assoc,← Real.exp_add,show 2 * f.1 t + -2 * f.1 t = 0 by ring,Real.exp_zero,one_mul]
+
+#print axioms beam_free
+#print axioms clock_rate
+#print axioms ray_time
+#print axioms transport
+
+
+
+theorem clock_strict (f : Profile) : StrictMono (affineClock f) := by
+  apply strictMono_of_deriv_pos
+  intro t
+  rw [(clock_rate f t).deriv]
+  exact Real.exp_pos _
+
+def direction (f : Profile) (k : Vec d) (t : ℝ) := Real.exp (-f.1 t) • k
+
+omit [NeZero d] in
+theorem direction_null (f : Profile) {k : Vec d} (hk : IsNull k) (t : ℝ) :
+    IsNull (direction f k t) := by
+  refine ⟨?_,smul_ne_zero (Real.exp_pos _).ne' hk.2⟩
+  unfold direction minkowskiForm
+  have null := hk.1
+  unfold minkowskiForm at null
+  rw [Matrix.mulVec_smul,smul_dotProduct,dotProduct_smul,null,smul_zero,smul_zero]
+
+/-- At each event the equilibrium light bundle has the passing ray's tangent.
+The bundles at successive events need not be the same bundle. -/
+theorem matching (f : Profile) {k : Vec d} (hk : IsNull k) (unit : k 0 = 1) (t : ℝ) :
+    value (ray k t) (ConformallyFlat.cong (lift f) (ray k t) (direction f k t)) =
+      value (ray k t) (beam f k) := by
+  rw [ConformallyFlat.cong_tangent _ _ (direction_null f hk t)]
+  ext i
+  simp only [direction,Pi.smul_apply,smul_eq_mul,value,beam,ConformallyFlat.rescale,
+    map_mul,ConformallyFlat.ev_eφ,ev_C,ev_lift,ray_time unit]
+  rw [← mul_assoc,← Real.exp_add,show -f.1 t + -f.1 t = -2 * f.1 t by ring]
+
+def localArea (f : Profile) (k : Vec d) (t : ℝ) :=
+  congruenceDeltaA (ConformallyFlat.congruences (lift f) (ray k t)) 1 (direction f k t)
+
+theorem density (f : Profile) {k : Vec d} (hk : IsNull k) (t : ℝ) :
+    localArea f k t * Real.exp (2 * f.1 t) = k ⬝ᵥ (Rhat f (ray k t) *ᵥ k) := by
+  rw [localArea,ConformallyFlat.deltaA_from_congruence _ _ _ _ (direction_null f hk t),one_mul]
+  change direction f k t ⬝ᵥ (Rhat f (ray k t) *ᵥ direction f k t) * _ = _
+  rw [direction,Matrix.mulVec_smul,smul_dotProduct,dotProduct_smul,smul_eq_mul,smul_eq_mul]
+  have cancel : Real.exp (-f.1 t) * Real.exp (-f.1 t) * Real.exp (2 * f.1 t) = 1 := by
+    rw [← Real.exp_add,← Real.exp_add,show -f.1 t + -f.1 t + 2 * f.1 t = 0 by ring,Real.exp_zero]
+  linear_combination (k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)) * cancel
+
+#print axioms clock_strict
+#print axioms direction_null
+#print axioms matching
+#print axioms density
+
+
+/-- Affine integral of local equilibrium responses, weighted by transverse
+length per unit coordinate separation. Only clock values in range are used. -/
+def areaIntegral (f : Profile) (k : Vec d) (m n : ℕ) :=
+  ∫ l in affineClock f (m + 1 : ℝ)..affineClock f (n + 1 : ℝ),
+    let t := Function.invFun (affineClock f) l
+    Real.exp (f.1 t) * localArea f k t
+
+theorem affine_flux (f : Profile) {k : Vec d} (hk : IsNull k) (m n : ℕ) :
+    areaIntegral f k m n = flux f (ray k) k m n := by
+  unfold areaIntegral flux
+  rw [← intervalIntegral.integral_comp_mul_deriv_of_deriv_nonneg
+    (f := affineClock f) (f' := fun t => Real.exp (2 * f.1 t))
+    (Continuous.continuousOn (continuous_iff_continuousAt.mpr fun t => (clock_rate f t).continuousAt))
+    (fun t _ => clock_rate f t) (fun t _ => (Real.exp_pos _).le)]
+  apply intervalIntegral.integral_congr
+  intro t _
+  simp only [Function.comp_apply,Function.leftInverse_invFun (clock_strict f).injective t,
+    mul_assoc,density f hk]
+
+theorem area_heat (bath : ThermalBath) (i j : ι) (different : i ≠ j)
+    (distinct : Function.Injective (fun i => K i i)) (mix : K i j ≠ 0)
+    {a b : ℝ} (ab : a < b) :
+    ∃ t ∈ Set.Ioo a b, ∃ f : Profile,
+      (∀ n : ℕ, 0 < (discard hK bath j t).toHistory.heat n (n+1)) ∧
+      ∀ (B : ThermalBath) {d : ℕ} [NeZero d] (k : Vec d), IsNull k → k 0 = 1 →
+        ∀ m n : ℕ, m ≤ n → areaIntegral f k m n =
+          ((d : ℝ)-2) * ((discard hK B j t).toHistory.heat m n / B.kT) := by
+  obtain ⟨t,mem,f,_,heat,_,eq⟩ := oscillator hK bath i j different distinct mix ab
+  refine ⟨t,mem,f,heat,?_⟩
+  intro B dim _ k hk unit m n mn
+  rw [affine_flux f hk,eq B (ray k) (ray_time unit) k hk m n mn,unit,one_pow,mul_one]
+
+#print axioms affine_flux
+#print axioms area_heat
+
+
+def width (f : Profile) (t : ℝ) := Real.exp (f.1 t)
+
+theorem separation (f : Profile) (x v : Vec d) (hv : minkowskiForm v v = 1) :
+    metricForm (metric f) x v v = width f (x 0) ^ 2 := by
+  have h := ConformallyFlat.metricForm_scaled (lift f) x v v
+  rw [ev_lift,hv,mul_one,Real.exp_neg,metricForm,smul_dotProduct,smul_eq_mul] at h
+  rw [metricForm,metric,width]
+  have nz := (Real.exp_pos (f.1 (x 0))).ne'
+  field_simp at h
+  exact h
+
+/-- Transverse length velocity per affine parameter of the parallel rays. -/
+def speed (f : Profile) (t : ℝ) := deriv (width f) t / deriv (affineClock f) t
+
+theorem speed_eq (f : Profile) (t : ℝ) : speed f t = -(inverseScale f).d1.1 t := by
+  have h : (inverseScale f).d1.1 t = Real.exp (-f.1 t) * (-deriv f.1 t) :=
+    (f.differentiable t).hasDerivAt.neg.exp.deriv
+  unfold speed width
+  rw [(f.differentiable t).hasDerivAt.exp.deriv,(clock_rate f t).deriv,h,
+    Real.exp_neg,two_mul,Real.exp_add]
+  have nz := (Real.exp_pos (f.1 t)).ne'
+  field_simp
+
+theorem endpoints (f : Profile) {k : Vec d} (hk : IsNull k) (unit : k 0 = 1) (m n : ℕ) :
+    areaIntegral f k m n = ((d : ℝ)-2) * (speed f (m + 1) - speed f (n + 1)) := by
+  have atRay (t : ℝ) : Real.exp (f.1 t) * (k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)) =
+      ((d : ℝ)-2) * (inverseScale f).d1.d1.1 t := by
+    rw [null_Rhat _ _ hk,ray_time unit,unit,inverse_acc]
+    have h : Real.exp (f.1 t) * Real.exp (-2 * f.1 t) = Real.exp (-f.1 t) := by
+      rw [← Real.exp_add,show f.1 t + -2 * f.1 t = -f.1 t by ring]
+    rw [← h]
+    ring
+  rw [affine_flux f hk,flux,speed_eq,speed_eq,neg_sub_neg]
+  simp_rw [atRay]
+  rw [intervalIntegral.integral_const_mul]
+  congr 1
+  exact intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ => ((inverseScale f).d1.differentiable t).hasDerivAt)
+    ((inverseScale f).d1.d1.2.continuous.intervalIntegrable _ _)
+
+#print axioms separation
+#print axioms speed_eq
+#print axioms endpoints
+
+
+theorem speed_heat (bath : ThermalBath) (i j : ι) (different : i ≠ j)
+    (distinct : Function.Injective (fun i => K i i)) (mix : K i j ≠ 0)
+    {a b : ℝ} (ab : a < b) (hd : 2 < d) {k : Vec d} (hk : IsNull k) (unit : k 0 = 1) :
+    ∃ t ∈ Set.Ioo a b, ∃ f : Profile,
+      (∀ n : ℕ, 0 < (discard hK bath j t).toHistory.heat n (n+1)) ∧
+      ∀ (B : ThermalBath) (m n : ℕ), m ≤ n →
+        speed f (m + 1) - speed f (n + 1) = (discard hK B j t).toHistory.heat m n / B.kT := by
+  obtain ⟨t,mem,f,heat,eq⟩ := area_heat hK bath i j different distinct mix ab
+  refine ⟨t,mem,f,heat,fun B m n mn => ?_⟩
+  have dim : (2 : ℝ) < d := by exact_mod_cast hd
+  exact mul_left_cancel₀ (sub_pos.mpr dim).ne'
+    ((endpoints f hk unit m n).symm.trans (eq B k hk unit m n mn))
+
+#print axioms speed_heat
+
 end Retarded
 
 end Focusing
