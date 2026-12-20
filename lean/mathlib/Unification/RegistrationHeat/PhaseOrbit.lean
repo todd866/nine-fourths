@@ -17485,6 +17485,231 @@ theorem realizes : Matches (run (logLaw times n p k)) times n p := by
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Prepared.Rotor
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter
+
+open Filter Topology
+
+/-- Two half lines with a single scattering site between them. The
+coordinates are amplitudes, with no summability needed for the inverse. -/
+structure Lines where
+  wait : ℂ
+  feed : ℕ → ℂ
+  sent : ℕ → ℂ
+
+def readyLines : Lines := ⟨1,0,0⟩
+
+def mix (r : ℝ) (x y : ℂ) : ℂ := Real.sqrt (1-r) * x + Real.sqrt r * y
+def emit (r : ℝ) (x y : ℂ) : ℂ := Real.sqrt r * x - Real.sqrt (1-r) * y
+
+theorem undo_pair {r : ℝ} (h : 0 ≤ r ∧ r ≤ 1) (x y : ℂ) :
+    mix r (mix r x y) (emit r x y) = x ∧ emit r (mix r x y) (emit r x y) = y := by
+  have a : (Real.sqrt (1-r) : ℂ)^2 = 1 - (r : ℂ) := by
+    rw [← Complex.ofReal_pow,Real.sq_sqrt (sub_nonneg.mpr h.2),Complex.ofReal_sub,
+      Complex.ofReal_one]
+  have b : (Real.sqrt r : ℂ)^2 = (r : ℂ) := by
+    rw [← Complex.ofReal_pow,Real.sq_sqrt h.1]
+  unfold mix emit
+  constructor
+  · linear_combination x * a + x * b
+  · linear_combination y * a + y * b
+
+def forward (r : ℝ) (z : Lines) : Lines :=
+  ⟨mix r z.wait (z.feed 0),fun i => z.feed (i+1),
+    fun i => Nat.casesOn i (emit r z.wait (z.feed 0)) z.sent⟩
+
+def backward (r : ℝ) (z : Lines) : Lines :=
+  ⟨mix r z.wait (z.sent 0),fun i => Nat.casesOn i (emit r z.wait (z.sent 0)) z.feed,
+    fun i => z.sent (i+1)⟩
+
+def scatter (r : ℝ) (h : 0 ≤ r ∧ r ≤ 1) : Equiv.Perm Lines where
+  toFun := forward r
+  invFun := backward r
+  left_inv := by
+    rintro ⟨x,f,g⟩
+    simp only [forward,backward]
+    congr 1
+    · exact (undo_pair h x (f 0)).1
+    · funext i
+      cases i with
+      | zero => exact (undo_pair h x (f 0)).2
+      | succ i => rfl
+  right_inv := by
+    rintro ⟨x,f,g⟩
+    simp only [forward,backward]
+    congr 1
+    · exact (undo_pair h x (g 0)).1
+    · funext i
+      cases i with
+      | zero => exact (undo_pair h x (g 0)).2
+      | succ i => rfl
+
+variable (n : ℕ)
+abbrev Control := Set.Ioi (0 : ℝ)
+
+def gate (u : Control) := scatter (hazard (fun _ => pulse u.val) n 0)
+  (limits (fun _ => pulse u.val) n 0)
+
+/-- A single autonomous permutation. The inverse first recovers the
+old controller and uses its scattering coefficients to undo the pulse. -/
+def system : Equiv.Perm (Control × Lines) where
+  toFun x := (reversible n x.1,gate n x.1 x.2)
+  invFun y := ((reversible n).symm y.1,(gate n ((reversible n).symm y.1)).symm y.2)
+  left_inv := by intro x; simp
+  right_inv := by intro y; simp
+
+def orbit (j : ℕ) := ((system n)^[j]) (⟨1,show (0:ℝ) < 1 from zero_lt_one⟩,readyLines)
+
+theorem controller (j : ℕ) : (orbit n j).1.val = (update n)^[j] 1 := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [orbit,Function.iterate_succ_apply',Function.iterate_succ_apply' (update n)]
+    exact congrArg (update n) ih
+
+theorem advance (j : ℕ) : (orbit n (j+1)).2 =
+    forward (hazard (Slow.times n) n j) (orbit n j).2 := by
+  rw [orbit,Function.iterate_succ_apply']
+  change forward (weight (pulse (orbit n j).1.val) * (1-(2/3:ℝ)^n)) (orbit n j).2 = _
+  rw [controller,← autonomous_pulse]
+  rfl
+
+theorem vacuum (j : ℕ) : (orbit n j).2.feed = 0 := by
+  induction j with
+  | zero => rfl
+  | succ j ih => rw [advance]; simp [forward,ih]; rfl
+
+theorem waiting (j : ℕ) :
+    (orbit n j).2.wait = (Real.sqrt (live (Slow.times n) n j) : ℂ) := by
+  induction j with
+  | zero => change (1:ℂ) = _; simp [live,remaining]
+  | succ j ih =>
+    rw [advance,advance_live,Real.sqrt_mul (alive _ _ _).1]
+    simp [forward,mix,vacuum,ih,mul_comm]
+
+/-- At every later age the emitted amplitude is still present. -/
+theorem carried (j age : ℕ) :
+    (orbit n (j+1+age)).2.sent age = (Real.sqrt (mass (Slow.times n) n j) : ℂ) := by
+  induction age with
+  | zero =>
+    rw [Nat.add_zero,advance,mass,Real.sqrt_mul (alive _ _ _).1]
+    simp [forward,emit,vacuum,waiting,mul_comm]
+  | succ age ih =>
+    rw [← Nat.add_assoc,advance]
+    exact ih
+
+theorem empty_tail (j age : ℕ) (h : j ≤ age) : (orbit n j).2.sent age = 0 := by
+  induction j generalizing age with
+  | zero => rfl
+  | succ j ih =>
+    cases age with
+    | zero => omega
+    | succ a => rw [advance]; exact ih a (by omega)
+
+def output (j : ℕ) (b : Bool) : Log j → ℂ
+  | none => (orbit n j).2.wait
+  | some (r,c) => if b = c then (orbit n j).2.sent (j-(r.val+1)) else 0
+
+theorem amplitudes (j : ℕ) (b : Bool) (x : Log j) :
+    output n j b x = (amplitude (Slow.times n) n j b x : ℂ) := by
+  rcases x with _|⟨r,c⟩
+  · exact waiting n j
+  · have e := carried n r.val (j-(r.val+1))
+    rw [Nat.add_sub_of_le r.isLt] at e
+    by_cases h : b = c <;> simp [output,amplitude,h,e]
+
+def channel (j : ℕ) : Matrix (Space j) Pair ℂ :=
+  Matrix.of fun x i => if x.1 = i then output n j i.1 x.2 else 0
+
+theorem agrees (j : ℕ) : channel n j = encode (Slow.times n) n j := by
+  ext x i
+  simp [channel,encode,amplitudes]
+
+theorem normalized (j : ℕ) : (channel n j)ᴴ * channel n j = 1 := by
+  rw [agrees,isometry]
+
+def block (j : ℕ) (M : Op Pair) (x : Log j) : Op Pair :=
+  Matrix.of fun a b => (channel n j * M * (channel n j)ᴴ) (a,x) (b,x)
+
+theorem blocks (j : ℕ) (M : Op Pair) (x : Log j) :
+    block n j M x = readBlock (Slow.times n) n j M x := by
+  rw [block,agrees]
+  rfl
+
+theorem distribution (j : ℕ) (ρ : DensityMatrix Pair) (x : Log j) :
+    (block n j ρ.mat x).trace.re = (logLaw (Slow.times n) n (blockDist Prod.fst ρ) j).prob x := by
+  rw [blocks,law]
+
+theorem dephasing (hn : 0 < n) (ρ : DensityMatrix Pair) (i j : Pair) :
+    Tendsto (fun m => (∑ b, ∑ r : Fin m,
+      block n m ρ.mat (some (r,b))) i j)
+      atTop (𝓝 (average phase 2 ρ.mat i j)) := by
+  simp only [blocks]
+  exact quantum_limit n hn ρ i j
+
+/-- Entropy of the measured outgoing positions and the waiting event.
+This counts a full timing record, even when only two sectors are present. -/
+def price (ρ : DensityMatrix Pair) (j : ℕ) :=
+  ∑ x : Log j, Real.negMulLog (block n j ρ.mat x).trace.re
+
+theorem cost (ρ : DensityMatrix Pair) :
+    price n ρ = budget (Slow.times n) n (blockDist Prod.fst ρ) := by
+  funext j
+  simp only [price,distribution,budget,shannonEntropy]
+
+theorem reset (ρ : DensityMatrix Pair) (B : ThermalBath) (j : ℕ) :
+    (resetLog (Slow.times n) n B (blockDist Prod.fst ρ) j).heat / B.kT = price n ρ j := by
+  rw [cost,reset_price]
+
+theorem unbounded (hn : 0 < n) (ρ : DensityMatrix Pair) :
+    Tendsto (price n ρ) atTop atTop := by
+  rw [cost]
+  have big := (not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (timing_nonneg (Slow.times n) n)).mp (Slow.infinite_timing n hn)
+  apply tendsto_atTop_mono _ big
+  intro j
+  rw [split_budget]
+  exact le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr (alive _ _ _).2)
+    (shannonEntropy_nonneg _))
+
+/-- The area matching condition remains an independent geometric hypothesis. -/
+theorem geometry (hn : 0 < n) (ρ : DensityMatrix Pair) {v : Vec 4}
+    (hv : IsNull v) (unit : v 0 = 1) :
+    (∃ f, FitsPrice f v (price n ρ)) ∧
+    ∀ f, FitsPrice f v (price n ρ) →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare f (ray v t)) atTop atTop := by
+  rw [cost]
+  exact Slow.divergence n hn _ hv unit
+
+#print axioms cost
+#print axioms reset
+#print axioms unbounded
+#print axioms geometry
+#print axioms undo_pair
+theorem rewind (j : ℕ) (x : Control × Lines) :
+    ((system n).symm^[j]) (((system n)^[j]) x) = x := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [Function.iterate_succ_apply,Function.iterate_succ_apply' (system n),
+      Equiv.symm_apply_apply,ih]
+
+#print axioms rewind
+#print axioms controller
+#print axioms advance
+#print axioms vacuum
+#print axioms waiting
+#print axioms carried
+#print axioms empty_tail
+#print axioms amplitudes
+#print axioms agrees
+#print axioms normalized
+#print axioms blocks
+#print axioms distribution
+#print axioms dephasing
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter
+
 end PhaseFlow
 
 end Exchange
