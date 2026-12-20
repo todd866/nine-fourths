@@ -1,4 +1,5 @@
 import Unification.RegistrationHeat.QuantumStretch
+import Unification.StationaryWholeClock
 
 /-!
 # A finite phase orbit behind a quantum cut
@@ -428,6 +429,184 @@ theorem witness [NeZero d] (W : WitnessData) {k : Fin d → ℝ} (hk : IsNull k)
   ring
 
 #print axioms witness
+
+section Generator
+
+open StationaryWholeClock Filter
+open scoped Topology
+
+variable {K : Matrix ι ι ℂ} (hK : K.IsHermitian)
+
+/-- In units with ħ = 1. The parameter is the shift of the reversible
+group, independent of how often the observer makes a record. -/
+def mode (t : ℝ) (i : ι) := Complex.exp (-Complex.I * (t : ℂ) * (hK.eigenvalues i : ℂ))
+
+theorem mode_unit (t : ℝ) (i : ι) : ‖mode hK t i‖ = 1 := by
+  simp [mode,Complex.norm_exp]
+
+/-- Every sufficiently short positive shift separates all distinct
+energies simultaneously. This uses finite dimension. -/
+theorem short_separates :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ i j, mode hK t i = mode hK t j ↔
+      hK.eigenvalues i = hK.eigenvalues j := by
+  let z := fun (t : ℝ) (i : ι) => -Complex.I * (t : ℂ) * (hK.eigenvalues i : ℂ)
+  have near : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ i, (z t i).im ∈ Set.Ioo (-Real.pi) Real.pi := by
+    rw [eventually_all]
+    intro i
+    have c : Continuous (fun t => (z t i).im) := by unfold z; fun_prop
+    exact (c.continuousWithinAt (s := Set.Ioi (0 : ℝ))).eventually
+      (isOpen_Ioo.eventually_mem (by simp [z,Real.pi_pos]))
+  filter_upwards [near,self_mem_nhdsWithin] with t small pos
+  intro i j
+  constructor
+  · intro eq
+    have e : z t i = z t j := Complex.exp_inj_of_neg_pi_lt_of_le_pi
+      (small i).1 (small i).2.le (small j).1 (small j).2.le eq
+    have ht : t ≠ 0 := (show 0 < t from pos).ne'
+    have nz : -Complex.I * (t : ℂ) ≠ 0 := by simp [ht]
+    exact Complex.ofReal_injective (mul_left_cancel₀ nz e)
+  · intro eq
+    simp [mode,eq]
+
+abbrev basisChange := Unitary.conjStarAlgAut ℂ (Matrix ι ι ℂ) hK.eigenvectorUnitary
+
+theorem basis_surj : Function.Surjective (fun B => basisChange hK B) :=
+  fun A => ⟨_,StarAlgEquiv.apply_symm_apply _ A⟩
+
+theorem basis_inj : Function.Injective (fun B => basisChange hK B) :=
+  fun _ _ h => (basisChange hK).injective h
+
+#print axioms basis_surj
+#print axioms basis_inj
+
+theorem spectral_tick (t : ℝ) (A : Matrix ι ι ℂ) :
+    unitaryConj (unitaryExp hK t) (basisChange hK A) =
+      basisChange hK (unitaryConj (turn (mode hK t) 1) A) := by
+  have E : unitaryExp hK t = basisChange hK (turn (mode hK t) 1) := by
+    simp only [turn,pow_one]
+    rfl
+  rw [E,unitaryConj,unitaryConj,← star_eq_conjTranspose,← star_eq_conjTranspose,
+    map_mul,map_mul,map_star]
+
+def energyBlock (i : ι) := sector (fun j => (hK.eigenvalues j : ℂ)) i
+
+theorem energyBlock_eq (i j : ι) :
+    hK.eigenvalues i = hK.eigenvalues j ↔ energyBlock hK i = energyBlock hK j := by
+  simp [energyBlock,← sector_eq]
+
+def energyCut (A : Matrix ι ι ℂ) :=
+  basisChange hK (pinch (energyBlock hK) ((basisChange hK).symm A))
+
+#print axioms mode_unit
+#print axioms short_separates
+#print axioms spectral_tick
+#print axioms energyBlock_eq
+
+theorem cut_stationary (t : ℝ) (A : Matrix ι ι ℂ) :
+    unitaryConj (unitaryExp hK t) (energyCut hK A) = energyCut hK A ∧
+    energyCut hK (unitaryConj (unitaryExp hK t) A) = energyCut hK A := by
+  obtain ⟨B,rfl⟩ := basis_surj hK A
+  simp only [energyCut,spectral_tick,StarAlgEquiv.symm_apply_apply]
+  have keep (i j) (e : energyBlock hK i = energyBlock hK j) :
+      mode hK t i * conj (mode hK t j) = 1 :=
+    (resonance _ (mode_unit hK t) i j).mpr (by simp [mode,(energyBlock_eq hK i j).mpr e])
+  constructor <;> apply congrArg (basisChange hK) <;> ext i j <;>
+    simp only [tick_entry,pinch_apply]
+  all_goals
+    split
+    · next eq => rw [keep _ _ eq,one_mul]
+    · simp
+
+theorem cut_commutes (A : Matrix ι ι ℂ) :
+    energyCut hK A = A ↔ K * A = A * K := by
+  obtain ⟨B,rfl⟩ := basis_surj hK A
+  have spec : K = basisChange hK (diagonal fun i => (hK.eigenvalues i : ℂ)) :=
+    hK.spectral_theorem
+  have comm : K * basisChange hK B = basisChange hK B * K ↔
+      (diagonal fun i => (hK.eigenvalues i : ℂ)) * B =
+        B * (diagonal fun i => (hK.eigenvalues i : ℂ)) := by
+    conv_lhs =>
+      lhs; lhs; rw [spec]
+    conv_lhs =>
+      rhs; rhs; rw [spec]
+    rw [← map_mul,← map_mul,(basis_inj hK).eq_iff]
+  rw [comm,energyCut,StarAlgEquiv.symm_apply_apply,(basis_inj hK).eq_iff]
+  constructor
+  · intro h
+    ext i j
+    rw [diagonal_mul,mul_diagonal]
+    by_cases e : hK.eigenvalues i = hK.eigenvalues j
+    · rw [e,mul_comm]
+    · have eq := congrArg (fun M : Matrix ι ι ℂ => M i j) h
+      simp only [pinch_apply,← energyBlock_eq,e,ite_false] at eq
+      rw [← eq,zero_mul,mul_zero]
+  · intro h
+    ext i j
+    rw [pinch_apply]
+    split
+    · rfl
+    · next e =>
+        have nz : (hK.eigenvalues i : ℂ) - hK.eigenvalues j ≠ 0 := by
+          exact sub_ne_zero.mpr (fun z => e ((energyBlock_eq hK i j).mp (Complex.ofReal_injective z)))
+        have eq := congrArg (fun M : Matrix ι ι ℂ => M i j) h
+        simp only [diagonal_mul,mul_diagonal] at eq
+        exact ((mul_eq_zero.mp (show ((hK.eigenvalues i : ℂ) - hK.eigenvalues j) * B i j = 0 by
+          rw [sub_mul,eq,mul_comm,sub_self])).resolve_left nz).symm
+
+theorem generator_difference :
+    ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ A, ∃ B, A - energyCut hK A =
+      unitaryConj (unitaryExp hK t) B - B := by
+  filter_upwards [short_separates hK] with t ht
+  intro A
+  obtain ⟨X,rfl⟩ := basis_surj hK A
+  obtain ⟨B,eq⟩ := tick_difference _ (mode_unit hK t) (energyBlock hK)
+    (fun i j => (ht i j).trans (energyBlock_eq hK i j)) X
+  refine ⟨basisChange hK B,?_⟩
+  rw [energyCut,StarAlgEquiv.symm_apply_apply,spectral_tick,← map_sub,← map_sub,eq]
+
+theorem cut_twice (A : Matrix ι ι ℂ) :
+    energyCut hK (energyCut hK A) = energyCut hK A := by
+  simp only [energyCut,StarAlgEquiv.symm_apply_apply]
+  apply congrArg (basisChange hK)
+  ext i j
+  simp only [pinch_apply]
+  split <;> rfl
+
+theorem generator_readout (read : Matrix ι ι ℂ →+ Matrix ι ι ℂ) :
+    ((∀ t A, read (unitaryConj (unitaryExp hK t) A) = read A) ∧
+      (∀ A, K * A = A * K → read A = A)) ↔ ∀ A, read A = energyCut hK A := by
+  constructor
+  · rintro ⟨blind,fixed⟩ A
+    obtain ⟨t,ht⟩ := (generator_difference hK).exists
+    obtain ⟨B,h⟩ := ht A
+    have eq := congrArg read h
+    rw [map_sub,map_sub,blind,sub_self] at eq
+    have comm := (cut_commutes hK (energyCut hK A)).mp (cut_twice hK A)
+    exact (sub_eq_zero.mp eq).trans (fixed _ comm)
+  · intro eq
+    exact ⟨fun t A => by rw [eq,eq,(cut_stationary hK t A).2],
+      fun A comm => (eq A).trans ((cut_commutes hK A).mpr comm)⟩
+
+#print axioms cut_stationary
+#print axioms cut_commutes
+#print axioms generator_difference
+#print axioms generator_readout
+
+/-- Reusing the same generator for both mixing and observation gives
+no further state change after the first cut, for arbitrary intervals. -/
+theorem repeated_cut (A : Matrix ι ι ℂ) (t : ℕ → ℝ)
+    (state : ℕ → Matrix ι ι ℂ) (start : state 0 = A)
+    (step : ∀ n, state (n+1) =
+      energyCut hK (unitaryConj (unitaryExp hK (t n)) (state n))) (n : ℕ) :
+    state (n+1) = energyCut hK A := by
+  induction n with
+  | zero => rw [step,start,(cut_stationary hK _ _).2]
+  | succ n ih => rw [step,ih,(cut_stationary hK _ _).1,cut_twice]
+
+#print axioms cut_twice
+#print axioms repeated_cut
+
+end Generator
 
 end
 end Unification.RegistrationCore.PhaseOrbit
