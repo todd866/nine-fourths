@@ -1,6 +1,7 @@
 import Mathlib.Dynamics.Ergodic.Conservative
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import SpineFlowSignal
+import Unification.SpineWitnessCurved
 import Unification.LedgerFromRecords
 import Unification.NearThreshold
 import Unification.RegistrationHeat.MergingHorizon
@@ -7628,6 +7629,82 @@ end Reuse
 #print axioms trigger_table
 #print axioms trigger_joint
 #print axioms trigger_prices
+
+namespace SharedHorizon
+
+open SpineWitnessCurved SpineWitnessMatter Matrix
+
+/-- The null generator in SpinePremises has no prescribed normalization. -/
+theorem rescale (hk : IsNull k) {a : ℝ} (ha : 0 < a) :
+    IsNull (a • k) ∧ H.deltaQ (a • k) = a ^ 2 * H.deltaQ k := by
+  have quad (A : Matrix (Fin d) (Fin d) ℝ) :
+      (a • k) ⬝ᵥ (A *ᵥ (a • k)) = a ^ 2 * (k ⬝ᵥ (A *ᵥ k)) := by
+    rw [Matrix.mulVec_smul,smul_dotProduct,dotProduct_smul,smul_eq_mul,smul_eq_mul]
+    ring
+  have hn : IsNull (a • k) := by
+    refine ⟨?_,smul_ne_zero ha.ne' hk.2⟩
+    unfold minkowskiForm
+    rw [quad,show k ⬝ᵥ (minkowskiMatrix d *ᵥ k) = 0 from hk.1,mul_zero]
+  refine ⟨hn,?_⟩
+  rw [H.heat_flux _ hn,H.heat_flux _ hk,quad]
+  ring
+
+abbrev center := field.measurer 0
+
+def factor := Real.sqrt (price center * mM / center.deltaQ nullVec4)
+
+theorem exact_export :
+    IsNull (factor • nullVec4) ∧
+    (cycleRun center.bath mM).totalHeat = center.deltaQ (factor • nullVec4) := by
+  have pos : 0 < center.deltaQ nullVec4 := (interior_positive 0 (by norm_num)).2.1
+  have count : 0 < mM := by unfold mM; positivity
+  have ratio := div_pos (mul_pos (price_pos center) (Nat.cast_pos.mpr count)) pos
+  obtain ⟨hn,eq⟩ := rescale center nullVec4_isNull (Real.sqrt_pos.mpr ratio)
+  refine ⟨hn,?_⟩
+  rw [cycle_price center, factor, eq, Real.sq_sqrt ratio.le, div_mul_cancel₀ _ pos.ne']
+
+/-- On this ray any smaller positive scale fails even if the microscopic
+implementation of the registrar and the reversible interaction can vary. -/
+theorem threshold {a : ℝ} (ha : 0 < a) :
+    Fits center (a • nullVec4) mM ↔ factor ≤ a := by
+  have pos : 0 < center.deltaQ nullVec4 := (interior_positive 0 (by norm_num)).2.1
+  rw [fixed, (rescale center nullVec4_isNull ha).2, ← div_le_iff₀ pos, factor,
+    Real.sqrt_le_iff]
+  exact ⟨fun h => ⟨ha.le,h⟩,fun h => h.2⟩
+
+#print axioms threshold
+
+theorem tests : FieldTest field (by decide) :=
+  (field_registration field _).mpr SpineWitnessCurved.balance
+
+set_option maxHeartbeats 1600000 in
+/-- Use the same curved field for the exterior orbit and the central
+horizon. The scale is selected to fit the original registrar. -/
+def shared (ω : RootNineFourths.ExternalOmegaNineFourths) : SpinePremises :=
+  { curvedWitness ω with
+    horMeasurer := center
+    horBalanced := (finite_balance center (by decide)).mpr (tests 0)
+    horNull := factor • nullVec4
+    hHorNull := exact_export.1
+    hHorEta := rfl
+    stepRun := cycleRun center.bath mM
+    hErase := (copy_mutualInfoBits mM).le.trans (cycleRun_erasedBits center.bath mM).ge
+    hExport := exact_export.2.le }
+
+set_option maxHeartbeats 1600000 in
+theorem shared_spec (ω : RootNineFourths.ExternalOmegaNineFourths) :
+    (shared ω).horMeasurer = (shared ω).measurerField.measurer (0 : Geometry.Vec 2) ∧
+    (shared ω).flowChannels = (curvedWitness ω).flowChannels ∧
+    (shared ω).stepRun.totalHeat = (shared ω).horMeasurer.deltaQ (shared ω).horNull :=
+  ⟨rfl,rfl,exact_export.2⟩
+
+#print axioms rescale
+#print axioms exact_export
+#print axioms tests
+#print axioms shared
+#print axioms shared_spec
+
+end SharedHorizon
 
 end
 end SpineCutBudget
