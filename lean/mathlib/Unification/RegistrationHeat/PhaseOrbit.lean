@@ -3608,6 +3608,262 @@ theorem earliest {a b : β} (ne : a ≠ b) {t : ℝ} (posT : 0 < t)
 #print axioms swap_iff
 #print axioms earliest
 
+
+open scoped Kronecker
+
+def collective (A : Matrix β β ℂ) :=
+  A ⊗ₖ (1 : Matrix β β ℂ) + (1 : Matrix β β ℂ) ⊗ₖ A
+
+/-- Invariance under the same infinitesimal unitary change on both factors. -/
+def Isotropic (H : Matrix (β × β) (β × β) ℂ) :=
+  ∀ A : Matrix β β ℂ, A.IsHermitian → Commute H (collective A)
+
+variable {H : Matrix (β × β) (β × β) ℂ}
+
+omit [Fintype β] in
+theorem collective_add (A D : Matrix β β ℂ) :
+    collective (A+D) = collective A + collective D := by
+  rw [collective,add_kronecker,kronecker_add,collective,collective]
+  abel
+
+omit [Fintype β] in
+theorem collective_smul (c : ℂ) (A : Matrix β β ℂ) :
+    collective (c • A) = c • collective A := by
+  rw [collective,smul_kronecker,kronecker_smul,collective,smul_add]
+
+theorem extend_symmetry (symm : Isotropic H) (A : Matrix β β ℂ) :
+    Commute H (collective A) := by
+  have realPart (X : Matrix β β ℂ) : Commute H (collective (X + Xᴴ)) :=
+    symm _ (by rw [Matrix.IsHermitian,conjTranspose_add,conjTranspose_conjTranspose,add_comm])
+  have re := (realPart A).eq
+  have im := (realPart (Complex.I • A)).eq
+  rw [collective_add,Matrix.mul_add,Matrix.add_mul] at re
+  rw [collective_add,conjTranspose_smul,Complex.star_def,Complex.conj_I,
+    collective_smul,collective_smul,Matrix.mul_add,Matrix.add_mul,
+    Matrix.mul_smul,Matrix.mul_smul,Matrix.smul_mul,Matrix.smul_mul] at im
+  show H * collective A = collective A * H
+  ext i j
+  have r := congrArg (fun M : Matrix (β × β) (β × β) ℂ => M i j) re
+  have s := congrArg (fun M : Matrix (β × β) (β × β) ℂ => M i j) im
+  simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul] at r s
+  apply mul_left_cancel₀ Complex.I_ne_zero
+  linear_combination (Complex.I * r + s) / 2
+
+#print axioms collective_add
+#print axioms collective_smul
+#print axioms extend_symmetry
+
+theorem mixed_commute (symm : Isotropic H) (A D : Matrix β β ℂ) :
+    Commute H (A ⊗ₖ D + D ⊗ₖ A) := by
+  have eq : collective A * collective D - collective (A * D) = A ⊗ₖ D + D ⊗ₖ A := by
+    simp only [collective,Matrix.add_mul,Matrix.mul_add,← Matrix.mul_kronecker_mul,
+      Matrix.mul_one,Matrix.one_mul]
+    abel
+  rw [← eq]
+  exact ((extend_symmetry symm A).mul_right (extend_symmetry symm D)).sub_right
+    (extend_symmetry symm (A*D))
+
+theorem classify (symm : Isotropic H) {a b : β} (ne : a ≠ b) :
+    H = H (a,b) (a,b) • (1 : Matrix (β × β) (β × β) ℂ) +
+      H (b,a) (a,b) • flipOp β := by
+  ext x y
+  obtain ⟨i,j⟩ := y
+  have eq := (mixed_commute symm (Matrix.single i a 1) (Matrix.single j b 1)).eq
+  simp only [Matrix.single_kronecker_single,one_mul,
+    Matrix.mul_add,Matrix.add_mul] at eq
+  have e := congrArg (fun M : Matrix (β × β) (β × β) ℂ => M x (a,b)) eq
+  have pair : (a,b) ≠ (b,a) := fun h => ne (congrArg Prod.fst h)
+  simp only [Matrix.add_apply,Matrix.mul_single_apply_same,
+    Matrix.mul_single_apply_of_ne _ _ _ _ _ pair,mul_one,add_zero] at e
+  rw [e]
+  have swap : x.swap = (i,j) ↔ x = (j,i) := by
+    obtain ⟨l,r⟩ := x
+    simp [and_comm]
+  simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,Matrix.one_apply,
+    flipOp,Matrix.of_apply,swap]
+  by_cases h : x = (i,j)
+  · rw [ite_eq_left h,h,Matrix.single_mul_apply_same,one_mul,mul_one]
+    by_cases h' : (i,j) = (j,i)
+    · rw [ite_eq_left h',h',Matrix.single_mul_apply_same,one_mul,mul_one]
+    · rw [ite_eq_right h',Matrix.single_mul_apply_of_ne _ _ _ _ _ h',mul_zero]
+  · rw [ite_eq_right h,Matrix.single_mul_apply_of_ne _ _ _ _ _ h,mul_zero]
+    by_cases h' : x = (j,i)
+    · rw [ite_eq_left h',h',Matrix.single_mul_apply_same,one_mul,mul_one]
+    · rw [ite_eq_right h',Matrix.single_mul_apply_of_ne _ _ _ _ _ h',mul_zero]
+
+#print axioms mixed_commute
+#print axioms classify
+
+
+theorem flip_commute (A : Matrix β β ℂ) : Commute (flipOp β) (collective A) := by
+  show flipOp β * collective A = collective A * flipOp β
+  ext i j
+  have swap (x : β × β) : x.swap = j ↔ x = j.swap :=
+    ⟨fun h => by rw [← h,Prod.swap_swap],fun h => by rw [h,Prod.swap_swap]⟩
+  simp [Matrix.mul_apply,flipOp,mul_ite,swap,collective,Matrix.kroneckerMap_apply,
+    mul_comm,add_comm]
+  exact add_comm _ _
+
+theorem isotropic_iff (herm : H.IsHermitian) {a b : β} (ne : a ≠ b) :
+    Isotropic H ↔ ∃ α g : ℝ,
+      H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β := by
+  constructor
+  · intro symm
+    have eq := classify symm ne
+    have diag : star (H (a,b) (a,b)) = H (a,b) (a,b) := herm.apply _ _
+    have off : star (H (b,a) (a,b)) = H (b,a) (a,b) := by
+      rw [herm.apply]
+      conv_lhs => rw [eq]
+      simp [flipOp,ne]
+    have real (z : ℂ) (h : star z = z) : (z.re : ℂ) = z := by
+      apply Complex.ext
+      · rfl
+      · have hi := congrArg Complex.im h
+        simp at hi
+        rw [Complex.ofReal_im]
+        linarith
+    exact ⟨(H (a,b) (a,b)).re,(H (b,a) (a,b)).re,by rw [real _ diag,real _ off]; exact eq⟩
+  · rintro ⟨α,g,rfl⟩ A _
+    show _ * collective A = collective A * _
+    rw [Matrix.add_mul,Matrix.mul_add,Matrix.smul_mul,Matrix.smul_mul,
+      Matrix.mul_smul,Matrix.mul_smul,Matrix.one_mul,Matrix.mul_one,(flip_commute A).eq]
+
+#print axioms flip_commute
+#print axioms isotropic_iff
+
+
+/-- The two independent phases are determined by the symmetric and
+antisymmetric energies. -/
+def phaseAt (E t : ℝ) := Complex.exp (-Complex.I * (t : ℂ) * (E : ℂ))
+
+theorem split_flow (herm : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    (t : ℝ) :
+    unitaryExp herm t =
+      ((phaseAt (α+g) t + phaseAt (α-g) t)/2) • (1 : Matrix (β × β) (β × β) ℂ) +
+      ((phaseAt (α+g) t - phaseAt (α-g) t)/2) • flipOp β := by
+  apply Matrix.ext_of_mulVec_single
+  intro j
+  let v : β × β → ℂ := Pi.single j 1
+  let u := flipOp β *ᵥ v
+  have plus : H *ᵥ (v+u) = ((α+g : ℝ) : ℂ) • (v+u) := by
+    rw [form,Matrix.add_mulVec,Matrix.smul_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec]
+    ext i
+    simp [u,flip_vec]
+    ring
+  have minus : H *ᵥ (v-u) = ((α-g : ℝ) : ℂ) • (v-u) := by
+    rw [form,Matrix.add_mulVec,Matrix.smul_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec]
+    ext i
+    simp [u,flip_vec]
+    ring
+  have hp := unitaryExp_mulVec_of_eigen herm plus t
+  have hm := unitaryExp_mulVec_of_eigen herm minus t
+  rw [Matrix.mulVec_add] at hp
+  rw [Matrix.mulVec_sub] at hm
+  rw [Matrix.add_mulVec,Matrix.smul_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec]
+  ext i
+  have p := congrFun hp i
+  have m := congrFun hm i
+  simp only [Pi.add_apply,Pi.sub_apply,Pi.smul_apply,smul_eq_mul,phaseAt,u,v] at p m ⊢
+  linear_combination (p + m) / 2
+
+#print axioms split_flow
+
+
+theorem opposite (α g t : ℝ) :
+    phaseAt (α-g) t = -phaseAt (α+g) t ↔
+      ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi := by
+  unfold phaseAt
+  rw [← neg_one_mul (Complex.exp _),← Complex.exp_pi_mul_I,← Complex.exp_add,
+    Complex.exp_eq_exp_iff_exists_int]
+  constructor
+  · rintro ⟨n,h⟩
+    refine ⟨n,?_⟩
+    have im := congrArg Complex.im h
+    simp [Complex.mul_im,Complex.mul_re] at im
+    linarith
+  · rintro ⟨n,h⟩
+    refine ⟨n,?_⟩
+    have c := congrArg Complex.ofReal h
+    push_cast at c ⊢
+    linear_combination 2 * Complex.I * c
+
+theorem transfer_iff (herm : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    {a b : β} (ne : a ≠ b) (t : ℝ) :
+    unitaryExp herm t (a,b) (a,b) = 0 ↔
+      ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi := by
+  rw [split_flow herm form,← opposite α]
+  simp [flipOp,Ne.symm ne,div_eq_zero_iff]
+  constructor <;> intro h <;> linear_combination h
+
+theorem exchange_flow (herm : H.IsHermitian) {α g : ℝ}
+    (form : H = (α : ℂ) • (1 : Matrix (β × β) (β × β) ℂ) + (g : ℂ) • flipOp β)
+    {t : ℝ} (res : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi) :
+    unitaryExp herm t = phaseAt (α+g) t • flipOp β := by
+  rw [split_flow herm form,(opposite α g t).mpr res,add_neg_cancel,zero_div,zero_smul,zero_add]
+  congr 1
+  ring
+
+theorem phase_unit (E t : ℝ) : ‖phaseAt E t‖ = 1 := by
+  rw [phaseAt,Complex.norm_exp]
+  simp [Complex.mul_re]
+
+#print axioms opposite
+#print axioms transfer_iff
+#print axioms exchange_flow
+#print axioms phase_unit
+
+
+def experiment (herm : H.IsHermitian) (t : ℝ) : QuantumHistory (β × β) β where
+  ρ₀ := sqrtState (ν.prod ν)
+  U _ := unitaryExp herm t
+  unitary _ := (unitaryExp_isUnitary herm _).2
+  blk _ := Prod.snd
+
+theorem phase_blind (herm : H.IsHermitian) {t : ℝ} {c : ℂ} (unit : ‖c‖ = 1)
+    (step : unitaryExp herm t = c • flipOp β) (n : ℕ) :
+    (experiment ν herm t).seqDist n = (run ν).seqDist n := by
+  have ops (l : ℕ) (b : Fin l → β) :
+      (experiment ν herm t).seqOp l b = c^l • (run ν).seqOp l b := by
+    induction l with
+    | zero => simp [QuantumHistory.seqOp]
+    | succ l ih =>
+      rw [QuantumHistory.seqOp,QuantumHistory.seqOp,ih]
+      simp only [experiment,run,step,half_period,Matrix.mul_smul,Matrix.smul_mul,
+        smul_smul,pow_succ]
+  ext b
+  rw [seqDist_prob,seqDist_prob,ops,Matrix.conjTranspose_smul,Matrix.smul_mul,
+    Matrix.smul_mul,Matrix.mul_smul,smul_smul,Complex.star_def,Complex.mul_conj,
+    Complex.normSq_eq_norm_sq,norm_pow,unit,one_pow,one_pow,Complex.ofReal_one,one_smul]
+  rfl
+
+theorem selected_law (herm : H.IsHermitian) (symm : Isotropic H)
+    {a b : β} (ne : a ≠ b) {t : ℝ} (zero : unitaryExp herm t (a,b) (a,b) = 0)
+    (n : ℕ) : (experiment ν herm t).seqDist n = pushDist (word alternate n) (ν.prod ν) := by
+  obtain ⟨α,g,form⟩ := (isotropic_iff herm ne).mp symm
+  have res := (transfer_iff herm form ne t).mp zero
+  rw [phase_blind ν herm (phase_unit (α+g) t) (exchange_flow herm form res),law]
+
+#print axioms phase_blind
+#print axioms selected_law
+
+
+theorem selected_geometry (herm : H.IsHermitian) (symm : Isotropic H)
+    {a b : β} (ne : a ≠ b) {t : ℝ} (zero : unitaryExp herm t (a,b) (a,b) = 0) :
+    outcomeProfile (experiment ν herm t) = outcomeProfile (run ν) := by
+  have eq : (fun i => condEntropy ((experiment ν herm t).seqJoint i)) =
+      (fun i => condEntropy ((run ν).seqJoint i)) := by
+    funext i
+    unfold QuantumHistory.seqJoint
+    rw [selected_law ν herm symm ne zero,law]
+  apply Subtype.ext
+  change (fun s => -Real.log (scale (fun i => condEntropy ((experiment ν herm t).seqJoint i)) s)) = _
+  rw [eq]
+  rfl
+
+#print axioms selected_geometry
+
 end Exchange
 
 end Hidden
