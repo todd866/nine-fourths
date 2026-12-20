@@ -3331,6 +3331,9 @@ theorem adaptive_display (hm : m ≤ n)
       (readout : ℝ → Word P),
       display seed = none ∧ (∀ x, (G x).1.1 = x.1.1) ∧
       MeasurePreserving G (Measure.count.prod ν) (Measure.count.prod ν) ∧
+      (∀ [Nonempty Y] (internal : Y → ℝ),
+        (∀ y, ν.real {y} = (gibbs P.horMeasurer.bath internal).prob y) →
+        ∀ x, internal (G x).2 = internal x.2) ∧
       0 < ε ∧ Continuous v ∧
       ∀ y : Word P × ℝ → ℕ → resolvedVelocities (cutoff P),
         (∀ t, Measurable fun i => ‖y i t‖) →
@@ -3349,7 +3352,16 @@ theorem adaptive_display (hm : m ≤ n)
               display (G^[t] (((write i).2,seed),z)).1.2 = some i.1} := by
   obtain ⟨seed,display,G,start,fix,inv,good⟩ := (retained_iff ν P hm).mpr div
   obtain ⟨a,ε,b,v,readout,he,cv,works⟩ := adaptive_mean P
-  refine ⟨seed,display,G,a,ε,b,v,readout,start,fix,inv,he,cv,?_⟩
+  refine ⟨seed,display,G,a,ε,b,v,readout,start,fix,inv,?_,he,cv,?_⟩
+  · intro nonempty internal law x
+    have eq := atom_preserved ν G inv x
+    rw [law,law] at eq
+    let bath := P.horMeasurer.bath
+    change Real.exp (-internal (G x).2 / bath.kT) / partition bath internal =
+      Real.exp (-internal x.2 / bath.kT) / partition bath internal at eq
+    rw [div_left_inj₀ (partition_pos _ _).ne',Real.exp_eq_exp,
+      div_left_inj₀ bath.kT_pos.ne',neg_inj] at eq
+    exact eq
   intro y meas noise
   obtain ⟨T,mt,ok,mean⟩ := works y meas noise
   refine ⟨T,mt,mean,?_⟩
@@ -3612,6 +3624,144 @@ theorem reservoir_success_bound [DecidableEq K]
   linarith [le x hx]
 
 #print axioms reservoir_success_bound
+
+private theorem extend_energy {I X : Type} [Finite I]
+    (H : X → ℝ) (src dst : I → X) (hi : Function.Injective src)
+    (ho : Function.Injective dst) (same : ∀ i, H (dst i) = H (src i)) :
+    ∃ U : Equiv.Perm X, (∀ x, H (U x) = H x) ∧ ∀ i, U (src i) = dst i := by
+  classical
+  have build (a : ℝ) : ∃ U : Equiv.Perm {x // H x = a},
+      ∀ i (h : H (src i) = a), U ⟨src i,h⟩ = ⟨dst i,(same i).trans h⟩ := by
+    let s : {i // H (src i) = a} → {x // H x = a} := fun i => ⟨src i.val,i.property⟩
+    let d : {i // H (src i) = a} → {x // H x = a} :=
+      fun i => ⟨dst i.val,(same i.val).trans i.property⟩
+    obtain ⟨U,h⟩ := Equiv.Perm.exists_extending_pair s d
+      (fun _ _ eq => Subtype.ext (hi (congrArg Subtype.val eq)))
+      (fun _ _ eq => Subtype.ext (ho (congrArg Subtype.val eq)))
+    exact ⟨U,fun i hi' => h ⟨i,hi'⟩⟩
+  choose U ok using build
+  let e := Equiv.sigmaFiberEquiv H
+  exact ⟨e.symm.trans ((Equiv.sigmaCongrRight U).trans e),
+    fun x => (U (H x) ⟨x,rfl⟩).property,fun i => congrArg Subtype.val (ok _ i rfl)⟩
+
+private theorem level_embedding {I J : Type} [Finite I] [Finite J]
+    (f : I → ℝ) (g : J → ℝ)
+    (room : ∀ a, Nat.card {i // f i = a} ≤ Nat.card {j // g j = a}) :
+    ∃ h : I → J, Function.Injective h ∧ ∀ i, g (h i) = f i := by
+  classical
+  let := Fintype.ofFinite I
+  let := Fintype.ofFinite J
+  let enc (a : ℝ) : {i // f i = a} ↪ {j // g j = a} :=
+    Classical.choice (Function.Embedding.nonempty_of_card_le
+      (by simpa only [Nat.card_eq_fintype_card] using room a))
+  let h := fun i => (enc (f i) ⟨i,rfl⟩).val
+  have law (i) : g (h i) = f i := (enc _ _).property
+  refine ⟨h,?_,law⟩
+  intro i j eq
+  have same := (law i).symm.trans ((congrArg g eq).trans (law j))
+  have changeLevel (a : ℝ) (ha : f i = a) : h i = (enc a ⟨i,ha⟩).val := by
+    subst a
+    rfl
+  rw [changeLevel _ same] at eq
+  exact congrArg Subtype.val ((enc (f j)).injective
+    (show enc (f j) ⟨i,same⟩ = enc (f j) ⟨j,rfl⟩ from Subtype.ext eq))
+
+
+variable {M : Type}
+
+omit [Nonempty Z] in
+/-- The store starts ready and must finish in A on successful inputs.
+Both the display and recovery conserve energy. The control and visible
+states have equal energy, while the original hidden seed can carry energy.
+Counting outputs at each total energy includes distinct store states
+even if their charges coincide. A singleton A enforces exact return
+when its only member is ready. -/
+theorem stored_recovery_iff (seed : D) (G : Equiv.Perm ((Word P × D) × L))
+    (internal : L → ℝ) (keep : ∀ x, internal (G x).2 = internal x.2)
+    (t : ℕ) (read : Word P → K) (S : K → Finset (Word P × Z))
+    (valid : ∀ c, ∀ x ∈ S c, read x.1 = c)
+    (level : Z → ℝ) (charge : M → ℝ) (ready : M) (A : Finset M) :
+    let H := fun x : ((Word P × D) × L) × Z × M =>
+      internal x.1.2 + (level x.2.1 + charge x.2.2)
+    (∃ R : K → Equiv.Perm (((Word P × D) × L) × Z × M),
+      (∀ c x, H (R c x) = H x) ∧
+      ∀ c, ∀ x ∈ S c, ∀ y : L,
+        let out := R (read x.1) (G^[t] ((x.1,seed),y),x.2,ready)
+        out.1 = (((0 : Word P),seed),y) ∧ out.2.2 ∈ A) ↔
+      ∀ c, ∀ a : ℝ,
+        Nat.card {x : ↥(S c) // level x.val.2 + charge ready = a} ≤
+        Nat.card {z : Z × ↥A // level z.1 + charge z.2.val = a} := by
+  classical
+  intro H
+  let src := fun (x : Word P × Z) (y : L) => (G^[t] ((x.1,seed),y),x.2,ready)
+  have unique {x x' : Word P × Z} {y y' : L} (h : src x y = src x' y') :
+      x = x' ∧ y = y' := by
+    have eq := (G.injective.iterate t) (congrArg Prod.fst h)
+    exact ⟨Prod.ext (congrArg (fun z : (Word P × D) × L => z.1.1) eq)
+      (congrArg (fun z : ((Word P × D) × L) × Z × M => z.2.1) h),congrArg Prod.snd eq⟩
+  have stable (x) : internal (G^[t] x).2 = internal x.2 := by
+    clear unique src
+    induction t with
+    | zero => rfl
+    | succ n ih => rw [Function.iterate_succ_apply',keep,ih]
+  have cost (x y) : H (src x y) = internal y + (level x.2 + charge ready) := by
+    simp only [H,src,stable]
+  constructor
+  · rintro ⟨R,law,ok⟩ c a
+    let y := Classical.arbitrary L
+    let out := fun x : ↥(S c) => R c (src x.val y)
+    have hit (x : ↥(S c)) : (out x).1 = (((0 : Word P),seed),y) ∧ (out x).2.2 ∈ A := by
+      have h := ok c x.val x.property y
+      rw [valid c x.val x.property] at h
+      exact h
+    have eq (x : ↥(S c)) :
+        level (out x).2.1 + charge (out x).2.2 = level x.val.2 + charge ready := by
+      have h : H (out x) = internal y + (level x.val.2 + charge ready) :=
+        (law c _).trans (cost x.val y)
+      unfold H at h
+      rw [(hit x).1] at h
+      exact add_left_cancel h
+    let send : {x : ↥(S c) // level x.val.2 + charge ready = a} →
+        {z : Z × ↥A // level z.1 + charge z.2.val = a} :=
+      fun x => ⟨((out x.val).2.1,⟨(out x.val).2.2,(hit x.val).2⟩),
+        (eq x.val).trans x.property⟩
+    apply Nat.card_le_card_of_injective send
+    intro x w h
+    have same : out x.val = out w.val :=
+      Prod.ext ((hit x.val).1.trans (hit w.val).1.symm)
+        (congrArg (fun z => (z.val.1,z.val.2.val)) h)
+    exact Subtype.ext (Subtype.ext (unique ((R c).injective same)).1)
+  · intro room
+    have build (c : K) : ∃ U : Equiv.Perm (((Word P × D) × L) × Z × M),
+        (∀ x, H (U x) = H x) ∧ ∀ x ∈ S c, ∀ y,
+          (U (src x y)).1 = (((0 : Word P),seed),y) ∧ (U (src x y)).2.2 ∈ A := by
+      obtain ⟨g,inj,le⟩ := level_embedding (fun x : ↥(S c) => level x.val.2 + charge ready)
+        (fun z : Z × ↥A => level z.1 + charge z.2.val) (room c)
+      let input := fun p : ↥(S c) × L => src p.1.val p.2
+      let target := fun p : ↥(S c) × L =>
+        ((((0 : Word P),seed),p.2),(g p.1).1,(g p.1).2.val)
+      have hi : Function.Injective input := fun _ _ h =>
+        Prod.ext (Subtype.ext (unique h).1) (unique h).2
+      have ht : Function.Injective target := by
+        intro p q h
+        have pair := congrArg Prod.snd h
+        exact Prod.ext (inj (Prod.ext (congrArg (@Prod.fst Z M) pair)
+          (Subtype.ext (congrArg (@Prod.snd Z M) pair))))
+          (congrArg (fun z : ((Word P × D) × L) × Z × M => z.1.2) h)
+      have same (p) : H (target p) = H (input p) := by
+        unfold input
+        rw [cost]
+        exact congrArg (internal p.2 + ·) (le p.1)
+      obtain ⟨U,law,hu⟩ := extend_energy H input target hi ht same
+      refine ⟨U,law,fun x hx y => ?_⟩
+      rw [show U (src x y) = target (⟨x,hx⟩,y) from hu (⟨x,hx⟩,y)]
+      exact ⟨rfl,(g _).2.property⟩
+    choose R law ok using build
+    refine ⟨R,law,fun c x hx y => ?_⟩
+    rw [valid c x hx]
+    exact ok c x hx y
+
+#print axioms stored_recovery_iff
 end FiniteReservoir
 end WeightedBath
 
