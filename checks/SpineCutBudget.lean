@@ -8709,6 +8709,119 @@ theorem persistent_cost {a b : Fin (N+1)} (ha : 0 < law.prob a) (hb : 0 < law.pr
 
 #print axioms heat_monotone
 #print axioms persistent_cost
+
+open WriteFluctuation GibbsClausius
+
+/-- Average unused energy assuming distinct clearing and registration
+costs and pooling across trials. Only the mean is kept, with no access
+to the individual output histories during clearing. -/
+def spare (p : ℕ) (q : ProbDist (Fin (N+1))) :=
+  ∑ r, q.prob r * ∑ j ∈ Finset.range p,
+    secondEnergy (serve (pending r.val p j) (tap p j)).2
+/-- Auxiliary energy for the variational bound. The Gibbs weights
+double with each additional requested reset. -/
+def tilt (r : Fin (N+1)) := -(price center * r.val)
+
+theorem weight (r : Fin (N+1)) : boltzmann center.bath (tilt) r = 2 ^ r.val := by
+  unfold boltzmann tilt price
+  rw [neg_neg,show center.bath.kT * Real.log 2 * r.val / center.bath.kT =
+    r.val * Real.log 2 by have := center.bath.kT_pos; field_simp,
+    Real.exp_nat_mul,Real.exp_log (by norm_num : (0:ℝ) < 2)]
+
+theorem normalizer (N : ℕ) :
+    partition center.bath (tilt (N := N)) = 2^(N+1) - 1 := by
+  simp only [partition,weight]
+  rw [Fin.sum_univ_eq_sum_range (fun i => (2:ℝ)^i)]
+  simpa [show (2:ℝ) - 1 = 1 by norm_num] using geom_sum_mul (2:ℝ) (N+1)
+
+theorem all_laws (Q : ℝ) :
+    (∀ q : ProbDist (Fin (N+1)), center.bath.kT * shannonEntropy q -
+      stateEnergy q (tilt) ≤ Q) ↔
+      center.bath.kT * Real.log (2^(N+1) - 1) ≤ Q := by
+  rw [← normalizer]
+  have pos := center.bath.kT_pos
+  constructor
+  · intro h
+    specialize h (gibbs center.bath (tilt))
+    rw [shannonEntropy_gibbs,mul_add,mul_div_cancel₀ _ pos.ne'] at h
+    linarith
+  · intro h q
+    have le := mul_nonneg pos.le (kl_gibbs_nonneg (bath := center.bath) q (tilt))
+    rw [klDiv_gibbs,mul_add,mul_add,mul_div_cancel₀ _ pos.ne'] at le
+    linarith
+
+theorem reserve_bounds (hN : 0 < N) :
+    price center * N < center.bath.kT * Real.log (2^(N+1)-1) ∧
+    center.bath.kT * Real.log (2^(N+1)-1) < price center * (N+1 : ℕ) := by
+  have gt : (1:ℝ) < 2^N := one_lt_pow₀ (by norm_num) hN.ne'
+  have lo : (2:ℝ)^N < 2^(N+1)-1 := by rw [pow_succ]; linarith
+  have pos : 0 < (2:ℝ)^N := by positivity
+  have hi : (2:ℝ)^(N+1)-1 < 2^(N+1) := by linarith
+  have cost (m : ℕ) : price center * m = center.bath.kT * Real.log (2^m) := by
+    rw [price,Real.log_pow]; ring
+  rw [cost,cost]
+  exact ⟨mul_lt_mul_of_pos_left (Real.log_lt_log pos lo) center.bath.kT_pos,
+    mul_lt_mul_of_pos_left (Real.log_lt_log (pos.trans lo) hi) center.bath.kT_pos⟩
+
+theorem spare_eq (fit : N ≤ p * slots) : spare p law =
+    p * center.deltaQ nullVec4 + stateEnergy law tilt := by
+  have eq (r : Fin (N+1)) :
+      (∑ j ∈ Finset.range p, secondEnergy (serve (pending r.val p j) (tap p j)).2) =
+        p * center.deltaQ nullVec4 + tilt r := by
+    have done : pending r.val p p = 0 := by
+      rw [pending_eq,min_self,Nat.sub_eq_zero_of_le ((Nat.le_of_lt_succ r.isLt).trans fit)]
+    have paid := prefix_cost r.val p p
+    rw [done,Nat.sub_zero,cycle_price center] at paid
+    unfold tilt
+    rw [← paid,← sub_eq_add_neg,eq_sub_iff_add_eq,add_comm,← Finset.sum_add_distrib]
+    refine (Finset.sum_congr rfl (g := fun _ => center.deltaQ nullVec4) ?_).trans (by simp)
+    intro j hj
+    exact (exact_split (selectBatch (pending r.val p j) (tap p j))
+      (Finset.mem_range.mp hj)).2 nullVec4
+  simp only [spare,eq,mul_add,Finset.sum_add_distrib,← Finset.sum_mul,law.sum_eq_one,
+    one_mul,stateEnergy]
+
+theorem spare_iff (fit : N ≤ p * slots) :
+    (∀ q : ProbDist (Fin (N+1)), (ledger p q).heat 0 p ≤ spare p q) ↔
+      center.bath.kT * Real.log (2^(N+1) - 1) ≤ p * center.deltaQ nullVec4 := by
+  rw [← all_laws]
+  apply forall_congr'
+  intro q
+  have done : counter (N := N) p p = fun _ => 0 := by
+    funext r
+    apply Fin.ext
+    change pending r.val p p = 0
+    rw [pending_eq,min_self,Nat.sub_eq_zero_of_le ((Nat.le_of_lt_succ r.isLt).trans fit)]
+  rw [spare_eq p q fit,ledger_heat,lost_entropy,controlLaw,done,pushDist_const,
+    shannonEntropy_pointMass,sub_zero,sub_le_iff_le_add]
+
+theorem one_spare_slot (hN : 0 < N) (room : N+1 ≤ p * slots) :
+    (ledger p law).heat 0 p ≤ spare p law := by
+  apply (spare_iff p (Nat.le_of_succ_le room)).mpr _ law
+  have cap := (batch_fits slots).mpr le_rfl
+  rw [cycle_price center] at cap
+  have bound := mul_le_mul_of_nonneg_left (Nat.cast_le (α := ℝ) |>.mpr room) (price_pos center).le
+  rw [Nat.cast_mul] at bound
+  refine (reserve_bounds hN).2.le.trans (bound.trans ?_)
+  rw [mul_left_comm]
+  exact mul_le_mul_of_nonneg_left cap (Nat.cast_nonneg _)
+
+theorem original_spare (q : ProbDist (Fin (mM+1))) :
+    (ledger 333334 q).heat 0 333334 ≤ spare 333334 q := by
+  apply one_spare_slot
+  · unfold mM; positivity
+  · unfold mM
+    rw [cutoff_exact]
+    exact le_trans (by decide : 6 * (3 * 33 + 1) ^ 3 + 1 ≤ 333334 * 18)
+      (Nat.mul_le_mul_left _ slots_lower)
+
+#print axioms normalizer
+#print axioms all_laws
+#print axioms reserve_bounds
+#print axioms spare_eq
+#print axioms spare_iff
+#print axioms one_spare_slot
+#print axioms original_spare
 end ControllerLedger
 end LostHistory
 
