@@ -2641,9 +2641,9 @@ variable [Nonempty A] [DecidableEq C] (f : A → C)
 private def distance (a : A) : Fin (Fintype.card A) :=
   Fintype.equivFin A (Function.invFun f (f a)) - Fintype.equivFin A a
 
-omit [DecidableEq A] [DecidableEq C] [Fintype C] in
-private theorem clock_target (a : A) :
-    stopped (tick A) (distance f) Fin.val a = Function.invFun f (f a) := by
+omit [DecidableEq A] in
+private theorem clock_reaches (a b : A) :
+    ((tick A)^[(Fintype.equivFin A b - Fintype.equivFin A a).val]) a = b := by
   have : NeZero (Fintype.card A) := ⟨Fintype.card_pos.ne'⟩
   let e := Fintype.equivFin A
   have move (k : ℕ) : e (((tick A)^[k]) a) = e a + (Nat.cast k : Fin (Fintype.card A)) := by
@@ -2653,8 +2653,13 @@ private theorem clock_target (a : A) :
       rw [Function.iterate_succ_apply', show ∀ x, e (tick A x) = finRotate _ (e x) from
         fun x => e.apply_symm_apply _, finRotate_apply, ih, Nat.cast_succ, add_assoc]
   apply e.injective
-  rw [stopped, move, Fin.cast_val_eq_self]
+  rw [move, Fin.cast_val_eq_self]
   exact add_sub_cancel _ _
+
+omit [DecidableEq A] [DecidableEq C] [Fintype C] in
+private theorem clock_target (a : A) :
+    stopped (tick A) (distance f) Fin.val a = Function.invFun f (f a) :=
+  clock_reaches a _
 
 private theorem reading_entropy :
     shannonEntropy (pushDist (stopped (tick A) (distance f) Fin.val) q) =
@@ -2686,6 +2691,185 @@ private theorem spine_clock (P : SpinePremises)
   obtain ⟨left, _, both⟩ := max_info _ ha hb (full_output P)
   rw [clock_cost, reading_entropy, access_cost _ _ _ ha hb (full_output P),
     reading_law, left, both]
+
+-- The stopping test uses just the present reading and its successor.
+-- The last state of each constant run is the retained state.
+private def edge (a : A) := f a ≠ f (u a)
+
+private def FirstExit (k : A → Fin (Fintype.card A)) : Prop :=
+  ∀ a, edge u f ((u^[(k a).val]) a) ∧
+    ∀ m < (k a).val, ¬ edge u f ((u^[m]) a)
+
+omit [DecidableEq A] [DecidableEq C] [Fintype C] [Nonempty A] in
+private theorem first_exit
+    (cross : ∀ a, ∃ n < Fintype.card A, f ((u^[n]) a) ≠ f a) :
+    ∃ k, FirstExit u f k := by
+  classical
+  have hit (a : A) : ∃ n : ℕ, n < Fintype.card A ∧ edge u f ((u^[n]) a) := by
+    by_contra! h
+    obtain ⟨n, hn, diff⟩ := cross a
+    apply diff
+    clear diff
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      have same := not_not.mp (show ¬ f ((u^[n]) a) ≠ f (u ((u^[n]) a)) from h n (by omega))
+      rw [Function.iterate_succ_apply', ← same, ih (by omega)]
+  refine ⟨fun a => ⟨Nat.find (hit a), (Nat.find_spec (hit a)).1⟩,
+    fun a => ⟨(Nat.find_spec (hit a)).2, ?_⟩⟩
+  intro m hm he
+  exact Nat.find_min (hit a) hm ⟨hm.trans (Nat.find_spec (hit a)).1, he⟩
+
+omit [DecidableEq A] [DecidableEq C] [Fintype C] [Nonempty A] in
+private theorem exit_reading {k : A → Fin (Fintype.card A)} (h : FirstExit u f k) :
+    f ∘ stopped u k Fin.val = f ∧
+      ∀ a, edge u f a → stopped u k Fin.val a = a := by
+  constructor
+  · funext a
+    have same (n : ℕ) (hn : n ≤ (k a).val) : f ((u^[n]) a) = f a := by
+      induction n with
+      | zero => rfl
+      | succ n ih =>
+        have prev := not_not.mp (show ¬ f ((u^[n]) a) ≠ f (u ((u^[n]) a)) from
+          (h a).2 n hn)
+        rw [Function.iterate_succ_apply', ← prev, ih (by omega)]
+    exact same _ le_rfl
+  · intro a ha
+    have zero : (k a).val = 0 := Nat.eq_zero_of_not_pos fun pos => (h a).2 0 pos ha
+    rw [stopped, zero, Function.iterate_zero_apply]
+
+omit [Nonempty A] in
+private theorem exit_entropy {k : A → Fin (Fintype.card A)}
+    (h : FirstExit u f k) (full : ∀ a, 0 < q.prob a) :
+    let r := pushDist (stopped u k Fin.val) q
+    shannonEntropy (pushDist f q) ≤ shannonEntropy r ∧
+      (shannonEntropy r = shannonEntropy (pushDist f q) ↔ Set.InjOn f {a | edge u f a}) := by
+  let r := pushDist (stopped u k Fin.val) q
+  obtain ⟨read, fixed⟩ := exit_reading u f h
+  have law : pushDist f r = pushDist f q := by
+    unfold r
+    rw [pushDist_pushDist, read]
+  have support : {a | 0 < r.prob a} = {a | edge u f a} := by
+    ext a
+    change 0 < r.prob a ↔ edge u f a
+    unfold r
+    rw [pushDist_prob]
+    constructor
+    · intro pos
+      by_contra miss
+      have empty : Finset.univ.filter (fun x => stopped u k Fin.val x = a) = ∅ := by
+        apply Finset.eq_empty_iff_forall_notMem.mpr
+        intro x hx
+        have eq := (Finset.mem_filter.mp hx).2
+        exact miss (eq ▸ (show edge u f (stopped u k Fin.val x) from (h x).1))
+      rw [empty, Finset.sum_empty] at pos
+      exact lt_irrefl _ pos
+    · intro ha
+      exact Finset.sum_pos' (fun x _ => q.nonneg x)
+        ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fixed a ha⟩, full a⟩
+  have eq := shannonEntropy_push_eq_iff_injOn f r
+  rw [law, support, eq_comm] at eq
+  exact ⟨law ▸ shannonEntropy_push_le f r, eq⟩
+
+omit [DecidableEq A] [DecidableEq C] [Fintype C] in
+private theorem cyclic_exit (varies : ∃ a b, f a ≠ f b) :
+    ∃ k, FirstExit (tick A) f k := by
+  apply first_exit
+  intro x
+  obtain ⟨a, b, hab⟩ := varies
+  have diff : ∃ y, f y ≠ f x := by
+    by_cases h : f a = f x
+    · exact ⟨b, fun h' => hab (h.trans h'.symm)⟩
+    · exact ⟨a, h⟩
+  obtain ⟨y, hy⟩ := diff
+  exact ⟨_, (Fintype.equivFin A y - Fintype.equivFin A x).isLt, by rw [clock_reaches]; exact hy⟩
+
+private theorem spine_exit (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [Nonempty P.MargA] [DecidableEq P.MargA] [DecidableEq P.MargB]
+    (step : Equiv.Perm P.MargA) (read : P.MargA → C) (b : P.MargB)
+    (k : P.MargA → Fin (Fintype.card P.MargA)) (h : FirstExit step read k) :
+    let q := fstMarginal (output P)
+    let reset := Restore P.horMeasurer (⟨0, Fintype.card_pos⟩ : Fin (Fintype.card P.MargA))
+      (clockLaw q step k Fin.val)
+    (∀ Q, LocalReset P.horMeasurer (output P) read b Q → reset Q) ∧
+      ((∀ Q, reset Q ↔ LocalReset P.horMeasurer (output P) read b Q) ↔
+        Set.InjOn read {x | edge step read x}) := by
+  let q := fstMarginal (output P)
+  obtain ⟨left, _, both⟩ := max_info _ ha hb (full_output P)
+  have uniform := (NearThreshold.shannonEntropy_eq_log_card_iff_uniform q).mp
+    (left.trans (log_size ha).symm)
+  have pos (x : P.MargA) : 0 < q.prob x := by
+    rw [uniform]
+    simp only [ProbDist.uniform]
+    positivity
+  obtain ⟨le, eq⟩ := exit_entropy q step read h pos
+  dsimp only at le eq ⊢
+  simp_rw [clock_cost, access_cost _ _ _ ha hb (full_output P), reading_law, both, left]
+  constructor
+  · intro Q paid
+    exact (mul_le_mul_of_nonneg_left (sub_le_sub_left le _) P.horMeasurer.bath.kT_pos.le).trans paid
+  · rw [← eq]
+    constructor
+    · intro same
+      have back := (same _).mp le_rfl
+      rw [mul_le_mul_iff_right₀ P.horMeasurer.bath.kT_pos, sub_le_sub_iff_left] at back
+      exact le_antisymm back le
+    · intro same
+      unfold q at same
+      rw [same]
+      simp
+
+-- Same four-state tick and equal label frequencies. Grouping by the
+-- first bit gives one exit per label. The second bit alternates.
+private def fourTick : Equiv.Perm Pair where
+  toFun x := (xor x.1 x.2, !x.2)
+  invFun x := (xor x.1 (!x.2), !x.2)
+  left_inv := by decide
+  right_inv := by decide
+
+private theorem four_exit :
+    let q := fstMarginal twoBits
+    let grouped := fun x : Pair => if x.2 then (0 : Fin 4) else 1
+    let alternating := fun _ : Pair => (0 : Fin 4)
+    FirstExit fourTick Prod.fst grouped ∧ FirstExit fourTick Prod.snd alternating ∧
+    (∀ Q, Restore oneBit 0 (clockLaw q fourTick grouped Fin.val) Q ↔ price oneBit ≤ Q) ∧
+    Restore oneBit 0 (clockLaw q fourTick alternating Fin.val) 0 := by
+  intro q grouped alternating
+  have g : FirstExit fourTick Prod.fst grouped := by
+    rintro ⟨_ | _, _ | _⟩ <;> constructor
+    all_goals unfold edge; decide
+  have a : FirstExit fourTick Prod.snd alternating := by
+    rintro ⟨_ | _, _ | _⟩ <;> constructor
+    all_goals unfold edge; decide
+  refine ⟨g, a, ?_, ?_⟩
+  · have card : Fintype.card Pair = 2 ^ 2 := by decide
+    have full : ((2 : ℕ) : ℝ) ≤ mutualInfoBits twoBits :=
+      (full_iff _ card card).mpr ⟨Equiv.refl _, rfl⟩
+    have left := (max_info _ card card full).1
+    have uniform := (NearThreshold.shannonEntropy_eq_log_card_iff_uniform q).mp
+      (left.trans (log_size card).symm)
+    have pos (x : Pair) : 0 < q.prob x := by rw [uniform]; norm_num [ProbDist.uniform, Pair]
+    have inj : Set.InjOn Prod.fst {x | edge fourTick Prod.fst x} := by
+      intro x hx y hy eq
+      have last (z : Pair) (h : edge fourTick Prod.fst z) : z.2 = true := by
+        rcases z with ⟨i, _ | _⟩
+        · exact (h (by simp [fourTick])).elim
+        · rfl
+      exact Prod.ext eq ((last x hx).trans (last y hy).symm)
+    have eq := (exit_entropy q fourTick Prod.fst g pos).2.mpr inj
+    have bit : pushDist Prod.fst q = ProbDist.uniformBit := by
+      unfold q
+      rw [← reading_law, pair_reading]
+    intro Q
+    erw [clock_cost, eq, bit, shannonEntropy_uniformBit, price]
+    unfold q
+    rw [left]
+    norm_num
+    ring_nf
+  · rw [clock_free]
+    exact fun _ _ _ _ eq => eq
 
 end Clock
 
@@ -2786,6 +2970,13 @@ end Reuse
 #print axioms clock_target
 #print axioms reading_entropy
 #print axioms spine_clock
+#print axioms clock_reaches
+#print axioms first_exit
+#print axioms exit_reading
+#print axioms exit_entropy
+#print axioms cyclic_exit
+#print axioms spine_exit
+#print axioms four_exit
 
 end
 end SpineCutBudget
