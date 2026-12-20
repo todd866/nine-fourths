@@ -11736,6 +11736,177 @@ theorem limiting_price (B : ThermalBath) (p : ProbDist Bool) :
 #print axioms limiting_price
 
 end Pointer.Wave.Box.MixedPort.Compare
+
+namespace Pointer.Wave.Box.MixedPort.Compare
+
+open Control CutStationarity
+open scoped Kronecker ComplexOrder
+
+variable {n : ℕ}
+
+abbrev Archive (n : ℕ) := Word n × Word n
+
+def paired (n : ℕ) : ProbDist (Archive n) where
+  prob z := if z.2 = z.1 then ProbDist.uniform.prob z.1 else 0
+  nonneg z := by split <;> [exact ProbDist.nonneg _ _; exact le_rfl]
+  sum_eq_one := by rw [Fintype.sum_prod_type]; simp [ProbDist.sum_eq_one]
+
+def classicalState {A : Type} [Fintype A] [DecidableEq A] (p : ProbDist A) :
+    DensityMatrix A where
+  mat := diagonal fun a => (p.prob a : ℂ)
+  posSemidef := Matrix.posSemidef_diagonal_iff.mpr fun a => Complex.zero_le_real.mpr (p.nonneg a)
+  trace_eq_one := by rw [trace_diagonal,← Complex.ofReal_sum,p.sum_eq_one,Complex.ofReal_one]
+
+def routeWord (z : Pair × Archive n) : Pair × Archive n :=
+  (z.1,z.2.1,send z.2.2 z.1.1)
+
+theorem twice_route (n : ℕ) : Function.Involutive (routeWord (n := n)) := by
+  intro z
+  simp [routeWord,undo]
+
+def encoder (n : ℕ) : Op (Pair × Archive n) :=
+  Matrix.of fun x y => if routeWord x = y then 1 else 0
+
+theorem action_word (X : Op (Pair × Archive n)) (x y : Pair × Archive n) :
+    unitaryConj (encoder n) X x y = X (routeWord x) (routeWord y) := by
+  simp [unitaryConj,encoder,Matrix.mul_apply,Matrix.conjTranspose_apply,ite_mul,mul_ite]
+
+theorem unit_word (n : ℕ) : (encoder n)ᴴ * encoder n = 1 := by
+  have adj : (encoder n)ᴴ = encoder n := by
+    ext x y
+    have e : routeWord y = x ↔ routeWord x = y := by
+      constructor <;> intro H <;> rw [← H,twice_route n]
+    simp [encoder,Matrix.conjTranspose_apply,e]
+  have h : encoder n * (encoder n)ᴴ = 1 := by
+    ext x y
+    simpa [unitaryConj,Matrix.one_apply,(twice_route n).injective.eq_iff]
+      using action_word (1 : Op (Pair × Archive n)) x y
+  rw [adj] at h ⊢
+  exact h
+
+def experiment (n : ℕ) (ρ : DensityMatrix Pair) :=
+  unitaryConjDensity (unit_word n) (kronDensity ρ (classicalState (paired n)))
+
+theorem entry_word (ρ : DensityMatrix Pair) (i j : Pair) (x y u v : Word n) :
+    (experiment n ρ).mat (i,x,y) (j,u,v) =
+      if x = u ∧ y = send x i.1 ∧ v = send u j.1 then
+        ρ.mat i j * (ProbDist.uniform.prob x : ℂ) else 0 := by
+  change unitaryConj (encoder n) (ρ.mat ⊗ₖ (classicalState (paired n)).mat) _ _ = _
+  rw [action_word]
+  have e (b : Bool) (a c : Word n) : a = send c b ↔ send a b = c := by
+    constructor <;> intro h
+    · rw [h,undo]
+    · rw [← h,undo]
+  simp only [routeWord,Matrix.kroneckerMap_apply,classicalState,Matrix.diagonal_apply,
+    Prod.mk.injEq,paired,e i.1 y x,e j.1 v u]
+  split_ifs <;> first | rfl | simp only [Complex.ofReal_zero,mul_zero] | grind only
+  all_goals grind only
+
+theorem branch_prob (ρ : DensityMatrix Pair) (x y : Word n) :
+    (given (blockDist Prod.fst ρ) x).prob y =
+      ∑ i : Pair, if y = send x i.1 then (ρ.mat i i).re else 0 := by
+  rw [given,blockDist_eq_pushDist,pushDist_pushDist,pushDist_prob,Finset.sum_filter]
+  simp only [Function.comp_apply,diagDist,eq_comm]
+
+theorem archive_state (ρ : DensityMatrix Pair) (n : ℕ) :
+    margM (experiment n ρ) = classicalState (joint (blockDist Prod.fst ρ) n) := by
+  apply DensityMatrix.ext
+  ext ⟨x,y⟩ ⟨u,v⟩
+  change (∑ i : Pair, (experiment n ρ).mat (i,x,y) (i,u,v)) = _
+  by_cases a : x = u
+  · subst u
+    by_cases b : y = v
+    · subst v
+      simp only [entry_word,classicalState,Matrix.diagonal_apply,ite_true,joint,branch_prob,
+        Complex.ofReal_mul,Complex.ofReal_sum,Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i _
+      by_cases h : y = send x i.1 <;> simp [h,ρ.diag_eq_ofReal,mul_comm]
+    · simp [classicalState,b]
+      apply Finset.sum_eq_zero
+      intro i _
+      rw [entry_word,ite_eq_right (by grind)]
+  · simp [entry_word,classicalState,a]
+
+#print axioms twice_route
+#print axioms action_word
+#print axioms unit_word
+#print axioms entry_word
+#print axioms branch_prob
+#print axioms archive_state
+
+
+theorem probe_state (ρ : DensityMatrix Pair) (n : ℕ) :
+    (margL (experiment n ρ)).mat = damp ((2/3)^n) ρ.mat := by
+  ext i j
+  change (∑ z : Archive n, (experiment n ρ).mat (i,z) (j,z)) = _
+  rw [Fintype.sum_prod_type]
+  have e (x : Word n) :
+      (∑ y, (experiment n ρ).mat (i,x,y) (j,x,y)) =
+        ρ.mat i j * ((if send x i.1 = send x j.1 then ProbDist.uniform.prob x else 0 : ℝ) : ℂ) := by
+    simp [entry_word,ite_and]
+    split <;> simp
+  simp only [e,← Finset.mul_sum,← Complex.ofReal_sum,damp,Matrix.of_apply]
+  rw [mul_comm]
+  by_cases h : i.1 = j.1
+  · simp [h,ProbDist.sum_eq_one]
+  · have eq (x : Word n) : send x i.1 = send x j.1 ↔ silent x := by
+      unfold silent
+      cases a : i.1 <;> cases b : j.1 <;> first | rfl | exact eq_comm | exact (h (a.trans b.symm)).elim
+    simp only [eq,← Finset.sum_filter,miss,ite_eq_right h]
+    push_cast
+    rfl
+
+theorem same_wave {d : ℕ} (i : Site d) (ρ : DensityMatrix Pair) (n : ℕ) :
+    run d (d+1) (margL (experiment n ρ)).mat =
+      (roundTrip i)^[n] (run d (d+1) ρ.mat) := by
+  rw [probe_state,repeated]
+
+#print axioms probe_state
+#print axioms same_wave
+
+
+theorem classical_entropy {A : Type} [Fintype A] [DecidableEq A] (p : ProbDist A) :
+    vonNeumannEntropy (classicalState p) = shannonEntropy p := by
+  have e : pinchDensity (fun i : A => i) (classicalState p) = classicalState p := by
+    apply DensityMatrix.ext
+    rw [pinchDensity_mat,pinch_eq_self_iff]
+    intro i j h
+    exact Matrix.diagonal_apply_ne _ h
+  have a : diagDist (classicalState p) = p := by
+    ext x
+    simp [diagDist,classicalState]
+  rw [← e, vonNeumann_pinch_id,a]
+
+theorem initial_entropy (n : ℕ) :
+    shannonEntropy (paired n) = shannonEntropy (ProbDist.uniform (Ω := Word n)) := by
+  rw [shannonEntropy,Fintype.sum_prod_type]
+  simp [paired,shannonEntropy,apply_ite Real.negMulLog]
+
+theorem record_gain (n : ℕ) (ρ : DensityMatrix Pair) :
+    vonNeumannEntropy (margM (experiment n ρ)) - vonNeumannEntropy (classicalState (paired n)) =
+      (1 - (2/3:ℝ)^n) * shannonEntropy (blockDist Prod.fst ρ) := by
+  rw [archive_state,classical_entropy,classical_entropy,initial_entropy,
+    shannonEntropy_eq_add_condEntropy,inputs,entropy]
+  ring
+
+theorem correlation_budget (n : ℕ) (ρ : DensityMatrix Pair) (B : ThermalBath) :
+    CutStationarity.mutualInfo (experiment n ρ) =
+      (vonNeumannEntropy (margL (experiment n ρ)) - vonNeumannEntropy ρ) +
+      (withInput B (blockDist Prod.fst ρ) n).heat / B.kT := by
+  have h : vonNeumannEntropy (experiment n ρ) =
+      vonNeumannEntropy (kronDensity ρ (classicalState (paired n))) :=
+    entropy_conj (unit_word n) rfl
+  rw [CutStationarity.mutualInfo,h,entropy_kron,price,mul_div_cancel_left₀ _ B.kT_pos.ne',
+    ← record_gain]
+  ring
+
+#print axioms classical_entropy
+#print axioms initial_entropy
+#print axioms record_gain
+#print axioms correlation_budget
+
+end Pointer.Wave.Box.MixedPort.Compare
 end PhaseFlow
 
 end Exchange
