@@ -4047,5 +4047,338 @@ theorem count_product (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0)
 
 end NormalModes
 
+namespace SpectrumTest
+
+open Inference Conformal.Affine Filter Topology
+
+variable {n : ℕ} (f : Profile) (p w r : Fin n → ℝ) (θ : Fin n → ℝ → ℝ)
+  {a : ℝ}
+
+/-- The two quadratures may have different weights in each mode.
+Only the total mode shares p are required to be nonnegative. -/
+def Reads : Prop := ∀ t, wave f t =
+  ∑ i, p i * Quadrature.read (θ i) (w i) t
+
+theorem even_part (view : Reads f p w θ)
+    (clk : ∀ i, Quadrature.Clock (θ i) (r i)) (t : ℝ) :
+    (wave f t + wave f (-t)) / 2 = ∑ i, p i * Real.cosh (r i * t) := by
+  rw [view,view,← Finset.sum_add_distrib,Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Quadrature.read_eq _ (clk i),Quadrature.read_eq _ (clk i),mul_neg,neg_neg,Real.cosh_eq]
+  ring
+
+theorem moment (view : Reads f p w θ) (clk : ∀ i, Quadrature.Clock (θ i) (r i))
+    (ode : Solves f a) (ha : 0 < a) (init : f.1 0 = 0) (t : ℝ) :
+    ∑ i, p i * Real.cosh (r i * t) = Real.cosh (a*t) := by
+  rw [← even_part f p w r θ view clk,wave,wave,Real.cosh_eq]
+  have e := Calibration.envelope f ode init (-t)
+  rw [mul_neg,neg_neg] at e
+  apply mul_left_cancel₀ (show 2*a ≠ 0 by positivity)
+  linear_combination (Calibration.envelope f ode init t + e) / 2
+
+theorem double_angle (x : ℝ) : Real.cosh (2*x) = 2 * Real.cosh x ^ 2 - 1 := by
+  rw [Real.cosh_two_mul]
+  linear_combination -(Real.cosh_sq_sub_sinh_sq x)
+
+/-- Two nonzero sample offsets and the origin determine a zero
+variance criterion for a positive sum of these drives. -/
+theorem rigidity (view : Reads f p w θ) (clk : ∀ i, Quadrature.Clock (θ i) (r i))
+    (ode : Solves f a) (ha : 0 < a) (init : f.1 0 = 0)
+    (nonneg : ∀ i, 0 ≤ p i) (rates : ∀ i, 0 ≤ r i)
+    (j : Fin n) (active : 0 < p j) : r j = a := by
+  have e := moment f p w r θ view clk ode ha init
+  have mass : ∑ i, p i = 1 := by simpa using e 0
+  have first : ∑ i, p i * Real.cosh (r i) = Real.cosh a := by simpa using e 1
+  have second := e 2
+  simp only [mul_comm _ (2:ℝ),double_angle] at second
+  have z : ∑ i, p i * (Real.cosh (r i) - Real.cosh a)^2 = 0 := by
+    calc
+      _ = ∑ i, (p i * (2 * Real.cosh (r i)^2 - 1) / 2 -
+            (p i * Real.cosh (r i)) * (2 * Real.cosh a) +
+            p i * (Real.cosh a ^ 2 + 1/2)) := by
+              apply Finset.sum_congr rfl
+              intro i _
+              ring
+      _ = 0 := by
+        rw [Finset.sum_add_distrib,Finset.sum_sub_distrib,← Finset.sum_div,
+          ← Finset.sum_mul,← Finset.sum_mul,second,first,mass]
+        ring
+  have u := (Finset.sum_eq_zero_iff_of_nonneg
+    (fun i _ => mul_nonneg (nonneg i) (sq_nonneg _))).mp z j (Finset.mem_univ _)
+  have eq := sub_eq_zero.mp (sq_eq_zero_iff.mp ((mul_eq_zero.mp u).resolve_left active.ne'))
+  exact Real.cosh_strictMonoOn.injOn (rates j) ha.le eq
+
+theorem combine (view : Reads f p w θ) (clk : ∀ i, Quadrature.Clock (θ i) (r i))
+    (mass : ∑ i, p i = 1) (same : ∀ i, p i ≠ 0 → r i = a) : Solves f a := by
+  apply Quadrature.solves _ f (Quadrature.exists_clock a) (w := ∑ i, p i * w i)
+  funext t
+  rw [view,Quadrature.read_eq _ (Quadrature.exists_clock a)]
+  calc
+    _ = ∑ i, ((p i * w i) * Real.exp (a*t) + (p i - p i*w i) * Real.exp (-(a*t))) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      by_cases z : p i = 0
+      · simp [z]
+      rw [Quadrature.read_eq _ (clk i),same i z]
+      ring
+    _ = _ := by
+      rw [Finset.sum_add_distrib,← Finset.sum_mul,← Finset.sum_mul,Finset.sum_sub_distrib,mass]
+
+variable (D : ArrayData 4 n) {δ η c : ℝ}
+
+/-- The fixed comparison interval is a cross-mode constraint. -/
+theorem frequency_iff (view : Reads f p w θ) (clk : ∀ i, Quadrature.Clock (θ i) (r i))
+    (rates : ∀ i, 0 < r i) (nonneg : ∀ i, 0 ≤ p i)
+    (common : ∀ i, Evidence.tick (D.base i) (r i) = δ)
+    (h : Temporal D) (he : 0 < η) (hc : 0 < c) (active : 0 < strength D)
+    (init : f.1 0 = 0) {k : Vec 4} (hk : IsNull k) :
+    Matches D η c f ↔ ∀ i, 0 < p i → D.ω i = δ * D.κ * rate D η c / Real.pi := by
+  have ha : 0 < rate D η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have kp := D.kp
+  have norm (i : Fin n) : D.ω i = δ * D.κ * r i / Real.pi := by
+    rw [← common i,Evidence.frequency D i (rates i)]
+    have := rates i
+    field_simp
+  constructor
+  · intro m i pi
+    rw [norm i,rigidity f p w r θ view clk (necessary D h he hc f m hk) ha init
+      nonneg (fun j => (rates j).le) i pi]
+  · intro target
+    have mass : ∑ i, p i = 1 := by
+      simpa [wave,init] using (even_part f p w r θ view clk 0).symm
+    apply sufficient D h he hc f
+    apply combine f p w r θ view clk mass
+    intro i ne
+    have hd : 0 < δ := (common i) ▸ Evidence.tick_pos (D.valid i).1 (D.valid i).2 (rates i)
+    have e := (norm i).symm.trans (target i ((nonneg i).lt_of_ne ne.symm))
+    exact mul_left_cancel₀ (by positivity : δ * D.κ ≠ 0)
+      ((div_left_inj₀ Real.pi_pos.ne').mp e)
+
+/-- x is the dimensionless frequency πω/κ. The divided difference
+extends x coth(x) continuously to x = 0. -/
+def shape (x : ℝ) := Real.cosh x / dslope Real.sinh 0 x
+
+theorem origin : shape 0 = 1 := by simp [shape,dslope_same,Real.deriv_sinh]
+
+theorem formula {x : ℝ} (hx : 0 < x) :
+    shape x = x * Real.cosh x / Real.sinh x := by
+  rw [shape,dslope_of_ne _ hx.ne',slope_def_field]
+  simp [div_div_eq_mul_div,mul_comm]
+
+theorem continuous_shape : ContinuousOn shape (Set.Ici 0) := by
+  intro x hx
+  rcases (show 0 ≤ x from hx).eq_or_lt with rfl|p
+  · have d : ContinuousAt (dslope Real.sinh 0) 0 :=
+      continuousAt_dslope_same.mpr (Real.hasDerivAt_sinh 0).differentiableAt
+    exact (Real.continuous_cosh.continuousAt.div d
+      (by simp [dslope_same,Real.deriv_sinh])).continuousWithinAt
+  · have s := Real.sinh_pos_iff.mpr p
+    have e : shape =ᶠ[𝓝 x] fun y => y * Real.cosh y / Real.sinh y :=
+      (eventually_gt_nhds p).mono fun _ h => formula h
+    exact ((continuousAt_id.mul Real.continuous_cosh.continuousAt |>.div
+      Real.continuous_sinh.continuousAt s.ne').congr e.symm).continuousWithinAt
+
+theorem strict_shape : StrictMonoOn shape (Set.Ici 0) := by
+  apply strictMonoOn_of_deriv_pos (convex_Ici _) continuous_shape
+  rw [interior_Ici]
+  intro x hx
+  have p : 0 < x := hx
+  have s := Real.sinh_pos_iff.mpr p
+  have e : shape =ᶠ[𝓝 x] fun y => y * Real.cosh y / Real.sinh y :=
+    (eventually_gt_nhds p).mono fun _ h => formula h
+  have d := ((hasDerivAt_id' x).mul (Real.hasDerivAt_cosh x)).div (Real.hasDerivAt_sinh x) s.ne'
+  rw [e.deriv_eq]
+  change 0 < deriv ((fun y : ℝ => y) * Real.cosh / Real.sinh) x
+  rw [d.deriv]
+  apply div_pos _ (by positivity)
+  have u := Real.self_lt_sinh_iff.mpr (show 0 < 2*x by positivity)
+  rw [Real.sinh_two_mul] at u
+  simp only [Pi.mul_apply]
+  nlinarith [Real.cosh_sq_sub_sinh_sq x]
+
+theorem threshold (C : ℝ) : (∃! x, 0 < x ∧ shape x = C) ↔ 1 < C := by
+  constructor
+  · rintro ⟨x,⟨p,rfl⟩,_⟩
+    rw [← origin]
+    exact strict_shape (Set.mem_Ici.mpr (le_refl (0:ℝ))) p.le p
+  intro h
+  have p : 0 < C := by linarith
+  have s := Real.sinh_pos_iff.mpr p
+  have le : C ≤ shape C := by
+    rw [formula p,le_div_iff₀ s]
+    apply mul_le_mul_of_nonneg_left _ p.le
+    rw [Real.sinh_eq,Real.cosh_eq]
+    linarith [Real.exp_pos (-C)]
+  obtain ⟨x,hx,e⟩ := intermediate_value_Icc p.le
+    (continuous_shape.mono Set.Icc_subset_Ici_self) (show C ∈ Set.Icc (shape 0) (shape C)
+      from ⟨by rw [origin]; exact h.le,le⟩)
+  have px := hx.1.lt_of_ne (by intro z; rw [← z,origin] at e; linarith)
+  exact ⟨x,⟨px,e⟩,fun y hy => strict_shape.injOn hy.1.le px.le (hy.2.trans e.symm)⟩
+
+def power := ∑ i, D.row i 0 ^ 2
+
+def dimensionless (i : Fin n) := Real.pi * D.ω i / D.κ
+
+theorem weight_identity (i : Fin n) :
+    shape (dimensionless D i) * D.entropyWeight i = 2 * dimensionless D i ^ 2 := by
+  let x := dimensionless D i
+  have k := D.kp
+  have ω := D.wp i
+  have p : 0 < x := by unfold x dimensionless; positivity
+  have base : D.base i = Real.exp (-(2*x)) := by
+    unfold ArrayData.base Unification.Unruh.rindlerBase x dimensionless
+    congr 1
+    ring
+  have e : contrast (D.base i) = Real.sinh x / Real.cosh x := by
+    rw [contrast,excited,base,Real.sinh_eq,Real.cosh_eq,two_mul x,neg_add,Real.exp_add,
+      Real.exp_neg]
+    have := Real.exp_pos x
+    field_simp
+    ring
+  have s := Real.sinh_pos_iff.mpr p
+  have u := Real.cosh_pos x
+  change shape x * _ = 2*x^2
+  rw [formula p,ArrayData.entropyWeight,e,base,Real.log_exp]
+  field_simp
+
+theorem power_identity {x : ℝ} (same : ∀ i, dimensionless D i = x) :
+    shape x * strength D = 2*x^2 * power D := by
+  rw [strength,power,Finset.mul_sum,Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [← mul_assoc,← same i,weight_identity]
+
+theorem consistency {x : ℝ} (px : 0 < x) (same : ∀ i, dimensionless D i = x)
+    (he : 0 < η) (hc : 0 < c) (hd : 0 < δ) :
+    x = δ * rate D η c ↔ shape x = δ^2 * power D / (η*c) := by
+  have s := power_identity D same
+  have u := square D he hc
+  have pos : 0 < shape x := by
+    rw [formula px]
+    exact div_pos (mul_pos px (Real.cosh_pos _)) (Real.sinh_pos_iff.mpr px)
+  rw [eq_div_iff (by positivity)]
+  constructor
+  · intro eq
+    rw [← u,← show (x/δ)^2 = rate D η c ^ 2 by rw [eq,mul_div_cancel_left₀ _ hd.ne']] at s
+    field_simp at s
+    linarith
+  · intro eq
+    have e : x^2 = (δ * rate D η c)^2 := by
+      apply mul_left_cancel₀ (show 2*power D ≠ 0 by
+        have : 0 < power D := by
+          by_contra! h
+          nlinarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg δ) h,
+            mul_pos pos (mul_pos he hc)]
+        positivity)
+      linear_combination -s - shape x * u + 2*rate D η c ^ 2 * eq
+    exact (sq_eq_sq₀ px.le (mul_nonneg hd.le (Real.sqrt_nonneg _))).mp e
+
+/-- Change only the frequencies, holding the coupling rows and bath fixed. -/
+def tuned {x : ℝ} (px : 0 < x) : ArrayData 4 n :=
+  { D with
+    ω := fun _ => x * D.κ / Real.pi
+    wp := fun _ => div_pos (mul_pos px D.kp) Real.pi_pos }
+
+theorem tuned_value {x : ℝ} (px : 0 < x) (i : Fin n) :
+    dimensionless (tuned D px) i = x := by
+  have := D.kp
+  simp only [dimensionless,tuned]
+  field_simp
+
+def admissible (η c δ x : ℝ) : Prop :=
+  ∃ px : 0 < x, x = δ * rate (tuned D px) η c
+
+theorem unique_tuning (he : 0 < η) (hc : 0 < c) (hd : 0 < δ) :
+    (∃! x, admissible D η c δ x) ↔ η*c < δ^2 * power D := by
+  have e : admissible D η c δ =
+      fun x => 0 < x ∧ shape x = δ^2 * power D / (η*c) := by
+    funext x
+    apply propext
+    constructor
+    · rintro ⟨px,eq⟩
+      exact ⟨px,(consistency _ px (tuned_value D px) he hc hd).mp eq⟩
+    · rintro ⟨px,eq⟩
+      exact ⟨px,(consistency _ px (tuned_value D px) he hc hd).mpr eq⟩
+  rw [e,threshold,lt_div_iff₀ (by positivity),one_mul]
+
+/-- Every mode in the retuned array realizes the same thermal step,
+with its rate computed from that very array. -/
+theorem realized {x : ℝ} (px : 0 < x) (hd : 0 < δ)
+    (eq : x = δ * rate (tuned D px) η c) (i : Fin n) :
+    let A := tuned D px
+    Evidence.tick (A.base i) (rate A η c) = δ := by
+  intro A
+  have pos : 0 < rate A η c := pos_of_mul_pos_right (eq ▸ px : 0 < δ * rate A η c) hd.le
+  rw [Evidence.frequency A i pos,div_mul_eq_div_div]
+  change dimensionless A i / _ = _
+  rw [show dimensionless A i = x from tuned_value D px i,eq,mul_div_cancel_right₀ _ pos.ne']
+
+theorem matched_tuning (view : Reads f p w θ) (clk : ∀ i, Quadrature.Clock (θ i) (r i))
+    (rates : ∀ i, 0 < r i) (positive : ∀ i, 0 < p i)
+    (common : ∀ i, Evidence.tick (D.base i) (r i) = δ)
+    (h : Temporal D) (he : 0 < η) (hc : 0 < c) (hd : 0 < δ) (active : 0 < strength D)
+    (init : f.1 0 = 0) {k : Vec 4} (hk : IsNull k) (m : Matches D η c f) :
+    η*c < δ^2 * power D ∧ ∃ x, admissible D η c δ x ∧ ∀ i, dimensionless D i = x := by
+  let x := δ * rate D η c
+  have ha : 0 < rate D η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have px : 0 < x := mul_pos hd ha
+  have all := (frequency_iff f p w r θ D view clk rates (fun i => (positive i).le)
+    common h he hc active init hk).mp m
+  have same (i : Fin n) : dimensionless D i = x := by
+    have := D.kp
+    rw [dimensionless,all i (positive i)]
+    unfold x
+    field_simp
+  have law := (consistency D px same he hc hd).mp rfl
+  have gt := strict_shape (Set.mem_Ici.mpr (le_refl (0:ℝ))) px.le px
+  rw [origin,law,lt_div_iff₀ (by positivity),one_mul] at gt
+  exact ⟨gt,x,⟨px,(consistency _ px (tuned_value D px) he hc hd).mpr law⟩,same⟩
+
+/-- Equal quadrature weights realize the selected thermal interval with
+a time-symmetric drive. Frequency selection alone allows this symmetry. -/
+theorem realization (h : Temporal D) (he : 0 < η) (hc : 0 < c) (hd : 0 < δ)
+    (above : η*c < δ^2 * power D) (weights : ∑ i,p i = 1) :
+    ∃ x : ℝ, ∃ px : 0 < x,
+      let A := tuned D px
+      let a := rate A η c
+      (∀ i, Evidence.tick (A.base i) a = δ) ∧
+      Reads (symmetric a) p (fun _ => 1/2) (fun _ => Quadrature.phase a) ∧
+      Matches A η c (symmetric a) ∧
+      ∀ t, wave (symmetric a) (-t) = wave (symmetric a) t := by
+  obtain ⟨x,⟨px,eq⟩,_⟩ := (unique_tuning D he hc hd).mpr above
+  refine ⟨x,px,?_⟩
+  intro A a
+  refine ⟨realized D px hd eq,?_,(TwoBranches.symmetric_field A h he hc 0).1,?_⟩
+  · intro t
+    rw [← Finset.sum_mul,weights,one_mul,Quadrature.read_eq _ (Quadrature.exists_clock a),
+      TwoBranches.mean_drive]
+    simp only [wave,linear,neg_mul,neg_neg]
+    ring
+  · intro t
+    simp [wave,symmetric]
+
+#print axioms even_part
+#print axioms moment
+#print axioms double_angle
+#print axioms rigidity
+#print axioms combine
+#print axioms frequency_iff
+#print axioms origin
+#print axioms formula
+#print axioms continuous_shape
+#print axioms strict_shape
+#print axioms threshold
+#print axioms weight_identity
+#print axioms power_identity
+#print axioms consistency
+#print axioms tuned_value
+#print axioms unique_tuning
+#print axioms realized
+#print axioms matched_tuning
+#print axioms realization
+
+end SpectrumTest
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
