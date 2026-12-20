@@ -3461,6 +3461,158 @@ theorem reversible_recovery_iff (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
     simp [U,swap,Function.leftInverse_invFun inj w]
 
 #print axioms reversible_recovery_iff
+
+section FiniteReservoir
+
+/-- Assign distinct outputs subject to a separate energy ceiling for
+each input. The admissible sets are nested, so counting suffices. -/
+private theorem fit_levels {I Z : Type} [Fintype Z] [Nonempty Z]
+    (limit : I → ℝ) (level : Z → ℝ) (s : Finset I) :
+    (∃ g : I → Z, Set.InjOn g ↑s ∧ ∀ i ∈ s, level (g i) ≤ limit i) ↔
+      ∀ a : ℝ, (s.filter fun i => limit i ≤ a).card ≤
+        (Finset.univ.filter fun z => level z ≤ a).card := by
+  classical
+  constructor
+  · rintro ⟨g,inj,ok⟩ a
+    refine Finset.card_le_card_of_injOn g ?_ (inj.mono (Finset.filter_subset _ _))
+    intro i hi
+    obtain ⟨mem,le⟩ := Finset.mem_filter.mp hi
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,(ok i mem).trans le⟩
+  induction s using Finset.strongInductionOn with
+  | _ s ih =>
+    intro bound
+    rcases s.eq_empty_or_nonempty with h|h
+    · subst s
+      exact ⟨fun _ => Classical.arbitrary Z,by simp,by simp⟩
+    obtain ⟨i,hi,top⟩ := Finset.exists_max_image s limit h
+    obtain ⟨g,inj,ok⟩ := ih (s.erase i) (Finset.erase_ssubset hi) (fun a =>
+      (Finset.card_le_card (Finset.filter_subset_filter _ (Finset.erase_subset _ _))).trans
+        (bound a))
+    have cap := bound (limit i)
+    rw [Finset.filter_true_of_mem top] at cap
+    obtain ⟨z,hz,free⟩ := Finset.exists_mem_notMem_of_card_lt_card
+      ((Finset.card_image_le (f := g)).trans_lt ((Finset.card_erase_lt_of_mem hi).trans_le cap))
+    have away (x : I) (hx : x ∈ s) (ne : x ≠ i) : g x ≠ z :=
+      fun eq => free (Finset.mem_image.mpr ⟨x,Finset.mem_erase.mpr ⟨ne,hx⟩,eq⟩)
+    refine ⟨Function.update g i z,?_,?_⟩
+    · intro x hx y hy eq
+      by_cases xi : x = i
+      · subst x
+        by_contra ne
+        exact away y hy (Ne.symm ne) (by simpa [Function.update,Ne.symm ne] using eq.symm)
+      by_cases yi : y = i
+      · subst y
+        exact (away x hx xi (by simpa [Function.update,xi] using eq)).elim
+      exact inj (Finset.mem_erase.mpr ⟨xi,hx⟩) (Finset.mem_erase.mpr ⟨yi,hy⟩)
+        (by simpa [Function.update,xi,yi] using eq)
+    · intro x hx
+      by_cases xi : x = i
+      · subst x
+        simpa using (Finset.mem_filter.mp hz).2
+      rw [Function.update_of_ne xi]
+      exact ok _ (Finset.mem_erase.mpr ⟨xi,hx⟩)
+
+
+variable {D L K Z : Type} [Fintype L] [Nonempty L] [Fintype Z] [Nonempty Z]
+
+/-- An extra finite reservoir can change on recovery. For each reading,
+S specifies the word and reservoir inputs on which recovery is required
+for every original display seed. W bounds reservoir energy gain on these
+inputs only. External work is allowed and failure outputs are unrestricted. -/
+theorem reservoir_recovery_iff (seed : D) (G : Equiv.Perm ((Word P × D) × L))
+    (t : ℕ) (read : Word P → K) (S : K → Finset (Word P × Z))
+    (valid : ∀ c, ∀ x ∈ S c, read x.1 = c) (level : Z → ℝ) (W : ℝ) :
+    (∃ R : K → Equiv.Perm (((Word P × D) × L) × Z),
+      ∀ c, ∀ x ∈ S c, ∀ y : L,
+        let out := R (read x.1) (G^[t] ((x.1,seed),y),x.2)
+        out.1 = (((0 : Word P),seed),y) ∧ level out.2 ≤ level x.2 + W) ↔
+      ∀ c, ∀ a : ℝ, ((S c).filter fun x => level x.2 + W ≤ a).card ≤
+        (Finset.univ.filter fun z => level z ≤ a).card := by
+  classical
+  let limit := fun x : Word P × Z => level x.2 + W
+  let src := fun (x : Word P × Z) (y : L) => (G^[t] ((x.1,seed),y),x.2)
+  have unique {x x' : Word P × Z} {y y' : L} (h : src x y = src x' y') :
+      x = x' ∧ y = y' := by
+    have eq := (G.injective.iterate t) (congrArg Prod.fst h)
+    exact ⟨Prod.ext (congrArg (fun z : (Word P × D) × L => z.1.1) eq)
+      (congrArg (@Prod.snd ((Word P × D) × L) Z) h),congrArg Prod.snd eq⟩
+  constructor
+  · rintro ⟨R,ok⟩ c
+    let y := Classical.arbitrary L
+    have success (x) (hx : x ∈ S c) :
+        (R c (src x y)).1 = (((0 : Word P),seed),y) ∧
+        level (R c (src x y)).2 ≤ limit x := by
+      have h := ok c x hx y
+      rw [valid c x hx] at h
+      exact h
+    refine (fit_levels limit level (S c)).mp ⟨fun x => (R c (src x y)).2,?_,
+      fun x hx => (success x hx).2⟩
+    intro x hx z hz eq
+    exact (unique ((R c).injective (Prod.ext
+      ((success x hx).1.trans (success z hz).1.symm) eq))).1
+  · intro bound
+    have build (c : K) : ∃ U : Equiv.Perm (((Word P × D) × L) × Z),
+        ∀ x ∈ S c, ∀ y, (U (src x y)).1 = (((0 : Word P),seed),y) ∧
+          level (U (src x y)).2 ≤ limit x := by
+      obtain ⟨g,inj,le⟩ := (fit_levels limit level (S c)).mpr (bound c)
+      let input := fun p : ↥(S c) × L => src p.1.val p.2
+      let target := fun p : ↥(S c) × L => ((((0 : Word P),seed),p.2),g p.1.val)
+      have hi : Function.Injective input := fun _ _ h =>
+        Prod.ext (Subtype.ext (unique h).1) (unique h).2
+      have ht : Function.Injective target := by
+        intro p q h
+        exact Prod.ext (Subtype.ext (inj p.1.property q.1.property (congrArg Prod.snd h)))
+          (congrArg (fun z : ((Word P × D) × L) × Z => z.1.2) h)
+      obtain ⟨U,hu⟩ := Equiv.Perm.exists_extending_pair input target hi ht
+      refine ⟨U,fun x hx y => ?_⟩
+      rw [show U (src x y) = target (⟨x,hx⟩,y) from hu (⟨x,hx⟩,y)]
+      exact ⟨rfl,le x hx⟩
+    choose R ok using build
+    refine ⟨R,fun c x hx y => ?_⟩
+    rw [valid c x hx]
+    exact ok c x hx y
+
+#print axioms reservoir_recovery_iff
+
+
+/-- For a uniform word and an independent Gibbs reservoir, the probability
+of the certified inputs is bounded by the fraction of retained readings
+times the Boltzmann factor for the allowed gain. S need not be maximal. -/
+theorem reservoir_success_bound [DecidableEq K]
+    (seed : D) (G : Equiv.Perm ((Word P × D) × L))
+    (t : ℕ) (read : Word P → K) (S : K → Finset (Word P × Z))
+    (valid : ∀ c, ∀ x ∈ S c, read x.1 = c) (level : Z → ℝ) (W : ℝ)
+    (R : K → Equiv.Perm (((Word P × D) × L) × Z))
+    (ok : ∀ c, ∀ x ∈ S c, ∀ y : L,
+        let out := R (read x.1) (G^[t] ((x.1,seed),y),x.2)
+        out.1 = (((0 : Word P),seed),y) ∧ level out.2 ≤ level x.2 + W) :
+    let M := P.horMeasurer.bath
+    (∑ c ∈ written read, ∑ x ∈ S c, (gibbs M level).prob x.2) / (2 : ℝ) ^ P.flowChannels ≤
+      registrations read * Real.exp (W / M.kT) / (2 : ℝ) ^ P.flowChannels := by
+  classical
+  intro M
+  have bound := (reservoir_recovery_iff P seed G t read S valid level W).mp ⟨R,ok⟩
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  rw [registrations,← nsmul_eq_mul,← Finset.sum_const]
+  refine Finset.sum_le_sum fun c _ => ?_
+  obtain ⟨g,inj,le⟩ := (fit_levels (fun x : Word P × Z => level x.2 + W)
+    level (S c)).mpr (bound c)
+  have mass : ∑ x ∈ S c, (gibbs M level).prob (g x) ≤ 1 := by
+    rw [← Finset.sum_image inj, ← (gibbs M level).sum_eq_one]
+    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+      (fun z _ _ => (gibbs M level).nonneg z)
+  refine le_trans ?_ (mul_le_of_le_one_right (Real.exp_pos (W / M.kT)).le mass)
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun x hx => ?_
+  change boltzmann M level x.2 / partition M level ≤
+    Real.exp (W / M.kT) * (boltzmann M level (g x) / partition M level)
+  rw [← mul_div_assoc,div_le_div_iff_of_pos_right (partition_pos _ _)]
+  unfold boltzmann
+  rw [← Real.exp_add,Real.exp_le_exp,← add_div,div_le_div_iff_of_pos_right M.kT_pos]
+  linarith [le x hx]
+
+#print axioms reservoir_success_bound
+end FiniteReservoir
 end WeightedBath
 
 end Recurrence
