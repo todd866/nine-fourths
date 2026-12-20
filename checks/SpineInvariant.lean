@@ -24,6 +24,23 @@ curvedWitness. Its external rank premise is still required.
 open Unification Unification.Spine Unification.SpineWitness Unification.Jacobson Unification.MeasuredSpacetime
 open Unification.SpineWitnessCurved Unification.SpineWitnessMatter
 noncomputable section
+namespace SpineCutBudget.SharedHorizon
+
+/-- The terminal controller state recovers the entire supported
+sequence of prior counters and commands precisely until two distinct
+requests of positive probability have both completed. -/
+theorem controller_decodes {N : ℕ} (p n : ℕ) (law : Landauer.ProbDist (Fin (N+1))) :
+    RegistrationCore.RecordRecovery.Decodes (ledger p law) 0 n ↔
+      Set.Subsingleton {r : Fin (N+1) | 0 < law.prob r ∧ r.val ≤ limitCount p n} := by
+  rw [← free_iff p law n,ledger_heat,mul_eq_zero,or_iff_right center.bath.kT_pos.ne',
+    RegistrationCore.RecordRecovery.decodes_iff_unique,
+    RegistrationCore.RecordRecovery.unique_iff _ _ _ (Nat.zero_le n),
+    RegistrationCore.HorizonRecord.mergeFree_iff]
+
+#print axioms controller_decodes
+
+end SpineCutBudget.SharedHorizon
+
 namespace SpineCutBudget.SharedHorizon.Density.Single
 
 /-- The compact recorder's threshold is attained by concentrating the

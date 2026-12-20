@@ -13,6 +13,11 @@ For a fixed description before and after an onto update, a full-support
 law identifies this criterion with the existing description clock.
 Only the zero criterion is shared. The clock counts distinguishability
 and the thermodynamic cost depends on the source probabilities.
+
+For a horizon record the final state decodes every locally supported
+history exactly when each absorption preserves its input information.
+With saturation at both endpoints this gives a history criterion for
+the existing conditional Einstein balance theorem.
 -/
 
 namespace Unification.RegistrationCore.RecordRecovery
@@ -54,6 +59,13 @@ variable (p : ProbDist X) (first : X → A) (later : X → B)
 /-- A later record determines the earlier one on all possible histories. -/
 def Predicts := ∀ x y, 0 < p.prob x → 0 < p.prob y → later x = later y → first x = first y
 
+private theorem lift_positive {U V : Type} [Fintype U] [Fintype V] [DecidableEq V]
+    (f : U → V) (μ : ProbDist U) (v : V) (hv : 0 < (pushDist f μ).prob v) :
+    ∃ u, 0 < μ.prob u ∧ f u = v := by
+  rw [pushDist_prob] at hv
+  obtain ⟨u,hu,ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hv.ne'
+  exact ⟨u,lt_of_le_of_ne (μ.nonneg u) (Ne.symm ne),(Finset.mem_filter.mp hu).2⟩
+
 theorem entropy_iff :
     shannonEntropy (pushDist (fun x => (first x,later x)) p) ≤
       shannonEntropy (pushDist later p) ↔ Predicts p first later := by
@@ -71,16 +83,10 @@ theorem entropy_iff :
     have pos (z) (hz : 0 < p.prob z) : 0 < law.prob (pair z) :=
       hz.trans_le (le_pushDist_prob pair p z)
     exact congrArg Prod.fst (inj (pos x hx) (pos y hy) eq)
-  · have witness (z) (hz : 0 < law.prob z) : ∃ x, 0 < p.prob x ∧ pair x = z := by
-      unfold law at hz
-      rw [pushDist_prob] at hz
-      obtain ⟨x,hx,ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hz.ne'
-      exact ⟨x,lt_of_le_of_ne (p.nonneg x) (Ne.symm ne),(Finset.mem_filter.mp hx).2⟩
-    intro dep u hu v hv eq
-    obtain ⟨x,hx,rfl⟩ := witness u hu
-    obtain ⟨y,hy,rfl⟩ := witness v hv
+  · intro dep u hu v hv eq
+    obtain ⟨x,hx,rfl⟩ := lift_positive pair p u hu
+    obtain ⟨y,hy,rfl⟩ := lift_positive pair p v hv
     exact Prod.ext (dep x y hx hy eq) eq
-
 
 theorem predict_iff (bath : ThermalBath) (blank : A) :
     ClearGiven bath p first later blank 0 ↔ Predicts p first later := by
@@ -131,6 +137,157 @@ theorem tick_iff_loss (full : ∀ x, 0 < p.prob x) (W : ForwardWhole X)
 #print axioms predict_iff
 #print axioms recoverable_iff
 #print axioms clock_zero_iff
+
+section History
+
+variable {R L : Type} [Fintype R] [DecidableEq R] [Fintype L] [DecidableEq L]
+  {bath : ThermalBath} (H : HorizonRecord bath R L)
+
+/-- A path uses the support of each local joint law. A separate joint
+law on complete histories could impose further restrictions.
+The list stores the most recent record and label first. -/
+inductive Path (p : ℕ) : ℕ → List (R × L) → R → Prop
+  | start (r) : Path p 0 [] r
+  | step {m xs} (z : R × L) (past : Path p m xs z.1)
+      (pos : 0 < (H.joint (p+m)).prob z) :
+      Path p (m+1) (z :: xs) (H.absorb (p+m) z)
+
+def UniquePast (p m : ℕ) :=
+  ∀ r xs ys, Path H p m xs r → Path H p m ys r → xs = ys
+
+theorem path_exists (p m : ℕ) (r : R) (pos : 0 < (H.record (p+m)).prob r) :
+    ∃ xs, Path H p m xs r := by
+  induction m generalizing r with
+  | zero => exact ⟨[],.start r⟩
+  | succ m ih =>
+    rw [← Nat.add_assoc,H.record_succ] at pos
+    obtain ⟨z,hz,rfl⟩ := lift_positive _ _ _ pos
+    obtain ⟨xs,hxs⟩ := ih z.1 (hz.trans_le (le_pushDist_prob Prod.fst _ z))
+    exact ⟨_,.step z hxs hz⟩
+
+theorem past_step (p m : ℕ) :
+    UniquePast H p (m+1) ↔ UniquePast H p m ∧
+      Predicts (H.joint (p+m)) id (H.absorb (p+m)) := by
+  constructor
+  · intro h
+    constructor
+    · intro r xs ys hx hy
+      by_cases hm : m = 0
+      · subst m
+        cases hx
+        cases hy
+        rfl
+      have pos : 0 < (H.record (p+m)).prob r := by
+        cases hx with
+        | start => contradiction
+        | step z _ hz =>
+          rw [← Nat.add_assoc,H.record_succ]
+          exact hz.trans_le (le_pushDist_prob _ _ _)
+      obtain ⟨z,hz,eq⟩ := lift_positive Prod.fst (H.joint (p+m)) r pos
+      change z.1 = r at eq
+      subst r
+      exact (List.cons.inj (h _ _ _ (.step z hx hz) (.step z hy hz))).2
+    · intro x y hx hy eq
+      obtain ⟨xs,px⟩ := path_exists H p m x.1 (hx.trans_le (le_pushDist_prob Prod.fst _ x))
+      obtain ⟨ys,py⟩ := path_exists H p m y.1 (hy.trans_le (le_pushDist_prob Prod.fst _ y))
+      exact (List.cons.inj (h _ _ _ (.step x px hx) (eq.symm ▸ Path.step y py hy))).1
+  · rintro ⟨past,dep⟩ r xs ys hx hy
+    cases hx with
+    | step x px hx =>
+      generalize eq : H.absorb (p+m) x = r at hy
+      cases hy with
+      | step y py hy =>
+        have same : x = y := dep x y hx hy eq
+        subst y
+        rw [past _ _ _ px py]
+
+private theorem step_inj (k : ℕ) :
+    Predicts (H.joint k) id (H.absorb k) ↔
+      Set.InjOn (H.absorb k) {x | 0 < (H.joint k).prob x} :=
+  ⟨fun h x hx y hy => h x y hx hy, fun h _ _ hx hy => h hx hy⟩
+
+theorem unique_iff (p q : ℕ) (hpq : p ≤ q) :
+    UniquePast H p (q-p) ↔ H.MergeFree p q := by
+  induction q, hpq using Nat.le_induction with
+  | base =>
+    simp only [Nat.sub_self,HorizonRecord.MergeFree,Finset.Ico_self,Finset.notMem_empty,
+      IsEmpty.forall_iff,implies_true,iff_true]
+    intro r xs ys hx hy
+    cases hx
+    cases hy
+    rfl
+  | succ q le ih =>
+    rw [Nat.succ_sub le,past_step,Nat.add_sub_of_le le,ih,step_inj,
+      ← H.merged_eq_zero_iff_injOn,H.mergeFree_iff,H.mergeFree_iff]
+    unfold HorizonRecord.mergedInfo
+    rw [Finset.sum_Ico_succ_top le]
+    exact (add_eq_zero_iff_of_nonneg (H.mergedInfo_nonneg p q) (H.merged_nonneg q)).symm
+
+def Decodes (p q : ℕ) :=
+  ∃ read : R → List (R × L), ∀ r xs, Path H p (q-p) xs r → read r = xs
+
+theorem decodes_iff_unique (p q : ℕ) :
+    Decodes H p q ↔ UniquePast H p (q-p) := by
+  classical
+  constructor
+  · rintro ⟨read,ok⟩ r xs ys hx hy
+    exact (ok r xs hx).symm.trans (ok r ys hy)
+  · intro h
+    refine ⟨fun r => if a : ∃ xs, Path H p (q-p) xs r then a.choose else [],?_⟩
+    intro r xs hx
+    have a : ∃ ys, Path H p (q-p) ys r := ⟨xs,hx⟩
+    simp only [dite_eq_left a]
+    exact h _ _ _ a.choose_spec hx
+
+/-- At fixed endpoints, a single decoder can recover every supported
+path exactly when each absorption can clear its input at zero budget
+given the output. The blank is arbitrary and fixed across steps. -/
+theorem decode_iff (p q : ℕ) (hpq : p ≤ q) (blank : R × L) :
+    Decodes H p q ↔
+      ∀ k ∈ Finset.Ico p q, ClearGiven bath (H.joint k) id (H.absorb k) blank 0 := by
+  rw [decodes_iff_unique,unique_iff H p q hpq,H.mergeFree_iff_injOn]
+  simp only [predict_iff,step_inj]
+
+theorem heat_of_ambiguity (p q : ℕ) (hpq : p ≤ q) (ambiguous : ¬ Decodes H p q) :
+    0 < H.heat p q := by
+  rw [decodes_iff_unique,unique_iff H p q hpq,H.mergeFree_iff] at ambiguous
+  exact lt_of_lt_of_le (mul_pos bath.kT_pos
+    (lt_of_le_of_ne (H.mergedInfo_nonneg p q) (Ne.symm ambiguous))) (H.heat_ge_merged p q)
+
+open HorizonPencil Jacobson Matrix
+
+/-- Under the existing field, flux, common density, reversible emitter,
+capacity and label assumptions, with saturation at both endpoints,
+Einstein's equation is equivalent to terminal recovery on each null
+pencil. Each decoder may depend on the point and the pencil. -/
+theorem einstein_iff_decodes {d : ℕ} {M ι : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (loss : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
+    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (loss x).Reversible)
+    (cut : ∀ x, HorizonCut (loss x) (C x))
+    (hs : ∀ x k, IsNull k → (cut x).SaturatedStart k)
+    (hq : ∀ x k, IsNull k → (cut x).SaturatedStop k) :
+    (∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ↔
+      ∀ x k, IsNull k → Decodes ((cut x).pencil k).hist ((cut x).pencil k).p
+        ((cut x).pencil k).q := by
+  rw [← balance_iff_einstein hd F loss C hσ hCσ hR]
+  refine forall_congr' fun x => ((cut x).balance_iff_mergeFree_of_saturated (hs x) (hq x)).trans ?_
+  refine forall_congr' fun k => forall_congr' fun _ => ?_
+  let P := (cut x).pencil k
+  exact ((decodes_iff_unique P.hist P.p P.q).trans (unique_iff P.hist P.p P.q P.hpq)).symm
+
+#print axioms lift_positive
+#print axioms path_exists
+#print axioms past_step
+#print axioms step_inj
+#print axioms unique_iff
+#print axioms decodes_iff_unique
+#print axioms decode_iff
+#print axioms heat_of_ambiguity
+#print axioms einstein_iff_decodes
+
+end History
 
 end
 end Unification.RegistrationCore.RecordRecovery
