@@ -806,5 +806,138 @@ theorem both_diverge (bath : ThermalBath) (x : ℕ → ℝ) :
 
 end Outcomes
 
+namespace Feedback
+
+open Landauer MeasurementAsErasure Outcomes Conformal.Affine
+
+variable {n : ℕ} (D : ArrayData 4 n) {S : Type*} [Fintype S] [DecidableEq S]
+
+/-- A controller can keep the thermal input and output, or discard either.
+Its time request is relative to the chosen direction of the chart. -/
+structure Policy (n : ℕ) (S : Type*) where
+  mode : S → Fin n
+  time : S → ℝ
+  ray : S → Vec 4
+  update : S → Fin 2 × Fin 2 → S
+
+variable (P : Policy n S) (B : ThermalBath)
+
+def phase (f : Profile) (dir : ℝ) (s : S) :=
+  angle D (P.ray s) (Real.exp (-f.1 (dir * P.time s))) (P.mode s)
+
+def readout (f : Profile) (dir : ℝ) (s : S) :=
+  tagged (D.valid (P.mode s)).1 (phase D P f dir s)
+
+/-- One fresh probe followed by the controller's update. -/
+def step (f : Profile) (dir : ℝ) (μ : ProbDist S) : ProbDist S where
+  prob t := ∑ s, μ.prob s * (pushDist (P.update s) (readout D P f dir s)).prob t
+  nonneg t := Finset.sum_nonneg fun s _ => mul_nonneg (μ.nonneg s) (ProbDist.nonneg _ _)
+  sum_eq_one := by
+    rw [Finset.sum_comm]
+    simp only [← Finset.mul_sum,ProbDist.sum_eq_one,mul_one]
+
+/-- The expected ideal joint reset heat per step, excluding controller work. -/
+def heat (f : Profile) (dir : ℝ) (μ : ProbDist S) :=
+  ∑ s, μ.prob s * (clearBoth (D.valid (P.mode s)).1 B (phase D P f dir s)).heat
+
+def traceLaw (f : Profile) (dir : ℝ) (μ : ProbDist S) (j : ℕ) :=
+  let ν := (step D P f dir)^[j] μ
+  (ν,heat D P B f dir ν)
+
+theorem reflected (f : Profile) (dir : ℝ) :
+    traceLaw D P B (reverse f) (-dir) = traceLaw D P B f dir := by
+  have e : phase D P (reverse f) (-dir) = phase D P f dir := by
+    funext s
+    simp [phase,reverse]
+  have same : step D P (reverse f) (-dir) = step D P f dir := by
+    funext μ
+    ext t
+    simp only [step,readout,e]
+  funext μ j
+  simp only [traceLaw,same,e,heat]
+
+theorem paired (a : ℝ) :
+    traceLaw D P B (linear (-a)) (-1) = traceLaw D P B (linear a) 1 := by
+  have e : linear (-a) = reverse (linear a) := by
+    apply Subtype.ext
+    funext t
+    simp [linear,reverse]
+  rw [e,reflected]
+
+variable {η c : ℝ}
+
+/-- The same pressure constant works on both branches. -/
+theorem paired_field (he : 0 < η) (hc : 0 < c) (p : ℝ → ℝ)
+    (cons : Conserved D c (rate D η c) p) :
+    ∃ Λ : ℝ, ∀ x : Vec 4,
+      einsteinL (linear (rate D η c)) Λ x =
+        couplingConstant D.ħ η • stress D c (rate D η c) p x ∧
+      einsteinL (linear (-rate D η c)) Λ x =
+        couplingConstant D.ħ η • stress D c (-rate D η c) (fun t => p (-t)) x := by
+  obtain ⟨z,e⟩ := (pressure D c _ _).mp cons
+  refine ⟨_,fun x => ⟨field_at D he hc rfl p z e x,
+    field_at D he hc (neg_sq _) _ z ?_ x⟩⟩
+  intro t
+  simp [e,enthalpy]
+
+/-- With the chart held fixed, the same nonzero null probe distinguishes
+the two small-amplitude entropy limits away from the origin. -/
+theorem oriented (h : Temporal D) (active : 0 < strength D)
+    {a : ℝ} (ha : 0 < a) {x k : Vec 4} (hx : 0 < x 0) (hk : IsNull k) :
+    Sampling.coefficient D (probe (linear a) x k) <
+      Sampling.coefficient D (probe (linear (-a)) x k) := by
+  unfold Sampling.coefficient
+  rw [Conformal.response D h,Conformal.response D h]
+  apply mul_lt_mul_of_pos_right _ (sq_pos_of_ne_zero (HorizonPencil.null_time_ne_zero hk))
+  apply mul_lt_mul_of_pos_right _ active
+  apply Real.exp_lt_exp.mpr
+  simp only [linear,neg_mul]
+  linarith [mul_pos ha hx]
+
+/-- Even access to all step laws and mean reset heats for every initial
+memory distribution cannot decide which branch was used if the chart
+orientation is also reflected. -/
+theorem no_selector (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) :
+    ¬ ∃ decideBranch : (ProbDist S → ℕ → ProbDist S × ℝ) → Prop,
+      ∀ (f : Profile) (dir : ℝ), Matches D η c f → (dir = 1 ∨ dir = -1) →
+        (decideBranch (traceLaw D P B f dir) ↔ 0 < f.d1.1 0) := by
+  rintro ⟨classify,correct⟩
+  obtain ⟨plus,minus⟩ := branches D h he hc
+  have ha : 0 < rate D η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have p := correct _ 1 plus (.inl rfl)
+  have m := correct _ (-1) minus (.inr rfl)
+  rw [paired,first] at m
+  rw [first] at p
+  exact (neg_neg_of_pos ha).not_gt (m.mp (p.mpr ha))
+
+/-- Endless registration in increasing chart time differs even though
+the controller data agree in the two locally oriented experiments. -/
+theorem clock_separates (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) {k : Vec 4} (hk : IsNull k) :
+    let a := rate D η c
+    traceLaw D P B (linear (-a)) (-1) = traceLaw D P B (linear a) 1 ∧
+    (∃ C, OnRay (linear a) C ∧ Endless C) ∧
+    ¬ (∃ C, OnRay (linear (-a)) C ∧ Endless C) := by
+  intro a
+  have ha : 0 < a := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  refine ⟨paired D P B a, ⟨_,ray_registrar _ ⟨1,one_pos⟩,endless_linear ha _⟩,?_⟩
+  intro w
+  have eq := (match_iff (linear (-a)) D h he hc active hk (by simp [linear])).mp
+    ⟨(branches D h he hc).2,w⟩
+  have e := congrArg (fun f : Profile => f.d1.1 0) eq
+  simp only [first] at e
+  change -a = a at e
+  linarith
+
+#print axioms reflected
+#print axioms paired
+#print axioms paired_field
+#print axioms oriented
+#print axioms no_selector
+#print axioms clock_separates
+
+end Feedback
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
