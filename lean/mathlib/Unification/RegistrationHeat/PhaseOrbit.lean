@@ -8666,6 +8666,252 @@ theorem different {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
 
 end Pointer.Reset
 
+
+namespace Pointer.FiniteBath
+
+open Control Filter Topology
+
+variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+abbrev Gate (Y : Type*) := Op (Cell × Y)
+
+def capture (W : Gate Y) (j : Cell × Y) :=
+  ∑ y, ‖W (none,y) j‖ ^ 2
+
+def blankProb (μ : ProbDist Cell) (ν : ProbDist Y) (W : Gate Y) :=
+  ∑ j, ((μ.prod ν).prob j) * capture W j
+
+theorem born (μ : ProbDist Cell) (ν : ProbDist Y) (W : Gate Y) :
+    blankProb μ ν W =
+      ∑ y, (unitaryConj W (Matrix.diagonal fun j => (((μ.prod ν).prob j : ℝ) : ℂ))
+        (none,y) (none,y)).re := by
+  simp only [blankProb,capture,Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  rw [unitaryConj,Matrix.mul_apply,Complex.re_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Matrix.mul_diagonal,Matrix.conjTranspose_apply,Complex.star_def,
+    mul_right_comm,Complex.mul_conj,← Complex.ofReal_mul,Complex.ofReal_re,Complex.sq_norm,mul_comm]
+
+theorem row (W : Gate Y) (h : W * Wᴴ = 1) (i : Cell × Y) :
+    ∑ j, ‖W i j‖ ^ 2 = 1 := by
+  have e := congrArg (fun A : Gate Y => (A i i).re) h
+  simpa only [Matrix.mul_apply,Matrix.conjTranspose_apply,Complex.star_def,Complex.mul_conj,
+    Complex.re_sum,Complex.ofReal_re,Complex.sq_norm,Matrix.one_apply_eq,Complex.one_re] using e
+
+theorem capacity (W : Gate Y) (h : W * Wᴴ = 1) :
+    ∑ j, capture W j = Fintype.card Y := by
+  unfold capture
+  rw [Finset.sum_comm]
+  simp [row W h]
+
+theorem capture_le (W : Gate Y) (h : Wᴴ * W = 1) (j : Cell × Y) :
+    capture W j ≤ 1 := by
+  have e := row Wᴴ (by simpa using h) j
+  simp only [Matrix.conjTranspose_apply,norm_star,Fintype.sum_prod_type] at e
+  rw [← e]
+  exact Finset.single_le_sum (f := fun c : Cell => ∑ y, ‖W (c,y) j‖ ^ 2)
+    (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _) (Finset.mem_univ none)
+
+/-- Split off a uniform component of the bath. The remaining mass
+can contribute at most its full weight to the blank outcome. -/
+theorem error_floor (μ : ProbDist Cell) (ν : ProbDist Y) (W : Gate Y)
+    (h : W * Wᴴ = 1) (k : Wᴴ * W = 1)
+    {d M : ℝ} (hd : 0 ≤ d) (low : ∀ y, d ≤ ν.prob y) (top : ∀ a, μ.prob a ≤ M) :
+    d * Fintype.card Y * (1 - M) ≤ 1 - blankProb μ ν W := by
+  have point (j : Cell × Y) :
+      (μ.prod ν).prob j * capture W j ≤
+        d * M * capture W j + ((μ.prod ν).prob j - d * μ.prob j.1) := by
+    have nonneg : 0 ≤ capture W j := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    have a := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (top j.1) hd) nonneg
+    have b := mul_le_of_le_one_right
+      (mul_nonneg (μ.nonneg j.1) (sub_nonneg.mpr (low j.2))) (capture_le W k j)
+    simp only [ProbDist.prod]
+    nlinarith
+  have e := Finset.sum_le_sum (s := Finset.univ) (fun j _ => point j)
+  have s : ∑ j : Cell × Y, μ.prob j.1 = Fintype.card Y := by
+    rw [Fintype.sum_prod_type]
+    simp [← Finset.mul_sum,μ.sum_eq_one]
+  rw [Finset.sum_add_distrib,Finset.sum_sub_distrib,← Finset.mul_sum,← Finset.mul_sum,
+    capacity W h,ProbDist.sum_eq_one,s] at e
+  unfold blankProb
+  linarith
+
+#print axioms born
+#print axioms row
+#print axioms capacity
+#print axioms capture_le
+#print axioms error_floor
+
+def error (ν : ProbDist Y) (W : Gate Y) (t : ℝ) :=
+  1 - blankProb (fstDist (joint t)) ν W
+
+theorem pointer_floor (ν : ProbDist Y) (W : Gate Y)
+    (h : W * Wᴴ = 1) (k : Wᴴ * W = 1)
+    {d : ℝ} (hd : 0 ≤ d) (low : ∀ y, d ≤ ν.prob y) (t : ℝ) (x : Pair) :
+    (d * Fintype.card Y / 2) * written t x ≤ error ν W t := by
+  have top (a : Cell) : (fstDist (joint t)).prob a ≤ 1 - written t x / 2 := by
+    have q : 0 ≤ residual t := Complex.normSq_nonneg _
+    have p : 0 ≤ 1 - residual t := by rw [← weights]; exact Complex.normSq_nonneg _
+    rw [marginal,success]
+    split <;> linarith
+  unfold error
+  refine le_trans ?_ (error_floor _ ν W h k hd low top)
+  exact le_of_eq (by ring)
+
+theorem idle (ν : ProbDist Y) (t : ℝ) (x : Pair) :
+    error ν 1 t = written t x := by
+  rw [error,born,success]
+  have e : ∑ y, ((fstDist (joint t)).prod ν).prob (none,y) = residual t := by
+    simp only [ProbDist.prod,← Finset.mul_sum,ν.sum_eq_one,mul_one,marginal,↓reduceIte]
+  simp [unitaryConj,e]
+
+variable [Nonempty Y]
+
+theorem obstruction (ν : ProbDist Y) (full : ∀ y, 0 < ν.prob y) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (W : Gate Y), W * Wᴴ = 1 → Wᴴ * W = 1 →
+      ∀ t x, c * written t x ≤ error ν W t := by
+  obtain ⟨y,_,least⟩ := Finset.exists_min_image Finset.univ ν.prob Finset.univ_nonempty
+  refine ⟨ν.prob y * Fintype.card Y / 2,?_,fun W h k =>
+    pointer_floor ν W h k (full y).le (fun z => least z (Finset.mem_univ _))⟩
+  have := full y
+  positivity
+
+theorem exact_clear (ν : ProbDist Y) (full : ∀ y, 0 < ν.prob y) (t : ℝ) (x : Pair) :
+    (∃ W : Gate Y, W * Wᴴ = 1 ∧ Wᴴ * W = 1 ∧ error ν W t = 0) ↔ written t x = 0 := by
+  constructor
+  · rintro ⟨W,h,k,e⟩
+    obtain ⟨c,hc,le⟩ := obstruction ν full
+    have bound := le W h k t x
+    rw [e] at bound
+    have nn : 0 ≤ written t x := by rw [success,← weights]; exact Complex.normSq_nonneg _
+    exact le_antisymm (nonpos_of_mul_nonpos_right bound hc) nn
+  · intro z
+    exact ⟨1,by simp,by simp,(idle ν t x).trans z⟩
+
+/-- Each attempt starts with a fresh independent copy of the same bath.
+The sum counts expected failures. No independence across attempts is needed
+for this expectation. -/
+def Unavoidable (ν : ProbDist Y) (times : ℕ → ℝ) :=
+  ∀ W : ℕ → Gate Y, (∀ i, W i * (W i)ᴴ = 1) → (∀ i, (W i)ᴴ * W i = 1) →
+    Tendsto (fun n => ∑ i ∈ Finset.range n, error ν (W i) (times i)) atTop atTop
+
+theorem unavoidable_iff (ν : ProbDist Y) (full : ∀ y, 0 < ν.prob y)
+    (times : ℕ → ℝ) (x : Pair) :
+    Unavoidable ν times ↔ ¬ Summable (fun i => written (times i) x) := by
+  have nn (i : ℕ) : 0 ≤ written (times i) x := by
+    rw [success,← weights]; exact Complex.normSq_nonneg _
+  rw [not_summable_iff_tendsto_nat_atTop_of_nonneg nn]
+  constructor
+  · intro h
+    simpa only [fun t => idle ν t x] using h (fun _ => 1) (by simp) (by simp)
+  · intro h W l r
+    obtain ⟨c,hc,le⟩ := obstruction ν full
+    refine tendsto_atTop_mono (fun n => ?_) (h.const_mul_atTop hc)
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum fun i _ => le _ (l i) (r i) _ _
+
+theorem thermal_endpoint (E : Y → ℝ) (r : ℝ) (times : ℕ → ℝ)
+    {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    Unavoidable (Reservoir.thermal E r) times ↔
+    ∀ f, Matches times f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  rw [criterion times (false,true) hk unit]
+  exact unavoidable_iff _ (fun y => FoldThermo.prob_pos E r y) times _
+
+#print axioms pointer_floor
+#print axioms idle
+#print axioms obstruction
+#print axioms exact_clear
+#print axioms unavoidable_iff
+#print axioms thermal_endpoint
+
+def gapEnergy : Cell → ℝ
+  | none => 0
+  | some _ => 1
+
+abbrev supply (r : ℝ) := Reservoir.thermal gapEnergy r
+
+theorem partition (r : ℝ) :
+    FoldThermo.partition gapEnergy r = 1 + 2 * Real.exp (-r) := by
+  simp [FoldThermo.partition,FoldThermo.weight,gapEnergy,two_mul]
+
+theorem low_weight {r : ℝ} (hr : 0 ≤ r) (y : Cell) :
+    Real.exp (-r) / 3 ≤ (supply r).prob y := by
+  have le : Real.exp (-r) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+  change _ ≤ FoldThermo.prob gapEnergy r y
+  rw [FoldThermo.prob,partition]
+  refine div_le_div₀ (FoldThermo.weight_pos _ _ _).le ?_ (by positivity) (by linarith)
+  cases y <;> simp [FoldThermo.weight,gapEnergy,le]
+
+theorem swapped (ν : ProbDist Cell) (t : ℝ) :
+    error ν (flipOp Cell) t = 1 - ν.prob none := by
+  rw [error,born]
+  have e (y : Cell) : (unitaryConj (flipOp Cell)
+      (Matrix.diagonal fun j => ((((fstDist (joint t)).prod ν).prob j : ℝ) : ℂ))
+      (none,y) (none,y)).re = (fstDist (joint t)).prob y * ν.prob none := by
+    simp [unitaryConj,Matrix.mul_apply,Matrix.conjTranspose_apply,flipOp,
+      ite_mul,mul_ite,ProbDist.prod]
+  simp only [e,← Finset.sum_mul,ProbDist.sum_eq_one,one_mul]
+
+theorem achievable (r t : ℝ) :
+    error (supply r) (flipOp Cell) t ≤ 2 * Real.exp (-r) := by
+  rw [swapped]
+  change 1 - FoldThermo.prob gapEnergy r none ≤ _
+  rw [FoldThermo.prob,partition]
+  simp only [FoldThermo.weight,gapEnergy,mul_zero,Real.exp_zero]
+  have p := Real.exp_pos (-r)
+  field_simp
+  nlinarith [sq_nonneg (Real.exp (-r))]
+
+def Feasible (r times : ℕ → ℝ) :=
+  ∃ W : ℕ → Gate Cell, (∀ i, W i * (W i)ᴴ = 1) ∧ (∀ i, (W i)ᴴ * W i = 1) ∧
+    Summable (fun i => error (supply (r i)) (W i) (times i))
+
+theorem cooling (r times : ℕ → ℝ) (hr : ∀ i, 0 ≤ r i)
+    {p : ℝ} (hp : 0 < p) (active : ∀ i, p ≤ written (times i) (false,true)) :
+    Feasible r times ↔ Summable (fun i => Real.exp (-r i)) := by
+  constructor
+  · rintro ⟨W,l,k,h⟩
+    refine Summable.of_nonneg_of_le (fun i => (Real.exp_pos _).le) ?_ (h.div_const (p/2))
+    intro i
+    rw [le_div_iff₀ (half_pos hp)]
+    have b := pointer_floor (supply (r i)) _ (l i) (k i) (by positivity)
+      (low_weight (hr i)) (times i) (false,true)
+    norm_num [Cell] at b
+    refine le_trans ?_ b
+    nlinarith [mul_le_mul_of_nonneg_left (active i) (Real.exp_pos (-r i)).le]
+  · intro h
+    have u := unitaryExp_isUnitary (hermitian (β := Cell)) (Real.pi/2)
+    rw [half_period] at u
+    refine ⟨fun _ => flipOp Cell,fun _ => u.1,fun _ => u.2,?_⟩
+    refine Summable.of_nonneg_of_le (fun i => ?_) (fun i => achievable (r i) (times i)) (h.mul_left 2)
+    rw [swapped]
+    exact sub_nonneg.mpr (ProbDist.prob_le_one _ _)
+
+theorem log_threshold (times : ℕ → ℝ) {p : ℝ} (hp : 0 < p)
+    (active : ∀ i, p ≤ written (times i) (false,true)) {a : ℝ} (ha : 0 ≤ a) :
+    Feasible (fun i => a * Real.log (i+1)) times ↔ 1 < a := by
+  have nn (i : ℕ) : 0 ≤ a * Real.log (i+1) :=
+    mul_nonneg ha (Real.log_nonneg (by simp))
+  rw [cooling _ _ nn hp active]
+  have e : (fun i : ℕ => Real.exp (-(a * Real.log (i+1)))) =
+      fun i : ℕ => 1 / ((↑(i+1) : ℝ) ^ a) := by
+    funext i
+    rw [Real.exp_neg,one_div,Nat.cast_add,Nat.cast_one,Real.rpow_def_of_pos (by positivity),mul_comm]
+  rw [e,summable_nat_add_iff (f := fun i : ℕ => 1 / (i : ℝ)^a) 1,
+    Real.summable_one_div_nat_rpow]
+
+#print axioms partition
+#print axioms low_weight
+#print axioms swapped
+#print axioms achievable
+#print axioms cooling
+#print axioms log_threshold
+
+end Pointer.FiniteBath
+
 end PhaseFlow
 
 end Exchange
