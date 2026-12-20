@@ -14025,6 +14025,171 @@ theorem infinite_orbit (hn : 0 < n) :
 #print axioms slow_requires_infinite
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop
+
+open Filter Topology
+
+variable (n : ℕ)
+
+theorem update_bounds {s : ℝ} (hs : 0 < s) :
+    s * (1-Slow.reach n) ≤ update n s ∧ update n s ≤ s := by
+  have r := Slow.reach_bounds n
+  have t : Slow.target s ≤ 1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))
+  exact ⟨mul_le_mul_of_nonneg_left (sub_le_sub_left
+    (mul_le_of_le_one_left r.1 t) _) hs.le,
+    mul_le_of_le_one_right hs.le (sub_le_self _ (mul_nonneg (Real.exp_pos _).le r.1))⟩
+
+theorem update_pos {s : ℝ} (hs : 0 < s) : 0 < update n s :=
+  lt_of_lt_of_le (mul_pos hs (sub_pos.mpr (Slow.reach_bounds n).2)) (update_bounds n hs).1
+
+theorem update_lt (hn : 0 < n) {s : ℝ} (hs : 0 < s) : update n s < s := by
+  have r : 0 < Slow.reach n := sub_pos.mpr (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')
+  exact mul_lt_of_lt_one_right hs (sub_lt_self _ (mul_pos (Real.exp_pos _) r))
+
+theorem update_deriv {s : ℝ} (hs : 0 < s) :
+    HasDerivAt (update n) (1-Slow.reach n * ((1/s+1) * Slow.target s)) s := by
+  have d := hasDerivAt_id' s
+  have a := (((hasDerivAt_const s (1:ℝ)).div d hs.ne').neg.exp).mul_const (Slow.reach n)
+  have b := d.mul ((hasDerivAt_const s (1:ℝ)).sub a)
+  unfold update Slow.target
+  convert b using 1
+  simp only [Pi.sub_apply,Pi.neg_apply,Pi.div_apply]
+  field_simp
+  ring
+
+theorem update_cont : ContinuousOn (update n) (Set.Ioi 0) :=
+  fun _ hs => (update_deriv n hs).continuousAt.continuousWithinAt
+
+theorem update_strict : StrictMonoOn (update n) (Set.Ioi 0) := by
+  apply strictMonoOn_of_deriv_pos (convex_Ioi _) (update_cont n)
+  rw [isOpen_Ioi.interior_eq]
+  intro s hs
+  rw [(update_deriv n hs).deriv]
+  have bound : (1/s+1) * Slow.target s ≤ 1 := by
+    unfold Slow.target
+    rw [Real.exp_neg,← div_eq_mul_inv,div_le_iff₀ (Real.exp_pos _),one_mul]
+    exact Real.add_one_le_exp _
+  exact sub_pos.mpr ((mul_le_of_le_one_right (Slow.reach_bounds n).1 bound).trans_lt
+    (Slow.reach_bounds n).2)
+
+/-- Positive register values extend the survival register beyond the probability domain. -/
+def stepPos (s : Set.Ioi (0:ℝ)) : Set.Ioi (0:ℝ) :=
+  ⟨update n s.val,update_pos n s.property⟩
+
+theorem reversible_step : Function.Bijective (stepPos n) := by
+  refine ⟨fun x y h => Subtype.ext ((update_strict n).injOn x.property y.property
+    (congrArg Subtype.val h)),?_⟩
+  intro y
+  have hy : 0 < y.val := y.property
+  have hp := sub_pos.mpr (Slow.reach_bounds n).2
+  let z := y.val / (1-Slow.reach n)
+  have yz : y.val ≤ z := (le_div_iff₀ hp).mpr
+    (mul_le_of_le_one_right hy.le (sub_le_self _ (Slow.reach_bounds n).1))
+  have hi : y.val ≤ update n z := by
+    have e := (update_bounds n (hy.trans_le yz)).1
+    unfold z at e
+    rw [div_mul_cancel₀ _ hp.ne'] at e
+    exact e
+  have sub : Set.Icc y.val z ⊆ Set.Ioi (0:ℝ) := fun _ h => hy.trans_le h.1
+  obtain ⟨x,hx,he⟩ := intermediate_value_Icc yz ((update_cont n).mono sub)
+    (show y.val ∈ Set.Icc (update n y.val) (update n z) from ⟨(update_bounds n hy).2,hi⟩)
+  exact ⟨⟨x,sub hx⟩,Subtype.ext he⟩
+
+def stepProb (s : Set.Ioc (0:ℝ) 1) : Set.Ioc (0:ℝ) 1 :=
+  ⟨update n s.val,update_pos n s.property.1,((update_bounds n s.property.1).2.trans s.property.2)⟩
+
+theorem probability_arrow (hn : 0 < n) :
+    Function.Injective (stepProb n) ∧ ¬ Function.Surjective (stepProb n) := by
+  refine ⟨fun x y h => Subtype.ext ((update_strict n).injOn x.property.1 y.property.1
+    (congrArg Subtype.val h)),?_⟩
+  intro sur
+  obtain ⟨x,h⟩ := sur ⟨1,zero_lt_one,le_rfl⟩
+  exact ((update_lt n hn x.property.1).trans_le x.property.2).ne (congrArg Subtype.val h)
+
+def reversible : Equiv.Perm (Set.Ioi (0:ℝ)) :=
+  Equiv.ofBijective (stepPos n) (reversible_step n)
+
+def back (j : ℕ) := ((reversible n).symm^[j]) ⟨1,show (0:ℝ) < 1 from zero_lt_one⟩
+
+theorem undo (j : ℕ) : update n (back n (j+1)).val = (back n j).val := by
+  unfold back
+  rw [Function.iterate_succ_apply']
+  exact congrArg Subtype.val ((reversible n).apply_symm_apply _)
+
+theorem back_bound (j : ℕ) : 1 ≤ (back n j).val := by
+  induction j with
+  | zero => exact le_rfl
+  | succ j ih =>
+    rw [← undo n j] at ih
+    exact ih.trans (update_bounds n (back n (j+1)).property).2
+
+def reverseTimes (j : ℕ) := pulse (back n j).val
+
+theorem reverse_weight (j : ℕ) : Slow.target 1 ≤ weight (reverseTimes n j) := by
+  have hp : 0 ≤ (back n j).val := zero_le_one.trans (back_bound n j)
+  rw [reverseTimes,pulse,dite_eq_left hp,(Slow.duration _ hp).choose_spec.2]
+  exact Real.exp_le_exp.mpr (neg_le_neg (one_div_le_one_div_of_le zero_lt_one (back_bound n j)))
+
+theorem persistent_lower {w : ℕ → ℝ} {a : ℝ} (pos : 0 < a) (bound : ∀ i, a ≤ w i) :
+    ¬ Summable w := by
+  intro small
+  obtain ⟨j,hj⟩ := (small.tendsto_atTop_zero.eventually (gt_mem_nhds pos)).exists
+  exact (not_le_of_gt hj) (bound j)
+
+#print axioms persistent_lower
+
+theorem reverse_registers (hn : 0 < n) : Registers (reverseTimes n) n :=
+  (criterion _ hn).mpr (persistent_lower (a := Slow.target 1)
+    (Real.exp_pos _) (reverse_weight n))
+
+theorem reverse_finite (hn : 0 < n) : Summable (timing (reverseTimes n) n) := by
+  have r : 0 < Slow.reach n := sub_pos.mpr (pow_lt_one₀ (by norm_num) (by norm_num) hn.ne')
+  have pos : 0 < Slow.target 1 * Slow.reach n := mul_pos (Real.exp_pos _) r
+  apply bounded_surprise _ _ (-Real.log (Slow.target 1 * Slow.reach n))
+  intro j
+  exact neg_le_neg (Real.log_le_log pos (mul_le_mul_of_nonneg_right (reverse_weight n j) r.le))
+
+theorem forward_pulse (j : ℕ) :
+    Slow.times n j = pulse (((reversible n)^[j]) ⟨1,show (0:ℝ) < 1 from zero_lt_one⟩).val := by
+  have eq (i : ℕ) :
+      (((reversible n)^[i]) ⟨1,show (0:ℝ) < 1 from zero_lt_one⟩).val = (update n)^[i] 1 := by
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [Function.iterate_succ_apply',Function.iterate_succ_apply']
+      exact congrArg (update n) ih
+  rw [eq,autonomous_pulse]
+
+/-- Reverse only the controller. Both experiments still start with fresh archives. -/
+theorem directional_contrast (hn : 0 < n) (p : ProbDist Bool) {k : Vec 4}
+    (hk : IsNull k) (rayUnit : k 0 = 1) (f g : Profile)
+    (hf : FitsPrice f k (budget (Slow.times n) n p))
+    (hg : FitsPrice g k (budget (reverseTimes n) n p)) :
+    Registers (Slow.times n) n ∧ Registers (reverseTimes n) n ∧
+    Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop ∧
+    ¬ Tendsto (fun t => ricciSquare g (ray k t)) atTop atTop :=
+  ⟨Slow.registers n hn,reverse_registers n hn,
+    (endpoint_iff _ n p f hk rayUnit hf).mpr (Slow.infinite_timing n hn),
+    fun h => (endpoint_iff _ n p g hk rayUnit hg).mp h (reverse_finite n hn)⟩
+
+#print axioms forward_pulse
+#print axioms directional_contrast
+#print axioms undo
+#print axioms back_bound
+#print axioms reverse_weight
+#print axioms reverse_registers
+#print axioms reverse_finite
+#print axioms update_bounds
+#print axioms update_pos
+#print axioms update_lt
+#print axioms update_deriv
+#print axioms update_cont
+#print axioms update_strict
+#print axioms reversible_step
+#print axioms probability_arrow
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop
 end PhaseFlow
 
 end Exchange
