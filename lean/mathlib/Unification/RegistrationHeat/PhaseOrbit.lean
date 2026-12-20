@@ -10392,6 +10392,194 @@ theorem no_decoder :
 
 end Pointer.Chain
 
+
+namespace Pointer.Wave
+
+abbrev Row := ℤ → Cell
+abbrev State := Row × Row
+
+/-- A single occupied neighbor supplies the address. Equal occupancy
+on both sides leaves the old cell unchanged. -/
+def address (l r : Cell) : Cell :=
+  match l,r with
+  | none,x => x
+  | x,none => x
+  | _,_ => none
+
+def update (now old : Row) : Row :=
+  fun i => Equiv.swap none (address (now (i-1)) (now (i+1))) (old i)
+
+theorem cancel (now old : Row) : update now (update now old) = old := by
+  funext i
+  simp [update]
+
+def step : Equiv.Perm State where
+  toFun s := (s.2,update s.2 s.1)
+  invFun s := (update s.1 s.2,s.1)
+  left_inv s := by simp [cancel]
+  right_inv s := by simp [cancel]
+
+theorem reversal (s : State) : (step s).swap = step.symm s.swap := rfl
+
+theorem reflected (s : State) (n : ℕ) :
+    (step^[n] s).swap = step.symm^[n] s.swap := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',reversal,ih,Function.iterate_succ_apply']
+
+def block (a : Cell) (n : ℕ) : Row :=
+  fun i => if -(n : ℤ) ≤ i ∧ i ≤ n then a else none
+
+def ready (a : Cell) : State := (block a 0,block a 0)
+
+theorem expand (a : Cell) (n : ℕ) :
+    update (block a n) (block a (n-1)) = block a (n+1) := by
+  funext i
+  cases a with
+  | none => simp [update,block,address]
+  | some b =>
+    simp only [update,block]
+    split_ifs <;> first | omega | simp [address]
+
+theorem forward (a : Cell) (n : ℕ) :
+    step^[n] (ready a) = (block a (n-1),block a n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',ih]
+    exact Prod.ext rfl (expand a n)
+
+theorem backward (a : Cell) (n : ℕ) :
+    step.symm^[n] (ready a) = (block a n,block a (n-1)) := by
+  exact (reflected (ready a) n).symm.trans (congrArg Prod.swap (forward a n))
+
+theorem no_preference (a : Cell) (m : State → ℝ)
+    (inv : ∀ s, m s.swap = m s) (n : ℕ) :
+    m (step^[n] (ready a)) = m (step.symm^[n] (ready a)) := by
+  rw [← inv (step^[n] (ready a)),reflected]
+  rfl
+
+theorem local_pulse (now old : Row) (i : ℤ) :
+    let a := address (now (i-1)) (now (i+1))
+    unitaryExp (Chain.coupling (X := Unit)) (Real.pi/2)
+      (((),a),old i) (((),a),update now old i) = 1 := by
+  intro a
+  rw [Chain.oscillator]
+  simp [Chain.gate,Chain.link,update,a]
+
+#print axioms cancel
+#print axioms reversal
+#print axioms reflected
+#print axioms expand
+#print axioms forward
+#print axioms backward
+#print axioms no_preference
+#print axioms local_pulse
+
+/-- Record in both time slices at all sites beyond the observation radius.
+Swapping slices is a bijection on this exterior, so distinguishability
+is independent of the direction of iteration. -/
+def outside (d : ℕ) (s : State) :=
+  fun i : {i : ℤ // (d : ℤ) < |i|} => (s.1 i,s.2 i)
+
+def evolve (rev : Bool) (n : ℕ) (a : Cell) :=
+  if rev then step.symm^[n] (ready a) else step^[n] (ready a)
+
+def boundary (d : ℕ) (s : State) : Cell × Cell :=
+  (s.1 (d+1),s.2 (d+1))
+
+theorem boundary_eq (rev : Bool) (n d : ℕ) :
+    boundary d (evolve rev n (some false)) = boundary d (evolve rev n (some true)) ↔ n ≤ d := by
+  cases rev <;> simp only [evolve,Bool.false_eq_true,↓reduceIte,forward,backward,boundary,block]
+  all_goals
+    by_cases h : n ≤ d
+    · simp only [show ¬(-((n:ℤ)) ≤ d+1 ∧ (d:ℤ)+1 ≤ n) by omega,
+        show ¬(-((↑(n-1):ℤ)) ≤ d+1 ∧ (d:ℤ)+1 ≤ ↑(n-1)) by omega,h,↓reduceIte]
+    · simp [show -((n:ℤ)) ≤ d+1 ∧ (d:ℤ)+1 ≤ n by omega,h]
+
+theorem outside_eq (rev : Bool) (n d : ℕ) :
+    outside d (evolve rev n (some false)) = outside d (evolve rev n (some true)) ↔ n ≤ d := by
+  constructor
+  · intro eq
+    apply (boundary_eq rev n d).mp
+    exact congrFun eq ⟨(d:ℤ)+1,by rw [abs_of_nonneg (by omega)]; omega⟩
+  · intro h
+    funext i
+    have hi := lt_abs.mp i.property
+    have hn : ¬ (-(n:ℤ) ≤ i.val ∧ i.val ≤ n) := by omega
+    have hp : ¬ (-(↑(n-1):ℤ) ≤ i.val ∧ i.val ≤ ↑(n-1)) := by omega
+    cases rev <;> simp [outside,evolve,forward,backward,block,hn,hp]
+
+/-- The basis label at the first exterior site is sufficient for the
+coherent record construction. -/
+def tag (rev : Bool) (n d : ℕ) (a : Cell) := boundary d (evolve rev n a)
+
+theorem echo_iff (rev : Bool) (n d : ℕ) :
+    (∃ recover : Control.Op Joint → Control.Op Pair, ∀ ρ : DensityMatrix Pair,
+      recover (Echo.visible (none,none) (tag rev n d) ρ.mat) = ρ.mat) ↔ n ≤ d := by
+  rw [Echo.local_recovery_iff]
+  exact boundary_eq rev n d
+
+theorem locked (rev : Bool) {n d : ℕ} (escaped : d < n) (ρ : Control.Op Pair) :
+    unitaryConj V (Echo.visible (none,none) (tag rev n d) ρ) =
+      inputCell (average phase 2 ρ) := by
+  exact Echo.reset_only _ _ (mt (boundary_eq rev n d).mp (not_le.mpr escaped)) ρ
+
+theorem entropy (rev : Bool) {n d : ℕ} (escaped : d < n) (b : Bool) :
+    let localState := trMem (unitaryConj V
+      (Echo.visible (none,none) (tag rev n d) (seed b).mat))
+    ∃ σ : DensityMatrix Pair, σ.mat = localState ∧
+      vonNeumannEntropy (seed b) < vonNeumannEntropy σ :=
+  Echo.entropy _ _ (mt (boundary_eq rev n d).mp (not_le.mpr escaped)) b
+
+#print axioms boundary_eq
+#print axioms outside_eq
+#print axioms echo_iff
+#print axioms locked
+#print axioms entropy
+
+def agree (d : ℕ) (s t : State) :=
+  ∀ i : ℤ, -(d:ℤ) ≤ i → i ≤ d → s.1 i = t.1 i ∧ s.2 i = t.2 i
+
+def move (rev : Bool) : State → State := if rev then step.symm else step
+
+theorem locality (rev : Bool) {s t : State} {d : ℕ} (h : agree (d+1) s t) :
+    agree d (move rev s) (move rev t) := by
+  intro i lo hi
+  have l := h (i-1) (by omega) (by omega)
+  have r := h (i+1) (by omega) (by omega)
+  have c := h i (by omega) (by omega)
+  cases rev <;> simp [move,step,update,l,r,c]
+
+theorem cone (rev : Bool) (n d : ℕ) (s t : State) (h : agree (d+n) s t) :
+    agree d ((move rev)^[n] s) ((move rev)^[n] t) := by
+  induction n generalizing d with
+  | zero => exact h
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply']
+    exact locality rev (ih (d+1) (by rw [show d+1+n = d+n.succ by omega]; exact h))
+
+/-- The state outside this finite preparation region can be arbitrary. -/
+theorem finite_preparation (rev : Bool) (n d : ℕ) (s : Cell → State)
+    (prepared : ∀ a, agree (d+1+n) (s a) (ready a)) :
+    (∃ recover : Control.Op Joint → Control.Op Pair, ∀ ρ : DensityMatrix Pair,
+      recover (Echo.visible (none,none)
+        (fun a => boundary d ((move rev)^[n] (s a))) ρ.mat) = ρ.mat) ↔ n ≤ d := by
+  have e : (fun a => boundary d ((move rev)^[n] (s a))) = tag rev n d := by
+    funext a
+    have eq := cone rev n (d+1) _ _ (prepared a) ((d:ℤ)+1) (by omega) (by omega)
+    have m : (move rev)^[n] (ready a) = evolve rev n a := by cases rev <;> rfl
+    rw [m] at eq
+    exact Prod.ext eq.1 eq.2
+  rw [e,echo_iff]
+
+#print axioms locality
+#print axioms cone
+#print axioms finite_preparation
+
+end Pointer.Wave
+
 end PhaseFlow
 
 end Exchange
