@@ -19626,6 +19626,181 @@ theorem transition (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side.Stream
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side.Stream.Bath
+
+open scoped BigOperators
+
+/-- A finite unitary acting on a classical register and an independent
+bath diagonal in the chosen basis. No extra blank workspace is supplied. -/
+structure Device (A D : Type*) [Fintype A] [DecidableEq A] [Fintype D] [DecidableEq D] where
+  ν : ProbDist D
+  U : Op (A × D)
+  rows : U * Uᴴ = 1
+  cols : Uᴴ * U = 1
+
+variable {A D : Type*} [Fintype A] [DecidableEq A] [Fintype D] [DecidableEq D]
+  (W : Device A D)
+
+def success (z : A) (j : A × D) := ∑ b, ‖W.U (z,b) j‖^2
+
+def error (x z : A) := ∑ b, W.ν.prob b * (1-success W z (x,b))
+
+theorem capacity (z : A) : ∑ j, success W z j = (Fintype.card D : ℝ) := by
+  have row (i : A × D) : ∑ j, ‖W.U i j‖ ^ 2 = 1 := by
+    have e := congrArg (fun M : Op (A × D) => (M i i).re) W.rows
+    simpa only [Matrix.mul_apply,Matrix.conjTranspose_apply,Complex.star_def,Complex.mul_conj,
+      Complex.re_sum,Complex.ofReal_re,Complex.sq_norm,Matrix.one_apply_eq,Complex.one_re] using e
+  unfold success
+  rw [Finset.sum_comm]
+  simp [row]
+
+theorem bounded (z : A) (j : A × D) : success W z j ≤ 1 := by
+  have e := congrArg (fun M : Op (A × D) => (M j j).re) W.cols
+  simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,Complex.star_def,Complex.conj_mul',
+    Complex.re_sum,← Complex.ofReal_pow,Complex.ofReal_re,Matrix.one_apply_eq,Complex.one_re,
+    Fintype.sum_prod_type] at e
+  rw [← e]
+  exact Finset.single_le_sum (f := fun a : A => ∑ b, ‖W.U (a,b) j‖^2)
+    (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _) (Finset.mem_univ z)
+
+theorem floor (x z : A) {r : ℝ} (low : ∀ b, r ≤ W.ν.prob b) :
+    r * ((Fintype.card D : ℝ) - ∑ b, success W z (x,b)) ≤ error W x z := by
+  have e : (Fintype.card D : ℝ) = ∑ _ : D, (1:ℝ) := by simp
+  rw [e,← Finset.sum_sub_distrib,Finset.mul_sum]
+  exact Finset.sum_le_sum fun b _ =>
+    mul_le_mul_of_nonneg_right (low b) (sub_nonneg.mpr (bounded W z _))
+
+/-- If two register inputs share a target, their conditional errors
+sum to at least the mass of the uniform component of the bath. -/
+theorem collision {x y : A} (ne : x ≠ y) (z : A) {r : ℝ} (hr : 0 ≤ r)
+    (low : ∀ b, r ≤ W.ν.prob b) :
+    r * Fintype.card D ≤ error W x z + error W y z := by
+  have cap := capacity W z
+  rw [Fintype.sum_prod_type] at cap
+  have h : (∑ b, success W z (x,b)) + (∑ b, success W z (y,b)) ≤ (Fintype.card D : ℝ) := by
+    rw [← cap,← Finset.sum_pair (f := fun a => ∑ b, success W z (a,b)) ne]
+    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+      fun _ _ _ => Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+  linarith only [mul_le_mul_of_nonneg_left h hr,floor W x z low,floor W y z low]
+
+/-- Reliability is required only on the support of the input law. -/
+def Reliable {Z : Type*} [Fintype Z] (μ : ProbDist Z) (src dst : Z → A) (r : ℝ) :=
+  0 ≤ r ∧ (∀ b, r ≤ W.ν.prob b) ∧
+  ∀ z, 0 < μ.prob z → error W (src z) (dst z) < r * Fintype.card D / 2
+
+theorem faithful {Z : Type*} [Fintype Z] {μ : ProbDist Z} {src dst : Z → A}
+    (inj : Function.Injective src) {r : ℝ} (ok : Reliable W μ src dst r) :
+    Set.InjOn dst {z | 0 < μ.prob z} := by
+  intro x hx y hy e
+  by_contra h
+  have a := ok.2.2 x hx
+  rw [e] at a
+  linarith only [a,ok.2.2 y hy,collision W (inj.ne h) (dst y) ok.1 ok.2.1]
+
+variable {X Y : Type*} [Fintype Y] [DecidableEq Y] {k p : ℕ} [NeZero p]
+  (n : ℕ) {d g : ℕ} {s : X → Fin p}
+
+def Reads (g : ℕ) (s : X → Fin p) (x : X) (μ : ProbDist (Time k)) (tag : Time k → Y)
+    (m : ℕ) (U : Device (Fin p × Option Y) D) (r : ℝ) :=
+  Reliable U (available μ tag m) (fun u => frame g s (x,u))
+    (fun u => (s x,write tag m u)) r
+
+theorem step_zero (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (x : X) (μ : ProbDist (Time k)) (tag : Time k → Y)
+    (m : ℕ) (U : Device (Fin p × Option Y) D) {r : ℝ}
+    (run : Reads g s x μ tag m U r) : loss μ tag m = 0 := by
+  have f : Function.Injective (fun u : Option (Option Y) => frame g s (x,u)) :=
+    fun _ _ h => (Prod.mk.inj (decode n hn hd inj ok h)).2
+  rw [loss,sub_eq_zero,← evolves,eq_comm,shannonEntropy_push_eq_iff_injOn]
+  intro a ha b hb e
+  exact faithful U f run ha hb (Prod.ext rfl e)
+
+theorem no_compression (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (x : X) (μ : ProbDist (Time k)) (tag : Time k → Y)
+    (U : ℕ → Device (Fin p × Option Y) D) (V : Device (Option Y) D)
+    (r : ℕ → ℝ) (run : ∀ m < k, Reads g s x μ tag m (U m) (r m))
+    (last : Reliable V (stored μ tag k) id (fun y => some (finish tag y)) (r k)) :
+    Set.InjOn tag {z | 0 < μ.prob z} := by
+  have zero : (∑ j ∈ Finset.range k, loss μ tag j) = 0 :=
+    Finset.sum_eq_zero fun j hj =>
+      step_zero n hn hd inj ok x μ tag j (U j) (run j (Finset.mem_range.mp hj))
+  have same : shannonEntropy (pushDist tag μ) = shannonEntropy (stored μ tag k) := by
+    rw [← final_law,shannonEntropy_push_eq_iff_injOn]
+    intro a ha b hb e
+    exact faithful V Function.injective_id last ha hb (congrArg some e)
+  rw [← shannonEntropy_push_eq_iff_injOn]
+  have e := total μ tag
+  linarith only [e,same,zero]
+
+def Exact {Z : Type*} [Fintype Z] (μ : ProbDist Z) (src dst : Z → A) :=
+  (∀ b, 0 < W.ν.prob b) ∧ ∀ z, 0 < μ.prob z → error W (src z) (dst z) = 0
+
+theorem reliable [Nonempty D] {Z : Type*} [Fintype Z] {μ : ProbDist Z} {src dst : Z → A}
+    (h : Exact W μ src dst) : ∃ r, Reliable W μ src dst r := by
+  obtain ⟨b,_,hb⟩ := Finset.exists_min_image Finset.univ W.ν.prob Finset.univ_nonempty
+  refine ⟨W.ν.prob b,(h.1 b).le,fun y => hb y (Finset.mem_univ _),fun z hz => ?_⟩
+  rw [h.2 z hz]
+  exact div_pos (mul_pos (h.1 b) (by exact_mod_cast Fintype.card_pos)) (by norm_num)
+
+theorem exact_requires_memory [Nonempty D] (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (x : X) (μ : ProbDist (Time k)) (tag : Time k → Y)
+    (U : ℕ → Device (Fin p × Option Y) D) (V : Device (Option Y) D)
+    (run : ∀ m < k, Exact (U m) (available μ tag m) (fun u => frame g s (x,u))
+      (fun u => (s x,write tag m u)))
+    (last : Exact V (stored μ tag k) id (fun y => some (finish tag y))) :
+    Set.InjOn tag {z | 0 < μ.prob z} := by
+  obtain ⟨a,ha⟩ := reliable V last
+  have each (m : ℕ) : ∃ r, (m < k → Reads g s x μ tag m (U m) r) ∧ (m = k → r = a) := by
+    by_cases h : m < k
+    · obtain ⟨r,hr⟩ := reliable (U m) (run m h)
+      exact ⟨r,fun _ => hr,fun e => (h.ne e).elim⟩
+    · exact ⟨a,fun e => (h e).elim,fun _ => rfl⟩
+  choose r hr using each
+  apply no_compression n hn hd inj ok x μ tag U V r (fun m h => (hr m).1 h)
+  rwa [(hr k).2 rfl]
+
+theorem positive_projection (q : ProbDist (Log k)) (h : 0 < q.prob none)
+    (pos : ∀ i, q.prob (some (i,false)) ≠ 0) (t : Time k) :
+    0 < (pushDist (Option.map Prod.fst) q).prob t := by
+  cases t with
+  | none => exact h.trans_le (le_pushDist_prob (Option.map Prod.fst) q none)
+  | some i =>
+    have e := lt_of_le_of_ne (q.nonneg (some (i,false))) (pos i).symm
+    exact e.trans_le (le_pushDist_prob (Option.map Prod.fst) q (some (i,false)))
+
+theorem all_times (hn : 0 < n) (t : Time k) : 0 < (timeLaw n k).prob t := by
+  refine positive_projection (law n k) (Feedback.positive n (Slow.times n) k) ?_ t
+  intro i
+  change mass (Slow.times n) n i.val * (ProbDist.pointMass false).prob false ≠ 0
+  exact mul_ne_zero (Durable.support_ne (Parity.Price.positive_mass n hn i.val))
+    (by simp [ProbDist.pointMass])
+
+#print axioms positive_projection
+
+theorem slots (hn : 0 < n) (hd : 0 < d) (inj : Function.Injective s)
+    (ok : Robust n d g s) (x : X) (tag : Time k → Y)
+    (U : ℕ → Device (Fin p × Option Y) D) (V : Device (Option Y) D)
+    (r : ℕ → ℝ) (run : ∀ m < k, Reads g s x (timeLaw n k) tag m (U m) (r m))
+    (last : Reliable V (stored (timeLaw n k) tag k) id (fun y => some (finish tag y)) (r k)) :
+    k + 1 ≤ Fintype.card Y := by
+  have e := no_compression n hn hd inj ok x (timeLaw n k) tag U V r run last
+  have mono : Function.Injective tag := fun a b h => e (all_times n hn a) (all_times n hn b) h
+  simpa [Time] using Fintype.card_le_of_injective tag mono
+
+#print axioms slots
+#print axioms all_times
+#print axioms reliable
+#print axioms exact_requires_memory
+#print axioms capacity
+#print axioms bounded
+#print axioms floor
+#print axioms collision
+#print axioms faithful
+#print axioms step_zero
+#print axioms no_compression
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side.Stream.Bath
+
 end PhaseFlow
 
 end Exchange
