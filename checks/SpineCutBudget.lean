@@ -3046,6 +3046,175 @@ private theorem shared_exit [Nonempty P.MargA]
     constructor <;> nlinarith
   exact arith _ _ nl nr le
 
+-- Label the two attained values of each source by bits. Both choices
+-- of orientation are arbitrary, but the four corners are all occupied.
+omit [DecidableEq P.MargA] [DecidableEq P.MargB] in
+private theorem binary_label {X Z : Type} [Fintype X] [DecidableEq Z] (l : X → Z)
+    (two : registrations l = 2) :
+    ∃ bit : X → Bool, ∀ x y, bit x = bit y ↔ l x = l y := by
+  let e : ↥(written l) ≃ Bool := Fintype.equivOfCardEq (by
+    rw [Fintype.card_coe, Fintype.card_bool]
+    exact two)
+  refine ⟨fun x => e ⟨l x, Finset.mem_image_of_mem l (Finset.mem_univ _)⟩, ?_⟩
+  intro x y
+  rw [e.injective.eq_iff]
+  exact ⟨fun h => congrArg Subtype.val h, fun h => Subtype.ext h⟩
+
+private theorem corners (read : P.MargA → P.MargA × P.MargB) (h : Decodes P read)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    (nl : registrations (Prod.fst ∘ read) = 2)
+    (nr : registrations (Prod.snd ∘ read) = 2) :
+    ∃ e : P.MargA ≃ Pair,
+      (∀ x y, (e x).1 = (e y).1 ↔ (read x).1 = (read y).1) ∧
+      (∀ x y, (e x).2 = (e y).2 ↔ (read x).2 = (read y).2) := by
+  obtain ⟨l, hl⟩ := binary_label _ nl
+  obtain ⟨r, hr⟩ := binary_label _ nr
+  let coords := fun x => (l x, r x)
+  have inj : Function.Injective coords := by
+    intro x y eq
+    exact source_distinct P read h ha hb
+      (Prod.ext ((hl x y).mp (congrArg Prod.fst eq)) ((hr x y).mp (congrArg Prod.snd eq)))
+  have card : Fintype.card P.MargA = Fintype.card Pair := by
+    rw [ha, ← source_sizes P read h ha hb, nl, nr]
+    decide
+  exact ⟨Equiv.ofBijective coords
+    ((Fintype.bijective_iff_injective_and_card _).mpr ⟨inj,card⟩), hl, hr⟩
+
+private def quarter : Equiv.Perm Pair where
+  toFun x := (x.2, !x.1)
+  invFun x := (!x.2, x.1)
+  left_inv := by decide
+  right_inv := by decide
+
+-- After two steps both bits have flipped. Among the states about to
+-- change a given bit, its current value identifies the entire corner.
+omit [DecidableEq P.MargA] [DecidableEq P.MargB] in
+private theorem turn_exit {X Z : Type} [Fintype X] (e : X ≃ Pair) (l : X → Z)
+    (bit : Pair → Bool)
+    (label : ∀ x y, bit (e x) = bit (e y) ↔ l x = l y)
+    (flip : ∀ p, bit (quarter (quarter p)) ≠ bit p)
+    (unique : ∀ p q, bit p ≠ bit (quarter p) → bit q ≠ bit (quarter q) →
+      bit p = bit q → p = q) :
+    let step := (e.trans quarter).trans e.symm
+    (∃ k, FirstExit step l k) ∧ Set.InjOn l {x | edge step l x} := by
+  intro step
+  have move (x) : e (step x) = quarter (e x) := e.apply_symm_apply _
+  have changeBit (x) (hx : edge step l x) : bit (e x) ≠ bit (quarter (e x)) := by
+    rw [← move, ne_eq, label]
+    exact hx
+  constructor
+  · apply first_exit
+    intro x
+    refine ⟨2, by rw [Fintype.card_congr e]; decide, ?_⟩
+    change l (step (step x)) ≠ l x
+    rw [ne_eq, ← label, move, move]
+    exact flip _
+  · intro x hx y hy eq
+    exact e.injective (unique _ _ (changeBit x hx) (changeBit y hy) ((label x y).mpr eq))
+
+private def Shared [Nonempty P.MargA] (read : P.MargA → P.MargA × P.MargB)
+    (step : Equiv.Perm P.MargA) : Prop :=
+  let reset := fun k => Restore P.horMeasurer (⟨0, Fintype.card_pos⟩ : Fin (Fintype.card P.MargA))
+    (clockLaw (fstMarginal (output P)) step k Fin.val)
+  (∀ x, step x ≠ x) ∧
+  ∃ kl kr, FirstExit step (Prod.fst ∘ read) kl ∧ FirstExit step (Prod.snd ∘ read) kr ∧
+    (∀ Q, reset kl Q ↔ P.horMeasurer.bath.kT * shannonEntropy P.pB ≤ Q) ∧
+    (∀ Q, reset kr Q ↔ P.horMeasurer.bath.kT * shannonEntropy P.pA ≤ Q)
+
+private theorem shared_iff [Nonempty P.MargA]
+    (read : P.MargA → P.MargA × P.MargB) (h : Decodes P read)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    (nl : 2 ≤ registrations (Prod.fst ∘ read))
+    (nr : 2 ≤ registrations (Prod.snd ∘ read)) :
+    (∃ step, Shared P read step) ↔
+      registrations (Prod.fst ∘ read) = 2 ∧ registrations (Prod.snd ∘ read) = 2 := by
+  have : Nonempty P.MargB := Fintype.card_pos_iff.mp (by rw [hb]; positivity)
+  let b := Classical.arbitrary P.MargB
+  constructor
+  · rintro ⟨step, moves, kl, kr, hl, hr, l, r⟩
+    exact shared_exit P read h ha hb step moves b kl kr hl hr nl nr l r
+  · rintro ⟨l,r⟩
+    obtain ⟨e, left, right⟩ := corners P read h ha hb l r
+    let step := (e.trans quarter).trans e.symm
+    obtain ⟨⟨kl,hl⟩, il⟩ := turn_exit e (Prod.fst ∘ read) Prod.fst left (by decide) (by decide)
+    obtain ⟨⟨kr,hr⟩, ir⟩ := turn_exit e (Prod.snd ∘ read) Prod.snd right (by decide) (by decide)
+    refine ⟨step, ?_, kl, kr, hl, hr, ?_, ?_⟩
+    · intro x eq
+      have move : e (step x) = quarter (e x) := e.apply_symm_apply _
+      exact (by decide : ∀ p : Pair, quarter p ≠ p) _ (move.symm.trans (congrArg e eq))
+    · intro Q
+      exact ((spine_exit P ha hb step _ b kl hl).2.mpr il Q).trans
+        (source_cost P read h ha hb b Q).1
+    · intro Q
+      exact ((spine_exit P ha hb step _ b kr hr).2.mpr ir Q).trans
+        (source_cost P read h ha hb b Q).2.1
+
+-- Enumerate the four images, without relying on a choice of ordering
+-- for the permutation group. A stationary corner is forbidden and two
+-- distinct exits of the same coordinate cannot have the same label.
+private def allowed (w : Pair → Pair) : Prop :=
+  (∀ x, w x ≠ x) ∧
+  (∀ x y, x.1 ≠ (w x).1 → y.1 ≠ (w y).1 → x.1 = y.1 → x = y) ∧
+  (∀ x y, x.2 ≠ (w x).2 → y.2 ≠ (w y).2 → x.2 = y.2 → x = y)
+
+private instance (w : Pair → Pair) : Decidable (allowed w) := by
+  unfold allowed
+  infer_instance
+
+private theorem only_turn (w : Equiv.Perm Pair) (ok : allowed w) :
+    (∀ x, w x = quarter x) ∨ (∀ x, w x = quarter.symm x) := by
+  let table (a b c d : Pair) : Pair → Pair := fun x =>
+    if x.1 then (if x.2 then d else c) else (if x.2 then b else a)
+  have classify : ∀ a b c d : Pair, allowed (table a b c d) →
+      (∀ x y, table a b c d x = table a b c d y → x = y) →
+      (∀ x, table a b c d x = quarter x) ∨ (∀ x, table a b c d x = quarter.symm x) := by
+    decide
+  have eq : table (w (false,false)) (w (false,true)) (w (true,false)) (w (true,true)) = w := by
+    funext x
+    rcases x with ⟨_ | _, _ | _⟩ <;> rfl
+  have result := classify (w (false,false)) (w (false,true)) (w (true,false)) (w (true,true))
+  rw [eq] at result
+  exact result ok (fun _ _ h => w.injective h)
+
+private theorem shared_order [Nonempty P.MargA]
+    (read : P.MargA → P.MargA × P.MargB) (h : Decodes P read)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    (step : Equiv.Perm P.MargA) (ok : Shared P read step)
+    (e : P.MargA ≃ Pair)
+    (left : ∀ x y, (e x).1 = (e y).1 ↔ (read x).1 = (read y).1)
+    (right : ∀ x y, (e x).2 = (e y).2 ↔ (read x).2 = (read y).2) :
+    (∀ x, e (step x) = quarter (e x)) ∨ (∀ x, e (step x) = quarter.symm (e x)) := by
+  obtain ⟨moves, kl, kr, hl, hr, l, r⟩ := ok
+  have : Nonempty P.MargB := Fintype.card_pos_iff.mp (by rw [hb]; positivity)
+  let b := Classical.arbitrary P.MargB
+  have il := (spine_exit P ha hb step _ b kl hl).2.mp
+    (fun Q => (l Q).trans (source_cost P read h ha hb b Q).1.symm)
+  have ir := (spine_exit P ha hb step _ b kr hr).2.mp
+    (fun Q => (r Q).trans (source_cost P read h ha hb b Q).2.1.symm)
+  let w := (e.symm.trans step).trans e
+  have move (x) : w (e x) = e (step x) := by simp [w]
+  have legal : allowed w := by
+    refine ⟨?_, ?_, ?_⟩
+    · intro p
+      obtain ⟨x,rfl⟩ := e.surjective p
+      rw [move, ne_eq, e.injective.eq_iff]
+      exact moves x
+    · intro p q
+      obtain ⟨x,rfl⟩ := e.surjective p
+      obtain ⟨y,rfl⟩ := e.surjective q
+      simp only [move, ne_eq, left, e.injective.eq_iff]
+      exact fun hx hy eq => il hx hy eq
+    · intro p q
+      obtain ⟨x,rfl⟩ := e.surjective p
+      obtain ⟨y,rfl⟩ := e.surjective q
+      simp only [move, ne_eq, right, e.injective.eq_iff]
+      exact fun hx hy eq => ir hx hy eq
+  exact (only_turn w legal).imp (fun t x => (move x).symm.trans (t _))
+    (fun t x => (move x).symm.trans (t _))
+
 end Sources
 
 end Reuse
@@ -3159,6 +3328,12 @@ end Reuse
 #print axioms exit_count
 #print axioms source_sizes
 #print axioms shared_exit
+#print axioms binary_label
+#print axioms corners
+#print axioms turn_exit
+#print axioms shared_iff
+#print axioms only_turn
+#print axioms shared_order
 
 end
 end SpineCutBudget
