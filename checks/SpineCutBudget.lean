@@ -2873,6 +2873,181 @@ private theorem four_exit :
 
 end Clock
 
+section Sources
+
+variable (P : SpinePremises) [DecidableEq P.MargA] [DecidableEq P.MargB]
+
+-- The output on the first wire determines both *input* states on
+-- support. Full occupation of that wire leaves no free decoder entries.
+private def Decodes (read : P.MargA → P.MargA × P.MargB) : Prop :=
+  ∀ x, 0 < (output P).prob x → read x.1 = P.marginalStep.symm x
+
+omit [DecidableEq P.MargA] in
+private theorem source_unique
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels) :
+    ∃! read, Decodes P read := by
+  have : Nonempty P.MargA := Fintype.card_pos_iff.mp (by rw [ha]; positivity)
+  obtain ⟨e, he⟩ := forced_copy (output P) ha hb (full_output P)
+  refine ⟨fun a => P.marginalStep.symm (a,e a), ?_, ?_⟩
+  · rintro ⟨a,b⟩ pos
+    have same : b = e a := by
+      by_contra miss
+      rw [he] at pos
+      simp [codeReadoutJoint, channelJoint, ProbDist.pointMass, miss] at pos
+    subst b
+    rfl
+  · intro read h
+    funext a
+    apply h (a,e a)
+    rw [he]
+    simp [codeReadoutJoint, channelJoint, ProbDist.pointMass, ProbDist.uniform]
+    positivity
+
+private theorem source_law (read : P.MargA → P.MargA × P.MargB) (h : Decodes P read) :
+    retained (output P) read = P.pA.prod P.pB := by
+  ext y
+  rw [retained, pushDist_prob, Finset.sum_filter]
+  rw [Finset.sum_eq_single (P.marginalStep y)]
+  · have eq : (output P).prob (P.marginalStep y) = (P.pA.prod P.pB).prob y := by
+      simp [output, ProbDist.mapEquiv]
+    rcases ((output P).nonneg (P.marginalStep y)).eq_or_lt with hz | pos
+    · simp [← eq, ← hz]
+    · rw [h _ pos, Equiv.symm_apply_apply, ite_eq_left rfl, eq]
+  · intro x _ ne
+    rcases ((output P).nonneg x).eq_or_lt with hz | pos
+    · simp [← hz]
+    · rw [h _ pos, ite_eq_right (fun eq => ne (P.marginalStep.symm_apply_eq.mp eq))]
+  · simp
+
+private theorem source_cost (read : P.MargA → P.MargA × P.MargB) (h : Decodes P read)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels) (b : P.MargB) (Q : ℝ) :
+    let M := P.horMeasurer
+    let J := output P
+    (LocalReset M J (Prod.fst ∘ read) b Q ↔ M.bath.kT * shannonEntropy P.pB ≤ Q) ∧
+    (LocalReset M J (Prod.snd ∘ read) b Q ↔ M.bath.kT * shannonEntropy P.pA ≤ Q) ∧
+    LocalReset M J read b 0 := by
+  have law := source_law P read h
+  have left : retained (output P) (Prod.fst ∘ read) = P.pA := by
+    rw [← fstMarginal_prod P.pA P.pB, ← law, ← first, retained, retained, pushDist_pushDist]
+    rfl
+  have right : retained (output P) (Prod.snd ∘ read) = P.pB := by
+    rw [← sndMarginal_prod P.pA P.pB, ← law, ← second, retained, retained, pushDist_pushDist]
+    rfl
+  have joint : shannonEntropy (output P) = shannonEntropy (P.pA.prod P.pB) :=
+    shannonEntropy_mapEquiv _ _
+  dsimp only
+  simp_rw [access_cost _ _ _ ha hb (full_output P), left, right, law, joint,
+    shannonEntropy_prod]
+  simp
+
+private theorem source_distinct (read : P.MargA → P.MargA × P.MargB) (h : Decodes P read)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels) : Function.Injective read := by
+  have : Nonempty P.MargB := Fintype.card_pos_iff.mp (by rw [hb]; positivity)
+  let b := Classical.arbitrary P.MargB
+  exact (zero_iff _ _ _ ha hb (full_output P) b).mp (source_cost P read h ha hb b 0).2.2
+
+-- If each reading is represented by a single run per label, every
+-- moving tick must consume an exit of at least one of the two readings.
+private theorem exit_count (read : P.MargA → P.MargA × P.MargB) (h : Decodes P read)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    (step : Equiv.Perm P.MargA) (moves : ∀ x, step x ≠ x)
+    (left : Set.InjOn (Prod.fst ∘ read) {a | edge step (Prod.fst ∘ read) a})
+    (right : Set.InjOn (Prod.snd ∘ read) {a | edge step (Prod.snd ∘ read) a}) :
+    2 ^ P.flowChannels ≤ registrations (Prod.fst ∘ read) + registrations (Prod.snd ∘ read) := by
+  classical
+  let l := Prod.fst ∘ read
+  let r := Prod.snd ∘ read
+  let mark (x : P.MargA) : (↥(written l)) ⊕ (↥(written r)) :=
+    if edge step l x then Sum.inl ⟨l x, Finset.mem_image_of_mem l (Finset.mem_univ _)⟩
+    else Sum.inr ⟨r x, Finset.mem_image_of_mem r (Finset.mem_univ _)⟩
+  have other (x) (no : ¬ edge step l x) : edge step r x := by
+    intro eq
+    exact moves x ((source_distinct P read h ha hb
+      (Prod.ext (not_not.mp no) eq)).symm)
+  have inj : Function.Injective mark := by
+    intro x y eq
+    unfold mark at eq
+    split_ifs at eq with hx hy hy
+    · exact left hx hy (congrArg Subtype.val (Sum.inl.inj eq))
+    · exact right (other x hx) (other y hy) (congrArg Subtype.val (Sum.inr.inj eq))
+  have le := Fintype.card_le_of_injective mark inj
+  rw [ha, Fintype.card_sum, Fintype.card_coe, Fintype.card_coe] at le
+  exact le
+
+private theorem source_sizes (read : P.MargA → P.MargA × P.MargB) (h : Decodes P read)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels) :
+    registrations (Prod.fst ∘ read) * registrations (Prod.snd ∘ read) =
+      2 ^ P.flowChannels := by
+  classical
+  have : Nonempty P.MargA := Fintype.card_pos_iff.mp (by rw [ha]; positivity)
+  have law := source_law P read h
+  rw [reading_law] at law
+  have uni := (NearThreshold.shannonEntropy_eq_log_card_iff_uniform
+    (fstMarginal (output P))).mp ((max_info _ ha hb (full_output P)).1.trans (log_size ha).symm)
+  rw [uni] at law
+  have pos (x : P.MargA) : 0 < (P.pA.prod P.pB).prob (read x) := by
+    rw [← law, pushDist_prob]
+    exact Finset.sum_pos' (fun y _ => ProbDist.nonneg _ y)
+      ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _,rfl⟩,
+        by simp only [ProbDist.uniform]; positivity⟩
+  have rect : written read = written (Prod.fst ∘ read) ×ˢ written (Prod.snd ∘ read) := by
+    ext ⟨a,b⟩
+    simp only [written, Finset.mem_product, Finset.mem_image, Finset.mem_univ,
+      true_and, Function.comp_apply]
+    constructor
+    · rintro ⟨x, hx⟩
+      exact ⟨⟨x, congrArg Prod.fst hx⟩, ⟨x, congrArg Prod.snd hx⟩⟩
+    · rintro ⟨⟨x,rfl⟩,⟨y,rfl⟩⟩
+      let z := ((read x).1, (read y).2)
+      have good : 0 < (P.pA.prod P.pB).prob z :=
+        mul_pos (pos_of_mul_pos_left (pos x) (P.pB.nonneg (read x).2))
+          (pos_of_mul_pos_right (pos y) (P.pA.nonneg (read y).1))
+      have seen : 0 < (output P).prob (P.marginalStep z) := by
+        simpa [output, ProbDist.mapEquiv] using good
+      exact ⟨_, (h _ seen).trans (P.marginalStep.symm_apply_apply z)⟩
+  have card := congrArg Finset.card rect
+  rw [Finset.card_product] at card
+  unfold registrations
+  rw [← card, written, Finset.card_image_of_injective _ (source_distinct P read h ha hb),
+    Finset.card_univ, ha]
+
+-- If both nonconstant sources have a first-exit clock matching their
+-- respective endpoint budgets on the same moving step, each has two labels.
+private theorem shared_exit [Nonempty P.MargA]
+    (read : P.MargA → P.MargA × P.MargB) (h : Decodes P read)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    (step : Equiv.Perm P.MargA) (moves : ∀ x, step x ≠ x) (b : P.MargB)
+    (kl kr : P.MargA → Fin (Fintype.card P.MargA))
+    (hl : FirstExit step (Prod.fst ∘ read) kl)
+    (hr : FirstExit step (Prod.snd ∘ read) kr)
+    (nl : 2 ≤ registrations (Prod.fst ∘ read))
+    (nr : 2 ≤ registrations (Prod.snd ∘ read)) :
+    let reset := fun k => Restore P.horMeasurer (⟨0, Fintype.card_pos⟩ : Fin (Fintype.card P.MargA))
+      (clockLaw (fstMarginal (output P)) step k Fin.val)
+    (∀ Q, reset kl Q ↔ P.horMeasurer.bath.kT * shannonEntropy P.pB ≤ Q) →
+    (∀ Q, reset kr Q ↔ P.horMeasurer.bath.kT * shannonEntropy P.pA ≤ Q) →
+    registrations (Prod.fst ∘ read) = 2 ∧ registrations (Prod.snd ∘ read) = 2 := by
+  intro reset l r
+  have left := (spine_exit P ha hb step _ b kl hl).2.mp
+    (fun Q => (l Q).trans (source_cost P read h ha hb b Q).1.symm)
+  have right := (spine_exit P ha hb step _ b kr hr).2.mp
+    (fun Q => (r Q).trans (source_cost P read h ha hb b Q).2.1.symm)
+  have le := exit_count P read h ha hb step moves left right
+  rw [← source_sizes P read h ha hb] at le
+  have arith (x y : ℕ) (hx : 2 ≤ x) (hy : 2 ≤ y) (bound : x*y ≤ x+y) :
+      x = 2 ∧ y = 2 := by
+    have low := Nat.mul_le_mul hx hy
+    constructor <;> nlinarith
+  exact arith _ _ nl nr le
+
+end Sources
+
 end Reuse
 
 #print axioms fixed
@@ -2977,6 +3152,13 @@ end Reuse
 #print axioms cyclic_exit
 #print axioms spine_exit
 #print axioms four_exit
+#print axioms source_unique
+#print axioms source_law
+#print axioms source_cost
+#print axioms source_distinct
+#print axioms exit_count
+#print axioms source_sizes
+#print axioms shared_exit
 
 end
 end SpineCutBudget
