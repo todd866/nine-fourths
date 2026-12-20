@@ -8471,6 +8471,201 @@ theorem signal_endpoint {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
 #print axioms signal_endpoint
 
 end Pointer
+
+namespace Pointer.Reset
+
+open Filter Topology
+
+variable (bath : ThermalBath)
+
+/-- Reset after reading a classical pointer. The two processes use different
+system boundaries. The second keeps the input bit available and unchanged
+in distribution. These are minima in the second-law interface. -/
+def alone (t : ℝ) :=
+  tightProcess bath (fstDist (joint t)) (ProbDist.pointMass none)
+
+def retained (t : ℝ) :=
+  tightProcess bath (joint t) ((ProbDist.pointMass (none : Cell)).prod (sndDist (joint t)))
+
+theorem least {X : Type*} [Fintype X] (p q : ProbDist X)
+    (P : ThermodynamicProcess (Ω := X) bath) (start : P.initial = p) (finish : P.final = q) :
+    (tightProcess bath p q).heat ≤ P.heat := by
+  simpa only [tightProcess,start,finish] using heat_ge_of_second_law P
+
+def saving (t : ℝ) := ((alone bath t).heat - (retained bath t).heat) / bath.kT
+
+theorem saving_eq (t : ℝ) : saving bath t = mutualInfo (joint t) := by
+  rw [saving,div_eq_iff bath.kT_pos.ne']
+  simp only [alone,retained,tightProcess,shannonEntropy_prod,shannonEntropy_pointMass,
+    shannonEntropy_eq_add_condEntropy (joint t),mutualInfo]
+  ring
+
+def flag (t : ℝ) := Real.negMulLog (residual t) + Real.negMulLog (1 - residual t)
+
+theorem pointer_entropy (t : ℝ) :
+    shannonEntropy (fstDist (joint t)) = flag t + mutualInfo (joint t) := by
+  rw [information,shannonEntropy,Fintype.sum_option]
+  simp [marginal,flag]
+  rw [div_eq_mul_inv,Real.negMulLog_mul]
+  have h : Real.negMulLog (2:ℝ)⁻¹ = Real.log 2 / 2 := by
+    rw [Real.negMulLog,Real.log_inv]
+    ring
+  rw [h]
+  ring
+
+theorem alone_eq (t : ℝ) :
+    (alone bath t).heat = bath.kT * (flag t + mutualInfo (joint t)) := by
+  simp [alone,tightProcess,shannonEntropy_pointMass,pointer_entropy]
+
+theorem retained_eq (t : ℝ) : (retained bath t).heat = bath.kT * flag t := by
+  have e := (div_eq_iff bath.kT_pos.ne').mp (saving_eq bath t)
+  rw [alone_eq] at e
+  linarith
+
+theorem flag_pos (t : ℝ) (h : 0 < residual t) (u : residual t < 1) :
+    0 < flag t := by
+  apply add_pos_of_pos_of_nonneg
+  · rw [Real.negMulLog]
+    have hn := Real.log_neg h u
+    nlinarith
+  · exact Real.negMulLog_nonneg (by linarith) (by linarith)
+
+#print axioms least
+#print axioms saving_eq
+#print axioms pointer_entropy
+#print axioms alone_eq
+#print axioms retained_eq
+#print axioms flag_pos
+
+theorem flag_nonneg (t : ℝ) : 0 ≤ flag t := by
+  have h : 0 ≤ residual t := Complex.normSq_nonneg _
+  have u : 0 ≤ 1 - residual t := by rw [← weights]; exact Complex.normSq_nonneg _
+  exact add_nonneg (Real.negMulLog_nonneg h (by linarith))
+    (Real.negMulLog_nonneg u (by linarith))
+
+theorem flag_zero (t : ℝ) : flag t = 0 ↔ residual t = 0 ∨ residual t = 1 := by
+  constructor
+  · intro e
+    by_contra! h
+    have q : 0 ≤ residual t := Complex.normSq_nonneg _
+    have p : 0 ≤ 1 - residual t := by rw [← weights]; exact Complex.normSq_nonneg _
+    have lo : 0 < residual t := lt_of_le_of_ne q (Ne.symm h.1)
+    have hi : residual t < 1 := lt_of_le_of_ne (sub_nonneg.mp p) h.2
+    exact (flag_pos t lo hi).ne' e
+  · rintro (e|e) <;> simp [flag,e,Real.negMulLog]
+
+/-- Every cycle starts from a measured marginal. There is no input
+register in this reset boundary. Extra dissipation is permitted. -/
+structure Clearing (times : ℕ → ℝ) where
+  proc : ℕ → ThermodynamicProcess (Ω := Cell) bath
+  start : ∀ i, (proc i).initial = fstDist (joint (times i))
+  finish : ∀ i, (proc i).final = ProbDist.pointMass none
+
+variable {bath} {times : ℕ → ℝ} (C : Clearing bath times)
+
+def cost (i : ℕ) := (C.proc i).heat / bath.kT
+
+theorem floor (i : ℕ) : flag (times i) + gained times i ≤ cost C i := by
+  have h : (alone bath (times i)).heat ≤ (C.proc i).heat :=
+    least bath _ _ _ (C.start i) (C.finish i)
+  rw [alone_eq,mul_comm] at h
+  exact (le_div_iff₀ bath.kT_pos).mpr h
+
+theorem saturates (i : ℕ) :
+    cost C i = gained times i ↔
+      (C.proc i).heat = (alone bath (times i)).heat ∧
+        (residual (times i) = 0 ∨ residual (times i) = 1) := by
+  rw [← flag_zero,alone_eq]
+  constructor
+  · intro e
+    have z : flag (times i) = 0 := by linarith [floor C i,flag_nonneg (times i)]
+    refine ⟨?_,z⟩
+    rw [z,zero_add,mul_comm]
+    exact (div_eq_iff bath.kT_pos.ne').mp e
+  · rintro ⟨h,z⟩
+    rw [cost,h,z,zero_add,mul_comm,mul_div_cancel_right₀ _ bath.kT_pos.ne']
+    rfl
+
+def HeatArea (f : Profile) (k : Vec 4) :=
+  ∀ n, areaIntegral f k 0 n = 2 * ∑ i ∈ Finset.range n, cost C i
+
+theorem compatible {f : Profile} {k : Vec 4} (h : Matches times f k) :
+    HeatArea C f k ↔ ∀ i, (C.proc i).heat = (alone bath (times i)).heat ∧
+      (residual (times i) = 0 ∨ residual (times i) = 1) := by
+  simp only [← saturates C]
+  constructor
+  · intro eq i
+    have a := eq (i+1)
+    rw [h.1,Finset.sum_range_succ,Finset.sum_range_succ] at a
+    have b := eq i
+    rw [h.1] at b
+    linarith
+  · intro eq n
+    rw [h.1]
+    simp only [eq]
+
+theorem calibrated {f : Profile} {k : Vec 4} (h : Matches times f k) (n : ℕ) :
+    areaIntegral f k 0 n =
+      2 * ∑ i ∈ Finset.range n, saving bath (times i) := by
+  rw [h.1]
+  simp only [saving_eq,gained]
+
+#print axioms flag_nonneg
+#print axioms flag_zero
+#print axioms floor
+#print axioms saturates
+#print axioms compatible
+#print axioms calibrated
+
+theorem divergence (fades : ∀ m, Tendsto (factor times m) atTop (𝓝 0)) :
+    Tendsto (fun n => ∑ i ∈ Finset.range n, cost C i) atTop atTop := by
+  have h := (all_tails times (false,true)).mp fades
+  rw [← summable_gain times (false,true),
+    not_summable_iff_tendsto_nat_atTop_of_nonneg (positive times)] at h
+  refine tendsto_atTop_mono (fun n => Finset.sum_le_sum fun i _ => ?_) h
+  exact le_trans (le_add_of_nonneg_left (flag_nonneg _)) (floor C i)
+
+theorem heat_endpoint (fades : ∀ m, Tendsto (factor times m) atTop (𝓝 0))
+    {f : Profile} {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    (matchesHeat : HeatArea C f k) (converges : ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)) :
+    (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop :=
+  forced_endpoint f hk unit _ matchesHeat (divergence C fades) converges
+
+#print axioms divergence
+#print axioms heat_endpoint
+
+def minimal (B : ThermalBath) (τ : ℕ → ℝ) : Clearing B τ where
+  proc i := alone B (τ i)
+  start _ := rfl
+  finish _ := rfl
+
+theorem cost_nonneg (i : ℕ) : 0 ≤ cost C i :=
+  le_trans (add_nonneg (flag_nonneg _) (positive times i)) (floor C i)
+
+theorem heat_realized {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    HeatArea C (response (cost_nonneg C)) k ∧
+    ∀ t, 0 ≤ k ⬝ᵥ (Rhat (response (cost_nonneg C)) (ray k t) *ᵥ k) := by
+  refine ⟨fun n => ?_,fun _ => convergence _ (by decide) _ hk⟩
+  rw [affine_flux _ hk,flux_eq _ _ (ray_time unit) hk 0 n (Nat.zero_le n),
+    Nat.Ico_zero_eq_range,unit]
+  norm_num
+
+theorem different {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1)
+    {i : ℕ} (lo : 0 < residual (times i)) (hi : residual (times i) < 1) :
+    response (cost_nonneg C) ≠ response (positive times) := by
+  intro eq
+  have fit := (heat_realized C hk unit).1
+  rw [eq] at fit
+  have h := ((compatible C (realizes times hk unit)).mp fit i).2
+  exact h.elim lo.ne' hi.ne
+
+#print axioms cost_nonneg
+#print axioms heat_realized
+#print axioms different
+
+end Pointer.Reset
+
 end PhaseFlow
 
 end Exchange
