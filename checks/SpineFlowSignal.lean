@@ -18,7 +18,11 @@ variation of the product channels. The bound concerns scalar norm readings.
 For a prescribed law, `separated_iff` characterises robust scalar decoding
 up to a null set. If the observed signal has connected support,
 `no_connected_supply` rules out delivering the uniform source law at positive
-margin even for a vector observation with connected support.
+margin even for a vector observation. For a continuous state step and velocity
+map, `history_components` requires at least one initial support component per
+word, even with joint access to any fixed finite history of update vectors.
+This counts components of the source distribution's support. It does not
+count sectors or fix the number of internal degrees of freedom.
 -/
 
 namespace SpineFlowSignal
@@ -328,29 +332,37 @@ def FullOn {Y : Type} [PseudoMetricSpace Y] (law : Measure X)
 
 /-- Even an arbitrary decoder becomes locally constant on a fully supported
 signal range when its guarantee holds almost surely with positive margin. -/
+theorem support_continuous {Y : Type} [PseudoMetricSpace Y] [TopologicalSpace W]
+    [DiscreteTopology W] {signal : X → Y} {S : Set Y}
+    (full : FullOn μ signal S)
+    {label : X → W} {readout : Y → W} {ε : ℝ} (he : 0 < ε)
+    (ok : ∀ᵐ i ∂μ, ∀ y, dist y (signal i) < ε → readout y = label i) :
+    ContinuousOn readout S := by
+  intro z hz
+  obtain ⟨i, hi, good⟩ : ∃ i, dist (signal i) z < ε/2 ∧
+      ∀ y, dist y (signal i) < ε → readout y = label i := by
+    by_contra bad
+    apply (full.2 z hz (ε/2) (by positivity)).ne'
+    refine measure_mono_null ?_ (ae_iff.mp ok)
+    exact fun i h yes => bad ⟨i, h, yes⟩
+  apply ContinuousAt.continuousWithinAt
+  apply (continuousAt_const (y := label i)).congr_of_eventuallyEq
+  refine Metric.eventually_nhds_iff.mpr ⟨ε/2, by positivity, ?_⟩
+  intro y hy
+  exact good y ((dist_triangle_right y (signal i) z).trans_lt (by linarith))
+
 theorem connected_constant {Y : Type} [PseudoMetricSpace Y] [TopologicalSpace W]
     [DiscreteTopology W] {signal : X → Y} {S : Set Y}
     (full : FullOn μ signal S) (conn : IsPreconnected S)
     {label : X → W} {readout : Y → W} {ε : ℝ} (he : 0 < ε)
     (ok : ∀ᵐ i ∂μ, ∀ y, dist y (signal i) < ε → readout y = label i) :
     ∀ z ∈ S, ∀ᵐ i ∂μ, label i = readout z := by
-  have cont : ContinuousOn readout S := by
-    intro z hz
-    obtain ⟨i, hi, good⟩ : ∃ i, dist (signal i) z < ε/2 ∧
-        ∀ y, dist y (signal i) < ε → readout y = label i := by
-      by_contra bad
-      apply (full.2 z hz (ε/2) (by positivity)).ne'
-      refine measure_mono_null ?_ (ae_iff.mp ok)
-      exact fun i h yes => bad ⟨i, h, yes⟩
-    apply ContinuousAt.continuousWithinAt
-    apply (continuousAt_const (y := label i)).congr_of_eventuallyEq
-    refine Metric.eventually_nhds_iff.mpr ⟨ε/2, by positivity, ?_⟩
-    intro y hy
-    exact good y ((dist_triangle_right y (signal i) z).trans_lt (by linarith))
+  have cont := support_continuous full he ok
   intro z hz
   filter_upwards [full.1, ok] with i hi good
   exact (good _ (by simpa using he : dist (signal i) (signal i) < ε)).symm.trans
     (conn.constant cont hi hz)
+
 /-- Connected support in the observed metric rules out robust delivery of
 the compact spine's uniform source law. The observation can be the identity
 on the entire update vector, or its scalar norm. -/
@@ -389,6 +401,124 @@ theorem no_connected_supply (P : SpinePremises) {Y : Type} [PseudoMetricSpace Y]
 #print axioms separated_iff
 #print axioms connected_constant
 #print axioms no_connected_supply
+
+/-- The actual product recorder is continuous on all resolved velocities.
+The agreement set only enters when interpreting its output as the vertex. -/
+theorem recorder_continuous (R : SelfUpdateRecorder K m) : Continuous R.eval := by
+  exact R.decode.continuous_of_finiteDimensional.comp
+    (R.left.continuous_of_finiteDimensional.mul R.right.continuous_of_finiteDimensional)
+
+variable {Z Y : Type} [PseudoMetricSpace Z] [PseudoMetricSpace Y]
+
+theorem FullOn.image {initial : X → Z} {S : Set Z} (full : FullOn μ initial S)
+    {f : Z → Y} (hf : Continuous f) : FullOn μ (fun i => f (initial i)) (f '' S) := by
+  constructor
+  · filter_upwards [full.1] with i hi using Set.mem_image_of_mem f hi
+  · rintro _ ⟨z, hz, rfl⟩ r hr
+    obtain ⟨δ, hd, near⟩ := Metric.continuousAt_iff.mp (hf.continuousAt (x := z)) r hr
+    exact (full.2 z hz δ hd).trans_le (measure_mono fun i hi => near hi)
+
+/-- A finite history of the actual recorder. The continuous state step is
+supplied separately from the quadratic update that the recorder reports. -/
+def history (P : SpinePremises) (n : ℕ) (step : Z → Z)
+    (velocity : Z → resolvedVelocities (cutoff P)) (z : Z)
+    (t : Fin n) := (recorded P).1.eval (velocity (step^[t.val] z))
+
+theorem history_continuous (P : SpinePremises) (n : ℕ) {step : Z → Z}
+    {velocity : Z → resolvedVelocities (cutoff P)}
+    (hs : Continuous step) (hv : Continuous velocity) :
+    Continuous (history P n step velocity) :=
+  continuous_pi fun t =>
+    (recorder_continuous _).comp (hv.comp (hs.iterate t.val))
+
+/-- If every word has positive mass, robust recovery from a continuous
+observation needs a different connected component of initial support for
+each word. Multiple components may still carry the same word. -/
+theorem component_bound [TopologicalSpace W] [DiscreteTopology W]
+    {initial : X → Z} {S : Set Z} (full : FullOn μ initial S)
+    {f : Z → Y} (hf : Continuous f)
+    {label : X → W} (mass : ∀ w, 0 < μ {i | label i = w})
+    {readout : Y → W} {ε : ℝ} (he : 0 < ε)
+    (ok : ∀ᵐ i ∂μ, ∀ y, dist y (f (initial i)) < ε → readout y = label i) :
+    ∃ z : W → Z, (∀ w, z w ∈ S) ∧ Function.Injective (fun w => connectedComponentIn S (z w)) := by
+  have cont : ContinuousOn (readout ∘ f) S :=
+    (support_continuous (full.image hf) he ok).comp hf.continuousOn (Set.mapsTo_image f S)
+  have pick (w : W) : ∃ z ∈ S, readout (f z) = w := by
+    by_contra bad
+    apply (mass w).ne'
+    refine measure_mono_null ?_ (ae_iff.mp (full.1.and ok))
+    intro i eq
+    rintro ⟨hi, good⟩
+    exact bad ⟨initial i, hi, (good _ (by simpa using he : dist (f (initial i))
+      (f (initial i)) < ε)).trans eq⟩
+  choose z hz read using pick
+  refine ⟨z, hz, ?_⟩
+  intro i j eq
+  change connectedComponentIn S (z i) = connectedComponentIn S (z j) at eq
+  have hj : z j ∈ connectedComponentIn S (z i) := eq.symm ▸ mem_connectedComponentIn (hz j)
+  exact (read i).symm.trans ((isPreconnected_connectedComponentIn.constant
+    (cont.mono (connectedComponentIn_subset _ _)) (mem_connectedComponentIn (hz i)) hj).trans
+    (read j))
+
+/-- The compact uniform law requires at least 2^flowChannels components in
+the initial support, for every fixed finite observation horizon. The receiver
+may use all samples jointly and need not be continuous. -/
+theorem history_components (P : SpinePremises) (n : ℕ)
+    {step : Z → Z} {velocity : Z → resolvedVelocities (cutoff P)}
+    (hs : Continuous step) (hv : Continuous velocity)
+    {initial : X → Z} {S : Set Z} (full : FullOn μ initial S)
+    {label : X → Word P}
+    (law : ∀ w : Word P, (μ {i | label i = w}).toReal = (repack P).pA.prob w)
+    {readout : (Fin n → resolvedVelocities (cutoff P)) → Word P}
+    {ε : ℝ} (he : 0 < ε)
+    (copy : ∀ᵐ i ∂μ, ∀ y, (∀ t, dist (y t) (history P n step velocity (initial i) t) < ε) →
+      (repack P).marginalStep (readout y, (0 : Word P)) = (label i, label i)) :
+    ∃ z : Word P → Z, (∀ w, z w ∈ S) ∧
+      Function.Injective (fun w => connectedComponentIn S (z w)) := by
+  refine component_bound full (history_continuous P n hs hv) (label := label)
+    ?_ (readout := readout) he ?_
+  · intro w
+    have pos : 0 < (μ {i | label i = w}).toReal := by
+      rw [law w]
+      change 0 < (Fintype.card (Word P) : ℝ)⁻¹
+      exact inv_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos)
+    exact ENNReal.toReal_pos_iff.mp pos |>.1
+  · filter_upwards [copy] with i hi
+    exact fun y h => congrArg Prod.fst (hi y ((dist_pi_lt_iff he).mp h))
+
+#print axioms support_continuous
+#print axioms recorder_continuous
+#print axioms FullOn.image
+#print axioms history_continuous
+#print axioms component_bound
+#print axioms history_components
+
+/-- A source fully supported on the closure of a single continuous orbit
+cannot meet the robust finite-history contract. This does not assume that
+the orbit advances by the supplied discrete step. -/
+theorem orbit_obstruction (P : SpinePremises) (n : ℕ)
+    {step : Z → Z} {velocity : Z → resolvedVelocities (cutoff P)}
+    (hs : Continuous step) (hv : Continuous velocity)
+    {initial : X → Z} {orbit : ℝ → Z} (hc : Continuous orbit)
+    (full : FullOn μ initial (closure (Set.range orbit)))
+    {label : X → Word P}
+    (law : ∀ w : Word P, (μ {i | label i = w}).toReal = (repack P).pA.prob w)
+    {ε : ℝ} (he : 0 < ε) :
+    ¬ ∃ readout : (Fin n → resolvedVelocities (cutoff P)) → Word P,
+      ∀ᵐ i ∂μ, ∀ y, (∀ t, dist (y t) (history P n step velocity (initial i) t) < ε) →
+        (repack P).marginalStep (readout y, (0 : Word P)) = (label i, label i) := by
+  rintro ⟨readout, ok⟩
+  obtain ⟨z, hz, inj⟩ := history_components P n hs hv full law (readout := readout) he ok
+  have conn := (isPreconnected_range hc).closure
+  have same (w : Word P) : connectedComponentIn (closure (Set.range orbit)) (z w) =
+      closure (Set.range orbit) :=
+    Set.Subset.antisymm (connectedComponentIn_subset _ _)
+      (conn.subset_connectedComponentIn (hz w) (Set.Subset.rfl))
+  have hw := word_count P
+  have eq := inj ((same ⟨0, by omega⟩).trans (same ⟨1, hw⟩).symm)
+  exact Nat.zero_ne_one (congrArg Fin.val eq)
+
+#print axioms orbit_obstruction
 
 end
 end SpineFlowSignal
