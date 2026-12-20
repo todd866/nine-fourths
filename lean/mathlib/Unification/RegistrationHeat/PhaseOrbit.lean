@@ -10149,6 +10149,249 @@ theorem oscillator :
 
 end Pointer.Echo
 
+
+namespace Pointer.Chain
+
+open Control
+open scoped Kronecker
+
+variable {X : Type} [Fintype X] [DecidableEq X]
+
+abbrev Sites (X : Type) := (X × Cell) × Cell
+
+/-- All older sites are spectators. Only the last two cells interact. -/
+def link (x : Sites X) : Sites X :=
+  (x.1,Equiv.swap none x.1.2 x.2)
+
+omit [Fintype X] [DecidableEq X] in
+theorem twice : Function.Involutive (link (X := X)) := by
+  intro x
+  simp [link]
+
+def gate (X : Type) [DecidableEq X] : Op (Sites X) :=
+  Matrix.of fun i j => if link i = j then 1 else 0
+
+omit [Fintype X] in
+theorem adj : (gate X)ᴴ = gate X := by
+  ext i j
+  have e : link j = i ↔ link i = j := by
+    constructor <;> intro H <;> rw [← H,twice]
+  simp [gate,Matrix.conjTranspose_apply,e]
+
+theorem square : gate X * gate X = 1 := by
+  ext i j
+  rw [Matrix.mul_apply,Finset.sum_eq_single (link i)]
+  · simp [gate,twice i,Matrix.one_apply]
+  · intro j _ ne
+    simp [gate,Ne.symm ne]
+  · simp
+
+omit [Fintype X] in
+theorem coupling : (1 - gate X).IsHermitian :=
+  Matrix.isHermitian_one.sub adj
+
+theorem oscillator :
+    unitaryExp (coupling (X := X)) (Real.pi/2) = gate X := by
+  have form : 1 - gate X =
+      ((1:ℝ) : ℂ) • (1 : Op (Sites X)) + ((-1:ℝ) : ℂ) • gate X := by
+    simp [sub_eq_add_neg]
+  have p : phaseAt 2 (Real.pi/2) = -1 := by
+    rw [phaseAt,show -Complex.I * ((Real.pi / 2 : ℝ) : ℂ) * ((2 : ℝ) : ℂ) =
+        -(Real.pi * Complex.I) by push_cast; ring,Complex.exp_neg,Complex.exp_pi_mul_I]
+    simp
+  rw [involution_flow square coupling form,show (1:ℝ) - -1 = 2 by norm_num,p,
+      show (1:ℝ) + -1 = 0 by norm_num,show phaseAt 0 (Real.pi/2) = 1 by simp [phaseAt]]
+  norm_num
+
+def extend (R : Op (X × Cell)) :=
+  unitaryConj (gate X) (R ⊗ₖ basisStateMat (none : Cell))
+
+def reverseLink (R : Op (Sites X)) := trMem (unitaryConj (gate X) R)
+
+theorem unwind (R : Op (X × Cell)) : reverseLink (extend R) = R := by
+  have u : (gate X)ᴴ * gate X = 1 := by rw [adj,square]
+  have e := (unitaryConj_invertible (by rw [adj,square] : gate X * (gate X)ᴴ = 1) u
+    (R ⊗ₖ basisStateMat (none : Cell))).1
+  rw [adj] at e
+  rw [reverseLink,extend,e]
+  ext i j
+  simp [trMem,Matrix.kroneckerMap_apply,basisStateMat]
+
+theorem entry (R : Op (X × Cell)) (i j : X × Cell) (a b : Cell) :
+    extend R (i,a) (j,b) = if a = i.2 ∧ b = j.2 then R i j else 0 := by
+  have e (x c : Cell) : none = Equiv.swap none x c ↔ c = x := by
+    constructor
+    · intro h
+      have u := congrArg (Equiv.swap none x) h
+      simpa [eq_comm] using u
+    · rintro rfl; simp
+  have action (M : Op (Sites X)) (x y : Sites X) :
+      unitaryConj (gate X) M x y = M (link x) (link y) := by
+    simp [unitaryConj,gate,Matrix.mul_apply,Matrix.conjTranspose_apply,ite_mul,mul_ite]
+  simp [extend,action,link,Matrix.kroneckerMap_apply,basisStateMat,Matrix.single_apply,e,mul_ite]
+
+theorem lost (R : Op (X × Cell)) : trMem (extend R) = pinch Prod.snd R := by
+  ext i j
+  simp [trMem,entry,pinch_apply,ite_and]
+
+theorem propagate (R : Op (X × Cell)) :
+    pinch Prod.snd (extend R) = extend (pinch Prod.snd R) := by
+  ext ⟨i,a⟩ ⟨j,b⟩
+  rw [pinch_apply,entry,entry,pinch_apply]
+  by_cases ha : a = i.2 <;> by_cases hb : b = j.2 <;> simp [ha,hb]
+
+#print axioms twice
+#print axioms adj
+#print axioms square
+#print axioms coupling
+#print axioms oscillator
+#print axioms unwind
+#print axioms entry
+#print axioms lost
+#print axioms propagate
+
+structure Segment where
+  base : Type
+  [finite : Fintype base]
+  [dec : DecidableEq base]
+  encode : Op Pair → Op (base × Cell)
+  rewind : Op (base × Cell) → Op Pair
+  inverse : ∀ ρ, rewind (encode ρ) = ρ
+  cut : ∀ ρ, pinch Prod.snd (encode ρ) = encode (average phase 2 ρ)
+
+attribute [local instance] Segment.finite Segment.dec
+
+def start : Segment where
+  base := Pair
+  encode := Echo.mark
+  rewind M := trMem (unitaryConj V M)
+  inverse ρ := by
+    rw [Echo.undo]
+    ext i j
+    simp [trMem,inputCell,Matrix.kroneckerMap_apply,basisStateMat]
+  cut ρ := by
+    ext i j
+    rw [pinch_apply,Echo.supported,Echo.supported,dephase,pinch_apply]
+    by_cases a : i.2 = some i.1.1 <;> by_cases b : j.2 = some j.1.1 <;> simp [a,b]
+
+def addCell (C : Segment) : Segment where
+  base := C.base × Cell
+  encode ρ := extend (C.encode ρ)
+  rewind M := C.rewind (reverseLink M)
+  inverse ρ := by rw [unwind,C.inverse]
+  cut ρ := by rw [propagate,C.cut]
+
+def line : ℕ → Segment
+  | 0 => start
+  | n+1 => addCell (line n)
+
+abbrev State (n : ℕ) := Op ((line n).base × Cell)
+
+theorem one_beyond (n : ℕ) (ρ : Op Pair) :
+    trMem (extend ((line n).encode ρ)) = (line n).encode (average phase 2 ρ) := by
+  rw [lost,(line n).cut]
+
+def restrict (n : ℕ) : (m : ℕ) → State (n+m) → State n
+  | 0, R => R
+  | m+1, R => restrict n m (trMem (show Op (Sites (line (n+m)).base) from R))
+
+theorem stable (ρ : Op Pair) :
+    average phase 2 (average phase 2 ρ) = average phase 2 ρ := by
+  simp only [dephase]
+  ext i j
+  by_cases h : i.1 = j.1 <;> simp [pinch_apply,h]
+
+#print axioms stable
+
+theorem prefix_state (n m : ℕ) (ρ : Op Pair) :
+    restrict n (m+1) ((line (n+(m+1))).encode ρ) =
+      (line n).encode (average phase 2 ρ) := by
+  induction m generalizing ρ with
+  | zero => exact one_beyond n ρ
+  | succ m ih =>
+    change restrict n (m+1) (trMem (extend ((line (n+(m+1))).encode ρ))) = _
+    rw [one_beyond,ih,stable]
+
+#print axioms one_beyond
+#print axioms prefix_state
+
+def view (n m : ℕ) (ρ : Op Pair) : State n :=
+  restrict n m ((line (n+m)).encode ρ)
+
+theorem echo (n m : ℕ) (ρ : Op Pair) :
+    (line n).rewind (view n m ρ) = if m = 0 then ρ else average phase 2 ρ := by
+  cases m with
+  | zero => exact (line n).inverse ρ
+  | succ m =>
+    rw [view,prefix_state,(line n).inverse]
+    simp
+
+theorem decodable (n m : ℕ) :
+    (∃ read : State n → ℝ, ∀ b : Bool, read (view n m (seed b).mat) =
+      directed (seed b).mat) ↔ m = 0 := by
+  cases m with
+  | zero =>
+    exact iff_of_true ⟨fun X => directed ((line n).rewind X),fun b =>
+      congrArg directed ((line n).inverse (seed b).mat)⟩ rfl
+  | succ m =>
+    constructor
+    · rintro ⟨read,h⟩
+      have u := h false
+      have v := h true
+      rw [view,prefix_state,Echo.same_seeds,signal] at u
+      rw [view,prefix_state,signal] at v
+      norm_num at u v
+      linarith
+    · intro h; contradiction
+
+#print axioms echo
+#print axioms decodable
+
+/-- The state on every fixed finite segment once the front has passed.
+This collection omits measurements made at the moving front. -/
+def settled (ρ : Op Pair) (n : ℕ) : State n := view n 1 ρ
+
+theorem stationary (ρ : Op Pair) (n m : ℕ) :
+    view n (m+1) ρ = settled ρ n := by
+  rw [settled,view,view,prefix_state,prefix_state n 0]
+
+theorem consistent (ρ : Op Pair) (n : ℕ) :
+    trMem (show Op (Sites (line n).base) from settled ρ (n+1)) = settled ρ n := by
+  have e (k : ℕ) : settled ρ k = (line k).encode (average phase 2 ρ) :=
+    prefix_state k 0 ρ
+  rw [e,e]
+  exact (one_beyond n (average phase 2 ρ)).trans (congrArg (line n).encode (stable ρ))
+
+theorem same_record (ρ σ : Op Pair) :
+    settled ρ = settled σ ↔ average phase 2 ρ = average phase 2 σ := by
+  constructor
+  · intro h
+    have e := congrArg (line 0).rewind (congrFun h 0)
+    simpa only [settled,echo,one_ne_zero,↓reduceIte] using e
+  · intro h
+    funext n
+    exact (prefix_state n 0 ρ).trans
+      ((congrArg (line n).encode h).trans (prefix_state n 0 σ).symm)
+
+theorem no_decoder :
+    ¬ ∃ decode : ((n : ℕ) → State n) → ℝ,
+      ∀ b : Bool, decode (settled (seed b).mat) = directed (seed b).mat := by
+  rintro ⟨decode,h⟩
+  have eq := (same_record _ _).mpr Echo.same_seeds
+  have l := h false
+  have r := h true
+  rw [eq,signal] at l
+  rw [signal] at r
+  norm_num at l r
+  linarith
+
+#print axioms stationary
+#print axioms consistent
+#print axioms same_record
+#print axioms no_decoder
+
+end Pointer.Chain
+
 end PhaseFlow
 
 end Exchange
