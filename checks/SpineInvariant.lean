@@ -9,7 +9,7 @@ Build the three local imports as in SpineCutBudget.lean. With the same
 temporary directory on LEAN_PATH, finish from lean/mathlib with
 
 ```sh
-lake build Unification.RegistrationHeat.RecordRecovery
+lake build Unification.RegistrationHeat.RecordMemory
 lean --root=../../checks -o "$out/SpineCutBudget.olean" ../../checks/SpineCutBudget.lean
 lean ../../checks/SpineInvariant.lean
 ```

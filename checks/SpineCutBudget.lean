@@ -7,7 +7,7 @@ import Unification.LedgerFromRecords
 import Unification.NearThreshold
 import Unification.RegistrationHeat.MergingHorizon
 import Unification.RegistrationHeat.QuantumClausius
-import Unification.RegistrationHeat.Saturation
+import Unification.RegistrationHeat.RecordMemory
 import Unification.RegistrationHeat.TickAction
 import Unification.RegistrationHeat.QuantumBound
 import Unification.WriteResetCycle
@@ -18,6 +18,7 @@ import Unification.WriteResetCycle
 From lean/mathlib with dependencies built, use a temporary import directory.
 
 ```sh
+lake build Unification.RegistrationHeat.RecordMemory
 lake env bash -eu -c '
   out=$(mktemp -d)
   trap "unlink $out/SpineFlowSignal.olean; unlink $out/SpineCompact.olean; unlink $out/SpineDilation.olean; rmdir $out" EXIT
@@ -3629,48 +3630,6 @@ theorem reservoir_success_bound [DecidableEq K]
 
 #print axioms reservoir_success_bound
 
-private theorem extend_energy {I X : Type} [Finite I]
-    (H : X → ℝ) (src dst : I → X) (hi : Function.Injective src)
-    (ho : Function.Injective dst) (same : ∀ i, H (dst i) = H (src i)) :
-    ∃ U : Equiv.Perm X, (∀ x, H (U x) = H x) ∧ ∀ i, U (src i) = dst i := by
-  classical
-  have build (a : ℝ) : ∃ U : Equiv.Perm {x // H x = a},
-      ∀ i (h : H (src i) = a), U ⟨src i,h⟩ = ⟨dst i,(same i).trans h⟩ := by
-    let s : {i // H (src i) = a} → {x // H x = a} := fun i => ⟨src i.val,i.property⟩
-    let d : {i // H (src i) = a} → {x // H x = a} :=
-      fun i => ⟨dst i.val,(same i.val).trans i.property⟩
-    obtain ⟨U,h⟩ := Equiv.Perm.exists_extending_pair s d
-      (fun _ _ eq => Subtype.ext (hi (congrArg Subtype.val eq)))
-      (fun _ _ eq => Subtype.ext (ho (congrArg Subtype.val eq)))
-    exact ⟨U,fun i hi' => h ⟨i,hi'⟩⟩
-  choose U ok using build
-  let e := Equiv.sigmaFiberEquiv H
-  exact ⟨e.symm.trans ((Equiv.sigmaCongrRight U).trans e),
-    fun x => (U (H x) ⟨x,rfl⟩).property,fun i => congrArg Subtype.val (ok _ i rfl)⟩
-
-private theorem level_embedding {I J : Type} [Finite I] [Finite J]
-    (f : I → ℝ) (g : J → ℝ)
-    (room : ∀ a, Nat.card {i // f i = a} ≤ Nat.card {j // g j = a}) :
-    ∃ h : I → J, Function.Injective h ∧ ∀ i, g (h i) = f i := by
-  classical
-  let := Fintype.ofFinite I
-  let := Fintype.ofFinite J
-  let enc (a : ℝ) : {i // f i = a} ↪ {j // g j = a} :=
-    Classical.choice (Function.Embedding.nonempty_of_card_le
-      (by simpa only [Nat.card_eq_fintype_card] using room a))
-  let h := fun i => (enc (f i) ⟨i,rfl⟩).val
-  have law (i) : g (h i) = f i := (enc _ _).property
-  refine ⟨h,?_,law⟩
-  intro i j eq
-  have same := (law i).symm.trans ((congrArg g eq).trans (law j))
-  have changeLevel (a : ℝ) (ha : f i = a) : h i = (enc a ⟨i,ha⟩).val := by
-    subst a
-    rfl
-  rw [changeLevel _ same] at eq
-  exact congrArg Subtype.val ((enc (f j)).injective
-    (show enc (f j) ⟨i,same⟩ = enc (f j) ⟨j,rfl⟩ from Subtype.ext eq))
-
-
 variable {M : Type}
 
 omit [Nonempty Z] in
@@ -3739,7 +3698,7 @@ theorem stored_recovery_iff (seed : D) (G : Equiv.Perm ((Word P × D) × L))
     have build (c : K) : ∃ U : Equiv.Perm (((Word P × D) × L) × Z × M),
         (∀ x, H (U x) = H x) ∧ ∀ x ∈ S c, ∀ y,
           (U (src x y)).1 = (((0 : Word P),seed),y) ∧ (U (src x y)).2.2 ∈ A := by
-      obtain ⟨g,inj,le⟩ := level_embedding (fun x : ↥(S c) => level x.val.2 + charge ready)
+      obtain ⟨g,inj,le⟩ := Unification.RegistrationCore.RecordRecovery.level_embedding (fun x : ↥(S c) => level x.val.2 + charge ready)
         (fun z : Z × ↥A => level z.1 + charge z.2.val) (room c)
       let input := fun p : ↥(S c) × L => src p.1.val p.2
       let target := fun p : ↥(S c) × L =>
@@ -3756,7 +3715,7 @@ theorem stored_recovery_iff (seed : D) (G : Equiv.Perm ((Word P × D) × L))
         unfold input
         rw [cost]
         exact congrArg (internal p.2 + ·) (le p.1)
-      obtain ⟨U,law,hu⟩ := extend_energy H input target hi ht same
+      obtain ⟨U,law,hu⟩ := Unification.RegistrationCore.RecordRecovery.extend_energy H input target hi ht same
       refine ⟨U,law,fun x hx y => ?_⟩
       rw [show U (src x y) = target (⟨x,hx⟩,y) from hu (⟨x,hx⟩,y)]
       exact ⟨rfl,(g _).2.property⟩
@@ -10590,7 +10549,7 @@ theorem transport_exists (hp : 0 < p) (N L D : ℕ) :
     change b = d at eq
     subst d
     exact Subtype.ext (Prod.ext (moves_left h k) rfl)
-  obtain ⟨U,cons,ok⟩ := extend_energy combined src dst hi ho (fun i => moves_energy i.property)
+  obtain ⟨U,cons,ok⟩ := Unification.RegistrationCore.RecordRecovery.extend_energy combined src dst hi ho (fun i => moves_energy i.property)
   exact ⟨U,cons,fun a b h => ok ⟨(a,b),h⟩⟩
 
 theorem sink_required (hp : 0 < p) (xs : List (Packet N))
