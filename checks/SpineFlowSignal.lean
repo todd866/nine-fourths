@@ -29,6 +29,11 @@ models. For a chosen uniform word and independent uniform radius on (0,1],
 a first certified pair succeeds almost surely with positive tolerance.
 Every fixed finite window fails this guarantee. The source encodes its
 word in a slope before observation begins.
+
+`finite_latch` rounds the input and stores one symbol while waiting. The
+first certified pair freezes the memory at the word. The internal state
+count is 3 · 2^m + 10 for m bits. This is a sufficient size. The source
+dilation is reversible and the receiver update merges distinct states.
 -/
 
 namespace SpineFlowSignal
@@ -635,7 +640,9 @@ theorem adaptive_supply (P : SpinePremises) :
     ∃ (a ε : ℝ) (b : Word P → ℝ) (v : ℝ × ℝ → resolvedVelocities (cutoff P))
       (readout : ℝ → Word P), 0 < ε ∧ Continuous v ∧ IsConnected (fan b) ∧
       ∀ w r, 0 < r →
-        (∀ t : ℕ, v (dilation^[t] (ray (b w) r)) ∈ (recorded P).2.1) ∧
+        (∀ t : ℕ, v (dilation^[t] (ray (b w) r)) ∈ (recorded P).2.1 ∧
+          ‖(recorded P).1.eval (v (dilation^[t] (ray (b w) r)))‖ ∈
+            Set.Icc a (a + ε * ((8 + 2 * 2 ^ P.flowChannels : ℕ) : ℝ))) ∧
         ∀ y : ℕ → ℝ, (∀ t, |y t - ‖(recorded P).1.eval
           (v (dilation^[t] (ray (b w) r)))‖| < ε) →
         ∃ t, fires a ε y t ∧ (∀ s < t, ¬ fires a ε y s) ∧
@@ -670,7 +677,14 @@ theorem adaptive_supply (P : SpinePremises) :
   · intro t
     unfold v
     rw [advance, level_ray]
-    exact (good _ (valid t)).1
+    refine ⟨(good _ (valid t)).1, ?_⟩
+    have d : ε * ((8 + 2 * 2 ^ P.flowChannels : ℕ) : ℝ) = L := by
+      push_cast
+      unfold ε N
+      push_cast
+      exact div_mul_cancel₀ _ (by positivity)
+    rw [d, (good _ (valid t)).2]
+    exact valid t
   intro y noise
   have measure (t : ℕ) : |y t - (a + min (2 ^ t * r) 1 * b w)| < ε := by
     have h := noise t
@@ -961,6 +975,149 @@ theorem adaptive_mean (P : SpinePremises) :
 #print axioms geometric_mass
 #print axioms expected_samples
 #print axioms adaptive_mean
+/-! ## Finite memory and a stable terminal record
+
+Round one measurement to a finite alphabet. While waiting, store only the
+last symbol. On certification replace it with the decoded word and freeze.
+This specifies a logical update. It does not implement a reversible latch.
+-/
+
+def symbol (N : ℕ) (a ε y : ℝ) : Fin (N+1) :=
+  ⟨min ⌊(y-a)/ε + 1/2⌋₊ N, Nat.lt_succ_of_le (min_le_right _ _)⟩
+
+def value {N : ℕ} (a ε : ℝ) (i : Fin (N+1)) := a + ε * i.val
+
+theorem rounding {N : ℕ} {a ε x y : ℝ} (he : 0 < ε)
+    (hx : x ∈ Set.Icc a (a + ε * N)) (hy : |y-x| < ε/2) :
+    |value a ε (symbol N a ε y) - x| < ε := by
+  obtain ⟨l,u⟩ := abs_lt.mp hy
+  let z := (y-a)/ε + 1/2
+  have pos : 0 ≤ z := by
+    have h : -(1/2 : ℝ) < (y-a)/ε := (lt_div_iff₀ he).mpr (by linarith [hx.1])
+    unfold z
+    linarith
+  have bound : z < (N : ℝ) + 1 := by
+    have h : (y-a)/ε < (N : ℝ) + 1/2 := (div_lt_iff₀ he).mpr (by linarith [hx.2])
+    unfold z
+    linarith
+  have le : ⌊z⌋₊ ≤ N := Nat.le_of_lt_succ ((Nat.floor_lt pos).mpr (by push_cast; exact bound))
+  have hi := Nat.floor_le pos
+  have lo := Nat.lt_floor_add_one z
+  have low : (⌊z⌋₊ : ℝ) - 1/2 ≤ (y-a)/ε := by change _ ≤ (y-a)/ε + 1/2 at hi; linarith
+  have high : (y-a)/ε < (⌊z⌋₊ : ℝ) + 1/2 := by change (y-a)/ε + 1/2 < _ at lo; linarith
+  change |a + ε * ((min ⌊z⌋₊ N : ℕ) : ℝ) - x| < ε
+  rw [min_eq_left le, abs_lt]
+  constructor <;> linarith [(le_div_iff₀ he).mp low, (div_lt_iff₀ he).mp high]
+
+abbrev Memory (N : ℕ) (W : Type) := Option (Fin (N+1)) ⊕ W
+
+def latch {N : ℕ} (a ε : ℝ) (decode : ℝ → W) (s : Memory N W)
+    (j : Fin (N+1)) : Memory N W :=
+  match s with
+  | .inl none => .inl (some j)
+  | .inl (some i) =>
+    if 3 * ε < 2 * (value a ε i - a) - (value a ε j - a)
+    then .inr (decode (value a ε j)) else .inl (some j)
+  | .inr w => .inr w
+
+def runLatch {N : ℕ} (a ε : ℝ) (decode : ℝ → W) (stream : ℕ → Fin (N+1)) :
+    ℕ → Memory N W
+  | 0 => .inl none
+  | n+1 => latch a ε decode (runLatch a ε decode stream n) (stream n)
+
+theorem latch_stable {N : ℕ} (a ε : ℝ) (decode : ℝ → W) (stream : ℕ → Fin (N+1))
+    (t : ℕ) (hit : fires a ε (value a ε ∘ stream) t)
+    (first : ∀ s < t, ¬ fires a ε (value a ε ∘ stream) s) :
+    (∀ n ≤ t, runLatch a ε decode stream (n+1) = .inl (some (stream n))) ∧
+    ∀ k, runLatch a ε decode stream (t+2+k) = .inr (decode (value a ε (stream (t+1)))) := by
+  have wait (n : ℕ) (h : n ≤ t) :
+      runLatch a ε decode stream (n+1) = .inl (some (stream n)) := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [runLatch, ih (by omega)]
+      exact ite_eq_right (first n h)
+  refine ⟨wait, ?_⟩
+  intro k
+  induction k with
+  | zero =>
+    rw [Nat.add_zero, runLatch, wait t le_rfl]
+    exact ite_eq_left hit
+  | succ k ih => rw [Nat.add_succ, runLatch, ih]; rfl
+
+/-- For any incoming symbol the empty memory and previous symbol zero
+merge. This tests the whole state map, with no reachability assumption. -/
+theorem latch_merges {N : ℕ} (a : ℝ) {ε : ℝ} (he : 0 < ε) (decode : ℝ → W)
+    (j : Fin (N+1)) : ¬ Function.Injective (fun s => latch a ε decode s j) := by
+  intro inj
+  have no : ¬ 3 * ε < 2 * (value a ε (0 : Fin (N+1)) - a) - (value a ε j - a) := by
+    simp only [value, Fin.val_zero, Nat.cast_zero]
+    have h : 0 ≤ ε * (j.val : ℝ) := by positivity
+    linarith
+  have eq : latch a ε decode (.inl (some 0)) j = latch a ε decode (.inl none) j :=
+    ite_eq_right no
+  have := inj eq
+  cases this
+
+/-- The state just before a successful write and the absorbing state both
+occur along the run. The triggering symbol sends both to the same word. -/
+theorem latch_write_merge {N : ℕ} (a ε : ℝ) (decode : ℝ → W)
+    (stream : ℕ → Fin (N+1)) (t : ℕ) (w : W)
+    (wait : runLatch a ε decode stream (t+1) = .inl (some (stream t)))
+    (done : runLatch a ε decode stream (t+2) = .inr w) :
+    let before := runLatch a ε decode stream (t+1)
+    let after := runLatch a ε decode stream (t+2)
+    before ≠ after ∧ ∀ j, latch a ε decode after j =
+      latch a ε decode before (stream (t+1)) := by
+  constructor
+  · rw [wait, done]
+    simp
+  · intro j
+    change latch a ε decode (runLatch a ε decode stream (t+2)) j =
+      runLatch a ε decode stream (t+2)
+    rw [done]
+    rfl
+
+abbrev levels (P : SpinePremises) := 8 + 2 * 2 ^ P.flowChannels
+
+theorem latch_size (P : SpinePremises) :
+    Fintype.card (Memory (levels P) (Word P)) = 3 * 2 ^ P.flowChannels + 10 := by
+  simp [Memory, Word, levels]
+  omega
+
+/-- Twice the rounding allowance covers both the input error and rounding.
+Every positive-radius trajectory reaches the same terminal word for all
+allowed perturbations, with no counter or time field in memory. -/
+theorem finite_latch (P : SpinePremises) :
+    ∃ (a ε : ℝ) (b : Word P → ℝ) (v : ℝ × ℝ → resolvedVelocities (cutoff P))
+      (decode : ℝ → Word P), 0 < ε ∧ Continuous v ∧
+      FullOn (source P) (initialRay (P := P) b) (fan b) ∧ IsConnected (fan b) ∧
+      ∀ w r, 0 < r → ∀ y : ℕ → resolvedVelocities (cutoff P),
+        (∀ t, dist (y t) ((recorded P).1.eval (v (dilation^[t] (ray (b w) r)))) < ε/2) →
+        let stream := fun t => symbol (levels P) a ε ‖y t‖
+        ∃ t, Deadline r t ∧
+          (∀ n ≤ t, runLatch a ε decode stream (n+1) = .inl (some (stream n))) ∧
+          ∀ k, runLatch a ε decode stream (t+2+k) = .inr w := by
+  obtain ⟨a,ε,b,v,decode,he,cv,conn,works⟩ := adaptive_supply P
+  refine ⟨a,ε,b,v,decode,he,cv,fan_full P b,conn,?_⟩
+  intro w r hr y noise stream
+  obtain ⟨bounds,certify⟩ := works w r hr
+  have rounded (t : ℕ) :
+      |(value a ε ∘ stream) t - ‖(recorded P).1.eval (v (dilation^[t] (ray (b w) r)))‖| < ε :=
+    rounding he (bounds t).2 ((abs_norm_sub_norm_le _ _).trans_lt
+      (by rw [← dist_eq_norm]; exact noise t))
+  obtain ⟨t,hit,first,time,written⟩ := certify _ rounded
+  obtain ⟨waiting,stable⟩ := latch_stable a ε decode stream t hit first
+  have eq : decode (value a ε (stream (t+1))) = w := congrArg Prod.fst written
+  rw [eq] at stable
+  exact ⟨t,time,waiting,stable⟩
+
+#print axioms rounding
+#print axioms latch_stable
+#print axioms latch_merges
+#print axioms latch_write_merge
+#print axioms latch_size
+#print axioms finite_latch
 
 end
 end SpineFlowSignal
