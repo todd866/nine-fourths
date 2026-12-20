@@ -302,6 +302,59 @@ theorem balanced_decodes {p q : ℕ} (le : p ≤ q)
   have ledger := H.growth_sub_info_eq le
   constructor <;> intro h <;> linarith
 
+/-- Reuse the same input laws, absorption maps, blank slot and capacity.
+Only the second-law processes change. The construction specifies all
+steps at once, independently of which interval will be inspected. -/
+def efficient : HorizonRecord bath R L :=
+  { H with
+    proc := fun k => tightProcess bath (H.joint k)
+      ((H.record (k+1)).prod (ProbDist.pointMass H.slot))
+    initial_eq := fun _ => rfl
+    final_eq := fun _ => rfl }
+
+def SameRecord (G : HorizonRecord bath R L) :=
+  G.joint = H.joint ∧ G.absorb = H.absorb ∧ G.slot = H.slot ∧ G.cap = H.cap
+
+theorem efficient_same : SameRecord H (efficient H) := ⟨rfl,rfl,rfl,rfl⟩
+
+theorem efficient_heat (p q : ℕ) :
+    (efficient H).heat p q = bath.kT * H.mergedInfo p q := by
+  unfold CorrRecordHistory.heat HorizonRecord.mergedInfo
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  change bath.kT * (shannonEntropy (H.joint k) -
+    shannonEntropy ((H.record (k+1)).prod (ProbDist.pointMass H.slot))) = _
+  rw [shannonEntropy_prod,shannonEntropy_pointMass,add_zero,HorizonRecord.merged]
+
+theorem least_heat (p q : ℕ) :
+    IsLeast {Q | ∃ G, SameRecord H G ∧ G.heat p q = Q} ((efficient H).heat p q) := by
+  refine ⟨⟨efficient H,efficient_same H,rfl⟩,?_⟩
+  rintro Q ⟨G,⟨laws,_,_,_⟩,rfl⟩
+  rw [efficient_heat]
+  have eq : G.mergedInfo p q = H.mergedInfo p q := by
+    simp only [HorizonRecord.mergedInfo,HorizonRecord.merged,CorrRecordHistory.record,laws]
+  rw [← eq]
+  exact G.heat_ge_merged p q
+
+/-- Clearing copies and implementing the actual absorption have the
+same upper budgets, including equality. -/
+theorem budget_iff_implementation (p q : ℕ) (Q : ℝ) :
+    Q ∈ Budgets H p q ↔ ∃ G, SameRecord H G ∧ G.heat p q ≤ Q := by
+  have same : IsLeast (Budgets H p q) ((efficient H).heat p q) := by
+    rw [efficient_heat]
+    exact minimum_budget H p q
+  constructor
+  · intro h
+    exact ⟨efficient H,efficient_same H,same.2 h⟩
+  · rintro ⟨G,spec,le⟩
+    obtain ⟨blank,c,steps,total⟩ := same.1
+    exact ⟨blank,c,steps,total.trans (((least_heat H p q).2 ⟨G,spec,rfl⟩).trans le)⟩
+
+#print axioms efficient_same
+#print axioms efficient_heat
+#print axioms least_heat
+#print axioms budget_iff_implementation
+
 open HorizonPencil Jacobson Matrix
 
 def PencilBudget (P : PencilRecord) :=
@@ -324,6 +377,66 @@ theorem einstein_iff_minimum {d : ℕ} {M ι : Type*} (hd : 3 ≤ d) (F : Spacet
   rw [← balance_iff_einstein hd F loss C hσ hCσ hR]
   refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun hk => ?_
   exact ((cut x).balance_at_iff hk).trans (growth_iff_minimum _ ((cut x).pencil k).hpq)
+
+section Implementation
+
+variable {d : ℕ} {ι : Type*} {G : HorizonGeometry d} {lost : LostRegistrars G ι}
+  {sectionData : CrossSection G} (cut : HorizonCut lost sectionData)
+
+/-- Use the same pencils and endpoints with the efficient process on
+each record. Both capacity identifications and the flux label law
+are inherited definitionally. -/
+def efficientCut : HorizonCut lost sectionData where
+  pencil k := { cut.pencil k with hist := efficient (cut.pencil k).hist }
+  capacity_start := cut.capacity_start
+  capacity_stop := cut.capacity_stop
+  labels_are_lost := cut.labels_are_lost
+
+theorem efficientCut_heat (k : Fin d → ℝ) :
+    (efficientCut cut).heat k = (cut.pencil k).bath.kT * cut.merged k :=
+  efficient_heat _ _ _
+
+theorem efficientCut_le (k : Fin d → ℝ) : (efficientCut cut).heat k ≤ cut.heat k := by
+  rw [efficientCut_heat]
+  exact (cut.pencil k).hist.heat_ge_merged _ _
+
+theorem pencil_iff_heat (k : Fin d → ℝ) :
+    PencilBudget (cut.pencil k) ↔
+      (efficientCut cut).heat k = (cut.pencil k).bath.kT *
+        (cut.deficitStop k - (cut.pencil k).hist.deficit (cut.pencil k).p) := by
+  let P := cut.pencil k
+  have least : IsLeast (Budgets P.hist P.p P.q) ((efficientCut cut).heat k) := by
+    rw [efficientCut_heat]
+    exact minimum_budget _ _ _
+  constructor
+  · exact fun h => least.unique h
+  · intro eq
+    rw [eq] at least
+    exact least
+
+end Implementation
+
+/-- Under the same field and matter hypotheses, use the heat of
+one specified implementation on every pencil. No saturation or
+efficiency of the originally supplied processes is assumed. -/
+theorem einstein_iff_heat {d : ℕ} {M ι : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (loss : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
+    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (loss x).Reversible)
+    (cut : ∀ x, HorizonCut (loss x) (C x)) :
+    (∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ↔
+      ∀ x k, IsNull k →
+        let P := (cut x).pencil k
+        (efficientCut (cut x)).heat k = P.bath.kT * (P.hist.deficit P.q - P.hist.deficit P.p) := by
+  rw [einstein_iff_minimum hd F loss C hσ hCσ hR cut]
+  exact forall_congr' fun x => forall_congr' fun k =>
+    forall_congr' fun _ => pencil_iff_heat (cut x) k
+
+#print axioms efficientCut_heat
+#print axioms efficientCut_le
+#print axioms pencil_iff_heat
+#print axioms einstein_iff_heat
 
 #print axioms pencil_decodes
 #print axioms clear_step
