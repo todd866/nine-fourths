@@ -3192,6 +3192,20 @@ private theorem class_sum (U : Set Y) :
     (fun _ _ => (Set.toFinite _).measurableSet)).symm.trans (congrArg ν.real cover)
 
 omit [SFinite ν] in
+private theorem preserves_atoms (G : Equiv.Perm (B × Y))
+    (keep : ∀ x, ν.real {(G x).2} = ν.real {x.2}) :
+    MeasurePreserving G (Measure.count.prod ν) (Measure.count.prod ν) := by
+  refine ⟨measurable_of_countable _,Measure.ext_of_singleton fun x => ?_⟩
+  rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _),
+    show G ⁻¹' {x} = {G.symm x} by ext a; exact G.eq_symm_apply.symm]
+  have mass (z : B × Y) : Measure.count.prod ν {z} = ν {z.2} := by
+    rw [show ({z} : Set (B × Y)) = {z.1} ×ˢ {z.2} by ext; simp [Prod.ext_iff],
+      Measure.prod_prod,Measure.count_singleton,one_mul]
+  rw [mass,mass]
+  apply (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).mp
+  exact (keep (G.symm x)).symm.trans (congrArg (fun z : B × Y => ν.real {z.2}) (G.apply_symm_apply x))
+
+omit [SFinite ν] in
 private theorem weighted_cycle (hm : m ≤ n)
     (div : ∀ a : ℝ, 0 < a → n ∣ m * {y : Y | ν.real {y} = a}.ncard) :
     ∃ G : Equiv.Perm (B × Y), MeasurePreserving G (Measure.count.prod ν) (Measure.count.prod ν) ∧
@@ -3210,15 +3224,7 @@ private theorem weighted_cycle (hm : m ≤ n)
     exact (g _).injective h
   let G := Equiv.ofBijective F ⟨inj,Finite.surjective_of_injective inj⟩
   refine ⟨G,?_,?_⟩
-  · refine ⟨measurable_of_countable _,Measure.ext_of_singleton fun x => ?_⟩
-    rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _),
-      show G ⁻¹' {x} = {G.symm x} by ext a; exact G.eq_symm_apply.symm]
-    have mass (z : B × Y) : Measure.count.prod ν {z} = ν {z.2} := by
-      rw [show ({z} : Set (B × Y)) = {z.1} ×ˢ {z.2} by ext; simp [Prod.ext_iff],
-        Measure.prod_prod,Measure.count_singleton,one_mul]
-    rw [mass,mass]
-    apply (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).mp
-    exact (keep (G.symm x)).symm.trans (congrArg wt (G.apply_symm_apply x))
+  · exact preserves_atoms ν G keep
   · have run (a : ℝ) (x : B × Y) (h : wt x = a) (t : ℕ) :
         G^[t] x = (g a)^[t] x := by
       induction t generalizing x with
@@ -3262,6 +3268,95 @@ theorem weighted_iff (hm : m ≤ n) :
 
 #print axioms weighted_iff
 
+
+/-- A single permutation reads the retained control register. Only the
+second register is visible. The control is outside the visible budget. -/
+def RetainedDisplay (P : SpinePremises) (n m : ℕ) (ν : Measure Y) : Prop :=
+  let A := Fin (1 + 2 ^ P.flowChannels * m)
+  ∃ (seed : A) (display : A → Option (Word P))
+    (G : Equiv.Perm ((Word P × A) × Y)), display seed = none ∧
+    (∀ x, (G x).1.1 = x.1.1) ∧
+    MeasurePreserving G (Measure.count.prod ν) (Measure.count.prod ν) ∧
+    ∀ u, (m : ℝ) / n ≤ ν.real {y | ∀ t : ℕ, 1 ≤ t → t ≤ n →
+      display (((G^[t] ((u,seed),y)).1).2) = some u}
+
+omit [SFinite ν] [Fintype B] in
+theorem retained_iff (hm : m ≤ n) :
+    RetainedDisplay P n m ν ↔
+      ∀ a : ℝ, 0 < a → n ∣ m * {y : Y | ν.real {y} = a}.ncard := by
+  let A := Fin (1 + 2 ^ P.flowChannels * m)
+  let put := fun (u : Word P) (x : A × Y) => ((u,x.1),x.2)
+  rw [← weighted_iff ν P hm]
+  constructor
+  · rintro ⟨seed,display,G,start,fix,inv,good⟩
+    let F := fun (u : Word P) (x : A × Y) => ((G (put u x)).1.2,(G (put u x)).2)
+    have run (u : Word P) : Function.Semiconj (put u) (F u) G :=
+      fun x => Prod.ext (Prod.ext (fix (put u x)).symm rfl) rfl
+    have inj (u : Word P) : Function.Injective (F u) := by
+      intro x y h
+      have eq := G.injective ((run u x).symm.trans ((congrArg (put u) h).trans (run u y)))
+      exact congrArg (fun z : (Word P × A) × Y => (z.1.2,z.2)) eq
+    let step := fun u => Equiv.ofBijective (F u) ⟨inj u,Finite.surjective_of_injective (inj u)⟩
+    refine ⟨seed,display,step,start,fun u => preserves_atoms ν _ (fun x =>
+      atom_preserved ν G inv (put u x)),fun u => (good u).trans (measureReal_mono ?_)⟩
+    intro y h t lo hi
+    have eq := (run u).iterate_right t (seed,y)
+    have ok := h t lo hi
+    rw [show ((u,seed),y) = put u (seed,y) from rfl,← eq] at ok
+    exact ok
+  · rintro ⟨seed,display,step,start,inv,good⟩
+    refine ⟨seed,display,joint step,start,fun _ => rfl,preserves_atoms ν _ ?_,
+      fun u => (good u).trans (measureReal_mono ?_)⟩
+    · exact fun x => atom_preserved ν _ (inv x.1.1) (x.1.2,x.2)
+    intro y h t lo hi
+    have run : Function.Semiconj (put u) (step u) (joint step) := fun _ => rfl
+    rw [show ((u,seed),y) = put u (seed,y) from rfl,← run.iterate_right t _]
+    exact h t lo hi
+
+#print axioms retained_iff
+
+open scoped ENNReal
+
+omit [SFinite ν] [Fintype B] in
+/-- Fix the display before the noisy observations arrive. At the first
+certified pair the second marginal register supplies the retained input.
+The hold window starts after that write. Bath seeds use the same law for
+each source state. The proof does not reset or charge the control. -/
+theorem adaptive_display (hm : m ≤ n)
+    (div : ∀ a : ℝ, 0 < a → n ∣ m * {y : Y | ν.real {y} = a}.ncard) :
+    let A := Fin (1 + 2 ^ P.flowChannels * m)
+    ∃ (seed : A) (display : A → Option (Word P))
+      (G : Equiv.Perm ((Word P × A) × Y))
+      (a ε : ℝ) (b : Word P → ℝ) (v : ℝ × ℝ → resolvedVelocities (cutoff P))
+      (readout : ℝ → Word P),
+      display seed = none ∧ (∀ x, (G x).1.1 = x.1.1) ∧
+      MeasurePreserving G (Measure.count.prod ν) (Measure.count.prod ν) ∧
+      0 < ε ∧ Continuous v ∧
+      ∀ y : Word P × ℝ → ℕ → resolvedVelocities (cutoff P),
+        (∀ t, Measurable fun i => ‖y i t‖) →
+        (∀ᵐ i ∂source P, ∀ t, dist (y i t) ((recorded P).1.eval
+          (v (dilation^[t] (initialRay (P := P) b i)))) < ε) →
+        ∃ T : Word P × ℝ → ℕ, Measurable T ∧
+          (∫⁻ i, ((T i + 2 : ℕ) : ℝ≥0∞) ∂source P) ∈
+            Set.Icc (ENNReal.ofReal 3) (ENNReal.ofReal (15/4)) ∧
+          ∀ᵐ i ∂source P, fires a ε (fun s => ‖y i s‖) (T i) ∧
+            (∀ s < T i, ¬ fires a ε (fun j => ‖y i j‖) s) ∧
+            Deadline i.2 (T i) ∧
+            let u := ((repack P).marginalStep (readout ‖y i (T i + 1)‖, (0 : Word P))).2
+            u = i.1 ∧ (m : ℝ) / n ≤ ν.real {z | ∀ t : ℕ, 1 ≤ t → t ≤ n →
+              display (G^[t] ((u,seed),z)).1.2 = some i.1} := by
+  obtain ⟨seed,display,G,start,fix,inv,good⟩ := (retained_iff ν P hm).mpr div
+  obtain ⟨a,ε,b,v,readout,he,cv,works⟩ := adaptive_mean P
+  refine ⟨seed,display,G,a,ε,b,v,readout,start,fix,inv,he,cv,?_⟩
+  intro y meas noise
+  obtain ⟨T,mt,ok,mean⟩ := works y meas noise
+  refine ⟨T,mt,mean,?_⟩
+  filter_upwards [ok] with i hi
+  refine ⟨hi.1,hi.2.1,hi.2.2.1,?_⟩
+  rw [hi.2.2.2]
+  exact ⟨rfl,good i.1⟩
+
+#print axioms adaptive_display
 end WeightedBath
 
 end Recurrence
