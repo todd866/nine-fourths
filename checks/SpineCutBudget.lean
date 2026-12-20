@@ -4921,6 +4921,231 @@ theorem stable_wave_reading
   exact h
 
 #print axioms stable_wave_reading
+
+section Escape
+
+private def delayed (v : I → ℂ) (r : ℕ) : Network I ℂ :=
+  (0,fun t => if t = (r : ℤ) then v else 0)
+
+omit [Fintype I] [DecidableEq I] [Nonempty I] in
+private theorem delay_run (v : I → ℂ) (r : ℕ) :
+    netRun (scatteringMap U) (delayed v r) r = launch v := by
+  induction r with
+  | zero => simp [netRun,delayed,launch]
+  | succ r ih =>
+    have port (i) : ports (delayed v (r+1)) i = 0 := by
+      funext j
+      cases j <;> simp [ports,delayed,show (0 : ℤ) ≠ (r : ℤ) + 1 by omega]
+    have step : networkStep (scatteringMap U) (delayed v (r+1)) = delayed v r := by
+      apply Prod.ext
+      · funext i j
+        change U j (ports _ j) (some i) = 0
+        rw [port,map_zero]
+        rfl
+      · funext t i
+        change (netRun (scatteringMap U) (delayed v (r+1)) (0+1)).2 t i = _
+        rw [next_stream]
+        by_cases h : t + 1 = 0
+        · rw [h,Function.update_self]
+          change U i (ports (delayed v (r+1)) i) none = _
+          rw [port,map_zero]
+          simp [delayed,show t ≠ (r : ℤ) by omega]
+        rw [Function.update_of_ne h]
+        simp [netRun,delayed]
+    unfold netRun at *
+    rw [Function.iterate_succ_apply,step,ih]
+
+omit [Fintype I] [DecidableEq I] [Nonempty I] in
+private def propagation (n : ℕ) : Network I ℂ →ₗ[ℂ] Network I ℂ where
+  toFun := fun x => netRun (scatteringMap U) x n
+  map_add' x y := by simpa using net_linear U x y (-1) n
+  map_smul' z y := by
+    have zero := net_linear U 0 0 1 n
+    simp only [one_smul,sub_self] at zero
+    simpa [zero] using net_linear U 0 y (-z) n
+
+private def train (v : I → ℂ) (n : ℕ) (c : ℕ → ℂ) : Network I ℂ :=
+  ∑ r ∈ Finset.range n, c r • delayed v r
+
+omit [Fintype I] [DecidableEq I] [Nonempty I] in
+private theorem train_output (v : I → ℂ) (n : ℕ) (c : ℕ → ℂ) (i j : I) :
+    (netRun (scatteringMap U) (train v n c) n).1 i j =
+      ∑ r ∈ Finset.range n, c r * (netRun (scatteringMap U) (launch v) (n-r)).1 i j := by
+  change (propagation U n (train v n c)).1 i j = _
+  rw [train,map_sum]
+  simp only [map_smul,Prod.fst_sum,Prod.smul_fst,Finset.sum_apply,Pi.smul_apply,smul_eq_mul]
+  refine Finset.sum_congr rfl fun r hr => ?_
+  have eq : propagation U n (delayed v r) = netRun (scatteringMap U) (launch v) (n-r) := by
+    change netRun _ _ _ = _
+    have h := delay_run U v r
+    unfold netRun at *
+    conv_lhs => rw [← Nat.sub_add_cancel (Finset.mem_range.mp hr).le,Function.iterate_add_apply,h]
+  rw [eq]
+
+omit [DecidableEq I] [Nonempty I] in
+private theorem train_input (v : I → ℂ)
+    (n : ℕ) (c : ℕ → ℂ) :
+    ∑ i, received normSq (train v n c) n i = (∑ r ∈ Finset.range n, normSq (c r)) * ∑ i, normSq (v i) := by
+  unfold received
+  rw [Finset.sum_comm,Finset.sum_mul]
+  refine Finset.sum_congr rfl fun r hr => ?_
+  have eq : (train v n c).2 r = c r • v := by
+    simp only [train,Prod.snd_sum,Prod.smul_snd,Finset.sum_apply,Pi.smul_apply,delayed,
+      Int.natCast_inj,smul_ite,smul_zero,Finset.sum_ite_eq,hr,ite_true]
+  simp only [eq,Pi.smul_apply,smul_eq_mul,normSq_mul,← Finset.mul_sum]
+
+
+omit [DecidableEq I] [Nonempty I] in
+private theorem empty_balance (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (x : Network I ℂ) (empty : x.1 = 0) (n : ℕ) :
+    (∑ i, emitted (scatteringMap U) normSq x n i) +
+      (∑ i, stock (scatteringMap U) normSq x n i) = ∑ i, received normSq x n i := by
+  let f := scatteringMap U
+  have h := Finset.sum_congr (s₁ := Finset.univ) rfl
+    (fun i _ => node_balance f normSq x conserve n i)
+  have start (i) : stock f normSq x 0 i = 0 := by simp [stock,netRun,empty]
+  simp only [start,sub_zero,Finset.sum_add_distrib] at h
+  exact add_right_cancel (h.trans
+    (congrArg ((∑ i, received normSq x n i) + ·) Finset.sum_comm))
+
+omit [DecidableEq I] [Nonempty I] in
+/-- Send delayed copies with coefficients conjugate to the response
+of one channel. Its final amplitude is the sum of the impulse energies.
+Its energy cannot exceed that of the entire input train. -/
+theorem channel_residence (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (v : I → ℂ) (n : ℕ) (i j : I) :
+    ∑ r ∈ Finset.range n, normSq ((netRun (scatteringMap U) (launch v) (r+1)).1 i j) ≤ ∑ l, normSq (v l) := by
+  let f := scatteringMap U
+  let h := fun r => (netRun f (launch v) r).1 i j
+  let c := fun r => conj (h (n-r))
+  let x := train v n c
+  let e := ∑ r ∈ Finset.range n, normSq (h (n-r))
+  have balance := empty_balance U conserve x (by simp [x,train,Prod.fst_sum,delayed]) n
+  have inp : ∑ k, received normSq x n k = e * ∑ l, normSq (v l) := by
+    rw [train_input v]
+    simp only [e,c,normSq_conj]
+  have final : (netRun f x n).1 i j = (e : ℂ) := by
+    rw [train_output U v n c,ofReal_sum]
+    exact Finset.sum_congr rfl fun r _ =>
+      (mul_comm _ _).trans (mul_conj (h (n-r)))
+  have cap : e * e ≤ e * ∑ l, normSq (v l) := by
+    rw [← normSq_ofReal,← final]
+    have one : normSq ((netRun f x n).1 i j) ≤ stock f normSq x n i :=
+      Finset.single_le_sum (f := fun l => normSq ((netRun f x n).1 i l))
+        (fun _ _ => normSq_nonneg _) (Finset.mem_univ _)
+    have all : stock f normSq x n i ≤ ∑ l, stock f normSq x n l :=
+      Finset.single_le_sum (f := stock f normSq x n)
+        (fun _ _ => Finset.sum_nonneg fun _ _ => normSq_nonneg _) (Finset.mem_univ _)
+    refine (one.trans all).trans ?_
+    exact (le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ =>
+      Finset.sum_nonneg fun _ _ => normSq_nonneg _)).trans_eq (balance.trans inp)
+  rw [← Finset.sum_range_reflect]
+  refine le_trans (b := e) ?_ (by
+    have pos : 0 ≤ ∑ l, normSq (v l) := Finset.sum_nonneg fun _ _ => normSq_nonneg _
+    by_contra! h
+    exact (not_lt.mpr cap) (mul_lt_mul_of_pos_left h (pos.trans_lt h)))
+  exact le_of_eq (Finset.sum_congr rfl fun r hr => by
+    rw [show n - 1 - r + 1 = n - r by have := Finset.mem_range.mp hr; omega])
+
+#print axioms channel_residence
+
+def remaining (v : I → ℂ) (n : ℕ) :=
+  ∑ i, stock (scatteringMap U) normSq (launch v) n i
+
+def escaped (v : I → ℂ) (n : ℕ) :=
+  ∑ i, emitted (scatteringMap U) normSq (launch v) n i
+
+omit [DecidableEq I] [Nonempty I] in
+theorem pulse_balance (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (v : I → ℂ) (n : ℕ) :
+    escaped U v (n+1) + remaining U v (n+1) = ∑ i, normSq (v i) := by
+  refine (empty_balance U conserve (launch v) rfl (n+1)).trans ?_
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [received,Finset.sum_range_succ']
+  simp [launch]
+  exact Finset.sum_eq_zero fun j _ => by simp [show (j : ℤ) + 1 ≠ 0 by omega]
+
+omit [DecidableEq I] [Nonempty I] in
+theorem residence_bound (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (v : I → ℂ) (n : ℕ) :
+    ∑ r ∈ Finset.range n, remaining U v (r+1) ≤ (Fintype.card I : ℝ) ^ 2 * ∑ l, normSq (v l) := by
+  unfold remaining stock
+  rw [Finset.sum_comm]
+  refine le_trans (b := ∑ _i : I, ∑ _j : I, ∑ l, normSq (v l)) ?_ (by simp [sq,mul_assoc])
+  refine Finset.sum_le_sum fun i _ => ?_
+  rw [Finset.sum_comm]
+  exact Finset.sum_le_sum fun j _ => channel_residence U conserve v n i j
+
+omit [DecidableEq I] [Nonempty I] in
+/-- Uniform in the scattering matrices. Only a single externally
+launched pulse is considered, with no energy initially inside. -/
+theorem escape_bound (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (v : I → ℂ) (n : ℕ) :
+    (n : ℝ) * ((∑ l, normSq (v l)) - escaped U v n) ≤ (Fintype.card I : ℝ) ^ 2 * ∑ l, normSq (v l) := by
+  have mono : Monotone (escaped U v) := by
+    apply monotone_nat_of_le_succ
+    intro m
+    refine Finset.sum_le_sum fun i _ => ?_
+    rw [emitted_succ]
+    exact le_add_of_nonneg_right (normSq_nonneg _)
+  rw [← nsmul_eq_mul,← Finset.card_range n,← Finset.sum_const,Finset.card_range]
+  refine le_trans (Finset.sum_le_sum ?_) (residence_bound U conserve v n)
+  intro r hr
+  have eq := pulse_balance U conserve v r
+  linarith [mono (show r+1 ≤ n from Finset.mem_range.mp hr)]
+
+omit [DecidableEq I] [Nonempty I] in
+theorem complete_escape (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (v : I → ℂ) :
+    Filter.Tendsto (escaped U v) Filter.atTop (nhds (∑ l, normSq (v l))) := by
+  have summable : Summable (fun r => remaining U v (r+1)) :=
+    summable_of_sum_range_le (fun _ => Finset.sum_nonneg fun _ _ =>
+      Finset.sum_nonneg fun _ _ => normSq_nonneg _) (residence_bound U conserve v)
+  rw [← Filter.tendsto_add_atTop_iff_nat 1]
+  have h := (tendsto_const_nhds (x := (∑ l, normSq (v l)))).sub summable.tendsto_atTop_zero
+  rw [sub_zero] at h
+  refine h.congr' (Filter.Eventually.of_forall fun n => ?_)
+  change (∑ l, normSq (v l)) - remaining U v (n+1) = escaped U v (n+1)
+  linarith [pulse_balance U conserve v n]
+
+#print axioms residence_bound
+#print axioms escape_bound
+#print axioms complete_escape
+
+omit [Nonempty I] in
+/-- The two wave experiments used for recovery. With unit directional
+weights the boundary reading difference tends to the entire signed
+injection. This does not assume either contribution is positive. -/
+theorem wave_escape (conserve : ∀ i p, ∑ j, normSq (U i p j) = ∑ j, normSq (p j))
+    (a b : I) (gain heat : ℝ) (phase : I → ℂ) (unit : ∀ i, normSq (phase i) = 1)
+    (u : I → Fin d → ℝ) (k : Fin d → ℝ) (cal : ∀ i, (u i ⬝ᵥ k) ^ 2 = 1) :
+    Filter.Tendsto (fun n => waveReading U (wave a b gain heat phase) n u k -
+      waveReading U (wave a b (-gain) (-heat) phase) n u k)
+      Filter.atTop (nhds (gain + heat)) := by
+  let v := fun g h => (wave a b g h phase).2 0
+  have eq (g h : ℝ) : wave a b g h phase = launch (v g h) := by
+    ext t i <;> simp [v,wave,launch]
+    split <;> rfl
+  have mass (g h : ℝ) (i : I) :
+      normSq (v g h i) = max ((if i = a then g else 0) + (if i = b then h else 0)) 0 := by
+    simpa only [received,Nat.zero_add,Finset.range_one,Finset.sum_singleton,Nat.cast_zero,v] using
+      wave_input a b g h phase unit 0 i
+  have total : (∑ i, normSq (v gain heat i)) - ∑ i, normSq (v (-gain) (-heat) i) =
+      gain + heat := by
+    rw [← Finset.sum_sub_distrib]
+    refine Eq.trans (b := ∑ i, ((if i = a then gain else 0) + (if i = b then heat else 0)))
+      (Finset.sum_congr rfl ?_) (by simp [Finset.sum_add_distrib])
+    intro i _
+    rw [mass,mass]
+    split_ifs <;> simp only [max_def] <;> split_ifs <;> linarith
+  have limit := (complete_escape U conserve (v gain heat)).sub
+    (complete_escape U conserve (v (-gain) (-heat)))
+  rw [total] at limit
+  simp only [eq,wave_reading_eq,cal,mul_one]
+  exact limit
+
+#print axioms wave_escape
+end Escape
 end Amplitudes
 end Scattering
 end BoundaryTransport
