@@ -6619,6 +6619,176 @@ theorem scalar_timing (bath : ThermalBath) (he : 0 ≤ ε) (hn : 2 ≤ n) :
 #print axioms scalar_precision
 #print axioms scalar_timing
 
+section Circulation
+
+open scoped Fin.CommRing
+variable [NeZero n]
+
+/-- A fixed reversible transport of the complex amplitudes. -/
+def circulate (n : ℕ) [NeZero n] : Equiv.Perm (Fin n → ℂ) where
+  toFun z i := z (i + 1)
+  invFun z i := z (i - 1)
+  left_inv z := by funext i; simp
+  right_inv z := by funext i; simp
+
+theorem circulate_pow (z : Fin n → ℂ) (k : ℕ) (i : Fin n) :
+    (circulate n ^ k) z i = z (i + (k : Fin n)) := by
+  induction k generalizing i with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ',Equiv.Perm.mul_apply]
+    change (circulate n ^ k) z (i+1) = _
+    rw [ih,Nat.cast_succ,add_assoc,add_comm (1 : Fin n)]
+
+theorem circulate_return (z : Fin n → ℂ) : (circulate n ^ n) z = z := by
+  funext i
+  simp [circulate_pow]
+
+def port (b : Fin n) (z : Fin n → ℂ) :=
+  ∑ i, (z i * staggered n i b).re
+
+def scanAxes (b : Fin n) (d : ℕ) (i : Fin n) (t : Fin d) :=
+  staggered n i (b + (t.val : Fin n))
+
+theorem fixed_port (b : Fin n) (x : Tape n) {d : ℕ} (t : Fin d) :
+    port b ((circulate n ^ t.val) (fun i => wavePoint (true,x i))) =
+      scalar (scanAxes b d) x t := by
+  let f := fun i => driveView (scanAxes b d) x i t
+  change _ = ∑ i, f i
+  rw [← Equiv.sum_comp (Equiv.addRight (t.val : Fin n)) f]
+  simp [port,circulate_pow,f,driveView,projections,scanAxes,staggered]
+
+theorem scan_overlap (b : Fin n) (d : ℕ) (he : 0 ≤ ε) (small : ε < 1) (x y : Tape n) :
+    overlap (scanAxes b d) ε x y ↔
+      driveView (scanAxes b d) x = driveView (scanAxes b d) y := by
+  constructor
+  · intro h
+    funext i t
+    let j := b + (t.val : Fin n)
+    by_cases eq : i = j
+    · have bit : x j = y j := by
+        by_contra ne
+        have gap := staggered_gap x y j ne
+        have le : |scalar (staggered n) x j - scalar (staggered n) y j| ≤ 2 * ε := h t
+        linarith
+      subst i
+      simp [driveView,projections,bit]
+    · simp [driveView,projections,wavePoint,scanAxes,staggered,show i ≠ b + (t.val : Fin n) from eq]
+  · intro eq t
+    simp [scalar,eq,he]
+
+theorem scan_faithful (b : Fin n) (d : ℕ) (he : 0 ≤ ε) (small : ε < 1) (x y : Tape n) :
+    scalarLabel (scanAxes b d) ε x = scalarLabel (scanAxes b d) ε y ↔
+      driveView (scanAxes b d) x = driveView (scanAxes b d) y := by
+  have ok : ScalarRead (scanAxes b d) ε (driveView (scanAxes b d)) :=
+    (scalar_read_iff _).mpr fun u v => (scan_overlap b d he small u v).mp
+  constructor
+  · intro h
+    rw [scalar_factor ok]
+    exact congrArg (driveView (scanAxes b d)) h
+  · intro h
+    exact (scalar_read_iff _).mp (label_read _ _) x y ((scan_overlap b d he small x y).mpr h)
+
+omit [NeZero n] in
+theorem mem_exposed (ρ : Fin n → Sample → ℂ) (i : Fin n) :
+    i ∈ exposed ρ ↔ ∃ t, (ρ i t).im ≠ 0 := by
+  classical
+  simp [exposed]
+
+theorem scan_card (b : Fin n) (d : ℕ) :
+    (exposed (scanAxes b d)).card = min n d := by
+  classical
+  let f := fun t : Fin d => b + (t.val : Fin n)
+  have eq : exposed (scanAxes b d) = Finset.univ.image f := by
+    ext i
+    rw [Finset.mem_image,mem_exposed]
+    constructor
+    · intro hi
+      obtain ⟨t,ht⟩ := hi
+      refine ⟨t,Finset.mem_univ _,?_⟩
+      by_contra ne
+      simp [scanAxes,staggered,show i ≠ b + (t.val : Fin n) from Ne.symm ne] at ht
+    · rintro ⟨t,_,rfl⟩
+      exact ⟨t,by simp [scanAxes,staggered,f]⟩
+  rw [eq]
+  rcases le_total d n with le | le
+  · have inj : Function.Injective f := by
+      intro i j h
+      have e : (i.val : Fin n) = (j.val : Fin n) := add_left_cancel h
+      apply Fin.ext
+      simpa [Fin.val_natCast,Nat.mod_eq_of_lt (i.isLt.trans_le le),
+        Nat.mod_eq_of_lt (j.isLt.trans_le le)] using congrArg Fin.val e
+    rw [Finset.card_image_of_injective _ inj,Finset.card_univ,Fintype.card_fin,min_eq_right le]
+  · have full : Finset.univ.image f = Finset.univ := by
+      apply Finset.eq_univ_of_forall
+      intro i
+      refine Finset.mem_image.mpr ⟨⟨(i-b).val,(i-b).isLt.trans_le le⟩,Finset.mem_univ _,?_⟩
+      simp [f]
+    rw [full,Finset.card_univ,Fintype.card_fin,min_eq_left le]
+
+theorem scan_cost (bath : ThermalBath) (b : Fin n) (d : ℕ) (he : 0 ≤ ε) (small : ε < 1)
+    (Q : ℝ) :
+    ScalarReset bath (scanAxes b d) ε ProbDist.uniform Q ↔
+      bath.kT * Real.log 2 * ((n - d : ℕ) : ℝ) ≤ Q := by
+  rw [scalar_cost,view_entropy _ _ (scan_faithful b d he small),visible_uniform,
+    shannonEntropy_uniform,shannonEntropy_uniform]
+  have sub : n - d = n - min n d := by omega
+  rw [sub,Nat.cast_sub (min_le_left _ _)]
+  simp only [Tape,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin,Fintype.card_coe,
+    scan_card,Nat.cast_pow,Nat.cast_ofNat,Real.log_pow]
+  ring_nf
+
+/-- If the retained label is also erased in isolation, its entropy
+accounts for exactly the reduction in the output reset threshold. -/
+theorem scan_label_entropy (b : Fin n) (d : ℕ) (he : 0 ≤ ε) (small : ε < 1) :
+    shannonEntropy (pushDist (scalarLabel (scanAxes b d) ε) ProbDist.uniform) =
+      (min n d : ℕ) * Real.log 2 := by
+  rw [view_entropy _ _ (scan_faithful b d he small),visible_uniform,shannonEntropy_uniform]
+  simp [scan_card,Real.log_pow]
+
+def ClearLabel (bath : ThermalBath) (p : ProbDist Y) (blank : Y) (R : ℝ) :=
+  ∃ d : ThermodynamicProcess (Ω := Y) bath,
+    d.initial = p ∧ d.final = ProbDist.pointMass blank ∧ d.heat ≤ R
+
+theorem clear_label_iff (bath : ThermalBath) (p : ProbDist Y) (blank : Y) (R : ℝ) :
+    ClearLabel bath p blank R ↔ bath.kT * shannonEntropy p ≤ R := by
+  have eq : shannonEntropy p = shannonEntropy p -
+      shannonEntropy (ProbDist.pointMass blank) := by rw [shannonEntropy_pointMass,sub_zero]
+  rw [eq]
+  constructor
+  · rintro ⟨proc,h,k,paid⟩
+    rw [← h,← k]
+    exact (heat_ge_of_second_law proc).trans paid
+  · intro h
+    exact ⟨⟨_,_,_,second_law_of_heat_ge_entropy_drop _ _ h⟩,rfl,rfl,le_rfl⟩
+
+omit [NeZero n] in
+theorem scalar_and_clear (bath : ThermalBath) (ρ : Fin n → Sample → ℂ) (ε : ℝ)
+    (p : ProbDist (Tape n)) (blank : Tape n) (B : ℝ) :
+    (∃ Q R, DriveReset bath p (scalarLabel ρ ε) Q ∧
+      ClearLabel bath (pushDist (scalarLabel ρ ε) p) blank R ∧ Q + R ≤ B) ↔
+      bath.kT * shannonEntropy p ≤ B := by
+  simp only [drive_reset_iff,clear_label_iff]
+  constructor
+  · rintro ⟨Q,R,h,k,l⟩
+    linarith
+  · intro h
+    exact ⟨_,_,le_rfl,le_rfl,by linarith⟩
+
+#print axioms circulate_pow
+#print axioms circulate_return
+#print axioms fixed_port
+#print axioms scan_overlap
+#print axioms scan_faithful
+#print axioms mem_exposed
+#print axioms scan_card
+#print axioms scan_cost
+#print axioms scan_label_entropy
+#print axioms clear_label_iff
+#print axioms scalar_and_clear
+
+end Circulation
+
 end Scalar
 
 end Exposure
