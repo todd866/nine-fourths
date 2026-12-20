@@ -1,7 +1,7 @@
 import Unification.RegistrationHeat.RecordRecovery
 
 /-!
-# Reversible storage for one absorption
+# Reversible storage for single and repeated absorptions
 
 On a supported input, the visible output is the new record and the
 emptied label slot. An auxiliary register starts blank. Its state count
@@ -213,24 +213,29 @@ section Energy
 
 variable (E : (R × L) × M → ℝ)
 
+section Support
+
+variable (slot : L) (active : R × L → Prop) (target : R × L → R)
+
 /-- Compare supported inputs with available outputs separately at
 each pair of visible result and total energy. Interaction energy is
 allowed. The input memory and output label carrier are fixed. -/
-def EnergyRoom :=
+def RoomFor :=
   ∀ a : R × ℝ,
-    Nat.card {z : {x // 0 < (H.joint k).prob x} //
-      (H.absorb k z.val,E (z.val,blank)) = a} ≤
-    Nat.card {y : R × M // (y.1,E ((y.1,H.slot),y.2)) = a}
+    Nat.card {z : {x // active x} //
+      (target z.val,E (z.val,blank)) = a} ≤
+    Nat.card {y : R × M // (y.1,E ((y.1,slot),y.2)) = a}
 
-theorem conserving_iff [Fintype M] :
-    (∃ V, Implements H k blank V ∧ ∀ x, E (V x) = E x) ↔ EnergyRoom H k blank E := by
-  let S := {x // 0 < (H.joint k).prob x}
-  let f := fun z : S => (H.absorb k z.val,E (z.val,blank))
-  let g := fun y : R × M => (y.1,E ((y.1,H.slot),y.2))
-  let output := fun y : R × M => ((y.1,H.slot),y.2)
+omit [DecidableEq R] [DecidableEq L] in
+theorem room_iff [Fintype M] :
+    (∃ V : Equiv.Perm ((R × L) × M), (∀ z, active z → (V (z,blank)).1 = (target z,slot)) ∧ ∀ x, E (V x) = E x) ↔ RoomFor blank E slot active target := by
+  let S := {x // active x}
+  let f := fun z : S => (target z.val,E (z.val,blank))
+  let g := fun y : R × M => (y.1,E ((y.1,slot),y.2))
+  let output := fun y : R × M => ((y.1,slot),y.2)
   constructor
   · rintro ⟨V,ok,cons⟩ a
-    let h := fun z : S => (H.absorb k z.val,(V (z.val,blank)).2)
+    let h := fun z : S => (target z.val,(V (z.val,blank)).2)
     have read (z : S) : output (h z) = V (z.val,blank) :=
       Prod.ext (ok _ z.property).symm rfl
     have inj : Function.Injective h := by
@@ -256,6 +261,16 @@ theorem conserving_iff [Fintype M] :
     have eq := congrArg Prod.fst (ok ⟨z,hz⟩)
     exact eq.trans (Prod.ext (congrArg (fun w : R × ℝ => w.1) (law ⟨z,hz⟩)) rfl)
 
+#print axioms room_iff
+
+end Support
+
+def EnergyRoom := RoomFor blank E H.slot (fun z => 0 < (H.joint k).prob z) (H.absorb k)
+
+theorem conserving_iff [Fintype M] :
+    (∃ V, Implements H k blank V ∧ ∀ x, E (V x) = E x) ↔ EnergyRoom H k blank E :=
+  room_iff blank E H.slot _ (H.absorb k)
+
 /-- Energy conservation constrains the permutation. Subsequent
 conditional erasure is priced separately in the entropy model. -/
 theorem conserving_clear [Fintype M] [DecidableEq M] (Q : ℝ) :
@@ -271,6 +286,76 @@ theorem conserving_clear [Fintype M] [DecidableEq M] (Q : ℝ) :
 
 #print axioms conserving_clear
 #print axioms conserving_iff
+
+/-- Repeated appearances of an input count once. Its prescribed
+visible result must agree across all appearances. -/
+def SharedRoom (p q : ℕ) :=
+  ∃ target : R × L → R,
+    (∀ j ∈ Finset.Ico p q, ∀ z, 0 < (H.joint j).prob z → target z = H.absorb j z) ∧
+    RoomFor blank E H.slot (fun z => ∃ j ∈ Finset.Ico p q, 0 < (H.joint j).prob z) target
+
+theorem fixed_iff [Fintype M] (p q : ℕ) :
+    (∃ V, (∀ j ∈ Finset.Ico p q, Implements H j blank V) ∧ ∀ x, E (V x) = E x) ↔
+      SharedRoom H blank E p q := by
+  constructor
+  · rintro ⟨V,ok,cons⟩
+    refine ⟨fun z => (V (z,blank)).1.1,fun j hj z hz => congrArg Prod.fst (ok j hj z hz),
+      (room_iff _ _ _ _ _).mp ⟨V,?_,cons⟩⟩
+    rintro z ⟨j,hj,hz⟩
+    have h := congrArg Prod.snd (ok j hj z hz)
+    exact Prod.ext rfl h
+  · rintro ⟨target,agree,room⟩
+    obtain ⟨V,ok,cons⟩ := (room_iff _ _ _ _ _).mpr room
+    refine ⟨V,?_,cons⟩
+    intro j hj z hz
+    rw [ok z ⟨j,hj,hz⟩,agree j hj z hz]
+
+/-- Only the absorption gate is fixed. The clearing process may use
+the current distribution, and restores the blank before the next use. -/
+def FixedBudget [Fintype M] [DecidableEq M] (p q : ℕ) (Q : ℝ) :=
+  ∃ (V : Equiv.Perm ((R × L) × M)) (costs : ℕ → ℝ), (∀ x, E (V x) = E x) ∧
+    (∀ j ∈ Finset.Ico p q, Implements H j blank V ∧
+      ClearGiven bath (H.joint j) (fun z => (V (z,blank)).2) (H.absorb j) blank (costs j)) ∧
+    ∑ j ∈ Finset.Ico p q, costs j ≤ Q
+
+theorem fixed_budget_iff [Fintype M] [DecidableEq M] (p q : ℕ) (Q : ℝ) :
+    FixedBudget H blank E p q Q ↔ SharedRoom H blank E p q ∧ (efficient H).heat p q ≤ Q := by
+  rw [← fixed_iff]
+  constructor
+  · rintro ⟨V,c,cons,ok,le⟩
+    exact ⟨⟨V,fun j hj => (ok j hj).1,cons⟩,
+      ((storage_iff H blank p q Q).mp ⟨c,fun j hj => ⟨V,ok j hj⟩,le⟩).2⟩
+  · rintro ⟨⟨V,ok,cons⟩,le⟩
+    refine ⟨V,fun j => ((efficient H).proc j).heat,cons,?_,le⟩
+    intro j hj
+    exact ⟨ok j hj,(clear_storage H j blank V (ok j hj) _).mpr (by simp [CorrRecordHistory.heat])⟩
+
+#print axioms fixed_iff
+#print axioms fixed_budget_iff
+
+/-- A fixed gate attains the geometric minimum precisely when it fits
+the full interval and the pencil satisfies the original budget law. -/
+theorem fixed_pencil [Fintype M] [DecidableEq M] (P : HorizonPencil.PencilRecord)
+    (energy : (P.R × P.β) × M → ℝ) :
+    IsLeast {Q | FixedBudget P.hist blank energy P.p P.q Q}
+      (P.bath.kT * (P.hist.deficit P.q - P.hist.deficit P.p)) ↔
+      SharedRoom P.hist blank energy P.p P.q ∧ PencilBudget P := by
+  have eq (room : SharedRoom P.hist blank energy P.p P.q) :
+      {Q | FixedBudget P.hist blank energy P.p P.q Q} = Budgets P.hist P.p P.q := by
+    ext Q
+    rw [Set.mem_ofPred,fixed_budget_iff,and_iff_right room,budget_iff_implementation]
+    exact ⟨fun h => ⟨efficient P.hist,efficient_same _,h⟩,
+      fun ⟨G,hG,h⟩ => ((least_heat P.hist P.p P.q).2 ⟨G,hG,rfl⟩).trans h⟩
+  constructor
+  · intro h
+    have room := ((fixed_budget_iff _ _ _ _ _ _).mp h.1).1
+    rw [eq room] at h
+    exact ⟨room,h⟩
+  · rintro ⟨room,h⟩
+    rw [eq room]
+    exact h
+
+#print axioms fixed_pencil
 
 end Energy
 
