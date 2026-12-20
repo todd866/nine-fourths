@@ -19968,6 +19968,312 @@ theorem minimum [Fintype X] [DecidableEq X] (hn : 0 < n) (hd : 0 < d) (inj : Fun
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side.Stream.Workspace
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side.Stream.Workspace.Swap
+
+open Filter Topology
+
+variable {A : Type*} [Fintype A]
+
+def Full (q : ProbDist A) := ∀ i, 0 < q.prob i
+
+/-- Dimensionless cell energy. A fresh cell with these levels has
+Gibbs law q at the chosen temperature. -/
+def level (q : ProbDist A) (i : A) := -Real.log (q.prob i)
+
+theorem thermal {q : ProbDist A} (h : Full q) (i : A) :
+    Real.exp (-level q i) = q.prob i := by
+  rw [level,neg_neg,Real.exp_log (h i)]
+
+/-- The system and fresh cell exchange their basis labels. -/
+def swap : Equiv.Perm (A × A) := Equiv.prodComm _ _
+
+theorem exchange [DecidableEq A] (p q : ProbDist A) :
+    pushDist swap (p.prod q) = q.prod p := by
+  ext z
+  rw [pushDist_prob,Finset.sum_filter,Finset.sum_eq_single (swap.symm z)]
+  · simp [swap,ProbDist.prod,mul_comm]
+  · intro j _ ne
+    rw [ite_eq_right (fun e => ne (swap.eq_symm_apply.mpr e))]
+  · simp
+
+/-- Mean energy deposited into this cell in bath units. -/
+def heat (p q : ProbDist A) :=
+  ∑ i, (p.prob i - q.prob i) * level q i
+
+theorem lower (p q : ProbDist A) (hq : Full q) :
+    shannonEntropy p - shannonEntropy q ≤ heat p q := by
+  have point (i : A) :
+      Real.negMulLog (p.prob i) - Real.negMulLog (q.prob i) + p.prob i - q.prob i ≤
+        (p.prob i - q.prob i) * level q i := by
+    rcases (p.nonneg i).eq_or_lt with h|h
+    · rw [← h,Real.negMulLog,Real.negMulLog,level]
+      linarith [hq i]
+    have e := Real.log_le_sub_one_of_pos (div_pos (hq i) h)
+    rw [Real.log_div (hq i).ne' h.ne'] at e
+    have a := mul_le_mul_of_nonneg_right e h.le
+    rw [sub_mul,sub_mul,div_mul_cancel₀ _ h.ne'] at a
+    unfold Real.negMulLog level
+    linarith
+  have b := Finset.sum_le_sum (s := Finset.univ) (fun i _ => point i)
+  simpa only [Finset.sum_sub_distrib,Finset.sum_add_distrib,p.sum_eq_one,q.sum_eq_one,
+    add_sub_cancel_right,shannonEntropy,heat] using b
+
+variable (p q : ProbDist A)
+
+def mix (t : ℝ) (ht : 0 ≤ t ∧ t ≤ 1) : ProbDist A where
+  prob i := (1-t) * p.prob i + t * q.prob i
+  nonneg i := add_nonneg (mul_nonneg (sub_nonneg.mpr ht.2) (p.nonneg i))
+    (mul_nonneg ht.1 (q.nonneg i))
+  sum_eq_one := by rw [Finset.sum_add_distrib,← Finset.mul_sum,← Finset.mul_sum,
+    p.sum_eq_one,q.sum_eq_one]; ring
+
+variable (N : ℕ)
+
+def line (j : ℕ) :=
+  if h : 0 < N ∧ j ≤ N then
+    mix p q (j/N : ℝ) ⟨by positivity,
+      (div_le_one (by exact_mod_cast h.1 : (0:ℝ) < N)).mpr (by exact_mod_cast h.2)⟩
+  else q
+
+theorem at_index (hN : 0 < N) {j : ℕ} (hj : j ≤ N) (i : A) :
+    (line p q N j).prob i = (1-(j:ℝ)/N) * p.prob i + (j:ℝ)/N * q.prob i := by
+  rw [line,dite_eq_left ⟨hN,hj⟩]
+  rfl
+
+theorem ends (hN : 0 < N) : line p q N 0 = p ∧ line p q N N = q := by
+  have nz : (N:ℝ) ≠ 0 := by positivity
+  constructor
+  · ext i; simp [at_index p q N hN (Nat.zero_le _)]
+  · ext i; simp [at_index p q N hN le_rfl,nz]
+
+theorem positive (hp : Full p) (hq : Full q) (j : ℕ) : Full (line p q N j) := by
+  intro i
+  unfold line
+  split
+  next h =>
+    simp only [mix]
+    have le : (j:ℝ)/N ≤ 1 :=
+      (div_le_one (by exact_mod_cast h.1 : (0:ℝ) < N)).mpr (by exact_mod_cast h.2)
+    by_cases z : j = 0
+    · simpa [z] using hp i
+    have hn := h.1
+    have hj := Nat.pos_of_ne_zero z
+    exact add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr le) (p.nonneg i))
+      (mul_pos (by positivity) (hq i))
+  · exact hq i
+
+def slope (r : ProbDist A) := ∑ i, (p.prob i - q.prob i) * level r i
+
+theorem pair (hN : 0 < N) {j : ℕ} (hj : j < N) :
+    let a := line p q N j
+    let b := line p q N (j+1)
+    heat a b + heat b a = (slope p q b - slope p q a) / N := by
+  dsimp only [heat,slope]
+  rw [← Finset.sum_add_distrib,← Finset.sum_sub_distrib,Finset.sum_div]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [at_index p q N hN hj.le,at_index p q N hN hj,Nat.cast_succ]
+  ring
+
+def total (N : ℕ) := ∑ j ∈ Finset.range N, heat (line p q N j) (line p q N (j+1))
+
+theorem estimate (hp : Full p) (hq : Full q) (hN : 0 < N) :
+    0 ≤ total p q N - (shannonEntropy p - shannonEntropy q) ∧
+    total p q N - (shannonEntropy p - shannonEntropy q) ≤ (slope p q q - slope p q p) / N := by
+  let a := line p q N
+  let H (j : ℕ) := shannonEntropy (a j)
+  let S (j : ℕ) := slope p q (a j)
+  let gap (j : ℕ) := heat (a j) (a (j+1)) + (H (j+1) - H j)
+  have both (j : ℕ) (hj : j ∈ Finset.range N) : 0 ≤ gap j ∧ gap j ≤ (S (j+1) - S j)/N := by
+    have e := pair p q N hN (Finset.mem_range.mp hj)
+    change heat (a j) (a (j+1)) + heat (a (j+1)) (a j) = (S (j+1) - S j)/N at e
+    have pos := positive p q N hp hq
+    have f : H j - H (j+1) ≤ heat (a j) (a (j+1)) := lower _ _ (pos _)
+    have b : H (j+1) - H j ≤ heat (a (j+1)) (a j) := lower _ _ (pos _)
+    unfold gap
+    constructor <;> linarith only [e,f,b]
+  have low := Finset.sum_nonneg (s := Finset.range N) (fun j hj => (both j hj).1)
+  have high := Finset.sum_le_sum (s := Finset.range N) (fun j hj => (both j hj).2)
+  rw [← Finset.sum_div,Finset.sum_range_sub S] at high
+  have eq : ∑ j ∈ Finset.range N, gap j = total p q N - (shannonEntropy p - shannonEntropy q) := by
+    unfold gap
+    rw [Finset.sum_add_distrib,Finset.sum_range_sub H]
+    change total p q N + (shannonEntropy (line p q N N) - shannonEntropy (line p q N 0)) = _
+    rw [(ends p q N hN).1,(ends p q N hN).2]
+    ring
+  rw [eq] at low high
+  unfold S a at high
+  rw [(ends p q N hN).1,(ends p q N hN).2] at high
+  exact ⟨low,high⟩
+
+theorem limit (hp : Full p) (hq : Full q) :
+    Tendsto (total p q) atTop (𝓝 (shannonEntropy p - shannonEntropy q)) := by
+  have small : Tendsto (fun m : ℕ => (slope p q q - slope p q p) / m) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+  rw [← tendsto_sub_nhds_zero_iff]
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le'
+    tendsto_const_nhds small ((eventually_gt_atTop 0).mono fun m h => (estimate p q m hp hq h).1)
+      ((eventually_gt_atTop 0).mono fun m h => (estimate p q m hp hq h).2)
+
+variable [Nonempty A]
+
+def soft (m : ℕ) := mix p ProbDist.uniform (1 / ((m:ℝ)+1))
+  ⟨by positivity, (div_le_one (by positivity)).mpr (by simp)⟩
+
+theorem soft_full (m : ℕ) : Full (soft p m) := by
+  intro i
+  have a : 0 ≤ 1 - 1 / ((m:ℝ)+1) := sub_nonneg.mpr
+    ((div_le_one (by positivity)).mpr (by simp))
+  exact add_pos_of_nonneg_of_pos (mul_nonneg a (p.nonneg i))
+    (mul_pos (by positivity) (by simp [ProbDist.uniform]; positivity))
+
+theorem approx (i : A) : Tendsto (fun m => (soft p m).prob i) atTop (𝓝 (p.prob i)) := by
+  have t : Tendsto (fun m : ℕ => 1 / ((m:ℝ)+1)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
+  have h := ((t.const_sub 1).mul_const (p.prob i)).add
+    (t.mul_const ((ProbDist.uniform : ProbDist A).prob i))
+  simpa [soft,mix] using h
+
+theorem entropy_limit : Tendsto (fun m => shannonEntropy (soft p m)) atTop
+    (𝓝 (shannonEntropy p)) := by
+  unfold shannonEntropy
+  apply tendsto_finsetSum
+  intro i _
+  exact Real.continuous_negMulLog.continuousAt.tendsto.comp (approx p i)
+
+theorem first_limit : Tendsto (fun m => heat p (soft p m)) atTop (𝓝 0) := by
+  have e (m : ℕ) : heat p (soft p m) =
+      (∑ i, p.prob i * level (soft p m) i) - shannonEntropy (soft p m) := by
+    unfold heat shannonEntropy
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    unfold level Real.negMulLog
+    ring
+  have a : Tendsto (fun m => ∑ i, p.prob i * level (soft p m) i)
+      atTop (𝓝 (shannonEntropy p)) := by
+    unfold shannonEntropy
+    apply tendsto_finsetSum
+    intro i _
+    by_cases h : p.prob i = 0
+    · simp [h]
+    have b := (((approx p i).log h).neg).const_mul (p.prob i)
+    simpa [level,Real.negMulLog] using b
+  simp only [e]
+  simpa only [sub_self] using a.sub (entropy_limit p)
+
+/-- First swap into a smoothed input law, then follow a positive
+path between the smoothed endpoints. The final law is soft q m. -/
+def protocol (m j : ℕ) := heat p (soft p m) + total (soft p m) (soft q m) j
+
+theorem reversible_limit :
+    Tendsto (fun m => heat p (soft p m) +
+      (shannonEntropy (soft p m) - shannonEntropy (soft q m))) atTop
+      (𝓝 (shannonEntropy p - shannonEntropy q)) := by
+  simpa using (first_limit p).add ((entropy_limit p).sub (entropy_limit q))
+
+theorem attainable {ε : ℝ} (hε : 0 < ε) :
+    ∃ m j : ℕ, 0 < j ∧ (∀ i, |(soft q m).prob i - q.prob i| < ε) ∧
+      |protocol p q m j - (shannonEntropy p - shannonEntropy q)| < ε := by
+  have near : ∀ᶠ m : ℕ in atTop, ∀ i, |(soft q m).prob i - q.prob i| < ε := by
+    apply Filter.eventually_all.mpr
+    intro i
+    simpa only [Real.dist_eq] using (Metric.tendsto_nhds.mp (approx q i) ε hε)
+  obtain ⟨m,hm,hm'⟩ := (near.and (Metric.tendsto_nhds.mp
+    (reversible_limit p q) (ε/2) (half_pos hε))).exists
+  have h := (limit _ _ (soft_full p m) (soft_full q m)).const_add (heat p (soft p m))
+  obtain ⟨j,hj,hj'⟩ := ((eventually_gt_atTop 0).and
+    (Metric.tendsto_nhds.mp h (ε/2) (half_pos hε))).exists
+  refine ⟨m,j,hj,hm,?_⟩
+  rw [← Real.dist_eq]
+  exact lt_of_le_of_lt (dist_triangle _ _ _) ((add_lt_add hj' hm').trans_eq (add_halves ε))
+
+variable {Y D : Type*} [Fintype Y] [DecidableEq Y] [Fintype D] [Nonempty D]
+
+def givenLaw (J : ProbDist (Y × D)) (y : Y) : ProbDist D where
+  prob i := if (fstDist J).prob y = 0 then ProbDist.uniform.prob i
+    else J.prob (y,i) / (fstDist J).prob y
+  nonneg i := by
+    split
+    · exact ProbDist.nonneg _ _
+    exact div_nonneg (J.nonneg _) ((fstDist J).nonneg _)
+  sum_eq_one := by
+    by_cases h : (fstDist J).prob y = 0
+    · simp only [h,ite_true]; exact ProbDist.sum_eq_one _
+    simp only [ite_eq_right h,← Finset.sum_div]
+    have e : (fstDist J).prob y = ∑ i, J.prob (y,i) := by
+      simp only [fstDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+      rw [Finset.sum_eq_single y]
+      · simp
+      · intro x _ ne; simp [ne]
+      · simp
+    rw [← e,div_self h]
+
+variable [DecidableEq D]
+
+omit [DecidableEq D] in
+theorem conditional_entropy (J : ProbDist (Y × D)) :
+    ∑ y, (fstDist J).prob y * shannonEntropy (givenLaw J y) = condEntropy J := by
+  simp only [condEntropy,Fintype.sum_prod_type,shannonEntropy,Finset.mul_sum]
+  refine Finset.sum_congr rfl fun y _ => Finset.sum_congr rfl fun i _ => ?_
+  by_cases h : (fstDist J).prob y = 0
+  · have z : J.prob (y,i) = 0 := le_antisymm ((le_fstDist_prob J (y,i)).trans_eq h) (J.nonneg _)
+    simp [h,z]
+  simp only [givenLaw,ite_eq_right h,Real.negMulLog]
+  field_simp
+
+/-- The visible label selects the protocol. Only the auxiliary coordinate
+is swapped. Heat is averaged over the original label distribution. -/
+theorem conditional_reset (J : ProbDist (Y × D)) (o : D) {ε : ℝ} (hε : 0 < ε) :
+    ∃ m j : Y → ℕ, (∀ y, 0 < j y) ∧ (∀ y, 1 - (soft (ProbDist.pointMass o) (m y)).prob o < ε) ∧
+      |(∑ y, (fstDist J).prob y * protocol (givenLaw J y) (ProbDist.pointMass o) (m y) (j y)) -
+        condEntropy J| ≤ ε := by
+  choose m j h using fun y => attainable (givenLaw J y) (ProbDist.pointMass o) hε
+  refine ⟨m,j,fun y => (h y).1,?_,?_⟩
+  · intro y
+    have a := (abs_lt.mp ((h y).2.1 o)).1
+    simp [ProbDist.pointMass] at a
+    exact sub_lt_iff_lt_add.mpr a
+  rw [← conditional_entropy,← Finset.sum_sub_distrib]
+  apply le_trans (Finset.abs_sum_le_sum_abs _ _)
+  calc
+    _ ≤ ∑ y, (fstDist J).prob y * ε := by
+      apply Finset.sum_le_sum
+      intro y _
+      rw [← mul_sub,abs_mul,abs_of_nonneg ((fstDist J).nonneg y)]
+      apply mul_le_mul_of_nonneg_left _ ((fstDist J).nonneg y)
+      simpa [shannonEntropy_pointMass] using (h y).2.2.le
+    _ = ε := by rw [← Finset.sum_mul,ProbDist.sum_eq_one,one_mul]
+
+omit [Nonempty D] in
+theorem workspace_eq {k : ℕ} (B : ThermalBath) (μ : ProbDist (Time k))
+    (tag : Time k → Y) (aux : Time k → D) (o : D) :
+    condEntropy (pushDist (code tag aux) μ) = (erase B μ tag aux o).heat / B.kT := by
+  have a := shannonEntropy_eq_add_condEntropy (pushDist (code tag aux) μ)
+  rw [fstDist,pushDist_pushDist] at a
+  change _ = shannonEntropy (pushDist tag μ) + _ at a
+  simp only [erase,tightProcess,mul_div_cancel_left₀ _ B.kT_pos.ne',clean_entropy]
+  linarith
+
+#print axioms conditional_entropy
+#print axioms conditional_reset
+#print axioms workspace_eq
+#print axioms soft_full
+#print axioms approx
+#print axioms entropy_limit
+#print axioms first_limit
+#print axioms reversible_limit
+#print axioms attainable
+#print axioms thermal
+#print axioms exchange
+#print axioms lower
+#print axioms at_index
+#print axioms ends
+#print axioms positive
+#print axioms pair
+#print axioms estimate
+#print axioms limit
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay.Detector.Binary.Fixed.Reference.Offset.Slip.Side.Stream.Workspace.Swap
+
 end PhaseFlow
 
 end Exchange
