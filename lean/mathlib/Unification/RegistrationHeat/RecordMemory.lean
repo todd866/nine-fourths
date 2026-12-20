@@ -1310,6 +1310,109 @@ theorem source_free_iff :
 #print axioms source_budget_iff
 #print axioms source_free_iff
 
+/-- The window begins at the sampled offset and includes the current label. -/
+def window (d : ℕ) (x : I × ℕ) : Fin d → L := fun i => future labels x i.val
+
+def Resolves (d : ℕ) :=
+  ∀ x y, window labels d x = window labels d y → future labels x = future labels y
+
+omit [Fintype L] [DecidableEq L] in
+theorem resolves_iff (d : ℕ) :
+    Resolves labels d ↔ ∀ x y, window labels d x = window labels d y →
+      future labels x d = future labels y d := by
+  constructor
+  · intro h x y eq
+    exact congrFun (h x y eq) d
+  · intro step x y eq
+    let shift := fun (x : I × ℕ) (j : ℕ) => (x.1,x.2+j)
+    have read (x : I × ℕ) (j k) : future labels (shift x j) k = future labels x (j+k) := by
+      simp only [future,shift,Nat.add_assoc]
+    funext n
+    induction n using Nat.strong_induction_on with
+    | ind n ih =>
+      by_cases small : n < d
+      · exact congrFun eq ⟨n,small⟩
+      have agree : window labels d (shift x (n-d)) = window labels d (shift y (n-d)) := by
+        funext i
+        rw [window,window,read,read]
+        exact ih _ (by omega)
+      have next := step _ _ agree
+      rwa [read,read,Nat.sub_add_cancel (by omega : d ≤ n)] at next
+
+omit [DecidableEq L] in
+theorem window_growth (d : ℕ) (h : ¬ Resolves labels d) :
+    Nat.card (Set.range (window labels d)) < Nat.card (Set.range (window labels (d+1))) := by
+  classical
+  rw [resolves_iff] at h
+  push Not at h
+  obtain ⟨x,y,same,diff⟩ := h
+  let W := fun n => ↥(Set.range (window labels n))
+  let cut : W (d+1) → W d := fun w => ⟨fun i => w.val i.castSucc,by
+    obtain ⟨z,hz⟩ := w.property
+    exact ⟨z,by rw [← hz]; rfl⟩⟩
+  have onto : Function.Surjective cut := by
+    rintro ⟨_,z,rfl⟩
+    exact ⟨⟨_,z,rfl⟩,rfl⟩
+  have split : ¬ Function.Injective cut := by
+    intro inj
+    have eq := inj (a₁ := (⟨_,x,rfl⟩ : W (d+1))) (a₂ := ⟨_,y,rfl⟩) (Subtype.ext same)
+    exact diff (congrFun (congrArg Subtype.val eq) (Fin.last d))
+  let := Fintype.ofFinite (W d)
+  let := Fintype.ofFinite (W (d+1))
+  simpa only [Nat.card_eq_fintype_card] using Fintype.card_lt_of_surjective_not_injective cut onto split
+
+omit [DecidableEq L] in
+theorem window_bound (h : SharedSource slot price labels N) : Resolves labels (N-1) := by
+  classical
+  obtain ⟨⟨enc⟩,_⟩ := (shared_source_iff slot price labels N).mp h
+  let F := ↥(Set.range (future labels))
+  have : Finite F := Finite.of_injective enc enc.injective
+  let := Fintype.ofFinite F
+  have cap (d : ℕ) : Nat.card (Set.range (window labels d)) ≤ N := by
+    let project : F → ↥(Set.range (window labels d)) := fun f =>
+      ⟨fun i => f.val i.val,by
+        obtain ⟨x,hx⟩ := f.property
+        exact ⟨x,by rw [← hx]; rfl⟩⟩
+    have onto : Function.Surjective project := by
+      rintro ⟨_,x,rfl⟩
+      exact ⟨⟨_,x,rfl⟩,rfl⟩
+    have bound := (Fintype.card_le_of_surjective project onto).trans
+      (Fintype.card_le_of_injective enc enc.injective)
+    simpa only [Nat.card_eq_fintype_card,Fintype.card_fin] using bound
+  by_contra fail
+  have bad (d : ℕ) (hd : d ≤ N-1) : ¬ Resolves labels d := by
+    intro ready
+    apply fail
+    intro x y eq
+    exact ready x y (funext fun i => congrFun eq (Fin.castLE hd i))
+  have lower (d : ℕ) (hd : d ≤ N) : d+1 ≤ Nat.card (Set.range (window labels d)) := by
+    induction d with
+    | zero =>
+      obtain ⟨x,_⟩ := not_forall.mp (show ¬ ∀ x y, window labels (N-1) x = window labels (N-1) y →
+        future labels x = future labels y from fail)
+      exact Nat.card_pos_iff.mpr ⟨⟨⟨_,x,rfl⟩⟩,inferInstance⟩
+    | succ d ih =>
+      exact lt_of_le_of_lt (ih (by omega)) (window_growth labels d (bad d (by omega)))
+  exact (Nat.not_succ_le_self N) ((lower N le_rfl).trans (cap N))
+
+#print axioms resolves_iff
+#print axioms window_growth
+#print axioms window_bound
+
+theorem window_budget (h : SharedSource slot price labels N) (Q : ℝ) :
+    SourceBudget slot price labels N bath p keep sample blank Q ↔
+      bath.kT * (shannonEntropy (pushDist (fun x =>
+        (window labels (N-1) (sample x),keep x)) p) -
+        shannonEntropy (pushDist keep p)) ≤ Q := by
+  have exactCode (x y : X) : window labels (N-1) (sample x) = window labels (N-1) (sample y) ↔
+      future labels (sample x) = future labels (sample y) :=
+    ⟨window_bound slot price labels N h _ _,fun eq => funext fun i => congrFun eq i.val⟩
+  rw [source_budget_iff slot price labels N bath p keep sample blank
+    (fun x => window labels (N-1) (sample x)) (fun _ => slot) Q
+    (fun x y _ _ => exactCode x y),and_iff_right h,clear_given_iff]
+
+#print axioms window_budget
+
 end Ensemble
 
 end
