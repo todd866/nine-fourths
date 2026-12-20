@@ -9112,6 +9112,166 @@ theorem transfer_complete (p : ℕ) (room : N+1 ≤ p * slots) (z : Packet N) :
 #print axioms transfer_step
 #print axioms visible_law
 #print axioms transfer_complete
+namespace Recycling
+open WriteFluctuation
+variable {w p L : ℕ}
+
+/-- A level j stores j tapes. There are L+1 levels, numbered 0 to L. -/
+abbrev Bath (w L : ℕ) := Σ j : Fin (L+1), Fin j.val → Tape w
+abbrev State (w p L : ℕ) := Tape w × Tape p × Bath w L
+abbrev PairIndex (w L : ℕ) := Σ j : Fin L, Tape w × (Fin j.val → Tape w)
+
+def level (b : Bath w L) := price center * w * b.1.val
+
+def pair (p : ℕ) (u : PairIndex w L × Bool) : State w p L :=
+  let j := u.1.1
+  let x := u.1.2.1
+  let y := u.1.2.2
+  if u.2 then (fun _ => false,fun _ => false,⟨j.succ,Fin.cons x y⟩)
+  else (x,fun _ => true,⟨j.castSucc,y⟩)
+
+theorem pair_inj (hp : 0 < p) : Function.Injective (pair (w := w) (L := L) p) := by
+  rintro ⟨⟨i,x,y⟩,a⟩ ⟨⟨j,z,t⟩,b⟩ eq
+  have ab := congrFun (congrArg (fun u => u.2.1) eq) ⟨0,hp⟩
+  have ij := congrArg (fun u => u.2.2.1.val) eq
+  cases a <;> cases b <;> simp [pair] at ab ij
+  · have e : i = j := Fin.ext ij
+    subst j
+    simp [pair] at eq
+    obtain ⟨rfl,rfl⟩ := eq
+    rfl
+  · have e : i = j := Fin.ext ij
+    subst j
+    simp [pair] at eq
+    obtain ⟨rfl,rfl⟩ := eq
+    rfl
+
+def flipSide (w L : ℕ) : Equiv.Perm (PairIndex w L × Bool) :=
+  (Equiv.refl _).prodCongr (Equiv.swap false true)
+
+open scoped Classical in
+def recycle (hp : 0 < p) : Equiv.Perm (State w p L) :=
+  (flipSide w L).extendDomain (Equiv.ofInjective _ (pair_inj hp))
+
+theorem recycle_pair (hp : 0 < p) (u : PairIndex w L × Bool) :
+    recycle hp (pair p u) = pair p (flipSide w L u) := by
+  classical
+  exact Equiv.Perm.extendDomain_apply_image (flipSide w L)
+    (Equiv.ofInjective _ (pair_inj hp)) u
+
+
+theorem recycle_else (hp : 0 < p) (x : State w p L) (h : x ∉ Set.range (pair p)) :
+    recycle hp x = x := by
+  classical
+  exact Equiv.Perm.extendDomain_apply_not_subtype (flipSide w L)
+    (Equiv.ofInjective _ (pair_inj hp)) h
+
+def energy (g : Fin p → ℝ) (x : State w p L) :=
+  (∑ i, if x.2.1 i then g i else 0) + level x.2.2
+
+theorem conserve (hp : 0 < p) (g : Fin p → ℝ) (budget : ∑ i, g i = price center * w)
+    (x : State w p L) : energy g (recycle hp x) = energy g x := by
+  by_cases h : x ∈ Set.range (pair p)
+  · obtain ⟨⟨⟨j,u,v⟩,b⟩,rfl⟩ := h
+    rw [recycle_pair]
+    cases b <;> simp [flipSide,pair,energy,level,budget] <;> ring
+  · rw [recycle_else hp x h]
+
+def start (p : ℕ) (x : Tape w) (b : Bath w L) : State w p L := (x,fun _ => true,b)
+
+theorem succeeds (hp : 0 < p) (x : Tape w) (b : Bath w L) (h : b.1.val < L) :
+    let y := recycle hp (start p x b)
+    y.1 = (fun _ => false) ∧ y.2.1 = (fun _ => false) ∧
+      level y.2.2 = level b + price center * w := by
+  obtain ⟨⟨j,hj⟩,v⟩ := b
+  let a : PairIndex w L := ⟨⟨j,h⟩,x,v⟩
+  have eq : start p x (L := L) ⟨⟨j,hj⟩,v⟩ = pair p (a,false) := rfl
+  rw [eq,recycle_pair]
+  simp [a,flipSide,pair,level]
+  ring
+
+theorem top (hp : 0 < p) (x : Tape w) (b : Bath w L) (h : b.1.val = L) :
+    recycle hp (start p x b) = start p x b := by
+  apply recycle_else
+  rintro ⟨⟨⟨j,u,v⟩,a⟩,eq⟩
+  have f := congrFun (congrArg (fun z => z.2.1) eq) ⟨0,hp⟩
+  have e := congrArg (fun z => z.2.2.1.val) eq
+  cases a <;> simp [start,pair] at f e
+  omega
+
+instance : Nonempty (Bath w L) := ⟨⟨0,fun _ _ => false⟩⟩
+
+theorem mass (j : Fin (L+1)) :
+    ∑ y : Fin j.val → Tape w, boltzmann center.bath level (⟨j,y⟩ : Bath w L) = 1 := by
+  have e : -(price center * w * j.val) / center.bath.kT =
+      -(j.val * (w * Real.log 2)) := by
+    unfold price
+    have := center.bath.kT_pos
+    field_simp
+  simp [boltzmann,level,e,Real.exp_neg,Real.exp_nat_mul,Real.exp_log (by norm_num : (0:ℝ) < 2),Tape]
+
+theorem partition_size (w L : ℕ) :
+    partition center.bath (level (w := w) (L := L)) = (L+1 : ℕ) := by
+  rw [partition,Fintype.sum_sigma]
+  simp only [mass,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul,mul_one]
+
+theorem failure_mass (hp : 0 < p) (x : Tape w) (L : ℕ) :
+    (∑ b : Bath w L, if (recycle hp (start p x b)).2.1 = (fun _ => false)
+      then 0 else (gibbs center.bath level).prob b) = 1 / (L+1 : ℕ) := by
+  classical
+  rw [Fintype.sum_sigma]
+  rw [Finset.sum_eq_single (Fin.last L)]
+  · have ne : (fun _ : Fin p => true) ≠ (fun _ => false) :=
+      fun h => by simpa using congrFun h ⟨0,hp⟩
+    have fail (v : Fin (Fin.last L).val → Tape w) :
+        (recycle hp (start p x (⟨Fin.last L,v⟩ : Bath w L))).2.1 ≠ (fun _ => false) := by
+      rw [top hp x _ rfl]; exact ne
+    simp only [fail,↓reduceIte,gibbs,partition_size,← Finset.sum_div,mass]
+  · intro j _ hj
+    have lt : j.val < L := by
+      by_contra! h
+      exact hj (Fin.ext (by simp; omega))
+    apply Finset.sum_eq_zero
+    intro v _
+    rw [(succeeds hp x (⟨j,v⟩ : Bath w L) lt).2.1]
+    simp
+  · simp
+
+/-- The gate uses precisely the array of energy gaps from the pulse
+receiver. On successful recycling its visible bank stays blank, its
+second bank and stores return to blank, and the bath gains the deposit.
+The bath itself is consumed as a resource. -/
+theorem receiver_recycling (hp : 0 < p) (room : N+1 ≤ p * slots)
+    (z : Packet N) (b : Bath (N+1) L) :
+    let banks := runBanks p (pack z) p
+    let g : Fin p → ℝ := fun i => gapEnergy (N+1) p i.val
+    let y := recycle hp (start p banks.2 b)
+    banks.1 = (fun _ => false) ∧
+    (∀ x : State (N+1) p L, energy g (recycle hp x) = energy g x) ∧
+    (b.1.val < L → y.1 = (fun _ => false) ∧ y.2.1 = (fun _ => false) ∧
+      level y.2.2 = level b + ∑ i, g i) ∧
+    (b.1.val = L → y = start p (pack z) b) := by
+  intro banks g y
+  obtain ⟨eq,paid⟩ := transfer_complete p room z
+  have total : ∑ i, g i = price center * (N+1 : ℕ) :=
+    (Fin.sum_univ_eq_sum_range (gapEnergy (N+1) p) p).trans paid
+  refine ⟨congrArg Prod.fst eq,conserve hp g total,?_,?_⟩
+  · rw [total]
+    exact succeeds hp banks.2 b
+  · intro h
+    unfold y banks
+    rw [eq]
+    exact top hp (pack z) b h
+
+#print axioms recycle_pair
+#print axioms conserve
+#print axioms succeeds
+#print axioms top
+#print axioms mass
+#print axioms partition_size
+#print axioms failure_mass
+#print axioms receiver_recycling
+end Recycling
 end JointTape
 end LostHistory
 
