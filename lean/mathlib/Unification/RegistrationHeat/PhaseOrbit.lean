@@ -11251,6 +11251,132 @@ theorem finite_channel (i : Site d) (n : ℕ) (past : Stream) (ρ : Op Pair) :
 #print axioms finite_channel
 
 end Pointer.Wave.Box.Port
+
+namespace Pointer.Wave.Box.MixedPort
+
+open Control Filter Topology
+open scoped Kronecker
+
+variable {d : ℕ}
+
+def uniformSlot : Op LogBit := Matrix.diagonal fun _ => 1/9
+
+def collide (i : Site d) (M : Op (Whole d)) :=
+  unitaryConj (gate i) (M ⊗ₖ uniformSlot)
+
+theorem unchanged (i : Site d) (ρ : DensityMatrix (Whole d)) :
+    trSys (collide i ρ.mat) = uniformSlot := by
+  ext a b
+  have inv (x : Whole d) :
+      uniformSlot (Port.switchAt i x.2 a) (Port.switchAt i x.2 b) = uniformSlot a b := by
+    simp [uniformSlot,Matrix.diagonal_apply,(Port.switchAt i x.2).injective.eq_iff]
+  have tr : ∑ x, ρ.mat x x = 1 := ρ.trace_eq_one
+  simp only [trSys,collide,gate_entry,stamp,Matrix.kroneckerMap_apply]
+  unfold Port.switchAt at inv
+  simp only [inv,← Finset.sum_mul,tr,one_mul]
+
+def flip (b : Bool) : Equiv.Perm LogBit :=
+  Equiv.swap (none,none) (some b,some b)
+
+theorem agree_count (b c : Bool) :
+    (Finset.univ.filter fun a => flip b a = flip c a).card =
+      if b = c then 9 else 6 := by
+  cases b <;> cases c <;> decide
+
+theorem overlap (b c : Bool) :
+    (∑ a, uniformSlot (flip b a) (flip c a)) = if b = c then 1 else 2/3 := by
+  simp only [uniformSlot,Matrix.diagonal_apply,← Finset.sum_filter,Finset.sum_const,
+    agree_count,nsmul_eq_mul]
+  split <;> norm_num
+
+def damp (r : ℂ) (ρ : Op Pair) : Op Pair :=
+  Matrix.of fun x y => (if x.1 = y.1 then 1 else r) * ρ x y
+
+theorem collision (i : Site d) (ρ : Op Pair) :
+    trMem (collide i (run d (d+1) ρ)) = run d (d+1) (damp (2/3) ρ) := by
+  ext x y
+  rw [propagate,propagate]
+  simp only [trMem,collide,gate_entry,stamp,Matrix.kroneckerMap_apply,← Finset.mul_sum,
+    pack,Matrix.of_apply]
+  by_cases h : x.2 = label d (d+1) (some x.1.1) ∧ y.2 = label d (d+1) (some y.1.1)
+  · rw [ite_eq_left h,ite_eq_left h,h.1,h.2]
+    simp only [label,filled,site]
+    change ρ x.1 y.1 * (∑ a, uniformSlot (flip x.1.1 a) (flip y.1.1 a)) = _
+    rw [overlap,mul_comm]
+    rfl
+  · simp [h]
+
+#print axioms unchanged
+#print axioms agree_count
+#print axioms overlap
+#print axioms collision
+
+
+/-- Sample the wave once per return to full spread, supplying an independent
+uniform slot at each such contact. -/
+def roundTrip (i : Site d) (M : Op (Whole d)) :=
+  (unitaryConj (pulse d))^[2*(d+1)] (trMem (collide i M))
+
+theorem round_eq (i : Site d) (ρ : Op Pair) :
+    roundTrip i (run d (d+1) ρ) = run d (d+1) (damp (2/3) ρ) := by
+  rw [roundTrip,collision]
+  have e := cycles (d := d) 1 (d+1) (damp (2/3) ρ)
+  rw [one_mul,Nat.add_comm,run,Function.iterate_add_apply] at e
+  exact e
+
+theorem compose (r s : ℂ) (ρ : Op Pair) : damp r (damp s ρ) = damp (r*s) ρ := by
+  ext x y
+  simp only [damp,Matrix.of_apply]
+  split <;> simp [mul_assoc]
+
+theorem once (ρ : Op Pair) : damp 1 ρ = ρ := by
+  ext x y
+  simp [damp]
+
+theorem repeated (i : Site d) (n : ℕ) (ρ : Op Pair) :
+    (roundTrip i)^[n] (run d (d+1) ρ) =
+      run d (d+1) (damp ((2/3)^n) ρ) := by
+  induction n with
+  | zero => simp [once]
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',ih,round_eq,compose,pow_succ']
+
+/-- Algebraic inversion on exact entries only. This makes no assertion
+that the inverse is a physical quantum operation. -/
+theorem finite_read (i : Site d) (n : ℕ) :
+    ∃ read : Op (Whole d) → Op Pair, ∀ ρ : Op Pair,
+      read ((roundTrip i)^[n] (run d (d+1) ρ)) = ρ := by
+  let f := label d (d+1)
+  refine ⟨fun M => damp (((2:ℂ)/3)^n)⁻¹ (Matrix.of fun x y =>
+    M (x,f (some x.1)) (y,f (some y.1))),fun ρ => ?_⟩
+  rw [repeated,propagate]
+  have left (M : Op Pair) : (Matrix.of fun x y : Pair =>
+      pack f M (x,f (some x.1)) (y,f (some y.1))) = M := by
+    ext x y
+    simp [pack]
+  dsimp only
+  have nz : ((2:ℂ)/3)^n ≠ 0 := by exact pow_ne_zero _ (by norm_num)
+  rw [left (damp ((2/3)^n) ρ),compose,inv_mul_cancel₀ nz,once]
+
+theorem limit (i : Site d) (ρ : Op Pair) (x y : Whole d) :
+    Tendsto (fun n => (roundTrip i)^[n] (run d (d+1) ρ) x y) atTop
+      (𝓝 (run d (d+1) (average phase 2 ρ) x y)) := by
+  have t : Tendsto (fun n : ℕ => ((2:ℂ)/3)^n) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_norm_lt_one (by norm_num [norm_div])
+  simp only [repeated]
+  simp only [propagate,pack,Matrix.of_apply,damp,dephase,pinch_apply]
+  have off : Tendsto (fun n : ℕ => ((2:ℂ)/3)^n * ρ x.1 y.1) atTop (𝓝 0) := by
+    simpa only [zero_mul] using t.mul_const (ρ x.1 y.1)
+  split_ifs <;> first | exact off | exact tendsto_const_nhds | simp
+
+#print axioms round_eq
+#print axioms compose
+#print axioms once
+#print axioms repeated
+#print axioms finite_read
+#print axioms limit
+
+end Pointer.Wave.Box.MixedPort
 end PhaseFlow
 
 end Exchange
