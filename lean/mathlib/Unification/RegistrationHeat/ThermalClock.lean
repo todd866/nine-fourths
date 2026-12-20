@@ -1318,5 +1318,204 @@ theorem observed_match (h : Temporal D) (he : 0 < η) (hc : 0 < c)
 
 end Inference
 
+namespace Collective
+
+open Conformal.Affine Inference
+
+variable {n : ℕ} (D : ArrayData 4 n) (f : Profile) (g : ℝ) (y : Fin n → ℝ → ℝ)
+
+/-- A proposed reversible coupling. Each mode receives the common drive
+weighted by its measured energy response. The scalar gain is free. -/
+def Evolves : Prop :=
+  (∀ t, HasDerivAt (wave f) (∑ i, D.row i 0 * y i t) t) ∧
+  ∀ i t, HasDerivAt (y i) (g * D.energyWeight i * D.row i 0 * wave f t) t
+
+theorem temperature_pos : 0 < D.temperature := by
+  have := D.hp
+  have := D.kp
+  unfold ArrayData.temperature
+  positivity
+
+theorem energy_pos (i : Fin n) : 0 < D.energyWeight i := by
+  rw [D.thermal]
+  exact mul_pos (temperature_pos D) (D.positive_weight i)
+
+theorem projection (ev : Evolves D f g y) (t : ℝ) :
+    velocity f t = ∑ i, D.row i 0 * y i t :=
+  (wave_deriv f t).unique (ev.1 t)
+
+theorem collapse (x : ℝ) :
+    (∑ i, D.row i 0 * (g * D.energyWeight i * D.row i 0 * x)) =
+      g * D.temperature * strength D * x := by
+  rw [strength,Finset.mul_sum,Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [D.thermal]
+  ring
+
+theorem curvature (ev : Evolves D f g y) (t : ℝ) :
+    f.d1.1 t ^ 2 - f.d1.d1.1 t = g * D.temperature * strength D := by
+  have d : HasDerivAt (fun s => ∑ i, D.row i 0 * y i s)
+      (∑ i, D.row i 0 * (g * D.energyWeight i * D.row i 0 * wave f t)) t := by
+    apply HasDerivAt.fun_sum
+    intro i _
+    exact (ev.2 i t).const_mul _
+  rw [← funext (projection D f g y ev),collapse] at d
+  exact mul_right_cancel₀ (Real.exp_pos (-f.1 t)).ne' ((velocity_deriv f t).unique d)
+
+theorem reverse_flow (ev : Evolves D f g y) :
+    Evolves D (reverse f) g (fun i t => -y i (-t)) := by
+  constructor
+  · intro t
+    have d := (ev.1 (-t)).comp t (hasDerivAt_id' t).neg
+    simpa [wave,reverse,Function.comp_def,Finset.sum_neg_distrib] using! d
+  · intro i t
+    have d := ((ev.2 i (-t)).comp t (hasDerivAt_id' t).neg).neg
+    simpa [wave,reverse,Function.comp_def] using! d
+
+/-- This conserved form is indefinite for positive gain. -/
+def invariantForm (t : ℝ) :=
+  g * wave f t ^ 2 - ∑ i, y i t ^ 2 / D.energyWeight i
+
+theorem conserved (ev : Evolves D f g y) (t : ℝ) :
+    invariantForm D f g y t = invariantForm D f g y 0 := by
+  have d (s : ℝ) : HasDerivAt (invariantForm D f g y) 0 s := by
+    have h : HasDerivAt (fun u => ∑ i, y i u ^ 2 / D.energyWeight i)
+        (∑ i, 2 * g * wave f s * (D.row i 0 * y i s)) s := by
+      apply HasDerivAt.fun_sum
+      intro i _
+      convert ((ev.2 i s).pow 2).div_const (D.energyWeight i) using 1
+      have := energy_pos D i
+      field_simp
+      ring
+    rw [← Finset.mul_sum] at h
+    convert (((ev.1 s).pow 2).const_mul g).sub h using 1
+    · rfl
+    ring
+  exact is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt)
+    (fun s => (d s).deriv) t 0
+
+variable {η c : ℝ}
+
+theorem shift (ev : Evolves D f g y) (pos : 0 < g) (active : 0 < strength D)
+    (init : f.1 0 = 0) : Stationary f := by
+  have p := mul_pos (mul_pos pos (temperature_pos D)) active
+  apply stationary_of_solves f (Real.sqrt_pos.mpr p) _ init
+  intro t
+  rw [curvature D f g y ev,Real.sq_sqrt p.le]
+
+theorem normalization (ev : Evolves D f g y) (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) (init : f.1 0 = 0) {k : Vec 4} (hk : IsNull k) :
+    Matches D η c f ↔ 2 * η * c * g * D.temperature = 1 := by
+  rw [match_iff_stationary f D k h he hc active hk init,curvature D f g y ev]
+  constructor
+  · intro e
+    apply mul_right_cancel₀ active.ne'
+    linear_combination e.2
+  · intro eq
+    have pos : 0 < g := by
+      by_contra! hle
+      have neg := mul_nonpos_of_nonpos_of_nonneg
+        (mul_nonpos_of_nonneg_of_nonpos (by positivity : 0 ≤ 2*η*c) hle) (temperature_pos D).le
+      linarith
+    exact ⟨shift D f g y ev pos active init,by linear_combination strength D * eq⟩
+
+theorem restoring_excluded (ev : Evolves D f g y) (sgn : g ≤ 0) (h : Temporal D)
+    (he : 0 < η) (hc : 0 < c) (active : 0 < strength D) (init : f.1 0 = 0)
+    {k : Vec 4} (hk : IsNull k) : ¬ Matches D η c f := by
+  intro m
+  have eq := (normalization D f g y ev h he hc active init hk).mp m
+  have neg := mul_nonpos_of_nonpos_of_nonneg
+    (mul_nonpos_of_nonneg_of_nonpos (by positivity : 0 ≤ 2*η*c) sgn) (temperature_pos D).le
+  linarith
+
+/-- Explicit mode amplitudes for the normalized coupling. -/
+def modes (i : Fin n) (t : ℝ) :=
+  D.entropyWeight i * D.row i 0 * velocity f t / strength D
+
+theorem realize (active : 0 < strength D) (norm : 2 * η * c * g * D.temperature = 1)
+    (h : Temporal D) (he : 0 < η) (hc : 0 < c) {k : Vec 4} (hk : IsNull k)
+    (m : Matches D η c f) : Evolves D f g (modes D f) := by
+  constructor
+  · intro t
+    have e : (∑ i, D.row i 0 * modes D f i t) = velocity f t := by
+      calc
+        _ = (∑ i, D.entropyWeight i * D.row i 0 ^ 2) * velocity f t / strength D := by
+          rw [Finset.sum_mul,Finset.sum_div]
+          apply Finset.sum_congr rfl
+          intro i _
+          unfold modes
+          ring
+        _ = _ := mul_div_cancel_left₀ _ active.ne'
+    rw [e]
+    exact wave_deriv f t
+  · intro i t
+    have e : rate D η c ^ 2 = g * D.temperature * strength D := by
+      apply mul_left_cancel₀ (show 2*η*c ≠ 0 by positivity)
+      rw [square D he hc]
+      linear_combination -strength D * norm
+    convert ((velocity_deriv f t).const_mul (D.entropyWeight i * D.row i 0)).div_const
+      (strength D) using 1
+    · rfl
+    rw [Inference.acceleration,necessary D h he hc f m hk t,e,D.thermal]
+    field_simp
+
+/-- No uniformly bounded drive realizes this model on the whole real line.
+The proof uses both directions and does not choose an arrow. -/
+theorem unbounded (ev : Evolves D f g y) (pos : 0 < g) (active : 0 < strength D)
+    (init : f.1 0 = 0) (M : ℝ) : ∃ t, M < wave f t := by
+  let a := Real.sqrt (g * D.temperature * strength D)
+  have p := mul_pos (mul_pos pos (temperature_pos D)) active
+  have ha : 0 < a := Real.sqrt_pos.mpr p
+  have ode : Solves f a := fun t => (curvature D f g y ev t).trans (Real.sq_sqrt p.le).symm
+  obtain ⟨t,ht⟩ := exists_gt (2*M/a)
+  have big := (div_lt_iff₀ ha).mp ht
+  have e := Calibration.envelope f ode init (-t)
+  rw [mul_neg,neg_neg] at e
+  have sum : wave f t + wave f (-t) = Real.exp (a*t) + Real.exp (-(a*t)) := by
+    unfold wave
+    apply mul_left_cancel₀ (show 2*a ≠ 0 by positivity)
+    linear_combination Calibration.envelope f ode init t + e
+  by_contra! h
+  linarith [h t,h (-t),Real.add_one_le_exp (a*t),Real.exp_pos (-(a*t))]
+
+theorem matched_unbounded (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) (init : f.1 0 = 0) {k : Vec 4} (hk : IsNull k)
+    (m : Matches D η c f) (M : ℝ) : ∃ t, M < wave f t := by
+  let gain := (2 * η * c * D.temperature)⁻¹
+  have temp := temperature_pos D
+  have pos : 0 < gain := by unfold gain; positivity
+  have norm : 2 * η * c * gain * D.temperature = 1 := by
+    unfold gain
+    field_simp
+  exact unbounded D f gain _ (realize D f gain active norm h he hc hk m) pos active init M
+
+theorem collective_field (ev : Evolves D f g y) (norm : 2 * η * c * g * D.temperature = 1)
+    (h : Temporal D) (he : 0 < η) (hc : 0 < c) (active : 0 < strength D)
+    {k : Vec 4} (hk : IsNull k) (init : f.1 0 = 0)
+    (writes : ∃ C, OnRay f C ∧ Endless C)
+    (p : ℝ → ℝ) (cons : Conserved D c (rate D η c) p) :
+    ∃ Λ : ℝ, ∀ x : Vec 4, einsteinL f Λ x =
+      couplingConstant D.ħ η • stress D c (rate D η c) p x :=
+  selected_field f D h he hc active hk init
+    ((normalization D f g y ev h he hc active init hk).mpr norm) writes p cons
+
+#print axioms temperature_pos
+#print axioms energy_pos
+#print axioms projection
+#print axioms collapse
+#print axioms curvature
+#print axioms reverse_flow
+#print axioms conserved
+#print axioms shift
+#print axioms normalization
+#print axioms restoring_excluded
+#print axioms realize
+#print axioms unbounded
+#print axioms matched_unbounded
+#print axioms collective_field
+
+end Collective
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
