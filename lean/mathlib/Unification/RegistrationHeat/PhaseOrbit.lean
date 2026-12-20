@@ -11907,6 +11907,190 @@ theorem correlation_budget (n : ℕ) (ρ : DensityMatrix Pair) (B : ThermalBath)
 #print axioms correlation_budget
 
 end Pointer.Wave.Box.MixedPort.Compare
+
+namespace Pointer.Wave.Box.MixedPort.Compare
+
+open Filter Topology
+
+/-- An area assignment to the cost of clearing the depth-n archive.
+Each depth is a separate experiment. -/
+def FitsPrice (f : Profile) (k : Vec 4) (q : ℕ → ℝ) :=
+  (∀ n, areaIntegral f k 0 n = 2 * q n) ∧
+  ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)
+
+def charge (ρ : DensityMatrix Pair) (n : ℕ) :=
+  (1 - (2/3:ℝ)^n) * shannonEntropy (blockDist Prod.fst ρ)
+
+theorem normalized (B : ThermalBath) (ρ : DensityMatrix Pair) (n : ℕ) :
+    (withInput B (blockDist Prod.fst ρ) n).heat / B.kT = charge ρ n := by
+  rw [price,mul_div_cancel_left₀ _ B.kT_pos.ne']
+  rfl
+
+theorem isolated_endpoint (B : ThermalBath) (ρ : DensityMatrix Pair)
+    (f : Profile) {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1)
+    (fits : FitsPrice f k (fun n => (alone B (blockDist Prod.fst ρ) n).heat / B.kT)) :
+    (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  refine forced_endpoint f hk rayUnit _ fits.1 ?_ fits.2
+  simp only [isolated,mul_div_cancel_left₀ _ B.kT_pos.ne']
+  exact tendsto_natCast_atTop_atTop.atTop_mul_const (Real.log_pos (by norm_num))
+
+theorem square_formula (f : Profile) {k : Vec 4} (rayUnit : k 0 = 1) (t : ℝ) :
+    let a := (inverseScale f).d1.1 t
+    let b := (inverseScale f).1 t * (inverseScale f).d1.d1.1 t
+    ricciSquare f (ray k t) = (3*a^2-3*b)^2 + 3*(3*a^2-b)^2 := by
+  have v : (inverseScale f).d1.1 t = Real.exp (-f.1 t) * (-f.d1.1 t) :=
+    (f.differentiable t).hasDerivAt.neg.exp.deriv
+  dsimp only
+  rw [ricciSquare,Rhat_eq,mixed_trace,ray_time rayUnit,v,inverse_acc,
+    show -2 * f.1 t = -f.1 t + -f.1 t by ring,Real.exp_add]
+  change _ = (3*_ - 3*(Real.exp (-f.1 t) * _))^2 + 3*(3*_ - Real.exp (-f.1 t) * _)^2
+  norm_num
+  ring
+
+variable (ρ : DensityMatrix Pair) (f : Profile) {k : Vec 4} (hk : IsNull k)
+  (rayUnit : k 0 = 1) (fits : FitsPrice f k (charge ρ))
+
+def drift (ρ : DensityMatrix Pair) (f : Profile) :=
+  shannonEntropy (blockDist Prod.fst ρ) + (inverseScale f).d1.1 1
+
+include hk rayUnit fits in
+theorem sample_limit :
+    Tendsto (fun n : ℕ => (inverseScale f).d1.1 (n+1)) atTop (𝓝 (drift ρ f)) := by
+  simp only [matched_speed f hk rayUnit _ fits.1,charge]
+  have t := tendsto_pow_atTop_nhds_zero_of_lt_one
+    (by norm_num : (0:ℝ) ≤ 2/3) (by norm_num)
+  simpa only [sub_zero,one_mul,drift] using
+    (((tendsto_const_nhds (x := (1:ℝ))).sub t).mul_const
+      (shannonEntropy (blockDist Prod.fst ρ))).add_const ((inverseScale f).d1.1 1)
+
+include hk rayUnit fits in
+theorem witness (n : ℕ) :
+    ∃ t : ℝ, ((n:ℝ)+1 < t ∧ t < (n:ℝ)+2) ∧
+      (inverseScale f).d1.d1.1 t =
+        (2/3:ℝ)^n * (shannonEntropy (blockDist Prod.fst ρ) / 3) := by
+  have diff := (inverseScale f).d1.differentiable
+  obtain ⟨t,ht,eq⟩ := exists_deriv_eq_slope _ (show (n:ℝ)+1 < n+2 by linarith)
+    diff.continuous.continuousOn diff.differentiableOn
+  refine ⟨t,ht,?_⟩
+  change deriv (inverseScale f).d1.1 t = _
+  rw [eq,show (n:ℝ)+2-(n+1) = 1 by ring,div_one,
+    show (n:ℝ)+2 = ((n+1:ℕ):ℝ)+1 by push_cast; ring,
+    matched_speed f hk rayUnit _ fits.1,matched_speed f hk rayUnit _ fits.1,charge,charge,pow_succ]
+  ring
+
+#print axioms normalized
+#print axioms isolated_endpoint
+#print axioms square_formula
+#print axioms sample_limit
+#print axioms witness
+
+
+include hk rayUnit fits in
+theorem scale_bound (n : ℕ) {t : ℝ} (ht : (n:ℝ)+1 < t ∧ t < (n:ℝ)+2) :
+    (inverseScale f).1 t ≤ (inverseScale f).1 0 + |drift ρ f| * (n+2) := by
+  have diff := (inverseScale f).differentiable
+  have pos : 0 < t := by linarith [ht.1,Nat.cast_nonneg (α := ℝ) n]
+  obtain ⟨s,hs,e⟩ := exists_deriv_eq_slope _ pos diff.continuous.continuousOn diff.differentiableOn
+  have a := speed_monotone f hk rayUnit fits.2 (show s ≤ ((n+1:ℕ):ℝ)+1 by
+    push_cast; linarith [hs.2,ht.2])
+  rw [matched_speed f hk rayUnit _ fits.1] at a
+  have b : deriv (inverseScale f).1 s ≤ |drift ρ f| := by
+    apply le_trans _ (le_abs_self _)
+    unfold drift
+    refine a.trans (add_le_add_left ?_ _)
+    unfold charge
+    exact mul_le_of_le_one_left (shannonEntropy_nonneg _) (by
+      exact sub_le_self _ (by positivity))
+  rw [e,sub_zero,div_le_iff₀ pos] at b
+  linarith [mul_le_mul_of_nonneg_left ht.2.le (abs_nonneg (drift ρ f))]
+
+include hk rayUnit fits in
+theorem samples :
+    ∃ t : ℕ → ℝ, (∀ n : ℕ, (n:ℝ)+1 < t n ∧ t n < (n:ℝ)+2) ∧
+      Tendsto (fun n => ricciSquare f (ray k (t n))) atTop (𝓝 (36 * (drift ρ f)^4)) := by
+  choose t ht acc using witness ρ f hk rayUnit fits
+  refine ⟨t,ht,?_⟩
+  have mono := speed_monotone f hk rayUnit fits.2
+  have lim := sample_limit ρ f hk rayUnit fits
+  have v : Tendsto (fun n => (inverseScale f).d1.1 (t n)) atTop (𝓝 (drift ρ f)) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le lim (lim.comp (tendsto_add_atTop_nat 1))
+      (fun n => mono (ht n).1.le) (fun n => mono (by
+        dsimp only [Function.comp_apply]; push_cast; linarith [(ht n).2]))
+  have p := tendsto_pow_atTop_nhds_zero_of_lt_one
+    (by norm_num : (0:ℝ) ≤ 2/3) (by norm_num)
+  have q := tendsto_self_mul_const_pow_of_abs_lt_one (by norm_num : |(2:ℝ)/3| < 1)
+  have z : Tendsto (fun n => (inverseScale f).1 (t n) * (inverseScale f).d1.d1.1 (t n))
+      atTop (𝓝 0) := by
+    let H := shannonEntropy (blockDist Prod.fst ρ) / 3
+    have Hpos : 0 ≤ H := div_nonneg (shannonEntropy_nonneg _) (by norm_num)
+    have bound := ((p.const_mul ((inverseScale f).1 0 + 2 * |drift ρ f|)).add
+      (q.const_mul |drift ρ f|)).mul_const H
+    simp only [mul_zero,add_zero,zero_mul] at bound
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds bound ?_ ?_
+    · intro n
+      dsimp only
+      rw [acc]
+      exact mul_nonneg (Real.exp_pos _).le (mul_nonneg (by positivity) Hpos)
+    · intro n
+      dsimp only
+      rw [acc]
+      exact (mul_le_mul_of_nonneg_right (scale_bound ρ f hk rayUnit fits n (ht n))
+        (mul_nonneg (by positivity : 0 ≤ (2/3:ℝ)^n) Hpos)).trans_eq (by dsimp [H]; ring)
+  simp only [fun n => square_formula f rayUnit (t n)]
+  have l := ((((v.pow 2).const_mul 3).sub (z.const_mul 3)).pow 2).add
+    (((((v.pow 2).const_mul 3).sub z).pow 2).const_mul 3)
+  convert l using 2
+  ring
+
+#print axioms scale_bound
+#print axioms samples
+
+
+include hk rayUnit fits in
+theorem no_divergence :
+    ¬ Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop := by
+  obtain ⟨t,ht,lim⟩ := samples ρ f hk rayUnit fits
+  have large : Tendsto t atTop atTop := tendsto_atTop_mono
+    (fun n => (ht n).1.le) (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
+  intro h
+  exact not_tendsto_nhds_of_tendsto_atTop (h.comp large) _ lim
+
+theorem interpolate (w : ℕ → ℝ) (nn : ∀ i, 0 ≤ w i)
+    {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1) :
+    FitsPrice (response nn) k (fun n => ∑ i ∈ Finset.range n, w i) := by
+  refine ⟨fun n => ?_,fun _ => convergence _ (by decide) _ hk⟩
+  rw [affine_flux _ hk,flux_eq _ _ (ray_time rayUnit) hk 0 n (Nat.zero_le n),
+    Nat.Ico_zero_eq_range,rayUnit]
+  norm_num
+
+theorem realizable (ρ : DensityMatrix Pair) (B : ThermalBath)
+    {k : Vec 4} (hk : IsNull k) (rayUnit : k 0 = 1) :
+    (∃ f, FitsPrice f k (charge ρ)) ∧
+    (∃ g, FitsPrice g k (fun n => (alone B (blockDist Prod.fst ρ) n).heat / B.kT)) := by
+  constructor
+  · let w := fun n : ℕ => (2/3:ℝ)^n * (shannonEntropy (blockDist Prod.fst ρ) / 3)
+    have nn (n : ℕ) : 0 ≤ w n :=
+      mul_nonneg (by positivity) (div_nonneg (shannonEntropy_nonneg _) (by norm_num))
+    have sums : (fun n => ∑ i ∈ Finset.range n, w i) = charge ρ := by
+      funext n
+      induction n with
+      | zero => simp [charge]
+      | succ n ih =>
+        rw [Finset.sum_range_succ,ih,charge,charge,pow_succ]
+        unfold w
+        ring
+    exact ⟨_,sums ▸ interpolate w nn hk rayUnit⟩
+  · have h := interpolate (fun _ => Real.log 9)
+      (fun _ => Real.log_nonneg (by norm_num)) hk rayUnit
+    refine ⟨response (q := fun _ => Real.log 9) (fun _ => Real.log_nonneg (by norm_num)),?_⟩
+    simpa [isolated,mul_div_cancel_left₀ _ B.kT_pos.ne'] using h
+
+#print axioms no_divergence
+#print axioms interpolate
+#print axioms realizable
+
+end Pointer.Wave.Box.MixedPort.Compare
 end PhaseFlow
 
 end Exchange
