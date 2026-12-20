@@ -4875,6 +4875,278 @@ theorem feasible_iff_program [Nonempty β] (herm : H.IsHermitian) {α g t : ℝ}
 
 end Program
 
+
+namespace Control
+
+omit [Nonempty β]
+
+abbrev Op (X : Type*) := Matrix X X ℂ
+
+/-- Finite coherent pulse sequences. Each pulse may choose its own duration
+and generator in the allowed class. There are no intermediate readings. -/
+inductive Circuit {X : Type*} [Fintype X] [DecidableEq X] (allow : Op X → Prop) :
+    Op X → Prop where
+  | idle : Circuit allow 1
+  | pulse {U K : Op X} (prev : Circuit allow U) (ok : allow K)
+      (herm : K.IsHermitian) (t : ℝ) (pos : 0 < t) :
+      Circuit allow (unitaryExp herm t * U)
+
+/-- Phases of individual columns are immaterial to a basis reading. -/
+def Routes {X : Type*} (U : Op X) (p : Equiv.Perm X) :=
+  ∀ x y, U y x ≠ 0 ↔ y = p x
+
+theorem span {a b : β} (ne : a ≠ b) {U : Op (β × β)} (c : Circuit Isotropic U) :
+    ∃ A D : ℂ, U = A • (1 : Op (β × β)) + D • flipOp β := by
+  induction c with
+  | idle => exact ⟨1,0,by simp⟩
+  | @pulse U K _ ok herm t _ ih =>
+    obtain ⟨A,D,rfl⟩ := ih
+    obtain ⟨α,g,form⟩ := (isotropic_iff herm ne).mp ok
+    rw [split_flow herm form]
+    let E := (phaseAt (α+g) t + phaseAt (α-g) t)/2
+    let F := (phaseAt (α+g) t - phaseAt (α-g) t)/2
+    refine ⟨E*A + F*D,E*D + F*A,?_⟩
+    apply Matrix.ext_of_mulVec_single
+    intro j
+    funext i
+    rw [← Matrix.mulVec_mulVec]
+    simp only [Matrix.add_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec,Pi.add_apply,
+      Pi.smul_apply,smul_eq_mul,flip_vec,Prod.swap_swap]
+    unfold E F
+    ring
+
+theorem classify_routes {a b : β} (ne : a ≠ b) {U : Op (β × β)}
+    (c : Circuit Isotropic U) {p : Equiv.Perm (β × β)} (route : Routes U p) :
+    p = 1 ∨ p = Equiv.prodComm β β := by
+  obtain ⟨A,D,eq⟩ := span ne c
+  by_cases z : A = 0
+  · right
+    ext x : 1
+    have h := (route x (p x)).mpr rfl
+    by_contra miss
+    have off : (p x).swap ≠ x := fun e => miss (by
+      change p x ≠ x.swap at miss
+      simpa using congrArg Prod.swap e)
+    simp [eq,z,flipOp,off] at h
+  · have zero : D = 0 := by
+      by_contra nz
+      have ha := (route (a,b) (a,b)).mp (by simp [eq,flipOp,ne.symm,z])
+      have hb := (route (a,b) (b,a)).mp (by simp [eq,flipOp,ne.symm,nz])
+      exact ne (congrArg Prod.fst (ha.trans hb.symm))
+    left
+    ext x : 1
+    exact ((route x x).mp (by simp [eq,zero,z])).symm
+
+#print axioms span
+#print axioms classify_routes
+
+
+theorem isotropic_iff_routes {a b : β} (ne : a ≠ b) (p : Equiv.Perm (β × β)) :
+    (∃ U, Circuit Isotropic U ∧ Routes U p) ↔ p = 1 ∨ p = Equiv.prodComm β β := by
+  constructor
+  · rintro ⟨_,c,h⟩
+    exact classify_routes ne c h
+  · rintro (rfl|rfl)
+    · exact ⟨1,.idle,by intro x y; simp [Matrix.one_apply]⟩
+    · have ok : Isotropic (generator β) := (isotropic_iff hermitian ne).mpr
+        ⟨1,-1,by simp [generator,sub_eq_add_neg]⟩
+      have c := Circuit.pulse Circuit.idle ok hermitian (Real.pi/2) (by positivity)
+      rw [half_period,mul_one] at c
+      refine ⟨_,c,?_⟩
+      intro x y
+      have eq : y.swap = x ↔ y = x.swap :=
+        ⟨fun h => by rw [← h,Prod.swap_swap],fun h => by rw [h,Prod.swap_swap]⟩
+      simp [flipOp,eq]
+
+#print axioms isotropic_iff_routes
+
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+def edge (x y : X) : Op X := Matrix.of fun i j => if Equiv.swap x y i = j then 1 else 0
+
+def drive (x y : X) : Op X := 1 - edge x y
+
+def Allowed (links : X → X → Prop) (K : Op X) :=
+  ∃ x y, links x y ∧ K = drive x y
+
+omit [Fintype X] in
+theorem selfAdj (x y : X) : (drive x y).IsHermitian := by
+  apply Matrix.isHermitian_one.sub
+  ext i j
+  have eq : Equiv.swap x y j = i ↔ Equiv.swap x y i = j :=
+    ⟨fun e => by rw [← e,Equiv.swap_apply_self],fun e => by rw [← e,Equiv.swap_apply_self]⟩
+  simp [edge,Matrix.conjTranspose_apply,eq]
+
+theorem edge_vec (x y : X) (v : X → ℂ) (i : X) :
+    (edge x y *ᵥ v) i = v (Equiv.swap x y i) := by
+  simp [edge,Matrix.mulVec,dotProduct,ite_mul]
+
+theorem pulse_vec (x y : X) (v : X → ℂ) (t : ℝ) :
+    let u := edge x y *ᵥ v
+    unitaryExp (selfAdj x y) t *ᵥ v =
+      (2 : ℂ)⁻¹ • ((v+u) + phaseAt 2 t • (v-u)) := by
+  intro u
+  have plus : drive x y *ᵥ (v + u) = 0 := by
+    rw [drive,Matrix.sub_mulVec,Matrix.one_mulVec]
+    ext i
+    simp [u,edge_vec,add_comm]
+  have minus : drive x y *ᵥ (v - u) = ((2 : ℝ) : ℂ) • (v - u) := by
+    rw [drive,Matrix.sub_mulVec,Matrix.one_mulVec]
+    ext i
+    simp [u,edge_vec]
+    ring
+  have hp := unitaryExp_mulVec_of_zero (selfAdj x y) plus t
+  have hm := unitaryExp_mulVec_of_eigen (selfAdj x y) minus t
+  rw [Matrix.mulVec_add] at hp
+  rw [Matrix.mulVec_sub] at hm
+  funext i
+  have p := congrFun hp i
+  have m := congrFun hm i
+  simp only [Pi.add_apply,Pi.sub_apply,Pi.smul_apply,smul_eq_mul,phaseAt] at p m ⊢
+  linear_combination (p + m) / 2
+
+theorem pulse_edge (x y : X) : unitaryExp (selfAdj x y) (Real.pi/2) = edge x y := by
+  apply Matrix.ext_of_mulVec_single
+  intro j
+  rw [pulse_vec]
+  have phase : phaseAt 2 (Real.pi/2) = -1 := by
+    rw [phaseAt,show -Complex.I * ((Real.pi / 2 : ℝ) : ℂ) * ((2 : ℝ) : ℂ) =
+        -(Real.pi * Complex.I) by push_cast; ring,Complex.exp_neg,Complex.exp_pi_mul_I]
+    simp
+  funext i
+  simp only [phase,Pi.smul_apply,smul_eq_mul,Pi.add_apply,Pi.sub_apply]
+  ring
+
+#print axioms pulse_vec
+#print axioms selfAdj
+#print axioms edge_vec
+#print axioms pulse_edge
+
+
+variable {links : X → X → Prop}
+
+def Can (links : X → X → Prop) (p : Equiv.Perm X) :=
+  ∃ U, Circuit (Allowed links) U ∧ Routes U p
+
+theorem one : Can links 1 := ⟨1,.idle,by intro x y; simp [Matrix.one_apply]⟩
+
+theorem join {p q : Equiv.Perm X} (hp : Can links p) (hq : Can links q) :
+    Can links (p*q) := by
+  obtain ⟨U,hu,r⟩ := hp
+  obtain ⟨V,hv,s⟩ := hq
+  refine ⟨U*V,?_,?_⟩
+  · clear r
+    induction hu with
+    | idle => simpa
+    | pulse _ ok h t ht ih => rw [mul_assoc]; exact .pulse ih ok h t ht
+  · intro x y
+    rw [Matrix.mul_apply,Finset.sum_eq_single (q x)]
+    · rw [mul_ne_zero_iff,r (q x) y,s x (q x)]; simp
+    · intro i _ ne
+      rw [not_ne_iff.mp (mt (s x i).mp ne),mul_zero]
+    · simp
+
+theorem linked {x y : X} (h : Relation.EqvGen links x y) : Can links (Equiv.swap x y) := by
+  induction h with
+  | rel x y h =>
+    have ok : Allowed links (drive x y) := ⟨x,y,h,rfl⟩
+    have c := Circuit.pulse Circuit.idle ok (selfAdj x y) (Real.pi/2) (by positivity)
+    rw [pulse_edge,mul_one] at c
+    refine ⟨_,c,?_⟩
+    intro i j
+    have eq : Equiv.swap x y j = i ↔ j = Equiv.swap x y i :=
+      ⟨fun e => by rw [← e,Equiv.swap_apply_self],fun e => by rw [e,Equiv.swap_apply_self]⟩
+    simp [edge,eq]
+  | refl x => rw [Equiv.swap_self]; exact one
+  | symm x y _ ih => rw [Equiv.swap_comm]; exact ih
+  | trans x y z _ _ left right =>
+    by_cases xy : x = y
+    · subst y; exact right
+    by_cases xz : x = z
+    · subst z; rw [Equiv.swap_self]; exact one
+    rw [Equiv.swap_comm,← Equiv.swap_mul_swap_mul_swap xy xz]
+    exact join (join right left) right
+
+#print axioms one
+#print axioms join
+#print axioms linked
+
+
+theorem support {U : Op X} (c : Circuit (Allowed links) U) (x y : X)
+    (h : ¬ Relation.EqvGen links x y) : U y x = 0 := by
+  induction c generalizing y with
+  | idle =>
+    have ne : y ≠ x := by rintro rfl; exact h (.refl _)
+    simp [ne]
+  | @pulse V K _ ok herm t _ ih =>
+    obtain ⟨a,b,ab,rfl⟩ := ok
+    have link : Relation.EqvGen links (Equiv.swap a b y) y := by
+      by_cases ya : y = a
+      · subst y; rw [Equiv.swap_apply_left]; exact .symm _ _ (.rel _ _ ab)
+      by_cases yb : y = b
+      · subst y; rw [Equiv.swap_apply_right]; exact .rel _ _ ab
+      rw [Equiv.swap_apply_of_ne_of_ne ya yb]
+      exact .refl _
+    have zero := ih (Equiv.swap a b y) (fun e => h (.trans _ _ _ e link))
+    change (unitaryExp (selfAdj a b) t *ᵥ (fun i => V i x)) y = 0
+    rw [pulse_vec]
+    simp [edge_vec,ih y h,zero]
+
+theorem universal_iff :
+    (∀ p : Equiv.Perm X, Can links p) ↔ ∀ x y, Relation.EqvGen links x y := by
+  constructor
+  · intro all x y
+    obtain ⟨U,c,r⟩ := all (Equiv.swap x y)
+    by_contra miss
+    exact (r x y).mpr (Equiv.swap_apply_left x y).symm (support c x y miss)
+  · intro connected p
+    induction p using Equiv.Perm.swap_induction_on with
+    | one => exact one
+    | swap_mul p x y _ ih => exact join (linked (connected x y)) ih
+
+theorem hub (center : X) (access : ∀ x, x ≠ center → links center x)
+    (p : Equiv.Perm X) : Can links p := by
+  have reach (x : X) : Relation.EqvGen links center x := by
+    by_cases h : x = center
+    · subst x; exact .refl _
+    exact .rel _ _ (access x h)
+  exact universal_iff.mpr (fun x y => .trans _ _ _ (.symm _ _ (reach x)) (reach y)) p
+
+#print axioms support
+#print axioms universal_iff
+#print axioms hub
+
+
+omit [Fintype β] [DecidableEq β] in
+/-- The state of the two written cells covers the full two-cell space.
+Connectivity is required for operations on that space, independently of
+the heat accounting for writing the cells. -/
+theorem cells_onto (init : β) : Function.Surjective (Program.cells init) := by
+  intro m
+  refine ⟨(m 0,m 1),?_⟩
+  funext i
+  fin_cases i <;> rfl
+
+theorem recorder_iff (init : β) (wires : (Fin 2 → β) → (Fin 2 → β) → Prop) :
+    (∃ act : Equiv.Perm (β × β) →* Equiv.Perm (Fin 2 → β), Function.Injective act ∧
+      (∀ p x, act p (Program.cells init x) = Program.cells init (p x)) ∧
+      ∀ p, Can wires (act p)) ↔ ∀ m n, Relation.EqvGen wires m n := by
+  constructor
+  · rintro ⟨act,_,comm,run⟩ m n
+    obtain ⟨x,rfl⟩ := cells_onto init m
+    obtain ⟨y,rfl⟩ := cells_onto init n
+    obtain ⟨U,c,r⟩ := run (Equiv.swap x y)
+    by_contra miss
+    exact (r _ _).mpr (by rw [comm,Equiv.swap_apply_left]) (support c _ _ miss)
+  · intro conn
+    obtain ⟨act,inj,comm⟩ := Program.cells_program init
+    exact ⟨act,inj,comm,fun p => universal_iff.mpr conn (act p)⟩
+
+#print axioms cells_onto
+#print axioms recorder_iff
+
+end Control
+
 end Exchange
 
 end Hidden
