@@ -18453,6 +18453,195 @@ theorem heat_bound {m : ℕ} (hm : 0 < m) (L : Law T) (law : Represents m L)
 
 end Shared
 
+namespace Shared
+
+/-- A word specifies one sector at each stage. The weight is the
+spacing between consecutive sector harmonics at that stage. -/
+def tone {B k : ℕ} (w : ℕ → ℕ) (x : Fin k → Fin B) :=
+  ∑ t, (x t).val * w t.val
+
+def width (B : ℕ) (w : ℕ → ℕ) (k : ℕ) :=
+  ∑ t ∈ Finset.range k, (B - 1) * w t
+
+/-- This tests all pairs of histories, including histories that may
+have zero amplitude for a particular choice of the mixing matrices. -/
+def separates (L : Law T) (B : ℕ) (w : ℕ → ℕ) (k : ℕ) : Prop :=
+  ∀ x y : Fin k → Fin B, x ≠ y →
+    L (fourier ((tone w x : ℤ) - tone w y)) = 0
+
+variable {B k m : ℕ} {L : Law T} {w : ℕ → ℕ}
+
+theorem criterion (hm : 0 < m) (law : Represents m L) :
+    separates L B w k ↔ Function.Injective (tone (B := B) (k := k) w) := by
+  rw [(determined m hm L).mp law]
+  constructor
+  · intro test x y e
+    by_contra ne
+    simpa [e,coefficient] using test x y ne
+  · intro inj x y ne
+    simp [coefficient,sub_eq_zero,inj.eq_iff,ne]
+
+theorem capacity (hm : 0 < m) (law : Represents m L) (test : separates L B w k) :
+    B ^ k ≤ width B w k + 1 := by
+  have bound (x : Fin k → Fin B) : tone w x ≤ width B w k := by
+    unfold width
+    rw [← Fin.sum_univ_eq_sum_range]
+    exact Finset.sum_le_sum fun t _ => Nat.mul_le_mul_right _ (by have := (x t).isLt; omega)
+  let tag : (Fin k → Fin B) → Fin (width B w k + 1) :=
+    fun x => ⟨tone w x,Nat.lt_succ_of_le (bound x)⟩
+  have inj : Function.Injective tag := fun _ _ e =>
+    (criterion hm law).mp test (congrArg Fin.val e)
+  simpa [Fintype.card_fun] using Fintype.card_le_of_injective tag inj
+
+theorem powers (hm : 0 < m) (law : Represents m L) (B k : ℕ) :
+    separates L B (fun t => B ^ t) k := by
+  rw [criterion hm law]
+  intro x y e
+  apply finFunctionFinEquiv.injective
+  apply Fin.ext
+  simpa only [tone,finFunctionFinEquiv_apply] using e
+
+theorem powers_width (h : 0 < B) (k : ℕ) :
+    width B (fun t => B ^ t) k + 1 = B ^ k := by
+  induction k with
+  | zero => simp [width]
+  | succ k ih =>
+    rw [width,Finset.sum_range_succ,← width,pow_succ]
+    have e : B - 1 + 1 = B := by omega
+    nlinarith [congrArg (fun x => x * B ^ k) e]
+
+/-- At every prefix, the occupied harmonics must fit in the smallest
+possible interval. Minimality at just one terminal depth does not
+distinguish permutations of the stages. -/
+theorem forced (h : 1 < B) (hm : 0 < m) (law : Represents m L) :
+    (∀ k, separates L B w k ∧ width B w k + 1 ≤ B ^ k) ↔ w = fun t => B ^ t := by
+  constructor
+  · intro ok
+    have e (k : ℕ) := le_antisymm (ok k).2 (capacity hm law (ok k).1)
+    funext k
+    have a := (e (k+1)).trans (powers_width (by omega : 0 < B) (k+1)).symm
+    have b := (e k).trans (powers_width (by omega : 0 < B) k).symm
+    simp only [width,Finset.sum_range_succ] at a b
+    exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < B - 1) (by omega)
+  · rintro rfl k
+    exact ⟨powers hm law _ _,(powers_width (by omega) _).le⟩
+
+/-- Along a single branch, each label contributes one phase factor.
+The same circle coordinate is used in every factor. -/
+def amplitude (w : ℕ → ℕ) (x : Fin k → Fin B) (u : AddCircle T) :=
+  ∏ t, fourier (((x t).val : ℤ) * w t.val) u
+
+omit [Fact (0 < T)] in
+theorem accumulated (x : Fin k → Fin B) (u : AddCircle T) :
+    amplitude w x u = fourier (tone w x) u := by
+  let a : Fin k → ℤ := fun t => (x t).val * (w t.val : ℤ)
+  have e (s : Finset (Fin k)) : (∏ t ∈ s, fourier (a t) u) = fourier (∑ t ∈ s, a t) u := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | @insert i s hi ih => rw [Finset.prod_insert hi,Finset.sum_insert hi,ih,fourier_add]
+  simpa [amplitude,tone,a] using e Finset.univ
+
+def probe (w : ℕ → ℕ) (x y : Fin k → Fin B) (u : AddCircle T) :=
+  PhaseOrbit.turn (fun b : Bool => amplitude w (if b then x else y) u) 1
+
+omit [Fact (0 < T)] in
+theorem probe_unit (x y : Fin k → Fin B) (u : AddCircle T) :
+    (probe w x y u)ᴴ * probe w x y u = 1 := by
+  apply PhaseOrbit.reversible
+  intro b
+  simp only [amplitude,norm_prod]
+  exact Finset.prod_eq_one fun _ _ => Circle.norm_coe _
+
+/-- A balanced two-mode input has off-diagonal entry 1/2.
+A collision leaves the full coherence visible after the phase average. -/
+def fringe (w : ℕ → ℕ) (x y : Fin k → Fin B) : C(AddCircle T, ℂ) :=
+  (1/2 : ℂ) • fourier ((tone w x : ℤ) - tone w y)
+
+omit [Fact (0 < T)] in
+theorem probe_entry (x y : Fin k → Fin B) (u : AddCircle T) :
+    unitaryConj (probe w x y u) (Matrix.of fun _ _ => 1/2) true false =
+      fringe w x y u := by
+  rw [probe,PhaseOrbit.tick_entry,fringe,ContinuousMap.smul_apply,smul_eq_mul,sub_eq_add_neg,
+    fourier_add,fourier_neg]
+  simp [accumulated,mul_comm]
+
+theorem probe_test (hm : 0 < m) (law : Represents m L) :
+    separates L B w k ↔ ∀ x y : Fin k → Fin B,
+      L (fringe w x y) = if x = y then 1/2 else 0 := by
+  constructor
+  · intro test x y
+    rw [fringe,map_smul,smul_eq_mul]
+    split
+    · next e => rw [e,sub_self,(determined m hm L).mp law,coefficient]; simp
+    · next ne => rw [test _ _ ne,mul_zero]
+  · intro correct x y ne
+    have e := correct x y
+    rw [fringe,map_smul,smul_eq_mul,ite_eq_right ne] at e
+    exact (mul_eq_zero.mp e).resolve_left (by norm_num)
+
+#print axioms probe_test
+#print axioms accumulated
+#print axioms probe_unit
+#print axioms probe_entry
+
+theorem visible_collision (hm : 0 < m) (law : Represents m L)
+    (small : width B w k + 1 < B ^ k) :
+    ∃ x y : Fin k → Fin B, x ≠ y ∧ L (fringe w x y) = 1/2 := by
+  have bad : ¬ separates L B w k := fun test => small.not_ge (capacity hm law test)
+  rw [criterion hm law,Function.Injective] at bad
+  push Not at bad
+  obtain ⟨x,y,e,ne⟩ := bad
+  refine ⟨x,y,ne,?_⟩
+  rw [(determined m hm L).mp law,fringe,map_smul,e,sub_self,coefficient]
+  simp
+
+theorem log_capacity (h : 0 < B) (hm : 0 < m) (law : Represents m L)
+    (test : separates L B w k) :
+    (k : ℝ) * Real.log B ≤ Real.log ((width B w k : ℝ) + 1) := by
+  rw [← Real.log_pow]
+  exact Real.log_le_log (by positivity) (by exact_mod_cast capacity hm law test)
+
+variable {d : ℕ} {G : HorizonGeometry d} {A : Type*} {R : LostRegistrars G A}
+  {C : CrossSection G} (c : HorizonCut R C) {v : Fin d → ℝ}
+
+/-- Count only label choices, independently of the number of internal
+modes in each sector. The encoder starts at the pencil's first step. -/
+theorem information (hv : IsNull v) :
+    Real.log 2 * R.bits v ≤
+      (((c.pencil v).q - (c.pencil v).p : ℕ) : ℝ) *
+        Real.log (Fintype.card (c.pencil v).β : ℝ) := by
+  rw [← c.labels_are_lost v hv]
+  let P := c.pencil v
+  change (∑ j ∈ Finset.Ico P.p P.q, condEntropy (P.hist.joint j)) ≤ _
+  calc
+    _ ≤ ∑ _j ∈ Finset.Ico P.p P.q, Real.log (Fintype.card P.β : ℝ) :=
+      Finset.sum_le_sum fun _ _ => (condEntropy_le _).trans (shannonEntropy_le_log_card _)
+    _ = _ := by rw [Finset.sum_const,Nat.card_Ico,nsmul_eq_mul]
+
+/-- At saturation without merging, area growth supplies a lower bound
+on the spectral width of an encoder separating every label history. -/
+theorem area_width (hv : IsNull v) (start : c.SaturatedStart v) (stop : c.SaturatedStop v)
+    (free : c.MergeFree v) (hm : 0 < m) (law : Represents m L)
+    (h : 0 < Fintype.card (c.pencil v).β)
+    (test : separates L (Fintype.card (c.pencil v).β) w ((c.pencil v).q - (c.pencil v).p)) :
+    Real.log 2 * (C.σ * G.deltaA v) ≤ Real.log
+      ((width (Fintype.card (c.pencil v).β) w ((c.pencil v).q - (c.pencil v).p) : ℝ) + 1) := by
+  rw [← c.growth_eq hv, (c.pencil v).hist.growth_eq_info_of_saturated_mergeFree
+    (c.pencil v).hpq start stop free,c.labels_are_lost v hv]
+  exact (information c hv).trans (log_capacity h hm law test)
+
+#print axioms visible_collision
+#print axioms information
+#print axioms log_capacity
+#print axioms area_width
+#print axioms criterion
+#print axioms capacity
+#print axioms powers
+#print axioms powers_width
+#print axioms forced
+
+end Shared
+
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum
 
 namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay
