@@ -23,6 +23,12 @@ map, `history_components` requires at least one initial support component per
 word, even with joint access to any fixed finite history of update vectors.
 This counts components of the source distribution's support. It does not
 count sectors or fix the number of internal degrees of freedom.
+
+`depth_separation` compares the two receivers with identical vector error
+models. For a chosen uniform word and independent uniform radius on (0,1],
+a first certified pair succeeds almost surely with positive tolerance.
+Every fixed finite window fails this guarantee. The source encodes its
+word in a slope before observation begins.
 -/
 
 namespace SpineFlowSignal
@@ -673,6 +679,133 @@ theorem adaptive_supply (P : SpinePremises) :
 #print axioms fan_connected
 #print axioms delay
 #print axioms adaptive_supply
+
+/-! ## The same probability law for both receivers
+
+Choose the word uniformly, independently of a radius uniform on (0,1].
+The common origin is a support point of zero probability.
+-/
+
+open scoped ENNReal
+
+def source (P : SpinePremises) : Measure (Word P × ℝ) :=
+  (Fintype.card (Word P) : ℝ≥0∞)⁻¹ •
+    Measure.count.prod (volume.restrict (Set.Ioc (0 : ℝ) 1))
+
+theorem rectangle (P : SpinePremises) (s : Set (Word P)) (t : Set ℝ) :
+    source P (s ×ˢ t) = (Fintype.card (Word P) : ℝ≥0∞)⁻¹ *
+      (Measure.count s * (volume.restrict (Set.Ioc (0 : ℝ) 1)) t) := by
+  rw [source, smul_apply, Measure.prod_prod, smul_eq_mul]
+
+instance source_probability (P : SpinePremises) : IsProbabilityMeasure (source P) where
+  measure_univ := by
+    rw [← Set.univ_prod_univ, rectangle, Measure.restrict_apply_univ, Real.volume_Ioc,
+      Measure.count_univ, ENat.card_eq_coe_fintype_card]
+    simpa using ENNReal.inv_mul_cancel
+      (by exact_mod_cast Fintype.card_ne_zero : (Fintype.card (Word P) : ℝ≥0∞) ≠ 0)
+      (ENNReal.natCast_ne_top _)
+
+theorem radius_ae (P : SpinePremises) :
+    ∀ᵐ i ∂source P, i.2 ∈ Set.Ioc (0 : ℝ) 1 := by
+  rw [ae_iff]
+  rw [show {a : Word P × ℝ | a.2 ∉ Set.Ioc (0 : ℝ) 1} = Set.univ ×ˢ (Set.Ioc (0 : ℝ) 1)ᶜ by ext; simp]
+  rw [rectangle, Measure.restrict_apply measurableSet_Ioc.compl]
+  simp
+
+theorem word_law (P : SpinePremises) (w : Word P) :
+    (source P {i | i.1 = w}).toReal = (repack P).pA.prob w := by
+  have eq : {i : Word P × ℝ | i.1 = w} = {w} ×ˢ Set.univ := by ext; simp
+  rw [eq, rectangle, Measure.count_singleton, Measure.restrict_apply_univ, Real.volume_Ioc]
+  change _ = (Fintype.card (Word P) : ℝ)⁻¹
+  simp
+
+def initialRay {P : SpinePremises} (b : Word P → ℝ) (i : Word P × ℝ) :=
+  ray (b i.1) i.2
+
+theorem fan_full (P : SpinePremises) (b : Word P → ℝ) :
+    FullOn (source P) (initialRay (P := P) b) (fan b) := by
+  constructor
+  · filter_upwards [radius_ae P] with i hi
+    exact Set.mem_iUnion.mpr ⟨i.1, i.2, ⟨hi.1.le,hi.2⟩, rfl⟩
+  intro z hz ε he
+  obtain ⟨w,r,hr,rfl⟩ := Set.mem_iUnion.mp hz
+  have cont : Continuous (ray (b w)) := by unfold ray; fun_prop
+  obtain ⟨δ,hd,near⟩ := Metric.continuousAt_iff.mp (cont.continuousAt (x := r)) ε he
+  let l := max 0 (r - δ/2)
+  let u := min 1 (r + δ/2)
+  have span : l < u := by
+    unfold l u
+    exact max_lt (lt_min zero_lt_one (by linarith [hr.1]))
+      (lt_min (by linarith [hr.2]) (by linarith))
+  have sub : Set.Ioc l u ⊆ Set.Ioc (0 : ℝ) 1 :=
+    Set.Ioc_subset_Ioc (le_max_left _ _) (min_le_left _ _)
+  refine lt_of_lt_of_le ?_ (measure_mono (s := {w} ×ˢ Set.Ioc l u) ?_)
+  · rw [rectangle, Measure.count_singleton, Measure.restrict_apply measurableSet_Ioc,
+      Set.inter_eq_self_of_subset_left sub, Real.volume_Ioc, one_mul]
+    exact ENNReal.mul_pos (ENNReal.inv_pos.mpr (ENNReal.natCast_ne_top _)).ne'
+      (ENNReal.ofReal_pos.mpr (sub_pos.mpr span)).ne'
+  · rintro ⟨j,x⟩ ⟨hj,hx⟩
+    change j = w at hj
+    subst j
+    apply near (x := x)
+    rw [Real.dist_eq, abs_lt]
+    have h1 := (le_max_right 0 (r - δ/2)).trans_lt hx.1
+    have h2 := hx.2.trans (min_le_right 1 (r + δ/2))
+    constructor <;> linarith
+
+/-- A fixed window fails even with all vector components and an arbitrary
+joint decoder. The finite window length and the positive tolerance can
+both be chosen after seeing the source and velocity map. -/
+theorem fixed_fails (P : SpinePremises) (b : Word P → ℝ)
+    {v : ℝ × ℝ → resolvedVelocities (cutoff P)} (cv : Continuous v)
+    (n : ℕ) {δ : ℝ} (hd : 0 < δ) :
+    ¬ ∃ decode : (Fin n → resolvedVelocities (cutoff P)) → Word P,
+      ∀ᵐ i ∂source P, ∀ y, (∀ t, dist (y t)
+        (history P n dilation v (initialRay (P := P) b i) t) < δ) →
+        (repack P).marginalStep (decode y, (0 : Word P)) = (i.1,i.1) := by
+  rintro ⟨decode, ok⟩
+  obtain ⟨z,hz,inj⟩ := history_components P n dilation.continuous cv (fan_full P b)
+    (label := Prod.fst) (word_law P) (readout := decode) hd ok
+  have same (w : Word P) : connectedComponentIn (fan b) (z w) = fan b :=
+    Set.Subset.antisymm (connectedComponentIn_subset _ _)
+      ((fan_connected b).isPreconnected.subset_connectedComponentIn (hz w) Set.Subset.rfl)
+  have hw := word_count P
+  have eq := inj ((same ⟨0, by omega⟩).trans (same ⟨1, hw⟩).symm)
+  exact Nat.zero_ne_one (congrArg Fin.val eq)
+
+/-- Same initial law, dynamics, velocity map, recorder and target words.
+The first certified pair works almost surely under all allowed vector errors
+by taking norms. No fixed window works almost surely under all vector errors
+of any positive radius. -/
+theorem depth_separation (P : SpinePremises) :
+    ∃ (a ε : ℝ) (b : Word P → ℝ) (v : ℝ × ℝ → resolvedVelocities (cutoff P))
+      (readout : ℝ → Word P), 0 < ε ∧ Continuous v ∧
+      (∀ᵐ i ∂source P, ∀ y : ℕ → resolvedVelocities (cutoff P),
+        (∀ t, dist (y t) ((recorded P).1.eval
+          (v (dilation^[t] (initialRay (P := P) b i)))) < ε) →
+        ∃ t, fires a ε (fun s => ‖y s‖) t ∧
+          (∀ s < t, ¬ fires a ε (fun j => ‖y j‖) s) ∧
+          (repack P).marginalStep (readout ‖y (t+1)‖, (0 : Word P)) = (i.1,i.1)) ∧
+      ∀ (n : ℕ) (δ : ℝ), 0 < δ →
+        ¬ ∃ decode : (Fin n → resolvedVelocities (cutoff P)) → Word P,
+          ∀ᵐ i ∂source P, ∀ y, (∀ t, dist (y t)
+            (history P n dilation v (initialRay (P := P) b i) t) < δ) →
+            (repack P).marginalStep (decode y, (0 : Word P)) = (i.1,i.1) := by
+  obtain ⟨a,ε,b,v,readout,he,cv,_,ok⟩ := adaptive_supply P
+  refine ⟨a,ε,b,v,readout,he,cv,?_,fun n _ hd => fixed_fails P b cv n hd⟩
+  filter_upwards [radius_ae P] with i hi
+  intro y noise
+  obtain ⟨t,hit,first,_,copied⟩ := (ok i.1 i.2 hi.1).2 (fun s => ‖y s‖)
+    (fun s => (abs_norm_sub_norm_le _ _).trans_lt (by rw [← dist_eq_norm]; exact noise s))
+  exact ⟨t,hit,first,copied⟩
+
+#print axioms rectangle
+#print axioms source_probability
+#print axioms radius_ae
+#print axioms word_law
+#print axioms fan_full
+#print axioms fixed_fails
+#print axioms depth_separation
 
 end
 end SpineFlowSignal
