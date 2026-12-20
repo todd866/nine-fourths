@@ -9271,6 +9271,154 @@ theorem receiver_recycling (hp : 0 < p) (room : N+1 ≤ p * slots)
 #print axioms partition_size
 #print axioms failure_mass
 #print axioms receiver_recycling
+section Reuse
+
+/-- Each new request brings a charged store array. Only the reservoir
+persists. Stop at the first failed return of either bank or stores. -/
+def reuse (U : Equiv.Perm (State w p L)) : List (Tape w) → Bath w L → Option (Bath w L)
+  | [], b => some b
+  | x :: xs, b =>
+    let y := U (start p x b)
+    if y.1 = (fun _ => false) ∧ y.2.1 = (fun _ => false) then reuse U xs y.2.2 else none
+
+theorem advance (hp : 0 < p) (x : Tape w) (b : Bath w L) (h : b.1.val < L) :
+    (recycle hp (start p x b)).2.2.1.val = b.1.val + 1 := by
+  obtain ⟨⟨j,hj⟩,v⟩ := b
+  let a : PairIndex w L := ⟨⟨j,h⟩,x,v⟩
+  have eq : start p x (L := L) ⟨⟨j,hj⟩,v⟩ = pair p (a,false) := rfl
+  rw [eq,recycle_pair]
+  simp [a,flipSide,pair]
+
+theorem reuse_iff (hp : 0 < p) (xs : List (Tape w)) (b : Bath w L) :
+    (reuse (recycle hp) xs b).isSome = true ↔ b.1.val + xs.length ≤ L := by
+  induction xs generalizing b with
+  | nil => simp [reuse,Nat.le_of_lt_succ b.1.isLt]
+  | cons x xs ih =>
+    by_cases h : b.1.val < L
+    · obtain ⟨a,c,_⟩ := succeeds hp x b h
+      simp only [reuse,a,c,and_self,↓reduceIte,ih,advance hp x b h,List.length_cons]
+      omega
+    · have eq : b.1.val = L := by omega
+      have ne : (fun _ : Fin p => true) ≠ (fun _ => false) :=
+        fun e => by simpa using congrFun e ⟨0,hp⟩
+      rw [reuse,top hp x b eq]
+      simp [start,ne,eq]
+
+theorem necessary (hw : 0 < w) (g : Fin p → ℝ) (budget : ∑ i, g i = price center * w)
+    (U : Equiv.Perm (State w p L)) (conserves : ∀ s, energy g (U s) = energy g s)
+    (xs : List (Tape w)) (b : Bath w L) (ok : (reuse U xs b).isSome = true) :
+    b.1.val + xs.length ≤ L := by
+  induction xs generalizing b with
+  | nil => simpa using Nat.le_of_lt_succ b.1.isLt
+  | cons x xs ih =>
+    simp only [reuse] at ok
+    split at ok
+    next h =>
+      have eq := conserves (start p x b)
+      unfold energy at eq
+      rw [h.2] at eq
+      simp [start,budget] at eq
+      have step : (U (start p x b)).2.2.1.val = b.1.val + 1 := by
+        have pos := mul_pos (price_pos center) (Nat.cast_pos.mpr hw)
+        apply Nat.cast_injective (R := ℝ)
+        apply mul_left_cancel₀ pos.ne'
+        rw [Nat.cast_add,Nat.cast_one,mul_add,mul_one,add_comm (G := ℝ)]
+        exact eq
+      specialize ih _ ok
+      rw [step] at ih
+      rw [List.length_cons]
+      omega
+    next => contradiction
+
+def chance (U : Equiv.Perm (State w p L)) (xs : List (Tape w)) :=
+  ∑ b : Bath w L, if (reuse U xs b).isSome then (gibbs center.bath level).prob b else 0
+
+theorem survival (hp : 0 < p) (xs : List (Tape w)) (L : ℕ) :
+    chance (L := L) (recycle hp) xs = ((L+1-xs.length : ℕ) : ℝ) / (L+1 : ℕ) := by
+  rw [chance,Fintype.sum_sigma]
+  have term (j : Fin (L+1)) :
+      (∑ y : Fin j.val → Tape w, if (reuse (recycle hp) xs (⟨j,y⟩ : Bath w L)).isSome
+        then (gibbs center.bath level).prob (⟨j,y⟩ : Bath w L) else 0) =
+      if j.val < L+1-xs.length then (1:ℝ) / (L+1 : ℕ) else 0 := by
+    simp only [reuse_iff,gibbs,partition_size]
+    by_cases h : j.val + xs.length ≤ L
+    · simp [h,show j.val < L+1-xs.length by omega,← Finset.sum_div,mass]
+    · simp [h,show ¬ j.val < L+1-xs.length by omega]
+  simp_rw [term]
+  rw [Fin.sum_univ_eq_sum_range (fun j => if j < L+1-xs.length then 1 / ((L+1:ℕ):ℝ) else 0)]
+  have cut : (Finset.range (L+1)).filter (fun j => j < L+1-xs.length) = Finset.range (L+1-xs.length) := by
+    ext; simp; omega
+  rw [← Finset.sum_filter,cut,Finset.sum_const,Finset.card_range,nsmul_eq_mul,mul_one_div]
+
+theorem optimal (hp : 0 < p) (hw : 0 < w) (g : Fin p → ℝ)
+    (budget : ∑ i, g i = price center * w) (U : Equiv.Perm (State w p L))
+    (conserves : ∀ s, energy g (U s) = energy g s) (xs : List (Tape w)) :
+    chance U xs ≤ chance (L := L) (recycle hp) xs := by
+  apply Finset.sum_le_sum
+  intro b _
+  by_cases h : (reuse U xs b).isSome = true
+  · have ok := (reuse_iff hp xs b).mpr (necessary hw g budget U conserves xs b h)
+    simp [h,ok]
+  · rw [ite_eq_right h]
+    apply ite_nonneg
+    · exact (gibbs center.bath level).nonneg b
+    · exact le_rfl
+
+/-- At fixed run length the final reservoir determines every prior
+payload and its own initial state on successful trajectories. -/
+theorem history (U : Equiv.Perm (State w p L)) (xs ys : List (Tape w))
+    (same : xs.length = ys.length) (b c final : Bath w L)
+    (hx : reuse U xs b = some final) (hy : reuse U ys c = some final) :
+    xs = ys ∧ b = c := by
+  induction xs generalizing ys b c with
+  | nil =>
+    cases ys with
+    | nil => simp [reuse] at hx hy; exact ⟨rfl,hx.trans hy.symm⟩
+    | cons => simp at same
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp at same
+    | cons y ys =>
+      simp only [reuse] at hx hy
+      split at hx
+      next a =>
+        split at hy
+        next d =>
+          obtain ⟨tail,last⟩ := ih ys (by simpa using same) _ _ hx hy
+          have eq := U.injective (Prod.ext (a.1.trans d.1.symm)
+            (Prod.ext (a.2.trans d.2.symm) last))
+          exact ⟨congrArg₂ List.cons (congrArg Prod.fst eq) tail,
+            congrArg (fun z => z.2.2) eq⟩
+        next => contradiction
+      next => contradiction
+
+/-- The gap array here comes from the actual receiver. The bound
+allows any fixed conserving permutation on these same states. -/
+theorem receiver_survival (hp : 0 < p) (room : N+1 ≤ p * slots)
+    (requests : List (Packet N)) (L : ℕ) :
+    let xs := requests.map (fun z => (runBanks p (pack z) p).2)
+    let g : Fin p → ℝ := fun i => gapEnergy (N+1) p i.val
+    let best := ((L+1-requests.length : ℕ) : ℝ) / (L+1 : ℕ)
+    chance (L := L) (recycle hp) xs = best ∧
+    ∀ U : Equiv.Perm (State (N+1) p L), (∀ s, energy g (U s) = energy g s) →
+      chance U xs ≤ best := by
+  intro xs g best
+  have eq : chance (L := L) (recycle hp) xs = best := by
+    rw [survival]
+    simp [xs,best]
+  have budget : ∑ i, g i = price center * (N+1 : ℕ) :=
+    (Fin.sum_univ_eq_sum_range (gapEnergy (N+1) p) p).trans
+      (transfer_complete p room (⟨0,fun _ => false⟩ : Packet N)).2
+  exact ⟨eq,fun U h => (optimal hp (Nat.succ_pos N) g budget U h xs).trans_eq eq⟩
+
+#print axioms advance
+#print axioms reuse_iff
+#print axioms necessary
+#print axioms survival
+#print axioms optimal
+#print axioms history
+#print axioms receiver_survival
+end Reuse
 end Recycling
 end JointTape
 end LostHistory
