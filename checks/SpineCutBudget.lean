@@ -3664,6 +3664,130 @@ private theorem half_duration (φ : X ≃ Fin 4)
     · rw [Fintype.card_congr φ]
       decide
 
+-- At any fixed time from the second sample on, the memory separates
+-- all phases. The latest bit selects the update to undo, revealing
+-- the preceding memory and therefore the preceding bit.
+omit [Fintype X] in
+private theorem record_injective
+    (sep : Function.Injective (fun x => (sensor.obs x, sensor.obs (step x))))
+    (rev : Function.Injective (jointStepF ⟨step⟩ sensor))
+    (ok : Tracks step seed sensor decode (n+2)) :
+    Function.Injective (recordAtF ⟨step⟩ sensor seed (n+2)) := by
+  let W : ForwardWhole X := ⟨step⟩
+  let mem := fun i => recordAtF W sensor seed i
+  intro x y eq
+  have newBit : sensor.obs ((step^[n+1]) x) = sensor.obs ((step^[n+1]) y) :=
+    (ok (n+1) (by omega) x).symm.trans ((congrArg decode eq).trans (ok _ (by omega) y))
+  have same : mem (n+1) x = mem (n+1) y := by
+    have pair : ((step^[n+1]) x, mem (n+1) x) = ((step^[n+1]) x, mem (n+1) y) := by
+      apply rev
+      refine Prod.ext rfl ?_
+      rw [recordAtF_succ, recordAtF_succ] at eq
+      change sensor.u (mem (n+1) x) (sensor.obs ((step^[n+1]) x)) =
+        sensor.u (mem (n+1) y) (sensor.obs ((step^[n+1]) y)) at eq
+      rw [← newBit] at eq
+      exact eq
+    exact congrArg Prod.snd pair
+  have oldBit := (ok n (by omega) x).symm.trans
+    ((congrArg decode same).trans (ok n (by omega) y))
+  rw [Function.iterate_succ_apply', Function.iterate_succ_apply'] at newBit
+  exact step.injective.iterate n (sep (Prod.ext oldBit newBit))
+
+variable [DecidableEq M] [DecidableEq C]
+
+private def snapshot (q : ProbDist X) (side : X → C) :=
+  pushDist (fun x => (side x, recordAtF ⟨step⟩ sensor seed n x)) q
+
+private theorem snapshot_cost (q : ProbDist X) (side : X → C)
+    (inj : Function.Injective (recordAtF ⟨step⟩ sensor seed n)) (Q : ℝ) :
+    Restore H seed (snapshot step seed sensor n q side) Q ↔
+      H.bath.kT * (shannonEntropy q - shannonEntropy (pushDist side q)) ≤ Q := by
+  have keep : shannonEntropy (snapshot step seed sensor n q side) = shannonEntropy q := by
+    apply (shannonEntropy_push_eq_iff_injOn _ _).mpr
+    exact fun _ _ _ _ eq => inj (congrArg Prod.snd eq)
+  have out : fstMarginal (snapshot step seed sensor n q side) = pushDist side q := by
+    rw [← first, snapshot, pushDist_pushDist]
+    rfl
+  rw [restore_endpoint, residual, keep, out]
+
+private theorem half_uniform [Nonempty X] (φ : X ≃ Fin 4) :
+    pushDist (Turn.half.obs ∘ φ) ProbDist.uniform = ProbDist.uniformBit := by
+  ext b
+  rw [pushDist_prob, Finset.sum_filter]
+  let w := fun i : Fin 4 => if Turn.half.obs i = b then (Fintype.card X : ℝ)⁻¹ else 0
+  change (∑ x, w (φ x)) = _
+  rw [Equiv.sum_comp]
+  cases b <;> norm_num [w, Turn.half, Fin.sum_univ_succ, Fintype.card_congr φ,
+    ProbDist.uniformBit, ProbDist.uniform]
+
+private theorem half_prices [Nonempty X] (φ : X ≃ Fin 4)
+    (turn : ∀ x, φ (step x) = Turn.whole.T (φ x))
+    (obs : sensor.obs = Turn.half.obs ∘ φ)
+    (rev : Function.Injective (jointStepF ⟨step⟩ sensor))
+    (ok : Tracks step seed sensor decode (n+2)) (Q : ℝ) :
+    let q := (ProbDist.uniform : ProbDist X)
+    let latest := fun x => sensor.obs ((step^[n+1]) x)
+    let phase := fun x => φ ((step^[n+2]) x)
+    let mem := recordAtF ⟨step⟩ sensor seed (n+2)
+    2 * (n+2) ≤ Fintype.card M ∧
+    shannonEntropy (pushDist mem q) = 2 * Real.log 2 ∧
+    (Restore H seed (snapshot step seed sensor (n+2) q (fun _ => ())) Q ↔ 2 * price H ≤ Q) ∧
+    (Restore H seed (snapshot step seed sensor (n+2) q latest) Q ↔ price H ≤ Q) ∧
+    (Restore H seed (snapshot step seed sensor (n+2) q phase) Q ↔ 0 ≤ Q) := by
+  intro q latest phase mem
+  have sep := (two_samples step φ turn sensor.obs (by rw [obs]; exact fun _ _ => Iff.rfl)).2
+  have inj := record_injective step seed sensor decode n sep rev ok
+  have full : shannonEntropy q = 2 * Real.log 2 := by
+    rw [shannonEntropy_uniform, log_size (n := 2) (by rw [Fintype.card_congr φ]; decide)]
+    norm_num
+  have last : pushDist latest q = ProbDist.uniformBit := by
+    unfold latest
+    rw [obs, ← Equiv.Perm.coe_pow]
+    exact half_uniform ((step ^ (n+1)).trans φ)
+  have keep : shannonEntropy (pushDist phase q) = shannonEntropy q :=
+    (shannonEntropy_push_eq_iff_injOn _ _).mpr (φ.injective.comp (step.injective.iterate _)).injOn
+  refine ⟨half_duration step seed sensor decode _ φ turn obs rev ok,
+    ((shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn).trans full, ?_⟩
+  simp_rw [snapshot_cost _ _ _ _ _ _ _ inj, pushDist_const, shannonEntropy_pointMass,
+    last, shannonEntropy_uniformBit, keep, full, price]
+  ring_nf
+  simp
+
+-- The external phase and a known stopping time also suffice for an
+-- explicit reversible clearing operation on the supported pairs.
+omit [Fintype X] in
+private theorem phase_clear (φ : X ≃ Fin 4) :
+    ∃ W : Equiv.Perm (Fin 4 × M), (∀ x, W (W x) = x) ∧
+      ∀ x, W (φ ((step^[n]) x), recordAtF ⟨step⟩ sensor seed n x) =
+        (φ ((step^[n]) x), seed) := by
+  let phase := (step ^ n).trans φ
+  let mem := recordAtF ⟨step⟩ sensor seed n
+  let W := Equiv.prodShear (Equiv.refl (Fin 4)) fun i => Equiv.swap (mem (phase.symm i)) seed
+  refine ⟨W, ?_, ?_⟩
+  · intro x
+    exact Prod.ext rfl (Equiv.swap_apply_self _ _ _)
+  · intro x
+    rw [← Equiv.Perm.coe_pow]
+    change (phase x, Equiv.swap (mem (phase.symm (phase x))) seed (mem x)) = (phase x, seed)
+    rw [phase.symm_apply_apply, Equiv.swap_apply_left]
+
+private theorem spine_snapshot (P : SpinePremises)
+    [DecidableEq P.MargA] [DecidableEq P.MargB]
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    (s : Equiv.Perm P.MargA) (cut : FiniteCut P.MargA Bool M)
+    (sep : Function.Injective (fun x => (cut.obs x, cut.obs (s x))))
+    (rev : Function.Injective (jointStepF ⟨s⟩ cut))
+    (ok : Tracks s seed cut decode (n+2)) (side : P.MargA → C) (b : P.MargB) (Q : ℝ) :
+    let q := fstMarginal (output P)
+    Restore P.horMeasurer seed (snapshot s seed cut (n+2) q side) Q ↔
+      LocalReset P.horMeasurer (output P) side b Q := by
+  dsimp only
+  have inj := record_injective s seed cut decode n sep rev ok
+  obtain ⟨left, _, both⟩ := max_info _ ha hb (full_output P)
+  rw [snapshot_cost _ _ _ _ _ _ _ inj, access_cost _ _ _ ha hb (full_output P),
+    reading_law, left, both]
+
 end Duration
 
 section Timer
@@ -3942,6 +4066,12 @@ end Reuse
 #print axioms timer_tracks
 #print axioms timer_reversible
 #print axioms exact_duration
+#print axioms record_injective
+#print axioms snapshot_cost
+#print axioms half_uniform
+#print axioms half_prices
+#print axioms phase_clear
+#print axioms spine_snapshot
 
 end
 end SpineCutBudget
