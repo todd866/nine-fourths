@@ -3069,6 +3069,102 @@ theorem shared_minimum_spec (ω : RootNineFourths.ExternalOmegaNineFourths) :
 #print axioms shared_mass
 #print axioms shared_minimum_spec
 
+section Deposit
+
+/-- A counterfactual endpoint comparison. Assume that all measured flux
+becomes mass energy and that the final state is again Schwarzschild
+with the same constants. Neither assumption is part of SpinePremises. -/
+def depositedArea (P : SpinePremises) :=
+  horizonArea P.pc (P.M_bh + P.horMeasurer.deltaQ P.horNull / P.pc.c^2) -
+    horizonArea P.pc P.M_bh
+
+theorem measured_ratio (P : SpinePremises)
+    (bath : hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath) :
+    P.horMeasurer.deltaA P.horNull =
+      2 * horizonArea P.pc P.M_bh *
+        (P.horMeasurer.deltaQ P.horNull / massEnergy P.pc P.M_bh) := by
+  have smarr := smarr_half_energy_eq_kT_eta_horizonArea P.pc P.hM_bh
+  rw [bath,bath_kT,← P.hHorEta] at smarr
+  have pos := mul_pos P.hM_bh (pow_pos P.pc.hc 2)
+  have ep : 0 < massEnergy P.pc P.M_bh := pos
+  rw [P.horBalanced _ P.hHorNull,← mul_div_assoc,eq_div_iff ep.ne']
+  linear_combination 2 * P.horMeasurer.deltaA P.horNull * smarr
+
+theorem flux_floor (P : SpinePremises)
+    (bath : hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath) :
+    1 / 2 < P.horMeasurer.deltaQ P.horNull / massEnergy P.pc P.M_bh := by
+  obtain ⟨h,i,j⟩ := viscous_arrow_d3_area_chain_of_premises P
+  have lt := h.trans_le (i.trans j)
+  rw [measured_ratio P bath] at lt
+  exact lt_of_mul_lt_mul_left (by linarith : 2 * horizonArea P.pc P.M_bh * (1/2) <
+    2 * horizonArea P.pc P.M_bh * (P.horMeasurer.deltaQ P.horNull /
+      massEnergy P.pc P.M_bh)) (by have := horizonArea_pos P.pc P.hM_bh; positivity)
+
+theorem finite_area (P : SpinePremises)
+    (bath : hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath) :
+    depositedArea P = P.horMeasurer.deltaA P.horNull *
+      (1 + (P.horMeasurer.deltaQ P.horNull / massEnergy P.pc P.M_bh) / 2) := by
+  rw [depositedArea,measured_ratio P bath,horizonArea_eq,horizonArea_eq,massEnergy]
+  field_simp [P.pc.hc.ne',P.hM_bh.ne']
+  ring
+
+theorem finite_gap (P : SpinePremises)
+    (bath : hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath) :
+    5 / 4 * P.horMeasurer.deltaA P.horNull < depositedArea P := by
+  obtain ⟨h,i,j⟩ := viscous_arrow_d3_area_chain_of_premises P
+  have pos := (horizonArea_pos P.pc P.hM_bh).trans (h.trans_le (i.trans j))
+  rw [finite_area P bath,mul_comm (5/4:ℝ)]
+  exact mul_lt_mul_of_pos_left (by linarith [flux_floor P bath]) pos
+
+private theorem unit_flux_bound (P : SpinePremises)
+    (bath : hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath)
+    (pc : P.pc = naturalUnits) (mass : P.M_bh = 1)
+    (channels : 8976 ≤ P.flowChannels)
+    (cost : price P.horMeasurer * P.flowChannels = P.horMeasurer.deltaQ P.horNull) :
+    246 < P.horMeasurer.deltaQ P.horNull / massEnergy P.pc P.M_bh := by
+  have n : (8976:ℝ) ≤ P.flowChannels := by exact_mod_cast channels
+  rw [← cost,price,← bath,hawkingBath_kT,pc,mass,hawkingTemp_natural,massEnergy]
+  change 246 < 1 * (1 / (8 * Real.pi * 1)) * Real.log 2 * P.flowChannels / (1 * 1^2)
+  field_simp
+  nlinarith [Real.pi_lt_d2,Real.log_two_gt_d9,
+    mul_le_mul_of_nonneg_right n (Real.log_pos one_lt_two).le]
+
+
+/-- The shared example has an exact local ledger. Its flux would be
+too large to interpret as a small change of the matched Schwarzschild
+mass. The bound uses the certified channel floor, not the exact count. -/
+theorem shared_finite_gap (ω : RootNineFourths.ExternalOmegaNineFourths) :
+    let P := sharedMinimum ω
+    246 * massEnergy P.pc P.M_bh < P.stepRun.totalHeat ∧
+    492 * horizonArea P.pc P.M_bh < P.horMeasurer.deltaA P.horNull ∧
+    124 * P.horMeasurer.deltaA P.horNull < depositedArea P := by
+  let P := sharedMinimum ω
+  obtain ⟨mass,_,_,_,bath,count,paid,_⟩ := shared_minimum_spec ω
+  have channels : 8976 ≤ P.flowChannels := by
+    rw [show P.flowChannels = _ from count]
+    exact recorder_floor (leastRecorder 3 mK)
+  have cost : price P.horMeasurer * P.flowChannels = P.horMeasurer.deltaQ P.horNull :=
+    (cycle_price P.horMeasurer P.flowChannels).symm.trans paid
+  have ratio := unit_flux_bound P bath rfl mass channels cost
+  have ep : 0 < massEnergy P.pc P.M_bh := mul_pos P.hM_bh (pow_pos P.pc.hc 2)
+  have ap := horizonArea_pos P.pc P.hM_bh
+  have area : 492 * horizonArea P.pc P.M_bh < P.horMeasurer.deltaA P.horNull := by
+    rw [measured_ratio P bath]
+    linarith [mul_lt_mul_of_pos_left ratio ap]
+  have pos := lt_trans (mul_pos (by norm_num : (0:ℝ) < 492) ap) area
+  refine ⟨((lt_div_iff₀ ep).mp ratio).trans_eq paid.symm,area,?_⟩
+  change 124 * P.horMeasurer.deltaA P.horNull < depositedArea P
+  rw [finite_area P bath,mul_comm (124:ℝ)]
+  exact mul_lt_mul_of_pos_left (by linarith) pos
+
+#print axioms measured_ratio
+#print axioms flux_floor
+#print axioms finite_area
+#print axioms finite_gap
+#print axioms shared_finite_gap
+
+end Deposit
+
 end Matched
 
 end RadialData
