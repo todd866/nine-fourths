@@ -3664,6 +3664,40 @@ private theorem half_duration (φ : X ≃ Fin 4)
     · rw [Fintype.card_congr φ]
       decide
 
+-- Index i represents i+2 samples, so every run has two observations.
+private def atTime (i : Fin (n+1)) :=
+  recordAtF ⟨step⟩ sensor seed (i.val+2)
+
+omit [Fintype X] in
+private theorem same_phase
+    (sep : Function.Injective (fun x => (sensor.obs x, sensor.obs (step x))))
+    (rev : Function.Injective (jointStepF ⟨step⟩ sensor))
+    (ok : Tracks step seed sensor decode (n+2)) (i j : Fin (n+1)) (x y : X)
+    (eq : atTime step seed sensor n i x = atTime step seed sensor n j y) :
+    (step^[i.val+2]) x = (step^[j.val+2]) y := by
+  let mem := fun t => recordAtF ⟨step⟩ sensor seed t
+  have newBit : sensor.obs ((step^[i.val+1]) x) = sensor.obs ((step^[j.val+1]) y) :=
+    (ok (i.val+1) (by omega) x).symm.trans
+      ((congrArg decode eq).trans (ok (j.val+1) (by omega) y))
+  have same : mem (i.val+1) x = mem (j.val+1) y := by
+    have pair : ((step^[i.val+1]) x, mem (i.val+1) x) =
+        ((step^[i.val+1]) x, mem (j.val+1) y) := by
+      apply rev
+      refine Prod.ext rfl ?_
+      unfold atTime at eq
+      rw [recordAtF_succ, recordAtF_succ] at eq
+      change sensor.u (mem (i.val+1) x) (sensor.obs ((step^[i.val+1]) x)) =
+        sensor.u (mem (j.val+1) y) (sensor.obs ((step^[j.val+1]) y)) at eq
+      rw [← newBit] at eq
+      exact eq
+    exact congrArg Prod.snd pair
+  have oldBit := (ok i.val (by omega) x).symm.trans
+    ((congrArg decode same).trans (ok j.val (by omega) y))
+  rw [Function.iterate_succ_apply', Function.iterate_succ_apply' _ j.val] at newBit
+  have a : (step^[i.val]) x = (step^[j.val]) y := sep (Prod.ext oldBit newBit)
+  rw [Function.iterate_succ_apply', Function.iterate_succ_apply' _ (j.val+1),
+    Function.iterate_succ_apply' _ i.val, Function.iterate_succ_apply' _ j.val, a]
+
 -- At any fixed time from the second sample on, the memory separates
 -- all phases. The latest bit selects the update to undo, revealing
 -- the preceding memory and therefore the preceding bit.
@@ -3673,25 +3707,10 @@ private theorem record_injective
     (rev : Function.Injective (jointStepF ⟨step⟩ sensor))
     (ok : Tracks step seed sensor decode (n+2)) :
     Function.Injective (recordAtF ⟨step⟩ sensor seed (n+2)) := by
-  let W : ForwardWhole X := ⟨step⟩
-  let mem := fun i => recordAtF W sensor seed i
   intro x y eq
-  have newBit : sensor.obs ((step^[n+1]) x) = sensor.obs ((step^[n+1]) y) :=
-    (ok (n+1) (by omega) x).symm.trans ((congrArg decode eq).trans (ok _ (by omega) y))
-  have same : mem (n+1) x = mem (n+1) y := by
-    have pair : ((step^[n+1]) x, mem (n+1) x) = ((step^[n+1]) x, mem (n+1) y) := by
-      apply rev
-      refine Prod.ext rfl ?_
-      rw [recordAtF_succ, recordAtF_succ] at eq
-      change sensor.u (mem (n+1) x) (sensor.obs ((step^[n+1]) x)) =
-        sensor.u (mem (n+1) y) (sensor.obs ((step^[n+1]) y)) at eq
-      rw [← newBit] at eq
-      exact eq
-    exact congrArg Prod.snd pair
-  have oldBit := (ok n (by omega) x).symm.trans
-    ((congrArg decode same).trans (ok n (by omega) y))
-  rw [Function.iterate_succ_apply', Function.iterate_succ_apply'] at newBit
-  exact step.injective.iterate n (sep (Prod.ext oldBit newBit))
+  let i : Fin (n+1) := ⟨n, Nat.lt_succ_self _⟩
+  exact step.injective.iterate (n+2) (same_phase step seed sensor decode n
+    sep rev ok i i x y eq)
 
 variable [DecidableEq M] [DecidableEq C]
 
@@ -3787,6 +3806,147 @@ private theorem spine_snapshot (P : SpinePremises)
   obtain ⟨left, _, both⟩ := max_info _ ha hb (full_output P)
   rw [snapshot_cost _ _ _ _ _ _ _ inj, access_cost _ _ _ ha hb (full_output P),
     reading_law, left, both]
+
+section UnknownTime
+
+variable (times : ProbDist (Fin (n+1))) (initial : ProbDist X)
+
+private def timed :=
+  pushDist (fun p => (p.1, atTime step seed sensor n p.1 p.2)) (times.prod initial)
+
+private theorem time_marginal :
+    fstMarginal (timed step seed sensor n times initial) = times := by
+  rw [← first, timed, pushDist_pushDist]
+  exact (first (times.prod initial)).trans (fstMarginal_prod _ _)
+
+private theorem time_entropy
+    (sep : Function.Injective (fun x => (sensor.obs x, sensor.obs (step x))))
+    (rev : Function.Injective (jointStepF ⟨step⟩ sensor))
+    (ok : Tracks step seed sensor decode (n+2)) :
+    let q := timed step seed sensor n times initial
+    shannonEntropy (sndMarginal q) = shannonEntropy initial + FeedbackBound.mutualInfo q := by
+  let q := timed step seed sensor n times initial
+  have keep : shannonEntropy q = shannonEntropy times + shannonEntropy initial := by
+    refine Eq.trans ((shannonEntropy_push_eq_iff_injOn _ _).mpr ?_) (shannonEntropy_prod _ _)
+    rintro ⟨i,x⟩ _ ⟨j,y⟩ _ eq
+    obtain rfl : i = j := congrArg Prod.fst eq
+    exact Prod.ext rfl (step.injective.iterate _ (same_phase step seed sensor decode n
+      sep rev ok i i x y (congrArg Prod.snd eq)))
+  dsimp only
+  unfold q at keep
+  rw [FeedbackBound.mutualInfo, keep, time_marginal]
+  ring
+
+private theorem time_positive
+    (sep : Function.Injective (fun x => (sensor.obs x, sensor.obs (step x))))
+    (rev : Function.Injective (jointStepF ⟨step⟩ sensor))
+    (ok : Tracks step seed sensor decode (n+2))
+    (full : ∀ x, 0 < initial.prob x) (varies : ∃ a b, sensor.obs a ≠ sensor.obs b)
+    (i j : Fin (n+1)) (lt : i < j) (hi : 0 < times.prob i) (hj : 0 < times.prob j) :
+    0 < FeedbackBound.mutualInfo (timed step seed sensor n times initial) := by
+  let q := timed step seed sensor n times initial
+  by_contra! le
+  have ind := (FeedbackBound.mutualInfo_eq_zero_iff q).mp
+    (le_antisymm le (FeedbackBound.mutualInfo_nonneg q))
+  -- Independence would make every later memory available at the earlier time.
+  have earlier (x : X) : ∃ y, atTime step seed sensor n i y = atTime step seed sensor n j x := by
+    let m := atTime step seed sensor n j x
+    have later : 0 < q.prob (j,m) := by
+      unfold q timed
+      rw [pushDist_prob]
+      exact Finset.sum_pos' (fun z _ => (times.prod initial).nonneg z)
+        ⟨(j,x), Finset.mem_filter.mpr ⟨Finset.mem_univ _,rfl⟩, mul_pos hj (full x)⟩
+    have pos : 0 < q.prob (i,m) := by
+      have fst : fstMarginal q = times := time_marginal _ _ _ _ _ _
+      have snd := later.trans_le (prob_le_sndMarginal q j m)
+      rw [ind, ProbDist.prod, fst]
+      exact mul_pos hi snd
+    by_contra! miss
+    unfold q timed at pos
+    rw [pushDist_prob, Finset.sum_filter] at pos
+    apply pos.not_ge
+    refine Finset.sum_nonpos fun z _ => ?_
+    split_ifs with h
+    · obtain ⟨a,y⟩ := z
+      obtain rfl : a = i := congrArg Prod.fst h
+      exact (miss y (congrArg Prod.snd h)).elim
+    · exact le_rfl
+  -- Cancel the common suffix. The receiver would return to the seed
+  -- at the time difference for every input phase.
+  obtain ⟨d,hd⟩ := Nat.exists_eq_add_of_le (show i.val+1 ≤ j.val from lt)
+  have reset (x : X) : recordAtF ⟨step⟩ sensor seed (d+1) x = seed := by
+    obtain ⟨y,eq⟩ := earlier x
+    let J := jointStepF (show ForwardWhole X from ⟨step⟩) sensor
+    have joint : J^[i.val+2] (y,seed) = J^[j.val+2] (x,seed) := by
+      unfold J
+      rw [jointStepF_iterate_eq, jointStepF_iterate_eq]
+      exact Prod.ext (same_phase step seed sensor decode n sep rev ok i j y x eq) eq
+    rw [show j.val+2 = i.val+2+(d+1) by omega, Function.iterate_add_apply J (i.val+2) (d+1)] at joint
+    have same := rev.iterate (i.val+2) joint
+    rw [jointStepF_iterate_eq] at same
+    exact (congrArg Prod.snd same).symm
+  have constant (x : X) : sensor.obs x = decode seed := by
+    obtain ⟨y,rfl⟩ := step.surjective.iterate d x
+    exact (ok d (by omega) y).symm.trans (congrArg decode (reset y))
+  obtain ⟨a,b,diff⟩ := varies
+  exact diff ((constant a).trans (constant b).symm)
+
+-- If the external time label is available, restoring the memory has
+-- the fixed-time price. Otherwise the extra price is exactly kT I(T;M).
+private theorem time_prices [Nonempty X] (φ : X ≃ Fin 4)
+    (turn : ∀ x, φ (step x) = Turn.whole.T (φ x))
+    (obs : sensor.obs = Turn.half.obs ∘ φ)
+    (rev : Function.Injective (jointStepF ⟨step⟩ sensor))
+    (ok : Tracks step seed sensor decode (n+2))
+    (i j : Fin (n+1)) (lt : i < j) (hi : 0 < times.prob i) (hj : 0 < times.prob j) :
+    let q := timed step seed sensor n times ProbDist.uniform
+    let extra := H.bath.kT * FeedbackBound.mutualInfo q
+    0 < extra ∧
+    (∀ Q, Restore H seed q Q ↔ 2 * price H ≤ Q) ∧
+    (∀ Q, (∃ r : ThermodynamicProcess (Ω := M) H.bath,
+      r.initial = sndMarginal q ∧ r.final = ProbDist.pointMass seed ∧ r.heat ≤ Q) ↔
+      2 * price H + extra ≤ Q) := by
+  intro q extra
+  have sep := (two_samples step φ turn sensor.obs (by rw [obs]; exact fun _ _ => Iff.rfl)).2
+  have full (x : X) : 0 < (ProbDist.uniform : ProbDist X).prob x := by
+    simp only [ProbDist.uniform]
+    positivity
+  have varies : ∃ a b, sensor.obs a ≠ sensor.obs b := by
+    refine ⟨φ.symm 0, φ.symm 2, ?_⟩
+    rw [obs]
+    simp only [Function.comp_apply, φ.apply_symm_apply]
+    decide
+  have mass : shannonEntropy (sndMarginal q) =
+      2 * Real.log 2 + FeedbackBound.mutualInfo q := by
+    have e := time_entropy step seed sensor decode n times ProbDist.uniform sep rev ok
+    dsimp only at e
+    rw [shannonEntropy_uniform, log_size (n := 2) (by rw [Fintype.card_congr φ]; decide)] at e
+    norm_num at e
+    exact e
+  refine ⟨mul_pos H.bath.kT_pos (time_positive step seed sensor decode n times _
+    sep rev ok full varies i j lt hi hj), ?_, ?_⟩
+  · intro Q
+    have diff : residual q = 2 * Real.log 2 := by
+      unfold FeedbackBound.mutualInfo at mass
+      unfold residual
+      linarith
+    rw [restore_endpoint, diff, price]
+    ring_nf
+  · intro Q
+    have cost : H.bath.kT * (shannonEntropy (sndMarginal q) -
+        shannonEntropy (ProbDist.pointMass seed)) = 2 * price H + extra := by
+      rw [shannonEntropy_pointMass, mass, price]
+      unfold extra
+      ring
+    rw [← cost]
+    constructor
+    · rintro ⟨r,initial,final,paid⟩
+      rw [← initial, ← final]
+      exact (heat_ge_of_second_law r).trans paid
+    · intro paid
+      exact ⟨⟨_, _, _, second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩, rfl, rfl, paid⟩
+
+end UnknownTime
 
 end Duration
 
@@ -4072,6 +4232,11 @@ end Reuse
 #print axioms half_prices
 #print axioms phase_clear
 #print axioms spine_snapshot
+#print axioms same_phase
+#print axioms time_marginal
+#print axioms time_entropy
+#print axioms time_positive
+#print axioms time_prices
 
 end
 end SpineCutBudget
