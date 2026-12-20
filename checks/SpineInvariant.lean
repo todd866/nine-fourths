@@ -5533,6 +5533,225 @@ theorem phase_anchor (z : ℂ) (lt : k < J) (hm : Measurable T) (input heat : �
 
 #print axioms phase_anchor
 
+section PhaseRecord
+
+/-- Four equally weighted phases. The real sign is the anchor's bit. -/
+abbrev Signs := Bool × Bool
+
+def signAmp (b : Bool) : ℝ := if b then 1 else -1
+
+def wavePoint (q : Signs) : ℂ := ⟨signAmp q.1,signAmp q.2⟩
+
+def spin : Equiv.Perm Signs where
+  toFun q := (!q.2,q.1)
+  invFun q := (q.2,!q.1)
+  left_inv q := by simp
+  right_inv q := by simp
+
+theorem spin_phase (q : Signs) :
+    wavePoint (spin q) = quarterTurn (wavePoint q) ∧
+    (0 < (wavePoint q).re ↔ q.1 = true) := by
+  rcases q with ⟨a,b⟩
+  cases a <;> cases b <;> constructor
+  all_goals try apply Complex.ext
+  all_goals norm_num [spin,wavePoint,signAmp,quarterTurn]
+
+def phaseBit (t : ℕ) (q : Signs) := ((spin ^ t) q).1
+def phaseLog (n : ℕ) (q : Signs) : Fin n → Bool := fun i => phaseBit i.val q
+
+theorem phase_read (t : ℕ) (q : Signs) :
+    (0 < (quarterTurn^[t] (wavePoint q)).re ↔ phaseBit t q = true) := by
+  have eq : wavePoint ((spin ^ t) q) = quarterTurn^[t] (wavePoint q) := by
+    induction t with
+    | zero => rfl
+    | succ t ih =>
+      rw [pow_succ',Equiv.Perm.mul_apply,(spin_phase _).1,ih,Function.iterate_succ_apply']
+  rw [← eq]
+  exact (spin_phase _).2
+
+theorem phase_bit_law (t : ℕ) :
+    pushDist (phaseBit t) ProbDist.uniform = ProbDist.uniformBit := by
+  ext b
+  rw [pushDist_prob,Finset.sum_filter]
+  let f := fun q : Signs => if q.1 = b then (ProbDist.uniform : ProbDist Signs).prob q else 0
+  change (∑ q : Signs, f ((spin ^ t) q)) = _
+  rw [Equiv.sum_comp (spin ^ t) f]
+  cases b <;> norm_num [f,Signs,Fintype.sum_prod_type,Fintype.sum_bool,ProbDist.uniformBit,
+    ProbDist.uniform]
+
+theorem phase_log_inj (n : ℕ) (hn : 2 ≤ n) : Function.Injective (phaseLog n) := by
+  intro x y e
+  have a := congrFun e ⟨0,by omega⟩
+  have b := congrFun e ⟨1,by omega⟩
+  change x.1 = y.1 at a
+  change (!x.2) = (!y.2) at b
+  exact Prod.ext a (by simpa using b)
+
+theorem phase_log_entropy (n : ℕ) (hn : 2 ≤ n) :
+    shannonEntropy (pushDist (phaseLog n) ProbDist.uniform) = 2 * Real.log 2 := by
+  rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr (phase_log_inj n hn).injOn,
+    shannonEntropy_uniform]
+  have size : (Fintype.card Signs : ℝ) = 2^2 := by norm_num [Signs]
+  rw [size,Real.log_pow]
+  norm_num
+
+def Clearable {X : Type} [Fintype X] [DecidableEq X] (bath : ThermalBath)
+    (p : ProbDist X) (blank : X) (Q : ℝ) :=
+  ∃ d : ThermodynamicProcess (Ω := X) bath, d.initial = p ∧
+    d.final = ProbDist.pointMass blank ∧ d.heat ≤ Q
+
+theorem clearable_iff {X : Type} [Fintype X] [DecidableEq X] (bath : ThermalBath)
+    (p : ProbDist X) (blank : X) (Q : ℝ) :
+    Clearable bath p blank Q ↔ bath.kT * shannonEntropy p ≤ Q := by
+  have z := shannonEntropy_pointMass blank
+  constructor
+  · rintro ⟨d,a,b,c⟩
+    have le := heat_ge_of_second_law d
+    rw [a,b,z,sub_zero] at le
+    exact le.trans c
+  · intro h
+    exact ⟨⟨p,ProbDist.pointMass blank,Q,
+      second_law_of_heat_ge_entropy_drop _ _ (by rw [z,sub_zero]; exact h)⟩,rfl,rfl,le_rfl⟩
+
+def SeparateClears (bath : ThermalBath) (n : ℕ) (Q : ℝ) :=
+  ∃ q : ℕ → ℝ, (∀ t < n, Clearable bath (pushDist (phaseBit t) ProbDist.uniform) false (q t)) ∧
+    (∑ t ∈ Finset.range n, q t) ≤ Q
+
+theorem separate_clears_iff (bath : ThermalBath) (n : ℕ) (Q : ℝ) :
+    SeparateClears bath n Q ↔ n * (bath.kT * Real.log 2) ≤ Q := by
+  unfold SeparateClears
+  simp_rw [clearable_iff,phase_bit_law,shannonEntropy_uniformBit]
+  constructor
+  · rintro ⟨q,le,h⟩
+    have low := Finset.sum_le_sum (s := Finset.range n) fun i hi => le i (Finset.mem_range.mp hi)
+    simpa using low.trans h
+  · intro h
+    exact ⟨fun _ => _,fun _ _ => le_rfl,by simpa using h⟩
+
+theorem joint_clear_iff (bath : ThermalBath) (n : ℕ) (hn : 2 ≤ n) (Q : ℝ) :
+    Clearable bath (pushDist (phaseLog n) ProbDist.uniform) (fun _ => false) Q ↔
+      2 * (bath.kT * Real.log 2) ≤ Q := by
+  rw [clearable_iff,phase_log_entropy n hn,mul_left_comm]
+
+/-- Retain a chosen reading of the final phase while clearing the log.
+The endpoint laws include correlations between that reading and the log. -/
+def Assisted {Y : Type} [Fintype Y] [DecidableEq Y] (bath : ThermalBath)
+    (n : ℕ) (read : Signs → Y) (Q : ℝ) :=
+  ∃ d : ThermodynamicProcess (Ω := Y × (Fin n → Bool)) bath,
+    d.initial = pushDist (fun q => (read ((spin ^ n) q),phaseLog n q)) ProbDist.uniform ∧
+    d.final = pushDist (fun q => (read ((spin ^ n) q),fun _ => false)) ProbDist.uniform ∧
+    d.heat ≤ Q
+
+theorem assisted_iff {Y : Type} [Fintype Y] [DecidableEq Y] (bath : ThermalBath)
+    (n : ℕ) (hn : 2 ≤ n) (read : Signs → Y) (Q : ℝ) :
+    Assisted bath n read Q ↔ bath.kT * (2 * Real.log 2 -
+      shannonEntropy (pushDist (fun q => read ((spin ^ n) q)) ProbDist.uniform)) ≤ Q := by
+  let f := fun q => (read ((spin ^ n) q),phaseLog n q)
+  let g := fun y : Y => (y,fun _ : Fin n => false)
+  let h := fun q => read ((spin ^ n) q)
+  have fi : Function.Injective f := fun _ _ e => phase_log_inj n hn (congrArg Prod.snd e)
+  have gi : Function.Injective g := fun _ _ e => congrArg Prod.fst e
+  have a : shannonEntropy (pushDist f ProbDist.uniform) = 2 * Real.log 2 := by
+    rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr fi.injOn,← phase_log_entropy n hn,
+      (shannonEntropy_push_eq_iff_injOn _ _).mpr (phase_log_inj n hn).injOn]
+  have b : shannonEntropy (pushDist (g ∘ h) ProbDist.uniform) =
+      shannonEntropy (pushDist h ProbDist.uniform) := by
+    rw [← pushDist_pushDist,(shannonEntropy_push_eq_iff_injOn _ _).mpr gi.injOn]
+  rw [← a,← b]
+  constructor
+  · rintro ⟨d,x,y,le⟩
+    have low := heat_ge_of_second_law d
+    rw [x,y] at low
+    exact low.trans le
+  · intro le
+    exact ⟨⟨_,_,Q,second_law_of_heat_ge_entropy_drop _ _ le⟩,rfl,rfl,le_rfl⟩
+
+theorem one_read_iff (bath : ThermalBath) (n : ℕ) (hn : 2 ≤ n) (Q : ℝ) :
+    Assisted bath n Prod.fst Q ↔ bath.kT * Real.log 2 ≤ Q := by
+  rw [assisted_iff bath n hn]
+  change bath.kT * (2 * Real.log 2 - shannonEntropy
+    (pushDist (phaseBit n) ProbDist.uniform)) ≤ Q ↔ _
+  rw [phase_bit_law,shannonEntropy_uniformBit]
+  ring_nf
+
+theorem full_phase_free (bath : ThermalBath) (n : ℕ) (hn : 2 ≤ n) :
+    Assisted bath n id 0 := by
+  rw [assisted_iff bath n hn]
+  change bath.kT * (2 * Real.log 2 - shannonEntropy (pushDist (spin ^ n) ProbDist.uniform)) ≤ 0
+  rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr
+    (spin ^ n).injective.injOn,← phase_log_entropy n hn,
+    (shannonEntropy_push_eq_iff_injOn _ _).mpr (phase_log_inj n hn).injOn]
+  simp
+
+/-- The anchor writes the sign and advances the phase. The new
+imaginary sign is the previous real sign, so it can clear the anchor
+without reversing the motion. -/
+def takeSign : Equiv.Perm (Signs × Bool) where
+  toFun x := (spin x.1,x.2 ^^ x.1.1)
+  invFun x := (spin.symm x.1,x.2 ^^ x.1.2)
+  left_inv := by rintro ⟨⟨a,b⟩,c⟩; cases a <;> cases b <;> cases c <;> rfl
+  right_inv := by rintro ⟨⟨a,b⟩,c⟩; cases a <;> cases b <;> cases c <;> rfl
+
+def clearSign : Equiv.Perm (Signs × Bool) where
+  toFun x := (x.1,x.2 ^^ x.1.2)
+  invFun x := (x.1,x.2 ^^ x.1.2)
+  left_inv := by rintro ⟨⟨a,b⟩,c⟩; cases b <;> cases c <;> rfl
+  right_inv := by rintro ⟨⟨a,b⟩,c⟩; cases b <;> cases c <;> rfl
+
+theorem phase_stream (n : ℕ) (q : Signs) :
+    let gate := takeSign.trans clearSign
+    let x := gate^[n] (q,false)
+    x = ((spin ^ n) q,false) ∧ (takeSign x).2 = phaseBit n q ∧
+      gate^[4] x = x := by
+  intro gate x
+  have step (s : Signs) : gate (s,false) = (spin s,false) := by
+    rcases s with ⟨a,b⟩
+    cases a <;> rfl
+  have loop (s : Signs) : gate^[4] (s,false) = (s,false) := by
+    rcases s with ⟨a,b⟩
+    cases a <;> cases b <;> rfl
+  have eq (j : ℕ) : gate^[j] (q,false) = ((spin ^ j) q,false) := by
+    induction j with
+    | zero => rfl
+    | succ j ih => rw [Function.iterate_succ_apply',ih,step,pow_succ',Equiv.Perm.mul_apply]
+  have e : x = ((spin ^ n) q,false) := eq n
+  rw [e]
+  exact ⟨rfl,by simp [takeSign,phaseBit],loop _⟩
+
+theorem streaming_zero_heat (bath : ThermalBath) (n : ℕ) :
+    let gate := takeSign.trans clearSign
+    let before := fun q : Signs => gate^[n] (q,false)
+    let written := takeSign ∘ before
+    let after := clearSign ∘ written
+    ∃ d : ThermodynamicProcess (Ω := Signs × Bool) bath,
+      d.initial = pushDist written ProbDist.uniform ∧
+      d.final = pushDist after ProbDist.uniform ∧ d.heat = 0 := by
+  intro gate before written after
+  have inj : Function.Injective before := by
+    intro x y eq
+    exact congrArg Prod.fst ((gate.injective.iterate n) eq)
+  have read := takeSign.injective.comp inj
+  have undo := clearSign.injective.comp read
+  refine ⟨⟨pushDist written ProbDist.uniform,pushDist after ProbDist.uniform,0,
+    second_law_of_heat_ge_entropy_drop _ _ ?_⟩,rfl,rfl,rfl⟩
+  have r : Function.Injective written := read
+  have u : Function.Injective after := undo
+  rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr r.injOn,
+    (shannonEntropy_push_eq_iff_injOn _ _).mpr u.injOn,sub_self,mul_zero]
+
+#print axioms phase_read
+#print axioms phase_bit_law
+#print axioms phase_log_entropy
+#print axioms separate_clears_iff
+#print axioms joint_clear_iff
+#print axioms assisted_iff
+#print axioms one_read_iff
+#print axioms full_phase_free
+#print axioms phase_stream
+#print axioms streaming_zero_heat
+
+end PhaseRecord
+
 end Anchor
 
 end Restoration
