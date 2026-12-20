@@ -16703,6 +16703,234 @@ theorem alphabet_growth (hn : 0 < n) (p : ProbDist Bool)
 #print axioms isometry
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History
+
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Durable
+
+open Filter Topology
+
+variable {k : ℕ}
+
+/-- The public answer after j trials, reconstructed from a terminal log. -/
+def view (j : ℕ) : Log k → Option Bool
+  | none => none
+  | some (r,b) => if r.val < j then some b else none
+
+def Stable (k : ℕ) (u : ℕ → Option Bool) :=
+  u 0 = none ∧ ∀ j < k, ∀ b, u j = some b → u (j+1) = some b
+
+theorem stable_view (z : Log k) : Stable k (fun j => view j z) := by
+  rcases z with _|⟨r,b⟩
+  · simp [Stable,view]
+  refine ⟨by simp [view],?_⟩
+  intro j _ c h
+  by_cases e : r.val < j
+  · simpa only [view,ite_eq_left (Nat.lt_succ_of_lt e)] using
+      (show some b = some c by simpa [view,e] using h)
+  simp [view,e] at h
+
+theorem represent (u : ℕ → Option Bool) (h : Stable k u) :
+    ∃ z : Log k, ∀ j ≤ k, view j z = u j := by
+  induction k with
+  | zero =>
+    exact ⟨none, fun j hj => by rw [Nat.eq_zero_of_le_zero hj]; exact h.1.symm⟩
+  | succ k ih =>
+    obtain ⟨z,hz⟩ := ih ⟨h.1,fun j hj => h.2 j (Nat.lt_succ_of_lt hj)⟩
+    rcases z with _|⟨r,b⟩
+    · refine ⟨(u (k+1)).map (fun c => (Fin.last k,c)),?_⟩
+      intro j hj
+      rcases Nat.eq_or_lt_of_le hj with e|lt
+      · subst j; cases u (k+1) <;> simp [view]
+      have le := Nat.le_of_lt_succ lt
+      rw [← hz j le]
+      cases u (k+1) <;> simp [view,Nat.not_lt.mpr le]
+    · refine ⟨some (r.castSucc,b),?_⟩
+      intro j hj
+      rcases Nat.eq_or_lt_of_le hj with e|lt
+      · subst j
+        have prev : u k = some b := by rw [← hz k le_rfl]; simp [view]
+        rw [h.2 k (Nat.lt_succ_self k) b prev]
+        simp [view,Nat.lt_succ_of_lt r.isLt]
+      rw [← hz j (Nat.le_of_lt_succ lt)]
+      rfl
+
+theorem jump (q : ProbDist (Log k)) (r : Fin k) (b : Bool) :
+    (pushDist (view (r.val+1)) q).prob (some b) - (pushDist (view r.val) q).prob (some b)
+      = q.prob (some (r,b)) := by
+  simp only [pushDist_prob,Finset.sum_filter,← Finset.sum_sub_distrib]
+  rw [Finset.sum_eq_single (some (r,b))]
+  · simp [view]
+  · rintro (_|⟨s,c⟩) _ ne
+    · simp [view]
+    by_cases e : s.val = r.val
+    · have eq : s = r := Fin.ext e
+      subst s
+      have cb : c ≠ b := by simpa using ne
+      simp [view,cb]
+    have same : s.val < r.val + 1 ↔ s.val < r.val := by omega
+    simp [view,same]
+  · simp
+
+theorem last_none (q : ProbDist (Log k)) :
+    (pushDist (view k) q).prob none = q.prob none := by
+  rw [pushDist_prob,Finset.sum_filter,Finset.sum_eq_single none]
+  · simp [view]
+  · rintro (_|⟨s,c⟩) _ ne
+    · contradiction
+    simp [view]
+  · simp
+
+variable (times : ℕ → ℝ) (n : ℕ) (p : ProbDist Bool)
+
+/-- No timing field is required. Only snapshots and persistence are specified. -/
+structure Record (k : ℕ) (X : Type*) [Fintype X] where
+  dist : ProbDist X
+  read : ℕ → X → Option Bool
+  stable : ∀ x, Stable k (fun j => read j x)
+  waiting : (pushDist (read k) dist).prob none = live times n k
+  reports : ∀ j ≤ k, ∀ b, (pushDist (read j) dist).prob (some b) =
+    (1-live times n j) * p.prob b
+
+variable {times n p} {X : Type*} [Fintype X] (R : Record times n p k X)
+
+def decode (x : X) := (represent _ (R.stable x)).choose
+
+theorem snapshot (j : ℕ) (le : j ≤ k) :
+    view j ∘ decode R = R.read j :=
+  funext fun x => (represent _ (R.stable x)).choose_spec j le
+
+theorem forced : pushDist (decode R) R.dist = logLaw times n p k := by
+  ext x
+  rcases x with _|⟨r,b⟩
+  · rw [← last_none,pushDist_pushDist,snapshot R k le_rfl,R.waiting]
+    rfl
+  · rw [← jump,pushDist_pushDist,pushDist_pushDist,snapshot R _ r.isLt,
+      snapshot R _ r.isLt.le,R.reports _ r.isLt,R.reports _ r.isLt.le]
+    change _ = mass times n r * p.prob b
+    rw [advance_live,mass]
+    ring
+
+theorem minimum : budget times n p k ≤ shannonEntropy R.dist := by
+  rw [budget,← forced R]
+  exact shannonEntropy_push_le _ _
+
+theorem equality :
+    budget times n p k = shannonEntropy R.dist ↔
+      Set.InjOn (decode R) {x | 0 < R.dist.prob x} := by
+  rw [budget,← forced R]
+  exact shannonEntropy_push_eq_iff_injOn _ _
+
+theorem reset_bound [DecidableEq X] (B : ThermalBath)
+    (proc : ThermodynamicProcess (Ω := X) B) (o : X)
+    (initial : proc.initial = R.dist) (final : proc.final = ProbDist.pointMass o) :
+    (resetLog times n B p k).heat ≤ proc.heat := by
+  have le := erasure_to_pointMass_heat_ge proc o final
+  rw [initial] at le
+  have eq := (div_eq_iff B.kT_pos.ne').mp (reset_price times n B p k)
+  rw [eq,mul_comm]
+  exact (mul_le_mul_of_nonneg_left (minimum R) B.kT_pos.le).trans le
+
+variable (times n p k)
+
+theorem snapshots (j : ℕ) (le : j ≤ k) (b : Bool) :
+    (pushDist (view j) (logLaw times n p k)).prob (some b) =
+      (1-live times n j) * p.prob b := by
+  induction j with
+  | zero =>
+    simp [pushDist_prob,Finset.sum_filter,live,remaining,view,Fintype.sum_option]
+  | succ j ih =>
+    have e := jump (logLaw times n p k) ⟨j,le⟩ b
+    change (pushDist (view (j+1)) (logLaw times n p k)).prob (some b) -
+      (pushDist (view j) (logLaw times n p k)).prob (some b) =
+      mass times n j * p.prob b at e
+    rw [ih (Nat.le_of_succ_le le),mass] at e
+    rw [advance_live]
+    linarith only [e]
+
+def canonical : Record times n p k (Log k) where
+  dist := logLaw times n p k
+  read := view
+  stable := stable_view
+  waiting := last_none _
+  reports := snapshots k times n p
+
+theorem attained :
+    shannonEntropy (canonical k times n p).dist = budget times n p k := rfl
+
+theorem realizable (ρ : DensityMatrix Pair) (x : Log k) :
+    (canonical k times n (blockDist Prod.fst ρ)).dist.prob x =
+      (readBlock times n k ρ.mat x).trace.re := (law times n k ρ x).symm
+
+variable {times n p k}
+
+theorem onto (full : ∀ z, (logLaw times n p k).prob z ≠ 0)
+    (R : Record times n p k X) : Function.Surjective (decode R) := by
+  intro z
+  by_contra absent
+  have h := full z
+  rw [← forced R,pushDist_prob,Finset.sum_filter] at h
+  have e : ∀ x, decode R x ≠ z := fun x hx => absent ⟨x,hx⟩
+  simp [e] at h
+
+theorem support_ne {a b : ℝ} (h : 0 < a ∧ 0 < b) : a ≠ 0 := h.1.ne'
+
+#print axioms support_ne
+
+theorem slots_aux (hp : ∀ b, 0 < p.prob b)
+    (support : ∀ j, 0 < mass times n j ∧ 0 < Slow.forecast n j)
+    (R : Record times n p k X) : k * 2 + 1 ≤ Fintype.card X := by
+  have full : ∀ z, (logLaw times n p k).prob z ≠ 0 := by
+    intro z
+    cases z with
+    | none => exact (Feedback.positive n times k).ne'
+    | some rb =>
+      change mass times n rb.1 * p.prob rb.2 ≠ 0
+      exact mul_ne_zero (support_ne (support rb.1)) (hp rb.2).ne'
+  simpa [Log] using Fintype.card_le_of_surjective _ (onto full R)
+
+theorem slots (hn : 0 < n) (hp : ∀ b, 0 < p.prob b)
+    (R : Record (Slow.times n) n p k X) : k * 2 + 1 ≤ Fintype.card X :=
+  slots_aux hp (Parity.Price.positive_mass n hn) R
+
+#print axioms slots_aux
+
+variable {Y : ℕ → Type*} [∀ j, Fintype (Y j)]
+
+theorem unbounded (hn : 0 < n) (A : ∀ j, Record (Slow.times n) n p j (Y j)) :
+    Tendsto (fun j => shannonEntropy (A j).dist) atTop atTop := by
+  have big := (not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (timing_nonneg (Slow.times n) n)).mp (Slow.infinite_timing n hn)
+  apply tendsto_atTop_mono _ big
+  intro j
+  apply le_trans _ (minimum (A j))
+  rw [split_budget]
+  exact le_add_of_nonneg_right (mul_nonneg (sub_nonneg.mpr (alive _ _ _).2)
+    (shannonEntropy_nonneg _))
+
+theorem endpoint (hn : 0 < n) (A : ∀ j, Record (Slow.times n) n p j (Y j))
+    (f : Profile) {v : Vec 4} (hv : IsNull v) (unit : v 0 = 1)
+    (fit : FitsPrice f v (fun j => shannonEntropy (A j).dist)) :
+    (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare f (ray v t)) atTop atTop :=
+  forced_endpoint f hv unit _ fit.1 (unbounded hn A) fit.2
+
+#print axioms reset_bound
+#print axioms snapshots
+#print axioms attained
+#print axioms realizable
+#print axioms onto
+#print axioms slots
+#print axioms unbounded
+#print axioms endpoint
+#print axioms stable_view
+#print axioms represent
+#print axioms jump
+#print axioms last_none
+#print axioms snapshot
+#print axioms forced
+#print axioms minimum
+#print axioms equality
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Durable
 end PhaseFlow
 
 end Exchange
