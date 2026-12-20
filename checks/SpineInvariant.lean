@@ -2295,6 +2295,150 @@ theorem exterior_selects {a : ℝ} (ha : 1 ≤ a) (Λ : ℝ) :
 #print axioms hidden_constant
 #print axioms exterior_selects
 
+section FixedGeometry
+open Matrix MeasureTheory
+
+/-- At fixed Ricci tensor and coupling the equation determines every
+stress component up to a single metric term, even without probe data. -/
+theorem stress_at_fixed_geometry {r : Geometry.Region X d}
+    (F : MeasurerField region) (G : MeasurerField r)
+    (same : ∀ x, r.R x = region.R x)
+    (coupling : newtonG G.ħ G.η = newtonG F.ħ F.η)
+    {α β : ℝ} (f : fieldAt F α) (g : fieldAt G β) (x : X) :
+    r.T x = region.T x + ((β - α) / (8 * Real.pi * newtonG F.ħ F.η)) • minkowskiMatrix d := by
+  let K := 8 * Real.pi * newtonG F.ħ F.η
+  have pos : 0 < K := by
+    have := F.ħ_pos
+    have := F.η_pos
+    unfold K newtonG
+    positivity
+  have h := g x
+  rw [same,coupling] at h
+  apply smul_right_injective _ pos.ne'
+  dsimp only
+  rw [smul_add,smul_smul,mul_div_cancel₀ _ pos.ne']
+  unfold K
+  rw [← h,← f x,sub_smul]
+  abel
+
+private theorem density_integrable {a : ℝ} (ha : 1 ≤ a) :
+    Integrable (fun x => (chart a).T x 0 0) := by
+  by_contra hn
+  exact (exterior ha).sourceMass_pos.ne ((integral_undef hn).symm.trans (integrated ha))
+
+private theorem infinite_plane : ¬ IsFiniteMeasure (volume : Measure Plane) := by
+  rw [not_isFiniteMeasure_iff]
+  change volume (Set.univ : Set (Fin 2 → ℝ)) = ⊤
+  change Measure.pi (fun _ : Fin 2 => (volume : Measure ℝ)) Set.univ = ⊤
+  rw [Measure.pi_univ]
+  simp
+
+private theorem chart_baseline {a : ℝ} (ha : 1 ≤ a) : fieldAt (measurements a) 0 := by
+  obtain ⟨Λ,h⟩ := equation a
+  rw [← (exterior ha).lambda_zero Λ h]
+  exact h
+
+private theorem chart_positive (a : ℝ) (x : Plane) (v : Fin 4 → ℝ) :
+    0 ≤ v ⬝ᵥ ((chart a).T x *ᵥ v) := by
+  rw [same_T]
+  change 0 ≤ v ⬝ᵥ ((stressScale wEta • (mixedFrames (amplitude a x)).R true) *ᵥ v)
+  rw [mixedFrames_R_true,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul]
+  have hp : 0 < stressScale wEta := by unfold stressScale; have := wEta_pos; positivity
+  have ha : 0 ≤ amplitude a x :=
+    div_nonneg (nonnegative a x) (by positivity)
+  apply mul_nonneg hp.le
+  simp [Matrix.mulVec_diagonal,dotProduct,Fin.sum_univ_succ]
+  nlinarith [mul_nonneg ha (sq_nonneg (v 0)),mul_nonneg ha (sq_nonneg (v 1))]
+
+
+/-- The weak energy condition tests the stress tensor on all timelike
+vectors. Here the cosmological term stays on the geometric side. -/
+def observerPositive (r : Geometry.Region Plane 4) : Prop :=
+  ∀ x v, minkowskiForm v v < 0 → 0 ≤ v ⬝ᵥ (r.T x *ᵥ v)
+
+/-- At fixed chart curvature and coupling the weak energy condition
+restricts the sign of the constant. Absolute integrability of the plane
+density selects the original stress, without requiring exterior vacuum
+of the comparison field. -/
+theorem chart_selection {a : ℝ} (ha : 1 ≤ a)
+    {r : Geometry.Region Plane 4} (G : MeasurerField r)
+    (same : ∀ x, r.R x = (chart a).R x)
+    (coupling : newtonG G.ħ G.η = newtonG (measurements a).ħ (measurements a).η)
+    {Λ : ℝ} (eq : fieldAt G Λ) :
+    (observerPositive r ↔ Λ ≤ 0) ∧
+    (Integrable (fun x => r.T x 0 0) ↔ Λ = 0) ∧ (r.T = (chart a).T ↔ Λ = 0) := by
+  let F := measurements a
+  let K := 8 * Real.pi * newtonG F.ħ F.η
+  have pos : 0 < K := by
+    have := F.ħ_pos
+    have := F.η_pos
+    unfold K newtonG
+    positivity
+  have shift (x) : r.T x = (chart a).T x + (Λ / K) • minkowskiMatrix 4 := by
+    simpa only [sub_zero] using stress_at_fixed_geometry F G same coupling (chart_baseline ha) eq x
+  have density (x) : r.T x 0 0 = (chart a).T x 0 0 - Λ / K := by
+    rw [shift]
+    simp [minkowskiMatrix,sub_eq_add_neg]
+  have finite : Integrable (fun x => r.T x 0 0) → Λ = 0 := by
+    intro h
+    have diff := (density_integrable ha).sub h
+    have const : Integrable (fun _ : Plane => Λ / K) := by
+      convert diff using 1
+      ext x
+      rw [Pi.sub_apply,density,sub_sub_cancel]
+    exact (div_eq_zero_iff.mp ((integrable_const_iff.mp const).resolve_right infinite_plane)).resolve_right pos.ne'
+  have unique (h : Λ = 0) : r.T = (chart a).T := by
+    funext x
+    rw [shift,h,zero_div,zero_smul,add_zero]
+  have enough (h : r.T = (chart a).T) : Integrable (fun x => r.T x 0 0) := by
+    rw [h]
+    exact density_integrable ha
+  refine ⟨?_,⟨finite,fun h => enough (unique h)⟩,⟨fun h => finite (enough h),unique⟩⟩
+  constructor
+  · intro obs
+    have t := obs (ray 1) (basisVec 0) (by simp [minkowskiForm,minkowskiMatrix,basisVec,
+      dotProduct,Matrix.mulVec_diagonal,Fin.sum_univ_succ])
+    rw [basisVec_dotProduct_mulVec,density,same_T,(vacuum ha 1 one_pos).2,
+      Matrix.zero_apply,zero_sub,neg_nonneg] at t
+    simpa using (div_le_iff₀ pos).mp t
+  · intro nonpos x v hv
+    rw [shift,Matrix.add_mulVec,Matrix.smul_mulVec,dotProduct_add,dotProduct_smul,smul_eq_mul]
+    exact add_nonneg (chart_positive a x v)
+      (mul_nonneg_of_nonpos_of_nonpos (div_nonpos_of_nonpos_of_nonneg nonpos pos.le) hv.le)
+
+#print axioms stress_at_fixed_geometry
+#print axioms chart_selection
+/-- The sign restriction is sharp. All nonpositive constants occur with
+the same null readings and nonnegative timelike energy on this chart. -/
+theorem admissible_constants {a : ℝ} (ha : 1 ≤ a) (Λ : ℝ) :
+    (∃ c : ℝ, let G := shiftField (measurements a) c (chart_constant a c)
+      fieldAt G Λ ∧ observerPositive (shiftRegion (chart a) c (chart_constant a c)) ∧
+      ∀ x, (G.measurer x).deltaQ = ((measurements a).measurer x).deltaQ ∧
+        (G.measurer x).deltaA = ((measurements a).measurer x).deltaA) ↔ Λ ≤ 0 := by
+  constructor
+  · rintro ⟨c,eq,obs,_⟩
+    exact (chart_selection ha (shiftField (measurements a) c (chart_constant a c))
+      (fun _ => rfl) rfl eq).1.mp obs
+  intro h
+  let F := measurements a
+  let K := 8 * Real.pi * newtonG F.ħ F.η
+  have pos : 0 < K := by
+    have := F.ħ_pos
+    have := F.η_pos
+    unfold K newtonG
+    positivity
+  let c := Λ / K
+  let G := shiftField F c (chart_constant a c)
+  have eq : fieldAt G Λ := by
+    have law := shifted_equation F c (chart_constant a c) (chart_baseline ha)
+    rw [zero_add,show 8 * Real.pi * newtonG F.ħ F.η * c = Λ from mul_div_cancel₀ _ pos.ne'] at law
+    exact law
+  exact ⟨c,eq,(chart_selection ha G (fun _ => rfl) rfl eq).1.mpr h,fun _ => ⟨rfl,rfl⟩⟩
+
+#print axioms admissible_constants
+
+end FixedGeometry
+
 end CountProbes
 
 end Spectrum
