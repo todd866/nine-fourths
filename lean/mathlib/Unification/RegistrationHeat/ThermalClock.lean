@@ -3568,5 +3568,247 @@ theorem excludes_response_mean (h : Temporal D) (he : 0 < η) (hc : 0 < c)
 
 end TwoBranches
 
+namespace PulsePair
+
+open Landauer MeasurementAsErasure Matrix Filter Topology Inference
+open PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare
+  (classicalState classical_entropy)
+
+variable {q : ℝ} (hq : 0 < q)
+
+def turn (x : ℝ) (ρ : DensityMatrix (Fin 2)) :=
+  unitaryConjDensity (Response.unitary x) ρ
+
+theorem addition (y x : ℝ) : rotate y * rotate x = rotate (x+y) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [rotate,Matrix.mul_apply,Fin.sum_univ_two,Real.cos_add,Real.sin_add,
+      -Complex.ofReal_cos,-Complex.ofReal_sin] <;> ring
+
+theorem compose (x y : ℝ) (ρ : DensityMatrix (Fin 2)) :
+    turn y (turn x ρ) = turn (x+y) ρ := by
+  apply DensityMatrix.ext
+  simp only [turn,unitaryConjDensity,unitaryConj,← addition y x,
+    Matrix.conjTranspose_mul,Matrix.mul_assoc]
+
+/-- Same two rotations, with optional energy dephasing at the midpoint. -/
+def finalState (cut : Bool) (x y : ℝ) :=
+  let ρ := turn x (classicalState (Bank.bit hq))
+  pinchDensity id (turn y (if cut then pinchDensity id ρ else ρ))
+
+def increase (cut : Bool) (x y : ℝ) :=
+  vonNeumannEntropy (finalState hq cut x y) - vonNeumannEntropy (classicalState (Bank.bit hq))
+
+theorem uncut (x y : ℝ) : finalState hq false x y = (trial hq (x+y)).state 1 := by
+  simp only [finalState,Bool.false_eq_true,ite_false,compose]
+  rfl
+
+theorem uncut_gain (x y : ℝ) : increase hq false x y = gain hq (x+y) := by
+  rw [increase,uncut]
+  rfl
+
+theorem measured (ρ : DensityMatrix (Fin 2)) (y : ℝ) :
+    (diagDist (pinchDensity id (turn y (pinchDensity id ρ)))).prob 1 =
+      (diagDist ρ).prob 1 + (1 - 2 * (diagDist ρ).prob 1) * Real.sin y ^ 2 := by
+  have e := (diagDist ρ).sum_eq_one
+  rw [Fin.sum_univ_two] at e
+  have b : (ρ.mat 0 0).re = 1 - (ρ.mat 1 1).re := eq_sub_of_add_eq e
+  simp [turn,diagDist,pinchDensity_mat,pinch_apply,unitaryConjDensity,unitaryConj,rotate,
+    Matrix.mul_apply,Fin.sum_univ_two,Matrix.conjTranspose_apply,vecMul,dotProduct,b,
+    -Complex.ofReal_cos,-Complex.ofReal_sin]
+  linear_combination (ρ.mat 1 1).re * (Real.sin_sq_add_cos_sq y)
+
+def disturbed (q x y : ℝ) := after q x + (1 - 2 * after q x) * Real.sin y ^ 2
+
+theorem cut_born (x y : ℝ) :
+    (diagDist (finalState hq true x y)).prob 1 = disturbed q x y := by
+  have b : (diagDist (turn x (classicalState (Bank.bit hq)))).prob 1 = after q x := by
+    rw [← born hq x,outcome,QuantumHistory.state_succ]
+    simp only [diagDist,pinchDensity_mat,pinch_apply,ite_true]
+    rfl
+  simp only [finalState,ite_true,measured,b,disturbed]
+
+theorem cut_gain (x y : ℝ) :
+    increase hq true x y = Real.binEntropy (disturbed q x y) - Real.binEntropy (excited q) := by
+  have e : pinchDensity id (finalState hq true x y) = finalState hq true x y := by
+    apply DensityMatrix.ext
+    ext i j
+    by_cases h : i = j <;> simp [finalState,pinchDensity_mat,pinch_apply,h]
+  have b := vonNeumann_pinch_id (finalState hq true x y)
+  rw [show (fun i : Fin 2 => i) = id from rfl,e] at b
+  rw [increase,b,binary,cut_born,classical_entropy,Bank.bit_entropy]
+  rfl
+
+theorem sign_average (q x y : ℝ) :
+    disturbed q x y = (after q (x+y) + after q (x-y)) / 2 := by
+  simp only [disturbed,after,Real.sin_add,Real.sin_sub]
+  linear_combination -(1-2*excited q)*Real.sin y^2 * (Real.sin_sq_add_cos_sq x)
+    - (1-2*excited q)*Real.sin x^2 * (Real.sin_sq_add_cos_sq y)
+
+theorem cut_response (q a b : ℝ) :
+    Tendsto (fun t : ℝ => (disturbed q (t*a) (t*b) - excited q) / t^2) (𝓝[≠] 0)
+      (𝓝 (contrast q * (a^2+b^2))) := by
+  have e := ((Response.response q (a+b)).add (Response.response q (a-b))).div_const 2
+  rw [show (contrast q * (a+b)^2 + contrast q * (a-b)^2)/2 =
+    contrast q * (a^2+b^2) by ring] at e
+  apply e.congr'
+  filter_upwards with t
+  rw [sign_average,mul_add,mul_sub]
+  ring
+
+theorem weak_cut (a b : ℝ) :
+    Tendsto (fun t : ℝ => increase hq true (t*a) (t*b) / t^2) (𝓝[≠] 0)
+      (𝓝 (contrast q * (a^2+b^2) * (-Real.log q))) := by
+  have pos : 0 < excited q := by unfold excited; positivity
+  have low : excited q < 1 := (div_lt_one (by positivity : 0 < 1+q)).mpr (by linarith)
+  have f : ContinuousAt (dslope Real.binEntropy (excited q)) (excited q) :=
+    continuousAt_dslope_same.mpr (Real.differentiableAt_binEntropy pos.ne' low.ne)
+  have g : Tendsto (fun t : ℝ => disturbed q (t*a) (t*b)) (𝓝[≠] 0) (𝓝 (excited q)) := by
+    have hc : Continuous (fun t : ℝ => disturbed q (t*a) (t*b)) := by
+      unfold disturbed after
+      fun_prop
+    simpa [disturbed,after] using (hc.continuousWithinAt (x := 0) (s := ({0} : Set ℝ)ᶜ)).tendsto
+  have u := (cut_response q a b).mul (f.tendsto.comp g)
+  have log : dslope Real.binEntropy (excited q) (excited q) = -Real.log q := by
+    rw [dslope_same,Real.deriv_binEntropy,← Real.log_div (sub_ne_zero.mpr low.ne') pos.ne',
+      show (1 - excited q) / excited q = q⁻¹ by unfold excited; field_simp; ring,Real.log_inv]
+  rw [log] at u
+  apply u.congr'
+  filter_upwards with t
+  have e := sub_smul_dslope Real.binEntropy (excited q) (disturbed q (t*a) (t*b))
+  rw [smul_eq_mul] at e
+  simp only [Function.comp_apply,cut_gain]
+  rw [div_mul_eq_mul_div,e]
+
+variable {n : ℕ} (D : ArrayData 4 n) (k : Vec 4)
+
+def signalPair (cut : Bool) (u v t : ℝ) :=
+  ∑ i, increase (D.valid i).1 cut (t * (u * (D.row i ⬝ᵥ k)))
+    (t * (v * (D.row i ⬝ᵥ k))) / t^2
+
+theorem uncut_signal (u v t : ℝ) :
+    signalPair D k false u v t = D.entropySignal ((u+v) • k) t := by
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [uncut_gain,dotProduct_smul,smul_eq_mul,add_mul,mul_add]
+
+theorem cut_limit (u v : ℝ) :
+    Tendsto (signalPair D k true u v) (𝓝[≠] 0)
+      (𝓝 ((u^2+v^2) * Sampling.coefficient D k)) := by
+  rw [Sampling.coefficient,D.quadratic,Finset.mul_sum]
+  unfold signalPair
+  apply tendsto_finsetSum
+  intro i _
+  convert weak_cut (D.valid i).1 (u * (D.row i ⬝ᵥ k)) (v * (D.row i ⬝ᵥ k)) using 2
+  rw [ArrayData.entropyWeight]
+  ring
+
+open Conformal.Affine
+
+def protocol (cut : Bool) (a : ℝ) (x : Vec 4) :=
+  signalPair D k cut (wave (linear a) (x 0) / 2) (wave (linear (-a)) (x 0) / 2)
+
+theorem coherent (a : ℝ) (x : Vec 4) :
+    protocol D k false a x = D.entropySignal (probe (symmetric a) x k) := by
+  funext t
+  rw [protocol,uncut_signal,← add_div,← TwoBranches.mean_drive]
+  rfl
+
+theorem difference (a : ℝ) (x : Vec 4) :
+    Tendsto (fun t => protocol D k false a x t - protocol D k true a x t)
+      (𝓝[≠] 0) (𝓝 (Sampling.coefficient D k / 2)) := by
+  rw [coherent]
+  have e := D.entropy_limit (probe (symmetric a) x k)
+  have f : probe (symmetric a) x k = wave (symmetric a) (x 0) • k := rfl
+  rw [f,Matrix.mulVec_smul,dotProduct_smul,smul_eq_mul,smul_dotProduct,smul_eq_mul,
+    TwoBranches.mean_drive] at e
+  have p : wave (linear a) (x 0) * wave (linear (-a)) (x 0) = 1 := by
+    simp [wave,linear,← Real.exp_add]
+  unfold protocol
+  convert e.sub (cut_limit D k (wave (linear a) (x 0) / 2)
+    (wave (linear (-a)) (x 0) / 2)) using 2
+  · rw [f,TwoBranches.mean_drive]
+  unfold Sampling.coefficient
+  linear_combination -(k ⬝ᵥ (D.form D.entropyWeight *ᵥ k)) * p / 2
+
+variable {η c : ℝ}
+
+theorem area_test (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) (hk : IsNull k) (x : Vec 4) (cut : Bool) :
+    let a := rate D η c
+    Tendsto (protocol D k cut a x) (𝓝[≠] 0)
+      (𝓝 (η * area c (symmetric a) x k)) ↔ cut = false := by
+  intro a
+  have good : Tendsto (protocol D k false a x) (𝓝[≠] 0)
+      (𝓝 (η * area c (symmetric a) x k)) := by
+    rw [coherent]
+    exact sufficient D h he hc _ (symmetric_solves a) x k hk
+  constructor
+  · intro test
+    cases cut
+    · rfl
+    have e := tendsto_nhds_unique (difference D k a x) (good.sub test)
+    rw [sub_self] at e
+    exact ((half_pos (Sampling.bright D k h active hk)).ne' e).elim
+  · rintro rfl
+    exact good
+
+theorem intact_limit (a : ℝ) (x : Vec 4) :
+    Tendsto (protocol D k false a x) (𝓝[≠] 0)
+      (𝓝 (Real.cosh (a*x 0)^2 * Sampling.coefficient D k)) := by
+  rw [coherent]
+  have e := D.entropy_limit (probe (symmetric a) x k)
+  have f : probe (symmetric a) x k = Real.cosh (a*x 0) • k := by
+    simp [probe,symmetric,Real.exp_log (Real.cosh_pos _)]
+  rw [f,Matrix.mulVec_smul,dotProduct_smul,smul_eq_mul,smul_dotProduct,smul_eq_mul,
+    ← mul_assoc,← sq] at e
+  rw [f]
+  exact e
+
+/-- No single rescaling of the original area coefficient compensates
+for intermediate dephasing at both the origin and a nonzero offset. -/
+theorem no_rescaling (h : Temporal D) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < strength D) (hk : IsNull k) (factor : ℝ) :
+    let a := rate D η c
+    ¬ ∀ x : Vec 4, Tendsto (protocol D k true a x) (𝓝[≠] 0)
+      (𝓝 (factor * (η * area c (symmetric a) x k))) := by
+  intro a test
+  have pos := Sampling.bright D k h active hk
+  have ha : 0 < a := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have eq (x : Vec 4) : (1-factor) * Real.cosh (a*x 0)^2 = 1/2 := by
+    have e := intact_limit D k a x
+    have good := (area_test D k h he hc active hk x false).mpr rfl
+    have u := tendsto_nhds_unique e good
+    have v := tendsto_nhds_unique (good.sub (test x)) (difference D k a x)
+    change η * area c (symmetric a) x k - factor * (η * area c (symmetric a) x k) = _ at v
+    rw [← u] at v
+    apply mul_right_cancel₀ pos.ne'
+    linear_combination v
+  have zero := eq 0
+  have one := eq (fun _ => 1)
+  simp only [Pi.zero_apply,mul_zero,Real.cosh_zero,one_pow,mul_one] at zero
+  rw [zero,mul_one] at one
+  nlinarith [Real.one_lt_cosh.mpr ha.ne']
+
+#print axioms addition
+#print axioms compose
+#print axioms uncut
+#print axioms uncut_gain
+#print axioms measured
+#print axioms cut_born
+#print axioms cut_gain
+#print axioms sign_average
+#print axioms cut_response
+#print axioms weak_cut
+#print axioms uncut_signal
+#print axioms cut_limit
+#print axioms coherent
+#print axioms difference
+#print axioms area_test
+#print axioms intact_limit
+#print axioms no_rescaling
+
+end PulsePair
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
