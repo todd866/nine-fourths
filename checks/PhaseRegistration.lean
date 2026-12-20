@@ -72,6 +72,13 @@ per unit charge, reaching the mirror state requires an odd number
 of half turns. Leaving the direction fixed gives the same charge
 history and a different squared speed at the next rotor contact.
 
+The constant angle per unit charge follows if each increment
+rotates the direction independently of the starting charge,
+successive transfers compose, and the response is differentiable
+at zero. For a reversal, halfway through the charge transfer the
+store points perpendicular to its start. Allow the rotation to
+depend on the starting charge and that prediction can fail.
+
 Run from lean/mathlib after building the library imports.
 
 ```sh
@@ -3113,6 +3120,193 @@ variable (N : ℕ) (d h a b : ℝ) (hd : 0 < d) (ha : 0 < a) (hb : 0 < b)
   have diff : 0 < 4*Real.pi^2*a*b*d*h := by positivity
   linarith only [diff])
 end
+
+/-! ### When is the turn proportional to the charge transferred?
+
+The store has positive charge below two. Compare directions after
+removing the radius. Suppose a signed charge increment acts by the
+same rotation at every starting charge. Splitting the transfer must
+compose those rotations. Require differentiability only at zero
+transfer. Neither a clock nor an unwrapped angle enters this rule.
+-/
+
+private def increments := Set.Ioo (-2:ℝ) 2
+
+private def uniformTurns (C S : ℝ → ℝ) : Prop :=
+  C 0 = 1 ∧ S 0 = 0 ∧ DifferentiableAt ℝ C 0 ∧ DifferentiableAt ℝ S 0 ∧
+  (∀ q ∈ increments, C q ^ 2 + S q ^ 2 = 1) ∧
+  ∀ q ∈ increments, ∀ u ∈ increments, q+u ∈ increments →
+    C (q+u) = C q * C u - S q * S u ∧ S (q+u) = S q * C u + C q * S u
+
+private def turnLaw : Prop :=
+  ∀ C S, uniformTurns C S → ∀ q ∈ increments,
+    C q = Real.cos (deriv S 0 * q) ∧ S q = Real.sin (deriv S 0 * q)
+
+#guard_msgs (drop info) in
+#check (show turnLaw from by
+  intro C S H q hq
+  obtain ⟨c,s,dc,ds,unit,add⟩ := H
+  have op : IsOpen increments := isOpen_Ioo
+  have zero : (0:ℝ) ∈ increments := by unfold increments; constructor <;> norm_num
+  have radial : HasDerivAt C 0 0 := by
+    have h := (dc.hasDerivAt.pow 2).add (ds.hasDerivAt.pow 2)
+    have one : HasDerivAt (fun _ : ℝ => (1:ℝ))
+        (↑(2:ℕ) * C 0 ^ (2-1) * deriv C 0 + ↑(2:ℕ) * S 0 ^ (2-1) * deriv S 0) 0 :=
+      h.congr_of_eventuallyEq (by
+        filter_upwards [op.mem_nhds zero] with w hw using (unit w hw).symm)
+    have he := one.unique (hasDerivAt_const (0:ℝ) (1:ℝ))
+    norm_num [c,s] at he
+    simpa [he] using dc.hasDerivAt
+  let g := deriv S 0
+  have rates (x : ℝ) (hx : x ∈ increments) :
+      HasDerivAt C (-g * S x) x ∧ HasDerivAt S (g * C x) x := by
+    have sub := (hasDerivAt_id' x).sub_const x
+    have hc := radial.comp_of_eq x sub (by simp)
+    have hs := ds.hasDerivAt.comp_of_eq x sub (by simp)
+    have near := sub.continuousAt.eventually_mem (op.mem_nhds (by simpa using zero))
+    constructor
+    · convert ((hc.const_mul (C x)).sub (hs.const_mul (S x))).congr_of_eventuallyEq ?_ using 1
+      · unfold g; ring
+      filter_upwards [op.mem_nhds hx, near] with w hw hu
+      simpa [Function.comp] using (add x hx (w-x) hu (by simpa using hw)).1
+    · convert ((hc.const_mul (S x)).add (hs.const_mul (C x))).congr_of_eventuallyEq ?_ using 1
+      · unfold g; ring
+      filter_upwards [op.mem_nhds hx, near] with w hw hu
+      simpa [Function.comp] using (add x hx (w-x) hu (by simpa using hw)).2
+  let F := fun w => (C w - Real.cos (g*w))^2 + (S w - Real.sin (g*w))^2
+  have hd (w : ℝ) (hw : w ∈ increments) : HasDerivAt F 0 w := by
+    obtain ⟨hc,hs⟩ := rates w hw
+    have du := (hasDerivAt_id' w).const_mul g
+    convert ((hc.sub du.cos).pow 2).add ((hs.sub du.sin).pow 2) using 1
+    norm_num
+    ring
+  have eq := op.is_const_of_deriv_eq_zero isPreconnected_Ioo
+    (fun w hw => (hd w hw).differentiableAt.differentiableWithinAt)
+    (fun w hw => (hd w hw).deriv) hq zero
+  have he : F q = 0 := by simpa [show F 0 = 0 by simp [F,c,s]] using eq
+  unfold F g at he
+  exact ⟨by nlinarith [sq_nonneg (S q - Real.sin (deriv S 0*q))],
+    by nlinarith [sq_nonneg (C q - Real.cos (deriv S 0*q))]⟩)
+
+-- Conversely every real gain defines such a rule, including zero.
+#guard_msgs (drop info) in
+#check (show ∀ g : ℝ, uniformTurns (fun q => Real.cos (g*q)) (fun q => Real.sin (g*q)) ∧
+    deriv (fun q => Real.sin (g*q)) 0 = g from by
+  intro g
+  have hd := (hasDerivAt_id' (0:ℝ)).const_mul g
+  refine ⟨⟨by simp,by simp,hd.cos.differentiableAt,hd.sin.differentiableAt,
+    fun q _ => Real.cos_sq_add_sin_sq _,?_⟩,by simpa using hd.sin.deriv⟩
+  intro q _ u _ _
+  dsimp
+  rw [mul_add,Real.cos_add,Real.sin_add]
+  exact ⟨rfl,rfl⟩)
+
+-- The midpoint prediction uses only splitting and unit length.
+-- If reflection in the input axis must also preserve the rule,
+-- a step starting on that axis cannot reach either midpoint.
+private def midpointRule : Prop :=
+  ∀ C S, uniformTurns C S → ∀ D ∈ increments, C D = -1 →
+    C (D/2) = 0 ∧ (S (D/2) = 1 ∨ S (D/2) = -1) ∧
+    ¬ (∀ q ∈ increments, S q = -S q)
+
+#guard_msgs (drop info) in
+#check (show midpointRule from by
+  rintro C S ⟨_,_,_,_,unit,add⟩ D hD flip
+  have half : D/2 ∈ increments := ⟨by linarith [hD.1],by linarith [hD.2]⟩
+  have twice : D/2 + D/2 = D := by ring
+  have eq := (add _ half _ half (by rwa [twice])).1
+  rw [twice,flip] at eq
+  have norm := unit _ half
+  have c : C (D/2) = 0 := by nlinarith
+  have s : S (D/2) = 1 ∨ S (D/2) = -1 := by
+    rw [c] at norm
+    have fact : (S (D/2)-1)*(S (D/2)+1) = 0 := by nlinarith
+    rcases mul_eq_zero.mp fact with h|h
+    · left; linarith
+    · right; linarith
+  refine ⟨c,s,?_⟩
+  intro refl
+  rcases s with h|h <;> linarith [refl _ half])
+
+-- On the quiet leg, halfway means half the charge transferred.
+-- The two signs are internal directions. The scalar energy record
+-- at this point is identical, and no irreversible update is needed.
+private def midCharge (r t k h : ℝ) (E : ℝ → ℝ) : Prop :=
+  ∃ m ∈ Set.Ioo r t, E m = k^2 + h^2 ∧
+    ∀ C S, uniformTurns C S → C (E t-E r) = -1 →
+    ∃ X Y, storeMotion r t k (deriv S 0) E X Y ∧
+      (X t,Y t) = (-h,0) ∧ X m = 0 ∧
+      (Y m = Real.sqrt (E m/2) ∨ Y m = -Real.sqrt (E m/2))
+
+section
+variable (classify : turnLaw) (half : midpointRule)
+  (drive : response) (unique : responseUnique)
+
+#guard_msgs (drop info) in
+#check (show ∀ r t k h : ℝ, r < t → 0 < k → k < h → ∀ E, quietPower E →
+    E r = 2*k^2 → E t = 2*h^2 → E t < 2 →
+    (∀ s ∈ Set.Icc r t, 0 < E s) → midCharge r t k h E from by
+  intro r t k h rt hk kh E law er et bound pos
+  have hh := hk.trans kh
+  have start : E r < k^2+h^2 := by rw [er]; nlinarith
+  have finish : k^2+h^2 < E t := by rw [et]; nlinarith
+  have ce : Continuous E := continuous_iff_continuousAt.mpr fun s => (law s).continuousAt
+  obtain ⟨m,hm,em⟩ := intermediate_value_Icc rt.le ce.continuousOn ⟨start.le,finish.le⟩
+  have rm := lt_of_le_of_ne hm.1 (fun e => start.ne (e ▸ em : E r = k^2+h^2))
+  have mt := lt_of_le_of_ne hm.2 (fun e => finish.ne (e ▸ em.symm : k^2+h^2 = E t))
+  refine ⟨m,⟨rm,mt⟩,em,?_⟩
+  intro C S H flip
+  have inside : E t-E r ∈ increments := ⟨by linarith,by nlinarith⟩
+  obtain ⟨c,s,_⟩ := half C S H _ inside flip
+  obtain ⟨ct,st⟩ := classify C S H _ inside
+  have sz : S (E t-E r) = 0 := by
+    have hu := H.2.2.2.2.1 _ inside
+    rw [flip] at hu
+    nlinarith
+  rw [flip,et,er] at ct
+  rw [sz,et,er] at st
+  obtain ⟨X,Y,Hxy,x,y⟩ := drive r t k h (deriv S 0) hk hh E law er et pos
+  refine ⟨X,Y,Hxy,by simp [x,y,← ct,← st],?_⟩
+  let R := Real.sqrt (E m/2)
+  have ep := pos m hm
+  have rp : 0 < R := by unfold R; positivity
+  have mr : E m = 2*R^2 := by
+    have eq : R^2 = E m/2 := Real.sq_sqrt (by positivity)
+    linarith
+  have sub : Set.Icc r m ⊆ Set.Icc r t := Set.Icc_subset_Icc_right hm.2
+  have pos' := fun w hw => pos w (sub hw)
+  obtain ⟨U,V,Huv,u,v⟩ := drive r m k R (deriv S 0) hk rp E law er mr pos'
+  have localMotion : storeMotion r m k (deriv S 0) E X Y :=
+    ⟨Hxy.1,Hxy.2.1,fun w hw => Hxy.2.2 w (sub hw)⟩
+  obtain ⟨ex,ey⟩ := unique _ _ _ _ _ _ _ _ _ law pos' localMotion Huv m
+    (Set.right_mem_Icc.mpr hm.1)
+  have split : 2*R^2-2*k^2 = (E t-E r)/2 := by linarith
+  obtain ⟨cm,sm⟩ := classify C S H ((E t-E r)/2)
+    ⟨by linarith [inside.1],by linarith [inside.2]⟩
+  rw [ex,ey,u,v,split,← cm,← sm,c]
+  rcases s with e|e <;> simp [e,R])
+end
+
+-- Splitting alone is weaker. With a fixed reference charge q₀
+-- and scale D, a potential proportional to (q-q₀)² gives a
+-- reversible turn that depends on the starting charge. It also
+-- flips at D, but the first half turns by π/4 and the second by
+-- 3π/4. The retained component along the input axis is positive.
+#guard_msgs (drop info) in
+#check (show ∀ q₀ D : ℝ, 0 < D →
+    ∃ A : ℝ → ℝ → ℝ,
+      (∀ a b c, A a b + A b c = A a c) ∧ (∀ a b, A b a = -A a b) ∧
+      A q₀ (q₀+D) = Real.pi ∧ A q₀ (q₀+D/2) = Real.pi/4 ∧
+      A (q₀+D/2) (q₀+D) = 3*Real.pi/4 ∧
+      0 < Real.cos (A q₀ (q₀+D/2)) from by
+  intro q₀ D hd
+  let F := fun q => Real.pi*((q-q₀)/D)^2
+  have a : F q₀ = 0 := by simp [F]
+  have b : F (q₀+D) = Real.pi := by simp [F,hd.ne']
+  have c : F (q₀+D/2) = Real.pi/4 := by unfold F; field_simp; ring
+  refine ⟨fun x y => F y - F x,fun _ _ _ => by ring,fun _ _ => by ring,?_⟩
+  simp only [a,b,c,sub_zero,Real.cos_pi_div_four]
+  exact ⟨trivial,trivial,by ring,by positivity⟩)
 
 end
 end PhaseRegistration
