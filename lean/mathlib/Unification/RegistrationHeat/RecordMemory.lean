@@ -1122,28 +1122,78 @@ theorem future_energy (f : ℕ → L)
   funext n
   simp only [g,transfer,Finset.sum_range_succ',add_comm]
 
+omit [DecidableEq L] [Fintype L] in
+theorem phase_future (s : I → ℕ → Fin N) (U : Equiv.Perm (L × Fin N))
+    (ok : ∀ i n, U (slot,s i n) = (labels i n,s i (n+1))) (x y : I × ℕ)
+    (eq : s x.1 x.2 = s y.1 y.2) : future labels x = future labels y := by
+  let next := fun x : I × ℕ => (x.1,x.2+1)
+  have tail (x : I × ℕ) (j : ℕ) : future labels (next x) j = future labels x (j+1) := by
+    simp only [next,future,Nat.add_assoc,Nat.add_comm 1 j]
+  let phase := fun x : I × ℕ => s x.1 x.2
+  have read (x) : U (slot,phase x) = (future labels x 0,phase (next x)) := ok _ _
+  change phase x = phase y at eq
+  funext j
+  induction j generalizing x y with
+  | zero => exact congrArg Prod.fst ((read x).symm.trans
+      ((congrArg (fun a => U (slot,a)) eq).trans (read y)))
+  | succ j ih =>
+    rw [← tail,← tail]
+    exact ih _ _ (congrArg Prod.snd ((read x).symm.trans
+      ((congrArg (fun a => U (slot,a)) eq).trans (read y))))
+
+omit [DecidableEq L] in
+theorem minimal_source (enc : ↥(Set.range (future labels)) ↪ Fin N)
+    (fin : ∀ x, (Set.range (transfer slot price (future labels x))).Finite) :
+    ∃ (u : Fin N → ℝ) (s : I → ℕ → Fin N) (U : Equiv.Perm (L × Fin N)),
+      (∀ x, price (U x).1 + u (U x).2 = price x.1 + u x.2) ∧
+      (∀ i n, U (slot,s i n) = (labels i n,s i (n+1))) ∧
+      ∀ x y : I × ℕ, s x.1 x.2 = s y.1 y.2 ↔ future labels x = future labels y := by
+  classical
+  let next := fun x : I × ℕ => (x.1,x.2+1)
+  have tail (x : I × ℕ) (j : ℕ) : future labels (next x) j = future labels x (j+1) := by
+    simp only [next,future,Nat.add_assoc,Nat.add_comm 1 j]
+  let code := fun x => enc ⟨future labels x,x,rfl⟩
+  have same (x y) : code x = code y ↔ future labels x = future labels y := by
+    exact ⟨fun h => congrArg Subtype.val (enc.injective h),fun h => congrArg enc (Subtype.ext h)⟩
+  let value := fun f => limsup (transfer slot price f) atTop
+  let u := Function.extend enc (fun x => value x.val) (fun _ => 0)
+  have energy (x) : u (code x) = value (future labels x) :=
+    enc.injective.extend_apply _ _ _
+  let src := fun x => (slot,code x)
+  let dst := fun x => (future labels x 0,code (next x))
+  have fit : ∀ x, price (dst x).1 + u (dst x).2 = price (src x).1 + u (src x).2 := by
+    intro x
+    have h := fin (next x)
+    rw [funext (tail x)] at h
+    have law := future_energy slot price _ h
+    simp only [src,dst,energy,value,funext (tail x)]
+    linarith
+  have agree (x y) : src x = src y ↔ dst x = dst y := by
+    simp only [src,dst,Prod.mk.injEq,true_and,same]
+    constructor
+    · intro eq
+      exact ⟨congrFun eq 0,funext fun j => by rw [tail,tail,eq]⟩
+    · rintro ⟨h,t⟩
+      funext j
+      cases j with
+      | zero => exact h
+      | succ j => rw [← tail,← tail,t]
+  obtain ⟨U,cons,ok⟩ := (transition_iff (fun x => price x.1 + u x.2) src dst).mpr ⟨fit,agree⟩
+  exact ⟨u,fun i n => code (i,n),U,cons,(fun i n => ok (i,n)),same⟩
+
+#print axioms phase_future
+#print axioms minimal_source
+
 omit [DecidableEq L] in
 theorem shared_source_iff :
     SharedSource slot price labels N ↔
       Nonempty (↥(Set.range (future labels)) ↪ Fin N) ∧
       ∀ x, (Set.range (transfer slot price (future labels x))).Finite := by
   classical
-  let next := fun x : I × ℕ => (x.1,x.2+1)
-  have tail (x : I × ℕ) (j : ℕ) : future labels (next x) j = future labels x (j+1) := by
-    simp only [next,future,Nat.add_assoc,Nat.add_comm 1 j]
   constructor
   · rintro ⟨u,s,U,cons,ok⟩
     let phase := fun x : I × ℕ => s x.1 x.2
-    have read (x) : U (slot,phase x) = (future labels x 0,phase (next x)) := ok _ _
-    have same (x y) (eq : phase x = phase y) : future labels x = future labels y := by
-      funext j
-      induction j generalizing x y with
-      | zero => exact congrArg Prod.fst ((read x).symm.trans
-          ((congrArg (fun a => U (slot,a)) eq).trans (read y)))
-      | succ j ih =>
-        rw [← tail,← tail]
-        exact ih _ _ (congrArg Prod.snd ((read x).symm.trans
-          ((congrArg (fun a => U (slot,a)) eq).trans (read y))))
+    have same := phase_future slot labels N s U ok
     constructor
     · let pick := fun x : ↥(Set.range (future labels)) => x.property.choose
       refine ⟨⟨fun x => phase (pick x),?_⟩⟩
@@ -1165,34 +1215,8 @@ theorem shared_source_iff :
         simp only [future] at *
         linarith
   · rintro ⟨⟨enc⟩,fin⟩
-    let code := fun x => enc ⟨future labels x,x,rfl⟩
-    have same (x y) : code x = code y ↔ future labels x = future labels y := by
-      exact ⟨fun h => congrArg Subtype.val (enc.injective h),fun h => congrArg enc (Subtype.ext h)⟩
-    let value := fun f => limsup (transfer slot price f) atTop
-    let u := Function.extend enc (fun x => value x.val) (fun _ => 0)
-    have energy (x) : u (code x) = value (future labels x) :=
-      enc.injective.extend_apply _ _ _
-    let src := fun x => (slot,code x)
-    let dst := fun x => (future labels x 0,code (next x))
-    have fit : ∀ x, price (dst x).1 + u (dst x).2 = price (src x).1 + u (src x).2 := by
-      intro x
-      have h := fin (next x)
-      rw [funext (tail x)] at h
-      have law := future_energy slot price _ h
-      simp only [src,dst,energy,value,funext (tail x)]
-      linarith
-    have agree (x y) : src x = src y ↔ dst x = dst y := by
-      simp only [src,dst,Prod.mk.injEq,true_and,same]
-      constructor
-      · intro eq
-        exact ⟨congrFun eq 0,funext fun j => by rw [tail,tail,eq]⟩
-      · rintro ⟨h,t⟩
-        funext j
-        cases j with
-        | zero => exact h
-        | succ j => rw [← tail,← tail,t]
-    obtain ⟨U,cons,ok⟩ := (transition_iff (fun x => price x.1 + u x.2) src dst).mpr ⟨fit,agree⟩
-    exact ⟨u,fun i n => code (i,n),U,cons,fun i n => ok (i,n)⟩
+    obtain ⟨u,s,U,cons,ok,_⟩ := minimal_source slot price labels N enc fin
+    exact ⟨u,s,U,cons,ok⟩
 
 #print axioms future_energy
 #print axioms shared_source_iff
@@ -1217,6 +1241,74 @@ theorem shared_registrar_iff [Fintype M] (V : Equiv.Perm ((R × L) × M))
     (fun j => run i (k+j)) energy cons n).symm
 
 #print axioms shared_registrar_iff
+
+variable {X A B C : Type} [Fintype X] [Fintype A] [DecidableEq A]
+  [Fintype B] [DecidableEq B] [Fintype C] [DecidableEq C]
+  (bath : ThermalBath) (p : ProbDist X) (keep : X → B)
+
+theorem clear_coarser (fine : X → A) (coarse : X → C)
+    (a : A) (c : C) (Q : ℝ) (dep : Predicts p coarse fine)
+    (paid : ClearGiven bath p fine keep a Q) : ClearGiven bath p coarse keep c Q := by
+  rw [clear_given_iff] at paid ⊢
+  let f := fun x => (fine x,keep x)
+  let g := fun x => (coarse x,keep x)
+  have bound := (entropy_iff p g f).mpr (by
+    intro x y hx hy eq
+    have kept := congrArg Prod.snd eq
+    exact Prod.ext (dep x y hx hy (congrArg Prod.fst eq)) kept)
+  have proj := shannonEntropy_push_le Prod.fst (pushDist (fun x => (g x,f x)) p)
+  rw [pushDist_pushDist] at proj
+  exact le_trans (mul_le_mul_of_nonneg_left (sub_le_sub_right (proj.trans bound) _)
+    bath.kT_pos.le) paid
+
+variable (sample : X → I × ℕ) (blank : Fin N)
+
+/-- The sampled phase is cleared once while retaining the observation.
+The emitter is exact on all requested traces, including unsampled ones.
+The clearing process is the separate second-law model. -/
+def SourceBudget (Q : ℝ) :=
+  ∃ (u : Fin N → ℝ) (s : I → ℕ → Fin N) (U : Equiv.Perm (L × Fin N)),
+    (∀ x, price (U x).1 + u (U x).2 = price x.1 + u x.2) ∧
+    (∀ i n, U (slot,s i n) = (labels i n,s i (n+1))) ∧
+    ClearGiven bath p (fun x => s (sample x).1 (sample x).2) keep blank Q
+
+omit [DecidableEq L] in
+theorem source_budget_iff (code : X → A) (a : A) (Q : ℝ)
+    (exactCode : ∀ x y, 0 < p.prob x → 0 < p.prob y →
+      (code x = code y ↔ future labels (sample x) = future labels (sample y))) :
+    SourceBudget slot price labels N bath p keep sample blank Q ↔
+      SharedSource slot price labels N ∧ ClearGiven bath p code keep a Q := by
+  constructor
+  · rintro ⟨u,s,U,cons,ok,paid⟩
+    refine ⟨⟨u,s,U,cons,ok⟩,clear_coarser bath p keep _ _ blank a Q ?_ paid⟩
+    intro x y hx hy eq
+    exact (exactCode x y hx hy).mpr (phase_future slot labels N s U ok _ _ eq)
+  · rintro ⟨source,paid⟩
+    obtain ⟨⟨enc⟩,fin⟩ := (shared_source_iff slot price labels N).mp source
+    obtain ⟨u,s,U,cons,ok,same⟩ := minimal_source slot price labels N enc fin
+    refine ⟨u,s,U,cons,ok,clear_coarser bath p keep _ _ a blank Q ?_ paid⟩
+    intro x y hx hy eq
+    exact (same _ _).mpr ((exactCode x y hx hy).mp eq)
+
+omit [DecidableEq L] in
+theorem source_free_iff :
+    SourceBudget slot price labels N bath p keep sample blank 0 ↔
+      SharedSource slot price labels N ∧
+      ∀ x y, 0 < p.prob x → 0 < p.prob y → keep x = keep y →
+        future labels (sample x) = future labels (sample y) := by
+  by_cases h : SharedSource slot price labels N
+  · obtain ⟨⟨enc⟩,_⟩ := (shared_source_iff slot price labels N).mp h
+    let code := fun x => enc ⟨future labels (sample x),sample x,rfl⟩
+    have same (x y) : code x = code y ↔ future labels (sample x) = future labels (sample y) :=
+      ⟨fun eq => congrArg Subtype.val (enc.injective eq),fun eq => congrArg enc (Subtype.ext eq)⟩
+    rw [source_budget_iff slot price labels N bath p keep sample blank code blank 0
+      (fun x y _ _ => same x y),predict_iff]
+    simp only [Predicts,same]
+  · exact iff_of_false (fun ⟨u,s,U,cons,ok,_⟩ => h ⟨u,s,U,cons,ok⟩) (fun hb => h hb.1)
+
+#print axioms clear_coarser
+#print axioms source_budget_iff
+#print axioms source_free_iff
 
 end Ensemble
 
