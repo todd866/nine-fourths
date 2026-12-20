@@ -7143,6 +7143,387 @@ theorem supply_contrast {t : ℝ} (hit : ∃ z : ℤ, g*t = Real.pi / 2 + z * Re
 
 end Reuse
 
+
+namespace Current
+
+open Reservoir FoldThermo Reuse
+
+/-- Two slots per site. The bond layer pairs the first slot at i with
+the second at i+1. Both layers use the same local swap. -/
+abbrev Line (X : Type*) := ℤ → X × X
+
+variable {X : Type*}
+
+def bond (s : Line X) : Line X := fun i => ((s (i+1)).2,(s (i-1)).1)
+def onsite (s : Line X) : Line X := fun i => (s i).swap
+
+theorem bond_twice : Function.Involutive (bond (X := X)) := by
+  intro s
+  funext i
+  simp [bond]
+
+theorem onsite_twice : Function.Involutive (onsite (X := X)) := by
+  intro s
+  funext i
+  simp [onsite]
+
+def move : Equiv.Perm (Line X) := bond_twice.toPerm.trans onsite_twice.toPerm
+
+theorem transports (s : Line X) (n : ℕ) (i : ℤ) :
+    (move ^ n) s i = ((s (i-n)).1,(s (i+n)).2) := by
+  induction n generalizing i with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ',Equiv.Perm.mul_apply]
+    change (((move ^ n) s (i-1)).1,((move ^ n) s (i+1)).2) = _
+    rw [ih,ih]
+    simp only [Nat.cast_succ]
+    rw [show i - 1 - n = i - (n+1 : ℤ) by omega,show i + 1 + n = i + (n+1 : ℤ) by omega]
+
+theorem reversed (s : Line X) : onsite (move (onsite s)) = move.symm s :=
+  onsite_twice (bond (onsite s))
+
+def crossing (s : Line X) (n : ℕ) : X × X :=
+  (((move ^ n) s (-1)).1,((move ^ n) s 0).2)
+
+theorem origins (s : Line X) (n : ℕ) :
+    crossing s n = ((s (-1-n)).1,(s n).2) := by
+  simp [crossing,transports]
+
+theorem crosses (s : Line X) (n : ℕ) :
+    (((move ^ (n+1)) s (-1)).2, ((move ^ (n+1)) s 0).1) = (crossing s n).swap := by
+  rw [origins,transports,transports]
+  simp only [show (-1 : ℤ) + (↑(n+1) : ℤ) = n by omega,
+    show (0 : ℤ) - (↑(n+1) : ℤ) = -1-n by omega,Prod.swap_prod_mk]
+
+def interface (l r : X) : Line X := fun i => if i < 0 then (l,l) else (r,r)
+
+theorem fresh (l r : X) (n : ℕ) : crossing (interface l r) n = (l,r) := by
+  rw [origins]
+  simp [interface,show (-1 : ℤ)-n < 0 by omega,show ¬ (n : ℤ) < 0 by omega]
+
+#print axioms bond_twice
+#print axioms onsite_twice
+#print axioms transports
+#print axioms reversed
+#print axioms origins
+#print axioms crosses
+#print axioms fresh
+
+
+theorem front (l r : X) (n : ℕ) (i : ℤ) :
+    (move ^ n) (interface l r) i =
+      if i < - (n : ℤ) then (l,l) else if i < n then (l,r) else (r,r) := by
+  rw [transports]
+  unfold interface
+  split_ifs <;> first | rfl | omega
+
+theorem mirrored (l r : X) (n : ℕ) :
+    (move.symm ^ n) (interface l r) = onsite ((move ^ n) (interface l r)) := by
+  induction n with
+  | zero =>
+    funext i
+    simp [onsite,interface]
+    split <;> rfl
+  | succ n ih =>
+    rw [pow_succ',pow_succ',Equiv.Perm.mul_apply,Equiv.Perm.mul_apply,ih,
+      ← reversed,onsite_twice _]
+
+/-- Difference of total local observables on the right half. No subtraction
+of two infinite totals is needed, since sites beyond the front are unchanged. -/
+def rightChange (v : X → ℝ) (s : Line X) (n : ℕ) :=
+  ∑ i ∈ Finset.range n, (v (((move ^ n) s i).1) + v (((move ^ n) s i).2) -
+    (v (s i).1 + v (s i).2))
+
+theorem transfer (v : X → ℝ) (l r : X) (n : ℕ) :
+    rightChange v (interface l r) n = (n : ℝ) * (v l - v r) := by
+  unfold rightChange
+  calc
+    _ = ∑ _i ∈ Finset.range n, (v l - v r) := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      have h := Finset.mem_range.mp hi
+      rw [front,ite_eq_right (by omega),ite_eq_left (by omega)]
+      simp [interface,show ¬ (i : ℤ) < 0 by omega]
+    _ = _ := by simp [mul_sub]
+
+open Control
+
+omit [Nonempty β] in
+theorem local_swap (hH : H.IsHermitian) {α g t : ℝ}
+    (form : H = (α : ℂ) • (1 : Op (β × β)) + (g : ℂ) • flipOp β)
+    (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi) (P Q : Op β) :
+    let V := unitaryExp hH t
+    V * (P ⊗ₖ Q) * Vᴴ = Q ⊗ₖ P := by
+  intro V
+  have e : V = phaseAt (α+g) t • flipOp β := exchange_flow hH form hit
+  rw [e,Matrix.conjTranspose_smul,Matrix.smul_mul,Matrix.smul_mul,Matrix.mul_smul,smul_smul,
+    Complex.star_def,Complex.mul_conj,Complex.normSq_eq_norm_sq,phase_unit,one_pow,
+    Complex.ofReal_one,one_smul]
+  ext i j
+  rw [Matrix.mul_apply,Finset.sum_eq_single j.swap]
+  · have h : flipOp β j j.swap = 1 := by simp [flipOp]
+    rw [Matrix.conjTranspose_apply,h,star_one,mul_one,Matrix.mul_apply,Finset.sum_eq_single i.swap]
+    · simp [flipOp,Matrix.kroneckerMap_apply,mul_comm]
+    · intro z _ hz
+      simp [flipOp,hz.symm]
+    · simp
+  · intro z _ hz
+    simp [Matrix.conjTranspose_apply,flipOp,hz.symm]
+  · simp
+
+#print axioms front
+#print axioms mirrored
+#print axioms transfer
+#print axioms local_swap
+
+
+variable (E : β → ℝ) (temp : ℕ → ℝ)
+
+/-- The right half has a specified inverse-temperature profile. The left
+half is maximally mixed. Site labels denote factors of a product preparation. -/
+def prepare : Line (DensityMatrix β) := fun i =>
+  let ρ := if i < 0 then unfolded E else gibbs E (temp i.toNat)
+  (ρ,ρ)
+
+theorem arrival (n : ℕ) :
+    crossing (prepare E temp) n = (unfolded E,gibbs E (temp n)) := by
+  rw [origins]
+  simp [prepare,show (-1 : ℤ)-n < 0 by omega,show ¬ (n : ℤ) < 0 by omega]
+
+theorem pulse (hH : H.IsHermitian) {α g t : ℝ}
+    (form : H = (α : ℂ) • (1 : Op (β × β)) + (g : ℂ) • flipOp β)
+    (hit : ∃ n : ℤ, g*t = Real.pi / 2 + n * Real.pi) (n : ℕ) :
+    let s := prepare E temp
+    let V := unitaryExp hH t
+    let pair := crossing s n
+    V * (pair.1.mat ⊗ₖ pair.2.mat) * Vᴴ =
+      (((move ^ (n+1)) s (-1)).2.mat ⊗ₖ ((move ^ (n+1)) s 0).1.mat) := by
+  intro s V pair
+  have eq := crosses s n
+  exact (local_swap hH form hit pair.1.mat pair.2.mat).trans
+    (congrArg (fun z : DensityMatrix β × DensityMatrix β => z.1.mat ⊗ₖ z.2.mat) eq.symm)
+
+/-- Energy acquired by the right side, multiplied by the incoming inverse
+temperature, plus the entropy change of the outgoing left register. -/
+def source (n : ℕ) :=
+  let s := prepare E temp
+  let pair := crossing s n
+  temp n * (energy E ((move ^ (n+1)) s 0).1 - energy E pair.2) +
+    (vonNeumannEntropy ((move ^ (n+1)) s (-1)).2 - vonNeumannEntropy pair.1)
+
+theorem source_eq (n : ℕ) :
+    source E temp n = quantumRelEnt (unfolded E) (gibbs E (temp n)) := by
+  have eq := crosses (prepare E temp) n
+  rw [arrival] at eq
+  have a := congrArg Prod.fst eq
+  have b := congrArg Prod.snd eq
+  simp only [Prod.swap_prod_mk] at a b
+  simp only [source,arrival,a,b]
+  have h := info_eq_locked E (temp n)
+  unfold info locked at h
+  linarith
+
+theorem positive (n : ℕ) : 0 ≤ source E temp n := by
+  rw [source_eq]
+  exact EntropyFirstLaw.relEnt_nonneg (gibbs_faithful _ _) _
+
+theorem homogeneous (r : ℝ) (n : ℕ) :
+    let s := interface (unfolded E) (gibbs E r)
+    ∑ i ∈ Finset.range n, source E (fun _ => r) i =
+      r * rightChange (energy E) s n - rightChange vonNeumannEntropy s n := by
+  intro s
+  unfold s
+  simp only [source_eq,Finset.sum_const,Finset.card_range,nsmul_eq_mul,transfer]
+  have h := info_eq_locked E r
+  unfold info locked at h
+  linear_combination (n : ℝ) * h
+
+#print axioms arrival
+#print axioms pulse
+#print axioms source_eq
+#print axioms positive
+#print axioms homogeneous
+
+
+def deficit (b : ℝ) := quantumRelEnt (unfolded E) (gibbs E b)
+
+theorem slope (b : ℝ) : HasDerivAt (deficit E) (locked E (gibbs E b)) b := by
+  have eq : deficit E = fun z => z * locked E (gibbs E z) - info E (gibbs E z) := by
+    funext z
+    rw [deficit,info_eq_locked]
+    ring
+  rw [eq]
+  obtain ⟨hl,hi⟩ := hasDerivAt_info_locked E b
+  convert ((hasDerivAt_id' b).mul hl).sub hi using 1
+  ring
+
+theorem origin : deficit E 0 = 0 := by
+  have h := info_eq_locked E 0
+  unfold deficit
+  simp [info,unfolded] at h ⊢
+  linarith
+
+theorem quadratic {b : ℝ} (hb : 0 ≤ b) :
+    ∃ d ∈ Set.Icc 0 b, deficit E b = varE E d / 2 * b^2 := by
+  rcases hb.eq_or_lt with h|h
+  · subst b
+    exact ⟨0,⟨le_rfl,le_rfl⟩,by simp [origin]⟩
+  have dc : Continuous (deficit E) := continuous_iff_continuousAt.mpr fun x =>
+    (slope E x).continuousAt
+  have ds (x : ℝ) : HasDerivAt (fun z : ℝ => z^2) (2*x) x := by
+    simpa using! (hasDerivAt_id' x).pow 2
+  obtain ⟨c,hc,e⟩ := exists_ratio_hasDerivAt_eq_ratio_slope (deficit E)
+    (fun z => locked E (gibbs E z)) h dc.continuousOn (fun x _ => slope E x)
+    (fun z => z^2) (fun z => 2*z) (by fun_prop) (fun x _ => ds x)
+  let L := fun z => locked E (gibbs E z)
+  have lc : Continuous L := continuous_iff_continuousAt.mpr fun x =>
+    (hasDerivAt_info_locked E x).1.continuousAt
+  obtain ⟨d,hd,ed⟩ := exists_hasDerivAt_eq_slope L (varE E) hc.1 lc.continuousOn
+    (fun x _ => (hasDerivAt_info_locked E x).1)
+  refine ⟨d,⟨hd.1.le,hd.2.le.trans hc.2.le⟩,?_⟩
+  have z : L 0 = 0 := sub_self _
+  rw [z,sub_zero,sub_zero,eq_div_iff hc.1.ne'] at ed
+  change varE E d * c = locked E (gibbs E c) at ed
+  rw [origin,sub_zero,← ed] at e
+  apply mul_left_cancel₀ hc.1.ne'
+  linear_combination -e / 2
+
+#print axioms slope
+#print axioms origin
+#print axioms quadratic
+
+
+theorem variance_pos {a b : β} (diff : E a ≠ E b) (z : ℝ) : 0 < varE E z := by
+  rw [varE_eq]
+  have h : ∃ i, E i ≠ meanE E z := by
+    by_contra! same
+    exact diff ((same a).trans (same b).symm)
+  obtain ⟨i,hi⟩ := h
+  exact Finset.sum_pos' (fun j _ => mul_nonneg (prob_pos E z j).le (sq_nonneg _))
+    ⟨i,Finset.mem_univ _,mul_pos (prob_pos E z i) (sq_pos_of_ne_zero (sub_ne_zero.mpr hi))⟩
+
+theorem variance_cont : Continuous (varE E) := by
+  have hp (i : β) : Continuous (fun z => FoldThermo.prob E z i) :=
+    (continuous_iff_continuousAt.mpr fun z => (hasDerivAt_weight E z i).continuousAt).div
+      (continuous_iff_continuousAt.mpr fun z => (hasDerivAt_partition E z).continuousAt)
+      (fun z => (partition_pos E z).ne')
+  have hm : Continuous (meanE E) :=
+    continuous_iff_continuousAt.mpr fun z => (hasDerivAt_meanE E z).continuousAt
+  rw [show varE E = fun z => ∑ i, FoldThermo.prob E z i * (E i - meanE E z)^2 by
+    funext z; exact varE_eq E z]
+  exact continuous_finsetSum _ fun i _ =>
+    (hp i).mul ((continuous_const.sub hm).pow 2)
+
+theorem summable_iff {a b : β} (diff : E a ≠ E b) {M : ℝ}
+    (bounds : ∀ i, temp i ∈ Set.Icc 0 M) :
+    Summable (source E temp) ↔ Summable (fun i => (temp i)^2) := by
+  have nonempty : (Set.Icc 0 M).Nonempty := ⟨_,bounds 0⟩
+  obtain ⟨l,_,hl⟩ := isCompact_Icc.exists_isMinOn nonempty (variance_cont E).continuousOn
+  obtain ⟨u,_,hu⟩ := isCompact_Icc.exists_isMaxOn nonempty (variance_cont E).continuousOn
+  constructor
+  · intro hs
+    have pos := half_pos (variance_pos E diff l)
+    refine Summable.of_nonneg_of_le (fun i => sq_nonneg _) ?_ (hs.div_const (varE E l / 2))
+    intro i
+    obtain ⟨d,hd,eq⟩ := quadratic E (bounds i).1
+    rw [le_div_iff₀ pos,source_eq]
+    change _ ≤ deficit E (temp i)
+    rw [eq,mul_comm]
+    exact mul_le_mul_of_nonneg_right
+      (div_le_div_of_nonneg_right (hl (show d ∈ Set.Icc 0 M from ⟨hd.1,hd.2.trans (bounds i).2⟩))
+        (by norm_num)) (sq_nonneg _)
+  · intro hs
+    refine Summable.of_nonneg_of_le (positive E temp) ?_ (hs.mul_left (varE E u / 2))
+    intro i
+    obtain ⟨d,hd,eq⟩ := quadratic E (bounds i).1
+    rw [source_eq]
+    change deficit E (temp i) ≤ _
+    rw [eq]
+    exact mul_le_mul_of_nonneg_right
+      (div_le_div_of_nonneg_right (hu (show d ∈ Set.Icc 0 M from ⟨hd.1,hd.2.trans (bounds i).2⟩))
+        (by norm_num)) (sq_nonneg _)
+
+#print axioms variance_pos
+#print axioms variance_cont
+#print axioms summable_iff
+
+
+/-- The area postulate applied at a fixed bond, one interval per crossing. -/
+def Matches (f : Profile) (k : Vec 4) :=
+  (∀ n, areaIntegral f k 0 n = 2 * ∑ i ∈ Finset.range n, source E temp i) ∧
+  ∀ t, 0 ≤ k ⬝ᵥ (Rhat f (ray k t) *ᵥ k)
+
+theorem realizes {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    Matches E temp (response (positive E temp)) k := by
+  refine ⟨fun n => ?_,fun _ => convergence _ (by decide) _ hk⟩
+  rw [affine_flux _ hk,flux_eq _ _ (ray_time unit) hk 0 n (Nat.zero_le n),
+    Nat.Ico_zero_eq_range,unit]
+  norm_num
+
+theorem criterion {a b : β} (diff : E a ≠ E b) {M : ℝ}
+    (bounds : ∀ i, temp i ∈ Set.Icc 0 M) {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ f, Matches E temp f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) ↔
+      ¬ Summable (fun i => (temp i)^2) := by
+  rw [← summable_iff E temp diff bounds,not_summable_iff_tendsto_nat_atTop_of_nonneg
+    (positive E temp)]
+  constructor
+  · intro all
+    have big := (all _ (realizes E temp hk unit)).2
+    exact Source.growth_of_samples
+      (fun t => ricciSquare (response (positive E temp)) (ray k t))
+      (fun n => ∑ i ∈ Finset.range n, source E temp i)
+      (fun _ => Finset.sum_nonneg fun i _ => positive E temp i)
+      (Source.response_square (positive E temp) unit) big
+  · intro grows f fits
+    exact forced_endpoint f hk unit _ fits.1 grows fits.2
+
+#print axioms realizes
+#print axioms criterion
+
+
+/-- A power-law approach to the maximally mixed state. -/
+def tailTemp (p : ℝ) (i : ℕ) := 1 / ((i : ℝ)+1)^p
+
+theorem power_threshold {p : ℝ} (hp : 0 ≤ p) {a b : β} (diff : E a ≠ E b)
+    {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∀ f, Matches E (tailTemp p) f k →
+      (∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) ↔ p ≤ 1/2 := by
+  have bounds (i : ℕ) : tailTemp p i ∈ Set.Icc (0 : ℝ) 1 := by
+    unfold tailTemp
+    exact ⟨by positivity,one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 1)
+      (Real.one_le_rpow (by simp) hp) |>.trans (by norm_num)⟩
+  have law : (fun i => (tailTemp p i)^2) =
+      fun i : ℕ => 1 / ((↑(i+1) : ℝ) ^ (p*2)) := by
+    funext i
+    rw [tailTemp,div_pow,one_pow,Nat.cast_add,Nat.cast_one,
+      Real.rpow_mul (by positivity : 0 ≤ (i : ℝ)+1),Real.rpow_two]
+  rw [criterion E _ diff bounds hk unit,law,
+    summable_nat_add_iff (f := fun i : ℕ => 1 / (i : ℝ)^(p*2)) 1,
+    Real.summable_one_div_nat_rpow,not_lt]
+  constructor <;> intro h <;> linarith
+
+theorem finite_preparation {N : ℕ} (stop : ∀ i ≥ N, temp i = 0)
+    {a b : β} (diff : E a ≠ E b) {M : ℝ} (bounds : ∀ i, temp i ∈ Set.Icc 0 M)
+    {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    ∃ f, Matches E temp f k ∧ ¬ ((∃ L, Tendsto (affineClock f) atTop (𝓝 L)) ∧
+        Tendsto (fun t => ricciSquare f (ray k t)) atTop atTop) := by
+  have finite : Summable (fun i => (temp i)^2) := by
+    apply summable_of_ne_finset_zero (s := Finset.range N)
+    intro i hi
+    simp [stop i (by simpa using hi)]
+  have h := mt (criterion E temp diff bounds hk unit).mp (not_not.mpr finite)
+  obtain ⟨f,hf⟩ := not_forall.mp h
+  exact ⟨f,Classical.not_imp.mp hf⟩
+
+#print axioms power_threshold
+#print axioms finite_preparation
+
+end Current
+
 end Exchange
 
 end Hidden
