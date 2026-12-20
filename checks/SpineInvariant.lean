@@ -2707,6 +2707,91 @@ def complete (x : X) (orbit : D.boundedOrbit (F.measurer x).bath)
 #print axioms recovered_orbit
 #print axioms complete
 
+/-- A nonzero null vector rules out a purely temporal space. -/
+theorem spatial_positive {v : Fin (s+1) → ℝ} (hv : IsNull v) : 1 ≤ s := by
+  by_contra! h
+  have zero : s = 0 := by omega
+  subst s
+  have eq := hv.1
+  rw [minkowskiForm_eq] at eq
+  have val : v 0 = 0 := by
+    have empty : Finset.univ.erase (0 : Fin 1) = ∅ := by decide
+    simpa [empty] using eq
+  apply hv.2
+  funext i
+  rw [show i = 0 by omega]
+  exact val
+
+open Unification.RecordMaintenanceCost in
+/-- The overwrite part alone bounds the return sum. This deduction uses
+neither the radial differential equation nor a weak-field witness. -/
+theorem maintenance_floor {bath : Landauer.ThermalBath}
+    {v : Fin (s+1) → ℝ} (hv : IsNull v) (orbit : D.boundedOrbit bath) : 3 ≤ s := by
+  obtain ⟨t,_,_,bound⟩ := orbit
+  let k := deriv (deriv (effectivePotential 1 D.V)) t
+  let p := PolyaReturns.srwReturnProb s
+  have pricePos := mul_pos bath.kT_pos (Real.log_pos one_lt_two)
+  have bits : BddAbove (Set.range (maintenanceBits p 1 t k 1 1 1 1 1)) :=
+    (bddAbove_range_const_mul_iff pricePos _).mp bound
+  apply (PolyaReturns.L1_overwrite_heat_bounded_iff_srw (spatial_positive hv)
+    (canonicalCleanOverwrite bath)).2.2.2.2.mp
+  obtain ⟨B,hB⟩ := bits
+  refine ⟨B,?_⟩
+  rintro _ ⟨N,rfl⟩
+  have nn : 0 ≤ instabilityBits t k 1 1 1 1 ((N:ℝ) * 1) :=
+    instabilityBits_nonneg one_pos zero_le_one zero_le_one one_pos (by positivity)
+  exact (le_add_of_nonneg_right nn).trans (hB ⟨N,rfl⟩)
+
+theorem selected_dimension {bath : Landauer.ThermalBath} {v : Fin (s+1) → ℝ}
+    (hv : IsNull v) (orbit : D.boundedOrbit bath)
+    (probes : FieldTest F (Nat.le_succ_of_le (D.maintenance_floor hv orbit))) : s = 3 :=
+  (orbit_dimension _ (spatial_positive hv) ((field_registration F _).mp probes)
+    bath one_pos one_pos one_pos one_pos one_pos one_pos).mp
+    (D.recovered_orbit (D.maintenance_floor hv orbit) F probes orbit)
+
+/-- Both dimension constraints come from the observations. The first
+enables radial mass recovery, then the recovered orbit selects s = 3. -/
+def completeFromOrbit (x : X) {v : Fin (s+1) → ℝ} (hv : IsNull v)
+    (orbit : D.boundedOrbit (F.measurer x).bath)
+    (probes : FieldTest F (Nat.le_succ_of_le (D.maintenance_floor hv orbit)))
+    (pc : BlackHole.PhysicalConstants) (M : ℝ) (hM : 0 < M)
+    {bath : Landauer.ThermalBath} (C : BitPriceUniform.SingleBathCutoffCascade bath)
+    (budget : ProbeBudget (F.measurer x) (Nat.le_succ_of_le (D.maintenance_floor hv orbit)) v
+      (4 * Real.log 2 * ErasureIntoGeometry.measurerPlanckArea (F.measurer x) *
+        leastChannels 3 ⌊C.cutoffRatio⌋₊)) :=
+  D.complete (D.maintenance_floor hv orbit) F probes x orbit pc M hM C hv budget
+
+#print axioms spatial_positive
+#print axioms maintenance_floor
+#print axioms selected_dimension
+#print axioms completeFromOrbit
+
+open Lean Meta in
+run_cmd do
+  Lean.Elab.Command.liftTermElabM do
+    forallTelescope (← getConstInfo ``completeFromOrbit).type fun xs result => do
+      let props ← xs.filterM fun x => do isProp (← inferType x)
+      unless xs.size == 72 && props.size == 35 && result.isConstOf ``SpinePremises do
+        throwError "Unexpected orbit signature {xs.size}, {props.size} propositions"
+
+
+/-- The selected dimension fixes the power of the unit critical radius.
+The gravitational normalization is the one supplied by the measured field. -/
+theorem orbit_mass {bath : Landauer.ThermalBath} {v : Fin (s+1) → ℝ}
+    (hv : IsNull v) (orbit : D.boundedOrbit bath)
+    (probes : FieldTest F (Nat.le_succ_of_le (D.maintenance_floor hv orbit)))
+    {t : ℝ} (ht : 0 < t) (crit : deriv (effectivePotential 1 D.V) t = 0) :
+    D.massAtOne F = 1 / (t * newtonGd s D.A F.ħ F.η) := by
+  have dim := D.selected_dimension F hv orbit probes
+  have power : t ^ ((s:ℝ)-1) = t ^ 2 := by
+    rw [dim]
+    norm_num
+  rw [D.critical_mass (D.maintenance_floor hv orbit) F probes ht crit,power]
+  have pos := newtonGd_pos (D.maintenance_floor hv orbit) D.positive F.ħ_pos F.η_pos
+  field_simp
+
+#print axioms orbit_mass
+
 end RadialData
 
 end Radial
