@@ -5373,6 +5373,313 @@ theorem frozen_iff (o a : X) (U : Op (X × X)) (route : Routes U (action o))
 
 end Address
 
+
+namespace Loop
+
+open Address Control
+variable {X : Type*} [DecidableEq X]
+
+/-- Rotate a stored instruction to the back after applying the addressed gate. -/
+def tick (o : X) (s : List X × X) : List X × X :=
+  (s.1.rotate 1, (gate o (s.1.headD o,s.2)).2)
+
+theorem injective (o : X) : Function.Injective (tick o) := by
+  rintro ⟨l,x⟩ ⟨r,y⟩ eq
+  have e : l = r := List.rotate_injective 1 (congrArg Prod.fst eq)
+  subst r
+  exact Prod.ext rfl ((Equiv.swap o (l.headD o)).injective (congrArg Prod.snd eq))
+
+/-- The suffix waits while the prefix executes in right-to-left product order. -/
+theorem tour (o : X) (l rest : List X) (x : X) :
+    (tick o)^[l.length] (l.reverse ++ rest,x) =
+      (rest ++ l.reverse,(l.map (Equiv.swap o)).prod x) := by
+  induction l generalizing rest with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.length_cons,Function.iterate_succ_apply',List.reverse_cons,List.append_assoc,
+      ih]
+    simp [tick,gate,List.rotate_cons_succ,List.append_assoc]
+
+variable [Fintype X]
+
+def step (o : X) (n : ℕ) (s : List.Vector X n × X) : List.Vector X n × X :=
+  (⟨s.1.val.rotate 1,by simp [s.1.property]⟩,(gate o (s.1.val.headD o,s.2)).2)
+
+def view {n : ℕ} (s : List.Vector X n × X) : List X × X := (s.1.val,s.2)
+
+omit [Fintype X] [DecidableEq X] in
+theorem view_injective {n : ℕ} : Function.Injective (view (X := X) (n := n)) := by
+  intro s t e
+  have h := congrArg Prod.snd e
+  exact Prod.ext (Subtype.ext (congrArg Prod.fst e)) h
+
+def machine (o : X) (n : ℕ) : Equiv.Perm (List.Vector X n × X) :=
+  Equiv.ofBijective (step o n) (Finite.injective_iff_bijective.mp fun s t e =>
+    view_injective (injective o (show tick o (view s) = tick o (view t) from congrArg view e)))
+
+theorem simulate (o : X) (n k : ℕ) (s : List.Vector X n × X) :
+    view ((machine o n ^ k) s) = (tick o)^[k] (view s) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [pow_succ',Equiv.Perm.mul_apply,Function.iterate_succ_apply',← ih]
+    rfl
+
+theorem execute (o : X) (n : ℕ) (l : List X) (len : l.length = n) (x : X) :
+    let w : List.Vector X n := ⟨l.reverse,by simp [len]⟩
+    (machine o n ^ n) (w,x) = (w,(l.map (Equiv.swap o)).prod x) := by
+  subst n
+  intro w
+  apply view_injective
+  rw [simulate]
+  simpa only [view,w,List.append_nil,List.nil_append] using tour o l [] x
+
+#print axioms injective
+#print axioms tour
+#print axioms view_injective
+#print axioms simulate
+#print axioms execute
+
+
+/-- The instruction pair seen at every tick is routed by the same pulse. -/
+theorem local_pulse (o : X) (U : Op (X × X)) (r : Routes U (action o))
+    (n : ℕ) (s : List.Vector X n × X) (j : X × X) :
+    let a := s.1.val.headD o
+    U j (a,s.2) ≠ 0 ↔ j = (a,(machine o n s).2) := r _ _
+
+theorem word_exists (o : X) (U : Op (X × X)) (r : Routes U (action o)) (p : Equiv.Perm X) :
+    ∃ l : List X, (l.map (Equiv.swap o)).prod = p := by
+  let : Nonempty X := ⟨o⟩
+  have full (x : X) : 0 < (ProbDist.uniform (Ω := X)).prob x := by
+    simp [ProbDist.uniform]
+    positivity
+  obtain ⟨l,_,f,h,eq⟩ := Address.compile o U r ProbDist.uniform full p
+  refine ⟨l,?_⟩
+  have same : l.map (Equiv.swap o) = l.map f := by
+    apply List.map_congr_left
+    intro a ha
+    ext x
+    have e := (r (a,x) (a,f a x)).mp ((h a ha x _).mpr rfl)
+    exact (congrArg Prod.snd e).symm
+  rw [same,eq]
+
+def Executes (o : X) {n : ℕ} (load : Equiv.Perm X → List.Vector X n) :=
+  ∀ p x, (machine o n ^ n) (load p,x) = (load p,p x)
+
+theorem common_cycle (o : X) (U : Op (X × X)) (r : Routes U (action o)) :
+    ∃ n : ℕ, 0 < n ∧ ∃ load : Equiv.Perm X → List.Vector X n, Executes o load := by
+  choose l hl using word_exists o U r
+  let n := Finset.univ.sup (fun p => (l p).length) + 1
+  let w := fun p => l p ++ List.replicate (n - (l p).length) o
+  have len (p : Equiv.Perm X) : (w p).length = n := by
+    have le : (l p).length ≤ n :=
+      Nat.le_succ_of_le (Finset.le_sup (f := fun q => (l q).length) (Finset.mem_univ p))
+    simp [w,Nat.add_sub_of_le le]
+  refine ⟨n,Nat.succ_pos _,fun p => ⟨(w p).reverse,by simp [len]⟩,?_⟩
+  intro p x
+  have eq : ((w p).map (Equiv.swap o)).prod = p := by
+    simp [w,hl]
+    exact one_pow _
+  have h := execute o n (w p) (len p) x
+  rw [eq] at h
+  exact h
+
+#print axioms local_pulse
+#print axioms word_exists
+#print axioms common_cycle
+
+
+theorem load_injective (o : X) {n : ℕ} {load : Equiv.Perm X → List.Vector X n}
+    (h : Executes o load) : Function.Injective load := by
+  intro p q eq
+  ext x
+  have e := h p x
+  rw [eq,h q x] at e
+  exact (congrArg Prod.snd e).symm
+
+theorem clear_cost (o : X) {n : ℕ} {load : Equiv.Perm X → List.Vector X n}
+    (h : Executes o load) (μ : ProbDist (Equiv.Perm X)) (empty : List.Vector X n) :
+    (tightProcess B (pushDist load μ) (ProbDist.pointMass empty)).heat =
+      B.kT * shannonEntropy μ := by
+  simp [tightProcess,shannonEntropy_push_of_injective (load_injective o h),shannonEntropy_pointMass]
+
+theorem no_loss (o : X) (n : ℕ) {Y : Type*} (obs : List.Vector X n × X → Y) :
+    ¬ HorizonCollapse.LostForever (machine o n) obs :=
+  (HorizonCollapse.finite_whole_returns (machine o n).injective).2 obs
+
+#print axioms load_injective
+#print axioms clear_cost
+#print axioms no_loss
+
+end Loop
+
+
+namespace Fanout
+
+open Address Control
+variable {X : Type*} [DecidableEq X]
+
+abbrev State (X : Type*) := X × (ℤ → X)
+
+/-- At the crossing, apply the addressed gate to the incoming cell. -/
+def forward (o : X) (s : State X) : State X :=
+  (s.1,fun i => if i = 0 then (gate o (s.1,s.2 (-1))).2 else s.2 (i-1))
+
+def reflect (s : State X) : State X := (s.1,fun i => s.2 (-1-i))
+
+omit [DecidableEq X] in
+theorem mirror : Function.Involutive (reflect (X := X)) := by
+  intro s
+  refine Prod.ext rfl ?_
+  funext i
+  simp [reflect]
+
+theorem reverse_step (o : X) (s : State X) :
+    reflect (forward o (reflect (forward o s))) = s := by
+  refine Prod.ext rfl ?_
+  funext i
+  by_cases h : i = -1
+  · subst i; simp [forward,reflect,gate]
+  · have ne : -1-i ≠ 0 := by omega
+    simp [forward,reflect,ne,show -1 - (-1 - i - 1) = i+1 by omega,
+      show i+1 ≠ 0 by omega]
+
+def evolution (o : X) : Equiv.Perm (State X) where
+  toFun := forward o
+  invFun := reflect ∘ forward o ∘ reflect
+  left_inv := reverse_step o
+  right_inv s := by
+    have e := congrArg reflect (reverse_step o (reflect s))
+    rw [mirror,mirror] at e
+    exact e
+
+def ready (o x : X) : State X := (x,fun _ => o)
+
+theorem profile (o x : X) (n : ℕ) :
+    (forward o)^[n] (ready o x) =
+      (x,fun i : ℤ => if 0 ≤ i ∧ i < n then x else o) := by
+  induction n with
+  | zero =>
+    refine Prod.ext rfl ?_
+    funext i
+    simp [ready]
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',ih]
+    refine Prod.ext rfl ?_
+    funext i
+    simp only [forward,gate,Nat.cast_succ]
+    by_cases h : i = 0
+    · subst i; simp
+    · rw [ite_eq_right h]
+      split_ifs <;> first | rfl | omega
+
+#print axioms mirror
+#print axioms reverse_step
+#print axioms profile
+
+
+theorem past (o x : X) (n : ℕ) :
+    ((evolution o).symm)^[n] (ready o x) = reflect ((forward o)^[n] (ready o x)) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply',ih]
+    change reflect (forward o (reflect (reflect _))) = _
+    rw [mirror]
+
+def window (d : ℕ) (s : State X) : X × (Fin (d+1) → X) :=
+  (s.1,fun i => s.2 i.val)
+
+
+/-- The window loses the distinction between adjacent stages of the very
+same growing record. The full tape still distinguishes them. -/
+theorem front (o x : X) (ne : x ≠ o) (d : ℕ) :
+    let s := (forward o)^[d] (ready o x)
+    let t := forward o s
+    window d s ≠ window d t ∧
+    ∀ n : ℕ, 1 ≤ n → window d ((forward o)^[n] s) = window d ((forward o)^[n] t) ∧
+      (forward o)^[n] s ≠ (forward o)^[n] t := by
+  intro s t
+  have te : t = (forward o)^[d+1] (ready o x) := (Function.iterate_succ_apply' (forward o) d (ready o x)).symm
+  have diff : window d s ≠ window d t := by
+    intro eq
+    have e := congrFun (congrArg Prod.snd eq) (Fin.last d)
+    rw [te] at e
+    unfold s at e
+    rw [profile,profile] at e
+    simp [window,ne.symm] at e
+  refine ⟨diff,fun n hn => ⟨?_,?_⟩⟩
+  · rw [te]
+    unfold s
+    rw [← Function.iterate_add_apply (forward o) n d,
+      ← Function.iterate_add_apply,profile,profile]
+    refine Prod.ext rfl ?_
+    funext i
+    simp only [window,Nat.cast_add,Nat.cast_succ]
+    split_ifs <;> first | rfl | omega
+  · have inj : Function.Injective (forward o) := (evolution o).injective
+    exact fun e => diff (congrArg (window d) (inj.iterate n e))
+
+theorem lost (o x : X) (ne : x ≠ o) (d : ℕ) :
+    HorizonCollapse.LostForever (forward o) (window d) :=
+  ⟨_,_,(front o x ne d).1,fun n hn => ((front o x ne d).2 n hn).1⟩
+
+/-- A homogeneous blank with no distinct source cannot initiate the process. -/
+theorem blank_fixed (o : X) (n : ℕ) : (forward o)^[n] (ready o o) = ready o o := by
+  rw [profile]
+  simp [ready]
+
+theorem copy_survives (o x : X) (n : ℕ) (i : ℕ) (hi : i < n) :
+    ((forward o)^[n] (ready o x)).2 i = x := by
+  rw [profile]
+  simp [hi]
+
+#print axioms past
+#print axioms front
+#print axioms lost
+#print axioms blank_fixed
+#print axioms copy_survives
+
+
+variable [Fintype X]
+
+omit [Fintype X] in
+theorem crossing (o : X) (U : Op (X × X)) (r : Routes U (action o)) (s : State X)
+    (j : X × X) :
+    U j (s.1,s.2 (-1)) ≠ 0 ↔ j = ((forward o s).1,(forward o s).2 0) := by
+  rw [r]
+  simp [forward,action,gate,Function.Involutive.toPerm]
+
+/-- Redundant witnesses retain the source information without multiplying it. -/
+theorem witness_entropy (o : X) (μ : ProbDist X) (n : ℕ)
+    {Y : Type*} [Fintype Y] [DecidableEq Y] (observe : State X → Y) (decode : Y → X)
+    (i : ℕ) (hi : i < n) (reads : ∀ s, decode (observe s) = s.2 i) :
+    shannonEntropy (pushDist (fun x => observe ((forward o)^[n] (ready o x))) μ) =
+      shannonEntropy μ := by
+  apply shannonEntropy_push_of_injective
+  intro x y eq
+  have e := congrArg decode eq
+  simpa only [reads,copy_survives o _ n i hi] using e
+
+#print axioms crossing
+#print axioms witness_entropy
+
+
+omit [Fintype X] in
+/-- A reflection-invariant reading cannot be strictly increasing through
+the blank preparation if both adjacent steps are allowed. -/
+theorem no_orientation (o x : X) (measure : State X → ℝ)
+    (symmetry : ∀ s, measure (reflect s) = measure s) :
+    ¬ (measure ((evolution o).symm (ready o x)) < measure (ready o x) ∧
+       measure (ready o x) < measure (forward o (ready o x))) := by
+  have eq : (evolution o).symm (ready o x) = reflect (forward o (ready o x)) := by rfl
+  rw [eq,symmetry]
+  exact fun h => (lt_asymm h.1 h.2)
+
+#print axioms no_orientation
+
+end Fanout
+
 end Exchange
 
 end Hidden
