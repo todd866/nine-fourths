@@ -81,6 +81,8 @@ Stated by the author on 18 December 2026.
 
 27. **Phase can carry the hidden part of a change.** Use the imaginary direction to represent reversible motion. Multiplying by \(i\) turns a complex state through a quarter circle. If a registration reads only the real coordinate, a single reading can leave the next one undetermined. The author proposes that the whole computes at the nine-fourths efficiency limit. Connecting that work to elapsed time requires a throughput model. Connecting it to heat requires a description of which distinctions reach the anchor and are erased. (Author, 20 December 2026.)
 
+28. **The moment of entry into spacetime belongs to the whole.** The author proposes that high-dimensional dynamics involve modes rotating in and out of synchrony with spacetime. The imaginary component represents the part of a mode that can rotate into view. A local clock can mark its first registration. The whole supplies no independent clock against which to measure an absolute instant of entry. (Author, 20 December 2026.)
+
 ## Stock picture against this ontology
 
 A language model arrives with the textbook picture as its default and falls back to it under pressure. Each row is a place where that default differs from the programme. If a draft answer, brief or docstring matches the left column, it has slipped: rewrite it from the right column. Rows are added whenever the author has to correct a slip.

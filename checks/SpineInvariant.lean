@@ -5750,6 +5750,283 @@ theorem streaming_zero_heat (bath : ThermalBath) (n : ℕ) :
 #print axioms phase_stream
 #print axioms streaming_zero_heat
 
+section RelativePhase
+
+variable {Mode Sample : Type}
+
+/-- Each complex amplitude is fixed during the observation window.
+The multiplier gives its phase relative to the reference at a sample.
+The readout keeps one real coordinate per resolved mode. -/
+def projections (ρ : Mode → Sample → ℂ) (z : Mode → ℂ) :=
+  fun i t => (z i * ρ i t).re
+
+def transverse (a b : ℂ) := a.re * b.im - a.im * b.re
+
+theorem phase_axes [Nonempty Sample] (ρ : Mode → Sample → ℂ)
+    (unit : ∀ i t, ‖ρ i t‖ = 1) :
+    Function.Injective (projections ρ) ↔
+      ∀ i, ∃ t u, transverse (ρ i t) (ρ i u) ≠ 0 := by
+  classical
+  constructor
+  · intro inj i
+    by_contra! h
+    obtain ⟨t⟩ := ‹Nonempty Sample›
+    let a := ρ i t
+    let v : ℂ := ⟨a.im,a.re⟩
+    let z := fun j => if j = i then v else (0 : ℂ)
+    have invisible : projections ρ z = projections ρ 0 := by
+      funext j u
+      by_cases e : j = i
+      · subst j
+        have d := h t u
+        simp only [transverse] at d
+        simp [projections,z,v,a,Complex.mul_re]
+        linarith
+      · simp [projections,z,e]
+    have zero : v = 0 := by simpa [z] using congrFun (inj invisible) i
+    have az : ρ i t = 0 := Complex.ext (congrArg Complex.im zero) (congrArg Complex.re zero)
+    simpa [az] using unit i t
+  · intro axes z w eq
+    funext i
+    obtain ⟨t,u,ne⟩ := axes i
+    have h := congrFun (congrFun eq i) t
+    have g := congrFun (congrFun eq i) u
+    simp only [projections,Complex.mul_re] at h g
+    apply Complex.ext
+    · apply mul_left_cancel₀ ne
+      unfold transverse
+      linear_combination (ρ i u).im * h - (ρ i t).im * g
+    · apply mul_left_cancel₀ ne
+      unfold transverse
+      linear_combination (ρ i u).re * h - (ρ i t).re * g
+
+theorem quarter_axes (Mode : Type) :
+    Function.Injective (projections (fun (_ : Mode) (b : Bool) =>
+      if b then Complex.I else 1)) := by
+  rw [phase_axes _ (by intro i t; cases t <;> simp)]
+  intro i
+  exact ⟨false,true,by simp [transverse]⟩
+
+theorem locked_blind [Nonempty Mode] [Nonempty Sample] (ρ : Mode → Sample → ℂ)
+    (unit : ∀ i t, ‖ρ i t‖ = 1) (fixed : ∀ i t u, ρ i t = ρ i u) :
+    ¬ Function.Injective (projections ρ) := by
+  intro inj
+  obtain ⟨i⟩ := ‹Nonempty Mode›
+  obtain ⟨t,u,ne⟩ := (phase_axes ρ unit).mp inj i
+  apply ne
+  rw [fixed i t u,transverse]
+  ring
+
+theorem real_quarter (x y : ℝ) :
+    quarterTurn (⟨x,y⟩ : ℂ) = ⟨-y,x⟩ := by
+  apply Complex.ext <;> simp [quarterTurn]
+
+#print axioms phase_axes
+#print axioms quarter_axes
+#print axioms locked_blind
+#print axioms real_quarter
+
+/-- An integer label for an arbitrary choice of origin. Each mode
+uses its own phase advance. Only the relative amplitude is registered. -/
+def relative (u : Mode → ℂ) (e : ℤ) (z : Mode → ℂ) :=
+  fun i => z i * (u i)^(-e)
+
+def readings (ρ : Mode → Sample → ℂ) (u : Mode → ℂ) (e : ℤ) (z : Mode → ℂ) :=
+  projections ρ (relative u e z)
+
+theorem origin_shift (ρ : Mode → Sample → ℂ) (u : Mode → ℂ) (hu : ∀ i, ‖u i‖ = 1)
+    (e d : ℤ) (z : Mode → ℂ) :
+    readings ρ u (e+d) (fun i => z i * (u i)^d) = readings ρ u e z := by
+  apply congrArg (projections ρ)
+  funext i
+  have ne : u i ≠ 0 := fun h => by simpa [h] using hu i
+  simp only [relative,mul_assoc,← zpow_add₀ ne,show d + -(e+d) = -e by ring]
+
+theorem same_record_iff [Nonempty Sample] (ρ : Mode → Sample → ℂ)
+    (unit : ∀ i t, ‖ρ i t‖ = 1)
+    (axes : ∀ i, ∃ t v, transverse (ρ i t) (ρ i v) ≠ 0)
+    (u : Mode → ℂ) (hu : ∀ i, ‖u i‖ = 1) (e f : ℤ) (z w : Mode → ℂ) :
+    readings ρ u e z = readings ρ u f w ↔
+      w = fun i => z i * (u i)^(f-e) := by
+  constructor
+  · intro eq
+    have same := (phase_axes ρ unit).mpr axes eq
+    funext i
+    have h := congrFun same i
+    have ne : u i ≠ 0 := fun h => by simpa [h] using hu i
+    have b := congrArg (fun x => x * (u i)^f) h
+    simpa only [relative,mul_assoc,← zpow_add₀ ne,neg_add_cancel,zpow_zero,mul_one,
+      show -e+f = f-e by ring] using b.symm
+  · rintro rfl
+    simpa using (origin_shift ρ u hu e (f-e) z).symm
+
+/-- Even a decoder with the entire record cannot assign an absolute
+origin to every realization. A local first firing remains definable. -/
+theorem no_absolute_origin (ρ : Mode → Sample → ℂ) (u : Mode → ℂ)
+    (hu : ∀ i, ‖u i‖ = 1) (z : Mode → ℂ) :
+    ¬ ∃ decode : (Mode → Sample → ℝ) → ℤ, ∀ e : ℤ,
+      decode (readings ρ u e (fun i => z i * (u i)^e)) = e := by
+  rintro ⟨decode,h⟩
+  have fixed (e : ℤ) : decode (readings ρ u 0 z) = e := by
+    simpa only [zero_add] using (congrArg decode (origin_shift ρ u hu 0 e z)).symm.trans
+      (by simpa only [zero_add] using h e)
+  exact zero_ne_one ((fixed 0).symm.trans (fixed 1))
+
+#print axioms origin_shift
+#print axioms same_record_iff
+#print axioms no_absolute_origin
+
+end RelativePhase
+
+section Driven
+
+def signedSpin (b : Bool) : Equiv.Perm Signs := if b then spin.symm else spin
+
+theorem drive_phase (b : Bool) (q : Signs) :
+    wavePoint (signedSpin b q) = wavePoint q * (if b then -Complex.I else Complex.I) ∧
+    ‖wavePoint (signedSpin b q)‖ = ‖wavePoint q‖ := by
+  have eq : wavePoint (signedSpin b q) =
+      wavePoint q * (if b then -Complex.I else Complex.I) := by
+    rcases q with ⟨x,y⟩
+    cases b <;> cases x <;> cases y <;> apply Complex.ext <;>
+      norm_num [signedSpin,spin,wavePoint,signAmp]
+  exact ⟨eq,by rw [eq,norm_mul]; cases b <;> simp⟩
+
+theorem drive_step_inj : Function.Injective
+    (fun z : Signs × Bool => (signedSpin z.2 z.1,z.1.1)) := by
+  rintro ⟨⟨a,b⟩,c⟩ ⟨⟨x,y⟩,d⟩
+  cases a <;> cases b <;> cases c <;> cases x <;> cases y <;> cases d <;> decide
+
+def driven : (n : ℕ) → Signs × Tape n → Signs × Tape n
+  | 0, z => z
+  | n+1, z =>
+    let next := driven n (signedSpin (z.2 0) z.1,Fin.tail z.2)
+    (next.1,Fin.cons z.1.1 next.2)
+
+theorem driven_inj (n : ℕ) : Function.Injective (driven n) := by
+  induction n with
+  | zero => exact fun _ _ h => h
+  | succ n ih =>
+    rintro ⟨q,x⟩ ⟨r,y⟩ eq
+    have head := congrFun (congrArg Prod.snd eq) 0
+    simp only [driven,Fin.cons_zero] at head
+    have rest : (signedSpin (x 0) q,Fin.tail x) = (signedSpin (y 0) r,Fin.tail y) := by
+      apply ih
+      apply Prod.ext
+      · simpa only [driven] using congrArg Prod.fst eq
+      funext i
+      simpa only [driven,Fin.cons_succ] using congrFun (congrArg Prod.snd eq) i.succ
+    have first : (q,x 0) = (r,y 0) :=
+      drive_step_inj (Prod.ext (Prod.mk.inj rest).1 head)
+    refine Prod.ext (Prod.mk.inj first).1 ?_
+    funext i
+    cases i using Fin.cases with
+    | zero => exact congrArg Prod.snd first
+    | succ i => exact congrFun (congrArg Prod.snd rest) i
+
+def finish : (n : ℕ) → Tape n → Equiv.Perm Signs
+  | 0, _ => Equiv.refl _
+  | n+1, x => (signedSpin (x 0)).trans (finish n (Fin.tail x))
+
+theorem driven_final (n : ℕ) (z : Signs × Tape n) :
+    (driven n z).1 = finish n z.2 z.1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [driven,finish]; exact ih _
+
+def hiddenInput (n : ℕ) (z : Signs × Tape n) := ((driven n z).1,z.2)
+
+theorem drive_independent (n : ℕ) (p : ProbDist (Tape n)) :
+    pushDist (hiddenInput n) (ProbDist.uniform.prod p) = ProbDist.uniform.prod p := by
+  ext z
+  rw [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type_right]
+  rw [Finset.sum_eq_single z.2]
+  · let f := fun q : Signs => if q = z.1 then
+      (ProbDist.uniform : ProbDist Signs).prob q * p.prob z.2 else 0
+    have e : (∑ q, f (finish n z.2 q)) = ∑ q, f q := Equiv.sum_comp _ f
+    have h : (∑ q, f q) = (ProbDist.uniform.prod p).prob z := by simp [f,ProbDist.prod]
+    rw [h] at e
+    simpa [f,hiddenInput,driven_final,ProbDist.prod,ProbDist.uniform,Prod.ext_iff] using e
+  · intro x _ ne
+    simp [hiddenInput,Prod.ext_iff,ne]
+  · simp
+
+variable {Y : Type} [Fintype Y] [DecidableEq Y] {n : ℕ}
+
+def driveStart (read : Tape n → Y) (z : Signs × Tape n) :=
+  (((driven n z).1,read z.2),(driven n z).2)
+
+def driveEnd (read : Tape n → Y) (z : Signs × Tape n) :=
+  (((driven n z).1,read z.2),fun _ : Fin n => false)
+
+def DriveReset (bath : ThermalBath) (p : ProbDist (Tape n)) (read : Tape n → Y) (Q : ℝ) :=
+  ∃ d : ThermodynamicProcess (Ω := (Signs × Y) × Tape n) bath,
+    d.initial = pushDist (driveStart read) (ProbDist.uniform.prod p) ∧
+    d.final = pushDist (driveEnd read) (ProbDist.uniform.prod p) ∧ d.heat ≤ Q
+
+theorem drive_reset_iff (bath : ThermalBath) (p : ProbDist (Tape n)) (read : Tape n → Y) (Q : ℝ) :
+    DriveReset bath p read Q ↔
+      bath.kT * (shannonEntropy p - shannonEntropy (pushDist read p)) ≤ Q := by
+  let init := (ProbDist.uniform : ProbDist Signs).prod p
+  let f := fun z : Signs × Tape n => (z.1,read z.2)
+  let g := fun a : Signs × Y => (a,fun _ : Fin n => false)
+  have ginj : Function.Injective g := fun _ _ h => congrArg Prod.fst h
+  have inj : Function.Injective (driveStart read) := by
+    intro x y h
+    apply driven_inj n
+    exact Prod.ext (congrArg (fun z => z.1.1) h) (Prod.mk.inj h).2
+  have eq : driveEnd read = g ∘ f ∘ hiddenInput n := rfl
+  have fin : pushDist (driveEnd read) init =
+      pushDist g ((ProbDist.uniform : ProbDist Signs).prod (pushDist read p)) := by
+    unfold init
+    rw [eq,← pushDist_pushDist,← pushDist_pushDist,drive_independent]
+    exact congrArg (pushDist g) (pushDist_prod_map_snd _ _ read)
+  have loss : shannonEntropy (pushDist (driveStart read) init) -
+      shannonEntropy (pushDist (driveEnd read) init) =
+      shannonEntropy p - shannonEntropy (pushDist read p) := by
+    rw [fin,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,
+      (shannonEntropy_push_eq_iff_injOn _ _).mpr ginj.injOn]
+    unfold init
+    rw [shannonEntropy_prod,shannonEntropy_prod,add_sub_add_left_eq_sub]
+  rw [← loss]
+  constructor
+  · rintro ⟨d,a,b,c⟩
+    have low := heat_ge_of_second_law d
+    rw [a,b] at low
+    exact low.trans c
+  · intro le
+    exact ⟨⟨_,_,Q,second_law_of_heat_ge_entropy_drop _ _ le⟩,rfl,rfl,le_rfl⟩
+
+theorem drive_uniform (bath : ThermalBath) (n : ℕ) (Q : ℝ) :
+    DriveReset bath (ProbDist.uniform : ProbDist (Tape n)) (fun _ => ()) Q ↔
+      bath.kT * Real.log 2 * n ≤ Q := by
+  rw [drive_reset_iff,shannonEntropy_uniform]
+  have z : pushDist (fun _ : Tape n => ()) ProbDist.uniform = ProbDist.pointMass () := by
+    ext x
+    simp [pushDist_prob,ProbDist.pointMass,ProbDist.sum_eq_one]
+  rw [z,shannonEntropy_pointMass]
+  simp [Tape,Real.log_pow,mul_comm,mul_assoc]
+
+#print axioms drive_phase
+#print axioms driven_inj
+#print axioms drive_independent
+#print axioms drive_reset_iff
+#print axioms drive_uniform
+
+theorem shared_drive (ω : RootNineFourths.ExternalOmegaNineFourths) (Q : ℝ) :
+    let P := sharedMinimum ω
+    DriveReset P.horMeasurer.bath (ProbDist.uniform : ProbDist (Tape P.flowChannels))
+      (fun _ => ()) Q ↔ P.horMeasurer.deltaQ P.horNull ≤ Q := by
+  intro P
+  obtain ⟨_,_,_,_,_,_,paid,_⟩ := shared_minimum_spec ω
+  have eq : price P.horMeasurer * P.flowChannels = P.horMeasurer.deltaQ P.horNull :=
+    (cycle_price P.horMeasurer P.flowChannels).symm.trans paid
+  rw [drive_uniform,← eq,price]
+
+#print axioms shared_drive
+
+end Driven
+
 end PhaseRecord
 
 end Anchor
