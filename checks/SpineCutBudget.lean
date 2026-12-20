@@ -1188,9 +1188,19 @@ reversible step, without specifying a continuous Hamiltonian.
 private def Hides (U : Bool → Equiv.Perm (Pair × Bool)) :=
   ∀ c z, (U c ((c, false), z)).1 = (U c ((c, true), z)).1
 
+private def hit (x : Bool) : ℝ := if x then 1 else 0
+
+private theorem excited_mass (U : Bool → Equiv.Perm (Pair × Bool)) :
+    (sndMarginal (finalLaw U)).prob true =
+      ∑ x, (incoming.prod cell).prob x * hit ((joint U x).2) := by
+  let F (x : (Bool × Pair) × Bool) := (finalLaw U).prob x * hit x.2
+  calc
+    _ = ∑ x, F x := by simp [F, hit, Fintype.sum_prod_type, sndMarginal]
+    _ = ∑ x, F (joint U x) := (Equiv.sum_comp (joint U) F).symm
+    _ = _ := by simp [F, finalLaw, ProbDist.mapEquiv]
+
 private theorem hidden_bit_heat (U : Bool → Equiv.Perm (Pair × Bool)) (h : Hides U) :
     transferred oneBit incoming level (joint U) = oneBit.bath.kT * Real.log 3 / 4 := by
-  let hit (x : Bool) : ℝ := if x then 1 else 0
   have split (c z : Bool) :
       hit (U c ((c, false), z)).2 + hit (U c ((c, true), z)).2 = 1 := by
     have ne : (U c ((c, false), z)).2 ≠ (U c ((c, true), z)).2 := by
@@ -1201,14 +1211,7 @@ private theorem hidden_bit_heat (U : Bool → Equiv.Perm (Pair × Bool)) (h : Hi
     generalize (U c ((c, true), z)).2 = b at *
     cases a <;> cases b <;> simp [hit] at ne ⊢
   have high : (sndMarginal (finalLaw U)).prob true = 1 / 2 := by
-    let F (x : (Bool × Pair) × Bool) := (finalLaw U).prob x * hit x.2
-    have move : (sndMarginal (finalLaw U)).prob true =
-        ∑ x, (incoming.prod cell).prob x * hit ((joint U x).2) := by
-      calc
-        _ = ∑ x, F x := by simp [F, hit, Fintype.sum_prod_type, sndMarginal]
-        _ = ∑ x, F (joint U x) := (Equiv.sum_comp (joint U) F).symm
-        _ = _ := by simp [F, finalLaw, ProbDist.mapEquiv]
-    rw [move]
+    rw [excited_mass]
     norm_num [Fintype.sum_prod_type, Fintype.sum_bool, Pair, ProbDist.prod, joint,
       masses, populations.1, populations.2]
     linarith [split false false, split false true, split true false, split true true]
@@ -1336,6 +1339,95 @@ private theorem cyclic_best : Returns keepCharge ∧ success keepCharge = 1 / 2 
   · norm_num [success, sndMarginal, localOut, fstMarginal, ProbDist.mapEquiv, joint,
       keepCharge, ProbDist.prod, masses, populations.1, populations.2, Fintype.sum_bool]
 
+/-!
+## Returning the mean charge
+
+In the same two-bit experiment an initially sharp store can spend
+charge on some runs and recover it on others. The optimal probability
+of a blank at nonpositive mean bath gain is 5/8. The control attaining
+it uses only the receiver reading to choose between two permutations.
+
+For any control improving on 1/2 at zero mean bath gain, one of the
+four equally likely source words discharges the store given a cold
+bath input. Three charge it given a hot input. Since the bath starts
+cold with probability 3/4 independently of the source, the final
+probabilities at the bottom, middle and top are 3/16, 10/16 and 3/16.
+The initial sharp state would still have to be restored for reuse.
+-/
+
+-- On one reading recover a unit from the excited bath on one of
+-- the two failed inputs. On the other use the minimum-heat control.
+private def recover : Equiv.Perm State :=
+  Equiv.swap ((false, true), true) ((true, true), false)
+
+private def pooled (c : Bool) :=
+  if c then (keepCharge c).trans recover else efficient c
+
+private theorem mean_best :
+    (∀ U, transferred oneBit incoming level (joint U) ≤ 0 → success U ≤ 5 / 8) ∧
+    success pooled = 5 / 8 ∧ transferred oneBit incoming level (joint pooled) = 0 := by
+  refine ⟨fun U h => ?_, ?_, ?_⟩
+  · have pos : 0 < level true :=
+      mul_pos oneBit.bath.kT_pos (Real.log_pos (by norm_num : (1 : ℝ) < 3))
+    exact sub_nonpos.mp (le_of_mul_le_mul_right
+      ((tradeoff U).trans (h.trans (zero_mul _).ge)) pos)
+  · norm_num [success, sndMarginal, localOut, fstMarginal, ProbDist.mapEquiv, joint,
+      pooled, keepCharge, recover, Equiv.swap_apply_def, efficient, salvage, exchange,
+      ProbDist.prod, masses, populations.1, populations.2, Fintype.sum_bool]
+  · have high : (sndMarginal (finalLaw pooled)).prob true = 1 / 4 := by
+      norm_num [finalLaw, sndMarginal, ProbDist.mapEquiv, joint, pooled, keepCharge, recover,
+        Equiv.swap_apply_def, efficient, salvage, exchange, ProbDist.prod, masses,
+        populations.1, populations.2, Pair, Fintype.sum_prod_type, Fintype.sum_bool]
+    rw [charge, high, sub_self, zero_mul]
+
+private def changes (U : Bool → Equiv.Perm State) (z : Bool) :=
+  Finset.univ.filter fun p : Pair => (U p.1 ((p.1, p.2), z)).2 ≠ z
+
+private theorem crossings (U : Bool → Equiv.Perm State) :
+    (sndMarginal (finalLaw U)).prob true =
+      (3 * ((changes U false).card : ℝ) + 4 - (changes U true).card) / 16 := by
+  have count (z : Bool) : ((changes U z).card : ℝ) =
+      ∑ p : Pair, if (U p.1 ((p.1, p.2), z)).2 ≠ z then (1 : ℝ) else 0 := by
+    rw [← Finset.sum_filter]
+    simp [changes]
+  have flip (x : Bool) : (if x ≠ true then (1 : ℝ) else 0) = 1 - hit x := by
+    cases x <;> norm_num [hit]
+  have cold (x : Bool) : (if x ≠ false then (1 : ℝ) else 0) = hit x := by
+    cases x <;> norm_num [hit]
+  rw [excited_mass, count, count]
+  simp_rw [flip, cold]
+  norm_num [Fintype.sum_prod_type, Fintype.sum_bool, Pair, ProbDist.prod, joint,
+    masses, populations.1, populations.2]
+  ring
+
+private theorem moves_store (U : Bool → Equiv.Perm State) (c b z : Bool) :
+    (powered (U c) (((c, b), z), none)).2 =
+      if (c, b) ∈ changes U z then some z else none := by
+  simp [powered, step, place, changes, eq_comm]
+
+private theorem disturbance (U : Bool → Equiv.Perm State)
+    (neutral : transferred oneBit incoming level (joint U) = 0)
+    (gain : 1 / 2 < success U) :
+    (changes U false).card = 1 ∧ (changes U true).card = 3 := by
+  have pos : 0 < level true :=
+    mul_pos oneBit.bath.kT_pos (Real.log_pos (by norm_num : (1 : ℝ) < 3))
+  rw [charge, crossings] at neutral
+  have eq := (mul_eq_zero.mp neutral).resolve_right pos.ne'
+  have ratio : 3 * (changes U false).card = (changes U true).card := by
+    exact_mod_cast (show 3 * ((changes U false).card : ℝ) = (changes U true).card by linarith)
+  have bound : (changes U true).card ≤ 4 :=
+    (Finset.card_le_univ _).trans (by decide)
+  by_cases zero : (changes U false).card = 0
+  · have empty (z) : changes U z = ∅ := by
+      apply Finset.card_eq_zero.mp
+      cases z <;> omega
+    apply False.elim
+    apply gain.not_ge
+    apply cyclic_bound
+    intro c b z
+    simp [moves_store, empty]
+  · omega
+
 end Exchange
 
 #print axioms fixed
@@ -1377,6 +1469,10 @@ end Exchange
 #print axioms conservative
 #print axioms cyclic_bound
 #print axioms cyclic_best
+#print axioms mean_best
+#print axioms crossings
+#print axioms moves_store
+#print axioms disturbance
 
 end
 end SpineCutBudget
