@@ -6142,6 +6142,147 @@ theorem shared_delayed_drive (ω : RootNineFourths.ExternalOmegaNineFourths)
 
 #print axioms shared_delayed_drive
 
+section Resolution
+
+variable {ρ : Fin n → Sample → ℂ} {ε : ℝ}
+
+open scoped Classical in
+def resolved (ρ : Fin n → Sample → ℂ) (ε : ℝ) :=
+  Finset.univ.filter fun i => ∃ t, ε < |(ρ i t).im|
+
+def Fits (ρ : Fin n → Sample → ℂ) (ε : ℝ) (x : Tape n) (r : Fin n → Sample → ℝ) :=
+  ∀ i t, |r i t - driveView ρ x i t| ≤ ε
+
+/-- A fixed decoder must give the same answer for all admissible errors. -/
+def Reliable (ρ : Fin n → Sample → ℂ) (ε : ℝ) {Z : Type} (read : Tape n → Z) :=
+  ∃ decode : (Fin n → Sample → ℝ) → Z, ∀ x r, Fits ρ ε x r → decode r = read x
+
+theorem common_reading {x y : Tape n} (he : 0 ≤ ε) :
+    (∃ r, Fits ρ ε x r ∧ Fits ρ ε y r) ↔
+      visibleBits (resolved ρ ε) x = visibleBits (resolved ρ ε) y := by
+  classical
+  constructor
+  · rintro ⟨r,hx,hy⟩
+    funext ⟨i,hi⟩
+    obtain ⟨t,ht⟩ := (Finset.mem_filter.mp hi).2
+    have a := abs_le.mp (hx i t)
+    have b := abs_le.mp (hy i t)
+    change x i = y i
+    cases ex : x i <;> cases ey : y i <;> try rfl
+    all_goals
+      simp [driveView,projections,wavePoint,signAmp,ex,ey] at a b
+      exact False.elim (ht.not_ge (abs_le.mpr ⟨by linarith,by linarith⟩))
+  · intro h
+    let r := fun i t => if i ∈ resolved ρ ε then driveView ρ x i t else (ρ i t).re
+    have fit (z : Tape n) (hz : visibleBits (resolved ρ ε) x = visibleBits (resolved ρ ε) z) :
+        Fits ρ ε z r := by
+      intro i t
+      by_cases hi : i ∈ resolved ρ ε
+      · have eq : x i = z i := congrFun hz ⟨i,hi⟩
+        simp [r,hi,driveView,projections,eq,he]
+      · have bd : |(ρ i t).im| ≤ ε := le_of_not_gt fun gt =>
+          hi (Finset.mem_filter.mpr ⟨Finset.mem_univ _,t,gt⟩)
+        cases ez : z i <;> simpa [r,hi,driveView,projections,wavePoint,signAmp,ez] using bd
+    exact ⟨r,fit x rfl,fit y h⟩
+
+theorem reliable_iff (he : 0 ≤ ε) {Z : Type} (read : Tape n → Z) :
+    Reliable ρ ε read ↔
+      ∃ g : (↥(resolved ρ ε) → Bool) → Z, read = g ∘ visibleBits (resolved ρ ε) := by
+  classical
+  constructor
+  · rintro ⟨decode,ok⟩
+    let extend := fun (v : ↥(resolved ρ ε) → Bool) (i : Fin n) =>
+      if h : i ∈ resolved ρ ε then v ⟨i,h⟩ else false
+    refine ⟨read ∘ extend,?_⟩
+    funext x
+    obtain ⟨r,hx,hy⟩ := (common_reading (ρ := ρ) (x := x)
+      (y := extend (visibleBits (resolved ρ ε) x)) he).mpr (by
+        funext i
+        simp [visibleBits,extend,i.property])
+    exact (ok x r hx).symm.trans (ok _ r hy)
+  · rintro ⟨g,rfl⟩
+    let pick := fun r => if h : ∃ x, Fits ρ ε x r then h.choose else fun _ => false
+    refine ⟨fun r => g (visibleBits (resolved ρ ε) (pick r)),?_⟩
+    intro x r hx
+    have h : ∃ y, Fits ρ ε y r := ⟨x,hx⟩
+    have hp : Fits ρ ε (pick r) r := by simpa only [pick,dite_eq_left h] using h.choose_spec
+    exact congrArg g ((common_reading he).mp ⟨r,hp,hx⟩)
+
+/-- Optimise over finite records that can be recovered with zero error.
+The retained record itself remains available after the reset. -/
+def ReliableReset (bath : ThermalBath) (ρ : Fin n → Sample → ℂ) (ε : ℝ)
+    (p : ProbDist (Tape n)) (Q : ℝ) :=
+  ∃ (Z : Type) (_ : Fintype Z) (_ : DecidableEq Z) (read : Tape n → Z),
+    Reliable ρ ε read ∧ DriveReset bath p read Q
+
+theorem reliable_reset_iff (bath : ThermalBath) (he : 0 ≤ ε) (p : ProbDist (Tape n)) (Q : ℝ) :
+    ReliableReset bath ρ ε p Q ↔ DriveReset bath p (visibleBits (resolved ρ ε)) Q := by
+  constructor
+  · rintro ⟨Z,inst,dec,read,h,ok⟩
+    obtain ⟨g,rfl⟩ := (reliable_iff he read).mp h
+    rw [drive_reset_iff] at ok ⊢
+    apply le_trans _ ok
+    apply mul_le_mul_of_nonneg_left _ bath.kT_pos.le
+    apply sub_le_sub_left
+    simpa only [pushDist_pushDist,Function.comp_def] using
+      shannonEntropy_push_le g (pushDist (visibleBits (resolved ρ ε)) p)
+  · intro ok
+    exact ⟨_,inferInstance,inferInstance,_,(reliable_iff he _).mpr ⟨id,rfl⟩,ok⟩
+
+theorem resolution_cost (bath : ThermalBath) (he : 0 ≤ ε) (Q : ℝ) :
+    ReliableReset bath ρ ε ProbDist.uniform Q ↔
+      bath.kT * Real.log 2 * ((n : ℝ) - (resolved ρ ε).card) ≤ Q := by
+  rw [reliable_reset_iff bath he,drive_reset_iff,visible_uniform,
+    shannonEntropy_uniform,shannonEntropy_uniform]
+  simp [Tape,Real.log_pow]
+  ring_nf
+
+theorem resolution_zero (ρ : Fin n → Sample → ℂ) : resolved ρ 0 = exposed ρ := by
+  classical
+  ext i
+  simp [resolved,exposed]
+
+#print axioms common_reading
+#print axioms reliable_iff
+#print axioms reliable_reset_iff
+#print axioms resolution_cost
+#print axioms resolution_zero
+
+/-- A fixed relative rotation per tick. The first resolved tick now
+depends on the rotation and tolerance. Some modes never resolve. -/
+def rotatingAxes (u : Fin n → ℂ) (d : ℕ) (i : Fin n) (t : Fin (d+1)) := u i ^ t.val
+
+theorem mem_resolved (ρ : Fin n → Sample → ℂ) (i : Fin n) (ε : ℝ) :
+    i ∈ resolved ρ ε ↔ ∃ t, ε < |(ρ i t).im| := by
+  classical
+  simp [resolved]
+
+theorem rotating_resolution (u : Fin n → ℂ) (d : ℕ) (i : Fin n) (ε : ℝ) :
+    i ∈ resolved (rotatingAxes u d) ε ↔ ∃ j ≤ d, ε < |(u i ^ j).im| := by
+  rw [mem_resolved]
+  exact ⟨fun ⟨t,h⟩ => ⟨t.val,Nat.le_of_lt_succ t.isLt,h⟩,
+    fun ⟨j,hj,h⟩ => ⟨⟨j,Nat.lt_succ_of_le hj⟩,h⟩⟩
+
+#print axioms mem_resolved
+#print axioms rotating_resolution
+
+theorem shared_resolution (ω : RootNineFourths.ExternalOmegaNineFourths)
+    (u : Fin (sharedMinimum ω).flowChannels → ℂ) (d : ℕ) (he : 0 ≤ ε) (Q : ℝ) :
+    let P := sharedMinimum ω
+    ReliableReset P.horMeasurer.bath (rotatingAxes u d) ε ProbDist.uniform Q ↔
+      P.horMeasurer.deltaQ P.horNull ≤
+        Q + price P.horMeasurer * (resolved (rotatingAxes u d) ε).card := by
+  intro P
+  obtain ⟨_,_,_,_,_,_,paid,_⟩ := shared_minimum_spec ω
+  have eq : price P.horMeasurer * P.flowChannels = P.horMeasurer.deltaQ P.horNull :=
+    (cycle_price P.horMeasurer P.flowChannels).symm.trans paid
+  rw [resolution_cost _ he,mul_sub,sub_le_iff_le_add,← eq]
+  rfl
+
+#print axioms shared_resolution
+
+end Resolution
+
 end Exposure
 
 end Driven
