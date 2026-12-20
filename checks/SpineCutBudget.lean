@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import SpineFlowSignal
 import Unification.NearThreshold
 import Unification.RegistrationHeat.MergingHorizon
@@ -536,6 +537,127 @@ theorem written_law (P : SpinePremises)
   change (Fintype.card (Word P) : ℝ)⁻¹ = (Fintype.card (Fin P.flowChannels → Bool) : ℝ)⁻¹
   rw [Fintype.card_congr bits]
 
+/-- The extra Boolean says whether the very first pair certified the word. -/
+def flagMass (P : SpinePremises) (T : Word P × ℝ → ℕ) (w : Word P) (d : Bool) :=
+  (source P).real {i | i.1 = w ∧ decide (T i = 0) = d}
+
+theorem flag_sum (P : SpinePremises) {T : Word P × ℝ → ℕ} (hm : Measurable T)
+    (w : Word P) :
+    flagMass P T w true + flagMass P T w false = (repack P).pA.prob w := by
+  let A := {i : Word P × ℝ | i.1 = w ∧ T i = 0}
+  let B := {i : Word P × ℝ | i.1 = w ∧ T i ≠ 0}
+  have dis : Disjoint A B := Set.disjoint_left.mpr fun _ h g => g.2 h.2
+  have mb : MeasurableSet B :=
+    (measurable_fst (measurableSet_singleton w)).inter (hm (measurableSet_singleton 0)).compl
+  have union : A ∪ B = {i | i.1 = w} := by ext; simp [A,B, ← and_or_left]; exact fun _ => em _
+  simp only [flagMass, decide_eq_true_eq, decide_eq_false_iff_not]
+  rw [← measureReal_union dis mb, union]
+  exact word_law P w
+
+theorem flag_bounds (P : SpinePremises) {T : Word P × ℝ → ℕ}
+    (time : ∀ᵐ i ∂source P, Deadline i.2 (T i)) (w : Word P) :
+    (repack P).pA.prob w * (1/8) ≤ flagMass P T w true ∧
+    flagMass P T w true ≤ (repack P).pA.prob w * (1/2) := by
+  have mass (r : ℝ) (lo : 0 < r) (hi : r ≤ 1) :
+      (source P).real ({w} ×ˢ Set.Icc r 1) = (repack P).pA.prob w * (1-r) := by
+    have sub : Set.Icc r 1 ⊆ Set.Ioc (0 : ℝ) 1 := fun _ h => ⟨lo.trans_le h.1,h.2⟩
+    rw [Measure.real, rectangle, Measure.count_singleton, one_mul,
+      Measure.restrict_apply measurableSet_Icc, Set.inter_eq_self_of_subset_left sub,
+      Real.volume_Icc, ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast,
+      ENNReal.toReal_ofReal (sub_nonneg.mpr hi)]
+    rfl
+  constructor
+  · rw [show (1:ℝ)/8 = 1 - 7/8 by norm_num, ← mass _ (by norm_num) (by norm_num)]
+    apply ENNReal.toReal_mono (measure_ne_top _ _)
+    apply measure_mono_ae
+    filter_upwards [time] with i h
+    intro mem
+    refine ⟨mem.1, decide_eq_true ?_⟩
+    by_contra ne
+    have late := h.2 0 (Nat.pos_of_ne_zero ne)
+    simp only [pow_zero, one_mul] at late
+    exact (not_lt_of_ge mem.2.1) late
+  · conv_rhs => rw [show (1:ℝ)/2 = 1 - 1/2 by norm_num, ← mass _ (by norm_num) (by norm_num)]
+    apply ENNReal.toReal_mono (measure_ne_top _ _)
+    apply measure_mono_ae
+    filter_upwards [time,radius_ae P] with i h hr
+    intro mem
+    have sat := h.1
+    rw [of_decide_eq_true mem.2] at sat
+    norm_num at sat
+    exact ⟨mem.1, by linarith, hr.2⟩
+
+def flagLaw (P : SpinePremises) {T : Word P × ℝ → ℕ} (hm : Measurable T) :
+    ProbDist (Word P × Bool) where
+  prob x := flagMass P T x.1 x.2
+  nonneg _ := ENNReal.toReal_nonneg
+  sum_eq_one := by
+    rw [Fintype.sum_prod_type]
+    simp only [Fintype.sum_bool, flag_sum P hm]
+    exact (repack P).pA.sum_eq_one
+
+theorem flag_entropy (P : SpinePremises) {T : Word P × ℝ → ℕ} (hm : Measurable T)
+    (time : ∀ᵐ i ∂source P, Deadline i.2 (T i)) :
+    P.flowChannels * Real.log 2 + Real.binEntropy (1/8) ≤ shannonEntropy (flagLaw P hm) := by
+  let q : ProbDist (Word P) := (repack P).pA
+  have Hq : shannonEntropy q = P.flowChannels * Real.log 2 := by
+    change shannonEntropy (ProbDist.uniform : ProbDist (Fin (2 ^ P.flowChannels))) = _
+    rw [shannonEntropy_uniform_fin, Nat.cast_pow, Nat.cast_ofNat, Real.log_pow]
+  rw [← Hq, show Real.binEntropy (1/8) =
+    ∑ w, q.prob w * Real.binEntropy (1/8) by rw [← Finset.sum_mul, q.sum_eq_one, one_mul],
+    shannonEntropy, shannonEntropy, Fintype.sum_prod_type, ← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun w _ => ?_
+  rw [Fintype.sum_bool]
+  have pos : 0 < q.prob w := inv_pos.mpr q.card_pos_real
+  let p := flagMass P T w true / q.prob w
+  obtain ⟨l,h⟩ := flag_bounds P time w
+  have lo : 1/8 ≤ p := (le_div_iff₀ pos).mpr ((mul_comm _ _).le.trans l)
+  have hi : p ≤ 1/2 := (div_le_iff₀ pos).mpr (h.trans (mul_comm _ _).le)
+  have mono := Real.binEntropy_strictMonoOn.monotoneOn
+    (show (1:ℝ)/8 ∈ Set.Icc 0 2⁻¹ by norm_num)
+    (show p ∈ Set.Icc 0 2⁻¹ from ⟨by linarith, by simpa using hi⟩) lo
+  have yes : (flagLaw P hm).prob (w,true) = q.prob w * p :=
+    (mul_div_cancel₀ _ pos.ne').symm
+  have no : (flagLaw P hm).prob (w,false) = q.prob w * (1-p) := by
+    rw [mul_sub, mul_one, ← yes]
+    exact eq_sub_of_add_eq' (flag_sum P hm w)
+  refine (add_le_add_right (mul_le_mul_of_nonneg_left mono pos.le) _).trans ?_
+  rw [yes, no, Real.negMulLog_mul, Real.negMulLog_mul,
+    Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+  exact le_of_eq (by ring)
+
+/-- If the record includes a first-pair flag, erasing both in isolation
+requires a strictly positive increment over the compact run's heat.
+The lower bound concerns this flag alone, without a full timing register. -/
+theorem flag_reset (P : SpinePremises) {T : Word P × ℝ → ℕ} (hm : Measurable T)
+    (time : ∀ᵐ i ∂source P, Deadline i.2 (T i))
+    (stored : Word P × ℝ → Word P) (ok : ∀ᵐ i ∂source P, stored i = i.1) :
+    let extra := P.horMeasurer.bath.kT * Real.binEntropy (1/8)
+    0 < extra ∧
+    ∀ (proc : ThermodynamicProcess (Ω := Word P × Bool) P.horMeasurer.bath)
+      (blank : Word P × Bool),
+      (∀ w d, proc.initial.prob (w,d) =
+        (source P).real {i | stored i = w ∧ decide (T i = 0) = d}) →
+      proc.final = ProbDist.pointMass blank →
+      (repack P).stepRun.totalHeat + extra ≤ proc.heat := by
+  refine ⟨mul_pos P.horMeasurer.bath.kT_pos (Real.binEntropy_pos (by norm_num) (by norm_num)), ?_⟩
+  intro proc blank init final
+  have eq : proc.initial = flagLaw P hm := by
+    ext ⟨w,d⟩
+    rw [init]
+    unfold Measure.real
+    refine congrArg ENNReal.toReal (measure_congr ?_)
+    filter_upwards [ok] with i h
+    simp [h]
+  have low := erasure_to_pointMass_heat_ge proc blank final
+  rw [eq] at low
+  have heat : (repack P).stepRun.totalHeat = price P.horMeasurer * P.flowChannels :=
+    cycle_price _ _
+  rw [heat, price]
+  refine le_trans (le_of_eq ?_) ((mul_le_mul_of_nonneg_left (flag_entropy P hm time)
+    P.horMeasurer.bath.kT_pos.le).trans low)
+  ring
+
 /-- At the first certified pair the written register has precisely the
 product of the registrar's input laws. Clearing this word in isolation
 has the compact run's heat as its exact endpoint threshold. This excludes
@@ -552,7 +674,9 @@ theorem adaptive_registrar (P : SpinePremises) :
           (v (dilation^[t] (initialRay (P := P) b i)))) < ε) →
         ∃ T : Word P × ℝ → ℕ, Measurable T ∧
           (∀ᵐ i ∂source P, fires a ε (fun s => ‖y i s‖) (T i) ∧
-            (∀ s < T i, ¬ fires a ε (fun j => ‖y i j‖) s)) ∧
+            (∀ s < T i, ¬ fires a ε (fun j => ‖y i j‖) s) ∧
+            Deadline i.2 (T i) ∧
+            ((repack P).marginalStep (readout ‖y i (T i + 1)‖, (0 : Word P))).2 = i.1) ∧
           (∫⁻ i, ((T i + 2 : ℕ) : ℝ≥0∞) ∂source P) ∈
             Set.Icc (ENNReal.ofReal 3) (ENNReal.ofReal (15/4)) ∧
           ∀ bits : Word P ≃ (Fin P.flowChannels → Bool),
@@ -576,7 +700,7 @@ theorem adaptive_registrar (P : SpinePremises) :
   refine ⟨a,ε,b,v,readout,order,he,cv,?_⟩
   intro y hm noise
   obtain ⟨T,mt,ok,mean⟩ := works y hm noise
-  refine ⟨T,mt,ok.mono (fun _ h => ⟨h.1,h.2.1⟩),mean,?_⟩
+  refine ⟨T,mt,ok.mono (fun _ h => ⟨h.1,h.2.1,h.2.2.1,congrArg Prod.snd h.2.2.2⟩),mean,?_⟩
   intro bits written
   let out (i : Word P × ℝ) : Word P × Word P :=
     (repack P).marginalStep (readout ‖y i (T i + 1)‖, (0 : Word P))
@@ -599,6 +723,12 @@ theorem adaptive_registrar (P : SpinePremises) :
     rw [shannonEntropy_uniformBits, shannonEntropy_pointMass, heat, price]
     exact le_of_eq (by ring)
 
+#print axioms flagMass
+#print axioms flag_sum
+#print axioms flag_bounds
+#print axioms flagLaw
+#print axioms flag_entropy
+#print axioms flag_reset
 #print axioms written_law
 #print axioms adaptive_registrar
 
