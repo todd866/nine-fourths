@@ -4046,6 +4046,272 @@ theorem area_peak (herm : H.IsHermitian) {α g : ℝ}
 #print axioms first_peak
 #print axioms area_peak
 
+
+namespace Three
+
+abbrev bits := experiment ProbDist.uniformBit (hermitian (β := Bool)) (Real.pi / 4)
+
+theorem quarter :
+    bits.U 0 = ((1 - Complex.I)/2) • (1 : Matrix (Bool × Bool) (Bool × Bool) ℂ) +
+      ((1 + Complex.I)/2) • flipOp Bool := by
+  have form : generator Bool = ((1 : ℝ) : ℂ) • (1 : Matrix (Bool × Bool) (Bool × Bool) ℂ) +
+      ((-1 : ℝ) : ℂ) • flipOp Bool := by simp [generator,sub_eq_add_neg]
+  change unitaryExp hermitian (Real.pi / 4) = _
+  rw [split_flow hermitian form]
+  have e : phaseAt (1 + -1) (Real.pi / 4) = 1 := by simp [phaseAt]
+  have o : phaseAt (1 - -1) (Real.pi / 4) = -Complex.I := by
+    rw [phaseAt,show -Complex.I * ((Real.pi / 4 : ℝ) : ℂ) * ((1 - -1 : ℝ) : ℂ) =
+      -(Real.pi / 2 * Complex.I) by push_cast; ring,Complex.exp_neg,Complex.exp_pi_div_two_mul_I]
+    simp
+  rw [e,o,sub_neg_eq_add,sub_eq_add_neg]
+
+def amp (n : ℕ) (b : Fin n → Bool) (i j : Bool) :=
+  (bits.seqOp n b *ᵥ sqrtAmp (ProbDist.uniformBit.prod ProbDist.uniformBit)) (i,j)
+
+theorem start (b : Fin 0 → Bool) (i j : Bool) : amp 0 b i j = 1/2 := by
+  simp only [amp,QuantumHistory.seqOp,Matrix.one_mulVec,sqrtAmp,ProbDist.prod,
+    ProbDist.uniformBit,ProbDist.uniform,Fintype.card_bool]
+  rw [Real.sqrt_mul_self (by positivity)]
+  push_cast
+  ring
+
+theorem next_amp (n : ℕ) (b : Fin (n+1) → Bool) (i j : Bool) :
+    amp (n+1) b i j = if j = b (Fin.last n) then
+      (1-Complex.I)/2 * amp n (Fin.init b) i j +
+      (1+Complex.I)/2 * amp n (Fin.init b) j i else 0 := by
+  unfold amp
+  rw [QuantumHistory.seqOp,show bits.U n = bits.U 0 from rfl,quarter,
+    ← Matrix.mulVec_mulVec,← Matrix.mulVec_mulVec,Matrix.add_mulVec,
+    Matrix.smul_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec]
+  simp [-Matrix.mulVec_mulVec,blockProj,Matrix.mulVec_diagonal,flip_vec,ite_mul,show bits.blk n = Prod.snd from rfl]
+
+#print axioms quarter
+#print axioms start
+#print axioms next_amp
+
+
+theorem first_amp (b : Fin 1 → Bool) (i j : Bool) :
+    amp 1 b i j = if j = b 0 then 1/2 else 0 := by
+  rw [next_amp,start,start,show Fin.last 0 = 0 from rfl]
+  split <;> ring
+
+def gain (x : ℂ) := (1-Complex.I)/2 * x
+def crossGain (x : ℂ) := (1+Complex.I)/2 * x
+
+theorem gain_norm (x : ℂ) :
+    ‖gain x‖ ^ 2 = ‖x‖ ^ 2 / 2 ∧ ‖crossGain x‖ ^ 2 = ‖x‖ ^ 2 / 2 := by
+  simp only [gain,crossGain,norm_mul,mul_pow,Complex.sq_norm,Complex.normSq_div,
+    Complex.normSq_sub,Complex.normSq_add]
+  norm_num
+  ring
+
+theorem mass_step (n : ℕ) (b : Fin (n+2) → Bool) (i j : Bool) :
+    ‖amp (n+2) b i j‖ ^ 2 = if j = b (Fin.last (n+1)) then
+      (‖amp (n+1) (Fin.init b) i j‖ ^ 2 + ‖amp (n+1) (Fin.init b) j i‖ ^ 2)/2 else 0 := by
+  rw [next_amp (n+1)]
+  split
+  · by_cases eq : i = j
+    · subst i
+      rw [show ∀ x : ℂ, (1-Complex.I)/2*x + (1+Complex.I)/2*x = x by intro x; ring]
+      ring
+    · by_cases h : i = Fin.init b (Fin.last n)
+      · have zero : amp (n+1) (Fin.init b) i j = 0 := by
+          rw [next_amp,ite_eq_right (by grind)]
+        rw [zero,mul_zero,zero_add,norm_zero,zero_pow (by decide),zero_add]
+        exact (gain_norm _).2
+      · have zero : amp (n+1) (Fin.init b) j i = 0 := by rw [next_amp,ite_eq_right h]
+        rw [zero,mul_zero,add_zero,norm_zero,zero_pow (by decide),add_zero]
+        exact (gain_norm _).1
+  · simp
+
+#print axioms first_amp
+#print axioms gain_norm
+#print axioms mass_step
+
+
+theorem constant_mass (n : ℕ) (b : Fin n → Bool) (i : Bool) :
+    ‖amp n b i i‖ ^ 2 = if (fun _ => i) = b then 1/4 else 0 := by
+  induction n with
+  | zero =>
+    rw [start,ite_eq_left (Subsingleton.elim _ _)]
+    norm_num
+  | succ n ih =>
+    rw [next_amp]
+    have eq : ((fun _ => i) = b) ↔ i = b (Fin.last n) ∧ (fun _ => i) = Fin.init b := by
+      constructor
+      · rintro rfl; exact ⟨rfl,rfl⟩
+      · rintro ⟨h,e⟩
+        funext l
+        exact Fin.lastCases h (fun j => congrFun e j) l
+    simp only [eq,show ∀ x : ℂ, (1-Complex.I)/2*x + (1+Complex.I)/2*x = x by intro x; ring]
+    split
+    · rename_i h
+      rw [ih]
+      simp [h]
+    · rename_i h
+      simp [h]
+
+theorem mixed_mass (n : ℕ) (b : Fin n → Bool) :
+    ‖amp n b false true‖ ^ 2 + ‖amp n b true false‖ ^ 2 = (1/2 : ℝ) ^ (n+1) := by
+  induction n with
+  | zero => norm_num [start]
+  | succ n ih =>
+    cases n with
+    | zero =>
+      rw [first_amp,first_amp]
+      cases b 0 <;> norm_num
+    | succ n =>
+      rw [mass_step,mass_step]
+      have h := ih (Fin.init b)
+      cases b (Fin.last (n+1)) <;> simp only [Bool.false_eq_true,Bool.true_eq_false,
+        ite_true,ite_false,pow_succ] at * <;> linarith
+
+theorem distribution (n : ℕ) (b : Fin n → Bool) :
+    (bits.seqDist n).prob b = (1/2 : ℝ) ^ (n+1) +
+      (if (fun _ => false) = b then 1/4 else 0) +
+      (if (fun _ => true) = b then 1/4 else 0) := by
+  rw [bits,sequence_mass]
+  change ∑ i : Bool × Bool, ‖amp n b i.1 i.2‖ ^ 2 = _
+  rw [Fintype.sum_prod_type]
+  simp only [Fintype.sum_bool,constant_mass]
+  linarith [mixed_mass n b]
+
+#print axioms constant_mass
+#print axioms mixed_mass
+#print axioms distribution
+
+
+theorem entropy (n : ℕ) (hn : 0 < n) :
+    let u := (1/2 : ℝ) ^ (n+1)
+    shannonEntropy (bits.seqDist n) =
+      ((2 : ℝ)^n - 2) * Real.negMulLog u + 2 * Real.negMulLog (u + 1/4) := by
+  intro u
+  let lo := fun _ : Fin n => false
+  let hi := fun _ : Fin n => true
+  have ne : lo ≠ hi := fun h => Bool.false_ne_true (congrFun h ⟨0,hn⟩)
+  let c := Real.negMulLog (u + 1/4) - Real.negMulLog u
+  have term (b : Fin n → Bool) : Real.negMulLog ((bits.seqDist n).prob b) =
+      Real.negMulLog u + (if lo = b then c else 0) + (if hi = b then c else 0) := by
+    rw [distribution]
+    change Real.negMulLog (u + (if lo = b then 1/4 else 0) +
+      (if hi = b then 1/4 else 0)) = _
+    by_cases h : lo = b
+    · subst b; simp [ne.symm,c]
+    · by_cases e : hi = b <;> simp [e,h,c]
+  unfold shannonEntropy
+  simp_rw [term]
+  simp [Finset.sum_add_distrib,c]
+  ring
+
+theorem third_gain : 2 * Real.log 2 < shannonEntropy (bits.seqDist 3) := by
+  rw [entropy 3 (by decide)]
+  have lt := Real.log_lt_log (show (0 : ℝ) < 5^5 by norm_num)
+    (show (5 : ℝ)^5 < 2^16 by norm_num)
+  rw [Real.log_pow,Real.log_pow] at lt
+  norm_num [Real.negMulLog] at lt ⊢
+  ring_nf
+  rw [show (16 : ℝ) = 2^4 by norm_num,Real.log_div (by norm_num) (by norm_num),
+    Real.log_div (by norm_num) (by norm_num),Real.log_pow,Real.log_one]
+  push_cast
+  linarith
+
+#print axioms entropy
+#print axioms third_gain
+
+
+theorem linear_lower (n : ℕ) (hn : 2 ≤ n) :
+    (n : ℝ) * (Real.log 2 / 4) ≤ shannonEntropy (bits.seqDist n) := by
+  let u := (1/2 : ℝ) ^ (n+1)
+  have size : (4 : ℝ) ≤ 2 ^ n := by
+    exact le_trans (show (4 : ℝ) ≤ 2^2 by norm_num) (pow_le_pow_right₀ (by norm_num) hn)
+  have small : u ≤ 1/2 := by
+    unfold u
+    simpa using pow_le_pow_of_le_one (show (0 : ℝ) ≤ 1/2 by norm_num)
+      (by norm_num) (show 1 ≤ n+1 by omega)
+  have posU : 0 < u := by unfold u; positivity
+  have nn := Real.negMulLog_nonneg posU.le (show u ≤ 1 by linarith)
+  have extra := Real.negMulLog_nonneg (show 0 ≤ u + 1/4 by positivity)
+    (show u + 1/4 ≤ 1 by linarith)
+  have cancel : (2 : ℝ)^n * u = 1/2 := by
+    unfold u
+    rw [pow_succ,← mul_assoc,← mul_pow]
+    norm_num
+  have mass : (2 : ℝ)^n * Real.negMulLog u = ((n : ℝ)+1) * Real.log 2 / 2 := by
+    have lu : Real.log u = -((n : ℝ)+1) * Real.log 2 := by
+      unfold u
+      rw [Real.log_pow,Real.log_div (by norm_num) (by norm_num),Real.log_one]
+      push_cast
+      ring
+    rw [Real.negMulLog,lu]
+    linear_combination ((n : ℝ)+1) * Real.log 2 * cancel
+  rw [entropy n (by omega)]
+  change _ ≤ ((2 : ℝ)^n - 2) * Real.negMulLog u + 2 * Real.negMulLog (u + 1/4)
+  linarith [mul_nonneg (sub_nonneg.mpr size) nn,Real.log_pos (show (1 : ℝ) < 2 by norm_num)]
+
+#print axioms linear_lower
+
+
+theorem growth : Tendsto (fun n => shannonEntropy (bits.seqDist n)) atTop atTop := by
+  refine tendsto_atTop_mono' _ ?_ (tendsto_natCast_atTop_atTop.atTop_mul_const
+    (show 0 < Real.log 2 / 4 from div_pos (Real.log_pos (by norm_num)) (by norm_num)))
+  filter_upwards [eventually_ge_atTop 2] with n hn
+  exact linear_lower n hn
+
+theorem heat_growth (R : QuantumCutRecord B (Bool × Bool) Bool M) (same : R.hist = bits) :
+    Tendsto (fun n => R.toHistory.heat 0 n / B.kT) atTop atTop := by
+  refine tendsto_atTop_mono (fun n => ?_)
+    (tendsto_atTop_add_const_right _ (-Real.log (Fintype.card M : ℝ)) growth)
+  have lower := required bits B R same (Nat.zero_le n)
+  rw [information,budget,bits.seqDist_eq_sum 0,Finset.range_zero,Finset.sum_empty,sub_zero] at lower
+  linarith [shannonEntropy_le_log_card (R.toHistory.record n),
+    shannonEntropy_nonneg (R.toHistory.record 0)]
+
+theorem resonant_entropy (n : ℕ) (hn : 2 ≤ n) :
+    shannonEntropy ((run ProbDist.uniformBit).seqDist n) = 2 * Real.log 2 := by
+  rw [law,shannonEntropy_push_of_injective (two_readings hn),shannonEntropy_prod,
+    shannonEntropy_uniformBit,two_mul]
+
+theorem reversal_at_three :
+    shannonEntropy (bits.seqDist 2) < shannonEntropy ((run ProbDist.uniformBit).seqDist 2) ∧
+    ∀ n : ℕ, 3 ≤ n →
+      shannonEntropy ((run ProbDist.uniformBit).seqDist n) < shannonEntropy (bits.seqDist n) := by
+  constructor
+  · rw [resonant_entropy 2 le_rfl]
+    have le := pair_ceiling (hermitian (β := Bool)) (Real.pi / 4)
+    rw [Fintype.card_bool,Nat.cast_ofNat] at le
+    refine lt_of_le_of_ne le ?_
+    intro eq
+    have form : generator Bool = ((1 : ℝ) : ℂ) • (1 : Matrix (Bool × Bool) (Bool × Bool) ℂ) +
+        ((-1 : ℝ) : ℂ) • flipOp Bool := by simp [generator,sub_eq_add_neg]
+    have res := (maximal_iff hermitian form Bool.false_ne_true _).mp eq
+    have zero := (transfer_iff hermitian form Bool.false_ne_true _).mpr res
+    linarith [earliest Bool.false_ne_true (by positivity) zero,Real.pi_pos]
+  · intro n hn
+    rw [resonant_entropy n (by omega)]
+    have nn := Finset.sum_nonneg (s := Finset.Ico 3 n)
+      (fun i _ => condEntropy_nonneg (bits.seqJoint i))
+    rw [(bits.entropy_stretch_le hn).2] at nn
+    exact third_gain.trans_le (sub_nonneg.mp nn)
+
+theorem geometric_limit {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) :
+    (∃ L, Tendsto (affineClock (outcomeProfile bits)) atTop (𝓝 L)) ∧
+      Tendsto (fun t => ricciSquare (outcomeProfile bits) (ray k t)) atTop atTop := by
+  apply forced_endpoint _ hk unit _ _ growth
+  · intro s
+    exact convergence _ (by decide) _ hk
+  · intro n
+    have eq := outcomeProfile_area bits hk unit (Nat.zero_le n)
+    rw [information,bits.seqDist_eq_sum 0,Finset.range_zero,Finset.sum_empty,sub_zero] at eq
+    linarith
+
+#print axioms growth
+#print axioms heat_growth
+#print axioms resonant_entropy
+#print axioms reversal_at_three
+#print axioms geometric_limit
+
+end Three
+
 end Exchange
 
 end Hidden
