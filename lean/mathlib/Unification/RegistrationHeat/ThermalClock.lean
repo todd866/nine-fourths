@@ -3810,5 +3810,242 @@ theorem no_rescaling (h : Temporal D) (he : 0 < η) (hc : 0 < c)
 
 end PulsePair
 
+namespace NormalModes
+
+open Conformal.Affine Filter Topology Matrix Inference PulsePair
+
+variable {n : ℕ} (D : ArrayData 4 n) (f : Profile) (y : Fin n → ℝ → ℝ)
+  {g a : ℝ}
+
+def current (t : ℝ) := ∑ i, D.row i 0 * y i t
+
+/-- Projections of the common drive and its measured current onto the
+two real eigenmodes of the collective equations. -/
+def rising (a t : ℝ) := (a * wave f t + current D y t) / (2*a)
+def falling (a t : ℝ) := (a * wave f t - current D y t) / (2*a)
+
+theorem recombine (ha : 0 < a) (t : ℝ) :
+    falling D f y a t + rising D f y a t = wave f t := by
+  unfold falling rising
+  field_simp
+  ring
+
+theorem equal_iff (ha : 0 < a) (t : ℝ) :
+    falling D f y a t = rising D f y a t ↔ current D y t = 0 := by
+  rw [falling,rising,div_left_inj₀ (by positivity)]
+  constructor <;> intro e <;> linarith
+
+theorem current_eq (ev : Collective.Evolves D f g y) (t : ℝ) :
+    current D y t = -f.d1.1 t * wave f t :=
+  (Collective.projection D f g y ev t).symm
+
+theorem dynamics (ev : Collective.Evolves D f g y)
+    (freq : a^2 = g * D.temperature * strength D) : Solves f a := by
+  intro t
+  exact (Collective.curvature D f g y ev t).trans freq.symm
+
+theorem modes (ev : Collective.Evolves D f g y) (ha : 0 < a)
+    (freq : a^2 = g * D.temperature * strength D) (init : f.1 0 = 0) (t : ℝ) :
+    rising D f y a t = rising D f y a 0 * Real.exp (a*t) ∧
+    falling D f y a t = falling D f y a 0 * Real.exp (-(a*t)) := by
+  have ode := dynamics D f y ev freq
+  have other : Solves f (-a) := fun s => by rw [ode,neg_sq]
+  have u := congrArg (· * Real.exp (a*t)) (invariant f ode init t)
+  have v := congrArg (· * Real.exp (-(a*t))) (invariant f other init t)
+  rw [mul_assoc,← Real.exp_add,sub_add_cancel] at u
+  rw [mul_assoc,← Real.exp_add,neg_mul,sub_add_cancel] at v
+  simp only [rising,falling,current_eq D f y ev,wave,init,neg_zero,Real.exp_zero]
+  constructor
+  · field_simp
+    linear_combination u
+  · field_simp
+    linear_combination -v
+
+/-- Normalized weak response lost to a midpoint measurement. -/
+def loss (a : ℝ) := (a^2 - f.d1.1 0 ^ 2) / (2*a^2)
+
+theorem cross (ev : Collective.Evolves D f g y) (ha : 0 < a)
+    (freq : a^2 = g * D.temperature * strength D) (init : f.1 0 = 0) (t : ℝ) :
+    2 * falling D f y a t * rising D f y a t = loss f a := by
+  obtain ⟨p,m⟩ := modes D f y ev ha freq init t
+  rw [p,m,Real.exp_neg]
+  simp only [falling,rising,current_eq D f y ev,wave,init,neg_zero,Real.exp_zero,loss]
+  field_simp
+  ring
+
+variable (k : Vec 4)
+
+def experiment (a t : ℝ) (cut : Bool) :=
+  signalPair D k cut (falling D f y a t) (rising D f y a t)
+
+theorem intact (ha : 0 < a) (x : Vec 4) :
+    experiment D f y k a (x 0) false = D.entropySignal (probe f x k) := by
+  funext u
+  rw [experiment,uncut_signal,recombine D f y ha]
+  rfl
+
+theorem loss_limit (ev : Collective.Evolves D f g y) (ha : 0 < a)
+    (freq : a^2 = g * D.temperature * strength D) (init : f.1 0 = 0)
+    (hit : 0 < Sampling.coefficient D k) (t : ℝ) :
+    Tendsto (fun u => (experiment D f y k a t false u - experiment D f y k a t true u) /
+      Sampling.coefficient D k) (𝓝[≠] 0) (𝓝 (loss f a)) := by
+  let l := falling D f y a t
+  let r := rising D f y a t
+  have e := D.entropy_limit ((l+r) • k)
+  rw [Matrix.mulVec_smul,dotProduct_smul,smul_eq_mul,smul_dotProduct,smul_eq_mul] at e
+  have p := (e.sub (cut_limit D k l r)).div_const (Sampling.coefficient D k)
+  have eq : ((l+r) * ((l+r) * Sampling.coefficient D k) -
+      (l^2+r^2) * Sampling.coefficient D k) / Sampling.coefficient D k = loss f a := by
+    rw [← cross D f y ev ha freq init t,div_eq_iff hit.ne']
+    unfold l r
+    ring
+  simp only [experiment,uncut_signal]
+  rw [← eq]
+  exact p
+
+theorem range_loss (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0) :
+    0 ≤ loss f a ∧ loss f a ≤ 1/2 := by
+  obtain ⟨lo,hi⟩ := Calibration.limits f ha ode init
+  unfold loss
+  constructor
+  · exact div_nonneg (by nlinarith [mul_nonneg (sub_nonneg.mpr hi) (sub_nonneg.mpr lo)])
+      (by positivity)
+  · rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith [sq_nonneg (f.d1.1 0)]
+
+theorem maximal (ev : Collective.Evolves D f g y) (ha : 0 < a) (init : f.1 0 = 0) :
+    loss f a = 1/2 ↔ current D y 0 = 0 := by
+  rw [loss,div_eq_div_iff (by positivity) (by norm_num),current_eq D f y ev,wave,init]
+  simp only [neg_zero,Real.exp_zero,mul_one,neg_eq_zero]
+  constructor
+  · intro e
+    nlinarith
+  · intro e
+    rw [e]
+    ring
+
+theorem zero_loss (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0) :
+    loss f a = 0 ↔
+      (∃ C, OnRay f C ∧ Endless C) ∨ (∃ C, OnRay (reverse f) C ∧ Endless C) := by
+  rw [selection f ha ode init,past f ha ode init,loss,div_eq_zero_iff]
+  constructor
+  · rintro (e|e)
+    · have h := sq_eq_sq_iff_eq_or_eq_neg.mp (sub_eq_zero.mp e)
+      rcases h with p|p
+      · exact Or.inl (expanding f ha ode init p.le)
+      · right
+        apply (past f ha ode init).mp
+        have z : (reverse f).1 0 = 0 := by simp [reverse,init]
+        apply (selection _ ha (reversed f ode) z).mpr
+        apply expanding _ ha (reversed f ode) z
+        rw [reverse_first,neg_zero]
+        linarith
+    · exfalso
+      exact (by positivity : 0 < 2*a^2).ne' e
+  · rintro (rfl|rfl) <;> simp [first]
+
+/-- Any decomposition with the indicated opposite exponential rates
+and the same drive must be the current projections. -/
+theorem forced (ev : Collective.Evolves D f g y) (ha : 0 < a)
+    (freq : a^2 = g * D.temperature * strength D) (init : f.1 0 = 0)
+    (L R : ℝ → ℝ) (sum : ∀ t, L t + R t = wave f t)
+    (left : ∀ t, L t = L 0 * Real.exp (-(a*t)))
+    (right : ∀ t, R t = R 0 * Real.exp (a*t)) :
+    L = falling D f y a ∧ R = rising D f y a := by
+  have zero := (sum 0).trans (recombine D f y ha 0).symm
+  have one := (sum 1).trans (recombine D f y ha 1).symm
+  have e := modes D f y ev ha freq init
+  rw [left 1,right 1,(e 1).1,(e 1).2,mul_one] at one
+  have gap := sub_pos.mpr (Real.exp_lt_exp.mpr (show -a < a by linarith))
+  have p : R 0 = rising D f y a 0 := by
+    apply mul_right_cancel₀ gap.ne'
+    linear_combination one - Real.exp (-a) * zero
+  have m : L 0 = falling D f y a 0 := by linarith
+  constructor
+  · funext t
+    rw [left t,(e t).2,m]
+  · funext t
+    rw [right t,(e t).1,p]
+
+theorem symmetric_protocol (ev : Collective.Evolves D f g y) (ha : 0 < a)
+    (freq : a^2 = g * D.temperature * strength D) (init : f.1 0 = 0)
+    (rest : current D y 0 = 0) (x : Vec 4) (cut : Bool) :
+    experiment D f y k a (x 0) cut = protocol D k cut a x := by
+  have e := (equal_iff D f y ha 0).mpr rest
+  have r := recombine D f y ha 0
+  rw [wave,init,neg_zero,Real.exp_zero] at r
+  have z : rising D f y a 0 = 1/2 := by linarith
+  obtain ⟨p,m⟩ := modes D f y ev ha freq init (x 0)
+  rw [experiment,protocol,p,m,e,z]
+  simp [wave,linear,div_eq_mul_inv,mul_comm]
+
+open TwoBranches
+
+variable {η c : ℝ}
+
+/-- The inferred response difference fixes the geometric contribution
+to Λ. The independent pressure integration constant z remains free. -/
+theorem observed_field (ev : Collective.Evolves D f g y) (h : Temporal D)
+    (he : 0 < η) (hc : 0 < c) (active : 0 < strength D) (hk : IsNull k)
+    (norm : 2 * η * c * g * D.temperature = 1) (init : f.1 0 = 0)
+    (p : ℝ → ℝ) (z : ℝ) (pressure : ∀ t, p t = z - fluidEnthalpy f D c t / 2)
+    (t ℓ : ℝ)
+    (measured : Tendsto (fun u =>
+      (experiment D f y k (rate D η c) t false u -
+       experiment D f y k (rate D η c) t true u) / Sampling.coefficient D k)
+      (𝓝[≠] 0) (𝓝 ℓ)) (x : Vec 4) :
+    einsteinL f (couplingConstant D.ħ η * z - 6 * rate D η c ^ 2 * ℓ) x =
+      couplingConstant D.ħ η • fluid f D c p x := by
+  have ha : 0 < rate D η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have m := (Collective.normalization D f g y ev h he hc active init hk).mpr norm
+  have ode := necessary D h he hc f m hk
+  have freq := (ode 0).symm.trans (Collective.curvature D f g y ev 0)
+  have e := tendsto_nhds_unique measured (loss_limit D f y k ev ha freq init
+    (Sampling.bright D k h active hk) t)
+  rw [e,loss,show couplingConstant D.ħ η * z - 6 * rate D η c ^ 2 *
+      ((rate D η c ^ 2 - f.d1.1 0 ^ 2) / (2 * rate D η c ^ 2)) =
+      couplingConstant D.ħ η * z + 3 * (f.d1.1 0 ^ 2 - rate D η c ^ 2) by
+        field_simp; ring]
+  exact field_identity f D he hc ode init p z pressure x
+
+/-- Positive loss bounds the product of the two registration counts
+at arbitrary nonnegative offsets on the opposite affine clocks. -/
+theorem count_product (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0)
+    (pos : 0 < loss f a) (C R : RegisteredClock) (c : OnRay f C) (r : OnRay (reverse f) R)
+    {t s : ℝ} (ht : 0 ≤ t) (hs : 0 ≤ s) :
+    (C.count t : ℝ) * R.count s <
+      C.channel.rate * R.channel.rate / (2*a^2 * loss f a) := by
+  have p := (div_pos_iff_of_pos_right (by positivity : 0 < 2*a^2)).mp pos
+  have hi : f.d1.1 0 < a := by nlinarith
+  have lo : -a < f.d1.1 0 := by nlinarith
+  have b : (reverse f).d1.1 0 < a := by rw [reverse_first,neg_zero]; linarith
+  have l := finite_writes f ode init hi C c ht
+  have u := finite_writes _ (reversed f ode) (by simp [reverse,init]) b R r hs
+  rw [reverse_first,neg_zero] at u
+  have e := (mul_le_mul_of_nonneg_right l.le (Nat.cast_nonneg (α := ℝ) (R.count s))).trans_lt
+    (mul_lt_mul_of_pos_left u (div_pos C.channel.rate_pos (sub_pos.mpr hi)))
+  rw [div_mul_div_comm] at e
+  rw [loss,mul_div_cancel₀ _ (by positivity : 2*a^2 ≠ 0),
+    show a^2-f.d1.1 0^2 = (a-f.d1.1 0)*(a - -f.d1.1 0) by ring]
+  exact e
+
+#print axioms recombine
+#print axioms equal_iff
+#print axioms current_eq
+#print axioms dynamics
+#print axioms modes
+#print axioms cross
+#print axioms intact
+#print axioms loss_limit
+#print axioms range_loss
+#print axioms maximal
+#print axioms zero_loss
+#print axioms forced
+#print axioms symmetric_protocol
+#print axioms observed_field
+#print axioms count_product
+
+end NormalModes
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
