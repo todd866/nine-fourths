@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Unification.RegistrationHeat.ThermalDigits
 import Unification.Metatime
@@ -1516,6 +1517,198 @@ theorem collective_field (ev : Evolves D f g y) (norm : 2 * η * c * g * D.tempe
 #print axioms collective_field
 
 end Collective
+
+namespace Quadrature
+
+open Conformal.Affine Inference Filter Topology
+
+variable {a : ℝ} (θ : ℝ → ℝ)
+
+/-- The chart speed of a unit circular oscillator is proportional to the
+product of the two quadratures. Only one open quadrant is used. -/
+def Clock (a : ℝ) : Prop :=
+  Real.tan (θ 0) = 1 ∧ ∀ t, 0 < θ t ∧ θ t < Real.pi / 2 ∧
+    HasDerivAt θ (a * Real.sin (θ t) * Real.cos (θ t)) t
+
+def phase (a t : ℝ) := Real.arctan (Real.exp (a*t))
+
+theorem exists_clock (a : ℝ) : Clock (phase a) a := by
+  constructor
+  · simp [phase]
+  intro t
+  refine ⟨Real.arctan_pos.mpr (Real.exp_pos _),Real.arctan_lt_pi_div_two _,?_⟩
+  have d := (Real.hasDerivAt_arctan _).comp t ((hasDerivAt_id' t).const_mul a).exp
+  apply d.congr_deriv
+  simp only [phase,Real.sin_arctan,Real.cos_arctan]
+  rw [mul_assoc a,div_mul_div_comm,Real.mul_self_sqrt (by positivity)]
+  ring
+
+theorem unit_energy (t : ℝ) :
+    Real.sin (θ t)^2 + Real.cos (θ t)^2 = 1 :=
+  Real.sin_sq_add_cos_sq _
+
+theorem ratio_deriv (clk : Clock θ a) (t : ℝ) :
+    HasDerivAt (fun s => Real.tan (θ s)) (a * Real.tan (θ t)) t := by
+  obtain ⟨lo,hi,d⟩ := clk.2 t
+  have co := Real.cos_pos_of_mem_Ioo (show θ t ∈ Set.Ioo (-(Real.pi/2)) (Real.pi/2) from
+    ⟨by linarith [Real.pi_pos],hi⟩)
+  apply ((Real.hasDerivAt_tan co.ne').comp t d).congr_deriv
+  rw [Real.tan_eq_sin_div_cos]
+  field_simp
+
+theorem ratio (clk : Clock θ a) (t : ℝ) : Real.tan (θ t) = Real.exp (a*t) := by
+  let r (s : ℝ) := Real.tan (θ s) / Real.exp (a*s)
+  have d (s : ℝ) : HasDerivAt r 0 s := by
+    apply ((ratio_deriv θ clk s).div ((hasDerivAt_id' s).const_mul a).exp
+      (Real.exp_pos _).ne').congr_deriv
+    ring
+  have e := is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt)
+    (fun s => (d s).deriv) t 0
+  simpa [r,clk.1,div_eq_iff (Real.exp_pos _).ne'] using e
+
+/-- The mixture parameter belongs to the readout, not the oscillator. -/
+def read (w t : ℝ) :=
+  w * Real.tan (θ t) + (1-w) * (Real.tan (θ t))⁻¹
+
+theorem read_eq (clk : Clock θ a) (w t : ℝ) :
+    read θ w t = w * Real.exp (a*t) + (1-w) * Real.exp (-(a*t)) := by
+  rw [read,ratio θ clk,Real.exp_neg]
+
+variable (f : Profile)
+
+theorem representation (clk : Clock θ a) (ha : 0 < a) (init : f.1 0 = 0)
+    (ode : Solves f a) : ∃ w ∈ Set.Icc (0:ℝ) 1, wave f = read θ w := by
+  obtain ⟨lo,hi⟩ := Calibration.limits f ha ode init
+  refine ⟨(a-f.d1.1 0)/(2*a),⟨div_nonneg (by linarith) (by positivity),
+    (div_le_one (by positivity)).mpr (by linarith)⟩,?_⟩
+  funext t
+  rw [read_eq θ clk,wave]
+  field_simp
+  linear_combination Calibration.envelope f ode init t
+
+theorem solves (clk : Clock θ a) {w : ℝ} (eq : wave f = read θ w) : Solves f a := by
+  let z (b t : ℝ) := Real.exp (b*t)
+  have d (b t : ℝ) : HasDerivAt (z b) (b * z b t) t := by
+    simpa [z,mul_comm] using ((hasDerivAt_id' t).const_mul b).exp
+  have e : wave f = fun t => w * z a t + (1-w) * z (-a) t := by
+    funext t
+    rw [eq,read_eq θ clk]
+    simp [z]
+  have v : velocity f = fun t => w * (a * z a t) + (1-w) * (-a * z (-a) t) := by
+    funext t
+    have h := wave_deriv f t
+    rw [e] at h
+    exact h.unique (((d a t).const_mul w).add ((d (-a) t).const_mul (1-w)))
+  intro t
+  have h := velocity_deriv f t
+  rw [v] at h
+  have u := h.unique ((((d a t).const_mul a).const_mul w).add
+    (((d (-a) t).const_mul (-a)).const_mul (1-w)))
+  apply mul_right_cancel₀ (show wave f t ≠ 0 from (Real.exp_pos _).ne')
+  rw [Inference.acceleration,e] at u
+  rw [e]
+  linear_combination u
+
+variable {n : ℕ} (D : ArrayData 4 n) {η c : ℝ}
+
+theorem characterization (clk : Clock θ (rate D η c)) (h : Temporal D)
+    (he : 0 < η) (hc : 0 < c) (active : 0 < strength D) (init : f.1 0 = 0)
+    {k : Vec 4} (hk : IsNull k) :
+    Matches D η c f ↔ ∃ w ∈ Set.Icc (0:ℝ) 1, wave f = read θ w := by
+  have ha : 0 < rate D η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  exact ⟨fun m => representation θ f clk ha init (necessary D h he hc f m hk),
+    fun ⟨_,_,e⟩ => sufficient D h he hc f (solves θ f clk e)⟩
+
+/-- Even a subsequence returning to the initial drive is impossible
+in unchanged chart time. -/
+theorem no_return (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0)
+    {s : ℕ → ℝ} (late : Tendsto s atTop atTop) :
+    ¬ Tendsto (fun j => wave f (s j)) atTop (𝓝 (wave f 0)) := by
+  intro back
+  have small : Tendsto (fun j => Real.exp (-(a*s j))) atTop (𝓝 0) :=
+    Real.tendsto_exp_neg_atTop_nhds_zero.comp (late.const_mul_atTop ha)
+  obtain ⟨w,_,e⟩ := representation _ f (exists_clock a) ha init ode
+  have eq (j : ℕ) : wave f (s j) * Real.exp (-(a*s j)) =
+      w + (1-w) * Real.exp (-(a*s j)) ^ 2 := by
+    rw [e,read_eq _ (exists_clock a),add_mul,mul_assoc,← Real.exp_add,add_neg_cancel,Real.exp_zero]
+    ring
+  have u := back.mul small
+  simp only [eq,mul_zero] at u
+  have v := tendsto_const_nhds (x := w) |>.add ((small.pow 2).const_mul (1-w))
+  have z : w = 0 := by simpa using tendsto_nhds_unique v u
+  have origin : wave f 0 = 1 := by simp [wave,init]
+  rw [origin] at back
+  simp only [e,read_eq _ (exists_clock a),z,zero_mul,sub_zero,one_mul,zero_add] at back
+  exact zero_ne_one (tendsto_nhds_unique small back)
+
+/-- This excludes any observation continuous at a recurrent starting
+state, even if the observation is singular somewhere else. -/
+theorem recurrent_excluded {X : Type*} [TopologicalSpace X] (path : ℝ → X) (observe : X → ℝ)
+    (cont : ContinuousAt observe (path 0)) (view : ∀ t, wave f t = observe (path t))
+    {s : ℕ → ℝ} (late : Tendsto s atTop atTop)
+    (back : Tendsto (fun j => path (s j)) atTop (𝓝 (path 0)))
+    (h : Temporal D) (he : 0 < η) (hc : 0 < c) (active : 0 < strength D)
+    (init : f.1 0 = 0) {k : Vec 4} (hk : IsNull k) : ¬ Matches D η c f := by
+  intro m
+  have ha : 0 < rate D η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  apply no_return f ha (necessary D h he hc f m hk) init late
+  simp only [view]
+  exact cont.tendsto.comp back
+
+theorem unique_phase (clk : Clock θ a) : θ = phase a := by
+  funext t
+  obtain ⟨lo,hi,_⟩ := clk.2 t
+  rw [phase,← ratio θ clk,Real.arctan_tan (by linarith [Real.pi_pos]) hi]
+
+theorem endpoints (clk : Clock θ a) (ha : 0 < a) :
+    Tendsto (fun t => Real.cos (θ t)) atTop (𝓝 0) ∧
+    Tendsto (fun t => Real.sin (θ (-t))) atTop (𝓝 0) := by
+  rw [unique_phase θ clk]
+  have up : Tendsto (fun t : ℝ => a*t) atTop atTop := tendsto_id.const_mul_atTop ha
+  have far : Tendsto (phase a) atTop (𝓝 (Real.pi / 2)) :=
+    (Real.tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp (Real.tendsto_exp_atTop.comp up)
+  have near : Tendsto (fun t => phase a (-t)) atTop (𝓝 0) := by
+    simpa [phase,Function.comp_def] using
+      (Real.continuous_arctan.tendsto 0).comp (Real.tendsto_exp_neg_atTop_nhds_zero.comp up)
+  exact ⟨by simpa [Function.comp_def] using (Real.continuous_cos.tendsto _).comp far,
+    by simpa [Function.comp_def] using (Real.continuous_sin.tendsto _).comp near⟩
+
+/-- Only the pure reciprocal ratio allows endless registration
+in the increasing chart direction. -/
+theorem endless_iff (clk : Clock θ a) (ha : 0 < a) (init : f.1 0 = 0)
+    {w : ℝ} (eq : wave f = read θ w) :
+    (∃ C, OnRay f C ∧ Endless C) ↔ w = 0 := by
+  rw [selection f ha (solves θ f clk eq) init]
+  constructor
+  · intro h
+    have e := congrFun eq 1
+    rw [h,wave,read_eq θ clk] at e
+    simp only [linear,mul_one] at e
+    have gap := sub_pos.mpr (Real.exp_lt_exp.mpr (show -a < a by linarith))
+    apply mul_right_cancel₀ gap.ne'
+    linarith
+  · intro e
+    apply Subtype.ext
+    funext t
+    have u := congrFun eq t
+    simp [wave,read_eq θ clk,e] at u
+    exact u
+
+#print axioms exists_clock
+#print axioms unit_energy
+#print axioms ratio_deriv
+#print axioms ratio
+#print axioms read_eq
+#print axioms representation
+#print axioms solves
+#print axioms characterization
+#print axioms no_return
+#print axioms recurrent_excluded
+#print axioms unique_phase
+#print axioms endpoints
+#print axioms endless_iff
+
+end Quadrature
 
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
