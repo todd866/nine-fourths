@@ -4544,5 +4544,257 @@ theorem indistinguishable (ha : 0 < a) (ode : Solves f a) (init : f.1 0 = 0) :
 
 end Capacity
 
+namespace InitialData
+
+open Conformal.Affine Inference NormalModes Capacity
+
+variable {n : ℕ} (D : ArrayData 4 n) (v : Fin n → ℝ) {a g : ℝ}
+
+def projected := ∑ i, D.row i 0 * v i
+
+def Starts (g : ℝ) (f : Profile) : Prop :=
+  f.1 0 = 0 ∧ ∃ y, Collective.Evolves D f g y ∧ ∀ i, y i 0 = v i
+
+theorem slope {f : Profile} (start : Starts D v g f) :
+    f.d1.1 0 = -projected D v := by
+  obtain ⟨init,y,ev,e⟩ := start
+  have eq := Collective.projection D f g y ev 0
+  simp only [velocity,wave,init,neg_zero,Real.exp_zero,mul_one,e] at eq
+  unfold projected
+  linarith
+
+/-- The component of the initial state orthogonal to the coupling row
+persists as a constant offset throughout the collective flow. -/
+theorem lift {f : Profile} (init : f.1 0 = 0) (ode : Solves f a)
+    (freq : a^2 = g * D.temperature * strength D) (active : 0 < strength D)
+    (e : f.d1.1 0 = -projected D v) : Starts D v g f := by
+  let z := Collective.modes D f
+  have sum (t : ℝ) : ∑ i, D.row i 0 * z i t = velocity f t := by
+    calc
+      _ = (∑ i, D.entropyWeight i * D.row i 0 ^ 2) * velocity f t / strength D := by
+        rw [Finset.sum_mul,Finset.sum_div]
+        apply Finset.sum_congr rfl
+        intro i _
+        unfold z Collective.modes
+        ring
+      _ = _ := mul_div_cancel_left₀ _ active.ne'
+  refine ⟨init,fun i t => z i t - z i 0 + v i,⟨?_,?_⟩,fun i => by simp⟩
+  · intro t
+    simp only [mul_add,mul_sub,Finset.sum_add_distrib,Finset.sum_sub_distrib,sum]
+    rw [show velocity f 0 = projected D v by simp [velocity,wave,init,e]]
+    unfold projected
+    rw [sub_add_cancel]
+    exact wave_deriv f t
+  · intro i t
+    have d : HasDerivAt (z i) (g * D.energyWeight i * D.row i 0 * wave f t) t := by
+      convert ((velocity_deriv f t).const_mul (D.entropyWeight i * D.row i 0)).div_const
+        (strength D) using 1
+      · rfl
+      rw [Inference.acceleration,ode,freq,D.thermal]
+      field_simp
+    exact (d.sub_const _).add_const _
+
+theorem profile_exists (ha : 0 < a) {j : ℝ} (hj : |j| ≤ a) :
+    ∃ f : Profile, f.1 0 = 0 ∧ Solves f a ∧ f.d1.1 0 = -j := by
+  let w := (a+j)/(2*a)
+  let u := fun t => w * Real.exp (a*t) + (1-w) * Real.exp (-(a*t))
+  have pos (t : ℝ) : 0 < u t := by
+    have lo : 0 ≤ w := div_nonneg (by linarith [(abs_le.mp hj).1]) (by positivity)
+    have hi : w ≤ 1 := (div_le_one (by positivity)).mpr (by linarith [(abs_le.mp hj).2])
+    unfold u
+    rcases lo.eq_or_lt with h|h
+    · simp [← h,Real.exp_pos]
+    exact add_pos_of_pos_of_nonneg (by positivity)
+      (mul_nonneg (sub_nonneg.mpr hi) (Real.exp_pos _).le)
+  let f : Profile := ⟨fun t => -Real.log (u t), by
+    apply ContDiff.neg
+    apply ContDiff.log
+    · unfold u
+      fun_prop
+    exact fun t => (pos t).ne'⟩
+  have view : wave f = u := by
+    funext t
+    simp [wave,f,Real.exp_log (pos t)]
+  have init : f.1 0 = 0 := by simp [f,u]
+  refine ⟨f,init,Quadrature.solves _ f (Quadrature.exists_clock a) (w := w) ?_,?_⟩
+  · funext t
+    rw [view,Quadrature.read_eq _ (Quadrature.exists_clock a)]
+  · have d := wave_deriv f 0
+    rw [view] at d
+    have z := (hasDerivAt_id' (0:ℝ)).const_mul a
+    have h := d.unique ((z.exp.const_mul w).add (z.neg.exp.const_mul (1-w)))
+    simp only [velocity,wave,init,neg_zero,Real.exp_zero,mul_one,mul_zero,Pi.neg_apply] at h
+    unfold w at h
+    field_simp at h
+    linarith
+
+theorem global_iff (ha : 0 < a) (freq : a^2 = g * D.temperature * strength D)
+    (active : 0 < strength D) :
+    (∃ f, Starts D v g f) ↔ |projected D v| ≤ a := by
+  constructor
+  · rintro ⟨f,s⟩
+    have e := slope D v s
+    obtain ⟨init,y,ev,_⟩ := s
+    obtain ⟨lo,hi⟩ := Calibration.limits f ha (dynamics D f y ev freq) init
+    exact abs_le.mpr ⟨by linarith,by linarith⟩
+  · intro h
+    obtain ⟨f,init,ode,e⟩ := profile_exists ha h
+    exact ⟨f,lift D v init ode freq active e⟩
+
+theorem thresholds (ha : 0 < a) (freq : a^2 = g * D.temperature * strength D)
+    {f : Profile} (s : Starts D v g f) :
+    Threshold f (a + projected D v) ∧ Threshold (reverse f) (a - projected D v) := by
+  have e := slope D v s
+  obtain ⟨init,y,ev,_⟩ := s
+  have ode := dynamics D f y ev freq
+  rw [recover f ha ode init,recover _ ha (reversed f ode) (by simp [reverse,init])]
+  simp [cutoff,reverse_first,e]
+
+/-- The mask acts once on initial data. No sign change is inserted
+into the subsequent differential equations. -/
+def flip (mask : Fin n → Bool) (x : Fin n → ℝ) (i : Fin n) :=
+  if mask i then -x i else x i
+
+theorem undo (mask : Fin n → Bool) : Function.Involutive (flip mask) := by
+  intro x
+  funext i
+  unfold flip
+  split <;> simp
+
+def aligned (a : ℝ) (i : Fin n) :=
+  D.entropyWeight i * D.row i 0 * a / strength D
+
+def share (mask : Fin n → Bool) :=
+  ∑ i, if mask i then D.entropyWeight i * D.row i 0 ^ 2 else 0
+
+theorem mask_projection (mask : Fin n → Bool) (a : ℝ) :
+    projected D (flip mask (aligned D a)) =
+      (strength D - 2*share D mask) * a / strength D := by
+  rw [projected,strength,share,Finset.mul_sum,← Finset.sum_sub_distrib,
+    Finset.sum_mul,Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro i _
+  unfold flip aligned strength
+  split <;> ring
+
+theorem range (mask : Fin n → Bool) (ha : 0 < a) (active : 0 < strength D) :
+    |projected D (flip mask (aligned D a))| ≤ a := by
+  have bounds (i : Fin n) : 0 ≤ D.entropyWeight i * D.row i 0 ^ 2 :=
+    mul_nonneg (D.positive_weight i).le (sq_nonneg _)
+  have lo : 0 ≤ share D mask := Finset.sum_nonneg fun i _ => by
+    split <;> simp [bounds]
+  have hi : share D mask ≤ strength D := Finset.sum_le_sum fun i _ => by
+    split <;> simp [bounds]
+  rw [mask_projection,abs_le,le_div_iff₀ active,div_le_iff₀ active]
+  constructor <;> nlinarith
+
+theorem invariant {f F : Profile} {y Y : Fin n → ℝ → ℝ}
+    (init : f.1 0 = 0) (init' : F.1 0 = 0)
+    (ev : Collective.Evolves D f g y) (ev' : Collective.Evolves D F g Y)
+    (mask : Fin n → Bool) (link : ∀ i, Y i 0 = flip mask (fun j => y j 0) i)
+    (t s : ℝ) :
+    Collective.invariantForm D f g y t = Collective.invariantForm D F g Y s := by
+  rw [Collective.conserved D f g y ev,Collective.conserved D F g Y ev']
+  simp only [Collective.invariantForm,wave,init,init',link]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  unfold flip
+  split <;> simp
+
+/-- All sign masks are admissible, even at maximal alignment. -/
+theorem mask_flow (mask : Fin n → Bool) (ha : 0 < a)
+    (freq : a^2 = g * D.temperature * strength D) (active : 0 < strength D) :
+    ∃ f, Starts D (flip mask (aligned D a)) g f ∧
+      Threshold f (2*a*(strength D - share D mask) / strength D) ∧
+      Threshold (reverse f) (2*a*share D mask / strength D) := by
+  obtain ⟨f,s⟩ := (global_iff D _ ha freq active).mpr (range D mask ha active)
+  have e := thresholds D _ ha freq s
+  rw [mask_projection] at e
+  refine ⟨f,s,?_⟩
+  convert e using 2 <;> field_simp <;> ring
+
+/-- With the two groups balanced, the hidden signs cannot produce
+a directional difference later under the unchanged collective equations. -/
+theorem symmetric_iff (mask : Fin n → Bool) (ha : 0 < a)
+    (freq : a^2 = g * D.temperature * strength D) (active : 0 < strength D)
+    {f : Profile} (s : Starts D (flip mask (aligned D a)) g f) :
+    f = reverse f ↔ 2*share D mask = strength D := by
+  obtain ⟨front,back⟩ := thresholds D _ ha freq s
+  obtain ⟨init,y,ev,_⟩ := s
+  have ode := dynamics D f y ev freq
+  rw [← indistinguishable f ha ode init]
+  constructor
+  · intro test
+    have same : Threshold f (a - projected D (flip mask (aligned D a))) :=
+      fun R => (test R).trans (back R)
+    have e := ((recover f ha ode init _).mp front).trans
+      ((recover f ha ode init _).mp same).symm
+    rw [mask_projection] at e
+    field_simp at e
+    linarith
+  · intro bal R
+    rw [mask_projection,bal,sub_self,zero_mul,zero_div,add_zero] at front
+    rw [mask_projection,bal,sub_self,zero_mul,zero_div,sub_zero] at back
+    exact (front R).trans (back R).symm
+
+open TwoBranches
+
+/-- At fixed pressure offset the geometric shift depends on the product
+of the strengths on opposite sides of the sign partition. -/
+theorem masked_field (mask : Fin n → Bool) {η c : ℝ} (he : 0 < η) (hc : 0 < c)
+    (freq : rate D η c ^ 2 = g * D.temperature * strength D)
+    (active : 0 < strength D) {f : Profile}
+    (s : Starts D (flip mask (aligned D (rate D η c))) g f)
+    (p : ℝ → ℝ) (z : ℝ) (pressure : ∀ t, p t = z - fluidEnthalpy f D c t / 2)
+    (x : Vec 4) :
+    einsteinL f (couplingConstant D.ħ η * z - 12 * rate D η c ^ 2 *
+      share D mask * (strength D - share D mask) / strength D ^ 2) x =
+      couplingConstant D.ħ η • fluid f D c p x := by
+  have e := slope D _ s
+  obtain ⟨init,y,ev,_⟩ := s
+  have eq := field_identity f D he hc (dynamics D f y ev freq) init p z pressure x
+  rw [e,mask_projection] at eq
+  convert eq using 2
+  field_simp
+  ring
+
+/-- For fully aligned amplitudes, the two opposite preparations support
+endless registration on opposite rays. -/
+theorem endpoints (ha : 0 < a) (freq : a^2 = g * D.temperature * strength D)
+    (active : 0 < strength D) :
+    Starts D (aligned D a) g (linear (-a)) ∧
+    Starts D (flip (fun _ => true) (aligned D a)) g (linear a) ∧
+    (∃ C, OnRay (reverse (linear (-a))) C ∧ Endless C) ∧
+    (∃ C, OnRay (linear a) C ∧ Endless C) := by
+  have e : projected D (aligned D a) = a := by
+    simpa [projected,share,flip,mul_div_cancel_left₀ _ active.ne'] using
+      mask_projection D (fun _ => false) a
+  have b : projected D (flip (fun _ => true) (aligned D a)) = -a := by
+    unfold projected at e ⊢
+    simp [flip,Finset.sum_neg_distrib,e]
+  have o : Solves (linear a) a := fun t => by simp [first,second]
+  have r : Solves (linear (-a)) a := fun t => by simp [first,second]
+  exact ⟨lift D _ (by simp [linear]) r freq active (by rw [first,e]),
+    lift D _ (by simp [linear]) o freq active (by rw [first,b,neg_neg]),
+    (past _ ha r (by simp [linear])).mpr rfl,
+    (selection _ ha o (by simp [linear])).mpr rfl⟩
+
+#print axioms InitialData.slope
+#print axioms InitialData.lift
+#print axioms InitialData.profile_exists
+#print axioms InitialData.global_iff
+#print axioms InitialData.thresholds
+#print axioms InitialData.undo
+#print axioms InitialData.mask_projection
+#print axioms InitialData.range
+#print axioms InitialData.invariant
+#print axioms InitialData.mask_flow
+#print axioms InitialData.symmetric_iff
+#print axioms InitialData.masked_field
+#print axioms InitialData.endpoints
+
+end InitialData
+
 end
 end Unification.RegistrationCore.ThermalDigits.Conformal
