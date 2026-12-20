@@ -1975,6 +1975,172 @@ theorem finite_area_limit (bath : ThermalBath) (i j : ι) (different : i ≠ j)
 
 #print axioms finite_area_limit
 
+
+theorem pulse_rest (i n : ℕ) :
+    HasDerivAt (fun t : ℝ => Real.smoothTransition (t - (i + 1 : ℝ))) 0 (n + 1 : ℝ) := by
+  let g := fun t : ℝ => Real.smoothTransition (t - (i + 1 : ℝ))
+  have hd : Differentiable ℝ g :=
+    (Real.smoothTransition.contDiff (n := 1) |>.differentiable (by simp)).comp
+      (differentiable_id.sub_const _)
+  have zero : deriv g (n + 1 : ℝ) = 0 := by
+    rcases le_or_gt n i with h|h
+    · have h' : (n : ℝ) ≤ i := by exact_mod_cast h
+      apply IsLocalMin.deriv_eq_zero
+      exact Eventually.of_forall fun t => by
+        unfold g
+        rw [Real.smoothTransition.zero_of_nonpos (by linarith)]
+        exact Real.smoothTransition.nonneg _
+    · have h' : (i : ℝ) + 1 ≤ n := by exact_mod_cast h
+      apply IsLocalMax.deriv_eq_zero
+      exact Eventually.of_forall fun t => by
+        unfold g
+        rw [Real.smoothTransition.one_of_one_le (x := (n : ℝ)+1-(i+1 : ℝ)) (by linarith)]
+        exact Real.smoothTransition.le_one _
+  rw [← zero]
+  exact (hd _).hasDerivAt
+
+theorem rate_rest (q : ℕ → ℝ) (n : ℕ) : deriv (rate q) (n + 1 : ℝ) = 0 := by
+  have h := HasDerivAt.fun_sum (u := Finset.range (n+1))
+    (fun i _ => (pulse_rest i n).const_mul (q i))
+  simp only [mul_zero,Finset.sum_const_zero] at h
+  apply HasDerivAt.deriv
+  apply h.congr_of_eventuallyEq
+  have bound : (n : ℝ) + 1 < ((n+1 : ℕ) : ℝ) + 1 := by push_cast; linarith
+  filter_upwards [gt_mem_nhds bound] with t ht
+  exact finite_rate q (le_of_lt ht)
+
+#print axioms pulse_rest
+#print axioms rate_rest
+
+
+/-- Four-dimensional scalar curvature at payment boundaries. -/
+theorem scalar_tick (n : ℕ) (x : Vec 4) (hx : x 0 = n + 1) :
+    ev x (scalarCurvature (metric (response pos))) =
+      12 * (∑ i ∈ Finset.range n, q i) ^ 2 := by
+  let f := response pos
+  let t := (n : ℝ) + 1
+  have rest : (inverseScale f).d1.d1.1 t = 0 := by
+    change deriv (deriv (inverseScale (response pos)).1) t = 0
+    rw [inverse pos,show deriv (scale q) = rate q from funext fun s => (velocity q s).deriv]
+    exact rate_rest q n
+  rw [inverse_acc] at rest
+  have eq := sub_eq_zero.mp ((mul_eq_zero.mp rest).resolve_left (Real.exp_pos _).ne')
+  have vel : Real.exp (-f.1 t) * (-f.d1.1 t) = ∑ i ∈ Finset.range n, q i := by
+    have h : (inverseScale f).d1.1 t = Real.exp (-f.1 t) * (-f.d1.1 t) :=
+      (f.differentiable t).hasDerivAt.neg.exp.deriv
+    rw [← h]
+    change deriv (inverseScale (response pos)).1 t = _
+    rw [inverse pos,(velocity q t).deriv]
+    exact tick q n
+  rw [← FrameRegion.trace_Rhat (frame f) x,← vel]
+  change minkowskiTrace (Rhat f x) = _
+  rw [Rhat_eq,minkowskiTrace_comb,show x 0 = t from hx]
+  rw [← eq,show -2 * f.1 t = -f.1 t + -f.1 t by ring,Real.exp_add]
+  norm_num
+  ring
+
+#print axioms scalar_tick
+
+
+/-- A finite continuous scalar value at the affine endpoint would bound
+the scalar values sampled along every sequence approaching that endpoint. -/
+theorem no_continuous_value {l r : ℕ → ℝ} {L : ℝ} (clock : Tendsto l atTop (𝓝 L))
+    (blow : Tendsto r atTop atTop) :
+    ¬ ∃ g : ℝ → ℝ, ContinuousAt g L ∧ ∀ᶠ n in atTop, g (l n) = r n := by
+  rintro ⟨g,hg,same⟩
+  have small := (hg.tendsto.comp clock).eventually (gt_mem_nhds (show g L < g L + 1 by linarith))
+  obtain ⟨n,eq,lt,gt⟩ := (same.and (small.and (blow.eventually (eventually_gt_atTop (g L + 1))))).exists
+  change g (l n) < g L + 1 at lt
+  exact (not_lt_of_ge (le_of_lt gt)) (eq ▸ lt)
+
+theorem scalar_limit (first : 0 < q 0)
+    (grows : Tendsto (fun n => ∑ i ∈ Finset.range n, q i) atTop atTop) :
+    ∃ L : ℝ, Tendsto (fun n : ℕ => affineClock (response pos) (n + 1)) atTop (𝓝 L) ∧
+      ∀ k : Vec 4, k 0 = 1 →
+        Tendsto (fun n : ℕ => ev (ray k (n + 1))
+          (scalarCurvature (metric (response pos)))) atTop atTop := by
+  have clock := tendsto_atTop_ciSup (clock_strict (response pos)).monotone (finite_clock pos first)
+  have late : Tendsto (fun n : ℕ => (n : ℝ) + 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
+  refine ⟨_,clock.comp late,?_⟩
+  intro k unit
+  simp_rw [fun n => scalar_tick pos n _ (ray_time unit _)]
+  exact ((tendsto_pow_atTop (n := 2) (by decide)).comp grows).const_mul_atTop (by norm_num)
+
+#print axioms no_continuous_value
+#print axioms scalar_limit
+
+
+/-- The selected run has a single geometry across baths. In four dimensions
+the scalar curvature samples diverge at a finite affine parameter, precluding
+any continuous scalar extension along those samples. -/
+theorem oscillator_endpoint (bath : ThermalBath) (i j : ι) (different : i ≠ j)
+    (distinct : Function.Injective (fun i => K i i)) (mix : K i j ≠ 0)
+    {a b : ℝ} (ab : a < b) :
+    ∃ t ∈ Set.Ioo a b, ∃ (f : Profile) (L : ℝ),
+      (∀ n, vonNeumannEntropy ((localHistory hK j t).state n) <
+        vonNeumannEntropy ((localHistory hK j t).state (n+1))) ∧
+      Tendsto (fun n : ℕ => affineClock f (n + 1)) atTop (𝓝 L) ∧
+      ∀ k : Vec 4, k 0 = 1 →
+        let R := fun n : ℕ => ev (ray k (n + 1)) (scalarCurvature (metric f))
+        (∀ (B : ThermalBath) (n : ℕ), R n =
+          12 * ((discard hK B j t).toHistory.heat 0 n / B.kT) ^ 2) ∧
+        Tendsto R atTop atTop ∧
+        ¬ ∃ g : ℝ → ℝ, ContinuousAt g L ∧ ∀ᶠ n : ℕ in atTop,
+          g (affineClock f (n + 1)) = R n := by
+  obtain ⟨t,mem,run⟩ := fixed_run hK bath i j (fun eq => different (distinct eq)) mix ab
+  let payments := fun n : ℕ => vonNeumannEntropy ((localHistory hK j t).state (n+1))
+  have first : 0 < payments 0 := by
+    have h := (run 0).2
+    rw [discard_cost hK bath j t distinct 0] at h
+    exact pos_of_mul_pos_right h bath.kT_pos.le
+  have lower (n : ℕ) : payments 0 ≤ payments n :=
+    monotone_nat_of_le_succ (localHistory hK j t).entropy_succ_ge (Nat.succ_le_succ (Nat.zero_le n))
+  have nn (n : ℕ) := first.le.trans (lower n)
+  have grows : Tendsto (fun n => ∑ i ∈ Finset.range n, payments i) atTop atTop := by
+    apply tendsto_atTop_mono _ (tendsto_natCast_atTop_atTop.atTop_mul_const first)
+    intro n
+    simpa using Finset.sum_le_sum (s := Finset.range n) (fun i _ => lower i)
+  obtain ⟨L,clock,blow⟩ := scalar_limit nn first grows
+  refine ⟨t,mem,response nn,L,fun n => (run n).1,clock,?_⟩
+  intro k unit R
+  refine ⟨?_,blow k unit,no_continuous_value clock (blow k unit)⟩
+  intro B n
+  have heat : (discard hK B j t).toHistory.heat 0 n / B.kT =
+      ∑ i ∈ Finset.range n, payments i := by
+    rw [CorrRecordHistory.heat,← Finset.range_eq_Ico,Finset.sum_div]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    have step : (discard hK B j t).toHistory.heat l (l+1) =
+        ((discard hK B j t).toHistory.proc l).heat := by simp [CorrRecordHistory.heat]
+    rw [← step,discard_cost hK B j t distinct l,mul_div_cancel_left₀ _ B.kT_pos.ne']
+  rw [heat]
+  exact scalar_tick nn n _ (ray_time unit _)
+
+#print axioms oscillator_endpoint
+
+
+/-- Exact diagnostic for the sampled curvature, with no assertion on values
+between samples. A finite record alone need not cause scalar blow-up. -/
+theorem bounded_samples_iff {k : Vec 4} (unit : k 0 = 1) :
+    BddAbove (Set.range (fun n : ℕ => ev (ray k (n + 1))
+      (scalarCurvature (metric (response pos))))) ↔
+      BddAbove (Set.range (fun n : ℕ => ∑ i ∈ Finset.range n, q i)) := by
+  simp_rw [fun n => scalar_tick pos n _ (ray_time unit _)]
+  constructor
+  · rintro ⟨M,hM⟩
+    refine ⟨M + 1,?_⟩
+    rintro _ ⟨n,rfl⟩
+    have le : 12 * (∑ i ∈ Finset.range n, q i) ^ 2 ≤ M := hM ⟨n,rfl⟩
+    nlinarith [sq_nonneg ((∑ i ∈ Finset.range n, q i) - 1),
+      sq_nonneg (∑ i ∈ Finset.range n, q i)]
+  · rintro ⟨M,hM⟩
+    refine ⟨12 * M ^ 2,?_⟩
+    rintro _ ⟨n,rfl⟩
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (Finset.sum_nonneg fun i _ => pos i)
+      (hM ⟨n,rfl⟩) 2) (by norm_num)
+
+#print axioms bounded_samples_iff
+
 end Retarded
 
 end Focusing
