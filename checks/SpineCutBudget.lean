@@ -2724,41 +2724,46 @@ theorem display_capacity [IsProbabilityMeasure ν] (P : SpinePremises)
 section CyclicDisplay
 
 open scoped ENNReal
-variable {n k : ℕ} (h : k ≤ n) (P : SpinePremises)
-  (e : Option (Word P × Fin k) ≃ B) (w : Word P)
+variable {n k m l : ℕ} (h : k ≤ l) (P : SpinePremises)
+  (pack : Fin k × Fin n ↪ Fin m × Fin l)
+  (e : Option (Word P × Fin m) ≃ B) (w : Word P)
 
 /-- Each of k admitted bath seeds gets a cycle consisting of its blank
-state and n successive bath positions with the same visible word. -/
-def slot (h : k ≤ n) (e : Option (Word P × Fin k) ≃ B) (w : Word P)
-    (p : Fin k × Fin (n+1)) : B × Fin n :=
+state and n successive joint positions with the same visible word. -/
+def slot (h : k ≤ l) (pack : Fin k × Fin n ↪ Fin m × Fin l)
+    (e : Option (Word P × Fin m) ≃ B) (w : Word P)
+    (p : Fin k × Fin (n+1)) : B × Fin l :=
   match finSuccEquiv n p.2 with
   | none => (e none, Fin.castLE h p.1)
-  | some j => (e (some (w,p.1)), j)
+  | some j => (e (some (w,(pack (p.1,j)).1)), (pack (p.1,j)).2)
 
 omit [Fintype B] [MeasurableSpace B] [MeasurableSingletonClass B] in
-theorem slot_injective : Function.Injective (slot P h e w) := by
+theorem slot_injective : Function.Injective (slot P h pack e w) := by
   rintro ⟨i,x⟩ ⟨j,y⟩ eq
   induction x using Fin.cases <;> induction y using Fin.cases <;>
-    simp [slot] at eq ⊢ <;> aesop
+    simp [slot] at eq ⊢
+  · exact eq
+  · exact Prod.mk.inj (pack.injective (Prod.ext eq.1 eq.2))
 
-def wheel (h : k ≤ n) (e : Option (Word P × Fin k) ≃ B) (w : Word P) :
-    Equiv.Perm (B × Fin n) := by
+def wheel (h : k ≤ l) (pack : Fin k × Fin n ↪ Fin m × Fin l)
+    (e : Option (Word P × Fin m) ≃ B) (w : Word P) :
+    Equiv.Perm (B × Fin l) := by
   classical
   exact Equiv.Perm.extendDomain ((Equiv.refl (Fin k)).prodCongr (finRotate (n+1)))
-    (Equiv.ofInjective _ (slot_injective h P e w))
+    (Equiv.ofInjective _ (slot_injective h P pack e w))
 
 omit [Fintype B] [MeasurableSpace B] [MeasurableSingletonClass B] in
 theorem wheel_step (p : Fin k × Fin (n+1)) :
-    wheel P h e w (slot P h e w p) = slot P h e w (p.1,finRotate (n+1) p.2) := by
+    wheel P h pack e w (slot P h pack e w p) = slot P h pack e w (p.1,finRotate (n+1) p.2) := by
   classical
   exact Equiv.Perm.extendDomain_apply_image
     ((Equiv.refl (Fin k)).prodCongr (finRotate (n+1)))
-    (Equiv.ofInjective _ (slot_injective h P e w)) p
+    (Equiv.ofInjective _ (slot_injective h P pack e w)) p
 
 omit [Fintype B] [MeasurableSpace B] [MeasurableSingletonClass B] in
 theorem wheel_run (i : Fin k) (t : ℕ) :
-    (wheel P h e w)^[t] (e none,Fin.castLE h i) =
-      slot P h e w (i,(finRotate (n+1))^[t] 0) := by
+    (wheel P h pack e w)^[t] (e none,Fin.castLE h i) =
+      slot P h pack e w (i,(finRotate (n+1))^[t] 0) := by
   induction t with
   | zero => simp [slot]
   | succ t ih =>
@@ -2775,20 +2780,20 @@ instance wheel_probability [NeZero n] : IsProbabilityMeasure (wheelBath n) where
       (ENNReal.natCast_ne_top _)
 
 theorem wheel_preserves :
-    MeasurePreserving (wheel P h e w) (Measure.count.prod (wheelBath n))
-      (Measure.count.prod (wheelBath n)) := by
-  have eq : (Measure.count : Measure B).prod (Measure.count : Measure (Fin n)) =
+    MeasurePreserving (wheel P h pack e w) (Measure.count.prod (wheelBath l))
+      (Measure.count.prod (wheelBath l)) := by
+  have eq : (Measure.count : Measure B).prod (Measure.count : Measure (Fin l)) =
       Measure.count := by
     apply Measure.ext_of_singleton
     rintro ⟨x,y⟩
-    rw [Measure.count_singleton, show ({(x,y)} : Set (B × Fin n)) = {x} ×ˢ {y} by ext; simp,
+    rw [Measure.count_singleton, show ({(x,y)} : Set (B × Fin l)) = {x} ×ˢ {y} by ext; simp,
       Measure.prod_prod, Measure.count_singleton, Measure.count_singleton, one_mul]
   rw [wheelBath, Measure.prod_smul_right, eq]
   exact (perm_count _).smul_measure _
 
 omit [Fintype B] [MeasurableSpace B] [MeasurableSingletonClass B] in
 theorem wheel_visible (i : Fin k) (t : ℕ) (lo : 1 ≤ t) (hi : t ≤ n) :
-    ((wheel P h e w)^[t] (e none, Fin.castLE h i)).1 = e (some (w,i)) := by
+    Option.map Prod.fst (e.symm (((wheel P h pack e w)^[t] (e none, Fin.castLE h i)).1)) = some w := by
   let j : Fin n := ⟨t-1, by omega⟩
   have step : (finRotate (n+1))^[t] 0 = j.succ := by
     have eq := congrFun (finCycle_eq_finRotate_iterate (k := j.succ)) 0
@@ -2798,15 +2803,14 @@ theorem wheel_visible (i : Fin k) (t : ℕ) (lo : 1 ≤ t) (hi : t ≤ n) :
   simp [slot]
 
 omit [Fintype B] [MeasurableSpace B] [MeasurableSingletonClass B] in
-/-- At immediate writing, k visible states per word suffice for success
-probability k/n through all n updates. Every cycle uses the same n-state
-uniform bath with no replenishment. -/
-theorem wheel_success [NeZero n] :
-    (wheelBath n).real {y | ∀ t : ℕ, 1 ≤ t → t ≤ n →
-      Option.map Prod.fst (e.symm (((wheel P h e w)^[t] (e none,y)).1)) = some w} =
-      (k : ℝ) / n := by
+/-- The k admitted seeds succeed through n updates. All other seeds
+stay at blank. The same l-state bath is used throughout. -/
+theorem wheel_success [NeZero n] [NeZero l] :
+    (wheelBath l).real {y | ∀ t : ℕ, 1 ≤ t → t ≤ n →
+      Option.map Prod.fst (e.symm (((wheel P h pack e w)^[t] (e none,y)).1)) = some w} =
+      (k : ℝ) / l := by
   let D := (Finset.univ : Finset (Fin k)).map (Fin.castLEEmb h)
-  have size : (wheelBath n).real (D : Set (Fin n)) = (k : ℝ) / n := by
+  have size : (wheelBath l).real (D : Set (Fin l)) = (k : ℝ) / l := by
     rw [Measure.real, wheelBath, smul_apply, smul_eq_mul, Measure.count_apply_finset,
       ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast, ENNReal.toReal_natCast]
     simp [D,div_eq_mul_inv,mul_comm]
@@ -2816,26 +2820,25 @@ theorem wheel_success [NeZero n] :
   constructor
   · intro ok
     by_contra outside
-    have absent : (e none,y) ∉ Set.range (slot P h e w) := by
+    have absent : (e none,y) ∉ Set.range (slot P h pack e w) := by
       rintro ⟨⟨i,j⟩,eq⟩
       induction j using Fin.cases with
       | zero =>
         simp [slot] at eq
         exact outside (Finset.mem_map.mpr ⟨i,Finset.mem_univ _,eq⟩)
       | succ j => simp [slot] at eq
-    have stay : wheel P h e w (e none,y) = (e none,y) := by
+    have stay : wheel P h pack e w (e none,y) = (e none,y) := by
       classical
       exact Equiv.Perm.extendDomain_apply_not_subtype
         ((Equiv.refl (Fin k)).prodCongr (finRotate (n+1)))
-        (Equiv.ofInjective _ (slot_injective h P e w)) absent
+        (Equiv.ofInjective _ (slot_injective h P pack e w)) absent
     have first := ok 1 le_rfl (NeZero.pos n)
     simp [stay] at first
   · intro mem
     obtain ⟨i,_,rfl⟩ := Finset.mem_map.mp mem
     intro t lo hi
-    change Option.map Prod.fst (e.symm (((wheel P h e w)^[t] (e none,Fin.castLE h i)).1)) = _
-    rw [wheel_visible h P e w i t lo hi, Equiv.symm_apply_apply]
-    rfl
+    change Option.map Prod.fst (e.symm (((wheel P h pack e w)^[t] (e none,Fin.castLE h i)).1)) = _
+    exact wheel_visible h P pack e w i t lo hi
 
 /-- The integer lower bound is attained for every required probability
 between zero and one when the first update must already show the word. -/
@@ -2853,11 +2856,100 @@ theorem display_attained [NeZero n] {p : ℝ} (hp : p ≤ 1) :
   let code : Option (Word P × Fin m) ≃ A :=
     Fintype.equivOfCardEq (by simp [A, Word, m, Nat.add_comm])
   refine ⟨code none, fun a => Option.map Prod.fst (code.symm a),
-    wheel P le code, by simp, wheel_preserves le P code, ?_⟩
+    wheel P le (Function.Embedding.refl _) code, by simp, wheel_preserves le P (Function.Embedding.refl _) code, ?_⟩
   intro u
-  rw [wheel_success le P code u]
+  rw [wheel_success le P (Function.Embedding.refl _) code u]
   exact (le_div_iff₀ (by exact_mod_cast NeZero.pos n : (0:ℝ) < n)).mpr
     ((mul_comm _ _).le.trans (Nat.le_ceil _))
+
+/-- Uniform bath of size l and room for m visible states per word on
+average, plus the blank. The display is free to allocate states unevenly. -/
+def FixedBathFits (P : SpinePremises) (n l m : ℕ) (p : ℝ) : Prop :=
+  let A := Fin (1 + 2 ^ P.flowChannels * m)
+  ∃ (seed : A) (showWord : A → Option (Word P))
+    (step : Word P → Equiv.Perm (A × Fin l)), showWord seed = none ∧
+    (∀ u, MeasurePreserving (step u) (Measure.count.prod (wheelBath l))
+      (Measure.count.prod (wheelBath l))) ∧
+    ∀ u, p ≤ (wheelBath l).real {y | ∀ t : ℕ, 1 ≤ t → t ≤ n →
+      showWord (((step u)^[t] (seed,y)).1) = some u}
+
+theorem uniform_round [NeZero l] {p : ℝ} (S : Set (Fin l))
+    (hp : p ≤ (wheelBath l).real S) :
+    (⌈(l : ℝ) * p⌉₊ : ℝ) / l ≤ (wheelBath l).real S := by
+  classical
+  have eq : (wheelBath l).real S = (S.toFinset.card : ℝ) / l := by
+    conv_lhs => rw [← Set.coe_toFinset S]
+    rw [Measure.real, wheelBath, smul_apply, smul_eq_mul, Measure.count_apply_finset,
+      ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast, ENNReal.toReal_natCast]
+    rw [div_eq_mul_inv, mul_comm]
+  rw [eq] at hp ⊢
+  have pos : (0 : ℝ) < l := by exact_mod_cast NeZero.pos l
+  refine div_le_div_of_nonneg_right (Nat.cast_le.mpr (Nat.ceil_le.mpr ?_)) pos.le
+  rw [mul_comm]
+  exact (le_div_iff₀ pos).mp hp
+
+/-- Each word must admit at least ceil(l p) initial bath states. Each of
+those needs n distinct joint positions in the display fibre. Packing these
+positions suffices, even with a common blank and a shared bath. -/
+theorem fixed_bath_iff [NeZero n] [NeZero l] {p : ℝ} (hp : p ≤ 1) :
+    FixedBathFits P n l m p ↔ ⌈(l : ℝ) * p⌉₊ * n ≤ m * l := by
+  let s := ⌈(l : ℝ) * p⌉₊
+  let A := Fin (1 + 2 ^ P.flowChannels * m)
+  have pos : (0 : ℝ) < l := by exact_mod_cast NeZero.pos l
+  constructor
+  · rintro ⟨seed,showWord,step,start,inv,works⟩
+    have cap := discrete_capacity seed (wheelBath l) P showWord start (fun u => step u)
+      inv 1 n (p := (s : ℝ) / l) (fun u => by
+        rw [Nat.mul_one]
+        exact uniform_round _ (works u))
+    rw [Fintype.card_fin] at cap
+    have le := Nat.le_of_mul_le_mul_left (Nat.le_of_add_le_add_left cap)
+      (by positivity : 0 < 2 ^ P.flowChannels)
+    have bound := Nat.ceil_le.mp le
+    rw [← mul_div_assoc, div_le_iff₀ pos, mul_comm (n : ℝ)] at bound
+    exact_mod_cast bound
+  · intro space
+    have le : s ≤ l := Nat.ceil_le.mpr (mul_le_of_le_one_right pos.le hp)
+    obtain ⟨layout⟩ := Function.Embedding.nonempty_of_card_le
+      (show Fintype.card (Fin s × Fin n) ≤ Fintype.card (Fin m × Fin l) by
+        simpa only [Fintype.card_prod, Fintype.card_fin] using space)
+    let code : Option (Word P × Fin m) ≃ A :=
+      Fintype.equivOfCardEq (by simp [A, Word, Nat.add_comm])
+    refine ⟨code none,fun x => Option.map Prod.fst (code.symm x),
+      wheel P le layout code,by simp,wheel_preserves le P layout code,?_⟩
+    intro u
+    rw [wheel_success le P layout code u]
+    exact (le_div_iff₀ pos).mpr ((mul_comm _ _).le.trans (Nat.le_ceil _))
+
+/-- At success threshold m/n with exactly m visible states per word,
+the only remaining obstruction is divisibility. -/
+theorem tight_bath_iff [NeZero n] [NeZero l] (hm : m ≤ n) :
+    FixedBathFits P n l m ((m : ℝ) / n) ↔ n ∣ m * l := by
+  have pos : (0 : ℝ) < n := by exact_mod_cast NeZero.pos n
+  have hp : (m : ℝ) / n ≤ 1 := (div_le_one pos).mpr (by exact_mod_cast hm)
+  rw [fixed_bath_iff P hp, ← mul_div_assoc, mul_comm (l : ℝ)]
+  let q := (m : ℝ) * l / n
+  constructor
+  · intro le
+    have low : (m : ℝ) * l ≤ (⌈q⌉₊ : ℝ) * n :=
+      (div_le_iff₀ pos).mp (Nat.le_ceil q)
+    have eq : ⌈q⌉₊ * n = m * l := le_antisymm le (by exact_mod_cast low)
+    exact ⟨⌈q⌉₊,eq.symm.trans (Nat.mul_comm _ _)⟩
+  · rintro ⟨r,eq⟩
+    have prod : (m : ℝ) * l = (n : ℝ) * r := by exact_mod_cast eq
+    rw [prod, mul_div_cancel_left₀ _ pos.ne', Nat.ceil_natCast, eq, Nat.mul_comm r]
+
+theorem hundred_updates [NeZero l] :
+    FixedBathFits P 100 l 99 (99/100) ↔ 100 ∣ l := by
+  have fit := tight_bath_iff (l := l) P (show 99 ≤ 100 by decide)
+  norm_num at fit
+  rw [fit]
+  omega
+
+#print axioms tight_bath_iff
+#print axioms hundred_updates
+#print axioms uniform_round
+#print axioms fixed_bath_iff
 
 #print axioms slot_injective
 #print axioms wheel_step
