@@ -7883,6 +7883,203 @@ theorem cycle_bijective : Function.Bijective cycle := by
 
 end Feedback
 
+
+namespace Pointer
+
+open Feedback
+open scoped Kronecker
+
+abbrev Cell := Option Bool
+abbrev Joint := Pair × Cell
+
+def route (x : Joint) : Joint :=
+  (x.1,Equiv.swap none (some x.1.1) x.2)
+
+theorem twice : Function.Involutive route := by
+  intro x
+  simp [route]
+
+def V : Op Joint := Matrix.of fun x y => if route x = y then 1 else 0
+
+theorem action (ρ : Op Joint) (i j : Joint) :
+    unitaryConj V ρ i j = ρ (route i) (route j) := by
+  simp [unitaryConj,V,Matrix.mul_apply,Matrix.conjTranspose_apply,ite_mul,mul_ite]
+
+theorem pointer_unit : V * Vᴴ = 1 ∧ Vᴴ * V = 1 := by
+  have h : V * Vᴴ = 1 := by
+    have e := action 1
+    ext i j
+    simpa [unitaryConj,Matrix.one_apply,twice.injective.eq_iff] using e i j
+  have adj : Vᴴ = V := by
+    ext i j
+    have e : route j = i ↔ route i = j := by
+      constructor <;> intro h <;> rw [← h,twice]
+    simp [V,Matrix.conjTranspose_apply,e]
+  exact ⟨h,by rw [adj] at h ⊢; exact h⟩
+
+theorem routed (i : Pair) (a c : Cell) :
+    c = Equiv.swap none (some i.1) a ↔ a = Equiv.swap none (some i.1) c := by
+  constructor <;> intro h <;> rw [h] <;> simp
+
+theorem entry (ρ : Op Pair) (c : Cell) (i j : Pair) (a b : Cell) :
+    unitaryConj V (ρ ⊗ₖ basisStateMat c) (i,a) (j,b) =
+      if a = Equiv.swap none (some i.1) c ∧ b = Equiv.swap none (some j.1) c
+      then ρ i j else 0 := by
+  rw [action]
+  simp [route,Matrix.kroneckerMap_apply,basisStateMat,Matrix.single_apply,routed,mul_ite]
+
+theorem reduced (ρ : Op Pair) :
+    trMem (unitaryConj V (ρ ⊗ₖ basisStateMat (none : Cell))) = average phase 2 ρ := by
+  rw [dephase]
+  ext i j
+  simp [trMem,entry,pinch_apply,ite_and]
+
+theorem pulse_twice : U * U = flipOp Bool := by
+  change unitaryExp hermitian (Real.pi/4) * unitaryExp hermitian (Real.pi/4) = _
+  rw [← unitaryExp_add,show Real.pi/4 + Real.pi/4 = Real.pi/2 by ring,half_period]
+
+theorem definite (b : Bool) :
+    unitaryConj (drive b) probe = basisStateMat (b,!b) := by
+  cases b
+  · exact (unitaryConj_invertible pulse_unit.1 pulse_unit.2 (basisStateMat (false,true))).1
+  · change unitaryConj U (unitaryConj U (basisStateMat (false,true))) = _
+    have comp (A : Op Pair) : unitaryConj U (unitaryConj U A) = unitaryConj (U * U) A := by
+      simp only [unitaryConj,Matrix.conjTranspose_mul,Matrix.mul_assoc]
+    rw [comp,pulse_twice]
+    have swap (A : Op Pair) (x y : Pair) :
+        unitaryConj (flipOp Bool) A x y = A x.swap y.swap := by
+      simp [unitaryConj,Matrix.mul_apply,flipOp,Matrix.conjTranspose_apply,ite_mul,mul_ite]
+    ext ⟨i,j⟩ ⟨k,l⟩
+    rw [swap]
+    simp [basisStateMat,Matrix.single_apply,and_comm,and_assoc]
+
+#print axioms twice
+#print axioms action
+#print axioms pointer_unit
+#print axioms routed
+#print axioms entry
+#print axioms reduced
+#print axioms pulse_twice
+#print axioms definite
+
+theorem write (x : Pair) (c : Cell) :
+    unitaryConj V (basisStateMat x ⊗ₖ basisStateMat c) =
+      basisStateMat x ⊗ₖ basisStateMat (Equiv.swap none (some x.1) c) := by
+  ext ⟨i,a⟩ ⟨j,b⟩
+  rw [entry]
+  by_cases hi : x = i
+  · subst i
+    by_cases hj : x = j
+    · subst j
+      simp [basisStateMat,Matrix.single_apply,Matrix.kroneckerMap_apply,eq_comm]
+    · simp [basisStateMat,Matrix.single_apply,Matrix.kroneckerMap_apply,hj]
+  · simp [basisStateMat,Matrix.single_apply,Matrix.kroneckerMap_apply,hi]
+
+theorem local_action (W ρ : Op Pair) (σ : Op Cell) :
+    unitaryConj (W ⊗ₖ (1 : Op Cell)) (ρ ⊗ₖ σ) = unitaryConj W ρ ⊗ₖ σ := by
+  simp only [unitaryConj,conjTranspose_kronecker,conjTranspose_one,
+    ← Matrix.mul_kronecker_mul,Matrix.one_mul,Matrix.mul_one]
+
+def run (b : Bool) (ρ : Op Joint) : Op Joint :=
+  unitaryConj ((drive b)ᴴ ⊗ₖ (1 : Op Cell))
+    (unitaryConj V (unitaryConj (drive b ⊗ₖ (1 : Op Cell)) ρ))
+
+theorem feedback (b : Bool) (c : Cell) :
+    run b (probe ⊗ₖ basisStateMat c) =
+      probe ⊗ₖ basisStateMat (Equiv.swap none (some b) c) := by
+  rw [run,local_action,definite,write,local_action,← definite,restore]
+
+#print axioms write
+#print axioms local_action
+#print axioms feedback
+
+theorem generator_hermitian : (1 - V).IsHermitian := by
+  apply Matrix.isHermitian_one.sub
+  ext i j
+  have e : route j = i ↔ route i = j := by
+    constructor <;> intro h <;> rw [← h,twice]
+  simp [V,Matrix.conjTranspose_apply,e]
+
+theorem vec (v : Joint → ℂ) (i : Joint) : (V *ᵥ v) i = v (route i) := by
+  simp [V,Matrix.mulVec,dotProduct,ite_mul]
+
+theorem pulse_vec (v : Joint → ℂ) (t : ℝ) :
+    let u := V *ᵥ v
+    unitaryExp generator_hermitian t *ᵥ v =
+      (2 : ℂ)⁻¹ • ((v+u) + phaseAt 2 t • (v-u)) := by
+  intro u
+  have plus : (1 - V) *ᵥ (v + u) = 0 := by
+    rw [Matrix.sub_mulVec,Matrix.one_mulVec]
+    ext i
+    simp [u,vec,twice i,add_comm]
+  have minus : (1 - V) *ᵥ (v - u) = ((2 : ℝ) : ℂ) • (v - u) := by
+    rw [Matrix.sub_mulVec,Matrix.one_mulVec]
+    ext i
+    simp [u,vec,twice i]
+    ring
+  have hp := unitaryExp_mulVec_of_zero generator_hermitian plus t
+  have hm := unitaryExp_mulVec_of_eigen generator_hermitian minus t
+  rw [Matrix.mulVec_add] at hp
+  rw [Matrix.mulVec_sub] at hm
+  funext i
+  have p := congrFun hp i
+  have m := congrFun hm i
+  simp only [Pi.add_apply,Pi.sub_apply,Pi.smul_apply,smul_eq_mul,phaseAt] at p m ⊢
+  linear_combination (p + m) / 2
+
+theorem realization : unitaryExp generator_hermitian (Real.pi/2) = V := by
+  apply Matrix.ext_of_mulVec_single
+  intro j
+  rw [pulse_vec]
+  have phase : phaseAt 2 (Real.pi/2) = -1 := by
+    rw [phaseAt,show -Complex.I * ((Real.pi / 2 : ℝ) : ℂ) * ((2 : ℝ) : ℂ) =
+        -(Real.pi * Complex.I) by push_cast; ring,Complex.exp_neg,Complex.exp_pi_mul_I]
+    simp
+  funext i
+  simp only [phase,Pi.smul_apply,smul_eq_mul,Pi.add_apply,Pi.sub_apply]
+  ring
+
+#print axioms generator_hermitian
+#print axioms vec
+#print axioms pulse_vec
+#print axioms realization
+
+/-- The measured degree of freedom is the first bit of the pair.
+Only the reduction discards the pointer. -/
+def observe (ρ : Op Pair) :=
+  trMem (unitaryConj (unitaryExp generator_hermitian (Real.pi/2))
+    (ρ ⊗ₖ basisStateMat (none : Cell)))
+
+theorem observe_eq (ρ : Op Pair) : observe ρ = average phase 2 ρ := by
+  rw [observe,realization,reduced]
+
+theorem before (b : Bool) :
+    leftEnergy (unitaryConj U (observe (seed b).mat)) = 1/2 ∧
+    vonNeumannEntropy (seed b) < vonNeumannEntropy (pinchDensity Prod.fst (seed b)) := by
+  refine ⟨?_,entropy_price b⟩
+  rw [observe_eq,(erased_flow _ (seed b).isHermitian).1,(balanced b).1,(balanced b).2]
+  norm_num
+
+theorem after_drive (b : Bool) :
+    observe (unitaryConj (drive b) probe) = unitaryConj (drive b) probe := by
+  rw [definite,observe_eq,dephase]
+  exact pinch_basisState _ _
+
+/-- On either classical control branch the oscillator circuit realizes
+the tape update for every incoming basis label, including occupied cells. -/
+theorem implements (s : TapeState) (b : Bool) (ctrl : s 0 = some b) :
+    run b (probe ⊗ₖ basisStateMat (s (-1))) =
+      probe ⊗ₖ basisStateMat (Feedback.step probe s 0) := by
+  rw [feedback]
+  simp [Feedback.step,echo,ctrl]
+
+#print axioms observe_eq
+#print axioms before
+#print axioms after_drive
+#print axioms implements
+
+end Pointer
+
 end PhaseFlow
 
 end Exchange
