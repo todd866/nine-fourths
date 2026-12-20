@@ -1986,6 +1986,112 @@ private theorem spine_restore (P : SpinePremises)
   rw [access_cost _ _ _ ha hb (full_output P), (max_info _ ha hb (full_output P)).2.2]
   exact tight.1 Q paid
 
+-- A second controlled permutation may reuse the spent bath and touch
+-- all registers. Only the bath can finish in a different state.
+private def Recovers (V : C → Equiv.Perm (B × D × E × S)) : Prop :=
+  (∀ c x, energy (V c x).2.2.1 + store (V c x).2.2.2 =
+    energy x.2.2.1 + store x.2.2.2) ∧
+  ∀ c b, 0 < p.prob (c,b) → ∀ z,
+    ∃ w, V c (U c (b,fresh,z,ready)) = (blank,fresh,w,ready)
+
+omit [Fintype D] [DecidableEq S] [DecidableEq B] [DecidableEq D] [DecidableEq E] in
+private theorem recovery_iff (ok : Implements p energy store ready blank fresh U) :
+    (∃ V, Recovers p energy store ready blank fresh U V) ↔ residual p = 0 := by
+  classical
+  rw [residual, sub_eq_zero, ← first, eq_comm (a := shannonEntropy p),
+    shannonEntropy_push_eq_iff_injOn]
+  constructor
+  · rintro ⟨V, _, done⟩ ⟨c,b⟩ hb ⟨d,a⟩ ha (h : c = d)
+    subst d
+    let W := (U c).trans (V c)
+    let out (x : B) (z : E) := (W (x,fresh,z,ready)).2.2.1
+    have form (x) (hx : 0 < p.prob (c,x)) (z) :
+        W (x,fresh,z,ready) = (blank,fresh,out x z,ready) := by
+      obtain ⟨w, hw⟩ := done c x hx z
+      change W (x,fresh,z,ready) = (blank,fresh,w,ready) at hw
+      unfold out
+      rw [hw]
+    have inj : Function.Injective (out b) := by
+      intro z w eq
+      have same : W (b,fresh,z,ready) = W (b,fresh,w,ready) := by
+        rw [form b hb z, form b hb w, eq]
+      exact congrArg (fun t => t.2.2.1) (W.injective same)
+    let z := Classical.arbitrary E
+    obtain ⟨w, hw⟩ := Finite.surjective_of_injective inj (out a z)
+    have same : W (b,fresh,w,ready) = W (a,fresh,z,ready) := by
+      rw [form b hb w, form a ha z, hw]
+    exact Prod.ext rfl (congrArg Prod.fst (W.injective same))
+  · intro inj
+    have pick (c : C) : ∃ b, ∀ x, 0 < p.prob (c,x) → b = x := by
+      by_cases h : ∃ b, 0 < p.prob (c,b)
+      · obtain ⟨b,hb⟩ := h
+        exact ⟨b, fun x hx => congrArg Prod.snd
+          (inj (x₁ := (c,b)) (x₂ := (c,x)) hb hx rfl)⟩
+      · exact ⟨blank, fun x hx => (h ⟨x,hx⟩).elim⟩
+    choose g hg using pick
+    let V := fun c => (U c).symm.trans
+      (Equiv.prodCongr (Equiv.swap (g c) blank) (Equiv.refl _))
+    refine ⟨V, ?_, ?_⟩
+    · intro c x
+      have law := ok.1 c ((U c).symm x)
+      rw [Equiv.apply_symm_apply] at law
+      exact law.symm
+    · intro c b hb z
+      exact ⟨z, by simp [V, hg c b hb]⟩
+
+omit [Fintype D] [DecidableEq S] [DecidableEq D] [DecidableEq E] in
+private theorem spine_recovery (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [DecidableEq P.MargB] (read : P.MargA → C) (b : P.MargB)
+    (W : C → Equiv.Perm (P.MargB × D × E × S))
+    (ok : Implements (exposed (output P) read) energy store ready b fresh W) :
+    let possible := ∃ V, Recovers (exposed (output P) read) energy store ready b fresh W V
+    (possible ↔ Function.Injective read) ∧
+      (possible ↔ LocalReset P.horMeasurer (output P) read b 0) := by
+  dsimp only
+  rw [recovery_iff _ energy store ready b fresh W ok,
+    zero_iff _ _ _ ha hb (full_output P)]
+  suffices h : residual (exposed (output P) read) = 0 ↔ Function.Injective read from ⟨h,h⟩
+  rw [← zero_iff P.horMeasurer _ _ ha hb (full_output P) b,
+    access_cost _ _ _ ha hb (full_output P), before _ _ ha hb (full_output P),
+    (max_info _ ha hb (full_output P)).2.2]
+  have le := shannonEntropy_push_le (fun x => read x.1) (output P)
+  rw [(max_info _ ha hb (full_output P)).2.2] at le
+  change shannonEntropy (retained (output P) read) ≤ _ at le
+  constructor
+  · intro h
+    rw [h, mul_zero]
+  · intro h
+    exact le_antisymm (le_of_mul_le_mul_left (by rw [mul_zero]; exact h)
+      P.horMeasurer.bath.kT_pos) (sub_nonneg.mpr le)
+
+omit [DecidableEq S] [DecidableEq E] in
+private theorem pair_cycle :
+    LocalReset oneBit twoBits Prod.fst (false,false) (price oneBit) ∧
+    (∃ W, Implements incoming energy store ready (false,false) false W) ∧
+    (∀ W, Implements incoming energy store ready (false,false) false W →
+      ¬ ∃ V, Recovers incoming energy store ready (false,false) false W V) := by
+  refine ⟨skew.2.1, ?_, ?_⟩
+  · have support : ∀ c b, 0 < incoming.prob (c,b) →
+        Prod.fst ((Equiv.refl Pair).symm b) = c := by
+      rintro c ⟨x,y⟩ h
+      rw [masses] at h
+      split_ifs at h with hc
+      · exact hc.symm
+      · exact (lt_irrefl _ h).elim
+    obtain ⟨W, ok, _⟩ := sufficient incoming energy store ready (false,false)
+      Prod.fst false (Equiv.refl Pair) support pair_memory.2.1
+    exact ⟨W, ok⟩
+  · intro W ok
+    rw [recovery_iff _ _ _ _ _ _ _ ok, residual, sub_eq_zero, ← first, eq_comm,
+      shannonEntropy_push_eq_iff_injOn]
+    intro inj
+    have eq := inj (x₁ := (false,false,false)) (x₂ := (false,false,true))
+      (show 0 < incoming.prob (false,false,false) by norm_num [masses])
+      (show 0 < incoming.prob (false,false,true) by norm_num [masses]) rfl
+    simp at eq
+
 end Memory
 
 end Reuse
@@ -2055,6 +2161,9 @@ end Reuse
 #print axioms restore_cost
 #print axioms restore_tight
 #print axioms spine_restore
+#print axioms recovery_iff
+#print axioms spine_recovery
+#print axioms pair_cycle
 
 end
 end SpineCutBudget
