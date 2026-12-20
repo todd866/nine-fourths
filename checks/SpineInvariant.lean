@@ -3946,6 +3946,177 @@ theorem shared_return (ω : RootNineFourths.ExternalOmegaNineFourths) :
 
 #print axioms shared_return
 
+section MixedDepth
+
+/-- A requested lower bound at every tape state, including the
+probability of staying empty. Payloads may have different targets. -/
+def SupportsReturn (T : ThermalBath) (E r : Recycling.Bath 1 L → ℝ) :=
+  ∃ P : Protocol (Recycling.Bath 1 L) T 1, (∀ i, P.energy i = E) ∧
+    ∀ b, r b ≤ (P.kernel 0 b).prob (emptyTape L)
+
+variable (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M)
+    (R : Recycling.Bath 1 L → ℝ)
+    (conserve : ∀ s, tapeTotal pc M R (Recycling.recycle one_pos s) = tapeTotal pc M R s)
+
+include conserve in
+theorem return_budget (r : Recycling.Bath 1 L → ℝ) (lo : ∀ b, 0 ≤ r b) (hi : ∀ b, r b ≤ 1) :
+    SupportsReturn (hawkingBath pc M hm) (tapeHeat pc M R) r ↔
+      (∑ b, r b / (2:ℝ)^b.1.val) ≤ 1 := by
+  classical
+  let T := hawkingBath pc M hm
+  let E := tapeHeat pc M R
+  let g := gibbs T E
+  let z := emptyTape L
+  let w := fun b : Recycling.Bath 1 L => r b / (2:ℝ)^b.1.val
+  have pos : 0 < g.prob z := FeedbackBound.gibbs_prob_pos _ _ _
+  have flux (b) : g.prob z * w b = g.prob b * r b := by
+    have ratio : g.prob b = g.prob z / (2:ℝ)^b.1.val := by
+      unfold g T E
+      rw [tape_gibbs pc hm R conserve,tape_gibbs pc hm R conserve]
+      apply shifted_mass
+      simp [z,emptyTape,Recycling.level]
+    rw [ratio]
+    unfold w
+    ring
+  constructor
+  · rintro ⟨P,e,ok⟩
+    refine le_trans (Finset.sum_le_sum ?_) (P.kernel 0 z).sum_eq_one.le
+    intro b _
+    apply le_of_mul_le_mul_left _ pos
+    change g.prob z * w b ≤ _
+    rw [flux]
+    have bal := P.detailedBalance 0 z b
+    rw [e] at bal
+    exact (mul_le_mul_of_nonneg_left (ok b) (g.nonneg b)).trans_eq bal.symm
+  · intro budget
+    let slack := 1 - ∑ b, w b
+    have sp : 0 ≤ slack := sub_nonneg.mpr budget
+    let back : ProbDist (Recycling.Bath 1 L) := {
+      prob := fun b => w b + if b = z then slack else 0
+      nonneg := fun b => add_nonneg (div_nonneg (lo b) (by positivity))
+        (ite_nonneg sp le_rfl)
+      sum_eq_one := by rw [Finset.sum_add_distrib]; simp [slack] }
+    let step (b : Recycling.Bath 1 L) : ProbDist (Recycling.Bath 1 L) := {
+      prob := fun a => (if a = z then r b else 0) + if a = b then 1-r b else 0
+      nonneg := fun _ => add_nonneg (ite_nonneg (lo b) le_rfl)
+        (ite_nonneg (sub_nonneg.mpr (hi b)) le_rfl)
+      sum_eq_one := by rw [Finset.sum_add_distrib]; simp }
+    let K := fun b => if b = z then back else step b
+    have edge (b) : g.prob z * (K z).prob b = g.prob b * (K b).prob z := by
+      by_cases eq : b = z
+      · rw [eq]
+      simpa [K,eq,Ne.symm eq,back,step] using flux b
+    have bal (a b) : g.prob a * (K a).prob b = g.prob b * (K b).prob a := by
+      by_cases ea : a = z
+      · rw [ea]; exact edge b
+      by_cases eb : b = z
+      · rw [eb]; exact (edge a).symm
+      by_cases ab : a = b
+      · rw [ab]
+      simp [K,ea,eb,ab,Ne.symm ab,step]
+    refine ⟨⟨fun _ => E,fun _ => K,fun _ => bal⟩,fun _ => rfl,?_⟩
+    intro b
+    change r b ≤ (K b).prob z
+    by_cases eq : b = z
+    · subst b
+      have wz : w z = r z := by simp [w,z,emptyTape]
+      simpa [K,back,wz] using sp
+    · simp [K,eq,Ne.symm eq,step]
+
+include conserve in
+theorem depth_budget (p : Fin (L+1) → ℝ) (lo : ∀ j, 0 ≤ p j) (hi : ∀ j, p j ≤ 1) :
+    SupportsReturn (hawkingBath pc M hm) (tapeHeat pc M R) (fun b => p b.1) ↔
+      ∑ j, p j ≤ 1 := by
+  rw [return_budget pc hm R conserve _ (fun b => lo b.1) (fun b => hi b.1),Fintype.sum_sigma]
+  have term (j : Fin (L+1)) :
+      (∑ _ : Fin j.val → Tape 1, p j / (2:ℝ)^j.val) = p j := by
+    simp [Tape]
+    field_simp
+  simp only [term]
+
+/- A single protocol may target a sparse family across many depths.
+The support test depends on the selected words and their lengths. -/
+include conserve in
+theorem code_budget (S : Finset (Recycling.Bath 1 L)) :
+    SupportsReturn (hawkingBath pc M hm) (tapeHeat pc M R)
+      (fun b => if b ∈ S then 1 else 0) ↔
+      (∑ b ∈ S, ((2:ℝ)^b.1.val)⁻¹) ≤ 1 := by
+  rw [return_budget pc hm R conserve _ (by intro b; split <;> norm_num)
+    (by intro b; split <;> norm_num)]
+  simp [ite_div]
+
+variable {C : Type} [DecidableEq C]
+
+/-- Only positive depths request recovery. A setting selects one
+kernel, with the same guarantee for all payloads assigned to it. -/
+def Controlled (T : ThermalBath) (E : Recycling.Bath 1 L → ℝ)
+    (label : Fin L → C) (p : ℝ) :=
+  ∀ c, SupportsReturn T E (fun b => Fin.cases 0
+    (fun j => if label j = c then p else 0) b.1)
+
+include conserve in
+theorem control_budget (label : Fin L → C) {p : ℝ} (lo : 0 ≤ p) (hi : p ≤ 1) :
+    Controlled (hawkingBath pc M hm) (tapeHeat pc M R) label p ↔
+      ∀ c, ((Finset.univ.filter fun j => label j = c).card : ℝ) * p ≤ 1 := by
+  unfold Controlled
+  apply forall_congr'
+  intro c
+  let f : Fin (L+1) → ℝ := Fin.cases 0 (fun j => if label j = c then p else 0)
+  have a : ∀ i, 0 ≤ f i := by
+    intro i
+    cases i using Fin.cases <;> simp [f]
+    split <;> first | exact lo | exact le_rfl
+  have b : ∀ i, f i ≤ 1 := by
+    intro i
+    cases i using Fin.cases <;> simp [f]
+    split <;> first | exact hi | exact zero_le_one
+  rw [depth_budget pc hm R conserve f a b,Fin.sum_univ_succ]
+  simp [f,← Finset.sum_filter]
+
+include conserve in
+theorem exact_control (label : Fin L → C) :
+    Controlled (hawkingBath pc M hm) (tapeHeat pc M R) label 1 ↔ Function.Injective label := by
+  rw [control_budget pc hm R conserve label zero_le_one le_rfl]
+  simp only [mul_one,Nat.cast_le_one,Finset.card_le_one,Finset.mem_filter,
+    Finset.mem_univ,true_and]
+  constructor
+  · intro ok i j eq
+    exact ok (label j) i eq j rfl
+  · intro inj c i hi j hj
+    exact inj (hi.trans hj.symm)
+
+#print axioms return_budget
+#print axioms depth_budget
+#print axioms code_budget
+#print axioms control_budget
+#print axioms exact_control
+
+/-- If every positive prefix of the shared run can request exact
+recovery for every payload, a binary controller needs at least 14 bits.
+This does not require the fixed-length shared run to support early stops. -/
+theorem shared_control_bits (ω : RootNineFourths.ExternalOmegaNineFourths)
+    (k : ℕ) (label : Fin (sharedMinimum ω).flowChannels → Tape k) :
+    let P := sharedMinimum ω
+    let N := P.flowChannels
+    let R := fun b : Recycling.Bath 1 N => reserveAt P.pc P.M_bh b.1.val
+    Controlled P.horMeasurer.bath (tapeHeat P.pc P.M_bh R) label 1 → 14 ≤ k := by
+  intro P N R ok
+  obtain ⟨_,_,_,_,bath,count,_⟩ := shared_minimum_spec ω
+  have channels : 8976 ≤ N := by
+    rw [show N = _ from count]
+    exact recorder_floor (leastRecorder 3 mK)
+  have e : hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath := bath
+  rw [← e,exact_control P.pc P.hM_bh R (tape_conserve P.pc P.M_bh)] at ok
+  have size : N ≤ 2^k := by
+    simpa [N,P,Tape] using Fintype.card_le_of_injective label ok
+  by_contra! small
+  have bound : 2^k ≤ (2:ℕ)^13 := Nat.pow_le_pow_right (by decide) (by omega)
+  omega
+
+#print axioms shared_control_bits
+
+end MixedDepth
+
 end Preparation
 
 end DepthEnergy
