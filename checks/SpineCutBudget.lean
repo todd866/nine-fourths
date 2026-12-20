@@ -7953,6 +7953,131 @@ theorem minimum_pulses {count pulses : ℕ} (R : Interlock.DimFlowRecorder 3 mK 
 #print axioms original_schedule
 #print axioms minimum_pulses
 
+section Train
+open Scattering Complex
+
+/-- Each port exchanges the next boundary sample with its own internal loop. -/
+def relay (i : Fin 2) : (Option (Fin 2) → ℂ) ≃ₗ[ℂ] (Option (Fin 2) → ℂ) :=
+  let e := Equiv.swap none (some i)
+  { toFun := fun f j => f (e j)
+    invFun := fun f j => f (e j)
+    left_inv := fun f => by ext j; simp [e]
+    right_inv := fun f => by ext j; simp [e]
+    map_add' := fun _ _ => rfl
+    map_smul' := fun _ _ => rfl }
+
+theorem relay_energy (i : Fin 2) (f : Option (Fin 2) → ℂ) :
+    ∑ j, normSq (relay i f j) = ∑ j, normSq (f j) :=
+  Equiv.sum_comp (Equiv.swap none (some i)) (fun j => normSq (f j))
+
+def sample (p n : ℕ) : ℂ :=
+  if n < p then (Real.sqrt (SpineWitnessCurved.total⁻¹) : ℂ) else 0
+
+def train (p : ℕ) : Network (Fin 2) ℂ :=
+  (fun i j => if i = j then sample p 0 else 0,
+    fun t _ => if 0 ≤ t then sample p (t.toNat + 1) else 0)
+
+def axes (i : Fin 2) : Fin 4 → ℝ := basisVec i.castSucc.castSucc
+
+theorem loop_sample (p n : ℕ) (i : Fin 2) :
+    (netRun (scatteringMap relay) (train p) n).1 i i = sample p n := by
+  cases n with
+  | zero => simp [netRun,train]
+  | succ n =>
+    have step : (netRun (scatteringMap relay) (train p) (n+1)).1 i i =
+        relay i (ports (netRun (scatteringMap relay) (train p) n) i) (some i) := by
+      unfold netRun
+      rw [Function.iterate_succ_apply']
+      rfl
+    rw [step]
+    simp [relay,ports,fresh_input _ _ n 0 le_rfl,train]
+
+theorem train_emitted (p n : ℕ) (i : Fin 2) :
+    emitted (scatteringMap relay) normSq (train p) n i =
+      (min n p : ℕ) * SpineWitnessCurved.total⁻¹ := by
+  induction n with
+  | zero => simp [emitted]
+  | succ n ih =>
+    rw [Scattering.emitted_succ,ih]
+    have eq : scatteringMap relay i (ports (netRun (scatteringMap relay) (train p) n) i) none =
+        sample p n := by
+      simp [scatteringMap,relay,ports,loop_sample]
+    rw [eq]
+    by_cases h : n < p
+    · have hp : 0 < SpineWitnessCurved.total := by linarith [disk_lower]
+      rw [min_eq_left h.le,min_eq_left h]
+      simp [sample,h,normSq_ofReal,← sq,Real.sq_sqrt hp.le,add_mul]
+    · rw [min_eq_right (by omega : p ≤ n),min_eq_right (by omega : p ≤ n+1)]
+      simp [sample,h]
+
+theorem train_reading (p n : ℕ) (k : Fin 4 → ℝ) :
+    waveReading relay (train p) n axes k = (min n p : ℕ) * center.deltaQ k := by
+  change _ = _ * field.deltaQ 0 k
+  rw [wave_reading_eq,directional]
+  simp [train_emitted,Fin.sum_univ_succ,axes,basisVec,disk,dotProduct]
+  ring
+
+#print axioms relay_energy
+#print axioms train_emitted
+#print axioms train_reading
+/-- The immediate loop and the pending input stream are both read
+from the current state. Negative indices already hold past outputs. -/
+def queued (z : Network (Fin 2) ℂ) (i : Fin 2) : ℕ → ℂ
+  | 0 => z.1 i i
+  | r+1 => z.2 r i
+
+theorem queue_eq (p n : ℕ) (i : Fin 2) (r : ℕ) :
+    queued (netRun (scatteringMap relay) (train p) n) i r = sample p (n+r) := by
+  cases r with
+  | zero => exact loop_sample p n i
+  | succ r =>
+    rw [queued,fresh_input _ _ n r (by omega)]
+    rw [show (r : ℤ) + n = ((n + r : ℕ) : ℤ) by omega]
+    simp only [train,Int.natCast_nonneg,↓reduceIte,Int.toNat_natCast,add_assoc]
+
+theorem train_budget (p n : ℕ) :
+    let z := netRun (scatteringMap relay) (train p) n
+    (∀ i r, p - n ≤ r → queued z i r = 0) ∧
+    released relay (train p) n +
+      (∑ i, ∑ r ∈ Finset.range (p-n), normSq (queued z i r)) =
+      p * center.deltaQ nullVec4 := by
+  intro z
+  constructor
+  · intro i r hr
+    rw [show queued z i r = _ from queue_eq p n i r]
+    simp [sample,show ¬ n + r < p by omega]
+  have cost (i : Fin 2) :
+      ∑ r ∈ Finset.range (p-n), normSq (queued z i r) =
+        ((p-n : ℕ) : ℝ) * SpineWitnessCurved.total⁻¹ := by
+    have hp : 0 < SpineWitnessCurved.total := by linarith [disk_lower]
+    refine (Finset.sum_congr rfl (g := fun _ => SpineWitnessCurved.total⁻¹) ?_).trans (by simp)
+    intro r hr
+    rw [Finset.mem_range] at hr
+    simp [z,queue_eq,sample,show n + r < p by omega,normSq_ofReal,← sq,Real.sq_sqrt hp.le]
+  have count : ((min n p : ℕ) : ℝ) + ((p-n : ℕ) : ℝ) = p := by
+    exact_mod_cast (show min n p + (p-n) = p by omega)
+  simp only [released,train_emitted,cost,Fin.sum_univ_two,peak]
+  linear_combination 2 * SpineWitnessCurved.total⁻¹ * count
+
+theorem train_schedule {count pulses : ℕ} (h : Schedule count pulses) :
+    ∃ batches : List ℕ, batches.length = pulses ∧ batches.sum = count ∧
+      ∀ i : Fin batches.length,
+        (cycleRun center.bath batches[i]).totalHeat ≤
+          waveReading relay (train pulses) (i.val+1) axes nullVec4 -
+          waveReading relay (train pulses) i.val axes nullVec4 := by
+  obtain ⟨l,len,sum,ok⟩ := h
+  refine ⟨l,len,sum,?_⟩
+  intro i
+  have lt : i.val < pulses := len ▸ i.isLt
+  rw [train_reading,train_reading,min_eq_left lt,min_eq_left lt.le,Nat.cast_succ]
+  convert ok l[i] (List.getElem_mem i.isLt) using 1
+  ring
+
+#print axioms queue_eq
+#print axioms train_budget
+#print axioms train_schedule
+end Train
+
 theorem scale_required : 1 < factor := by
   by_contra! h
   have fit := (threshold (a := 1) one_pos).mpr h
