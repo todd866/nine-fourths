@@ -3473,6 +3473,133 @@ theorem shared_store (ω : RootNineFourths.ExternalOmegaNineFourths) :
 #print axioms reserve_realizes
 #print axioms shared_store
 
+section DepthEnergy
+
+/-- R may depend on the entire tape history. Only the mass term is
+specified as a function of depth. Energies are relative to the initial mass. -/
+def tapeHeat (pc : PhysicalConstants) (M : ℝ) (R : Recycling.Bath 1 L → ℝ)
+    (b : Recycling.Bath 1 L) :=
+  pathHeat pc (bitMass pc M) b.1.val + R b
+
+def tapeTotal (pc : PhysicalConstants) (M : ℝ) (R : Recycling.Bath 1 L → ℝ)
+    (s : Recycling.State 1 1 L) :=
+  (if s.2.1 0 then chargeAt pc M else 0) + tapeHeat pc M R s.2.2
+
+/-- Conservation for the existing gate determines the whole reserve
+function up to a common energy offset, even on different payloads. -/
+theorem tape_rigidity (pc : PhysicalConstants) (M : ℝ) (R : Recycling.Bath 1 L → ℝ) :
+    (∀ s, tapeTotal pc M R (Recycling.recycle one_pos s) = tapeTotal pc M R s) ↔
+      ∃ c : ℝ, ∀ b, R b = c + reserveAt pc M b.1.val := by
+  constructor
+  · intro conserve
+    let empty : Recycling.Bath 1 L := ⟨0,fun _ _ => false⟩
+    refine ⟨tapeHeat pc M R empty,?_⟩
+    have grow (j : ℕ) (hj : j < L+1) (v : Fin j → Tape 1) :
+        tapeHeat pc M R ⟨⟨j,hj⟩,v⟩ = tapeHeat pc M R empty + chargeAt pc M * j := by
+      induction j with
+      | zero =>
+        have e : (⟨⟨0,hj⟩,v⟩ : Recycling.Bath 1 L) = empty := by
+          unfold empty
+          congr 1
+          exact Subsingleton.elim _ _
+        rw [e]
+        simp
+      | succ j ih =>
+        let a : Recycling.PairIndex 1 L := ⟨⟨j,by omega⟩,v 0,Fin.tail v⟩
+        have h := conserve (Recycling.pair 1 (a,false))
+        rw [Recycling.recycle_pair] at h
+        simp [tapeTotal,Recycling.pair,Recycling.flipSide,a] at h
+        rw [Nat.cast_succ]
+        have prev := ih (by omega) (Fin.tail v)
+        change tapeHeat pc M R ⟨⟨j+1,hj⟩,Fin.cons (v 0) (Fin.tail v)⟩ =
+          chargeAt pc M + tapeHeat pc M R ⟨⟨j,by omega⟩,Fin.tail v⟩ at h
+        have ev : (Fin.cons (v 0) (Fin.tail v) : Fin (j+1) → Tape 1) = v := by
+          funext i
+          cases i using Fin.cases <;> simp [Fin.tail]
+        rw [ev] at h
+        rw [h,prev]
+        ring
+    rintro ⟨⟨j,hj⟩,v⟩
+    have h := grow j hj v
+    unfold reserveAt
+    unfold tapeHeat at *
+    linarith
+  · rintro ⟨c,h⟩ s
+    by_cases hx : s ∈ Set.range (Recycling.pair 1)
+    · obtain ⟨⟨⟨j,u,v⟩,b⟩,rfl⟩ := hx
+      rw [Recycling.recycle_pair]
+      cases b <;> simp [Recycling.flipSide,Recycling.pair,tapeTotal,tapeHeat,h,reserveAt] <;> ring
+    · rw [Recycling.recycle_else one_pos s hx]
+
+/-- At the initial Hawking temperature the combined tape energy
+gives exactly the recycling law, including a common energy offset. -/
+theorem tape_gibbs (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M)
+    (R : Recycling.Bath 1 L → ℝ)
+    (conserve : ∀ s, tapeTotal pc M R (Recycling.recycle one_pos s) = tapeTotal pc M R s)
+    (b : Recycling.Bath 1 L) :
+    (gibbs (hawkingBath pc M hm) (tapeHeat pc M R)).prob b =
+      (gibbs center.bath Recycling.level).prob b := by
+  obtain ⟨c,h⟩ := (tape_rigidity pc M R).mp conserve
+  let T := hawkingBath pc M hm
+  have eq : chargeAt pc M = T.kT * Real.log 2 := by
+    unfold T
+    rw [hawkingBath_kT]
+    rfl
+  have factor (a : Recycling.Bath 1 L) :
+      boltzmann T (tapeHeat pc M R) a =
+        Real.exp (-c / T.kT) * boltzmann center.bath Recycling.level a := by
+    rw [boltzmann,boltzmann,← Real.exp_add,tapeHeat,h,reserveAt,eq,Recycling.level,price]
+    congr 1
+    have := T.kT_pos
+    have := center.bath.kT_pos
+    field_simp
+    ring
+  change boltzmann T _ b / partition T _ = boltzmann _ _ b / partition _ _
+  unfold partition
+  simp_rw [factor]
+  rw [← Finset.mul_sum,mul_div_mul_left _ _ (Real.exp_pos _).ne']
+
+/-- Gibbs preparation at the initial temperature samples all tape
+depths, whereas the nominal mass path starts at depth zero. -/
+theorem tape_survival (pc : PhysicalConstants) {M : ℝ} (hm : 0 < M)
+    (R : Recycling.Bath 1 L → ℝ)
+    (conserve : ∀ s, tapeTotal pc M R (Recycling.recycle one_pos s) = tapeTotal pc M R s)
+    (xs : List (Tape 1)) :
+    (∑ b : Recycling.Bath 1 L,
+      if (Recycling.reuse (Recycling.recycle (p := 1) one_pos) xs b).isSome
+      then (gibbs (hawkingBath pc M hm) (tapeHeat pc M R)).prob b else 0) =
+      ((L+1-xs.length : ℕ) : ℝ) / (L+1 : ℕ) := by
+  simp_rw [tape_gibbs pc hm R conserve]
+  exact Recycling.survival (p := 1) one_pos xs L
+
+theorem tape_conserve (pc : PhysicalConstants) (M : ℝ) (s : Recycling.State 1 1 L) :
+    let E := tapeTotal pc M (fun b : Recycling.Bath 1 L => reserveAt pc M b.1.val)
+    E (Recycling.recycle one_pos s) = E s :=
+  (tape_rigidity pc M _).mpr ⟨0,fun _ => (zero_add _).symm⟩ s
+
+#print axioms tape_rigidity
+#print axioms tape_gibbs
+#print axioms tape_survival
+#print axioms tape_conserve
+
+theorem shared_full_tape (ω : RootNineFourths.ExternalOmegaNineFourths)
+    (xs : List (Tape 1)) (full : xs.length = (sharedMinimum ω).flowChannels) :
+    let P := sharedMinimum ω
+    let n := P.flowChannels
+    let R := fun b : Recycling.Bath 1 n => reserveAt P.pc P.M_bh b.1.val
+    (∑ b : Recycling.Bath 1 n,
+      if (Recycling.reuse (Recycling.recycle (p := 1) one_pos) xs b).isSome
+      then (gibbs P.horMeasurer.bath (tapeHeat P.pc P.M_bh R)).prob b else 0) =
+      1 / (n+1 : ℕ) := by
+  intro P n R
+  obtain ⟨_,_,_,_,bath,_⟩ := shared_minimum_spec ω
+  rw [← bath,tape_survival P.pc P.hM_bh R (tape_conserve P.pc P.M_bh)]
+  rw [show xs.length = n from full,show n+1-n = 1 by omega,Nat.cast_one]
+
+#print axioms shared_full_tape
+
+end DepthEnergy
+
 end Auxiliary
 
 end Deposit
