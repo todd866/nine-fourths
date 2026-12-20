@@ -1805,6 +1805,144 @@ theorem routed_count_field (F : MeasurerField region) (hd : 3 ≤ d)
 #print axioms count_field
 #print axioms routed_count_field
 
+/-- A scalar reading at one chosen point, using both the curvature
+and stress tensors. It uses information absent from the null probe readings. -/
+def traceReading (F : MeasurerField region) (x : X) : ℝ :=
+  minkowskiTrace ((8 * Real.pi * newtonG F.ħ F.η) • region.T x -
+    (region.R x - ((1 / 2 : ℝ) * minkowskiTrace (region.R x)) • minkowskiMatrix d)) / d
+
+def fieldAt (F : MeasurerField region) (Λ : ℝ) : Prop :=
+  ∀ x : X, region.R x - ((1 / 2 : ℝ) * minkowskiTrace (region.R x)) • minkowskiMatrix d +
+    Λ • minkowskiMatrix d = (8 * Real.pi * newtonG F.ħ F.η) • region.T x
+
+theorem read_constant (F : MeasurerField region) (hd : 3 ≤ d) (x : X)
+    {Λ : ℝ} (eq : fieldAt F Λ) : traceReading F x = Λ := by
+  have pos : (0:ℝ) < d := Nat.cast_pos.mpr (by omega)
+  rw [traceReading,← eq x,add_sub_cancel_left]
+  have tr : minkowskiTrace (Λ • minkowskiMatrix d) = Λ * minkowskiTrace (minkowskiMatrix d) := by
+    rw [minkowskiTrace,Matrix.mul_smul,Matrix.trace_smul,smul_eq_mul,minkowskiTrace]
+  rw [tr,minkowskiTrace_minkowskiMatrix,mul_div_cancel_right₀ _ pos.ne']
+
+/-- The extra reading fixes one specified constant for the entire field. -/
+theorem anchored_count_field (F : MeasurerField region) (hd : 3 ≤ d) (x : X)
+    (m : ℕ) [NeZero m] {entropy : ℝ} (cal : entropy = m * Real.log 2) (Λ : ℝ) :
+    ((∀ y v, Probe hd v → countProbe (F.measurer y) v m entropy) ∧
+      traceReading F x = Λ) ↔ fieldAt F Λ := by
+  rw [count_field F hd m cal]
+  constructor
+  · rintro ⟨⟨c,hc⟩,rfl⟩
+    rw [read_constant F hd x (Λ:=c) hc]
+    exact hc
+  · intro h
+    exact ⟨⟨Λ,h⟩,read_constant F hd x h⟩
+
+/-- Divergence of the added stress vanishes when the region differential
+annihilates constants. This condition is explicit in the abstract model. -/
+def shiftRegion (r : Geometry.Region X d) (c : ℝ)
+    (flat : r.extDeriv (fun _ => c) = 0) : Geometry.Region X d :=
+  { r with
+    T := r.T + scalarMetricField d (fun _ => c)
+    conserved := by rw [map_add,r.conserved,r.div_scalar_metric,flat,zero_add] }
+
+open Matrix in
+def shiftField (F : MeasurerField region) (c : ℝ)
+    (flat : region.extDeriv (fun _ => c) = 0) : MeasurerField (shiftRegion region c flat) where
+  ℓ := F.ℓ
+  ℓ_pos := F.ℓ_pos
+  c := F.c
+  c_pos := F.c_pos
+  η := F.η
+  η_pos := F.η_pos
+  ħ := F.ħ
+  ħ_pos := F.ħ_pos
+  pencil := F.pencil
+  pencil_pos := F.pencil_pos
+  deltaQ := F.deltaQ
+  T_symm x := (F.T_symm x).add ((minkowskiMatrix_isSymm d).smul c)
+  generators := F.generators
+  heat_flux x u hu := by
+    change F.deltaQ x u = _ * (u ⬝ᵥ ((region.T x + c • minkowskiMatrix d) *ᵥ u))
+    rw [F.heat_flux x u hu,Matrix.add_mulVec,Matrix.smul_mulVec,dotProduct_add,
+      dotProduct_smul,smul_eq_mul,show u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = 0 from hu.1,
+      mul_zero,add_zero]
+
+
+theorem shifted_equation (F : MeasurerField region) (c : ℝ)
+    (flat : region.extDeriv (fun _ => c) = 0) {Λ : ℝ} (eq : fieldAt F Λ) :
+    fieldAt (shiftField F c flat) (Λ + 8 * Real.pi * newtonG F.ħ F.η * c) := by
+  intro x
+  let K := 8 * Real.pi * newtonG F.ħ F.η
+  change region.R x - ((1 / 2 : ℝ) * minkowskiTrace (region.R x)) • minkowskiMatrix d +
+    (Λ + K * c) • minkowskiMatrix d = K • (region.T x + c • minkowskiMatrix d)
+  rw [add_smul,← add_assoc,eq x,smul_add,smul_smul]
+
+/-- Every prescribed constant is compatible with exactly the same null
+readings when the constant part of the stress is left unmeasured. -/
+theorem hidden_constant (F : MeasurerField region) (hd : 3 ≤ d)
+    (flat : ∀ c : ℝ, region.extDeriv (fun _ => c) = 0)
+    (m : ℕ) [NeZero m] {entropy : ℝ} (cal : entropy = m * Real.log 2)
+    (test : ∀ y v, Probe hd v → countProbe (F.measurer y) v m entropy) (Λ : ℝ) :
+    ∃ c : ℝ, let G := shiftField F c (flat c)
+      fieldAt G Λ ∧ (∀ x, traceReading G x = Λ) ∧
+      ∀ x, (G.measurer x).deltaQ = (F.measurer x).deltaQ ∧
+        (G.measurer x).deltaA = (F.measurer x).deltaA ∧
+        ∀ v, countProbe (G.measurer x) v m entropy ↔ countProbe (F.measurer x) v m entropy := by
+  obtain ⟨a,ha⟩ := (count_field F hd m cal).mp test
+  let K := 8 * Real.pi * newtonG F.ħ F.η
+  have pos : 0 < K := by
+    have := F.ħ_pos
+    have := F.η_pos
+    unfold K newtonG
+    positivity
+  let c := (Λ - a) / K
+  have eq := shifted_equation F c (flat c) (Λ:=a) ha
+  have val : a + K * c = Λ := by rw [show K * c = Λ - a from
+    mul_div_cancel₀ _ pos.ne',add_sub_cancel]
+  rw [show a + 8 * Real.pi * newtonG F.ħ F.η * c = Λ from val] at eq
+  exact ⟨c,eq,fun x => read_constant _ hd x eq,fun _ => ⟨rfl,rfl,fun _ => Iff.rfl⟩⟩
+
+theorem chart_constant (a c : ℝ) : (chart a).extDeriv (fun _ => c) = 0 := by
+  funext x i
+  exact sub_self c
+
+/-- On the concentrated chart every shift preserves all the probe data.
+Just one exterior stress component distinguishes the zero-Λ member.
+The shifted models need not satisfy the spine's vacuum boundary condition. -/
+theorem exterior_selects {a : ℝ} (ha : 1 ≤ a) (Λ : ℝ) :
+    ∃ c : ℝ, let G := shiftField (measurements a) c (chart_constant a c)
+      fieldAt G Λ ∧
+      (∀ x, (G.measurer x).deltaQ = ((measurements a).measurer x).deltaQ ∧
+        (G.measurer x).deltaA = ((measurements a).measurer x).deltaA) ∧
+      (Λ = 0 ↔ (G.measurer (ray 1)).T 0 0 = 0) := by
+  have hd : 3 ≤ 4 := by decide
+  have test := (count_field (measurements a) hd 1 (entropy:=1 * Real.log 2) rfl).mpr
+    (equation a)
+  obtain ⟨c,eq,_,same⟩ := hidden_constant (measurements a) hd (chart_constant a)
+    1 rfl test Λ
+  refine ⟨c,eq,fun x => ⟨(same x).1,(same x).2.1⟩,?_⟩
+  let G := shiftField (measurements a) c (chart_constant a c)
+  have zero : (chart a).R (ray 1) = 0 := (same_R a _).trans (vacuum ha 1 one_pos).1
+  have h := congrFun (congrFun (eq (ray 1)) 0) 0
+  change ((chart a).R (ray 1) - ((1/2:ℝ) * minkowskiTrace ((chart a).R (ray 1))) •
+    minkowskiMatrix 4 + Λ • minkowskiMatrix 4) 0 0 =
+      (8 * Real.pi * newtonG G.ħ G.η) * (G.measurer (ray 1)).T 0 0 at h
+  rw [zero] at h
+  have ht : -Λ = (8 * Real.pi * newtonG G.ħ G.η) * (G.measurer (ray 1)).T 0 0 := by
+    simpa [minkowskiTrace,minkowskiMatrix] using h
+  have pos : 0 < 8 * Real.pi * newtonG G.ħ G.η := by
+    have := G.ħ_pos
+    have := G.η_pos
+    unfold newtonG
+    positivity
+  change Λ = 0 ↔ (G.measurer (ray 1)).T 0 0 = 0
+  rw [← neg_eq_zero,ht,mul_eq_zero,or_iff_right pos.ne']
+
+#print axioms read_constant
+#print axioms anchored_count_field
+#print axioms shifted_equation
+#print axioms hidden_constant
+#print axioms exterior_selects
+
 end CountProbes
 
 end Spectrum
