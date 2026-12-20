@@ -1,6 +1,7 @@
 import Mathlib.Dynamics.Ergodic.Conservative
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import SpineFlowSignal
+import SpineDilation
 import Unification.SpineWitnessCurved
 import Unification.LedgerFromRecords
 import Unification.NearThreshold
@@ -19,10 +20,11 @@ From lean/mathlib with dependencies built, use a temporary import directory.
 ```sh
 lake env bash -eu -c '
   out=$(mktemp -d)
-  trap "unlink $out/SpineFlowSignal.olean; unlink $out/SpineCompact.olean; rmdir $out" EXIT
+  trap "unlink $out/SpineFlowSignal.olean; unlink $out/SpineCompact.olean; unlink $out/SpineDilation.olean; rmdir $out" EXIT
   export LEAN_PATH="$out:$LEAN_PATH"
   lean --root=../../checks -o "$out/SpineCompact.olean" ../../checks/SpineCompact.lean
   lean --root=../../checks -o "$out/SpineFlowSignal.olean" ../../checks/SpineFlowSignal.lean
+  lean --root=../../checks -o "$out/SpineDilation.olean" ../../checks/SpineDilation.lean
   lean ../../checks/SpineCutBudget.lean
 '
 ```
@@ -8389,6 +8391,176 @@ theorem local_obstruction :
 #print axioms local_equation
 #print axioms local_potential
 #print axioms local_obstruction
+
+namespace Single
+
+private theorem embed_scale (a : ℝ) (x : Plane) : a • embed x = embed (a • x) := by
+  ext i
+  fin_cases i <;> simp [embed]
+
+def family (a : ℝ) : Frames Plane 4 where
+  metric _ := Dilation.metric a chartMetric
+  origin := embed
+  normal x := Dilation.normal a chartMetric (by
+    rw [embed_scale]
+    exact frames.normal (a • x))
+
+theorem same_R (a : ℝ) (x : Plane) : (family a).R x = (localFrames a).R x := by
+  have scaled : (family a).R x = a ^ 2 • frames.R (a • x) := by
+    ext i j
+    change ev (embed x) (ricci (Dilation.metric a chartMetric) i j) = _
+    rw [Dilation.curvature,map_mul,map_pow,ev_C]
+    change _ * ev (a • embed x) (ricci chartMetric i j) = _
+    rw [embed_scale]
+    rfl
+  have base : frames.R (a • x) = (mixedFrames
+      (SpineWitnessCurved.scale * disk (a • x))).R true :=
+    (chart_ricci _).trans (mixedFrames_R_true _).symm
+  have hp : 0 < stressScale wEta := by unfold stressScale; have := wEta_pos; positivity
+  have amp : amplitude a x = a ^ 2 * (SpineWitnessCurved.scale * disk (a • x)) := by
+    change a ^ 2 * (stressScale wEta • frames.R (a • x)) 0 0 / _ = _
+    rw [base,mixedFrames_R_true]
+    simp
+    field_simp
+  rw [scaled,base,mixedFrames_R_true]
+  change _ = (mixedFrames (amplitude a x)).R true
+  rw [mixedFrames_R_true,amp]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp <;> ring
+
+private theorem base_ds (x : Plane) (b : Fin 4) :
+    ev (embed x) (D b (scalarCurvature chartMetric)) = 0 := by
+  have tr (y : Plane) : minkowskiTrace (SpineWitnessCurved.region.R y) = 0 := by
+    have eq : SpineWitnessCurved.region.R y =
+        (mixedFrames (SpineWitnessCurved.scale * disk y)).R true :=
+      (chart_ricci y).trans (mixedFrames_R_true _).symm
+    rw [eq,mixedFrames_trace]
+  have h := SpineWitnessCurved.region.dtrace_in_frame x b
+  simp only [tr] at h
+  exact h.symm.trans (sub_self (0:ℝ))
+
+theorem ds (a : ℝ) (x : Plane) (b : Fin 4) :
+    ev (embed x) (D b (scalarCurvature (Dilation.metric a chartMetric))) = 0 := by
+  rw [Dilation.scalar,map_mul]
+  change _ * ev (a • embed x) (D b (scalarCurvature chartMetric)) = 0
+  rw [embed_scale,base_ds,mul_zero]
+
+def chart (a : ℝ) : Region Plane 4 :=
+  assemble (family a) (by rw [show (family a).R = (localFrames a).R from funext (same_R a)]
+                          exact trace_divergence a)
+    (fun x => by rw [same_R]; exact local_trace a x) (ds a)
+
+theorem same_T (a : ℝ) (x : Plane) : (chart a).T x = (localRegion a).T x :=
+  congrArg (fun M => stressScale wEta • M) (same_R a x)
+
+def measurements (a : ℝ) : MeasurerField (chart a) where
+  ℓ _ := 1
+  ℓ_pos _ := one_pos
+  c := 1
+  c_pos := one_pos
+  η := wEta
+  η_pos := wEta_pos
+  ħ := 1
+  ħ_pos := one_pos
+  pencil := 1
+  pencil_pos := one_pos
+  deltaQ := (localField a).deltaQ
+  T_symm x := by rw [same_T]; exact (localField a).T_symm x
+  generators x u hu := Dilation.generator a chartMetric (p := embed x) (by
+    rw [embed_scale]
+    exact field.generators (a • x) u hu)
+  heat_flux x u hu := by rw [same_T]; exact (localField a).heat_flux x u hu
+
+theorem ledger (a : ℝ) (x : Plane) : LedgerBalances ((measurements a).measurer x) := by
+  intro k hk
+  rw [((measurements a).measurer x).heat_flux k hk,
+    ((measurements a).measurer x).raychaudhuri_area k hk,measurer_temperature]
+  change ((1 : ℝ) / 1 * 1) * (k ⬝ᵥ ((stressScale wEta • (family a).R x) *ᵥ k)) =
+    (1 : ℝ) * 1 / (2 * Real.pi * 1) * wEta * (1 * (k ⬝ᵥ ((family a).R x *ᵥ k)))
+  rw [Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul]
+  unfold stressScale
+  ring
+
+def exterior {a : ℝ} (ha : 1 ≤ a) :=
+  extendWeak (measurements a) (fun r hr => by
+    have eq : (chart a).R (ray r) = (localRegion a).R (ray r) := same_R a _
+    rw [eq,same_T]
+    exact vacuum ha r hr) rfl rfl
+
+theorem integrated {a : ℝ} (ha : 1 ≤ a) :
+    (∫ x, (chart a).T x 0 0) = (exterior ha).sourceMass := by
+  simp_rw [same_T]
+  exact local_mass ha
+
+def ambient (a : ℝ) : Tensor 4 :=
+  (C (stressScale wEta) : Scalar 4) • einsteinTensor (Dilation.metric a chartMetric)
+
+theorem restriction (a : ℝ) (x : Plane) :
+    atPoint (embed x) (ambient a) = (chart a).T x := by
+  have n : NormalAt (Dilation.metric a chartMetric) (embed x) := (family a).normal x
+  have eq : atPoint (embed x) (einsteinTensor (Dilation.metric a chartMetric)) =
+      (family a).R x := by
+    rw [einsteinTensor_atPoint_eq n]
+    change (family a).R x - ((1 / 2 : ℝ) * minkowskiTrace ((family a).R x)) • _ = _
+    rw [same_R,local_trace,mul_zero,zero_smul,sub_zero]
+  change _ = stressScale wEta • (family a).R x
+  rw [← eq]
+  ext i j
+  simp only [ambient,atPoint,Matrix.smul_apply,smul_eq_mul,map_mul,ev_C]
+
+theorem conserved (a : ℝ) (b : Fin 4) :
+    divTensor (Dilation.metric a chartMetric) (ambient a) b = 0 := by
+  have linear (m : Geometry.Metric 4) (A : Tensor 4) (c : ℝ) :
+      divTensor m ((C c : Scalar 4) • A) b = C c * divTensor m A b := by
+    unfold divTensor
+    simp only [Matrix.smul_apply,smul_eq_mul,D_mul,D_const,zero_mul,zero_add,
+      Finset.mul_sum,mul_sub,mul_add]
+    simp only [mul_left_comm,mul_comm]
+  rw [ambient,linear,einstein_divergence_zero_chart,mul_zero]
+
+theorem equation (a : ℝ) :
+    ∃ Λ : ℝ, ∀ x : Plane,
+      (chart a).R x -
+        ((1 / 2 : ℝ) * minkowskiTrace ((chart a).R x)) • minkowskiMatrix 4 +
+        Λ • minkowskiMatrix 4 = (8 * Real.pi * newtonG (measurements a).ħ (measurements a).η) •
+          (chart a).T x :=
+  (field_equation (measurements a) (by decide : 3 ≤ 4)).mp
+    (fun x => (finite_balance _ _).mp (ledger a x))
+
+/-- The same decision obstruction holds with one smooth metric for all
+points of each model. The exterior potential and apparatus stay fixed. -/
+theorem obstruction :
+    ¬ ∃ predict : (ℝ → ℝ) → Prop, ∀ (a : ℝ) (ha : 1 ≤ a),
+      predict (exterior ha).potential ↔
+        ∃ m, Nonempty (Interlock.DimFlowRecorder 3 mK m) ∧
+          Fits ((measurements a).measurer 0) nullVec4 m := by
+  rintro ⟨predict,correct⟩
+  apply cutoff_not_identified
+  refine ⟨fun _ => predict weak.potential,fun a ha => ?_⟩
+  have cost : price ((measurements a).measurer 0) = price center := by
+    rw [price,price,bath_kT,bath_kT,measurer_temperature,measurer_temperature]
+    exact Eq.trans (b := (1:ℝ) * 1 / (2 * Real.pi * 1) * Real.log 2) rfl rfl
+  have heat : ((measurements a).measurer 0).deltaQ nullVec4 = signal (concentrated a) :=
+    local_signal a
+  have h := correct a ha
+  rw [flow_fits,cost,heat] at h
+  exact h
+
+#print axioms family
+#print axioms same_R
+#print axioms ds
+#print axioms chart
+#print axioms same_T
+#print axioms measurements
+#print axioms ledger
+#print axioms exterior
+#print axioms integrated
+#print axioms restriction
+#print axioms conserved
+#print axioms equation
+#print axioms obstruction
+
+end Single
 
 end LocalCharts
 
