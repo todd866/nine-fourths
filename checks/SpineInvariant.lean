@@ -2588,6 +2588,127 @@ theorem radial_count_field (hs : 3 ≤ s) (F : MeasurerField r)
 
 #print axioms radial_count_field
 
+/-- Exterior data before assigning a mass or an inner flux. -/
+structure RadialData (r : Geometry.Region X (s + 1)) where
+  A : ℝ
+  positive : 0 < A
+  point : ℝ → X
+  V : ℝ → ℝ
+  diff : ∀ t, 0 < t → DifferentiableAt ℝ V t
+  vac : ∀ t, 0 < t → ∀ i, r.T (point t) i i = 0
+  lap : ∀ t, 0 < t → HasDerivAt (fun x => sphereArea s A x * deriv V x)
+    (sphereArea s A t * r.R (point t) 0 0) t
+  decay : Tendsto V atTop (𝓝 0)
+
+namespace RadialData
+variable (D : RadialData r)
+
+/-- Same unit orbit test as the compact spine, evaluated directly on V. -/
+def boundedOrbit (bath : Landauer.ThermalBath) : Prop :=
+  ∃ a : ℝ, 0 < a ∧ deriv (effectivePotential 1 D.V) a = 0 ∧
+    BddAbove (Set.range (RecordMaintenanceCost.maintenanceHeat bath
+      (PolyaReturns.srwReturnProb s) 1 a
+      (deriv (deriv (effectivePotential 1 D.V)) a) 1 1 1 1 1))
+
+theorem critical_slope {a : ℝ} (ha : 0 < a)
+    (crit : deriv (effectivePotential 1 D.V) a = 0) :
+    deriv D.V a = 1 / a^3 := by
+  have h := ((hasDerivAt_const a (1:ℝ)).div ((hasDerivAt_pow 2 a).const_mul 2) (by positivity)).add
+    (D.diff a ha).hasDerivAt
+  have e := h.deriv.symm.trans (show deriv (fun t => 1 / (2 * t^2) + D.V t) a = 0 by
+    unfold effectivePotential at crit; simpa only [one_pow] using crit)
+  norm_num at e
+  field_simp at e ⊢
+  linarith
+
+variable (hs : 3 ≤ s) (F : MeasurerField r) (test : FieldTest F (by omega : 3 ≤ s+1))
+
+include test in
+theorem flux (t : ℝ) (ht : 0 < t) :
+    sphereArea s D.A t * deriv D.V t = D.A * deriv D.V 1 := by
+  obtain ⟨Λ,eq⟩ := (field_equation F (by omega)).mp test
+  have zero := exterior_constant_zero hs F D.A D.positive D.point D.V D.diff D.vac D.lap
+    D.decay Λ eq
+  have flat (u : ℝ) (hu : 0 < u) :
+      HasDerivAt (fun x => sphereArea s D.A x * deriv D.V x) 0 u := by
+    have h := D.lap u hu
+    rw [vacuum_component hs (F:=F) (Λ:=Λ) eq _ (D.vac u hu),zero,mul_zero,zero_div,mul_zero] at h
+    exact h
+  simpa [sphereArea] using constant_radial flat ht
+
+def massAtOne (F : MeasurerField r) : ℝ := deriv D.V 1 / newtonGd s D.A F.ħ F.η
+
+include test in
+theorem mass_positive {bath : Landauer.ThermalBath} (orbit : D.boundedOrbit bath) :
+    0 < D.massAtOne F := by
+  obtain ⟨t,ht,crit,_⟩ := orbit
+  have h := D.flux hs F test t ht
+  rw [D.critical_slope ht crit] at h
+  have pos := mul_pos (sphereArea_pos s D.positive ht) (by positivity : 0 < 1 / t^3)
+  rw [h] at pos
+  exact div_pos (pos_of_mul_pos_right pos D.positive.le)
+    (newtonGd_pos hs D.positive F.ħ_pos F.η_pos)
+
+include test in
+theorem inner_iff (M : ℝ) :
+    Tendsto (fun t => sphereArea s D.A t * deriv D.V t)
+      (nhdsWithin (0:ℝ) (Set.Ioi 0)) (𝓝 (D.A * newtonGd s D.A F.ħ F.η * M)) ↔
+      M = D.massAtOne F := by
+  have lim : Tendsto (fun t => sphereArea s D.A t * deriv D.V t)
+      (nhdsWithin (0:ℝ) (Set.Ioi 0)) (𝓝 (D.A * deriv D.V 1)) := by
+    apply tendsto_const_nhds.congr'
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    exact (D.flux hs F test t ht).symm
+  have pos := newtonGd_pos hs D.positive F.ħ_pos F.η_pos
+  rw [massAtOne,eq_div_iff pos.ne',mul_comm M, mul_assoc]
+  constructor
+  · intro h
+    exact mul_left_cancel₀ D.positive.ne' (tendsto_nhds_unique h lim)
+  · intro h
+    rwa [h]
+
+
+include test in
+theorem critical_mass {t : ℝ} (ht : 0 < t)
+    (crit : deriv (effectivePotential 1 D.V) t = 0) :
+    D.massAtOne F = t ^ ((s:ℝ)-1) / (t^3 * newtonGd s D.A F.ħ F.η) := by
+  have h := D.flux hs F test t ht
+  rw [D.critical_slope ht crit,sphereArea,mul_assoc] at h
+  rw [massAtOne,← mul_left_cancel₀ D.positive.ne' h]
+  ring
+
+#print axioms critical_mass
+
+def fromOrbit {bath : Landauer.ThermalBath} (orbit : D.boundedOrbit bath) :
+    WeakFieldLimit s r F :=
+  radialLimit hs F D.A D.positive (D.massAtOne F) (D.mass_positive hs F test orbit)
+    D.point D.V D.diff D.vac D.lap ((D.inner_iff hs F test _).mpr rfl) D.decay
+
+include test in
+theorem recovered_orbit {bath : Landauer.ThermalBath} (orbit : D.boundedOrbit bath) :
+    OrbitTest (D.fromOrbit hs F test orbit) bath 1 1 1 1 1 1 := orbit
+
+/-- In the s ≥ 3 sector the existing orbit observation also supplies
+positive source mass and the inner Gauss law. -/
+def complete (x : X) (orbit : D.boundedOrbit (F.measurer x).bath)
+    (pc : BlackHole.PhysicalConstants) (M : ℝ) (hM : 0 < M)
+    {bath : Landauer.ThermalBath} (C : BitPriceUniform.SingleBathCutoffCascade bath)
+    {v : Fin (s + 1) → ℝ} (hv : IsNull v)
+    (budget : ProbeBudget (F.measurer x) (by omega : 3 ≤ s + 1) v
+      (4 * Real.log 2 * ErasureIntoGeometry.measurerPlanckArea (F.measurer x) * leastChannels 3 ⌊C.cutoffRatio⌋₊)) :=
+  completeOrbitField (by omega) F test x (D.fromOrbit hs F test orbit)
+    (D.recovered_orbit hs F test orbit) pc M hM C hv budget
+
+#print axioms critical_slope
+#print axioms flux
+#print axioms mass_positive
+#print axioms inner_iff
+#print axioms fromOrbit
+#print axioms recovered_orbit
+#print axioms complete
+
+end RadialData
+
 end Radial
 
 end CountProbes
