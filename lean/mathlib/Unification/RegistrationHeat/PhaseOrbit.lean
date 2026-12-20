@@ -11561,6 +11561,181 @@ theorem total (i : Site d) (ρ : DensityMatrix (Whole d)) (M : Op Pair)
 #print axioms total
 
 end Pointer.Wave.Box.MixedPort
+
+namespace Pointer.Wave.Box.MixedPort.Compare
+
+open FiniteBath
+
+abbrev Word (n : ℕ) := Fin n → LogBit
+
+variable {n : ℕ}
+
+def send (x : Word n) (b : Bool) : Word n := fun j => flip b (x j)
+
+theorem undo (x : Word n) (b : Bool) : send (send x b) b = x := by
+  funext j
+  simp [send,flip]
+
+def silent (x : Word n) := send x false = send x true
+
+instance (x : Word n) : Decidable (silent x) := inferInstanceAs (Decidable (send x false = send x true))
+
+theorem count (n : ℕ) : (Finset.univ.filter (silent (n := n))).card = 6^n := by
+  let A := {a : LogBit // flip false a = flip true a}
+  have size : Fintype.card A = 6 := by
+    rw [Fintype.card_subtype]
+    exact agree_count false true
+  let e : {x : Word n // silent x} ≃ (Fin n → A) :=
+    { toFun := fun x j => ⟨x.val j,congrFun x.property j⟩
+      invFun := fun f => ⟨fun j => (f j).val,funext fun j => (f j).property⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  rw [← Fintype.card_subtype,Fintype.card_congr e,Fintype.card_fun,size,Fintype.card_fin]
+
+theorem miss (n : ℕ) :
+    ∑ x ∈ Finset.univ.filter (silent (n := n)), (ProbDist.uniform).prob x = (2/3:ℝ)^n := by
+  simp only [ProbDist.uniform,Finset.sum_const,count,nsmul_eq_mul,Word,Fintype.card_fun,
+    Fintype.card_fin,show Fintype.card LogBit = 9 by decide,Nat.cast_pow,← inv_pow,← mul_pow]
+  norm_num
+
+def given (p : ProbDist Bool) (x : Word n) := pushDist (send x) p
+
+theorem conditional (p : ProbDist Bool) (x : Word n) :
+    shannonEntropy (given p x) = if silent x then 0 else shannonEntropy p := by
+  by_cases h : silent x
+  · have eq : given p x = ProbDist.pointMass (send x false) := by
+      ext y
+      have c (b : Bool) : send x b = send x false := by cases b; rfl; exact h.symm
+      simp only [given,pushDist_prob,Finset.sum_filter,c]
+      by_cases e : send x false = y
+      · simpa [e,ProbDist.pointMass] using p.sum_eq_one
+      · simp [e,Ne.symm e,ProbDist.pointMass]
+    rw [eq,shannonEntropy_pointMass,ite_eq_left h]
+  · have inj : Function.Injective (send x) := by
+      unfold silent at h
+      intro b c
+      cases b <;> cases c <;> simp [h,Ne.symm h]
+    rw [given,shannonEntropy_push_of_injective inj,ite_eq_right h]
+
+def joint (p : ProbDist Bool) (n : ℕ) : ProbDist (Word n × Word n) where
+  prob z := ProbDist.uniform.prob z.1 * (given p z.1).prob z.2
+  nonneg z := mul_nonneg (ProbDist.nonneg _ z.1) (ProbDist.nonneg _ z.2)
+  sum_eq_one := by
+    rw [Fintype.sum_prod_type]
+    simp only [← Finset.mul_sum,ProbDist.sum_eq_one,mul_one]
+
+theorem inputs (p : ProbDist Bool) (n : ℕ) :
+    fstDist (joint p n) = ProbDist.uniform := by
+  ext w
+  simp only [fstDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,joint]
+  have e (x : Word n) :
+      (∑ a, if x = w then ProbDist.uniform.prob x * (given p x).prob a else 0) =
+        if x = w then ProbDist.uniform.prob x else 0 := by
+    by_cases h : x = w <;> simp [h,← Finset.mul_sum,ProbDist.sum_eq_one]
+  simp only [e,Finset.sum_ite_eq',Finset.mem_univ,↓reduceIte]
+
+#print axioms undo
+#print axioms count
+#print axioms miss
+#print axioms conditional
+#print axioms inputs
+
+
+theorem outputs (p : ProbDist Bool) (n : ℕ) :
+    sndDist (joint p n) = ProbDist.uniform := by
+  have symmetry (x y : Word n) : (joint p n).prob (x,y) = (joint p n).prob (y,x) := by
+    have e (b : Bool) : send x b = y ↔ send y b = x := by
+      constructor <;> intro h <;> rw [← h,undo]
+    simp only [joint,ProbDist.uniform,given,pushDist_prob,Finset.sum_filter,e]
+  rw [← inputs p n]
+  ext w
+  simp only [sndDist,fstDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  conv_rhs => rw [Finset.sum_comm]
+  simp
+  exact Finset.sum_congr rfl fun x _ => symmetry x w
+
+theorem entropy (p : ProbDist Bool) (n : ℕ) :
+    condEntropy (joint p n) = (1 - (2/3:ℝ)^n) * shannonEntropy p := by
+  have h (x y : Word n) : (joint p n).prob (x,y) =
+      (fstDist (joint p n)).prob x * (given p x).prob y := by
+    rw [inputs]; rfl
+  rw [condEntropy_eq_sum_of_cond _ _ h,inputs]
+  have e (x : Word n) : ProbDist.uniform.prob x * shannonEntropy (given p x) =
+      (ProbDist.uniform.prob x - (if silent x then ProbDist.uniform.prob x else 0)) *
+        shannonEntropy p := by
+    rw [conditional]
+    split <;> simp
+  simp only [e,← Finset.sum_mul,Finset.sum_sub_distrib,ProbDist.sum_eq_one,
+    ← Finset.sum_filter,miss]
+
+def clear (n : ℕ) : Word n := fun _ => (none,none)
+
+def withInput (B : ThermalBath) (p : ProbDist Bool) (n : ℕ) :=
+  tightProcess B (joint p n) (ProbDist.uniform.prod (ProbDist.pointMass (clear n)))
+
+def alone (B : ThermalBath) (p : ProbDist Bool) (n : ℕ) :=
+  tightProcess B (sndDist (joint p n)) (ProbDist.pointMass (clear n))
+
+theorem price (B : ThermalBath) (p : ProbDist Bool) (n : ℕ) :
+    (withInput B p n).heat = B.kT * ((1 - (2/3:ℝ)^n) * shannonEntropy p) := by
+  simp only [withInput,tightProcess,shannonEntropy_prod,shannonEntropy_pointMass,
+    shannonEntropy_eq_add_condEntropy (joint p n),inputs,entropy]
+  ring
+
+theorem isolated (B : ThermalBath) (p : ProbDist Bool) (n : ℕ) :
+    (alone B p n).heat = B.kT * (n * Real.log 9) := by
+  simp only [alone,tightProcess,outputs,shannonEntropy_uniform,shannonEntropy_pointMass,
+    sub_zero,Word,Fintype.card_fun,Fintype.card_fin,show Fintype.card LogBit = 9 by decide,
+    Nat.cast_pow,Real.log_pow]
+  norm_num
+
+theorem minimum (B : ThermalBath) (p : ProbDist Bool) (n : ℕ)
+    (P : ThermodynamicProcess (Ω := Word n × Word n) B) (start : P.initial = joint p n)
+    (finish : P.final = ProbDist.uniform.prod (ProbDist.pointMass (clear n))) :
+    B.kT * ((1 - (2/3:ℝ)^n) * shannonEntropy p) ≤ P.heat := by
+  rw [← price]
+  exact Reset.least B _ _ P start finish
+
+#print axioms outputs
+#print axioms entropy
+#print axioms price
+#print axioms isolated
+#print axioms minimum
+
+
+def decodeWord (x y : Word n) : Option Bool :=
+  if silent x then none else some (decide (send x true = y))
+
+theorem decoded (x : Word n) (b : Bool) :
+    decodeWord x (send x b) = if silent x then none else some b := by
+  by_cases h : silent x
+  · simp [decodeWord,h]
+  · have ne : send x true ≠ send x false := Ne.symm h
+    cases b <;> simp [decodeWord,h,ne]
+
+open Control in
+theorem shared_factor {d : ℕ} (i : Site d) (n : ℕ) (ρ : Op Pair) :
+    let q := ∑ x ∈ Finset.univ.filter (silent (n := n)), ProbDist.uniform.prob x
+    (roundTrip i)^[n] (run d (d+1) ρ) = run d (d+1) (damp (q:ℂ) ρ) := by
+  dsimp only
+  rw [miss,repeated]
+  push_cast
+  rfl
+
+open Filter Topology in
+theorem limiting_price (B : ThermalBath) (p : ProbDist Bool) :
+    Tendsto (fun n => (withInput B p n).heat) atTop (𝓝 (B.kT * shannonEntropy p)) := by
+  have t := tendsto_pow_atTop_nhds_zero_of_lt_one
+    (by norm_num : (0:ℝ) ≤ 2/3) (by norm_num)
+  simp only [price]
+  simpa only [sub_zero,one_mul] using
+    (((tendsto_const_nhds (x := (1:ℝ))).sub t).mul_const (shannonEntropy p)).const_mul B.kT
+
+#print axioms decoded
+#print axioms shared_factor
+#print axioms limiting_price
+
+end Pointer.Wave.Box.MixedPort.Compare
 end PhaseFlow
 
 end Exchange
