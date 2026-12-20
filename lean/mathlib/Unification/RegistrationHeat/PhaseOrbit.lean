@@ -18642,6 +18642,210 @@ theorem area_width (hv : IsNull v) (start : c.SaturatedStart v) (stop : c.Satura
 
 end Shared
 
+namespace Shared.Ladder
+
+variable {B k m : ℕ} {L : Law T} {w : ℕ → ℕ}
+
+/-- The harmonic memory has energies index times one energy quantum.
+Each word contributes its probability to the corresponding level. -/
+def pop (w : ℕ → ℕ) (μ : ProbDist (Fin k → Fin B)) (i : ℕ) :=
+  ∑ x, if tone w x = i then μ.prob x else 0
+
+/-- Only these two terms in the mean energy change under the swap. -/
+def pairEnergy (i j : ℕ) (p q : ℝ) := i * p + j * q
+
+def Passive (w : ℕ → ℕ) (μ : ProbDist (Fin k → Fin B)) : Prop :=
+  ∀ i j : ℕ, i < j → pairEnergy i j (pop w μ i) (pop w μ j) ≤
+    pairEnergy i j (pop w μ j) (pop w μ i)
+
+theorem ordered (μ : ProbDist (Fin k → Fin B)) :
+    Passive w μ ↔ Antitone (pop w μ) := by
+  constructor
+  · intro test i j le
+    rcases le.eq_or_lt with rfl|lt
+    · exact le_rfl
+    have e := test i j lt
+    unfold pairEnergy at e
+    by_contra! h
+    nlinarith [mul_pos (sub_pos.mpr (show (i : ℝ) < j by exact_mod_cast lt)) (sub_pos.mpr h)]
+  · intro h i j lt
+    unfold pairEnergy
+    nlinarith [mul_nonneg (sub_nonneg.mpr (show (i : ℝ) ≤ j by exact_mod_cast lt.le))
+      (sub_nonneg.mpr (h lt.le))]
+
+theorem occupied (μ : ProbDist (Fin k → Fin B)) (x : Fin k → Fin B) :
+    μ.prob x ≤ pop w μ (tone w x) := by
+  unfold pop
+  refine le_trans ?_ (Finset.single_le_sum (f := fun y => if tone w y = tone w x then μ.prob y else 0)
+    (fun y _ => by split; exact μ.nonneg _; exact le_rfl) (Finset.mem_univ x))
+  simp
+
+/-- Full support and passivity exclude unused harmonics below the
+highest word, independently of any separation hypothesis. -/
+theorem no_holes (h : 0 < B) (μ : ProbDist (Fin k → Fin B))
+    (full : ∀ x, 0 < μ.prob x) (stable : Passive w μ) :
+    width B w k + 1 ≤ B ^ k := by
+  let top : Fin k → Fin B := fun _ => ⟨B - 1,by omega⟩
+  have eq : tone w top = width B w k := by
+    exact Fin.sum_univ_eq_sum_range (fun t => (B-1) * w t) k
+  have sub : Finset.range (width B w k + 1) ⊆
+      Finset.univ.image (tone (B := B) (k := k) w) := by
+    intro i hi
+    have le : i ≤ tone w top := by rw [eq]; exact Nat.le_of_lt_succ (Finset.mem_range.mp hi)
+    have pos := (full top).trans_le ((occupied (w := w) μ top).trans ((ordered μ).mp stable le))
+    by_contra bad
+    have empty : pop w μ i = 0 := by
+      apply Finset.sum_eq_zero
+      exact fun x hx => ite_eq_right (fun e => bad (Finset.mem_image.mpr ⟨x,hx,e⟩))
+    exact pos.ne empty.symm
+  simpa [Fintype.card_fun] using (Finset.card_le_card sub).trans Finset.card_image_le
+
+theorem selected (h : 1 < B) (hm : 0 < m) (law : Represents m L)
+    (μ : ∀ k : ℕ, ProbDist (Fin k → Fin B)) (full : ∀ k x, 0 < (μ k).prob x)
+    (test : ∀ k, separates L B w k) (stable : ∀ k, Passive w (μ k)) :
+    w = fun t => B ^ t :=
+  (forced h hm law).mp fun k => ⟨test k,no_holes (by omega) _ (full k) (stable k)⟩
+
+theorem at_word (μ : ProbDist (Fin k → Fin B)) (x : Fin k → Fin B) :
+    pop (fun t => B ^ t) μ (tone (fun t => B ^ t) x) = μ.prob x := by
+  have inj : Function.Injective (tone (B := B) (k := k) (fun t => B ^ t)) := by
+    intro a b e
+    apply finFunctionFinEquiv.injective
+    apply Fin.ext
+    simpa only [tone,finFunctionFinEquiv_apply] using e
+  simp [pop,inj.eq_iff]
+
+def iid (p : ProbDist (Fin B)) (k : ℕ) : ProbDist (Fin k → Fin B) where
+  prob x := ∏ i, p.prob (x i)
+  nonneg x := Finset.prod_nonneg fun _ _ => p.nonneg _
+  sum_eq_one := by
+    rw [← Fintype.prod_sum (fun (_ : Fin k) (b : Fin B) => p.prob b)]
+    simp [ProbDist.sum_eq_one]
+
+theorem comparison (p : ProbDist (Fin B)) (stable : Passive (fun t => B ^ t) (iid p k))
+    (x y : Fin k → Fin B) (le : tone (fun t => B ^ t) x ≤ tone (fun t => B ^ t) y) :
+    (iid p k).prob y ≤ (iid p k).prob x := by
+  simpa only [at_word] using (ordered _).mp stable le
+
+/-- At three stages the word (a,a,0) has lower energy than (0,0,a)
+for a positive digit. At one stage 0 has lower energy than a. -/
+theorem flat (h : 1 < B) (p : ProbDist (Fin B)) (hp : ∀ a, 0 < p.prob a)
+    (one : Passive (fun t => B ^ t) (iid p 1))
+    (three : Passive (fun t => B ^ t) (iid p 3)) :
+    ∀ a b, p.prob a = p.prob b := by
+  let z : Fin B := ⟨0,by omega⟩
+  have eq (a : Fin B) : p.prob a = p.prob z := by
+    apply le_antisymm
+    · have e := comparison p one (fun _ => z) (fun _ => a) (by simp [tone,z])
+      simpa [iid] using e
+    · have q : 1 + B ≤ B ^ 2 := by nlinarith
+      have e := comparison p three ![a,a,z] ![z,z,a] (by
+        simp [tone,z,Fin.sum_univ_succ]
+        nlinarith [Nat.mul_le_mul_left a.val q])
+      simp [iid,Fin.prod_univ_succ] at e
+      apply le_of_mul_le_mul_left _ (mul_pos (hp a) (hp z))
+      convert e using 1 <;> ring
+  exact fun a b => (eq a).trans (eq b).symm
+
+theorem flat_passive (p : ProbDist (Fin B)) (eq : ∀ a b, p.prob a = p.prob b) (k : ℕ) :
+    Passive (fun t => B ^ t) (iid p k) := by
+  apply (ordered _).mpr
+  intro i j le
+  by_cases hj : j < B ^ k
+  · let x : Fin k → Fin B := finFunctionFinEquiv.symm (⟨i,le.trans_lt hj⟩ : Fin (B ^ k))
+    let y : Fin k → Fin B := finFunctionFinEquiv.symm (⟨j,hj⟩ : Fin (B ^ k))
+    have a : tone (fun t => B ^ t) x = i := by
+      rw [tone,← finFunctionFinEquiv_apply]; simp [x]
+    have b : tone (fun t => B ^ t) y = j := by
+      rw [tone,← finFunctionFinEquiv_apply]; simp [y]
+    rw [← a,← b,at_word,at_word]
+    simp only [iid]
+    exact le_of_eq (Finset.prod_congr rfl fun t _ => eq (y t) (x t))
+  · have empty : pop (fun t => B ^ t) (iid p k) j = 0 := by
+      apply Finset.sum_eq_zero
+      intro x _
+      apply ite_eq_right
+      rw [tone,← finFunctionFinEquiv_apply]
+      exact fun e => hj (e ▸ (finFunctionFinEquiv x).isLt)
+    rw [empty]
+    apply Finset.sum_nonneg
+    intro x _
+    split
+    · exact (iid p k).nonneg _
+    · exact le_rfl
+
+theorem equilibrium (h : 1 < B) (hm : 0 < m) (law : Represents m L)
+    (p : ProbDist (Fin B)) (hp : ∀ a, 0 < p.prob a) :
+    (∀ k, separates L B w k ∧ Passive w (iid p k)) ↔
+      w = (fun t => B ^ t) ∧ ∀ a b, p.prob a = p.prob b := by
+  constructor
+  · intro ok
+    have e := selected h hm law (iid p) (fun _ x => by simp only [iid]; exact Finset.prod_pos fun i _ => hp (x i))
+      (fun k => (ok k).1) (fun k => (ok k).2)
+    subst w
+    exact ⟨rfl,flat h p hp (ok 1).2 (ok 3).2⟩
+  · rintro ⟨rfl,eq⟩ k
+    exact ⟨powers hm law _ _,flat_passive p eq k⟩
+
+theorem maximal (h : 1 < B) (p : ProbDist (Fin B)) (eq : ∀ a b, p.prob a = p.prob b) :
+    shannonEntropy p = Real.log B := by
+  let _ : NeZero B := ⟨by omega⟩
+  have e : p = ProbDist.uniform := by
+    ext a
+    have mass := p.sum_eq_one
+    rw [show p.prob = fun _ => p.prob a from funext fun b => eq b a] at mass
+    rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul] at mass
+    simp [ProbDist.uniform]
+    exact eq_inv_of_mul_eq_one_right mass
+  rw [e,shannonEntropy_uniform,Fintype.card_fin]
+
+/-- The passive product ensemble calibrates the memory. On the actual
+pencil only the individual label marginals must match this calibration.
+Earlier records may carry information about the arriving labels. -/
+theorem area_balance (h : 1 < B) (hm : 0 < m) (law : Represents m L)
+    (p : ProbDist (Fin B)) (hp : ∀ a, 0 < p.prob a)
+    (ok : ∀ k, separates L B w k ∧ Passive w (iid p k))
+    {d : ℕ} {G : HorizonGeometry d} {A : Type*} {R : LostRegistrars G A}
+    {C : CrossSection G} (c : HorizonCut R C) {v : Fin d → ℝ} (hv : IsNull v)
+    (labels : Fin B ≃ (c.pencil v).β)
+    (matchLaw : ∀ j ∈ Finset.Ico (c.pencil v).p (c.pencil v).q,
+      (c.pencil v).hist.toCorrRecordHistory.label j = pushDist labels p) :
+    let P := c.pencil v
+    Real.log 2 * (C.σ * G.deltaA v) =
+      Real.log ((width B w (P.q - P.p) : ℝ) + 1) -
+      P.hist.toCorrRecordHistory.sharedInfo P.p P.q - P.hist.mergedInfo P.p P.q +
+      (P.hist.deficit P.q - P.hist.deficit P.p) := by
+  obtain ⟨rfl,eq⟩ := (equilibrium h hm law p hp).mp ok
+  let P := c.pencil v
+  have raw : P.hist.toCorrRecordHistory.labelInfo P.p P.q =
+      Real.log ((width B (fun t => B ^ t) (P.q - P.p) : ℝ) + 1) := by
+    have size : (width B (fun t => B ^ t) (P.q - P.p) : ℝ) + 1 = (B : ℝ) ^ (P.q - P.p) := by
+      exact_mod_cast powers_width (by omega : 0 < B) (P.q - P.p)
+    rw [size,Real.log_pow,← nsmul_eq_mul,← Nat.card_Ico,← Finset.sum_const]
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [matchLaw j hj,(shannonEntropy_push_eq_iff_injOn _ _).mpr labels.injective.injOn]
+    exact maximal h p eq
+  dsimp only
+  rw [← c.growth_eq hv,← raw,P.hist.toCorrRecordHistory.labelInfo_eq]
+  have growth := P.hist.growth_sub_info_eq P.hpq
+  dsimp only [P] at growth ⊢
+  linarith
+
+#print axioms maximal
+#print axioms area_balance
+#print axioms comparison
+#print axioms flat
+#print axioms flat_passive
+#print axioms equilibrium
+#print axioms ordered
+#print axioms occupied
+#print axioms no_holes
+#print axioms selected
+#print axioms at_word
+
+end Shared.Ladder
+
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum
 
 namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum.Delay
