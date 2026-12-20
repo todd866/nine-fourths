@@ -456,20 +456,22 @@ private def LocalReset (blank : B) (budget : ℝ) : Prop :=
     r.initial = exposed J f ∧ r.final = (retained J f).prod (ProbDist.pointMass blank) ∧
     r.heat ≤ budget
 
+private theorem exposed_entropy (ha : Fintype.card A = 2 ^ n) (hb : Fintype.card B = 2 ^ n)
+    (full : (n : ℝ) ≤ mutualInfoBits J) : shannonEntropy (exposed J f) = shannonEntropy J := by
+  obtain ⟨_, right, both⟩ := max_info J ha hb full
+  have cols := (shannonEntropy_push_eq_iff_injOn Prod.snd J).mp
+    (by rw [second, right, both])
+  exact (shannonEntropy_push_eq_iff_injOn _ _).mpr
+    (fun _ hx _ hy heq => cols hx hy (congrArg (Prod.snd (α := C)) heq))
+
 private theorem access_cost (ha : Fintype.card A = 2 ^ n) (hb : Fintype.card B = 2 ^ n)
     (full : (n : ℝ) ≤ mutualInfoBits J) (blank : B) (budget : ℝ) :
     LocalReset H J f blank budget ↔
       H.bath.kT * (shannonEntropy J - shannonEntropy (retained J f)) ≤ budget := by
-  obtain ⟨_, right, both⟩ := max_info J ha hb full
-  have cols := (shannonEntropy_push_eq_iff_injOn Prod.snd J).mp
-    (by rw [second, right, both])
-  have start : shannonEntropy (exposed J f) = shannonEntropy J :=
-    (shannonEntropy_push_eq_iff_injOn _ _).mpr
-      (fun _ hx _ hy heq => cols hx hy (congrArg (Prod.snd (α := C)) heq))
   have cost : shannonEntropy (exposed J f) -
       shannonEntropy ((retained J f).prod (ProbDist.pointMass blank)) =
       shannonEntropy J - shannonEntropy (retained J f) := by
-    rw [start, shannonEntropy_prod, shannonEntropy_pointMass, add_zero]
+    rw [exposed_entropy J f ha hb full, shannonEntropy_prod, shannonEntropy_pointMass, add_zero]
   constructor
   · rintro ⟨r, initial, final, paid⟩
     rw [← cost, ← initial, ← final]
@@ -622,6 +624,12 @@ private abbrev Pair := Bool × Bool
 private def twoBits : ProbDist (Pair × Pair) :=
   codeReadoutJoint ProbDist.uniform (Equiv.refl Pair)
 
+private theorem pair_reading : retained twoBits Prod.fst = ProbDist.uniformBit := by
+  ext x
+  rw [retained, pushDist_prob, Finset.sum_filter, Fintype.sum_prod_type]
+  cases x <;> norm_num [twoBits, codeReadoutJoint, channelJoint, ProbDist.pointMass,
+    ProbDist.uniformBit, ProbDist.uniform, Pair, Fintype.sum_prod_type, Fintype.sum_bool]
+
 private theorem partial_access :
     let b := (false, false)
     let Q := oneBit.deltaQ nullVec4
@@ -633,14 +641,9 @@ private theorem partial_access :
   have card : Fintype.card Pair = 2 ^ 2 := by decide
   have full : ((2 : ℕ) : ℝ) ≤ mutualInfoBits twoBits :=
     (full_iff _ card card).mpr ⟨Equiv.refl _, rfl⟩
-  have bit : retained twoBits Prod.fst = ProbDist.uniformBit := by
-    ext x
-    rw [retained, pushDist_prob, Finset.sum_filter, Fintype.sum_prod_type]
-    cases x <;> norm_num [twoBits, codeReadoutJoint, channelJoint, ProbDist.pointMass,
-      ProbDist.uniformBit, ProbDist.uniform, Pair, Fintype.sum_prod_type, Fintype.sum_bool]
   have pay : ∀ q, LocalReset oneBit twoBits Prod.fst (false, false) q ↔ price oneBit ≤ q := by
     intro q
-    rw [access_cost _ _ _ card card full, (max_info _ card card full).2.2, bit,
+    rw [access_cost _ _ _ card card full, (max_info _ card card full).2.2, pair_reading,
       shannonEntropy_uniformBit, price]
     norm_num
     ring_nf
@@ -648,6 +651,517 @@ private theorem partial_access :
     pay, (pay _).mpr oneBit_heat.ge, (zero_iff _ _ _ card card full _).mpr Function.injective_id⟩
 
 end TwoBits
+
+/-!
+## A finite environment that exchanges energy with the record
+
+A reading c selects a permutation of the record and environment. The
+reading itself stays fixed on every sample. For a copy with dictionary e,
+a set S of possible initial environment states and a given c, exact clearing
+needs one environment output for each pair of a compatible source value
+and a member of S. This many slots also suffice. A finite Gibbs state with
+finite energies has full support, so exact clearing then requires the
+reading to determine the source. This test assumes an independent
+environment and excludes any other writable memory.
+
+For an initially independent Gibbs environment, define heat as its change
+in mean energy with its spectrum held fixed. The permutation gives an
+identity for heat divided by kT. It equals the local entropy drop plus
+the final mutual information with the environment and the relative entropy
+of the final environment law to the initial Gibbs law. A positive entropy
+drop gives strict excess over the endpoint price in this finite model.
+
+Let D be the entropy of the record conditional on the reading, in nats.
+A uniform environment cannot decrease D. With energy range at most W,
+each Gibbs probability dominates exp(−W/kT) times its uniform value.
+After the same permutation and projection this comparison still holds.
+Conditional cross entropy then bounds the final D below by exp(−W/kT)
+times the initial D, uniformly in the number of bath states. The bound
+uses the range of the entire bath. It need not stay fixed when cells are added.
+
+`physical_bounds` applies both tests to the actual minimum-size spine
+output. Comparing heat with a horizon still requires a calibrated
+receiver and an export inequality. The permutation may require external
+work. No autonomous energy-conserving generator is asserted here.
+
+In the two-bit test the receiver retains the first bit and one independent
+bath bit is excited with probability 1 / 4. Success means a blank record.
+Two controls attain the maximum success rate of 3 / 4. On failure the
+cheaper one keeps the second source bit in the record. Its bath energy
+gain is minimal among all controls attaining that success rate.
+-/
+
+section Transport
+
+open Landauer FeedbackBound WriteFluctuation
+
+variable {A B C E : Type} (e : A ≃ B) (f : A → C) (blank : B)
+
+-- The reading c selects a permutation of the record and environment.
+-- It remains unchanged on every input, including those outside the support.
+private def joint (U : C → Equiv.Perm (B × E)) : Equiv.Perm ((C × B) × E) where
+  toFun x := ((x.1.1, (U x.1.1 (x.1.2, x.2)).1), (U x.1.1 (x.1.2, x.2)).2)
+  invFun x := ((x.1.1, ((U x.1.1).symm (x.1.2, x.2)).1), ((U x.1.1).symm (x.1.2, x.2)).2)
+  left_inv x := by simp
+  right_inv x := by simp
+
+private def Clears (S : Finset E) (U : C → Equiv.Perm (B × E)) : Prop :=
+  ∀ a z, z ∈ S → (U (f a) (e a, z)).1 = blank
+
+variable [Fintype A] [DecidableEq C] [Fintype E]
+
+private theorem room (S : Finset E) :
+    (∃ U, Clears e f blank S U) ↔
+      ∀ c, Fintype.card {a // f a = c} * S.card ≤ Fintype.card E := by
+  constructor
+  · rintro ⟨U, ok⟩ c
+    let out (x : {a // f a = c} × ↥S) := U c (e x.1, x.2)
+    have cleared (x) : (out x).1 = blank := by
+      have h := ok x.1 x.2 x.2.property
+      rw [x.1.property] at h
+      exact h
+    have inj : Function.Injective (fun x => (out x).2) := by
+      intro x y heq
+      have same := (U c).injective (Prod.ext ((cleared x).trans (cleared y).symm) heq)
+      exact Prod.ext (Subtype.ext (e.injective (congrArg Prod.fst same)))
+        (Subtype.ext (congrArg Prod.snd same))
+    simpa only [Fintype.card_prod, Fintype.card_coe] using Fintype.card_le_of_injective _ inj
+  · intro fit
+    have build (c : C) : ∃ U : Equiv.Perm (B × E),
+        ∀ a, f a = c → ∀ z ∈ S, (U (e a, z)).1 = blank := by
+      obtain ⟨slot⟩ : Nonempty (({a // f a = c} × ↥S) ↪ E) :=
+        Function.Embedding.nonempty_of_card_le (by simpa using fit c)
+      let src (x : {a // f a = c} × ↥S) := (e x.1, x.2.val)
+      let dst (x : {a // f a = c} × ↥S) := (blank, slot x)
+      have hs : Function.Injective src := fun _ _ h =>
+        Prod.ext (Subtype.ext (e.injective (congrArg Prod.fst h)))
+          (Subtype.ext (congrArg Prod.snd h))
+      have hd : Function.Injective dst := fun _ _ h => slot.injective (congrArg Prod.snd h)
+      obtain ⟨U, hu⟩ := Equiv.Perm.exists_extending_pair src dst hs hd
+      exact ⟨U, fun a ha z hz => congrArg Prod.fst (hu (⟨a, ha⟩, ⟨z, hz⟩))⟩
+    choose U hU using build
+    exact ⟨U, fun a z hz => hU _ a rfl z hz⟩
+
+variable [Nonempty E]
+
+private theorem full_bath (energy : E → ℝ) :
+    (∃ U, Clears e f blank
+      (Finset.univ.filter fun z => 0 < (gibbs H.bath energy).prob z) U) ↔
+      Function.Injective f := by
+  have every : (Finset.univ.filter fun z => 0 < (gibbs H.bath energy).prob z) =
+      Finset.univ := Finset.filter_true_of_mem fun z _ => gibbs_prob_pos _ _ _
+  rw [every, room, Finset.card_univ]
+  constructor
+  · intro fit a b h
+    have le : Fintype.card {x // f x = f b} ≤ 1 :=
+      Nat.le_of_mul_le_mul_right (by rw [one_mul]; exact fit (f b)) Fintype.card_pos
+    exact congrArg Subtype.val (Fintype.card_le_one_iff.mp le ⟨a, h⟩ ⟨b, rfl⟩)
+  · intro inj c
+    have le : Fintype.card {x // f x = c} ≤ 1 :=
+      Fintype.card_le_one_iff.mpr fun x y => Subtype.ext (inj (x.property.trans y.property.symm))
+    simpa using Nat.mul_le_mul_right (Fintype.card E) le
+
+end Transport
+
+section Energy
+
+open Landauer FeedbackBound WriteFluctuation GibbsClausius
+
+variable {X E : Type} [Fintype X] [Fintype E] [Nonempty E]
+  (p : ProbDist X) (energy : E → ℝ) (U : Equiv.Perm (X × E))
+
+private def after := (p.prod (gibbs H.bath energy)).mapEquiv U
+
+private def transferred :=
+  stateEnergy (sndMarginal (after H p energy U)) energy -
+    stateEnergy (gibbs H.bath energy) energy
+
+-- The heat here is computed from the actual bath marginals.
+private theorem balance :
+    let q := after H p energy U
+    transferred H p energy U = H.bath.kT *
+      (shannonEntropy p - shannonEntropy (fstMarginal q) + mutualInfo q +
+        FeedbackBound.klDiv (sndMarginal q) (gibbs H.bath energy)) := by
+  let q := after H p energy U
+  have keep : shannonEntropy q =
+      shannonEntropy p + shannonEntropy (gibbs H.bath energy) := by
+    unfold q after
+    rw [shannonEntropy_mapEquiv, shannonEntropy_prod]
+  have div : FeedbackBound.klDiv (sndMarginal q) (gibbs H.bath energy) =
+      -shannonEntropy (sndMarginal q) + stateEnergy (sndMarginal q) energy / H.bath.kT +
+        Real.log (partition H.bath energy) :=
+    klDiv_gibbs _ _
+  rw [shannonEntropy_gibbs] at keep
+  dsimp only
+  rw [transferred, mutualInfo, div, keep]
+  field_simp [H.bath.kT_pos.ne']
+  ring
+
+private theorem strict (drop : shannonEntropy (fstMarginal (after H p energy U)) <
+    shannonEntropy p) :
+    H.bath.kT * (shannonEntropy p - shannonEntropy (fstMarginal (after H p energy U))) <
+      transferred H p energy U := by
+  let q := after H p energy U
+  have pos : ∀ z, (gibbs H.bath energy).prob z = 0 → (sndMarginal q).prob z = 0 :=
+    fun z h => ((gibbs_prob_pos _ _ z).ne' h).elim
+  have excess : 0 < mutualInfo q +
+      FeedbackBound.klDiv (sndMarginal q) (gibbs H.bath energy) := by
+    have mi := mutualInfo_nonneg q
+    have kl := FeedbackBound.klDiv_nonneg pos
+    by_contra! h
+    have eq := (FeedbackBound.klDiv_eq_zero_iff pos).mp (by linarith)
+    have ind := (mutualInfo_eq_zero_iff q).mp (by linarith)
+    have keep : shannonEntropy q =
+        shannonEntropy p + shannonEntropy (gibbs H.bath energy) := by
+      unfold q after
+      rw [shannonEntropy_mapEquiv, shannonEntropy_prod]
+    have close := congrArg shannonEntropy ind
+    rw [shannonEntropy_prod, keep, eq] at close
+    exact drop.ne (add_right_cancel close.symm)
+  rw [balance, add_assoc]
+  exact mul_lt_mul_of_pos_left (lt_add_of_pos_right _ excess) H.bath.kT_pos
+
+end Energy
+
+section Residual
+
+open Landauer FeedbackBound WriteFluctuation
+
+variable {B C E : Type} [Fintype B] [Fintype C] [Fintype E]
+
+private def residual (p : ProbDist (C × B)) :=
+  shannonEntropy p - shannonEntropy (fstMarginal p)
+
+-- Expected conditional surprise evaluated with q, under samples from r.
+private theorem cross (r q : ProbDist (C × B))
+    (same : fstMarginal r = fstMarginal q)
+    (ac : ∀ x, q.prob x = 0 → r.prob x = 0) :
+    (∑ x, r.prob x * (Real.log ((fstMarginal q).prob x.1) - Real.log (q.prob x))) =
+      residual r + klDiv r q := by
+  have marg : (∑ x : C × B, r.prob x * Real.log ((fstMarginal q).prob x.1)) =
+      -shannonEntropy (fstMarginal r) := by
+    rw [← same, shannonEntropy_eq_neg_sum, neg_neg, Fintype.sum_prod_type]
+    simp_rw [← Finset.sum_mul]
+    rfl
+  have term (x) : r.prob x * Real.log (r.prob x / q.prob x) =
+      r.prob x * Real.log (r.prob x) - r.prob x * Real.log (q.prob x) := by
+    by_cases h : r.prob x = 0
+    · simp [h]
+    rw [Real.log_div h (fun hz => h (ac x hz)), mul_sub]
+  unfold residual klDiv
+  simp_rw [term, mul_sub, Finset.sum_sub_distrib]
+  rw [marg, shannonEntropy_eq_neg_sum r]
+  ring
+
+private theorem residual_lower (r q : ProbDist (C × B)) (same : fstMarginal r = fstMarginal q)
+    {w : ℝ} (hw : 0 < w) (dom : ∀ x, w * r.prob x ≤ q.prob x) :
+    w * residual r ≤ residual q := by
+  have ac : ∀ x, q.prob x = 0 → r.prob x = 0 := by
+    intro x h
+    exact le_antisymm (le_of_mul_le_mul_left (by rw [mul_zero]; exact (dom x).trans h.le) hw)
+      (r.nonneg x)
+  have self := cross q q rfl (fun _ h => h)
+  rw [(klDiv_eq_zero_iff (p := q) (q := q) (fun _ h => h)).mpr rfl, add_zero] at self
+  refine le_trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right
+    (klDiv_nonneg ac)) hw.le) ?_
+  rw [← cross r q same ac, ← self, Finset.mul_sum]
+  refine Finset.sum_le_sum fun x _ => ?_
+  rw [← mul_assoc]
+  rcases (q.nonneg x).eq_or_lt with hz | pos
+  · rw [ac x hz.symm, ← hz, mul_zero, zero_mul]
+  · exact mul_le_mul_of_nonneg_right (dom x)
+      (sub_nonneg.mpr (Real.log_le_log pos (prob_le_fstMarginal q x.1 x.2)))
+
+variable [Nonempty E] (p : ProbDist (C × B)) (U : C → Equiv.Perm (B × E))
+
+private def localOut (s : ProbDist E) :=
+  fstMarginal ((p.prod s).mapEquiv (joint U))
+
+omit [Nonempty E] in
+private theorem unchanged (s : ProbDist E) :
+    fstMarginal (localOut p U s) = fstMarginal p := by
+  ext c
+  let g (x : B × E) := p.prob (c, x.1) * s.prob x.2
+  change (∑ b, ∑ z, g ((U c).symm (b, z))) = ∑ b, p.prob (c,b)
+  have h := Equiv.sum_comp (U c).symm g
+  rw [Fintype.sum_prod_type, Fintype.sum_prod_type] at h
+  rw [h]
+  simp [g, ← Finset.mul_sum, s.sum_eq_one]
+
+private theorem uniform_env :
+    residual p ≤ residual (localOut p U ProbDist.uniform) := by
+  let r := (p.prod (ProbDist.uniform : ProbDist E)).mapEquiv (joint U)
+  have sub := mutualInfo_nonneg r
+  have upper := shannonEntropy_le_log_card (sndMarginal r)
+  have keep : shannonEntropy r = shannonEntropy p + Real.log (Fintype.card E) := by
+    unfold r
+    rw [shannonEntropy_mapEquiv, shannonEntropy_prod, shannonEntropy_uniform]
+  unfold mutualInfo at sub
+  rw [residual, residual, unchanged, sub_le_sub_iff_right]
+  change shannonEntropy p ≤ shannonEntropy (fstMarginal r)
+  linarith
+
+private theorem gibbs_floor (energy : E → ℝ) {width : ℝ}
+    (span : ∀ i j, energy i - energy j ≤ width) (z : E) :
+    Real.exp (-width / H.bath.kT) * (ProbDist.uniform : ProbDist E).prob z ≤
+      (gibbs H.bath energy).prob z := by
+  let w := Real.exp (-width / H.bath.kT)
+  have lower : w * partition H.bath energy ≤ Fintype.card E * boltzmann H.bath energy z := by
+    rw [partition, Finset.mul_sum]
+    calc
+      _ ≤ ∑ _ : E, boltzmann H.bath energy z := by
+        apply Finset.sum_le_sum
+        intro j _
+        unfold w boltzmann
+        rw [← Real.exp_add, Real.exp_le_exp, ← add_div, div_le_div_iff_of_pos_right H.bath.kT_pos]
+        linarith [span z j]
+      _ = _ := by simp
+  change w * (Fintype.card E : ℝ)⁻¹ ≤ boltzmann H.bath energy z / partition H.bath energy
+  rw [← div_eq_mul_inv, div_le_div_iff₀ (ProbDist.uniform (Ω := E)).card_pos_real
+    (partition_pos _ _), mul_comm (boltzmann _ _ _)]
+  exact lower
+
+private theorem residual_bound (energy : E → ℝ) {width : ℝ}
+    (span : ∀ i j, energy i - energy j ≤ width) :
+    Real.exp (-width / H.bath.kT) * residual p ≤
+      residual (localOut p U (gibbs H.bath energy)) := by
+  refine (mul_le_mul_of_nonneg_left (uniform_env p U) (Real.exp_pos _).le).trans ?_
+  apply residual_lower _ _ ((unchanged p U _).trans (unchanged p U _).symm) (Real.exp_pos _)
+  intro x
+  unfold localOut fstMarginal
+  dsimp only
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun z _ => ?_
+  let y := (joint U).symm (x, z)
+  change _ * (p.prob y.1 * (ProbDist.uniform : ProbDist E).prob y.2) ≤
+    p.prob y.1 * (gibbs H.bath energy).prob y.2
+  rw [mul_left_comm]
+  exact mul_le_mul_of_nonneg_left (gibbs_floor H energy span _) (p.nonneg _)
+
+end Residual
+
+section Measured
+
+open Landauer FeedbackBound RegistrationCore WriteFluctuation
+
+variable {A B C E : Type} [Fintype A] [Fintype B] [Fintype C]
+  [DecidableEq B] [DecidableEq C] (J : ProbDist (A × B)) (f : A → C)
+
+private theorem before (ha : Fintype.card A = 2 ^ n) (hb : Fintype.card B = 2 ^ n)
+    (full : (n : ℝ) ≤ mutualInfoBits J) :
+    residual (exposed J f) = n * Real.log 2 - shannonEntropy (retained J f) := by
+  rw [residual, exposed_entropy J f ha hb full, (max_info J ha hb full).2.2, ← first,
+    exposed, pushDist_pushDist]
+  rfl
+
+variable [Fintype E] [Nonempty E] (energy : E → ℝ)
+
+omit [DecidableEq B] [DecidableEq C] in
+private theorem heat_residual (p : ProbDist (C × B)) (U : C → Equiv.Perm (B × E))
+    {budget : ℝ} (pos : 0 < budget)
+    (paid : transferred H p energy (joint U) ≤ budget) :
+    residual p - budget / H.bath.kT < residual (localOut p U (gibbs H.bath energy)) := by
+  rw [residual, residual, unchanged]
+  unfold localOut
+  by_cases drop : shannonEntropy (fstMarginal (after H p energy (joint U))) < shannonEntropy p
+  · have h := (strict H p energy (joint U) drop).trans_le paid
+    have le := (lt_div_iff₀' H.bath.kT_pos).mpr h
+    unfold after at le
+    linarith
+  · unfold after at drop
+    linarith [div_pos pos H.bath.kT_pos]
+
+private theorem physical_bounds (P : SpinePremises)
+    (ha : Fintype.card P.MargA = 2 ^ P.flowChannels)
+    (hb : Fintype.card P.MargB = 2 ^ P.flowChannels)
+    [DecidableEq P.MargB] (read : P.MargA → C) (U : C → Equiv.Perm (P.MargB × E))
+    {width : ℝ} (span : ∀ i j, energy i - energy j ≤ width)
+    (u : (Fin P.horDim → ℝ) →ₗ[ℝ] ℝ) (hu : 0 < u P.horNull) :
+    let M := P.horMeasurer
+    let x := exposed (output P) read
+    let D := P.flowChannels * Real.log 2 - shannonEntropy (retained (output P) read)
+    let remaining := residual (localOut x U (gibbs M.bath energy))
+    let budget := M.deltaQ (calibrated u P.horNull)
+    Real.exp (-width / M.bath.kT) * D ≤ remaining ∧
+      (transferred M x energy (joint U) ≤ budget → D - budget / M.bath.kT < remaining) := by
+  dsimp only
+  rw [← before _ _ ha hb (full_output P)]
+  refine ⟨residual_bound _ _ U energy span, heat_residual _ energy _ U ?_⟩
+  rw [calibrated, (scale _ P.horBalanced P.hHorNull (inv_pos.mpr hu)).2.1]
+  exact mul_pos (pow_pos (inv_pos.mpr hu) _) (heat_pos P)
+
+-- The earlier one-bit endpoint budget suffices, but every finite
+-- Gibbs implementation of this form retains positive uncertainty.
+private theorem two_bit_residual (U : Bool → Equiv.Perm (Pair × E))
+    {width : ℝ} (span : ∀ i j, energy i - energy j ≤ width) :
+    let p := exposed twoBits Prod.fst
+    let r := residual (localOut p U (gibbs oneBit.bath energy))
+    LocalReset oneBit twoBits Prod.fst (false, false) (oneBit.deltaQ nullVec4) ∧
+      0 < r ∧ Real.exp (-width / oneBit.bath.kT) * Real.log 2 ≤ r := by
+  have card : Fintype.card Pair = 2 ^ 2 := by decide
+  have full : ((2 : ℕ) : ℝ) ≤ mutualInfoBits twoBits :=
+    (full_iff _ card card).mpr ⟨Equiv.refl _, rfl⟩
+  have bit : residual (exposed twoBits Prod.fst) = Real.log 2 := by
+    rw [before _ _ card card full, pair_reading, shannonEntropy_uniformBit]
+    norm_num
+    ring
+  have lower := residual_bound oneBit (exposed twoBits Prod.fst) U energy span
+  rw [bit] at lower
+  exact ⟨partial_access.2.2.1,
+    (mul_pos (Real.exp_pos _) (Real.log_pos one_lt_two)).trans_le lower, lower⟩
+
+end Measured
+
+section Exchange
+
+open Landauer FeedbackBound WriteFluctuation GibbsClausius
+
+-- A two-level bath with excited population 1 / 4 at the given temperature.
+private def level (z : Bool) := if z then oneBit.bath.kT * Real.log 3 else 0
+private def cell := gibbs oneBit.bath level
+private def incoming := exposed twoBits Prod.fst
+
+private theorem populations : cell.prob false = 3 / 4 ∧ cell.prob true = 1 / 4 := by
+  have high : boltzmann oneBit.bath level true = (3 : ℝ)⁻¹ := by
+    unfold boltzmann
+    simp only [level, ↓reduceIte]
+    rw [neg_div, mul_div_cancel_left₀ _ oneBit.bath.kT_pos.ne', Real.exp_neg,
+      Real.exp_log (by norm_num : (0 : ℝ) < 3)]
+  have low : boltzmann oneBit.bath level false = 1 := by simp [boltzmann, level]
+  norm_num [cell, gibbs, partition, Fintype.sum_bool, high, low]
+
+private theorem masses (c x y : Bool) :
+    incoming.prob (c, x, y) = if c = x then 1 / 4 else 0 := by
+  unfold incoming exposed
+  rw [RegistrationCore.pushDist_prob, Finset.sum_filter, Fintype.sum_prod_type]
+  cases c <;> cases x <;> cases y <;>
+    norm_num [twoBits, codeReadoutJoint, channelJoint, ProbDist.pointMass, ProbDist.uniform,
+      Pair, Fintype.sum_prod_type, Fintype.sum_bool]
+
+-- Undo the bit available from the reading and exchange the other bit
+-- with the bath cell. Each controlled permutation is an involution.
+private def exchange (c : Bool) : Equiv.Perm (Pair × Bool) where
+  toFun x := ((xor c x.1.1, x.2), x.1.2)
+  invFun x := ((xor c x.1.1, x.2), x.1.2)
+  left_inv x := by simp
+  right_inv x := by simp
+
+private def success (U : Bool → Equiv.Perm (Pair × Bool)) :=
+  (sndMarginal (localOut incoming U cell)).prob (false, false)
+
+private theorem cap (U : Bool → Equiv.Perm (Pair × Bool)) (x : (Bool × Pair) × Bool) :
+    ((incoming.prod cell).mapEquiv (joint U)).prob x ≤ 3 / 16 := by
+  change (incoming.prod cell).prob ((joint U).symm x) ≤ 3 / 16
+  generalize (joint U).symm x = y
+  obtain ⟨⟨c, a, b⟩, z⟩ := y
+  cases z <;> simp only [ProbDist.prod, masses, populations.1, populations.2] <;>
+    split <;> norm_num
+
+private theorem best : (∀ U, success U ≤ 3 / 4) ∧ success exchange = 3 / 4 := by
+  constructor
+  · intro U
+    change (∑ c : Bool, ∑ z : Bool, ((incoming.prod cell).mapEquiv (joint U)).prob
+      ((c, false, false), z)) ≤ 3 / 4
+    refine le_trans (Finset.sum_le_sum (fun c _ => Finset.sum_le_sum
+      (fun z _ => cap U ((c, false, false), z)))) ?_
+    norm_num
+  · norm_num [success, sndMarginal, localOut, fstMarginal, ProbDist.mapEquiv, joint,
+      exchange, ProbDist.prod, masses, populations.1, populations.2, Fintype.sum_bool]
+
+private def finalLaw (U : Bool → Equiv.Perm (Pair × Bool)) :=
+  (incoming.prod cell).mapEquiv (joint U)
+
+private theorem charge (U : Bool → Equiv.Perm (Pair × Bool)) :
+    transferred oneBit incoming level (joint U) =
+      ((sndMarginal (finalLaw U)).prob true - 1 / 4) * level true := by
+  have low : (gibbs oneBit.bath level).prob true = 1 / 4 := populations.2
+  change stateEnergy (sndMarginal (finalLaw U)) level -
+    stateEnergy (gibbs oneBit.bath level) level = _
+  simp [stateEnergy, low, level]
+  ring
+
+private theorem exchange_energy :
+    let Q := transferred oneBit incoming level (joint exchange)
+    Q = oneBit.bath.kT * Real.log 3 / 4 ∧ 0 < Q ∧ Q < oneBit.deltaQ nullVec4 := by
+  have high : (sndMarginal (finalLaw exchange)).prob true =
+      1 / 2 := by
+    change (sndMarginal ((incoming.prod cell).mapEquiv (joint exchange))).prob true = 1 / 2
+    norm_num [sndMarginal, ProbDist.mapEquiv, joint, exchange, ProbDist.prod, masses,
+      populations.1, populations.2, Pair, Fintype.sum_prod_type, Fintype.sum_bool]
+  have cost : transferred oneBit incoming level (joint exchange) =
+      oneBit.bath.kT * Real.log 3 / 4 := by
+    rw [charge, high]
+    simp [level]
+    ring
+  have h : Real.log 3 < 4 * Real.log 2 := by
+    have a := Real.log_lt_log (by norm_num : (0 : ℝ) < 3)
+      (by norm_num : (3 : ℝ) < 2 ^ 4)
+    rw [Real.log_pow] at a
+    norm_num at a
+    exact a
+  dsimp only
+  rw [cost, oneBit_heat, price]
+  exact ⟨rfl, div_pos (mul_pos oneBit.bath.kT_pos (Real.log_pos (by norm_num))) (by norm_num),
+    by linarith [mul_lt_mul_of_pos_left h oneBit.bath.kT_pos]⟩
+
+-- On a failed exchange move the remaining source bit into the first
+-- record position. The failure flag stays in the second position.
+private def salvage : Equiv.Perm (Pair × Bool) where
+  toFun x := if x.1.2 then ((x.2, true), x.1.1) else x
+  invFun x := if x.1.2 then ((x.2, true), x.1.1) else x
+  left_inv := by rintro ⟨⟨a, b⟩, z⟩; cases b <;> rfl
+  right_inv := by rintro ⟨⟨a, b⟩, z⟩; cases b <;> rfl
+
+private def efficient (c : Bool) := (exchange c).trans salvage
+
+private theorem same_success (c b z : Bool) :
+    (exchange c ((c, b), z)).1 = (false, z) ∧
+    (efficient c ((c, b), z)).1 = (if z then b else false, z) := by
+  cases c <;> cases z <;> exact ⟨rfl, rfl⟩
+
+-- At most 3 / 8 of the total mass can be blank with the bath unexcited.
+private theorem tradeoff (U : Bool → Equiv.Perm (Pair × Bool)) :
+    (success U - 5 / 8) * level true ≤ transferred oneBit incoming level (joint U) := by
+  have hot (c : Bool) :
+      (finalLaw U).prob ((c, false, false), true) ≤
+        ∑ b : Pair, (finalLaw U).prob ((c, b), true) :=
+    Finset.single_le_sum (f := fun b : Pair => (finalLaw U).prob ((c, b), true))
+      (fun _ _ => (finalLaw U).nonneg _) (Finset.mem_univ _)
+  have mixture : success U ≤ 3 / 8 + (sndMarginal (finalLaw U)).prob true := by
+    change (∑ c : Bool, ∑ z : Bool, (finalLaw U).prob ((c, false, false), z)) ≤
+      3 / 8 + ∑ p : Bool × Pair, (finalLaw U).prob (p, true)
+    rw [Fintype.sum_prod_type (f := fun p : Bool × Pair => (finalLaw U).prob (p, true))]
+    simp only [Fintype.sum_bool]
+    have cold (c : Bool) : (finalLaw U).prob ((c, false, false), false) ≤ 3 / 16 := cap U _
+    linarith [hot true, hot false, cold true, cold false]
+  have pos : 0 < level true :=
+    mul_pos oneBit.bath.kT_pos (Real.log_pos (by norm_num : (1 : ℝ) < 3))
+  rw [charge]
+  exact mul_le_mul_of_nonneg_right (by linarith) pos.le
+
+private theorem least_heat :
+    success efficient = 3 / 4 ∧
+    transferred oneBit incoming level (joint efficient) = oneBit.bath.kT * Real.log 3 / 8 ∧
+    ∀ U, 3 / 4 ≤ success U →
+      transferred oneBit incoming level (joint efficient) ≤
+        transferred oneBit incoming level (joint U) := by
+  have excited : (sndMarginal (finalLaw efficient)).prob true = 3 / 8 := by
+    norm_num [finalLaw, sndMarginal, ProbDist.mapEquiv, joint, efficient, salvage, exchange,
+      ProbDist.prod, masses, populations.1, populations.2, Pair, Fintype.sum_prod_type,
+      Fintype.sum_bool]
+  rw [charge, excited]
+  refine ⟨?_, ?_, ?_⟩
+  · norm_num [success, sndMarginal, localOut, fstMarginal, ProbDist.mapEquiv, joint,
+      efficient, salvage, exchange, ProbDist.prod, masses, populations.1, populations.2,
+      Fintype.sum_bool]
+  · simp [level]
+    ring
+  · intro U h
+    refine le_trans ?_ (tradeoff U)
+    apply mul_le_mul_of_nonneg_right (by linarith)
+    exact (mul_pos oneBit.bath.kT_pos (Real.log_pos (by norm_num : (1 : ℝ) < 3))).le
+
+end Exchange
 
 #print axioms fixed
 #print axioms area_iff
@@ -670,6 +1184,19 @@ end TwoBits
 #print axioms actual_word
 #print axioms calibrated_reset
 #print axioms partial_access
+#print axioms room
+#print axioms full_bath
+#print axioms balance
+#print axioms strict
+#print axioms unchanged
+#print axioms residual_bound
+#print axioms physical_bounds
+#print axioms two_bit_residual
+#print axioms best
+#print axioms exchange_energy
+#print axioms same_success
+#print axioms tradeoff
+#print axioms least_heat
 
 end
 end SpineCutBudget
