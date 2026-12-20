@@ -79,11 +79,17 @@ at zero. For a reversal, halfway through the charge transfer the
 store points perpendicular to its start. Allow the rotation to
 depend on the starting charge and that prediction can fail.
 
-Finally allow the angular reference itself to depend on charge.
+Allow the angular reference itself to depend on charge.
 Test whether one change of reference works for every route.
 If the two rules are available as reversible transfers, a round
 trip via the halfway charge leaves a 45° difference. The rotor
 can read it at the starting charge.
+
+Both transfers can run on a positive-charge pulse using the
+difference port. For a return with zero outgoing wave, the store
+can supply the input from its charge and one retained sign bit.
+At detector silence charge alone cannot choose the input. The
+route and the switch between absorption and emission are supplied.
 
 Run from lean/mathlib after building the library imports.
 
@@ -3324,8 +3330,8 @@ returning along the other. The start and end now use one frame.
 Assume each route is available between every pair of allowed
 states and composes within that route. One reference route and
 one base state suffice to compare all routes. This is a condition
-on the interface. It does not supply a device for reversing the
-quiet pulse.
+on the interface. The final section checks a controlled reversal
+of a quiet pulse segment using the wave equations.
 -/
 
 section
@@ -3492,6 +3498,223 @@ variable (a b d R : ℝ)
   have e := congrArg Real.Angle.sin (bothAxes eq)
   rw [Real.Angle.sin_neg] at e
   linarith)
+end
+
+/-! ### Running the two routes through the same wave port
+
+Use the positive-charge portion of either mirror pulse. The store
+has charge q, direction modulo a turn, and access to the sign b.
+The common channel stays quiet. On the way out the store absorbs
+the difference wave. On the way back it supplies the same wave as
+a function of its present charge and b. No waveform is replayed
+from a list of samples. A switch still selects the direction of
+power flow and which of the two rotation rules to use.
+-/
+
+private def waveAt (b : Bool) (q : ℝ) :=
+  if b then Real.sqrt (4-q^2) else -Real.sqrt (4-q^2)
+
+private def waveMatch : Prop :=
+  ∀ b t, waveAt b (charge (pairAt b t)) = 2*Real.sin (signed b t)
+
+#guard_msgs (drop info) in
+#check (show waveMatch from by
+  intro b t
+  have hp : 0 < pulse t := mul_pos (by norm_num) (Real.arctan_pos.mpr (Real.exp_pos _))
+  have hs : 0 < Real.sin (pulse t) := Real.sin_pos_of_pos_of_lt_pi hp (by
+    unfold pulse angle
+    linarith [Real.arctan_lt_pi_div_two (Real.exp (-2*t))])
+  have eq : 4-(Real.cos (pulse t)+Real.cos (pulse t))^2 = (2*Real.sin (pulse t))^2 := by
+    linear_combination -4 * Real.sin_sq_add_cos_sq (pulse t)
+  cases b <;> simp [waveAt,charge,pairAt,signed,eq,Real.sqrt_sq (by positivity :
+    0 ≤ 2*Real.sin (pulse t))])
+
+-- Given charge and the same additional record for the two
+-- preparations, no deterministic transmitter can serve both.
+-- Two record values suffice and work for every charge in (0,2).
+#guard_msgs (drop info) in
+#check (show ∀ {M : Type} (record : Bool → M) (q : ℝ), 0 < q → q < 2 →
+    ((∃ send : M → ℝ → ℝ, ∀ b, send (record b) q = waveAt b q) ↔
+      Function.Injective record) from by
+  intro M record q pos bound
+  constructor
+  · rintro ⟨send,h⟩
+    have ne : record true ≠ record false := by
+      intro eq
+      have e := h true
+      rw [eq,h] at e
+      have p := Real.sqrt_pos.mpr (show 0 < 4-q^2 by nlinarith)
+      simp [waveAt] at e
+      linarith
+    intro b c eq
+    cases b <;> cases c <;> first | rfl | exact False.elim (ne eq) | exact False.elim (ne eq.symm)
+  intro inj
+  refine ⟨fun m => waveAt (Function.invFun record m),?_⟩
+  intro b
+  simp [Function.leftInverse_invFun inj b])
+
+-- At the silent sample the reverse port is uniquely fixed by
+-- the requirement of zero outgoing difference wave. Charge and
+-- the detector reading coincide for the two preparations.
+section
+variable (ht : ∀ N, 0 < threshold N)
+  (hs : ∀ N b (n : ℕ), sample N b n = if n < N then some b else none)
+  (hw : waveMatch)
+
+#guard_msgs (drop info) in
+#check (show ∀ N : ℕ,
+    (∀ b, sample N b N = none) ∧
+    charge (pairAt true N) = charge (pairAt false N) ∧
+    (∀ b (x C : ℝ → ℝ), exterior 1 1 1 x (-x) 0 0 C 0 → ∀ t, x t = signed b N →
+      C t = waveAt b (charge (pairAt b N))) ∧
+    waveAt true (charge (pairAt true N)) ≠ waveAt false (charge (pairAt false N)) from by
+  intro N
+  refine ⟨fun b => by simp [hs],by simp [charge,pairAt,signed],?_,?_⟩
+  · intro b x C h t hx
+    have e := (h t).2.1
+    rw [hw]
+    simp only [Pi.zero_apply,Pi.neg_apply,hx,add_zero,one_mul,Real.sin_neg] at e
+    linarith
+  rw [hw,hw]
+  have p : 0 < Real.sin (pulse N) := ht N
+  simp only [signed,ite_true,Bool.false_eq_true,ite_false,Real.sin_neg]
+  linarith)
+end
+
+private def traversal (back : Bool) (r m t : ℝ) :=
+  if back then r+m-t else t
+
+private def connected : Prop :=
+  ∀ (b back : Bool) (r m : ℝ),
+    let x := fun t => signed b (traversal back r m t)
+    let w := fun t => waveAt b (charge (x t,-x t))
+    exterior 1 1 1 x (-x) 0 0 (if back then w else 0) (if back then 0 else w)
+
+section
+variable (hp : ∀ b : Bool, exterior 1 1 1 (signed b) (-(signed b)) 0 0 0
+    (fun t => 2 * Real.sin (signed b t))) (hw : waveMatch)
+
+#guard_msgs (drop info) in
+#check (show connected from by
+  intro b back r m x w
+  have eq : w = fun t => 2*Real.sin (x t) := funext fun _ => hw _ _
+  rw [eq]
+  cases back
+  · exact hp b
+  intro t
+  let u := fun s => r+m-s
+  obtain ⟨ha,hc,hx,hy⟩ := hp b (u t)
+  have du : HasDerivAt u (-1) t := (hasDerivAt_id' t).const_sub (r+m)
+  simp only [ite_true]
+  refine ⟨ha,?_,?_,?_⟩
+  · rw [add_comm]; exact hc
+  · convert hx.comp t du using 1
+    · rfl
+    unfold x traversal u
+    simp only [ite_true,Pi.zero_apply]
+    ring
+  · convert hy.comp t du using 1
+    · rfl
+    unfold x traversal u
+    simp only [ite_true,Pi.zero_apply]
+    ring)
+end
+
+-- Angle advanced per unit charge at the *current* charge q.
+private def turnRate (q₀ D : ℝ) (i : Bool) (q : ℝ) :=
+  if i then 2*Real.pi*(q-q₀)/D^2 else Real.pi/D
+
+-- Both legs use the same coordinates. Charge is twice the
+-- squared radius. α and β mark the angles at the two joins.
+private def portLeg (q₀ D : ℝ) (i b back : Bool) (r m : ℝ) (α β : Real.Angle) : Prop :=
+  let x := fun t => signed b (traversal back r m t)
+  let E := fun t => charge (x t,-x t)
+  let w := fun t => waveAt b (E t)
+  let C := if back then w else 0
+  let L := if back then 0 else w
+  let P := fun t => (L t)^2 - (C t)^2
+  exterior 1 1 1 x (-x) 0 0 C L ∧
+  (∀ t ∈ Set.Icc r m, 0 < E t ∧ E t < 2) ∧
+  (∀ t, HasDerivAt E (P t) t) ∧
+  ∃ θ : ℝ → ℝ, (θ r : Real.Angle) = α ∧ (θ m : Real.Angle) = β ∧
+    ∀ t, HasDerivAt θ (turnRate q₀ D i (E t) * P t) t
+
+private def legRule : Prop :=
+  ∀ q₀ D : ℝ, 0 < D → ∀ i b back r m α,
+    (∀ s ∈ Set.Icc r m, 0 < charge (pairAt b s) ∧ charge (pairAt b s) < 2) →
+    let E := fun t => charge (pairAt b (traversal back r m t))
+    portLeg q₀ D i b back r m α (α + byProfile (turnProfile q₀ D) i (E r) (E m))
+
+section
+variable (ports : connected)
+  (power : ∀ x y A B C D, exterior 1 1 1 x y A B C D →
+    ∀ t, HasDerivAt (fun s => charge (x s,y s))
+      (B t ^ 2 + D t ^ 2 - (A t ^ 2 + C t ^ 2)) t)
+
+#guard_msgs (drop info) in
+#check (show legRule from by
+  intro q₀ D _ i b back r m α range E
+  let x := fun t => signed b (traversal back r m t)
+  let w := fun t => waveAt b (E t)
+  let C := if back then w else 0
+  let L := if back then 0 else w
+  let P := fun t => (L t)^2 - (C t)^2
+  have law : exterior 1 1 1 x (-x) 0 0 C L := ports b back r m
+  have de (t : ℝ) : HasDerivAt E (P t) t := by
+    have h := power _ _ _ _ _ _ law t
+    simp only [Pi.zero_apply,zero_pow (by decide : 2 ≠ 0),zero_add] at h
+    exact h
+  let u := fun q => (q-q₀)/D
+  let F := fun q => Real.pi * (if i then (u q)^2 else u q)
+  refine ⟨law,?_,de,fun t => α.toReal + (F (E t)-F (E r)),?_,?_,?_⟩
+  · intro t ht
+    apply range
+    unfold traversal
+    split
+    · constructor <;> linarith [ht.1,ht.2]
+    · exact ht
+  · simp
+  · rw [Real.Angle.coe_add,Real.Angle.coe_toReal,Real.Angle.coe_sub]
+    rfl
+  intro t
+  have du := ((de t).sub_const q₀).div_const D
+  have df : HasDerivAt (fun s => F (E s)) (turnRate q₀ D i (E t) * P t) t := by
+    cases i
+    · convert du.const_mul Real.pi using 1
+      · rfl
+      simp [turnRate]
+      ring
+    · convert (du.pow 2).const_mul Real.pi using 1
+      · rfl
+      simp [turnRate]
+      ring
+  exact (df.sub_const (F (E r))).const_add α.toReal)
+end
+
+-- The switch is at m. Both legs run over a local interval
+-- [r,m]. The returning oscillator visits the same states in
+-- reverse order, with exactly the same charge at each state.
+section
+variable (step : legRule)
+
+#guard_msgs (drop info) in
+#check (show ∀ q₀ D : ℝ, 0 < D → ∀ i j b r m α, r < m →
+    (∀ s ∈ Set.Icc r m, 0 < charge (pairAt b s) ∧ charge (pairAt b s) < 2) →
+    let A := byProfile (turnProfile q₀ D)
+    let q := charge (pairAt b r)
+    let p := charge (pairAt b m)
+    ∃ β, portLeg q₀ D i b false r m α β ∧
+      portLeg q₀ D j b true r m β (α + circuit A j q i p) ∧
+      pairAt b (traversal true r m r) = pairAt b m ∧
+      pairAt b (traversal true r m m) = pairAt b r from by
+  intro q₀ D hd i j b r m α _ range A q p
+  have start : traversal true r m r = m := by simp [traversal]
+  have finish : traversal true r m m = r := by simp [traversal]
+  refine ⟨α + A i q p,step q₀ D hd _ _ false _ _ α range,?_,by rw [start],by rw [finish]⟩
+  have h := step q₀ D hd j b true r m (α + A i q p) range
+  dsimp only at h
+  rw [start,finish,add_assoc] at h
+  exact h)
 end
 
 end
