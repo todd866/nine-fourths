@@ -1,3 +1,4 @@
+import Unification.HilbertHydrodynamics.BoundedEvolution
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import PhaseConvention
@@ -19,6 +20,9 @@ A different junction lets the two phases share one outgoing wave.
 We test when the first phase can retain a direction and how long
 that signal can remain visible if a second wave carries away the
 difference between the two responses.
+
+The final checks give global existence and uniqueness under quiet
+inputs and compare the exact sign with a finite detector threshold.
 
 Run from lean/mathlib after building the library imports.
 
@@ -1105,6 +1109,380 @@ variable (k Δ z : ℝ)
   · intro h
     convert h using 1
     ring)
+end
+
+/-! ### Global dynamics with both inputs quiet
+
+The two angular rates form a bounded Lipschitz vector field in the
+maximum norm. Apply the same global evolution result used for the
+harmonic model. Specifying both angles at any one label fixes the
+entire path. We use real lifts of the angles throughout.
+-/
+
+section
+variable (H G k θ₀ φ₀ : ℝ)
+#guard_msgs (drop info) in
+#check (show ∃ θ φ B D : ℝ → ℝ,
+    exterior H G k θ φ 0 B 0 D ∧ θ 0 = θ₀ ∧ φ 0 = φ₀ ∧
+    ∀ θ' φ' B' D' : ℝ → ℝ, exterior H G k θ' φ' 0 B' 0 D' →
+      ∀ s : ℝ, θ' s = θ s → φ' s = φ s → θ' = θ ∧ φ' = φ ∧ B' = B ∧ D' = D from by
+  let L : NNReal := ⟨(1+k^2) * (|H| + |G|), by positivity⟩
+  let drive := fun x y : ℝ => (-(x+y) - k*(k*(x-y)), -(x+y) + k*(k*(x-y)))
+  let v := fun p : ℝ × ℝ => drive (H * Real.sin p.1) (G * Real.sin p.2)
+  have bound (x y r : ℝ) (hx : |x| ≤ |H| * r) (hy : |y| ≤ |G| * r) :
+      ‖drive x y‖ ≤ L*r := by
+    have ha := (abs_add_le x y).trans (add_le_add hx hy)
+    have hd := (abs_sub x y).trans (add_le_add hx hy)
+    rw [show (L : ℝ) = (1+k^2) * (|H| + |G|) by rfl]
+    simp only [drive, Prod.norm_def, Real.norm_eq_abs, max_le_iff]
+    rw [abs_le] at ha hd
+    have hh := mul_le_mul_of_nonneg_left hd.1 (sq_nonneg k)
+    have hu := mul_le_mul_of_nonneg_left hd.2 (sq_nonneg k)
+    constructor <;> apply abs_le.mpr <;> constructor <;> linarith
+  have hL (p : ℝ × ℝ) : ‖v p‖ ≤ L := by
+    rw [← mul_one (L : ℝ)]
+    apply bound <;> rw [abs_mul] <;> exact mul_le_mul_of_nonneg_left
+      (Real.abs_sin_le_one _) (abs_nonneg _)
+  have hv : LipschitzWith L v := by
+    apply lipschitzWith_iff_norm_sub_le.mpr
+    intro p q
+    have hdiff : v p - v q =
+        drive (H * (Real.sin p.1 - Real.sin q.1)) (G * (Real.sin p.2 - Real.sin q.2)) := by
+      ext <;> simp only [v, drive, Prod.fst_sub, Prod.snd_sub] <;> ring
+    rw [hdiff]
+    apply bound
+    · rw [abs_mul, Prod.norm_def]
+      exact mul_le_mul_of_nonneg_left ((Real.abs_sin_sub_sin_le _ _).trans (le_max_left _ _))
+        (abs_nonneg H)
+    · rw [abs_mul, Prod.norm_def]
+      exact mul_le_mul_of_nonneg_left ((Real.abs_sin_sub_sin_le _ _).trans (le_max_right _ _))
+        (abs_nonneg G)
+  obtain ⟨p,hp,hd⟩ := HilbertSpine.Harmonic.bounded_evolution v L L hv hL (θ₀,φ₀)
+  let B := fun t => H * Real.sin (p t).1 + G * Real.sin (p t).2
+  let D := fun t => k * (H * Real.sin (p t).1 - G * Real.sin (p t).2)
+  refine ⟨fun t => (p t).1, fun t => (p t).2, B, D, ?_, by simp [hp], by simp [hp], ?_⟩
+  · intro t
+    have h₁ := (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t (hd t)
+    have h₂ := (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t (hd t)
+    simp only [Pi.zero_apply, zero_add, zero_sub, mul_neg, sub_neg_eq_add, ← sub_eq_add_neg]
+    exact ⟨rfl,rfl,h₁,h₂⟩
+  · intro θ φ B' D' h s hs hs'
+    let q := fun t => (θ t, φ t)
+    have hq (t : ℝ) : HasDerivAt q (v (q t)) t := by
+      obtain ⟨hb,hc,h₁,h₂⟩ := h t
+      simp only [Pi.zero_apply, zero_add, zero_sub] at hb hc h₁ h₂
+      rw [hb,hc,mul_neg,← sub_eq_add_neg] at h₁
+      rw [hb,hc,mul_neg,sub_neg_eq_add] at h₂
+      exact h₁.prodMk h₂
+    have heq : q = p := ODE_solution_unique_univ (v := fun _ => v)
+      (s := fun _ => Set.univ) (t₀ := s) (fun _ => hv.lipschitzOnWith)
+      (fun t => ⟨hq t,trivial⟩) (fun t => ⟨hd t,trivial⟩) (Prod.ext hs hs')
+    have h₁ : θ = fun t => (p t).1 := funext fun t => congrArg Prod.fst (congrFun heq t)
+    have h₂ : φ = fun t => (p t).2 := funext fun t => congrArg Prod.snd (congrFun heq t)
+    refine ⟨h₁,h₂,funext fun t => ?_,funext fun t => ?_⟩
+    · simpa [B,h₁,h₂] using (h t).1
+    · simpa [D,h₁,h₂] using (h t).2.1)
+end
+
+/-! ### An exact sign and a finite detector
+
+Start below both quarter-turn energies, with the sines of the two
+phases of opposite sign. This includes the shared resting pair at
+H = 3 and G = 4 above. No incoming power can replenish storage.
+
+For 0 < k² ≤ 1 the outgoing power is at least 2 k² times the sum
+of the squared responses. The low initial energy keeps both cosines
+positive. As a result each squared response is at least its strength
+times its storage. This gives an exponential upper bound valid at
+all later labels, including after any temporary dip in the signal.
+-/
+
+section
+variable (H G k : ℝ) (θ φ B D : ℝ → ℝ)
+  (hx : exterior H G k θ φ 0 B 0 D) (hH : 0 < H) (hG : 0 < G)
+  (hk : k ≠ 0) (hweak : k^2 ≤ 1)
+  (hstart : storage H (θ 0) + storage G (φ 0) < min H G)
+  (ha : 0 < Real.sin (θ 0)) (hb : Real.sin (φ 0) < 0)
+
+#guard_msgs (drop info) in
+#check (show
+    let E := fun t => storage H (θ t) + storage G (φ t)
+    let c := 2*k^2*min H G
+    (∀ t : ℝ, 0 ≤ t → E t ≤ E 0 * Real.exp (-c*t)) ∧
+    (∀ ε : ℝ, 0 < ε → ∀ᶠ t in atTop, |Real.sin (θ t)| < ε ∧ |Real.sin (φ t)| < ε) ∧
+    (∀ t : ℝ, 0 ≤ t → 0 < Real.sin (θ t) ∧ Real.sin (φ t) < 0) from by
+  intro E c
+  have hd (t : ℝ) : HasDerivAt E (-(B t ^ 2 + D t ^ 2)) t := by
+    obtain ⟨hu,hv,ht,hp⟩ := hx t
+    simp only [Pi.zero_apply, zero_add, zero_sub] at hu hv ht hp
+    unfold E storage
+    convert ((ht.cos.const_sub 1).const_mul H).add ((hp.cos.const_sub 1).const_mul G) using 1
+    linear_combination -B t * hu - D t * hv
+  have decrease : Antitone E := by
+    apply antitone_of_deriv_nonpos (fun t => (hd t).differentiableAt)
+    intro t
+    rw [(hd t).deriv]
+    exact neg_nonpos.mpr (by positivity)
+  have he (t : ℝ) : 0 ≤ storage H (θ t) ∧ 0 ≤ storage G (φ t) :=
+    ⟨mul_nonneg hH.le (sub_nonneg.mpr (Real.cos_le_one _)),
+      mul_nonneg hG.le (sub_nonneg.mpr (Real.cos_le_one _))⟩
+  have quadrant (t : ℝ) (ht : 0 ≤ t) : 0 < Real.cos (θ t) ∧ 0 < Real.cos (φ t) := by
+    have hu := (decrease ht).trans_lt hstart
+    obtain ⟨hp,hq⟩ := lt_min_iff.mp hu
+    obtain ⟨hs,hr⟩ := he t
+    unfold E storage at hp hq
+    unfold storage at hs hr
+    constructor
+    · apply pos_of_mul_pos_right _ hH.le
+      linarith
+    · apply pos_of_mul_pos_right _ hG.le
+      linarith
+  have loss (t : ℝ) (ht : 0 ≤ t) : c * E t ≤ B t ^ 2 + D t ^ 2 := by
+    let x := H * Real.sin (θ t)
+    let y := G * Real.sin (φ t)
+    have h₁ : B t = x + y := by simpa [x,y] using (hx t).1
+    have h₂ : D t = k * (x - y) := by simpa [x,y] using (hx t).2.1
+    have hf (w a : ℝ) (hw : 0 ≤ storage w a) (hc : 0 < Real.cos a)
+        (hm : min H G ≤ w) : min H G * storage w a ≤ (w * Real.sin a)^2 := by
+      have hp := mul_nonneg (mul_nonneg (le_trans (le_min hH.le hG.le) hm) hc.le) hw
+      apply le_trans (mul_le_mul_of_nonneg_right hm hw)
+      unfold storage at hp ⊢
+      linear_combination hp - w^2 * (Real.sin_sq_add_cos_sq a)
+    have hh : min H G * E t ≤ x^2 + y^2 := by
+      unfold E
+      rw [mul_add]
+      exact add_le_add (hf H _ (he t).1 (quadrant t ht).1 (min_le_left _ _))
+        (hf G _ (he t).2 (quadrant t ht).2 (min_le_right _ _))
+    rw [h₁,h₂]
+    unfold c
+    have hnon := mul_nonneg (sub_nonneg.mpr hweak) (sq_nonneg (x+y))
+    linarith [mul_le_mul_of_nonneg_left hh (sq_nonneg k)]
+  let F := fun t => Real.exp (c*t) * E t
+  have hF (t : ℝ) : HasDerivAt F (Real.exp (c*t)*(c*E t - (B t^2 + D t^2))) t := by
+    unfold F
+    convert (((hasDerivAt_id' t).const_mul c).exp).mul (hd t) using 1
+    ring
+  have hdiff : Differentiable ℝ F := fun t => (hF t).differentiableAt
+  have hanti : AntitoneOn F (Set.Ici 0) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Ici 0) hdiff.continuous.continuousOn
+      hdiff.differentiableOn
+    intro t ht
+    rw [(hF t).deriv]
+    exact mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le
+      (sub_nonpos.mpr (loss t (interior_subset ht)))
+  have expBound (t : ℝ) (ht : 0 ≤ t) : E t ≤ E 0 * Real.exp (-c*t) := by
+    have hh := hanti (Set.self_mem_Ici) ht ht
+    simp only [F, mul_zero, Real.exp_zero, one_mul] at hh
+    rw [neg_mul, Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
+    rwa [mul_comm]
+  refine ⟨expBound, ?_, ?_⟩
+  · intro ε hε
+    have hc : 0 < c := by unfold c; positivity
+    have hlimit : Tendsto (fun t => E 0 * Real.exp (-c*t)) atTop (𝓝 0) := by
+      simp_rw [neg_mul]
+      simpa using (Real.tendsto_exp_atBot.comp
+        (tendsto_neg_atTop_atBot.comp (tendsto_id.const_mul_atTop hc))).const_mul (E 0)
+    filter_upwards [eventually_ge_atTop (0:ℝ),
+      hlimit.eventually (gt_mem_nhds (show 0 < min H G * ε^2 / 2 by positivity))] with t ht hu
+    have hh := (expBound t ht).trans_lt hu
+    have small (w a : ℝ) (hw : 0 < w) (hm : min H G ≤ w)
+        (hs : storage w a ≤ E t) : |Real.sin a| < ε := by
+      have hs' := (hs.trans_lt hh).trans_le
+        (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hm (sq_nonneg ε)) (by norm_num))
+      unfold storage at hs'
+      have hl : 2*(1 - Real.cos a) < ε^2 := by
+        apply (mul_lt_mul_iff_right₀ hw).mp
+        linarith
+      nlinarith [Real.sin_sq_add_cos_sq a, sq_nonneg (1-Real.cos a), sq_abs (Real.sin a)]
+    exact ⟨small H _ hH (min_le_left _ _) (le_add_of_nonneg_right (he t).2),
+      small G _ hG (min_le_right _ _) (le_add_of_nonneg_left (he t).1)⟩
+  · -- The product of opposing sines cannot reach zero. An integrating
+    -- factor leaves its derivative as a sum of nonnegative terms.
+    let P := fun t => -Real.sin (θ t) * Real.sin (φ t)
+    let a := fun t => (1+k^2) * (H * Real.cos (θ t) + G * Real.cos (φ t))
+    let source := fun t => (1-k^2) * (G * Real.cos (θ t) * Real.sin (φ t)^2 +
+      H * Real.cos (φ t) * Real.sin (θ t)^2)
+    have hθ : Continuous θ := continuous_iff_continuousAt.mpr fun t =>
+      (hx t).2.2.1.continuousAt
+    have hφ : Continuous φ := continuous_iff_continuousAt.mpr fun t =>
+      (hx t).2.2.2.continuousAt
+    have hp (t : ℝ) : HasDerivAt P (source t - a t * P t) t := by
+      obtain ⟨hu,hv,ht,hp⟩ := hx t
+      simp only [Pi.zero_apply, zero_add, zero_sub] at hu hv ht hp
+      unfold P source a
+      convert ht.sin.neg.mul hp.sin using 1
+      rw [hu,hv,Pi.neg_apply]
+      ring
+    let W := fun t => Real.exp (∫ r in (0:ℝ)..t, a r)
+    let Q := fun t => W t * P t
+    have hQ (t : ℝ) : HasDerivAt Q (W t * source t) t := by
+      have hac : Continuous a := by unfold a; fun_prop
+      have hw : HasDerivAt (fun x => ∫ r in (0:ℝ)..x, a r) (a t) t :=
+        intervalIntegral.integral_hasDerivAt_right (hac.intervalIntegrable 0 t)
+          hac.stronglyMeasurable.stronglyMeasurableAtFilter hac.continuousAt
+      unfold Q W
+      convert hw.exp.mul (hp t) using 1
+      ring
+    have hdq : Differentiable ℝ Q := fun t => (hQ t).differentiableAt
+    have hm : MonotoneOn Q (Set.Ici 0) := by
+      apply monotoneOn_of_deriv_nonneg (convex_Ici 0) hdq.continuous.continuousOn
+        hdq.differentiableOn
+      intro t ht
+      rw [(hQ t).deriv]
+      obtain ⟨h₁,h₂⟩ := quadrant t (interior_subset ht)
+      apply mul_nonneg (Real.exp_pos _).le
+      unfold source
+      exact mul_nonneg (sub_nonneg.mpr hweak) (by positivity)
+    have hpos (t : ℝ) (ht : 0 ≤ t) : 0 < P t := by
+      have hzero : 0 < Q 0 := mul_pos (Real.exp_pos _) (mul_pos_of_neg_of_neg (neg_neg_of_pos ha) hb)
+      exact pos_of_mul_pos_right (hzero.trans_le (hm Set.self_mem_Ici ht ht)) (Real.exp_pos _).le
+    intro t ht
+    have hsin : 0 < Real.sin (θ t) := by
+      by_contra! hneg
+      obtain ⟨r, hr, hz⟩ := intermediate_value_Icc' ht
+        (Real.continuous_sin.comp hθ).continuousOn (show (0:ℝ) ∈ Set.Icc (Real.sin (θ t))
+          (Real.sin (θ 0)) from ⟨hneg, ha.le⟩)
+      have hnr := hpos r hr.1
+      change Real.sin (θ r) = 0 at hz
+      simp [P, hz] at hnr
+    have hn := hpos t ht
+    unfold P at hn
+    exact ⟨hsin, neg_of_mul_pos_right hn (neg_nonpos.mpr hsin.le)⟩)
+end
+
+/-! ### Two possible preparations, one instantaneous readout
+
+The detector reports a sign only above a specified amplitude.
+A silent detector makes no distinction between the signs. This
+models a measurement of one phase without a memory of earlier
+readings. Its threshold is an input.
+
+Use the two conclusions about the signs and their magnitudes from
+the preceding check. Each bounded interval admits a positive
+threshold that distinguishes the mirror histories throughout that
+interval. Every fixed positive threshold eventually fails forever.
+The underlying trajectories still differ. The loss of this readout
+alone establishes no irreversible registration or clock.
+-/
+
+private def detect (ε x : ℝ) : Option Bool :=
+  if ε < |Real.sin x| then some (decide (0 < Real.sin x)) else none
+
+section
+variable (H G k : ℝ) (θ φ B D : ℝ → ℝ)
+  (hx : exterior H G k θ φ 0 B 0 D)
+  (hs : ∀ t : ℝ, 0 ≤ t → 0 < Real.sin (θ t) ∧ Real.sin (φ t) < 0)
+  (hf : ∀ ε : ℝ, 0 < ε → ∀ᶠ t in atTop, |Real.sin (θ t)| < ε ∧ |Real.sin (φ t)| < ε)
+
+#guard_msgs (drop info) in
+#check (show exterior H G k (-θ) (-φ) 0 (-B) 0 (-D) ∧
+    (∀ t, storage H (-θ t) = storage H (θ t) ∧ storage G (-φ t) = storage G (φ t)) ∧
+    (∀ T : ℝ, 0 ≤ T → ∃ ε : ℝ, 0 < ε ∧ ∀ t ∈ Set.Icc (0:ℝ) T,
+      detect ε (θ t) = some true ∧ detect ε (-θ t) = some false) ∧
+    (∀ ε : ℝ, 0 < ε → ∀ᶠ t in atTop,
+      detect ε (θ t) = none ∧ detect ε (-θ t) = none) from by
+  refine ⟨?_, by simp [storage], ?_, ?_⟩
+  · intro t
+    obtain ⟨hu,hv,ht,hp⟩ := hx t
+    simp only [Pi.zero_apply, Pi.neg_apply, Real.sin_neg, zero_add, zero_sub] at *
+    refine ⟨by linarith, by linarith, ?_, ?_⟩
+    · convert ht.neg using 1
+      ring
+    · convert hp.neg using 1
+      ring
+  · intro T hT
+    have hc : Continuous θ := continuous_iff_continuousAt.mpr fun t =>
+      (hx t).2.2.1.continuousAt
+    obtain ⟨s,hmem,hm⟩ := isCompact_Icc.exists_isMinOn (Set.nonempty_Icc.mpr hT)
+      (Real.continuous_sin.comp hc).continuousOn
+    have hpos := (hs s hmem.1).1
+    refine ⟨Real.sin (θ s) / 2, by positivity, ?_⟩
+    intro t ht
+    have hlo : Real.sin (θ s) ≤ Real.sin (θ t) := hm ht
+    have hp := (hs t ht.1).1
+    have hε : Real.sin (θ s) / 2 < Real.sin (θ t) := by linarith
+    simp [detect, Real.sin_neg, abs_of_pos hp, hε, hp, hp.le]
+  · intro ε hε
+    filter_upwards [hf ε hε] with t ht
+    simp [detect, Real.sin_neg, not_lt.mpr ht.1.le])
+end
+
+-- In the worked example both sign and energy hypotheses hold.
+-- Switching the difference channel off leaves an exact stationary
+-- solution. A detector at threshold 1/2 then reads the sign forever.
+#guard_msgs (drop info) in
+#check (show
+    let α := Real.arctan (4/3)
+    let β := α - Real.pi/2
+    0 < Real.sin α ∧ Real.sin β < 0 ∧ storage 3 α + storage 4 β < min 3 4 ∧
+    exterior 3 4 0 (fun _ => α) (fun _ => β) 0 0 0 0 ∧
+    detect (1/2) α = some true ∧ detect (1/2) (-α) = some false from by
+  intro α β
+  have hs : Real.sqrt (1 + (4/3:ℝ)^2) = 5/3 :=
+    (Real.sqrt_eq_iff_eq_sq (by norm_num) (by norm_num)).mpr (by norm_num)
+  have hc : Real.cos α = 3/5 := by unfold α; rw [Real.cos_arctan,hs]; norm_num
+  have ha : Real.sin α = 4/5 := by unfold α; rw [Real.sin_arctan,hs]; norm_num
+  have hb : Real.sin β = -(3/5) := by rw [Real.sin_sub_pi_div_two,hc]
+  refine ⟨by rw [ha]; norm_num, by rw [hb]; norm_num, ?_, ?_, ?_, ?_⟩
+  · simp only [storage, β, Real.cos_sub_pi_div_two, ha, hc]
+    norm_num
+  · intro t
+    norm_num [ha,hb]
+    exact ⟨hasDerivAt_const t α, hasDerivAt_const t β⟩
+  · norm_num [detect,ha]
+  · norm_num [detect,Real.sin_neg,ha])
+
+/-! ### The gain restriction matters
+
+For k² > 1 a low-energy trajectory can reverse the first sign.
+Specify the trajectory at its zero crossing. Just before it both
+signs are visible and opposite. Just after it the first sign has
+changed. The global existence check supplies the two sides of the
+trajectory, and the equations are autonomous.
+-/
+section
+variable (k : ℝ) (θ φ B D : ℝ → ℝ)
+  (hx : exterior 1 1 k θ φ 0 B 0 D) (hk : 1 < k^2)
+  (hθ : θ 0 = 0) (hφ : φ 0 = -(Real.pi/6))
+
+#guard_msgs (drop info) in
+#check (show ∃ s t : ℝ, s < 0 ∧ 0 < t ∧
+    storage 1 (θ s) + storage 1 (φ s) < 1 ∧
+    0 < Real.sin (θ s) ∧ Real.sin (φ s) < 0 ∧ Real.sin (θ t) < 0 from by
+  obtain ⟨hb,hd,ht,hp⟩ := hx 0
+  have hc : ContinuousAt (fun t => storage 1 (θ t) + storage 1 (φ t)) 0 := by
+    have hu := ht.continuousAt
+    have hv := hp.continuousAt
+    unfold storage
+    fun_prop
+  have hlow : ∀ᶠ s in 𝓝 (0:ℝ), storage 1 (θ s) + storage 1 (φ s) < 1 := by
+    apply hc.eventually (gt_mem_nhds ?_)
+    have hcos : 0 < Real.cos (Real.pi/6) :=
+      Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
+    simp only [storage, hθ, hφ, Real.cos_zero, Real.cos_neg]
+    linarith
+  have hneg : ∀ᶠ s in 𝓝 (0:ℝ), Real.sin (φ s) < 0 := by
+    apply hp.sin.continuousAt.eventually (gt_mem_nhds ?_)
+    change Real.sin (φ 0) < 0
+    rw [hφ,Real.sin_neg,Real.sin_pi_div_six]
+    norm_num
+  have hs : HasDerivAt (fun t => Real.sin (θ t)) ((1-k^2)/2) 0 := by
+    simp only [Pi.zero_apply, zero_add, hθ, hφ, Real.sin_zero, Real.sin_neg,
+      Real.sin_pi_div_six] at hb hd
+    convert ht.sin using 1
+    rw [hb,hd,hθ,Real.cos_zero,Pi.zero_apply]
+    ring
+  obtain ⟨hl,hr⟩ := hasDerivAt_iff_tendsto_slope_left_right.mp hs
+  have hn : (1-k^2)/2 < 0 := by linarith
+  have hslt : ∀ᶠ s in 𝓝[<] (0:ℝ), s < 0 := self_mem_nhdsWithin
+  have htgt : ∀ᶠ t in 𝓝[>] (0:ℝ), 0 < t := self_mem_nhdsWithin
+  obtain ⟨s,hsl,hss,he,hf⟩ := ((hl.eventually (gt_mem_nhds hn)).and
+    (hslt.and ((hlow.and hneg).filter_mono nhdsWithin_le_nhds))).exists
+  obtain ⟨t,htr,htt⟩ := ((hr.eventually (gt_mem_nhds hn)).and htgt).exists
+  simp only [slope_def_field,hθ,Real.sin_zero,sub_zero] at hsl htr
+  refine ⟨s,t,hss,htt,he,?_,hf,?_⟩
+  · simpa using (div_lt_iff_of_neg hss).mp hsl
+  · simpa using (div_lt_iff₀ htt).mp htr)
 end
 
 end
