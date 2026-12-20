@@ -7728,31 +7728,101 @@ theorem normalized_bound (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v
     (show 0 ≤ v 0 ^ 2 + v 1 ^ 2 by positivity)
   linarith [disk_lower]
 
+theorem cutoff_exact : mK = 33 := by
+  let b := 128 * (BlackHole.bhBits BlackHole.naturalUnits 1 + 1)
+  have bounds : 2440 ≤ b ∧ b ≤ 2460 := by
+    unfold b
+    rw [BlackHole.bhBits_natural]
+    have pos := Real.log_pos (by norm_num : (1:ℝ) < 2)
+    constructor <;> field_simp <;>
+      linarith [Real.pi_gt_d2,Real.pi_lt_d2,Real.log_two_lt_d9,Real.log_two_gt_d9]
+  have bp : 0 < b := by linarith
+  have pow : (b ^ ((4:ℝ)/9)) ^ (9:ℕ) = b ^ (4:ℕ) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul bp.le]
+    norm_num
+  have lo : 32 ≤ b ^ ((4:ℝ)/9) := by
+    by_contra! h
+    have le := pow_le_pow_left₀ (Real.rpow_nonneg bp.le _) h.le 9
+    rw [pow] at le
+    linarith [pow_le_pow_left₀ (by norm_num) bounds.1 4]
+  have hi : b ^ ((4:ℝ)/9) < 33 := by
+    by_contra! h
+    have le := pow_le_pow_left₀ (by norm_num) h 9
+    rw [pow] at le
+    linarith [pow_le_pow_left₀ bp.le bounds.2 4]
+  have small : (2:ℝ) ^ ((4:ℝ)/3) ≤ 32 := by
+    calc
+      _ ≤ (2:ℝ) ^ (5:ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
+      _ = 32 := by norm_num
+  unfold mK mCascade
+  rw [lossyCascade_cutoffRatio,wThreshold,Interlock.horizonInterlockThreshold,
+    max_eq_right (small.trans lo)]
+  apply (Nat.floor_eq_iff (by positivity)).mpr
+  push_cast
+  constructor <;> linarith
+
+theorem recorder_floor {count : ℕ} (R : Interlock.DimFlowRecorder 3 mK count) :
+    8976 ≤ count := by
+  change (Σ' (recorder : Whole.SelfUpdateRecorder mK count)
+    (U : Set (Whole.resolvedVelocities mK)), IsOpen U ∧ U.Nonempty ∧
+      ∀ v ∈ U, recorder.eval v = Whole.resolvedVertex mK v v) at R
+  obtain ⟨recorder,U,op,ne,ok⟩ := R
+  have h := Whole.self_update_recorder_lower recorder op ne ok
+  rw [cutoff_exact] at h
+  norm_num [Whole.retainedCount] at h
+  omega
+
+theorem price_bound (x : Geometry.Vec 2) : 11 / 100 < price (field.measurer x) := by
+  rw [price,bath_kT,measurer_temperature]
+  change 11 / 100 < 1 * 1 / (2 * Real.pi * 1) * Real.log 2
+  rw [div_mul_eq_mul_div,lt_div_iff₀ (by positivity)]
+  linarith [Real.pi_lt_d2,Real.log_two_gt_d9]
 /-- A conservative upper bound for this chart at fixed time normalization. -/
 theorem normalized_capacity (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v)
     (time : |v 0| ≤ 1) {count : ℕ} (fit : Fits (field.measurer x) v count) :
-    count < 192 := by
-  have p : 1 / 12 < price (field.measurer x) := by
-    rw [price,bath_kT,measurer_temperature]
-    change 1 / 12 < 1 * 1 / (2 * Real.pi * 1) * Real.log 2
-    rw [div_mul_eq_mul_div,lt_div_iff₀ (by positivity)]
-    linarith [Real.pi_lt_four,Real.log_two_gt_d9]
+    count < 146 := by
+  have p := price_bound x
   have budget := ((fixed _).mp fit).trans (normalized_bound x v hv time)
   by_contra! h
-  have lo : (192 : ℝ) ≤ count := by exact_mod_cast h
+  have lo : (146 : ℝ) ≤ count := by exact_mod_cast h
   linarith [mul_le_mul_of_nonneg_left lo (price_pos (field.measurer x)).le]
 
-theorem normalized_obstruction (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v)
-    (time : |v 0| ≤ 1) : ¬ Fits (field.measurer x) v mM := by
+/-- Even the least admissible channel count fails at unit normalization. -/
+theorem compact_obstruction (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v)
+    (time : |v 0| ≤ 1) {count : ℕ} (R : Interlock.DimFlowRecorder 3 mK count) :
+    ¬ Fits (field.measurer x) v count := by
   intro fit
-  have hk : 1 ≤ mK := by
-    unfold mK mCascade
-    rw [lossyCascade_cutoffRatio]
-    exact Nat.le_floor (by push_cast; linarith [wThreshold_pos])
-  have low : 384 ≤ mM := by
-    unfold mM
-    exact Nat.mul_le_mul_left 6 (Nat.pow_le_pow_left (show 4 ≤ 3 * mK + 1 by omega) 3)
-  exact (not_lt.mpr (le_trans (by decide : 192 ≤ 384) low)) (normalized_capacity x v hv time fit)
+  have := normalized_capacity x v hv time fit
+  have := recorder_floor R
+  omega
+
+theorem normalized_obstruction (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNull v)
+    (time : |v 0| ≤ 1) : ¬ Fits (field.measurer x) v mM :=
+  compact_obstruction x v hv time (flowRecorder mK)
+
+/-- Conditional on additive pooling of the individual fluxes. The
+directions and locations may vary. No pooling mechanism is assumed
+by the single-generator spine. -/
+theorem pooling_floor {count pulses : ℕ} (R : Interlock.DimFlowRecorder 3 mK count)
+    (x : Fin pulses → Geometry.Vec 2) (v : Fin pulses → Fin 4 → ℝ)
+    (hv : ∀ i, IsNull (v i)) (time : ∀ i, |v i 0| ≤ 1)
+    (budget : price center * count ≤ ∑ i, field.deltaQ (x i) (v i)) :
+    62 ≤ pulses := by
+  have cap : (∑ i, field.deltaQ (x i) (v i)) ≤ (pulses : ℝ) * 16 := by
+    simpa using Finset.sum_le_sum (s := Finset.univ)
+      (fun i _ => normalized_bound (x i) (v i) (hv i) (time i))
+  have floor : (8976 : ℝ) ≤ count := by exact_mod_cast recorder_floor R
+  have cost := mul_le_mul_of_nonneg_left floor (price_pos center).le
+  have rate : 11 / 100 < price center := price_bound 0
+  by_contra! h
+  have hi : (pulses : ℝ) ≤ 61 := by exact_mod_cast (show pulses ≤ 61 by omega)
+  linarith
+
+#print axioms cutoff_exact
+#print axioms recorder_floor
+#print axioms price_bound
+#print axioms compact_obstruction
+#print axioms pooling_floor
 
 theorem scale_required : 1 < factor := by
   by_contra! h
