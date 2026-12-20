@@ -17299,6 +17299,192 @@ theorem slots (hn : 0 < n) (hp : ∀ b, 0 < p.prob b)
 
 end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Prepared
 
+namespace Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Prepared.Rotor
+
+open Fin.NatCast
+
+abbrev Cell (k : ℕ) := Fin (2*k+1) × Bool
+variable {k : ℕ}
+
+/-- A common translation for both sectors, with a fixed detector arc. -/
+def move (t : ℕ) : Equiv.Perm (Cell k) :=
+  Equiv.prodCongr (Equiv.addRight (t : Fin (2*k+1))) (Equiv.refl Bool)
+
+def detector (b : Bool) (x : Cell k) : ℂ :=
+  if k < x.1.val ∧ x.2 = b then 1 else 0
+
+def probe (t : ℕ) (b : Bool) : Op (Cell k) :=
+  diagonal fun x => detector b (move t x)
+
+theorem compose (s t : ℕ) (x : Cell k) : move (s+t) x = move t (move s x) := by
+  change (x.1 + ((s+t : ℕ) : Fin (2*k+1)),x.2) = (x.1 + (s : Fin (2*k+1)) + t,x.2)
+  have e : ((s+t : ℕ) : Fin (2*k+1)) = (s : Fin (2*k+1)) + (t : Fin (2*k+1)) :=
+    Fin.ext (Nat.add_mod s t _)
+  rw [e,add_assoc]
+
+theorem returns (x : Cell k) : move (2*k+1) x = x := by
+  change (x.1 + ((2*k+1 : ℕ) : Fin (2*k+1)),x.2) = x
+  rw [Fin.natCast_self,add_zero]
+
+theorem act (t : ℕ) (b : Bool) (w : Cell k → ℂ) (x : Cell k) :
+    (probe t b *ᵥ w) x = detector b (move t x) * w x := by
+  simp [probe,Matrix.mulVec,dotProduct,Matrix.diagonal_apply]
+
+theorem arc (t : ℕ) (ht : t ≤ k) (b : Bool) (x : Cell k) (hx : x.1.val ≤ k) :
+    detector b (move t x) = if k < x.1.val + t ∧ x.2 = b then 1 else 0 := by
+  have e : (t : Fin (2*k+1)).val = t := by
+    rw [Fin.val_natCast,Nat.mod_eq_of_lt (by omega)]
+  change (if k < (x.1 + (t : Fin (2*k+1))).val ∧ x.2 = b then (1:ℂ) else 0) = _
+  rw [Fin.val_add_eq_of_add_lt (by omega),e]
+
+/-- Localization, without a prescribed timing distribution, suffices. -/
+def trial (ψ : Cell k → ℂ) (unit : star ψ ⬝ᵥ ψ = 1)
+    (loc : ∀ x, ψ x ≠ 0 → x.1.val ≤ k) : Trial (Cell k) k where
+  ψ := ψ
+  unit := unit
+  P := probe
+  adj := by
+    intro i _ b
+    ext x y
+    by_cases h : x = y
+    · subst y
+      simp [probe,Matrix.conjTranspose_apply,detector]
+    · simp [probe,Matrix.conjTranspose_apply,h,Ne.symm h]
+  stays := by
+    intro i j ij jk b c
+    funext x
+    rw [act,act,ite_apply,act,Pi.zero_apply]
+    by_cases hx : ψ x = 0
+    · simp [hx]
+    rw [arc j jk c x (loc x hx),arc i (ij.trans jk) b x (loc x hx)]
+    by_cases hit : k < x.1.val + i ∧ x.2 = b
+    · have late : k < x.1.val + j := by omega
+      simp [late,hit.1,hit.2]
+    · simp [hit]
+
+def site : Log k → Cell k
+  | none => (0,false)
+  | some (r,b) => (⟨k-r.val,by omega⟩,b)
+
+theorem distinct : Function.Injective (site (k := k)) := by
+  intro x y h
+  have e := congrArg (fun z : Cell k => z.1.val) h
+  have f := congrArg Prod.snd h
+  rcases x with _|⟨i,b⟩ <;> rcases y with _|⟨j,c⟩
+  · rfl
+  · change 0 = k-j.val at e
+    omega
+  · change k-i.val = 0 at e
+    omega
+  · change k-i.val = k-j.val at e
+    change b = c at f
+    rw [show i = j by omega,f]
+
+variable (q : ProbDist (Log k))
+
+def seed : Cell k → ℂ :=
+  Function.extend site (fun z => (Real.sqrt (q.prob z) : ℂ)) 0
+
+theorem localized (x : Cell k) (hx : seed q x ≠ 0) : x.1.val ≤ k := by
+  by_cases h : x ∈ Set.range site
+  · obtain ⟨z,rfl⟩ := h
+    rcases z with _|⟨r,b⟩
+    · exact Nat.zero_le _
+    · exact Nat.sub_le _ _
+  · exact (hx (Function.extend_apply' _ _ x h)).elim
+
+theorem expectation (f : Cell k → ℂ) :
+    star (seed q) ⬝ᵥ (fun x => f x * seed q x) =
+      ∑ z, f (site z) * (q.prob z : ℂ) := by
+  symm
+  apply Fintype.sum_of_injective site distinct
+  · intro x hx
+    have e : seed q x = 0 := Function.extend_apply' _ _ x hx
+    simp [e]
+  · intro z
+    simp only [Pi.star_apply,seed,distinct.extend_apply,Complex.star_def,Complex.conj_ofReal]
+    rw [mul_left_comm,← Complex.ofReal_mul,Real.mul_self_sqrt (q.nonneg z)]
+
+theorem clears (b : Bool) : probe (2*k+1) b *ᵥ seed q = 0 := by
+  funext x
+  rw [act,returns]
+  by_cases hx : seed q x = 0
+  · simp [hx]
+  simp [detector,Nat.not_lt.mpr (localized q x hx)]
+
+#print axioms clears
+
+/-- The probability of each future first hit can already be read at a
+single initial site. The rotor transports the timing law supplied to it. -/
+theorem initial (z : Log k) :
+    star (seed q (site z)) * seed q (site z) = (q.prob z : ℂ) := by
+  simp only [seed,distinct.extend_apply,Complex.star_def,Complex.conj_ofReal]
+  rw [← Complex.ofReal_mul,Real.mul_self_sqrt (q.nonneg z)]
+
+#print axioms initial
+
+theorem norm : star (seed q) ⬝ᵥ seed q = 1 := by
+  simpa [← Complex.ofReal_sum,q.sum_eq_one] using expectation q (fun _ => 1)
+
+def run := trial (seed q) (norm q) (localized q)
+
+theorem visible (j : ℕ) (hj : j ≤ k) (b : Bool) :
+    star (seed q) ⬝ᵥ v (run q) j b =
+      ∑ r : Fin k, if r.val < j then (q.prob (some (r,b)) : ℂ) else 0 := by
+  change star (seed q) ⬝ᵥ (probe j b *ᵥ seed q) = _
+  rw [show probe j b *ᵥ seed q = fun x => detector b (move j x) * seed q x from
+    funext (act j b _),expectation,Fintype.sum_option,Fintype.sum_prod_type]
+  have zero : detector b (move j (site (k := k) none)) = 0 := by
+    rw [arc j hj _ _ (by simp [site])]
+    simp [site,Nat.not_lt.mpr hj]
+  rw [zero,zero_mul,zero_add]
+  apply Finset.sum_congr rfl
+  intro r _
+  have aux (c : Bool) : detector b (move j (site (some (r,c)))) =
+      if r.val < j ∧ c = b then 1 else 0 := by
+    rw [arc j hj _ _ (Nat.sub_le _ _)]
+    simp only [site,show k < k-r.val+j ↔ r.val < j by omega]
+  cases b <;> by_cases h : r.val < j <;> simp [aux,h]
+
+variable (times : ℕ → ℝ) (n : ℕ) (p : ProbDist Bool)
+
+theorem realizes : Matches (run (logLaw times n p k)) times n p := by
+  intro j hj b
+  change star (seed _) ⬝ᵥ v (run (logLaw times n p k)) j b = _
+  rw [visible _ j hj]
+  induction j with
+  | zero => simp [live,remaining]
+  | succ j ih =>
+    have step (r : Fin k) :
+        (if r.val < j+1 then ((logLaw times n p k).prob (some (r,b)) : ℂ) else 0) =
+        (if r.val < j then ((logLaw times n p k).prob (some (r,b)) : ℂ) else 0) +
+        (if r = ⟨j,hj⟩ then ((mass times n j * p.prob b : ℝ) : ℂ) else 0) := by
+      by_cases e : r = ⟨j,hj⟩
+      · subst r; simp [logLaw]
+      · have ne : r.val ≠ j := fun he => e (Fin.ext he)
+        rw [ite_eq_right e,add_zero]
+        by_cases h : r.val < j
+        · rw [ite_eq_left (show r.val < j+1 by omega),ite_eq_left h]
+        · rw [ite_eq_right (show ¬r.val < j+1 by omega),ite_eq_right h]
+    simp_rw [step]
+    rw [Finset.sum_add_distrib,ih (Nat.le_of_succ_le hj),Finset.sum_ite_eq',
+      ite_eq_left (Finset.mem_univ _),advance_live,mass]
+    push_cast
+    ring
+
+#print axioms compose
+#print axioms returns
+#print axioms act
+#print axioms arc
+#print axioms distinct
+#print axioms localized
+#print axioms expectation
+#print axioms norm
+#print axioms visible
+#print axioms realizes
+
+end Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Prepared.Rotor
+
 end PhaseFlow
 
 end Exchange
