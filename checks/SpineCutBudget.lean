@@ -8082,8 +8082,8 @@ theorem compact_obstruction (x : Geometry.Vec 2) (v : Fin 4 → ℝ) (hv : IsNul
   have := recorder_floor R
   omega
 
-/-! A reduced inverse problem on plane densities. Only the original
-density comes with the curved chart. We retain the mass potential law
+/-! A reduced inverse problem on plane densities. The original
+density comes with a shared chart. We retain the mass potential law
 and the central directional heat law as observables. -/
 namespace Density
 
@@ -8208,6 +8208,189 @@ theorem cutoff_not_identified :
 #print axioms no_classifier
 #print axioms classifier_iff
 #print axioms cutoff_not_identified
+
+section LocalCharts
+open Geometry
+
+/-- Each plane point carries its own normal chart. The region uses
+the original plane's difference operators. No transition maps between
+the normal charts are assumed. -/
+def amplitude (a : ℝ) (x : Plane) := concentrated a x / (2 * stressScale wEta)
+
+def localFrames (a : ℝ) : Frames Plane 4 where
+  metric x := curvedMetric (amplitude a x)
+  origin _ := 0
+  normal _ := curved_normal _
+
+theorem local_trace (a : ℝ) (x : Plane) :
+    minkowskiTrace ((localFrames a).R x) = 0 := curved_trace _
+
+private theorem trace_divergence (a : ℝ) :
+    SpineWitnessCurved.region.div (localFrames a).R = 0 := by
+  change SpineWitnessCurved.region.extDeriv
+    (fun x => minkowskiTrace ((localFrames a).R x) / 4) = 0
+  simp only [local_trace,zero_div]
+  exact map_zero _
+
+private theorem local_ds (a : ℝ) (x : Plane) (b : Fin 4) :
+    ev ((localFrames a).origin x) (D b (scalarCurvature ((localFrames a).metric x))) = 0 :=
+  curved_dscalar (amplitude a x) b
+
+private def assemble (F : Frames Plane 4)
+    (hz : SpineWitnessCurved.region.div F.R = 0)
+    (ht : ∀ x, minkowskiTrace (F.R x) = 0)
+    (ds : ∀ x b, ev (F.origin x) (D b (scalarCurvature (F.metric x))) = 0) : Region Plane 4 where
+  toFrames := F
+  T x := stressScale wEta • F.R x
+  div := SpineWitnessCurved.region.div
+  extDeriv := SpineWitnessCurved.region.extDeriv
+  div_in_frame x b := by
+    rw [hz, contracted_bianchi_normal (F.normal x)]
+    rw [ds,mul_zero]
+    rfl
+  dtrace_in_frame x b := by
+    simp only [ht]
+    rw [ds]
+    exact sub_self (0 : ℝ)
+  conserved := by
+    change SpineWitnessCurved.region.div (stressScale wEta • F.R) = 0
+    rw [map_smul,hz,smul_zero]
+  div_scalar_metric := SpineWitnessCurved.region.div_scalar_metric
+  connected_const := SpineWitnessCurved.region.connected_const
+
+def localRegion (a : ℝ) := assemble (localFrames a) (trace_divergence a) (local_trace a) (local_ds a)
+
+def localField (a : ℝ) : MeasurerField (localRegion a) where
+  ℓ _ := 1
+  ℓ_pos _ := one_pos
+  c := 1
+  c_pos := one_pos
+  η := wEta
+  η_pos := wEta_pos
+  ħ := 1
+  ħ_pos := one_pos
+  pencil := 1
+  pencil_pos := one_pos
+  deltaQ x := (matterMeasurerField (amplitude a x) wEta wEta_pos).deltaQ true
+  T_symm x := (matterMeasurerField (amplitude a x) wEta wEta_pos).T_symm true
+  generators _ u hu := curvedGenerator _ u hu
+  heat_flux _ _ _ := rfl
+
+theorem local_balance (a : ℝ) (x : Plane) :
+    registrationLedger ((localField a).measurer x)
+      (Chain.horizonRegistrar (localField a).toPencils x) :=
+  matter_ledgersBalance (amplitude a x) wEta wEta_pos true
+
+theorem local_density (a : ℝ) (x : Plane) :
+    (localRegion a).T x 0 0 = concentrated a x := by
+  change (stressScale wEta • (mixedFrames (amplitude a x)).R true) 0 0 = _
+  rw [mixedFrames_R_true]
+  have hp : 0 < stressScale wEta := by unfold stressScale; have := wEta_pos; positivity
+  simp [amplitude]
+  field_simp
+
+theorem local_mass {a : ℝ} (ha : 1 ≤ a) :
+    (∫ x, (localRegion a).T x 0 0) = weak.sourceMass := by
+  simp_rw [local_density]
+  exact mass ha
+
+theorem vacuum {a : ℝ} (ha : 1 ≤ a) (r : ℝ) (hr : 0 < r) :
+    (localRegion a).R (ray r) = 0 ∧ (localRegion a).T (ray r) = 0 := by
+  have hx : 1 ≤ 4 * (ray r 0 ^ 2 + ray r 1 ^ 2) := by
+    change 1 ≤ 4 * (max r ((1+r)/2) ^ 2 + (0:ℝ) ^ 2)
+    have h : 1 / 2 < max r ((1+r)/2) := lt_of_lt_of_le (by linarith) (le_max_right _ _)
+    nlinarith
+  have zero : (localRegion a).R (ray r) = 0 := by
+    change (mixedFrames (amplitude a (ray r))).R true = 0
+    rw [mixedFrames_R_true,amplitude,outside ha _ hx]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  refine ⟨zero,?_⟩
+  change stressScale wEta • (localRegion a).R (ray r) = 0
+  rw [zero,smul_zero]
+
+private def extendWeak {R : Region Plane 4} (F : MeasurerField R)
+    (vac : ∀ r : ℝ, 0 < r → R.R (ray r) = 0 ∧ R.T (ray r) = 0)
+    (hh : F.ħ = field.ħ) (he : F.η = field.η) : LedgerOrbit.WeakFieldLimit 3 R F where
+  unitSphereArea := weak.unitSphereArea
+  unitSphereArea_pos := weak.unitSphereArea_pos
+  sourceMass := weak.sourceMass
+  sourceMass_pos := weak.sourceMass_pos
+  radialPoint := ray
+  potential := weak.potential
+  potential_differentiable := weak.potential_differentiable
+  lambda_zero Λ h := by
+    have e := congrFun (congrFun (h (ray 1)) 0) 0
+    rw [(vac 1 one_pos).1,(vac 1 one_pos).2] at e
+    simpa [minkowskiTrace,minkowskiMatrix] using e
+  exterior_static_vacuum r hr i := by rw [(vac r hr).2]; rfl
+  linearised_ricci00_eq_laplacian r hr := by
+    have eq := weak.linearised_ricci00_eq_laplacian r hr
+    have old : SpineWitnessCurved.region.R (weak.radialPoint r) = 0 := (ray_exterior r hr).1
+    rw [old] at eq
+    rw [(vac r hr).1]
+    exact eq
+  inner_gauss_flux := by rw [hh,he]; exact weak.inner_gauss_flux
+  potential_tendsto_zero := weak.potential_tendsto_zero
+
+def localWeak {a : ℝ} (ha : 1 ≤ a) :=
+  extendWeak (localField a) (vacuum ha) rfl rfl
+
+theorem local_signal (a : ℝ) :
+    ((localField a).measurer 0).deltaQ nullVec4 = signal (concentrated a) := by
+  change ((1:ℝ) / 1 * 1) * (nullVec4 ⬝ᵥ ((stressScale wEta •
+    (mixedFrames (amplitude a 0)).R true) *ᵥ nullVec4)) = _
+  rw [mixedFrames_R_true,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul]
+  have hp : 0 < stressScale wEta := by unfold stressScale; have := wEta_pos; positivity
+  simp [signal,amplitude,nullVec4,basisVec,mulVec,dotProduct,Fin.sum_univ_succ]
+  field_simp
+  ring
+
+theorem local_equation (a : ℝ) :
+    ∃ Λ : ℝ, ∀ x : Plane,
+      (localRegion a).R x -
+        ((1 / 2 : ℝ) * minkowskiTrace ((localRegion a).R x)) • minkowskiMatrix 4 +
+        Λ • minkowskiMatrix 4 = (8 * Real.pi * newtonG (localField a).ħ (localField a).η) •
+          (localRegion a).T x :=
+  (field_equation (localField a) (by decide : 3 ≤ 4)).mp
+    ((field_registration (localField a) (by decide : 3 ≤ 4)).mpr (local_balance a))
+
+theorem local_potential {a : ℝ} (ha : 1 ≤ a) :
+    (fun r : {r : ℝ // 1 / 2 ≤ r} => (localWeak ha).potential r.val) =
+      readings (concentrated a) := by
+  funext r
+  exact (same_exterior ha r.val r.property).symm
+
+/-- At the same unit null direction and fixed apparatus, even the full
+potential function cannot decide existence of a funded recorder. -/
+theorem local_obstruction :
+    ¬ ∃ predict : (ℝ → ℝ) → Prop, ∀ (a : ℝ) (ha : 1 ≤ a),
+      predict (localWeak ha).potential ↔
+        ∃ m, Nonempty (Interlock.DimFlowRecorder 3 mK m) ∧
+          Fits ((localField a).measurer 0) nullVec4 m := by
+  rintro ⟨predict,correct⟩
+  apply cutoff_not_identified
+  refine ⟨fun _ => predict weak.potential,fun a ha => ?_⟩
+  have cost : price ((localField a).measurer 0) = price center := by
+    rw [price,price,bath_kT,bath_kT,measurer_temperature,measurer_temperature]
+    exact Eq.trans (b := (1:ℝ) * 1 / (2 * Real.pi * 1) * Real.log 2) rfl rfl
+  have h := correct a ha
+  rw [flow_fits,cost,local_signal] at h
+  exact h
+
+#print axioms local_trace
+#print axioms localRegion
+#print axioms local_balance
+#print axioms local_density
+#print axioms local_mass
+#print axioms vacuum
+#print axioms localWeak
+#print axioms local_signal
+#print axioms local_equation
+#print axioms local_potential
+#print axioms local_obstruction
+
+end LocalCharts
 
 end Density
 
