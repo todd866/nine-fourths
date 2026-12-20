@@ -2941,6 +2941,134 @@ theorem matched_minimum_spec (ω : RootNineFourths.ExternalOmegaNineFourths) (U 
 
 #print axioms matched_minimum_spec
 
+/-- Change the resolution by a positive factor. The geometry, pencil,
+coupling and stress stay fixed. -/
+def retune (H : MeasurerField region) {q : ℝ} (hq : 0 < q) : MeasurerField region :=
+  { H with
+    ℓ := fun x => q * H.ℓ x
+    ℓ_pos := fun x => mul_pos hq (H.ℓ_pos x)
+    deltaQ := fun x v => H.deltaQ x v / q
+    heat_flux := by
+      intro x v hv
+      rw [H.heat_flux x v hv]
+      field_simp [hq.ne',(H.ℓ_pos x).ne']
+    }
+
+theorem retune_price (H : MeasurerField region) {q : ℝ} (hq : 0 < q) (x : X) :
+    price ((retune H hq).measurer x) = price (H.measurer x) / q := by
+  rw [price,price,bath_kT,bath_kT,measurer_temperature,measurer_temperature]
+  change H.ħ * H.c / (2 * Real.pi * (q * H.ℓ x)) * Real.log 2 =
+    H.ħ * H.c / (2 * Real.pi * H.ℓ x) * Real.log 2 / q
+  ring
+
+theorem retune_fit (H : MeasurerField region) {q : ℝ} (hq : 0 < q) (x : X)
+    (k : Fin d → ℝ) (n : ℕ) :
+    Fits ((retune H hq).measurer x) k n ↔ Fits (H.measurer x) k n := by
+  rw [fixed,fixed,retune_price,div_mul_eq_mul_div]
+  exact div_le_div_iff_of_pos_right hq
+
+theorem retune_mass_iff (H : MeasurerField region) {q : ℝ} (hq : 0 < q) (x : X) (M : ℝ) :
+    matchedMass ((retune H hq).measurer x) = M ↔
+      q = M / matchedMass (H.measurer x) := by
+  rw [eq_div_iff (matched_positive _).ne']
+  change q * H.ℓ x * H.ħ * H.η / H.c = M ↔ q * (H.ℓ x * H.ħ * H.η / H.c) = M
+  ring_nf
+
+def unitData : RadialData (s:=3) (chart minimumScale) where
+  A := weak.unitSphereArea
+  positive := weak.unitSphereArea_pos
+  point := ray
+  V := weak.potential
+  diff := weak.potential_differentiable
+  vac := (exterior minimum_gt_one.le).exterior_static_vacuum
+  lap := (exterior minimum_gt_one.le).linearised_ricci00_eq_laplacian
+  decay := weak.potential_tendsto_zero
+
+def sharedField := retune (measurements minimumScale) (by norm_num : (0:ℝ) < 4)
+
+theorem shared_probes : FieldTest sharedField (by decide : 3 ≤ 4) :=
+  (field_equation _ _).mpr (equation minimumScale)
+
+theorem shared_bath : hawkingBath naturalUnits 1 one_pos = (sharedField.measurer 0).bath := by
+  let H := sharedField.measurer 0
+  have diam : H.ℓ = 2 * schwarzschildRadius naturalUnits 1 := by
+    change (4:ℝ) * 1 = _
+    rw [schwarzschildRadius_natural]
+    norm_num
+  have h := measurer_temperature_eq_hawking_kT naturalUnits one_pos H rfl rfl diam
+  rw [hawkingBath_kT,show naturalUnits.kB = 1 from rfl,one_mul] at h
+  exact (ThermalBath.mk.injEq ..).mpr ⟨rfl,h.symm⟩
+
+theorem shared_orbit : unitData.boundedOrbit (sharedField.measurer 0).bath := by
+  rw [← shared_bath]
+  exact ⟨1,one_pos,SpineWitnessCurved.orbit⟩
+
+theorem shared_mass : unitData.massAtOne sharedField = 1 := by
+  rw [unitData.orbit_mass sharedField nullVec4_isNull shared_orbit shared_probes
+    (t:=1) one_pos SpineWitnessCurved.orbit.1]
+  change 1 / (1 * newtonGd 3 (4 * Real.pi) 1 wEta) = 1
+  rw [newtonGd_three_eq_newtonG]
+  norm_num [newtonG,wEta,jacobsonEta,naturalUnits]
+
+theorem shared_cost :
+    (cycleRun (sharedField.measurer 0).bath (leastChannels 3 mK)).totalHeat =
+      (sharedField.measurer 0).deltaQ nullVec4 := by
+  rw [cycle_price (sharedField.measurer 0)]
+  unfold sharedField
+  rw [retune_price,div_mul_eq_mul_div,← cycle_price,exact_cost]
+  rfl
+theorem shared_budget :
+    ProbeBudget (sharedField.measurer 0) (by decide : 3 ≤ 4) nullVec4
+      (4 * Real.log 2 * measurerPlanckArea (sharedField.measurer 0) * leastChannels 3 mK) := by
+  have bal := (finite_balance _ _).mpr (shared_probes 0)
+  apply (probe_flow_iff _ _ nullVec4_isNull bal mK).mpr
+  refine ⟨_,⟨leastRecorder 3 mK⟩,(fixed _).mpr ?_⟩
+  rw [← cycle_price]
+  exact shared_cost.le
+
+/-- A common numerical mass and bath, keeping the minimum chart and
+the exterior potential. Resolution is chosen to match the diameter. -/
+def sharedMinimum (ω : RootNineFourths.ExternalOmegaNineFourths) : SpinePremises :=
+  let P := curvedWitness ω
+  @completeFromOrbit Plane 3 (chart minimumScale) unitData sharedField 0 nullVec4
+    nullVec4_isNull shared_orbit shared_probes naturalUnits 1 one_pos unitBath mCascade
+    shared_budget
+    P.selfSimilar P.hRe_gt rfl P.flrw P.flrwBalance
+    P.cosmicWebMeasure P.instCosmicWebProb P.cosmicWebNeg P.cosmicWebSing P.gwM1 P.hGwM1Lo
+    P.hGwM1Hi P.gwM2 P.hGwM2Lo P.hGwM2Hi P.gwMf P.hGwMfLo P.gwChi1 P.hGwChi1Lo P.hGwChi1Hi
+    P.gwChi2 P.hGwChi2Lo P.hGwChi2Hi P.gwChif P.hGwChifLo P.hGwChifHi P.gw250114M P.hGw250114M
+    P.bellS P.hBellS P.opticalClockV P.hOpticalClockV P.torsionK3 P.hTorsionK3 P.torsionEps
+    P.hTorsionEps P.torsionF P.hTorsionFitLo P.hTorsionFitHi P.landauerBath P.landauerProc
+    P.landauerBlank P.hLandauerInit P.hLandauerFinal P.hLandauerCeil P.szilardBath P.szilardProc
+    P.hSzilardJoint P.hSzilardCeil P.MalamentM₁ P.instTopM₁ P.MalamentM₂ P.instTopM₂ P.malament
+    P.hMalamentDist P.omegaLower
+
+theorem shared_minimum_spec (ω : RootNineFourths.ExternalOmegaNineFourths) :
+    let P := sharedMinimum ω
+    P.M_bh = 1 ∧ P.weakField.sourceMass = P.M_bh ∧
+    P.weakField.potential = weak.potential ∧
+    P.horMeasurer.ℓ = 2 * schwarzschildRadius P.pc P.M_bh ∧
+    hawkingBath P.pc P.M_bh P.hM_bh = P.horMeasurer.bath ∧
+    P.flowChannels = leastChannels 3 mK ∧
+    P.stepRun.totalHeat = P.horMeasurer.deltaQ P.horNull ∧
+    P.stepRun.totalHeat = ((measurements minimumScale).measurer 0).deltaQ nullVec4 / 4 ∧
+    P.horMeasurer.deltaA P.horNull = ((measurements minimumScale).measurer 0).deltaA nullVec4 ∧
+    ((BulkClause P ∧ FixedSectorClause ∧ MobileSectorClause ∧ RecordsClause ∧
+      EmergentSpacetimeClause P ∧ ObservationMatchClause P ∧ PerPulseLawsClause) ∧
+      RegistrationCore.Schwarzschild.EmergentTimeClause) := by
+  intro P
+  refine ⟨rfl,shared_mass,rfl,?_,shared_bath,rfl,shared_cost,shared_cost,rfl,
+    emergent_spacetime_with_time _⟩
+  change (4:ℝ) * 1 = 2 * schwarzschildRadius naturalUnits 1
+  rw [schwarzschildRadius_natural]
+  norm_num
+
+#print axioms retune_price
+#print axioms retune_fit
+#print axioms retune_mass_iff
+#print axioms shared_mass
+#print axioms shared_minimum_spec
+
 end Matched
 
 end RadialData
