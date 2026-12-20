@@ -3763,6 +3763,189 @@ theorem stored_recovery_iff (seed : D) (G : Equiv.Perm ((Word P × D) × L))
 
 #print axioms stored_recovery_iff
 end FiniteReservoir
+
+section AverageRecovery
+
+open GibbsClausius
+
+variable {X J Z M : Type} [Fintype X] [Fintype Z] [Nonempty Z] [Fintype M] [DecidableEq M]
+
+/-- Arrange the retained reading, device and store on one side of the
+cut, with the extra reservoir on the other. -/
+def recoveryStep (R : J → Equiv.Perm (X × Z × M)) :
+    Equiv.Perm (((J × X) × M) × Z) where
+  toFun x :=
+    let y := R x.1.1.1 (x.1.1.2,x.2,x.1.2)
+    (((x.1.1.1,y.1),y.2.2),y.2.1)
+  invFun x :=
+    let y := (R x.1.1.1).symm (x.1.1.2,x.2,x.1.2)
+    (((x.1.1.1,y.1),y.2.2),y.2.1)
+  left_inv x := by simp
+  right_inv x := by simp
+
+def reservoirLoss (bath : ThermalBath) (level : Z → ℝ) (q : ProbDist (X × Z)) :=
+  bath.kT * (FeedbackBound.mutualInfo q +
+    FeedbackBound.klDiv (sndMarginal q) (gibbs bath level))
+
+theorem reservoir_loss (bath : ThermalBath) (level : Z → ℝ) (q : ProbDist (X × Z)) :
+    0 ≤ reservoirLoss bath level q ∧
+    (reservoirLoss bath level q = 0 ↔ q = (fstMarginal q).prod (gibbs bath level)) := by
+  let g := gibbs bath level
+  have ac : ∀ z, g.prob z = 0 → (sndMarginal q).prob z = 0 :=
+    fun z h => ((gibbs_prob_pos _ _ z).ne' h).elim
+  have mi := FeedbackBound.mutualInfo_nonneg q
+  have kl := FeedbackBound.klDiv_nonneg ac
+  unfold reservoirLoss
+  refine ⟨mul_nonneg bath.kT_pos.le (add_nonneg mi kl),?_⟩
+  rw [mul_eq_zero,or_iff_right bath.kT_pos.ne']
+  change FeedbackBound.mutualInfo q + FeedbackBound.klDiv (sndMarginal q) g = 0 ↔
+    q = (fstMarginal q).prod g
+  constructor
+  · intro zero
+    have ind := (FeedbackBound.mutualInfo_eq_zero_iff q).mp (by linarith)
+    have eq := (FeedbackBound.klDiv_eq_zero_iff ac).mp (by linarith)
+    exact ind.trans (by rw [eq])
+  · intro ind
+    have eq : sndMarginal q = g := by rw [ind,sndMarginal_prod]
+    have zero := (FeedbackBound.mutualInfo_eq_zero_iff q).mpr (by rw [eq]; exact ind)
+    rw [zero,(FeedbackBound.klDiv_eq_zero_iff ac).mpr eq,add_zero]
+
+private theorem finish_cost (bath : ThermalBath) (p q : ProbDist X) (gain Q : ℝ) :
+    (∃ proc : ThermodynamicProcess (Ω := X) bath,
+      proc.initial = p ∧ proc.final = q ∧ gain + proc.heat ≤ Q) ↔
+    gain + bath.kT * (shannonEntropy p - shannonEntropy q) ≤ Q := by
+  constructor
+  · rintro ⟨proc,rfl,rfl,paid⟩
+    exact (add_le_add_right (heat_ge_of_second_law proc) _).trans paid
+  · intro paid
+    exact ⟨⟨_,_,_,second_law_of_heat_ge_entropy_drop _ _ le_rfl⟩,rfl,rfl,paid⟩
+
+private theorem completion_cost (p target : ProbDist X) (ready : M)
+    (level : Z → ℝ) (U : Equiv.Perm ((X × M) × Z)) (Q : ℝ) :
+    let start := p.prod (ProbDist.pointMass ready)
+    let q := (start.prod (gibbs H.bath level)).mapEquiv U
+    let gain := stateEnergy (sndMarginal q) level - stateEnergy (gibbs H.bath level) level
+    (∃ proc : ThermodynamicProcess (Ω := X × M) H.bath,
+      proc.initial = fstMarginal q ∧ proc.final = target.prod (ProbDist.pointMass ready) ∧
+      gain + proc.heat ≤ Q) ↔
+    (∃ proc : ThermodynamicProcess (Ω := X) H.bath, proc.initial = p ∧ proc.final = target ∧
+      proc.heat ≤ Q - reservoirLoss H.bath level q) := by
+  intro start q gain
+  have eq : gain = H.bath.kT * (shannonEntropy start - shannonEntropy (fstMarginal q)) +
+      reservoirLoss H.bath level q := by
+    change transferred H start level U = _
+    rw [balance]
+    change H.bath.kT * (shannonEntropy start - shannonEntropy (fstMarginal q) +
+      FeedbackBound.mutualInfo q + FeedbackBound.klDiv (sndMarginal q) (gibbs H.bath level)) = _
+    unfold reservoirLoss
+    ring
+  have bare := finish_cost H.bath p target 0 (Q - reservoirLoss H.bath level q)
+  simp only [zero_add] at bare
+  rw [finish_cost,bare,eq,le_sub_iff_add_le]
+  unfold start
+  rw [shannonEntropy_prod,shannonEntropy_prod,shannonEntropy_pointMass]
+  ring_nf
+
+
+omit [SFinite ν] [MeasurableSpace B] [MeasurableSingletonClass B] in
+/-- Average over every attempt, including failures. After the reversible
+step the extra reservoir is inaccessible. The final process restores the
+control, display, original seed law and store in the second-law model.
+The retained reading has its original law at the endpoint. -/
+theorem average_recovery (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
+    (t : ℕ) (read : Word P → C) (ready : M) (level : Z → ℝ)
+    (R : C → Equiv.Perm (((Word P × B) × Y) × Z × M)) (Q : ℝ) :
+    let bath := P.horMeasurer.bath
+    let words : ProbDist (Word P) := (repack P).pA
+    let record := pushDist read words
+    let start := pushDist (fun x : Word P × Y =>
+      (read x.1,G^[t] ((x.1,seed),x.2))) (words.prod (bathLaw ν))
+    let finish := record.prod ((ProbDist.pointMass ((0 : Word P),seed)).prod (bathLaw ν))
+    let q := ((start.prod (ProbDist.pointMass ready)).prod (gibbs bath level)).mapEquiv
+      (recoveryStep R)
+    let gain := stateEnergy (sndMarginal q) level - stateEnergy (gibbs bath level) level
+    (∃ proc : ThermodynamicProcess (Ω := (C × (Word P × B) × Y) × M) bath,
+      proc.initial = fstMarginal q ∧ proc.final = finish.prod (ProbDist.pointMass ready) ∧
+      gain + proc.heat ≤ Q) ↔
+      (repack P).stepRun.totalHeat - bath.kT * shannonEntropy record +
+        reservoirLoss bath level q ≤ Q := by
+  intro bath words record start finish q gain
+  refine (completion_cost P.horMeasurer start finish ready level (recoveryStep R) Q).trans ?_
+  exact (recovery_budget ν P seed G t read (Q - reservoirLoss bath level q)).trans
+    le_sub_iff_add_le
+
+#print axioms average_recovery
+#print axioms reservoir_loss
+
+omit [Nonempty Z] in
+private theorem mean_split (q : ProbDist (X × Z)) (localE : X → ℝ) (level : Z → ℝ) :
+    stateEnergy q (fun x => localE x.1 + level x.2) =
+      stateEnergy (fstMarginal q) localE + stateEnergy (sndMarginal q) level := by
+  simp only [stateEnergy,fstMarginal,sndMarginal,Finset.sum_mul,Fintype.sum_prod_type,
+    mul_add,Finset.sum_add_distrib]
+  rw [Finset.sum_comm (s := Finset.univ (α := Z)) (t := Finset.univ (α := X))]
+
+omit [DecidableEq M] [Nonempty Z] in
+/-- Check the mean reservoir gain from the other side of the cut.
+The internal seed energy can change on failures, so it must be counted
+along with the store. No conditioning on a successful reset is used. -/
+theorem recovery_energy [Fintype J] (p : ProbDist ((J × X) × M)) (g : ProbDist Z)
+    (internal : X → ℝ) (level : Z → ℝ) (charge : M → ℝ)
+    (R : J → Equiv.Perm (X × Z × M))
+    (law : ∀ c x, internal (R c x).1 + (level (R c x).2.1 + charge (R c x).2.2) =
+      internal x.1 + (level x.2.1 + charge x.2.2)) :
+    let q := (p.prod g).mapEquiv (recoveryStep R)
+    let localE := fun x : (J × X) × M => internal x.1.2 + charge x.2
+    stateEnergy (sndMarginal q) level - stateEnergy g level =
+      stateEnergy p localE - stateEnergy (fstMarginal q) localE := by
+  intro q localE
+  let total := fun x : ((J × X) × M) × Z => localE x.1 + level x.2
+  have stable (x) : total (recoveryStep R x) = total x := by
+    rcases x with ⟨⟨⟨c,b⟩,s⟩,z⟩
+    simp only [total,localE,recoveryStep,Equiv.coe_fn_mk]
+    simpa only [add_assoc,add_comm,add_left_comm] using law c (b,z,s)
+  have eq : stateEnergy q total = stateEnergy (p.prod g) total := by
+    unfold stateEnergy
+    rw [← Equiv.sum_comp (recoveryStep R) (fun x => q.prob x * total x)]
+    exact Finset.sum_congr rfl fun x _ => by simp [q,ProbDist.mapEquiv,stable]
+  unfold total at eq
+  rw [mean_split,mean_split,fstMarginal_prod,sndMarginal_prod] at eq
+  linarith
+
+#print axioms recovery_energy
+
+omit [SFinite ν] [MeasurableSpace B] [MeasurableSingletonClass B] in
+/-- Use the balanced horizon flux as the combined heat budget. The
+correlation and distribution terms count against the same area change.
+Identifying this budget with exported heat remains a physical assumption. -/
+theorem recovery_area (seed : B) (G : Equiv.Perm ((Word P × B) × Y))
+    (t : ℕ) (read : Word P → C) (ready : M) (level : Z → ℝ)
+    (R : C → Equiv.Perm (((Word P × B) × Y) × Z × M)) (k : Fin P.horDim → ℝ) (hk : IsNull k) :
+    let bath := P.horMeasurer.bath
+    let words : ProbDist (Word P) := (repack P).pA
+    let record := pushDist read words
+    let start := pushDist (fun x : Word P × Y =>
+      (read x.1,G^[t] ((x.1,seed),x.2))) (words.prod (bathLaw ν))
+    let finish := record.prod ((ProbDist.pointMass ((0 : Word P),seed)).prod (bathLaw ν))
+    let q := ((start.prod (ProbDist.pointMass ready)).prod (gibbs bath level)).mapEquiv
+      (recoveryStep R)
+    let gain := stateEnergy (sndMarginal q) level - stateEnergy (gibbs bath level) level
+    (∃ proc : ThermodynamicProcess (Ω := (C × (Word P × B) × Y) × M) bath,
+      proc.initial = fstMarginal q ∧ proc.final = finish.prod (ProbDist.pointMass ready) ∧
+      gain + proc.heat ≤ P.horMeasurer.deltaQ k) ↔
+      P.flowChannels * Real.log 2 - shannonEntropy record +
+        (FeedbackBound.mutualInfo q + FeedbackBound.klDiv (sndMarginal q) (gibbs bath level)) ≤
+        P.horMeasurer.η * P.horMeasurer.deltaA k := by
+  intro bath words record start finish q gain
+  refine (average_recovery ν P seed G t read ready level R (P.horMeasurer.deltaQ k)).trans ?_
+  rw [show (repack P).stepRun.totalHeat = price P.horMeasurer * P.flowChannels
+    from cycle_price _ _,price,reservoirLoss,bath_kT,P.horBalanced k hk]
+  conv_rhs => rw [← mul_le_mul_iff_right₀ (temperature_pos P.horMeasurer)]
+  ring_nf
+  rfl
+
+#print axioms recovery_area
+end AverageRecovery
 end WeightedBath
 
 end Recurrence
