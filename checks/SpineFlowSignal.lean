@@ -14,6 +14,11 @@ be copied under errors strictly below ε > 0 exactly when
 2 ε (2^flowChannels − 1) ≤ L. The endpoints are available to the encoder.
 This gives no distribution of naturally occurring velocities or independent
 variation of the product channels. The bound concerns scalar norm readings.
+
+For a prescribed law, `separated_iff` characterises robust scalar decoding
+up to a null set. If the observed signal has connected support,
+`no_connected_supply` rules out delivering the uniform source law at positive
+margin even for a vector observation with connected support.
 -/
 
 namespace SpineFlowSignal
@@ -112,6 +117,18 @@ theorem supply (P : SpinePremises) :
   change (Function.invFun f (f w), Function.invFun f (f w) + 0) = (w, w)
   rw [Function.leftInverse_invFun hf w, add_zero]
 
+theorem word_count (P : SpinePremises) : 1 < 2 ^ P.flowChannels := by
+  let R := (recorded P).1
+  have lower := self_update_recorder_lower R (recorded P).2.2.1
+    (recorded P).2.2.2.1 (recorded P).2.2.2.2
+  have hk := cutoff_ge P
+  have hpos : 0 < retainedCount (cutoff P) := by
+    unfold retainedCount
+    have : 0 < cutoff P / 2 := by omega
+    positivity
+  have hm : 0 < P.flowChannels := by omega
+  exact one_lt_pow₀ (by decide : 1 < (2 : ℕ)) hm.ne'
+
 /-- On these same preparations, even a joint decoder of all the positive
 versus nonpositive tests cannot recover the input word. -/
 theorem sign_obstruction (P : SpinePremises) :
@@ -127,15 +144,7 @@ theorem sign_obstruction (P : SpinePremises) :
   obtain ⟨prepare, readout, good, copied, same⟩ := supply P
   refine ⟨prepare, readout, good, copied, ?_⟩
   rintro ⟨decode, ok⟩
-  have lower := self_update_recorder_lower R (recorded P).2.2.1
-    (recorded P).2.2.2.1 (recorded P).2.2.2.2
-  have hk := cutoff_ge P
-  have hpos : 0 < retainedCount (cutoff P) := by
-    unfold retainedCount
-    have : 0 < cutoff P / 2 := by omega
-    positivity
-  have hm : 0 < P.flowChannels := by omega
-  have hw : 1 < 2 ^ P.flowChannels := one_lt_pow₀ (by decide : 1 < (2 : ℕ)) hm.ne'
+  have hw := word_count P
   let a : Word P := ⟨0, by omega⟩
   let b : Word P := ⟨1, hw⟩
   have eq : a = b := (ok a).symm.trans
@@ -271,6 +280,115 @@ theorem robust_supply (P : SpinePremises) :
 #print axioms grid
 #print axioms amplitude_interval
 #print axioms robust_supply
+
+/-! ## Sources with a prescribed law
+
+A single decoder must tolerate every error of size strictly below ε for
+almost every source state. The null exceptional set is chosen before the
+error. No distribution or independence assumption is imposed on the errors.
+-/
+
+open MeasureTheory Filter Topology
+variable {X W : Type} [MeasurableSpace X] {μ : Measure X}
+
+/-- The exact separation condition on a full-measure set. A set-theoretic
+decoder suffices. No regularity is assumed of the labelling function. -/
+theorem separated_iff [Nonempty W] (x : X → ℝ) (label : X → W) (ε : ℝ) :
+    (∃ readout : ℝ → W, ∀ᵐ i ∂μ, ∀ y, |y - x i| < ε → readout y = label i) ↔
+      ∃ S : Set X, (∀ᵐ i ∂μ, i ∈ S) ∧
+        ∀ i ∈ S, ∀ j ∈ S, label i ≠ label j → 2 * ε ≤ |x i - x j| := by
+  classical
+  constructor
+  · rintro ⟨readout, ok⟩
+    refine ⟨{i | ∀ y, |y - x i| < ε → readout y = label i}, ok, ?_⟩
+    intro i hi j hj ne
+    by_contra! h
+    obtain ⟨l,r⟩ := abs_lt.mp h
+    exact ne ((hi ((x i + x j)/2) (abs_lt.mpr (by constructor <;> linarith))).symm.trans
+      (hj _ (abs_lt.mpr (by constructor <;> linarith))))
+  · rintro ⟨S, full, gap⟩
+    let near (y : ℝ) := ∃ i ∈ S, |y - x i| < ε
+    refine ⟨fun y => if h : near y then label h.choose else Classical.arbitrary W, ?_⟩
+    filter_upwards [full] with i hi
+    intro y hy
+    have h : near y := ⟨i, hi, hy⟩
+    simp only [dite_eq_left h]
+    by_contra ne
+    have bad := gap _ h.choose_spec.1 i hi ne
+    have d := abs_sub_le (x h.choose) y (x i)
+    rw [abs_sub_comm (x h.choose) y] at d
+    linarith [h.choose_spec.2]
+
+/-- Every neighbourhood of every point in S receives positive source mass,
+and the observed signal lies in S almost surely. -/
+def FullOn {Y : Type} [PseudoMetricSpace Y] (law : Measure X)
+    (signal : X → Y) (S : Set Y) : Prop :=
+  (∀ᵐ i ∂law, signal i ∈ S) ∧
+    ∀ z ∈ S, ∀ r : ℝ, 0 < r → 0 < law {i | dist (signal i) z < r}
+
+/-- Even an arbitrary decoder becomes locally constant on a fully supported
+signal range when its guarantee holds almost surely with positive margin. -/
+theorem connected_constant {Y : Type} [PseudoMetricSpace Y] [TopologicalSpace W]
+    [DiscreteTopology W] {signal : X → Y} {S : Set Y}
+    (full : FullOn μ signal S) (conn : IsPreconnected S)
+    {label : X → W} {readout : Y → W} {ε : ℝ} (he : 0 < ε)
+    (ok : ∀ᵐ i ∂μ, ∀ y, dist y (signal i) < ε → readout y = label i) :
+    ∀ z ∈ S, ∀ᵐ i ∂μ, label i = readout z := by
+  have cont : ContinuousOn readout S := by
+    intro z hz
+    obtain ⟨i, hi, good⟩ : ∃ i, dist (signal i) z < ε/2 ∧
+        ∀ y, dist y (signal i) < ε → readout y = label i := by
+      by_contra bad
+      apply (full.2 z hz (ε/2) (by positivity)).ne'
+      refine measure_mono_null ?_ (ae_iff.mp ok)
+      exact fun i h yes => bad ⟨i, h, yes⟩
+    apply ContinuousAt.continuousWithinAt
+    apply (continuousAt_const (y := label i)).congr_of_eventuallyEq
+    refine Metric.eventually_nhds_iff.mpr ⟨ε/2, by positivity, ?_⟩
+    intro y hy
+    exact good y ((dist_triangle_right y (signal i) z).trans_lt (by linarith))
+  intro z hz
+  filter_upwards [full.1, ok] with i hi good
+  exact (good _ (by simpa using he : dist (signal i) (signal i) < ε)).symm.trans
+    (conn.constant cont hi hz)
+/-- Connected support in the observed metric rules out robust delivery of
+the compact spine's uniform source law. The observation can be the identity
+on the entire update vector, or its scalar norm. -/
+theorem no_connected_supply (P : SpinePremises) {Y : Type} [PseudoMetricSpace Y]
+    (prepare : X → resolvedVelocities (cutoff P))
+    (observe : resolvedVelocities (cutoff P) → Y)
+    {S : Set Y} (conn : IsConnected S)
+    (full : FullOn μ (fun i => observe ((recorded P).1.eval (prepare i))) S)
+    {ε : ℝ} (he : 0 < ε) (label : X → Word P)
+    (law : ∀ w : Word P, (μ {i | label i = w}).toReal = (repack P).pA.prob w) :
+    ¬ ∃ readout : Y → Word P, ∀ᵐ i ∂μ, ∀ y,
+      dist y (observe ((recorded P).1.eval (prepare i))) < ε →
+        (repack P).marginalStep (readout y, (0 : Word P)) = (label i, label i) := by
+  rintro ⟨readout, copy⟩
+  obtain ⟨z, hz⟩ := conn.nonempty
+  have fixed : ∀ᵐ i ∂μ, label i = readout z := by
+    refine connected_constant full conn.isPreconnected he ?_ z hz
+    filter_upwards [copy] with i hi
+    exact fun y h => congrArg Prod.fst (hi y h)
+  have every (w : Word P) : w = readout z := by
+    by_contra ne
+    have zero : μ {i | label i = w} = 0 := by
+      refine measure_mono_null ?_ (ae_iff.mp fixed)
+      intro i eq
+      exact fun h => ne (Eq.trans (Eq.symm eq) h)
+    have pos : 0 < (repack P).pA.prob w := by
+      change 0 < (Fintype.card (Word P) : ℝ)⁻¹
+      exact inv_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos)
+    rw [← law w, zero] at pos
+    simp at pos
+  have hw := word_count P
+  have eq := (every ⟨0, by omega⟩).trans (every ⟨1, hw⟩).symm
+  exact Nat.zero_ne_one (congrArg Fin.val eq)
+
+#print axioms word_count
+#print axioms separated_iff
+#print axioms connected_constant
+#print axioms no_connected_supply
 
 end
 end SpineFlowSignal
