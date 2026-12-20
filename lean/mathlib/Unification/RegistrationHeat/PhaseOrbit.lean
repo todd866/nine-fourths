@@ -2798,6 +2798,263 @@ theorem oscillator_minimum (i j : ι) (sep : K i i ≠ K j j) (mix : K i j ≠ 0
 #print axioms capacity_bound
 #print axioms oscillator_minimum
 
+
+section Latest
+
+variable {A : Type*} [Fintype A] [DecidableEq A]
+
+/-- A statistic preserving the entire conditional law also preserves
+the conditional entropy, including when some branches have zero mass. -/
+theorem sufficient (J : ProbDist (A × β)) (s : A → β) (P : β → ProbDist β)
+    (law : ∀ a b, J.prob (a,b) = (fstDist J).prob a * (P (s a)).prob b) :
+    condEntropy (pushDist (fun x => (s x.1,x.2)) J) = condEntropy J := by
+  have grouped (i b : β) : (pushDist (fun x => (s x.1,x.2)) J).prob (i,b) =
+      (fstDist (pushDist (fun x => (s x.1,x.2)) J)).prob i * (P i).prob b := by
+    rw [fstDist_push_map_fst,pushDist_prob,pushDist_prob,Finset.sum_filter,
+      Fintype.sum_prod_type,Finset.sum_mul,Finset.sum_filter]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    by_cases h : s a = i
+    · simp [h,law]
+    · simp [h]
+  rw [condEntropy_eq_sum_of_cond _ P grouped,condEntropy_eq_sum_of_cond J (fun a => P (s a)) law,
+    fstDist_push_map_fst,sum_pushDist_mul]
+
+def latest (blank : β) : (n : ℕ) → (Fin n → β) → β
+  | 0, _ => blank
+  | n+1, b => b (Fin.last n)
+
+def overwrite (_ : ℕ) (_ b : β) := b
+
+def rolling : QuantumCutRecord B ι β β where
+  hist := G
+  init := ProbDist.pointMass blank
+  u := overwrite
+  slot := blank
+  proc n := tightProcess B
+    (G.recJoint (ProbDist.pointMass blank) overwrite n)
+    ((G.recLaw (ProbDist.pointMass blank) overwrite (n+1)).prod (ProbDist.pointMass blank))
+  initial_eq _ := rfl
+  final_eq _ := rfl
+
+theorem rolling_joint (n : ℕ) :
+    G.recJoint (ProbDist.pointMass blank) overwrite n =
+      pushDist (fun x => (latest blank n x.1,x.2)) (G.seqJoint n) := by
+  unfold QuantumHistory.recJoint QuantumHistory.seqJoint
+  rw [pushDist_pushDist]
+  ext p
+  rw [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,pushDist_prob,Finset.sum_filter]
+  rw [Finset.sum_eq_single blank]
+  · cases n <;> simp [cutMemAt,overwrite,latest,ProbDist.prod,ProbDist.pointMass]
+    rfl
+  · intro a _ h
+    simp [ProbDist.prod,ProbDist.pointMass,h]
+  · simp
+
+#print axioms sufficient
+#print axioms rolling_joint
+
+theorem branch_support (n : ℕ) (b : Fin (n+1) → β)
+    (live : (G.seqDist (n+1)).prob b ≠ 0) (i j : ι)
+    (miss : G.blk n i ≠ b (Fin.last n) ∨ G.blk n j ≠ b (Fin.last n)) :
+    (G.branch (n+1) b).mat i j = 0 := by
+  rw [G.branch_mat_of_ne live,Matrix.smul_apply]
+  suffices zero : G.branchOp (n+1) b i j = 0 by rw [zero,smul_zero]
+  let P := blockProj (G.blk n) (b (Fin.last n))
+  let V := G.U n * G.seqOp n (Fin.init b)
+  have eq : G.branchOp (n+1) b = P * (V * G.ρ₀.mat * Vᴴ) * P := by
+    unfold QuantumHistory.branchOp P V
+    simp only [QuantumHistory.seqOp,Matrix.conjTranspose_mul,blockProj_conjTranspose,Matrix.mul_assoc]
+  rw [eq]
+  unfold P blockProj
+  rw [Matrix.mul_diagonal,Matrix.diagonal_mul]
+  rcases miss with h|h <;> simp [h]
+
+theorem resolved [Nonempty ι] (n : ℕ) (inj : Function.Injective (G.blk n))
+    (b : Fin (n+1) → β) (live : (G.seqDist (n+1)).prob b ≠ 0) :
+    G.branch (n+1) b = basisState (Function.invFun (G.blk n) (b (Fin.last n))) := by
+  let a := Function.invFun (G.blk n) (b (Fin.last n))
+  let ρ := G.branch (n+1) b
+  have miss (i : ι) (h : i ≠ a) : G.blk n i ≠ b (Fin.last n) := by
+    intro eq
+    exact h ((Function.leftInverse_invFun inj i).symm.trans (congrArg _ eq))
+  have diag : ρ.mat a a = 1 := by
+    have tr := ρ.trace_eq_one
+    rw [Matrix.trace,Finset.sum_eq_single a] at tr
+    · exact tr
+    · intro i _ hi
+      exact branch_support G n b live i i (Or.inl (miss i hi))
+    · simp
+  apply DensityMatrix.ext
+  change ρ.mat = basisStateMat a
+  ext i j
+  by_cases hi : i = a
+  · subst i
+    by_cases hj : j = a
+    · subst j
+      simp [basisStateMat,diag]
+    · rw [show ρ.mat a j = 0 from branch_support G n b live a j (Or.inr (miss j hj))]
+      simp [basisStateMat,Ne.symm hj]
+  · rw [show ρ.mat i j = 0 from branch_support G n b live i j (Or.inl (miss i hi))]
+    simp [basisStateMat,Ne.symm hi]
+
+#print axioms branch_support
+#print axioms resolved
+
+
+def predicted [Nonempty ι] : ℕ → β → DensityMatrix ι
+  | 0, _ => G.ρ₀
+  | n+1, b => basisState (Function.invFun (G.blk n) b)
+
+theorem latest_law [Nonempty ι] (inj : ∀ i, Function.Injective (G.blk i))
+    (n : ℕ) (b : Fin n → β) (c : β) :
+    (G.seqJoint n).prob (b,c) = (fstDist (G.seqJoint n)).prob b *
+      (krausDist (G.stepKraus n) (predicted G n (latest blank n b))).prob c := by
+  rw [G.seqJoint_fst]
+  by_cases h : (G.seqDist n).prob b = 0
+  · rw [h,zero_mul]
+    have le := le_pushDist_prob Prod.fst (G.seqJoint n) (b,c)
+    change _ ≤ (fstDist (G.seqJoint n)).prob b at le
+    rw [G.seqJoint_fst,h] at le
+    exact le_antisymm le ((G.seqJoint n).nonneg _)
+  have state : G.branch n b = predicted G n (latest blank n b) := by
+    cases n with
+    | zero =>
+      have mass : (G.seqDist 0).prob b = 1 := by
+        simpa [Fintype.sum_unique,Subsingleton.elim (default : Fin 0 → β) b]
+          using (G.seqDist 0).sum_eq_one
+      apply DensityMatrix.ext
+      rw [G.branch_mat_of_ne h,mass]
+      simp [QuantumHistory.branchOp,QuantumHistory.seqOp,predicted]
+    | succ n => exact resolved G n (inj n) b h
+  rw [← state,G.krausDist_branch h,← mul_assoc,mul_inv_cancel₀ h,one_mul,G.seqJoint_prob]
+
+theorem rolling_predicts [Nonempty ι] (inj : ∀ i, Function.Injective (G.blk i)) (n : ℕ) :
+    condEntropy (G.recJoint (ProbDist.pointMass blank) overwrite n) =
+      condEntropy (G.seqJoint n) := by
+  rw [rolling_joint]
+  exact sufficient _ _ (fun b => krausDist (G.stepKraus n) (predicted G n b))
+    (latest_law G blank inj n)
+
+#print axioms latest_law
+#print axioms rolling_predicts
+
+
+theorem rolling_step [Nonempty ι] (inj : ∀ i, Function.Injective (G.blk i)) (n : ℕ) :
+    let R := (rolling G B blank).toHistory
+    (R.proc n).heat / B.kT = condEntropy (G.seqJoint n) +
+      shannonEntropy (R.record n) - shannonEntropy (R.record (n+1)) := by
+  intro R
+  let ν := ProbDist.pointMass blank
+  change B.kT * (shannonEntropy (G.recJoint ν overwrite n) -
+    shannonEntropy ((G.recLaw ν overwrite (n+1)).prod (ProbDist.pointMass blank))) / B.kT = _
+  rw [mul_div_cancel_left₀ _ B.kT_pos.ne',shannonEntropy_prod,shannonEntropy_pointMass,
+    add_zero,shannonEntropy_eq_add_condEntropy,← rolling_predicts G blank inj n,add_comm]
+  change _ = _ - shannonEntropy ((rolling G B blank).toHistory.record (n+1))
+  rw [G.fstDist_recJoint,QuantumCutRecord.toHistory_record,QuantumCutRecord.toHistory_record]
+  rfl
+
+theorem rolling_optimal [Nonempty ι] (inj : ∀ i, Function.Injective (G.blk i))
+    {m n : ℕ} (mn : m ≤ n) : budget (rolling G B blank) m n = information G m n := by
+  induction n, mn using Nat.le_induction with
+  | base => simp [budget,information,CorrRecordHistory.heat]
+  | succ n le ih =>
+    unfold budget information at *
+    rw [CorrRecordHistory.heat,Finset.sum_Ico_succ_top le,add_div,G.seqDist_succ]
+    have step := rolling_step G B blank inj n
+    dsimp only at step
+    unfold CorrRecordHistory.heat at ih
+    linarith
+
+theorem rolling_minimum [Nonempty ι] (inj : ∀ i, Function.Injective (G.blk i))
+    {M : Type*} [Fintype M] [DecidableEq M] (R : QuantumCutRecord B ι β M)
+    (same : R.hist = G) {m n : ℕ} (mn : m ≤ n) :
+    budget (rolling G B blank) m n ≤ budget R m n := by
+  rw [rolling_optimal G B blank inj mn]
+  exact required G B R same mn
+
+theorem oscillator_rolling (j : ι) (t : ℝ)
+    (distinct : Function.Injective (fun i => K i i))
+    {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) (m n : ℕ) (mn : m ≤ n) :
+    let H := localHistory hK j t
+    budget (rolling H B j) m n = areaIntegral (outcomeProfile H) k m n / 2 := by
+  let _ : Nonempty ι := ⟨j⟩
+  intro H
+  have inj (l : ℕ) : Function.Injective (H.blk l) :=
+    fun a b eq => distinct ((sector_eq (fun i => K i i) a b).mpr eq)
+  rw [rolling_optimal H B j inj mn,outcomeProfile_area H hk unit mn]
+
+#print axioms rolling_step
+#print axioms rolling_optimal
+#print axioms rolling_minimum
+#print axioms oscillator_rolling
+
+
+theorem resolved_entropy (ρ : DensityMatrix ι) (blk : ι → β) (inj : Function.Injective blk) :
+    shannonEntropy (blockDist blk ρ) = vonNeumannEntropy (pinchDensity blk ρ) := by
+  have cut : pinchDensity blk ρ = pinchDensity (fun i => i) ρ := by
+    apply DensityMatrix.ext
+    ext a b
+    simp only [pinchDensity_mat,pinch_apply,inj.eq_iff]
+  rw [cut,vonNeumann_pinch_id,blockDist_eq_pushDist]
+  exact (shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn
+
+theorem rolling_memory (inj : ∀ i, Function.Injective (G.blk i))
+    (pure : vonNeumannEntropy G.ρ₀ = 0) (n : ℕ) :
+    shannonEntropy ((rolling G B blank).toHistory.record n) =
+      vonNeumannEntropy (G.state n) := by
+  cases n with
+  | zero =>
+    rw [QuantumCutRecord.toHistory_record_zero]
+    change shannonEntropy (ProbDist.pointMass blank) = vonNeumannEntropy G.ρ₀
+    rw [shannonEntropy_pointMass,pure]
+  | succ n =>
+    rw [QuantumCutRecord.toHistory_record]
+    change shannonEntropy (G.recLaw (ProbDist.pointMass blank) overwrite (n+1)) = _
+    rw [G.recLaw_succ]
+    change shannonEntropy (sndDist (G.recJoint (ProbDist.pointMass blank) overwrite n)) = _
+    rw [G.sndDist_recJoint,G.state_succ,resolved_entropy _ _ (inj n)]
+
+theorem rolling_heat [Nonempty ι] (inj : ∀ i, Function.Injective (G.blk i))
+    (pure : vonNeumannEntropy G.ρ₀ = 0) {m n : ℕ} (mn : m ≤ n) :
+    (rolling G B blank).toHistory.heat m n / B.kT = G.unpaid n - G.unpaid m := by
+  have eq := rolling_optimal G B blank inj mn
+  rw [budget,rolling_memory G B blank inj pure,rolling_memory G B blank inj pure,information] at eq
+  unfold QuantumHistory.unpaid
+  linarith
+
+#print axioms resolved_entropy
+#print axioms rolling_memory
+#print axioms rolling_heat
+
+
+/-- The selected geometric response splits exactly into erasure heat and
+quantum entropy growth for one fixed-size latest-label recorder. -/
+theorem rolling_balance (j : ι) (t : ℝ)
+    (distinct : Function.Injective (fun i => K i i))
+    {k : Vec 4} (hk : IsNull k) (unit : k 0 = 1) (m n : ℕ) (mn : m ≤ n) :
+    let H := localHistory hK j t
+    areaIntegral (outcomeProfile H) k m n / 2 =
+      (rolling H B j).toHistory.heat m n / B.kT +
+      (vonNeumannEntropy (H.state n) - vonNeumannEntropy (H.state m)) := by
+  intro H
+  have inj (l : ℕ) : Function.Injective (H.blk l) :=
+    fun a b eq => distinct ((sector_eq (fun i => K i i) a b).mpr eq)
+  have pure : vonNeumannEntropy H.ρ₀ = 0 := by
+    have cut : pinchDensity (fun i : ι => i) (basisState j) = basisState j := by
+      apply DensityMatrix.ext
+      rw [pinchDensity_mat,pinch_basisState]
+    have eq := resolved_entropy (basisState j) (fun i => i) Function.injective_id
+    rw [cut,blockDist_basisState,shannonEntropy_pointMass] at eq
+    exact eq.symm
+  have eq := oscillator_rolling hK B j t distinct hk unit m n mn
+  change budget (rolling H B j) m n = _ at eq
+  rw [budget,rolling_memory H B j inj pure,rolling_memory H B j inj pure] at eq
+  exact eq.symm
+
+#print axioms rolling_balance
+
+end Latest
+
 end Tape
 
 end Retarded
