@@ -15835,6 +15835,154 @@ theorem fit_pair (active : 0 < power B) (positive : ∀ r, 0 < L r)
 
 end HistoryTest
 
+
+def midpointGap (l m r : ℝ) := m - (l+r)/2
+
+theorem gap_acceleration (f : Profile) (s : ℝ) {d δ : ℝ} (hd : 0 < d) (hp : 0 < δ)
+    (gap : δ ≤ midpointGap (wave f (s-d)) (wave f s) (wave f (s+d))) :
+    ∃ t ∈ Set.Ioo (s-d) (s+d), Conformal.Inference.acceleration f t < -δ / d^2 := by
+  obtain ⟨l,hl,e⟩ := exists_hasDerivAt_eq_slope (wave f) (velocity f)
+    (show s-d < s by linarith)
+    (fun t _ => (wave_deriv f t).continuousAt.continuousWithinAt) (fun t _ => wave_deriv f t)
+  obtain ⟨r,hr,q⟩ := exists_hasDerivAt_eq_slope (wave f) (velocity f)
+    (show s < s+d by linarith)
+    (fun t _ => (wave_deriv f t).continuousAt.continuousWithinAt) (fun t _ => wave_deriv f t)
+  have lr := hl.2.trans hr.1
+  obtain ⟨t,ht,v⟩ := exists_hasDerivAt_eq_slope (velocity f) (Conformal.Inference.acceleration f)
+    lr (fun z _ => (velocity_deriv f z).continuousAt.continuousWithinAt) (fun z _ => velocity_deriv f z)
+  refine ⟨t,⟨hl.1.trans ht.1,ht.2.trans hr.2⟩,?_⟩
+  rw [show s-(s-d) = d by ring,eq_div_iff hd.ne'] at e
+  rw [show s+d-s = d by ring,eq_div_iff hd.ne'] at q
+  unfold midpointGap at gap
+  have bound : (velocity f r - velocity f l)*d ≤ -2*δ := by linarith
+  rw [v,div_lt_div_iff₀ (sub_pos.mpr lr) (sq_pos_of_pos hd)]
+  have span : r-l < 2*d := by linarith [hl.1,hr.2]
+  linarith only [mul_le_mul_of_nonneg_right bound hd.le,mul_lt_mul_of_pos_left span hp]
+
+theorem noisy_gap (f : Profile) (s : ℝ) {d δ ε l m r : ℝ} (hd : 0 < d) (hp : 0 < δ)
+    (left : |l - wave f (s-d)| ≤ ε) (mid : |m - wave f s| ≤ ε)
+    (right : |r - wave f (s+d)| ≤ ε) (gap : δ + 2*ε ≤ midpointGap l m r) :
+    ∃ t ∈ Set.Ioo (s-d) (s+d), Conformal.Inference.acceleration f t < -δ / d^2 := by
+  apply gap_acceleration f s hd hp
+  unfold midpointGap at *
+  linarith [(abs_le.mp left).1,(abs_le.mp mid).2,(abs_le.mp right).1]
+
+theorem gap_stress (f : Profile) (s : ℝ) {d δ : ℝ} (hd : 0 < d) (hp : 0 < δ)
+    (gap : δ ≤ midpointGap (wave f (s-d)) (wave f s) (wave f (s+d))) (hc : 0 < c) :
+    (∀ a, ¬ Solves f a) ∧ ∃ t ∈ Set.Ioo (s-d) (s+d),
+      Conformal.area c f (fun _ => t) ray < 0 ∧
+      ∀ (a : ℝ) (h : ℝ → ℝ), ExchangeLaw f a h →
+        exchangeFlux f a h t < -2 * wave f t * (δ / d^2 + a^2 * wave f t) := by
+  obtain ⟨t,ht,e⟩ := gap_acceleration f s hd hp gap
+  have w : 0 < wave f t := Real.exp_pos _
+  have neg := e.trans (div_neg_of_neg_of_pos (neg_neg_of_pos hp) (sq_pos_of_pos hd))
+  unfold Conformal.Inference.acceleration at neg
+  have focus := neg_of_mul_neg_left neg w.le
+  refine ⟨?_,t,ht,?_,?_⟩
+  · intro a law
+    rw [law] at focus
+    exact (sq_nonneg _).not_gt focus
+  · rw [Conformal.focus _ _ _ _ light,ContactGeometry.normalized]
+    exact mul_neg_of_pos_of_neg hc (mul_neg_of_neg_of_pos
+      (mul_neg_of_pos_of_neg (by positivity) focus) (by norm_num))
+  intro a h law
+  rw [Conformal.Inference.acceleration,exchange_equation f law,neg_div] at e
+  unfold exchangeFlux
+  linarith only [mul_lt_mul_of_pos_left e w]
+
+
+def gapBanks (depth size shots : ℝ → ℕ) (f : Profile) (s d t : ℝ) :=
+  let bank := fun z => countBank A initial depth size shots (sectionRay f z) t
+  ((bank (s-d)).prod (bank (s+d))).prod (bank s)
+
+set_option synthInstance.maxSize 512 in
+theorem gap_counts (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (scan : countCone A initial depth size shots p) (active : 0 < p)
+    (f : Profile) (s d : ℝ) :
+    inProb (gapBanks A initial depth size shots f s d)
+      (fun t w => midpointGap (Real.sqrt (countInfo t w.1.1 / p))
+        (Real.sqrt (countInfo t w.2 / p)) (Real.sqrt (countInfo t w.1.2 / p)))
+      (midpointGap (wave f (s-d)) (wave f s) (wave f (s+d))) := by
+  let bank := fun z => countBank A initial depth size shots (sectionRay f z)
+  have read (z : ℝ) : inProb (bank z)
+      (fun t w => Real.sqrt (countInfo t w / p)) (wave f z) := by
+    have l := level_counts A initial deep many scan f z
+    have h := prob_pair l l (fun x _ => Real.sqrt (x / p)) (by fun_prop)
+    have e : Real.sqrt (rayLevel p f z / p) = wave f z := by
+      rw [rayLevel,mul_div_cancel_right₀ _ active.ne',Real.sqrt_sq (Real.exp_pos _).le]
+      rfl
+    rwa [e] at h
+  let ends := fun t => (bank (s-d) t).prod (bank (s+d) t)
+  have l := prob_pull (q := ends) (fun _ w => w.1) (fun _ E => left_event _ _ E) (read (s-d))
+  have r := prob_pull (q := ends) (fun _ w => w.2) (fun _ E => right_event _ _ E) (read (s+d))
+  have avg := prob_pair l r (fun x y => (x+y)/2) (by fun_prop)
+  let law := gapBanks A initial depth size shots f s d
+  have a := prob_pull (q := law) (fun _ w => w.1) (fun _ E => left_event _ _ E) avg
+  have b := prob_pull (q := law) (fun _ w => w.2) (fun _ E => right_event _ _ E) (read s)
+  exact prob_pair b a (fun x y => x-y) (by fun_prop)
+
+theorem gap_decision {Ω : ℝ → Type} [∀ t, Fintype (Ω t)] {law : ∀ t, ProbDist (Ω t)}
+    {estimate : ∀ t, Ω t → ℝ} {value cutoff : ℝ}
+    (obs : inProb law estimate value) (margin : value ≠ cutoff) :
+    Tendsto (fun t => eventMass (law t)
+      (fun w => ¬ (cutoff < estimate t w ↔ cutoff < value))) (𝓝[≠] 0) (𝓝 0) := by
+  apply squeeze_zero' _ _ (obs _ (abs_pos.mpr (sub_ne_zero.mpr margin)))
+  · filter_upwards with t
+    unfold eventMass
+    apply Finset.sum_nonneg
+    intro w _
+    split
+    · exact (law t).nonneg w
+    exact le_rfl
+  filter_upwards with t
+  unfold eventMass
+  apply Finset.sum_le_sum
+  intro w _
+  have bad : ¬ (cutoff < estimate t w ↔ cutoff < value) →
+      |value-cutoff| ≤ |estimate t w-value| := by
+    intro h
+    by_cases q : cutoff < value
+    · have e : estimate t w ≤ cutoff := le_of_not_gt fun z => h (iff_of_true z q)
+      rw [abs_of_pos (sub_pos.mpr q)]
+      linarith [neg_le_abs (estimate t w-value)]
+    have e : cutoff < estimate t w := by_contra fun z => h (iff_of_false z q)
+    rw [abs_of_nonpos (sub_nonpos.mpr (le_of_not_gt q))]
+    linarith [le_abs_self (estimate t w-value)]
+  split_ifs <;> first | exact le_rfl | exact (law t).nonneg w | solve_by_elim
+
+
+set_option synthInstance.maxSize 512 in
+theorem count_gap_test (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (scan : countCone A initial depth size shots p) (active : 0 < p)
+    (f : Profile) (s : ℝ) {d δ : ℝ} (hd : 0 < d) (hp : 0 < δ) (hc : 0 < c)
+    (margin : midpointGap (wave f (s-d)) (wave f s) (wave f (s+d)) ≠ δ) :
+    let flag := δ < midpointGap (wave f (s-d)) (wave f s) (wave f (s+d))
+    Tendsto (fun t => eventMass (gapBanks A initial depth size shots f s d t)
+      (fun w => ¬ (δ < midpointGap (Real.sqrt (countInfo t w.1.1 / p))
+        (Real.sqrt (countInfo t w.2 / p)) (Real.sqrt (countInfo t w.1.2 / p)) ↔ flag)))
+      (𝓝[≠] 0) (𝓝 0) ∧
+    (flag → (∀ a, ¬ Solves f a) ∧ ∃ t ∈ Set.Ioo (s-d) (s+d),
+      Conformal.area c f (fun _ => t) ray < 0 ∧
+      ∀ (a : ℝ) (h : ℝ → ℝ), ExchangeLaw f a h →
+        exchangeFlux f a h t < -2 * wave f t * (δ / d^2 + a^2 * wave f t)) := by
+  intro flag
+  exact ⟨gap_decision (gap_counts A initial deep many scan active f s d) margin,
+    fun h => gap_stress f s hd hp (le_of_lt h) hc⟩
+
+
+theorem bounce_gap {a d : ℝ} (ha : a ≠ 0) (hd : 0 < d) :
+    let gap := midpointGap (wave (bounce a) (0-d)) (wave (bounce a) 0)
+      (wave (bounce a) (0+d))
+    gap = 1 - (Real.cosh (a*d))⁻¹ ∧ 0 < gap := by
+  have e (z : ℝ) : wave (bounce a) z = (Real.cosh (a*z))⁻¹ := by
+    have q : (bounce a).1 z = Real.log (Real.cosh (a*z)) := neg_neg _
+    rw [wave,q,Real.exp_neg,Real.exp_log (Real.cosh_pos _)]
+  intro gap
+  have exactGap : gap = 1 - (Real.cosh (a*d))⁻¹ := by
+    simp [gap,midpointGap,e]
+  exact ⟨exactGap,exactGap.symm ▸ sub_pos.mpr
+    (inv_lt_one_of_one_lt₀ (Real.one_lt_cosh.mpr (mul_ne_zero ha hd.ne')))⟩
+
 end CurrentMetric
 
 end CountMetric
@@ -16738,5 +16886,12 @@ end QuarterField
 #print axioms fit_field
 #print axioms fit_excludes_free
 #print axioms fit_pair
+#print axioms gap_acceleration
+#print axioms noisy_gap
+#print axioms gap_stress
+#print axioms gap_counts
+#print axioms gap_decision
+#print axioms count_gap_test
+#print axioms bounce_gap
 end
 end SpineCutBudget.Orbit

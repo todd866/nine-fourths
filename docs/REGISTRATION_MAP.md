@@ -719,6 +719,14 @@ Require q > 0 and D + 2 q w² constant throughout the history. In particular, re
 
 [Orbit.fit_pair](../checks/SpineOrbit.lean#L15818) makes the recovered rate and cosmological term independent of the chosen unequal levels. [Orbit.fit_field](../checks/SpineOrbit.lean#L15787) gives the corrected field equation with the exchange stress convention and an endless clock in both orientations. The area scale and conformal probe model remain inputs. The test uses an exact curve and its derivatives. Passing it demonstrates compatibility with the proposed interaction and leaves other mechanisms possible.
 
+### Can three noisy readings exclude free motion?
+
+At labels s − d, s and s + d with d positive, take the square root of each gate reading divided by the known positive power. Subtract the average of the two outer estimates from the middle one. The result estimates the midpoint gap in inverse scale.
+
+If each transformed reading has error at most ε and the estimated gap is at least δ + 2ε for positive δ, the true gap is at least δ. [Orbit.noisy_gap](../checks/SpineOrbit.lean#L15862) places w″ below −δ/d² somewhere inside this interval. [Orbit.gap_stress](../checks/SpineOrbit.lean#L15870) excludes the free equation and forces a negative conformal area target there. Under exchange, the spatial coefficient at that point is less than −2w(δ/d² + a²w). [Orbit.bounce_gap](../checks/SpineOrbit.lean#L15973) gives an explicit positive example.
+
+[Orbit.count_gap_test](../checks/SpineOrbit.lean#L15955) uses three independent banks of count measurements. At fixed spacing and threshold δ, the probability of disagreeing with the true gap decision tends to zero in the weak-drive count limit, provided the true gap differs from δ. This supplies no finite confidence level. A positive gap alone cannot identify the interaction, and a negative test cannot establish free motion.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -758,6 +766,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Three readings | [Orbit.count_gap_test](../checks/SpineOrbit.lean#L15955) | The probability of a wrong threshold decision tends to zero away from equality. A true positive gap above threshold rules out free flow. | Three independent count banks, limiting count assumptions, known power and conformal probes. |
+| Three readings | [Orbit.gap_counts](../checks/SpineOrbit.lean#L15899) | The estimated midpoint gap converges in probability. | Fixed spacing and positive response power. |
+| Three readings | [Orbit.gap_decision](../checks/SpineOrbit.lean#L15924) | A strict threshold decision is consistent for a converging estimator away from equality. | No sample budget. |
+| Three readings | [Orbit.gap_stress](../checks/SpineOrbit.lean#L15870) | A positive gap forces negative area and bounds the spatial coefficient inside the sampled interval. | The coefficient bound assumes exchange. The area uses the conformal model. |
+| Three readings | [Orbit.noisy_gap](../checks/SpineOrbit.lean#L15862) | A gap exceeding twice the per-reading error by δ forces acceleration below −δ/d² somewhere inside. | Errors are bounded after conversion to inverse scale. |
+| Three readings | [Orbit.gap_acceleration](../checks/SpineOrbit.lean#L15841) | Two successive mean value arguments localize negative acceleration. | Three equally spaced inverse scales. |
+| Three readings | [Orbit.bounce_gap](../checks/SpineOrbit.lean#L15973) | A centered bounce gives gap 1 − 1/cosh(ad) at every positive spacing. | Nonzero rate. |
 | History test | [Orbit.fit_array](../checks/SpineOrbit.lean#L15760) | A history passes the test exactly when some positive-rate oscillator exchange produces it. | Smooth positive history with two unequal levels, isotropic active array with more than three modes and limiting gate observations. |
 | History test | [Orbit.fit_field](../checks/SpineOrbit.lean#L15787) | A passing history supplies a profile, both clock orientations and the corrected field equation. | Given positive area scale and array assumptions. |
 | History test | [Orbit.fit_pair](../checks/SpineOrbit.lean#L15818) | All pairs with unequal levels give the same squared rate and cosmological term. | Exact smooth positive passing history. |
@@ -2355,6 +2370,12 @@ python3 tools/registration_map.py --route Orbit.fit_array Orbit.fit_dynamics
 python3 tools/registration_map.py --route Orbit.fit_array Orbit.fit_required
 python3 tools/registration_map.py --route Orbit.fit_array Orbit.lift_law
 python3 tools/registration_map.py --route Orbit.fit_pair Orbit.history_lambda
+python3 tools/registration_map.py --route Orbit.count_gap_test Orbit.gap_counts
+python3 tools/registration_map.py --route Orbit.count_gap_test Orbit.gap_decision
+python3 tools/registration_map.py --route Orbit.count_gap_test Orbit.gap_stress
+python3 tools/registration_map.py --route Orbit.gap_counts Orbit.level_counts
+python3 tools/registration_map.py --route Orbit.noisy_gap Orbit.gap_acceleration
+python3 tools/registration_map.py --route Orbit.gap_stress Orbit.exchange_equation
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
