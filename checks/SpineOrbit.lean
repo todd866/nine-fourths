@@ -36325,13 +36325,13 @@ theorem exact_turn_iff {g e : ℝ} (hg : 0 < g) :
     exact ha
 
 variable {X : Type}
-def phaseRoute (z : Circle) (V : Set Circle) (U : X ≃ X) : (Circle × X) ≃ (Circle × X) where
+def phaseRoute {G : Type} [Group G] (z : G) (V : Set G) (U : X ≃ X) : (G × X) ≃ (G × X) where
   toFun x := (x.1*z,if x.1 ∈ V then U x.2 else x.2)
   invFun x := (x.1/z,if x.1/z ∈ V then U.symm x.2 else x.2)
   left_inv := by rintro ⟨c,x⟩; by_cases h : c ∈ V <;> simp [h]
   right_inv := by rintro ⟨c,x⟩; by_cases h : c/z ∈ V <;> simp [h]
 
-theorem phase_away (z : Circle) (V : Set Circle) (U : X ≃ X) (x : X) (start : 1 ∈ V)
+theorem phase_away {G : Type} [Group G] (z : G) (V : Set G) (U : X ≃ X) (x : X) (start : 1 ∈ V)
     (k : ℕ) (miss : ∀ i : ℕ, 0 < i → i ≤ k → z^i ∉ V) :
     (phaseRoute z V U)^[k+1] (1,x) = (z^(k+1),U x) := by
   induction k with
@@ -36341,7 +36341,7 @@ theorem phase_away (z : Circle) (V : Set Circle) (U : X ≃ X) (x : X) (start : 
     simp only [phaseRoute,Equiv.coe_fn_mk,ite_eq_right (miss _ (by omega) le_rfl),
       pow_succ z (k+1)]
 
-theorem phase_first_return (z : Circle) (V : Set Circle) (U : X ≃ X) (x : X)
+theorem phase_first_return {G : Type} [Group G] (z : G) (V : Set G) (U : X ≃ X) (x : X)
     (start : 1 ∈ V) (hit : ∃ k : ℕ, 0 < k ∧ z^k ∈ V) :
     ∃ k : ℕ, 0 < k ∧ z^k ∈ V ∧
       (∀ j : ℕ, 0 < j → j ≤ k → ((phaseRoute z V U)^[j] (1,x)).2 = U x) ∧
@@ -36375,11 +36375,11 @@ theorem narrow_phase {z : Circle} (miss : ∀ i : ℕ, 0 < i → z^i ≠ 1) (k :
 variable {Y : Type} [Fintype Y] [DecidableEq Y] (f : Fin 2 → ℝ) (a d : ℝ)
   (n : ℕ) (P : DensityMatrix (Bool × Y))
 
-def phaseView (z : Circle) (V : Set Circle) (j : ℕ) :=
+def phaseView {G : Type} [Group G] (z : G) (V : Set G) (j : ℕ) :=
   margL (((phaseRoute z V (visitEquiv f a n))^[j] (1,slotInput a d n P)).2)
 
 theorem phase_echo_iff (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
-    (coh : P ≠ pinchDensity Prod.fst P) (z : Circle) (V : Set Circle) (start : 1 ∈ V) :
+    (coh : P ≠ pinchDensity Prod.fst P) {G : Type} [Group G] (z : G) (V : Set G) (start : 1 ∈ V) :
     (∃ i : ℕ, 0 < i ∧ phaseView f a d n P z V i = P) ↔
       ∃ k : ℕ, 0 < k ∧ z^k ∈ V := by
   let U := visitEquiv (Y := Y) f a n
@@ -36448,6 +36448,160 @@ theorem rotor_phase_recovery (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
     exact phase_finite_delay _ _ _ n P bal phase coh ((exact_turn_iff pos).mpr irr)
 end
 end PhasePort
+
+section HalvedModes
+open CutStationarity
+noncomputable section
+
+def halfModes (j : ℕ) := Circle.exp (Real.pi / 2^j)
+
+theorem half_base : halfModes 0 = -1 := by
+  apply Subtype.ext
+  simp [halfModes,Complex.exp_pi_mul_I]
+
+theorem half_mode_square (j : ℕ) : halfModes (j+1) ^ 2 = halfModes j := by
+  rw [halfModes,halfModes,sq,← Circle.exp_add,pow_succ]
+  congr 1
+  field_simp
+  ring
+
+def prefixPort (W : Set Circle) (k : ℕ) : Set (ℕ → Circle) := {x | ∀ i < k, x i ∈ W}
+def allPort (W : Set Circle) : Set (ℕ → Circle) := {x | ∀ i, x i ∈ W}
+
+variable {W : Set Circle}
+
+theorem prefix_hit (yes : 1 ∈ W) (no : -1 ∉ W) (k r : ℕ) :
+    halfModes ^ r ∈ prefixPort W k ↔ 2^k ∣ r := by
+  induction k generalizing r with
+  | zero => simp [prefixPort]
+  | succ k ih =>
+    rcases Nat.even_or_odd r with ⟨s,rfl⟩|odd
+    · rw [← two_mul,pow_succ',mul_dvd_mul_iff_left (by decide : (2:ℕ) ≠ 0),← ih]
+      have shift (i : ℕ) : (halfModes ^ (2*s)) (i+1) = (halfModes ^ s) i := by
+        rw [Pi.pow_apply,Pi.pow_apply,pow_mul,half_mode_square]
+      constructor
+      · intro h i hi
+        rw [← shift]
+        exact h _ (Nat.succ_lt_succ hi)
+      · intro h i hi
+        cases i with
+        | zero => simpa [half_base,pow_mul] using yes
+        | succ i =>
+          rw [shift]
+          exact h i (by omega)
+    · constructor
+      · intro h
+        have b := h 0 (Nat.zero_lt_succ k)
+        rw [Pi.pow_apply,half_base,odd.neg_one_pow] at b
+        exact (no b).elim
+      · intro h
+        have e : 2 ∣ r := dvd_trans (dvd_pow_self _ (Nat.succ_ne_zero k)) h
+        obtain ⟨j,hj⟩ := odd
+        omega
+
+theorem all_miss (yes : 1 ∈ W) (no : -1 ∉ W) {r : ℕ} (hr : 0 < r) :
+    halfModes ^ r ∉ allPort W := by
+  intro h
+  have e := (prefix_hit yes no r r).mp (fun i _ => h i)
+  exact (Nat.not_dvd_of_pos_of_lt hr (Nat.lt_two_pow_self)) e
+
+theorem half_limit :
+    Tendsto (fun k : ℕ => halfModes ^ (2^k : ℕ)) atTop (𝓝 1) := by
+  apply tendsto_pi_nhds.mpr
+  intro i
+  apply tendsto_const_nhds.congr'
+  filter_upwards [eventually_gt_atTop i] with k hk
+  have neg : (-1:Circle) ∉ ({1} : Set Circle) := by
+    intro eq
+    have e := congrArg (fun z : Circle => (z:ℂ)) (show (-1:Circle) = 1 from eq)
+    norm_num at e
+  have h := (prefix_hit (W := {1}) (by simp) neg k (2^k)).mpr dvd_rfl
+  exact (show (halfModes ^ (2^k : ℕ)) i = 1 from h i hk).symm
+
+theorem all_not_open (yes : 1 ∈ W) (no : -1 ∉ W) :
+    allPort W ∉ 𝓝 (1 : ℕ → Circle) := by
+  intro h
+  obtain ⟨k,hk⟩ := (half_limit.eventually
+    (show ∀ᶠ x in 𝓝 (1 : ℕ → Circle), x ∈ allPort W from h)).exists
+  exact all_miss yes no (by positivity : 0 < (2:ℕ)^k) hk
+
+variable {Y : Type} [Fintype Y] [DecidableEq Y] (f : Fin 2 → ℝ) (a d : ℝ)
+  (n : ℕ) (P : DensityMatrix (Bool × Y))
+
+theorem depth_echo (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
+    (coh : P ≠ pinchDensity Prod.fst P) (yes : 1 ∈ W) (no : -1 ∉ W) (k : ℕ) :
+    let view := phaseView f a d n P halfModes (prefixPort W k)
+    IsLeast {j : ℕ | 0 < j ∧ view j = P} (2^k+1) := by
+  intro view
+  let U := visitEquiv (Y := Y) f a n
+  let x := slotInput a d n P
+  let V := prefixPort W k
+  have first : 1 ∈ V := fun _ _ => yes
+  have before (j : ℕ) (l : 0 < j) (r : j ≤ 2^k) :
+      (phaseRoute halfModes V U)^[j] (1,x) = (halfModes^j,U x) := by
+    cases j with
+    | zero => omega
+    | succ i =>
+      refine phase_away _ _ _ _ first i (fun b p q e => ?_)
+      exact Nat.not_dvd_of_pos_of_lt p (by omega : b < 2^k) ((prefix_hit yes no k b).mp e)
+  constructor
+  · refine ⟨Nat.succ_pos _,?_⟩
+    have hit : halfModes ^ (2^k : ℕ) ∈ V := (prefix_hit yes no k _).mpr dvd_rfl
+    have e : U (U x) = x := visit_return f a d n P phase
+    change margL (((phaseRoute halfModes V U)^[2^k+1] (1,x)).2) = P
+    rw [Function.iterate_succ_apply',before _ (by positivity) le_rfl]
+    simp only [phaseRoute,Equiv.coe_fn_mk,ite_eq_left hit,e]
+    exact visit_marginal a d n P
+  · rintro j ⟨l,h⟩
+    by_contra! r
+    have e := congrArg (fun y => margL y.2) (before j l (by omega))
+    exact coh (h.symm.trans (e.trans (fresh_persists f a d n P fair phase 0)))
+
+theorem divided_return {g : ℝ} (hg : 0 < g) (j : ℕ) :
+    returnTurn g (g / 2^(j+1)) = halfModes j := by
+  rw [returnTurn,gridStep,halfModes,pow_succ]
+  congr 1
+  push_cast
+  field_simp
+
+theorem depth_lock (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
+    (yes : 1 ∈ W) (no : -1 ∉ W) (j : ℕ) :
+    phaseView f a d n P halfModes (allPort W) (j+1) = pinchDensity Prod.fst P := by
+  unfold phaseView
+  rw [phase_away _ _ _ _ (show (1:ℕ → Circle) ∈ allPort W from fun _ => yes) j
+    (fun _ l _ => all_miss yes no l)]
+  exact fresh_persists f a d n P fair phase 0
+
+def sensorPort (F : (ℕ → Circle) → ℝ) (ε : ℝ) :=
+  {x | |F x - F 1| < ε}
+
+theorem sensor_echo (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
+    (coh : P ≠ pinchDensity Prod.fst P) {F : (ℕ → Circle) → ℝ}
+    (cont : ContinuousAt F 1) {ε : ℝ} (pos : 0 < ε) :
+    ∃ j : ℕ, 0 < j ∧ phaseView f a d n P halfModes (sensorPort F ε) j = P := by
+  have start : 1 ∈ sensorPort F ε := by simp [sensorPort,pos]
+  apply (phase_echo_iff f a d n P fair phase coh _ _ start).mpr
+  obtain ⟨k,h⟩ := ((Metric.tendsto_nhds.mp (cont.tendsto.comp half_limit)) ε pos).exists
+  exact ⟨2^k,by positivity,by simpa only [Real.dist_eq,Function.comp_apply,sensorPort,Set.mem_ofPred_eq] using h⟩
+
+theorem rotor_depth_test (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+    (hS : 0 < S) (hm : 0 < m) (small : m < 2*J) (coh : P ≠ pinchDensity Prod.fst P)
+    (yes : 1 ∈ W) (no : -1 ∉ W) :
+    let g := spinDraw pc S J Q m
+    let V := phaseView (rotorLevels pc S J Q m) (gridStep g 4) g n P halfModes
+    (∀ i : ℕ, returnTurn g (g / 2^(i+1)) = halfModes i) ∧
+    (∀ k : ℕ, IsLeast {j : ℕ | 0 < j ∧ V (prefixPort W k) j = P} (2^k+1)) ∧
+    (∀ j : ℕ, V (allPort W) (j+1) = pinchDensity Prod.fst P) ∧
+    (∀ F : (ℕ → Circle) → ℝ, ContinuousAt F 1 → ∀ ε > 0,
+      ∃ j : ℕ, 0 < j ∧ V (sensorPort F ε) j = P) := by
+  intro g V
+  obtain ⟨fair,_,phase⟩ := rotor_fair_beat pc hS hm small
+  have bal : writeChance g (gridStep g 4) = 1/2 := fair.1.2
+  exact ⟨divided_return (spin_draw_pos pc hS J Q m hm small),
+    depth_echo _ _ _ n P bal phase coh yes no,depth_lock _ _ _ n P bal phase yes no,
+    fun _ c _ e => sensor_echo _ _ _ n P bal phase coh c e⟩
+end
+end HalvedModes
 
 end CurrentVote
 
@@ -38712,5 +38866,16 @@ end QuarterField
 #print axioms phase_echo_iff
 #print axioms phase_finite_delay
 #print axioms rotor_phase_recovery
+#print axioms half_base
+#print axioms half_mode_square
+#print axioms prefix_hit
+#print axioms all_miss
+#print axioms half_limit
+#print axioms all_not_open
+#print axioms depth_echo
+#print axioms divided_return
+#print axioms depth_lock
+#print axioms sensor_echo
+#print axioms rotor_depth_test
 end
 end SpineCutBudget.Orbit

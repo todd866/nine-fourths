@@ -1768,6 +1768,18 @@ For an input changed by dephasing, [Orbit.phase_echo_iff](../checks/SpineOrbit.l
 
 The recurrence argument in [Orbit.turn_recurrent](../checks/SpineOrbit.lean#L36283) also applies to a fixed rotation on any finite collection of phase circles. Increasing the number of such phases cannot by itself rule out return to an open window. This result uses a binary gate with constant strength inside the window. It does not settle continuously varying interactions, changing gaps or access to a record carried away through an open boundary.
 
+### Does infinite dimensionality prevent a record from returning?
+
+Take the positive rotor gap g and prescribe modes at g/2, g/4, g/8 and so on. Sample at full returns of the primary rotor. At alignment the port applies the same two-visit interaction as before. Each monitored mode accepts phase +1 and rejects phase −1. Its behaviour at intermediate phases can be arbitrary.
+
+**Finite depth.** At sample r the first k modes all pass exactly when 2^k divides r by [Orbit.prefix_hit](../checks/SpineOrbit.lean#L36473). Starting with an interaction at sample zero, the first recovery of a reduced state changed by dephasing is at update 2^k+1. Adding a mode doubles the wait between interactions. This counts monitored frequencies, independently of the size of the emitted label space.
+
+**Infinite depth.** At every positive sample some mode is exactly opposite alignment. Allowing any coordinate to veto the interaction therefore keeps the probe dephased forever. Yet at samples 2^k every fixed coordinate eventually equals +1. The phase vectors converge to alignment in the product topology by [Orbit.half_limit](../checks/SpineOrbit.lean#L36508). The all-mode test contains no neighbourhood of alignment in that topology.
+
+**Detector dependence.** Replace the simultaneous veto with a real readout continuous at alignment in the product topology. Accept within any fixed positive tolerance of its aligned value. By [Orbit.sensor_echo](../checks/SpineOrbit.lean#L36578) an echo must then occur. This covers detectors sensitive to infinitely many modes when their aggregate readout has the stated continuity.
+
+[Orbit.rotor_depth_test](../checks/SpineOrbit.lean#L36587) compares all three cases on the same phase family. Permanent local dephasing here depends on the access rule. The model assumes the divided spectrum and the complete interaction on acceptance. It does not derive a detector with unrestricted sensitivity to distant modes.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1807,6 +1819,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Depth and access | [Orbit.half_base](../checks/SpineOrbit.lean#L36458) | The first divided mode advances by half a turn. | Sample at full returns of the main rotor. |
+| Depth and access | [Orbit.half_mode_square](../checks/SpineOrbit.lean#L36462) | Two increments of each slower mode give one increment of its predecessor. | The frequency halves at every level. |
+| Depth and access | [Orbit.prefix_hit](../checks/SpineOrbit.lean#L36473) | The first k phases pass the alignment test exactly at multiples of 2^k. | The same acceptance set contains +1 and excludes −1. |
+| Depth and access | [Orbit.all_miss](../checks/SpineOrbit.lean#L36502) | Every positive sample fails the simultaneous test across all modes. | The detector can reject on the basis of any coordinate. |
+| Depth and access | [Orbit.half_limit](../checks/SpineOrbit.lean#L36508) | At sample numbers 2^k the entire phase vector tends to alignment in the product topology. | Every fixed coordinate is eventually exactly aligned. |
+| Depth and access | [Orbit.all_not_open](../checks/SpineOrbit.lean#L36521) | The all-mode test contains no product neighbourhood of alignment. | It can reject an arbitrarily distant mode. |
+| Depth and access | [Orbit.depth_echo](../checks/SpineOrbit.lean#L36531) | The earliest reduced recovery with k monitored modes is at update 2^k+1. | The initial state is changed by dephasing. |
+| Depth and access | [Orbit.divided_return](../checks/SpineOrbit.lean#L36560) | The phase increments come from frequencies g/2, g/4 and so on at successive primary returns. | The primary gap g is positive. Division is prescribed. |
+| Depth and access | [Orbit.depth_lock](../checks/SpineOrbit.lean#L36567) | Checking every mode keeps the reduced state dephased at every positive update. | All infinitely many coordinates can veto a visit. |
+| Depth and access | [Orbit.sensor_echo](../checks/SpineOrbit.lean#L36578) | A real sensor continuous at alignment in the product topology permits recovery at every positive tolerance. | An accepted sample triggers the full interaction. |
+| Depth and access | [Orbit.rotor_depth_test](../checks/SpineOrbit.lean#L36587) | The same rotor model exhibits finite-depth echoes, infinite veto and continuous-sensor recovery. | The phase ladder and detector are inputs. |
 | Phase recurrence | [Orbit.turn_recurrent](../checks/SpineOrbit.lean#L36283) | Powers of a fixed group element enter every identity neighbourhood arbitrarily late. | Compact first-countable topological group. This includes any finite product of circles. |
 | Phase recurrence | [Orbit.exact_turn_iff](../checks/SpineOrbit.lean#L36300) | The second phase never realigns exactly at a positive primary return iff the gap ratio is irrational. | A positive primary gap defines the return grid. |
 | Phase recurrence | [Orbit.phase_away](../checks/SpineOrbit.lean#L36334) | The first interaction is retained until the phase revisits the active set. | The phase translates reversibly and controls a fixed reversible operation. |
@@ -5047,6 +5070,18 @@ python3 tools/registration_map.py --route Orbit.rotor_phase_recovery Orbit.exact
 python3 tools/registration_map.py --route Orbit.rotor_phase_recovery Orbit.return_readout
 python3 tools/registration_map.py --route Orbit.rotor_phase_recovery Orbit.rotor_fair_beat
 python3 tools/registration_map.py --route Orbit.rotor_phase_recovery Orbit.phase_finite_delay
+python3 tools/registration_map.py --route Orbit.prefix_hit Orbit.half_mode_square
+python3 tools/registration_map.py --route Orbit.all_miss Orbit.prefix_hit
+python3 tools/registration_map.py --route Orbit.all_not_open Orbit.half_limit
+python3 tools/registration_map.py --route Orbit.depth_echo Orbit.visit_return
+python3 tools/registration_map.py --route Orbit.depth_lock Orbit.all_miss
+python3 tools/registration_map.py --route Orbit.sensor_echo Orbit.half_limit
+python3 tools/registration_map.py --route Orbit.sensor_echo Orbit.phase_echo_iff
+python3 tools/registration_map.py --route Orbit.rotor_depth_test Orbit.rotor_fair_beat
+python3 tools/registration_map.py --route Orbit.rotor_depth_test Orbit.divided_return
+python3 tools/registration_map.py --route Orbit.rotor_depth_test Orbit.depth_echo
+python3 tools/registration_map.py --route Orbit.rotor_depth_test Orbit.depth_lock
+python3 tools/registration_map.py --route Orbit.rotor_depth_test Orbit.sensor_echo
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
