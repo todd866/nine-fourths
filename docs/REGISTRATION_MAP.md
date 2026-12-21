@@ -607,6 +607,14 @@ The bit reports which branch occurred. Charging only for its erasure cannot acco
 
 [Orbit.read_rate_field](../checks/SpineOrbit.lean#L13788) uses the unique limiting rates as energy weights. It assumes access to each labelled output and a known thermal scale. It does not substitute noisy finite samples into the field equation or explain why the initial reservoir has its bias.
 
+### Can the energy test use the finite frequency estimates directly?
+
+[Orbit.noisy_field](../checks/SpineOrbit.lean#L13959) substitutes the frequency estimated from each output pair into the energy sum at every nonzero drive. [Orbit.noisy_flux_iff](../checks/SpineOrbit.lean#L13939) and [Orbit.noisy_test_iff](../checks/SpineOrbit.lean#L13946) show that the resulting flux and calibration tests converge in probability to their targets exactly when the corresponding tests with known frequencies converge.
+
+The population change divided by the squared drive already has a finite limit for each mode. Consequently frequency errors multiply bounded responses near zero drive. The estimator can converge slowly. No relative growth rate between reservoir word length and contact depth is required.
+
+This result isolates uncertainty in the frequencies. The population probabilities and quantum mutual information are exact model quantities. Sampling the populations would introduce a separate error before division by the squared drive. The horizon geometry, temperature match and limiting calibration and flux conditions remain assumptions.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -646,6 +654,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Sampled energy | [Orbit.noisy_field](../checks/SpineOrbit.lean#L13959) | Finite frequency estimates enter the calibration and crossing flux tests of the conditional field law. | Probability limits, exact population probabilities and mutual information, supplied geometry. |
+| Sampled energy | [Orbit.noisy_test_iff](../checks/SpineOrbit.lean#L13946) | The sampled calibration condition is equivalent to the exact one. | Contact depth and word length both grow. |
+| Sampled energy | [Orbit.noisy_flux_iff](../checks/SpineOrbit.lean#L13939) | The sampled flux and exact flux have the same possible limiting targets. | Convergence in probability for each fixed direction. |
+| Sampled energy | [Orbit.noisy_energy](../checks/SpineOrbit.lean#L13916) | The estimated energy flux converges in probability to the energy quadratic form. | Fixed finite mode array and known scale. |
+| Sampled energy | [Orbit.bank_consistent](../checks/SpineOrbit.lean#L13902) | Each estimated frequency converges in probability under the joint output law. | Product of the labelled output pair laws. |
 | Output spectrum | [Orbit.read_rate_field](../checks/SpineOrbit.lean#L13788) | The frequencies inferred from output comparisons supply the energy weights in the conditional field law. | Uses limiting rates and the assumptions of the quarter-turn field theorem. |
 | Output spectrum | [Orbit.mode_identified](../checks/SpineOrbit.lean#L13761) | The mode frequency is the unique probability limit of the estimator. | Known scale, labelled modes, word length tends to infinity. |
 | Output spectrum | [Orbit.output_risk](../checks/SpineOrbit.lean#L13707) | The probability of error beyond any fixed tolerance is bounded by a constant divided by word length. | The constant depends on tolerance and mode. |
@@ -2100,6 +2113,12 @@ python3 tools/registration_map.py --route Orbit.read_rate_field Orbit.recover_co
 python3 tools/registration_map.py --route Orbit.read_rate_field Orbit.tie_tail
 python3 tools/registration_map.py --route Orbit.read_rate_field Orbit.quarter_account
 python3 tools/registration_map.py --route Orbit.read_rate_field Orbit.quarter_field
+python3 tools/registration_map.py --route Orbit.noisy_field Orbit.output_risk
+python3 tools/registration_map.py --route Orbit.noisy_field Orbit.quarter_field
+python3 tools/registration_map.py --route Orbit.noisy_field Orbit.noisy_test_iff
+python3 tools/registration_map.py --route Orbit.noisy_field Orbit.noisy_flux_iff
+python3 tools/registration_map.py --route Orbit.noisy_field Orbit.prob_sum
+python3 tools/registration_map.py --route Orbit.noisy_field Orbit.swap_cancel
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

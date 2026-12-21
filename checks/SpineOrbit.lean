@@ -13808,6 +13808,176 @@ theorem read_rate_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M 
   subst rates
   exact quarter_field hd F modes seed deep large bath temp test flux
 
+
+section RandomLimit
+variable {Ω : ℝ → Type} [∀ t, Fintype (Ω t)] {p : ∀ t, ProbDist (Ω t)}
+  {f g : ∀ t, Ω t → ℝ} {a b : ℝ}
+
+def inProb (p : ∀ t, ProbDist (Ω t)) (f : ∀ t, Ω t → ℝ) (a : ℝ) :=
+  ∀ ε : ℝ, 0 < ε → Tendsto (fun t =>
+    eventMass (p t) (fun w => ε ≤ |f t w - a|)) (𝓝[≠] 0) (𝓝 0)
+
+theorem certain_limit (p : ∀ t, ProbDist (Ω t)) {h : ℝ → ℝ}
+    (l : Tendsto h (𝓝[≠] 0) (𝓝 a)) : inProb p (fun t _ => h t) a := by
+  intro ε pos
+  apply (tendsto_const_nhds (x := (0 : ℝ))).congr'
+  filter_upwards [Metric.tendsto_nhds.mp l ε pos] with t ht
+  rw [Real.dist_eq] at ht
+  simp [eventMass,ht.not_ge]
+
+theorem prob_pair (hf : inProb p f a) (hg : inProb p g b)
+    (F : ℝ → ℝ → ℝ) (cont : ContinuousAt (fun z : ℝ × ℝ => F z.1 z.2) (a,b)) :
+    inProb p (fun t w => F (f t w) (g t w)) (F a b) := by
+  intro ε pos
+  obtain ⟨δ,pδ,small⟩ := Metric.continuousAt_iff.mp cont ε pos
+  have cap := (hf δ pδ).add (hg δ pδ)
+  rw [zero_add] at cap
+  apply squeeze_zero' _ _ cap
+  · filter_upwards with t
+    unfold eventMass
+    apply Finset.sum_nonneg
+    intro w _
+    split
+    · exact (p t).nonneg w
+    exact le_rfl
+  filter_upwards with t
+  unfold eventMass
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro w _
+  have h := (p t).nonneg w
+  by_cases u : δ ≤ |f t w - a|
+  · rw [ite_eq_left u]
+    split_ifs <;> linarith
+  by_cases v : δ ≤ |g t w - b|
+  · rw [ite_eq_left v]
+    split_ifs <;> linarith
+  have z := small (show dist (f t w,g t w) (a,b) < δ by
+    simpa [Prod.dist_eq,Real.dist_eq] using And.intro (lt_of_not_ge u) (lt_of_not_ge v))
+  rw [Real.dist_eq] at z
+  simp [u,v,z.not_ge]
+
+theorem prob_unique (hf : inProb p f a) (hg : inProb p f b) : a = b := by
+  by_contra ne
+  let ε := |a-b| / 2
+  have pos : 0 < ε := half_pos (abs_pos.mpr (sub_ne_zero.mpr ne))
+  obtain ⟨t,ht⟩ := (((hf ε pos).add (hg ε pos)).eventually
+    (gt_mem_nhds (by norm_num : (0 : ℝ) + 0 < 1))).exists
+  obtain ⟨w,u,v⟩ := event_overlap _ _ _ ht
+  have l := lt_of_not_ge u
+  have r := lt_of_not_ge v
+  rw [abs_sub_comm] at l
+  unfold ε at l r
+  linarith [abs_sub_le a (f t w) b]
+
+theorem prob_sum (s : Finset (Fin n)) (Y : Fin n → ∀ t, Ω t → ℝ) (z : Fin n → ℝ)
+    (h : ∀ i, inProb p (Y i) (z i)) :
+    inProb p (fun t w => ∑ i ∈ s, Y i t w) (∑ i ∈ s, z i) := by
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact certain_limit p tendsto_const_nhds
+  | @insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact prob_pair (h i) ih (· + ·) (by fun_prop)
+
+theorem prob_transfer {h : ℝ → ℝ} (hf : inProb p f a)
+    (l : Tendsto h (𝓝[≠] 0) (𝓝 a)) :
+    inProb p f b ↔ Tendsto h (𝓝[≠] 0) (𝓝 b) := by
+  constructor
+  · intro hb
+    rwa [← prob_unique hf hb]
+  intro hb
+  rwa [← tendsto_nhds_unique l hb]
+
+end RandomLimit
+
+def outputBank (depth size : ℝ → ℕ) (u : Fin d → ℝ) (t : ℝ) :=
+  ProbDist.pi (fun i => outputPairs (initial i) (D.valid i).1 (size t)
+    (depth t) (t * (D.row i ⬝ᵥ u)))
+
+def sampleRates {m : ℕ} (w : Fin n → Aux m) (i : Fin n) :=
+  readRate D.κ (empiricalTie (comparisons (w i)))
+
+theorem bank_consistent (large : Tendsto size (𝓝[≠] 0) atTop)
+    (depth : ℝ → ℕ) (u : Fin d → ℝ) (i : Fin n) :
+    inProb (outputBank D initial depth size u) (fun _ w => sampleRates D w i) (D.ω i) := by
+  intro ε pos
+  have h := mode_consistent D initial i large depth (fun t => t * (D.row i ⬝ᵥ u)) pos
+  apply h.congr'
+  filter_upwards with t
+  exact (mode_event (fun j => outputPairs (initial j) (D.valid j).1 (size t)
+    (depth t) (t * (D.row j ⬝ᵥ u))) i (fun z => ε ≤ |readRate D.κ (empiricalTie (comparisons z)) - D.ω i|)).symm
+
+
+def noisyFlux (depth size : ℝ → ℕ) (u : Fin d → ℝ) (t : ℝ) (w : Fin n → Aux (size t)) :=
+  readFlux D initial (sampleRates D w) depth size u t
+
+theorem noisy_energy (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (large : Tendsto size (𝓝[≠] 0) atTop) (u : Fin d → ℝ) :
+    inProb (outputBank D initial depth size u) (noisyFlux D initial depth size u)
+      (u ⬝ᵥ (D.form D.energyWeight *ᵥ u)) := by
+  rw [ArrayData.quadratic]
+  unfold noisyFlux readFlux
+  apply prob_sum
+  intro i
+  have diag (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (l k : ℕ) (x : ℝ) :
+      diagDist (margL (quarterProbe P hq k l x)) = observed P hq l x := by
+    ext b
+    simp only [observed,QuantumHistory.state_succ,diagDist,pinchDensity_mat,pinch_apply,ite_true]
+    apply congrArg Complex.re
+    let U := unitaryConjDensity (Response.unitary x) (classicalState (pair P hq l))
+    change trMem (quarterJoint (reservoir hq k) U.mat) b b = U.mat b b
+    rw [quarter_total]
+    simp [pinch_apply,Complex.real_smul]
+    ring
+  simp only [diag,ContactField.born,ArrayData.energyWeight,mul_assoc (D.ħ * D.ω i)]
+  have l := ContactField.weak_pop (initial i) (D.valid i).1 (D.valid i).2 deep (D.row i ⬝ᵥ u)
+  exact prob_pair (bank_consistent D initial large depth u i)
+    (certain_limit _ l) (fun a b => D.ħ * a * b) (by fun_prop)
+
+theorem noisy_flux_iff (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (large : Tendsto size (𝓝[≠] 0) atTop) (u : Fin d → ℝ) (z : ℝ) :
+    inProb (outputBank D initial depth size u) (noisyFlux D initial depth size u) z ↔
+      Tendsto (quarterFlux D initial depth size u) (𝓝[≠] 0) (𝓝 z) := by
+  rw [quarter_flux]
+  exact prob_transfer (noisy_energy D initial deep large u) (ContactField.energy_limit D initial deep u)
+
+theorem noisy_test_iff (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (large : Tendsto size (𝓝[≠] 0) atTop) (u : Fin d → ℝ) (B : ThermalBath) :
+    inProb (outputBank D initial depth size u)
+      (fun t w => B.kT * quarterSignal D initial depth size u t -
+        noisyFlux D initial depth size u t w) 0 ↔
+      Tendsto (fun t => B.kT * quarterSignal D initial depth size u t -
+        quarterFlux D initial depth size u t) (𝓝[≠] 0) (𝓝 0) := by
+  have l := (quarter_correlations D initial deep large u).const_mul B.kT
+  rw [quarter_flux]
+  exact prob_transfer (prob_pair (certain_limit _ l)
+    (noisy_energy D initial deep large u) (· - ·) (by fun_prop))
+    (l.sub (ContactField.energy_limit D initial deep u))
+
+theorem noisy_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (modes : M → ArrayData d n) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (large : Tendsto size (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (modes x).row i ⬝ᵥ u ≠ 0 ∧
+      inProb (outputBank (modes x) (seed x) depth size u)
+        (fun t w => (bath x).kT * quarterSignal (modes x) (seed x) depth size u t -
+        noisyFlux (modes x) (seed x) depth size u t w) 0)
+    (flux : ∀ x, ∀ k ∈ fan hd, inProb (outputBank (modes x) (seed x) depth size k)
+      (noisyFlux (modes x) (seed x) depth size k) ((F.horizon x).deltaQ k)) :
+    (∀ x, ∀ k ∈ fan hd, Tendsto (fun t => (bath x).kT * quarterSignal (modes x) (seed x) depth size k t)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  apply quarter_field hd F modes seed deep large bath temp
+  · intro x
+    obtain ⟨u,i,hit,h⟩ := test x
+    exact ⟨u,i,hit,(noisy_test_iff _ _ deep large u _).mp h⟩
+  intro x k hk
+  exact (noisy_flux_iff _ _ deep large k _).mp (flux x k hk)
+
 end QuarterField
 #print axioms bounds
 #print axioms funds
@@ -14618,5 +14788,15 @@ end QuarterField
 #print axioms mode_consistent
 #print axioms mode_identified
 #print axioms read_rate_field
+#print axioms certain_limit
+#print axioms prob_pair
+#print axioms prob_unique
+#print axioms prob_sum
+#print axioms prob_transfer
+#print axioms bank_consistent
+#print axioms noisy_energy
+#print axioms noisy_flux_iff
+#print axioms noisy_test_iff
+#print axioms noisy_field
 end
 end SpineCutBudget.Orbit
