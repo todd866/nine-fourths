@@ -449,6 +449,14 @@ Compare the two word addresses in the sign gate’s own reservoir. [Orbit.tie_ra
 
 The failure bound concerns a single decision. Multiple adaptive decisions require accounting for the full sequence. Repeated reads of one unchanged reservoir do not supply independent trials. The bound concerns bias, and a frequency bound must account for the logarithmic conversion near zero.
 
+### How much error accumulates during an adaptive search?
+
+Start with the unit interval. At each midpoint use a fresh batch of m independent comparisons. Keep the upper half for a tie fraction above ½ + ε and the lower half below ½ − ε. Otherwise stop and report that midpoint. After j decisions at most, report the midpoint of the remaining interval.
+
+[Orbit.search_certificate](../checks/SpineOrbit.lean#L10018) gives a bias radius of **max(64ε, 2⁻⁽ʲ⁺¹⁾)** with failure probability at most **j/(4mε²)** over the entire search. The proof follows the conditional batches through the tree, including early stops. [Orbit.adaptive_frequency](../checks/SpineOrbit.lean#L10045) converts the interval to frequency. A bias interval reaching zero gives only a lower frequency bound.
+
+[Orbit.sampled_frequency](../checks/SpineOrbit.lean#L10087) proves convergence in probability for ε = 2⁻⁽ʲ⁺¹⁾ and m = (j+1)8⁽ʲ⁺¹⁾. This is a sufficient schedule with exponential cost. [Orbit.sampled_mode](../checks/SpineOrbit.lean#L10109) applies it to an exactly dephasing mode. This does not yet bound the downstream field error when many mode estimates and weak drives vary together.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -488,6 +496,18 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Adaptive search | [Orbit.search_range](../checks/SpineOrbit.lean#L9931) | Every event in the adaptive search has mass between zero and one. | Finite decision tree with a fresh batch at every visited node. |
+| Adaptive search | [Orbit.search_total](../checks/SpineOrbit.lean#L9949) | The adaptive tree has total mass one. | Early stops and exhausted budgets both return the current midpoint. |
+| Adaptive search | [Orbit.search_risk](../checks/SpineOrbit.lean#L9955) | The probability of any event excluded by the required bias accuracy is at most j/(4mε²). | The starting interval contains the target and the terminal radius covers early stops and exhaustion. |
+| Adaptive search | [Orbit.search_certificate](../checks/SpineOrbit.lean#L10018) | The bias error radius is the larger of 64ε and 2⁻⁽ʲ⁺¹⁾. | At most j batches of m independent trials each. |
+| Adaptive search | [Orbit.angular_order](../checks/SpineOrbit.lean#L10028) | Increasing bias decreases frequency. | Positive scale and positive lower endpoint. |
+| Adaptive search | [Orbit.rate_cover](../checks/SpineOrbit.lean#L10039) | The logarithmic conversion reverses the endpoints. | A finite upper frequency requires a strictly positive lower bias. |
+| Adaptive search | [Orbit.adaptive_frequency](../checks/SpineOrbit.lean#L10045) | The frequency interval misses the selected value with probability at most j/(4mε²). | Fresh preparations at each adaptively chosen bias. |
+| Adaptive search | [Orbit.search_budget](../checks/SpineOrbit.lean#L10055) | A specified number of trials suffices for a chosen failure budget. | Positive tolerance, scale and batch size. |
+| Adaptive search | [Orbit.trial_risk](../checks/SpineOrbit.lean#L10067) | The example schedule makes the cumulative risk no larger than the tolerance. | Batch size grows exponentially with search depth. |
+| Adaptive search | [Orbit.trial_shrink](../checks/SpineOrbit.lean#L10079) | Both the bias radius and probability tolerance vanish. | Increasing search depth and batch size together. |
+| Adaptive search | [Orbit.sampled_frequency](../checks/SpineOrbit.lean#L10087) | For each positive frequency tolerance the probability of missing it tends to zero. | One fixed mode, word length and scale under the example schedule. |
+| Adaptive search | [Orbit.sampled_mode](../checks/SpineOrbit.lean#L10109) | The sampled frequency converges in probability to the exact array frequency. | The array mode satisfies exact sign dephasing. |
 | Finite observations | [Orbit.bias_half](../checks/SpineOrbit.lean#L9707) | The selected bias is below one half. | All supported lengths k + 2. |
 | Finite observations | [Orbit.power_separation](../checks/SpineOrbit.lean#L9720) | A power difference controls separation from a reference base. | Nonnegative bases and reference at most one. |
 | Finite observations | [Orbit.contrast_distance](../checks/SpineOrbit.lean#L9737) | The collision probability controls the bias distance with factor 16. | Trial bias between zero and one. |
@@ -1695,6 +1715,13 @@ python3 tools/registration_map.py --route Orbit.batch_decision Orbit.tie_varianc
 python3 tools/registration_map.py --route Orbit.batch_decision Orbit.tie_covariance
 python3 tools/registration_map.py --route Orbit.false_accept Orbit.bias_half
 python3 tools/registration_map.py --route Orbit.tie_distance Orbit.power_separation
+python3 tools/registration_map.py --route Orbit.search_budget Orbit.tie_tail
+python3 tools/registration_map.py --route Orbit.search_budget Orbit.tie_ambiguous
+python3 tools/registration_map.py --route Orbit.search_budget Orbit.rate_cover
+python3 tools/registration_map.py --route Orbit.sampled_mode Orbit.trial_risk
+python3 tools/registration_map.py --route Orbit.sampled_mode Orbit.search_range
+python3 tools/registration_map.py --route Orbit.sampled_mode ContactField.frequency_iff
+python3 tools/registration_map.py --route Orbit.search_certificate Orbit.tie_interval
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

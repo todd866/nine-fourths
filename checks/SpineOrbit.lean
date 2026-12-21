@@ -9908,6 +9908,211 @@ theorem batch_decision (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (lt : q < 1)
     ((mul_le_mul_of_nonneg_left (le_abs_self g) (abs_nonneg _)).trans
       (mul_le_mul_of_nonneg_right residual (abs_nonneg g)))⟩
 
+
+def upperBand (s : SearchBand) : SearchBand :=
+  ⟨centre s,s.hi,(centre_inside s).1.le,s.right,(centre_inside s).2.2.2⟩
+
+def lowerBand (s : SearchBand) : SearchBand :=
+  ⟨s.lo,centre s,s.left,(centre_inside s).2.1.le,(centre_inside s).2.2.1⟩
+
+def trialLaw (P : LadderState ℕ) (k l m : ℕ) (x : ℝ) (s : SearchBand) :=
+  independentCopies m (gateTies P (centre_inside s).1 (k+2) l x)
+
+/-- Probability that the returned midpoint satisfies an event.
+At each visited node the new batch is drawn at that node's bias. -/
+def searchMass (P : LadderState ℕ) (k l m : ℕ) (x ε : ℝ) (event : ℝ → Prop) :
+    ℕ → SearchBand → ℝ
+  | 0, s => if event (centre s) then 1 else 0
+  | j+1, s => ∑ w, (trialLaw P k l m x s).prob w *
+      (if 1/2 + ε < empiricalTie w then searchMass P k l m x ε event j (upperBand s)
+       else if empiricalTie w < 1/2 - ε then searchMass P k l m x ε event j (lowerBand s)
+       else if event (centre s) then 1 else 0)
+
+theorem search_range (P : LadderState ℕ) (k l m : ℕ) (x ε : ℝ) (event : ℝ → Prop)
+    (j : ℕ) (s : SearchBand) :
+    0 ≤ searchMass P k l m x ε event j s ∧ searchMass P k l m x ε event j s ≤ 1 := by
+  induction j generalizing s with
+  | zero => rw [searchMass]; split <;> norm_num
+  | succ j ih =>
+    rw [searchMass]
+    constructor
+    · apply Finset.sum_nonneg
+      intro w _
+      apply mul_nonneg ((trialLaw _ _ _ _ _ _).nonneg w)
+      split_ifs <;> first | exact (ih _).1 | norm_num
+    · apply le_trans _ (trialLaw P k l m x s).sum_eq_one.le
+      apply Finset.sum_le_sum
+      intro w _
+      apply mul_le_of_le_one_right ((trialLaw _ _ _ _ _ _).nonneg w)
+      split_ifs <;> first | exact (ih _).2 | norm_num
+
+theorem search_total (P : LadderState ℕ) (k l m : ℕ) (x ε : ℝ)
+    (j : ℕ) (s : SearchBand) : searchMass P k l m x ε (fun _ => True) j s = 1 := by
+  induction j generalizing s with
+  | zero => simp [searchMass]
+  | succ j ih => simp [searchMass,ih,ProbDist.sum_eq_one]
+
+theorem search_risk (P : LadderState ℕ) (k l : ℕ) (x : ℝ)
+    (hm : 0 < m) {ε R : ℝ} (pos : 0 < ε) (stop : 64 * ε ≤ R)
+    (bad : ℝ → Prop) (safe : ∀ q, 0 < q → q < 1 → |q - bias k| ≤ R → ¬ bad q)
+    (j : ℕ) (s : SearchBand) (left : s.lo ≤ bias k) (right : bias k ≤ s.hi)
+    (size : (s.hi-s.lo) * (1/2 : ℝ)^(j+1) ≤ R) :
+    searchMass P k l m x ε bad j s ≤ j / (4 * m * ε^2) := by
+  have pm : 0 < (m : ℝ) := by exact_mod_cast hm
+  induction j generalizing s with
+  | zero =>
+    rw [searchMass,ite_eq_right (safe _ (centre_inside s).1 (centre_inside s).2.1 ?_)]
+    · simp
+    rw [abs_le]
+    norm_num at size
+    unfold centre
+    constructor <;> linarith
+  | succ j ih =>
+    let p := trialLaw P k l m x s
+    let fail := fun w : Fin m → Bool => ε ≤ |tieRate P (centre_inside s).1 (k+2) l x - empiricalTie w|
+    let B : ℝ := j / (4 * m * ε^2)
+    have B0 : 0 ≤ B := by unfold B; positivity
+    have risk : eventMass p fail ≤ 1 / (4 * m * ε^2) :=
+      tie_tail _ hm pos _ (fun _ h => h)
+    have budget : (∑ w, ((if fail w then p.prob w else 0) + p.prob w * B)) ≤
+        (↑(j+1) : ℝ) / (4 * m * ε^2) := by
+      rw [Finset.sum_add_distrib,← Finset.sum_mul,p.sum_eq_one,one_mul,Nat.cast_succ,add_div]
+      unfold eventMass at risk
+      unfold B
+      linarith
+    rw [searchMass]
+    apply le_trans _ budget
+    apply Finset.sum_le_sum
+    intro w _
+    have pw := p.nonneg w
+    have mid := centre_inside s
+    by_cases h : fail w
+    · rw [ite_eq_left h]
+      apply le_trans _ (le_add_of_nonneg_right (mul_nonneg pw B0))
+      apply mul_le_of_le_one_right pw
+      split_ifs <;> first | exact (search_range _ _ _ _ _ _ _ _ _).2 | norm_num
+    rw [ite_eq_right h,zero_add]
+    apply mul_le_mul_of_nonneg_left _ pw
+    change ¬ ε ≤ |tieRate P mid.1 (k+2) l x - empiricalTie w| at h
+    have good := (lt_of_not_ge h).le
+    obtain ⟨up,down,_⟩ := tie_interval P mid.1 mid.2.1 k l x _ _ good
+    rw [pow_succ (1/2 : ℝ) (j+1)] at size
+    split
+    · apply ih (upperBand s) (up (by linarith)).le right
+      simp only [upperBand,centre]
+      linarith
+    split
+    · apply ih (lowerBand s) left (down (by linarith))
+      simp only [lowerBand,centre]
+      linarith
+    have near : |empiricalTie w - 1/2| ≤ ε := by rw [abs_le]; constructor <;> linarith
+    have ok := safe _ mid.1 mid.2.1 ((tie_ambiguous P mid.1 mid.2.1 k l x _ _ good near).trans stop)
+    rw [ite_eq_right ok]
+    exact B0
+
+
+def fullBand : SearchBand := ⟨0,1,le_rfl,le_rfl,zero_lt_one⟩
+
+def searchRadius (j : ℕ) (ε : ℝ) := max (64 * ε) ((1/2 : ℝ)^(j+1))
+
+theorem search_certificate (P : LadderState ℕ) (k l : ℕ) (x : ℝ)
+    (hm : 0 < m) {ε : ℝ} (pos : 0 < ε) (j : ℕ) :
+    searchMass P k l m x ε (fun q => searchRadius j ε < |q - bias k|) j fullBand ≤
+      j / (4 * m * ε^2) := by
+  apply search_risk P k l x hm pos (le_max_left (64 * ε) ((1/2 : ℝ)^(j+1)))
+    _ (fun _ _ _ h => h.not_gt) j fullBand (selected k).1.1.le (selected k).1.2.le
+  simp [fullBand]
+
+def angularRate (scale q : ℝ) := scale * (-Real.log q / (2 * Real.pi))
+
+theorem angular_order {scale a b : ℝ} (hp : 0 < scale) (ha : 0 < a) (ab : a ≤ b) :
+    angularRate scale b ≤ angularRate scale a :=
+  mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right
+    (neg_le_neg (Real.log_le_log ha ab)) (by positivity)) hp.le
+
+/-- Only quote a finite upper frequency when the lower endpoint
+of the confidence interval is positive. -/
+def rateCovered (scale q R rate : ℝ) : Prop :=
+  angularRate scale (min 1 (q+R)) ≤ rate ∧
+    (0 < q-R → rate ≤ angularRate scale (q-R))
+
+theorem rate_cover {scale q R : ℝ} (hp : 0 < scale) (k : ℕ) (h : |q - bias k| ≤ R) :
+    rateCovered scale q R (scale * ratio k) := by
+  obtain ⟨a,b⟩ := abs_le.mp h
+  exact ⟨angular_order hp (selected k).1.1 (le_min (selected k).1.2.le (by linarith)),
+    fun pos => angular_order hp pos (by linarith)⟩
+
+theorem adaptive_frequency (P : LadderState ℕ) (k l : ℕ) (x : ℝ)
+    (hm : 0 < m) {ε scale : ℝ} (pos : 0 < ε) (hp : 0 < scale) (j : ℕ) :
+    searchMass P k l m x ε
+      (fun q => ¬ rateCovered scale q (searchRadius j ε) (scale * ratio k)) j fullBand ≤
+        j / (4 * m * ε^2) := by
+  apply search_risk P k l x hm pos (le_max_left (64 * ε) ((1/2 : ℝ)^(j+1)))
+    _ (fun _ _ _ h => not_not.mpr (rate_cover hp k h)) j fullBand
+    (selected k).1.1.le (selected k).1.2.le
+  simp [fullBand]
+
+theorem search_budget (P : LadderState ℕ) (k l : ℕ) (x : ℝ)
+    (hm : 0 < m) {ε scale δ : ℝ} (pos : 0 < ε) (hp : 0 < scale) (j : ℕ)
+    (enough : (j : ℝ) ≤ δ * (4 * m * ε^2)) :
+    searchMass P k l m x ε
+      (fun q => ¬ rateCovered scale q (searchRadius j ε) (scale * ratio k)) j fullBand ≤ δ :=
+  (adaptive_frequency P k l x hm pos hp j).trans ((div_le_iff₀ (by positivity)).mpr enough)
+
+
+def trialCount (j : ℕ) := (j+1) * 8^(j+1)
+
+def trialTolerance (j : ℕ) := (1/2 : ℝ)^(j+1)
+
+theorem trial_risk (j : ℕ) :
+    (j : ℝ) / (4 * trialCount j * (trialTolerance j)^2) ≤ trialTolerance j := by
+  unfold trialCount trialTolerance
+  rw [div_le_iff₀ (by positivity)]
+  push_cast
+  have e : (8 : ℝ)^(j+1) * ((1/2 : ℝ)^(j+1))^3 = 1 := by
+    rw [← pow_mul, Nat.mul_comm, pow_mul,← mul_pow]
+    norm_num
+  calc
+    (j : ℝ) ≤ 4 * (j+1) := by linarith
+    _ = _ := by linear_combination -4 * ((j:ℝ)+1) * e
+
+theorem trial_shrink :
+    Tendsto (fun j => searchRadius j (trialTolerance j)) atTop (𝓝 0) ∧
+    Tendsto trialTolerance atTop (𝓝 0) := by
+  have h : Tendsto trialTolerance atTop (𝓝 0) :=
+    (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1/2)
+      (by norm_num : (1/2 : ℝ) < 1)).comp (tendsto_add_atTop_nat 1)
+  exact ⟨by simpa only [mul_zero,max_self,searchRadius,trialTolerance] using (h.const_mul 64).max h,h⟩
+
+theorem sampled_frequency (P : LadderState ℕ) (k l : ℕ) (x scale : ℝ)
+    {tol : ℝ} (pos : 0 < tol) :
+    Tendsto (fun j => searchMass P k l (trialCount j) x (trialTolerance j)
+      (fun q => tol ≤ |angularRate scale q - scale * ratio k|) j fullBand) atTop (𝓝 0) := by
+  have cont : ContinuousAt (angularRate scale) (bias k) :=
+    continuousAt_const.mul ((Real.continuousAt_log (selected k).1.1.ne').neg.div_const _)
+  obtain ⟨δ,hδ,small⟩ := Metric.continuousAt_iff.mp cont tol pos
+  apply squeeze_zero' (Eventually.of_forall fun j => (search_range _ _ _ _ _ _ _ _ _).1)
+    _ trial_shrink.2
+  filter_upwards [trial_shrink.1.eventually (gt_mem_nhds hδ)] with j hj
+  apply le_trans _ (trial_risk j)
+  have size : (fullBand.hi-fullBand.lo) * (1/2 : ℝ)^(j+1) ≤ searchRadius j (trialTolerance j) :=
+    by simp [fullBand,searchRadius]
+  refine search_risk P k l x (by unfold trialCount; positivity)
+    (by unfold trialTolerance; positivity) (le_max_left _ _) _ ?_ j _ (selected k).1.1.le
+      (selected k).1.2.le size
+  intro q _ _ h
+  have a := small (show dist q (bias k) < δ by rw [Real.dist_eq]; exact h.trans_lt hj)
+  rw [Real.dist_eq] at a
+  exact a.not_ge
+
+
+theorem sampled_mode (P : LadderState ℕ) (i : Fin n) (k l : ℕ) (x : ℝ)
+    (gate : ExactSign (D.valid i).1 (k+2)) {tol : ℝ} (pos : 0 < tol) :
+    Tendsto (fun j => searchMass P k l (trialCount j) x (trialTolerance j)
+      (fun q => tol ≤ |angularRate D.κ q - D.ω i|) j fullBand) atTop (𝓝 0) := by
+  rw [(frequency_iff D i k).mp gate]
+  exact sampled_frequency P k l x D.κ pos
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -10498,5 +10703,17 @@ end Chart
 #print axioms tie_tail
 #print axioms false_accept
 #print axioms batch_decision
+#print axioms search_range
+#print axioms search_total
+#print axioms search_risk
+#print axioms search_certificate
+#print axioms angular_order
+#print axioms rate_cover
+#print axioms adaptive_frequency
+#print axioms search_budget
+#print axioms trial_risk
+#print axioms trial_shrink
+#print axioms sampled_frequency
+#print axioms sampled_mode
 end
 end SpineCutBudget.Orbit
