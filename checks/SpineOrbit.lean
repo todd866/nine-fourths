@@ -23933,6 +23933,187 @@ theorem resonant_entropy (conn : MicroConnected gate) (simple : Function.Injecti
 
 end ResonantContact
 
+section FiniteRetention
+open Filter Topology CutStationarity
+open scoped Matrix.Norms.L2Operator Kronecker
+variable {J Y : Type} [Fintype J] [DecidableEq J] [Fintype Y] [DecidableEq Y]
+
+theorem retained_unit {U : Matrix J J ℂ} (unit : Uᴴ * U = 1) (n : ℕ) :
+    (U ^ n)ᴴ * U ^ n = 1 :=
+  Matrix.mem_unitaryGroup_iff'.mp (pow_mem (Matrix.mem_unitaryGroup_iff'.mpr unit) n)
+
+theorem power_returns {U : Matrix J J ℂ} (unit : Uᴴ * U = 1) :
+    ∃ t : ℕ → ℕ, Tendsto t atTop atTop ∧ Tendsto (fun n => U ^ t n) atTop (𝓝 1) := by
+  have bounded (n : ℕ) : U ^ n ∈ Metric.closedBall 0 ‖U‖ := by
+    rw [Metric.mem_closedBall,dist_zero_right]
+    have eq (m : ℕ) : ‖U ^ m‖ * ‖U ^ m‖ = ‖(1 : Matrix J J ℂ)‖ := by
+      rw [← CStarRing.norm_star_mul_self,Matrix.star_eq_conjTranspose,retained_unit unit]
+    have e := eq 1
+    rw [pow_one] at e
+    nlinarith [eq n,norm_nonneg U]
+  obtain ⟨V,_,f,hf,lim⟩ := (isCompact_closedBall (0 : Matrix J J ℂ) ‖U‖).tendsto_subseq bounded
+  change Tendsto (fun n => U ^ f n) atTop (𝓝 V) at lim
+  have same : star V * V = 1 := by
+    apply tendsto_nhds_unique (lim.star.mul lim)
+    simp only [Matrix.star_eq_conjTranspose,retained_unit unit]
+    exact tendsto_const_nhds
+  let g (n : ℕ) := f n + n
+  have big (n : ℕ) : n ≤ g n := Nat.le_add_left _ _
+  have lg : Tendsto g atTop atTop := tendsto_atTop_mono big tendsto_id
+  refine ⟨fun n => f (g n) - f n,tendsto_atTop_mono (f := id) (fun n => ?_) tendsto_id,?_⟩
+  · have h : f n + n ≤ f (g n) := hf.id_le (g n)
+    change n ≤ f (g n) - f n
+    omega
+  · have eq (n : ℕ) : star (U ^ f n) * U ^ f (g n) = U ^ (f (g n) - f n) := by
+      have e := hf.monotone (big n)
+      calc
+        _ = star (U ^ f n) * (U ^ f n * U ^ (f (g n) - f n)) := by
+          rw [← pow_add,Nat.add_sub_of_le e]
+        _ = _ := by rw [← mul_assoc,Matrix.star_eq_conjTranspose,retained_unit unit,one_mul]
+    simpa only [Function.comp_def,eq,same] using lim.star.mul (lim.comp lg)
+
+variable {U : Matrix (J × Y) (J × Y) ℂ} (unit : Uᴴ * U = 1)
+variable (σ : DensityMatrix (J × Y))
+
+noncomputable def retainedView (m : ℕ) :=
+  margL (unitaryConjDensity (retained_unit unit m) σ)
+
+theorem retained_zero : retainedView unit σ 0 = margL σ := by
+  unfold retainedView
+  congr 1
+  apply DensityMatrix.ext
+  simp [unitaryConjDensity,unitaryConj]
+
+theorem retained_replay {t : ℕ → ℕ} (back : Tendsto (fun n => U ^ t n) atTop (𝓝 1))
+    (m : ℕ) (i j : J) :
+    Tendsto (fun n => (retainedView unit σ (t n + m)).mat i j) atTop
+      (𝓝 ((retainedView unit σ m).mat i j)) := by
+  have p : Tendsto (fun n => U ^ (t n + m)) atTop (𝓝 (U ^ m)) := by
+    simpa only [pow_add,one_mul] using back.mul_const (U ^ m)
+  have joint := (p.mul_const σ.mat).mul p.star
+  change Tendsto (fun n => partialTraceRight (unitaryConj (U ^ (t n + m)) σ.mat) i j)
+    atTop (𝓝 (partialTraceRight (unitaryConj (U ^ m) σ.mat) i j))
+  simp only [partialTraceRight_apply]
+  exact tendsto_finsetSum _ fun b _ =>
+    tendsto_pi_nhds.mp (tendsto_pi_nhds.mp joint (i,b)) (j,b)
+
+theorem retained_entropy_replay {t : ℕ → ℕ} (back : Tendsto (fun n => U ^ t n) atTop (𝓝 1))
+    (m : ℕ) :
+    Tendsto (fun n => vonNeumannEntropy (retainedView unit σ (t n + m))) atTop
+      (𝓝 (vonNeumannEntropy (retainedView unit σ m))) :=
+  entropy_limit _ _ (retained_replay unit σ back m)
+
+theorem retained_entry_limit (i j : J) (c : ℂ)
+    (lim : Tendsto (fun n => (retainedView unit σ n).mat i j) atTop (𝓝 c)) (m : ℕ) :
+    (retainedView unit σ m).mat i j = c := by
+  obtain ⟨t,large,back⟩ := power_returns unit
+  exact tendsto_nhds_unique (retained_replay unit σ back m i j)
+    (lim.comp (tendsto_atTop_mono (fun n => Nat.le_add_right (t n) m) large))
+
+theorem retained_entropy_limit (c : ℝ)
+    (lim : Tendsto (fun n => vonNeumannEntropy (retainedView unit σ n)) atTop (𝓝 c)) (m : ℕ) :
+    vonNeumannEntropy (retainedView unit σ m) = c := by
+  obtain ⟨t,large,back⟩ := power_returns unit
+  exact tendsto_nhds_unique (retained_entropy_replay unit σ back m)
+    (lim.comp (tendsto_atTop_mono (fun n => Nat.le_add_right (t n) m) large))
+
+theorem retained_reversal (m : ℕ)
+    (gain : vonNeumannEntropy (margL σ) < vonNeumannEntropy (retainedView unit σ m))
+    (N : ℕ) : ∃ n ≥ N, vonNeumannEntropy (retainedView unit σ n) <
+      vonNeumannEntropy (retainedView unit σ m) := by
+  obtain ⟨t,large,back⟩ := power_returns unit
+  have lim := retained_entropy_replay unit σ back 0
+  simp only [add_zero,retained_zero] at lim
+  obtain ⟨k,hk,h⟩ := ((large.eventually (eventually_ge_atTop N)).and
+    (lim.eventually (gt_mem_nhds gain))).exists
+  exact ⟨t k,hk,h⟩
+
+variable {E : J → ℝ} {F : Y → ℝ} (gate : ReciprocalGate E F) (β : ℝ)
+variable [Nonempty Y] (ρ : DensityMatrix J)
+
+noncomputable def keptContact (n : ℕ) :=
+  retainedView gate.unitary (kronDensity ρ (FoldThermo.gibbs F β)) n
+
+theorem kept_start : keptContact gate β ρ 0 = ρ := by
+  rw [keptContact,retained_zero]
+  apply DensityMatrix.ext
+  ext i j : 2
+  change partialTraceRight _ _ _ = _
+  simp [partialTraceRight_apply,kronDensity,FoldThermo.gibbs,← Finset.mul_sum,
+    ← Complex.ofReal_sum,FoldThermo.sum_prob]
+
+theorem kept_first : (keptContact gate β ρ 1).mat = freshContact gate β ρ.mat := by
+  ext i j : 2
+  change partialTraceRight (unitaryConj (gate.U ^ 1)
+    (kronDensity ρ (FoldThermo.gibbs F β)).mat) i j = _
+  simp only [partialTraceRight_apply,pow_one,unitaryConj,Matrix.mul_apply,Matrix.conjTranspose_apply,
+    Fintype.sum_prod_type,Complex.star_def,kronDensity,kroneckerMap_apply,FoldThermo.gibbs,
+    diagonal_apply,mul_ite,mul_zero,Finset.sum_ite_eq',Finset.mem_univ,ite_true,
+    freshContact,Matrix.of_apply,microOutput,Finset.sum_mul]
+  rw [Finset.sum_comm (f := fun a b => ∑ x, ∑ y, (FoldThermo.prob F β a : ℂ) *
+    gate.U (i,b) (x,a) * ρ.mat x y * conj (gate.U (j,b) (y,a)))]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+
+theorem reuse_separation (conn : MicroConnected gate) (simple : Function.Injective E) :
+    ∃ t : ℕ → ℕ, Tendsto t atTop atTop ∧ ∀ i j, i ≠ j →
+      Tendsto (fun n => (keptContact gate β ρ (t n)).mat i j -
+        ((freshContact gate β)^[t n] ρ.mat) i j) atTop (𝓝 (ρ.mat i j)) := by
+  obtain ⟨t,large,back⟩ := power_returns gate.unitary
+  refine ⟨t,large,fun i j ne => ?_⟩
+  have lim : Tendsto (fun n => (keptContact gate β ρ (t n + 0)).mat i j) atTop
+      (𝓝 ((keptContact gate β ρ 0).mat i j)) := retained_replay _ _ back 0 i j
+  simp only [add_zero,kept_start] at lim
+  simpa only [Function.comp_def,sub_zero] using lim.sub
+    ((resonant_decay gate β conn simple ρ.mat i j ne).comp large)
+
+theorem late_separation (conn : MicroConnected gate) (simple : Function.Injective E)
+    (i j : J) (ne : i ≠ j) (ε : ℝ) (small : ε < ‖ρ.mat i j‖) (N : ℕ) :
+    ∃ n ≥ N, ε < ‖(keptContact gate β ρ n).mat i j - ((freshContact gate β)^[n] ρ.mat) i j‖ := by
+  obtain ⟨t,large,lim⟩ := reuse_separation gate β ρ conn simple
+  obtain ⟨k,hk,h⟩ := ((large.eventually (eventually_ge_atTop N)).and
+    ((lim i j ne).norm.eventually (lt_mem_nhds small))).exists
+  exact ⟨t k,hk,h⟩
+
+variable [Nonempty J]
+
+theorem reuse_entropy_gap (conn : MicroConnected gate) (simple : Function.Injective E)
+    (diag : ∀ i, ρ.mat i i = (FoldThermo.prob E β i : ℂ)) :
+    ∃ t : ℕ → ℕ, Tendsto t atTop atTop ∧
+      Tendsto (fun n => vonNeumannEntropy (contactDensity gate β simple ρ diag (t n)) -
+        vonNeumannEntropy (keptContact gate β ρ (t n))) atTop
+          (𝓝 (quantumRelEnt ρ (pinchDensity (energyLabel E) ρ))) := by
+  obtain ⟨t,large,back⟩ := power_returns gate.unitary
+  refine ⟨t,large,?_⟩
+  have lim : Tendsto (fun n => vonNeumannEntropy (keptContact gate β ρ (t n + 0))) atTop
+      (𝓝 (vonNeumannEntropy (keptContact gate β ρ 0))) := retained_entropy_replay _ _ back 0
+  simp only [add_zero,kept_start] at lim
+  have gain := (resonant_entropy gate β conn simple ρ diag).comp large
+  simpa only [Function.comp_def,sub_self,sub_zero,sub_sub_sub_cancel_right] using
+    gain.sub (lim.sub_const (vonNeumannEntropy ρ))
+
+theorem finite_simulator_gap {Z : Type} [Fintype Z] [DecidableEq Z]
+    {W : Matrix (J × Z) (J × Z) ℂ} (rev : Wᴴ * W = 1) (joint : DensityMatrix (J × Z))
+    (start : margL joint = ρ) (conn : MicroConnected gate) (simple : Function.Injective E)
+    (diag : ∀ i, ρ.mat i i = (FoldThermo.prob E β i : ℂ))
+    (ε : ℝ) (small : ε < quantumRelEnt ρ (pinchDensity (energyLabel E) ρ)) (N : ℕ) :
+    ∃ n ≥ N, ε < vonNeumannEntropy (contactDensity gate β simple ρ diag n) -
+      vonNeumannEntropy (retainedView rev joint n) := by
+  obtain ⟨t,large,back⟩ := power_returns rev
+  have lim := retained_entropy_replay rev joint back 0
+  simp only [add_zero,retained_zero,start] at lim
+  have gap := ((resonant_entropy gate β conn simple ρ diag).comp large).sub
+    (lim.sub_const (vonNeumannEntropy ρ))
+  simp only [Function.comp_def,sub_self,sub_zero,sub_sub_sub_cancel_right] at gap
+  obtain ⟨k,hk,h⟩ := ((large.eventually (eventually_ge_atTop N)).and
+    (gap.eventually (lt_mem_nhds small))).exists
+  exact ⟨t k,hk,h⟩
+
+end FiniteRetention
+
 end CurrentVote
 
 end FinitePeak
@@ -25366,5 +25547,19 @@ end QuarterField
 #print axioms resonant_decay
 #print axioms resonant_dephase
 #print axioms resonant_entropy
+#print axioms retained_unit
+#print axioms power_returns
+#print axioms retained_zero
+#print axioms retained_replay
+#print axioms retained_entropy_replay
+#print axioms retained_entry_limit
+#print axioms retained_entropy_limit
+#print axioms retained_reversal
+#print axioms kept_start
+#print axioms kept_first
+#print axioms reuse_separation
+#print axioms late_separation
+#print axioms reuse_entropy_gap
+#print axioms finite_simulator_gap
 end
 end SpineCutBudget.Orbit
