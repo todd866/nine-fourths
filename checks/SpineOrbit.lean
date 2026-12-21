@@ -4750,6 +4750,178 @@ theorem array_gap (long : Tendsto steps (𝓝[≠] 0) atTop)
     exchange_area B initial seed f long deep he hc shape law scale x ray light⟩
   linarith only [mul_neg_of_pos_of_neg (mul_pos he hc) flux]
 
+/-- A time series of weak-drive limits, with no area target imposed. -/
+def GateHistory (steps depth : ℝ → ℕ) (L : ℝ → ℝ) :=
+  ∀ t, Tendsto (gateInfo B initial seed steps depth
+    (Conformal.probe f (fun i => if i = 0 then t else 0) ray)) (𝓝[≠] 0) (𝓝 (L t))
+
+variable {L : ℝ → ℝ}
+
+def readWave (L : ℝ → ℝ) (t : ℝ) := Real.sqrt (L t / power B)
+def readAccel (L : ℝ → ℝ) (t : ℝ) :=
+  deriv (deriv (readWave B L)) t / readWave B L t
+
+def readSquare (L : ℝ → ℝ) (s t : ℝ) :=
+  (readAccel B L s - readAccel B L t) * power B / (2 * (L t - L s))
+
+def readMode (L : ℝ → ℝ) (r t : ℝ) := (r^2 - readAccel B L t) / (2*r)
+
+theorem history_iff (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) :
+    GateHistory B initial seed f steps depth L ↔ ∀ t, L t = wave f t ^ 2 * power B := by
+  have lim (t : ℝ) :
+      Tendsto (gateInfo B initial seed steps depth
+        (Conformal.probe f (fun i => if i = 0 then t else 0) ray))
+        (𝓝[≠] 0) (𝓝 (wave f t ^ 2 * power B)) := by
+    have e := running_correlations initial B seed long deep
+      (Conformal.probe f (fun i => if i = 0 then t else 0) ray)
+    rw [Conformal.probe,show (if (0:Fin 4) = 0 then t else 0) = t by simp,Matrix.mulVec_smul,dotProduct_smul,smul_dotProduct,
+      smul_eq_mul,smul_eq_mul,← mul_assoc,← sq] at e
+    exact e
+  exact ⟨fun obs t => tendsto_nhds_unique (obs t) (lim t),fun eq t => (eq t).symm ▸ lim t⟩
+
+theorem history_wave (active : 0 < power B) (eq : ∀ t, L t = wave f t ^ 2 * power B) :
+    readWave B L = wave f := by
+  funext t
+  rw [readWave,eq,mul_div_cancel_right₀ _ active.ne',wave,Real.sqrt_sq (Real.exp_pos _).le]
+
+theorem history_accel (law : ExchangeLaw f a h) (recov : readWave B L = wave f) (t : ℝ) :
+    readAccel B L t = a^2 - 2*a*h t := by
+  have d : deriv (wave f) = velocity f := funext fun s => (wave_deriv f s).deriv
+  rw [readAccel,recov,d,(law.1 t).deriv,div_eq_iff (show wave f t ≠ 0 from (Real.exp_pos _).ne')]
+  ring
+
+theorem history_square (active : 0 < power B) (law : ExchangeLaw f a h)
+    (eq : ∀ t, L t = wave f t ^ 2 * power B) {s t : ℝ} (change : L s ≠ L t) :
+    readSquare B L s t = a^2 := by
+  have r := history_wave B f active eq
+  rw [readSquare,history_accel B f law r,history_accel B f law r,
+    div_eq_iff (mul_ne_zero two_ne_zero (sub_ne_zero.mpr change.symm)),eq t,eq s]
+  linear_combination 2*a*power B * (exchange_offset f law t - exchange_offset f law s)
+
+theorem history_mode (law : ExchangeLaw f a h) (ha : a ≠ 0)
+    (recov : readWave B L = wave f) : readMode B L a = h := by
+  funext t
+  rw [readMode,history_accel B f law recov,div_eq_iff (mul_ne_zero two_ne_zero ha)]
+  ring
+
+def readEta (L : ℝ → ℝ) (s t c : ℝ) := power B / (2*c*readSquare B L s t)
+
+theorem history_calibration (active : 0 < power B) (law : ExchangeLaw f a h)
+    (eq : ∀ t, L t = wave f t ^ 2 * power B) {s t : ℝ} (change : L s ≠ L t)
+    (ha : 0 < a) (hc : 0 < c) :
+    0 < readEta B L s t c ∧
+    ∀ r : ℝ, 0 < r → (a = ContactGeometry.rate B r c ↔ r = readEta B L s t c) := by
+  rw [readEta,history_square B f active law eq change]
+  refine ⟨by positivity,fun r hr => ?_⟩
+  have sqr := ContactGeometry.square B hr hc
+  constructor
+  · intro e
+    rw [← e] at sqr
+    rw [eq_div_iff (by positivity)]
+    linear_combination sqr
+  · intro e
+    rw [eq_div_iff (by positivity)] at e
+    have same : a^2 = ContactGeometry.rate B r c ^ 2 := by
+      apply mul_left_cancel₀ (show 2*r*c ≠ 0 by positivity)
+      linear_combination e - sqr
+    rw [← Real.sqrt_sq ha.le,same,Real.sqrt_sq (by unfold ContactGeometry.rate; positivity)]
+
+theorem history_field (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c) (ha : 0 < a)
+    (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : ArrayExchange B f y a u)
+    (obs : GateHistory B initial seed f steps depth L) {s t : ℝ} (change : L s ≠ L t) :
+    let r := Real.sqrt (readSquare B L s t)
+    let H := readMode B L r
+    r = a ∧ H = hiddenRead B y u ∧
+    ∀ x : Vec 4, einsteinL f (3 * exchangeBalance f r H 0) x =
+      couplingConstant (modes B).ħ (readEta B L s t c) • gateStress B f c x +
+        exchangeStress f r H x := by
+  have law := array_reduction B f y active shape unit run
+  have eq := (history_iff B initial seed f long deep).mp obs
+  obtain ⟨pos,cal⟩ := history_calibration B f active law eq change ha hc
+  dsimp only
+  rw [history_square B f active law eq change,Real.sqrt_sq ha.le,
+    history_mode B f law ha.ne' (history_wave B f active eq)]
+  exact ⟨rfl,rfl,exchange_field B f pos hc shape law ((cal _ pos).mpr rfl)⟩
+
+theorem history_reverse (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (law : ExchangeLaw f a h) (obs : GateHistory B initial seed f steps depth L)
+    {s t : ℝ} (change : L s ≠ L t) :
+    let R := fun z => L (-z)
+    GateHistory B initial seed (Conformal.Affine.reverse f) steps depth R ∧
+    readSquare B R (-s) (-t) = readSquare B L s t ∧
+    ∀ z, deriv (readWave B R) z = -deriv (readWave B L) (-z) := by
+  let R := fun z => L (-z)
+  have eq := (history_iff B initial seed f long deep).mp obs
+  have back : ∀ z, R z = wave (Conformal.Affine.reverse f) z ^ 2 * power B :=
+    fun z => eq (-z)
+  have diff : R (-s) ≠ R (-t) := by simpa [R] using change
+  refine ⟨(history_iff B initial seed _ long deep).mpr back,?_,fun z => ?_⟩
+  · exact (history_square B _ active (exchange_reverse f law) back diff).trans
+      (history_square B f active law eq change).symm
+  · change deriv (readWave B R) z = _
+    rw [history_wave B _ active back,history_wave B _ active eq,
+      (wave_deriv _ _).deriv,(wave_deriv _ _).deriv,velocity,reverse_first,velocity]
+    simp [wave,Conformal.Affine.reverse]
+
+/-- At fixed scale all rates are compatible with the same observations. -/
+theorem history_static (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (unit : unitHidden B u) (r : ℝ) :
+    GateHistory B initial seed (bounce 0) steps depth (fun _ => power B) ∧
+    ∃ Y, ArrayExchange B (bounce 0) Y r u ∧ hiddenRead B Y u = fun _ => r / 2 := by
+  have w (t : ℝ) : wave (bounce 0) t = 1 := by
+    simp [wave,bounce,Conformal.Affine.symmetric]
+  have v : velocity (bounce 0) = fun _ => 0 := by
+    funext t
+    rw [← (wave_deriv _ _).deriv,funext w,deriv_const]
+  refine ⟨(history_iff B initial seed _ long deep).mpr (fun t => by rw [w,one_pow,one_mul]),
+    liftExchange B (bounce 0) u (fun _ => r/2),lift_law B _ active shape unit ?_⟩
+  constructor
+  · intro t
+    rw [v,show r^2 * wave (bounce 0) t - 2*r*wave (bounce 0) t*(r/2) = 0 by ring]
+    exact hasDerivAt_const _ _
+  · intro t
+    rw [v,mul_zero]
+    exact hasDerivAt_const _ _
+
+def readLambda (L : ℝ → ℝ) (s t : ℝ) :=
+  let r := Real.sqrt (readSquare B L s t)
+  3 * (deriv (readWave B L) s ^ 2 + readMode B L r s ^ 2 - r^2 * readWave B L s ^ 2)
+
+theorem history_lambda (active : 0 < power B) (law : ExchangeLaw f a h)
+    (eq : ∀ t, L t = wave f t ^ 2 * power B) {s t : ℝ} (change : L s ≠ L t)
+    (ha : 0 < a) :
+    readLambda B L s t = 3 * exchangeBalance f a h 0 := by
+  have recov := history_wave B f active eq
+  unfold readLambda
+  dsimp only
+  rw [history_square B f active law eq change,Real.sqrt_sq ha.le,
+    history_mode B f law ha.ne' recov,recov,(wave_deriv f s).deriv,
+    ← exchange_conserved f law s]
+  rfl
+
+theorem history_prediction (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c) (ha : 0 < a)
+    (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : ArrayExchange B f y a u)
+    (obs : GateHistory B initial seed f steps depth L) {s t : ℝ} (change : L s ≠ L t) :
+    let r := Real.sqrt (readSquare B L s t)
+    ∀ x : Vec 4, einsteinL f (readLambda B L s t) x =
+      couplingConstant (modes B).ħ (readEta B L s t c) • gateStress B f c x +
+        exchangeStress f r (readMode B L r) x := by
+  obtain ⟨rate_eq,mode_eq,field⟩ :=
+    history_field B initial seed f y long deep hc ha active shape unit run obs change
+  have law := array_reduction B f y active shape unit run
+  have eq := (history_iff B initial seed f long deep).mp obs
+  dsimp only at field ⊢
+  rw [mode_eq,rate_eq] at field
+  rw [history_lambda B f active law eq change ha,mode_eq,rate_eq]
+  exact field
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -5040,5 +5212,16 @@ end Chart
 #print axioms exchange_turn
 #print axioms exchange_deficit
 #print axioms array_gap
+#print axioms history_iff
+#print axioms history_wave
+#print axioms history_accel
+#print axioms history_square
+#print axioms history_mode
+#print axioms history_calibration
+#print axioms history_field
+#print axioms history_reverse
+#print axioms history_static
+#print axioms history_lambda
+#print axioms history_prediction
 end
 end SpineCutBudget.Orbit

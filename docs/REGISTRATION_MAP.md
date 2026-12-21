@@ -190,6 +190,14 @@ For global solutions of this exchange law with a nonzero rate, neither outcome i
 
 If w″ were strictly positive everywhere, its slope would strictly increase. Boundedness forces the slope at zero to be negative in both orientations, a contradiction. [Orbit.exchange_turn](../checks/SpineOrbit.lean#L4709) therefore gives a point with w″ ≤ 0. It need not be a bounce. At that event [Orbit.exchange_deficit](../checks/SpineOrbit.lean#L4720) forces a negative correction density in this frame. [Orbit.array_gap](../checks/SpineOrbit.lean#L4738) shows that even the calibrated gate misses the uncorrected area law there. The sign concerns the additional term alone, leaving the total energy density undecided.
 
+### What can one changing gate record determine?
+
+Use the weak-drive limit L on one conformal ray with known positive array power P. [Orbit.history_iff](../checks/SpineOrbit.lean#L4769) gives w = √(L/P). Write D = w″/w. Under the exchange law D = a² − 2ah and h − aw² is constant. Thus [Orbit.history_square](../checks/SpineOrbit.lean#L4794) recovers a² = P(D(s) − D(t))/(2(L(t) − L(s))) whenever the levels differ. This needs the local curvature of the exact limiting curve at both points. Two isolated readings are insufficient.
+
+For positive a, h = (a² − D)/(2a). For a supplied positive area scale c, [Orbit.history_calibration](../checks/SpineOrbit.lean#L4810) fixes η = P/(2ca²). [Orbit.history_prediction](../checks/SpineOrbit.lean#L4907) uses these reconstructions and the inferred cosmological term in the corrected field equation. This identifies parameters within the proposed dynamics. The conformal probing rule, spatial response and dynamics remain inputs. No stability under sampling noise is established.
+
+[Orbit.history_reverse](../checks/SpineOrbit.lean#L4849) preserves the inferred squared rate and reverses the signed slope at mirrored points. A record with an assigned order therefore distinguishes motion where the slope is nonzero, while the rate alone cannot choose the order. [Orbit.history_static](../checks/SpineOrbit.lean#L4871) exhibits one constant history shared by every exchange rate.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -229,6 +237,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Gate history | [Orbit.history_iff](../checks/SpineOrbit.lean#L4769) | The limiting gate signal L equals the inverse scale squared times array power | One conformal ray, diverging feedback and contact depth in the weak-drive limit |
+| Gate history | [Orbit.history_wave](../checks/SpineOrbit.lean#L4783) | The normalized square root of the signal recovers the inverse scale | Known positive power |
+| Gate history | [Orbit.history_accel](../checks/SpineOrbit.lean#L4788) | Normalized second derivative measures a² − 2ah | Scalar exchange and recovered inverse scale |
+| Gate history | [Orbit.history_square](../checks/SpineOrbit.lean#L4794) | Two distinct signal levels and local second derivatives determine a² | Exact history, positive power and scalar exchange |
+| Gate history | [Orbit.history_mode](../checks/SpineOrbit.lean#L4802) | Recovered scale and a nonzero signed rate determine h | Exact second derivative under scalar exchange |
+| Gate history | [Orbit.history_calibration](../checks/SpineOrbit.lean#L4810) | For fixed positive c the inferred η is the unique positive calibration | Positive exchange rate and power, exact nonconstant history |
+| Gate history | [Orbit.history_field](../checks/SpineOrbit.lean#L4830) | Recovered rate and hidden projection supply the corrected field equation | Positive rate and c, compatible array law, nonconstant limiting gate history |
+| Gate history | [Orbit.history_reverse](../checks/SpineOrbit.lean#L4849) | Reversal preserves the inferred rate squared and reverses the signed slope | Reversed profile and mirrored sample points |
+| Gate history | [Orbit.history_static](../checks/SpineOrbit.lean#L4871) | The same constant gate history admits every rate | Compatible spatial array with a normalized hidden direction and unit inverse scale |
+| Gate history | [Orbit.history_lambda](../checks/SpineOrbit.lean#L4895) | An inferred cosmological term equals three times the conserved balance | Positive rate and power, exact changing record |
+| Gate history | [Orbit.history_prediction](../checks/SpineOrbit.lean#L4907) | The field equation uses the reconstructed cosmological term, calibration and correction | Assumes the array dynamics, spatial response, conformal chart and an exact changing history |
 | Exchange limits | [Orbit.exchange_offset](../checks/SpineOrbit.lean#L4638) | The difference h − aw² stays constant | Scalar exchange law |
 | Exchange limits | [Orbit.exchange_bound](../checks/SpineOrbit.lean#L4647) | The inverse scale has a uniform upper bound | Scalar exchange at nonzero rate |
 | Exchange limits | [Orbit.bounded_clock](../checks/SpineOrbit.lean#L4659) | A bounded inverse scale permits endless affine registration | Global profile with a positive upper bound on w² |
@@ -959,6 +978,13 @@ python3 tools/registration_map.py --route Orbit.array_clocks Orbit.bounded_clock
 python3 tools/registration_map.py --route Orbit.array_gap Orbit.exchange_reverse
 python3 tools/registration_map.py --route Orbit.array_gap Orbit.exchange_deficit
 python3 tools/registration_map.py --route Orbit.array_gap Orbit.exchange_area
+python3 tools/registration_map.py --route Orbit.history_prediction Orbit.exchange_offset
+python3 tools/registration_map.py --route Orbit.history_prediction Orbit.running_correlations
+python3 tools/registration_map.py --route Orbit.history_prediction Orbit.array_reduction
+python3 tools/registration_map.py --route Orbit.history_prediction Orbit.exchange_field
+python3 tools/registration_map.py --route Orbit.history_prediction Orbit.history_lambda
+python3 tools/registration_map.py --route Orbit.history_reverse Orbit.exchange_reverse
+python3 tools/registration_map.py --route Orbit.history_static Orbit.lift_law
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
