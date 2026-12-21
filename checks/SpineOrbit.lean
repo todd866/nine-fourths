@@ -4635,6 +4635,121 @@ theorem array_bounce (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power 
       simp [wave,bounce,Conformal.Affine.symmetric]] at e
     nlinarith [mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active]
 
+theorem exchange_offset (law : ExchangeLaw f a h) (t : ℝ) :
+    h t - a * wave f t ^ 2 = h 0 - a * wave f 0 ^ 2 := by
+  let G := fun s => h s - a * wave f s ^ 2
+  have d (s : ℝ) : HasDerivAt G 0 s := by
+    convert (law.2 s).sub (((wave_deriv f s).pow 2).const_mul a) using 1
+    ring
+  exact is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt)
+    (fun s => (d s).deriv) t 0
+
+theorem exchange_bound (law : ExchangeLaw f a h) (ha : a ≠ 0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ t, wave f t ^ 2 ≤ C := by
+  let b := h 0 - a * wave f 0 ^ 2
+  let C := (exchangeBalance f a h 0 + a^2 - 2*a*b) / a^2
+  have bound (t : ℝ) : wave f t ^ 2 ≤ C := by
+    apply (le_div_iff₀ (sq_pos_of_ne_zero ha)).mpr
+    rw [← exchange_conserved f law t,exchangeBalance]
+    have e : b = h t - a * wave f t ^ 2 := (exchange_offset f law t).symm
+    rw [e]
+    nlinarith only [sq_nonneg (velocity f t),sq_nonneg (h t - a)]
+  exact ⟨C,lt_of_lt_of_le (by unfold wave; positivity) (bound 0),bound⟩
+
+theorem bounded_clock {C : ℝ} (pos : 0 < C) (bound : ∀ t, wave f t ^ 2 ≤ C) :
+    HasClock f := by
+  have mono : Monotone (fun s => C * affineClock f s - s) := by
+    have d (t : ℝ) := ((clock_rate f t).const_mul C).sub (hasDerivAt_id' t)
+    apply monotone_of_deriv_nonneg (fun t => (d t).differentiableAt)
+    intro t
+    rw [(d t).deriv]
+    apply sub_nonneg.mpr
+    apply le_trans _ (mul_le_mul_of_nonneg_right (bound t) (Real.exp_pos _).le)
+    rw [wave,sq,← Real.exp_add,← Real.exp_add,show -f.1 t + -f.1 t + 2*f.1 t = 0 by ring,
+      Real.exp_zero]
+  refine ⟨registrar f ⟨1,one_pos⟩,ray_registrar _ _,fun n =>
+    ⟨C*n,by positivity,Nat.le_floor ?_⟩⟩
+  apply le_trans _ (le_max_right _ _)
+  have e := mono (show 0 ≤ C*(n : ℝ) by positivity)
+  simp only [Conformal.Affine.origin,mul_zero,sub_zero,sub_nonneg] at e
+  simpa using le_of_mul_le_mul_left e pos
+
+theorem exchange_clocks (law : ExchangeLaw f a h) (ha : a ≠ 0) :
+    HasClock f ∧ HasClock (Conformal.Affine.reverse f) := by
+  obtain ⟨_,pos,bound⟩ := exchange_bound f law ha
+  exact ⟨bounded_clock f pos bound,bounded_clock _ pos (fun t => bound (-t))⟩
+
+theorem array_clocks (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : ArrayExchange B f y a u) (ha : a ≠ 0) :
+    HasClock f ∧ HasClock (Conformal.Affine.reverse f) :=
+  exchange_clocks f (array_reduction B f y active shape unit run) ha
+
+theorem bounded_slope (law : ExchangeLaw f a h) (ha : a ≠ 0)
+    (conv : ∀ t, 2*a*h t < a^2) : velocity f 0 < 0 := by
+  obtain ⟨C,pos,bound⟩ := exchange_bound f law ha
+  have inc : StrictMono (velocity f) := by
+    apply strictMono_of_deriv_pos
+    intro t
+    rw [(law.1 t).deriv]
+    convert mul_pos (sub_pos.mpr (conv t)) (Real.exp_pos (-f.1 t)) using 1
+    unfold wave
+    ring
+  by_contra! p
+  have p1 := lt_of_le_of_lt p (inc zero_lt_one)
+  let T := 1 + (C+1) / velocity f 1
+  have ht : 1 < T := by unfold T; simp only [lt_add_iff_pos_right]; positivity
+  obtain ⟨s,hs,e⟩ := exists_hasDerivAt_eq_slope (wave f) (velocity f) ht
+    (fun t _ => (wave_deriv f t).continuousAt.continuousWithinAt) (fun t _ => wave_deriv f t)
+  have z := inc hs.1
+  rw [e,lt_div_iff₀ (sub_pos.mpr ht)] at z
+  rw [show velocity f 1 * (T-1) = C+1 by unfold T; rw [add_sub_cancel_left]; field_simp] at z
+  have w : 0 < wave f 1 := Real.exp_pos _
+  nlinarith [bound T,sq_nonneg (wave f T - 1)]
+
+theorem exchange_turn (law : ExchangeLaw f a h) (ha : a ≠ 0) :
+    ∃ t, a^2 ≤ 2*a*h t := by
+  by_contra! conv
+  have p := bounded_slope f law ha conv
+  have q := bounded_slope _ (exchange_reverse f law) ha (fun t => conv (-t))
+  have rev : velocity (Conformal.Affine.reverse f) 0 = -velocity f 0 := by
+    rw [velocity,reverse_first,velocity]
+    simp [wave,Conformal.Affine.reverse]
+  rw [rev] at q
+  linarith
+
+theorem exchange_deficit (law : ExchangeLaw f a h) (ha : a ≠ 0) (hc : 0 < c) :
+    ∃ x : Vec 4, exchangeStress f a h x 0 0 < 0 ∧
+      ray ⬝ᵥ (exchangeStress f a h x *ᵥ ray) < 0 ∧ Conformal.area c f x ray ≤ 0 := by
+  obtain ⟨t,e⟩ := exchange_turn f law ha
+  have hp := lt_of_lt_of_le (sq_pos_of_ne_zero ha) e
+  have hn : h t ≠ 0 := by intro z; rw [z,mul_zero] at hp; exact lt_irrefl _ hp
+  refine ⟨fun _ => t,?_,?_,?_⟩
+  · simp [exchangeStress,minkowskiMatrix,e00,ConformalFRW.δ]
+    nlinarith [sq_pos_of_ne_zero hn]
+  · rw [exchangeStress,quad_comb,light.1,ContactGeometry.normalized]
+    simp only [mul_zero,zero_add,one_pow,mul_one,exchangeFlux]
+    have w : 0 < wave f t := Real.exp_pos _
+    nlinarith only [mul_pos hp (sq_pos_of_pos w)]
+  · rw [Conformal.focus _ _ _ _ light,exchange_equation f law,ContactGeometry.normalized]
+    exact mul_nonpos_of_nonneg_of_nonpos hc.le
+      (mul_nonpos_of_nonpos_of_nonneg
+        (mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr e)) (by norm_num))
+
+theorem array_gap (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : ArrayExchange B f y a u) (scale : a = ContactGeometry.rate B η c)
+    (ha : a ≠ 0) :
+    ∃ (x : Vec 4) (L : ℝ), exchangeStress f a (hiddenRead B y u) x 0 0 < 0 ∧
+      η * Conformal.area c f x ray ≤ 0 ∧ η * Conformal.area c f x ray < L ∧
+      Tendsto (gateInfo B initial seed steps depth (Conformal.probe f x ray)) (𝓝[≠] 0) (𝓝 L) := by
+  have law := array_reduction B f y active shape unit run
+  obtain ⟨x,density,flux,area⟩ := exchange_deficit f law ha hc
+  refine ⟨x,_,density,mul_nonpos_of_nonneg_of_nonpos he.le area,
+    ?_,
+    exchange_area B initial seed f long deep he hc shape law scale x ray light⟩
+  linarith only [mul_neg_of_pos_of_neg (mul_pos he hc) flux]
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -4916,5 +5031,14 @@ end Chart
 #print axioms lift_load
 #print axioms array_field
 #print axioms array_bounce
+#print axioms exchange_offset
+#print axioms exchange_bound
+#print axioms bounded_clock
+#print axioms exchange_clocks
+#print axioms array_clocks
+#print axioms bounded_slope
+#print axioms exchange_turn
+#print axioms exchange_deficit
+#print axioms array_gap
 end
 end SpineCutBudget.Orbit

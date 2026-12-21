@@ -184,6 +184,12 @@ Consider a proposed scalar extension with inverse scale w, velocity v = w′ and
 
 [Orbit.array_field](../checks/SpineOrbit.lean#L4601) uses that same h in both the field equation and the area discrepancy. [Orbit.array_bounce](../checks/SpineOrbit.lean#L4617) shows why the change in dynamics matters. The original flow excludes these currents. The construction still needs a physical explanation for the modified law and for the negative correction at the turn.
 
+### Can initial conditions select just one endless clock or avoid the correction?
+
+For global solutions of this exchange law with a nonzero rate, neither outcome is possible. [Orbit.exchange_offset](../checks/SpineOrbit.lean#L4638) fixes h − aw². Combining it with the conserved balance bounds w², so the affine clock rate 1/w² has a positive lower bound. [Orbit.array_clocks](../checks/SpineOrbit.lean#L4682) gives endless registration in both orientations. This test leaves open whether memory or a boundary condition selects a direction.
+
+If w″ were strictly positive everywhere, its slope would strictly increase. Boundedness forces the slope at zero to be negative in both orientations, a contradiction. [Orbit.exchange_turn](../checks/SpineOrbit.lean#L4709) therefore gives a point with w″ ≤ 0. It need not be a bounce. At that event [Orbit.exchange_deficit](../checks/SpineOrbit.lean#L4720) forces a negative correction density in this frame. [Orbit.array_gap](../checks/SpineOrbit.lean#L4738) shows that even the calibrated gate misses the uncorrected area law there. The sign concerns the additional term alone, leaving the total energy density undecided.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -223,6 +229,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Exchange limits | [Orbit.exchange_offset](../checks/SpineOrbit.lean#L4638) | The difference h − aw² stays constant | Scalar exchange law |
+| Exchange limits | [Orbit.exchange_bound](../checks/SpineOrbit.lean#L4647) | The inverse scale has a uniform upper bound | Scalar exchange at nonzero rate |
+| Exchange limits | [Orbit.bounded_clock](../checks/SpineOrbit.lean#L4659) | A bounded inverse scale permits endless affine registration | Global profile with a positive upper bound on w² |
+| Exchange limits | [Orbit.array_clocks](../checks/SpineOrbit.lean#L4682) | Both orientations permit endless registration | Global array exchange at nonzero rate, positive power, spatial shape and normalized hidden direction |
+| Exchange limits | [Orbit.exchange_turn](../checks/SpineOrbit.lean#L4709) | At some point the inverse scale has nonpositive second derivative | Global scalar exchange at nonzero rate, including stationary profiles |
+| Exchange limits | [Orbit.exchange_deficit](../checks/SpineOrbit.lean#L4720) | At one event the correction has negative density and negative null contraction, and the area response is nonpositive | Global nonzero exchange and positive area scale, fixed frame and test ray |
+| Exchange limits | [Orbit.array_gap](../checks/SpineOrbit.lean#L4738) | The limiting gate information strictly exceeds the uncorrected area prediction somewhere | Global calibrated nonzero array exchange, positive parameters, spatial shape, normalized hidden direction and diverging feedback and contact depth |
 | Array exchange | [Orbit.unit_exists](../checks/SpineOrbit.lean#L4469) | A normalized direction invisible to all frame readings exists | Positive gain and power, compatible frame flow, more than three modes |
 | Array exchange | [Orbit.hidden_modes](../checks/SpineOrbit.lean#L4521) | Weighted projection recovers the hidden amplitude | Normalized invisible direction and positive power |
 | Array exchange | [Orbit.lift_law](../checks/SpineOrbit.lean#L4547) | Every scalar exchange lifts to array currents with the same hidden amplitude | Isotropic spatial response, positive power and a chosen normalized hidden direction |
@@ -940,6 +953,12 @@ python3 tools/registration_map.py --route Orbit.array_field Orbit.profile_source
 python3 tools/registration_map.py --route Orbit.array_bounce Orbit.extra_current
 python3 tools/registration_map.py --route Orbit.array_bounce Orbit.lift_load
 python3 tools/registration_map.py --route Orbit.array_bounce Orbit.bounce_law
+python3 tools/registration_map.py --route Orbit.array_clocks Orbit.exchange_offset
+python3 tools/registration_map.py --route Orbit.array_clocks Orbit.exchange_conserved
+python3 tools/registration_map.py --route Orbit.array_clocks Orbit.bounded_clock
+python3 tools/registration_map.py --route Orbit.array_gap Orbit.exchange_reverse
+python3 tools/registration_map.py --route Orbit.array_gap Orbit.exchange_deficit
+python3 tools/registration_map.py --route Orbit.array_gap Orbit.exchange_area
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
