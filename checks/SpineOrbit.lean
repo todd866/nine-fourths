@@ -5756,6 +5756,230 @@ theorem current_spine (long : Tendsto steps (𝓝[≠] 0) atTop)
     unfold exchangeStress exchangeFlux scanCorrection curveMode
     rw [eq,← h,add_sub_cancel]
 
+/-- Four individual axes and their six distinct pair sums. No null test
+enters the calibration. Axis zero is the specified reference channel. -/
+def axisScan (steps depth : ℝ → ℕ) (p : ℝ) :=
+  let D := fun i : Fin 4 => if i = 0 then 0 else p
+  (∀ i, Tendsto (gateInfo B initial seed steps depth (basisVec i))
+    (𝓝[≠] 0) (𝓝 (D i))) ∧
+  ∀ i j, i ≠ j → Tendsto (gateInfo B initial seed steps depth (basisVec i + basisVec j))
+    (𝓝[≠] 0) (𝓝 (D i + D j))
+
+def matched (steps depth : ℝ → ℕ) (p : ℝ) (k : Vec 4) :=
+  k ≠ 0 ∧ Tendsto (gateInfo B initial seed steps depth k)
+    (𝓝[≠] 0) (𝓝 (p * k 0 ^ 2))
+
+theorem axis_shape (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) :
+    axisScan B initial seed steps depth p ↔ form B = p • spatialFrame := by
+  let D := fun i : Fin 4 => if i = 0 then 0 else p
+  have diag (i : Fin 4) : (p • spatialFrame) i i = D i := by
+    by_cases h : i = 0 <;> simp [D,spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ,h]
+  have off (i j : Fin 4) (ne : i ≠ j) : (p • spatialFrame) i j = 0 := by
+    by_cases hi : i = 0
+    · subst i
+      simp [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ,ne,Ne.symm ne]
+    simp [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ,hi,ne]
+  have axis (i : Fin 4) : Tendsto (gateInfo B initial seed steps depth (basisVec i))
+      (𝓝[≠] 0) (𝓝 (form B i i)) := by
+    rw [← basisVec_dotProduct_mulVec (form B) i i]
+    exact running_correlations initial B seed long deep _
+  have pair (i j : Fin 4) : Tendsto (gateInfo B initial seed steps depth (basisVec i + basisVec j))
+      (𝓝[≠] 0) (𝓝 (form B i i + 2 * form B i j + form B j j)) := by
+    have d := running_correlations initial B seed long deep (basisVec i + basisVec j)
+    change Tendsto _ _ (𝓝 ((basisVec i + basisVec j) ⬝ᵥ (form B *ᵥ (basisVec i + basisVec j)))) at d
+    rw [symm_quad_add (show (form B).IsSymm from (modes B).symmetric _),basisVec_dotProduct_mulVec,
+      basisVec_dotProduct_mulVec,basisVec_dotProduct_mulVec] at d
+    exact d
+  constructor
+  · intro test
+    have e (i : Fin 4) : form B i i = D i := tendsto_nhds_unique (axis i) (test.1 i)
+    ext i j
+    by_cases h : i = j
+    · subst j; rw [diag,e]
+    have z : form B i i + 2 * form B i j + form B j j = D i + D j :=
+      tendsto_nhds_unique (pair i j) (test.2 i j h)
+    rw [off i j h]
+    linarith [e i,e j]
+  · intro shape
+    constructor
+    · intro i
+      have l := axis i
+      rw [shape,diag] at l
+      exact l
+    · intro i j h
+      have l := pair i j
+      rw [shape,diag,diag,off i j h,mul_zero,add_zero] at l
+      exact l
+
+theorem axis_scan (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) :
+    axisScan B initial seed steps depth p ↔ infoScan B initial seed steps depth p := by
+  rw [axis_shape B initial seed long deep,scan_shape B initial seed long deep]
+  constructor
+  · intro e
+    have h : power B = p := by
+      rw [power,e,spatialFrame,smul_add,quad_comb,light.1,ContactGeometry.normalized]
+      ring
+    exact ⟨h,by rw [h,e]⟩
+  · rintro ⟨rfl,h⟩
+    exact h
+
+theorem match_cone (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p) (k : Vec 4) :
+    matched B initial seed steps depth p k ↔ IsNull k := by
+  have lim : Tendsto (gateInfo B initial seed steps depth k) (𝓝[≠] 0)
+      (𝓝 (k ⬝ᵥ (form B *ᵥ k))) := running_correlations initial B seed long deep _
+  rw [(axis_shape B initial seed long deep).mp scan,spatialFrame,smul_add,quad_comb] at lim
+  constructor
+  · rintro ⟨ne,h⟩
+    exact ⟨(mul_eq_zero.mp (add_eq_right.mp (tendsto_nhds_unique lim h))).resolve_left hp.ne',ne⟩
+  · intro hk
+    rw [hk.1,mul_zero,zero_add] at lim
+    exact ⟨hk.2,lim⟩
+
+theorem match_metric (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p) (A : FrameTensor) (sym : A.IsSymm) :
+    (∀ k, matched B initial seed steps depth p k → k ⬝ᵥ (A *ᵥ k) = 0) ↔
+      A = (-A 0 0) • minkowskiMatrix 4 := by
+  constructor
+  · intro test
+    obtain ⟨r,eq,_⟩ := symm_eq_smul_minkowski_of_null_vanish (by decide : 3 ≤ 4) A sym
+      (fun k hk => test k ((match_cone B initial seed long deep hp scan k).mpr hk))
+    have h : -A 0 0 = r := by simp [eq,minkowskiMatrix]
+    rwa [h]
+  · intro eq k hk
+    have lightK := (match_cone B initial seed long deep hp scan k).mp hk
+    rw [eq,Matrix.smul_mulVec,dotProduct_smul,
+      show k ⬝ᵥ (minkowskiMatrix 4 *ᵥ k) = 0 from lightK.1,smul_zero]
+
+theorem null_clock {k : Vec 4} (hk : IsNull k) : k 0 ≠ 0 := by
+  intro zero
+  have eq := hk.1
+  rw [minkowskiForm_eq,zero,zero_mul,neg_zero,zero_add] at eq
+  have vanish := (Finset.sum_eq_zero_iff_of_nonneg
+    (fun i (_ : i ∈ Finset.univ.erase (0 : Fin 4)) => mul_self_nonneg (k i))).mp eq
+  apply hk.2
+  funext i
+  by_cases h : i = 0
+  · exact h.symm ▸ zero
+  exact mul_self_eq_zero.mp (vanish i (Finset.mem_erase.mpr ⟨h,Finset.mem_univ _⟩))
+
+theorem orientation_from_continuity {P : ℝ → Vec 4} (cont : Continuous fun t => P t 0)
+    (rays : ∀ t, IsNull (P t)) (t : ℝ) : 0 < P t 0 * P 0 0 := by
+  by_contra! h
+  have c := cont.mul (continuous_const (y := P 0 0))
+  obtain ⟨s,e⟩ := intermediate_value_univ t 0 c
+    (show (0 : ℝ) ∈ Set.Icc (P t 0 * P 0 0) (P 0 0 * P 0 0) from ⟨h,mul_self_nonneg _⟩)
+  exact (mul_ne_zero (null_clock (rays s)) (null_clock (rays 0))) e
+
+def matchedPath (steps depth : ℝ → ℕ) (p : ℝ) (k : Vec 4) (P : ℝ → Vec 4) :=
+  P 0 = k ∧ Continuous (fun t => P t 0) ∧
+  (∀ t, matched B initial seed steps depth p (P t)) ∧
+  ∀ j : Fin 4, j ≠ 0 → ∀ t, HasDerivAt (fun s => P s j)
+    (∑ l, visibleCurrent B y j l t * k l) t
+
+theorem matched_transport (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p) {k : Vec 4} {P : ℝ → Vec 4}
+    (path : matchedPath B initial seed y steps depth p k P) :
+    matched B initial seed steps depth p k ∧ transports B y k P := by
+  have rays (t : ℝ) := (match_cone B initial seed long deep hp scan _).mp (path.2.2.1 t)
+  refine ⟨path.1 ▸ path.2.2.1 0,path.1,fun t => ⟨rays t,?_⟩,path.2.2.2⟩
+  have e := orientation_from_continuity path.2.1 rays t
+  rw [path.1] at e
+  exact e.le
+
+theorem matched_path_iff (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : a ≠ 0)
+    (k : Vec 4) (P : ℝ → Vec 4) :
+    matchedPath B initial seed y steps depth p k P ↔
+      matched B initial seed steps depth p k ∧ P = fun t => currentWave B y a u t • k := by
+  have cone := match_cone B initial seed long deep hp scan
+  have trans := matched_transport B initial seed y long deep hp scan (k := k) (P := P)
+  obtain ⟨rfl,shape⟩ := (scan_shape B initial seed long deep).mp
+    ((axis_scan B initial seed long deep).mp scan)
+  constructor
+  · intro path
+    obtain ⟨m,tr⟩ := trans path
+    exact ⟨m,(transport_iff B y hp shape unit run ha ((cone k).mp m) P).mp tr⟩
+  · rintro ⟨m,e⟩
+    have tr := (transport_iff B y hp shape unit run ha ((cone k).mp m) P).mpr e
+    refine ⟨tr.1,?_,fun t => (cone _).mpr (tr.2.1 t).1,tr.2.2⟩
+    rw [e]
+    exact (current_smooth B y hp shape unit run ha).continuous.mul continuous_const
+
+/-- Normalize the reference component by the signal of a transported
+unit-reference ray. The cone alone does not specify this normalization. -/
+def fitsReadings (steps depth : ℝ → ℕ) (p l : ℝ) (A : FrameTensor) :=
+  A.IsSymm ∧ -A 0 0 * l = p ∧
+  ∀ k, matched B initial seed steps depth p k → k ⬝ᵥ (A *ᵥ k) = 0
+
+theorem readings_metric (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p) (x : Vec 4) (A : FrameTensor) :
+    fitsReadings B initial seed steps depth p (wave f (x 0)^2 * p) A ↔
+      A = atPoint x (ConformalTime.metric f).g := by
+  have coord : atPoint x (ConformalTime.metric f).g =
+      Real.exp (2 * f.1 (x 0)) • minkowskiMatrix 4 := by
+    ext i j
+    rfl
+  have norm : Real.exp (2 * f.1 (x 0)) * (wave f (x 0)^2 * p) = p := by
+    rw [wave,sq,← mul_assoc,← Real.exp_add,← Real.exp_add,
+      show 2 * f.1 (x 0) + (-f.1 (x 0) + -f.1 (x 0)) = 0 by ring,Real.exp_zero,one_mul]
+  rw [coord]
+  constructor
+  · rintro ⟨sym,scale,nulls⟩
+    have e := (match_metric B initial seed long deep hp scan A sym).mp nulls
+    have coeff := mul_right_cancel₀ (show wave f (x 0)^2 * p ≠ 0 by unfold wave; positivity)
+      (scale.trans norm.symm)
+    rwa [coeff] at e
+  · rintro rfl
+    refine ⟨(minkowskiMatrix_isSymm _).smul _,?_,?_⟩
+    · simpa [minkowskiMatrix] using norm
+    · apply (match_metric B initial seed long deep hp scan _ ((minkowskiMatrix_isSymm _).smul _)).mpr
+      simp [minkowskiMatrix]
+
+theorem measured_spine (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p) (unit : unitHidden B u)
+    (run : CurrentRun B y a u) (ha : 0 < a) :
+    let W := currentWave B y a u
+    let H := hiddenRead B y u
+    let L := fun t => W t ^ 2 * p
+    ∃ F : Profile, F.1 0 = 0 ∧ wave F = W ∧
+      (∃! P, matchedPath B initial seed y steps depth p ray P) ∧
+      (∀ P, matchedPath B initial seed y steps depth p ray P → ∀ t,
+        Tendsto (gateInfo B initial seed steps depth (P t)) (𝓝[≠] 0) (𝓝 (L t))) ∧
+      (∀ k P, matchedPath B initial seed y steps depth p k P → ∀ t,
+        Tendsto (gateEnergy B initial seed steps depth (P t)) (𝓝[≠] 0)
+          (𝓝 ((modes B).temperature * L t * k 0 ^ 2))) ∧
+      (∀ x : Vec 4, ∀ A, fitsReadings B initial seed steps depth p (L (x 0)) A ↔
+        A = atPoint x (ConformalTime.metric F).g) ∧
+      ∀ x : Vec 4, einsteinL F (3 * (visibleCurrent B y 1 1 0 ^ 2 + H 0 ^ 2 - a^2)) x =
+        scanMatter W a x + scanCorrection W a (H 0 - a) x := by
+  obtain ⟨F,start,eq,_,info,energy,field⟩ := current_spine B initial seed y long deep hp
+    ((axis_scan B initial seed long deep).mp scan) unit run ha
+  have cone := match_cone B initial seed long deep hp scan
+  refine ⟨F,start,eq,?_,?_,?_,?_,field⟩
+  · have iffP := matched_path_iff B initial seed y long deep hp scan unit run ha.ne' ray
+    exact ⟨_,(iffP _).mpr ⟨(cone ray).mpr light,rfl⟩,fun P hP => ((iffP P).mp hP).2⟩
+  · intro P path
+    exact info P (matched_transport B initial seed y long deep hp scan path).2
+  · intro k P path t
+    obtain ⟨m,tr⟩ := matched_transport B initial seed y long deep hp scan path
+    have hk := (cone k).mp m
+    have e : k ⬝ᵥ (spatialFrame *ᵥ k) = k 0 ^ 2 := by
+      simpa [spatialFrame,hk.1] using quad_comb 1 1 k
+    simpa only [e] using energy k hk P tr t
+  · intro x A
+    rw [← eq]
+    exact readings_metric B initial seed F long deep hp scan x A
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -6098,5 +6322,15 @@ end Chart
 #print axioms spatial_drive
 #print axioms transport_iff
 #print axioms current_spine
+#print axioms axis_shape
+#print axioms axis_scan
+#print axioms match_cone
+#print axioms match_metric
+#print axioms null_clock
+#print axioms orientation_from_continuity
+#print axioms matched_transport
+#print axioms matched_path_iff
+#print axioms readings_metric
+#print axioms measured_spine
 end
 end SpineCutBudget.Orbit
