@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails.
+1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates.
    - [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) determine a measurement partition. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) covers the limit with biased inputs.
    - The entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) checks reversibility.
    - [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a local maximum entropy interpretation. [One consistent history](#can-one-alternative-history-realize-the-local-entropy-maximum) can attain it only if later cuts generate no additional entropy. [Classical records alone](#what-does-the-complete-classical-record-determine) can leave the gain undetermined, even with [arbitrary later gates](#can-later-interactions-recover-the-first-entropy-gain).
@@ -1031,6 +1031,16 @@ A fixed-basis scan with identity gates starting from square-root amplitudes over
 
 [Orbit.scan_bank_field](../checks/SpineOrbit.lean#L22226) derives the register correlation area test for these preparations and memory conditions with reversible emitters. It also covers intervals beginning after the scan has already resolved all basis states. For general histories [Orbit.bank_field_parts](../checks/SpineOrbit.lean#L22269) gives a separate identity. Under the existing geometry the Einstein criterion equates η ΔA with final register mutual information plus the registration shortfall plus excess crossing heat in units of kT. The last term is crossing heat divided by kT minus registered information. These terms sum to the supplied normalized flux. The identity does not infer that flux from correlations alone.
 
+### Can interacting histories saturate registration?
+
+Start from a pure state with amplitude vector ψ. For each outcome word w, apply its sequence of gates and projections to ψ without renormalizing. Put the resulting vectors in the columns of A. [Orbit.branch_product](../checks/SpineOrbit.lean#L22302) gives the system state AA†. The Gram matrix A†A has the word probabilities on its diagonal by [Orbit.gram_diagonal](../checks/SpineOrbit.lean#L22318) and the same entropy as the system by [Orbit.gram_entropy](../checks/SpineOrbit.lean#L22331).
+
+[Orbit.gram_relative](../checks/SpineOrbit.lean#L22358) identifies the gap between word entropy and system entropy gain with the relative entropy of A†A to its diagonal. By [Orbit.gram_exact](../checks/SpineOrbit.lean#L22367) this vanishes precisely when the vectors belonging to distinct words are orthogonal. Zero columns cause no restriction. The gates may mix basis states between successive projections.
+
+For registration from the beginning, [Orbit.branch_saturation](../checks/SpineOrbit.lean#L22400) requires both orthogonality and zero memory prediction loss at each step. [Orbit.capacity_shortfall](../checks/SpineOrbit.lean#L22407) proves that more positive-probability words than system dimensions force a strict gap. The converse of the counting bound alone does not follow. Overlap matters even when few words occur.
+
+For an interval beginning later, orthogonality at its final cut suffices to give orthogonality at its start by [Orbit.separate_prefix](../checks/SpineOrbit.lean#L22373). With zero prediction losses in the interval and reversible emitters, [Orbit.branch_bank_field](../checks/SpineOrbit.lean#L22443) recovers the field criterion from final register correlations. For such later intervals, the general equality test only requires that unpaid entropy be constant across the interval.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1070,6 +1080,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Branch overlaps | [Orbit.branch_product](../checks/SpineOrbit.lean#L22302) | The system state equals the matrix of unnormalized branch vectors times its adjoint. | Pure initial density matrix and arbitrary prescribed unitaries. |
+| Branch overlaps | [Orbit.gram_diagonal](../checks/SpineOrbit.lean#L22318) | The branch Gram matrix has the complete word law on its diagonal. | Zero-probability words are retained as zero columns. |
+| Branch overlaps | [Orbit.gram_entropy](../checks/SpineOrbit.lean#L22331) | The system and branch Gram matrix have equal von Neumann entropy. | Finite-dimensional pure-input history. |
+| Branch overlaps | [Orbit.gram_relative](../checks/SpineOrbit.lean#L22358) | Word entropy minus system entropy gain is the relative entropy of the Gram matrix to its diagonal. | From the start of the history. |
+| Branch overlaps | [Orbit.gram_exact](../checks/SpineOrbit.lean#L22367) | Word entropy equals system entropy gain exactly when distinct branch vectors are orthogonal. | Pure input. No fixed-basis restriction on intervening gates. |
+| Branch overlaps | [Orbit.word_capacity](../checks/SpineOrbit.lean#L22379) | Orthogonal branches allow at most as many positive-probability words as system dimensions. | Counts full outcome sequences. |
+| Branch overlaps | [Orbit.branch_saturation](../checks/SpineOrbit.lean#L22400) | Registration from the start is tight iff the branches are orthogonal and each memory prediction loss vanishes. | Pure input with finite recorder. |
+| Branch overlaps | [Orbit.capacity_shortfall](../checks/SpineOrbit.lean#L22407) | More supported words than system dimensions forces strict registration shortfall. | From the initial cut and for every recorder in the model. |
+| Branch overlaps | [Orbit.branch_bank_field](../checks/SpineOrbit.lean#L22443) | The register correlation area criterion holds with pure input, orthogonal endpoint branches, zero prediction losses and reversible emitters. | Assumes matching energy classes and the existing geometry. |
 | Registration equality | [Orbit.ledger_parts](../checks/SpineOrbit.lean#L22134) | The registration shortfall splits into growth of unpaid word entropy and a sum of prediction losses. | Arbitrary quantum cut record and ordered endpoints. |
 | Registration equality | [Orbit.unpaid_mono](../checks/SpineOrbit.lean#L22144) | Word entropy minus cumulative system entropy gain is nondecreasing. | Uses the quantum entropy bound on every interval. |
 | Registration equality | [Orbit.fresh_prediction](../checks/SpineOrbit.lean#L22120) | If the next label is independent of the preceding word, memory has zero prediction loss. | Independent initialization and the prescribed recorder updates. |
@@ -3139,6 +3158,11 @@ python3 tools/registration_map.py --route Orbit.resolved_exact Orbit.word_final
 python3 tools/registration_map.py --route Orbit.bank_field_parts Orbit.ledger_parts
 python3 tools/registration_map.py --route Orbit.bank_field_parts Orbit.interval_info
 python3 tools/registration_map.py --route Orbit.pencil_exact Orbit.predictor_nonneg
+python3 tools/registration_map.py --route Orbit.branch_bank_field Orbit.gram_entropy
+python3 tools/registration_map.py --route Orbit.branch_saturation Orbit.gram_diagonal
+python3 tools/registration_map.py --route Orbit.gram_relative Orbit.branch_product
+python3 tools/registration_map.py --route Orbit.capacity_shortfall Orbit.word_capacity
+python3 tools/registration_map.py --route Orbit.branch_registration Orbit.separate_prefix
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

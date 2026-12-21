@@ -22282,6 +22282,178 @@ theorem bank_field_parts {X : Type} {r : Geometry.Region X d} {ms : MeasurerFiel
 
 end ScanLedger
 
+
+section BranchOverlap
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+open scoped Matrix.Norms.L2Operator
+variable {J B : Type} [Fintype J] [DecidableEq J] [Fintype B] [DecidableEq B]
+  (G : QuantumHistory J B) (ψ : J → ℂ) (pure : G.ρ₀.mat = vecMulVec ψ (star ψ))
+
+noncomputable def branchColumns (n : ℕ) : Matrix J (Fin n → B) ℂ :=
+  Matrix.of fun i w => (G.seqOp n w *ᵥ ψ) i
+
+include pure in
+omit [Fintype B] in
+theorem branch_outer (n : ℕ) (w : Fin n → B) :
+    G.branchOp n w = vecMulVec (G.seqOp n w *ᵥ ψ) (star (G.seqOp n w *ᵥ ψ)) := by
+  rw [QuantumHistory.branchOp,pure,mul_vecMulVec,vecMulVec_mul,star_mulVec]
+
+include pure in
+theorem branch_product (n : ℕ) :
+    (G.state n).mat = branchColumns G ψ n * (branchColumns G ψ n)ᴴ := by
+  rw [QuantumHistory.state_mat_eq_seq]
+  change ∑ w, G.branchOp n w = _
+  ext i j
+  simp [branch_outer G ψ pure,Matrix.sum_apply,branchColumns,Matrix.mul_apply,vecMulVec_apply]
+
+noncomputable def wordGram (pure : G.ρ₀.mat = vecMulVec ψ (star ψ)) (n : ℕ) :
+    DensityMatrix (Fin n → B) where
+  mat := (branchColumns G ψ n)ᴴ * branchColumns G ψ n
+  posSemidef := posSemidef_conjTranspose_mul_self _
+  trace_eq_one := by
+    rw [Matrix.trace_mul_comm,← branch_product G ψ pure]
+    exact (G.state n).trace_eq_one
+
+include pure in
+theorem gram_diagonal (n : ℕ) : diagDist (wordGram G ψ pure n) = G.seqDist n := by
+  apply ProbDist.ext
+  intro w
+  have t := G.branchOp_trace n w
+  rw [branch_outer G ψ pure] at t
+  change (((branchColumns G ψ n)ᴴ * branchColumns G ψ n) w w).re = _
+  have eq : ((branchColumns G ψ n)ᴴ * branchColumns G ψ n) w w =
+      ((G.seqDist n).prob w : ℂ) := by
+    rw [← t,Matrix.mul_apply,Matrix.trace]
+    exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+  rw [eq,Complex.ofReal_re]
+
+include pure in
+theorem gram_entropy (n : ℕ) :
+    vonNeumannEntropy (G.state n) = vonNeumannEntropy (wordGram G ψ pure n) := by
+  rw [vonNeumannEntropy_eq_specEntropy,vonNeumannEntropy_eq_specEntropy,
+    specEntropy_congr _ (isHermitian_mul_conjTranspose_self _) (branch_product G ψ pure n),
+    specEntropy_mul_conjTranspose]
+  rfl
+
+include pure in
+theorem pure_start_entropy : vonNeumannEntropy G.ρ₀ = 0 := by
+  change vonNeumannEntropy (G.state 0) = 0
+  have eq : pinchDensity (fun i => i) (wordGram G ψ pure 0) = wordGram G ψ pure 0 := by
+    apply DensityMatrix.ext
+    ext i j
+    rw [pinchDensity_mat,pinch_preserves_inBlock _ _ (Subsingleton.elim _ _)]
+  rw [gram_entropy G ψ pure,← eq,vonNeumann_pinch_id,gram_diagonal,
+    shannonEntropy_of_subsingleton]
+
+include pure in
+theorem gram_cost (n : ℕ) :
+    G.unpaid n = vonNeumannEntropy (pinchDensity id (wordGram G ψ pure n)) -
+      vonNeumannEntropy (wordGram G ψ pure n) := by
+  rw [QuantumHistory.unpaid,pure_start_entropy G ψ pure,sub_zero,gram_entropy G ψ pure,
+    ← gram_diagonal G ψ pure]
+  exact congrArg (fun x => x - vonNeumannEntropy (wordGram G ψ pure n))
+    (vonNeumann_pinch_id _).symm
+
+include pure in
+theorem gram_relative (n : ℕ) :
+    G.unpaid n = quantumRelEnt (wordGram G ψ pure n) (pinchDensity id (wordGram G ψ pure n)) := by
+  rw [gram_cost G ψ pure,vonNeumann_pinch_sub_eq_relEnt]
+
+def SeparateWords (n : ℕ) : Prop :=
+  ∀ v w : Fin n → B, v ≠ w →
+    (∑ i, conj ((G.seqOp n v *ᵥ ψ) i) * (G.seqOp n w *ᵥ ψ) i) = 0
+
+include pure in
+theorem gram_exact (n : ℕ) : G.unpaid n = 0 ↔ SeparateWords G ψ n := by
+  rw [gram_cost G ψ pure,sub_eq_zero,vonNeumann_pinch_eq_iff]
+  simp only [IsBlockDiagonal,wordGram,Matrix.mul_apply,conjTranspose_apply,
+    branchColumns,Matrix.of_apply,id_eq,SeparateWords,Complex.star_def]
+
+include pure in
+theorem separate_prefix {p q : ℕ} (h : p ≤ q) (sep : SeparateWords G ψ q) :
+    SeparateWords G ψ p := by
+  rw [← gram_exact G ψ pure] at sep ⊢
+  exact le_antisymm ((unpaid_mono G h).trans_eq sep) (G.unpaid_nonneg p)
+
+include pure in
+theorem word_capacity (n : ℕ) (sep : SeparateWords G ψ n) :
+    Fintype.card {w : Fin n → B // 0 < (G.seqDist n).prob w} ≤ Fintype.card J := by
+  let v := fun w : {w : Fin n → B // 0 < (G.seqDist n).prob w} => G.seqOp n w.val *ᵥ ψ
+  have ind : LinearIndependent ℂ v := by
+    rw [Fintype.linearIndependent_iff]
+    intro c h w
+    have e := congrArg (fun z => star (v w) ⬝ᵥ z) h
+    simp only [dotProduct_zero,dotProduct_sum,dotProduct_smul,smul_eq_mul] at e
+    rw [Finset.sum_eq_single w] at e
+    · have diag : star (v w) ⬝ᵥ v w = ((G.seqDist n).prob w.val : ℂ) := by
+        rw [dotProduct_comm,← G.branchOp_trace,branch_outer G ψ pure,trace_vecMulVec]
+      rw [diag] at e
+      exact (mul_eq_zero.mp e).resolve_right (by exact_mod_cast w.property.ne')
+    · intro u _ ne
+      have off : star (v w) ⬝ᵥ v u = 0 := sep w.val u.val (fun a => ne (Subtype.ext a.symm))
+      rw [off,mul_zero]
+    · simp
+  simpa only [Module.finrank_pi] using ind.fintype_card_le_finrank
+
+variable {M : Type} [Fintype M] [DecidableEq M] {bath : ThermalBath}
+
+theorem branch_saturation (Q : QuantumCutRecord bath J B M) (ψ : J → ℂ)
+    (start : Q.hist.ρ₀.mat = vecMulVec ψ (star ψ)) (n : ℕ) :
+    initialGain Q.hist n = Q.toHistory.condInfo 0 n ↔
+      SeparateWords Q.hist ψ n ∧ ∀ m ∈ Finset.Ico 0 n, predictorLoss Q m = 0 := by
+  change vonNeumannEntropy (Q.hist.state n) - vonNeumannEntropy (Q.hist.state 0) = _ ↔ _
+  rw [ledger_exact Q (Nat.zero_le n),Q.hist.unpaid_zero,gram_exact _ ψ start]
+
+theorem capacity_shortfall (Q : QuantumCutRecord bath J B M) (ψ : J → ℂ)
+    (start : Q.hist.ρ₀.mat = vecMulVec ψ (star ψ)) (n : ℕ)
+    (many : Fintype.card J < Fintype.card {w : Fin n → B // 0 < (Q.hist.seqDist n).prob w}) :
+    initialGain Q.hist n < Q.toHistory.condInfo 0 n := by
+  have le := Q.entropy_stretch_le_condInfo (Nat.zero_le n)
+  rw [show Q.hist.state 0 = Q.hist.ρ₀ from rfl] at le
+  refine lt_of_le_of_ne (show initialGain Q.hist n ≤ _ from le) ?_
+  intro eq
+  exact many.not_ge (word_capacity Q.hist ψ start n ((branch_saturation Q ψ start n).mp eq).1)
+
+variable {d : ℕ} {H : Measurer d}
+
+def BranchReady (D : Reading H) : Prop :=
+  ∀ k, IsNull k →
+    let P := D.cut.pencil k
+    let Q := D.quantum.quantum k
+    (∃ ψ : D.quantum.V k → ℂ, Q.hist.ρ₀.mat = vecMulVec ψ (star ψ) ∧
+      SeparateWords Q.hist ψ P.q) ∧
+    ∀ m ∈ Finset.Ico P.p P.q, predictorLoss Q m = 0
+
+theorem branch_registration (D : Reading H) (ready : BranchReady D) {k : Fin d → ℝ}
+    (hk : IsNull k) : entropy D k = Real.log 2 * D.loss.bits k := by
+  obtain ⟨⟨ψ,start,sep⟩,predict⟩ := ready k hk
+  apply (pencil_exact D hk).mpr
+  refine ⟨?_,predict⟩
+  have zero := (gram_exact _ ψ start _).mpr sep
+  have before := separate_prefix _ ψ start (D.cut.pencil k).hpq sep
+  exact zero.trans ((gram_exact _ ψ start _).mpr before).symm
+
+theorem branch_no_gap (D : Reading H) (ready : BranchReady D) (rev : D.loss.Reversible) :
+    NoGap D := by
+  intro k hk
+  refine ⟨branch_registration D ready hk,?_⟩
+  rw [eq_div_iff_mul_eq H.bath.kT_pos.ne',mul_comm,bath_kT]
+  exact (D.loss.heat_law rev k hk).symm
+
+theorem branch_bank_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (ready : ∀ x, BranchReady (R x))
+    (rev : ∀ x, (R x).loss.Reversible) (hd : 3 ≤ d)
+    (L : ∀ x, EnergyReading (R x)) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → bankGain (R x) (L x) k =
+        (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  exact bank_field R (fun x => branch_no_gap _ (ready x) (rev x)) hd L
+
+
+end BranchOverlap
+
 end CurrentVote
 
 end FinitePeak
@@ -23580,5 +23752,20 @@ end QuarterField
 #print axioms bank_flux_parts
 #print axioms bank_balance_parts
 #print axioms bank_field_parts
+#print axioms branch_outer
+#print axioms branch_product
+#print axioms gram_diagonal
+#print axioms gram_entropy
+#print axioms pure_start_entropy
+#print axioms gram_cost
+#print axioms gram_relative
+#print axioms gram_exact
+#print axioms separate_prefix
+#print axioms word_capacity
+#print axioms branch_saturation
+#print axioms capacity_shortfall
+#print axioms branch_registration
+#print axioms branch_no_gap
+#print axioms branch_bank_field
 end
 end SpineCutBudget.Orbit
