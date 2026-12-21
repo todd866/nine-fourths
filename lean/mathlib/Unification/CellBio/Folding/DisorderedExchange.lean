@@ -298,8 +298,10 @@ theorem first_vacancy {d a h k U V : ℝ}
     (d*(h+k)+a*k)*U = h+k+a := by
   linear_combination (h+k)*closed + a*opened
 
-/-- Two mean dwell measurements recover the expected episode count
-without measuring the hidden exchange rate. -/
+/-- Three mean times recover the expected episode count `C` without
+measuring the hidden loss rate `k`: the closed dwell `1/(d+a)`, the low
+dwell `1/h`, and the mean time `U` to first vacancy. No two of them
+suffice. -/
 theorem paired_readout {d a h k U V s C : ℝ}
     (hd : 0 < d) (ha : 0 ≤ a) (hh : 0 < h) (hk : 0 ≤ k)
     (closed : (d+a)*U = 1+a*V) (opened : (h+k)*V = 1+h*U)
@@ -458,7 +460,9 @@ theorem single_attempt_bound {p start win : ℝ} (hp : 0 ≤ p)
   exact once.trans (mul_le_of_le_one_right hp loaded)
 
 /-- Sensitivity calculation if 28/69 were the population recovery
-probability and 3/10 a true ceiling on each attempt. -/
+probability and 3/10 a true ceiling on each attempt. The source of
+28/69 is not recorded in this repository, so the conditional form is
+the whole of the claim. -/
 theorem retry_sensitivity {I : Type} [Fintype I] (attempt win back : I → ℝ)
     {r : ℝ} (hr : r ≤ 1)
     (bound : ∀ i, win i ≤ 3/10*attempt i)
@@ -1046,8 +1050,12 @@ theorem crossing_bias_needed {a b c d u v f g i j k : ℝ}
     _ < _ := observed
     _ = u*v*(b*c)*(f*j) := by rw [← same]; ring
 
-/-- Fig. 6E sensitivity calculation in pixels. Only the adverse
-endpoints of the four uncertainty intervals are needed. -/
+/-- Sensitivity calculation on four lengths read off a figure, in pixels.
+Only the adverse endpoints of the four uncertainty intervals are needed.
+The source of the four numbers is not recorded in this repository: the
+docstring said "Fig. 6E" without naming a paper, so the statement cannot
+be checked against its data. It stands as arithmetic about the four
+intervals, not as a reading of any published figure. -/
 theorem crossing_figure_margin {a b c d : ℝ}
     (ha : 230 ≤ a) (hb : b ≤ 116) (hc : c ≤ 181) (hd : 133.5 ≤ d)
     (hc0 : 0 ≤ c) :

@@ -5,9 +5,12 @@ import Unification.CellBio.Fungi.GroupYield
 
 A contrast is a weighted sum of reported means. Choose weights for
 which each of the four composition probabilities sums to zero after
-weighting. The contrast then measures only residuals. Its absolute
-value bounds the smallest common multiplier of the error bars needed
-for a fit. The workbook check supplies a finite certificate separately.
+weighting. The contrast then measures only residuals. Divide its
+absolute value by the sum of |weight| times error bar; when that sum is
+positive, the quotient is a lower bound on the common multiplier of the
+error bars needed for a fit. The contrast alone bounds nothing, since
+rescaling the weights rescales it. The workbook check supplies a finite
+certificate separately.
 -/
 
 namespace CellBio.Fungi.GroupYield

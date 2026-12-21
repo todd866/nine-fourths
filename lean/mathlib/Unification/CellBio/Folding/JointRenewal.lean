@@ -588,9 +588,10 @@ theorem service_windows (K loss : A → X → X → ℝ)
     rw [step,losses]
     exact max_le (nonneg _) ((add_le_add_left ih _).trans (edge _ _ _ (support n)))
 
-/-- If every transition into a renewal state costs at most C and
-every transition out repays C, a binary state label suffices for a
-common potential. No bound is imposed on turnover count. -/
+/-- If every transition into a renewal state costs at most C, every
+transition out repays C, and no supported transition that keeps the
+label has a net loss, a binary state label suffices for a common
+potential. No bound is imposed on turnover count. -/
 theorem alternating_service (K loss : A → X → X → ℝ) (renew : X → Bool)
     {C : ℝ} (hc : 0 ≤ C)
     (enter : ∀ a x y, 0 < K a x y → renew x = false → renew y = true → loss a x y ≤ C)

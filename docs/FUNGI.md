@@ -265,7 +265,15 @@ would help separate them.
 
 A second example comes from budding yeast, *Saccharomyces cerevisiae*.
 [Perrino et al. (2021)](https://doi.org/10.1038/s41467-021-22689-w)
-report cell-cycle synchrony using estimated phases. For phases θⱼ
+synchronised the cells deliberately, by closed-loop feedback control: a
+computer estimated each cell's cycle phase from a microscope and switched
+the growth medium between methionine-rich and methionine-depleted to drive
+the population into step. The synchrony is therefore produced by a known
+external drive, not observed in a free-running population. Its Fig. 4 holds
+three recordings: panels f–j and p–t run that controller, with dashed lines
+marking where control starts and ends, and panels k–o are an open-loop
+control subjected to fixed 80-minute pulses throughout. The phase estimates
+used below come from those recordings. For phases θⱼ
 write R₁ for the magnitude of the mean of exp(iθⱼ) and R₂ for the same
 calculation with each angle doubled. Doubling maps opposite phases to
 the same angle. A high R₂ can thus accompany a low R₁.
@@ -694,13 +702,24 @@ composition at each step. Assume one such step per transfer. N measures
 the strength of resampling in this model. The number of cultures scored
 in the paper describes observation precision and does not supply N.
 
+**The experiment is far larger than any N below.** The paper's Methods
+give the transfer protocol: spore suspensions of "roughly 4 × 10⁷ asexual
+spores per ml", of which "fifty μl" was transferred, so about 2 × 10⁶
+spores founded each culture; Fig. 1a puts it as 1% of about 1 × 10⁸
+collected spores. The same Methods estimate "log₂ 100 = 6.64 generations
+or divisions occur between transfers". At a resampling strength of that
+order, drift of the size tabulated below does not occur: the standard
+deviation of a neutral step is below 0.001, against a reported move of
+0.23 and 0.43. So the table is not a competing explanation of these two
+lines. It measures how small an effective population would have to be,
+and the paper's own competition experiment (Fig. 6, cheaters from lines
+10 and 13 at three starting frequencies and three densities) points at
+frequency-dependent selection instead.
+
 | Assumed N | Any reversal X > Y | X − Y ≥ 0.29 | Both X ≥ 0.38 and Y ≤ 0.09 |
 |---:|---:|---:|---:|
-| 5 | 9.48% | 8.29% | 6.95% |
 | 10 | 13.23% | 9.24% | 4.61% |
 | 20 | 13.84% | 5.64% | 1.82% |
-| 50 | 7.96% | 0.901% | 0.183% |
-| 100 | 2.85% | 0.0566% | 0.00544% |
 | 200 | 0.420% | 0.000233% | 0.00000536% |
 
 The first two columns peak at different sizes on this grid. At small N,
@@ -741,7 +760,20 @@ about those quantities.
 ## What if selection brings the lines closer?
 
 The deterministic ordering result and the neutral calculation leave
-room for selection and drift to act together. Suppose both founders in
+room for selection and drift to act together. The model below gives both
+founders of a mixed pair a bonus, so a mixed culture out-yields both pure
+cultures. **That is the mutualism the source paper tests and rejects:**
+"Stable coexistence of the different types could formally be explained if
+the interaction between types were mutually beneficial. We can reject this
+hypothesis, since the yield of all evolution lines was intermediate between
+the yields of the composite types in monoculture, and not higher, as
+predicted under the mutualism model." It is kept here as an illustration of
+how selection narrows a gap, not as an account of these lines. A form
+compatible with the measured yields is in [the frequency-dependent
+section](#a-model-of-frequency-dependence) above: with 2d < b + c ≤ 2a
+the rare type gains while total yield falls, as observed.
+
+Suppose both founders in
 a mixed pair produce 1 + b units each and like pairs produce one per
 founder. Here b denotes a bonus, so the four coefficients in PairOutput
 are (1, 1 + b, 1 + b, 1). Selection alone moves interior frequencies
@@ -794,7 +826,7 @@ From the repository root run
 python3 checks/fungal_suite.py /path/to/workbook.xlsx /path/to/Output_data
 ```
 
-The catalogue counts four private helper proofs in addition to the 68
+The catalogue counts four private helper proofs in addition to the 73
 public results. The Lean proofs cover the stated mathematical models. The Python checks
 cover data extraction, reported examples and numerical comparisons. To
 check the proofs through their shared import, run the following from
