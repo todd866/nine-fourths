@@ -37732,6 +37732,198 @@ theorem escaped_clear [Fintype B] [DecidableEq B] [Fintype X] (μ : ProbDist X)
 end
 end EscapedPhase
 
+section RailIntervention
+open scoped InnerProductSpace
+noncomputable section
+variable {B X : Type}
+
+def carriesAt (i : ℕ) (b : B) (ψ : Wave (Rail B X)) : Prop :=
+  ∀ u, (u.1 (i:ℤ)).1 ≠ b → ψ u = 0
+
+theorem rail_expand {D : Type} (ψ : Wave D) :
+    HasSum (fun u => ψ u • waveKet u) ψ := by
+  have h := lp.hasSum_single (by norm_num : (2 : ENNReal) ≠ ⊤) ψ
+  simpa only [waveKet,← lp.single_smul,smul_eq_mul,mul_one] using h
+
+theorem rail_coeff (u : Rail B X) (ψ : Wave (Rail B X)) :
+    inner ℂ (waveKet u) ψ = ψ u := by
+  simp [waveKet,lp.inner_single_left]
+
+theorem untouched_link {S : ℤ → Prop} {A : LineOp (B × B) X}
+    (loc : OnLinks S A) {i : ℕ} (miss : ¬ S i) {b : B} {ψ : Wave (Rail B X)}
+    (tag : carriesAt i b ψ) : carriesAt i b (A ψ) := by
+  intro u hu
+  obtain ⟨K,h⟩ := loc
+  have sum := (innerSL ℂ (waveKet u)).hasSum (A.hasSum (rail_expand ψ))
+  rw [← rail_coeff]
+  apply sum.unique
+  convert (hasSum_zero (α := ℂ) (β := Rail B X)) using 1
+  funext v
+  change inner ℂ (waveKet u) (A (ψ v • waveKet v)) = 0
+  rw [map_smul,inner_smul_right,h]
+  split
+  · rename_i eq
+    have e : (u.1 (i:ℤ)).1 = (v.1 (i:ℤ)).1 :=
+      congrArg Prod.fst (congrFun eq ⟨i,miss⟩)
+    rw [tag v (e ▸ hu),zero_mul]
+  · rw [mul_zero]
+
+theorem tag_orthogonal {i : ℕ} {a b : B} (diff : a ≠ b) {ψ φ : Wave (Rail B X)}
+    (l : carriesAt i a ψ) (r : carriesAt i b φ) : inner ℂ ψ φ = 0 := by
+  apply ((innerSL ℂ ψ).hasSum (rail_expand φ)).unique
+  convert (hasSum_zero (α := ℂ) (β := Rail B X)) using 1
+  funext u
+  change inner ℂ ψ (φ u • waveKet u) = 0
+  rw [inner_smul_right,← inner_conj_symm,rail_coeff]
+  by_cases h : (u.1 (i:ℤ)).1 = a
+  · rw [r u (h ▸ diff),zero_mul]
+  · rw [l u h,map_zero,mul_zero]
+
+variable (blank : B) (code : X → B)
+
+theorem tag_outward {i : ℕ} {a : B} {ψ : Wave (Rail B X)} (h : carriesAt i a ψ) :
+    carriesAt (i+1) a (waveMove (rayStep blank code) ψ) := by
+  intro u hu
+  let v := (rayStep blank code).symm u
+  change ψ v = 0
+  apply h
+  have eq : u = rayStep blank code v := ((rayStep blank code).apply_symm_apply u).symm
+  rw [eq,ray_forward] at hu
+  simpa [nodeSwap,show (i:ℤ)+1 ≠ 0 by omega] using hu
+
+theorem tag_written (x : X) {i n : ℕ} (hi : i < n) :
+    carriesAt i (code x) (waveKet ((rayStep blank code)^[n] (quietRail blank x))) := by
+  intro u hu
+  have ne : u ≠ (rayStep blank code)^[n] (quietRail blank x) := by
+    intro eq
+    rw [eq,ray_pattern] at hu
+    simp [rayFront,hi] at hu
+  rw [← rail_coeff,wave_orthogonal,ite_eq_right ne]
+
+def intervene (A : ℕ → LineOp (B × B) X) : ℕ → LineOp (B × B) X
+  | 0 => A 0
+  | t+1 => (A (t+1)).comp
+      ((waveMove (rayStep blank code)).toContinuousLinearEquiv.toContinuousLinearMap.comp
+        (intervene A t))
+
+variable {A : ℕ → LineOp (B × B) X} {S : ℕ → ℤ → Prop}
+
+theorem tag_survives (loc : ∀ t, OnLinks (S t) (A t)) {i : ℕ}
+    (miss : ∀ t, ¬ S t (↑(i+t))) {a : B} {ψ : Wave (Rail B X)} (h : carriesAt i a ψ)
+    (t : ℕ) : carriesAt (i+t) a (intervene blank code A t ψ) := by
+  induction t with
+  | zero => exact untouched_link (loc 0) (miss 0) h
+  | succ t ih =>
+    exact untouched_link (loc (t+1)) (miss (t+1)) (tag_outward blank code ih)
+
+theorem escaped_cross (loc : ∀ t, OnLinks (S t) (A t)) {i n : ℕ} (hi : i < n)
+    (miss : ∀ t, ¬ S t (↑(i+t))) (x y : X) (diff : code x ≠ code y) (t : ℕ) :
+    let ψ := fun z => waveKet ((rayStep blank code)^[n] (quietRail blank z))
+    inner ℂ (intervene blank code A t (ψ x)) (intervene blank code A t (ψ y)) = 0 := by
+  exact tag_orthogonal diff
+    (tag_survives blank code loc miss (tag_written blank code x hi) t)
+    (tag_survives blank code loc miss (tag_written blank code y hi) t)
+
+def branchWeight (A : ℕ → LineOp (B × B) X) (n t : ℕ) (x y : X) (s : Bool) :=
+  ‖intervene blank code A t (railPair ((rayStep blank code)^[n] (quietRail blank x))
+    ((rayStep blank code)^[n] (quietRail blank y)) s)‖ ^ 2
+
+theorem branch_blind (loc : ∀ t, OnLinks (S t) (A t)) {i n : ℕ} (hi : i < n)
+    (miss : ∀ t, ¬ S t (↑(i+t))) (x y : X) (diff : code x ≠ code y) (t : ℕ) :
+    branchWeight blank code A n t x y false = branchWeight blank code A n t x y true := by
+  have h := escaped_cross blank code loc hi miss x y diff t
+  have g := escaped_cross blank code loc hi miss y x diff.symm t
+  dsimp only at h g
+  have eq (u : Wave (Rail B X)) : (↑(‖u‖ ^ 2 : ℝ) : ℂ) = inner ℂ u u := by
+    rw [Complex.ofReal_pow,inner_self_eq_norm_sq_to_K]; rfl
+  apply Complex.ofReal_injective
+  simp only [branchWeight,eq,railPair,map_smul,map_add,
+    inner_smul_left,inner_smul_right,inner_add_left,inner_add_right,h,g,
+    relaySign,Bool.false_eq_true,ite_true,ite_false,map_one,map_neg]
+  ring
+
+variable {I : Type} [Fintype I]
+
+def pathForm (A : ℕ → LineOp (B × B) X) (n t : ℕ) (z : I → X) (ρ : Matrix I I ℂ) :=
+  let v := fun l => intervene blank code A t
+    (waveKet ((rayStep blank code)^[n] (quietRail blank (z l))))
+  ∑ l, ∑ m, ρ m l * inner ℂ (v l) (v m)
+
+theorem path_born (A : ℕ → LineOp (B × B) X) (n t : ℕ) (z : I → X) (c : I → ℂ) :
+    let ψ := ∑ l, c l • waveKet ((rayStep blank code)^[n] (quietRail blank (z l)))
+    pathForm blank code A n t z (Matrix.vecMulVec c (star c)) =
+      (↑(‖intervene blank code A t ψ‖ ^ 2 : ℝ) : ℂ) := by
+  intro ψ
+  have eq (u : Wave (Rail B X)) : (↑(‖u‖ ^ 2 : ℝ) : ℂ) = inner ℂ u u := by
+    rw [Complex.ofReal_pow,inner_self_eq_norm_sq_to_K]; rfl
+  rw [eq]
+  simp only [ψ,pathForm,map_sum,map_smul,vecMulVec_apply,Pi.star_apply,Complex.star_def]
+  rw [sum_inner]
+  apply Finset.sum_congr rfl
+  intro l _
+  rw [inner_sum]
+  apply Finset.sum_congr rfl
+  intro m _
+  rw [inner_smul_left,inner_smul_right]
+  ring
+
+theorem path_pinched [Fintype B] [DecidableEq B] [DecidableEq I]
+    (loc : ∀ t, OnLinks (S t) (A t)) {i n : ℕ} (hi : i < n)
+    (miss : ∀ t, ¬ S t (↑(i+t))) (t : ℕ) (z : I → X) (ρ : Matrix I I ℂ) :
+    pathForm blank code A n t z ρ =
+      pathForm blank code A n t z (pinch (code ∘ z) ρ) := by
+  unfold pathForm
+  refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun m _ => ?_
+  rw [pinch_apply]
+  split
+  · rfl
+  · rename_i h
+    rw [escaped_cross blank code loc hi miss (z l) (z m) (Ne.symm h),mul_zero,zero_mul]
+
+theorem moving_window {r : ℕ → ℕ} (loc : ∀ t, OnLinks (linkWindow (r t)) (A t))
+    {n : ℕ} (behind : ∀ t, r t < n+t) (x y : X) (diff : code x ≠ code y) (t : ℕ) :
+    branchWeight blank code A n t x y false = branchWeight blank code A n t x y true := by
+  have pos := behind 0
+  apply branch_blind blank code loc (show n-1 < n by omega) _ x y diff t
+  intro u h
+  have a := behind u
+  unfold linkWindow at h
+  omega
+
+theorem transcript_chance {D : Type} [Fintype D]
+    (acts : D → ℕ → LineOp (B × B) X) (radius : D → ℕ → ℕ)
+    (loc : ∀ d t, OnLinks (linkWindow (radius d t)) (acts d t))
+    {n : ℕ} (behind : ∀ d t, radius d t < n+t)
+    (x y : X) (diff : code x ≠ code y) (stop : D → ℕ) (guess : D → Bool)
+    (norm : ∑ d, branchWeight blank code (acts d) n (stop d) x y false = 1) :
+    (∑ d, branchWeight blank code (acts d) n (stop d) x y (guess d)) / 2 = 1/2 := by
+  apply congrArg (fun z : ℝ => z / 2)
+  refine Eq.trans ?_ norm
+  refine Finset.sum_congr rfl fun d _ => ?_
+  cases guess d
+  · rfl
+  · exact (moving_window blank code (loc d) (behind d) x y diff (stop d)).symm
+
+open KerrNewman in
+theorem funded_blind (E : B → ℝ) (pc : BlackHole.PhysicalConstants) {s J Q : ℝ}
+    (hs : 0 < s) (hj : 0 ≤ J) (r : ℕ) (x y : X) (diff : code x ≠ code y)
+    (gap : E blank ≤ E (code x)) (same : E (code x) = E (code y))
+    (price : 2 * ((r:ℝ)+1) * (E (code x) - E blank) ≤
+      knEnergy pc s J Q - knEnergy pc s 0 Q) :
+    ∃ n, (∃ p : Fin (n+1) → ℝ, FundsRail blank code E x pc s J Q p ∧
+      FundsRail blank code E y pc s J Q p) ∧
+      ∀ a : ℕ → LineOp (B × B) X, (∀ t, OnLinks (linkWindow (r+t)) (a t)) →
+      ∀ t, branchWeight blank code a n t x y false = branchWeight blank code a n t x y true := by
+  obtain ⟨n,fund,hide⟩ :=
+    (funded_escape blank code x y E pc r hs hj gap).mpr ⟨diff,same,price⟩
+  have late := ((sign_threshold blank code x y _ (Or.inl rfl) r n).mp hide).2
+  exact ⟨n,fund,fun a loc t =>
+    moving_window blank code (r := fun u => r+u) loc (fun u => Nat.add_lt_add_right late u)
+      x y diff t⟩
+
+end
+end RailIntervention
+
 end CurrentVote
 
 end FinitePeak
@@ -40088,5 +40280,19 @@ end QuarterField
 #print axioms funded_escape
 #print axioms common_unbounded
 #print axioms escaped_clear
+#print axioms rail_expand
+#print axioms rail_coeff
+#print axioms untouched_link
+#print axioms tag_orthogonal
+#print axioms tag_outward
+#print axioms tag_written
+#print axioms tag_survives
+#print axioms escaped_cross
+#print axioms branch_blind
+#print axioms path_born
+#print axioms path_pinched
+#print axioms moving_window
+#print axioms transcript_chance
+#print axioms funded_blind
 end
 end SpineCutBudget.Orbit

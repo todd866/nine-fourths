@@ -1860,6 +1860,18 @@ The factor two counts both directions of propagation. The first inaccessible lin
 
 In contrast to the growing energy stored at positive gap, [Orbit.escaped_clear](../checks/SpineOrbit.lean#L37717) prices the entire escaped right-moving block at kT times the Shannon entropy of one written symbol under the ideal joint clearing contract. This is a conditional calculation for an agent who can gather the block without other side information. The observer restricted to the window cannot perform that reset.
 
+### Can an active observer recover a sign after the first copy escapes?
+
+Let the two branches write distinct symbols on a quiet rail. Begin interventions after n forward updates. At intervention t the outermost right-moving copy is at link n−1+t. The observer can act on the centre and the window of radius r(t), with r(t) < n+t. This allows the window to grow one link per update starting just behind the copy.
+
+A fixed outcome history specifies one bounded linear operator at each intervention, with one forward rail update between operators. The operator can change the central system and all accessible links. Its kernel must act trivially outside its support in the sense of OnLinks. By [Orbit.tag_survives](../checks/SpineOrbit.lean#L37811) a single omitted trajectory suffices to keep the original symbols distinct, even if the centre subsequently changes what it writes. Orthogonality then eliminates the cross term separately on each history by [Orbit.escaped_cross](../checks/SpineOrbit.lean#L37819).
+
+For opposite signs and a fair prior, [Orbit.transcript_chance](../checks/SpineOrbit.lean#L37893) gives exactly one-half success for every guess based on a finite normalised family of outcome histories. Different histories may have different operators, accessible windows and stopping depths. A physical adaptive protocol in this class supplies its own consistent branches and normalisation. The theorem does not construct an instrument from arbitrary operators. It compares the same protocol under the two hypotheses. The all-update support condition can be maintained beyond a finite stopping depth by extending the branch with identities.
+
+There is a stronger statement for a finite set of input labels. The quadratic expression for a branch agrees with its Born weight on pure packets by [Orbit.path_born](../checks/SpineOrbit.lean#L37852). For every input matrix, inserting the existing block pinching by written symbol leaves the expression unchanged by [Orbit.path_pinched](../checks/SpineOrbit.lean#L37870). Different symbols lose their interference contribution while terms within a symbol sector remain in the formula. Thus this measurement rule follows from propagation and restricted access for this family of experiments.
+
+The spin budget in [Orbit.funded_blind](../checks/SpineOrbit.lean#L37908) covers reaching escape on a shared history. Continued forward updates and the interventions themselves have no funding guarantee here. A fixed finite rotor with positive storage gap cannot fund arbitrarily long runs by [Orbit.common_unbounded](../checks/SpineOrbit.lean#L37696). Neither interception of all outgoing records nor reversal of the global dynamics is included in this local obstruction.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1899,6 +1911,20 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Active observations | [Orbit.rail_expand](../checks/SpineOrbit.lean#L37743) | A square-summable rail state is the convergent sum of its weighted basis states. | The configuration index can be infinite. |
+| Active observations | [Orbit.rail_coeff](../checks/SpineOrbit.lean#L37748) | Overlap with a basis state reads its coefficient. | Unit coordinate ket. |
+| Active observations | [Orbit.untouched_link](../checks/SpineOrbit.lean#L37752) | A bounded operation supported elsewhere preserves a fixed outgoing symbol. | The operation obeys the OnLinks kernel condition. |
+| Active observations | [Orbit.tag_orthogonal](../checks/SpineOrbit.lean#L37771) | Different fixed symbols at one link force orthogonality. | The two states may otherwise be arbitrary. |
+| Active observations | [Orbit.tag_outward](../checks/SpineOrbit.lean#L37784) | The outgoing symbol moves one link to the right in a forward update. | A right-moving lane at a nonnegative link. |
+| Active observations | [Orbit.tag_written](../checks/SpineOrbit.lean#L37794) | Each occupied outgoing link carries the branch code. | Quiet initial rail. |
+| Active observations | [Orbit.tag_survives](../checks/SpineOrbit.lean#L37811) | A moving copy survives interleaved local operations. | The support at every intervention omits that copy. |
+| Active observations | [Orbit.escaped_cross](../checks/SpineOrbit.lean#L37819) | Two differently labelled states stay orthogonal on each history. | At least one written outgoing trajectory remains untouched. |
+| Active observations | [Orbit.branch_blind](../checks/SpineOrbit.lean#L37831) | Opposite signs give identical squared norms after a sequence of interventions. | One distinguishing trajectory stays outside the operations. |
+| Active observations | [Orbit.path_born](../checks/SpineOrbit.lean#L37852) | The finite matrix expression reproduces the Born weight of a pure packet. | Unnormalised coefficients allowed. |
+| Active observations | [Orbit.path_pinched](../checks/SpineOrbit.lean#L37870) | The path expression factors through exact block dephasing. | Any finite input matrix and an untouched written trajectory. |
+| Active observations | [Orbit.moving_window](../checks/SpineOrbit.lean#L37883) | The sign cannot change the path weight while the accessible radius stays behind the front. | The radius may vary with the update. |
+| Active observations | [Orbit.transcript_chance](../checks/SpineOrbit.lean#L37893) | Every binary guess from the transcript succeeds with probability one half under a fair prior. | Finite normalised branch family, possibly different operations and stopping depths by transcript. |
+| Active observations | [Orbit.funded_blind](../checks/SpineOrbit.lean#L37908) | A common spin history reaches a state blind to later interventions in a window growing one link per update. | Distinct equal-energy symbols and sufficient energy to reach escape. Subsequent dynamics are stipulated. |
 | Phase escape | [Orbit.rail_overlap](../checks/SpineOrbit.lean#L37550) | Opposite relative signs give orthogonal unit states. | Two distinct global configurations. |
 | Phase escape | [Orbit.rail_difference](../checks/SpineOrbit.lean#L37564) | The sign contrast of a local expectation is the sum of its two cross terms. | Balanced pair of branches. |
 | Phase escape | [Orbit.rail_hidden](../checks/SpineOrbit.lean#L37577) | All local self-adjoint expectations agree exactly when the two branches cannot interfere on the selected links. | Access includes the central system. |
@@ -5275,6 +5301,10 @@ python3 tools/registration_map.py --route Orbit.funded_escape Orbit.rail_supply_
 python3 tools/registration_map.py --route Orbit.escaped_clear Orbit.copies_price
 python3 tools/registration_map.py --route Orbit.sign_recovery Orbit.accessible_iff
 python3 tools/registration_map.py --route Orbit.common_unbounded Orbit.rail_bill
+python3 tools/registration_map.py --route Orbit.transcript_chance Orbit.untouched_link
+python3 tools/registration_map.py --route Orbit.path_pinched Orbit.tag_outward
+python3 tools/registration_map.py --route Orbit.funded_blind Orbit.rail_supply_iff
+python3 tools/registration_map.py --route Orbit.funded_blind Orbit.branch_blind
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
