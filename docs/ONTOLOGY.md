@@ -20,6 +20,8 @@ Stated by the author on 18 December 2026. The glosses are a reading; the mathema
 
 **The substrate.** The underlying oscillatory substrate does not oscillate in three spatial dimensions, or in an added gravitational or electrical dimension. It oscillates in an infinity of possible modes, and it contains no rules. The folds are patterns in that high-dimensional geometry, upstream of three-dimensional spacetime: large collective modes that let parts of it communicate. Each fold adds a dimension, and with it a kind of information that can be represented: the first gives yes/no logic, the second the primes, and so on.
 
+**Why 3+1?** The author's conjecture is that “three plus one, I mean that's the most efficient shadow of an infinitely dimensional geometry following the rules of math”. High-dimensional collisions cause irreversible registrations. In one spatial direction the record would have to spread out or use many internal degrees of freedom. The author points to the two-dimensional horizon case and asks how much mass it takes to bring that about. Compare the cost of retaining the same distinctions in each mode of energy transfer. (Author, 21 December 2026.)
+
 **The first question.** For an oscillatory system the first question is how logic is encoded in oscillatory modes: how dimensions are used as logical rules. That is how such a system is programmed as a computer, and it is how biology and physics work.
 
 **One whole, infinitely many modes.** With no structure the substrate is both one-dimensional and infinite-dimensional. It is one undivided thing and has infinitely many possible modes of oscillation. As it folds, it gains dimensions in which differences can be expressed and information can be stored. (Author, 19 December 2026.)

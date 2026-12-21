@@ -1331,6 +1331,20 @@ For N ≥ 2 the first harmonic has zero mean by [Orbit.beat_cancel](../checks/Sp
 
 This comparison uses a fresh pair of levels after the draw. It assumes coherent phase access and a choice of sampling schedule. It does not construct an autonomous controller, show a horizon produces coherent samples, or rule out other ways of separating the signals.
 
+### Can a phase event replace recalculation of the sampling intervals?
+
+On the [matched ladder](../checks/SpineOrbit.lean#L25302), use N positive-gap transitions with N m ≤ J. At each rung follow the relative phase from one until its Nth power first returns to one. The test only needs the phase and N. [Orbit.trigger_unique](../checks/SpineOrbit.lean#L28162) derives the interval 2π/(N d) for each local gap d. Multiplying the phase increments yields the root grid even as the gaps shrink. [Orbit.trigger_readout](../checks/SpineOrbit.lean#L28193) recovers each history operator for N equal to the number of possible label words.
+
+This assumes ideal return detection, a rung advance at each event and coherent use of the accumulated phases. The event index orders changes. No detector, energetic cost for the controller or irreversible outcome selection has been derived.
+
+### When is 3+1 the most efficient shadow?
+
+The [efficiency conjecture](ONTOLOGY.md#the-folds) asks how cheaply a transfer mode can support the same distinctions. For a reversible phase shift, [Orbit.shadow_capacity](../checks/SpineOrbit.lean#L28259) counts the distinctions left over when all visible phases coincide. Retaining all b^n possible starts requires at least b^n joint record values. An observer willing to forget some starts faces a different requirement.
+
+For K alternatives give each of d directions q distinguishable values per registration. [Orbit.serial_capacity](../checks/SpineOrbit.lean#L28269) gives exactly q^(d t) alternatives over t registrations. For example, 64 alternatives with four values per channel require three registrations in one direction, two in two directions and one in three directions. This counts symbols. It gives no distance between them and no cost in mass.
+
+Combine this independent coding constraint with the [contact chart](#what-changes-when-the-spatial-dimension-varies). [Orbit.chart_minimum](../checks/SpineOrbit.lean#L28230) gives the minimum probe row count and spatial dimension for a single registration as **max(3, ⌈log_q K⌉)** for q ≥ 2 and K positive. [Orbit.three_rows_iff](../checks/SpineOrbit.lean#L28243) shows exactly when three rows suffice. The chart supplies one time coordinate, at least two spatial directions, the origin field test and unbounded comoving information growth with replenished probes. Coding alone does not select three. A two-dimensional horizon section and a universe with two spatial directions are different objects. Comparing their energy costs requires a separate physical law.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1370,6 +1384,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Events and capacity | [Orbit.trigger_unique](../checks/SpineOrbit.lean#L28162) | The first positive return rule fixes a unique interval at every rung. | Assumes access to the relative phase and a positive gap throughout. |
+| Events and capacity | [Orbit.trigger_readout](../checks/SpineOrbit.lean#L28193) | Accumulated event phases recover all sequential measurement operators. | Supplies the ladder advances, phase control and number of samples. |
+| Events and capacity | [Orbit.shadow_capacity](../checks/SpineOrbit.lean#L28259) | Resolving all hidden starts requires at least as many joint record values as starts. | Retention of all distinctions is required only on the indicated family. |
+| Events and capacity | [Orbit.serial_capacity](../checks/SpineOrbit.lean#L28269) | With d channels and t registrations capacity is q^(d t). | Finite alphabets and arbitrary coding, without a metric. |
+| Events and capacity | [Orbit.chart_minimum](../checks/SpineOrbit.lean#L28230) | Minimum directions and probe rows both equal max(3, ceiling log base q of K). | Combines the expanding contact chart and an independent one-registration coding requirement. |
+| Events and capacity | [Orbit.three_rows_iff](../checks/SpineOrbit.lean#L28243) | Three rows are optimal exactly for K ≤ q³. | Uses the origin field test and unbounded comoving information. |
 | Rotor phase | [Orbit.beat_draw](../checks/SpineOrbit.lean#L28016) | Relative phase of the rotor levels depends only on the finite energy draw. | Assumes exponential phase evolution in an inverse-energy parameter. |
 | Rotor phase | [Orbit.beat_sample](../checks/SpineOrbit.lean#L28023) | The positive gap sets a sampling step that generates every root on the grid. | The grid size and initial phase are supplied. |
 | Rotor phase | [Orbit.matched_beat_readout](../checks/SpineOrbit.lean#L28101) | An allowed excitation exchange fixes the gap used for coherent recovery of every history operator. | Requires control of the phase drive across preparations. |
@@ -3998,6 +4018,10 @@ python3 tools/registration_map.py --route Orbit.matched_beat_readout Orbit.excha
 python3 tools/registration_map.py --route Orbit.matched_beat_readout Orbit.product_words
 python3 tools/registration_map.py --route Orbit.beat_leak Orbit.spin_detunes
 python3 tools/registration_map.py --route Orbit.grid_slows Orbit.spin_detunes
+python3 tools/registration_map.py --route Orbit.trigger_readout Orbit.first_beat_iff
+python3 tools/registration_map.py --route Orbit.trigger_readout Orbit.track_rises
+python3 tools/registration_map.py --route Orbit.shadow_capacity Orbit.hidden_branches
+python3 tools/registration_map.py --route Orbit.three_rows_iff Orbit.chart_minimum
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

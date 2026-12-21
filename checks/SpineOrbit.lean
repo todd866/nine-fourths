@@ -28111,6 +28111,173 @@ theorem matched_beat_readout (hS : 0 < S) (hm : 0 < m) (small : m < 2*J)
 
 end RotorGrid
 
+section PhaseEvents
+variable {N : ℕ} [NeZero N]
+
+def FirstBeat (N : ℕ) (f : ℝ → Circle) (t : ℝ) :=
+  IsLeast {s : ℝ | 0 < s ∧ f s ^ N = 1} t
+
+theorem first_beat_iff {d t : ℝ} (hd : 0 < d) :
+    FirstBeat N (fun s => Circle.exp (s*d)) t ↔ t = gridStep d N := by
+  have hn : (0 : ℝ) < N := by exact_mod_cast NeZero.pos N
+  have pos : 0 < gridStep d N := div_pos (by positivity) (mul_pos hn hd)
+  have first : FirstBeat N (fun s => Circle.exp (s*d)) (gridStep d N) := by
+    constructor
+    · refine ⟨pos,?_⟩
+      rw [← Circle.exp_nsmul,nsmul_eq_mul,gridStep]
+      convert Circle.exp_two_pi using 2
+      field_simp
+    · rintro s ⟨hs,hit⟩
+      by_contra! less
+      have he : 0 < s*d / gridStep d N := div_pos (mul_pos hs hd) pos
+      have lt : s*d / gridStep d N < d :=
+        (div_lt_iff₀ pos).mpr (by rw [mul_comm d]; exact mul_lt_mul_of_pos_right less hd)
+      apply beat_lag (N := N) he lt
+      rw [mul_div_cancel₀ _ pos.ne']
+      exact hit
+  exact ⟨fun h => h.unique first,fun eq => eq.symm ▸ first⟩
+
+variable (pc : BlackHole.PhysicalConstants) (S J Q m : ℝ)
+
+noncomputable def rungBeat (i : Fin N) :=
+  rotorBeat pc S (J - i.val*m) Q m
+
+def Triggered (waits : Fin N → ℝ) :=
+  ∀ i, FirstBeat N (rungBeat pc S J Q m i) (waits i)
+
+theorem trigger_iff (hS : 0 < S) (hm : 0 < m) (span : (N : ℝ)*m ≤ J)
+    (waits : Fin N → ℝ) :
+    Triggered pc S J Q m waits ↔ ∀ i : Fin N, waits i =
+      gridStep (trackLoad pc S J Q m i.succ - trackLoad pc S J Q m i.castSucc) N := by
+  apply forall_congr'
+  intro i
+  have pos := sub_pos.mpr (track_rises pc S J Q m hS hm span
+    (Fin.castSucc_lt_succ (i := i)))
+  rw [track_increment] at pos ⊢
+  have eq : rungBeat pc S J Q m i =
+      fun s => Circle.exp (s * spinDraw pc S (J - i.val*m) Q m) :=
+    funext fun s => beat_draw _ _ _ _ _ _
+  rw [eq,first_beat_iff pos]
+
+theorem trigger_unique (hS : 0 < S) (hm : 0 < m) (span : (N : ℝ)*m ≤ J) :
+    ∃! waits : Fin N → ℝ, Triggered pc S J Q m waits := by
+  simp_rw [trigger_iff pc S J Q m hS hm span]
+  exact ⟨_,fun i => rfl,fun _ h => funext h⟩
+
+theorem trigger_phases {waits : Fin N → ℝ} (run : Triggered pc S J Q m waits)
+    (hS : 0 < S) (hm : 0 < m) (span : (N : ℝ)*m ≤ J) (y : ZMod N) :
+    (∏ i ∈ Finset.Iio (⟨y.val,y.val_lt⟩ : Fin N), rungBeat pc S J Q m i (waits i)) =
+      ZMod.toCircle y := by
+  have step (i : Fin N) : rungBeat pc S J Q m i (waits i) = ZMod.toCircle (1 : ZMod N) := by
+    rw [(trigger_iff pc S J Q m hS hm span waits).mp run i,track_increment,rungBeat,beat_draw]
+    have pos := sub_pos.mpr (track_rises pc S J Q m hS hm span
+      (Fin.castSucc_lt_succ (i := i)))
+    rw [track_increment] at pos
+    have hn : (0 : ℝ) < N := by exact_mod_cast NeZero.pos N
+    by_cases large : 1 < N
+    · have : Fact (1 < N) := ⟨large⟩
+      have le : (i.val : ℝ) + 1 ≤ N := by exact_mod_cast i.isLt
+      have small : m < 2*(J - i.val*m) := by linarith [mul_le_mul_of_nonneg_right le hm.le]
+      simpa only [beat_draw,ZMod.val_one,Nat.cast_one,one_mul] using
+        beat_sample pc hS hm small (1 : ZMod N) (Q := Q)
+    · have eq : N = 1 := by exact_mod_cast (show N = 1 by have := NeZero.pos N; omega)
+      have one : (1 : ZMod N) = 0 := by rw [← Nat.cast_one,← eq,ZMod.natCast_self]
+      rw [one,AddChar.map_zero_eq_one,gridStep,show (N : ℝ) = 1 by exact_mod_cast eq,one_mul,
+        div_mul_cancel₀ _ pos.ne',Circle.exp_two_pi]
+  simp only [step,Finset.prod_const,Fin.card_Iio,← AddChar.map_nsmul_eq_pow,
+    nsmul_eq_mul,mul_one,ZMod.natCast_zmod_val]
+
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+  [NeZero (Fintype.card B)] (G : QuantumHistory X B)
+
+theorem trigger_readout {n : ℕ} (w : Fin n → B)
+    {waits : Fin (Fintype.card B ^ n) → ℝ} (run : Triggered pc S J Q m waits)
+    (hS : 0 < S) (hm : 0 < m) (span : ((Fintype.card B ^ n : ℕ) : ℝ)*m ≤ J) :
+    let K := Fintype.card B ^ n
+    (K : ℂ)⁻¹ • (∑ y : ZMod K, ZMod.stdAddChar (-(wordTone w : ZMod K) * y) •
+      phaseProduct G (∏ i ∈ Finset.Iio (⟨y.val,y.val_lt⟩ : Fin K),
+        rungBeat pc S J Q m i (waits i)) n) = G.seqOp n w := by
+  intro K
+  rw [← coefficient_seq]
+  unfold wordCoefficient
+  dsimp only
+  congr 1
+  refine Finset.sum_congr rfl fun y _ => ?_
+  rw [trigger_phases pc S J Q m run hS hm span y]
+
+end PhaseEvents
+
+section RecordDirections
+open ThermalDigits ThermalDigits.ContactDimension InfiniteLadder
+
+/-- At one registration, d directional channels each retain one of q values. -/
+def FitsRecord (K q d : ℕ) := Nonempty (Fin K ↪ (Fin d → Fin q))
+
+theorem record_fit (K q d : ℕ) : FitsRecord K q d ↔ K ≤ q ^ d := by
+  have eq : Fintype.card (Fin d → Fin q) = q ^ d := by simp
+  constructor
+  · rintro ⟨f⟩
+    simpa only [eq,Fintype.card_fin] using Fintype.card_le_of_injective f f.injective
+  · intro h
+    apply Function.Embedding.nonempty_of_card_le
+    simpa only [eq,Fintype.card_fin] using h
+
+variable {depth : ℝ → ℕ} {η c ε : ℝ} {K q : ℕ}
+
+def RecordChart (depth : ℝ → ℕ) (η c ε : ℝ) (K q d k : ℕ) :=
+  Eligible depth η c ε d k ∧ FitsRecord K q d
+
+theorem chart_minimum (r : ℕ) (init : LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c) (hε : 0 < ε)
+    (hq : 1 < q) (K : ℕ) :
+    let D := max 3 (Nat.clog q K)
+    RecordChart depth η c ε K q D D ∧
+    ∀ d k, RecordChart depth η c ε K q d k → D ≤ d ∧ d ≤ k := by
+  intro D
+  refine ⟨⟨axes_feasible r (fun _ => init) deep (le_max_left _ _) he hc hε,
+    (record_fit _ _ _).mpr ((Nat.clog_le_iff_le_pow hq).mp (le_max_right _ _))⟩,?_⟩
+  rintro d k ⟨ok,fit⟩
+  obtain ⟨lo,hi⟩ := feasible_bounds deep he hc hε ok
+  exact ⟨max_le lo ((Nat.clog_le_iff_le_pow hq).mpr ((record_fit _ _ _).mp fit)),hi⟩
+
+theorem three_rows_iff (r : ℕ) (init : LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c) (hε : 0 < ε)
+    (hq : 1 < q) (K : ℕ) :
+    IsLeast {k | ∃ d, RecordChart depth η c ε K q d k} 3 ↔ K ≤ q ^ 3 := by
+  obtain ⟨ok,bound⟩ := chart_minimum r init deep he hc hε hq K
+  constructor
+  · intro best
+    obtain ⟨d,h⟩ := best.1
+    obtain ⟨lo,hi⟩ := bound d 3 h
+    exact (Nat.clog_le_iff_le_pow hq).mp ((le_max_right _ _).trans (lo.trans hi))
+  · intro fit
+    rw [max_eq_left ((Nat.clog_le_iff_le_pow hq).mpr fit)] at ok bound
+    refine ⟨⟨3,ok⟩,?_⟩
+    rintro k ⟨d,h⟩
+    exact (bound d k h).1.trans (bound d k h).2
+
+theorem shadow_capacity {S : Type} {b : ℕ} [NeZero b] (step : S → S)
+    (rev : Function.Injective step) (see : S → Circle) (update : ∀ s, see (step s) = see s ^ b)
+    {d : ℕ} (save : S → Fin d → Fin q)
+    (n : ℕ) (start : ZMod (b^n) → S) (ready : ∀ i, see (start i) = ZMod.toCircle i)
+    (whole : Set.InjOn (fun s => (see s,save s)) (Set.range fun i => step^[n] (start i))) :
+    b^n ≤ q^d := by
+  have bound := Fintype.card_le_of_injective _
+    (hidden_branches step rev see update save n start ready whole)
+  simpa [ZMod.card] using bound
+
+theorem serial_capacity (K q d t : ℕ) :
+    Nonempty (Fin K ↪ (Fin t → Fin d → Fin q)) ↔ K ≤ q ^ (d*t) := by
+  have eq : Fintype.card (Fin t → Fin d → Fin q) = q ^ (d*t) := by simp [pow_mul]
+  constructor
+  · rintro ⟨f⟩
+    simpa only [eq,Fintype.card_fin] using Fintype.card_le_of_injective f f.injective
+  · intro h
+    apply Function.Embedding.nonempty_of_card_le
+    simpa only [eq,Fintype.card_fin] using h
+
+end RecordDirections
+
 end CurrentVote
 
 end FinitePeak
@@ -29827,5 +29994,15 @@ end QuarterField
 #print axioms beat_leak
 #print axioms grid_slows
 #print axioms matched_beat_readout
+#print axioms first_beat_iff
+#print axioms trigger_iff
+#print axioms trigger_unique
+#print axioms trigger_phases
+#print axioms trigger_readout
+#print axioms record_fit
+#print axioms chart_minimum
+#print axioms three_rows_iff
+#print axioms shadow_capacity
+#print axioms serial_capacity
 end
 end SpineCutBudget.Orbit
