@@ -30446,6 +30446,359 @@ theorem emitted_price [Fintype B] [DecidableEq B] {D R : Type} [Fintype D]
 
 end OpenLine
 
+section HilbertLine
+open scoped InnerProductSpace
+noncomputable section
+variable {D : Type}
+
+abbrev Wave (D : Type) := ↥(lp (fun _ : D => ℂ) 2)
+
+def pullWave (e : D ≃ D) (ψ : Wave D) : Wave D :=
+  ⟨fun i => ψ (e i), by
+    have pos : 0 < (2 : ENNReal).toReal := by norm_num
+    apply (memℓp_gen_iff pos).mpr
+    exact e.summable_iff.mpr ((memℓp_gen_iff pos).mp (lp.memℓp ψ))⟩
+
+def waveMove (e : D ≃ D) : Wave D ≃ₗᵢ[ℂ] Wave D :=
+  let T : Wave D ≃ₗ[ℂ] Wave D := {
+    toFun := pullWave e.symm
+    invFun := pullWave e
+    left_inv := by
+      intro ψ
+      apply lp.ext
+      funext i
+      change ψ (e.symm (e i)) = ψ i
+      rw [e.symm_apply_apply]
+    right_inv := by
+      intro ψ
+      apply lp.ext
+      funext i
+      change ψ (e (e.symm i)) = ψ i
+      rw [e.apply_symm_apply]
+    map_add' := by intros; rfl
+    map_smul' := by intros; rfl }
+  T.isometryOfInner (by
+    intro ψ φ
+    rw [lp.inner_eq_tsum,lp.inner_eq_tsum]
+    exact e.symm.tsum_eq (fun i => inner ℂ (ψ i) (φ i)))
+
+def waveKet (i : D) : Wave D := lp.single 2 i 1
+
+theorem wave_ket_move (e : D ≃ D) (i : D) : waveMove e (waveKet i) = waveKet (e i) := by
+  apply lp.ext
+  funext j
+  change (waveKet i) (e.symm j) = (waveKet (e i)) j
+  by_cases eq : j = e i
+  · subst j; simp [waveKet]
+  · have ne : e.symm j ≠ i := fun h => eq (by rw [← h,e.apply_symm_apply])
+    simp [waveKet,Pi.single_eq_of_ne ne,Pi.single_eq_of_ne eq]
+
+theorem wave_orthogonal (i j : D) :
+    inner ℂ (waveKet i) (waveKet j) = if i = j then 1 else 0 := by
+  by_cases eq : i = j
+  · subst j; simp [waveKet]
+  · simp [waveKet,lp.inner_single_left,eq]
+
+variable {B Y : Type} (P : B × Y ≃ B × Y)
+
+abbrev LineConfig (B Y : Type) := (ℤ → B) × Y
+
+def linePerm : Equiv.Perm (LineConfig B Y) :=
+  ⟨scatterLine P,gatherLine P,scatter_inverse P,gather_inverse P⟩
+
+def lineUnitary := waveMove (linePerm P)
+
+theorem line_basis (t : ℕ) (x : LineConfig B Y) :
+    (lineUnitary P)^[t] (waveKet x) = waveKet ((scatterLine P)^[t] x) := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [Function.iterate_succ_apply',ih,Function.iterate_succ_apply']
+    exact wave_ket_move (linePerm P) _
+
+abbrev LineOp (B Y : Type) := Wave (LineConfig B Y) →L[ℂ] Wave (LineConfig B Y)
+
+def outTail (x : LineConfig B Y) (n : ℕ) := x.1 (n+1)
+
+/-- Matrix elements of an operator acting as identity on the outgoing line. -/
+def IncomingOnly (A : LineOp B Y) : Prop :=
+  ∃ K : ((ℕ → B) × Y) → ((ℕ → B) × Y) → ℂ, ∀ x y,
+    inner ℂ (waveKet x) (A (waveKet y)) =
+      if outTail x = outTail y then K (incoming x) (incoming y) else 0
+
+theorem tail_keeps (x : LineConfig B Y) (n : ℕ) :
+    outTail (scatterLine P x) (n+1) = outTail x n := by
+  simp only [outTail,scatterLine,Nat.cast_succ,add_sub_cancel_right,
+    ite_eq_right (by omega : (n : ℤ)+1+1 ≠ 1)]
+
+theorem tail_step (x y : LineConfig B Y) :
+    outTail (scatterLine P x) = outTail (scatterLine P y) ↔
+      outTail x = outTail y ∧ emitted P (incoming x) = emitted P (incoming y) := by
+  have first (z : LineConfig B Y) :
+      outTail (scatterLine P z) 0 = emitted P (incoming z) := by
+    simp [outTail,scatterLine,emitted,incoming]
+  constructor
+  · intro h
+    exact ⟨funext fun n => by simpa only [tail_keeps] using congrFun h (n+1),
+      by simpa only [first] using congrFun h 0⟩
+  · rintro ⟨a,b⟩
+    funext n
+    cases n with
+    | zero => rw [first,first,b]
+    | succ n => rw [tail_keeps,tail_keeps,a]
+
+theorem local_cross_zero (x y : LineConfig B Y) {t : ℕ}
+    (different : outgoingWord P t (incoming x) ≠ outgoingWord P t (incoming y))
+    (k : ℕ) (A : LineOp B Y) (locality : IncomingOnly A) :
+    inner ℂ ((lineUnitary P)^[k+t] (waveKet x))
+      (A ((lineUnitary P)^[k+t] (waveKet y))) = 0 := by
+  have past (n : ℕ) (u v : LineConfig B Y)
+      (h : outTail ((scatterLine P)^[n] u) = outTail ((scatterLine P)^[n] v)) :
+      outTail u = outTail v := by
+    induction n with
+    | zero => exact h
+    | succ n ih =>
+      rw [Function.iterate_succ_apply',Function.iterate_succ_apply'] at h
+      exact ih ((tail_step P _ _).mp h).1
+  obtain ⟨K,h⟩ := locality
+  rw [line_basis,line_basis,h,Function.iterate_add_apply,Function.iterate_add_apply]
+  apply ite_eq_right
+  intro eq
+  have e := past k _ _ eq
+  apply different
+  funext i
+  rw [← emitted_location,← emitted_location]
+  have same := congrFun e (t-i.val-1)
+  simp only [outTail,show ((t-i.val-1 : ℕ) : ℤ)+1 = (t : ℤ)-i.val by omega] at same
+  exact same
+
+variable {I : Type} [Fintype I]
+
+def linePacket (x : I → LineConfig B Y) (c : I → ℂ) := ∑ i, c i • waveKet (x i)
+
+theorem packet_evolves (x : I → LineConfig B Y) (c : I → ℂ) (t : ℕ) :
+    (lineUnitary P)^[t] (linePacket x c) =
+      ∑ i, c i • (lineUnitary P)^[t] (waveKet (x i)) := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [Function.iterate_succ_apply',ih,map_sum]
+    simp only [map_smul,Function.iterate_succ_apply']
+
+theorem packet_pinching (x : I → LineConfig B Y) (c : I → ℂ) (t k : ℕ)
+    (A : LineOp B Y) (locality : IncomingOnly A) :
+    let ψ := fun i => (lineUnitary P)^[k+t] (waveKet (x i))
+    let state := (lineUnitary P)^[k+t] (linePacket x c)
+    let word := fun i => outgoingWord P t (incoming (x i))
+    inner ℂ state (A state) =
+      ∑ i, ∑ j, if word i = word j then
+        conj (c i) * (c j * inner ℂ (ψ i) (A (ψ j))) else 0 := by
+  intro ψ state word
+  unfold state
+  rw [packet_evolves,map_sum,sum_inner]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [inner_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [map_smul,inner_smul_left,inner_smul_right]
+  split
+  · rfl
+  · rename_i h
+    rw [local_cross_zero P (x i) (x j) (t := t) h k A locality,mul_zero,mul_zero]
+
+def portSwap (B : Type) := Equiv.prodComm B B
+
+def loaded (blank a : B) : LineConfig B B := (fun _ => blank,a)
+
+def pairWave (blank a b : B) (sign : ℂ) : Wave (LineConfig B B) :=
+  ((Real.sqrt 2 : ℂ)⁻¹) • (waveKet (loaded blank a) + sign • waveKet (loaded blank b))
+
+theorem pair_overlap (blank : B) {a b : B} (ne : a ≠ b) (s r : ℂ) :
+    inner ℂ (pairWave blank a b s) (pairWave blank a b r) =
+      (1 + conj s * r) / 2 := by
+  have neq : loaded blank a ≠ loaded blank b := fun h => ne (congrArg Prod.snd h)
+  simp only [pairWave,inner_smul_left,inner_smul_right,inner_add_left,inner_add_right,
+    wave_orthogonal,ite_eq_right neq,ite_eq_right (Ne.symm neq),ite_true,
+    map_inv₀,Complex.conj_ofReal,mul_zero,zero_add,add_zero,mul_one]
+  have h : (Real.sqrt 2 : ℂ)^2 = 2 := by exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+  have nz : (Real.sqrt 2 : ℂ) ≠ 0 := by positivity
+  field_simp
+  ring_nf
+  simp [h,add_comm]
+
+theorem pair_states (blank : B) {a b : B} (ne : a ≠ b) :
+    inner ℂ (pairWave blank a b 1) (pairWave blank a b 1) = 1 ∧
+    inner ℂ (pairWave blank a b (-1)) (pairWave blank a b (-1)) = 1 ∧
+    inner ℂ (pairWave blank a b 1) (pairWave blank a b (-1)) = 0 := by
+  rw [pair_overlap blank ne,pair_overlap blank ne,pair_overlap blank ne]
+  norm_num
+
+def portExchange (a b : B) : LineOp B B :=
+  (waveMove (Equiv.prodCongr (Equiv.refl (ℤ → B)) (Equiv.swap a b))).toContinuousLinearEquiv.toContinuousLinearMap
+
+theorem port_observable (a b : B) : IncomingOnly (portExchange a b) := by
+  refine ⟨fun u v => if u = (v.1,Equiv.swap a b v.2) then 1 else 0,?_⟩
+  intro x y
+  let e := Equiv.prodCongr (Equiv.refl (ℤ → B)) (Equiv.swap a b)
+  change inner ℂ (waveKet x) (waveMove e (waveKet y)) = _
+  rw [wave_ket_move,wave_orthogonal]
+  have iff : x = e y ↔ outTail x = outTail y ∧
+      incoming x = ((incoming y).1,Equiv.swap a b (incoming y).2) := by
+    constructor
+    · rintro rfl
+      exact ⟨rfl,rfl⟩
+    · rintro ⟨h,g⟩
+      have same := congrArg Prod.snd g
+      refine Prod.ext (funext fun i => ?_) same
+      change x.1 i = y.1 i
+      by_cases pos : 0 < i
+      · have eq := congrFun h (i-1).toNat
+        simpa only [outTail,show ((i-1).toNat : ℤ)+1 = i by omega] using eq
+      · have eq := congrFun (congrArg Prod.fst g) (-i).toNat
+        simpa only [incoming,show -((-i).toNat : ℤ) = i by omega] using eq
+  simp only [iff,ite_and]
+
+theorem port_distinguishes (blank a b : B) :
+    portExchange a b (pairWave blank a b 1) = pairWave blank a b 1 ∧
+    portExchange a b (pairWave blank a b (-1)) = -pairWave blank a b (-1) := by
+  have act (c : B) : portExchange a b (waveKet (loaded blank c)) =
+      waveKet (loaded blank (Equiv.swap a b c)) :=
+    wave_ket_move (Equiv.prodCongr (Equiv.refl (ℤ → B)) (Equiv.swap a b)) _
+  simp [pairWave,map_smul,act,add_comm,← smul_neg]
+
+theorem pair_hidden (blank : B) {a b : B} (ne : a ≠ b) (k : ℕ)
+    (A : LineOp B B) (locality : IncomingOnly A) :
+    let ψ := fun s => (lineUnitary (portSwap B))^[k+1] (pairWave blank a b s)
+    inner ℂ (ψ 1) (A (ψ 1)) = inner ℂ (ψ (-1)) (A (ψ (-1))) := by
+  let P := portSwap B
+  have cross (u v : B) (h : u ≠ v) :=
+    local_cross_zero P (loaded blank u) (loaded blank v) (t := 1)
+      (fun eq => h (congrFun eq 0)) k A locality
+  have evolve (s : ℂ) (n : ℕ) :
+      (lineUnitary P)^[n] (pairWave blank a b s) =
+        (Real.sqrt 2 : ℂ)⁻¹ • ((lineUnitary P)^[n] (waveKet (loaded blank a)) +
+          s • (lineUnitary P)^[n] (waveKet (loaded blank b))) := by
+    induction n with
+    | zero => rfl
+    | succ n ih => simp only [Function.iterate_succ_apply',ih,map_smul,map_add]
+  intro ψ
+  unfold ψ
+  change inner ℂ ((lineUnitary P)^[k+1] (pairWave blank a b 1)) _ = _
+  unfold P at *
+  simp only [evolve,map_add,map_smul,inner_smul_left,inner_smul_right,inner_add_left,
+    inner_add_right,cross _ _ ne,cross _ _ (Ne.symm ne),map_neg,map_one]
+  ring
+
+theorem port_symmetric (a b : B) (ψ φ : Wave (LineConfig B B)) :
+    inner ℂ (portExchange a b ψ) φ = inner ℂ ψ (portExchange a b φ) := by
+  let e := Equiv.prodCongr (Equiv.refl (ℤ → B)) (Equiv.swap a b)
+  let T := waveMove e
+  change inner ℂ (T ψ) φ = inner ℂ ψ (T φ)
+  rw [T.inner_map_eq_flip]
+  have invol : T (T φ) = φ := by
+    apply lp.ext
+    funext x
+    change φ (e.symm (e.symm x)) = φ x
+    rcases x with ⟨x,y⟩
+    simp [e]
+  rw [show T.symm φ = T φ from T.injective ((T.apply_symm_apply φ).trans invol.symm)]
+
+def fillLine (s : (ℕ → B) × Y) (blank : B) : LineConfig B Y :=
+  (fun i => if i ≤ 0 then s.1 (-i).toNat else blank,s.2)
+
+theorem fill_incoming (s : (ℕ → B) × Y) (blank : B) : incoming (fillLine s blank) = s := by
+  refine Prod.ext (funext fun i => ?_) rfl
+  simp [incoming,fillLine]
+
+theorem hidden_code (t : ℕ) (s : (ℕ → B) × Y) (blank : B) :
+    ∃ x : (Fin t → B) → LineConfig B Y,
+      (∀ w, outTail (x w) = fun _ => blank) ∧
+      (∀ u v, inner ℂ (waveKet (x u)) (waveKet (x v)) = if u = v then 1 else 0) ∧
+      ∀ k : ℕ, ∀ A : LineOp B Y, IncomingOnly A → ∃ z : ℂ, ∀ u v,
+        inner ℂ ((lineUnitary P)^[k+t] (waveKet (x u)))
+          (A ((lineUnitary P)^[k+t] (waveKet (x v)))) = if u = v then z else 0 := by
+  have build (w : Fin t → B) : ∃ a, outgoingWord P t a = w ∧ (openStep P)^[t] a = s := by
+    obtain ⟨a,h⟩ := (word_restores P t).2 (w,s)
+    exact ⟨a,congrArg Prod.fst h,congrArg Prod.snd h⟩
+  choose a words later using build
+  let x := fun w => fillLine (a w) blank
+  have recover (w) : outgoingWord P t (incoming (x w)) = w := by
+    rw [show x w = _ from rfl,fill_incoming,words]
+  have inj : Function.Injective x := fun u v h =>
+    (recover u).symm.trans ((congrArg (fun r => outgoingWord P t (incoming r)) h).trans (recover v))
+  refine ⟨x,?_,?_,?_⟩
+  · intro w
+    funext i
+    simp [x,outTail,fillLine,show ¬(i : ℤ)+1 ≤ 0 by omega]
+  · intro u v
+    simp only [wave_orthogonal,inj.eq_iff]
+  · intro k A localA
+    obtain ⟨K,h⟩ := localA
+    refine ⟨K ((openStep P)^[k] s) ((openStep P)^[k] s),?_⟩
+    intro u v
+    by_cases eq : u = v
+    · subst v
+      have move (n : ℕ) : incoming ((scatterLine P)^[n] (x u)) =
+          (openStep P)^[n] (incoming (x u)) := by
+        induction n with
+        | zero => rfl
+        | succ n ih => rw [Function.iterate_succ_apply',incoming_step,ih,
+            Function.iterate_succ_apply']
+      rw [line_basis,h,move,Function.iterate_add_apply (openStep P),show incoming (x u) = a u from
+        fill_incoming _ _,later]
+      simp
+    · rw [ite_eq_right eq]
+      apply local_cross_zero P _ _ _ _ _ ⟨K,h⟩
+      rwa [recover,recover]
+
+theorem hidden_superpositions [Fintype B] (t : ℕ) (s : (ℕ → B) × Y) (blank : B) :
+    ∃ x : (Fin t → B) → LineConfig B Y,
+      (∀ w, outTail (x w) = fun _ => blank) ∧
+      (∀ u v, inner ℂ (waveKet (x u)) (waveKet (x v)) = if u = v then 1 else 0) ∧
+      ∀ k : ℕ, ∀ A : LineOp B Y, IncomingOnly A → ∃ z : ℂ, ∀ c : (Fin t → B) → ℂ,
+        (∑ w, ‖c w‖^2) = 1 →
+        let ψ := (lineUnitary P)^[k+t] (linePacket x c)
+        inner ℂ ψ (A ψ) = z := by
+  obtain ⟨x,initial,orth,hidden⟩ := hidden_code P t s blank
+  refine ⟨x,initial,orth,?_⟩
+  intro k A h
+  obtain ⟨z,scalar⟩ := hidden k A h
+  refine ⟨z,?_⟩
+  intro c norm ψ
+  unfold ψ
+  rw [packet_evolves,map_sum,sum_inner]
+  have eq (i : Fin t → B) :
+      inner ℂ (c i • (lineUnitary P)^[k+t] (waveKet (x i)))
+        (∑ j, A (c j • (lineUnitary P)^[k+t] (waveKet (x j)))) =
+          ((‖c i‖^2 : ℝ) : ℂ) * z := by
+    rw [inner_sum,Finset.sum_eq_single i]
+    · rw [map_smul,inner_smul_left,inner_smul_right,scalar,ite_eq_left rfl,
+        ← mul_assoc,Complex.conj_mul',Complex.ofReal_pow]
+    · intro j _ ne
+      rw [map_smul,inner_smul_left,inner_smul_right,scalar,ite_eq_right (Ne.symm ne),
+        mul_zero,mul_zero]
+    · simp
+  simp only [eq,← Finset.sum_mul,← Complex.ofReal_sum,norm,Complex.ofReal_one,one_mul]
+
+theorem line_global_overlap (ψ φ : Wave (LineConfig B Y)) (k : ℕ) :
+    inner ℂ ((lineUnitary P)^[k] ψ) ((lineUnitary P)^[k] φ) = inner ℂ ψ φ := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply',
+      LinearIsometryEquiv.inner_map_map,ih]
+
+theorem line_readback (A : LineOp B Y) (ψ : Wave (LineConfig B Y)) (t : ℕ) :
+    let back := ((lineUnitary P).symm : Wave (LineConfig B Y) → Wave (LineConfig B Y))^[t]
+    inner ℂ (back ((lineUnitary P)^[t] ψ)) (A (back ((lineUnitary P)^[t] ψ))) =
+      inner ℂ ψ (A ψ) := by
+  have inv : Function.LeftInverse (lineUnitary P).symm (lineUnitary P) :=
+    (lineUnitary P).symm_apply_apply
+  intro back
+  rw [show back ((lineUnitary P)^[t] ψ) = ψ from inv.iterate t ψ]
+
+end
+end HilbertLine
+
 end CurrentVote
 
 end FinitePeak
@@ -32334,5 +32687,24 @@ end QuarterField
 #print axioms open_history_count
 #print axioms open_loss
 #print axioms emitted_price
+#print axioms wave_ket_move
+#print axioms wave_orthogonal
+#print axioms line_basis
+#print axioms tail_keeps
+#print axioms tail_step
+#print axioms local_cross_zero
+#print axioms packet_evolves
+#print axioms packet_pinching
+#print axioms pair_overlap
+#print axioms pair_states
+#print axioms port_observable
+#print axioms port_distinguishes
+#print axioms pair_hidden
+#print axioms port_symmetric
+#print axioms fill_incoming
+#print axioms hidden_code
+#print axioms hidden_superpositions
+#print axioms line_global_overlap
+#print axioms line_readback
 end
 end SpineCutBudget.Orbit

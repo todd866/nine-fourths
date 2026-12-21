@@ -1432,7 +1432,17 @@ For t < M, [Orbit.sent_distribution](../checks/SpineOrbit.lean#L30173) locates t
 
 [Orbit.open_history_count](../checks/SpineOrbit.lean#L30406) identifies the possible local pasts of each present state with all length-t words over the alphabet. With q labels there are q^t such pasts. The outgoing word restores the missing distinctions. [Orbit.emitted_price](../checks/SpineOrbit.lean#L30428) prices clearing that word given a sufficient later record, using the actual distribution. The count alone implies no positive heat per step. No clearing takes place in the reversible transport itself.
 
-The infinite line is a separate classical model. Its directed transport and the choice of accessible side supply the asymmetry. This establishes local information loss under that access restriction. It leaves the origin of the direction, an infinite quantum construction and individual outcome selection open.
+Directed transport and the choice of accessible side supply the asymmetry. The [infinite quantum line](#what-can-an-observer-see-after-a-quantum-record-escapes) lifts this classical collision rule to a unitary. The origin of the direction and individual outcome selection remain open.
+
+### What can an observer see after a quantum record escapes?
+
+Give each configuration of the [two-sided line](#how-long-does-a-moving-record-protect-a-distinction) an orthogonal basis vector. The Hilbert space consists of square-summable complex amplitudes over all configurations. The basis permutation lifts to a unitary by [Orbit.line_basis](../checks/SpineOrbit.lean#L30511). An incoming observable is a bounded linear operator acting on the port and incoming half-line with the identity on the outgoing side. Its matrix elements vanish between different outgoing strings and otherwise depend only on the two incoming states.
+
+**A visible distinction disappears locally.** Start with a blank line and two port labels a and b. The normalized sum and difference of their basis vectors are orthogonal. Swapping the labels at the port is a symmetric observable with eigenvalues +1 and −1 by [Orbit.port_distinguishes](../checks/SpineOrbit.lean#L30660). After exchanging the port with the incoming symbol and moving the line by one place, [Orbit.pair_hidden](../checks/SpineOrbit.lean#L30668) gives identical expectations for both states for every incoming observable at every later step.
+
+**How much can escape?** For any bijective basis collision, fix a contact count t and a common local endpoint. The inverse collision reconstructs one starting configuration for each possible emitted word. All start with the same blank outgoing side. For an alphabet of size q these vectors span q^t dimensions. [Orbit.hidden_superpositions](../checks/SpineOrbit.lean#L30753) shows that every normalized superposition in this space has the same later incoming expectations. More generally, [Orbit.packet_pinching](../checks/SpineOrbit.lean#L30588) removes cross terms between distinct emitted words for finite packets, while allowing interference within each word class.
+
+No sampling law is needed. The direction, unlimited outgoing line and access restriction are assumptions. This result concerns a permutation unitary on configuration amplitudes. It does not derive a general quantum collision Hamiltonian or tie the line to a gravitational horizon. [Orbit.line_readback](../checks/SpineOrbit.lean#L30790) restores the original predictions with global inverse access. Local indistinguishability supplies no selection of a single outcome and incurs no reset heat by itself.
 
 ## What actually gets smaller
 
@@ -1473,6 +1483,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Infinite quantum line | [Orbit.line_basis](../checks/SpineOrbit.lean#L30511) | A unitary on square-summable amplitudes transports configuration kets by the two-sided collision rule. | The local collision is a permutation on basis labels. |
+| Infinite quantum line | [Orbit.local_cross_zero](../checks/SpineOrbit.lean#L30550) | Different emitted words suppress all later interference terms for incoming observables. | Outgoing symbols never return. |
+| Infinite quantum line | [Orbit.packet_pinching](../checks/SpineOrbit.lean#L30588) | An incoming measurement on a finite superposition sees only terms within each emitted-word class. | An exact expectation identity, with no averaging over phases. |
+| Infinite quantum line | [Orbit.pair_states](../checks/SpineOrbit.lean#L30628) | A pair of opposite-phase superpositions is orthogonal and normalized. | Two distinct port labels. |
+| Infinite quantum line | [Orbit.port_distinguishes](../checks/SpineOrbit.lean#L30660) | A symmetric port exchange gives opposite eigenvalues before scattering. | The example uses a swap between the port and the incoming symbol. |
+| Infinite quantum line | [Orbit.pair_hidden](../checks/SpineOrbit.lean#L30668) | Every later incoming observable has the same expectation in the two evolved states. | The observer has access to the port and the entire incoming half-line. |
+| Infinite quantum line | [Orbit.hidden_superpositions](../checks/SpineOrbit.lean#L30753) | An entire space of dimension q^t is locally indistinguishable after t collisions, for every later step. | The family is chosen for a fixed t and common local endpoint. |
+| Infinite quantum line | [Orbit.line_global_overlap](../checks/SpineOrbit.lean#L30782) | Global inner products are conserved for arbitrary square-summable amplitudes. | No information is erased from the whole. |
+| Infinite quantum line | [Orbit.line_readback](../checks/SpineOrbit.lean#L30790) | Applying the inverse evolution to the complete line restores every initial expectation. | Requires access to the outgoing side. |
 | Outgoing memory | [Orbit.sent_protected](../checks/SpineOrbit.lean#L30167) | While the record travels, every local reduced output is insensitive to cross-group input coherence. | All nonreturning slots must advance unchanged. Other interactions may vary. |
 | Outgoing memory | [Orbit.sent_distribution](../checks/SpineOrbit.lean#L30173) | The moving slot retains the grouped Born probabilities. | Unitary dynamics and fewer contacts than slots. |
 | Outgoing memory | [Orbit.exchange_port_unit](../checks/SpineOrbit.lean#L30199) | A reversible exchange at the returning port defines a unitary step. | The receiving system is one symbol register. |
@@ -4223,6 +4242,11 @@ python3 tools/registration_map.py --route Orbit.port_recovery Orbit.symbol_retur
 python3 tools/registration_map.py --route Orbit.open_history_count Orbit.emission_inverse
 python3 tools/registration_map.py --route Orbit.emitted_price Orbit.scatter_keeps
 python3 tools/registration_map.py --route Orbit.emitted_price Orbit.word_restores
+python3 tools/registration_map.py --route Orbit.packet_pinching Orbit.emitted_location
+python3 tools/registration_map.py --route Orbit.pair_hidden Orbit.line_basis
+python3 tools/registration_map.py --route Orbit.hidden_superpositions Orbit.word_restores
+python3 tools/registration_map.py --route Orbit.hidden_superpositions Orbit.local_cross_zero
+python3 tools/registration_map.py --route Orbit.line_readback Orbit.gather_inverse
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
