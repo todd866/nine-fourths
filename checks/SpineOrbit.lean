@@ -16799,6 +16799,209 @@ theorem component_price (i : V) (miss : ∀ j, Relation.EqvGen edge i j → ¬ a
 
 end DirectionNetwork
 
+
+section Alignment
+variable (N : Fin m → Finset (Fin m))
+
+def dissent (N : Fin m → Finset (Fin m)) (x : Bits m) (i : Fin m) :=
+  decide ((N i).card < 2 * ((N i).filter (fun j => x j ≠ x i)).card)
+
+def markDissent (z : Bits m × Bits m) : Bits m × Bits m :=
+  (z.1,fun i => z.2 i ^^ dissent N z.1 i)
+
+def followMark (z : Bits m × Bits m) : Bits m × Bits m :=
+  (fun i => z.1 i ^^ z.2 i,z.2)
+
+def alignStep := followMark ∘ markDissent N
+def alignBlank (x : Bits m) := alignStep N (x,fun _ => false)
+
+theorem align_inverse :
+    Function.LeftInverse (markDissent N ∘ followMark) (alignStep N) ∧
+    Function.RightInverse (markDissent N ∘ followMark) (alignStep N) := by
+  have a : Function.Involutive (markDissent N) := by
+    rintro ⟨x,y⟩
+    simp [markDissent]
+  have b : Function.Involutive (followMark (m := m)) := by
+    rintro ⟨x,y⟩
+    simp [followMark]
+  exact ⟨fun z => (congrArg (markDissent N) (b (markDissent N z))).trans (a z),
+    fun z => (congrArg followMark (a (followMark z))).trans (b z)⟩
+
+theorem align_relative (x : Bits m) (i : Fin m) :
+    let read := (directionRecord (fun i j => j ∈ N i) (fun _ => False) x).1
+    dissent N x i = decide ((N i).card < 2 * ((N i).filter (fun j => read i j = false)).card) := by
+  intro read
+  have e : (N i).filter (fun j => read i j = false) =
+      (N i).filter (fun j => x j ≠ x i) := by
+    apply Finset.filter_congr
+    intro j h
+    simp [read,directionRecord,h,ne_comm]
+  rw [e]
+  rfl
+
+theorem align_reverse (x y : Bits m) :
+    alignStep N ((fun i => !x i),y) =
+      (fun i => !(alignStep N (x,y)).1 i,(alignStep N (x,y)).2) := by
+  have e : dissent N (fun i => !x i) = dissent N x := by
+    funext i
+    simp [dissent]
+  simp only [alignStep,Function.comp_apply,followMark,markDissent,e]
+  apply Prod.ext _ (by rfl)
+  funext i
+  cases x i <;> simp
+
+theorem align_local (x : Bits m) (i : Fin m) (b : Bool)
+    (few : 2 * ((N i).filter (fun j => x j ≠ b)).card < (N i).card) :
+    (alignBlank N x).1 i = b := by
+  change (x i ^^ (false ^^ dissent N x i)) = b
+  rw [Bool.false_xor,dissent]
+  by_cases same : x i = b
+  · rw [same,decide_eq_false (by omega),Bool.xor_false]
+  have e : (N i).filter (fun j => ¬ x j ≠ b) =
+      (N i).filter (fun j => x j ≠ x i) := by
+    apply Finset.filter_congr
+    intro j _
+    revert same
+    cases x i <;> cases x j <;> cases b <;> decide
+  have count := Finset.card_filter_add_card_filter_not (s := N i) (fun j => x j ≠ b)
+  rw [e] at count
+  rw [decide_eq_true (by omega)]
+  revert same
+  cases x i <;> cases b <;> decide
+
+def crowd (x : Bits m) := polarityVote false x
+
+theorem crowd_majority (x : Bits (2*m+1)) :
+    2 * (Finset.univ.filter (fun j => x j ≠ crowd x)).card < 2*m+1 := by
+  have e : (Finset.univ.filter (fun j => ¬ x j ≠ false)) =
+      (Finset.univ.filter (fun j => x j ≠ true)) := by
+    apply Finset.filter_congr
+    intro i _
+    cases x i <;> decide
+  have count := Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun j => x j ≠ false)
+  rw [e,Finset.card_univ,Fintype.card_fin] at count
+  unfold crowd polarityVote
+  by_cases h : 2*m+1 < 2 * (Finset.univ.filter (fun j => x j ≠ false)).card
+  · rw [decide_eq_true h]
+    omega
+  rw [decide_eq_false h]
+  omega
+
+theorem crowd_align (x : Bits (2*m+1)) :
+    (alignBlank (fun _ => Finset.univ) x).1 = fun _ => crowd x := by
+  funext i
+  apply align_local
+  simpa using crowd_majority x
+
+
+theorem crowd_reverse (x : Bits (2*m+1)) :
+    crowd (fun i => !x i) = !crowd x := by
+  have eq := congrFun (congrArg Prod.fst
+    (align_reverse (fun _ => Finset.univ) x (fun _ => false))) 0
+  change (alignBlank (fun _ => Finset.univ) (fun i => !x i)).1 0 =
+    !(alignBlank (fun _ => Finset.univ) x).1 0 at eq
+  rwa [crowd_align,crowd_align] at eq
+
+theorem crowd_fair (law : ProbDist (Bits (2*m+1)))
+    (sym : ∀ x, law.prob (fun i => !x i) = law.prob x) :
+    pushDist crowd law = ProbDist.uniform := by
+  let e : Bits (2*m+1) ≃ Bits (2*m+1) :=
+    ⟨fun x i => !x i,fun x i => !x i,fun x => by simp,fun x => by simp⟩
+  let p := pushDist crowd law
+  have same : p.prob true = p.prob false := by
+    unfold p
+    rw [pushDist_prob,pushDist_prob,Finset.sum_filter,Finset.sum_filter,
+      ← Equiv.sum_comp e (fun x => if crowd x = true then law.prob x else 0)]
+    simp [e,crowd_reverse,sym]
+  have total := p.sum_eq_one
+  rw [Fintype.sum_bool] at total
+  change p = _
+  ext b
+  cases b <;> simp [ProbDist.uniform] <;> linarith
+
+theorem crowd_price (law : ProbDist (Bits (2*m+1)))
+    (sym : ∀ x, law.prob (fun i => !x i) = law.prob x)
+    (bath : ThermalBath) (Q : ℝ) :
+    let F := alignBlank (m := 2*m+1) (fun _ => Finset.univ)
+    RecordRecovery.ClearGiven bath law (fun x => (F x).2) (fun x => (F x).1)
+      (fun _ => false) Q ↔ bath.kT * (shannonEntropy law - Real.log 2) ≤ Q := by
+  intro F
+  have inj : Function.Injective (fun x => ((F x).2,(F x).1)) := by
+    intro x y h
+    have e : F x = F y := Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h)
+    exact congrArg Prod.fst ((align_inverse _).1.injective e)
+  let copy := fun b : Bool => fun _ : Fin (2*m+1) => b
+  have ci : Function.Injective copy := fun _ _ h => congrFun h 0
+  have eq : (fun x => (F x).1) = copy ∘ crowd := funext crowd_align
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,eq,
+    ← pushDist_pushDist,shannonEntropy_push_of_injective ci,crowd_fair law sym,
+    shannonEntropy_uniform,Fintype.card_bool]
+  norm_num
+
+theorem crowd_uniform_price (m : ℕ) (bath : ThermalBath) (Q : ℝ) :
+    let F := alignBlank (m := 2*m+1) (fun _ => Finset.univ)
+    RecordRecovery.ClearGiven bath ProbDist.uniform (fun x => (F x).2) (fun x => (F x).1)
+      (fun _ => false) Q ↔ bath.kT * (2*m * Real.log 2) ≤ Q := by
+  intro F
+  refine Iff.trans (crowd_price (m := m) ProbDist.uniform (fun _ => rfl) bath Q) ?_
+  rw [shannonEntropy_uniform]
+  simp only [Bits,Fintype.card_fun,Fintype.card_bool,Fintype.card_fin,Nat.cast_pow,
+    Nat.cast_ofNat,Real.log_pow,Nat.cast_add,Nat.cast_mul,Nat.cast_one]
+  ring_nf
+
+
+def sampleMark {r : ℕ} (w : Fin m → ProbeBatch r) (i : Fin m) :=
+  decide ((N i).card < 2 * ((N i).filter (fun j => relativeWord (w i,w j) = false)).card)
+
+theorem sample_mark_exact {r : ℕ} (w : Fin m → ProbeBatch r) (u : Fin m → ℝ)
+    (ok : ∀ i, 0 < u i * orderedRead (w i)) :
+    sampleMark N w = dissent N (fun i => decide (0 < u i)) := by
+  let edge := fun i j => j ∈ N i
+  have eq := sample_exact edge (fun _ => False) w u ok
+  funext i
+  rw [align_relative]
+  unfold edge at eq
+  rw [← eq]
+  have e : (N i).filter (fun j => (sampleRecord edge (fun _ => False) w
+      (fun z => decide (0 < u z))).1 i j = false) =
+      (N i).filter (fun j => relativeWord (w i,w j) = false) := by
+    apply Finset.filter_congr
+    intro j h
+    simp [sampleRecord,edge,h]
+  rw [e]
+  rfl
+
+theorem sample_align {r : ℕ} (w : Fin (2*m+1) → ProbeBatch r) (u : Fin (2*m+1) → ℝ)
+    (ok : ∀ i, 0 < u i * orderedRead (w i)) :
+    let x := fun i => decide (0 < u i)
+    let marks := sampleMark (fun _ => Finset.univ) w
+    (followMark (x,marks)).1 = (fun _ => crowd x) ∧
+      (followMark (fun _ => crowd x,marks)).1 = x := by
+  intro x marks
+  have e : (followMark (x,marks)).1 = fun _ => crowd x := by
+    unfold marks
+    rw [sample_mark_exact _ w u ok]
+    simpa [alignBlank,alignStep,markDissent,x] using crowd_align x
+  refine ⟨e,?_⟩
+  rw [← e]
+  simp [followMark]
+
+theorem alignment_stable (b : Bool) :
+    alignBlank N (fun _ => b) = ((fun _ => b),fun _ => false) := by
+  simp [alignBlank,alignStep,markDissent,followMark,dissent]
+
+theorem alignment_no_capture (z : Bits m × Bits m) (b : Bool) (t : ℕ) :
+    (alignStep N)^[t] z = ((fun _ => b),fun _ => false) ↔
+      z = ((fun _ => b),fun _ => false) := by
+  have fixed : Function.IsFixedPt (alignStep N) ((fun _ => b),fun _ => false) :=
+    alignment_stable N b
+  have e : (alignStep N)^[t] z = (alignStep N)^[t] ((fun _ => b),fun _ => false) ↔
+      z = ((fun _ => b),fun _ => false) := ((align_inverse N).1.injective.iterate t).eq_iff
+  rw [(fixed.iterate t).eq] at e
+  exact e
+
+end Alignment
+
 end FinitePeak
 
 end CurrentMetric
@@ -17753,5 +17956,19 @@ end QuarterField
 #print axioms network_risk
 #print axioms component_hidden
 #print axioms component_price
+#print axioms align_inverse
+#print axioms align_relative
+#print axioms align_reverse
+#print axioms align_local
+#print axioms crowd_majority
+#print axioms crowd_align
+#print axioms crowd_reverse
+#print axioms crowd_fair
+#print axioms crowd_price
+#print axioms crowd_uniform_price
+#print axioms sample_mark_exact
+#print axioms sample_align
+#print axioms alignment_stable
+#print axioms alignment_no_capture
 end
 end SpineCutBudget.Orbit

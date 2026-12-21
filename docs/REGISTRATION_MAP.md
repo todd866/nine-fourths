@@ -774,6 +774,14 @@ Give each oscillator a sign for which side of the common center its bounce lies 
 
 For exact comparisons with every sign assignment possible, [Orbit.anchor_reset](../checks/SpineOrbit.lean#L16705) gives the same coverage criterion for clearing the signs at zero heat budget while retaining the record. [Orbit.component_price](../checks/SpineOrbit.lean#L16784) gives the threshold kT log 2 for a fair flip of one unanchored component with all other variation fixed. These statements price clearing the original signs. They leave the cost of obtaining, maintaining and eventually clearing the anchors open.
 
+### Can an initial imbalance become a shared sign without a designated leader?
+
+Each node compares its sign with its neighbors. It toggles a memory flag if more than half disagree, then flips its sign if the flag is set. [Orbit.align_relative](../checks/SpineOrbit.lean#L16830) needs only agreement records for the decision. [Orbit.align_inverse](../checks/SpineOrbit.lean#L16818) undoes the two operations in reverse order. With blank flags a strict local majority wins. A tie leaves the sign unchanged.
+
+For an odd group with every node comparing against the full group including itself, [Orbit.crowd_align](../checks/SpineOrbit.lean#L16890) gives unanimity after one step. [Orbit.sample_align](../checks/SpineOrbit.lean#L16974) connects the flags to the paired oscillator samples when all measured outer differences have the right sign. This updates stored signs. Physical actuation of the oscillator trajectories remains open.
+
+[Orbit.crowd_fair](../checks/SpineOrbit.lean#L16905) shows that a reversal-symmetric input law selects either sign with equal probability. [Orbit.alignment_no_capture](../checks/SpineOrbit.lean#L16993) shows why the flags matter. Unanimity with blank flags is fixed, so the reversible rule cannot reach that state from any different input. With the visible consensus retained, [Orbit.crowd_price](../checks/SpineOrbit.lean#L16922) prices clearing the flags at kT times the input entropy minus kT log 2. For N independent fair signs the threshold is (N − 1) kT log 2. A shared sign can therefore amplify an initial imbalance while the missing differences survive in memory. Blank memory and the update sequence are supplied, and the rule gives no preferred direction across runs.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -813,6 +821,20 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible alignment | [Orbit.align_inverse](../checks/SpineOrbit.lean#L16818) | Mark dissent then flip marked signs. Undo the two operations in reverse order. | Any neighborhoods and initial flag values. |
+| Reversible alignment | [Orbit.align_relative](../checks/SpineOrbit.lean#L16830) | Each flip decision uses only local comparison records. | No trusted signs in the comparison record. |
+| Reversible alignment | [Orbit.align_reverse](../checks/SpineOrbit.lean#L16842) | Reversing every visible sign reverses the output signs and preserves the flags. | Same input flags. |
+| Reversible alignment | [Orbit.align_local](../checks/SpineOrbit.lean#L16853) | A strict neighborhood majority sets the next sign. | Blank flags. |
+| Reversible alignment | [Orbit.crowd_majority](../checks/SpineOrbit.lean#L16874) | An odd population has a strict majority. | Binary signs. |
+| Reversible alignment | [Orbit.crowd_align](../checks/SpineOrbit.lean#L16890) | One step copies the majority sign across the population. | Odd population, full neighborhoods including self and blank flags. |
+| Reversible alignment | [Orbit.crowd_reverse](../checks/SpineOrbit.lean#L16897) | Reversal exchanges the majority outcomes. | Odd population. |
+| Reversible alignment | [Orbit.crowd_fair](../checks/SpineOrbit.lean#L16905) | Both majority outcomes are equally likely. | Reversal-symmetric input distribution. |
+| Reversible alignment | [Orbit.crowd_price](../checks/SpineOrbit.lean#L16922) | Clearing the flags costs kT times the input entropy less one bit, with consensus retained. | Symmetric law and the clearing model. |
+| Reversible alignment | [Orbit.crowd_uniform_price](../checks/SpineOrbit.lean#L16941) | The flag reset threshold is (N − 1) kT log 2 for N uniform independent signs. | Odd population with full neighborhoods. |
+| Reversible alignment | [Orbit.sample_mark_exact](../checks/SpineOrbit.lean#L16956) | Relative sample bits determine the dissent flags. | Correct nonzero signed outer differences at all nodes. |
+| Reversible alignment | [Orbit.sample_align](../checks/SpineOrbit.lean#L16974) | Following sampled marks aligns the initial signs and following them again restores those signs. | Odd population and accurate outer differences. |
+| Reversible alignment | [Orbit.alignment_stable](../checks/SpineOrbit.lean#L16989) | Unanimity with blank flags is fixed. | Any neighborhoods. |
+| Reversible alignment | [Orbit.alignment_no_capture](../checks/SpineOrbit.lean#L16993) | No different state reaches unanimity with blank flags by iterating the reversible rule. | Closed iteration without external clearing. |
 | Network orientation | [Orbit.record_components](../checks/SpineOrbit.lean#L16619) | Two sign assignments give identical records exactly when their disagreement is constant within each connected component and absent at anchors. | Edges compare equality of signs. Connectivity ignores edge direction. |
 | Network orientation | [Orbit.anchors_iff](../checks/SpineOrbit.lean#L16652) | All signs can be recovered exactly iff every connected component contains an anchor. | Exact comparisons and trusted anchor signs. |
 | Network orientation | [Orbit.sample_exact](../checks/SpineOrbit.lean#L16686) | Correct nonzero outer differences give every edge comparison simultaneously. | Each oscillator reuses one batch across all incident edges. |
@@ -2494,6 +2516,15 @@ python3 tools/registration_map.py --route Orbit.network_risk Orbit.ordered_cente
 python3 tools/registration_map.py --route Orbit.network_risk Orbit.anchors_iff
 python3 tools/registration_map.py --route Orbit.anchor_reset Orbit.record_components
 python3 tools/registration_map.py --route Orbit.component_price Orbit.component_hidden
+python3 tools/registration_map.py --route Orbit.crowd_align Orbit.align_local
+python3 tools/registration_map.py --route Orbit.crowd_align Orbit.crowd_majority
+python3 tools/registration_map.py --route Orbit.sample_align Orbit.align_relative
+python3 tools/registration_map.py --route Orbit.sample_align Orbit.sample_exact
+python3 tools/registration_map.py --route Orbit.crowd_uniform_price Orbit.crowd_fair
+python3 tools/registration_map.py --route Orbit.crowd_price Orbit.align_inverse
+python3 tools/registration_map.py --route Orbit.crowd_fair Orbit.align_reverse
+python3 tools/registration_map.py --route Orbit.alignment_no_capture Orbit.alignment_stable
+python3 tools/registration_map.py --route Orbit.alignment_no_capture Orbit.align_inverse
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
