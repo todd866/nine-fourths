@@ -61,6 +61,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Paired probes | [QuadratureStreams.observed_stress](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6387) | The energy response difference equals the null flux of the fluid plus the controller correction. | A specified pressure law and calibrated gain. |
 | Paired probes | [QuadratureStreams.crossing](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6401) | At half contrast the outward and inward responses are S/4 and 27S/16. | S is the positive unsplit entropy response. The individual values depend on the chosen split. |
 | Paired probes | [QuadratureStreams.late_outward](../lean/mathlib/Unification/RegistrationHeat/ThermalClock.lean#L6412) | Outward entropy eventually dominates on every nonzero null test. | Positive rate and active array. No global field equation is used. |
+| Memory reuse | [StreamReset.budget](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L25) | Clearing costs at least temperature times the conditional entropy of the labels. | Finite distribution, deterministic retained record and abstract thermal process. |
+| Memory reuse | [StreamReset.exceeds_net](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L119) | Heat plus temperature times retained entropy exceeds the magnitude of the net flux. | Any joint law with the two probe marginals on a nonzero null test. |
+| Memory reuse | [StreamReset.half_bound](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L133) | Clearing requires at least 27/23 of the absolute net flux. | Half contrast, no retained record, any coupling. |
+| Memory reuse | [StreamReset.half_independent](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L152) | The exact heat threshold is 31/23 of the absolute net flux. | Half contrast, independent labels and no retained record. |
+| Memory reuse | [StreamReset.neutral](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L194) | The net flux vanishes while clearing still requires positive heat. | Zero chart time and no retained record. |
+| Memory reuse | [StreamReset.area_cost](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L179) | Clearing costs more than the absolute temperature-scaled entropy–area target. | Calibrated coupled controller with specified initial data and no retained record. |
+| Memory reuse | [StreamReset.reuse_correlated](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L236) | Cumulative heat plus the temperature-scaled sum of mutual information obeys a linear lower bound. | Fixed probes, finite memory and the same two marginals at every step. |
+| Memory reuse | [StreamReset.unbounded_heat](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L253) | Cumulative heat tends to infinity. | Each incoming pair is independent of the current finite memory at a fixed probe setting. |
 
 ## How the proofs connect
 
@@ -78,6 +86,12 @@ The probes scale the same array input by the square roots of these weights. Thei
 
 These results construct local witnesses at each point. What remains open is a single microscopic evolution that produces the two histories, funds or clears their registers, and supplies the global horizon geometry. The database distinguishes the conditional global theorem `field_iff` from the local measurement identity `observed_stress`.
 
+## When the registers fill
+
+At half contrast the two entropies are 4S/16 and 27S/16. Their difference has magnitude 23S/16. The joint record contains at least the larger entropy, and independent labels give the sum, 31S/16. This explains the two heat ratios for the chosen split when nothing is retained. The witnesses specify the separate distributions and leave their coupling open. The lower bound need not be attainable. At neutral phase the fluxes cancel while both labels still carry information.
+
+At a fixed setting, finite memory can absorb at most the logarithm of its state count in entropy. A fresh pair at each step eventually forces unbounded cumulative heat. Correlations with the current memory can offset this cost. The bounds use an abstract second-law process and leave the physical reset mechanism open.
+
 ## Rebuild and search
 
 From a clean source checkout with the project toolchain, build the two entry modules and export their registration dependencies. Run the exporter only on trusted Lean modules. It loads compiled initializers.
@@ -86,7 +100,7 @@ From a clean source checkout with the project toolchain, build the two entry mod
 mkdir -p .lake
 (
   cd lean/mathlib
-  lake build Unification.RegistrationHeat.ThermalClock Unification.RegistrationHeat.RecordMemory &&
+  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.RecordMemory &&
   lake env lean --run scripts/RegistrationMap.lean ../../.lake/registration.jsonl
 ) &&
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
@@ -95,6 +109,8 @@ python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrb
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
 python3 tools/registration_map.py --route QuadratureStreams.observed_stress Driven.field
 python3 tools/registration_map.py --route QuadratureStreams.area_law PhaseOrbit.witness
+python3 tools/registration_map.py --route StreamReset.area_cost QuadratureStreams.heat_law
+python3 tools/registration_map.py --route StreamReset.area_cost RecordRecovery.clear_given_iff
 python3 tools/registration_map.py --route HorizonTest.incompatible PhaseGate.orientation
 python3 tools/registration_map.py --route HorizonTest.incompatible PhaseOrbit.einstein_iff_orbit
 ```
