@@ -758,6 +758,14 @@ For a bounce displaced by u, [Orbit.moved_law](../checks/SpineOrbit.lean#L16317)
 
 Keep the ordered outer fractions instead and subtract the left from the right. For u ≠ 0, the true difference Δ has the sign of u. [Orbit.ordered_center](../checks/SpineOrbit.lean#L16424) bounds the chance of a wrong sign or tie by 2/(m |Δ|²) for m independent shots at each setting. The bound can exceed one for small differences. The order of the readings provides an external reference. This locates the center relative to that reference and leaves the origin of time orientation open.
 
+### Can two oscillators serve as references for each other?
+
+Use paired settings for two shifted bounces. Multiply their signed outer differences. Swapping the two settings in both records leaves this product unchanged, so the shared pairing suffices without calling either setting earlier. Reversing one record negates the product. [Orbit.relative_write](../checks/SpineOrbit.lean#L16584) writes the positive sign into a blank bit by XOR and undoes the write if the samples are retained.
+
+For nonzero center displacements u and v, a positive product estimates that they lie on the same side. With m shots per setting and true outer differences Δ₁ and Δ₂, [Orbit.relative_error](../checks/SpineOrbit.lean#L16503) bounds the chance of a wrong sign or tie by 2/(m Δ₁²) + 2/(m Δ₂²). The channels may be correlated if their individual sampling laws hold.
+
+For independent channels, [Orbit.relative_no_choice](../checks/SpineOrbit.lean#L16595) gives exactly one-half success with equal prior probabilities for any binary decision invariant under a common swap, even with arbitrarily many shots. [Orbit.oriented_law](../checks/SpineOrbit.lean#L16530) realizes reversal by exchanging the stored batches. If an independent selector bit controls this operation, [Orbit.orientation_price](../checks/SpineOrbit.lean#L16544) gives a clearing threshold of kT times its entropy with any invariant finite record retained. The relative bit is one example. This prices the selector alone. The shared pairing and the selector are inputs, and the model leaves the origin of a common time direction open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -797,6 +805,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Relative direction | [Orbit.relative_error](../checks/SpineOrbit.lean#L16503) | The sign of the paired score estimates whether two bounce centers lie on the same side. The error bound includes ties. | Correct individual sampling laws, two nonzero displacements and shared settings. |
+| Relative direction | [Orbit.relative_symmetry](../checks/SpineOrbit.lean#L16469) | One swap negates the score. Two preserve it. | Matched outer settings across channels. |
+| Relative direction | [Orbit.batch_reversal](../checks/SpineOrbit.lean#L16475) | Reversing the profile exchanges the two outer batches in probability. | Product sampling in one window. |
+| Relative direction | [Orbit.relative_reversal](../checks/SpineOrbit.lean#L16482) | All common-swap invariant events have the same probabilities after simultaneous reversal. | Product law across channels. |
+| Relative direction | [Orbit.relative_no_choice](../checks/SpineOrbit.lean#L16595) | Every invariant binary decision has equal-prior global orientation accuracy one half. | Product sampling law. |
+| Relative direction | [Orbit.oriented_law](../checks/SpineOrbit.lean#L16530) | Swapping both batches realizes the joint law of reversed profiles. | Product sampling law. |
+| Relative direction | [Orbit.orientation_price](../checks/SpineOrbit.lean#L16544) | Retaining any invariant finite statistic leaves the selector entropy to clear. | Independent orientation selector. |
+| Relative direction | [Orbit.relative_price](../checks/SpineOrbit.lean#L16571) | The relative bit leaves the full selector clearing threshold. | No other side information. |
+| Relative direction | [Orbit.relative_write](../checks/SpineOrbit.lean#L16584) | XOR writes the relative bit reversibly without an orientation label. | Both batches retained. |
 | Ordering and reversal | [Orbit.peak_blind](../checks/SpineOrbit.lean#L16387) | The peak score has identical event probabilities in a profile and its reverse at every sample count. | Symmetric settings and the product sampling law. |
 | Ordering and reversal | [Orbit.ordered_center](../checks/SpineOrbit.lean#L16424) | Ordered outer readings estimate the side of a displaced center with an explicit error bound. | Shifted bounce, positive spacing and rate, nonzero displacement, cold probe and supplied ordering. |
 | Ordering and reversal | [Orbit.moved_peak](../checks/SpineOrbit.lean#L16349) | The true peak score is positive exactly within half a sample spacing of the center. | Strict threshold zero at the population level. |
@@ -2451,6 +2468,12 @@ python3 tools/registration_map.py --route Orbit.ordered_center Orbit.tie_tail
 python3 tools/registration_map.py --route Orbit.moved_peak Orbit.probe_order
 python3 tools/registration_map.py --route Orbit.moved_law Orbit.bounce_law
 python3 tools/registration_map.py --route Orbit.moved_order Orbit.moved_wave
+python3 tools/registration_map.py --route Orbit.relative_error Orbit.ordered_center
+python3 tools/registration_map.py --route Orbit.relative_no_choice Orbit.batch_reversal
+python3 tools/registration_map.py --route Orbit.oriented_law Orbit.batch_reversal
+python3 tools/registration_map.py --route Orbit.relative_price Orbit.orientation_price
+python3 tools/registration_map.py --route Orbit.relative_price Orbit.relative_symmetry
+python3 tools/registration_map.py --route Orbit.relative_write Orbit.relative_symmetry
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

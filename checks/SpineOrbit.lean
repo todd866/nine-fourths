@@ -16456,6 +16456,158 @@ theorem ordered_center (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
   · exact ProbDist.nonneg _ _
   exact le_rfl
 
+
+abbrev ProbeBatch (m : ℕ) := (Bits m × Bits m) × Bits m
+
+def flipBatch (w : ProbeBatch m) : ProbeBatch m := ((w.1.2,w.1.1),w.2)
+
+def relativeScore (z : ProbeBatch m × ProbeBatch m) :=
+  orderedRead z.1 * orderedRead z.2
+
+def flipBoth (z : ProbeBatch m × ProbeBatch m) := (flipBatch z.1,flipBatch z.2)
+
+theorem relative_symmetry (x y : ProbeBatch m) :
+    relativeScore (flipBatch x,y) = -relativeScore (x,y) ∧
+    relativeScore (flipBoth (x,y)) = relativeScore (x,y) := by
+  simp only [relativeScore,orderedRead,flipBoth,flipBatch]
+  constructor <;> ring
+
+theorem batch_reversal (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l m : ℕ)
+    (A d : ℝ) (f : Profile) (w : ProbeBatch m) :
+    (windowLaw P hq k l m A d (Conformal.Affine.reverse f)).prob w =
+      (windowLaw P hq k l m A d f).prob (flipBatch w) := by
+  simp [windowLaw,peakLaw,ProbDist.prod,probeAt,wave,Conformal.Affine.reverse,flipBatch,
+    mul_comm]
+
+theorem relative_reversal (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l m : ℕ)
+    (A d : ℝ) (f g : Profile) (E : ProbeBatch m × ProbeBatch m → Prop)
+    (sym : ∀ z, E (flipBoth z) ↔ E z) :
+    let W := windowLaw P hq k l m A d
+    eventMass ((W (Conformal.Affine.reverse f)).prod (W (Conformal.Affine.reverse g))) E =
+      eventMass ((W f).prod (W g)) E := by
+  intro W
+  let e : (ProbeBatch m × ProbeBatch m) ≃ (ProbeBatch m × ProbeBatch m) :=
+    ⟨flipBoth,flipBoth,fun _ => rfl,fun _ => rfl⟩
+  unfold eventMass
+  refine Eq.trans ?_ (Equiv.sum_comp e (fun z => if E z then ((W f).prod (W g)).prob z else 0))
+  apply Finset.sum_congr rfl
+  intro z _
+  change _ = if E (flipBoth z) then ((W f).prod (W g)).prob (flipBoth z) else 0
+  rw [sym]
+  simp only [W,ProbDist.prod,batch_reversal,flipBoth]
+
+def sideGap (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (A d a u : ℝ) :=
+  let Q := probeAt P hq k l (movedBounce a u) (windowDrive A d)
+  (Q (0+d)).prob true - (Q (0-d)).prob true
+
+theorem relative_error (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
+    (cold : last P hq l < 1/2) {a b d : ℝ} (ha : 0 < a) (hb : 0 < b) (hd : 0 < d)
+    (A u v : ℝ) (nu : u ≠ 0) (nv : v ≠ 0) (hm : 0 < m)
+    (law : ProbDist (ProbeBatch m × ProbeBatch m))
+    (left : ∀ E, eventMass law (fun w => E w.1) =
+      eventMass (windowLaw P hq k l m A d (movedBounce a u)) E)
+    (right : ∀ E, eventMass law (fun w => E w.2) =
+      eventMass (windowLaw P hq k l m A d (movedBounce b v)) E) :
+    let gap := sideGap P hq k l A d
+    eventMass law (fun z => u*v*relativeScore z ≤ 0) ≤
+      2 / (m * |gap a u|^2) + 2 / (m * |gap b v|^2) := by
+  intro gap
+  refine le_trans (event_cover law _ (fun z => u * orderedRead z.1 ≤ 0)
+    (fun z => v * orderedRead z.2 ≤ 0) ?_) ?_
+  · intro z bad
+    by_contra! h
+    apply bad.not_gt
+    rw [relativeScore,mul_mul_mul_comm]
+    exact mul_pos h.1 h.2
+  rw [left (fun x => u * orderedRead x ≤ 0),right (fun y => v * orderedRead y ≤ 0)]
+  exact add_le_add (ordered_center P hq k l cold ha hd A u nu hm).2
+    (ordered_center P hq k l cold hb hd A v nv hm).2
+
+
+def orientedBatches (z : Bool × ProbeBatch m × ProbeBatch m) :=
+  if z.1 then flipBoth z.2 else z.2
+
+theorem oriented_law (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l m : ℕ)
+    (A d : ℝ) (f g : Profile) :
+    let W := windowLaw P hq k l m A d
+    pushDist (fun z => orientedBatches (true,z)) ((W f).prod (W g)) =
+      (W (Conformal.Affine.reverse f)).prod (W (Conformal.Affine.reverse g)) := by
+  intro W
+  ext z
+  have eq (x : ProbeBatch m × ProbeBatch m) : orientedBatches (true,x) = z ↔ x = flipBoth z := by
+    change flipBoth x = z ↔ _
+    exact ⟨fun h => congrArg flipBoth h,fun h => congrArg flipBoth h⟩
+  rw [pushDist_prob,Finset.sum_filter]
+  simp only [eq,Finset.sum_ite_eq',Finset.mem_univ,ite_true,W,ProbDist.prod,
+    batch_reversal,flipBoth]
+
+theorem orientation_price {X : Type} [Fintype X] [DecidableEq X]
+    (read : ProbeBatch m × ProbeBatch m → X) (sym : ∀ z, read (flipBoth z) = read z)
+    (law : ProbDist (ProbeBatch m × ProbeBatch m)) (coin : ProbDist Bool)
+    (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (coin.prod law) Prod.fst
+      (fun z => read (orientedBatches z)) false Q ↔ bath.kT * shannonEntropy coin ≤ Q := by
+  have flat : (fun z : Bool × ProbeBatch m × ProbeBatch m => read (orientedBatches z)) =
+      fun z => read z.2 := by
+    funext x
+    rcases x with ⟨b,z⟩
+    cases b
+    · rfl
+    exact sym z
+  have keep : pushDist (fun z => read z.2) (coin.prod law) = pushDist read law := by
+    have e : pushDist Prod.snd (coin.prod law) = law := sndDist_prod _ _
+    have h := congrArg (pushDist read) e
+    rw [pushDist_pushDist] at h
+    exact h
+  have both : pushDist (fun z => (z.1,read z.2)) (coin.prod law) =
+      coin.prod (pushDist read law) := by
+    ext ⟨b,x⟩
+    simp [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,ProbDist.prod,
+      Prod.mk.injEq,ite_and,Finset.mul_sum,mul_ite]
+  rw [flat,RecordRecovery.clear_given_iff,both,keep,shannonEntropy_prod,add_sub_cancel_right]
+
+def relativeWord (z : ProbeBatch m × ProbeBatch m) := decide (0 < relativeScore z)
+
+theorem relative_price (law : ProbDist (ProbeBatch m × ProbeBatch m)) (coin : ProbDist Bool)
+    (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (coin.prod law) Prod.fst
+      (fun z => relativeWord (orientedBatches z)) false Q ↔ bath.kT * shannonEntropy coin ≤ Q := by
+  apply orientation_price relativeWord _ law coin bath Q
+  rintro ⟨x,y⟩
+  unfold relativeWord
+  rw [(relative_symmetry x y).2]
+
+
+def relativeWrite (s : (ProbeBatch m × ProbeBatch m) × Bool) :=
+  (s.1,s.2 ^^ relativeWord s.1)
+
+theorem relative_write (m : ℕ) :
+    Function.Involutive (relativeWrite (m := m)) ∧
+    ∀ z : ProbeBatch m × ProbeBatch m,
+      (relativeWrite (flipBoth z,false)).2 = (relativeWrite (z,false)).2 ∧
+      (relativeWrite (z,false)).2 = relativeWord z := by
+  constructor
+  · rintro ⟨z,b⟩
+    simp [relativeWrite]
+  rintro ⟨x,y⟩
+  simp [relativeWrite,relativeWord,(relative_symmetry x y).2]
+
+theorem relative_no_choice (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l m : ℕ)
+    (A d : ℝ) (f g : Profile) (choose : ProbeBatch m × ProbeBatch m → Bool)
+    (sym : ∀ z, choose (flipBoth z) = choose z) :
+    let W := windowLaw P hq k l m A d
+    eventMass ((W f).prod (W g)) (fun z => choose z = true) +
+    eventMass ((W (Conformal.Affine.reverse f)).prod (W (Conformal.Affine.reverse g)))
+      (fun z => choose z = false) = 1 := by
+  intro W
+  rw [relative_reversal P hq k l m A d f g (fun z => choose z = false)
+    (fun z => by rw [sym])]
+  unfold eventMass
+  rw [← Finset.sum_add_distrib,← ((W f).prod (W g)).sum_eq_one]
+  apply Finset.sum_congr rfl
+  intro z _
+  cases h : choose z <;> simp [h,W]
+
 end FinitePeak
 
 end CurrentMetric
@@ -17394,5 +17546,14 @@ end QuarterField
 #print axioms peak_blind
 #print axioms ordered_tail
 #print axioms ordered_center
+#print axioms relative_symmetry
+#print axioms batch_reversal
+#print axioms relative_reversal
+#print axioms relative_error
+#print axioms oriented_law
+#print axioms orientation_price
+#print axioms relative_price
+#print axioms relative_write
+#print axioms relative_no_choice
 end
 end SpineCutBudget.Orbit
