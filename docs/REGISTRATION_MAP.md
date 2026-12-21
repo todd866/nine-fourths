@@ -158,6 +158,14 @@ Let H be the weighted squared load of that offset. [Orbit.load_split](../checks/
 
 [Orbit.projected_clock](../checks/SpineOrbit.lean#L3796) and [Orbit.projected_field](../checks/SpineOrbit.lean#L3805) extend the three-mode tests using K(0) − H in place of K(0). The signed projection still selects the clock direction. The calibrated cosmological term becomes −3 T p [g − (K(0) − H)] for the prescribed source.
 
+### Can invisible currents move?
+
+[Orbit.hidden_oscillator](../checks/SpineOrbit.lean#L3992) constructs a moving solution for every active frame array with more than three modes. Rotate the invisible offsets between spatial columns 1 and 2 at the frequency of a chosen oscillator. [Orbit.turn_undo](../checks/SpineOrbit.lean#L3877) reverses the operation by negating the angle. The combined hidden load stays constant. The full load in the two columns also includes the changing profile contribution.
+
+[Orbit.stationary_iff](../checks/SpineOrbit.lean#L3974) shows why this requires a new interaction. The original law forces the offsets to remain stationary. [Orbit.spin_law](../checks/SpineOrbit.lean#L3951) adds the quarter-turn of the offsets times the angular velocity. The model supplies the choice of rotation. It gives no independent energy budget for the controller.
+
+[Orbit.rotating_field](../checks/SpineOrbit.lean#L4024) proves that the visible clock and gravitational criteria are unchanged. This motion alone cannot close a positive visible saturation gap. A change to that gap would require an interaction reaching the visible currents.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -197,6 +205,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Hidden rotation | [Orbit.turn_undo](../checks/SpineOrbit.lean#L3877) | The opposite angle undoes the rotation of the two hidden columns. | The angle is supplied. |
+| Hidden rotation | [Orbit.spin_readout](../checks/SpineOrbit.lean#L3901) | The visible currents agree at every time for every angle schedule. | Both starting offsets must lie in the readout kernel, as must the unchanged columns. |
+| Hidden rotation | [Orbit.pair_load](../checks/SpineOrbit.lean#L3923) | The combined squared load splits into constant hidden load and twice the profile contribution. | The load in an individual column can vary. |
+| Hidden rotation | [Orbit.spin_law](../checks/SpineOrbit.lean#L3951) | The rotated current satisfies a driven differential equation with a quarter-turn term. | The angular velocity is the derivative of the chosen phase. |
+| Hidden rotation | [Orbit.stationary_iff](../checks/SpineOrbit.lean#L3974) | The original frame law holds exactly when the rotated offsets stay constant. | A nontrivial rotation needs an added interaction. |
+| Hidden rotation | [Orbit.hidden_oscillator](../checks/SpineOrbit.lean#L3992) | Above three modes a hidden rotation can run at a selected array frequency with unchanged readout. | The mode index is chosen externally. The combined load still tracks the wave. |
+| Hidden rotation | [Orbit.rotating_field](../checks/SpineOrbit.lean#L4024) | The clock and field tests use the same signed projection after rotation. | Uses a base frame solution, the same profile and the prescribed energy variation. |
 | Hidden currents | [Orbit.current_split](../checks/SpineOrbit.lean#L3674) | Every current equals the profile-driven current plus a constant offset invisible to the coupling rows. | Active normalized coupling scales with positive gain. |
 | Hidden currents | [Orbit.shift_currents](../checks/SpineOrbit.lean#L3691) | Adding a stationary invisible offset preserves the same frame evolution. | The shift lies in the readout kernel in each column. |
 | Hidden currents | [Orbit.hidden_dimension](../checks/SpineOrbit.lean#L3738) | For n modes the spatial readout has rank three and kernel dimension n − 3. | Per column in an active four-dimensional frame model. |
@@ -861,6 +876,12 @@ python3 tools/registration_map.py --route Orbit.projected_clock Orbit.clock_sign
 python3 tools/registration_map.py --route Orbit.arbitrary_hidden Orbit.extra_current
 python3 tools/registration_map.py --route Orbit.arbitrary_hidden Orbit.shift_currents
 python3 tools/registration_map.py --route Orbit.hidden_dimension Orbit.frame_shape
+python3 tools/registration_map.py --route Orbit.hidden_oscillator Orbit.extra_current
+python3 tools/registration_map.py --route Orbit.hidden_oscillator Orbit.turn_invisible
+python3 tools/registration_map.py --route Orbit.hidden_oscillator Orbit.stationary_iff
+python3 tools/registration_map.py --route Orbit.hidden_oscillator Orbit.load_split
+python3 tools/registration_map.py --route Orbit.rotating_field Orbit.projected_field
+python3 tools/registration_map.py --route Orbit.rotating_field Orbit.sign_gap
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

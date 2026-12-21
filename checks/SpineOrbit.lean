@@ -3861,6 +3861,185 @@ theorem arbitrary_hidden (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < po
   change a^2 * H = L
   rw [show a^2 = L / H from Real.sq_sqrt (div_nonneg nonneg posH.le),div_mul_cancel₀ _ posH.ne']
 
+
+/-- Rotate two spatial columns of the current remaining after subtracting
+the profile-driven part. The time column and the third axis are unchanged. -/
+def turnPair (a : ℝ) (z : Fin 4 → Fin n → ℝ) (k : Fin 4) (i : Fin n) :=
+  if k = 1 then Real.cos a * z 1 i - Real.sin a * z 2 i
+  else if k = 2 then Real.sin a * z 1 i + Real.cos a * z 2 i
+  else z k i
+
+theorem turn_add (a b : ℝ) (z : Fin 4 → Fin n → ℝ) :
+    turnPair b (turnPair a z) = turnPair (a+b) z := by
+  funext k i
+  fin_cases k <;> norm_num [turnPair,Real.cos_add,Real.sin_add] <;> ring
+
+theorem turn_undo (a : ℝ) (z : Fin 4 → Fin n → ℝ) :
+    turnPair (-a) (turnPair a z) = z := by
+  rw [turn_add,add_neg_cancel]
+  funext k i
+  fin_cases k <;> norm_num [turnPair]
+
+theorem turn_invisible {z : Fin 4 → Fin n → ℝ} (hz : ∀ k, invisible B (z k))
+    (a : ℝ) (k : Fin 4) : invisible B (turnPair a z k) := by
+  intro j
+  have e (b : ℝ) (l : Fin 4) : (∑ i, B.row i j * (b * z l i)) = 0 := by
+    simp only [mul_left_comm (B.row _ _) b,← Finset.mul_sum,hz l j,mul_zero]
+  by_cases h : k = 1
+  · simp [turnPair,h,mul_sub,Finset.sum_sub_distrib,e]
+  by_cases l : k = 2
+  · simp [turnPair,l,mul_add,Finset.sum_add_distrib,e]
+  simpa [turnPair,h,l] using hz k j
+
+def spin (θ : ℝ → ℝ) (z : Fin 4 → Fin n → ℝ) (i : Fin n) (k : Fin 4) (t : ℝ) :=
+  currents B f g i k t + turnPair (θ t) z k i
+
+def visibleCurrent (j k : Fin 4) (t : ℝ) := ∑ i, B.row i j * y i k t
+
+variable (θ : ℝ → ℝ) (z : Fin 4 → Fin n → ℝ)
+
+theorem spin_readout (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (hz : ∀ k, invisible B (z k)) :
+    visibleCurrent B (spin B f g θ z) = visibleCurrent B y := by
+  funext j k t
+  obtain ⟨shape,ode⟩ := frame_shape B f g y ev pos
+  have ref := flow_realization B f g pos active shape ode
+  simp only [visibleCurrent,spin,mul_add,Finset.sum_add_distrib,turn_invisible B hz (θ t) k j,
+    add_zero]
+  exact (ref.1 j k t).unique (ev.1 j k t)
+
+theorem spin_load (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (hz : ∀ k, invisible B (z k)) {k : Fin 4} (hk : k ≠ 0) (t : ℝ) :
+    currentLoad B (spin B f g θ z) k t =
+      (∑ i, (turnPair (θ t) z k i)^2 / (modes B).energyWeight i) +
+      velocity f t ^ 2 / ((modes B).temperature * power B) := by
+  obtain ⟨shape,ode⟩ := frame_shape B f g y ev pos
+  have ref := flow_realization B f g pos active shape ode
+  have frozen := shift_currents B f g _ ref (turn_invisible B hz (θ t))
+  have e := load_split B f g _ frozen pos active hk t
+  simpa only [currentLoad,spin,hiddenLoad,offsetCurrent,add_sub_cancel_left] using e
+
+
+theorem pair_load (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (hz : ∀ k, invisible B (z k)) (t : ℝ) :
+    currentLoad B (spin B f g θ z) 1 t + currentLoad B (spin B f g θ z) 2 t =
+      (∑ i, (z 1 i ^ 2 + z 2 i ^ 2) / (modes B).energyWeight i) +
+      2 * (velocity f t ^ 2 / ((modes B).temperature * power B)) := by
+  rw [spin_load B f g y θ z ev pos active hz (by decide : (1 : Fin 4) ≠ 0),
+    spin_load B f g y θ z ev pos active hz (by decide : (2 : Fin 4) ≠ 0),
+    add_add_add_comm,← Finset.sum_add_distrib,← two_mul]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [← add_div]
+  congr 1
+  norm_num [turnPair]
+  linear_combination (z 1 i ^ 2 + z 2 i ^ 2) * Real.sin_sq_add_cos_sq (θ t)
+
+/-- The added drive is the angular velocity times the quarter-turn
+of the instantaneous offset from the canonical currents. -/
+def torque (i : Fin n) (k : Fin 4) (t : ℝ) :=
+  if k = 1 then -(y i 2 t - currents B f g i 2 t)
+  else if k = 2 then y i 1 t - currents B f g i 1 t
+  else 0
+
+def DrivenFrame (ω : ℝ → ℝ) :=
+  (∀ j k t, HasDerivAt (fun s => wave f s * spatialFrame j k) (visibleCurrent B y j k t) t) ∧
+  ∀ i k t, HasDerivAt (y i k) (g * (modes B).energyWeight i * B.row i k * wave f t +
+    ω t * torque B f g y i k t) t
+
+theorem spin_law (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (hz : ∀ k, invisible B (z k)) {ω : ℝ → ℝ} (rate : ∀ t, HasDerivAt θ (ω t) t) :
+    DrivenFrame B f g (spin B f g θ z) ω := by
+  constructor
+  · rw [spin_readout B f g y θ z ev pos active hz]
+    exact ev.1
+  intro i k t
+  obtain ⟨shape,ode⟩ := frame_shape B f g y ev pos
+  have ref := flow_realization B f g pos active shape ode
+  have d : HasDerivAt (fun s => turnPair (θ s) z k i)
+      (ω t * torque B f g (spin B f g θ z) i k t) t := by
+    fin_cases k
+    · simp [turnPair,torque]; exact hasDerivAt_const _ _
+    · convert (((rate t).cos.mul_const (z 1 i)).sub ((rate t).sin.mul_const (z 2 i))) using 1
+      · ext s; simp [turnPair]
+      · norm_num [torque,spin,turnPair]; ring
+    · convert (((rate t).sin.mul_const (z 1 i)).add ((rate t).cos.mul_const (z 2 i))) using 1
+      · ext s; norm_num [turnPair]
+      · norm_num [torque,spin,turnPair]; ring
+    · norm_num [turnPair,torque]; exact hasDerivAt_const _ _
+  exact (ref.2 i k t).add d
+
+
+theorem stationary_iff (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (hz : ∀ k, invisible B (z k)) :
+    FrameFlow B f g (spin B f g θ z) ↔
+      ∀ t, turnPair (θ t) z = turnPair (θ 0) z := by
+  constructor
+  · intro old t
+    funext k i
+    have e := (current_split B f g _ old pos active k).2 i t
+    simpa only [spin,offsetCurrent,add_sub_cancel_left,add_right_inj] using e
+  · intro fixed
+    obtain ⟨shape,ode⟩ := frame_shape B f g y ev pos
+    have ref := flow_realization B f g pos active shape ode
+    have eq : spin B f g θ z = fun i k t => currents B f g i k t + turnPair (θ 0) z k i := by
+      funext i k t
+      rw [spin,fixed t]
+    rw [eq]
+    exact shift_currents B f g _ ref (turn_invisible B hz (θ 0))
+
+theorem hidden_oscillator (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (many : 3 < n) (mode : Fin n) :
+    let w := (modes B).ω mode
+    ∃ Z, DrivenFrame B f g Z (fun _ => w) ∧ visibleCurrent B Z = visibleCurrent B y ∧
+      ¬ FrameFlow B f g Z ∧
+      ∀ t, currentLoad B Z 1 t + currentLoad B Z 2 t =
+        currentLoad B Z 1 0 + currentLoad B Z 2 0 +
+          2 * g * (wave f t ^ 2 - wave f 0 ^ 2) := by
+  intro w
+  have hw : 0 < w := (modes B).wp mode
+  obtain ⟨u,hu,ne⟩ := extra_current B f g y ev pos many
+  let l := fun t => w * t
+  let b := fun _ : Fin 4 => u
+  have ok : ∀ k, invisible B (b k) := fun _ => hu
+  have rate : ∀ t, HasDerivAt l w t := fun t => by simpa using (hasDerivAt_id' t).const_mul w
+  refine ⟨spin B f g l b,spin_law B f g y l b ev pos active ok rate,
+    spin_readout B f g y l b ev pos active ok,?_,?_⟩
+  · intro old
+    have h := (stationary_iff B f g y l b ev pos active ok).mp old (Real.pi / w)
+    obtain ⟨i,hi⟩ := Function.ne_iff.mp ne
+    have ueq := congrFun (congrFun h 1) i
+    simp [l,mul_div_cancel₀ _ hw.ne',turnPair,b] at ueq
+    exact hi (by simp; linarith)
+  · intro t
+    have e := pair_load B f g y l b ev pos active ok
+    rw [e t,e 0]
+    have h := current_change B f g y ev (by decide : (1 : Fin 4) ≠ 0) t
+    rw [load_split B f g y ev pos active (by decide : (1 : Fin 4) ≠ 0) t,
+        load_split B f g y ev pos active (by decide : (1 : Fin 4) ≠ 0) 0] at h
+    linarith
+
+
+theorem rotating_field (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B) (init : f.1 0 = 0)
+    (hz : ∀ k, invisible B (z k)) {k : Fin 4} (hk : k ≠ 0)
+    {S : Vec 4 → FrameTensor} (obs : GateSource B initial seed f steps depth c S) (Λ : ℝ) :
+    let Z := spin B f g θ z
+    ((HasClock f ∨ HasClock (Conformal.Affine.reverse f)) ↔
+      initialCurrent B Z k ^ 2 = g * (modes B).temperature * power B) ∧
+    ((∀ x : Vec 4, einsteinL f Λ x = couplingConstant (modes B).ħ η • S x) ↔
+      (2 * η * c * (g * (modes B).temperature) = 1 ∧
+        Λ = 3 * (initialCurrent B Z k ^ 2 - g * (modes B).temperature * power B))) := by
+  intro Z
+  have eq : initialCurrent B Z k = initialCurrent B y k :=
+    congrFun (congrFun (congrFun (spin_readout B f g y θ z ev pos active hz) k) k) 0
+  rw [eq,projected_field B initial seed f g y long deep he hc ev pos active init hk obs Λ]
+  refine ⟨one_direction B f g y ev pos active init hk,?_⟩
+  rw [initial_projection B f g y ev init hk,neg_sq,← projected_load B f g y ev pos active init hk]
+  ring_nf
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -4097,5 +4276,15 @@ end Chart
 #print axioms projected_clock
 #print axioms projected_field
 #print axioms arbitrary_hidden
+#print axioms turn_add
+#print axioms turn_undo
+#print axioms turn_invisible
+#print axioms spin_readout
+#print axioms spin_load
+#print axioms pair_load
+#print axioms spin_law
+#print axioms stationary_iff
+#print axioms hidden_oscillator
+#print axioms rotating_field
 end
 end SpineCutBudget.Orbit
