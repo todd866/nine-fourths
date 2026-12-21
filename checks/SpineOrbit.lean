@@ -19771,6 +19771,235 @@ theorem current_selection (z : ℂ) (ρ : DensityMatrix (Fin 3))
 
 end ThreeLevels
 
+
+section PortRelaxation
+open Filter Topology
+open PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare
+  (classicalState)
+
+theorem port_decay (f : ℝ → ℂ) (a : ℝ) (pos : 0 < a)
+    (ode : ∀ t ∈ Set.Ici (0:ℝ), HasDerivWithinAt f (-(a:ℂ) * f t) (Set.Ici 0) t) :
+    (∀ t : ℝ, 0 ≤ t → f t = f 0 * (Real.exp (-a*t) : ℂ)) ∧ Tendsto f atTop (𝓝 0) := by
+  let g := fun t => f t * (Real.exp (a*t) : ℂ)
+  have dg (t : ℝ) (ht : t ∈ Set.Ici (0:ℝ)) : HasDerivWithinAt g 0 (Set.Ici 0) t := by
+    have e := ((((hasDerivAt_id' t).const_mul a).exp).ofReal_comp).hasDerivWithinAt
+      (s := Set.Ici 0)
+    exact ((ode t ht).mul e).congr_deriv (by simp; ring)
+  have run (t : ℝ) (ht : 0 ≤ t) : f t = f 0 * (Real.exp (-a*t) : ℂ) := by
+    have eq : g t = g 0 := (convex_Ici (0:ℝ)).is_const_of_fderivWithin_eq_zero
+      (fun z hz => (dg z hz).differentiableWithinAt) (fun z hz => by
+        rw [(dg z hz).hasFDerivWithinAt.fderivWithin (uniqueDiffOn_Ici _ z hz)]
+        ext; simp) ht (by simp)
+    simp only [g,mul_zero,Real.exp_zero,Complex.ofReal_one,mul_one] at eq
+    rw [neg_mul,Real.exp_neg,Complex.ofReal_inv,← eq,mul_inv_cancel_right₀
+      (Complex.ofReal_ne_zero.mpr (Real.exp_pos _).ne')]
+  refine ⟨run,?_⟩
+  have lim := Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg (neg_neg_of_pos pos))
+  have h := (Complex.continuous_ofReal.continuousAt.tendsto.comp lim).const_mul (f 0)
+  rw [Complex.ofReal_zero,mul_zero] at h
+  exact h.congr' ((eventually_ge_atTop (0:ℝ)).mono fun t ht => (run t ht).symm)
+
+def PortRun (z : ℂ) (ρ : ℝ → DensityMatrix (Fin 3)) :=
+  ∀ t ∈ Set.Ici (0:ℝ), ∀ i j, HasDerivWithinAt (fun s => (ρ s).mat i j)
+    (competingPorts z (ρ t).mat i j) (Set.Ici 0) t
+
+variable (z : ℂ) (ρ : ℝ → DensityMatrix (Fin 3))
+
+theorem ground_relaxes (run : PortRun z ρ) :
+    let p := ((portLaw z).prob 0 : ℂ)
+    let a := 2*(downward z + 2*upward z)
+    (∀ t : ℝ, 0 ≤ t → (ρ t).mat 0 0 - p = ((ρ 0).mat 0 0 - p) * (Real.exp (-a*t) : ℂ)) ∧
+      Tendsto (fun t => (ρ t).mat 0 0 - p) atTop (𝓝 0) := by
+  intro p a
+  have nn := Complex.normSq_nonneg (1-z)
+  have ha : 0 < downward z + 2*upward z := by unfold downward upward; positivity
+  apply port_decay _ a (by unfold a; positivity)
+  intro t ht
+  have tr : (ρ t).mat 0 0 + ((ρ t).mat 1 1 + (ρ t).mat 2 2) = 1 := by
+    simpa [Matrix.trace,Fin.sum_univ_succ] using (ρ t).trace_eq_one
+  have scale : ((downward z + 2*upward z : ℝ) : ℂ) * p = downward z := by
+    norm_cast
+    simp only [p,portLaw,ite_true,← Complex.ofReal_mul]
+    rw [mul_div_cancel₀ _ ha.ne']
+  refine ((run t ht 0 0).sub_const p).congr_deriv ?_
+  rw [port_rates]
+  change 2*(downward z : ℂ)*((ρ t).mat 1 1 + (ρ t).mat 2 2) -
+    4*(upward z : ℂ)*(ρ t).mat 0 0 = _
+  unfold a
+  push_cast at scale ⊢
+  linear_combination 2*(downward z : ℂ)*tr - 2*scale
+
+theorem port_relaxes (run : PortRun z ρ) (i j : Fin 3) :
+    Tendsto (fun t => (ρ t).mat i j) atTop (𝓝 ((classicalState (portLaw z)).mat i j)) := by
+  have nn := Complex.normSq_nonneg (1-z)
+  have hd : 0 < 2 * downward z := by unfold downward; positivity
+  have ha : 0 < downward z + 2 * upward z := by unfold downward upward; positivity
+  have diag := (ground_relaxes z ρ run).2.add_const ((portLaw z).prob 0 : ℂ)
+  simp only [sub_add_cancel,zero_add] at diag
+  have diff : Tendsto (fun t => (ρ t).mat 1 1 - (ρ t).mat 2 2) atTop (𝓝 0) := by
+    refine (port_decay _ _ hd ?_).2
+    intro t ht
+    refine ((run t ht 1 1).sub (run t ht 2 2)).congr_deriv ?_
+    rw [port_rates]
+    norm_num [portMatrix]
+    ring
+  have tr (t : ℝ) : (ρ t).mat 0 0 + ((ρ t).mat 1 1 + (ρ t).mat 2 2) = 1 := by
+    simpa [Matrix.trace,Fin.sum_univ_succ] using (ρ t).trace_eq_one
+  have total : ((portLaw z).prob 0 : ℂ) + ((portLaw z).prob 1 + ((portLaw z).prob 2 : ℂ)) = 1 := by
+    exact_mod_cast (show (portLaw z).prob 0 + ((portLaw z).prob 1 + (portLaw z).prob 2) = 1 by
+      simpa [Fin.sum_univ_succ] using (portLaw z).sum_eq_one)
+  have same : (portLaw z).prob 2 = (portLaw z).prob 1 := by norm_num [portLaw]
+  rw [same] at total
+  have half : (1 - ((portLaw z).prob 0 : ℂ)) / 2 = (portLaw z).prob 1 := by
+    linear_combination -total/2
+  by_cases eq : i = j
+  · subst j
+    simp only [classicalState,diagonal_apply_eq]
+    fin_cases i
+    · exact diag
+    · have h := (((diag.const_sub 1).add diff).div_const 2)
+      rw [add_zero,half] at h
+      apply h.congr'
+      filter_upwards with t
+      change _ = (ρ t).mat 1 1
+      linear_combination -(tr t)/2
+    have h := (((diag.const_sub 1).sub diff).div_const 2)
+    rw [sub_zero,half,← same] at h
+    apply h.congr'
+    filter_upwards with t
+    change _ = (ρ t).mat 2 2
+    linear_combination -(tr t)/2
+  simp only [classicalState,diagonal_apply_ne _ eq]
+  let a := if i = 0 ∨ j = 0 then downward z + 2*upward z else 2 * downward z
+  refine (port_decay _ a (by unfold a; split <;> assumption) ?_).2
+  intro t ht
+  refine (run t ht i j).congr_deriv ?_
+  rw [port_rates]
+  fin_cases i <;> fin_cases j <;> first | exact (eq rfl).elim | norm_num [a,portMatrix,neg_mul]
+
+theorem ground_path (run : PortRun z ρ) (t : ℝ) (ht : 0 ≤ t) :
+    let a := 2*(downward z + 2*upward z)
+    (diagDist (ρ t)).prob 0 - (portLaw z).prob 0 =
+      ((diagDist (ρ 0)).prob 0 - (portLaw z).prob 0) * Real.exp (-a*t) := by
+  simpa only [diagDist,Complex.mul_re,Complex.sub_re,Complex.ofReal_re,Complex.ofReal_im,mul_zero,sub_zero] using congrArg Complex.re ((ground_relaxes z ρ run).1 t ht)
+
+theorem port_capture (run : PortRun (z^2) ρ) (unit : Complex.normSq z = 1)
+    (low : (diagDist (ρ 0)).prob 0 ≤ 1/2) :
+    (∃ t : ℝ, 0 ≤ t ∧ 1/2 < (diagDist (ρ t)).prob 0) ↔
+      1/4 < z.im^2 := by
+  have eq : 1/2 < (portLaw (z^2)).prob 0 ↔ 1/4 < z.im^2 := by
+    simpa [diagDist,classicalState] using port_window z unit _ (port_steady (z^2))
+  rw [← eq]
+  constructor
+  · rintro ⟨t,ht,hit⟩
+    by_contra! h
+    let a := 2*(downward (z^2) + 2*upward (z^2))
+    have nn := Complex.normSq_nonneg (1-z^2)
+    have pos : 0 < a := by unfold a downward upward; positivity
+    have le : Real.exp (-a*t) ≤ 1 := Real.exp_le_one_iff.mpr
+      (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr pos.le) ht)
+    have p := ground_path _ ρ run t ht
+    dsimp only at p
+    have l := mul_nonneg (sub_nonneg.mpr low) (Real.exp_pos (-a*t)).le
+    have r := mul_nonneg (sub_nonneg.mpr h) (sub_nonneg.mpr le)
+    unfold a at l r
+    linarith
+  intro hi
+  have lim := Complex.continuous_re.continuousAt.tendsto.comp
+    (port_relaxes _ ρ run 0 0)
+  have h : Tendsto (fun t => (diagDist (ρ t)).prob 0) atTop (𝓝 ((portLaw (z^2)).prob 0)) := by
+    simpa [diagDist,classicalState,Function.comp_def] using lim
+  exact ((eventually_ge_atTop (0:ℝ)).and (h.eventually (lt_mem_nhds hi))).exists
+
+/-- Reservoir entropy export in nats per generator parameter, for equal
+excitation gaps and the specified ratios of upward to downward rates. -/
+noncomputable def portExport (R : DensityMatrix (Fin 3)) :=
+  2 * warmCurrent R * (Real.log (3/4) - Real.log (1/4))
+
+theorem export_law (R : DensityMatrix (Fin 3)) (steady : competingPorts z R.mat = 0) :
+    portExport R = (5 * (diagDist R).prob 0 - 2) * Real.log 3 ∧
+    (1/2 < (diagDist R).prob 0 ↔ Real.log 3 / 2 < portExport R) := by
+  have eq : portExport R = (5 * (diagDist R).prob 0 - 2) * Real.log 3 := by
+    rw [portExport,(port_current z R steady).2,← Real.log_div (by norm_num) (by norm_num),
+      show (3:ℝ)/4 / (1/4) = 3 by norm_num]
+    ring
+  refine ⟨eq,?_⟩
+  rw [eq,show Real.log 3 / 2 = 1/2 * Real.log 3 by ring,
+    mul_lt_mul_iff_left₀ (Real.log_pos (by norm_num))]
+  constructor <;> intro h <;> linarith
+
+noncomputable def fillLevel (z : ℂ) (t : ℝ) :=
+  (portLaw z).prob 0 * (1 - Real.exp (-(2*(downward z + 2*upward z))*t))
+
+noncomputable def fillLaw (z : ℂ) (t : ℝ) : ProbDist (Fin 3) :=
+  let p := fillLevel z (max t 0)
+  have nn := Complex.normSq_nonneg (1-z)
+  have pos : 0 < 2*(downward z + 2 * upward z) := by unfold downward upward; positivity
+  have hp : 0 ≤ p := mul_nonneg ((portLaw z).nonneg 0)
+    (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg
+      (neg_nonpos.mpr pos.le) (le_max_right t 0))))
+  have le : p ≤ 1 := by
+    refine (mul_le_of_le_one_right ((portLaw z).nonneg 0)
+      (sub_le_self 1 (Real.exp_pos _).le)).trans ?_
+    exact (Finset.single_le_sum (f := (portLaw z).prob) (fun k _ => (portLaw z).nonneg k)
+      (Finset.mem_univ 0)).trans_eq (portLaw z).sum_eq_one
+  { prob := fun i => if i = 0 then p else (1-p)/2
+    nonneg := fun i => by split; exact hp; exact div_nonneg (sub_nonneg.mpr le) (by norm_num)
+    sum_eq_one := by norm_num [Fin.sum_univ_succ]; ring }
+
+theorem fill_derivative (t : ℝ) :
+    HasDerivAt (fillLevel z)
+      (2*downward z - 2*(downward z + 2*upward z)*fillLevel z t) t := by
+  let a := 2*(downward z + 2*upward z)
+  have nn := Complex.normSq_nonneg (1-z)
+  have pos : 0 < downward z + 2 * upward z := by unfold downward upward; positivity
+  have eq : (portLaw z).prob 0 * a = 2*downward z := by
+    norm_num [a,portLaw]
+    field_simp
+  have h := ((((hasDerivAt_id' t).const_mul (-a)).exp).const_sub 1).const_mul ((portLaw z).prob 0)
+  refine h.congr_deriv ?_
+  unfold fillLevel
+  unfold a at *
+  linear_combination eq
+
+theorem fill_run : PortRun z (fun t => classicalState (fillLaw z t)) := by
+  intro t ht i j
+  have h : HasDerivWithinAt (fun s => fillLevel z (max s 0))
+      (2*downward z - 2*(downward z + 2*upward z)*fillLevel z t) (Set.Ici 0) t := by
+    apply (fill_derivative z t).hasDerivWithinAt.congr
+    · exact fun s hs => by rw [max_eq_left (show 0 ≤ s from hs)]
+    rw [max_eq_left (show 0 ≤ t from ht)]
+  rw [port_rates]
+  by_cases eq : i = j
+  · subst j
+    simp only [classicalState,diagonal_apply_eq]
+    fin_cases i
+    · refine h.ofReal_comp.congr_deriv ?_
+      norm_num [portMatrix,fillLaw,Matrix.diagonal_apply,max_eq_left (show 0 ≤ t from ht)]
+      ring
+    all_goals
+      refine ((h.const_sub 1).div_const 2).ofReal_comp.congr_deriv ?_
+      norm_num [portMatrix,fillLaw,Matrix.diagonal_apply,max_eq_left (show 0 ≤ t from ht)]
+      ring
+  simp only [classicalState,diagonal_apply_ne _ eq]
+  fin_cases i <;> fin_cases j <;> first
+    | exact (eq rfl).elim
+    | norm_num [portMatrix,Matrix.diagonal_apply]; exact hasDerivWithinAt_const _ _ _
+
+theorem selection_export (unit : Complex.normSq z = 1) :
+    let R := classicalState (portLaw (z^2))
+    let path := fun t => classicalState (fillLaw (z^2) t)
+    PortRun (z^2) path ∧ (diagDist (path 0)).prob 0 = 0 ∧
+    ((∃ t : ℝ, 0 ≤ t ∧ 1/2 < (diagDist (path t)).prob 0) ↔ 1/4 < z.im^2) ∧
+    (1/4 < z.im^2 ↔ Real.log 3 / 2 < portExport R) := by
+  intro R path
+  have zero : (diagDist (path 0)).prob 0 = 0 := by
+    simp [path,diagDist,classicalState,fillLaw,fillLevel]
+  exact ⟨fill_run _,zero,port_capture z path (fill_run _) unit (by rw [zero]; norm_num),
+    (port_window z unit R (port_steady _)).symm.trans (export_law _ R (port_steady _)).2⟩
+
+end PortRelaxation
+
 end CurrentVote
 
 end FinitePeak
@@ -20880,5 +21109,14 @@ end QuarterField
 #print axioms port_window
 #print axioms port_current
 #print axioms current_selection
+#print axioms port_decay
+#print axioms ground_relaxes
+#print axioms port_relaxes
+#print axioms ground_path
+#print axioms port_capture
+#print axioms export_law
+#print axioms fill_derivative
+#print axioms fill_run
+#print axioms selection_export
 end
 end SpineCutBudget.Orbit

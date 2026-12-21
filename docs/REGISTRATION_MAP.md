@@ -906,6 +906,14 @@ Write w = |1−z²|². The effective downward and upward coefficients are d = 1+
 
 [Orbit.port_current](../checks/SpineOrbit.lean#L19749) gives equal and opposite port currents for the first excitation. In this normalization the warm contribution is 5/2 times the ground population minus one. [Orbit.current_selection](../checks/SpineOrbit.lean#L19766) turns the population test into an independent current measurement. This model supplies both reservoirs and the interfering paths. It illustrates selection through changing relative bath strengths. It explains neither a six-site entanglement certificate nor an absolute ordering of oscillator spacings.
 
+### Does the selected population actually emerge?
+
+[Orbit.ground_relaxes](../checks/SpineOrbit.lean#L19808) solves the population equation on the nonnegative half-line. With the coefficients d and u from the two-reservoir model, the difference from the stationary ground population decays as exp(−2(d+2u)t). [Orbit.port_relaxes](../checks/SpineOrbit.lean#L19832) proves entrywise convergence for every density trajectory satisfying the generator, including trajectories with initial coherences. Here t parametrizes this dissipative model. It supplies no shared clock for the underlying oscillators.
+
+[Orbit.port_capture](../checks/SpineOrbit.lean#L19886) rules out transient crossings from below outside the phase window, including at the boundary. [Orbit.fill_run](../checks/SpineOrbit.lean#L19965) supplies an explicit solution starting entirely in the excited subspace with equal probabilities. For that preparation, [Orbit.selection_export](../checks/SpineOrbit.lean#L19989) connects an actual crossing to the stationary reservoir currents.
+
+For a common excitation gap Δ and thermal ratios exp(−βΔ), the difference in inverse temperatures times Δ is ln(3/4) − ln(1/4) = ln 3. At stationarity the two excitation channels carry equal currents and the two ports exchange equal and opposite fluxes. The export convention counts twice the warm current into one excitation times this log ratio. [Orbit.export_law](../checks/SpineOrbit.lean#L19919) gives export above (ln 3)/2 exactly when ground population exceeds one half. This number uses the doubled generator normalization. It is neither a universal entropy bound nor the integrated cost of reaching the state.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -945,6 +953,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Relaxation and export | [Orbit.ground_relaxes](../checks/SpineOrbit.lean#L19808) | The ground entry relaxes exponentially to its stationary value. | For any density path satisfying the three-level equation on the nonnegative half-line. |
+| Relaxation and export | [Orbit.port_relaxes](../checks/SpineOrbit.lean#L19832) | Every matrix entry converges, including the initially coherent entries. | Conditional on a solution. No independent existence theorem for arbitrary initial states. |
+| Relaxation and export | [Orbit.port_capture](../checks/SpineOrbit.lean#L19886) | Starting at or below half, a strict majority occurs somewhere exactly in the stationary phase window. | Fixed phase and reservoir parameters. |
+| Relaxation and export | [Orbit.export_law](../checks/SpineOrbit.lean#L19919) | Stationary entropy export in nats per parameter equals (5p₀ − 2) ln 3. | Equal excitation gaps, doubled generator and fixed thermal rate ratios. |
+| Relaxation and export | [Orbit.fill_run](../checks/SpineOrbit.lean#L19965) | An explicit density path from the equal mixture of the two excited levels satisfies the generator equation. | Ground population starts at zero. |
+| Relaxation and export | [Orbit.selection_export](../checks/SpineOrbit.lean#L19989) | The phase test, actual crossing on the constructed path and stationary export above (ln 3)/2 are equivalent. | Export is a stationary rate. It does not measure total preparation heat. |
 | Collective bath selection | [Orbit.collective_balance](../checks/SpineOrbit.lean#L19559) | A collective jump and its adjoint cancel on the Gibbs state for arbitrary complex path amplitudes. | One common energy gap per jump and the matching Boltzmann ratio. |
 | Collective bath selection | [Orbit.bath_residual](../checks/SpineOrbit.lean#L19574) | At the reference Gibbs state the remaining generator consists of a commutator and reverse-rate mismatches. | A mismatch may cancel against another contribution. |
 | Collective bath selection | [Orbit.bath_selection](../checks/SpineOrbit.lean#L19604) | Every unique stationary state is the same Gibbs state as path phases vary. | All baths balance at one temperature, the Hamiltonian preserves that state and uniqueness is assumed. |
@@ -2850,6 +2864,12 @@ python3 tools/registration_map.py --route Orbit.port_rates Orbit.port_scale
 python3 tools/registration_map.py --route Orbit.current_selection Orbit.port_current
 python3 tools/registration_map.py --route Orbit.port_current Orbit.port_unit
 python3 tools/registration_map.py --route Orbit.interference_port Orbit.collectiveJump
+python3 tools/registration_map.py --route Orbit.port_relaxes Orbit.port_decay
+python3 tools/registration_map.py --route Orbit.port_capture Orbit.port_relaxes
+python3 tools/registration_map.py --route Orbit.port_capture Orbit.ground_path
+python3 tools/registration_map.py --route Orbit.selection_export Orbit.fill_derivative
+python3 tools/registration_map.py --route Orbit.selection_export Orbit.port_window
+python3 tools/registration_map.py --route Orbit.selection_export Orbit.port_current
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
