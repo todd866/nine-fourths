@@ -23630,6 +23630,309 @@ theorem fresh_neutral (simple : Function.Injective E) (ρ : DensityMatrix J)
 
 end IsolatedContact
 
+section ResonantContact
+open Filter Topology
+variable {J Y : Type} [Fintype J] [DecidableEq J] [Fintype Y] [DecidableEq Y]
+variable {E : J → ℝ} {F : Y → ℝ} (gate : ReciprocalGate E F) (β : ℝ)
+
+noncomputable def pairBlock (h : J × J → ℝ) (x y : J) (a b : Y) :=
+  ∑ z : J × J, ‖gate.U (z.1,b) (x,a)‖ * ‖gate.U (z.2,b) (y,a)‖ * h z
+
+noncomputable def blockMass (x : J) (a b : Y) :=
+  ∑ i, Complex.normSq (gate.U (i,b) (x,a))
+
+theorem block_single (simple : Function.Injective E) (x : J) (a b : Y)
+    (i : J) (hi : gate.U (i,b) (x,a) ≠ 0) :
+    ∀ k, k ≠ i → gate.U (k,b) (x,a) = 0 := by
+  intro k ne
+  by_contra hk
+  exact ne (simple (by linarith [gate.conserve x a i b hi,gate.conserve x a k b hk]))
+
+theorem block_value (simple : Function.Injective E) (x : J) (a b : Y)
+    (i : J) (hi : gate.U (i,b) (x,a) ≠ 0) :
+    blockMass gate x a b = ‖gate.U (i,b) (x,a)‖ ^ 2 := by
+  rw [blockMass,Finset.sum_eq_single i,Complex.sq_norm]
+  · intro k _ ne
+    rw [block_single gate simple x a b i hi k ne,map_zero]
+  · simp
+
+theorem pair_value (simple : Function.Injective E) (h : J × J → ℝ) (x y : J) (a b : Y)
+    (i j : J) (hi : gate.U (i,b) (x,a) ≠ 0) (hj : gate.U (j,b) (y,a) ≠ 0) :
+    pairBlock gate h x y a b = ‖gate.U (i,b) (x,a)‖ * ‖gate.U (j,b) (y,a)‖ * h (i,j) := by
+  rw [pairBlock,Finset.sum_eq_single (i,j)]
+  · rintro ⟨k,l⟩ _ ne
+    by_cases e : k = i
+    · have n : l ≠ j := fun f => ne (Prod.ext e f)
+      simp [block_single gate simple y a b j hj l n]
+    · simp [block_single gate simple x a b i hi k e]
+  · simp
+
+theorem pair_bound (simple : Function.Injective E) (h : J × J → ℝ) (M : ℝ)
+    (pos : 0 ≤ M) (cap : ∀ z, h z ≤ M) (x y : J) (a b : Y) :
+    pairBlock gate h x y a b ≤ (blockMass gate x a b + blockMass gate y a b) / 2 * M := by
+  have nn (k : J) : 0 ≤ blockMass gate k a b :=
+    Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _
+  by_cases l : ∀ i, gate.U (i,b) (x,a) = 0
+  · simpa [pairBlock,l] using mul_nonneg (div_nonneg (add_nonneg (nn x) (nn y)) (by norm_num : (0:ℝ) ≤ 2)) pos
+  by_cases r : ∀ j, gate.U (j,b) (y,a) = 0
+  · simpa [pairBlock,r] using mul_nonneg (div_nonneg (add_nonneg (nn x) (nn y)) (by norm_num : (0:ℝ) ≤ 2)) pos
+  push Not at l r
+  obtain ⟨i,hi⟩ := l
+  obtain ⟨j,hj⟩ := r
+  rw [pair_value gate simple h x y a b i j hi hj,block_value gate simple x a b i hi,
+    block_value gate simple y a b j hj]
+  refine (mul_le_mul_of_nonneg_left (cap (i,j)) (by positivity)).trans ?_
+  exact mul_le_mul_of_nonneg_right (by nlinarith [sq_nonneg (‖gate.U (i,b) (x,a)‖ - ‖gate.U (j,b) (y,a)‖)]) pos
+
+noncomputable def pairStep (h : J × J → ℝ) (z : J × J) :=
+  ∑ w : Y × Y, FoldThermo.prob F β w.1 * pairBlock gate h z.1 z.2 w.1 w.2
+
+variable [Nonempty Y]
+
+theorem pair_mono {h g : J × J → ℝ} (le : h ≤ g) : pairStep gate β h ≤ pairStep gate β g := by
+  intro z
+  exact Finset.sum_le_sum fun w _ => mul_le_mul_of_nonneg_left
+    (Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left (le k) (by positivity))
+    (FoldThermo.prob_pos _ _ _).le
+
+theorem pair_positive (h : J × J → ℝ) (nn : ∀ z, 0 ≤ h z) (z : J × J) :
+    0 ≤ pairStep gate β h z := by
+  exact Finset.sum_nonneg fun w _ => mul_nonneg (FoldThermo.prob_pos _ _ _).le
+    (Finset.sum_nonneg fun k _ => mul_nonneg (by positivity) (nn k))
+
+
+
+theorem mass_total (x : J) :
+    ∑ w : Y × Y, FoldThermo.prob F β w.1 * blockMass gate x w.1 w.2 = 1 := by
+  rw [Fintype.sum_prod_type]
+  simp only [blockMass,← Finset.mul_sum]
+  have e (a : Y) : ∑ b, ∑ i, Complex.normSq (gate.U (i,b) (x,a)) = 1 := by
+    rw [Finset.sum_comm,micro_column]
+  simp_rw [e,mul_one,FoldThermo.sum_prob]
+
+theorem block_total (x y : J) (M : ℝ) :
+    ∑ w : Y × Y, FoldThermo.prob F β w.1 * ((blockMass gate x w.1 w.2 +
+      blockMass gate y w.1 w.2) / 2 * M) = M := by
+  simp only [← mul_assoc,← mul_div_assoc,mul_add,← Finset.sum_mul,← Finset.sum_div,
+    Finset.sum_add_distrib,mass_total]
+  ring
+
+theorem pair_cap (simple : Function.Injective E) (h : J × J → ℝ) (M : ℝ)
+    (pos : 0 ≤ M) (cap : ∀ z, h z ≤ M) (z : J × J) : pairStep gate β h z ≤ M := by
+  refine le_trans ?_ (block_total gate β z.1 z.2 M).le
+  exact Finset.sum_le_sum fun w _ => mul_le_mul_of_nonneg_left
+    (pair_bound gate simple h M pos cap _ _ _ _) (FoldThermo.prob_pos _ _ _).le
+
+theorem pair_propagate (simple : Function.Injective E) (h : J × J → ℝ) (M : ℝ)
+    (pos : 0 < M) (cap : ∀ z, h z ≤ M) (x y : J) (sat : pairStep gate β h (x,y) = M)
+    (i : J) (a b : Y) (hi : gate.U (i,b) (x,a) ≠ 0) :
+    ∃ j, E i - E j = E x - E y ∧ h (i,j) = M := by
+  have le (w : Y × Y) (_ : w ∈ Finset.univ) :
+      FoldThermo.prob F β w.1 * pairBlock gate h x y w.1 w.2 ≤
+      FoldThermo.prob F β w.1 * ((blockMass gate x w.1 w.2 + blockMass gate y w.1 w.2) / 2 * M) :=
+    mul_le_mul_of_nonneg_left (pair_bound gate simple h M pos.le cap _ _ _ _)
+      (FoldThermo.prob_pos _ _ _).le
+  have eq := (Finset.sum_eq_sum_iff_of_le le).mp
+    (sat.trans (block_total gate β x y M).symm) (a,b) (Finset.mem_univ _)
+  dsimp only at eq
+  have e := mul_left_cancel₀ (FoldThermo.prob_pos F β a).ne' eq
+  rw [block_value gate simple x a b i hi] at e
+  have pi := norm_pos_iff.mpr hi
+  by_cases r : ∀ j, gate.U (j,b) (y,a) = 0
+  · have nn : 0 ≤ blockMass gate y a b := Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _
+    have z : pairBlock gate h x y a b = 0 := by simp [pairBlock,r]
+    rw [z] at e
+    exact False.elim ((show 0 < (‖gate.U (i,b) (x,a)‖ ^ 2 + blockMass gate y a b) / 2 * M by
+      positivity).ne e)
+  push Not at r
+  obtain ⟨j,hj⟩ := r
+  refine ⟨j,(contact_gap gate hi hj).symm,le_antisymm (cap _) ?_⟩
+  rw [pair_value gate simple h x y a b i j hi hj,block_value gate simple y a b j hj] at e
+  apply (mul_le_mul_iff_right₀ (mul_pos pi (norm_pos_iff.mpr hj))).mp
+  rw [e]
+  exact mul_le_mul_of_nonneg_right (by nlinarith [sq_nonneg (‖gate.U (i,b) (x,a)‖ - ‖gate.U (j,b) (y,a)‖)]) pos.le
+
+theorem pair_boundary (conn : MicroConnected gate) (simple : Function.Injective E)
+    (h : J × J → ℝ) (fixed : pairStep gate β h = h) (M : ℝ)
+    (pos : 0 < M) (cap : ∀ z, h z ≤ M) (x y : J) (sat : h (x,y) = M) :
+    x = y := by
+  let P (i : J) := ∃ j, E i - E j = E x - E y ∧ h (i,j) = M
+  have move (u v : J) (edge : ∃ a b, gate.U (v,b) (u,a) ≠ 0) : P u → P v := by
+    rintro ⟨w,ew,hw⟩
+    obtain ⟨a,b,hb⟩ := edge
+    obtain ⟨j,ej,hj⟩ := pair_propagate gate β simple h M pos cap u w
+      (by rw [fixed,hw]) v a b hb
+    exact ⟨j,ej.trans ew,hj⟩
+  have reach (s i : J) : P s ↔ P i := by
+    have path := conn s i
+    induction path with
+    | rel u v e =>
+      refine ⟨move u v e,move v u ?_⟩
+      obtain ⟨a,b,hb⟩ := e
+      exact ⟨b,a,by rw [← Complex.normSq_pos,gate.reciprocal]; exact Complex.normSq_pos.mpr hb⟩
+    | refl => rfl
+    | symm _ _ _ ih => exact ih.symm
+    | trans _ _ _ _ _ l r => exact l.trans r
+  have all (i : J) : P i := (reach x i).mp ⟨y,rfl,sat⟩
+  obtain ⟨lo,_,hl⟩ := Finset.exists_min_image Finset.univ E ⟨x,Finset.mem_univ _⟩
+  obtain ⟨hi,_,hh⟩ := Finset.exists_max_image Finset.univ E ⟨x,Finset.mem_univ _⟩
+  obtain ⟨l,el,_⟩ := all lo
+  obtain ⟨r,er,_⟩ := all hi
+  exact simple (by linarith [hl l (Finset.mem_univ _),hh r (Finset.mem_univ _)])
+
+noncomputable def pairTail : ℕ → J × J → ℝ
+  | 0 => fun z => if z.1 = z.2 then 0 else 1
+  | n+1 => pairStep gate β (pairTail n)
+
+theorem tail_positive (n : ℕ) (z : J × J) : 0 ≤ pairTail gate β n z := by
+  induction n generalizing z with
+  | zero => simp only [pairTail]; split <;> norm_num
+  | succ n ih => exact pair_positive gate β _ ih z
+
+omit [Nonempty Y] in
+theorem pair_diag (simple : Function.Injective E) (h : J × J → ℝ) (zero : ∀ i, h (i,i) = 0)
+    (x : J) : pairStep gate β h (x,x) = 0 := by
+  refine Finset.sum_eq_zero fun w _ => mul_eq_zero_of_right _ ?_
+  refine Finset.sum_eq_zero fun z _ => ?_
+  by_cases l : gate.U (z.1,w.2) (x,w.1) = 0
+  · simp [l]
+  by_cases r : gate.U (z.2,w.2) (x,w.1) = 0
+  · simp [r]
+  have e := simple (sub_eq_zero.mp ((contact_gap gate l r).symm.trans (sub_self _)))
+  have hz : h z = 0 := by change h (z.1,z.2) = 0; rw [e,zero]
+  simp [hz]
+
+theorem tail_decreases (simple : Function.Injective E) :
+    Antitone (pairTail gate β) := by
+  apply antitone_nat_of_succ_le
+  intro n
+  induction n with
+  | zero =>
+    rintro ⟨x,y⟩
+    change pairStep gate β (pairTail gate β 0) (x,y) ≤ pairTail gate β 0 (x,y)
+    by_cases e : x = y
+    · subst y
+      rw [pair_diag gate β simple _ (by intro i; simp [pairTail])]
+      exact tail_positive gate β 0 _
+    · refine (pair_cap gate β simple _ 1 zero_le_one ?_ _).trans_eq (by simp [pairTail,e])
+      intro z
+      simp only [pairTail]
+      split <;> norm_num
+  | succ n ih => exact pair_mono gate β ih
+
+noncomputable def tailLimit (z : J × J) := ⨅ n, pairTail gate β n z
+
+theorem tail_converges (simple : Function.Injective E) (z : J × J) :
+    Tendsto (fun n => pairTail gate β n z) atTop (𝓝 (tailLimit gate β z)) := by
+  apply tendsto_atTop_ciInf (fun _ _ h => tail_decreases gate β simple h z)
+  exact ⟨0,by rintro _ ⟨n,rfl⟩; exact tail_positive gate β n z⟩
+
+theorem tail_fixed (simple : Function.Injective E) :
+    pairStep gate β (tailLimit gate β) = tailLimit gate β := by
+  funext z
+  apply tendsto_nhds_unique _ ((tendsto_add_atTop_iff_nat 1).mpr (tail_converges gate β simple z))
+  simp only [pairTail,pairStep,pairBlock]
+  exact tendsto_finsetSum _ fun w _ => Filter.Tendsto.const_mul _
+    (tendsto_finsetSum _ fun k _ => (tail_converges gate β simple k).const_mul _)
+
+theorem tail_zero (conn : MicroConnected gate) (simple : Function.Injective E) (z : J × J) :
+    Tendsto (fun n => pairTail gate β n z) atTop (𝓝 0) := by
+  obtain ⟨⟨x,y⟩,_,hh⟩ := Finset.exists_max_image Finset.univ (tailLimit gate β)
+    ⟨z,Finset.mem_univ _⟩
+  have cap (u : J × J) := hh u (Finset.mem_univ _)
+  have lim := tail_converges gate β simple z
+  suffices tailLimit gate β z = 0 by rwa [this] at lim
+  refine le_antisymm ?_ (ge_of_tendsto lim (Eventually.of_forall fun n => tail_positive gate β n z))
+  apply (cap z).trans
+  by_contra! h
+  have eq := pair_boundary gate β conn simple _ (tail_fixed gate β simple) _ h cap x y rfl
+  subst y
+  have le : tailLimit gate β (x,x) ≤ pairTail gate β 0 (x,x) :=
+    le_of_tendsto (tail_converges gate β simple _) (Eventually.of_forall fun n =>
+      tail_decreases gate β simple (Nat.zero_le n) _)
+  simp [pairTail] at le
+  exact h.not_ge le
+
+noncomputable def pairLoad (h : J × J → ℝ) (R : Matrix J J ℂ) :=
+  ∑ z : J × J, h z * ‖R z.1 z.2‖
+
+theorem pair_transfer (h : J × J → ℝ) (nn : ∀ z, 0 ≤ h z) (R : Matrix J J ℂ) :
+    pairLoad h (freshContact gate β R) ≤ pairLoad (pairStep gate β h) R := by
+  let term (z : J × J) (w : Y × Y) (k : J × J) :=
+    (FoldThermo.prob F β w.1 : ℂ) * gate.U (z.1,w.2) (k.1,w.1) * R k.1 k.2 *
+      conj (gate.U (z.2,w.2) (k.2,w.1))
+  have read (z : J × J) : freshContact gate β R z.1 z.2 = ∑ w, ∑ k, term z w k := by
+    simp only [Fintype.sum_prod_type,term,freshContact,Matrix.of_apply,microOutput]
+  refine le_trans (b := ∑ z, h z * ∑ w, ∑ k, ‖term z w k‖) ?_ ?_
+  · refine Finset.sum_le_sum fun z _ => mul_le_mul_of_nonneg_left ?_ (nn z)
+    rw [read]
+    exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun _ _ => norm_sum_le _ _)
+  · apply le_of_eq
+    simp only [pairLoad,pairStep,pairBlock,Finset.mul_sum,Finset.sum_mul]
+    rw [Finset.sum_comm,Finset.sum_comm (f := fun k : J × J => fun w : Y × Y =>
+      ∑ z : J × J, FoldThermo.prob F β w.1 * (‖gate.U (z.1,w.2) (k.1,w.1)‖ *
+        ‖gate.U (z.2,w.2) (k.2,w.1)‖ * h z) * ‖R k.1 k.2‖)]
+    refine Finset.sum_congr rfl fun w _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun z _ => ?_
+    simp only [term,norm_mul,Complex.norm_conj,Complex.norm_real,
+      Real.norm_of_nonneg (FoldThermo.prob_pos F β w.1).le]
+    ring
+
+theorem load_iterate (R : Matrix J J ℂ) (n m : ℕ) :
+    pairLoad (pairTail gate β m) ((freshContact gate β)^[n] R) ≤
+      pairLoad (pairTail gate β (m+n)) R := by
+  induction n generalizing m with
+  | zero => exact le_rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',show m + (n+1) = m+1+n by omega]
+    exact (pair_transfer gate β _ (tail_positive gate β m) _).trans (ih (m+1))
+
+theorem resonant_decay (conn : MicroConnected gate) (simple : Function.Injective E)
+    (R : Matrix J J ℂ) (i j : J) (ne : i ≠ j) :
+    Tendsto (fun n => ((freshContact gate β)^[n] R) i j) atTop (𝓝 0) := by
+  have lim : Tendsto (fun n => pairLoad (pairTail gate β n) R) atTop (𝓝 0) := by
+    have t := tendsto_finsetSum (Finset.univ : Finset (J × J)) fun z _ =>
+      (tail_zero gate β conn simple z).mul_const ‖R z.1 z.2‖
+    simpa [pairLoad] using t
+  apply tendsto_zero_iff_norm_tendsto_zero.mpr
+  refine squeeze_zero (fun _ => norm_nonneg _) (fun n => ?_) lim
+  have le := load_iterate gate β R n 0
+  rw [zero_add] at le
+  apply le_trans _ le
+  have s := Finset.single_le_sum (f := fun z : J × J =>
+    pairTail gate β 0 z * ‖((freshContact gate β)^[n] R) z.1 z.2‖)
+    (fun z _ => mul_nonneg (tail_positive gate β 0 z) (norm_nonneg _)) (Finset.mem_univ (i,j))
+  simpa [pairTail,ne,pairLoad] using s
+
+theorem resonant_dephase (conn : MicroConnected gate) (simple : Function.Injective E)
+    (R : Matrix J J ℂ) (diag : ∀ i, R i i = (FoldThermo.prob E β i : ℂ)) (i j : J) :
+    Tendsto (fun n => ((freshContact gate β)^[n] R) i j) atTop
+      (𝓝 (pinch (energyLabel E) R i j)) := by
+  simp only [pinch_apply,← energy_classes,simple.eq_iff]
+  split
+  · next eq =>
+      subst j
+      simp_rw [contact_equilibrium gate β simple R diag,diag]
+      exact tendsto_const_nhds
+  · next ne => exact resonant_decay gate β conn simple R i j ne
+
+variable [Nonempty J]
+
+theorem resonant_entropy (conn : MicroConnected gate) (simple : Function.Injective E)
+    (ρ : DensityMatrix J) (diag : ∀ i, ρ.mat i i = (FoldThermo.prob E β i : ℂ)) :
+    Tendsto (fun n => vonNeumannEntropy (contactDensity gate β simple ρ diag n) -
+      vonNeumannEntropy ρ) atTop
+      (𝓝 (quantumRelEnt ρ (pinchDensity (energyLabel E) ρ))) := by
+  rw [← vonNeumann_pinch_sub_eq_relEnt]
+  apply Filter.Tendsto.sub_const
+  apply entropy_limit
+  intro i j
+  rw [pinchDensity_mat]
+  exact resonant_dephase gate β conn simple ρ.mat diag i j
+
+end ResonantContact
+
 end CurrentVote
 
 end FinitePeak
@@ -25041,5 +25344,27 @@ end QuarterField
 #print axioms contact_positive
 #print axioms fresh_entropy
 #print axioms fresh_neutral
+#print axioms block_single
+#print axioms block_value
+#print axioms pair_value
+#print axioms pair_bound
+#print axioms pair_mono
+#print axioms pair_positive
+#print axioms mass_total
+#print axioms block_total
+#print axioms pair_cap
+#print axioms pair_propagate
+#print axioms pair_boundary
+#print axioms tail_positive
+#print axioms pair_diag
+#print axioms tail_decreases
+#print axioms tail_converges
+#print axioms tail_fixed
+#print axioms tail_zero
+#print axioms pair_transfer
+#print axioms load_iterate
+#print axioms resonant_decay
+#print axioms resonant_dephase
+#print axioms resonant_entropy
 end
 end SpineCutBudget.Orbit

@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut. [Gate contributions](#which-gates-supply-the-energy) extend the balance to arbitrary inputs. [Detailed balance](#what-can-transition-rates-determine) fixes scaled gaps on a connected network. [Reversible contacts](#do-reversible-contacts-determine-the-quantum-channel-from-its-rates) can give identical rates and different coherences. [Repeated contacts](#when-does-the-interaction-itself-produce-dephasing) yield dephasing for isolated gaps and Gibbs populations.
+1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut. [Gate contributions](#which-gates-supply-the-energy) extend the balance to arbitrary inputs. [Detailed balance](#what-can-transition-rates-determine) fixes scaled gaps on a connected network. [Reversible contacts](#do-reversible-contacts-determine-the-quantum-channel-from-its-rates) can give identical rates and different coherences. [Repeated contacts](#when-does-the-interaction-itself-produce-dephasing) yield dephasing for Gibbs populations, even with [repeated gaps](#can-repeated-gaps-support-persistent-coherence).
    - [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) determine a measurement partition. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) covers the limit with biased inputs.
    - The entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) checks reversibility.
    - [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a local maximum entropy interpretation. [One consistent history](#can-one-alternative-history-realize-the-local-entropy-maximum) can attain it only if later cuts generate no additional entropy. [Classical records alone](#what-does-the-complete-classical-record-determine) can leave the gain undetermined, even with [arbitrary later gates](#can-later-interactions-recover-the-first-entropy-gain).
@@ -1101,7 +1101,17 @@ Repeat the same reciprocal energy-conserving gate with a fresh Gibbs auxiliary a
 
 Suppose the levels are distinct, every nonzero signed gap occurs once and the initial diagonal has Gibbs populations at the auxiliary temperature. Then [Orbit.fresh_dephase](../checks/SpineOrbit.lean#L23563) derives energy dephasing as the limit of these contacts. No averaging period or list of gap-specific contact times enters the iteration. The populations remain fixed even if the input has off-diagonal coherence. By [Orbit.fresh_neutral](../checks/SpineOrbit.lean#L23625) the system mean energy stays constant. By [Orbit.fresh_entropy](../checks/SpineOrbit.lean#L23612) the limiting entropy gain is the relative entropy of the input with respect to its energy-dephased state.
 
-A coherent input with Gibbs populations differs from a Gibbs state. The initial coherence can supply the entropy gain. A spectrum with equally spaced levels can repeat a gap, allowing several entries to feed the same output. The isolated-entry proof does not decide decay in that case. The construction also assumes independent fresh auxiliaries and leaves their preparation cost open.
+A coherent input with Gibbs populations differs from a Gibbs state. The initial coherence can supply the entropy gain. A spectrum with equally spaced levels can repeat a gap, allowing several entries to feed the same output. The [repeated-gap proof](#can-repeated-gaps-support-persistent-coherence) handles this case. The construction also assumes independent fresh auxiliaries and leaves their preparation cost open.
+
+### Can repeated gaps support persistent coherence?
+
+**Every off-diagonal entry decays** under repeated identical reciprocal, energy-conserving contacts with fresh Gibbs auxiliaries when the finite system has distinct levels and connected transitions. [Orbit.resonant_decay](../checks/SpineOrbit.lean#L23891) covers arbitrary input matrices. Repeated signed gaps allow coherence to move between entries. They do not by themselves protect it indefinitely in this model.
+
+For example, the ladder 0, 1, 2 has two ordered pairs with difference +1. A contribution can move between (1,0) and (2,1). A persistent positive maximum of the bound would require a pair with first energy 0 and second energy −1. There is no such pair.
+
+The proof transports an upper bound on the sum of absolute off-diagonal entries backwards through the contacts. [Orbit.pair_propagate](../checks/SpineOrbit.lean#L23726) shows that saturation of a positive maximum requires a partner at the same gap for each reachable level. By [Orbit.pair_boundary](../checks/SpineOrbit.lean#L23755), both endpoints of the finite spectrum can meet this requirement only at gap zero. The bound starts at zero on the diagonal and stays zero there. Its limit therefore vanishes.
+
+With Gibbs populations, [Orbit.resonant_entropy](../checks/SpineOrbit.lean#L23922) gives the same entropy limit as for isolated gaps. Arbitrary initial populations need not stay fixed. The proof gives no common decay rate across ladders of increasing size. Degenerate levels, infinite spectra and reuse of a correlated auxiliary remain outside this result.
 
 ## What actually gets smaller
 
@@ -1142,6 +1152,28 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Repeated gaps | [Orbit.block_single](../checks/SpineOrbit.lean#L23644) | Each auxiliary transition and system input permit at most one system output. | Energy conservation and distinct system levels. |
+| Repeated gaps | [Orbit.block_value](../checks/SpineOrbit.lean#L23651) | The column mass reduces to the one occupied squared amplitude. | A nonzero transition. |
+| Repeated gaps | [Orbit.pair_value](../checks/SpineOrbit.lean#L23659) | The pair sum reduces to one weighted output pair. | Both transitions active in the block. |
+| Repeated gaps | [Orbit.pair_bound](../checks/SpineOrbit.lean#L23670) | The arithmetic mean of the column masses bounds pair transport times a common cap. | Nonnegative cap. |
+| Repeated gaps | [Orbit.pair_mono](../checks/SpineOrbit.lean#L23692) | Transport of bounds preserves order. | Positive thermal weights. |
+| Repeated gaps | [Orbit.pair_positive](../checks/SpineOrbit.lean#L23698) | Nonnegative bounds remain nonnegative. | Positive thermal weights. |
+| Repeated gaps | [Orbit.mass_total](../checks/SpineOrbit.lean#L23705) | The weighted column masses sum to one. | Normalized Gibbs auxiliary and unitary. |
+| Repeated gaps | [Orbit.block_total](../checks/SpineOrbit.lean#L23713) | The averaged mass bound preserves constants. | Same normalization. |
+| Repeated gaps | [Orbit.pair_cap](../checks/SpineOrbit.lean#L23720) | Pair transport cannot exceed a common nonnegative upper bound. | Distinct levels. |
+| Repeated gaps | [Orbit.pair_propagate](../checks/SpineOrbit.lean#L23726) | Saturating the maximum forces a matching transition at the same gap on every active branch. | Positive maximum. |
+| Repeated gaps | [Orbit.pair_boundary](../checks/SpineOrbit.lean#L23755) | A positive maximum of a fixed bound occurs only on the diagonal. | Connected finite spectrum with distinct levels. |
+| Repeated gaps | [Orbit.tail_positive](../checks/SpineOrbit.lean#L23787) | The propagated off-diagonal indicator stays nonnegative. | Fresh identical contacts. |
+| Repeated gaps | [Orbit.pair_diag](../checks/SpineOrbit.lean#L23793) | Zero diagonal is invariant for pair bounds. | Distinct levels. |
+| Repeated gaps | [Orbit.tail_decreases](../checks/SpineOrbit.lean#L23805) | The propagated indicator decreases pointwise. | Distinct levels. |
+| Repeated gaps | [Orbit.tail_converges](../checks/SpineOrbit.lean#L23825) | The bounds converge to their pointwise infimum. | Monotone bounded sequence. |
+| Repeated gaps | [Orbit.tail_fixed](../checks/SpineOrbit.lean#L23830) | The limit is invariant under pair transport. | Finite sums. |
+| Repeated gaps | [Orbit.tail_zero](../checks/SpineOrbit.lean#L23838) | Every limiting pair bound vanishes. | Connected finite spectrum with distinct levels. |
+| Repeated gaps | [Orbit.pair_transfer](../checks/SpineOrbit.lean#L23859) | Weighted absolute output entries are bounded by input entries with transported weights. | Triangle inequality for the reduced map. |
+| Repeated gaps | [Orbit.load_iterate](../checks/SpineOrbit.lean#L23882) | The bound iterates through an arbitrary number of contacts. | Same gate and fresh auxiliary law. |
+| Repeated gaps | [Orbit.resonant_decay](../checks/SpineOrbit.lean#L23891) | Every off-diagonal entry tends to zero, including repeated gaps. | Connected finite transitions and distinct levels, arbitrary input. |
+| Repeated gaps | [Orbit.resonant_dephase](../checks/SpineOrbit.lean#L23908) | The reduced dynamics converge to energy dephasing of the input. | Also requires Gibbs populations to keep the diagonal fixed. |
+| Repeated gaps | [Orbit.resonant_entropy](../checks/SpineOrbit.lean#L23922) | Entropy gain tends to relative entropy to the dephased input. | Gibbs populations, repeated gaps allowed. |
 | Repeated contacts | [Orbit.contact_gap](../checks/SpineOrbit.lean#L23441) | Two amplitudes sharing the same auxiliary transition preserve the signed system gap. | Conservation of additive energy. |
 | Repeated contacts | [Orbit.contact_sector](../checks/SpineOrbit.lean#L23446) | Each output entry depends only on inputs with the same signed gap. | Auxiliary prepared diagonally. |
 | Repeated contacts | [Orbit.isolated_step](../checks/SpineOrbit.lean#L23462) | An isolated entry is multiplied by one complex amplitude. | Only one ordered pair realizes its gap. |
@@ -3348,6 +3380,11 @@ python3 tools/registration_map.py --route Orbit.fresh_dephase Orbit.micro_balanc
 python3 tools/registration_map.py --route Orbit.fresh_entropy Orbit.contact_kraus
 python3 tools/registration_map.py --route Orbit.fresh_neutral Orbit.contact_sector
 python3 tools/registration_map.py --route Orbit.isolated_decay Orbit.micro_edge
+python3 tools/registration_map.py --route Orbit.resonant_entropy Orbit.pair_boundary
+python3 tools/registration_map.py --route Orbit.resonant_decay Orbit.contact_gap
+python3 tools/registration_map.py --route Orbit.resonant_decay Orbit.block_single
+python3 tools/registration_map.py --route Orbit.resonant_decay Orbit.pair_transfer
+python3 tools/registration_map.py --route Orbit.resonant_dephase Orbit.contact_equilibrium
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
