@@ -32173,6 +32173,190 @@ theorem rotor_returns (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
 end
 end TwoFrequency
 
+section SpinMeasurement
+open Filter Topology
+noncomputable section
+variable {N : ℕ} {B : Type} [Fintype B] [DecidableEq B]
+
+theorem fresh_iso (d t : ℝ) :
+    (freshSpin N B d t)ᴴ * freshSpin N B d t = 1 := by
+  rw [freshSpin,modeFlow,conjTranspose_mul,Matrix.mul_assoc,← Matrix.mul_assoc
+    (modeTurn _ _ _)ᴴ,mode_unitary,Matrix.one_mul]
+  ext i j : 2
+  simp [blockIn,Matrix.mul_apply,Matrix.one_apply,eq_comm]
+
+omit [Fintype B] [DecidableEq B] in
+theorem draw_keeps_label (s : SpinSite N B) : (drawContact s).2.2 = s.2.2 := by
+  rcases draw_cases s with ⟨u,rfl,e⟩ | ⟨u,rfl,e⟩ | e <;> rw [e] <;> rfl
+
+theorem fresh_label (s : SpinSite N B) (u : SpinPort N B) (d t : ℝ)
+    (nz : freshSpin N B d t s u ≠ 0) : s.2.2 = u.2 := by
+  by_contra h
+  have ne : s ≠ ((none,none),u) := fun e => h (congrArg (fun w => w.2.2) e)
+  have miss : s ≠ drawContact ((none,none),u) := by
+    intro e
+    apply h
+    rw [e,draw_keeps_label]
+  apply nz
+  rw [fresh_column]
+  simp only [modeFlow,modeTurn,drawMode,Matrix.add_apply,Matrix.smul_apply,
+    Matrix.sub_apply,Matrix.one_apply,basisMove,Matrix.of_apply,ite_eq_right ne,
+    ite_eq_right miss,sub_zero,smul_zero,add_zero]
+
+theorem trace_weight {W X : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X]
+    (M : Matrix (W × X) (W × X) ℂ) (f : X → ℂ) :
+    Matrix.trace (diagonal (fun s : W × X => f s.2) * M) =
+      Matrix.trace (diagonal f * partialTraceLeft M) := by
+  simp only [Matrix.trace,diag_apply,diagonal_mul,partialTraceLeft,Matrix.of_apply,
+    Finset.mul_sum]
+  rw [Fintype.sum_prod_type,Finset.sum_comm]
+
+theorem channel_population (R : Matrix (SpinPort N B) (SpinPort N B) ℂ)
+    (d t : ℝ) (b : B) :
+    partialTraceLeft (spinChannel d t R) b b = partialTraceLeft R b b := by
+  let f := fun a : B => if a = b then (1 : ℂ) else 0
+  let D := diagonal (fun u : SpinPort N B => f u.2)
+  let L := diagonal (fun s : SpinSite N B => f s.2.2)
+  let V := freshSpin N B d t
+  have eq : L * V = V * D := by
+    ext s u : 2
+    unfold L D
+    rw [diagonal_mul,mul_diagonal]
+    by_cases zero : V s u = 0
+    · simp [zero]
+    rw [fresh_label s u d t zero,mul_comm]
+  have pull (M : Matrix (SpinPort N B) (SpinPort N B) ℂ) :
+      Matrix.trace (D * M) = partialTraceLeft M b b := by
+    unfold D
+    rw [trace_weight M f]
+    simp [Matrix.trace,diagonal_mul,f]
+  rw [← pull,← pull,spinChannel,← trace_weight]
+  change Matrix.trace (L * (V * R * Vᴴ)) = _
+  rw [← Matrix.mul_assoc,← Matrix.mul_assoc,eq,Matrix.mul_assoc V D R,
+    Matrix.trace_mul_cycle,show Vᴴ * V = 1 from fresh_iso d t,one_mul]
+
+def labelOutput (i : Fin (N+1)) (d : ℝ) (t : ℕ → ℝ) (R : Matrix B B ℂ) (n : ℕ) :=
+  partialTraceLeft (contactSeries d t (initialBlock i R) n)
+
+theorem spin_mixture (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (R : Matrix B B ℂ) (n : ℕ) :
+    labelOutput i.castSucc d t R n =
+      (noWrite d t n : ℂ) • R + (1 - (noWrite d t n : ℂ)) • pinch id R := by
+  ext b c : 2
+  simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,pinch_apply,id_eq]
+  by_cases eq : b = c
+  · subst c
+    have same : labelOutput i.castSucc d t R n b b = R b b := by
+      induction n with
+      | zero =>
+        rw [labelOutput,contactSeries,initialBlock,trace_probe_blocks,ite_eq_left rfl]
+      | succ n ih =>
+        rw [labelOutput,contactSeries,channel_population]
+        exact ih
+    rw [same,ite_eq_left rfl]
+    ring
+  rw [labelOutput,series_cross eq]
+  have miss : Fin.last N ≠ i.castSucc := by
+    intro h
+    exact i.isLt.ne (congrArg Fin.val h.symm)
+  simp [initialBlock,block_entries,miss,eq,Fin.castSucc_inj]
+
+theorem quiet_interval (d : ℝ) (t : ℕ → ℝ) (n : ℕ) :
+    0 ≤ noWrite d t n ∧ noWrite d t n ≤ 1 := by
+  constructor
+  · exact Finset.prod_nonneg fun i _ => (quiet_range _ _).1
+  · induction n with
+    | zero => simp [noWrite]
+    | succ n ih =>
+      unfold noWrite at *
+      rw [Finset.prod_range_succ]
+      exact (mul_le_of_le_one_left (quiet_range _ _).1 ih).trans (quiet_range _ _).2
+
+def labelState (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (ρ : DensityMatrix B) (n : ℕ) :
+    DensityMatrix B where
+  mat := labelOutput i.castSucc d t ρ.mat n
+  posSemidef := by
+    rw [spin_mixture,← pinchDensity_mat]
+    have hn := quiet_interval d t n
+    exact (ρ.posSemidef.smul (Complex.zero_le_real.mpr hn.1)).add
+      ((pinchDensity id ρ).posSemidef.smul (by
+        exact_mod_cast sub_nonneg.mpr hn.2))
+  trace_eq_one := by
+    rw [spin_mixture,← pinchDensity_mat,Matrix.trace_add,Matrix.trace_smul,Matrix.trace_smul,
+      ρ.trace_eq_one,(pinchDensity id ρ).trace_eq_one,smul_eq_mul,smul_eq_mul]
+    ring
+
+theorem label_target (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (ρ : DensityMatrix B) (n : ℕ) :
+    pinchDensity id (labelState i d t ρ n) = pinchDensity id ρ := by
+  apply DensityMatrix.ext
+  rw [pinchDensity_mat,pinchDensity_mat]
+  change pinch id (labelOutput _ _ _ _ _) = _
+  rw [spin_mixture,pinch_add,pinch_smul,pinch_smul,pinch_idempotent,← add_smul]
+  simp
+
+theorem label_residual (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (ρ : DensityMatrix B) (n : ℕ) :
+    let σ := labelState i d t ρ n
+    vonNeumannEntropy σ - vonNeumannEntropy ρ + quantumRelEnt σ (pinchDensity id ρ) =
+      quantumRelEnt ρ (pinchDensity id ρ) := by
+  intro σ
+  have eq := vonNeumann_pinch_sub_eq_relEnt id σ
+  rw [show pinchDensity id σ = _ from label_target i d t ρ n] at eq
+  linarith [vonNeumann_pinch_sub_eq_relEnt id ρ]
+
+theorem label_limit (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (ρ : DensityMatrix B)
+    (decay : Tendsto (noWrite d t) atTop (𝓝 0)) :
+    Tendsto (fun n => vonNeumannEntropy (labelState i d t ρ n) - vonNeumannEntropy ρ)
+      atTop (𝓝 (quantumRelEnt ρ (pinchDensity id ρ))) := by
+  rw [← vonNeumann_pinch_sub_eq_relEnt]
+  apply Filter.Tendsto.sub_const
+  apply entropy_limit
+  intro b c
+  simp only [labelState,spin_mixture,pinchDensity_mat,Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+  have h := decay.ofReal
+  simpa using (h.mul_const (ρ.mat b c)).add
+    ((tendsto_const_nhds (x := (1 : ℂ)) |>.sub h).mul_const (pinch id ρ.mat b c))
+
+theorem label_gibbs [Nonempty B] (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (ρ : DensityMatrix B)
+    (n : ℕ) (E : B → ℝ) (β : ℝ) :
+    let σ := labelState i d t ρ n
+    FoldThermo.energy E σ = FoldThermo.energy E ρ ∧
+      vonNeumannEntropy σ - vonNeumannEntropy ρ =
+        quantumRelEnt ρ (FoldThermo.gibbs E β) - quantumRelEnt σ (FoldThermo.gibbs E β) := by
+  intro σ
+  have split := reference_split σ E β
+  rw [show pinchDensity id σ = _ from label_target i d t ρ n] at split
+  have bal : vonNeumannEntropy σ - vonNeumannEntropy ρ =
+      quantumRelEnt ρ (FoldThermo.gibbs E β) - quantumRelEnt σ (FoldThermo.gibbs E β) := by
+    have rem := label_residual i d t ρ n
+    unfold σ at *
+    linarith [reference_split ρ E β]
+  refine ⟨?_,bal⟩
+  have neutral (τ : DensityMatrix B) :
+      FoldThermo.energy E (pinchDensity id τ) = FoldThermo.energy E τ := by
+    simp [FoldThermo.energy,FoldThermo.ham,Matrix.trace,pinchDensity_mat,pinch_apply]
+  rw [← neutral σ,← neutral ρ,show pinchDensity id σ = _ from label_target i d t ρ n]
+
+theorem rotor_entropy (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+    (hS : 0 < S) (hm : 0 < m) (small : m < 2*(J-m)) (a : Circle)
+    {d : ℝ} (hd : d ≠ 0) (i : Fin N) (ρ : DensityMatrix B) :
+    let g := spinDraw pc S J Q m
+    let e := spinDraw pc S (J-m) Q m
+    let t := orbitAngle a (returnTurn g e) d
+    Tendsto (fun n => vonNeumannEntropy (labelState i d t ρ n) - vonNeumannEntropy ρ)
+      atTop (𝓝 (quantumRelEnt ρ (pinchDensity id ρ))) ∧
+    (0 < quantumRelEnt ρ (pinchDensity id ρ) ↔ ∃ b c, b ≠ c ∧ ρ.mat b c ≠ 0) := by
+  intro g e t
+  have he : 0 < e := spin_draw_pos pc hS _ _ _ hm small
+  have lag : e < g := spin_detunes pc hS J Q hm.ne'
+  have nz : returnTurn g e ≠ 1 := by
+    unfold returnTurn
+    simpa using beat_lag (N := 1) he lag
+  refine ⟨label_limit i d t ρ (orbit_decay a nz hd),?_⟩
+  rw [← vonNeumann_pinch_sub_eq_relEnt,sub_pos,vonNeumann_pinch_gt_iff]
+  rfl
+
+end
+end SpinMeasurement
+
 end CurrentVote
 
 end FinitePeak
@@ -34179,5 +34363,17 @@ end QuarterField
 #print axioms orbit_average
 #print axioms return_dephase
 #print axioms rotor_returns
+#print axioms fresh_iso
+#print axioms draw_keeps_label
+#print axioms fresh_label
+#print axioms trace_weight
+#print axioms channel_population
+#print axioms spin_mixture
+#print axioms quiet_interval
+#print axioms label_target
+#print axioms label_residual
+#print axioms label_limit
+#print axioms label_gibbs
+#print axioms rotor_entropy
 end
 end SpineCutBudget.Orbit

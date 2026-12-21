@@ -1510,6 +1510,18 @@ Yes, in the fresh-pair model. Take two fixed positive energy gaps g and e with e
 
 The reference return selects the contact event and the relative phase controls its unitary. Both are model assumptions. The signed argument divided by the coupling represents a rotation. It need not measure elapsed duration. The model still needs fresh carriers and inaccessible output. The two gaps parameterise the controller and are not recalculated as a source discharges.
 
+### What does the label gain when a rotating source drives dephasing?
+
+Let ρ be any input label density matrix and Δρ its diagonal part. Prepare the source at any one active level. Trace out each outgoing pair and finally the source index. [Orbit.spin_mixture](../checks/SpineOrbit.lean#L32241) gives the entire reduced matrix after n contacts,
+
+ρₙ = qₙ ρ + (1 − qₙ) Δρ,
+
+where qₙ is the product of the conditional no-write probabilities. This holds for arbitrary contact parameters. The population proof in [Orbit.channel_population](../checks/SpineOrbit.lean#L32214) uses the isometry of a blank contact and the fact that its local gate preserves the label.
+
+**Entropy accounting.** At every finite stage [Orbit.label_residual](../checks/SpineOrbit.lean#L32296) gives S(ρₙ) − S(ρ) + D(ρₙ ∥ Δρ) = D(ρ ∥ Δρ). For any energy diagonal in this basis, [Orbit.label_gibbs](../checks/SpineOrbit.lean#L32318) proves that the mean label energy is unchanged and the entropy gain equals D(ρ ∥ γ) − D(ρₙ ∥ γ) for the corresponding Gibbs reference γ. The identity concerns the reduced label. It does not measure exported heat or pay for the carriers.
+
+**The limit.** With the ordinary returns of the two fixed controller gaps, [Orbit.rotor_entropy](../checks/SpineOrbit.lean#L32338) gives a limiting gain of D(ρ ∥ Δρ) for every initial phase offset. This is positive precisely when some off-diagonal entry was nonzero. The result requires no input purity or thermal population assumption. Initial coherence already on the exhausted source level is outside this preparation and can survive by [Orbit.terminal_cross](../checks/SpineOrbit.lean#L31711).
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1549,6 +1561,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Label thermodynamics | [Orbit.fresh_iso](../checks/SpineOrbit.lean#L32181) | The contact with blank inputs is an isometry. | The underlying oscillator evolution is unitary. |
+| Label thermodynamics | [Orbit.channel_population](../checks/SpineOrbit.lean#L32214) | The reduced label populations are invariant at each contact. | Arbitrary source and label input matrix, blank pair. |
+| Label thermodynamics | [Orbit.spin_mixture](../checks/SpineOrbit.lean#L32241) | After n contacts the full label channel mixes the identity and complete label pinching with weights q and 1 − q. | A definite active initial source level. q is the product of no-write probabilities. |
+| Label thermodynamics | [Orbit.label_target](../checks/SpineOrbit.lean#L32288) | Pinching the output gives the same target at every stage. | Pinching uses the individual label basis. |
+| Label thermodynamics | [Orbit.label_residual](../checks/SpineOrbit.lean#L32296) | Entropy gained plus residual relative entropy to the pinched state equals initial relative entropy to that state. | Reduced label entropy in nats. |
+| Label thermodynamics | [Orbit.label_gibbs](../checks/SpineOrbit.lean#L32318) | Label energy stays fixed and the entropy gain equals the drop in relative entropy to any corresponding Gibbs state. | The energy operator is diagonal in the label basis. |
+| Label thermodynamics | [Orbit.rotor_entropy](../checks/SpineOrbit.lean#L32338) | Two fixed positive consecutive spin gaps give limiting entropy gain equal to relative entropy of coherence, positive exactly for input coherence. | An active starting level, fresh pairs, return-triggered phase coupling and discarded outputs. |
 | Two rotating phases | [Orbit.return_clock](../checks/SpineOrbit.lean#L32097) | Each sampled event is the first subsequent return of the positive reference phase. | The reference gap stays fixed. |
 | Two rotating phases | [Orbit.return_readout](../checks/SpineOrbit.lean#L32115) | The second rotor at these events follows powers of one ordinary circle rotation. | Fixed second gap. No phase doubling. |
 | Two rotating phases | [Orbit.orbit_discrepancy](../checks/SpineOrbit.lean#L32025) | The sum of n active write probabilities differs from n/2 by at most 1/‖z − 1‖. | Nonidentity phase increment z and arbitrary initial offset. |
@@ -4402,6 +4421,13 @@ python3 tools/registration_map.py --route Orbit.rotor_returns Orbit.return_reado
 python3 tools/registration_map.py --route Orbit.rotor_returns Orbit.series_dephase_iff
 python3 tools/registration_map.py --route Orbit.rotor_returns Orbit.orbit_envelope
 python3 tools/registration_map.py --route Orbit.orbit_average Orbit.orbit_bill
+python3 tools/registration_map.py --route Orbit.spin_mixture Orbit.channel_population
+python3 tools/registration_map.py --route Orbit.spin_mixture Orbit.series_cross
+python3 tools/registration_map.py --route Orbit.label_gibbs Orbit.reference_split
+python3 tools/registration_map.py --route Orbit.label_gibbs Orbit.label_residual
+python3 tools/registration_map.py --route Orbit.rotor_entropy Orbit.entropy_limit
+python3 tools/registration_map.py --route Orbit.rotor_entropy Orbit.spin_detunes
+python3 tools/registration_map.py --route Orbit.rotor_entropy Orbit.orbit_envelope
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
