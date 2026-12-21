@@ -17466,6 +17466,214 @@ theorem no_common_wait {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHi
   have e := (bounce_wait B active unit shape ha (ne i) t (out.2 i)).mp hit
   simpa [flag] using e
 
+
+def blendProfile (f g : Profile) (T : ℝ) : Profile :=
+  ⟨fun t => f.1 t + Real.smoothTransition ((3*t-T)/T) * (g.1 t - f.1 t),
+    f.2.add ((Real.smoothTransition.contDiff.comp
+      (((contDiff_const.mul contDiff_id).sub contDiff_const).div_const T)).mul (g.2.sub f.2))⟩
+
+theorem blend_ends (f g : Profile) {T : ℝ} (pos : 0 < T) (t : ℝ) :
+    (t ≤ 0 → wave (blendProfile f g T) =ᶠ[𝓝 t] wave f) ∧
+    (T ≤ t → wave (blendProfile f g T) =ᶠ[𝓝 t] wave g) := by
+  constructor
+  · intro h
+    filter_upwards [gt_mem_nhds (show t < T/3 by linarith)] with z hz
+    have e := Real.smoothTransition.zero_of_nonpos
+      (div_nonpos_of_nonpos_of_nonneg (show 3*z-T ≤ 0 by linarith) pos.le)
+    simp [wave,blendProfile,e]
+  intro h
+  filter_upwards [lt_mem_nhds (show 2*T/3 < t by linarith)] with z hz
+  have e := Real.smoothTransition.one_of_one_le
+    ((le_div_iff₀ pos).mpr (show 1*T ≤ 3*z-T by linarith))
+  simp [wave,blendProfile,e]
+
+def drivenMode (f : Profile) (a : ℝ) := curveMode (wave f) a 0
+def drivenBalance (f : Profile) (a : ℝ) := exchangeBalance f a (drivenMode f a)
+def driveStress (f : Profile) (a : ℝ) (x : Vec 4) :=
+  (-3 * drivenBalance f a (x 0)) • minkowskiMatrix 4 +
+    (2 * wave f (x 0) * forceError f a 0 (x 0)) • spatialFrame
+
+theorem drive_work (f : Profile) (a t : ℝ) :
+    HasDerivAt (drivenBalance f a) (2 * velocity f t * forceError f a 0 t) t := by
+  have d := (((velocity_deriv f t).pow 2).add ((curve_mode_deriv f a 0 t).pow 2)).sub
+    (((wave_deriv f t).pow 2).const_mul (a^2))
+  apply d.congr_deriv
+  unfold forceError
+  ring
+
+theorem drive_field (f : Profile) {a : ℝ} (he : 0 < η) (hc : 0 < c)
+    (shape : form B = power B • spatialFrame) (scale : a = ContactGeometry.rate B η c)
+    (x : Vec 4) :
+    einsteinL f 0 x = couplingConstant (modes B).ħ η • gateStress B f c x +
+      exchangeStress f a (drivenMode f a) x + driveStress f a x := by
+  have split : gateStress B f c x = (-(amplitude B f c x)/2) • minkowskiMatrix 4 +
+      amplitude B f c x • e00 4 := by
+    have eq : rawResponse B f c x = amplitude B f c x • minkowskiMatrix 4 +
+        amplitude B f c x • e00 4 := by
+      rw [rawResponse,shape,smul_smul,spatialFrame,smul_add,amplitude]
+      ring_nf
+    rw [gateStress,reverseTrace,eq,minkowskiTrace_comb]
+    ext i j
+    simp
+    ring
+  have sqw : Real.exp (-2*f.1 (x 0)) = wave f (x 0) ^ 2 := by
+    rw [wave,sq,← Real.exp_add]; congr 1; ring
+  have link := coupling_amplitude B f he hc x
+  rw [← scale,sqw] at link
+  rw [einsteinL,einstein_eq,split,smul_add,smul_smul,smul_smul,exchangeStress,
+    add_add_add_comm,← add_smul,← add_smul,driveStress,spatialFrame,smul_add,← add_assoc (_ • minkowskiMatrix 4) (_ • minkowskiMatrix 4),
+    ← add_smul,add_add_add_comm,← add_smul,← add_smul,
+    drivenBalance,exchangeBalance,drivenMode,velocity,exchangeFlux,forceError,
+    Conformal.Inference.acceleration,sqw]
+  ext i j
+  simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+  norm_num
+  linear_combination (minkowskiMatrix 4 i j / 2 - e00 4 i j) * link
+
+
+def driveLift (f : Profile) (u : Fin n → ℝ) (a : ℝ) :=
+  liftExchange B f u (drivenMode f a)
+
+theorem drive_array (f : Profile) (u : Fin n → ℝ) (a : ℝ)
+    (active : 0 < power B) (shape : form B = power B • spatialFrame) (unit : unitHidden B u) :
+    let Y := driveLift B f u a
+    (∀ j k t, HasDerivAt (fun s => wave f s * spatialFrame j k) (visibleCurrent B Y j k t) t) ∧
+    ∀ i k t, HasDerivAt (Y i k)
+      (composeModes B u k (a^2 * wave f t - 2*a*wave f t*hiddenRead B Y u t +
+        forceError f a 0 t) (2*a*wave f t*visibleCurrent B Y 1 1 t) i) t := by
+  intro Y
+  have hide : hiddenRead B Y u = drivenMode f a :=
+    funext fun t => hidden_modes B active unit 1 (velocity f t) (drivenMode f a t)
+  have read (j k t) : visibleCurrent B Y j k t =
+      velocity f t * spatialFrame j k := visible_modes B active shape unit j k _ _
+  constructor
+  · intro j k t
+    rw [read]
+    exact (wave_deriv f t).mul_const _
+  intro i k t
+  rw [hide,read,show spatialFrame 1 1 = 1 by
+    norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ],mul_one,drivenMode,
+    forceError,add_sub_cancel]
+  exact ((velocity_deriv f t).mul_const (columnMode B k i)).add
+    ((curve_mode_deriv f a 0 t).mul_const (u i))
+
+theorem drive_match (f : Profile) (a s t : ℝ) (u : Fin n → ℝ)
+    (eq : wave f =ᶠ[𝓝 t] wave (movedBounce a s)) :
+    currentSlice (driveLift B f u a) t = bounceStart B u a (s-t) ∧
+    drivenBalance f a t = 0 ∧ forceError f a 0 t = 0 := by
+  let G := movedBounce a s
+  have v : velocity f =ᶠ[𝓝 t] velocity G := by
+    filter_upwards [eq.eventuallyEq_nhds] with z hz
+    exact (wave_deriv f z).deriv.symm.trans (hz.deriv_eq.trans (wave_deriv G z).deriv)
+  have acc := (velocity_deriv f t).deriv.symm.trans (v.deriv_eq.trans ((moved_law a s).1 t).deriv)
+  have h : drivenMode f a t = bounceMode a s t := by
+    simp [drivenMode,curveMode,eq.eq_of_nhds,bounceMode]
+  have w : wave f t = wave G t := eq.eq_of_nhds
+  have speed : velocity f t = velocity G t := v.eq_of_nhds
+  refine ⟨?_,?_,?_⟩
+  · rw [← bounce_slice B u a s t]
+    funext k i
+    simp only [currentSlice,driveLift,liftExchange,speed,h,G]
+  · have z : exchangeBalance G a (bounceMode a s) t = 0 :=
+      (exchange_conserved _ (moved_law a s) t).trans (moved_balance a s)
+    rw [drivenBalance,exchangeBalance,h,speed,w]
+    exact z
+  simp only [forceError,acc,curveMode,eq.eq_of_nhds,add_zero,sub_self]
+
+
+def pulsePath (a s T : ℝ) (flag : Bool) :=
+  blendProfile (movedBounce a s) (movedBounce a (T + if flag then -s else s)) T
+
+theorem pulse_path {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (a s : ℝ) {T : ℝ} (pos : 0 < T) (flag : Bool) :
+    let F := pulsePath a s T flag
+    let Y := driveLift B F u a
+    currentSlice Y 0 = bounceStart B u a s ∧
+    currentSlice Y T = pulse B u flag (bounceStart B u a s) ∧
+    ∀ t, t ≤ 0 ∨ T ≤ t → drivenBalance F a t = 0 ∧ forceError F a 0 t = 0 := by
+  intro F Y
+  let z := T + if flag then -s else s
+  have left (t : ℝ) (h : t ≤ 0) := drive_match B F a s t u
+    ((blend_ends (movedBounce a s) (movedBounce a z) pos t).1 h)
+  have right (t : ℝ) (h : T ≤ t) := drive_match B F a z t u
+    ((blend_ends (movedBounce a s) (movedBounce a z) pos t).2 h)
+  refine ⟨by simpa using (left 0 le_rfl).1,?_,?_⟩
+  · refine (right T le_rfl).1.trans ?_
+    cases flag
+    · simp [z,pulse]
+    rw [bounce_pulse B active unit]
+    simp [z]
+  rintro t (h|h)
+  · exact (left t h).2
+  exact (right t h).2
+
+theorem board_path {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) (he : 0 < η) (hc : 0 < c)
+    {a T : ℝ} (ha : 0 < a) (pos : 0 < T) (scale : a = ContactGeometry.rate B η c)
+    (s : Fin (2*m+1) → ℝ) (ne : ∀ i, s i ≠ 0) :
+    let C := fun i => bounceStart B u a (s i)
+    let flags := (boardMark B (fun _ => Finset.univ) (C,fun _ => false)).2
+    let F := fun i => pulsePath a (s i) T (flags i)
+    let atTime := fun t i => currentSlice (driveLift B (F i) u a) t
+    atTime 0 = C ∧ signBoard B (atTime T) = (fun _ => crowd (fun i => decide (0 < s i))) ∧
+    ∀ i, (∀ t, t ≤ 0 ∨ T ≤ t → forceError (F i) a 0 t = 0 ∧
+      ∀ x : Vec 4, x 0 = t → driveStress (F i) a x = 0) ∧
+    ∀ x, einsteinL (F i) 0 x = couplingConstant (modes B).ħ η • gateStress B (F i) c x +
+      exchangeStress (F i) a (drivenMode (F i) a) x + driveStress (F i) a x := by
+  intro C flags F atTime
+  have path (i) := pulse_path B active unit a (s i) pos (flags i)
+  have final : atTime T = (boardPulse B u (boardMark B (fun _ => Finset.univ)
+      (C,fun _ => false))).1 := funext fun i => (path i).2.1
+  refine ⟨funext fun i => (path i).1,?_,fun i => ⟨?_,drive_field B _ he hc shape scale⟩⟩
+  · rw [final]
+    exact (bounce_board B active unit shape he hc ha scale s ne).1
+  intro t outside
+  obtain ⟨zero,off⟩ := (path i).2.2 t outside
+  refine ⟨off,fun x hx => ?_⟩
+  simp [driveStress,F,hx,zero,off]
+
+
+theorem pulse_work {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (a s : ℝ) {T : ℝ} (pos : 0 < T) (flag : Bool) :
+    let F := pulsePath a s T flag
+    (∫ t in (0:ℝ)..T, 2 * velocity F t * forceError F a 0 t) = 0 := by
+  intro F
+  have off := (pulse_path B active unit a s pos flag).2.2
+  have v : Continuous (velocity F) :=
+    continuous_iff_continuousAt.mpr fun t => (velocity_deriv F t).continuousAt
+  have cont : Continuous (fun t => 2 * velocity F t * forceError F a 0 t) :=
+    (continuous_const.mul v).mul (force_smooth F a 0).continuous
+  have e := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ => drive_work F a t) (cont.intervalIntegrable 0 T)
+  exact e.trans (sub_eq_zero.mpr ((off T (.inr le_rfl)).1.trans (off 0 (.inl le_rfl)).1.symm))
+
+theorem board_needs_drive {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) {a T : ℝ} (ha : 0 < a) (pos : 0 < T)
+    (s : Fin (2*m+1) → ℝ) (ne : ∀ i, s i ≠ 0) :
+    let C := fun i => bounceStart B u a (s i)
+    let flags := (boardMark B (fun _ => Finset.univ) (C,fun _ => false)).2
+    ∃ i, ∃ t ∈ Set.Ioo 0 T, forceError (pulsePath a (s i) T (flags i)) a 0 t ≠ 0 := by
+  intro C flags
+  obtain ⟨i,miss⟩ := no_common_wait B active unit shape ha s ne pos
+  refine ⟨i,?_⟩
+  let F := pulsePath a (s i) T (flags i)
+  have path := pulse_path B active unit a (s i) pos (flags i)
+  by_contra! h
+  have zero (t : ℝ) : forceError F a 0 t = 0 := by
+    by_cases inside : t ∈ Set.Ioo (0:ℝ) T
+    · exact h t inside
+    exact (path.2.2 t (by simp only [Set.mem_Ioo,not_and_or,not_lt] at inside; exact inside)).2
+  have law : ExchangeLaw F a (drivenMode F a) := by
+    refine ⟨fun t => (velocity_deriv F t).congr_deriv ?_,curve_mode_deriv F a 0⟩
+    exact sub_eq_zero.mp (zero t)
+  have start : wave F 0 = wave (movedBounce a (s i)) 0 :=
+    ((blend_ends _ _ pos 0).1 le_rfl).eq_of_nhds
+  have ev := (lift_law B F active shape unit law).1
+  have eq := (bounce_array_unique B (driveLift B F u a) active unit shape F ev start path.1).2
+  apply miss
+  rw [← eq]
+  exact path.2.1
+
 end CurrentVote
 
 end FinitePeak
@@ -18458,5 +18666,14 @@ end QuarterField
 #print axioms smooth_pulse
 #print axioms bounce_wait
 #print axioms no_common_wait
+#print axioms blend_ends
+#print axioms drive_work
+#print axioms drive_field
+#print axioms drive_array
+#print axioms drive_match
+#print axioms pulse_path
+#print axioms board_path
+#print axioms pulse_work
+#print axioms board_needs_drive
 end
 end SpineCutBudget.Orbit

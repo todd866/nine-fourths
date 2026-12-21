@@ -798,6 +798,14 @@ When s is positive, the solution is smooth through the turn and satisfies the co
 
 [Orbit.bounce_wait](../checks/SpineOrbit.lean#L17431) shows that an unmarked oscillator returns to its exact initial state only at zero delay. Every odd complete majority vote leaves at least one node unmarked. Consequently [Orbit.no_common_wait](../checks/SpineOrbit.lean#L17445) rules out implementing the full switch by waiting for one common positive interval. This obstruction concerns the exact current targets. Agreement of signs alone is a weaker condition.
 
+### Can an active controller complete the switch smoothly?
+
+[Orbit.board_path](../checks/SpineOrbit.lean#L17610) uses the same positive duration T for all nodes. Blend each incoming conformal profile with its selected outgoing profile using a smooth step between T/3 and 2T/3. At T the marked nodes have the reflected currents and the unmarked nodes recover their initial currents. [Orbit.pulse_path](../checks/SpineOrbit.lean#L17587) matches the two branches exactly outside the interval. This construction prescribes the path using each initial bounce displacement and its flag.
+
+With inverse scale w, velocity v and hidden amplitude h = aw², [Orbit.drive_array](../checks/SpineOrbit.lean#L17537) adds the force F = w″ − a²w + 2awh to the visible equation. Let K = v² + h² − a²w². [Orbit.drive_field](../checks/SpineOrbit.lean#L17504) supplies an additional metric coefficient −3K and spatial coefficient 2wF in units absorbing the gravitational coupling. Both vanish outside the interval. Each profile separately satisfies the corrected field equation at Λ = 0.
+
+[Orbit.board_needs_drive](../checks/SpineOrbit.lean#L17650) requires a nonzero F somewhere. Yet [Orbit.pulse_work](../checks/SpineOrbit.lean#L17636) gives zero integral of 2vF for each node because the balance returns to zero. This signed cancellation leaves controller energy, heat and memory reset costs undetermined. The profile construction has no force cap. A physical interaction would still need to generate the schedule and stress, and a common duration does not establish a common metric.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -837,6 +845,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Driven alignment | [Orbit.board_path](../checks/SpineOrbit.lean#L17610) | A common finite interval suffices for smooth majority alignment and the corrected field equation throughout. | Prescribed smooth profiles, external drive and additional stress for each oscillator. |
+| Driven alignment | [Orbit.board_needs_drive](../checks/SpineOrbit.lean#L17650) | Some node requires a nonzero force inside the interval. | The exact current targets include returning the unmarked nodes. |
+| Driven alignment | [Orbit.pulse_work](../checks/SpineOrbit.lean#L17636) | The integral of twice velocity times drive vanishes over the transition. | Signed balance change only. No controller heat or peak power estimate. |
+| Driven alignment | [Orbit.pulse_path](../checks/SpineOrbit.lean#L17587) | The path connects the initial array to the exact flag-selected target with drive and balance zero outside the interval. | Positive duration and supplied flag. |
+| Driven alignment | [Orbit.drive_match](../checks/SpineOrbit.lean#L17560) | Matching a bounce on a neighborhood matches the currents and turns off the extra force. | Equality of the local inverse scale functions. |
+| Driven alignment | [Orbit.drive_array](../checks/SpineOrbit.lean#L17537) | An additive force in the visible current equation realizes the prescribed smooth profile. | Hidden amplitude is a times squared inverse scale. |
+| Driven alignment | [Orbit.drive_field](../checks/SpineOrbit.lean#L17504) | The balance and instantaneous force supply the additional metric and spatial stress. | Calibrated isotropic response, Λ = 0 and prescribed geometry. |
+| Driven alignment | [Orbit.drive_work](../checks/SpineOrbit.lean#L17496) | The derivative of the exchange balance is twice velocity times external force. | Driven exchange model. |
+| Driven alignment | [Orbit.blend_ends](../checks/SpineOrbit.lean#L17475) | Smooth interpolation agrees locally with each branch outside the control interval. | Positive duration. |
 | Pulse timing | [Orbit.smooth_pulse](../checks/SpineOrbit.lean#L17389) | The reflected current target occurs exactly at t = 2s and in the future iff the initial projection is positive. The corrected field holds throughout. | Calibrated exchange from a displaced bounce with nonzero displacement s. |
 | Pulse timing | [Orbit.no_common_wait](../checks/SpineOrbit.lean#L17445) | No common positive delay implements the exact majority pulse on the full board. | Odd complete group of freely evolving shifted bounces with nonzero displacements. |
 | Pulse timing | [Orbit.bounce_wait](../checks/SpineOrbit.lean#L17431) | A marked target requires time 2s. An unmarked target requires time zero. | Exact current states under the lifted bounce. |
@@ -2579,6 +2596,14 @@ python3 tools/registration_map.py --route Orbit.bounce_array_unique Orbit.riccat
 python3 tools/registration_map.py --route Orbit.bounce_array_unique Orbit.balance_riccati
 python3 tools/registration_map.py --route Orbit.no_common_wait Orbit.bounce_wait
 python3 tools/registration_map.py --route Orbit.no_common_wait Orbit.crowd_align
+python3 tools/registration_map.py --route Orbit.board_path Orbit.drive_field
+python3 tools/registration_map.py --route Orbit.board_path Orbit.bounce_board
+python3 tools/registration_map.py --route Orbit.board_path Orbit.blend_ends
+python3 tools/registration_map.py --route Orbit.board_needs_drive Orbit.no_common_wait
+python3 tools/registration_map.py --route Orbit.board_needs_drive Orbit.bounce_array_unique
+python3 tools/registration_map.py --route Orbit.pulse_work Orbit.drive_work
+python3 tools/registration_map.py --route Orbit.pulse_work Orbit.drive_match
+python3 tools/registration_map.py --route Orbit.drive_array Orbit.curve_mode_deriv
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
