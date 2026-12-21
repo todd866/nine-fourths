@@ -5118,6 +5118,209 @@ theorem finite_gate (long : Tendsto steps (𝓝[≠] 0) atTop)
     (((sep zs).mono fun _ e => sub_ne_zero.mp e).and
     ((close root).and ((close mode).and ((close cosmo).and (close cal))))))))
 
+/-- A test on the squared speed as a function of squared scale. -/
+def energyCurve (W : ℝ → ℝ) (r b K : ℝ) :=
+  ∀ t, deriv W t ^ 2 + (r * W t ^ 2 + b)^2 - r^2 * W t ^ 2 = K
+
+def curveMode (W : ℝ → ℝ) (r b t : ℝ) := r * W t ^ 2 + b
+
+theorem curve_forward (law : ExchangeLaw f a h) :
+    energyCurve (wave f) a (h 0 - a * wave f 0 ^ 2) (exchangeBalance f a h 0) := by
+  intro t
+  rw [(wave_deriv f t).deriv,← exchange_offset f law t,add_sub_cancel,
+    ← exchange_conserved f law t]
+  rfl
+
+variable {b K : ℝ}
+
+theorem curve_mode_deriv (a b t : ℝ) :
+    HasDerivAt (curveMode (wave f) a b) (2*a*wave f t*velocity f t) t := by
+  convert (((wave_deriv f t).pow 2).const_mul a).add_const b using 1
+  · rfl
+  ring
+
+def forceError (a b t : ℝ) := Conformal.Inference.acceleration f t -
+  (a^2 * wave f t - 2*a*wave f t*curveMode (wave f) a b t)
+
+theorem curve_product (test : energyCurve (wave f) a b K) (t : ℝ) :
+    velocity f t * forceError f a b t = 0 := by
+  have fixed : exchangeBalance f a (curveMode (wave f) a b) = fun _ => K := by
+    funext s
+    specialize test s
+    rw [(wave_deriv f s).deriv] at test
+    exact test
+  have d := (((velocity_deriv f t).pow 2).add ((curve_mode_deriv f a b t).pow 2)).sub
+    (((wave_deriv f t).pow 2).const_mul (a^2))
+  have e := d.unique (show HasDerivAt (exchangeBalance f a (curveMode (wave f) a b)) 0 t by
+    rw [fixed]; exact hasDerivAt_const _ _)
+  unfold forceError
+  linear_combination e / 2
+
+theorem force_smooth (a b : ℝ) : Differentiable ℝ (forceError f a b) := by
+  have w : Differentiable ℝ (wave f) := fun t => (wave_deriv f t).differentiableAt
+  have m : Differentiable ℝ (curveMode (wave f) a b) :=
+    fun t => (curve_mode_deriv f a b t).differentiableAt
+  exact (((f.d1.differentiable.pow 2).sub f.d1.d1.differentiable).mul w).sub
+    ((w.const_mul _).sub ((w.const_mul _).mul m))
+
+theorem curve_flat (test : energyCurve (wave f) a b K) (t : ℝ)
+    (ne : forceError f a b t ≠ 0) : deriv (forceError f a b) t = 0 := by
+  have prod : velocity f * forceError f a b = fun _ => 0 :=
+    funext (curve_product f test)
+  have zero (s : ℝ) (p : forceError f a b s ≠ 0) : velocity f s = 0 :=
+    (mul_eq_zero.mp (curve_product f test s)).resolve_right p
+  have eq : Conformal.Inference.acceleration f =ᶠ[𝓝 t] fun _ => 0 := by
+    filter_upwards [((force_smooth f a b t).continuousAt.eventually_ne ne)] with s hs
+    have d := (velocity_deriv f s).mul (force_smooth f a b s).hasDerivAt
+    rw [prod] at d
+    have e := d.unique (hasDerivAt_const _ _)
+    rw [zero s hs,zero_mul,add_zero] at e
+    exact (mul_eq_zero.mp e).resolve_right hs
+  have w := wave_deriv f t
+  have m := curve_mode_deriv f a b t
+  have acc := (hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq eq
+  have d := acc.sub ((w.const_mul (a^2)).sub ((w.const_mul (2*a)).mul m))
+  rw [zero t ne] at d
+  exact (d.congr_deriv (by ring)).deriv
+
+theorem curve_converse (test : energyCurve (wave f) a b K)
+    {s t : ℝ} (change : wave f s ≠ wave f t) :
+    ExchangeLaw f a (curveMode (wave f) a b) := by
+  obtain ⟨z,hz⟩ : ∃ z, velocity f z ≠ 0 := by
+    by_contra! hzero
+    exact change (is_const_of_deriv_eq_zero (fun r => (wave_deriv f r).differentiableAt)
+      (fun r => (wave_deriv f r).deriv.trans (hzero r)) s t)
+  have anchor := (mul_eq_zero.mp (curve_product f test z)).resolve_left hz
+  have flat (r : ℝ) : HasDerivAt (fun x => forceError f a b x ^ 2) 0 r := by
+    apply ((force_smooth f a b r).hasDerivAt.pow 2).congr_deriv
+    by_cases e : forceError f a b r = 0
+    · simp [e]
+    simp [curve_flat f test r e]
+  refine ⟨fun r => ?_,curve_mode_deriv f a b⟩
+  have e := is_const_of_deriv_eq_zero (fun x => (flat x).differentiableAt)
+    (fun x => (flat x).deriv) r z
+  rw [anchor,zero_pow (by decide : 2 ≠ 0)] at e
+  exact (velocity_deriv f r).congr_deriv (sub_eq_zero.mp (sq_eq_zero_iff.mp e))
+
+theorem curve_balance (test : energyCurve (wave f) a b K) (t : ℝ) :
+    exchangeBalance f a (curveMode (wave f) a b) t = K := by
+  specialize test t
+  rw [(wave_deriv f t).deriv] at test
+  exact test
+
+theorem curve_array (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (unit : unitHidden B u)
+    (obs : GateHistory B initial seed f steps depth L) {s t : ℝ} (change : L s ≠ L t) :
+    (∃ b K, energyCurve (readWave B L) a b K) ↔
+    ∃ Y, ArrayExchange B f Y a u := by
+  have eq := (history_iff B initial seed f long deep).mp obs
+  rw [history_wave B f active eq]
+  constructor
+  · rintro ⟨b,K,test⟩
+    have move : wave f s ≠ wave f t := by
+      intro e
+      exact change (by rw [eq s,eq t,e])
+    exact ⟨_,(lift_law B f active shape unit (curve_converse f test move)).1⟩
+  · rintro ⟨Y,run⟩
+    exact ⟨_,_,curve_forward f (array_reduction B f Y active shape unit run)⟩
+
+theorem curve_field (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (obs : GateHistory B initial seed f steps depth L)
+    {s t : ℝ} (change : L s ≠ L t) (ha : 0 < a) (hc : 0 < c)
+    (test : energyCurve (readWave B L) a b K) :
+    ∀ x : Vec 4, einsteinL f (3*K) x =
+      couplingConstant (modes B).ħ (power B / (2*c*a^2)) • gateStress B f c x +
+        exchangeStress f a (curveMode (readWave B L) a b) x := by
+  have eq := (history_iff B initial seed f long deep).mp obs
+  rw [history_wave B f active eq] at test ⊢
+  have move : wave f s ≠ wave f t := fun e => change (by rw [eq s,eq t,e])
+  have law := curve_converse f test move
+  obtain ⟨pos,cal⟩ := history_calibration B f active law eq change ha hc
+  have e := exchange_field B f pos hc shape law ((cal _ pos).mpr rfl)
+  rw [curve_balance f test,readEta,history_square B f active law eq change] at e
+  exact e
+
+def fittedRate (W : ℝ → ℝ) (s t z : ℝ) :=
+  Real.sqrt (fitSquare (fun r => W r ^ 2) (deriv W) s t z)
+
+def fittedOffset (W : ℝ → ℝ) (s t a : ℝ) :=
+  (a^2 - energySlope (fun r => W r ^ 2) (deriv W) s t - a^2*(W s ^ 2 + W t ^ 2)) / (2*a)
+
+def fittedBalance (W : ℝ → ℝ) (s a b : ℝ) :=
+  deriv W s ^ 2 + (a * W s ^ 2 + b)^2 - a^2 * W s ^ 2
+
+theorem curve_fit (law : ExchangeLaw f a h) (ha : 0 < a) {s t z : ℝ}
+    (st : level f s ≠ level f t) (tz : level f t ≠ level f z) (zs : level f z ≠ level f s) :
+    fittedRate (wave f) s t z = a ∧
+    fittedOffset (wave f) s t a = h 0 - a * wave f 0 ^ 2 ∧
+    fittedBalance (wave f) s a (h 0 - a * wave f 0 ^ 2) = exchangeBalance f a h 0 := by
+  have d : deriv (wave f) = velocity f := funext fun r => (wave_deriv f r).deriv
+  refine ⟨?_,?_,curve_forward f law s⟩
+  · rw [fittedRate,d,show (fun r => wave f r ^ 2) = level f from rfl,
+      three_levels f law st tz zs,Real.sqrt_sq ha.le]
+  · rw [fittedOffset,d,show (fun r => wave f r ^ 2) = level f from rfl,
+      energy_slope f law st,div_eq_iff (by positivity)]
+    linear_combination a * (exchange_offset f law s + exchange_offset f law t)
+
+/-- No supplied rate, amplitude, calibration or cosmological term. -/
+def passesCurve (W : ℝ → ℝ) (s t z : ℝ) :=
+  let r := fittedRate W s t z
+  let d := fittedOffset W s t r
+  0 < r ∧ energyCurve W r d (fittedBalance W s r d)
+
+theorem gate_criterion (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (unit : unitHidden B u)
+    (obs : GateHistory B initial seed f steps depth L) {s t z : ℝ}
+    (st : L s ≠ L t) (tz : L t ≠ L z) (zs : L z ≠ L s) :
+    passesCurve (readWave B L) s t z ↔ ∃ r, 0 < r ∧ ∃ Y, ArrayExchange B f Y r u := by
+  constructor
+  · intro test
+    exact ⟨_,test.1,(curve_array B initial seed f long deep active shape unit obs st).mp
+      ⟨_,_,test.2⟩⟩
+  · rintro ⟨r,pos,Y,run⟩
+    have eq := (history_iff B initial seed f long deep).mp obs
+    have sep {i j : ℝ} (ne : L i ≠ L j) : level f i ≠ level f j := by
+      intro e
+      unfold level at e
+      exact ne (by rw [eq i,eq j,e])
+    have law := array_reduction B f Y active shape unit run
+    obtain ⟨rate,offset,bal⟩ := curve_fit f law pos (sep st) (sep tz) (sep zs)
+    rw [history_wave B f active eq]
+    unfold passesCurve
+    dsimp only
+    rw [rate,offset,bal]
+    exact ⟨pos,curve_forward f law⟩
+
+theorem gate_prediction (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (obs : GateHistory B initial seed f steps depth L)
+    {s t z : ℝ} (st : L s ≠ L t) (hc : 0 < c) (test : passesCurve (readWave B L) s t z) :
+    let W := readWave B L
+    let r := fittedRate W s t z
+    let d := fittedOffset W s t r
+    ∀ x : Vec 4, einsteinL f (3 * fittedBalance W s r d) x =
+      couplingConstant (modes B).ħ (power B / (2*c*r^2)) • gateStress B f c x +
+        exchangeStress f r (curveMode W r d) x :=
+  curve_field B initial seed f long deep active shape obs st test.1 hc test.2
+
+theorem frame_excluded (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (ev : FrameFlow B f g y) (pos : 0 < g) (obs : GateHistory B initial seed f steps depth L)
+    {s t z : ℝ} (st : L s ≠ L t) : ¬ passesCurve (readWave B L) s t z := by
+  have eq := (history_iff B initial seed f long deep).mp obs
+  rw [history_wave B f active eq]
+  intro test
+  have move : wave f s ≠ wave f t := fun e => st (by rw [eq s,eq t,e])
+  have law := curve_converse f test.2 move
+  obtain ⟨x,hx⟩ := exchange_turn f law test.1.ne'
+  have e := (frame_shape B f g y ev pos).2 x
+  rw [exchange_equation f law] at e
+  have hp := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  linarith
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -5429,5 +5632,18 @@ end Chart
 #print axioms six_fit
 #print axioms six_gate
 #print axioms finite_gate
+#print axioms curve_forward
+#print axioms curve_mode_deriv
+#print axioms curve_product
+#print axioms force_smooth
+#print axioms curve_flat
+#print axioms curve_converse
+#print axioms curve_balance
+#print axioms curve_array
+#print axioms curve_field
+#print axioms curve_fit
+#print axioms gate_criterion
+#print axioms gate_prediction
+#print axioms frame_excluded
 end
 end SpineCutBudget.Orbit

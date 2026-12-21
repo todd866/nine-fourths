@@ -204,6 +204,18 @@ Take three times s, t, z with distinct squared inverse scales q = w². Sample ea
 
 [Orbit.finite_gate](../checks/SpineOrbit.lean#L5089) proves simultaneous accuracy to any positive tolerance. First choose sufficiently small nonzero spacing. For each such spacing take the common drive sufficiently close to zero with feedback length and contact depth increasing. The six readings are gate statistics, each of which can require many interactions. The theorem supplies no numerical cutoff or experimental sample budget. Additive errors after the square root must vanish, and their change within each pair divided by d must also vanish. Fixed independent noise is outside this guarantee.
 
+### Does the observed curve force the proposed dynamics?
+
+Let W be the normalized square root of the limiting gate signal and q = W². Fit a positive rate a, an offset b and a balance K from three distinct levels and their slopes. Then test the entire history against
+
+    (W′)² = K − b² + (a² − 2ab) q − a² q².
+
+[Orbit.gate_criterion](../checks/SpineOrbit.lean#L5273) proves that the test passes exactly when some array with the proposed exchange law realizes this profile, given the spatial response and a normalized hidden direction. The three points determine the coefficients. Agreement elsewhere is a separate prediction. The result establishes compatibility with this array model and leaves the microscopic realization open.
+
+Differentiation first gives the acceleration error multiplied by velocity. At rest that product alone tells us nothing. [Orbit.curve_flat](../checks/SpineOrbit.lean#L5166) shows that wherever the error is nonzero its derivative vanishes. The squared error therefore has zero derivative everywhere. Motion at even one point forces it to vanish globally. [Orbit.curve_converse](../checks/SpineOrbit.lean#L5186) uses this argument without assuming isolated turning points.
+
+[Orbit.gate_prediction](../checks/SpineOrbit.lean#L5297) derives the corrected field equation with cosmological term 3K from the fitted curve, with the conformal probe, spatial response and positive area scale still supplied. [Orbit.frame_excluded](../checks/SpineOrbit.lean#L5309) proves that the original positive-gain flow cannot pass on a changing global profile. Finite parameter estimates alone cannot verify the full curve.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -243,6 +255,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Curve criterion | [Orbit.curve_forward](../checks/SpineOrbit.lean#L5127) | Every exchange traces a fixed curve of squared velocity against squared inverse scale | Smooth scalar exchange |
+| Curve criterion | [Orbit.curve_product](../checks/SpineOrbit.lean#L5145) | The energy test forces velocity times the acceleration error to vanish | Exact curve at every point |
+| Curve criterion | [Orbit.curve_flat](../checks/SpineOrbit.lean#L5166) | Where acceleration error is nonzero its derivative vanishes | Smooth profile and exact curve |
+| Curve criterion | [Orbit.curve_converse](../checks/SpineOrbit.lean#L5186) | The full curve implies the scalar equations even at zero velocity | Smooth nonconstant inverse scale, exact energy identity |
+| Curve criterion | [Orbit.curve_array](../checks/SpineOrbit.lean#L5211) | Some offset and balance fit exactly iff an array realization exists at that rate | Changing gate history, positive power, spatial shape, chosen normalized hidden direction and limiting gate regime |
+| Curve criterion | [Orbit.curve_field](../checks/SpineOrbit.lean#L5228) | The fitted balance and rate fix the cosmological term and calibration for the corrected field | Full energy curve, positive rate and area scale, compatible spatial response and changing gate history |
+| Curve criterion | [Orbit.curve_fit](../checks/SpineOrbit.lean#L5254) | Three distinct levels and velocities recover the rate, offset and balance | Positive scalar exchange rate |
+| Curve criterion | [Orbit.gate_criterion](../checks/SpineOrbit.lean#L5273) | The fitted full curve passes iff some positive-rate exchange array realizes the same profile | Three distinct gate levels, known power, compatible spatial response, chosen normalized hidden direction and exact limiting history |
+| Curve criterion | [Orbit.gate_prediction](../checks/SpineOrbit.lean#L5297) | The measured curve supplies the parameters in the corrected field equation | Positive power and area scale, spatial shape, changing gate history and full fitted curve test |
+| Curve criterion | [Orbit.frame_excluded](../checks/SpineOrbit.lean#L5309) | The original positive-gain flow fails the fitted curve test | Global changing profile, positive power and limiting gate measurements |
 | Finite readings | [Orbit.energy_slope](../checks/SpineOrbit.lean#L4934) | The secant slope of v² against w² equals a² − a(h₁ + h₂) | Scalar exchange and distinct levels |
 | Finite readings | [Orbit.three_levels](../checks/SpineOrbit.lean#L4943) | Two secant slopes give the rate squared without a second derivative | Three pairwise distinct levels and their instantaneous velocities |
 | Finite readings | [Orbit.fit_limit](../checks/SpineOrbit.lean#L4959) | The fitted squared rate converges as the levels and velocities converge | Three distinct limiting levels |
@@ -1006,6 +1028,13 @@ python3 tools/registration_map.py --route Orbit.finite_gate Orbit.running_correl
 python3 tools/registration_map.py --route Orbit.finite_gate Orbit.array_reduction
 python3 tools/registration_map.py --route Orbit.finite_gate Orbit.sample_speed
 python3 tools/registration_map.py --route Orbit.finite_gate Orbit.three_levels
+python3 tools/registration_map.py --route Orbit.gate_criterion Orbit.curve_flat
+python3 tools/registration_map.py --route Orbit.gate_criterion Orbit.lift_law
+python3 tools/registration_map.py --route Orbit.gate_criterion Orbit.array_reduction
+python3 tools/registration_map.py --route Orbit.gate_criterion Orbit.three_levels
+python3 tools/registration_map.py --route Orbit.gate_prediction Orbit.exchange_field
+python3 tools/registration_map.py --route Orbit.gate_prediction Orbit.curve_converse
+python3 tools/registration_map.py --route Orbit.frame_excluded Orbit.exchange_turn
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
