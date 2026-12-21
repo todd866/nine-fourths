@@ -12,16 +12,37 @@ relation is linear.
 The point of comparison is relative contact order, which is the quantity the
 literature already uses. A new quantity earns its place only by beating it, or by
 explaining what it leaves.
+
+The published table is not one measurement per chain. It lists one chain twice, with
+two rates, and four times it gives one measurement to two chains. All of those rows
+are left out and the reason is printed: nothing in the table says which to believe.
+
+Two ways to score a model on chains it was not fitted to, both keeping every chain
+the table gives one protein name on one side:
+
+    --holdout 400         random splits, a third of the chains held out each time
+    --holdout-class       a whole structural class held out, for each class in turn
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import math
+import sys
+from collections import Counter
 from pathlib import Path
 
-import numpy as np
-from scipy import stats
+try:
+    import numpy as np
+    from scipy import stats
+except ModuleNotFoundError:      # the fits need both; the join and the splits neither
+    np = stats = None
+
+# What is read from the published table, by the names used here.
+NUMBERS = {"ln_kf": "ln kf", "co_table": "Contact Order", "length": "Protein Length",
+           "temperature": "Temperature", "ph": "pH"}
+WORDS = {"folding_type": "Folding Type", "sclass": "Structural Class",
+         "protein": "Name"}
 
 QUANTITIES = [
     ("co", "relative contact order (recomputed here)"),
@@ -65,57 +86,107 @@ QUANTITIES = [
     ("alignwait_total", "the alignment law's wait, summed over the path"),
     ("alignwait_max", "its largest single term"),
     ("alignwait_mean", "its mean per registration"),
+    ("log_detuning_mean", "log of the mean spread of rates a contact must bridge"),
     ("aco", "absolute contact order: published CO x length"),
     ("log_aco", "log absolute contact order"),
 ]
 
 
-def load(path: Path, table: Path):
-    """Join our structural measurements to the published rates, by PDB id and chain."""
-    rates = {}
+def numbers(row: dict) -> dict[str, float]:
+    """The fields of a row that hold a number. A blank or an NA holds none."""
+    return {key: float(value) for key, value in row.items() if value not in ("", "NA")}
+
+
+def published_rates(table: Path) -> tuple[dict[tuple[str, str], dict], list[str]]:
+    """The published row of each chain, and why each row left out was left out.
+
+    A chain is used when the table is clear about it: it has one rate, and no other
+    chain is given the same measurement, which is the same rate at the same
+    temperature and pH. Where the table is not clear every row concerned goes.
+    Keeping one of them would be choosing the data.
+    """
+    listed: dict[tuple[str, str], list[dict]] = {}
     with table.open(newline="", encoding="utf-8", errors="replace") as handle:
         for row in csv.DictReader(handle):
-            key = ((row.get("PDB Id") or "").strip().upper(),
-                   (row.get("Chain") or "A").strip() or "A")
-            rates[key] = {"ln_kf": row.get("ln kf", ""),
-                          "co_table": row.get("Contact Order", ""),
-                          "length": row.get("Protein Length", ""),
-                          "folding_type": row.get("Folding Type", "")}
+            chain = ((row.get("PDB Id") or "").strip().upper(),
+                     (row.get("Chain") or "A").strip() or "A")
+            field = {ours: (row.get(theirs) or "").strip()
+                     for ours, theirs in {**NUMBERS, **WORDS}.items()}
+            listed.setdefault(chain, []).append(
+                {**{key: field[key] for key in WORDS},
+                 **numbers({key: field[key] for key in NUMBERS})})
 
-    rows = []
+    rates: dict[tuple[str, str], dict] = {}
+    reasons: list[str] = []
+    measured: dict[tuple, list[tuple[str, str]]] = {}
+    for chain, rows in listed.items():
+        if any(row != rows[0] for row in rows):
+            reasons.append(f"{' '.join(chain)}: listed {len(rows)} times, "
+                           + " and ".join(f"{row['folding_type']} at ln kf "
+                                          f"{row.get('ln_kf')}" for row in rows))
+        elif "ln_kf" not in rows[0]:
+            reasons.append(f"{' '.join(chain)}: no rate")
+        else:
+            rates[chain] = rows[0]
+        for one in {(row["ln_kf"], row.get("temperature"), row.get("ph"))
+                    for row in rows if "ln_kf" in row}:
+            measured.setdefault(one, []).append(chain)
+    for (rate, temperature, ph), chains in measured.items():
+        if len(chains) > 1:
+            reasons.append(f"{' and '.join(map(' '.join, chains))}: one measurement, "
+                           f"ln kf {rate} at {temperature} C and pH {ph}")
+            for chain in chains:
+                rates.pop(chain, None)
+    return rates, reasons
+
+
+def load(path: Path, table: Path):
+    """Join our structural measurements to the published rates, by PDB id and chain.
+
+    One entry per chain. What is left out is printed, with the reason.
+    """
+    rates, reasons = published_rates(table)
+    measured: dict[tuple[str, str], list[dict]] = {}
     with path.open(newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
-            published = rates.get((row["pdb"].strip().upper(), row["chain"].strip()))
-            if published is None:
-                continue
-            row = {**row, **published}
-            try:
-                entry = {k: float(v) for k, v in row.items()
-                         if k not in ("pdb", "chain", "folding_type") and v not in ("", "NA")}
-            except ValueError:
-                continue
-            if "ln_kf" not in entry:
-                continue
-            if entry.get("co_table") and entry.get("length"):
-                entry["aco"] = entry["co_table"] * entry["length"] / 100.0
-                entry["log_aco"] = math.log(entry["aco"])
-            if entry.get("depth", 0) > 0:
-                entry["log_depth"] = math.log(entry["depth"])
-            if entry.get("slow_half", 0) > 0:
-                entry["log_slow_half"] = math.log(entry["slow_half"])
-                if entry.get("rank"):
-                    entry["slow_half_frac"] = entry["slow_half"] / entry["rank"]
-            if entry.get("depth_all", 0) > 0:
-                entry["log_depth_all"] = math.log(entry["depth_all"])
-            if entry.get("walk_price", 0) > 0:
-                entry["log_walk_price"] = math.log(entry["walk_price"])
-            if math.isfinite(entry.get("wait_total", float("nan"))):
-                entry["neg_wait_total"] = -entry["wait_total"]
-            if entry.get("contacts"):
-                entry["free_frac"] = entry["free"] / entry["contacts"]
-            entry["pdb"] = row["pdb"] + row["chain"]
-            entry["folding_type"] = (row.get("folding_type") or "").strip()
-            rows.append(entry)
+            chain = (row["pdb"].strip().upper(), row["chain"].strip())
+            measured.setdefault(chain, []).append(row)
+
+    rows = []
+    for chain, copies in measured.items():
+        if any(copy != copies[0] for copy in copies):
+            reasons.append(f"{' '.join(chain)}: measured here {len(copies)} times, "
+                           "with different results")
+            continue
+        if chain not in rates:
+            continue
+        ours, published = copies[0], rates[chain]
+        entry = {**numbers({key: value for key, value in ours.items()
+                            if key not in ("pdb", "chain")}), **published}
+        if entry.get("co_table") and entry.get("length"):
+            entry["aco"] = entry["co_table"] * entry["length"] / 100.0
+            entry["log_aco"] = math.log(entry["aco"])
+        if entry.get("depth", 0) > 0:
+            entry["log_depth"] = math.log(entry["depth"])
+        if entry.get("slow_half", 0) > 0:
+            entry["log_slow_half"] = math.log(entry["slow_half"])
+            if entry.get("rank"):
+                entry["slow_half_frac"] = entry["slow_half"] / entry["rank"]
+        if entry.get("depth_all", 0) > 0:
+            entry["log_depth_all"] = math.log(entry["depth_all"])
+        if entry.get("walk_price", 0) > 0:
+            entry["log_walk_price"] = math.log(entry["walk_price"])
+        if entry.get("detuning_mean", 0) > 0:
+            entry["log_detuning_mean"] = math.log(entry["detuning_mean"])
+        if math.isfinite(entry.get("wait_total", float("nan"))):
+            entry["neg_wait_total"] = -entry["wait_total"]
+        if entry.get("contacts"):
+            entry["free_frac"] = entry["free"] / entry["contacts"]
+        entry["pdb"] = ours["pdb"] + ours["chain"]
+        entry["protein"] = published["protein"].upper() or entry["pdb"]
+        rows.append(entry)
+    for reason in reasons:
+        print(f"left out: {reason}")
     return rows
 
 
@@ -173,53 +244,173 @@ MODELS = [
     ("long-range order + log depth + path price",
      ["lro", "log_depth", "walk_price_mean"]),
     ("long-range order + price per mode", ["lro", "price_mean"]),
+    ("long-range order + log mean detuning", ["lro", "log_detuning_mean"]),
 ]
+
+
+def split(proteins: list[str], order, cut: int) -> tuple[list[int], list[int]]:
+    """Row numbers of the tested side and the fitted side of one random split.
+
+    `proteins` names the protein in each row and `order` is a permutation of the
+    distinct names. Whole proteins are tested, in that order, until `cut` rows are,
+    so no protein is ever on both sides.
+    """
+    rows_of: dict[str, list[int]] = {}
+    for row, name in enumerate(proteins):
+        rows_of.setdefault(name, []).append(row)
+    names = list(rows_of)
+    test: list[int] = []
+    for index in order:
+        if len(test) >= cut:
+            break
+        test += rows_of[names[index]]
+    tested = set(test)
+    return test, [row for row in range(len(proteins)) if row not in tested]
+
+
+def predict(rows: list[dict], keys: list[str], train: list[int], test: list[int]):
+    """The tested rows' ln kf, and what a least-squares fit to the others makes of it."""
+    y = np.array([r["ln_kf"] for r in rows])
+    design = np.column_stack([np.ones(len(rows))]
+                             + [np.array([r[k] for r in rows]) for k in keys])
+    beta = np.linalg.lstsq(design[train], y[train], rcond=None)[0]
+    return y[test], design[test] @ beta
+
+
+def r_squared(truth, predicted) -> float:
+    """R^2 of the tested chains against their own mean, which a model has to beat to
+    score above zero."""
+    return float(1.0 - np.sum((truth - predicted) ** 2)
+                 / np.sum((truth - truth.mean()) ** 2))
 
 
 def holdout(rows: list[dict], keys: list[str], repeats: int, fraction: float,
             seed: int) -> tuple[float, float, float]:
-    """Mean, spread and worst test R^2 over repeated random splits.
-
-    R^2 on the held-out chains is measured against the held-out chains' own
-    mean, so a model that only reproduces the training average scores zero, and
-    a model that is worse than that average scores below zero.
-    """
-    y = np.array([r["ln_kf"] for r in rows])
-    design = np.column_stack([np.ones(len(rows))]
-                             + [np.array([r[k] for r in rows]) for k in keys])
+    """Mean, spread and worst test R^2 over repeated random splits."""
+    proteins = [r["protein"] for r in rows]
     rng = np.random.default_rng(seed)
-    scores = []
     cut = int(round(len(rows) * fraction))
+    scores = []
     for _ in range(repeats):
-        shuffled = rng.permutation(len(rows))
-        test, train = shuffled[:cut], shuffled[cut:]
-        beta = np.linalg.lstsq(design[train], y[train], rcond=None)[0]
-        predicted = design[test] @ beta
-        truth = y[test]
-        scores.append(1.0 - np.sum((truth - predicted) ** 2)
-                      / np.sum((truth - truth.mean()) ** 2))
+        test, train = split(proteins, rng.permutation(len(set(proteins))), cut)
+        scores.append(r_squared(*predict(rows, keys, train, test)))
     scores = np.array(scores)
     return float(scores.mean()), float(scores.std()), float(scores.min())
 
 
-def report_holdout(rows: list[dict], repeats: int, fraction: float, seed: int) -> None:
+def classes(rows: list[dict], least: int = 10) -> list[str]:
+    """The structural classes with at least `least` chains.
+
+    Rows with no class label belong to none: one of them could be of the very class
+    being held out, so a fit that used it would not be blind to that class.
+    """
+    sizes = Counter(r["sclass"] for r in rows if r["sclass"])
+    return sorted(name for name, size in sizes.items() if size >= least)
+
+
+def class_holdout(rows: list[dict], keys: list[str], held: list[str]) -> list[tuple]:
+    """For each class in `held`, its ln kf and what a fit to the other `classes` makes
+    of it."""
+    pool, results = classes(rows), []
+    for name in held:
+        test = [i for i, r in enumerate(rows) if r["sclass"] == name]
+        inside = {rows[i]["protein"] for i in test}
+        train = [i for i, r in enumerate(rows)
+                 if r["sclass"] in pool and r["protein"] not in inside]
+        results.append(predict(rows, keys, train, test))
+    return results
+
+
+def pooled(results: list[tuple]) -> tuple:
+    """The classes' results as one: every tested ln kf, and every prediction."""
+    return tuple(np.concatenate(side) for side in zip(*results))
+
+
+def gain_interval(truth, before, after, draws: int = 10000) -> tuple[float, float]:
+    """95% interval for the gain in R^2 of one set of predictions over another, from
+    resampling the tested chains. The fits stay as they are, so the truth is wider."""
+    picks = np.random.default_rng(0).integers(0, len(truth), (draws, len(truth)))
+    saved = ((truth - before) ** 2 - (truth - after) ** 2)[picks].sum(axis=1)
+    spread = truth[picks].var(axis=1) * len(truth)
+    low, high = np.percentile(saved / spread, [2.5, 97.5])
+    return float(low), float(high)
+
+
+def complete(rows: list[dict]) -> list[dict]:
+    """The chains with every quantity the models use, so all are scored on one set."""
     needed = sorted({k for _, keys in MODELS for k in keys} | {"ln_kf"})
-    usable = [r for r in rows
-              if all(math.isfinite(r.get(k, float("nan"))) for k in needed)]
+    return [r for r in rows
+            if all(math.isfinite(r.get(k, float("nan"))) for k in needed)]
+
+
+def report_holdout(rows: list[dict], repeats: int, fraction: float, seed: int) -> None:
+    usable = complete(rows)
     if len(usable) < 20:
         print("not enough chains with every quantity for a held-out test")
         return
     cut = int(round(len(usable) * fraction))
     print(f"\nHeld-out test, two-state only: {repeats} random splits of "
-          f"{len(usable)} chains, {len(usable) - cut} fitted / {cut} tested")
-    print(f"  {'model':<42} {'mean R2':>8} {'sd':>7} {'worst':>8}")
+          f"{len(usable)} chains, each testing {cut} or just over")
+    print(f"  {'model':<46} {'mean R2':>8} {'sd':>7} {'worst':>8}")
     for name, keys in MODELS:
         mean, spread, worst = holdout(usable, keys, repeats, fraction, seed)
-        print(f"  {name:<42} {mean:>8.3f} {spread:>7.3f} {worst:>8.3f}")
+        print(f"  {name:<46} {mean:>8.3f} {spread:>7.3f} {worst:>8.3f}")
+
+
+def report_class_holdout(rows: list[dict], held: list[str]) -> None:
+    usable = complete(rows)
+    pool = classes(usable)
+    held = held or pool
+    if len(pool) < 2 or not set(held) <= set(pool):
+        print(f"\ncannot hold out {', '.join(held) or 'a class'}: the classes with "
+              f"enough chains are {', '.join(pool) or 'none'}")
+        return
+    sizes = Counter(r["sclass"] or "unlabelled" for r in usable)
+    print(f"\nHeld-out class, two-state only: fitted on the rest of {', '.join(pool)}")
+    print("  on neither side: " + (", ".join(
+        f"{size} {name}" for name, size in sizes.items() if name not in pool) or "none"))
+    print(f"  {'model':<46} " + " ".join(f"{f'{c} ({sizes[c]})':>9}" for c in held)
+          + "    pooled   gain on long-range order, 95%")
+    truth, baseline = pooled(class_holdout(usable, ["lro"], held))
+    for name, keys in MODELS:
+        results = class_holdout(usable, keys, held)
+        together = pooled(results)
+        low, high = gain_interval(truth, baseline, together[1])
+        print(f"  {name:<46} "
+              + " ".join(f"{r_squared(*result):>9.3f}" for result in results)
+              + f" {r_squared(*together):>9.3f}"
+              + (f"   {low:+.2f} to {high:+.2f}" if keys != ["lro"] else ""))
+
+
+def report_two_terms(rows: list[dict]) -> None:
+    """The coefficients of long-range order with the path price per registration."""
+    price = np.array([r["walk_price_mean"] for r in rows])
+    design = np.column_stack([np.ones(len(rows)), [r["lro"] for r in rows], price])
+    fit = np.linalg.lstsq(design, np.array([r["ln_kf"] for r in rows]), rcond=None)[0]
+    print(f"\nTwo terms, fitted to all {len(rows)}: ln kf = {fit[0]:.1f} {fit[1]:+.2f} "
+          f"* long-range order {fit[2]:+.1f} * path price per registration")
+    print(f"  the price per registration spans {price.min():.2f} to {price.max():.2f}, "
+          f"sd {price.std():.3f}")
+
+
+def report_locking(rows: list[dict], title: str) -> None:
+    """Which relations lock (`PhaseLock.locks_iff`), from the walk's detunings."""
+    print(f"\nLocking, {title} ({len(rows)} chains):")
+    for coupling in (0.25, 0.5, 1.0, 2.0):
+        locked = sum(r["detuning_max"] <= 2.0 * coupling for r in rows)
+        print(f"  every relation locks in {locked} at coupling {coupling:g}")
+    slips = [r["pdb"] for r in rows if r["slip_count"] > 0]
+    print(f"  some relation slips at the walk's own coupling, 1, in {len(slips)}")
+    implied = int(sum(r["unpaid"] for r in rows))
+    loose = {r["pdb"]: int(r["unpaid"] - r["locked_unpaid"]) for r in rows
+             if r["unpaid"] > r["locked_unpaid"]}
+    print(f"  of {implied} contacts implied to tolerance {sum(loose.values())} do not "
+          f"lock: {', '.join(f'{n} in {name}' for name, n in loose.items()) or 'none'}")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--ranks", required=True, type=Path,
                         help="the table rulerank.py wrote")
     parser.add_argument("--table", required=True, type=Path,
@@ -229,13 +420,25 @@ def main() -> int:
     parser.add_argument("--test-fraction", type=float, default=1 / 3,
                         help="share of chains held out of each fit")
     parser.add_argument("--seed", type=int, default=20261218)
+    parser.add_argument("--holdout-class", nargs="*", metavar="CLASS", default=None,
+                        help="hold out a whole structural class and fit on the others: "
+                             "name the classes to test, or none for each in turn")
     args = parser.parse_args()
+    if np is None:
+        print("this tool needs numpy and scipy; run it as\n"
+              "  uv run --no-project --with numpy --with scipy python3 -I "
+              "tools/folding/compare.py ...", file=sys.stderr)
+        return 2
     rows = load(args.ranks, args.table)
 
     two_state = [r for r in rows if r["folding_type"].lower().startswith("two")]
     report(two_state, "Two-state folders")
     if args.holdout:
         report_holdout(two_state, args.holdout, args.test_fraction, args.seed)
+    if args.holdout_class is not None:
+        report_class_holdout(two_state, args.holdout_class)
+    report_locking(two_state, "two-state only")
+    report_locking(rows, "every chain with a measured rate")
     report(rows, "Every chain with a measured rate")
 
     # Does any of it survive once the published baselines have had their say?
@@ -245,7 +448,7 @@ def main() -> int:
               "walk_price_mean", "walk_paid_frac", "log_walk_price",
               "wait_total", "wait_max", "wait_mean", "wait_gap",
               "align_at_peak", "align_max", "align_mean", "alignwait_total",
-              "alignwait_max", "alignwait_mean")
+              "alignwait_max", "alignwait_mean", "log_detuning_mean")
     usable = [r for r in two_state
               if all(math.isfinite(r.get(k, float("nan"))) for k in needed)]
     if len(usable) >= 10:
@@ -322,7 +525,9 @@ def main() -> int:
                 ("alignwait_total", ["length"]),
                 ("alignwait_total", ["co_table", "lro", "aco_own", "length"]),
                 ("alignwait_mean", ["co_table", "lro", "aco_own", "length"]),
-                ("lro", ["alignwait_total"])]:
+                ("lro", ["alignwait_total"]),
+                ("log_detuning_mean", ["lro"]),
+                ("log_detuning_mean", ["lro", "walk_price_mean"])]:
             pearson, spearman = partial(target, controls)
             print(f"  {target:<12} controlling for {', '.join(controls):<34}"
                   f" {pearson:>7.3f} {spearman:>8.3f}")
@@ -363,6 +568,7 @@ def main() -> int:
                       f"clock each that is {(k.max() - k.min()) * floor:.1f} nats "
                       f"against the rates' {y.max() - y.min():.1f}")
 
+        report_two_terms(usable)
         print("\nFits, two-state only (R^2):")
         for name, keys in [("contact order", ["co_table"]),
                            ("log absolute contact order", ["log_aco"]),

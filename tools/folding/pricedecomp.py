@@ -17,12 +17,16 @@ claim, both of which cut it down.
    classes, so a fit can learn class membership. Fitting on every class but one
    and testing on the held-out class is the harder and fairer test.
 
+The join, the splits and the score are `compare.py`'s, so the numbers here and there
+are the same numbers.
+
 Needs the compliance sequences `rulerank.py --compliances` writes, since it
 recomputes the price at several resolutions without rerunning the walk.
 
 Usage, from the repository root:
 
-    uv run --no-project --with numpy python3 -I tools/folding/pricedecomp.py \
+    uv run --no-project --with numpy --with scipy python3 -I \
+        tools/folding/pricedecomp.py \
         --ranks docs/data/folding_depth.csv --table <published csv> \
         --compliances <the file rulerank.py --compliances wrote>
 """
@@ -30,25 +34,29 @@ Usage, from the repository root:
 from __future__ import annotations
 
 import argparse
-import csv
 import math
-from collections import Counter
+import sys
 from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import compare  # noqa: E402
+
 FINE = 0.4          # angstroms: fine enough that every registration is charged
 CALIBRATED = 1.02   # angstroms: what the heat calibration selects
+RESOLUTIONS = (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.02, 1.2)
 
 
-def read_compliances(path: Path) -> dict[tuple[str, str], list[float]]:
-    sequences: dict[tuple[str, str], list[float]] = {}
+def read_compliances(path: Path) -> dict[str, list[float]]:
+    """Each chain's compliance sequence, by PDB id and chain as `compare.py` names it."""
+    sequences: dict[str, list[float]] = {}
     with path.open(encoding="utf-8") as handle:
         for line in handle:
             fields = line.rstrip("\n").split(",")
             if len(fields) < 4:
                 continue
-            sequences[(fields[0], fields[1])] = [float(v) for v in fields[3].split()]
+            sequences[fields[0] + fields[1]] = [float(v) for v in fields[3].split()]
     return sequences
 
 
@@ -59,81 +67,31 @@ def price_at(compliances: list[float], delta: float) -> tuple[float, int]:
     return sum(0.5 * math.log(value / floor) for value in charged), len(charged)
 
 
-def score(design: np.ndarray, y: np.ndarray, train, test) -> float:
-    """Out-of-sample R², predicting the held-out rates from a fit on the rest."""
-    beta, *_ = np.linalg.lstsq(design[train], y[train], rcond=None)
-    residual = ((y[test] - design[test] @ beta) ** 2).sum()
-    total = ((y[test] - y[train].mean()) ** 2).sum()
-    return 1.0 - residual / total
-
-
-def design_of(rows: list[dict], features: list[str]) -> np.ndarray:
-    return np.column_stack([np.ones(len(rows))]
-                           + [[row[name] for row in rows] for name in features])
-
-
-def random_splits(rows, features, splits: int, seed: int):
-    rng = np.random.default_rng(seed)
-    y = np.array([row["lnkf"] for row in rows])
-    design = design_of(rows, features)
-    kept = len(rows) - len(rows) // 3
-    out = [score(design, y, idx[:kept], idx[kept:])
-           for idx in (rng.permutation(len(rows)) for _ in range(splits))]
-    out = np.array(out)
-    return out.mean(), out.std(), out.min()
-
-
-def class_holdout(rows, features):
-    y = np.array([row["lnkf"] for row in rows])
-    design = design_of(rows, features)
-    groups = [row["sclass"] for row in rows]
-    answers = []
-    for group in sorted(set(groups)):
-        test = np.array([i for i, g in enumerate(groups) if g == group])
-        train = np.array([i for i, g in enumerate(groups) if g != group])
-        if len(test) < 4 or len(train) < 8:
-            continue
-        answers.append((group, len(test), score(design, y, train, test)))
-    return answers
+def per_registration(compliances: list[float], delta: float) -> float:
+    """That price per registration charged."""
+    price, count = price_at(compliances, delta)
+    return price / max(count, 1)
 
 
 def load(ranks: Path, table: Path, compliances: Path) -> list[dict]:
+    """The two-state rows of `compare.load` that have a compliance sequence."""
     sequences = read_compliances(compliances)
-    published: dict[tuple[str, str], tuple[float, str, str]] = {}
-    with table.open(newline="", encoding="utf-8", errors="replace") as handle:
-        for row in csv.DictReader(handle):
-            key = ((row.get("PDB Id") or "").strip(),
-                   ((row.get("Chain") or "A").strip() or "A"))
-            try:
-                published[key] = (float(row["ln kf"]),
-                                  (row.get("Folding Type") or "").strip(),
-                                  (row.get("Structural Class") or "").strip())
-            except (KeyError, ValueError):
-                continue
-
     rows: list[dict] = []
-    with ranks.open(newline="", encoding="utf-8") as handle:
-        for row in csv.DictReader(handle):
-            key = (row["pdb"], row["chain"])
-            series, info = sequences.get(key), published.get(key)
-            if not series or not info:
-                continue
-            rate, folding_type, structural_class = info
-            if not folding_type.upper().startswith("T"):   # two-state only
-                continue
-            residues = int(row["residues"])
-            fine_price, fine_count = price_at(series, FINE)
-            coarse_price, coarse_count = price_at(series, CALIBRATED)
-            rows.append({
-                "lnkf": rate, "sclass": structural_class,
-                "lro": float(row["lro"]), "clocks": float(row["align_mean"]),
-                "price_fine": fine_price / max(fine_count, 1),
-                "price_calibrated": coarse_price / max(coarse_count, 1),
-                "dropped_frac": (fine_count - coarse_count) / residues,
-                "regs_per_residue": fine_count / residues,
-                "mean_log_compliance": float(np.mean(np.log(series))),
-                "charged_frac_fine": fine_count / len(series),
-            })
+    for row in compare.load(ranks, table):
+        series = sequences.get(row["pdb"])
+        if not series or not row["folding_type"].lower().startswith("two"):
+            continue
+        fine_count = price_at(series, FINE)[1]
+        coarse_count = price_at(series, CALIBRATED)[1]
+        rows.append({
+            **row, "series": series,
+            "price_fine": per_registration(series, FINE),
+            "price_calibrated": per_registration(series, CALIBRATED),
+            "dropped_frac": (fine_count - coarse_count) / row["residues"],
+            "regs_per_residue": fine_count / row["residues"],
+            "mean_log_compliance": float(np.mean(np.log(series))),
+            "charged_frac_fine": fine_count / len(series),
+        })
     return rows
 
 
@@ -164,29 +122,45 @@ def main() -> int:
     print(f"  fitted intercept {intercept:.4f}   predicted {-math.log(FINE):.4f}")
     print(f"  correlation      {np.corrcoef(fine, mean_log)[0, 1]:.6f}")
 
-    base = ["lro", "clocks"]
+    base = ["lro", "align_mean"]
     trials = [("baseline: LRO + clocks", []),
               (f"+ price per registration at {FINE} A", ["price_fine"]),
               (f"+ price per registration at {CALIBRATED} A", ["price_calibrated"]),
               ("+ mean log compliance", ["mean_log_compliance"]),
               ("+ registrations per residue", ["regs_per_residue"]),
               ("+ fraction of registrations that drop between them", ["dropped_frac"])]
+
+    def random_split(features: list[str]) -> tuple[float, float, float]:
+        return compare.holdout(rows, features, args.splits, 1 / 3, args.seed)
+
     print(f"\nRandom split, {args.splits} x (2/3 fit, 1/3 test), seed {args.seed}"
           " -- mean R2, sd, worst:")
     for name, extra in trials:
-        mean, sd, worst = random_splits(rows, base + extra, args.splits, args.seed)
+        mean, sd, worst = random_split(base + extra)
         print(f"  {name:56s} {mean:6.3f} {sd:6.3f} {worst:7.3f}")
 
-    print("\nStructural classes present:",
-          dict(Counter(row["sclass"] for row in rows)))
-    print("\nLeave-one-class-out (fit on the other classes, test on this one):")
+    rivals = ["co_table", "lro", "aco_own", "length"]
+    print("\nThe same splits, by the resolution the price is taken at -- mean R2:")
+    print(f"  no price: LRO {random_split(['lro'])[0]:.3f}, "
+          f"LRO + clocks {random_split(base)[0]:.3f}, "
+          f"rivals {random_split(rivals)[0]:.3f}, "
+          f"rivals + log depth {random_split(rivals + ['log_depth'])[0]:.3f}")
+    print("  delta (A)   LRO + clocks + price   rivals + price")
+    for delta in RESOLUTIONS:
+        for row in rows:
+            row["price"] = per_registration(row["series"], delta)
+        print(f"  {delta:<9}   {random_split(base + ['price'])[0]:20.3f}"
+              f"   {random_split(rivals + ['price'])[0]:14.3f}")
+
+    held = compare.classes(rows)
+    print(f"\nLeave-one-class-out (fit on the other two of {', '.join(held)};"
+          " unlabelled rows and smaller classes on neither side):")
     for name, extra in trials[:3]:
-        answers = class_holdout(rows, base + extra)
-        line = "  ".join(f"{group or 'unlabelled'}(n={size}) {value:+.3f}"
-                         for group, size, value in answers)
-        print(f"  {name:40s} {line}")
-    print("\nA gain that appears on random splits and not here was partly a"
-          " within-class gain: random splits mix the classes.")
+        results = compare.class_holdout(rows, base + extra, held)
+        line = "  ".join(f"{group}(n={len(result[0])}) {compare.r_squared(*result):+.3f}"
+                         for group, result in zip(held, results))
+        print(f"  {name:40s} {line}  pooled "
+              f"{compare.r_squared(*compare.pooled(results)):+.3f}")
     return 0
 
 

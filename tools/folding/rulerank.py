@@ -34,7 +34,8 @@ Usage, from the repository root:
         --table <csv> --cache <dir> --out <csv>
 
 The table is any CSV with `PDB Id` and `Chain` columns: it says which chains to
-measure, and nothing of it is copied into the output. Structures are downloaded
+measure, and nothing of it is copied into the output. A chain it lists twice is
+measured once: one structure is one row of ours. Structures are downloaded
 from RCSB into the cache directory once. Both are untrusted inputs: this script
 only reads them.
 """
@@ -573,11 +574,16 @@ def main() -> int:
 
     results = []
     sequences: list[tuple[str, str, int, list[float]]] = []
+    seen: set[tuple[str, str]] = set()
     for entry in entries:
         pdb_id = (entry.get("PDB Id") or "").strip()
         chain = (entry.get("Chain") or "A").strip() or "A"
         if not pdb_id:
             continue
+        if (pdb_id.upper(), chain) in seen:
+            print(f"{pdb_id}{chain}: listed again, already measured", file=sys.stderr)
+            continue
+        seen.add((pdb_id.upper(), chain))
         try:
             path = fetch(pdb_id, args.cache)
             rows, modes, contacts, n, ca, cartesian = model(
