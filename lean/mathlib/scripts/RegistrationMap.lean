@@ -72,6 +72,6 @@ def main (args : List String) : IO Unit := do
   unsafe enableInitializersExecution
   let env ← importModules #[{ module := `Unification.RegistrationHeat.StreamReset },
       { module := `Unification.RegistrationHeat.ContactGeometry },
-      { module := `Unification.RegistrationHeat.ContactDimension },
+      { module := `Unification.RegistrationHeat.ContactRecovery },
       { module := `Unification.RegistrationHeat.RecordMemory }] {} (loadExts := true) (level := .private)
   IO.FS.withFile path .write (RegistrationMap.exportGraph env)

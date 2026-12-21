@@ -242,6 +242,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Recovery | [ContactDimension.Reuse.attainable](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L1103) | An admissible numerical recovery schedule exists exactly when reset price is at most K. | Free choice of recovery fraction in [0,1] and the abstract second-law process model. |
 | Recovery | [ContactDimension.Reuse.cumulative](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L1050) | The cumulative cost fraction tends to (λ R + H) / K. | The unrecovered share times k + 1 tends to λ. H is the fixed conditional reset price. |
 | Recovery | [ContactDimension.Reuse.retention](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L1073) | At λ R = K, failure to predict the earlier label forces a cumulative overrun. | A fixed source and label pair, with the later label retained at reset. |
+| Gate reversal | [ContactRecovery.coherent](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L31) | Undoing the sign gate leaves a product state. Inverting the drive restores the initial probe. | Access to the entire joint state and both inverse gates. |
+| Gate reversal | [ContactRecovery.passive](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L46) | A unitary on an isolated diagonal qubit cannot lower its excited population below the initial value. | Excitation probability at most one half. |
+| Gate reversal | [ContactRecovery.separation](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L96) | The gate generates positive mutual information. Coherent reversal removes it, while every probe-only unitary leaves excitation above the input. | Exact sign condition, nonzero coupling, sufficiently weak nonzero drive and deep contacts. |
+| Gate reversal | [ContactRecovery.local_obstruction](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L180) | Individual probe unitaries cannot cover the late per-tick budget, even with zero reset cost. | Three-axis clock, positive external drive, identical preparations, no joint operations or ancillary credit. |
+| Gate reversal | [ContactRecovery.full_credit](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L197) | Crediting the entire exchange leaves only the conditional reset cost. | Usable energy credit and a separate retained record are assumptions. |
+| Gate reversal | [ContactRecovery.batch_reversal](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L231) | The drop in probe energy under joint reversal equals the whole modeled batch transfer. | Ideal inverse gates, identical preparations and positive external drive. |
 
 ## How the proofs connect
 
@@ -379,6 +385,14 @@ For the cumulative comparison, if (k + 1)(1 − f(k)) tends to λ, then the tota
 
 The record law is supplied separately from the contact state. The model assumes repeated preparations and an additive cost for clearing one such label per tick. It leaves open how the gate writes the retained label, how long it survives, what it costs to keep and whether recovery preserves it.
 
+### Which operations can supply the recovery credit?
+
+For an active weakly driven probe, the exact sign gate creates positive mutual information between the probe and auxiliary words. Applying the inverse gate to their joint state returns a product and removes that mutual information. Inverting the drive then restores the original probe. Summed over the integer population, the drop in probe energy equals the measured batch exchange.
+
+If only the probe marginal remains accessible, its late state is diagonal with excited probability below one half. No unitary on that qubit can lower its energy. Even allowing a separate choice for each probe at each tick, the resulting energy credit cannot cover the three-axis per-tick budget. This test excludes collective operations, ancillary systems and feedback from external records.
+
+The energy decrease under joint reversal does not by itself establish useful work extraction. The full-credit budget assumes a way to capture the energy and an independently retained record. The original probe–auxiliary mutual information is gone after reversal. Preserving a copy elsewhere would require modeling the additional interaction and its effect on the inverse.
+
 ## From the contact word to the field equation
 
 ### Finite phase interaction
@@ -483,13 +497,17 @@ From a clean source checkout with the project toolchain, build the three entry m
 mkdir -p .lake
 (
   cd lean/mathlib
-  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.ContactGeometry Unification.RegistrationHeat.ContactDimension Unification.RegistrationHeat.RecordMemory &&
+  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.ContactGeometry Unification.RegistrationHeat.ContactRecovery Unification.RegistrationHeat.RecordMemory &&
   lake env lean --run scripts/RegistrationMap.lean ../../.lake/registration.jsonl
 ) &&
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactRecovery.batch_reversal ContactRecovery.coherent
+python3 tools/registration_map.py --route ContactRecovery.local_obstruction ContactRecovery.passive
+python3 tools/registration_map.py --route ContactRecovery.local_obstruction ContactDimension.Reuse.transfer_grows
+python3 tools/registration_map.py --route ContactRecovery.separation ContactField.weak_gain
 python3 tools/registration_map.py --route ContactDimension.Reuse.attainable RecordRecovery.clear_given_iff
 python3 tools/registration_map.py --route ContactDimension.Reuse.retention ContactDimension.exchange_limit
 python3 tools/registration_map.py --route ContactDimension.Reuse.retention RecordRecovery.entropy_iff
