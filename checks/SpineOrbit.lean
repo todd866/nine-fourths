@@ -25189,6 +25189,174 @@ theorem matched_horizon_draw {M a Q m : ℝ} (hM : 0 < M)
 
 end HorizonContact
 
+section HorizonLadder
+open KerrNewman
+open scoped Fin.CommRing
+variable {N : ℕ} [NeZero N]
+
+def matchedAdvance (p : Fin N × Fin N) :=
+  if p.1 = p.2 then (p.1 + 1,p.2 + 1) else p
+
+def matchedRewind (p : Fin N × Fin N) :=
+  if p.1 = p.2 then (p.1 - 1,p.2 - 1) else p
+
+theorem advance_reverse : Function.LeftInverse (matchedRewind (N := N)) matchedAdvance := by
+  rintro ⟨i,j⟩
+  by_cases e : i = j <;> simp [matchedAdvance,matchedRewind,e]
+
+noncomputable def trackGate (N : ℕ) [NeZero N] := basisMove (matchedAdvance (N := N))
+
+theorem track_unit : (trackGate N)ᴴ * trackGate N = 1 :=
+  basis_unitary advance_reverse.injective
+
+theorem track_conserves (f : Fin N → ℝ) (base : ℝ) :
+    let H := FoldThermo.ham (combinedLevel f (fun i => base - f i))
+    H * trackGate N = trackGate N * H := by
+  apply basis_conserves
+  rintro ⟨i,j⟩
+  by_cases e : i = j <;> simp [matchedAdvance,e,combinedLevel]
+
+theorem track_transition (n : ℕ) (p : Fin N × Fin N) :
+    (trackGate N ^ n) p (0,0) = if p = ((n : Fin N),(n : Fin N)) then 1 else 0 := by
+  induction n generalizing p with
+  | zero => simp [Matrix.one_apply]
+  | succ n ih =>
+    rw [pow_succ',Matrix.mul_apply]
+    simp only [ih,mul_ite,mul_one,mul_zero,Finset.sum_ite_eq',Finset.mem_univ,ite_true]
+    simp [trackGate,basisMove,matchedAdvance,Nat.cast_succ]
+
+theorem track_cycle (p : Fin N × Fin N) :
+    (trackGate N ^ N) p (0,0) = (1 : Matrix (Fin N × Fin N) (Fin N × Fin N) ℂ) p (0,0) := by
+  rw [track_transition,Fin.natCast_self,Matrix.one_apply]
+
+omit [NeZero N] in
+theorem track_capacity {X : Type} [Fintype X] (path : Fin N → X) (level : X → ℝ)
+    (J m base : ℝ) (hm : m ≠ 0)
+    (conserve : ∀ i, J - (i.val : ℝ)*m + level (path i) = base) :
+    N ≤ Fintype.card X := by
+  have inj : Function.Injective path := by
+    intro i j e
+    have h := conserve i
+    rw [e] at h
+    have eq : (i.val : ℝ) * m = (j.val : ℝ) * m := by linarith [conserve j]
+    exact Fin.ext (by exact_mod_cast mul_right_cancel₀ hm eq)
+  simpa using Fintype.card_le_of_injective path inj
+
+variable (pc : BlackHole.PhysicalConstants) (S J Q m : ℝ)
+
+noncomputable def trackJ (J m : ℝ) (i : Fin N) := J - (i.val : ℝ) * m
+noncomputable def trackEnergy (i : Fin N) := knEnergy pc S (trackJ J m i) Q
+noncomputable def trackLoad (i : Fin N) := knEnergy pc S J Q - trackEnergy pc S J Q m i
+
+theorem track_observables :
+    let H := FoldThermo.ham (combinedLevel (trackEnergy pc S J Q m (N := N)) (trackLoad pc S J Q m))
+    let L := FoldThermo.ham (combinedLevel (trackJ J m (N := N)) (fun i => J - trackJ J m i))
+    H * trackGate N = trackGate N * H ∧ L * trackGate N = trackGate N * L :=
+  ⟨track_conserves _ _,track_conserves _ _⟩
+
+omit [NeZero N] in
+theorem track_required {X : Type} (path : Fin N → X) (level : X → ℝ) (base : ℝ)
+    (conserve : ∀ i, trackEnergy pc S J Q m i + level (path i) = base) (i j : Fin N) :
+    level (path j) - level (path i) = trackLoad pc S J Q m j - trackLoad pc S J Q m i := by
+  unfold trackLoad
+  linarith [conserve i,conserve j]
+
+omit [NeZero N] in
+theorem track_increment (i : Fin N) :
+    trackLoad pc S J Q m i.succ - trackLoad pc S J Q m i.castSucc =
+      spinDraw pc S (J - (i.val : ℝ)*m) Q m := by
+  simp only [trackLoad,trackEnergy,trackJ,Fin.val_succ,Fin.val_castSucc,Nat.cast_add,
+    Nat.cast_one,spinDraw]
+  rw [show J - ((i.val : ℝ) + 1)*m = J - (i.val : ℝ)*m - m by ring]
+  ring
+
+omit [NeZero N] in
+theorem track_rises (hS : 0 < S) (hm : 0 < m) (span : (N : ℝ)*m ≤ J) :
+    StrictMono (trackLoad pc S J Q m (N := N+1)) := by
+  apply Fin.strictMono_iff_lt_succ.mpr
+  intro i
+  rw [← sub_pos,track_increment]
+  apply spin_draw_pos pc hS _ _ _ hm
+  have le : (i.val : ℝ) + 1 ≤ N := by exact_mod_cast i.isLt
+  linarith [mul_le_mul_of_nonneg_right le hm.le]
+
+omit [NeZero N] in
+theorem track_tapers (hS : 0 < S) (hm : m ≠ 0) :
+    StrictAnti (fun i : Fin (N+1) =>
+      trackLoad pc S J Q m i.succ - trackLoad pc S J Q m i.castSucc) := by
+  have anti (f : Fin (N+1) → ℝ) (step : ∀ i : Fin N, f i.succ < f i.castSucc) :
+      StrictAnti f := (Fin.strictMono_iff_lt_succ (α := ℝᵒᵈ) (f := fun i =>
+        OrderDual.toDual (f i))).mpr step
+  apply anti
+  intro i
+  simp only [track_increment,Fin.val_succ,Fin.val_castSucc,Nat.cast_add,Nat.cast_one]
+  rw [show J - ((i.val : ℝ) + 1)*m = J - (i.val : ℝ)*m - m by ring]
+  exact spin_detunes pc hS _ Q hm
+
+omit [NeZero N] in
+theorem track_penrose (i : Fin N) :
+    trackLoad pc S J Q m i ≤ knEnergy pc S J Q - irreducibleMass pc S * pc.c ^ 2 :=
+  penrose_extractable_work_le pc ⟨S,J,Q,S,trackJ J m i,Q,le_rfl⟩
+
+omit [NeZero N] in
+theorem track_receipt (n : ℕ) (hn : n ≤ N) :
+    let i : Fin (N+1) := ⟨n,Nat.lt_succ_of_le hn⟩
+    (trackGate (N+1) ^ n) (i,i) (0,0) = 1 ∧
+      trackLoad pc S J Q m i = spinDraw pc S J Q (n*m) ∧
+      J - trackJ J m i = n*m := by
+  intro i
+  have eq : (n : Fin (N+1)) = i := Fin.ext (by rw [Fin.val_natCast,Nat.mod_eq_of_lt i.isLt])
+  rw [track_transition,eq,ite_eq_left_iff.mpr (by simp)]
+  exact ⟨rfl,rfl,sub_sub_cancel _ _⟩
+
+variable {X : Type} [Fintype X] [DecidableEq X]
+
+theorem reciprocal_steps {V : Matrix X X ℂ} (unit : Vᴴ * V = 1)
+    (recip : ∀ i j, Complex.normSq (V i j) = Complex.normSq (V j i))
+    {x y z : X} (diff : x ≠ z) :
+    Complex.normSq (V y x) + Complex.normSq (V z y) ≤ 1 := by
+  have col : ∑ i, Complex.normSq (V i y) = 1 := by
+    apply Complex.ofReal_injective
+    have eq := congrArg (fun M : Matrix X X ℂ => M y y) unit
+    simpa only [Matrix.mul_apply,Matrix.conjTranspose_apply,Matrix.one_apply_eq,
+      Complex.ofReal_sum,Complex.normSq_eq_conj_mul_self,Complex.ofReal_one,Complex.star_def] using eq
+  rw [recip y x,← col,← Finset.sum_pair (f := fun i => Complex.normSq (V i y)) diff]
+  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ =>
+    Complex.normSq_nonneg _
+
+omit [NeZero N] in
+theorem no_flat_receiver (hS : 0 < S) (hm : m ≠ 0) {B : Type}
+    (path : Fin (N+3) → B) (level : B → ℝ) (base : ℝ)
+    (conserve : ∀ i, trackEnergy pc S J Q m i + level (path i) = base) :
+    ¬ ∃ d : ℝ, ∀ i : Fin (N+2), level (path i.succ) - level (path i.castSucc) = d := by
+  rintro ⟨d,h⟩
+  have same (i : Fin (N+2)) :
+      trackLoad pc S J Q m i.succ - trackLoad pc S J Q m i.castSucc = d :=
+    (track_required pc S J Q m path level base conserve _ _).symm.trans (h i)
+  have lt := track_tapers (N := N+1) pc S J Q m hS hm (show (0 : Fin (N+2)) < 1 by
+    exact Fin.zero_lt_one)
+  exact lt.ne ((same 1).trans (same 0).symm)
+
+theorem track_directed (many : 2 < N) :
+    ¬ ∀ i j, Complex.normSq (trackGate N i j) = Complex.normSq (trackGate N j i) := by
+  intro recip
+  let i : Fin N := 0
+  let j : Fin N := i + 1
+  let k : Fin N := j + 1
+  have diff : (i,i) ≠ (k,k) := by
+    have e : k = ((2 : ℕ) : Fin N) := by simp [k,j,i,one_add_one_eq_two]
+    have v : k.val = 2 := by rw [e,Fin.val_natCast,Nat.mod_eq_of_lt many]
+    intro h
+    have eq := congrArg (fun p : Fin N × Fin N => p.1.val) h
+    simp [i,v] at eq
+  have le := reciprocal_steps track_unit recip (y := (j,j)) diff
+  have first : trackGate N (j,j) (i,i) = 1 := by simp [trackGate,basisMove,matchedAdvance,j]
+  have next : trackGate N (k,k) (j,j) = 1 := by simp [trackGate,basisMove,matchedAdvance,k]
+  rw [first,next] at le
+  norm_num at le
+
+end HorizonLadder
+
 end CurrentVote
 
 end FinitePeak
@@ -26714,5 +26882,21 @@ end QuarterField
 #print axioms rotor_threshold
 #print axioms rotor_receipt
 #print axioms matched_horizon_draw
+#print axioms advance_reverse
+#print axioms track_unit
+#print axioms track_conserves
+#print axioms track_transition
+#print axioms track_cycle
+#print axioms track_capacity
+#print axioms track_observables
+#print axioms track_required
+#print axioms track_increment
+#print axioms track_rises
+#print axioms track_tapers
+#print axioms track_penrose
+#print axioms track_receipt
+#print axioms reciprocal_steps
+#print axioms no_flat_receiver
+#print axioms track_directed
 end
 end SpineCutBudget.Orbit

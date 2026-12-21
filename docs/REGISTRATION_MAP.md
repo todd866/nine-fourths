@@ -1177,7 +1177,17 @@ For the numerical geometry above, take m = 0.2. The first energy gap is approxim
 
 Which endpoint sets the preparation matters. With positive m, positive energy gap and positive inverse temperature, [Orbit.rotor_threshold](../checks/SpineOrbit.lean#L25133) requires Ω > d/m for unitary extraction. The upper endpoint meets that condition and the lower endpoint fails it by [Orbit.slope_bracket](../checks/SpineOrbit.lean#L25123). At Ω = d/m the two rotating energies coincide. Using the upper endpoint angular velocity and Hawking temperature, [Orbit.matched_horizon_draw](../checks/SpineOrbit.lean#L25157) establishes a positive mean draw with exact energy and angular momentum debits. The receiver starts with the reversed populations.
 
-This is a finite model of a possible interaction. It assumes the endpoint spectrum, Gibbs preparation and swap. It does not derive a metric interaction, assert physical accessibility of every point on the mass curve, or identify the mean draw with a full downward jump. Retuning, additional modes and changing entropy require a different exchange calculation.
+This is a finite model of a possible interaction. It assumes the endpoint spectrum, Gibbs preparation and swap. It does not derive a metric interaction, assert physical accessibility of every point on the mass curve, or identify the mean draw with a full downward jump. A [fixed multilevel receiver](#can-fixed-levels-replace-retuning) can follow the changing gaps along a prescribed path. Changing entropy requires a separate calculation.
+
+### Can fixed levels replace retuning?
+
+Yes, on a prescribed finite path. Give the source N angular momenta J − i m and energies E(J − i m) on the same fixed-entropy and charge curve. Give receiver label i angular momentum i m and energy E(J) − E(J − i m). One permutation advances matched pairs (i,i) together modulo N and leaves all other pairs alone. [Orbit.track_unit](../checks/SpineOrbit.lean#L25209) proves unitarity, and [Orbit.track_observables](../checks/SpineOrbit.lean#L25251) proves conservation of both totals.
+
+Starting from (0,0), [Orbit.track_receipt](../checks/SpineOrbit.lean#L25302) gives the exact load at every step before wraparound. For the preceding example, the first two increments are approximately 0.04475 and 0.03329. A three-level receiver with levels 0, 0.04475 and 0.07805 can take both steps. Keeping the same gate active for the third step returns the energy to the source by [Orbit.track_cycle](../checks/SpineOrbit.lean#L25228). The construction specifies no load-removal mechanism.
+
+[Orbit.track_capacity](../checks/SpineOrbit.lean#L25233) requires at least N receiver labels along this definite angular momentum path. [Orbit.track_required](../checks/SpineOrbit.lean#L25258) forces their energy differences. By [Orbit.no_flat_receiver](../checks/SpineOrbit.lean#L25328) a constant increment fails as soon as the path requires two successive transfers. A fixed receiver can work because its unequal spacings already encode the changing source gaps.
+
+There is also a direction built into the chosen gate. By [Orbit.reciprocal_steps](../checks/SpineOrbit.lean#L25314), a unitary with reciprocal squared amplitudes satisfies **P(x → y) + P(y → z) ≤ 1** whenever x and z differ. Two certain forward steps are therefore impossible under this additional condition. The cyclic gate is reversible and violates reciprocity for N ≥ 3. This example does not derive a preferred direction, identify a physical coupling to the metric or model a thermal ensemble of starting points.
 
 ## What actually gets smaller
 
@@ -1218,6 +1228,22 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Fixed ladder | [Orbit.advance_reverse](../checks/SpineOrbit.lean#L25203) | The paired shift has an explicit inverse. | Matched labels advance together and unmatched labels stay fixed. |
+| Fixed ladder | [Orbit.track_unit](../checks/SpineOrbit.lean#L25209) | The same permutation gate is unitary at every step. | Finite nonempty ladder. |
+| Fixed ladder | [Orbit.track_conserves](../checks/SpineOrbit.lean#L25212) | The gate commutes with the total of complementary observables. | Receiver levels equal a constant minus the source levels. |
+| Fixed ladder | [Orbit.track_transition](../checks/SpineOrbit.lean#L25219) | A basis start at the first matched pair reaches the nth matched pair modulo the number of labels. | One fixed unitary. |
+| Fixed ladder | [Orbit.track_cycle](../checks/SpineOrbit.lean#L25228) | The initial paired basis state returns after one complete circuit. | No intervention to remove the stored energy. |
+| Fixed ladder | [Orbit.track_capacity](../checks/SpineOrbit.lean#L25233) | N distinct angular momentum labels require at least N receiver labels. | Definite receiver label at each step, nonzero spacing and no other exchange channel. |
+| Fixed ladder | [Orbit.track_observables](../checks/SpineOrbit.lean#L25251) | Both total horizon energy plus receiver energy and total angular momentum commute with the gate. | Complementary matched spectra. |
+| Fixed ladder | [Orbit.track_required](../checks/SpineOrbit.lean#L25258) | The source fixes all receiver energy differences on a conserving path. | Specified joint labels and total energy. |
+| Fixed ladder | [Orbit.track_increment](../checks/SpineOrbit.lean#L25265) | The next receiver increment equals the current finite horizon energy drop. | Fixed entropy and charge. |
+| Fixed ladder | [Orbit.track_rises](../checks/SpineOrbit.lean#L25274) | The load grows strictly along the path before wraparound. | Positive step and nonnegative final angular momentum. |
+| Fixed ladder | [Orbit.track_tapers](../checks/SpineOrbit.lean#L25284) | Successive increments strictly decrease. | Positive entropy and nonzero angular momentum spacing. |
+| Fixed ladder | [Orbit.track_penrose](../checks/SpineOrbit.lean#L25297) | The load obeys the irreducible mass energy bound. | Uses the existing area law inequality at constant entropy. |
+| Fixed ladder | [Orbit.track_receipt](../checks/SpineOrbit.lean#L25302) | Step n transfers n angular momentum increments and the corresponding total finite energy drop. | Initial paired basis state, before wraparound. |
+| Fixed ladder | [Orbit.reciprocal_steps](../checks/SpineOrbit.lean#L25314) | Two successive transition probabilities through distinct endpoints sum to at most one. | Same unitary with reciprocal squared amplitudes. |
+| Fixed ladder | [Orbit.no_flat_receiver](../checks/SpineOrbit.lean#L25328) | No constant increment fits a conserving path of three or more equally spaced source angular momenta. | Fixed entropy and charge, nonzero spacing. |
+| Fixed ladder | [Orbit.track_directed](../checks/SpineOrbit.lean#L25340) | The cyclic gate violates reciprocity of squared amplitudes. | At least three paired labels. |
 | Horizon contact | [Orbit.spin_curve_smooth](../checks/SpineOrbit.lean#L25016) | The fixed-entropy energy curve has a derivative everywhere. | Positive entropy and fixed charge. |
 | Horizon contact | [Orbit.spin_detunes](../checks/SpineOrbit.lean#L25028) | The next equal angular momentum step has a strictly smaller energy difference. | Nonzero spacing on a fixed positive entropy curve. |
 | Horizon contact | [Orbit.rotor_offsets](../checks/SpineOrbit.lean#L25042) | The two source observables reduce to a constant and a binary gap. | Two prescribed angular momenta. |
@@ -3574,6 +3600,12 @@ python3 tools/registration_map.py --route Orbit.next_step_lock Orbit.spin_detune
 python3 tools/registration_map.py --route Orbit.next_step_lock Orbit.detuned_lock
 python3 tools/registration_map.py --route Orbit.rotor_threshold Orbit.spin_extractable
 python3 tools/registration_map.py --route Orbit.spin_detunes Orbit.spin_square
+python3 tools/registration_map.py --route Orbit.track_tapers Orbit.spin_detunes
+python3 tools/registration_map.py --route Orbit.no_flat_receiver Orbit.track_required
+python3 tools/registration_map.py --route Orbit.track_penrose KerrNewman.penrose_extractable_work_le
+python3 tools/registration_map.py --route Orbit.track_directed Orbit.reciprocal_steps
+python3 tools/registration_map.py --route Orbit.track_observables Orbit.basis_conserves
+python3 tools/registration_map.py --route Orbit.track_cycle Orbit.track_transition
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
