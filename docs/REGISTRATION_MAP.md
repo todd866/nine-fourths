@@ -1307,6 +1307,16 @@ For **finite mixtures of uniform intervals of width b⁻ˢ**, [Orbit.mixture_exa
 
 This is a sufficient preparation count. The proof gives no common finite count for general densities. It excludes point masses from the density result. The full phase history remains reversible, and the density matrix describes an ensemble. The calculation does not derive an individual outcome, a preferred direction of the shift or the horizon geometry.
 
+### Can the history grow while the phase is being prepared?
+
+Yes. Fix a normalized starting density P, a finite state space and b ≥ 2 labels. For any positive error tolerance, [Orbit.uniform_depth](../checks/SpineOrbit.lean#L27724) gives one threshold for the number s of preparatory shifts. Beyond it every entry of the mean state agrees with its sequential measurement counterpart to that tolerance, **for every finite depth and every gate and label schedule**. The state space can contain many internal degrees of freedom per label.
+
+For a concrete bound, compare P(t + h) with P(t). If the integral of their absolute difference is at most ε for every 0 < h ≤ b⁻ˢ, then each entry error is at most ε by [Orbit.depth_control](../checks/SpineOrbit.lean#L27708). Averaging over one such interval gives the [exact measured state](#does-the-reversible-shift-need-a-uniform-starting-phase) from every starting point. Translating the initial density by these small amounts changes the mean only slightly. The bound never sums an error per gate.
+
+By [Orbit.uniform_depth_entropy](../checks/SpineOrbit.lean#L27777), the entropy error also tends to zero uniformly in history and depth at fixed finite dimension. [Orbit.moving_registration](../checks/SpineOrbit.lean#L27812) applies this to differences between two endpoints that may both grow with s. It is the discrepancy that vanishes. The target entropies may themselves vary.
+
+This removes the fixed-depth restriction for the expanding phase rule. The threshold may depend on the starting density and the entropy estimate depends on dimension. This gives no finite universal preparation count for all densities and no single-run record. The growing harmonics and reversible shift remain inputs.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1346,6 +1356,18 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Depth-uniform preparation | [Orbit.translate_law](../checks/SpineOrbit.lean#L27571) | The integrated absolute change in the starting density tends to zero under small translations. | Any normalized real phase density. |
+| Depth-uniform preparation | [Orbit.state_entry_cap](../checks/SpineOrbit.lean#L27594) | Every density matrix entry has magnitude at most one. | Finite state space. |
+| Depth-uniform preparation | [Orbit.shifted_mean_bound](../checks/SpineOrbit.lean#L27612) | The change of a bounded phase observable under translation is bounded by the integrated absolute density change. | Continuous complex observable of magnitude at most one. |
+| Depth-uniform preparation | [Orbit.shift_average](../checks/SpineOrbit.lean#L27638) | Exact averages on all translated cells yield an error bound for a general density. | Control of density translations across the cell width. |
+| Depth-uniform preparation | [Orbit.run_continuous](../checks/SpineOrbit.lean#L27681) | Each entry of a shared quantum history is continuous in the phase parameter. | Finite history and fixed gates. |
+| Depth-uniform preparation | [Orbit.shifted_cell](../checks/SpineOrbit.lean#L27693) | Averaging a translated run across one phase cell gives the measured state. | Cell width b⁻ˢ after s preparatory shifts. |
+| Depth-uniform preparation | [Orbit.depth_control](../checks/SpineOrbit.lean#L27708) | An upper bound on the integrated density change for translations up to b⁻ˢ bounds each matrix entry error. | The same bound works at every finite depth. |
+| Depth-uniform preparation | [Orbit.uniform_depth](../checks/SpineOrbit.lean#L27724) | One preparation count controls every matrix entry for all histories and depths. | Fixed initial density and finite spaces with at least two labels. |
+| Depth-uniform preparation | [Orbit.density_subsequence](../checks/SpineOrbit.lean#L27739) | Every sequence of finite density matrices has an entrywise converging subsequence with a density matrix limit. | Fixed finite dimension. |
+| Depth-uniform preparation | [Orbit.uniform_depth_entropy](../checks/SpineOrbit.lean#L27777) | One preparation count controls the entropy error across all histories and depths. | Fixed finite state and label spaces. |
+| Depth-uniform preparation | [Orbit.moving_depth_entropy](../checks/SpineOrbit.lean#L27802) | The entropy error tends to zero even with varying gates and arbitrarily increasing finite depth. | Same phase law and fixed finite spaces. |
+| Depth-uniform preparation | [Orbit.moving_registration](../checks/SpineOrbit.lean#L27812) | The ensemble entropy difference tracks the change of sequence entropy less unpaid information across moving endpoints. | Convergence of the error. The endpoints and history can depend on preparation count. |
 | Phase preparation | [Orbit.advanced_gate](../checks/SpineOrbit.lean#L27356) | Shifting s times before the first gate multiplies every later phase frequency by bˢ. | Fixed power update and nonempty label alphabet. |
 | Phase preparation | [Orbit.advanced_run](../checks/SpineOrbit.lean#L27373) | The prepared shift history agrees realization by realization with the scaled shared run. | The same initial phase is reused throughout. |
 | Phase preparation | [Orbit.prepared_entry](../checks/SpineOrbit.lean#L27389) | The prepared state is the average over the actual shifted phase histories. | A normalized initial density on the real line. |
@@ -3935,6 +3957,12 @@ python3 tools/registration_map.py --route Orbit.prepared_budget Orbit.bounds
 python3 tools/registration_map.py --route Orbit.mixture_exact Orbit.cell_cancel
 python3 tools/registration_map.py --route Orbit.mixture_exact Orbit.radix_separated
 python3 tools/registration_map.py --route Orbit.mixture_exact Orbit.prepared_mixture
+python3 tools/registration_map.py --route Orbit.uniform_depth Orbit.translate_law
+python3 tools/registration_map.py --route Orbit.uniform_depth Orbit.cell_exact
+python3 tools/registration_map.py --route Orbit.uniform_depth Orbit.spectral_left
+python3 tools/registration_map.py --route Orbit.uniform_depth_entropy Orbit.density_subsequence
+python3 tools/registration_map.py --route Orbit.moving_registration Orbit.uniform_depth
+python3 tools/registration_map.py --route Orbit.moving_registration Orbit.entropy_limit
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

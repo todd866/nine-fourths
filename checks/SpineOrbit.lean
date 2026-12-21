@@ -1,5 +1,6 @@
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
+import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 import SpineCompact
 import Unification.RegistrationHeat.ContactRecovery
 import Unification.RegistrationHeat.ContactGeometry
@@ -11,7 +12,6 @@ Build this check as described in docs/REGISTRATION_MAP.md.
 -/
 
 namespace SpineCutBudget.Orbit
-
 open Unification Jacobson MeasuredSpacetime RegistrationCore HorizonPencil PhaseOrbit
 open Landauer Spine SpineWitness Interlock
 open scoped Classical
@@ -27564,6 +27564,265 @@ theorem prepared_field {Z : Type} {r : Geometry.Region Z d} {ms : MeasurerField 
 
 end PreparedShift
 
+section UniformDepth
+open Filter Topology MeasureTheory
+open scoped Matrix.Norms.L2Operator
+
+theorem translate_law (P : StaticLaw) :
+    Tendsto (fun h : ℝ => ∫ t : ℝ, ‖P.density (t+h) - P.density t‖) (𝓝 0) (𝓝 0) := by
+  let T : C(ℝ, C(ℝ,ℝ)) := (⟨fun p : ℝ × ℝ => p.2 + p.1,by fun_prop⟩ : C(ℝ × ℝ,ℝ)).curry
+  have mp (h : ℝ) : MeasurePreserving (T h) volume volume :=
+    measurePreserving_add_right volume h
+  let f := (static_integrable P).toL1 P.density
+  let g := fun h => Lp.compMeasurePreserving (T h) (mp h) f
+  have lim : Tendsto g (𝓝 0) (𝓝 (g 0)) :=
+    (tendsto_const_nhds (x := f)).compMeasurePreservingLp
+      (T.continuous.tendsto 0) mp (mp 0) (by simp)
+  have he (h : ℝ) : ⇑(g h) =ᵐ[volume] fun t => P.density (t+h) :=
+    (Lp.coeFn_compMeasurePreserving f (mp h)).trans
+      ((static_integrable P).coeFn_toL1.comp_tendsto (mp h).quasiMeasurePreserving.tendsto_ae)
+  have eq (h : ℝ) : (∫ t : ℝ, ‖P.density (t+h) - P.density t‖) = ‖g h - g 0‖ := by
+    rw [L1.norm_eq_integral_norm]
+    apply integral_congr_ae
+    filter_upwards [Lp.coeFn_sub (g h) (g 0),he h,he 0] with t sub a b
+    rw [sub,Pi.sub_apply,a,b,add_zero]
+  simp_rw [eq]
+  simpa using (lim.sub (tendsto_const_nhds (x := g 0))).norm
+
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+
+theorem state_entry_cap (ρ : DensityMatrix X) (i j : X) : ‖ρ.mat i j‖ ≤ 1 := by
+  let A := spectralColumns ρ
+  have row (x : X) : ∑ k, ‖A x k‖ ^ 2 ≤ 1 := by
+    have e : (ρ.mat x x).re ≤ 1 := (Finset.single_le_sum (f := (diagDist ρ).prob)
+      (fun a _ => (diagDist ρ).nonneg a) (Finset.mem_univ x)).trans_eq (diagDist ρ).sum_eq_one
+    rw [← spectral_left ρ] at e
+    simpa only [A,Matrix.mul_apply,Matrix.conjTranspose_apply,Complex.star_def,Complex.mul_conj',
+      Complex.re_sum,← Complex.ofReal_pow,Complex.ofReal_re] using e
+  rw [← spectral_left ρ,Matrix.mul_apply]
+  apply (norm_sum_le _ _).trans
+  calc
+    _ ≤ ∑ k, (‖A i k‖ ^ 2 + ‖A j k‖ ^ 2) / 2 := by
+      refine Finset.sum_le_sum fun k _ => ?_
+      rw [norm_mul,Matrix.conjTranspose_apply,norm_star]
+      change ‖A i k‖ * ‖A j k‖ ≤ _
+      nlinarith [sq_nonneg (‖A i k‖ - ‖A j k‖)]
+    _ ≤ 1 := by rw [← Finset.sum_div,Finset.sum_add_distrib]; linarith [row i,row j]
+
+theorem shifted_mean_bound (P : StaticLaw) (f : ℝ → ℂ) (cont : Continuous f)
+    (cap : ∀ t, ‖f t‖ ≤ 1) (h : ℝ) :
+    ‖(∫ t : ℝ, (P.density t : ℂ) * f (t+h)) - (∫ t : ℝ, (P.density t : ℂ) * f t)‖ ≤
+      ∫ t : ℝ, ‖P.density (t+h) - P.density t‖ := by
+  let g := fun t => (P.density t : ℂ) * f t
+  have int : Integrable g := (static_integrable P).ofReal.mul_bdd cont.aestronglyMeasurable
+    (Eventually.of_forall cap)
+  have ish : Integrable (fun t => (P.density t : ℂ) * f (t+h)) :=
+    (static_integrable P).ofReal.mul_bdd (cont.comp (continuous_id.add continuous_const)).aestronglyMeasurable
+      (Eventually.of_forall fun t => cap (t+h))
+  have trans := measurePreserving_add_right (volume : Measure ℝ) h
+  have ig := trans.integrable_comp_of_integrable int
+  have ie := trans.integrable_comp_of_integrable (static_integrable P)
+  simp only [Function.comp_def] at ig ie
+  have same : (∫ x, g (x+h)) = ∫ x, g x := integral_add_right_eq_self g h
+  have subeq := (integral_sub ish ig).symm
+  rw [same] at subeq
+  refine le_trans (le_of_eq (congrArg norm subeq)) ?_
+  refine (norm_integral_le_integral_norm _).trans (integral_mono
+    (ish.sub ig).norm
+    (ie.sub (static_integrable P)).norm ?_)
+  intro t
+  change ‖(P.density t : ℂ) * f (t+h) - (P.density (t+h) : ℂ) * f (t+h)‖ ≤ ‖P.density (t+h) - P.density t‖
+  rw [← sub_mul,norm_mul,← Complex.ofReal_sub,Complex.norm_real,norm_sub_rev]
+  exact mul_le_of_le_one_right (norm_nonneg _) (cap _)
+
+theorem shift_average (P Q : StaticLaw) (f : ℝ → ℂ) (cont : Continuous f)
+    (cap : ∀ t, ‖f t‖ ≤ 1) (z : ℂ)
+    (exactMean : ∀ t, (∫ h : ℝ, (Q.density h : ℂ) * f (t+h)) = z)
+    (ε : ℝ)
+    (small : ∀ h, Q.density h ≠ 0 → (∫ t : ℝ, ‖P.density (t+h) - P.density t‖) ≤ ε) :
+    ‖z - (∫ t : ℝ, (P.density t : ℂ) * f t)‖ ≤ ε := by
+  let F := fun t h : ℝ => (P.density t : ℂ) * (Q.density h : ℂ) * f (t+h)
+  have int : Integrable (Function.uncurry F) (volume.prod volume) :=
+    ((static_integrable P).ofReal.mul_prod (static_integrable Q).ofReal).mul_bdd
+      (cont.comp (continuous_fst.add continuous_snd)).aestronglyMeasurable
+      (Eventually.of_forall fun p => cap (p.1+p.2))
+  have left (t : ℝ) : (∫ h, F t h) = (P.density t : ℂ) * z := by
+    simp only [F,mul_assoc,integral_const_mul,exactMean]
+  have right (h : ℝ) : (∫ t, F t h) =
+      (Q.density h : ℂ) * (∫ t, (P.density t : ℂ) * f (t+h)) := by
+    rw [← integral_const_mul]
+    exact integral_congr_ae (Eventually.of_forall fun t => by unfold F; ring)
+  have avg := integral_integral_swap int
+  simp_rw [left] at avg
+  rw [integral_mul_const,integral_complex_ofReal,P.mass,Complex.ofReal_one,one_mul] at avg
+  let v := ∫ t, (P.density t : ℂ) * f t
+  have back : (∫ h, (Q.density h : ℂ) * v) = v := by
+    rw [integral_mul_const,integral_complex_ofReal,Q.mass,Complex.ofReal_one,one_mul]
+  have good : Integrable (fun h => ∫ t, F t h) := int.integral_prod_right
+  have prior := (static_integrable Q).ofReal.mul_const v
+  change ‖z - v‖ ≤ ε
+  rw [avg,← back]
+  refine le_trans (le_of_eq (congrArg norm (integral_sub good prior).symm)) ?_
+  have limit : (∫ h, Q.density h * ε) = ε := by rw [integral_mul_const,Q.mass,one_mul]
+  apply le_trans (norm_integral_le_integral_norm _)
+  apply le_trans _ limit.le
+  apply integral_mono (good.sub prior).norm ((static_integrable Q).mul_const ε)
+  intro h
+  change ‖(∫ t, F t h) - (Q.density h : ℂ) * v‖ ≤ Q.density h * ε
+  rw [right,← mul_sub,norm_mul,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg (Q.nonnegative _)]
+  by_cases zero : Q.density h = 0
+  · simp [zero]
+  exact mul_le_mul_of_nonneg_left ((shifted_mean_bound P f cont cap h).trans (small h zero))
+    (Q.nonnegative h)
+
+variable (G : QuantumHistory X B)
+
+omit [Fintype B] [DecidableEq B] in
+theorem run_continuous (E : ℕ → X → ℝ) (n m : ℕ) (i j : X) :
+    Continuous (fun t => (sharedRun G E t n m).mat i j) := by
+  induction m generalizing i j with
+  | zero => simp only [sharedRun]; exact continuous_const
+  | succ m ih =>
+    simp only [sharedRun,unitaryConjDensity,held_entry,Real.fourierChar_apply]
+    refine Continuous.mul ?_ ?_
+    · fun_prop
+    simp only [unitaryConj,Matrix.mul_apply]
+    refine continuous_finsetSum _ fun k _ => Continuous.mul_const ?_ _
+    exact continuous_finsetSum _ fun l _ => (ih l k).const_mul _
+
+theorem shifted_cell [NeZero (Fintype.card B)] (s m : ℕ) (i j : X) (t : ℝ) :
+    let a : ℝ := ((Fintype.card B ^ s : ℕ) : ℝ)
+    let ha : 0 < a := by unfold a; exact_mod_cast pow_pos (NeZero.pos (Fintype.card B)) s
+    (∫ h, ((phaseCell a ha 0).density h : ℂ) *
+      (sharedRun G (radixEnergy G) (t+h) (Fintype.card B ^ s) m).mat i j) = (G.state m).mat i j := by
+  intro a ha
+  let f := fun u => (sharedRun G (radixEnergy G) u (Fintype.card B ^ s) m).mat i j
+  let g := fun u => ((phaseCell a ha (-(a*t))).density u : ℂ) * f u
+  have cell : (∫ u, g u) = (G.state m).mat i j :=
+    congrArg (fun ρ : DensityMatrix X => ρ.mat i j) (cell_exact G s (-(a*t)) 0 m)
+  rw [← cell,← integral_add_left_eq_self g t]
+  apply integral_congr_ae
+  refine Eventually.of_forall fun h => ?_
+  simp only [g,f,phaseCell,show a * (t + h) + -(a*t) = a * h + 0 by ring]
+
+theorem depth_control [NeZero (Fintype.card B)] (P : StaticLaw) (s : ℕ) (ε : ℝ)
+    (small : ∀ h : ℝ, 0 < h → h ≤ 1 / ((Fintype.card B ^ s : ℕ) : ℝ) →
+      (∫ t, ‖P.density (t+h) - P.density t‖) ≤ ε) (m : ℕ) (i j : X) :
+    ‖(preparedState G P s m).mat i j - (G.state m).mat i j‖ ≤ ε := by
+  rw [norm_sub_rev]
+  let a : ℝ := ((Fintype.card B ^ s : ℕ) : ℝ)
+  have ha : 0 < a := by unfold a; exact_mod_cast pow_pos (NeZero.pos (Fintype.card B)) s
+  apply shift_average P (phaseCell a ha 0) _ (run_continuous G (radixEnergy G)
+    (Fintype.card B ^ s) m i j) (fun _ => state_entry_cap _ i j) _ (shifted_cell G s m i j)
+  intro h nonzero
+  have inside : a*h ∈ Set.Ioc (0:ℝ) 1 := by
+    by_contra outside
+    simp [phaseCell,phaseWindow,outside] at nonzero
+  exact small h (pos_of_mul_pos_right inside.1 ha.le)
+    ((le_div_iff₀ ha).mpr ((mul_comm h a).trans_le inside.2))
+
+theorem uniform_depth (many : 1 < Fintype.card B) (P : StaticLaw) {ε : ℝ} (pos : 0 < ε) :
+    ∀ᶠ s in atTop, ∀ (A : QuantumHistory X B) (m : ℕ) (i j : X),
+      ‖(preparedState A P s m).mat i j - (A.state m).mat i j‖ ≤ ε := by
+  let inst : NeZero (Fintype.card B) := ⟨by omega⟩
+  obtain ⟨δ,hd,close⟩ := Metric.eventually_nhds_iff.mp
+    ((translate_law P).eventually (gt_mem_nhds pos))
+  have lim : Tendsto (fun s : ℕ => 1 / ((Fintype.card B ^ s : ℕ) : ℝ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.comp
+      (tendsto_pow_atTop_atTop_of_one_lt many))
+  filter_upwards [lim.eventually (gt_mem_nhds hd)] with s tiny A m i j
+  apply depth_control A P s ε _ m i j
+  intro h hp le
+  exact (close (show dist h 0 < δ by
+    rw [Real.dist_eq,sub_zero,abs_of_pos hp]; exact le.trans_lt tiny)).le
+
+theorem density_subsequence (σ : ℕ → DensityMatrix X) :
+    ∃ (ρ : DensityMatrix X) (φ : ℕ → ℕ), StrictMono φ ∧ ∀ i j,
+      Tendsto (fun n => (σ (φ n)).mat i j) atTop (𝓝 (ρ.mat i j)) := by
+  let s := {A : X → X → ℂ | ∀ i j, A i j ∈ Metric.closedBall (0 : ℂ) 1}
+  have compact : IsCompact s := isCompact_pi_infinite fun _ =>
+    isCompact_pi_infinite fun _ => isCompact_closedBall _ _
+  have mem (n : ℕ) : (fun i j => (σ n).mat i j) ∈ s := fun i j => by
+    simpa [Metric.mem_closedBall] using state_entry_cap (σ n) i j
+  obtain ⟨A,_,φ,mono,lim⟩ := compact.tendsto_subseq mem
+  let M := Matrix.of A
+  have entry (i j : X) : Tendsto (fun n => (σ (φ n)).mat i j) atTop (𝓝 (M i j)) :=
+    tendsto_pi_nhds.mp (tendsto_pi_nhds.mp lim i) j
+  have herm : M.IsHermitian := by
+    ext i j : 2
+    have h := (entry j i).star
+    have same (n : ℕ) : star ((σ (φ n)).mat j i) = (σ (φ n)).mat i j :=
+      congrArg (fun N => N i j) (σ (φ n)).isHermitian.eq
+    simp_rw [same] at h
+    exact tendsto_nhds_unique h (entry i j)
+  have psd : M.PosSemidef := by
+    apply Matrix.PosSemidef.of_dotProduct_mulVec_nonneg herm
+    intro x
+    have limx : Tendsto (fun n => star x ⬝ᵥ (σ (φ n)).mat *ᵥ x) atTop
+        (𝓝 (star x ⬝ᵥ M *ᵥ x)) := by
+      simp only [dotProduct,mulVec]
+      apply tendsto_finsetSum
+      intro i _
+      apply Tendsto.const_mul
+      exact tendsto_finsetSum _ fun j _ => (entry i j).mul_const _
+    exact ge_of_tendsto limx (Eventually.of_forall fun n =>
+      (σ (φ n)).posSemidef.dotProduct_mulVec_nonneg x)
+  have tr : M.trace = 1 := by
+    have traceLim : Tendsto (fun n => (σ (φ n)).mat.trace) atTop (𝓝 M.trace) :=
+      tendsto_finsetSum _ fun i _ => entry i i
+    simp_rw [DensityMatrix.trace_eq_one] at traceLim
+    exact tendsto_nhds_unique traceLim tendsto_const_nhds
+  exact ⟨⟨M,psd,tr⟩,φ,mono,entry⟩
+
+theorem uniform_depth_entropy (many : 1 < Fintype.card B) (P : StaticLaw) {ε : ℝ} (pos : 0 < ε) :
+    ∀ᶠ s in atTop, ∀ (A : QuantumHistory X B) (m : ℕ),
+      |vonNeumannEntropy (preparedState A P s m) - vonNeumannEntropy (A.state m)| < ε := by
+  by_contra fail
+  rw [eventually_atTop] at fail
+  push Not at fail
+  choose s large A m bad using fail
+  obtain ⟨ρ,φ,mono,lim⟩ := density_subsequence (fun n => (A n).state (m n))
+  have grow : Tendsto (fun n => s (φ n)) atTop atTop :=
+    (tendsto_atTop_mono large tendsto_id).comp mono.tendsto_atTop
+  have close (i j : X) : Tendsto (fun n =>
+      (preparedState (A (φ n)) P (s (φ n)) (m (φ n))).mat i j) atTop (𝓝 (ρ.mat i j)) := by
+    have diff : Tendsto (fun n => (preparedState (A (φ n)) P (s (φ n)) (m (φ n))).mat i j -
+        ((A (φ n)).state (m (φ n))).mat i j) atTop (𝓝 0) := by
+      apply Metric.tendsto_nhds.mpr
+      intro δ hd
+      filter_upwards [grow.eventually (uniform_depth (X := X) many P (half_pos hd))] with n hn
+      rw [dist_zero_right]
+      exact (hn _ _ i j).trans_lt (half_lt_self hd)
+    simpa only [sub_add_cancel,zero_add] using diff.add (lim i j)
+  have e := (entropy_limit _ ρ close).sub (entropy_limit _ ρ lim)
+  rw [sub_self] at e
+  obtain ⟨n,h⟩ := (e.abs.eventually (gt_mem_nhds (by simpa using pos : |(0 : ℝ)| < ε))).exists
+  exact (bad (φ n)).not_gt h
+
+theorem moving_depth_entropy (many : 1 < Fintype.card B) (P : StaticLaw)
+    (A : ℕ → QuantumHistory X B) (m : ℕ → ℕ) :
+    Tendsto (fun s => vonNeumannEntropy (preparedState (A s) P s (m s)) -
+      vonNeumannEntropy ((A s).state (m s))) atTop (𝓝 0) := by
+  apply Metric.tendsto_nhds.mpr
+  intro ε pos
+  filter_upwards [uniform_depth_entropy (X := X) many P pos] with s h
+  rw [Real.dist_eq,sub_zero]
+  exact h (A s) (m s)
+
+theorem moving_registration (many : 1 < Fintype.card B) (P : StaticLaw)
+    (A : ℕ → QuantumHistory X B) (p q : ℕ → ℕ) :
+    Tendsto (fun s =>
+      (vonNeumannEntropy (preparedState (A s) P s (q s)) -
+        vonNeumannEntropy (preparedState (A s) P s (p s))) -
+      ((shannonEntropy ((A s).seqDist (q s)) - (A s).unpaid (q s)) -
+        (shannonEntropy ((A s).seqDist (p s)) - (A s).unpaid (p s)))) atTop (𝓝 0) := by
+  have t := (moving_depth_entropy many P A q).sub (moving_depth_entropy many P A p)
+  rw [sub_zero] at t
+  apply t.congr'
+  exact Eventually.of_forall fun s => by simp only [QuantumHistory.unpaid]; ring
+
+end UniformDepth
+
 end CurrentVote
 
 end FinitePeak
@@ -29245,5 +29504,17 @@ end QuarterField
 #print axioms prepared_gain_limit
 #print axioms prepared_budget
 #print axioms prepared_field
+#print axioms translate_law
+#print axioms state_entry_cap
+#print axioms shifted_mean_bound
+#print axioms shift_average
+#print axioms run_continuous
+#print axioms shifted_cell
+#print axioms depth_control
+#print axioms uniform_depth
+#print axioms density_subsequence
+#print axioms uniform_depth_entropy
+#print axioms moving_depth_entropy
+#print axioms moving_registration
 end
 end SpineCutBudget.Orbit
