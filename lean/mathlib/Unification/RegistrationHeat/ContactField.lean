@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Sigmoid
 import Unification.RegistrationHeat.PairBalance
 
 /-!
@@ -854,6 +855,271 @@ theorem sign_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
   simp only [fun x k => (e x k).1]
   exact direct_field hd F (fun x => modes (C x)) initial deep temp flux
 
+
+/-! ## Implicit feedback on the residual coherence
+
+The drive uses the exact signed coherence multiplier, with no supplied
+target frequency. One controller coordinate spans all biases in (0,1).
+-/
+
+def residual (k : ℕ) (u : ℝ) := 2 * collision (Real.sigmoid u) ^ (k+2) - 1
+
+theorem signal (k : ℕ) (u : ℝ) (ρ : Matrix Qubit Qubit ℂ) :
+    signOutput (Real.sigmoid_pos u) (k+2) ρ 1 0 = ρ 1 0 * (residual k u : ℂ) := by
+  rw [coherence]
+  simp [residual]
+
+theorem residual_anti (k : ℕ) : StrictAnti (residual k) := by
+  intro u v h
+  have e := declining (Real.sigmoid_pos u).le (Real.sigmoid_lt h) (Real.sigmoid_le_one v)
+  unfold residual
+  exact sub_lt_sub_right (mul_lt_mul_of_pos_left
+    (pow_lt_pow_left₀ e (collision_bounds (Real.sigmoid_pos v)).1 (by omega : k+2 ≠ 0))
+    (by norm_num : (0:ℝ) < 2)) _
+
+theorem residual_cont (k : ℕ) : Continuous (residual k) := by
+  have a : Continuous (fun x : ℝ => 1 + Real.sigmoid x ^ 2) := by fun_prop
+  have b : Continuous (fun x : ℝ => (1 + Real.sigmoid x) ^ 2) := by fun_prop
+  have c := a.div b (fun x => by have := Real.sigmoid_pos x; positivity)
+  unfold residual
+  simp only [collision_eq]
+  exact ((continuous_const (y := (2:ℝ))).mul (c.pow (k+2))).sub (continuous_const (y := (1:ℝ)))
+
+theorem residual_bound (k : ℕ) (u : ℝ) : -1 ≤ residual k u ∧ residual k u ≤ 1 := by
+  have a := collision_bounds (Real.sigmoid_pos u)
+  have b : collision (Real.sigmoid u) ^ (k+2) ≤ 1 := pow_le_one₀ a.1 a.2.le
+  unfold residual
+  constructor <;> linarith [pow_nonneg a.1 (k+2)]
+
+def backward (k : ℕ) (u : ℝ) := u - residual k u
+
+theorem backward_strict (k : ℕ) : StrictMono (backward k) :=
+  fun _ _ h => sub_lt_sub h (residual_anti k h)
+
+theorem onto (k : ℕ) : Function.Surjective (backward k) := by
+  intro u
+  have b : u ∈ Set.Icc (backward k (u-1)) (backward k (u+1)) := by
+    unfold backward
+    constructor <;> linarith [residual_bound k (u-1),residual_bound k (u+1)]
+  have c : Continuous (backward k) := continuous_id.sub (residual_cont k)
+  obtain ⟨x,_,e⟩ := intermediate_value_Icc (show u-1 ≤ u+1 by linarith) c.continuousOn b
+  exact ⟨x,e⟩
+
+def feedback (k : ℕ) : Equiv.Perm ℝ :=
+  (Equiv.ofBijective (backward k) ⟨(backward_strict k).injective,onto k⟩).symm
+
+theorem adjustment (k : ℕ) (u : ℝ) : feedback k u - u = residual k (feedback k u) := by
+  have e : backward k (feedback k u) = u := (feedback k).symm_apply_apply u
+  unfold backward at e
+  linarith
+
+theorem feedback_strict (k : ℕ) : StrictMono (feedback k) := by
+  intro x y h
+  apply (backward_strict k).lt_iff_lt.mp
+  change (feedback k).symm (feedback k x) < (feedback k).symm (feedback k y)
+  simpa using h
+
+theorem rest (k : ℕ) (u : ℝ) :
+    residual k u = 0 ↔ Real.sigmoid u = bias k := by
+  rw [← bias_iff (Real.sigmoid_pos u) (Real.sigmoid_lt_one u),sign_iff,residual]
+  constructor <;> intro h <;> linarith
+
+def target (k : ℕ) := (show bias k ∈ Set.range Real.sigmoid by
+  rw [Real.range_sigmoid]
+  exact (selected k).1).choose
+
+theorem target_eq (k : ℕ) : Real.sigmoid (target k) = bias k :=
+  (show bias k ∈ Set.range Real.sigmoid by
+    rw [Real.range_sigmoid]
+    exact (selected k).1).choose_spec
+
+theorem fixed (k : ℕ) : feedback k (target k) = target k := by
+  apply (feedback k).symm.injective
+  rw [Equiv.symm_apply_apply]
+  change target k = backward k (target k)
+  rw [backward,(rest k _).mpr (target_eq k),sub_zero]
+
+theorem inward (k : ℕ) (u : ℝ) :
+    (u < target k → u < feedback k u ∧ feedback k u < target k) ∧
+    (target k < u → target k < feedback k u ∧ feedback k u < u) := by
+  have z := (rest k _).mpr (target_eq k)
+  constructor
+  · intro h
+    have e := feedback_strict k h
+    rw [fixed] at e
+    exact ⟨by linarith [adjustment k u,residual_anti k e],e⟩
+  · intro h
+    have e := feedback_strict k h
+    rw [fixed] at e
+    exact ⟨e,by linarith [adjustment k u,residual_anti k e]⟩
+
+def orbit (k : ℕ) (u : ℝ) (j : ℕ) := (feedback k)^[j] u
+
+theorem recurrence (k : ℕ) (u : ℝ) (j : ℕ) :
+    orbit k u (j+1) = feedback k (orbit k u j) := Function.iterate_succ_apply' _ _ _
+
+theorem no_capture (k : ℕ) (u : ℝ) (j : ℕ) :
+    ExactSign (Real.sigmoid_pos (orbit k u j)) (k+2) ↔ u = target k := by
+  rw [bias_iff _ (Real.sigmoid_lt_one _),← target_eq,Real.sigmoid_inj]
+  have e : orbit k (target k) j = target k := Function.iterate_fixed (fixed k) j
+  exact ⟨fun h => ((feedback k).injective.iterate j) (h.trans e.symm),fun h => h.symm ▸ e⟩
+
+theorem convergent (k : ℕ) (u : ℝ) :
+    Tendsto (orbit k u) atTop (𝓝 (target k)) := by
+  have finish (x : ℝ) (h : Tendsto (orbit k u) atTop (𝓝 x)) :
+      Tendsto (orbit k u) atTop (𝓝 (target k)) := by
+    have next := h.comp (tendsto_add_atTop_nat 1)
+    have e := (residual_cont k).continuousAt.tendsto.comp next
+    have diff := next.sub h
+    rw [sub_self] at diff
+    have z : residual k x = 0 := by
+      apply tendsto_nhds_unique e
+      apply diff.congr'
+      filter_upwards with j
+      simp only [Function.comp_apply,recurrence,adjustment]
+    have eq := Real.sigmoid_injective (((rest k x).mp z).trans (target_eq k).symm)
+    exact eq ▸ h
+  rcases lt_trichotomy u (target k) with l|e|g
+  · have below (j : ℕ) : orbit k u j < target k := by
+      induction j with
+      | zero => exact l
+      | succ j ih => rw [recurrence]; exact ((inward k _).1 ih).2
+    have mono : Monotone (orbit k u) := monotone_nat_of_le_succ fun j => by
+      rw [recurrence]; exact ((inward k _).1 (below j)).1.le
+    exact finish _ (tendsto_atTop_ciSup mono ⟨target k,by rintro _ ⟨j,rfl⟩; exact (below j).le⟩)
+  · subst u
+    exact tendsto_const_nhds.congr' (Eventually.of_forall fun j =>
+      (Function.iterate_fixed (fixed k) j).symm)
+  · have above (j : ℕ) : target k < orbit k u j := by
+      induction j with
+      | zero => exact g
+      | succ j ih => rw [recurrence]; exact ((inward k _).2 ih).1
+    have mono : Antitone (orbit k u) := antitone_nat_of_succ_le fun j => by
+      rw [recurrence]; exact ((inward k _).2 (above j)).2.le
+    exact finish _ (tendsto_atTop_ciInf mono ⟨target k,by rintro _ ⟨j,rfl⟩; exact (above j).le⟩)
+
+theorem fades (k : ℕ) (u : ℝ) (ρ : Matrix Qubit Qubit ℂ) :
+    Tendsto (fun j => signOutput (Real.sigmoid_pos (orbit k u j)) (k+2) ρ 1 0)
+      atTop (𝓝 0) := by
+  have h := (residual_cont k).continuousAt.tendsto.comp (convergent k u)
+  rw [(rest k _).mpr (target_eq k)] at h
+  simp only [signal]
+  simpa only [Complex.ofReal_zero,mul_zero,Function.comp_apply] using
+    (Complex.continuous_ofReal.continuousAt.tendsto.comp h).const_mul (ρ 1 0)
+
+/-- Each adjustment consumes exactly this much of the remaining
+coordinate distance. The absolute residual also decreases. -/
+theorem descent (k : ℕ) (u : ℝ) :
+    |feedback k u - target k| + |residual k (feedback k u)| = |u-target k| ∧
+    |residual k (feedback k u)| ≤ |residual k u| := by
+  have z := (rest k _).mpr (target_eq k)
+  have e := adjustment k u
+  rcases lt_trichotomy u (target k) with l|h|g
+  · obtain ⟨a,b⟩ := (inward k u).1 l
+    have r := residual_anti k a
+    rw [abs_of_neg (sub_neg.mpr b),abs_of_pos (by linarith : 0 < residual k (feedback k u)),
+      abs_of_neg (sub_neg.mpr l),abs_of_pos (by linarith : 0 < residual k u)]
+    constructor <;> linarith
+  · rw [h,fixed,z]; simp
+  · obtain ⟨a,b⟩ := (inward k u).2 g
+    have r := residual_anti k b
+    rw [abs_of_pos (sub_pos.mpr a),abs_of_neg (by linarith : residual k (feedback k u) < 0),
+      abs_of_pos (sub_pos.mpr g),abs_of_neg (by linarith : residual k u < 0)]
+    constructor <;> linarith
+
+theorem finite_error (k : ℕ) (u : ℝ) (j : ℕ) :
+    |orbit k u j - target k| + j * |residual k (orbit k u j)| ≤ |u-target k| := by
+  induction j with
+  | zero => simp [orbit]
+  | succ j ih =>
+    rw [recurrence,Nat.cast_succ]
+    have e := descent k (orbit k u j)
+    linarith only [e.1,ih,mul_le_mul_of_nonneg_left e.2 (Nat.cast_nonneg (α := ℝ) j)]
+
+def frequency (κ : ℝ) (k : ℕ) (u : ℝ) (j : ℕ) :=
+  κ * (-Real.log (Real.sigmoid (orbit k u j)) / (2 * Real.pi))
+
+theorem frequency_limit (κ : ℝ) (k : ℕ) (u : ℝ) :
+    Tendsto (frequency κ k u) atTop (𝓝 (κ * ratio k)) := by
+  have s := continuous_sigmoid.continuousAt.tendsto.comp (convergent k u)
+  rw [target_eq] at s
+  exact (((s.log (selected k).1.1.ne').neg).div_const _).const_mul κ
+
+theorem frequency_base {κ : ℝ} (pos : 0 < κ) (k : ℕ) (u : ℝ) (j : ℕ) :
+    rindlerBase (frequency κ k u j) κ = Real.sigmoid (orbit k u j) := by
+  rw [rindlerBase,frequency]
+  rw [show -2 * Real.pi * (κ * (-Real.log (Real.sigmoid (orbit k u j)) /
+      (2 * Real.pi))) / κ = Real.log (Real.sigmoid (orbit k u j)) by field_simp]
+  exact Real.exp_log (Real.sigmoid_pos _)
+
+theorem any_start {x : ℝ} (p : 0 < x) (lt : x < 1) :
+    ∃ u, Real.sigmoid u = x := by
+  change x ∈ Set.range Real.sigmoid
+  rw [Real.range_sigmoid]
+  exact ⟨p,lt⟩
+
+/-- All observed limiting arrays satisfy the exact sign condition,
+independently of their initial detunings. -/
+theorem selected_limit (extra : Fin n → ℕ) (seed : Fin n → ℝ)
+    (lim : ∀ i, Tendsto (frequency D.κ (extra i) (seed i)) atTop (𝓝 (D.ω i)))
+    (i : Fin n) : ExactSign (D.valid i).1 (extra i+2) :=
+  (frequency_iff D i _).mpr (tendsto_nhds_unique (lim i) (frequency_limit _ _ _))
+
+def arraySignal (extra : Fin n → ℕ) (depth : ℝ → ℕ) (k : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, CutStationarity.mutualInfo
+    (signJoint (start i) (D.valid i).1 (extra i+2) (depth t)
+      (t * (D.row i ⬝ᵥ k))) / t^2
+
+def arrayFlux (extra : Fin n → ℕ) (depth : ℝ → ℕ) (k : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, D.ħ * D.ω i *
+    (((diagDist (margL (signJoint (start i) (D.valid i).1 (extra i+2)
+      (depth t) (t * (D.row i ⬝ᵥ k))))).prob 1 -
+      last (start i) (D.valid i).1 (depth t)) / t^2)
+
+theorem settled (extra : Fin n → ℕ) (seed : Fin n → ℝ)
+    (lim : ∀ i, Tendsto (frequency D.κ (extra i) (seed i)) atTop (𝓝 (D.ω i)))
+    (depth : ℝ → ℕ) (k : Fin d → ℝ) :
+    arraySignal D start extra depth k = directEntropy D start depth k ∧
+    arrayFlux D start extra depth k = directEnergy D start depth k := by
+  have h := selected_limit D extra seed lim
+  constructor
+  · funext t
+    unfold arraySignal directEntropy
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [sign_information _ _ (h i)]
+  · funext t
+    unfold arrayFlux directEnergy
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [sign_system _ _ (h i)]
+
+/-- The gate input uses the limit of each feedback sequence. The
+contact and weak-drive limit is taken after this controller limit. -/
+theorem feedback_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (array : M → ArrayData d n) (initial : M → Fin n → LadderState ℕ)
+    (extra : M → Fin n → ℕ) (seed : M → Fin n → ℝ)
+    (lim : ∀ x i, Tendsto (frequency (array x).κ (extra x i) (seed x i))
+      atTop (𝓝 ((array x).ω i)))
+    (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (temp : ∀ x, (array x).temperature = (F.horizon x).TU)
+    (flux : ∀ x k, IsNull k → Tendsto (arrayFlux (array x) (initial x) (extra x) depth k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x k, IsNull k → Tendsto (arraySignal (array x) (initial x) (extra x) depth k)
+      (𝓝[≠] 0) (𝓝 (F.η * (F.horizon x).deltaA k))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  have e (x : M) (k : Fin d → ℝ) :=
+    settled (array x) (initial x) (extra x) (seed x) (lim x) depth k
+  simp only [fun x k => (e x k).2] at flux
+  simp only [fun x k => (e x k).1]
+  exact direct_field hd F array initial deep temp flux
+
+theorem design_limit (C : Design d n) (seed : Fin n → ℝ) (i : Fin n) :
+    Tendsto (frequency (modes C).κ (C.extra i) (seed i)) atTop (𝓝 ((modes C).ω i)) :=
+  frequency_limit _ _ _
+
 #print axioms outgoing
 #print axioms last_eq
 #print axioms prepared
@@ -915,5 +1181,30 @@ theorem sign_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
 #print axioms sign_information
 #print axioms responses
 #print axioms sign_field
+#print axioms signal
+#print axioms residual_anti
+#print axioms residual_cont
+#print axioms residual_bound
+#print axioms backward_strict
+#print axioms onto
+#print axioms adjustment
+#print axioms feedback_strict
+#print axioms rest
+#print axioms target_eq
+#print axioms fixed
+#print axioms inward
+#print axioms recurrence
+#print axioms no_capture
+#print axioms convergent
+#print axioms fades
+#print axioms descent
+#print axioms finite_error
+#print axioms frequency_limit
+#print axioms frequency_base
+#print axioms any_start
+#print axioms selected_limit
+#print axioms settled
+#print axioms feedback_field
+#print axioms design_limit
 end
 end Unification.RegistrationCore.ThermalDigits.ContactField
