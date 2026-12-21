@@ -26038,6 +26038,165 @@ theorem resolved_half_passive (L : Bool × Bool → B) (diff : L (false,false) �
 
 end ReceiverWork
 
+section PathFeedback
+open CutStationarity
+open scoped Matrix.Norms.L2Operator
+variable {U V : Matrix (Bool × Bool) (Bool × Bool) ℂ} (u : Uᴴ * U = 1) (v : Vᴴ * V = 1)
+
+noncomputable def pathWeight :=
+  pushDist Prod.snd (diagDist (unitaryConjDensity u (basisState (false,false))))
+
+noncomputable def pathReceiver (b : Bool) :=
+  margM (unitaryConjDensity v (basisState (b,b)))
+
+noncomputable def pathAndEnergy :=
+  FeedbackBound.channelJoint (pathWeight u) (fun b => diagDist (pathReceiver v b))
+
+theorem path_mass {base d : ℝ} (hd : 0 < d) (first : bitShell base d * U = U * bitShell base d)
+    (b : Bool) : (pathWeight u).prob b = Complex.normSq (U (b,b) (false,false)) := by
+  rw [pathWeight,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  cases b <;> simp [flight_pop,bit_shell_entry hd first (false,true) (false,false) rfl (by decide),
+    bit_shell_entry hd first (true,false) (false,false) rfl (by decide)]
+
+theorem path_state {base d : ℝ} (hd : 0 < d)
+    (first : bitShell base d * U = U * bitShell base d)
+    (second : bitShell base d * V = V * bitShell base d)
+    {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * U) i (false,false) = if i = (true,true) then c else 0)
+    (b : Bool) :
+    (∀ i j, i ≠ j → (pathReceiver v b).mat i j = 0) ∧
+    (diagDist (pathReceiver v b)).prob true = (pathWeight u).prob b := by
+  have off (i j : Bool) (diff : i ≠ j) : V (i,j) (b,b) = 0 :=
+    bit_shell_entry hd second _ _ rfl diff
+  constructor
+  · intro i j diff
+    change partialTraceLeft (unitaryConjDensity v (basisState (b,b))).mat i j = 0
+    rw [partialTraceLeft_apply]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    rw [flight_entry]
+    by_cases h : k = i
+    · subst k; simp [off i j diff]
+    · simp [off k i h]
+  · have eq : U (b,b) (false,false) = conj (V (true,true) (b,b)) * c := by
+      have e : Vᴴ * (V * U) = U := by rw [← mul_assoc,v,one_mul]
+      have h := congrArg (fun M : Matrix (Bool × Bool) (Bool × Bool) ℂ => M (b,b) (false,false)) e
+      simpa only [Matrix.mul_apply,Matrix.conjTranspose_apply,Complex.star_def,perfect,
+        mul_ite,mul_zero,Finset.sum_ite_eq',Finset.mem_univ,ite_true] using h.symm
+    change (partialTraceLeft (unitaryConjDensity v (basisState (b,b))).mat true true).re = _
+    rw [path_mass u hd first,eq,Complex.normSq_mul,Complex.normSq_conj,phase,mul_one,
+      partialTraceLeft_apply,Fintype.sum_bool,flight_entry,flight_entry,off false true (by decide),
+      zero_mul,add_zero,Complex.mul_conj,Complex.ofReal_re]
+
+theorem resolved_branch {base d : ℝ} (hd : 0 < d)
+    (first : bitShell base d * U = U * bitShell base d)
+    (b : Bool) (i j : Bool × Bool) :
+    let mid := unitaryConjDensity u (basisState (false,false))
+    (if i.2 = b ∧ j.2 = b then mid.mat i j else 0) =
+      ((pathWeight u).prob b : ℂ) * (basisState (b,b)).mat i j := by
+  dsimp only
+  rw [flight_entry,path_mass u hd first]
+  by_cases hi : i.1 = i.2
+  · by_cases hj : j.1 = j.2
+    · have ei : i = (i.2,i.2) := Prod.ext hi rfl
+      have ej : j = (j.2,j.2) := Prod.ext hj rfl
+      rw [ei,ej]
+      by_cases a : i.2 = b <;> by_cases e : j.2 = b <;>
+        simp [basisState,basisStateMat,a,e,Complex.mul_conj] <;> grind
+    · have ne : j ≠ (b,b) := by rintro rfl; exact hj rfl
+      simp [basisState,basisStateMat,Ne.symm ne,bit_shell_entry hd first j (false,false) rfl hj]
+  · have ne : i ≠ (b,b) := by rintro rfl; exact hi rfl
+    simp [basisState,basisStateMat,Ne.symm ne,bit_shell_entry hd first i (false,false) rfl hi]
+
+noncomputable def feedbackDrop (d : ℝ) {W : Bool → Matrix Bool Bool ℂ}
+    (unit : ∀ b, (W b)ᴴ * W b = 1) :=
+  ∑ b, (pathWeight u).prob b * localDrop (pathReceiver v b) d (unit b)
+
+theorem feedback_optimal {base d : ℝ} (hd : 0 < d)
+    (first : bitShell base d * U = U * bitShell base d)
+    (second : bitShell base d * V = V * bitShell base d)
+    {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * U) i (false,false) = if i = (true,true) then c else 0) :
+    let p := (pathWeight u).prob
+    let best := ∑ b, p b * max 0 ((2*p b-1)*d)
+    (∃ (W : Bool → Matrix Bool Bool ℂ) (unit : ∀ b, (W b)ᴴ * W b = 1),
+      feedbackDrop u v d unit = best) ∧
+    ∀ (W : Bool → Matrix Bool Bool ℂ) (unit : ∀ b, (W b)ᴴ * W b = 1),
+      feedbackDrop u v d unit ≤ best := by
+  intro p best
+  have law (b : Bool) {A : Matrix Bool Bool ℂ} (a : Aᴴ * A = 1) :
+      localDrop (pathReceiver v b) d a = Complex.normSq (A true false) * ((2*p b-1)*d) := by
+    obtain ⟨diag,hit⟩ := path_state u v hd first second phase perfect b
+    rw [localDrop,bit_unitary_drop _ diag,hit]
+  constructor
+  · have pick (b : Bool) : ∃ (A : Matrix Bool Bool ℂ) (a : Aᴴ * A = 1),
+        localDrop (pathReceiver v b) d a = max 0 ((2*p b-1)*d) := by
+      rcases le_total 0 ((2*p b-1)*d) with h|h
+      · refine ⟨_,basis_unitary (show Function.Involutive Bool.not from Bool.not_not).injective,?_⟩
+        rw [law,max_eq_right h]
+        simp [basisMove]
+      · refine ⟨1,by simp,?_⟩
+        rw [law,max_eq_left h]
+        simp
+    choose W unit eq using pick
+    exact ⟨W,unit,Finset.sum_congr rfl fun b _ => congrArg (p b * ·) (eq b)⟩
+  · intro W unit
+    refine Finset.sum_le_sum fun b _ => mul_le_mul_of_nonneg_left ?_ ((pathWeight u).nonneg b)
+    rw [law]
+    apply le_trans (mul_le_mul_of_nonneg_left (le_max_right 0 _) (Complex.normSq_nonneg _))
+    exact mul_le_of_le_one_left (le_max_left _ _) (by
+      linarith [bit_weights (unit b),Complex.normSq_nonneg (W b true true)])
+
+noncomputable def splitGate := halfExchange (false,false) (true,true)
+
+theorem split_unit : splitGateᴴ * splitGate = 1 := half_unit _ _
+
+theorem split_branch (b : Bool) :
+    (pathWeight split_unit).prob b = 1/2 ∧ diagDist (pathReceiver split_unit b) =
+      ProbDist.uniform ∧ ∀ i j, i ≠ j → (pathReceiver split_unit b).mat i j = 0 := by
+  have comm : bitShell 1 1 * splitGate = splitGate * bitShell 1 1 :=
+    half_conserves (combinedLevel (fun i => 1 - spinBit 1 i) (spinBit 1))
+      (false,false) (true,true) (by simp [combinedLevel])
+  have fair : (pathWeight split_unit).prob b = 1/2 := by
+    rw [path_mass split_unit (by norm_num : (0:ℝ) < 1) comm,splitGate,
+      half_pop (by decide : (false,false) ≠ (true,true))]
+    cases b <;> simp
+  obtain ⟨diag,hit⟩ := path_state split_unit split_unit (by norm_num : (0:ℝ) < 1) comm comm
+    (c := 1) (by simp) (half_perfect _ _) b
+  refine ⟨fair,?_,diag⟩
+  rw [fair] at hit
+  have mass := (diagDist (pathReceiver split_unit b)).sum_eq_one
+  rw [Fintype.sum_bool,hit] at mass
+  ext i
+  cases i <;> norm_num [ProbDist.uniform] <;> linarith
+
+theorem split_feedback (d : ℝ) {W : Bool → Matrix Bool Bool ℂ}
+    (unit : ∀ b, (W b)ᴴ * W b = 1) : feedbackDrop split_unit split_unit d unit = 0 := by
+  refine Finset.sum_eq_zero fun b _ => ?_
+  obtain ⟨_,fair,diag⟩ := split_branch b
+  rw [localDrop,bit_unitary_drop _ diag,fair]
+  norm_num [ProbDist.uniform]
+
+theorem split_joint : pathAndEnergy split_unit split_unit = ProbDist.uniform := by
+  ext ⟨i,j⟩
+  change (pathWeight split_unit).prob i * (diagDist (pathReceiver split_unit i)).prob j = _
+  rw [(split_branch i).1,(split_branch i).2.1]
+  norm_num [ProbDist.uniform]
+
+theorem split_clear (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (pathAndEnergy split_unit split_unit) Prod.fst Prod.snd false Q ↔
+      bath.kT * Real.log 2 ≤ Q := by
+  have view : pushDist Prod.snd (ProbDist.uniform (Ω := Bool × Bool)) = ProbDist.uniform := by
+    ext b
+    rw [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+    cases b <;> norm_num [Fintype.sum_bool,ProbDist.uniform]
+  have inj : Function.Injective (fun x : Bool × Bool => (x.1,x.2)) := fun _ _ h => h
+  rw [split_joint,RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,view,
+    shannonEntropy_uniform,shannonEntropy_uniform,Fintype.card_prod,Nat.cast_mul,
+    Real.log_mul (by simp) (by simp)]
+  simp
+
+end PathFeedback
+
 end CurrentVote
 
 end FinitePeak
@@ -27619,5 +27778,14 @@ end QuarterField
 #print axioms bit_unitary_drop
 #print axioms local_work_optimum
 #print axioms resolved_half_passive
+#print axioms path_mass
+#print axioms path_state
+#print axioms resolved_branch
+#print axioms feedback_optimal
+#print axioms split_unit
+#print axioms split_branch
+#print axioms split_feedback
+#print axioms split_joint
+#print axioms split_clear
 end
 end SpineCutBudget.Orbit

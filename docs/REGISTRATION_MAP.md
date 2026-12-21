@@ -1233,6 +1233,14 @@ Let a be the intermediate probability of (true, true). By [Orbit.bit_reduced](..
 
 For the equal split, [Orbit.resolved_half_passive](../checks/SpineOrbit.lean#L26016) proves that **every** receiver unitary leaves its energy unchanged. Thus the [mean energy bound](#how-much-energy-does-the-receiver-retain-after-a-measurement) alone can overstate what local control can recover. Feedback from a retained record, joint control and a physical work store would each change the operations available. The interaction and the choice of measurement remain inputs.
 
+### Can keeping the intermediate record recover the missing work?
+
+Keep a classical record of the intermediate receiver level. Apply the fixed second gate, then allow the controller to choose a receiver unitary using the record. By [Orbit.resolved_branch](../checks/SpineOrbit.lean#L26090), a recorded path b of positive probability pᵦ selects the matched basis pair (b,b). Perfect uninterrupted transfer fixes the second gate’s transition probability from this pair to the top. By [Orbit.path_state](../checks/SpineOrbit.lean#L26061), it is exactly pᵦ.
+
+At gap d, [Orbit.feedback_optimal](../checks/SpineOrbit.lean#L26114) gives the maximum mean energy reduction **∑ pᵦ max(0, (2pᵦ − 1)d)**. Flip only when the branch makes excitation more likely than the ground state. With weights 3/4 and 1/4 this gives 3d/8, compared with d/4 [without the record](#can-the-receiver-discharge-the-energy-on-its-own).
+
+At equal weights, [Orbit.split_feedback](../checks/SpineOrbit.lean#L26172) gives zero for every such controller. The intermediate bit and final energy label have four equally likely pairs by [Orbit.split_joint](../checks/SpineOrbit.lean#L26179). Even keeping the final label, clearing the first requires a heat budget of at least kT log 2 by [Orbit.split_clear](../checks/SpineOrbit.lean#L26185) in the [record reset model](../lean/mathlib/Unification/RegistrationHeat/RecordRecovery.lean#L32). This is a separate reset calculation on the pre-feedback joint law. It excludes other side information. It does not account for coherent reversal of the measurement, control costs or a complete engine cycle.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1272,6 +1280,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Classical feedback | [Orbit.path_mass](../checks/SpineOrbit.lean#L26055) | The intermediate receiver label probability is the squared matched amplitude. | Conserving first gate and positive gap. |
+| Classical feedback | [Orbit.resolved_branch](../checks/SpineOrbit.lean#L26090) | Projecting onto a receiver label gives its probability times the corresponding matched basis state. | Unnormalized branch, including zero probability. |
+| Classical feedback | [Orbit.path_state](../checks/SpineOrbit.lean#L26061) | For each populated branch the excited probability after the second gate equals the prior probability of that branch. The reduced state is diagonal. | Perfect uninterrupted transfer and matched two-level gates. |
+| Classical feedback | [Orbit.feedback_optimal](../checks/SpineOrbit.lean#L26114) | A controller maximizes mean energy reduction by flipping on branches whose probability exceeds one half. | An arbitrary receiver unitary per classical path after the fixed second gate. |
+| Classical feedback | [Orbit.split_unit](../checks/SpineOrbit.lean#L26151) | The equal-split exchange is unitary. | Matched Boolean pair. |
+| Classical feedback | [Orbit.split_branch](../checks/SpineOrbit.lean#L26153) | Each path is fair and gives a diagonal receiver with equal populations. | Equal-split exchange used twice. |
+| Classical feedback | [Orbit.split_feedback](../checks/SpineOrbit.lean#L26172) | All branch-dependent receiver unitaries have zero mean energy reduction. | Classical intermediate record only. |
+| Classical feedback | [Orbit.split_joint](../checks/SpineOrbit.lean#L26179) | The intermediate label and final receiver level have uniform joint law. | Before any feedback. |
+| Classical feedback | [Orbit.split_clear](../checks/SpineOrbit.lean#L26185) | The minimum heat budget for clearing the earlier bit given the later level is kT log 2. | RecordRecovery process model, no additional side information. |
 | Local work | [Orbit.bit_shell_entry](../checks/SpineOrbit.lean#L25894) | A matched pair cannot transition to an unmatched pair. | Complementary two-level Hamiltonian with a positive gap. |
 | Local work | [Orbit.bit_output_row](../checks/SpineOrbit.lean#L25908) | Every unmatched row of the final joint density matrix vanishes. | Matched ground start, two conserving unitaries and an intermediate block measurement. |
 | Local work | [Orbit.bit_reduced](../checks/SpineOrbit.lean#L25919) | The reduced receiver is diagonal and its excited population equals the joint top probability. | No access to the source or label. |
@@ -3710,6 +3727,12 @@ python3 tools/registration_map.py --route Orbit.local_work_optimum Orbit.bit_tar
 python3 tools/registration_map.py --route Orbit.local_work_optimum Orbit.bit_mixing
 python3 tools/registration_map.py --route Orbit.resolved_half_passive Orbit.half_readout
 python3 tools/registration_map.py --route Orbit.resolved_half_passive Orbit.bit_reduced
+python3 tools/registration_map.py --route Orbit.feedback_optimal Orbit.bit_unitary_drop
+python3 tools/registration_map.py --route Orbit.feedback_optimal Orbit.path_mass
+python3 tools/registration_map.py --route Orbit.resolved_branch Orbit.bit_shell_entry
+python3 tools/registration_map.py --route Orbit.split_clear Orbit.path_state
+python3 tools/registration_map.py --route Orbit.split_feedback Orbit.split_branch
+python3 tools/registration_map.py --route Orbit.split_joint Orbit.split_unit
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
