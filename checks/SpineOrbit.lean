@@ -9703,6 +9703,211 @@ theorem band_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
   rw [e]
   exact frequency_limit _ _ _
 
+
+theorem bias_half (k : ℕ) : bias k < 1/2 := by
+  apply lt_of_le_of_lt (bias_decreases.antitone (Nat.zero_le k))
+  by_contra! h
+  have a : collision (bias 0) ≤ collision (1/2) := by
+    rcases h.eq_or_lt with e|e
+    · rw [e]
+    exact (declining (by norm_num) e (selected 0).1.2.le).le
+  rw [collision_eq (1/2)] at a
+  have b := pow_le_pow_left₀ (collision_bounds (selected 0).1.1).1 a 2
+  have c := (selected 0).2
+  norm_num at b c
+  linarith
+
+theorem power_separation {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (le : b ≤ 1) (k : ℕ) :
+    b^(k+1) * |a-b| ≤ |a^(k+1) - b^(k+1)| := by
+  have step : b^(k+1) ≤ b^k := pow_le_pow_of_le_one hb le (Nat.le_succ k)
+  rcases le_total b a with h|h
+  · rw [abs_of_nonneg (sub_nonneg.mpr h)]
+    apply le_trans (mul_le_mul_of_nonneg_right step (sub_nonneg.mpr h))
+    apply le_trans _ (le_abs_self _)
+    have e := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hb h k) ha
+    rw [pow_succ,pow_succ,mul_sub]
+    linarith
+  rw [abs_of_nonpos (sub_nonpos.mpr h),neg_sub]
+  apply le_trans (mul_le_mul_of_nonneg_right step (sub_nonneg.mpr h))
+  apply le_trans _ (neg_le_abs _)
+  have e := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ha h k) ha
+  rw [pow_succ,pow_succ,mul_sub]
+  linarith
+
+theorem contrast_distance {q : ℝ} (hq : 0 < q) (lt : q < 1) (k : ℕ) :
+    |q - bias k| ≤ 16 * |collision q - collision (bias k)| := by
+  let b := bias k
+  have bp : 0 < b := (selected k).1.1
+  have bh : b < 1/2 := bias_half k
+  have den : (1+q)^2 * (1+b)^2 ≤ (16 : ℝ) :=
+    calc
+      (1+q)^2 * (1+b)^2 ≤ (4:ℝ) * 4 := mul_le_mul (by nlinarith) (by nlinarith) (by positivity) (by norm_num)
+      _ = _ := by norm_num
+  have e : (collision q - collision b) * ((1+q)^2 * (1+b)^2) =
+      (b-q) * (2*(1-q*b)) := by
+    rw [collision_eq,collision_eq]
+    field_simp
+    ring
+  have eq := congrArg abs e
+  rw [abs_mul,abs_of_nonneg (by positivity : 0 ≤ (1+q)^2 * (1+b)^2),
+    abs_mul (b-q),abs_sub_comm b q] at eq
+  calc
+    _ ≤ |q-b| * |2*(1-q*b)| := le_mul_of_one_le_right (abs_nonneg _) (by
+      apply le_trans _ (le_abs_self _)
+      nlinarith)
+    _ = _ := eq.symm
+    _ ≤ _ := by rw [mul_comm (16:ℝ)]; exact mul_le_mul_of_nonneg_left den (abs_nonneg _)
+
+theorem tie_distance (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (lt : q < 1)
+    (k l : ℕ) (x : ℝ) :
+    |q - bias k| ≤ 32 * |tieRate P hq (k+2) l x - 1/2| := by
+  have b := collision_bounds (selected k).1.1
+  have a := power_separation (collision_bounds hq).1 b.1 b.2.le (k+1)
+  rw [(selected k).2] at a
+  rw [tie_rate]
+  linarith [contrast_distance hq lt k]
+
+theorem tie_ambiguous (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (lt : q < 1)
+    (k l : ℕ) (x estimate err : ℝ)
+    (valid : |tieRate P hq (k+2) l x - estimate| ≤ err) (near : |estimate - 1/2| ≤ err) :
+    |q - bias k| ≤ 64 * err := by
+  have h := abs_sub_le (tieRate P hq (k+2) l x) estimate (1/2)
+  linarith [tie_distance P hq lt k l x]
+
+
+def tieError (p : ProbDist Bool) (b : Bool) : ℝ := (if b then 1 else 0) - p.prob true
+
+theorem tie_moments (p : ProbDist Bool) :
+    (∑ b, p.prob b * tieError p b) = 0 ∧
+    (∑ b, p.prob b * (tieError p b * tieError p b)) ≤ 1/4 := by
+  have h := p.sum_eq_one
+  rw [Fintype.sum_bool] at h
+  simp only [Fintype.sum_bool,tieError,ite_true,Bool.false_eq_true,ite_false]
+  rw [show p.prob false = 1 - p.prob true by linarith]
+  constructor
+  · ring
+  nlinarith [sq_nonneg (p.prob true - 1/2)]
+
+theorem tie_covariance (p : ProbDist Bool) (i j : Fin m) (ne : i ≠ j) :
+    ∑ w, (independentCopies m p).prob w * (tieError p (w i) * tieError p (w j)) = 0 := by
+  let f := fun (k : Fin m) (b : Bool) =>
+    p.prob b * ((if k = i then tieError p b else 1) * (if k = j then tieError p b else 1))
+  have eq (w : Fin m → Bool) : ∏ k, f k (w k) =
+      (independentCopies m p).prob w * (tieError p (w i) * tieError p (w j)) := by
+    simp only [f,Finset.prod_mul_distrib,independentCopies,ProbDist.pi]
+    simp
+  simp only [← eq,← Fintype.prod_sum f]
+  exact Finset.prod_eq_zero (Finset.mem_univ i) (by simpa [f,ne] using (tie_moments p).1)
+
+theorem tie_variance (p : ProbDist Bool) (m : ℕ) :
+    ∑ w, (independentCopies m p).prob w * (∑ i, tieError p (w i))^2 ≤ (m : ℝ) / 4 := by
+  let law := independentCopies m p
+  let g := fun i j (w : Fin m → Bool) => law.prob w * (tieError p (w i) * tieError p (w j))
+  have bound (i : Fin m) : ∑ j, ∑ w, g i j w ≤ 1/4 := by
+    rw [Finset.sum_eq_single i]
+    · have h := sum_pushDist_mul (fun w : Fin m → Bool => w i) law
+        (fun b => tieError p b * tieError p b)
+      unfold law at h
+      rw [(copy_marginals p i).1] at h
+      exact h.ge.trans (tie_moments p).2
+    · intro j _ ne
+      exact tie_covariance p i j (Ne.symm ne)
+    · simp
+  have eq (w : Fin m → Bool) :
+      law.prob w * (∑ i, tieError p (w i))^2 = ∑ i, ∑ j, g i j w := by
+    simp only [sq,Finset.sum_mul,Finset.mul_sum,g]
+    rw [Finset.sum_comm]
+  change ∑ w, law.prob w * _ ≤ _
+  simp only [eq]
+  rw [Finset.sum_comm]
+  calc
+    _ ≤ ∑ _ : Fin m, (1/4 : ℝ) := Finset.sum_le_sum fun i _ => by
+      rw [Finset.sum_comm]
+      exact bound i
+    _ = _ := by simp; ring
+
+
+def empiricalTie (w : Fin m → Bool) : ℝ := (∑ i, if w i then (1:ℝ) else 0) / m
+
+def eventMass (p : ProbDist X) (event : X → Prop) : ℝ :=
+  ∑ w, if event w then p.prob w else 0
+
+theorem tie_tail (p : ProbDist Bool) (hm : 0 < m) {ε : ℝ} (pos : 0 < ε)
+    (event : (Fin m → Bool) → Prop)
+    (bad : ∀ w, event w → ε ≤ |p.prob true - empiricalTie w|) :
+    eventMass (independentCopies m p) event ≤ 1 / (4 * m * ε^2) := by
+  let law := independentCopies m p
+  have pm : 0 < (m : ℝ) := by exact_mod_cast hm
+  have e (w : Fin m → Bool) :
+      ∑ i, tieError p (w i) = (empiricalTie w - p.prob true) * m := by
+    simp only [tieError,Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,
+      Fintype.card_fin,nsmul_eq_mul,empiricalTie,sub_mul,div_mul_cancel₀ _ pm.ne']
+    ring
+  have bound : eventMass law event * (ε*m)^2 ≤ (m : ℝ) / 4 := by
+    rw [eventMass,Finset.sum_mul]
+    refine le_trans (Finset.sum_le_sum fun w _ => ?_) (tie_variance p m)
+    split
+    · rename_i h
+      have l := bad w h
+      rw [abs_sub_comm] at l
+      rw [e,mul_pow,mul_pow]
+      exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
+        (by simpa only [sq_abs] using pow_le_pow_left₀ pos.le l 2) (sq_nonneg _)) (law.nonneg w)
+    rw [zero_mul]
+    exact mul_nonneg (law.nonneg w) (sq_nonneg _)
+  rw [le_div_iff₀ (by positivity)]
+  apply le_of_mul_le_mul_right _ pm
+  change eventMass law event * _ * _ ≤ _
+  linarith
+
+def gateTies (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ) :=
+  diagDist (margM (recordJoint tieLabel false (signJoint P hq k l x)))
+
+theorem false_accept (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (lt : q < 1)
+    (k l : ℕ) (x : ℝ) (hm : 0 < m) {ε : ℝ} (pos : 0 < ε) :
+    eventMass (independentCopies m (gateTies P hq (k+2) l x))
+      (fun w => |empiricalTie w - 1/2| ≤ ε ∧ 64 * ε < |q - bias k|) ≤
+      1 / (4 * m * ε^2) := by
+  apply tie_tail _ hm pos
+  rintro w ⟨near,far⟩
+  exact le_of_not_gt fun h => far.not_ge (tie_ambiguous P hq lt k l x _ _ h.le near)
+
+
+/-- One batch either directs the next comparison or certifies both
+the trial bias and the information gap, except on the bounded event. -/
+theorem batch_decision (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (lt : q < 1)
+    (k l : ℕ) (x : ℝ) (hm : 0 < m) {ε : ℝ} (pos : 0 < ε) :
+    let g := ContactField.gain P hq l x
+    let I := CutStationarity.mutualInfo (signJoint P hq (k+2) l x)
+    eventMass (independentCopies m (gateTies P hq (k+2) l x)) (fun w =>
+      ¬ (if 1/2 + ε < empiricalTie w then q < bias k
+         else if empiricalTie w < 1/2 - ε then bias k < q
+         else |q - bias k| ≤ 64 * ε ∧ 0 ≤ g - I ∧ g - I ≤ 4 * ε * |g|)) ≤
+      1 / (4 * m * ε^2) := by
+  intro g I
+  apply tie_tail _ hm pos
+  intro w failed
+  by_contra! h
+  change |tieRate P hq (k+2) l x - empiricalTie w| < ε at h
+  obtain ⟨a,b,c⟩ := tie_interval P hq lt k l x _ _ h.le
+  apply failed
+  split
+  · exact a (by linarith)
+  split
+  · have le := b (by linarith)
+    refine lt_of_le_of_ne le ?_
+    intro eq
+    have e : tieRate P hq (k+2) l x = 1/2 := by rw [tie_rate,← eq,(selected k).2]
+    linarith [(abs_lt.mp h).2]
+  have near : |empiricalTie w - 1/2| ≤ ε := by rw [abs_le]; constructor <;> linarith
+  have residual : |2 * tieRate P hq (k+2) l x - 1| ≤ 4 * ε := by
+    rw [abs_le] at near ⊢
+    constructor <;> linarith [(abs_lt.mp h).1,(abs_lt.mp h).2]
+  have gap := tie_gap P hq (k+2) l x
+  exact ⟨tie_ambiguous P hq lt k l x _ _ h.le near,gap.1,gap.2.trans
+    ((mul_le_mul_of_nonneg_left (le_abs_self g) (abs_nonneg _)).trans
+      (mul_le_mul_of_nonneg_right residual (abs_nonneg g)))⟩
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -10282,5 +10487,16 @@ end Chart
 #print axioms band_selection
 #print axioms tie_interval
 #print axioms band_field
+#print axioms bias_half
+#print axioms power_separation
+#print axioms contrast_distance
+#print axioms tie_distance
+#print axioms tie_ambiguous
+#print axioms tie_moments
+#print axioms tie_covariance
+#print axioms tie_variance
+#print axioms tie_tail
+#print axioms false_accept
+#print axioms batch_decision
 end
 end SpineCutBudget.Orbit

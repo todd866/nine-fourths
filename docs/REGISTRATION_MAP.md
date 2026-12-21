@@ -441,6 +441,14 @@ Compare the two word addresses in the sign gate’s own reservoir. [Orbit.tie_ra
 
 [Orbit.tie_interval](../checks/SpineOrbit.lean#L9671) handles a supplied error bound. An interval wholly above one half or with upper endpoint at most one half certifies the corresponding decision. An interval straddling one half may require more data. [Orbit.tie_gap](../checks/SpineOrbit.lean#L9656) also bounds the information gap from the same imbalance. [Orbit.band_field](../checks/SpineOrbit.lean#L9684) connects the limiting frequency to the field test. It assumes the array agrees with the limit and retains the temperature, geometry and flux hypotheses. This search uses adjustable preparations and an external comparison rule.
 
+### What can a finite set of reservoir observations establish?
+
+[Orbit.batch_decision](../checks/SpineOrbit.lean#L9878) takes m independent gate preparations at one trial bias. Count the fraction of ties. Above ½ + ε, increase the bias. Below ½ − ε, decrease it. In between, report a bias error of at most 64ε and a gap between quantum gain and gate mutual information of at most 4ε times the absolute gain.
+
+[Orbit.tie_tail](../checks/SpineOrbit.lean#L9835) bounds the probability of an incorrect direction or invalid certificate by **1/(4mε²)** for this batch. The estimate is conservative. For ε = 0.001 and five million independent trials the bound is 5%, the bias tolerance is 0.064 and the gap tolerance is 0.4% of absolute gain. [Orbit.tie_distance](../checks/SpineOrbit.lean#L9761) explains why the bias estimate can be much coarser than the information estimate.
+
+The failure bound concerns a single decision. Multiple adaptive decisions require accounting for the full sequence. Repeated reads of one unchanged reservoir do not supply independent trials. The bound concerns bias, and a frequency bound must account for the logarithmic conversion near zero.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -480,6 +488,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Finite observations | [Orbit.bias_half](../checks/SpineOrbit.lean#L9707) | The selected bias is below one half. | All supported lengths k + 2. |
+| Finite observations | [Orbit.power_separation](../checks/SpineOrbit.lean#L9720) | A power difference controls separation from a reference base. | Nonnegative bases and reference at most one. |
+| Finite observations | [Orbit.contrast_distance](../checks/SpineOrbit.lean#L9737) | The collision probability controls the bias distance with factor 16. | Trial bias between zero and one. |
+| Finite observations | [Orbit.tie_distance](../checks/SpineOrbit.lean#L9761) | Bias error is bounded by 32 times the distance of the tie rate from one half. | Known word length, at least two. |
+| Finite observations | [Orbit.tie_ambiguous](../checks/SpineOrbit.lean#L9770) | An estimate within ε of half with error at most ε gives bias error at most 64ε. | This controls bias before the logarithmic conversion. |
+| Finite observations | [Orbit.tie_moments](../checks/SpineOrbit.lean#L9780) | Centered binary observations have mean zero and variance at most one quarter. | One binary outcome. |
+| Finite observations | [Orbit.tie_covariance](../checks/SpineOrbit.lean#L9791) | Centered observations at distinct indices have zero covariance. | Independent copies. |
+| Finite observations | [Orbit.tie_variance](../checks/SpineOrbit.lean#L9802) | The centered count has second moment at most m/4. | m independent observations. |
+| Finite observations | [Orbit.tie_tail](../checks/SpineOrbit.lean#L9835) | Any event requiring estimation error at least ε has probability at most 1/(4mε²). | One positive batch size and positive tolerance. |
+| Finite observations | [Orbit.false_accept](../checks/SpineOrbit.lean#L9866) | The probability of accepting a trial farther than 64ε from target is bounded. | One fixed trial bias. |
+| Finite observations | [Orbit.batch_decision](../checks/SpineOrbit.lean#L9878) | One batch directs the search or bounds both bias error and information shortfall. | Fresh independent preparations. Failure probability at most 1/(4mε²) per batch. |
 | Reservoir comparison | [Orbit.tie_undisturbed](../checks/SpineOrbit.lean#L9537) | Discarding the word equality record restores the joint sign-gate output. | Nonselective comparison on an already diagonal auxiliary sector. |
 | Reservoir comparison | [Orbit.tie_rate](../checks/SpineOrbit.lean#L9554) | Tie probability equals the bit collision probability raised to the word length. | Two reservoir words of the gate itself. |
 | Reservoir comparison | [Orbit.tie_frequency](../checks/SpineOrbit.lean#L9573) | A tie rate of one half selects the mode frequency relative to its scale. | Thermal array mode and specified word length. |
@@ -1670,6 +1689,12 @@ python3 tools/registration_map.py --route Orbit.band_frequency Orbit.band_certif
 python3 tools/registration_map.py --route Orbit.tie_interval Orbit.tie_side
 python3 tools/registration_map.py --route Orbit.tie_gap Orbit.sign_gap
 python3 tools/registration_map.py --route Orbit.tie_frequency ContactField.frequency_iff
+python3 tools/registration_map.py --route Orbit.batch_decision Orbit.tie_gap
+python3 tools/registration_map.py --route Orbit.batch_decision Orbit.tie_interval
+python3 tools/registration_map.py --route Orbit.batch_decision Orbit.tie_variance
+python3 tools/registration_map.py --route Orbit.batch_decision Orbit.tie_covariance
+python3 tools/registration_map.py --route Orbit.false_accept Orbit.bias_half
+python3 tools/registration_map.py --route Orbit.tie_distance Orbit.power_separation
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
