@@ -615,6 +615,14 @@ The population change divided by the squared drive already has a finite limit fo
 
 This result isolates uncertainty in the frequencies. The population probabilities and quantum mutual information are exact model quantities. Sampling the populations would introduce a separate error before division by the squared drive. The horizon geometry, temperature match and limiting calibration and flux conditions remain assumptions.
 
+### Can the field tests use qubit counts as well as sampled frequencies?
+
+[Orbit.counted_field](../checks/SpineOrbit.lean#L14188) takes N independent qubit readings at drive t and another N at zero drive for each labelled mode. A separate pair of reservoir words supplies the frequency estimate. Divide the difference of the excited fractions by t². For energy, multiply by the estimated energy gap. For entropy, multiply by log((1 − p)/p) using the observed reference fraction p. The two estimates share the population data. Lean’s total division and logarithm assign zero slope at p = 0 or 1.
+
+[Orbit.count_error](../checks/SpineOrbit.lean#L13987) gives a sufficient sampling schedule. The variance bound for either fraction is 1/(4N), so after division by t² the error bound requires N t⁴ to grow without bound. Halving the drive calls for sixteen times as many shots just to keep that bound fixed. This proof makes no optimality claim.
+
+[Orbit.count_transfer](../checks/SpineOrbit.lean#L14177) identifies the limiting entropy estimate with the scaled mutual information response. This is a limit in probability under the stated preparation and independent sampling laws. The theorem still assumes the geometry, temperature match and limiting calibration and flux tests. It does not derive a field equation from a single finite data set.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -654,6 +662,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Qubit counts | [Orbit.counted_field](../checks/SpineOrbit.lean#L14188) | Calibration, crossing flux and the entropy–area test use finite counts at each drive. | Probability limits with supplied geometry, temperature match and independent batches. |
+| Qubit counts | [Orbit.count_transfer](../checks/SpineOrbit.lean#L14177) | The estimated entropy response has the same limiting targets as the scaled quantum mutual information. | The estimator uses reference log odds and a population difference. |
+| Qubit counts | [Orbit.count_energy_limit](../checks/SpineOrbit.lean#L14145) | Measured population changes and estimated frequencies give the energy quadratic form in probability. | Known scale, labelled modes and a separate output pair per mode. |
+| Qubit counts | [Orbit.counted_information](../checks/SpineOrbit.lean#L14095) | Reference and driven qubit counts recover the single-mode entropy response. | The two estimates share the same reference count. |
+| Qubit counts | [Orbit.count_error](../checks/SpineOrbit.lean#L13987) | The sampling error divided by squared drive vanishes in probability if N times drive to the fourth diverges. | Sufficient condition for independent binary observations. |
 | Sampled energy | [Orbit.noisy_field](../checks/SpineOrbit.lean#L13959) | Finite frequency estimates enter the calibration and crossing flux tests of the conditional field law. | Probability limits, exact population probabilities and mutual information, supplied geometry. |
 | Sampled energy | [Orbit.noisy_test_iff](../checks/SpineOrbit.lean#L13946) | The sampled calibration condition is equivalent to the exact one. | Contact depth and word length both grow. |
 | Sampled energy | [Orbit.noisy_flux_iff](../checks/SpineOrbit.lean#L13939) | The sampled flux and exact flux have the same possible limiting targets. | Convergence in probability for each fixed direction. |
@@ -2119,6 +2132,13 @@ python3 tools/registration_map.py --route Orbit.noisy_field Orbit.noisy_test_iff
 python3 tools/registration_map.py --route Orbit.noisy_field Orbit.noisy_flux_iff
 python3 tools/registration_map.py --route Orbit.noisy_field Orbit.prob_sum
 python3 tools/registration_map.py --route Orbit.noisy_field Orbit.swap_cancel
+python3 tools/registration_map.py --route Orbit.counted_field Orbit.count_error
+python3 tools/registration_map.py --route Orbit.counted_field Orbit.reference_count
+python3 tools/registration_map.py --route Orbit.counted_field Orbit.shot_population
+python3 tools/registration_map.py --route Orbit.counted_field Orbit.output_risk
+python3 tools/registration_map.py --route Orbit.counted_field Orbit.quarter_account
+python3 tools/registration_map.py --route Orbit.counted_field Orbit.count_transfer
+python3 tools/registration_map.py --route Orbit.counted_field Orbit.finite_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

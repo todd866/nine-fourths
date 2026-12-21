@@ -13978,6 +13978,251 @@ theorem noisy_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
   intro x k hk
   exact (noisy_flux_iff _ _ deep large k _).mp (flux x k hk)
 
+
+variable {shots : ℝ → ℕ}
+
+def enoughCounts (shots : ℝ → ℕ) :=
+  Tendsto (fun t : ℝ => (shots t : ℝ) * t^4) (𝓝[≠] 0) atTop
+
+theorem count_error (p : ℝ → ProbDist Bool) (many : enoughCounts shots) :
+    inProb (fun t => independentCopies (shots t) (p t))
+      (fun t w => (empiricalTie w - (p t).prob true) / t^2) 0 := by
+  intro ε pos
+  unfold enoughCounts at many
+  have grow := many.const_mul_atTop (show 0 < 4 * ε^2 by positivity)
+  apply squeeze_zero' _ _ (tendsto_const_nhds.div_atTop grow (a := (1 : ℝ)))
+  · filter_upwards with t
+    unfold eventMass
+    apply Finset.sum_nonneg
+    intro w _
+    split
+    · exact ProbDist.nonneg _ _
+    exact le_rfl
+  filter_upwards [self_mem_nhdsWithin,many.eventually (eventually_gt_atTop 0)] with t ne h
+  change t ≠ 0 at ne
+  have hk : 0 < shots t := Nat.pos_of_ne_zero fun e => by simp [e] at h
+  change _ ≤ 1 / (4 * ε^2 * ((shots t : ℝ) * t^4))
+  rw [show 4 * ε^2 * ((shots t : ℝ) * t^4) = 4 * shots t * (ε*t^2)^2 by ring]
+  apply tie_tail _ hk (show 0 < ε*t^2 by positivity)
+  intro w bad
+  rw [sub_zero,abs_div,abs_of_nonneg (sq_nonneg t),le_div_iff₀ (by positivity),abs_sub_comm] at bad
+  exact bad
+
+theorem prob_pull {X Y : ℝ → Type} [∀ t, Fintype (X t)] [∀ t, Fintype (Y t)]
+    {p : ∀ t, ProbDist (X t)} {q : ∀ t, ProbDist (Y t)} (g : ∀ t, Y t → X t)
+    (law : ∀ t E, eventMass (q t) (fun w => E (g t w)) = eventMass (p t) E)
+    {f : ∀ t, X t → ℝ} {a : ℝ} (h : inProb p f a) :
+    inProb q (fun t w => f t (g t w)) a := by
+  intro ε pos
+  apply (h ε pos).congr'
+  filter_upwards with t
+  exact (law t (fun w => ε ≤ |f t w - a|)).symm
+
+def shotLaw (k l : ℕ) (x : ℝ) :=
+  pushDist (fun b => decide (b = (1 : Qubit))) (diagDist (margL (quarterProbe P hq k l x)))
+
+theorem shot_population (k l : ℕ) (x : ℝ) :
+    (shotLaw P hq k l x).prob true = pop (last P hq l) x := by
+  have diag (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (l k : ℕ) (x : ℝ) :
+      diagDist (margL (quarterProbe P hq k l x)) = observed P hq l x := by
+    ext b
+    simp only [observed,QuantumHistory.state_succ,diagDist,pinchDensity_mat,pinch_apply,ite_true]
+    apply congrArg Complex.re
+    let U := unitaryConjDensity (Response.unitary x) (classicalState (pair P hq l))
+    change trMem (quarterJoint (reservoir hq k) U.mat) b b = U.mat b b
+    rw [quarter_total]
+    simp [pinch_apply,Complex.real_smul]
+    ring
+  rw [shotLaw,diag,← ContactField.born]
+  simp [pushDist_prob,Finset.sum_filter]
+
+def shotPair (size depth shots : ℝ → ℕ) (a t : ℝ) :=
+  (independentCopies (shots t) (shotLaw P hq (size t) (depth t) (t*a))).prod
+    (independentCopies (shots t) (shotLaw P hq (size t) (depth t) 0))
+
+def countedChange {m : ℕ} (t : ℝ) (w : Bits m × Bits m) :=
+  (empiricalTie w.1 - empiricalTie w.2) / t^2
+
+theorem counted_response (lt : q < 1) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) (size : ℝ → ℕ) (a : ℝ) :
+    inProb (shotPair P hq size depth shots a) (fun t w => countedChange t w)
+      (Response.contrast q * a^2) := by
+  let p := fun t => shotLaw P hq (size t) (depth t) (t*a)
+  let r := fun t => shotLaw P hq (size t) (depth t) 0
+  let law := shotPair P hq size depth shots a
+  have l := prob_pull (q := law) (fun _ w => w.1)
+    (fun t E => left_event _ _ E) (count_error p many)
+  have b := prob_pull (q := law) (fun _ w => w.2)
+    (fun t E => right_event _ _ E) (count_error r many)
+  have c := prob_pair l b (· - ·) (by fun_prop)
+  have lim : Tendsto (fun t => ((p t).prob true - (r t).prob true) / t^2)
+      (𝓝[≠] 0) (𝓝 (Response.contrast q * a^2)) := by
+    simp only [p,r,shot_population,show ∀ z, pop z 0 = z by simp [pop]]
+    exact ContactField.weak_pop P hq lt deep a
+  have total := prob_pair c (certain_limit law lim) (· + ·) (by fun_prop)
+  rw [sub_zero,zero_add] at total
+  convert total using 1
+  funext t w
+  unfold countedChange
+  ring
+
+
+def slopeRead (p : ℝ) := -Real.log (p / (1 - p))
+
+theorem reference_count (lt : q < 1) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) (size : ℝ → ℕ) (a : ℝ) :
+    inProb (shotPair P hq size depth shots a) (fun _ w => empiricalTie w.2)
+      (Response.excited q) := by
+  let r := fun t => shotLaw P hq (size t) (depth t) 0
+  let law := shotPair P hq size depth shots a
+  have b := prob_pull (q := law) (fun _ w => w.2)
+    (fun t E => right_event _ _ E) (count_error r many)
+  have lim : Tendsto (fun t => (r t).prob true) (𝓝[≠] 0) (𝓝 (Response.excited q)) := by
+    simp only [r,shot_population,show ∀ z, pop z 0 = z by simp [pop]]
+    exact (ContactField.prepared P hq lt).comp deep
+  have sq : Tendsto (fun t : ℝ => t^2) (𝓝[≠] 0) (𝓝 0) := by
+    have ht : Tendsto (fun t : ℝ => t) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
+    simpa using ht.pow 2
+  have c := prob_pair b (certain_limit law sq) (· * ·) (by fun_prop)
+  have total := prob_pair c (certain_limit law lim) (· + ·) (by fun_prop)
+  rw [zero_mul,zero_add] at total
+  intro ε pos
+  apply (total ε pos).congr'
+  filter_upwards [self_mem_nhdsWithin] with t ne
+  change t ≠ 0 at ne
+  simp only [law,div_mul_cancel₀ _ (pow_ne_zero 2 ne),sub_add_cancel]
+
+theorem counted_information (lt : q < 1) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) (size : ℝ → ℕ) (a : ℝ) :
+    inProb (shotPair P hq size depth shots a)
+      (fun t w => slopeRead (empiricalTie w.2) * countedChange t w)
+      (Response.contrast q * (-Real.log q) * a^2) := by
+  have h : 0 < 1 - Response.excited q := by
+    change 0 < 1 - q / (1+q)
+    rw [sub_pos,div_lt_iff₀ (by positivity)]
+    linarith
+  have e : Response.excited q / (1 - Response.excited q) = q := by
+    rw [div_eq_iff h.ne']
+    unfold Response.excited
+    field_simp
+    ring
+  have cont : ContinuousAt slopeRead (Response.excited q) := by
+    unfold slopeRead
+    exact ((continuousAt_id.div (continuousAt_const.sub continuousAt_id) h.ne').log
+      (show Response.excited q / (1 - Response.excited q) ≠ 0 from e.trans_ne hq.ne')).neg
+  have cc (v : ℝ) : ContinuousAt (fun z : ℝ × ℝ => slopeRead z.1 * z.2)
+      (Response.excited q,v) := by
+    have fst : ContinuousAt (fun z : ℝ × ℝ => slopeRead z.1) (Response.excited q,v) :=
+      cont.tendsto.comp continuousAt_fst.tendsto
+    exact fst.mul continuousAt_snd
+  have d := prob_pair (reference_count P hq lt deep many size a)
+    (counted_response P hq lt deep many size a) (fun p z => slopeRead p * z)
+    (cc _)
+  rw [show slopeRead (Response.excited q) = -Real.log q by rw [slopeRead,e],
+    ← mul_assoc,mul_comm (-Real.log q)] at d
+  exact d
+
+def countBank (depth size shots : ℝ → ℕ) (u : Fin d → ℝ) (t : ℝ) :=
+  (outputBank D initial depth size u t).prod (ProbDist.pi (fun i =>
+    shotPair (initial i) (D.valid i).1 size depth shots (D.row i ⬝ᵥ u) t))
+
+abbrev Counts (n k m : ℕ) := (Fin n → Aux k) × (Fin n → Bits m × Bits m)
+
+def countEnergy {k m : ℕ} (t : ℝ) (w : Counts n k m) :=
+  ∑ i, D.ħ * sampleRates D w.1 i * countedChange t (w.2 i)
+
+def countInfo {k m : ℕ} (t : ℝ) (w : Counts n k m) :=
+  ∑ i, slopeRead (empiricalTie (w.2 i).2) * countedChange t (w.2 i)
+
+theorem count_marginal (depth size shots : ℝ → ℕ) (u : Fin d → ℝ) (i : Fin n)
+    (t : ℝ) (E : Bits (shots t) × Bits (shots t) → Prop) :
+    eventMass (countBank D initial depth size shots u t) (fun w => E (w.2 i)) =
+      eventMass (shotPair (initial i) (D.valid i).1 size depth shots (D.row i ⬝ᵥ u) t) E := by
+  let p := fun j => shotPair (initial j) (D.valid j).1 size depth shots (D.row j ⬝ᵥ u) t
+  exact (right_event (outputBank D initial depth size u t) (ProbDist.pi p)
+    (fun z => E (z i))).trans (mode_event p i E)
+
+theorem count_energy_limit (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (large : Tendsto size (𝓝[≠] 0) atTop) (many : enoughCounts shots) (u : Fin d → ℝ) :
+    inProb (countBank D initial depth size shots u) (fun t w => countEnergy D t w)
+      (u ⬝ᵥ (D.form D.energyWeight *ᵥ u)) := by
+  rw [ArrayData.quadratic]
+  unfold countEnergy
+  apply prob_sum
+  intro i
+  let law := countBank D initial depth size shots u
+  have freq := prob_pull (q := law) (fun _ w => w.1) (fun _ E => left_event _ _ E)
+    (bank_consistent D initial large depth u i)
+  have delta := prob_pull (q := law) (fun _ w => w.2 i)
+    (count_marginal D initial depth size shots u i)
+    (counted_response (initial i) (D.valid i).1 (D.valid i).2 deep many size (D.row i ⬝ᵥ u))
+  rw [ArrayData.energyWeight,mul_assoc (D.ħ * D.ω i)]
+  exact prob_pair freq delta (fun x y => D.ħ * x * y) (by fun_prop)
+
+theorem count_info_limit (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) (size : ℝ → ℕ) (u : Fin d → ℝ) :
+    inProb (countBank D initial depth size shots u) (fun t w => countInfo t w)
+      (u ⬝ᵥ (D.form D.entropyWeight *ᵥ u)) := by
+  rw [ArrayData.quadratic]
+  unfold countInfo
+  apply prob_sum
+  intro i
+  have result := prob_pull (q := countBank D initial depth size shots u) (fun _ w => w.2 i)
+    (count_marginal D initial depth size shots u i)
+    (counted_information (initial i) (D.valid i).1 (D.valid i).2 deep many size (D.row i ⬝ᵥ u))
+  rw [ArrayData.entropyWeight]
+  exact result
+
+
+theorem count_transfer (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (large : Tendsto size (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (u : Fin d → ℝ) (B : ThermalBath) (z : ℝ) :
+    inProb (countBank D initial depth size shots u)
+      (fun t w => B.kT * countInfo t w) z ↔
+      Tendsto (fun t => B.kT * quarterSignal D initial depth size u t)
+        (𝓝[≠] 0) (𝓝 z) := by
+  have h := count_info_limit D initial deep many size u
+  exact prob_transfer (prob_pair h h (fun x _ => B.kT * x) (by fun_prop))
+    ((quarter_correlations D initial deep large u).const_mul B.kT)
+
+theorem counted_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (modes : M → ArrayData d n) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (large : Tendsto size (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (modes x).row i ⬝ᵥ u ≠ 0 ∧
+      inProb (countBank (modes x) (seed x) depth size shots u)
+        (fun t w => (bath x).kT * countInfo t w - countEnergy (modes x) t w) 0)
+    (flux : ∀ x, ∀ k ∈ fan hd, inProb (countBank (modes x) (seed x) depth size shots k)
+      (fun t w => countEnergy (modes x) t w) ((F.horizon x).deltaQ k)) :
+    (∀ x, ∀ k ∈ fan hd, inProb (countBank (modes x) (seed x) depth size shots k)
+      (fun t w => (bath x).kT * countInfo t w) ((bath x).kT * (F.η * (F.horizon x).deltaA k))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  have check : ∀ x, ∃ u i, (modes x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => (bath x).kT * quarterSignal (modes x) (seed x) depth size u t -
+        quarterFlux (modes x) (seed x) depth size u t) (𝓝[≠] 0) (𝓝 0) := by
+    intro x
+    obtain ⟨u,i,hit,h⟩ := test x
+    refine ⟨u,i,hit,?_⟩
+    rw [quarter_flux]
+    have a := count_info_limit (modes x) (seed x) deep many size u
+    have b := count_energy_limit (modes x) (seed x) deep large many u
+    have c := prob_pair a b (fun y z => (bath x).kT * y - z) (by fun_prop)
+    have l := ((quarter_correlations (modes x) (seed x) deep large u).const_mul
+      (bath x).kT).sub (ContactField.energy_limit (modes x) (seed x) deep u)
+    exact (prob_transfer c l).mp h
+  have cross : ∀ x, ∀ k ∈ fan hd, Tendsto (quarterFlux (modes x) (seed x) depth size k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k)) := by
+    intro x k hk
+    rw [quarter_flux]
+    exact (prob_transfer (count_energy_limit (modes x) (seed x) deep large many k)
+      (ContactField.energy_limit (modes x) (seed x) deep k)).mp (flux x k hk)
+  rw [← quarter_field hd F modes seed deep large bath temp check cross]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
+  exact count_transfer _ _ deep large many k _ _
+
 end QuarterField
 #print axioms bounds
 #print axioms funds
@@ -14798,5 +15043,16 @@ end QuarterField
 #print axioms noisy_flux_iff
 #print axioms noisy_test_iff
 #print axioms noisy_field
+#print axioms count_error
+#print axioms prob_pull
+#print axioms shot_population
+#print axioms counted_response
+#print axioms reference_count
+#print axioms counted_information
+#print axioms count_marginal
+#print axioms count_energy_limit
+#print axioms count_info_limit
+#print axioms count_transfer
+#print axioms counted_field
 end
 end SpineCutBudget.Orbit
