@@ -1872,6 +1872,19 @@ There is a stronger statement for a finite set of input labels. The quadratic ex
 
 The spin budget in [Orbit.funded_blind](../checks/SpineOrbit.lean#L37908) covers reaching escape on a shared history. Continued forward updates and the interventions themselves have no funding guarantee here. A fixed finite rotor with positive storage gap cannot fund arbitrarily long runs by [Orbit.common_unbounded](../checks/SpineOrbit.lean#L37696). Neither interception of all outgoing records nor reversal of the global dynamics is included in this local obstruction.
 
+### Must a source keep writing to maintain local phase loss?
+
+No continual writing is required in this infinite rail model. Give the existing reversible update three kinds of states to act on. An empty lane carries no particle. A blank carrier is present and writable. A carrier bearing a symbol can take it away. The centre exchanges the blank and the selected symbol, leaving empty lanes unchanged. With just two incident carriers there is exactly one writing collision. The same update then propagates both records without a switch or further emissions by [Orbit.pulse_forward](../checks/SpineOrbit.lean#L37938) and [Orbit.pulse_out](../checks/SpineOrbit.lean#L37957).
+
+For two distinct branch codes compare the balanced plus and minus superpositions. Put the incident pair immediately before the collision at update zero. At t+1 the outgoing carriers occupy links t and −1−t.
+
+- For incoming blanks, [Orbit.pulse_past](../checks/SpineOrbit.lean#L38000) distinguishes the two signs from local expectations throughout the past. By [Orbit.pulse_future](../checks/SpineOrbit.lean#L38010) they are indistinguishable after the collision exactly when t ≥ r for a window of radius r. By [Orbit.pulse_intervention](../checks/SpineOrbit.lean#L38054) local operations starting at escape cannot restore the cross term while the window expands one link per update behind the carriers.
+- For incoming carriers already matched to their branch, [Orbit.matched_hidden](../checks/SpineOrbit.lean#L38117) hides the sign when the carriers are distant in the past. The very same collision clears both carriers, restoring local distinguishability by [Orbit.matched_revival](../checks/SpineOrbit.lean#L38098). This demonstrates the role of initial correlations. It leaves the origin of the low-correlation preparation open.
+
+By [Orbit.pulse_energy](../checks/SpineOrbit.lean#L37977) the stored energy on the entire rail is twice the current carrier energy. A common final rotor spin balances both branches at every subsequent distance by [Orbit.pulse_supply](../checks/SpineOrbit.lean#L38065) precisely when written energies agree and twice the nonnegative writing gap fits the available rotational energy. Unlike the sustained stream in [Orbit.common_unbounded](../checks/SpineOrbit.lean#L37696), this pulse can escape any fixed window with a finite positive writing gap. If both carriers can later be collected, [Orbit.pulse_clear](../checks/SpineOrbit.lean#L38133) gives a joint ideal clearing threshold of kT times one symbol entropy without side information.
+
+The ledger counts the change from an already prepared incident pair. The spin value balances the scalar energy equation. A microscopic rotor interaction, transport losses, the cost of interventions and preparation of the infinite empty line remain outside this calculation. Indefinite escape uses unbounded space and the specified propagation law. Global inversion still restores the original blanks by [Orbit.pulse_unwrite](../checks/SpineOrbit.lean#L38039).
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1911,6 +1924,22 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Single collision | [Orbit.pulse_forward](../checks/SpineOrbit.lean#L37938) | A pair of occupied lanes translates, exchanging blank and code only at the central crossing. | Empty lanes are distinct from carriers in their blank state. |
+| Single collision | [Orbit.pulse_out](../checks/SpineOrbit.lean#L37957) | One collision writes the code and both carriers subsequently travel outwards. | Two incoming blanks. |
+| Single collision | [Orbit.pulse_in](../checks/SpineOrbit.lean#L37965) | The incident carriers were blank throughout the earlier trajectory. | Backward iteration from the prepared incident pair. |
+| Single collision | [Orbit.pulse_energy](../checks/SpineOrbit.lean#L37977) | Total rail energy is twice the single carrier energy at any separation. | Vacuum energy zero and exactly two occupied lanes. |
+| Single collision | [Orbit.pulse_cost](../checks/SpineOrbit.lean#L37993) | The change in stored energy is twice the writing gap, independent of propagation distance. | Unperturbed two-carrier trajectory. |
+| Single collision | [Orbit.pulse_past](../checks/SpineOrbit.lean#L38000) | The sign is locally distinguishable everywhere along the incoming history. | Blank incident pair and access to the central system. |
+| Single collision | [Orbit.pulse_future](../checks/SpineOrbit.lean#L38010) | The two signs give identical local statistics precisely once different codes escape. | Observation window of radius r after the collision. |
+| Single collision | [Orbit.pulse_unwrite](../checks/SpineOrbit.lean#L38039) | Inverse dynamics recover both incident blanks. | Access to the global rail. |
+| Single collision | [Orbit.pulse_tag](../checks/SpineOrbit.lean#L38045) | The outward carrier at the edge holds the branch symbol. | A single prepared collision. |
+| Single collision | [Orbit.pulse_intervention](../checks/SpineOrbit.lean#L38054) | The cross term stays zero after repeated bounded local operations. | A window that expands one link per update while missing the outgoing carrier. |
+| Single collision | [Orbit.pulse_supply](../checks/SpineOrbit.lean#L38065) | One common post-collision spin balances both branches at every later distance exactly for equal written energies within budget. | Fixed Kerr–Newman entropy and charge, nonnegative spin and gap. |
+| Single collision | [Orbit.matched_incoming](../checks/SpineOrbit.lean#L38089) | Precorrelated incoming symbols become blank at the crossing. | Each carrier initially matches its branch code. |
+| Single collision | [Orbit.matched_revival](../checks/SpineOrbit.lean#L38098) | The sign becomes locally distinguishable after the matched collision. | Access to the centre suffices. |
+| Single collision | [Orbit.matched_past](../checks/SpineOrbit.lean#L38108) | Branch-dependent symbols propagate inwards on the earlier trajectory. | Matched initial preparation. |
+| Single collision | [Orbit.matched_hidden](../checks/SpineOrbit.lean#L38117) | Incoming matched copies outside reach conceal the sign before the collision. | Distinct codes and sufficiently distant carriers. |
+| Single collision | [Orbit.pulse_clear](../checks/SpineOrbit.lean#L38133) | Joint ideal clearing of both outgoing symbols costs one code entropy times kT. | The gathered carriers are cleared without side information. |
 | Active observations | [Orbit.rail_expand](../checks/SpineOrbit.lean#L37743) | A square-summable rail state is the convergent sum of its weighted basis states. | The configuration index can be infinite. |
 | Active observations | [Orbit.rail_coeff](../checks/SpineOrbit.lean#L37748) | Overlap with a basis state reads its coefficient. | Unit coordinate ket. |
 | Active observations | [Orbit.untouched_link](../checks/SpineOrbit.lean#L37752) | A bounded operation supported elsewhere preserves a fixed outgoing symbol. | The operation obeys the OnLinks kernel condition. |
@@ -5305,6 +5334,11 @@ python3 tools/registration_map.py --route Orbit.transcript_chance Orbit.untouche
 python3 tools/registration_map.py --route Orbit.path_pinched Orbit.tag_outward
 python3 tools/registration_map.py --route Orbit.funded_blind Orbit.rail_supply_iff
 python3 tools/registration_map.py --route Orbit.funded_blind Orbit.branch_blind
+python3 tools/registration_map.py --route Orbit.pulse_future Orbit.accessible_iff
+python3 tools/registration_map.py --route Orbit.pulse_intervention Orbit.untouched_link
+python3 tools/registration_map.py --route Orbit.pulse_supply Orbit.rail_supply_iff
+python3 tools/registration_map.py --route Orbit.matched_revival Orbit.pulse_forward
+python3 tools/registration_map.py --route Orbit.pulse_clear Orbit.ray_forward
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

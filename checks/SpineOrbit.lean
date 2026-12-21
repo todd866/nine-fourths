@@ -37924,6 +37924,232 @@ theorem funded_blind (E : B → ℝ) (pc : BlackHole.PhysicalConstants) {s J Q :
 end
 end RailIntervention
 
+section CarrierPair
+open scoped InnerProductSpace
+open KerrNewman
+noncomputable section
+variable {B X : Type} (blank : B) (code : X → B)
+
+def pulseRail (x : X) (b : B) (i : ℤ) : Rail (Option B) X :=
+  (fun j => (if j = i then some b else none,if j = -1-i then some b else none),x)
+
+def pulseStep := rayStep (some blank) (some ∘ code)
+
+theorem pulse_forward (x : X) (b : B) (i : ℤ) :
+    pulseStep blank code (pulseRail x b i) =
+      pulseRail x (if i = -1 then Equiv.swap blank (code x) b else b) (i+1) := by
+  refine Prod.ext (funext fun j => ?_) rfl
+  rw [pulseStep,ray_forward]
+  let _ : DecidableEq (Option B) := fun a b => Classical.propDecidable (a = b)
+  have z : Equiv.swap (some blank) (some (code x)) none = none :=
+    Equiv.swap_apply_of_ne_of_ne (by simp) (by simp)
+  have e : Equiv.swap (some blank) (some (code x)) (some b) =
+      some (Equiv.swap blank (code x) b) := by
+    by_cases h : b = blank
+    · simp [h]
+    by_cases l : b = code x
+    · simp [l]
+    rw [Equiv.swap_apply_of_ne_of_ne (by simpa using h) (by simpa using l),
+      Equiv.swap_apply_of_ne_of_ne h l]
+  simp only [pulseRail,nodeSwap,Function.comp_apply]
+  apply Prod.ext <;> dsimp only <;> split_ifs <;> first | omega | solve_by_elim [e,z]
+
+theorem pulse_out (x : X) (t : ℕ) :
+    (pulseStep blank code)^[t+1] (pulseRail x blank (-1)) = pulseRail x (code x) t := by
+  induction t with
+  | zero => simp [pulse_forward]
+  | succ t ih =>
+    rw [Function.iterate_succ_apply',ih,pulse_forward]
+    simp [show (t:ℤ) ≠ -1 by omega]
+
+theorem pulse_in (x : X) (t : ℕ) :
+    (pulseStep blank code).symm^[t] (pulseRail x blank (-1)) =
+      pulseRail x blank (-1-t) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Function.iterate_succ_apply',ih,Equiv.symm_apply_eq,pulse_forward,
+      ite_eq_right (by omega),show (-1:ℤ) - ↑(t+1) + 1 = -1-t by omega]
+
+def pulseEnergy (E : B → ℝ) (s : Rail (Option B) X) :=
+  ∑' i : ℤ, ((s.1 i).1.elim 0 E + (s.1 i).2.elim 0 E)
+
+theorem pulse_energy (E : B → ℝ) (x : X) (b : B) (i : ℤ) :
+    pulseEnergy E (pulseRail x b i) = 2 * E b := by
+  have eq (j : ℤ) : ((pulseRail x b i).1 j).1.elim 0 E +
+      ((pulseRail x b i).1 j).2.elim 0 E =
+      (if j = i then E b else 0) + (if j = -1-i then E b else 0) := by
+    simp only [pulseRail]
+    split_ifs <;> rfl
+  simp only [pulseEnergy,eq]
+  rw [tsum_eq_sum (s := {i,-1-i})]
+  · simp [show i ≠ -1-i by omega,show -1-i ≠ i by omega,two_mul]
+  · intro j hj
+    simp only [Finset.mem_insert,Finset.mem_singleton,not_or] at hj
+    simp [hj.1,hj.2]
+
+variable (x y : X)
+
+theorem pulse_cost (E : B → ℝ) (t : ℕ) :
+    pulseEnergy E ((pulseStep blank code)^[t+1] (pulseRail x blank (-1))) -
+    pulseEnergy E ((pulseStep blank code).symm^[t] (pulseRail x blank (-1))) =
+      2 * (E (code x) - E blank) := by
+  rw [pulse_in,pulse_out,pulse_energy,pulse_energy]
+  ring
+
+theorem pulse_past (r t : ℕ) :
+    let u := fun z => (pulseStep blank code).symm^[t] (pulseRail z blank (-1))
+    railData (linkWindow r) (railPair (u x) (u y) false) ≠
+      railData (linkWindow r) (railPair (u x) (u y) true) := by
+  intro u
+  rw [Ne,rail_hidden,not_not,accessible_iff]
+  unfold u
+  rw [pulse_in,pulse_in]
+  rfl
+
+theorem pulse_future (r t : ℕ) :
+    let u := fun z => (pulseStep blank code)^[t+1] (pulseRail z blank (-1))
+    railData (linkWindow r) (railPair (u x) (u y) false) =
+      railData (linkWindow r) (railPair (u x) (u y) true) ↔ code x ≠ code y ∧ r ≤ t := by
+  intro u
+  rw [rail_hidden,accessible_iff]
+  unfold u
+  rw [pulse_out,pulse_out]
+  constructor
+  · intro h
+    constructor
+    · intro e
+      apply h
+      rw [e]
+      rfl
+    · by_contra! early
+      apply h
+      funext i
+      change (pulseRail x (code x) t).1 i.val = (pulseRail y (code y) t).1 i.val
+      have outside := i.property
+      unfold linkWindow at outside
+      simp [pulseRail,show i.val ≠ ↑t by omega,show i.val ≠ -1-↑t by omega]
+  · rintro ⟨diff,late⟩ h
+    have e : some (code x) = some (code y) := by
+      have p := congrArg Prod.fst (congrFun h ⟨t,by unfold linkWindow; omega⟩)
+      change ((pulseRail x (code x) t).1 t).1 = ((pulseRail y (code y) t).1 t).1 at p
+      simpa [pulseRail] using p
+    exact diff (Option.some.inj e)
+
+theorem pulse_unwrite (t : ℕ) :
+    (pulseStep blank code).symm^[t+1] (pulseRail x (code x) t) =
+      pulseRail x blank (-1) := by
+  rw [← pulse_out blank code x t]
+  exact Function.LeftInverse.iterate (pulseStep blank code).symm_apply_apply _ _
+
+theorem pulse_tag (r : ℕ) :
+    carriesAt r (some (code x))
+      (waveKet ((pulseStep blank code)^[r+1] (pulseRail x blank (-1)))) := by
+  rw [pulse_out]
+  intro u h
+  rw [← rail_coeff,wave_orthogonal,ite_eq_right]
+  rintro rfl
+  simp [pulseRail] at h
+
+theorem pulse_intervention (r : ℕ) (diff : code x ≠ code y)
+    (A : ℕ → LineOp (Option B × Option B) X)
+    (loc : ∀ t, OnLinks (linkWindow (r+t)) (A t)) (t : ℕ) :
+    let v := fun z => waveKet ((pulseStep blank code)^[r+1] (pulseRail z blank (-1)))
+    let L := intervene (some blank) (some ∘ code) A t
+    inner ℂ (L (v x)) (L (v y)) = 0 := by
+  have miss (u : ℕ) : ¬ linkWindow (r+u) (↑(r+u)) := by simp [linkWindow]
+  exact tag_orthogonal (fun h => diff (Option.some.inj h))
+    (tag_survives (some blank) (some ∘ code) loc miss (pulse_tag blank code x r) t)
+    (tag_survives (some blank) (some ∘ code) loc miss (pulse_tag blank code y r) t)
+
+theorem pulse_supply (E : B → ℝ) (pc : BlackHole.PhysicalConstants) {s J Q : ℝ}
+    (hs : 0 < s) (hj : 0 ≤ J) (gap : E blank ≤ E (code x)) :
+    (∃ j ∈ Set.Icc (0:ℝ) J, ∀ t : ℕ, ∀ z ∈ ({x,y} : Set X),
+      knEnergy pc s j Q + pulseEnergy E ((pulseStep blank code)^[t+1] (pulseRail z blank (-1))) =
+      knEnergy pc s J Q + pulseEnergy E (pulseRail z blank (-1))) ↔
+      E (code x) = E (code y) ∧
+      2 * (E (code x) - E blank) ≤ knEnergy pc s J Q - knEnergy pc s 0 Q := by
+  simp only [pulse_out,pulse_energy,Set.mem_insert_iff,Set.mem_singleton_iff]
+  constructor
+  · rintro ⟨j,hj',h⟩
+    have a := h 0 x (Or.inl rfl)
+    have b := h 0 y (Or.inr rfl)
+    have low := (positive_spin_order pc hs Q).monotoneOn
+      (show (0:ℝ) ∈ Set.Ici 0 from le_refl (0:ℝ)) (show j ∈ Set.Ici 0 from hj'.1) hj'.1
+    constructor <;> linarith
+  · rintro ⟨same,price⟩
+    obtain ⟨p,hp,_⟩ := (rail_supply_iff blank code E x pc (N := 1) hs hj gap).mpr
+      (by simpa using price)
+    obtain ⟨hp',h⟩ := hp (Fin.last 1)
+    rw [rail_bill,Fin.val_last,Nat.cast_one] at h
+    refine ⟨_,hp',?_⟩
+    intro t z hz
+    rcases hz with rfl|rfl <;> linarith
+
+theorem matched_incoming (t : ℕ) :
+    (pulseStep blank code)^[t+1] (pulseRail x (code x) (-1)) =
+      pulseRail x blank t := by
+  induction t with
+  | zero => simp [pulse_forward]
+  | succ t ih =>
+    rw [Function.iterate_succ_apply',ih,pulse_forward]
+    simp [show (t:ℤ) ≠ -1 by omega]
+
+theorem matched_revival (r t : ℕ) :
+    let u := fun z => (pulseStep blank code)^[t+1] (pulseRail z (code z) (-1))
+    railData (linkWindow r) (railPair (u x) (u y) false) ≠
+      railData (linkWindow r) (railPair (u x) (u y) true) := by
+  intro u
+  rw [Ne,rail_hidden,not_not,accessible_iff]
+  unfold u
+  rw [matched_incoming,matched_incoming]
+  rfl
+
+theorem matched_past (t : ℕ) :
+    (pulseStep blank code).symm^[t] (pulseRail x (code x) (-1)) =
+      pulseRail x (code x) (-1-t) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Function.iterate_succ_apply',ih,Equiv.symm_apply_eq,pulse_forward,
+      ite_eq_right (by omega),show (-1:ℤ) - ↑(t+1) + 1 = -1-t by omega]
+
+theorem matched_hidden (r t : ℕ) (late : r ≤ t) (diff : code x ≠ code y) :
+    let u := fun z => (pulseStep blank code).symm^[t] (pulseRail z (code z) (-1))
+    railData (linkWindow r) (railPair (u x) (u y) false) =
+      railData (linkWindow r) (railPair (u x) (u y) true) := by
+  intro u
+  rw [rail_hidden,accessible_iff]
+  unfold u
+  rw [matched_past,matched_past]
+  intro eq
+  have p := congrArg Prod.snd (congrFun eq ⟨t,by unfold linkWindow; omega⟩)
+  change ((pulseRail x (code x) (-1-t)).1 t).2 =
+    ((pulseRail y (code y) (-1-t)).1 t).2 at p
+  apply diff
+  apply Option.some.inj
+  simpa [pulseRail,show -1-(-1-(t:ℤ)) = t by omega] using p
+
+theorem pulse_clear [Fintype X] [Fintype B] [DecidableEq B] (t : ℕ)
+    (μ : ProbDist X) (bath : ThermalBath) (q : ℝ) :
+    let out := fun z => (pulseStep blank code)^[t+1] (pulseRail z blank (-1))
+    RecordRecovery.ClearGiven bath μ
+      (fun z => (((out z).1 t).1,((out z).1 (-1-t)).2)) (fun _ => ())
+      (some blank,some blank) q ↔ bath.kT * shannonEntropy (pushDist code μ) ≤ q := by
+  intro out
+  let f := fun b : B => ((some b,some b),())
+  have inj : Function.Injective f := fun _ _ h =>
+    Option.some.inj (congrArg (fun z => z.1.1) h)
+  have e : (fun z => ((((out z).1 t).1,((out z).1 (-1-t)).2),())) = f ∘ code := by
+    funext z
+    simp only [out,pulse_out]
+    simp [pulseRail,f]
+  rw [RecordRecovery.clear_given_iff,e,← pushDist_pushDist,shannonEntropy_push_of_injective inj,
+    pushDist_const,shannonEntropy_pointMass,sub_zero]
+
+end
+end CarrierPair
+
 end CurrentVote
 
 end FinitePeak
@@ -40294,5 +40520,21 @@ end QuarterField
 #print axioms moving_window
 #print axioms transcript_chance
 #print axioms funded_blind
+#print axioms pulse_forward
+#print axioms pulse_out
+#print axioms pulse_in
+#print axioms pulse_energy
+#print axioms pulse_cost
+#print axioms pulse_past
+#print axioms pulse_future
+#print axioms pulse_unwrite
+#print axioms pulse_tag
+#print axioms pulse_intervention
+#print axioms pulse_supply
+#print axioms matched_incoming
+#print axioms matched_revival
+#print axioms matched_past
+#print axioms matched_hidden
+#print axioms pulse_clear
 end
 end SpineCutBudget.Orbit
