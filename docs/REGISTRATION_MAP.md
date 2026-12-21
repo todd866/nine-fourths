@@ -1480,6 +1480,16 @@ Keep a definite label and ask which pair of identical occupied tokens can replac
 
 **What sets the phase?** Every consecutive pair of funded source levels has the same energy difference d = 2ΔE despite unequal angular withdrawals. [Orbit.mode_rotor](../checks/SpineOrbit.lean#L31578) identifies the rotor beat at each step and proves the first exact transfer at π/d when that relative phase drives P. The parameter t measures action in inverse energy units. The identification of the interaction strength with the level gap is a choice. Conservation alone would also permit a different strength or zero coupling. A mechanism moving fresh blanks into contact at the right phase remains open.
 
+### Does a record need a precisely timed half turn?
+
+For loss of label coherence, no. Feed the same oscillator a fresh blank pair at each contact and trace out the pair afterwards. Let tₖ be any prescribed sequence of contact parameters. At every active level the write probability is pₖ = (1 − cos(d tₖ))/2 by [Orbit.chance_actual](../checks/SpineOrbit.lean#L31749). Only the blank outcome can leave a cross term between different labels, since any occupied pair distinguishes them.
+
+**The exact residual.** Trace out the source index too. Split the initial off-diagonal entry between two labels into A from active levels and T from the terminal level. After n contacts the entry equals T + A ∏ₖ₌₀ⁿ⁻¹ (1 − pₖ) by [Orbit.series_cross](../checks/SpineOrbit.lean#L31724). Even an unlimited supply of fresh pairs leaves T intact. The proof uses the partial trace of the continuous unitary on each input, with no assumption that an outcome is sampled.
+
+**The threshold.** If T = 0 and A is nonzero, [Orbit.series_dephase_iff](../checks/SpineOrbit.lean#L31821) gives an equivalence. The entry tends to zero exactly when some pₖ equals one or the sum of pₖ diverges. A fixed probability of one half gives a factor of 2⁻ⁿ. Probabilities 1/(k + 2)² leave a nonzero residual. The sum here is over the conditional chances while the source remains active. A finite source need never emit infinitely many pairs.
+
+This removes the requirement for an exact half turn for asymptotic loss of local interference. It still assumes fresh blanks and inaccessible output. It does not derive transport, a selected outcome or a unique time direction.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1519,6 +1529,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Partial contacts | [Orbit.chance_actual](../checks/SpineOrbit.lean#L31749) | Each active source level writes a matched pair with probability (1 − cos(td))/2. | Fresh blank input and the continuous contact Hamiltonian. |
+| Partial contacts | [Orbit.fresh_cross](../checks/SpineOrbit.lean#L31669) | Only the blank output contributes to a cross term between distinct labels after tracing the outgoing pair. | Emitted pairs individually identify the label. |
+| Partial contacts | [Orbit.active_cross](../checks/SpineOrbit.lean#L31701) | One partial contact multiplies an active level’s cross term by the no-write probability. | The oscillator may stop at any phase. |
+| Partial contacts | [Orbit.terminal_cross](../checks/SpineOrbit.lean#L31711) | Coherence initially on the exhausted level survives every blank contact. | There is no lower source level. |
+| Partial contacts | [Orbit.series_cross](../checks/SpineOrbit.lean#L31724) | The active contribution to label coherence acquires the product of no-write probabilities. The terminal contribution stays fixed. | The source index and all outgoing pairs are traced out. |
+| Partial contacts | [Orbit.noWrite_iff](../checks/SpineOrbit.lean#L31760) | The product vanishes in the limit exactly for a certain write or divergent cumulative write probability. | Deterministic sequence of arbitrary real contact parameters. |
+| Partial contacts | [Orbit.series_dephase_iff](../checks/SpineOrbit.lean#L31821) | Exact criterion for loss of an initially visible label cross term. | Zero initial terminal contribution and fresh blank pairs. |
 | Continuous spin contact | [Orbit.mode_select](../checks/SpineOrbit.lean#L31552) | Joint energy and angular balance select the next source level and the matching token index. | Fixed label, two identical occupied tokens, positive gap and a funded nonnegative spin path. |
 | Continuous spin contact | [Orbit.mode_projection](../checks/SpineOrbit.lean#L31435) | The odd part of the contact permutation is an orthogonal projection. | Finite label set and the specified reversible contact. |
 | Continuous spin contact | [Orbit.mode_evolution](../checks/SpineOrbit.lean#L31484) | The continuous family satisfies the Schrödinger equation entry by entry with a fixed Hermitian generator. | Action parameter in inverse energy units and a chosen interaction strength. |
@@ -4334,6 +4351,11 @@ python3 tools/registration_map.py --route Orbit.mode_unitary Orbit.draw_unitary
 python3 tools/registration_map.py --route Orbit.mode_conserves Orbit.draw_balance
 python3 tools/registration_map.py --route Orbit.mode_rotor Orbit.first_beat_iff
 python3 tools/registration_map.py --route Orbit.mode_rotor Orbit.spin_token_energy
+python3 tools/registration_map.py --route Orbit.series_dephase_iff Orbit.noWrite_iff
+python3 tools/registration_map.py --route Orbit.series_dephase_iff Orbit.terminal_blank
+python3 tools/registration_map.py --route Orbit.series_dephase_iff Orbit.fresh_support
+python3 tools/registration_map.py --route Orbit.series_dephase_iff Orbit.quiet_norm
+python3 tools/registration_map.py --route Orbit.chance_actual Orbit.mode_probability
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

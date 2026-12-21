@@ -31598,6 +31598,249 @@ theorem mode_rotor (gap : E blank < E (code x))
 end
 end DrawMode
 
+section LoosePhase
+noncomputable section
+variable {N : ℕ} {B : Type} [DecidableEq B] [Fintype B]
+
+def freshSpin (N : ℕ) (B : Type) [DecidableEq B] [Fintype B] (d t : ℝ) :=
+  modeFlow N B d t * blockIn (none,none)
+
+def spinChannel (d t : ℝ) (R : Matrix (SpinPort N B) (SpinPort N B) ℂ) :=
+  partialTraceLeft (freshSpin N B d t * R * (freshSpin N B d t)ᴴ)
+
+theorem fresh_column (s : SpinSite N B) (u : SpinPort N B) (d t : ℝ) :
+    freshSpin N B d t s u = modeFlow N B d t s ((none,none),u) := by
+  simp [freshSpin,blockIn,Matrix.mul_apply]
+
+theorem fresh_support (a : SpinPair N B) (i : Fin (N+1)) (b : B) (u : SpinPort N B)
+    (d t : ℝ) (ha : a ≠ (none,none))
+    (nz : freshSpin N B d t (a,i,b) u ≠ 0) : ∃ j, a.1 = some (j,b) := by
+  have eq : (a,i,b) = drawContact ((none,none),u) := by
+    by_contra miss
+    have ne : (a,i,b) ≠ ((none,none),u) := fun e => ha (congrArg Prod.fst e)
+    apply nz
+    rw [fresh_column]
+    simp only [modeFlow,modeTurn,drawMode,Matrix.add_apply,Matrix.smul_apply,
+      Matrix.sub_apply,Matrix.one_apply,basisMove,Matrix.of_apply,ite_eq_right ne,
+      ite_eq_right miss,sub_zero,smul_zero,add_zero]
+  rcases draw_cases ((none,none),u) with ⟨v,_,e⟩ | ⟨v,e,_⟩ | e
+  · rw [e] at eq
+    exact ⟨v.1,by rw [show b = v.2 from congrArg (fun s => s.2.2) eq]
+                  exact congrArg (fun s => s.1.1) eq⟩
+  · simp [afterDraw] at e
+  · exact (ha (congrArg Prod.fst (eq.trans e))).elim
+
+def quietAmp (d t : ℝ) : ℂ := (1 + (((Circle.exp (t*d))⁻¹ : Circle) : ℂ)) / 2
+
+theorem fresh_blank (i : Fin N) (b : B) (u : SpinPort N B) (d t : ℝ) :
+    freshSpin N B d t ((none,none),i.castSucc,b) u =
+      if (i.castSucc,b) = u then quietAmp d t else 0 := by
+  have miss : ((none,none),i.castSucc,b) ≠ drawContact ((none,none),u) := by
+    intro eq
+    have h := congrArg drawContact eq
+    rw [draw_twice] at h
+    change drawContact (beforeDraw (i,b)) = _ at h
+    rw [draw_writes] at h
+    simp [afterDraw] at h
+  rw [fresh_column]
+  simp only [modeFlow,modeTurn,drawMode,Matrix.add_apply,Matrix.smul_apply,
+    Matrix.sub_apply,Matrix.one_apply,basisMove,Matrix.of_apply,ite_eq_right miss,
+    Prod.mk.injEq,true_and,quietAmp,smul_eq_mul]
+  split <;> ring
+
+theorem terminal_blank (b : B) (u : SpinPort N B) (d t : ℝ) :
+    freshSpin N B d t ((none,none),Fin.last N,b) u =
+      if (Fin.last N,b) = u then 1 else 0 := by
+  let s : SpinSite N B := ((none,none),Fin.last N,b)
+  have fixed : drawContact s = s := by
+    rcases draw_cases s with ⟨v,e,_⟩ | ⟨v,e,_⟩ | e
+    · have h : N = v.1.val := congrArg (fun w => w.2.1.val) e
+      omega
+    · simp [s,afterDraw] at e
+    · exact e
+  have eq : s = drawContact ((none,none),u) ↔ s = ((none,none),u) := by
+    rw [← draw_twice.injective.eq_iff (a := s) (b := drawContact _),fixed,draw_twice]
+  rw [fresh_column]
+  change modeFlow N B d t s _ = _
+  simp only [modeFlow,modeTurn,drawMode,Matrix.add_apply,Matrix.smul_apply,
+    Matrix.sub_apply,Matrix.one_apply,basisMove,Matrix.of_apply,eq,sub_self,smul_zero,add_zero]
+  simp [s]
+
+theorem fresh_cross (i : Fin (N+1)) {b c : B} (diff : b ≠ c) (d t : ℝ)
+    (R : Matrix (SpinPort N B) (SpinPort N B) ℂ) :
+    spinChannel d t R (i,b) (i,c) =
+      let V := freshSpin N B d t
+      (V * R * Vᴴ) ((none,none),i,b) ((none,none),i,c) := by
+  unfold spinChannel partialTraceLeft
+  rw [Matrix.of_apply,Finset.sum_eq_single (none,none)]
+  · intro a _ ha
+    rw [Matrix.mul_apply]
+    apply Finset.sum_eq_zero
+    intro v _
+    rw [Matrix.conjTranspose_apply,Matrix.mul_apply,Finset.sum_mul]
+    apply Finset.sum_eq_zero
+    intro u _
+    by_cases h : freshSpin N B d t (a,i,b) u = 0
+    · rw [h,zero_mul,zero_mul]
+    by_cases g : freshSpin N B d t (a,i,c) v = 0
+    · rw [g,star_zero,mul_zero]
+    obtain ⟨j,hj⟩ := fresh_support _ _ _ _ _ _ ha h
+    obtain ⟨l,hl⟩ := fresh_support _ _ _ _ _ _ ha g
+    exact (diff (congrArg Prod.snd (Option.some.inj (hj.symm.trans hl)))).elim
+  · simp
+
+def quietWeight (d t : ℝ) := (1 + Real.cos (t*d)) / 2
+
+theorem quiet_norm (d t : ℝ) : Complex.normSq (quietAmp d t) = quietWeight d t := by
+  rw [quietAmp,Complex.normSq_div,Complex.normSq_add,Circle.normSq_coe,
+    Circle.coe_inv_eq_conj,one_mul,starRingEnd_self_apply,Circle.coe_exp,
+    Complex.exp_ofReal_mul_I_re]
+  norm_num [Complex.normSq_apply,quietWeight]
+  ring
+
+theorem active_cross (i : Fin N) {b c : B} (diff : b ≠ c) (d t : ℝ)
+    (R : Matrix (SpinPort N B) (SpinPort N B) ℂ) :
+    spinChannel d t R (i.castSucc,b) (i.castSucc,c) =
+      (quietWeight d t : ℂ) * R (i.castSucc,b) (i.castSucc,c) := by
+  rw [fresh_cross _ diff]
+  simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,fresh_blank,ite_mul,zero_mul,
+    Finset.sum_ite_eq,Finset.mem_univ,ite_true,apply_ite star,star_zero,mul_ite,mul_zero]
+  rw [← quiet_norm,← Complex.mul_conj,Complex.star_def]
+  ring
+
+theorem terminal_cross {b c : B} (diff : b ≠ c) (d t : ℝ)
+    (R : Matrix (SpinPort N B) (SpinPort N B) ℂ) :
+    spinChannel d t R (Fin.last N,b) (Fin.last N,c) = R (Fin.last N,b) (Fin.last N,c) := by
+  rw [fresh_cross _ diff]
+  simp [Matrix.mul_apply,terminal_blank]
+
+def contactSeries (d : ℝ) (t : ℕ → ℝ) (R : Matrix (SpinPort N B) (SpinPort N B) ℂ) :
+    ℕ → Matrix (SpinPort N B) (SpinPort N B) ℂ
+  | 0 => R
+  | n+1 => spinChannel d (t n) (contactSeries d t R n)
+
+def noWrite (d : ℝ) (t : ℕ → ℝ) (n : ℕ) := ∏ k ∈ Finset.range n, quietWeight d (t k)
+
+theorem series_cross {b c : B} (diff : b ≠ c) (d : ℝ) (t : ℕ → ℝ)
+    (R : Matrix (SpinPort N B) (SpinPort N B) ℂ) (n : ℕ) :
+    let M := contactSeries d t R n
+    partialTraceLeft M b c =
+      (noWrite d t n : ℂ) * (∑ i : Fin N, R (i.castSucc,b) (i.castSucc,c)) +
+        R (Fin.last N,b) (Fin.last N,c) := by
+  have act (i : Fin N) : contactSeries d t R n (i.castSucc,b) (i.castSucc,c) =
+      (noWrite d t n : ℂ) * R (i.castSucc,b) (i.castSucc,c) := by
+    induction n with
+    | zero => simp [contactSeries,noWrite]
+    | succ n ih =>
+      rw [contactSeries,active_cross i diff,ih,noWrite,noWrite,Finset.prod_range_succ,Complex.ofReal_mul]
+      ring
+  have last : contactSeries d t R n (Fin.last N,b) (Fin.last N,c) =
+      R (Fin.last N,b) (Fin.last N,c) := by
+    clear act
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [contactSeries,terminal_cross diff,ih]
+  simp only [partialTraceLeft,Matrix.of_apply]
+  rw [Fin.sum_univ_castSucc,last,Finset.mul_sum]
+  simp_rw [act]
+
+def writeChance (d t : ℝ) := 1 - quietWeight d t
+
+theorem chance_actual (u : Fin N × B) (d t : ℝ) :
+    Complex.normSq (freshSpin N B d t (afterDraw u) (u.1.castSucc,u.2)) = writeChance d t := by
+  rw [fresh_column]
+  change Complex.normSq (modeFlow N B d t (afterDraw u) (beforeDraw u)) = _
+  rw [mode_probability,writeChance,quietWeight]
+  ring
+
+theorem quiet_range (d t : ℝ) : 0 ≤ quietWeight d t ∧ quietWeight d t ≤ 1 := by
+  unfold quietWeight
+  constructor <;> linarith [Real.neg_one_le_cos (t*d),Real.cos_le_one (t*d)]
+
+theorem noWrite_iff (d : ℝ) (t : ℕ → ℝ) :
+    Tendsto (noWrite d t) atTop (𝓝 0) ↔
+      (∃ i, writeChance d (t i) = 1) ∨ ¬ Summable (fun i => writeChance d (t i)) := by
+  let p := fun i => writeChance d (t i)
+  have nn (i) : 0 ≤ p i := sub_nonneg.mpr (quiet_range d (t i)).2
+  have q (i) := (quiet_range d (t i)).1
+  constructor
+  · intro lim
+    by_contra! h
+    have pos (i) : 0 < quietWeight d (t i) := by
+      exact lt_of_le_of_ne (q i) (fun e => h.1 i (by rw [writeChance,← e,sub_zero]))
+    have sm : Summable p := h.2
+    let s (n : ℕ) := ∑ i ∈ Finset.range n, p i
+    have conv : Tendsto s atTop (𝓝 (∑' i, p i)) := sm.hasSum.tendsto_sum_nat
+    obtain ⟨m,hm⟩ := (conv.eventually (lt_mem_nhds (show (∑' i, p i) - 1/2 < ∑' i, p i by
+      linarith))).exists
+    have pm : 0 < noWrite d t m := Finset.prod_pos fun i _ => pos i
+    have lower (n : ℕ) (hn : m ≤ n) :
+        noWrite d t m * (1 - (s n - s m)) ≤ noWrite d t n := by
+      induction n, hn using Nat.le_induction with
+      | base => simp
+      | succ n le ih =>
+        have inc : s m ≤ s n := Finset.sum_le_sum_of_subset_of_nonneg
+          (Finset.range_mono le) (fun i _ _ => nn i)
+        have step : s (n+1) = s n + p n := Finset.sum_range_succ _ _
+        have prod : noWrite d t (n+1) = noWrite d t n * quietWeight d (t n) :=
+          Finset.prod_range_succ _ _
+        rw [step,prod]
+        apply le_trans _ (mul_le_mul_of_nonneg_right ih (q n))
+        apply le_trans (b := noWrite d t m * ((1 - (s n - s m)) * quietWeight d (t n)))
+        · apply mul_le_mul_of_nonneg_left _ pm.le
+          change 1 - (s n + (1 - quietWeight d (t n)) - s m) ≤ _
+          nlinarith [(quiet_range d (t n)).2]
+        · exact le_of_eq (mul_assoc _ _ _).symm
+    have impossible : noWrite d t m * (1/2) ≤ 0 := by
+      apply ge_of_tendsto lim
+      filter_upwards [eventually_ge_atTop m] with n hn
+      apply le_trans _ (lower n hn)
+      apply mul_le_mul_of_nonneg_left _ pm.le
+      have up : s n ≤ ∑' i, p i := sm.sum_le_tsum _ (fun i _ => nn i)
+      change (∑' i, p i) - 1/2 < s m at hm
+      linarith
+    linarith
+  rintro (⟨i,hi⟩|div)
+  · apply tendsto_const_nhds.congr'
+    filter_upwards [eventually_gt_atTop i] with n hn
+    exact (Finset.prod_eq_zero (Finset.mem_range.mpr hn)
+      (show quietWeight d (t i) = 0 by unfold writeChance at hi; linarith)).symm
+  · have big := (not_summable_iff_tendsto_nat_atTop_of_nonneg nn).mp div
+    apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (Real.tendsto_exp_neg_atTop_nhds_zero.comp big)
+    · exact fun n => Finset.prod_nonneg fun i _ => q i
+    intro n
+    change noWrite d t n ≤ Real.exp (-(∑ i ∈ Finset.range n, p i))
+    rw [← Finset.sum_neg_distrib,Real.exp_sum]
+    apply Finset.prod_le_prod₀ (fun i _ => q i)
+    intro i _
+    have bound := Real.add_one_le_exp (-(p i))
+    unfold p writeChance at *
+    linarith
+
+theorem series_dephase_iff {b c : B} (diff : b ≠ c) (d : ℝ) (t : ℕ → ℝ)
+    (R : Matrix (SpinPort N B) (SpinPort N B) ℂ)
+    (start : R (Fin.last N,b) (Fin.last N,c) = 0)
+    (visible : partialTraceLeft R b c ≠ 0) :
+    Tendsto (fun n => partialTraceLeft (contactSeries d t R n) b c) atTop (𝓝 0) ↔
+      (∃ i, writeChance d (t i) = 1) ∨ ¬ Summable (fun i => writeChance d (t i)) := by
+  have eq (n : ℕ) : partialTraceLeft (contactSeries d t R n) b c =
+      (noWrite d t n : ℂ) * partialTraceLeft R b c := by
+    rw [series_cross diff]
+    simp only [partialTraceLeft,Matrix.of_apply]
+    rw [Fin.sum_univ_castSucc,start,add_zero,add_zero]
+  simp_rw [eq]
+  rw [← noWrite_iff]
+  constructor
+  · intro lim
+    have h := Complex.continuous_re.continuousAt.tendsto.comp (lim.div_const (partialTraceLeft R b c))
+    simpa [Function.comp_def,mul_div_cancel_right₀ _ visible] using h
+  · intro lim
+    simpa using lim.ofReal.mul_const (partialTraceLeft R b c)
+
+end
+end LoosePhase
+
 end CurrentVote
 
 end FinitePeak
@@ -33564,5 +33807,18 @@ end QuarterField
 #print axioms mode_probability
 #print axioms mode_select
 #print axioms mode_rotor
+#print axioms fresh_column
+#print axioms fresh_support
+#print axioms fresh_blank
+#print axioms terminal_blank
+#print axioms fresh_cross
+#print axioms quiet_norm
+#print axioms active_cross
+#print axioms terminal_cross
+#print axioms series_cross
+#print axioms chance_actual
+#print axioms quiet_range
+#print axioms noWrite_iff
+#print axioms series_dephase_iff
 end
 end SpineCutBudget.Orbit
