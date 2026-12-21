@@ -1174,6 +1174,201 @@ theorem four_double (r : ℕ) (initial : Fin 4 → LadderState ℕ)
   rw [continuity_test _ h hc ha]
   linarith
 
+/-! ### Rank and minimum number of coupling rows -/
+
+/-- The entropy weights are positive. Incorporate them into the rows
+so their Gram matrix is exactly the measured form before normalization. -/
+def weightedRows : Matrix (Fin n) (Fin 4) ℝ :=
+  Matrix.of fun i j => Real.sqrt ((modes C).entropyWeight i) * C.row i j
+
+theorem gram : (weightedRows C)ᵀ * weightedRows C = form C := by
+  ext i j
+  rw [Matrix.mul_apply,form,ArrayData.form,Matrix.sum_apply]
+  apply Finset.sum_congr rfl
+  intro k _
+  simp only [weightedRows,Matrix.transpose_apply,Matrix.of_apply,Matrix.smul_apply,
+    smul_eq_mul,vecMulVec_apply]
+  change _ = (modes C).entropyWeight k * (C.row k i * C.row k j)
+  rw [mul_mul_mul_comm,← sq,Real.sq_sqrt ((modes C).positive_weight k).le]
+
+theorem rank_budget : (form C).rank ≤ n := by
+  rw [← gram]
+  exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_le_width _)
+
+theorem diagonal_form (h : form C = b • minkowskiMatrix 4 + power C • e00 4) :
+    form C = Matrix.diagonal (fun i : Fin 4 => if i = 0 then power C - b else b) := by
+  rw [h]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    norm_num [minkowskiMatrix,Matrix.diagonal_apply,e00,ConformalFRW.δ]
+  ring
+
+theorem balanced_rank (h : form C = b • minkowskiMatrix 4 + power C • e00 4) :
+    (form C).rank = (if b = power C then 0 else 1) + (if b = 0 then 0 else 3) := by
+  classical
+  rw [diagonal_form C h,Matrix.rank_diagonal,Fintype.card_subtype,
+    show (Finset.univ : Finset (Fin 4)) = {0,1,2,3} by decide]
+  by_cases e : b = power C <;> by_cases z : b = 0 <;>
+    simp [Finset.filter_insert,Finset.filter_singleton,sub_eq_zero,e,z] <;> grind
+
+theorem diagonal_nonneg (i : Fin 4) : 0 ≤ form C i i := by
+  rw [← basisVec_dotProduct_mulVec (form C) i i,form,ArrayData.quadratic]
+  exact Finset.sum_nonneg fun j _ => mul_nonneg ((modes C).positive_weight j).le (sq_nonneg _)
+
+/-- Continuity quantifies the trade between spatial response and
+Jacobian slope, independently of any bound on the number of rows. -/
+theorem slope_relation (law : WeightLaw D J β) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (hc : 0 < c) {a : ℝ} (ha : 0 < a)
+    (h : form C = b • minkowskiMatrix 4 + power C • e00 4) {S : Vec 4 → FrameTensor}
+    (readout : WeightedReadout C start D depth c a S) (cons : Continuity C c a S) :
+    2*b + power C = β * (4*b - power C) := by
+  have eq : S = stressFromEnergy C c a (β/2) := by
+    funext x
+    obtain ⟨A,m,r⟩ := readout x
+    rw [(observed_iff C start deep hc a x A).mp m] at r
+    exact weighted_response C law c a x r
+  rw [eq] at cons
+  linear_combination 2 * (continuity_test C h hc ha _).mp cons
+
+/-- At nonnegative slope, a conserved active balanced response has
+rank three or four. Pure time coupling would require slope minus one. -/
+theorem rank_cases (law : WeightLaw D J β) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (hc : 0 < c) {a : ℝ} (ha : 0 < a) (active : 0 < power C) (bal : Balanced C)
+    (sign : 0 ≤ β) {S : Vec 4 → FrameTensor}
+    (readout : WeightedReadout C start D depth c a S) (cons : Continuity C c a S) :
+    ((form C).rank = 3 ∧ β = 1 ∧ ∀ i, C.row i 0 = 0) ∨
+    ((form C).rank = 4 ∧ 1 < β ∧ ∃ i, C.row i 0 ≠ 0) := by
+  obtain ⟨b,h⟩ := bal
+  have e := slope_relation C start law deep hc ha h readout cons
+  have hb := diagonal_nonneg C 1
+  have hi := diagonal_nonneg C 0
+  rw [diagonal_form C h] at hb hi
+  norm_num at hb hi
+  have pos : 0 < 4*b - power C := by
+    by_contra! contra
+    linarith [mul_nonpos_of_nonneg_of_nonpos sign contra]
+  have nz : b ≠ 0 := by linarith
+  rw [balanced_rank C h,ite_eq_right nz]
+  by_cases eq : b = power C
+  · left
+    refine ⟨by simp [eq],?_,?_⟩
+    · apply mul_right_cancel₀ pos.ne'
+      linarith
+    · rw [← spatial_rows,diagonal_form C h]
+      simp [eq]
+  · right
+    refine ⟨by simp [eq],?_,?_⟩
+    · apply (mul_lt_mul_iff_left₀ pos).mp
+      have := lt_of_le_of_ne hi eq
+      linarith
+    · by_contra! all
+      have z := (spatial_rows C).mpr all
+      rw [diagonal_form C h] at z
+      simp at z
+      exact eq (by linarith)
+
+theorem minimal_readout (law : WeightLaw D J β) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (hc : 0 < c) {a : ℝ} (ha : 0 < a) (active : 0 < power C) (bal : Balanced C)
+    (sign : 0 ≤ β) (budget : n ≤ 3) {S : Vec 4 → FrameTensor}
+    (readout : WeightedReadout C start D depth c a S) (cons : Continuity C c a S) :
+    n = 3 ∧ (form C).rank = 3 ∧ (∀ i, C.row i 0 = 0) ∧
+      (∀ x : ℝ, 0 < x → J x = x) ∧ FrameLaw D := by
+  have bound := rank_budget C
+  rcases rank_cases C start law deep hc ha active bal sign readout cons with
+    ⟨rank,_,rows⟩ | ⟨rank,_⟩
+  · have w := weight_selected C start law deep hc ha active bal rows readout cons
+    exact ⟨by omega,rank,rows,w.2⟩
+  · omega
+
+def spatialBlock := (weightedRows C).submatrix id Fin.succ
+
+theorem spatial_gram (bal : Balanced C) (rows : ∀ i, C.row i 0 = 0) :
+    (spatialBlock C)ᵀ * spatialBlock C = power C • (1 : Matrix (Fin 3) (Fin 3) ℝ) := by
+  obtain ⟨b,h⟩ := bal
+  have z := (spatial_rows C).mpr rows
+  rw [diagonal_form C h] at z
+  simp at z
+  ext i j
+  change ((weightedRows C)ᵀ * weightedRows C) i.succ j.succ = _
+  rw [gram,diagonal_form C h]
+  simp [Matrix.diagonal_apply,Matrix.one_apply,sub_eq_zero.mp z]
+
+/-- At the minimum row count, the entropy-weighted spatial couplings
+are mutually orthogonal and have the same squared length. -/
+theorem minimal_axes (B : Design 4 3) (active : 0 < power B) (bal : Balanced B)
+    (rows : ∀ i, B.row i 0 = 0) :
+    spatialBlock B * (spatialBlock B)ᵀ = power B • (1 : Matrix (Fin 3) (Fin 3) ℝ) := by
+  have left : ((power B)⁻¹ • (spatialBlock B)ᵀ) * spatialBlock B = 1 := by
+    rw [Matrix.smul_mul,spatial_gram B bal rows,inv_smul_smul₀ active.ne']
+  have right := mul_eq_one_comm.mp left
+  rw [Matrix.mul_smul] at right
+  exact (inv_smul_eq_iff₀ active.ne').mp right
+
+/-- Starting with the area and clock tests, recover the active chart,
+the spatial axes and ordinary frame transport at minimum probe count.
+The orientation and four-dimensional chart are inputs. -/
+theorem three_probe_field (B : Design 4 3) (initial : Fin 3 → LadderState ℕ)
+    (law : WeightLaw D J β) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (he : 0 < η) (hc : 0 < c) (active : 0 < power B) (sign : 0 ≤ β)
+    (f : Profile) (init : f.1 0 = 0) (fit : Fits B initial depth η c f)
+    (clock : ∃ R, Affine.OnRay f R ∧ Affine.Endless R)
+    {S : Vec 4 → FrameTensor}
+    (readout : WeightedReadout B initial D depth c (f.d1.1 0) S)
+    (cons : Continuity B c (f.d1.1 0) S) :
+    f = linear (rate B η c) ∧ (∀ i, B.row i 0 = 0) ∧
+    spatialBlock B * (spatialBlock B)ᵀ = power B • (1 : Matrix (Fin 3) (Fin 3) ℝ) ∧
+    (∀ x : ℝ, 0 < x → J x = x) ∧ ReadsFlux B initial depth c (rate B η c) S ∧
+    ∀ x : Vec 4, einsteinL f 0 x = couplingConstant (modes B).ħ η • S x := by
+  obtain ⟨bal,rfl⟩ := (select B initial deep he hc active f init).mp ⟨fit,clock⟩
+  rw [first] at readout cons
+  have ha : 0 < rate B η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  obtain ⟨_,_,rows,j,fr⟩ := minimal_readout B initial law deep hc ha active bal sign
+    le_rfl readout cons
+  have obs : FromVariation B initial depth c (rate B η c) S := by
+    intro x
+    obtain ⟨A,h,v⟩ := readout x
+    exact ⟨A,h,(response_iff fr A _).mp v⟩
+  exact ⟨rfl,rows,minimal_axes B active bal rows,j,
+    (variation_field B initial deep he hc active bal obs cons).2⟩
+
+theorem time_only_slope (law : WeightLaw D J β) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (hc : 0 < c) {a : ℝ} (ha : 0 < a) (active : 0 < power C)
+    (timeOnly : form C = power C • e00 4) {S : Vec 4 → FrameTensor}
+    (readout : WeightedReadout C start D depth c a S) (cons : Continuity C c a S) :
+    β = -1 := by
+  have h : form C = (0 : ℝ) • minkowskiMatrix 4 + power C • e00 4 := by
+    simpa using timeOnly
+  have e := slope_relation C start law deep hc ha h readout cons
+  apply mul_right_cancel₀ active.ne'
+  linarith
+
+/-- Probe count measures rows, not their internal word lengths. -/
+def FeasibleCount (depth : ℝ → ℕ) (η c : ℝ) (m : ℕ) :=
+  ∃ (B : Design 4 m) (initial : Fin m → LadderState ℕ)
+    (L : FrameTensor → FrameTensor → ℝ) (w : ℝ → ℝ) (s : ℝ) (S : Vec 4 → FrameTensor),
+    WeightLaw L w s ∧ 0 ≤ s ∧ 0 < power B ∧ Balanced B ∧
+    WeightedReadout B initial L depth c (rate B η c) S ∧ Continuity B c (rate B η c) S
+
+theorem least_count (initial : Fin 3 → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c) (r : ℕ) :
+    IsLeast {m | FeasibleCount depth η c m} 3 ∧
+    (form (triad r)).rank = 3 := by
+  obtain ⟨h,pos⟩ := triad_form r
+  have bal : Balanced (triad r) := ⟨_,h⟩
+  have rows : ∀ i, (triad r).row i 0 = 0 := by
+    intro i
+    simp [triad,basisVec]
+  obtain ⟨S,obs,cons⟩ :=
+    (weight_iff (triad r) initial weight_example deep he hc pos bal rows).mpr (fun _ _ => rfl)
+  refine ⟨⟨⟨triad r,initial,densityAt,id,1,S,weight_example,zero_le_one,pos,bal,obs,cons⟩,?_⟩,?_⟩
+  · rintro m ⟨B,init,L,w,s,U,law,sign,active,balance,readout,continuous⟩
+    have ha : 0 < rate B η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+    have bound := rank_budget B
+    rcases rank_cases B init law deep hc ha active balance sign readout continuous with
+      ⟨rank,_⟩ | ⟨rank,_⟩ <;> omega
+  · rw [balanced_rank _ h]
+    simp [pos.ne']
+
 #print axioms light
 #print axioms normalized
 #print axioms nonneg
@@ -1241,5 +1436,18 @@ theorem four_double (r : ℕ) (initial : Fin 4 → LadderState ℕ)
 #print axioms double_law
 #print axioms double_response
 #print axioms four_double
+#print axioms gram
+#print axioms rank_budget
+#print axioms diagonal_form
+#print axioms balanced_rank
+#print axioms diagonal_nonneg
+#print axioms slope_relation
+#print axioms rank_cases
+#print axioms minimal_readout
+#print axioms spatial_gram
+#print axioms minimal_axes
+#print axioms three_probe_field
+#print axioms time_only_slope
+#print axioms least_count
 end
 end Unification.RegistrationCore.ThermalDigits.ContactGeometry

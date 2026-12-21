@@ -203,6 +203,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Contact geometry | [ContactGeometry.weight_iff](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1104) | A conserved readout exists exactly for ordinary Jacobian transport. | Active balanced spatial array, positive scales and selected expanding profile. |
 | Contact geometry | [ContactGeometry.double_law](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1125) | A second density transforms with the squared Jacobian. | An additional inverse volume factor. |
 | Contact geometry | [ContactGeometry.four_double](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1159) | The four equal coordinate probes satisfy continuity with this second rule. | Time coupling allowed, positive expansion and deep contacts. |
+| Contact geometry | [ContactGeometry.rank_budget](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1194) | The response rank cannot exceed the number of coupling rows. | Positive entropy weights and the measured Gram form. |
+| Contact geometry | [ContactGeometry.slope_relation](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1220) | The spatial response b and transport slope β obey 2b + P = β(4b − P). | Balanced array and conserved weighted readout in the expanding chart. |
+| Contact geometry | [ContactGeometry.time_only_slope](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1334) | A purely temporal response would require slope −1. | Active response, expanding chart and conserved weighted readout. |
+| Contact geometry | [ContactGeometry.rank_cases](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1235) | Rank three forces spatial rows and slope one. Rank four requires time coupling and slope above one. | Active balanced response, conserved weighted readout, nonnegative slope and positive expansion. |
+| Contact geometry | [ContactGeometry.minimal_axes](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1298) | At three rows the weighted spatial vectors are mutually orthogonal and equally long. | Active balanced response and spatial coupling. |
+| Contact geometry | [ContactGeometry.three_probe_field](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1310) | Three rows force spatial axes, ordinary transport and the zero cosmological constant field equation. | Normalized profile, area and oriented clock tests, positive response, conserved weighted readout and nonnegative slope. |
+| Contact geometry | [ContactGeometry.least_count](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1352) | Three rows are necessary and sufficient for an active balanced conserved readout in the selected chart. | Nonnegative slope, positive scales and deep contacts. The triad works at every common word length. |
 
 ## How the proofs connect
 
@@ -272,6 +279,18 @@ For an active balanced array with purely spatial coupling, continuity requires q
 - Four equal coordinate probes including time fail with the ordinary Jacobian and pass with the squared Jacobian.
 
 The four-probe case uses an explicit density with an additional inverse volume factor. These are local chart tests. They do not establish that the squared rule gives an invariant spacetime integral. Selecting the ordinary rule here requires an independent reason for spatial coupling. Inferring spatial coupling from the ordinary rule and feeding it back into this test would be circular.
+
+### Can a probe budget select spatial coupling?
+
+In the given four-dimensional chart, a balanced response has diagonal entries P − b, b, b, b. It is the Gram matrix of the coupling rows after multiplying each by the square root of its entropy weight. Its rank cannot exceed the number of rows. Continuity for a weighted readout gives
+
+    2b + P = β (4b − P).
+
+For positive P the time-only case b = 0 would require β = −1. Assume the transport weight has nonnegative slope at the identity. Then all three spatial entries are positive. If any row senses time, the time entry is positive too and the rank rises to four.
+
+Three rows therefore force zero time coupling. Their weighted spatial vectors are mutually orthogonal with squared length P. The transport rule is the ordinary Jacobian. The coordinate triad attains the minimum at every common contact word length. The row count does not fix that length or the orientation of the axes.
+
+This gives a route from a resource bound to spatial coupling. It assumes the chart already has three spatial directions, and it leaves open why a system would use the minimum number of rows. The nonnegative slope condition and the oriented clock in the profile selection remain inputs.
 
 ## From the contact word to the field equation
 
@@ -384,6 +403,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactGeometry.least_count ContactGeometry.rank_budget
+python3 tools/registration_map.py --route ContactGeometry.three_probe_field ContactGeometry.slope_relation
+python3 tools/registration_map.py --route ContactGeometry.three_probe_field Affine.selection
 python3 tools/registration_map.py --route ContactGeometry.weight_iff ContactGeometry.weight_global
 python3 tools/registration_map.py --route ContactGeometry.weight_iff ContactGeometry.weighted_derivative
 python3 tools/registration_map.py --route ContactGeometry.four_double ContactGeometry.continuity_test
