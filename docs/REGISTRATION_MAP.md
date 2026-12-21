@@ -1707,6 +1707,18 @@ As the number of cells grows at fixed w, E tends to L = min(p, 1/(1+exp(w/(kT)))
 
 **Quantum comparison.** For the probe at differential phase π, the averaged dephasing gain is log 2 − h(p). By [Orbit.ramp_probe_balance](../checks/SpineOrbit.lean#L35489) this gain, h(L) and the limiting draw divided by kT sum to log 2. The two constructions use the same write law. This identity does not make the probe a power source. The controller and tape can retain information even when the flag entropy decreases.
 
+### Can the quantum probe and reset use the same emission?
+
+Start with the reduced emitted slot and a purified flat probe. A diagonal unitary lets the slot charge control the probe phase. By [Orbit.signal_blocks](../checks/SpineOrbit.lean#L35534) the resulting joint density matrix has one block per slot outcome. The slot marginal survives exactly by [Orbit.signal_kept](../checks/SpineOrbit.lean#L35550). Its label drives the reversible word encoder and guarded motor. Tracing out the slot instead gives the previously analysed probe-reference mixture by [Orbit.signal_probe](../checks/SpineOrbit.lean#L35568).
+
+**Where the bit goes.** At relative phase π the mutual information I between the slot and the probe-reference pair is h(p). Pinching the probe control leaves a product state by [Orbit.signal_separated](../checks/SpineOrbit.lean#L35608). By [Orbit.signal_split](../checks/SpineOrbit.lean#L35680) the full gain of log 2 nats splits into I and the local probe-reference gain. For p = 1/2 the local gain vanishes. The entire increase comes from losing the correlation while the slot still carries the write.
+
+For nonnegative starting reserve w and 0 < p < 1 let D be the signed mean debit, E the final flag occupation and r = p/(N+1). The finite result [Orbit.signal_cost](../checks/SpineOrbit.lean#L35648) gives
+
+    0 ≤ D − kT [I − h(E)] ≤ r max(0, w − kT log((1−p)/p)).
+
+At fixed w the discrepancy vanishes as N grows. By [Orbit.signal_balance](../checks/SpineOrbit.lean#L35658) the limiting debit divided by kT, local dephasing gain and limiting flag entropy sum to log 2. This replaces the comparison of separate preparations with a common slot. Dephasing probes the correlations and the motor acts on the classical slot label. The source vector, coupling, phase choice, word encoding, gaps and control resources are supplied. The identity does not derive their preparation or make dephasing the energy supply.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1746,6 +1758,18 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Shared emission | [Orbit.signal_unit](../checks/SpineOrbit.lean#L35521) | The slot charge controls a unitary phase on the probe with a spectator reference. | The coupling is diagonal in the emitted slot basis. |
+| Shared emission | [Orbit.signal_blocks](../checks/SpineOrbit.lean#L35534) | The joint output has classical slot blocks with pure conditional probe-reference states. | The emitted state is diagonal after tracing out the source. |
+| Shared emission | [Orbit.signal_kept](../checks/SpineOrbit.lean#L35550) | The entire reduced slot density matrix survives the interaction unchanged. | The probe starts in a purification of the flat meter. |
+| Shared emission | [Orbit.signal_load](../checks/SpineOrbit.lean#L35563) | The post-interaction slot drives the same reversible word encoder as the single-emission construction. | The word and the probe use the same emission. |
+| Shared emission | [Orbit.signal_probe](../checks/SpineOrbit.lean#L35568) | Tracing out the slot gives the earlier binary probe mixture exactly. | Every occupied label has the same charge. |
+| Shared emission | [Orbit.signal_information](../checks/SpineOrbit.lean#L35602) | The probe-reference pair and emitted slot share h(p) nats of quantum mutual information. | The relative phase is π. |
+| Shared emission | [Orbit.signal_separated](../checks/SpineOrbit.lean#L35608) | Pinching the control bit factors the joint output into the dephased probe-reference state and the original emitted state. | The conclusion holds at every phase. |
+| Shared emission | [Orbit.signal_law](../checks/SpineOrbit.lean#L35629) | The label read from the surviving slot has the reset input distribution. | The label includes the blank outcome. |
+| Shared emission | [Orbit.signal_cost](../checks/SpineOrbit.lean#L35648) | The finite mean debit equals kT times shared information minus residual flag entropy in energy units, up to a bounded excess. | The same joint state supplies the label and the mutual information at phase π. |
+| Shared emission | [Orbit.signal_balance](../checks/SpineOrbit.lean#L35658) | The limiting relation between normalised debit, local dephasing gain and residual entropy uses one joint preparation at each length. | The reserve is fixed and the source dimension grows with tape length. |
+| Shared emission | [Orbit.signal_whole](../checks/SpineOrbit.lean#L35667) | Pinching the probe control increases the full joint entropy by log 2. | The slot is retained in the entropy calculation. |
+| Shared emission | [Orbit.signal_split](../checks/SpineOrbit.lean#L35680) | The whole dephasing gain equals the local probe-reference gain plus the original slot mutual information. | At phase π the latter is exactly the write entropy. |
 | Guarded energy | [Orbit.paid_prefix_exists](../checks/SpineOrbit.lean#L35337) | All affordable gaps form an initial segment of the tape. | The gap profile is increasing. |
 | Guarded energy | [Orbit.ramp_prefix_state](../checks/SpineOrbit.lean#L35351) | The guarded final flag and draw match the unrestricted values at the affordable cutoff on each word. | The preparation uses leading ones followed by zeros. |
 | Guarded energy | [Orbit.ramp_prefix_mean](../checks/SpineOrbit.lean#L35385) | The guarded mean draw and error reduce to one common cutoff. | The cutoff is determined by the starting balance. |
@@ -4883,6 +4907,19 @@ python3 tools/registration_map.py --route Orbit.ramp_energy_limit Orbit.prefix_e
 python3 tools/registration_map.py --route Orbit.ramp_zero_gain Orbit.ramp_energy_limit
 python3 tools/registration_map.py --route Orbit.ramp_probe_balance Orbit.unknown_balance
 python3 tools/registration_map.py --route Orbit.ramp_probe_balance Orbit.ramp_energy_limit
+python3 tools/registration_map.py --route Orbit.signal_blocks Orbit.pair_diagonal
+python3 tools/registration_map.py --route Orbit.signal_kept Orbit.signal_blocks
+python3 tools/registration_map.py --route Orbit.signal_load Orbit.ramp_emission
+python3 tools/registration_map.py --route Orbit.signal_information Orbit.signal_unit
+python3 tools/registration_map.py --route Orbit.signal_information Orbit.unknown_entropy
+python3 tools/registration_map.py --route Orbit.signal_separated Orbit.branch_classical
+python3 tools/registration_map.py --route Orbit.signal_cost Orbit.signal_law
+python3 tools/registration_map.py --route Orbit.signal_cost Orbit.ramp_dissipation
+python3 tools/registration_map.py --route Orbit.signal_cost Orbit.signal_information
+python3 tools/registration_map.py --route Orbit.signal_balance Orbit.ramp_energy_limit
+python3 tools/registration_map.py --route Orbit.signal_balance Orbit.signal_probe
+python3 tools/registration_map.py --route Orbit.signal_split Orbit.signal_separated
+python3 tools/registration_map.py --route Orbit.signal_split Orbit.unknown_balance
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

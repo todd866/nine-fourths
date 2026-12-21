@@ -35506,6 +35506,187 @@ theorem ramp_probe_balance {B Y : Type} [Fintype B] [DecidableEq B] [Fintype Y] 
 end
 end RampEnergy
 
+section SharedEmission
+open CutStationarity
+noncomputable section
+variable {Y : Type} [Fintype Y] [DecidableEq Y] {β : ℝ} {v : Bool × Y → ℂ}
+  (h : ExtendsMeter (flatMeter β) v) (f : Fin 2 → ℝ) (u d t : ℝ) (n : ℕ)
+
+abbrev SignalIndex (Y : Type) (n : ℕ) := (Bool × Y) × Slot (Fin (n+1))
+
+def signalGate (Y : Type) [DecidableEq Y] :
+    Matrix (SignalIndex Y n) (SignalIndex Y n) ℂ :=
+  diagonal (fun z => meterPhase (slotCharge f) u z.1.1 z.2)
+
+theorem signal_unit : (signalGate f u n Y)ᴴ * signalGate f u n Y = 1 := by
+  rw [signalGate,diagonal_conjTranspose,diagonal_mul_diagonal,← diagonal_one]
+  congr 1
+  funext z
+  rw [Pi.star_apply,mul_comm]
+  simp only [meterPhase]
+  split <;> simp only [Complex.star_def,Complex.mul_conj,Circle.normSq_coe,Complex.ofReal_one,map_one,one_mul]
+
+def sharedEmission :=
+  unitaryConjDensity (signal_unit (Y := Y) f u n)
+    (kronDensity (branchState h (fun _ : Unit => 0) 0 ())
+      (emittedState (0 : Fin 1) d t (emissionSource n)))
+
+theorem signal_blocks :
+    sharedEmission h f u d t n =
+      cqState (emittedLaw (0 : Fin 1) d t (emissionSource n))
+        (branchState h (slotCharge f) u) := by
+  apply DensityMatrix.ext
+  ext ⟨i,a⟩ ⟨j,b⟩ : 2
+  rw [cqState_apply]
+  simp only [sharedEmission,unitaryConjDensity,unitaryConj,signalGate,diagonal_conjTranspose,
+    mul_diagonal,diagonal_mul,kronDensity,kroneckerMap_apply,emittedState,pair_diagonal,
+    diagonal_apply,branchState,vecMulVec_apply,Pi.star_apply,branchMeter,star_mul]
+  have z (k : Bool) : meterPhase (fun _ : Unit => 0) 0 k () = 1 := by simp [meterPhase]
+  simp only [z,one_mul,star_one]
+  split <;> rename_i eq
+  · subst b; ring
+  · ring
+
+theorem signal_kept :
+    margM (sharedEmission h f u d t n) = emittedState (0 : Fin 1) d t (emissionSource n) := by
+  apply DensityMatrix.ext
+  ext a b : 2
+  rw [signal_blocks]
+  simp only [margM,partialTraceLeft,Matrix.of_apply,cqState_apply,emittedState,pair_diagonal,
+    diagonal_apply]
+  split
+  · rw [← Finset.mul_sum]
+    rw [show ∑ i, (branchState h (slotCharge f) u a).mat i i = 1 from
+      (branchState h (slotCharge f) u a).trace_eq_one,mul_one]
+  · simp
+
+theorem signal_load :
+    pushDist rampRead (diagDist (margM (sharedEmission h f u d t n))) =
+      pushDist rampCode (rampLaw d t n) := by
+  rw [signal_kept,ramp_emission]
+
+theorem signal_probe :
+    margL (sharedEmission h f u d t n) = unknownPair h f u () d t 0 := by
+  rw [signal_blocks,unknown_mix]
+  have e : margL (cqState (emittedLaw (0 : Fin 1) d t (emissionSource n))
+      (branchState h (slotCharge f) u)) = mixDensity
+      (emittedLaw (0 : Fin 1) d t (emissionSource n)) (branchState h (slotCharge f) u) := by
+    apply DensityMatrix.ext
+    ext i j : 2
+    simp [margL,partialTraceRight,cqState_apply,mixDensity,Matrix.sum_apply]
+  rw [e,emittedLaw]
+  have push {A C : Type} [Fintype A] [Fintype C] [DecidableEq C] (P : ProbDist A)
+      (g : A → C) (r : C → DensityMatrix (Bool × Y)) :
+      mixDensity (pushDist g P) r = mixDensity P (fun a => r (g a)) := by
+    apply DensityMatrix.ext
+    simp only [mixDensity,pushDist,Finset.sum_filter,Complex.ofReal_sum,
+      Finset.sum_smul,apply_ite Complex.ofReal,Complex.ofReal_zero,ite_smul,zero_smul]
+    rw [Finset.sum_comm]
+    simp
+  rw [push]
+  have a : ∀ x : Option (Fin (n+1)), branchState h (slotCharge f) u (pairCode (0 : Fin 1) x) =
+      branchState h (slotCharge f) u (attemptSlot () x.isSome) := by
+    intro x
+    apply DensityMatrix.ext
+    have q : slotCharge f (pairCode (0 : Fin 1) x) = slotCharge f (attemptSlot () x.isSome) := by
+      cases x <;> rfl
+    ext i j : 2
+    simp only [branchState,vecMulVec_apply,Pi.star_apply,branchMeter,meterPhase,q]
+  have b : pushDist Option.isSome (pairLaw d t (diagDist (emissionSource n))) = attemptLaw d t := by
+    ext i
+    cases i <;> simp [pushDist,Finset.sum_filter,Fintype.sum_option,pairLaw,attemptLaw,
+      ← Finset.mul_sum,ProbDist.sum_eq_one]
+  rw [← b,push]
+  simp_rw [a]
+
+theorem signal_information (half : u * (f 0 - f 1) = Real.pi) :
+    CutStationarity.mutualInfo (sharedEmission h f u d t n) = Real.binEntropy (writeChance d t) := by
+  rw [CutStationarity.mutualInfo,signal_probe,signal_kept,unknown_entropy h f u half,
+    sharedEmission,vonNeumann_unitaryConj,entropy_kron,branch_pure]
+  ring
+
+theorem signal_separated :
+    pinchDensity (fun z => z.1.1) (sharedEmission h f u d t n) =
+      kronDensity (pinchDensity Prod.fst
+        (branchState h (slotCharge f) u (emptySlot (Fin (n+1)))))
+        (emittedState (0 : Fin 1) d t (emissionSource n)) := by
+  apply DensityMatrix.ext
+  ext ⟨i,a⟩ ⟨j,b⟩ : 2
+  rw [signal_blocks,pinchDensity_mat,pinch_apply,cqState_apply]
+  have e := congrArg (fun ρ : DensityMatrix (Bool × Y) => ρ.mat i j)
+    (branch_classical h (slotCharge f) u a (emptySlot (Fin (n+1))))
+  simp only [kronDensity,kroneckerMap_apply,emittedState,pair_diagonal,diagonal_apply,
+    pinchDensity_mat,pinch_apply] at e ⊢
+  by_cases eq : i.1 = j.1
+  · simp only [ite_eq_left eq] at e ⊢
+    rw [e]
+    split <;> ring
+  · simp [eq]
+
+def signalLabel :=
+  pushDist (fun a => a.1.map Prod.snd) (diagDist (margM (sharedEmission h f u d t n)))
+
+theorem signal_law : signalLabel h f u d t n = rampLaw d t n := by
+  rw [signalLabel,signal_kept]
+  have e : diagDist (emittedState (0 : Fin 1) d t (emissionSource n)) =
+      emittedLaw (0 : Fin 1) d t (emissionSource n) := by
+    ext a
+    simp [diagDist,emittedState,pair_diagonal]
+  rw [e,emittedLaw,pushDist_pushDist]
+  have a : ((fun z : Slot (Fin (n+1)) => z.1.map Prod.snd) ∘ pairCode (0 : Fin 1)) = id := by
+    funext x
+    cases x <;> rfl
+  rw [a]
+  ext i
+  simp [pushDist,Finset.sum_filter,rampLaw]
+
+variable (bath : ThermalBath) (w : ℝ)
+
+def signalDraw :=
+  ∑ x, (signalLabel h f u d t n).prob x * rampDebit bath (writeChance d t) w n x
+
+theorem signal_cost (half : u * (f 0 - f 1) = Real.pi)
+    (hp : 0 < writeChance d t) (lp : writeChance d t < 1) (hw : 0 ≤ w) :
+    let E := fundedError bath (signalLabel h f u d t n) rampWord (writeChance d t) n w
+    let Δ := signalDraw h f u d t n bath w -
+      bath.kT * (CutStationarity.mutualInfo (sharedEmission h f u d t n) - Real.binEntropy E)
+    0 ≤ Δ ∧ Δ ≤ cellStep (writeChance d t) n *
+      max 0 (w - bath.kT * cellBias (writeChance d t)) := by
+  simp only [signalDraw,signal_law,signal_information h f u d t n half]
+  exact ramp_dissipation bath hp lp hw n
+
+theorem signal_balance (half : u * (f 0 - f 1) = Real.pi)
+    (hp : 0 < writeChance d t) (lp : writeChance d t < 1) (hw : 0 ≤ w) :
+    Tendsto (fun k =>
+      let σ := margL (sharedEmission h f u d t k)
+      signalDraw h f u d t k bath w / bath.kT + quantumRelEnt σ (pinchDensity Prod.fst σ) +
+      Real.binEntropy (refusalFloor bath (writeChance d t) w)) atTop (𝓝 (Real.log 2)) := by
+  simp only [signalDraw,signal_law,signal_probe]
+  exact ramp_probe_balance bath h f u half () 0 hp lp hw
+
+theorem signal_whole :
+    let ρ := sharedEmission h f u d t n
+    quantumRelEnt ρ (pinchDensity (fun z => z.1.1) ρ) = Real.log 2 := by
+  intro ρ
+  rw [← vonNeumann_pinch_sub_eq_relEnt]
+  unfold ρ
+  rw [signal_separated,entropy_kron,sharedEmission,vonNeumann_unitaryConj,
+    entropy_kron,branch_pure,zero_add,add_sub_cancel_right]
+  have e := branch_bit h (slotCharge f) u (emptySlot (Fin (n+1)))
+  dsimp only at e
+  rw [← vonNeumann_pinch_sub_eq_relEnt,branch_pure,sub_zero] at e
+  exact e
+
+theorem signal_split (half : u * (f 0 - f 1) = Real.pi) :
+    let ρ := sharedEmission h f u d t n
+    let σ := margL ρ
+    quantumRelEnt ρ (pinchDensity (fun z => z.1.1) ρ) =
+      quantumRelEnt σ (pinchDensity Prod.fst σ) + CutStationarity.mutualInfo ρ := by
+  simp only [signal_whole,signal_probe,signal_information h f u d t n half]
+  exact (unknown_balance h f u half () d t 0).symm
+end
+end SharedEmission
+
 end CurrentVote
 
 end FinitePeak
@@ -37716,5 +37897,17 @@ end QuarterField
 #print axioms ramp_energy_limit
 #print axioms ramp_zero_gain
 #print axioms ramp_probe_balance
+#print axioms signal_unit
+#print axioms signal_blocks
+#print axioms signal_kept
+#print axioms signal_load
+#print axioms signal_probe
+#print axioms signal_information
+#print axioms signal_separated
+#print axioms signal_law
+#print axioms signal_cost
+#print axioms signal_balance
+#print axioms signal_whole
+#print axioms signal_split
 end
 end SpineCutBudget.Orbit
