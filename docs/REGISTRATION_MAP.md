@@ -1582,6 +1582,16 @@ No. Fix the two-slot input and the same interaction at relative phase π. Compar
 
 This separates three tests for the proposed arrow of time. Local loss of interference, a readable record elsewhere and permanent loss of joint recovery each require their own evidence.
 
+### Where can a record be hidden when the probe alone is blind?
+
+Give the probe a reference partner that purifies its initial mixed state. Only the probe interacts with the system. [Orbit.bell_flat](../checks/SpineOrbit.lean#L33591) constructs a two-state example. The main result holds for every finite reference and every pure extension with the specified probe marginal.
+
+**The overlap test.** By [Orbit.purified_channel](../checks/SpineOrbit.lean#L33610), the factor multiplying a system cross term equals the overlap of the two conditional probe-reference vectors. At differential phase π the maximally mixed probe yields orthogonal joint states for definite early and late inputs. The probe alone has the same density matrix in both cases, as does the reference alone. The record is accessible through a joint measurement by [Orbit.hidden_location](../checks/SpineOrbit.lean#L33778).
+
+**What control pinching removes.** Pinching the probe control bit makes the two conditional joint states identical. Each starts pure and its entropy rises by log 2 nats, one bit. This is a conditional entropy increase, independent of how often the early and late alternatives occur. It is not a claim about a bit of heat or about unconditional information for an arbitrary prior.
+
+This complements [Orbit.flat_recover](../checks/SpineOrbit.lean#L33523). With the reference ignored, the probe and system still allow phase correction after control pinching. With the system excluded, the probe and reference have lost their ability to report the write location. Different access sets support different tasks. A physical reference and joint access must be specified before attributing a readable record to these correlations.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1621,6 +1631,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reference access | [Orbit.bell_flat](../checks/SpineOrbit.lean#L33591) | A two-state reference suffices to purify the equal-energy Gibbs probe. | The probe and reference begin in a coherent entangled state. |
+| Reference access | [Orbit.purified_channel](../checks/SpineOrbit.lean#L33610) | Each input matrix element is multiplied by the overlap of its two conditional probe-reference vectors. | Any finite purification of the initial probe state. |
+| Reference access | [Orbit.branch_left](../checks/SpineOrbit.lean#L33639) | Ignoring the reference gives the original conditional probe state. | The interaction acts on the probe and system only. |
+| Reference access | [Orbit.branch_right](../checks/SpineOrbit.lean#L33667) | The reference by itself is independent of the basis input. | No interaction acts on the reference. |
+| Reference access | [Orbit.reference_orthogonal](../checks/SpineOrbit.lean#L33687) | At relative phase π the two joint conditional states have orthogonal supports. | The probe marginal is maximally mixed. |
+| Reference access | [Orbit.branch_classical](../checks/SpineOrbit.lean#L33647) | Pinching the control bit makes the joint conditional states identical for every basis input. | This statement concerns the probe and its reference. |
+| Reference access | [Orbit.branch_pinched_entropy](../checks/SpineOrbit.lean#L33727) | The entropy after control pinching equals the Shannon entropy of the probe’s initial control probabilities. | Condition on a definite system basis input and keep the purification. |
+| Reference access | [Orbit.hidden_location](../checks/SpineOrbit.lean#L33778) | At phase π the write location is perfectly distinguishable jointly, invisible to either part alone and lost after control pinching. | Any finite purification of the flat probe. The conditional entropy gain is log 2 nats. |
 | Probe readability | [Orbit.balanced_view](../checks/SpineOrbit.lean#L33421) | All probe inputs with equal control populations induce the same reduced system channel. | The unitary is diagonal in the probe control basis. |
 | Probe readability | [Orbit.readable_iff](../checks/SpineOrbit.lean#L33453) | Two definite inputs give different probe outputs exactly when the probe has initial coherence and their phase factors differ. | Different output states can still overlap. |
 | Probe readability | [Orbit.readable_slot](../checks/SpineOrbit.lean#L33551) | At differential phase π, the probe can distinguish the histories statistically exactly when its input has nonzero off-diagonal amplitude. | The pure balanced probe gives perfect discrimination. |
@@ -4568,6 +4586,12 @@ python3 tools/registration_map.py --route Orbit.flat_slot Orbit.contrast_read
 python3 tools/registration_map.py --route Orbit.readable_slot Orbit.pointer_given
 python3 tools/registration_map.py --route Orbit.flat_recover Orbit.meter_unit
 python3 tools/registration_map.py --route Orbit.flat_recover Orbit.flat_classical
+python3 tools/registration_map.py --route Orbit.hidden_location Orbit.flat_blind
+python3 tools/registration_map.py --route Orbit.hidden_location Orbit.branch_pinched_entropy
+python3 tools/registration_map.py --route Orbit.hidden_location Orbit.flat_overlap
+python3 tools/registration_map.py --route Orbit.hidden_location Orbit.branch_classical
+python3 tools/registration_map.py --route Orbit.purified_channel Orbit.branch_block
+python3 tools/registration_map.py --route Orbit.hidden_location Orbit.occupied_charge
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

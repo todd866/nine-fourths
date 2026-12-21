@@ -33572,6 +33572,228 @@ theorem readable_slot (f : Fin 2 → ℝ) (l r u : ℝ)
 end
 end PointerInformation
 
+section ReferenceProbe
+open CutStationarity
+noncomputable section
+variable {X Y B : Type} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    [Fintype B] [DecidableEq B]
+
+def ExtendsMeter (P : DensityMatrix Bool) (w : Bool × Y → ℂ) : Prop :=
+  ∀ i j, ∑ k, w (i,k) * star (w (j,k)) = P.mat i j
+
+omit [Fintype X] [DecidableEq X] in
+def branchMeter (E : X → ℝ) (u : ℝ) (w : Bool × Y → ℂ) (x : X) (v : Bool × Y) :=
+  meterPhase E u v.1 x * w v
+
+def bellReady (v : Bool × Bool) :=
+  if v.1 = v.2 then meterPointer 0 v.1 else 0
+
+theorem bell_flat (β : ℝ) : ExtendsMeter (flatMeter β) bellReady := by
+  intro i j
+  rw [flat_entry]
+  simp only [bellReady,apply_ite star,star_zero,ite_mul,zero_mul,Finset.sum_ite_eq,
+    Finset.mem_univ,ite_true,mul_ite,mul_zero,pointer_ready]
+
+variable {P : DensityMatrix Bool} {w : Bool × Y → ℂ}
+
+omit [DecidableEq Y] [Fintype X] [DecidableEq X] in
+theorem branch_block (h : ExtendsMeter P w) (E : X → ℝ) (u : ℝ) (x y : X) (i j : Bool) :
+    (∑ k, branchMeter E u w x (i,k) * star (branchMeter E u w y (j,k))) =
+      meterPhase E u i x * P.mat i j * star (meterPhase E u j y) := by
+  rw [← h i j,Finset.mul_sum,Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro k _
+  simp only [branchMeter,star_mul]
+  ring
+
+omit [DecidableEq Y] in
+theorem purified_channel (h : ExtendsMeter P w) (E : X → ℝ) (u : ℝ)
+    (ρ : DensityMatrix X) (x y : X) :
+    (margM (jointMeter E u P ρ)).mat x y =
+      (branchMeter E u w x ⬝ᵥ star (branchMeter E u w y)) * ρ.mat x y := by
+  change partialTraceLeft _ x y = _
+  rw [partialTraceLeft,Matrix.of_apply,dotProduct,Fintype.sum_prod_type,Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [Pi.star_apply,branch_block h,joint_entry]
+  ring
+
+omit [DecidableEq Y] [Fintype X] [DecidableEq X] in
+theorem branch_norm (h : ExtendsMeter P w) (E : X → ℝ) (u : ℝ) (x : X) :
+    branchMeter E u w x ⬝ᵥ star (branchMeter E u w x) = 1 := by
+  rw [dotProduct,Fintype.sum_prod_type]
+  have ph (i : Bool) : meterPhase E u i x * P.mat i i * star (meterPhase E u i x) =
+      P.mat i i := by
+    rw [mul_right_comm]
+    cases i <;> simp only [meterPhase,ite_true,Bool.false_eq_true,ite_false,Complex.star_def,
+      Complex.mul_conj,Circle.normSq_coe,Complex.ofReal_one,map_one,one_mul]
+  simp only [Pi.star_apply,branch_block h,ph]
+  exact P.trace_eq_one
+
+def branchState (h : ExtendsMeter P w) (E : X → ℝ) (u : ℝ) (x : X) :
+    DensityMatrix (Bool × Y) where
+  mat := vecMulVec (branchMeter E u w x) (star (branchMeter E u w x))
+  posSemidef := Matrix.posSemidef_vecMulVec_self_star _
+  trace_eq_one := by rw [Matrix.trace_vecMulVec,branch_norm h]
+
+theorem branch_left (h : ExtendsMeter P w) (E : X → ℝ) (u : ℝ) (x : X) :
+    margL (branchState h E u x) = margL (jointMeter E u P (basisState x)) := by
+  apply DensityMatrix.ext
+  ext i j : 2
+  rw [pointer_given]
+  exact branch_block h E u x x i j
+
+omit [Fintype X] [DecidableEq X] in
+theorem branch_classical (h : ExtendsMeter P w) (E : X → ℝ) (u : ℝ) (x y : X) :
+    pinchDensity Prod.fst (branchState h E u x) =
+      pinchDensity Prod.fst (branchState h E u y) := by
+  apply DensityMatrix.ext
+  ext ⟨i,k⟩ ⟨j,l⟩ : 2
+  rw [pinchDensity_mat,pinchDensity_mat,pinch_apply,pinch_apply]
+  by_cases eq : i = j
+  · subst j
+    rw [ite_eq_left rfl,ite_eq_left rfl]
+    have entry (v : X) : (branchState h E u v).mat (i,k) (i,l) =
+        w (i,k) * star (w (i,l)) := by
+      change (meterPhase E u i v * w (i,k)) * star (meterPhase E u i v * w (i,l)) = _
+      rw [star_mul,show ∀ a b c : ℂ, a * b * (c * star a) = (a * star a) * (b*c) by
+        intro a b c; ring]
+      cases i <;> simp only [meterPhase,ite_true,Bool.false_eq_true,ite_false,Complex.star_def,
+        Complex.mul_conj,Circle.normSq_coe,Complex.ofReal_one,map_one,one_mul]
+    rw [entry,entry]
+  · rw [ite_eq_right eq,ite_eq_right eq]
+
+omit [Fintype X] [DecidableEq X] in
+theorem branch_right (h : ExtendsMeter P w) (E : X → ℝ) (u : ℝ) (x y : X) :
+    margM (branchState h E u x) = margM (branchState h E u y) := by
+  have e := congrArg (fun σ => (margM σ).mat) (branch_classical h E u x y)
+  apply DensityMatrix.ext
+  simpa only [margM,partialTraceLeft,pinchDensity_mat,pinch_apply,ite_true] using e
+
+omit [DecidableEq Y] [Fintype X] [DecidableEq X] in
+theorem flat_overlap {β : ℝ} (h : ExtendsMeter (flatMeter β) w) (E : X → ℝ)
+    (u : ℝ) (x y : X) :
+    branchMeter E u w x ⬝ᵥ star (branchMeter E u w y) =
+      (1 + (Circle.exp (u * (E x - E y)) : ℂ)) / 2 := by
+  rw [dotProduct,Fintype.sum_prod_type]
+  simp only [Pi.star_apply,branch_block h,flat_entry,ite_true]
+  simp only [ite_true,Fintype.sum_bool,meterPhase,
+    Bool.false_eq_true,ite_false,Complex.star_def,map_one]
+  rw [mul_sub,Circle.exp_sub,div_eq_mul_inv (Circle.exp _) (Circle.exp _),
+    Circle.coe_mul,Circle.coe_inv_eq_conj]
+  ring
+
+omit [Fintype X] [DecidableEq X] in
+theorem reference_orthogonal {β : ℝ} (h : ExtendsMeter (flatMeter β) w) (E : X → ℝ)
+    (u : ℝ) (x y : X) (sep : u * (E x - E y) = Real.pi) :
+    (branchState h E u x).mat * (branchState h E u y).mat = 0 := by
+  have orth := flat_overlap h E u x y
+  rw [sep,Circle.coe_exp,Complex.exp_pi_mul_I] at orth
+  have zero : star (branchMeter E u w y) ⬝ᵥ branchMeter E u w x = 0 := by
+    rw [dotProduct_comm,orth]
+    ring
+  have rev : (branchState h E u y).mat * (branchState h E u x).mat = 0 := by
+    simp only [branchState,Matrix.vecMulVec_mul_vecMulVec,zero,zero_smul]
+    ext a b : 2
+    simp
+  have adj := congrArg Matrix.conjTranspose rev
+  rw [conjTranspose_mul,(branchState h E u x).isHermitian.eq,
+    (branchState h E u y).isHermitian.eq,conjTranspose_zero] at adj
+  exact adj
+
+omit [Fintype X] [DecidableEq X] in
+theorem branch_pure (h : ExtendsMeter P w) (E : X → ℝ) (u : ℝ) (x : X) :
+    vonNeumannEntropy (branchState h E u x) = 0 := by
+  let V : Matrix (Bool × Y) Unit ℂ := Matrix.of fun v _ => branchMeter E u w x v
+  have left : (branchState h E u x).mat = V * Vᴴ := by
+    ext i j : 2
+    simp [V,branchState,Matrix.vecMulVec_apply,Matrix.mul_apply]
+  have right : Vᴴ * V = (basisState ()).mat := by
+    ext ⟨⟩ ⟨⟩ : 2
+    rw [Matrix.mul_apply]
+    change star (branchMeter E u w x) ⬝ᵥ branchMeter E u w x = _
+    rw [dotProduct_comm,branch_norm h]
+    simp [basisState,basisStateMat]
+  rw [vonNeumannEntropy_eq_specEntropy,
+    specEntropy_congr _ (isHermitian_mul_conjTranspose_self V) left,
+    specEntropy_mul_conjTranspose,
+    specEntropy_congr _ (basisState ()).isHermitian right,← vonNeumannEntropy_eq_specEntropy]
+  rw [Witness.entropy_diag _ (fun _ => 1)]
+  · simp
+  ext ⟨⟩ ⟨⟩ : 2
+  simp [basisState,basisStateMat]
+
+omit [Fintype X] [DecidableEq X] in
+theorem branch_pinched_entropy (h : ExtendsMeter P w) (E : X → ℝ) (u : ℝ) (x : X) :
+    vonNeumannEntropy (pinchDensity Prod.fst (branchState h E u x)) =
+      shannonEntropy (diagDist P) := by
+  let V : Matrix (Bool × Y) Bool ℂ := Matrix.of fun v j =>
+    if v.1 = j then branchMeter E u w x v else 0
+  have left : (pinchDensity Prod.fst (branchState h E u x)).mat = V * Vᴴ := by
+    ext ⟨i,k⟩ ⟨j,l⟩ : 2
+    simp [V,pinchDensity_mat,pinch_apply,branchState,Matrix.vecMulVec_apply,Matrix.mul_apply,ite_mul,apply_ite star,
+      eq_comm]
+  have right : Vᴴ * V = (pinchDensity id P).mat := by
+    ext i j : 2
+    rw [Matrix.mul_apply,Fintype.sum_prod_type,pinchDensity_mat,pinch_apply]
+    by_cases eq : i = j
+    · subst j
+      simp only [V,Matrix.conjTranspose_apply,Matrix.of_apply,apply_ite star,star_zero,
+        ite_mul,zero_mul,ite_true,id_eq]
+      rw [Finset.sum_eq_single i]
+      · simp only [ite_true]
+        simp_rw [mul_comm (star _)]
+        rw [branch_block h]
+        rw [mul_right_comm]
+        cases i <;> simp only [meterPhase,ite_true,Bool.false_eq_true,ite_false,Complex.star_def,
+          Complex.mul_conj,Circle.normSq_coe,Complex.ofReal_one,map_one,one_mul]
+      · intro j _ hj
+        simp [hj]
+      · simp
+    · simp only [id_eq,ite_eq_right eq]
+      apply Finset.sum_eq_zero
+      intro k _
+      by_cases ki : k = i
+      · subst k
+        simp [V,eq]
+      · simp [V,ki]
+  rw [vonNeumannEntropy_eq_specEntropy,
+    specEntropy_congr _ (isHermitian_mul_conjTranspose_self V) left,
+    specEntropy_mul_conjTranspose,
+    specEntropy_congr _ (pinchDensity id P).isHermitian right,
+    ← vonNeumannEntropy_eq_specEntropy]
+  exact vonNeumann_pinch_id P
+
+omit [Fintype X] [DecidableEq X] in
+theorem branch_bit {β : ℝ} (h : ExtendsMeter (flatMeter β) w)
+    (E : X → ℝ) (u : ℝ) (x : X) :
+    let σ := branchState h E u x
+    quantumRelEnt σ (pinchDensity Prod.fst σ) = Real.log 2 := by
+  intro σ
+  rw [← vonNeumann_pinch_sub_eq_relEnt]
+  unfold σ
+  rw [branch_pure,branch_pinched_entropy,sub_zero,shannonEntropy,Fintype.sum_bool]
+  simpa [diagDist,flat_entry] using Witness.negMulLog_half_two
+
+theorem hidden_location {β : ℝ} (h : ExtendsMeter (flatMeter β) w)
+    (f : Fin 2 → ℝ) (l r u : ℝ) (half : u * ((l-r) * (f 0 - f 1)) = Real.pi) (b : B) :
+    let E := contrastCharge (B := B) f l r
+    let x := branchState h E u (fullSlot b,emptySlot B)
+    let y := branchState h E u (emptySlot B,fullSlot b)
+    margL x = margL y ∧ margM x = margM y ∧ x.mat * y.mat = 0 ∧
+      pinchDensity Prod.fst x = pinchDensity Prod.fst y ∧
+      quantumRelEnt x (pinchDensity Prod.fst x) = Real.log 2 := by
+  intro E x y
+  refine ⟨?_,branch_right h E u _ _,?_,branch_classical h E u _ _,branch_bit h E u _⟩
+  · unfold x y
+    rw [branch_left,branch_left,flat_blind,flat_blind]
+  · apply reference_orthogonal
+    simp only [E,contrastCharge,occupied_charge,empty_charge,mul_zero,
+      add_zero,zero_add,← sub_mul,half]
+
+end
+end ReferenceProbe
+
 end CurrentVote
 
 end FinitePeak
@@ -35667,5 +35889,18 @@ end QuarterField
 #print axioms flat_recover
 #print axioms flat_correlation
 #print axioms readable_slot
+#print axioms bell_flat
+#print axioms branch_block
+#print axioms purified_channel
+#print axioms branch_norm
+#print axioms branch_left
+#print axioms branch_classical
+#print axioms branch_right
+#print axioms flat_overlap
+#print axioms reference_orthogonal
+#print axioms branch_pure
+#print axioms branch_pinched_entropy
+#print axioms branch_bit
+#print axioms hidden_location
 end
 end SpineCutBudget.Orbit
