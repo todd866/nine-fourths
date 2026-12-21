@@ -375,6 +375,24 @@ With the control included in the observed word, [Orbit.switch_split](../checks/S
 
 [Orbit.scan_exact](../checks/SpineOrbit.lean#L8606) compares that reading with the zero-drive reading at the same feedback and contact depth. Weighting the population changes by known oscillator energies recovers the array flux. Applying binary entropy before differencing recovers the excess clearing cost. [Orbit.switch_field](../checks/SpineOrbit.lean#L8617) uses these quantities in the existing conditional equivalence with Einstein’s equation. The temperature, calibration and crossing-flux tests still have to hold on the supplied geometry.
 
+## How do the three projects connect?
+
+The [external catalog](registration_refs.jsonl) pins each comparison to a theorem and a repository revision. Use `--refs` to search by project, theorem, relation or description. The local theorem in each result is a starting point for `--route`. External rows live in the separate SQLite table `crossref`. Neither shortest paths nor common dependencies traverse them.
+
+- **Downstream** means the [42 spine map](https://github.com/todd866/42/blob/b935e72f547ebffb4fa56013d4b60e7a95c64a75/docs/SPINE_MAP.md) reports a theorem use at its pinned Nine-fourths release. The entropy rate bounds reuse Landauer results. The local link opens the corresponding name in this snapshot. The newer controller proofs have no such downstream claim.
+- **Comparison** identifies a shared question. For example, 42 compares a deterministic cycle with an independent source. The controller here compares repeated and independent values. Both examples distinguish single-site statistics from joint behaviour. Deep Thought's phase echo returns a position while the finite pointer returns a reduced matrix. A comparison supplies no Lean dependency.
+
+A normal build reads the catalog offline. For source checks, point the builder at a directory containing clones named after the projects with the pinned Git objects available. This checks declaration lines and namespaces. Downstream rows also check the package revision, the named use in the source and the generated spine map. These checks do not compile external proofs.
+
+```sh
+python3 tools/registration_map.py --build .lake/registration.jsonl --sources "$HOME/Projects"
+python3 tools/registration_map.py --refs downstream
+python3 tools/registration_map.py --refs deep-thought
+python3 tools/registration_map.py --refs head_direction
+```
+
+An optional `--extra PATH` on the build command adds a local JSONL catalog of the same format. Supply it again on rebuild. Keep databases containing unpublished references local.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.

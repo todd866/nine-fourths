@@ -25,6 +25,11 @@ CREATE TABLE edge(src INTEGER REFERENCES item, dst INTEGER REFERENCES item,
 CREATE INDEX reverse_lookup ON edge(dst);
 CREATE TABLE guide(id INTEGER PRIMARY KEY REFERENCES item, topic TEXT,
                    conclusion TEXT, limits TEXT);
+CREATE TABLE crossref(project TEXT, revision TEXT, external TEXT,
+    local TEXT NOT NULL REFERENCES item(name), relation TEXT NOT NULL
+      CHECK(relation IN ('downstream','comparison')), pin TEXT, url TEXT, note TEXT,
+    source_checked INTEGER NOT NULL, PRIMARY KEY(project,revision,external,local),
+    CHECK((relation='downstream')=(pin IS NOT NULL)));
 CREATE VIEW reading AS SELECT * FROM guide JOIN item USING(id);
 CREATE VIEW dependencies AS
   SELECT a.name AS uses_from, b.name AS depends_on, evidence, b.url AS target
@@ -36,7 +41,59 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def build(path, export, baseline):
+def check_reference(root, row):
+    """Check source locations and downstream evidence, without elaborating Lean."""
+    repo = root / row["project"]
+
+    def read(file):
+        return subprocess.check_output(
+            ["git", "show", row["revision"] + ":" + file], cwd=repo, text=True)
+
+    source = read(row["file"])
+    ns, name = row["external"].rsplit(".", 1)
+    lines = source.splitlines()
+    idx = row["line"] - 1
+    if (f"namespace {ns}" not in lines[:idx] or
+            not re.match(r"^theorem " + re.escape(name) + r"\b", lines[idx])):
+        raise ValueError(f"Stale external theorem {name}")
+    if row["relation"] == "downstream":
+        packages = json.loads(read("lean/lake-manifest.json"))["packages"]
+        if not any(pkg["name"] == "whole" and pkg["rev"] == row["pin"]
+                   for pkg in packages):
+            raise ValueError("Unexpected downstream dependency revision")
+        target = row["local"].rsplit(".", 1)[1]
+        chunk = []
+        for line in lines[idx + 1:]:
+            if line and not line.startswith(" "):
+                break
+            chunk.append(line.split("--")[0])
+        if not re.search(r"\b" + re.escape(target) + r"\b", "\n".join(chunk)):
+            raise ValueError(f"Missing downstream reference to {target}")
+        report = read("docs/SPINE_MAP.md")
+        if not any(line.startswith("- `" + row["local"] + "` ← ") and
+                   "`" + name + "`" in line for line in report.splitlines()):
+            raise ValueError(f"No dependency evidence for {name} in the downstream map")
+
+
+def references(con, sources, extra):
+    for path in [ROOT / "docs/registration_refs.jsonl"] + ([extra] if extra else []):
+        for line in path.read_text().splitlines():
+            r = json.loads(line)
+            if (not re.fullmatch(r"[a-z0-9][a-z0-9-]*", r["project"]) or
+                    not re.fullmatch(r"[a-f0-9]{40}", r["revision"]) or
+                    not re.fullmatch(r"(?:[\w-]+/)*[\w-]+\.lean", r["file"]) or
+                    r["line"] < 1):
+                raise ValueError(f"Invalid source in {path}")
+            if sources:
+                check_reference(sources, r)
+            url = (f"https://github.com/todd866/{r['project']}/blob/{r['revision']}/"
+                   f"{r['file']}#L{r['line']}")
+            con.execute("INSERT INTO crossref VALUES (?,?,?,?,?,?,?,?,?)", (
+                r["project"], r["revision"], r["external"], r["local"], r["relation"],
+                r.get("pin"), url, r["note"], int(bool(sources))))
+
+
+def build(path, export, baseline, sources=None, extra=None):
     head = git("rev-parse", "HEAD")
     base = git("rev-parse", "--verify", baseline + "^{commit}")
     rows = sorted((json.loads(s) for s in export.read_text().splitlines()),
@@ -94,7 +151,8 @@ def build(path, export, baseline):
                 raise ValueError(f"Expected theorem {anchor}")
             con.execute("INSERT INTO guide VALUES (?,?,?,?)",
                         (names[hits[0]], topic, result, limits))
-        for table in ("item", "edge", "guide"):
+        references(con, sources, extra)
+        for table in ("item", "edge", "guide", "crossref"):
             count = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
             print(table, count)
             if not count:
@@ -160,6 +218,9 @@ def main():
     parser.add_argument("--db", type=Path, default=DB)
     cmds = parser.add_mutually_exclusive_group(required=True)
     cmds.add_argument("--build", type=Path, metavar="JSONL")
+    parser.add_argument("--sources", type=Path, help="check references against clones in DIR")
+    parser.add_argument("--extra", type=Path, help="additional local reference JSONL for this build")
+    cmds.add_argument("--refs", metavar="TEXT", help="search external references and evidence")
     cmds.add_argument("--find", metavar="TEXT")
     cmds.add_argument("--route", nargs=2, metavar=("FROM", "TO"))
     cmds.add_argument("--common", nargs=2, metavar=("LEFT", "RIGHT"),
@@ -167,10 +228,24 @@ def main():
     parser.add_argument("--baseline", default="origin/main")
     args = parser.parse_args()
     if args.build:
-        build(args.db, args.build, args.baseline)
+        build(args.db, args.build, args.baseline, args.sources, args.extra)
         return
+    if args.sources or args.extra:
+        parser.error("--sources and --extra require --build")
     con = sqlite3.connect(args.db.resolve().as_uri() + "?mode=ro", uri=True)
-    if args.common:
+    if args.refs is not None:
+        for project, relation, checked, external, local, pin, note, url, target in con.execute("""
+            SELECT project,relation,source_checked,external,local,pin,note,c.url,i.url
+            FROM crossref c JOIN item i ON i.name=c.local
+            WHERE instr(lower(project || ' ' || relation || ' ' || external || ' ' ||
+                        local || ' ' || note),lower(?)) > 0
+            ORDER BY project,external,local""", (args.refs,)):
+            print(project, relation, "source checked" if checked else "catalog only")
+            print(external, local, sep=" / ")
+            if pin:
+                print("Downstream uses whole at", pin)
+            print(note, url, target, sep="\n")
+    elif args.common:
         route(con, *args.common, common=True)
     elif args.route:
         route(con, *args.route)
