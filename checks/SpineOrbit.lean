@@ -26413,12 +26413,12 @@ theorem held_integrable (P : StaticLaw) (E : X → ℝ) (n : ℕ) (R : Matrix X 
     exact Continuous.aestronglyMeasurable (by fun_prop)
   · exact Eventually.of_forall fun t => by simp
 
-theorem held_positive (P : StaticLaw) (E : X → ℝ) (n : ℕ) (ρ : DensityMatrix X) :
-    (heldMean P E n ρ.mat).PosSemidef := by
-  let S := fun t => unitaryConjDensity (held_unit E t n) ρ
+theorem ensemble_positive (P : StaticLaw) (S : ℝ → DensityMatrix X)
+    (goodEntry : ∀ i j, Integrable (fun t => (P.density t : ℂ) * (S t).mat i j)) :
+    (Matrix.of fun i j => ∫ t : ℝ, (P.density t : ℂ) * (S t).mat i j).PosSemidef := by
   apply Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
   · ext i j : 2
-    rw [Matrix.conjTranspose_apply,Complex.star_def,heldMean,Matrix.of_apply,Matrix.of_apply,
+    rw [Matrix.conjTranspose_apply,Complex.star_def,Matrix.of_apply,Matrix.of_apply,
       ← integral_conj]
     apply integral_congr_ae
     refine Eventually.of_forall fun t => ?_
@@ -26429,7 +26429,7 @@ theorem held_positive (P : StaticLaw) (E : X → ℝ) (n : ℕ) (ρ : DensityMat
   intro x
   have good (i j : X) : Integrable (fun t => star (x i) *
       ((P.density t : ℂ) * (S t).mat i j * x j)) :=
-    ((held_integrable P E n ρ.mat i j).mul_const _).const_mul _
+    ((goodEntry i j).mul_const _).const_mul _
   have bound : 0 ≤ ∫ t : ℝ, (P.density t : ℂ) * (star x ⬝ᵥ (S t).mat *ᵥ x) :=
     integral_nonneg fun t => mul_nonneg (by simp [Complex.nonneg_iff,P.nonnegative t])
       ((S t).posSemidef.dotProduct_mulVec_nonneg x)
@@ -26440,8 +26440,12 @@ theorem held_positive (P : StaticLaw) (E : X → ℝ) (n : ℕ) (ρ : DensityMat
   simp_rw [rearr] at bound
   rw [integral_finsetSum _ (fun i _ => integrable_finsetSum _ fun j _ => good i j)] at bound
   simp_rw [integral_finsetSum _ (fun j _ => good _ j)] at bound
-  simp only [dotProduct,mulVec,Pi.star_apply,Finset.mul_sum,heldMean,Matrix.of_apply]
-  simpa only [integral_const_mul,integral_mul_const,S,unitaryConjDensity] using bound
+  simp only [dotProduct,mulVec,Pi.star_apply,Finset.mul_sum,Matrix.of_apply]
+  simpa only [integral_const_mul,integral_mul_const] using bound
+
+theorem held_positive (P : StaticLaw) (E : X → ℝ) (n : ℕ) (ρ : DensityMatrix X) :
+    (heldMean P E n ρ.mat).PosSemidef :=
+  ensemble_positive P (fun t => unitaryConjDensity (held_unit E t n) ρ) (held_integrable P E n ρ.mat)
 
 noncomputable def heldState (P : StaticLaw) (E : X → ℝ) (n : ℕ) (ρ : DensityMatrix X) :
     DensityMatrix X where
@@ -26702,6 +26706,237 @@ theorem shared_reversal (first : G.U 0 = 1) (second : G.U 1 = 1)
     held_echo (E 0) t n G.ρ₀.mat
 
 end SharedHistory
+
+section GeometricHistory
+open Filter Topology MeasureTheory
+open scoped Matrix.Norms.L2Operator
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+
+def ratioLevels (E : ℕ → X → ℝ) (q : ℝ) (m : ℕ) (i : X) := q^m * E m i
+
+omit [DecidableEq X] in
+theorem finite_gap_roots (E : ℕ → X → ℝ) (m k : ℕ) (le : m ≤ k)
+    (p : Polynomial ℝ) (nz : p.coeff k ≠ 0) :
+    {q : ℝ | cancels (ratioLevels E q) m (p.eval q)}.Finite := by
+  induction m generalizing p with
+  | zero =>
+    have ne : p ≠ 0 := by rintro rfl; simp at nz
+    exact Polynomial.finite_setOfPred_isRoot ne
+  | succ m ih =>
+    let step := fun i j => p + Polynomial.C (E m i - E m j) * Polynomial.X ^ m
+    have small : (⋃ i, ⋃ j, {q : ℝ | cancels (ratioLevels E q) m ((step i j).eval q)}).Finite := by
+      refine Set.finite_iUnion fun i => Set.finite_iUnion fun j => ih (by omega) _ ?_
+      simp only [step,Polynomial.coeff_add,Polynomial.coeff_C_mul_X_pow]
+      simpa [show k ≠ m by omega] using nz
+    apply small.subset
+    intro q h
+    obtain ⟨i,j,hij⟩ := h
+    refine Set.mem_iUnion.mpr ⟨i,Set.mem_iUnion.mpr ⟨j,?_⟩⟩
+    change cancels _ _ ((step i j).eval q)
+    rw [show (step i j).eval q = p.eval q +
+        (ratioLevels E q m i - ratioLevels E q m j) by simp [step,ratioLevels]; ring]
+    exact hij
+
+omit [DecidableEq X] in
+theorem finite_bad_ratios (E : ℕ → X → ℝ) (m : ℕ) :
+    {q : ℝ | ¬ separated (ratioLevels E q) m}.Finite := by
+  induction m with
+  | zero => simp [separated]
+  | succ m ih =>
+    let bad := fun i j => {q : ℝ | E m i ≠ E m j ∧ cancels (ratioLevels E q) m
+      (ratioLevels E q m i - ratioLevels E q m j)}
+    have finite : (⋃ i, ⋃ j, bad i j).Finite := by
+      refine Set.finite_iUnion fun i => Set.finite_iUnion fun j => ?_
+      by_cases h : E m i = E m j
+      · simp [bad,h]
+      let p := Polynomial.C (E m i - E m j) * Polynomial.X ^ m
+      have nz : p.coeff m ≠ 0 := by simp only [p,Polynomial.coeff_C_mul_X_pow,↓reduceIte]; exact sub_ne_zero.mpr h
+      apply (finite_gap_roots E m m le_rfl p nz).subset
+      intro q hq
+      change cancels _ _ (p.eval q)
+      rw [show p.eval q = ratioLevels E q m i - ratioLevels E q m j by
+        simp [p,ratioLevels]; ring]
+      exact hq.2
+    apply (ih.union finite).subset
+    intro q h
+    by_cases sep : separated (ratioLevels E q) m
+    · right
+      by_contra outside
+      apply h
+      refine ⟨sep,fun i j cancel => ?_⟩
+      by_cases eq : E m i = E m j
+      · simp [ratioLevels,eq]
+      exact False.elim (outside (Set.mem_iUnion.mpr ⟨i,Set.mem_iUnion.mpr ⟨j,eq,cancel⟩⟩))
+    · exact Or.inl sep
+
+omit [DecidableEq X] in
+theorem countable_bad_ratios (E : ℕ → X → ℝ) :
+    {q : ℝ | q = 0 ∨ ∃ m, ¬ separated (ratioLevels E q) m}.Countable := by
+  apply ((Set.countable_singleton (0 : ℝ)).union
+    (Set.countable_iUnion fun m => (finite_bad_ratios E m).countable)).mono
+  simp [Set.subset_def]
+
+omit [Fintype X] [DecidableEq X] in
+theorem offset_clearance (E : ℕ → X → ℝ) {q δ D : ℝ} (pos : 0 < q)
+    (margin : q * (δ + D) ≤ δ)
+    (span : ∀ l i j, |E l i - E l j| ≤ D)
+    (gap : ∀ l i j, E l i ≠ E l j → δ ≤ |E l i - E l j|)
+    (m : ℕ) (d : ℝ) (small : |d| < q^m * (δ + D))
+    (cancel : cancels (ratioLevels E q) m d) : d = 0 := by
+  induction m generalizing d with
+  | zero => exact cancel
+  | succ m ih =>
+    obtain ⟨i,j,h⟩ := cancel
+    simp only [ratioLevels,← mul_sub] at h
+    have pow : 0 < q^m := pow_pos pos _
+    have thin : |d| < q^m * δ := by
+      rw [pow_succ,mul_assoc] at small
+      exact small.trans_le (mul_le_mul_of_nonneg_left margin pow.le)
+    have bound : |d + q^m * (E m i - E m j)| < q^m * (δ + D) := by
+      rw [mul_add]
+      apply lt_of_le_of_lt (abs_add_le _ _)
+      rw [abs_mul,abs_of_pos pow]
+      exact add_lt_add_of_lt_of_le thin (mul_le_mul_of_nonneg_left (span m i j) pow.le)
+    have eq := ih _ bound h
+    by_cases same : E m i = E m j
+    · simpa [same] using eq
+    have high := mul_le_mul_of_nonneg_left (gap m i j same) pow.le
+    rw [eq_neg_of_add_eq_zero_left eq,abs_neg,abs_mul,abs_of_pos pow] at thin
+    exact False.elim (thin.not_ge high)
+
+omit [Fintype X] [DecidableEq X] in
+theorem bounded_ratio (E : ℕ → X → ℝ) {q δ D : ℝ} (pos : 0 < q) (floor : 0 < δ)
+    (margin : q * (δ + D) ≤ δ)
+    (span : ∀ l i j, |E l i - E l j| ≤ D)
+    (gap : ∀ l i j, E l i ≠ E l j → δ ≤ |E l i - E l j|)
+    (m : ℕ) : separated (ratioLevels E q) m := by
+  induction m with
+  | zero => trivial
+  | succ m ih =>
+    refine ⟨ih,fun i j h => sub_eq_zero.mp (offset_clearance E pos margin span gap m _ ?_ h)⟩
+    rw [ratioLevels,ratioLevels,← mul_sub,abs_mul,abs_of_pos (pow_pos pos _)]
+    exact mul_lt_mul_of_pos_left ((span m i j).trans_lt (by linarith)) (pow_pos pos _)
+
+variable (G : QuantumHistory X B) (E : ℕ → X → ℝ)
+
+omit [Fintype B] [DecidableEq B] in
+theorem run_entries (P : StaticLaw) (n m : ℕ) (i j : X) :
+    Integrable (fun t => (P.density t : ℂ) * (sharedRun G E t n m).mat i j) := by
+  simpa [weightedRun,historyWeight] using weighted_integrable G E P n m 0 i j
+
+noncomputable def ensembleRun (P : StaticLaw) (n m : ℕ) : DensityMatrix X where
+  mat := Matrix.of fun i j => ∫ t : ℝ, (P.density t : ℂ) * (sharedRun G E t n m).mat i j
+  posSemidef := ensemble_positive P (fun t => sharedRun G E t n m) (run_entries G E P n m)
+  trace_eq_one := by
+    simp only [Matrix.trace,Matrix.diag_apply,Matrix.of_apply]
+    rw [← integral_finsetSum _ (fun i _ => run_entries G E P n m i i)]
+    have tr (t : ℝ) : ∑ i, (sharedRun G E t n m).mat i i = 1 :=
+      (sharedRun G E t n m).trace_eq_one
+    simp only [← Finset.mul_sum,tr,mul_one,integral_complex_ofReal,P.mass,Complex.ofReal_one]
+
+theorem ratio_mean (matchE : ∀ l i j, E l i = E l j ↔ G.blk l i = G.blk l j)
+    (P : StaticLaw) {q : ℝ} (nz : q ≠ 0) (m : ℕ) (sep : separated (ratioLevels E q) m)
+    (i j : X) : Tendsto (fun n => (ensembleRun G (ratioLevels E q) P n m).mat i j) atTop
+      (𝓝 ((G.state m).mat i j)) := by
+  have matchF : ∀ l i j, ratioLevels E q l i = ratioLevels E q l j ↔ G.blk l i = G.blk l j :=
+    fun l i j => (mul_right_inj' (pow_ne_zero l nz)).trans (matchE l i j)
+  have h := history_resonance_limit G (ratioLevels E q) P m 0 i j
+  rw [separated_history G _ matchF m sep] at h
+  simpa [ensembleRun,sharedMean,weightedRun,historyWeight] using h
+
+theorem ratio_entropy (matchE : ∀ l i j, E l i = E l j ↔ G.blk l i = G.blk l j)
+    (P : StaticLaw) {q : ℝ} (nz : q ≠ 0) (m : ℕ) (sep : separated (ratioLevels E q) m) :
+    Tendsto (fun n => vonNeumannEntropy (ensembleRun G (ratioLevels E q) P n m) -
+      vonNeumannEntropy G.ρ₀) atTop (𝓝 (shannonEntropy (G.seqDist m) - G.unpaid m)) := by
+  rw [QuantumHistory.unpaid,sub_sub_cancel]
+  exact (entropy_limit _ _ (ratio_mean G E matchE P nz m sep)).sub_const _
+
+theorem typical_history (matchE : ∀ l i j, E l i = E l j ↔ G.blk l i = G.blk l j)
+    (μ : Measure ℝ) [NullSingletonClass μ] :
+    ∀ᵐ q ∂μ, ∀ (P : StaticLaw) (m : ℕ),
+      Tendsto (fun n => vonNeumannEntropy (ensembleRun G (ratioLevels E q) P n m) -
+        vonNeumannEntropy G.ρ₀) atTop (𝓝 (shannonEntropy (G.seqDist m) - G.unpaid m)) := by
+  have good : ∀ᵐ q ∂μ, ¬ (q = 0 ∨ ∃ m, ¬ separated (ratioLevels E q) m) := by
+    rw [ae_iff]
+    simpa only [not_not] using (countable_bad_ratios E).measure_zero μ
+  filter_upwards [good] with q h
+  push Not at h
+  exact fun P m => ratio_entropy G E matchE P h.1 m (h.2 m)
+
+noncomputable def labelLevel (l : ℕ) (i : X) : ℝ :=
+  ((Fintype.equivFin B (G.blk l i)).val : ℝ)
+
+noncomputable def labelRatio (Y : Type) [Fintype Y] : ℝ := 1 / (1 + Fintype.card Y : ℝ)
+
+omit [DecidableEq B] in
+theorem label_classes (l : ℕ) (i j : X) :
+    labelLevel G l i = labelLevel G l j ↔ G.blk l i = G.blk l j := by
+  simp [labelLevel,Fin.val_inj]
+
+omit [DecidableEq B] in
+theorem label_separated (m : ℕ) :
+    separated (ratioLevels (labelLevel G) (labelRatio B)) m := by
+  apply bounded_ratio _ (δ := 1) (D := Fintype.card B)
+  · unfold labelRatio; positivity
+  · norm_num
+  · unfold labelRatio
+    rw [div_mul_cancel₀ _ (by positivity)]
+  · intro l i j
+    have low (x : X) : 0 ≤ labelLevel G l x := by unfold labelLevel; positivity
+    have high (x : X) : labelLevel G l x < Fintype.card B := by
+      unfold labelLevel
+      exact_mod_cast (Fintype.equivFin B (G.blk l x)).isLt
+    exact abs_le.mpr ⟨by linarith [low i,high j],by linarith [low j,high i]⟩
+  · intro l i j ne
+    unfold labelLevel at *
+    rcases lt_or_gt_of_ne ne with less|more
+    · rw [abs_of_neg (sub_neg.mpr less)]
+      have h := Nat.cast_lt.mp less
+      have k : ((Fintype.equivFin B (G.blk l i)).val : ℝ) + 1 ≤
+          (Fintype.equivFin B (G.blk l j)).val := by exact_mod_cast h
+      linarith
+    · rw [abs_of_pos (sub_pos.mpr more)]
+      have h := Nat.cast_lt.mp more
+      have k : ((Fintype.equivFin B (G.blk l j)).val : ℝ) + 1 ≤
+          (Fintype.equivFin B (G.blk l i)).val := by exact_mod_cast h
+      linarith
+
+theorem label_entropy (P : StaticLaw) (m : ℕ) :
+    Tendsto (fun n => vonNeumannEntropy
+      (ensembleRun G (ratioLevels (labelLevel G) (labelRatio B)) P n m)) atTop
+      (𝓝 (vonNeumannEntropy (PhaseOrbit.density G m))) := by
+  rw [show PhaseOrbit.density G m = G.state m from DensityMatrix.ext (PhaseOrbit.orbit_eq G m)]
+  exact entropy_limit _ _ (ratio_mean G _ (label_classes G) P
+    (by unfold labelRatio; positivity) m (label_separated G m))
+
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {d : ℕ} {H : Measurer d}
+
+noncomputable def sharedGain (D : Reading H) (P : StaticLaw) (k : Fin d → ℝ) (n : ℕ) :=
+  let A := (D.quantum.quantum k).hist
+  let run := ensembleRun A (ratioLevels (labelLevel A) (labelRatio (D.cut.pencil k).β)) P n
+  vonNeumannEntropy (run (D.cut.pencil k).q) - vonNeumannEntropy (run (D.cut.pencil k).p)
+
+theorem shared_gain_limit (D : Reading H) (P : StaticLaw) (k : Fin d → ℝ) :
+    Tendsto (sharedGain D P k) atTop (𝓝 (entropy D k)) :=
+  (label_entropy (D.quantum.quantum k).hist P (D.cut.pencil k).q).sub
+    (label_entropy (D.quantum.quantum k).hist P (D.cut.pencil k).p)
+
+theorem shared_ratio_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (P : StaticLaw) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → Tendsto (sharedGain (R x) P k) atTop
+        (𝓝 ((ms.measurer x).η * (ms.measurer x).deltaA k)) := by
+  rw [field R E hd]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
+  have t := shared_gain_limit (R x) P k
+  exact ⟨fun h => h ▸ t,fun h => tendsto_nhds_unique t h⟩
+
+
+end GeometricHistory
 
 end CurrentVote
 
@@ -28306,6 +28541,7 @@ end QuarterField
 #print axioms held_limit
 #print axioms held_transfer
 #print axioms held_integrable
+#print axioms ensemble_positive
 #print axioms held_positive
 #print axioms held_entropy
 #print axioms held_single_entropy
@@ -28322,5 +28558,19 @@ end QuarterField
 #print axioms scale_history
 #print axioms shared_history
 #print axioms shared_reversal
+#print axioms finite_gap_roots
+#print axioms finite_bad_ratios
+#print axioms countable_bad_ratios
+#print axioms offset_clearance
+#print axioms bounded_ratio
+#print axioms run_entries
+#print axioms ratio_mean
+#print axioms ratio_entropy
+#print axioms typical_history
+#print axioms label_classes
+#print axioms label_separated
+#print axioms label_entropy
+#print axioms shared_gain_limit
+#print axioms shared_ratio_field
 end
 end SpineCutBudget.Orbit
