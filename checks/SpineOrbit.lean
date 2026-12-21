@@ -8107,6 +8107,134 @@ theorem written_budget {F : X → X} (rev : Function.Involutive F) (E : X → �
   unfold J ψ q
   rw [written_pointer rev,blockDist_eq_pushDist,diagDist_sqrtState,pushDist_pushDist]
 
+
+/-- A bilateral pointer on integer sites. We use matrix entries on
+the finite occupied support, without an infinite matrix product. -/
+def travel (L : X → ℤ) (t : ℤ) : Equiv.Perm (X × ℤ) where
+  toFun s := (s.1,s.2 + t * L s.1)
+  invFun s := (s.1,s.2 - t * L s.1)
+  left_inv s := by simp
+  right_inv s := by simp
+
+omit [Fintype X] [DecidableEq X] in
+theorem travel_group (L : X → ℤ) (s t : ℤ) :
+    (travel L s).trans (travel L t) = travel L (s+t) ∧
+    (travel L s).symm = travel L (-s) := by
+  constructor <;> ext x <;> simp [travel,add_mul,add_assoc,sub_eq_add_neg]
+
+def lineState (L : X → ℤ) (t : ℤ) (R : Matrix X X ℂ) :=
+  (blankInput (0 : ℤ) R).submatrix (travel L t).symm (travel L t).symm
+
+def lineRead (L : X → ℤ) (t : ℤ) (R : Matrix X X ℂ) : Matrix X X ℂ :=
+  Matrix.of fun i j => ∑' z : ℤ, lineState L t R (i,z) (j,z)
+
+omit [Fintype X] [DecidableEq X] in
+theorem line_trace (L : X → ℤ) (t : ℤ) (R : Matrix X X ℂ) :
+    lineRead L t R = if t = 0 then R else Matrix.of (fun i j => if L i = L j then R i j else 0) := by
+  ext i j
+  rw [lineRead,Matrix.of_apply,tsum_eq_single (t * L i)]
+  · by_cases h : t = 0
+    · simp [lineState,travel,blankInput,h]
+    simp [lineState,travel,blankInput,sub_eq_zero,h,mul_right_inj' h]
+  intro z hz
+  simp [lineState,travel,blankInput,sub_eq_zero,hz]
+
+omit [Fintype X] [DecidableEq X] in
+theorem line_rewind (L : X → ℤ) (t : ℤ) (R : Matrix X X ℂ) :
+    (lineState L t R).submatrix (travel L (-t)).symm (travel L (-t)).symm =
+      blankInput (0 : ℤ) R := by
+  rw [← (travel_group L t t).2]
+  ext i j
+  simp [lineState]
+
+def bitSpeed (L : X → Bool) (i : X) : ℤ := if L i then 1 else 0
+
+def ringSpeed (N : ℕ) (L : X → Bool) (i : X) : ZMod N := if L i then 1 else 0
+
+theorem bit_trace (L : X → Bool) {t : ℤ} (ne : t ≠ 0) (R : Matrix X X ℂ) :
+    lineRead (bitSpeed L) t R = pinch L R := by
+  rw [line_trace,ite_eq_right ne]
+  ext i j
+  rw [Matrix.of_apply,pinch_apply]
+  cases a : L i <;> cases b : L j <;> simp [bitSpeed,a,b]
+
+theorem ring_trace {N : ℕ} [NeZero N] (μ : ProbDist (ZMod N)) (L : X → Bool) (t : ℕ) (R : Matrix X X ℂ) :
+    reduced (ringSpeed N L) μ t R = if N ∣ t then R else pinch L R := by
+  rw [reduce_eq]
+  by_cases h : N ∣ t
+  · have z := (ZMod.natCast_eq_zero_iff t N).mpr h
+    ext i j
+    simp [pinch_apply,h,nsmul_eq_mul,z]
+  rw [ite_eq_right h]
+  have z := mt (ZMod.natCast_eq_zero_iff t N).mp h
+  ext i j
+  rw [pinch_apply,pinch_apply]
+  cases a : L i <;> cases b : L j <;> simp [ringSpeed,a,b,nsmul_eq_mul,z,Ne.symm z]
+
+
+/-- A single finite phase model agrees at every step up to a chosen
+horizon. At its first return the finite model restores the input. -/
+theorem ring_window {N : ℕ} [NeZero N] (μ : ProbDist (ZMod N)) (L : X → Bool)
+    (R : Matrix X X ℂ) :
+    (∀ t : ℕ, t < N →
+      PhaseOrbit.average (tone (ringSpeed N L) t) N R = lineRead (bitSpeed L) t R) ∧
+    reduced (ringSpeed N L) μ N R = R := by
+  refine ⟨?_,recurrence _ _ _⟩
+  intro t ht
+  rw [← effective_average (ringSpeed N L) μ,ring_trace]
+  by_cases z : t = 0
+  · simp [z,line_trace]
+  rw [ite_eq_right (show ¬ N ∣ t from fun h => ht.not_ge (Nat.le_of_dvd (Nat.pos_of_ne_zero z) h)),
+    bit_trace L (by exact_mod_cast z : (t : ℤ) ≠ 0)]
+
+/-- A pointer carried by the transfer label reproduces the retained
+charge experiment in either direction away from the blank site. -/
+theorem line_budget {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (keep : ↥(chargeSet F E) → Bool) (p : ProbDist X) :
+    let L := keep ∘ afterCharge F E
+    let ψ := sqrtState p
+    let q := pushDist (afterCharge F E) p
+    ∃ δ σ : DensityMatrix X,
+      (∀ t : ℤ, t ≠ 0 → lineRead (bitSpeed L) t ψ.mat = δ.mat) ∧
+      readyInput F E δ.mat = MeasurementAsErasure.partialTraceRight
+        (written F E keep false ψ.mat) ∧
+      σ.mat = batteryRead F E δ.mat ∧
+      vonNeumannEntropy δ = shannonEntropy (pushDist keep q) ∧
+      ∀ Q : ℝ, RecordRecovery.ClearGiven bath q id keep (readyCharge F E) Q ↔
+        bath.kT * (vonNeumannEntropy σ - vonNeumannEntropy δ) ≤ Q := by
+  intro L ψ q
+  obtain ⟨back,residual,σ,_,next,_,price⟩ := reuse_budget bath rev E keep p
+  refine ⟨pinchDensity L ψ,σ,fun _ h => bit_trace L h ψ.mat,?_,next,residual,price⟩
+  exact ((written_return rev E keep false ψ.mat).trans back).symm
+
+/-- All reduced states off the initial slice together still fail
+to distinguish two inputs. The full state can be rewound at any step. -/
+theorem line_history (L : X → Bool) (p : ProbDist X)
+    (active : 0 < shannonEntropy (pushDist L p)) :
+    let ψ := sqrtState p
+    let δ := pinchDensity L ψ
+    ψ ≠ δ ∧
+    (∀ t : ℤ, t ≠ 0 →
+      lineRead (bitSpeed L) t ψ.mat = lineRead (bitSpeed L) t δ.mat ∧
+      (lineState (bitSpeed L) t ψ.mat).submatrix (travel (bitSpeed L) (-t)).symm
+        (travel (bitSpeed L) (-t)).symm = blankInput (0 : ℤ) ψ.mat) ∧
+    ¬ ∃ decode : ({t : ℤ // t ≠ 0} → Matrix X X ℂ) → DensityMatrix X,
+      ∀ ρ : DensityMatrix X, decode (fun t => lineRead (bitSpeed L) t.val ρ.mat) = ρ := by
+  intro ψ δ
+  have ne : ψ ≠ δ := by
+    intro e
+    have h := congrArg vonNeumannEntropy e
+    unfold δ ψ at h
+    rw [vonNeumann_sqrtState,retained_entropy] at h
+    exact active.ne h
+  have same (t : ℤ) (h : t ≠ 0) :
+      lineRead (bitSpeed L) t ψ.mat = lineRead (bitSpeed L) t δ.mat := by
+    unfold δ
+    rw [bit_trace L h,bit_trace L h,pinchDensity_mat,pinch_idempotent]
+  refine ⟨ne,fun t h => ⟨same t h,line_rewind _ _ _⟩,?_⟩
+  rintro ⟨decode,ok⟩
+  exact ne ((ok ψ).symm.trans ((congrArg decode (funext fun t => same t.val t.property)).trans (ok δ)))
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -8579,5 +8707,13 @@ end Chart
 #print axioms written_pointer
 #print axioms write_obstruction
 #print axioms written_budget
+#print axioms travel_group
+#print axioms line_trace
+#print axioms line_rewind
+#print axioms bit_trace
+#print axioms ring_trace
+#print axioms ring_window
+#print axioms line_budget
+#print axioms line_history
 end
 end SpineCutBudget.Orbit

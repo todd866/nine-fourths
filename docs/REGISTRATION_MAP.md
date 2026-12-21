@@ -343,6 +343,14 @@ For an initial state with amplitudes √p, [Orbit.retained_entropy](../checks/Sp
 
 [Orbit.written_budget](../checks/SpineOrbit.lean#L8089) ties the write to the subsequent clearing threshold. This construction requires an initially blank pointer. It explains loss of recoverability for a specified observer. A mechanism keeping the record inaccessible over many cycles and a preferred direction of time remain open.
 
+### Does a long-lived record select a direction of time?
+
+A binary label controls a pointer. One value leaves the pointer still and the other moves it one site per step. On an N-site ring, [Orbit.ring_trace](../checks/SpineOrbit.lean#L8161) gives exact recurrence at multiples of N. [Orbit.ring_window](../checks/SpineOrbit.lean#L8177) shows that the same finite phase average matches all reduced readings on an integer line through step N − 1. A longer ring can postpone the first return beyond any prescribed observation window.
+
+On the line, [Orbit.line_trace](../checks/SpineOrbit.lean#L8132) sums over pointer sites. For each matrix entry at most one site contributes. [Orbit.line_history](../checks/SpineOrbit.lean#L8212) exhibits distinct preparations with identical reduced states at **every nonzero integer step**, including both signs. The inverse translation recovers the original global matrix. The history here consists of passive reduced snapshots. It excludes the starting slice, interventions and access to the pointer.
+
+[Orbit.line_budget](../checks/SpineOrbit.lean#L8192) uses a bit of the energy transfer as the label. The residual entropy and the subsequent conditional clearing threshold are the same in both directions. The blank site singles out an origin. Persistent local loss alone supplies no preferred sign in this model. The step index counts reversible translations, with no new entropy increment after the first separation.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -382,6 +390,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Pointer recurrence | [Orbit.travel_group](../checks/SpineOrbit.lean#L8120) | Integer pointer translations compose and reverse by changing the sign. | A bilateral line with label-dependent velocity. |
+| Pointer recurrence | [Orbit.line_trace](../checks/SpineOrbit.lean#L8132) | The site sum gives the input at zero and removes coherences between distinct velocities otherwise. | One initially occupied site. The trace is an entrywise sum. |
+| Pointer recurrence | [Orbit.line_rewind](../checks/SpineOrbit.lean#L8143) | The inverse translation recovers the full initial matrix. | Access to the pointer is required. |
+| Pointer recurrence | [Orbit.bit_trace](../checks/SpineOrbit.lean#L8154) | Every nonzero step gives the same two-sector pinching. | Velocities zero and one on the integer line. |
+| Pointer recurrence | [Orbit.ring_trace](../checks/SpineOrbit.lean#L8161) | The reduced input returns at multiples of N. Other steps give binary pinching. | N-site ring with a diagonal pointer state. |
+| Pointer recurrence | [Orbit.ring_window](../checks/SpineOrbit.lean#L8177) | One finite phase average reproduces every line reading before step N. | Agreement concerns the reduced system. The finite pointer recurs. |
+| Pointer recurrence | [Orbit.line_budget](../checks/SpineOrbit.lean#L8192) | The same residual state and clearing threshold apply at every nonzero step of either sign. | One bit of transfer information and the existing clearing model. |
+| Pointer recurrence | [Orbit.line_history](../checks/SpineOrbit.lean#L8212) | No decoder of all the nonzero reduced states recovers every input. | Positive label entropy for one preparation. No pointer access or interventions. |
 | Reversible pointer | [Orbit.write_reversible](../checks/SpineOrbit.lean#L7976) | The full write is its own inverse. | The pointer remains accessible for reversal. |
 | Reversible pointer | [Orbit.write_basis](../checks/SpineOrbit.lean#L7983) | A blank pointer receives the chosen transfer label and the battery returns to zero. | Basis input and a prepared blank. |
 | Reversible pointer | [Orbit.write_unitary](../checks/SpineOrbit.lean#L7991) | The full operation is unitary, conserves energy and restores every joint matrix on repetition. | All pointer levels have equal energy. |
@@ -1393,6 +1409,14 @@ python3 tools/registration_map.py --route Orbit.written_budget Orbit.written_ret
 python3 tools/registration_map.py --route Orbit.written_budget Orbit.reuse_budget
 python3 tools/registration_map.py --route Orbit.write_obstruction Orbit.retained_entropy
 python3 tools/registration_map.py --route Orbit.write_obstruction Orbit.written_entry
+python3 tools/registration_map.py --route Orbit.line_history Orbit.travel_group
+python3 tools/registration_map.py --route Orbit.line_history Orbit.line_trace
+python3 tools/registration_map.py --route Orbit.line_history Orbit.retained_entropy
+python3 tools/registration_map.py --route Orbit.line_budget Orbit.written_return
+python3 tools/registration_map.py --route Orbit.line_budget Orbit.reuse_budget
+python3 tools/registration_map.py --route Orbit.ring_window Orbit.effective_average
+python3 tools/registration_map.py --route Orbit.ring_window Orbit.ring_trace
+python3 tools/registration_map.py --route Orbit.ring_window Orbit.line_trace
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
