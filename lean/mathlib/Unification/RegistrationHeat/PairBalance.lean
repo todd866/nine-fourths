@@ -740,6 +740,257 @@ theorem local_and_recorded (hq : 0 < q) (lt : q < 1) :
 #print axioms retained
 #print axioms local_and_recorded
 
+
+namespace Counter
+
+/-- The first counter is the estimate. The second counts how many
+new excited outputs can be absorbed before the estimate increases. -/
+def update (s : ℕ × ℕ) (b : Bool) : ℕ × ℕ :=
+  if b then if s.2 = 0 then (s.1+1,0) else (s.1,s.2-1)
+  else (s.1,s.2+1)
+
+def scan : {n : ℕ} → Bits n → ℕ × ℕ
+  | 0, _ => (0,0)
+  | _+1, w => update (scan (fun i => w i.succ)) (w 0)
+
+theorem step {n : ℕ} (w : Bits n) (b : Bool) :
+    scan (Fin.cons b w : Bits (n+1)) = update (scan w) b := by
+  simp [scan]
+
+theorem formula {n : ℕ} (w : Bits n) (j : ℕ) :
+    estimate w j = (scan w).1 + (j - (scan w).2) := by
+  induction n generalizing j with
+  | zero => simp [estimate,scatter,scan]
+  | succ n ih =>
+    obtain ⟨⟨b,v⟩,rfl⟩ := (Fin.consEquiv (fun _ : Fin (n+1) => Bool)).surjective w
+    have e : estimate (Fin.cons b v) j = estimate v (contact (j,b)).1 := by
+      simp only [estimate,rewind]
+    change estimate (Fin.cons b v) j = (scan (Fin.cons b v : Bits (n+1))).1 +
+      (j - (scan (Fin.cons b v : Bits (n+1))).2)
+    rw [e,ih,step]
+    cases b <;> cases j <;> simp [contact,update] <;> split_ifs <;> simp <;> omega
+
+theorem sufficient (hq : 0 < q) (lt : q < 1) :
+    Tendsto (fun n => ∑' i, P.p i * errorAt hq (fun w : Bits n => (scan w).1) i)
+      atTop (𝓝 0) := by
+  simpa only [formula,Nat.zero_sub,add_zero] using (local_and_recorded P hq lt).2
+
+/-- j further excited outputs test the response to terminal level j. -/
+def more : {n : ℕ} → Bits n → (j : ℕ) → Bits (n+j)
+  | _,w,0 => w
+  | _,w,j+1 => Fin.cons true (more w j)
+
+theorem probe {n : ℕ} (w : Bits n) (j k : ℕ) :
+    estimate (more w j) k = estimate w (k+j) := by
+  induction j generalizing k with
+  | zero => rfl
+  | succ j ih =>
+    have e : estimate (more w (j+1)) k = estimate (more w j) (k+1) := by
+      change estimate (Fin.cons true (more w j) : Bits (n+j+1)) k = _
+      simp [estimate,rewind,contact]
+    rw [e,ih,show k+1+j = k+(j+1) by omega]
+
+theorem distinguish {n : ℕ} (v w : Bits n) :
+    (∀ j, estimate (more v j) 0 = estimate (more w j) 0) ↔ scan v = scan w := by
+  simp only [probe,zero_add]
+  simp only [formula]
+  constructor
+  · intro h
+    have a := h 0
+    have b := h ((scan v).2 + (scan w).2)
+    exact Prod.ext (by omega) (by omega)
+  · intro h j
+    rw [h]
+
+def Fits (n : ℕ) (s : ℕ × ℕ) : Prop :=
+  s.1+s.2 ≤ n ∧ (s.1+s.2)%2 = n%2
+
+theorem reachable (n a b : ℕ) :
+    (∃ w : Bits n, scan w = (a,b)) ↔ Fits n (a,b) := by
+  induction n generalizing a b with
+  | zero =>
+    simp only [Fits,scan]
+    constructor
+    · rintro ⟨_,e⟩
+      simp at e
+      omega
+    · intro h
+      exact ⟨fun _ => false,Prod.ext (by simp; omega) (by simp; omega)⟩
+  | succ n ih =>
+    constructor
+    · rintro ⟨w,e⟩
+      obtain ⟨⟨c,v⟩,rfl⟩ := (Fin.consEquiv (fun _ : Fin (n+1) => Bool)).surjective w
+      have f := (ih (scan v).1 (scan v).2).mp ⟨v,rfl⟩
+      change scan (Fin.cons c v : Bits (n+1)) = (a,b) at e
+      rw [step] at e
+      simp only [Fits] at f ⊢
+      cases c
+      · simp [update] at e; omega
+      · simp [update] at e; split_ifs at e <;> simp at e <;> omega
+    · simp only [Fits]
+      intro h
+      cases b with
+      | succ b =>
+        obtain ⟨v,e⟩ := (ih a b).mpr (by simp only [Fits]; omega)
+        exact ⟨Fin.cons false v,by rw [step,e]; rfl⟩
+      | zero =>
+        cases a with
+        | succ a =>
+          obtain ⟨v,e⟩ := (ih a 0).mpr (by simp only [Fits]; omega)
+          exact ⟨Fin.cons true v,by rw [step,e]; rfl⟩
+        | zero =>
+          obtain ⟨v,e⟩ := (ih 0 1).mpr (by simp only [Fits]; omega)
+          exact ⟨Fin.cons true v,by rw [step,e]; rfl⟩
+
+abbrev Grid (n : ℕ) := Fin (n/2+1) × Fin ((n+1)/2+1)
+
+/-- Fold the two possible parities of the first counter into a rectangle. -/
+def unpack (n : ℕ) (g : Grid n) : ℕ × ℕ :=
+  if g.1.val + g.2.val ≤ n/2 then (2*g.1.val,2*g.2.val+n%2)
+  else (2*(n/2-g.1.val)+1,2*((n+1)/2-g.2.val)+(1-n%2))
+
+theorem valid (n : ℕ) (g : Grid n) : Fits n (unpack n g) := by
+  have := g.1.isLt
+  have := g.2.isLt
+  unfold unpack Fits
+  split <;> simp only <;> omega
+
+theorem unique (n : ℕ) : Function.Injective (unpack n) := by
+  intro g h e
+  have := g.1.isLt
+  have := g.2.isLt
+  have := h.1.isLt
+  have := h.2.isLt
+  unfold unpack at e
+  split_ifs at e <;> simp only [Prod.mk.injEq] at e <;>
+    exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
+
+theorem covers {n : ℕ} (a b : ℕ) (h : Fits n (a,b)) :
+    ∃ g : Grid n, unpack n g = (a,b) := by
+  simp only [Fits] at h
+  by_cases even : a%2 = 0
+  · refine ⟨(⟨a/2,by omega⟩,⟨b/2,by omega⟩),?_⟩
+    simp only [unpack]
+    split <;> simp only [Prod.mk.injEq] <;> omega
+  · refine ⟨(⟨n/2-a/2,by omega⟩,⟨(n+1)/2-b/2,by omega⟩),?_⟩
+    simp only [unpack]
+    split <;> simp only [Prod.mk.injEq] <;> omega
+
+theorem fits_scan {n : ℕ} (w : Bits n) : Fits n (scan w) :=
+  (reachable n (scan w).1 (scan w).2).mp ⟨w,rfl⟩
+
+def pack {n : ℕ} (w : Bits n) : Grid n :=
+  (covers _ _ (fits_scan w)).choose
+
+theorem unpack_pack {n : ℕ} (w : Bits n) : unpack n (pack w) = scan w :=
+  (covers _ _ (fits_scan w)).choose_spec
+
+theorem onto (n : ℕ) : Function.Surjective (pack (n := n)) := by
+  intro g
+  obtain ⟨w,e⟩ := (reachable n _ _).mpr (valid n g)
+  exact ⟨w,unique n ((unpack_pack w).trans e)⟩
+
+def Exact {n : ℕ} {M : Type} (store : Bits n → M) : Prop :=
+  ∀ v w, store v = store w → ∀ j, estimate (more v j) 0 = estimate (more w j) 0
+
+theorem exact_pack (n : ℕ) : Exact (pack (n := n)) := by
+  intro v w e
+  apply (distinguish v w).mpr
+  rw [← unpack_pack v,← unpack_pack w,e]
+
+theorem size (n : ℕ) : Fintype.card (Grid n) = (n/2+1)*((n+1)/2+1) := by
+  simp [Grid]
+
+theorem minimum {n : ℕ} {M : Type} [Fintype M] (store : Bits n → M)
+    (ok : Exact store) : (n/2+1)*((n+1)/2+1) ≤ Fintype.card M := by
+  choose word hw using onto n
+  rw [← size n]
+  apply Fintype.card_le_of_injective (fun g => store (word g))
+  intro g h e
+  have eq := (distinguish _ _).mp (ok _ _ e)
+  apply unique n
+  rw [← hw g,← hw h,unpack_pack,unpack_pack,eq]
+
+/-- The update needs only the previous grid cell and the arriving bit. -/
+def advance {n : ℕ} (g : Grid n) (b : Bool) : Grid (n+1) :=
+  pack (Fin.cons b ((onto n g).choose) : Bits (n+1))
+
+theorem online {n : ℕ} (w : Bits n) (b : Bool) :
+    advance (pack w) b = pack (Fin.cons b w : Bits (n+1)) := by
+  apply unique (n+1)
+  unfold advance
+  rw [unpack_pack,unpack_pack,step,step,← unpack_pack ((onto n (pack w)).choose),
+    (onto n (pack w)).choose_spec,unpack_pack]
+
+theorem packed_recovery (hq : 0 < q) (lt : q < 1) :
+    Tendsto (fun n => ∑' i, P.p i *
+      errorAt hq (fun w : Bits n => (unpack n (pack w)).1) i) atTop (𝓝 0) := by
+  simpa only [unpack_pack] using sufficient P hq lt
+
+variable {n : ℕ} (bath : ThermalBath) (μ : ProbDist (Bits n))
+
+def reset (blank : Grid n) :=
+  tightProcess bath (pushDist pack μ) (ProbDist.pointMass blank)
+
+theorem ceiling (blank : Grid n) :
+    (reset bath μ blank).heat ≤ bath.kT * Real.log (((n/2+1)*((n+1)/2+1) : ℕ) : ℝ) := by
+  simp only [reset,tightProcess,shannonEntropy_pointMass,sub_zero,← size n]
+  exact mul_le_mul_of_nonneg_left (shannonEntropy_le_log_card _) bath.kT_pos.le
+
+/-- If the raw word is also cleared, discarding it while retaining its
+summary and then clearing that summary costs the full word entropy. -/
+def discardWord (blank : Bits n) :=
+  tightProcess bath (pushDist (fun w => (w,pack w)) μ)
+    (pushDist (fun w => (blank,pack w)) μ)
+
+theorem clearing (blank : Bits n) (cell : Grid n) :
+    (discardWord bath μ blank).heat + (reset bath μ cell).heat =
+      bath.kT * shannonEntropy μ := by
+  have a : Function.Injective (fun w : Bits n => (w,pack w)) :=
+    fun _ _ e => congrArg Prod.fst e
+  have b : Function.Injective (fun g : Grid n => (blank,g)) :=
+    fun _ _ e => congrArg Prod.snd e
+  have e := (shannonEntropy_push_eq_iff_injOn _ (pushDist pack μ)).mpr b.injOn
+  rw [pushDist_pushDist] at e
+  simp only [Function.comp_def] at e
+  simp only [discardWord,reset,tightProcess,shannonEntropy_pointMass,sub_zero]
+  rw [(shannonEntropy_push_eq_iff_injOn _ μ).mpr a.injOn,e]
+  ring
+
+theorem lower (blank : Bits n) (cell : Grid n)
+    (raw : ThermodynamicProcess (Ω := Bits n × Grid n) bath)
+    (summary : ThermodynamicProcess (Ω := Grid n) bath)
+    (a : raw.initial = (discardWord bath μ blank).initial)
+    (b : raw.final = (discardWord bath μ blank).final)
+    (c : summary.initial = (reset bath μ cell).initial)
+    (d : summary.final = (reset bath μ cell).final) :
+    bath.kT * shannonEntropy μ ≤ raw.heat + summary.heat := by
+  rw [← clearing bath μ blank cell]
+  exact add_le_add (by simpa only [a,b,discardWord,tightProcess] using heat_ge_of_second_law raw)
+    (by simpa only [c,d,reset,tightProcess] using heat_ge_of_second_law summary)
+
+#print axioms step
+#print axioms formula
+#print axioms sufficient
+#print axioms probe
+#print axioms distinguish
+#print axioms reachable
+#print axioms valid
+#print axioms unique
+#print axioms covers
+#print axioms fits_scan
+#print axioms unpack_pack
+#print axioms onto
+#print axioms exact_pack
+#print axioms size
+#print axioms minimum
+#print axioms online
+#print axioms packed_recovery
+#print axioms ceiling
+#print axioms clearing
+#print axioms lower
+
+end Counter
 end Supply
 end
 end Unification.RegistrationCore.ThermalDigits.PairBalance

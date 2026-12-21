@@ -90,11 +90,20 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Probe supply | [Supply.separation](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L528) | The ladder approaches equilibrium while the joint distance from equilibrium stays uniformly positive. | Subcritical positive odds and at least one initial population mismatch. |
 | Spent probes | [Supply.improves](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L579) | The estimated starting level never decreases or exceeds the true level. | Rewind the entire spent word from terminal level zero. |
 | Spent probes | [Supply.at_ground](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L712) | The estimate is exact when the ladder reaches zero. | The actual level is used to prove correctness only. |
-| Spent probes | [Supply.retained](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L716) | An exact estimate stays exact after another contact. | Keep the full ordered record, including the newest output. |
+| Spent probes | [Supply.retained](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L716) | An exact estimate stays exact after another contact. | Append the newest output or update the two counters. |
 | Spent probes | [Supply.finite_floor](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L696) | Any decoder has error at least (q/(1+q))ⁿ on at least one of any two distinct starting levels. | Finite word of n independent probes with positive odds. |
 | Spent probes | [Supply.risk_bound](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L641) | The error at fixed starting level i is bounded by rⁱ times ((qr + 1/r)/(1+q))ⁿ. | Choose 1 < r < 1/q for exponential decay. |
 | Spent probes | [Supply.recovery](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L682) | Average error tends to zero for any initial ladder distribution. | Independent probe word with fixed odds strictly between zero and one. |
-| Spent probes | [Supply.local_and_recorded](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L722) | The ladder thermalizes while its initial level becomes recoverable from the spent word alone. | Same preparation for both limits and growing record access. |
+| Spent probes | [Supply.local_and_recorded](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L722) | The ladder thermalizes while its initial level becomes recoverable from the spent word alone. | Same preparation for both limits and access to each output in order. |
+| Online recovery | [Counter.formula](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L760) | Two counters reproduce the rewind estimate for every candidate final level. | Process the outputs in arrival order. |
+| Online recovery | [Counter.distinguish](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L793) | Two counter states agree exactly when every all-excited continuation gives the same estimate. | The number of further outputs is arbitrary. |
+| Online recovery | [Counter.reachable](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L808) | The reachable pairs have sum at most n and the same parity as n. | All Boolean output histories at depth n. |
+| Online recovery | [Counter.minimum](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L904) | At least (⌊n/2⌋+1)(⌈n/2⌉+1) states are necessary. | Preserve the exact estimate for every future run of excited outputs. |
+| Online recovery | [Counter.online](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L918) | The rectangular grid attains the bound using only the previous cell and next bit. | Depth n is known. The grid type changes with depth. |
+| Online recovery | [Counter.packed_recovery](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L925) | The compressed estimate has vanishing error for any starting distribution. | Fresh independent probes with fixed odds between zero and one. |
+| Online recovery | [Counter.ceiling](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L935) | The tight reset of the grid costs at most kBT times the logarithm of its state count. | Only the grid is cleared. |
+| Online recovery | [Counter.clearing](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L946) | Tight clearing of the raw word given the grid, then the grid, costs kBT times the word entropy. | Both resets use the same bath and no additional side information. |
+| Online recovery | [Counter.lower](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L960) | Every pair of second-law processes with those endpoints pays at least this amount. | The initial grid is a deterministic function of the word. |
 
 ## How the proofs connect
 
@@ -126,6 +135,14 @@ At any finite depth an all-excited input yields an all-ground output for every s
 
 The supply is a consistent family of finite preparations. Independence and the choice of incoming side enter at preparation. The permutation by itself does not select a direction of time.
 
+## How much history must the observer keep?
+
+Start both counters at zero. A ground output increments the second counter. An excited output decrements the second counter if positive and otherwise increments the first. The first counter is the estimate. The second determines how many further excited outputs it can absorb before the estimate rises.
+
+After n outputs the exact number of reachable states is (⌊n/2⌋+1)(⌈n/2⌉+1). For example, 100 outputs require 2,601 states, which fit in 12 bits if depth is known. Every distinct pair gives a different answer for some continuation consisting entirely of excited outputs. This proves minimality for reproducing the exact decoder under arbitrary continuation. Approximate recovery alone may require less memory.
+
+The grid reset has a logarithmic heat ceiling in the tight second-law model. If the observer also stores and clears the raw word, clearing it while retaining the grid and then clearing the grid costs at least kBT times the original word entropy. The tight processes attain equality. These are endpoint budgets. The physical cost of the online updates and of tracking depth remains open.
+
 ## What the two probes measure
 
 For the common quadrature contrast m, choose the outward weight m⁴ + (1−m)²(1−m²) and the inward weight (1+m)²(1−m²). Both are positive at finite chart times. Subtracting them gives the controller gain m⁴ − 4m(1−m²). This split is a choice. The gain alone leaves the common background undetermined.
@@ -155,6 +172,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route Counter.minimum Counter.reachable
+python3 tools/registration_map.py --route Counter.packed_recovery Supply.recovery
+python3 tools/registration_map.py --route Counter.lower Counter.clearing
 python3 tools/registration_map.py --route Supply.local_and_recorded Supply.improves
 python3 tools/registration_map.py --route Supply.finite_floor Supply.ambiguous
 python3 tools/registration_map.py --route Supply.separation Supply.rewind
