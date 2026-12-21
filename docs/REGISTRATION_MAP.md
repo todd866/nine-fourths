@@ -1792,6 +1792,21 @@ Keep the divided frequencies and let a register k select the first k+1 modes. At
 
 The model trades simultaneous access to infinitely many modes for a growing register and access to ever slower modes. It supplies the spectrum, reversible comparison and unbounded register. No energetic cost of maintaining them follows from the state count alone.
 
+### How much information does the growing controller carry?
+
+Sample the reversible controller once, uniformly over positive updates 1 through 2^k. The k+1 possible register values are very unevenly occupied. Each doubling adds a new depth that occupies the entire second half of the enlarged interval. The older probabilities halve. Thus [Orbit.depth_entropy_closed](../checks/SpineOrbit.lean#L36887) gives 2(1−2^(−k)) bits for the depth alone, strictly below two even as the required state count grows.
+
+The phases retain finer detail. Test each of the first k phases with one bit indicating the right half-plane, including the positive imaginary boundary and excluding the negative one. Two different updates within the interval differ by a half turn in at least one of those modes. Hence [Orbit.phase_sample_injective](../checks/SpineOrbit.lean#L36945) identifies the update from the k bits. This exact comparison has no noise margin guarantee.
+
+The ideal clearing thresholds in units of kT depend on what was sampled and retained.
+
+- Uniform visits, depth alone and no side information give 2(1−2^(−k)) log 2 by [Orbit.depth_clear](../checks/SpineOrbit.lean#L36899).
+- Uniform selection from updates 1, 2, 4, …, 2^k gives log(k+1) by [Orbit.doubling_clear](../checks/SpineOrbit.lean#L36921).
+- For any sampling law, retaining the depth decoded from the phase bits gives zero conditional cost by [Orbit.phase_clear](../checks/SpineOrbit.lean#L36971).
+- Uniform visits with the depth and the entire binary phase record cleared together give k log 2 by [Orbit.depth_with_phases](../checks/SpineOrbit.lean#L36984).
+
+These are ensemble costs of one ideal reset. They do not measure energy spent per visit, establish a natural sampling law or include the physical implementation of the detector and decoder. Clearing sampled bits leaves the underlying oscillators outside the clearing operation.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1831,6 +1846,19 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Depth entropy | [Orbit.sampled_bound](../checks/SpineOrbit.lean#L36811) | The register stays at or below k over the first 2^k positive updates. | Start aligned with register zero. |
+| Depth entropy | [Orbit.sampled_top](../checks/SpineOrbit.lean#L36821) | The second half of a doubled observation range has constant new depth. | The depth follows the reversible phase rule. |
+| Depth entropy | [Orbit.depth_split](../checks/SpineOrbit.lean#L36842) | Doubling the range halves the old probabilities and places half the mass at the new depth. | Uniform sampling over positive update counts. |
+| Depth entropy | [Orbit.depth_entropy_step](../checks/SpineOrbit.lean#L36875) | The new depth entropy is log 2 plus half the old entropy. | The two halves have disjoint depth supports. |
+| Depth entropy | [Orbit.depth_entropy_closed](../checks/SpineOrbit.lean#L36887) | The depth entropy is 2(1−2^(−k)) log 2 nats. | Uniform sample from 1 through 2^k. |
+| Depth entropy | [Orbit.depth_ceiling](../checks/SpineOrbit.lean#L36994) | The depth alone has strictly less than two bits of entropy. | The uniform update ensemble excludes the initial state. |
+| Depth entropy | [Orbit.depth_clear](../checks/SpineOrbit.lean#L36899) | Ideal clearing of depth alone costs kT times its entropy. | No readable side information. |
+| Depth entropy | [Orbit.doubling_id](../checks/SpineOrbit.lean#L36916) | At update 2^i the controller is at depth i. | All k+1 states occur within the same horizon. |
+| Depth entropy | [Orbit.doubling_clear](../checks/SpineOrbit.lean#L36921) | The ideal threshold is kT log(k+1) for equal weight on the doubling events. | The sampling distribution changes while the dynamics stay fixed. |
+| Depth entropy | [Orbit.opposite_read](../checks/SpineOrbit.lean#L36935) | A half-plane test with a boundary convention separates antipodal phases. | Exact binary phase classification. |
+| Depth entropy | [Orbit.phase_sample_injective](../checks/SpineOrbit.lean#L36945) | One binary test on each of the first k modes identifies the visit within the first 2^k positive updates. | The divided frequencies and aligned start are known. |
+| Depth entropy | [Orbit.phase_clear](../checks/SpineOrbit.lean#L36971) | With depth decoded from the phase readings the ideal conditional clearing threshold is zero. | Any sampling law on the finite horizon. The decoded side information is retained. |
+| Depth entropy | [Orbit.depth_with_phases](../checks/SpineOrbit.lean#L36984) | Clearing the depth and all k sampled phase bits together costs kT k log 2. | Uniform visits and no further side information. |
 | Adaptive depth | [Orbit.edge_unique](../checks/SpineOrbit.lean#L36613) | At most one coordinate can be the first rejected mode. | The port uses a common acceptance set. |
 | Adaptive depth | [Orbit.depth_inverse](../checks/SpineOrbit.lean#L36624) | The phase-controlled register update is its own inverse at a fixed phase vector. | Swap adjacent register values at the first rejection. |
 | Adaptive depth | [Orbit.depth_advance](../checks/SpineOrbit.lean#L36656) | The register advances at a power of two and keeps the probe interaction disabled. | The phase vector follows the divided spectrum. |
@@ -5115,6 +5143,14 @@ python3 tools/registration_map.py --route Orbit.adaptive_rotor Orbit.visit_retur
 python3 tools/registration_map.py --route Orbit.adaptive_rotor Orbit.visit_correlation
 python3 tools/registration_map.py --route Orbit.adaptive_rotor Orbit.adaptive_path
 python3 tools/registration_map.py --route Orbit.finite_depth_echo Orbit.finite_depth_hit
+python3 tools/registration_map.py --route Orbit.depth_entropy_closed Orbit.adaptive_path
+python3 tools/registration_map.py --route Orbit.depth_clear Orbit.depth_entropy_step
+python3 tools/registration_map.py --route Orbit.depth_ceiling Orbit.depth_split
+python3 tools/registration_map.py --route Orbit.doubling_clear Orbit.adaptive_power
+python3 tools/registration_map.py --route Orbit.phase_sample_injective Orbit.opposite_read
+python3 tools/registration_map.py --route Orbit.phase_sample_injective Orbit.prefix_hit
+python3 tools/registration_map.py --route Orbit.phase_clear Orbit.phase_sample_injective
+python3 tools/registration_map.py --route Orbit.depth_with_phases Orbit.phase_sample_injective
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

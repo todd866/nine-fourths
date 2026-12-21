@@ -36799,6 +36799,206 @@ theorem finite_depth_echo {A : Type} [Fintype A] (yes : 1 ∈ W) (no : -1 ∉ W)
 end
 end AdaptivePort
 
+section DepthLedger
+noncomputable section
+variable {X : Type} {W : Set Circle} (yes : 1 ∈ W) (no : -1 ∉ W)
+  (U : X ≃ X) (x : X)
+
+def sampledDepth (W : Set Circle) (U : X ≃ X) (x : X) (r : ℕ) :=
+  ((adaptiveStep W U)^[r+1] (1,0,x)).2.1
+
+include yes no in
+theorem sampled_bound (k i : ℕ) (l : i < 2^k) : sampledDepth W U x i ≤ k := by
+  obtain ⟨j,e,h,_⟩ := adaptive_path yes no U x i
+  rw [sampledDepth,e]
+  change j ≤ k
+  by_contra! a
+  have b := Nat.pow_le_pow_right (by decide : 0 < 2) (show k+1 ≤ j from a)
+  rw [pow_succ'] at b
+  omega
+
+include yes no in
+theorem sampled_top (k i : ℕ) (l : i < 2^k) :
+    sampledDepth W U x (2^k+i) = k+1 := by
+  apply le_antisymm (sampled_bound yes no U x _ _ (by rw [pow_succ]; omega))
+  obtain ⟨j,e,_,h⟩ := adaptive_path yes no U x (2^k+i)
+  rw [sampledDepth,e]
+  change k+1 ≤ j
+  by_contra! a
+  have b := Nat.pow_le_pow_right (by decide : 0 < 2) (show j ≤ k by omega)
+  omega
+
+def depthCode (k : ℕ) (i : Fin (2^k)) : Fin (k+1) :=
+  ⟨sampledDepth W U x i,Nat.lt_succ_of_le (sampled_bound yes no U x k i i.isLt)⟩
+
+def depthLaw (k : ℕ) := pushDist (depthCode yes no U x k) ProbDist.uniform
+
+theorem depth_mass (k : ℕ) (j : Fin (k+1)) :
+    (depthLaw yes no U x k).prob j =
+      ∑ i ∈ Finset.range (2^k), if sampledDepth W U x i = j.val then ((2:ℝ)^k)⁻¹ else 0 := by
+  rw [depthLaw,pushDist_prob,Finset.sum_filter,← Fin.sum_univ_eq_sum_range]
+  simp [ProbDist.uniform,Fin.ext_iff,depthCode]
+
+theorem depth_split (k : ℕ) (j : Fin (k+2)) :
+    (depthLaw yes no U x (k+1)).prob j =
+      (1/2) * (∑ i ∈ Finset.range (2^k), if sampledDepth W U x i = j.val then ((2:ℝ)^k)⁻¹ else 0) +
+      (if k+1 = j.val then 1/2 else 0) := by
+  rw [depth_mass,show (2:ℕ)^(k+1) = 2^k + 2^k by rw [pow_succ',two_mul],
+    Finset.sum_range_add,Finset.mul_sum]
+  congr 1
+  · apply Finset.sum_congr rfl
+    intro i _
+    split <;> simp [pow_succ,div_eq_mul_inv,mul_comm]
+  · have eq : ∀ i ∈ Finset.range (2^k), sampledDepth W U x (2^k+i) = k+1 :=
+      fun i hi => sampled_top yes no U x k i (Finset.mem_range.mp hi)
+    rw [Finset.sum_congr rfl (fun i hi => congrArg
+      (fun r => if r = j.val then ((2:ℝ)^(k+1))⁻¹ else 0) (eq i hi))]
+    rw [Finset.sum_const,Finset.card_range,nsmul_eq_mul]
+    push_cast
+    split <;> simp [pow_succ]
+    field_simp
+
+theorem depth_old (k : ℕ) (j : Fin (k+1)) :
+    (depthLaw yes no U x (k+1)).prob j.castSucc =
+      1/2 * (depthLaw yes no U x k).prob j := by
+  rw [depth_split,depth_mass]
+  simp [show k+1 ≠ j.val by omega]
+
+theorem depth_new (k : ℕ) :
+    (depthLaw yes no U x (k+1)).prob (Fin.last (k+1)) = 1/2 := by
+  rw [depth_split,Fin.val_last]
+  rw [Finset.sum_eq_zero (fun i hi => by
+    have e := sampled_bound yes no U x k i (Finset.mem_range.mp hi)
+    simp [show sampledDepth W U x i ≠ k+1 by omega])]
+  simp
+
+theorem depth_entropy_step (k : ℕ) :
+    shannonEntropy (depthLaw yes no U x (k+1)) =
+      Real.log 2 + 1/2 * shannonEntropy (depthLaw yes no U x k) := by
+  rw [shannonEntropy,Fin.sum_univ_castSucc,depth_new]
+  simp only [depth_old,Real.negMulLog_mul,Finset.sum_add_distrib,← Finset.sum_mul,
+    ← Finset.mul_sum,ProbDist.sum_eq_one,shannonEntropy]
+  have e : Real.negMulLog (1/2) = Real.log 2 / 2 := by
+    rw [Real.negMulLog,one_div,Real.log_inv]
+    ring
+  rw [e]
+  ring
+
+theorem depth_entropy_closed (k : ℕ) :
+    shannonEntropy (depthLaw yes no U x k) =
+      2 * (1 - ((2:ℝ)^k)⁻¹) * Real.log 2 := by
+  induction k with
+  | zero =>
+    have e : (depthLaw yes no U x 0).prob 0 = 1 := by
+      simpa using (depthLaw yes no U x 0).sum_eq_one
+    simp [shannonEntropy,e]
+  | succ k ih =>
+    rw [depth_entropy_step,ih,pow_succ,_root_.mul_inv_rev]
+    ring
+
+theorem depth_clear (k : ℕ) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (ProbDist.uniform (Ω := Fin (2^k)))
+      (depthCode yes no U x k) (fun _ => ()) 0 Q ↔
+      bath.kT * (2 * (1 - ((2:ℝ)^k)⁻¹) * Real.log 2) ≤ Q := by
+  let g : Fin (k+1) → Fin (k+1) × Unit := fun i => (i,())
+  have inj : Function.Injective g := fun _ _ e => congrArg Prod.fst e
+  rw [RecordRecovery.clear_given_iff,pushDist_const,shannonEntropy_pointMass,sub_zero,
+    ← depth_entropy_closed yes no U x k,depthLaw,← shannonEntropy_push_of_injective inj,
+    pushDist_pushDist]
+  rfl
+
+def doublingCode (k : ℕ) (i : Fin (k+1)) : Fin (k+1) :=
+  depthCode yes no U x k ⟨2^i.val-1,by
+    have e := Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_of_lt_succ i.isLt)
+    have h : 0 < (2:ℕ)^i.val := by positivity
+    omega⟩
+
+theorem doubling_id (k : ℕ) (i : Fin (k+1)) : doublingCode yes no U x k i = i := by
+  apply Fin.ext
+  change ((adaptiveStep W U)^[2^i.val-1+1] (1,0,x)).2.1 = _
+  rw [Nat.sub_add_cancel (by positivity : 0 < (2:ℕ)^i.val),adaptive_power yes no]
+
+theorem doubling_clear (k : ℕ) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (ProbDist.uniform (Ω := Fin (k+1)))
+      (doublingCode yes no U x k) (fun _ => ()) 0 Q ↔
+      bath.kT * Real.log (k+1 : ℝ) ≤ Q := by
+  have inj : Function.Injective (fun i => (doublingCode yes no U x k i,())) := by
+    intro i j e
+    simpa [doubling_id] using e
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,pushDist_const,
+    shannonEntropy_pointMass,sub_zero,shannonEntropy_uniform]
+  simp
+
+def phaseBit (z : Circle) : Bool :=
+  decide (0 < (z:ℂ).re ∨ ((z:ℂ).re = 0 ∧ 0 < (z:ℂ).im))
+
+theorem opposite_read (z : Circle) : phaseBit z ≠ phaseBit (-z) := by
+  have nz : (z:ℂ).re ≠ 0 ∨ (z:ℂ).im ≠ 0 := by
+    by_contra! h
+    exact Circle.coe_ne_zero z (Complex.ext h.1 h.2)
+  simp only [phaseBit,Circle.coe_neg,Complex.neg_re,Complex.neg_im,ne_eq]
+  grind
+
+def phaseSample (k : ℕ) (i : Fin (2^k)) : Fin k → Bool :=
+  fun j => phaseBit ((halfModes ^ (i.val+1)) j.val)
+
+theorem phase_sample_injective (k : ℕ) : Function.Injective (phaseSample k) := by
+  have aux (i j : Fin (2^k)) (l : i.val < j.val) (eq : phaseSample k i = phaseSample k j) :
+      False := by
+    have h : halfModes ^ (j.val-i.val) ∈ prefixPort {z | z ≠ -1} k := by
+      intro r hr
+      have e := congrFun eq ⟨r,hr⟩
+      change phaseBit ((halfModes ^ (i.val+1)) r) = phaseBit ((halfModes ^ (j.val+1)) r) at e
+      intro bad
+      rw [show j.val+1 = i.val+1+(j.val-i.val) by omega,pow_add _ (i.val+1),
+        Pi.mul_apply,bad,mul_neg_one] at e
+      exact opposite_read _ e
+    have good : (1:Circle) ∈ {z | z ≠ -1} := by
+      intro h1
+      have z := congrArg (fun z : Circle => (z:ℂ)) (show (1:Circle) = -1 from h1)
+      norm_num at z
+    exact Nat.not_dvd_of_pos_of_lt (by omega : 0 < j.val-i.val) (by omega : j.val-i.val < 2^k)
+      ((prefix_hit good (by simp) _ _).mp h)
+  intro i j eq
+  rcases lt_trichotomy i.val j.val with l|e|g
+  · exact (aux i j l eq).elim
+  · exact Fin.ext e
+  · exact (aux j i g eq.symm).elim
+
+def phaseDepth (k : ℕ) (s : Fin k → Bool) :=
+  depthCode yes no U x k (Function.invFun (phaseSample k) s)
+
+theorem phase_clear (k : ℕ) (μ : ProbDist (Fin (2^k))) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath μ (depthCode yes no U x k)
+      (phaseDepth yes no U x k ∘ phaseSample k) 0 Q ↔ 0 ≤ Q := by
+  have e : phaseDepth yes no U x k ∘ phaseSample k = depthCode yes no U x k := by
+    funext i
+    exact congrArg (depthCode yes no U x k)
+      (Function.leftInverse_invFun (phase_sample_injective k) i)
+  let g : Fin (k+1) → Fin (k+1) × Fin (k+1) := fun j => (j,j)
+  have inj : Function.Injective g := fun _ _ h => congrArg Prod.fst h
+  rw [e,RecordRecovery.clear_given_iff]
+  change bath.kT * (shannonEntropy (pushDist (g ∘ depthCode yes no U x k) μ) - _) ≤ _ ↔ _
+  rw [← pushDist_pushDist,shannonEntropy_push_of_injective inj,sub_self,mul_zero]
+
+theorem depth_with_phases (k : ℕ) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (ProbDist.uniform (Ω := Fin (2^k)))
+      (fun i => (depthCode yes no U x k i,phaseSample k i)) (fun _ => ())
+      (0,fun _ => false) Q ↔ bath.kT * (k * Real.log 2) ≤ Q := by
+  have inj : Function.Injective (fun i => ((depthCode yes no U x k i,phaseSample k i),())) :=
+    fun _ _ e => phase_sample_injective k (congrArg (fun z => z.1.2) e)
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,pushDist_const,
+    shannonEntropy_pointMass,sub_zero,shannonEntropy_uniform,Fintype.card_fin,Nat.cast_pow,
+    Nat.cast_ofNat,Real.log_pow]
+
+theorem depth_ceiling (k : ℕ) :
+    shannonEntropy (depthLaw yes no U x k) < 2 * Real.log 2 := by
+  rw [depth_entropy_closed]
+  exact mul_lt_mul_of_pos_right (by linarith [show 0 < ((2:ℝ)^k)⁻¹ by positivity])
+    (Real.log_pos (by norm_num))
+end
+end DepthLedger
+
 end CurrentVote
 
 end FinitePeak
@@ -39084,5 +39284,21 @@ end QuarterField
 #print axioms depth_capacity
 #print axioms adaptive_rotor
 #print axioms finite_depth_echo
+#print axioms sampled_bound
+#print axioms sampled_top
+#print axioms depth_mass
+#print axioms depth_split
+#print axioms depth_old
+#print axioms depth_new
+#print axioms depth_entropy_step
+#print axioms depth_entropy_closed
+#print axioms depth_clear
+#print axioms doubling_id
+#print axioms doubling_clear
+#print axioms opposite_read
+#print axioms phase_sample_injective
+#print axioms phase_clear
+#print axioms depth_with_phases
+#print axioms depth_ceiling
 end
 end SpineCutBudget.Orbit
