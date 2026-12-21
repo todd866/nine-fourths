@@ -7404,6 +7404,198 @@ theorem clock_span (long : Tendsto steps (𝓝[≠] 0) atTop)
     rw [Nat.cast_sub (show 1 ≤ N b from hb),Nat.cast_one]
     ring
 
+/-- Output-indexed change of energy, in units with ħ = 1. -/
+def transfer (F : X → X) (E : X → ℝ) (i : X) := E (F i) - E i
+
+def energyPhase (E : X → ℝ) (t : ℝ) (i : X) :=
+  Complex.exp (((t * E i : ℝ) : ℂ) * Complex.I)
+
+theorem energy_unitary (E : X → ℝ) (t : ℝ) :
+    (PhaseOrbit.turn (energyPhase E t) 1)ᴴ * PhaseOrbit.turn (energyPhase E t) 1 = 1 :=
+  PhaseOrbit.reversible _ (fun _ => Complex.norm_exp_ofReal_mul_I _) _
+
+omit [Fintype X] [DecidableEq X] in
+theorem phase_difference (E : X → ℝ) (t : ℝ) (i j : X) :
+    energyPhase E t i * conj (energyPhase E t j) =
+      Complex.exp (((t * (E i - E j) : ℝ) : ℂ) * Complex.I) := by
+  unfold energyPhase
+  rw [← Complex.exp_conj,← Complex.exp_add]
+  congr 1
+  simp only [map_mul,Complex.conj_ofReal,Complex.conj_I]
+  push_cast
+  ring
+
+theorem transfer_echo {F : X → X} (rev : Function.Involutive F) (E : X → ℝ) (t : ℝ) :
+    PhaseOrbit.turn (energyPhase (transfer F E) t) 1 =
+      PhaseOrbit.turn (energyPhase E (-t)) 1 *
+        (basisMove F * PhaseOrbit.turn (energyPhase E t) 1 * basisMove F) := by
+  ext i j
+  have move (x y : X) : x = F y ↔ F x = y := by
+    constructor
+    · rintro rfl; exact rev _
+    · rintro rfl; exact (rev _).symm
+  have herm : (basisMove F)ᴴ = basisMove F := by
+    ext x y
+    simp only [Matrix.conjTranspose_apply,basisMove,Matrix.of_apply]
+    by_cases h : y = F x
+    · simp [h,rev x]
+    simp [h,Ne.symm (mt (move y x).mpr h)]
+  have entry := basis_entry rev (PhaseOrbit.turn (energyPhase E t) 1) i j
+  rw [unitaryConj,herm] at entry
+  rw [PhaseOrbit.turn,PhaseOrbit.turn,Matrix.diagonal_mul,entry,PhaseOrbit.turn]
+  by_cases h : i = j
+  · subst j
+    rw [Matrix.diagonal_apply_eq,Matrix.diagonal_apply_eq]
+    simp only [pow_one,energyPhase,transfer,← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  simp [h,rev.injective.eq_iff]
+
+def halfRead (E : X → ℝ) (t : ℝ) (R : Matrix X X ℂ) :=
+  (2 : ℂ)⁻¹ • (R + unitaryConj (PhaseOrbit.turn (energyPhase E t) 1) R)
+
+def phaseReads (E : X → ℝ) : List ℝ → Matrix X X ℂ → Matrix X X ℂ
+  | [], R => R
+  | t :: ts, R => halfRead E t (phaseReads E ts R)
+
+def gapTimes (E : X → ℝ) :=
+  ((Finset.univ.image (fun ij : X × X => |E ij.1 - E ij.2|)).erase 0).toList.map
+    (fun g => Real.pi / g)
+
+theorem half_entry (E : X → ℝ) (t : ℝ) (R : Matrix X X ℂ) (i j : X) :
+    halfRead E t R i j =
+      (2 : ℂ)⁻¹ * (R i j + Complex.exp (((t * (E i - E j) : ℝ) : ℂ) * Complex.I) * R i j) := by
+  rw [halfRead,Matrix.smul_apply,smul_eq_mul,Matrix.add_apply,PhaseOrbit.tick_entry,phase_difference]
+
+theorem half_zero (E : X → ℝ) {i j : X} (ne : E i ≠ E j) (R : Matrix X X ℂ) :
+    halfRead E (Real.pi / |E i - E j|) R i j = 0 := by
+  rw [half_entry]
+  rcases lt_or_gt_of_ne (sub_ne_zero.mpr ne) with h | h
+  · rw [abs_of_neg h,div_neg,neg_mul,div_mul_cancel₀ _ h.ne,Complex.ofReal_neg,neg_mul,
+      Complex.exp_neg,Complex.exp_pi_mul_I]
+    ring
+  rw [abs_of_pos h,div_mul_cancel₀ _ h.ne',Complex.exp_pi_mul_I]
+  ring
+
+theorem gap_keeps (E : X → ℝ) (times : List ℝ) (R : Matrix X X ℂ)
+    {i j : X} (same : E i = E j) : phaseReads E times R i j = R i j := by
+  induction times with
+  | nil => rfl
+  | cons t ts ih =>
+    rw [phaseReads,half_entry,ih,same,sub_self,mul_zero,Complex.ofReal_zero,zero_mul,Complex.exp_zero]
+    ring
+
+theorem gap_kills (E : X → ℝ) (times : List ℝ) (R : Matrix X X ℂ)
+    {i j : X} (ne : E i ≠ E j) (hit : Real.pi / |E i - E j| ∈ times) :
+    phaseReads E times R i j = 0 := by
+  induction times with
+  | nil => simp at hit
+  | cons t ts ih =>
+    rcases List.mem_cons.mp hit with rfl | rest
+    · exact half_zero E ne _
+    rw [phaseReads,half_entry,ih rest,mul_zero,add_zero,mul_zero]
+
+theorem gap_average {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (R : Matrix X X ℂ) :
+    phaseReads (transfer F E) (gapTimes (transfer F E)) (unitaryConj (basisMove F) R) =
+      batteryRead F E R := by
+  rw [battery_pinching rev]
+  ext i j
+  rw [pinch_apply]
+  have iffE : (afterCharge F E ∘ F) i = (afterCharge F E ∘ F) j ↔
+      transfer F E i = transfer F E j := by
+    rw [Subtype.ext_iff]
+    simp only [transfer,afterCharge,Function.comp_apply,rev i,rev j]
+  split
+  · next h => exact gap_keeps _ _ _ (iffE.mp h)
+  · next h =>
+      have ne := mt iffE.mpr h
+      apply gap_kills _ _ _ ne
+      apply List.mem_map.mpr
+      refine ⟨_,Finset.mem_toList.mpr (Finset.mem_erase.mpr
+        ⟨abs_ne_zero.mpr (sub_ne_zero.mpr ne),?_⟩),rfl⟩
+      exact Finset.mem_image.mpr ⟨(i,j),Finset.mem_univ _,rfl⟩
+
+theorem gap_fixed {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (R : Matrix X X ℂ) (t : ℝ) :
+    unitaryConj (PhaseOrbit.turn (energyPhase (transfer F E) t) 1) (batteryRead F E R) =
+      batteryRead F E R := by
+  ext i j
+  rw [PhaseOrbit.tick_entry,phase_difference,battery_pinching rev,pinch_apply]
+  split
+  · next eq =>
+      have same : transfer F E i = transfer F E j := by
+        simpa only [transfer,afterCharge,Function.comp_apply,rev i,rev j] using
+          congrArg Subtype.val eq
+      rw [same,sub_self,mul_zero,Complex.ofReal_zero,zero_mul,Complex.exp_zero,one_mul]
+  · rw [mul_zero]
+
+theorem blind_half (E : X → ℝ) (read : Matrix X X ℂ →+ Matrix X X ℂ)
+    (blind : ∀ t, PhaseOrbit.OriginBlind (energyPhase E t) read)
+    (R : Matrix X X ℂ) (t : ℝ) : read (halfRead E t R) = read R := by
+  have two : halfRead E t R + halfRead E t R =
+      R + unitaryConj (PhaseOrbit.turn (energyPhase E t) 1) R := by
+    ext i j
+    simp only [halfRead,Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+    ring
+  have e := congrArg read two
+  rw [map_add,map_add,blind t R] at e
+  ext i j
+  have h := congrArg (fun A : Matrix X X ℂ => A i j) e
+  simp only [Matrix.add_apply] at h
+  linear_combination h / 2
+
+theorem transfer_readout {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (read : Matrix X X ℂ →+ Matrix X X ℂ)
+    (blind : ∀ t, PhaseOrbit.OriginBlind (energyPhase (transfer F E) t) read)
+    (faithful : ∀ A, (∀ t, unitaryConj (PhaseOrbit.turn (energyPhase (transfer F E) t) 1) A = A)
+      → read A = A) (R : Matrix X X ℂ) :
+    read (unitaryConj (basisMove F) R) = batteryRead F E R := by
+  have same (ts : List ℝ) : read (phaseReads (transfer F E) ts (unitaryConj (basisMove F) R)) =
+      read (unitaryConj (basisMove F) R) := by
+    induction ts with
+    | nil => rfl
+    | cons t ts ih => rw [phaseReads,blind_half _ read blind,ih]
+  exact (same (gapTimes (transfer F E))).symm.trans (by
+    rw [gap_average rev]; exact faithful _ (gap_fixed rev E R))
+
+omit [DecidableEq X] in
+theorem gap_positive (E : X → ℝ) (t : ℝ) (mem : t ∈ gapTimes E) : 0 < t := by
+  obtain ⟨g,hg,rfl⟩ := List.mem_map.mp mem
+  obtain ⟨ne,h⟩ := Finset.mem_erase.mp (Finset.mem_toList.mp hg)
+  obtain ⟨ij,_,rfl⟩ := Finset.mem_image.mp h
+  exact div_pos Real.pi_pos (lt_of_le_of_ne (abs_nonneg _) (Ne.symm ne))
+
+theorem transfer_spine {F : X → X} (rev : Function.Involutive F)
+    (E : X → ℝ) (ρ : DensityMatrix X) :
+    let D := transfer F E
+    let V := unitaryConj (basisMove F) ρ.mat
+    let U := basisMove (batteryStep F E)
+    let H := Matrix.diagonal (fun s => (combinedEnergy F E s : ℂ))
+    Uᴴ * U = 1 ∧ H * U = U * H ∧
+    (∀ t ∈ gapTimes D, 0 < t ∧
+      PhaseOrbit.turn (energyPhase D t) 1 =
+        PhaseOrbit.turn (energyPhase E (-t)) 1 *
+          (basisMove F * PhaseOrbit.turn (energyPhase E t) 1 * basisMove F)) ∧
+    ∃ σ : DensityMatrix X,
+      σ.mat = MeasurementAsErasure.partialTraceRight (unitaryConj U (readyInput F E ρ.mat)) ∧
+      σ.mat = phaseReads D (gapTimes D) V ∧
+      (∀ read : Matrix X X ℂ →+ Matrix X X ℂ,
+        (∀ t, PhaseOrbit.OriginBlind (energyPhase D t) read) →
+        (∀ A, (∀ t, unitaryConj (PhaseOrbit.turn (energyPhase D t) 1) A = A) → read A = A) →
+        read V = σ.mat) ∧
+      vonNeumannEntropy ρ ≤ vonNeumannEntropy σ ∧
+      (vonNeumannEntropy ρ < vonNeumannEntropy σ ↔
+        ∃ i j, E i - E (F i) ≠ E j - E (F j) ∧ ρ.mat i j ≠ 0) := by
+  obtain ⟨σ,eq,le,strict⟩ := battery_entropy rev E ρ
+  exact ⟨basis_unitary (battery_involution rev E).injective,
+    basis_conserves _ (battery_energy rev E),
+    fun t h => ⟨gap_positive _ t h,transfer_echo rev E t⟩,
+    σ,eq,eq.trans (gap_average rev E ρ.mat).symm,
+    fun read blind faithful => (transfer_readout rev E read blind faithful ρ.mat).trans eq.symm,
+    le,strict⟩
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -7840,5 +8032,18 @@ end Chart
 #print axioms reservoir_span
 #print axioms charge_span
 #print axioms clock_span
+#print axioms energy_unitary
+#print axioms phase_difference
+#print axioms transfer_echo
+#print axioms half_entry
+#print axioms half_zero
+#print axioms gap_keeps
+#print axioms gap_kills
+#print axioms gap_average
+#print axioms gap_fixed
+#print axioms blind_half
+#print axioms transfer_readout
+#print axioms gap_positive
+#print axioms transfer_spine
 end
 end SpineCutBudget.Orbit
