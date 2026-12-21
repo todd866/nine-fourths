@@ -15983,6 +15983,172 @@ theorem bounce_gap {a d : ℝ} (ha : a ≠ 0) (hd : 0 < d) :
   exact ⟨exactGap,exactGap.symm ▸ sub_pos.mpr
     (inv_lt_one_of_one_lt₀ (Real.one_lt_cosh.mpr (mul_ne_zero ha hd.ne')))⟩
 
+
+section FinitePeak
+variable {m : ℕ}
+
+def peakScore (l b r : ℝ) := b - max l r
+
+def peakLaw (m : ℕ) (l b r : ProbDist Bool) :=
+  ((independentCopies m l).prod (independentCopies m r)).prod (independentCopies m b)
+
+def peakRead (w : (Bits m × Bits m) × Bits m) :=
+  peakScore (empiricalTie w.1.1) (empiricalTie w.2) (empiricalTie w.1.2)
+
+theorem event_cover {X : Type} [Fintype X] (law : ProbDist X) (U V W : X → Prop)
+    (cover : ∀ x, U x → V x ∨ W x) :
+    eventMass law U ≤ eventMass law V + eventMass law W := by
+  unfold eventMass
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro x _
+  have hx := law.nonneg x
+  by_cases h : U x
+  · rcases cover x h with v | w
+    · simp only [ite_eq_left h,ite_eq_left v]
+      split <;> linarith
+    simp only [ite_eq_left h,ite_eq_left w]
+    split <;> linarith
+  simp only [ite_eq_right h]
+  split_ifs <;> linarith
+
+theorem peak_tail (l b r : ProbDist Bool) (hm : 0 < m) {δ : ℝ} (pos : 0 < δ) :
+    eventMass (peakLaw m l b r) (fun w =>
+      δ ≤ |peakRead w - peakScore (l.prob true) (b.prob true) (r.prob true)|) ≤
+      3 / (m * δ^2) := by
+  let bad := fun (q : ProbDist Bool) (w : Bits m) => δ/2 ≤ |q.prob true - empiricalTie w|
+  let ends := fun w : Bits m × Bits m => bad l w.1 ∨ bad r w.2
+  have bound (q : ProbDist Bool) :
+      eventMass (independentCopies m q) (bad q) ≤ 1 / (m * δ^2) := by
+    have e := tie_tail q hm (half_pos pos) (bad q) (fun _ h => h)
+    rwa [show 4*(m:ℝ)*(δ/2)^2 = m*δ^2 by ring] at e
+  have h := event_cover ((independentCopies m l).prod (independentCopies m r))
+    ends (fun w => bad l w.1) (fun w => bad r w.2) (fun _ e => e)
+  rw [left_event,right_event] at h
+  refine le_trans (event_cover _ _ (fun w => ends w.1) (fun w => bad b w.2) ?_) ?_
+  · rintro ⟨⟨x,z⟩,y⟩ e
+    by_contra fail
+    simp only [ends,bad,not_or,not_le] at fail
+    have v := lt_of_le_of_lt (abs_max_sub_max_le_max (l.prob true) (r.prob true)
+      (empiricalTie x) (empiricalTie z)) (max_lt fail.1.1 fail.1.2)
+    change δ ≤ |(empiricalTie y - max (empiricalTie x) (empiricalTie z)) -
+      (b.prob true - max (l.prob true) (r.prob true))| at e
+    apply e.not_gt
+    rw [abs_lt]
+    constructor <;> linarith [(abs_lt.mp v).1,(abs_lt.mp v).2,
+      (abs_lt.mp fail.2).1,(abs_lt.mp fail.2).2]
+  unfold peakLaw
+  rw [left_event,right_event]
+  refine (add_le_add (h.trans (add_le_add (bound l) (bound r))) (bound b)).trans_eq ?_
+  ring
+
+def peakShots (δ risk : ℝ) := ⌈3 / (risk * δ^2)⌉₊
+
+theorem peak_budget (l b r : ProbDist Bool) {δ risk : ℝ} (pos : 0 < δ) (pr : 0 < risk)
+    (enough : peakShots δ risk ≤ m) (event : (Bits m × Bits m) × Bits m → Prop)
+    (bad : ∀ w, event w → δ ≤ |peakRead w - peakScore (l.prob true) (b.prob true) (r.prob true)|) :
+    eventMass (peakLaw m l b r) event ≤ risk := by
+  have h : 3 / (risk * δ^2) ≤ (m : ℝ) :=
+    (Nat.le_ceil _).trans (Nat.cast_le.mpr enough)
+  have pm : 0 < (m : ℝ) := lt_of_lt_of_le (by positivity) h
+  have hm : 0 < m := by exact_mod_cast pm
+  refine le_trans ?_ ((peak_tail l b r hm pos).trans ?_)
+  · unfold eventMass
+    apply Finset.sum_le_sum
+    intro w _
+    by_cases e : event w
+    · simp [e,bad w e]
+    rw [ite_eq_right e]
+    split
+    · exact ProbDist.nonneg _ _
+    exact le_rfl
+  rw [div_le_iff₀ (by positivity)] at h ⊢
+  linarith
+
+
+def probeAt (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
+    (f : Profile) (b s : ℝ) := shotLaw P hq k l (b * wave f s)
+
+theorem probe_order (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
+    (cold : last P hq l < 1/2) (f : Profile) {b : ℝ} (hb : 0 < b)
+    {s t : ℝ} (hs : b * wave f s ≤ Real.pi / 2) (ht : b * wave f t ≤ Real.pi / 2) :
+    (probeAt P hq k l f b s).prob true < (probeAt P hq k l f b t).prob true ↔
+      wave f s < wave f t := by
+  have ps : 0 < b * wave f s := mul_pos hb (Real.exp_pos _)
+  have pt : 0 < b * wave f t := mul_pos hb (Real.exp_pos _)
+  have sinpos (x : ℝ) (hx : 0 < x) (le : x ≤ Real.pi / 2) :
+      0 < Real.sin x := Real.sin_pos_of_pos_of_lt_pi hx (by linarith [Real.pi_pos])
+  have sq : Real.sin (b * wave f s) ^ 2 < Real.sin (b * wave f t) ^ 2 ↔
+      Real.sin (b * wave f s) < Real.sin (b * wave f t) := by
+    constructor <;> intro e <;> nlinarith [sinpos _ ps hs,sinpos _ pt ht]
+  rw [probeAt,probeAt,shot_population,shot_population,pop,pop,add_lt_add_iff_left,
+    mul_lt_mul_iff_right₀ (by linarith : 0 < 1 - 2*last P hq l),sq,
+    Real.strictMonoOn_sin.lt_iff_lt ⟨by linarith [Real.pi_pos],hs⟩
+      ⟨by linarith [Real.pi_pos],ht⟩,mul_lt_mul_iff_right₀ hb]
+
+def localTurn (f : Profile) (s d c : ℝ) :=
+  (∀ a, ¬ Solves f a) ∧ ∃ t ∈ Set.Ioo (s-d) (s+d),
+    Conformal.area c f (fun _ => t) ray < 0 ∧
+    ∀ (a : ℝ) (h : ℝ → ℝ), ExchangeLaw f a h → exchangeFlux f a h t < 0
+
+theorem finite_peak_test (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
+    (cold : last P hq l < 1/2) (f : Profile) {b d δ risk : ℝ} (hb : 0 < b)
+    (s : ℝ) (hd : 0 < d) (hc : 0 < c)
+    (left : b * wave f (s-d) ≤ Real.pi / 2) (mid : b * wave f s ≤ Real.pi / 2)
+    (right : b * wave f (s+d) ≤ Real.pi / 2)
+    (pos : 0 < δ) (pr : 0 < risk) (enough : peakShots δ risk ≤ m) :
+    let Q := probeAt P hq k l f b
+    let gap := peakScore ((Q (s-d)).prob true) ((Q s).prob true) ((Q (s+d)).prob true)
+    eventMass (peakLaw m (Q (s-d)) (Q s) (Q (s+d))) (fun w =>
+      (δ < peakRead w ∧ ¬ localTurn f s d c) ∨ (2*δ ≤ gap ∧ peakRead w ≤ δ)) ≤ risk := by
+  intro Q gap
+  have sound (h : 0 < gap) : localTurn f s d c := by
+    have peak := max_lt_iff.mp (sub_pos.mp h)
+    have hl := (probe_order P hq k l cold f hb left mid).mp peak.1
+    have hr := (probe_order P hq k l cold f hb right mid).mp peak.2
+    have pg : 0 < midpointGap (wave f (s-d)) (wave f s) (wave f (s+d)) := by
+      unfold midpointGap
+      linarith
+    obtain ⟨no,t,ht,area,flux⟩ := gap_stress f s hd pg le_rfl hc
+    refine ⟨no,t,ht,area,fun a h law => (flux a h law).trans ?_⟩
+    have w : 0 < wave f t := Real.exp_pos _
+    exact mul_neg_of_neg_of_pos (by linarith) (by positivity)
+  apply peak_budget _ _ _ pos pr enough
+  intro w e
+  change δ ≤ |peakRead w - gap|
+  rcases e with ⟨hit,no⟩ | ⟨large,miss⟩
+  · have ng := le_of_not_gt (mt sound no)
+    linarith [le_abs_self (peakRead w - gap)]
+  linarith [neg_le_abs (peakRead w - gap)]
+
+
+theorem bounce_population (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
+    (cold : last P hq l < 1/2) {a b d : ℝ} (ha : a ≠ 0) (hd : 0 < d)
+    (hb : 0 < b) (small : b ≤ Real.pi / 2) :
+    let Q := probeAt P hq k l (bounce a) b
+    let gap := peakScore ((Q (0-d)).prob true) ((Q 0).prob true) ((Q (0+d)).prob true)
+    gap = (1-2*last P hq l) * (Real.sin b ^ 2 - Real.sin (b / Real.cosh (a*d)) ^ 2) ∧
+      0 < gap := by
+  intro Q gap
+  have e (z : ℝ) : wave (bounce a) z = (Real.cosh (a*z))⁻¹ := by
+    have q : (bounce a).1 z = Real.log (Real.cosh (a*z)) := neg_neg _
+    rw [wave,q,Real.exp_neg,Real.exp_log (Real.cosh_pos _)]
+  have z : wave (bounce a) 0 = 1 := by simp [e]
+  have lt : wave (bounce a) d < wave (bounce a) 0 := by
+    rw [z,e]
+    exact inv_lt_one_of_one_lt₀ (Real.one_lt_cosh.mpr (mul_ne_zero ha hd.ne'))
+  have mid : b * wave (bounce a) 0 ≤ Real.pi / 2 := by rwa [z,mul_one]
+  have far := (mul_lt_mul_of_pos_left lt hb).le.trans mid
+  have eq : Q (0-d) = Q d := by simp [Q,probeAt,e]
+  unfold gap peakScore
+  rw [eq,zero_add,max_self]
+  refine ⟨?_,sub_pos.mpr ((probe_order P hq k l cold _ hb far mid).mpr lt)⟩
+  unfold Q probeAt
+  rw [shot_population,shot_population,z,mul_one,e,← div_eq_mul_inv,pop,pop]
+  ring
+
+end FinitePeak
+
 end CurrentMetric
 
 end CountMetric
@@ -16893,5 +17059,11 @@ end QuarterField
 #print axioms gap_decision
 #print axioms count_gap_test
 #print axioms bounce_gap
+#print axioms event_cover
+#print axioms peak_tail
+#print axioms peak_budget
+#print axioms probe_order
+#print axioms finite_peak_test
+#print axioms bounce_population
 end
 end SpineCutBudget.Orbit

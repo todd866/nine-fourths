@@ -727,6 +727,17 @@ If each transformed reading has error at most ε and the estimated gap is at lea
 
 [Orbit.count_gap_test](../checks/SpineOrbit.lean#L15955) uses three independent banks of count measurements. At fixed spacing and threshold δ, the probability of disagreeing with the true gap decision tends to zero in the weak-drive count limit, provided the true gap differs from δ. This supplies no finite confidence level. A positive gap alone cannot identify the interaction, and a negative test cannot establish free motion.
 
+### How many shots suffice for a finite drive test?
+
+[Orbit.finite_peak_test](../checks/SpineOrbit.lean#L16094) uses one quarter probe at three equally spaced settings with common drive b > 0 and common baseline p₀ < 1/2. Check that each angle b w is at most π/2. The exact excited probability is p₀ + (1 − 2p₀) sin²(b w). [Orbit.probe_order](../checks/SpineOrbit.lean#L16072) makes this an increasing reading of inverse scale. The earlier weak-drive test uses a different estimator.
+
+Choose a threshold δ > 0 and risk α between zero and one before sampling. Take m = ⌈3/(α δ²)⌉ independent shots per setting. Flag if the middle excited fraction exceeds the larger outer fraction by more than δ. Under the product sampling model, the probability of either of these errors is at most α.
+
+- Flagging when the conclusion fails. The conclusion excludes free flow, locates a negative conformal area target inside the interval and forces negative spatial correction there under exchange.
+- Missing a peak whose true middle probability exceeds both outer probabilities by at least 2δ.
+
+For δ = 0.05 and α = 0.05 this gives 24,000 shots per setting, 72,000 total. [Orbit.bounce_population](../checks/SpineOrbit.lean#L16125) gives the centered bounce gap as (1 − 2p₀) times the difference between sin²(b) and sin²(b/cosh(ad)). Half that gap is a possible design threshold for a specified bounce. The variance bound is sufficient and can be conservative. It covers sampling error for a single prespecified test. Calibration errors, angle ambiguity and searches across intervals need separate treatment.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -766,6 +777,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Finite peak test | [Orbit.finite_peak_test](../checks/SpineOrbit.lean#L16094) | The probability of an unsupported positive claim or missing a peak of at least twice the threshold is at most the chosen risk. | Three independent batches, common baseline below half and all drive angles at most π/2. |
+| Finite peak test | [Orbit.bounce_population](../checks/SpineOrbit.lean#L16125) | The centered bounce has an explicit positive finite-drive population gap. | Nonzero rate, positive spacing, increasing response branch. |
+| Finite peak test | [Orbit.probe_order](../checks/SpineOrbit.lean#L16072) | Ordering the population probabilities orders the inverse scales. | Positive common drive and increasing response branch. |
+| Finite peak test | [Orbit.peak_budget](../checks/SpineOrbit.lean#L16047) | The ceiling of 3 divided by risk times squared threshold suffices per setting. | Applies to errors requiring a score discrepancy at least the threshold. |
+| Finite peak test | [Orbit.peak_tail](../checks/SpineOrbit.lean#L16015) | The chance of an absolute peak score error of at least δ is at most 3/(m δ²). | Independent Bernoulli shots in each batch under a product law. |
+| Finite peak test | [Orbit.event_cover](../checks/SpineOrbit.lean#L15998) | The probability of an event covered by two others is bounded by the sum of their probabilities. | Finite probability distribution. |
 | Three readings | [Orbit.count_gap_test](../checks/SpineOrbit.lean#L15955) | The probability of a wrong threshold decision tends to zero away from equality. A true positive gap above threshold rules out free flow. | Three independent count banks, limiting count assumptions, known power and conformal probes. |
 | Three readings | [Orbit.gap_counts](../checks/SpineOrbit.lean#L15899) | The estimated midpoint gap converges in probability. | Fixed spacing and positive response power. |
 | Three readings | [Orbit.gap_decision](../checks/SpineOrbit.lean#L15924) | A strict threshold decision is consistent for a converging estimator away from equality. | No sample budget. |
@@ -2376,6 +2393,11 @@ python3 tools/registration_map.py --route Orbit.count_gap_test Orbit.gap_stress
 python3 tools/registration_map.py --route Orbit.gap_counts Orbit.level_counts
 python3 tools/registration_map.py --route Orbit.noisy_gap Orbit.gap_acceleration
 python3 tools/registration_map.py --route Orbit.gap_stress Orbit.exchange_equation
+python3 tools/registration_map.py --route Orbit.finite_peak_test Orbit.probe_order
+python3 tools/registration_map.py --route Orbit.finite_peak_test Orbit.gap_stress
+python3 tools/registration_map.py --route Orbit.finite_peak_test Orbit.peak_budget
+python3 tools/registration_map.py --route Orbit.peak_budget Orbit.tie_tail
+python3 tools/registration_map.py --route Orbit.bounce_population Orbit.shot_population
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
