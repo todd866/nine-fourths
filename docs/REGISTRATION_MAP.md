@@ -914,6 +914,14 @@ Write w = |1−z²|². The effective downward and upward coefficients are d = 1+
 
 For a common excitation gap Δ and thermal ratios exp(−βΔ), the difference in inverse temperatures times Δ is ln(3/4) − ln(1/4) = ln 3. At stationarity the two excitation channels carry equal currents and the two ports exchange equal and opposite fluxes. The export convention counts twice the warm current into one excitation times this log ratio. [Orbit.export_law](../checks/SpineOrbit.lean#L19919) gives export above (ln 3)/2 exactly when ground population exceeds one half. This number uses the doubled generator normalization. It is neither a universal entropy bound nor the integrated cost of reaching the state.
 
+### Where do the two directions of a thermal jump come from?
+
+Prepare a two-level auxiliary system with populations 1/(1+r) and r/(1+r). Couple a lowering matrix L to excitation of the auxiliary system and its adjoint to de-excitation. [Orbit.exchange_unit](../checks/SpineOrbit.lean#L20023) proves reversibility for every angle. [Orbit.exchange_energy](../checks/SpineOrbit.lean#L20109) proves conservation of joint energy when every nonzero entry lowers by the auxiliary gap. [Orbit.port_energy](../checks/SpineOrbit.lean#L20130) checks this condition for the two excited levels.
+
+Trace out the auxiliary system. At zero angle [Orbit.bath_return](../checks/SpineOrbit.lean#L20099) recovers the input. The first derivative vanishes because the first change lies in the off-diagonal blocks. In [Orbit.read_response](../checks/SpineOrbit.lean#L20066) the second derivative gives the downward and upward terms in ratio 1 to r, with the normalization fixed by the preparation.
+
+Weight each response by 1+r. [Orbit.contact_selection](../checks/SpineOrbit.lean#L20147) recovers the generator used in [Orbit.selection_export](../checks/SpineOrbit.lean#L19989). The warm and cold ratios 3/4 and 1/4 and amplitudes 1 and 1−z are inputs. This identity concerns curvature at zero contact angle. Deriving a sequence of contacts that realizes the relaxation equation and explaining the source of the phase coupling remain open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -953,6 +961,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible thermal contacts | [Orbit.exchange_unit](../checks/SpineOrbit.lean#L20023) | The joint exchange is unitary at every contact angle. | Finite system and a two-level auxiliary system. |
+| Reversible thermal contacts | [Orbit.port_energy](../checks/SpineOrbit.lean#L20130) | Both excitation channels commute with total energy. | Equal excitation gaps matched to the auxiliary gap. |
+| Reversible thermal contacts | [Orbit.bath_return](../checks/SpineOrbit.lean#L20099) | At zero angle the reduced state equals the input. | Auxiliary population ratio r ≥ 0. |
+| Reversible thermal contacts | [Orbit.read_response](../checks/SpineOrbit.lean#L20066) | The first derivative vanishes. The second derivative is the paired generator divided by 1 + r. | Product preparation and partial trace. The derivative is with respect to angle. |
+| Reversible thermal contacts | [Orbit.contact_selection](../checks/SpineOrbit.lean#L20147) | Four weighted second derivatives recover the competing ports generator. | The couplings, populations and weights are supplied. |
 | Relaxation and export | [Orbit.ground_relaxes](../checks/SpineOrbit.lean#L19808) | The ground entry relaxes exponentially to its stationary value. | For any density path satisfying the three-level equation on the nonnegative half-line. |
 | Relaxation and export | [Orbit.port_relaxes](../checks/SpineOrbit.lean#L19832) | Every matrix entry converges, including the initially coherent entries. | Conditional on a solution. No independent existence theorem for arbitrary initial states. |
 | Relaxation and export | [Orbit.port_capture](../checks/SpineOrbit.lean#L19886) | Starting at or below half, a strict majority occurs somewhere exactly in the stationary phase window. | Fixed phase and reservoir parameters. |
@@ -2870,6 +2883,10 @@ python3 tools/registration_map.py --route Orbit.port_capture Orbit.ground_path
 python3 tools/registration_map.py --route Orbit.selection_export Orbit.fill_derivative
 python3 tools/registration_map.py --route Orbit.selection_export Orbit.port_window
 python3 tools/registration_map.py --route Orbit.selection_export Orbit.port_current
+python3 tools/registration_map.py --route Orbit.contact_selection Orbit.read_response
+python3 tools/registration_map.py --route Orbit.read_response Orbit.exchange_diff
+python3 tools/registration_map.py --route Orbit.port_energy Orbit.exchange_energy
+python3 tools/registration_map.py --route Orbit.exchange_unit Orbit.exchange_adjoint
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

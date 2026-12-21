@@ -20000,6 +20000,159 @@ theorem selection_export (unit : Complex.normSq z = 1) :
 
 end PortRelaxation
 
+
+/- The contact angle parametrizes a family of reversible exchanges. The response
+   is local at zero angle. No repeated-contact limit is assumed here. -/
+section BathCollision
+open NormedSpace
+open scoped Matrix.Norms.Operator
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+def exchangeBlock (L : Matrix J J ℂ) : Matrix (J ⊕ J) (J ⊕ J) ℂ :=
+  fromBlocks 0 (-Lᴴ) L 0
+
+noncomputable def exchangeTurn (L : Matrix J J ℂ) (t : ℝ) :=
+  NormedSpace.exp (t • exchangeBlock L)
+
+theorem exchange_adjoint (L : Matrix J J ℂ) (t : ℝ) :
+    (exchangeTurn L t)ᴴ = NormedSpace.exp (t • (-exchangeBlock L)) := by
+  have skew : (exchangeBlock L)ᴴ = -exchangeBlock L := by
+    simp [exchangeBlock,fromBlocks_conjTranspose,fromBlocks_neg]
+  rw [exchangeTurn,← Matrix.exp_conjTranspose,conjTranspose_smul,star_trivial,skew]
+
+theorem exchange_unit (L : Matrix J J ℂ) (t : ℝ) :
+    (exchangeTurn L t)ᴴ * exchangeTurn L t = 1 := by
+  rw [exchange_adjoint,exchangeTurn,smul_neg,← Matrix.exp_add_of_commute _ _
+    (Commute.refl (t • exchangeBlock L)).neg_left,neg_add_cancel,NormedSpace.exp_zero]
+
+noncomputable def traceBath :
+    Matrix (J ⊕ J) (J ⊕ J) ℂ →L[ℝ] Matrix J J ℂ :=
+  LinearMap.toContinuousLinearMap {
+    toFun := fun M => M.toBlocks₁₁ + M.toBlocks₂₂
+    map_add' := by intro A B; ext i j; simp [toBlocks₁₁,toBlocks₂₂]; ring
+    map_smul' := by intro r A; ext i j; simp [toBlocks₁₁,toBlocks₂₂,smul_add] }
+
+omit [DecidableEq J] in
+theorem trace_blocks (A B C D : Matrix J J ℂ) :
+    traceBath (fromBlocks A B C D) = A + D := rfl
+
+noncomputable def exchangePath (L : Matrix J J ℂ) (X : Matrix (J ⊕ J) (J ⊕ J) ℂ) (t : ℝ) :=
+  unitaryConj (exchangeTurn L t) X
+
+def driftBlock (L : Matrix J J ℂ) (X : Matrix (J ⊕ J) (J ⊕ J) ℂ) :=
+  exchangeBlock L * X - X * exchangeBlock L
+
+theorem exchange_diff (L : Matrix J J ℂ) (X : Matrix (J ⊕ J) (J ⊕ J) ℂ) (t : ℝ) :
+    HasDerivAt (exchangePath L X) (driftBlock L (exchangePath L X t)) t := by
+  unfold exchangePath unitaryConj driftBlock
+  simp only [exchange_adjoint]
+  unfold exchangeTurn
+  refine (((hasDerivAt_exp_smul_const' (exchangeBlock L) t).mul_const X).mul
+    (hasDerivAt_exp_smul_const (-exchangeBlock L) t)).congr_deriv ?_
+  simp [Matrix.mul_assoc,sub_eq_add_neg]
+  rfl
+
+noncomputable def bathStart (r : ℝ) (R : Matrix J J ℂ) :=
+  ((1+r)⁻¹ : ℝ) • fromBlocks R (0 : Matrix J J ℂ) (0 : Matrix J J ℂ) ((r : ℂ) • R)
+
+noncomputable def bathRead (L : Matrix J J ℂ) (r : ℝ) (R : Matrix J J ℂ) (t : ℝ) :=
+  traceBath (exchangePath L (bathStart r R) t)
+
+omit [DecidableEq J] in
+theorem drift_smul (L : Matrix J J ℂ) (X : Matrix (J ⊕ J) (J ⊕ J) ℂ) (a : ℝ) :
+    driftBlock L (a • X) = a • driftBlock L X := by
+  rw [driftBlock,Matrix.mul_smul,Matrix.smul_mul,← smul_sub]; rfl
+
+theorem read_response (L : Matrix J J ℂ) (r : ℝ) (R : Matrix J J ℂ) :
+    deriv (bathRead L r R) 0 = 0 ∧
+    deriv (deriv (bathRead L r R)) 0 = (1+r)⁻¹ • bathPair L r R := by
+  let X := bathStart r R
+  have zero : exchangePath L X 0 = X := by
+    simp [exchangePath,unitaryConj,exchangeTurn]
+  have first : deriv (bathRead L r R) = fun t =>
+      traceBath (driftBlock L (exchangePath L X t)) := by
+    funext t
+    exact (traceBath.hasFDerivAt.comp_hasDerivAt t (exchange_diff L X t)).deriv
+  have second := traceBath.hasFDerivAt.comp_hasDerivAt 0
+    (((exchange_diff L X 0).const_mul (exchangeBlock L)).sub
+      ((exchange_diff L X 0).mul_const (exchangeBlock L)))
+  rw [first]
+  constructor
+  · change traceBath (driftBlock L (exchangePath L X 0)) = 0
+    rw [zero]
+    unfold X bathStart
+    rw [drift_smul,map_smul]
+    simp [driftBlock,exchangeBlock,sub_eq_add_neg,fromBlocks_multiply,fromBlocks_neg,
+      fromBlocks_add,trace_blocks]
+  refine second.deriv.trans ?_
+  change traceBath (driftBlock L (driftBlock L (exchangePath L X 0))) = _
+  rw [zero]
+  unfold X bathStart
+  rw [drift_smul,drift_smul,map_smul]
+  congr 1
+  simp only [driftBlock,exchangeBlock,sub_eq_add_neg,fromBlocks_multiply,fromBlocks_neg,fromBlocks_add,
+    trace_blocks,zero_mul,mul_zero,zero_add,add_zero,neg_zero,neg_mul,mul_neg,neg_neg,
+    bathPair,jumpTerm,Matrix.mul_smul,Matrix.smul_mul,Matrix.mul_assoc,conjTranspose_conjTranspose,
+    smul_add,smul_neg,mul_add,add_mul]
+  abel
+
+theorem bath_return (L : Matrix J J ℂ) (r : ℝ) (hr : 0 ≤ r) (R : Matrix J J ℂ) :
+    bathRead L r R 0 = R := by
+  simp only [bathRead,exchangePath,unitaryConj,exchangeTurn,zero_smul,NormedSpace.exp_zero,
+    conjTranspose_one,one_mul,mul_one,bathStart,map_smul,trace_blocks,Complex.coe_smul]
+  rw [show R + r • R = (1+r) • R by rw [add_smul,one_smul],smul_smul,inv_mul_cancel₀ (show 1+r ≠ 0 by linarith),one_smul]
+
+noncomputable def jointLevels (E : J → ℝ) (gap : ℝ) :=
+  fromBlocks (diagonal fun i => (E i : ℂ)) (0 : Matrix J J ℂ) (0 : Matrix J J ℂ)
+    (diagonal fun i => ((E i + gap : ℝ) : ℂ))
+
+theorem exchange_energy (L : Matrix J J ℂ) (E : J → ℝ) (gap t : ℝ)
+    (lower : ∀ i j, L i j ≠ 0 → E j - E i = gap) :
+    Commute (jointLevels E gap) (exchangeTurn L t) := by
+  let A := diagonal fun i => (E i : ℂ)
+  let B := diagonal fun i => ((E i + gap : ℝ) : ℂ)
+  have f : B * L = L * A := by
+    ext i j
+    unfold A B
+    rw [diagonal_mul,mul_diagonal]
+    by_cases h : L i j = 0
+    · simp [h]
+    rw [show E i + gap = E j by linarith [lower i j h],mul_comm]
+  have g : Lᴴ * B = A * Lᴴ := by
+    have a : Aᴴ = A := by ext i j; by_cases h : i = j <;> simp [A,h,Ne.symm]
+    have b : Bᴴ = B := by ext i j; by_cases h : i = j <;> simp [B,h,Ne.symm]
+    simpa only [conjTranspose_mul,a,b] using congrArg Matrix.conjTranspose f
+  have c : Commute (jointLevels E gap) (exchangeBlock L) := by
+    change fromBlocks A 0 0 B * exchangeBlock L = exchangeBlock L * fromBlocks A 0 0 B
+    simp [exchangeBlock,fromBlocks_multiply,f,g]
+  exact (c.smul_right t).exp_right
+
+theorem port_energy (k : Fin 3) (hk : k ≠ 0) (z : ℂ) (gap t : ℝ) :
+    Commute (jointLevels (fun i : Fin 3 => if i = 0 then 0 else gap) gap)
+      (exchangeTurn (downPort k z) t) := by
+  apply exchange_energy
+  intro i j h
+  by_cases p : i = 0 ∧ j = k
+  · simp [p.1,p.2,hk]
+  exact (h (by simp [downPort,p])).elim
+
+noncomputable def contactResponse (L : Matrix J J ℂ) (r : ℝ) (R : Matrix J J ℂ) :=
+  (1+r) • deriv (deriv (bathRead L r R)) 0
+
+theorem contact_pair (L : Matrix J J ℂ) (r : ℝ) (hr : 0 ≤ r) (R : Matrix J J ℂ) :
+    contactResponse L r R = bathPair L r R := by
+  rw [contactResponse,(read_response L r R).2,smul_smul,
+    mul_inv_cancel₀ (show 1+r ≠ 0 by linarith),one_smul]
+
+theorem contact_selection (z : ℂ) (R : Matrix (Fin 3) (Fin 3) ℂ) :
+    contactResponse (downPort 1 1) (3/4) R + contactResponse (downPort 2 1) (3/4) R +
+    (contactResponse (downPort 1 (1-z)) (1/4) R + contactResponse (downPort 2 (1-z)) (1/4) R)
+      = competingPorts z R := by
+  simp only [contact_pair _ _ (by norm_num : (0 : ℝ) ≤ 3/4),
+    contact_pair _ _ (by norm_num : (0 : ℝ) ≤ 1/4),competingPorts,twinPort]
+
+end BathCollision
+
 end CurrentVote
 
 end FinitePeak
@@ -21118,5 +21271,16 @@ end QuarterField
 #print axioms fill_derivative
 #print axioms fill_run
 #print axioms selection_export
+#print axioms exchange_adjoint
+#print axioms exchange_unit
+#print axioms trace_blocks
+#print axioms exchange_diff
+#print axioms drift_smul
+#print axioms read_response
+#print axioms bath_return
+#print axioms exchange_energy
+#print axioms port_energy
+#print axioms contact_pair
+#print axioms contact_selection
 end
 end SpineCutBudget.Orbit
