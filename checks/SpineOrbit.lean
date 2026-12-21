@@ -20965,6 +20965,179 @@ theorem fresh_echo_loss (E : J → ℝ) (R : Matrix J J ℂ) {i j : J} (ne : E i
 
 end RetainedPhase
 
+
+section ContactInformation
+open CutStationarity PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare
+open scoped Matrix.Norms.L2Operator Kronecker
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+noncomputable def gapWeight (r : ℝ) (hr : 0 ≤ r) : ProbDist Bool where
+  prob b := if b then r / (1+r) else 1 / (1+r)
+  nonneg b := by split <;> positivity
+  sum_eq_one := by
+    simp only [Fintype.sum_bool,↓reduceIte,Bool.false_eq_true]
+    rw [← add_div,add_comm r,div_self (show 1+r ≠ 0 by linarith)]
+
+noncomputable def gapPhase (E : J → ℝ) (t : ℝ) (p : J × Bool) :=
+  if p.2 then phaseAt t (E p.1) else 1
+
+theorem gap_phase_unit (E : J → ℝ) (t : ℝ) :
+    (diagonal (gapPhase E t))ᴴ * diagonal (gapPhase E t) = 1 := by
+  rw [diagonal_conjTranspose,diagonal_mul_diagonal]
+  have u (p : J × Bool) : ‖gapPhase E t p‖ = 1 := by
+    unfold gapPhase
+    split
+    · exact phase_at_unit _ _
+    exact norm_one
+  simp [Complex.conj_mul',u]
+
+noncomputable def gapJoint (E : J → ℝ) (t r : ℝ) (hr : 0 ≤ r) (ρ : DensityMatrix J) :=
+  unitaryConjDensity (gap_phase_unit E t)
+    (kronDensity ρ (classicalState (gapWeight r hr)))
+
+theorem gap_joint_entry (E : J → ℝ) (t r : ℝ) (hr : 0 ≤ r) (ρ : DensityMatrix J)
+    (i j : J) (a b : Bool) :
+    (gapJoint E t r hr ρ).mat (i,a) (j,b) =
+      gapPhase E t (i,a) * (ρ.mat i j * (classicalState (gapWeight r hr)).mat a b) *
+        conj (gapPhase E t (j,b)) := by
+  simp [gapJoint,unitaryConjDensity,unitaryConj,diagonal_conjTranspose,
+    mul_diagonal,diagonal_mul,kronDensity]
+
+theorem gap_marginal (E : J → ℝ) (t r : ℝ) (hr : 0 ≤ r) (ρ : DensityMatrix J) :
+    (margL (gapJoint E t r hr ρ)).mat = phaseContact (phaseAt t ∘ E) r ρ.mat := by
+  ext i j
+  change partialTraceRight _ i j = _
+  rw [partialTraceRight_apply,Fintype.sum_bool,gap_joint_entry,gap_joint_entry,phase_entry]
+  simp [gapPhase,gapWeight,classicalState,contactFactor,div_eq_mul_inv]
+  ring
+
+theorem gap_auxiliary (E : J → ℝ) (t r : ℝ) (hr : 0 ≤ r) (ρ : DensityMatrix J) :
+    margM (gapJoint E t r hr ρ) = classicalState (gapWeight r hr) := by
+  apply DensityMatrix.ext
+  ext a b
+  change partialTraceLeft _ a b = _
+  rw [partialTraceLeft_apply]
+  have tr : ∑ i, ρ.mat i i = 1 := ρ.trace_eq_one
+  by_cases e : a = b
+  · subst b
+    have u (i : J) : gapPhase E t (i,a) * conj (gapPhase E t (i,a)) = 1 := by
+      cases a <;> simp [gapPhase,Complex.mul_conj',phase_at_unit]
+    simp only [gap_joint_entry,mul_right_comm (gapPhase E t _) _ (conj _),u,one_mul,
+      ← Finset.sum_mul,tr]
+  simp [gap_joint_entry,classicalState,e]
+
+theorem gap_information (E : J → ℝ) (t r : ℝ) (hr : 0 ≤ r) (ρ : DensityMatrix J) :
+    CutStationarity.mutualInfo (gapJoint E t r hr ρ) =
+      vonNeumannEntropy (margL (gapJoint E t r hr ρ)) - vonNeumannEntropy ρ := by
+  rw [CutStationarity.mutualInfo,gap_auxiliary]
+  have h := vonNeumann_unitaryConj (gap_phase_unit E t)
+    (kronDensity ρ (classicalState (gapWeight r hr)))
+  rw [entropy_kron] at h
+  rw [show vonNeumannEntropy (gapJoint E t r hr ρ) = _ from h]
+  ring
+
+/-- Each new control starts independent of the current system. Count the mutual
+    information immediately after the interaction, before dropping that control. -/
+noncomputable def gapLedger (E : J → ℝ) (r : ℝ) (hr : 0 ≤ r) (ρ : DensityMatrix J) :
+    List ℝ → DensityMatrix J × ℝ
+  | [] => (ρ,0)
+  | t :: ts =>
+    let prev := gapLedger E r hr ρ ts
+    let pair := gapJoint E t r hr prev.1
+    (margL pair,prev.2 + CutStationarity.mutualInfo pair)
+
+theorem gap_ledger_state (E : J → ℝ) (r : ℝ) (hr : 0 ≤ r) (ρ : DensityMatrix J)
+    (ts : List ℝ) : (gapLedger E r hr ρ ts).1.mat = gapContacts E r ts ρ.mat := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih => simp only [gapLedger,gap_marginal,ih,gapContacts]
+
+theorem gap_ledger_info (E : J → ℝ) (r : ℝ) (hr : 0 ≤ r) (ρ : DensityMatrix J)
+    (ts : List ℝ) : (gapLedger E r hr ρ ts).2 =
+      vonNeumannEntropy (gapLedger E r hr ρ ts).1 - vonNeumannEntropy ρ := by
+  induction ts with
+  | nil => simp [gapLedger]
+  | cons t ts ih =>
+    simp only [gapLedger,gap_information,ih]
+    ring
+
+noncomputable def gapInfo (E : J → ℝ) (ρ : DensityMatrix J) :=
+  (gapLedger E 1 zero_le_one ρ (gapTimes E)).2
+
+variable {B : Type} [Fintype B] [DecidableEq B]
+
+theorem gap_info_eq (E : J → ℝ) (ρ : DensityMatrix J) (blk : J → B)
+    (classes : ∀ i j, E i = E j ↔ blk i = blk j) :
+    gapInfo E ρ = vonNeumannEntropy (pinchDensity blk ρ) - vonNeumannEntropy ρ := by
+  have eq : (gapLedger E 1 zero_le_one ρ (gapTimes E)).1 = pinchDensity blk ρ := by
+    apply DensityMatrix.ext
+    rw [gap_ledger_state,balanced_gap E blk classes]
+    rfl
+  rw [gapInfo,gap_ledger_info,eq]
+
+theorem gap_info_pos (E : J → ℝ) (ρ : DensityMatrix J) :
+    0 < gapInfo E ρ ↔ ∃ i j, E i ≠ E j ∧ ρ.mat i j ≠ 0 := by
+  rw [gap_info_eq E ρ _ (energy_classes E),sub_pos,vonNeumann_pinch_gt_iff]
+  simp only [ne_eq,← energy_classes]
+
+theorem gap_info_relative (E : J → ℝ) (ρ : DensityMatrix J) :
+    gapInfo E ρ = quantumRelEnt ρ (pinchDensity (energyLabel E) ρ) := by
+  rw [gap_info_eq E ρ _ (energy_classes E),vonNeumann_pinch_sub_eq_relEnt]
+
+theorem gap_info_step (G : QuantumHistory J B) (E : ℕ → J → ℝ)
+    (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j) (m : ℕ) :
+    gapInfo (E m) (G.pre m) =
+      vonNeumannEntropy (G.state (m+1)) - vonNeumannEntropy (G.state m) := by
+  rw [gap_info_eq _ _ _ (matchE m),QuantumHistory.state_succ,
+    show vonNeumannEntropy (G.pre m) = _ from vonNeumann_unitaryConj (G.unitary m) (G.state m)]
+
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {d : ℕ} {H : Measurer d}
+
+noncomputable def cutInfo (D : Reading H) (L : EnergyReading D) (k : Fin d → ℝ) :=
+  let P := D.cut.pencil k
+  ∑ m ∈ Finset.Ico P.p P.q, gapInfo (L.levels k m) ((D.quantum.quantum k).hist.pre m)
+
+theorem cut_info_eq (D : Reading H) (L : EnergyReading D) (k : Fin d → ℝ) :
+    cutInfo D L k = entropy D k := by
+  let G := (D.quantum.quantum k).hist
+  let P := D.cut.pencil k
+  unfold cutInfo entropy PhaseOrbit.produced
+  simp only [gap_info_step (D.quantum.quantum k).hist (L.levels k) (L.agrees k),PhaseOrbit.density_eq]
+  exact Finset.sum_Ico_sub (fun m => vonNeumannEntropy (G.state m)) P.hpq
+
+theorem cut_info_pos (D : Reading H) (L : EnergyReading D) (k : Fin d → ℝ) :
+    0 < cutInfo D L k ↔ ∃ m ∈ Finset.Ico (D.cut.pencil k).p (D.cut.pencil k).q,
+      ∃ i j, L.levels k m i ≠ L.levels k m j ∧
+        ((D.quantum.quantum k).hist.pre m).mat i j ≠ 0 := by
+  have nn (E : D.quantum.V k → ℝ) (ρ : DensityMatrix (D.quantum.V k)) : 0 ≤ gapInfo E ρ := by
+    rw [gap_info_eq E ρ _ (energy_classes E),sub_nonneg]
+    exact vonNeumann_pinch_ge _ _
+  unfold cutInfo
+  dsimp only
+  rw [Finset.sum_pos_iff_of_nonneg (fun _ _ => nn _ _)]
+  simp only [gap_info_pos]
+
+theorem cut_info_bounds (D : Reading H) (L : EnergyReading D) {k : Fin d → ℝ} (hk : IsNull k) :
+    cutInfo D L k ≤ Real.log 2 * D.loss.bits k ∧
+    Real.log 2 * D.loss.bits k ≤ PhaseOrbit.accounted D.cut k ∧
+    Real.log 2 * D.loss.bits k ≤ H.deltaQ k / H.bath.kT := by
+  rw [cut_info_eq]
+  exact ⟨(bounds D hk).1,(PhaseOrbit.squeeze D.quantum hk).2,(bounds D hk).2⟩
+
+theorem cut_info_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (L : ∀ x, EnergyReading (R x)) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → cutInfo (R x) (L x) k =
+        (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  rw [field R E hd]
+  simp only [cut_info_eq,AreaLaw]
+
+end ContactInformation
+
 end CurrentVote
 
 end FinitePeak
@@ -22154,5 +22327,20 @@ end QuarterField
 #print axioms retained_capacity
 #print axioms reuse_criterion
 #print axioms fresh_echo_loss
+#print axioms gap_phase_unit
+#print axioms gap_joint_entry
+#print axioms gap_marginal
+#print axioms gap_auxiliary
+#print axioms gap_information
+#print axioms gap_ledger_state
+#print axioms gap_ledger_info
+#print axioms gap_info_eq
+#print axioms gap_info_pos
+#print axioms gap_info_relative
+#print axioms gap_info_step
+#print axioms cut_info_eq
+#print axioms cut_info_pos
+#print axioms cut_info_bounds
+#print axioms cut_info_field
 end
 end SpineCutBudget.Orbit

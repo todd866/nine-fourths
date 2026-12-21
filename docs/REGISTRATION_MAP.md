@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) separates a reversible loss of visibility from the effect of replacing a correlated input. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
+1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. Its entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) separates a reversible loss of visibility from the effect of replacing a correlated input. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
 2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction. The [information scan](#what-can-the-information-scan-determine) recovers the spatial response and tests whether the exchange model can realize a changing history. The [current construction](#can-currents-generate-the-probe-scale) starts from a trajectory without supplying its conformal profile. The [axis calibration](#can-the-probes-identify-the-light-cone) replaces the initial null scan with individual channels and pair sums.
 
 [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L301) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
@@ -964,6 +964,16 @@ A half turn across the gap suffices for two energies. For three distinct energie
 
 [Orbit.fresh_echo_loss](../checks/SpineOrbit.lean#L20957) gives a direct test of the memory assumption even for two energies. After a matched half turn the targeted reduced entry vanishes. Apply the opposite phase to the same joint system and the entire input returns. Apply it with a fresh balanced auxiliary and that entry stays zero. A single reduced readout cannot certify durable loss. The two procedures differ in whether the next operation can act on the earlier correlations.
 
+### Where does the entropy of the finite schedule go?
+
+A fresh two-level input interacts with the system through a controlled phase. [Orbit.gap_marginal](../checks/SpineOrbit.lean#L21006) recovers the phase channel by tracing out the auxiliary. [Orbit.gap_auxiliary](../checks/SpineOrbit.lean#L21014) shows that the outgoing auxiliary alone is unchanged for every input state. Its mean energy is consequently unchanged for a fixed Hamiltonian. By [Orbit.gap_information](../checks/SpineOrbit.lean#L21029), the joint mutual information equals the system entropy increase.
+
+Count that mutual information immediately after each contact. [Orbit.gap_ledger_info](../checks/SpineOrbit.lean#L21055) sums these contributions for any phase list. With equal populations and one matched half turn per distinct gap, [Orbit.gap_info_relative](../checks/SpineOrbit.lean#L21083) identifies the sum with the quantum relative entropy of the input to its energy-dephased state. This sum refers to successive pairs at their interaction stages. It does not assume that each pair still has that mutual information at the end.
+
+Across a horizon interval, [Orbit.cut_info_pos](../checks/SpineOrbit.lean#L21109) gives a strict test. Some premeasurement state must have a nonzero matrix entry joining unequal energies, and any such entry suffices. [Orbit.cut_info_bounds](../checks/SpineOrbit.lean#L21121) bounds the total by registered information. It leaves the accounting for memory heat and crossing flux separate. The cost of preparing or replacing auxiliaries is outside this calculation.
+
+[Orbit.cut_info_field](../checks/SpineOrbit.lean#L21128) equates the Einstein criterion with matching this correlation sum to η ΔA in every null direction under the existing geometry and two flux equalities. The agreement of the energy classes with the horizon blocks is still supplied.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1003,6 +1013,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Contact correlations | [Orbit.gap_marginal](../checks/SpineOrbit.lean#L21006) | The system marginal equals the phase contact used in the gap schedule. | Independent diagonal two-level preparation at each contact. |
+| Contact correlations | [Orbit.gap_auxiliary](../checks/SpineOrbit.lean#L21014) | The full auxiliary marginal returns unchanged. | Joint correlations may remain. |
+| Contact correlations | [Orbit.gap_information](../checks/SpineOrbit.lean#L21029) | The mutual information of the outgoing pair equals the system entropy gain. | Unitary interaction and initially independent systems. |
+| Contact correlations | [Orbit.gap_ledger_info](../checks/SpineOrbit.lean#L21055) | The sum of successive mutual informations equals the net entropy gain for any finite phase list. | Measured immediately after each contact, before discarding its auxiliary. |
+| Contact correlations | [Orbit.gap_info_relative](../checks/SpineOrbit.lean#L21083) | The balanced gap schedule generates the relative entropy to the energy-dephased state. | Exact gap controls and fresh balanced inputs. |
+| Contact correlations | [Orbit.cut_info_pos](../checks/SpineOrbit.lean#L21109) | Total generated information is positive exactly when some premeasurement state has coherence across distinct energies. | Within the specified finite interval of cuts. |
+| Contact correlations | [Orbit.cut_info_bounds](../checks/SpineOrbit.lean#L21121) | Generated correlations are bounded by registered information, itself bounded by both memory accounting and flux. | The supplied horizon record and crossing flux are distinct from the phase auxiliaries. |
+| Contact correlations | [Orbit.cut_info_field](../checks/SpineOrbit.lean#L21128) | The Einstein criterion uses the sum of contact mutual informations on each null direction. | Matching energy classes, supplied geometry and tight flux accounting. |
 | Retaining a phase control | [Orbit.retained_sum](../checks/SpineOrbit.lean#L20836) | All phase gates on a single retained auxiliary combine by adding their coupling parameters. | Fixed diagonal energy and no intermediate mixing, trace or reset. |
 | Retaining a phase control | [Orbit.retained_echo](../checks/SpineOrbit.lean#L20858) | A compensating phase restores the input for every population ratio. | Access to the original auxiliary throughout the sequence. |
 | Retaining a phase control | [Orbit.retained_triple](../checks/SpineOrbit.lean#L20886) | For any three indices at least one pair retains at least half the initial coherence magnitude. | One two-level auxiliary with the given diagonal preparation. |
@@ -2984,6 +3002,10 @@ python3 tools/registration_map.py --route Orbit.reuse_criterion Orbit.triple_pha
 python3 tools/registration_map.py --route Orbit.reuse_criterion Orbit.balanced_gap
 python3 tools/registration_map.py --route Orbit.fresh_echo_loss Orbit.retained_inverse
 python3 tools/registration_map.py --route Orbit.fresh_echo_loss Orbit.matched_gap
+python3 tools/registration_map.py --route Orbit.cut_info_field Orbit.gap_auxiliary
+python3 tools/registration_map.py --route Orbit.cut_info_bounds Orbit.gap_marginal
+python3 tools/registration_map.py --route Orbit.cut_info_pos Orbit.gap_info_pos
+python3 tools/registration_map.py --route Orbit.gap_info_relative Orbit.gap_information
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
