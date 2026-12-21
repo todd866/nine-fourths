@@ -3487,6 +3487,185 @@ theorem writes_bound (ev : FrameFlow D f g Y) (pos : 0 < g) (active : 0 < power 
     positivity
   linarith only [m,mul_lt_mul_of_pos_left span ha]
 
+
+/-- The measured excitation tensor at an arbitrary profile, before varying
+the inverse metric. All directions, including timelike ones, enter here. -/
+def rawResponse (c : ℝ) (x : Vec 4) : FrameTensor :=
+  ((modes B).temperature * Real.exp (-2 * f.1 (x 0)) / ((modes B).κ * c)) • form B
+
+def gateStress (c : ℝ) (x : Vec 4) := reverseTrace (rawResponse B f c x)
+
+theorem profile_energy (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c) (x k : Vec 4) :
+    Tendsto (gateEnergy B initial seed steps depth (Conformal.probe f x k)) (𝓝[≠] 0)
+      (𝓝 (((modes B).κ * c) * (k ⬝ᵥ (rawResponse B f c x *ᵥ k)))) := by
+  have e := gate_energy_limit B initial seed long deep (Conformal.probe f x k)
+  rw [Conformal.probe,Matrix.mulVec_smul,dotProduct_smul,smul_dotProduct,
+    smul_eq_mul,smul_eq_mul,← mul_assoc (Real.exp _) (Real.exp _),← Real.exp_add,
+    show -f.1 (x 0) + -f.1 (x 0) = -2*f.1 (x 0) by ring] at e
+  rw [Conformal.probe,rawResponse,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul]
+  convert e using 2
+  have := (modes B).kp
+  field_simp
+
+def GateSource (steps depth : ℝ → ℕ) (c : ℝ) (S : Vec 4 → FrameTensor) :=
+  ∀ x, ∃ A : FrameTensor, A.IsSymm ∧
+    (∀ k : Vec 4, Tendsto (gateEnergy B initial seed steps depth (Conformal.probe f x k))
+      (𝓝[≠] 0) (𝓝 (((modes B).κ * c) * (k ⬝ᵥ (A *ᵥ k))))) ∧ Variation A (S x)
+
+theorem profile_source (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c) (S : Vec 4 → FrameTensor) :
+    GateSource B initial seed f steps depth c S ↔ S = gateStress B f c := by
+  have sym (x : Vec 4) : (rawResponse B f c x).IsSymm := ((modes B).symmetric _).smul _
+  constructor
+  · intro test
+    funext x
+    obtain ⟨A,h,lim,var⟩ := test x
+    have e : A = rawResponse B f c x := polarized h (sym x) fun k =>
+      mul_left_cancel₀ (mul_pos (modes B).kp hc).ne' (tendsto_nhds_unique (lim k)
+        (profile_energy B initial seed f long deep hc x k))
+    rw [e] at var
+    exact (variation_iff (sym x)).mp var
+  · rintro rfl x
+    exact ⟨_,sym x,profile_energy B initial seed f long deep hc x,(variation_iff (sym x)).mpr rfl⟩
+
+def amplitude (c : ℝ) (x : Vec 4) :=
+  (modes B).temperature * (Real.exp (-2 * f.1 (x 0)) * power B) / ((modes B).κ * c)
+
+theorem stress_split (ev : FrameFlow B f g y) (pos : 0 < g) (c : ℝ) (x : Vec 4) :
+    gateStress B f c x = (-(amplitude B f c x)/2) • minkowskiMatrix 4 +
+      amplitude B f c x • e00 4 := by
+  have h : rawResponse B f c x = amplitude B f c x • minkowskiMatrix 4 +
+      amplitude B f c x • e00 4 := by
+    rw [rawResponse,(frame_shape B f g y ev pos).1,smul_smul,spatialFrame,smul_add,amplitude]
+    ring_nf
+  rw [gateStress,reverseTrace,h,minkowskiTrace_comb]
+  ext i j
+  simp
+  ring
+
+
+theorem coupling_amplitude (he : 0 < η) (hc : 0 < c) (x : Vec 4) :
+    couplingConstant (modes B).ħ η * amplitude B f c x =
+      2 * Real.exp (-2 * f.1 (x 0)) * ContactGeometry.rate B η c ^ 2 := by
+  rw [amplitude,couplingConstant,Response.ArrayData.temperature,
+    ← ContactGeometry.square B he hc]
+  have := (modes B).hp
+  have := (modes B).kp
+  field_simp
+
+theorem profile_identity (ev : FrameFlow B f g y) (pos : 0 < g) (init : f.1 0 = 0)
+    (he : 0 < η) (hc : 0 < c) (ode : Solves f (ContactGeometry.rate B η c)) (x : Vec 4) :
+    einsteinL f (3 * (f.d1.1 0 ^ 2 - ContactGeometry.rate B η c ^ 2)) x =
+      couplingConstant (modes B).ħ η • gateStress B f c x := by
+  have link := coupling_amplitude B f he hc x
+  have d := Conformal.TwoBranches.first_integral f ode init (x 0)
+  rw [einsteinL,einstein_eq,stress_split B f g y ev pos,smul_add,smul_smul,smul_smul]
+  norm_num at link d
+  congr 2
+  · norm_num
+    linear_combination link / 2 - 3 * d + 2 * Real.exp (-(2 * f.1 (x 0))) * ode (x 0)
+  · norm_num
+    linear_combination -link + 2 * Real.exp (-(2 * f.1 (x 0))) * ode (x 0)
+
+theorem profile_necessity (ev : FrameFlow B f g y) (pos : 0 < g)
+    (he : 0 < η) (hc : 0 < c) (Λ : ℝ)
+    (field : ∀ x : Vec 4, einsteinL f Λ x =
+      couplingConstant (modes B).ħ η • gateStress B f c x) :
+    Solves f (ContactGeometry.rate B η c) := by
+  intro t
+  let x : Vec 4 := fun _ => t
+  have h := field x
+  rw [einsteinL,einstein_eq,stress_split B f g y ev pos,smul_add,smul_smul,smul_smul,
+    coupling_amplitude B f he hc x] at h
+  have e := congrArg (fun A : FrameTensor => ray ⬝ᵥ (A *ᵥ ray)) h
+  simp only [quad_comb,light.1,mul_zero,zero_add,ContactGeometry.normalized,
+    one_pow,mul_one,x] at e
+  norm_num at e
+  exact e
+
+
+def deficitTerm (j : Fin 3) :=
+  -3 * ((modes D).temperature * power D) * (g - currentLoad D Y j.succ 0)
+
+theorem deficit_field (initial : Fin 3 → LadderState ℕ) (seed : Fin 3 → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (he : 0 < η) (hc : 0 < c) (ev : FrameFlow D f g Y) (pos : 0 < g)
+    (active : 0 < power D) (init : f.1 0 = 0) (j : Fin 3)
+    {S : Vec 4 → FrameTensor} (obs : GateSource D initial seed f steps depth c S) (Λ : ℝ) :
+    (∀ x : Vec 4, einsteinL f Λ x = couplingConstant (modes D).ħ η • S x) ↔
+      (2 * η * c * (g * (modes D).temperature) = 1 ∧ Λ = deficitTerm g D Y j) := by
+  rw [(profile_source D initial seed f long deep hc S).mp obs]
+  have ok := (series_iff D initial seed long deep he hc f).symm.trans
+    (flow_area_iff D initial seed f g Y long deep he hc ev pos active)
+  have eq (ode : Solves f (ContactGeometry.rate D η c)) :
+      3 * (f.d1.1 0 ^ 2 - ContactGeometry.rate D η c ^ 2) = deficitTerm g D Y j := by
+    have e := minimal_load f g D Y ev pos active init j
+    rw [initial_projection D f g Y ev init (Fin.succ_ne_zero j),neg_sq] at e
+    have a := (frame_shape D f g Y ev pos).2 0
+    rw [ode] at a
+    rw [deficitTerm,e,a]
+    ring
+  constructor
+  · intro h
+    have ode := profile_necessity D f g Y ev pos he hc Λ h
+    refine ⟨ok.mp ode,?_⟩
+    have e := (h 0).trans (profile_identity D f g Y ev pos init he hc ode 0).symm
+    rw [eq ode,einsteinL,einsteinL,add_right_inj] at e
+    simpa [minkowskiMatrix] using congrArg (fun A : FrameTensor => A 0 0) e
+  · rintro ⟨cal,rfl⟩ x
+    rw [← eq (ok.mpr cal)]
+    exact profile_identity D f g Y ev pos init he hc (ok.mpr cal) x
+
+theorem term_clock (ev : FrameFlow D f g Y) (pos : 0 < g)
+    (active : 0 < power D) (init : f.1 0 = 0) (j : Fin 3) :
+    deficitTerm g D Y j ≤ 0 ∧
+    (deficitTerm g D Y j = 0 ↔ HasClock f ∨ HasClock (Conformal.Affine.reverse f)) := by
+  have temp := Conformal.Collective.temperature_pos (modes D)
+  obtain ⟨load,iff,_⟩ := minimal_clock f g D Y ev pos active init j
+  rw [deficitTerm,iff]
+  have neg : -3 * ((modes D).temperature * power D) < 0 :=
+    mul_neg_of_neg_of_pos (by norm_num) (mul_pos temp active)
+  exact ⟨mul_nonpos_of_nonpos_of_nonneg neg.le (sub_nonneg.mpr load),
+    by rw [mul_eq_zero,or_iff_right neg.ne,sub_eq_zero,eq_comm]⟩
+
+
+/-- A constant metric contribution is invisible to null rays and
+shifts the cosmological term by exactly the corresponding amount. -/
+theorem metric_shift (F : Profile) (S : Vec 4 → FrameTensor) (Λ α z : ℝ) :
+    (∀ x : Vec 4, einsteinL F (Λ + α*z) x =
+      α • (S x + z • minkowskiMatrix 4)) ↔
+    (∀ x : Vec 4, einsteinL F Λ x = α • S x) := by
+  simp only [einsteinL,add_smul,← add_assoc,smul_add,smul_smul,add_left_inj]
+
+theorem finite_field_window (r : ℕ) (initial : Fin 3 → LadderState ℕ) (seed : Fin 3 → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (he : 0 < η) (hc : 0 < c) (pos : 0 < g)
+    (cal : 2 * η * c * (g * (modes (triad r)).temperature) = 1) (N : ℕ) :
+    let A := triad r
+    ∃ (F : Profile) (Z : Fin 3 → Fin 4 → ℝ → ℝ) (S : Vec 4 → FrameTensor) (Λ : ℝ),
+      FrameFlow A F g Z ∧ GateSource A initial seed F steps depth c S ∧
+      (∀ x : Vec 4, einsteinL F Λ x = couplingConstant (modes A).ħ η • S x) ∧
+      Λ < 0 ∧ (N : ℝ) * |Λ| < 6 * clockRate A g ∧
+      ¬ (HasClock F ∨ HasClock (Conformal.Affine.reverse F)) ∧
+      ∃ R : Metatime.RegisteredClock, OnRay F R ∧ R.channel.rate = 1 ∧ N ≤ R.count N := by
+  intro A
+  obtain ⟨F,Z,init,ev,_,no,_,R,onRay,rate,count⟩ :=
+    long_finite g r initial seed long deep he hc pos cal N
+  have active := (triad_form r).2
+  have obs := (profile_source A initial seed F long deep hc _).mpr rfl
+  have field := (deficit_field F g A Z initial seed long deep he hc ev pos active init 0 obs
+    (deficitTerm g A Z 0)).mpr ⟨cal,rfl⟩
+  have h := term_clock F g A Z ev pos active init 0
+  have neg := lt_of_le_of_ne h.1 (mt h.2.mp no)
+  refine ⟨F,Z,_,_,ev,obs,field,neg,?_,no,R,onRay,rate,count⟩
+  apply lt_of_le_of_lt (mul_le_mul_of_nonneg_right
+    (show (N : ℝ) ≤ R.count N by exact_mod_cast count) (abs_nonneg _))
+  have b := writes_bound F g A Z ev pos active init 0 R onRay (Nat.cast_nonneg N)
+  rw [rate,mul_one] at b
+  rw [abs_of_neg neg,deficitTerm]
+  linear_combination 3 * b
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -3704,5 +3883,15 @@ end Chart
 #print axioms turning_budget
 #print axioms long_finite
 #print axioms writes_bound
+#print axioms profile_energy
+#print axioms profile_source
+#print axioms stress_split
+#print axioms coupling_amplitude
+#print axioms profile_identity
+#print axioms profile_necessity
+#print axioms deficit_field
+#print axioms term_clock
+#print axioms metric_shift
+#print axioms finite_field_window
 end
 end SpineCutBudget.Orbit

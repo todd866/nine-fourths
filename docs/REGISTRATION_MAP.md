@@ -142,6 +142,14 @@ For one spatial column, let K be the sum of squared currents divided by their in
 
 [Orbit.long_finite](../checks/SpineOrbit.lean#L3425) constructs a solution for each requested N with the same calibrated triad and unit service rate. Translate the symmetric profile so its turning point occurs at N and normalize the origin. The area series holds and the clock completes at least N writes by then, despite positive deficit at every time. The initial currents depend on N. The result concerns a lower bound on the count. It makes no claim that the full timing records coincide.
 
+### Does the field equation force an endless clock?
+
+[Orbit.deficit_field](../checks/SpineOrbit.lean#L3591) applies to general normalized three-mode frame profiles. Fix the source by the prescribed metric variation of the full energy response. The field equation then holds exactly when the gain is calibrated and Λ = −3 T p Δ. Here T is the array temperature, p is the oscillator response power and Δ is the initial saturation deficit. [Orbit.term_clock](../checks/SpineOrbit.lean#L3620) gives Λ = 0 precisely when one orientation supports indefinite registration.
+
+[Orbit.finite_field_window](../checks/SpineOrbit.lean#L3641) shows why the distinction matters. For each N, a calibrated solution with neither endless clock completes at least N writes by time N with unit service rate. Its cosmological term satisfies Λ < 0 and N times its absolute value is less than 6a. The array and gain stay fixed while the initial state and Λ vary.
+
+The sign conclusion depends on the source prescription. [Orbit.metric_shift](../checks/SpineOrbit.lean#L3635) shows that adding z times the metric to the source shifts Λ by the gravitational coupling times z. Null flux measurements alone cannot fix that offset.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -181,6 +189,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Clock and curvature | [Orbit.profile_source](../checks/SpineOrbit.lean#L3516) | Metric variation of the measured energy response uniquely gives its trace reversal for any profile. | Requires all directional energy limits and the specified variation rule. |
+| Clock and curvature | [Orbit.profile_necessity](../checks/SpineOrbit.lean#L3571) | The field equation forces the profile equation through one null contraction. | Uses the active frame law and fixed source prescription. |
+| Clock and curvature | [Orbit.deficit_field](../checks/SpineOrbit.lean#L3591) | The field equation is equivalent to gain calibration and Λ = −3 T p Δ. | Normalized three-mode frame solution with the source fixed by metric variation. |
+| Clock and curvature | [Orbit.term_clock](../checks/SpineOrbit.lean#L3620) | The deficit contribution is nonpositive and vanishes exactly when one direction has an endless registrar. | This is a property of the specified model and source. |
+| Clock and curvature | [Orbit.metric_shift](../checks/SpineOrbit.lean#L3635) | Adding a constant metric multiple to stress shifts Λ by the coupling times that constant. | The shifted source need not satisfy the original variation rule. |
+| Clock and curvature | [Orbit.finite_field_window](../checks/SpineOrbit.lean#L3641) | For each N a full field solution allows N writes at unit rate with negative Λ and no endless clock. | The profile, initial currents and Λ vary with N. |
 | Finite registration | [Orbit.persistent_deficit](../checks/SpineOrbit.lean#L3354) | The difference between the local saturation threshold and the weighted current load is constant. | Three modes, positive gain and response, and a normalized global frame solution. |
 | Finite registration | [Orbit.finite_turn](../checks/SpineOrbit.lean#L3390) | A translated symmetric profile has no endless affine clock in either direction. | The derivative vanishes at the turning point for a positive characteristic rate. |
 | Finite registration | [Orbit.turning_budget](../checks/SpineOrbit.lean#L3400) | The affine interval up to the turning point is at least the coordinate interval. | The turning point lies at nonnegative coordinate time. |
@@ -820,6 +834,12 @@ python3 tools/registration_map.py --route Orbit.long_finite Orbit.sign_gap
 python3 tools/registration_map.py --route Orbit.long_finite Affine.past
 python3 tools/registration_map.py --route Orbit.writes_bound Affine.finite_writes
 python3 tools/registration_map.py --route Orbit.writes_bound Orbit.minimal_load
+python3 tools/registration_map.py --route Orbit.deficit_field Orbit.minimal_load
+python3 tools/registration_map.py --route Orbit.deficit_field TwoBranches.first_integral
+python3 tools/registration_map.py --route Orbit.deficit_field Orbit.profile_energy
+python3 tools/registration_map.py --route Orbit.finite_field_window Orbit.sign_gap
+python3 tools/registration_map.py --route Orbit.finite_field_window Orbit.writes_bound
+python3 tools/registration_map.py --route Orbit.finite_field_window Orbit.term_clock
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
