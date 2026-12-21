@@ -268,12 +268,10 @@ Replace the absolute Jacobian x by an unknown weight J(x). Assume J(1) = 1, comp
 
 For an active balanced array with purely spatial coupling, continuity requires q = 1/2. This fixes β = 1. Multiplicativity then makes J(exp t)/exp t constant, so J(x) = x for every positive scale. Conversely, ordinary Jacobian transport supplies a conserved solution in the selected expanding chart. The equal spatial triad is one example.
 
-| Array | Ordinary Jacobian | Squared Jacobian |
-|---|---|---|
-| Three equal spatial probes | Passes continuity | Fails continuity |
-| Four equal coordinate probes including time | Fails continuity | Passes continuity |
+- Three equal spatial probes pass continuity with the ordinary Jacobian and fail with the squared Jacobian.
+- Four equal coordinate probes including time fail with the ordinary Jacobian and pass with the squared Jacobian.
 
-The second row uses an explicit density with an additional inverse volume factor. These are local chart tests. They do not establish that the squared rule gives an invariant spacetime integral. Selecting the ordinary rule here requires an independent reason for spatial coupling. Inferring spatial coupling from the ordinary rule and feeding it back into this test would be circular.
+The four-probe case uses an explicit density with an additional inverse volume factor. These are local chart tests. They do not establish that the squared rule gives an invariant spacetime integral. Selecting the ordinary rule here requires an independent reason for spatial coupling. Inferring spatial coupling from the ordinary rule and feeding it back into this test would be circular.
 
 ## From the contact word to the field equation
 
