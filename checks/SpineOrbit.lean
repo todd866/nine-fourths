@@ -36276,6 +36276,179 @@ theorem rotor_finite_history (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
 end
 end RoutedSlot
 
+section PhasePort
+open CutStationarity
+noncomputable section
+
+theorem turn_recurrent {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [CompactSpace G] [FirstCountableTopology G] (z : G) (V : Set G) (hv : V ∈ 𝓝 (1:G))
+    (k : ℕ) : ∃ n : ℕ, k < n ∧ z^n ∈ V := by
+  obtain ⟨b,_,f,hf,lim⟩ := isCompact_univ.tendsto_subseq
+    (x := fun n : ℕ => z^n) (fun _ => Set.mem_univ _)
+  let g (i : ℕ) := f i + (k+1)
+  have big (i : ℕ) : i ≤ g i := (hf.id_le i).trans (Nat.le_add_right _ _)
+  have lg : Tendsto g atTop atTop := tendsto_atTop_mono big tendsto_id
+  have h := lim.inv.mul (lim.comp lg)
+  rw [inv_mul_cancel] at h
+  obtain ⟨i,hi⟩ := Filter.Eventually.exists (h.eventually (show ∀ᶠ x in 𝓝 (1:G), x ∈ V from hv))
+  have e : f i + (k+1) ≤ f (g i) := hf.id_le (g i)
+  refine ⟨f (g i) - f i,by omega,?_⟩
+  change (z ^ f i)⁻¹ * z ^ f (g i) ∈ V at hi
+  rwa [show z ^ f (g i) = z ^ f i * z ^ (f (g i) - f i) by
+    rw [← pow_add,Nat.add_sub_of_le (by omega)],inv_mul_cancel_left] at hi
+
+theorem exact_turn_iff {g e : ℝ} (hg : 0 < g) :
+    (∀ n : ℕ, 0 < n → returnTurn g e ^ n ≠ 1) ↔ Irrational (e/g) := by
+  rw [irrational_iff_ne_rational]
+  constructor
+  · intro h a b hb eq
+    apply h b.natAbs (Int.natAbs_pos.mpr hb)
+    rw [returnTurn,← Circle.exp_natCast_mul,Circle.exp_eq_one,gridStep]
+    have rel := (div_eq_div_iff hg.ne' (by exact_mod_cast hb : (b:ℝ) ≠ 0)).mp eq
+    rw [show (b.natAbs:ℝ) = |(b:ℝ)| by rw [← Int.cast_abs,← Int.natCast_natAbs,Int.cast_natCast]]
+    push_cast
+    rcases lt_or_gt_of_ne hb with l|l
+    · refine ⟨-a,?_⟩
+      rw [abs_of_neg (by exact_mod_cast l : (b:ℝ) < 0),Int.cast_neg]
+      field_simp
+      linarith
+    · refine ⟨a,?_⟩
+      rw [abs_of_pos (by exact_mod_cast l : 0 < (b:ℝ))]
+      field_simp
+      linarith
+  · intro h n hn eq
+    rw [returnTurn,← Circle.exp_natCast_mul,Circle.exp_eq_one,gridStep] at eq
+    obtain ⟨a,ha⟩ := eq
+    apply h a n (by omega)
+    push_cast at *
+    field_simp at ha ⊢
+    exact ha
+
+variable {X : Type}
+def phaseRoute (z : Circle) (V : Set Circle) (U : X ≃ X) : (Circle × X) ≃ (Circle × X) where
+  toFun x := (x.1*z,if x.1 ∈ V then U x.2 else x.2)
+  invFun x := (x.1/z,if x.1/z ∈ V then U.symm x.2 else x.2)
+  left_inv := by rintro ⟨c,x⟩; by_cases h : c ∈ V <;> simp [h]
+  right_inv := by rintro ⟨c,x⟩; by_cases h : c/z ∈ V <;> simp [h]
+
+theorem phase_away (z : Circle) (V : Set Circle) (U : X ≃ X) (x : X) (start : 1 ∈ V)
+    (k : ℕ) (miss : ∀ i : ℕ, 0 < i → i ≤ k → z^i ∉ V) :
+    (phaseRoute z V U)^[k+1] (1,x) = (z^(k+1),U x) := by
+  induction k with
+  | zero => simp [phaseRoute,start]
+  | succ k ih =>
+    rw [Function.iterate_succ_apply',ih (fun i l r => miss i l (by omega))]
+    simp only [phaseRoute,Equiv.coe_fn_mk,ite_eq_right (miss _ (by omega) le_rfl),
+      pow_succ z (k+1)]
+
+theorem phase_first_return (z : Circle) (V : Set Circle) (U : X ≃ X) (x : X)
+    (start : 1 ∈ V) (hit : ∃ k : ℕ, 0 < k ∧ z^k ∈ V) :
+    ∃ k : ℕ, 0 < k ∧ z^k ∈ V ∧
+      (∀ j : ℕ, 0 < j → j ≤ k → ((phaseRoute z V U)^[j] (1,x)).2 = U x) ∧
+      ((phaseRoute z V U)^[k+1] (1,x)).2 = U (U x) := by
+  let k := Nat.find hit
+  have h : 0 < k ∧ z^k ∈ V := Nat.find_spec hit
+  have before (j : ℕ) (l : 0 < j) (r : j ≤ k) :
+      (phaseRoute z V U)^[j] (1,x) = (z^j,U x) := by
+    cases j with
+    | zero => omega
+    | succ i =>
+      exact phase_away z V U x start i (fun b p q e =>
+        Nat.find_min hit (show b < k by omega) ⟨p,e⟩)
+  refine ⟨k,h.1,h.2,fun j l r => congrArg Prod.snd (before j l r),?_⟩
+  rw [Function.iterate_succ_apply',before k h.1 le_rfl]
+  simp [phaseRoute,h.2]
+
+theorem narrow_phase {z : Circle} (miss : ∀ i : ℕ, 0 < i → z^i ≠ 1) (k : ℕ) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ i : ℕ, 0 < i → i ≤ k → z^i ∉ Metric.ball 1 ε := by
+  induction k with
+  | zero => exact ⟨1,one_pos,by intros; omega⟩
+  | succ k ih =>
+    obtain ⟨ε,pos,h⟩ := ih
+    refine ⟨min ε (dist (z^(k+1)) 1),lt_min pos (dist_pos.mpr (miss _ (by omega))),?_⟩
+    intro i l r b
+    obtain ⟨e,g⟩ := lt_min_iff.mp (Metric.mem_ball.mp b)
+    by_cases q : i = k+1
+    · subst i; exact lt_irrefl _ g
+    · exact h i l (by omega) (Metric.mem_ball.mpr e)
+
+variable {Y : Type} [Fintype Y] [DecidableEq Y] (f : Fin 2 → ℝ) (a d : ℝ)
+  (n : ℕ) (P : DensityMatrix (Bool × Y))
+
+def phaseView (z : Circle) (V : Set Circle) (j : ℕ) :=
+  margL (((phaseRoute z V (visitEquiv f a n))^[j] (1,slotInput a d n P)).2)
+
+theorem phase_echo_iff (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
+    (coh : P ≠ pinchDensity Prod.fst P) (z : Circle) (V : Set Circle) (start : 1 ∈ V) :
+    (∃ i : ℕ, 0 < i ∧ phaseView f a d n P z V i = P) ↔
+      ∃ k : ℕ, 0 < k ∧ z^k ∈ V := by
+  let U := visitEquiv (Y := Y) f a n
+  let x := slotInput a d n P
+  constructor
+  · rintro ⟨i,l,h⟩
+    by_contra! no
+    cases i with
+    | zero => omega
+    | succ j =>
+      unfold phaseView at h
+      rw [phase_away z V U x start j (fun b p _ => no b p)] at h
+      exact coh (h.symm.trans (fresh_persists f a d n P fair phase 0))
+  · intro hit
+    obtain ⟨k,l,_,_,e⟩ := phase_first_return z V U x start hit
+    refine ⟨k+1,by omega,?_⟩
+    exact (congrArg margL e).trans ((congrArg margL
+      (visit_return f a d n P phase)).trans (visit_marginal a d n P))
+
+theorem phase_finite_delay (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
+    (coh : P ≠ pinchDensity Prod.fst P) {z : Circle} (miss : ∀ i : ℕ, 0 < i → z^i ≠ 1)
+    (k : ℕ) :
+    ∃ ε : ℝ, 0 < ε ∧
+      (∀ j : ℕ, 0 < j → j ≤ k+1 →
+        phaseView f a d n P z (Metric.ball 1 ε) j = pinchDensity Prod.fst P) ∧
+      ∃ j : ℕ, k+1 < j ∧ phaseView f a d n P z (Metric.ball 1 ε) j = P := by
+  obtain ⟨ε,pos,h⟩ := narrow_phase miss k
+  have early (j : ℕ) (l : 0 < j) (r : j ≤ k+1) :
+      phaseView f a d n P z (Metric.ball 1 ε) j = pinchDensity Prod.fst P := by
+    cases j with
+    | zero => omega
+    | succ i =>
+      unfold phaseView
+      rw [phase_away _ _ _ _ (Metric.mem_ball_self pos) i (fun b p q => h b p (by omega))]
+      exact fresh_persists f a d n P fair phase 0
+  obtain ⟨j,l,e⟩ := (phase_echo_iff f a d n P fair phase coh z _ (Metric.mem_ball_self pos)).mpr
+    (turn_recurrent z _ (Metric.ball_mem_nhds _ pos) 0)
+  exact ⟨ε,pos,early,j,lt_of_not_ge (fun r => coh (e.symm.trans (early j l r))),e⟩
+
+theorem rotor_phase_recovery (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+    (hS : 0 < S) (hm : 0 < m) (small : m < 2*(J-m))
+    (coh : P ≠ pinchDensity Prod.fst P) :
+    let g := spinDraw pc S J Q m
+    let e := spinDraw pc S (J-m) Q m
+    let z := returnTurn g e
+    let view := phaseView (rotorLevels pc S J Q m) (gridStep g 4) g n P z
+    (∀ i : ℕ, z^i = rotorBeat pc S (J-m) Q m (i * gridStep g 1)) ∧
+    ((¬ ∃ j : ℕ, 0 < j ∧ view {1} j = P) ↔ Irrational (e/g)) ∧
+    (∀ V ∈ 𝓝 (1:Circle), ∃ j : ℕ, 0 < j ∧ view V j = P) ∧
+    (Irrational (e/g) → ∀ k : ℕ, ∃ ε : ℝ, 0 < ε ∧
+      (∀ j : ℕ, 0 < j → j ≤ k+1 → view (Metric.ball 1 ε) j = pinchDensity Prod.fst P) ∧
+      ∃ j : ℕ, k+1 < j ∧ view (Metric.ball 1 ε) j = P) := by
+  intro g e z view
+  have l : m < 2*J := by linarith
+  have pos : 0 < g := spin_draw_pos pc hS J Q m hm l
+  obtain ⟨fair,_,phase⟩ := rotor_fair_beat pc hS hm l
+  have bal : writeChance g (gridStep g 4) = 1/2 := fair.1.2
+  have eq := phase_echo_iff _ _ _ n P bal phase coh z
+  refine ⟨fun i => (return_readout pc S (J-m) Q m g i).symm,?_,?_,?_⟩
+  · unfold view
+    rw [eq {1} (by simp),← exact_turn_iff pos]
+    simp [z]
+  · intro V hv
+    exact (eq V (mem_of_mem_nhds hv)).mpr (turn_recurrent z V hv 0)
+  · intro irr
+    exact phase_finite_delay _ _ _ n P bal phase coh ((exact_turn_iff pos).mpr irr)
+end
+end PhasePort
+
 end CurrentVote
 
 end FinitePeak
@@ -38531,5 +38704,13 @@ end QuarterField
 #print axioms routed_first_echo
 #print axioms port_agreement
 #print axioms rotor_finite_history
+#print axioms turn_recurrent
+#print axioms exact_turn_iff
+#print axioms phase_away
+#print axioms phase_first_return
+#print axioms narrow_phase
+#print axioms phase_echo_iff
+#print axioms phase_finite_delay
+#print axioms rotor_phase_recovery
 end
 end SpineCutBudget.Orbit

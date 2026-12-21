@@ -1756,6 +1756,18 @@ Take one original emitted slot. Its position is a classical coordinate. A revers
 
 The test compares unperturbed reduced states at update boundaries. It assumes port-only coupling and a chosen translation topology. It does not derive the topology, rule out active interventions, or imply global irreversible evolution.
 
+### Can two detuned rotor phases keep the record away?
+
+Use the finite rotational energy differences g and e at successive angular momenta J and J−m. Hold these two gaps fixed. Sample the second phase at each full return of the first. Its increment is exp(2πi e/g). At each sample the phase controls whether the same slot receives the complete two-visit interaction before advancing. The update is invertible.
+
+For an input changed by dephasing, [Orbit.phase_echo_iff](../checks/SpineOrbit.lean#L36381) equates recovery with a positive return to the accepted set. By [Orbit.rotor_phase_recovery](../checks/SpineOrbit.lean#L36422) the answer depends on how the port recognises alignment.
+
+- **Exact equality.** The input never recovers precisely when e/g is irrational. Detuning alone does not establish irrationality.
+- **Any fixed neighbourhood of alignment.** A return is guaranteed. Once accepted, the second interaction restores the input exactly because the operation is identical across the window.
+- **Finite observation.** For an irrational ratio and any proposed observation length, some positive window keeps the reduced state dephased throughout that length and gives recovery later. A different length can require a different window.
+
+The recurrence argument in [Orbit.turn_recurrent](../checks/SpineOrbit.lean#L36283) also applies to a fixed rotation on any finite collection of phase circles. Increasing the number of such phases cannot by itself rule out return to an open window. This result uses a binary gate with constant strength inside the window. It does not settle continuously varying interactions, changing gaps or access to a record carried away through an open boundary.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1795,6 +1807,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Phase recurrence | [Orbit.turn_recurrent](../checks/SpineOrbit.lean#L36283) | Powers of a fixed group element enter every identity neighbourhood arbitrarily late. | Compact first-countable topological group. This includes any finite product of circles. |
+| Phase recurrence | [Orbit.exact_turn_iff](../checks/SpineOrbit.lean#L36300) | The second phase never realigns exactly at a positive primary return iff the gap ratio is irrational. | A positive primary gap defines the return grid. |
+| Phase recurrence | [Orbit.phase_away](../checks/SpineOrbit.lean#L36334) | The first interaction is retained until the phase revisits the active set. | The phase translates reversibly and controls a fixed reversible operation. |
+| Phase recurrence | [Orbit.phase_first_return](../checks/SpineOrbit.lean#L36344) | The update at the first positive re-entry applies the same operation a second time. | Membership is tested before advancing the phase. |
+| Phase recurrence | [Orbit.narrow_phase](../checks/SpineOrbit.lean#L36362) | Any finite list of nonzero phase offsets can be excluded by a sufficiently small positive window. | No exact return occurs during the specified orbit. |
+| Phase recurrence | [Orbit.phase_echo_iff](../checks/SpineOrbit.lean#L36381) | A reduced input changed by dephasing recovers exactly iff the phase re-enters the interaction set. | Every accepted visit executes the full identical two-gate block. |
+| Phase recurrence | [Orbit.phase_finite_delay](../checks/SpineOrbit.lean#L36402) | A positive window can hide an eventual echo beyond any prescribed finite history. | The window may shrink as the requested history length grows. |
+| Phase recurrence | [Orbit.rotor_phase_recovery](../checks/SpineOrbit.lean#L36422) | Successive rotor gaps select exact recurrence by their ratio. Every neighbourhood of alignment yields an echo. | The two gaps are fixed for the sampled evolution. Irrationality is conditional. |
 | Transport and return | [Orbit.route_out](../checks/SpineOrbit.lean#L36148) | The carrier advances by one position per update and interacts once before any return. | The conditional port operation is an equivalence. |
 | Transport and return | [Orbit.route_line](../checks/SpineOrbit.lean#L36160) | On integer translation the carrier leaves the port after one interaction. | The path has no wraparound. |
 | Transport and return | [Orbit.route_lap](../checks/SpineOrbit.lean#L36165) | One lap on a ring brings the same carrier back to the port with one interaction completed. | The ring has positive length. |
@@ -5018,6 +5038,15 @@ python3 tools/registration_map.py --route Orbit.rotor_finite_history Orbit.port_
 python3 tools/registration_map.py --route Orbit.rotor_finite_history Orbit.routed_first_echo
 python3 tools/registration_map.py --route Orbit.rotor_finite_history Orbit.rotor_fair_beat
 python3 tools/registration_map.py --route Orbit.rotor_finite_history Orbit.branch_bit
+python3 tools/registration_map.py --route Orbit.phase_echo_iff Orbit.visit_return
+python3 tools/registration_map.py --route Orbit.phase_echo_iff Orbit.phase_away
+python3 tools/registration_map.py --route Orbit.phase_echo_iff Orbit.phase_first_return
+python3 tools/registration_map.py --route Orbit.phase_finite_delay Orbit.narrow_phase
+python3 tools/registration_map.py --route Orbit.rotor_phase_recovery Orbit.turn_recurrent
+python3 tools/registration_map.py --route Orbit.rotor_phase_recovery Orbit.exact_turn_iff
+python3 tools/registration_map.py --route Orbit.rotor_phase_recovery Orbit.return_readout
+python3 tools/registration_map.py --route Orbit.rotor_phase_recovery Orbit.rotor_fair_beat
+python3 tools/registration_map.py --route Orbit.rotor_phase_recovery Orbit.phase_finite_delay
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
