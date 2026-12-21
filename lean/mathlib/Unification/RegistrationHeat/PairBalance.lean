@@ -549,6 +549,197 @@ theorem separation (hq : 0 < q) (lt : q < 1) (j : ℕ)
 #print axioms contrast
 #print axioms separation
 
+
+/-- Rewind from a candidate terminal level. The observer uses zero,
+the smallest possible candidate, without seeing the actual ladder. -/
+def estimate {n : ℕ} (w : Bits n) (j : ℕ) := ((scatter n).symm (j,w)).1
+
+theorem ordered_estimate {n : ℕ} (w : Bits n) : Monotone (estimate w) := by
+  induction n with
+  | zero => exact monotone_id
+  | succ n ih =>
+    obtain ⟨⟨b,v⟩,rfl⟩ := (Fin.consEquiv (fun _ : Fin (n+1) => Bool)).surjective w
+    intro i j le
+    change estimate (Fin.cons b v) i ≤ estimate (Fin.cons b v) j
+    simp only [estimate,rewind]
+    apply ih v
+    cases b <;> cases i <;> cases j <;> simp [contact] <;> omega
+
+theorem forward {n : ℕ} (i : ℕ) (b : Bool) (v : Bits n) :
+    scatter (n+1) (i,Fin.cons b v) =
+      let s := scatter n (i,v)
+      let p := contact (s.1,b)
+      (p.1,Fin.cons p.2 s.2) := by
+  simp [scatter,split,hit]
+
+theorem exact_rewind {n : ℕ} (i : ℕ) (v : Bits n) :
+    estimate (scatter n (i,v)).2 (scatter n (i,v)).1 = i := by
+  simp [estimate]
+
+theorem improves {n : ℕ} (i : ℕ) (b : Bool) (v : Bits n) :
+    estimate (scatter n (i,v)).2 0 ≤ estimate (scatter (n+1) (i,Fin.cons b v)).2 0 ∧
+    estimate (scatter (n+1) (i,Fin.cons b v)).2 0 ≤ i := by
+  constructor
+  · rw [forward]
+    simp only [estimate,rewind]
+    exact ordered_estimate _ (Nat.zero_le _)
+  · exact (ordered_estimate _ (Nat.zero_le _)).trans_eq (exact_rewind i (Fin.cons b v))
+
+theorem ambiguous (n i : ℕ) :
+    scatter n (i,fun _ => true) = (i+n,fun _ => false) := by
+  induction n with
+  | zero => simp [scatter,funext_iff]
+  | succ n ih =>
+    have e (b : Bool) : (fun _ : Fin (n+1) => b) = Fin.cons b (fun _ => b) := by
+      funext j
+      cases j using Fin.cases <;> simp
+    rw [e true,forward,ih,e false]
+    simp [contact,Nat.add_assoc]
+
+def factor (r : ℝ) (b : Bool) := if b then r else r⁻¹
+
+/-- If the estimate is still wrong the path never reached zero, so
+the exponential weight evolves without boundary corrections. -/
+theorem missed {n : ℕ} (i : ℕ) (v : Bits n) {r : ℝ} (hr : 1 < r)
+    (bad : estimate (scatter n (i,v)).2 0 ≠ i) :
+    r ^ (scatter n (i,v)).1 = r^i * ∏ j, factor r (v j) := by
+  induction n with
+  | zero => simp [scatter]
+  | succ n ih =>
+    obtain ⟨⟨b,w⟩,rfl⟩ := (Fin.consEquiv (fun _ : Fin (n+1) => Bool)).surjective v
+    change estimate (scatter (n+1) (i,Fin.cons b w)).2 0 ≠ i at bad
+    have old : estimate (scatter n (i,w)).2 0 ≠ i := by
+      have := improves i b w
+      omega
+    have nz : (scatter n (i,w)).1 ≠ 0 := by
+      intro z
+      exact old (z ▸ exact_rewind i w)
+    change r ^ (scatter (n+1) (i,Fin.cons b w)).1 = r^i * ∏ j, factor r ((Fin.cons b w : Bits (n+1)) j)
+    rw [forward,Fin.prod_univ_succ]
+    simp only [Fin.cons_zero,Fin.cons_succ]
+    rw [mul_comm (factor r b),← mul_assoc,← ih w old]
+    cases h : (scatter n (i,w)).1 with
+    | zero => contradiction
+    | succ k =>
+      have rp : 0 < r := by linarith
+      cases b <;> simp [contact,factor,pow_succ]
+      field_simp
+
+def risk (hq : 0 < q) (i n : ℕ) :=
+  ∑ v : Bits n, if estimate (scatter n (i,v)).2 0 = i then 0 else (source hq n).p v
+
+theorem risk_bounds (hq : 0 < q) (i n : ℕ) :
+    0 ≤ risk hq i n ∧ risk hq i n ≤ 1 := by
+  constructor
+  · exact Finset.sum_nonneg fun v _ => by split; exact le_rfl; exact (source hq n).nonneg v
+  · have e := (source hq n).tsum_eq
+    rw [tsum_fintype] at e
+    exact (Finset.sum_le_sum fun v _ => by split; exact (source hq n).nonneg v; exact le_rfl).trans_eq e
+
+def rate (q r : ℝ) := (q*r + r⁻¹)/(1+q)
+
+theorem risk_bound (hq : 0 < q) (i n : ℕ) {r : ℝ} (hr : 1 < r) :
+    risk hq i n ≤ r^i * rate q r ^ n := by
+  have pos : 0 < r := by linarith
+  have e : ∑ b : Bool, bit q b * factor r b = rate q r := by
+    rw [Fintype.sum_bool]
+    simp [bit,factor,rate]
+    ring
+  calc
+    _ ≤ ∑ v : Bits n, r^i * ∏ j, (bit q (v j) * factor r (v j)) := by
+      unfold risk
+      refine Finset.sum_le_sum fun v _ => ?_
+      rw [Finset.prod_mul_distrib,mul_comm (∏ j, bit q (v j)),← mul_assoc]
+      have h := (source hq n).nonneg v
+      change _ ≤ _ * (source hq n).p v
+      split
+      · exact mul_nonneg (mul_nonneg (by positivity)
+          (Finset.prod_nonneg fun j _ => by unfold factor; split <;> positivity)) h
+      next bad =>
+          rw [← missed i v hr bad]
+          exact le_mul_of_one_le_left h (one_le_pow₀ hr.le)
+    _ = _ := by
+      rw [← Finset.mul_sum,← Fintype.prod_sum (fun (_ : Fin n) (b : Bool) => bit q b * factor r b)]
+      simp only [e,Finset.prod_const,Finset.card_univ,Fintype.card_fin]
+
+theorem reliable (hq : 0 < q) (lt : q < 1) (i : ℕ) :
+    Tendsto (risk hq i) atTop (𝓝 0) := by
+  let r := (1+q)/(2*q)
+  have hr : 1 < r := (one_lt_div (by positivity : 0 < 2*q)).mpr (by linarith)
+  have rp : 0 < r := by linarith
+  have qr : q*r < 1 := by unfold r; field_simp; linarith
+  have low : 0 ≤ rate q r := by unfold rate; positivity
+  have high : rate q r < 1 := by
+    apply (div_lt_one (by positivity : 0 < 1+q)).mpr
+    apply lt_of_mul_lt_mul_right _ rp.le
+    rw [add_mul,inv_mul_cancel₀ rp.ne']
+    nlinarith [mul_pos (sub_pos.mpr hr) (sub_pos.mpr qr)]
+  have lim := (tendsto_pow_atTop_nhds_zero_of_lt_one low high).const_mul (r^i)
+  rw [mul_zero] at lim
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds lim
+    (fun n => (risk_bounds hq i n).1) (fun n => risk_bound hq i n hr)
+
+theorem recovery (hq : 0 < q) (lt : q < 1) :
+    Tendsto (fun n => ∑' i, P.p i * risk hq i n) atTop (𝓝 0) := by
+  have point (i : ℕ) : Tendsto (fun n => P.p i * risk hq i n) atTop (𝓝 0) := by
+    simpa using (reliable hq lt i).const_mul (P.p i)
+  have bound (n i : ℕ) : ‖P.p i * risk hq i n‖ ≤ P.p i := by
+    rw [Real.norm_eq_abs,abs_of_nonneg (mul_nonneg (P.nonneg i) (risk_bounds hq i n).1)]
+    exact mul_le_of_le_one_right (P.nonneg i) (risk_bounds hq i n).2
+  simpa only [tsum_zero] using tendsto_tsum_of_dominated_convergence
+    (f := fun n i => P.p i * risk hq i n) (g := fun _ => 0)
+    P.summable point (Eventually.of_forall bound)
+
+def errorAt (hq : 0 < q) {n : ℕ} (read : Bits n → ℕ) (i : ℕ) :=
+  ∑ v : Bits n, if read (scatter n (i,v)).2 = i then 0 else (source hq n).p v
+
+theorem finite_floor (hq : 0 < q) {n : ℕ} (read : Bits n → ℕ) {i j : ℕ} (ne : i ≠ j) :
+    (q / (1+q))^n ≤ max (errorAt hq read i) (errorAt hq read j) := by
+  have lower (k : ℕ) (miss : read (fun _ => false) ≠ k) :
+      (q / (1+q))^n ≤ errorAt hq read k := by
+    let v : Bits n := fun _ => true
+    let loss (w : Bits n) := if read (scatter n (k,w)).2 = k then 0 else (source hq n).p w
+    have e : loss v = (q / (1+q))^n := by
+      simp [loss,v,ambiguous,miss,source,bit,div_pow]
+    rw [← e]
+    exact Finset.single_le_sum (f := loss)
+      (fun w _ => by unfold loss; split; exact le_rfl; exact (source hq n).nonneg w)
+      (Finset.mem_univ v)
+  by_cases a : read (fun _ => false) = i
+  · exact le_max_of_le_right (lower j (by rw [a]; exact ne))
+  · exact le_max_of_le_left (lower i a)
+
+theorem at_ground {n : ℕ} (i : ℕ) (v : Bits n) (z : (scatter n (i,v)).1 = 0) :
+    estimate (scatter n (i,v)).2 0 = i := by
+  simpa only [z] using exact_rewind i v
+
+theorem retained {n : ℕ} (i : ℕ) (v : Bits n) (b : Bool)
+    (ok : estimate (scatter n (i,v)).2 0 = i) :
+    estimate (scatter (n+1) (i,Fin.cons b v)).2 0 = i := by
+  have h := improves i b v
+  omega
+
+theorem local_and_recorded (hq : 0 < q) (lt : q < 1) :
+    Tendsto (fun n => ∑' j, |(ladder P hq n).p j - (geom q hq.le lt).p j|) atTop (𝓝 0) ∧
+    Tendsto (fun n => ∑' i, P.p i * errorAt hq (fun w : Bits n => estimate w 0) i)
+      atTop (𝓝 0) :=
+  ⟨thermal P hq lt,recovery P hq lt⟩
+
+#print axioms ordered_estimate
+#print axioms forward
+#print axioms exact_rewind
+#print axioms improves
+#print axioms ambiguous
+#print axioms missed
+#print axioms risk_bounds
+#print axioms risk_bound
+#print axioms reliable
+#print axioms recovery
+#print axioms finite_floor
+#print axioms at_ground
+#print axioms retained
+#print axioms local_and_recorded
+
 end Supply
 end
 end Unification.RegistrationCore.ThermalDigits.PairBalance

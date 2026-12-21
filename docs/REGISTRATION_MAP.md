@@ -88,6 +88,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Probe supply | [Supply.invariant](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L489) | At equilibrium the full output distribution is the original product law. | Stationary ladder marginal and product preparation. |
 | Probe supply | [Supply.preserved](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L507) | The joint output retains the initial statistical distance between two ladder laws. | The two preparations use the same probe distribution. |
 | Probe supply | [Supply.separation](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L528) | The ladder approaches equilibrium while the joint distance from equilibrium stays uniformly positive. | Subcritical positive odds and at least one initial population mismatch. |
+| Spent probes | [Supply.improves](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L579) | The estimated starting level never decreases or exceeds the true level. | Rewind the entire spent word from terminal level zero. |
+| Spent probes | [Supply.at_ground](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L712) | The estimate is exact when the ladder reaches zero. | The actual level is used to prove correctness only. |
+| Spent probes | [Supply.retained](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L716) | An exact estimate stays exact after another contact. | Keep the full ordered record, including the newest output. |
+| Spent probes | [Supply.finite_floor](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L696) | Any decoder has error at least (q/(1+q))ⁿ on at least one of any two distinct starting levels. | Finite word of n independent probes with positive odds. |
+| Spent probes | [Supply.risk_bound](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L641) | The error at fixed starting level i is bounded by rⁱ times ((qr + 1/r)/(1+q))ⁿ. | Choose 1 < r < 1/q for exponential decay. |
+| Spent probes | [Supply.recovery](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L682) | Average error tends to zero for any initial ladder distribution. | Independent probe word with fixed odds strictly between zero and one. |
+| Spent probes | [Supply.local_and_recorded](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L722) | The ladder thermalizes while its initial level becomes recoverable from the spent word alone. | Same preparation for both limits and growing record access. |
 
 ## How the proofs connect
 
@@ -111,7 +118,11 @@ At fixed register depth the digit probabilities and entropy therefore converge. 
 
 Prepare the ladder and a finite word of independent probe bits together. The newest bit is stored first. A permutation exchanges one quantum at a time and returns the final level with the entire outgoing word. The input distributions agree across lengths when the newest bit is summed out. Summing over the spent bits gives exactly the ladder recurrence used above.
 
-Take two different initial ladder populations and use the same probe law for each. At every word length, the total variation distance between their joint outputs equals the original distance. When one population is thermal, its output is again a product. For 0 < q < 1, the other ladder alone approaches that same thermal population. The full distinction remains accessible in principle to a joint observer. This leaves open how much an observer of the spent bits alone could recover.
+Take two different initial ladder populations and use the same probe law for each. At every word length, the total variation distance between their joint outputs equals the original distance. When one population is thermal, its output is again a product. For 0 < q < 1, the other ladder alone approaches that same thermal population. The full distinction remains accessible in principle to a joint observer.
+
+An observer with only the ordered spent bits can estimate the initial level. Start from zero as a guess for the final level and undo the contacts newest first. Each additional bit can raise the estimate but cannot push it above the initial level. When the ladder reaches zero the estimate is exact, and extending the record preserves that answer. The observer need not see the ladder or know when this happened.
+
+At any finite depth an all-excited input yields an all-ground output for every starting level. Its probability gives a lower bound on the worst error for any pair of starting levels. For 0 < q < 1 the rewind estimate nevertheless has vanishing error for every fixed initial distribution. The exponential bound depends on the initial level. The proof uses a growing record and gives no uniform recovery time over all levels.
 
 The supply is a consistent family of finite preparations. Independence and the choice of incoming side enter at preparation. The permutation by itself does not select a direction of time.
 
@@ -144,6 +155,8 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route Supply.local_and_recorded Supply.improves
+python3 tools/registration_map.py --route Supply.finite_floor Supply.ambiguous
 python3 tools/registration_map.py --route Supply.separation Supply.rewind
 python3 tools/registration_map.py --route Supply.separation PairBalance.total_variation
 python3 tools/registration_map.py --route PairBalance.thermal_readout PairBalance.transport
