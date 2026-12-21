@@ -366,6 +366,174 @@ theorem joint (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 <
     rw [first]
     exact ⟨⟨b,rfl⟩,(reconstruction C start T deep b he hc sym).mpr h⟩
 
+/-- Common normalization of the quadratic energy response. -/
+def gain (c a t : ℝ) :=
+  (modes C).temperature * Real.exp (-2*(a*t)) / ((modes C).κ * c)
+
+/-- A family of candidate stress prescriptions. The parameter q is an
+input. Zero keeps the measured form and one half reverses its trace. -/
+def stressFromEnergy (c a q : ℝ) (x : Vec 4) :=
+  gain C c a (x 0) •
+    (form C - (q * minkowskiTrace (form C)) • minkowskiMatrix 4)
+
+/-- The uncorrected tensor describes every probe direction, including
+the ones that are invisible to a test restricted to null rays. -/
+theorem all_probes (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c)
+    (a : ℝ) (x k : Vec 4) :
+    Tendsto (arrayFlux (modes C) start C.extra depth (Conformal.probe (linear a) x k))
+      (𝓝[≠] 0) (𝓝 (((modes C).κ * c) * (k ⬝ᵥ (stressFromEnergy C c a 0 x *ᵥ k)))) := by
+  rw [(settled (modes C) start C.extra (fun _ => 0)
+    (design_limit C (fun _ => 0)) depth _).2, direct_energy]
+  have e := ContactField.energy_limit (modes C) start deep (Conformal.probe (linear a) x k)
+  rw [ArrayData.first_law,Conformal.probe,Matrix.mulVec_smul,dotProduct_smul,
+    smul_dotProduct,smul_eq_mul,smul_eq_mul,← mul_assoc (Real.exp _) (Real.exp _),← Real.exp_add,
+    show -(linear a).1 (x 0) + -(linear a).1 (x 0) = -2*(a*x 0) by simp [linear]; ring,
+    ← form] at e
+  rw [Conformal.probe,stressFromEnergy,zero_mul,zero_smul,sub_zero,
+    Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,gain]
+  convert e using 2
+  have := (modes C).kp
+  field_simp
+
+theorem same_flux (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c) (a q : ℝ) :
+    ReadsFlux C start depth c a (stressFromEnergy C c a q) := by
+  intro x k hk
+  have e := all_probes C start deep hc a x k
+  simp only [stressFromEnergy,zero_mul,zero_smul,sub_zero,Matrix.smul_mulVec,
+    dotProduct_smul,Matrix.sub_mulVec,dotProduct_sub,show k ⬝ᵥ (minkowskiMatrix 4 *ᵥ k) = 0 from hk.1,
+    smul_zero] at e ⊢
+  exact e
+
+variable {b : ℝ}
+
+theorem offset (h : form C = b • minkowskiMatrix 4 + power C • e00 4)
+    (c a q : ℝ) (x : Vec 4) :
+    stressFromEnergy C c a q x = source C c a x +
+      (gain C c a (x 0) * (b + power C / 2 - q * (4*b - power C))) • minkowskiMatrix 4 := by
+  rw [stressFromEnergy,h,minkowskiTrace_comb,source]
+  ext i j
+  simp [gain,fluid]
+  ring
+
+theorem continuity_test (h : form C = b • minkowskiMatrix 4 + power C • e00 4)
+    (hc : 0 < c) {a : ℝ} (ha : 0 < a) (q : ℝ) :
+    Continuity C c a (stressFromEnergy C c a q) ↔
+      b + power C / 2 = q * (4*b - power C) := by
+  constructor
+  · intro cons
+    let r := b + power C / 2 - q * (4*b - power C)
+    let v : Vec 4 := fun _ => 1
+    have d := (shifted_continuity C c a 0 0 v 0).sub (cons 0 v 0)
+    have z : HasDerivAt (fun t => gain C c a t * r) 0 0 := by
+      convert d using 1
+      · funext t
+        simp [offset C h,minkowskiMatrix,v,r]
+      · ring
+    have e := (((((hasDerivAt_id' (0 : ℝ)).const_mul a).const_mul (-2)).exp.const_mul
+      (modes C).temperature).div_const ((modes C).κ * c)).mul_const r
+    have eq := z.unique e
+    have hp := (modes C).hp
+    have kp := (modes C).kp
+    have tp : 0 < (modes C).temperature := by unfold ArrayData.temperature; positivity
+    apply sub_eq_zero.mp
+    change r = 0
+    exact (mul_eq_zero.mp eq.symm).resolve_left (by positivity)
+  · intro e
+    have eq : stressFromEnergy C c a q = fun x => source C c a x + (0 : ℝ) • minkowskiMatrix 4 := by
+      funext x
+      rw [offset C h,e,sub_self,mul_zero]
+    rw [eq]
+    exact shifted_continuity C c a 0
+
+theorem raw_fails (bal : Balanced C) (active : 0 < power C) (hc : 0 < c)
+    {a : ℝ} (ha : 0 < a) : ¬ Continuity C c a (stressFromEnergy C c a 0) := by
+  obtain ⟨b,h⟩ := bal
+  have pos : 0 ≤ basisVec 1 ⬝ᵥ (form C *ᵥ basisVec 1) := by
+    rw [form,ArrayData.quadratic]
+    exact Finset.sum_nonneg fun i _ => mul_nonneg ((modes C).positive_weight i).le (sq_nonneg _)
+  rw [h,quad_comb] at pos
+  norm_num [minkowskiForm,minkowskiMatrix,Matrix.mulVec_diagonal,basisVec,
+    Pi.single_apply,dotProduct,Fin.sum_univ_succ] at pos
+  rw [continuity_test C h hc ha]
+  linarith
+
+theorem trace_test (bal : Balanced C) (hc : 0 < c) {a : ℝ} (ha : 0 < a) :
+    Continuity C c a (stressFromEnergy C c a (1/2)) ↔ form C 0 0 = 0 := by
+  obtain ⟨b,h⟩ := bal
+  rw [continuity_test C h hc ha,h]
+  simp [minkowskiMatrix,e00,ConformalFRW.δ]
+  constructor <;> intro e <;> linarith
+
+/-- One spatial probe per coordinate, with the same word length. -/
+def triad (r : ℕ) : Design 4 3 where
+  ħ := 1
+  κ := 1
+  hp := one_pos
+  kp := one_pos
+  extra _ := r
+  row i := basisVec i.succ
+
+theorem triad_form (r : ℕ) :
+    form (triad r) = power (triad r) • minkowskiMatrix 4 + power (triad r) • e00 4 ∧
+    0 < power (triad r) := by
+  let w := (modes (triad r)).entropyWeight 0
+  have row (i : Fin 3) : (modes (triad r)).row i = basisVec i.succ := rfl
+  have wt (i : Fin 3) : (modes (triad r)).entropyWeight i = w := by rfl
+  have e : form (triad r) = w • minkowskiMatrix 4 + w • e00 4 := by
+    ext i j
+    simp only [form,ArrayData.form,wt,row,Fin.sum_univ_succ]
+    fin_cases i <;> fin_cases j <;>
+      norm_num [minkowskiMatrix,e00,ConformalFRW.δ,basisVec,vecMulVec,Pi.single_apply,Matrix.diagonal_apply]
+  have p : power (triad r) = w := by
+    rw [power,e,quad_comb,light.1,normalized]
+    ring
+  rw [p]
+  exact ⟨e,(modes (triad r)).positive_weight 0⟩
+
+theorem triad_unique (r : ℕ) (hc : 0 < c) {a : ℝ} (ha : 0 < a) (q : ℝ) :
+    Continuity (triad r) c a (stressFromEnergy (triad r) c a q) ↔ q = 1/2 := by
+  obtain ⟨h,pos⟩ := triad_form r
+  rw [continuity_test _ h hc ha]
+  constructor
+  · intro e
+    apply mul_right_cancel₀ pos.ne'
+    linarith
+  · intro e
+    rw [e]
+    ring
+
+theorem four_fails (r : ℕ) (hc : 0 < c) {a : ℝ} (ha : 0 < a) :
+    ¬ Continuity (isotropic r) c a (stressFromEnergy (isotropic r) c a (1/2)) := by
+  rw [trace_test _ (example_array r).1 hc ha]
+  have row (i : Fin 4) : (modes (isotropic r)).row i = basisVec i := rfl
+  simp [form,ArrayData.form,row,basisVec,vecMulVec,Pi.single_apply]
+  exact ((modes (isotropic r)).positive_weight 0).ne'
+
+/-- The spatial design with trace reversal supplies the density and
+satisfies continuity without a separate density datum or continuity input. -/
+theorem triad_solution (r : ℕ) (initial : Fin 3 → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c) :
+    let D := triad r
+    let a := rate D η c
+    let S := stressFromEnergy D c a (1/2)
+    (Fits D initial depth η c (linear a) ∧ ∃ R, Affine.OnRay (linear a) R ∧ Affine.Endless R) ∧
+    ReadsFlux D initial depth c a S ∧ Continuity D c a S ∧
+    ∀ x : Vec 4, einsteinL (linear a) 0 x = couplingConstant (modes D).ħ η • S x := by
+  intro D a S
+  obtain ⟨h,pos⟩ := triad_form r
+  have ha : 0 < a := Real.sqrt_pos.mpr (div_pos pos (by positivity))
+  have init : (linear a).1 0 = 0 := by simp [linear]
+  refine ⟨(select D initial deep he hc pos _ init).mpr ⟨⟨_,h⟩,rfl⟩,
+    same_flux D initial deep hc a _,(triad_unique r hc ha _).mpr rfl,?_⟩
+  intro x
+  have eq : S x = source D c a x := by
+    unfold S D
+    rw [offset _ h]
+    rw [show power (triad r) + power (triad r)/2 -
+      1/2*(4*power (triad r) - power (triad r)) = 0 by ring,mul_zero,zero_smul,add_zero]
+  rw [eq]
+  exact field_eq D he hc x
+
 #print axioms light
 #print axioms normalized
 #print axioms nonneg
@@ -386,5 +554,15 @@ theorem joint (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 <
 #print axioms reconstruction
 #print axioms calibrated
 #print axioms joint
+#print axioms all_probes
+#print axioms same_flux
+#print axioms offset
+#print axioms continuity_test
+#print axioms raw_fails
+#print axioms trace_test
+#print axioms triad_form
+#print axioms triad_unique
+#print axioms four_fails
+#print axioms triad_solution
 end
 end Unification.RegistrationCore.ThermalDigits.ContactGeometry

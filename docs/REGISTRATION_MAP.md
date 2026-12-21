@@ -176,6 +176,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Contact geometry | [ContactGeometry.reconstruction](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L301) | Flux and continuity are equivalent to the Einstein equation with a unique cosmological constant for a given tensor. | Fixed expanding profile, symmetric tensor and balanced array. |
 | Contact geometry | [ContactGeometry.calibrated](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L333) | One event’s density determines the remaining constant. | An independent density value, continuity and null flux. |
 | Contact geometry | [ContactGeometry.joint](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L349) | The area, clock, flux and continuity tests together characterize the expanding Einstein solutions in this chart. | Symmetric tensor, active array, normalized profile, deep contacts and positive scales. |
+| Contact geometry | [ContactGeometry.all_probes](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L381) | The raw form gives the limiting energy response in every direction. | Settled feedback, deep contacts and a linear profile. |
+| Contact geometry | [ContactGeometry.same_flux](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L398) | Every trace correction in the family preserves all null flux readings. | The probe direction is null. |
+| Contact geometry | [ContactGeometry.continuity_test](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L418) | Continuity reduces to one scalar equation for the correction coefficient. | Balanced array and positive expansion rate. |
+| Contact geometry | [ContactGeometry.raw_fails](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L448) | The raw form fails continuity. | Active balanced array and positive expansion rate. |
+| Contact geometry | [ContactGeometry.trace_test](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L460) | Trace reversal satisfies continuity exactly when the time component of the raw form vanishes. | Balanced array and positive expansion rate. |
+| Contact geometry | [ContactGeometry.triad_unique](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L493) | Only the half-trace correction satisfies continuity within this family. | Three equal spatial probes and positive expansion rate. |
+| Contact geometry | [ContactGeometry.four_fails](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L505) | Adding an equal time probe makes trace reversal fail continuity. | Four coordinate probes and positive expansion rate. |
+| Contact geometry | [ContactGeometry.triad_solution](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L514) | The array supplies a conserved source and a zero cosmological constant Einstein solution. | Spatial triad, trace reversal, expanding chart, positive scales and deep contacts. |
 
 ## How the proofs connect
 
@@ -200,6 +208,18 @@ Start with any symmetric frame tensor. The null flux measurements determine all 
 The additional continuity law specifies the change in density along every straight chart line. It combines zero spatial pressure gradient with the fluid energy equation for the selected expansion rate. Subtract the density of the zero-constant solution. The difference has zero derivative along every line, so the freedom reduces to one constant throughout the chart.
 
 For each full tensor passing these tests there is exactly one cosmological constant. Different tensors can pass the same flux tests. An independent density measurement at one event fixes the remaining freedom. The model supplies neither that measurement nor a derivation of the continuity law from contact dynamics.
+
+### Can the oscillator response itself supply a conserved source?
+
+Let A be the normalized energy response measured in all directions. Consider candidate sources of the form A − q tr(A) g, using the Minkowski metric and its trace in the local frame. Every choice of q agrees on null rays because the metric vanishes there. Off the null cone these tensors can differ from the measured response.
+
+Write the balanced form before normalization as b g + P e₀₀. On the expanding branch the chart continuity test becomes
+
+    b + P/2 = q (4b − P).
+
+The raw reading (q = 0) fails for every active balanced array. For three equal spatial probes b = P > 0, so q = 1/2 is the only solution in this family. With this choice the constructed source satisfies continuity and the Einstein equation with zero cosmological constant. Adding a fourth equal probe along the time axis preserves balance but defeats this same prescription.
+
+This example takes the probe design, chart, expansion branch and stress prescription as inputs. Continuity follows for that construction. The general reconstruction above allows other sources, including constant metric shifts, so the example does not predict a universal cosmological constant.
 
 ## From the contact word to the field equation
 
@@ -312,6 +332,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactGeometry.triad_solution ContactGeometry.continuity_test
+python3 tools/registration_map.py --route ContactGeometry.triad_solution ContactGeometry.all_probes
+python3 tools/registration_map.py --route ContactGeometry.four_fails ContactGeometry.trace_test
 python3 tools/registration_map.py --route ContactGeometry.joint ContactGeometry.ambiguity
 python3 tools/registration_map.py --route ContactGeometry.joint Affine.selection
 python3 tools/registration_map.py --route ContactGeometry.joint ContactField.convergent
