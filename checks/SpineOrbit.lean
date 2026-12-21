@@ -1541,6 +1541,455 @@ run_cmd do
       unless xs.size == 75 && props.size == 37 && result.isConstOf ``SpinePremises do
         throwError "Unexpected readout constructor signature"
 
+/-! ### Constructing the horizon cut from the measured history -/
+
+/-- No horizon data are used to specify the quantum histories. -/
+structure Schedule (d : ℕ) where
+  V : (Fin d → ℝ) → Type
+  label : (Fin d → ℝ) → Type
+  [fv : ∀ u, Fintype (V u)]
+  [dv : ∀ u, DecidableEq (V u)]
+  [fl : ∀ u, Fintype (label u)]
+  [dl : ∀ u, DecidableEq (label u)]
+  run : ∀ u, QuantumHistory (V u) (label u)
+  slot : ∀ u, label u
+  start : (Fin d → ℝ) → ℕ
+  stop : (Fin d → ℝ) → ℕ
+  span : ∀ u, start u < stop u
+
+attribute [instance] Schedule.fv Schedule.dv Schedule.fl Schedule.dl
+
+variable (S : Schedule d)
+
+def loadAt (u : Fin d → ℝ) (m : ℕ) := shannonEntropy ((S.run u).seqDist m)
+
+def growth (u : Fin d → ℝ) := loadAt S u (S.stop u) - loadAt S u (S.start u)
+
+theorem growth_nonneg (u : Fin d → ℝ) : 0 ≤ growth S u := by
+  let G := S.run u
+  have e := (G.entropy_stretch_le (S.span u).le)
+  exact (sub_nonneg.mpr ((monotone_nat_of_le_succ (fun m => G.entropy_succ_ge m))
+    (S.span u).le)).trans (e.1.trans_eq e.2)
+
+def ringSize (u : Fin d → ℝ) := places (S.run u) (S.stop u)
+
+instance ring_nonzero (u : Fin d → ℝ) : NeZero (ringSize S u) :=
+  ⟨(places_pos (S.run u) (S.stop u)).ne'⟩
+
+def device (H : Measurer d) (u : Fin d → ℝ) :=
+  register (S.run u) (stride (S.run u) (ringSize S u)) H.bath (S.slot u)
+
+theorem device_load (H : Measurer d) (u : Fin d → ℝ) {m : ℕ} (hm : m ≤ S.stop u) :
+    shannonEntropy ((device S H u).toHistory.record m) = loadAt S u m := by
+  have safe := safe_schedule (S.run u) (dvd_refl (ringSize S u)) (T := S.stop u)
+  rw [device,register_law _ _ _ _ safe hm,read_entropy _ _ safe hm]
+  rfl
+
+theorem device_info (H : Measurer d) (u : Fin d → ℝ) :
+    (device S H u).toHistory.condInfo (S.start u) (S.stop u) = growth S u := by
+  refine Eq.trans ?_ ((S.run u).entropy_stretch_le (S.span u).le).2
+  unfold CorrRecordHistory.condInfo
+  refine Finset.sum_congr rfl fun m hm => ?_
+  exact (decoded_step (device S H u) (m := m) (register_decodes _ _ _ _
+    (safe_schedule (S.run u) (dvd_refl (ringSize S u)) (T := S.stop u))
+    (Finset.mem_Ico.mp hm).2.le)).symm
+
+theorem device_heat (H : Measurer d) (u : Fin d → ℝ) :
+    (device S H u).toHistory.heat (S.start u) (S.stop u) = 0 := by
+  exact Finset.sum_eq_zero fun m hm => write_heat _ _ _ _
+    (safe_schedule (S.run u) (dvd_refl (ringSize S u)) (T := S.stop u))
+    (Finset.mem_Ico.mp hm).2
+
+/-- This matching equation is a physical input when the histories
+and the stress field are specified independently. -/
+def Matches (H : Measurer d) := ∀ u, IsNull u → H.deltaQ u = H.temperature * growth S u
+
+def clockSource (H : Measurer d) := thermalEmitter (temperature_pos H) H.ħ_pos 0
+
+def duration (H : Measurer d) (u : Fin d → ℝ) :=
+  (clockSource H).ledger.thermalTick * (growth S u / Real.log 2)
+
+theorem duration_nonneg (H : Measurer d) (u : Fin d → ℝ) : 0 ≤ duration S H u :=
+  mul_nonneg (clockSource H).tick_pos.le
+    (div_nonneg (growth_nonneg S u) (Real.log_pos one_lt_two).le)
+
+theorem clock_count (H : Measurer d) (u : Fin d → ℝ) :
+    Real.log 2 * (singleFamily (clockSource H)).pencilCount.elapsed 0 (duration S H u) =
+      growth S u := by
+  rw [singleFamily_elapsed (clockSource H) (p := 0) (le_refl _) (duration_nonneg S H u)]
+  change Real.log 2 * ((duration S H u - 0) / _) = _
+  rw [sub_zero,duration,mul_div_cancel_left₀ _ (clockSource H).tick_pos.ne',
+    mul_div_cancel₀ _ (Real.log_pos one_lt_two).ne']
+
+def emit (fit : Matches S H) : LostRegistrars (horizon H) Unit where
+  family _ := singleFamily (clockSource H)
+  start _ := 0
+  stop := duration S H
+  start_le := duration_nonneg S H
+  kB_eq _ _ _ := rfl
+  T_eq _ _ _ := rfl
+  flux_is_lost_heat u hu := by
+    rw [(singleFamily (clockSource H)).lostHeat_eq (T := H.temperature)
+      (temperature_pos H) H.ħ_pos (fun _ _ => rfl) (fun _ _ => rfl)
+      (fun _ _ => thermalLedger_reversible _ _) (duration_nonneg S H u),clock_count]
+    exact fit u hu
+
+/-- Smallest nonnegative starting slack compatible with both entropy
+bounds and the given signed change in area capacity. -/
+def reserve (H : Measurer d) (u : Fin d → ℝ) :=
+  max 0 (growth S u - H.η * H.deltaA u)
+
+def initialCap (H : Measurer d) (u : Fin d → ℝ) :=
+  loadAt S u (S.start u) + reserve S H u
+
+theorem reserve_minimal (H : Measurer d) (u : Fin d → ℝ) (c : ℝ) :
+    initialCap S H u ≤ c ↔
+      loadAt S u (S.start u) ≤ c ∧ loadAt S u (S.stop u) ≤ c + H.η * H.deltaA u := by
+  rw [initialCap,reserve,growth,← le_sub_iff_add_le',max_le_iff]
+  constructor <;> rintro ⟨a,b⟩ <;> constructor <;> linarith
+
+def capacityAt (H : Measurer d) (u : Fin d → ℝ) (m : ℕ) :=
+  if m = S.start u then initialCap S H u
+  else if m = S.stop u then initialCap S H u + H.η * H.deltaA u
+  else Real.log (ringSize S u)
+
+def memory (H : Measurer d) (u : Fin d → ℝ) :
+    HorizonRecord H.bath (ZMod (ringSize S u)) (S.label u) where
+  toCorrRecordHistory := (device S H u).toHistory
+  cap := capacityAt S H u
+  entropy_le m := by
+    change shannonEntropy ((device S H u).toHistory.record m) ≤ _
+    have ok := (reserve_minimal S H u _).mp le_rfl
+    unfold capacityAt
+    split
+    · next e => subst m; rw [device_load S H u (S.span u).le]; exact ok.1
+    · split
+      · next e => subst m; rw [device_load S H u le_rfl]; exact ok.2
+      · simpa only [ZMod.card] using
+          shannonEntropy_le_log_card ((device S H u).toHistory.record m)
+
+def pencil (H : Measurer d) (u : Fin d → ℝ) : PencilRecord where
+  R := ZMod (ringSize S u)
+  β := S.label u
+  bath := H.bath
+  hist := memory S H u
+  p := S.start u
+  q := S.stop u
+  hpq := (S.span u).le
+
+def surface (H : Measurer d) : CrossSection (horizon H) where
+  σ := H.η / Real.log 2
+  σ_pos := div_pos H.η_pos (Real.log_pos one_lt_two)
+  start _ := 0
+  stop _ := 1
+  area u t := initialCap S H u / H.η + t * H.deltaA u
+  held u t := (H.η / Real.log 2) * (initialCap S H u / H.η + t * H.deltaA u)
+  density _ _ := rfl
+  area_change u _ := by change _ = H.deltaA u; ring
+
+theorem surface_count (H : Measurer d) (u : Fin d → ℝ) (t : ℝ) :
+    Real.log 2 * (surface S H).held u t = initialCap S H u + t * (H.η * H.deltaA u) := by
+  simp only [surface]
+  have := H.η_pos.ne'
+  have := (Real.log_pos one_lt_two).ne'
+  field_simp
+
+def ringCut (fit : Matches S H) : HorizonCut (emit S fit) (surface S H) where
+  pencil := pencil S H
+  capacity_start u _ := by
+    rw [surface_count]
+    simp [surface,pencil,memory,capacityAt]
+  capacity_stop u _ := by
+    rw [surface_count]
+    simp [surface,pencil,memory,capacityAt,(S.span u).ne']
+  labels_are_lost u _ := (device_info S H u).trans (clock_count S H u).symm
+
+def realize (fit : Matches S H) : Reading H where
+  emitter := Unit
+  loss := emit S fit
+  cross := surface S H
+  cut := ringCut S fit
+  quantum := {
+    V := S.V
+    quantum := device S H
+    realises := fun _ _ => rfl
+  }
+
+variable (fit : Matches S H)
+
+theorem realize_readable : Readable (realize S fit) := by
+  intro u _ m hm
+  exact register_decodes _ _ _ _
+    (safe_schedule (S.run u) (dvd_refl (ringSize S u)) (T := S.stop u))
+    (Finset.mem_Ico.mp hm).2.le
+
+theorem realize_tight : TightRead (realize S fit) :=
+  read_tight _ (realize_readable S fit) (fun _ _ _ => thermalLedger_reversible _ _)
+
+theorem realize_amount (hk : IsNull k) : recorded (realize S fit) k = growth S k :=
+  (counted _ (realize_readable S fit) hk).trans (clock_count S H k)
+
+theorem realize_mergeFree : (ringCut S fit).HorizonMergeFree := by
+  intro u _
+  change (memory S H u).MergeFree (S.start u) (S.stop u)
+  rw [HorizonRecord.mergeFree_iff]
+  have e := (memory S H u).entropy_gain_eq (S.span u).le
+  change shannonEntropy ((device S H u).toHistory.record (S.stop u)) -
+    shannonEntropy ((device S H u).toHistory.record (S.start u)) =
+    (device S H u).toHistory.condInfo (S.start u) (S.stop u) - _ at e
+  rw [device_load S H u le_rfl,device_load S H u (S.span u).le,device_info,growth] at e
+  exact (sub_eq_self.mp e.symm)
+
+theorem saturated_iff :
+    (ringCut S fit).HorizonSaturated ↔ ReadArea (realize S fit) := by
+  unfold HorizonCut.HorizonSaturated ReadArea
+  refine forall_congr' fun u => forall_congr' fun hu => ?_
+  rw [realize_amount S fit hu]
+  change (shannonEntropy ((device S H u).toHistory.record (S.start u)) =
+      capacityAt S H u (S.start u) ∧
+    shannonEntropy ((device S H u).toHistory.record (S.stop u)) =
+      capacityAt S H u (S.stop u)) ↔ _
+  rw [device_load S H u (S.span u).le,device_load S H u le_rfl]
+  simp only [capacityAt,↓reduceIte,(S.span u).ne']
+  constructor
+  · rintro ⟨a,b⟩
+    rw [growth,b,a,add_sub_cancel_left]
+  · intro eq
+    have e : reserve S H u = 0 := by rw [reserve,eq,sub_self,max_self]
+    rw [initialCap,e,add_zero,← eq,growth]
+    exact ⟨rfl,by ring⟩
+
+theorem saturation_balance :
+    (ringCut S fit).HorizonSaturated ↔ LedgerBalances H :=
+  (saturated_iff S fit).trans (read_balance _ (realize_tight S fit)).symm
+
+/-- Fitting after the fact. The construction uses the flux as input,
+so it does not predict the flux or the underlying spectrum. -/
+def target (H : Measurer d) (u : Fin d → ℝ) := max 0 (H.deltaQ u / H.temperature)
+
+def tuned (H : Measurer d) : Schedule d where
+  V u := Fin (entN (show 0 ≤ target H u from le_max_left _ _) + 1)
+  label u := Fin (entN (show 0 ≤ target H u from le_max_left _ _) + 1)
+  run u := appendQHist (entDist (show 0 ≤ target H u from le_max_left _ _)) 0
+  slot _ := 0
+  start _ := 0
+  stop _ := 1
+  span _ := zero_lt_one
+
+theorem single_growth (ν : ProbDist β) (b : β) :
+    shannonEntropy ((appendQHist ν b).seqDist 1) -
+      shannonEntropy ((appendQHist ν b).seqDist 0) = shannonEntropy ν := by
+  let G := appendQHist ν b
+  have inj : Function.Injective (fun w : Fin 1 → β => w (Fin.last 0)) := by
+    intro w v eq
+    funext l
+    rw [Subsingleton.elim l (Fin.last 0)]
+    exact eq
+  have e : G.pre 0 = sqrtState ν := DensityMatrix.ext (appendQHist_pre_mat ν b 0)
+  rw [shannonEntropy_of_subsingleton (G.seqDist 0),sub_zero,
+    ← shannonEntropy_push_of_injective inj,G.seqDist_last,e]
+  exact congrArg shannonEntropy (blockDist_id_sqrtState ν)
+
+theorem tuned_growth (H : Measurer d) (u : Fin d → ℝ) :
+    growth (tuned H) u = target H u := by
+  let ok : 0 ≤ target H u := le_max_left _ _
+  exact (single_growth (entDist ok) 0).trans (entDist_entropy ok)
+
+def Nonnegative (H : Measurer d) := ∀ u, IsNull u → 0 ≤ H.deltaQ u
+
+theorem tuned_matches (h : Nonnegative H) : Matches (tuned H) H := by
+  intro u hu
+  rw [tuned_growth,target,max_eq_right (div_nonneg (h u hu) (temperature_pos H).le),
+    mul_div_cancel₀ _ (temperature_pos H).ne']
+
+theorem reading_iff (H : Measurer d) : Nonempty (Reading H) ↔ Nonnegative H := by
+  constructor
+  · rintro ⟨D⟩ u hu
+    exact (mul_nonneg (temperature_pos H).le
+      (mul_nonneg (Real.log_pos one_lt_two).le (D.loss.bits_nonneg u))).trans
+      (D.loss.heat_ge u hu)
+  · exact fun h => ⟨realize _ (tuned_matches h)⟩
+
+theorem calibrated_exact (h : Nonnegative H) :
+    NoGap (realize (tuned H) (tuned_matches h)) := by
+  intro u hu
+  let D := realize (tuned H) (tuned_matches h)
+  have e : entropy D u = growth (tuned H) u := by
+    rw [entropy,produced,density_eq,density_eq,tuned_growth]
+    let ok : 0 ≤ target H u := le_max_left _ _
+    exact (appendQHist_entropy (entDist ok) 0).trans (entDist_entropy ok)
+  constructor
+  · exact e.trans (clock_count (tuned H) H u).symm
+  · refine (clock_count (tuned H) H u).trans ?_
+    rw [bath_kT,tuned_matches h u hu,
+      mul_div_cancel_left₀ _ (temperature_pos H).ne']
+
+/-- The measured history supplies the horizon memory, including its
+readout law and the flux comparison used by the field test. -/
+theorem scheduled_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (plans : X → Schedule d) (matchesAt : ∀ x, Matches (plans x) (ms.measurer x))
+    (hd : 3 ≤ d) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x, (ringCut (plans x) (matchesAt x)).HorizonSaturated := by
+  rw [read_field (fun x => realize (plans x) (matchesAt x))
+    (fun x => realize_tight (plans x) (matchesAt x)) hd]
+  exact forall_congr' fun x => (saturated_iff (plans x) (matchesAt x)).symm
+
+/-- Two local geometries can have identical strictly positive flux and
+the very same quantum schedule, while only one balances. -/
+def testPoint (a : ℝ) : Measurer 3 :=
+  quadraticMeasurer 3 1 1 (2 * Real.pi) 1 1 one_pos one_pos (by positivity)
+    one_pos one_pos 1 (a • (1 : Matrix (Fin 3) (Fin 3) ℝ))
+    (by simp [Matrix.IsSymm]) (by simp [Matrix.IsSymm])
+
+theorem point_temperature (a : ℝ) : (testPoint a).temperature = 1 := by
+  rw [measurer_temperature]
+  simp [testPoint,quadraticMeasurer,Real.pi_ne_zero]
+
+theorem point_flux (a : ℝ) (u : Fin 3 → ℝ) : (testPoint a).deltaQ u = u ⬝ᵥ u := by
+  simp [testPoint,quadraticMeasurer]
+
+theorem common_schedule (a : ℝ) : Matches (tuned (testPoint 0)) (testPoint a) := by
+  intro u hu
+  rw [point_flux,point_temperature,tuned_growth,target,point_flux,point_temperature,
+    div_one,one_mul,max_eq_right (dotProduct_pos_of_isNull hu).le]
+
+theorem one_balances (a : ℝ) :
+    (ringCut (tuned (testPoint 0)) (common_schedule a)).HorizonSaturated ↔ a = 1 := by
+  rw [saturation_balance]
+  have area (u : Fin 3 → ℝ) : (testPoint a).deltaA u = a * (u ⬝ᵥ u) := by
+    simp [testPoint,quadraticMeasurer,Matrix.smul_mulVec,dotProduct_smul]
+  have eq (u : Fin 3 → ℝ) :
+      (testPoint a).deltaQ u = (testPoint a).temperature * (testPoint a).η *
+        (testPoint a).deltaA u ↔ u ⬝ᵥ u = a * (u ⬝ᵥ u) := by
+    rw [point_flux,point_temperature,area,show (testPoint a).η = 1 from rfl,one_mul,one_mul]
+  constructor
+  · intro bal
+    let i : Fin 3 := 1
+    have hu := isNull_time_add_space (d := 3) (by decide) i (by decide) 1 (by norm_num)
+    exact mul_right_cancel₀ (dotProduct_pos_of_isNull hu).ne'
+      (((eq _).mp (bal _ hu)).symm.trans (one_mul _).symm)
+  · rintro rfl u _
+    exact (eq u).mpr (one_mul _).symm
+
+theorem calibrated_price (h : Nonnegative H) (hk : IsNull k) :
+    let D := realize (tuned H) (tuned_matches h)
+    D.cut.heat k = 0 ∧
+    (∀ Q, PencilClear D k Q ↔ H.deltaQ k ≤ Q) ∧
+    entropy D k = recorded D k := by
+  let D := realize (tuned H) (tuned_matches h)
+  exact ⟨device_heat _ _ _,realize_tight _ (tuned_matches h) k hk,
+    ((calibrated_exact h k hk).1.trans (counted D (realize_readable _ (tuned_matches h)) hk).symm)⟩
+
+/-- The area and stress may be independently supplied. The channel test
+uses the history itself, with no free choice of a second cut. -/
+def assembleSchedule {s : ℕ} {X : Type} {r : Geometry.Region X (s + 1)}
+    {ms : MeasurerField r} (wf : LedgerOrbit.WeakFieldLimit s r ms)
+    (hs : 1 ≤ s) (plans : X → Schedule (s+1))
+    (matchesAt : ∀ x, Matches (plans x) (ms.measurer x))
+    (sat : ∀ x, (ringCut (plans x) (matchesAt x)).HorizonSaturated) (x : X)
+    (test : OrbitTest wf (ms.measurer x).bath 1 1 1 1 1 1)
+    (pc : BlackHole.PhysicalConstants) (M : ℝ) (hM : 0 < M)
+    {B : ThermalBath} (C : BitPriceUniform.SingleBathCutoffCascade B)
+    {u : Fin (s + 1) → ℝ} (hu : IsNull u)
+    (enough : Real.log 2 * leastChannels 3 ⌊C.cutoffRatio⌋₊ ≤ growth (plans x) u)
+    (similar : OneInterface.SelfSimilarCutoffInterface C)
+    (large : Interlock.horizonInterlockThreshold pc M < C.reynolds) :=
+  @assembleRead s X r ms wf hs (fun y => realize (plans y) (matchesAt y))
+    (fun y => realize_tight _ (matchesAt y))
+    (fun y => (saturated_iff _ (matchesAt y)).mp (sat y)) x test pc M hM B C u hu
+    (enough.trans_eq (realize_amount _ (matchesAt x) hu).symm) similar large
+
+/-- A test on the history alone. A single symmetric matrix must represent
+the information increments for every null direction at this point. -/
+def QuadraticGrowth := ∃ A : Matrix (Fin d) (Fin d) ℝ, A.IsSymm ∧
+  ∀ u, IsNull u → growth S u = u ⬝ᵥ (A *ᵥ u)
+
+theorem necessary_form (fit : Matches S H) : QuadraticGrowth S := by
+  let c := (H.c / H.ℓ) * H.pencil
+  refine ⟨(c / H.temperature) • H.T,?_,?_⟩
+  · rw [Matrix.IsSymm,transpose_smul,H.T_symm.eq]
+  · intro u hu
+    have e := (fit u hu).symm.trans (H.heat_flux u hu)
+    rw [Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,div_mul_eq_mul_div,
+      eq_div_iff (temperature_pos H).ne',mul_comm]
+    exact e
+
+/-- A local realization in units where temperature, pencil weight,
+boost and entropy density are one. This is not a metric construction. -/
+def normalized {A : Matrix (Fin d) (Fin d) ℝ} (ha : A.IsSymm) : Measurer d :=
+  quadraticMeasurer d 1 1 (2 * Real.pi) 1 1 one_pos one_pos (by positivity)
+    one_pos one_pos A A ha ha
+
+theorem normalized_temp {A : Matrix (Fin d) (Fin d) ℝ} (ha : A.IsSymm) :
+    (normalized ha).temperature = 1 := by
+  rw [measurer_temperature]
+  simp [normalized,quadraticMeasurer,Real.pi_ne_zero]
+
+theorem local_iff : QuadraticGrowth S ↔
+    ∃ (H : Measurer d) (fit : Matches S H), (ringCut S fit).HorizonSaturated := by
+  constructor
+  · rintro ⟨A,ha,e⟩
+    have ok : Matches S (normalized ha) := by
+      intro u hu
+      rw [normalized_temp,e u hu]
+      simp [normalized,quadraticMeasurer]
+    refine ⟨_,ok,(saturation_balance S ok).mpr ?_⟩
+    intro u _
+    rw [normalized_temp]
+    simp [normalized,quadraticMeasurer]
+  · rintro ⟨H,ok,_⟩
+    exact necessary_form S ok
+
+open Lean Meta in
+run_cmd do
+  Lean.Elab.Command.liftTermElabM do
+    forallTelescope (← getConstInfo ``assembleSchedule).type fun xs result => do
+      let props ← xs.filterM fun x => do isProp (← inferType x)
+      unless xs.size == 75 && props.size == 37 && result.isConstOf ``SpinePremises do
+        throwError "Unexpected schedule constructor signature"
+
+theorem scale_growth (form : QuadraticGrowth S) (hk : IsNull k) {a : ℝ} (ha : 0 < a) :
+    IsNull (a • k) ∧ growth S (a • k) = a ^ 2 * growth S k := by
+  obtain ⟨A,_,e⟩ := form
+  have quad (M : Matrix (Fin d) (Fin d) ℝ) :
+      (a • k) ⬝ᵥ (M *ᵥ (a • k)) = a ^ 2 * (k ⬝ᵥ (M *ᵥ k)) := by
+    rw [Matrix.mulVec_smul,smul_dotProduct,dotProduct_smul,smul_eq_mul,smul_eq_mul]
+    ring
+  have hn : IsNull (a • k) := by
+    refine ⟨?_,smul_ne_zero ha.ne' hk.2⟩
+    unfold minkowskiForm
+    rw [quad,show k ⬝ᵥ (minkowskiMatrix d *ᵥ k) = 0 from hk.1,mul_zero]
+  exact ⟨hn,by rw [e _ hn,e _ hk,quad]⟩
+
+theorem size_floor (u : Fin d → ℝ) : growth S u ≤ Real.log (ringSize S u) := by
+  let G := S.run u
+  let speed := stride G (ringSize S u)
+  have e := shannonEntropy_le_log_card (reading G speed (S.stop u))
+  rw [read_entropy G speed (safe_schedule G (dvd_refl (ringSize S u)) (T := S.stop u)) le_rfl,ZMod.card] at e
+  exact (sub_le_self _ (shannonEntropy_nonneg (G.seqDist (S.start u)))).trans e
+
+/-- All positive rescalings are allowed by the local null-cone test. -/
+theorem unbounded_ring (form : QuadraticGrowth S) (hk : IsNull k)
+    (active : 0 < growth S k) (B : ℕ) :
+    ∃ a : ℝ, 0 < a ∧ IsNull (a • k) ∧ B < ringSize S (a • k) := by
+  let a := Real.sqrt (Real.log (B+1 : ℝ) / growth S k + 1)
+  have nonneg : 0 ≤ Real.log (B+1 : ℝ) / growth S k :=
+    div_nonneg (Real.log_nonneg (by simp)) active.le
+  have pos : 0 < a := Real.sqrt_pos.mpr (by linarith)
+  obtain ⟨hn,e⟩ := scale_growth S form hk pos
+  refine ⟨a,pos,hn,?_⟩
+  have bound := size_floor S (a • k)
+  rw [e,show a ^ 2 = _ from Real.sq_sqrt (by linarith :
+    0 ≤ Real.log (B+1 : ℝ) / growth S k + 1),add_mul,div_mul_cancel₀ _ active.ne',one_mul] at bound
+  by_contra! h
+  have p : 0 < (ringSize S (a • k) : ℝ) := Nat.cast_pos.mpr (places_pos _ _)
+  have small := Real.log_le_log p (show (ringSize S (a • k) : ℝ) ≤ B+1 by
+    exact_mod_cast h.trans (Nat.le_succ _))
+  linarith
+
 #print axioms bounds
 #print axioms funds
 #print axioms supply
@@ -1654,5 +2103,36 @@ run_cmd do
 #print axioms split_bounds
 #print axioms read_funds
 #print axioms read_ledgers
+#print axioms growth_nonneg
+#print axioms device_load
+#print axioms device_info
+#print axioms device_heat
+#print axioms duration_nonneg
+#print axioms clock_count
+#print axioms reserve_minimal
+#print axioms surface_count
+#print axioms realize_readable
+#print axioms realize_tight
+#print axioms realize_amount
+#print axioms realize_mergeFree
+#print axioms saturated_iff
+#print axioms saturation_balance
+#print axioms single_growth
+#print axioms tuned_growth
+#print axioms tuned_matches
+#print axioms reading_iff
+#print axioms calibrated_exact
+#print axioms scheduled_field
+#print axioms point_temperature
+#print axioms point_flux
+#print axioms common_schedule
+#print axioms one_balances
+#print axioms calibrated_price
+#print axioms necessary_form
+#print axioms normalized_temp
+#print axioms local_iff
+#print axioms scale_growth
+#print axioms size_floor
+#print axioms unbounded_ring
 end
 end SpineCutBudget.Orbit

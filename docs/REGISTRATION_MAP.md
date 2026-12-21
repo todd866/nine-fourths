@@ -72,6 +72,16 @@ A classical process matching the blank ring’s readings attains zero exported h
 
 [Orbit.assembleRead](../checks/SpineOrbit.lean#L1521) uses the readable entropy increment for the channel budget. It returns the same spine type with 75 inputs including 37 propositions. Its field test assumes the minimum endpoint reset heat equals crossing flux. A sufficient condition is reversible emitters and an existing horizon memory that decodes earlier outcomes. The new ring process supplies a decoder for itself. Identifying that process with an independently supplied horizon memory still requires a proof.
 
+### Building the horizon memory from the history
+
+[Orbit.realize](../checks/SpineOrbit.lean#L1707) takes a schedule of quantum histories, one for each direction, and uses the ring as the horizon memory itself. Write g(k) for the increase in Shannon entropy of the outcome sequence over the selected steps. The thermal emitter runs for g(k) / ln 2 ticks. Matching the crossing flux to temperature times g(k) is an explicit input. In these units Boltzmann’s constant is one.
+
+The two endpoint entropy allowances must differ by η times the signed area change. To fit both actual readings the smallest starting allowance is the initial reading entropy plus max(0, g(k) − η ΔA(k)). This allowance can differ from the physical register’s log cardinality. Both endpoints fill their allowances exactly when the area law holds. [Orbit.assembleSchedule](../checks/SpineOrbit.lean#L1888) uses the matched schedules and this saturation test in the compact spine. It retains 75 inputs including 37 propositions.
+
+**Can any schedule work?** For a local balanced realization the answer is no. One symmetric matrix A must give g(k) = kᵀAk for every null direction. This is also sufficient at a point. Choose units with temperature, pencil weight, boost and entropy density equal to one, and choose A for both stress and Ricci. A field still requires a compatible metric and conservation laws. If the null vectors are unnormalized, g(ak) = a²g(k) for positive a. No fixed finite register can handle all scales of a direction with positive growth.
+
+**Can the reading itself predict geometry?** A [fitted schedule](../checks/SpineOrbit.lean#L1770) exists for any nonnegative null flux. It chooses the outcome entropy after the flux is given. For example, with identity stress and Ricci equal to a times the identity, the same positive-flux history fits every a, while the balance test selects a = 1. This separates fitting the record from predicting curvature. The open task is to generate the schedule independently and derive a compatible field.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -111,6 +121,18 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Horizon construction | [Orbit.device_info](../checks/SpineOrbit.lean#L1588) | The ring’s conditional information equals the increase in sequential outcome entropy. | The ring size is the product of used sector counts through the stop step. |
+| Horizon construction | [Orbit.device_heat](../checks/SpineOrbit.lean#L1597) | The model’s write process exports zero heat throughout the selected interval. | Tight endpoints, initially blank ring, no reuse or preparation charge. |
+| Horizon construction | [Orbit.reserve_minimal](../checks/SpineOrbit.lean#L1645) | The starting capacity is the smallest consistent with the endpoint entropy bounds and prescribed area change. | Capacity here means a real entropy allowance. It can differ from log register size. |
+| Horizon construction | [Orbit.realize_mergeFree](../checks/SpineOrbit.lean#L1732) | No two supported input pairs merge during the interval. | Safe ring construction and matched flux. |
+| Horizon construction | [Orbit.realize_tight](../checks/SpineOrbit.lean#L1726) | The threshold for clearing the later address while keeping the earlier one equals crossing flux. | A reversible emitter timed to match history information. |
+| Horizon construction | [Orbit.saturation_balance](../checks/SpineOrbit.lean#L1762) | Both endpoint allowances are filled exactly when the local ledger balances. | Minimal starting allowance and a schedule matched to crossing flux. |
+| Horizon construction | [Orbit.scheduled_field](../checks/SpineOrbit.lean#L1829) | Einstein balance is equivalent to filling both endpoint allowances on every null pencil. | Supplied region in dimension at least three, with a matching schedule at each point. |
+| Horizon construction | [Orbit.reading_iff](../checks/SpineOrbit.lean#L1805) | A reading exists exactly when every null crossing flux is nonnegative. | Fitting a one-step outcome law separately to each flux is allowed. No area test is imposed. |
+| Horizon construction | [Orbit.calibrated_price](../checks/SpineOrbit.lean#L1877) | The fitted reading attains the entropy bound, writes at zero heat and resets at crossing flux. | Input distribution chosen from nonnegative flux. Reset retains an earlier address. |
+| Horizon construction | [Orbit.one_balances](../checks/SpineOrbit.lean#L1859) | The same schedule fits every member of a positive-flux family but only one fills both allowances. | Local three-dimensional tensor example with identity stress and Ricci equal to a scalar multiple of the identity. |
+| Horizon construction | [Orbit.local_iff](../checks/SpineOrbit.lean#L1931) | A schedule admits a local matched, saturated model exactly when its entropy growth is quadratic on the null cone. | The constructive direction chooses local units and equal stress and Ricci matrices. No metric or conservation law is constructed. |
+| Horizon construction | [Orbit.unbounded_ring](../checks/SpineOrbit.lean#L1975) | Positive growth forces arbitrarily large register sizes on rescaled null vectors. | The quadratic test allows arbitrary positive rescaling. This is not a bound for normalized directions. |
 | Readable history | [Orbit.blank_slice](../checks/SpineOrbit.lean#L1138) | The quantum block at a path address equals the unnormalized sequential measurement branch. | Blank ring, supported schedule and arbitrary intervening system unitaries. |
 | Readable history | [Orbit.read_law](../checks/SpineOrbit.lean#L1195) | The diagonal readout law is the encoded sequential outcome distribution. | The ring starts blank and addresses stay distinct throughout the prefix. |
 | Readable history | [Orbit.read_entropy](../checks/SpineOrbit.lean#L1216) | The ring reading has exactly the Shannon entropy of the complete outcome sequence. | The encoding is injective on positive probability words. |
@@ -654,6 +676,18 @@ mkdir -p .lake
 )
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route Orbit.assembleSchedule Orbit.register_decodes
+python3 tools/registration_map.py --route Orbit.assembleSchedule Orbit.device_load
+python3 tools/registration_map.py --route Orbit.assembleSchedule Orbit.read_funds
+python3 tools/registration_map.py --route Orbit.scheduled_field Orbit.read_field
+python3 tools/registration_map.py --route Orbit.realize_mergeFree Orbit.device_info
+python3 tools/registration_map.py --route Orbit.calibrated_price Orbit.device_heat
+python3 tools/registration_map.py --route Orbit.calibrated_price Orbit.calibrated_exact
+python3 tools/registration_map.py --route Orbit.reading_iff Orbit.tuned_growth
+python3 tools/registration_map.py --route Orbit.one_balances Orbit.common_schedule
+python3 tools/registration_map.py --route Orbit.local_iff Orbit.necessary_form
+python3 tools/registration_map.py --route Orbit.local_iff Orbit.saturation_balance
+python3 tools/registration_map.py --route Orbit.unbounded_ring Orbit.read_entropy
 python3 tools/registration_map.py --route Orbit.assembleRead Orbit.blank_slice
 python3 tools/registration_map.py --route Orbit.assembleRead SpineCutBudget.completeOrbit
 python3 tools/registration_map.py --route Orbit.charge_later RecordRecovery.clear_given_iff
