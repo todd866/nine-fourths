@@ -29739,6 +29739,318 @@ theorem raw_survives_three :
 
 end CoupledWheel
 
+section RingMemory
+variable {W X : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X]
+  {N : ℕ} [NeZero N] (w : ZMod N → W)
+
+noncomputable def ringFrame (X : Type) [DecidableEq X] (a : ZMod N) :=
+  ∑ y, ZMod.stdAddChar (a*y) • blockIn (X := X) (w y)
+
+theorem frame_orthogonal (inj : Function.Injective w) (a b : ZMod N) :
+    (ringFrame w X a)ᴴ * ringFrame w X b =
+      if a = b then (N : ℂ) • (1 : Matrix X X ℂ) else 0 := by
+  have term (y v : ZMod N) : (blockIn (X := X) (w y))ᴴ * blockIn (X := X) (w v) =
+      if v = y then 1 else 0 := by
+    ext i j : 2
+    simp [blockIn,Matrix.mul_apply,inj.eq_iff,Matrix.ite_apply,Matrix.one_apply,ite_and,eq_comm]
+  unfold ringFrame
+  rw [Matrix.conjTranspose_sum,Matrix.sum_mul]
+  simp only [Matrix.mul_sum,Matrix.conjTranspose_smul,Matrix.smul_mul,Matrix.mul_smul,term,
+    smul_ite,smul_zero,Finset.sum_ite_eq',Finset.mem_univ,ite_true,smul_smul,
+    Complex.star_def,← AddChar.map_neg_eq_conj,← AddChar.map_add_eq_mul,← Finset.sum_smul]
+  simp only [← neg_mul,← add_mul,root_sum,← sub_eq_add_neg,sub_eq_zero,ite_smul,zero_smul]
+  simp [eq_comm]
+
+noncomputable def ringProjection (X : Type) [DecidableEq X] [Fintype X] (a : ZMod N) :=
+  (N : ℂ)⁻¹ • (ringFrame w X a * (ringFrame w X a)ᴴ)
+
+theorem projection_frame (inj : Function.Injective w) (a b : ZMod N) :
+    ringProjection w X a * ringFrame w X b = if a = b then ringFrame w X a else 0 := by
+  have nz : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
+  rw [ringProjection,Matrix.smul_mul,Matrix.mul_assoc,frame_orthogonal w inj]
+  split <;> simp [Matrix.mul_smul,nz]
+
+theorem ring_projection_pair (inj : Function.Injective w) (a b : ZMod N) :
+    ringProjection w X a * ringProjection w X b =
+      if a = b then ringProjection w X a else 0 := by
+  conv_lhs => arg 2; rw [ringProjection]
+  rw [Matrix.mul_smul,← Matrix.mul_assoc,projection_frame w inj]
+  split
+  · subst b; rfl
+  · simp
+
+omit [Fintype W] in
+theorem ring_projection_star (a : ZMod N) :
+    (ringProjection w X a)ᴴ = ringProjection w X a := by
+  simp [ringProjection,conjTranspose_mul]
+
+omit [Fintype W] in
+theorem projection_local (a : ZMod N) (u v : W) (i j : X) :
+    ringProjection w X a (u,i) (v,j) =
+      if i = j then (N : ℂ)⁻¹ *
+        ((∑ y, if u = w y then ZMod.stdAddChar (a*y) else 0) *
+          star (∑ y, if v = w y then ZMod.stdAddChar (a*y) else 0)) else 0 := by
+  have entry (r : W) (s t : X) : ringFrame w X a (r,s) t =
+      if s = t then ∑ y, if r = w y then ZMod.stdAddChar (a*y) else 0 else 0 := by
+    by_cases h : s = t <;> simp [ringFrame,Matrix.sum_apply,blockIn,h]
+  rw [ringProjection,Matrix.smul_apply,Matrix.mul_apply]
+  simp only [Matrix.conjTranspose_apply,entry,ite_mul,zero_mul,Finset.sum_ite_eq,
+    Finset.mem_univ,ite_true,smul_eq_mul]
+  by_cases eq : i = j <;> simp [eq,Ne.symm]
+
+variable (label : X → ZMod N)
+
+noncomputable def phaseFrame :=
+  ∑ y, blockIn (X := X) (w y) * loadGate label y
+
+omit [Fintype W] in
+theorem frame_split :
+    phaseFrame w label = ∑ a, ringFrame w X a * blockProj label a := by
+  ext x i : 2
+  simp only [phaseFrame,ringFrame,loadGate,blockProj,Matrix.sum_apply,Matrix.mul_diagonal,
+    Matrix.smul_apply,smul_eq_mul,mul_ite,mul_one,mul_zero,Finset.sum_ite_eq,
+    Finset.mem_univ,ite_true]
+  simp [mul_comm]
+
+theorem frame_read (inj : Function.Injective w) (a : ZMod N) :
+    ringProjection w X a * phaseFrame w label = phaseFrame w label * blockProj label a := by
+  rw [frame_split,Matrix.mul_sum,Matrix.sum_mul]
+  simp only [← Matrix.mul_assoc (ringProjection w X a),projection_frame w inj,
+    Matrix.mul_assoc (ringFrame w X _),blockProj_mul]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  by_cases h : a = v
+  · subst v; simp
+  · simp [h,Ne.symm h]
+
+variable {B : Type} [Fintype B] [DecidableEq B] (keep : ZMod N → B)
+
+noncomputable def keptRing (X : Type) [DecidableEq X] [Fintype X] (b : B) :=
+  ∑ a : ZMod N, if keep a = b then ringProjection w X a else 0
+
+omit [Fintype B] in
+theorem kept_read (inj : Function.Injective w) (b : B) :
+    keptRing w keep X b * phaseFrame w label =
+      phaseFrame w label * blockProj (keep ∘ label) b := by
+  have split : blockProj (keep ∘ label) b =
+      ∑ a : ZMod N, if keep a = b then blockProj label a else 0 := by
+    ext i j : 2
+    by_cases h : i = j
+    · subst j
+      rw [Matrix.sum_apply,Finset.sum_eq_single (label i)]
+      · simp [Matrix.ite_apply,blockProj]
+      · intro a _ ne
+        simp [Matrix.ite_apply,blockProj,Ne.symm ne]
+      · simp
+    · simp [blockProj,Matrix.sum_apply,Matrix.ite_apply,h]
+  rw [keptRing,Matrix.sum_mul,split,Matrix.mul_sum]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  split
+  · exact frame_read w label inj a
+  · simp
+
+noncomputable def archiveMap (w : ZMod N → W) (keep : ZMod N → B) (X : Type)
+    [Fintype X] [DecidableEq X] :=
+  ∑ c, blockIn (X := W × X) c * keptRing w keep X c
+
+theorem archive_action (inj : Function.Injective w) :
+    archiveMap w keep X * phaseFrame w label =
+      ∑ c, blockIn (X := W × X) c * (phaseFrame w label * blockProj (keep ∘ label) c) := by
+  rw [archiveMap,Matrix.sum_mul]
+  simp only [Matrix.mul_assoc,kept_read w label keep inj]
+
+theorem archive_trace (inj : Function.Injective w) (ρ : Matrix X X ℂ) :
+    let V := archiveMap w keep X * phaseFrame w label
+    partialTraceLeft (V * ρ * Vᴴ) =
+      phaseFrame w label * pinch (keep ∘ label) ρ * (phaseFrame w label)ᴴ := by
+  intro V
+  have term (a b : B) :
+      let U := fun c => blockIn (X := W × X) c * (phaseFrame w label * blockProj (keep ∘ label) c)
+      partialTraceLeft (U a * ρ * (U b)ᴴ) =
+        if b = a then phaseFrame w label * (blockProj (keep ∘ label) a * ρ *
+          blockProj (keep ∘ label) a) * (phaseFrame w label)ᴴ else 0 := by
+    intro U
+    unfold U
+    rw [conjTranspose_mul,← Matrix.mul_assoc,Matrix.mul_assoc (blockIn _),
+      Matrix.mul_assoc (blockIn _),trace_probe_blocks]
+    by_cases h : b = a
+    · subst b; simp [conjTranspose_mul,blockProj_conjTranspose,Matrix.mul_assoc]
+    · simp [h,Ne.symm h]
+  unfold V
+  rw [archive_action w label keep inj,Matrix.conjTranspose_sum,Matrix.sum_mul,
+    Matrix.sum_mul,probe_trace_sum,pinch,Matrix.mul_sum,Matrix.sum_mul]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [Matrix.mul_sum,probe_trace_sum]
+  simp only [term,Finset.sum_ite_eq',Finset.mem_univ,ite_true]
+
+end RingMemory
+
+section HeldMemory
+open scoped Fin.CommRing
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+  {N L : ℕ} [NeZero N] [NeZero L] (label : X → ZMod N) (b : Fin N) (keep : ZMod N → B)
+
+noncomputable def lapSlots (L : ℕ) [NeZero L] (b : Fin N) (y : ZMod N) :=
+  wheelStep^[L] (ringSeed L b y)
+
+theorem slots_inj : Function.Injective (lapSlots L b) :=
+  (wheel_inverse.injective.iterate L).comp (seed_inj b)
+
+theorem first_frame :
+    wheelProbe label ^ L * (∑ y, blockIn (X := X) (ringSeed L b y)) =
+      phaseFrame (lapSlots L b) label := by
+  rw [Matrix.mul_sum,phaseFrame]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  simpa only [mul_one,Nat.cast_one,lapSlots] using evolved_seed (L := L) label b y 1
+
+theorem first_joint (ρ : Matrix X X ℂ) :
+    let V := phaseFrame (lapSlots L b) label
+    unitaryConj (wheelProbe label ^ L) (seedBlock L b ρ) =
+      (N : ℂ)⁻¹ • (V * ρ * Vᴴ) := by
+  rw [unitaryConj,seedBlock]
+  dsimp only
+  rw [Matrix.mul_smul,Matrix.smul_mul,← Matrix.mul_assoc,← Matrix.mul_assoc,
+    Matrix.mul_assoc (_ * ρ),← conjTranspose_mul,first_frame]
+
+theorem first_norm :
+    let V := phaseFrame (lapSlots L b) label
+    Vᴴ * V = (N : ℂ) • (1 : Matrix X X ℂ) := by
+  intro V
+  have U : (wheelProbe (L := L) label)ᴴ * wheelProbe (L := L) label = 1 :=
+    phase_step_unit _ _ _ wheel_inverse.injective
+  have pow (k : ℕ) :
+      (wheelProbe (L := L) label ^ k)ᴴ * (wheelProbe (L := L) label ^ k) = 1 := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ',conjTranspose_mul,Matrix.mul_assoc,← Matrix.mul_assoc (wheelProbe label)ᴴ,
+        U,one_mul,ih]
+  unfold V
+  rw [← first_frame,conjTranspose_mul,Matrix.mul_assoc,← Matrix.mul_assoc
+    (wheelProbe label ^ L)ᴴ,pow,Matrix.one_mul]
+  exact coherent_norm _ (seed_inj b)
+
+noncomputable def archived (L : ℕ) [NeZero L] (ρ : Matrix X X ℂ) :=
+  let V := archiveMap (lapSlots L b) keep X * phaseFrame (lapSlots L b) label
+  (N : ℂ)⁻¹ • (V * ρ * Vᴴ)
+
+theorem archive_reduced (ρ : Matrix X X ℂ) :
+    partialTraceLeft (archived label b keep L ρ) =
+      unitaryConj (wheelProbe label ^ L) (seedBlock L b (pinch (keep ∘ label) ρ)) := by
+  rw [archived,first_joint]
+  rw [probe_trace_scale,archive_trace _ _ _ (slots_inj b)]
+
+theorem held_evolution (ρ : Matrix X X ℂ) (t : ℕ) :
+    unitaryConj (wheelProbe label ^ t) (partialTraceLeft (archived label b keep L ρ)) =
+      unitaryConj (wheelProbe label ^ (t+L)) (seedBlock L b (pinch (keep ∘ label) ρ)) := by
+  rw [archive_reduced,pow_add]
+  simp only [unitaryConj,conjTranspose_mul,Matrix.mul_assoc]
+
+theorem held_return (ρ : Matrix X X ℂ) :
+    unitaryConj (wheelProbe label ^ (L*(N-1))) (partialTraceLeft (archived label b keep L ρ)) =
+      seedBlock L b (pinch (keep ∘ label) ρ) := by
+  rw [held_evolution,← Nat.mul_succ,Nat.succ_eq_add_one,Nat.sub_add_cancel (NeZero.pos N),probe_revival]
+
+theorem held_probe_entry (ρ : Matrix X X ℂ) (k : ℕ) (i j : X) :
+    partialTraceLeft (unitaryConj (wheelProbe label ^ (L*k))
+      (partialTraceLeft (archived label b keep L ρ))) i j =
+      if keep (label i) = keep (label j) ∧
+        label i * ((k+1 : ℕ) : ZMod N) = label j * ((k+1 : ℕ) : ZMod N) then ρ i j else 0 := by
+  rw [held_evolution,← Nat.mul_succ,persistent_reduction,pinch_apply,pinch_apply]
+  simp [← ite_and,and_comm]
+
+theorem archive_slice (c : B) :
+    let V := phaseFrame (lapSlots L b) label
+    (blockIn (X := Wheel L (Fin N) × X) c)ᴴ * (archiveMap (lapSlots L b) keep X * V) =
+      V * blockProj (keep ∘ label) c := by
+  intro V
+  have term (d : B) :
+      (blockIn (X := Wheel L (Fin N) × X) c)ᴴ * blockIn (X := Wheel L (Fin N) × X) d =
+        if d = c then 1 else 0 := by
+    ext i j : 2
+    simp [blockIn,Matrix.mul_apply,Matrix.ite_apply,Matrix.one_apply,ite_and,eq_comm]
+  unfold V
+  rw [archive_action _ _ _ (slots_inj b),Matrix.mul_sum,Finset.sum_eq_single c]
+  · rw [← Matrix.mul_assoc,term,ite_eq_left rfl,Matrix.one_mul]
+  · intro d _ ne
+    rw [← Matrix.mul_assoc,term,ite_eq_right ne,Matrix.zero_mul]
+  · simp
+
+theorem archive_probability (ρ : DensityMatrix X) (c : B) :
+    (partialTraceRight (archived label b keep L ρ.mat) c c).re =
+      (blockDist (keep ∘ label) ρ).prob c := by
+  let V := phaseFrame (lapSlots L b) label
+  let R := archiveMap (lapSlots L b) keep X * V
+  let P := blockProj (keep ∘ label) c
+  let T := blockIn (X := Wheel L (Fin N) × X) c
+  have sel : Tᴴ * R = V * P := archive_slice label b keep c
+  have adj := congrArg Matrix.conjTranspose sel
+  rw [conjTranspose_mul,conjTranspose_conjTranspose] at adj
+  have get (M : Matrix (B × (Wheel L (Fin N) × X)) (B × (Wheel L (Fin N) × X)) ℂ) :
+      partialTraceRight M c c = (Tᴴ * M * T).trace := by
+    simp [partialTraceRight,Matrix.trace,Matrix.diag_apply,T,blockIn,Matrix.mul_apply]
+  have nz : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
+  rw [get,blockDist_prob]
+  congr 1
+  change (Tᴴ * ((N : ℂ)⁻¹ • (R * ρ.mat * Rᴴ)) * T).trace = (P * ρ.mat).trace
+  rw [Matrix.mul_smul,Matrix.smul_mul,← Matrix.mul_assoc,← Matrix.mul_assoc,
+    Matrix.mul_assoc (_ * ρ.mat),adj,sel,Matrix.trace_smul,
+    Matrix.trace_mul_cycle,conjTranspose_mul,Matrix.mul_assoc Pᴴ,← Matrix.mul_assoc Vᴴ,
+    show Vᴴ * V = _ from first_norm label b,Matrix.smul_mul,one_mul,
+    Matrix.mul_smul,show Pᴴ = P from blockProj_conjTranspose _ _,
+    show P * P = P by simp [P],Matrix.smul_mul,Matrix.trace_smul,inv_smul_smul₀ nz]
+
+theorem archive_norm :
+    let V := archiveMap (lapSlots L b) keep X * phaseFrame (lapSlots L b) label
+    Vᴴ * V = (N : ℂ) • (1 : Matrix X X ℂ) := by
+  let F := phaseFrame (lapSlots L b) label
+  let P := blockProj (keep ∘ label)
+  intro V
+  have term (c : B) : (blockIn (X := Wheel L (Fin N) × X) c * (F * P c))ᴴ * V =
+      (N : ℂ) • P c := by
+    rw [conjTranspose_mul,Matrix.mul_assoc,show
+      (blockIn (X := Wheel L (Fin N) × X) c)ᴴ * V = F * P c from archive_slice label b keep c,
+      conjTranspose_mul,Matrix.mul_assoc,← Matrix.mul_assoc Fᴴ,
+      show Fᴴ * F = _ from first_norm label b,Matrix.smul_mul,one_mul,Matrix.mul_smul]
+    simp [P,blockProj_conjTranspose]
+  have split : V = ∑ c, blockIn (X := Wheel L (Fin N) × X) c * (F * P c) :=
+    archive_action _ label keep (slots_inj b)
+  conv_lhs => arg 1; rw [split,Matrix.conjTranspose_sum]
+  rw [Matrix.sum_mul]
+  simp only [term,← Finset.smul_sum]
+  congr 1
+  ext i j : 2
+  by_cases eq : i = j <;> simp [Matrix.sum_apply,P,blockProj,Matrix.one_apply,eq]
+
+theorem archive_price (ρ : DensityMatrix X) (bath : ThermalBath) (blank : B) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (blockDist label ρ) keep (fun _ => ()) blank Q ↔
+      bath.kT * shannonEntropy (blockDist (keep ∘ label) ρ) ≤ Q := by
+  have inj : Function.Injective (fun c : B => (c,())) := fun _ _ h => congrArg Prod.fst h
+  have eq := shannonEntropy_push_of_injective inj (pushDist keep (blockDist label ρ))
+  rw [pushDist_pushDist] at eq
+  rw [RecordRecovery.clear_given_iff,pushDist_const,shannonEntropy_pointMass,sub_zero]
+  change bath.kT * shannonEntropy (pushDist ((fun c : B => (c,())) ∘ keep) _) ≤ _ ↔ _
+  rw [eq,blockDist_eq_pushDist,blockDist_eq_pushDist,pushDist_pushDist]
+
+theorem archive_full_price (ρ : DensityMatrix X) :
+    shannonEntropy (blockDist (keep ∘ label) ρ) = shannonEntropy (blockDist label ρ) ↔
+      Set.InjOn keep {a | 0 < (blockDist label ρ).prob a} := by
+  have eq : blockDist (keep ∘ label) ρ = pushDist keep (blockDist label ρ) := by
+    rw [blockDist_eq_pushDist,blockDist_eq_pushDist,pushDist_pushDist]
+  rw [eq,shannonEntropy_push_eq_iff_injOn]
+
+theorem archived_recovery (ρ : Matrix X X ℂ) :
+    let V := archiveMap (lapSlots L b) keep X * phaseFrame (lapSlots L b) label
+    (N : ℂ)⁻¹ • (Vᴴ * archived label b keep L ρ * V) = ρ := by
+  intro V
+  have nz : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
+  have norm : Vᴴ * V = (N : ℂ) • (1 : Matrix X X ℂ) := archive_norm label b keep
+  change (N : ℂ)⁻¹ • (Vᴴ * ((N : ℂ)⁻¹ • (V * ρ * Vᴴ)) * V) = ρ
+  rw [Matrix.mul_smul,Matrix.smul_mul,← Matrix.mul_assoc Vᴴ (V * ρ),← Matrix.mul_assoc Vᴴ V ρ,norm,
+    Matrix.mul_assoc (_ * ρ) Vᴴ V,norm,Matrix.smul_mul,one_mul,Matrix.mul_smul,mul_one,
+    inv_smul_smul₀ nz,inv_smul_smul₀ nz]
+
+end HeldMemory
+
 end CurrentVote
 
 end FinitePeak
@@ -31575,5 +31887,29 @@ end QuarterField
 #print axioms seed_density
 #print axioms seed_input
 #print axioms raw_survives_three
+#print axioms frame_orthogonal
+#print axioms projection_frame
+#print axioms ring_projection_pair
+#print axioms ring_projection_star
+#print axioms projection_local
+#print axioms frame_split
+#print axioms frame_read
+#print axioms kept_read
+#print axioms archive_action
+#print axioms archive_trace
+#print axioms slots_inj
+#print axioms first_frame
+#print axioms first_joint
+#print axioms first_norm
+#print axioms archive_reduced
+#print axioms held_evolution
+#print axioms held_return
+#print axioms held_probe_entry
+#print axioms archive_slice
+#print axioms archive_probability
+#print axioms archive_norm
+#print axioms archive_price
+#print axioms archive_full_price
+#print axioms archived_recovery
 end
 end SpineCutBudget.Orbit

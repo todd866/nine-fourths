@@ -1412,6 +1412,16 @@ Prepare one control slot in an equal-amplitude superposition of the N labels, al
 
 The uniform weights now enter through the prepared ring state. There is no random observation time or replacement of the probe. The model still supplies the preparation and phase coupling. It gives a reversible first distinction. It does not derive a durable outcome, a preparation cost or a horizon geometry.
 
+### Which distinctions survive the return of the ring?
+
+After the [first circuit](#what-happens-if-the-same-quantum-probe-remains-attached), choose a grouping g of the labels. For example, on four labels group 0 with 2 and 1 with 3. A Fourier readout on the ring can write g(a) into a separate memory. [Orbit.projection_local](../checks/SpineOrbit.lean#L29788) shows that the projectors act identically on every probe coordinate. [Orbit.archive_norm](../checks/SpineOrbit.lean#L30002) verifies the write on the prepared subspace and [Orbit.archive_probability](../checks/SpineOrbit.lean#L29978) gives its Born probabilities.
+
+Leave the memory alone while the ring and probe keep interacting. By [Orbit.held_probe_entry](../checks/SpineOrbit.lean#L29953), after r total circuits including the first, the original entry between labels a and b is retained when **g(a) = g(b) and r a = r b modulo N**, and is zero otherwise. At r = N the second test always passes. [Orbit.held_return](../checks/SpineOrbit.lean#L29948) restores the original ring preparation with only the grouping left on the probe. For the four-label example, 0 and 2 can interfere again while 0 and 1 remain separated.
+
+The full coherent state after the write still determines the input by [Orbit.archived_recovery](../checks/SpineOrbit.lean#L30041). Persistence here relies on keeping the memory outside the returning interaction. This construction supplies neither a physical reason for that isolation nor a selection of one outcome. Energy conservation of the original ring update does not establish energy conservation of this extra write.
+
+If the stored value is used as a classical record, [Orbit.archive_price](../checks/SpineOrbit.lean#L30024) gives the heat threshold for resetting it without side information. [Orbit.archive_full_price](../checks/SpineOrbit.lean#L30034) shows that grouping lowers the entropy strictly when it merges distinct outcomes of positive probability.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1451,6 +1461,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Retained labels | [Orbit.projection_local](../checks/SpineOrbit.lean#L29788) | The Fourier projectors act on the ring and as identity on the probe. | The readout uses the prepared subspace of the ring. |
+| Retained labels | [Orbit.kept_read](../checks/SpineOrbit.lean#L29831) | A coarse Fourier readout on the ring implements the grouped label projection. | Any finite grouping of the labels. |
+| Retained labels | [Orbit.archive_norm](../checks/SpineOrbit.lean#L30002) | The normalized write preserves inner products on prepared inputs. | No extension to an apparatus Hamiltonian is supplied. |
+| Retained labels | [Orbit.archive_probability](../checks/SpineOrbit.lean#L29978) | The memory diagonal gives the grouped Born probabilities. | This is a distribution over record values. |
+| Retained labels | [Orbit.held_probe_entry](../checks/SpineOrbit.lean#L29953) | Coherence survives only within both the retained group and the current ring phase class. | The memory is excluded from further dynamics after writing. |
+| Retained labels | [Orbit.held_return](../checks/SpineOrbit.lean#L29948) | At the return of the ring the probe is pinched by the retained grouping alone. | The memory remains separate. |
+| Retained labels | [Orbit.archived_recovery](../checks/SpineOrbit.lean#L30041) | The entire input can still be recovered jointly. | Requires access to the coherent memory, ring and probe. |
+| Retained labels | [Orbit.archive_price](../checks/SpineOrbit.lean#L30024) | Clearing the classical grouped label costs kT times its entropy without side information. | A classical reset budget, excluding the write. |
+| Retained labels | [Orbit.archive_full_price](../checks/SpineOrbit.lean#L30034) | Grouping preserves the full label entropy exactly when it separates supported outcomes. | Zero-probability labels are irrelevant. |
 | Persistent probe | [Orbit.phase_power](../checks/SpineOrbit.lean#L29475) | The phase of a persistent probe depends on the final load minus the initial load. | The interaction uses each load increment. |
 | Persistent probe | [Orbit.probe_conservation](../checks/SpineOrbit.lean#L29587) | The joint step is unitary and conserves energy and angular momentum. | Diagonal probe energy, unchanged probe basis labels and matched rotor spectra. |
 | Persistent probe | [Orbit.persistent_embed](../checks/SpineOrbit.lean#L29605) | At circuit boundaries the persistent probe receives the phase gate for that circuit count. | Starts from a definite matched ring state. |
@@ -4170,6 +4189,11 @@ python3 tools/registration_map.py --route Orbit.probe_first_lap Orbit.coherent_t
 python3 tools/registration_map.py --route Orbit.probe_first_lap Orbit.root_sum
 python3 tools/registration_map.py --route Orbit.probe_revival Orbit.wheel_returns
 python3 tools/registration_map.py --route Orbit.seed_density Orbit.coherent_norm
+python3 tools/registration_map.py --route Orbit.held_return Orbit.kept_read
+python3 tools/registration_map.py --route Orbit.held_return Orbit.probe_revival
+python3 tools/registration_map.py --route Orbit.held_probe_entry Orbit.persistent_reduction
+python3 tools/registration_map.py --route Orbit.archive_probability Orbit.frame_orthogonal
+python3 tools/registration_map.py --route Orbit.archived_recovery Orbit.first_norm
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
