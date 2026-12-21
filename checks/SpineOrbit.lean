@@ -33997,6 +33997,94 @@ theorem fair_hidden (f : Fin 2 → ℝ) (u : ℝ) (half : u * (f 0 - f 1) = Real
 end
 end UnknownWrite
 
+section WriteControl
+open CutStationarity
+noncomputable section
+variable {B Y : Type} [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y]
+
+def slotBit (a : Slot B) : Fin 2 := finTwoEquiv.symm a.1.isSome
+
+def driveLaw (b : B) (d t s : ℝ) :=
+  pushDist slotBit (diagDist (margL (slotState b d t s)))
+
+theorem drive_read (b : B) (d t s : ℝ) :
+    driveLaw b d t s = pushDist finTwoEquiv.symm (attemptLaw d t) := by
+  rw [driveLaw,attempt_push,pushDist_pushDist]
+  congr 1
+  funext i
+  cases i <;> rfl
+
+def driveInfo (b : B) (d t s : ℝ) (n m : ℕ) :=
+  RegistrationCore.mutualInfo (pushDist pairedModes (pairSupply (driveLaw b d t s) n m))
+
+theorem drive_gain (b : B) (d t s : ℝ) (n m : ℕ) :
+    driveInfo b d t s n m = Real.binEntropy (writeChance d t) := by
+  rw [driveInfo,paired_information,drive_read,
+    shannonEntropy_push_of_injective finTwoEquiv.symm.injective,attempt_entropy]
+
+theorem drive_balance {β : ℝ} {w : Bool × Y → ℂ} (h : ExtendsMeter (flatMeter β) w)
+    (f : Fin 2 → ℝ) (u : ℝ) (half : u * (f 0 - f 1) = Real.pi)
+    (b : B) (d t s : ℝ) (n m : ℕ) :
+    let σ := unknownPair h f u b d t s
+    quantumRelEnt σ (pinchDensity Prod.fst σ) + driveInfo b d t s n m = Real.log 2 := by
+  rw [drive_gain]
+  exact unknown_balance h f u half b d t s
+
+theorem drive_access (b : B) (d t s : ℝ) {n : ℕ} (m : ℕ)
+    (g : Fin 2 × (Fin n → Fin 2) → Y) (miss : PartialView g)
+    (bath : ThermalBath) (Q : ℝ) :
+    let p := driveLaw b d t s
+    (RecordRecovery.ClearGiven bath (maskedInput p n) Prod.fst collective 0 Q ↔ 0 ≤ Q) ∧
+    (RecordRecovery.ClearGiven bath (maskedInput p n) Prod.fst (g ∘ collective) 0 Q ↔
+      bath.kT * driveInfo b d t s n m ≤ Q) := by
+  intro p
+  refine ⟨collective_clear p n bath Q, ?_⟩
+  rw [driveInfo,paired_information]
+  exact partial_price p g miss bath Q
+
+def releaseFlag {A : Type} [AddCommGroup A] (n : ℕ) :
+    (A × A × (Fin n → A)) ≃ (A × A × (Fin n → A)) where
+  toFun x := (x.1 - (x.2.1 - ∑ i, x.2.2 i), x.2)
+  invFun x := (x.1 + (x.2.1 - ∑ i, x.2.2 i), x.2)
+  left_inv := by intro x; simp
+  right_inv := by intro x; simp
+
+theorem drive_release {A : Type} [AddCommGroup A] {n m : ℕ}
+    (x : A × (Fin n → A) × (Fin m → A)) :
+    (releaseFlag n (x.1,(pairedModes x).1),(pairedModes x).2) =
+      ((0,(pairedModes x).1),(pairedModes x).2) := by
+  simp only [releaseFlag,Equiv.coe_fn_mk,pairedModes,collective_decode,sub_self]
+
+omit [Fintype Y] [DecidableEq Y] in
+theorem missing_collision {A : Type} [AddCommGroup A] {n : ℕ}
+    (g : A × (Fin n → A) → Y) (miss : PartialView g) (a : A) :
+    ∃ v, g (collective (a,(0 : Fin n → A))) = g (collective (0,v)) := by
+  rcases miss with blind | ⟨j,blind⟩
+  · exact ⟨0,blind _ _ _⟩
+  · let v : Fin n → A := fun i => if i = j then a else 0
+    refine ⟨v,?_⟩
+    have eq : ∑ i, v i = a := by simp [v]
+    simp only [collective,coupleRecord,Equiv.coe_fn_mk,zero_add,Pi.zero_apply,
+      Finset.sum_const_zero,add_zero,eq]
+    apply blind
+    intro i ne
+    simp [v,ne]
+
+omit [Fintype Y] [DecidableEq Y] in
+theorem missing_obstruction {A : Type} [AddCommGroup A] [Nontrivial A] {n : ℕ}
+    (g : A × (Fin n → A) → Y) (miss : PartialView g)
+    (e : A × Y ≃ A × Y) :
+    ¬ ∀ x : A × (Fin n → A), e (x.1,g (collective x)) = (0,g (collective x)) := by
+  intro clears
+  obtain ⟨a,ne⟩ := exists_ne (0 : A)
+  obtain ⟨v,hv⟩ := missing_collision g miss a
+  apply ne
+  have eq := clears (a,0)
+  rw [hv] at eq
+  exact congrArg Prod.fst (e.injective (eq.trans (clears (0,v)).symm))
+end
+end WriteControl
+
 end CurrentVote
 
 end FinitePeak
@@ -36115,5 +36203,12 @@ end QuarterField
 #print axioms unknown_fixed
 #print axioms unknown_reset
 #print axioms fair_hidden
+#print axioms drive_read
+#print axioms drive_gain
+#print axioms drive_balance
+#print axioms drive_access
+#print axioms drive_release
+#print axioms missing_collision
+#print axioms missing_obstruction
 end
 end SpineCutBudget.Orbit

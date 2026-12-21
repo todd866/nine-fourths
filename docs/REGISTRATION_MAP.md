@@ -1602,6 +1602,14 @@ Yes. Couple the purified probe to the energy of the first slot. Its two possible
 
 The classical flag decoded before pinching has ideal clearing threshold kT h(p) without side information by [Orbit.unknown_reset](../checks/SpineOrbit.lean#L33963). In the fair case that is kT log 2 even though pinching produces zero entropy change in the average state. These are different operations. No heat bath or physical erasure protocol is derived.
 
+### Can the controller be cleared while the relationship survives?
+
+Read the first slot as a bit C with write probability p. For each of two groups draw independent uniform bits and add C and their sum modulo two into a blank target. The target together with its masks forms one group. For example, with two masks U and V the group is (C + U + V, U, V). Summing those three bits recovers C.
+
+By [Orbit.drive_gain](../checks/SpineOrbit.lean#L34020) the groups share h(p) nats regardless of their sizes. Increasing the number of masks spreads the dependence across more coordinates without increasing the amount shared. At phase π this is exactly the complement of the averaged probe dephasing gain in log 2 by [Orbit.drive_balance](../checks/SpineOrbit.lean#L34025). The comparison uses the same slot law in two constructions and assumes the reversible gates and prepared auxiliaries.
+
+With access to the first group, subtract its decoded value from C. The permutation in [Orbit.drive_release](../checks/SpineOrbit.lean#L34052) leaves both groups intact. Their correlation survives because the information still resides there. If only a view that ignores one coordinate is available and the other group is inaccessible, [Orbit.missing_obstruction](../checks/SpineOrbit.lean#L34074) rules out such a permutation for all inputs. The ideal threshold for clearing the flag is then kT h(p) by [Orbit.drive_access](../checks/SpineOrbit.lean#L34033). For a deterministic flag this distributional threshold vanishes even though a single permutation that works for every possible flag is still impossible. These bounds exclude preparing and restoring the groups and implementing the gates.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1641,6 +1649,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Collective control | [Orbit.drive_read](../checks/SpineOrbit.lean#L34010) | Occupancy of the first slot supplies a binary control with the actual write law. | Definite incoming label and one transition. Read in the slot basis. |
+| Collective control | [Orbit.drive_gain](../checks/SpineOrbit.lean#L34020) | The two groups share h(p) nats for every pair of mask counts. | A common control drives two reversible additions with independent uniform masks and blank targets. |
+| Collective control | [Orbit.drive_balance](../checks/SpineOrbit.lean#L34025) | The averaged dephasing entropy gain plus the group mutual information is log 2. | Two uses of the same preparation law. The probe requires differential phase π. |
+| Collective control | [Orbit.drive_access](../checks/SpineOrbit.lean#L34033) | The ideal flag clearing threshold rises from zero to kT times the group mutual information if one coordinate is inaccessible. | Only the first group is available as side information. |
+| Collective control | [Orbit.drive_release](../checks/SpineOrbit.lean#L34052) | A reversible subtraction clears the flag and preserves both complete outputs. | The first group is fully readable. |
+| Collective control | [Orbit.missing_collision](../checks/SpineOrbit.lean#L34059) | Different flag values can give the same incomplete view. | The readout ignores the sum coordinate or any one mask. |
+| Collective control | [Orbit.missing_obstruction](../checks/SpineOrbit.lean#L34074) | No permutation of flag and incomplete view clears every input while preserving that view. | Nontrivial additive alphabet. Universal guarantee over inputs, independent of weights. |
 | Conditioning on a write | [Orbit.attempt_push](../checks/SpineOrbit.lean#L33818) | The first slot is occupied with probability p and blank with probability 1 − p, independently of the second contact parameter. | The source starts with a definite label and one available transition. |
 | Conditioning on a write | [Orbit.unknown_mix](../checks/SpineOrbit.lean#L33850) | The unconditional probe-reference state is the binary mixture induced by the first slot populations. | The local probe couples to first-slot energy. The other slot is ignored. |
 | Conditioning on a write | [Orbit.unknown_entropy](../checks/SpineOrbit.lean#L33881) | At relative phase π the unconditional joint entropy is h(p). | The two pure conditional records are orthogonal. |
@@ -4616,6 +4631,14 @@ python3 tools/registration_map.py --route Orbit.unknown_balance Orbit.branch_bit
 python3 tools/registration_map.py --route Orbit.unknown_reset Orbit.unknown_entropy
 python3 tools/registration_map.py --route Orbit.fair_hidden Orbit.branch_classical
 python3 tools/registration_map.py --route Orbit.fair_hidden Orbit.reference_orthogonal
+python3 tools/registration_map.py --route Orbit.drive_gain Orbit.attempt_push
+python3 tools/registration_map.py --route Orbit.drive_gain Orbit.paired_information
+python3 tools/registration_map.py --route Orbit.drive_balance Orbit.unknown_balance
+python3 tools/registration_map.py --route Orbit.drive_balance Orbit.drive_gain
+python3 tools/registration_map.py --route Orbit.drive_access Orbit.partial_price
+python3 tools/registration_map.py --route Orbit.drive_access Orbit.collective_clear
+python3 tools/registration_map.py --route Orbit.drive_release Orbit.collective_decode
+python3 tools/registration_map.py --route Orbit.missing_obstruction Orbit.missing_collision
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
