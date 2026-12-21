@@ -35165,6 +35165,168 @@ theorem ramp_accuracy {d t w : ℝ} (hp : 0 < writeChance d t) (lp : writeChance
 end
 end NestedLoad
 
+section RampRefusal
+noncomputable section
+variable (bath : ThermalBath) {p w d t : ℝ} {n : ℕ}
+
+theorem ramp_refused (hp : 0 < p) (lp : p < 1) {k : Fin (n+1)}
+    (bad : k ∈ steepCells bath p n w) {i : ℕ} (hi : i ≤ n) :
+    let x := loadedTape (rampWord (some k)) w
+    (fundedMotor (tapeEnergy (motorGaps bath p n) n))^[i] x = {x with head := i} := by
+  intro x
+  let g := motorGaps bath p n
+  let H := tapeEnergy g n
+  have hf : x.flag = true := by simp [x,loadedTape,rampWord]
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    rw [Function.iterate_succ_apply',ih (by omega)]
+    let y := {x with head := (i : ℤ)}
+    have fix : fundedMove i H y = y := by
+      by_cases l : i < k.val
+      · have eq : y.cells i = y.flag := by
+          simp [y,x,loadedTape,rampWord,l]
+        have e : tapeMove i H y = y := by
+          simp [tapeMove,← eq]
+          rw [eq]
+        unfold fundedMove
+        split
+        · exact e
+        · rfl
+      · have eq : y.cells i = false := by
+          simp [y,x,loadedTape,rampWord,le_of_not_gt l]
+        have bill : H (Function.update y.cells (i:ℤ) y.flag) - H y.cells = g i := by
+          unfold H tapeEnergy
+          rw [← Finset.sum_sub_distrib,Finset.sum_eq_single i]
+          · simp [eq,show y.flag = true from hf,tapeBit]
+          · intro j _ ne
+            rw [Function.update_of_ne (by exact_mod_cast ne),sub_self]
+          · simp [show i < n from hi]
+        have h : w < g i := lt_of_lt_of_le (Finset.mem_filter.mp bad).2.2
+          (reserve_order bath hp lp (Nat.succ_le_succ (le_of_not_gt l)) hi)
+        have neg : (tapeMove i H y).work < 0 := by
+          change w + H y.cells - H (Function.update y.cells (i:ℤ) y.flag) < 0
+          linarith
+        simp [fundedMove,neg.not_ge]
+    change {fundedMove i H y with head := (i:ℤ)+1} = _
+    rw [fix]
+    simp [y]
+
+theorem ramp_exact_error (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
+    (hw : 0 ≤ w) (n : ℕ) :
+    let p := writeChance d t
+    fundedError bath (rampLaw d t n) rampWord p n w =
+      cellStep p n + shortRisk bath (rampLaw d t n) rampWord p n w := by
+  intro p
+  rw [← motor_error bath p n _ _ (ramp_load d t n) w,shortRisk,← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro x _
+  split
+  · next bad =>
+    have e := (ramp_short bath p n hw x).mp bad
+    cases x with
+    | none => contradiction
+    | some k =>
+      have h : k.val < n := (Finset.mem_filter.mp (show k ∈ steepCells bath p n w from e)).2.1
+      rw [ramp_refused bath hp lp e le_rfl,(motor_trace _ _ _ _).2.1]
+      simp [loadedTape,rampWord,tapeBit,h.not_ge]
+  · next ok =>
+    rw [funded_agrees bath rampWord ok le_rfl,add_zero]
+
+def refusalFloor (p w : ℝ) := min p (1 / (1 + Real.exp (w / bath.kT)))
+
+theorem ramp_count_error (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
+    (hw : 0 ≤ w) (n : ℕ) :
+    let p := writeChance d t
+    fundedError bath (rampLaw d t n) rampWord p n w =
+      cellLevel p n (n - (steepCells bath p n w).card) := by
+  intro p
+  let S := steepCells bath p n w
+  have sub : S ⊆ Finset.Iio (Fin.last n) := by
+    intro j h
+    exact Finset.mem_Iio.mpr (Finset.mem_filter.mp h).2.1
+  have l := Finset.card_le_card sub
+  rw [Fin.card_Iio,Fin.val_last] at l
+  rw [ramp_exact_error bath hp lp hw,ramp_risk bath d t n hw]
+  change cellStep p n + S.card * cellStep p n = cellLevel p n (n-S.card)
+  have e := cell_end p n
+  unfold cellLevel at *
+  rw [Nat.cast_sub l]
+  linarith
+
+theorem ramp_floor (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
+    (hw : 0 ≤ w) (n : ℕ) :
+    let p := writeChance d t
+    refusalFloor bath p w ≤ fundedError bath (rampLaw d t n) rampWord p n w := by
+  intro p
+  rw [ramp_count_error bath hp lp hw]
+  let S := steepCells bath p n w
+  change _ ≤ cellLevel p n (n-S.card)
+  cases eq : n-S.card with
+  | zero => simp [cellLevel,refusalFloor]
+  | succ j =>
+    have jn : j < n := by omega
+    have le : motorGaps bath p n j ≤ w := by
+      by_contra! h
+      let k : Fin (n+1) := ⟨j,by omega⟩
+      have sub : Finset.Ico k (Fin.last n) ⊆ S := by
+        intro a ha
+        obtain ⟨l,r⟩ := Finset.mem_Ico.mp ha
+        have u : a.val < n := r
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,u,
+          h.trans_le (reserve_order bath hp lp (Nat.succ_le_succ (show j ≤ a.val from l)) u)⟩
+      have c := Finset.card_le_card sub
+      rw [Fin.card_Ico,Fin.val_last,show k.val = j from rfl] at c
+      omega
+    rw [← motor_thermal bath hp lp jn]
+    exact (min_le_right _ _).trans (one_div_le_one_div_of_le (by positivity)
+      (by gcongr; exact bath.kT_pos.le))
+
+theorem ramp_window (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
+    (hw : 0 ≤ w) (n : ℕ) :
+    let p := writeChance d t
+    fundedError bath (rampLaw d t n) rampWord p n w ≤
+      refusalFloor bath p w + cellStep p n := by
+  intro p
+  rw [refusalFloor,← min_add_add_right]
+  apply le_min
+  · rw [ramp_count_error bath hp lp hw]
+    have r : 0 < cellStep p n := div_pos hp (by positivity)
+    exact (sub_le_self _ (mul_nonneg (Nat.cast_nonneg _) r.le)).trans
+      (le_add_of_nonneg_right r.le)
+  · rw [add_comm _ (cellStep p n)]
+    exact ramp_accuracy bath hp lp hw n
+
+theorem ramp_limit (hp : 0 < writeChance d t) (lp : writeChance d t < 1) (hw : 0 ≤ w) :
+    let p := writeChance d t
+    Tendsto (fun n => fundedError bath (rampLaw d t n) rampWord p n w) atTop
+      (𝓝 (refusalFloor bath p w)) := by
+  intro p
+  have h := (tendsto_const_nhds (x := refusalFloor bath p w)).add (cell_error p)
+  rw [add_zero] at h
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h
+    (ramp_floor bath hp lp hw) (ramp_window bath hp lp hw)
+
+theorem ramp_target (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
+    (hw : 0 ≤ w) {ε : ℝ} (pos : 0 < ε) (improve : ε ≤ writeChance d t) :
+    (∀ᶠ n in atTop, fundedError bath (rampLaw d t n) rampWord (writeChance d t) n w < ε) ↔
+      bath.kT * cellBias ε < w := by
+  have eq : refusalFloor bath (writeChance d t) w < ε ↔ bath.kT * cellBias ε < w := by
+    rw [refusalFloor,min_lt_iff,or_iff_right improve.not_gt,
+      div_lt_iff₀ (by positivity),← lt_div_iff₀' bath.kT_pos,cellBias,
+      ← Real.log_div (by linarith : 1-ε ≠ 0) pos.ne',
+      Real.log_lt_iff_lt_exp (div_pos (by linarith) pos),div_lt_iff₀ pos]
+    constructor <;> intro h <;> linarith
+  rw [← eq]
+  constructor
+  · intro h
+    obtain ⟨n,hn⟩ := h.exists
+    exact (ramp_floor bath hp lp hw n).trans_lt hn
+  · intro h
+    exact (ramp_limit bath hp lp hw).eventually (gt_mem_nhds h)
+end
+end RampRefusal
+
 end CurrentVote
 
 end FinitePeak
@@ -37359,5 +37521,12 @@ end QuarterField
 #print axioms ramp_guarded
 #print axioms ramp_tail
 #print axioms ramp_accuracy
+#print axioms ramp_refused
+#print axioms ramp_exact_error
+#print axioms ramp_count_error
+#print axioms ramp_floor
+#print axioms ramp_window
+#print axioms ramp_limit
+#print axioms ramp_target
 end
 end SpineCutBudget.Orbit

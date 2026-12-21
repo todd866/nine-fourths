@@ -1683,6 +1683,18 @@ Position zero is the incoming flag. For each cell i from 1 through N, counting l
 
 This construction supplies occupations from one contact using a prepared source, blank registers and a chosen encoding. The source dimension grows with N. Correlations with the flag and the retained control matter for thermodynamic accounting. The mean draw describes energy transfer for the specified gaps. It does not establish an independent thermal bath, the cost of loading the word or complete erasure of the original record.
 
+### Can more cells compensate for a fixed energy reserve?
+
+For the single-emission word, a refused exchange leaves the flag at one. Every remaining cell contains zero and every later exchange costs at least as much. By [Orbit.ramp_refused](../checks/SpineOrbit.lean#L35172) the cursor advances while the flag, tape and reserve remain unchanged throughout that run. Reversibility still holds on the full state.
+
+Let p be the write probability with 0 < p < 1, N the number of cells, r = p/(N+1), w ≥ 0 the starting reserve and M the count of gaps strictly greater than w. The nominal error and refused words are disjoint. By [Orbit.ramp_exact_error](../checks/SpineOrbit.lean#L35215) and [Orbit.ramp_risk](../checks/SpineOrbit.lean#L35104) the guarded final error E is exactly (1+M)r. Define
+
+    L = min(p, 1/(1+exp(w/(kT)))).
+
+Then L ≤ E ≤ L+r by [Orbit.ramp_floor](../checks/SpineOrbit.lean#L35257) and [Orbit.ramp_window](../checks/SpineOrbit.lean#L35285). In particular E tends to L with w held fixed. The same Gibbs formula used for the cell occupations reappears here because the guard selects a cutoff in that prescribed sequence.
+
+For a strict target 0 < ε ≤ p, [Orbit.ramp_target](../checks/SpineOrbit.lean#L35310) proves that all sufficiently long tapes beat ε exactly when w > kT log((1−ε)/ε). At equality no length beats ε. For a fair flag and ε = 1%, w = kT log 99 permits exactly 1% at 49 cells and never less. This is specific to the prepared correlated words and the rule that skips unaffordable swaps. It gives no universal lower bound for other reset mechanisms.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1722,6 +1734,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Refused exchanges | [Orbit.ramp_refused](../checks/SpineOrbit.lean#L35172) | A label selecting an unaffordable gap leaves the entire loaded state unchanged except for cursor position at every prefix. | All later gaps are at least as large and every later cell is zero. |
+| Refused exchanges | [Orbit.ramp_exact_error](../checks/SpineOrbit.lean#L35215) | Guarded error equals nominal error plus the full unrestricted overdraft probability. | A refused word would have ended with a zero under unrestricted exchange. |
+| Refused exchanges | [Orbit.ramp_count_error](../checks/SpineOrbit.lean#L35238) | The final occupation is the scheduled occupation after discounting the unaffordable cells. | The gaps increase and the nonblank labels have equal weight. |
+| Refused exchanges | [Orbit.ramp_floor](../checks/SpineOrbit.lean#L35257) | Every tape length has error at least the smaller of the original occupation and the Gibbs occupation at the reserve. | Nonnegative reserve and both write outcomes possible. |
+| Refused exchanges | [Orbit.ramp_window](../checks/SpineOrbit.lean#L35285) | The finite error is within one occupation step above the floor. | The step size is p/(N+1). |
+| Refused exchanges | [Orbit.ramp_limit](../checks/SpineOrbit.lean#L35300) | At fixed reserve the error converges to the exact floor as the number of cells increases. | One emission supplies the correlated word. |
+| Refused exchanges | [Orbit.ramp_target](../checks/SpineOrbit.lean#L35310) | To beat ε eventually requires and suffices to have w greater than kT log((1−ε)/ε). | Strict target with 0 < ε ≤ p. Applies to this guard and preparation. |
 | Single emission | [Orbit.emission_flat](../checks/SpineOrbit.lean#L34974) | A pure equal-amplitude source gives a uniform label on N+1 values. | The label basis and source vector are prepared. |
 | Single emission | [Orbit.ramp_emission](../checks/SpineOrbit.lean#L35022) | A reversible controlled addition into blank bits reads the emitted pair as a word of leading ones followed by zeros. | The diagonal pair output of a single spin contact supplies the control. |
 | Single emission | [Orbit.ramp_load](../checks/SpineOrbit.lean#L34985) | The probability of a one at position i equals p − i p/(N+1). | Position zero is the controller. Positions 1 through N supply the cells. |
@@ -4823,6 +4842,15 @@ python3 tools/registration_map.py --route Orbit.ramp_risk Orbit.ramp_spent
 python3 tools/registration_map.py --route Orbit.ramp_tail Orbit.motor_thermal
 python3 tools/registration_map.py --route Orbit.ramp_accuracy Orbit.ramp_risk
 python3 tools/registration_map.py --route Orbit.ramp_accuracy Orbit.funded_error
+python3 tools/registration_map.py --route Orbit.ramp_refused Orbit.reserve_order
+python3 tools/registration_map.py --route Orbit.ramp_exact_error Orbit.ramp_short
+python3 tools/registration_map.py --route Orbit.ramp_exact_error Orbit.funded_agrees
+python3 tools/registration_map.py --route Orbit.ramp_exact_error Orbit.ramp_refused
+python3 tools/registration_map.py --route Orbit.ramp_count_error Orbit.ramp_risk
+python3 tools/registration_map.py --route Orbit.ramp_floor Orbit.motor_thermal
+python3 tools/registration_map.py --route Orbit.ramp_limit Orbit.ramp_floor
+python3 tools/registration_map.py --route Orbit.ramp_limit Orbit.ramp_tail
+python3 tools/registration_map.py --route Orbit.ramp_target Orbit.ramp_limit
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
