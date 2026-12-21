@@ -19085,6 +19085,235 @@ theorem observer_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d
 
 end ObservedContact
 
+
+section ThermalWindow
+variable {J : Type} [Fintype J] [Nonempty J] (E S : J → ℝ) (β : ℝ) (j : J)
+
+noncomputable def targetWeight (x : ℝ) :=
+  FoldThermo.prob (fun k => E k + x * S k) β j
+
+noncomputable def relativeCost (x : ℝ) (k : J) :=
+  β * (E j - E k + x * (S j - S k))
+
+noncomputable def targetLoad (x : ℝ) := ∑ k, Real.exp (relativeCost E S β j x k)
+
+omit [Nonempty J] in
+theorem target_inverse (x : ℝ) :
+    targetLoad E S β j x = (targetWeight E S β j x)⁻¹ := by
+  unfold targetLoad targetWeight FoldThermo.prob FoldThermo.partition FoldThermo.weight
+  rw [inv_div,Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro k _
+  rw [← Real.exp_sub]
+  unfold relativeCost
+  congr 1
+  ring
+
+theorem target_order (x y : ℝ) :
+    targetWeight E S β j x < targetWeight E S β j y ↔
+      targetLoad E S β j y < targetLoad E S β j x := by
+  rw [target_inverse,target_inverse]
+  exact (inv_lt_inv₀ (FoldThermo.prob_pos _ _ _) (FoldThermo.prob_pos _ _ _)).symm
+
+theorem slope_witness (temp : 0 < β) (x y : ℝ)
+    (improve : targetWeight E S β j x < targetWeight E S β j y) :
+    ∃ k, (x-y) * (S j - S k) > 0 := by
+  obtain ⟨k,_,h⟩ := Finset.exists_lt_of_sum_lt ((target_order E S β j x y).mp improve)
+  have e := lt_of_mul_lt_mul_left (Real.exp_lt_exp.mp h) temp.le
+  exact ⟨k,by linarith⟩
+
+theorem competition_iff (temp : 0 < β) (x : ℝ) :
+    (∃ l r, l < x ∧ x < r ∧ targetWeight E S β j l < targetWeight E S β j x ∧
+        targetWeight E S β j r < targetWeight E S β j x) ↔
+      (∃ a, S a < S j) ∧ (∃ b, S j < S b) := by
+  constructor
+  · rintro ⟨l,r,hl,hr,left,right⟩
+    obtain ⟨a,ha⟩ := slope_witness E S β j temp r x right
+    obtain ⟨b,hb⟩ := slope_witness E S β j temp l x left
+    exact ⟨⟨a,sub_pos.mp (pos_of_mul_pos_right ha (sub_pos.mpr hr).le)⟩,
+      ⟨b,sub_neg.mp (neg_of_mul_pos_right hb (sub_neg.mpr hl).le)⟩⟩
+  rintro ⟨⟨a,ha⟩,⟨b,hb⟩⟩
+  let L := targetLoad E S β j x
+  have far (k : J) (z : ℝ) (big : L < relativeCost E S β j z k) :
+      targetWeight E S β j z < targetWeight E S β j x := by
+    apply (target_order E S β j z x).mpr
+    exact lt_of_lt_of_le (big.trans (by linarith [Real.add_one_le_exp (relativeCost E S β j z k)] :
+      relativeCost E S β j z k < Real.exp (relativeCost E S β j z k)))
+      (Finset.single_le_sum (f := fun i => Real.exp (relativeCost E S β j z i))
+        (fun _ _ => (Real.exp_pos _).le) (Finset.mem_univ k))
+  obtain ⟨r,hr,h⟩ := exists_gt (max x ((L - β*(E j - E a))/(β*(S j - S a)))) |>.imp
+    (fun _ h => max_lt_iff.mp h)
+  obtain ⟨l,hl,g⟩ := exists_lt (min x ((L - β*(E j - E b))/(β*(S j - S b)))) |>.imp
+    (fun _ h => lt_min_iff.mp h)
+  refine ⟨l,r,hl,hr,far b l ?_,far a r ?_⟩
+  · unfold relativeCost
+    linarith [(lt_div_iff_of_neg (mul_neg_of_pos_of_neg temp (sub_neg.mpr hb))).mp g]
+  unfold relativeCost
+  linarith [(div_lt_iff₀ (mul_pos temp (sub_pos.mpr ha))).mp h]
+
+theorem target_between (temp : 0 < β) (diff : ∃ k, S k < S j)
+    {l x r c : ℝ} (hl : l < x) (hr : x < r) (hc : 0 < c)
+    (left : c ≤ targetWeight E S β j l) (right : c ≤ targetWeight E S β j r) :
+    c < targetWeight E S β j x := by
+  obtain ⟨k,hk⟩ := diff
+  have seg : x ∈ openSegment ℝ l r := by rw [openSegment_eq_Ioo (hl.trans hr)]; exact ⟨hl,hr⟩
+  obtain ⟨a,b,ha,hb,ab,he⟩ := seg
+  have lin (i : J) : relativeCost E S β j x i =
+      a • relativeCost E S β j l i + b • relativeCost E S β j r i := by
+    rw [← he]
+    simp only [smul_eq_mul,relativeCost]
+    linear_combination -β*(E j - E i)*ab
+  have gap : relativeCost E S β j l k ≠ relativeCost E S β j r k :=
+    (mul_lt_mul_of_pos_left (add_lt_add_right
+      (mul_lt_mul_of_pos_right (hl.trans hr) (sub_pos.mpr hk)) (E j - E k)) temp).ne
+  have strict : targetLoad E S β j x < a * targetLoad E S β j l + b * targetLoad E S β j r := by
+    unfold targetLoad
+    rw [Finset.mul_sum,Finset.mul_sum,← Finset.sum_add_distrib]
+    apply Finset.sum_lt_sum
+    · intro i _
+      rw [lin]
+      exact convexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) ha.le hb.le ab
+    refine ⟨k,Finset.mem_univ _,?_⟩
+    rw [lin]
+    exact strictConvexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) gap ha hb ab
+  rw [← inv_lt_inv₀ (show 0 < targetWeight E S β j x from FoldThermo.prob_pos _ _ _) hc,← target_inverse]
+  rw [target_inverse E S β j l,target_inverse E S β j r] at strict
+  refine strict.trans_le ?_
+  calc
+    _ ≤ a * c⁻¹ + b * c⁻¹ := add_le_add (mul_le_mul_of_nonneg_left (inv_anti₀ hc left) ha.le) (mul_le_mul_of_nonneg_left
+        (inv_anti₀ hc right) hb.le)
+    _ = _ := by rw [← add_mul,ab,one_mul]
+
+theorem target_window (temp : 0 < β) {l x r c : ℝ} (hl : l < x) (hr : x < r)
+    (left : targetWeight E S β j l < c) (hit : c < targetWeight E S β j x)
+    (right : targetWeight E S β j r < c) :
+    ∃ a ∈ Set.Ioo l x, ∃ b ∈ Set.Ioo x r,
+      (∀ z, c < targetWeight E S β j z ↔ z ∈ Set.Ioo a b) ∧
+      (∀ z, targetWeight E S β j z = c ↔ z = a ∨ z = b) := by
+  let p := targetWeight E S β j
+  have hc : 0 < c := (FoldThermo.prob_pos _ _ _).trans left
+  have diff := ((competition_iff E S β j temp x).mp
+    ⟨l,r,hl,hr,left.trans hit,right.trans hit⟩).1
+  have cont : Continuous p := by
+    unfold p targetWeight FoldThermo.prob
+    refine Continuous.div (f := fun x => FoldThermo.weight (fun k => E k + x * S k) β j)
+      (g := fun x => FoldThermo.partition (fun k => E k + x * S k) β) ?_ ?_ ?_
+    · unfold FoldThermo.weight; fun_prop
+    · unfold FoldThermo.partition FoldThermo.weight; fun_prop
+    exact fun _ => (FoldThermo.partition_pos _ _).ne'
+  obtain ⟨a,ha,ea⟩ := intermediate_value_Ioo hl.le cont.continuousOn
+    (show c ∈ Set.Ioo (p l) (p x) from ⟨left,hit⟩)
+  obtain ⟨b,hb,eb⟩ := intermediate_value_Ioo' hr.le cont.continuousOn
+    (show c ∈ Set.Ioo (p r) (p x) from ⟨right,hit⟩)
+  have ab := ha.2.trans hb.1
+  have inside (z : ℝ) (hz : z ∈ Set.Ioo a b) : c < p z :=
+    target_between E S β j temp diff hz.1 hz.2 hc ea.ge eb.ge
+  have bound (z : ℝ) (ok : c ≤ p z) : a ≤ z ∧ z ≤ b := by
+    constructor
+    · by_contra! h
+      exact ea.le.not_gt (target_between E S β j temp diff h ab hc ok eb.ge)
+    by_contra! h
+    exact eb.le.not_gt (target_between E S β j temp diff ab h hc ea.ge ok)
+  refine ⟨a,ha,b,hb,fun z => ⟨fun h => ?_,inside z⟩,fun z => ⟨fun h => ?_,?_⟩⟩
+  · obtain ⟨u,v⟩ := bound z h.le
+    exact ⟨u.lt_of_ne (by rintro rfl; exact ea.le.not_gt h),
+      v.lt_of_ne (by rintro rfl; exact eb.le.not_gt h)⟩
+  · obtain ⟨u,v⟩ := bound z h.ge
+    by_contra! ne
+    exact h.le.not_gt (inside z ⟨u.lt_of_ne (Ne.symm ne.1),v.lt_of_ne ne.2⟩)
+  rintro (rfl|rfl)
+  · exact ea
+  exact eb
+
+end ThermalWindow
+section ThermalWindow
+open ThermalDigits.PairBalance.Supply
+variable {m : ℕ}
+
+/-- The two orientations of a full relative pattern are counted together. -/
+theorem relative_pair (edge : Fin m → Fin m → Prop)
+    (H : ComparisonView m → ℝ) (bath : ThermalBath) (x : Bits m) (i : Fin m) :
+    let p := comparisonGibbs edge H bath
+    (pushDist (relativeSigns i id) p).prob (relativeSigns i id x) = 2 * p.prob x := by
+  intro p
+  let y := fun j => !x j
+  have ne : x ≠ y := by
+    intro eq
+    have e := congrFun eq i
+    simp [y] at e
+  have view : directionRecord edge (fun _ => False) x = directionRecord edge (fun _ => False) y := by
+    apply (record_components edge _ _ _).mpr
+    simp [y]
+  have same : p.prob x = p.prob y := by simp only [p,comparisonGibbs,view]
+  have pair : Finset.univ.filter (fun z => relativeSigns i id z = relativeSigns i id x) =
+      ({x,y} : Finset (Bits m)) := by
+    ext z
+    simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_insert,Finset.mem_singleton]
+    constructor
+    · intro e
+      by_cases h : z i = x i
+      · left; funext j
+        have a := congrFun e j
+        simpa [relativeSigns,h] using a
+      right; funext j
+      have a : (z j ^^ z i) = (x j ^^ x i) := congrFun e j
+      change z j = !x j
+      revert a h
+      cases z j <;> cases z i <;> cases x j <;> cases x i <;> decide
+    rintro (rfl|rfl)
+    · rfl
+    funext j
+    simp [relativeSigns,y]
+  rw [pushDist_prob,pair,Finset.sum_pair ne,← same,two_mul]
+
+theorem comparison_ceiling (edge : Fin m → Fin m → Prop)
+    (H : ComparisonView m → ℝ) (bath : ThermalBath) (x : Bits m) (i : Fin m) :
+    (comparisonGibbs edge H bath).prob x ≤ 1/2 := by
+  let p := pushDist (relativeSigns i id) (comparisonGibbs edge H bath)
+  have le : p.prob (relativeSigns i id x) ≤ ∑ j, p.prob j :=
+    Finset.single_le_sum (fun j _ => p.nonneg j) (Finset.mem_univ _)
+  rw [p.sum_eq_one] at le
+  have eq : p.prob (relativeSigns i id x) = 2 * (comparisonGibbs edge H bath).prob x :=
+    relative_pair edge H bath x i
+  linarith
+
+noncomputable def patternMass (edge : Fin m → Fin m → Prop) (H S : ComparisonView m → ℝ)
+    (bath : ThermalBath) (x : Bits m) (i : Fin m) (t : ℝ) :=
+  (pushDist (relativeSigns i id) (comparisonGibbs edge (fun v => H v + t * S v) bath)).prob
+    (relativeSigns i id x)
+
+theorem pattern_gibbs (edge : Fin m → Fin m → Prop) (H S : ComparisonView m → ℝ)
+    (bath : ThermalBath) (x : Bits m) (i : Fin m) (t : ℝ) :
+    let view := directionRecord edge (fun _ => False)
+    patternMass edge H S bath x i t =
+      2 * targetWeight (H ∘ view) (S ∘ view) bath.kT⁻¹ x t := by
+  intro view
+  unfold patternMass
+  rw [relative_pair]
+  have e (z : ℝ) : -z / bath.kT = -bath.kT⁻¹ * z := by ring
+  simp only [comparisonGibbs,targetWeight,FoldThermo.prob,FoldThermo.partition,
+    FoldThermo.weight,e,Function.comp_apply,view]
+
+theorem pattern_window (edge : Fin m → Fin m → Prop) (H S : ComparisonView m → ℝ)
+    (bath : ThermalBath) (x : Bits m) (i : Fin m) {l t r : ℝ} (hl : l < t) (hr : t < r)
+    (left : patternMass edge H S bath x i l < 1/2)
+    (hit : 1/2 < patternMass edge H S bath x i t)
+    (right : patternMass edge H S bath x i r < 1/2) :
+    ∃ a ∈ Set.Ioo l t, ∃ b ∈ Set.Ioo t r,
+      (∀ z, 1/2 < patternMass edge H S bath x i z ↔ z ∈ Set.Ioo a b) ∧
+      (∀ z, patternMass edge H S bath x i z = 1/2 ↔ z = a ∨ z = b) := by
+  let view := directionRecord edge (fun _ => False)
+  have e (z : ℝ) : patternMass edge H S bath x i z =
+      2 * targetWeight (H ∘ view) (S ∘ view) bath.kT⁻¹ x z := pattern_gibbs edge H S bath x i z
+  rw [e] at left hit right
+  obtain ⟨a,ha,b,hb,inside,ends⟩ := target_window (H ∘ view) (S ∘ view) bath.kT⁻¹ x
+    (inv_pos.mpr bath.kT_pos) (c := 1/4) hl hr (by linarith) (by linarith) (by linarith)
+  refine ⟨a,ha,b,hb,fun z => ?_,fun z => ?_⟩
+  · rw [e,← inside z]; constructor <;> intro h <;> linarith
+  rw [e,← ends z]; constructor <;> intro h <;> linarith
+
+end ThermalWindow
+
 end CurrentVote
 
 end FinitePeak
@@ -20160,5 +20389,15 @@ end QuarterField
 #print axioms observer_only
 #print axioms observer_obstruction
 #print axioms observer_field
+#print axioms target_inverse
+#print axioms target_order
+#print axioms slope_witness
+#print axioms competition_iff
+#print axioms target_between
+#print axioms target_window
+#print axioms relative_pair
+#print axioms comparison_ceiling
+#print axioms pattern_gibbs
+#print axioms pattern_window
 end
 end SpineCutBudget.Orbit

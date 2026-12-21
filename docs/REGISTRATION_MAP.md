@@ -876,6 +876,16 @@ A thermal contact produces a binary outcome. An observer has an independent sett
 
 [Orbit.observer_total](../checks/SpineOrbit.lean#L19013) proves that the two contributions together reproduce the contact response even before the weak drive limit. The calculation subtracts the idle threshold at the same depth and divides by squared drive. [Orbit.observer_field](../checks/SpineOrbit.lean#L19067) then transfers the existing field equivalence to arbitrary finite readouts of this form. These are ideal entropy budgets. The field still requires the horizon geometry and excitation flux identification, and the probe’s own physical cost is outside the calculation.
 
+### Can thermal competition select a relationship only at intermediate coupling?
+
+Fix a finite set of configurations and a positive inverse temperature. Give each configuration j energy Eⱼ + x Sⱼ. [Orbit.competition_iff](../checks/SpineOrbit.lean#L19125) characterizes when a target can beat some sample on either side of any chosen x. There must be a competing slope above its slope and another below. This does not guarantee a high peak. The energy offsets matter for the absolute threshold.
+
+The reciprocal target probability is a sum of exponentials of affine energy differences. Strict convexity gives [Orbit.target_between](../checks/SpineOrbit.lean#L19154) and [Orbit.target_window](../checks/SpineOrbit.lean#L19187). One strict hit between two strict misses forces exactly two crossings, with the entire region above threshold between them. A second separated interval would falsify this model for that observable and control coordinate.
+
+For comparison energies, [Orbit.relative_pair](../checks/SpineOrbit.lean#L19234) combines both orientations of a full sign pattern. [Orbit.comparison_ceiling](../checks/SpineOrbit.lean#L19269) caps the probability of either orientation at one half. [Orbit.pattern_window](../checks/SpineOrbit.lean#L19297) applies the crossing test to their combined probability. For example, take two relative signs with four patterns of weights 4, exp(x), exp(−x) and 1. The first pattern has probability 4/7 at zero and 16/37 at either ±ln 4. Each absolute orientation carries half its pattern’s probability.
+
+This is an equilibrium benchmark. A quantum fidelity needs a separate derivation tying its target projector to the measured weights. The model supplies the energy slopes and offsets and makes no claim that an oscillator phase spacing enters them linearly.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -915,6 +925,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Thermal selection | [Orbit.competition_iff](../checks/SpineOrbit.lean#L19125) | A target beats some samples on both sides exactly when competing energy slopes straddle its slope. | Finite Gibbs family with affine energies, positive inverse temperature and unrestricted real parameter. |
+| Thermal selection | [Orbit.target_between](../checks/SpineOrbit.lean#L19154) | Two threshold hits force a strict hit everywhere between them when a lower slope is present. | A fixed target configuration and a positive threshold. |
+| Thermal selection | [Orbit.target_window](../checks/SpineOrbit.lean#L19187) | A strict hit between two strict misses yields exactly two crossings and one open interval above threshold. | Equilibrium weights and affine energies in the chosen control coordinate. |
+| Thermal selection | [Orbit.relative_pair](../checks/SpineOrbit.lean#L19234) | The two global orientations of a full relative pattern have equal weight and exhaust its probability. | All signs compared to the same reference. |
+| Thermal selection | [Orbit.comparison_ceiling](../checks/SpineOrbit.lean#L19269) | A single absolute orientation has probability at most one half. | Energy depends only on comparisons, with at least one sign. |
+| Thermal selection | [Orbit.pattern_window](../checks/SpineOrbit.lean#L19297) | A relative sign pattern clearing one half between two misses has exactly one winning interval. | A probability statement for classical patterns. No quantum entanglement certificate. |
 | Observer records | [Orbit.observer_prices](../checks/SpineOrbit.lean#L18973) | Two ideal clearing thresholds account for the original digit and its observer copy. | Independent seed retained throughout. The probe is unavailable for reset. |
 | Observer records | [Orbit.observer_binary](../checks/SpineOrbit.lean#L19023) | The record entropy conditional on the seed is the fraction of revealing settings times input entropy. | Binary input, finite deterministic readout for each setting. |
 | Observer records | [Orbit.observer_total](../checks/SpineOrbit.lean#L19013) | The sum of both threshold changes is independent of the observer at every drive and depth. | Calibrated by subtracting the undriven baseline. |
@@ -2779,6 +2795,13 @@ python3 tools/registration_map.py --route Orbit.observer_field Orbit.excess_fiel
 python3 tools/registration_map.py --route Orbit.observer_prices Orbit.packet_reset
 python3 tools/registration_map.py --route Orbit.observer_obstruction Orbit.observer_binary
 python3 tools/registration_map.py --route Orbit.observer_obstruction Orbit.excess_limit
+python3 tools/registration_map.py --route Orbit.pattern_window Orbit.target_window
+python3 tools/registration_map.py --route Orbit.pattern_window Orbit.relative_pair
+python3 tools/registration_map.py --route Orbit.pattern_gibbs Orbit.comparisonGibbs
+python3 tools/registration_map.py --route Orbit.comparison_ceiling Orbit.relative_pair
+python3 tools/registration_map.py --route Orbit.target_window Orbit.competition_iff
+python3 tools/registration_map.py --route Orbit.target_window Orbit.target_between
+python3 tools/registration_map.py --route Orbit.competition_iff Orbit.target_inverse
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
