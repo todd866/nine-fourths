@@ -1227,13 +1227,11 @@ Use a source with energies base and base − d and a receiver with energies 0 an
 
 Let a be the intermediate probability of (true, true). By [Orbit.bit_reduced](../checks/SpineOrbit.lean#L25919) and [Orbit.bit_target](../checks/SpineOrbit.lean#L25940), the final receiver is diagonal. Its excited population is 1 if the measurement groups the two paths together, and a² + (1 − a)² if it separates them. By [Orbit.local_work_optimum](../checks/SpineOrbit.lean#L25992), a flip is optimal.
 
-| Measurement | Mean receiver energy | Maximum local energy reduction |
-| --- | --- | --- |
-| Paths grouped | d | d |
-| Paths distinguished | d [a² + (1 − a)²] | d (2a − 1)² |
-| Distinguished equal split | d/2 | 0 |
+* **Grouped paths** give mean energy d and maximum local reduction d.
+* **Distinguished paths** give mean energy d [a² + (1 − a)²] and maximum local reduction d (2a − 1)².
+* **Distinguished paths with an equal split** give mean energy d/2 and zero local reduction.
 
-In the last row, [Orbit.resolved_half_passive](../checks/SpineOrbit.lean#L26016) proves that **every** receiver unitary leaves its energy unchanged. Thus the [mean energy bound](#how-much-energy-does-the-receiver-retain-after-a-measurement) alone can overstate what local control can recover. Feedback from a retained record, joint control and a physical work store would each change the operations available. The interaction and the choice of measurement remain inputs.
+For the equal split, [Orbit.resolved_half_passive](../checks/SpineOrbit.lean#L26016) proves that **every** receiver unitary leaves its energy unchanged. Thus the [mean energy bound](#how-much-energy-does-the-receiver-retain-after-a-measurement) alone can overstate what local control can recover. Feedback from a retained record, joint control and a physical work store would each change the operations available. The interaction and the choice of measurement remain inputs.
 
 ## What actually gets smaller
 
