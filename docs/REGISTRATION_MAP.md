@@ -184,6 +184,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Contact geometry | [ContactGeometry.triad_unique](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L493) | Only the half-trace correction satisfies continuity within this family. | Three equal spatial probes and positive expansion rate. |
 | Contact geometry | [ContactGeometry.four_fails](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L505) | Adding an equal time probe makes trace reversal fail continuity. | Four coordinate probes and positive expansion rate. |
 | Contact geometry | [ContactGeometry.triad_solution](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L514) | The array supplies a conserved source and a zero cosmological constant Einstein solution. | Spatial triad, trace reversal, expanding chart, positive scales and deep contacts. |
+| Contact geometry | [ContactGeometry.observed_iff](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L625) | Readings in all directions fix one symmetric energy form. | Settled feedback, deep contacts, positive normalization and a linear profile. |
+| Contact geometry | [ContactGeometry.metric_derivative](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L566) | Varying the inverse metric yields the trace-reversed quadratic response. | Freeze the measured form and use the volume-weighted trace density. |
+| Contact geometry | [ContactGeometry.from_variation_iff](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L641) | The only symmetric tensor representing every derivative is the half-trace prescription. | Full probe data and the local metric variation rule. |
+| Contact geometry | [ContactGeometry.variation_continuity](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L669) | Continuity holds exactly when every coupling row has zero time component. | Balanced array, positive expansion and the variation rule. |
+| Contact geometry | [ContactGeometry.spatial_iff_solution](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L698) | Zero time coupling for all rows characterizes existence of a unique stress satisfying the joint tests. | Active balanced array, expanding profile, full readings, positive scales and the chosen density. |
+| Contact geometry | [ContactGeometry.triad_variation](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L717) | Three spatial probes realize the unique stress and the zero cosmological constant field equation. | Equal word lengths, coordinate probes, expanding chart, deep contacts and the chosen density. |
 
 ## How the proofs connect
 
@@ -220,6 +226,18 @@ Write the balanced form before normalization as b g + P e₀₀. On the expandin
 The raw reading (q = 0) fails for every active balanced array. For three equal spatial probes b = P > 0, so q = 1/2 is the only solution in this family. With this choice the constructed source satisfies continuity and the Einstein equation with zero cosmological constant. Adding a fourth equal probe along the time axis preserves balance but defeats this same prescription.
 
 This example takes the probe design, chart, expansion branch and stress prescription as inputs. Continuity follows for that construction. The general reconstruction above allows other sources, including constant metric shifts, so the example does not predict a universal cosmological constant.
+
+### Where does the half come from?
+
+The previous test started with a family of candidate stress tensors. A second route starts with a choice of local scalar density. Use readings in **all** directions to reconstruct the symmetric covariant response A. Hold A fixed and vary the inverse metric G from the Minkowski frame metric along each direction v vᵀ. The density is
+
+    tr(G A) / √(−det G).
+
+The numerator contributes the measured quadratic response. Differentiating the volume factor contributes the negative half-trace term. The derivatives for all v determine a unique symmetric tensor by polarization. Null probes alone would miss the volume contribution.
+
+For a balanced array with positive expansion, the resulting tensor satisfies chart continuity exactly when every probe has zero time coupling in this frame. Each mode contributes a positive weight times a squared time component, so different modes cannot cancel one another there. Three equal spatial probes give a concrete solution.
+
+This argument assumes the local density and the rule that holds A fixed during variation. It does not derive those choices from the reversible gate. Uniqueness concerns the stress for fixed measurements and chart. The result leaves the choice of chart, probe count and spatial couplings open.
 
 ## From the contact word to the field equation
 
@@ -332,6 +350,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactGeometry.triad_variation ContactGeometry.metric_derivative
+python3 tools/registration_map.py --route ContactGeometry.triad_variation ContactGeometry.all_probes
+python3 tools/registration_map.py --route ContactGeometry.triad_variation ContactGeometry.spatial_rows
 python3 tools/registration_map.py --route ContactGeometry.triad_solution ContactGeometry.continuity_test
 python3 tools/registration_map.py --route ContactGeometry.triad_solution ContactGeometry.all_probes
 python3 tools/registration_map.py --route ContactGeometry.four_fails ContactGeometry.trace_test

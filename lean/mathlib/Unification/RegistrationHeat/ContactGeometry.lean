@@ -534,6 +534,199 @@ theorem triad_solution (r : ℕ) (initial : Fin 3 → LadderState ℕ)
   rw [eq]
   exact field_eq D he hc x
 
+/-! ### Inverse metric variation with the measured response held fixed -/
+
+abbrev FrameTensor := Matrix (Fin 4) (Fin 4) ℝ
+
+/-- Perturb the inverse frame metric in a symmetric rank-one direction. -/
+def inversePath (v : Vec 4) (t : ℝ) : FrameTensor :=
+  minkowskiMatrix 4 + t • vecMulVec v v
+
+/-- The determinant sign is Lorentzian near zero. Only the derivative
+at zero is used. -/
+theorem path_det (v : Vec 4) (t : ℝ) :
+    -(inversePath v t).det = 1 + t * minkowskiForm v v := by
+  have det : (minkowskiMatrix 4).det = -1 := by
+    norm_num [minkowskiMatrix,Matrix.det_diagonal,Fin.prod_univ_succ]
+  rw [← neg_one_mul,← det,← Matrix.det_mul,inversePath,Matrix.mul_add,
+    minkowskiMatrix_mul_self,Matrix.mul_smul,Matrix.mul_vecMulVec,
+    ← Matrix.smul_vecMulVec,Matrix.vecMulVec_eq Unit,
+    Matrix.det_one_add_replicateCol_mul_replicateRow,dotProduct_smul,smul_eq_mul]
+  rfl
+
+/-- Local scalar density for the supplied inverse metric. Its volume
+factor is the reciprocal square root of the negative determinant.
+The measured covariant form A is frozen during variation. -/
+def densityAt (A G : FrameTensor) : ℝ :=
+  (G * A).trace / Real.sqrt (-G.det)
+
+def reverseTrace (A : FrameTensor) : FrameTensor :=
+  A - (minkowskiTrace A / 2) • minkowskiMatrix 4
+
+theorem metric_derivative (A : FrameTensor) (v : Vec 4) :
+    HasDerivAt (fun t => densityAt A (inversePath v t))
+      (v ⬝ᵥ (reverseTrace A *ᵥ v)) 0 := by
+  have path (t : ℝ) : densityAt A (inversePath v t) =
+      (minkowskiTrace A + t * (v ⬝ᵥ (A *ᵥ v))) / Real.sqrt (1 + t * minkowskiForm v v) := by
+    rw [densityAt,path_det,inversePath,Matrix.add_mul,Matrix.smul_mul,
+      Matrix.trace_add,Matrix.trace_smul,Matrix.vecMulVec_mul,Matrix.trace_vecMulVec,
+      dotProduct_mulVec,dotProduct_comm v,smul_eq_mul]
+    rfl
+  simp only [path]
+  have u := ((hasDerivAt_id' (0 : ℝ)).mul_const (v ⬝ᵥ (A *ᵥ v))).const_add (minkowskiTrace A)
+  have w := (((hasDerivAt_id' (0 : ℝ)).mul_const (minkowskiForm v v)).const_add 1).sqrt
+    (by norm_num)
+  convert u.div w (by norm_num) using 1
+  rw [reverseTrace,Matrix.sub_mulVec,dotProduct_sub,Matrix.smul_mulVec,
+    dotProduct_smul,smul_eq_mul,← minkowskiForm]
+  norm_num
+  ring
+
+/-- All rank-one derivatives, including off the null cone, fix a unique
+symmetric tensor. -/
+def Variation (A S : FrameTensor) :=
+  S.IsSymm ∧ ∀ v : Vec 4, HasDerivAt (fun t => densityAt A (inversePath v t))
+    (v ⬝ᵥ (S *ᵥ v)) 0
+
+theorem polarized {A B : FrameTensor} (sa : A.IsSymm) (sb : B.IsSymm)
+    (e : ∀ v : Vec 4, v ⬝ᵥ (A *ᵥ v) = v ⬝ᵥ (B *ᵥ v)) : A = B := by
+  ext i j
+  have h := e (basisVec i + basisVec j)
+  rw [symm_quad_add sa,symm_quad_add sb,e (basisVec i),e (basisVec j),
+    basisVec_dotProduct_mulVec A i j,basisVec_dotProduct_mulVec B i j] at h
+  linarith
+
+theorem variation_iff {A S : FrameTensor} (sa : A.IsSymm) :
+    Variation A S ↔ S = reverseTrace A := by
+  have sr : (reverseTrace A).IsSymm := sa.sub ((minkowskiMatrix_isSymm 4).smul _)
+  constructor
+  · rintro ⟨ss,h⟩
+    exact polarized ss sr fun v => (h v).unique (metric_derivative A v)
+  · rintro rfl
+    exact ⟨sr,metric_derivative A⟩
+
+theorem measured_variation (c a : ℝ) (x : Vec 4) (S : FrameTensor) :
+    Variation (stressFromEnergy C c a 0 x) S ↔ S = stressFromEnergy C c a (1/2) x := by
+  have sym : (stressFromEnergy C c a 0 x).IsSymm := by
+    rw [stressFromEnergy,zero_mul,zero_smul,sub_zero]
+    exact ((modes C).symmetric _).smul _
+  rw [variation_iff sym]
+  simp only [reverseTrace,stressFromEnergy,zero_mul,zero_smul,sub_zero,minkowskiTrace,
+    Matrix.mul_smul,Matrix.trace_smul,smul_eq_mul,smul_sub,smul_smul]
+  ring_nf
+
+/-- The measured tensor is determined by the settled directional readings.
+No balance or field equation enters the metric variation. -/
+def Observed (depth : ℝ → ℕ) (c a : ℝ) (x : Vec 4) (A : FrameTensor) :=
+  A.IsSymm ∧ ∀ k : Vec 4,
+    Tendsto (arrayFlux (modes C) start C.extra depth (Conformal.probe (linear a) x k))
+      (𝓝[≠] 0) (𝓝 (((modes C).κ * c) * (k ⬝ᵥ (A *ᵥ k))))
+
+theorem observed_iff (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c)
+    (a : ℝ) (x : Vec 4) (A : FrameTensor) :
+    Observed C start depth c a x A ↔ A = stressFromEnergy C c a 0 x := by
+  have sym : (stressFromEnergy C c a 0 x).IsSymm := by
+    rw [stressFromEnergy,zero_mul,zero_smul,sub_zero]
+    exact ((modes C).symmetric _).smul _
+  constructor
+  · rintro ⟨sa,h⟩
+    exact polarized sa sym fun v => mul_left_cancel₀ (mul_pos (modes C).kp hc).ne'
+      (tendsto_nhds_unique (h v) (all_probes C start deep hc a x v))
+  · rintro rfl
+    exact ⟨sym,all_probes C start deep hc a x⟩
+
+def FromVariation (depth : ℝ → ℕ) (c a : ℝ) (S : Vec 4 → FrameTensor) :=
+  ∀ x, ∃ A, Observed C start depth c a x A ∧ Variation A (S x)
+
+theorem from_variation_iff (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c)
+    (a : ℝ) (S : Vec 4 → FrameTensor) :
+    FromVariation C start depth c a S ↔ S = stressFromEnergy C c a (1/2) := by
+  constructor
+  · intro test
+    funext x
+    obtain ⟨A,h,v⟩ := test x
+    rw [(observed_iff C start deep hc a x A).mp h] at v
+    exact (measured_variation C c a x _).mp v
+  · rintro rfl x
+    exact ⟨_,(observed_iff C start deep hc a x _).mpr rfl,
+      (measured_variation C c a x _).mpr rfl⟩
+
+theorem spatial_rows : form C 0 0 = 0 ↔ ∀ i, C.row i 0 = 0 := by
+  rw [← basisVec_dotProduct_mulVec (form C) 0 0,form,ArrayData.quadratic]
+  have entry (i : Fin n) : (modes C).row i ⬝ᵥ basisVec 0 = C.row i 0 := by
+    change C.row i ⬝ᵥ basisVec 0 = _
+    simp [basisVec,Pi.single_apply,dotProduct]
+  simp only [entry]
+  constructor
+  · intro h i
+    have e := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ =>
+      mul_nonneg ((modes C).positive_weight j).le (sq_nonneg (C.row j 0)))).mp h i
+      (Finset.mem_univ _)
+    exact sq_eq_zero_iff.mp ((mul_eq_zero.mp e).resolve_left ((modes C).positive_weight i).ne')
+  · intro h
+    simp [h]
+
+theorem variation_continuity (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c)
+    {a : ℝ} (ha : 0 < a) (bal : Balanced C) {S : Vec 4 → FrameTensor}
+    (obs : FromVariation C start depth c a S) :
+    Continuity C c a S ↔ ∀ i, C.row i 0 = 0 := by
+  rw [(from_variation_iff C start deep hc a S).mp obs,trace_test C bal hc ha,spatial_rows]
+
+/-- For balanced arrays passing the variation and continuity tests,
+the metric shift vanishes throughout the chart. -/
+theorem variation_field (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < power C) (bal : Balanced C) {S : Vec 4 → FrameTensor}
+    (obs : FromVariation C start depth c (rate C η c) S)
+    (cons : Continuity C c (rate C η c) S) :
+    Fits C start depth η c (linear (rate C η c)) ∧ ReadsFlux C start depth c (rate C η c) S ∧
+      ∀ x : Vec 4, einsteinL (linear (rate C η c)) 0 x =
+        couplingConstant (modes C).ħ η • S x := by
+  have ha : 0 < rate C η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  rw [(from_variation_iff C start deep hc _ S).mp obs] at cons ⊢
+  have h0 := (trace_test C bal hc ha).mp cons
+  refine ⟨(realization C start deep bal he hc).1,same_flux C start deep hc _ _,?_⟩
+  obtain ⟨b,h⟩ := bal
+  rw [h] at h0
+  simp [minkowskiMatrix,e00,ConformalFRW.δ] at h0
+  have e : b + power C/2 - 1/2*(4*b - power C) = 0 := by linarith
+  intro x
+  rw [offset C h,e,mul_zero,zero_smul,add_zero]
+  exact field_eq C he hc x
+
+/-- Existence and uniqueness from the measured response, including the
+spatial criterion and both chart tests. -/
+theorem spatial_iff_solution (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (he : 0 < η) (hc : 0 < c) (active : 0 < power C) (bal : Balanced C) :
+    let a := rate C η c
+    (∀ i, C.row i 0 = 0) ↔
+      ∃! S : Vec 4 → FrameTensor, FromVariation C start depth c a S ∧
+        Continuity C c a S ∧ Fits C start depth η c (linear a) ∧
+        ReadsFlux C start depth c a S ∧
+        ∀ x : Vec 4, einsteinL (linear a) 0 x = couplingConstant (modes C).ħ η • S x := by
+  intro a
+  have ha : 0 < a := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  constructor
+  · intro rows
+    have obs := (from_variation_iff C start deep hc a _).mpr rfl
+    have cons := (variation_continuity C start deep hc ha bal obs).mpr rows
+    exact ⟨_,⟨obs,cons,variation_field C start deep he hc active bal obs cons⟩,
+      fun S h => (from_variation_iff C start deep hc a S).mp h.1⟩
+  · rintro ⟨S,⟨obs,cons,_⟩,_⟩
+    exact (variation_continuity C start deep hc ha bal obs).mp cons
+
+theorem triad_variation (r : ℕ) (initial : Fin 3 → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c) :
+    let D := triad r
+    let a := rate D η c
+    ∃! S : Vec 4 → FrameTensor, FromVariation D initial depth c a S ∧
+      Continuity D c a S ∧ Fits D initial depth η c (linear a) ∧
+      ReadsFlux D initial depth c a S ∧
+      ∀ x : Vec 4, einsteinL (linear a) 0 x = couplingConstant (modes D).ħ η • S x := by
+  obtain ⟨h,pos⟩ := triad_form r
+  apply (spatial_iff_solution _ initial deep he hc pos ⟨_,h⟩).mp
+  intro i
+  simp [triad,basisVec]
+
 #print axioms light
 #print axioms normalized
 #print axioms nonneg
@@ -564,5 +757,17 @@ theorem triad_solution (r : ℕ) (initial : Fin 3 → LadderState ℕ)
 #print axioms triad_unique
 #print axioms four_fails
 #print axioms triad_solution
+#print axioms path_det
+#print axioms metric_derivative
+#print axioms polarized
+#print axioms variation_iff
+#print axioms measured_variation
+#print axioms observed_iff
+#print axioms from_variation_iff
+#print axioms spatial_rows
+#print axioms variation_continuity
+#print axioms variation_field
+#print axioms spatial_iff_solution
+#print axioms triad_variation
 end
 end Unification.RegistrationCore.ThermalDigits.ContactGeometry
