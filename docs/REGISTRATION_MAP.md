@@ -497,6 +497,16 @@ Load a ring of r slots with independent copies of the prepared source. Read slot
 
 [Orbit.record_separation](../checks/SpineOrbit.lean#L11112) gives a test for a fixed finite source with N possible initial states. Ask whether the observed block belongs to the set of blocks the generator can produce. The answer is always yes for the generator. For m independent histories its probability is at most N times the largest single-history probability raised to m. This tends to zero. The test allows the generator to change its rule with m and requires knowledge of its possible outputs. It says nothing about whether an observer limited to a few statistics can implement the test.
 
+### Can feedback identify which way the ring moves?
+
+[Orbit.direction_iff](../checks/SpineOrbit.lean#L11249) gives an exact criterion for this experiment. Reflect the ring about the read head and leave controller memory fixed. Every program and every test of its visible history gives the same probabilities for both directions exactly when this reflection preserves the joint starting distribution.
+
+The controller can read its memory and current slot, change both, then choose a stride including zero. The same program runs in both experiments. [Orbit.feedback_bound](../checks/SpineOrbit.lean#L11189) bounds the difference in test probabilities by the total variation distance between the initial distribution and its reflection. [Orbit.direction_optimal](../checks/SpineOrbit.lean#L11237) attains that bound with a passive circuit. The observer sees the full initial memory and ring through the trace and compares the probabilities of the two candidate starting configurations.
+
+[Orbit.calibration_direction](../checks/SpineOrbit.lean#L11350) compares two preparations of the oscillator calibration records. Independent memory gives no directional signal. Copy slot one into memory instead, keeping the memory distribution and the ring distribution separately unchanged. Compare the next slot with that copy. The match is certain in one direction. In the other, [Orbit.reference_gap](../checks/SpineOrbit.lean#L11325) gives the independent match probability, the sum of squared record probabilities. The difference is strictly positive when the two neighbours are distinct and the record distribution has positive entropy.
+
+The reference already singles out one side. Reversing the direction of travel here keeps the update program fixed. This experiment does not reverse every microscopic operation or explain how a time orientation first appears.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -536,6 +546,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Directional memory | [Orbit.direction_iff](../checks/SpineOrbit.lean#L11249) | All programs and trace tests are blind to direction exactly when the joint starting law is reflection invariant. | Finite ring, same deterministic local program and opposite unit advances. |
+| Directional memory | [Orbit.feedback_bound](../checks/SpineOrbit.lean#L11189) | The initial probability imbalance under reflection bounds the directional probability gap. | Controller sees memory and current slot, can write and choose stride. |
+| Directional memory | [Orbit.direction_optimal](../checks/SpineOrbit.lean#L11237) | A passive circuit and a likelihood comparison attain the bound. | Full trace and known starting law. |
+| Directional memory | [Orbit.independent_feedback](../checks/SpineOrbit.lean#L11202) | Independent memory and independent identically distributed slots give zero directional gap. | Any common program, including overwrites and pauses. |
+| Directional memory | [Orbit.reference_marginals](../checks/SpineOrbit.lean#L11270) | Copying the neighbour preserves both separate distributions. | The joint preparation changes. |
+| Directional memory | [Orbit.reference_gap](../checks/SpineOrbit.lean#L11325) | The match probability difference is one minus the sum of squared atom probabilities. | Distinct neighbours, initial copy of slot one. |
+| Directional memory | [Orbit.calibration_direction](../checks/SpineOrbit.lean#L11350) | The actual calibration histories distinguish direction with a neighbour reference and cannot with independent memory. | Nonempty array and positive search depth. The copy singles out one side. |
 | Repeated supply | [Orbit.cycle_records](../checks/SpineOrbit.lean#L11008) | Reading one full circuit in either direction gives independent adaptive records. | One independently prepared tree per slot. The two directions are alternative readings. |
 | Repeated supply | [Orbit.supply_period](../checks/SpineOrbit.lean#L10968) | After one circuit the reversible supply returns to its starting state. | Unit step forward or backward on a finite ring. |
 | Repeated supply | [Orbit.independent_budget](../checks/SpineOrbit.lean#L11017) | Producing r independent records deterministically requires initial entropy at least r times one record entropy. | Finite source and output alphabets. |
@@ -1817,6 +1834,12 @@ python3 tools/registration_map.py --route Orbit.sharp_budget Orbit.cycle_law
 python3 tools/registration_map.py --route Orbit.record_separation Orbit.atom_gap
 python3 tools/registration_map.py --route Orbit.record_separation Orbit.first_positive
 python3 tools/registration_map.py --route Orbit.record_separation Orbit.image_mass
+python3 tools/registration_map.py --route Orbit.calibration_direction Orbit.visit_law
+python3 tools/registration_map.py --route Orbit.calibration_direction Orbit.pair_match
+python3 tools/registration_map.py --route Orbit.calibration_direction Orbit.feedback_reflect
+python3 tools/registration_map.py --route Orbit.direction_iff Orbit.inspect_passive
+python3 tools/registration_map.py --route Orbit.feedback_bound Orbit.trace_reflect
+python3 tools/registration_map.py --route Orbit.calibration_direction Orbit.first_positive
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

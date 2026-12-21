@@ -10949,7 +10949,7 @@ open scoped Fin.NatCast
 
 variable {r : ℕ} [NeZero r]
 
-/-- A reversible supplyStep of the supply. Read slot zero after each supplyStep. -/
+/-- A reversible rotation of the supply. Read slot zero before each rotation. -/
 def supplyStep {A : Type} (v : Fin r) : Equiv.Perm (Fin r → A) where
   toFun z i := z (i + v)
   invFun z i := z (i - v)
@@ -11117,6 +11117,252 @@ theorem record_separation (hn : 0 < n) {j : ℕ} (hj : 0 < j) (law : ProbDist X)
   exact finite_separation _ (lt_of_lt_of_le
     (mul_pos (by unfold trialCount; positivity) (batch_positive initial C hn))
     (record_floor initial C hj)) law f
+
+
+section Direction
+
+variable {r : ℕ} [NeZero r] {A M : Type}
+
+/-- The controller may remember, overwrite, pause or choose a stride.
+The sign of the physical advance is hidden from the program. -/
+abbrev Program (M A : Type) := M → A → M × A × ℕ
+
+abbrev Device (r : ℕ) (M A : Type) := M × (Fin r → A)
+
+def reflectRing (r : ℕ) [NeZero r] : Equiv.Perm (Device r M A) where
+  toFun x := (x.1,fun i => x.2 (-i))
+  invFun x := (x.1,fun i => x.2 (-i))
+  left_inv x := by simp
+  right_inv x := by simp
+
+def operate (P : Program M A) (v : Fin r) (x : Device r M A) : Device r M A :=
+  let u := P x.1 (x.2 0)
+  (u.1,supplyStep (u.2.2 • v) (Function.update x.2 0 u.2.1))
+
+theorem operate_reflect (P : Program M A) (v : Fin r) (x : Device r M A) :
+    operate P (-v) (reflectRing r x) = reflectRing r (operate P v x) := by
+  apply Prod.ext
+  · simp [operate,reflectRing]
+  funext i
+  simp only [operate,reflectRing,Equiv.coe_fn_mk,neg_zero,supplyStep,smul_neg]
+  simp [Function.update_apply,← sub_eq_add_neg,sub_eq_zero,neg_add_eq_zero]
+  rw [sub_eq_add_neg,add_comm _ (-i)]
+
+theorem feedback_reflect (P : Program M A) (v : Fin r) (x : Device r M A) (t : ℕ) :
+    (operate P (-v))^[t] (reflectRing r x) = reflectRing r ((operate P v)^[t] x) := by
+  induction t with
+  | zero => rfl
+  | succ t ih => rw [Function.iterate_succ_apply',Function.iterate_succ_apply',ih,operate_reflect]
+
+def visibleTrace (P : Program M A) (v : Fin r) (x : Device r M A) (t : ℕ) :=
+  let y := (operate P v)^[t] x
+  (y.1,y.2 0)
+
+theorem trace_reflect (P : Program M A) (v : Fin r) (x : Device r M A) :
+    visibleTrace P (-v) (reflectRing r x) = visibleTrace P v x := by
+  funext t
+  simp only [visibleTrace,feedback_reflect]
+  simp [reflectRing]
+
+variable [Fintype M] [Fintype A]
+
+def directionGap (p : ProbDist (Device r M A)) :=
+  ∑ x, max (p.prob x - p.prob (reflectRing r x)) 0
+
+def advantage (p : ProbDist (Device r M A)) (P : Program M A) (v : Fin r)
+    (test : (ℕ → M × A) → Prop) :=
+  eventMass p (fun x => test (visibleTrace P v x)) -
+    eventMass p (fun x => test (visibleTrace P (-v) x))
+
+theorem advantage_sum (p : ProbDist (Device r M A)) (P : Program M A) (v : Fin r)
+    (test : (ℕ → M × A) → Prop) :
+    advantage p P v test = ∑ x, if test (visibleTrace P v x)
+      then p.prob x - p.prob (reflectRing r x) else 0 := by
+  unfold advantage eventMass
+  conv_lhs => rhs; rw [← Equiv.sum_comp (reflectRing r)]
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro x _
+  simp only [trace_reflect]
+  split <;> simp
+
+theorem feedback_bound (p : ProbDist (Device r M A)) (P : Program M A) (v : Fin r)
+    (test : (ℕ → M × A) → Prop) :
+    advantage p P v test ≤ directionGap p := by
+  rw [advantage_sum]
+  exact Finset.sum_le_sum fun x _ => by split <;> first | exact le_max_left _ _ | exact le_max_right _ _
+
+theorem feedback_balanced (p : ProbDist (Device r M A)) (P : Program M A) (v : Fin r)
+    (symm : ∀ x, p.prob (reflectRing r x) = p.prob x)
+    (test : (ℕ → M × A) → Prop) :
+    advantage p P v test = 0 := by
+  rw [advantage_sum]
+  simp [symm]
+
+theorem independent_feedback (p : ProbDist A) (memory : ProbDist M)
+    (P : Program M A) (v : Fin r) (test : (ℕ → M × A) → Prop) :
+    advantage (memory.prod (independentCopies r p)) P v test = 0 := by
+  apply feedback_balanced
+  intro x
+  exact congrArg (memory.prob x.1 * ·)
+    (Equiv.prod_comp (Equiv.neg (Fin r)) (fun i => p.prob (x.2 i)))
+
+
+def passive : Program M A := fun m a => (m,a,1)
+
+omit [Fintype M] [Fintype A] in
+theorem passive_move (v : Fin r) (x : Device r M A) (t : ℕ) :
+    (operate passive v)^[t] x = (x.1,(supplyStep v)^[t] x.2) := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [Function.iterate_succ_apply',ih,Function.iterate_succ_apply' (supplyStep v)]
+    simp [operate,passive]
+
+def inspect (r : ℕ) (tr : ℕ → M × A) : Device r M A :=
+  ((tr 0).1,fun i => (tr i.val).2)
+
+open scoped Fin.NatCast in
+omit [Fintype M] [Fintype A] in
+theorem inspect_passive (x : Device r M A) :
+    inspect r (visibleTrace passive 1 x) = x := by
+  apply Prod.ext
+  · rfl
+  funext i
+  simp [inspect,visibleTrace,passive_move,advance_iterate,nsmul_one]
+
+def directionTest (p : ProbDist (Device r M A)) (tr : ℕ → M × A) :=
+  p.prob (reflectRing r (inspect r tr)) < p.prob (inspect r tr)
+
+theorem direction_optimal (p : ProbDist (Device r M A)) :
+    advantage p passive 1 (directionTest p) = directionGap p := by
+  rw [advantage_sum]
+  apply Finset.sum_congr rfl
+  intro x _
+  simp only [directionTest,inspect_passive]
+  split
+  · rename_i h
+    exact (max_eq_left (sub_nonneg.mpr h.le)).symm
+  · rename_i h
+    exact (max_eq_right (sub_nonpos.mpr (le_of_not_gt h))).symm
+
+theorem direction_iff (p : ProbDist (Device r M A)) :
+    (∀ P test, advantage p P 1 test = 0) ↔ ∀ x, p.prob (reflectRing r x) = p.prob x := by
+  constructor
+  · intro h
+    have zero := (direction_optimal p).symm.trans (h _ _)
+    have le (x : Device r M A) : p.prob x ≤ p.prob (reflectRing r x) := by
+      have b : max (p.prob x - p.prob (reflectRing r x)) 0 ≤ directionGap p :=
+        Finset.single_le_sum (f := fun z => max (p.prob z - p.prob (reflectRing r z)) 0)
+          (fun _ _ => le_max_right _ _) (Finset.mem_univ _)
+      rw [zero] at b
+      exact sub_nonpos.mp ((le_max_left _ _).trans b)
+    intro x
+    exact le_antisymm (by simpa [reflectRing] using le (reflectRing r x)) (le x)
+  exact fun h P test => feedback_balanced p P 1 h test
+
+
+variable [DecidableEq A]
+
+def referenced (r : ℕ) [NeZero r] (p : ProbDist A) : ProbDist (Device r A A) :=
+  pushDist (fun z : Fin r → A => (z 1,z)) (independentCopies r p)
+
+theorem reference_marginals (r : ℕ) [NeZero r] (p : ProbDist A) :
+    pushDist Prod.fst (referenced r p) = p ∧
+    pushDist Prod.snd (referenced r p) = independentCopies r p := by
+  unfold referenced
+  rw [pushDist_pushDist,pushDist_pushDist]
+  exact ⟨(copy_marginals p (1 : Fin r)).1,pushDist_id' _⟩
+
+omit [NeZero r] in
+theorem pair_match (p : ProbDist A) (i j : Fin r) (ne : i ≠ j) :
+    eventMass (independentCopies r p) (fun z => z i = z j) = ∑ a, p.prob a ^ 2 := by
+  let g (a : A) (k : Fin r) (x : A) :=
+    if (k = i ∨ k = j) ∧ x ≠ a then (0 : ℝ) else p.prob x
+  have e (z : Fin r → A) (a : A) :
+      (if z i = a ∧ z j = a then ∏ k, p.prob (z k) else 0) = ∏ k, g a k (z k) := by
+    split
+    · rename_i h
+      apply Finset.prod_congr rfl
+      intro k _
+      by_cases hi : k = i
+      · simp [g,hi,h]
+      by_cases hj : k = j
+      · simp [g,hj,h]
+      simp [g,hi,hj]
+    · rename_i h
+      by_cases hi : z i = a
+      · have hj : z j ≠ a := fun hj => h ⟨hi,hj⟩
+        exact (Finset.prod_eq_zero (Finset.mem_univ j) (by simp [g,hj])).symm
+      exact (Finset.prod_eq_zero (Finset.mem_univ i) (by simp [g,hi])).symm
+  have mass (z : Fin r → A) :
+      (if z i = z j then ∏ k, p.prob (z k) else 0) =
+        ∑ a, ∏ k, g a k (z k) := by
+    simp_rw [← e]
+    rw [Finset.sum_eq_single (z j)]
+    · simp
+    · intro a _ h
+      simp [Ne.symm h]
+    · simp
+  unfold eventMass
+  trans ∑ z : Fin r → A, ∑ a, ∏ k, g a k (z k)
+  · apply Finset.sum_congr rfl
+    intro z _
+    rw [← mass]
+    by_cases h : z i = z j <;> simp [h,independentCopies,ProbDist.pi]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [← Fintype.prod_sum (g a),← Finset.mul_prod_erase _ _ (Finset.mem_univ i),
+    Finset.prod_eq_single j]
+  · simp [g,ite_not,sq]
+  · intro k hk hj
+    simp [g,(Finset.mem_erase.mp hk).1,hj,p.sum_eq_one]
+  · simp [ne.symm]
+
+def matchesRef (tr : ℕ → A × A) := (tr 0).1 = (tr 1).2
+
+theorem reference_gap (p : ProbDist A) (ne : (1 : Fin r) ≠ -1) :
+    advantage (referenced r p) passive 1 matchesRef = 1 - ∑ a, p.prob a ^ 2 := by
+  rw [advantage,referenced,← mapped_event,← mapped_event]
+  simp only [matchesRef,visibleTrace,passive_move,advance_iterate,zero_smul,one_smul,zero_add]
+  rw [pair_match p _ _ ne]
+  simp [eventMass,ProbDist.sum_eq_one]
+
+
+theorem reference_positive (p : ProbDist A) (pos : 0 < shannonEntropy p)
+    (ne : (1 : Fin r) ≠ -1) :
+    0 < advantage (referenced r p) passive 1 matchesRef := by
+  rw [reference_gap p ne,sub_pos]
+  have support : ∃ a, 0 < p.prob a := by
+    by_contra! h
+    have e := Finset.sum_nonpos (s := Finset.univ) (fun a _ => h a)
+    rw [p.sum_eq_one] at e
+    norm_num at e
+  obtain ⟨a,ha⟩ := support
+  refine lt_of_lt_of_eq (b := ∑ x, p.prob x) ?_ p.sum_eq_one
+  apply Finset.sum_lt_sum
+  · intro x _
+    rw [sq]
+    exact mul_le_of_le_one_right (p.nonneg x) (p.prob_le_one x)
+  exact ⟨a,Finset.mem_univ _,by rw [sq]; exact mul_lt_of_lt_one_right ha (atom_gap p pos a)⟩
+
+theorem calibration_direction (hn : 0 < n) {j : ℕ} (hj : 0 < j) (ne : (1 : Fin r) ≠ -1) :
+    let p := pushDist (visit j) (forestLaw initial C j)
+    (∀ (P : Program (ArrayTape n j) (ArrayTape n j)) test,
+      advantage (p.prod (independentCopies r p)) P 1 test = 0) ∧
+    pushDist Prod.fst (referenced r p) = p ∧
+    pushDist Prod.snd (referenced r p) = independentCopies r p ∧
+    0 < advantage (referenced r p) passive 1 matchesRef := by
+  intro p
+  refine ⟨fun P test => independent_feedback p p P _ test,
+    (reference_marginals r p).1,(reference_marginals r p).2,reference_positive p ?_ ne⟩
+  unfold p
+  rw [visit_law]
+  exact lt_of_lt_of_le (mul_pos (by unfold trialCount; positivity) (batch_positive initial C hn))
+    (record_floor initial C hj)
+
+end Direction
 
 end Inference
 
@@ -11781,5 +12027,21 @@ end Chart
 #print axioms finite_support_limit
 #print axioms finite_separation
 #print axioms record_separation
+#print axioms operate_reflect
+#print axioms feedback_reflect
+#print axioms trace_reflect
+#print axioms advantage_sum
+#print axioms feedback_bound
+#print axioms feedback_balanced
+#print axioms independent_feedback
+#print axioms passive_move
+#print axioms inspect_passive
+#print axioms direction_optimal
+#print axioms direction_iff
+#print axioms reference_marginals
+#print axioms pair_match
+#print axioms reference_gap
+#print axioms reference_positive
+#print axioms calibration_direction
 end
 end SpineCutBudget.Orbit
