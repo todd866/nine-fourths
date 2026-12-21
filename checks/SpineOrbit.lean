@@ -23108,6 +23108,160 @@ theorem interval_gate_needed
 
 end GateWork
 
+section RateSpectrum
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {J : Type} [Fintype J]
+
+structure BalancedRates (siteLaw : ProbDist J) where
+  rate : J → J → ℝ
+  nonneg : ∀ i j, 0 ≤ rate i j
+  balance : ∀ i j, siteLaw.prob i * rate i j = siteLaw.prob j * rate j i
+  connected : ∀ i j, Relation.EqvGen (fun a b => 0 < rate a b ∧ 0 < rate b a) i j
+
+variable {siteLaw : ProbDist J} (networkRates : BalancedRates siteLaw)
+
+noncomputable def surpriseLevel (siteLaw : ProbDist J) (i : J) := -Real.log (siteLaw.prob i)
+
+include networkRates in
+theorem rate_support (i : J) : 0 < siteLaw.prob i := by
+  have move (a b : J) (h : Relation.EqvGen (fun x y => 0 < networkRates.rate x y ∧ 0 < networkRates.rate y x) a b) :
+      siteLaw.prob a = 0 ↔ siteLaw.prob b = 0 := by
+    induction h with
+    | rel x y e =>
+      simpa only [mul_eq_zero,e.1.ne',e.2.ne',or_false] using
+        (show siteLaw.prob x * networkRates.rate x y = 0 ↔ siteLaw.prob y * networkRates.rate y x = 0 by rw [networkRates.balance])
+    | refl => rfl
+    | symm _ _ _ ih => exact ih.symm
+    | trans _ _ _ _ _ h₁ h₂ => exact h₁.trans h₂
+  refine lt_of_le_of_ne (siteLaw.nonneg i) ?_
+  intro h
+  have z := siteLaw.sum_eq_one
+  rw [Finset.sum_eq_zero (fun j _ => (move i j (networkRates.connected i j)).mp h.symm)] at z
+  exact zero_ne_one z
+
+theorem rate_gap (i j : J) (a : 0 < networkRates.rate i j) (b : 0 < networkRates.rate j i) :
+    surpriseLevel siteLaw j - surpriseLevel siteLaw i = Real.log (networkRates.rate j i / networkRates.rate i j) := by
+  have h := congrArg Real.log (networkRates.balance i j)
+  rw [Real.log_mul (rate_support networkRates i).ne' a.ne',Real.log_mul (rate_support networkRates j).ne' b.ne'] at h
+  rw [Real.log_div b.ne' a.ne',surpriseLevel,surpriseLevel]
+  linarith
+
+theorem rate_unique (F : J → ℝ)
+    (fit : ∀ i j, 0 < networkRates.rate i j → 0 < networkRates.rate j i →
+      F j - F i = Real.log (networkRates.rate j i / networkRates.rate i j)) (i j : J) :
+    F j - F i = surpriseLevel siteLaw j - surpriseLevel siteLaw i := by
+  have h := networkRates.connected i j
+  induction h with
+  | rel x y e => exact (fit x y e.1 e.2).trans (rate_gap networkRates x y e.1 e.2).symm
+  | refl => simp
+  | symm _ _ _ ih => linarith
+  | trans _ _ _ _ _ h₁ h₂ => linarith
+
+include networkRates in
+theorem rate_classes (i j : J) :
+    surpriseLevel siteLaw i = surpriseLevel siteLaw j ↔ siteLaw.prob i = siteLaw.prob j := by
+  simp only [surpriseLevel,neg_inj]
+  exact ⟨fun h => Real.log_injOn_pos (rate_support networkRates i) (rate_support networkRates j) h,by rintro h; rw [h]⟩
+
+variable [DecidableEq J]
+
+theorem rate_contacts (F : J → ℝ)
+    (fit : ∀ i j, 0 < networkRates.rate i j → 0 < networkRates.rate j i →
+      F j - F i = Real.log (networkRates.rate j i / networkRates.rate i j)) (R : Matrix J J ℂ) :
+    gapContacts F 1 (gapTimes F) R = pinch (energyLabel siteLaw.prob) R := by
+  apply balanced_gap
+  intro i j
+  rw [← energy_classes,← rate_classes networkRates,← sub_eq_zero,rate_unique networkRates F fit,sub_eq_zero]
+
+variable [Nonempty J]
+
+omit [DecidableEq J] [Nonempty J] in
+include networkRates in
+theorem rate_prob (i : J) : FoldThermo.prob (surpriseLevel siteLaw) 1 i = siteLaw.prob i := by
+  have w (j : J) : FoldThermo.weight (surpriseLevel siteLaw) 1 j = siteLaw.prob j := by
+    simp [FoldThermo.weight,surpriseLevel,Real.exp_log (rate_support networkRates j)]
+  simp only [FoldThermo.prob,FoldThermo.partition,w,siteLaw.sum_eq_one,div_one]
+
+variable (ρ : DensityMatrix J) (inputRates : BalancedRates (diagDist ρ))
+
+include inputRates in
+theorem rate_reference :
+    FoldThermo.gibbs (surpriseLevel (diagDist ρ)) 1 = pinchDensity id ρ := by
+  apply DensityMatrix.ext
+  ext i j : 2
+  rw [pinchDensity_mat,pinch_apply]
+  by_cases e : i = j
+  · subst j
+    simp only [FoldThermo.gibbs,diagonal_apply_eq,rate_prob inputRates,ite_true]
+    exact Complex.conj_eq_iff_re.mp (ρ.isHermitian.apply i i)
+  · simp [FoldThermo.gibbs,e]
+
+theorem reference_split (E : J → ℝ) (β : ℝ) :
+    quantumRelEnt ρ (FoldThermo.gibbs E β) =
+      quantumRelEnt ρ (pinchDensity id ρ) +
+      quantumRelEnt (pinchDensity id ρ) (FoldThermo.gibbs E β) := by
+  have e : FoldThermo.energy E (pinchDensity id ρ) = FoldThermo.energy E ρ := by
+    simp [FoldThermo.energy,FoldThermo.ham,Matrix.trace,pinchDensity_mat,pinch_apply]
+  have h := FoldThermo.first_law_gibbs E β (pinchDensity id ρ)
+  rw [e] at h
+  linarith [FoldThermo.first_law_gibbs E β ρ,vonNeumann_pinch_sub_eq_relEnt id ρ]
+
+include inputRates in
+theorem rate_minimum (E : J → ℝ) (β : ℝ) :
+    quantumRelEnt ρ (FoldThermo.gibbs (surpriseLevel (diagDist ρ)) 1) ≤
+      quantumRelEnt ρ (FoldThermo.gibbs E β) ∧
+    (quantumRelEnt ρ (FoldThermo.gibbs (surpriseLevel (diagDist ρ)) 1) =
+      quantumRelEnt ρ (FoldThermo.gibbs E β) ↔
+      pinchDensity id ρ = FoldThermo.gibbs E β) := by
+  rw [rate_reference ρ inputRates,reference_split ρ E β]
+  have h := quantumRelEnt_nonneg_and_eq_zero_iff
+    (EntropyFirstLaw.ker_of_faithful (FoldThermo.gibbs_faithful E β) (pinchDensity id ρ))
+  exact ⟨le_add_of_nonneg_right h.1,by rw [eq_comm,add_eq_left,h.2]⟩
+
+include inputRates in
+theorem rate_threshold (x : ℝ) :
+    (∃ (E : J → ℝ) (β : ℝ), quantumRelEnt ρ (FoldThermo.gibbs E β) < x) ↔
+      vonNeumannEntropy (pinchDensity id ρ) - vonNeumannEntropy ρ < x := by
+  rw [vonNeumann_pinch_sub_eq_relEnt,← rate_reference ρ inputRates]
+  constructor
+  · rintro ⟨E,β,h⟩
+    exact (rate_minimum ρ inputRates E β).1.trans_lt h
+  · exact fun h => ⟨_,1,h⟩
+
+variable {d : ℕ} {H : Measurer d} (D : Reading H) (L : EnergyReading D)
+variable (k : Fin d → ℝ) [Nonempty (D.quantum.V k)]
+
+theorem rate_interval (rates : BalancedRates
+    (diagDist ((D.quantum.quantum k).hist.state (D.cut.pencil k).p))) :
+    let G := (D.quantum.quantum k).hist
+    let P := D.cut.pencil k
+    let σ := G.state P.p
+    bankGain D L k + quantumRelEnt (G.state P.q) (pinchDensity id σ) =
+      (∑ m ∈ Finset.Ico P.p P.q, gateWork G (surpriseLevel (diagDist σ)) m) +
+        (vonNeumannEntropy (pinchDensity id σ) - vonNeumannEntropy σ) := by
+  have eq := gate_interval 1 D L k (surpriseLevel (diagDist
+    ((D.quantum.quantum k).hist.state (D.cut.pencil k).p)))
+  dsimp only at eq ⊢
+  rw [one_mul,rate_reference _ rates,← vonNeumann_pinch_sub_eq_relEnt] at eq
+  exact eq
+
+theorem rate_transition (rates : BalancedRates
+    (diagDist ((D.quantum.quantum k).hist.state (D.cut.pencil k).p)))
+    (excess : let σ := (D.quantum.quantum k).hist.state (D.cut.pencil k).p
+              vonNeumannEntropy (pinchDensity id σ) - vonNeumannEntropy σ < bankGain D L k) :
+    let G := (D.quantum.quantum k).hist
+    let P := D.cut.pencil k
+    let siteLaw := diagDist (G.state P.p)
+    ∃ m ∈ Finset.Ico P.p P.q, ∃ i j, siteLaw.prob i ≠ siteLaw.prob j ∧ G.U m i j ≠ 0 ∧
+      0 < gateTerm G (surpriseLevel siteLaw) m i j := by
+  dsimp only at excess ⊢
+  rw [vonNeumann_pinch_sub_eq_relEnt,← rate_reference _ rates] at excess
+  obtain ⟨m,hm,i,j,e,u,t⟩ := interval_gate_needed 1 D L k _ excess
+  rw [one_mul] at t
+  exact ⟨m,hm,i,j,fun h => e ((rate_classes rates i j).mpr h),u,t⟩
+
+end RateSpectrum
+
 end CurrentVote
 
 end FinitePeak
@@ -24479,5 +24633,17 @@ end QuarterField
 #print axioms gate_interval
 #print axioms gate_work_field
 #print axioms interval_gate_needed
+#print axioms rate_support
+#print axioms rate_gap
+#print axioms rate_unique
+#print axioms rate_classes
+#print axioms rate_contacts
+#print axioms rate_prob
+#print axioms rate_reference
+#print axioms reference_split
+#print axioms rate_minimum
+#print axioms rate_threshold
+#print axioms rate_interval
+#print axioms rate_transition
 end
 end SpineCutBudget.Orbit

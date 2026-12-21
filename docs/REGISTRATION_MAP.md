@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut. [Gate contributions](#which-gates-supply-the-energy) extend the balance to arbitrary inputs.
+1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut. [Gate contributions](#which-gates-supply-the-energy) extend the balance to arbitrary inputs. [Detailed balance](#what-can-transition-rates-determine) fixes scaled gaps on a connected network.
    - [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) determine a measurement partition. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) covers the limit with biased inputs.
    - The entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) checks reversibility.
    - [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a local maximum entropy interpretation. [One consistent history](#can-one-alternative-history-realize-the-local-entropy-maximum) can attain it only if later cuts generate no additional entropy. [Classical records alone](#what-does-the-complete-classical-record-determine) can leave the gain undetermined, even with [arbitrary later gates](#can-later-interactions-recover-the-first-entropy-gain).
@@ -1077,6 +1077,16 @@ For example, gates confined to degenerate levels can change the state inside tho
 
 [Orbit.gate_work_field](../checks/SpineOrbit.lean#L23078) inserts this balance into the horizon equation with both existing corrections. The chosen reference spectrum and inverse temperature need not describe the horizon bath. The equality alone cannot select a physical spectrum or identify gate energy with horizon heat.
 
+### What can transition rates determine?
+
+Suppose a finite population law p satisfies detailed balance with transition rates r. Require the edges with positive rates in both directions to connect all sites. Then [Orbit.rate_gap](../checks/SpineOrbit.lean#L23142) and [Orbit.rate_unique](../checks/SpineOrbit.lean#L23149) determine all differences of the dimensionless levels F up to the choice of a common origin. On each edge,
+
+**F(j) − F(i) = log(r(j,i) / r(i,j)) = log p(i) − log p(j).**
+
+For example, consider a three-site chain with rates 2 towards the centre and 1 away. The balanced populations are 1/4, 1/2, 1/4. The end sites share a level even though they have no direct edge. By [Orbit.rate_contacts](../checks/SpineOrbit.lean#L23168), the balanced contact schedule built from those gaps preserves coherence between the ends and removes it between the centre and either end. The schedule remains a construction. Detailed balance by itself does not implement it.
+
+If p is the diagonal of the state σ at the start of a horizon interval, choose F = −log p. By [Orbit.rate_minimum](../checks/SpineOrbit.lean#L23210) the corresponding Gibbs state is the unique closest diagonal Gibbs reference in relative entropy. Its cost is the entropy increase on removing all off-diagonal entries of σ. By [Orbit.rate_transition](../checks/SpineOrbit.lean#L23248), bank information above this cost requires a gate coupling unequal starting populations within the interval. This test assumes a basis and balanced rates. It fixes neither the physical temperature nor the absolute energy scale.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1116,6 +1126,18 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Rate selection | [Orbit.rate_support](../checks/SpineOrbit.lean#L23126) | Every population is positive. | Normalized law with detailed balance on a connected graph of bidirectional rates. |
+| Rate selection | [Orbit.rate_gap](../checks/SpineOrbit.lean#L23142) | The scaled level difference is the log reverse-to-forward rate ratio. | Both rates positive. |
+| Rate selection | [Orbit.rate_unique](../checks/SpineOrbit.lean#L23149) | Every fit to edge ratios gives the same differences on all pairs. | Connected bidirectional support. |
+| Rate selection | [Orbit.rate_classes](../checks/SpineOrbit.lean#L23161) | Equal scaled levels coincide with equal populations. | Positive populations from the rate network. |
+| Rate selection | [Orbit.rate_contacts](../checks/SpineOrbit.lean#L23168) | A balanced contact schedule dephases exactly between unequal populations. | Any fit to the edge ratios, using its gap schedule. |
+| Rate selection | [Orbit.rate_prob](../checks/SpineOrbit.lean#L23180) | Negative log populations reproduce the law at unit inverse temperature. | Connected detailed balance. |
+| Rate selection | [Orbit.rate_reference](../checks/SpineOrbit.lean#L23188) | The resulting Gibbs reference is the diagonal of the measured state. | Rates balanced against its diagonal in the chosen basis. |
+| Rate selection | [Orbit.reference_split](../checks/SpineOrbit.lean#L23199) | Relative entropy to a diagonal Gibbs state splits into coherence and a diagonal mismatch. | Finite Gibbs reference, arbitrary input. |
+| Rate selection | [Orbit.rate_minimum](../checks/SpineOrbit.lean#L23210) | The diagonal of the input uniquely minimizes relative entropy as a reference state. | Among diagonal Gibbs states, with connected balanced rates. |
+| Rate selection | [Orbit.rate_threshold](../checks/SpineOrbit.lean#L23222) | Some diagonal Gibbs comparison detects an excess exactly when the gain exceeds the initial coherence. | Positive initial populations from detailed balance. |
+| Rate selection | [Orbit.rate_interval](../checks/SpineOrbit.lean#L23234) | The interval budget uses the initial coherence and gate contributions at the recovered levels. | Rates balanced against interval starting populations. |
+| Rate selection | [Orbit.rate_transition](../checks/SpineOrbit.lean#L23248) | Gain above that threshold requires an active coupling between unequal initial populations. | A positive signed term inside the interval, without a sufficiency claim. |
 | Gate energy | [Orbit.readout_neutral](../checks/SpineOrbit.lean#L22968) | Pinching preserves mean energy. | Hamiltonian diagonal in the measurement basis. |
 | Gate energy | [Orbit.gate_change](../checks/SpineOrbit.lean#L22977) | The gate commutator gives the energy change of one complete step. | Fixed diagonal Hamiltonian. |
 | Gate energy | [Orbit.gate_total](../checks/SpineOrbit.lean#L22987) | Summed gate contributions telescope to the endpoint energy difference. | Same spectrum throughout. |
@@ -3267,6 +3289,11 @@ python3 tools/registration_map.py --route Orbit.gate_work_field Orbit.readout_ne
 python3 tools/registration_map.py --route Orbit.gate_work_field Orbit.gate_interval
 python3 tools/registration_map.py --route Orbit.degenerate_budget Orbit.gate_witness
 python3 tools/registration_map.py --route Orbit.gate_bank Orbit.gate_resource
+python3 tools/registration_map.py --route Orbit.rate_contacts Orbit.rate_gap
+python3 tools/registration_map.py --route Orbit.rate_contacts Orbit.balanced_gap
+python3 tools/registration_map.py --route Orbit.rate_threshold Orbit.reference_split
+python3 tools/registration_map.py --route Orbit.rate_transition Orbit.gate_expansion
+python3 tools/registration_map.py --route Orbit.rate_interval Orbit.rate_reference
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
