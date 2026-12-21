@@ -130,6 +130,12 @@ For one spatial column, let K be the sum of squared currents divided by their in
 
 [Orbit.arbitrary_drawdown](../checks/SpineOrbit.lean#L3164) explains why the target needs independent evidence. The same three oscillator rows and controller rule support every positive value of the drop by varying the gain. Conservation and clock selection alone leave that scale free.
 
+### Can the initial state pick the clock direction?
+
+[Orbit.minimal_clock](../checks/SpineOrbit.lean#L3272) compares the initial weighted squared current K in any one spatial column with the gain g. In the active three-mode model K ≤ g. Exactly one direction supports an endless affine registrar if K = g. Neither direction does if K < g. At equality the signed projection of the current selects the direction. A negative projection selects increasing coordinate time. Reversal flips the projection and leaves K unchanged.
+
+[Orbit.initial_field](../checks/SpineOrbit.lean#L3291) uses that initial condition and the gain calibration to reconstruct the expanding solution in the selected orientation. [Orbit.symmetric_no_clock](../checks/SpineOrbit.lean#L3325) gives a solution of the same calibrated triad law with zero initial current and the full area series. No endless registrar exists in either direction there. The model still needs an explanation of initial saturation. The clock test concerns the capacity for indefinite registration and does not establish a microscopic breaking of time reversal.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -169,6 +175,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Clock orientation | [Orbit.initial_projection](../checks/SpineOrbit.lean#L3188) | At the normalized origin every spatial column gives the same signed current projection. | The projection is minus the initial profile derivative. |
+| Clock orientation | [Orbit.clock_sign](../checks/SpineOrbit.lean#L3193) | Negative and positive extremal currents select opposite clock directions. | Requires a normalized global frame solution with positive gain and response. |
+| Clock orientation | [Orbit.minimal_load](../checks/SpineOrbit.lean#L3229) | With three modes the squared projection equals temperature times response power times weighted current load. | Uses the orthogonality forced at minimum spatial rank. |
+| Clock orientation | [Orbit.minimal_clock](../checks/SpineOrbit.lean#L3272) | The initial load is at most the gain. Equality is equivalent to an endless clock in exactly one direction. | Three modes in the four-dimensional model. |
+| Clock orientation | [Orbit.initial_field](../checks/SpineOrbit.lean#L3291) | At saturation the signed projection chooses the orientation for the area law and expanding field solution. | The initial state and gain calibration remain inputs. |
+| Clock orientation | [Orbit.symmetric_no_clock](../checks/SpineOrbit.lean#L3325) | An explicit symmetric triad satisfies the calibrated area series with no endless clock either way. | The initial spatial loads are zero. Finite registration remains possible. |
 | Current bounds | [Orbit.current_change](../checks/SpineOrbit.lean#L3013) | The change in weighted squared current equals the gain times the change in squared inverse scale. | Each spatial column separately obeys the identity. |
 | Current bounds | [Orbit.current_branch](../checks/SpineOrbit.lean#L3055) | A spatial column returns below a fixed bound arbitrarily late exactly on the expanding branch. | Positive gain and response, normalized global profile and a chosen future direction. |
 | Current bounds | [Orbit.current_clock](../checks/SpineOrbit.lean#L3087) | This recurrence condition is equivalent to the existence of an endless affine registrar. | The clock is an existence result. |
@@ -785,6 +797,12 @@ python3 tools/registration_map.py --route Orbit.current_field Orbit.flow_area_if
 python3 tools/registration_map.py --route Orbit.current_field Orbit.sign_gap
 python3 tools/registration_map.py --route Orbit.arbitrary_drawdown Orbit.triad_flow
 python3 tools/registration_map.py --route Orbit.current_clock Affine.selection
+python3 tools/registration_map.py --route Orbit.initial_field Orbit.minimal_load
+python3 tools/registration_map.py --route Orbit.initial_field ContactGeometry.minimal_axes
+python3 tools/registration_map.py --route Orbit.initial_field Orbit.reverse_frame
+python3 tools/registration_map.py --route Orbit.initial_field Orbit.sign_gap
+python3 tools/registration_map.py --route Orbit.symmetric_no_clock Orbit.flow_area_iff
+python3 tools/registration_map.py --route Orbit.symmetric_no_clock Orbit.minimal_clock
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

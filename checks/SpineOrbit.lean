@@ -3176,6 +3176,179 @@ theorem arbitrary_drawdown (r : ℕ) (pos : 0 < g) :
   exact (finite_drawdown D _ g _ ev pos active zero hk g).mpr
     ⟨(current_clock D _ g _ ev pos active zero hk).mpr clock,rfl⟩
 
+
+open Conformal.Affine
+
+def initialCurrent (k : Fin 4) := ∑ i, B.row i k * y i k 0
+
+def clockRate := Real.sqrt (g * (modes B).temperature * power B)
+
+def HasClock (F : Profile) := ∃ R, OnRay F R ∧ Endless R
+
+theorem initial_projection (ev : FrameFlow B f g y) (init : f.1 0 = 0)
+    {k : Fin 4} (hk : k ≠ 0) : initialCurrent B y k = -f.d1.1 0 := by
+  have e := (ev.1 k k 0).unique ((wave_deriv f 0).mul_const (spatialFrame k k))
+  simpa [initialCurrent,velocity,wave,init,spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ,hk] using e
+
+theorem clock_sign (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (init : f.1 0 = 0) {k : Fin 4} (hk : k ≠ 0) :
+    (HasClock f ↔ initialCurrent B y k = -clockRate B g) ∧
+    (HasClock (Conformal.Affine.reverse f) ↔ initialCurrent B y k = clockRate B g) ∧
+    |initialCurrent B y k| ≤ clockRate B g := by
+  let a := clockRate B g
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have ha : 0 < a := Real.sqrt_pos.mpr p
+  have ode : Solves f a := by
+    intro t
+    rw [(frame_shape B f g y ev pos).2,show a ^ 2 = _ from Real.sq_sqrt p.le]
+  have upper (F : Profile) (law : Solves F a) (z : F.1 0 = 0) :
+      (HasClock F ↔ F.d1.1 0 = a) ∧ F.d1.1 0 ≤ a := by
+    rw [HasClock,selection F ha law z]
+    have h (e : a ≤ F.d1.1 0) : F.d1.1 0 = a := by
+      rw [expanding F ha law z e,Conformal.first]
+    exact ⟨⟨fun e => by rw [e,Conformal.first],fun e => expanding F ha law z e.ge⟩,
+      le_of_not_gt fun e => e.ne (h e.le).symm⟩
+  have fw := upper f ode init
+  have bw := upper _ (reversed f ode) (by simp [Conformal.Affine.reverse,init])
+  rw [reverse_first,neg_zero] at bw
+  rw [initial_projection B f g y ev init hk,neg_inj]
+  exact ⟨fw.1,bw.1,abs_le.mpr ⟨neg_le_neg fw.2,bw.2⟩⟩
+
+theorem one_direction (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (init : f.1 0 = 0) {k : Fin 4} (hk : k ≠ 0) :
+    (HasClock f ∨ HasClock (Conformal.Affine.reverse f)) ↔
+      initialCurrent B y k ^ 2 = g * (modes B).temperature * power B := by
+  obtain ⟨fw,bw,_⟩ := clock_sign B f g y ev pos active init hk
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have e : clockRate B g ^ 2 = _ := Real.sq_sqrt p.le
+  rw [fw,bw,← e,sq_eq_sq_iff_eq_or_eq_neg,or_comm]
+
+
+variable (D : Design 4 3) (Y : Fin 3 → Fin 4 → ℝ → ℝ)
+
+theorem minimal_load (ev : FrameFlow D f g Y) (pos : 0 < g) (active : 0 < power D)
+    (init : f.1 0 = 0) (j : Fin 3) :
+    initialCurrent D Y j.succ ^ 2 =
+      (modes D).temperature * power D * currentLoad D Y j.succ 0 := by
+  have shape := (frame_shape D f g Y ev pos).1
+  rw [spatialFrame,smul_add] at shape
+  have rows : ∀ i, D.row i 0 = 0 := by
+    apply (spatial_rows D).mp
+    rw [shape]
+    simp [minkowskiMatrix,e00,ConformalFRW.δ]
+  have axes := minimal_axes D active ⟨_,shape⟩ rows
+  let z := fun i => Y i j.succ 0 / Real.sqrt ((modes D).entropyWeight i)
+  have eq : (spatialBlock D)ᵀ *ᵥ z = initialCurrent D Y j.succ • basisVec j := by
+    funext l
+    have d := (ev.1 l.succ j.succ 0).unique ((wave_deriv f 0).mul_const _)
+    change (∑ i, Real.sqrt ((modes D).entropyWeight i) * D.row i l.succ * z i) = _
+    have cancel (i : Fin 3) : Real.sqrt ((modes D).entropyWeight i) * D.row i l.succ * z i =
+        D.row i l.succ * Y i j.succ 0 := by
+      have hp := Real.sqrt_pos.mpr ((modes D).positive_weight i)
+      unfold z
+      field_simp
+    simp only [cancel,d,initial_projection D f g Y ev init (Fin.succ_ne_zero j)]
+    by_cases h : l = j
+    · subst l
+      simp [basisVec,velocity,wave,init,spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ]
+    · simp [basisVec,velocity,wave,init,spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ,h]
+  have norm : z ⬝ᵥ z = (modes D).temperature * currentLoad D Y j.succ 0 := by
+    rw [dotProduct,currentLoad,Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    have p := (modes D).positive_weight i
+    have t := Conformal.Collective.temperature_pos (modes D)
+    rw [← sq,Response.ArrayData.thermal]
+    unfold z
+    rw [div_pow,Real.sq_sqrt p.le]
+    field_simp
+  have energy := congrArg (fun v => v ⬝ᵥ v) eq
+  rw [dotProduct_mulVec,vecMul_transpose,mulVec_mulVec,axes,Matrix.smul_mulVec,
+    Matrix.one_mulVec,smul_dotProduct,norm,smul_dotProduct,dotProduct_smul] at energy
+  simp [basisVec,dotProduct,Pi.single_apply] at energy
+  nlinarith
+
+
+theorem minimal_clock (ev : FrameFlow D f g Y) (pos : 0 < g) (active : 0 < power D)
+    (init : f.1 0 = 0) (j : Fin 3) :
+    currentLoad D Y j.succ 0 ≤ g ∧
+      ((HasClock f ∨ HasClock (Conformal.Affine.reverse f)) ↔ currentLoad D Y j.succ 0 = g) ∧
+      ¬ (HasClock f ∧ HasClock (Conformal.Affine.reverse f)) := by
+  have temp := Conformal.Collective.temperature_pos (modes D)
+  have p := mul_pos temp active
+  have r : 0 < clockRate D g := Real.sqrt_pos.mpr (mul_pos (mul_pos pos temp) active)
+  obtain ⟨fw,bw,le⟩ := clock_sign D f g Y ev pos active init (Fin.succ_ne_zero j)
+  have h := pow_le_pow_left₀ (abs_nonneg _) le 2
+  rw [sq_abs,minimal_load f g D Y ev pos active init j,clockRate,
+    Real.sq_sqrt (mul_pos (mul_pos pos temp) active).le] at h
+  refine ⟨le_of_mul_le_mul_left (by linarith only [h]) p,?_,?_⟩
+  · rw [one_direction D f g Y ev pos active init (Fin.succ_ne_zero j),
+      minimal_load f g D Y ev pos active init j, mul_assoc g, mul_comm g, mul_right_inj' p.ne']
+  · rw [fw,bw]
+    rintro ⟨a,b⟩
+    linarith
+
+theorem initial_field (initial : Fin 3 → LadderState ℕ) (seed : Fin 3 → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (he : 0 < η) (hc : 0 < c) (ev : FrameFlow D f g Y) (pos : 0 < g)
+    (active : 0 < power D) (init : f.1 0 = 0) (j : Fin 3)
+    (full : currentLoad D Y j.succ 0 = g)
+    (cal : 2 * η * c * (g * (modes D).temperature) = 1) :
+    let F := if initialCurrent D Y j.succ < 0 then f else Conformal.Affine.reverse f
+    let a := ContactGeometry.rate D η c
+    let S := stressFromEnergy D c a (1/2)
+    HasClock F ∧ ¬ HasClock (Conformal.Affine.reverse F) ∧
+      timeSeries D initial seed steps depth η c F ∧ F = Conformal.linear a ∧
+      Continuity D c a S ∧ ∀ x : Vec 4, ConformalTime.einsteinL F 0 x =
+        couplingConstant (modes D).ħ η • S x := by
+  have r : 0 < clockRate D g := Real.sqrt_pos.mpr
+    (mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes D))) active)
+  obtain ⟨_,which,excl⟩ := minimal_clock f g D Y ev pos active init j
+  obtain ⟨fw,bw,_⟩ := clock_sign D f g Y ev pos active init (Fin.succ_ne_zero j)
+  dsimp only
+  split
+  · next neg =>
+    have h := (which.mpr full).resolve_right (fun b => by linarith [bw.mp b])
+    exact ⟨h,fun b => excl ⟨h,b⟩,
+      flow_field D initial seed f g Y long deep he hc ev pos active cal init h⟩
+  · next nonneg =>
+    have h := (which.mpr full).resolve_left (fun b => by linarith [fw.mp b])
+    have rev := reverse_frame D f g Y ev
+    have z : (Conformal.Affine.reverse f).1 0 = 0 := by simp [Conformal.Affine.reverse,init]
+    have no := (minimal_clock _ g D _ rev pos active z j).2.2
+    exact ⟨h,fun b => no ⟨h,b⟩,
+      flow_field D initial seed _ g _ long deep he hc rev pos active cal z h⟩
+
+
+/-- The same calibrated triad also supports a normalized, symmetric
+solution with the entire area series but no endless clock either way. -/
+theorem symmetric_no_clock (r : ℕ) (initial : Fin 3 → LadderState ℕ) (seed : Fin 3 → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (he : 0 < η) (hc : 0 < c) (pos : 0 < g)
+    (cal : 2 * η * c * (g * (modes (triad r)).temperature) = 1) :
+    let A := triad r
+    let F := Conformal.Affine.symmetric (clockRate A g)
+    let Z := currents A F g
+    F.1 0 = 0 ∧ FrameFlow A F g Z ∧ (∀ j : Fin 3, currentLoad A Z j.succ 0 = 0) ∧
+      timeSeries A initial seed steps depth η c F ∧
+      ¬ (HasClock F ∨ HasClock (Conformal.Affine.reverse F)) := by
+  intro A F Z
+  obtain ⟨shape,active⟩ := triad_form r
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes A))) active
+  have zero : F.1 0 = 0 := by simp [F,Conformal.Affine.symmetric]
+  have ev : FrameFlow A F g Z := by
+    refine flow_realization A F g pos active ?_ ?_
+    · rw [spatialFrame,smul_add]
+      exact shape
+    · intro t
+      exact (symmetric_solves (clockRate A g) t).trans (Real.sq_sqrt p.le)
+  have idle (j : Fin 3) : currentLoad A Z j.succ 0 = 0 := by
+    simp [currentLoad,Z,currents,velocity,F,symmetric_first]
+  refine ⟨zero,ev,idle,
+    (flow_area_iff A initial seed F g Z long deep he hc ev pos active).mpr cal,?_⟩
+  rw [(minimal_clock F g A Z ev pos active zero 0).2.1,idle]
+  exact pos.ne
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -3379,5 +3552,12 @@ end Chart
 #print axioms current_criterion
 #print axioms current_field
 #print axioms arbitrary_drawdown
+#print axioms initial_projection
+#print axioms clock_sign
+#print axioms one_direction
+#print axioms minimal_load
+#print axioms minimal_clock
+#print axioms initial_field
+#print axioms symmetric_no_clock
 end
 end SpineCutBudget.Orbit
