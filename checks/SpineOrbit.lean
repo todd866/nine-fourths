@@ -33133,6 +33133,254 @@ theorem flag_reuse (F : X → B) (blank : B) (i : Fin N) (d : ℝ) (t : ℕ → 
 end
 end OscillatorFlag
 
+section DifferentialRead
+open Filter Topology
+noncomputable section
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+
+def meterGate (E : X → ℝ) (r : ℝ) : Matrix (Bool × X) (Bool × X) ℂ :=
+  diagonal fun u => if u.1 then (Circle.exp (r * E u.2) : ℂ) else 1
+
+def meterRead (E : X → ℝ) (r : ℝ) (M : Matrix X X ℂ) :=
+  partialTraceLeft (unitaryConj (meterGate E r)
+    (Matrix.kronecker (Matrix.of fun _ _ : Bool => (1/2 : ℂ)) M))
+
+theorem meter_unit (E : X → ℝ) (r : ℝ) :
+    (meterGate E r)ᴴ * meterGate E r = 1 := by
+  rw [meterGate,diagonal_conjTranspose,diagonal_mul_diagonal,← diagonal_one]
+  congr 1
+  funext ⟨b,x⟩
+  cases b <;> simp only [Pi.star_apply,ite_true,Bool.false_eq_true,ite_false,
+    Complex.star_def,map_one,one_mul,Complex.conj_mul',Circle.norm_coe,Complex.ofReal_one,one_pow]
+
+theorem meter_entry (E : X → ℝ) (r : ℝ) (M : Matrix X X ℂ) (x y : X) :
+    meterRead E r M x y =
+      (1 + (Circle.exp (r * (E x - E y)) : ℂ)) / 2 * M x y := by
+  simp only [meterRead,partialTraceLeft,Matrix.of_apply,Fintype.sum_bool,unitaryConj,
+    meterGate,diagonal_conjTranspose,Matrix.mul_diagonal,Matrix.diagonal_mul,
+    Matrix.kronecker,Matrix.kroneckerMap_apply,Pi.star_apply,ite_true,Bool.false_eq_true,ite_false,
+    map_one,Complex.star_def]
+  rw [mul_sub,Circle.exp_sub,div_eq_mul_inv (Circle.exp _) (Circle.exp _),Circle.coe_mul,Circle.coe_inv_eq_conj]
+  ring
+
+def slotCharge (f : Fin 2 → ℝ) (a : Slot B) :=
+  tokenValue f a.1 + tokenValue f a.2
+
+def contrastCharge (f : Fin 2 → ℝ) (l r : ℝ) (w : PairSlots B) :=
+  l * slotCharge f w.1 + r * slotCharge f w.2
+
+theorem single_balance (f : Fin 2 → ℝ) (d t : ℝ) (a : Slot B) (u v : SpinPort 1 B)
+    (nz : freshSpin 1 B d t (a,u) v ≠ 0) : slotCharge f a + f u.1 = f v.1 := by
+  have comm := mode_conserves (N := 1) (B := B) f (Circle.exp (t*d))⁻¹
+  dsimp only at comm
+  have eq := congrArg (fun M => M (a,u) ((none,none),v)) comm
+  rw [Matrix.diagonal_mul,Matrix.mul_diagonal] at eq
+  rw [fresh_column] at nz
+  have bal : siteValue f (a,u) = siteValue f ((none,none),v) :=
+    Complex.ofReal_injective (mul_right_cancel₀ nz (eq.trans (mul_comm _ _)))
+  change f u.1 + tokenValue f a.1 + tokenValue f a.2 = f v.1 + 0 + 0 at bal
+  unfold slotCharge
+  linarith
+
+theorem wave_balance (f : Fin 2 → ℝ) (b : B) (d t s : ℝ) (w : PairSlots B)
+    (u : SpinPort 1 B) (nz : secondWave b d t s w u ≠ 0) :
+    slotCharge f w.1 + slotCharge f w.2 + f u.1 = f 0 := by
+  rw [secondWave,Matrix.of_apply,Matrix.mul_apply] at nz
+  obtain ⟨v,_,h⟩ := Finset.exists_ne_zero_of_sum_ne_zero nz
+  rw [Matrix.transpose_apply] at h
+  have left := single_balance f d t w.1 v (0,b) (left_ne_zero_of_mul h)
+  have right := single_balance f d s w.2 u v (right_ne_zero_of_mul h)
+  change slotCharge f w.1 + f v.1 = f 0 at left
+  linarith
+
+theorem supported_charge (f : Fin 2 → ℝ) (b : B) (d t s : ℝ) (x y : PairSlots B)
+    (nz : (slotState b d t s).mat x y ≠ 0) :
+    slotCharge f x.1 + slotCharge f x.2 = slotCharge f y.1 + slotCharge f y.2 ∧
+    (x.1 = emptySlot B ∨ x.1 = fullSlot b) ∧ (y.1 = emptySlot B ∨ y.1 = fullSlot b) := by
+  have kinds (w : PairSlots B) (u : SpinPort 1 B) (h : secondWave b d t s w u ≠ 0) :
+      w.1 = emptySlot B ∨ w.1 = fullSlot b := by
+    rw [secondWave,Matrix.of_apply,Matrix.mul_apply] at h
+    obtain ⟨v,_,e⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+    exact (slot_unique b d t w.1 v (left_ne_zero_of_mul e)).imp And.left And.left
+  simp only [slotState,Matrix.mul_apply,Matrix.conjTranspose_apply] at nz
+  obtain ⟨u,_,e⟩ := Finset.exists_ne_zero_of_sum_ne_zero nz
+  have l := left_ne_zero_of_mul e
+  have r : secondWave b d t s y u ≠ 0 := by
+    intro h
+    exact right_ne_zero_of_mul e (by rw [h,star_zero])
+  exact ⟨add_right_cancel ((wave_balance f b d t s x u l).trans
+    (wave_balance f b d t s y u r).symm),kinds x u l,kinds y u r⟩
+
+theorem contrast_difference (f : Fin 2 → ℝ) (l r : ℝ) (b : B) (d t s : ℝ)
+    (x y : PairSlots B) (nz : (slotState b d t s).mat x y ≠ 0) :
+    contrastCharge f l r x - contrastCharge f l r y =
+      (l-r) * (slotCharge f x.1 - slotCharge f y.1) := by
+  have bal := (supported_charge f b d t s x y nz).1
+  unfold contrastCharge
+  linear_combination r * bal
+
+theorem equal_blind (f : Fin 2 → ℝ) (l u : ℝ) (b : B) (d t s : ℝ) :
+    meterRead (contrastCharge f l l) u (slotState b d t s).mat = (slotState b d t s).mat := by
+  ext x y : 2
+  rw [meter_entry]
+  by_cases nz : (slotState b d t s).mat x y = 0
+  · rw [nz,mul_zero]
+  rw [contrast_difference f l l b d t s x y nz]
+  simp
+
+omit [Fintype B] [DecidableEq B] in
+theorem occupied_charge (f : Fin 2 → ℝ) (b : B) :
+    slotCharge f (fullSlot b) = f 0 - f 1 := by
+  change (f 0 - f 1)/2 + (f 0 - f 1)/2 = _
+  ring
+
+omit [Fintype B] [DecidableEq B] in
+theorem empty_charge (f : Fin 2 → ℝ) : slotCharge f (emptySlot B) = 0 := by
+  change (0 : ℝ) + 0 = 0
+  ring
+
+theorem contrast_read (f : Fin 2 → ℝ) (l r u : ℝ)
+    (half : u * ((l-r) * (f 0 - f 1)) = Real.pi) (b : B) (d t s : ℝ) :
+    meterRead (contrastCharge f l r) u (slotState b d t s).mat =
+      pinch earlyFlag (slotState b d t s).mat := by
+  ext x y : 2
+  rw [meter_entry,pinch_apply]
+  by_cases nz : (slotState b d t s).mat x y = 0
+  · simp [nz]
+  rw [contrast_difference f l r b d t s x y nz]
+  have neg : u * ((l-r) * (0 - (f 0 - f 1))) = -Real.pi := by
+    rw [zero_sub,mul_neg,mul_neg,half]
+  have minus : (Circle.exp (-Real.pi) : ℂ) = -1 := by
+    rw [Circle.exp_neg,Circle.coe_inv_eq_conj,Circle.coe_exp,Complex.exp_pi_mul_I,map_neg,map_one]
+  have pos : (Circle.exp Real.pi : ℂ) = -1 := by rw [Circle.coe_exp,Complex.exp_pi_mul_I]
+  obtain ⟨_,hx,hy⟩ := supported_charge f b d t s x y nz
+  unfold earlyFlag
+  rcases hx with hx | hx <;> rcases hy with hy | hy <;>
+    rw [hx,hy] <;> simp only [occupied_charge,empty_charge,sub_self,mul_zero,
+      Circle.exp_zero,Circle.coe_one,neg,sub_zero,half,pos,minus] <;>
+    norm_num [emptySlot,fullSlot]
+
+theorem contrast_cross (f : Fin 2 → ℝ) (l r u : ℝ) (b : B) (d t s : ℝ) :
+    let M := meterRead (contrastCharge f l r) u (slotState b d t s).mat
+    Complex.normSq (M (fullSlot b,emptySlot B) (emptySlot B,fullSlot b)) =
+      quietWeight ((l-r) * (f 0 - f 1)) u *
+        (writeChance d t * (quietWeight d t * writeChance d s)) := by
+  intro M
+  unfold M
+  rw [meter_entry,Complex.normSq_mul,slot_strength]
+  simp only [contrastCharge,occupied_charge,empty_charge,mul_zero,add_zero,zero_add,← sub_mul]
+  rw [Complex.normSq_div,Complex.normSq_add,Circle.normSq_coe,
+    one_mul,Complex.conj_re,Circle.coe_exp,Complex.exp_ofReal_mul_I_re]
+  norm_num [Complex.normSq_apply,quietWeight]
+  left
+  ring
+
+theorem meter_conserved (E H : X → ℝ) (r : ℝ) :
+    let D := diagonal fun u : Bool × X => (H u.2 : ℂ)
+    D * meterGate E r = meterGate E r * D := by
+  intro D
+  simp only [D,meterGate,diagonal_mul_diagonal,mul_comm]
+
+theorem repeated_meter (E : X → ℝ) (r : ℝ) (M : Matrix X X ℂ) (x y : X) (n : ℕ) :
+    Complex.normSq (((meterRead E r)^[n] M) x y) =
+      quietWeight (E x - E y) r ^ n * Complex.normSq (M x y) := by
+  have one : Complex.normSq ((1 + (Circle.exp (r * (E x - E y)) : ℂ))/2) =
+      quietWeight (E x - E y) r := by
+    rw [Complex.normSq_div,Complex.normSq_add,Circle.normSq_coe,
+      one_mul,Complex.conj_re,Circle.coe_exp,Complex.exp_ofReal_mul_I_re]
+    norm_num [Complex.normSq_apply,quietWeight]
+    ring
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',meter_entry,Complex.normSq_mul,one,ih,pow_succ]
+    ring
+
+theorem meter_factor_decay (a : ℝ) (ha : Real.cos a < 1) (c : ℂ) :
+    Tendsto (fun n : ℕ => ((1 + (Circle.exp a : ℂ))/2)^n * c) atTop (𝓝 0) := by
+  have small : ‖(1 + (Circle.exp a : ℂ))/2‖ < 1 := by
+    have q : Complex.normSq ((1 + (Circle.exp a : ℂ))/2) < 1 := by
+      rw [Complex.normSq_div,Complex.normSq_add,Circle.normSq_coe,
+        one_mul,Complex.conj_re,Circle.coe_exp,Complex.exp_ofReal_mul_I_re]
+      norm_num [Complex.normSq_apply]
+      linarith
+    rw [Complex.normSq_eq_norm_sq] at q
+    nlinarith
+  simpa using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one small).mul_const c
+
+theorem contrast_limit (f : Fin 2 → ℝ) (l r u : ℝ)
+    (active : Real.cos (u * ((l-r) * (f 0 - f 1))) < 1) (b : B) (d t s : ℝ)
+    (x y : PairSlots B) :
+    Tendsto (fun n => ((meterRead (contrastCharge f l r) u)^[n] (slotState b d t s).mat) x y)
+      atTop (𝓝 (pinch earlyFlag (slotState b d t s).mat x y)) := by
+  let M := (slotState b d t s).mat
+  let E := contrastCharge (B := B) f l r
+  have form (n : ℕ) : ((meterRead E u)^[n] M) x y =
+      ((1 + (Circle.exp (u * (E x - E y)) : ℂ))/2)^n * M x y := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [Function.iterate_succ_apply',meter_entry,ih,pow_succ]; ring
+  change Tendsto (fun n => ((meterRead E u)^[n] M) x y) _ (𝓝 (pinch earlyFlag M x y))
+  simp_rw [form,pinch_apply]
+  by_cases nz : M x y = 0
+  · simp [nz]
+  have bal := contrast_difference f l r b d t s x y nz
+  obtain ⟨_,hx,hy⟩ := supported_charge f b d t s x y nz
+  unfold E earlyFlag
+  simp_rw [bal]
+  have yes (z : ℂ) : Tendsto (fun n : ℕ => ((1 + (Circle.exp 0 : ℂ))/2)^n * z)
+      atTop (𝓝 z) := by norm_num
+  rcases hx with hx | hx <;> rcases hy with hy | hy <;>
+    rw [hx,hy] <;> simp only [occupied_charge,empty_charge,sub_self,mul_zero,
+      zero_sub,sub_zero,mul_neg]
+  · exact yes _
+  · exact meter_factor_decay _ (by rw [Real.cos_neg]; exact active) _
+  · exact meter_factor_decay _ active _
+  · exact yes _
+
+def meterPointer (θ : ℝ) (j : Bool) : ℂ :=
+  (if j then (Circle.exp θ : ℂ) else 1) / Real.sqrt 2
+
+theorem pointer_overlap (x y : ℝ) :
+    (∑ j : Bool, meterPointer x j * star (meterPointer y j)) =
+      (1 + (Circle.exp (x-y) : ℂ)) / 2 := by
+  rw [Fintype.sum_bool,Circle.exp_sub,div_eq_mul_inv (Circle.exp _) (Circle.exp _),
+    Circle.coe_mul,Circle.coe_inv_eq_conj]
+  have sq : (Real.sqrt 2 : ℂ)^2 = 2 := by exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+  simp only [meterPointer,ite_true,Bool.false_eq_true,ite_false,Complex.star_def,map_div₀,
+    Complex.conj_ofReal,map_one,div_mul_div_comm,show (Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ) = 2 by rw [← pow_two,sq]]
+  ring
+
+omit [Fintype B] [DecidableEq B] in
+theorem charge_pointer (f : Fin 2 → ℝ) (l r u : ℝ)
+    (half : u * ((l-r) * (f 0 - f 1)) = Real.pi) (b : B) :
+    let E := contrastCharge (B := B) f l r
+    let x := (fullSlot b,emptySlot B)
+    let y := (emptySlot B,fullSlot b)
+    (∑ j : Bool, meterPointer (u * E x) j * star (meterPointer (u * E y) j)) = 0 := by
+  intro E x y
+  rw [pointer_overlap]
+  simp only [x,y,E,contrastCharge,occupied_charge,empty_charge,mul_zero,add_zero,zero_add,
+    ← mul_sub,← sub_mul,half,Circle.coe_exp,Complex.exp_pi_mul_I]
+  ring
+
+omit [Fintype X] in
+theorem pointer_action (E : X → ℝ) (r : ℝ) (x : X) (j : Bool) :
+    meterGate E r (j,x) (j,x) * meterPointer 0 j = meterPointer (r * E x) j := by
+  rw [meterGate,diagonal_apply_eq]
+  cases j <;> simp [meterPointer,div_eq_mul_inv]
+
+theorem pointer_ready (j k : Bool) :
+    meterPointer 0 j * star (meterPointer 0 k) = (1/2 : ℂ) := by
+  have sq : (Real.sqrt 2 : ℂ) * (Real.sqrt 2 : ℂ) = 2 := by
+    rw [← pow_two]
+    exact_mod_cast Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+  simp only [meterPointer,Circle.exp_zero,Circle.coe_one,ite_self,Complex.star_def,map_div₀,
+    Complex.conj_ofReal,map_one,div_mul_div_comm,sq,one_mul]
+
+end
+end DifferentialRead
+
 end CurrentVote
 
 end FinitePeak
@@ -35197,5 +35445,24 @@ end QuarterField
 #print axioms slot_read_rotor
 #print axioms flag_half_turn
 #print axioms flag_reuse
+#print axioms meter_unit
+#print axioms meter_entry
+#print axioms single_balance
+#print axioms wave_balance
+#print axioms supported_charge
+#print axioms contrast_difference
+#print axioms equal_blind
+#print axioms occupied_charge
+#print axioms empty_charge
+#print axioms contrast_read
+#print axioms contrast_cross
+#print axioms meter_conserved
+#print axioms repeated_meter
+#print axioms meter_factor_decay
+#print axioms contrast_limit
+#print axioms pointer_overlap
+#print axioms charge_pointer
+#print axioms pointer_action
+#print axioms pointer_ready
 end
 end SpineCutBudget.Orbit

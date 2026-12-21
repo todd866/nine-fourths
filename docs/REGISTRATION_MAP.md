@@ -1562,6 +1562,16 @@ Take the coherent pair of slots in [Orbit.slot_witness](../checks/SpineOrbit.lea
 
 The flag observable and its reversible encoding are chosen. The model requires a separate active source for the probe, fresh pairs, return-triggered coupling and restricted access to the emitted carriers. It supplies no irreversible global collapse, unique outcome or preferred time orientation.
 
+### Which physical coupling can read the write location?
+
+Consider one available transition with level drop g. Let each slot carry the charge of its two emitted tokens. A balanced two-state probe accumulates phase u(l E₁ + r E₂) on one of its components. Here l and r are its sensitivities to the two slot energies. The gate is unitary and preserves every diagonal carrier energy. The probe preparation is given in [Orbit.pointer_ready](../checks/SpineOrbit.lean#L33373) and its action in [Orbit.pointer_action](../checks/SpineOrbit.lean#L33368).
+
+**Equal sensitivities.** The two-slot state connects only configurations of equal total emitted charge by [Orbit.supported_charge](../checks/SpineOrbit.lean#L33196). Consequently a probe of the total energy alone leaves the entire state unchanged for every u by [Orbit.equal_blind](../checks/SpineOrbit.lean#L33222). This covers all its entries, including the early/late interference.
+
+**Unequal sensitivities.** The relative phase is θ = u(l − r)g. With the probe discarded, the squared cross term acquires the factor (1 + cos θ)/2. At θ = π the two pointer states are orthogonal. [Orbit.contrast_read](../checks/SpineOrbit.lean#L33242) derives exactly the operation used in [Orbit.slot_entropy_rise](../checks/SpineOrbit.lean#L32886) by coupling to the carrier energies. The local case l = 1, r = 0 needs access only to the first slot. For cos θ < 1, repeated fresh probes converge to the same reduced state by [Orbit.contrast_limit](../checks/SpineOrbit.lean#L33311).
+
+The different sensitivities are a physical input. The calculation does not derive locality or supply fresh coherent probes. The full interaction remains reversible. It explains how the write location becomes accessible to a probe while the individual slot states can stay unchanged.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1601,6 +1611,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Local energy probe | [Orbit.meter_unit](../checks/SpineOrbit.lean#L33148) | The two-state phase probe is unitary. | A balanced coherent input and a diagonal coupling to the carriers. |
+| Local energy probe | [Orbit.meter_conserved](../checks/SpineOrbit.lean#L33278) | The probe commutes with every diagonal carrier energy. | The model does not account for preparation and replacement of probes. |
+| Local energy probe | [Orbit.supported_charge](../checks/SpineOrbit.lean#L33196) | Every nonzero joint matrix entry connects histories of equal total emitted charge. | The one-transition source starts at a fixed level and is traced out after both slots. |
+| Local energy probe | [Orbit.equal_blind](../checks/SpineOrbit.lean#L33222) | Equal coupling to both slots leaves the joint state unchanged for every interaction parameter. | Both slots carry the same type of conserved charge. |
+| Local energy probe | [Orbit.contrast_cross](../checks/SpineOrbit.lean#L33263) | The squared early/late cross term is scaled by (1 + cos θ)/2. | θ is the coupling difference times the level drop and the interaction parameter. |
+| Local energy probe | [Orbit.charge_pointer](../checks/SpineOrbit.lean#L33355) | The probe states for early and late writes are orthogonal at relative phase π. | Two possible write locations and balanced input amplitudes. |
+| Local energy probe | [Orbit.contrast_read](../checks/SpineOrbit.lean#L33242) | At relative phase π the reduced channel on the prepared state is exactly early-flag pinching. | No flag encoder is used. |
+| Local energy probe | [Orbit.contrast_limit](../checks/SpineOrbit.lean#L33311) | Repeated identical probes converge entrywise to the same pinching when cos θ < 1. | Fresh probe at each interaction. Probe outputs are ignored. |
 | Registration of the write location | [Orbit.flag_encoded](../checks/SpineOrbit.lean#L32992) | The oscillator acts on the coherently encoded flag while the original system is a spectator. | Apply the fresh contact channel to every matrix block, including cross terms. |
 | Registration of the write location | [Orbit.flag_reuse](../checks/SpineOrbit.lean#L33128) | The inverse encoding restores a blank flag in product with the output state. | The outgoing oscillator carriers remain outside the observed system. |
 | Registration of the write location | [Orbit.flag_mixture](../checks/SpineOrbit.lean#L33014) | For any finite label map the reduced system mixes the identity and pinching across its label classes. | The mixing weight of the identity is the no-write product. |
@@ -4520,6 +4538,12 @@ python3 tools/registration_map.py --route Orbit.slot_read_rotor Orbit.slot_margi
 python3 tools/registration_map.py --route Orbit.slot_read_rotor Orbit.slot_strength
 python3 tools/registration_map.py --route Orbit.slot_read_rotor Orbit.entropy_limit
 python3 tools/registration_map.py --route Orbit.slot_read_rotor Orbit.orbit_envelope
+python3 tools/registration_map.py --route Orbit.equal_blind Orbit.mode_conserves
+python3 tools/registration_map.py --route Orbit.contrast_read Orbit.slot_unique
+python3 tools/registration_map.py --route Orbit.contrast_cross Orbit.slot_strength
+python3 tools/registration_map.py --route Orbit.contrast_limit Orbit.meter_entry
+python3 tools/registration_map.py --route Orbit.contrast_limit Orbit.wave_balance
+python3 tools/registration_map.py --route Orbit.charge_pointer Orbit.pointer_overlap
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
