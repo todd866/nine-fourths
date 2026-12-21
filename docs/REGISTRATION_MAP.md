@@ -1735,10 +1735,8 @@ The earliest balanced event is a selection criterion. The model supplies the rot
 
 At the first balanced rotor setting, group two identical phase interactions into one block. The reduced probe and its finite reference are dephased after the first block. The next block tests whether the slot returns with its correlations intact.
 
-| Slot supplied to the next block | Two visits | Four visits | After further blocks |
-| --- | --- | --- | --- |
-| The original correlated slot | Dephased | Entire joint input restored | Alternates with block parity |
-| A fresh independent emission | Dephased | Dephased | Reduced state stays dephased |
+- **Return the original slot.** Four visits restore the full joint input. Later blocks alternate between dephasing and recovery.
+- **Supply a fresh independent slot for each block.** The reduced state stays dephased at every subsequent block boundary.
 
 By [Orbit.rotor_revisit](../checks/SpineOrbit.lean#L36095) these statements hold at every finite block count. The return proof uses the support of the emitted state. It makes no claim that four gates act as the identity on arbitrary unused slot configurations.
 
