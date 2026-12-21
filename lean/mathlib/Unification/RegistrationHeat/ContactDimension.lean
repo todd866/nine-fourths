@@ -695,6 +695,210 @@ theorem batch_minimum (init : Fin 3 → LadderState ℕ)
   simp only [batch_iff deep hε]
   exact optimum 0 init deep he hc hε
 
+/-! ### Repeated batches and clock spacing
+
+The ledger charges the measured exchange at each observation once.
+It assumes identical preparations and no recovery of earlier transfers.
+The denominator is the cell energy at the last observation.
+-/
+
+def spent (X : ℕ → ℝ) (k : ℕ) := ∑ j ∈ Finset.range k, X (j+1)
+
+theorem eventual_surplus {F E : ℕ → ℝ} {d b : ℝ} (hd : 0 < d) (hb : 0 < b)
+    (floorE : ∀ᶠ k in atTop, b ≤ E k)
+    (lim : Tendsto (fun k => (F (k+1) - F k) / E (k+1)) atTop (𝓝 d)) :
+    ∀ᶠ k in atTop, 0 < F k := by
+  have step : ∀ᶠ k in atTop, d/2*b ≤ F (k+1) - F k := by
+    filter_upwards [(show Tendsto (fun k : ℕ => k + 1) atTop atTop from (tendsto_add_atTop_iff_nat 1).mpr tendsto_id).eventually floorE,lim.eventually (Ioi_mem_nhds (half_lt_self hd))] with k h e
+    exact (mul_le_mul_of_nonneg_left h (half_pos hd).le).trans
+      ((lt_div_iff₀ (hb.trans_le h)).mp e).le
+  obtain ⟨N,hN⟩ := eventually_atTop.1 step
+  have bound (k : ℕ) (hk : N ≤ k) :
+      (k : ℝ)*(d/2*b) + (F N - N*(d/2*b)) ≤ F k := by
+    induction k, hk using Nat.le_induction with
+    | base => linarith
+    | succ k h ih =>
+      push_cast
+      linarith [hN k h]
+  have up := tendsto_atTop_add_const_right atTop (F N - N*(d/2*b))
+    (tendsto_natCast_atTop_atTop.atTop_mul_const (mul_pos (half_pos hd) hb))
+  filter_upwards [eventually_ge_atTop N,up.eventually_gt_atTop 0] with k h e
+  exact lt_of_lt_of_le e (bound k h)
+
+theorem ledger_step {X E : ℕ → ℝ} {q g : ℝ}
+    (charge : Tendsto (fun k => X (k+1) / E (k+1)) atTop (𝓝 q))
+    (growth : Tendsto (fun k => (E (k+1) - E k) / E (k+1)) atTop (𝓝 g))
+    (z : ℝ) :
+    Tendsto (fun k => ((spent X (k+1) - z*E (k+1)) - (spent X k - z*E k)) / E (k+1))
+      atTop (𝓝 (q - z*g)) := by
+  apply (charge.sub (growth.const_mul z)).congr'
+  filter_upwards with k
+  rw [spent,spent,Finset.sum_range_succ]
+  ring
+
+theorem ledger_limit {X E : ℕ → ℝ} {q g b : ℝ}
+    (hb : 0 < b) (floorE : ∀ᶠ k in atTop, b ≤ E k)
+    (charge : Tendsto (fun k => X (k+1) / E (k+1)) atTop (𝓝 q))
+    (growth : Tendsto (fun k => (E (k+1) - E k) / E (k+1)) atTop (𝓝 g))
+    (hg : 0 < g) :
+    Tendsto (fun k => spent X k / E k) atTop (𝓝 (q/g)) := by
+  have pos : ∀ᶠ k in atTop, 0 < E k := by
+    filter_upwards [floorE] with k h
+    exact hb.trans_le h
+  apply tendsto_order.2
+  constructor
+  · intro z hz
+    have d := sub_pos.mpr ((lt_div_iff₀ hg).mp hz)
+    have h := eventual_surplus (F := fun k => spent X k - z*E k)
+      d hb floorE (ledger_step charge growth z)
+    filter_upwards [pos,h] with k p e
+    exact (lt_div_iff₀ p).mpr (sub_pos.mp e)
+  · intro z hz
+    have d : 0 < -(q - z*g) := neg_pos.mpr (sub_neg.mpr ((div_lt_iff₀ hg).mp hz))
+    have h : ∀ᶠ k in atTop, 0 < -(spent X k - z*E k) := by
+      apply eventual_surplus (F := fun k => -(spent X k - z*E k)) d hb floorE
+      apply (ledger_step charge growth z).neg.congr'
+      filter_upwards with k
+      ring
+    filter_upwards [pos,h] with k p e
+    exact (div_lt_iff₀ p).mpr (sub_neg.mp (neg_pos.mp e))
+
+theorem ledger_overrun {X E : ℕ → ℝ} {q b : ℝ}
+    (hb : 0 < b) (floorE : ∀ᶠ k in atTop, b ≤ E k)
+    (charge : Tendsto (fun k => X (k+1) / E (k+1)) atTop (𝓝 q))
+    (growth : Tendsto (fun k => (E (k+1) - E k) / E (k+1)) atTop (𝓝 0))
+    (hq : 0 < q) :
+    Tendsto (fun k => spent X k / E k) atTop atTop := by
+  refine tendsto_atTop.2 fun z => ?_
+  have h := eventual_surplus (F := fun k => spent X k - z*E k)
+    (show 0 < q - z*0 by simpa using hq) hb floorE (ledger_step charge growth z)
+  have pos : ∀ᶠ k in atTop, 0 < E k := by
+    filter_upwards [floorE] with k hE
+    exact hb.trans_le hE
+  filter_upwards [pos,h] with k p e
+  exact (le_div_iff₀ p).mpr (sub_pos.mp e).le
+
+def bill (depth : ℝ → ℕ) (i : Fin m) (c a ε : ℝ) (τ : ℕ → ℝ) (k : ℕ) :=
+  spent (fun j => batchExchange (axes m r) initial depth i a ε (τ j)) k /
+    cellEnergy m r c a (τ k)
+
+variable {a δ : ℝ} {τ : ℕ → ℝ}
+
+theorem fractional_gain (hm : 2 ≤ m) (hc : 0 < c)
+    (gap : Tendsto (fun k => τ (k+1) - τ k) atTop (𝓝 δ)) :
+    Tendsto (fun k => (cellEnergy m r c a (τ (k+1)) - cellEnergy m r c a (τ k)) /
+      cellEnergy m r c a (τ (k+1))) atTop
+      (𝓝 (1 - Real.exp (-(((m : ℝ)-2)*a)*δ))) := by
+  apply (tendsto_const_nhds.sub (gap.const_mul (-(((m : ℝ)-2)*a))).rexp).congr'
+  filter_upwards with k
+  have hp := energy_pos r hm hc
+  simp only [energy_formula]
+  rw [show -(((m : ℝ)-2)*a)*(τ (k+1) - τ k) =
+        ((m : ℝ)-2)*a*τ k - ((m : ℝ)-2)*a*τ (k+1) by ring,Real.exp_sub]
+  field_simp
+
+theorem energy_floor (hm : 2 ≤ m) (hc : 0 < c) (ha : 0 < a) (late : Tendsto τ atTop atTop) :
+    ∀ᶠ k in atTop, energyFactor m r c ≤ cellEnergy m r c a (τ k) := by
+  filter_upwards [late.eventually_ge_atTop 0] with k h
+  have d : 0 ≤ (m : ℝ) - 2 := sub_nonneg.mpr (by exact_mod_cast hm)
+  rw [energy_formula]
+  exact le_mul_of_one_le_left (energy_pos r hm hc).le (Real.one_le_exp_iff.mpr (by positivity))
+
+theorem repeated_limit (hm : 3 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) (hc : 0 < c) (ha : 0 < a) (hε : 0 < ε)
+    (late : Tendsto τ atTop atTop)
+    (gap : Tendsto (fun k => τ (k+1) - τ k) atTop (𝓝 δ)) (hd : 0 < δ) :
+    Tendsto (bill r initial depth i c a ε τ) atTop
+      (𝓝 ((2*c*ε^2/(m : ℝ)) / (1 - Real.exp (-(((m : ℝ)-2)*a)*δ)))) := by
+  have two : 2 ≤ m := by omega
+  have d : 0 < (m : ℝ) - 2 := by
+    have : (3 : ℝ) ≤ m := by exact_mod_cast hm
+    linarith
+  have pos : 0 < 1 - Real.exp (-(((m : ℝ)-2)*a)*δ) :=
+    sub_pos.mpr (Real.exp_lt_one_iff.mpr (mul_neg_of_neg_of_pos (neg_neg_of_pos (by positivity)) hd))
+  have charge := (exchange_limit r initial two deep i hc ha hε).comp
+    ((tendsto_add_atTop_iff_nat 1).mpr late)
+  exact ledger_limit (X := fun k => batchExchange (axes m r) initial depth i a ε (τ k))
+    (E := fun k => cellEnergy m r c a (τ k)) (energy_pos r two hc)
+    (energy_floor r two hc ha late) charge (fractional_gain r two hc gap) pos
+
+theorem shrinking_overrun (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) (hc : 0 < c) (ha : 0 < a) (hε : 0 < ε)
+    (late : Tendsto τ atTop atTop)
+    (gap : Tendsto (fun k => τ (k+1) - τ k) atTop (𝓝 0)) :
+    Tendsto (bill r initial depth i c a ε τ) atTop atTop := by
+  have charge := (exchange_limit r initial hm deep i hc ha hε).comp
+    ((tendsto_add_atTop_iff_nat 1).mpr late)
+  have growth := fractional_gain r (a := a) hm hc gap
+  rw [mul_zero,Real.exp_zero,sub_self] at growth
+  have mp : 0 < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
+  exact ledger_overrun (X := fun k => batchExchange (axes m r) initial depth i a ε (τ k))
+    (E := fun k => cellEnergy m r c a (τ k)) (energy_pos r hm hc)
+    (energy_floor r hm hc ha late) charge growth (by positivity)
+
+/-- The clock rate is the scale factor along a comoving worldline. -/
+def elapsed (a t : ℝ) := (Real.exp (a*t) - 1) / a
+
+def ticks (a : ℝ) (k : ℕ) := Real.log ((k : ℝ) + 1) / a
+
+theorem clock_rate (ha : 0 < a) (t : ℝ) :
+    HasDerivAt (elapsed a) (Real.exp (a*t)) t := by
+  unfold elapsed
+  convert ((((hasDerivAt_id' t).const_mul a).exp.sub_const 1).div_const a) using 1
+  field_simp
+
+theorem equal_ticks (ha : 0 < a) (k : ℕ) :
+    elapsed a (ticks a (k+1)) - elapsed a (ticks a k) = 1/a := by
+  simp only [elapsed,ticks,mul_div_cancel₀ _ ha.ne',Real.exp_log (by positivity :
+    0 < ((k+1 : ℕ) : ℝ) + 1),Real.exp_log (by positivity : 0 < (k : ℝ) + 1)]
+  push_cast
+  ring
+
+theorem clock_overrun (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) (hc : 0 < c) (ha : 0 < a) (hε : 0 < ε) :
+    Tendsto (bill r initial depth i c a ε (ticks a)) atTop atTop := by
+  apply shrinking_overrun r initial hm deep i hc ha hε
+  · exact (Real.tendsto_log_atTop.comp
+      (tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop)).atTop_div_const ha
+  · have h := ((tendsto_add_atTop_iff_nat 1).mpr Real.tendsto_log_nat_add_one_sub_log).div_const a
+    simpa [ticks,sub_div] using h
+
+/-- For regularly spaced chart samples, strict inequalities locate
+the eventual budget regime. Equality only fixes the limiting ratio. -/
+theorem chart_budget (hm : 3 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) (hc : 0 < c) (ha : 0 < a) (hε : 0 < ε) (hd : 0 < δ) :
+    let q := 2*c*ε^2/(m : ℝ)
+    let g := 1 - Real.exp (-(((m : ℝ)-2)*a)*δ)
+    let F := bill r initial depth i c a ε (fun k => (k : ℝ)*δ)
+    (q < g → ∀ᶠ k in atTop, F k < 1) ∧
+    (g < q → ∀ᶠ k in atTop, 1 < F k) ∧
+    (q = g → Tendsto F atTop (𝓝 1)) := by
+  intro q g F
+  have d : 0 < (m : ℝ) - 2 := by
+    have : (3 : ℝ) ≤ m := by exact_mod_cast hm
+    linarith
+  have pos : 0 < g := sub_pos.mpr
+    (Real.exp_lt_one_iff.mpr (mul_neg_of_neg_of_pos (neg_neg_of_pos (by positivity)) hd))
+  have gap : Tendsto (fun k : ℕ => ((k+1 : ℕ) : ℝ)*δ - (k : ℝ)*δ) atTop (𝓝 δ) := by
+    simp [add_mul]
+  have lim : Tendsto F atTop (𝓝 (q/g)) :=
+    repeated_limit r initial hm deep i hc ha hε (tendsto_natCast_atTop_atTop.atTop_mul_const hd)
+      gap hd
+  refine ⟨fun h => lim.eventually (Iio_mem_nhds ((div_lt_one pos).mpr h)),
+    fun h => lim.eventually (Ioi_mem_nhds ((one_lt_div pos).mpr h)),fun h => ?_⟩
+  rwa [h,div_self pos.ne'] at lim
+
+theorem two_overrun (init : Fin 2 → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (i : Fin 2) (hc : 0 < c) (ha : 0 < a)
+    (hε : 0 < ε) (late : Tendsto τ atTop atTop) :
+    Tendsto (bill r init depth i c a ε τ) atTop atTop := by
+  have charge := (exchange_limit r init le_rfl deep i hc ha hε).comp
+    ((tendsto_add_atTop_iff_nat 1).mpr late)
+  apply ledger_overrun (X := fun k => batchExchange (axes 2 r) init depth i a ε (τ k))
+    (E := fun k => cellEnergy 2 r c a (τ k)) (energy_pos r le_rfl hc)
+    (energy_floor r le_rfl hc ha late) charge _ (by positivity)
+  simp [energy_formula]
+
 #print axioms spatial_entry
 #print axioms row_bound
 #print axioms weight_pos
@@ -738,5 +942,18 @@ theorem batch_minimum (init : Fin 3 → LadderState ℕ)
 #print axioms exchange_below
 #print axioms batch_iff
 #print axioms batch_minimum
+#print axioms eventual_surplus
+#print axioms ledger_step
+#print axioms ledger_limit
+#print axioms ledger_overrun
+#print axioms fractional_gain
+#print axioms energy_floor
+#print axioms repeated_limit
+#print axioms shrinking_overrun
+#print axioms clock_rate
+#print axioms equal_ticks
+#print axioms clock_overrun
+#print axioms chart_budget
+#print axioms two_overrun
 end
 end Unification.RegistrationCore.ThermalDigits.ContactDimension

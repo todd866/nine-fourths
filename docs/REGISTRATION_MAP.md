@@ -229,6 +229,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Population | [ContactDimension.fixed_cost](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L613) | Any positive fixed cost per active array eventually exceeds the cell energy in aggregate. | Equal spatial probes, population rounded down from physical volume. |
 | Population | [ContactDimension.exchange_limit](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L628) | The ratio of summed contact energy change to cell energy tends to 2 c ε² / m. | Equal spatial probes with positive scales, redshift and deep contacts. |
 | Population | [ContactDimension.exchange_below](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L660) | The summed energy change eventually falls below the cell energy. | The limiting ratio is below one. |
+| Repeated observations | [ContactDimension.repeated_limit](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L807) | Cumulative batch exchange divided by current cell energy tends to the one-batch fraction divided by fractional energy growth. | At least three spatial directions, positive limiting chart gap, identical preparations and no recovery. |
+| Repeated observations | [ContactDimension.chart_budget](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L868) | Strict comparison of the two fractions determines the eventual budget regime. | Regular positive chart spacing and at least three spatial directions. |
+| Repeated observations | [ContactDimension.two_overrun](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L891) | The cumulative ratio diverges at every schedule tending to late times. | Two spatial directions, positive drive and no recovery. |
+| Repeated observations | [ContactDimension.shrinking_overrun](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L825) | The cumulative ratio diverges as chart gaps shrink to zero. | Late observations, at least two spatial directions and positive drive. |
+| Repeated observations | [ContactDimension.equal_ticks](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L850) | Logarithmic chart times give constant increments on the comoving clock. | The clock rate is the scale factor. |
+| Repeated observations | [ContactDimension.clock_overrun](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L857) | Cumulative exchange at these equal clock increments outgrows cell energy. | At least two spatial directions, positive drive, deep contacts and no recovery. |
 
 ## How the proofs connect
 
@@ -341,6 +347,21 @@ For the equal spatial probes, compare the modeled cell energy with one batch of 
 
 The comparison covers one batch at a time. It does not account for cumulative expenditure, preparation, reset or the increasing contact depth.
 
+### Can the cell cover repeated contacts?
+
+Sum the measured energy changes for batches 1 through k and divide by the cell energy at observation k. Each batch uses the same preparations. This accounting retains every transfer and credits no recovery. It compares with the modeled cell energy without feeding the withdrawals back into the geometry.
+
+For m ≥ 3 and chart intervals tending to a positive δ, the cumulative ratio tends to q/g, where
+
+    q = 2 c ε² / m
+    g = 1 − exp(−(m − 2) a δ).
+
+The one-batch fraction q must be compared with the fraction g of current energy gained since the previous observation. For regular chart intervals, q < g puts the cumulative ratio eventually below one. For q > g it eventually exceeds one. Equality gives a limit of one and leaves the side of approach open.
+
+If the chart intervals shrink to zero while chart time tends to infinity, the ratio diverges for every m ≥ 2. A comoving clock with rate exp(a t) gives an example. Sampling at chart times log(k + 1)/a gives equal elapsed increments 1/a on this clock. For m = 2, the cell energy stays constant and the ratio diverges for any schedule tending to late times.
+
+These results apply to the sum of measured probe energy changes. They leave the recoverable fraction, preparation cost and supply of fresh arrays open. Divergence of this sum alone does not establish irreversible heat production.
+
 ## From the contact word to the field equation
 
 ### Finite phase interaction
@@ -452,6 +473,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactDimension.chart_budget ContactDimension.exchange_limit
+python3 tools/registration_map.py --route ContactDimension.clock_overrun ContactDimension.fractional_gain
+python3 tools/registration_map.py --route ContactDimension.two_overrun ContactDimension.ledger_overrun
 python3 tools/registration_map.py --route ContactDimension.batch_minimum ContactDimension.integers_grow
 python3 tools/registration_map.py --route ContactDimension.supply_iff ContactField.convergent
 python3 tools/registration_map.py --route ContactDimension.exchange_below ContactField.energy_limit
