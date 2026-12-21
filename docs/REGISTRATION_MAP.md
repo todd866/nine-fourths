@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
+1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
 2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction. The [information scan](#what-can-the-information-scan-determine) recovers the spatial response and tests whether the exchange model can realize a changing history. The [current construction](#can-currents-generate-the-probe-scale) starts from a trajectory without supplying its conformal profile. The [axis calibration](#can-the-probes-identify-the-light-cone) replaces the initial null scan with individual channels and pair sums.
 
 [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L301) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
@@ -948,6 +948,14 @@ At each cut use n fresh contacts of each type. [Orbit.spectral_entry](../checks/
 
 For a separately specified horizon history, EnergyReading requires its blocks to agree with those classes at every cut. Under that condition [Orbit.energy_gain_limit](../checks/SpineOrbit.lean#L20622) recovers the horizon entropy change, and [Orbit.energy_field](../checks/SpineOrbit.lean#L20628) gives the field criterion under the existing geometry and flux assumptions. The result determines which distinctions survive given a spectrum. It leaves the physical source of the spectrum and the coupling ratio open.
 
+### When is a finite number of contacts enough?
+
+Use the existing gapTimes list for the current spectrum. For every distinct positive gap g apply one controlled phase at coupling π/g, using a fresh two-level input. [Orbit.gap_gate](../checks/SpineOrbit.lean#L20688) checks joint energy conservation. Small gaps require large couplings. This construction presupposes access to the gaps and exact control.
+
+For upper-to-lower population ratio r > 0, put c = abs(1−r)/(1+r). [Orbit.residual_floor](../checks/SpineOrbit.lean#L20655) shows that every single contact retains at least a fraction c of the magnitude of each entry. [Orbit.residual_hit](../checks/SpineOrbit.lean#L20664) attains that bound on the targeted pair. A list of N contacts therefore retains at least cᴺ of each magnitude. By [Orbit.gap_rounds](../checks/SpineOrbit.lean#L20717), n complete rounds leave at most cⁿ of each unequal-energy coherence. These bounds concern the contact stages with a fixed spectrum. Within equal-energy sectors the matrix entries stay unchanged.
+
+At r = 1 the targeted pair cancels exactly. By [Orbit.balanced_gap](../checks/SpineOrbit.lean#L20743) one round realizes the full measurement channel. [Orbit.gap_history](../checks/SpineOrbit.lean#L20759) allows intervening unitaries between cuts and new spectra at successive cuts. [Orbit.finite_gap_field](../checks/SpineOrbit.lean#L20810) then uses the actual finite entropy gain in the conditional field criterion. The model supplies balanced inputs and does not price their preparation. With r ≠ 1, [Orbit.gap_survives](../checks/SpineOrbit.lean#L20787) excludes exact cancellation of a nonzero entry by any finite list of these contacts.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -987,6 +995,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Finite gap schedule | [Orbit.gap_gate](../checks/SpineOrbit.lean#L20688) | Every controlled phase in the schedule is unitary and conserves joint energy. | Energy diagonal in the controlled basis. |
+| Finite gap schedule | [Orbit.residual_floor](../checks/SpineOrbit.lean#L20655) | No single phase contact reduces the magnitude of an entry by a factor below abs(1−r)/(1+r). | Positive auxiliary population ratio r. |
+| Finite gap schedule | [Orbit.residual_hit](../checks/SpineOrbit.lean#L20664) | A half turn across a level gap attains that lower bound. | Nonzero gap and exact phase control. |
+| Finite gap schedule | [Orbit.gap_survives](../checks/SpineOrbit.lean#L20787) | Every nonzero entry survives any finite list of contacts at fixed unequal populations. | Fresh auxiliaries and no intervening mixing gates within the list. |
+| Finite gap schedule | [Orbit.gap_rounds](../checks/SpineOrbit.lean#L20717) | After n complete rounds each unequal-energy coherence is at most its initial magnitude times the residual factor to power n. | Fixed spectrum within the rounds. |
+| Finite gap schedule | [Orbit.balanced_gap](../checks/SpineOrbit.lean#L20743) | One round gives exact dephasing at equal populations. | One contact per distinct positive gap. |
+| Finite gap schedule | [Orbit.gap_gain](../checks/SpineOrbit.lean#L20803) | The finite schedule recovers the entropy gain exactly. | Energy classes coincide with the horizon blocks at each step. |
+| Finite gap schedule | [Orbit.finite_gap_field](../checks/SpineOrbit.lean#L20810) | Einstein’s equation is equivalent to the area law for the finite schedule. | Supplied geometry, tight accounting and matching energy classes. |
 | Energy and phase | [Orbit.phase_resolve](../checks/SpineOrbit.lean#L20440) | Two phases with irrational coupling ratio distinguish any unequal real levels. | Exact phases. No uniform separation bound. |
 | Energy and phase | [Orbit.phase_alias](../checks/SpineOrbit.lean#L20455) | Every rational ratio admits a nonzero level indistinguishable from zero. | Counterexample over all real levels. A particular finite spectrum may avoid it. |
 | Energy and phase | [Orbit.spectral_decay](../checks/SpineOrbit.lean#L20488) | The joint factor across the two contacts contracts every unequal-energy coherence. | Positive population ratio and irrational coupling ratio. |
@@ -2945,6 +2961,10 @@ python3 tools/registration_map.py --route Orbit.energy_field Orbit.phase_resolve
 python3 tools/registration_map.py --route Orbit.energy_limit Orbit.energy_classes
 python3 tools/registration_map.py --route Orbit.phase_alias Orbit.phase_wrap
 python3 tools/registration_map.py --route Orbit.energy_entropy Orbit.energy_density
+python3 tools/registration_map.py --route Orbit.finite_gap_field Orbit.residual_hit
+python3 tools/registration_map.py --route Orbit.gap_survives Orbit.residual_floor
+python3 tools/registration_map.py --route Orbit.gap_gate Orbit.control_energy
+python3 tools/registration_map.py --route Orbit.gap_history Orbit.gap_same
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

@@ -20640,6 +20640,186 @@ theorem energy_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
 
 end SpectrumContact
 
+
+section GapContact
+open Filter Topology
+open scoped Matrix.Norms.L2Operator
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+noncomputable def residual (r : ℝ) := |1-r| / (1+r)
+
+theorem residual_lt (r : ℝ) (hr : 0 < r) : residual r < 1 := by
+  rw [residual,div_lt_one (by linarith),abs_lt]
+  constructor <;> linarith
+
+theorem residual_floor (r : ℝ) (hr : 0 < r) (s x y : ℝ) :
+    residual r ≤ ‖contactFactor r (phaseAt s x) (phaseAt s y)‖ := by
+  rw [residual,contactFactor,norm_div,Complex.norm_real,Real.norm_eq_abs,abs_of_pos (show 0 < 1+r by linarith)]
+  apply div_le_div_of_nonneg_right _ (by linarith)
+  have h := abs_norm_sub_norm_le (1 : ℂ) (-(r * (phaseAt s x * conj (phaseAt s y))))
+  rw [sub_neg_eq_add,norm_one,norm_neg,norm_mul,norm_mul,Complex.norm_conj,
+    phase_at_unit,phase_at_unit,Complex.norm_real,Real.norm_eq_abs,abs_of_pos hr,mul_one,mul_one] at h
+  exact h
+
+theorem residual_hit (r : ℝ) (hr : 0 < r) (x y : ℝ) (ne : x ≠ y) :
+    let t := Real.pi / |x-y|
+    ‖contactFactor r (phaseAt t x) (phaseAt t y)‖ = residual r := by
+  intro t
+  have h : phaseAt t x * conj (phaseAt t y) = -1 := by
+    let E : Bool → ℝ := fun b => if b then x else y
+    change energyPhase E t true * conj (energyPhase E t false) = _
+    rw [phase_difference]
+    change Complex.exp (((t * (x-y) : ℝ) : ℂ) * Complex.I) = _
+    unfold t
+    rcases lt_or_gt_of_ne (sub_ne_zero.mpr ne) with h | h
+    · rw [abs_of_neg h,div_neg,neg_mul,div_mul_cancel₀ _ h.ne,Complex.ofReal_neg,neg_mul,
+        Complex.exp_neg,Complex.exp_pi_mul_I]
+      simp
+    rw [abs_of_pos h,div_mul_cancel₀ _ h.ne',Complex.exp_pi_mul_I]
+  rw [contactFactor,h,mul_neg_one,← sub_eq_add_neg,← Complex.ofReal_one,
+    ← Complex.ofReal_sub,norm_div,Complex.norm_real,Complex.norm_real,Real.norm_eq_abs,
+    Real.norm_eq_abs,abs_of_pos (show 0 < 1+r by linarith)]
+  rfl
+
+noncomputable def gapContacts (E : J → ℝ) (r : ℝ) : List ℝ → Matrix J J ℂ → Matrix J J ℂ
+  | [], R => R
+  | t :: ts, R => phaseContact (phaseAt t ∘ E) r (gapContacts E r ts R)
+
+theorem gap_gate (E : J → ℝ) (t g : ℝ) :
+    let U := phaseControl (phaseAt t ∘ E)
+    Uᴴ * U = 1 ∧ Commute (jointLevels E g) U :=
+  ⟨control_unit _ (fun i => phase_at_unit t (E i)),control_energy _ E g⟩
+
+theorem gap_bounds (E : J → ℝ) (r : ℝ) (hr : 0 < r) (ts : List ℝ) (R : Matrix J J ℂ)
+    (i j : J) :
+    residual r ^ ts.length * ‖R i j‖ ≤ ‖gapContacts E r ts R i j‖ ∧
+    ‖gapContacts E r ts R i j‖ ≤ ‖R i j‖ := by
+  induction ts with
+  | nil => simp [gapContacts]
+  | cons t ts ih =>
+    rw [gapContacts,phase_entry,norm_mul,List.length_cons,pow_succ',mul_assoc]
+    have h : 0 ≤ residual r := by unfold residual; positivity
+    exact ⟨mul_le_mul (residual_floor r hr t _ _) ih.1 (by positivity) (norm_nonneg _),
+      (mul_le_of_le_one_left (norm_nonneg _) (spectral_factor r hr t _ _).2).trans ih.2⟩
+
+theorem matched_gap (E : J → ℝ) (r : ℝ) (hr : 0 < r) (ts : List ℝ) (R : Matrix J J ℂ)
+    {i j : J} (ne : E i ≠ E j) (hit : Real.pi / |E i - E j| ∈ ts) :
+    ‖gapContacts E r ts R i j‖ ≤ residual r * ‖R i j‖ := by
+  induction ts with
+  | nil => simp at hit
+  | cons t ts ih =>
+    rw [gapContacts,phase_entry,norm_mul,Function.comp_apply,Function.comp_apply]
+    rcases List.mem_cons.mp hit with rfl | rest
+    · rw [residual_hit r hr _ _ ne]
+      exact mul_le_mul_of_nonneg_left (gap_bounds E r hr ts R i j).2 (by unfold residual; positivity)
+    exact (mul_le_of_le_one_left (norm_nonneg _) (spectral_factor r hr t _ _).2).trans (ih rest)
+
+theorem gap_rounds (E : J → ℝ) (r : ℝ) (hr : 0 < r) (n : ℕ) (R : Matrix J J ℂ)
+    {i j : J} (ne : E i ≠ E j) :
+    ‖(gapContacts E r (gapTimes E))^[n] R i j‖ ≤ residual r ^ n * ‖R i j‖ := by
+  have hit : Real.pi / |E i - E j| ∈ gapTimes E := by
+    apply List.mem_map.mpr
+    refine ⟨_,Finset.mem_toList.mpr (Finset.mem_erase.mpr
+      ⟨abs_ne_zero.mpr (sub_ne_zero.mpr ne),?_⟩),rfl⟩
+    exact Finset.mem_image.mpr ⟨(i,j),Finset.mem_univ _,rfl⟩
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',pow_succ',mul_assoc]
+    exact (matched_gap E r hr _ _ ne hit).trans
+      (mul_le_mul_of_nonneg_left ih (by unfold residual; positivity))
+
+theorem gap_same (E : J → ℝ) (r : ℝ) (hr : 0 < r) (ts : List ℝ) (R : Matrix J J ℂ)
+    {i j : J} (eq : E i = E j) :
+    gapContacts E r ts R i j = R i j := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih =>
+    rw [gapContacts,phase_entry,ih,Function.comp_apply,Function.comp_apply,eq,
+      (spectral_factor r hr t (E j) (E j)).1 rfl,one_mul]
+
+variable {B : Type} [Fintype B] [DecidableEq B]
+
+theorem balanced_gap (E : J → ℝ) (blk : J → B)
+    (classes : ∀ i j, E i = E j ↔ blk i = blk j) (R : Matrix J J ℂ) :
+    gapContacts E 1 (gapTimes E) R = pinch blk R := by
+  ext i j
+  simp only [pinch_apply,← classes]
+  split
+  · next h => exact gap_same E 1 one_pos _ _ h
+  · next h =>
+      have t := gap_rounds E 1 one_pos 1 R h
+      simpa [residual] using t
+
+noncomputable def gapRun (P : EnergyInputs J) : ℕ → Matrix J J ℂ
+  | 0 => P.start.mat
+  | m+1 => gapContacts (P.levels m) 1 (gapTimes (P.levels m))
+      (unitaryConj (P.gate m) (gapRun P m))
+
+theorem gap_history (G : QuantumHistory J B) (E : ℕ → J → ℝ)
+    (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j) (m : ℕ) :
+    gapRun ⟨G.ρ₀,G.U,G.unitary,E⟩ m = (G.state m).mat := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [gapRun,ih,QuantumHistory.state_succ]
+    exact balanced_gap (E m) (G.blk m) (matchE m) _
+
+noncomputable def gapState (P : EnergyInputs J) (m : ℕ) : DensityMatrix J where
+  mat := gapRun P m
+  posSemidef := by
+    have e : gapRun P m = ((energyHistory P).state m).mat :=
+      gap_history (energyHistory P) P.levels (fun k => energy_classes (P.levels k)) m
+    rw [e]
+    exact ((energyHistory P).state m).posSemidef
+  trace_eq_one := by
+    have e : gapRun P m = ((energyHistory P).state m).mat :=
+      gap_history (energyHistory P) P.levels (fun k => energy_classes (P.levels k)) m
+    rw [e]
+    exact ((energyHistory P).state m).trace_eq_one
+
+theorem gap_density (G : QuantumHistory J B) (E : ℕ → J → ℝ)
+    (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j) (m : ℕ) :
+    gapState ⟨G.ρ₀,G.U,G.unitary,E⟩ m = PhaseOrbit.density G m := by
+  rw [PhaseOrbit.density_eq]
+  exact DensityMatrix.ext (gap_history G E matchE m)
+
+theorem gap_survives (E : J → ℝ) (r : ℝ) (hr : 0 < r) (bias : r ≠ 1)
+    (ts : List ℝ) (R : Matrix J J ℂ) {i j : J} (live : R i j ≠ 0) :
+    gapContacts E r ts R i j ≠ 0 := by
+  have pos : 0 < residual r := div_pos (abs_pos.mpr (sub_ne_zero.mpr bias.symm)) (by linarith)
+  exact norm_pos_iff.mp ((mul_pos (pow_pos pos ts.length) (norm_pos_iff.mpr live)).trans_le
+    (gap_bounds E r hr ts R i j).1)
+
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {d : ℕ} {H : Measurer d}
+
+noncomputable def gapGain (D : Reading H) (L : EnergyReading D) (k : Fin d → ℝ) :=
+  let G := (D.quantum.quantum k).hist
+  let P : EnergyInputs (D.quantum.V k) := ⟨G.ρ₀,G.U,G.unitary,L.levels k⟩
+  vonNeumannEntropy (gapState P (D.cut.pencil k).q) -
+    vonNeumannEntropy (gapState P (D.cut.pencil k).p)
+
+theorem gap_gain (D : Reading H) (L : EnergyReading D) (k : Fin d → ℝ) :
+    gapGain D L k = entropy D k := by
+  unfold gapGain
+  dsimp only
+  rw [gap_density _ _ (L.agrees k),gap_density _ _ (L.agrees k)]
+  rfl
+
+theorem finite_gap_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (L : ∀ x, EnergyReading (R x)) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → gapGain (R x) (L x) k =
+        (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  rw [field R E hd]
+  simp only [gap_gain,AreaLaw]
+
+end GapContact
+
 end CurrentVote
 
 end FinitePeak
@@ -21803,5 +21983,19 @@ end QuarterField
 #print axioms energy_entropy
 #print axioms energy_gain_limit
 #print axioms energy_field
+#print axioms residual_lt
+#print axioms residual_floor
+#print axioms residual_hit
+#print axioms gap_gate
+#print axioms gap_bounds
+#print axioms matched_gap
+#print axioms gap_rounds
+#print axioms gap_same
+#print axioms balanced_gap
+#print axioms gap_history
+#print axioms gap_density
+#print axioms gap_survives
+#print axioms gap_gain
+#print axioms finite_gap_field
 end
 end SpineCutBudget.Orbit
