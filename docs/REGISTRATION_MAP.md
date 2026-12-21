@@ -816,13 +816,23 @@ The condition also constrains an unmarked oscillator returning to its original s
 
 For T a² ≤ |J|, [Orbit.fast_drive](../checks/SpineOrbit.lean#L17804) bounds the integral of squared force below by J²/T. [Orbit.fast_limit](../checks/SpineOrbit.lean#L17815) proves divergence for fixed nonzero initial velocity as T decreases to zero. This is compatible with the zero signed balance change in [Orbit.pulse_work](../checks/SpineOrbit.lean#L17636). Converting the squared force integral to heat would require a dissipation law. The duration floor depends on the assumed force cap and need not be attainable.
 
-### How quickly can a reply reveal a hidden connection?
+### How many binary distinctions identify a hidden connection?
 
 A target stays put on ties and switches on a strict opposing majority. [Orbit.challenge_single](../checks/SpineOrbit.lean#L17862) explains why testing one input at a time can miss every connection. [Orbit.challenge_pivot](../checks/SpineOrbit.lean#L17870) holds the target fixed and varies just one other sign against a prepared background. [Orbit.challenge_identifies](../checks/SpineOrbit.lean#L17901) proves that the complete set of these replies determines which sites feed the target.
 
-For a faster test, suppose all inputs except one are known. With K known inputs, put ⌈K/2⌉ in opposition. Assign each candidate a distinct binary word and present one column per trial. The target switches exactly on the ones in the hidden input’s word. [Orbit.challenge_capacity](../checks/SpineOrbit.lean#L17923) gives the sharp probe count. Even adaptive strategies reporting only a fixed number of binary answers obey [Orbit.transcript_bound](../checks/SpineOrbit.lean#L17917). Eight candidates need three trials.
+Suppose all inputs except one are known. With K known inputs, put ⌈K/2⌉ in opposition. Assign each candidate a distinct binary word and use its columns as a family of sign patterns. The target switches exactly on the ones in the hidden input’s word. [Orbit.challenge_capacity](../checks/SpineOrbit.lean#L17923) gives the sharp probe count. Even adaptive strategies reporting only a fixed number of binary answers obey [Orbit.transcript_bound](../checks/SpineOrbit.lean#L17917). Eight candidates need three binary coordinates, in any order.
 
-A reply can change the board. [Orbit.challenge_echo](../checks/SpineOrbit.lean#L17983) gives a reversible internal protocol that saves the reply and undoes the update. An outside observer has no guaranteed access to that inverse. The result counts ideal trials. It leaves preparation time, noise, changing commitments and the mapping from oscillator signs to ideas open.
+A reply can change the board. [Orbit.challenge_echo](../checks/SpineOrbit.lean#L17983) gives a reversible internal protocol that saves the reply and undoes the update. An outside observer has no guaranteed access to that inverse. The model leaves noise, changing commitments and the mapping from oscillator signs to ideas open.
+
+### Can an unseen change reverse a decision?
+
+The [unclocked premise](ONTOLOGY.md) asks what can change while a given view stays fixed. Draw an edge for each pair whose relative sign the observer can read. The decision maker can use a different set of relations. [Orbit.response_geometry](../checks/SpineOrbit.lean#L18129) says that the observer can predict its switch flag for every configuration exactly when a path connects each voting input to the target. An indirect path works because sign comparisons compose. Neither a clock nor an order of questions enters the criterion.
+
+[Orbit.hidden_switch](../checks/SpineOrbit.lean#L18088) constructs the obstruction. Reverse every sign in a disconnected input component. All observed comparisons survive and the target keeps its sign. For a suitable configuration the same rule changes from stay to switch. This is reversible and establishes no durable registration by itself. The binary capacity bound above concerns the number of reply coordinates needed to identify an unknown input. It supplies no duration.
+
+### What changes in a particular spacetime realization?
+
+A separate calculation assumes a smooth conformal chart and a specified pulse. [Orbit.challenge_return](../checks/SpineOrbit.lean#L18039) and [Orbit.challenge_gap](../checks/SpineOrbit.lean#L18055) give a no-switch example. The currents return and net drive work vanishes. The limiting gate information integrates to a positive number. The signed local null area readings integrate to a negative number. By [Orbit.area_boundary](../checks/SpineOrbit.lean#L17998) and [Orbit.return_area](../checks/SpineOrbit.lean#L18027), the endpoint term cancels on return, leaving −2c times the integral of squared scale velocity. These are integrals in the chosen chart of local readings, with no claim about total horizon area, heat or a clock for the underlying game.
 
 ## What actually gets smaller
 
@@ -863,6 +873,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Response and geometry | [Orbit.response_geometry](../checks/SpineOrbit.lean#L18129) | A decision is determined exactly when comparison paths connect the target to every input. | Unanchored sign comparisons, known majority rule without self input. |
+| Response and geometry | [Orbit.hidden_switch](../checks/SpineOrbit.lean#L18088) | A reversible component flip can preserve every observed comparison and the target sign while changing its decision. | Some input lies outside the target component. Existence for a prepared configuration. |
+| Response and geometry | [Orbit.area_boundary](../checks/SpineOrbit.lean#L17998) | The integrated signed null reading equals an endpoint term minus a squared velocity integral with common factor 2c. | Conformal chart coordinate and normalized ray. |
+| Response and geometry | [Orbit.return_area](../checks/SpineOrbit.lean#L18027) | A moving return to equal scale and velocity has strictly negative integrated signed null reading. | Positive normalization and nonzero velocity somewhere. |
+| Response and geometry | [Orbit.challenge_return](../checks/SpineOrbit.lean#L18039) | An isolated opposing input selects the returning pulse branch. | At least two inputs and a specified smooth implementation. |
+| Response and geometry | [Orbit.challenge_gap](../checks/SpineOrbit.lean#L18055) | The currents return with zero net drive work, negative integrated signed area and positive integrated limiting information. | Active array, moving start, positive scales and supplied gate history. |
 | Competitive probing | [Orbit.challenge_single](../checks/SpineOrbit.lean#L17862) | An isolated opposing sign cannot switch a target with at least two inputs. | Strict majority, tie stays. |
 | Competitive probing | [Orbit.challenge_pivot](../checks/SpineOrbit.lean#L17870) | Changing one sign can alter the reply in some context exactly when that sign feeds the target. | No self input. The context can depend on the unknown row. |
 | Competitive probing | [Orbit.challenge_identifies](../checks/SpineOrbit.lean#L17901) | All prepared replies determine the full input set at a target. | Requires access to arbitrary sign patterns and a fixed rule without self input. |
@@ -2646,6 +2662,11 @@ python3 tools/registration_map.py --route Orbit.pulse_budget Orbit.acceleration_
 python3 tools/registration_map.py --route Orbit.challenge_capacity Orbit.transcript_bound
 python3 tools/registration_map.py --route Orbit.challenge_identifies Orbit.challenge_count
 python3 tools/registration_map.py --route Orbit.challenge_echo Orbit.align_inverse
+python3 tools/registration_map.py --route Orbit.response_geometry Orbit.challenge_pivot
+python3 tools/registration_map.py --route Orbit.response_geometry Orbit.component_hidden
+python3 tools/registration_map.py --route Orbit.challenge_gap Orbit.area_boundary
+python3 tools/registration_map.py --route Orbit.challenge_gap Orbit.challenge_single
+python3 tools/registration_map.py --route Orbit.challenge_gap Orbit.history_iff
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

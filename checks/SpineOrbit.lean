@@ -17993,6 +17993,158 @@ theorem challenge_echo (G : Fin m → Finset (Fin m)) (i : Fin m) (S : Finset (F
     simp only [challengeEcho,undo start,Bool.false_xor]
     rfl
 
+
+/-- Integrate local normalized null readings in conformal chart time. -/
+theorem area_boundary (f : Profile) (c T : ℝ) :
+    (∫ t in (0:ℝ)..T, Conformal.area c f (fun _ => t) ray) =
+      2*c*(wave f T * velocity f T - wave f 0 * velocity f 0 -
+        ∫ t in (0:ℝ)..T, velocity f t ^ 2) := by
+  let acc := Conformal.Inference.acceleration f
+  have v : Continuous (velocity f) :=
+    continuous_iff_continuousAt.mpr fun t => (velocity_deriv f t).continuousAt
+  have w : Continuous (wave f) :=
+    continuous_iff_continuousAt.mpr fun t => (wave_deriv f t).continuousAt
+  have ac : Continuous acc :=
+    ((f.d1.differentiable.continuous.pow 2).sub f.d1.d1.differentiable.continuous).mul w
+  have d (t : ℝ) : HasDerivAt (fun r => wave f r * velocity f r)
+      (velocity f t ^ 2 + wave f t * acc t) t := by
+    rw [sq]
+    exact (wave_deriv f t).mul (velocity_deriv f t)
+  have e := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ => d t) (((v.pow 2).add (w.mul ac)).intervalIntegrable 0 T)
+  rw [intervalIntegral.integral_add (f := fun t => velocity f t ^ 2) (g := fun t => wave f t * acc t) ((v.pow 2).intervalIntegrable 0 T)
+    ((w.mul ac).intervalIntegrable 0 T)] at e
+  have eq : (fun t => Conformal.area c f (fun _ => t) ray) =
+      (fun t => 2*c*(wave f t * acc t)) := by
+    funext t
+    rw [Conformal.focus _ _ _ _ light,ContactGeometry.normalized]
+    unfold acc Conformal.Inference.acceleration wave
+    rw [show -2*f.1 t = -f.1 t + -f.1 t by ring,Real.exp_add]
+    ring
+  rw [eq,intervalIntegral.integral_const_mul,← e]
+  ring
+
+theorem return_area (f : Profile) {T : ℝ} (pos : 0 < T) (hc : 0 < c)
+    (same : wave f T = wave f 0) (back : velocity f T = velocity f 0)
+    (moves : ∃ t ∈ Set.Icc 0 T, velocity f t ≠ 0) :
+    (∫ t in (0:ℝ)..T, Conformal.area c f (fun _ => t) ray) < 0 := by
+  obtain ⟨r,hr,nz⟩ := moves
+  have v : Continuous (velocity f) :=
+    continuous_iff_continuousAt.mpr fun t => (velocity_deriv f t).continuousAt
+  have p := intervalIntegral.integral_pos pos (v.pow 2).continuousOn
+    (fun t _ => sq_nonneg _) ⟨r,hr,sq_pos_of_ne_zero nz⟩
+  rw [area_boundary,same,back,sub_self,zero_sub]
+  exact mul_neg_of_pos_of_neg (by positivity) (neg_neg_of_pos p)
+
+theorem challenge_return (G : Fin m → Finset (Fin m)) (i j : Fin m)
+    (diff : i ≠ j) (many : 2 ≤ (G i).card) (a s : ℝ) {T : ℝ} (pos : 0 < T) :
+    let F := pulsePath a s T (challenge G i {j})
+    wave F T = wave F 0 ∧ velocity F T = velocity F 0 ∧
+      velocity F 0 = velocity (movedBounce a s) 0 := by
+  rw [challenge_single G i j diff many]
+  intro F
+  have h := pulse_speed a s pos false
+  refine ⟨h.1,?_,h.2.1⟩
+  have r : wave F =ᶠ[𝓝 T] wave (movedBounce a (T+s)) :=
+    (blend_ends (movedBounce a s) (movedBounce a (T+s)) pos T).2 le_rfl
+  have e := (wave_deriv F T).deriv.symm.trans (r.deriv_eq.trans (wave_deriv _ _).deriv)
+  rw [e,show velocity F 0 = _ from h.2.1,moved_speed,moved_speed]
+  simp
+
+
+theorem challenge_gap (seed : Fin n → ℝ) {steps : ℝ → ℕ} {L : ℝ → ℝ}
+    (G : Fin m → Finset (Fin m)) (i j : Fin m)
+    (diff : i ≠ j) (many : 2 ≤ (G i).card) (a s : ℝ) {T : ℝ} (pos : 0 < T)
+    (moving : velocity (movedBounce a s) 0 ≠ 0)
+    {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (hc : 0 < c) (he : 0 < η) :
+    let F := pulsePath a s T (challenge G i {j})
+    GateHistory B initial seed F steps depth L →
+      currentSlice (driveLift B F u a) T = currentSlice (driveLift B F u a) 0 ∧
+      (∫ t in (0:ℝ)..T, 2 * velocity F t * forceError F a 0 t) = 0 ∧
+      η * (∫ t in (0:ℝ)..T, Conformal.area c F (fun _ => t) ray) < 0 ∧
+      0 < ∫ t in (0:ℝ)..T, L t := by
+  intro F obs
+  obtain ⟨same,back,start⟩ := challenge_return G i j diff many a s pos
+  have neg := return_area F pos hc same back ⟨0,⟨le_rfl,pos.le⟩,fun h => moving (start.symm.trans h)⟩
+  refine ⟨?_,pulse_work B active unit a s pos _,mul_neg_of_pos_of_neg he neg,?_⟩
+  · have ends := pulse_path B active unit a s pos (challenge G i {j})
+    exact ends.2.1.trans (Eq.trans (by rw [challenge_single G i j diff many]; rfl) ends.1.symm)
+  have read := (history_iff B initial seed F long deep).mp obs
+  have w : Continuous (wave F) :=
+    continuous_iff_continuousAt.mpr fun t => (wave_deriv F t).continuousAt
+  have cont : Continuous L := by
+    rw [funext read]
+    exact (w.pow 2).mul continuous_const
+  have p (t : ℝ) : 0 < L t := by
+    rw [read]
+    exact mul_pos (sq_pos_of_pos (Real.exp_pos _)) active
+  exact intervalIntegral.integral_pos pos cont.continuousOn
+    (fun t _ => (p t).le) ⟨0,⟨le_rfl,pos.le⟩,p 0⟩
+
+
+/-- Change one whole component. Its internal relative signs are untouched. -/
+theorem hidden_switch (G : Fin m → Finset (Fin m)) (i j : Fin m)
+    (edge : Fin m → Fin m → Prop) (outside : i ∉ G i) (member : j ∈ G i)
+    (apart : ¬ Relation.EqvGen edge j i) :
+    let turn := fun x => componentFlip edge j x true
+    Function.Involutive turn ∧
+    (∀ x, directionRecord edge (fun _ => False) (turn x) =
+      directionRecord edge (fun _ => False) x) ∧
+    ∃ x, turn x i = x i ∧ dissent G x i = false ∧ dissent G (turn x) i = true := by
+  intro turn
+  refine ⟨?_,fun x => component_hidden edge _ j (by simp) x true,?_⟩
+  · intro x
+    funext k
+    by_cases h : Relation.EqvGen edge j k <;> simp [turn,componentFlip,h]
+  obtain ⟨S,off,_,diff,low,high⟩ := (challenge_pivot G i j outside).mp member
+  rw [challenge_count G i S off,decide_eq_false_iff_not] at low
+  rw [challenge_count G i _ (by simp [off,diff]),decide_eq_true_eq] at high
+  let x := fun k => if Relation.EqvGen edge j k then false else decide (k ∈ S)
+  have xi : x i = false := by simp [x,apart,off]
+  have yi : turn x i = x i := by simp [turn,componentFlip,apart]
+  refine ⟨x,yi,?_,?_⟩
+  · have sub : (G i).filter (fun k => x k ≠ x i) ⊆ G i ∩ S := by
+      intro k h
+      obtain ⟨g,b⟩ := Finset.mem_filter.mp h
+      refine Finset.mem_inter.mpr ⟨g,?_⟩
+      by_contra miss
+      rw [xi] at b
+      simp [x,miss] at b
+    exact decide_eq_false (by have := Finset.card_le_card sub; omega)
+  · have sub : G i ∩ insert j S ⊆ (G i).filter (fun k => turn x k ≠ turn x i) := by
+      intro k h
+      obtain ⟨g,b⟩ := Finset.mem_inter.mp h
+      refine Finset.mem_filter.mpr ⟨g,?_⟩
+      rw [yi,xi]
+      by_cases p : Relation.EqvGen edge j k
+      · simp [turn,componentFlip,x,p]
+      have ne : k ≠ j := by rintro rfl; exact p (.refl _)
+      have mem := (Finset.mem_insert.mp b).resolve_left ne
+      simp [turn,componentFlip,x,p,mem]
+    exact decide_eq_true (by have := Finset.card_le_card sub; omega)
+
+/-- No ordering of the comparisons is supplied. -/
+theorem response_geometry (G : Fin m → Finset (Fin m)) (i : Fin m)
+    (edge : Fin m → Fin m → Prop) (outside : i ∉ G i) :
+    Function.FactorsThrough (fun x => dissent G x i)
+      (directionRecord edge (fun _ => False)) ↔
+      ∀ j ∈ G i, Relation.EqvGen edge j i := by
+  constructor
+  · intro factors j hj
+    by_contra apart
+    obtain ⟨_,blind,x,_,low,high⟩ := hidden_switch G i j edge outside hj apart
+    exact Bool.false_ne_true (low.symm.trans ((factors (blind x).symm).trans high))
+  intro connected x y same
+  have eq : (G i).filter (fun j => x j ≠ x i) = (G i).filter (fun j => y j ≠ y i) := by
+    apply Finset.filter_congr
+    intro j hj
+    have e := ((record_components edge _ x y).mp same).1 j i (connected j hj)
+    revert e
+    cases x j <;> cases x i <;> cases y j <;> cases y i <;> decide
+  simp only [dissent,eq]
+
 end CurrentVote
 
 end FinitePeak
@@ -19011,5 +19163,11 @@ end QuarterField
 #print axioms transcript_bound
 #print axioms challenge_capacity
 #print axioms challenge_echo
+#print axioms area_boundary
+#print axioms return_area
+#print axioms challenge_return
+#print axioms challenge_gap
+#print axioms hidden_switch
+#print axioms response_geometry
 end
 end SpineCutBudget.Orbit
