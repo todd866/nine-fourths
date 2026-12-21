@@ -1807,6 +1807,14 @@ The ideal clearing thresholds in units of kT depend on what was sampled and reta
 
 These are ensemble costs of one ideal reset. They do not measure energy spent per visit, establish a natural sampling law or include the physical implementation of the detector and decoder. Clearing sampled bits leaves the underlying oscillators outside the clearing operation.
 
+### Can a single bit of an oscillator readout organise many reversible targets?
+
+Take k balanced two-level modes with gaps g/2, g/4, …, g/2^k. At each reference return, [Orbit.split_evolution](../checks/SpineOrbit.lean#L37082) gives the state from the summed energies. Among the first 2^k visits, any two differ by a half turn in some mode by [Orbit.column_zero](../checks/SpineOrbit.lean#L37028). The columns form a complete orthonormal basis by [Orbit.column_orthogonal](../checks/SpineOrbit.lean#L37045) and [Orbit.column_complete](../checks/SpineOrbit.lean#L37059). This supplies one joint quantum readout for the entire visit label. It does not require resolving an arbitrary continuous phase in each mode.
+
+Keep the label and use any function of it to select a permutation by [Orbit.decoded_action](../checks/SpineOrbit.lean#L37135). In [Orbit.decoded_fanout](../checks/SpineOrbit.lean#L37154) a single Boolean choice acts on an initially blank array. For a finite array of size n and a fair choice, only the all-zero and all-one strings occur, each with probability one half. Each target has one bit of entropy and the whole array has one bit. The n−1 bits of total correlation for n positive measure their shared dependence. Independent fair targets would stay uniform under either permutation. The preparation matters.
+
+The spectral width is g(1−2^(−k)) by [Orbit.split_range](../checks/SpineOrbit.lean#L37109) and [Orbit.split_top](../checks/SpineOrbit.lean#L37097). Increasing k buys more distinguishable visits at the price of smaller gaps, more modes and a longer observation interval. This width does not price the joint decoder, the controlled interactions, the blank targets or their restoration. The construction retains the full label. For the distinct ideal clearing budgets of the coarse depth and the detailed phase sample see [Orbit.depth_clear](../checks/SpineOrbit.lean#L36899) and [Orbit.depth_with_phases](../checks/SpineOrbit.lean#L36984). The correlation count above is an interpretation for a fair ensemble. The new Lean statements establish the state transformation for each input.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1846,6 +1854,18 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Divided phase readout | [Orbit.leg_overlap](../checks/SpineOrbit.lean#L37012) | One binary mode contributes the average of unity and the relative phase. | Equal amplitudes. |
+| Divided phase readout | [Orbit.column_overlap](../checks/SpineOrbit.lean#L37021) | The joint overlap factors over the binary modes. | Product preparation. |
+| Divided phase readout | [Orbit.column_zero](../checks/SpineOrbit.lean#L37028) | Distinct visits have a vanishing overlap factor. | Visits within the first 2^k positive updates. |
+| Divided phase readout | [Orbit.column_orthogonal](../checks/SpineOrbit.lean#L37045) | The phase columns have identity Gram matrix. | Exact dyadic phases. |
+| Divided phase readout | [Orbit.column_complete](../checks/SpineOrbit.lean#L37059) | The phase columns span the binary register. | The register has k two-level modes. |
+| Divided phase readout | [Orbit.split_turn](../checks/SpineOrbit.lean#L37068) | One update factors into the selected half-frequency turns. | Positive reference gap g. |
+| Divided phase readout | [Orbit.split_evolution](../checks/SpineOrbit.lean#L37082) | The additive energy spectrum generates the phase columns. | Positive exponential convention and a uniform initial amplitude. |
+| Divided phase readout | [Orbit.split_top](../checks/SpineOrbit.lean#L37097) | The all-on configuration has energy g(1−2^(−k)). | Dyadically divided gaps. |
+| Divided phase readout | [Orbit.split_range](../checks/SpineOrbit.lean#L37109) | All energies lie between zero and the all-on energy below g. | Positive reference gap. |
+| Divided phase readout | [Orbit.split_decode](../checks/SpineOrbit.lean#L37122) | The adjoint sends each column to its own label with unit amplitude. | Exact joint readout. |
+| Divided phase readout | [Orbit.decoded_action](../checks/SpineOrbit.lean#L37135) | A coarse function of the decoded label controls a reversible target operation. | The label is retained and each action is a permutation. |
+| Divided phase readout | [Orbit.decoded_fanout](../checks/SpineOrbit.lean#L37154) | A Boolean function of the update aligns every prepared target with that bit. | All targets initially false and shared controlled flips available. |
 | Depth entropy | [Orbit.sampled_bound](../checks/SpineOrbit.lean#L36811) | The register stays at or below k over the first 2^k positive updates. | Start aligned with register zero. |
 | Depth entropy | [Orbit.sampled_top](../checks/SpineOrbit.lean#L36821) | The second half of a doubled observation range has constant new depth. | The depth follows the reversible phase rule. |
 | Depth entropy | [Orbit.depth_split](../checks/SpineOrbit.lean#L36842) | Doubling the range halves the old probabilities and places half the mass at the new depth. | Uniform sampling over positive update counts. |
@@ -5151,6 +5171,9 @@ python3 tools/registration_map.py --route Orbit.phase_sample_injective Orbit.opp
 python3 tools/registration_map.py --route Orbit.phase_sample_injective Orbit.prefix_hit
 python3 tools/registration_map.py --route Orbit.phase_clear Orbit.phase_sample_injective
 python3 tools/registration_map.py --route Orbit.depth_with_phases Orbit.phase_sample_injective
+python3 tools/registration_map.py --route Orbit.decoded_fanout Orbit.prefix_hit
+python3 tools/registration_map.py --route Orbit.split_evolution Orbit.divided_return
+python3 tools/registration_map.py --route Orbit.split_range Orbit.split_top
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

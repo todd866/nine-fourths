@@ -36999,6 +36999,172 @@ theorem depth_ceiling (k : ℕ) :
 end
 end DepthLedger
 
+section DividedRead
+open CutStationarity
+noncomputable section
+
+def phaseLeg (j r : ℕ) (b : Bool) : ℂ :=
+  (if b then ((halfModes j ^ r : Circle) : ℂ) else 1) / Real.sqrt 2
+
+def phaseColumns (k : ℕ) : Matrix (Fin k → Bool) (Fin (2^k)) ℂ :=
+  Matrix.of fun x i => ∏ j, phaseLeg j.val (i.val+1) (x j)
+
+theorem leg_overlap (j r s : ℕ) :
+    ∑ b, conj (phaseLeg j r b) * phaseLeg j s b =
+      (1 + (((halfModes j ^ r)⁻¹ * halfModes j ^ s : Circle) : ℂ)) / 2 := by
+  have sqt : (↑(Real.sqrt 2) : ℂ)^2 = 2 := by exact_mod_cast Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)
+  simp only [Fintype.sum_bool,phaseLeg,ite_true,Bool.false_eq_true,ite_false,map_div₀,
+    Complex.conj_ofReal,map_one,Circle.coe_mul,Circle.coe_inv_eq_conj,div_mul_div_comm,
+    ← sq,sqt]
+  ring
+
+theorem column_overlap (k : ℕ) (i l : Fin (2^k)) :
+    ((phaseColumns k)ᴴ * phaseColumns k) i l =
+    ∏ j : Fin k, (1 + (((halfModes j.val ^ (i.val+1))⁻¹ *
+      halfModes j.val ^ (l.val+1) : Circle) : ℂ)) / 2 := by
+  simp only [← leg_overlap,Fintype.prod_sum,Matrix.mul_apply,conjTranspose_apply,
+    phaseColumns,Matrix.of_apply,Complex.star_def,map_prod,Finset.prod_mul_distrib]
+
+theorem column_zero (k : ℕ) (i l : Fin (2^k)) (h : i.val < l.val) :
+    ((phaseColumns k)ᴴ * phaseColumns k) i l = 0 := by
+  have good : (1:Circle) ∈ {z | z ≠ -1} := by
+    intro e
+    have z := congrArg (fun z : Circle => (z:ℂ)) (show (1:Circle) = -1 from e)
+    norm_num at z
+  have bad := mt (prefix_hit good (by simp) k (l.val-i.val)).mp
+    (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))
+  simp only [prefixPort,Set.mem_ofPred_eq,Pi.pow_apply] at bad
+  push Not at bad
+  obtain ⟨j,hj,e⟩ := bad
+  rw [column_overlap]
+  apply Finset.prod_eq_zero (Finset.mem_univ (⟨j,hj⟩ : Fin k))
+  dsimp only
+  rw [show l.val+1 = i.val+1+(l.val-i.val) by omega,pow_add _ (i.val+1),inv_mul_cancel_left,e]
+  simp
+
+theorem column_orthogonal (k : ℕ) :
+    (phaseColumns k)ᴴ * phaseColumns k = 1 := by
+  ext i l
+  rcases lt_trichotomy i.val l.val with lt|eq|gt
+  · rw [column_zero k i l lt, Matrix.one_apply_ne (by omega)]
+  · obtain rfl := Fin.ext eq
+    rw [column_overlap,Matrix.one_apply_eq]
+    apply Finset.prod_eq_one
+    intros
+    simp
+  · have e := congrArg star (column_zero k l i gt)
+    rw [← conjTranspose_apply,conjTranspose_mul,conjTranspose_conjTranspose,star_zero] at e
+    rw [e,Matrix.one_apply_ne (by omega)]
+
+theorem column_complete (k : ℕ) :
+    phaseColumns k * (phaseColumns k)ᴴ = 1 := by
+  apply (Matrix.mul_eq_one_comm_of_equiv (Fintype.equivOfCardEq
+    (show Fintype.card (Fin k → Bool) = Fintype.card (Fin (2^k)) by simp))).mpr
+  exact column_orthogonal k
+
+def splitEnergy {k : ℕ} (g : ℝ) (x : Fin k → Bool) : ℝ :=
+  ∑ j, if x j then g / 2^(j.val+1) else 0
+
+theorem split_turn {g : ℝ} (hg : 0 < g) {k : ℕ} (x : Fin k → Bool) :
+    returnTurn g (splitEnergy g x) = ∏ j, if x j then halfModes j.val else 1 := by
+  unfold splitEnergy
+  generalize (Finset.univ : Finset (Fin k)) = s
+  induction s using Finset.induction_on with
+  | empty => simp [returnTurn]
+  | @insert j s hj ih =>
+    rw [Finset.sum_insert hj,Finset.prod_insert hj,← ih,returnTurn,mul_add,Circle.exp_add]
+    cases e : x j
+    · simp [returnTurn]
+    · simp only [ite_true,returnTurn]
+      rw [← divided_return hg j]
+      rfl
+
+theorem split_evolution {g : ℝ} (hg : 0 < g) {k : ℕ} (x : Fin k → Bool) (i : Fin (2^k)) :
+    phaseColumns k x i =
+    (Circle.exp ((↑(i.val+1 : ℕ) : ℝ) * (gridStep g 1 * splitEnergy g x)) : ℂ) *
+      (1 / (Real.sqrt 2 : ℂ))^k := by
+  rw [Circle.exp_natCast_mul,← returnTurn,split_turn hg,← Finset.prod_pow]
+  simp only [phaseColumns,Matrix.of_apply,phaseLeg,div_eq_mul_inv,Finset.prod_mul_distrib,
+    Finset.prod_const,Finset.card_univ,Fintype.card_fin,one_mul]
+  congr 1
+  generalize (Finset.univ : Finset (Fin k)) = s
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert j s hj ih =>
+    rw [Finset.prod_insert hj,Finset.prod_insert hj,Circle.coe_mul,ih]
+    cases x j <;> simp
+
+theorem split_top (g : ℝ) (k : ℕ) :
+    splitEnergy g (fun _ : Fin k => true) = g * (1 - 1 / 2^k) := by
+  simp only [splitEnergy,ite_true]
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Fin.sum_univ_castSucc]
+    simp only [Fin.val_castSucc,Fin.val_last]
+    rw [ih,pow_succ]
+    field_simp
+    ring
+
+theorem split_range {g : ℝ} (hg : 0 < g) {k : ℕ} (x : Fin k → Bool) :
+    splitEnergy g (fun _ : Fin k => false) = 0 ∧ 0 ≤ splitEnergy g x ∧
+    splitEnergy g x ≤ g * (1 - 1 / 2^k) ∧ g * (1 - 1 / 2^k) < g := by
+  refine ⟨by simp [splitEnergy],Finset.sum_nonneg ?_,?_,?_⟩
+  · intro j _
+    split <;> positivity
+  · rw [← split_top]
+    apply Finset.sum_le_sum
+    intro j _
+    cases x j <;> simp
+    positivity
+  · exact mul_lt_of_lt_one_right hg (sub_lt_self _ (by positivity))
+
+theorem split_decode (k : ℕ) (i : Fin (2^k)) :
+    (phaseColumns k)ᴴ *ᵥ (fun x => phaseColumns k x i) = Pi.single i 1 := by
+  funext l
+  change ((phaseColumns k)ᴴ * phaseColumns k) l i = _
+  rw [column_orthogonal,Matrix.one_apply,Pi.single_apply]
+
+def splitControl {k : ℕ} {D Y : Type} (record : Fin (2^k) → D)
+    (action : D → Equiv.Perm Y) : Equiv.Perm (Fin (2^k) × Y) where
+  toFun p := (p.1,action (record p.1) p.2)
+  invFun p := (p.1,(action (record p.1)).symm p.2)
+  left_inv p := by simp
+  right_inv p := by simp
+
+theorem decoded_action {k : ℕ} {D Y : Type} (record : Fin (2^k) → D)
+    (action : D → Equiv.Perm Y) (i : Fin (2^k)) (y : Y) (p : Fin (2^k) × Y) :
+    (let q := (splitControl record action).symm p
+     ((phaseColumns k)ᴴ *ᵥ (fun x => phaseColumns k x i)) q.1 *
+       (Pi.single y (1 : ℂ) : Y → ℂ) q.2) =
+      (Pi.single (i,action (record i) y) (1 : ℂ) : Fin (2^k) × Y → ℂ) p := by
+  obtain ⟨l,z⟩ := p
+  simp only [split_decode,splitControl,Equiv.coe_fn_symm_mk,Pi.single_apply,Prod.mk.injEq]
+  by_cases e : l = i
+  · subst l
+    simp [Equiv.symm_apply_eq]
+  · simp [e]
+
+def sharedFlip (J : Type) (b : Bool) : Equiv.Perm (J → Bool) where
+  toFun x j := b ^^ x j
+  invFun x j := b ^^ x j
+  left_inv x := by funext j; cases b <;> simp
+  right_inv x := by funext j; cases b <;> simp
+
+theorem decoded_fanout {k : ℕ} (J : Type) (record : Fin (2^k) → Bool)
+    (i : Fin (2^k)) (p : Fin (2^k) × (J → Bool)) :
+    (let q := (splitControl record (sharedFlip J)).symm p
+     ((phaseColumns k)ᴴ *ᵥ (fun x => phaseColumns k x i)) q.1 *
+       (Pi.single (fun _ => false) (1 : ℂ) : (J → Bool) → ℂ) q.2) =
+      (Pi.single (i,fun _ => record i) (1 : ℂ) : Fin (2^k) × (J → Bool) → ℂ) p := by
+  have h : sharedFlip J (record i) (fun _ => false) = fun _ => record i := by
+    funext j
+    simp [sharedFlip]
+  rw [decoded_action,h]
+
+end
+end DividedRead
+
 end CurrentVote
 
 end FinitePeak
@@ -39300,5 +39466,17 @@ end QuarterField
 #print axioms phase_clear
 #print axioms depth_with_phases
 #print axioms depth_ceiling
+#print axioms leg_overlap
+#print axioms column_overlap
+#print axioms column_zero
+#print axioms column_orthogonal
+#print axioms column_complete
+#print axioms split_turn
+#print axioms split_evolution
+#print axioms split_top
+#print axioms split_range
+#print axioms split_decode
+#print axioms decoded_action
+#print axioms decoded_fanout
 end
 end SpineCutBudget.Orbit
