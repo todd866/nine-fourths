@@ -24583,6 +24583,208 @@ theorem spin_cycle (d m Ω β : ℝ) (hd : 0 < d) (hot : 0 < β) (active : d < �
 
 end RotatingSource
 
+section StoredRotation
+open CutStationarity
+open scoped Matrix.Norms.L2Operator Kronecker
+variable {J Y : Type} [Fintype J] [DecidableEq J] [Fintype Y] [DecidableEq Y]
+
+theorem product_mean (E : J → ℝ) (F : Y → ℝ) (r : DensityMatrix J) (s : DensityMatrix Y) :
+    FoldThermo.energy (combinedLevel E F) (kronDensity r s) =
+      FoldThermo.energy E r + FoldThermo.energy F s := by
+  have l : margL (kronDensity r s) = r := by
+    apply DensityMatrix.ext
+    ext i j : 2
+    change partialTraceRight _ _ _ = _
+    rw [partialTraceRight_apply]
+    change ∑ a, r.mat i j * s.mat a a = _
+    rw [← Finset.mul_sum,show ∑ a, s.mat a a = 1 from s.trace_eq_one,mul_one]
+  have u : margM (kronDensity r s) = s := by
+    apply DensityMatrix.ext
+    ext i j : 2
+    change partialTraceLeft _ _ _ = _
+    rw [partialTraceLeft_apply]
+    change ∑ a, r.mat a a * s.mat i j = _
+    rw [← Finset.sum_mul,show ∑ a, r.mat a a = 1 from r.trace_eq_one,one_mul]
+  rw [combined_mean,l,u]
+
+theorem product_gibbs [Nonempty J] [Nonempty Y] (E : J → ℝ) (F : Y → ℝ) (β : ℝ) :
+    FoldThermo.gibbs (combinedLevel E F) β =
+      kronDensity (FoldThermo.gibbs E β) (FoldThermo.gibbs F β) := by
+  have w (z : J × Y) : FoldThermo.weight (combinedLevel E F) β z =
+      FoldThermo.weight E β z.1 * FoldThermo.weight F β z.2 := by
+    rw [FoldThermo.weight,combinedLevel,mul_add,Real.exp_add]; rfl
+  have part : FoldThermo.partition (combinedLevel E F) β =
+      FoldThermo.partition E β * FoldThermo.partition F β := by
+    simp only [FoldThermo.partition,Fintype.sum_prod_type,w,Finset.sum_mul,Finset.mul_sum]
+    exact Finset.sum_comm
+  apply DensityMatrix.ext
+  simp only [FoldThermo.gibbs,kronDensity,diagonal_kronecker_diagonal,
+    FoldThermo.prob,part,w,div_mul_div_comm,← Complex.ofReal_mul]
+
+theorem equal_entropy_floor [Nonempty J] (E : J → ℝ) (β : ℝ) (hot : 0 < β)
+    (ρ : DensityMatrix J) (iso : vonNeumannEntropy ρ = vonNeumannEntropy (FoldThermo.gibbs E β)) :
+    FoldThermo.energy E (FoldThermo.gibbs E β) ≤ FoldThermo.energy E ρ := by
+  have d := (quantumRelEnt_nonneg_and_eq_zero_iff
+    (EntropyFirstLaw.ker_of_faithful (FoldThermo.gibbs_faithful E β) ρ)).1
+  have law := FoldThermo.first_law_gibbs E β ρ
+  by_contra! h
+  linarith [mul_neg_of_pos_of_neg hot (sub_neg.mpr h)]
+
+noncomputable def restBeta (d m Ω β : ℝ) := β * (Ω * m - d) / d
+
+theorem flip_gibbs (d m Ω β : ℝ) (hd : 0 < d) :
+    flippedBit (spinSource d m Ω β) = FoldThermo.gibbs (spinBit d) (restBeta d m Ω β) := by
+  let F := spinLevel (spinBit d) (spinBit m) Ω
+  let γ := restBeta d m Ω β
+  let c := Real.exp (β * (Ω * m - d))
+  have w (i : Bool) : FoldThermo.weight F β (!i) = c * FoldThermo.weight (spinBit d) γ i := by
+    simp only [FoldThermo.weight,c,← Real.exp_add]
+    congr 1
+    cases i <;> simp [F,spinLevel,spinBit,γ,restBeta,hd.ne']
+    field_simp
+    ring
+  have part : FoldThermo.partition F β = c * FoldThermo.partition (spinBit d) γ := by
+    simp only [FoldThermo.partition,Fintype.sum_bool,mul_add,← w,Bool.not_true,Bool.not_false]
+    ring
+  have prob (i : Bool) : FoldThermo.prob F β (!i) = FoldThermo.prob (spinBit d) γ i := by
+    rw [FoldThermo.prob,w,part,mul_div_mul_left _ _ (Real.exp_pos _).ne']
+    rfl
+  apply DensityMatrix.ext
+  ext i j : 2
+  change unitaryConj (basisMove Bool.not) (FoldThermo.gibbs F β).mat i j = _
+  rw [basis_entry (show Function.Involutive Bool.not from Bool.not_not)]
+  simp [FoldThermo.gibbs,diagonal_apply,prob,γ]
+
+abbrev RelayBits := Bool × Bool × Bool
+
+def relayIn (z : RelayBits) : RelayBits := (z.2.1,z.1,z.2.2)
+def relayOut (z : RelayBits) : RelayBits := (z.1,z.2.2,z.2.1)
+
+theorem relay_in_reverse : Function.Involutive relayIn := fun _ => rfl
+theorem relay_out_reverse : Function.Involutive relayOut := fun _ => rfl
+
+noncomputable def relayLevel (d : ℝ) :=
+  combinedLevel (spinBit d) (combinedLevel (spinBit d) (spinBit d))
+
+theorem relay_conserves (d : ℝ) (z : RelayBits) :
+    relayLevel d (relayIn z) = relayLevel d z ∧ relayLevel d (relayOut z) = relayLevel d z := by
+  simp only [relayIn,relayOut,relayLevel,combinedLevel]
+  constructor <;> ring
+
+noncomputable def relayState (s r t : DensityMatrix Bool) :=
+  kronDensity s (kronDensity r t)
+
+noncomputable def chargeRelay (σ : DensityMatrix RelayBits) :=
+  unitaryConjDensity (basis_unitary relay_out_reverse.injective)
+    (unitaryConjDensity (basis_unitary relay_in_reverse.injective) σ)
+
+theorem relay_transfer (s r t : DensityMatrix Bool) :
+    chargeRelay (relayState s r t) = relayState r t s := by
+  apply DensityMatrix.ext
+  ext i j : 2
+  simp only [chargeRelay,unitaryConjDensity,basis_entry relay_out_reverse,basis_entry relay_in_reverse,
+    relayState,kronDensity,kroneckerMap_apply,relayOut,relayIn]
+  ring
+
+theorem relay_budget (d : ℝ) (s r t : DensityMatrix Bool) :
+    FoldThermo.energy (relayLevel d) (chargeRelay (relayState s r t)) =
+      FoldThermo.energy (relayLevel d) (relayState s r t) := by
+  rw [relay_transfer]
+  simp only [relayLevel,relayState,product_mean]
+  ring
+
+theorem relay_storage (s r : DensityMatrix Bool) :
+    let out := chargeRelay (relayState s r r)
+    margL out = r ∧ margL (margM out) = r ∧ margM (margM out) = s := by
+  dsimp only
+  rw [relay_transfer]
+  have first : margL (relayState r r s) = r := by
+    apply DensityMatrix.ext
+    ext i j : 2
+    change partialTraceRight _ _ _ = _
+    rw [partialTraceRight_apply]
+    change ∑ a, r.mat i j * (kronDensity r s).mat a a = _
+    rw [← Finset.mul_sum,show ∑ a, (kronDensity r s).mat a a = 1 from
+      (kronDensity r s).trace_eq_one,mul_one]
+  have last : margM (relayState r r s) = kronDensity r s := by
+    apply DensityMatrix.ext
+    ext i j : 2
+    change partialTraceLeft _ _ _ = _
+    rw [partialTraceLeft_apply]
+    change ∑ a, r.mat a a * (kronDensity r s).mat i j = _
+    rw [← Finset.sum_mul,show ∑ a, r.mat a a = 1 from r.trace_eq_one,one_mul]
+  rw [last]
+  exact ⟨first,by simpa only [swap_product] using swap_receipt s r⟩
+
+theorem relay_floor (d m Ω β : ℝ) (hd : 0 < d) (hot : 0 < β) (active : d < Ω * m)
+    (τ : DensityMatrix RelayBits)
+    (iso : vonNeumannEntropy τ = vonNeumannEntropy (relayState (spinSource d m Ω β)
+      (flippedBit (spinSource d m Ω β)) (flippedBit (spinSource d m Ω β)))) :
+    let r := flippedBit (spinSource d m Ω β)
+    FoldThermo.energy (relayLevel d) (relayState r r r) ≤ FoldThermo.energy (relayLevel d) τ := by
+  let s := spinSource d m Ω β
+  let r := flippedBit s
+  have pos : 0 < restBeta d m Ω β := div_pos (mul_pos hot (sub_pos.mpr active)) hd
+  have eq : FoldThermo.gibbs (relayLevel d) (restBeta d m Ω β) = relayState r r r := by
+    simp only [relayLevel,product_gibbs,relayState,r,s,flip_gibbs d m Ω β hd]
+  change FoldThermo.energy (relayLevel d) (relayState r r r) ≤ _
+  rw [← eq]
+  apply equal_entropy_floor _ _ pos
+  rw [iso,eq]
+  simp only [r,s,relayState,entropy_kron,flippedBit,vonNeumann_unitaryConj]
+
+theorem relay_optimal (d m Ω β : ℝ) (hd : 0 < d) (hot : 0 < β) (active : d < Ω * m)
+    {V : Matrix RelayBits RelayBits ℂ} (v : Vᴴ * V = 1) :
+    let s := spinSource d m Ω β
+    let r := flippedBit s
+    let charged := chargeRelay (relayState s r r)
+    FoldThermo.energy (relayLevel d) charged -
+      FoldThermo.energy (relayLevel d) (unitaryConjDensity v charged) ≤
+      FoldThermo.energy (spinBit d) s - FoldThermo.energy (spinBit d) r := by
+  intro s r charged
+  have bound := relay_floor d m Ω β hd hot active (unitaryConjDensity v charged)
+    (by simp only [charged,chargeRelay,vonNeumann_unitaryConj]; rfl)
+  change FoldThermo.energy (relayLevel d) (relayState r r r) ≤ _ at bound
+  have budget : FoldThermo.energy (relayLevel d) charged =
+      FoldThermo.energy (spinBit d) s + (FoldThermo.energy (spinBit d) r +
+        FoldThermo.energy (spinBit d) r) := by
+    rw [show charged = _ from rfl,relay_budget]
+    simp only [relayLevel,relayState,product_mean]
+  have rest : FoldThermo.energy (relayLevel d) (relayState r r r) =
+      FoldThermo.energy (spinBit d) r + (FoldThermo.energy (spinBit d) r +
+        FoldThermo.energy (spinBit d) r) := by simp only [relayLevel,relayState,product_mean]
+  linarith
+
+def unloadLast (z : RelayBits) : RelayBits := (z.1,z.2.1,!z.2.2)
+
+theorem unload_reverse : Function.Involutive unloadLast := by
+  intro z
+  simp [unloadLast]
+
+theorem relay_discharge (s r : DensityMatrix Bool) :
+    unitaryConjDensity (basis_unitary unload_reverse.injective) (chargeRelay (relayState s r r)) =
+      relayState r r (flippedBit s) := by
+  rw [relay_transfer]
+  apply DensityMatrix.ext
+  ext i j : 2
+  simp only [unitaryConjDensity,basis_entry unload_reverse,relayState,kronDensity,
+    kroneckerMap_apply,unloadLast,flippedBit,basis_entry (show Function.Involutive Bool.not from Bool.not_not)]
+
+theorem relay_yield (d m Ω β : ℝ) (hd : 0 < d) (hot : 0 < β) :
+    let s := spinSource d m Ω β
+    let r := flippedBit s
+    let charged := chargeRelay (relayState s r r)
+    let out := unitaryConjDensity (basis_unitary unload_reverse.injective) charged
+    FoldThermo.energy (relayLevel d) charged - FoldThermo.energy (relayLevel d) out =
+      FoldThermo.energy (spinBit d) s - FoldThermo.energy (spinBit d) r ∧
+    (FoldThermo.energy (relayLevel d) out < FoldThermo.energy (relayLevel d) charged ↔ d < Ω * m) := by
+  dsimp only
+  rw [relay_discharge,relay_budget]
+  simp only [relayLevel,relayState,product_mean,add_lt_add_iff_right,add_sub_add_right_eq_sub,
+    spin_work d m Ω β hd hot,and_self]
+
+end StoredRotation
+
 end CurrentVote
 
 end FinitePeak
@@ -26064,5 +26266,20 @@ end QuarterField
 #print axioms spin_optimum
 #print axioms spin_extractable
 #print axioms spin_cycle
+#print axioms product_mean
+#print axioms product_gibbs
+#print axioms equal_entropy_floor
+#print axioms flip_gibbs
+#print axioms relay_in_reverse
+#print axioms relay_out_reverse
+#print axioms relay_conserves
+#print axioms relay_transfer
+#print axioms relay_budget
+#print axioms relay_storage
+#print axioms relay_floor
+#print axioms relay_optimal
+#print axioms unload_reverse
+#print axioms relay_discharge
+#print axioms relay_yield
 end
 end SpineCutBudget.Orbit

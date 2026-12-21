@@ -1,6 +1,6 @@
 # Registration, oscillators and gravity
 
-[Moving sources](#what-can-a-moving-source-supply) give a two-level work threshold. [Retaining the outputs](#can-we-retain-every-outgoing-auxiliary) separates local dephasing from joint reversibility.
+[Moving sources](#what-can-a-moving-source-supply) give a two-level work threshold. A [three-cell relay](#can-a-storage-cell-capture-the-entire-available-energy) stores the recoverable energy. [Retaining the outputs](#can-we-retain-every-outgoing-auxiliary) separates local dephasing from joint reversibility.
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
@@ -1133,13 +1133,25 @@ Choose a source reference proportional to exp(−β(F − Ω L)), where F is ene
 
 This allows an initially correlated pair. With a rotating Gibbs source, positive β and nondecreasing source entropy, [Orbit.rotation_bound](../checks/SpineOrbit.lean#L24445) gives ΔE < Ω ΔM for a positive draw.
 
-For a matched two-level swap, the source has gaps d in energy and m in angular momentum. With d and β positive, [Orbit.spin_extractable](../checks/SpineOrbit.lean#L24561) gives an exact test for a local unitary to lower the received energy. It succeeds precisely when **d < Ω m**. The flip is optimal there. At equality the two populations are equal. [Orbit.spin_cycle](../checks/SpineOrbit.lean#L24572) restores a suitably prepared receiver and charges the entire energy decrease to the source. The extraction step has an external unitary control. A work storage device, its angular momentum balance and a spacetime geometry providing the source are still missing.
+For a matched two-level swap, the source has gaps d in energy and m in angular momentum. With d and β positive, [Orbit.spin_extractable](../checks/SpineOrbit.lean#L24561) gives an exact test for a local unitary to lower the received energy. It succeeds precisely when **d < Ω m**. The flip is optimal there. At equality the two populations are equal. [Orbit.spin_cycle](../checks/SpineOrbit.lean#L24572) restores a suitably prepared receiver and charges the entire energy decrease to the source. The extraction step has an external unitary control. The [storage relay](#can-a-storage-cell-capture-the-entire-available-energy) accounts for energy and angular momentum through charging. A spacetime geometry providing the source remains open.
 
 ### Can we retain every outgoing auxiliary?
 
 [Orbit.roll_depth](../checks/SpineOrbit.lean#L24274) constructs a joint state at every finite depth. A new independent Gibbs input interacts with the system through the same gate. All older outputs remain present. [Orbit.output_inverse](../checks/SpineOrbit.lean#L24254) undoes a step with access to the full state. [Orbit.record_consistency](../checks/SpineOrbit.lean#L24297) shows that forgetting the newest output recovers the earlier output marginal exactly.
 
 After n steps the output dimension is its initial value times the auxiliary dimension to the nth power. [Orbit.roll_entropy](../checks/SpineOrbit.lean#L24280) counts exactly the entropy supplied with the new inputs. Under the dephasing assumptions, [Orbit.roll_gain](../checks/SpineOrbit.lean#L24327) recovers the same limiting local entropy gain as the fresh model. These compatible finite states still require a prepared input supply. They do not construct a single infinite Hamiltonian or derive the initial conditions of that supply.
+
+### Can a storage cell capture the entire available energy?
+
+Use three matched two-level systems in the order source, receiver, storage. Let S be the rotating state and R its population reversal. When β and d are positive and Ω m > d, [Orbit.flip_gibbs](../checks/SpineOrbit.lean#L24635) identifies R as a positive-temperature Gibbs state. The receiver and storage cell both start in R.
+
+The two swaps give **(S, R, R) → (R, S, R) → (R, R, S)**. The controlled discharge then gives **(R, R, R)**.
+
+Charging consists of the two swaps. Each preserves total energy and total angular momentum by [Orbit.relay_conserves](../checks/SpineOrbit.lean#L24669). The receiver returns unchanged, and the storage cell receives the full initial source state by [Orbit.relay_storage](../checks/SpineOrbit.lean#L24696). The source must be replenished to repeat the transfer.
+
+For instance, take d = β = m = 1 and Ω = 1 + log 3. The excited population of S is 3/4 and that of R is 1/4. Charging raises the mean energy of storage by 1/2 and lowers the source mean energy by 1/2.
+
+Here recoverable energy means the largest decrease in mean energy under a unitary. By [Orbit.relay_yield](../checks/SpineOrbit.lean#L24773) the storage flip releases exactly the source depletion. By [Orbit.relay_optimal](../checks/SpineOrbit.lean#L24736) even a joint unitary cannot do better. The final product of three R states is itself Gibbs and minimizes energy at that entropy. The discharge control and a mechanical load receiving energy and angular momentum are external to this accounting. The argument does not guarantee a fixed work output on each run or identify the rotating source with spacetime.
 
 ## What actually gets smaller
 
@@ -1180,6 +1192,21 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Energy storage | [Orbit.product_mean](../checks/SpineOrbit.lean#L24591) | Mean additive energy splits across an independent pair. | Finite product state. |
+| Energy storage | [Orbit.product_gibbs](../checks/SpineOrbit.lean#L24610) | The Gibbs state of an additive spectrum factors. | Common inverse temperature. |
+| Energy storage | [Orbit.equal_entropy_floor](../checks/SpineOrbit.lean#L24624) | At fixed entropy the positive-temperature Gibbs state minimizes mean energy. | Finite diagonal Hamiltonian. |
+| Energy storage | [Orbit.flip_gibbs](../checks/SpineOrbit.lean#L24635) | Flipping the rotating state gives an ordinary Gibbs state at inverse temperature β(Ω m − d)/d. | Positive energy gap d. |
+| Energy storage | [Orbit.relay_in_reverse](../checks/SpineOrbit.lean#L24663) | The source–receiver swap is its own inverse. | Two-level factors. |
+| Energy storage | [Orbit.relay_out_reverse](../checks/SpineOrbit.lean#L24664) | The receiver–storage swap is its own inverse. | Two-level factors. |
+| Energy storage | [Orbit.relay_conserves](../checks/SpineOrbit.lean#L24669) | Each swap preserves the total of any shared two-level observable. | Use gap d for energy and m for angular momentum. |
+| Energy storage | [Orbit.relay_transfer](../checks/SpineOrbit.lean#L24681) | Two swaps permute the entire product state. | Arbitrary source, receiver and storage inputs. |
+| Energy storage | [Orbit.relay_budget](../checks/SpineOrbit.lean#L24689) | Total mean energy or angular momentum is unchanged on charging. | Same additive observable on all cells. |
+| Energy storage | [Orbit.relay_storage](../checks/SpineOrbit.lean#L24696) | The receiver returns to its starting state and the storage cell receives the source state. | Receiver and storage start alike. |
+| Energy storage | [Orbit.relay_floor](../checks/SpineOrbit.lean#L24719) | The three passive cells attain the minimum energy at the initial entropy. | Positive gap and inverse temperature, Ω m above the gap. |
+| Energy storage | [Orbit.relay_optimal](../checks/SpineOrbit.lean#L24736) | A joint unitary cannot extract more mean energy than the source lost. | Matched passive inputs above threshold. |
+| Energy storage | [Orbit.unload_reverse](../checks/SpineOrbit.lean#L24760) | The storage flip is an involution. | External control. |
+| Energy storage | [Orbit.relay_discharge](../checks/SpineOrbit.lean#L24764) | The storage flip leaves all three cells in the same passive state above threshold. | Storage and receiver prepared in the flipped source state. |
+| Energy storage | [Orbit.relay_yield](../checks/SpineOrbit.lean#L24773) | The energy released by the flip equals the source depletion and is positive exactly for d < Ω m. | Matched inputs, positive d and β. |
 | Growing record | [Orbit.frame_unit](../checks/SpineOrbit.lean#L24131) | The active gate lifts to a unitary on the entire record. | Finite tensor factors. |
 | Growing record | [Orbit.frame_evolution](../checks/SpineOrbit.lean#L24136) | Relabelling exposes the gate tensored with identity. | A chosen factorization. |
 | Growing record | [Orbit.frame_entry](../checks/SpineOrbit.lean#L24146) | The active pair evolves with the spectator indices fixed. | Arbitrary correlations. |
@@ -3473,6 +3500,11 @@ python3 tools/registration_map.py --route Orbit.roll_obstruction Orbit.resonant_
 python3 tools/registration_map.py --route Orbit.roll_depth Orbit.kept_first
 python3 tools/registration_map.py --route Orbit.record_consistency Orbit.frame_remote
 python3 tools/registration_map.py --route Orbit.roll_gain Orbit.output_step
+python3 tools/registration_map.py --route Orbit.relay_optimal Orbit.equal_entropy_floor
+python3 tools/registration_map.py --route Orbit.relay_floor Orbit.product_gibbs
+python3 tools/registration_map.py --route Orbit.relay_yield Orbit.spin_work
+python3 tools/registration_map.py --route Orbit.relay_storage Orbit.relay_transfer
+python3 tools/registration_map.py --route Orbit.relay_budget Orbit.product_mean
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
