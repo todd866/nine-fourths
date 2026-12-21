@@ -4040,6 +4040,219 @@ theorem rotating_field (long : Tendsto steps (𝓝[≠] 0) atTop)
   rw [initial_projection B f g y ev init hk,neg_sq,← projected_load B f g y ev pos active init hk]
   ring_nf
 
+
+/-- Weighted reflection for a single column of initial data. -/
+def pairing (u v : Fin n → ℝ) :=
+  ∑ i, u i * v i / (modes B).energyWeight i
+
+def reflectColumn (v u : Fin n → ℝ) :=
+  u - (2 * pairing B u v / pairing B v v) • v
+
+theorem pair_sub (u v w : Fin n → ℝ) (a : ℝ) :
+    pairing B (u - a • v) w = pairing B u w - a * pairing B v w := by
+  simp only [pairing,Pi.sub_apply,Pi.smul_apply,smul_eq_mul,sub_mul,sub_div,
+    Finset.sum_sub_distrib,Finset.mul_sum,mul_assoc,mul_div_assoc]
+
+theorem pair_sym (u v : Fin n → ℝ) : pairing B u v = pairing B v u := by
+  unfold pairing
+  exact Finset.sum_congr rfl fun i _ => by rw [mul_comm]
+
+theorem pair_pos {v : Fin n → ℝ} (ne : v ≠ 0) : 0 < pairing B v v := by
+  obtain ⟨i,h⟩ := Function.ne_iff.mp ne
+  have p := Conformal.Collective.energy_pos (modes B)
+  exact Finset.sum_pos' (fun j _ => div_nonneg (mul_self_nonneg _) (p j).le)
+    ⟨i,Finset.mem_univ _,div_pos (mul_self_pos.mpr h) (p i)⟩
+
+theorem reflect_twice (v : Fin n → ℝ) : Function.Involutive (reflectColumn B v) := by
+  intro u
+  by_cases hv : v = 0
+  · simp [reflectColumn,hv]
+  have p := pair_pos B hv
+  unfold reflectColumn
+  rw [pair_sub,div_mul_cancel₀ _ p.ne']
+  ext i
+  simp only [Pi.sub_apply,Pi.smul_apply,smul_eq_mul]
+  ring
+
+theorem reflect_load (v u : Fin n → ℝ) :
+    pairing B (reflectColumn B v u) (reflectColumn B v u) = pairing B u u := by
+  by_cases hv : v = 0
+  · simp [reflectColumn,hv]
+  have p := pair_pos B hv
+  unfold reflectColumn
+  rw [pair_sub,pair_sym B u,pair_sym B v (u - _),pair_sub,pair_sub,pair_sym B v u]
+  field_simp
+  ring
+
+theorem reflect_target (u v : Fin n → ℝ) (same : pairing B u u = pairing B v v) :
+    reflectColumn B (u-v) u = v := by
+  by_cases eq : u = v
+  · simp [eq,reflectColumn]
+  have p := pair_pos B (sub_ne_zero.mpr eq)
+  have diff (x w z : Fin n → ℝ) : pairing B (x-w) z = pairing B x z - pairing B w z := by
+    simpa using pair_sub B x w z 1
+  have step : 2 * pairing B u (u-v) = pairing B (u-v) (u-v) := by
+    rw [diff,pair_sym B u (u-v),pair_sym B v (u-v),diff,diff,pair_sym B v u,same]
+    ring
+  rw [reflectColumn,step,div_self p.ne',one_smul,sub_sub_cancel]
+
+
+def frameStart (k : Fin 4) (i : Fin n) := y i k 0
+
+def switchColumns (v u : Fin 4 → Fin n → ℝ) (k : Fin 4) :=
+  if k = 0 then u k else reflectColumn B (v k) (u k)
+
+theorem switch_laws (v : Fin 4 → Fin n → ℝ) :
+    Function.Involutive (switchColumns B v) ∧
+    ∀ u k, pairing B (switchColumns B v u k) (switchColumns B v u k) =
+        pairing B (u k) (u k) := by
+  constructor
+  · intro u
+    funext k
+    by_cases h : k = 0
+    · simp [switchColumns,h]
+    · simpa [switchColumns,h] using reflect_twice B (v k) (u k)
+  · intro u k
+    by_cases h : k = 0
+    · simp [switchColumns,h]
+    · simpa [switchColumns,h] using reflect_load B (v k) (u k)
+
+theorem switch_neg (v u : Fin 4 → Fin n → ℝ) :
+    switchColumns B v (-u) = -switchColumns B v u := by
+  funext k i
+  by_cases h : k = 0
+  · simp [switchColumns,h]
+  · have e : pairing B (-u k) (v k) = -pairing B (u k) (v k) := by simp [pairing,neg_div]
+    simp [switchColumns,h,reflectColumn,e]
+    ring
+
+/-- Boundary data only. The reflection is chosen from the two endpoint
+states. It is not a continuous evolution under FrameFlow. -/
+theorem boundary_exchange (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (many : 3 < n) :
+    let a := clockRate B g
+    let F := Conformal.Affine.symmetric a
+    let G := Conformal.linear a
+    let Y := currents B G g
+    ∃ Z v, FrameFlow B F g Z ∧ FrameFlow B G g Y ∧
+      (∀ k, k ≠ 0 → invisible B (frameStart Z k) ∧
+        currentLoad B Z k 0 = g ∧ currentLoad B Y k 0 = g) ∧
+      switchColumns B v (frameStart Z) = frameStart Y ∧
+      switchColumns B v (-frameStart Z) = -frameStart Y ∧
+      ¬ (HasClock F ∨ HasClock (Conformal.Affine.reverse F)) ∧ HasClock G := by
+  intro a F G Y
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have ha : 0 < a := Real.sqrt_pos.mpr p
+  have scaleSq : a^2 = g * (modes B).temperature * power B := Real.sq_sqrt p.le
+  have shape := (frame_shape B f g y ev pos).1
+  have zero : F.1 0 = 0 := by simp [F,Conformal.Affine.symmetric]
+  have rest : F.d1.1 0 = 0 := by simp [F,symmetric_first]
+  have z0 : G.1 0 = 0 := by simp [G,Conformal.linear]
+  have moving : Solves G a := by intro t; simp [G,Conformal.first,Conformal.second]
+  have run : FrameFlow B G g Y :=
+    flow_realization B G g pos active shape fun t => (moving t).trans scaleSq
+  have start := flow_realization B F g pos active shape fun t => (symmetric_solves a t).trans scaleSq
+  obtain ⟨W,hw,load⟩ := arbitrary_hidden B F g _ start pos active many pos.le
+  let z := fun k : Fin 4 => if k = 0 then (0 : Fin n → ℝ) else offsetCurrent B F g W k
+  have hz (k : Fin 4) : invisible B (z k) := by
+    by_cases h : k = 0
+    · simp [z,h,invisible]
+    · simpa [z,h] using (current_split B F g W hw pos active k).1
+  let Z := fun i k t => currents B F g i k t + z k i
+  have old : FrameFlow B F g Z := shift_currents B F g _ start hz
+  have before (k : Fin 4) : frameStart Z k = z k := by
+    funext i
+    simp [frameStart,Z,currents,velocity,rest]
+  have equal (k : Fin 4) (hk : k ≠ 0) : currentLoad B Z k 0 = g ∧ currentLoad B Y k 0 = g := by
+    constructor
+    · rw [load_split B F g Z old pos active hk]
+      simpa [hiddenLoad,offsetCurrent,Z,z,hk,velocity,rest] using load k
+    · rw [load_split B G g Y run pos active hk]
+      have h : hiddenLoad B G g Y k = 0 := by simp [hiddenLoad,offsetCurrent,Y]
+      rw [h,zero_add,velocity,wave,z0,neg_zero,Real.exp_zero,mul_one,neg_sq,
+        show G.d1.1 0 = a from Conformal.first a 0,scaleSq,mul_assoc,
+        mul_div_cancel_right₀ _ (mul_pos (Conformal.Collective.temperature_pos (modes B)) active).ne']
+  let v := frameStart Z - frameStart Y
+  have hit : switchColumns B v (frameStart Z) = frameStart Y := by
+    funext k
+    by_cases hk : k = 0
+    · subst k
+      have rows := (spatial_rows B).mp (by
+        rw [shape]; simp [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ])
+      funext i
+      simp [switchColumns,z,Y,frameStart,currents,rows,Z,velocity,rest]
+    · simp only [switchColumns,hk,↓reduceIte,v,Pi.sub_apply]
+      apply reflect_target
+      simpa only [pairing,frameStart,currentLoad,sq] using (equal k hk).1.trans (equal k hk).2.symm
+  refine ⟨Z,v,old,run,fun k hk => ⟨by rw [before]; exact hz k,equal k hk⟩,hit,
+    by rw [switch_neg,hit],?_,(selection G ha moving z0).mpr rfl⟩
+  rw [HasClock,HasClock,selection F ha (symmetric_solves a) zero,past F ha (symmetric_solves a) zero]
+  rintro (e|e) <;> rw [e,Conformal.first] at rest <;> linarith
+
+
+/-- The gate source and a single cosmological term constrain a change
+of initial data even when both branches separately solve the frame law. -/
+theorem fixed_term_clock (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (pos : 0 < g) (active : 0 < power B) (Λ : ℝ)
+    {S : Vec 4 → FrameTensor} (obs : GateSource B initial seed f steps depth c S)
+    (ev : FrameFlow B f g y) (init : f.1 0 = 0)
+    (field : ∀ x : Vec 4, einsteinL f Λ x = couplingConstant (modes B).ħ η • S x) :
+    (HasClock f ∨ HasClock (Conformal.Affine.reverse f)) ↔ Λ = 0 := by
+  have eq := ((projected_field B initial seed f g y long deep he hc ev pos active init
+    (by decide : (1 : Fin 4) ≠ 0) obs Λ).mp field).2
+  rw [projected_clock B f g y ev pos active init (by decide : (1 : Fin 4) ≠ 0),eq]
+  have p := mul_pos (Conformal.Collective.temperature_pos (modes B)) active
+  rw [mul_eq_zero,or_iff_right (mul_ne_zero (by norm_num) p.ne'),sub_eq_zero,eq_comm]
+
+theorem switch_obstruction (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (pos : 0 < g) (active : 0 < power B) (Λ : ℝ)
+    {F G : Profile} {Z Y : Fin n → Fin 4 → ℝ → ℝ}
+    (old : FrameFlow B F g Z) (new : FrameFlow B G g Y)
+    (initF : F.1 0 = 0) (initG : G.1 0 = 0)
+    (no : ¬ (HasClock F ∨ HasClock (Conformal.Affine.reverse F))) (yes : HasClock G)
+    {S T : Vec 4 → FrameTensor} (left : GateSource B initial seed F steps depth c S)
+    (right : GateSource B initial seed G steps depth c T) :
+    ¬ ((∀ x : Vec 4, einsteinL F Λ x = couplingConstant (modes B).ħ η • S x) ∧
+       (∀ x : Vec 4, einsteinL G Λ x = couplingConstant (modes B).ħ η • T x)) := by
+  rintro ⟨hF,hG⟩
+  apply no
+  apply (fixed_term_clock B initial seed F g Z long deep he hc pos active Λ left old initF hF).mpr
+  exact (fixed_term_clock B initial seed G g Y long deep he hc pos active Λ right new initG hG).mp
+    (Or.inl yes)
+
+
+/-- For a fixed cosmological term, the two metric offsets must pay
+exactly for the change in squared initial slope. -/
+theorem offset_required (he : 0 < η) (hc : 0 < c) (pos : 0 < g)
+    {F G : Profile} {Z Y : Fin n → Fin 4 → ℝ → ℝ}
+    (old : FrameFlow B F g Z) (new : FrameFlow B G g Y)
+    (initF : F.1 0 = 0) (initG : G.1 0 = 0)
+    (odeF : Solves F (ContactGeometry.rate B η c)) (odeG : Solves G (ContactGeometry.rate B η c))
+    (z w : ℝ) :
+    let α := couplingConstant (modes B).ħ η
+    (∃ Λ : ℝ, (∀ x : Vec 4, einsteinL F Λ x = α • (gateStress B F c x + z • minkowskiMatrix 4)) ∧
+      ∀ x : Vec 4, einsteinL G Λ x = α • (gateStress B G c x + w • minkowskiMatrix 4)) ↔
+      α * (z-w) = 3 * (G.d1.1 0 ^ 2 - F.d1.1 0 ^ 2) := by
+  intro α
+  let L := fun (H : Profile) (u : ℝ) =>
+    3 * (H.d1.1 0 ^ 2 - ContactGeometry.rate B η c ^ 2) + α*u
+  have a := (metric_shift F (gateStress B F c) _ α z).mpr (profile_identity B F g Z old pos initF he hc odeF)
+  have b := (metric_shift G (gateStress B G c) _ α w).mpr (profile_identity B G g Y new pos initG he hc odeG)
+  have unique (H : Profile) {l m : ℝ} (h : einsteinL H l (0 : Vec 4) = einsteinL H m 0) :
+      l = m := by
+    rw [einsteinL,einsteinL,add_right_inj] at h
+    simpa [minkowskiMatrix] using congrArg (fun A : FrameTensor => A 0 0) h
+  constructor
+  · rintro ⟨l,u,v⟩
+    have e := unique F ((u 0).trans (a 0).symm)
+    have h := unique G ((v 0).trans (b 0).symm)
+    linarith
+  · intro h
+    have eq : L F z = L G w := by unfold L; linarith
+    exact ⟨L F z,a,by rw [eq]; exact b⟩
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -4286,5 +4499,17 @@ end Chart
 #print axioms stationary_iff
 #print axioms hidden_oscillator
 #print axioms rotating_field
+#print axioms pair_sub
+#print axioms pair_sym
+#print axioms pair_pos
+#print axioms reflect_twice
+#print axioms reflect_load
+#print axioms reflect_target
+#print axioms switch_laws
+#print axioms switch_neg
+#print axioms boundary_exchange
+#print axioms fixed_term_clock
+#print axioms switch_obstruction
+#print axioms offset_required
 end
 end SpineCutBudget.Orbit

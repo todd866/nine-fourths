@@ -166,6 +166,12 @@ Let H be the weighted squared load of that offset. [Orbit.load_split](../checks/
 
 [Orbit.rotating_field](../checks/SpineOrbit.lean#L4024) proves that the visible clock and gravitational criteria are unchanged. This motion alone cannot close a positive visible saturation gap. A change to that gap would require an interaction reaching the visible currents.
 
+### Can stored current become visible?
+
+[Orbit.boundary_exchange](../checks/SpineOrbit.lean#L4131) compares two normalized initial states for the same array with more than three modes. One has spatial current entirely in the hidden subspace. The other supports an endless clock. A weighted reflection maps the first state to the second. Its normal is chosen from both states. [Orbit.switch_laws](../checks/SpineOrbit.lean#L4105) proves reversibility and preservation of each column’s weighted load. These properties give no controller heat budget.
+
+[Orbit.switch_obstruction](../checks/SpineOrbit.lean#L4208) rules out one common cosmological term for these two histories under the prescribed gate source. If the source on each branch may include a constant metric multiple, [Orbit.offset_required](../checks/SpineOrbit.lean#L4228) gives the exact condition for a common term. For the symmetric and expanding pair, the offsets z and w must satisfy α(z − w) = 3a², where α is the gravitational coupling. A physical interaction would still have to produce that change and join the histories.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -205,6 +211,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Current exchange | [Orbit.reflect_target](../checks/SpineOrbit.lean#L4087) | A reflection maps equal-load column vectors to each other. | The normal uses both vectors. |
+| Current exchange | [Orbit.switch_laws](../checks/SpineOrbit.lean#L4105) | Applying the same exchange twice restores all columns and each weighted load is preserved. | The time column is left unchanged. |
+| Current exchange | [Orbit.boundary_exchange](../checks/SpineOrbit.lean#L4131) | A hidden spatial load can be mapped to the visible currents of an expanding solution with the same weighted load. | More than three modes. The operator is chosen from the endpoints. |
+| Current exchange | [Orbit.fixed_term_clock](../checks/SpineOrbit.lean#L4195) | With the gate source, an endless clock exists in some orientation exactly when Λ is zero. | Normalized active frame solutions satisfying the field equation. |
+| Current exchange | [Orbit.switch_obstruction](../checks/SpineOrbit.lean#L4208) | A pair of solutions with and without an endless orientation cannot share one Λ under the fixed gate source. | Applies to any such pair, independently of the reflection. |
+| Current exchange | [Orbit.offset_required](../checks/SpineOrbit.lean#L4228) | The change in squared initial slope fixes the difference between metric offsets required for a common Λ. | Each branch solves the profile equation. This is an endpoint comparison. |
 | Hidden rotation | [Orbit.turn_undo](../checks/SpineOrbit.lean#L3877) | The opposite angle undoes the rotation of the two hidden columns. | The angle is supplied. |
 | Hidden rotation | [Orbit.spin_readout](../checks/SpineOrbit.lean#L3901) | The visible currents agree at every time for every angle schedule. | Both starting offsets must lie in the readout kernel, as must the unchanged columns. |
 | Hidden rotation | [Orbit.pair_load](../checks/SpineOrbit.lean#L3923) | The combined squared load splits into constant hidden load and twice the profile contribution. | The load in an individual column can vary. |
@@ -882,6 +894,12 @@ python3 tools/registration_map.py --route Orbit.hidden_oscillator Orbit.stationa
 python3 tools/registration_map.py --route Orbit.hidden_oscillator Orbit.load_split
 python3 tools/registration_map.py --route Orbit.rotating_field Orbit.projected_field
 python3 tools/registration_map.py --route Orbit.rotating_field Orbit.sign_gap
+python3 tools/registration_map.py --route Orbit.boundary_exchange Orbit.arbitrary_hidden
+python3 tools/registration_map.py --route Orbit.boundary_exchange Orbit.reflect_target
+python3 tools/registration_map.py --route Orbit.switch_laws Orbit.reflect_load
+python3 tools/registration_map.py --route Orbit.switch_obstruction Orbit.projected_field
+python3 tools/registration_map.py --route Orbit.switch_obstruction Orbit.sign_gap
+python3 tools/registration_map.py --route Orbit.offset_required Orbit.metric_shift
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
