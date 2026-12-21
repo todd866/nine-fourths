@@ -1500,6 +1500,16 @@ Let pₙ be the write probability at the next active contact after n shifts. By 
 
 These gaps initialize the controller. They are distinct from the constant energy bills on a funded record path, which require unequal angular withdrawals. The choice of return event, doubling rule and coupling to fresh pairs are inputs. This construction does not show that the source spontaneously generates the controller or transports the outgoing records.
 
+### Do ordinary oscillator returns suffice?
+
+Yes, in the fresh-pair model. Take two fixed positive energy gaps g and e with e < g. At each return of the first phase to one, read the other phase. [Orbit.return_clock](../checks/SpineOrbit.lean#L32097) proves these events skip no intervening return. The second phase advances by z = exp(2πi e/g) at each event. Starting at offset a, the contact uses the inverse of a zⁿ on its odd mode. [Orbit.rotor_returns](../checks/SpineOrbit.lean#L32147) derives this sequence and local decay from the two fixed gaps given by consecutive equal angular withdrawals. This proof uses neither doubling nor a random phase law.
+
+**What is averaged?** The write probability conditional on an active level is (1 − Re(a zⁿ))/2. A finite geometric sum gives the error bound in [Orbit.orbit_discrepancy](../checks/SpineOrbit.lean#L32025). For every z ≠ 1 the mean tends to one half, including for periodic rotations. This counts opportunities while active. It gives no claim of unbounded emissions from a finite source or a uniform distribution of all phases.
+
+**When does coherence survive?** With an initially visible cross term and no terminal contribution, only z = 1 together with a = 1 prevents decay. At equal frequencies a fixed nonzero offset can still produce repeated partial writes. For z ≠ 1 the multiplier is at most exp(1/‖z − 1‖ − n/2). Near synchronisation this estimate may take many events to become informative.
+
+The reference return selects the contact event and the relative phase controls its unitary. Both are model assumptions. The signed argument divided by the coupling represents a rotation. It need not measure elapsed duration. The model still needs fresh carriers and inaccessible output. The two gaps parameterise the controller and are not recalculated as a source discharges.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1539,6 +1549,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Two rotating phases | [Orbit.return_clock](../checks/SpineOrbit.lean#L32097) | Each sampled event is the first subsequent return of the positive reference phase. | The reference gap stays fixed. |
+| Two rotating phases | [Orbit.return_readout](../checks/SpineOrbit.lean#L32115) | The second rotor at these events follows powers of one ordinary circle rotation. | Fixed second gap. No phase doubling. |
+| Two rotating phases | [Orbit.orbit_discrepancy](../checks/SpineOrbit.lean#L32025) | The sum of n active write probabilities differs from n/2 by at most 1/‖z − 1‖. | Nonidentity phase increment z and arbitrary initial offset. |
+| Two rotating phases | [Orbit.orbit_average](../checks/SpineOrbit.lean#L32120) | The active write probability averages one half for every nonidentity increment. | Averages over contacts. A finite source can become exhausted. |
+| Two rotating phases | [Orbit.orbit_envelope](../checks/SpineOrbit.lean#L32043) | The residual multiplier is bounded above by exp(1/‖z − 1‖ − n/2). | The bound weakens near an identity increment. |
+| Two rotating phases | [Orbit.orbit_lock](../checks/SpineOrbit.lean#L32070) | With identity increment the residual multiplier is ((1 + Re a)/2)ⁿ. | Initial phase offset a may still drive writes. |
+| Two rotating phases | [Orbit.return_dephase](../checks/SpineOrbit.lean#L32139) | A visible cross term decays exactly when the increment or the initial offset differs from one. | Zero initial terminal contribution and a fresh pair at each contact. |
+| Two rotating phases | [Orbit.rotor_returns](../checks/SpineOrbit.lean#L32147) | Two consecutive positive fixed-angular-step gaps on the rotating energy curve yield local dephasing at reference returns for every initial offset. | The two gaps are fixed controller frequencies and the contact reads their relative phase. |
 | Reversible phase drive | [Orbit.history_gate](../checks/SpineOrbit.lean#L31863) | The observed phase of the reversible history sets the unitary at each contact. | A signed phase representative divided by the nonzero coupling serves as an action parameter. |
 | Reversible phase drive | [Orbit.history_product](../checks/SpineOrbit.lean#L31890) | The no-write product times 4ⁿ times the initial write probability equals the next write probability. | The observed phase squares at every shift. |
 | Reversible phase drive | [Orbit.history_bound](../checks/SpineOrbit.lean#L31908) | Residual active coherence has multiplier at most 4⁻ⁿ divided by the initial write probability. | Initially nonidentity visible phase. The bound depends on that phase. |
@@ -4378,6 +4396,12 @@ python3 tools/registration_map.py --route Orbit.history_finite Orbit.visible_ite
 python3 tools/registration_map.py --route Orbit.rotor_history Orbit.spin_detunes
 python3 tools/registration_map.py --route Orbit.rotor_history Orbit.series_dephase_iff
 python3 tools/registration_map.py --route Orbit.rotor_history Orbit.history_product
+python3 tools/registration_map.py --route Orbit.rotor_returns Orbit.first_beat_iff
+python3 tools/registration_map.py --route Orbit.rotor_returns Orbit.spin_detunes
+python3 tools/registration_map.py --route Orbit.rotor_returns Orbit.return_readout
+python3 tools/registration_map.py --route Orbit.rotor_returns Orbit.series_dephase_iff
+python3 tools/registration_map.py --route Orbit.rotor_returns Orbit.orbit_envelope
+python3 tools/registration_map.py --route Orbit.orbit_average Orbit.orbit_bill
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

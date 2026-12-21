@@ -31999,6 +31999,180 @@ theorem rotor_history (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
 end
 end HistoryContact
 
+section TwoFrequency
+open Filter Topology
+noncomputable section
+
+def orbitAngle (a z : Circle) (d : ℝ) (n : ℕ) :=
+  ((a * z^n : Circle) : ℂ).arg / d
+
+theorem orbit_exp (a z : Circle) {d : ℝ} (hd : d ≠ 0) (n : ℕ) :
+    Circle.exp (orbitAngle a z d n * d) = a * z^n := by
+  rw [orbitAngle,div_mul_cancel₀ _ hd,Circle.exp_arg]
+
+theorem orbit_bill (a z : Circle) {d : ℝ} (hd : d ≠ 0) (n : ℕ) :
+    (∑ i ∈ Finset.range n, writeChance d (orbitAngle a z d i)) =
+      ((n : ℝ) - ((a : ℂ) * ∑ i ∈ Finset.range n, (z : ℂ)^i).re) / 2 := by
+  have term (i : ℕ) : writeChance d (orbitAngle a z d i) =
+      (1 - ((a : ℂ) * (z : ℂ)^i).re) / 2 := by
+    rw [← Circle.coe_pow,← Circle.coe_mul,← orbit_exp a z hd i,Circle.coe_exp,
+      Complex.exp_ofReal_mul_I_re,writeChance,quietWeight]
+    ring
+  simp_rw [term]
+  rw [← Finset.sum_div,Finset.sum_sub_distrib,Finset.mul_sum,Complex.re_sum]
+  simp
+
+theorem orbit_discrepancy (a : Circle) {z : Circle} (hz : z ≠ 1)
+    {d : ℝ} (hd : d ≠ 0) (n : ℕ) :
+    |(∑ i ∈ Finset.range n, writeChance d (orbitAngle a z d i)) - (n : ℝ)/2| ≤
+      1 / ‖(z : ℂ) - 1‖ := by
+  have pos := norm_pos_iff.mpr (sub_ne_zero.mpr (mt Circle.coe_eq_one.mp hz))
+  let v := (a : ℂ) * ∑ i ∈ Finset.range n, (z : ℂ)^i
+  have bound : ‖v‖ * ‖(z : ℂ) - 1‖ ≤ 2 := by
+    unfold v
+    rw [norm_mul,Circle.norm_coe,one_mul,← norm_mul,geom_sum_mul]
+    have h := norm_sub_le ((z : ℂ)^n) 1
+    norm_num [norm_pow,Circle.norm_coe] at h
+    exact h
+  rw [orbit_bill a z hd]
+  change |((n : ℝ) - v.re)/2 - n/2| ≤ _
+  rw [show ((n : ℝ) - v.re)/2 - n/2 = -v.re / 2 by ring,abs_div,abs_neg,
+    abs_of_pos (show (0 : ℝ) < 2 by norm_num),le_div_iff₀ pos]
+  linarith [mul_le_mul_of_nonneg_right (Complex.abs_re_le_norm v) pos.le]
+
+theorem orbit_envelope (a : Circle) {z : Circle} (hz : z ≠ 1)
+    {d : ℝ} (hd : d ≠ 0) (n : ℕ) :
+    noWrite d (orbitAngle a z d) n ≤ Real.exp (1 / ‖(z : ℂ) - 1‖ - n/2) := by
+  let t := orbitAngle a z d
+  apply le_trans (b := Real.exp (-(∑ i ∈ Finset.range n, writeChance d (t i))))
+  · rw [← Finset.sum_neg_distrib,Real.exp_sum]
+    apply Finset.prod_le_prod₀ (fun i _ => (quiet_range _ _).1)
+    intro i _
+    change quietWeight d (t i) ≤ _
+    have bound := Real.add_one_le_exp (-(writeChance d (t i)))
+    unfold writeChance at *
+    linarith
+  apply Real.exp_le_exp.mpr
+  unfold t
+  linarith [(abs_le.mp (orbit_discrepancy a hz hd n)).1]
+
+theorem orbit_decay (a : Circle) {z : Circle} (hz : z ≠ 1)
+    {d : ℝ} (hd : d ≠ 0) :
+    Tendsto (noWrite d (orbitAngle a z d)) atTop (𝓝 0) := by
+  let c := 1 / ‖(z : ℂ) - 1‖
+  have lim : Tendsto (fun n : ℕ => Real.exp (c - n/2)) atTop (𝓝 0) := by
+    have div := (tendsto_natCast_atTop_atTop (R := ℝ)).atTop_div_const (show (0 : ℝ) < 2 by norm_num)
+    have h := (Real.tendsto_exp_neg_atTop_nhds_zero.comp div).const_mul (Real.exp c)
+    simpa [Function.comp_def,sub_eq_add_neg,Real.exp_add] using h
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds lim
+    (fun n => Finset.prod_nonneg fun i _ => (quiet_range _ _).1) (orbit_envelope a hz hd)
+
+theorem orbit_lock (a : Circle) {d : ℝ} (hd : d ≠ 0) (n : ℕ) :
+    noWrite d (orbitAngle a 1 d) n = ((1 + (a : ℂ).re)/2)^n := by
+  have eq (i : ℕ) : quietWeight d (orbitAngle a 1 d i) = (1 + (a : ℂ).re)/2 := by
+    have e := congrArg (fun z : Circle => (z : ℂ).re) (orbit_exp a 1 hd i)
+    simp only [Circle.coe_exp,Complex.exp_ofReal_mul_I_re,one_pow,mul_one] at e
+    rw [quietWeight,e]
+  simp [noWrite,eq,div_pow]
+
+theorem orbit_criterion (a z : Circle) {d : ℝ} (hd : d ≠ 0) :
+    Tendsto (noWrite d (orbitAngle a z d)) atTop (𝓝 0) ↔ z ≠ 1 ∨ a ≠ 1 := by
+  by_cases hz : z = 1
+  · subst z
+    have eq : noWrite d (orbitAngle a 1 d) = fun n => ((1 + (a : ℂ).re)/2)^n :=
+      funext (orbit_lock a hd)
+    rw [eq]
+    by_cases ha : a = 1
+    · subst a
+      norm_num
+    have pos := Complex.normSq_pos.mpr (sub_ne_zero.mpr (mt Circle.coe_eq_one.mp ha))
+    rw [Complex.normSq_sub,Circle.normSq_coe,Complex.normSq_one,map_one,mul_one] at pos
+    exact iff_of_true (tendsto_pow_atTop_nhds_zero_of_lt_one
+      (by linarith [Complex.abs_re_le_norm (a : ℂ),neg_le_abs (a : ℂ).re,Circle.norm_coe a])
+      (by linarith)) (Or.inr ha)
+  exact iff_of_true (orbit_decay a hz hd) (Or.inl hz)
+
+def returnTurn (g e : ℝ) := Circle.exp (gridStep g 1 * e)
+
+theorem return_clock {g : ℝ} (hg : 0 < g) (n : ℕ) :
+    IsLeast {s : ℝ | (n : ℝ) * gridStep g 1 < s ∧ Circle.exp (s*g) = 1}
+      (((n : ℝ)+1) * gridStep g 1) := by
+  have first := (first_beat_iff (N := 1) hg (t := gridStep g 1)).mpr rfl
+  have ref : Circle.exp (gridStep g 1 * g) = 1 := by simpa using first.1.2
+  have prev : Circle.exp ((n : ℝ) * gridStep g 1 * g) = 1 := by
+    rw [mul_assoc,← nsmul_eq_mul,Circle.exp_nsmul,ref,one_pow]
+  constructor
+  · refine ⟨by linarith [first.1.1],?_⟩
+    rw [add_mul,one_mul,add_mul,Circle.exp_add,prev,ref,one_mul]
+  rintro t ⟨later,hit⟩
+  have least : gridStep g 1 ≤ t - n * gridStep g 1 := by
+    apply first.2
+    refine ⟨sub_pos.mpr later,?_⟩
+    dsimp only
+    rw [sub_mul,Circle.exp_sub,hit,prev,div_one,one_pow]
+  linarith
+
+theorem return_readout (pc : BlackHole.PhysicalConstants) (S J Q m g : ℝ) (n : ℕ) :
+    rotorBeat pc S J Q m (n * gridStep g 1) =
+      returnTurn g (spinDraw pc S J Q m) ^ n := by
+  rw [beat_draw,mul_assoc,← nsmul_eq_mul,Circle.exp_nsmul,returnTurn]
+
+theorem orbit_average (a : Circle) {z : Circle} (hz : z ≠ 1)
+    {d : ℝ} (hd : d ≠ 0) :
+    Tendsto (fun n : ℕ => (∑ i ∈ Finset.range n, writeChance d (orbitAngle a z d i)) / n)
+      atTop (𝓝 (1/2)) := by
+  let c := 1 / ‖(z : ℂ) - 1‖
+  have small : Tendsto (fun n : ℕ => c / (n : ℝ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+  rw [Metric.tendsto_nhds]
+  intro ε pos
+  filter_upwards [small.eventually (gt_mem_nhds pos),eventually_gt_atTop 0] with n hn hn'
+  have pn : (0 : ℝ) < n := by exact_mod_cast hn'
+  rw [Real.dist_eq]
+  refine lt_of_le_of_lt ?_ hn
+  change _ ≤ c / (n : ℝ)
+  rw [show (1 : ℝ)/2 = (n/2 : ℝ) / n by field_simp,← sub_div,abs_div,abs_of_pos pn]
+  exact div_le_div_of_nonneg_right (orbit_discrepancy a hz hd n) pn.le
+
+variable {N : ℕ} {B : Type} [Fintype B] [DecidableEq B]
+
+theorem return_dephase (a z : Circle) {d : ℝ} (hd : d ≠ 0)
+    {b c : B} (diff : b ≠ c) (R : Matrix (SpinPort N B) (SpinPort N B) ℂ)
+    (start : R (Fin.last N,b) (Fin.last N,c) = 0)
+    (visible : partialTraceLeft R b c ≠ 0) :
+    Tendsto (fun n => partialTraceLeft (contactSeries d (orbitAngle a z d) R n) b c)
+      atTop (𝓝 0) ↔ z ≠ 1 ∨ a ≠ 1 := by
+  rw [series_dephase_iff diff d _ R start visible,← noWrite_iff,orbit_criterion a z hd]
+
+theorem rotor_returns (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+    (hS : 0 < S) (hm : 0 < m) (small : m < 2*(J-m)) (a : Circle)
+    {d : ℝ} (hd : d ≠ 0) {b c : B} (diff : b ≠ c)
+    (R : Matrix (SpinPort N B) (SpinPort N B) ℂ)
+    (start : R (Fin.last N,b) (Fin.last N,c) = 0)
+    (visible : partialTraceLeft R b c ≠ 0) :
+    let g := spinDraw pc S J Q m
+    let e := spinDraw pc S (J-m) Q m
+    let z := returnTurn g e
+    (∀ n : ℕ, IsLeast {s : ℝ | (n : ℝ) * gridStep g 1 < s ∧ rotorBeat pc S J Q m s = 1}
+      (((n : ℝ)+1) * gridStep g 1)) ∧
+    (∀ n : ℕ, modeFlow N B d (orbitAngle a z d n) =
+      modeTurn N B (a * rotorBeat pc S (J-m) Q m (n * gridStep g 1))⁻¹) ∧
+    Tendsto (fun n => partialTraceLeft (contactSeries d (orbitAngle a z d) R n) b c)
+      atTop (𝓝 0) := by
+  intro g e z
+  have he : 0 < e := spin_draw_pos pc hS _ _ _ hm small
+  have lag : e < g := spin_detunes pc hS J Q hm.ne'
+  have nz : z ≠ 1 := by
+    change Circle.exp (gridStep g 1 * e) ≠ 1
+    simpa using beat_lag (N := 1) he lag
+  refine ⟨fun n => ?_,fun n => ?_,(return_dephase a z hd diff R start visible).mpr (.inl nz)⟩
+  · simp only [beat_draw]
+    exact return_clock (he.trans lag) n
+  · rw [modeFlow,orbit_exp a z hd,return_readout]
+
+end
+end TwoFrequency
+
 end CurrentVote
 
 end FinitePeak
@@ -33993,5 +34167,17 @@ end QuarterField
 #print axioms lagged_return
 #print axioms history_dephase
 #print axioms rotor_history
+#print axioms orbit_exp
+#print axioms orbit_bill
+#print axioms orbit_discrepancy
+#print axioms orbit_envelope
+#print axioms orbit_decay
+#print axioms orbit_lock
+#print axioms orbit_criterion
+#print axioms return_clock
+#print axioms return_readout
+#print axioms orbit_average
+#print axioms return_dephase
+#print axioms rotor_returns
 end
 end SpineCutBudget.Orbit
