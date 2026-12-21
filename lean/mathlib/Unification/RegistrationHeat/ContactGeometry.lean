@@ -213,6 +213,159 @@ theorem realization (deep : Tendsto depth (𝓝[≠] 0) atTop) (b : Balanced C)
   intro t
   rw [first,second,sub_zero]
 
+/-- Test a candidate frame tensor against the actual settled energy signal. -/
+def ReadsFlux (depth : ℝ → ℕ) (c a : ℝ) (T : Vec 4 → Matrix (Fin 4) (Fin 4) ℝ) :=
+  ∀ x k : Vec 4, IsNull k →
+    Tendsto (arrayFlux (modes C) start C.extra depth (Conformal.probe (linear a) x k))
+      (𝓝[≠] 0) (𝓝 (((modes C).κ * c) * (k ⬝ᵥ (T x *ᵥ k))))
+
+variable (T : Vec 4 → Matrix (Fin 4) (Fin 4) ℝ)
+
+theorem ambiguity (deep : Tendsto depth (𝓝[≠] 0) atTop) (b : Balanced C)
+    (hc : 0 < c) (a : ℝ) (sym : ∀ x, (T x).IsSymm) :
+    ReadsFlux C start depth c a T ↔
+      ∀ x, ∃ z : ℝ, T x = source C c a x + z • minkowskiMatrix 4 := by
+  constructor
+  · intro test x
+    have s : (source C c a x).IsSymm := by
+      have m : (minkowskiMatrix 4).IsSymm := by
+        unfold Matrix.IsSymm minkowskiMatrix
+        simp
+      have u : (e00 4).IsSymm := by
+        ext i j
+        simp [e00,mul_comm]
+      exact (m.smul _).add (u.smul _)
+    have vanish (k : Vec 4) (hk : IsNull k) :
+        k ⬝ᵥ ((T x - source C c a x) *ᵥ k) = 0 := by
+      rw [Matrix.sub_mulVec,dotProduct_sub,sub_eq_zero]
+      exact mul_left_cancel₀ (mul_pos (modes C).kp hc).ne'
+        (tendsto_nhds_unique (test x k hk) (flux_limit C start deep b hc a x k hk))
+    obtain ⟨z,e,_⟩ := symm_eq_smul_minkowski_of_null_vanish (by decide : 3 ≤ 4)
+      _ ((sym x).sub s) vanish
+    exact ⟨z,by rw [sub_eq_iff_eq_add.mp e,add_comm]⟩
+  · intro h x k hk
+    obtain ⟨z,e⟩ := h x
+    rw [e,Matrix.add_mulVec,dotProduct_add,Matrix.smul_mulVec,dotProduct_smul,
+      ← minkowskiForm,hk.1,smul_zero,add_zero]
+    exact flux_limit C start deep b hc a x k hk
+
+/-- Continuity along chart lines. For a flux-compatible symmetric source,
+enthalpy is spatially uniform. This asks for zero spatial density gradient
+(equivalently zero spatial pressure gradient) and the fluid energy equation
+in the time direction, combined in the derivative along each line. -/
+def Continuity (c a : ℝ) (S : Vec 4 → Matrix (Fin 4) (Fin 4) ℝ) :=
+  ∀ (x v : Vec 4) (t : ℝ), HasDerivAt (fun u : ℝ => S (x + u • v) 0 0)
+    (-3 * a * fluid C c a ((x + t • v) 0) * v 0) t
+
+theorem shifted_density (c a z : ℝ) (x : Vec 4) :
+    (source C c a x + z • minkowskiMatrix 4) 0 0 =
+      fluid C c a (x 0) * (3/2) - z := by
+  simp [source,minkowskiMatrix,e00,ConformalFRW.δ]
+  ring
+
+theorem shifted_continuity (c a z : ℝ) :
+    Continuity C c a (fun x => source C c a x + z • minkowskiMatrix 4) := by
+  intro x v t
+  simp only [shifted_density,Pi.add_apply,Pi.smul_apply,smul_eq_mul]
+  have line := ((hasDerivAt_id' t).mul_const (v 0)).const_add (x 0)
+  have e := ((((line.const_mul a).const_mul (-2)).exp.mul_const
+    (power C)).const_mul (modes C).temperature).div_const ((modes C).κ * c)
+  unfold fluid
+  convert (e.mul_const (3/2)).sub_const z using 1
+  ring
+
+theorem conserved_shift (deep : Tendsto depth (𝓝[≠] 0) atTop) (b : Balanced C)
+    (hc : 0 < c) (a : ℝ) (sym : ∀ x, (T x).IsSymm) :
+    ReadsFlux C start depth c a T ∧ Continuity C c a T ↔
+      ∃ z : ℝ, ∀ x, T x = source C c a x + z • minkowskiMatrix 4 := by
+  rw [ambiguity C start T deep b hc a sym]
+  constructor
+  · rintro ⟨h,cons⟩
+    choose z hz using h
+    refine ⟨z 0,fun x => ?_⟩
+    have d (t : ℝ) : HasDerivAt (fun u : ℝ => z (u • x)) 0 t := by
+      have diff := (shifted_continuity C c a 0 0 x t).sub (cons 0 x t)
+      simp only [hz,shifted_density,zero_add,sub_zero,sub_self] at diff
+      convert diff using 1
+      funext u
+      simp
+    have eq := is_const_of_deriv_eq_zero (fun t => (d t).differentiableAt)
+      (fun t => (d t).deriv) 1 0
+    simp only [one_smul,zero_smul] at eq
+    rw [hz,eq]
+  · rintro ⟨z,h⟩
+    exact ⟨fun x => ⟨z,h x⟩, (funext h).symm ▸ shifted_continuity C c a z⟩
+
+/-- The full source fixes a unique cosmological constant. Different
+sources agreeing on all null fluxes can still give different constants. -/
+theorem reconstruction (deep : Tendsto depth (𝓝[≠] 0) atTop) (b : Balanced C)
+    (he : 0 < η) (hc : 0 < c) (sym : ∀ x, (T x).IsSymm) :
+    ReadsFlux C start depth c (rate C η c) T ∧ Continuity C c (rate C η c) T ↔
+      ∃! Λ : ℝ, ∀ x : Vec 4, einsteinL (linear (rate C η c)) Λ x =
+        couplingConstant (modes C).ħ η • T x := by
+  let α := couplingConstant (modes C).ħ η
+  have pos : 0 < α := div_pos (by positivity) (mul_pos (modes C).hp he)
+  have shift (x : Vec 4) (Λ : ℝ) :
+      einsteinL (linear (rate C η c)) Λ x =
+        α • source C c (rate C η c) x + Λ • minkowskiMatrix 4 := by
+    unfold α
+    rw [← field_eq C he hc,einsteinL,einsteinL,zero_smul,add_zero]
+  rw [conserved_shift C start T deep b hc _ sym]
+  constructor
+  · rintro ⟨z,h⟩
+    have sol (x : Vec 4) : einsteinL (linear (rate C η c)) (α*z) x = α • T x := by
+      rw [shift,h,smul_add,smul_smul]
+    refine ⟨α*z,sol,?_⟩
+    intro Λ e
+    have same := (e 0).trans (sol 0).symm
+    rw [shift,shift,add_right_inj] at same
+    simpa [minkowskiMatrix] using congrArg (fun M => M 0 0) same
+  · rintro ⟨Λ,h,_⟩
+    refine ⟨Λ / α,fun x => ?_⟩
+    have e := h x
+    rw [shift] at e
+    apply smul_right_injective _ pos.ne'
+    dsimp only
+    rw [smul_add,smul_smul,mul_div_cancel₀ _ pos.ne']
+    exact e.symm
+
+/-- One density value at any event resolves the constant left by null fluxes. -/
+theorem calibrated (deep : Tendsto depth (𝓝[≠] 0) atTop) (b : Balanced C)
+    (hc : 0 < c) (a : ℝ) (sym : ∀ x, (T x).IsSymm) (y : Vec 4) (ρ : ℝ) :
+    (ReadsFlux C start depth c a T ∧ Continuity C c a T) ∧ T y 0 0 = ρ ↔
+      ∀ x, T x = source C c a x +
+        (fluid C c a (y 0) * (3/2) - ρ) • minkowskiMatrix 4 := by
+  rw [conserved_shift C start T deep b hc a sym]
+  constructor
+  · rintro ⟨⟨z,e⟩,h⟩ x
+    rw [e,shifted_density] at h
+    rw [e,← h,sub_sub_cancel]
+  · intro h
+    refine ⟨⟨_,h⟩,?_⟩
+    rw [h,shifted_density,sub_sub_cancel]
+
+/-- Joint test on a candidate profile and tensor. The oriented clock
+condition supplies the branch. Continuity uses the initial slope. -/
+theorem joint (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < power C) (f : Profile) (init : f.1 0 = 0)
+    (sym : ∀ x, (T x).IsSymm) :
+    ((Fits C start depth η c f ∧ ∃ R, Affine.OnRay f R ∧ Affine.Endless R) ∧
+      (∀ x k : Vec 4, IsNull k →
+        Tendsto (arrayFlux (modes C) start C.extra depth (Conformal.probe f x k))
+          (𝓝[≠] 0) (𝓝 (((modes C).κ * c) * (k ⬝ᵥ (T x *ᵥ k))))) ∧
+      Continuity C c (f.d1.1 0) T) ↔
+    (Balanced C ∧ f = linear (rate C η c)) ∧
+      ∃! Λ : ℝ, ∀ x : Vec 4, einsteinL f Λ x =
+        couplingConstant (modes C).ħ η • T x := by
+  rw [select C start deep he hc active f init]
+  constructor
+  · rintro ⟨⟨b,rfl⟩,h⟩
+    rw [first] at h
+    exact ⟨⟨b,rfl⟩,(reconstruction C start T deep b he hc sym).mp h⟩
+  · rintro ⟨⟨b,rfl⟩,h⟩
+    rw [first]
+    exact ⟨⟨b,rfl⟩,(reconstruction C start T deep b he hc sym).mpr h⟩
+
 #print axioms light
 #print axioms normalized
 #print axioms nonneg
@@ -226,5 +379,12 @@ theorem realization (deep : Tendsto depth (𝓝[≠] 0) atTop) (b : Balanced C)
 #print axioms spatial
 #print axioms example_array
 #print axioms realization
+#print axioms ambiguity
+#print axioms shifted_density
+#print axioms shifted_continuity
+#print axioms conserved_shift
+#print axioms reconstruction
+#print axioms calibrated
+#print axioms joint
 end
 end Unification.RegistrationCore.ThermalDigits.ContactGeometry

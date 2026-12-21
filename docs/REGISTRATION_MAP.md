@@ -171,6 +171,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Contact geometry | [ContactGeometry.spatial](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L176) | The four equal-length coordinate probes sense spatial directions. | One probe per coordinate. |
 | Contact geometry | [ContactGeometry.example_array](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L182) | That same array is balanced and active. | Equal lengths and unit scales. |
 | Contact geometry | [ContactGeometry.realization](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L201) | The same array design gives the area response, energy flux and an Einstein solution. | Balance, the expanding branch and a chosen zero cosmological constant pressure. |
+| Contact geometry | [ContactGeometry.ambiguity](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L224) | Null flux determines the tensor up to a metric multiple at each event. | Symmetry, balance, deep contacts and positive scale. |
+| Contact geometry | [ContactGeometry.conserved_shift](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L277) | The metric multiple is constant across the chart. | Add the line continuity law to the flux test. |
+| Contact geometry | [ContactGeometry.reconstruction](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L301) | Flux and continuity are equivalent to the Einstein equation with a unique cosmological constant for a given tensor. | Fixed expanding profile, symmetric tensor and balanced array. |
+| Contact geometry | [ContactGeometry.calibrated](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L333) | One event’s density determines the remaining constant. | An independent density value, continuity and null flux. |
+| Contact geometry | [ContactGeometry.joint](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L349) | The area, clock, flux and continuity tests together characterize the expanding Einstein solutions in this chart. | Symmetric tensor, active array, normalized profile, deep contacts and positive scales. |
 
 ## How the proofs connect
 
@@ -187,6 +192,14 @@ The feedback rule fixes frequencies from word lengths. Each mode also has a coup
 Four equal coordinate probes give a simple example. On a null ray the sum of the three squared spatial components equals the squared time component. The four probes together therefore give twice the single time probe response.
 
 The measured response fixes the profile equation. Requiring a clock to keep registering indefinitely in one direction selects the expanding solution for a positive response. This direction remains an input. Energy flux fixes the null contractions of stress. The construction chooses the remaining pressure term for zero cosmological constant.
+
+### What can the energy measurements determine?
+
+Start with any symmetric frame tensor. The null flux measurements determine all its components except for a multiple of the metric at each event. This follows from the same null-cone argument used for the array. In particular, all compatible tensors have the same spatially uniform enthalpy.
+
+The additional continuity law specifies the change in density along every straight chart line. It combines zero spatial pressure gradient with the fluid energy equation for the selected expansion rate. Subtract the density of the zero-constant solution. The difference has zero derivative along every line, so the freedom reduces to one constant throughout the chart.
+
+For each full tensor passing these tests there is exactly one cosmological constant. Different tensors can pass the same flux tests. An independent density measurement at one event fixes the remaining freedom. The model supplies neither that measurement nor a derivation of the continuity law from contact dynamics.
 
 ## From the contact word to the field equation
 
@@ -299,6 +312,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactGeometry.joint ContactGeometry.ambiguity
+python3 tools/registration_map.py --route ContactGeometry.joint Affine.selection
+python3 tools/registration_map.py --route ContactGeometry.joint ContactField.convergent
 python3 tools/registration_map.py --route ContactGeometry.realization ContactField.convergent
 python3 tools/registration_map.py --route ContactGeometry.select Affine.selection
 python3 tools/registration_map.py --route ContactField.feedback_field ContactField.convergent
