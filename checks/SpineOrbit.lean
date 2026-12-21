@@ -1990,6 +1990,152 @@ theorem unbounded_ring (form : QuadraticGrowth S) (hk : IsNull k)
     exact_mod_cast h.trans (Nat.le_succ _))
   linarith
 
+
+section Drive
+open Filter Topology Unification.Unruh InfiniteLadder ThermalDigits ThermalDigits.ContactField
+open PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum
+
+variable (P : LadderState ℕ) {q : ℝ} (hq : 0 < q)
+
+def contactRun (j : ℕ) (v : Fin d → ℝ) (t : ℝ) : Schedule d where
+  V _ := Fin 2
+  label _ := Fin 2
+  run u := probe P hq j (t * (v ⬝ᵥ u))
+  slot _ := 0
+  start _ := 0
+  stop _ := 1
+  span _ := zero_lt_one
+
+theorem contact_load (j : ℕ) (v u : Fin d → ℝ) (t : ℝ) :
+    growth (contactRun P hq j v t) u =
+      Real.binEntropy (pop (last P hq j) (t * (v ⬝ᵥ u))) := by
+  let G := probe P hq j (t * (v ⬝ᵥ u))
+  have inj : Function.Injective (fun w : Fin 1 → Fin 2 => w (Fin.last 0)) := by
+    intro w z e
+    funext l
+    rw [Subsingleton.elim l (Fin.last 0)]
+    exact e
+  change shannonEntropy (G.seqDist 1) - shannonEntropy (G.seqDist 0) = _
+  rw [shannonEntropy_of_subsingleton (G.seqDist 0),sub_zero,
+    ← shannonEntropy_push_of_injective inj,G.seqDist_last,blockDist_eq_pushDist]
+  change shannonEntropy (pushDist (fun i => i) (diagDist (G.pre 0))) = _
+  have e : diagDist (G.pre 0) = observed P hq j (t * (v ⬝ᵥ u)) := by
+    ext i
+    simp only [observed,QuantumHistory.state_succ,diagDist,pinchDensity_mat,pinch_apply,ite_true]
+    rfl
+  rw [pushDist_id',e,Response.binary,born]
+
+def threshold (B : ThermalBath) (u : Fin d → ℝ) := B.kT * growth S u
+
+theorem threshold_iff (B : ThermalBath) (u : Fin d → ℝ) (Q : ℝ) :
+    ClearAddress (S.run u) (stride (S.run u) (ringSize S u)) B (S.span u).le Q ↔
+      threshold S B u ≤ Q := by
+  have safe := safe_schedule (S.run u) (dvd_refl (ringSize S u)) (T := S.stop u)
+  rw [clear_address _ _ safe B _ le_rfl,read_entropy _ _ safe le_rfl,
+    read_entropy _ _ safe (S.span u).le]
+  rfl
+
+theorem least_reset (B : ThermalBath) (u : Fin d → ℝ) :
+    IsLeast {Q | ClearAddress (S.run u) (stride (S.run u) (ringSize S u)) B
+      (S.span u).le Q} (threshold S B u) :=
+  ⟨(threshold_iff S B u _).mpr le_rfl,fun _ h => (threshold_iff S B u _).mp h⟩
+
+theorem contact_excess (B : ThermalBath) (j : ℕ) (v u : Fin d → ℝ) (t : ℝ) :
+    threshold (contactRun P hq j v t) B u - threshold (contactRun P hq j v 0) B u =
+      B.kT * gain P hq j (t * (v ⬝ᵥ u)) := by
+  rw [threshold,threshold,← mul_sub,contact_load,contact_load,gain_eq]
+  simp [pop]
+
+
+open ThermalDigits.Response
+variable {depth : ℝ → ℕ}
+
+theorem raw_diverges (B : ThermalBath) (lt : q < 1)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (v u : Fin d → ℝ) :
+    Tendsto (fun t => threshold (contactRun P hq (depth t) v t) B u / t^2)
+      (𝓝[≠] 0) atTop := by
+  have hx : Tendsto (fun t => last P hq (depth t)) (𝓝[≠] 0) (𝓝 (excited q)) :=
+    (prepared P hq lt).comp deep
+  have ht : Tendsto (fun t : ℝ => t) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
+  have hy : Tendsto (fun t => pop (last P hq (depth t)) (t * (v ⬝ᵥ u)))
+      (𝓝[≠] 0) (𝓝 (excited q)) := by
+    simpa [pop] using hx.add (((hx.const_mul 2).const_sub 1).mul
+      ((Real.continuous_sin.continuousAt.tendsto.comp (ht.mul_const (v ⬝ᵥ u))).pow 2))
+  have pos : 0 < B.kT * Real.binEntropy (excited q) :=
+    mul_pos B.kT_pos (Real.binEntropy_pos (by unfold excited; positivity)
+      ((div_lt_iff₀ (by positivity : 0 < 1+q)).mpr (by linarith)))
+  have lim := (Real.binEntropy_continuous.continuousAt.tendsto.comp hy).const_mul B.kT
+  apply tendsto_atTop.2
+  intro b
+  have small := (ht.pow 2).const_mul b
+  simp only [zero_pow (by decide : 2 ≠ 0),mul_zero] at small
+  filter_upwards [small.eventually (Iio_mem_nhds (half_pos pos)),
+    lim.eventually (Ioi_mem_nhds (half_lt_self pos)),
+    self_mem_nhdsWithin] with t h large ne
+  rw [threshold,contact_load,le_div_iff₀ (sq_pos_of_ne_zero (show t ≠ 0 from ne))]
+  exact le_trans (le_of_lt h) (le_of_lt large)
+
+variable {n : ℕ} (D : ArrayData d n) (initial : Fin n → LadderState ℕ)
+
+def excessSignal (B : ThermalBath) (depth : ℝ → ℕ) (u : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, (threshold (contactRun (initial i) (D.valid i).1 (depth t) (D.row i) t) B u -
+    threshold (contactRun (initial i) (D.valid i).1 (depth t) (D.row i) 0) B u) / t^2
+
+theorem excess_limit (B : ThermalBath) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (u : Fin d → ℝ) :
+    Tendsto (excessSignal D initial B depth u) (𝓝[≠] 0)
+      (𝓝 (B.kT * (u ⬝ᵥ (D.form D.entropyWeight *ᵥ u)))) := by
+  rw [ArrayData.quadratic,Finset.mul_sum]
+  unfold excessSignal
+  apply tendsto_finsetSum
+  intro i _
+  simp only [contact_excess, mul_div_assoc, ArrayData.entropyWeight]
+  rw [mul_right_comm
+    (contrast (D.base i))]
+  exact (weak_gain (initial i) (D.valid i).1 (D.valid i).2 deep _).const_mul _
+
+
+theorem calibrated_iff (B : ThermalBath) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (u : Fin d → ℝ) (i : Fin n) (hit : D.row i ⬝ᵥ u ≠ 0) :
+    Tendsto (fun t => excessSignal D initial B depth u t -
+      ContactField.heat D initial depth u t) (𝓝[≠] 0) (𝓝 0) ↔ B.kT = D.temperature := by
+  have lim := (excess_limit D initial B deep u).sub (energy_limit D initial deep u)
+  rw [ArrayData.first_law] at lim
+  constructor
+  · intro test
+    exact mul_right_cancel₀ (D.visible u i hit).ne'
+      (sub_eq_zero.mp (tendsto_nhds_unique lim test))
+  · intro e
+    rw [e,sub_self] at lim
+    exact lim
+
+/-- One visible test per point suffices to calibrate the bath.
+The field and the identification of excitation flux are still inputs. -/
+theorem excess_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (modes : M → ArrayData d n) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (modes x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => excessSignal (modes x) (seed x) (bath x) depth u t -
+        ContactField.heat (modes x) (seed x) depth u t) (𝓝[≠] 0) (𝓝 0))
+    (flux : ∀ x k, IsNull k → Tendsto (ContactField.heat (modes x) (seed x) depth k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x k, IsNull k → Tendsto (excessSignal (modes x) (seed x) (bath x) depth k)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  rw [← clausius_iff_einstein hd F]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun hk => ?_
+  obtain ⟨u,i,hit,e⟩ := test x
+  have cal := (calibrated_iff (modes x) (seed x) (bath x) deep u i hit).mp e
+  have lim := excess_limit (modes x) (seed x) (bath x) deep k
+  rw [cal,← ArrayData.first_law,← tendsto_nhds_unique (flux x k hk)
+    (energy_limit (modes x) (seed x) deep k)] at lim
+  rw [← temp,mul_assoc]
+  exact ⟨fun h => tendsto_nhds_unique lim h,fun h => h ▸ lim⟩
+
+end Drive
 #print axioms bounds
 #print axioms funds
 #print axioms supply
@@ -2134,5 +2280,13 @@ theorem unbounded_ring (form : QuadraticGrowth S) (hk : IsNull k)
 #print axioms scale_growth
 #print axioms size_floor
 #print axioms unbounded_ring
+#print axioms contact_load
+#print axioms threshold_iff
+#print axioms least_reset
+#print axioms contact_excess
+#print axioms raw_diverges
+#print axioms excess_limit
+#print axioms calibrated_iff
+#print axioms excess_field
 end
 end SpineCutBudget.Orbit

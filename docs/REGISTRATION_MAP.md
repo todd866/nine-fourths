@@ -82,6 +82,14 @@ The two endpoint entropy allowances must differ by η times the signed area chan
 
 **Can the reading itself predict geometry?** A [fitted schedule](../checks/SpineOrbit.lean#L1770) exists for any nonnegative null flux. It chooses the outcome entropy after the flux is given. For example, with identity stress and Ricci equal to a times the identity, the same positive-flux history fits every a, while the balance test selects a = 1. This separates fitting the record from predicting curvature. The open task is to generate the schedule independently and derive a compatible field.
 
+### What does a weak drive add to the reset cost?
+
+Compare two runs on the same prepared population, one rotated and one idle. Both write a single label to a blank ring. Each run has a [least reset budget](../checks/SpineOrbit.lean#L2038). The idle probe already carries uncertainty. At increasing contact depth the [absolute budget per squared drive diverges](../checks/SpineOrbit.lean#L2053), even for a direction that excites no mode.
+
+Subtract the idle budget at each depth before dividing by squared drive. The [array limit](../checks/SpineOrbit.lean#L2084) gives a quadratic form fixed by the oscillator rows and frequencies. This difference compares two experiments. It gives no discount on the cost of clearing either record and does not provide an exact finite schedule for assembleSchedule.
+
+[The field test](../checks/SpineOrbit.lean#L2114) compares this limit with kT times the horizon entropy change. Matching the excitation response in one responsive direction per point calibrates the bath. The test still needs the horizon geometry, the identification of the bath scale with horizon temperature and the excitation flux in every null direction.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -121,6 +129,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Drive | [Orbit.least_reset](../checks/SpineOrbit.lean#L2038) | The ring threshold is the least feasible reset budget. | The earlier record remains available. |
+| Drive | [Orbit.contact_load](../checks/SpineOrbit.lean#L2009) | The first recorded outcome has binary entropy given by the rotated population. | One spent probe with a two-label measurement. |
+| Drive | [Orbit.contact_excess](../checks/SpineOrbit.lean#L2043) | The driven threshold minus the idle threshold equals kT times the quantum entropy gain. | Compare equal contact depths at the same bath. |
+| Drive | [Orbit.raw_diverges](../checks/SpineOrbit.lean#L2053) | The absolute threshold divided by squared drive tends to infinity. | Contact depth diverges and the limiting population is mixed. |
+| Drive | [Orbit.excess_limit](../checks/SpineOrbit.lean#L2084) | The sum of excess thresholds per squared drive converges to the entropy quadratic form times kT. | Separate resets for a finite array with prescribed rows and frequencies. |
+| Drive | [Orbit.calibrated_iff](../checks/SpineOrbit.lean#L2098) | Agreement with excitation energy in one responsive direction fixes the bath energy scale. | A row must have nonzero projection on the test direction. |
+| Drive | [Orbit.excess_field](../checks/SpineOrbit.lean#L2114) | The excess reset area test is equivalent to Einstein’s equation. | Supplied horizon field, bath identification, calibration and flux matching. |
 | Horizon construction | [Orbit.device_info](../checks/SpineOrbit.lean#L1588) | The ring’s conditional information equals the increase in sequential outcome entropy. | The ring size is the product of used sector counts through the stop step. |
 | Horizon construction | [Orbit.device_heat](../checks/SpineOrbit.lean#L1597) | The model’s write process exports zero heat throughout the selected interval. | Tight endpoints, initially blank ring, no reuse or preparation charge. |
 | Horizon construction | [Orbit.reserve_minimal](../checks/SpineOrbit.lean#L1645) | The starting capacity is the smallest consistent with the endpoint entropy bounds and prescribed area change. | Capacity here means a real entropy allowance. It can differ from log register size. |
@@ -676,6 +691,11 @@ mkdir -p .lake
 )
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route Orbit.excess_field Orbit.contact_load
+python3 tools/registration_map.py --route Orbit.excess_field ContactField.weak_gain
+python3 tools/registration_map.py --route Orbit.excess_field ContactField.energy_limit
+python3 tools/registration_map.py --route Orbit.least_reset Orbit.clear_address
+python3 tools/registration_map.py --route Orbit.raw_diverges ContactField.prepared
 python3 tools/registration_map.py --route Orbit.assembleSchedule Orbit.register_decodes
 python3 tools/registration_map.py --route Orbit.assembleSchedule Orbit.device_load
 python3 tools/registration_map.py --route Orbit.assembleSchedule Orbit.read_funds
