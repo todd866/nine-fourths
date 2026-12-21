@@ -750,6 +750,14 @@ With geometric initial ladder ratio q in (0,1), set p₀ = q/(1+q). Use half the
 
 The center, rate bounds and preparation are design inputs. [Orbit.thermal_ready](../checks/SpineOrbit.lean#L16194) gives eventual cooling for a general initial ladder, without a preparation budget or an exact baseline at finite depth. Other trajectories and unknown center searches are outside this comparison.
 
+### What does the peak score forget about time?
+
+[Orbit.peak_blind](../checks/SpineOrbit.lean#L16387) works for every profile. Reversing the trajectory exchanges the two outer batches. The peak score uses their maximum and the middle reading, so every event defined by that score has exactly the same probability after reversal, for every batch size.
+
+For a bounce displaced by u, [Orbit.moved_law](../checks/SpineOrbit.lean#L16317) keeps the same exchange dynamics and [Orbit.moved_reverse](../checks/SpineOrbit.lean#L16380) sends u to −u. At settings −d, 0, d, [Orbit.moved_peak](../checks/SpineOrbit.lean#L16349) puts the true middle population strictly above both neighbors exactly when |u| < d/2. At equality it ties one neighbor. This criterion concerns the sign of the true score. A positive detection threshold still requires a margin.
+
+Keep the ordered outer fractions instead and subtract the left from the right. For u ≠ 0, the true difference Δ has the sign of u. [Orbit.ordered_center](../checks/SpineOrbit.lean#L16424) bounds the chance of a wrong sign or tie by 2/(m |Δ|²) for m independent shots at each setting. The bound can exceed one for small differences. The order of the readings provides an external reference. This locates the center relative to that reference and leaves the origin of time orientation open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -789,6 +797,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Ordering and reversal | [Orbit.peak_blind](../checks/SpineOrbit.lean#L16387) | The peak score has identical event probabilities in a profile and its reverse at every sample count. | Symmetric settings and the product sampling law. |
+| Ordering and reversal | [Orbit.ordered_center](../checks/SpineOrbit.lean#L16424) | Ordered outer readings estimate the side of a displaced center with an explicit error bound. | Shifted bounce, positive spacing and rate, nonzero displacement, cold probe and supplied ordering. |
+| Ordering and reversal | [Orbit.moved_peak](../checks/SpineOrbit.lean#L16349) | The true peak score is positive exactly within half a sample spacing of the center. | Strict threshold zero at the population level. |
+| Ordering and reversal | [Orbit.moved_order](../checks/SpineOrbit.lean#L16336) | The nearer probe has higher excitation probability. | Cold baseline, positive rate and shared window drive. |
+| Ordering and reversal | [Orbit.moved_law](../checks/SpineOrbit.lean#L16317) | Time translation preserves the bounce exchange equations. | Translate without rescaling the inverse scale. |
+| Ordering and reversal | [Orbit.moved_wave](../checks/SpineOrbit.lean#L16306) | The shifted inverse scale is the reciprocal hyperbolic cosine. | Translated bounce. |
+| Ordering and reversal | [Orbit.translate_derivative](../checks/SpineOrbit.lean#L16311) | Translation shifts the evaluation argument in the derivative. | Real scalar trajectory. |
+| Ordering and reversal | [Orbit.moved_reverse](../checks/SpineOrbit.lean#L16380) | Reversal negates the center displacement. | Translated bounce. |
+| Ordering and reversal | [Orbit.peak_swap](../checks/SpineOrbit.lean#L16367) | Exchanging outer batches preserves the distribution of the score. | Independent Bernoulli batches of equal size. |
+| Ordering and reversal | [Orbit.ordered_tail](../checks/SpineOrbit.lean#L16401) | The probability of an outer difference error at least δ is at most 2/(m δ²). | Positive batch size and tolerance. |
 | Common probe | [Orbit.thermal_window](../checks/SpineOrbit.lean#L16285) | A geometric ladder fixes the threshold and sample budget for two families before sampling. | Known ratio in (0,1), normalized free profiles below a rate cap and centered bounces above a rate floor. |
 | Common probe | [Orbit.window_test](../checks/SpineOrbit.lean#L16255) | One threshold controls false alarms on free profiles and misses on centered bounces. | Known cold baseline, common drive, independent batches and prescribed spacing. |
 | Common probe | [Orbit.window_alarm](../checks/SpineOrbit.lean#L16211) | The free family has false alarm probability at most the risk. | Normalized at the middle setting with a positive bounded rate. |
@@ -2427,6 +2445,12 @@ python3 tools/registration_map.py --route Orbit.window_test Orbit.design_mono
 python3 tools/registration_map.py --route Orbit.window_test Orbit.bounce_population
 python3 tools/registration_map.py --route Orbit.window_alarm Orbit.free_pair
 python3 tools/registration_map.py --route Orbit.window_alarm Orbit.finite_peak_test
+python3 tools/registration_map.py --route Orbit.peak_blind Orbit.peak_swap
+python3 tools/registration_map.py --route Orbit.ordered_center Orbit.moved_peak
+python3 tools/registration_map.py --route Orbit.ordered_center Orbit.tie_tail
+python3 tools/registration_map.py --route Orbit.moved_peak Orbit.probe_order
+python3 tools/registration_map.py --route Orbit.moved_law Orbit.bounce_law
+python3 tools/registration_map.py --route Orbit.moved_order Orbit.moved_wave
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

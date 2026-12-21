@@ -16299,6 +16299,163 @@ theorem thermal_window {q : ℝ} (hq : 0 < q) (lt : q < 1) (k : ℕ)
   rw [geometric_ready hq lt] at test
   exact test
 
+
+def movedBounce (a u : ℝ) : Profile :=
+  ⟨fun z => (bounce a).1 (z-u), (bounce a).2.comp (contDiff_id.sub contDiff_const)⟩
+
+theorem moved_wave (a u z : ℝ) :
+    wave (movedBounce a u) z = (Real.cosh (a*(z-u)))⁻¹ := by
+  have e : (movedBounce a u).1 z = Real.log (Real.cosh (a*(z-u))) := neg_neg _
+  rw [wave,e,Real.exp_neg,Real.exp_log (Real.cosh_pos _)]
+
+theorem translate_derivative {F : ℝ → ℝ} {v : ℝ} (z u : ℝ)
+    (h : HasDerivAt F v (z-u)) : HasDerivAt (fun x => F (x-u)) v z := by
+  have t := h.comp z ((hasDerivAt_id' z).sub_const u)
+  rw [mul_one] at t
+  exact t
+
+theorem moved_law (a u : ℝ) :
+    ExchangeLaw (movedBounce a u) a (fun z => a * wave (movedBounce a u) z ^ 2) := by
+  have waveEq : wave (movedBounce a u) = fun z => wave (bounce a) (z-u) := by
+    funext z
+    simp only [wave,movedBounce]
+  have v : velocity (movedBounce a u) = fun z => velocity (bounce a) (z-u) := by
+    funext z
+    have d := wave_deriv (movedBounce a u) z
+    rw [waveEq] at d
+    exact d.unique (translate_derivative z u (wave_deriv (bounce a) (z-u)))
+  constructor
+  · intro z
+    rw [v,waveEq]
+    have hz := (bounce_law a).1 (z-u)
+    exact translate_derivative (F := velocity (bounce a)) z u hz
+  intro z
+  convert ((wave_deriv (movedBounce a u) z).pow 2).const_mul a using 1
+  ring
+
+theorem moved_order (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
+    (cold : last P hq l < 1/2) {a : ℝ} (ha : 0 < a) (A d u s t : ℝ) :
+    let Q := probeAt P hq k l (movedBounce a u) (windowDrive A d)
+    (Q s).prob true < (Q t).prob true ↔ |t-u| < |s-u| := by
+  intro Q
+  have safe (x : ℝ) : windowDrive A d * wave (movedBounce a u) x ≤ Real.pi/2 := by
+    rw [moved_wave,← div_eq_mul_inv]
+    exact (div_le_self (window_positive A d).le (Real.one_le_cosh _)).trans (window_small A d)
+  unfold Q
+  rw [probe_order P hq k l cold _ (window_positive A d) (safe s) (safe t),
+    moved_wave,moved_wave,inv_lt_inv₀ (Real.cosh_pos _) (Real.cosh_pos _),
+    Real.cosh_lt_cosh,abs_mul,abs_mul,abs_of_pos ha,mul_lt_mul_iff_right₀ ha]
+
+theorem moved_peak (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
+    (cold : last P hq l < 1/2) {a d : ℝ} (ha : 0 < a) (hd : 0 < d) (A u : ℝ) :
+    let Q := probeAt P hq k l (movedBounce a u) (windowDrive A d)
+    (0 < peakScore ((Q (0-d)).prob true) ((Q 0).prob true) ((Q (0+d)).prob true) ↔
+      |u| < d/2) ∧
+    (((Q (0-d)).prob true < (Q (0+d)).prob true) ↔ 0 < u) ∧
+    (((Q (0+d)).prob true < (Q (0-d)).prob true) ↔ u < 0) := by
+  intro Q
+  have ord (x y : ℝ) : (Q x).prob true < (Q y).prob true ↔ (y-u)^2 < (x-u)^2 :=
+    (moved_order P hq k l cold ha A d u x y).trans sq_lt_sq.symm
+  rw [peakScore,sub_pos,max_lt_iff,ord,ord,ord,ord,abs_lt]
+  have e (x y : ℝ) : x < y ↔ d*x < d*y := (mul_lt_mul_iff_right₀ hd).symm
+  rw [e (-(d/2)) u,e u (d/2),e 0 u,e u 0]
+  constructor
+  · constructor <;> rintro ⟨h,j⟩ <;> constructor <;> linarith
+  constructor <;> constructor <;> intro h <;> linarith
+
+
+theorem peak_swap (m : ℕ) (l b r : ProbDist Bool) (E : ℝ → Prop) :
+    eventMass (peakLaw m l b r) (fun w => E (peakRead w)) =
+    eventMass (peakLaw m r b l) (fun w => E (peakRead w)) := by
+  unfold peakLaw
+  rw [product_event,product_event]
+  simp only [Fintype.sum_prod_type,ProbDist.prod]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro i _
+  apply Finset.sum_congr rfl
+  intro j _
+  simp only [peakRead,peakScore,max_comm (empiricalTie j) (empiricalTie i),mul_comm]
+
+theorem moved_reverse (a u : ℝ) :
+    Conformal.Affine.reverse (movedBounce a u) = movedBounce a (-u) := by
+  apply Subtype.ext
+  funext t
+  simp only [Conformal.Affine.reverse,movedBounce,bounce,Conformal.Affine.symmetric,neg_neg]
+  rw [show a*(-t-u) = -(a*(t- -u)) by ring,Real.cosh_neg]
+
+theorem peak_blind (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l m : ℕ)
+    (A d : ℝ) (f : Profile) (E : ℝ → Prop) :
+    eventMass (windowLaw P hq k l m A d f) (fun w => E (peakRead w)) =
+    eventMass (windowLaw P hq k l m A d (Conformal.Affine.reverse f))
+      (fun w => E (peakRead w)) := by
+  unfold windowLaw
+  dsimp only
+  rw [peak_swap]
+  simp [probeAt,wave,Conformal.Affine.reverse]
+
+
+def orderedRead (w : (Bits m × Bits m) × Bits m) :=
+  empiricalTie w.1.2 - empiricalTie w.1.1
+
+theorem ordered_tail (l b r : ProbDist Bool) (hm : 0 < m) {δ : ℝ} (pos : 0 < δ) :
+    eventMass (peakLaw m l b r) (fun w =>
+      δ ≤ |orderedRead w - (r.prob true - l.prob true)|) ≤ 2 / (m * δ^2) := by
+  let bad := fun (q : ProbDist Bool) (w : Bits m) => δ/2 ≤ |q.prob true - empiricalTie w|
+  have bound (q : ProbDist Bool) :
+      eventMass (independentCopies m q) (bad q) ≤ 1 / (m * δ^2) := by
+    have e := tie_tail q hm (half_pos pos) (bad q) (fun _ h => h)
+    rwa [show 4*(m:ℝ)*(δ/2)^2 = m*δ^2 by ring] at e
+  unfold peakLaw orderedRead
+  rw [left_event _ _ (fun z : Bits m × Bits m => δ ≤ |empiricalTie z.2 - empiricalTie z.1 -
+    (r.prob true - l.prob true)|)]
+  refine le_trans (event_cover _ _ (fun w => bad l w.1) (fun w => bad r w.2) ?_) ?_
+  · intro w e
+    by_contra fail
+    simp only [bad,not_or,not_le,abs_lt] at fail
+    apply e.not_gt
+    rw [abs_lt]
+    constructor <;> linarith [fail.1.1,fail.1.2,fail.2.1,fail.2.2]
+  rw [left_event,right_event]
+  refine (add_le_add (bound l) (bound r)).trans_eq ?_
+  ring
+
+
+theorem ordered_center (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
+    (cold : last P hq l < 1/2) {a d : ℝ} (ha : 0 < a) (hd : 0 < d)
+    (A u : ℝ) (ne : u ≠ 0) (hm : 0 < m) :
+    let Q := probeAt P hq k l (movedBounce a u) (windowDrive A d)
+    let diff := (Q (0+d)).prob true - (Q (0-d)).prob true
+    0 < |diff| ∧ eventMass (windowLaw P hq k l m A d (movedBounce a u))
+      (fun w => u * orderedRead w ≤ 0) ≤ 2 / (m * |diff|^2) := by
+  intro Q diff
+  have cmp := (moved_peak P hq k l cold ha hd A u).2
+  have signs : (0 < u ∧ 0 < diff) ∨ (u < 0 ∧ diff < 0) := by
+    rcases ne.lt_or_gt with h | h
+    · exact Or.inr ⟨h,sub_neg.mpr (cmp.2.mpr h)⟩
+    exact Or.inl ⟨h,sub_pos.mpr (cmp.1.mpr h)⟩
+  have pos : 0 < |diff| := abs_pos.mpr (by rcases signs with h | h <;> linarith [h.2])
+  refine ⟨pos,le_trans ?_ (ordered_tail (Q (0-d)) (Q 0) (Q (0+d)) hm pos)⟩
+  unfold eventMass
+  apply Finset.sum_le_sum
+  intro w _
+  by_cases e : u * orderedRead w ≤ 0
+  · have err : |diff| ≤ |orderedRead w - diff| := by
+      rcases signs with h | h
+      · rw [abs_of_pos h.2]
+        linarith [nonpos_of_mul_nonpos_right e h.1,neg_le_abs (orderedRead w - diff)]
+      rw [abs_of_neg h.2]
+      have nn : 0 ≤ orderedRead w := by
+        by_contra! hneg
+        exact e.not_gt (mul_pos_of_neg_of_neg h.1 hneg)
+      linarith [le_abs_self (orderedRead w - diff)]
+    rw [ite_eq_left e,ite_eq_left err]
+    exact le_rfl
+  rw [ite_eq_right e]
+  split
+  · exact ProbDist.nonneg _ _
+  exact le_rfl
+
 end FinitePeak
 
 end CurrentMetric
@@ -17227,5 +17384,15 @@ end QuarterField
 #print axioms design_mono
 #print axioms window_test
 #print axioms thermal_window
+#print axioms moved_wave
+#print axioms translate_derivative
+#print axioms moved_law
+#print axioms moved_order
+#print axioms moved_peak
+#print axioms peak_swap
+#print axioms moved_reverse
+#print axioms peak_blind
+#print axioms ordered_tail
+#print axioms ordered_center
 end
 end SpineCutBudget.Orbit
