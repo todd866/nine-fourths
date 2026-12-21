@@ -1221,6 +1221,20 @@ The source loses exactly the mean gain. With two levels, g = W and the mean gain
 
 This is energy deposited in the receiver. To count useful work one must also specify which operations can discharge it. The proof assumes a complementary spectrum and conserving gates. The horizon mass curve supplies the gaps and leaves the interaction mechanism open.
 
+### Can the receiver discharge the energy on its own?
+
+Use a source with energies base and base − d and a receiver with energies 0 and d, where d > 0. Start at (false, false). Two total-energy conserving gates would take the pair to (true, true) with certainty. Insert a nonselective measurement between them. The controller gets only the final receiver and can apply any unitary to it. We count the largest possible reduction in its mean energy, excluding the cost of the control.
+
+Let a be the intermediate probability of (true, true). By [Orbit.bit_reduced](../checks/SpineOrbit.lean#L25919) and [Orbit.bit_target](../checks/SpineOrbit.lean#L25940), the final receiver is diagonal. Its excited population is 1 if the measurement groups the two paths together, and a² + (1 − a)² if it separates them. By [Orbit.local_work_optimum](../checks/SpineOrbit.lean#L25992), a flip is optimal.
+
+| Measurement | Mean receiver energy | Maximum local energy reduction |
+| --- | --- | --- |
+| Paths grouped | d | d |
+| Paths distinguished | d [a² + (1 − a)²] | d (2a − 1)² |
+| Distinguished equal split | d/2 | 0 |
+
+In the last row, [Orbit.resolved_half_passive](../checks/SpineOrbit.lean#L26016) proves that **every** receiver unitary leaves its energy unchanged. Thus the [mean energy bound](#how-much-energy-does-the-receiver-retain-after-a-measurement) alone can overstate what local control can recover. Feedback from a retained record, joint control and a physical work store would each change the operations available. The interaction and the choice of measurement remain inputs.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1260,6 +1274,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Local work | [Orbit.bit_shell_entry](../checks/SpineOrbit.lean#L25894) | A matched pair cannot transition to an unmatched pair. | Complementary two-level Hamiltonian with a positive gap. |
+| Local work | [Orbit.bit_output_row](../checks/SpineOrbit.lean#L25908) | Every unmatched row of the final joint density matrix vanishes. | Matched ground start, two conserving unitaries and an intermediate block measurement. |
+| Local work | [Orbit.bit_reduced](../checks/SpineOrbit.lean#L25919) | The reduced receiver is diagonal and its excited population equals the joint top probability. | No access to the source or label. |
+| Local work | [Orbit.bit_target](../checks/SpineOrbit.lean#L25940) | The final top probability is one for indistinguishable paths and the sum of squared path weights otherwise. | Perfect uninterrupted transfer. The first gate conserves total energy. |
+| Local work | [Orbit.bit_unitary_drop](../checks/SpineOrbit.lean#L25972) | For a diagonal receiver the energy reduction equals the transition probability times the inversion times the gap. | Arbitrary two-level unitary control. |
+| Local work | [Orbit.local_work_optimum](../checks/SpineOrbit.lean#L25992) | A flip attains the maximum local energy reduction. It gives the full gap for one label and the gap times squared path imbalance for distinct labels. | Perfect uninterrupted transfer with two conserving gates. The external control is unrestricted and its cost is excluded. |
+| Local work | [Orbit.resolved_half_passive](../checks/SpineOrbit.lean#L26016) | The receiver holds half the gap and every local unitary leaves its energy unchanged. | Equal split and distinguishing measurement with discarded result. |
 | Energy after measurement | [Orbit.read_shell](../checks/SpineOrbit.lean#L25752) | Every final basis output of positive probability has the starting total energy. | Both unitaries commute with the diagonal Hamiltonian. The intermediate measurement groups basis states. |
 | Energy after measurement | [Orbit.mean_target_bounds](../checks/SpineOrbit.lean#L25774) | A target probability and bounds on the other occupied levels bound the mean. | Only levels with nonzero probability need bounds. |
 | Energy after measurement | [Orbit.ladder_read_budget](../checks/SpineOrbit.lean#L25805) | Complementary source and receiver energies sum to the initial total in expectation. Misses lie between the lowest and penultimate receiver levels. | Strictly rising receiver ladder. Perfect bottom-to-top transfer without a record. Both gates conserve energy. |
@@ -3686,6 +3707,11 @@ python3 tools/registration_map.py --route Orbit.horizon_read_budget Orbit.read_s
 python3 tools/registration_map.py --route Orbit.horizon_read_budget Orbit.track_increment
 python3 tools/registration_map.py --route Orbit.horizon_read_budget Orbit.track_rises
 python3 tools/registration_map.py --route Orbit.horizon_read_budget Orbit.mean_target_bounds
+python3 tools/registration_map.py --route Orbit.local_work_optimum Orbit.bit_shell_entry
+python3 tools/registration_map.py --route Orbit.local_work_optimum Orbit.bit_target
+python3 tools/registration_map.py --route Orbit.local_work_optimum Orbit.bit_mixing
+python3 tools/registration_map.py --route Orbit.resolved_half_passive Orbit.half_readout
+python3 tools/registration_map.py --route Orbit.resolved_half_passive Orbit.bit_reduced
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

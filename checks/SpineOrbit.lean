@@ -25882,6 +25882,162 @@ theorem horizon_read_budget (L : (Fin (n+2) × Fin (n+2)) → B)
 
 end RecordedEnergy
 
+section ReceiverWork
+open CutStationarity
+open scoped Matrix.Norms.L2Operator
+variable {B : Type} [Fintype B] [DecidableEq B]
+  {U V : Matrix (Bool × Bool) (Bool × Bool) ℂ} (u : Uᴴ * U = 1) (v : Vᴴ * V = 1)
+
+noncomputable def bitShell (base d : ℝ) :=
+  FoldThermo.ham (combinedLevel (fun i => base - spinBit d i) (spinBit d))
+
+theorem bit_shell_entry {base d : ℝ} (hd : 0 < d) (comm : bitShell base d * U = U * bitShell base d)
+    (i j : Bool × Bool) (equal : j.1 = j.2) (diff : i.1 ≠ i.2) : U i j = 0 := by
+  by_contra nz
+  have e := congrArg (fun M : Matrix (Bool × Bool) (Bool × Bool) ℂ => M i j) comm
+  simp only [bitShell,FoldThermo.ham,Matrix.diagonal_mul,Matrix.mul_diagonal] at e
+  rw [mul_comm (U i j)] at e
+  have h := Complex.ofReal_injective (mul_right_cancel₀ nz e)
+  simp only [combinedLevel,equal,sub_add_cancel] at h
+  rcases i with ⟨a,b⟩
+  cases a <;> cases b <;> simp [spinBit] at diff h <;> linarith
+
+noncomputable def bitOutput (L : Bool × Bool → B) :=
+  unitaryConjDensity v (pinchDensity L (unitaryConjDensity u (basisState (false,false))))
+
+theorem bit_output_row (L : Bool × Bool → B) {base d : ℝ} (hd : 0 < d)
+    (first : bitShell base d * U = U * bitShell base d)
+    (second : bitShell base d * V = V * bitShell base d)
+    (i j : Bool × Bool) (diff : i.1 ≠ i.2) : (bitOutput u v L).mat i j = 0 := by
+  change unitaryConj V (pinchDensity L (unitaryConjDensity u (basisState (false,false)))).mat i j = 0
+  simp only [unitaryConj,Matrix.mul_apply,Finset.sum_mul,pinchDensity_mat,pinch_apply,flight_entry]
+  refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun l _ => ?_
+  by_cases h : l.1 = l.2
+  · rw [bit_shell_entry hd second i l h diff,zero_mul,zero_mul]
+  · simp [bit_shell_entry hd first l (false,false) rfl h]
+
+theorem bit_reduced (L : Bool × Bool → B) {base d : ℝ} (hd : 0 < d)
+    (first : bitShell base d * U = U * bitShell base d)
+    (second : bitShell base d * V = V * bitShell base d) :
+    let out := bitOutput u v L
+    (∀ i j, i ≠ j → (margM out).mat i j = 0) ∧
+      (diagDist (margM out)).prob true = (diagDist out).prob (true,true) := by
+  intro out
+  have row := bit_output_row u v L hd first second
+  constructor
+  · intro i j diff
+    change partialTraceLeft out.mat i j = 0
+    rw [partialTraceLeft_apply]
+    refine Finset.sum_eq_zero fun a _ => ?_
+    by_cases h : a = i
+    · subst a
+      rw [← out.isHermitian.eq,Matrix.conjTranspose_apply,row (i,j) (i,i) diff,star_zero]
+    · exact row _ _ h
+  · change (partialTraceLeft out.mat true true).re = _
+    rw [partialTraceLeft_apply,Fintype.sum_bool,row (false,true) (false,true) (by decide),add_zero]
+    rfl
+
+theorem bit_target (L : Bool × Bool → B) {base d : ℝ} (hd : 0 < d)
+    (first : bitShell base d * U = U * bitShell base d)
+    {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * U) i (false,false) = if i = (true,true) then c else 0) :
+    let a := Complex.normSq (U (true,true) (false,false))
+    (diagDist (bitOutput u v L)).prob (true,true) =
+      if L (false,false) = L (true,true) then 1 else a^2 + (1-a)^2 := by
+  intro a
+  let p := diagDist (unitaryConjDensity u (basisState (false,false)))
+  have off (i j : Bool) (diff : i ≠ j) : p.prob (i,j) = 0 := by
+    unfold p
+    rw [flight_pop,bit_shell_entry hd first (i,j) (false,false) rfl diff,map_zero]
+  have high : p.prob (true,true) = a := flight_pop u _ _
+  have low : p.prob (false,false) = 1-a := by
+    have mass := p.sum_eq_one
+    rw [Fintype.sum_prod_type] at mass
+    simp only [Fintype.sum_bool,off false true (by decide),off true false (by decide),high] at mass
+    linarith
+  have law (b : B) : (pushDist L p).prob b =
+      (if L (true,true) = b then a else 0) + (if L (false,false) = b then 1-a else 0) := by
+    rw [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+    simp [off false true (by decide),off true false (by decide),high,low]
+  change (afterRead u v L (false,false)).prob _ = _
+  unfold afterRead
+  rw [transfer_collision u v L phase perfect]
+  change ∑ b, (pushDist L p).prob b ^ 2 = _
+  simp only [law,add_sq,ite_pow,zero_pow (by decide : 2 ≠ 0),Finset.sum_add_distrib,
+    mul_ite,ite_mul,mul_zero,zero_mul,Finset.sum_ite_eq,Finset.mem_univ,ite_true]
+  by_cases h : L (false,false) = L (true,true)
+  · simp [h]; ring
+  · simp [h,Ne.symm h]
+
+theorem bit_unitary_drop (s : DensityMatrix Bool) (diag : ∀ i j, i ≠ j → s.mat i j = 0)
+    (d : ℝ) {W : Matrix Bool Bool ℂ} (unit : Wᴴ * W = 1) :
+    FoldThermo.energy (spinBit d) s - FoldThermo.energy (spinBit d) (unitaryConjDensity unit s) =
+      Complex.normSq (W true false) * ((2 * (diagDist s).prob true - 1) * d) := by
+  have inv : Function.Involutive Bool.not := Bool.not_not
+  have mass := (diagDist s).sum_eq_one
+  rw [Fintype.sum_bool] at mass
+  rw [bit_mixing d s diag unit]
+  simp only [FoldThermo.energy,FoldThermo.ham,Matrix.trace,diag_apply,Matrix.mul_diagonal,
+    Fintype.sum_bool,flippedBit,unitaryConjDensity,basis_entry inv,Bool.not_true,Bool.not_false]
+  simp [spinBit,Complex.mul_re,diagDist] at mass ⊢
+  rw [show Complex.normSq (W true true) = 1 - Complex.normSq (W true false) by
+    linarith [bit_weights unit]]
+  rw [show (s.mat false false).re = 1 - (s.mat true true).re by linarith]
+  ring
+
+noncomputable def localDrop (s : DensityMatrix Bool) (d : ℝ)
+    {W : Matrix Bool Bool ℂ} (unit : Wᴴ * W = 1) :=
+  FoldThermo.energy (spinBit d) s - FoldThermo.energy (spinBit d) (unitaryConjDensity unit s)
+
+theorem local_work_optimum (L : Bool × Bool → B) {base d : ℝ} (hd : 0 < d)
+    (first : bitShell base d * U = U * bitShell base d)
+    (second : bitShell base d * V = V * bitShell base d)
+    {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * U) i (false,false) = if i = (true,true) then c else 0) :
+    let a := Complex.normSq (U (true,true) (false,false))
+    let work := if L (false,false) = L (true,true) then d else (2*a-1)^2 * d
+    let s := margM (bitOutput u v L)
+    localDrop s d (basis_unitary (show Function.Involutive Bool.not from Bool.not_not).injective)
+      = work ∧ ∀ (W : Matrix Bool Bool ℂ) (unit : Wᴴ * W = 1), localDrop s d unit ≤ work := by
+  intro a work s
+  obtain ⟨diag,hit⟩ := bit_reduced u v L hd first second
+  have eq : (2 * (diagDist s).prob true - 1) * d = work := by
+    unfold s work a
+    rw [hit,bit_target u v L hd first phase perfect]
+    split <;> ring
+  have pos : 0 ≤ work := by unfold work; split <;> positivity
+  constructor
+  · rw [localDrop,bit_unitary_drop s diag,eq]
+    simp [basisMove]
+  · intro W unit
+    rw [localDrop,bit_unitary_drop s diag,eq]
+    exact mul_le_of_le_one_left pos (by linarith [bit_weights unit,Complex.normSq_nonneg (W true true)])
+
+theorem resolved_half_passive (L : Bool × Bool → B) (diff : L (false,false) ≠ L (true,true))
+    {d : ℝ} (hd : 0 < d) :
+    let gate := half_unit (false,false) (true,true)
+    let s := margM (bitOutput gate gate L)
+    FoldThermo.energy (spinBit d) s = d/2 ∧
+      ∀ (W : Matrix Bool Bool ℂ) (unit : Wᴴ * W = 1), localDrop s d unit = 0 := by
+  intro gate s
+  have ne : (false,false) ≠ (true,true) := by decide
+  have comm := half_conserves (combinedLevel (fun i => d - spinBit d i) (spinBit d))
+    (false,false) (true,true) (by simp [combinedLevel])
+  obtain ⟨diag,hit⟩ := bit_reduced gate gate L hd (base := d) comm comm
+  have prob : (diagDist s).prob true = 1/2 := by
+    unfold s
+    rw [hit]
+    exact (half_readout L ne).trans (by simp [diff])
+  constructor
+  · change (s.mat true true).re = 1/2 at prob
+    simp [FoldThermo.energy,FoldThermo.ham,Matrix.trace,spinBit,Complex.mul_re,prob]
+    ring
+  · intro W unit
+    rw [localDrop,bit_unitary_drop s diag,prob]
+    ring
+
+end ReceiverWork
+
 end CurrentVote
 
 end FinitePeak
@@ -27456,5 +27612,12 @@ end QuarterField
 #print axioms mean_target_bounds
 #print axioms ladder_read_budget
 #print axioms horizon_read_budget
+#print axioms bit_shell_entry
+#print axioms bit_output_row
+#print axioms bit_reduced
+#print axioms bit_target
+#print axioms bit_unitary_drop
+#print axioms local_work_optimum
+#print axioms resolved_half_passive
 end
 end SpineCutBudget.Orbit
