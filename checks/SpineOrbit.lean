@@ -17845,6 +17845,154 @@ theorem current_duration {u : Fin n → ℝ} (active : 0 < power B) (unit : unit
   rw [e.1]
   exact pulse_duration a s pos flag cap
 
+
+/-- Prepare a set of opposing signs and read only the target's switch flag. -/
+def challenge (G : Fin m → Finset (Fin m)) (i : Fin m) (S : Finset (Fin m)) :=
+  (alignBlank G (fun j => decide (j ∈ S))).2 i
+
+theorem challenge_count (G : Fin m → Finset (Fin m)) (i : Fin m) (S : Finset (Fin m))
+    (fixed : i ∉ S) :
+    challenge G i S = decide ((G i).card < 2 * (G i ∩ S).card) := by
+  have e : (G i).filter (fun j => decide (j ∈ S) ≠ decide (i ∈ S)) = G i ∩ S := by
+    ext j
+    simp [fixed]
+  simp only [challenge,alignBlank,alignStep,Function.comp_apply,followMark,markDissent,
+    Bool.false_xor,dissent,e]
+
+theorem challenge_single (G : Fin m → Finset (Fin m)) (i j : Fin m)
+    (diff : i ≠ j) (many : 2 ≤ (G i).card) :
+    challenge G i {j} = false := by
+  rw [challenge_count G i _ (by simpa using diff)]
+  have h := Finset.card_le_card (show G i ∩ {j} ⊆ ({j} : Finset (Fin m)) from Finset.inter_subset_right)
+  simp only [Finset.card_singleton] at h
+  exact decide_eq_false (by omega)
+
+theorem challenge_pivot (G : Fin m → Finset (Fin m)) (i j : Fin m)
+    (outside : i ∉ G i) :
+    j ∈ G i ↔ ∃ S : Finset (Fin m), i ∉ S ∧ j ∉ S ∧ i ≠ j ∧
+      challenge G i S = false ∧ challenge G i (insert j S) = true := by
+  constructor
+  · intro hj
+    have d : i ≠ j := by rintro rfl; contradiction
+    have hn := Finset.card_pos.mpr ⟨j,hj⟩
+    obtain ⟨S,sub,sz⟩ := Finset.exists_subset_card_eq
+      (show (G i).card / 2 ≤ ((G i).erase j).card by
+        rw [Finset.card_erase_of_mem hj]; omega)
+    have incl := sub.trans (Finset.erase_subset j (G i))
+    have no : i ∉ S := fun h => outside (incl h)
+    have nj : j ∉ S := fun h => (Finset.mem_erase.mp (sub h)).1 rfl
+    refine ⟨S,no,nj,d,?_,?_⟩
+    · rw [challenge_count G i S no,Finset.inter_eq_right.mpr incl,sz]
+      exact decide_eq_false (by omega)
+    · rw [challenge_count G i _ (by simp [d,no]),
+        Finset.inter_eq_right.mpr (Finset.insert_subset hj incl),
+        Finset.card_insert_of_notMem nj,sz]
+      exact decide_eq_true (by omega)
+  · rintro ⟨S,no,_,d,h,k⟩
+    by_contra miss
+    have e : G i ∩ insert j S = G i ∩ S := by
+      ext t
+      by_cases eq : t = j
+      · simp [eq,miss]
+      · simp [eq]
+    rw [challenge_count G i _ (by simp [d,no]),e,← challenge_count G i S no,h] at k
+    contradiction
+
+theorem challenge_identifies (G H : Fin m → Finset (Fin m)) (i : Fin m)
+    (g : i ∉ G i) (h : i ∉ H i) :
+    (∀ S, i ∉ S → challenge G i S = challenge H i S) ↔ G i = H i := by
+  constructor
+  · intro eq
+    ext j
+    rw [challenge_pivot G i j g,challenge_pivot H i j h]
+    apply exists_congr
+    intro S
+    by_cases ok : i ∉ S ∧ i ≠ j
+    · rw [eq S ok.1,eq (insert j S) (by simp [ok.1,ok.2])]
+    · tauto
+  · intro e S fixed
+    rw [challenge_count G i S fixed,challenge_count H i S fixed,e]
+
+
+theorem transcript_bound {X : Type} [Fintype X] {q : ℕ} (report : X → Bits q)
+    (exactRead : Function.Injective report) : Fintype.card X ≤ 2^q := by
+  simpa [Bits,Fintype.card_fun] using Fintype.card_le_of_injective report exactRead
+
+/-- A known group is split at the threshold. One extra input is unknown.
+    Each probe starts with the specified signs and a blank flag register. -/
+theorem challenge_capacity (G : Fin m → Fin m → Finset (Fin m))
+    (i : Fin m) (K C : Finset (Fin m)) (q : ℕ)
+    (fixed : i ∉ K) (away : i ∉ C) (fresh : ∀ j ∈ C, j ∉ K)
+    (row : ∀ j ∈ C, G j i = insert j K) :
+    (∃ S : Fin q → Finset (Fin m), (∀ t, i ∉ S t) ∧
+      Function.Injective (fun j : ↥C => fun t =>
+        challenge (G j) i (S t))) ↔ C.card ≤ 2^q := by
+  constructor
+  · rintro ⟨S,_,inj⟩
+    simpa using transcript_bound (q := q) _ inj
+  intro small
+  obtain ⟨code⟩ := Function.Embedding.nonempty_of_card_le
+    (α := ↥C) (β := Bits q) (by simpa [Bits,Fintype.card_fun] using small)
+  obtain ⟨A,sub,sz⟩ := Finset.exists_subset_card_eq
+    (show (K.card + 1) / 2 ≤ K.card by omega)
+  let S := fun t : Fin q => A ∪ C.filter (fun j => ∃ h : j ∈ C, code ⟨j,h⟩ t = true)
+  have no : ∀ t, i ∉ S t := by
+    intro t
+    have na : i ∉ A := fun h => fixed (sub h)
+    simp [S,na,away]
+  refine ⟨S,no,?_⟩
+  have bit (j : ↥C) (t : Fin q) :
+      challenge (G j) i (S t) = code j t := by
+    have out := fresh j j.property
+    have na : j.val ∉ A := fun h => out (sub h)
+    have mem : j.val ∈ S t ↔ code j t = true := by simp [S,na,j.property]
+    have base : K ∩ S t = A := by
+      ext k
+      by_cases hk : k ∈ K
+      · have nc : k ∉ C := fun h => fresh k h hk
+        simp [S,hk,nc]
+      · have ka : k ∉ A := fun h => hk (sub h)
+        simp [hk,ka]
+    rw [challenge_count _ i _ (no t)]
+    rw [row j j.property,Finset.card_insert_of_notMem out]
+    cases e : code j t
+    · have off : j.val ∉ S t := by simp [mem,e]
+      have eq : insert j.val K ∩ S t = K ∩ S t := by
+        ext k
+        by_cases h : k = j.val <;> simp [h,off]
+      rw [eq,base,sz]
+      exact decide_eq_false (by omega)
+    · have on := mem.mpr e
+      have eq : insert j.val K ∩ S t = insert j.val (K ∩ S t) := by
+        ext k
+        by_cases h : k = j.val <;> simp [h,on]
+      rw [eq,base,Finset.card_insert_of_notMem na,sz]
+      exact decide_eq_true (by omega)
+  intro x y same
+  apply code.injective
+  funext t
+  exact (bit x t).symm.trans ((congrFun same t).trans (bit y t))
+
+
+/-- Copy the single reply before running the internal board backwards. -/
+def challengeEcho (G : Fin m → Finset (Fin m)) (i : Fin m)
+    (z : (Bits m × Bits m) × Bool) :=
+  let out := alignStep G z.1
+  ((markDissent G ∘ followMark) out,z.2 ^^ out.2 i)
+
+theorem challenge_echo (G : Fin m → Finset (Fin m)) (i : Fin m) (S : Finset (Fin m)) :
+    Function.Involutive (challengeEcho G i) ∧
+    let start : Bits m × Bits m := (fun j => decide (j ∈ S),fun _ => false)
+    challengeEcho G i (start,false) = (start,challenge G i S) := by
+  have undo := (align_inverse G).1
+  constructor
+  · rintro ⟨z,b⟩
+    simp only [challengeEcho,undo z]
+    cases b <;> cases (alignStep G z).2 i <;> rfl
+  · intro start
+    simp only [challengeEcho,undo start,Bool.false_xor]
+    rfl
+
 end CurrentVote
 
 end FinitePeak
@@ -18856,5 +19004,12 @@ end QuarterField
 #print axioms fast_drive
 #print axioms fast_limit
 #print axioms current_duration
+#print axioms challenge_count
+#print axioms challenge_single
+#print axioms challenge_pivot
+#print axioms challenge_identifies
+#print axioms transcript_bound
+#print axioms challenge_capacity
+#print axioms challenge_echo
 end
 end SpineCutBudget.Orbit

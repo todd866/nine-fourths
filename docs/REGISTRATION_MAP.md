@@ -816,6 +816,14 @@ The condition also constrains an unmarked oscillator returning to its original s
 
 For T a² ≤ |J|, [Orbit.fast_drive](../checks/SpineOrbit.lean#L17804) bounds the integral of squared force below by J²/T. [Orbit.fast_limit](../checks/SpineOrbit.lean#L17815) proves divergence for fixed nonzero initial velocity as T decreases to zero. This is compatible with the zero signed balance change in [Orbit.pulse_work](../checks/SpineOrbit.lean#L17636). Converting the squared force integral to heat would require a dissipation law. The duration floor depends on the assumed force cap and need not be attainable.
 
+### How quickly can a reply reveal a hidden connection?
+
+A target stays put on ties and switches on a strict opposing majority. [Orbit.challenge_single](../checks/SpineOrbit.lean#L17862) explains why testing one input at a time can miss every connection. [Orbit.challenge_pivot](../checks/SpineOrbit.lean#L17870) holds the target fixed and varies just one other sign against a prepared background. [Orbit.challenge_identifies](../checks/SpineOrbit.lean#L17901) proves that the complete set of these replies determines which sites feed the target.
+
+For a faster test, suppose all inputs except one are known. With K known inputs, put ⌈K/2⌉ in opposition. Assign each candidate a distinct binary word and present one column per trial. The target switches exactly on the ones in the hidden input’s word. [Orbit.challenge_capacity](../checks/SpineOrbit.lean#L17923) gives the sharp probe count. Even adaptive strategies reporting only a fixed number of binary answers obey [Orbit.transcript_bound](../checks/SpineOrbit.lean#L17917). Eight candidates need three trials.
+
+A reply can change the board. [Orbit.challenge_echo](../checks/SpineOrbit.lean#L17983) gives a reversible internal protocol that saves the reply and undoes the update. An outside observer has no guaranteed access to that inverse. The result counts ideal trials. It leaves preparation time, noise, changing commitments and the mapping from oscillator signs to ideas open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -855,6 +863,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Competitive probing | [Orbit.challenge_single](../checks/SpineOrbit.lean#L17862) | An isolated opposing sign cannot switch a target with at least two inputs. | Strict majority, tie stays. |
+| Competitive probing | [Orbit.challenge_pivot](../checks/SpineOrbit.lean#L17870) | Changing one sign can alter the reply in some context exactly when that sign feeds the target. | No self input. The context can depend on the unknown row. |
+| Competitive probing | [Orbit.challenge_identifies](../checks/SpineOrbit.lean#L17901) | All prepared replies determine the full input set at a target. | Requires access to arbitrary sign patterns and a fixed rule without self input. |
+| Competitive probing | [Orbit.challenge_capacity](../checks/SpineOrbit.lean#L17923) | With one unknown additional input among M candidates, q binary challenges suffice exactly when M ≤ 2^q. | Known remaining inputs, independently prepared sign patterns and exact replies. |
+| Competitive probing | [Orbit.challenge_echo](../checks/SpineOrbit.lean#L17983) | Copying a reply and running the internal board backwards restores the prepared state. | Requires the full internal inverse and retains the external reply. |
 | Switching time | [Orbit.current_duration](../checks/SpineOrbit.lean#L17832) | The initial projection J gives a positive duration floor 2 abs(J)/(a² + M) at force cap M. | Nonzero displacement and calibrated projection onto the proposed pulse path. |
 | Switching time | [Orbit.fast_limit](../checks/SpineOrbit.lean#L17815) | The squared force integral diverges as duration tends to zero, even for duration-dependent flags. | Fixed moving initial data and the constructed paths. |
 | Switching time | [Orbit.fast_drive](../checks/SpineOrbit.lean#L17804) | The squared force integral is at least initial speed squared divided by duration for sufficiently fast pulses. | Duration times squared rate at most the initial speed. |
@@ -2630,6 +2643,9 @@ python3 tools/registration_map.py --route Orbit.fast_limit Orbit.drive_square
 python3 tools/registration_map.py --route Orbit.fast_limit Orbit.pulse_speed
 python3 tools/registration_map.py --route Orbit.fast_limit Orbit.pulse_ceiling
 python3 tools/registration_map.py --route Orbit.pulse_budget Orbit.acceleration_budget
+python3 tools/registration_map.py --route Orbit.challenge_capacity Orbit.transcript_bound
+python3 tools/registration_map.py --route Orbit.challenge_identifies Orbit.challenge_count
+python3 tools/registration_map.py --route Orbit.challenge_echo Orbit.align_inverse
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
