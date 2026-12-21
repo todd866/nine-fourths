@@ -351,6 +351,14 @@ On the line, [Orbit.line_trace](../checks/SpineOrbit.lean#L8132) sums over point
 
 [Orbit.line_budget](../checks/SpineOrbit.lean#L8192) uses a bit of the energy transfer as the label. The residual entropy and the subsequent conditional clearing threshold are the same in both directions. The blank site singles out an origin. Persistent local loss alone supplies no preferred sign in this model. The step index counts reversible translations, with no new entropy increment after the first separation.
 
+### Can correlations distinguish the two directions?
+
+Start with m independent source values of entropy H each, encoded as square-root amplitudes, and a blank record. [Orbit.head_group](../checks/SpineOrbit.lean#L8261) gives a reversible head motion. [Orbit.head_local](../checks/SpineOrbit.lean#L8268) shows that a unit step can change only the slot it crosses. On one side the head couples to a different source value at each crossing. On the other it couples repeatedly to the same value.
+
+[Orbit.head_direction](../checks/SpineOrbit.lean#L8333) matches the distribution at each individual slot. [Orbit.head_growth](../checks/SpineOrbit.lean#L8373) gives the reduced source entropy at every distance t from 1 through m. It is **tH on the independent side and H on the repeated side**. The first records agree in entropy. At each subsequent crossing only the independent side gains another H. [Orbit.head_budget](../checks/SpineOrbit.lean#L8309) links that difference to the cost of clearing the source given the recorded word.
+
+[Orbit.head_mirror](../checks/SpineOrbit.lean#L8325) reverses the profile by interchanging the two coupling functions. The direction is supplied by which source values the head accesses. The calculation does not derive this asymmetry from a symmetric initial condition. Each extra increment uses another independent value and a blank slot.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -390,6 +398,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Directional records | [Orbit.head_cancel](../checks/SpineOrbit.lean#L8250) | Each configuration of controlled swaps is self-inverse. | A finite word of record slots. |
+| Directional records | [Orbit.head_group](../checks/SpineOrbit.lean#L8261) | Head displacements compose by addition and reverse exactly. | Two supplied label functions and a blank symbol. |
+| Directional records | [Orbit.head_local](../checks/SpineOrbit.lean#L8268) | A unit move leaves every slot away from the crossing unchanged. | Slots are addressed by distance from the origin. |
+| Directional records | [Orbit.head_read](../checks/SpineOrbit.lean#L8281) | Tracing the word removes coherences between inputs with different recorded prefixes. | Initial pointer word is blank. |
+| Directional records | [Orbit.head_budget](../checks/SpineOrbit.lean#L8309) | The recorded prefix entropy fixes the threshold for clearing the source given that prefix. | Coherent square-root preparation and conditional clearing. |
+| Directional records | [Orbit.head_mirror](../checks/SpineOrbit.lean#L8325) | Exchanging the two label functions reverses the entropy profile. | The sign depends on the coupling. |
+| Directional records | [Orbit.head_direction](../checks/SpineOrbit.lean#L8333) | Each slot has the same marginal in both directions. Full record entropies are mH and H. | Independent source values versus repeated access to one value. |
+| Directional records | [Orbit.head_product](../checks/SpineOrbit.lean#L8359) | Applying separate functions to independent coordinates preserves independence. | Finite product law. |
+| Directional records | [Orbit.head_growth](../checks/SpineOrbit.lean#L8373) | At distance t the two reduced entropies are tH and H. | Distances 1 through m. The two sides use different source correlations. |
 | Pointer recurrence | [Orbit.travel_group](../checks/SpineOrbit.lean#L8120) | Integer pointer translations compose and reverse by changing the sign. | A bilateral line with label-dependent velocity. |
 | Pointer recurrence | [Orbit.line_trace](../checks/SpineOrbit.lean#L8132) | The site sum gives the input at zero and removes coherences between distinct velocities otherwise. | One initially occupied site. The trace is an entrywise sum. |
 | Pointer recurrence | [Orbit.line_rewind](../checks/SpineOrbit.lean#L8143) | The inverse translation recovers the full initial matrix. | Access to the pointer is required. |
@@ -1417,6 +1434,14 @@ python3 tools/registration_map.py --route Orbit.line_budget Orbit.reuse_budget
 python3 tools/registration_map.py --route Orbit.ring_window Orbit.effective_average
 python3 tools/registration_map.py --route Orbit.ring_window Orbit.ring_trace
 python3 tools/registration_map.py --route Orbit.ring_window Orbit.line_trace
+python3 tools/registration_map.py --route Orbit.head_group Orbit.head_cancel
+python3 tools/registration_map.py --route Orbit.head_budget Orbit.head_read
+python3 tools/registration_map.py --route Orbit.head_budget Orbit.retained_entropy
+python3 tools/registration_map.py --route Orbit.head_budget clear_given_iff
+python3 tools/registration_map.py --route Orbit.head_growth Orbit.head_mirror
+python3 tools/registration_map.py --route Orbit.head_growth Orbit.head_product
+python3 tools/registration_map.py --route Orbit.head_growth Orbit.copy_marginals
+python3 tools/registration_map.py --route Orbit.head_direction Orbit.copy_prices
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

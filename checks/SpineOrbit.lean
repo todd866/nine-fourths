@@ -8235,6 +8235,178 @@ theorem line_history (L : X → Bool) (p : ProbDist X)
   rintro ⟨decode,ok⟩
   exact ne ((ok ψ).symm.trans ((congrArg decode (funext fun t => same t.val t.property)).trans (ok δ)))
 
+
+/- The two rows of the source specify what the same head encounters
+on opposite sides of its blank position. -/
+variable {m : ℕ}
+
+def headWord (pos neg : X → Fin m → Y) (blank : Y) (k : ℤ) (x : X) (i : Fin m) :=
+  if (i.val : ℤ) < k then pos x i else if (i.val : ℤ) < -k then neg x i else blank
+
+def headSwap (pos neg : X → Fin m → Y) (blank : Y) (k : ℤ) (x : X)
+    (w : Fin m → Y) (i : Fin m) := Equiv.swap blank (headWord pos neg blank k x i) (w i)
+
+omit [Fintype X] [DecidableEq X] [Fintype Y] in
+theorem head_cancel (pos neg : X → Fin m → Y) (blank : Y) (k : ℤ) (x : X) :
+    Function.Involutive (headSwap pos neg blank k x) := by
+  intro w
+  funext i
+  simp [headSwap]
+
+def headMove (pos neg : X → Fin m → Y) (blank : Y) (t : ℤ)
+    (s : ℤ × X × (Fin m → Y)) :=
+  (s.1+t,s.2.1,headSwap pos neg blank (s.1+t) s.2.1 (headSwap pos neg blank s.1 s.2.1 s.2.2))
+
+omit [Fintype X] [DecidableEq X] [Fintype Y] in
+theorem head_group (pos neg : X → Fin m → Y) (blank : Y) (a b : ℤ)
+    (s : ℤ × X × (Fin m → Y)) :
+    headMove pos neg blank b (headMove pos neg blank a s) = headMove pos neg blank (a+b) s ∧
+    headMove pos neg blank (-a) (headMove pos neg blank a s) = s := by
+  simp [headMove,head_cancel pos neg blank _ _ _,add_assoc]
+
+omit [Fintype X] [DecidableEq X] [Fintype Y] in
+theorem head_local (pos neg : X → Fin m → Y) (blank : Y)
+    (s : ℤ × X × (Fin m → Y)) (i : Fin m)
+    (away : s.1 ≠ i.val) (back : s.1 ≠ -(i.val : ℤ) - 1) :
+    (headMove pos neg blank 1 s).2.2 i = s.2.2 i := by
+  have e : headWord pos neg blank (s.1+1) s.2.1 i = headWord pos neg blank s.1 s.2.1 i := by
+    unfold headWord
+    split_ifs <;> first | rfl | omega
+  simp [headMove,headSwap,e]
+
+def headJoint (pos neg : X → Fin m → Y) (blank : Y) (t : ℤ) (R : Matrix X X ℂ) :=
+  let pre := fun s : X × (Fin m → Y) => (headMove pos neg blank (-t) (t,s)).2
+  (blankInput (fun _ : Fin m => blank) R).submatrix pre pre
+
+theorem head_read (pos neg : X → Fin m → Y) (blank : Y) (t : ℤ) (R : Matrix X X ℂ) :
+    MeasurementAsErasure.partialTraceRight (headJoint pos neg blank t R) =
+      pinch (headWord pos neg blank t) R := by
+  have back (x : X) (w : Fin m → Y) :
+      (headMove pos neg blank (-t) (t,x,w)).2.2 = (fun _ => blank) ↔
+        w = headWord pos neg blank t x := by
+    have e (u : Fin m → Y) : headSwap pos neg blank 0 x u = u := by
+      funext i
+      simp [headSwap,headWord,show ¬ (i.val : ℤ) < 0 by omega]
+    simp only [headMove,add_neg_cancel,e]
+    rw [← (head_cancel pos neg blank t x).injective.eq_iff (a := w) (b := headWord pos neg blank t x)]
+    have r : headSwap pos neg blank t x (headWord pos neg blank t x) = fun _ => blank := by
+      funext i
+      simp [headSwap]
+    rw [r]
+  ext i j
+  rw [partialTraceRight_apply,pinch_apply]
+  simp only [headJoint,Matrix.submatrix_apply,blankInput,Matrix.of_apply,back]
+  rw [Finset.sum_eq_single (headWord pos neg blank t i)]
+  · simp [headMove]
+  · intro w _ h
+    simp [h]
+  · simp
+
+
+def headEntropy (pos neg : X → Fin m → Y) (blank : Y) (p : ProbDist X) (t : ℤ) :=
+  vonNeumannEntropy (pinchDensity (headWord pos neg blank t) (sqrtState p))
+
+theorem head_budget (pos neg : X → Fin m → Y) (blank : Y) (p : ProbDist X) (t : ℤ) (reset : X) :
+    let ψ := sqrtState p
+    let L := headWord pos neg blank t
+    MeasurementAsErasure.partialTraceRight (headJoint pos neg blank t ψ.mat) =
+      (pinchDensity L ψ).mat ∧
+    headEntropy pos neg blank p t = shannonEntropy (pushDist L p) ∧
+    ∀ Q : ℝ, RecordRecovery.ClearGiven bath p id L reset Q ↔
+      bath.kT * (shannonEntropy p - headEntropy pos neg blank p t) ≤ Q := by
+  intro ψ L
+  have e : headEntropy pos neg blank p t = shannonEntropy (pushDist L p) :=
+    retained_entropy p L
+  refine ⟨head_read pos neg blank t ψ.mat,e,?_⟩
+  intro Q
+  have inj : Function.Injective (fun i => (id i,L i)) := fun _ _ e => congrArg Prod.fst e
+  rw [e,RecordRecovery.clear_given_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn]
+
+theorem head_mirror (pos neg : X → Fin m → Y) (blank : Y) (p : ProbDist X) (t : ℤ) :
+    headEntropy pos neg blank p (-t) = headEntropy neg pos blank p t := by
+  have e : headWord pos neg blank (-t) = headWord neg pos blank t := by
+    funext x i
+    unfold headWord
+    split_ifs <;> first | rfl | omega
+  rw [headEntropy,headEntropy,e]
+
+theorem head_direction (law : ProbDist Y) (blank : Y) (j : Fin m) :
+    let src := independentCopies m law
+    let repeatOne := fun w : Fin m → Y => fun _ : Fin m => w j
+    (∀ i : Fin m, pushDist (fun w => w i) src =
+      pushDist (fun w => repeatOne w i) src) ∧
+    headEntropy id repeatOne blank src m = m * shannonEntropy law ∧
+    headEntropy id repeatOne blank src (-m) = shannonEntropy law ∧
+    headEntropy repeatOne id blank src m = shannonEntropy law := by
+  intro src repeatOne
+  have full (f g : (Fin m → Y) → Fin m → Y) :
+      headEntropy f g blank src m = shannonEntropy (pushDist f src) := by
+    have e : headWord f g blank m = f := by
+      funext x i
+      unfold headWord
+      rw [ite_eq_left (by exact_mod_cast i.isLt : (i.val : ℤ) < m)]
+    rw [headEntropy,e,retained_entropy]
+  have shared : pushDist repeatOne src = sharedCopies m law := by
+    unfold sharedCopies
+    conv => rhs; rw [← (copy_marginals law j).1]
+    rw [pushDist_pushDist]
+    rfl
+  refine ⟨fun i => (copy_marginals law i).1.trans (copy_marginals law j).1.symm,?_⟩
+  rw [head_mirror,full,full,shared,show pushDist id src = src from pushDist_id' _]
+  exact ⟨(copy_prices law j).1,(copy_prices law j).2,(copy_prices law j).2⟩
+
+
+theorem head_product (law : ProbDist Y) (f : Fin m → Y → Y) :
+    pushDist (fun w : Fin m → Y => fun i => f i (w i)) (independentCopies m law) =
+      ProbDist.pi (fun i => pushDist (f i) law) := by
+  ext w
+  simp only [pushDist_prob,independentCopies,ProbDist.pi,Finset.sum_filter]
+  rw [Fintype.prod_sum (fun i y => if f i y = w i then law.prob y else 0)]
+  apply Finset.sum_congr rfl
+  intro u _
+  split_ifs with h
+  · exact Finset.prod_congr rfl (fun i _ => (ite_eq_left (congrFun h i)).symm)
+  · rw [funext_iff] at h
+    obtain ⟨i,hi⟩ := not_forall.mp h
+    exact (Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right hi)).symm
+
+theorem head_growth (law : ProbDist Y) (blank : Y) (j : Fin m)
+    {t : ℕ} (ht : 0 < t) (hm : t ≤ m) :
+    let src := independentCopies m law
+    let repeatOne := fun w : Fin m → Y => fun _ : Fin m => w j
+    headEntropy id repeatOne blank src t = t * shannonEntropy law ∧
+    headEntropy id repeatOne blank src (-t) = shannonEntropy law := by
+  intro src repeatOne
+  let f := fun i : Fin m => fun y : Y => if i.val < t then y else blank
+  have mask (a b : (Fin m → Y) → Fin m → Y) :
+      headWord a b blank t = fun w i => f i (a w i) := by
+    funext w i
+    simp [headWord,f,show ¬ (i.val : ℤ) < -(t : ℤ) by omega]
+  rw [head_mirror,headEntropy,headEntropy,mask,mask,retained_entropy,retained_entropy]
+  constructor
+  · unfold src
+    simp only [id_eq,head_product law f,shannonEntropy_pi]
+    have cost (i : Fin m) : shannonEntropy (pushDist (f i) law) =
+        if i.val < t then shannonEntropy law else 0 := by
+      by_cases h : i.val < t
+      · simp [f,h,pushDist_id']
+      simp [f,h,pushDist_const,shannonEntropy_pointMass]
+    simp only [cost,← Finset.sum_filter,Finset.sum_const,nsmul_eq_mul]
+    have count : (Finset.univ.filter (fun i : Fin m => i.val < t)).card = t := by
+      have e : Finset.univ.filter (fun i : Fin m => i.val < t) =
+          Finset.univ.map (Fin.castLEEmb hm) := by
+        ext i
+        simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_map]
+        exact ⟨fun h => ⟨⟨i.val,h⟩,rfl⟩,by rintro ⟨k,rfl⟩; exact k.isLt⟩
+      rw [e,Finset.card_map,Finset.card_univ,Fintype.card_fin]
+    rw [count]
+  · have inj : Function.Injective (fun y : Y => fun i => f i y) := by
+      intro a b eq
+      simpa [f,ht] using congrFun eq (⟨0,ht.trans_le hm⟩ : Fin m)
+    have e := shannonEntropy_push_of_injective inj (pushDist (fun w => w j) src)
+    rw [pushDist_pushDist] at e
+    exact e.trans (congrArg shannonEntropy (copy_marginals law j).1)
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -8715,5 +8887,14 @@ end Chart
 #print axioms ring_window
 #print axioms line_budget
 #print axioms line_history
+#print axioms head_cancel
+#print axioms head_group
+#print axioms head_local
+#print axioms head_read
+#print axioms head_budget
+#print axioms head_mirror
+#print axioms head_direction
+#print axioms head_product
+#print axioms head_growth
 end
 end SpineCutBudget.Orbit
