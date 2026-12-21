@@ -28,12 +28,45 @@ Two places where the compact checks directly use the indexed record theory are w
 - [controller_decodes](../checks/SpineInvariant.lean#L32) uses [decodes_iff_unique](../lean/mathlib/Unification/RegistrationHeat/RecordRecovery.lean#L229) and [unique_iff](../lean/mathlib/Unification/RegistrationHeat/RecordRecovery.lean#L209) to tell when different completed requests hide earlier commands.
 - [revisit_cost](../checks/SpineInvariant.lean#L6891) uses [clear_given_iff](../lean/mathlib/Unification/RegistrationHeat/RecordRecovery.lean#L38) to price the axes visible to an earlier scan and lost to a later one. [depth_separation](../checks/SpineFlowSignal.lean#L817) explains why allowing a variable observation window can matter even for the same recorder.
 
+### Which proofs actually meet?
+
+Run `--common revisit_cost ContactRecovery.reset_budget` to see both uses of the same conditional reset theorem. The scan retains a later record. The probe calculation gives the reset process no side information. The shared theorem makes that difference explicit. For a second comparison, `--common replay_zero ContactRecovery.reset_with_copy` traces both zero heat claims to prediction on the support.
+
+The query follows statement and body references and excludes the starting declarations from the candidates. It minimizes the total number of edges, then the longer path, then the theorem name. A shared theorem can be a general lemma. Check the two paths before inferring that the models describe the same physical process.
+
+### Which results have reached the compact spine?
+
+The first joint export has 255 direct references from the five checks into registration theory. Following references transitively reaches 27 declarations in RecordRecovery and none in PhaseOrbit or ContactRecovery. For instance, the scan and pointer calculations use a common theorem without either proof invoking the other. The query below counts declarations reachable within the export. An omitted intermediate module can also break a path.
+
+```sql
+WITH RECURSIVE reach(id) AS (
+  SELECT id FROM item WHERE module LIKE 'Spine%'
+  UNION
+  SELECT dst FROM edge JOIN reach ON src = reach.id
+)
+SELECT module, count(reach.id) AS reached, count(*) AS indexed
+FROM item LEFT JOIN reach USING(id)
+WHERE module IN ('Unification.RegistrationHeat.RecordRecovery',
+                 'Unification.RegistrationHeat.PhaseOrbit',
+                 'Unification.RegistrationHeat.ContactRecovery')
+GROUP BY module;
+```
+
 ## Reading guide
 
 Each row names a conditional Lean theorem. The last column highlights selected assumptions or limitations. Follow the theorem link for the complete statement. Row order is a reading route. The database records actual declaration references independently.
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Compact spine | [repacked_spine](../checks/SpineCompact.lean#L132) | Repacking preserves the chosen area change and channel count and gives exact discard and heat for the replacement. | Starts from a full spine witness. The replacement can change microscopic behavior. |
+| Compact spine | [depth_separation](../checks/SpineFlowSignal.lean#L817) | An adaptive observation window succeeds almost surely where every fixed finite window fails under positive noise tolerance. | Constructed source, recorder and dilation with a supplied spine witness. |
+| Compact spine | [controller_decodes](../checks/SpineInvariant.lean#L32) | The final controller record decodes its past exactly when at most one supported request has completed. | Counter and command history with the specified completion rule. |
+| Compact spine | [balanced_loss](../checks/SpineInvariant.lean#L49) | Einstein balance can coexist with positive heat and a missing terminal decoder on every null pencil. | One-point witness in dimension at least three, with a prescribed fraction below one stored. |
+| Compact spine | [joint_clear_iff](../checks/SpineInvariant.lean#L5692) | Clearing the full phase log jointly costs two bits for any length at least two. | Uniform initial phase and the specified sign readings. |
+| Compact spine | [revisit_cost](../checks/SpineInvariant.lean#L6891) | The reset threshold counts the axes seen in the first scan and missing from the second. | Uniform tape, retained later scan and resolution in [0,1). |
+| Compact spine | [replay_zero](../checks/SpineInvariant.lean#L7034) | A zero heat reset is feasible exactly when reversible replay can return both registers to blank on the support. | Replay can recompute the later reading from the unchanged input. |
+| Compact spine | [deadline_price](../checks/SpineInvariant.lean#L7122) | After d reads and e further reads the reset price in bits is min(d, n − e) with truncated subtraction. | Consecutive scans of the same n-port cycle and resolution in [0,1). |
+| Compact spine | [deadline_tolman](../checks/SpineInvariant.lean#L7287) | Agreement across locations on all zero heat deadlines is equivalent to constant temperature times lapse. | Positive first scan length, static lapse and the specified registration clock. |
 | Orbit | [average_eq](../lean/mathlib/Unification/RegistrationHeat/PhaseOrbit.lean#L238) | A full uniform phase average gives block dephasing. | Common period and prescribed phase classes. The averaging rule needs a physical origin. |
 | Orbit | [orbit_eq](../lean/mathlib/Unification/RegistrationHeat/PhaseOrbit.lean#L496) | The averaged orbit reproduces each supplied quantum state. | A quantum history fixes the measurement and its blocks. |
 | Accounting | [squeeze](../lean/mathlib/Unification/RegistrationHeat/PhaseOrbit.lean#L534) | Registered information lies between quantum entropy growth and heat divided by kT plus memory growth. | Quantum realization and lost labels on a null pencil. |
@@ -504,17 +537,38 @@ At a fixed setting, finite memory can absorb at most the logarithm of its state 
 
 ## Rebuild and search
 
-From a clean source checkout with the project toolchain, build the three entry modules and export their registration dependencies. Run the exporter only on trusted Lean modules. It loads compiled initializers.
+From a clean source checkout with the project toolchain, build the registration entries and the five compact spine checks. Run the exporter only on trusted Lean modules. It loads compiled initializers.
 
 ```sh
+set -e
 mkdir -p .lake
 (
+  set -eu
   cd lean/mathlib
-  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.ContactGeometry Unification.RegistrationHeat.ContactRecovery Unification.RegistrationHeat.RecordMemory &&
-  lake env lean --run scripts/RegistrationMap.lean ../../.lake/registration.jsonl
-) &&
+  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.ContactGeometry Unification.RegistrationHeat.ContactRecovery Unification.RegistrationHeat.RecordMemory \
+    Unification.SpineWitnessCurved Unification.SpineEmergentTime Unification.AreaFromCut \
+    Unification.Geometry Unification.LedgerFromRecords Unification.NearThreshold \
+    Unification.RegistrationHeat.MergingHorizon Unification.RegistrationHeat.QuantumClausius \
+    Unification.RegistrationHeat.TickAction Unification.RegistrationHeat.QuantumBound \
+    Unification.WriteResetCycle Unification.RegistrationClock
+  out=$(mktemp -d)
+  trap 'rm -rf "$out"' EXIT
+  export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
+  for name in SpineCompact SpineFlowSignal SpineDilation SpineCutBudget SpineInvariant
+  do
+    lean --root=../../checks -o "$out/$name.olean" "../../checks/$name.lean"
+  done
+  lean --run scripts/RegistrationMap.lean ../../.lake/registration.jsonl
+)
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route repacked_spine Spine.emergent_spacetime
+python3 tools/registration_map.py --route controller_decodes RecordRecovery.decodes_iff_unique
+python3 tools/registration_map.py --route deadline_tolman RegistrationClock.uniform_iff_tolman
+python3 tools/registration_map.py --route deadline_price RecordRecovery.clear_given_iff
+python3 tools/registration_map.py --route ContactRecovery.kept_obstruction MeasurementAsErasure.partialTraceRight_measurementDilation
+python3 tools/registration_map.py --common revisit_cost ContactRecovery.reset_budget
+python3 tools/registration_map.py --common replay_zero ContactRecovery.reset_with_copy
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
 python3 tools/registration_map.py --route ContactRecovery.kept_obstruction ContactRecovery.inverse_cut
@@ -608,4 +662,4 @@ WHERE uses_from LIKE '%.PhaseOrbit.squeeze'
 - `snapshot` records the source commit and comparison commit. `item.file_status` compares the entire source file to that baseline. An identical file can still be outside the main library import tree.
 - `reading` joins this guide to source locations. Building checks every table link against the exported name, module and source line. Rebuild the Lean modules before exporting after any source change.
 - `edge` stores directed references, including those within a module. `dependencies` resolves both endpoints. A statement reference takes precedence over a body reference. Bodies include proofs, definitions and generated helpers attributed to their parent declarations. A path shows formal use, which can include a type or definition shared by several models.
-- The [whole-library report](CONNECTIVITY.md) measures cross-module uses. This export only covers selected registration modules reachable from the three entries. It excludes other namespaces, the separate `checks/` constructors from automatic extraction and work outside the registration brief. Counts from the two exports have different denominators.
+- The [whole-library report](CONNECTIVITY.md) measures cross-module uses. This export covers selected registration modules, the five compact spine checks and six interfaces in the main library covering the spine, emergent time, clocks, Landauer accounting, quantum measurement and horizon geometry. Paths can stop at the selection boundary. Counts from the two exports have different denominators.

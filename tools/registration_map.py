@@ -12,7 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 GUIDE = ROOT / "docs/REGISTRATION_MAP.md"
 DB = ROOT / ".lake/registration.sqlite"
-LINK = re.compile(r"\[([^]]+)\]\(\.\./(lean/mathlib/[^)]+\.lean)#L(\d+)\)")
+LINK = re.compile(r"\[([^]]+)\]\(\.\./((?:lean/mathlib|checks)/[^)]+\.lean)#L(\d+)\)")
 
 SCHEMA = """
 PRAGMA foreign_keys=ON;
@@ -51,7 +51,12 @@ def build(path, export, baseline):
         con.executescript(SCHEMA)
         con.execute("INSERT INTO snapshot VALUES (?,?)", (head, base))
         for i, r in enumerate(rows):
-            file = "lean/mathlib/" + r["module"].replace(".", "/") + ".lean"
+            module = r["module"]
+            if module in {"SpineCompact", "SpineFlowSignal", "SpineDilation",
+                          "SpineCutBudget", "SpineInvariant"}:
+                file = f"checks/{module}.lean"
+            else:
+                file = "lean/mathlib/" + module.replace(".", "/") + ".lean"
             if file not in files:
                 blob = git("rev-parse", f"{head}:{file}")
                 if git("hash-object", file) != blob:
@@ -73,7 +78,9 @@ def build(path, export, baseline):
                          for target, evidence in row["links"]))
         # The guide is the single source of the human interpretation.
         for row in GUIDE.read_text().splitlines():
-            if not row.startswith("| ") or row.startswith(("| ---", "| Topic |")):
+            if not row.startswith("| ") or row in {
+                    "| --- | --- | --- | --- |",
+                    "| Topic | Lean result | What follows | Inputs and limits |"}:
                 continue
             topic, anchor, result, limits = map(str.strip, row.strip("|").split("|"))
             match = LINK.fullmatch(anchor)
@@ -99,7 +106,7 @@ def build(path, export, baseline):
         new.replace(path)
 
 
-def route(con, start, end):
+def route(con, start, end, *, common=False):
     names = dict(con.execute("SELECT id,name FROM item"))
 
     def resolve(suffix):
@@ -110,21 +117,42 @@ def route(con, start, end):
         return found[0]
 
     src, dst = resolve(start), resolve(end)
-    todo, prior = deque([src]), {src: None}
-    while todo and dst not in prior:
-        cur = todo.popleft()
-        for nxt, kind in con.execute("SELECT dst,evidence FROM edge WHERE src=? ORDER BY dst", (cur,)):
-            if nxt not in prior:
-                prior[nxt] = cur, kind
-                todo.append(nxt)
+    def search(root, stop=None):
+        todo, prior, depth = deque([root]), {root: None}, {root: 0}
+        while todo and stop not in prior:
+            cur = todo.popleft()
+            for nxt, kind in con.execute(
+                    "SELECT dst,evidence FROM edge WHERE src=? ORDER BY dst", (cur,)):
+                if nxt not in prior:
+                    prior[nxt] = cur, kind
+                    depth[nxt] = depth[cur] + 1
+                    todo.append(nxt)
+        return prior, depth
+
+    def show(root, target, prior):
+        trail = []
+        while target != root:
+            prev, kind = prior[target]
+            trail.append(f"  [{kind}] {names[target]}")
+            target = prev
+        print(names[root], *reversed(trail), sep="\n")
+
+    if common:
+        left, a = search(src)
+        right, b = search(dst)
+        theorems = {i for i, in con.execute("SELECT id FROM item WHERE kind='theorem'")}
+        shared = (theorems & a.keys() & b.keys()) - {src, dst}
+        if not shared:
+            raise SystemExit("No shared theorem dependency in this export.")
+        best = min(shared, key=lambda i: (a[i] + b[i], max(a[i], b[i]), names[i]))
+        show(src, best, left)
+        show(dst, best, right)
+        return
+
+    prior, _ = search(src, dst)
     if dst not in prior:
         raise SystemExit("No directed dependency path in this export.")
-    trail = []
-    while dst != src:
-        prev, kind = prior[dst]
-        trail.append(f"  [{kind}] {names[dst]}")
-        dst = prev
-    print(names[src], *reversed(trail), sep="\n")
+    show(src, dst, prior)
 
 
 def main():
@@ -134,13 +162,17 @@ def main():
     cmds.add_argument("--build", type=Path, metavar="JSONL")
     cmds.add_argument("--find", metavar="TEXT")
     cmds.add_argument("--route", nargs=2, metavar=("FROM", "TO"))
+    cmds.add_argument("--common", nargs=2, metavar=("LEFT", "RIGHT"),
+                      help="show both paths to a shared theorem with minimum total distance")
     parser.add_argument("--baseline", default="origin/main")
     args = parser.parse_args()
     if args.build:
         build(args.db, args.build, args.baseline)
         return
     con = sqlite3.connect(args.db.resolve().as_uri() + "?mode=ro", uri=True)
-    if args.route:
+    if args.common:
+        route(con, *args.common, common=True)
+    elif args.route:
         route(con, *args.route)
     else:
         for name, result, limits, url in con.execute("""

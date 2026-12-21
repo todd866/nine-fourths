@@ -4,7 +4,8 @@ import Lean
 Extract declaration uses for the registration map, including uses within
 a file. Like Connectivity.lean, read proof bodies from the private environment.
 The exported graph is scoped to the registration modules reached from the
-reset, contact and memory entries. It excludes external premises from other modules.
+reset, contact and memory entries, five local spine checks and selected
+physical interfaces. It excludes external premises from other modules.
 -/
 
 open Lean
@@ -16,7 +17,10 @@ def location (env : Environment) (n : Name) :=
     declRangeExt.find? (level := .server) env n
 
 def selected (m : Name) : Bool :=
-  (`Unification.RegistrationHeat).isPrefixOf m && !m.toString.contains "Prime"
+  ((`Unification.RegistrationHeat).isPrefixOf m && !m.toString.contains "Prime") ||
+    [`SpineCompact, `SpineFlowSignal, `SpineDilation, `SpineCutBudget, `SpineInvariant,
+     `Unification.Spine, `Unification.Landauer, `Unification.MeasurementAsErasure,
+     `Unification.Jacobson, `Unification.RegistrationClock, `Unification.SpineEmergentTime].contains m
 
 /-- Credit projections, constructors and generated helper proofs to their
 written parent. Skip constants without an identifiable source declaration. -/
@@ -70,7 +74,8 @@ def main (args : List String) : IO Unit := do
   let [path] := args | throw (IO.userError "expected output JSONL path")
   initSearchPath (← findSysroot)
   unsafe enableInitializersExecution
-  let env ← importModules #[{ module := `Unification.RegistrationHeat.StreamReset },
+  let env ← importModules #[{ module := `SpineInvariant },
+      { module := `Unification.RegistrationHeat.StreamReset },
       { module := `Unification.RegistrationHeat.ContactGeometry },
       { module := `Unification.RegistrationHeat.ContactRecovery },
       { module := `Unification.RegistrationHeat.RecordMemory }] {} (loadExts := true) (level := .private)
