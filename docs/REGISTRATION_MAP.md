@@ -401,6 +401,14 @@ An optional `--extra PATH` on the build command adds a local JSONL catalog of th
 
 This realizes the probability connection above by a finite circuit for each requested displacement. The circuit writes the final label directly. It does not show that one autonomous Hamiltonian generates the head motion, prepares fresh data and blank memory or produces the assumed horizon geometry.
 
+### Can one fixed unitary give both controller readings?
+
+[Orbit.tick_next](../checks/SpineOrbit.lean#L8820) uses a cyclic clock to undo the current label, write the next one and advance the clock in one permutation. The five clock positions encode displacements 0, +1, +2, −2 and −1. [Orbit.clock_joint](../checks/SpineOrbit.lean#L8890) gives the joint source and record state at every step. [Orbit.clock_reset](../checks/SpineOrbit.lean#L8899) returns the complete prepared state at step five if left undisturbed.
+
+[Orbit.orbit_population](../checks/SpineOrbit.lean#L8922) uses the record entropies at steps two and three of the same evolution. These are state properties. Estimating both by measurements can require repeated preparations. [Orbit.orbit_field](../checks/SpineOrbit.lean#L8950) uses the resulting energy and entropy responses in the existing conditional equivalence with Einstein’s equation.
+
+The clock and the label schedule are supplied. The permutation recomputes labels from the source. It need not implement the local head update between neighbouring slots. The negative displacement is a programmed setting. The circuit gives no preferred direction of time or autonomous preparation of the oscillator, clock and memory.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -440,6 +448,21 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Cyclic controller | [Orbit.perm_entry](../checks/SpineOrbit.lean#L8798) | Permutation conjugation transports both matrix indices. | Finite basis. |
+| Cyclic controller | [Orbit.tick_entry](../checks/SpineOrbit.lean#L8805) | Only the current clock slice and the programmed labels have support. | Ready clock and record. |
+| Cyclic controller | [Orbit.tick_next](../checks/SpineOrbit.lean#L8820) | One unitary advances both clock and record by one position. | The label function for every site is fixed. |
+| Cyclic controller | [Orbit.tick_run](../checks/SpineOrbit.lean#L8841) | Iteration gives the prescribed joint state at every clock site. | Initial site zero. |
+| Cyclic controller | [Orbit.tick_return](../checks/SpineOrbit.lean#L8847) | A full circuit restores the prepared state. | Finite clock with no intervening measurements. |
+| Cyclic controller | [Orbit.tick_blank](../checks/SpineOrbit.lean#L8852) | A constant initial label gives a product state with a blank record. | Site zero labels every input by the blank. |
+| Cyclic controller | [Orbit.tick_read](../checks/SpineOrbit.lean#L8863) | Discarding the clock reproduces the selected measurement dilation. | Joint system and memory retained. |
+| Cyclic controller | [Orbit.orbit_blank](../checks/SpineOrbit.lean#L8877) | The switch starts with blank control and data slots. | Five-site program. |
+| Cyclic controller | [Orbit.clock_joint](../checks/SpineOrbit.lean#L8890) | The joint controller state is recovered after tracing the clock. | A fixed permutation writes the scheduled label at each site. |
+| Cyclic controller | [Orbit.clock_reset](../checks/SpineOrbit.lean#L8899) | The full prepared state recurs after five ticks. | No readout intervention. |
+| Cyclic controller | [Orbit.clock_entropy](../checks/SpineOrbit.lean#L8911) | The memory entropy follows the programmed displacement. | Clock and controlled source are traced out. |
+| Cyclic controller | [Orbit.orbit_population](../checks/SpineOrbit.lean#L8922) | Two memory entropies on one orbit replace the two displacement settings. | Steps two and three on copies of the same preparation. |
+| Cyclic controller | [Orbit.orbit_reading](../checks/SpineOrbit.lean#L8929) | The two entropy readings recover the actual oscillator population. | Positive independent data entropy. |
+| Cyclic controller | [Orbit.orbit_responses](../checks/SpineOrbit.lean#L8944) | Clock readings give both finite array responses. | Separate driven and reference preparations. |
+| Cyclic controller | [Orbit.orbit_field](../checks/SpineOrbit.lean#L8950) | The cyclic controller reproduces the conditional field test. | Supplied geometry, calibration, flux and limiting schedules. |
 | Quantum controller | [Orbit.record_marginal](../checks/SpineOrbit.lean#L8667) | Tracing the source after a unitary write gives the diagonal record law. | A blank pointer and a deterministic basis label. |
 | Quantum controller | [Orbit.record_product](../checks/SpineOrbit.lean#L8675) | Independent quantum inputs give product diagonal populations. | A tensor product input. |
 | Quantum controller | [Orbit.record_control](../checks/SpineOrbit.lean#L8681) | Routing by the control leaves the independent data law unchanged. | A deterministic binary selector. |
@@ -1531,6 +1554,13 @@ python3 tools/registration_map.py --route Orbit.controller_field Orbit.record_ma
 python3 tools/registration_map.py --route Orbit.controller_field Orbit.record_product
 python3 tools/registration_map.py --route Orbit.controller_field Orbit.gate_control
 python3 tools/registration_map.py --route Orbit.controller_field Orbit.switch_price
+python3 tools/registration_map.py --route Orbit.orbit_field Orbit.controller_field
+python3 tools/registration_map.py --route Orbit.orbit_field Orbit.orbit_population
+python3 tools/registration_map.py --route Orbit.orbit_field Orbit.tick_next
+python3 tools/registration_map.py --route Orbit.orbit_field Orbit.orbit_blank
+python3 tools/registration_map.py --route Orbit.clock_reset Orbit.tick_return
+python3 tools/registration_map.py --route Orbit.orbit_reading Orbit.scan_population
+python3 tools/registration_map.py --route Orbit.orbit_field Orbit.perm_entry
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

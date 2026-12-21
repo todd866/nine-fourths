@@ -8782,6 +8782,190 @@ theorem controller_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M
   simp only [(e _ _ _).1,(e _ _ _).2] at test flux ⊢
   exact switch_field hd F blank law active design start long seed deep bath temp test flux
 
+
+variable {r : ℕ} [NeZero r]
+
+/-- At each step undo the old label and write the next. The clock
+and both swaps are inside one fixed permutation. -/
+def tickPerm (L : ZMod r → X → Y) (blank : Y) : Equiv.Perm ((X × Y) × ZMod r) where
+  toFun s := ((s.1.1,Equiv.swap blank (L (s.2+1) s.1.1)
+    (Equiv.swap blank (L s.2 s.1.1) s.1.2)),s.2+1)
+  invFun s := ((s.1.1,Equiv.swap blank (L (s.2-1) s.1.1)
+    (Equiv.swap blank (L s.2 s.1.1) s.1.2)),s.2-1)
+  left_inv s := by simp
+  right_inv s := by simp
+
+theorem perm_entry (e : Equiv.Perm X) (R : Matrix X X ℂ) (i j : X) :
+    unitaryConj (basisMove e) R (e i) (e j) = R i j := by
+  simp [unitaryConj,basisMove,Matrix.mul_apply]
+
+def tickState (L : ZMod r → X → Y) (blank : Y) (ρ : DensityMatrix X) (z : ZMod r) :=
+  initialJointDensity (recordJoint (L z) blank ρ) z
+
+theorem tick_entry (L : ZMod r → X → Y) (blank : Y) (ρ : DensityMatrix X)
+    (z : ZMod r) (s t : (X × Y) × ZMod r) :
+    (tickState L blank ρ z).mat s t =
+      if s.2 = z ∧ t.2 = z ∧ s.1.2 = L z s.1.1 ∧ t.1.2 = L z t.1.1
+      then ρ.mat s.1.1 t.1.1 else 0 := by
+  change (measurementDilation (L z) blank ρ.mat ⊗ₖ Matrix.single z z (1 : ℂ)) s t = _
+  rw [Matrix.kroneckerMap_apply,Matrix.single_apply]
+  rcases s with ⟨⟨i,a⟩,u⟩
+  rcases t with ⟨⟨j,b⟩,v⟩
+  simp only [measurementDilation_apply]
+  split_ifs <;> simp only [mul_zero,mul_one] <;> grind
+
+def tickChannel (L : ZMod r → X → Y) (blank : Y) :=
+  unitaryConjDensity (basis_unitary (tickPerm L blank).injective)
+
+theorem tick_next (L : ZMod r → X → Y) (blank : Y) (ρ : DensityMatrix X) (z : ZMod r) :
+    tickChannel L blank (tickState L blank ρ z) = tickState L blank ρ (z+1) := by
+  have swap (a b y : Y) : Equiv.swap blank b (Equiv.swap blank a y) = b ↔ y = a := by
+    have h := (Equiv.swap blank b).injective.eq_iff (a := Equiv.swap blank a y) (b := blank)
+    have g := (Equiv.swap blank a).injective.eq_iff (a := y) (b := a)
+    rw [Equiv.swap_apply_left] at h
+    rw [Equiv.swap_apply_right] at g
+    exact h.trans g
+  apply DensityMatrix.ext
+  ext s t
+  obtain ⟨s,rfl⟩ := (tickPerm L blank).surjective s
+  obtain ⟨t,rfl⟩ := (tickPerm L blank).surjective t
+  unfold tickChannel unitaryConjDensity
+  dsimp only
+  rw [perm_entry,tick_entry,tick_entry]
+  by_cases a : s.2 = z
+  · by_cases b : t.2 = z
+    · simp [tickPerm,a,b,swap]
+    simp [tickPerm,b]
+  simp [tickPerm,a]
+
+theorem tick_run (L : ZMod r → X → Y) (blank : Y) (ρ : DensityMatrix X) (n : ℕ) :
+    (tickChannel L blank)^[n] (tickState L blank ρ 0) = tickState L blank ρ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Function.iterate_succ_apply',ih,tick_next,Nat.cast_succ]
+
+theorem tick_return (L : ZMod r → X → Y) (blank : Y) (ρ : DensityMatrix X) :
+    (tickChannel L blank)^[r] (tickState L blank ρ 0) = tickState L blank ρ 0 := by
+  rw [tick_run,ZMod.natCast_self]
+
+
+theorem tick_blank (L : ZMod r → X → Y) (blank : Y) (ρ : DensityMatrix X)
+    (start : ∀ i, L 0 i = blank) :
+    tickState L blank ρ 0 = initialJointDensity (initialJointDensity ρ blank) 0 := by
+  unfold tickState
+  congr 1
+  apply DensityMatrix.ext
+  ext ⟨i,a⟩ ⟨j,b⟩
+  change measurementDilation _ _ _ _ _ = initialJointState _ _ _ _
+  rw [measurementDilation_apply,start,start]
+  simp [initialJointState,Matrix.single_apply,eq_comm]
+
+theorem tick_read (L : ZMod r → X → Y) (blank : Y) (ρ : DensityMatrix X) (n : ℕ) :
+    margL ((tickChannel L blank)^[n] (tickState L blank ρ 0)) = recordJoint (L n) blank ρ := by
+  rw [tick_run]
+  apply DensityMatrix.ext
+  ext i j
+  change MeasurementAsErasure.partialTraceRight (initialJointState _ _) i j = _
+  simp [partialTraceRight_apply,initialJointState,Matrix.single_apply]
+
+def dial (z : ZMod 5) : ℤ := if z.val ≤ 2 then z.val else (z.val : ℤ) - 5
+
+def orbitLabel (branch : X → Bool) (j : Fin m) (blank : Y) (z : ZMod 5) :=
+  switchLabel j blank (dial z) ∘ fun a : X × (Fin m → Y) => (branch a.1,a.2)
+
+omit [Fintype Y] [Fintype X] [DecidableEq X] in
+theorem orbit_blank (branch : X → Bool) (j : Fin m) (blank : Y)
+    (s : X × (Fin m → Y)) :
+    orbitLabel branch j blank 0 s = (false,fun _ => blank) := by
+  have z : dial 0 = 0 := by decide
+  simp [orbitLabel,z,switchLabel,switchMove,headMove,head_cancel _ _ _ _ _ _,selector_cancel]
+
+def clockRecord (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (n : ℕ) :=
+  let L := orbitLabel branch j blank
+  let R := kronDensity ρ (sqrtState (independentCopies m law))
+  let b := (false,fun _ : Fin m => blank)
+  (tickChannel L b)^[n] (initialJointDensity (initialJointDensity R b) (0 : ZMod 5))
+
+theorem clock_joint (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (n : ℕ) :
+    margL (clockRecord ρ branch j blank law n) =
+      controllerJoint ρ branch j blank law (dial n) := by
+  unfold clockRecord
+  dsimp only
+  rw [← tick_blank _ _ _ (orbit_blank branch j blank),tick_read]
+  rfl
+
+theorem clock_reset (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) :
+    clockRecord ρ branch j blank law 5 = clockRecord ρ branch j blank law 0 := by
+  unfold clockRecord
+  dsimp only
+  rw [← tick_blank _ _ _ (orbit_blank branch j blank),tick_return,Function.iterate_zero_apply]
+
+
+def clockH (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (n : ℕ) :=
+  vonNeumannEntropy (margM (margL (clockRecord ρ branch j blank law n)))
+
+theorem clock_entropy (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (n : ℕ) :
+    clockH ρ branch j blank law n = controllerH ρ branch j blank law (dial n) := by
+  rw [clockH,clock_joint,controllerH]
+
+def orbitPop (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ)
+    (blank : Y) (law : ProbDist Y) :=
+  let H := clockH (move (writeBit (signJoint P hq k l x)))
+    (fun a => excited a.2) (0 : Fin 2) blank law
+  (1 + (H 2 - H 3) / shannonEntropy law) / 2
+
+theorem orbit_population (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ)
+    (blank : Y) (law : ProbDist Y) :
+    orbitPop P hq k l x blank law = gatePopulation P hq k l x blank law := by
+  unfold orbitPop gatePopulation gateRecord
+  simp only [clock_entropy,show dial (↑(2 : ℕ)) = 2 by decide,
+    show dial (↑(3 : ℕ)) = -2 by decide]
+
+theorem orbit_reading (B₀ : ThermalBath) (blank : Y) (law : ProbDist Y) (active : 0 < shannonEntropy law)
+    (extra : Fin n → ℕ) (l : ℕ) (u : Fin d → ℝ) (t : ℝ) (i : Fin n) :
+    orbitPop (initial i) (D.valid i).1 (extra i + 2) l (t * (D.row i ⬝ᵥ u)) blank law =
+      (observed (initial i) (D.valid i).1 l (t * (D.row i ⬝ᵥ u))).prob 1 := by
+  rw [orbit_population,gate_population (B₀)]
+  exact scan_population initial B₀ D blank law active extra l u t i
+
+
+def orbitResponses (blank : Y) (law : ProbDist Y) (extra : Fin n → ℕ) (depth : ℝ → ℕ)
+    (u : Fin d → ℝ) (t : ℝ) :=
+  let p := fun b i => orbitPop (initial i) (D.valid i).1 (extra i + 2) (depth t)
+    (b * (D.row i ⬝ᵥ u)) blank law
+  (∑ i, D.ħ * D.ω i * ((p t i - p 0 i) / t^2),
+   ∑ i, (bath.kT * Real.binEntropy (p t i) - bath.kT * Real.binEntropy (p 0 i)) / t^2)
+
+theorem orbit_responses (blank : Y) (law : ProbDist Y) (extra : Fin n → ℕ) (depth : ℝ → ℕ)
+    (u : Fin d → ℝ) (t : ℝ) :
+    orbitResponses initial bath D blank law extra depth u t =
+      (quantumFlux initial D blank law extra depth u t, quantumHeat initial bath D blank law extra depth u t) := by
+  simp only [orbitResponses,orbit_population,quantumFlux,quantumHeat,quantumPop]
+
+theorem orbit_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (blank : Y) (law : ProbDist Y) (active : 0 < shannonEntropy law)
+    (design : M → Design d n) (start : M → Fin n → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (design x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => (orbitResponses (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth u t).2 -
+        (orbitResponses (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth u t).1) (𝓝[≠] 0) (𝓝 0))
+    (flux : ∀ x, ∀ k ∈ fan hd, Tendsto (fun t => (orbitResponses (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth k t).1)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x, ∀ k ∈ fan hd, Tendsto (fun t => (orbitResponses (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth k t).2)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  simp only [orbit_responses] at test flux ⊢
+  exact controller_field hd F blank law active design start long seed deep bath temp test flux
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -9296,5 +9480,20 @@ end Chart
 #print axioms gate_population
 #print axioms quantum_readings
 #print axioms controller_field
+#print axioms perm_entry
+#print axioms tick_entry
+#print axioms tick_next
+#print axioms tick_run
+#print axioms tick_return
+#print axioms tick_blank
+#print axioms tick_read
+#print axioms orbit_blank
+#print axioms clock_joint
+#print axioms clock_reset
+#print axioms clock_entropy
+#print axioms orbit_population
+#print axioms orbit_reading
+#print axioms orbit_responses
+#print axioms orbit_field
 end
 end SpineCutBudget.Orbit
