@@ -46,9 +46,9 @@ time is the attempts' period over the chance each one lands:
 **READING, and it failed.** The sharp prediction of the pair of files is that the
 rate is set by the single dearest registration on the path, not by the mean or the
 total: if the time is a sum of `exp` of prices then the mean is pulled by the many
-cheap local registrations. That has now been measured on 78 two-state chains and
-**the prediction came out backwards** -- `wait_mean` correlates at 0.714 against
-`wait_max`'s 0.354, and with the wrong sign. See `FOLD_DEPTH.md`, where it is
+cheap local registrations. That has now been measured on 70 two-state chains and
+**the prediction came out backwards** -- `wait_mean` correlates at 0.713 against
+`wait_max`'s 0.350, and with the wrong sign. See `FOLD_DEPTH.md`, where it is
 recorded as prediction W3, failed, with W4 failing held out as well. Nothing in
 this file is thereby false; what fails is the reading of it as a rate law. The
 `totalPrice_const` escape -- that the mean stands in for the maximum when the
