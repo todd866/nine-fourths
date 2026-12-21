@@ -1259,6 +1259,16 @@ By [Orbit.held_entry](../checks/SpineOrbit.lean#L26327), averaging a coherence b
 
 By [Orbit.held_transfer](../checks/SpineOrbit.lean#L26384), perfect transfer tends in the ensemble to the sum of squared level probabilities. [Orbit.held_entropy](../checks/SpineOrbit.lean#L26458) gives the quantum relative entropy of the cut as the limiting entropy gain of the mean state. Meanwhile [Orbit.held_single_entropy](../checks/SpineOrbit.lean#L26465) preserves entropy in each realization and [Orbit.held_echo](../checks/SpineOrbit.lean#L26337) restores the original matrix exactly when the same phase accumulation is reversed. The average alone establishes neither a durable record nor heat export. A single fixed value or a distribution with atoms falls outside this density theorem.
 
+### Can one oscillator parameter reproduce several measurements?
+
+Fix a finite sequence of gates and nonselective measurements. Assign equal levels exactly to basis states with the same label at each stage. Draw a [single parameter](#can-one-uncertain-oscillator-parameter-replace-fresh-contacts) t for the run. Replace each measurement by a reversible rotation with phase −2π n t times the stage level. The same repetition count n applies throughout. Average only after all gates and rotations.
+
+The deciding quantity is the **sum of level differences across the history**. By [Orbit.history_resonance_limit](../checks/SpineOrbit.lean#L26558), contributions with a nonzero sum disappear as n grows. A zero sum can survive even if individual differences are nonzero. For example, [Orbit.shared_reversal](../checks/SpineOrbit.lean#L26691) restores the original state exactly with two opposite spectra and identity gates. Two separate measurements in those same sectors would remove any initial coherence between distinct sectors.
+
+By [Orbit.shared_history](../checks/SpineOrbit.lean#L26671), positive integer multipliers of the stage spectra can always make the limiting mean equal the final sequential measurement state. Each multiplier preserves the labels within its stage. Only finitely many earlier offsets can cancel a new gap. [Orbit.scale_choice](../checks/SpineOrbit.lean#L26617) excludes the corresponding multipliers and [Orbit.scale_history](../checks/SpineOrbit.lean#L26647) repeats that choice for the given finite history. The resulting scales work for every normalized density in the model.
+
+This is an existence result for a designed spectrum. It gives no dynamical selection law, uniform bound on the required scales or convergence rate. Equality of the final density matrix does not produce a durable sequence of outcomes or assign an erasure cost.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1298,6 +1308,19 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Shared phase histories | [Orbit.weighted_step](../checks/SpineOrbit.lean#L26489) | An output matrix entry shifts the accumulated phase difference by its current level gap. | One fixed real parameter through every stage. |
+| Shared phase histories | [Orbit.weighted_integrable](../checks/SpineOrbit.lean#L26503) | The weighted entries are integrable at all finite depths. | Finite matrices and a normalized density. |
+| Shared phase histories | [Orbit.mean_step](../checks/SpineOrbit.lean#L26527) | The mean obeys the phase difference recursion with arbitrary intervening gates. | The same parameter is integrated only once. |
+| Shared phase histories | [Orbit.weight_limit](../checks/SpineOrbit.lean#L26546) | The Fourier weight tends to one at zero difference and to zero elsewhere. | Common repetition count tends to infinity. |
+| Shared phase histories | [Orbit.history_resonance_limit](../checks/SpineOrbit.lean#L26558) | The mean tends entrywise to the sum selected by zero accumulated phase difference. | Fixed finite history. Set the external offset to zero for the physical mean. |
+| Shared phase histories | [Orbit.nonresonant_zero](../checks/SpineOrbit.lean#L26583) | A difference that cannot cancel through previous stages has zero limiting contribution. | A sufficient test using all possible level pairs. |
+| Shared phase histories | [Orbit.separated_history](../checks/SpineOrbit.lean#L26591) | When unequal levels cannot cancel earlier gaps, the limiting sum equals the sequentially pinched state. | Equal levels must coincide with the specified labels. |
+| Shared phase histories | [Orbit.finite_offsets](../checks/SpineOrbit.lean#L26606) | Only finitely many offsets can cancel a finite history. | Finite basis at each stage. |
+| Shared phase histories | [Orbit.scale_choice](../checks/SpineOrbit.lean#L26617) | A positive integer multiplier avoids every cancellation of a new nonzero gap against earlier stages. | The set of exclusions depends on earlier levels. |
+| Shared phase histories | [Orbit.same_prefix](../checks/SpineOrbit.lean#L26637) | Offset and separation conditions use only the preceding levels. | Two schedules agree on the prefix. |
+| Shared phase histories | [Orbit.scale_history](../checks/SpineOrbit.lean#L26647) | Positive integer multipliers can separate all stages of any given finite history. | No upper bound on the multipliers. |
+| Shared phase histories | [Orbit.shared_history](../checks/SpineOrbit.lean#L26671) | For suitable integer scales, one fixed parameter per realization reproduces the final state of a finite sequence of nonselective measurements in the ensemble limit. | Arbitrary intervening unitaries, normalized density and specified label spectra. |
+| Shared phase histories | [Orbit.shared_reversal](../checks/SpineOrbit.lean#L26691) | Two opposite spectra and identity intervening gates restore the initial state at every repetition count. | The same parameter acts at both stages. |
 | Shared oscillator parameter | [Orbit.held_unit](../checks/SpineOrbit.lean#L26323) | Repeated use of one fixed oscillator parameter gives a unitary at every depth. | Finite basis with assigned real levels. |
 | Shared oscillator parameter | [Orbit.held_entry](../checks/SpineOrbit.lean#L26327) | The off-diagonal phase is the Fourier character at depth times level difference. | The same parameter multiplies every step. |
 | Shared oscillator parameter | [Orbit.held_echo](../checks/SpineOrbit.lean#L26337) | Reversing the sign of that same parameter for the same depth restores the input exactly. | The inverse must be paired with the original realization. |
@@ -3779,6 +3802,12 @@ python3 tools/registration_map.py --route Orbit.held_echo Orbit.held_entry
 python3 tools/registration_map.py --route Orbit.held_entropy Orbit.held_limit
 python3 tools/registration_map.py --route Orbit.held_entropy Orbit.held_positive
 python3 tools/registration_map.py --route Orbit.held_single_entropy Orbit.held_unit
+python3 tools/registration_map.py --route Orbit.shared_history Orbit.weight_limit
+python3 tools/registration_map.py --route Orbit.shared_history Orbit.held_entry
+python3 tools/registration_map.py --route Orbit.shared_history Orbit.finite_offsets
+python3 tools/registration_map.py --route Orbit.shared_history Orbit.nonresonant_zero
+python3 tools/registration_map.py --route Orbit.shared_history Orbit.weighted_integrable
+python3 tools/registration_map.py --route Orbit.shared_reversal Orbit.held_echo
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

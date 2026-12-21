@@ -26468,6 +26468,241 @@ theorem held_single_entropy (E : X → ℝ) (t : ℝ) (n : ℕ) (ρ : DensityMat
 
 end StaticSpread
 
+section SharedHistory
+open Filter Topology MeasureTheory
+open scoped Matrix.Norms.L2Operator
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+  (G : QuantumHistory X B) (E : ℕ → X → ℝ)
+
+noncomputable def sharedRun (t : ℝ) (n : ℕ) : ℕ → DensityMatrix X
+  | 0 => G.ρ₀
+  | m+1 => unitaryConjDensity (held_unit (E m) t n)
+      (unitaryConjDensity (G.unitary m) (sharedRun t n m))
+
+noncomputable def historyWeight (P : StaticLaw) (n : ℕ) (d t : ℝ) :=
+  (Real.fourierChar (-(t * (n * d))) : ℂ) * (P.density t : ℂ)
+
+noncomputable def weightedRun (P : StaticLaw) (n m : ℕ) (d t : ℝ) :=
+  historyWeight P n d t • (sharedRun G E t n m).mat
+
+omit [Fintype B] [DecidableEq B] in
+theorem weighted_step (P : StaticLaw) (n m : ℕ) (d t : ℝ) (i j : X) :
+    weightedRun G E P n (m+1) d t i j =
+      unitaryConj (G.U m) (weightedRun G E P n m (d + (E m i - E m j)) t) i j := by
+  have shift : historyWeight P n d t * (Real.fourierChar (-(t * (n * (E m i - E m j)))) : ℂ) =
+      historyWeight P n (d + (E m i - E m j)) t := by
+    unfold historyWeight
+    rw [show -(t * (n * (d + (E m i - E m j)))) =
+      -(t * (n * d)) + -(t * (n * (E m i - E m j))) by ring,AddChar.map_add_eq_mul,Circle.coe_mul]
+    ring
+  simp only [weightedRun,sharedRun,unitaryConjDensity,Matrix.smul_apply,smul_eq_mul,held_entry]
+  rw [← mul_assoc,shift]
+  simp only [unitaryConj,Matrix.mul_smul,Matrix.smul_mul,Matrix.smul_apply,smul_eq_mul]
+
+omit [Fintype B] [DecidableEq B] in
+theorem weighted_integrable (P : StaticLaw) (n m : ℕ) (d : ℝ) (i j : X) :
+    Integrable (fun t => weightedRun G E P n m d t i j) := by
+  induction m generalizing d i j with
+  | zero =>
+    have law : Integrable P.density := by
+      by_contra h
+      exact one_ne_zero (P.mass.symm.trans (integral_undef h))
+    simp only [weightedRun,sharedRun,Matrix.smul_apply,smul_eq_mul,historyWeight]
+    apply Integrable.mul_const
+    apply (law.ofReal (𝕜 := ℂ)).bdd_mul (c := 1)
+    · simp only [Real.fourierChar_apply]
+      exact Continuous.aestronglyMeasurable (by fun_prop)
+    · exact Eventually.of_forall fun t => (Circle.norm_coe _).le
+  | succ m ih =>
+    simp only [weighted_step,unitaryConj,Matrix.mul_apply]
+    apply integrable_finsetSum
+    intro k _
+    apply Integrable.mul_const
+    exact integrable_finsetSum _ fun l _ => (ih _ l k).const_mul _
+
+noncomputable def sharedMean (P : StaticLaw) (n m : ℕ) (d : ℝ) : Matrix X X ℂ :=
+  Matrix.of fun i j => ∫ t : ℝ, weightedRun G E P n m d t i j
+
+omit [Fintype B] [DecidableEq B] in
+theorem mean_step (P : StaticLaw) (n m : ℕ) (d : ℝ) (i j : X) :
+    sharedMean G E P n (m+1) d i j =
+      unitaryConj (G.U m) (sharedMean G E P n m (d + (E m i - E m j))) i j := by
+  let a := d + (E m i - E m j)
+  have good (k : X) : Integrable (fun t => ∑ l, G.U m i l * weightedRun G E P n m a t l k) :=
+    integrable_finsetSum _ fun l _ => (weighted_integrable G E P n m a l k).const_mul _
+  simp only [sharedMean,Matrix.of_apply,weighted_step,unitaryConj,Matrix.mul_apply]
+  rw [integral_finsetSum _ (fun k _ => (good k).mul_const _)]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [integral_mul_const,integral_finsetSum _ (fun l _ =>
+    (weighted_integrable G E P n m a l k).const_mul (G.U m i l))]
+  simp only [integral_const_mul,a]
+
+noncomputable def resonantSum : ℕ → ℝ → Matrix X X ℂ
+  | 0, d => if d = 0 then G.ρ₀.mat else 0
+  | m+1, d => Matrix.of fun i j =>
+      unitaryConj (G.U m) (resonantSum m (d + (E m i - E m j))) i j
+
+omit [Fintype X] [DecidableEq X] in
+theorem weight_limit (P : StaticLaw) (d : ℝ) :
+    Tendsto (fun n => ∫ t : ℝ, historyWeight P n d t) atTop (𝓝 (if d = 0 then 1 else 0)) := by
+  by_cases h : d = 0
+  · simp [historyWeight,h,integral_complex_ofReal,P.mass]
+  · have escape : Tendsto (fun n : ℕ => (n : ℝ) * d) atTop (cocompact ℝ) := by
+      rcases lt_or_gt_of_ne h with neg|pos
+      · exact (tendsto_natCast_atTop_atTop.atTop_mul_const_of_neg neg).mono_right atBot_le_cocompact
+      · exact (tendsto_natCast_atTop_atTop.atTop_mul_const pos).mono_right atTop_le_cocompact
+    simpa only [historyWeight,h,↓reduceIte,Function.comp_def,Circle.smul_def,smul_eq_mul] using
+      (Real.tendsto_integral_exp_smul_cocompact (fun t => (P.density t : ℂ))).comp escape
+
+omit [Fintype B] [DecidableEq B] in
+theorem history_resonance_limit (P : StaticLaw) (m : ℕ) (d : ℝ) (i j : X) :
+    Tendsto (fun n => sharedMean G E P n m d i j) atTop (𝓝 (resonantSum G E m d i j)) := by
+  induction m generalizing d i j with
+  | zero =>
+    simp only [sharedMean,Matrix.of_apply,weightedRun,sharedRun,Matrix.smul_apply,smul_eq_mul,
+      integral_mul_const,resonantSum]
+    by_cases h : d = 0 <;> simpa [h] using (weight_limit P d).mul_const (G.ρ₀.mat i j)
+  | succ m ih =>
+    simp only [mean_step,resonantSum,Matrix.of_apply,unitaryConj,Matrix.mul_apply]
+    apply tendsto_finsetSum
+    intro k _
+    apply Filter.Tendsto.mul_const
+    apply tendsto_finsetSum
+    intro l _
+    exact (ih _ l k).const_mul _
+
+def cancels : ℕ → ℝ → Prop
+  | 0, d => d = 0
+  | m+1, d => ∃ i j, cancels m (d + (E m i - E m j))
+
+def separated : ℕ → Prop
+  | 0 => True
+  | m+1 => separated m ∧ ∀ i j, cancels E m (E m i - E m j) → E m i = E m j
+
+omit [Fintype B] [DecidableEq B] in
+theorem nonresonant_zero (m : ℕ) (d : ℝ) (h : ¬ cancels E m d) : resonantSum G E m d = 0 := by
+  induction m generalizing d with
+  | zero => simp [resonantSum,show d ≠ 0 from h]
+  | succ m ih =>
+    ext i j : 2
+    have ne : ¬ cancels E m (d + (E m i - E m j)) := fun e => h ⟨i,j,e⟩
+    simp [resonantSum,ih _ ne,unitaryConj]
+
+theorem separated_history (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j)
+    (m : ℕ) (sep : separated E m) : resonantSum G E m 0 = (G.state m).mat := by
+  induction m with
+  | zero => simp [resonantSum,QuantumHistory.state]
+  | succ m ih =>
+    rw [QuantumHistory.state_succ,pinchDensity_mat]
+    ext i j : 2
+    rw [resonantSum,Matrix.of_apply,zero_add,pinch_apply]
+    simp only [← matchE]
+    by_cases h : E m i = E m j
+    · simp [h,ih sep.1,QuantumHistory.pre,unitaryConjDensity]
+    · have ne := mt (sep.2 i j) h
+      simp [nonresonant_zero G E _ _ ne,h,unitaryConj]
+
+omit [DecidableEq X] in
+theorem finite_offsets (m : ℕ) : {d | cancels E m d}.Finite := by
+  induction m with
+  | zero => exact Set.finite_singleton 0
+  | succ m ih =>
+    have h : (⋃ i : X, ⋃ j : X, {d : ℝ | cancels E m (d + (E m i - E m j))}).Finite := by
+      refine Set.finite_iUnion fun i => Set.finite_iUnion fun j => ?_
+      exact ih.preimage (f := fun d => d + (E m i - E m j))
+        (fun _ _ _ _ eq => add_right_cancel eq)
+    exact h.subset fun d hd => by simpa only [Set.mem_iUnion,Set.mem_ofPred_eq,cancels] using hd
+
+omit [DecidableEq X] in
+theorem scale_choice (m : ℕ) (F : X → ℝ) :
+    ∃ k : ℕ, 0 < k ∧ ∀ i j, cancels E m (k * F i - k * F j) → F i = F j := by
+  let bad (i j : X) := {a : ℝ | a * (F i - F j) ∈ {d | cancels E m d} ∧ F i ≠ F j}
+  have small : (⋃ i, ⋃ j, bad i j).Finite := by
+    refine Set.finite_iUnion fun i => Set.finite_iUnion fun j => ?_
+    by_cases h : F i = F j
+    · simp [bad,h]
+    · apply Set.Finite.subset ((finite_offsets E m).preimage
+        (f := fun a => a * (F i - F j)) (fun _ _ _ _ eq => mul_right_cancel₀ (sub_ne_zero.mpr h) eq))
+      exact fun _ ha => ha.1
+  obtain ⟨r,bound⟩ := small.bddAbove
+  obtain ⟨k,large⟩ := exists_nat_gt (max 0 r)
+  refine ⟨k,by exact_mod_cast ((le_max_left _ _).trans_lt large),?_⟩
+  intro i j h
+  by_contra ne
+  have mem : (k : ℝ) ∈ ⋃ i, ⋃ j, bad i j := Set.mem_iUnion.mpr ⟨i,Set.mem_iUnion.mpr
+    ⟨j,by exact ⟨by simpa only [Set.mem_ofPred_eq,mul_sub] using h,ne⟩⟩⟩
+  exact (not_lt_of_ge (bound mem)) ((le_max_right _ _).trans_lt large)
+
+omit [Fintype X] [DecidableEq X] in
+theorem same_prefix (F : ℕ → X → ℝ) (m : ℕ) (same : ∀ l < m, E l = F l) :
+    (∀ d, cancels E m d ↔ cancels F m d) ∧ (separated E m ↔ separated F m) := by
+  induction m with
+  | zero => exact ⟨fun _ => Iff.rfl,Iff.rfl⟩
+  | succ m ih =>
+    obtain ⟨offset,sep⟩ := ih (fun l h => same l (by omega))
+    simp only [cancels,separated,same m (by omega),offset,sep]
+    exact ⟨fun _ => trivial,trivial⟩
+
+omit [DecidableEq X] in
+theorem scale_history (m : ℕ) :
+    ∃ k : ℕ → ℕ, (∀ l, 0 < k l) ∧ separated (fun l i => k l * E l i) m := by
+  induction m with
+  | zero => exact ⟨fun _ => 1,fun _ => Nat.one_pos,trivial⟩
+  | succ m ih =>
+    obtain ⟨k,pos,sep⟩ := ih
+    let F := fun l i => (k l : ℝ) * E l i
+    obtain ⟨a,ha,ok⟩ := scale_choice F m (E m)
+    let w := Function.update k m a
+    let H := fun l i => (w l : ℝ) * E l i
+    have same : ∀ l < m, H l = F l := by
+      intro l h
+      simp [H,F,w,h.ne]
+    obtain ⟨offset,prior⟩ := same_prefix H F m same
+    have wm : w m = a := by simp [w]
+    refine ⟨w,fun l => ?_,prior.mpr sep,?_⟩
+    · by_cases eq : l = m
+      · simpa [eq,wm] using ha
+      · simpa [w,eq] using pos l
+    · intro i j h
+      have e := (offset _).mp h
+      simp only [wm] at e ⊢
+      rw [ok i j e]
+
+theorem shared_history (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j)
+    (m : ℕ) :
+    ∃ k : ℕ → ℕ, (∀ l, 0 < k l) ∧ ∀ (P : StaticLaw) (i j : X),
+      Tendsto (fun n => ∫ t : ℝ, (P.density t : ℂ) *
+        (sharedRun G (fun l x => k l * E l x) t n m).mat i j) atTop
+        (𝓝 ((G.state m).mat i j)) := by
+  obtain ⟨k,pos,sep⟩ := scale_history E m
+  let F := fun l x => (k l : ℝ) * E l x
+  have matchF : ∀ l i j, F l i = F l j ↔ G.blk l i = G.blk l j := by
+    intro l i j
+    have nz : (k l : ℝ) ≠ 0 := by exact_mod_cast (pos l).ne'
+    rw [← matchE]
+    exact mul_right_inj' nz
+  refine ⟨k,pos,fun P i j => ?_⟩
+  have h := history_resonance_limit G F P m 0 i j
+  rw [separated_history G F matchF m sep] at h
+  simpa only [sharedMean,Matrix.of_apply,weightedRun,Matrix.smul_apply,smul_eq_mul,
+    historyWeight,mul_zero,neg_zero,AddChar.map_zero_eq_one,Circle.coe_one,one_mul] using h
+
+omit [Fintype B] [DecidableEq B] in
+theorem shared_reversal (first : G.U 0 = 1) (second : G.U 1 = 1)
+    (opposite : ∀ i, E 1 i = -E 0 i) (t : ℝ) (n : ℕ) :
+    sharedRun G E t n 2 = G.ρ₀ := by
+  have rev : heldTurn (E 1) t n = heldTurn (E 0) (-t) n := by
+    unfold heldTurn
+    congr 1
+    funext i
+    simp [energyPhase,opposite]
+  apply DensityMatrix.ext
+  simp only [sharedRun,unitaryConjDensity,first,second,rev]
+  simpa only [unitaryConj,one_mul,Matrix.conjTranspose_one,mul_one] using
+    held_echo (E 0) t n G.ρ₀.mat
+
+end SharedHistory
+
 end CurrentVote
 
 end FinitePeak
@@ -28074,5 +28309,18 @@ end QuarterField
 #print axioms held_positive
 #print axioms held_entropy
 #print axioms held_single_entropy
+#print axioms weighted_step
+#print axioms weighted_integrable
+#print axioms mean_step
+#print axioms weight_limit
+#print axioms history_resonance_limit
+#print axioms nonresonant_zero
+#print axioms separated_history
+#print axioms finite_offsets
+#print axioms scale_choice
+#print axioms same_prefix
+#print axioms scale_history
+#print axioms shared_history
+#print axioms shared_reversal
 end
 end SpineCutBudget.Orbit
