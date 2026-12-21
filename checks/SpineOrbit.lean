@@ -8550,6 +8550,113 @@ theorem switch_price (j : Fin m) (blank : Y) (coin : ProbDist Bool) (law : ProbD
   rw [← switch_arrow j blank coin law ht hm,switchCost,switchCost]
   ring
 
+
+/-- Wire the excited outcome to the positive branch. -/
+def wire (p : ProbDist (Fin 2)) : ProbDist Bool where
+  prob b := if b then p.prob 1 else p.prob 0
+  nonneg b := by split <;> apply p.nonneg
+  sum_eq_one := by
+    simpa [Fintype.sum_bool,Fin.sum_univ_two,add_comm] using p.sum_eq_one
+
+def priceReading (blank : Y) (law : ProbDist Y) (p : ProbDist (Fin 2)) :=
+  (1 + (switchCost bath (0 : Fin 2) blank (wire p) law (-2) -
+    switchCost bath (0 : Fin 2) blank (wire p) law 2) /
+      (bath.kT * shannonEntropy law)) / 2
+
+theorem price_population (blank : Y) (law : ProbDist Y) (active : 0 < shannonEntropy law)
+    (p : ProbDist (Fin 2)) :
+    priceReading bath blank law p = p.prob 1 := by
+  have e := switch_price bath (0 : Fin 2) blank (wire p) law
+    (show 0 < (2 : ℕ) by decide) le_rfl
+  norm_num at e
+  have h := p.sum_eq_one
+  rw [Fin.sum_univ_two] at h
+  rw [priceReading,e]
+  simp only [wire,ite_true,Bool.false_eq_true,ite_false]
+  field_simp [active.ne',bath.kT_pos.ne']
+  nlinarith [congrArg (fun z => z * (bath.kT * shannonEntropy law)) h]
+
+variable (D : ArrayData d n)
+
+def scanPop (blank : Y) (law : ProbDist Y) (extra : Fin n → ℕ)
+    (l : ℕ) (u : Fin d → ℝ) (t : ℝ) (i : Fin n) :=
+  priceReading bath blank law
+    (label (initial i) (D.valid i).1 (extra i + 2) l (t * (D.row i ⬝ᵥ u)))
+
+theorem scan_population (blank : Y) (law : ProbDist Y) (active : 0 < shannonEntropy law)
+    (extra : Fin n → ℕ) (l : ℕ) (u : Fin d → ℝ) (t : ℝ) (i : Fin n) :
+    scanPop initial bath D blank law extra l u t i =
+      (observed (initial i) (D.valid i).1 l (t * (D.row i ⬝ᵥ u))).prob 1 := by
+  rw [scanPop,price_population bath blank law active,label,(moved_state _).2]
+  simp only [observed,QuantumHistory.state_succ,diagDist,pinchDensity_mat,pinch_apply,ite_true]
+  exact congrArg Complex.re (sign_diag (D.valid i).1 (extra i + 2)
+    (unitaryConj (rotate (t * (D.row i ⬝ᵥ u)))
+      (classicalState (pair (initial i) (D.valid i).1 l)).mat) 1)
+
+def scanFlux (blank : Y) (law : ProbDist Y) (extra : Fin n → ℕ) (depth : ℝ → ℕ)
+    (u : Fin d → ℝ) (t : ℝ) :=
+  let p := scanPop initial bath D blank law extra (depth t) u
+  ∑ i, D.ħ * D.ω i * ((p t i - p 0 i) / t^2)
+
+def scanHeat (blank : Y) (law : ProbDist Y) (extra : Fin n → ℕ) (depth : ℝ → ℕ)
+    (u : Fin d → ℝ) (t : ℝ) :=
+  let p := scanPop initial bath D blank law extra (depth t) u
+  ∑ i, (bath.kT * Real.binEntropy (p t i) - bath.kT * Real.binEntropy (p 0 i)) / t^2
+
+theorem scan_exact (blank : Y) (law : ProbDist Y) (active : 0 < shannonEntropy law)
+    (extra : Fin n → ℕ) (depth : ℝ → ℕ) (u : Fin d → ℝ) :
+    scanFlux initial bath D blank law extra depth u = ContactField.heat D initial depth u ∧
+    scanHeat initial bath D blank law extra depth u = excessSignal D initial bath depth u := by
+  constructor <;> funext t
+  · simp [scanFlux,scan_population initial bath D blank law active,ContactField.heat,
+      ContactField.born,pop]
+  simp [scanHeat,scan_population initial bath D blank law active,excessSignal,threshold,
+    contact_load,ContactField.born]
+
+
+theorem switch_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (blank : Y) (law : ProbDist Y) (active : 0 < shannonEntropy law)
+    (design : M → Design d n) (start : M → Fin n → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (design x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => scanHeat (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth u t -
+        scanFlux (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth u t) (𝓝[≠] 0) (𝓝 0))
+    (flux : ∀ x, ∀ k ∈ fan hd, Tendsto (fun t => scanFlux (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth k t)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x, ∀ k ∈ fan hd, Tendsto (fun t => scanHeat (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth k t)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  simp only [(scan_exact _ _ _ blank law active _ _ _).1,
+    (scan_exact _ _ _ blank law active _ _ _).2] at test flux ⊢
+  exact running_field hd F design start long seed deep bath temp test flux
+
+
+theorem oscillator_bias (P : LadderState ℕ) {q : ℝ} (hq : 0 < q)
+    (l : ℕ) (x : ℝ) :
+    let coin := wire (observed P hq l x)
+    coin.prob true - coin.prob false =
+      (2 * last P hq l - 1) * Real.cos (2*x) := by
+  intro coin
+  have h := (observed P hq l x).sum_eq_one
+  rw [Fin.sum_univ_two] at h
+  change (observed P hq l x).prob 1 - (observed P hq l x).prob 0 = _
+  rw [show (observed P hq l x).prob 0 = 1 - (observed P hq l x).prob 1 by linarith,
+    ContactField.born,pop,Real.cos_two_mul']
+  nlinarith [congrArg (fun z => z * (2 * last P hq l - 1)) (Real.sin_sq_add_cos_sq x)]
+
+theorem oscillator_arrow (P : LadderState ℕ) {q : ℝ} (hq : 0 < q)
+    (l : ℕ) (x : ℝ) (j : Fin m) (blank : Y) (law : ProbDist Y)
+    {t : ℕ} (ht : 0 < t) (hm : t ≤ m) :
+    let coin := wire (observed P hq l x)
+    switchEntropy j blank coin law t - switchEntropy j blank coin law (-t) =
+      (2 * last P hq l - 1) * Real.cos (2*x) * ((t : ℝ) - 1) * shannonEntropy law := by
+  intro coin
+  rw [switch_arrow j blank coin law ht hm,oscillator_bias]
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -9049,5 +9156,11 @@ end Chart
 #print axioms switch_balance
 #print axioms switch_clear
 #print axioms switch_price
+#print axioms price_population
+#print axioms scan_population
+#print axioms scan_exact
+#print axioms switch_field
+#print axioms oscillator_bias
+#print axioms oscillator_arrow
 end
 end SpineCutBudget.Orbit

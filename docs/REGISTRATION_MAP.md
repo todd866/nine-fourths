@@ -367,6 +367,14 @@ With the control included in the observed word, [Orbit.switch_split](../checks/S
 
 [Orbit.switch_clear](../checks/SpineOrbit.lean#L8536) prices clearing the source while retaining the whole record. [Orbit.switch_price](../checks/SpineOrbit.lean#L8546) gives the difference between the two thresholds. The model amplifies an initial bias over a finite supply of independent values. It supplies the routing program and the selector distribution. It does not derive a universal direction from an unbiased preparation.
 
+### Can an oscillator supply the stored control?
+
+[Orbit.oscillator_arrow](../checks/SpineOrbit.lean#L8651) uses the rotated probe’s outcome distribution for the selector. For excited population r before rotation and angle x, the signed difference is **(2r − 1) cos(2x) (t − 1) H**. Wiring the excited outcome to the other branch reverses the sign. Equal initial populations give zero difference for every angle. This connects the models through a probability distribution. A joint unitary preparing the entire controlled experiment remains open.
+
+[Orbit.price_population](../checks/SpineOrbit.lean#L8566) recovers the excited probability from the reverse minus forward clearing thresholds at two steps. Divide that difference by kT H, add one and halve. This requires known positive H and the model’s minimum clearing budgets. Arbitrary measured heat expenditures need not be tight.
+
+[Orbit.scan_exact](../checks/SpineOrbit.lean#L8606) compares that reading with the zero-drive reading at the same feedback and contact depth. Weighting the population changes by known oscillator energies recovers the array flux. Applying binary entropy before differencing recovers the excess clearing cost. [Orbit.switch_field](../checks/SpineOrbit.lean#L8617) uses these quantities in the existing conditional equivalence with Einstein’s equation. The temperature, calibration and crossing-flux tests still have to hold on the supplied geometry.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -406,6 +414,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Oscillator control | [Orbit.price_population](../checks/SpineOrbit.lean#L8566) | Two directional clearing thresholds recover the excited population. | Known bath and independent data with positive entropy. Excited maps to true. |
+| Oscillator control | [Orbit.scan_population](../checks/SpineOrbit.lean#L8586) | The decoded finite sign-gate label reproduces the observed rotated population. | At the level of outcome distributions. |
+| Oscillator control | [Orbit.scan_exact](../checks/SpineOrbit.lean#L8606) | Driven and undriven readings recover the energy and entropy responses exactly. | Same feedback and contact depth for both readings. Known mode energies. |
+| Oscillator control | [Orbit.switch_field](../checks/SpineOrbit.lean#L8617) | The field equation is equivalent to the area test reconstructed from directional clearing thresholds. | Supplied spacetime field, temperature match, calibration, flux match and diverging feedback and contact depths. |
+| Oscillator control | [Orbit.oscillator_bias](../checks/SpineOrbit.lean#L8638) | The wired selector bias is the initial population contrast times cos(2x). | The excited label selects the positive branch. |
+| Oscillator control | [Orbit.oscillator_arrow](../checks/SpineOrbit.lean#L8651) | The oscillator contrast and rotation angle fix the signed entropy difference. | The recorded law drives the switch with an independent data word. |
 | Stored control | [Orbit.selector_cancel](../checks/SpineOrbit.lean#L8415) | The control update is its own inverse. | A binary source and register. |
 | Stored control | [Orbit.switch_group](../checks/SpineOrbit.lean#L8428) | The controlled head moves compose and reverse exactly. | Source bit held fixed during the run. |
 | Stored control | [Orbit.switch_memory](../checks/SpineOrbit.lean#L8438) | Away from the origin the stored control determines routing without consulting the source bit. | Both endpoints away from zero. |
@@ -1468,6 +1482,13 @@ python3 tools/registration_map.py --route Orbit.switch_arrow Orbit.tagged_entrop
 python3 tools/registration_map.py --route Orbit.switch_balance Orbit.switch_split
 python3 tools/registration_map.py --route Orbit.switch_clear clear_given_iff
 python3 tools/registration_map.py --route Orbit.switch_price Orbit.switch_arrow
+python3 tools/registration_map.py --route Orbit.oscillator_arrow Orbit.oscillator_bias
+python3 tools/registration_map.py --route Orbit.oscillator_arrow Orbit.switch_arrow
+python3 tools/registration_map.py --route Orbit.switch_field Orbit.running_field
+python3 tools/registration_map.py --route Orbit.switch_field Orbit.scan_exact
+python3 tools/registration_map.py --route Orbit.switch_field Orbit.scan_population
+python3 tools/registration_map.py --route Orbit.switch_field Orbit.price_population
+python3 tools/registration_map.py --route Orbit.switch_field Orbit.switch_price
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
