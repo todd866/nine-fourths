@@ -1610,6 +1610,18 @@ By [Orbit.drive_gain](../checks/SpineOrbit.lean#L34020) the groups share h(p) na
 
 With access to the first group, subtract its decoded value from C. The permutation in [Orbit.drive_release](../checks/SpineOrbit.lean#L34052) leaves both groups intact. Their correlation survives because the information still resides there. If only a view that ignores one coordinate is available and the other group is inaccessible, [Orbit.missing_obstruction](../checks/SpineOrbit.lean#L34074) rules out such a permutation for all inputs. The ideal threshold for clearing the flag is then kT h(p) by [Orbit.drive_access](../checks/SpineOrbit.lean#L34033). For a deterministic flag this distributional threshold vanishes even though a single permutation that works for every possible flag is still impossible. These bounds exclude preparing and restoring the groups and implementing the gates.
 
+### Where does the bit go when both groups are reused?
+
+After the controller is blank, the two groups still encode the same write C. Decode each group by subtracting its masks, then subtract the first target from the second. The permutation in [Orbit.gather_output](../checks/SpineOrbit.lean#L34101) gives (C, 0) on the targets and leaves every mask untouched. Only C remains to be cleared.
+
+For the first-slot law with write probability p, joint restoration of both targets has ideal threshold kT h(p) by [Orbit.drive_reuse](../checks/SpineOrbit.lean#L34177) and [Orbit.drive_gain](../checks/SpineOrbit.lean#L34020). The two separate marginal budgets in [Orbit.isolated_reuse](../checks/SpineOrbit.lean#L34134) sum to at least 2 kT h(p), with equality attainable in that model. The saving is kT times the mutual information of the groups. Counting two marginal budgets assumes isolated operations and excludes any shared memory that could coordinate them.
+
+**Can rearranging the masks do better?** Let M be the final masks of unchanged capacity and R all other outputs. For any injective processing of the initial flag and independent uniform masks, [Orbit.residual_budget](../checks/SpineOrbit.lean#L34146) gives
+
+    H(R) = H(C) + I(R; M) + log |M| − H(M).
+
+Both corrections are nonnegative. The permutation above attains equality H(R) = H(C) by [Orbit.residual_tight](../checks/SpineOrbit.lean#L34170). Reversible processing can return the bit to a source or export it to another memory. A closed operation that blanks every other output with positive H(C) is impossible. The ideal clearing budgets assume no surviving external copy as side information and exclude the costs of gates, source preparation and a physical bath.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1649,6 +1661,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Restoring the groups | [Orbit.gather_output](../checks/SpineOrbit.lean#L34101) | A permutation of both groups returns the write to one target and blanks the second while preserving every mask. | The two outputs encode the same flag. |
+| Restoring the groups | [Orbit.one_reuse](../checks/SpineOrbit.lean#L34108) | Restoring one target with its own masks available costs kT H(C) in the ideal clearing model. | The other group and original flag are unavailable. |
+| Restoring the groups | [Orbit.joint_reuse](../checks/SpineOrbit.lean#L34120) | Restoring both targets jointly has the same threshold as restoring one. | Both sets of masks are retained. |
+| Restoring the groups | [Orbit.isolated_reuse](../checks/SpineOrbit.lean#L34134) | The minimum sum of two separate marginal clearing budgets is twice the joint threshold. | Two separate clearings with no joint side information or shared ledger. |
+| Restoring the groups | [Orbit.residual_budget](../checks/SpineOrbit.lean#L34146) | Residual entropy equals flag entropy plus final residual-mask mutual information and the mask entropy deficit. | Injective deterministic processing with unchanged mask capacity and initially independent uniform masks. |
+| Restoring the groups | [Orbit.reuse_residual_floor](../checks/SpineOrbit.lean#L34162) | The residual must carry at least the initial flag entropy even if the masks are rearranged. | Include all additional outputs in the residual. |
+| Restoring the groups | [Orbit.residual_tight](../checks/SpineOrbit.lean#L34170) | The first target after joint decoding attains the residual lower bound. | The other target is blank and the masks are unchanged. |
+| Restoring the groups | [Orbit.drive_reuse](../checks/SpineOrbit.lean#L34177) | The ideal joint restoration threshold is kT times the mutual information originally shared by the groups. | First-slot occupation supplies the flag distribution. |
 | Collective control | [Orbit.drive_read](../checks/SpineOrbit.lean#L34010) | Occupancy of the first slot supplies a binary control with the actual write law. | Definite incoming label and one transition. Read in the slot basis. |
 | Collective control | [Orbit.drive_gain](../checks/SpineOrbit.lean#L34020) | The two groups share h(p) nats for every pair of mask counts. | A common control drives two reversible additions with independent uniform masks and blank targets. |
 | Collective control | [Orbit.drive_balance](../checks/SpineOrbit.lean#L34025) | The averaged dephasing entropy gain plus the group mutual information is log 2. | Two uses of the same preparation law. The probe requires differential phase π. |
@@ -4639,6 +4659,13 @@ python3 tools/registration_map.py --route Orbit.drive_access Orbit.partial_price
 python3 tools/registration_map.py --route Orbit.drive_access Orbit.collective_clear
 python3 tools/registration_map.py --route Orbit.drive_release Orbit.collective_decode
 python3 tools/registration_map.py --route Orbit.missing_obstruction Orbit.missing_collision
+python3 tools/registration_map.py --route Orbit.gather_output Orbit.collective_decode
+python3 tools/registration_map.py --route Orbit.isolated_reuse Orbit.one_reuse
+python3 tools/registration_map.py --route Orbit.joint_reuse Orbit.paired_injective
+python3 tools/registration_map.py --route Orbit.reuse_residual_floor Orbit.residual_budget
+python3 tools/registration_map.py --route Orbit.residual_tight Orbit.gather_output
+python3 tools/registration_map.py --route Orbit.drive_reuse Orbit.joint_reuse
+python3 tools/registration_map.py --route Orbit.drive_reuse Orbit.paired_information
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

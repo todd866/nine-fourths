@@ -34085,6 +34085,102 @@ theorem missing_obstruction {A : Type} [AddCommGroup A] [Nontrivial A] {n : ℕ}
 end
 end WriteControl
 
+section GroupReuse
+variable {A : Type} [AddCommGroup A] {n m : ℕ}
+
+def gatherGroups (n m : ℕ) :
+    ((A × (Fin n → A)) × A × (Fin m → A)) ≃
+      ((A × (Fin n → A)) × A × (Fin m → A)) where
+  toFun x :=
+    let a := x.1.1 - ∑ i, x.1.2 i
+    ((a,x.1.2),(x.2.1 - ∑ i, x.2.2 i) - a,x.2.2)
+  invFun x := ((x.1.1 + ∑ i, x.1.2 i,x.1.2),(x.2.1 + x.1.1) + ∑ i, x.2.2 i,x.2.2)
+  left_inv := by intro x; simp
+  right_inv := by intro x; simp
+
+theorem gather_output (x : A × (Fin n → A) × (Fin m → A)) :
+    gatherGroups n m (pairedModes x) = ((x.1,x.2.1),0,x.2.2) := by
+  simp only [gatherGroups,Equiv.coe_fn_mk,pairedModes,collective_decode,sub_self]
+  rfl
+
+variable [Fintype A] [DecidableEq A] (p : ProbDist A) (bath : ThermalBath)
+
+theorem one_reuse (n : ℕ) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (maskedInput p n) (fun x => (collective x).1)
+      Prod.snd 0 Q ↔ bath.kT * shannonEntropy p ≤ Q := by
+  rw [RecordRecovery.clear_given_iff]
+  change bath.kT * (shannonEntropy (pushDist collective (maskedInput p n)) -
+    shannonEntropy (sndDist (maskedInput p n))) ≤ _ ↔ _
+  rw [shannonEntropy_push_of_injective collective_injective,maskedInput,sndDist_prod,
+    shannonEntropy_prod,add_sub_cancel_right]
+
+def groupTargets (x : A × (Fin n → A) × (Fin m → A)) :=
+  ((pairedModes x).1.1,(pairedModes x).2.1)
+
+theorem joint_reuse (n m : ℕ) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (pairSupply p n m) groupTargets Prod.snd (0,0) Q ↔
+      bath.kT * shannonEntropy p ≤ Q := by
+  have inj : Function.Injective (fun x : A × (Fin n → A) × (Fin m → A) =>
+      (groupTargets x,x.2)) := by
+    intro x y he
+    apply paired_injective n m
+    exact congrArg (fun z : (A × A) × (Fin n → A) × (Fin m → A) =>
+      ((z.1.1,z.2.1),z.1.2,z.2.2)) he
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj]
+  change bath.kT * (shannonEntropy (pairSupply p n m) -
+    shannonEntropy (sndDist (pairSupply p n m))) ≤ _ ↔ _
+  rw [pairSupply,sndDist_prod,shannonEntropy_prod,add_sub_cancel_right]
+
+theorem isolated_reuse (n m : ℕ) (Q : ℝ) :
+    (∃ L R : ℝ, L + R ≤ Q ∧
+      RecordRecovery.ClearGiven bath (maskedInput p n) (fun x => (collective x).1) Prod.snd 0 L ∧
+      RecordRecovery.ClearGiven bath (maskedInput p m) (fun x => (collective x).1) Prod.snd 0 R) ↔
+      2 * (bath.kT * shannonEntropy p) ≤ Q := by
+  simp only [one_reuse]
+  constructor
+  · rintro ⟨L,R,h,l,r⟩
+    linarith
+  · intro h
+    exact ⟨_,_,by rw [two_mul] at h; exact h,le_rfl,le_rfl⟩
+
+theorem residual_budget {R : Type} [Fintype R] [DecidableEq R]
+    (e : A × (Fin n → A) × (Fin m → A) → R × (Fin n → A) × (Fin m → A))
+    (inj : Function.Injective e) :
+    let J := pushDist e (pairSupply p n m)
+    shannonEntropy (fstDist J) = shannonEntropy p + RegistrationCore.mutualInfo J +
+      (Real.log (Fintype.card ((Fin n → A) × (Fin m → A)) : ℝ) - shannonEntropy (sndDist J)) := by
+  intro J
+  have eq : shannonEntropy J = shannonEntropy p +
+      Real.log (Fintype.card ((Fin n → A) × (Fin m → A)) : ℝ) := by
+    unfold J
+    rw [shannonEntropy_push_of_injective inj,pairSupply,shannonEntropy_prod,
+      shannonEntropy_prod,shannonEntropy_uniform,shannonEntropy_uniform,Fintype.card_prod,
+      Nat.cast_mul,Real.log_mul (by positivity) (by positivity)]
+  unfold RegistrationCore.mutualInfo
+  linarith [shannonEntropy_eq_add_condEntropy J]
+
+theorem reuse_residual_floor {R : Type} [Fintype R] [DecidableEq R]
+    (e : A × (Fin n → A) × (Fin m → A) → R × (Fin n → A) × (Fin m → A))
+    (inj : Function.Injective e) :
+    shannonEntropy p ≤ shannonEntropy (fstDist (pushDist e (pairSupply p n m))) := by
+  rw [residual_budget p e inj]
+  exact le_add_of_le_of_nonneg (le_add_of_nonneg_right (mutualInfo_nonneg _))
+    (sub_nonneg.mpr (shannonEntropy_le_log_card _))
+
+theorem residual_tight (n m : ℕ) :
+    shannonEntropy (pushDist (fun x => (gatherGroups n m (pairedModes x)).1.1)
+      (pairSupply p n m)) = shannonEntropy p := by
+  simp only [gather_output]
+  change shannonEntropy (fstDist (pairSupply p n m)) = _
+  rw [pairSupply,fstDist_prod]
+
+theorem drive_reuse {B : Type} [Fintype B] [DecidableEq B] (b : B) (d t s : ℝ)
+    (n m : ℕ) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (pairSupply (driveLaw b d t s) n m)
+      groupTargets Prod.snd (0,0) Q ↔ bath.kT * driveInfo b d t s n m ≤ Q := by
+  rw [joint_reuse,driveInfo,paired_information]
+end GroupReuse
+
 end CurrentVote
 
 end FinitePeak
@@ -36210,5 +36306,13 @@ end QuarterField
 #print axioms drive_release
 #print axioms missing_collision
 #print axioms missing_obstruction
+#print axioms gather_output
+#print axioms one_reuse
+#print axioms joint_reuse
+#print axioms isolated_reuse
+#print axioms residual_budget
+#print axioms reuse_residual_floor
+#print axioms residual_tight
+#print axioms drive_reuse
 end
 end SpineCutBudget.Orbit
