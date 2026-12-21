@@ -507,6 +507,14 @@ The controller can read its memory and current slot, change both, then choose a 
 
 The reference already singles out one side. Reversing the direction of travel here keeps the update program fixed. This experiment does not reverse every microscopic operation or explain how a time orientation first appears.
 
+### Can an invertible contact generate the reference?
+
+[Orbit.contact_law](../checks/SpineOrbit.lean#L11419) starts from blank memory and independent ring slots. The ring moves one position, the contact interchanges the blank and the encountered symbol in memory, then the ring moves one more position. After this step the memory matches the slot just passed. The inverse operation from the same ready state writes the opposite neighbour. Applying the inverse to the actual forward endpoint restores the complete starting state.
+
+[Orbit.contact_reverse](../checks/SpineOrbit.lean#L11392) reverses the complete permutation, including its memory operation. [Orbit.local_balance](../checks/SpineOrbit.lean#L11444) proves that the history of memory and the slot at the head has the same distribution in both experiments, even for a test of the whole infinite trace. [Orbit.oriented_probe](../checks/SpineOrbit.lean#L11460) gives an observer who checks a fixed side an advantage after one step. The observer supplies the spatial reference. The blank supplies a special initial condition.
+
+[Orbit.calibration_inverse](../checks/SpineOrbit.lean#L11496) applies both results to the raw oscillator records. [Orbit.contact_price](../checks/SpineOrbit.lean#L11475) gives the minimum heat budget in the conditional clearing model. With the matching neighbour available it is zero. With no side information it is kT times the entropy of one record. The result distinguishes generating a correlation from selecting a universal direction of time. It assigns no mechanical cost to running the permutation.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -546,6 +554,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Inverse contact | [Orbit.calibration_inverse](../checks/SpineOrbit.lean#L11496) | Forward and inverse calibration contacts agree on local traces, differ on a fixed neighbour test and have a conditional clearing bound. | Independent raw records, blank memory, distinct neighbours and positive search depth. |
+| Inverse contact | [Orbit.contact_reverse](../checks/SpineOrbit.lean#L11392) | Reflecting the ring conjugates the complete update to its inverse for every step count. | Symmetric translation around a controlled transposition. |
+| Inverse contact | [Orbit.contact_law](../checks/SpineOrbit.lean#L11419) | One step creates the neighbour reference from blank memory and leaves the ring distribution invariant. | Independent identically distributed slots. |
+| Inverse contact | [Orbit.local_balance](../checks/SpineOrbit.lean#L11444) | Every test of the memory and current slot history agrees in law for the update and its inverse. | Same blank preparation in both experiments. |
+| Inverse contact | [Orbit.oriented_probe](../checks/SpineOrbit.lean#L11460) | A designated neighbour reveals direction with a gap of one minus the independent match probability. | One step and a fixed external choice of side. |
+| Inverse contact | [Orbit.contact_price](../checks/SpineOrbit.lean#L11475) | Clearing memory with the matching neighbour has zero threshold. With no side information the threshold is kT times one record entropy. | Conditional Landauer model, following one contact. |
 | Directional memory | [Orbit.direction_iff](../checks/SpineOrbit.lean#L11249) | All programs and trace tests are blind to direction exactly when the joint starting law is reflection invariant. | Finite ring, same deterministic local program and opposite unit advances. |
 | Directional memory | [Orbit.feedback_bound](../checks/SpineOrbit.lean#L11189) | The initial probability imbalance under reflection bounds the directional probability gap. | Controller sees memory and current slot, can write and choose stride. |
 | Directional memory | [Orbit.direction_optimal](../checks/SpineOrbit.lean#L11237) | A passive circuit and a likelihood comparison attain the bound. | Full trace and known starting law. |
@@ -1840,6 +1854,12 @@ python3 tools/registration_map.py --route Orbit.calibration_direction Orbit.feed
 python3 tools/registration_map.py --route Orbit.direction_iff Orbit.inspect_passive
 python3 tools/registration_map.py --route Orbit.feedback_bound Orbit.trace_reflect
 python3 tools/registration_map.py --route Orbit.calibration_direction Orbit.first_positive
+python3 tools/registration_map.py --route Orbit.calibration_inverse Orbit.contact_reverse
+python3 tools/registration_map.py --route Orbit.calibration_inverse Orbit.contact_ready
+python3 tools/registration_map.py --route Orbit.calibration_inverse Orbit.contact_price
+python3 tools/registration_map.py --route Orbit.calibration_inverse Orbit.visit_law
+python3 tools/registration_map.py --route Orbit.calibration_inverse Orbit.first_positive
+python3 tools/registration_map.py --route Orbit.calibration_inverse Orbit.pair_match
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

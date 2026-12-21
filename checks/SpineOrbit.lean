@@ -11362,6 +11362,161 @@ theorem calibration_direction (hn : 0 < n) {j : ℕ} (hj : 0 < j) (ne : (1 : Fin
   exact lt_of_lt_of_le (mul_pos (by unfold trialCount; positivity) (batch_positive initial C hn))
     (record_floor initial C hj)
 
+
+/-- Translate by -v, apply the controlled memory transposition at
+the contact, then translate by -v again. -/
+def contactMove (blank : A) (v : Fin r) (x : Device r A A) : Device r A A :=
+  (Equiv.swap blank (x.2 (-v)) x.1,supplyStep (-v) (supplyStep (-v) x.2))
+
+omit [Fintype A] in
+theorem contact_undo (blank : A) (v : Fin r) (x : Device r A A) :
+    contactMove blank (-v) (contactMove blank v x) = x := by
+  simp [contactMove,supplyStep]
+
+def contactPerm (blank : A) (v : Fin r) : Equiv.Perm (Device r A A) where
+  toFun := contactMove blank v
+  invFun := contactMove blank (-v)
+  left_inv := contact_undo blank v
+  right_inv x := by simpa using contact_undo blank (-v) x
+
+omit [Fintype A] in
+theorem contact_mirror (blank : A) (v : Fin r) (x : Device r A A) :
+    (contactPerm blank v).symm (reflectRing r x) =
+      reflectRing r (contactPerm blank v x) := by
+  apply Prod.ext
+  · simp [contactPerm,contactMove,reflectRing]
+  funext i
+  simp [contactPerm,contactMove,reflectRing,supplyStep,add_comm,add_assoc,add_left_comm]
+
+omit [Fintype A] in
+theorem contact_reverse (blank : A) (v : Fin r) (x : Device r A A) (t : ℕ) :
+    ((contactPerm blank v).symm)^[t] (reflectRing r x) =
+      reflectRing r ((contactPerm blank v)^[t] x) := by
+  induction t with
+  | zero => rfl
+  | succ t ih => rw [Function.iterate_succ_apply',Function.iterate_succ_apply',ih,contact_mirror]
+
+omit [Fintype A] in
+theorem contact_ready (blank : A) (v : Fin r) (z : Fin r → A) :
+    contactPerm blank v (blank,z) =
+      let w := supplyStep (-v) (supplyStep (-v) z)
+      (w v,w) := by
+  simp [contactPerm,contactMove,supplyStep]
+
+theorem supply_invariant (p : ProbDist A) (v : Fin r) :
+    pushDist (supplyStep v) (independentCopies r p) = independentCopies r p := by
+  ext w
+  rw [pushDist_prob,Finset.sum_filter,Finset.sum_eq_single ((supplyStep v).symm w)]
+  · simp only [Equiv.apply_symm_apply,ite_true]
+    exact Equiv.prod_comp (Equiv.subRight v) (fun i => p.prob (w i))
+  · intro y _ h
+    exact ite_eq_right (fun e => h ((supplyStep v).eq_symm_apply.mpr e))
+  · simp
+
+def readyLaw (r : ℕ) (p : ProbDist A) (blank : A) :=
+  pushDist (fun z => (blank,z)) (independentCopies r p)
+
+theorem contact_law (p : ProbDist A) (blank : A) (v : Fin r) :
+    pushDist (contactPerm blank v) (readyLaw r p blank) =
+      pushDist (fun z : Fin r → A => (z v,z)) (independentCopies r p) := by
+  have inv := supply_invariant p (-v)
+  calc
+    _ = pushDist (fun z : Fin r → A => (z v,z))
+        (pushDist (supplyStep (-v)) (pushDist (supplyStep (-v)) (independentCopies r p))) := by
+      rw [readyLaw,pushDist_pushDist,pushDist_pushDist,pushDist_pushDist]
+      exact congrArg (fun f => pushDist f (independentCopies r p)) (funext (contact_ready blank v))
+    _ = _ := by rw [inv,inv]
+
+
+def headTrace (U : Equiv.Perm (Device r A A)) (x : Device r A A) (t : ℕ) :=
+  let y := U^[t] x
+  (y.1,y.2 0)
+
+omit [Fintype A] in
+theorem head_reflected (blank : A) (v : Fin r) (z : Fin r → A) :
+    headTrace (contactPerm blank v).symm (blank,fun i => z (-i)) =
+      headTrace (contactPerm blank v) (blank,z) := by
+  funext t
+  change headTrace (contactPerm blank v).symm (reflectRing r (blank,z)) t = _
+  simp only [headTrace,contact_reverse]
+  simp [reflectRing]
+
+theorem local_balance (p : ProbDist A) (blank : A) (v : Fin r)
+    (test : (ℕ → A × A) → Prop) :
+    eventMass (readyLaw r p blank) (fun x => test (headTrace (contactPerm blank v) x)) =
+    eventMass (readyLaw r p blank) (fun x => test (headTrace (contactPerm blank v).symm x)) := by
+  rw [readyLaw,← mapped_event,← mapped_event]
+  unfold eventMass
+  conv_rhs => rw [← Equiv.sum_comp (Equiv.arrowCongr (Equiv.neg (Fin r)) (Equiv.refl A))]
+  apply Finset.sum_congr rfl
+  intro z _
+  have same : (independentCopies r p).prob (fun i => z (-i)) = (independentCopies r p).prob z :=
+    Equiv.prod_comp (Equiv.neg (Fin r)) (fun i => p.prob (z i))
+  change (if test (headTrace (contactPerm blank v) (blank,z)) then _ else _) =
+    if test (headTrace (contactPerm blank v).symm (blank,fun i => z (-i))) then
+      (independentCopies r p).prob (fun i => z (-i)) else 0
+  rw [head_reflected,same]
+
+theorem oriented_probe (p : ProbDist A) (blank : A) (ne : (1 : Fin r) ≠ -1) :
+    let U := contactPerm blank (1 : Fin r)
+    let q := readyLaw r p blank
+    let test := fun x : Device r A A => x.1 = x.2 1
+    eventMass (pushDist U q) test - eventMass (pushDist U.symm q) test =
+      1 - ∑ a, p.prob a ^ 2 := by
+  have inv : (contactPerm blank (1 : Fin r)).symm = contactPerm blank (-1 : Fin r) := by
+    ext x <;> rfl
+  dsimp only
+  rw [inv,contact_law,contact_law,← mapped_event,← mapped_event]
+  change eventMass (independentCopies r p) (fun z => z 1 = z 1) -
+    eventMass (independentCopies r p) (fun z => z (-1) = z 1) = _
+  rw [pair_match p _ _ ne.symm]
+  simp [eventMass,ProbDist.sum_eq_one]
+
+theorem contact_price (p : ProbDist A) (blank : A) (v : Fin r) (bath : ThermalBath) (Q : ℝ) :
+    let q := pushDist (contactPerm blank v) (readyLaw r p blank)
+    (RecordRecovery.ClearGiven bath q Prod.fst (fun x => x.2 v) blank Q ↔ 0 ≤ Q) ∧
+    (RecordRecovery.ClearGiven bath q Prod.fst (fun _ => ()) blank Q ↔
+      bath.kT * shannonEntropy p ≤ Q) := by
+  dsimp only
+  rw [contact_law,RecordRecovery.clear_given_iff,RecordRecovery.clear_given_iff,
+    pushDist_const,shannonEntropy_pointMass,pushDist_pushDist,pushDist_pushDist,pushDist_pushDist]
+  have e := (copy_marginals p v).1
+  have first := shannonEntropy_push_of_injective
+    (show Function.Injective (fun a : A => (a,a)) from fun _ _ h => congrArg Prod.fst h)
+    (pushDist (fun z : Fin r → A => z v) (independentCopies r p))
+  have second := shannonEntropy_push_of_injective
+    (show Function.Injective (fun a : A => (a,())) from fun _ _ h => congrArg Prod.fst h)
+    (pushDist (fun z : Fin r → A => z v) (independentCopies r p))
+  rw [pushDist_pushDist,e] at first second
+  simp only [Function.comp_def] at first second ⊢
+  rw [first,second,e,sub_self,mul_zero,sub_zero]
+  exact ⟨Iff.rfl,Iff.rfl⟩
+
+
+theorem calibration_inverse (hn : 0 < n) {j : ℕ} (hj : 0 < j) (ne : (1 : Fin r) ≠ -1)
+    (blank : ArrayTape n j) (bath : ThermalBath) :
+    let p := pushDist (visit j) (forestLaw initial C j)
+    let q := readyLaw r p blank
+    let U := contactPerm blank (1 : Fin r)
+    let test := fun x : Device r (ArrayTape n j) (ArrayTape n j) => x.1 = x.2 1
+    (∀ E : (ℕ → ArrayTape n j × ArrayTape n j) → Prop, eventMass q (fun x => E (headTrace U x)) =
+      eventMass q (fun x => E (headTrace U.symm x))) ∧
+    eventMass (pushDist U.symm q) test < eventMass (pushDist U q) test ∧
+    RecordRecovery.ClearGiven bath (pushDist U q) Prod.fst (fun x => x.2 1) blank 0 ∧
+    ∀ Q, RecordRecovery.ClearGiven bath (pushDist U q) Prod.fst (fun _ => ()) blank Q →
+      bath.kT * (trialCount j * batchEntropy initial C) ≤ Q := by
+  intro p q U test
+  refine ⟨local_balance p blank 1,?_,(contact_price p blank (1 : Fin r) bath 0).1.mpr le_rfl,?_⟩
+  · have gap := (calibration_direction initial C hn hj ne).2.2.2
+    rw [reference_gap _ ne] at gap
+    apply sub_pos.mp
+    exact lt_of_lt_of_eq gap (oriented_probe p blank ne).symm
+  intro Q clear
+  have bound := (contact_price p blank (1 : Fin r) bath Q).2.mp clear
+  unfold p at bound
+  rw [visit_law] at bound
+  exact (mul_le_mul_of_nonneg_left (record_floor initial C hj) bath.kT_pos.le).trans bound
+
 end Direction
 
 end Inference
@@ -12043,5 +12198,16 @@ end Chart
 #print axioms reference_gap
 #print axioms reference_positive
 #print axioms calibration_direction
+#print axioms contact_undo
+#print axioms contact_mirror
+#print axioms contact_reverse
+#print axioms contact_ready
+#print axioms supply_invariant
+#print axioms contact_law
+#print axioms head_reflected
+#print axioms local_balance
+#print axioms oriented_probe
+#print axioms contact_price
+#print axioms calibration_inverse
 end
 end SpineCutBudget.Orbit
