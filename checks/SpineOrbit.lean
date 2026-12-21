@@ -35687,6 +35687,227 @@ theorem signal_split (half : u * (f 0 - f 1) = Real.pi) :
 end
 end SharedEmission
 
+section RepeatedRead
+open CutStationarity KerrNewman
+noncomputable section
+variable {Y : Type} [Fintype Y] [DecidableEq Y] {β : ℝ} {v : Bool × Y → ℂ}
+  (h : ExtendsMeter (flatMeter β) v) (f : Fin 2 → ℝ) (t : ℝ)
+
+def readOverlap (v : Bool × Y → ℂ) (f : Fin 2 → ℝ) (t : ℝ) :=
+  branchMeter (slotCharge f) t v (fullSlot ()) ⬝ᵥ
+    star (branchMeter (slotCharge f) t v (emptySlot Unit))
+
+include h in
+omit [DecidableEq Y] in
+theorem read_complement :
+    Complex.normSq (readOverlap v f t) + writeChance (f 0 - f 1) t = 1 := by
+  rw [readOverlap,flat_overlap h,occupied_charge,empty_charge,sub_zero,
+    Complex.normSq_div,Complex.normSq_add,Circle.normSq_coe,one_mul,
+    Complex.conj_re,Circle.coe_exp,Complex.exp_ofReal_mul_I_re]
+  norm_num [Complex.normSq_apply,writeChance,quietWeight]
+  ring
+
+include h in
+omit [DecidableEq Y] in
+theorem read_once_iff :
+    readOverlap v f t = 0 ↔ writeChance (f 0 - f 1) t = 1 := by
+  rw [← Complex.normSq_eq_zero]
+  have e := read_complement h f t
+  constructor <;> intro a <;> linarith
+
+include h in
+omit [DecidableEq Y] in
+theorem read_twice_square :
+    Complex.normSq (readOverlap v f (2*t)) = (1 - 2*writeChance (f 0 - f 1) t)^2 := by
+  have e := read_complement h f (2*t)
+  unfold writeChance quietWeight at *
+  rw [mul_assoc,Real.cos_two_mul] at e
+  linarith
+
+include h in
+omit [DecidableEq Y] in
+theorem read_twice_iff :
+    readOverlap v f (2*t) = 0 ↔ Real.binEntropy (writeChance (f 0 - f 1) t) = Real.log 2 := by
+  rw [← Complex.normSq_eq_zero,read_twice_square h,Real.binEntropy_eq_log_two,
+    sq_eq_zero_iff]
+  constructor <;> intro a <;> linarith
+
+include h in
+omit [DecidableEq Y] in
+theorem read_minimum (fair : writeChance (f 0 - f 1) t = 1/2) :
+    IsLeast {k : ℕ | readOverlap v f (k*t) = 0} 2 := by
+  constructor
+  · change readOverlap v f ((2:ℕ)*t) = 0
+    rw [Nat.cast_ofNat,read_twice_iff h,Real.binEntropy_eq_log_two,fair,one_div]
+  intro k hk
+  change readOverlap v f (k*t) = 0 at hk
+  by_contra! l
+  interval_cases k
+  · rw [read_once_iff h] at hk
+    norm_num [writeChance,quietWeight] at hk
+  · rw [read_once_iff h,Nat.cast_one,one_mul,fair] at hk
+    norm_num at hk
+
+theorem signal_repeat (n : ℕ) :
+    signalGate f t n Y ^ 2 = signalGate f (2*t) n Y := by
+  rw [signalGate,signalGate,sq,diagonal_mul_diagonal]
+  congr 1
+  funext z
+  simp only [meterPhase]
+  split
+  · rw [two_mul,add_mul,Circle.exp_add,Circle.coe_mul]
+  · simp
+
+theorem earliest_fair {d : ℝ} (hd : 0 < d) :
+    IsLeast {s : ℝ | 0 < s ∧ writeChance d s = 1/2} (gridStep d 4) := by
+  have e : gridStep d 4 * d = Real.pi / 2 := by
+    unfold gridStep
+    push_cast
+    field_simp
+    ring
+  constructor
+  · exact ⟨by unfold gridStep; positivity,by rw [writeChance,quietWeight,e,Real.cos_pi_div_two]; ring⟩
+  rintro s ⟨hs,hp⟩
+  by_contra! l
+  have x := mul_lt_mul_of_pos_right l hd
+  rw [e] at x
+  have y := Real.cos_pos_of_mem_Ioo (x := s*d)
+    ⟨by linarith [Real.pi_pos,mul_pos hs hd],x⟩
+  unfold writeChance quietWeight at hp
+  linarith
+
+def rotorLevels (pc : BlackHole.PhysicalConstants) (S J Q m : ℝ) (i : Fin 2) :=
+  knEnergy pc S (J - i.val * m) Q
+
+variable (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+
+theorem rotor_difference (S J Q m : ℝ) :
+    rotorLevels pc S J Q m 0 - rotorLevels pc S J Q m 1 = spinDraw pc S J Q m := by
+  simp [rotorLevels,spinDraw]
+
+theorem rotor_fair_beat (hS : 0 < S) (hm : 0 < m) (small : m < 2*J) :
+    let d := spinDraw pc S J Q m
+    let a := gridStep d 4
+    (IsLeast {s : ℝ | 0 < s ∧ writeChance d s = 1/2} a) ∧
+    FirstBeat 4 (rotorBeat pc S J Q m) a ∧
+    2*a*(rotorLevels pc S J Q m 0 - rotorLevels pc S J Q m 1) = Real.pi := by
+  intro d a
+  have hd : 0 < d := spin_draw_pos pc hS J Q m hm small
+  have e : rotorBeat pc S J Q m = fun s => Circle.exp (s*d) := by
+    funext s
+    exact beat_draw pc S J Q m s
+  rw [e,first_beat_iff hd,rotor_difference]
+  refine ⟨earliest_fair hd,rfl,?_⟩
+  change 2 * gridStep d 4 * d = Real.pi
+  unfold gridStep
+  push_cast
+  field_simp
+  ring
+
+theorem rotor_read_depth (hS : 0 < S) (hm : 0 < m) (small : m < 2*J) (n : ℕ) :
+    let d := spinDraw pc S J Q m
+    let a := gridStep d 4
+    let F := rotorLevels pc S J Q m
+    IsLeast {k : ℕ | readOverlap v F (k*a) = 0} 2 ∧
+    sharedEmission h F (2*a) d a n =
+      unitaryConjDensity (signal_unit F a n)
+        (sharedEmission h F a d a n) ∧
+    CutStationarity.mutualInfo (sharedEmission h F (2*a) d a n) = Real.log 2 := by
+  intro d a F
+  obtain ⟨fair,_,phase⟩ := rotor_fair_beat pc hS hm small
+  have bal : writeChance d a = 1/2 := fair.1.2
+  refine ⟨read_minimum h F a ?_,?_,?_⟩
+  · rw [show F 0 - F 1 = d from rotor_difference pc S J Q m]
+    exact bal
+  · apply DensityMatrix.ext
+    simp only [sharedEmission,unitaryConjDensity,unitaryConj,← signal_repeat,sq,
+      Matrix.conjTranspose_mul,Matrix.mul_assoc]
+  · rw [signal_information h F (2*a) d a n phase,Real.binEntropy_eq_log_two,bal,one_div]
+
+theorem rotor_guarded_balance (hS : 0 < S) (hm : 0 < m) (small : m < 2*J)
+    (bath : ThermalBath) {w : ℝ} (hw : 0 ≤ w) :
+    let d := spinDraw pc S J Q m
+    let a := gridStep d 4
+    let F := rotorLevels pc S J Q m
+    let L := 1 / (1 + Real.exp (w / bath.kT))
+    Tendsto (fun n => signalDraw h F (2*a) d a n bath w) atTop
+      (𝓝 (bath.kT * (Real.log 2 - Real.binEntropy L))) ∧
+    Tendsto (fun n => fundedError bath (signalLabel h F (2*a) d a n) rampWord
+      (writeChance d a) n w) atTop (𝓝 L) := by
+  intro d a F L
+  have bal : writeChance d a = 1/2 := (rotor_fair_beat pc hS hm small).1.1.2
+  have hp : 0 < writeChance d a := by rw [bal]; norm_num
+  have lp : writeChance d a < 1 := by rw [bal]; norm_num
+  have e : refusalFloor bath (writeChance d a) w = L := by
+    rw [refusalFloor,min_eq_right]
+    rw [bal]
+    exact one_div_le_one_div_of_le (by norm_num)
+      (by linarith [Real.one_le_exp (div_nonneg hw bath.kT_pos.le)])
+  have en := ramp_energy_limit bath hp lp hw
+  have er := ramp_limit bath hp lp hw
+  dsimp only at en er
+  rw [e,Real.binEntropy_eq_log_two.mpr (bal.trans (one_div _))] at en
+  rw [e] at er
+  simp only [signalDraw,signal_law]
+  exact ⟨en,er⟩
+
+theorem emission_channel (n : ℕ) (d a : ℝ) (P : DensityMatrix (Bool × Y))
+    (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi) :
+    margL (unitaryConjDensity (signal_unit f (2*a) n)
+      (kronDensity P (emittedState (0 : Fin 1) d a (emissionSource n)))) =
+        pinchDensity Prod.fst P := by
+  apply DensityMatrix.ext
+  ext i j : 2
+  simp only [margL,partialTraceRight,Matrix.of_apply,unitaryConjDensity,unitaryConj,
+    signalGate,diagonal_conjTranspose,Matrix.mul_diagonal,Matrix.diagonal_mul,
+    Pi.star_apply,kronDensity,kroneckerMap_apply,emittedState,pair_diagonal,
+    diagonal_apply_eq,pinchDensity_mat,pinch_apply]
+  let F (x : Slot (Fin (n+1))) := meterPhase (slotCharge f) (2*a) i.1 x * P.mat i j *
+    star (meterPhase (slotCharge f) (2*a) j.1 x)
+  have reduce : ∑ x, meterPhase (slotCharge f) (2*a) i.1 x *
+        (P.mat i j * ((emittedLaw (0 : Fin 1) d a (emissionSource n)).prob x : ℂ)) *
+        star (meterPhase (slotCharge f) (2*a) j.1 x) =
+      ∑ b, ((rampLaw d a n).prob b : ℂ) * F (pairCode 0 b) := by
+    simp only [emittedLaw,rampLaw,pushDist,Finset.sum_filter,Complex.ofReal_sum,
+      Finset.mul_sum,Finset.sum_mul,apply_ite Complex.ofReal,Complex.ofReal_zero,
+      mul_ite,ite_mul,mul_zero,zero_mul]
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro b _
+    simp [F]
+    ring
+  rw [reduce,Fintype.sum_option]
+  have z (l : Bool) : meterPhase (slotCharge f) (2*a) l (emptySlot (Fin (n+1))) = 1 := by
+    simp [meterPhase,empty_charge]
+  have q (l : Bool) (b : Fin (n+1)) :
+      meterPhase (slotCharge f) (2*a) l (fullSlot b) = if l then -1 else 1 := by
+    simp only [meterPhase,occupied_charge,phase,Circle.coe_exp,Complex.exp_pi_mul_I]
+  have e (b : Fin (n+1)) : pairCode (0 : Fin 1) (some b) = fullSlot b := rfl
+  have r : quietWeight d a = 1/2 := by unfold writeChance at fair; linarith
+  simp only [rampLaw,pairLaw,F,e,show pairCode (0 : Fin 1) (none : Option (Fin (n+1))) =
+    emptySlot _ from rfl,z,q,fair,r,Complex.ofReal_mul,← Finset.sum_mul,
+    ← Finset.mul_sum,← Complex.ofReal_sum,ProbDist.sum_eq_one]
+  cases hi : i.1 <;> cases hj : j.1 <;> norm_num <;> ring
+
+theorem rotor_channel (hS : 0 < S) (hm : 0 < m) (small : m < 2*J)
+    (n : ℕ) (P : DensityMatrix (Bool × Y)) :
+    let d := spinDraw pc S J Q m
+    let a := gridStep d 4
+    let F := rotorLevels pc S J Q m
+    let step := unitaryConjDensity (signal_unit (Y := Y) F a n)
+    let input := kronDensity P (emittedState (0 : Fin 1) d a (emissionSource n))
+    margL (step (step input)) = pinchDensity Prod.fst P := by
+  intro d a F step input
+  obtain ⟨fair,_,phase⟩ := rotor_fair_beat pc hS hm small
+  have eq : step (step input) = unitaryConjDensity (signal_unit F (2*a) n) input := by
+    apply DensityMatrix.ext
+    simp only [step,unitaryConjDensity,unitaryConj,← signal_repeat,sq,
+      Matrix.conjTranspose_mul,Matrix.mul_assoc]
+  rw [eq]
+  exact emission_channel F n d a P fair.1.2 phase
+end
+end RepeatedRead
+
 end CurrentVote
 
 end FinitePeak
@@ -37909,5 +38130,18 @@ end QuarterField
 #print axioms signal_balance
 #print axioms signal_whole
 #print axioms signal_split
+#print axioms read_complement
+#print axioms read_once_iff
+#print axioms read_twice_square
+#print axioms read_twice_iff
+#print axioms read_minimum
+#print axioms signal_repeat
+#print axioms earliest_fair
+#print axioms rotor_difference
+#print axioms rotor_fair_beat
+#print axioms rotor_read_depth
+#print axioms rotor_guarded_balance
+#print axioms emission_channel
+#print axioms rotor_channel
 end
 end SpineCutBudget.Orbit

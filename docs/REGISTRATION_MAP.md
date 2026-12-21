@@ -1719,6 +1719,18 @@ For nonnegative starting reserve w and 0 < p < 1 let D be the signed mean debit,
 
 At fixed w the discrepancy vanishes as N grows. By [Orbit.signal_balance](../checks/SpineOrbit.lean#L35658) the limiting debit divided by kT, local dephasing gain and limiting flag entropy sum to log 2. This replaces the comparison of separate preparations with a common slot. Dephasing probes the correlations and the motor acts on the classical slot label. The source vector, coupling, phase choice, word encoding, gaps and control resources are supplied. The identity does not derive their preparation or make dephasing the energy supply.
 
+### Can one rotor increment both write a bit and select its readout?
+
+Use the finite Kerr–Newman level difference d at fixed entropy and charge for the oscillator contact and the slot charge difference. For positive d the earliest positive action giving a balanced write is a = π/(2d). By [Orbit.rotor_fair_beat](../checks/SpineOrbit.lean#L35788) this also makes the fourth power of the relative phase return to one for the first time.
+
+For a purified flat meter at arbitrary common increment, write p for the occupation probability. One read pass leaves squared branch overlap 1−p. Two identical passes leave (1−2p)². Thus a single pass separates the branches only at a deterministic write, whereas two separate them exactly at maximum binary entropy. At the balanced action two is the minimum repeat count by [Orbit.read_minimum](../checks/SpineOrbit.lean#L35737).
+
+**Reduced channel.** Start with any qubit and finite reference, independent of the emitted slot. Apply the same phase gate twice to that slot and the qubit. A blank acts trivially and an occupied slot reverses the relative sign. Their weights are equal by the contact dynamics. Tracing the slot cancels the off-diagonal qubit blocks exactly by [Orbit.rotor_channel](../checks/SpineOrbit.lean#L35892). This derivation uses no time average. It keeps both diagonal blocks, including the reference correlations inside each.
+
+For the purified flat input, the slot and probe-reference pair now share log 2 nats. Feeding the surviving label to the guarded tape gives limiting error L = 1/(1+exp(w/(kT))) and signed mean draw kT [log 2 − h(L)] by [Orbit.rotor_guarded_balance](../checks/SpineOrbit.lean#L35827).
+
+The earliest balanced event is a selection criterion. The model supplies the rotor levels, common coupling, two visits and the decision to trace out the slot. It does not derive autonomous stopping, irreversible global evolution, the thermal gap profile or the geometry.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1758,6 +1770,19 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Repeated rotor readout | [Orbit.read_complement](../checks/SpineOrbit.lean#L35702) | The squared conditional probe overlap after one pass is 1−p. | Emission and readout share the same phase increment. The probe purifies a flat meter. |
+| Repeated rotor readout | [Orbit.read_once_iff](../checks/SpineOrbit.lean#L35712) | One pass gives orthogonal branches exactly when writing is certain. | One of the two branches then has zero probability. |
+| Repeated rotor readout | [Orbit.read_twice_square](../checks/SpineOrbit.lean#L35720) | After two equal passes the squared overlap is (1−2p)². | The same charge controls both passes. |
+| Repeated rotor readout | [Orbit.read_twice_iff](../checks/SpineOrbit.lean#L35729) | Perfect two-pass separation is equivalent to maximum binary write entropy. | The equivalence holds for any common phase increment. |
+| Repeated rotor readout | [Orbit.read_minimum](../checks/SpineOrbit.lean#L35737) | Two is the least number of repeated increments separating the branches at a fair write. | The count is over nonnegative integers. |
+| Repeated rotor readout | [Orbit.signal_repeat](../checks/SpineOrbit.lean#L35751) | Squaring the full phase gate doubles the action parameter. | This is a matrix identity on the complete probe, reference and slot space. |
+| Repeated rotor readout | [Orbit.earliest_fair](../checks/SpineOrbit.lean#L35761) | The first positive balanced emission is at π/(2d). | Positive oscillator gap d. |
+| Repeated rotor readout | [Orbit.rotor_difference](../checks/SpineOrbit.lean#L35784) | The level difference is the finite Kerr–Newman rotational energy draw. | Fixed entropy and charge parameters in the supplied energy model. |
+| Repeated rotor readout | [Orbit.rotor_fair_beat](../checks/SpineOrbit.lean#L35788) | The earliest balanced write is the first positive return of the fourth power of the rotor phase. | The positive energy difference is shared by the contact and the readout. |
+| Repeated rotor readout | [Orbit.rotor_read_depth](../checks/SpineOrbit.lean#L35807) | Two copies of the same gate create log 2 nats of slot mutual information at the earliest balanced write. | The probe starts as a purification of the flat meter. |
+| Repeated rotor readout | [Orbit.rotor_guarded_balance](../checks/SpineOrbit.lean#L35827) | The common rotor setting gives the fixed-reserve error and mean draw limits for the guarded motor. | The ramp source and thermal gaps are still prepared. |
+| Repeated rotor readout | [Orbit.emission_channel](../checks/SpineOrbit.lean#L35854) | Tracing the emitted slot after a balanced contact and π readout dephases the probe qubit exactly. | The input qubit may be entangled with any finite reference. |
+| Repeated rotor readout | [Orbit.rotor_channel](../checks/SpineOrbit.lean#L35892) | Two identical gates at the earliest balanced rotor action implement exact reduced dephasing. | The emitted slot starts independent of the probe-reference input. |
 | Shared emission | [Orbit.signal_unit](../checks/SpineOrbit.lean#L35521) | The slot charge controls a unitary phase on the probe with a spectator reference. | The coupling is diagonal in the emitted slot basis. |
 | Shared emission | [Orbit.signal_blocks](../checks/SpineOrbit.lean#L35534) | The joint output has classical slot blocks with pure conditional probe-reference states. | The emitted state is diagonal after tracing out the source. |
 | Shared emission | [Orbit.signal_kept](../checks/SpineOrbit.lean#L35550) | The entire reduced slot density matrix survives the interaction unchanged. | The probe starts in a purification of the flat meter. |
@@ -4920,6 +4945,18 @@ python3 tools/registration_map.py --route Orbit.signal_balance Orbit.ramp_energy
 python3 tools/registration_map.py --route Orbit.signal_balance Orbit.signal_probe
 python3 tools/registration_map.py --route Orbit.signal_split Orbit.signal_separated
 python3 tools/registration_map.py --route Orbit.signal_split Orbit.unknown_balance
+python3 tools/registration_map.py --route Orbit.read_once_iff Orbit.flat_overlap
+python3 tools/registration_map.py --route Orbit.read_twice_iff Orbit.read_complement
+python3 tools/registration_map.py --route Orbit.read_minimum Orbit.read_twice_iff
+python3 tools/registration_map.py --route Orbit.rotor_fair_beat Orbit.beat_draw
+python3 tools/registration_map.py --route Orbit.rotor_fair_beat Orbit.earliest_fair
+python3 tools/registration_map.py --route Orbit.rotor_read_depth Orbit.signal_information
+python3 tools/registration_map.py --route Orbit.rotor_read_depth Orbit.read_minimum
+python3 tools/registration_map.py --route Orbit.rotor_guarded_balance Orbit.ramp_energy_limit
+python3 tools/registration_map.py --route Orbit.rotor_guarded_balance Orbit.ramp_limit
+python3 tools/registration_map.py --route Orbit.rotor_channel Orbit.signal_repeat
+python3 tools/registration_map.py --route Orbit.rotor_channel Orbit.pair_diagonal
+python3 tools/registration_map.py --route Orbit.rotor_channel Orbit.rotor_difference
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
