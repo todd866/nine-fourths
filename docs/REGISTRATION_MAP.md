@@ -285,7 +285,15 @@ For independent mode pointers and independent repetitions, [Orbit.joint_clock](.
 
 The logarithm of the number of available code symbols must grow without bound. This applies to deterministic encoders of the whole batch. It does not require separate encoders or individual resets.
 
-[Orbit.copy_marginals](../checks/SpineOrbit.lean#L6783) compares these batches with repetitions of one shared draw. Every single-copy distribution agrees, yet the shared batch has a joint clearing threshold tending to R. This comparison concerns classical record distributions. Whether the controller can generate such correlations at the same energy cost is open.
+[Orbit.copy_marginals](../checks/SpineOrbit.lean#L6783) compares these batches with repetitions of one shared draw. Every single-copy distribution agrees, yet the shared batch has a joint clearing threshold tending to R. This comparison concerns classical record distributions. The reversible operation below preserves additive visible expectations. Its full implementation cost remains open.
+
+### Where do the distinctions go when all visible copies agree?
+
+Start with m + 1 independent classical draws. Keep the first visible and exchange the other entries with m blank auxiliary slots, relabelling the blank and the first value in each exchange. [Orbit.share_involution](../checks/SpineOrbit.lean#L6960) proves that the same operation recovers the original data. [Orbit.share_law](../checks/SpineOrbit.lean#L6988) gives the shared distribution on visible outputs. [Orbit.share_energy](../checks/SpineOrbit.lean#L6997) preserves the expectation of any sum of single-copy observables. This leaves the auxiliary energy, interaction work and physical gate implementation unspecified.
+
+For any injective realization with fixed initial auxiliary data, [Orbit.hidden_entropy](../checks/SpineOrbit.lean#L7013) gives exactly m H(X) of entropy in the auxiliary conditioned on the visible batch. [Orbit.sharing_clock](../checks/SpineOrbit.lean#L7075) shows that even with the visible copies available, clearing those hidden slots costs an amount whose product with squared drive tends to the affine clock rate times the single-array reset baseline. Undoing the operation instead restores the independent records.
+
+[Orbit.sharing_balance](../checks/SpineOrbit.lean#L7109) also permits initial correlations. Restoring the auxiliary distribution while keeping the shared visible output requires spending m H(X) of mutual information. [Orbit.fresh_obstruction](../checks/SpineOrbit.lean#L7130) rules this out for an initially independent auxiliary when H(X) is positive and m ≥ 1.
 
 ## What actually gets smaller
 
@@ -326,6 +334,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible sharing | [Orbit.share_involution](../checks/SpineOrbit.lean#L6960) | Applying the classical sharing operation twice restores the entire input | One auxiliary slot per tail entry |
+| Reversible sharing | [Orbit.share_law](../checks/SpineOrbit.lean#L6988) | The visible output has exactly the shared-copy distribution | Independent input draws and blank auxiliary slots |
+| Reversible sharing | [Orbit.share_energy](../checks/SpineOrbit.lean#L6997) | Every additive visible observable has unchanged expectation | One term per visible copy, excluding interactions and auxiliary costs |
+| Reversible sharing | [Orbit.hidden_entropy](../checks/SpineOrbit.lean#L7013) | An injective realization leaves exactly m times the single-copy entropy conditional on the visible output | m + 1 independent draws become replicas of one draw. The auxiliary alphabet must accommodate the conditional entropy |
+| Reversible sharing | [Orbit.auxiliary_reset](../checks/SpineOrbit.lean#L7034) | The conditional clearing threshold is kT times the missing entropy | The visible batch remains available during clearing |
+| Reversible sharing | [Orbit.sharing_price](../checks/SpineOrbit.lean#L7049) | For finite gate pointers the auxiliary threshold equals m individual array reset prices | Independent modes and m + 1 independent copies |
+| Reversible sharing | [Orbit.sharing_clock](../checks/SpineOrbit.lean#L7075) | The auxiliary reset threshold diverges at the same leading rate as the independent batch price | Reference energy budget and normalized matched path in the current model |
+| Reversible sharing | [Orbit.sharing_balance](../checks/SpineOrbit.lean#L7109) | Restoring the auxiliary marginal consumes exactly the missing visible entropy in mutual information | Any reversible permutation with the given input and output marginals |
+| Reversible sharing | [Orbit.fresh_obstruction](../checks/SpineOrbit.lean#L7130) | A reversible operation producing the shared law cannot restore an initially independent auxiliary distribution | At least two independent positive-entropy draws and no additional system |
 | Joint records | [Orbit.joint_ledger](../checks/SpineOrbit.lean#L6755) | The two clearing thresholds apply to one encoder of the entire batch | Deterministic encoder, finite source and code, no additional side information at final clearing |
 | Joint records | [Orbit.joint_capacity](../checks/SpineOrbit.lean#L6769) | The thresholds sum to the original entropy price. Deferred cost is at most kT times log code size | Finite joint record at fixed bath temperature |
 | Joint records | [Orbit.joint_threshold](../checks/SpineOrbit.lean#L6815) | Clearing both stages is affordable exactly at or above the source entropy price | Same bath for both stages |
@@ -1242,6 +1259,13 @@ python3 tools/registration_map.py --route Orbit.joint_clock Orbit.copy_prices
 python3 tools/registration_map.py --route Orbit.joint_clock Orbit.address_limit
 python3 tools/registration_map.py --route Orbit.joint_clock Orbit.pointer_observed
 python3 tools/registration_map.py --route Orbit.joint_threshold Orbit.joint_ledger
+python3 tools/registration_map.py --route Orbit.sharing_clock Orbit.share_involution
+python3 tools/registration_map.py --route Orbit.sharing_clock Orbit.hidden_entropy
+python3 tools/registration_map.py --route Orbit.sharing_clock Orbit.pointer_observed
+python3 tools/registration_map.py --route Orbit.sharing_clock Orbit.batch_clock
+python3 tools/registration_map.py --route Orbit.sharing_clock Orbit.address_limit
+python3 tools/registration_map.py --route Orbit.share_energy Orbit.copy_marginals
+python3 tools/registration_map.py --route Orbit.fresh_obstruction Orbit.sharing_balance
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

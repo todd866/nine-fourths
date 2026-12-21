@@ -6949,6 +6949,198 @@ theorem joint_clock (long : Tendsto steps (𝓝[≠] 0) atTop)
     (joint_growth B initial seed bath long deep (by omega) _ grow encode paid).2,
     shared_limit B initial seed bath long deep _ grow⟩
 
+/-- Keep the head, exchange each tail entry with its auxiliary slot, and
+relabel blank and head on both sides. -/
+def shareStep {m : ℕ} (blank : X)
+    (s : (Fin (m+1) → X) × (Fin m → X)) : (Fin (m+1) → X) × (Fin m → X) :=
+  let swap := Equiv.swap blank (s.1 0)
+  (Fin.cons (s.1 0) (fun j => swap (s.2 j)),fun j => swap (s.1 j.succ))
+
+omit [Fintype X] in
+theorem share_involution (m : ℕ) (blank : X) :
+    Function.Involutive (shareStep (m := m) blank) := by
+  intro s
+  apply Prod.ext
+  · funext i
+    cases i using Fin.cases with
+    | zero => simp [shareStep]
+    | succ j => simp [shareStep]
+  · funext i
+    simp [shareStep]
+
+def shareOutput (m : ℕ) (blank : X) (w : Fin (m+1) → X) :=
+  shareStep blank (w,fun _ => blank)
+
+omit [Fintype X] in
+theorem share_recovers (m : ℕ) (blank : X) :
+    Function.Injective (shareOutput m blank) := by
+  intro w v eq
+  exact congrArg Prod.fst ((share_involution m blank).injective eq)
+
+omit [Fintype X] in
+theorem share_visible (m : ℕ) (blank : X) (w : Fin (m+1) → X) :
+    (shareOutput m blank w).1 = fun _ => w 0 := by
+  funext i
+  cases i using Fin.cases with
+  | zero => simp [shareOutput,shareStep]
+  | succ j => simp [shareOutput,shareStep]
+
+theorem share_law (m : ℕ) (blank : X) (law : ProbDist X) :
+    fstDist (pushDist (shareOutput m blank) (independentCopies (m+1) law)) =
+      sharedCopies (m+1) law := by
+  unfold fstDist sharedCopies
+  have h := congrArg (pushDist (fun x : X => fun _ : Fin (m+1) => x))
+    (copy_marginals law (0 : Fin (m+1))).1
+  simp only [pushDist_pushDist,Function.comp_def,share_visible] at h ⊢
+  exact h
+
+theorem share_energy (m : ℕ) (blank : X) (law : ProbDist X) (cost : Fin (m+1) → X → ℝ) :
+    let E := fun w : Fin (m+1) → X => ∑ i, cost i (w i)
+    let input := independentCopies (m+1) law
+    let output := fstDist (pushDist (shareOutput m blank) input)
+    (∑ w, output.prob w * E w) = ∑ w, input.prob w * E w := by
+  dsimp only
+  rw [share_law]
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm,Finset.sum_comm (f := fun w i =>
+    (independentCopies (m+1) law).prob w * cost i (w i))]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [← sum_pushDist_mul (fun w : Fin (m+1) → X => w i) _ (cost i),← sum_pushDist_mul (fun w : Fin (m+1) → X => w i) _ (cost i),
+    (copy_marginals law i).1,(copy_marginals law i).2]
+
+/-- A reversible encoder may choose any auxiliary representation. -/
+theorem hidden_entropy (m : ℕ) (law : ProbDist X)
+    (F : (Fin (m+1) → X) → (Fin (m+1) → X) × Y)
+    (inj : Function.Injective F)
+    (visible : fstDist (pushDist F (independentCopies (m+1) law)) = sharedCopies (m+1) law) :
+    let J := pushDist F (independentCopies (m+1) law)
+    RegistrationCore.condEntropy J = m * shannonEntropy law ∧
+    m * shannonEntropy law ≤ Real.log (Fintype.card Y) := by
+  let J := pushDist F (independentCopies (m+1) law)
+  have e := RegistrationCore.shannonEntropy_eq_add_condEntropy J
+  have full : shannonEntropy J = ((m+1 : ℕ) : ℝ) * shannonEntropy law := by
+    unfold J
+    rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn]
+    exact (copy_prices law (0 : Fin (m+1))).1
+  have small : shannonEntropy (fstDist J) = shannonEntropy law := by
+    rw [show fstDist J = _ from visible]
+    exact (copy_prices law (0 : Fin (m+1))).2
+  rw [full,small,Nat.cast_add,Nat.cast_one] at e
+  have eq : RegistrationCore.condEntropy J = m * shannonEntropy law := by linarith
+  exact ⟨eq,eq.ge.trans ((RegistrationCore.condEntropy_le J).trans
+    (shannonEntropy_le_log_card _))⟩
+
+theorem auxiliary_reset (m : ℕ) (law : ProbDist X)
+    (F : (Fin (m+1) → X) → (Fin (m+1) → X) × Y)
+    (inj : Function.Injective F)
+    (visible : fstDist (pushDist F (independentCopies (m+1) law)) = sharedCopies (m+1) law)
+    (blank : Y) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (pushDist F (independentCopies (m+1) law))
+      Prod.snd Prod.fst blank Q ↔ bath.kT * (m * shannonEntropy law) ≤ Q := by
+  let J := pushDist F (independentCopies (m+1) law)
+  have pair : Function.Injective (fun w : (Fin (m+1) → X) × Y => (w.2,w.1)) :=
+    fun _ _ e => Prod.ext (congrArg Prod.snd e) (congrArg Prod.fst e)
+  rw [RecordRecovery.clear_given_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr pair.injOn]
+  change bath.kT * (shannonEntropy J - shannonEntropy (fstDist J)) ≤ Q ↔ _
+  rw [RegistrationCore.shannonEntropy_eq_add_condEntropy J,add_sub_cancel_left,
+    (hidden_entropy m law F inj visible).1]
+
+theorem sharing_price (m : ℕ) (k : Vec 4) (b Q : ℝ) :
+    let law := pointerArray B initial seed steps depth k b
+    RecordRecovery.ClearGiven bath (pushDist (shareOutput m 0) (independentCopies (m+1) law))
+      Prod.snd Prod.fst 0 Q ↔
+      (m : ℝ) * addressPrice B initial seed steps depth bath k b ≤ Q := by
+  dsimp only
+  rw [auxiliary_reset _ _ _ _ (share_recovers m 0) (share_law m 0 _),
+    mul_left_comm,array_entropy]
+
+def sharingCost (steps depth : ℝ → ℕ) (k : Vec 4) (N : ℝ → ℕ) (b : ℝ) :=
+  ((N b - 1 : ℕ) : ℝ) * addressPrice B initial seed steps depth bath k b
+
+theorem sharing_scale (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (k : Vec 4) {r : ℝ}
+    (grow : Tendsto N (𝓝[≠] 0) atTop) (rate : Tendsto (batchRate N) (𝓝[≠] 0) (𝓝 r)) :
+    Tendsto (fun b => b^2 * sharingCost B initial seed bath steps depth k N b)
+      (𝓝[≠] 0) (𝓝 (r * addressBase B bath)) := by
+  have ht : Tendsto (fun b : ℝ => b) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
+  have e := (rate.sub (ht.pow 2)).mul (address_limit B initial seed bath long deep k)
+  rw [zero_pow (by decide : 2 ≠ 0),sub_zero] at e
+  apply e.congr'
+  filter_upwards [grow.eventually (eventually_ge_atTop 1)] with b hb
+  unfold sharingCost batchRate
+  rw [Nat.cast_sub hb,Nat.cast_one]
+  ring
+
+theorem sharing_clock (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : 0 < a)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P)
+    (init : f.1 0 = 0) (eq : wave f = currentWave B y a u) (t : ℝ) :
+    let N := gateCount B initial seed steps depth p P t
+    let cost := sharingCost B initial seed bath steps depth (P t) N
+    (∀ᶠ b in 𝓝[≠] (0 : ℝ), N b - 1 + 1 = N b ∧ ∀ Q : ℝ,
+      RecordRecovery.ClearGiven bath
+        (pushDist (shareOutput (N b - 1) 0) (independentCopies (N b - 1 + 1)
+          (pointerArray B initial seed steps depth (P t) b))) Prod.snd Prod.fst 0 Q ↔ cost b ≤ Q) ∧
+    Tendsto cost (𝓝[≠] 0) atTop ∧
+    Tendsto (fun b => b^2 * cost b) (𝓝[≠] 0) (𝓝 (deriv (affineClock f) t * addressBase B bath)) := by
+  obtain ⟨fund,pos,_,energy⟩ := matched_limits B initial seed y long deep hp scan path t
+  have price := mul_pos (Conformal.Collective.temperature_pos (modes B)) pos
+  have grow := batch_growth fund price energy
+  have rate := (batch_clock B initial seed f y long deep hp scan unit run ha path init eq t _).mp
+    (batch_spend fund price energy)
+  refine ⟨?_,?_,sharing_scale B initial seed bath long deep _ grow rate⟩
+  · filter_upwards [grow.eventually (eventually_ge_atTop 1)] with b hb
+    exact ⟨Nat.sub_add_cancel hb,fun Q => sharing_price B initial seed bath _ _ b Q⟩
+  obtain ⟨rfl,shape⟩ := (scan_shape B initial seed long deep).mp
+    ((axis_scan B initial seed long deep).mp scan)
+  have rank := (shape_capacity B hp shape).1
+  apply reset_growth B initial seed bath long deep (by omega) (P t)
+    (N := fun b => gateCount B initial seed steps depth (power B) P t b - 1)
+  apply tendsto_atTop.2
+  intro j
+  filter_upwards [grow.eventually (eventually_ge_atTop (j+1))] with b hb
+  exact Nat.le_sub_one_of_lt hb
+
+/-- With an initially correlated auxiliary, the missing visible entropy
+must increase conditional entropy. A restored marginal can spend correlations. -/
+theorem sharing_balance (m : ℕ) (law : ProbDist X)
+    (J : ProbDist ((Fin (m+1) → X) × Y))
+    (U : ((Fin (m+1) → X) × Y) ≃ ((Fin (m+1) → X) × Y))
+    (before : fstDist J = independentCopies (m+1) law)
+    (after : fstDist (pushDist U J) = sharedCopies (m+1) law) :
+    RegistrationCore.condEntropy (pushDist U J) =
+      RegistrationCore.condEntropy J + m * shannonEntropy law ∧
+    (sndDist (pushDist U J) = sndDist J →
+      RegistrationCore.mutualInfo J =
+        RegistrationCore.mutualInfo (pushDist U J) + m * shannonEntropy law) := by
+  have e := (shannonEntropy_push_eq_iff_injOn U J).mpr U.injective.injOn
+  rw [RegistrationCore.shannonEntropy_eq_add_condEntropy (pushDist U J),
+    RegistrationCore.shannonEntropy_eq_add_condEntropy J,before,after,
+    (copy_prices law (0 : Fin (m+1))).1,(copy_prices law (0 : Fin (m+1))).2,
+    Nat.cast_add,Nat.cast_one] at e
+  constructor
+  · linarith
+  · intro same
+    rw [RegistrationCore.mutualInfo,RegistrationCore.mutualInfo,same]
+    linarith
+
+theorem fresh_obstruction (m : ℕ) (many : 0 < m) (law : ProbDist X)
+    (random : 0 < shannonEntropy law) (aux : ProbDist Y)
+    (U : ((Fin (m+1) → X) × Y) ≃ ((Fin (m+1) → X) × Y)) :
+    let J := (independentCopies (m+1) law).prod aux
+    fstDist (pushDist U J) = sharedCopies (m+1) law →
+    sndDist (pushDist U J) ≠ aux := by
+  intro J after same
+  have fresh : RegistrationCore.mutualInfo J = 0 := by
+    rw [RegistrationCore.mutualInfo,RegistrationCore.condEntropy_prod,sndDist_prod,sub_self]
+  have e := (sharing_balance m law J U (fstDist_prod _ _) after).2
+    (same.trans (sndDist_prod _ _).symm)
+  have gain := mul_pos (Nat.cast_pos.mpr many) random
+  linarith [RegistrationCore.mutualInfo_nonneg (pushDist U J)]
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -7358,5 +7550,17 @@ end Chart
 #print axioms shared_limit
 #print axioms joint_scale
 #print axioms joint_clock
+#print axioms share_involution
+#print axioms share_recovers
+#print axioms share_visible
+#print axioms share_law
+#print axioms share_energy
+#print axioms hidden_entropy
+#print axioms auxiliary_reset
+#print axioms sharing_price
+#print axioms sharing_scale
+#print axioms sharing_clock
+#print axioms sharing_balance
+#print axioms fresh_obstruction
 end
 end SpineCutBudget.Orbit
