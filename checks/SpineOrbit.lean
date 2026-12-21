@@ -7596,6 +7596,124 @@ theorem transfer_spine {F : X → X} (rev : Function.Involutive F)
     fun read blind faithful => (transfer_readout rev E read blind faithful ρ.mat).trans eq.symm,
     le,strict⟩
 
+
+theorem transfer_marginal {F : X → X} (rev : Function.Involutive F)
+    (E : X → ℝ) (ρ : DensityMatrix X) :
+    partialTraceLeft (unitaryConj (basisMove (batteryStep F E)) (readyInput F E ρ.mat)) =
+      (classicalState (blockDist (afterCharge F E) ρ)).mat := by
+  let e : X ≃ X := ⟨F,F,rev,rev⟩
+  have r := battery_involution rev E
+  have step (i : X) (c : ↥(chargeSet F E)) :
+      (batteryStep F E (F i,c)).2 = readyCharge F E ↔ afterCharge F E i = c := by
+    constructor
+    · intro h
+      let x := (batteryStep F E (F i,c)).1
+      have s : batteryStep F E (F i,c) = (x,readyCharge F E) := Prod.ext rfl h
+      have t := (r _).symm.trans ((congrArg (batteryStep F E) s).trans (battery_ready F E x))
+      exact (congrArg (afterCharge F E) (rev.injective (congrArg Prod.fst t))).trans
+        (congrArg Prod.snd t).symm
+    · rintro rfl
+      have t := r (i,readyCharge F E)
+      rw [battery_ready] at t
+      exact congrArg Prod.snd t
+  ext c d
+  rw [partialTraceLeft_apply,← Equiv.sum_comp e]
+  simp only [show ∀ i, e i = F i from fun _ => rfl,basis_entry r,readyInput,Matrix.of_apply,
+    step,classicalState,Matrix.diagonal_apply,blockDist_prob_ofReal,trace_blockProj_mul]
+  by_cases h : c = d
+  · subst d
+    rw [ite_eq_left rfl]
+    apply Finset.sum_congr rfl
+    intro i _
+    by_cases a : afterCharge F E i = c
+    · subst c
+      have t := r (i,readyCharge F E)
+      rw [battery_ready] at t
+      simp [t]
+    simp [a]
+  rw [ite_eq_right h]
+  exact Finset.sum_eq_zero fun i _ => ite_eq_right fun a => h (a.1.symm.trans a.2)
+
+theorem transfer_system {F : X → X} (rev : Function.Involutive F)
+    (E : X → ℝ) (ρ : DensityMatrix X) :
+    batteryRead F E ρ.mat = unitaryConj (basisMove F) (pinchDensity (afterCharge F E) ρ).mat := by
+  ext i j
+  rw [battery_pinching rev,pinch_apply,basis_entry rev,basis_entry rev,pinchDensity_mat,pinch_apply]
+  rfl
+
+theorem transfer_budget {F : X → X} (rev : Function.Involutive F)
+    (E : X → ℝ) (ρ : DensityMatrix X) (keep : ↥(chargeSet F E) → Y) (Q : ℝ)
+    (clear : RecordRecovery.ClearGiven bath (blockDist (afterCharge F E) ρ) id keep
+      (readyCharge F E) Q) :
+    let p := blockDist (afterCharge F E) ρ
+    let cap := Q / bath.kT + shannonEntropy (pushDist keep p)
+    ∃ σ : DensityMatrix X, σ.mat = batteryRead F E ρ.mat ∧
+      partialTraceLeft (unitaryConj (basisMove (batteryStep F E)) (readyInput F E ρ.mat)) =
+        (classicalState p).mat ∧
+      let gain := vonNeumannEntropy σ - vonNeumannEntropy ρ
+      0 ≤ gain ∧ gain ≤ shannonEntropy p ∧ shannonEntropy p ≤ cap ∧
+      (gain = cap ↔ gain = shannonEntropy p ∧
+        Q = bath.kT * (shannonEntropy p - shannonEntropy (pushDist keep p))) := by
+  intro p cap
+  have inj : Function.Injective (fun i => (id i,keep i)) := fun _ _ e => congrArg Prod.fst e
+  rw [RecordRecovery.clear_given_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn] at clear
+  have bound : shannonEntropy p ≤ cap := by
+    unfold cap
+    rw [← sub_le_iff_le_add,le_div_iff₀ bath.kT_pos,mul_comm]
+    exact clear
+  refine ⟨unitaryConjDensity (basis_unitary rev.injective) (pinchDensity (afterCharge F E) ρ),
+    (transfer_system rev E ρ).symm,transfer_marginal rev E ρ,?_⟩
+  dsimp only
+  rw [vonNeumann_unitaryConj]
+  have le := vonNeumann_pinch_sub_le (afterCharge F E) ρ
+  refine ⟨sub_nonneg.mpr (vonNeumann_pinch_ge _ _),le,bound,?_⟩
+  have tight : shannonEntropy p = cap ↔
+      Q = bath.kT * (shannonEntropy p - shannonEntropy (pushDist keep p)) := by
+    unfold cap
+    rw [← sub_eq_iff_eq_add,eq_div_iff bath.kT_pos.ne',mul_comm,eq_comm]
+  rw [← tight]
+  exact ⟨fun h => ⟨le.antisymm (h.symm ▸ bound : shannonEntropy p ≤ _),
+    bound.antisymm (h ▸ le : cap ≤ shannonEntropy p)⟩,fun h => h.1.trans h.2⟩
+
+
+/-- Equal transfer records can accompany maximal gain or zero gain. -/
+theorem transfer_contrast {F : X → X} (rev : Function.Involutive F)
+    (E : X → ℝ) (sep : Function.Injective (afterCharge F E)) (p : ProbDist X) :
+    let ψ := sqrtState p
+    let δ := pinchDensity (fun i => i) ψ
+    let B := fun ρ : DensityMatrix X => partialTraceLeft
+      (unitaryConj (basisMove (batteryStep F E)) (readyInput F E ρ.mat))
+    B ψ = B δ ∧
+    ∃ σ : DensityMatrix X, σ.mat = batteryRead F E ψ.mat ∧
+      σ.mat = batteryRead F E δ.mat ∧
+      vonNeumannEntropy σ - vonNeumannEntropy ψ =
+        shannonEntropy (blockDist (afterCharge F E) ψ) ∧
+      vonNeumannEntropy σ - vonNeumannEntropy δ = 0 := by
+  intro ψ δ B
+  have eq (ρ : DensityMatrix X) :
+      pinchDensity (afterCharge F E) ρ = pinchDensity (fun i => i) ρ := by
+    apply DensityMatrix.ext
+    ext i j
+    simp only [pinchDensity_mat,pinch_apply,sep.eq_iff]
+  have fixed : pinchDensity (afterCharge F E) δ = δ := by
+    rw [eq]
+    exact DensityMatrix.ext (pinch_idempotent _ _)
+  constructor
+  · unfold B
+    rw [transfer_marginal rev,transfer_marginal rev]
+    have same : diagDist ψ = diagDist δ := by
+      ext i
+      simp [diagDist,δ,pinchDensity_mat,pinch_apply]
+    rw [blockDist_eq_pushDist,blockDist_eq_pushDist,same]
+  refine ⟨unitaryConjDensity (basis_unitary rev.injective) δ,?_,?_,?_,?_⟩
+  · rw [transfer_system rev,eq]
+    rfl
+  · rw [transfer_system rev,fixed]
+    rfl
+  · rw [vonNeumann_unitaryConj,blockDist_eq_pushDist,shannonEntropy_push_of_injective sep,
+      vonNeumann_pinch_id,vonNeumann_sqrtState,sub_zero]
+  rw [vonNeumann_unitaryConj,sub_self]
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -8045,5 +8163,9 @@ end Chart
 #print axioms transfer_readout
 #print axioms gap_positive
 #print axioms transfer_spine
+#print axioms transfer_marginal
+#print axioms transfer_system
+#print axioms transfer_budget
+#print axioms transfer_contrast
 end
 end SpineCutBudget.Orbit
