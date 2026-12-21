@@ -6179,6 +6179,192 @@ theorem flux_spine (long : Tendsto steps (𝓝[≠] 0) atTop)
       flux_unique B initial seed F y long deep hp scan unit run ha tr start eq⟩,
     clock_metric B initial seed F long deep hp scan,field⟩
 
+/-- At drive b the unscaled expected excitation of a single gate is
+b² times its response. The budget counts identical copies additively. -/
+def batchCount (budget : ℝ) (E : ℝ → ℝ) (b : ℝ) : ℕ :=
+  ⌊budget / (b^2 * E b)⌋₊
+
+def batchRate (N : ℝ → ℕ) (b : ℝ) := b^2 * (N b : ℝ)
+def batchTotal (N : ℝ → ℕ) (E : ℝ → ℝ) (b : ℝ) := (N b : ℝ) * (b^2 * E b)
+
+variable {E : ℝ → ℝ} {cost budget : ℝ}
+
+theorem batch_affordable (fund : 0 < budget) (pos : 0 < cost)
+    (lim : Tendsto E (𝓝[≠] 0) (𝓝 cost)) :
+    ∀ᶠ b in 𝓝[≠] (0 : ℝ), ∀ m : ℕ,
+      (m : ℝ) * (b^2 * E b) ≤ budget ↔ m ≤ batchCount budget E b := by
+  filter_upwards [lim.eventually (lt_mem_nhds pos),self_mem_nhdsWithin] with b hb ne
+  have nz : b ≠ 0 := ne
+  have price := mul_pos (sq_pos_of_ne_zero nz) hb
+  intro m
+  rw [batchCount,Nat.le_floor_iff (div_pos fund price).le,le_div_iff₀ price]
+
+theorem batch_remainder (fund : 0 < budget) (pos : 0 < cost)
+    (lim : Tendsto E (𝓝[≠] 0) (𝓝 cost)) :
+    ∀ᶠ b in 𝓝[≠] (0 : ℝ),
+      0 ≤ budget - batchTotal (batchCount budget E) E b ∧
+      budget - batchTotal (batchCount budget E) E b < b^2 * E b := by
+  filter_upwards [batch_affordable fund pos lim] with b ok
+  have too := not_le.mp (mt (ok (batchCount budget E b + 1)).mp (Nat.not_succ_le_self _))
+  rw [Nat.cast_add,Nat.cast_one,add_mul,one_mul] at too
+  exact ⟨sub_nonneg.mpr ((ok _).mpr le_rfl),by unfold batchTotal; linarith⟩
+
+theorem batch_spend (fund : 0 < budget) (pos : 0 < cost)
+    (lim : Tendsto E (𝓝[≠] 0) (𝓝 cost)) :
+    Tendsto (batchTotal (batchCount budget E) E) (𝓝[≠] 0) (𝓝 budget) := by
+  have price : Tendsto (fun b => b^2 * E b) (𝓝[≠] 0) (𝓝 0) := by
+    have b : Tendsto (fun b : ℝ => b) (𝓝[≠] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
+    simpa using (b.pow 2).mul lim
+  have bounds := batch_remainder fund pos lim
+  have low := tendsto_const_nhds (x := budget) |>.sub price
+  rw [sub_zero] at low
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' low tendsto_const_nhds
+    (bounds.mono fun _ h => by linarith [h.2])
+    (bounds.mono fun _ h => sub_nonneg.mp h.1)
+
+theorem spend_rate (pos : 0 < cost) (lim : Tendsto E (𝓝[≠] 0) (𝓝 cost)) (N : ℝ → ℕ) :
+    Tendsto (batchTotal N E) (𝓝[≠] 0) (𝓝 budget) ↔
+      Tendsto (batchRate N) (𝓝[≠] 0) (𝓝 (budget / cost)) := by
+  have eq : batchTotal N E = fun b => batchRate N b * E b := by
+    funext b
+    unfold batchTotal batchRate
+    ring
+  rw [eq]
+  constructor
+  · intro l
+    apply (l.div lim pos.ne').congr'
+    filter_upwards [lim.eventually (lt_mem_nhds pos)] with b hb
+    exact mul_div_cancel_right₀ _ (ne_of_gt hb)
+  · intro l
+    simpa only [div_mul_cancel₀ _ pos.ne'] using l.mul lim
+
+def referenceBudget (p : ℝ) (P : ℝ → Vec 4) :=
+  (modes B).temperature * p * P 0 0 ^ 2
+
+def gateCount (steps depth : ℝ → ℕ) (p : ℝ) (P : ℝ → Vec 4) (t : ℝ) :=
+  batchCount (referenceBudget B p P) (gateEnergy B initial seed steps depth (P t))
+
+theorem matched_limits (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p) {k : Vec 4} {P : ℝ → Vec 4}
+    (path : matchedPath B initial seed y steps depth p k P) (t : ℝ) :
+    0 < referenceBudget B p P ∧ 0 < p * P t 0 ^ 2 ∧
+    Tendsto (gateInfo B initial seed steps depth (P t)) (𝓝[≠] 0) (𝓝 (p * P t 0 ^ 2)) ∧
+    Tendsto (gateEnergy B initial seed steps depth (P t)) (𝓝[≠] 0)
+      (𝓝 ((modes B).temperature * (p * P t 0 ^ 2))) := by
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  have ne (s : ℝ) := null_clock ((match_cone B initial seed long deep hp scan _).mp
+    (path.2.2.1 s))
+  have info := (path.2.2.1 t).2
+  refine ⟨mul_pos (mul_pos temp hp) (sq_pos_of_ne_zero (ne 0)),
+    mul_pos hp (sq_pos_of_ne_zero (ne t)),info,?_⟩
+  have lim : Tendsto (gateInfo B initial seed steps depth (P t)) (𝓝[≠] 0)
+      (𝓝 (P t ⬝ᵥ (form B *ᵥ P t))) := running_correlations initial B seed long deep _
+  rw [← tendsto_nhds_unique lim info]
+  exact gate_energy_limit B initial seed long deep _
+
+theorem batch_information (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p) {k : Vec 4} {P : ℝ → Vec 4}
+    (path : matchedPath B initial seed y steps depth p k P) (t : ℝ) (N : ℝ → ℕ) :
+    Tendsto (batchTotal N (gateEnergy B initial seed steps depth (P t))) (𝓝[≠] 0)
+      (𝓝 (referenceBudget B p P)) ↔
+    Tendsto (batchTotal N (gateInfo B initial seed steps depth (P t))) (𝓝[≠] 0)
+      (𝓝 (p * P 0 0 ^ 2)) := by
+  obtain ⟨_,pos,info,energy⟩ := matched_limits B initial seed y long deep hp scan path t
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  rw [spend_rate (mul_pos temp pos) energy,spend_rate pos info,referenceBudget,
+    mul_assoc,mul_div_mul_left _ _ temp.ne']
+
+theorem batch_clock (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : 0 < a)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P)
+    (init : f.1 0 = 0) (eq : wave f = currentWave B y a u) (t : ℝ) (N : ℝ → ℕ) :
+    Tendsto (batchTotal N (gateEnergy B initial seed steps depth (P t))) (𝓝[≠] 0)
+      (𝓝 (referenceBudget B p P)) ↔
+    Tendsto (batchRate N) (𝓝[≠] 0) (𝓝 (deriv (affineClock f) t)) := by
+  obtain ⟨_,pos,_,energy⟩ := matched_limits B initial seed y long deep hp scan path t
+  have price := mul_pos (Conformal.Collective.temperature_pos (modes B)) pos
+  have clock := (flux_unique B initial seed f y long deep hp scan unit run ha path init eq _).mpr rfl
+  have e : referenceBudget B p P / ((modes B).temperature * (p * P t 0 ^ 2)) =
+      deriv (affineClock f) t := (div_eq_iff price.ne').mpr
+    (tendsto_nhds_unique (clock.2.2 t) (energy.const_mul _))
+  rw [spend_rate price energy,e]
+
+theorem packing_ratio {D : ℝ → ℝ} {base : ℝ}
+    (fund : 0 < budget) (pos : 0 < cost) (start : 0 < base)
+    (lim : Tendsto E (𝓝[≠] 0) (𝓝 cost)) (ref : Tendsto D (𝓝[≠] 0) (𝓝 base)) :
+    Tendsto (fun b => (batchCount budget E b : ℝ) / batchCount budget D b)
+      (𝓝[≠] 0) (𝓝 (base / cost)) := by
+  have e := (spend_rate pos lim _).mp (batch_spend fund pos lim)
+  have d := (spend_rate start ref _).mp (batch_spend fund start ref)
+  have q := e.div d (div_pos fund start).ne'
+  rw [show budget / cost / (budget / base) = base / cost by field_simp] at q
+  apply q.congr'
+  filter_upwards [self_mem_nhdsWithin] with b hb
+  exact mul_div_mul_left _ _ (pow_ne_zero 2 (show b ≠ 0 from hb))
+
+def countRatio (steps depth : ℝ → ℕ) (budget : ℝ) (P : ℝ → Vec 4) (t b : ℝ) :=
+  (batchCount budget (gateEnergy B initial seed steps depth (P t)) b : ℝ) /
+    batchCount budget (gateEnergy B initial seed steps depth (P 0)) b
+
+theorem ratio_clock (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : 0 < a)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P)
+    (init : f.1 0 = 0) (eq : wave f = currentWave B y a u)
+    (fund : 0 < budget) (t : ℝ) :
+    Tendsto (countRatio B initial seed steps depth budget P t) (𝓝[≠] 0)
+      (𝓝 (deriv (affineClock f) t)) := by
+  obtain ⟨_,pos,_,energy⟩ := matched_limits B initial seed y long deep hp scan path t
+  obtain ⟨_,start,_,ref⟩ := matched_limits B initial seed y long deep hp scan path 0
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  have lim := packing_ratio fund (mul_pos temp pos) (mul_pos temp start) energy ref
+  have clock := (flux_unique B initial seed f y long deep hp scan unit run ha path init eq _).mpr rfl
+  have e := tendsto_nhds_unique (clock.2.2 t) (energy.const_mul _)
+  rw [mul_assoc (modes B).temperature p] at e
+  rw [(div_eq_iff (mul_pos temp pos).ne').mpr e] at lim
+  exact lim
+
+theorem packing_spine (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p) (unit : unitHidden B u)
+    (run : CurrentRun B y a u) (ha : 0 < a) :
+    let W := currentWave B y a u
+    let H := hiddenRead B y u
+    ∃ F : Profile, F.1 0 = 0 ∧ wave F = W ∧
+      (∃! P, matchedPath B initial seed y steps depth p ray P) ∧
+      (∀ k P, matchedPath B initial seed y steps depth p k P → ∀ t,
+        (∀ q : ℝ, 0 < q → Tendsto (countRatio B initial seed steps depth q P t)
+          (𝓝[≠] 0) (𝓝 (deriv (affineClock F) t))) ∧
+        Tendsto (batchTotal (gateCount B initial seed steps depth p P t)
+          (gateInfo B initial seed steps depth (P t))) (𝓝[≠] 0) (𝓝 (p * P 0 0 ^ 2))) ∧
+      ∀ x : Vec 4, einsteinL F (3 * (visibleCurrent B y 1 1 0 ^ 2 + H 0 ^ 2 - a^2)) x =
+        scanMatter W a x + scanCorrection W a (H 0 - a) x := by
+  obtain ⟨F,start,eq,path,_,_,_,field⟩ := measured_spine B initial seed y long deep hp scan unit run ha
+  refine ⟨F,start,eq,path,?_,field⟩
+  intro k P tr t
+  obtain ⟨fund,pos,_,energy⟩ := matched_limits B initial seed y long deep hp scan tr t
+  refine ⟨fun _ hq => ratio_clock B initial seed F y long deep hp scan unit run ha tr start eq hq t,
+    (batch_information B initial seed y long deep hp scan tr t _).mp ?_⟩
+  exact batch_spend fund (mul_pos (Conformal.Collective.temperature_pos _) pos) energy
+
+theorem batch_growth (fund : 0 < budget) (pos : 0 < cost)
+    (lim : Tendsto E (𝓝[≠] 0) (𝓝 cost)) :
+    Tendsto (batchCount budget E) (𝓝[≠] 0) atTop := by
+  have full := (spend_rate pos lim _).mp (batch_spend fund pos lim)
+  have b : Tendsto (fun b : ℝ => b) (𝓝[≠] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
+  apply tendsto_atTop.2
+  intro m
+  have small : Tendsto (fun x => x^2 * (m : ℝ)) (𝓝[≠] 0) (𝓝 0) := by
+    simpa using (b.pow 2).mul_const (m : ℝ)
+  filter_upwards [small.eventually_lt full (div_pos fund pos)] with x hx
+  by_contra! h
+  exact (not_le_of_gt hx) (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr h.le) (sq_nonneg _))
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -6541,5 +6727,16 @@ end Chart
 #print axioms reference_unique
 #print axioms clock_metric
 #print axioms flux_spine
+#print axioms batch_affordable
+#print axioms batch_remainder
+#print axioms batch_spend
+#print axioms spend_rate
+#print axioms matched_limits
+#print axioms batch_information
+#print axioms batch_clock
+#print axioms packing_ratio
+#print axioms ratio_clock
+#print axioms packing_spine
+#print axioms batch_growth
 end
 end SpineCutBudget.Orbit

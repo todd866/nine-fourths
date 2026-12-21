@@ -250,6 +250,14 @@ Let E(t) be the weak-drive gate energy on the transported vector. For a trial co
 
 Set the clock origin to zero and require C′(t) E(t) = E(0). [Orbit.flux_unique](../checks/SpineOrbit.lean#L6096) proves that the only differentiable clock satisfying this calibration is the normalized affine clock. [Orbit.flux_spine](../checks/SpineOrbit.lean#L6159) gives the same answer for every matched path. Identifying −g₀₀ with that clock rate recovers the metric in the corrected field equation. This is a clock interpretation of the earlier normalization. The product condition and reference units still require physical justification.
 
+### Can integer gate counts reproduce the affine clock rate?
+
+At drive b, price each identical gate copy by its expected excitation change b² E(t,b), where E is the scaled gate energy response at label t. For a common positive budget Q, take the largest affordable integer N(t,b). [Orbit.batch_affordable](../checks/SpineOrbit.lean#L6192) and [Orbit.batch_remainder](../checks/SpineOrbit.lean#L6202) show that the unused budget is smaller than one gate cost for sufficiently weak drive.
+
+[Orbit.ratio_clock](../checks/SpineOrbit.lean#L6313) shows that N(t,b)/N(0,b) approaches the derivative of the normalized affine clock for each fixed t. The numerical budget cancels. [Orbit.batch_growth](../checks/SpineOrbit.lean#L6355) ensures the denominator eventually becomes positive and also exposes the resource cost. Each batch is finite, while the required counts grow without bound in the limit.
+
+[Orbit.packing_spine](../checks/SpineOrbit.lean#L6332) connects this count ratio to the corrected field profile. When Q equals the initial limiting energy response, the sum of the individual gate information readings tends to the initial limiting information response at every label. This sum need not equal the joint information in a correlated batch. The model assumes additive expected costs and maximal use of a shared budget. It does not account for preparation, feedback or erasure work, or prove that a physical registrar follows this rule.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -289,6 +297,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Gate counts | [Orbit.batch_affordable](../checks/SpineOrbit.lean#L6192) | The floor count is the largest affordable integer for sufficiently weak drive | Positive budget and positive limiting response, additive expected excitation costs |
+| Gate counts | [Orbit.batch_remainder](../checks/SpineOrbit.lean#L6202) | Unused budget is less than one more gate’s cost | Identically priced copies and sufficiently weak drive |
+| Gate counts | [Orbit.batch_spend](../checks/SpineOrbit.lean#L6212) | Maximum affordable counts spend the full budget in the limit | Per-copy cost is drive squared times a response with positive finite limit |
+| Gate counts | [Orbit.batch_growth](../checks/SpineOrbit.lean#L6355) | The affordable count grows beyond every fixed integer | Fixed positive budget and positive limiting response |
+| Gate counts | [Orbit.matched_limits](../checks/SpineOrbit.lean#L6247) | The limiting information and energy are positive and proportional on each matched path | Axis scan and nonzero matched probes |
+| Gate counts | [Orbit.batch_information](../checks/SpineOrbit.lean#L6266) | Saturating the reference energy budget is equivalent to reaching the reference sum of gate information | Sums of individual readings at one label, with arbitrary drive-dependent integer counts |
+| Gate counts | [Orbit.batch_clock](../checks/SpineOrbit.lean#L6279) | Spending the reference budget in the limit is equivalent to attaining the affine rate in scaled counts | Current model, matched path and unit initial scale |
+| Gate counts | [Orbit.packing_ratio](../checks/SpineOrbit.lean#L6296) | The ratio of affordable counts tends to the inverse ratio of limiting costs | Same positive budget for both counts |
+| Gate counts | [Orbit.ratio_clock](../checks/SpineOrbit.lean#L6313) | The ratio of affordable counts at a label and the origin approaches the affine clock rate | Any common positive budget, fixed label and normalized current profile |
+| Gate counts | [Orbit.packing_spine](../checks/SpineOrbit.lean#L6332) | The corrected field profile gives the common count ratio limit and reference information sum | Axis scan, proposed dynamics, matched paths, weak drive and additive costs |
 | Affine registration | [Orbit.reference_connection](../checks/SpineOrbit.lean#L5989) | The connection along the coordinate time line is the profile derivative times the identity | Time-dependent conformal metric in four dimensions |
 | Affine registration | [Orbit.reference_scale](../checks/SpineOrbit.lean#L6011) | Parallel transport scales the initial vector by exp(f(0) − f(t)) | Transport along the reference coordinate line |
 | Affine registration | [Orbit.matched_parallel](../checks/SpineOrbit.lean#L6034) | Parallelism of a matched path tests the current scale | Axis calibration, positive power, nonzero rate, normalized direction and current dynamics |
@@ -1134,6 +1152,14 @@ python3 tools/registration_map.py --route Orbit.flux_spine Orbit.exchange_field
 python3 tools/registration_map.py --route Orbit.clock_flux_iff Orbit.reference_scale
 python3 tools/registration_map.py --route Orbit.clock_flux_iff Orbit.running_heat
 python3 tools/registration_map.py --route Orbit.flux_spine Orbit.current_profile
+python3 tools/registration_map.py --route Orbit.packing_spine Orbit.batch_affordable
+python3 tools/registration_map.py --route Orbit.packing_spine Orbit.batch_information
+python3 tools/registration_map.py --route Orbit.packing_spine Orbit.packing_ratio
+python3 tools/registration_map.py --route Orbit.packing_spine Orbit.flux_unique
+python3 tools/registration_map.py --route Orbit.packing_spine Orbit.running_heat
+python3 tools/registration_map.py --route Orbit.packing_spine Orbit.running_correlations
+python3 tools/registration_map.py --route Orbit.packing_spine Orbit.exchange_field
+python3 tools/registration_map.py --route Orbit.batch_growth Orbit.batch_remainder
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
