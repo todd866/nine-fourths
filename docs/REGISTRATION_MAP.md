@@ -433,6 +433,14 @@ Prepare each data value with square-root amplitudes from the same thermal word l
 
 [Orbit.reset_test](../checks/SpineOrbit.lean#L9513) gives at least log 2 nats of additional reduced source entropy at half return. The projector acts on the data register, beyond the ordinary pointer. A single successful return is possible in either history. Estimating the probability requires repeated preparations.
 
+### Can the gate select a frequency without a matched data register?
+
+Compare the two word addresses in the sign gate’s own reservoir. [Orbit.tie_rate](../checks/SpineOrbit.lean#L9554) gives the probability of equality. [Orbit.tie_undisturbed](../checks/SpineOrbit.lean#L9537) shows that ignoring the comparison outcome leaves the joint gate state unchanged. This is a nonselective statement. Conditioning on a specific result can change the state.
+
+[Orbit.tie_frequency](../checks/SpineOrbit.lean#L9573) identifies the selected frequency when the probability is one half. With an adjustable bias, begin with the interval [0,1] and test the midpoint. Keep the upper half when the tie probability exceeds one half and the lower half otherwise. [Orbit.band_certificate](../checks/SpineOrbit.lean#L9618) bounds the remaining **bias** interval by 2⁻ʲ after j exact comparisons. [Orbit.band_frequency](../checks/SpineOrbit.lean#L9650) gives convergence after conversion to frequency. No additional copy of the word distribution is needed for this comparison.
+
+[Orbit.tie_interval](../checks/SpineOrbit.lean#L9671) handles a supplied error bound. An interval wholly above one half or with upper endpoint at most one half certifies the corresponding decision. An interval straddling one half may require more data. [Orbit.tie_gap](../checks/SpineOrbit.lean#L9656) also bounds the information gap from the same imbalance. [Orbit.band_field](../checks/SpineOrbit.lean#L9684) connects the limiting frequency to the field test. It assumes the array agrees with the limit and retains the temperature, geometry and flux hypotheses. This search uses adjustable preparations and an external comparison rule.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -472,6 +480,18 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reservoir comparison | [Orbit.tie_undisturbed](../checks/SpineOrbit.lean#L9537) | Discarding the word equality record restores the joint sign-gate output. | Nonselective comparison on an already diagonal auxiliary sector. |
+| Reservoir comparison | [Orbit.tie_rate](../checks/SpineOrbit.lean#L9554) | Tie probability equals the bit collision probability raised to the word length. | Two reservoir words of the gate itself. |
+| Reservoir comparison | [Orbit.tie_frequency](../checks/SpineOrbit.lean#L9573) | A tie rate of one half selects the mode frequency relative to its scale. | Thermal array mode and specified word length. |
+| Reservoir comparison | [Orbit.centre_inside](../checks/SpineOrbit.lean#L9587) | Every midpoint lies strictly inside the physical bias range. | Nondegenerate interval inside the unit interval. |
+| Reservoir comparison | [Orbit.tie_side](../checks/SpineOrbit.lean#L9602) | Above half means the trial bias is below the selected value. | Exact tie probability. |
+| Reservoir comparison | [Orbit.band_certificate](../checks/SpineOrbit.lean#L9618) | After j comparisons the selected bias lies in an interval of width 2⁻ʲ. | Ideal probabilities and adjustable trial bias. |
+| Reservoir comparison | [Orbit.band_limit](../checks/SpineOrbit.lean#L9639) | Midpoints converge to the unique selected bias. | Fixed word length. |
+| Reservoir comparison | [Orbit.band_frequency](../checks/SpineOrbit.lean#L9650) | The inferred frequency converges to the selected ratio times the supplied scale. | The finite interval bound concerns bias. |
+| Reservoir comparison | [Orbit.tie_gap](../checks/SpineOrbit.lean#L9656) | The tie imbalance bounds the gap between quantum gain and gate mutual information. | Same gate and probe. |
+| Reservoir comparison | [Orbit.band_selection](../checks/SpineOrbit.lean#L9663) | Convergence to the array frequency is equivalent to exact sign dephasing. | One mode at a time. |
+| Reservoir comparison | [Orbit.tie_interval](../checks/SpineOrbit.lean#L9671) | An error interval can certify a comparison and bound the residual. | An absolute probability error bound is supplied. |
+| Reservoir comparison | [Orbit.band_field](../checks/SpineOrbit.lean#L9684) | Limiting frequencies from reservoir comparisons suffice for the conditional field test. | Supplied geometry, temperature, flux, contact limit and agreement with the array frequencies. |
 | Data return test | [Orbit.return_projector](../checks/SpineOrbit.lean#L9379) | The prepared data state defines a Hermitian projector. | Square-root amplitudes. |
 | Data return test | [Orbit.intact_score](../checks/SpineOrbit.lean#L9390) | The prepared state passes its own projector test with certainty. | No loss of coherence. |
 | Data return test | [Orbit.return_collision](../checks/SpineOrbit.lean#L9393) | The return probability equals the sum of squared label probabilities. | The source is pinched by the copied label. |
@@ -1643,6 +1663,13 @@ python3 tools/registration_map.py --route Orbit.score_frequency ContactField.fre
 python3 tools/registration_map.py --route Orbit.score_frequency ContactField.ties
 python3 tools/registration_map.py --route Orbit.selected_entropy Orbit.score_entropy
 python3 tools/registration_map.py --route Orbit.intact_data Orbit.return_projector
+python3 tools/registration_map.py --route Orbit.band_field Orbit.band_selection
+python3 tools/registration_map.py --route Orbit.band_field Orbit.tie_rate
+python3 tools/registration_map.py --route Orbit.band_field ContactField.feedback_field
+python3 tools/registration_map.py --route Orbit.band_frequency Orbit.band_certificate
+python3 tools/registration_map.py --route Orbit.tie_interval Orbit.tie_side
+python3 tools/registration_map.py --route Orbit.tie_gap Orbit.sign_gap
+python3 tools/registration_map.py --route Orbit.tie_frequency ContactField.frequency_iff
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

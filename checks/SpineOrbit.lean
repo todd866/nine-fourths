@@ -9527,6 +9527,182 @@ theorem reset_test (ρ : DensityMatrix X) (branch : X → Bool) (blank : Y) (law
   rw [score_law] at half
   simpa [Real.log_div] using score_entropy law (by norm_num : (0 : ℝ) < 1/2) half
 
+
+/-- Compare the two word addresses already present in the sign gate. -/
+def tieLabel {k : ℕ} (a : ContactField.Joint k) : Bool := decide (a.2.1 = a.2.2)
+
+def tieRate (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ) :=
+  (diagDist (margM (recordJoint tieLabel false (signJoint P hq k l x)))).prob true
+
+theorem tie_undisturbed (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ) :
+    margL (recordJoint tieLabel false (signJoint P hq k l x)) = signJoint P hq k l x := by
+  let J := signJoint P hq k l x
+  have eq : margL (recordJoint tieLabel false J) = pinchDensity tieLabel J :=
+    DensityMatrix.ext (partialTraceRight_measurementDilation tieLabel false J.mat)
+  rw [eq]
+  apply DensityMatrix.ext
+  ext i j
+  rw [pinchDensity_mat,pinch_apply]
+  by_cases h : tieLabel i = tieLabel j
+  · rw [ite_eq_left h]
+  have ne : i.2 ≠ j.2 := fun e => h (by simp [tieLabel,e])
+  rw [ite_eq_right h]
+  let R := unitaryConjDensity (Response.unitary x) (classicalState (pair P hq l))
+  change 0 = unitaryConj (gate k Real.pi) (R.mat ⊗ₖ mixture hq k) i j
+  simp [ContactField.entry,mixture,Matrix.diagonal_apply_ne _ ne]
+
+theorem tie_rate (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ) :
+    tieRate P hq k l x = collision q ^ k := by
+  let J := signJoint P hq k l x
+  let R := unitaryConjDensity (Response.unitary x) (classicalState (pair P hq l))
+  have a : margM J = classicalState (reservoir hq k) :=
+    DensityMatrix.ext (fixed_aux Real.pi hq R)
+  have e (z : Aux k) : ∑ i, (J.mat (i,z) (i,z)).re = (reservoir hq k).prob z := by
+    have d := congrArg (fun σ => (diagDist σ).prob z) a
+    simpa [diagDist,margM,partialTraceLeft_apply,Complex.re_sum,classicalState] using d
+  unfold tieRate
+  rw [record_marginal,← ties hq k]
+  change (diagDist (classicalState (pushDist tieLabel (diagDist J)))).prob true = _
+  simp only [diagDist,classicalState,Matrix.diagonal_apply_eq,Complex.ofReal_re,
+    pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro w _
+  simpa [tieLabel,diagDist] using e (w,w)
+
+theorem tie_frequency (P : LadderState ℕ) (i : Fin n) (k l : ℕ) (x : ℝ) :
+    tieRate P (D.valid i).1 (k+2) l x = 1/2 ↔ D.ω i = D.κ * ratio k := by
+  rw [tie_rate,← sign_iff (D.valid i).1,frequency_iff]
+
+
+structure SearchBand where
+  lo : ℝ
+  hi : ℝ
+  left : 0 ≤ lo
+  right : hi ≤ 1
+  ordered : lo < hi
+
+def centre (s : SearchBand) := (s.lo+s.hi)/2
+
+theorem centre_inside (s : SearchBand) :
+    0 < centre s ∧ centre s < 1 ∧ s.lo < centre s ∧ centre s < s.hi := by
+  unfold centre
+  have := s.ordered
+  exact ⟨by linarith [s.left],by linarith [s.right],by linarith,by linarith⟩
+
+def narrow (P : LadderState ℕ) (k l : ℕ) (x : ℝ) (s : SearchBand) : SearchBand :=
+  if 1/2 < tieRate P (centre_inside s).1 (k+2) l x then
+    ⟨centre s,s.hi,(centre_inside s).1.le,s.right,(centre_inside s).2.2.2⟩
+  else
+    ⟨s.lo,centre s,s.left,(centre_inside s).2.1.le,(centre_inside s).2.2.1⟩
+
+def bands (P : LadderState ℕ) (k l : ℕ) (x : ℝ) (j : ℕ) :=
+  (narrow P k l x)^[j] ⟨0,1,le_rfl,le_rfl,zero_lt_one⟩
+
+theorem tie_side (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (lt : q < 1)
+    (k l : ℕ) (x : ℝ) :
+    1/2 < tieRate P hq (k+2) l x ↔ q < bias k := by
+  have h := (selected k).1
+  rw [tie_rate,← (selected k).2]
+  constructor
+  · intro a
+    by_contra! e
+    have le : collision q ≤ collision (bias k) := by
+      rcases e.eq_or_lt with rfl|b
+      · exact le_rfl
+      exact (declining h.1.le b lt.le).le
+    exact a.not_ge (pow_le_pow_left₀ (collision_bounds hq).1 le _)
+  intro e
+  exact pow_lt_pow_left₀ (declining hq.le e h.2.le) (collision_bounds h.1).1 (by omega)
+
+theorem band_certificate (P : LadderState ℕ) (k l : ℕ) (x : ℝ) (j : ℕ) :
+    let s := bands P k l x j
+    s.lo ≤ bias k ∧ bias k ≤ s.hi ∧ s.hi - s.lo = (1/2 : ℝ)^j := by
+  induction j with
+  | zero =>
+    simp [bands,(selected k).1.1.le,(selected k).1.2.le]
+  | succ j ih =>
+    let s := bands P k l x j
+    obtain ⟨a,b,c⟩ : s.lo ≤ bias k ∧ bias k ≤ s.hi ∧ s.hi - s.lo = (1/2 : ℝ)^j := ih
+    rw [show bands P k l x (j+1) = narrow P k l x s from Function.iterate_succ_apply' _ _ _]
+    unfold narrow
+    rw [pow_succ]
+    dsimp only
+    split
+    · rename_i h
+      rw [tie_side P _ (centre_inside s).2.1] at h
+      exact ⟨h.le,b,show s.hi - centre s = _ by unfold centre; linarith⟩
+    rename_i h
+    rw [tie_side P _ (centre_inside s).2.1] at h
+    exact ⟨a,le_of_not_gt h,show centre s - s.lo = _ by unfold centre; linarith⟩
+
+theorem band_limit (P : LadderState ℕ) (k l : ℕ) (x : ℝ) :
+    Tendsto (fun j => centre (bands P k l x j)) atTop (𝓝 (bias k)) := by
+  have small := tendsto_pow_atTop_nhds_zero_of_lt_one
+    (by norm_num : (0 : ℝ) ≤ 1/2) (by norm_num : (1/2 : ℝ) < 1)
+  apply tendsto_iff_dist_tendsto_zero.mpr
+  refine squeeze_zero (fun _ => dist_nonneg) (fun j => ?_) small
+  rw [Real.dist_eq,abs_le]
+  obtain ⟨a,b,c⟩ := band_certificate P k l x j
+  unfold centre
+  constructor <;> linarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1/2) j]
+
+theorem band_frequency (P : LadderState ℕ) (k l : ℕ) (x scale : ℝ) :
+    Tendsto (fun j => scale * (-Real.log (centre (bands P k l x j)) / (2 * Real.pi)))
+      atTop (𝓝 (scale * ratio k)) :=
+  (((band_limit P k l x).log (selected k).1.1.ne').neg.div_const _).const_mul _
+
+
+theorem tie_gap (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ) :
+    let g := ContactField.gain P hq l x
+    let I := CutStationarity.mutualInfo (signJoint P hq k l x)
+    0 ≤ g - I ∧ g - I ≤ |2 * tieRate P hq k l x - 1| * g := by
+  rw [tie_rate]
+  exact sign_gap P hq k l x
+
+theorem band_selection (P : LadderState ℕ) (i : Fin n) (k l : ℕ) (x : ℝ) :
+    Tendsto (fun j => D.κ * (-Real.log (centre (bands P k l x j)) / (2 * Real.pi)))
+      atTop (𝓝 (D.ω i)) ↔ ExactSign (D.valid i).1 (k+2) := by
+  rw [frequency_iff]
+  have e := band_frequency P k l x D.κ
+  exact ⟨fun h => tendsto_nhds_unique h e,fun h => h.symm ▸ e⟩
+
+
+theorem tie_interval (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (lt : q < 1)
+    (k l : ℕ) (x estimate err : ℝ)
+    (valid : |tieRate P hq (k+2) l x - estimate| ≤ err) :
+    (1/2 < estimate - err → q < bias k) ∧
+    (estimate + err ≤ 1/2 → bias k ≤ q) ∧
+    |2 * tieRate P hq (k+2) l x - 1| ≤ |2 * estimate - 1| + 2 * err := by
+  obtain ⟨a,b⟩ := abs_le.mp valid
+  refine ⟨fun h => (tie_side P hq lt k l x).mp (by linarith),?_,?_⟩
+  · intro h
+    exact le_of_not_gt fun e => by linarith [(tie_side P hq lt k l x).mpr e]
+  rw [abs_le]
+  constructor <;> linarith [le_abs_self (2 * estimate - 1),neg_le_abs (2 * estimate - 1)]
+
+theorem band_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (array : M → ArrayData d n) (initial : M → Fin n → LadderState ℕ)
+    (extra : M → Fin n → ℕ) (l : ℕ) (angle : ℝ)
+    (lim : ∀ x i, Tendsto (fun j => (array x).κ *
+      (-Real.log (centre (bands (initial x i) (extra x i) l angle j)) / (2 * Real.pi)))
+      atTop (𝓝 ((array x).ω i)))
+    (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (temp : ∀ x, (array x).temperature = (F.horizon x).TU)
+    (flux : ∀ x k, IsNull k → Tendsto (arrayFlux (array x) (initial x) (extra x) depth k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x k, IsNull k → Tendsto (arraySignal (array x) (initial x) (extra x) depth k)
+      (𝓝[≠] 0) (𝓝 (F.η * (F.horizon x).deltaA k))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  apply feedback_field hd F array initial extra (fun _ _ => 0) _ deep temp flux
+  intro x i
+  have gate := (band_selection (array x) (initial x i) i (extra x i) l angle).mp (lim x i)
+  have e := (frequency_iff (array x) i (extra x i)).mp gate
+  rw [e]
+  exact frequency_limit _ _ _
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -10094,5 +10270,17 @@ end Chart
 #print axioms score_entropy
 #print axioms selected_entropy
 #print axioms reset_test
+#print axioms tie_undisturbed
+#print axioms tie_rate
+#print axioms tie_frequency
+#print axioms centre_inside
+#print axioms tie_side
+#print axioms band_certificate
+#print axioms band_limit
+#print axioms band_frequency
+#print axioms tie_gap
+#print axioms band_selection
+#print axioms tie_interval
+#print axioms band_field
 end
 end SpineCutBudget.Orbit
