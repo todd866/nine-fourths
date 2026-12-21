@@ -332,12 +332,15 @@ import Unification.RegistrationHeat.BoostedDeficit
 import Unification.RegistrationHeat.RindlerModes
 import Unification.RegistrationHeat.BlindIsotropy
 import Unification.RegistrationHeat.FrameBlindArea
+import Unification.RegistrationHeat.SpacelikeOrbit
 import Unification.RegistrationHeat.HotSide
 import Unification.RegistrationHeat.InfiniteLadder
 import Unification.RegistrationHeat.SectorArea
 import Unification.RegistrationHeat.WeakLinks
 import Unification.RegistrationHeat.IntegerLadder
 import Unification.RegistrationHeat.FoldedWhole
+import Unification.Geometry.ConformalBall
+import Unification.RegistrationHeat.BallModular
 import Unification.RegistrationHeat.ThreeFaces
 import Unification.RegistrationHeat.GeometricWhole
 import Unification.RegistrationHeat.CutDirection
