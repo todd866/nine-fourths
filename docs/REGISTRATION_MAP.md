@@ -571,6 +571,12 @@ For gate setting k the true probability is (5/9)^(k+2). Split the uniform value 
 
 The field equivalence constructs a register size satisfying the history schedule, the denominator and the timing requirement together. The same decoder works for independent and aligned phases. The initial phase law supplies the randomness, and the decoder implements a chosen probability rule. The construction reproduces the binary statistics without deriving the rule, the phase preparation or the geometry from common dynamics. Repeated reads of one unchanged pair do not provide fresh independent rings.
 
+### Can the same phase readout supply the thermal gate?
+
+[Orbit.word_field](../checks/SpineOrbit.lean#L13199) connects two uses of the same decoded data. [Orbit.end_reservoir](../checks/SpineOrbit.lean#L13166) recovers independent pairs of thermal words from the first register at the end of the history. Comparing the words for equality gives the memory readings. Feeding one pair to a gate with an independent qubit gives exact dephasing by [Orbit.word_dephase](../checks/SpineOrbit.lean#L13182). The equality test alone does not set the gate angle.
+
+[Orbit.words_fit](../checks/SpineOrbit.lean#L13147) shows why the richer output fits. For r pairs of length k + 2, the uniform phase register size must be divisible by 9 raised to the power r(k + 2), exactly the requirement for the comparison bits. This construction uses the randomness of the prepared phase. It leaves the physical preparation, choice of decoder and origin of the geometry open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -610,6 +616,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Thermal words | [Orbit.word_field](../checks/SpineOrbit.lean#L13199) | One phase readout supplies the memory test and the dephasing input in the conditional field equivalence. | Assumes the horizon geometry and NoGap. The decoder is existential. |
+| Thermal words | [Orbit.word_dephase](../checks/SpineOrbit.lean#L13182) | Each decoded pair can dephase an independent qubit. | The gate uses the tuned angle at bias 1/2. |
+| Thermal words | [Orbit.end_reservoir](../checks/SpineOrbit.lean#L13166) | The final pair supplies the full product distribution of thermal words for any relative phase law. | Starts with uniform absolute phase. |
+| Thermal words | [Orbit.words_fit](../checks/SpineOrbit.lean#L13147) | The full thermal decoder and a comparison bit decoder require the same divisibility. | Finite uniform source and deterministic decoding. |
+| Thermal words | [Orbit.compare_supply](../checks/SpineOrbit.lean#L13132) | Equality of the two words in each pair yields the required independent ring readings. | This tests equality without implementing the gate. |
 | Shared readout | [Orbit.readout_field](../checks/SpineOrbit.lean#L13008) | One phase pair supplies the quantum history, area test and both inputs to the directional memory experiment. | Given geometry, NoGap, controlled translations, sufficient register size and chosen decoder. |
 | Shared readout | [Orbit.readout_contrast](../checks/SpineOrbit.lean#L12996) | The same deterministic decoder works for aligned and independent phase preparations, with opposite retention outcomes. | The phase cycle exceeds the device return time. |
 | Shared readout | [Orbit.scan_law](../checks/SpineOrbit.lean#L12958) | The final pair readout reproduces the joint timing and binary record distribution used by the memory controller. | Uses a diagonal readout of the phase registers. |
@@ -2012,6 +2023,12 @@ python3 tools/registration_map.py --route Orbit.readout_field Orbit.phase_bound
 python3 tools/registration_map.py --route Orbit.readout_field Orbit.field
 python3 tools/registration_map.py --route Orbit.ring_entropy Orbit.independent_budget
 python3 tools/registration_map.py --route Orbit.pair_required Orbit.bit_chance
+python3 tools/registration_map.py --route Orbit.word_field Orbit.trit_law
+python3 tools/registration_map.py --route Orbit.word_field Orbit.aux_law
+python3 tools/registration_map.py --route Orbit.word_field Orbit.word_dephase
+python3 tools/registration_map.py --route Orbit.word_field Orbit.word_match_law
+python3 tools/registration_map.py --route Orbit.word_field Orbit.pair_register
+python3 tools/registration_map.py --route Orbit.word_field Orbit.field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

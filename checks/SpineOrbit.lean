@@ -13039,6 +13039,197 @@ theorem readout_field {M : Type} {region : Geometry.Region M d} {ms : MeasurerFi
   have e := area ProbDist.uniform
   rwa [pair_gain_eq _ _ _ size] at e
 
+
+section WordReadout
+open PairBalance PairBalance.Supply
+
+abbrev TritWord (k : ℕ) := Fin k → Fin 3
+abbrev TritPair (k : ℕ) := TritWord k × TritWord k
+
+def tritBit (a : Fin 3) : Bool := decide (a = 0)
+
+def wordRead {k : ℕ} (a : TritWord k) : Bits k := fun i => tritBit (a i)
+
+def auxRead {k : ℕ} (a : TritPair k) : Aux k := (wordRead a.1,wordRead a.2)
+
+def wordMatch {k : ℕ} (a : Aux k) : Bool := decide (a.1 = a.2)
+
+theorem trit_law (b : Bool) :
+    (pushDist tritBit ProbDist.uniform).prob b = Supply.bit (centre fullBand) b := by
+  rw [pushDist_prob,Finset.sum_filter,Fin.sum_univ_three]
+  cases b <;> norm_num [tritBit,ProbDist.uniform,Supply.bit,centre,fullBand]
+
+theorem word_law (k : ℕ) :
+    pushDist (wordRead (k := k)) ProbDist.uniform = words (centre_inside fullBand).1 k := by
+  have eq : (ProbDist.uniform (Ω := TritWord k)) =
+      independentCopies k (ProbDist.uniform (Ω := Fin 3)) := by
+    ext w
+    simp [ProbDist.uniform,independentCopies,ProbDist.pi,TritWord]
+  unfold wordRead
+  rw [eq,independentCopies,map_product]
+  ext w
+  simp only [ProbDist.pi,trit_law,words,Supply.source]
+
+theorem aux_law (k : ℕ) :
+    pushDist (auxRead (k := k)) ProbDist.uniform = reservoir (centre_inside fullBand).1 k := by
+  have eq : (ProbDist.uniform (Ω := TritPair k)) =
+      (ProbDist.uniform (Ω := TritWord k)).prod ProbDist.uniform := by
+    ext w
+    simp [ProbDist.uniform,ProbDist.prod,TritPair]
+  rw [eq,reservoir,← word_law]
+  ext ⟨x,y⟩
+  simp only [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,auxRead,Prod.mk.injEq,
+    ProbDist.prod]
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro b _
+  by_cases h : wordRead a = x <;> by_cases g : wordRead b = y <;> simp [h,g]
+
+theorem word_match_law (P : LadderState ℕ) (k : ℕ) :
+    pushDist wordMatch (reservoir (centre_inside fullBand).1 (k+2)) = gateBit P k := by
+  let q := pushDist wordMatch (reservoir (centre_inside fullBand).1 (k+2))
+  have yes : q.prob true = (gateBit P k).prob true := by
+    change q.prob true = tieRate P (centre_inside fullBand).1 (k+2) 0 0
+    rw [tie_rate,← ties (centre_inside fullBand).1]
+    simp [q,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,wordMatch]
+  change q = _
+  ext b
+  cases b
+  · have u := q.sum_eq_one
+    have v := (gateBit P k).sum_eq_one
+    rw [Fintype.sum_bool] at u v
+    linarith
+  exact yes
+
+theorem trit_size (k : ℕ) : Fintype.card (TritPair k) = 9^k := by
+  simp [TritPair,TritWord,← mul_pow]
+
+
+def wordBank {k r s : ℕ} (e : ZMod L ≃ (Fin r → TritPair (k+2)) × Fin s)
+    (a : ZMod L) (i : Fin r) := auxRead ((e a).1 i)
+
+theorem bank_reservoir (k r : ℕ) {s : ℕ} [NeZero s]
+    (e : ZMod L ≃ (Fin r → TritPair (k+2)) × Fin s) :
+    pushDist (wordBank e) ProbDist.uniform =
+      independentCopies r (reservoir (centre_inside fullBand).1 (k+2)) := by
+  have h : pushDist (fun a => (e a).1) ProbDist.uniform =
+      independentCopies r (ProbDist.uniform (Ω := TritPair (k+2))) := by
+    have g := congrArg (pushDist Prod.fst) (uniform_split e)
+    rw [pushDist_pushDist] at g
+    refine g.trans ((fstDist_prod _ _).trans ?_)
+    ext w
+    simp [ProbDist.uniform,independentCopies,ProbDist.pi,mul_pow]
+  have z := congrArg (pushDist (fun w : Fin r → TritPair (k+2) => fun i => auxRead (w i))) h
+  rw [pushDist_pushDist,independentCopies,map_product,aux_law] at z
+  exact z
+
+def compares {k r : ℕ} (f : ZMod L → Fin r → Aux k) (a : ZMod L) (i : Fin r) :=
+  wordMatch (f a i)
+
+theorem compare_supply (P : LadderState ℕ) (k r : ℕ)
+    (f : ZMod L → Fin r → Aux (k+2))
+    (hf : pushDist f ProbDist.uniform =
+      independentCopies r (reservoir (centre_inside fullBand).1 (k+2))) :
+    supplies P k r (compares f) := by
+  have z := congrArg (pushDist (fun w : Fin r → Aux (k+2) => fun i => wordMatch (w i))) hf
+  rw [pushDist_pushDist,independentCopies,map_product,word_match_law P] at z
+  intro law
+  rw [split_readout]
+  exact congrArg (ProbDist.prod law) z
+
+
+def fullWords (k r : ℕ) (f : ZMod L → Fin r → Aux (k+2)) :=
+  pushDist f ProbDist.uniform = independentCopies r (reservoir (centre_inside fullBand).1 (k+2))
+
+theorem words_fit (P : LadderState ℕ) (k r : ℕ) :
+    (∃ f : ZMod L → Fin r → Aux (k+2), fullWords k r f) ↔ ringSizeNeeded k r ∣ L := by
+  constructor
+  · rintro ⟨f,h⟩
+    exact (supply_size P k r).mp ⟨_,compare_supply P k r f h⟩
+  rintro ⟨s,h⟩
+  have : NeZero s := ⟨by intro z; rw [z,mul_zero] at h; exact NeZero.ne L h⟩
+  let e : ZMod L ≃ (Fin r → TritPair (k+2)) × Fin s :=
+    Fintype.equivOfCardEq (by
+      rw [ZMod.card,Fintype.card_prod,Fintype.card_fun,trit_size,Fintype.card_fin,Fintype.card_fin]
+      exact h)
+  exact ⟨wordBank e,bank_reservoir k r e⟩
+
+def endWords {H : Measurer d} (D : Reading H) (u : Fin d → ℝ)
+    (law : ProbDist (ZMod L)) {k r : ℕ} (f : ZMod L → Fin r → Aux k) :=
+  let hist := (D.quantum.quantum u).hist
+  let last := pairRun hist law (stride hist L) (D.cut.pencil u).q
+  pushDist (f ∘ Prod.fst) (diagDist (margM last))
+
+theorem end_reservoir {H : Measurer d} (D : Reading H) (u : Fin d → ℝ)
+    (law : ProbDist (ZMod L)) {k r : ℕ} (f : ZMod L → Fin r → Aux (k+2))
+    (hf : fullWords k r f) :
+    endWords D u law f = independentCopies r (reservoir (centre_inside fullBand).1 (k+2)) := by
+  have e : diagDist (classicalState (sharedPhase law)) = sharedPhase law := by
+    ext z
+    simp [diagDist,classicalState]
+  unfold endWords
+  dsimp only
+  rw [pair_register,e,sharedPhase,pushDist_pushDist]
+  have first : pushDist Prod.fst ((ProbDist.uniform (Ω := ZMod L)).prod law) = ProbDist.uniform :=
+    fstDist_prod _ _
+  have g := congrArg (pushDist f) first
+  rw [pushDist_pushDist] at g
+  exact g.trans hf
+
+theorem word_dephase {H : Measurer d} (D : Reading H) (u : Fin d → ℝ)
+    (law : ProbDist (ZMod L)) {k r : ℕ} (f : ZMod L → Fin r → Aux (k+2))
+    (hf : fullWords k r f) (i : Fin r) (ρ : Matrix Qubit Qubit ℂ) :
+    let aux := pushDist (fun w => w i) (endWords D u law f)
+    trMem (unitaryConj (gate (k+2) (angle (centre fullBand) (k+2)))
+      (ρ ⊗ₖ (classicalState aux).mat)) = pinch id ρ := by
+  dsimp only
+  rw [end_reservoir D u law f hf,(copy_marginals _ i).1]
+  apply ContactField.dephase (centre_inside fullBand).1
+  rw [collision_eq]
+  have h : (1 + centre fullBand ^ 2) / (1 + centre fullBand) ^ 2 = 5/9 := by
+    norm_num [centre,fullBand]
+  rw [h,pow_add]
+  have b := pow_le_one₀ (by norm_num : (0 : ℝ) ≤ 5/9) (by norm_num : (5 : ℝ)/9 ≤ 1) (n := k)
+  linarith
+
+
+theorem word_field {M : Type} {region : Geometry.Region M d} {ms : MeasurerField region}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (P : LadderState ℕ) (extra m : ℕ) [NeZero (2*m)]
+    (ne : (1 : Fin (2*m)) ≠ -1) (hm : 1 < m) :
+    (∃ Λ : ℝ, ∀ x : M,
+      region.R x - ((1 / 2 : ℝ) * minkowskiTrace (region.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • region.T x) ↔
+      ∀ x k, IsNull k → ∃ (N : ℕ) (_ : NeZero N), m+m < N ∧ requiredSlots (R x) k ∣ N ∧
+        (∀ law : ProbDist (ZMod N), pairGain (R x) k law =
+          (ms.measurer x).η * (ms.measurer x).deltaA k) ∧
+        ∃ f : ZMod N → Fin (2*m) → Aux (extra+2), fullWords extra (2*m) f ∧
+          supplies P extra (2*m) (compares f) ∧
+          (∀ (law : ProbDist (ZMod N)) (i : Fin (2*m)) (ρ : Matrix Qubit Qubit ℂ),
+            let aux := pushDist (fun w => w i) (endWords (R x) k law f)
+            trMem (unitaryConj (gate (extra+2) (angle (centre fullBand) (extra+2)))
+              (ρ ⊗ₖ (classicalState aux).mat)) = pinch id ρ) ∧
+          blind (phaseScan (R x) k ProbDist.uniform (compares f) (m+m)) ∧
+          ¬ blind (phaseScan (R x) k (ProbDist.pointMass 0) (compares f) (m+m)) := by
+  rw [readout_field R E hd P extra m ne hm]
+  constructor
+  · intro h x u hu
+    obtain ⟨N,inst,big,size,area,g,hg,_⟩ := h x u hu
+    have fit := (supply_size P extra (2*m)).mp ⟨g,hg⟩
+    obtain ⟨f,hf⟩ := (words_fit P extra (2*m)).mpr fit
+    have good := compare_supply P extra (2*m) f hf
+    refine ⟨N,inst,big,size,area,f,hf,good,(fun law i ρ => word_dephase (R x) u law f hf i ρ),?_⟩
+    rw [scan_law (R x) u _ P extra _ good,scan_law (R x) u _ P extra _ good]
+    exact (phase_contrast P extra m ne hm big).2
+  intro h x u hu
+  obtain ⟨N,inst,big,size,area,f,_,good,_,contrast⟩ := h x u hu
+  exact ⟨N,inst,big,size,area,compares f,good,contrast⟩
+
+end WordReadout
+
 end Readout
 
 end PairHistory
@@ -13818,5 +14009,16 @@ end Chart
 #print axioms ring_entropy
 #print axioms readout_contrast
 #print axioms readout_field
+#print axioms trit_law
+#print axioms word_law
+#print axioms aux_law
+#print axioms word_match_law
+#print axioms trit_size
+#print axioms bank_reservoir
+#print axioms compare_supply
+#print axioms words_fit
+#print axioms end_reservoir
+#print axioms word_dephase
+#print axioms word_field
 end
 end SpineCutBudget.Orbit
