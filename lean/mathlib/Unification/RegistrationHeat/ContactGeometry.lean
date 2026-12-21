@@ -948,6 +948,232 @@ theorem frame_solution {D : FrameTensor → FrameTensor → ℝ} (law : FrameLaw
   exact spatial_iff_solution C start deep he hc active bal
 
 
+/-! ### Selecting the Jacobian weight by continuity -/
+
+/-- Allow an unknown multiplicative weight of the absolute Jacobian.
+Only its derivative at the identity is assumed to exist. -/
+structure WeightLaw (D : FrameTensor → FrameTensor → ℝ) (J : ℝ → ℝ) (β : ℝ) : Prop where
+  unit : J 1 = 1
+  product : ∀ x y : ℝ, 0 < x → 0 < y → J (x*y) = J x * J y
+  slope : HasDerivAt J β 1
+  flat : ∃ W : FrameTensor, W.IsSymm ∧ W 1 1 = 1 ∧
+    ∀ A, D A (minkowskiMatrix 4) = (W * A).trace
+  change : ∀ A P : FrameTensor, P.det ≠ 0 →
+    D A (frameMetric P) * J |P.det| = D (Pᵀ * A * P) (minkowskiMatrix 4)
+
+variable {D : FrameTensor → FrameTensor → ℝ} {J : ℝ → ℝ} {β : ℝ}
+
+theorem weight_example : WeightLaw densityAt id 1 :=
+  ⟨rfl,fun _ _ _ _ => rfl,hasDerivAt_id 1,density_law.flat,density_law.change⟩
+
+/-- An auxiliary density lets the reflection argument apply without
+assuming the unknown weight is itself the ordinary Jacobian. -/
+def adjusted (D : FrameTensor → FrameTensor → ℝ) (J : ℝ → ℝ) (A G : FrameTensor) :=
+  D A G * J (Real.sqrt (-G.det)) / Real.sqrt (-G.det)
+
+theorem adjusted_law (law : WeightLaw D J β) : FrameLaw (adjusted D J) := by
+  have flat (A : FrameTensor) : adjusted D J A (minkowskiMatrix 4) = D A (minkowskiMatrix 4) := by
+    have det : (minkowskiMatrix 4).det = -1 := by
+      norm_num [minkowskiMatrix,Matrix.det_diagonal,Fin.prod_univ_succ]
+    simp [adjusted,det,law.unit]
+  constructor
+  · obtain ⟨W,s,h,e⟩ := law.flat
+    exact ⟨W,s,h,fun A => (flat A).trans (e A)⟩
+  · intro A P hp
+    rw [flat,adjusted,frame_det,Real.sqrt_sq_eq_abs,div_mul_cancel₀ _ (abs_ne_zero.mpr hp),
+      law.change A P hp]
+
+theorem weighted_path (law : WeightLaw D J β) (A : FrameTensor) (v : Vec 4) :
+    (fun t => D A (inversePath v t) * J (Real.sqrt (1 + t*minkowskiForm v v))) =ᶠ[𝓝 0]
+      fun t => minkowskiTrace A + t * (v ⬝ᵥ (A *ᵥ v)) := by
+  have f : Continuous (fun t : ℝ => 1 + t*minkowskiForm v v) := by fun_prop
+  filter_upwards [path_unique (adjusted_law law) A v,
+    f.continuousAt.eventually (Ioi_mem_nhds (show (0 : ℝ) <
+      1 + 0*minkowskiForm v v by simp))] with t eq ht
+  change 0 < 1 + t*minkowskiForm v v at ht
+  change adjusted D J A (inversePath v t) = densityAt A (inversePath v t) at eq
+  rw [adjusted,densityAt,path_det] at eq
+  have e := (div_left_inj₀ (Real.sqrt_pos.mpr ht).ne').mp eq
+  rw [e,inversePath,Matrix.add_mul,Matrix.smul_mul,Matrix.trace_add,Matrix.trace_smul,
+    Matrix.vecMulVec_mul,Matrix.trace_vecMulVec,dotProduct_mulVec,dotProduct_comm v,smul_eq_mul]
+  rfl
+
+theorem weighted_derivative (law : WeightLaw D J β) {A S : FrameTensor}
+    (resp : FrameResponse D A S) (v : Vec 4) :
+    v ⬝ᵥ (S *ᵥ v) + minkowskiTrace A * (β * (minkowskiForm v v / 2)) =
+      v ⬝ᵥ (A *ᵥ v) := by
+  have h := weighted_path law A v
+  have base := h.eq_of_nhds
+  simp only [zero_mul,add_zero,Real.sqrt_one,law.unit,mul_one] at base
+  have w := (((hasDerivAt_id' (0 : ℝ)).mul_const (minkowskiForm v v)).const_add 1).sqrt
+    (by norm_num)
+  have j := law.slope
+  have dj := (show HasDerivAt J β (Real.sqrt (1 + 0*minkowskiForm v v)) by simpa using j).comp
+    (0 : ℝ) w
+  have d := (resp.2 v).mul dj
+  have u := ((hasDerivAt_id' (0 : ℝ)).mul_const (v ⬝ᵥ (A *ᵥ v))).const_add (minkowskiTrace A)
+  have e := d.unique (u.congr_of_eventuallyEq h)
+  simpa [Function.comp_def,law.unit,base] using e
+
+theorem weighted_response (law : WeightLaw D J β) (c a : ℝ) (x : Vec 4)
+    {S : FrameTensor} (resp : FrameResponse D (stressFromEnergy C c a 0 x) S) :
+    S = stressFromEnergy C c a (β/2) x := by
+  have sym : (stressFromEnergy C c a (β/2) x).IsSymm :=
+    (((modes C).symmetric _).sub ((minkowskiMatrix_isSymm 4).smul _)).smul _
+  apply polarized resp.1 sym
+  intro v
+  have e := weighted_derivative law resp v
+  simp only [stressFromEnergy,zero_mul,zero_smul,sub_zero,minkowskiTrace,
+    Matrix.mul_smul,Matrix.trace_smul,Matrix.smul_mulVec,Matrix.sub_mulVec,
+    dotProduct_sub,dotProduct_smul,smul_eq_mul,minkowskiForm] at e ⊢
+  linear_combination e
+
+/-- Multiplicativity transports the derivative at one to every
+positive scale. With unit slope the ratio to the Jacobian is constant. -/
+theorem weight_global (law : WeightLaw D J β) (one : β = 1) :
+    ∀ x : ℝ, 0 < x → J x = x := by
+  subst β
+  let g (t : ℝ) := J (Real.exp t) / Real.exp t
+  have d (t : ℝ) : HasDerivAt g 0 t := by
+    have j : HasDerivAt J 1 (Real.exp (t - t)) := by simpa using law.slope
+    have step := (j.comp t (((hasDerivAt_id' t).sub_const t).exp)).const_mul (J (Real.exp t))
+    have dj : HasDerivAt (fun u => J (Real.exp u)) (J (Real.exp t)) t := by
+      have shift : (fun u => J (Real.exp u)) =
+          fun u => J (Real.exp t) * J (Real.exp (u - t)) := by
+        funext u
+        rw [← law.product _ _ (Real.exp_pos _) (Real.exp_pos _),← Real.exp_add,show t + (u - t) = u by ring]
+      rw [shift]
+      simpa [Function.comp_def] using step
+    convert dj.div (Real.hasDerivAt_exp t) (Real.exp_pos t).ne' using 1
+    ring
+  intro x hx
+  have e := is_const_of_deriv_eq_zero (fun t => (d t).differentiableAt)
+    (fun t => (d t).deriv) (Real.log x) 0
+  simpa [g,Real.exp_log hx,law.unit,div_eq_iff hx.ne'] using e
+
+def WeightedReadout (D : FrameTensor → FrameTensor → ℝ) (depth : ℝ → ℕ)
+    (c a : ℝ) (S : Vec 4 → FrameTensor) :=
+  ∀ x, ∃ A, Observed C start depth c a x A ∧ FrameResponse D A (S x)
+
+theorem weight_selected (law : WeightLaw D J β) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (hc : 0 < c) {a : ℝ} (ha : 0 < a) (active : 0 < power C) (bal : Balanced C)
+    (rows : ∀ i, C.row i 0 = 0) {S : Vec 4 → FrameTensor}
+    (readout : WeightedReadout C start D depth c a S) (cons : Continuity C c a S) :
+    β = 1 ∧ (∀ x : ℝ, 0 < x → J x = x) ∧ FrameLaw D := by
+  have eq : S = stressFromEnergy C c a (β/2) := by
+    funext x
+    obtain ⟨A,h,r⟩ := readout x
+    rw [(observed_iff C start deep hc a x A).mp h] at r
+    exact weighted_response C law c a x r
+  rw [eq] at cons
+  obtain ⟨b,h⟩ := bal
+  have z := (spatial_rows C).mpr rows
+  rw [h] at z
+  simp [minkowskiMatrix,e00,ConformalFRW.δ] at z
+  have p : b = power C := by linarith
+  have test := (continuity_test C h hc ha _).mp cons
+  rw [p] at test
+  have one : β = 1 := by
+    apply mul_right_cancel₀ active.ne'
+    linarith
+  have scale := weight_global law one
+  refine ⟨one,scale,law.flat,?_⟩
+  intro A P hp
+  simpa only [scale _ (abs_pos.mpr hp)] using law.change A P hp
+
+theorem weight_field (law : WeightLaw D J β) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (he : 0 < η) (hc : 0 < c) (active : 0 < power C) (bal : Balanced C)
+    (rows : ∀ i, C.row i 0 = 0) :
+    let a := rate C η c
+    (∃ S, WeightedReadout C start D depth c a S ∧ Continuity C c a S) ↔
+      (∀ x : ℝ, 0 < x → J x = x) ∧
+      ∃! S, WeightedReadout C start D depth c a S ∧ Continuity C c a S ∧
+        Fits C start depth η c (linear a) ∧ ReadsFlux C start depth c a S ∧
+        ∀ x : Vec 4, einsteinL (linear a) 0 x = couplingConstant (modes C).ħ η • S x := by
+  intro a
+  constructor
+  · rintro ⟨S,h,cons⟩
+    have ha : 0 < a := Real.sqrt_pos.mpr (div_pos active (by positivity))
+    obtain ⟨_,j,f⟩ := weight_selected C start law deep hc ha active bal rows h cons
+    exact ⟨j,(frame_solution C start f deep he hc active bal).mp rows⟩
+  · rintro ⟨_,S,⟨h,cons,_⟩,_⟩
+    exact ⟨S,h,cons⟩
+
+/-- For spatial arrays, ordinary Jacobian transport is both necessary
+and sufficient for a conserved readout in the expanding chart. -/
+theorem weight_iff (law : WeightLaw D J β) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (he : 0 < η) (hc : 0 < c) (active : 0 < power C) (bal : Balanced C)
+    (rows : ∀ i, C.row i 0 = 0) :
+    let a := rate C η c
+    (∃ S, WeightedReadout C start D depth c a S ∧ Continuity C c a S) ↔
+      ∀ x : ℝ, 0 < x → J x = x := by
+  intro a
+  have e := weight_field C start law deep he hc active bal rows
+  dsimp only at e
+  unfold a
+  rw [e]
+  refine ⟨And.left,fun j => ⟨j,?_⟩⟩
+  have f : FrameLaw D := by
+    refine ⟨law.flat,?_⟩
+    intro A P hp
+    simpa only [j _ (abs_pos.mpr hp)] using law.change A P hp
+  exact (frame_solution C start f deep he hc active bal).mp rows
+
+/-- A second transport rule provides a control when time coupling is allowed. -/
+def doubleDensity (A G : FrameTensor) := densityAt A G / Real.sqrt (-G.det)
+
+theorem double_law : WeightLaw doubleDensity (fun x => x*x) 2 := by
+  have flat (A : FrameTensor) : doubleDensity A (minkowskiMatrix 4) =
+      densityAt A (minkowskiMatrix 4) := by
+    have det : (minkowskiMatrix 4).det = -1 := by
+      norm_num [minkowskiMatrix,Matrix.det_diagonal,Fin.prod_univ_succ]
+    simp [doubleDensity,det]
+  refine ⟨by norm_num,fun _ _ _ _ => by ring,?_,?_,?_⟩
+  · convert (hasDerivAt_id' (1 : ℝ)).mul (hasDerivAt_id' (1 : ℝ)) using 1
+    norm_num
+  · obtain ⟨W,s,h,e⟩ := density_law.flat
+    exact ⟨W,s,h,fun A => (flat A).trans (e A)⟩
+  · intro A P hp
+    rw [flat,doubleDensity,frame_det,Real.sqrt_sq_eq_abs,← mul_assoc,
+      div_mul_cancel₀ _ (abs_ne_zero.mpr hp),density_law.change A P hp]
+
+theorem double_response (c a : ℝ) (x : Vec 4) :
+    FrameResponse doubleDensity (stressFromEnergy C c a 0 x) (stressFromEnergy C c a 1 x) := by
+  refine ⟨(((modes C).symmetric _).sub ((minkowskiMatrix_isSymm 4).smul _)).smul _,?_⟩
+  intro v
+  let A := stressFromEnergy C c a 0 x
+  have w := (((hasDerivAt_id' (0 : ℝ)).mul_const (minkowskiForm v v)).const_add 1).sqrt
+    (by norm_num)
+  simp only [doubleDensity,path_det]
+  have e := (metric_derivative A v).div w (by norm_num)
+  convert e using 1
+  have base : densityAt A (inversePath v 0) = minkowskiTrace A := by
+    rw [densityAt,path_det]
+    simp [inversePath,minkowskiTrace]
+  rw [base]
+  simp only [A,reverseTrace,stressFromEnergy,zero_mul,zero_smul,sub_zero,minkowskiTrace,
+    Matrix.mul_smul,Matrix.trace_smul,Matrix.smul_mulVec,Matrix.sub_mulVec,
+    dotProduct_sub,dotProduct_smul,smul_eq_mul,minkowskiForm,add_zero,Real.sqrt_one]
+  ring
+
+theorem four_double (r : ℕ) (initial : Fin 4 → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c) {a : ℝ} (ha : 0 < a) :
+    ∃ S, WeightedReadout (isotropic r) initial doubleDensity depth c a S ∧
+      Continuity (isotropic r) c a S := by
+  let D := isotropic r
+  refine ⟨stressFromEnergy D c a 1,fun x =>
+    ⟨_,(observed_iff D initial deep hc a x _).mpr rfl,double_response D c a x⟩,?_⟩
+  obtain ⟨b,h⟩ := (example_array r).1
+  have diag : form D 0 0 = form D 1 1 := by
+    have row (i : Fin 4) : (modes D).row i = basisVec i := rfl
+    have wt (i : Fin 4) : (modes D).entropyWeight i = (modes D).entropyWeight 0 := by rfl
+    simp [form,ArrayData.form,row,basisVec,vecMulVec,Pi.single_apply,wt]
+  unfold D at diag
+  rw [h] at diag
+  norm_num [minkowskiMatrix,e00,ConformalFRW.δ] at diag
+  rw [continuity_test _ h hc ha]
+  linarith
+
 #print axioms light
 #print axioms normalized
 #print axioms nonneg
@@ -1003,5 +1229,17 @@ theorem frame_solution {D : FrameTensor → FrameTensor → ℝ} (law : FrameLaw
 #print axioms path_unique
 #print axioms response_iff
 #print axioms frame_solution
+#print axioms weight_example
+#print axioms adjusted_law
+#print axioms weighted_path
+#print axioms weighted_derivative
+#print axioms weighted_response
+#print axioms weight_global
+#print axioms weight_selected
+#print axioms weight_field
+#print axioms weight_iff
+#print axioms double_law
+#print axioms double_response
+#print axioms four_double
 end
 end Unification.RegistrationCore.ThermalDigits.ContactGeometry

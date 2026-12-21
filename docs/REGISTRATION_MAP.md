@@ -196,6 +196,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Contact geometry | [ContactGeometry.frame_unique](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L907) | Every admissible density agrees on inverse metrics obtained from the reference frame. | Normalized symmetric linear contraction and weight-one transport. |
 | Contact geometry | [ContactGeometry.path_unique](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L913) | All metric test paths lie locally in the domain of uniqueness. | A rank-one inverse metric perturbation near zero. |
 | Contact geometry | [ContactGeometry.frame_solution](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L937) | All admissible densities give the same criterion for a unique conserved source passing the field and measurement tests. | Active balanced array, expanding chart, frame law, fixed response during variation and deep contacts. |
+| Contact geometry | [ContactGeometry.weighted_derivative](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1001) | The slope of the transport weight at one sets the trace correction. | Normalized flat contraction, multiplicative weight and differentiability at one. |
+| Contact geometry | [ContactGeometry.weight_global](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1033) | A multiplicative weight with unit slope equals the identity at every positive scale. | Normalization and differentiability at one. |
+| Contact geometry | [ContactGeometry.weight_selected](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1058) | A conserved spatial readout forces ordinary Jacobian transport. | Active balanced spatial array, positive expansion, deep contacts and the weight law. |
+| Contact geometry | [ContactGeometry.weight_field](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1084) | A conserved readout yields the ordinary rule and a unique source passing the field and measurement tests. | Spatial array, positive scales and selected expanding profile. |
+| Contact geometry | [ContactGeometry.weight_iff](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1104) | A conserved readout exists exactly for ordinary Jacobian transport. | Active balanced spatial array, positive scales and selected expanding profile. |
+| Contact geometry | [ContactGeometry.double_law](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1125) | A second density transforms with the squared Jacobian. | An additional inverse volume factor. |
+| Contact geometry | [ContactGeometry.four_double](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1159) | The four equal coordinate probes satisfy continuity with this second rule. | Time coupling allowed, positive expansion and deep contacts. |
 
 ## How the proofs connect
 
@@ -254,6 +261,19 @@ Two metric-preserving reflections take a nonzero null vector v to twice itself. 
 Transport to any frame with inverse metric G = P η Pᵀ gives the volume factor because −det G = (det P)². Every rank-one metric path used by the derivative test admits such a frame near zero, including perturbations along null directions. Thus the frame law suffices for the same stress criterion without prescribing a formula for the density.
 
 The argument assumes a Minkowski reference frame, linear contraction, weight-one transport and a response held fixed during variation. It leaves open how the contact dynamics could enforce those assumptions.
+
+### Does continuity select the transport rule?
+
+Replace the absolute Jacobian x by an unknown weight J(x). Assume J(1) = 1, composition multiplies weights, and J has a derivative β at one. Keep the normalized flat contraction and hold the measured tensor fixed during variation. The resulting stress has trace coefficient q = β/2.
+
+For an active balanced array with purely spatial coupling, continuity requires q = 1/2. This fixes β = 1. Multiplicativity then makes J(exp t)/exp t constant, so J(x) = x for every positive scale. Conversely, ordinary Jacobian transport supplies a conserved solution in the selected expanding chart. The equal spatial triad is one example.
+
+| Array | Ordinary Jacobian | Squared Jacobian |
+|---|---|---|
+| Three equal spatial probes | Passes continuity | Fails continuity |
+| Four equal coordinate probes including time | Fails continuity | Passes continuity |
+
+The second row uses an explicit density with an additional inverse volume factor. These are local chart tests. They do not establish that the squared rule gives an invariant spacetime integral. Selecting the ordinary rule here requires an independent reason for spatial coupling. Inferring spatial coupling from the ordinary rule and feeding it back into this test would be circular.
 
 ## From the contact word to the field equation
 
@@ -366,6 +386,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactGeometry.weight_iff ContactGeometry.weight_global
+python3 tools/registration_map.py --route ContactGeometry.weight_iff ContactGeometry.weighted_derivative
+python3 tools/registration_map.py --route ContactGeometry.four_double ContactGeometry.continuity_test
 python3 tools/registration_map.py --route ContactGeometry.frame_solution ContactGeometry.flat_null
 python3 tools/registration_map.py --route ContactGeometry.frame_solution ContactGeometry.path_frame
 python3 tools/registration_map.py --route ContactGeometry.frame_solution ContactGeometry.metric_derivative
