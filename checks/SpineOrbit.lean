@@ -18502,6 +18502,255 @@ theorem energy_reply {E : Qubit → ℝ} {U : Matrix Qubit Qubit ℂ}
 
 end EnergySwitch
 
+
+section JointSwitch
+variable {m q : ℕ}
+open ThermalDigits.PairBalance.Supply
+
+def relativeSigns (i : Fin m) (sites : Fin q → Fin m) (x : Bits m) : Bits q :=
+  fun k => x (sites k) ^^ x i
+
+noncomputable def turnGroup (edge : Fin m → Fin m → Prop) (sites : Fin q → Fin m)
+    (b : Bits q) (x : Bits m) : Bits m :=
+  fun j => x j ^^ decide (∃ k, b k = true ∧ Relation.EqvGen edge (sites k) j)
+
+theorem turn_group (edge : Fin m → Fin m → Prop) (sites : Fin q → Fin m)
+    (b : Bits q) :
+    Function.Involutive (turnGroup edge sites b) ∧
+    ∀ x, directionRecord edge (fun _ => False) (turnGroup edge sites b x) =
+      directionRecord edge (fun _ => False) x := by
+  constructor
+  · intro x
+    funext j
+    simp [turnGroup]
+  intro x
+  apply (record_components edge _ _ _).mpr
+  refine ⟨?_,by simp⟩
+  intro i j path
+  have e : (∃ k, b k = true ∧ Relation.EqvGen edge (sites k) i) ↔
+      ∃ k, b k = true ∧ Relation.EqvGen edge (sites k) j := by
+    constructor
+    · rintro ⟨k,h,p⟩; exact ⟨k,h,.trans _ _ _ p path⟩
+    rintro ⟨k,h,p⟩
+    exact ⟨k,h,.trans _ _ _ p (.symm _ _ path)⟩
+  simp [turnGroup,e,Bool.xor_comm]
+
+theorem turn_word (edge : Fin m → Fin m → Prop) (sites : Fin q → Fin m) (i : Fin m)
+    (apart : ∀ k, ¬ Relation.EqvGen edge (sites k) i)
+    (sep : ∀ k l, Relation.EqvGen edge (sites k) (sites l) → k = l)
+    (b : Bits q) (x : Bits m) :
+    relativeSigns i sites (turnGroup edge sites b x) =
+      fun k => relativeSigns i sites x k ^^ b k := by
+  funext k
+  have e : (∃ l, b l = true ∧ Relation.EqvGen edge (sites l) (sites k)) ↔ b k = true := by
+    constructor
+    · rintro ⟨l,h,p⟩; exact sep l k p ▸ h
+    intro h; exact ⟨k,h,.refl _⟩
+  simp [relativeSigns,turnGroup,e,apart,Bool.xor_comm,Bool.xor_left_comm]
+
+theorem joint_uniform (edge : Fin m → Fin m → Prop) (sites : Fin q → Fin m) (i : Fin m)
+    (apart : ∀ k, ¬ Relation.EqvGen edge (sites k) i)
+    (sep : ∀ k l, Relation.EqvGen edge (sites k) (sites l) → k = l)
+    (law : ProbDist (Bits m))
+    (sym : ∀ b x, law.prob (turnGroup edge sites b x) = law.prob x) :
+    let view := directionRecord edge (fun _ => False)
+    pushDist (fun x => (relativeSigns i sites x,view x)) law =
+      ProbDist.uniform.prod (pushDist view law) := by
+  intro view
+  let word := relativeSigns i sites
+  let p := pushDist (fun x => (word x,view x)) law
+  have same (a b : Bits q) (v : ComparisonView m) : p.prob (a,v) = p.prob (b,v) := by
+    let mask := fun k => a k ^^ b k
+    let turn := turnGroup edge sites mask
+    have h := turn_group edge sites mask
+    let e : Bits m ≃ Bits m := ⟨turn,turn,h.1,h.1⟩
+    have agree (x : Bits m) : word (e x) = a ↔ word x = b := by
+      change relativeSigns i sites (turnGroup edge sites mask x) = a ↔ _
+      rw [turn_word edge sites i apart sep]
+      constructor
+      · intro eq
+        funext k
+        have hk := congrFun eq k
+        change (word x k ^^ (a k ^^ b k)) = a k at hk
+        revert hk
+        cases word x k <;> cases a k <;> cases b k <;> decide
+      intro eq
+      funext k
+      change (word x k ^^ (a k ^^ b k)) = a k
+      rw [eq]
+      cases a k <;> cases b k <;> decide
+    unfold p
+    rw [pushDist_prob,pushDist_prob,Finset.sum_filter,Finset.sum_filter,
+      ← Equiv.sum_comp e (fun x => if (word x,view x) = (a,v) then law.prob x else 0)]
+    have blind (x) : view (e x) = view x := h.2 x
+    have inv (x) : law.prob (e x) = law.prob x := sym mask x
+    simp [agree,blind,inv]
+  change p = _
+  ext ⟨a,v⟩
+  have total : (pushDist view law).prob v = (Fintype.card (Bits q) : ℝ) * p.prob (a,v) := by
+    have e : pushDist Prod.snd p = pushDist view law := by
+      unfold p
+      rw [pushDist_pushDist]; rfl
+    rw [← e,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+    simp [fun b => same b a v]
+  change p.prob (a,v) = (Fintype.card (Bits q) : ℝ)⁻¹ * (pushDist view law).prob v
+  rw [total,inv_mul_cancel_left₀ (by positivity)]
+
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+def wordPhase (a b : Bits q) : ℂ := ∏ k, if a k && b k then -1 else 1
+
+theorem word_real (a b : Bits q) : wordPhase a b = 1 ∨ wordPhase a b = -1 := by
+  apply mul_self_eq_mul_self_iff.mp
+  rw [wordPhase,← Finset.prod_mul_distrib]
+  rw [mul_one]
+  apply Finset.prod_eq_one
+  intro k _
+  split <;> simp
+
+def wordUnit (code : J → Bits q) (b : Bits q) :=
+  diagonal (fun j => wordPhase (code j) b)
+
+theorem word_switch (E : J → ℝ) (code : J → Bits q) (b : Bits q) :
+    EnergySwitch E (wordUnit code b) := by
+  have eq : wordUnit code b = signBlock (fun i => decide (wordPhase (code i) b = -1)) := by
+    unfold wordUnit signBlock
+    congr 1
+    funext j
+    rcases word_real (code j) b with h|h <;> norm_num [h]
+  rw [eq]
+  exact sign_switch E _
+
+def toggleBit (k : Fin q) (b : Bits q) : Bits q :=
+  fun l => if l = k then !b l else b l
+
+theorem word_toggle (a b : Bits q) (k : Fin q) :
+    wordPhase a (toggleBit k b) = if a k then -wordPhase a b else wordPhase a b := by
+  let f := fun (x : Bits q) (l : Fin q) => if a l && x l then (-1 : ℂ) else 1
+  have split (x : Bits q) : wordPhase a x = (∏ l ∈ Finset.univ.erase k, f x l) * f x k :=
+    (Finset.prod_erase_mul _ _ (Finset.mem_univ _)).symm
+  have eq : (∏ l ∈ Finset.univ.erase k, f (toggleBit k b) l) =
+      ∏ l ∈ Finset.univ.erase k, f b l := by
+    apply Finset.prod_congr rfl
+    intro l hl
+    simp [f,toggleBit,(Finset.mem_erase.mp hl).1]
+  rw [split,eq,split b]
+  cases ha : a k <;> cases hb : b k <;> simp [f,toggleBit,ha,hb]
+
+theorem word_cancel (a c : Bits q) (ne : a ≠ c) :
+    ∑ b : Bits q, wordPhase a b * wordPhase c b = 0 := by
+  obtain ⟨k,diff⟩ := Function.ne_iff.mp ne
+  have undo : Function.Involutive (toggleBit k) := by
+    intro b
+    funext l
+    by_cases h : l = k <;> simp [toggleBit,h]
+  let e : Bits q ≃ Bits q := ⟨toggleBit k,toggleBit k,undo,undo⟩
+  have neg (b : Bits q) : wordPhase a (e b) * wordPhase c (e b) =
+      -(wordPhase a b * wordPhase c b) := by
+    change wordPhase a (toggleBit k b) * wordPhase c (toggleBit k b) = _
+    rw [word_toggle,word_toggle]
+    revert diff
+    cases a k <;> cases c k <;> simp
+  have eq := e.sum_comp (fun b => wordPhase a b * wordPhase c b)
+  simp_rw [neg,Finset.sum_neg_distrib] at eq
+  exact neg_eq_self.mp eq
+
+theorem word_average (E : J → ℝ) (code : J → Bits q) (ρ : DensityMatrix J) :
+    mixDensity ProbDist.uniform (fun b => unitaryConjDensity (word_switch E code b).unit ρ) =
+      pinchDensity code ρ := by
+  apply DensityMatrix.ext
+  ext i j
+  have entry (b : Bits q) : unitaryConj (wordUnit code b) ρ.mat i j =
+      (wordPhase (code i) b * wordPhase (code j) b) * ρ.mat i j := by
+    rw [unitaryConj,wordUnit,diagonal_conjTranspose,mul_diagonal,diagonal_mul,Pi.star_apply]
+    rcases word_real (code j) b with h|h <;> simp [h]
+  simp only [mixDensity,unitaryConjDensity,Matrix.sum_apply,Matrix.smul_apply,smul_eq_mul,
+    entry,pinchDensity_mat,pinch_apply]
+  by_cases same : code i = code j
+  · have one (b : Bits q) : wordPhase (code j) b * wordPhase (code j) b = 1 := by
+      rcases word_real (code j) b with h|h <;> simp [h]
+    simp only [same,one,one_mul,ite_true,← Finset.sum_mul,← Complex.ofReal_sum,
+      ProbDist.sum_eq_one,Complex.ofReal_one]
+  simp only [ProbDist.uniform,← Finset.mul_sum,← Finset.sum_mul,word_cancel _ _ same,
+    zero_mul,mul_zero,ite_eq_right same]
+
+theorem component_channel (edge : Fin m → Fin m → Prop) (sites : Fin q → Fin m) (i : Fin m)
+    (apart : ∀ k, ¬ Relation.EqvGen edge (sites k) i)
+    (sep : ∀ k l, Relation.EqvGen edge (sites k) (sites l) → k = l)
+    (law : ProbDist (Bits m))
+    (sym : ∀ b x, law.prob (turnGroup edge sites b x) = law.prob x)
+    (bath : ThermalBath) (Q : ℝ) (E : J → ℝ) (code : J → Bits q) :
+    let view := directionRecord edge (fun _ => False)
+    let word := relativeSigns i sites
+    (RecordRecovery.ClearGiven bath law word view (fun _ => false) Q ↔
+      bath.kT * (q * Real.log 2) ≤ Q) ∧
+    ∀ ρ : DensityMatrix J,
+      mixDensity (pushDist word law) (fun b => unitaryConjDensity (word_switch E code b).unit ρ) =
+        pinchDensity code ρ := by
+  intro view word
+  have joint := joint_uniform edge sites i apart sep law sym
+  constructor
+  · rw [RecordRecovery.clear_given_iff,joint,shannonEntropy_prod,add_sub_cancel_right,
+      shannonEntropy_uniform]
+    simp [Bits,Real.log_pow]
+  intro ρ
+  have fst := congrArg (pushDist Prod.fst) joint
+  rw [pushDist_pushDist] at fst
+  have uniform : pushDist word law = ProbDist.uniform := fst.trans (fstDist_prod _ _)
+  rw [uniform]
+  exact word_average E code ρ
+
+theorem component_design (edge : Fin m → Fin m → Prop) (sites : Fin q → Fin m) (i : Fin m)
+    (apart : ∀ k, ¬ Relation.EqvGen edge (sites k) i)
+    (sep : ∀ k l, Relation.EqvGen edge (sites k) (sites l) → k = l)
+    (law : ProbDist (Bits m))
+    (sym : ∀ b x, law.prob (turnGroup edge sites b x) = law.prob x)
+    (bath : ThermalBath) (Q : ℝ) (E : J → ℝ) (small : Fintype.card J ≤ 2^q) :
+    ∃ code : J → Bits q,
+      (RecordRecovery.ClearGiven bath law (relativeSigns i sites)
+        (directionRecord edge (fun _ => False)) (fun _ => false) Q ↔
+        bath.kT * (q * Real.log 2) ≤ Q) ∧
+      ∀ ρ : DensityMatrix J,
+        mixDensity (pushDist (relativeSigns i sites) law)
+          (fun b => unitaryConjDensity (word_switch E code b).unit ρ) = pinchDensity id ρ := by
+  obtain ⟨code⟩ := Function.Embedding.nonempty_of_card_le
+    (α := J) (β := Bits q) (by simpa [Bits,Fintype.card_fun] using small)
+  have link := component_channel edge sites i apart sep law sym bath Q E code
+  refine ⟨code,link.1,fun ρ => (link.2 ρ).trans ?_⟩
+  apply DensityMatrix.ext
+  ext a b
+  simp [pinchDensity_mat,pinch_apply]
+
+/-- The equilibrium energy may couple visible comparisons arbitrarily. -/
+noncomputable def comparisonGibbs (edge : Fin m → Fin m → Prop)
+    (H : ComparisonView m → ℝ) (bath : ThermalBath) : ProbDist (Bits m) :=
+  let w := fun x => Real.exp (-H (directionRecord edge (fun _ => False) x) / bath.kT)
+  let Z := ∑ x, w x
+  have pos : 0 < Z := Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  { prob := fun x => w x / Z
+    nonneg := fun x => div_nonneg (Real.exp_pos _).le pos.le
+    sum_eq_one := by rw [← Finset.sum_div]; exact div_self pos.ne' }
+
+theorem thermal_components (edge : Fin m → Fin m → Prop) (sites : Fin q → Fin m) (i : Fin m)
+    (apart : ∀ k, ¬ Relation.EqvGen edge (sites k) i)
+    (sep : ∀ k l, Relation.EqvGen edge (sites k) (sites l) → k = l)
+    (H : ComparisonView m → ℝ) (bath : ThermalBath) (Q : ℝ)
+    (E : J → ℝ) (small : Fintype.card J ≤ 2^q) :
+    let law := comparisonGibbs edge H bath
+    ∃ code : J → Bits q,
+      (RecordRecovery.ClearGiven bath law (relativeSigns i sites)
+        (directionRecord edge (fun _ => False)) (fun _ => false) Q ↔
+        bath.kT * (q * Real.log 2) ≤ Q) ∧
+      ∀ ρ : DensityMatrix J,
+        mixDensity (pushDist (relativeSigns i sites) law)
+          (fun b => unitaryConjDensity (word_switch E code b).unit ρ) = pinchDensity id ρ := by
+  intro law
+  apply component_design edge sites i apart sep law _ bath Q E small
+  intro b x
+  simp only [law,comparisonGibbs,(turn_group edge sites b).2 x]
+
+end JointSwitch
+
 end CurrentVote
 
 end FinitePeak
@@ -19544,5 +19793,16 @@ end QuarterField
 #print axioms sign_switch
 #print axioms switch_capacity
 #print axioms energy_reply
+#print axioms turn_group
+#print axioms turn_word
+#print axioms joint_uniform
+#print axioms word_real
+#print axioms word_switch
+#print axioms word_toggle
+#print axioms word_cancel
+#print axioms word_average
+#print axioms component_channel
+#print axioms component_design
+#print axioms thermal_components
 end
 end SpineCutBudget.Orbit

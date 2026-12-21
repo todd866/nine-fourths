@@ -850,6 +850,16 @@ For more levels, [Orbit.switch_sectors](../checks/SpineOrbit.lean#L18361) gives 
 
 [Orbit.switch_capacity](../checks/SpineOrbit.lean#L18445) proves the exact design bound. To separate d levels with q switches requires d ≤ 2^q, and distinct binary words achieve it. This uses the same counting argument as the hidden connection test. It assumes independent fair averaging at each application. It leaves open which switches the oscillator dynamics selects and whether repeated contacts supply independent choices.
 
+### Can one oscillator configuration supply all the switch choices?
+
+Choose a reference site and one site in each of q other connected components. The q signs relative to the reference form a word in a single configuration. [Orbit.turn_group](../checks/SpineOrbit.lean#L18517) and [Orbit.turn_word](../checks/SpineOrbit.lean#L18538) show how to change any subset of its bits while preserving every observed comparison. If these reversals preserve the preparation probabilities, [Orbit.joint_uniform](../checks/SpineOrbit.lean#L18551) gives a uniform word independent of the complete comparison record. No order of probes or independent draws enter the construction.
+
+[Orbit.thermal_components](../checks/SpineOrbit.lean#L18734) constructs such a preparation. Give each sign configuration an equilibrium weight proportional to exp(−H/kT), where H may couple the observed comparisons in any way. Reversing a whole component preserves H. An absolute sign field or an interaction across hidden components can break this symmetry. The theorem assumes equilibrium and the comparison graph.
+
+Assign each basis state a binary label. [Orbit.word_switch](../checks/SpineOrbit.lean#L18614) uses the parity of the overlap between label and word to select its phase. [Orbit.word_average](../checks/SpineOrbit.lean#L18658) preserves coherences within labels and cancels the rest. [Orbit.component_design](../checks/SpineOrbit.lean#L18703) gives complete dephasing for up to 2^q distinct labels. The energy spectrum does not select those labels in this construction.
+
+[Orbit.component_channel](../checks/SpineOrbit.lean#L18677) gives the ideal heat threshold q kT ln 2 for clearing the whole word while retaining just the comparisons. This is a cost of the specified reset. The controlled phase operation itself is reversible. The argument does not assign that heat to dephasing or derive a spacetime clock.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -889,6 +899,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Joint oscillator preparation | [Orbit.turn_group](../checks/SpineOrbit.lean#L18517) | Reversing any selected set of components is an involution preserving all observed comparisons. | Unanchored sign network. |
+| Joint oscillator preparation | [Orbit.turn_word](../checks/SpineOrbit.lean#L18538) | Hidden component reversals implement every bit mask on the relative signs. | One sampled site per hidden component and a separate reference. |
+| Joint oscillator preparation | [Orbit.joint_uniform](../checks/SpineOrbit.lean#L18551) | The entire relative sign word is uniform and independent of the comparison record. | Preparation invariant under every selected component reversal. |
+| Joint oscillator preparation | [Orbit.word_switch](../checks/SpineOrbit.lean#L18614) | Each word selects a reversible energy-preserving diagonal unitary. | Chosen binary label for each energy basis state. |
+| Joint oscillator preparation | [Orbit.word_average](../checks/SpineOrbit.lean#L18658) | A single uniform word gives exactly the pinching channel for the labels. | Binary phase coupling. |
+| Joint oscillator preparation | [Orbit.component_channel](../checks/SpineOrbit.lean#L18677) | The same ensemble yields sector dephasing and a q-bit conditional clearing threshold. | Reset retains the comparison record. |
+| Joint oscillator preparation | [Orbit.component_design](../checks/SpineOrbit.lean#L18703) | Distinct labels achieve full pinching on up to 2^q basis states. | The labels are design choices. |
+| Joint oscillator preparation | [Orbit.thermal_components](../checks/SpineOrbit.lean#L18734) | Equilibrium weights derived from comparison energy yield full dephasing and the q-bit reset threshold. | Finite Gibbs ensemble and separate hidden components. |
 | Energy and phase | [Orbit.switch_diagonal](../checks/SpineOrbit.lean#L18327) | Commuting with a simple energy observable forces the switch to be diagonal in its energy basis. | Distinct energies. |
 | Energy and phase | [Orbit.switch_relative](../checks/SpineOrbit.lean#L18338) | Every pair of switch phases agrees or differs by a sign. | Squaring the switch gives a scalar operator. |
 | Energy and phase | [Orbit.switch_sectors](../checks/SpineOrbit.lean#L18361) | The equal mixture of the switch and identity pinches into at most two sectors. | A sector may contain many states. |
@@ -2713,6 +2731,13 @@ python3 tools/registration_map.py --route Orbit.switch_capacity Orbit.switch_rea
 python3 tools/registration_map.py --route Orbit.switch_capacity Orbit.sign_switch
 python3 tools/registration_map.py --route Orbit.switch_sectors Orbit.switch_relative
 python3 tools/registration_map.py --route Orbit.switch_relative Orbit.switch_diagonal
+python3 tools/registration_map.py --route Orbit.thermal_components Orbit.joint_uniform
+python3 tools/registration_map.py --route Orbit.thermal_components Orbit.word_average
+python3 tools/registration_map.py --route Orbit.thermal_components Orbit.word_switch
+python3 tools/registration_map.py --route Orbit.thermal_components Orbit.turn_group
+python3 tools/registration_map.py --route Orbit.joint_uniform Orbit.turn_word
+python3 tools/registration_map.py --route Orbit.word_average Orbit.word_cancel
+python3 tools/registration_map.py --route Orbit.word_switch Orbit.sign_switch
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
