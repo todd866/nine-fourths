@@ -1452,6 +1452,16 @@ A central port controls a reversible swap on each of two outgoing lanes. After n
 
 **What becomes invisible?** For two port inputs with distinct labels, [Orbit.ray_threshold](../checks/SpineOrbit.lean#L30977) constructs an interference observable exactly when the accessible links include the entire interval [−n,n). For a window [−r,r), all such cross terms vanish when n exceeds r by [Orbit.rail_dephase](../checks/SpineOrbit.lean#L31003). This happens under both the update and its inverse from the same blank preparation. The global dynamics remain reversible. The preparation picks a special state and leaves the orientation of time open.
 
+### Can a rotating source pay for local loss of interference?
+
+Hold entropy S > 0 and charge Q fixed. Start at angular momentum J ≥ 0. Write D = E(S,J,Q) − E(S,0,Q) for the available drop on the nonnegative branch of the Kerr–Newman energy curve. One iteration fills two more links at excess energy ΔE ≥ 0 each. Require the source energy plus the actual accumulated link energy to stay constant at every index.
+
+**The schedule is determined.** By [Orbit.rail_supply_iff](../checks/SpineOrbit.lean#L31125), a unique sequence of spins in [0,J] exists exactly when 2N ΔE ≤ D. Continuity supplies each intermediate spin and strict monotonicity fixes it. At positive gap, [Orbit.funded_spin_accelerates](../checks/SpineOrbit.lean#L31173) forces each angular withdrawal to exceed the previous one. Thus a repeated fixed angular transfer cannot pay even two equal positive bills exactly. The comparison concerns consecutive copying steps in the model and uses no elapsed time.
+
+**The visibility threshold is sharp.** Take two distinct labels of equal energy. A common schedule can carry their records beyond the window [−r,r) exactly when 2(r + 1) ΔE ≤ D by [Orbit.funded_visibility](../checks/SpineOrbit.lean#L31207). The first missing link suffices. At zero gap energy alone imposes no limit. The entropy cost of clearing the record remains a separate question.
+
+[Orbit.funded_gate](../checks/SpineOrbit.lean#L31195) uses the resulting levels in the finite unitary of [Orbit.track_unit](../checks/SpineOrbit.lean#L25209). Its cyclic return undoes the net energy transfer. This checks conservation on the level indices. The calculation does not construct a local Hamiltonian coupling the source to the links, account for where the angular momentum goes, or derive the horizon geometry.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1491,6 +1501,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Rotational supply | [Orbit.rail_supply_iff](../checks/SpineOrbit.lean#L31125) | The available rotational energy determines exactly which lengths have a unique spin schedule. | Fixed positive entropy, fixed charge, nonnegative spin, nonnegative copy gap and exact energy balance. |
+| Rotational supply | [Orbit.funded_spin_falls](../checks/SpineOrbit.lean#L31160) | The spin decreases strictly at positive gap. | The source pays both wings. |
+| Rotational supply | [Orbit.funded_spin_accelerates](../checks/SpineOrbit.lean#L31173) | Successive angular momentum withdrawals strictly increase. | Equal positive energy per copy and consecutive indices. |
+| Rotational supply | [Orbit.funded_gate](../checks/SpineOrbit.lean#L31195) | The cyclic matched gate commutes with the combined energy of spin levels and record loads. | Finite level indices. The return transition restores the source. |
+| Rotational supply | [Orbit.funded_visibility](../checks/SpineOrbit.lean#L31207) | A shared spin path can hide interference between two distinct labels from a radius r window exactly when the source can pay for r + 1 pairs. | Equal symbol energies, blank preparation and link access as in the two-sided construction. |
 | Reversible copying | [Orbit.ray_reflection](../checks/SpineOrbit.lean#L30846) | Reflection commutes with the reversible update. | Two lanes on each link and a central label gate. |
 | Reversible copying | [Orbit.ray_threshold](../checks/SpineOrbit.lean#L30977) | Interference between different labels is possible exactly when every reached link is accessible, in either direction of iteration. | The port is accessible. All links start blank. |
 | Reversible copying | [Orbit.rail_dephase](../checks/SpineOrbit.lean#L31003) | Every bounded observable supported inside a fixed window loses cross terms between distinct labels once the front passes. | Within-label terms can survive. |
@@ -4268,6 +4283,11 @@ python3 tools/registration_map.py --route Orbit.rail_dephase Orbit.ray_backward
 python3 tools/registration_map.py --route Orbit.ray_redundancy Orbit.ray_pattern
 python3 tools/registration_map.py --route Orbit.copies_price Orbit.ray_pattern
 python3 tools/registration_map.py --route Orbit.finite_copy_limit Orbit.ray_energy
+python3 tools/registration_map.py --route Orbit.funded_visibility Orbit.ray_threshold
+python3 tools/registration_map.py --route Orbit.funded_visibility Orbit.spin_curve_smooth
+python3 tools/registration_map.py --route Orbit.funded_visibility Orbit.ray_energy
+python3 tools/registration_map.py --route Orbit.funded_spin_accelerates Orbit.spin_detunes
+python3 tools/registration_map.py --route Orbit.funded_gate Orbit.track_conserves
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

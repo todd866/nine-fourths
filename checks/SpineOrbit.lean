@@ -31097,6 +31097,142 @@ theorem ray_redundancy (p : ProbDist X) {n : ℕ} (hn : 0 < n) :
 end
 end TwoRays
 
+section RailSupply
+open KerrNewman
+variable {B X : Type} (blank : B) (code : X → B) (E : B → ℝ) (x : X)
+  (pc : BlackHole.PhysicalConstants) {S J Q : ℝ} {N : ℕ}
+
+noncomputable def railLoad (n : ℕ) :=
+  let s := (rayStep blank code)^[n] (quietRail blank x)
+  ∑ i : Fin n, (linkExcess blank E s i.val + linkExcess blank E s (-1-i.val))
+
+theorem rail_bill (n : ℕ) :
+    railLoad blank code E x n = 2 * n * (E (code x) - E blank) :=
+  ray_energy blank code E x n
+
+def FundsRail (S J Q : ℝ) (p : Fin (N+1) → ℝ) : Prop :=
+  ∀ i, p i ∈ Set.Icc 0 J ∧
+    knEnergy pc S (p i) Q + railLoad blank code E x i.val = knEnergy pc S J Q
+
+theorem positive_spin_order (hS : 0 < S) (Q : ℝ) :
+    StrictMonoOn (fun j => knEnergy pc S j Q) (Set.Ici (0 : ℝ)) := by
+  intro a ha b _ ab
+  change 0 ≤ a at ha
+  have t := spin_draw_pos pc hS b Q (b-a) (by linarith) (by linarith)
+  rw [spinDraw,sub_sub_cancel] at t
+  exact sub_pos.mp t
+
+theorem rail_supply_iff (hS : 0 < S) (hJ : 0 ≤ J) (gap : E blank ≤ E (code x)) :
+    (∃! p : Fin (N+1) → ℝ, FundsRail blank code E x pc S J Q p) ↔
+      2 * N * (E (code x) - E blank) ≤ knEnergy pc S J Q - knEnergy pc S 0 Q := by
+  have mono := positive_spin_order pc hS Q
+  constructor
+  · rintro ⟨p,h,_⟩
+    obtain ⟨hp,eq⟩ := h (Fin.last N)
+    rw [rail_bill,Fin.val_last] at eq
+    have le : knEnergy pc S 0 Q ≤ knEnergy pc S (p (Fin.last N)) Q :=
+      mono.monotoneOn (show (0 : ℝ) ≤ 0 from le_rfl) hp.1 hp.1
+    linarith
+  intro bound
+  have cont : Continuous (fun j => knEnergy pc S j Q) :=
+    continuous_iff_continuousAt.mpr fun j => (spin_curve_smooth pc hS j Q).choose_spec.continuousAt
+  have each (i : Fin (N+1)) : ∃ a ∈ Set.Icc 0 J,
+      knEnergy pc S a Q + railLoad blank code E x i.val = knEnergy pc S J Q := by
+    have le : (i.val : ℝ) ≤ N := by exact_mod_cast Nat.le_of_lt_succ i.isLt
+    have pos := sub_nonneg.mpr gap
+    have mem : knEnergy pc S J Q - railLoad blank code E x i.val ∈
+        Set.Icc (knEnergy pc S 0 Q) (knEnergy pc S J Q) := by
+      rw [rail_bill]
+      constructor
+      · linarith [mul_le_mul_of_nonneg_right le pos]
+      · exact sub_le_self _ (by positivity)
+    obtain ⟨a,ha,eq⟩ := intermediate_value_Icc hJ cont.continuousOn mem
+    exact ⟨a,ha,eq_sub_iff_add_eq.mp eq⟩
+  choose p hp eq using each
+  refine ⟨p,fun i => ⟨hp i,eq i⟩,?_⟩
+  intro q hq
+  funext i
+  apply mono.injOn (hq i).1.1 (hp i).1
+  exact add_right_cancel ((hq i).2.trans (eq i).symm)
+
+variable {blank code E x pc}
+
+theorem funded_spin_falls {p : Fin (N+1) → ℝ} (hS : 0 < S)
+    (gap : E blank < E (code x)) (h : FundsRail blank code E x pc S J Q p) :
+    StrictAnti p := by
+  intro i j ij
+  by_contra! le
+  have cmp : knEnergy pc S (p i) Q ≤ knEnergy pc S (p j) Q :=
+    (positive_spin_order pc hS Q).monotoneOn (h i).1.1 (h j).1.1 le
+  have hi := (h i).2
+  have hj := (h j).2
+  rw [rail_bill] at hi hj
+  have less : (i.val : ℝ) < j.val := by exact_mod_cast (show i.val < j.val from ij)
+  linarith [mul_lt_mul_of_pos_right less (sub_pos.mpr gap)]
+
+theorem funded_spin_accelerates {p : Fin (N+1) → ℝ} (hS : 0 < S)
+    (gap : E blank < E (code x)) (h : FundsRail blank code E x pc S J Q p)
+    (i j k : Fin (N+1)) (a : i.val + 1 = j.val) (b : j.val + 1 = k.val) :
+    p i - p j < p j - p k := by
+  have fall := funded_spin_falls hS gap h
+  have hi := (h i).2
+  have hj := (h j).2
+  have hk := (h k).2
+  rw [rail_bill,← b,Nat.cast_add,Nat.cast_one] at hk
+  rw [rail_bill] at hj
+  rw [← a,Nat.cast_add,Nat.cast_one] at hj hk
+  rw [rail_bill] at hi
+  by_contra! le
+  have z : 0 ≤ p k := (h k).1.1
+  have taper := spin_detunes pc hS (p j + (p j - p k)) Q (m := p j - p k)
+    (sub_ne_zero.mpr (fall (show j < k by omega)).ne')
+  simp only [spinDraw,add_sub_cancel_right,sub_sub_cancel] at taper
+  have cmp : knEnergy pc S (p j + (p j - p k)) Q ≤ knEnergy pc S (p i) Q :=
+    (positive_spin_order pc hS Q).monotoneOn (show 0 ≤ p j + (p j - p k) by
+      linarith [fall (show j < k by omega)]) (h i).1.1 (by linarith)
+  linarith
+
+theorem funded_gate {p : Fin (N+1) → ℝ} (h : FundsRail blank code E x pc S J Q p) :
+    let H := FoldThermo.ham (combinedLevel (fun i => knEnergy pc S (p i) Q)
+      (fun i : Fin (N+1) => railLoad blank code E x i.val))
+    H * trackGate (N+1) = trackGate (N+1) * H := by
+  have eq : (fun i : Fin (N+1) => railLoad blank code E x i.val) =
+      fun i => knEnergy pc S J Q - knEnergy pc S (p i) Q := by
+    funext i
+    exact eq_sub_iff_add_eq.mpr ((add_comm _ _).trans (h i).2)
+  dsimp only
+  rw [eq]
+  exact track_conserves _ _
+
+theorem funded_visibility {y : X} (r : ℕ) (hS : 0 < S) (hJ : 0 ≤ J)
+    (gap : E blank ≤ E (code x)) (same : E (code y) = E (code x))
+    (distinct : code x ≠ code y) :
+    (∃ (n : ℕ) (p : Fin (n+1) → ℝ),
+      FundsRail blank code E x pc S J Q p ∧ FundsRail blank code E y pc S J Q p ∧
+      ¬ CanInterfere (linkWindow r) ((rayStep blank code)^[n] (quietRail blank x))
+        ((rayStep blank code)^[n] (quietRail blank y))) ↔
+      2 * ((r : ℝ) + 1) * (E (code x) - E blank) ≤ knEnergy pc S J Q - knEnergy pc S 0 Q := by
+  constructor
+  · rintro ⟨n,p,h,_,miss⟩
+    rw [(ray_threshold blank code (linkWindow r) x y n).1,window_reach] at miss
+    have le : (r : ℝ) + 1 ≤ n := by exact_mod_cast (show r + 1 ≤ n by omega)
+    have bill := (h (Fin.last n)).2
+    rw [rail_bill,Fin.val_last] at bill
+    have lo := (h (Fin.last n)).1.1
+    have cmp : knEnergy pc S 0 Q ≤ knEnergy pc S (p (Fin.last n)) Q :=
+      (positive_spin_order pc hS Q).monotoneOn (show (0 : ℝ) ≤ 0 from le_rfl) lo lo
+    linarith [mul_le_mul_of_nonneg_right le (sub_nonneg.mpr gap)]
+  intro cap
+  obtain ⟨p,h,_⟩ := (rail_supply_iff blank code E x pc (N := r+1) (Q := Q) hS hJ gap).mpr
+    (by simpa using cap)
+  refine ⟨r+1,p,h,fun i => ⟨(h i).1,?_⟩,?_⟩
+  · rw [rail_bill,same,← rail_bill blank code E x]
+    exact (h i).2
+  · rw [(ray_threshold blank code (linkWindow r) x y (r+1)).1,window_reach]
+    simp [distinct]
+
+end RailSupply
+
 end CurrentVote
 
 end FinitePeak
@@ -33025,5 +33161,12 @@ end QuarterField
 #print axioms ray_energy
 #print axioms finite_copy_limit
 #print axioms ray_redundancy
+#print axioms rail_bill
+#print axioms positive_spin_order
+#print axioms rail_supply_iff
+#print axioms funded_spin_falls
+#print axioms funded_spin_accelerates
+#print axioms funded_gate
+#print axioms funded_visibility
 end
 end SpineCutBudget.Orbit
