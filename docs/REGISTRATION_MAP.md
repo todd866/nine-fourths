@@ -1073,7 +1073,7 @@ Choose a fixed diagonal Hamiltonian H and compare both ends of a pencil with the
 
 **I(p,q) + D(q) = β ∑ W + D(p).**
 
-For example, gates confined to degenerate levels can change the state inside those levels. Their energy contributions vanish, so the bank can gain at most D(p). If I(p,q) exceeds D(p), [Orbit.interval_gate_needed](../checks/SpineOrbit.lean#L0) locates a nonzero matrix entry joining unequal levels within the interval, with a strictly positive contribution to the scaled sum. [Orbit.gate_expansion](../checks/SpineOrbit.lean#L22996) shows why the converse can fail. The contributions depend on the state and can cancel.
+For example, gates confined to degenerate levels can change the state inside those levels. Their energy contributions vanish, so the bank can gain at most D(p). If I(p,q) exceeds D(p), [Orbit.interval_gate_needed](../checks/SpineOrbit.lean#L23098) locates a nonzero matrix entry joining unequal levels within the interval, with a strictly positive contribution to the scaled sum. [Orbit.gate_expansion](../checks/SpineOrbit.lean#L22996) shows why the converse can fail. The contributions depend on the state and can cancel.
 
 [Orbit.gate_work_field](../checks/SpineOrbit.lean#L23078) inserts this balance into the horizon equation with both existing corrections. The chosen reference spectrum and inverse temperature need not describe the horizon bath. The equality alone cannot select a physical spectrum or identify gate energy with horizon heat.
 
@@ -1128,7 +1128,7 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Gate energy | [Orbit.bank_gate_needed](../checks/SpineOrbit.lean#L23056) | Interval bank information above the initial budget implies a coupling before the endpoint. | Comparison with the preparation at zero. |
 | Gate energy | [Orbit.gate_interval](../checks/SpineOrbit.lean#L23066) | Only gates inside the interval and the endpoint relative entropies enter the balance. | Fixed Gibbs reference, arbitrary input. |
 | Gate energy | [Orbit.gate_work_field](../checks/SpineOrbit.lean#L23078) | The field equation is equivalent to corrected interval balances for the gate contributions. | Existing geometry in dimension at least three. |
-| Gate energy | [Orbit.interval_gate_needed](../checks/SpineOrbit.lean#L0) | An excess over the interval starting budget requires a positive unequal-level term inside the interval. | Necessary condition, signed terms may cancel. |
+| Gate energy | [Orbit.interval_gate_needed](../checks/SpineOrbit.lean#L23098) | An excess over the interval starting budget requires a positive unequal-level term inside the interval. | Necessary condition, signed terms may cancel. |
 | Energy return | [Orbit.gain_order](../checks/SpineOrbit.lean#L22840) | Cumulative entropy gain is monotone. | Unitary evolution and pinching. |
 | Energy return | [Orbit.gain_floor](../checks/SpineOrbit.lean#L22844) | Cumulative gain is nonnegative. | Starts at cut zero. |
 | Energy return | [Orbit.gibbs_distance](../checks/SpineOrbit.lean#L22849) | Relative entropy vanishes exactly at the reference state. | Finite Gibbs reference. |
