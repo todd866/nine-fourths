@@ -7714,6 +7714,129 @@ theorem transfer_contrast {F : X → X} (rev : Function.Involutive F)
       vonNeumann_pinch_id,vonNeumann_sqrtState,sub_zero]
   rw [vonNeumann_unitaryConj,sub_self]
 
+
+/-- A reflected finite ladder. Positive drift means the input favours
+the higher end in the mean. Energies use units with ℏ = 1. -/
+def ladderDrift (p : ProbDist (Fin n)) :=
+  ∑ i, p.prob i * ((i.val : ℝ) - (i.rev.val : ℝ))
+
+def rung (gap : ℝ) (i : Fin n) : ℝ := gap * i.val
+
+def ladderHeat (p : ProbDist (Fin n)) (gap : ℝ) :=
+  let L := afterCharge Fin.rev (rung (n := n) gap)
+  ∑ z, (blockDist L (sqrtState p)).prob z * z.val
+
+theorem ladder_heat (p : ProbDist (Fin n)) (gap : ℝ) :
+    ladderHeat p gap = gap * ladderDrift p := by
+  unfold ladderHeat
+  dsimp only
+  rw [blockDist_eq_pushDist,diagDist_sqrtState,sum_pushDist_mul (afterCharge Fin.rev (rung gap)) p (fun z => z.val),
+    ladderDrift,Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [afterCharge,rung]
+  ring
+
+theorem rung_separates {gap : ℝ} (pos : 0 < gap) :
+    Function.Injective (afterCharge Fin.rev (rung (n := n) gap)) := by
+  intro i j h
+  have e := congrArg Subtype.val h
+  simp only [afterCharge,rung,← mul_sub] at e
+  have v := mul_left_cancel₀ pos.ne' e
+  have s (k : Fin n) : (k.rev.val : ℝ) + k.val + 1 = n := by
+    exact_mod_cast (show k.rev.val + k.val + 1 = n by rw [Fin.val_rev]; omega)
+  apply Fin.ext
+  exact_mod_cast (show (i.val : ℝ) = j.val by linarith [s i,s j])
+
+def ladderOutput (p : ProbDist (Fin n)) (gap : ℝ) :=
+  unitaryConjDensity (basis_unitary (show Function.Involutive (@Fin.rev n) from
+    Fin.rev_rev).injective) (pinchDensity (afterCharge Fin.rev (rung gap)) (sqrtState p))
+
+def ladderGain (p : ProbDist (Fin n)) (gap : ℝ) :=
+  vonNeumannEntropy (ladderOutput p gap) - vonNeumannEntropy (sqrtState p)
+
+theorem ladder_read (p : ProbDist (Fin n)) {gap : ℝ} (pos : 0 < gap) :
+    let E := rung (n := n) gap
+    let ψ := sqrtState p
+    let U := basisMove (batteryStep Fin.rev E)
+    let D := transfer Fin.rev E
+    let J := unitaryConj U (readyInput Fin.rev E ψ.mat)
+    (ladderOutput p gap).mat = MeasurementAsErasure.partialTraceRight J ∧
+    (ladderOutput p gap).mat = phaseReads D (gapTimes D) (unitaryConj (basisMove Fin.rev) ψ.mat) ∧
+    partialTraceLeft J = (classicalState (pushDist (afterCharge Fin.rev E) p)).mat ∧
+    ladderGain p gap = shannonEntropy p := by
+  intro E ψ U D J
+  have rev : Function.Involutive (@Fin.rev n) := Fin.rev_rev
+  have out : (ladderOutput p gap).mat = batteryRead Fin.rev E ψ.mat :=
+    (transfer_system rev E ψ).symm
+  refine ⟨out,out.trans (gap_average rev E ψ.mat).symm,?_,?_⟩
+  · unfold J U ψ
+    rw [transfer_marginal rev,blockDist_eq_pushDist,diagDist_sqrtState]
+  obtain ⟨_,σ,h,_,gain,_⟩ := transfer_contrast rev E (rung_separates pos) p
+  have same : σ = ladderOutput p gap := DensityMatrix.ext (h.trans out.symm)
+  rw [same,blockDist_eq_pushDist,diagDist_sqrtState,
+    shannonEntropy_push_of_injective (rung_separates pos)] at gain
+  exact gain
+
+theorem ladder_spacing (p : ProbDist (Fin n)) (T : ℝ) {gap : ℝ}
+    (pos : 0 < gap) (drift : 0 < ladderDrift p) :
+    ladderHeat p gap = T * ladderGain p gap ↔
+      gap = T * shannonEntropy p / ladderDrift p := by
+  rw [ladder_heat,(ladder_read p pos).2.2.2,eq_div_iff drift.ne']
+
+
+/-- The state and number of rungs may vary with the pencil. Crossing flux
+is identified with the mean charge acquired by the battery. -/
+theorem ladder_field {M : Type} {r : Geometry.Region M d} (ms : MeasurerField r)
+    (hd : 3 ≤ d) (size : M → (Fin d → ℝ) → ℕ)
+    (law : ∀ x u, ProbDist (Fin (size x u))) (spacing : M → (Fin d → ℝ) → ℝ)
+    (pos : ∀ x u, IsNull u → 0 < spacing x u)
+    (cross : ∀ x u, IsNull u →
+      (ms.measurer x).deltaQ u = ladderHeat (law x u) (spacing x u))
+    (area : ∀ x u, IsNull u → ladderGain (law x u) (spacing x u) =
+      (ms.measurer x).η * (ms.measurer x).deltaA u) :
+    (∃ Λ : ℝ, ∀ x : M,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x u, IsNull u → spacing x u * ladderDrift (law x u) =
+        (ms.measurer x).temperature * shannonEntropy (law x u) := by
+  rw [← einstein_iff_canonical_landauer_ledgers_balance hd r ms]
+  refine forall_congr' fun x => ?_
+  rw [registrationLedger_iff_ledger _ _ (by
+    rw [Chain.horizonRegistrar_kT,Chain.horizonBath_kT,ms.measurer_temperature_eq_TU x])]
+  unfold LedgerBalances
+  refine forall_congr' fun u => forall_congr' fun hu => ?_
+  rw [cross x u hu,ladder_heat,mul_assoc,← area x u hu,
+    (ladder_read _ (pos x u hu)).2.2.2]
+
+
+/-- Populations decreasing up the ladder cannot supply the positive
+transfer required by a nonzero gain at positive temperature. -/
+theorem passive_drift (p : ProbDist (Fin n)) (down : Antitone p.prob) :
+    ladderDrift p ≤ 0 := by
+  let f := fun i : Fin n => p.prob i * ((i.val : ℝ) - i.rev.val)
+  have pair (i : Fin n) : f i + f i.rev ≤ 0 := by
+    unfold f
+    rw [Fin.rev_rev,show ∀ x y a b : ℝ, x * (a - b) + y * (b - a) =
+      (x-y) * (a-b) from by intros; ring]
+    rcases le_total i i.rev with h|h
+    · exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr (down h))
+        (sub_nonpos.mpr (Nat.cast_le.mpr h))
+    exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (down h))
+      (sub_nonneg.mpr (Nat.cast_le.mpr h))
+  have s := Finset.sum_nonpos (s := Finset.univ) (fun i _ => pair i)
+  have e : ∑ i : Fin n, f i.rev = ∑ i, f i := Equiv.sum_comp (Fin.revPerm (n := n)) f
+  rw [Finset.sum_add_distrib,e] at s
+  change ∑ i, f i ≤ 0
+  linarith
+
+theorem passive_obstruction (p : ProbDist (Fin n)) (down : Antitone p.prob)
+    {T gap : ℝ} (hot : 0 < T) (pos : 0 < gap) (active : 0 < shannonEntropy p) :
+    ladderHeat p gap < T * ladderGain p gap := by
+  rw [ladder_heat,(ladder_read p pos).2.2.2]
+  exact lt_of_le_of_lt (mul_nonpos_of_nonneg_of_nonpos pos.le (passive_drift p down))
+    (mul_pos hot active)
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -8167,5 +8290,12 @@ end Chart
 #print axioms transfer_system
 #print axioms transfer_budget
 #print axioms transfer_contrast
+#print axioms ladder_heat
+#print axioms rung_separates
+#print axioms ladder_read
+#print axioms ladder_spacing
+#print axioms ladder_field
+#print axioms passive_drift
+#print axioms passive_obstruction
 end
 end SpineCutBudget.Orbit

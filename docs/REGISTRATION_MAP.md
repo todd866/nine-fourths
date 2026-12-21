@@ -319,6 +319,14 @@ For an involution F on a finite basis with diagonal energy E, set D(i) = E(F(i))
 
 [Orbit.transfer_contrast](../checks/SpineOrbit.lean#L7680) shows why the incoming state matters. When each input has a distinct transfer, a coherent square-root state gains the full record entropy. Its already dephased counterpart gains zero. Both give the same reduced system state and the same reduced battery state. Even reading both marginals leaves the entropy change undetermined.
 
+### Can the same ladder supply the flux and the entropy?
+
+Reflect rung i into rung n − 1 − i and store the energy difference in the battery. Write D for the mean initial rung minus the mean reflected rung. [Orbit.ladder_heat](../checks/SpineOrbit.lean#L7729) gives a mean battery gain of **gap × D**. [Orbit.ladder_read](../checks/SpineOrbit.lean#L7758) recovers the finite phase average from that interaction. With amplitudes √p the reduced system gains H(p) in entropy.
+
+[Orbit.ladder_field](../checks/SpineOrbit.lean#L7790) assumes that the mean battery gain is the horizon crossing flux and that the system gain matches the area law. Under the existing spacetime hypotheses the field equation then asks for **gap × D = T H(p)** on every null pencil. [Orbit.ladder_spacing](../checks/SpineOrbit.lean#L7781) fixes the spacing for a given p with D > 0. If p itself depends on the spacing this remains an implicit equation.
+
+[Orbit.passive_obstruction](../checks/SpineOrbit.lean#L7833) rules out a simple source for this flux. If populations never increase with energy, reflection leaves the battery with nonpositive mean gain. Positive temperature and positive population entropy require a positive gain. An active preparation must therefore explain the energy supply for this model. The geometry and the two identifications remain inputs.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -358,6 +366,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reflected ladder | [Orbit.ladder_heat](../checks/SpineOrbit.lean#L7729) | Mean charge gain equals level spacing times mean rung displacement. | A reflected finite ladder and a battery starting at zero. |
+| Reflected ladder | [Orbit.rung_separates](../checks/SpineOrbit.lean#L7740) | Every input has a distinct transfer. | Positive level spacing. |
+| Reflected ladder | [Orbit.ladder_read](../checks/SpineOrbit.lean#L7758) | One interaction gives the phase average, the battery distribution and an entropy increase of H(p). | Coherent square-root preparation. |
+| Reflected ladder | [Orbit.ladder_spacing](../checks/SpineOrbit.lean#L7781) | Balance selects a unique candidate spacing T H(p)/D. | Fixed population law and positive mean displacement D. The candidate must be positive. |
+| Reflected ladder | [Orbit.ladder_field](../checks/SpineOrbit.lean#L7790) | Einstein’s equation is equivalent to spacing times displacement equalling T H(p) on each null pencil. | Supplied measurer field, flux identification and entropy–area match. |
+| Reflected ladder | [Orbit.passive_drift](../checks/SpineOrbit.lean#L7815) | Nonincreasing populations give nonpositive mean displacement. | Reflection of the ladder. |
+| Reflected ladder | [Orbit.passive_obstruction](../checks/SpineOrbit.lean#L7833) | The battery falls strictly short of T times entropy gain. | Nonincreasing populations, positive temperature, spacing and population entropy. |
 | Transfer record | [Orbit.transfer_marginal](../checks/SpineOrbit.lean#L7600) | The reduced battery state is diagonal with the input distribution of energy transfers. | Finite involution and sharp initial charge. |
 | Transfer record | [Orbit.transfer_system](../checks/SpineOrbit.lean#L7637) | Grouping the input by transfer before permutation gives the reduced system output. | Coherences within one transfer survive. |
 | Transfer record | [Orbit.transfer_budget](../checks/SpineOrbit.lean#L7644) | The entropy of that battery record bounds system entropy gain. The clearing budget bounds both. Equality requires both steps to be tight. | Clearing uses a specified retained function and bath. |
@@ -1333,6 +1348,12 @@ python3 tools/registration_map.py --route Orbit.transfer_budget Orbit.battery_pi
 python3 tools/registration_map.py --route Orbit.transfer_contrast Orbit.transfer_system
 python3 tools/registration_map.py --route Orbit.transfer_budget clear_given_iff
 python3 tools/registration_map.py --route Orbit.transfer_budget vonNeumann_pinch_sub_le
+python3 tools/registration_map.py --route Orbit.ladder_field Orbit.transfer_marginal
+python3 tools/registration_map.py --route Orbit.ladder_field Orbit.gap_average
+python3 tools/registration_map.py --route Orbit.ladder_field Orbit.ladder_heat
+python3 tools/registration_map.py --route Orbit.ladder_spacing Orbit.transfer_contrast
+python3 tools/registration_map.py --route Orbit.passive_obstruction Orbit.passive_drift
+python3 tools/registration_map.py --route Orbit.passive_obstruction Orbit.ladder_read
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
