@@ -71,6 +71,6 @@ def main (args : List String) : IO Unit := do
   initSearchPath (← findSysroot)
   unsafe enableInitializersExecution
   let env ← importModules #[{ module := `Unification.RegistrationHeat.StreamReset },
-      { module := `Unification.RegistrationHeat.ContactField },
+      { module := `Unification.RegistrationHeat.ContactGeometry },
       { module := `Unification.RegistrationHeat.RecordMemory }] {} (loadExts := true) (level := .private)
   IO.FS.withFile path .write (RegistrationMap.exportGraph env)

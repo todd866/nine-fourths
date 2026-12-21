@@ -13,6 +13,8 @@ Start with two questions. **What information survives a reversible change?** A r
 
 [ContactField.feedback_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L1099) uses a reversible feedback rule that converges from any detuning to those selected ratios.
 
+[Contact geometry](#which-arrays-fit-a-conformal-chart) tests the combined response of those modes and constructs a compatible stress tensor in a restricted chart.
+
 **The missing connection** is one dynamics that supplies the averaging law, the thermal spectrum and the horizon geometry together. Deriving an area law with given geometry does not construct that geometry. In particular, the driven transition has a negative area target somewhere. A positive entropy contribution alone cannot restore the original match there.
 
 The [ontology](ONTOLOGY.md) gives the physical interpretation. The [input register](BRIDGES.md) lists assumptions of the wider programme. The [entry audit](../survey/SPINE_ENTRY_AUDIT.md) covers the seven-clause theorem. [SpineCompact](../checks/SpineCompact.lean) reduces the inputs for an existence construction by choosing witnesses. [SpineInvariant](../checks/SpineInvariant.lean) also uses the record recovery work. These are separate checks. The results below have not all been integrated into the [entry theorem](../lean/mathlib/Unification/Spine.lean).
@@ -164,6 +166,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Feedback | [ContactField.frequency_limit](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L1042) | The oscillator frequency tends to the selected ratio times κ. | The Rindler bias relation fixes the frequency scale. |
 | Feedback | [ContactField.design_limit](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L1119) | Every row of the integer design realizes the feedback limit from every seed. | Fixed length and scale per row. |
 | Feedback | [ContactField.feedback_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L1099) | The limiting array gives the conditional correlation–area and Einstein equivalence. | Take the controller limit before the weak-drive test. Horizon data, flux and temperature matching remain inputs. |
+| Contact geometry | [ContactGeometry.criterion](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L84) | Matching every null ray is equivalent to aggregate balance and a profile equation. | A four-dimensional conformal chart, settled feedback, deep contacts and positive scales. |
+| Contact geometry | [ContactGeometry.select](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L111) | An active balanced array selects a linear expanding profile with slope fixed by its response. | Normalize at zero and require unbounded finite-rate registration in the chosen direction. |
+| Contact geometry | [ContactGeometry.spatial](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L176) | The four equal-length coordinate probes sense spatial directions. | One probe per coordinate. |
+| Contact geometry | [ContactGeometry.example_array](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L182) | That same array is balanced and active. | Equal lengths and unit scales. |
+| Contact geometry | [ContactGeometry.realization](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L201) | The same array design gives the area response, energy flux and an Einstein solution. | Balance, the expanding branch and a chosen zero cosmological constant pressure. |
 
 ## How the proofs connect
 
@@ -172,6 +179,14 @@ In the first export, the proof of `einstein_iff_orbit` uses `tight_bits`, which 
 The first export showed two separate results. The new joint theorem `HorizonTest.incompatible` depends on both `PhaseGate.orientation` and `PhaseOrbit.einstein_iff_orbit`. When the two constructions share even one future null direction’s Ricci contraction, the controller requires a negative area change somewhere. The original lost registrars require nonnegative heat. The field equation equates that heat with a positive multiple of the area change, so the two requirements conflict.
 
 A candidate extension assigns independent heat ledgers to outgoing and incoming streams. Their **difference** is the net heat. Under this extra hypothesis, `HorizonTest.reversal` requires a change in which stream dominates. No individual stream needs a negative count. The reversal concerns the net transfer, while the preferred direction of registration stays fixed. The factor 23/16 comes from evaluating this controller’s gain at half contrast. It is model dependent. The local witnesses below realize that reversal.
+
+## Which arrays fit a conformal chart?
+
+The feedback rule fixes frequencies from word lengths. Each mode also has a coupling vector. Sum their outer products weighted by entropy response to get a matrix M. The null rays only see M up to a multiple of the Minkowski metric. Balance means that every null ray k gives the same response after dividing by the square of its time component.
+
+Four equal coordinate probes give a simple example. On a null ray the sum of the three squared spatial components equals the squared time component. The four probes together therefore give twice the single time probe response.
+
+The measured response fixes the profile equation. Requiring a clock to keep registering indefinitely in one direction selects the expanding solution for a positive response. This direction remains an input. Energy flux fixes the null contractions of stress. The construction chooses the remaining pressure term for zero cosmological constant.
 
 ## From the contact word to the field equation
 
@@ -277,13 +292,15 @@ From a clean source checkout with the project toolchain, build the three entry m
 mkdir -p .lake
 (
   cd lean/mathlib
-  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.ContactField Unification.RegistrationHeat.RecordMemory &&
+  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.ContactGeometry Unification.RegistrationHeat.RecordMemory &&
   lake env lean --run scripts/RegistrationMap.lean ../../.lake/registration.jsonl
 ) &&
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactGeometry.realization ContactField.convergent
+python3 tools/registration_map.py --route ContactGeometry.select Affine.selection
 python3 tools/registration_map.py --route ContactField.feedback_field ContactField.convergent
 python3 tools/registration_map.py --route ContactField.feedback_field ArrayData.field_test
 python3 tools/registration_map.py --route ContactField.fades ContactField.coherence
