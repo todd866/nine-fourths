@@ -9,6 +9,8 @@ Start with two questions. **What information survives a reversible change?** A r
 
 [ContactField.correlation_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L585) gives a second route through a finite unitary gate. It expresses the area test directly in terms of correlations created between the driven probe and two fresh auxiliary words.
 
+[ContactField.sign_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L841) fixes the gate in advance. Exact dephasing then selects a frequency-to-scale ratio for each integer word length.
+
 **The missing connection** is one dynamics that supplies the averaging law, the thermal spectrum and the horizon geometry together. Deriving an area law with given geometry does not construct that geometry. In particular, the driven transition has a negative area target somewhere. A positive entropy contribution alone cannot restore the original match there.
 
 The [ontology](ONTOLOGY.md) gives the physical interpretation. The [input register](BRIDGES.md) lists assumptions of the wider programme. The [entry audit](../survey/SPINE_ENTRY_AUDIT.md) covers the seven-clause theorem. [SpineCompact](../checks/SpineCompact.lean) reduces the inputs for an existence construction by choosing witnesses. [SpineInvariant](../checks/SpineInvariant.lean) also uses the record recovery work. These are separate checks. The results below have not all been integrated into the [entry theorem](../lean/mathlib/Unification/Spine.lean).
@@ -141,6 +143,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Finite dephasing | [ContactField.auxiliary](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L563) | The auxiliary marginal is unchanged. | The input qubit and fresh words start in a product state. |
 | Finite dephasing | [ContactField.information](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L569) | The entropy gain equals the quantum mutual information created by the interaction. | Includes the unitary drive and one diagonal interaction. |
 | Finite dephasing | [ContactField.correlation_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L585) | The limiting mutual information per squared drive equals the entropy–area target on all null tests exactly when the field equation holds. | Supplied horizon field, temperature and flux identifications, diverging contact depth and fixed mode data. |
+| Fixed sign gate | [ContactField.coherence](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L629) | The off-diagonal entry is multiplied by twice the tie probability minus one. | Fixed π phase on unequal words and independent auxiliary preparations. |
+| Fixed sign gate | [ContactField.sign_iff](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L637) | The channel dephases every input exactly if and only if the tie probability is one half. | Exact channel equality for the sign rule. |
+| Fixed sign gate | [ContactField.depth_needed](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L671) | Each auxiliary word needs at least two bits. | Strictly positive subcritical odds and exact dephasing. |
+| Fixed sign gate | [ContactField.unique_bias](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L678) | Each length from two onward selects one bias between zero and one. | The parameter k counts extra bits beyond two. |
+| Fixed sign gate | [ContactField.ratio_increases](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L739) | The selected frequency divided by κ strictly increases with word length. | The supplied Rindler relation converts bias to frequency. |
+| Fixed sign gate | [ContactField.frequency_iff](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L744) | A row dephases exactly if and only if its frequency is κ times the selected ratio. | Positive ω and κ, fixed sign gate and independent words. |
+| Fixed sign gate | [ContactField.bank_exact](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L766) | The array constructed from integer lengths satisfies exact dephasing in every row. | Lengths, scales and coupling rows are inputs. |
+| Fixed sign gate | [ContactField.responses](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L820) | The fixed gate gives the required entropy and excitation signals at every drive strength. | Mutual information of the actual joint state and energy of its system marginal. |
+| Fixed sign gate | [ContactField.sign_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L841) | The weak correlation–area law is equivalent to Einstein’s equation for the selected array. | Supplied horizon field, temperature and flux matching, integer lengths, coupling rows and diverging contact depth. |
 
 ## How the proofs connect
 
@@ -159,6 +170,16 @@ Prepare two additional independent words of k bits with the same bias as the inc
 Tracing out the words therefore removes the off-diagonal entries exactly. Every joint basis population and the entire auxiliary marginal stay unchanged. The system entropy gain equals the quantum mutual information created with the auxiliaries. Joint access permits exact reversal. An unchanged marginal does not establish that the same words can be reused independently.
 
 The field test can now use that mutual information directly. The finite gate replaces the spectral assumption for this one-step trial. Its design, fresh auxiliary preparation and angle calibration are supplied. The bound on k depends on the bias. It is separate from the growing number of contacts used to prepare the driven qubit.
+
+### What a fixed gate selects
+
+Fix the angle at π. Equal words do nothing and unequal words flip the sign of the excited amplitude. The remaining coherence factor is 2p − 1. Exact dephasing of every input requires
+
+    ((1 + q²)/(1 + q)²)ᴸ = 1/2.
+
+Here L is the length of each of the two words. At L = 1 this would require q = 1, outside the positive-frequency regime. For every L ≥ 2 the left side decreases continuously from 1 to 2⁻ᴸ as q increases from 0 to 1. It crosses one half exactly once. With the model’s q = exp(−2πω/κ), this fixes ω/κ. Longer words select larger ratios. The Lean parameter extra is L − 2.
+
+This is conditional selection. The result uses the sign rule and exact dephasing as a design constraint. The dynamics have not been shown to drive a detuned oscillator to the selected frequency. The word lengths, absolute scale, coupling rows and spacetime horizon field remain inputs. In particular the length L is independent of the growing contact depth in the weak response limit.
 
 ### Spectral representation
 
@@ -241,6 +262,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactField.sign_field ContactField.sign_iff
+python3 tools/registration_map.py --route ContactField.sign_field ContactField.unique_bias
+python3 tools/registration_map.py --route ContactField.sign_field ArrayData.field_test
 python3 tools/registration_map.py --route ContactField.correlation_field ContactField.cancelled
 python3 tools/registration_map.py --route ContactField.correlation_field ContactField.information
 python3 tools/registration_map.py --route ContactField.correlation_field ArrayData.field_test
