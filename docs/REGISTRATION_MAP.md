@@ -639,6 +639,14 @@ This calculation supplies a consistency test for a proposed geometry. It still u
 
 [Orbit.counted_triad](../checks/SpineOrbit.lean#L14532) verifies these conditions for the three spatial modes and connects the reconstructed metric to the existing Einstein solution with zero cosmological constant. This is a result within a specified metric family. The construction assumes the null frame, the focusing relation, the normalizations and the choice of clock direction.
 
+### Can two locations replace the assumption of an endless clock?
+
+[Orbit.two_point_metric](../checks/SpineOrbit.lean#L14668) uses an independent batch of counts at the origin and at one known coordinate time s > 0. For a normalized conformal profile f, the reference response is p and the second response is p exp(−2f(s)). Their ratio gives the squared wave at s. [Orbit.wave_interpolate](../checks/SpineOrbit.lean#L14588) recovers its value at any fixed time using the focusing equation. The resulting metric estimator converges entry by entry in probability, including for profiles with no endless clock.
+
+[Orbit.reversal_level](../checks/SpineOrbit.lean#L14625) shows when the second setting distinguishes a profile from its reversal. Their limiting responses coincide exactly when the initial slope vanishes. In that case [Orbit.level_unique](../checks/SpineOrbit.lean#L14612) implies the profile itself is reversal symmetric. This test detects an existing asymmetry and leaves its origin open.
+
+The estimator uses only the count summaries, coordinate labels and fixed scales. The observation model assumes the local probe couples through the unknown conformal factor. Two locations still require growing sample sizes, and the initial directional scan and focusing law remain premises.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -678,6 +686,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Two locations | [Orbit.two_point_metric](../checks/SpineOrbit.lean#L14668) | Count estimates at the origin and one positive coordinate time recover each fixed metric entry in probability. | Assumes conformal probe coupling, normalized focusing profile, known scales and the count schedule. |
+| Two locations | [Orbit.reversal_level](../checks/SpineOrbit.lean#L14625) | The second limiting response agrees with its reversal exactly when the initial slope vanishes. | Positive separation and a common coordinate orientation. |
+| Two locations | [Orbit.level_unique](../checks/SpineOrbit.lean#L14612) | One more limiting response determines a normalized profile for a fixed focusing rate. | The two profiles solve the same equation. |
+| Two locations | [Orbit.exact_wave](../checks/SpineOrbit.lean#L14604) | The ratio of two response levels gives the wave used to reconstruct the metric. | The reference response is positive. |
+| Two locations | [Orbit.wave_interpolate](../checks/SpineOrbit.lean#L14588) | A second value determines the wave at every coordinate time. | Uses the two exponential solutions of the focusing equation. |
 | Metric from counts | [Orbit.counted_triad](../checks/SpineOrbit.lean#L14532) | Three spatial modes give a counted metric with the existing conserved source and Einstein equation at zero cosmological constant. | Uses the triad design and its stress prescription. |
 | Metric from counts | [Orbit.metric_counts](../checks/SpineOrbit.lean#L14503) | Each metric entry at a fixed point is consistently estimated from the reference ray. | Four-dimensional conformal time family, normalization and endless future clock. |
 | Metric from counts | [Orbit.count_reversal](../checks/SpineOrbit.lean#L14520) | Reversing the selected profile preserves the focusing test and rules out endless registrations toward increasing coordinate time. | The model supplies the choice of orientation. |
@@ -2179,6 +2192,11 @@ python3 tools/registration_map.py --route Orbit.counted_triad Orbit.count_revers
 python3 tools/registration_map.py --route Orbit.counted_triad Orbit.count_focus_iff
 python3 tools/registration_map.py --route Orbit.counted_triad Orbit.count_error
 python3 tools/registration_map.py --route Orbit.metric_counts Orbit.cone_counts
+python3 tools/registration_map.py --route Orbit.two_point_metric Orbit.count_focus_iff
+python3 tools/registration_map.py --route Orbit.two_point_metric Orbit.wave_interpolate
+python3 tools/registration_map.py --route Orbit.two_point_metric Orbit.level_counts
+python3 tools/registration_map.py --route Orbit.two_point_metric Orbit.count_error
+python3 tools/registration_map.py --route Orbit.reversal_level Orbit.level_unique
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

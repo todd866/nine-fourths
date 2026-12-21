@@ -14560,6 +14560,142 @@ theorem counted_triad (r : ℕ) (start : Fin 3 → LadderState ℕ)
   have e : g = f := (forward_iff _ _ deep many scan pos he hc g).mp hg
   rwa [e] at lim
 
+
+def rayLevel (p : ℝ) (f : Profile) (s : ℝ) := Real.exp (-f.1 s)^2 * p
+
+def sectionRay (f : Profile) (s : ℝ) := Conformal.probe f (fun _ => s) ray
+
+theorem level_counts (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (scan : countCone A initial depth size shots p) (f : Profile) (s : ℝ) :
+    inProb (countBank A initial depth size shots (sectionRay f s))
+      (fun t w => countInfo t w) (rayLevel p f s) := by
+  have h := prob_unique (count_info_limit A initial deep many size ray)
+    (cone_counts A initial deep many scan ray light)
+  rw [ContactGeometry.normalized,one_pow,mul_one] at h
+  have e := count_info_limit A initial deep many size (sectionRay f s)
+  simp only [sectionRay,Conformal.probe,Matrix.mulVec_smul,dotProduct_smul,
+    smul_dotProduct,smul_eq_mul,h,← mul_assoc,← sq] at e
+  exact e
+
+def spanExp (a t : ℝ) := Real.exp (a*t) - Real.exp (-(a*t))
+
+theorem span_pos {a s : ℝ} (ha : 0 < a) (hs : 0 < s) : 0 < spanExp a s :=
+  sub_pos.mpr (Real.exp_lt_exp.mpr (neg_lt_self (mul_pos ha hs)))
+
+def interpolateWave (a s t w : ℝ) :=
+  Real.exp (-(a*t)) + (w - Real.exp (-(a*s))) * spanExp a t / spanExp a s
+
+theorem wave_interpolate {a s : ℝ} (ha : 0 < a) (hs : 0 < s)
+    (f : Profile) (ode : Solves f a) (init : f.1 0 = 0) (t : ℝ) :
+    interpolateWave a s t (Real.exp (-f.1 s)) = Real.exp (-f.1 t) := by
+  have aux (r : ℝ) : 2*a * (Real.exp (-f.1 r) - Real.exp (-(a*r))) =
+      (a - f.d1.1 0) * spanExp a r := by
+    unfold spanExp
+    linear_combination Conformal.Affine.shape f ode init r
+  unfold interpolateWave
+  rw [add_comm,← eq_sub_iff_add_eq,div_eq_iff (span_pos ha hs).ne']
+  apply mul_left_cancel₀ (show 2*a ≠ 0 by positivity)
+  rw [← mul_assoc,aux,← mul_assoc (2*a),aux]
+  ring
+
+def inferWave (η c s t p y : ℝ) :=
+  interpolateWave (Real.sqrt (p / (2*η*c))) s t (Real.sqrt (y/p))
+
+theorem exact_wave {a s : ℝ} (ha : 0 < a) (hs : 0 < s) (active : 0 < p)
+    (rateEq : a = Real.sqrt (p / (2*η*c))) (f : Profile)
+    (ode : Solves f a) (init : f.1 0 = 0) (t : ℝ) :
+    inferWave η c s t p (rayLevel p f s) = Real.exp (-f.1 t) := by
+  rw [inferWave,← rateEq,rayLevel,mul_div_cancel_right₀ _ active.ne',
+    Real.sqrt_sq (Real.exp_pos _).le]
+  exact wave_interpolate ha hs f ode init t
+
+theorem level_unique {a s : ℝ} (ha : 0 < a) (hs : 0 < s) (active : 0 < p)
+    (f g : Profile) (of' : Solves f a) (og : Solves g a)
+    (nf : f.1 0 = 0) (ng : g.1 0 = 0) :
+    rayLevel p f s = rayLevel p g s ↔ f = g := by
+  refine ⟨fun h => ?_,by rintro rfl; rfl⟩
+  have e := congrArg (fun y => Real.sqrt (y/p)) h
+  simp only [rayLevel,mul_div_cancel_right₀ _ active.ne',Real.sqrt_sq (Real.exp_pos _).le] at e
+  apply Subtype.ext
+  funext t
+  apply neg_injective
+  apply Real.exp_injective
+  rw [← wave_interpolate ha hs f of' nf,← wave_interpolate ha hs g og ng,e]
+
+theorem reversal_level {a s : ℝ} (ha : 0 < a) (hs : 0 < s) (active : 0 < p)
+    (f : Profile) (ode : Solves f a) (init : f.1 0 = 0) :
+    rayLevel p f s = rayLevel p (Conformal.Affine.reverse f) s ↔ f.d1.1 0 = 0 := by
+  rw [level_unique ha hs active f _ ode (reversed f ode) init
+    (by change f.1 (-0) = 0; simpa)]
+  constructor
+  · intro h
+    have e := congrArg (fun g : Profile => g.d1.1 0) h
+    simp only [reverse_first,neg_zero] at e
+    linarith
+  intro h
+  apply Subtype.ext
+  funext t
+  apply neg_injective
+  apply Real.exp_injective
+  apply mul_left_cancel₀ (show 2*a ≠ 0 by positivity)
+  rw [Conformal.Affine.shape f ode init,Conformal.Affine.shape _ (reversed f ode)
+    (by change f.1 (-0) = 0; simpa),reverse_first,neg_zero,h,neg_zero]
+
+
+def twoBanks (depth size shots : ℝ → ℕ) (f : Profile) (s t : ℝ) :=
+  (countBank A initial depth size shots ray t).prod
+    (countBank A initial depth size shots (sectionRay f s) t)
+
+def inferredEntry (η c s : ℝ) (x : Vec 4) (i j : Fin 4) (p y : ℝ) :=
+  Real.exp (2 * -Real.log (inferWave η c s (x 0) p y)) * minkowskiMatrix 4 i j
+
+theorem interpolate_cont {s : ℝ} (active : 0 < p) (he : 0 < η) (hc : 0 < c)
+    (hs : 0 < s) (t y : ℝ) :
+    ContinuousAt (fun z : ℝ × ℝ => inferWave η c s t z.1 z.2) (p,y) := by
+  have ha := Real.sqrt_pos.mpr (div_pos active (show 0 < 2*η*c by positivity))
+  have den := (span_pos ha hs).ne'
+  unfold inferWave interpolateWave
+  have expo (r : ℝ) : ContinuousAt
+      (fun z : ℝ × ℝ => Real.exp (-(Real.sqrt (z.1 / (2*η*c))*r))) (p,y) := by fun_prop
+  have root : ContinuousAt (fun z : ℝ × ℝ => Real.sqrt (z.2/z.1)) (p,y) :=
+    (continuousAt_snd.div continuousAt_fst active.ne').sqrt
+  have span (r : ℝ) : ContinuousAt
+      (fun z : ℝ × ℝ => spanExp (Real.sqrt (z.1 / (2*η*c))) r) (p,y) := by
+    unfold spanExp
+    fun_prop
+  exact (expo t).add (((root.sub (expo s)).mul (span t)).div (span s) den)
+
+theorem two_point_metric (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (scan : countCone A initial depth size shots p)
+    (active : 0 < p) (he : 0 < η) (hc : 0 < c) (f : Profile)
+    (init : f.1 0 = 0) (focus : countFocus A initial depth size shots η c f)
+    {s : ℝ} (hs : 0 < s) (x : Vec 4) (i j : Fin 4) :
+    inProb (twoBanks A initial depth size shots f s)
+      (fun t w => inferredEntry η c s x i j (countInfo t w.1) (countInfo t w.2))
+      (atPoint x (ConformalTime.metric f).g i j) := by
+  have ha := Real.sqrt_pos.mpr (div_pos active (show 0 < 2*η*c by positivity))
+  have ode := (count_focus_iff A initial deep many scan active he hc f).mp focus
+  have value := exact_wave ha hs active (η := η) (c := c) rfl f ode init (x 0)
+  have nz := value.trans_ne (Real.exp_pos _).ne'
+  have cont : ContinuousAt (fun z : ℝ × ℝ => inferredEntry η c s x i j z.1 z.2)
+      (p,rayLevel p f s) := by
+    have l : ContinuousAt (fun z : ℝ × ℝ => Real.log (inferWave η c s (x 0) z.1 z.2))
+        (p,rayLevel p f s) := (interpolate_cont active he hc hs (x 0) (rayLevel p f s)).log nz
+    unfold inferredEntry
+    fun_prop
+  have origin := cone_counts A initial deep many scan ray light
+  rw [ContactGeometry.normalized,one_pow,mul_one] at origin
+  let law := twoBanks A initial depth size shots f s
+  have l := prob_pull (q := law) (fun _ w => w.1) (fun _ E => left_event _ _ E) origin
+  have r := prob_pull (q := law) (fun _ w => w.2) (fun _ E => right_event _ _ E)
+    (level_counts A initial deep many scan f s)
+  have h := prob_pair l r (inferredEntry η c s x i j) cont
+  have eq : inferredEntry η c s x i j p (rayLevel p f s) =
+      atPoint x (ConformalTime.metric f).g i j := by
+    rw [inferredEntry,value,Real.log_exp,neg_neg]
+    rfl
+  rwa [eq] at h
+
 end CountMetric
 
 end QuarterField
@@ -15406,5 +15542,13 @@ end QuarterField
 #print axioms metric_counts
 #print axioms count_reversal
 #print axioms counted_triad
+#print axioms level_counts
+#print axioms span_pos
+#print axioms wave_interpolate
+#print axioms exact_wave
+#print axioms level_unique
+#print axioms reversal_level
+#print axioms interpolate_cont
+#print axioms two_point_metric
 end
 end SpineCutBudget.Orbit
