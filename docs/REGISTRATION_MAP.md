@@ -3,7 +3,7 @@
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
 1. The horizon argument starts with a quantum history. Uniform averaging realizes its dephasing step. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
-2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction.
+2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction. The [information scan](#what-can-the-information-scan-determine) recovers the spatial response and tests whether the exchange model can realize a changing history.
 
 [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L301) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
 
@@ -216,6 +216,14 @@ Differentiation first gives the acceleration error multiplied by velocity. At re
 
 [Orbit.gate_prediction](../checks/SpineOrbit.lean#L5297) derives the corrected field equation with cosmological term 3K from the fitted curve, with the conformal probe, spatial response and positive area scale still supplied. [Orbit.frame_excluded](../checks/SpineOrbit.lean#L5309) proves that the original positive-gain flow cannot pass on a changing global profile. Finite parameter estimates alone cannot verify the full curve.
 
+### What can the information scan determine?
+
+First scan the reference null directions and one timelike direction. The null readings must agree with a common positive power P times the squared time component. The timelike reading must vanish. [Orbit.scan_shape](../checks/SpineOrbit.lean#L5332) shows that together they fix the spatial response. For a design with n modes the remaining dimension per column is n − 3. [Orbit.scan_criterion](../checks/SpineOrbit.lean#L5380) combines this count with the full curve test. A positive-rate exchange realization exists exactly when the test passes and n exceeds three. The scan does not count the modes or select one invisible direction.
+
+Now follow a single conformally scaled ray with limiting information L. [Orbit.scan_energy](../checks/SpineOrbit.lean#L5413) predicts the energy response in every direction from L, temperature and the spatial quadratic form, even before testing the curve. [Orbit.scan_source](../checks/SpineOrbit.lean#L5424) identifies the stress tensor for the adopted metric variation. Its normalization depends on the area scale, which cancels against the calibrated coupling in [Orbit.scan_coupling](../checks/SpineOrbit.lean#L5443).
+
+For a changing history that passes the curve test, [Orbit.scan_field](../checks/SpineOrbit.lean#L5471) recovers f = −log √(L/P) and expresses both source terms and the cosmological term through the measured curve. This is reconstruction inside the assumed conformal chart. The probe already uses its scale. Deriving that probe and a general horizon geometry from oscillator dynamics remains open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -255,6 +263,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Information scan | [Orbit.scan_shape](../checks/SpineOrbit.lean#L5332) | Null information readings and one zero timelike reading characterize the spatial response and its power | Fixed fan in four dimensions, weak drive with diverging feedback and contact depth |
+| Information scan | [Orbit.shape_capacity](../checks/SpineOrbit.lean#L5354) | Three visible dimensions leave n − 3 independent invisible currents per column. A normalized hidden direction exists exactly when n > 3 | Positive power and spatial response shape |
+| Information scan | [Orbit.scan_criterion](../checks/SpineOrbit.lean#L5380) | The changing history admits a positive-rate exchange array exactly when n > 3 and the full fitted curve passes | Positive information scan, three distinct levels of the exact limiting history and known mode count |
+| Information scan | [Orbit.scan_response](../checks/SpineOrbit.lean#L5399) | One conformal ray and the reference scan determine the excitation tensor | Supplied temperature, normalization, area scale and probe convention |
+| Information scan | [Orbit.scan_energy](../checks/SpineOrbit.lean#L5413) | The ray history predicts limiting energy along every conformal probe | Information scan, temperature and exact limiting signal |
+| Information scan | [Orbit.scan_source](../checks/SpineOrbit.lean#L5424) | The unique source with the specified metric variation is the trace reversal of the scan response | Positive area scale and the adopted variation rule |
+| Information scan | [Orbit.scan_coupling](../checks/SpineOrbit.lean#L5443) | The coupled matter term loses its dependence on the area scale | Positive fitted rate and power, calibrated coupling and measured source |
+| Information scan | [Orbit.scan_field](../checks/SpineOrbit.lean#L5471) | Scan and passing full history determine the conformal profile and the corrected field equation | Assumes four-dimensional conformal probes, positive scan power, changing signal and exact curve test |
 | Curve criterion | [Orbit.curve_forward](../checks/SpineOrbit.lean#L5127) | Every exchange traces a fixed curve of squared velocity against squared inverse scale | Smooth scalar exchange |
 | Curve criterion | [Orbit.curve_product](../checks/SpineOrbit.lean#L5145) | The energy test forces velocity times the acceleration error to vanish | Exact curve at every point |
 | Curve criterion | [Orbit.curve_flat](../checks/SpineOrbit.lean#L5166) | Where acceleration error is nonzero its derivative vanishes | Smooth profile and exact curve |
@@ -1035,6 +1051,14 @@ python3 tools/registration_map.py --route Orbit.gate_criterion Orbit.three_level
 python3 tools/registration_map.py --route Orbit.gate_prediction Orbit.exchange_field
 python3 tools/registration_map.py --route Orbit.gate_prediction Orbit.curve_converse
 python3 tools/registration_map.py --route Orbit.frame_excluded Orbit.exchange_turn
+python3 tools/registration_map.py --route Orbit.scan_field Orbit.scan_shape
+python3 tools/registration_map.py --route Orbit.scan_field Orbit.gate_prediction
+python3 tools/registration_map.py --route Orbit.scan_field Orbit.scan_coupling
+python3 tools/registration_map.py --route Orbit.scan_criterion Orbit.hidden_dimension
+python3 tools/registration_map.py --route Orbit.scan_criterion Orbit.unit_exists
+python3 tools/registration_map.py --route Orbit.scan_criterion Orbit.gate_criterion
+python3 tools/registration_map.py --route Orbit.scan_energy Orbit.running_heat
+python3 tools/registration_map.py --route Orbit.scan_source Orbit.profile_source
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

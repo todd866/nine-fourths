@@ -5321,6 +5321,179 @@ theorem frame_excluded (long : Tendsto steps (𝓝[≠] 0) atTop)
   have hp := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
   linarith
 
+/-- The extra timelike reading resolves the trace ambiguity of the null scan. -/
+def infoScan (steps depth : ℝ → ℕ) (p : ℝ) :=
+  (∀ v ∈ fan (by decide : 3 ≤ 4), Tendsto (gateInfo B initial seed steps depth v)
+    (𝓝[≠] 0) (𝓝 (p * v 0 ^ 2))) ∧
+  Tendsto (gateInfo B initial seed steps depth (basisVec 0)) (𝓝[≠] 0) (𝓝 0)
+
+variable {p : ℝ}
+
+theorem scan_shape (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) :
+    infoScan B initial seed steps depth p ↔
+      power B = p ∧ form B = power B • spatialFrame := by
+  have rest : Tendsto (gateInfo B initial seed steps depth (basisVec 0)) (𝓝[≠] 0)
+      (𝓝 (form B 0 0)) := by
+    rw [← basisVec_dotProduct_mulVec (form B) 0 0]
+    exact running_correlations initial B seed long deep _
+  rw [infoScan,origin_balance B initial seed long deep]
+  constructor
+  · rintro ⟨⟨⟨d,h⟩,hp⟩,zero⟩
+    have e := tendsto_nhds_unique rest zero
+    rw [h] at e
+    simp [minkowskiMatrix,e00,ConformalFRW.δ] at e
+    have eq : d = power B := by linarith
+    exact ⟨hp,by rw [h,eq,spatialFrame,smul_add]⟩
+  · rintro ⟨hp,h⟩
+    rw [spatialFrame,smul_add] at h
+    refine ⟨⟨⟨_,h⟩,hp⟩,?_⟩
+    have zero : form B 0 0 = 0 := by rw [h]; simp [minkowskiMatrix,e00,ConformalFRW.δ]
+    rwa [zero] at rest
+
+theorem shape_capacity (active : 0 < power B) (shape : form B = power B • spatialFrame) :
+    3 + Module.finrank ℝ (LinearMap.ker (spatialRead B)) = n ∧
+    ((∃ v, unitHidden B v) ↔ 3 < n) := by
+  -- A reference flow witnesses the rank calculation on this design alone.
+  let F := Conformal.linear (Real.sqrt (1 * (modes B).temperature * power B))
+  have ev : FrameFlow B F 1 (currents B F 1) := by
+    refine flow_realization B F 1 one_pos active shape ?_
+    intro t
+    unfold F
+    rw [Conformal.first,Conformal.second,sub_zero,Real.sq_sqrt]
+    exact (mul_pos (mul_pos one_pos (Conformal.Collective.temperature_pos _)) active).le
+  have rank := hidden_dimension B F 1 _ ev one_pos active
+  refine ⟨rank,?_,unit_exists B F 1 _ ev one_pos active⟩
+  rintro ⟨v,hv⟩
+  have mem : v ∈ LinearMap.ker (spatialRead B) :=
+    LinearMap.mem_ker.mpr (funext fun j => hv.1 j.succ)
+  have ne : v ≠ 0 := by
+    intro eq
+    have e := hv.2
+    simp [eq,pairing] at e
+  have pos : 0 < Module.finrank ℝ (LinearMap.ker (spatialRead B)) :=
+    Module.finrank_pos_iff_exists_ne_zero.mpr ⟨⟨v,mem⟩,fun e => ne (congrArg Subtype.val e)⟩
+  omega
+
+def scanWave (p : ℝ) (L : ℝ → ℝ) (t : ℝ) := Real.sqrt (L t / p)
+
+theorem scan_criterion (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : infoScan B initial seed steps depth p)
+    (obs : GateHistory B initial seed f steps depth L) {s t z : ℝ}
+    (st : L s ≠ L t) (tz : L t ≠ L z) (zs : L z ≠ L s) :
+    (3 < n ∧ passesCurve (scanWave p L) s t z) ↔
+      ∃ v, unitHidden B v ∧ ∃ r, 0 < r ∧ ∃ Y, ArrayExchange B f Y r v := by
+  obtain ⟨rfl,shape⟩ := (scan_shape B initial seed long deep).mp scan
+  have cap := (shape_capacity B hp shape).2
+  constructor
+  · rintro ⟨many,test⟩
+    obtain ⟨v,hv⟩ := cap.mpr many
+    exact ⟨v,hv,(gate_criterion B initial seed f long deep hp shape hv obs st tz zs).mp test⟩
+  · rintro ⟨v,hv,run⟩
+    exact ⟨cap.mp ⟨v,hv⟩,(gate_criterion B initial seed f long deep hp shape hv obs st tz zs).mpr run⟩
+
+def scanResponse (L : ℝ → ℝ) (c : ℝ) (x : Vec 4) : FrameTensor :=
+  ((modes B).temperature * L (x 0) / ((modes B).κ * c)) • spatialFrame
+
+theorem scan_response (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (scan : infoScan B initial seed steps depth p)
+    (obs : GateHistory B initial seed f steps depth L) :
+    rawResponse B f c = scanResponse B L c := by
+  have shape := ((scan_shape B initial seed long deep).mp scan).2
+  have eq := (history_iff B initial seed f long deep).mp obs
+  funext x
+  have sq : Real.exp (-2*f.1 (x 0)) = wave f (x 0)^2 := by
+    rw [wave,sq,← Real.exp_add]; congr 1; ring
+  rw [rawResponse,shape,smul_smul,scanResponse,eq,sq]
+  congr 1
+  ring
+
+theorem scan_energy (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (scan : infoScan B initial seed steps depth p)
+    (obs : GateHistory B initial seed f steps depth L) (x k : Vec 4) :
+    Tendsto (gateEnergy B initial seed steps depth (Conformal.probe f x k)) (𝓝[≠] 0)
+      (𝓝 ((modes B).temperature * L (x 0) * (k ⬝ᵥ (spatialFrame *ᵥ k)))) := by
+  have e := profile_energy B initial seed f long deep one_pos x k
+  rw [scan_response B initial seed f long deep scan obs,scanResponse,Matrix.smul_mulVec,
+    dotProduct_smul,smul_eq_mul,← mul_assoc,mul_div_cancel₀ _ (mul_pos (modes B).kp one_pos).ne'] at e
+  exact e
+
+theorem scan_source (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c)
+    (scan : infoScan B initial seed steps depth p)
+    (obs : GateHistory B initial seed f steps depth L) (S : Vec 4 → FrameTensor) :
+    GateSource B initial seed f steps depth c S ↔
+      S = fun x => reverseTrace (scanResponse B L c x) := by
+  rw [profile_source B initial seed f long deep hc S]
+  unfold gateStress
+  rw [scan_response B initial seed f long deep scan obs]
+
+def scanMatter (W : ℝ → ℝ) (r : ℝ) (x : Vec 4) : FrameTensor :=
+  let m := W (x 0)^2 * r^2
+  (-m) • minkowskiMatrix 4 + (2*m) • e00 4
+
+def scanCorrection (W : ℝ → ℝ) (r d : ℝ) (x : Vec 4) : FrameTensor :=
+  let H := curveMode W r d (x 0)
+  let J := -4*r*W (x 0)^2*H
+  (J + 3*H^2) • minkowskiMatrix 4 + J • e00 4
+
+theorem scan_coupling (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p) (hc : 0 < c) (ha : 0 < a)
+    (scan : infoScan B initial seed steps depth p)
+    (obs : GateHistory B initial seed f steps depth L)
+    {S : Vec 4 → FrameTensor} (source : GateSource B initial seed f steps depth c S)
+    (x : Vec 4) :
+    couplingConstant (modes B).ħ (p / (2*c*a^2)) • S x = scanMatter (scanWave p L) a x := by
+  obtain ⟨rfl,shape⟩ := (scan_shape B initial seed long deep).mp scan
+  have eq := (history_iff B initial seed f long deep).mp obs
+  have split : rawResponse B f c x = amplitude B f c x • minkowskiMatrix 4 +
+      amplitude B f c x • e00 4 := by
+    rw [rawResponse,shape,smul_smul,spatialFrame,smul_add,amplitude]
+    ring_nf
+  have link : couplingConstant (modes B).ħ (power B / (2*c*a^2)) * amplitude B f c x =
+      2 * wave f (x 0)^2 * a^2 := by
+    have sq : Real.exp (-2*f.1 (x 0)) = wave f (x 0)^2 := by
+      rw [wave,sq,← Real.exp_add]; congr 1; ring
+    rw [amplitude,sq,couplingConstant,Response.ArrayData.temperature]
+    have := (modes B).hp
+    have := (modes B).kp
+    field_simp
+  have recov : scanWave (power B) L = wave f := history_wave B f hp eq
+  rw [(profile_source B initial seed f long deep hc S).mp source,gateStress,reverseTrace,
+    split,minkowskiTrace_comb,recov,scanMatter,smul_sub,smul_add,smul_smul,smul_smul,link]
+  ext i j
+  simp only [Matrix.sub_apply,Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+  linear_combination -(3/2) * minkowskiMatrix 4 i j * link
+
+theorem scan_field (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : infoScan B initial seed steps depth p)
+    (obs : GateHistory B initial seed f steps depth L) {s t z : ℝ}
+    (st : L s ≠ L t) (test : passesCurve (scanWave p L) s t z) :
+    let W := scanWave p L
+    let r := fittedRate W s t z
+    let d := fittedOffset W s t r
+    (∀ i, f.1 i = -Real.log (W i)) ∧
+    ∀ x : Vec 4, einsteinL f (3 * fittedBalance W s r d) x =
+      scanMatter W r x + scanCorrection W r d x := by
+  obtain ⟨rfl,shape⟩ := (scan_shape B initial seed long deep).mp scan
+  have eq := (history_iff B initial seed f long deep).mp obs
+  have recov : scanWave (power B) L = wave f := history_wave B f hp eq
+  have src := (profile_source B initial seed f long deep one_pos _).mpr rfl
+  constructor
+  · intro i
+    rw [recov,wave,Real.log_exp,neg_neg]
+  · intro x
+    have pred := gate_prediction B initial seed f long deep hp shape obs st one_pos test x
+    refine pred.trans (congrArg₂ (· + ·)
+      (scan_coupling B initial seed f long deep hp one_pos test.1 scan obs src x) ?_)
+    unfold exchangeStress exchangeFlux
+    rw [← recov]
+    rfl
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -5645,5 +5818,13 @@ end Chart
 #print axioms gate_criterion
 #print axioms gate_prediction
 #print axioms frame_excluded
+#print axioms scan_shape
+#print axioms shape_capacity
+#print axioms scan_criterion
+#print axioms scan_response
+#print axioms scan_energy
+#print axioms scan_source
+#print axioms scan_coupling
+#print axioms scan_field
 end
 end SpineCutBudget.Orbit
