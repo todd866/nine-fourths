@@ -1780,6 +1780,18 @@ Take the positive rotor gap g and prescribe modes at g/2, g/4, g/8 and so on. Sa
 
 [Orbit.rotor_depth_test](../checks/SpineOrbit.lean#L36587) compares all three cases on the same phase family. Permanent local dephasing here depends on the access rule. The model assumes the divided spectrum and the complete interaction on acceptance. It does not derive a detector with unrestricted sensitivity to distant modes.
 
+### Can a finite test at each visit sustain dephasing forever?
+
+Keep the divided frequencies and let a register k select the first k+1 modes. At each visit, interact only if all selected modes pass. If mode j is the first rejection, interchange register values j and j+1, leaving other values fixed. Then rotate the phases. At fixed phase the register update is an involution by [Orbit.depth_inverse](../checks/SpineOrbit.lean#L36624). The inverse backs up the phases, restores the old register, then reverses the interaction if it occurred.
+
+**Local decision.** At register value k only a first rejection at k or k−1 can change the register. The update of the register and probe therefore uses only the first k+1 modes by [Orbit.adaptive_local](../checks/SpineOrbit.lean#L36700). It takes no external sample number. The phase family itself remains infinite.
+
+**Memory growth.** Start aligned at depth zero. The first interaction dephases the probe. At positive sample r the register obeys r ≤ 2^k < 2r and the port rejects. At r = 2^j the rule checks j+1 modes, exactly the minimum needed at that sample by [Orbit.depth_required](../checks/SpineOrbit.lean#L36711) and [Orbit.adaptive_power](../checks/SpineOrbit.lean#L36724). Tracking this register through that sample requires at least j+1 distinguishable states by [Orbit.depth_capacity](../checks/SpineOrbit.lean#L36739). The unit here is a distinguishable state.
+
+**Persistence and recovery.** By [Orbit.adaptive_rotor](../checks/SpineOrbit.lean#L36751) the original correlation survives and direct access would undo the dephasing. By [Orbit.finite_depth_echo](../checks/SpineOrbit.lean#L36776) any policy restricted to a finite set of prefix lengths eventually admits a second interaction. The conclusion assumes the same acceptance rule and mandatory interaction on a pass. It does not cover arbitrary devices that can disable the interaction.
+
+The model trades simultaneous access to infinitely many modes for a growing register and access to ever slower modes. It supplies the spectrum, reversible comparison and unbounded register. No energetic cost of maintaining them follows from the state count alone.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1819,6 +1831,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Adaptive depth | [Orbit.edge_unique](../checks/SpineOrbit.lean#L36613) | At most one coordinate can be the first rejected mode. | The port uses a common acceptance set. |
+| Adaptive depth | [Orbit.depth_inverse](../checks/SpineOrbit.lean#L36624) | The phase-controlled register update is its own inverse at a fixed phase vector. | Swap adjacent register values at the first rejection. |
+| Adaptive depth | [Orbit.depth_advance](../checks/SpineOrbit.lean#L36656) | The register advances at a power of two and keeps the probe interaction disabled. | The phase vector follows the divided spectrum. |
+| Adaptive depth | [Orbit.adaptive_path](../checks/SpineOrbit.lean#L36685) | At positive sample r the depth register k satisfies r ≤ 2^k < 2r and exactly one interaction has occurred. | The register starts at zero with all phases aligned. |
+| Adaptive depth | [Orbit.adaptive_local](../checks/SpineOrbit.lean#L36700) | Register and probe updates depend only on coordinates zero through k. | This concerns the decision at the current visit. The full phase vector still evolves. |
+| Adaptive depth | [Orbit.depth_required](../checks/SpineOrbit.lean#L36711) | At sample 2^j any prefix policy avoiding re-entry must check more than j modes. | The condition holds even for an externally chosen sequence of prefix lengths. |
+| Adaptive depth | [Orbit.finite_depth_hit](../checks/SpineOrbit.lean#L36717) | Any finite set of available prefix lengths permits a positive return. | The state selecting the length can vary arbitrarily. |
+| Adaptive depth | [Orbit.adaptive_power](../checks/SpineOrbit.lean#L36724) | The adaptive register is j at sample 2^j and the test checks j+1 modes. | The depth requirement is attained at these samples. |
+| Adaptive depth | [Orbit.depth_capacity](../checks/SpineOrbit.lean#L36739) | Tracking this register through sample 2^j requires at least j+1 distinguishable controller states. | An exact decoder must recover the register at every sample. |
+| Adaptive depth | [Orbit.adaptive_rotor](../checks/SpineOrbit.lean#L36751) | The local state stays dephased and the slot retains the full entropy gain as mutual information at every positive update. | One extra two-visit interaction would restore the joint input. |
+| Adaptive depth | [Orbit.finite_depth_echo](../checks/SpineOrbit.lean#L36776) | Every finite controller choosing prefix lengths eventually restores the initial interaction state. | The same operation twice restores the input. Acceptance always applies it. |
 | Depth and access | [Orbit.half_base](../checks/SpineOrbit.lean#L36458) | The first divided mode advances by half a turn. | Sample at full returns of the main rotor. |
 | Depth and access | [Orbit.half_mode_square](../checks/SpineOrbit.lean#L36462) | Two increments of each slower mode give one increment of its predecessor. | The frequency halves at every level. |
 | Depth and access | [Orbit.prefix_hit](../checks/SpineOrbit.lean#L36473) | The first k phases pass the alignment test exactly at multiples of 2^k. | The same acceptance set contains +1 and excludes −1. |
@@ -5082,6 +5105,16 @@ python3 tools/registration_map.py --route Orbit.rotor_depth_test Orbit.divided_r
 python3 tools/registration_map.py --route Orbit.rotor_depth_test Orbit.depth_echo
 python3 tools/registration_map.py --route Orbit.rotor_depth_test Orbit.depth_lock
 python3 tools/registration_map.py --route Orbit.rotor_depth_test Orbit.sensor_echo
+python3 tools/registration_map.py --route Orbit.depth_inverse Orbit.edge_unique
+python3 tools/registration_map.py --route Orbit.depth_advance Orbit.prefix_hit
+python3 tools/registration_map.py --route Orbit.adaptive_path Orbit.depth_advance
+python3 tools/registration_map.py --route Orbit.adaptive_power Orbit.adaptive_path
+python3 tools/registration_map.py --route Orbit.depth_capacity Orbit.adaptive_power
+python3 tools/registration_map.py --route Orbit.adaptive_rotor Orbit.rotor_channel
+python3 tools/registration_map.py --route Orbit.adaptive_rotor Orbit.visit_return
+python3 tools/registration_map.py --route Orbit.adaptive_rotor Orbit.visit_correlation
+python3 tools/registration_map.py --route Orbit.adaptive_rotor Orbit.adaptive_path
+python3 tools/registration_map.py --route Orbit.finite_depth_echo Orbit.finite_depth_hit
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

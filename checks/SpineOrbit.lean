@@ -36603,6 +36603,202 @@ theorem rotor_depth_test (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
 end
 end HalvedModes
 
+section AdaptivePort
+open CutStationarity
+noncomputable section
+
+def edgeMode (W : Set Circle) (x : ℕ → Circle) (k : ℕ) :=
+  x ∈ prefixPort W k ∧ x k ∉ W
+
+theorem edge_unique {W : Set Circle} {x : ℕ → Circle} {k l : ℕ}
+    (a : edgeMode W x k) (b : edgeMode W x l) : k = l := by
+  rcases lt_trichotomy k l with h|h|h
+  · exact (a.2 (b.1 k h)).elim
+  · exact h
+  · exact (b.2 (a.1 l h)).elim
+
+def moveDepth (W : Set Circle) (x : ℕ → Circle) (k : ℕ) :=
+  if edgeMode W x k then k+1 else
+    if 0 < k ∧ edgeMode W x (k-1) then k-1 else k
+
+theorem depth_inverse (W : Set Circle) (x : ℕ → Circle) (k : ℕ) :
+    moveDepth W x (moveDepth W x k) = k := by
+  by_cases a : edgeMode W x k
+  · have b : ¬edgeMode W x (k+1) := fun h => (Nat.ne_of_lt (Nat.lt_succ_self k)) (edge_unique a h)
+    simp [moveDepth,a,b]
+  by_cases b : 0 < k ∧ edgeMode W x (k-1)
+  · have e : moveDepth W x k = k-1 := by simp [moveDepth,a,b]
+    rw [e]
+    simp [moveDepth,b.2,Nat.sub_add_cancel b.1]
+  · have e : moveDepth W x k = k := by simp only [moveDepth,ite_eq_right a,ite_eq_right b]
+    rw [e,e]
+
+variable {X : Type}
+def adaptiveStep (W : Set Circle) (U : X ≃ X) :
+    ((ℕ → Circle) × ℕ × X) ≃ ((ℕ → Circle) × ℕ × X) where
+  toFun s := (s.1 * halfModes,moveDepth W s.1 s.2.1,
+    if s.1 ∈ prefixPort W (s.2.1+1) then U s.2.2 else s.2.2)
+  invFun s :=
+    let x := s.1 / halfModes
+    let k := moveDepth W x s.2.1
+    (x,k,if x ∈ prefixPort W (k+1) then U.symm s.2.2 else s.2.2)
+  left_inv := by
+    rintro ⟨x,k,y⟩
+    simp only [mul_div_cancel_right,depth_inverse]
+    split <;> simp
+  right_inv := by
+    rintro ⟨x,k,y⟩
+    simp only [div_mul_cancel,depth_inverse]
+    split <;> simp
+
+variable {W : Set Circle}
+
+theorem depth_advance (yes : 1 ∈ W) (no : -1 ∉ W) {k r : ℕ}
+    (l : 2^k < 2*r) (u : r ≤ 2^k) :
+    let j := moveDepth W (halfModes^r) k
+    (halfModes ^ r ∉ prefixPort W (k+1)) ∧ 2^j < 2*(r+1) ∧ r+1 ≤ 2^j := by
+  have pos : 0 < r := by omega
+  have top : halfModes ^ r ∉ prefixPort W (k+1) := by
+    rw [prefix_hit yes no,pow_succ]
+    exact Nat.not_dvd_of_pos_of_lt pos (by omega)
+  refine ⟨top,?_⟩
+  by_cases eq : r = 2^k
+  · have hit : halfModes ^ r ∈ prefixPort W k := (prefix_hit yes no k r).mpr (by rw [eq])
+    have b : edgeMode W (halfModes^r) k := by
+      refine ⟨hit,fun h => top ?_⟩
+      intro i hi
+      by_cases e : i = k
+      · exact e.symm ▸ h
+      · exact hit i (by omega)
+    simp only [moveDepth,ite_eq_left b,pow_succ]
+    omega
+  · have miss : ¬edgeMode W (halfModes^r) k :=
+      fun h => Nat.not_dvd_of_pos_of_lt pos (by omega) ((prefix_hit yes no k r).mp h.1)
+    have prev : ¬(0 < k ∧ edgeMode W (halfModes^r) (k-1)) := by
+      rintro ⟨hk,b⟩
+      have e : 2^k = 2 * 2^(k-1) := by rw [← pow_succ',Nat.sub_add_cancel hk]
+      have h := Nat.eq_of_dvd_of_lt_two_mul pos.ne' ((prefix_hit yes no _ r).mp b.1) (by omega)
+      omega
+    simp only [moveDepth,ite_eq_right miss,ite_eq_right prev]
+    omega
+
+theorem adaptive_path (yes : 1 ∈ W) (no : -1 ∉ W) (U : X ≃ X) (x : X) (r : ℕ) :
+    ∃ k : ℕ, (adaptiveStep W U)^[r+1] (1,0,x) = (halfModes^(r+1),k,U x) ∧
+      2^k < 2*(r+1) ∧ r+1 ≤ 2^k := by
+  induction r with
+  | zero =>
+    have h : (1 : ℕ → Circle) ∈ prefixPort W 1 := fun _ _ => yes
+    have e : ¬edgeMode W 1 0 := fun b => b.2 yes
+    exact ⟨0,by simp [adaptiveStep,moveDepth,h,e],by decide,by decide⟩
+  | succ r ih =>
+    obtain ⟨k,eq,l,u⟩ := ih
+    obtain ⟨miss,h⟩ := depth_advance yes no l u
+    refine ⟨_,?_,h⟩
+    rw [Function.iterate_succ_apply',eq]
+    simp only [adaptiveStep,Equiv.coe_fn_mk,ite_eq_right miss,pow_succ halfModes (r+1)]
+
+theorem adaptive_local (W : Set Circle) (U : X ≃ X) (x y : ℕ → Circle) (k : ℕ) (s : X)
+    (same : ∀ i ≤ k, x i = y i) :
+    (adaptiveStep W U (x,k,s)).2 = (adaptiveStep W U (y,k,s)).2 := by
+  have p (j : ℕ) (l : j ≤ k+1) : x ∈ prefixPort W j ↔ y ∈ prefixPort W j := by
+    constructor
+    · intro a i hi; rw [← same i (by omega)]; exact a i hi
+    · intro a i hi; rw [same i (by omega)]; exact a i hi
+  have b (j : ℕ) (l : j ≤ k) : edgeMode W x j ↔ edgeMode W y j := by
+    rw [edgeMode,edgeMode,p j (by omega),same j l]
+  simp only [adaptiveStep,Equiv.coe_fn_mk,moveDepth,b k le_rfl,b (k-1) (by omega),p _ le_rfl]
+
+theorem depth_required (yes : 1 ∈ W) (no : -1 ∉ W) (read : ℕ → ℕ)
+    (avoid : ∀ i : ℕ, 0 < i → halfModes ^ i ∉ prefixPort W (read i)) (j : ℕ) :
+    j < read (2^j) := by
+  by_contra! h
+  exact avoid _ (by positivity : 0 < (2:ℕ)^j) ((prefix_hit yes no _ _).mpr (pow_dvd_pow _ h))
+
+theorem finite_depth_hit {A : Type} [Fintype A] (yes : 1 ∈ W) (no : -1 ∉ W)
+    (state : ℕ → A) (read : A → ℕ) :
+    ∃ i : ℕ, 0 < i ∧ halfModes ^ i ∈ prefixPort W (read (state i)) := by
+  let k := Finset.univ.sup read
+  exact ⟨2^k,by positivity,(prefix_hit yes no _ _).mpr
+    (pow_dvd_pow 2 (Finset.le_sup (f := read) (Finset.mem_univ _)))⟩
+
+theorem adaptive_power (yes : 1 ∈ W) (no : -1 ∉ W) (U : X ≃ X) (x : X) (j : ℕ) :
+    ((adaptiveStep W U)^[2^j] (1,0,x)).2.1 = j := by
+  have pos : 0 < (2:ℕ)^j := by positivity
+  obtain ⟨k,e,l,u⟩ := adaptive_path yes no U x (2^j-1)
+  rw [Nat.sub_add_cancel pos] at e l u
+  rw [e]
+  change k = j
+  apply le_antisymm
+  · by_contra! h
+    have q := Nat.pow_le_pow_right (by decide : 0 < 2) (show j+1 ≤ k from h)
+    rw [pow_succ'] at q
+    omega
+  · by_contra! h
+    exact (Nat.pow_lt_pow_right (by decide : 1 < 2) h).not_ge u
+
+theorem depth_capacity {A : Type} [Fintype A] (yes : 1 ∈ W) (no : -1 ∉ W)
+    (U : X ≃ X) (x : X) (j : ℕ) (state : ℕ → A) (decode : A → ℕ)
+    (tracks : ∀ i ≤ 2^j, decode (state i) = ((adaptiveStep W U)^[i] (1,0,x)).2.1) :
+    j+1 ≤ Fintype.card A := by
+  let code (r : Fin (j+1)) := state (2^r.val)
+  have e (r : Fin (j+1)) : decode (code r) = r.val :=
+    (tracks _ (Nat.pow_le_pow_right (by decide) (Nat.le_of_lt_succ r.isLt))).trans
+      (adaptive_power yes no U x r.val)
+  have inj : Function.Injective code := fun i k h =>
+    Fin.ext ((e i).symm.trans ((congrArg decode h).trans (e k)))
+  simpa using Fintype.card_le_of_injective code inj
+
+theorem adaptive_rotor {Y : Type} [Fintype Y] [DecidableEq Y] (P : DensityMatrix (Bool × Y))
+    (n : ℕ) (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ} (hS : 0 < S)
+    (hm : 0 < m) (small : m < 2*J) (yes : 1 ∈ W) (no : -1 ∉ W) (r : ℕ) :
+    let g := spinDraw pc S J Q m
+    let a := gridStep g 4
+    let U := visitEquiv (Y := Y) (rotorLevels pc S J Q m) a n
+    let x := slotInput a g n P
+    let y := (adaptiveStep W U)^[r+1] (1,0,x)
+    (2^y.2.1 < 2*(r+1) ∧ r+1 ≤ 2^y.2.1) ∧
+      margL y.2.2 = pinchDensity Prod.fst P ∧
+      CutStationarity.mutualInfo y.2.2 = quantumRelEnt P (pinchDensity Prod.fst P) ∧
+      U y.2.2 = x := by
+  intro g a U x
+  obtain ⟨k,e,h⟩ := adaptive_path yes no U x r
+  rw [e]
+  obtain ⟨fair,_,phase⟩ := rotor_fair_beat pc hS hm small
+  have bal : writeChance g a = 1/2 := fair.1.2
+  exact ⟨h,rotor_channel pc hS hm small n P,visit_correlation _ _ _ _ _ bal phase,
+    visit_return _ _ _ _ _ phase⟩
+
+def scheduledRead (W : Set Circle) (U : X ≃ X) (x : X) (read : ℕ → ℕ) : ℕ → X
+  | 0 => x
+  | i+1 => if halfModes ^ i ∈ prefixPort W (read i) then
+      U (scheduledRead W U x read i) else scheduledRead W U x read i
+
+theorem finite_depth_echo {A : Type} [Fintype A] (yes : 1 ∈ W) (no : -1 ∉ W)
+    (U : X ≃ X) (x : X) (undo : U (U x) = x) (state : ℕ → A) (read : A → ℕ) :
+    ∃ i : ℕ, 1 < i ∧ scheduledRead W U x (read ∘ state) i = x := by
+  have hit := finite_depth_hit yes no state read
+  obtain ⟨pos,h⟩ := Nat.find_spec hit
+  have before (i : ℕ) (l : 0 < i) (r : i ≤ Nat.find hit) :
+      scheduledRead W U x (read ∘ state) i = U x := by
+    induction i with
+    | zero => omega
+    | succ i ih =>
+      rw [scheduledRead]
+      by_cases z : i = 0
+      · subst i
+        have start : halfModes ^ 0 ∈ prefixPort W (read (state 0)) := by
+          rw [pow_zero]
+          exact fun _ _ => yes
+        simp only [Function.comp_apply,ite_eq_left start,scheduledRead]
+      · have miss : halfModes ^ i ∉ prefixPort W (read (state i)) :=
+          fun e => Nat.find_min hit r ⟨by omega,e⟩
+        simp [miss,ih (by omega) (by omega)]
+  exact ⟨Nat.find hit + 1,by omega,by
+    rw [scheduledRead,before _ pos le_rfl]
+    simp [h,undo]⟩
+end
+end AdaptivePort
+
 end CurrentVote
 
 end FinitePeak
@@ -38877,5 +39073,16 @@ end QuarterField
 #print axioms depth_lock
 #print axioms sensor_echo
 #print axioms rotor_depth_test
+#print axioms edge_unique
+#print axioms depth_inverse
+#print axioms depth_advance
+#print axioms adaptive_path
+#print axioms adaptive_local
+#print axioms depth_required
+#print axioms finite_depth_hit
+#print axioms adaptive_power
+#print axioms depth_capacity
+#print axioms adaptive_rotor
+#print axioms finite_depth_echo
 end
 end SpineCutBudget.Orbit
