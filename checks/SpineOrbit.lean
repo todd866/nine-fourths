@@ -14696,6 +14696,180 @@ theorem two_point_metric (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enou
     rfl
   rwa [eq] at h
 
+
+section CurrentMetric
+open scoped ContDiff
+open Conformal.Inference
+variable (B : Design 4 n) (y : Fin n → Fin 4 → ℝ → ℝ) (g : ℝ)
+
+def loadRatio (t : ℝ) := 1 + (currentLoad B y 1 t - currentLoad B y 1 0) / g
+def loadDrive (t : ℝ) := Real.sqrt (loadRatio B y g t)
+
+/-- Proposed current law. The probe amplitude is a function of the currents alone. -/
+def LoadRun :=
+  (∀ t, 0 < loadRatio B y g t) ∧
+  (∀ j k, visibleCurrent B y j k 0 = visibleCurrent B y 1 1 0 * spatialFrame j k) ∧
+  ∀ i k t, HasDerivAt (y i k)
+    (g * (modes B).energyWeight i * B.row i k * loadDrive B y g t) t
+
+theorem load_deriv (pos : 0 < g) (run : LoadRun B y g) (t : ℝ) :
+    HasDerivAt (loadDrive B y g) (visibleCurrent B y 1 1 t) t := by
+  have h : HasDerivAt (currentLoad B y 1)
+      (∑ i, 2 * g * loadDrive B y g t * (B.row i 1 * y i 1 t)) t := by
+    unfold currentLoad
+    apply HasDerivAt.fun_sum
+    intro i _
+    convert ((run.2.2 i 1 t).pow 2).div_const ((modes B).energyWeight i) using 1
+    have := Conformal.Collective.energy_pos (modes B) i
+    field_simp
+    ring
+  rw [← Finset.mul_sum] at h
+  have d := (((h.sub_const (currentLoad B y 1 0)).div_const g).const_add 1).sqrt (run.1 t).ne'
+  apply d.congr_deriv
+  change 2*g*loadDrive B y g t * visibleCurrent B y 1 1 t / g /
+    (2 * loadDrive B y g t) = _
+  have w : 0 < loadDrive B y g t := Real.sqrt_pos.mpr (run.1 t)
+  field_simp
+
+theorem load_projection (shape : form B = power B • spatialFrame)
+    (run : LoadRun B y g) (j k : Fin 4) (t : ℝ) :
+    HasDerivAt (visibleCurrent B y j k)
+      (g * (modes B).temperature * power B * loadDrive B y g t * spatialFrame j k) t := by
+  have d : HasDerivAt (visibleCurrent B y j k)
+      (∑ i, B.row i j * (g * (modes B).energyWeight i * B.row i k * loadDrive B y g t)) t :=
+    HasDerivAt.fun_sum fun i _ => (run.2.2 i k t).const_mul _
+  rw [frame_sum,shape,Matrix.smul_apply,smul_eq_mul] at d
+  exact d.congr_deriv (by ring)
+
+theorem load_profile (pos : 0 < g) (shape : form B = power B • spatialFrame)
+    (run : LoadRun B y g) :
+    ∃ f : Profile, f.1 0 = 0 ∧ wave f = loadDrive B y g ∧ FrameFlow B f g y := by
+  have w := load_deriv B y g pos run
+  have v (t : ℝ) : HasDerivAt (visibleCurrent B y 1 1)
+      (g * (modes B).temperature * power B * loadDrive B y g t) t := by
+    have d := load_projection B y g shape run 1 1 t
+    rwa [show spatialFrame 1 1 = 1 by
+      norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ],mul_one] at d
+  have smooth (m : ℕ) : ContDiff ℝ m (loadDrive B y g) ∧
+      ContDiff ℝ m (visibleCurrent B y 1 1) := by
+    induction m with
+    | zero =>
+      simp only [Nat.cast_zero,contDiff_zero]
+      exact ⟨continuous_iff_continuousAt.mpr fun t => (w t).continuousAt,
+        continuous_iff_continuousAt.mpr fun t => (v t).continuousAt⟩
+    | succ m ih =>
+      rw [Nat.cast_succ,contDiff_succ_iff_deriv,contDiff_succ_iff_deriv]
+      refine ⟨⟨fun t => (w t).differentiableAt,by simp,?_⟩,
+        ⟨fun t => (v t).differentiableAt,by simp,?_⟩⟩
+      · rw [funext fun t => (w t).deriv]
+        exact ih.2
+      · rw [funext fun t => (v t).deriv]
+        exact contDiff_const.mul ih.1
+  have reg : ContDiff ℝ ∞ (loadDrive B y g) := contDiff_infty.mpr fun m => (smooth m).1
+  have nz (t : ℝ) : 0 < loadDrive B y g t := Real.sqrt_pos.mpr (run.1 t)
+  let f : Profile := ⟨fun t => -Real.log (loadDrive B y g t),
+    (reg.log fun t => (nz t).ne').neg⟩
+  have eq : wave f = loadDrive B y g := by
+    funext t
+    simp [f,wave,Real.exp_log (nz t)]
+  refine ⟨f,by simp [f,loadDrive,loadRatio],eq,?_⟩
+  rw [FrameFlow,eq]
+  refine ⟨?_,run.2.2⟩
+  intro j k t
+  let G := fun s => visibleCurrent B y j k s - visibleCurrent B y 1 1 s * spatialFrame j k
+  have zero (s : ℝ) : HasDerivAt G 0 s :=
+    ((load_projection B y g shape run j k s).sub ((v s).mul_const (spatialFrame j k))).congr_deriv
+      (sub_self _)
+  have e := is_const_of_deriv_eq_zero (fun s => (zero s).differentiableAt)
+    (fun s => (zero s).deriv) t 0
+  unfold G at e
+  rw [run.2.1 j k,sub_self] at e
+  exact ((w t).mul_const _).congr_deriv (sub_eq_zero.mp e).symm
+
+
+theorem frame_load (pos : 0 < g) (f : Profile) (init : f.1 0 = 0)
+    (ev : FrameFlow B f g y) : LoadRun B y g := by
+  have eq (t : ℝ) : loadRatio B y g t = wave f t ^ 2 := by
+    rw [loadRatio,current_change B f g y ev (by decide : (1 : Fin 4) ≠ 0),
+      mul_div_cancel_left₀ _ pos.ne',show wave f 0 = 1 by simp [wave,init]]
+    ring
+  have w (t : ℝ) : 0 < wave f t := Real.exp_pos _
+  have proj (j k : Fin 4) : visibleCurrent B y j k 0 = velocity f 0 * spatialFrame j k :=
+    (ev.1 j k 0).unique ((wave_deriv f 0).mul_const _)
+  refine ⟨fun t => (eq t).symm ▸ pow_pos (w t) 2,?_,?_⟩
+  · intro j k
+    rw [proj,proj,show spatialFrame 1 1 = 1 by
+      norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ],mul_one]
+  intro i k t
+  rw [loadDrive,eq,Real.sqrt_sq (w t).le]
+  exact ev.2 i k t
+
+theorem triad_load (r : ℕ) (pos : 0 < g) :
+    ∃ z, LoadRun (triad r) z g := by
+  exact ⟨_,frame_load (triad r) _ g pos _ (by simp [Conformal.linear]) (triad_flow g r pos).1⟩
+
+def loadDensity (c : ℝ) := (2*c*(g*(modes B).temperature))⁻¹
+
+def loadBanks (depth size shots : ℝ → ℕ) (s t : ℝ) :=
+  (countBank (modes B) initial depth size shots ray t).prod
+    (countBank (modes B) initial depth size shots (loadDrive B y g s • ray) t)
+
+theorem load_geometry (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (size : ℝ → ℕ) (hc : 0 < c) (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (run : LoadRun B y g) :
+    let η := loadDensity B g c
+    let Λ := 3 * (visibleCurrent B y 1 1 0 ^ 2 - g * (modes B).temperature * power B)
+    ∃ f : Profile, f.1 0 = 0 ∧ wave f = loadDrive B y g ∧
+      countFocus (modes B) initial depth size shots η c f ∧
+      (∀ s : ℝ, 0 < s →
+        (rayLevel (power B) f s = rayLevel (power B) (Conformal.Affine.reverse f) s ↔
+          visibleCurrent B y 1 1 0 = 0)) ∧
+      (∀ s : ℝ, 0 < s → ∀ x i j,
+        inProb (loadBanks initial B y g depth size shots s)
+          (fun t w => inferredEntry η c s x i j (countInfo t w.1) (countInfo t w.2))
+          (atPoint x (ConformalTime.metric f).g i j)) ∧
+      ∀ x, einsteinL f Λ x = couplingConstant (modes B).ħ η • gateStress B f c x := by
+  intro η Λ
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  have he : 0 < η := by unfold η loadDensity; positivity
+  obtain ⟨f,init,w,ev⟩ := load_profile B y g pos shape run
+  have bal : Balanced B := ⟨power B,by rw [shape,spatialFrame,smul_add]⟩
+  have scan : countCone (modes B) initial depth size shots (power B) := by
+    intro v hv
+    rw [← (cone B).mp bal v (inFan_isNull (by decide : 3 ≤ 4)
+      ((mem_fan (by decide : 3 ≤ 4) v).mp hv))]
+    exact count_info_limit _ _ deep many size v
+  have sq : ContactGeometry.rate B η c ^ 2 = g * (modes B).temperature * power B := by
+    apply mul_left_cancel₀ (show 2*η*c ≠ 0 by positivity)
+    rw [ContactGeometry.square B he hc]
+    unfold η loadDensity
+    field_simp
+  have ode : Solves f (ContactGeometry.rate B η c) := by
+    intro t
+    rw [sq,(frame_shape B f g y ev pos).2]
+  have focus := (count_focus_iff _ _ deep many scan active he hc f).mpr ode
+  have deriv : visibleCurrent B y 1 1 0 = -f.d1.1 0 := by
+    have d := wave_deriv f 0
+    rw [w] at d
+    simpa [velocity,wave,init] using (load_deriv B y g pos run 0).unique d
+  refine ⟨f,init,w,focus,?_,?_,?_⟩
+  · intro s hs
+    have ha : 0 < ContactGeometry.rate B η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+    rw [reversal_level ha hs active f ode init,deriv,neg_eq_zero]
+  · intro s hs x i j
+    have h := two_point_metric _ _ deep many scan active he hc f init focus hs x i j
+    have e : sectionRay f s = loadDrive B y g s • ray := by rw [← w]; rfl
+    unfold twoBanks at h
+    rw [e] at h
+    exact h
+  intro x
+  have h := profile_identity B f g y ev pos init he hc ode x
+  unfold Λ
+  rw [deriv,neg_sq,← sq]
+  exact h
+
+end CurrentMetric
+
 end CountMetric
 
 end QuarterField
@@ -15550,5 +15724,11 @@ end QuarterField
 #print axioms reversal_level
 #print axioms interpolate_cont
 #print axioms two_point_metric
+#print axioms load_deriv
+#print axioms load_projection
+#print axioms load_profile
+#print axioms frame_load
+#print axioms triad_load
+#print axioms load_geometry
 end
 end SpineCutBudget.Orbit

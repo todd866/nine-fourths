@@ -647,6 +647,14 @@ This calculation supplies a consistency test for a proposed geometry. It still u
 
 The estimator uses only the count summaries, coordinate labels and fixed scales. The observation model assumes the local probe couples through the unknown conformal factor. Two locations still require growing sample sizes, and the initial directional scan and focusing law remain premises.
 
+### Can the currents supply the probe without a metric input?
+
+[Orbit.load_geometry](../checks/SpineOrbit.lean#L14817) starts from the currents. On a reference spatial axis let L be the sum of squared currents divided by their respective energy weights. The proposed drive is the square root of 1 + (L(t) − L(0))/g, with positive coupling g. Each current changes in proportion to this drive. [Orbit.load_profile](../checks/SpineOrbit.lean#L14744) proves that the drive is smooth and generates the normalized conformal profile through its negative logarithm.
+
+The count experiment uses this drive at the second location. The estimate converges to each fixed metric entry. The second limiting reading distinguishes reversal exactly when the initial visible current is nonzero. Its square also enters the cosmological term in the model field equation. This identifies the initial asymmetry that the model uses.
+
+The calculation sets the entropy density to 1/(2cgT) with T the array temperature. It assumes the spatial response, aligned initial currents, positivity throughout the run, the current law and the existing stress prescription. [Orbit.frame_load](../checks/SpineOrbit.lean#L14790) gives the converse for normalized frame solutions. This is a reformulation of the coupling within the conformal model. It leaves the physical origin of that coupling open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -686,6 +694,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Current-driven metric | [Orbit.load_geometry](../checks/SpineOrbit.lean#L14817) | A closed current law supplies the probe, a conformal profile, the focusing relation and the model field equation. | Positive load ratio, spatial response, initial alignment and specified stress and density. |
+| Current-driven metric | [Orbit.load_profile](../checks/SpineOrbit.lean#L14744) | The normalized inverse conformal factor is the square root of the relative load expression. | Assumes a differentiable current solution on the whole time axis. |
+| Current-driven metric | [Orbit.load_deriv](../checks/SpineOrbit.lean#L14715) | The derivative of the probe amplitude is the visible current. | The current law is a modelling choice. |
+| Current-driven metric | [Orbit.frame_load](../checks/SpineOrbit.lean#L14790) | Every normalized frame solution satisfies the closed current law. | Positive coupling and fixed spatial reference axis. |
+| Current-driven metric | [Orbit.triad_load](../checks/SpineOrbit.lean#L14807) | The three-mode example admits such currents. | Existence for the triad uses the explicit frame solution. |
 | Two locations | [Orbit.two_point_metric](../checks/SpineOrbit.lean#L14668) | Count estimates at the origin and one positive coordinate time recover each fixed metric entry in probability. | Assumes conformal probe coupling, normalized focusing profile, known scales and the count schedule. |
 | Two locations | [Orbit.reversal_level](../checks/SpineOrbit.lean#L14625) | The second limiting response agrees with its reversal exactly when the initial slope vanishes. | Positive separation and a common coordinate orientation. |
 | Two locations | [Orbit.level_unique](../checks/SpineOrbit.lean#L14612) | One more limiting response determines a normalized profile for a fixed focusing rate. | The two profiles solve the same equation. |
@@ -2197,6 +2210,12 @@ python3 tools/registration_map.py --route Orbit.two_point_metric Orbit.wave_inte
 python3 tools/registration_map.py --route Orbit.two_point_metric Orbit.level_counts
 python3 tools/registration_map.py --route Orbit.two_point_metric Orbit.count_error
 python3 tools/registration_map.py --route Orbit.reversal_level Orbit.level_unique
+python3 tools/registration_map.py --route Orbit.load_geometry Orbit.load_deriv
+python3 tools/registration_map.py --route Orbit.load_geometry Orbit.frame_shape
+python3 tools/registration_map.py --route Orbit.load_geometry Orbit.two_point_metric
+python3 tools/registration_map.py --route Orbit.load_geometry Orbit.profile_identity
+python3 tools/registration_map.py --route Orbit.load_geometry Orbit.reversal_level
+python3 tools/registration_map.py --route Orbit.triad_load Orbit.frame_load
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
