@@ -248,6 +248,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Gate reversal | [ContactRecovery.local_obstruction](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L180) | Individual probe unitaries cannot cover the late per-tick budget, even with zero reset cost. | Three-axis clock, positive external drive, identical preparations, no joint operations or ancillary credit. |
 | Gate reversal | [ContactRecovery.full_credit](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L197) | Crediting the entire exchange leaves only the conditional reset cost. | Usable energy credit and a separate retained record are assumptions. |
 | Gate reversal | [ContactRecovery.batch_reversal](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L231) | The drop in probe energy under joint reversal equals the whole modeled batch transfer. | Ideal inverse gates, identical preparations and positive external drive. |
+| Pointer | [ContactRecovery.eraseBit](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L245) | Undoing the excitation write restores the blank and the joint state. | Coherent access to the probe and pointer. |
+| Pointer | [ContactRecovery.kept_obstruction](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L295) | Keeping a record of the excitation blocks isolated recovery of the original population even after gate reversal. | Exact sign gate, deep preparation and sufficiently weak nonzero drive. The pointer is inaccessible. |
+| Pointer | [ContactRecovery.moved_state](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L343) | Controlled feedback clears the excitation and transfers the full probe marginal to the pointer. | Blank two-state pointer and reversible control. |
+| Pointer | [ContactRecovery.recorded_gain](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L362) | Pointer entropy equals input label entropy plus the mutual information created by the gate. | Exact sign gate and excitation readout after feedback. |
+| Pointer | [ContactRecovery.reset_budget](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L374) | The minimum model heat for clearing the label is kT times that sum. | Classical reset with no side information under the entropy balance criterion. |
+| Pointer | [ContactRecovery.reset_with_copy](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L383) | A retained identical label permits zero heat for this reset. | The copy remains in memory. |
+| Pointer | [ContactRecovery.reuse_overrun](../lean/mathlib/Unification/RegistrationHeat/ContactRecovery.lean#L389) | The sum of separate pointer reset budgets eventually exceeds the cell energy. | One such label per array, no side information, fixed positive bath temperature, deep preparation and exponential drive decay. |
 
 ## How the proofs connect
 
@@ -393,6 +400,12 @@ If only the probe marginal remains accessible, its late state is diagonal with e
 
 The energy decrease under joint reversal does not by itself establish useful work extraction. The full-credit budget assumes a way to capture the energy and an independently retained record. The original probe–auxiliary mutual information is gone after reversal. Preserving a copy elsewhere would require modeling the additional interaction and its effect on the inverse.
 
+### What survives gate reversal?
+
+Start with a blank pointer and write the excitation into it. Undoing the write restores the blank. Keeping the pointer out of reach leaves a dephased probe even when the sign gate is reversed. With access to the pointer, reversible feedback can instead clear the probe and leave its state in memory.
+
+The distinction matters for the energy budget. As the drive weakens, the label still contains the uncertainty of the prepared input. Charging a separate reset for every array eventually exceeds the cell energy. A surviving copy changes this calculation because it can determine the label being cleared. This comparison does not price the preparation of fresh blanks, establish the cost of a joint reset or select a global direction of time.
+
 ## From the contact word to the field equation
 
 ### Finite phase interaction
@@ -504,6 +517,10 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactRecovery.kept_obstruction ContactRecovery.inverse_cut
+python3 tools/registration_map.py --route ContactRecovery.recorded_gain ContactRecovery.moved_state
+python3 tools/registration_map.py --route ContactRecovery.reuse_overrun ContactRecovery.recorded_gain
+python3 tools/registration_map.py --route ContactRecovery.reuse_overrun ContactDimension.fixed_cost
 python3 tools/registration_map.py --route ContactRecovery.batch_reversal ContactRecovery.coherent
 python3 tools/registration_map.py --route ContactRecovery.local_obstruction ContactRecovery.passive
 python3 tools/registration_map.py --route ContactRecovery.local_obstruction ContactDimension.Reuse.transfer_grows
