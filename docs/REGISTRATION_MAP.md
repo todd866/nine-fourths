@@ -1552,6 +1552,16 @@ By [Orbit.slot_strength](../checks/SpineOrbit.lean#L32880) the squared magnitude
 
 The slot indices order two interactions. They do not measure elapsed time. The flag pinching is an additional registration operation in this comparison. The reversible contacts alone have left the write location coherent. This limits what one can infer about an arrow of time from the single-pair result in [Orbit.emitted_entropy](../checks/SpineOrbit.lean#L32724).
 
+### Can an oscillator register which contact wrote the record?
+
+Take the coherent pair of slots in [Orbit.slot_witness](../checks/SpineOrbit.lean#L32947). Reversibly encode whether the first slot is occupied into a blank auxiliary flag. Let the spin contact act on that flag, retaining the two slots as spectators. Apply the inverse encoding. [Orbit.flag_reuse](../checks/SpineOrbit.lean#L33128) proves that the flag returns to its blank state in product with the observed output. This makes the flag reusable. The outgoing carriers are still excluded from observation.
+
+**What changes?** The calculation keeps every cross term in the encoding. By [Orbit.flag_mixture](../checks/SpineOrbit.lean#L33014) the channel on the two slots is qₙ times the identity channel plus (1 − qₙ) times pinching across the early flag. It preserves coherence within each class. A half turn implements the full operation by [Orbit.flag_half_turn](../checks/SpineOrbit.lean#L33118). At any intermediate stage, the squared interference between an early and a late write is qₙ² p₁(1 − p₁)p₂.
+
+**What becomes durable locally?** For ordinary returns of the two fixed rotating-source gaps, [Orbit.slot_read_rotor](../checks/SpineOrbit.lean#L33085) proves that this interference tends to zero while both individual slot states stay unchanged at every step. If both histories have positive weight, the joint entropy gain tends to the strictly positive relative entropy to the flag-pinched state. This changes correlations even when neither local state reveals the change.
+
+The flag observable and its reversible encoding are chosen. The model requires a separate active source for the probe, fresh pairs, return-triggered coupling and restricted access to the emitted carriers. It supplies no irreversible global collapse, unique outcome or preferred time orientation.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1591,6 +1601,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Registration of the write location | [Orbit.flag_encoded](../checks/SpineOrbit.lean#L32992) | The oscillator acts on the coherently encoded flag while the original system is a spectator. | Apply the fresh contact channel to every matrix block, including cross terms. |
+| Registration of the write location | [Orbit.flag_reuse](../checks/SpineOrbit.lean#L33128) | The inverse encoding restores a blank flag in product with the output state. | The outgoing oscillator carriers remain outside the observed system. |
+| Registration of the write location | [Orbit.flag_mixture](../checks/SpineOrbit.lean#L33014) | For any finite label map the reduced system mixes the identity and pinching across its label classes. | The mixing weight of the identity is the no-write product. |
+| Registration of the write location | [Orbit.flag_half_turn](../checks/SpineOrbit.lean#L33118) | A single half turn implements the exact label pinching. | Positive coupling, a fresh pair and an active probe source. |
+| Registration of the write location | [Orbit.slot_read_local](../checks/SpineOrbit.lean#L33048) | Both individual slot marginals remain fixed during partial registration. | One available transition in the original two-slot experiment and a definite input label. |
+| Registration of the write location | [Orbit.slot_read_strength](../checks/SpineOrbit.lean#L33074) | The squared early/late cross term is multiplied by qₙ². | qₙ is the auxiliary contact sequence’s no-write product. |
+| Registration of the write location | [Orbit.slot_read_rotor](../checks/SpineOrbit.lean#L33085) | Ordinary rotor returns suppress the write-location cross term and produce a strictly positive joint entropy gain in the limit. | Both write locations must be possible. Two fixed gaps drive the auxiliary contacts. |
 | Joint record of two contacts | [Orbit.second_marginal](../checks/SpineOrbit.lean#L32773) | Keeping the first pair and interacting with a fresh second pair preserves the first pair’s reduced state. | One available source transition and a definite input label. |
 | Joint record of two contacts | [Orbit.slot_cross](../checks/SpineOrbit.lean#L32869) | The early and late histories have a joint off-diagonal entry given by the overlap of their amplitudes. | The source and label are traced out only after both contacts. |
 | Joint record of two contacts | [Orbit.slot_strength](../checks/SpineOrbit.lean#L32880) | The squared magnitude of the cross term equals p₁(1 − p₁)p₂. | p₂ is conditional on the source still being active. |
@@ -4496,6 +4513,13 @@ python3 tools/registration_map.py --route Orbit.slot_entropy_rise Orbit.slot_cro
 python3 tools/registration_map.py --route Orbit.slot_marginals Orbit.fresh_iso
 python3 tools/registration_map.py --route Orbit.slot_witness Orbit.slot_marginals
 python3 tools/registration_map.py --route Orbit.slot_witness Orbit.slot_entropy_rise
+python3 tools/registration_map.py --route Orbit.flag_reuse Orbit.spin_mixture
+python3 tools/registration_map.py --route Orbit.flag_half_turn Orbit.flag_clean
+python3 tools/registration_map.py --route Orbit.slot_read_rotor Orbit.spin_detunes
+python3 tools/registration_map.py --route Orbit.slot_read_rotor Orbit.slot_marginals
+python3 tools/registration_map.py --route Orbit.slot_read_rotor Orbit.slot_strength
+python3 tools/registration_map.py --route Orbit.slot_read_rotor Orbit.entropy_limit
+python3 tools/registration_map.py --route Orbit.slot_read_rotor Orbit.orbit_envelope
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

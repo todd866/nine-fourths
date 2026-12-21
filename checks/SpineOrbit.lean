@@ -32970,6 +32970,169 @@ theorem slot_witness (b : B) {d : ℝ} (hd : 0 < d) :
 end
 end TwoSlots
 
+section OscillatorFlag
+open Filter Topology
+noncomputable section
+variable {N : ℕ} {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+
+/-- Apply the label channel to each probe block, with the original system as spectator. -/
+def flagBlocks (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (n : ℕ)
+    (M : Matrix (X × B) (X × B) ℂ) : Matrix (X × B) (X × B) ℂ :=
+  Matrix.of fun u v => labelOutput i.castSucc d t
+    (Matrix.of fun a b => M (u.1,a) (v.1,b)) n u.2 v.2
+
+def flagRun (F : X → B) (blank : B) (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (n : ℕ)
+    (R : Matrix X X ℂ) :=
+  unitaryConj (measurementUnitary F blank)ᴴ
+    (flagBlocks i d t n (measurementDilation F blank R))
+
+def flagView (F : X → B) (blank : B) (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (n : ℕ)
+    (R : Matrix X X ℂ) := partialTraceRight (flagRun F blank i d t n R)
+
+theorem flag_encoded (F : X → B) (blank : B) (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (n : ℕ)
+    (R : Matrix X X ℂ) :
+    flagBlocks i d t n (measurementDilation F blank R) =
+      measurementDilation F blank ((noWrite d t n : ℂ) • R +
+        (1 - (noWrite d t n : ℂ)) • pinch F R) := by
+  ext ⟨x,a⟩ ⟨y,b⟩ : 2
+  simp only [flagBlocks,Matrix.of_apply,spin_mixture,Matrix.add_apply,Matrix.smul_apply,
+    smul_eq_mul,pinch_apply,id_eq,measurementDilation_apply]
+  by_cases h : a = F x ∧ b = F y
+  · obtain ⟨rfl,rfl⟩ := h
+    simp
+  · simp [h]
+
+theorem flag_clean (F : X → B) (blank : B) (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (n : ℕ)
+    (R : Matrix X X ℂ) :
+    flagRun F blank i d t n R =
+      initialJointState ((noWrite d t n : ℂ) • R +
+        (1 - (noWrite d t n : ℂ)) • pinch F R) blank := by
+  rw [flagRun,flag_encoded,unitaryConj,measurementDilation,conjTranspose_conjTranspose,
+    ← Matrix.mul_assoc,← Matrix.mul_assoc,(measurementUnitary_isUnitary F blank).2,
+    one_mul,Matrix.mul_assoc,(measurementUnitary_isUnitary F blank).2,mul_one]
+
+theorem flag_mixture (F : X → B) (blank : B) (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (n : ℕ)
+    (R : Matrix X X ℂ) :
+    flagView F blank i d t n R =
+      (noWrite d t n : ℂ) • R + (1 - (noWrite d t n : ℂ)) • pinch F R := by
+  rw [flagView,flag_clean]
+  ext x y : 2
+  simp [partialTraceRight,initialJointState,Matrix.single_apply]
+
+def flagState (F : X → B) (blank : B) (i : Fin N) (d : ℝ) (t : ℕ → ℝ) (n : ℕ)
+    (ρ : DensityMatrix X) : DensityMatrix X where
+  mat := flagView F blank i d t n ρ.mat
+  posSemidef := by
+    rw [flag_mixture,← pinchDensity_mat]
+    have hn := quiet_interval d t n
+    exact (ρ.posSemidef.smul (Complex.zero_le_real.mpr hn.1)).add
+      ((pinchDensity F ρ).posSemidef.smul (by exact_mod_cast sub_nonneg.mpr hn.2))
+  trace_eq_one := by
+    rw [flag_mixture,← pinchDensity_mat,Matrix.trace_add,Matrix.trace_smul,Matrix.trace_smul,
+      ρ.trace_eq_one,(pinchDensity F ρ).trace_eq_one,smul_eq_mul,smul_eq_mul]
+    ring
+
+theorem flag_entropy_limit (F : X → B) (blank : B) (i : Fin N) (d : ℝ) (t : ℕ → ℝ)
+    (ρ : DensityMatrix X) (decay : Tendsto (noWrite d t) atTop (𝓝 0)) :
+    Tendsto (fun n => vonNeumannEntropy (flagState F blank i d t n ρ) - vonNeumannEntropy ρ)
+      atTop (𝓝 (quantumRelEnt ρ (pinchDensity F ρ))) := by
+  rw [← vonNeumann_pinch_sub_eq_relEnt]
+  apply Filter.Tendsto.sub_const
+  apply entropy_limit
+  intro b c
+  simp only [flagState,flag_mixture,pinchDensity_mat,Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+  have h := decay.ofReal
+  simpa using (h.mul_const (ρ.mat b c)).add
+    ((tendsto_const_nhds (x := (1 : ℂ)) |>.sub h).mul_const (pinch F ρ.mat b c))
+
+theorem slot_read_local (b : B) (d t s : ℝ) (i : Fin N) (g : ℝ) (u : ℕ → ℝ) (n : ℕ) :
+    let ρ := slotState b d t s
+    let σ := flagState earlyFlag false i g u n ρ
+    partialTraceLeft σ.mat = partialTraceLeft ρ.mat ∧
+      partialTraceRight σ.mat = partialTraceRight ρ.mat := by
+  intro ρ σ
+  have eq : σ.mat = (noWrite g u n : ℂ) • ρ.mat +
+      (1 - (noWrite g u n : ℂ)) • pinch earlyFlag ρ.mat := flag_mixture _ _ _ _ _ _ _
+  rw [eq]
+  obtain ⟨hl,hr⟩ := slot_marginals b d t s
+  change partialTraceLeft (pinch earlyFlag ρ.mat) = partialTraceLeft ρ.mat at hl
+  change partialTraceRight (pinch earlyFlag ρ.mat) = partialTraceRight ρ.mat at hr
+  constructor
+  · ext a c : 2
+    have e := congrArg (fun M => M a c) hl
+    simp only [partialTraceLeft,Matrix.of_apply,Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,
+      Finset.sum_add_distrib,← Finset.mul_sum] at e ⊢
+    rw [e]
+    ring
+  · ext a c : 2
+    have e := congrArg (fun M => M a c) hr
+    simp only [partialTraceRight,Matrix.of_apply,Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,
+      Finset.sum_add_distrib,← Finset.mul_sum] at e ⊢
+    rw [e]
+    ring
+
+theorem slot_read_strength (b : B) (d t s : ℝ) (i : Fin N) (g : ℝ) (u : ℕ → ℝ) (n : ℕ) :
+    let σ := flagState earlyFlag false i g u n (slotState b d t s)
+    Complex.normSq (σ.mat (fullSlot b,emptySlot B) (emptySlot B,fullSlot b)) =
+      (noWrite g u n)^2 * (writeChance d t * (quietWeight d t * writeChance d s)) := by
+  intro σ
+  have diff : earlyFlag (fullSlot b,emptySlot B) ≠ earlyFlag (emptySlot B,fullSlot b) := by
+    simp [earlyFlag,fullSlot,emptySlot]
+  simp only [σ,flagState,flag_mixture,Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,
+    pinch_apply,ite_eq_right diff,mul_zero,add_zero,Complex.normSq_mul,
+    Complex.normSq_ofReal,slot_strength,pow_two]
+
+theorem slot_read_rotor (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+    (hS : 0 < S) (hm : 0 < m) (small : m < 2*(J-m)) (a : Circle)
+    (b : B) (d t s : ℝ) (early : 0 < writeChance d t) (miss : writeChance d t < 1)
+    (late : 0 < writeChance d s) (i : Fin N) :
+    let g := spinDraw pc S J Q m
+    let e := spinDraw pc S (J-m) Q m
+    let u := orbitAngle a (returnTurn g e) g
+    let ρ := slotState b d t s
+    let σ := fun n => flagState earlyFlag false i g u n ρ
+    (∀ n, partialTraceLeft (σ n).mat = partialTraceLeft ρ.mat ∧
+      partialTraceRight (σ n).mat = partialTraceRight ρ.mat) ∧
+    Tendsto (fun n => Complex.normSq ((σ n).mat (fullSlot b,emptySlot B)
+      (emptySlot B,fullSlot b))) atTop (𝓝 0) ∧
+    Tendsto (fun n => vonNeumannEntropy (σ n) - vonNeumannEntropy ρ)
+      atTop (𝓝 (quantumRelEnt ρ (pinchDensity earlyFlag ρ))) ∧
+    0 < quantumRelEnt ρ (pinchDensity earlyFlag ρ) := by
+  intro g e u ρ σ
+  have he : 0 < e := spin_draw_pos pc hS _ _ _ hm small
+  have lag : e < g := spin_detunes pc hS J Q hm.ne'
+  have nz : returnTurn g e ≠ 1 := by
+    unfold returnTurn
+    simpa using beat_lag (N := 1) he lag
+  have decay : Tendsto (noWrite g u) atTop (𝓝 0) := orbit_decay a nz (he.trans lag).ne'
+  refine ⟨slot_read_local b d t s i g u,?_,flag_entropy_limit _ _ _ _ _ _ decay,?_⟩
+  · have eq (n : ℕ) : Complex.normSq ((σ n).mat (fullSlot b,emptySlot B)
+        (emptySlot B,fullSlot b)) = (noWrite g u n)^2 *
+        (writeChance d t * (quietWeight d t * writeChance d s)) :=
+      slot_read_strength b d t s i g u n
+    simp_rw [eq]
+    simpa using (decay.pow 2).mul_const (writeChance d t * (quietWeight d t * writeChance d s))
+  · rw [← vonNeumann_pinch_sub_eq_relEnt,sub_pos]
+    exact slot_entropy_rise b d t s early miss late
+
+theorem flag_half_turn (F : X → B) (blank : B) (i : Fin N) {g : ℝ} (hg : 0 < g)
+    (ρ : DensityMatrix X) :
+    flagState F blank i g (fun _ => gridStep g 2) 1 ρ = pinchDensity F ρ := by
+  have hit : gridStep g 2 * g = Real.pi := by
+    unfold gridStep
+    push_cast
+    field_simp
+  apply DensityMatrix.ext
+  simp [flagState,flag_mixture,noWrite,quietWeight,hit,Real.cos_pi,pinchDensity_mat]
+
+theorem flag_reuse (F : X → B) (blank : B) (i : Fin N) (d : ℝ) (t : ℕ → ℝ)
+    (n : ℕ) (R : Matrix X X ℂ) :
+    flagRun F blank i d t n R = initialJointState (flagView F blank i d t n R) blank := by
+  rw [flag_mixture,flag_clean]
+
+end
+end OscillatorFlag
+
 end CurrentVote
 
 end FinitePeak
@@ -35025,5 +35188,14 @@ end QuarterField
 #print axioms first_diagonal
 #print axioms slot_marginals
 #print axioms slot_witness
+#print axioms flag_encoded
+#print axioms flag_clean
+#print axioms flag_mixture
+#print axioms flag_entropy_limit
+#print axioms slot_read_local
+#print axioms slot_read_strength
+#print axioms slot_read_rotor
+#print axioms flag_half_turn
+#print axioms flag_reuse
 end
 end SpineCutBudget.Orbit
