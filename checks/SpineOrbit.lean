@@ -22092,6 +22092,196 @@ theorem branch_unique (G : QuantumHistory J B) (σ : DensityMatrix J)
 
 end FirstProjection
 
+
+section ScanLedger
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {J B M : Type} [Fintype J] [DecidableEq J] [Fintype B] [DecidableEq B]
+  [Fintype M] [DecidableEq M] {bath : ThermalBath}
+
+theorem coherent_scan (b : ℕ → J → B) (ν : ProbDist J) (n : ℕ) :
+    vonNeumannEntropy ((sectorScan b (sqrtState ν)).state n) =
+      shannonEntropy ((sectorScan b (sqrtState ν)).seqDist n) := by
+  rw [sector_state,sector_law,diagDist_sqrtState,retained_entropy]
+
+theorem resolved_scan (b : ℕ → J → B) (ρ : DensityMatrix J) {n : ℕ}
+    (inj : Function.Injective (sectorWord b n)) :
+    (sectorScan b ρ).unpaid n = vonNeumannEntropy ρ := by
+  rw [QuantumHistory.unpaid,word_final b ρ inj,sector_law,
+    shannonEntropy_push_of_injective inj,← vonNeumann_pinch_id ρ]
+  exact sub_sub_cancel _ _
+
+noncomputable def predictorLoss (Q : QuantumCutRecord bath J B M) (m : ℕ) :=
+  condEntropy (Q.toHistory.joint m) - condEntropy (Q.hist.seqJoint m)
+
+theorem predictor_nonneg (Q : QuantumCutRecord bath J B M) (m : ℕ) :
+    0 ≤ predictorLoss Q m :=
+  sub_nonneg.mpr (Q.hist.condEntropy_seqJoint_le_recJoint Q.init Q.u m)
+
+theorem fresh_prediction (Q : QuantumCutRecord bath J B M) (m : ℕ)
+    (fresh : Q.hist.seqJoint m =
+      (fstDist (Q.hist.seqJoint m)).prod (sndDist (Q.hist.seqJoint m))) :
+    predictorLoss Q m = 0 := by
+  have sm : sndDist (Q.hist.seqJoint m) = blockDist (Q.hist.blk m) (Q.hist.pre m) := by
+    unfold sndDist QuantumHistory.seqJoint
+    rw [pushDist_pushDist]
+    exact Q.hist.seqDist_last m
+  have eq : sndDist (Q.toHistory.joint m) = sndDist (Q.hist.seqJoint m) :=
+    (Q.hist.sndDist_recJoint Q.init Q.u m).trans sm.symm
+  apply le_antisymm _ (predictor_nonneg Q m)
+  rw [predictorLoss,sub_nonpos, (condEntropy_eq_iff_indep _).mpr fresh,← eq]
+  exact condEntropy_le _
+
+theorem ledger_parts (Q : QuantumCutRecord bath J B M) {p q : ℕ} (h : p ≤ q) :
+    Q.toHistory.condInfo p q -
+      (vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p)) =
+    (Q.hist.unpaid q - Q.hist.unpaid p) +
+      ∑ m ∈ Finset.Ico p q, predictorLoss Q m := by
+  unfold predictorLoss
+  rw [Finset.sum_sub_distrib,(Q.hist.entropy_stretch_le h).2]
+  unfold QuantumHistory.unpaid CorrRecordHistory.condInfo
+  ring
+
+theorem unpaid_mono (G : QuantumHistory J B) : Monotone G.unpaid := by
+  intro p q h
+  have t := (G.entropy_stretch_le h).1.trans_eq (G.entropy_stretch_le h).2
+  unfold QuantumHistory.unpaid
+  linarith
+
+theorem ledger_exact (Q : QuantumCutRecord bath J B M) {p q : ℕ} (h : p ≤ q) :
+    vonNeumannEntropy (Q.hist.state q) - vonNeumannEntropy (Q.hist.state p) =
+      Q.toHistory.condInfo p q ↔
+    Q.hist.unpaid q = Q.hist.unpaid p ∧ ∀ m ∈ Finset.Ico p q, predictorLoss Q m = 0 := by
+  rw [← sub_eq_zero,← neg_sub,neg_eq_zero,ledger_parts Q h,
+    add_eq_zero_iff_of_nonneg (sub_nonneg.mpr (unpaid_mono Q.hist h))
+      (Finset.sum_nonneg fun m _ => predictor_nonneg Q m),
+    sub_eq_zero,Finset.sum_eq_zero_iff_of_nonneg (fun m _ => predictor_nonneg Q m)]
+
+theorem resolved_exact (Q : QuantumCutRecord bath J B M) (b : ℕ → J → B)
+    (ρ : DensityMatrix J) (scan : Q.hist = sectorScan b ρ) {n : ℕ}
+    (inj : Function.Injective (sectorWord b n)) :
+    initialGain Q.hist n = Q.toHistory.condInfo 0 n ↔
+    vonNeumannEntropy ρ = 0 ∧ ∀ m ∈ Finset.Ico 0 n, predictorLoss Q m = 0 := by
+  change vonNeumannEntropy (Q.hist.state n) - vonNeumannEntropy (Q.hist.state 0) = _ ↔ _
+  rw [ledger_exact Q (Nat.zero_le n),Q.hist.unpaid_zero,scan,resolved_scan b ρ inj]
+
+variable {d : ℕ} {H : Measurer d}
+
+theorem pencil_exact (D : Reading H) {k : Fin d → ℝ} (hk : IsNull k) :
+    entropy D k = Real.log 2 * D.loss.bits k ↔
+    let P := D.cut.pencil k
+    let Q := D.quantum.quantum k
+    Q.hist.unpaid P.q = Q.hist.unpaid P.p ∧
+      ∀ m ∈ Finset.Ico P.p P.q, predictorLoss Q m = 0 := by
+  rw [← D.cut.labels_are_lost k hk,D.quantum.condInfo_eq hk]
+  simp only [entropy,PhaseOrbit.produced,PhaseOrbit.density_eq]
+  exact ledger_exact _ (D.cut.pencil k).hpq
+
+theorem resolved_tail (b : ℕ → J → B) (ρ : DensityMatrix J) {p q : ℕ} (h : p ≤ q)
+    (inj : Function.Injective (sectorWord b p)) :
+    (sectorScan b ρ).unpaid q = (sectorScan b ρ).unpaid p := by
+  have full : Function.Injective (sectorWord b q) := by
+    intro i j e
+    apply inj
+    funext k
+    exact congrFun e (Fin.castLE h k)
+  rw [resolved_scan b ρ full,resolved_scan b ρ inj]
+
+theorem coherent_unpaid (b : ℕ → J → B) (ν : ProbDist J) (n : ℕ) :
+    (sectorScan b (sqrtState ν)).unpaid n = 0 := by
+  rw [QuantumHistory.unpaid,coherent_scan,
+    show (sectorScan b (sqrtState ν)).ρ₀ = sqrtState ν from rfl,vonNeumann_sqrtState]
+  ring
+
+def ScanReady (D : Reading H) : Prop :=
+  ∀ k, IsNull k →
+    let P := D.cut.pencil k
+    let Q := D.quantum.quantum k
+    (∃ b : ℕ → D.quantum.V k → (D.cut.pencil k).β, ∃ ρ : DensityMatrix (D.quantum.V k),
+      Q.hist = sectorScan b ρ ∧
+        ((∃ ν, ρ = sqrtState ν) ∨ Function.Injective (sectorWord b P.p))) ∧
+    ∀ m ∈ Finset.Ico P.p P.q, DecodesAt Q m ∨
+      Q.hist.seqJoint m = (fstDist (Q.hist.seqJoint m)).prod (sndDist (Q.hist.seqJoint m))
+
+theorem scan_saturates (D : Reading H) (ready : ScanReady D) {k : Fin d → ℝ} (hk : IsNull k) :
+    entropy D k = Real.log 2 * D.loss.bits k := by
+  obtain ⟨⟨b,ρ,scan,prep⟩,predict⟩ := ready k hk
+  apply (pencil_exact D hk).mpr
+  constructor
+  · rw [scan]
+    rcases prep with ⟨ν,rfl⟩ | inj
+    · rw [coherent_unpaid,coherent_unpaid]
+    exact resolved_tail b ρ (D.cut.pencil k).hpq inj
+  intro m hm
+  rcases predict m hm with dec | fresh
+  · exact sub_eq_zero.mpr (decoded_step _ dec).symm
+  exact fresh_prediction _ _ fresh
+
+theorem scan_no_gap (D : Reading H) (ready : ScanReady D) (rev : D.loss.Reversible) :
+    NoGap D := by
+  intro k hk
+  refine ⟨scan_saturates D ready hk,?_⟩
+  rw [eq_div_iff_mul_eq H.bath.kT_pos.ne',mul_comm,bath_kT]
+  exact (D.loss.heat_law rev k hk).symm
+
+theorem scan_bank_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (ready : ∀ x, ScanReady (R x))
+    (rev : ∀ x, (R x).loss.Reversible) (hd : 3 ≤ d)
+    (L : ∀ x, EnergyReading (R x)) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → bankGain (R x) (L x) k =
+        (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  exact bank_field R (fun x => scan_no_gap _ (ready x) (rev x)) hd L
+
+noncomputable def recordDeficit (D : Reading H) (k : Fin d → ℝ) :=
+  let P := D.cut.pencil k
+  let Q := D.quantum.quantum k
+  (Q.hist.unpaid P.q - Q.hist.unpaid P.p) +
+    ∑ m ∈ Finset.Ico P.p P.q, predictorLoss Q m
+
+noncomputable def crossingExcess (D : Reading H) (k : Fin d → ℝ) :=
+  H.deltaQ k / H.bath.kT - Real.log 2 * D.loss.bits k
+
+theorem deficits_nonneg (D : Reading H) {k : Fin d → ℝ} (hk : IsNull k) :
+    0 ≤ recordDeficit D k ∧ 0 ≤ crossingExcess D k :=
+  ⟨add_nonneg (sub_nonneg.mpr (unpaid_mono _ (D.cut.pencil k).hpq))
+    (Finset.sum_nonneg fun m _ => predictor_nonneg _ m),sub_nonneg.mpr (bounds D hk).2⟩
+
+theorem record_deficit (D : Reading H) {k : Fin d → ℝ} (hk : IsNull k) :
+    Real.log 2 * D.loss.bits k - entropy D k = recordDeficit D k := by
+  rw [← D.cut.labels_are_lost k hk,D.quantum.condInfo_eq hk]
+  simp only [entropy,PhaseOrbit.produced,PhaseOrbit.density_eq]
+  exact ledger_parts _ (D.cut.pencil k).hpq
+
+theorem bank_flux_parts (D : Reading H) (L : EnergyReading D) {k : Fin d → ℝ} (hk : IsNull k) :
+    bankGain D L k + recordDeficit D k + crossingExcess D k = H.deltaQ k / H.bath.kT := by
+  rw [bank_gain,cut_info_eq,← record_deficit D hk,crossingExcess]
+  ring
+
+theorem bank_balance_parts (D : Reading H) (L : EnergyReading D) :
+    LedgerBalances H ↔ ∀ k, IsNull k →
+      bankGain D L k + recordDeficit D k + crossingExcess D k = H.η * H.deltaA k := by
+  unfold LedgerBalances
+  refine forall_congr' fun k => forall_congr' fun hk => ?_
+  rw [bank_flux_parts D L hk,div_eq_iff H.bath.kT_pos.ne',bath_kT,mul_comm _ H.temperature,mul_assoc]
+
+theorem bank_field_parts {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (hd : 3 ≤ d) (L : ∀ x, EnergyReading (R x)) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k →
+        bankGain (R x) (L x) k + recordDeficit (R x) k + crossingExcess (R x) k =
+          (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  rw [← einstein_iff_canonical_landauer_ledgers_balance hd r ms]
+  refine forall_congr' fun x => ?_
+  rw [registrationLedger_iff_ledger _ _ (by
+    rw [Chain.horizonRegistrar_kT,Chain.horizonBath_kT,ms.measurer_temperature_eq_TU x]),
+    bank_balance_parts (R x) (L x)]
+
+end ScanLedger
+
 end CurrentVote
 
 end FinitePeak
@@ -23371,5 +23561,24 @@ end QuarterField
 #print axioms pulled_contacts
 #print axioms branch_error
 #print axioms branch_unique
+#print axioms coherent_scan
+#print axioms resolved_scan
+#print axioms predictor_nonneg
+#print axioms fresh_prediction
+#print axioms ledger_parts
+#print axioms unpaid_mono
+#print axioms ledger_exact
+#print axioms resolved_exact
+#print axioms pencil_exact
+#print axioms resolved_tail
+#print axioms coherent_unpaid
+#print axioms scan_saturates
+#print axioms scan_no_gap
+#print axioms scan_bank_field
+#print axioms deficits_nonneg
+#print axioms record_deficit
+#print axioms bank_flux_parts
+#print axioms bank_balance_parts
+#print axioms bank_field_parts
 end
 end SpineCutBudget.Orbit
