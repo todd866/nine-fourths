@@ -471,6 +471,16 @@ For any fixed positive tolerance, [Orbit.joint_risk](../checks/SpineOrbit.lean#L
 
 [Orbit.replay_law](../checks/SpineOrbit.lean#L10481) verifies the entire output distribution, including early stops. [Orbit.record_samples](../checks/SpineOrbit.lean#L10528) combines independent tapes across modes. This construction uses the sign gate at zero drive during calibration, with fresh trials at each visited node. The later weak drive tests the inferred array. The protocol specifies how to prepare the trials and react to them. How one closed system supplies the fresh trials and pays for clearing its records remains open.
 
+### How much memory does the calibration need to clear?
+
+The horizon test uses the inferred frequencies. [Orbit.choices_recover](../checks/SpineOrbit.lean#L10672) shows that one upper, lower or stop symbol per mode per round suffices to reconstruct them from the public schedule. This compresses the result, while many distinct raw histories can give that same result.
+
+[Orbit.record_floor](../checks/SpineOrbit.lean#L10600) counts only the first batch. For a mode with extra length k the initial tie probability is (5/9)^(k+2), strictly between zero and one. Let H be the sum of those binary entropies in nats. In j positive rounds the first batch contains m = (j+1)8^(j+1) trials per mode. Keeping the decision table for n modes saves at most nj log 3 nats. The clearing budget is therefore at least kT times (mH − nj log 3).
+
+[Orbit.choices_reset](../checks/SpineOrbit.lean#L10678) proves divergence for any nonempty fixed array as the search depth grows. [Orbit.copy_defers](../checks/SpineOrbit.lean#L10690) shows the other extreme. A complete copy allows free conditional clearing, then clearing the copy without further side information costs the full tape entropy times kT.
+
+This bound applies when the protocol materializes and clears the raw tapes. It does not bound every frequency estimator or a reversible implementation with access to the original source. Calibration costs are separate from the later horizon heat measurement.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -510,6 +520,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Search memory | [Orbit.choices_recover](../checks/SpineOrbit.lean#L10672) | The three possible decisions per round determine the inferred biases. | Uses the public schedule and the same starting interval. |
+| Search memory | [Orbit.choices_reset](../checks/SpineOrbit.lean#L10678) | Keeping the decisions leaves a divergent cost for clearing the raw gate records. | Nonempty array, fixed positive bath scale and growing search depth. |
+| Search memory | [Orbit.search_reset](../checks/SpineOrbit.lean#L10636) | The conclusion holds for every encoder whose log alphabet size grows at most linearly in rounds. | The first batch size grows exponentially under this schedule. |
+| Search memory | [Orbit.record_clear](../checks/SpineOrbit.lean#L10609) | Retaining any finite alphabet discounts the first batch bound by at most its log size times kT. | Classical conditional clearing without further side information. |
+| Search memory | [Orbit.record_floor](../checks/SpineOrbit.lean#L10600) | The raw tape entropy is at least the entropy of the first batch across all modes. | Positive search depth, independent mode tapes. |
+| Search memory | [Orbit.copy_defers](../checks/SpineOrbit.lean#L10690) | An exact copy permits zero immediate cost and defers the full entropy charge to clearing the copy. | Both stages use the same bath and the second keeps no information. |
 | Gate records | [Orbit.recorded_horizon](../checks/SpineOrbit.lean#L10537) | The finite gate records give a horizon test equivalent to the field equation. | Fresh batches, independent modes, weak drive and the same geometric and calibration assumptions. |
 | Gate records | [Orbit.record_samples](../checks/SpineOrbit.lean#L10528) | Combining the tapes preserves every individual search law. | Product distribution over modes. |
 | Gate records | [Orbit.replay_law](../checks/SpineOrbit.lean#L10481) | Reading the recorded bits reproduces the adaptive search probability for every output event. | The gate uses the current midpoint, with zero seed depth and zero drive during calibration. |
@@ -1756,6 +1772,11 @@ python3 tools/registration_map.py --route Orbit.recorded_horizon Orbit.draw_even
 python3 tools/registration_map.py --route Orbit.recorded_horizon Orbit.mode_event
 python3 tools/registration_map.py --route Orbit.recorded_horizon Orbit.sampled_horizon
 python3 tools/registration_map.py --route Orbit.recorded_horizon Orbit.search_certificate
+python3 tools/registration_map.py --route Orbit.choices_reset Orbit.first_positive
+python3 tools/registration_map.py --route Orbit.choices_reset Orbit.first_marginal
+python3 tools/registration_map.py --route Orbit.choices_reset Orbit.record_clear
+python3 tools/registration_map.py --route Orbit.choices_recover Orbit.decision_suffices
+python3 tools/registration_map.py --route Orbit.copy_defers Orbit.joint_ledger
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

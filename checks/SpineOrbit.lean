@@ -10551,6 +10551,150 @@ theorem recorded_horizon {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M
     (fun x t => recordLaw (seed x) (design x) (steps t))
     (fun _ t => decodeTape (steps t)) (fun x t => record_samples (seed x) (design x) (steps t))
 
+
+/-- Entropy already present in a single first-round trial. -/
+def firstEntropy (P : LadderState ℕ) (k : ℕ) :=
+  shannonEntropy (gateTies P (centre_inside fullBand).1 (k+2) 0 0)
+
+theorem first_positive (P : LadderState ℕ) (k : ℕ) : 0 < firstEntropy P k := by
+  let p := gateTies P (centre_inside fullBand).1 (k+2) 0 0
+  have e : p.prob true = (5/9 : ℝ)^(k+2) := by
+    change tieRate P _ _ _ _ = _
+    rw [tie_rate,collision_eq]
+    norm_num [centre,fullBand]
+  have h : 0 < p.prob true := by rw [e]; positivity
+  have l : p.prob true < 1 := by
+    rw [e]
+    exact pow_lt_one₀ (by norm_num) (by norm_num) (by omega)
+  change 0 < ∑ w, Real.negMulLog (p.prob w)
+  rw [Fintype.sum_bool]
+  exact add_pos_of_pos_of_nonneg (mul_pos_of_neg_of_neg (neg_neg_of_pos h) (Real.log_neg h l))
+    (Real.negMulLog_nonneg (p.nonneg _) (p.prob_le_one _))
+
+theorem first_marginal (P : LadderState ℕ) (k m j : ℕ) (ε : ℝ) :
+    pushDist (fun t : Tape m (j+1) => t 0) (tapeLaw P k m ε (j+1) fullBand) =
+      trialLaw P k 0 m 0 fullBand := by
+  ext w
+  rw [tapeLaw]
+  simp only [pushDist,Finset.sum_filter]
+  rw [tape_sum]
+  simp only [Fin.cons_zero,← Finset.ite_sum_zero]
+  simp only [Finset.sum_ite_eq',Finset.mem_univ,ite_true]
+  simp only [drawRow,Fin.cons_zero,Fin.cons_succ,← Finset.mul_sum]
+  have norm (p : ProbDist (Tape m j)) : (∑ x : Tape m j, p.prob (fun i => x i)) = 1 := p.sum_eq_one
+  rw [norm,mul_one]
+
+theorem tape_floor (P : LadderState ℕ) (k m j : ℕ) (ε : ℝ) :
+    m * firstEntropy P k ≤ shannonEntropy (tapeLaw P k m ε (j+1) fullBand) := by
+  have h := shannonEntropy_push_le (fun t : Tape m (j+1) => t 0)
+    (tapeLaw P k m ε (j+1) fullBand)
+  rw [first_marginal,trialLaw,independentCopies,shannonEntropy_pi,
+    Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul] at h
+  exact h
+
+def batchEntropy := ∑ i, firstEntropy (initial i) (C.extra i)
+
+theorem batch_positive (hn : 0 < n) : 0 < batchEntropy initial C :=
+  Finset.sum_pos (fun _ _ => first_positive _ _) ⟨⟨0,hn⟩,Finset.mem_univ _⟩
+
+theorem record_floor {j : ℕ} (hj : 0 < j) :
+    trialCount j * batchEntropy initial C ≤ shannonEntropy (recordLaw initial C j) := by
+  cases j with
+  | zero => omega
+  | succ j =>
+    rw [batchEntropy,Finset.mul_sum,recordLaw,shannonEntropy_pi]
+    exact Finset.sum_le_sum fun i _ => tape_floor _ _ _ _ _
+
+
+theorem record_clear (bath : ThermalBath) {j : ℕ} (hj : 0 < j)
+    {Z : Type} [Fintype Z] [DecidableEq Z] (keep : ArrayTape n j → Z)
+    (blank : ArrayTape n j) {Q : ℝ}
+    (clear : RecordRecovery.ClearGiven bath (recordLaw initial C j) id keep blank Q) :
+    bath.kT * (trialCount j * batchEntropy initial C - Real.log (Fintype.card Z)) ≤ Q := by
+  have inj : Function.Injective (fun w => (id w, keep w)) := fun _ _ e => congrArg Prod.fst e
+  rw [RecordRecovery.clear_given_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn] at clear
+  exact (mul_le_mul_of_nonneg_left (sub_le_sub (record_floor initial C hj)
+    (shannonEntropy_le_log_card _)) bath.kT_pos.le).trans clear
+
+theorem search_growth (hn : 0 < n) (bath : ThermalBath) (R : ℝ) :
+    Tendsto (fun j : ℕ => bath.kT * (trialCount j * batchEntropy initial C - j * R))
+      atTop atTop := by
+  have h := (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 8)).comp
+    (tendsto_add_atTop_nat 1)
+  have g := h.atTop_mul_const (batch_positive initial C hn)
+  apply tendsto_atTop_mono' atTop _ (tendsto_natCast_atTop_atTop.const_mul_atTop bath.kT_pos)
+  filter_upwards [g.eventually (eventually_ge_atTop (R+1))] with j hj
+  change R+1 ≤ (8 : ℝ)^(j+1) * batchEntropy initial C at hj
+  apply mul_le_mul_of_nonneg_left _ bath.kT_pos.le
+  unfold trialCount
+  push_cast
+  have b := batch_positive initial C hn
+  have hp : 0 < (8 : ℝ)^(j+1) * batchEntropy initial C := by positivity
+  nlinarith [mul_le_mul_of_nonneg_left hj (Nat.cast_nonneg (α := ℝ) j)]
+
+include long in
+theorem search_reset (hn : 0 < n) (bath : ThermalBath) (R : ℝ)
+    {Z : ℝ → Type} [∀ t, Fintype (Z t)] [∀ t, DecidableEq (Z t)]
+    (keep : ∀ t, ArrayTape n (steps t) → Z t) (blank : ∀ t, ArrayTape n (steps t))
+    (Q : ℝ → ℝ)
+    (size : ∀ᶠ t in 𝓝[≠] (0 : ℝ), Real.log (Fintype.card (Z t)) ≤ steps t * R)
+    (paid : ∀ᶠ t in 𝓝[≠] (0 : ℝ), RecordRecovery.ClearGiven bath
+      (recordLaw initial C (steps t)) id (keep t) (blank t) (Q t)) :
+    Tendsto Q (𝓝[≠] 0) atTop := by
+  apply tendsto_atTop_mono' _ _ ((search_growth initial C hn bath R).comp long)
+  filter_upwards [size,paid,long.eventually (eventually_gt_atTop 0)] with t cap clear pos
+  exact (mul_le_mul_of_nonneg_left (sub_le_sub_left cap _) bath.kT_pos.le).trans
+    (record_clear initial C bath pos (keep t) (blank t) clear)
+
+
+def decision {m : ℕ} (ε : ℝ) (w : Fin m → Bool) : Option Bool :=
+  if 1/2 + ε < empiricalTie w then some true
+  else if empiricalTie w < 1/2 - ε then some false else none
+
+theorem decision_suffices {m : ℕ} (ε : ℝ) (j : ℕ) (b : SearchBand) (t r : Tape m j)
+    (same : ∀ i, decision ε (t i) = decision ε (r i)) :
+    replay ε j b t = replay ε j b r := by
+  induction j generalizing b with
+  | zero => rfl
+  | succ j ih =>
+    have e := same 0
+    have tail (a : SearchBand) := ih a (fun i => t i.succ) (fun i => r i.succ)
+      (fun i => same i.succ)
+    unfold decision at e
+    rw [replay,replay]
+    split_ifs at * <;> first | contradiction | exact tail _ | rfl
+
+abbrev Decisions (n j : ℕ) := Fin n → Fin j → Option Bool
+
+def choices (j : ℕ) (w : ArrayTape n j) : Decisions n j :=
+  fun i r => decision (trialTolerance j) (w i r)
+
+theorem choices_recover {j : ℕ} (a b : ArrayTape n j) (h : choices j a = choices j b) :
+    decodeTape j a = decodeTape j b := by
+  funext i
+  exact decision_suffices _ _ _ _ _ (fun r => congrFun (congrFun h i) r)
+
+include long in
+theorem choices_reset (hn : 0 < n) (bath : ThermalBath)
+    (blank : ∀ t, ArrayTape n (steps t)) (Q : ℝ → ℝ)
+    (paid : ∀ᶠ t in 𝓝[≠] (0 : ℝ), RecordRecovery.ClearGiven bath
+      (recordLaw initial C (steps t)) id (choices (steps t)) (blank t) (Q t)) :
+    Tendsto Q (𝓝[≠] 0) atTop := by
+  refine search_reset initial C long hn bath (n * Real.log 3)
+    (fun t => choices (steps t)) blank Q (Eventually.of_forall fun t => ?_) paid
+  simp only [Decisions,Fintype.card_fun,Fintype.card_fin,Fintype.card_option,
+    Fintype.card_bool,Nat.cast_pow,Real.log_pow]
+  norm_num
+  exact le_of_eq (by ring)
+
+theorem copy_defers (bath : ThermalBath) (j : ℕ) (blank : ArrayTape n j) (D : ℝ) :
+    (RecordRecovery.ClearGiven bath (recordLaw initial C j) id id blank 0 ∧
+      RecordRecovery.ClearGiven bath (recordLaw initial C j) id (fun _ => ()) (id blank) D) ↔
+      bath.kT * shannonEntropy (recordLaw initial C j) ≤ D := by
+  rw [joint_ledger]
+  have e : pushDist id (recordLaw initial C j) = recordLaw initial C j := pushDist_id' _
+  simp [jointNow,jointLater,e]
+
 end Inference
 
 end Chart
@@ -11175,5 +11319,17 @@ end Chart
 #print axioms mode_event
 #print axioms record_samples
 #print axioms recorded_horizon
+#print axioms first_positive
+#print axioms first_marginal
+#print axioms tape_floor
+#print axioms batch_positive
+#print axioms record_floor
+#print axioms record_clear
+#print axioms search_growth
+#print axioms search_reset
+#print axioms decision_suffices
+#print axioms choices_recover
+#print axioms choices_reset
+#print axioms copy_defers
 end
 end SpineCutBudget.Orbit
