@@ -190,6 +190,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Contact geometry | [ContactGeometry.variation_continuity](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L669) | Continuity holds exactly when every coupling row has zero time component. | Balanced array, positive expansion and the variation rule. |
 | Contact geometry | [ContactGeometry.spatial_iff_solution](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L698) | Zero time coupling for all rows characterizes existence of a unique stress satisfying the joint tests. | Active balanced array, expanding profile, full readings, positive scales and the chosen density. |
 | Contact geometry | [ContactGeometry.triad_variation](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L717) | Three spatial probes realize the unique stress and the zero cosmological constant field equation. | Equal word lengths, coordinate probes, expanding chart, deep contacts and the chosen density. |
+| Contact geometry | [ContactGeometry.flat_null](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L856) | A null dyad has zero flat scalar by reflection symmetry and quadratic scaling. | Symmetric linear contraction and frame covariance. |
+| Contact geometry | [ContactGeometry.flat_trace](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L882) | The normalized flat scalar is the Minkowski trace. | One spatial unit normalization and the frame law. |
+| Contact geometry | [ContactGeometry.density_law](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L895) | The volume-weighted trace satisfies the frame law. | Invertible changes of frame. |
+| Contact geometry | [ContactGeometry.frame_unique](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L907) | Every admissible density agrees on inverse metrics obtained from the reference frame. | Normalized symmetric linear contraction and weight-one transport. |
+| Contact geometry | [ContactGeometry.path_unique](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L913) | All metric test paths lie locally in the domain of uniqueness. | A rank-one inverse metric perturbation near zero. |
+| Contact geometry | [ContactGeometry.frame_solution](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L937) | All admissible densities give the same criterion for a unique conserved source passing the field and measurement tests. | Active balanced array, expanding chart, frame law, fixed response during variation and deep contacts. |
 
 ## How the proofs connect
 
@@ -238,6 +244,16 @@ The numerator contributes the measured quadratic response. Differentiating the v
 For a balanced array with positive expansion, the resulting tensor satisfies chart continuity exactly when every probe has zero time coupling in this frame. Each mode contributes a positive weight times a squared time component, so different modes cannot cancel one another there. Three equal spatial probes give a concrete solution.
 
 This argument assumes the local density and the rule that holds A fixed during variation. It does not derive those choices from the reversible gate. Uniqueness concerns the stress for fixed measurements and chart. The result leaves the choice of chart, probe count and spatial couplings open.
+
+### Which assumptions fix the density?
+
+The frame argument starts with an unknown symmetric linear contraction of A in a Minkowski frame. Normalize it to one on the first spatial unit dyad. Require the local density to transform with the absolute Jacobian under every invertible frame change.
+
+Two metric-preserving reflections take a nonzero null vector v to twice itself. The scalar assigned to v vᵀ must stay unchanged, while linearity multiplies it by four. It therefore vanishes. The null-cone theorem fixes the contraction up to scale, and the spatial normalization fixes that scale. This concerns the contracted scalar of a null dyad. A physical probe can still measure positive energy on a light ray.
+
+Transport to any frame with inverse metric G = P η Pᵀ gives the volume factor because −det G = (det P)². Every rank-one metric path used by the derivative test admits such a frame near zero, including perturbations along null directions. Thus the frame law suffices for the same stress criterion without prescribing a formula for the density.
+
+The argument assumes a Minkowski reference frame, linear contraction, weight-one transport and a response held fixed during variation. It leaves open how the contact dynamics could enforce those assumptions.
 
 ## From the contact word to the field equation
 
@@ -350,6 +366,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactGeometry.frame_solution ContactGeometry.flat_null
+python3 tools/registration_map.py --route ContactGeometry.frame_solution ContactGeometry.path_frame
+python3 tools/registration_map.py --route ContactGeometry.frame_solution ContactGeometry.metric_derivative
 python3 tools/registration_map.py --route ContactGeometry.triad_variation ContactGeometry.metric_derivative
 python3 tools/registration_map.py --route ContactGeometry.triad_variation ContactGeometry.all_probes
 python3 tools/registration_map.py --route ContactGeometry.triad_variation ContactGeometry.spatial_rows

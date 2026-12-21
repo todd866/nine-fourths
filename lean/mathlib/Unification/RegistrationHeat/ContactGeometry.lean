@@ -727,6 +727,227 @@ theorem triad_variation (r : ℕ) (initial : Fin 3 → LadderState ℕ)
   intro i
   simp [triad,basisVec]
 
+/-! ### Local densities from a flat calibration and change of frame -/
+
+def frameMetric (P : FrameTensor) := P * minkowskiMatrix 4 * Pᵀ
+
+/-- At the reference frame the scalar is a symmetric linear contraction.
+One spatial unit fixes the normalization.
+The change of frame transports a density of weight one. -/
+structure FrameLaw (D : FrameTensor → FrameTensor → ℝ) : Prop where
+  flat : ∃ W : FrameTensor, W.IsSymm ∧ W 1 1 = 1 ∧
+    ∀ A, D A (minkowskiMatrix 4) = (W * A).trace
+  change : ∀ A P : FrameTensor, P.det ≠ 0 →
+    D A (frameMetric P) * |P.det| = D (Pᵀ * A * P) (minkowskiMatrix 4)
+
+theorem frame_det (P : FrameTensor) : -(frameMetric P).det = P.det ^ 2 := by
+  have det : (minkowskiMatrix 4).det = -1 := by
+    norm_num [minkowskiMatrix,Matrix.det_diagonal,Fin.prod_univ_succ]
+  rw [frameMetric,Matrix.det_mul,Matrix.det_mul,Matrix.det_transpose,det]
+  ring
+
+theorem frame_trace (P A : FrameTensor) :
+    (frameMetric P * A).trace = minkowskiTrace (Pᵀ * A * P) := by
+  rw [frameMetric,minkowskiTrace,Matrix.mul_assoc P,Matrix.mul_assoc P,
+    Matrix.trace_mul_comm P]
+  simp only [Matrix.mul_assoc]
+
+/-- A rank-one frame update covers null directions as well. -/
+def updateFrame (v : Vec 4) (s : ℝ) : FrameTensor :=
+  1 + s • (vecMulVec v v * minkowskiMatrix 4)
+
+theorem frame_update (v : Vec 4) (s : ℝ) :
+    frameMetric (updateFrame v s) = inversePath v (2*s + s^2*minkowskiForm v v) := by
+  have eta : (minkowskiMatrix 4)ᵀ = minkowskiMatrix 4 := minkowskiMatrix_isSymm 4
+  have triple : vecMulVec v v * minkowskiMatrix 4 * vecMulVec v v =
+      minkowskiForm v v • vecMulVec v v := by
+    rw [Matrix.vecMulVec_mul,Matrix.vecMulVec_mul_vecMulVec,Matrix.vecMulVec_smul,
+      ← dotProduct_mulVec]
+    rfl
+  rw [frameMetric,updateFrame,Matrix.transpose_add,Matrix.transpose_one,
+    Matrix.transpose_smul,Matrix.transpose_mul,eta,Matrix.transpose_vecMulVec,
+    Matrix.add_mul,Matrix.one_mul,Matrix.smul_mul,Matrix.mul_assoc,
+    minkowskiMatrix_mul_self,Matrix.mul_one,Matrix.mul_add,Matrix.mul_one,
+    Matrix.mul_smul,Matrix.add_mul,← Matrix.mul_assoc,minkowskiMatrix_mul_self,
+    Matrix.one_mul,Matrix.smul_mul,← Matrix.mul_assoc,triple,inversePath]
+  ext i j
+  simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+  ring
+
+theorem path_frame (v : Vec 4) (t : ℝ) (pos : 0 < 1 + t*minkowskiForm v v) :
+    ∃ P : FrameTensor, P.det ≠ 0 ∧ frameMetric P = inversePath v t := by
+  let u := Real.sqrt (1 + t*minkowskiForm v v)
+  have hu : u^2 = 1 + t*minkowskiForm v v := Real.sq_sqrt pos.le
+  have hn : 0 < 1 + u := by unfold u; positivity
+  let s := t / (1 + u)
+  have step : 2*s + s^2*minkowskiForm v v = t := by
+    unfold s
+    field_simp
+    linear_combination -t * hu
+  have e := frame_update v s
+  rw [step] at e
+  refine ⟨_,?_,e⟩
+  have det := frame_det (updateFrame v s)
+  rw [e,path_det] at det
+  intro h
+  rw [h] at det
+  linarith
+
+theorem reflection (v w : Vec 4) (hv : minkowskiForm v v = 0)
+    (hw : minkowskiForm w w = 0) (cross : minkowskiForm v w ≠ 0) :
+    ∃ P : FrameTensor, frameMetric P = minkowskiMatrix 4 ∧ Pᵀ *ᵥ v = w := by
+  let g := minkowskiMatrix 4
+  let u := g *ᵥ (v - w)
+  have gu : g *ᵥ u = v - w := by
+    unfold u g
+    rw [mulVec_mulVec,minkowskiMatrix_mul_self,one_mulVec]
+  have uv : u ⬝ᵥ v = -minkowskiForm v w := by
+    rw [dotProduct_comm]
+    unfold u g
+    rw [mulVec_sub,dotProduct_sub,← minkowskiForm,hv,zero_sub]
+    rfl
+  have uw : u ⬝ᵥ w = minkowskiForm v w := by
+    unfold u g
+    rw [mulVec_sub,sub_dotProduct,dotProduct_comm _ w,
+      symm_dotProduct_mulVec_comm (minkowskiMatrix_isSymm 4) v w,
+      dotProduct_comm _ w,show w ⬝ᵥ (minkowskiMatrix 4 *ᵥ w) = 0 from hw,sub_zero]
+    rfl
+  have q : minkowskiForm u u = -2*minkowskiForm v w := by
+    change u ⬝ᵥ (g *ᵥ u) = _
+    rw [gu,dotProduct_sub,uv,uw]
+    ring
+  let s := (minkowskiForm v w)⁻¹
+  refine ⟨updateFrame u s,?_,?_⟩
+  · rw [frame_update,q,show 2*s + s^2*(-2*minkowskiForm v w) = 0 by
+          unfold s
+          field_simp
+          ring]
+    simp [inversePath]
+  · have outer : vecMulVec u u *ᵥ v = (u ⬝ᵥ v) • u := by
+      rw [vecMulVec_mulVec]
+      ext i
+      exact mul_comm _ _
+    have eta : gᵀ = g := minkowskiMatrix_isSymm 4
+    change (1 + s • (vecMulVec u u * g))ᵀ *ᵥ v = w
+    rw [transpose_add,transpose_one,transpose_smul,transpose_mul,eta,transpose_vecMulVec,
+      add_mulVec,one_mulVec,smul_mulVec,← mulVec_mulVec,outer,mulVec_smul,gu,uv,smul_smul,
+      show s * -minkowskiForm v w = -1 by unfold s; field_simp]
+    simp
+
+theorem transport_null (D : FrameTensor → FrameTensor → ℝ)
+    (change : ∀ A P : FrameTensor, P.det ≠ 0 →
+      D A (frameMetric P) * |P.det| = D (Pᵀ * A * P) (minkowskiMatrix 4))
+    (v w : Vec 4) (hv : minkowskiForm v v = 0)
+    (hw : minkowskiForm w w = 0) (cross : minkowskiForm v w ≠ 0) :
+    D (vecMulVec v v) (minkowskiMatrix 4) = D (vecMulVec w w) (minkowskiMatrix 4) := by
+  obtain ⟨P,iso,map⟩ := reflection v w hv hw cross
+  have det := frame_det P
+  rw [iso] at det
+  norm_num [minkowskiMatrix,Matrix.det_diagonal,Fin.prod_univ_succ] at det
+  have abs : |P.det| = 1 := by rw [← Real.sqrt_sq_eq_abs,← det,Real.sqrt_one]
+  have hp : P.det ≠ 0 := by intro h; simp [h] at abs
+  have e := change (vecMulVec v v) P hp
+  have row : v ᵥ* P = w := by simpa using (vecMul_transpose Pᵀ v).trans map
+  rw [iso,abs,mul_one,mul_vecMulVec,map,vecMulVec_mul,row] at e
+  exact e
+
+/-- Two frame reflections compare a null vector with twice itself.
+The quadratic scaling then forces the flat contraction to vanish. -/
+theorem flat_null {D : FrameTensor → FrameTensor → ℝ} (law : FrameLaw D)
+    (v : Vec 4) (hv : IsNull v) : D (vecMulVec v v) (minkowskiMatrix 4) = 0 := by
+  let w := minkowskiMatrix 4 *ᵥ v
+  have gw : minkowskiMatrix 4 *ᵥ w = v := by
+    unfold w
+    rw [mulVec_mulVec,minkowskiMatrix_mul_self,one_mulVec]
+  have hw : minkowskiForm w w = 0 := by
+    rw [minkowskiForm,gw,dotProduct_comm]
+    exact hv.1
+  have cross : minkowskiForm v w ≠ 0 := by
+    rw [minkowskiForm,gw]
+    exact fun e => hv.2 (dotProduct_self_eq_zero.mp e)
+  have h2 : minkowskiForm ((2 : ℝ) • v) ((2 : ℝ) • v) = 0 := by
+    rw [minkowskiForm,mulVec_smul,dotProduct_smul,smul_dotProduct,← minkowskiForm,hv.1]
+    simp
+  have c2 : minkowskiForm ((2 : ℝ) • v) w ≠ 0 := by
+    rw [minkowskiForm,smul_dotProduct,smul_eq_mul,← minkowskiForm]
+    exact mul_ne_zero (by norm_num) cross
+  have e := (transport_null D law.change v w hv.1 hw cross).trans
+    (transport_null D law.change _ w h2 hw c2).symm
+  obtain ⟨W,_,_,flat⟩ := law.flat
+  rw [flat,flat,smul_vecMulVec,vecMulVec_smul,Matrix.mul_smul,Matrix.mul_smul,
+    Matrix.trace_smul,Matrix.trace_smul,smul_eq_mul,smul_eq_mul] at e
+  rw [flat]
+  linarith
+
+theorem flat_trace {D : FrameTensor → FrameTensor → ℝ} (law : FrameLaw D)
+    (A : FrameTensor) : D A (minkowskiMatrix 4) = minkowskiTrace A := by
+  obtain ⟨W,s,norm,flat⟩ := law.flat
+  have vanish (v : Vec 4) (hv : IsNull v) : v ⬝ᵥ (W *ᵥ v) = 0 := by
+    have e := flat_null law v hv
+    rw [flat,Matrix.mul_vecMulVec,Matrix.trace_vecMulVec,dotProduct_comm] at e
+    exact e
+  obtain ⟨b,e,_⟩ := symm_eq_smul_minkowski_of_null_vanish (by decide : 3 ≤ 4) W s vanish
+  rw [e] at norm
+  norm_num [minkowskiMatrix] at norm
+  rw [flat,e,norm,one_smul]
+  rfl
+
+theorem density_law : FrameLaw densityAt := by
+  have det : (minkowskiMatrix 4).det = -1 := by
+    norm_num [minkowskiMatrix,Matrix.det_diagonal,Fin.prod_univ_succ]
+  have flat (A : FrameTensor) : densityAt A (minkowskiMatrix 4) =
+      (minkowskiMatrix 4 * A).trace := by simp [densityAt,det]
+  constructor
+  · exact ⟨_,minkowskiMatrix_isSymm 4,by norm_num [minkowskiMatrix],flat⟩
+  · intro A P hp
+    rw [flat,densityAt,frame_det,Real.sqrt_sq_eq_abs,frame_trace,
+      div_mul_cancel₀ _ (abs_ne_zero.mpr hp)]
+    rfl
+
+theorem frame_unique {D : FrameTensor → FrameTensor → ℝ} (law : FrameLaw D)
+    (A P : FrameTensor) (hp : P.det ≠ 0) :
+    D A (frameMetric P) = densityAt A (frameMetric P) := by
+  apply mul_right_cancel₀ (abs_ne_zero.mpr hp)
+  rw [law.change A P hp,density_law.change A P hp,flat_trace law,flat_trace density_law]
+
+theorem path_unique {D : FrameTensor → FrameTensor → ℝ} (law : FrameLaw D)
+    (A : FrameTensor) (v : Vec 4) :
+    (fun t => D A (inversePath v t)) =ᶠ[𝓝 0] fun t => densityAt A (inversePath v t) := by
+  have f : Continuous (fun t : ℝ => 1 + t*minkowskiForm v v) := by fun_prop
+  filter_upwards [f.continuousAt.eventually (Ioi_mem_nhds (show (0 : ℝ) <
+    1 + 0*minkowskiForm v v by simp))] with t ht
+  obtain ⟨P,hp,e⟩ := path_frame v t ht
+  rw [← e]
+  exact frame_unique law A P hp
+
+def FrameResponse (D : FrameTensor → FrameTensor → ℝ) (A S : FrameTensor) :=
+  S.IsSymm ∧ ∀ v : Vec 4, HasDerivAt (fun t => D A (inversePath v t))
+    (v ⬝ᵥ (S *ᵥ v)) 0
+
+theorem response_iff {D : FrameTensor → FrameTensor → ℝ} (law : FrameLaw D)
+    (A S : FrameTensor) : FrameResponse D A S ↔ Variation A S := by
+  constructor
+  · rintro ⟨s,h⟩
+    exact ⟨s,fun v => (h v).congr_of_eventuallyEq (path_unique law A v).symm⟩
+  · rintro ⟨s,h⟩
+    exact ⟨s,fun v => (h v).congr_of_eventuallyEq (path_unique law A v)⟩
+
+/-- The measured source is the same for every law satisfying calibration
+and transport. The density away from the Lorentzian orbit is irrelevant. -/
+theorem frame_solution {D : FrameTensor → FrameTensor → ℝ} (law : FrameLaw D)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < power C) (bal : Balanced C) :
+    let a := rate C η c
+    (∀ i, C.row i 0 = 0) ↔
+      ∃! S : Vec 4 → FrameTensor,
+        (∀ x, ∃ A, Observed C start depth c a x A ∧ FrameResponse D A (S x)) ∧
+        Continuity C c a S ∧ Fits C start depth η c (linear a) ∧
+        ReadsFlux C start depth c a S ∧
+        ∀ x : Vec 4, einsteinL (linear a) 0 x = couplingConstant (modes C).ħ η • S x := by
+  simp only [response_iff law]
+  exact spatial_iff_solution C start deep he hc active bal
+
+
 #print axioms light
 #print axioms normalized
 #print axioms nonneg
@@ -769,5 +990,18 @@ theorem triad_variation (r : ℕ) (initial : Fin 3 → LadderState ℕ)
 #print axioms variation_field
 #print axioms spatial_iff_solution
 #print axioms triad_variation
+#print axioms frame_det
+#print axioms frame_trace
+#print axioms frame_update
+#print axioms path_frame
+#print axioms reflection
+#print axioms transport_null
+#print axioms flat_null
+#print axioms flat_trace
+#print axioms density_law
+#print axioms frame_unique
+#print axioms path_unique
+#print axioms response_iff
+#print axioms frame_solution
 end
 end Unification.RegistrationCore.ThermalDigits.ContactGeometry
