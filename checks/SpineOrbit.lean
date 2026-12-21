@@ -31841,6 +31841,164 @@ theorem series_dephase_iff {b c : B} (diff : b ≠ c) (d : ℝ) (t : ℕ → ℝ
 end
 end LoosePhase
 
+section HistoryContact
+open KerrNewman Filter Topology
+noncomputable section
+
+def contactPhase (p : PhasePast 2) (n : ℕ) :=
+  phaseNow ((phaseShift 2)^[n] p)
+
+def contactArg (p : PhasePast 2) (d : ℝ) (n : ℕ) :=
+  (contactPhase p n : ℂ).arg / d
+
+theorem phase_square (p : PhasePast 2) (n : ℕ) :
+    contactPhase p (n+1) = contactPhase p n ^ 2 := by
+  rw [contactPhase,Function.iterate_succ_apply',shift_read]
+  rfl
+
+theorem phase_action (p : PhasePast 2) {d : ℝ} (hd : d ≠ 0) (n : ℕ) :
+    Circle.exp (contactArg p d n * d) = contactPhase p n := by
+  rw [contactArg,div_mul_cancel₀ _ hd,Circle.exp_arg]
+
+theorem history_gate (p : PhasePast 2) {d : ℝ} (hd : d ≠ 0) (n N : ℕ)
+    (B : Type) [DecidableEq B] :
+    modeFlow N B d (contactArg p d n) = modeTurn N B (contactPhase p n)⁻¹ := by
+  rw [modeFlow,phase_action p hd]
+
+theorem history_chance (p : PhasePast 2) {d : ℝ} (hd : d ≠ 0) (n : ℕ) :
+    4 * writeChance d (contactArg p d n) =
+      Complex.normSq (1 - (contactPhase p n : ℂ)) := by
+  rw [← phase_action p hd n,Complex.normSq_sub,Circle.normSq_coe,one_mul,
+    Complex.conj_re,Circle.coe_exp,Complex.exp_ofReal_mul_I_re,Complex.normSq_one,
+    writeChance,quietWeight]
+  ring
+
+theorem history_double (p : PhasePast 2) {d : ℝ} (hd : d ≠ 0) (n : ℕ) :
+    writeChance d (contactArg p d (n+1)) =
+      4 * writeChance d (contactArg p d n) * quietWeight d (contactArg p d n) := by
+  have add : Complex.normSq (1 + (contactPhase p n : ℂ)) =
+      4 * quietWeight d (contactArg p d n) := by
+    rw [← phase_action p hd n,Complex.normSq_add,Circle.normSq_coe,one_mul,
+      Complex.conj_re,Circle.coe_exp,Complex.exp_ofReal_mul_I_re,Complex.normSq_one,
+      quietWeight]
+    ring
+  have step := history_chance p hd (n+1)
+  rw [phase_square,Circle.coe_pow,show ∀ z : ℂ, 1 - z^2 = (1-z)*(1+z) by intro z; ring,
+    Complex.normSq_mul,add,← history_chance p hd n] at step
+  linarith
+
+theorem history_product (p : PhasePast 2) {d : ℝ} (hd : d ≠ 0) (n : ℕ) :
+    (4 : ℝ)^n * writeChance d (contactArg p d 0) * noWrite d (contactArg p d) n =
+      writeChance d (contactArg p d n) := by
+  induction n with
+  | zero => simp [noWrite]
+  | succ n ih =>
+    rw [history_double p hd,← ih,pow_succ]
+    unfold noWrite
+    rw [Finset.prod_range_succ]
+    ring
+
+theorem history_dark (p : PhasePast 2) {d : ℝ} (hd : d ≠ 0) (n : ℕ) :
+    writeChance d (contactArg p d n) = 0 ↔ contactPhase p n = 1 := by
+  have eq := history_chance p hd n
+  have h : (4 * writeChance d (contactArg p d n) = 0) ↔ contactPhase p n = 1 := by
+    rw [eq,Complex.normSq_eq_zero,sub_eq_zero,eq_comm,Circle.coe_eq_one]
+  simpa using h
+
+theorem history_bound (p : PhasePast 2) {d : ℝ} (hd : d ≠ 0)
+    (active : phaseNow p ≠ 1) (n : ℕ) :
+    noWrite d (contactArg p d) n ≤
+      (1/4 : ℝ)^n / writeChance d (contactArg p d 0) := by
+  have pos : 0 < writeChance d (contactArg p d 0) :=
+    lt_of_le_of_ne (sub_nonneg.mpr (quiet_range _ _).2)
+      (Ne.symm (mt (history_dark p hd 0).mp active))
+  rw [le_div_iff₀ pos,div_pow,one_pow,le_div_iff₀ (by positivity)]
+  have up : writeChance d (contactArg p d n) ≤ 1 := sub_le_self _ (quiet_range _ _).1
+  linarith [history_product p hd n]
+
+theorem history_decay (p : PhasePast 2) {d : ℝ} (hd : d ≠ 0) :
+    Tendsto (noWrite d (contactArg p d)) atTop (𝓝 0) ↔ phaseNow p ≠ 1 := by
+  constructor
+  · intro lim eq
+    have stuck (n : ℕ) : contactPhase p n = 1 := by
+      induction n with
+      | zero => exact eq
+      | succ n ih => rw [phase_square,ih,one_pow]
+    have same : noWrite d (contactArg p d) = fun _ => 1 := by
+      funext n
+      apply Finset.prod_eq_one
+      intro i _
+      exact (sub_eq_zero.mp ((history_dark p hd i).mpr (stuck i))).symm
+    rw [same] at lim
+    exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds lim)
+  intro active
+  have dec := (tendsto_pow_atTop_nhds_zero_of_lt_one
+    (show (0 : ℝ) ≤ 1/4 by norm_num) (by norm_num)).div_const (writeChance d (contactArg p d 0))
+  rw [zero_div] at dec
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds dec
+    (fun n => Finset.prod_nonneg fun i _ => (quiet_range _ _).1) (history_bound p hd active)
+
+theorem history_finite (p : PhasePast 2) {d : ℝ} (hd : d ≠ 0)
+    (active : phaseNow p ≠ 1) (n : ℕ) :
+    noWrite d (contactArg p d) n = 0 ↔ phaseNow p ^ (2^n) = 1 := by
+  have nonzero := mt (history_dark p hd 0).mp (show contactPhase p 0 ≠ 1 from active)
+  have read : contactPhase p n = phaseNow p ^ (2^n) :=
+    visible_iterate (phaseShift 2) phaseNow shift_read p n
+  rw [← read,← history_dark p hd,← history_product p hd]
+  simp [nonzero]
+
+/-- Read a second rotor gap e at one full return of the reference gap g. -/
+def returnSeed (g e : ℝ) := phaseSeed 2 (-(e/g))
+
+theorem return_phase (g e : ℝ) :
+    phaseNow (returnSeed g e) = Circle.exp (gridStep g 1 * e) := by
+  rw [returnSeed,phase_seed_read,neg_neg,Real.fourierChar_apply',gridStep]
+  push_cast
+  rw [one_mul]
+  congr 1
+  ring
+
+theorem locked_return {g : ℝ} (hg : 0 < g) : phaseNow (returnSeed g g) = 1 := by
+  rw [returnSeed,phase_seed_read,neg_neg,div_self hg.ne',Real.fourierChar_apply',
+    mul_one,Circle.exp_two_pi]
+
+theorem lagged_return {g e : ℝ} (he : 0 < e) (lag : e < g) :
+    phaseNow (returnSeed g e) ≠ 1 := by
+  rw [return_phase]
+  simpa using beat_lag (N := 1) he lag
+
+variable {N : ℕ} {B : Type} [Fintype B] [DecidableEq B]
+
+theorem history_dephase (p : PhasePast 2) {d : ℝ} (hd : d ≠ 0)
+    {b c : B} (diff : b ≠ c) (R : Matrix (SpinPort N B) (SpinPort N B) ℂ)
+    (start : R (Fin.last N,b) (Fin.last N,c) = 0)
+    (visible : partialTraceLeft R b c ≠ 0) :
+    Tendsto (fun n => partialTraceLeft (contactSeries d (contactArg p d) R n) b c)
+      atTop (𝓝 0) ↔ phaseNow p ≠ 1 := by
+  rw [series_dephase_iff diff d _ R start visible,← noWrite_iff,history_decay p hd]
+
+theorem rotor_history (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+    (hS : 0 < S) (hm : 0 < m) (small : m < 2*(J-m))
+    {b c : B} (diff : b ≠ c) (R : Matrix (SpinPort N B) (SpinPort N B) ℂ)
+    (start : R (Fin.last N,b) (Fin.last N,c) = 0)
+    (visible : partialTraceLeft R b c ≠ 0) :
+    let g := spinDraw pc S J Q m
+    let e := spinDraw pc S (J-m) Q m
+    let decay := fun p => Tendsto (fun n =>
+      partialTraceLeft (contactSeries g (contactArg p g) R n) b c) atTop (𝓝 0)
+    phaseNow (returnSeed g e) = rotorBeat pc S (J-m) Q m (gridStep g 1) ∧
+      decay (returnSeed g e) ∧ ¬ decay (returnSeed g g) := by
+  intro g e decay
+  have he : 0 < e := spin_draw_pos pc hS _ _ _ hm small
+  have lag : e < g := spin_detunes pc hS J Q hm.ne'
+  have hg := he.trans lag
+  refine ⟨by rw [return_phase,beat_draw],?_,?_⟩
+  · exact (history_dephase _ hg.ne' diff R start visible).mpr (lagged_return he lag)
+  · exact fun h => (history_dephase _ hg.ne' diff R start visible).mp h (locked_return hg)
+
+end
+end HistoryContact
+
 end CurrentVote
 
 end FinitePeak
@@ -33820,5 +33978,20 @@ end QuarterField
 #print axioms quiet_range
 #print axioms noWrite_iff
 #print axioms series_dephase_iff
+#print axioms phase_square
+#print axioms phase_action
+#print axioms history_gate
+#print axioms history_chance
+#print axioms history_double
+#print axioms history_product
+#print axioms history_dark
+#print axioms history_bound
+#print axioms history_decay
+#print axioms history_finite
+#print axioms return_phase
+#print axioms locked_return
+#print axioms lagged_return
+#print axioms history_dephase
+#print axioms rotor_history
 end
 end SpineCutBudget.Orbit

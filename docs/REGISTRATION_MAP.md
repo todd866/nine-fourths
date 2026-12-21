@@ -1490,6 +1490,16 @@ For loss of label coherence, no. Feed the same oscillator a fresh blank pair at 
 
 This removes the requirement for an exact half turn for asymptotic loss of local interference. It still assumes fresh blanks and inaccessible output. It does not derive transport, a selected outcome or a unique time direction.
 
+### Can one reversible phase history drive dephasing?
+
+The two-sided history shifts reversibly. Its visible phase z squares on each shift, so one initial history fixes every contact. [Orbit.history_gate](../checks/SpineOrbit.lean#L31863) uses the inverse visible phase on the odd mode of the contact. The principal argument is a signed parameter for this rotation. No distribution over phases or independently specified sequence of durations enters.
+
+Let pₙ be the write probability at the next active contact after n shifts. By [Orbit.history_product](../checks/SpineOrbit.lean#L31890), 4ⁿ p₀ times the remaining coherence multiplier equals pₙ. For z ≠ 1 this bounds the multiplier by 4⁻ⁿ / p₀. Convergence can be slow near identity. Exact extinction by n contacts occurs exactly when z raised to 2ⁿ equals one by [Orbit.history_finite](../checks/SpineOrbit.lean#L31941). At z = 1 all write probabilities vanish and the initial coherence survives.
+
+**One source of a nonidentity phase.** Compare two positive gaps g and e on the fixed-entropy rotating source curve for consecutive equal angular withdrawals. At one full return of g the reference phase is one. The second phase is exp(2πi e/g). The strict taper 0 < e < g rules out identity. [Orbit.rotor_history](../checks/SpineOrbit.lean#L31980) connects this difference to decay of the reduced label cross term, with zero initial contribution on the exhausted level.
+
+These gaps initialize the controller. They are distinct from the constant energy bills on a funded record path, which require unequal angular withdrawals. The choice of return event, doubling rule and coupling to fresh pairs are inputs. This construction does not show that the source spontaneously generates the controller or transports the outgoing records.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1529,6 +1539,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible phase drive | [Orbit.history_gate](../checks/SpineOrbit.lean#L31863) | The observed phase of the reversible history sets the unitary at each contact. | A signed phase representative divided by the nonzero coupling serves as an action parameter. |
+| Reversible phase drive | [Orbit.history_product](../checks/SpineOrbit.lean#L31890) | The no-write product times 4ⁿ times the initial write probability equals the next write probability. | The observed phase squares at every shift. |
+| Reversible phase drive | [Orbit.history_bound](../checks/SpineOrbit.lean#L31908) | Residual active coherence has multiplier at most 4⁻ⁿ divided by the initial write probability. | Initially nonidentity visible phase. The bound depends on that phase. |
+| Reversible phase drive | [Orbit.history_finite](../checks/SpineOrbit.lean#L31941) | The multiplier reaches zero by n contacts exactly when the initial phase raised to 2ⁿ is one. | Excludes the identity seed, which never writes. |
+| Reversible phase drive | [Orbit.history_dephase](../checks/SpineOrbit.lean#L31972) | A visible cross term decays exactly when the initial observed phase differs from one. | Zero initial terminal contribution, fresh blank carriers and inaccessible output. |
+| Reversible phase drive | [Orbit.rotor_history](../checks/SpineOrbit.lean#L31980) | The smaller of two consecutive fixed-angular-step gaps seeds decay at one reference return. Equal gaps give no decay. | Positive draws on the fixed-entropy Kerr–Newman curve. The pair of gaps initializes the phase history. |
 | Partial contacts | [Orbit.chance_actual](../checks/SpineOrbit.lean#L31749) | Each active source level writes a matched pair with probability (1 − cos(td))/2. | Fresh blank input and the continuous contact Hamiltonian. |
 | Partial contacts | [Orbit.fresh_cross](../checks/SpineOrbit.lean#L31669) | Only the blank output contributes to a cross term between distinct labels after tracing the outgoing pair. | Emitted pairs individually identify the label. |
 | Partial contacts | [Orbit.active_cross](../checks/SpineOrbit.lean#L31701) | One partial contact multiplies an active level’s cross term by the no-write probability. | The oscillator may stop at any phase. |
@@ -4356,6 +4372,12 @@ python3 tools/registration_map.py --route Orbit.series_dephase_iff Orbit.termina
 python3 tools/registration_map.py --route Orbit.series_dephase_iff Orbit.fresh_support
 python3 tools/registration_map.py --route Orbit.series_dephase_iff Orbit.quiet_norm
 python3 tools/registration_map.py --route Orbit.chance_actual Orbit.mode_probability
+python3 tools/registration_map.py --route Orbit.history_gate Orbit.shift_read
+python3 tools/registration_map.py --route Orbit.history_bound Orbit.history_double
+python3 tools/registration_map.py --route Orbit.history_finite Orbit.visible_iterate
+python3 tools/registration_map.py --route Orbit.rotor_history Orbit.spin_detunes
+python3 tools/registration_map.py --route Orbit.rotor_history Orbit.series_dephase_iff
+python3 tools/registration_map.py --route Orbit.rotor_history Orbit.history_product
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
