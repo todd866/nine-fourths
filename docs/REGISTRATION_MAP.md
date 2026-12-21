@@ -1,6 +1,6 @@
 # Registration, oscillators and gravity
 
-[Moving sources](#what-can-a-moving-source-supply) give a two-level work threshold. A [three-cell relay](#can-a-storage-cell-capture-the-entire-available-energy) stores the recoverable energy. [Retaining the outputs](#can-we-retain-every-outgoing-auxiliary) separates local dephasing from joint reversibility.
+[Moving sources](#what-can-a-moving-source-supply) give a two-level work threshold. The [horizon budget](#how-much-energy-can-a-rotating-horizon-supply) distinguishes small and finite transfers. A [three-cell relay](#can-a-storage-cell-capture-the-entire-available-energy) stores the recoverable energy. [Retaining the outputs](#can-we-retain-every-outgoing-auxiliary) separates local dephasing from joint reversibility.
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
@@ -1133,7 +1133,7 @@ Choose a source reference proportional to exp(−β(F − Ω L)), where F is ene
 
 This allows an initially correlated pair. With a rotating Gibbs source, positive β and nondecreasing source entropy, [Orbit.rotation_bound](../checks/SpineOrbit.lean#L24445) gives ΔE < Ω ΔM for a positive draw.
 
-For a matched two-level swap, the source has gaps d in energy and m in angular momentum. With d and β positive, [Orbit.spin_extractable](../checks/SpineOrbit.lean#L24561) gives an exact test for a local unitary to lower the received energy. It succeeds precisely when **d < Ω m**. The flip is optimal there. At equality the two populations are equal. [Orbit.spin_cycle](../checks/SpineOrbit.lean#L24572) restores a suitably prepared receiver and charges the entire energy decrease to the source. The extraction step has an external unitary control. The [storage relay](#can-a-storage-cell-capture-the-entire-available-energy) accounts for energy and angular momentum through charging. A spacetime geometry providing the source remains open.
+For a matched two-level swap, the source has gaps d in energy and m in angular momentum. With d and β positive, [Orbit.spin_extractable](../checks/SpineOrbit.lean#L24561) gives an exact test for a local unitary to lower the received energy. It succeeds precisely when **d < Ω m**. The flip is optimal there. At equality the two populations are equal. [Orbit.spin_cycle](../checks/SpineOrbit.lean#L24572) restores a suitably prepared receiver and charges the entire energy decrease to the source. The extraction step has an external unitary control. The [storage relay](#can-a-storage-cell-capture-the-entire-available-energy) accounts for energy and angular momentum through charging. The [Kerr–Newman comparison](#how-much-energy-can-a-rotating-horizon-supply) supplies geometric parameters. The coupling remains open.
 
 ### Can we retain every outgoing auxiliary?
 
@@ -1152,6 +1152,18 @@ Charging consists of the two swaps. Each preserves total energy and total angula
 For instance, take d = β = m = 1 and Ω = 1 + log 3. The excited population of S is 3/4 and that of R is 1/4. Charging raises the mean energy of storage by 1/2 and lowers the source mean energy by 1/2.
 
 Here recoverable energy means the largest decrease in mean energy under a unitary. By [Orbit.relay_yield](../checks/SpineOrbit.lean#L24773) the storage flip releases exactly the source depletion. By [Orbit.relay_optimal](../checks/SpineOrbit.lean#L24736) even a joint unitary cannot do better. The final product of three R states is itself Gibbs and minimizes energy at that entropy. The discharge control and a mechanical load receiving energy and angular momentum are external to this accounting. The argument does not guarantee a fixed work output on each run or identify the rotating source with spacetime.
+
+### How much energy can a rotating horizon supply?
+
+Use the [Kerr–Newman energy and angular velocity](../lean/mathlib/Unification/KerrNewman.lean) with fixed horizon entropy S and charge Q. Write E(J) for energy at angular momentum J, Ω for its derivative and W(u) = E(J) − E(J − u). By [Orbit.spin_square](../checks/SpineOrbit.lean#L24824), E(J)² = A + K J² with A and K positive for S > 0. For every nonzero u, [Orbit.spin_draw_strict](../checks/SpineOrbit.lean#L24849) gives **W(u) < Ω u**.
+
+Set the rotating source parameters to the horizon angular velocity and inverse thermal energy of a subextremal horizon. By [Orbit.horizon_activation](../checks/SpineOrbit.lean#L24926), the relay releases positive mean energy exactly when **t d < W(t m)** for every sufficiently small positive t. Here d and m are the positive energy and angular momentum gaps. By [Orbit.exterior_activation](../checks/SpineOrbit.lean#L24956), a strict activation threshold also persists near the horizon when using the exterior frame-dragging angular velocity at fixed inverse temperature.
+
+For a finite t > 0, [Orbit.draw_window](../checks/SpineOrbit.lean#L24875) requires both **t d < E(J)** and **t (K m² − d²) < 2 E(J) (Ω m − d)** for strict budget room. At t = 1 this tests the full gap. For the mean transfer, [Orbit.horizon_mean_window](../checks/SpineOrbit.lean#L24980) sets t to the excited population minus the ground population.
+
+For a numerical example set G, c, ħ and kB to one, with M = 1, Q = 0, J = 0.8, m = 0.4 and d = 0.09. Then Ω = 0.25 and K = 0.3125. The full gap is below Ω m = 0.1 but above W(0.4) ≈ 0.07805. At the model horizon temperature the population difference is about 0.166. The mean request is about 0.01494 and W(0.166 × 0.4) ≈ 0.01604. These rounded values illustrate the analytic test. An inequality on means does not certify individual transitions.
+
+This comparison assumes a stationary energy relation and a prepared two-level state. It supplies neither a dynamical coupling to the metric nor a mechanism for replenishing angular momentum.
 
 ## What actually gets smaller
 
@@ -1192,6 +1204,22 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Horizon transfer | [Orbit.spin_scale_pos](../checks/SpineOrbit.lean#L24802) | The coefficient of squared angular momentum is positive. | Positive horizon entropy. |
+| Horizon transfer | [Orbit.rest_square_pos](../checks/SpineOrbit.lean#L24809) | The constant part of squared energy is positive. | Positive horizon entropy. |
+| Horizon transfer | [Orbit.spin_energy_pos](../checks/SpineOrbit.lean#L24816) | The mass formula gives positive energy. | Positive horizon entropy. |
+| Horizon transfer | [Orbit.spin_square](../checks/SpineOrbit.lean#L24824) | Squared energy is affine in squared angular momentum. | Kerr–Newman mass relation at fixed entropy and charge. |
+| Horizon transfer | [Orbit.spin_slope](../checks/SpineOrbit.lean#L24831) | Energy times its angular momentum derivative equals the quadratic coefficient times angular momentum. | Derivative of the fixed-entropy energy curve. |
+| Horizon transfer | [Orbit.spin_draw_balance](../checks/SpineOrbit.lean#L24842) | The finite correction obeys an exact quadratic identity. | Same entropy and charge at the endpoints. |
+| Horizon transfer | [Orbit.spin_draw_strict](../checks/SpineOrbit.lean#L24849) | Finite energy decrease lies strictly below the tangent estimate. | Nonzero transfer, positive entropy. |
+| Horizon transfer | [Orbit.spin_draw_pos](../checks/SpineOrbit.lean#L24867) | Reducing the absolute angular momentum releases positive energy. | Transfer between zero and twice the initial positive angular momentum. |
+| Horizon transfer | [Orbit.draw_window](../checks/SpineOrbit.lean#L24875) | Two inequalities test the exact budget for a scaled transfer. | Positive scale and fixed entropy and charge. |
+| Horizon transfer | [Orbit.draw_scales](../checks/SpineOrbit.lean#L24896) | The tangent threshold is equivalent to strict budget room at every sufficiently small positive scale. | Positive angular momentum gap. |
+| Horizon transfer | [Orbit.draw_counterexample](../checks/SpineOrbit.lean#L24917) | A gap exists between finite budget and initial tangent. | Positive reduction in absolute angular momentum. |
+| Horizon transfer | [Orbit.horizon_activation](../checks/SpineOrbit.lean#L24926) | The relay releases energy exactly when sufficiently small proportional transfers fit with slack. | Subextremal Kerr–Newman parameters, matched preparation, positive gaps. |
+| Horizon transfer | [Orbit.horizon_mismatch](../checks/SpineOrbit.lean#L24941) | The rotating state can be active while the full gap exceeds the fixed-entropy budget. | Subextremal horizon and positive reduction in absolute angular momentum. |
+| Horizon transfer | [Orbit.exterior_activation](../checks/SpineOrbit.lean#L24956) | A strict activation inequality persists for the angular velocity of nearby exterior zero-angular-momentum observers. | Fixed positive inverse temperature. |
+| Horizon transfer | [Orbit.relay_scale](../checks/SpineOrbit.lean#L24972) | The same population difference scales both energy and angular momentum. | Two-level population flip. |
+| Horizon transfer | [Orbit.horizon_mean_window](../checks/SpineOrbit.lean#L24980) | Exact strict budget test for the mean relay transfer. | Horizon temperature and angular velocity supplied to the source state. |
 | Energy storage | [Orbit.product_mean](../checks/SpineOrbit.lean#L24591) | Mean additive energy splits across an independent pair. | Finite product state. |
 | Energy storage | [Orbit.product_gibbs](../checks/SpineOrbit.lean#L24610) | The Gibbs state of an additive spectrum factors. | Common inverse temperature. |
 | Energy storage | [Orbit.equal_entropy_floor](../checks/SpineOrbit.lean#L24624) | At fixed entropy the positive-temperature Gibbs state minimizes mean energy. | Finite diagonal Hamiltonian. |
@@ -3505,6 +3533,11 @@ python3 tools/registration_map.py --route Orbit.relay_floor Orbit.product_gibbs
 python3 tools/registration_map.py --route Orbit.relay_yield Orbit.spin_work
 python3 tools/registration_map.py --route Orbit.relay_storage Orbit.relay_transfer
 python3 tools/registration_map.py --route Orbit.relay_budget Orbit.product_mean
+python3 tools/registration_map.py --route Orbit.horizon_mean_window Orbit.spin_square
+python3 tools/registration_map.py --route Orbit.horizon_mean_window Orbit.relay_yield
+python3 tools/registration_map.py --route Orbit.horizon_activation Orbit.draw_window
+python3 tools/registration_map.py --route Orbit.horizon_mismatch Orbit.spin_draw_strict
+python3 tools/registration_map.py --route Orbit.exterior_activation Orbit.spin_work
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

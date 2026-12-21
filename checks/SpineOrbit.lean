@@ -24785,6 +24785,229 @@ theorem relay_yield (d m Ω β : ℝ) (hd : 0 < d) (hot : 0 < β) :
 
 end StoredRotation
 
+section HorizonRelay
+open Filter Topology KerrNewman
+
+noncomputable def spinScale (pc : BlackHole.PhysicalConstants) (S : ℝ) :=
+  pc.c ^ 6 / (4 * pc.G ^ 2 * irreducibleMass pc S ^ 2)
+
+noncomputable def restSquare (pc : BlackHole.PhysicalConstants) (S Q : ℝ) :=
+  (irreducibleMass pc S + Q ^ 2 / (4 * pc.G * irreducibleMass pc S)) ^ 2 * pc.c ^ 4
+
+noncomputable def spinDraw (pc : BlackHole.PhysicalConstants) (S J Q m : ℝ) :=
+  knEnergy pc S J Q - knEnergy pc S (J-m) Q
+
+variable (pc : BlackHole.PhysicalConstants) {S : ℝ}
+
+theorem spin_scale_pos (hS : 0 < S) : 0 < spinScale pc S := by
+  have g := pc.hG
+  have c := pc.hc
+  have r := irreducibleMass_pos pc hS
+  unfold spinScale
+  positivity
+
+theorem rest_square_pos (hS : 0 < S) (Q : ℝ) : 0 < restSquare pc S Q := by
+  have g := pc.hG
+  have c := pc.hc
+  have r := irreducibleMass_pos pc hS
+  unfold restSquare
+  positivity
+
+theorem spin_energy_pos (hS : 0 < S) (J Q : ℝ) : 0 < knEnergy pc S J Q := by
+  have g := pc.hG
+  have c := pc.hc
+  have r := irreducibleMass_pos pc hS
+  unfold knEnergy BlackHole.massEnergy knMass
+  dsimp only
+  positivity
+
+theorem spin_square (S J Q : ℝ) :
+    knEnergy pc S J Q ^ 2 = restSquare pc S Q + spinScale pc S * J ^ 2 := by
+  unfold knEnergy BlackHole.massEnergy knMass restSquare spinScale
+  dsimp only
+  rw [mul_pow,Real.sq_sqrt (by positivity)]
+  ring
+
+theorem spin_slope {J Q Ω : ℝ}
+    (law : HasDerivAt (fun x => knEnergy pc S x Q) Ω J) :
+    knEnergy pc S J Q * Ω = spinScale pc S * J := by
+  have h := law.pow 2
+  change HasDerivAt (fun x => knEnergy pc S x Q ^ 2) _ J at h
+  simp only [spin_square] at h
+  have e := h.unique (((hasDerivAt_id' J).pow 2).const_mul (spinScale pc S) |>.const_add
+    (restSquare pc S Q))
+  simp only [Nat.cast_ofNat,Nat.reduceSub,pow_one,mul_one] at e
+  linarith
+
+theorem spin_draw_balance {J Q Ω : ℝ}
+    (law : HasDerivAt (fun x => knEnergy pc S x Q) Ω J) (m : ℝ) :
+    2 * knEnergy pc S J Q * (Ω * m - spinDraw pc S J Q m) =
+      spinScale pc S * m ^ 2 - spinDraw pc S J Q m ^ 2 := by
+  unfold spinDraw
+  linear_combination 2 * m * spin_slope pc law - spin_square pc S J Q + spin_square pc S (J-m) Q
+
+theorem spin_draw_strict (hS : 0 < S) {J Q Ω : ℝ}
+    (law : HasDerivAt (fun x => knEnergy pc S x Q) Ω J) {m : ℝ} (hm : m ≠ 0) :
+    spinDraw pc S J Q m < Ω * m := by
+  have k := spin_scale_pos pc hS
+  have a := rest_square_pos pc hS Q
+  have e := spin_energy_pos pc hS J Q
+  have v := spin_energy_pos pc hS (J-m) Q
+  have slope := spin_slope pc law
+  have bound : 0 < spinScale pc S - Ω ^ 2 := by
+    apply (mul_pos_iff_of_pos_left (pow_pos e 2)).mp
+    rw [mul_sub,← mul_pow,slope,spin_square]
+    nlinarith [mul_pos k a]
+  have gap : (knEnergy pc S J Q - Ω * m) ^ 2 < knEnergy pc S (J-m) Q ^ 2 := by
+    have d := mul_pos bound (sq_pos_of_ne_zero hm)
+    linear_combination spin_square pc S J Q - spin_square pc S (J-m) Q - 2 * m * slope + d
+  unfold spinDraw
+  nlinarith
+
+theorem spin_draw_pos (hS : 0 < S) (J Q m : ℝ) (hm : 0 < m) (small : m < 2 * J) :
+    0 < spinDraw pc S J Q m := by
+  have h : knEnergy pc S (J-m) Q ^ 2 < knEnergy pc S J Q ^ 2 := by
+    rw [spin_square,spin_square]
+    exact add_lt_add_right (mul_lt_mul_of_pos_left (by nlinarith) (spin_scale_pos pc hS)) _
+  unfold spinDraw
+  nlinarith [spin_energy_pos pc hS J Q,spin_energy_pos pc hS (J-m) Q]
+
+theorem draw_window (hS : 0 < S) {J Q Ω : ℝ}
+    (law : HasDerivAt (fun x => knEnergy pc S x Q) Ω J) (d m : ℝ) {t : ℝ} (ht : 0 < t) :
+    t * d < spinDraw pc S J Q (t*m) ↔
+      t * d < knEnergy pc S J Q ∧
+        t * (spinScale pc S * m ^ 2 - d ^ 2) < 2 * knEnergy pc S J Q * (Ω*m - d) := by
+  have v := spin_energy_pos pc hS (J-t*m) Q
+  have eq : (knEnergy pc S J Q - t*d) ^ 2 - knEnergy pc S (J-t*m) Q ^ 2 =
+      t * (2 * knEnergy pc S J Q * (Ω*m - d) - t * (spinScale pc S * m ^ 2 - d ^ 2)) := by
+    linear_combination spin_square pc S J Q - spin_square pc S (J-t*m) Q -
+      2 * t * m * spin_slope pc law
+  unfold spinDraw
+  constructor
+  · intro h
+    refine ⟨by linarith,sub_pos.mp ((mul_pos_iff_of_pos_left ht).mp ?_)⟩
+    rw [← eq]
+    nlinarith
+  · rintro ⟨h₁,h₂⟩
+    have p := mul_pos ht (sub_pos.mpr h₂)
+    rw [← eq] at p
+    nlinarith
+
+theorem draw_scales (hS : 0 < S) {J Q Ω : ℝ}
+    (law : HasDerivAt (fun x => knEnergy pc S x Q) Ω J) (d m : ℝ) (hm : 0 < m) :
+    d < Ω*m ↔ ∀ᶠ t in 𝓝[>] (0:ℝ), t*d < spinDraw pc S J Q (t*m) := by
+  have pos : ∀ᶠ t in 𝓝[>] (0:ℝ), 0 < t := self_mem_nhdsWithin
+  constructor
+  · intro h
+    have e := spin_energy_pos pc hS J Q
+    have first : Tendsto (fun t : ℝ => t*d) (𝓝[>] 0) (𝓝 0) := by
+      simpa using (show Tendsto (fun t : ℝ => t) (𝓝[>] 0) (𝓝 0) from tendsto_id.mono_left nhdsWithin_le_nhds).mul_const d
+    have second : Tendsto (fun t : ℝ => t*(spinScale pc S*m^2-d^2)) (𝓝[>] 0) (𝓝 0) := by
+      simpa using (show Tendsto (fun t : ℝ => t) (𝓝[>] 0) (𝓝 0) from tendsto_id.mono_left nhdsWithin_le_nhds).mul_const
+        (spinScale pc S*m^2-d^2)
+    filter_upwards [pos,first.eventually_lt_const e,
+      second.eventually_lt_const (mul_pos (mul_pos two_pos e) (sub_pos.mpr h))] with t ht h₁ h₂
+    exact (draw_window pc hS law d m ht).mpr ⟨h₁,h₂⟩
+  · intro h
+    obtain ⟨t,ht,he⟩ := (pos.and h).exists
+    have le := he.trans (spin_draw_strict pc hS law (mul_pos ht hm).ne')
+    apply (mul_lt_mul_iff_right₀ ht).mp
+    linarith
+
+theorem draw_counterexample (hS : 0 < S) {J Q Ω : ℝ}
+    (law : HasDerivAt (fun x => knEnergy pc S x Q) Ω J) {m : ℝ} (hm : 0 < m) (small : m < 2*J) :
+    ∃ d : ℝ, 0 < d ∧ d < Ω*m ∧ spinDraw pc S J Q m < d := by
+  have pos := spin_draw_pos pc hS J Q m hm small
+  have lt := spin_draw_strict pc hS law hm.ne'
+  exact ⟨(spinDraw pc S J Q m + Ω*m) / 2,by linarith,by linarith,by linarith⟩
+
+variable {M a Q : ℝ}
+
+theorem horizon_activation (hM : 0 < M)
+    (sub : a^2 + chargeLength pc Q ^ 2 < gravRadius pc M ^ 2)
+    {d m : ℝ} (hd : 0 < d) (hm : 0 < m) :
+    let q := chargeLength pc Q
+    let s := spinSource d m (horizonOmega pc M a q) (knHawkingBath pc M a q hM sub).kT⁻¹
+    let r := flippedBit s
+    let charged := chargeRelay (relayState s r r)
+    let out := unitaryConjDensity (basis_unitary unload_reverse.injective) charged
+    FoldThermo.energy (relayLevel d) out < FoldThermo.energy (relayLevel d) charged ↔
+      ∀ᶠ t in 𝓝[>] (0:ℝ), t*d < spinDraw pc (knEntropy pc M a q) (angMom pc M a) Q (t*m) := by
+  let β := (knHawkingBath pc M a (chargeLength pc Q) hM sub).kT⁻¹
+  have hot : 0 < β := inv_pos.mpr (knHawkingBath pc M a _ hM sub).kT_pos
+  exact (relay_yield d m (horizonOmega pc M a _) β hd hot).2.trans
+    (draw_scales pc (knEntropy_pos pc hM _ _) (first_law_hasDerivAt_J pc hM sub.le) d m hm)
+
+theorem horizon_mismatch (hM : 0 < M)
+    (sub : a^2 + chargeLength pc Q ^ 2 < gravRadius pc M ^ 2)
+    {m : ℝ} (hm : 0 < m) (small : m < 2 * angMom pc M a) :
+    let q := chargeLength pc Q
+    let β := (knHawkingBath pc M a q hM sub).kT⁻¹
+    ∃ d : ℝ, 0 < d ∧ spinDraw pc (knEntropy pc M a q) (angMom pc M a) Q m < d ∧
+      ∃ (V : Matrix Bool Bool ℂ) (v : Vᴴ * V = 1),
+        FoldThermo.energy (spinBit d) (unitaryConjDensity v (spinSource d m (horizonOmega pc M a q) β)) <
+          FoldThermo.energy (spinBit d) (spinSource d m (horizonOmega pc M a q) β) := by
+  intro q β
+  obtain ⟨d,hd,h,lt⟩ := draw_counterexample pc (knEntropy_pos pc hM a q)
+    (first_law_hasDerivAt_J pc hM sub.le) hm small
+  exact ⟨d,hd,lt,(spin_extractable d m _ β hd
+    (inv_pos.mpr (knHawkingBath pc M a q hM sub).kT_pos)).mpr h⟩
+
+theorem exterior_activation (hM : 0 < M)
+    (sub : a^2 + chargeLength pc Q ^ 2 ≤ gravRadius pc M ^ 2)
+    {d m β : ℝ} (hd : 0 < d) (hot : 0 < β)
+    (active : d < horizonOmega pc M a (chargeLength pc Q) * m) (θ : ℝ) :
+    let q := chargeLength pc Q
+    ∀ᶠ r in 𝓝[>] (outerHorizon pc M a q),
+      let s := spinSource d m (omegaZAMO pc M a q r θ) β
+      FoldThermo.energy (spinBit d) (flippedBit s) < FoldThermo.energy (spinBit d) s := by
+  intro q
+  filter_upwards [((omegaZAMO_tendsto_horizonOmega pc hM sub θ).mul_const m).eventually_const_lt active]
+    with r hr
+  exact (spin_work d m _ β hd hot).mpr hr
+
+noncomputable def relayFraction (s : DensityMatrix Bool) :=
+  (s.mat true true).re - (s.mat false false).re
+
+theorem relay_scale (k : ℝ) (s : DensityMatrix Bool) :
+    FoldThermo.energy (spinBit k) s - FoldThermo.energy (spinBit k) (flippedBit s) =
+      relayFraction s * k := by
+  have inv : Function.Involutive Bool.not := Bool.not_not
+  simp only [FoldThermo.energy,FoldThermo.ham,Matrix.trace,diag_apply,Matrix.mul_diagonal,
+    Fintype.sum_bool,flippedBit,unitaryConjDensity,basis_entry inv,Bool.not_true,Bool.not_false]
+  simp [spinBit,Complex.mul_re,relayFraction,sub_mul]
+
+theorem horizon_mean_window (hM : 0 < M)
+    (sub : a^2 + chargeLength pc Q ^ 2 < gravRadius pc M ^ 2)
+    {d m : ℝ} (hd : 0 < d) (active : d < horizonOmega pc M a (chargeLength pc Q) * m) :
+    let q := chargeLength pc Q
+    let S₀ := knEntropy pc M a q
+    let J₀ := angMom pc M a
+    let Ω := horizonOmega pc M a q
+    let β := (knHawkingBath pc M a q hM sub).kT⁻¹
+    let s := spinSource d m Ω β
+    let r := flippedBit s
+    let charged := chargeRelay (relayState s r r)
+    let out := unitaryConjDensity (basis_unitary unload_reverse.injective) charged
+    let W := FoldThermo.energy (relayLevel d) charged - FoldThermo.energy (relayLevel d) out
+    let L := FoldThermo.energy (spinBit m) s - FoldThermo.energy (spinBit m) r
+    W < spinDraw pc S₀ J₀ Q L ↔ W < BlackHole.massEnergy pc M ∧
+      relayFraction s * (spinScale pc S₀ * m^2 - d^2) <
+        2 * BlackHole.massEnergy pc M * (Ω*m - d) := by
+  intro q S₀ J₀ Ω β s r charged out W L
+  have hot : 0 < β := inv_pos.mpr (knHawkingBath pc M a q hM sub).kT_pos
+  have e : W = relayFraction s * d := (relay_yield d m Ω β hd hot).1.trans (relay_scale d s)
+  have l : L = relayFraction s * m := relay_scale m s
+  have pos : 0 < relayFraction s := by
+    have wh := sub_pos.mpr ((spin_work d m Ω β hd hot).mpr active)
+    rw [relay_scale] at wh
+    exact (mul_pos_iff_of_pos_right hd).mp wh
+  have eq : knEnergy pc S₀ J₀ Q = BlackHole.massEnergy pc M := knEnergy_eq_massEnergy pc hM sub.le
+  rw [e,l,← eq]
+  exact draw_window pc (knEntropy_pos pc hM a q) (first_law_hasDerivAt_J pc hM sub.le) d m pos
+
+end HorizonRelay
+
 end CurrentVote
 
 end FinitePeak
@@ -26281,5 +26504,21 @@ end QuarterField
 #print axioms unload_reverse
 #print axioms relay_discharge
 #print axioms relay_yield
+#print axioms spin_scale_pos
+#print axioms rest_square_pos
+#print axioms spin_energy_pos
+#print axioms spin_square
+#print axioms spin_slope
+#print axioms spin_draw_balance
+#print axioms spin_draw_strict
+#print axioms spin_draw_pos
+#print axioms draw_window
+#print axioms draw_scales
+#print axioms draw_counterexample
+#print axioms horizon_activation
+#print axioms horizon_mismatch
+#print axioms exterior_activation
+#print axioms relay_scale
+#print axioms horizon_mean_window
 end
 end SpineCutBudget.Orbit
