@@ -1572,6 +1572,16 @@ Consider one available transition with level drop g. Let each slot carry the cha
 
 The different sensitivities are a physical input. The calculation does not derive locality or supply fresh coherent probes. The full interaction remains reversible. It explains how the write location becomes accessible to a probe while the individual slot states can stay unchanged.
 
+### Does dephasing imply that a probe holds a readable record?
+
+No. Fix the two-slot input and the same interaction at relative phase π. Compare a pure balanced probe with the Gibbs state of two equal-energy levels. Both have control probabilities 1/2 and 1/2. By [Orbit.flat_slot](../checks/SpineOrbit.lean#L33491) their reduced action on the slots is identical. Both remove the early/late cross term.
+
+**What can the probe tell us?** By [Orbit.readable_iff](../checks/SpineOrbit.lean#L33453) two basis inputs give distinct probe states exactly when the phase factors differ and the probe initially has coherence between its control states. For a pure balanced probe the two conditional vectors at π are orthogonal by [Orbit.charge_pointer](../checks/SpineOrbit.lean#L33355). For the flat Gibbs probe, [Orbit.flat_blind](../checks/SpineOrbit.lean#L33429) gives the same output state for every input. An observer confined to that probe cannot infer the write location.
+
+**Where did the entropy go?** The flat probe and system begin in a product state. The joint entropy is conserved and the probe entropy stays fixed. The system’s entropy gain therefore equals the final quantum mutual information by [Orbit.flat_information](../checks/SpineOrbit.lean#L33481). This is strictly positive when both write locations are possible. The correlations permit joint recovery even after pinching the control bit by [Orbit.flat_recover](../checks/SpineOrbit.lean#L33523). The bit identifies the applied phase operation. It carries no readable distinction between the two definite write locations.
+
+This separates three tests for the proposed arrow of time. Local loss of interference, a readable record elsewhere and permanent loss of joint recovery each require their own evidence.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1611,6 +1621,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Probe readability | [Orbit.balanced_view](../checks/SpineOrbit.lean#L33421) | All probe inputs with equal control populations induce the same reduced system channel. | The unitary is diagonal in the probe control basis. |
+| Probe readability | [Orbit.readable_iff](../checks/SpineOrbit.lean#L33453) | Two definite inputs give different probe outputs exactly when the probe has initial coherence and their phase factors differ. | Different output states can still overlap. |
+| Probe readability | [Orbit.readable_slot](../checks/SpineOrbit.lean#L33551) | At differential phase π, the probe can distinguish the histories statistically exactly when its input has nonzero off-diagonal amplitude. | The pure balanced probe gives perfect discrimination. |
+| Probe readability | [Orbit.flat_blind](../checks/SpineOrbit.lean#L33429) | The probe with two equal Gibbs energies retains its initial state for every system input. | The initial joint state is a product. |
+| Probe readability | [Orbit.flat_information](../checks/SpineOrbit.lean#L33481) | The entropy gained by the observed system equals its final quantum mutual information with the flat probe. | The probe entropy is unchanged and the joint evolution is unitary. |
+| Probe readability | [Orbit.flat_slot](../checks/SpineOrbit.lean#L33491) | The coherent and maximally mixed probes give identical early-flag pinching and the same reduced entropy gain. | Differential phase π. |
+| Probe readability | [Orbit.flat_correlation](../checks/SpineOrbit.lean#L33534) | Strictly positive mutual information coexists with identical probe output for every definite history. | Both early and late histories have positive weight. |
+| Probe readability | [Orbit.flat_recover](../checks/SpineOrbit.lean#L33523) | After dephasing the probe in the control basis, joint inverse access restores the entire input product. | The flat probe is retained. |
 | Local energy probe | [Orbit.meter_unit](../checks/SpineOrbit.lean#L33148) | The two-state phase probe is unitary. | A balanced coherent input and a diagonal coupling to the carriers. |
 | Local energy probe | [Orbit.meter_conserved](../checks/SpineOrbit.lean#L33278) | The probe commutes with every diagonal carrier energy. | The model does not account for preparation and replacement of probes. |
 | Local energy probe | [Orbit.supported_charge](../checks/SpineOrbit.lean#L33196) | Every nonzero joint matrix entry connects histories of equal total emitted charge. | The one-transition source starts at a fixed level and is traced out after both slots. |
@@ -4544,6 +4562,12 @@ python3 tools/registration_map.py --route Orbit.contrast_cross Orbit.slot_streng
 python3 tools/registration_map.py --route Orbit.contrast_limit Orbit.meter_entry
 python3 tools/registration_map.py --route Orbit.contrast_limit Orbit.wave_balance
 python3 tools/registration_map.py --route Orbit.charge_pointer Orbit.pointer_overlap
+python3 tools/registration_map.py --route Orbit.flat_correlation Orbit.slot_entropy_rise
+python3 tools/registration_map.py --route Orbit.flat_correlation Orbit.flat_information
+python3 tools/registration_map.py --route Orbit.flat_slot Orbit.contrast_read
+python3 tools/registration_map.py --route Orbit.readable_slot Orbit.pointer_given
+python3 tools/registration_map.py --route Orbit.flat_recover Orbit.meter_unit
+python3 tools/registration_map.py --route Orbit.flat_recover Orbit.flat_classical
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

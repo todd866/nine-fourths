@@ -33381,6 +33381,197 @@ theorem pointer_ready (j k : Bool) :
 end
 end DifferentialRead
 
+section PointerInformation
+open CutStationarity
+noncomputable section
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+
+def jointMeter (E : X → ℝ) (u : ℝ) (P : DensityMatrix Bool) (ρ : DensityMatrix X) :=
+  unitaryConjDensity (meter_unit E u) (kronDensity P ρ)
+
+def flatMeter (β : ℝ) := FoldThermo.gibbs (fun _ : Bool => 0) β
+
+def pureMeter : DensityMatrix Bool where
+  mat := Matrix.of fun _ _ => 1/2
+  posSemidef := by
+    have eq : (Matrix.of fun _ _ : Bool => (1/2 : ℂ)) =
+        vecMulVec (meterPointer 0) (star (meterPointer 0)) := by
+      ext j k : 2
+      exact (pointer_ready j k).symm
+    rw [eq]
+    exact Matrix.posSemidef_vecMulVec_self_star _
+  trace_eq_one := by norm_num [Matrix.trace,Fintype.sum_bool]
+
+theorem flat_entry (β : ℝ) (i j : Bool) :
+    (flatMeter β).mat i j = if i = j then 1/2 else 0 := by
+  simp [flatMeter,FoldThermo.gibbs,diagonal_apply,FoldThermo.prob,FoldThermo.partition,
+    FoldThermo.weight]
+
+def meterPhase (E : X → ℝ) (u : ℝ) (j : Bool) (x : X) : ℂ :=
+  if j then (Circle.exp (u * E x) : ℂ) else 1
+
+theorem joint_entry (E : X → ℝ) (u : ℝ) (P : DensityMatrix Bool) (ρ : DensityMatrix X)
+    (i j : Bool) (x y : X) :
+    (jointMeter E u P ρ).mat (i,x) (j,y) =
+      meterPhase E u i x * (P.mat i j * ρ.mat x y) * star (meterPhase E u j y) := by
+  simp only [jointMeter,unitaryConjDensity,unitaryConj,kronDensity,meterGate,
+    diagonal_conjTranspose,Matrix.mul_diagonal,Matrix.diagonal_mul,Pi.star_apply,
+    Matrix.kronecker_apply,meterPhase]
+
+theorem balanced_view (E : X → ℝ) (u : ℝ) (P : DensityMatrix Bool) (ρ : DensityMatrix X)
+    (bal : ∀ i, P.mat i i = 1/2) :
+    (margM (jointMeter E u P ρ)).mat = meterRead E u ρ.mat := by
+  change partialTraceLeft (jointMeter E u P ρ).mat =
+    partialTraceLeft (jointMeter E u pureMeter ρ).mat
+  ext x y : 2
+  simp only [partialTraceLeft,Matrix.of_apply,joint_entry,bal,pureMeter]
+
+theorem flat_blind (E : X → ℝ) (u β : ℝ) (ρ : DensityMatrix X) :
+    margL (jointMeter E u (flatMeter β) ρ) = flatMeter β := by
+  apply DensityMatrix.ext
+  change partialTraceRight (jointMeter E u (flatMeter β) ρ).mat = _
+  ext i j : 2
+  simp only [partialTraceRight,Matrix.of_apply,joint_entry,flat_entry]
+  by_cases eq : i = j
+  · subst j
+    have ph (x : X) : meterPhase E u i x * ((1/2 : ℂ) * ρ.mat x x) *
+        star (meterPhase E u i x) = (1/2 : ℂ) * ρ.mat x x := by
+      rw [mul_right_comm,meterPhase]
+      cases i <;> simp only [ite_true,Bool.false_eq_true,ite_false,Complex.star_def,
+        Complex.mul_conj,Circle.normSq_coe,Complex.ofReal_one,map_one,one_mul]
+    simp only [ite_true,ph,← Finset.mul_sum]
+    change (1/2 : ℂ) * ρ.mat.trace = _
+    rw [ρ.trace_eq_one,mul_one]
+  · simp [eq]
+
+theorem pointer_given (E : X → ℝ) (u : ℝ) (P : DensityMatrix Bool) (x : X) (i j : Bool) :
+    (margL (jointMeter E u P (basisState x))).mat i j =
+      meterPhase E u i x * P.mat i j * star (meterPhase E u j x) := by
+  change partialTraceRight (jointMeter E u P (basisState x)).mat i j = _
+  simp [partialTraceRight,joint_entry,basisState,basisStateMat,Matrix.single_apply]
+
+theorem readable_iff (E : X → ℝ) (u : ℝ) (P : DensityMatrix Bool) (x y : X) :
+    margL (jointMeter E u P (basisState x)) ≠ margL (jointMeter E u P (basisState y)) ↔
+      P.mat true false ≠ 0 ∧ Circle.exp (u * E x) ≠ Circle.exp (u * E y) := by
+  constructor
+  · intro neq
+    constructor
+    · intro zero
+      have other : P.mat false true = 0 := by
+        rw [← P.isHermitian.apply false true,zero,star_zero]
+      apply neq
+      apply DensityMatrix.ext
+      ext i j : 2
+      rw [pointer_given,pointer_given]
+      cases i <;> cases j <;> simp only [meterPhase,ite_true,Bool.false_eq_true,ite_false,
+        zero,other,mul_zero,zero_mul]
+      rw [mul_right_comm,mul_right_comm _ (P.mat true true) (star _)]
+      simp only [Complex.star_def,Complex.mul_conj,Circle.normSq_coe]
+    · intro same
+      apply neq
+      apply DensityMatrix.ext
+      ext i j : 2
+      rw [pointer_given,pointer_given]
+      simp only [meterPhase,same]
+  rintro ⟨nz,diff⟩ eq
+  have h := congrArg (fun σ : DensityMatrix Bool => σ.mat true false) eq
+  simp only [pointer_given,meterPhase,ite_true,Bool.false_eq_true,ite_false,star_one,mul_one] at h
+  exact diff (Subtype.ext (mul_right_cancel₀ nz h))
+
+theorem flat_information (E : X → ℝ) (u β : ℝ) (ρ : DensityMatrix X) :
+    let σ := jointMeter E u (flatMeter β) ρ
+    CutStationarity.mutualInfo σ = vonNeumannEntropy (margM σ) - vonNeumannEntropy ρ := by
+  intro σ
+  have eq : vonNeumannEntropy σ = vonNeumannEntropy (flatMeter β) + vonNeumannEntropy ρ := by
+    unfold σ
+    rw [jointMeter,vonNeumann_unitaryConj,entropy_kron]
+  rw [CutStationarity.mutualInfo,eq,show margL σ = _ from flat_blind E u β ρ]
+  ring
+
+theorem flat_slot (f : Fin 2 → ℝ) (l r u β : ℝ)
+    (half : u * ((l-r) * (f 0 - f 1)) = Real.pi) (b : B) (d t s : ℝ) :
+    let ρ := slotState b d t s
+    let E := contrastCharge (B := B) f l r
+    let σ := jointMeter E u (flatMeter β) ρ
+    margM σ = pinchDensity earlyFlag ρ ∧
+      margM σ = margM (jointMeter E u pureMeter ρ) ∧
+      margL σ = flatMeter β ∧
+      CutStationarity.mutualInfo σ = quantumRelEnt ρ (pinchDensity earlyFlag ρ) := by
+  intro ρ E σ
+  have eq : (margM σ).mat = meterRead E u ρ.mat :=
+    balanced_view E u _ _ (fun j => by simp [flat_entry])
+  have out : margM σ = pinchDensity earlyFlag ρ :=
+    DensityMatrix.ext (eq.trans (contrast_read f l r u half b d t s))
+  refine ⟨out,DensityMatrix.ext (eq.trans (balanced_view E u pureMeter ρ (fun _ => rfl)).symm),
+    flat_blind E u β ρ,?_⟩
+  rw [show CutStationarity.mutualInfo σ = _ from flat_information E u β ρ,out,
+    vonNeumann_pinch_sub_eq_relEnt]
+
+theorem flat_classical (E : X → ℝ) (u β : ℝ) (ρ : DensityMatrix X) :
+    let σ := jointMeter E u (flatMeter β) ρ
+    pinchDensity Prod.fst σ = σ := by
+  intro σ
+  apply DensityMatrix.ext
+  ext ⟨i,x⟩ ⟨j,y⟩ : 2
+  rw [pinchDensity_mat,pinch_apply]
+  by_cases eq : i = j
+  · exact ite_eq_left eq
+  · rw [ite_eq_right eq]
+    unfold σ
+    rw [joint_entry,flat_entry,ite_eq_right eq,zero_mul,mul_zero,zero_mul]
+
+theorem flat_recover (E : X → ℝ) (u β : ℝ) (ρ : DensityMatrix X) :
+    let σ := jointMeter E u (flatMeter β) ρ
+    unitaryConj (meterGate E u)ᴴ (pinchDensity Prod.fst σ).mat =
+      (kronDensity (flatMeter β) ρ).mat := by
+  intro σ
+  rw [show pinchDensity Prod.fst σ = σ from flat_classical E u β ρ]
+  unfold σ
+  change unitaryConj _ (unitaryConj (meterGate E u) _) = _
+  rw [unitaryConj,unitaryConj,conjTranspose_conjTranspose,← Matrix.mul_assoc,
+    ← Matrix.mul_assoc,meter_unit,one_mul,Matrix.mul_assoc,meter_unit,mul_one]
+
+theorem flat_correlation (f : Fin 2 → ℝ) (l r u β : ℝ)
+    (half : u * ((l-r) * (f 0 - f 1)) = Real.pi) (b : B) (d t s : ℝ)
+    (early : 0 < writeChance d t) (miss : writeChance d t < 1)
+    (late : 0 < writeChance d s) :
+    let ρ := slotState b d t s
+    let E := contrastCharge (B := B) f l r
+    let σ := jointMeter E u (flatMeter β) ρ
+    0 < CutStationarity.mutualInfo σ ∧
+      (∀ x y, margL (jointMeter E u (flatMeter β) (basisState x)) =
+        margL (jointMeter E u (flatMeter β) (basisState y))) := by
+  intro ρ E σ
+  constructor
+  · rw [(flat_slot f l r u β half b d t s).2.2.2,← vonNeumann_pinch_sub_eq_relEnt,sub_pos]
+    exact slot_entropy_rise b d t s early miss late
+  · intro x y
+    rw [flat_blind,flat_blind]
+
+theorem readable_slot (f : Fin 2 → ℝ) (l r u : ℝ)
+    (half : u * ((l-r) * (f 0 - f 1)) = Real.pi) (b : B) (P : DensityMatrix Bool) :
+    let E := contrastCharge (B := B) f l r
+    let x := (fullSlot b,emptySlot B)
+    let y := (emptySlot B,fullSlot b)
+    margL (jointMeter E u P (basisState x)) ≠ margL (jointMeter E u P (basisState y)) ↔
+      P.mat true false ≠ 0 := by
+  intro E x y
+  rw [readable_iff]
+  have sep : Circle.exp (u * E x) ≠ Circle.exp (u * E y) := by
+    intro eq
+    have h : Circle.exp (u * E x - u * E y) = 1 := by rw [Circle.exp_sub,eq,div_self']
+    have phase : u * E x - u * E y = Real.pi := by
+      simp only [x,y,E,contrastCharge,occupied_charge,empty_charge,mul_zero,
+        add_zero,zero_add,← mul_sub,← sub_mul,half]
+    rw [phase] at h
+    have bad := congrArg (fun z : Circle => (z : ℂ)) h
+    rw [Circle.coe_exp,Complex.exp_pi_mul_I,Circle.coe_one] at bad
+    norm_num at bad
+  simp [sep]
+
+end
+end PointerInformation
+
 end CurrentVote
 
 end FinitePeak
@@ -35464,5 +35655,17 @@ end QuarterField
 #print axioms charge_pointer
 #print axioms pointer_action
 #print axioms pointer_ready
+#print axioms flat_entry
+#print axioms joint_entry
+#print axioms balanced_view
+#print axioms flat_blind
+#print axioms pointer_given
+#print axioms readable_iff
+#print axioms flat_information
+#print axioms flat_slot
+#print axioms flat_classical
+#print axioms flat_recover
+#print axioms flat_correlation
+#print axioms readable_slot
 end
 end SpineCutBudget.Orbit
