@@ -15690,6 +15690,151 @@ theorem current_exchange_field (pos : 0 < g) (active : 0 < power B) (hc : 0 < c)
   apply (live_field B g pos active hc shape f scale unit law Λ _ x).mpr
   exact pressure_read B Y active shape f unit (lift_law B f active shape unit law).1 (x 0)
 
+
+section HistoryTest
+variable {L : ℝ → ℝ} {a s t : ℝ} (seed : Fin n → ℝ) {steps : ℝ → ℕ}
+
+def historyFit (L : ℝ → ℝ) (s t : ℝ) :=
+  0 < readSquare B L s t ∧
+  ∀ r, readAccel B L r + 2 * readSquare B L s t * readWave B L r ^ 2 =
+    readAccel B L s + 2 * readSquare B L s t * readWave B L s ^ 2
+
+theorem fit_required (active : 0 < power B) (f : Profile) {h : ℝ → ℝ}
+    (law : ExchangeLaw f a h) (ha : 0 < a)
+    (eq : ∀ r, L r = wave f r ^ 2 * power B) (change : L s ≠ L t) :
+    historyFit B L s t := by
+  have recov := history_wave B f active eq
+  unfold historyFit
+  rw [history_square B f active law eq change]
+  refine ⟨sq_pos_of_pos ha,fun r => ?_⟩
+  rw [history_accel B f law recov,history_accel B f law recov,recov]
+  linear_combination -2*a * (exchange_offset f law r - exchange_offset f law s)
+
+theorem fit_dynamics (f : Profile) (recov : readWave B L = wave f)
+    (fit : historyFit B L s t) :
+    let r := Real.sqrt (readSquare B L s t)
+    ExchangeLaw f r (readMode B L r) := by
+  intro r
+  have hr : 0 < r := Real.sqrt_pos.mpr fit.1
+  have sq : r ^ 2 = readSquare B L s t := Real.sq_sqrt fit.1.le
+  have mode (z : ℝ) : 2*r*readMode B L r z = r^2 - readAccel B L z :=
+    mul_div_cancel₀ _ (by positivity)
+  have fixed : readMode B L r = fun z =>
+      (readMode B L r s - r * wave f s ^ 2) + r * wave f z ^ 2 := by
+    funext z
+    have e := fit.2 z
+    rw [recov,← sq] at e
+    apply mul_left_cancel₀ (show 2*r ≠ 0 by positivity)
+    linear_combination mode z - mode s - e
+  constructor
+  · intro z
+    have d : deriv (wave f) = velocity f := funext fun v => (wave_deriv f v).deriv
+    have e := mode z
+    rw [readAccel,recov,d,(velocity_deriv f z).deriv] at e
+    have w : wave f z ≠ 0 := (Real.exp_pos _).ne'
+    have h := (div_eq_iff w).mp (show acceleration f z / wave f z =
+        r^2 - 2*r*readMode B L r z by linarith)
+    apply (velocity_deriv f z).congr_deriv
+    rw [h]
+    ring
+  intro z
+  rw [fixed]
+  convert (((wave_deriv f z).pow 2).const_mul r).const_add
+    (readMode B L r s - r * wave f s ^ 2) using 1
+  ring
+
+theorem fit_profile (active : 0 < power B) (positive : ∀ r, 0 < L r)
+    (smooth : ContDiff ℝ ∞ L) :
+    ∃ f : Profile, ∀ r, L r = wave f r ^ 2 * power B := by
+  have p (r : ℝ) := div_pos (positive r) active
+  have reg : ContDiff ℝ ∞ (readWave B L) :=
+    (smooth.div_const (power B)).sqrt fun r => (p r).ne'
+  have nz (r : ℝ) : 0 < readWave B L r := Real.sqrt_pos.mpr (p r)
+  let f : Profile := ⟨fun r => -Real.log (readWave B L r),
+    (reg.log fun r => (nz r).ne').neg⟩
+  refine ⟨f,fun r => ?_⟩
+  have e : wave f r = readWave B L r := by simp [wave,f,Real.exp_log (nz r)]
+  rw [e,readWave,Real.sq_sqrt (p r).le,div_mul_cancel₀ _ active.ne']
+
+
+theorem fit_array (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (many : 3 < n)
+    (positive : ∀ r, 0 < L r) (smooth : ContDiff ℝ ∞ L) (change : L s ≠ L t) :
+    historyFit B L s t ↔
+      ∃ (f : Profile) (a : ℝ) (u : Fin n → ℝ) (Y : Fin n → Fin 4 → ℝ → ℝ),
+        0 < a ∧ unitHidden B u ∧ ArrayExchange B f Y a u ∧
+        GateHistory B initial seed f steps depth L := by
+  constructor
+  · intro fit
+    obtain ⟨f,eq⟩ := fit_profile B active positive smooth
+    have law := fit_dynamics B f (history_wave B f active eq) fit
+    let b := clockRate B 1
+    have p := mul_pos (mul_pos (one_pos : (0:ℝ) < 1)
+      (Conformal.Collective.temperature_pos (modes B))) active
+    have ode : Solves (Conformal.linear b) b := by
+      intro r
+      simp [Conformal.first,Conformal.second]
+    have ev := flow_realization B (Conformal.linear b) 1 one_pos active shape
+      fun r => (ode r).trans (Real.sq_sqrt p.le)
+    obtain ⟨u,unit⟩ := unit_exists B _ 1 _ ev one_pos active many
+    exact ⟨f,_,u,_,Real.sqrt_pos.mpr fit.1,unit,(lift_law B f active shape unit law).1,
+      (history_iff B initial seed f long deep).mpr eq⟩
+  rintro ⟨f,a,u,Y,ha,unit,run,obs⟩
+  exact fit_required B active f (array_reduction B f Y active shape unit run) ha
+    ((history_iff B initial seed f long deep).mp obs) change
+
+theorem fit_field (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (many : 3 < n) (hc : 0 < c)
+    (positive : ∀ r, 0 < L r) (smooth : ContDiff ℝ ∞ L) (change : L s ≠ L t)
+    (fit : historyFit B L s t) :
+    let a := Real.sqrt (readSquare B L s t)
+    ∃ f : Profile, wave f = readWave B L ∧ GateHistory B initial seed f steps depth L ∧
+      HasClock f ∧ HasClock (Conformal.Affine.reverse f) ∧
+      ∀ x, einsteinL f (readLambda B L s t) x =
+        couplingConstant (modes B).ħ (readEta B L s t c) • gateStress B f c x +
+          exchangeStress f a (readMode B L a) x := by
+  obtain ⟨f,a,u,Y,ha,unit,run,obs⟩ :=
+    (fit_array initial B seed long deep active shape many positive smooth change).mp fit
+  have clocks := array_clocks B f Y active shape unit run ha.ne'
+  exact ⟨f,(history_wave B f active ((history_iff B initial seed f long deep).mp obs)).symm,
+    obs,clocks.1,clocks.2,
+    history_prediction B initial seed f Y long deep hc ha active shape unit run obs change⟩
+
+theorem fit_excludes_free (active : 0 < power B) (f : Profile) (free : Solves f a)
+    (eq : ∀ r, L r = wave f r ^ 2 * power B) :
+    ¬ historyFit B L s t := by
+  have recov := history_wave B f active eq
+  have d : deriv (wave f) = velocity f := funext fun v => (wave_deriv f v).deriv
+  have const (r : ℝ) : readAccel B L r = a^2 := by
+    rw [readAccel,recov,d,(velocity_deriv f r).deriv,Conformal.Inference.acceleration,free,
+      mul_div_cancel_right₀ _ (show wave f r ≠ 0 from (Real.exp_pos _).ne')]
+  intro fit
+  have p := fit.1
+  simp [readSquare,const] at p
+
+
+theorem fit_pair (active : 0 < power B) (positive : ∀ r, 0 < L r)
+    (smooth : ContDiff ℝ ∞ L) (fit : historyFit B L s t)
+    {v w : ℝ} (change : L v ≠ L w) :
+    historyFit B L v w ∧ readSquare B L v w = readSquare B L s t ∧
+      readLambda B L v w = readLambda B L s t := by
+  obtain ⟨f,eq⟩ := fit_profile B active positive smooth
+  have recov := history_wave B f active eq
+  have law := fit_dynamics B f recov fit
+  have ha := Real.sqrt_pos.mpr fit.1
+  have diff : L s ≠ L t := by
+    intro same
+    have p := fit.1
+    simp [readSquare,same] at p
+  refine ⟨fit_required B active f law ha eq change,?_,?_⟩
+  · exact (history_square B f active law eq change).trans (Real.sq_sqrt fit.1.le)
+  exact (history_lambda B f active law eq change ha).trans
+    (history_lambda B f active law eq diff ha).symm
+
+end HistoryTest
+
 end CurrentMetric
 
 end CountMetric
@@ -16586,5 +16731,12 @@ end QuarterField
 #print axioms live_field
 #print axioms pressure_read
 #print axioms current_exchange_field
+#print axioms fit_required
+#print axioms fit_dynamics
+#print axioms fit_profile
+#print axioms fit_array
+#print axioms fit_field
+#print axioms fit_excludes_free
+#print axioms fit_pair
 end
 end SpineCutBudget.Orbit

@@ -707,6 +707,18 @@ For the lifted array let w be inverse scale, J the visible current in column 1, 
 
 [Orbit.pressure_read](../checks/SpineOrbit.lean#L15666) holds even at J = 0. [Orbit.live_field](../checks/SpineOrbit.lean#L15645) and [Orbit.exchange_components](../checks/SpineOrbit.lean#L15567) show that the coefficients are forced within this tensor decomposition. The formula requires the exact derivative, inverse scale and proposed exchange dynamics. It does not derive the exchange interaction or join the earlier two clock histories.
 
+### Which histories admit continuous oscillator exchange?
+
+[Orbit.fit_array](../checks/SpineOrbit.lean#L15760) gives a test on the full weak-drive limit L, without assuming that an exchange trajectory generated it. Take positive smooth L with two unequal levels L(s) and L(t), and known array power P. Form
+
+    w = √(L/P)
+    D = w″/w
+    q = P (D(s) − D(t)) / (2 (L(t) − L(s))).
+
+Require q > 0 and D + 2 q w² constant throughout the history. In particular, repeated levels must have the same normalized acceleration. For the isotropic active array with more than three modes, this is necessary and sufficient for an exchange realization with positive rate. [Orbit.fit_dynamics](../checks/SpineOrbit.lean#L15713) reconstructs the hidden amplitude (q − D)/(2√q). [Orbit.fit_excludes_free](../checks/SpineOrbit.lean#L15805) rules out nonconstant histories from the earlier free equation.
+
+[Orbit.fit_pair](../checks/SpineOrbit.lean#L15818) makes the recovered rate and cosmological term independent of the chosen unequal levels. [Orbit.fit_field](../checks/SpineOrbit.lean#L15787) gives the corrected field equation with the exchange stress convention and an endless clock in both orientations. The area scale and conformal probe model remain inputs. The test uses an exact curve and its derivatives. Passing it demonstrates compatibility with the proposed interaction and leaves other mechanisms possible.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -746,6 +758,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| History test | [Orbit.fit_array](../checks/SpineOrbit.lean#L15760) | A history passes the test exactly when some positive-rate oscillator exchange produces it. | Smooth positive history with two unequal levels, isotropic active array with more than three modes and limiting gate observations. |
+| History test | [Orbit.fit_field](../checks/SpineOrbit.lean#L15787) | A passing history supplies a profile, both clock orientations and the corrected field equation. | Given positive area scale and array assumptions. |
+| History test | [Orbit.fit_pair](../checks/SpineOrbit.lean#L15818) | All pairs with unequal levels give the same squared rate and cosmological term. | Exact smooth positive passing history. |
+| History test | [Orbit.fit_excludes_free](../checks/SpineOrbit.lean#L15805) | Free profiles fail the positive-rate test because normalized acceleration is constant. | Constant histories fall outside the identification theorem. |
+| History test | [Orbit.fit_profile](../checks/SpineOrbit.lean#L15746) | A positive smooth history determines an inverse scale realized by a conformal profile. | Known positive response power. |
+| History test | [Orbit.fit_dynamics](../checks/SpineOrbit.lean#L15713) | The constant combination of normalized acceleration and squared inverse scale gives the scalar exchange equations. | Positive fitted squared rate and reconstructed profile. |
+| History test | [Orbit.fit_required](../checks/SpineOrbit.lean#L15702) | Scalar exchange forces the history test. | Positive rate and two unequal levels. |
 | Continuous stress | [Orbit.current_exchange_field](../checks/SpineOrbit.lean#L15679) | Current load, hidden amplitude and visible current derivative supply the field correction throughout a continuous exchange. | Lifted array, calibrated rate, prescribed exchange law and conformal geometry. |
 | Continuous stress | [Orbit.pressure_read](../checks/SpineOrbit.lean#L15666) | Twice the inverse scale times the visible current derivative minus its free value gives the spatial coefficient. | Exact derivative and known inverse scale. |
 | Continuous stress | [Orbit.live_field](../checks/SpineOrbit.lean#L15645) | The instantaneous load correction works exactly with the signed exchange flux as spatial coefficient. | Lifted array without extra invisible offsets. |
@@ -2329,6 +2348,13 @@ python3 tools/registration_map.py --route Orbit.live_field Orbit.live_offset
 python3 tools/registration_map.py --route Orbit.live_field Orbit.exchange_components
 python3 tools/registration_map.py --route Orbit.exchange_needs_pressure Orbit.exchange_turn
 python3 tools/registration_map.py --route Orbit.pressure_read Orbit.array_reduction
+python3 tools/registration_map.py --route Orbit.fit_field Orbit.fit_array
+python3 tools/registration_map.py --route Orbit.fit_field Orbit.history_prediction
+python3 tools/registration_map.py --route Orbit.fit_array Orbit.fit_profile
+python3 tools/registration_map.py --route Orbit.fit_array Orbit.fit_dynamics
+python3 tools/registration_map.py --route Orbit.fit_array Orbit.fit_required
+python3 tools/registration_map.py --route Orbit.fit_array Orbit.lift_law
+python3 tools/registration_map.py --route Orbit.fit_pair Orbit.history_lambda
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
