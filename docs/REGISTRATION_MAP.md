@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument starts with a quantum history. Repeated biased phase contacts recover its dephasing step in the limit. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
+1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
 2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction. The [information scan](#what-can-the-information-scan-determine) recovers the spatial response and tests whether the exchange model can realize a changing history. The [current construction](#can-currents-generate-the-probe-scale) starts from a trajectory without supplying its conformal profile. The [axis calibration](#can-the-probes-identify-the-light-cone) replaces the initial null scan with individual channels and pair sums.
 
 [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L301) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
@@ -938,6 +938,16 @@ For each fixed pair of cuts, compute the change in von Neumann entropy after usi
 
 With both equalities in the horizon flux ledger, [Orbit.batch_field](../checks/SpineOrbit.lean#L20400) makes the Einstein equation equivalent to convergence of this entropy gain to η ΔA in every null direction. The limit increases the number of contacts at each fixed cut. It requires neither an external clock nor a finite batch that achieves exact dephasing. The geometry and the choice of which phases distinguish the blocks remain inputs.
 
+### Which distinctions does the energy spectrum select?
+
+Take a real level Eᵢ for each basis state in units where the first coupling gives phase exp(i Eᵢ). Use a second coupling with phase exp(i s Eᵢ). The two operations are diagonal phase controls, so [Orbit.control_energy](../checks/SpineOrbit.lean#L20173) applies at each contact. The intervening gates are separately supplied unitaries.
+
+One phase cannot distinguish levels separated by 2π. By [Orbit.phase_resolve](../checks/SpineOrbit.lean#L20440), any irrational s resolves all real levels jointly. For s = p/q with q nonzero, [Orbit.phase_alias](../checks/SpineOrbit.lean#L20455) gives the indistinguishable pair 0 and 2πq. A rational ratio may still resolve a particular finite spectrum. The result concerns exact equality and gives no minimum phase separation.
+
+At each cut use n fresh contacts of each type. [Orbit.spectral_entry](../checks/SpineOrbit.lean#L20468) gives the product of the two factors raised to n. For positive auxiliary population ratio and irrational s, different energies contract while all coherence within a degenerate energy level survives the contact stage. [Orbit.energy_limit](../checks/SpineOrbit.lean#L20567) starts from energies, a preparation and gates without a supplied partition. Its limiting history groups states by energy equality. Changing the multiplicity of a level can change internal degrees of freedom without increasing the number of sectors.
+
+For a separately specified horizon history, EnergyReading requires its blocks to agree with those classes at every cut. Under that condition [Orbit.energy_gain_limit](../checks/SpineOrbit.lean#L20622) recovers the horizon entropy change, and [Orbit.energy_field](../checks/SpineOrbit.lean#L20628) gives the field criterion under the existing geometry and flux assumptions. The result determines which distinctions survive given a spectrum. It leaves the physical source of the spectrum and the coupling ratio open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -977,6 +987,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Energy and phase | [Orbit.phase_resolve](../checks/SpineOrbit.lean#L20440) | Two phases with irrational coupling ratio distinguish any unequal real levels. | Exact phases. No uniform separation bound. |
+| Energy and phase | [Orbit.phase_alias](../checks/SpineOrbit.lean#L20455) | Every rational ratio admits a nonzero level indistinguishable from zero. | Counterexample over all real levels. A particular finite spectrum may avoid it. |
+| Energy and phase | [Orbit.spectral_decay](../checks/SpineOrbit.lean#L20488) | The joint factor across the two contacts contracts every unequal-energy coherence. | Positive population ratio and irrational coupling ratio. |
+| Energy and phase | [Orbit.energy_limit](../checks/SpineOrbit.lean#L20567) | The limiting history dephases exactly between different energy levels. | Supplied levels, preparation, gates and independent auxiliary systems. |
+| Energy and phase | [Orbit.energy_density](../checks/SpineOrbit.lean#L20573) | Every finite history of these contacts is a density matrix. | Nonnegative population ratio. |
+| Energy and phase | [Orbit.energy_entropy](../checks/SpineOrbit.lean#L20596) | Entropy converges to that of any history whose blocks coincide with the energy classes. | Fixed step and finite dimension. |
+| Energy and phase | [Orbit.energy_field](../checks/SpineOrbit.lean#L20628) | The Einstein criterion uses the limiting entropy from the two energy couplings. | Matching energy classes, supplied geometry and tight flux accounting. |
 | Contact entropy | [Orbit.entropy_limit](../checks/SpineOrbit.lean#L20313) | Entrywise convergence of density matrices implies convergence of von Neumann entropy, including at zero eigenvalues. | Fixed finite dimension. |
 | Contact entropy | [Orbit.history_density](../checks/SpineOrbit.lean#L20351) | Every finite contact history has a positive semidefinite matrix of trace one. | Nonnegative population ratio and fresh inputs. |
 | Contact entropy | [Orbit.batch_gain_limit](../checks/SpineOrbit.lean#L20385) | The entropy difference between two cuts converges to the horizon entropy used in the ledger. | Positive population ratio and fixed finite cuts. |
@@ -2924,6 +2941,10 @@ python3 tools/registration_map.py --route Orbit.batch_field Orbit.contact_histor
 python3 tools/registration_map.py --route Orbit.batch_field Orbit.entropy_trace
 python3 tools/registration_map.py --route Orbit.batch_budget Orbit.bounds
 python3 tools/registration_map.py --route Orbit.history_density Orbit.phase_density
+python3 tools/registration_map.py --route Orbit.energy_field Orbit.phase_resolve
+python3 tools/registration_map.py --route Orbit.energy_limit Orbit.energy_classes
+python3 tools/registration_map.py --route Orbit.phase_alias Orbit.phase_wrap
+python3 tools/registration_map.py --route Orbit.energy_entropy Orbit.energy_density
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

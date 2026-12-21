@@ -20412,6 +20412,234 @@ theorem batch_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
 
 end ContactEntropy
 
+
+section SpectrumContact
+open Filter Topology
+open scoped Matrix.Norms.L2Operator
+
+noncomputable def phaseAt (s x : ℝ) := Complex.exp (((s*x : ℝ) : ℂ) * Complex.I)
+
+theorem phase_at_unit (s x : ℝ) : ‖phaseAt s x‖ = 1 :=
+  Complex.norm_exp_ofReal_mul_I _
+
+theorem phase_wrap (s x y : ℝ) :
+    phaseAt s x = phaseAt s y ↔ ∃ k : ℤ, s * (x-y) = k * (2 * Real.pi) := by
+  rw [phaseAt,phaseAt,Complex.exp_eq_exp_iff_exists_int]
+  apply exists_congr
+  intro k
+  constructor
+  · intro h
+    have e := congrArg Complex.im h
+    simp [Complex.mul_im,Complex.mul_re] at e
+    linarith
+  · intro h
+    have e := congrArg Complex.ofReal h
+    push_cast at e ⊢
+    linear_combination Complex.I * e
+
+theorem phase_resolve (s : ℝ) (irr : Irrational s) (x y : ℝ) :
+    phaseAt 1 x = phaseAt 1 y ∧ phaseAt s x = phaseAt s y ↔ x = y := by
+  refine ⟨fun h => ?_,by rintro rfl; exact ⟨rfl,rfl⟩⟩
+  obtain ⟨k,hk⟩ := (phase_wrap 1 x y).mp h.1
+  obtain ⟨l,hl⟩ := (phase_wrap s x y).mp h.2
+  rw [one_mul] at hk
+  by_cases z : k = 0
+  · simp [z] at hk
+    simpa [sub_eq_zero] using hk
+  exfalso
+  apply irr.ne_rational l k
+  apply (eq_div_iff (by exact_mod_cast z : (k : ℝ) ≠ 0)).mpr
+  apply mul_right_cancel₀ (show 2 * Real.pi ≠ 0 by positivity)
+  rw [mul_assoc,← hk,hl]
+
+theorem phase_alias (p q : ℤ) (hq : q ≠ 0) :
+    ∃ x : ℝ, x ≠ 0 ∧ phaseAt 1 x = phaseAt 1 0 ∧
+      phaseAt (p/q : ℝ) x = phaseAt (p/q : ℝ) 0 := by
+  have hn : (q : ℝ) ≠ 0 := by exact_mod_cast hq
+  refine ⟨q * (2 * Real.pi),mul_ne_zero hn (by positivity),?_,?_⟩
+  · exact (phase_wrap _ _ _).mpr ⟨q,by ring⟩
+  · exact (phase_wrap _ _ _).mpr ⟨p,by rw [sub_zero,← mul_assoc,div_mul_cancel₀ _ hn]⟩
+
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+noncomputable def spectralBatch (E : J → ℝ) (s r : ℝ) (n : ℕ) (R : Matrix J J ℂ) :=
+  (phaseContact (phaseAt s ∘ E) r)^[n] ((phaseContact (phaseAt 1 ∘ E) r)^[n] R)
+
+theorem spectral_entry (E : J → ℝ) (s r : ℝ) (n : ℕ) (R : Matrix J J ℂ) (i j : J) :
+    spectralBatch E s r n R i j =
+      (contactFactor r (phaseAt s (E i)) (phaseAt s (E j)) *
+       contactFactor r (phaseAt 1 (E i)) (phaseAt 1 (E j))) ^ n * R i j := by
+  rw [spectralBatch,phase_contacts,phase_contacts,mul_pow,mul_assoc]
+  rfl
+
+theorem spectral_factor (r : ℝ) (hr : 0 < r) (s x y : ℝ) :
+    (phaseAt s x = phaseAt s y → contactFactor r (phaseAt s x) (phaseAt s y) = 1) ∧
+    ‖contactFactor r (phaseAt s x) (phaseAt s y)‖ ≤ 1 := by
+  by_cases e : phaseAt s x = phaseAt s y
+  · have nz : ((1+r : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (show 1+r ≠ 0 by linarith)
+    have one : contactFactor r (phaseAt s x) (phaseAt s y) = 1 := by
+      rw [contactFactor,e,show phaseAt s y * conj (phaseAt s y) = 1 by
+        simp [Complex.mul_conj',phase_at_unit],mul_one,← Complex.ofReal_one,
+        ← Complex.ofReal_add,div_self nz]
+      exact Complex.ofReal_one.symm
+    exact ⟨fun _ => one,by rw [one,norm_one]⟩
+  exact ⟨fun h => (e h).elim,(factor_small r hr _ _ (phase_at_unit _ _) (phase_at_unit _ _) e).le⟩
+
+theorem spectral_decay (s : ℝ) (irr : Irrational s) (r : ℝ) (hr : 0 < r)
+    (x y : ℝ) (ne : x ≠ y) :
+    ‖contactFactor r (phaseAt s x) (phaseAt s y) *
+      contactFactor r (phaseAt 1 x) (phaseAt 1 y)‖ < 1 := by
+  rw [norm_mul]
+  by_cases e : phaseAt 1 x = phaseAt 1 y
+  · have h : phaseAt s x ≠ phaseAt s y := fun p => ne ((phase_resolve s irr x y).mp ⟨e,p⟩)
+    rw [(spectral_factor r hr 1 x y).1 e,norm_one,mul_one]
+    exact factor_small r hr _ _ (phase_at_unit _ _) (phase_at_unit _ _) h
+  exact lt_of_le_of_lt (mul_le_of_le_one_left (norm_nonneg _) (spectral_factor r hr s x y).2)
+    (factor_small r hr _ _ (phase_at_unit _ _) (phase_at_unit _ _) e)
+
+variable {B : Type} [Fintype B] [DecidableEq B]
+
+theorem spectral_cut (E : J → ℝ) (s : ℝ) (irr : Irrational s) (r : ℝ) (hr : 0 < r)
+    (blk : J → B) (classes : ∀ i j, E i = E j ↔ blk i = blk j)
+    (R : Matrix J J ℂ) (A : ℕ → Matrix J J ℂ) (i j : J)
+    (lim : Tendsto (fun n => A n i j) atTop (𝓝 (R i j))) :
+    Tendsto (fun n => spectralBatch E s r n (A n) i j) atTop (𝓝 (pinch blk R i j)) := by
+  simp only [spectral_entry,pinch_apply,← classes]
+  split
+  · next e =>
+      simpa only [e,(spectral_factor r hr s (E j) (E j)).1 rfl,
+        (spectral_factor r hr 1 (E j) (E j)).1 rfl,one_mul,one_pow] using lim
+  · next ne =>
+      simpa only [zero_mul] using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one
+        (spectral_decay s irr r hr _ _ ne)).mul lim
+
+/-- Only the preparation, intervening gates and energy levels enter the dynamics. -/
+structure EnergyInputs (J : Type) [Fintype J] [DecidableEq J] where
+  start : DensityMatrix J
+  gate : ℕ → Matrix J J ℂ
+  rev : ∀ m, (gate m)ᴴ * gate m = 1
+  levels : ℕ → J → ℝ
+
+noncomputable def energyLabel (E : J → ℝ) (i : J) : J :=
+  Classical.choose (show ∃ j, E j = E i from ⟨i,rfl⟩)
+
+omit [Fintype J] [DecidableEq J] in
+theorem energy_classes (E : J → ℝ) (i j : J) :
+    E i = E j ↔ energyLabel E i = energyLabel E j := by
+  have rep (k : J) : E (energyLabel E k) = E k :=
+    Classical.choose_spec (show ∃ l, E l = E k from ⟨k,rfl⟩)
+  constructor
+  · intro h
+    unfold energyLabel
+    congr 1
+    rw [h]
+  · intro h
+    exact (rep i).symm.trans ((congrArg E h).trans (rep j))
+
+noncomputable def energyHistory (P : EnergyInputs J) : QuantumHistory J J :=
+  ⟨P.start,P.gate,P.rev,fun m => energyLabel (P.levels m)⟩
+
+noncomputable def energyRun (P : EnergyInputs J) (s r : ℝ) (n : ℕ) :
+    ℕ → Matrix J J ℂ
+  | 0 => P.start.mat
+  | m+1 => spectralBatch (P.levels m) s r n (unitaryConj (P.gate m) (energyRun P s r n m))
+
+theorem spectral_history (G : QuantumHistory J B) (E : ℕ → J → ℝ)
+    (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j)
+    (s : ℝ) (irr : Irrational s) (r : ℝ) (hr : 0 < r) (m : ℕ) (i j : J) :
+    Tendsto (fun n => energyRun ⟨G.ρ₀,G.U,G.unitary,E⟩ s r n m i j) atTop
+      (𝓝 ((G.state m).mat i j)) := by
+  induction m generalizing i j with
+  | zero => exact tendsto_const_nhds
+  | succ m ih =>
+    rw [QuantumHistory.state_succ]
+    refine spectral_cut (E m) s irr r hr _ (matchE m) _
+      (fun n => unitaryConj (G.U m) (energyRun ⟨G.ρ₀,G.U,G.unitary,E⟩ s r n m)) i j ?_
+    change Tendsto _ _ (𝓝 (unitaryConj (G.U m) (G.state m).mat i j))
+    simp only [unitaryConj,Matrix.mul_apply]
+    apply tendsto_finsetSum
+    intro k _
+    apply Filter.Tendsto.mul_const
+    apply tendsto_finsetSum
+    intro l _
+    exact (ih l k).const_mul _
+
+theorem energy_limit (P : EnergyInputs J) (s : ℝ) (irr : Irrational s)
+    (r : ℝ) (hr : 0 < r) (m : ℕ) (i j : J) :
+    Tendsto (fun n => energyRun P s r n m i j) atTop
+      (𝓝 (((energyHistory P).state m).mat i j)) :=
+  spectral_history (energyHistory P) P.levels (fun m => energy_classes (P.levels m)) s irr r hr m i j
+
+theorem energy_density (P : EnergyInputs J) (s r : ℝ) (hr : 0 ≤ r) (n m : ℕ) :
+    ∃ σ : DensityMatrix J, σ.mat = energyRun P s r n m := by
+  have batch (E : J → ℝ) (u : ℝ) (ρ : DensityMatrix J) (k : ℕ) :
+      ∃ σ : DensityMatrix J, σ.mat = (phaseContact (phaseAt u ∘ E) r)^[k] ρ.mat := by
+    induction k with
+    | zero => exact ⟨ρ,rfl⟩
+    | succ k ih =>
+      obtain ⟨σ,hσ⟩ := ih
+      rw [Function.iterate_succ_apply',← hσ]
+      exact phase_density _ (fun i => phase_at_unit _ _) r hr σ
+  induction m with
+  | zero => exact ⟨P.start,rfl⟩
+  | succ m ih =>
+    obtain ⟨ρ,hρ⟩ := ih
+    obtain ⟨σ,hσ⟩ := batch (P.levels m) 1 (unitaryConjDensity (P.rev m) ρ) n
+    rw [energyRun,← hρ,spectralBatch]
+    refine ⟨_,(batch (P.levels m) s σ n).choose_spec.trans ?_⟩
+    rw [hσ]
+    rfl
+
+noncomputable def energyState (P : EnergyInputs J) (s r : ℝ) (hr : 0 ≤ r) (n m : ℕ) :=
+  (energy_density P s r hr n m).choose
+
+theorem energy_entropy (G : QuantumHistory J B) (E : ℕ → J → ℝ)
+    (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j)
+    (s : ℝ) (irr : Irrational s) (r : ℝ) (hr : 0 < r) (m : ℕ) :
+    Tendsto (fun n => vonNeumannEntropy (energyState ⟨G.ρ₀,G.U,G.unitary,E⟩ s r hr.le n m))
+      atTop (𝓝 (vonNeumannEntropy (PhaseOrbit.density G m))) := by
+  rw [PhaseOrbit.density_eq]
+  apply entropy_limit
+  intro i j
+  simp only [energyState,(energy_density _ s r hr.le _ m).choose_spec]
+  exact spectral_history G E matchE s irr r hr m i j
+
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {d : ℕ} {H : Measurer d}
+
+structure EnergyReading (D : Reading H) where
+  levels : ∀ k, ℕ → D.quantum.V k → ℝ
+  agrees : ∀ k m i j, levels k m i = levels k m j ↔
+    (D.quantum.quantum k).hist.blk m i = (D.quantum.quantum k).hist.blk m j
+
+noncomputable def energyGain (D : Reading H) (L : EnergyReading D)
+    (s r : ℝ) (hr : 0 < r) (k : Fin d → ℝ) (n : ℕ) :=
+  let G := (D.quantum.quantum k).hist
+  let P : EnergyInputs (D.quantum.V k) := ⟨G.ρ₀,G.U,G.unitary,L.levels k⟩
+  vonNeumannEntropy (energyState P s r hr.le n (D.cut.pencil k).q) -
+    vonNeumannEntropy (energyState P s r hr.le n (D.cut.pencil k).p)
+
+theorem energy_gain_limit (D : Reading H) (L : EnergyReading D) (s : ℝ)
+    (irr : Irrational s) (r : ℝ) (hr : 0 < r) (k : Fin d → ℝ) :
+    Tendsto (energyGain D L s r hr k) atTop (𝓝 (entropy D k)) :=
+  (energy_entropy (D.quantum.quantum k).hist _ (L.agrees k) s irr r hr (D.cut.pencil k).q).sub
+    (energy_entropy (D.quantum.quantum k).hist _ (L.agrees k) s irr r hr (D.cut.pencil k).p)
+
+theorem energy_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (L : ∀ x, EnergyReading (R x)) (s : ℝ) (irr : Irrational s) (a : ℝ) (ha : 0 < a) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → Tendsto (energyGain (R x) (L x) s a ha k) atTop
+        (𝓝 ((ms.measurer x).η * (ms.measurer x).deltaA k)) := by
+  rw [field R E hd]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
+  have t := energy_gain_limit (R x) (L x) s irr a ha k
+  exact ⟨fun h => h ▸ t,fun h => tendsto_nhds_unique t h⟩
+
+end SpectrumContact
+
 end CurrentVote
 
 end FinitePeak
@@ -21560,5 +21788,20 @@ end QuarterField
 #print axioms batch_gain_limit
 #print axioms batch_budget
 #print axioms batch_field
+#print axioms phase_at_unit
+#print axioms phase_wrap
+#print axioms phase_resolve
+#print axioms phase_alias
+#print axioms spectral_entry
+#print axioms spectral_factor
+#print axioms spectral_decay
+#print axioms spectral_cut
+#print axioms energy_classes
+#print axioms spectral_history
+#print axioms energy_limit
+#print axioms energy_density
+#print axioms energy_entropy
+#print axioms energy_gain_limit
+#print axioms energy_field
 end
 end SpineCutBudget.Orbit
