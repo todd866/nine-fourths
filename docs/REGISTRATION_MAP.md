@@ -108,6 +108,12 @@ The key is [Orbit.moving_ground](../checks/SpineOrbit.lean#L2272). Two nearby fi
 
 Write g for the full dephasing entropy gain, I for the mutual information created and r for the remaining coherence multiplier. [Orbit.sign_gap](../checks/SpineOrbit.lean#L2520) gives 0 ≤ g − I ≤ |r| g for each mode. Dividing by squared drive preserves the bound away from zero. The scaled gain has a finite limit and the multiplier tends to zero, so the scaled gap vanishes without a rate assumption. At finite depth the two quantities can still differ. The field comparison uses limiting data and retains the geometric and calibration inputs above.
 
+### Can the gate data select a conformal metric?
+
+[Orbit.chart_field](../checks/SpineOrbit.lean#L2781) assumes a four-dimensional conformally flat chart with a time-dependent profile normalized at zero. At the origin, the twelve fan readings of scaled mutual information must equal p times the squared time component for one positive p. A further timelike probe must have zero scaled excitation response. Along the time axis one null direction must satisfy the area relation at every time. These are exact limiting observations.
+
+With unbounded future registration on an affine clock, the profile is f(t) = at with a = √(p / (2ηc)). The source obtained by trace reversal obeys fluid continuity and Einstein’s equation with Λ = 0. [Orbit.chart_source](../checks/SpineOrbit.lean#L2756) separately identifies this choice by varying the metric with the full symmetric energy response held fixed. This choice of variation and the future orientation are inputs. [Orbit.triad_tests](../checks/SpineOrbit.lean#L2803) verifies the tests for a spatial triad with arbitrary starting detunings.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -147,6 +153,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Conformal chart | [Orbit.origin_balance](../checks/SpineOrbit.lean#L2685) | A common directional coefficient on the origin fan determines balance throughout the null cone. | Finite feedback and increasing contact depth in the weak-drive limit. |
+| Conformal chart | [Orbit.rest_test](../checks/SpineOrbit.lean#L2705) | Vanishing excitation response along the time axis is equivalent to spatial coupling rows. | The time axis is an additional non-null probe. |
+| Conformal chart | [Orbit.series_iff](../checks/SpineOrbit.lean#L2726) | One null direction along the time axis suffices for the conformal profile equation. | The area relation holds at every conformal time. |
+| Conformal chart | [Orbit.chart_source](../checks/SpineOrbit.lean#L2756) | Metric variation of the measured energy tensor gives its trace reversal. | Uses all probe directions to identify the symmetric tensor. |
+| Conformal chart | [Orbit.chart_field](../checks/SpineOrbit.lean#L2781) | The profile is linear in conformal time and its conserved source solves Einstein’s equation at zero cosmological constant. | Four-dimensional conformal chart, active origin scan, zero time-axis response, area series and endless future registration. |
+| Conformal chart | [Orbit.triad_tests](../checks/SpineOrbit.lean#L2803) | Three equal-length spatial probes satisfy the chart tests for arbitrary initial detunings. | Uses the constructed expanding profile. |
 | Sign gate | [Orbit.sign_flux_exact](../checks/SpineOrbit.lean#L2591) | The sign gate leaves the measured excitation flux unchanged at every depth. | This compares diagonal populations only. |
 | Sign gate | [Orbit.flip_decomposition](../checks/SpineOrbit.lean#L2483) | A qubit with the same diagonal and real coherence multiplier is a mixture of a pinched state and a phase conjugate. | The multiplier has absolute value at most one. |
 | Sign gate | [Orbit.residual_cost](../checks/SpineOrbit.lean#L2503) | The entropy still available from pinching is at most the absolute coherence multiplier times the original gain. | Uses convexity of pinching gain for the two-state mixture. |
@@ -725,6 +737,12 @@ mkdir -p .lake
 )
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route Orbit.chart_field Orbit.sign_gap
+python3 tools/registration_map.py --route Orbit.chart_field Orbit.fan_response
+python3 tools/registration_map.py --route Orbit.chart_field Affine.selection
+python3 tools/registration_map.py --route Orbit.chart_field ContactGeometry.variation_field
+python3 tools/registration_map.py --route Orbit.chart_source Orbit.running_heat
+python3 tools/registration_map.py --route Orbit.triad_tests ContactGeometry.triad_form
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

@@ -1,7 +1,7 @@
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import SpineCompact
 import Unification.RegistrationHeat.ContactRecovery
-
+import Unification.RegistrationHeat.ContactGeometry
 /-!
 # Phase entropy at the compact spine's own horizon
 
@@ -2656,7 +2656,176 @@ theorem gate_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
   · intro h
     simpa only [sub_zero,sub_sub_cancel] using h.sub (bridge x k)
 
+
 end Drive
+
+section Chart
+open Filter Topology ThermalDigits ThermalDigits.ContactField ThermalDigits.ContactGeometry
+open Geometry Geometry.ConformalTime Unification.Unruh InfiniteLadder LedgerFromRecords
+
+variable {n : ℕ} (B : Design 4 n) (initial : Fin n → LadderState ℕ) (seed : Fin n → ℝ)
+  (steps depth : ℝ → ℕ) {η c : ℝ}
+
+def gateInfo (v : Vec 4) (t : ℝ) :=
+  arraySignal (running B seed (steps t)) initial B.extra depth v t
+
+def gateEnergy (v : Vec 4) (t : ℝ) :=
+  arrayFlux (running B seed (steps t)) initial B.extra depth v t
+
+variable {steps depth}
+
+theorem gate_energy_limit (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (v : Vec 4) :
+    Tendsto (gateEnergy B initial seed steps depth v) (𝓝[≠] 0)
+      (𝓝 ((modes B).temperature * (v ⬝ᵥ (form B *ᵥ v)))) := by
+  unfold gateEnergy
+  simp only [sign_flux_exact,form,← Response.ArrayData.first_law]
+  exact running_heat initial B seed long deep v
+
+theorem origin_balance (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (p : ℝ) :
+    (∀ v ∈ fan (by decide : 3 ≤ 4), Tendsto (gateInfo B initial seed steps depth v)
+      (𝓝[≠] 0) (𝓝 (p * v 0 ^ 2))) ↔ Balanced B ∧ power B = p := by
+  have sym : (e00 4).IsSymm := by ext i j; simp [e00,mul_comm]
+  have law (v : Vec 4) (_ : IsNull v) : p * v 0 ^ 2 = v ⬝ᵥ ((p • e00 4) *ᵥ v) := by
+    simpa using (quad_comb 0 p v).symm
+  unfold gateInfo
+  rw [fan_response (by decide : 3 ≤ 4) ((modes B).symmetric _) (sym.smul p)
+    _ _ (running_correlations initial B seed long deep) law]
+  constructor
+  · rintro ⟨b,e⟩
+    have h : form B = b • minkowskiMatrix 4 + p • e00 4 := sub_eq_iff_eq_add.mp e
+    have w : power B = p := by
+      rw [power,h,quad_comb,light.1,ContactGeometry.normalized]
+      ring
+    exact ⟨⟨b,by rw [w]; exact h⟩,w⟩
+  · rintro ⟨⟨b,h⟩,rfl⟩
+    exact ⟨b,sub_eq_iff_eq_add.mpr h⟩
+
+theorem rest_test (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) :
+    Tendsto (gateEnergy B initial seed steps depth (basisVec 0)) (𝓝[≠] 0) (𝓝 0) ↔
+      ∀ i, B.row i 0 = 0 := by
+  have e := gate_energy_limit B initial seed long deep (basisVec 0)
+  rw [basisVec_dotProduct_mulVec] at e
+  have temp : 0 < (modes B).temperature :=
+    div_pos (mul_pos B.hp B.kp) (by positivity)
+  rw [← spatial_rows]
+  constructor
+  · exact fun h => (mul_eq_zero.mp (tendsto_nhds_unique e h)).resolve_left temp.ne'
+  · intro h
+    rwa [h,mul_zero] at e
+
+
+/-- Only one direction is sampled over conformal time. -/
+def timeSeries (steps depth : ℝ → ℕ) (η c : ℝ) (f : Profile) :=
+  ∀ s : ℝ, let x : Vec 4 := fun i => if i = 0 then s else 0
+           Tendsto (gateInfo B initial seed steps depth (Conformal.probe f x ray))
+             (𝓝[≠] 0) (𝓝 (η * Conformal.area c f x ray))
+
+theorem series_iff (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c) (f : Profile) :
+    timeSeries B initial seed steps depth η c f ↔
+      Conformal.Affine.Solves f (ContactGeometry.rate B η c) := by
+  have lim (s : ℝ) :
+      Tendsto (gateInfo B initial seed steps depth (Conformal.probe f (fun i => if i = 0 then s else 0) ray))
+        (𝓝[≠] 0) (𝓝 (Real.exp (-2*f.1 s) * power B)) := by
+    have e := running_correlations initial B seed long deep (Conformal.probe f (fun i => if i = 0 then s else 0) ray)
+    rw [Conformal.probe,show (if (0:Fin 4) = 0 then s else 0) = s by simp,Matrix.mulVec_smul,dotProduct_smul,smul_dotProduct,
+      smul_eq_mul,smul_eq_mul,← mul_assoc,← Real.exp_add,
+      show -f.1 s + -f.1 s = -2*f.1 s by ring] at e
+    exact e
+  constructor
+  · intro test s
+    have e := tendsto_nhds_unique (lim s) (test s)
+    rw [Conformal.focus _ _ _ _ light,ContactGeometry.normalized,show (if (0:Fin 4) = 0 then s else 0) = s by simp] at e
+    apply mul_left_cancel₀ (show 2*η*c ≠ 0 by positivity)
+    rw [ContactGeometry.square B he hc]
+    apply mul_left_cancel₀ (Real.exp_pos (-2*f.1 s)).ne'
+    linear_combination -e
+  · intro ode s
+    dsimp only
+    rw [Conformal.focus _ _ _ _ light,ContactGeometry.normalized,show (if (0:Fin 4) = 0 then s else 0) = s by simp,ode]
+    convert lim s using 2
+    rw [← ContactGeometry.square B he hc]
+    ring
+
+
+/-- The measured source comes from the metric variation of the raw
+excitation response. This uses all probe directions, including timelike ones. -/
+theorem chart_source (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hc : 0 < c) (a : ℝ) (x : Vec 4) (S : FrameTensor) :
+    (∃ A : FrameTensor, A.IsSymm ∧
+      (∀ k : Vec 4, Tendsto (gateEnergy B initial seed steps depth
+        (Conformal.probe (Conformal.linear a) x k)) (𝓝[≠] 0)
+          (𝓝 (((modes B).κ * c) * (k ⬝ᵥ (A *ᵥ k))))) ∧ Variation A S) ↔ S = stressFromEnergy B c a (1/2) x := by
+  let U := stressFromEnergy B c a 0 x
+  have obs := (observed_iff B initial deep hc a x U).mpr rfl
+  have lim (k : Vec 4) : Tendsto (gateEnergy B initial seed steps depth
+        (Conformal.probe (Conformal.linear a) x k)) (𝓝[≠] 0)
+          (𝓝 (((modes B).κ * c) * (k ⬝ᵥ (U *ᵥ k)))) := by
+    let v := Conformal.probe (Conformal.linear a) x k
+    have e := ContactField.energy_limit (modes B) initial deep v
+    rw [Response.ArrayData.first_law] at e
+    have h := obs.2 k
+    rw [sign_flux_exact] at h
+    rw [← tendsto_nhds_unique e h]
+    exact gate_energy_limit B initial seed long deep v
+  refine ⟨?_,fun h => ⟨U,obs.1,lim,(measured_variation B c a x _).mpr h⟩⟩
+  rintro ⟨A,sym,data,var⟩
+  have eq : A = U := polarized sym obs.1 fun k =>
+    mul_left_cancel₀ (mul_pos (modes B).kp hc).ne' (tendsto_nhds_unique (data k) (lim k))
+  rw [eq] at var
+  exact (measured_variation B c a x _).mp var
+
+theorem chart_field (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    {p : ℝ} (active : 0 < p) (f : Profile) (init : f.1 0 = 0)
+    (scan : ∀ v ∈ fan (by decide : 3 ≤ 4), Tendsto (gateInfo B initial seed steps depth v)
+      (𝓝[≠] 0) (𝓝 (p * v 0 ^ 2)))
+    (resting : Tendsto (gateEnergy B initial seed steps depth (basisVec 0)) (𝓝[≠] 0) (𝓝 0))
+    (series : timeSeries B initial seed steps depth η c f)
+    (writes : ∃ R, Conformal.Affine.OnRay f R ∧ Conformal.Affine.Endless R) :
+    let a := Real.sqrt (p / (2 * η * c))
+    let S := stressFromEnergy B c a (1/2)
+    f = Conformal.linear a ∧ Continuity B c a S ∧
+      ∀ x : Vec 4, ConformalTime.einsteinL f 0 x = couplingConstant (modes B).ħ η • S x := by
+  obtain ⟨bal,rfl⟩ := (origin_balance B initial seed long deep p).mp scan
+  have ha : 0 < ContactGeometry.rate B η c := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  have ode := (series_iff B initial seed long deep he hc f).mp series
+  obtain rfl := (Conformal.Affine.selection f ha ode init).mp writes
+  have obs := (from_variation_iff B initial deep hc (ContactGeometry.rate B η c) _).mpr rfl
+  have cons := (variation_continuity B initial deep hc ha bal obs).mpr
+    ((rest_test B initial seed long deep).mp resting)
+  exact ⟨rfl,cons,(variation_field B initial deep he hc active bal obs cons).2.2⟩
+
+
+theorem triad_tests (r : ℕ) (init : Fin 3 → LadderState ℕ) (start : Fin 3 → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (he : 0 < η) (hc : 0 < c) :
+    let D := triad r
+    let f := Conformal.linear (ContactGeometry.rate D η c)
+    0 < power D ∧ f.1 0 = 0 ∧
+    (∀ v ∈ fan (by decide : 3 ≤ 4), Tendsto (gateInfo D init start steps depth v)
+      (𝓝[≠] 0) (𝓝 (power D * v 0 ^ 2))) ∧
+    Tendsto (gateEnergy D init start steps depth (basisVec 0)) (𝓝[≠] 0) (𝓝 0) ∧
+    timeSeries D init start steps depth η c f ∧
+    ∃ R, Conformal.Affine.OnRay f R ∧ Conformal.Affine.Endless R := by
+  intro D f
+  obtain ⟨eq,h⟩ := triad_form r
+  have ha : 0 < ContactGeometry.rate D η c := Real.sqrt_pos.mpr (div_pos h (by positivity))
+  have ode : Conformal.Affine.Solves f (ContactGeometry.rate D η c) := by
+    intro t
+    unfold f
+    rw [Conformal.first,Conformal.second,sub_zero]
+  have zero : f.1 0 = 0 := by simp [f,Conformal.linear]
+  refine ⟨h,zero,(origin_balance D init start long deep _).mpr ⟨⟨_,eq⟩,rfl⟩,
+    (rest_test D init start long deep).mpr ?_,(series_iff D init start long deep he hc f).mpr ode,
+    (Conformal.Affine.selection f ha ode zero).mpr rfl⟩
+  intro i
+  simp [D,triad,basisVec]
+
+end Chart
 #print axioms bounds
 #print axioms funds
 #print axioms supply
@@ -2834,5 +3003,12 @@ end Drive
 #print axioms sign_flux_exact
 #print axioms running_correlations
 #print axioms gate_field
+#print axioms gate_energy_limit
+#print axioms origin_balance
+#print axioms rest_test
+#print axioms series_iff
+#print axioms chart_source
+#print axioms chart_field
+#print axioms triad_tests
 end
 end SpineCutBudget.Orbit
