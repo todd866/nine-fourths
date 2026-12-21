@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut.
+1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut. [Gate contributions](#which-gates-supply-the-energy) extend the balance to arbitrary inputs.
    - [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) determine a measurement partition. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) covers the limit with biased inputs.
    - The entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) checks reversibility.
    - [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a local maximum entropy interpretation. [One consistent history](#can-one-alternative-history-realize-the-local-entropy-maximum) can attain it only if later cuts generate no additional entropy. [Classical records alone](#what-does-the-complete-classical-record-determine) can leave the gain undetermined, even with [arbitrary later gates](#can-later-interactions-recover-the-first-entropy-gain).
@@ -1067,6 +1067,16 @@ If the mean energy returns to its initial value, [Orbit.thermal_return](../check
 
 For a balanced horizon, [Orbit.thermal_correction_bound](../checks/SpineOrbit.lean#L22928) bounds the total correction from below by **η ΔA + g(p) − β ΔE**. The bound can be negative. The exact difference between the correction and this bound is D(q). With the existing geometric assumptions, [Orbit.thermal_field_account](../checks/SpineOrbit.lean#L22940) gives the corresponding field equation equivalence. The preparation spectrum defines ΔE independently of the horizon heat flux. Identifying those energies or their temperatures requires additional physics.
 
+### Which gates supply the energy?
+
+Choose a fixed diagonal Hamiltonian H and compare both ends of a pencil with the same finite Gibbs state. The measured system may start in any state. Write D(p) and D(q) for its relative entropies with respect to that reference. For each incoming state ρ and gate U, set W = Re tr((HU − UH)ρU†). The subsequent pinch leaves mean energy unchanged by [Orbit.readout_neutral](../checks/SpineOrbit.lean#L22968). Summing only over gates from p through q − 1, [Orbit.gate_interval](../checks/SpineOrbit.lean#L23066) gives
+
+**I(p,q) + D(q) = β ∑ W + D(p).**
+
+For example, gates confined to degenerate levels can change the state inside those levels. Their energy contributions vanish, so the bank can gain at most D(p). If I(p,q) exceeds D(p), [Orbit.interval_gate_needed](../checks/SpineOrbit.lean#L0) locates a nonzero matrix entry joining unequal levels within the interval, with a strictly positive contribution to the scaled sum. [Orbit.gate_expansion](../checks/SpineOrbit.lean#L22996) shows why the converse can fail. The contributions depend on the state and can cancel.
+
+[Orbit.gate_work_field](../checks/SpineOrbit.lean#L23078) inserts this balance into the horizon equation with both existing corrections. The chosen reference spectrum and inverse temperature need not describe the horizon bath. The equality alone cannot select a physical spectrum or identify gate energy with horizon heat.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1106,6 +1116,19 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Gate energy | [Orbit.readout_neutral](../checks/SpineOrbit.lean#L22968) | Pinching preserves mean energy. | Hamiltonian diagonal in the measurement basis. |
+| Gate energy | [Orbit.gate_change](../checks/SpineOrbit.lean#L22977) | The gate commutator gives the energy change of one complete step. | Fixed diagonal Hamiltonian. |
+| Gate energy | [Orbit.gate_total](../checks/SpineOrbit.lean#L22987) | Summed gate contributions telescope to the endpoint energy difference. | Same spectrum throughout. |
+| Gate energy | [Orbit.gate_expansion](../checks/SpineOrbit.lean#L22996) | Each gate contribution splits into terms weighted by energy differences. | Terms are signed and depend on the incoming density matrix. |
+| Gate energy | [Orbit.gate_witness](../checks/SpineOrbit.lean#L23006) | Positive scaled sum requires a positive term coupling unequal levels. | Any finite set of steps. |
+| Gate energy | [Orbit.gate_resource](../checks/SpineOrbit.lean#L23025) | Gain plus final relative entropy equals scaled gate energy plus initial relative entropy. | Any initial state, finite Gibbs reference. |
+| Gate energy | [Orbit.gate_needed](../checks/SpineOrbit.lean#L23031) | Gain beyond the initial relative entropy requires an active unequal-level coupling. | From the initial cut. |
+| Gate energy | [Orbit.degenerate_budget](../checks/SpineOrbit.lean#L23038) | Mixing only within energy levels caps gain by initial relative entropy. | Degenerate subspaces may have arbitrary finite dimension. |
+| Gate energy | [Orbit.gate_bank](../checks/SpineOrbit.lean#L23048) | The gate balance divides cumulative gain into earlier gain and interval bank information. | Prepared control bank. |
+| Gate energy | [Orbit.bank_gate_needed](../checks/SpineOrbit.lean#L0) | Interval bank information above the initial budget implies a coupling before the endpoint. | Comparison with the preparation at zero. |
+| Gate energy | [Orbit.gate_interval](../checks/SpineOrbit.lean#L23066) | Only gates inside the interval and the endpoint relative entropies enter the balance. | Fixed Gibbs reference, arbitrary input. |
+| Gate energy | [Orbit.gate_work_field](../checks/SpineOrbit.lean#L23078) | The field equation is equivalent to corrected interval balances for the gate contributions. | Existing geometry in dimension at least three. |
+| Gate energy | [Orbit.interval_gate_needed](../checks/SpineOrbit.lean#L0) | An excess over the interval starting budget requires a positive unequal-level term inside the interval. | Necessary condition, signed terms may cancel. |
 | Energy return | [Orbit.gain_order](../checks/SpineOrbit.lean#L22840) | Cumulative entropy gain is monotone. | Unitary evolution and pinching. |
 | Energy return | [Orbit.gain_floor](../checks/SpineOrbit.lean#L22844) | Cumulative gain is nonnegative. | Starts at cut zero. |
 | Energy return | [Orbit.gibbs_distance](../checks/SpineOrbit.lean#L22849) | Relative entropy vanishes exactly at the reference state. | Finite Gibbs reference. |
@@ -3239,6 +3262,11 @@ python3 tools/registration_map.py --route Orbit.thermal_bank_price Orbit.gibbs_d
 python3 tools/registration_map.py --route Orbit.thermal_correction_bound Orbit.thermal_account
 python3 tools/registration_map.py --route Orbit.thermal_field_account Orbit.bank_field_parts
 python3 tools/registration_map.py --route Orbit.thermal_field_account Orbit.thermal_bank_account
+python3 tools/registration_map.py --route Orbit.interval_gate_needed Orbit.gate_expansion
+python3 tools/registration_map.py --route Orbit.gate_work_field Orbit.readout_neutral
+python3 tools/registration_map.py --route Orbit.gate_work_field Orbit.gate_interval
+python3 tools/registration_map.py --route Orbit.degenerate_budget Orbit.gate_witness
+python3 tools/registration_map.py --route Orbit.gate_bank Orbit.gate_resource
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

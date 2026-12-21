@@ -22960,6 +22960,154 @@ theorem thermal_field_account {X : Type} {r : Geometry.Region X d} {ms : Measure
 
 end ThermalReturn
 
+section GateWork
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {J B : Type} [Fintype J] [DecidableEq J] [Fintype B] [DecidableEq B]
+variable (G : QuantumHistory J B) (E : J → ℝ)
+
+theorem readout_neutral (m : ℕ) :
+    FoldThermo.energy E (G.state (m+1)) = FoldThermo.energy E (G.pre m) := by
+  simp [FoldThermo.energy,FoldThermo.ham,Matrix.trace,QuantumHistory.state_succ,
+    pinchDensity_mat,pinch_apply]
+
+noncomputable def gateWork (m : ℕ) : ℝ :=
+  (((FoldThermo.ham E * G.U m - G.U m * FoldThermo.ham E) *
+    ((G.state m).mat * (G.U m)ᴴ)).trace).re
+
+theorem gate_change (m : ℕ) :
+    gateWork G E m = FoldThermo.energy E (G.state (m+1)) - FoldThermo.energy E (G.state m) := by
+  rw [readout_neutral,gateWork,Matrix.sub_mul,Matrix.trace_sub,Complex.sub_re]
+  simp only [FoldThermo.energy,QuantumHistory.pre,unitaryConjDensity,unitaryConj]
+  apply congrArg₂ (· - ·)
+  · rw [Matrix.trace_mul_comm _ (FoldThermo.ham E)]
+    simp only [Matrix.mul_assoc]
+  · rw [← Matrix.mul_assoc,Matrix.trace_mul_comm _ (G.U m)ᴴ,
+      ← Matrix.mul_assoc,← Matrix.mul_assoc,G.unitary,Matrix.one_mul,Matrix.trace_mul_comm]
+
+theorem gate_total (n : ℕ) :
+    ∑ m ∈ Finset.range n, gateWork G E m =
+      FoldThermo.energy E (G.state n) - FoldThermo.energy E G.ρ₀ := by
+  simp_rw [gate_change]
+  exact Finset.sum_range_sub (fun m => FoldThermo.energy E (G.state m)) n
+
+noncomputable def gateTerm (m : ℕ) (i j : J) : ℝ :=
+  (E i - E j) * ((G.U m i j) * ((G.state m).mat * (G.U m)ᴴ) j i).re
+
+theorem gate_expansion (m : ℕ) :
+    gateWork G E m = ∑ i, ∑ j, gateTerm G E m i j := by
+  simp only [gateWork,FoldThermo.ham,Matrix.trace,Complex.re_sum,diag_apply]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Matrix.mul_apply,Complex.re_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Matrix.sub_apply,Matrix.diagonal_mul,Matrix.mul_diagonal,mul_comm (G.U m i j),
+    ← sub_mul,mul_assoc,← Complex.ofReal_sub,Complex.re_ofReal_mul]
+  rfl
+
+theorem gate_witness (β : ℝ) (s : Finset ℕ)
+    (pos : 0 < β * ∑ m ∈ s, gateWork G E m) :
+    ∃ m ∈ s, ∃ i j, E i ≠ E j ∧ G.U m i j ≠ 0 ∧ 0 < β * gateTerm G E m i j := by
+  by_contra! h
+  apply pos.not_ge
+  rw [Finset.mul_sum]
+  refine Finset.sum_nonpos fun m hm => ?_
+  rw [gate_expansion,Finset.mul_sum]
+  refine Finset.sum_nonpos fun i _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_nonpos fun j _ => ?_
+  by_cases e : E i = E j
+  · simp [gateTerm,e]
+  by_cases u : G.U m i j = 0
+  · simp [gateTerm,u]
+  exact h m hm i j e u
+
+variable [Nonempty J] (β : ℝ)
+
+theorem gate_resource (n : ℕ) :
+    initialGain G n + quantumRelEnt (G.state n) (FoldThermo.gibbs E β) =
+      β * (∑ m ∈ Finset.range n, gateWork G E m) + quantumRelEnt G.ρ₀ (FoldThermo.gibbs E β) := by
+  rw [gate_total,initialGain]
+  linarith [FoldThermo.first_law_gibbs E β (G.state n),FoldThermo.first_law_gibbs E β G.ρ₀]
+
+theorem gate_needed (n : ℕ)
+    (pos : quantumRelEnt G.ρ₀ (FoldThermo.gibbs E β) < initialGain G n) :
+    ∃ m < n, ∃ i j, E i ≠ E j ∧ G.U m i j ≠ 0 ∧ 0 < β * gateTerm G E m i j := by
+  simp_rw [← Finset.mem_range]
+  apply gate_witness
+  linarith [gate_resource G E β n,(gibbs_distance G E β n).1]
+
+theorem degenerate_budget (n : ℕ)
+    (closed : ∀ m < n, ∀ i j, G.U m i j ≠ 0 → E i = E j) :
+    initialGain G n ≤ quantumRelEnt G.ρ₀ (FoldThermo.gibbs E β) := by
+  by_contra! h
+  obtain ⟨m,hm,i,j,e,u,_⟩ := gate_needed G E β n h
+  exact e (closed m hm i j u)
+
+variable {d : ℕ} {H : Measurer d} (D : Reading H) (L : EnergyReading D)
+variable (k : Fin d → ℝ) [Nonempty (D.quantum.V k)] (F : D.quantum.V k → ℝ)
+
+theorem gate_bank :
+    let G := (D.quantum.quantum k).hist
+    let P := D.cut.pencil k
+    initialGain G P.p + bankGain D L k + quantumRelEnt (G.state P.q) (FoldThermo.gibbs F β) =
+      β * (∑ m ∈ Finset.range P.q, gateWork G F m) + quantumRelEnt G.ρ₀ (FoldThermo.gibbs F β) := by
+  dsimp only
+  rw [← gate_resource,pencil_gain D k,bank_gain,cut_info_eq]
+
+theorem bank_gate_needed
+    (pos : quantumRelEnt (D.quantum.quantum k).hist.ρ₀ (FoldThermo.gibbs F β) <
+      bankGain D L k) :
+    let G := (D.quantum.quantum k).hist
+    ∃ m < (D.cut.pencil k).q, ∃ i j, F i ≠ F j ∧ G.U m i j ≠ 0 ∧
+      0 < β * gateTerm G F m i j := by
+  apply gate_needed
+  rw [pencil_gain D k,← cut_info_eq D L,← bank_gain]
+  exact pos.trans_le (le_add_of_nonneg_left (gain_floor _ _))
+
+theorem gate_interval :
+    let G := (D.quantum.quantum k).hist
+    let P := D.cut.pencil k
+    bankGain D L k + quantumRelEnt (G.state P.q) (FoldThermo.gibbs F β) =
+      β * (∑ m ∈ Finset.Ico P.p P.q, gateWork G F m) +
+        quantumRelEnt (G.state P.p) (FoldThermo.gibbs F β) := by
+  dsimp only
+  have a := gate_bank β D L k F
+  dsimp only at a
+  rw [← Finset.sum_range_add_sum_Ico _ (D.cut.pencil k).hpq,mul_add] at a
+  linarith [gate_resource (D.quantum.quantum k).hist F β (D.cut.pencil k).p]
+
+theorem gate_work_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (hd : 3 ≤ d) (banks : ∀ x, EnergyReading (R x))
+    [∀ x k, Nonempty ((R x).quantum.V k)]
+    (levels : ∀ x k, (R x).quantum.V k → ℝ) (temp : X → (Fin d → ℝ) → ℝ) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k →
+        let G := ((R x).quantum.quantum k).hist
+        let P := (R x).cut.pencil k
+        let ref := FoldThermo.gibbs (levels x k) (temp x k)
+        temp x k * (∑ m ∈ Finset.Ico P.p P.q, gateWork G (levels x k) m) +
+          quantumRelEnt (G.state P.p) ref + recordDeficit (R x) k + crossingExcess (R x) k =
+          (ms.measurer x).η * (ms.measurer x).deltaA k + quantumRelEnt (G.state P.q) ref := by
+  rw [bank_field_parts R hd banks]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
+  dsimp only
+  rw [← gate_interval _ (R x) (banks x) k _]
+  constructor <;> intro h <;> linarith
+
+theorem interval_gate_needed
+    (pos : quantumRelEnt ((D.quantum.quantum k).hist.state (D.cut.pencil k).p)
+      (FoldThermo.gibbs F β) < bankGain D L k) :
+    let G := (D.quantum.quantum k).hist
+    ∃ m ∈ Finset.Ico (D.cut.pencil k).p (D.cut.pencil k).q, ∃ i j,
+      F i ≠ F j ∧ G.U m i j ≠ 0 ∧ 0 < β * gateTerm G F m i j := by
+  apply gate_witness
+  have a := gate_interval β D L k F
+  dsimp only at a
+  linarith [(gibbs_distance (D.quantum.quantum k).hist F β (D.cut.pencil k).q).1]
+
+end GateWork
+
 end CurrentVote
 
 end FinitePeak
@@ -24318,5 +24466,18 @@ end QuarterField
 #print axioms thermal_bank_return
 #print axioms thermal_correction_bound
 #print axioms thermal_field_account
+#print axioms readout_neutral
+#print axioms gate_change
+#print axioms gate_total
+#print axioms gate_expansion
+#print axioms gate_witness
+#print axioms gate_resource
+#print axioms gate_needed
+#print axioms degenerate_budget
+#print axioms gate_bank
+#print axioms bank_gate_needed
+#print axioms gate_interval
+#print axioms gate_work_field
+#print axioms interval_gate_needed
 end
 end SpineCutBudget.Orbit
