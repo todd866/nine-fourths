@@ -146,13 +146,13 @@ GROUP BY module;
 Each row names a conditional Lean theorem. The last column highlights selected assumptions or limitations. Follow the theorem link for the complete statement. Row order is a reading route. The database records actual declaration references independently.
 
 | Topic | Lean result | What follows | Inputs and limits |
-| --- | --- | --- |
+| --- | --- | --- | --- |
 | Sign gate | [Orbit.sign_flux_exact](../checks/SpineOrbit.lean#L2591) | The sign gate leaves the measured excitation flux unchanged at every depth. | This compares diagonal populations only. |
 | Sign gate | [Orbit.flip_decomposition](../checks/SpineOrbit.lean#L2483) | A qubit with the same diagonal and real coherence multiplier is a mixture of a pinched state and a phase conjugate. | The multiplier has absolute value at most one. |
 | Sign gate | [Orbit.residual_cost](../checks/SpineOrbit.lean#L2503) | The entropy still available from pinching is at most the absolute coherence multiplier times the original gain. | Uses convexity of pinching gain for the two-state mixture. |
 | Sign gate | [Orbit.sign_gap](../checks/SpineOrbit.lean#L2520) | The missing mutual information lies between zero and the absolute residual times the full entropy gain. | Finite sign gate with the specified reservoir and rotated probe. |
 | Sign gate | [Orbit.moving_information](../checks/SpineOrbit.lean#L2556) | The scaled mutual information approaches the selected response at arbitrary relative rates. | Both feedback steps and contact depth diverge as drive tends to zero. |
-| Sign gate | [Orbit.gate_field](../checks/SpineOrbit.lean#L2619) | Energy and mutual information from the same sign interaction give the finite fan field criterion. | Requires the horizon field, calibration, bath identification and limiting flux match. | --- |
+| Sign gate | [Orbit.gate_field](../checks/SpineOrbit.lean#L2619) | Energy and mutual information from the same sign interaction give the finite fan field criterion. | Requires the horizon field, calibration, bath identification and limiting flux match. |
 | Feedback | [Orbit.moving_ground](../checks/SpineOrbit.lean#L2272) | The ground probability tends to one minus the limiting odds. | The limiting odds lie strictly between zero and one. Each run has constant odds. |
 | Feedback | [Orbit.moving_last](../checks/SpineOrbit.lean#L2298) | The final spent probe approaches the selected excited population. | Contact depth diverges as the odds converge. |
 | Feedback | [Orbit.running_base](../checks/SpineOrbit.lean#L2371) | Finite feedback sets the contact odds and approaches the exact sign bias from any starting detuning. | The word length and update rule are given. |
