@@ -21713,6 +21713,202 @@ theorem split_failure :
 
 end LinkedCuts
 
+
+section SectorWords
+variable {J B : Type} [Fintype J] [DecidableEq J] [Fintype B] [DecidableEq B]
+
+noncomputable def sectorScan (b : ℕ → J → B) (ρ : DensityMatrix J) : QuantumHistory J B :=
+  ⟨ρ,fun _ => 1,fun _ => by simp,b⟩
+
+def sectorWord (b : ℕ → J → B) (n : ℕ) (i : J) : Fin n → B := fun m => b m i
+
+omit [Fintype J] [DecidableEq J] [Fintype B] [DecidableEq B] in
+theorem sector_succ (b : ℕ → J → B) (n : ℕ) (i : J) (w : Fin (n+1) → B) :
+    sectorWord b (n+1) i = w ↔ b n i = w (Fin.last n) ∧ sectorWord b n i = Fin.init w := by
+  constructor
+  · rintro rfl
+    exact ⟨rfl,rfl⟩
+  · rintro ⟨h,g⟩
+    funext k
+    refine Fin.lastCases h (fun j => ?_) k
+    exact congrFun g j
+
+omit [Fintype B] in
+theorem sector_op (b : ℕ → J → B) (ρ : DensityMatrix J) (n : ℕ) (w : Fin n → B) :
+    (sectorScan b ρ).seqOp n w = blockProj (sectorWord b n) w := by
+  induction n with
+  | zero =>
+    simp [QuantumHistory.seqOp,blockProj,Subsingleton.elim (sectorWord b 0 _) w]
+  | succ n ih =>
+    rw [QuantumHistory.seqOp,ih]
+    simp only [sectorScan,blockProj,mul_one,diagonal_mul_diagonal]
+    congr 1
+    funext i
+    by_cases e : b n i = w (Fin.last n) <;> simp [sector_succ,e]
+
+theorem sector_law (b : ℕ → J → B) (ρ : DensityMatrix J) (n : ℕ) :
+    (sectorScan b ρ).seqDist n = pushDist (sectorWord b n) (diagDist ρ) := by
+  apply ProbDist.ext
+  intro w
+  rw [seqDist_prob,sector_op,pushDist_prob,Matrix.trace,Complex.re_sum,Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro i _
+  by_cases e : sectorWord b n i = w <;>
+    simp [blockProj,diagonal_conjTranspose,diagonal_mul,mul_diagonal,e,sectorScan,diagDist]
+
+theorem sector_state (b : ℕ → J → B) (ρ : DensityMatrix J) (n : ℕ) :
+    (sectorScan b ρ).state n = pinchDensity (sectorWord b n) ρ := by
+  induction n with
+  | zero =>
+    apply DensityMatrix.ext
+    ext i j
+    simp [QuantumHistory.state,pinch_apply,sectorScan,Subsingleton.elim (sectorWord b 0 i)
+      (sectorWord b 0 j)]
+  | succ n ih =>
+    rw [QuantumHistory.state_succ,QuantumHistory.pre,ih]
+    apply DensityMatrix.ext
+    ext i j
+    have e : Fin.init (sectorWord b (n+1) j) = sectorWord b n j := rfl
+    have l : sectorWord b (n+1) j (Fin.last n) = b n j := rfl
+    by_cases h : b n i = b n j <;>
+      simp [pinch_apply,unitaryConjDensity,unitaryConj,sectorScan,sector_succ,e,l,h]
+
+theorem sector_diagonal (b : ℕ → J → B) (ρ : DensityMatrix J) (n : ℕ) :
+    (sectorScan b (pinchDensity id ρ)).state n = pinchDensity id ρ := by
+  rw [sector_state]
+  apply DensityMatrix.ext
+  ext i j
+  by_cases e : i = j <;> simp [pinch_apply,e]
+
+theorem sector_blind (b : ℕ → J → B) (ρ : DensityMatrix J) (n : ℕ) :
+    (sectorScan b (pinchDensity id ρ)).seqDist n = (sectorScan b ρ).seqDist n := by
+  rw [sector_law,sector_law]
+  congr 1
+  apply ProbDist.ext
+  intro i
+  simp [diagDist,pinch_apply]
+
+theorem word_identifies (b : ℕ → J → B) (ρ σ : DensityMatrix J) {n : ℕ}
+    (inj : Function.Injective (sectorWord b n))
+    (same : (sectorScan b σ).seqDist n = (sectorScan b ρ).seqDist n) :
+    pinchDensity id σ = pinchDensity id ρ := by
+  rw [sector_law,sector_law] at same
+  apply DensityMatrix.ext
+  ext i j
+  by_cases e : i = j
+  · subst j
+    have eq := congrArg (fun p => ProbDist.prob p (sectorWord b n i)) same
+    have hs : Finset.univ.filter (fun x => sectorWord b n x = sectorWord b n i) = {i} := by
+      ext k
+      simp [inj.eq_iff]
+    simp only [pushDist_prob,hs,Finset.sum_singleton] at eq
+    simp only [pinchDensity_mat,pinch_apply,ite_true]
+    rw [← σ.diag_eq_ofReal i,← ρ.diag_eq_ofReal i]
+    exact congrArg Complex.ofReal eq
+  simp [pinch_apply,e]
+
+theorem sector_pre (b : ℕ → J → B) (ρ : DensityMatrix J) (m : ℕ) :
+    (sectorScan b ρ).pre m = (sectorScan b ρ).state m := by
+  apply DensityMatrix.ext
+  simp [QuantumHistory.pre,unitaryConjDensity,unitaryConj,sectorScan]
+
+def wordExcess (b : ℕ → J → B) (ρ : DensityMatrix J) (n : ℕ) : Set ℝ :=
+  {x | ∃ σ : DensityMatrix J, (sectorScan b σ).seqDist n = (sectorScan b ρ).seqDist n ∧
+    x = ∑ m ∈ Finset.range n, (vonNeumannEntropy ((sectorScan b σ).pre m) -
+      vonNeumannEntropy ((sectorScan b ρ).pre m))}
+
+theorem word_maximum (b : ℕ → J → B) (ρ : DensityMatrix J) {n : ℕ}
+    (inj : Function.Injective (sectorWord b n)) :
+    IsGreatest (wordExcess b ρ n)
+      (∑ m ∈ Finset.range n, (vonNeumannEntropy (pinchDensity id ρ) -
+        vonNeumannEntropy ((sectorScan b ρ).pre m))) := by
+  constructor
+  · refine ⟨pinchDensity id ρ,sector_blind b ρ n,?_⟩
+    simp only [sector_pre,sector_diagonal]
+  · rintro x ⟨σ,same,rfl⟩
+    apply Finset.sum_le_sum
+    intro m _
+    apply sub_le_sub_right
+    have eq : pinchDensity id ((sectorScan b σ).pre m) = pinchDensity id ρ := by
+      rw [← word_identifies b ρ σ inj same,sector_pre,sector_state]
+      apply DensityMatrix.ext
+      ext i j
+      by_cases e : i = j <;> simp [pinch_apply,e]
+    exact (vonNeumann_pinch_ge id _).trans_eq (congrArg vonNeumannEntropy eq)
+
+theorem word_final (b : ℕ → J → B) (ρ : DensityMatrix J) {n : ℕ}
+    (inj : Function.Injective (sectorWord b n)) :
+    (sectorScan b ρ).state n = pinchDensity id ρ := by
+  rw [sector_state]
+  apply DensityMatrix.ext
+  ext i j
+  simp [pinch_apply,inj.eq_iff]
+
+theorem weighted_steps (S : ℕ → ℝ) (n : ℕ) :
+    (∑ m ∈ Finset.range n, (S n - S m)) =
+      ∑ m ∈ Finset.range n, ((m : ℝ)+1) * (S (m+1) - S m) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ,Finset.sum_range_succ]
+    simp only [Finset.sum_sub_distrib,Finset.sum_const,Finset.card_range,nsmul_eq_mul] at ih ⊢
+    rw [← ih]
+    ring
+
+theorem word_weighted (b : ℕ → J → B) (ρ : DensityMatrix J) {n : ℕ}
+    (inj : Function.Injective (sectorWord b n)) (E : ℕ → J → ℝ)
+    (matchE : ∀ m i j, E m i = E m j ↔ b m i = b m j) :
+    IsGreatest (wordExcess b ρ n)
+      (∑ m ∈ Finset.range n, ((m : ℝ)+1) * gapInfo (E m) ((sectorScan b ρ).pre m)) := by
+  have h := word_maximum b ρ inj
+  simp only [sector_pre,← word_final b ρ inj] at h
+  simp only [gap_info_step (sectorScan b ρ) E matchE]
+  rw [← weighted_steps (fun m => vonNeumannEntropy ((sectorScan b ρ).state m))]
+  exact h
+
+theorem split_word_injective :
+    Function.Injective (sectorWord splitHistory.blk 2) := by
+  intro i j h
+  exact Prod.ext (congrFun h 0) (congrFun h 1)
+
+theorem split_word_maximum :
+    IsGreatest (wordExcess splitHistory.blk splitHistory.ρ₀ 2)
+      (gapInfo (splitLevels 0) (splitHistory.pre 0) +
+       2 * gapInfo (splitLevels 1) (splitHistory.pre 1)) := by
+  have h := word_weighted splitHistory.blk splitHistory.ρ₀ split_word_injective
+    splitLevels split_classes
+  norm_num [Finset.sum_range_succ] at h
+  exact h
+
+theorem split_word_exceeds :
+    ∃ x ∈ wordExcess splitHistory.blk splitHistory.ρ₀ 2,
+      (∑ m ∈ Finset.Ico 0 2, gapInfo (splitLevels m) (splitHistory.pre m)) < x := by
+  refine ⟨_,split_word_maximum.1,?_⟩
+  have pos : 0 < gapInfo (splitLevels 1) (splitHistory.pre 1) := by
+    rw [gap_info_pos]
+    refine ⟨(false,false),(false,true),by norm_num [splitLevels],?_⟩
+    change unitaryConj (splitHistory.U 1) (splitHistory.state (0+1)).mat _ _ ≠ 0
+    rw [QuantumHistory.state_succ,pinchDensity_mat]
+    simp [splitHistory,QuantumHistory.pre,QuantumHistory.state,unitaryConjDensity,unitaryConj,
+      pinch_apply,sqrtState,vecMulVec,sqrtAmp,ProbDist.uniform]
+  rw [Finset.sum_Ico_eq_sub _ (by decide : 0 ≤ (2 : ℕ))]
+  simp only [Finset.sum_range_succ,Finset.sum_range_zero,zero_add,sub_zero]
+  linarith
+
+theorem word_gain_ambiguity (b : ℕ → J → B) (ρ : DensityMatrix J) {n : ℕ}
+    (inj : Function.Injective (sectorWord b n))
+    (live : ∃ i j, i ≠ j ∧ ρ.mat i j ≠ 0) :
+    let G := sectorScan b ρ
+    let D := sectorScan b (pinchDensity id ρ)
+    (∀ m, D.seqDist m = G.seqDist m) ∧ D.state n = G.state n ∧
+    vonNeumannEntropy D.ρ₀ = vonNeumannEntropy (D.state n) ∧
+    vonNeumannEntropy G.ρ₀ < vonNeumannEntropy (G.state n) := by
+  dsimp only
+  rw [sector_diagonal,word_final b ρ inj]
+  exact ⟨sector_blind b ρ,rfl,rfl,(vonNeumann_pinch_gt_iff id ρ).mpr live⟩
+
+end SectorWords
+
 end CurrentVote
 
 end FinitePeak
@@ -22958,5 +23154,21 @@ end QuarterField
 #print axioms path_area
 #print axioms split_classes
 #print axioms split_failure
+#print axioms sector_succ
+#print axioms sector_op
+#print axioms sector_law
+#print axioms sector_state
+#print axioms sector_diagonal
+#print axioms sector_blind
+#print axioms word_identifies
+#print axioms sector_pre
+#print axioms word_maximum
+#print axioms word_final
+#print axioms weighted_steps
+#print axioms word_weighted
+#print axioms split_word_injective
+#print axioms split_word_maximum
+#print axioms split_word_exceeds
+#print axioms word_gain_ambiguity
 end
 end SpineCutBudget.Orbit
