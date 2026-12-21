@@ -7,6 +7,8 @@ Start with two questions. **What information survives a reversible change?** A r
 
 [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L300) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
 
+[ContactField.correlation_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L585) gives a second route through a finite unitary gate. It expresses the area test directly in terms of correlations created between the driven probe and two fresh auxiliary words.
+
 **The missing connection** is one dynamics that supplies the averaging law, the thermal spectrum and the horizon geometry together. Deriving an area law with given geometry does not construct that geometry. In particular, the driven transition has a negative area target somewhere. A positive entropy contribution alone cannot restore the original match there.
 
 The [ontology](ONTOLOGY.md) gives the physical interpretation. The [input register](BRIDGES.md) lists assumptions of the wider programme. The [entry audit](../survey/SPINE_ENTRY_AUDIT.md) covers the seven-clause theorem. [SpineCompact](../checks/SpineCompact.lean) reduces the inputs for an existence construction by choosing witnesses. [SpineInvariant](../checks/SpineInvariant.lean) also uses the record recovery work. These are separate checks. The results below have not all been integrated into the [entry theorem](../lean/mathlib/Unification/Spine.lean).
@@ -128,6 +130,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Contact field | [ContactField.weak_gain](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L134) | The quantum entropy response converges as depth grows and drive shrinks simultaneously. | No relative rate assumption. Positive subcritical odds and a fixed coupling. |
 | Contact field | [ContactField.first_law](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L205) | The difference between limiting excitation response and temperature times entropy response vanishes. | A finite array with prescribed frequencies, rows and spectral readout. |
 | Contact field | [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L300) | The weak entropy–area test is equivalent to Einstein’s equation with a cosmological constant. | Supplied horizon field, temperature and flux identifications, spectral prescription and diverging contact depth. |
+| Finite dephasing | [ContactField.finite_depth](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L333) | A finite pair of independent input words has tie probability at most one half for a suitable length. | Any fixed positive finite excitation odds. |
+| Finite dephasing | [ContactField.ties](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L338) | The tie probability is the single-pair collision probability raised to the word length. | Independent words from the same probe distribution. |
+| Finite dephasing | [ContactField.cancelled](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L382) | The average phase factor is exactly zero. | Use opposite phases under word exchange and an angle calibrated to the tie probability. |
+| Finite dephasing | [ContactField.unit](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L417) | The controlled diagonal interaction is unitary. | One two-level system and two words of the same length. |
+| Finite dephasing | [ContactField.unchanged](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L434) | Every joint basis population stays fixed during the gate. | Any input matrix. The preceding drive is a separate operation. |
+| Finite dephasing | [ContactField.undo](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L461) | The adjoint restores the whole input matrix. | Retain joint access to system and auxiliaries. |
+| Finite dephasing | [ContactField.dephase](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L443) | Tracing out the two words produces exact dephasing for every two-level input. | Independent diagonal auxiliary state and tuned finite gate. |
+| Finite dephasing | [ContactField.direct_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L518) | The field test uses the reduced state of the finite interaction. | The same horizon, temperature, weak drive and excitation flux assumptions. |
+| Finite dephasing | [ContactField.auxiliary](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L563) | The auxiliary marginal is unchanged. | The input qubit and fresh words start in a product state. |
+| Finite dephasing | [ContactField.information](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L569) | The entropy gain equals the quantum mutual information created by the interaction. | Includes the unitary drive and one diagonal interaction. |
+| Finite dephasing | [ContactField.correlation_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L585) | The limiting mutual information per squared drive equals the entropy–area target on all null tests exactly when the field equation holds. | Supplied horizon field, temperature and flux identifications, diverging contact depth and fixed mode data. |
 
 ## How the proofs connect
 
@@ -138,6 +151,16 @@ The first export showed two separate results. The new joint theorem `HorizonTest
 A candidate extension assigns independent heat ledgers to outgoing and incoming streams. Their **difference** is the net heat. Under this extra hypothesis, `HorizonTest.reversal` requires a change in which stream dominates. No individual stream needs a negative count. The reversal concerns the net transfer, while the preferred direction of registration stays fixed. The factor 23/16 comes from evaluating this controller’s gain at half contrast. It is model dependent. The local witnesses below realize that reversal.
 
 ## From the contact word to the field equation
+
+### Finite phase interaction
+
+Prepare two additional independent words of k bits with the same bias as the incoming probes. Their probability of matching is p = (Pr(0)² + Pr(1)²)ᵏ. Choose k large enough that p ≤ 1/2. For the excited component of the driven qubit, equal words receive phase zero. Unequal words receive opposite phases under exchange, with cos θ = −p/(1−p). Their average phase factor is p + (1−p) cos θ = 0.
+
+Tracing out the words therefore removes the off-diagonal entries exactly. Every joint basis population and the entire auxiliary marginal stay unchanged. The system entropy gain equals the quantum mutual information created with the auxiliaries. Joint access permits exact reversal. An unchanged marginal does not establish that the same words can be reused independently.
+
+The field test can now use that mutual information directly. The finite gate replaces the spectral assumption for this one-step trial. Its design, fresh auxiliary preparation and angle calibration are supplied. The bound on k depends on the bias. It is separate from the growing number of contacts used to prepare the driven qubit.
+
+### Spectral representation
 
 The independent input word plays two roles. Its centered correlations have a unique Fourier representation by uniform phase averaging. Its last outgoing bit supplies the populations of a diagonal two-level state. The representation rule and conversion of a classical distribution into a diagonal state are modelling choices. The proof does not identify a microscopic device that performs them.
 
@@ -218,6 +241,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactField.correlation_field ContactField.cancelled
+python3 tools/registration_map.py --route ContactField.correlation_field ContactField.information
+python3 tools/registration_map.py --route ContactField.correlation_field ArrayData.field_test
 python3 tools/registration_map.py --route ContactField.supply_field ContactField.white
 python3 tools/registration_map.py --route ContactField.supply_field ContactField.outgoing
 python3 tools/registration_map.py --route ContactField.supply_field ArrayData.field_test

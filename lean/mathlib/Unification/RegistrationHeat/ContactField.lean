@@ -312,6 +312,294 @@ theorem supply_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
           Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x :=
   field_test (by decide : 0 < 1) A ((spectrum _ A).mp reads) hd F modes initial deep temp flux
 
+
+open scoped Kronecker ComplexConjugate
+open Supply.Counter.Update (words)
+
+abbrev Aux (k : ℕ) := Bits k × Bits k
+
+def reservoir (hq : 0 < q) (k : ℕ) := (words hq k).prod (words hq k)
+
+def collision (q : ℝ) := ∑ b : Bool, Supply.bit q b ^ 2
+
+theorem collision_bounds (hq : 0 < q) : 0 ≤ collision q ∧ collision q < 1 := by
+  constructor
+  · exact Finset.sum_nonneg fun _ _ => sq_nonneg _
+  rw [collision,Fintype.sum_bool]
+  simp [Supply.bit]
+  field_simp
+  nlinarith
+
+theorem finite_depth (hq : 0 < q) : ∃ k : ℕ, collision q ^ k ≤ 1/2 := by
+  have b := collision_bounds hq
+  exact ((tendsto_pow_atTop_nhds_zero_of_lt_one b.1 b.2).eventually
+    (ge_mem_nhds (by norm_num : (0:ℝ) < 1/2))).exists
+
+theorem ties (hq : 0 < q) (k : ℕ) :
+    (∑ w : Bits k, (reservoir hq k).prob (w,w)) = collision q ^ k := by
+  simp only [reservoir,ProbDist.prod,words,source,← Finset.prod_mul_distrib,← sq]
+  rw [← Fintype.prod_sum (fun (_ : Fin k) (b : Bool) => Supply.bit q b ^ 2)]
+  simp [collision]
+
+def angle (q : ℝ) (k : ℕ) := Real.arccos (-(collision q ^ k)/(1-collision q ^ k))
+
+theorem tune (hq : 0 < q) {k : ℕ} (size : collision q ^ k ≤ 1/2) :
+    collision q ^ k + (1-collision q ^ k) * Real.cos (angle q k) = 0 := by
+  have pos := pow_nonneg (collision_bounds hq).1 k
+  have d : 0 < 1-collision q ^ k := by linarith
+  rw [angle,Real.cos_arccos ((le_div_iff₀ d).mpr (by linarith))
+    ((div_le_iff₀ d).mpr (by linarith)),mul_div_cancel₀ _ d.ne']
+  ring
+
+def phasor (a : ℝ) : ℂ := Real.cos a + Real.sin a * Complex.I
+
+def tag {k : ℕ} (a : ℝ) (z : Aux k) : ℂ :=
+  if z.1 = z.2 then 1
+  else if Fintype.equivFin _ z.1 < Fintype.equivFin _ z.2 then phasor a else conj (phasor a)
+
+theorem modulus (a : ℝ) {k : ℕ} (z : Aux k) : tag a z * conj (tag a z) = 1 := by
+  have e : phasor a * conj (phasor a) = 1 := by
+    have s : (Real.sin a : ℂ)^2 + (Real.cos a : ℂ)^2 = 1 := by
+      exact_mod_cast Real.sin_sq_add_cos_sq a
+    simp only [phasor,map_add,map_mul,Complex.conj_ofReal,Complex.conj_I]
+    linear_combination s - (Real.sin a : ℂ)^2 * Complex.I_sq
+  unfold tag
+  split_ifs <;> simp [e,mul_comm _ (phasor a)]
+
+theorem reflected (a : ℝ) {k : ℕ} (z : Aux k) :
+    tag a z + tag a z.swap =
+      2 * ((Real.cos a : ℂ) + if z.1 = z.2 then (1 - (Real.cos a : ℂ)) else 0) := by
+  obtain ⟨v,w⟩ := z
+  by_cases h : v = w
+  · subst w; simp [tag]; ring
+  have ne := (Fintype.equivFin (Bits k)).injective.ne h
+  rcases ne.lt_or_gt with l|l
+  · simp [tag,h,Ne.symm h,l,not_lt.mpr l.le,phasor,-Complex.ofReal_cos,-Complex.ofReal_sin]
+    ring
+  · simp [tag,h,Ne.symm h,l,not_lt.mpr l.le,phasor,-Complex.ofReal_cos,-Complex.ofReal_sin]
+    ring
+
+theorem cancelled (hq : 0 < q) {k : ℕ} (size : collision q ^ k ≤ 1/2) :
+    ∑ z : Aux k, (reservoir hq k).prob z * tag (angle q k) z = 0 := by
+  let a := angle q k
+  let p := fun z : Aux k => ((reservoir hq k).prob z : ℂ)
+  have total : ∑ z, p z = 1 := by
+    unfold p
+    rw [← Complex.ofReal_sum,ProbDist.sum_eq_one,Complex.ofReal_one]
+  have flip : (∑ z, p z * tag a z.swap) = ∑ z, p z * tag a z := by
+    rw [← (Equiv.prodComm (Bits k) (Bits k)).sum_comp (fun z => p z * tag a z)]
+    apply Finset.sum_congr rfl
+    intro z _
+    simp [p,reservoir,ProbDist.prod,mul_comm]
+  have diagonal : (∑ z, p z * (if z.1 = z.2 then 1 - (Real.cos a : ℂ) else 0)) =
+      (collision q ^ k : ℝ) * (1 - (Real.cos a : ℂ)) := by
+    rw [Fintype.sum_prod_type,← ties hq k,Complex.ofReal_sum,Finset.sum_mul]
+    simp [p,mul_ite]
+  have e : (∑ z, p z * tag a z) + (∑ z, p z * tag a z.swap) = 0 := by
+    rw [← Finset.sum_add_distrib]
+    simp only [← mul_add,reflected,← mul_assoc,mul_comm _ (2:ℂ)]
+    have u : (collision q ^ k : ℝ) +
+        (1 - ((collision q ^ k : ℝ) : ℂ)) * (Real.cos a : ℂ) = 0 := by
+      exact_mod_cast tune hq size
+    simp only [mul_assoc,← Finset.mul_sum,mul_add,Finset.sum_add_distrib]
+    rw [diagonal,← Finset.sum_mul,total]
+    linear_combination 2 * u
+  rw [flip] at e
+  exact (add_self_eq_zero.mp e)
+
+abbrev Qubit := Fin 2
+abbrev Joint (k : ℕ) := Qubit × Aux k
+
+def phase {k : ℕ} (a : ℝ) (s : Joint k) := if s.1 = 0 then 1 else tag a s.2
+
+def gate (k : ℕ) (a : ℝ) : Matrix (Joint k) (Joint k) ℂ := Matrix.diagonal (phase a)
+
+theorem unit (k : ℕ) (a : ℝ) : (gate k a)ᴴ * gate k a = 1 := by
+  rw [gate,diagonal_conjTranspose,diagonal_mul_diagonal]
+  ext i j
+  by_cases e : i = j
+  · subst j
+    rw [diagonal_apply_eq,one_apply_eq]
+    change conj (phase a i) * phase a i = 1
+    rw [mul_comm]
+    unfold phase
+    split <;> simp [modulus]
+  · simp [diagonal_apply_ne _ e,one_apply_ne e]
+
+theorem entry {k : ℕ} (a : ℝ) (ρ : Matrix (Joint k) (Joint k) ℂ) (i j : Joint k) :
+    unitaryConj (gate k a) ρ i j = phase a i * ρ i j * conj (phase a j) := by
+  rw [unitaryConj,gate,diagonal_conjTranspose,mul_diagonal,diagonal_mul]
+  rfl
+
+theorem unchanged {k : ℕ} (a : ℝ) (ρ : Matrix (Joint k) (Joint k) ℂ) (i : Joint k) :
+    unitaryConj (gate k a) ρ i i = ρ i i := by
+  rw [entry,mul_comm (phase a i),mul_assoc]
+  unfold phase
+  split <;> simp [modulus]
+
+def mixture (hq : 0 < q) (k : ℕ) : Matrix (Aux k) (Aux k) ℂ :=
+  Matrix.diagonal fun z => ((reservoir hq k).prob z : ℂ)
+
+theorem dephase (hq : 0 < q) {k : ℕ} (size : collision q ^ k ≤ 1/2)
+    (ρ : Matrix Qubit Qubit ℂ) :
+    trMem (unitaryConj (gate k (angle q k)) (ρ ⊗ₖ mixture hq k)) = pinch id ρ := by
+  ext i j
+  by_cases same : i = j
+  · subst j
+    simp only [trMem,unchanged,Matrix.kroneckerMap_apply,mixture,diagonal_apply_eq,
+      ← Finset.mul_sum,← Complex.ofReal_sum,ProbDist.sum_eq_one,Complex.ofReal_one,
+      mul_one,pinch_apply,ite_true]
+  have e := cancelled hq size
+  have ec := congrArg (conj : ℂ → ℂ) e
+  simp only [map_sum,map_mul,Complex.conj_ofReal,map_zero] at ec
+  fin_cases i <;> fin_cases j <;> try contradiction
+  · simp [trMem,entry,phase,mixture,Matrix.kroneckerMap_apply,pinch_apply,mul_assoc,
+      ← Finset.mul_sum,ec]
+  · simp [trMem,entry,phase,mixture,Matrix.kroneckerMap_apply,pinch_apply,
+      mul_comm (tag _ _),mul_assoc,← Finset.mul_sum,e]
+
+theorem undo (k : ℕ) (a : ℝ) (ρ : Matrix (Joint k) (Joint k) ℂ) :
+    unitaryConj (gate k a)ᴴ (unitaryConj (gate k a) ρ) = ρ := by
+  have u := unit k a
+  unfold unitaryConj
+  rw [conjTranspose_conjTranspose,← Matrix.mul_assoc,← Matrix.mul_assoc,u,
+    Matrix.one_mul,Matrix.mul_assoc,u,Matrix.mul_one]
+
+def blockSize (hq : 0 < q) := (finite_depth hq).choose
+
+def reduced (hq : 0 < q) (ρ : Matrix Qubit Qubit ℂ) :=
+  trMem (unitaryConj (gate (blockSize hq) (angle q (blockSize hq)))
+    (ρ ⊗ₖ mixture hq (blockSize hq)))
+
+theorem realized (hq : 0 < q) (l : ℕ) (x : ℝ) :
+    reduced hq (unitaryConj (rotate x) (classicalState (pair P hq l)).mat) =
+      ((probe P hq l x).state 1).mat := by
+  rw [reduced,blockSize,dephase hq (finite_depth hq).choose_spec,QuantumHistory.state_succ,
+    pinchDensity_mat]
+  rfl
+
+def finalState (hq : 0 < q) (l : ℕ) (x : ℝ) : DensityMatrix Qubit where
+  mat := reduced hq (unitaryConj (rotate x) (classicalState (pair P hq l)).mat)
+  posSemidef := by rw [realized]; exact ((probe P hq l x).state 1).posSemidef
+  trace_eq_one := by rw [realized]; exact ((probe P hq l x).state 1).trace_eq_one
+
+theorem final_eq (hq : 0 < q) (l : ℕ) (x : ℝ) :
+    finalState P hq l x = (probe P hq l x).state 1 :=
+  DensityMatrix.ext (realized P hq l x)
+
+def directEntropy (depth : ℝ → ℕ) (k : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, (vonNeumannEntropy (finalState (start i) (D.valid i).1 (depth t)
+      (t * (D.row i ⬝ᵥ k))) -
+    vonNeumannEntropy (classicalState (pair (start i) (D.valid i).1 (depth t)))) / t^2
+
+def directEnergy (depth : ℝ → ℕ) (k : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, D.ħ * D.ω i *
+    (((diagDist (finalState (start i) (D.valid i).1 (depth t)
+      (t * (D.row i ⬝ᵥ k)))).prob 1 - last (start i) (D.valid i).1 (depth t)) / t^2)
+
+theorem direct_limit (deep : Tendsto depth (𝓝[≠] 0) atTop) (k : Fin d → ℝ) :
+    Tendsto (directEntropy D start depth k) (𝓝[≠] 0)
+      (𝓝 (k ⬝ᵥ (D.form D.entropyWeight *ᵥ k))) := by
+  rw [ArrayData.quadratic]
+  unfold directEntropy
+  apply tendsto_finsetSum
+  intro i _
+  simp only [final_eq,ArrayData.entropyWeight]
+  rw [mul_right_comm]
+  exact weak_gain (start i) (D.valid i).1 (D.valid i).2 deep _
+
+theorem direct_energy (depth : ℝ → ℕ) (k : Fin d → ℝ) :
+    directEnergy D start depth k = heat D start depth k := by
+  funext t
+  simp only [directEnergy,final_eq,heat,observed]
+
+/-- A finite diagonal interaction suffices for the one-step entropy test.
+The geometry, flux and temperature hypotheses are unchanged. -/
+theorem direct_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (modes : M → ArrayData d n) (initial : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (temp : ∀ x, (modes x).temperature = (F.horizon x).TU)
+    (flux : ∀ x k, IsNull k → Tendsto (directEnergy (modes x) (initial x) depth k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x k, IsNull k → Tendsto (directEntropy (modes x) (initial x) depth k)
+      (𝓝[≠] 0) (𝓝 (F.η * (F.horizon x).deltaA k))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  simp only [direct_energy] at flux
+  have matched : ∀ x k, IsNull k → Tendsto ((modes x).energySignal k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k)) := by
+    intro x k hk
+    rw [tendsto_nhds_unique (flux x k hk) (energy_limit _ _ deep k)]
+    exact (modes x).energy_limit k
+  rw [← ArrayData.field_test hd F modes temp matched]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
+  have a := direct_limit (modes x) (initial x) deep k
+  have b := (modes x).entropy_limit k
+  exact ⟨fun h => tendsto_nhds_unique a h ▸ b,fun h => tendsto_nhds_unique b h ▸ a⟩
+
+open CutStationarity
+
+def joint (hq : 0 < q) (l : ℕ) (x : ℝ) :=
+  unitaryConjDensity (unit (blockSize hq) (angle q (blockSize hq)))
+    (kronDensity (unitaryConjDensity (Response.unitary x) (classicalState (pair P hq l)))
+      (classicalState (reservoir hq (blockSize hq))))
+
+theorem system (hq : 0 < q) (l : ℕ) (x : ℝ) :
+    margL (joint P hq l x) = finalState P hq l x := by
+  apply DensityMatrix.ext
+  rfl
+
+theorem fixed_aux {k : ℕ} (a : ℝ) (hq : 0 < q) (ρ : DensityMatrix Qubit) :
+    trSys (unitaryConj (gate k a) (ρ.mat ⊗ₖ mixture hq k)) = mixture hq k := by
+  ext i j
+  by_cases e : i = j
+  · subst j
+    simp only [trSys,unchanged,Matrix.kroneckerMap_apply,← Finset.sum_mul]
+    change ρ.mat.trace * _ = _
+    rw [ρ.trace_eq_one,one_mul]
+  · simp [trSys,entry,Matrix.kroneckerMap_apply,mixture,diagonal_apply_ne _ e]
+
+theorem auxiliary (hq : 0 < q) (l : ℕ) (x : ℝ) :
+    margM (joint P hq l x) = classicalState (reservoir hq (blockSize hq)) := by
+  apply DensityMatrix.ext
+  exact fixed_aux (angle q (blockSize hq)) hq
+    (unitaryConjDensity (Response.unitary x) (classicalState (pair P hq l)))
+
+theorem information (hq : 0 < q) (l : ℕ) (x : ℝ) :
+    CutStationarity.mutualInfo (joint P hq l x) =
+      vonNeumannEntropy (finalState P hq l x) - vonNeumannEntropy (classicalState (pair P hq l)) := by
+  let R := unitaryConjDensity (Response.unitary x) (classicalState (pair P hq l))
+  have e : vonNeumannEntropy (joint P hq l x) =
+      vonNeumannEntropy (kronDensity R (classicalState (reservoir hq (blockSize hq)))) :=
+    entropy_conj (unit (blockSize hq) (angle q (blockSize hq))) rfl
+  have r : vonNeumannEntropy R = vonNeumannEntropy (classicalState (pair P hq l)) :=
+    entropy_conj (Response.unitary x) rfl
+  rw [CutStationarity.mutualInfo,system,auxiliary,e,entropy_kron,r]
+  ring
+
+def correlations (depth : ℝ → ℕ) (k : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, CutStationarity.mutualInfo (joint (start i) (D.valid i).1 (depth t)
+    (t * (D.row i ⬝ᵥ k))) / t^2
+
+theorem correlation_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (modes : M → ArrayData d n) (initial : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (temp : ∀ x, (modes x).temperature = (F.horizon x).TU)
+    (flux : ∀ x k, IsNull k → Tendsto (directEnergy (modes x) (initial x) depth k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x k, IsNull k → Tendsto (correlations (modes x) (initial x) depth k)
+      (𝓝[≠] 0) (𝓝 (F.η * (F.horizon x).deltaA k))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  rw [← direct_field hd F modes initial deep temp flux]
+  have e (x : M) (k : Fin d → ℝ) : correlations (modes x) (initial x) depth k =
+      directEntropy (modes x) (initial x) depth k := by
+    funext t
+    simp only [correlations,information,directEntropy]
+  simp only [e]
+
 #print axioms outgoing
 #print axioms last_eq
 #print axioms prepared
@@ -331,5 +619,27 @@ theorem supply_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
 #print axioms readout
 #print axioms common
 #print axioms supply_field
+#print axioms collision_bounds
+#print axioms finite_depth
+#print axioms ties
+#print axioms tune
+#print axioms modulus
+#print axioms reflected
+#print axioms cancelled
+#print axioms unit
+#print axioms entry
+#print axioms unchanged
+#print axioms dephase
+#print axioms undo
+#print axioms realized
+#print axioms final_eq
+#print axioms direct_limit
+#print axioms direct_energy
+#print axioms direct_field
+#print axioms system
+#print axioms fixed_aux
+#print axioms auxiliary
+#print axioms information
+#print axioms correlation_field
 end
 end Unification.RegistrationCore.ThermalDigits.ContactField
