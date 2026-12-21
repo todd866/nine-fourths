@@ -32756,6 +32756,220 @@ theorem pair_flag_reset (i : Fin N) (d t : ℝ) (ρ : DensityMatrix B) (bath : T
 end
 end OutgoingLaw
 
+section TwoSlots
+open Filter Topology
+noncomputable section
+variable {B : Type} [Fintype B] [DecidableEq B]
+
+abbrev Slot (B : Type) := SpinPair 1 B
+abbrev PairSlots (B : Type) := Slot B × Slot B
+
+def firstWave (b : B) (d t : ℝ) : Matrix (Slot B) (SpinPort 1 B) ℂ :=
+  Matrix.of fun a u => freshSpin 1 B d t (a,u) (0,b)
+
+def secondWave (b : B) (d t s : ℝ) : Matrix (PairSlots B) (SpinPort 1 B) ℂ :=
+  Matrix.of fun w u => (firstWave b d t * (freshSpin 1 B d s)ᵀ) w.1 (w.2,u)
+
+theorem second_marginal (b : B) (d t s : ℝ) :
+    let V := secondWave b d t s
+    let W := firstWave b d t
+    partialTraceRight (V * Vᴴ) = W * Wᴴ := by
+  intro V W
+  let U := freshSpin 1 B d s
+  have inv : Uᵀ * Uᵀᴴ = 1 := by
+    have h := congrArg Matrix.transpose (fresh_iso (N := 1) (B := B) d s)
+    rw [Matrix.transpose_mul,Matrix.conjTranspose_transpose,Matrix.transpose_one] at h
+    rw [Matrix.transpose_conjTranspose]
+    exact h
+  have e : W * Uᵀ * (W * Uᵀ)ᴴ = W * Wᴴ := by
+    rw [conjTranspose_mul,Matrix.mul_assoc,← Matrix.mul_assoc Uᵀ,inv,Matrix.one_mul]
+  rw [← e]
+  ext a v : 2
+  rw [partialTraceRight,Matrix.of_apply,Matrix.mul_apply,Fintype.sum_prod_type (α₁ := Slot B) (α₂ := SpinPort 1 B)]
+  simp only [Matrix.mul_apply,Matrix.conjTranspose_apply]
+  rfl
+
+theorem slot_trace (b : B) (d t s : ℝ) :
+    let V := secondWave b d t s
+    Matrix.trace (V * Vᴴ) = 1 := by
+  intro V
+  have h := second_marginal b d t s
+  have f := congrArg (fun M => M (0,b) (0,b)) (fresh_iso (N := 1) (B := B) d t)
+  rw [Matrix.mul_apply,Fintype.sum_prod_type,Matrix.one_apply_eq] at f
+  change Matrix.trace (secondWave b d t s * (secondWave b d t s)ᴴ) = _
+  rw [Matrix.trace,Fintype.sum_prod_type]
+  change Matrix.trace (partialTraceRight (secondWave b d t s * (secondWave b d t s)ᴴ)) = _
+  rw [h]
+  simp only [Matrix.trace,diag_apply,Matrix.mul_apply,Matrix.conjTranspose_apply,
+    firstWave,Matrix.of_apply]
+  simpa only [Matrix.conjTranspose_apply,mul_comm] using f
+
+def slotState (b : B) (d t s : ℝ) : DensityMatrix (PairSlots B) where
+  mat := secondWave b d t s * (secondWave b d t s)ᴴ
+  posSemidef := Matrix.posSemidef_self_mul_conjTranspose _
+  trace_eq_one := slot_trace b d t s
+
+def emptySlot (B : Type) : Slot B := (none,none)
+def fullSlot (b : B) : Slot B := (some (0,b),some (0,b))
+def filledAmp (b : B) (d t : ℝ) :=
+  freshSpin 1 B d t (fullSlot b,1,b) (0,b)
+
+theorem filled_norm (b : B) (d t : ℝ) :
+    Complex.normSq (filledAmp b d t) = writeChance d t :=
+  chance_actual ((0 : Fin 1),b) d t
+
+theorem slot_empty (b : B) (d t : ℝ) (u : SpinPort 1 B) :
+    firstWave b d t (emptySlot B) u = if u = (0,b) then quietAmp d t else 0 := by
+  by_cases h : u = (0,b)
+  · subst u
+    rw [ite_eq_left rfl]
+    exact (fresh_blank (0 : Fin 1) b (0,b) d t).trans (ite_eq_left rfl)
+  rw [ite_eq_right h]
+  have ne : (emptySlot B,u) ≠ beforeDraw ((0 : Fin 1),b) := fun e => h (congrArg Prod.snd e)
+  have miss : (emptySlot B,u) ≠ afterDraw ((0 : Fin 1),b) := by
+    simp [emptySlot,afterDraw]
+  rw [firstWave,Matrix.of_apply,fresh_column]
+  change modeFlow 1 B d t (emptySlot B,u) (beforeDraw (0,b)) = 0
+  simp only [modeFlow,modeTurn,drawMode,Matrix.add_apply,Matrix.smul_apply,
+    Matrix.sub_apply,Matrix.one_apply,basisMove,Matrix.of_apply,draw_writes,ite_eq_right ne,
+    ite_eq_right miss,sub_zero,smul_zero,add_zero]
+
+theorem slot_full (b : B) (d t : ℝ) (u : SpinPort 1 B) :
+    firstWave b d t (fullSlot b) u = if u = (1,b) then filledAmp b d t else 0 := by
+  by_cases h : u = (1,b)
+  · subst u
+    rw [ite_eq_left rfl]
+    rfl
+  rw [ite_eq_right h]
+  have ne : (fullSlot b,u) ≠ beforeDraw ((0 : Fin 1),b) := by simp [fullSlot,beforeDraw]
+  have miss : (fullSlot b,u) ≠ afterDraw ((0 : Fin 1),b) := fun e => h (congrArg Prod.snd e)
+  rw [firstWave,Matrix.of_apply,fresh_column]
+  change modeFlow 1 B d t (fullSlot b,u) (beforeDraw (0,b)) = 0
+  simp only [modeFlow,modeTurn,drawMode,Matrix.add_apply,Matrix.smul_apply,
+    Matrix.sub_apply,Matrix.one_apply,basisMove,Matrix.of_apply,draw_writes,ite_eq_right ne,
+    ite_eq_right miss,sub_zero,smul_zero,add_zero]
+
+theorem late_slot (b : B) (d t s : ℝ) (u : SpinPort 1 B) :
+    secondWave b d t s (emptySlot B,fullSlot b) u =
+      quietAmp d t * (if u = (1,b) then filledAmp b d s else 0) := by
+  rw [secondWave,Matrix.of_apply,Matrix.mul_apply]
+  simp only [slot_empty,ite_mul,zero_mul,Finset.sum_ite_eq',Finset.mem_univ,ite_true,
+    Matrix.transpose_apply]
+  exact congrArg (quietAmp d t * ·) (slot_full b d s u)
+
+theorem early_slot (b : B) (d t s : ℝ) :
+    secondWave b d t s (fullSlot b,emptySlot B) (1,b) = filledAmp b d t := by
+  rw [secondWave,Matrix.of_apply,Matrix.mul_apply]
+  simp only [slot_full,ite_mul,zero_mul,Finset.sum_ite_eq',Finset.mem_univ,ite_true,
+    Matrix.transpose_apply]
+  have eq : freshSpin 1 B d s (emptySlot B,1,b) (1,b) = 1 :=
+    (terminal_blank (N := 1) b (1,b) d s).trans (ite_eq_left rfl)
+  rw [eq,mul_one]
+
+theorem slot_cross (b : B) (d t s : ℝ) :
+    (slotState b d t s).mat (fullSlot b,emptySlot B) (emptySlot B,fullSlot b) =
+      filledAmp b d t * star (quietAmp d t * filledAmp b d s) := by
+  rw [slotState]
+  dsimp only
+  rw [Matrix.mul_apply,Finset.sum_eq_single (1,b)]
+  · rw [Matrix.conjTranspose_apply,early_slot,late_slot,ite_eq_left rfl]
+  · intro u _ h
+    rw [Matrix.conjTranspose_apply,late_slot,ite_eq_right h,mul_zero,star_zero,mul_zero]
+  · simp
+
+theorem slot_strength (b : B) (d t s : ℝ) :
+    Complex.normSq ((slotState b d t s).mat (fullSlot b,emptySlot B) (emptySlot B,fullSlot b)) =
+      writeChance d t * (quietWeight d t * writeChance d s) := by
+  rw [slot_cross,Complex.normSq_mul,Complex.star_def,Complex.normSq_conj,
+    Complex.normSq_mul,filled_norm,quiet_norm,filled_norm]
+
+theorem slot_entropy_rise (b : B) (d t s : ℝ)
+    (early : 0 < writeChance d t) (miss : writeChance d t < 1)
+    (late : 0 < writeChance d s) :
+    let ρ := slotState b d t s
+    let flag := fun w : PairSlots B => w.1.1.isSome
+    vonNeumannEntropy ρ < vonNeumannEntropy (pinchDensity flag ρ) := by
+  intro ρ flag
+  rw [vonNeumann_pinch_gt_iff]
+  refine ⟨(fullSlot b,emptySlot B),(emptySlot B,fullSlot b),by simp [flag,fullSlot,emptySlot],?_⟩
+  apply Complex.normSq_pos.mp
+  rw [show ρ = _ from rfl,slot_strength]
+  exact mul_pos early (mul_pos (by unfold writeChance at miss; linarith) late)
+
+def earlyFlag (w : PairSlots B) := w.1.1.isSome
+
+theorem slot_unique (b : B) (d t : ℝ) (a : Slot B) (u : SpinPort 1 B)
+    (nz : firstWave b d t a u ≠ 0) :
+    (a = emptySlot B ∧ u = (0,b)) ∨ (a = fullSlot b ∧ u = (1,b)) := by
+  by_contra miss
+  have ne : (a,u) ≠ beforeDraw ((0 : Fin 1),b) := fun e => miss (.inl
+    ⟨congrArg Prod.fst e,congrArg Prod.snd e⟩)
+  have nx : (a,u) ≠ afterDraw ((0 : Fin 1),b) := fun e => miss (.inr
+    ⟨congrArg Prod.fst e,congrArg Prod.snd e⟩)
+  apply nz
+  rw [firstWave,Matrix.of_apply,fresh_column]
+  change modeFlow 1 B d t (a,u) (beforeDraw (0,b)) = 0
+  simp only [modeFlow,modeTurn,drawMode,Matrix.add_apply,Matrix.smul_apply,
+    Matrix.sub_apply,Matrix.one_apply,basisMove,Matrix.of_apply,draw_writes,ite_eq_right ne,
+    ite_eq_right nx,sub_zero,smul_zero,add_zero]
+
+theorem first_diagonal (b : B) (d t s : ℝ) (a v : Slot B) (diff : a ≠ v) :
+    partialTraceRight (slotState b d t s).mat a v = 0 := by
+  have eq : partialTraceRight (slotState b d t s).mat =
+      firstWave b d t * (firstWave b d t)ᴴ := second_marginal b d t s
+  rw [eq,Matrix.mul_apply]
+  apply Finset.sum_eq_zero
+  intro u _
+  rw [Matrix.conjTranspose_apply]
+  by_cases h : firstWave b d t a u = 0
+  · rw [h,zero_mul]
+  by_cases g : firstWave b d t v u = 0
+  · rw [g,star_zero,mul_zero]
+  rcases slot_unique b d t a u h with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;>
+    rcases slot_unique b d t v _ g with ⟨rfl,e⟩ | ⟨rfl,e⟩ <;> simp_all
+
+theorem slot_marginals (b : B) (d t s : ℝ) :
+    let M := (slotState b d t s).mat
+    partialTraceLeft (pinch earlyFlag M) = partialTraceLeft M ∧
+      partialTraceRight (pinch earlyFlag M) = partialTraceRight M := by
+  intro M
+  constructor
+  · ext a v : 2
+    simp [partialTraceLeft,pinch_apply,earlyFlag]
+  ext a v : 2
+  by_cases eq : a.1.isSome = v.1.isSome
+  · simp [partialTraceRight,pinch_apply,earlyFlag,eq]
+  have ne : a ≠ v := by rintro rfl; exact eq rfl
+  change _ = partialTraceRight (slotState b d t s).mat a v
+  rw [first_diagonal b d t s a v ne]
+  simp [partialTraceRight,pinch_apply,earlyFlag,eq]
+
+theorem slot_witness (b : B) {d : ℝ} (hd : 0 < d) :
+    let ρ := slotState b d (Real.pi / 2 / d) (Real.pi / d)
+    let σ := pinchDensity earlyFlag ρ
+    partialTraceLeft σ.mat = partialTraceLeft ρ.mat ∧
+    partialTraceRight σ.mat = partialTraceRight ρ.mat ∧
+    Complex.normSq (ρ.mat (fullSlot b,emptySlot B) (emptySlot B,fullSlot b)) = 1/4 ∧
+    0 < quantumRelEnt ρ σ := by
+  intro ρ σ
+  have a : quietWeight d (Real.pi / 2 / d) = 1/2 := by
+    rw [quietWeight,div_mul_cancel₀ _ hd.ne',Real.cos_pi_div_two,add_zero]
+  have e : writeChance d (Real.pi / 2 / d) = 1/2 := by rw [writeChance,a]; norm_num
+  have l : writeChance d (Real.pi / d) = 1 := by
+    rw [writeChance,quietWeight,div_mul_cancel₀ _ hd.ne',Real.cos_pi]
+    norm_num
+  have marg := slot_marginals b d (Real.pi / 2 / d) (Real.pi / d)
+  refine ⟨marg.1,marg.2,?_,?_⟩
+  · unfold ρ
+    rw [slot_strength,e,l,a]
+    norm_num
+  · unfold σ
+    rw [← vonNeumann_pinch_sub_eq_relEnt,sub_pos]
+    exact slot_entropy_rise b d _ _ (by rw [e]; norm_num) (by rw [e]; norm_num) (by rw [l]; norm_num)
+
+end
+end TwoSlots
+
 end CurrentVote
 
 end FinitePeak
@@ -34797,5 +35011,19 @@ end QuarterField
 #print axioms written_flag
 #print axioms pair_reset
 #print axioms pair_flag_reset
+#print axioms second_marginal
+#print axioms slot_trace
+#print axioms filled_norm
+#print axioms slot_empty
+#print axioms slot_full
+#print axioms late_slot
+#print axioms early_slot
+#print axioms slot_cross
+#print axioms slot_strength
+#print axioms slot_entropy_rise
+#print axioms slot_unique
+#print axioms first_diagonal
+#print axioms slot_marginals
+#print axioms slot_witness
 end
 end SpineCutBudget.Orbit

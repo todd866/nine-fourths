@@ -1542,6 +1542,16 @@ Start with a definite active source level, any label density matrix ρ and a fre
 
 **Reset accounting.** In the classical clearing criterion, [Orbit.pair_reset](../checks/SpineOrbit.lean#L32738) gives kT S(pair) without side information. Keeping a separate write flag reduces the threshold to kT p H(diag ρ) by [Orbit.pair_flag_reset](../checks/SpineOrbit.lean#L32747). The flag is still present. Neither result identifies the energy already on the pair with heat. They concern an ideal clearing task on the observed distribution. They supply no bath dynamics or recycling protocol. Entropies of successive pairs cannot in general be added because their labels can be correlated.
 
+### Has the order of writing become a classical record?
+
+Retain both outgoing pairs from two contacts. Start with one available transition and a definite label. The early history writes in the first slot and leaves the second blank. The late history leaves the first blank and writes in the second. Both end with the same exhausted source and the same label. Tracing them out leaves interference between the two histories.
+
+By [Orbit.slot_strength](../checks/SpineOrbit.lean#L32880) the squared magnitude of this matrix entry is p₁(1 − p₁)p₂, with p₂ the second write probability conditional on the first attempt leaving the source active. The early slot alone is diagonal by [Orbit.first_diagonal](../checks/SpineOrbit.lean#L32916). Dephasing the joint state across the two values of the early flag preserves both individual density matrices by [Orbit.slot_marginals](../checks/SpineOrbit.lean#L32931). Yet [Orbit.slot_entropy_rise](../checks/SpineOrbit.lean#L32886) proves a strict increase in joint von Neumann entropy whenever both histories are possible.
+
+**A concrete test.** At a quarter turn followed by a half turn, p₁ = 1/2 and p₂ = 1. [Orbit.slot_witness](../checks/SpineOrbit.lean#L32947) gives a squared cross term of 1/4 before flag pinching and positive relative entropy to the pinched state. No measurement confined to either individual slot can distinguish these two states. Their difference lies in correlations.
+
+The slot indices order two interactions. They do not measure elapsed time. The flag pinching is an additional registration operation in this comparison. The reversible contacts alone have left the write location coherent. This limits what one can infer about an arrow of time from the single-pair result in [Orbit.emitted_entropy](../checks/SpineOrbit.lean#L32724).
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1581,6 +1591,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Joint record of two contacts | [Orbit.second_marginal](../checks/SpineOrbit.lean#L32773) | Keeping the first pair and interacting with a fresh second pair preserves the first pair’s reduced state. | One available source transition and a definite input label. |
+| Joint record of two contacts | [Orbit.slot_cross](../checks/SpineOrbit.lean#L32869) | The early and late histories have a joint off-diagonal entry given by the overlap of their amplitudes. | The source and label are traced out only after both contacts. |
+| Joint record of two contacts | [Orbit.slot_strength](../checks/SpineOrbit.lean#L32880) | The squared magnitude of the cross term equals p₁(1 − p₁)p₂. | p₂ is conditional on the source still being active. |
+| Joint record of two contacts | [Orbit.slot_entropy_rise](../checks/SpineOrbit.lean#L32886) | Pinching on whether the first slot was occupied strictly increases joint entropy if both histories have positive weight. | The output pairs were retained coherently. |
+| Joint record of two contacts | [Orbit.slot_marginals](../checks/SpineOrbit.lean#L32931) | Registering the early flag by pinching leaves both single-slot density matrices unchanged. | The early slot is already locally diagonal. |
+| Joint record of two contacts | [Orbit.slot_witness](../checks/SpineOrbit.lean#L32947) | Quarter and half turns give squared interference amplitude 1/4 and positive relative entropy of registration with identical marginals. | Positive coupling, two fresh blank pairs and one fixed label. |
 | Pair entropy | [Orbit.pair_entry](../checks/SpineOrbit.lean#L32619) | The outgoing pair matrix after the source and label are traced out depends only on input label populations. | One active source level and a fresh blank pair. |
 | Pair entropy | [Orbit.pair_diagonal](../checks/SpineOrbit.lean#L32695) | The pair state is diagonal. Its outcomes are blank or two matching tokens with a common label. | A definite initial source index. The partial contact may stop at any phase. |
 | Pair entropy | [Orbit.emitted_entropy](../checks/SpineOrbit.lean#L32724) | Pair entropy is h(p) + p H(label), where p is the active write probability. | The two copies form one joint record. |
@@ -4474,6 +4490,12 @@ python3 tools/registration_map.py --route Orbit.pair_diagonal Orbit.chance_actua
 python3 tools/registration_map.py --route Orbit.pair_entry Orbit.fresh_label
 python3 tools/registration_map.py --route Orbit.pair_reset Orbit.emitted_entropy
 python3 tools/registration_map.py --route Orbit.pair_flag_reset Orbit.written_flag
+python3 tools/registration_map.py --route Orbit.slot_strength Orbit.chance_actual
+python3 tools/registration_map.py --route Orbit.slot_strength Orbit.terminal_blank
+python3 tools/registration_map.py --route Orbit.slot_entropy_rise Orbit.slot_cross
+python3 tools/registration_map.py --route Orbit.slot_marginals Orbit.fresh_iso
+python3 tools/registration_map.py --route Orbit.slot_witness Orbit.slot_marginals
+python3 tools/registration_map.py --route Orbit.slot_witness Orbit.slot_entropy_rise
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
