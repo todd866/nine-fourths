@@ -2825,6 +2825,185 @@ theorem triad_tests (r : ℕ) (init : Fin 3 → LadderState ℕ) (start : Fin 3 
   intro i
   simp [D,triad,basisVec]
 
+
+open Conformal.Inference
+
+def spatialFrame := minkowskiMatrix 4 + e00 4
+
+variable (f : Profile) (g : ℝ) (y : Fin n → Fin 4 → ℝ → ℝ)
+
+/-- Proposed coupling. One wave drives the spatial frame and every row
+returns a current weighted by its energy response. -/
+def FrameFlow : Prop :=
+  (∀ j k t, HasDerivAt (fun s => wave f s * spatialFrame j k)
+    (∑ i, B.row i j * y i k t) t) ∧
+  ∀ i k t, HasDerivAt (y i k) (g * (modes B).energyWeight i * B.row i k * wave f t) t
+
+theorem reverse_frame (ev : FrameFlow B f g y) :
+    FrameFlow B (Conformal.Affine.reverse f) g (fun i k t => -y i k (-t)) := by
+  constructor
+  · intro j k t
+    have e := (ev.1 j k (-t)).comp t (hasDerivAt_id' t).neg
+    simpa [wave,Conformal.Affine.reverse,Function.comp_def,Finset.sum_neg_distrib] using! e
+  · intro i k t
+    have e := ((ev.2 i k (-t)).comp t (hasDerivAt_id' t).neg).neg
+    simpa [wave,Conformal.Affine.reverse,Function.comp_def] using! e
+
+theorem frame_sum (j k : Fin 4) (x : ℝ) :
+    (∑ i, B.row i j * (g * (modes B).energyWeight i * B.row i k * x)) =
+      g * (modes B).temperature * form B j k * x := by
+  rw [form,Response.ArrayData.form,Matrix.sum_apply,Finset.mul_sum,Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Response.ArrayData.thermal,Matrix.smul_apply,smul_eq_mul,vecMulVec_apply]
+  change _ = g * (modes B).temperature * ((modes B).entropyWeight i *
+    (B.row i j * B.row i k)) * x
+  ring
+
+theorem frame_equation (ev : FrameFlow B f g y) (t : ℝ) :
+    (f.d1.1 t ^ 2 - f.d1.d1.1 t) • spatialFrame =
+      (g * (modes B).temperature) • form B := by
+  ext j k
+  have v : (fun s => velocity f s * spatialFrame j k) =
+      fun s => ∑ i, B.row i j * y i k s :=
+    funext fun s => ((wave_deriv f s).mul_const _).unique (ev.1 j k s)
+  have d : HasDerivAt (fun s => ∑ i, B.row i j * y i k s)
+      (∑ i, B.row i j * (g * (modes B).energyWeight i * B.row i k * wave f t)) t := by
+    apply HasDerivAt.fun_sum
+    intro i _
+    exact (ev.2 i k t).const_mul _
+  rw [← v,frame_sum] at d
+  have h := ((velocity_deriv f t).mul_const (spatialFrame j k)).unique d
+  rw [Conformal.Inference.acceleration,mul_right_comm] at h
+  exact mul_right_cancel₀ (Real.exp_pos (-f.1 t)).ne' h
+
+theorem frame_shape (ev : FrameFlow B f g y) (pos : 0 < g) :
+    form B = power B • spatialFrame ∧
+      ∀ t, f.d1.1 t ^ 2 - f.d1.d1.1 t = g * (modes B).temperature * power B := by
+  have eq (t : ℝ) := congrArg (fun A : FrameTensor => ray ⬝ᵥ (A *ᵥ ray))
+    (frame_equation B f g y ev t)
+  have unit : ray ⬝ᵥ (spatialFrame *ᵥ ray) = 1 := by
+    simpa [light.1,ContactGeometry.normalized,spatialFrame] using quad_comb 1 1 ray
+  simp only [Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,unit,mul_one] at eq
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  refine ⟨?_,eq⟩
+  have h := frame_equation B f g y ev 0
+  rw [eq,← smul_smul] at h
+  exact (smul_right_injective _ (mul_pos pos temp).ne') h.symm
+
+
+theorem flow_observations (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (ev : FrameFlow B f g y) (pos : 0 < g) :
+    (∀ v ∈ fan (by decide : 3 ≤ 4), Tendsto (gateInfo B initial seed steps depth v)
+      (𝓝[≠] 0) (𝓝 (power B * v 0 ^ 2))) ∧
+    Tendsto (gateEnergy B initial seed steps depth (basisVec 0)) (𝓝[≠] 0) (𝓝 0) := by
+  have shape := (frame_shape B f g y ev pos).1
+  rw [spatialFrame,smul_add] at shape
+  refine ⟨(origin_balance B initial seed long deep _).mpr ⟨⟨_,shape⟩,rfl⟩,
+    (rest_test B initial seed long deep).mpr ((spatial_rows B).mp ?_)⟩
+  rw [shape]
+  simp [minkowskiMatrix,e00,ConformalFRW.δ]
+
+theorem flow_area_iff (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B) :
+    timeSeries B initial seed steps depth η c f ↔
+      2 * η * c * (g * (modes B).temperature) = 1 := by
+  rw [series_iff B initial seed long deep he hc f]
+  have e := (frame_shape B f g y ev pos).2
+  constructor
+  · intro ode
+    apply mul_right_cancel₀ active.ne'
+    rw [mul_assoc,← e 0,ode,ContactGeometry.square B he hc,one_mul]
+  · intro h t
+    apply mul_left_cancel₀ (show 2 * η * c ≠ 0 by positivity)
+    rw [e,ContactGeometry.square B he hc,← mul_assoc,h,one_mul]
+
+
+theorem flow_field (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (cal : 2 * η * c * (g * (modes B).temperature) = 1) (init : f.1 0 = 0)
+    (writes : ∃ R, Conformal.Affine.OnRay f R ∧ Conformal.Affine.Endless R) :
+    let a := ContactGeometry.rate B η c
+    let S := stressFromEnergy B c a (1/2)
+    timeSeries B initial seed steps depth η c f ∧
+      f = Conformal.linear a ∧ Continuity B c a S ∧
+      ∀ x : Vec 4, ConformalTime.einsteinL f 0 x = couplingConstant (modes B).ħ η • S x := by
+  obtain ⟨scan,resting⟩ := flow_observations B initial seed f g y long deep ev pos
+  have series := (flow_area_iff B initial seed f g y long deep he hc ev pos active).mpr cal
+  exact ⟨series,chart_field B initial seed long deep he hc active f init scan resting series writes⟩
+
+def currents (i : Fin n) (k : Fin 4) (t : ℝ) :=
+  (g * (modes B).energyWeight i * B.row i k) *
+    (velocity f t / (g * (modes B).temperature * power B))
+
+theorem flow_realization (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame)
+    (ode : ∀ t, f.d1.1 t ^ 2 - f.d1.d1.1 t = g * (modes B).temperature * power B) :
+    FrameFlow B f g (currents B f g) := by
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  have nonzero := (mul_pos (mul_pos pos temp) active).ne'
+  constructor
+  · intro j k t
+    convert (wave_deriv f t).mul_const (spatialFrame j k) using 1
+    unfold currents
+    rw [frame_sum,shape,Matrix.smul_apply,smul_eq_mul,← mul_assoc,mul_right_comm,
+      mul_div_cancel₀ _ nonzero]
+  · intro i k t
+    have d := ((velocity_deriv f t).div_const
+      (g * (modes B).temperature * power B)).const_mul (g * (modes B).energyWeight i * B.row i k)
+    rw [Conformal.Inference.acceleration,ode,mul_div_cancel_left₀ _ nonzero] at d
+    exact d
+
+theorem triad_flow (r : ℕ) (pos : 0 < g) :
+    let B := triad r
+    let a := Real.sqrt (g * (modes B).temperature * power B)
+    let F := Conformal.linear a
+    FrameFlow B F g (currents B F g) ∧
+      ∃ R, Conformal.Affine.OnRay F R ∧ Conformal.Affine.Endless R := by
+  intro B a F
+  obtain ⟨shape,active⟩ := triad_form r
+  have sq := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have ode : Conformal.Affine.Solves F a := by
+    intro t
+    unfold F
+    rw [Conformal.first,Conformal.second,sub_zero]
+  have zero : F.1 0 = 0 := by simp [F,Conformal.linear]
+  refine ⟨flow_realization B F g pos active ?_ ?_,
+    (Conformal.Affine.selection F (Real.sqrt_pos.mpr sq) ode zero).mpr rfl⟩
+  · rw [spatialFrame,smul_add]
+    exact shape
+  · intro t
+    rw [ode,show a ^ 2 = _ from Real.sq_sqrt sq.le]
+
+
+/-- A single area measurement calibrates the coupling. The frame law
+propagates that calibration across the chart. -/
+theorem one_area (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B) (init : f.1 0 = 0) :
+    Tendsto (gateInfo B initial seed steps depth ray) (𝓝[≠] 0)
+      (𝓝 (η * Conformal.area c f 0 ray)) ↔ timeSeries B initial seed steps depth η c f := by
+  rw [flow_area_iff B initial seed f g y long deep he hc ev pos active]
+  have lim : Tendsto (gateInfo B initial seed steps depth ray) (𝓝[≠] 0) (𝓝 (power B)) :=
+    running_correlations initial B seed long deep ray
+  have eq : η * Conformal.area c f 0 ray =
+      2 * η * c * (g * (modes B).temperature) * power B := by
+    rw [Conformal.focus _ _ _ _ light,ContactGeometry.normalized,Pi.zero_apply,
+      init,(frame_shape B f g y ev pos).2]
+    simp
+    ring
+  rw [eq]
+  constructor
+  · intro test
+    apply mul_right_cancel₀ active.ne'
+    rw [one_mul]
+    exact tendsto_nhds_unique test lim
+  · intro h
+    rw [h,one_mul]
+    exact lim
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -3010,5 +3189,15 @@ end Chart
 #print axioms chart_source
 #print axioms chart_field
 #print axioms triad_tests
+#print axioms reverse_frame
+#print axioms frame_sum
+#print axioms frame_equation
+#print axioms frame_shape
+#print axioms flow_observations
+#print axioms flow_area_iff
+#print axioms flow_field
+#print axioms flow_realization
+#print axioms triad_flow
+#print axioms one_area
 end
 end SpineCutBudget.Orbit

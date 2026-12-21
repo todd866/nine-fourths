@@ -114,6 +114,14 @@ Write g for the full dephasing entropy gain, I for the mutual information create
 
 With unbounded future registration on an affine clock, the profile is f(t) = at with a = √(p / (2ηc)). The source obtained by trace reversal obeys fluid continuity and Einstein’s equation with Λ = 0. [Orbit.chart_source](../checks/SpineOrbit.lean#L2756) separately identifies this choice by varying the metric with the full symmetric energy response held fixed. This choice of variation and the future orientation are inputs. [Orbit.triad_tests](../checks/SpineOrbit.lean#L2803) verifies the tests for a spatial triad with arbitrary starting detunings.
 
+### Can one calibration replace the area time series?
+
+The proposed FrameFlow law uses the inverse conformal scale as a single wave multiplying a fixed spatial projector. Its derivative is the sum of currents from the oscillator rows. The wave drives each current through its row and the limiting energy weight. [Orbit.reverse_frame](../checks/SpineOrbit.lean#L2842) proves time reversal symmetry. [Orbit.triad_flow](../checks/SpineOrbit.lean#L2959) constructs a nonzero solution. Spatial isotropy enters through the common wave and projector.
+
+[Orbit.frame_shape](../checks/SpineOrbit.lean#L2880) derives the response shape and the profile equation together. With positive response, [Orbit.one_area](../checks/SpineOrbit.lean#L2983) reduces the area series to one exact limit at the normalized origin. Equivalently, the gain g must satisfy 2ηcgT = 1 for the array temperature T. This fixes a product of scales. The current law alone does not determine it.
+
+[Orbit.flow_field](../checks/SpineOrbit.lean#L2923) then uses the future clock condition to select expansion. The result still assumes the four-dimensional conformal chart and the trace-reversal prescription. Feedback converges in the measurement experiment. The differential equation uses the limiting coefficients throughout.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -153,6 +161,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Frame dynamics | [Orbit.reverse_frame](../checks/SpineOrbit.lean#L2842) | Reversing the profile and negating the reversed currents preserves the flow. | The spatial projector is fixed in advance. |
+| Frame dynamics | [Orbit.frame_shape](../checks/SpineOrbit.lean#L2880) | The entropy response is proportional to the spatial projector and fixes the profile equation. | One scalar wave drives every component and the gain is positive. |
+| Frame dynamics | [Orbit.flow_observations](../checks/SpineOrbit.lean#L2895) | The directional scan and zero time-axis response follow from the current law. | The current coefficients use the limiting oscillator energy weights. |
+| Frame dynamics | [Orbit.flow_area_iff](../checks/SpineOrbit.lean#L2907) | The area series holds exactly when twice the entropy density times pencil weight, gain and temperature equals one. | Requires positive coupling and nonzero response. |
+| Frame dynamics | [Orbit.one_area](../checks/SpineOrbit.lean#L2983) | The origin test on one normalized ray is equivalent to the full time series. | The profile is normalized at zero. The test is an exact weak-drive limit. |
+| Frame dynamics | [Orbit.flow_field](../checks/SpineOrbit.lean#L2923) | The calibrated flow gives the area series, expanding profile, continuity and the field equation with zero cosmological constant. | Uses a future affine clock with unbounded registration and the trace-reversed source. |
+| Frame dynamics | [Orbit.triad_flow](../checks/SpineOrbit.lean#L2959) | Three equal-length spatial probes support explicit currents and an endless clock for any positive gain. | This construction chooses the expanding branch. |
 | Conformal chart | [Orbit.origin_balance](../checks/SpineOrbit.lean#L2685) | A common directional coefficient on the origin fan determines balance throughout the null cone. | Finite feedback and increasing contact depth in the weak-drive limit. |
 | Conformal chart | [Orbit.rest_test](../checks/SpineOrbit.lean#L2705) | Vanishing excitation response along the time axis is equivalent to spatial coupling rows. | The time axis is an additional non-null probe. |
 | Conformal chart | [Orbit.series_iff](../checks/SpineOrbit.lean#L2726) | One null direction along the time axis suffices for the conformal profile equation. | The area relation holds at every conformal time. |
@@ -743,6 +758,12 @@ python3 tools/registration_map.py --route Orbit.chart_field Affine.selection
 python3 tools/registration_map.py --route Orbit.chart_field ContactGeometry.variation_field
 python3 tools/registration_map.py --route Orbit.chart_source Orbit.running_heat
 python3 tools/registration_map.py --route Orbit.triad_tests ContactGeometry.triad_form
+python3 tools/registration_map.py --route Orbit.flow_field Orbit.frame_equation
+python3 tools/registration_map.py --route Orbit.flow_field Orbit.sign_gap
+python3 tools/registration_map.py --route Orbit.flow_field Orbit.flow_area_iff
+python3 tools/registration_map.py --route Orbit.one_area Orbit.frame_shape
+python3 tools/registration_map.py --route Orbit.triad_flow Orbit.frame_sum
+python3 tools/registration_map.py --route Orbit.flow_field ContactGeometry.variation_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
