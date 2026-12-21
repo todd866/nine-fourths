@@ -29443,6 +29443,302 @@ theorem observer_measurement (D : LapObserver N) (f : Fin L → Fin N) (b : Fin 
 
 end StationaryLoad
 
+section PersistentProbe
+variable {W X : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X]
+  {N : ℕ} [NeZero N] (F : W → W) (z : W → ZMod N) (label : X → ZMod N)
+
+def advancePair (x : W × X) := (F x.1,x.2)
+
+noncomputable def phaseStep : Matrix (W × X) (W × X) ℂ :=
+  basisMove (advancePair F) * Matrix.diagonal fun x =>
+    ZMod.stdAddChar (label x.2 * (z (F x.1) - z x.1))
+
+theorem phase_step_unit (inj : Function.Injective F) :
+    (phaseStep F z label)ᴴ * phaseStep F z label = 1 := by
+  have pair : Function.Injective (advancePair (X := X) F) := by
+    rintro ⟨a,i⟩ ⟨b,j⟩ h
+    simpa [advancePair,inj.eq_iff] using h
+  rw [phaseStep,conjTranspose_mul,Matrix.mul_assoc,← Matrix.mul_assoc (basisMove _)ᴴ,
+    basis_unitary pair,one_mul,diagonal_conjTranspose,diagonal_mul_diagonal,← diagonal_one]
+  congr 1
+  funext x
+  simp only [Pi.star_apply,Complex.star_def,← AddChar.map_neg_eq_conj,
+    ← AddChar.map_add_eq_mul,neg_add_cancel,AddChar.map_zero_eq_one]
+
+theorem phase_step_conserves (E : W × X → ℝ) (same : ∀ x, E (advancePair F x) = E x) :
+    let H := Matrix.diagonal fun x => (E x : ℂ)
+    H * phaseStep F z label = phaseStep F z label * H := by
+  intro H
+  rw [phaseStep,← Matrix.mul_assoc,basis_conserves E same,Matrix.mul_assoc,Matrix.mul_assoc]
+  simp only [H,diagonal_mul_diagonal,mul_comm]
+
+theorem phase_power (w : W) (i : X) (t : ℕ) (y : W × X) :
+    (phaseStep F z label ^ t) y (w,i) =
+      if y = (F^[t] w,i) then ZMod.stdAddChar (label i * (z (F^[t] w) - z w)) else 0 := by
+  induction t generalizing y with
+  | zero => simp [Matrix.one_apply]
+  | succ t ih =>
+    rw [pow_succ',Matrix.mul_apply]
+    simp only [ih,mul_ite,mul_zero,Finset.sum_ite_eq',Finset.mem_univ,ite_true]
+    rw [phaseStep,Matrix.mul_diagonal,Function.iterate_succ_apply']
+    have h : basisMove (advancePair (X := X) F) y (F^[t] w,i) =
+        if y = (F (F^[t] w),i) then 1 else 0 := rfl
+    rw [h]
+    split <;> simp only [zero_mul,one_mul,← AddChar.map_add_eq_mul,← mul_add,sub_add_sub_cancel]
+
+
+def blockIn (w : W) : Matrix (W × X) X ℂ :=
+  Matrix.of fun x i => if x = (w,i) then 1 else 0
+
+theorem block_iso (w : W) :
+    (blockIn (X := X) w)ᴴ * blockIn (X := X) w = 1 := by
+  ext i j : 2
+  simp [Matrix.mul_apply,blockIn,Matrix.one_apply,eq_comm]
+
+theorem phase_embed (w : W) (t : ℕ) :
+    phaseStep F z label ^ t * blockIn w =
+      blockIn (F^[t] w) * loadGate label (z (F^[t] w) - z w) := by
+  ext y i : 2
+  rw [loadGate,Matrix.mul_diagonal,Matrix.mul_apply]
+  simp [blockIn,phase_power,ite_mul]
+
+def initialBlock (w : W) (ρ : Matrix X X ℂ) := blockIn w * ρ * (blockIn w)ᴴ
+
+theorem phase_block (w : W) (ρ : Matrix X X ℂ) (t : ℕ) :
+    unitaryConj (phaseStep F z label ^ t) (initialBlock w ρ) =
+      initialBlock (F^[t] w) (unitaryConj (loadGate label (z (F^[t] w) - z w)) ρ) := by
+  unfold unitaryConj initialBlock
+  have adj := congrArg Matrix.conjTranspose (phase_embed F z label w t)
+  rw [conjTranspose_mul,conjTranspose_mul] at adj
+  rw [← Matrix.mul_assoc,← Matrix.mul_assoc,phase_embed,Matrix.mul_assoc,adj]
+  simp only [Matrix.mul_assoc]
+
+omit [Fintype W] in
+theorem block_entries (w v : W) (ρ : Matrix X X ℂ) (a b : W) (i j : X) :
+    (blockIn (X := X) w * ρ * (blockIn (X := X) v)ᴴ) (a,i) (b,j) =
+      if a = w ∧ b = v then ρ i j else 0 := by
+  by_cases ha : a = w <;> by_cases hb : b = v <;>
+    simp [blockIn,Matrix.mul_apply,ha,hb]
+
+theorem trace_probe_blocks (w v : W) (ρ : Matrix X X ℂ) :
+    partialTraceLeft (blockIn (X := X) w * ρ * (blockIn (X := X) v)ᴴ) = if w = v then ρ else 0 := by
+  ext i j : 2
+  simp only [partialTraceLeft,Matrix.of_apply,block_entries]
+  simp [ite_and,Matrix.ite_apply]
+
+omit [DecidableEq W] [Fintype X] [DecidableEq X] in
+theorem probe_trace_sum {Y : Type} [Fintype Y] (R : Y → Matrix (W × X) (W × X) ℂ) :
+    partialTraceLeft (∑ y, R y) = ∑ y, partialTraceLeft (R y) := by
+  ext i j : 2
+  simp only [partialTraceLeft,Matrix.of_apply,Matrix.sum_apply]
+  rw [Finset.sum_comm]
+
+omit [DecidableEq W] [Fintype X] [DecidableEq X] in
+theorem probe_trace_scale (c : ℂ) (R : Matrix (W × X) (W × X) ℂ) :
+    partialTraceLeft (c • R) = c • partialTraceLeft R := by
+  ext i j : 2
+  simp only [partialTraceLeft,Matrix.of_apply,Matrix.smul_apply,Finset.smul_sum]
+
+theorem coherent_trace (w : ZMod N → W) (inj : Function.Injective w)
+    (D : ZMod N → Matrix X X ℂ) (ρ : Matrix X X ℂ) :
+    let V := ∑ y, blockIn (X := X) (w y) * D y
+    partialTraceLeft (V * ρ * Vᴴ) = ∑ y, unitaryConj (D y) ρ := by
+  intro V
+  have term (y v : ZMod N) :
+      partialTraceLeft (blockIn (X := X) (w y) * D y * ρ * (blockIn (X := X) (w v) * D v)ᴴ) =
+        if v = y then unitaryConj (D y) ρ else 0 := by
+    rw [conjTranspose_mul,← Matrix.mul_assoc,Matrix.mul_assoc (blockIn (X := X) (w y)) (D y),
+      Matrix.mul_assoc (blockIn (X := X) (w y)) (D y * ρ),trace_probe_blocks]
+    simp only [inj.eq_iff]
+    by_cases h : v = y
+    · subst v; simp [unitaryConj]
+    · simp [h,Ne.symm h]
+  unfold V
+  rw [Matrix.conjTranspose_sum,Matrix.sum_mul,Matrix.sum_mul,probe_trace_sum]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  rw [Matrix.mul_sum,probe_trace_sum]
+  simp only [term,Finset.sum_ite_eq',Finset.mem_univ,ite_true]
+
+theorem coherent_norm (w : ZMod N → W) (inj : Function.Injective w) :
+    let V := ∑ y, blockIn (X := X) (w y)
+    Vᴴ * V = (N : ℂ) • (1 : Matrix X X ℂ) := by
+  intro V
+  have term (y v : ZMod N) : (blockIn (X := X) (w y))ᴴ * blockIn (X := X) (w v) =
+      if v = y then 1 else 0 := by
+    ext i j : 2
+    simp [blockIn,Matrix.mul_apply,inj.eq_iff,Matrix.ite_apply,Matrix.one_apply,ite_and,eq_comm]
+  unfold V
+  rw [Matrix.conjTranspose_sum,Matrix.sum_mul]
+  simp only [Matrix.mul_sum,term,Finset.sum_ite_eq',Finset.mem_univ,ite_true,
+    Finset.sum_const,Finset.card_univ,ZMod.card]
+  rw [← Nat.cast_smul_eq_nsmul ℂ]
+
+end PersistentProbe
+
+section CoupledWheel
+open scoped Fin.CommRing
+open KerrNewman
+variable {N L : ℕ} [NeZero N] [NeZero L] {X : Type} [Fintype X] [DecidableEq X]
+  (label : X → ZMod N)
+
+noncomputable def wheelProbe :=
+  phaseStep (wheelStep (L := L)) (fun w : Wheel L (Fin N) => ZMod.finEquiv N w.2.2) label
+
+theorem probe_conservation (pc : BlackHole.PhysicalConstants) (S J Q m : ℝ)
+    (C : Fin N → ℝ) (P : X → ℝ) :
+    let U := wheelProbe (L := L) label
+    let H := Matrix.diagonal fun x : Wheel L (Fin N) × X =>
+      (((∑ i, C (x.1.1 i)) + (trackEnergy pc S J Q m x.1.2.1 +
+        trackLoad pc S J Q m x.1.2.2) + P x.2 : ℝ) : ℂ)
+    let M := Matrix.diagonal fun x : Wheel L (Fin N) × X =>
+      ((trackJ J m x.1.2.1 + x.1.2.2.val*m : ℝ) : ℂ)
+    Uᴴ * U = 1 ∧ H * U = U * H ∧ M * U = U * M := by
+  refine ⟨phase_step_unit _ _ _ wheel_inverse.injective,?_,?_⟩
+  · apply phase_step_conserves
+    intro x
+    exact congrArg (fun r => r + P x.2)
+      (wheel_preserves C (trackEnergy pc S J Q m) (knEnergy pc S J Q) x.1)
+  · apply phase_step_conserves
+    rintro ⟨⟨f,a,b⟩,i⟩
+    by_cases eq : a = b <;> simp [advancePair,wheelStep,passControl,addMatched,eq,trackJ]
+
+theorem persistent_embed (f : Fin L → Fin N) (b : Fin N) (k : ℕ) :
+    wheelProbe label ^ (L*k) * blockIn (f,b,b) =
+      blockIn (wheelStep^[L*k] (f,b,b)) * lapGate f label (k : ZMod N) := by
+  rw [wheelProbe,phase_embed,load_translation,add_comm,add_sub_cancel_right,
+    lap_gate_phase,loadGate]
+  rw [lapIncrement,mul_comm (k : ZMod N)]
+  simp only [mul_assoc]
+
+noncomputable def ringSeed (L : ℕ) [NeZero L] (b : Fin N) (y : ZMod N) : Wheel L (Fin N) :=
+  (fun i => if i = 0 then (ZMod.finEquiv N).symm y else 0,b,b)
+
+theorem seed_inj (b : Fin N) : Function.Injective (ringSeed L b) := by
+  intro y v eq
+  have e := congrArg (fun w : Wheel L (Fin N) => w.1 0) eq
+  simpa [ringSeed] using e
+
+theorem seed_sum (b : Fin N) (y : ZMod N) :
+    lapIncrement (ringSeed L b y).1 = y := by
+  simp [lapIncrement,ringSeed]
+
+theorem evolved_seed (b : Fin N) (y : ZMod N) (k : ℕ) :
+    wheelProbe label ^ (L*k) * blockIn (ringSeed L b y) =
+      blockIn (X := X) (wheelStep^[L*k] (ringSeed L b y)) *
+        loadGate (fun i => label i * (k : ZMod N)) y := by
+  have eq := persistent_embed label (ringSeed L b y).1 b k
+  rw [lap_gate_phase,← lapIncrement,seed_sum] at eq
+  rw [loadGate]
+  simp only [mul_right_comm _ y (k : ZMod N)] at eq
+  exact eq
+
+noncomputable def seedBlock (L : ℕ) [NeZero L] (b : Fin N) (ρ : Matrix X X ℂ) :=
+  let V := ∑ y, blockIn (X := X) (ringSeed L b y)
+  (N : ℂ)⁻¹ • (V * ρ * Vᴴ)
+
+theorem load_average (ρ : Matrix X X ℂ) :
+    (N : ℂ)⁻¹ • (∑ y : ZMod N, unitaryConj (loadGate label y) ρ) = pinch label ρ := by
+  let f := (ringSeed 1 (0 : Fin N) 1).1
+  have eq : ZMod.finEquiv N (∑ i, f i) = 1 := seed_sum _ _
+  have h := lap_dephase f label ρ
+  simp only [lap_gate_phase,eq,mul_one] at h
+  exact h
+
+theorem persistent_reduction (b : Fin N) (ρ : Matrix X X ℂ) (k : ℕ) :
+    partialTraceLeft (unitaryConj (wheelProbe label ^ (L*k)) (seedBlock L b ρ)) =
+      pinch (fun i => label i * (k : ZMod N)) ρ := by
+  let V := ∑ y, blockIn (X := X) (ringSeed L b y)
+  let U := wheelProbe (L := L) label ^ (L*k)
+  let w := fun y => wheelStep^[L*k] (ringSeed L b y)
+  let D := fun y => loadGate (fun i => label i * (k : ZMod N)) y
+  have inj : Function.Injective w := (wheel_inverse.injective.iterate _).comp (seed_inj b)
+  have evolve : U * V = ∑ y, blockIn (X := X) (w y) * D y := by
+    unfold V
+    rw [Matrix.mul_sum]
+    exact Finset.sum_congr rfl fun y _ => evolved_seed label b y k
+  change partialTraceLeft (U * ((N : ℂ)⁻¹ • (V * ρ * Vᴴ)) * Uᴴ) = _
+  rw [Matrix.mul_smul,Matrix.smul_mul,probe_trace_scale,← Matrix.mul_assoc,
+    ← Matrix.mul_assoc,Matrix.mul_assoc (U * V * ρ),← conjTranspose_mul,evolve]
+  rw [coherent_trace w inj D ρ,load_average]
+
+theorem seed_recover (b : Fin N) (ρ : Matrix X X ℂ) :
+    let V := ∑ y, blockIn (X := X) (ringSeed L b y)
+    (N : ℂ)⁻¹ • (Vᴴ * seedBlock L b ρ * V) = ρ := by
+  intro V
+  have nz : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
+  have norm : Vᴴ * V = (N : ℂ) • (1 : Matrix X X ℂ) := coherent_norm _ (seed_inj b)
+  change (N : ℂ)⁻¹ • (Vᴴ * ((N : ℂ)⁻¹ • (V * ρ * Vᴴ)) * V) = ρ
+  rw [Matrix.mul_smul,Matrix.smul_mul,← Matrix.mul_assoc,← Matrix.mul_assoc,norm,
+    Matrix.mul_assoc (_ * ρ),norm,Matrix.smul_mul,one_mul,Matrix.mul_smul,mul_one,
+    inv_smul_smul₀ nz,inv_smul_smul₀ nz]
+
+theorem probe_first_lap (b : Fin N) (ρ : Matrix X X ℂ) :
+    partialTraceLeft (unitaryConj (wheelProbe label ^ L) (seedBlock L b ρ)) = pinch label ρ := by
+  simpa using persistent_reduction (L := L) label b ρ 1
+
+theorem probe_revival (b : Fin N) (ρ : Matrix X X ℂ) :
+    unitaryConj (wheelProbe label ^ (L*N)) (seedBlock L b ρ) = seedBlock L b ρ := by
+  let V := ∑ y, blockIn (X := X) (ringSeed L b y)
+  let U := wheelProbe (L := L) label ^ (L*N)
+  have reset (y : ZMod N) : wheelStep^[L*N] (ringSeed L b y) = ringSeed L b y :=
+    wheel_returns _ _
+  have evolve : U * V = V := by
+    unfold V
+    rw [Matrix.mul_sum]
+    refine Finset.sum_congr rfl fun y _ => ?_
+    unfold U
+    rw [evolved_seed,reset]
+    simp [loadGate]
+  change U * ((N : ℂ)⁻¹ • (V * ρ * Vᴴ)) * Uᴴ = _
+  rw [Matrix.mul_smul,Matrix.smul_mul,← Matrix.mul_assoc,← Matrix.mul_assoc,
+    Matrix.mul_assoc (U * V * ρ),← conjTranspose_mul,evolve]
+  rfl
+
+theorem seed_density (b : Fin N) (ρ : DensityMatrix X) :
+    (seedBlock L b ρ.mat).PosSemidef ∧ (seedBlock L b ρ.mat).trace = 1 := by
+  let V := ∑ y, blockIn (X := X) (ringSeed L b y)
+  have nz : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
+  have norm : Vᴴ * V = (N : ℂ) • (1 : Matrix X X ℂ) := coherent_norm _ (seed_inj b)
+  constructor
+  · have hn : (0 : ℂ) ≤ (N : ℂ)⁻¹ := by positivity
+    exact (ρ.posSemidef.mul_mul_conjTranspose_same V).smul hn
+  · change ((N : ℂ)⁻¹ • (V * ρ.mat * Vᴴ)).trace = 1
+    rw [Matrix.trace_smul,Matrix.trace_mul_cycle,norm,Matrix.smul_mul,one_mul,
+      Matrix.trace_smul,inv_smul_smul₀ nz,ρ.trace_eq_one]
+
+theorem seed_input (b : Fin N) (ρ : Matrix X X ℂ) :
+    partialTraceLeft (seedBlock L b ρ) = ρ := by
+  have h := persistent_reduction (L := L) (fun _ : X => (0 : ZMod N)) b ρ 0
+  ext i j : 2
+  simpa [unitaryConj,pinch_apply] using congrArg (fun M => M i j) h
+
+/-- Coupling to the current load before each circuit, with no subtraction. -/
+noncomputable def rawLapResponse (f : Fin L → Fin N) (b : Fin N) (a : ZMod N) (t : ℕ) :=
+  ∏ k ∈ Finset.range t, orbitFactor f b a k
+
+theorem raw_survives_three :
+    let f := fun _ : Fin 1 => (1 : Fin 3)
+    ∑ t ∈ Finset.range 3, rawLapResponse f 0 1 t ≠ 0 := by
+  intro f
+  have one : lapIncrement f = 1 := by simp [lapIncrement,f]
+  have first : orbitFactor f 0 1 0 = 1 := by simp [orbitFactor]
+  have second : orbitFactor f 0 1 1 = ZMod.stdAddChar (1 : ZMod 3) := by
+    unfold orbitFactor
+    rw [load_translation,one]
+    simp
+  have norm : ‖ZMod.stdAddChar (1 : ZMod 3)‖ = 1 := by
+    rw [ZMod.stdAddChar_apply,Circle.norm_coe]
+  simp only [rawLapResponse,Finset.sum_range_succ,Finset.prod_range_succ,Finset.sum_range_zero,
+    Finset.prod_range_zero,first,second,zero_add,one_mul]
+  intro eq
+  have h : ZMod.stdAddChar (1 : ZMod 3) = -(2 : ℂ) := by
+    rw [show (2 : ℂ) = 1+1 by norm_num,eq_neg_iff_add_eq_zero,add_comm]
+    exact eq
+  rw [h,norm_neg] at norm
+  norm_num at norm
+
+end CoupledWheel
+
 end CurrentVote
 
 end FinitePeak
@@ -31254,5 +31550,30 @@ end QuarterField
 #print axioms orbit_channel_limit
 #print axioms observer_factor
 #print axioms observer_measurement
+#print axioms phase_step_unit
+#print axioms phase_step_conserves
+#print axioms phase_power
+#print axioms block_iso
+#print axioms phase_embed
+#print axioms phase_block
+#print axioms block_entries
+#print axioms trace_probe_blocks
+#print axioms probe_trace_sum
+#print axioms probe_trace_scale
+#print axioms coherent_trace
+#print axioms coherent_norm
+#print axioms probe_conservation
+#print axioms persistent_embed
+#print axioms seed_inj
+#print axioms seed_sum
+#print axioms evolved_seed
+#print axioms load_average
+#print axioms persistent_reduction
+#print axioms seed_recover
+#print axioms probe_first_lap
+#print axioms probe_revival
+#print axioms seed_density
+#print axioms seed_input
+#print axioms raw_survives_three
 end
 end SpineCutBudget.Orbit

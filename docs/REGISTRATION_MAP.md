@@ -1401,6 +1401,17 @@ For the [contact ring](#can-one-fixed-update-coordinate-the-modes-and-select-a-q
 
 The observer receives a sequence of conjugations of the same input matrix at successive load values. This differs from repeatedly applying the gates to one evolving probe. The ring supplies the phase progression. Why a physical observer uses a shift-invariant readout or retains a single outcome is a separate dynamical question.
 
+### What happens if the same quantum probe remains attached?
+
+At each [ring update](#can-one-fixed-update-coordinate-the-modes-and-select-a-quantum-measurement), multiply a probe basis amplitude with label a by exp(2π i a Δz/N), where Δz is the change in the load label. [Orbit.phase_power](../checks/SpineOrbit.lean#L29475) shows that intermediate phases cancel. [Orbit.probe_conservation](../checks/SpineOrbit.lean#L29587) verifies the joint unitary including the probe, with the assigned diagonal energy and angular momentum. The interaction law matters. For a three-level ring starting at zero and advancing by one, accumulating phases from the current load before each step yields multipliers 1, 1 and exp(2π i/3) at the first three sample counts. Their sum is nonzero by [Orbit.raw_survives_three](../checks/SpineOrbit.lean#L29719).
+
+Prepare one control slot in an equal-amplitude superposition of the N labels, all other slots at zero, and the source and load in the same definite level. The joint input is normalized by [Orbit.seed_density](../checks/SpineOrbit.lean#L29697) and has the prescribed probe marginal by [Orbit.seed_input](../checks/SpineOrbit.lean#L29709). Keep the probe attached and evolve the entire state. [Orbit.persistent_reduction](../checks/SpineOrbit.lean#L29647) gives the exact rule after k circuits. An entry between labels a and b survives precisely when k a = k b modulo N.
+
+* After one circuit [Orbit.probe_first_lap](../checks/SpineOrbit.lean#L29675) gives the measurement dephasing channel by taking the partial trace alone.
+* After N circuits [Orbit.probe_revival](../checks/SpineOrbit.lean#L29679) returns the complete joint state, including all the original coherences.
+
+The uniform weights now enter through the prepared ring state. There is no random observation time or replacement of the probe. The model still supplies the preparation and phase coupling. It gives a reversible first distinction. It does not derive a durable outcome, a preparation cost or a horizon geometry.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1440,6 +1451,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Persistent probe | [Orbit.phase_power](../checks/SpineOrbit.lean#L29475) | The phase of a persistent probe depends on the final load minus the initial load. | The interaction uses each load increment. |
+| Persistent probe | [Orbit.probe_conservation](../checks/SpineOrbit.lean#L29587) | The joint step is unitary and conserves energy and angular momentum. | Diagonal probe energy, unchanged probe basis labels and matched rotor spectra. |
+| Persistent probe | [Orbit.persistent_embed](../checks/SpineOrbit.lean#L29605) | At circuit boundaries the persistent probe receives the phase gate for that circuit count. | Starts from a definite matched ring state. |
+| Persistent probe | [Orbit.raw_survives_three](../checks/SpineOrbit.lean#L29719) | With direct load coupling a three-level example has a nonzero mean coherence multiplier. | Samples at counts zero, one and two, load read before each step. |
+| Persistent probe | [Orbit.seed_density](../checks/SpineOrbit.lean#L29697) | The coherent preparation has a positive semidefinite matrix of trace one. | Equal amplitudes across all values in one ring slot. |
+| Persistent probe | [Orbit.seed_input](../checks/SpineOrbit.lean#L29709) | The probe starts with its prescribed state. | The prepared control is independent of the input. |
+| Persistent probe | [Orbit.persistent_reduction](../checks/SpineOrbit.lean#L29647) | After k circuits, tracing out the ring pinches by k times the label modulo N. | Fixed joint unitary and a prepared coherent control. |
+| Persistent probe | [Orbit.probe_first_lap](../checks/SpineOrbit.lean#L29675) | One circuit gives exact label dephasing without averaging over observation times. | No individual outcome selected. |
+| Persistent probe | [Orbit.probe_revival](../checks/SpineOrbit.lean#L29679) | After N circuits the entire prepared joint state returns. | A finite reversible cycle cannot by itself secure permanent registration. |
 | Stationary load | [Orbit.load_translation](../checks/SpineOrbit.lean#L29181) | A full circuit translates the physical load by the ring sum. | The pair starts matched. |
 | Stationary load | [Orbit.stationary_load_iff](../checks/SpineOrbit.lean#L29295) | Stationarity under the wheel is invariance under translation by that sum. | The ring controls are fixed. |
 | Stationary load | [Orbit.fixed_channel_iff](../checks/SpineOrbit.lean#L29264) | A probe with all cyclic labels detects stationarity exactly by invariance of its output under the effective pinching. | Equality is tested on all matrices. |
@@ -4144,6 +4164,12 @@ python3 tools/registration_map.py --route Orbit.fixed_channel_iff Orbit.shift_mo
 python3 tools/registration_map.py --route Orbit.stationary_load_iff Orbit.wheel_laps
 python3 tools/registration_map.py --route Orbit.orbit_channel_limit Orbit.orbit_telescope
 python3 tools/registration_map.py --route Orbit.observer_measurement Orbit.wheel_motion
+python3 tools/registration_map.py --route Orbit.probe_conservation Orbit.wheel_preserves
+python3 tools/registration_map.py --route Orbit.probe_first_lap Orbit.phase_power
+python3 tools/registration_map.py --route Orbit.probe_first_lap Orbit.coherent_trace
+python3 tools/registration_map.py --route Orbit.probe_first_lap Orbit.root_sum
+python3 tools/registration_map.py --route Orbit.probe_revival Orbit.wheel_returns
+python3 tools/registration_map.py --route Orbit.seed_density Orbit.coherent_norm
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
