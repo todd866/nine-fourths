@@ -25008,6 +25008,187 @@ theorem horizon_mean_window (hM : 0 < M)
 
 end HorizonRelay
 
+section HorizonContact
+open KerrNewman CutStationarity
+open scoped Matrix.Norms.L2Operator Kronecker
+variable (pc : BlackHole.PhysicalConstants) {S : ℝ}
+
+theorem spin_curve_smooth (hS : 0 < S) (J Q : ℝ) :
+    ∃ Ω, HasDerivAt (fun x => knEnergy pc S x Q) Ω J := by
+  have p := spin_scale_pos pc hS
+  have q := rest_square_pos pc hS Q
+  have h := (((hasDerivAt_id' J).pow 2).const_mul (spinScale pc S)).const_add (restSquare pc S Q)
+  have f : (fun x => knEnergy pc S x Q) =
+      fun x => Real.sqrt (restSquare pc S Q + spinScale pc S * x^2) := by
+    funext x
+    rw [← spin_square,Real.sqrt_sq (spin_energy_pos pc hS x Q).le]
+  rw [f]
+  exact ⟨_,h.sqrt (by dsimp; positivity)⟩
+
+theorem spin_detunes (hS : 0 < S) (J Q : ℝ) {m : ℝ} (hm : m ≠ 0) :
+    spinDraw pc S (J-m) Q m < spinDraw pc S J Q m := by
+  obtain ⟨Ω,law⟩ := spin_curve_smooth pc hS (J-m) Q
+  have left := spin_draw_strict pc hS law hm
+  have right := spin_draw_strict pc hS law (neg_ne_zero.mpr hm)
+  rw [spinDraw,sub_neg_eq_add,sub_add_cancel] at right
+  unfold spinDraw at *
+  linarith
+
+noncomputable def rotorJ (J m : ℝ) (i : Bool) := if i then J else J-m
+
+noncomputable def rotorE (S J Q m : ℝ) (i : Bool) :=
+  knEnergy pc S (rotorJ J m i) Q
+
+theorem rotor_offsets (S J Q m : ℝ) (i : Bool) :
+    rotorE pc S J Q m i = knEnergy pc S (J-m) Q + spinBit (spinDraw pc S J Q m) i ∧
+    rotorJ J m i = J-m + spinBit m i := by
+  cases i <;> simp [rotorE,rotorJ,spinBit,spinDraw]
+
+def MatchedExchange (S J Q m d : ℝ) (U : Matrix (Bool × Bool) (Bool × Bool) ℂ) : Prop :=
+  Uᴴ * U = 1 ∧
+  (∀ i a j b, U (j,b) (i,a) ≠ 0 →
+    spinBit d i + rotorE pc S J Q m a = spinBit d j + rotorE pc S J Q m b) ∧
+  (∀ i a j b, U (j,b) (i,a) ≠ 0 →
+    spinBit m i + rotorJ J m a = spinBit m j + rotorJ J m b)
+
+theorem matched_swap (S J Q m : ℝ) :
+    MatchedExchange pc S J Q m (spinDraw pc S J Q m) swapContact.U := by
+  refine ⟨swapContact.unitary,?_,?_⟩
+  · intro i a j b u
+    rw [(rotor_offsets pc S J Q m a).1,(rotor_offsets pc S J Q m b).1]
+    linarith [swap_levels (spinDraw pc S J Q m) i a j b u]
+  · intro i a j b u
+    rw [(rotor_offsets pc S J Q m a).2,(rotor_offsets pc S J Q m b).2]
+    linarith [swap_levels m i a j b u]
+
+theorem exchange_iff_gap (S J Q m d : ℝ) :
+    (∃ U, MatchedExchange pc S J Q m d U ∧ U (true,false) (false,true) ≠ 0) ↔
+      d = spinDraw pc S J Q m := by
+  constructor
+  · rintro ⟨U,mat,h⟩
+    have e := mat.2.1 false true true false h
+    simp [spinBit,rotorE,rotorJ] at e
+    unfold spinDraw
+    linarith
+  · rintro rfl
+    exact ⟨_,matched_swap pc S J Q m,by simp [swapContact,bitContact,basisMove]⟩
+
+theorem detuned_lock {S J Q m d : ℝ} (hm : m ≠ 0) (off : d ≠ spinDraw pc S J Q m)
+    {U : Matrix (Bool × Bool) (Bool × Bool) ℂ} (matched : MatchedExchange pc S J Q m d U)
+    (i a j b : Bool) (u : U (j,b) (i,a) ≠ 0) : i = j ∧ a = b := by
+  have e := matched.2.1 i a j b u
+  have l := matched.2.2 i a j b u
+  rw [(rotor_offsets pc S J Q m a).1,(rotor_offsets pc S J Q m b).1] at e
+  rw [(rotor_offsets pc S J Q m a).2,(rotor_offsets pc S J Q m b).2] at l
+  cases i <;> cases a <;> cases j <;> cases b <;> simp [spinBit] at e l ⊢ <;>
+    first | exact hm (by linarith) | exact off (by linarith)
+
+theorem detuned_energy {S J Q m d : ℝ} (hm : m ≠ 0) (off : d ≠ spinDraw pc S J Q m)
+    {U : Matrix (Bool × Bool) (Bool × Bool) ℂ} (matched : MatchedExchange pc S J Q m d U)
+    (σ : DensityMatrix (Bool × Bool)) :
+    receiverChange matched.1 σ (spinBit d) = 0 := by
+  have lock : ∀ i a j b, U (j,b) (i,a) ≠ 0 → spinBit d i + (0:ℝ) = spinBit d j + 0 := by
+    intro i a j b u
+    rw [(detuned_lock pc hm off matched i a j b u).1]
+  rw [receiverChange,exchange_mean matched.1 σ _ (fun _ => 0) lock]
+  simp [FoldThermo.energy,FoldThermo.ham,Matrix.trace]
+
+theorem next_step_lock (hS : 0 < S) (J Q : ℝ) {m : ℝ} (hm : m ≠ 0)
+    {U : Matrix (Bool × Bool) (Bool × Bool) ℂ}
+    (matched : MatchedExchange pc S (J-m) Q m (spinDraw pc S J Q m) U)
+    (σ : DensityMatrix (Bool × Bool)) :
+    receiverChange matched.1 σ (spinBit (spinDraw pc S J Q m)) = 0 :=
+  detuned_energy pc hm (spin_detunes pc hS J Q hm).ne' matched σ
+
+theorem rotor_gibbs (S J Q m Ω β : ℝ) :
+    FoldThermo.gibbs (spinLevel (rotorE pc S J Q m) (rotorJ J m) Ω) β =
+      spinSource (spinDraw pc S J Q m) m Ω β := by
+  let A := spinLevel (rotorE pc S J Q m) (rotorJ J m) Ω
+  let B := spinLevel (spinBit (spinDraw pc S J Q m)) (spinBit m) Ω
+  let c := Real.exp (-β * (knEnergy pc S (J-m) Q - Ω * (J-m)))
+  have w (i : Bool) : FoldThermo.weight A β i = c * FoldThermo.weight B β i := by
+    simp only [FoldThermo.weight,c,← Real.exp_add,A,B,spinLevel]
+    rw [(rotor_offsets pc S J Q m i).1,(rotor_offsets pc S J Q m i).2]
+    congr 1
+    ring
+  have part : FoldThermo.partition A β = c * FoldThermo.partition B β := by
+    simp only [FoldThermo.partition,w,Finset.mul_sum]
+  have prob (i : Bool) : FoldThermo.prob A β i = FoldThermo.prob B β i := by
+    rw [FoldThermo.prob,w,part,mul_div_mul_left _ _ (Real.exp_pos _).ne']
+    rfl
+  change FoldThermo.gibbs A β = FoldThermo.gibbs B β
+  apply DensityMatrix.ext
+  simp only [FoldThermo.gibbs,prob]
+
+theorem slope_bracket (hS : 0 < S) {J Q m upper lower : ℝ} (hm : m ≠ 0)
+    (hi : HasDerivAt (fun x => knEnergy pc S x Q) upper J)
+    (lo : HasDerivAt (fun x => knEnergy pc S x Q) lower (J-m)) :
+    lower * m < spinDraw pc S J Q m ∧ spinDraw pc S J Q m < upper * m := by
+  refine ⟨?_,spin_draw_strict pc hS hi hm⟩
+  have h := spin_draw_strict pc hS lo (neg_ne_zero.mpr hm)
+  rw [spinDraw,sub_neg_eq_add,sub_add_cancel] at h
+  unfold spinDraw
+  linarith
+
+theorem rotor_threshold (hS : 0 < S) {J Q m β : ℝ} (hm : 0 < m)
+    (small : m < 2*J) (hot : 0 < β) (Ω : ℝ) :
+    let d := spinDraw pc S J Q m
+    let s := FoldThermo.gibbs (spinLevel (rotorE pc S J Q m) (rotorJ J m) Ω) β
+    (∃ (V : Matrix Bool Bool ℂ) (v : Vᴴ * V = 1),
+      FoldThermo.energy (spinBit d) (unitaryConjDensity v s) < FoldThermo.energy (spinBit d) s) ↔
+      d / m < Ω := by
+  dsimp only
+  rw [rotor_gibbs,spin_extractable _ _ _ _ (spin_draw_pos pc hS J Q m hm small) hot,
+    div_lt_iff₀ hm]
+
+theorem rotor_receipt (S J Q m : ℝ) (s : DensityMatrix Bool) :
+    let d := spinDraw pc S J Q m
+    let σ := kronDensity (flippedBit s) s
+    let v := (matched_swap pc S J Q m).1
+    receiverChange v σ (spinBit d) = relayFraction s * d ∧
+    receiverChange v σ (spinBit m) = relayFraction s * m := by
+  dsimp only
+  have x := swap_receipt s (flippedBit s)
+  rw [swap_product] at x
+  change receiverChange swapContact.unitary _ _ = _ ∧ receiverChange swapContact.unitary _ _ = _
+  rw [receiverChange,receiverChange,(swap_receipt _ _).1,x.1,relay_scale,relay_scale]
+  exact ⟨rfl,rfl⟩
+
+theorem matched_horizon_draw {M a Q m : ℝ} (hM : 0 < M)
+    (sub : a^2 + chargeLength pc Q ^ 2 < gravRadius pc M ^ 2)
+    (hm : 0 < m) (small : m < 2 * angMom pc M a) :
+    let q := chargeLength pc Q
+    let J := angMom pc M a
+    let S₀ := knEntropy pc M a q
+    let Ω := horizonOmega pc M a q
+    let β := (knHawkingBath pc M a q hM sub).kT⁻¹
+    let s := FoldThermo.gibbs (spinLevel (rotorE pc S₀ J Q m) (rotorJ J m) Ω) β
+    let σ := kronDensity (flippedBit s) s
+    let v := (matched_swap pc S₀ J Q m).1
+    let out := unitaryConjDensity v σ
+    let d := spinDraw pc S₀ J Q m
+    0 < receiverChange v σ (spinBit d) ∧
+    receiverChange v σ (spinBit d) =
+      FoldThermo.energy (rotorE pc S₀ J Q m) (margM σ) -
+        FoldThermo.energy (rotorE pc S₀ J Q m) (margM out) ∧
+    receiverChange v σ (spinBit m) =
+      FoldThermo.energy (rotorJ J m) (margM σ) - FoldThermo.energy (rotorJ J m) (margM out) := by
+  intro q J S₀ Ω β s σ v out d
+  have hs : 0 < S₀ := knEntropy_pos pc hM a q
+  have hd : 0 < d := spin_draw_pos pc hs J Q m hm small
+  have hot : 0 < β := inv_pos.mpr (knHawkingBath pc M a q hM sub).kT_pos
+  have active : d < Ω*m := spin_draw_strict pc hs (first_law_hasDerivAt_J pc hM sub.le) hm.ne'
+  have mat := matched_swap pc S₀ J Q m
+  refine ⟨?_,exchange_mean v σ _ _ mat.2.1,exchange_mean v σ _ _ mat.2.2⟩
+  have gain : 0 < relayFraction s * d := by
+    rw [← relay_scale]
+    have eq : s = spinSource d m Ω β := rotor_gibbs pc S₀ J Q m Ω β
+    rw [eq]
+    exact sub_pos.mpr ((spin_work d m Ω β hd hot).mpr active)
+  exact lt_of_lt_of_eq gain (rotor_receipt pc S₀ J Q m s).1.symm
+
+end HorizonContact
+
 end CurrentVote
 
 end FinitePeak
@@ -26520,5 +26701,18 @@ end QuarterField
 #print axioms exterior_activation
 #print axioms relay_scale
 #print axioms horizon_mean_window
+#print axioms spin_curve_smooth
+#print axioms spin_detunes
+#print axioms rotor_offsets
+#print axioms matched_swap
+#print axioms exchange_iff_gap
+#print axioms detuned_lock
+#print axioms detuned_energy
+#print axioms next_step_lock
+#print axioms rotor_gibbs
+#print axioms slope_bracket
+#print axioms rotor_threshold
+#print axioms rotor_receipt
+#print axioms matched_horizon_draw
 end
 end SpineCutBudget.Orbit

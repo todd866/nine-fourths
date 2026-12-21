@@ -1,6 +1,6 @@
 # Registration, oscillators and gravity
 
-[Moving sources](#what-can-a-moving-source-supply) give a two-level work threshold. The [horizon budget](#how-much-energy-can-a-rotating-horizon-supply) distinguishes small and finite transfers. A [three-cell relay](#can-a-storage-cell-capture-the-entire-available-energy) stores the recoverable energy. [Retaining the outputs](#can-we-retain-every-outgoing-auxiliary) separates local dephasing from joint reversibility.
+[Moving sources](#what-can-a-moving-source-supply) give a two-level work threshold. The [horizon budget](#how-much-energy-can-a-rotating-horizon-supply) distinguishes small and finite transfers. [Exact resonance](#can-one-receiver-keep-drawing-from-successive-levels) determines when the two-level exchange can occur. A [three-cell relay](#can-a-storage-cell-capture-the-entire-available-energy) stores the recoverable energy. [Retaining the outputs](#can-we-retain-every-outgoing-auxiliary) separates local dephasing from joint reversibility.
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
@@ -1133,7 +1133,7 @@ Choose a source reference proportional to exp(−β(F − Ω L)), where F is ene
 
 This allows an initially correlated pair. With a rotating Gibbs source, positive β and nondecreasing source entropy, [Orbit.rotation_bound](../checks/SpineOrbit.lean#L24445) gives ΔE < Ω ΔM for a positive draw.
 
-For a matched two-level swap, the source has gaps d in energy and m in angular momentum. With d and β positive, [Orbit.spin_extractable](../checks/SpineOrbit.lean#L24561) gives an exact test for a local unitary to lower the received energy. It succeeds precisely when **d < Ω m**. The flip is optimal there. At equality the two populations are equal. [Orbit.spin_cycle](../checks/SpineOrbit.lean#L24572) restores a suitably prepared receiver and charges the entire energy decrease to the source. The extraction step has an external unitary control. The [storage relay](#can-a-storage-cell-capture-the-entire-available-energy) accounts for energy and angular momentum through charging. The [Kerr–Newman comparison](#how-much-energy-can-a-rotating-horizon-supply) supplies geometric parameters. The coupling remains open.
+For a matched two-level swap, the source has gaps d in energy and m in angular momentum. With d and β positive, [Orbit.spin_extractable](../checks/SpineOrbit.lean#L24561) gives an exact test for a local unitary to lower the received energy. It succeeds precisely when **d < Ω m**. The flip is optimal there. At equality the two populations are equal. [Orbit.spin_cycle](../checks/SpineOrbit.lean#L24572) restores a suitably prepared receiver and charges the entire energy decrease to the source. The extraction step has an external unitary control. The [storage relay](#can-a-storage-cell-capture-the-entire-available-energy) accounts for energy and angular momentum through charging. The [Kerr–Newman comparison](#how-much-energy-can-a-rotating-horizon-supply) supplies geometric parameters. The [matched swap](#can-one-receiver-keep-drawing-from-successive-levels) supplies a finite coupling model.
 
 ### Can we retain every outgoing auxiliary?
 
@@ -1164,6 +1164,20 @@ For a finite t > 0, [Orbit.draw_window](../checks/SpineOrbit.lean#L24875) requir
 For a numerical example set G, c, ħ and kB to one, with M = 1, Q = 0, J = 0.8, m = 0.4 and d = 0.09. Then Ω = 0.25 and K = 0.3125. The full gap is below Ω m = 0.1 but above W(0.4) ≈ 0.07805. At the model horizon temperature the population difference is about 0.166. The mean request is about 0.01494 and W(0.166 × 0.4) ≈ 0.01604. These rounded values illustrate the analytic test. An inequality on means does not certify individual transitions.
 
 This comparison assumes a stationary energy relation and a prepared two-level state. It supplies neither a dynamical coupling to the metric nor a mechanism for replenishing angular momentum.
+
+### Can one receiver keep drawing from successive levels?
+
+Use two source labels with angular momenta J and J − m. Assign their energies from the same Kerr–Newman curve E at fixed entropy and charge. The receiver has angular momentum spacing m and energy spacing d. In this closed pair, exact conservation of both observables permits an excitation exchange precisely at
+
+**d = E(J) − E(J − m).**
+
+[Orbit.exchange_iff_gap](../checks/SpineOrbit.lean#L25064) gives the test and constructs a swap at equality. For nonzero m and any other d, [Orbit.detuned_lock](../checks/SpineOrbit.lean#L25076) forces the gate to be diagonal. Phase changes are still possible. [Orbit.spin_detunes](../checks/SpineOrbit.lean#L25028) gives a strictly smaller gap between J − m and J − 2m. By [Orbit.next_step_lock](../checks/SpineOrbit.lean#L25096), the original receiver draws zero mean energy from that next pair even with initial correlations.
+
+For the numerical geometry above, take m = 0.2. The first energy gap is approximately 0.04475 and the second is 0.03329. The first ratio d/m ≈ 0.22376 lies between the endpoint angular velocities 0.19628 and 0.25.
+
+Which endpoint sets the preparation matters. With positive m, positive energy gap and positive inverse temperature, [Orbit.rotor_threshold](../checks/SpineOrbit.lean#L25133) requires Ω > d/m for unitary extraction. The upper endpoint meets that condition and the lower endpoint fails it by [Orbit.slope_bracket](../checks/SpineOrbit.lean#L25123). At Ω = d/m the two rotating energies coincide. Using the upper endpoint angular velocity and Hawking temperature, [Orbit.matched_horizon_draw](../checks/SpineOrbit.lean#L25157) establishes a positive mean draw with exact energy and angular momentum debits. The receiver starts with the reversed populations.
+
+This is a finite model of a possible interaction. It assumes the endpoint spectrum, Gibbs preparation and swap. It does not derive a metric interaction, assert physical accessibility of every point on the mass curve, or identify the mean draw with a full downward jump. Retuning, additional modes and changing entropy require a different exchange calculation.
 
 ## What actually gets smaller
 
@@ -1204,6 +1218,19 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Horizon contact | [Orbit.spin_curve_smooth](../checks/SpineOrbit.lean#L25016) | The fixed-entropy energy curve has a derivative everywhere. | Positive entropy and fixed charge. |
+| Horizon contact | [Orbit.spin_detunes](../checks/SpineOrbit.lean#L25028) | The next equal angular momentum step has a strictly smaller energy difference. | Nonzero spacing on a fixed positive entropy curve. |
+| Horizon contact | [Orbit.rotor_offsets](../checks/SpineOrbit.lean#L25042) | The two source observables reduce to a constant and a binary gap. | Two prescribed angular momenta. |
+| Horizon contact | [Orbit.matched_swap](../checks/SpineOrbit.lean#L25054) | Swap is unitary and conserves both energy and angular momentum. | Receiver matches the finite energy and angular momentum differences. |
+| Horizon contact | [Orbit.exchange_iff_gap](../checks/SpineOrbit.lean#L25064) | A conserving excitation exchange exists exactly at the finite energy gap. | Only the source and receiver participate. |
+| Horizon contact | [Orbit.detuned_lock](../checks/SpineOrbit.lean#L25076) | Every allowed matrix entry is diagonal away from resonance. | Nonzero angular momentum spacing. |
+| Horizon contact | [Orbit.detuned_energy](../checks/SpineOrbit.lean#L25086) | Off resonance the receiver gains zero mean energy. | Any input, including correlated states. |
+| Horizon contact | [Orbit.next_step_lock](../checks/SpineOrbit.lean#L25096) | The first receiver cannot draw from the next equally spaced pair. | Fixed tuning, fixed entropy and charge, no other channels. |
+| Horizon contact | [Orbit.rotor_gibbs](../checks/SpineOrbit.lean#L25103) | The Gibbs state using both absolute endpoint observables agrees with the gap model. | Supplied rotation parameter and inverse temperature. |
+| Horizon contact | [Orbit.slope_bracket](../checks/SpineOrbit.lean#L25123) | The finite energy difference lies strictly between the two derivative estimates. | Nonzero step, positive entropy. |
+| Horizon contact | [Orbit.rotor_threshold](../checks/SpineOrbit.lean#L25133) | Local unitary extraction is possible exactly above the secant rotation rate. | Positive temperature and positive finite draw. |
+| Horizon contact | [Orbit.rotor_receipt](../checks/SpineOrbit.lean#L25144) | Mean energy and angular momentum gains share the same population factor. | Swap and population-reversed receiver. |
+| Horizon contact | [Orbit.matched_horizon_draw](../checks/SpineOrbit.lean#L25157) | A matched swap gives positive mean energy gain with exact source debits for both quantities. | Subextremal upper endpoint, rotating Gibbs preparation and reversed receiver. |
 | Horizon transfer | [Orbit.spin_scale_pos](../checks/SpineOrbit.lean#L24802) | The coefficient of squared angular momentum is positive. | Positive horizon entropy. |
 | Horizon transfer | [Orbit.rest_square_pos](../checks/SpineOrbit.lean#L24809) | The constant part of squared energy is positive. | Positive horizon entropy. |
 | Horizon transfer | [Orbit.spin_energy_pos](../checks/SpineOrbit.lean#L24816) | The mass formula gives positive energy. | Positive horizon entropy. |
@@ -3540,6 +3567,13 @@ python3 tools/registration_map.py --route Orbit.horizon_mean_window Orbit.relay_
 python3 tools/registration_map.py --route Orbit.horizon_activation Orbit.draw_window
 python3 tools/registration_map.py --route Orbit.horizon_mismatch Orbit.spin_draw_strict
 python3 tools/registration_map.py --route Orbit.exterior_activation Orbit.spin_work
+python3 tools/registration_map.py --route Orbit.matched_horizon_draw Orbit.spin_draw_strict
+python3 tools/registration_map.py --route Orbit.matched_horizon_draw Orbit.swap_levels
+python3 tools/registration_map.py --route Orbit.matched_horizon_draw Orbit.exchange_mean
+python3 tools/registration_map.py --route Orbit.next_step_lock Orbit.spin_detunes
+python3 tools/registration_map.py --route Orbit.next_step_lock Orbit.detuned_lock
+python3 tools/registration_map.py --route Orbit.rotor_threshold Orbit.spin_extractable
+python3 tools/registration_map.py --route Orbit.spin_detunes Orbit.spin_square
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
