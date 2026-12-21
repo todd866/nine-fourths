@@ -679,6 +679,14 @@ Copies written at arbitrary times agree. Given the reference polarity, a majorit
 
 This is an added readout with access to the microscopic currents. The sign is already present in the initial conditions. The calculation does not model the physical cost of the detector, maintenance against noise or the selection of an initial direction.
 
+### Can a hidden record steer the next current state?
+
+[Orbit.polarity_feedback](../checks/SpineOrbit.lean#L15403) starts with two opposite orientations that give identical count measurements. A separate sign probe supplies repeated readings. If fewer than half are wrong, the same controller sends either input to the initial state of an expanding solution with an endless clock. The incoming symmetric solution has no such clock in either direction.
+
+[Orbit.control_laws](../checks/SpineOrbit.lean#L15362) shows where the distinction survives. Running the switch again with the same word recovers the input. Each column retains its weighted load. For deterministic words that decode correctly, [Orbit.control_price](../checks/SpineOrbit.lean#L15383) gives the minimum clearing budget kT H of the orientation when the only side information is any finite reading of the outgoing currents. This excludes the cost of operating the probe and switch.
+
+The reflection uses the chosen target. The two solutions give Λ = −3a² and Λ = 0 under the prescribed source. A dynamical account still has to select the target and supply the source change described by [Orbit.offset_required](../checks/SpineOrbit.lean#L4228). This construction alone does not select a cosmic time direction.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -718,6 +726,10 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Polarity feedback | [Orbit.polarity_feedback](../checks/SpineOrbit.lean#L15403) | A majority of correct hidden sign readings steers either orientation to the same expanding initial state. | More than three modes, isotropic response and a chosen reflection. The cosmological term changes. |
+| Polarity feedback | [Orbit.control_laws](../checks/SpineOrbit.lean#L15362) | The feedback step is involutive and preserves each weighted column load. | The word stays in memory. Load alone does not price the controller. |
+| Polarity feedback | [Orbit.control_hit](../checks/SpineOrbit.lean#L15377) | A correct vote delivers the prescribed target. | The reflection must map the reference input to that target. |
+| Polarity feedback | [Orbit.control_price](../checks/SpineOrbit.lean#L15383) | Any finite reading of the common output leaves the full orientation entropy to clear. | Deterministic words with correct votes and no other side information. |
 | Hidden current memory | [Orbit.hidden_channel](../checks/SpineOrbit.lean#L15324) | A reversible write distinguishes opposite current histories with identical count laws. | Extra internal mode, direct access to currents, reference polarity and blank memory. |
 | Hidden current memory | [Orbit.residual_fixed](../checks/SpineOrbit.lean#L15197) | Subtracting the collective component leaves a constant reading. | The closed current law and aligned spatial response are assumed. |
 | Hidden current memory | [Orbit.write_involutive](../checks/SpineOrbit.lean#L15232) | Repeating the sign-controlled write on the same snapshot restores the memory. | The current snapshot stays accessible. |
@@ -2273,6 +2285,10 @@ python3 tools/registration_map.py --route Orbit.hidden_channel Orbit.write_invol
 python3 tools/registration_map.py --route Orbit.hidden_channel Orbit.polarity_majority
 python3 tools/registration_map.py --route Orbit.hidden_channel Orbit.polarity_price
 python3 tools/registration_map.py --route Orbit.hidden_channel Orbit.reversal_counts
+python3 tools/registration_map.py --route Orbit.polarity_feedback Orbit.boundary_exchange
+python3 tools/registration_map.py --route Orbit.polarity_feedback Orbit.polarity_majority
+python3 tools/registration_map.py --route Orbit.polarity_feedback Orbit.control_hit
+python3 tools/registration_map.py --route Orbit.control_price Orbit.control_hit
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

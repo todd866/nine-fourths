@@ -15352,6 +15352,104 @@ theorem hidden_channel (start : Fin n → LadderState ℕ)
     fun times b w => polarity_majority B z g pos active shape run sil nz times b w,
     fun times j t bath law Q => polarity_price B z g pos active shape run sil nz times j t bath law Q⟩
 
+
+def orientColumns (b : Bool) (u : Fin 4 → Fin n → ℝ) := if b then -u else u
+
+def polarityControl (v : Fin 4 → Fin n → ℝ) (ref : Bool) {m : ℕ}
+    (state : Bits m × (Fin 4 → Fin n → ℝ)) :=
+  (state.1,orientColumns (polarityVote ref state.1) (switchColumns B v state.2))
+
+theorem control_laws (v : Fin 4 → Fin n → ℝ) (ref : Bool) (m : ℕ) :
+    Function.Involutive (polarityControl B v ref (m := m)) ∧
+    ∀ (w : Bits m) u k, let out := (polarityControl B v ref (w,u)).2 k
+                       pairing B out out = pairing B (u k) (u k) := by
+  constructor
+  · rintro ⟨w,u⟩
+    simp only [polarityControl,orientColumns]
+    split <;> simp [switch_neg,(switch_laws B v).1 u]
+  intro w u k
+  have e := (switch_laws B v).2 u k
+  simp only [polarityControl,orientColumns]
+  split
+  · simpa [pairing] using e
+  exact e
+
+theorem control_hit (v : Fin 4 → Fin n → ℝ) (u target : Fin 4 → Fin n → ℝ)
+    (hit : switchColumns B v u = target) (ref b : Bool) {m : ℕ}
+    (w : Bits m) (vote : polarityVote ref w = b) :
+    polarityControl B v ref (w,orientColumns b u) = (w,target) := by
+  cases b <;> simp [polarityControl,vote,orientColumns,switch_neg,hit]
+
+theorem control_price (v : Fin 4 → Fin n → ℝ) (u target : Fin 4 → Fin n → ℝ)
+    (hit : switchColumns B v u = target) (ref : Bool) {m : ℕ}
+    (words : Bool → Bits m) (correct : ∀ b, polarityVote ref (words b) = b)
+    {X : Type} [Fintype X] [DecidableEq X] (read : (Fin 4 → Fin n → ℝ) → X)
+    (bath : ThermalBath) (law : ProbDist Bool) (Q : ℝ) :
+    let out := fun b => (polarityControl B v ref (words b,orientColumns b u)).2
+    RecordRecovery.ClearGiven bath law words (fun b => read (out b))
+      (fun _ => false) Q ↔ bath.kT * shannonEntropy law ≤ Q := by
+  intro out
+  have e : (fun b => read (out b)) = fun _ => read target := by
+    funext b
+    simp [out,control_hit B v u target hit ref b _ (correct b)]
+  have inj : Function.Injective words := Function.LeftInverse.injective
+    (show Function.LeftInverse (polarityVote ref) words from correct)
+  have both : Function.Injective (fun b => (words b,read target)) :=
+    fun _ _ h => inj (congrArg Prod.fst h)
+  rw [e,RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective both,
+    pushDist_const,shannonEntropy_pointMass,sub_zero]
+
+
+theorem polarity_feedback (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (many : 3 < n) :
+    let a := clockRate B g
+    let F := Conformal.Affine.symmetric a
+    let G := Conformal.linear a
+    let Y := currents B G g
+    ∃ Z v i, LoadRun B Z g ∧ LoadRun B Y g ∧
+      (∀ k, k ≠ 0 → currentLoad B Z k 0 = g ∧ currentLoad B Y k 0 = g) ∧
+      ¬ (HasClock F ∨ HasClock (Conformal.Affine.reverse F)) ∧ HasClock G ∧
+      loadLambda B Z g = -3 * a^2 ∧ loadLambda B Y g = 0 ∧
+      (∀ (start : Fin n → LadderState ℕ) depth size shots s t,
+        loadCounts start B Z g depth size shots s t =
+        loadCounts start B (reversedCurrent Z) g depth size shots s t) ∧
+      ∀ {m : ℕ} (times : Fin m → ℝ) b (w : Bits m),
+        2 * (Finset.univ.filter (fun j =>
+          w j ≠ polarityWord B Z g i 1 times b j)).card < m →
+        polarityControl B v (decide (0 < Z i 1 0)) (w,orientColumns b (frameStart Z)) =
+          (w,frameStart Y) := by
+  intro a F G Y
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have sq : a^2 = g * (modes B).temperature * power B := Real.sq_sqrt p.le
+  have law : Solves G a := by intro t; simp [G,Conformal.first,Conformal.second]
+  have run := flow_realization B G g pos active shape fun t => (law t).trans sq
+  obtain ⟨Z,v,old,new,load,hit,_,no,yes⟩ := boundary_exchange B G g Y run pos active many
+  have silent : visibleCurrent B Z 1 1 0 = 0 := (load 1 (by decide)).1 1
+  have start := frame_load B Z g pos F (by simp [F,Conformal.Affine.symmetric]) old
+  have init : G.1 0 = 0 := by simp [G,Conformal.linear]
+  have nz : ∃ i, Z i 1 0 ≠ 0 := by
+    by_contra! h
+    have l := (load 1 (by decide)).2.1
+    simp [currentLoad,h] at l
+    exact pos.ne l
+  obtain ⟨i,hi⟩ := nz
+  have e : visibleCurrent B Y 1 1 0 = -a :=
+    (initial_projection B G g Y new init (by decide : (1 : Fin 4) ≠ 0)).trans
+      (congrArg Neg.neg (Conformal.first a 0))
+  refine ⟨Z,v,i,start,frame_load B Y g pos G init new,fun k h => (load k h).2,no,yes,?_,?_,?_,?_⟩
+  · rw [loadLambda,silent,sq]; ring
+  · rw [loadLambda,e,neg_sq,sq]; ring
+  · have same := (drive_projection B Z g pos active shape start
+      (load_reverse B Z g pos shape start)).mpr (by
+        simp only [visibleCurrent,reversedCurrent,neg_zero,mul_neg,Finset.sum_neg_distrib]
+        unfold visibleCurrent at silent
+        rw [silent,neg_zero])
+    intro initial depth size shots s t
+    rw [loadCounts,loadCounts,same]
+  intro m times b w few
+  exact control_hit B v _ _ hit _ b w
+    (polarity_majority B Z g pos active shape start silent hi times b w few)
+
 end CurrentMetric
 
 end CountMetric
@@ -16234,5 +16332,9 @@ end QuarterField
 #print axioms polarity_majority
 #print axioms polarity_price
 #print axioms hidden_channel
+#print axioms control_laws
+#print axioms control_hit
+#print axioms control_price
+#print axioms polarity_feedback
 end
 end SpineCutBudget.Orbit
