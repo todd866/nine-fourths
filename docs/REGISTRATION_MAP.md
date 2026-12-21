@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. Its entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) separates a reversible loss of visibility from the effect of replacing a correlated input. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
+1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. Its entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) separates a reversible loss of visibility from the effect of replacing a correlated input. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a maximum entropy interpretation. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
 2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction. The [information scan](#what-can-the-information-scan-determine) recovers the spatial response and tests whether the exchange model can realize a changing history. The [current construction](#can-currents-generate-the-probe-scale) starts from a trajectory without supplying its conformal profile. The [axis calibration](#can-the-probes-identify-the-light-cone) replaces the initial null scan with individual channels and pair sums.
 
 [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L301) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
@@ -982,6 +982,16 @@ Prepare one register of independent bits at the start. Its basis words select pr
 
 [Orbit.bank_recover](../checks/SpineOrbit.lean#L21272) restores the initial product by reversing the joint gate. The unchanged register marginal therefore cannot by itself establish that the register is independent and ready for reuse. [Orbit.bank_field](../checks/SpineOrbit.lean#L21354) connects the final mutual information to η ΔA under the existing horizon assumptions. The result gives no autonomous source of independent inputs, no permanent loss of joint access and no conservation guarantee for arbitrary intervening gates.
 
+### What can an observer recover after losing the earlier register?
+
+Let Q act first and P second, starting with independent controls. Keep the system and all of P. Trace out Q. By [Orbit.partial_inverse](../checks/SpineOrbit.lean#L21390) reversing P recovers the reduced output of Q. By [Orbit.view_iff](../checks/SpineOrbit.lean#L21395) no choice of P can distinguish two inputs with the same reduced output of Q. This statement depends on excluding further access to Q.
+
+When Q implements one balanced gap schedule, [Orbit.hidden_view](../checks/SpineOrbit.lean#L21421) identifies the surviving data exactly. Every matrix entry within an energy sector remains available, including its internal coherences. If two energies differ, [Orbit.hidden_recovery](../checks/SpineOrbit.lean#L21464) rules out a decoder that works for every input. Some restricted input families can still be recovered.
+
+For input ρ, its dephased version has the same view by [Orbit.hidden_projection](../checks/SpineOrbit.lean#L21436). It also has the highest entropy of all compatible inputs by [Orbit.hidden_maximum](../checks/SpineOrbit.lean#L21443). Its excess over S(ρ) is exactly the mutual information generated by that cut. [Orbit.interval_split](../checks/SpineOrbit.lean#L21492) separately accounts for the correlations accessible when the observer keeps the later part of a history.
+
+[Orbit.cut_maximum](../checks/SpineOrbit.lean#L21523) maximizes the sum of entropy increases by choosing compatible inputs independently at each cut. The alternatives need not be successive states of one history. Under the existing horizon assumptions [Orbit.maximum_field](../checks/SpineOrbit.lean#L21536) identifies η ΔA with that maximum in every null direction. The calculation does not explain why earlier controls become inaccessible.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1021,6 +1031,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Partial register access | [Orbit.bank_view](../checks/SpineOrbit.lean#L21379) | Tracing out the earlier register gives the later joint operation on the earlier reduced output. | Independent registers, with the earlier one never revisited. |
+| Partial register access | [Orbit.view_iff](../checks/SpineOrbit.lean#L21395) | Two inputs agree for the later observer precisely when the earlier reduced outputs agree. | The observer holds the system and all later controls. |
+| Partial register access | [Orbit.hidden_view](../checks/SpineOrbit.lean#L21421) | After one inaccessible balanced gap schedule, equality of observations means equality of every within-energy block. | Any subsequent control bank independent of the hidden register. |
+| Partial register access | [Orbit.hidden_maximum](../checks/SpineOrbit.lean#L21443) | The maximum compatible entropy equals the initial entropy plus the generated mutual information. | The dephased input attains the upper bound. |
+| Partial register access | [Orbit.hidden_recovery](../checks/SpineOrbit.lean#L21464) | The partial view is injective on all input density matrices exactly when all energies coincide. | Universal input recovery after hiding a complete balanced schedule. |
+| Partial register access | [Orbit.interval_split](../checks/SpineOrbit.lean#L21492) | Final mutual information separates into the contribution of the earlier interval and the correlation accessible in the later interval. | Split at any cut between fixed endpoints. |
+| Partial register access | [Orbit.cut_maximum](../checks/SpineOrbit.lean#L21523) | The sum of contact mutual informations maximizes the sum of compatible local entropy increases. | Separate alternatives at each cut, with no trajectory constraint. |
+| Partial register access | [Orbit.maximum_field](../checks/SpineOrbit.lean#L21536) | Einstein’s equation is equivalent to η ΔA attaining the local entropy maximum on each null direction. | Matching energy classes, supplied geometry and tight flux accounting. |
 | Prepared control register | [Orbit.bank_unit](../checks/SpineOrbit.lean#L21157) | A register selecting a unitary system gate in each basis state defines one joint unitary. | Finite classical control register. |
 | Prepared control register | [Orbit.bank_restored](../checks/SpineOrbit.lean#L21186) | The entire register has its original reduced state after the interaction. | Initial product with the system and a diagonal register state. |
 | Prepared control register | [Orbit.bank_recover](../checks/SpineOrbit.lean#L21272) | The inverse joint operation recovers the initial product state. | Requires access to both systems and their correlations. |
@@ -3027,6 +3045,11 @@ python3 tools/registration_map.py --route Orbit.bank_field Orbit.bank_bit
 python3 tools/registration_map.py --route Orbit.bank_recover Orbit.bank_unit
 python3 tools/registration_map.py --route Orbit.interval_size Orbit.bank_size
 python3 tools/registration_map.py --route Orbit.bank_list_info Orbit.gap_information
+python3 tools/registration_map.py --route Orbit.maximum_field Orbit.hidden_maximum
+python3 tools/registration_map.py --route Orbit.maximum_field Orbit.hidden_projection
+python3 tools/registration_map.py --route Orbit.hidden_recovery Orbit.view_iff
+python3 tools/registration_map.py --route Orbit.interval_split Orbit.bank_split
+python3 tools/registration_map.py --route Orbit.partial_inverse Orbit.bank_recover
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

@@ -21364,6 +21364,190 @@ theorem bank_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
 
 end PreparedControl
 
+
+section PartialAccess
+open CutStationarity PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare
+open scoped Matrix.Norms.L2Operator Kronecker
+attribute [local instance] ControlBank.fin ControlBank.dec
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+/-- Q acts first. The observer retains the system and P, tracing out Q. -/
+noncomputable def bankView (P Q : ControlBank J) (ρ : DensityMatrix J) :=
+  partialTraceRight (((bankJoint (bankChain P Q) ρ).mat).submatrix
+    (Equiv.prodAssoc J P.A Q.A) (Equiv.prodAssoc J P.A Q.A))
+
+theorem bank_view (P Q : ControlBank J) (ρ : DensityMatrix J) :
+    bankView P Q ρ = (bankJoint P (margL (bankJoint Q ρ))).mat := by
+  ext ⟨i,a⟩ ⟨j,b⟩
+  rw [bankView,partialTraceRight_apply,bank_blocks,bank_blocks,bank_system]
+  by_cases e : a = b
+  · subst b
+    simp [submatrix_apply,blockDiagonal_apply,bankChain,ProbDist.prod,bankMean,
+      unitaryConj,conjTranspose_mul,Matrix.mul_sum,Matrix.sum_mul,Finset.smul_sum,
+      smul_smul,Matrix.sum_apply,Matrix.mul_assoc]
+  simp [submatrix_apply,blockDiagonal_apply,bankChain,e]
+
+theorem partial_inverse (P Q : ControlBank J) (ρ : DensityMatrix J) :
+    unitaryConj (blockDiagonal P.gate)ᴴ (bankView P Q ρ) =
+      (kronDensity (margL (bankJoint Q ρ)) (classicalState P.law)).mat := by
+  rw [bank_view,bank_recover]
+
+theorem view_iff (P Q : ControlBank J) (ρ σ : DensityMatrix J) :
+    bankView P Q ρ = bankView P Q σ ↔ bankMean Q ρ.mat = bankMean Q σ.mat := by
+  rw [bank_view,bank_view,← bank_system,← bank_system]
+  constructor
+  · intro h
+    have e := congrArg (unitaryConj (blockDiagonal P.gate)ᴴ) h
+    rw [bank_recover,bank_recover] at e
+    have eq := congrArg (fun x => margL x) (DensityMatrix.ext e)
+    simpa [margL,kronDensity,partialTraceRight_kron,DensityMatrix.trace_eq_one] using congrArg DensityMatrix.mat eq
+  · intro h
+    rw [DensityMatrix.ext h]
+
+theorem bank_split (P Q : ControlBank J) (ρ : DensityMatrix J) :
+    CutStationarity.mutualInfo (bankJoint (bankChain P Q) ρ) =
+      CutStationarity.mutualInfo (bankJoint Q ρ) +
+      CutStationarity.mutualInfo (bankJoint P (margL (bankJoint Q ρ))) := by
+  have eq : margL (bankJoint (bankChain P Q) ρ) =
+      margL (bankJoint P (margL (bankJoint Q ρ))) := by
+    apply DensityMatrix.ext
+    rw [bank_system,bank_chain,bank_system,bank_system]
+  rw [bank_info,bank_info,bank_info,eq]
+  ring
+
+noncomputable def hiddenCut (E : J → ℝ) :=
+  bankList E 1 zero_le_one (gapTimes E)
+
+theorem hidden_view (P : ControlBank J) (E : J → ℝ) (ρ σ : DensityMatrix J) :
+    bankView P (hiddenCut E) ρ = bankView P (hiddenCut E) σ ↔
+      ∀ i j, E i = E j → ρ.mat i j = σ.mat i j := by
+  rw [view_iff,hiddenCut,bank_list,bank_list,balanced_gap E _ (energy_classes E),
+    balanced_gap E _ (energy_classes E),← Matrix.ext_iff]
+  simp only [pinch_apply,← energy_classes]
+  constructor
+  · intro h i j e
+    simpa [e] using h i j
+  · intro h i j
+    split
+    · exact h i j ‹_›
+    rfl
+
+
+theorem hidden_projection (P : ControlBank J) (E : J → ℝ) (ρ : DensityMatrix J) :
+    bankView P (hiddenCut E) ρ =
+      bankView P (hiddenCut E) (pinchDensity (energyLabel E) ρ) := by
+  apply (hidden_view _ _ _ _).mpr
+  intro i j e
+  simp only [pinchDensity_mat,pinch_apply,← energy_classes,ite_eq_left e]
+
+theorem hidden_maximum (P : ControlBank J) (E : J → ℝ) (ρ σ : DensityMatrix J)
+    (same : bankView P (hiddenCut E) ρ = bankView P (hiddenCut E) σ) :
+    vonNeumannEntropy σ ≤ vonNeumannEntropy ρ + gapInfo E ρ := by
+  rw [view_iff,hiddenCut,bank_list,bank_list,balanced_gap E _ (energy_classes E),
+    balanced_gap E _ (energy_classes E)] at same
+  have eq : pinchDensity (energyLabel E) ρ = pinchDensity (energyLabel E) σ :=
+    DensityMatrix.ext same
+  rw [gap_info_eq E ρ _ (energy_classes E),eq,add_sub_cancel]
+  exact vonNeumann_pinch_ge _ _
+
+theorem hidden_witness (E : J → ℝ) (ρ : DensityMatrix J) :
+    0 < gapInfo E ρ ↔ ∃ σ : DensityMatrix J, vonNeumannEntropy ρ < vonNeumannEntropy σ ∧
+      ∀ P : ControlBank J, bankView P (hiddenCut E) ρ = bankView P (hiddenCut E) σ := by
+  constructor
+  · intro h
+    rw [gap_info_eq E ρ _ (energy_classes E),sub_pos] at h
+    exact ⟨_,h,fun P => hidden_projection P E ρ⟩
+  · rintro ⟨σ,lt,same⟩
+    have le := hidden_maximum _ _ _ _ (same (bankStart J))
+    linarith
+
+theorem hidden_recovery (P : ControlBank J) (E : J → ℝ) :
+    Function.Injective (bankView P (hiddenCut E)) ↔ ∀ i j, E i = E j := by
+  constructor
+  · intro inj i j
+    by_contra ne
+    let : Nonempty J := ⟨i⟩
+    let ρ : DensityMatrix J := sqrtState ProbDist.uniform
+    have hc : 0 < Fintype.card J := Fintype.card_pos
+    have live : ρ.mat i j ≠ 0 := by
+      simp [ρ,sqrtState,vecMulVec,sqrtAmp,ProbDist.uniform,hc.ne']
+    have pos := (gap_info_pos E ρ).mpr ⟨i,j,ne,live⟩
+    obtain ⟨σ,lt,same⟩ := (hidden_witness E ρ).mp pos
+    exact lt.ne (congrArg vonNeumannEntropy (inj (same P)))
+  · intro eq ρ σ h
+    apply DensityMatrix.ext
+    ext i j
+    exact (hidden_view _ _ _ _).mp h i j (eq i j)
+
+variable {B : Type} [Fintype B] [DecidableEq B]
+
+theorem interval_view (P : ControlBank J) (G : QuantumHistory J B) (E : ℕ → J → ℝ)
+    (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j) {p a : ℕ} (h : p ≤ a) :
+    bankView P (intervalBank G E p (a-p)) (G.state p) = (bankJoint P (G.state a)).mat := by
+  have eq : margL (bankJoint (intervalBank G E p (a-p)) (G.state p)) = G.state a := by
+    apply DensityMatrix.ext
+    rw [bank_system,interval_read G E matchE,Nat.add_sub_of_le h]
+  rw [bank_view,eq]
+
+theorem interval_split (G : QuantumHistory J B) (E : ℕ → J → ℝ)
+    (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j)
+    {p a q : ℕ} (lo : p ≤ a) (hi : a ≤ q) :
+    let P := intervalBank G E a (q-a)
+    let Q := intervalBank G E p (a-p)
+    CutStationarity.mutualInfo (bankJoint (bankChain P Q) (G.state p)) =
+      (∑ m ∈ Finset.Ico p a, gapInfo (E m) (G.pre m)) +
+      CutStationarity.mutualInfo (bankJoint P (G.state a)) ∧
+    CutStationarity.mutualInfo (bankJoint P (G.state a)) =
+      ∑ m ∈ Finset.Ico a q, gapInfo (E m) (G.pre m) := by
+  intro P Q
+  have eq : bankJoint P (margL (bankJoint Q (G.state p))) = bankJoint P (G.state a) := by
+    apply DensityMatrix.ext
+    rw [← bank_view]
+    exact interval_view P G E matchE lo
+  rw [bank_split,eq]
+  exact ⟨congrArg (· + _) (interval_info G E matchE lo),interval_info G E matchE hi⟩
+
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {d : ℕ} {H : Measurer d}
+
+/-- Alternatives are local to each cut. They need not form a single trajectory. -/
+def localExcess (D : Reading H) (L : EnergyReading D) (k : Fin d → ℝ) : Set ℝ :=
+  let I := Finset.Ico (D.cut.pencil k).p (D.cut.pencil k).q
+  let G := (D.quantum.quantum k).hist
+  {x | ∃ σ : ℕ → DensityMatrix (D.quantum.V k),
+    (∀ m ∈ I, ∀ P : ControlBank (D.quantum.V k),
+      bankView P (hiddenCut (L.levels k m)) (G.pre m) =
+        bankView P (hiddenCut (L.levels k m)) (σ m)) ∧
+    x = ∑ m ∈ I, (vonNeumannEntropy (σ m) - vonNeumannEntropy (G.pre m))}
+
+theorem cut_maximum (D : Reading H) (L : EnergyReading D) (k : Fin d → ℝ) :
+    IsGreatest (localExcess D L k) (cutInfo D L k) := by
+  let G := (D.quantum.quantum k).hist
+  constructor
+  · refine ⟨fun m => pinchDensity (energyLabel (L.levels k m)) (G.pre m),
+      fun m _ P => hidden_projection P _ _,?_⟩
+    exact Finset.sum_congr rfl fun m _ => gap_info_eq _ _ _ (energy_classes _)
+  · rintro x ⟨σ,same,rfl⟩
+    apply Finset.sum_le_sum
+    intro m hm
+    rw [sub_le_iff_le_add,add_comm]
+    exact hidden_maximum _ _ _ _ (same m hm (bankStart _))
+
+theorem maximum_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (L : ∀ x, EnergyReading (R x)) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → IsGreatest (localExcess (R x) (L x) k)
+        ((ms.measurer x).η * (ms.measurer x).deltaA k) := by
+  rw [cut_info_field R E hd L]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
+  have h := cut_maximum (R x) (L x) k
+  exact ⟨fun eq => eq ▸ h,fun g => h.unique g⟩
+
+end PartialAccess
+
 end CurrentVote
 
 end FinitePeak
@@ -22586,5 +22770,18 @@ end QuarterField
 #print axioms interval_info
 #print axioms bank_gain
 #print axioms bank_field
+#print axioms bank_view
+#print axioms partial_inverse
+#print axioms view_iff
+#print axioms bank_split
+#print axioms hidden_view
+#print axioms hidden_projection
+#print axioms hidden_maximum
+#print axioms hidden_witness
+#print axioms hidden_recovery
+#print axioms interval_view
+#print axioms interval_split
+#print axioms cut_maximum
+#print axioms maximum_field
 end
 end SpineCutBudget.Orbit
