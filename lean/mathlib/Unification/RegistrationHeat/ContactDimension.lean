@@ -313,6 +313,199 @@ theorem realization (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
       couplingConstant D.ħ η • stress r c a x :=
   ⟨horizon r initial hm deep he hc,continuity r _ _,field hm r he hc⟩
 
+/-! ### Comoving response at fixed external drive
+
+Use a unit coordinate cell with physical volume exp(m a t). Its local
+drive is redshifted, and the contact depth is evaluated at that drive.
+The volume multiplier models a homogeneous density of probes.
+-/
+
+def volume (m : ℕ) (a t : ℝ) := Real.exp (a*t) ^ m
+
+def drive (a ε t : ℝ) := ε * Real.exp (-(a*t))
+
+variable (B : Design (m+1) n) (start : Fin n → LadderState ℕ)
+
+def cellInfo (depth : ℝ → ℕ) (i : Fin m) (a ε t : ℝ) :=
+  volume m a t * ∑ j, CutStationarity.mutualInfo
+    (signJoint (start j) ((modes B).valid j).1 (B.extra j+2) (depth (drive a ε t))
+      (drive a ε t * ((modes B).row j ⬝ᵥ basisVec i.succ)))
+
+theorem cell_identity (depth : ℝ → ℕ) (i : Fin m) (a ε t : ℝ) (hε : 0 < ε) :
+    cellInfo B start depth i a ε t =
+      Real.exp ((((m : ℝ) - 2) * a)*t) *
+      (ε^2 * arraySignal (modes B) start B.extra depth (basisVec i.succ) (drive a ε t)) := by
+  have pos : 0 < drive a ε t := mul_pos hε (Real.exp_pos _)
+  have e : volume m a t * drive a ε t ^ 2 = Real.exp ((((m : ℝ) - 2) * a)*t) * ε^2 := by
+    rw [volume,drive,mul_pow,← Real.exp_nat_mul,sq (Real.exp _),← Real.exp_add,
+      mul_left_comm,← Real.exp_add, mul_comm]
+    congr 2
+    ring
+  rw [← mul_assoc,← e,cellInfo,arraySignal,← Finset.sum_div]
+  field_simp
+
+theorem drive_limit {a ε : ℝ} (ha : 0 < a) (hε : 0 < ε) :
+    Tendsto (drive a ε) atTop (𝓝[≠] 0) := by
+  have e := (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+    (tendsto_id.const_mul_atTop ha)).const_mul ε
+  rw [mul_zero] at e
+  exact tendsto_nhdsWithin_iff.mpr ⟨e,Eventually.of_forall fun _ =>
+    (mul_pos hε (Real.exp_pos _)).ne'⟩
+
+theorem cell_limit (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) {a ε : ℝ} (ha : 0 < a) (hε : 0 < ε) :
+    Tendsto (fun t => cellInfo B start depth i a ε t /
+      Real.exp ((((m : ℝ) - 2) * a)*t)) atTop
+      (𝓝 (ε^2 * response B i.succ i.succ)) := by
+  have e := direct_limit (modes B) start deep (basisVec i.succ)
+  rw [basisVec_dotProduct_mulVec] at e
+  have eq : (fun t => cellInfo B start depth i a ε t /
+      Real.exp ((((m : ℝ) - 2) * a)*t)) =
+      fun t => ε^2 * directEntropy (modes B) start depth (basisVec i.succ) (drive a ε t) := by
+    funext t
+    rw [cell_identity B start depth i a ε t hε,
+      (settled (modes B) start B.extra (fun _ => 0)
+        (design_limit B (fun _ => 0)) depth _).1,mul_div_cancel_left₀ _ (Real.exp_pos _).ne']
+  rw [eq]
+  exact (e.comp (drive_limit ha hε)).const_mul _
+
+theorem growth_iff (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) {a ε : ℝ} (ha : 0 < a) (hε : 0 < ε)
+    (active : 0 < response B i.succ i.succ) :
+    Tendsto (cellInfo B start depth i a ε) atTop atTop ↔ 3 ≤ m := by
+  have lim := cell_limit B start deep i ha hε
+  constructor
+  · intro grow
+    by_contra! h
+    have e : m = 2 := by omega
+    subst m
+    norm_num at lim
+    exact not_tendsto_atTop_of_tendsto_nhds lim grow
+  · intro h
+    have p : 0 < ((m : ℝ) - 2) * a := by
+      have : (3 : ℝ) ≤ m := by exact_mod_cast h
+      exact mul_pos (by linarith) ha
+    have up := Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop p)
+    have prod := up.atTop_mul_pos (mul_pos (pow_pos hε 2) active) lim
+    simpa [Function.comp_def,mul_div_cancel₀ _ (Real.exp_pos _).ne'] using prod
+
+/-- Energy in the same unit coordinate cell, evaluated from the
+trace-reversed source of the equal spatial probes. -/
+def cellEnergy (m r : ℕ) (c a t : ℝ) :=
+  volume m a t * stress r c a (fun _ : Fin (m+1) => t) 0 0
+
+def energyFactor (m r : ℕ) (c : ℝ) :=
+  (m : ℝ)/2 * ((modes (axes m r)).temperature / ((modes (axes m r)).κ * c)) * weight r
+
+theorem energy_formula (m : ℕ) (c a t : ℝ) :
+    cellEnergy m r c a t = Real.exp ((((m : ℝ) - 2) * a)*t) * energyFactor m r c := by
+  have rho : stress r c a (fun _ : Fin (m+1) => t) 0 0 =
+      (m : ℝ)/2 * amplitude m r c a t := by
+    rw [fluid]
+    simp [minkowskiMatrix,e00,ConformalFRW.δ]
+    ring
+  rw [cellEnergy,rho,volume,← Real.exp_nat_mul,amplitude,energyFactor,
+    show (((m : ℝ) - 2) * a)*t = m*(a*t) + -2*(a*t) by ring,Real.exp_add]
+  ring
+
+theorem energy_pos (hm : 2 ≤ m) (hc : 0 < c) : 0 < energyFactor m r c := by
+  have := (modes (axes m r)).hp
+  have := (modes (axes m r)).kp
+  have := weight_pos r
+  have : 0 < m := by omega
+  unfold energyFactor ArrayData.temperature
+  positivity
+
+theorem info_energy (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) (hc : 0 < c) {a ε : ℝ} (ha : 0 < a) (hε : 0 < ε) :
+    Tendsto (fun t => cellInfo (axes m r) initial depth i a ε t / cellEnergy m r c a t)
+      atTop (𝓝 (ε^2 * weight r / energyFactor m r c)) := by
+  have lim := cell_limit (axes m r) initial deep i ha hε
+  rw [axes_form,Matrix.smul_apply,spatial_entry,ite_eq_left rfl,smul_eq_mul,mul_one] at lim
+  simp only [energy_formula,← div_div]
+  have := energy_pos r hm hc
+  exact lim.div_const _
+
+/-- A design is eligible if the calibrated field equation holds at the
+origin and one active spatial test gives unbounded cell information. -/
+def Eligible (depth : ℝ → ℕ) (η c ε : ℝ) (m n : ℕ) :=
+  2 ≤ m ∧ ∃ (B : Design (m+1) n) (start : Fin n → LadderState ℕ) (a : ℝ) (i : Fin m),
+    0 < a ∧ OriginField B a ((η*c)⁻¹) ∧ 0 < response B i.succ i.succ ∧
+    Tendsto (cellInfo B start depth i a ε) atTop atTop
+
+variable {ε : ℝ}
+
+theorem feasible_bounds (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (he : 0 < η) (hc : 0 < c) (hε : 0 < ε) (ok : Eligible depth η c ε m n) :
+    3 ≤ m ∧ m ≤ n := by
+  obtain ⟨hm,B,start,a,i,ha,eq,active,grow⟩ := ok
+  exact ⟨(growth_iff B start hm deep i ha hε active).mp grow,
+    origin_rank hm B ha (by positivity) eq⟩
+
+include r initial in
+theorem axes_feasible (deep : Tendsto depth (𝓝[≠] 0) atTop) (hm : 3 ≤ m)
+    (he : 0 < η) (hc : 0 < c) (hε : 0 < ε) : Eligible depth η c ε m m := by
+  have h : 2 ≤ m := by omega
+  have a : 0 < slope m r η c := by
+    have d : (3 : ℝ) ≤ m := by exact_mod_cast hm
+    exact Real.sqrt_pos.mpr (div_pos (weight_pos r)
+      (mul_pos (mul_pos (by linarith) he) hc))
+  let i : Fin m := ⟨0,by omega⟩
+  have active : 0 < response (axes m r) i.succ i.succ := by
+    rw [axes_form,Matrix.smul_apply,spatial_entry,ite_eq_left rfl,smul_eq_mul,mul_one]
+    exact weight_pos r
+  exact ⟨h,axes m r,initial,_,i,a,axes_origin r h he hc,active,
+    (growth_iff _ initial h deep i a hε active).mpr hm⟩
+
+include r in
+theorem optimum (init : Fin 3 → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c) (hε : 0 < ε) :
+    IsLeast {k | ∃ d, Eligible depth η c ε d k} 3 ∧
+    ∀ d k, Eligible depth η c ε d k →
+      (IsLeast {j | ∃ l, Eligible depth η c ε l j} k ↔ d = 3 ∧ k = 3) := by
+  have least : IsLeast {k | ∃ d, Eligible depth η c ε d k} 3 := by
+    refine ⟨⟨3,axes_feasible r init deep le_rfl he hc hε⟩,?_⟩
+    rintro k ⟨d,h⟩
+    have e := feasible_bounds deep he hc hε h
+    exact e.1.trans e.2
+  refine ⟨least,?_⟩
+  intro d k ok
+  have bounds := feasible_bounds deep he hc hε ok
+  constructor
+  · intro best
+    have eq := best.unique least
+    omega
+  · rintro ⟨_,rfl⟩
+    exact least
+
+/-- With a fixed population the summed local reading tends to zero.
+The cell growth criterion relies on replenishing the probe density. -/
+theorem fixed_population (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) {a ε : ℝ} (ha : 0 < a) (hε : 0 < ε) (N : ℕ) :
+    Tendsto (fun t => N * (cellInfo B start depth i a ε t / volume m a t)) atTop (𝓝 0) := by
+  have lim := cell_limit B start deep i ha hε
+  have decay := Real.tendsto_exp_neg_atTop_nhds_zero.comp
+    (tendsto_id.const_mul_atTop (mul_pos (by norm_num : (0 : ℝ) < 2) ha))
+  have p := (decay.mul lim).const_mul (N : ℝ)
+  rw [zero_mul,mul_zero] at p
+  apply p.congr'
+  filter_upwards with t
+  change (N : ℝ) * (Real.exp (-(2*a*t)) *
+    (cellInfo B start depth i a ε t / Real.exp ((((m : ℝ) - 2) * a)*t))) = _
+  rw [volume,← Real.exp_nat_mul,show (((m : ℝ) - 2)*a)*t = m*(a*t) + -(2*a*t) by ring,
+    Real.exp_add]
+  field_simp
+
+theorem growth_pressure (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) (hc : 0 < c) {a ε : ℝ} (ha : 0 < a) (hε : 0 < ε)
+    (x : Vec (m+1)) :
+    Tendsto (cellInfo (axes m r) initial depth i a ε) atTop atTop ↔
+      stress r c a x i.succ i.succ < 0 := by
+  have active : 0 < response (axes m r) i.succ i.succ := by
+    rw [axes_form,Matrix.smul_apply,spatial_entry,ite_eq_left rfl,smul_eq_mul,mul_one]
+    exact weight_pos r
+  rw [growth_iff _ initial hm deep i ha hε active,pressure r hc]
+
 #print axioms spatial_entry
 #print axioms row_bound
 #print axioms weight_pos
@@ -332,5 +525,17 @@ theorem realization (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
 #print axioms axes_pressure
 #print axioms examples
 #print axioms realization
+#print axioms cell_identity
+#print axioms drive_limit
+#print axioms cell_limit
+#print axioms growth_iff
+#print axioms energy_formula
+#print axioms energy_pos
+#print axioms info_energy
+#print axioms feasible_bounds
+#print axioms axes_feasible
+#print axioms optimum
+#print axioms fixed_population
+#print axioms growth_pressure
 end
 end Unification.RegistrationCore.ThermalDigits.ContactDimension

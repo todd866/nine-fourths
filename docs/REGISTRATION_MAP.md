@@ -216,6 +216,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Dimension | [ContactDimension.origin_rank](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L235) | The field equation at the origin requires at least m coupling rows, even with temporal coupling allowed. | Positive slope and scale, m ≥ 2, trace reversal and zero cosmological constant. |
 | Dimension | [ContactDimension.dimension_selected](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L256) | The chart has exactly three spatial directions and the array has three rows. | Origin field test, m ≥ 2, positive slope and scale, at most three rows and strictly negative pressure on one spatial axis. |
 | Dimension | [ContactDimension.examples](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L292) | Three spatial axes satisfy the selection test. Two axes satisfy the field equation but fail strict negativity. | Equal coordinate probes with positive scales. |
+| Dimension | [ContactDimension.cell_limit](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L355) | Volume-weighted mutual information divided by exp((m − 2) a t) tends to the drive squared times the spatial response. | Fixed positive external drive, redshift, homogeneous probe density, positive expansion and increasing depth. |
+| Dimension | [ContactDimension.growth_iff](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L372) | The cell reading grows without bound exactly for m ≥ 3. | At least two directions and an active probe in the cell model. |
+| Dimension | [ContactDimension.energy_formula](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L400) | Energy in the comoving cell scales as exp((m − 2) a t). | Equal spatial probes and the trace-reversed source. |
+| Dimension | [ContactDimension.info_energy](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L419) | The ratio of the cell reading to cell energy has a finite positive limit. | Equal spatial probes, positive scales, redshift and deep contacts. |
+| Dimension | [ContactDimension.growth_pressure](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L499) | Unbounded cell information is equivalent to strictly negative pressure. | Equal spatial probes with positive expansion and deep contacts. |
+| Dimension | [ContactDimension.fixed_population](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L483) | The sum of readings from a fixed number of probe arrays tends to zero. | Same redshift and contact depth, fixed population. |
+| Dimension | [ContactDimension.optimum](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L461) | The least feasible number of rows is three, attained only at three spatial dimensions. | Minimize rows for unbounded cell information under the origin field test and m ≥ 2. |
 
 ## How the proofs connect
 
@@ -307,6 +314,16 @@ This family shows why the earlier minimum of three rows depended on fixing the d
 For arbitrary rows, even ones that sense time, the zero cosmological constant field equation at the origin fixes a positive isotropic spatial block in the measured form. Trace reversal is invertible here, and the spatial block has rank m. Thus m ≤ n. If n ≤ 3 and pressure on one spatial axis must be strictly negative, the two-direction case is excluded and both counts must be three.
 
 The cap and strict pressure condition are independent inputs. This test assumes a linear expanding conformal chart, trace reversal, positive coupling and m ≥ 2. A two-axis example survives without strict negativity. Higher dimensions survive without the cap.
+
+### What grows in a comoving cell?
+
+Take a unit coordinate cell in the expanding chart. Its physical volume is exp(m a t). A fixed external drive ε becomes ε exp(−a t) locally. The model evaluates the contact depth at this decreasing drive, so depth tends to infinity. Sum the gate mutual information over the rows at one point and multiply by the physical volume. This assumes a homogeneous population of arrays at fixed physical density.
+
+The local response decays quadratically in the drive. The volume-weighted reading therefore scales as exp((m − 2) a t). At m = 2 it approaches a finite positive value for an active probe. Above two it grows without bound. For the equal spatial probes, the comoving energy has the same exponential factor and the growth condition coincides with negative pressure.
+
+For any fixed finite population the summed reading tends to zero. The volume-weighted quantity counts simultaneous local correlations. The model does not establish independent records, persistent memory or a mechanism that supplies the additional arrays.
+
+One can now minimize the number of coupling rows **per array** across all m ≥ 2 under the origin field test and unbounded cell reading. The rank bound gives n ≥ m and growth gives m ≥ 3. Equal spatial probes attain n = m = 3. This conditional optimum assumes the growth target and a preference for fewer rows. It leaves the cost of population growth and increasing contact depth outside the objective.
 
 ## From the contact word to the field equation
 
@@ -419,6 +436,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactDimension.optimum ContactField.convergent
+python3 tools/registration_map.py --route ContactDimension.optimum ContactDimension.origin_rank
+python3 tools/registration_map.py --route ContactDimension.fixed_population ContactDimension.cell_limit
 python3 tools/registration_map.py --route ContactDimension.realization ContactField.convergent
 python3 tools/registration_map.py --route ContactDimension.realization ContactDimension.curvature
 python3 tools/registration_map.py --route ContactDimension.dimension_selected ContactDimension.row_bound
