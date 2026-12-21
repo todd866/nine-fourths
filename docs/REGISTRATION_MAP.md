@@ -806,6 +806,16 @@ With inverse scale w, velocity v and hidden amplitude h = aw², [Orbit.drive_arr
 
 [Orbit.board_needs_drive](../checks/SpineOrbit.lean#L17650) requires a nonzero F somewhere. Yet [Orbit.pulse_work](../checks/SpineOrbit.lean#L17636) gives zero integral of 2vF for each node because the balance returns to zero. This signed cancellation leaves controller energy, heat and memory reset costs undetermined. The profile construction has no force cap. A physical interaction would still need to generate the schedule and stress, and a common duration does not establish a common metric.
 
+### How fast can a controller switch with bounded force?
+
+Let J be the initial projected current, a the exchange rate, T the transition duration and M a bound on the magnitude of the extra force. [Orbit.current_duration](../checks/SpineOrbit.lean#L17832) gives a necessary condition for either flag on the constructed paths.
+
+    T ≥ 2 |J| / (a² + M)
+
+The condition also constrains an unmarked oscillator returning to its original state. [Orbit.return_budget](../checks/SpineOrbit.lean#L17698) uses the fact that returning to the same inverse scale requires zero velocity somewhere in the interval. The acceleration must account for both the approach to rest and the final velocity. This argument applies to other smooth returns with inverse scale at most one and the same zero-offset force law.
+
+For T a² ≤ |J|, [Orbit.fast_drive](../checks/SpineOrbit.lean#L17804) bounds the integral of squared force below by J²/T. [Orbit.fast_limit](../checks/SpineOrbit.lean#L17815) proves divergence for fixed nonzero initial velocity as T decreases to zero. This is compatible with the zero signed balance change in [Orbit.pulse_work](../checks/SpineOrbit.lean#L17636). Converting the squared force integral to heat would require a dissipation law. The duration floor depends on the assumed force cap and need not be attainable.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -845,6 +855,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Switching time | [Orbit.current_duration](../checks/SpineOrbit.lean#L17832) | The initial projection J gives a positive duration floor 2 abs(J)/(a² + M) at force cap M. | Nonzero displacement and calibrated projection onto the proposed pulse path. |
+| Switching time | [Orbit.fast_limit](../checks/SpineOrbit.lean#L17815) | The squared force integral diverges as duration tends to zero, even for duration-dependent flags. | Fixed moving initial data and the constructed paths. |
+| Switching time | [Orbit.fast_drive](../checks/SpineOrbit.lean#L17804) | The squared force integral is at least initial speed squared divided by duration for sufficiently fast pulses. | Duration times squared rate at most the initial speed. |
+| Switching time | [Orbit.drive_square](../checks/SpineOrbit.lean#L17777) | The square of integrated absolute force is bounded by duration times integrated squared force. | Continuous force on the interval. |
+| Switching time | [Orbit.pulse_duration](../checks/SpineOrbit.lean#L17767) | A uniform force cap limits the achievable speed of the pulse. | Either flag value. |
+| Switching time | [Orbit.pulse_budget](../checks/SpineOrbit.lean#L17761) | Total absolute drive plus duration times squared rate covers twice the initial speed. | Smooth blended pulse. |
+| Switching time | [Orbit.pulse_speed](../checks/SpineOrbit.lean#L17740) | The pulse preserves endpoint scale and speed magnitude. | Positive duration. |
+| Switching time | [Orbit.pulse_ceiling](../checks/SpineOrbit.lean#L17727) | Blending the two bounce profiles keeps inverse scale at most one. | Prescribed smooth transition. |
+| Switching time | [Orbit.return_budget](../checks/SpineOrbit.lean#L17698) | Every return to the same scale must cover both endpoint speed magnitudes. | Inverse scale at most one on the interval, zero hidden offset. |
+| Switching time | [Orbit.acceleration_budget](../checks/SpineOrbit.lean#L17681) | The absolute acceleration is bounded by squared rate plus absolute force. | Inverse scale at most one. |
 | Driven alignment | [Orbit.board_path](../checks/SpineOrbit.lean#L17610) | A common finite interval suffices for smooth majority alignment and the corrected field equation throughout. | Prescribed smooth profiles, external drive and additional stress for each oscillator. |
 | Driven alignment | [Orbit.board_needs_drive](../checks/SpineOrbit.lean#L17650) | Some node requires a nonzero force inside the interval. | The exact current targets include returning the unmarked nodes. |
 | Driven alignment | [Orbit.pulse_work](../checks/SpineOrbit.lean#L17636) | The integral of twice velocity times drive vanishes over the transition. | Signed balance change only. No controller heat or peak power estimate. |
@@ -2604,6 +2624,12 @@ python3 tools/registration_map.py --route Orbit.board_needs_drive Orbit.bounce_a
 python3 tools/registration_map.py --route Orbit.pulse_work Orbit.drive_work
 python3 tools/registration_map.py --route Orbit.pulse_work Orbit.drive_match
 python3 tools/registration_map.py --route Orbit.drive_array Orbit.curve_mode_deriv
+python3 tools/registration_map.py --route Orbit.current_duration Orbit.bounce_current
+python3 tools/registration_map.py --route Orbit.current_duration Orbit.return_budget
+python3 tools/registration_map.py --route Orbit.fast_limit Orbit.drive_square
+python3 tools/registration_map.py --route Orbit.fast_limit Orbit.pulse_speed
+python3 tools/registration_map.py --route Orbit.fast_limit Orbit.pulse_ceiling
+python3 tools/registration_map.py --route Orbit.pulse_budget Orbit.acceleration_budget
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

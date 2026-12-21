@@ -17674,6 +17674,177 @@ theorem board_needs_drive {u : Fin n → ℝ} (active : 0 < power B) (unit : uni
   rw [← eq]
   exact path.2.1
 
+
+def totalDrive (f : Profile) (a T : ℝ) :=
+  ∫ t in (0:ℝ)..T, |forceError f a 0 t|
+
+theorem acceleration_budget (f : Profile) (a t : ℝ) (bound : wave f t ≤ 1) :
+    |Conformal.Inference.acceleration f t| ≤ a^2 + |forceError f a 0 t| := by
+  have w : 0 < wave f t := Real.exp_pos _
+  have small : |1 - 2*wave f t ^ 2| ≤ 1 := by
+    rw [abs_le]
+    constructor <;> nlinarith
+  have e : Conformal.Inference.acceleration f t =
+      a^2 * wave f t * (1 - 2*wave f t ^ 2) + forceError f a 0 t := by
+    unfold forceError curveMode
+    ring
+  rw [e]
+  apply (abs_add_le _ _).trans
+  apply add_le_add_left
+  rw [abs_mul,abs_of_nonneg (mul_nonneg (sq_nonneg a) w.le)]
+  exact (mul_le_of_le_one_right (mul_nonneg (sq_nonneg a) w.le) small).trans
+    (mul_le_of_le_one_right (sq_nonneg a) bound)
+
+theorem return_budget (f : Profile) (a : ℝ) {T : ℝ} (pos : 0 < T)
+    (bound : ∀ t ∈ Set.Icc 0 T, wave f t ≤ 1) (same : wave f T = wave f 0) :
+    |velocity f 0| + |velocity f T| ≤ T * a^2 + totalDrive f a T := by
+  obtain ⟨r,hr,v⟩ := exists_hasDerivAt_eq_slope (wave f) (velocity f) pos
+    (fun z _ => (wave_deriv f z).continuousAt.continuousWithinAt) (fun z _ => wave_deriv f z)
+  rw [same,sub_self,zero_div] at v
+  have cont : Continuous (Conformal.Inference.acceleration f) := by
+    unfold Conformal.Inference.acceleration wave
+    exact ((f.d1.differentiable.continuous.pow 2).sub f.d1.d1.differentiable.continuous).mul
+      (Real.continuous_exp.comp f.differentiable.continuous.neg)
+  have sectionBound (x y : ℝ) (h : x ≤ y) :
+      |velocity f y - velocity f x| ≤ ∫ t in x..y, |Conformal.Inference.acceleration f t| := by
+    have e := intervalIntegral.norm_integral_le_integral_norm
+      (f := Conformal.Inference.acceleration f) (μ := MeasureTheory.volume) h
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun z _ => velocity_deriv f z) (cont.intervalIntegrable x y)] at e
+    simpa [Real.norm_eq_abs] using e
+  have e := add_le_add (sectionBound 0 r hr.1.le) (sectionBound r T hr.2.le)
+  rw [v,zero_sub,abs_neg,sub_zero,intervalIntegral.integral_add_adjacent_intervals
+    (cont.abs.intervalIntegrable 0 r) (cont.abs.intervalIntegrable r T)] at e
+  have d := (force_smooth f a 0).continuous.abs
+  have l := intervalIntegral.integral_mono_on (μ := MeasureTheory.volume) pos.le
+    (cont.abs.intervalIntegrable 0 T) ((continuous_const.add d).intervalIntegrable 0 T)
+    (fun t ht => acceleration_budget f a t (bound t ht))
+  simp only [Pi.add_apply] at l
+  rw [intervalIntegral.integral_add (continuous_const.intervalIntegrable 0 T)
+    (d.intervalIntegrable 0 T),intervalIntegral.integral_const,sub_zero,smul_eq_mul] at l
+  exact e.trans l
+
+theorem pulse_ceiling (a s T t : ℝ) (flag : Bool) : wave (pulsePath a s T flag) t ≤ 1 := by
+  have h (z : ℝ) : 0 ≤ (movedBounce a z).1 t := by
+    simp only [movedBounce,bounce,Conformal.Affine.symmetric,neg_neg]
+    exact Real.log_nonneg (Real.one_le_cosh _)
+  let r := Real.smoothTransition ((3*t-T)/T)
+  have lo : 0 ≤ r := Real.smoothTransition.nonneg _
+  have hi : r ≤ 1 := Real.smoothTransition.le_one _
+  rw [wave,Real.exp_le_one_iff,neg_nonpos]
+  let z := T + if flag then -s else s
+  change 0 ≤ (movedBounce a s).1 t + r * ((movedBounce a z).1 t - (movedBounce a s).1 t)
+  linarith only [mul_nonneg (sub_nonneg.mpr hi) (h s),mul_nonneg lo (h z)]
+
+
+theorem pulse_speed (a s : ℝ) {T : ℝ} (pos : 0 < T) (flag : Bool) :
+    let F := pulsePath a s T flag
+    wave F T = wave F 0 ∧ velocity F 0 = velocity (movedBounce a s) 0 ∧
+      |velocity F T| = |velocity F 0| := by
+  intro F
+  let z := T + if flag then -s else s
+  have e := blend_ends (movedBounce a s) (movedBounce a z) pos
+  have l : wave F =ᶠ[𝓝 0] wave (movedBounce a s) := (e 0).1 le_rfl
+  have r : wave F =ᶠ[𝓝 T] wave (movedBounce a z) := (e T).2 le_rfl
+  have v := (wave_deriv F 0).deriv.symm.trans (l.deriv_eq.trans (wave_deriv _ _).deriv)
+  have w := (wave_deriv F T).deriv.symm.trans (r.deriv_eq.trans (wave_deriv _ _).deriv)
+  have shift : T-z = -(if flag then -s else s) := by unfold z; ring
+  refine ⟨?_,v,?_⟩
+  · rw [r.eq_of_nhds,l.eq_of_nhds,moved_wave,moved_wave,shift]
+    cases flag <;> simp
+  rw [w,v,moved_speed,moved_speed,shift,zero_sub]
+  cases flag
+  · rfl
+  simp only [velocity,bounce_first,symmetric_first]
+  simp [wave,bounce,Conformal.Affine.symmetric,abs_mul,abs_div]
+
+theorem pulse_budget (a s : ℝ) {T : ℝ} (pos : 0 < T) (flag : Bool) :
+    2 * |velocity (movedBounce a s) 0| ≤ T * a^2 + totalDrive (pulsePath a s T flag) a T := by
+  obtain ⟨same,v,finish⟩ := pulse_speed a s pos flag
+  have e := return_budget _ a pos (fun t _ => pulse_ceiling a s T t flag) same
+  rwa [finish,v,← two_mul] at e
+
+theorem pulse_duration (a s : ℝ) {T M : ℝ} (pos : 0 < T) (flag : Bool)
+    (cap : ∀ t ∈ Set.Icc 0 T, |forceError (pulsePath a s T flag) a 0 t| ≤ M) :
+    2 * |velocity (movedBounce a s) 0| ≤ T * (a^2 + M) := by
+  have e := intervalIntegral.integral_mono_on (μ := MeasureTheory.volume) pos.le
+    ((force_smooth (pulsePath a s T flag) a 0).continuous.abs.intervalIntegrable 0 T)
+    (continuous_const.intervalIntegrable 0 T) cap
+  rw [intervalIntegral.integral_const,sub_zero,smul_eq_mul] at e
+  rw [mul_add]
+  exact (pulse_budget a s pos flag).trans (add_le_add_right e _)
+
+theorem drive_square (f : Profile) (a : ℝ) {T : ℝ} (pos : 0 < T) :
+    totalDrive f a T ^ 2 ≤ T * ∫ t in (0:ℝ)..T, (forceError f a 0 t)^2 := by
+  let D := totalDrive f a T
+  let F := forceError f a 0
+  have cont : Continuous F := (force_smooth f a 0).continuous
+  have e := intervalIntegral.integral_mono_on (μ := MeasureTheory.volume)
+    (f := fun t => (2*T*D) * |F t|) (g := fun t => T^2 * F t ^ 2 + D^2) pos.le
+    ((continuous_const.mul cont.abs).intervalIntegrable 0 T)
+    (((continuous_const.mul (cont.pow 2)).add continuous_const).intervalIntegrable 0 T)
+    (fun t _ => by
+      have z := sq_nonneg (T * |F t| - D)
+      rw [sub_sq,mul_pow,sq_abs] at z
+      linarith)
+  rw [intervalIntegral.integral_add (f := fun t => T^2 * F t ^ 2) (g := fun _ => D^2)
+    ((continuous_const.mul (cont.pow 2)).intervalIntegrable 0 T)
+    (continuous_const.intervalIntegrable 0 T),intervalIntegral.integral_const,
+    sub_zero,smul_eq_mul,intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul] at e
+  change 2*T*D*D ≤ T^2 * (∫ t in (0:ℝ)..T, F t ^ 2) + T * D^2 at e
+  change D^2 ≤ T * ∫ t in (0:ℝ)..T, F t ^ 2
+  apply le_of_mul_le_mul_left _ pos
+  linarith
+
+
+def squaredDrive (a s T : ℝ) (flag : Bool) :=
+  ∫ t in (0:ℝ)..T, (forceError (pulsePath a s T flag) a 0 t)^2
+
+theorem fast_drive (a s : ℝ) {T : ℝ} (pos : 0 < T) (flag : Bool)
+    (fast : T*a^2 ≤ |velocity (movedBounce a s) 0|) :
+    velocity (movedBounce a s) 0 ^ 2 / T ≤ squaredDrive a s T flag := by
+  have e := pulse_budget a s pos flag
+  have h : |velocity (movedBounce a s) 0| ≤ totalDrive (pulsePath a s T flag) a T := by
+    linarith
+  have b := pow_le_pow_left₀ (abs_nonneg _) h 2
+  rw [sq_abs] at b
+  rw [div_le_iff₀ pos,mul_comm]
+  exact b.trans (drive_square _ a pos)
+
+theorem fast_limit (a s : ℝ) (moving : velocity (movedBounce a s) 0 ≠ 0)
+    (flags : ℝ → Bool) :
+    Tendsto (fun T => squaredDrive a s T (flags T)) (𝓝[>] 0) atTop := by
+  have small : Tendsto (fun T : ℝ => T*a^2) (𝓝[>] 0) (𝓝 0) := by
+    have e : Tendsto (fun T : ℝ => T) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
+    simpa using e.mul_const (a^2)
+  refine tendsto_atTop.2 fun M => ?_
+  have h : Tendsto (fun T : ℝ => T*M) (𝓝[>] 0) (𝓝 0) := by
+    have e : Tendsto (fun T : ℝ => T) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
+    simpa using e.mul_const M
+  filter_upwards [self_mem_nhdsWithin,small.eventually (gt_mem_nhds (abs_pos.mpr moving)),
+    h.eventually (gt_mem_nhds (sq_pos_of_ne_zero moving))] with T pos fast bound
+  change 0 < T at pos
+  exact le_trans ((le_div_iff₀ pos).mpr (by rw [mul_comm]; exact bound.le))
+    (fast_drive a s pos (flags T) fast.le)
+
+
+theorem current_duration {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) {a s T M : ℝ} (ha : 0 < a) (ne : s ≠ 0)
+    (pos : 0 < T) (flag : Bool)
+    (cap : ∀ t ∈ Set.Icc 0 T, |forceError (pulsePath a s T flag) a 0 t| ≤ M) :
+    let j := readColumn B (bounceStart B u a s)
+    0 < 2 * |j| / (a^2 + M) ∧ 2 * |j| / (a^2 + M) ≤ T := by
+  intro j
+  have e := bounce_current B active unit shape ha s ne
+  have nz : j ≠ 0 := right_ne_zero_of_mul e.2.ne'
+  have nonneg := (abs_nonneg _).trans (cap 0 ⟨le_rfl,pos.le⟩)
+  have p : 0 < a^2 + M := by positivity
+  refine ⟨by positivity,(div_le_iff₀ p).mpr ?_⟩
+  unfold j
+  rw [e.1]
+  exact pulse_duration a s pos flag cap
+
 end CurrentVote
 
 end FinitePeak
@@ -18675,5 +18846,15 @@ end QuarterField
 #print axioms board_path
 #print axioms pulse_work
 #print axioms board_needs_drive
+#print axioms acceleration_budget
+#print axioms return_budget
+#print axioms pulse_ceiling
+#print axioms pulse_speed
+#print axioms pulse_budget
+#print axioms pulse_duration
+#print axioms drive_square
+#print axioms fast_drive
+#print axioms fast_limit
+#print axioms current_duration
 end
 end SpineCutBudget.Orbit
