@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument starts with a quantum history. Uniform averaging realizes its dephasing step. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
+1. The horizon argument starts with a quantum history. Repeated biased phase contacts recover its dephasing step in the limit. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
 2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction. The [information scan](#what-can-the-information-scan-determine) recovers the spatial response and tests whether the exchange model can realize a changing history. The [current construction](#can-currents-generate-the-probe-scale) starts from a trajectory without supplying its conformal profile. The [axis calibration](#can-the-probes-identify-the-light-cone) replaces the initial null scan with individual channels and pair sums.
 
 [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L301) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
@@ -930,6 +930,14 @@ By [Orbit.phase_contacts](../checks/SpineOrbit.lean#L20208), entry (i,j) acquire
 
 [Orbit.contact_history_limit](../checks/SpineOrbit.lean#L20258) applies that contraction at each of a fixed finite number of cuts. As the number of fresh contacts per cut grows, the entries converge to the same values as complete uniform phase averaging, including through the intervening unitaries. [Orbit.contact_state_limit](../checks/SpineOrbit.lean#L20284) identifies the result with the state used in the existing entropy calculation. The construction supplies the block labels, their phase encoding, the unitaries and independent inputs. It does not derive the horizon geometry or give a uniform bound over arbitrarily long histories.
 
+### What does the entropy of finite contacts predict at a horizon?
+
+For each fixed pair of cuts, compute the change in von Neumann entropy after using n fresh auxiliary systems at each step. [Orbit.history_density](../checks/SpineOrbit.lean#L20351) validates every finite state. [Orbit.entropy_limit](../checks/SpineOrbit.lean#L20313) passes to the limit by applying the continuous function −x log x on [0,1] to the matrices and taking the trace. Zero eigenvalues are allowed.
+
+[Orbit.batch_gain_limit](../checks/SpineOrbit.lean#L20385) gives the entropy change used in the horizon ledger. [Orbit.batch_budget](../checks/SpineOrbit.lean#L20390) shows that for any ε > 0, the finite entropy gain eventually lies below the registered information plus ε. The registered information is bounded both by the horizon heat flux divided by kT and by the cut memory heat divided by kT plus its Shannon entropy change. These two heats have different meanings. The bound uses the given ledger and does not compute the cost of refreshing the auxiliary systems.
+
+With both equalities in the horizon flux ledger, [Orbit.batch_field](../checks/SpineOrbit.lean#L20400) makes the Einstein equation equivalent to convergence of this entropy gain to η ΔA in every null direction. The limit increases the number of contacts at each fixed cut. It requires neither an external clock nor a finite batch that achieves exact dephasing. The geometry and the choice of which phases distinguish the blocks remain inputs.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -969,6 +977,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Contact entropy | [Orbit.entropy_limit](../checks/SpineOrbit.lean#L20313) | Entrywise convergence of density matrices implies convergence of von Neumann entropy, including at zero eigenvalues. | Fixed finite dimension. |
+| Contact entropy | [Orbit.history_density](../checks/SpineOrbit.lean#L20351) | Every finite contact history has a positive semidefinite matrix of trace one. | Nonnegative population ratio and fresh inputs. |
+| Contact entropy | [Orbit.batch_gain_limit](../checks/SpineOrbit.lean#L20385) | The entropy difference between two cuts converges to the horizon entropy used in the ledger. | Positive population ratio and fixed finite cuts. |
+| Contact entropy | [Orbit.batch_budget](../checks/SpineOrbit.lean#L20390) | For any positive tolerance, sufficiently large batches respect the registered information bound up to that tolerance. | Pointwise in the null direction. Memory and flux bounds use the supplied horizon history. |
+| Contact entropy | [Orbit.batch_field](../checks/SpineOrbit.lean#L20400) | The Einstein equation is equivalent to convergence of the batch entropy gain to η times area change. | Horizon geometry, d ≥ 3 and both flux ledger equalities supplied. |
 | Biased phase contacts | [Orbit.control_unit](../checks/SpineOrbit.lean#L20165) | A phase conditioned on the upper auxiliary level gives a unitary joint operation. | Unit modulus phases. |
 | Biased phase contacts | [Orbit.control_energy](../checks/SpineOrbit.lean#L20173) | The operation commutes with the total energy for every auxiliary gap. | System energy diagonal in the controlled basis. |
 | Biased phase contacts | [Orbit.phase_contacts](../checks/SpineOrbit.lean#L20208) | Each entry is multiplied by the nth power of its single-contact factor. | Fresh product preparation for each contact. |
@@ -976,7 +989,7 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Biased phase contacts | [Orbit.finite_survival](../checks/SpineOrbit.lean#L20238) | Every nonzero entry survives any finite batch. | The upper population is strictly smaller than the lower one. |
 | Biased phase contacts | [Orbit.contact_dephase](../checks/SpineOrbit.lean#L20219) | Each entry tends to the corresponding block projection entry even for converging inputs. | Positive ratio and phases separating the prescribed blocks. |
 | Biased phase contacts | [Orbit.contact_history_limit](../checks/SpineOrbit.lean#L20258) | Repeated contacts converge entrywise to the full phase orbit through intervening unitaries. | Fixed finite history length. The number of contacts per cut tends to infinity. |
-| Biased phase contacts | [Orbit.contact_state_limit](../checks/SpineOrbit.lean#L20284) | The limiting entries are those of the measurement history used in the entropy ledger. | No entropy convergence estimate or derivation of the cuts. |
+| Biased phase contacts | [Orbit.contact_state_limit](../checks/SpineOrbit.lean#L20284) | The limiting entries are those of the measurement history used in the entropy ledger. | The cuts are supplied. See the contact entropy results for convergence. |
 | Reversible thermal contacts | [Orbit.exchange_unit](../checks/SpineOrbit.lean#L20023) | The joint exchange is unitary at every contact angle. | Finite system and a two-level auxiliary system. |
 | Reversible thermal contacts | [Orbit.port_energy](../checks/SpineOrbit.lean#L20130) | Both excitation channels commute with total energy. | Equal excitation gaps matched to the auxiliary gap. |
 | Reversible thermal contacts | [Orbit.bath_return](../checks/SpineOrbit.lean#L20099) | At zero angle the reduced state equals the input. | Auxiliary population ratio r ≥ 0. |
@@ -2907,6 +2920,10 @@ python3 tools/registration_map.py --route Orbit.contact_state_limit Orbit.factor
 python3 tools/registration_map.py --route Orbit.contact_history_limit Orbit.phase_entry
 python3 tools/registration_map.py --route Orbit.finite_survival Orbit.phase_contacts
 python3 tools/registration_map.py --route Orbit.empty_contact Orbit.phase_entry
+python3 tools/registration_map.py --route Orbit.batch_field Orbit.contact_history_limit
+python3 tools/registration_map.py --route Orbit.batch_field Orbit.entropy_trace
+python3 tools/registration_map.py --route Orbit.batch_budget Orbit.bounds
+python3 tools/registration_map.py --route Orbit.history_density Orbit.phase_density
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

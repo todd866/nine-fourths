@@ -20289,6 +20289,129 @@ theorem contact_state_limit (G : QuantumHistory J B) (r : ℝ) (hr : 0 < r)
 
 end PhaseContact
 
+
+section ContactEntropy
+open Filter Topology
+open scoped Matrix.Norms.L2Operator
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+theorem density_spectrum (ρ : DensityMatrix J) :
+    _root_.spectrum ℝ ρ.mat ⊆ Set.Icc (0 : ℝ) 1 := by
+  rw [ρ.isHermitian.spectrum_real_eq_range_eigenvalues]
+  rintro _ ⟨i,rfl⟩
+  refine ⟨ρ.posSemidef.eigenvalues_nonneg i,?_⟩
+  exact (Finset.single_le_sum (f := ρ.isHermitian.eigenvalues)
+    (fun j _ => ρ.posSemidef.eigenvalues_nonneg j) (Finset.mem_univ i)).trans_eq
+      ρ.sum_eigenvalues_eq_one
+
+theorem entropy_trace (ρ : DensityMatrix J) :
+    (Matrix.trace (cfc Real.negMulLog ρ.mat)).re = vonNeumannEntropy ρ := by
+  rw [ρ.isHermitian.cfc_eq,Matrix.IsHermitian.cfc,Unitary.conjStarAlgAut_apply,
+    Matrix.trace_mul_cycle,ρ.isHermitian.eigenvectorUnitary.property.1,one_mul]
+  simp [vonNeumannEntropy,Complex.re_sum]
+
+theorem entropy_limit (σ : ℕ → DensityMatrix J) (ρ : DensityMatrix J)
+    (h : ∀ i j, Tendsto (fun n => (σ n).mat i j) atTop (𝓝 (ρ.mat i j))) :
+    Tendsto (fun n => vonNeumannEntropy (σ n)) atTop (𝓝 (vonNeumannEntropy ρ)) := by
+  have t : Tendsto (fun n => (σ n).mat) atTop (𝓝 ρ.mat) :=
+    tendsto_pi_nhds.mpr fun i => tendsto_pi_nhds.mpr (h i)
+  have f := t.cfc isCompact_Icc Real.negMulLog
+    (Eventually.of_forall fun n => density_spectrum (σ n))
+    (Eventually.of_forall fun n => (σ n).isHermitian.isSelfAdjoint)
+    (density_spectrum ρ) ρ.isHermitian.isSelfAdjoint Real.continuous_negMulLog.continuousOn
+  simp only [← entropy_trace]
+  apply Complex.continuous_re.continuousAt.tendsto.comp
+  unfold Matrix.trace
+  apply tendsto_finsetSum
+  intro i _
+  exact tendsto_pi_nhds.mp (tendsto_pi_nhds.mp f i) i
+
+theorem phase_density (w : J → ℂ) (unit : ∀ i, ‖w i‖ = 1) (r : ℝ) (hr : 0 ≤ r)
+    (ρ : DensityMatrix J) : ∃ σ : DensityMatrix J, σ.mat = phaseContact w r ρ.mat := by
+  have inv : (diagonal w)ᴴ * diagonal w = 1 := by
+    rw [diagonal_conjTranspose,diagonal_mul_diagonal]
+    simp [Complex.conj_mul',unit]
+  let τ := unitaryConjDensity inv ρ
+  have eq : phaseContact w r ρ.mat = ((1+r)⁻¹ : ℝ) • (ρ.mat + r • τ.mat) := by
+    ext i j
+    rw [phase_entry]
+    simp [τ,unitaryConjDensity,unitaryConj,diagonal_conjTranspose,mul_diagonal,diagonal_mul,
+      Complex.real_smul,contactFactor,div_eq_mul_inv]
+    ring
+  rw [eq]
+  refine ⟨⟨_,(ρ.posSemidef.add (τ.posSemidef.smul hr)).smul
+    (show (0 : ℝ) ≤ (1+r)⁻¹ by positivity),?_⟩,rfl⟩
+  rw [trace_smul,trace_add,trace_smul,ρ.trace_eq_one,τ.trace_eq_one,
+    show (1 : ℂ) + r • (1 : ℂ) = (1+r) • (1 : ℂ) by rw [add_smul,one_smul],
+    smul_smul,inv_mul_cancel₀ (show 1+r ≠ 0 by linarith),one_smul]
+
+variable {B : Type} [Fintype B] [DecidableEq B]
+
+omit [DecidableEq B] in
+theorem history_density (G : QuantumHistory J B) (r : ℝ) (hr : 0 ≤ r) (n m : ℕ) :
+    ∃ σ : DensityMatrix J, σ.mat = contactHistory G r n m := by
+  induction m with
+  | zero => exact ⟨G.ρ₀,rfl⟩
+  | succ m ih =>
+    obtain ⟨ρ,hρ⟩ := ih
+    rw [contactHistory,← hρ]
+    generalize n = k
+    induction k with
+    | zero => exact ⟨unitaryConjDensity (G.unitary m) ρ,rfl⟩
+    | succ k ih =>
+      obtain ⟨σ,hσ⟩ := ih
+      rw [Function.iterate_succ_apply',← hσ]
+      exact phase_density _ (fun i => PhaseOrbit.frequency_unit _) r hr σ
+
+noncomputable def batchState (G : QuantumHistory J B) (r : ℝ) (hr : 0 ≤ r) (n m : ℕ) :=
+  (history_density G r hr n m).choose
+
+theorem batch_entropy (G : QuantumHistory J B) (r : ℝ) (hr : 0 < r) (m : ℕ) :
+    Tendsto (fun n => vonNeumannEntropy (batchState G r hr.le n m)) atTop
+      (𝓝 (vonNeumannEntropy (PhaseOrbit.density G m))) := by
+  apply entropy_limit
+  intro i j
+  simp only [batchState,(history_density G r hr.le _ m).choose_spec]
+  exact contact_history_limit G r hr m i j
+
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {d : ℕ} {H : Measurer d}
+
+noncomputable def batchGain (D : Reading H) (a : ℝ) (ha : 0 < a) (k : Fin d → ℝ) (n : ℕ) :=
+  let G := (D.quantum.quantum k).hist
+  vonNeumannEntropy (batchState G a ha.le n (D.cut.pencil k).q) -
+    vonNeumannEntropy (batchState G a ha.le n (D.cut.pencil k).p)
+
+theorem batch_gain_limit (D : Reading H) (a : ℝ) (ha : 0 < a) (k : Fin d → ℝ) :
+    Tendsto (batchGain D a ha k) atTop (𝓝 (entropy D k)) :=
+  (batch_entropy (D.quantum.quantum k).hist a ha (D.cut.pencil k).q).sub
+    (batch_entropy (D.quantum.quantum k).hist a ha (D.cut.pencil k).p)
+
+theorem batch_budget (D : Reading H) (a : ℝ) (ha : 0 < a) {k : Fin d → ℝ}
+    (hk : IsNull k) {ε : ℝ} (pos : 0 < ε) :
+    ∀ᶠ n in atTop, batchGain D a ha k n < Real.log 2 * D.loss.bits k + ε ∧
+      Real.log 2 * D.loss.bits k ≤ PhaseOrbit.accounted D.cut k ∧
+      Real.log 2 * D.loss.bits k ≤ H.deltaQ k / H.bath.kT := by
+  obtain ⟨le,fluxBound⟩ := bounds D hk
+  have t := (batch_gain_limit D a ha k).eventually
+    (gt_mem_nhds (le.trans_lt (lt_add_of_pos_right _ pos)))
+  exact t.mono fun _ h => ⟨h,(PhaseOrbit.squeeze D.quantum hk).2,fluxBound⟩
+
+theorem batch_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (a : ℝ) (ha : 0 < a) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → Tendsto (batchGain (R x) a ha k) atTop
+        (𝓝 ((ms.measurer x).η * (ms.measurer x).deltaA k)) := by
+  rw [field R E hd]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
+  have t := batch_gain_limit (R x) a ha k
+  exact ⟨fun h => h ▸ t,fun h => tendsto_nhds_unique t h⟩
+
+end ContactEntropy
+
 end CurrentVote
 
 end FinitePeak
@@ -21428,5 +21551,14 @@ end QuarterField
 #print axioms finite_survival
 #print axioms contact_history_limit
 #print axioms contact_state_limit
+#print axioms density_spectrum
+#print axioms entropy_trace
+#print axioms entropy_limit
+#print axioms phase_density
+#print axioms history_density
+#print axioms batch_entropy
+#print axioms batch_gain_limit
+#print axioms batch_budget
+#print axioms batch_field
 end
 end SpineCutBudget.Orbit
