@@ -766,6 +766,14 @@ For nonzero center displacements u and v, a positive product estimates that they
 
 For independent channels, [Orbit.relative_no_choice](../checks/SpineOrbit.lean#L16595) gives exactly one-half success with equal prior probabilities for any binary decision invariant under a common swap, even with arbitrarily many shots. [Orbit.oriented_law](../checks/SpineOrbit.lean#L16530) realizes reversal by exchanging the stored batches. If an independent selector bit controls this operation, [Orbit.orientation_price](../checks/SpineOrbit.lean#L16544) gives a clearing threshold of kT times its entropy with any invariant finite record retained. The relative bit is one example. This prices the selector alone. The shared pairing and the selector are inputs, and the model leaves the origin of a common time direction open.
 
+### How much direction information must a network retain?
+
+Give each oscillator a sign for which side of the common center its bounce lies on. Each edge stores agreement or disagreement. An anchor also retains its own sign. [Orbit.record_components](../checks/SpineOrbit.lean#L16619) shows exactly what this forgets. Flipping all signs in any connected group without an anchor leaves every record unchanged. [Orbit.anchors_iff](../checks/SpineOrbit.lean#L16652) shows that one anchor anywhere in each connected group suffices for exact recovery. Additional internal comparisons cannot replace that sign.
+
+[Orbit.network_risk](../checks/SpineOrbit.lean#L16722) uses the same three batches at a node for all its incident edges. With exact anchors and m independent shots at each setting within a node, the reconstruction error probability is at most the sum over nodes of 2/(m |Δᵢ|²), where Δᵢ is the true difference between the two outer populations. Each displacement must be nonzero. The bound allows correlations between nodes and can exceed one. The decoder uses an abstract inverse on consistent records.
+
+For exact comparisons with every sign assignment possible, [Orbit.anchor_reset](../checks/SpineOrbit.lean#L16705) gives the same coverage criterion for clearing the signs at zero heat budget while retaining the record. [Orbit.component_price](../checks/SpineOrbit.lean#L16784) gives the threshold kT log 2 for a fair flip of one unanchored component with all other variation fixed. These statements price clearing the original signs. They leave the cost of obtaining, maintaining and eventually clearing the anchors open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -805,6 +813,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Network orientation | [Orbit.record_components](../checks/SpineOrbit.lean#L16619) | Two sign assignments give identical records exactly when their disagreement is constant within each connected component and absent at anchors. | Edges compare equality of signs. Connectivity ignores edge direction. |
+| Network orientation | [Orbit.anchors_iff](../checks/SpineOrbit.lean#L16652) | All signs can be recovered exactly iff every connected component contains an anchor. | Exact comparisons and trusted anchor signs. |
+| Network orientation | [Orbit.sample_exact](../checks/SpineOrbit.lean#L16686) | Correct nonzero outer differences give every edge comparison simultaneously. | Each oscillator reuses one batch across all incident edges. |
+| Network orientation | [Orbit.network_risk](../checks/SpineOrbit.lean#L16722) | The probability of incorrect reconstruction is bounded by the sum of individual sign error bounds. | Known anchors, component coverage, correct marginal laws, nonzero displacements. |
+| Network orientation | [Orbit.anchor_reset](../checks/SpineOrbit.lean#L16705) | Clearing the signs with zero heat budget given the exact record is possible iff every component has an anchor. | Full support on sign assignments, finite network and the model clearing criterion. |
+| Network orientation | [Orbit.component_hidden](../checks/SpineOrbit.lean#L16768) | Flipping every sign in an unanchored component preserves the entire retained record. | Unanchored component. |
+| Network orientation | [Orbit.component_price](../checks/SpineOrbit.lean#L16784) | The clearing threshold is kT times the entropy of the unresolved component flip. | Fixed base signs and one random component flip. |
 | Relative direction | [Orbit.relative_error](../checks/SpineOrbit.lean#L16503) | The sign of the paired score estimates whether two bounce centers lie on the same side. The error bound includes ties. | Correct individual sampling laws, two nonzero displacements and shared settings. |
 | Relative direction | [Orbit.relative_symmetry](../checks/SpineOrbit.lean#L16469) | One swap negates the score. Two preserve it. | Matched outer settings across channels. |
 | Relative direction | [Orbit.batch_reversal](../checks/SpineOrbit.lean#L16475) | Reversing the profile exchanges the two outer batches in probability. | Product sampling in one window. |
@@ -2474,6 +2489,11 @@ python3 tools/registration_map.py --route Orbit.oriented_law Orbit.batch_reversa
 python3 tools/registration_map.py --route Orbit.relative_price Orbit.orientation_price
 python3 tools/registration_map.py --route Orbit.relative_price Orbit.relative_symmetry
 python3 tools/registration_map.py --route Orbit.relative_write Orbit.relative_symmetry
+python3 tools/registration_map.py --route Orbit.network_risk Orbit.sample_exact
+python3 tools/registration_map.py --route Orbit.network_risk Orbit.ordered_center
+python3 tools/registration_map.py --route Orbit.network_risk Orbit.anchors_iff
+python3 tools/registration_map.py --route Orbit.anchor_reset Orbit.record_components
+python3 tools/registration_map.py --route Orbit.component_price Orbit.component_hidden
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

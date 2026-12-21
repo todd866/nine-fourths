@@ -16608,6 +16608,197 @@ theorem relative_no_choice (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l m :
   intro z _
   cases h : choose z <;> simp [h,W]
 
+
+section DirectionNetwork
+variable {V : Type} (edge : V → V → Prop) (anchor : V → Prop)
+
+def directionRecord (x : V → Bool) :=
+  ((fun i j => if edge i j then decide (x i = x j) else false),
+   (fun i => if anchor i then x i else false))
+
+theorem record_components (x y : V → Bool) :
+    directionRecord edge anchor x = directionRecord edge anchor y ↔
+      (∀ i j, Relation.EqvGen edge i j → (x i ^^ y i) = (x j ^^ y j)) ∧
+      ∀ i, anchor i → x i = y i := by
+  constructor
+  · intro eq
+    constructor
+    · intro i j path
+      induction path with
+      | rel i j e =>
+        have r := congrFun (congrFun (congrArg Prod.fst eq) i) j
+        simp only [directionRecord,ite_eq_left e] at r
+        revert r
+        cases x i <;> cases x j <;> cases y i <;> cases y j <;> decide
+      | refl => rfl
+      | symm _ _ _ ih => exact ih.symm
+      | trans _ _ _ _ _ ih jh => exact ih.trans jh
+    intro i a
+    simpa [directionRecord,a] using congrFun (congrArg Prod.snd eq) i
+  rintro ⟨same,fixed⟩
+  apply Prod.ext
+  · funext i j
+    by_cases h : edge i j
+    · have r := same i j (.rel i j h)
+      simp only [directionRecord,ite_eq_left h]
+      revert r
+      cases x i <;> cases x j <;> cases y i <;> cases y j <;> decide
+    simp [directionRecord,h]
+  funext i
+  by_cases a : anchor i
+  · simp [directionRecord,a,fixed i a]
+  simp [directionRecord,a]
+
+theorem anchors_iff :
+    Function.Injective (directionRecord edge anchor) ↔
+      ∀ i, ∃ j, Relation.EqvGen edge i j ∧ anchor j := by
+  constructor
+  · intro inj i
+    by_contra! h
+    let x := fun _ : V => false
+    let y := fun j => decide (Relation.EqvGen edge i j)
+    have eq : directionRecord edge anchor x = directionRecord edge anchor y := by
+      apply (record_components edge anchor x y).mpr
+      constructor
+      · intro j k path
+        have e : Relation.EqvGen edge i j ↔ Relation.EqvGen edge i k :=
+          ⟨fun p => .trans _ _ _ p path, fun p => .trans _ _ _ p (.symm _ _ path)⟩
+        simp [x,y,e]
+      intro j a
+      have ne : ¬ Relation.EqvGen edge i j := fun p => h j p a
+      simp [x,y,ne]
+    have e := congrFun (inj eq) i
+    simp [x,y,Relation.EqvGen.refl] at e
+  intro covers x y eq
+  obtain ⟨same,fixed⟩ := (record_components edge anchor x y).mp eq
+  funext i
+  obtain ⟨j,path,a⟩ := covers i
+  have e := same i j path
+  rw [fixed j a,Bool.xor_self] at e
+  revert e
+  cases x i <;> cases y i <;> decide
+
+
+def sampleRecord (w : V → ProbeBatch m) (x : V → Bool) :=
+  ((fun i j => if edge i j then relativeWord (w i,w j) else false),
+   (fun i => if anchor i then x i else false))
+
+theorem sample_exact (w : V → ProbeBatch m) (u : V → ℝ)
+    (ok : ∀ i, 0 < u i * orderedRead (w i)) :
+    let x := fun i => decide (0 < u i)
+    sampleRecord edge anchor w x = directionRecord edge anchor x := by
+  intro x
+  refine Prod.ext ?_ rfl
+  funext i j
+  by_cases e : edge i j
+  · simp only [sampleRecord,directionRecord,ite_eq_left e,relativeWord,relativeScore,x]
+    rcases (mul_pos_iff.mp (ok i)) with ⟨p,r⟩ | ⟨p,r⟩ <;>
+      rcases (mul_pos_iff.mp (ok j)) with ⟨q,s⟩ | ⟨q,s⟩
+    · simp [p,q,mul_pos r s]
+    · simp [p,q.not_gt,(mul_neg_of_pos_of_neg r s).not_gt]
+    · simp [p.not_gt,q,(mul_neg_of_neg_of_pos r s).not_gt]
+    · simp [p.not_gt,q.not_gt,mul_pos_of_neg_of_neg r s]
+  simp [sampleRecord,directionRecord,e]
+
+variable [Fintype V] [DecidableEq V]
+
+theorem anchor_reset (law : ProbDist (V → Bool)) (full : ∀ x, 0 < law.prob x)
+    (bath : ThermalBath) :
+    RecordRecovery.ClearGiven bath law id (directionRecord edge anchor) (fun _ => false) 0 ↔
+      ∀ i, ∃ j, Relation.EqvGen edge i j ∧ anchor j := by
+  have inj : Function.Injective (fun x => (id x,directionRecord edge anchor x)) :=
+    fun _ _ h => congrArg Prod.fst h
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,← anchors_iff]
+  constructor
+  · intro h
+    have le := nonpos_of_mul_nonpos_right h bath.kT_pos
+    have eq := le_antisymm (shannonEntropy_push_le (directionRecord edge anchor) law)
+      (sub_nonpos.mp le)
+    have sep := (shannonEntropy_push_eq_iff_injOn _ _).mp eq
+    exact fun x y e => sep (full x) (full y) e
+  intro sep
+  rw [shannonEntropy_push_of_injective sep,sub_self,mul_zero]
+
+theorem network_risk (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
+    (cold : last P hq l < 1/2) {d : ℝ} (hd : 0 < d) (A : ℝ)
+    (a u : V → ℝ) (ha : ∀ i, 0 < a i) (nu : ∀ i, u i ≠ 0) (hm : 0 < m)
+    (covers : ∀ i, ∃ j, Relation.EqvGen edge i j ∧ anchor j)
+    (law : ProbDist (V → ProbeBatch m))
+    (marg : ∀ i E, eventMass law (fun w => E (w i)) =
+      eventMass (windowLaw P hq k l m A d (movedBounce (a i) (u i))) E) :
+    let x := fun i => decide (0 < u i)
+    let decode := Function.invFun (directionRecord edge anchor)
+    eventMass law (fun w => decode (sampleRecord edge anchor w x) ≠ x) ≤
+      ∑ i, 2 / (m * |sideGap P hq k l A d (a i) (u i)|^2) := by
+  intro x decode
+  let bad := fun i (w : V → ProbeBatch m) => u i * orderedRead (w i) ≤ 0
+  have cost (i : V) : eventMass law (bad i) ≤
+      2 / (m * |sideGap P hq k l A d (a i) (u i)|^2) := by
+    unfold bad
+    rw [marg i (fun z => u i * orderedRead z ≤ 0)]
+    exact (ordered_center P hq k l cold (ha i) hd A (u i) (nu i) hm).2
+  refine le_trans ?_ (Finset.sum_le_sum (fun i _ => cost i))
+  unfold eventMass
+  rw [Finset.sum_comm]
+  apply Finset.sum_le_sum
+  intro w _
+  have nn (i : V) (_ : i ∈ Finset.univ) : 0 ≤ if bad i w then law.prob w else 0 := by
+    split
+    · exact law.nonneg w
+    exact le_rfl
+  by_cases h : ∀ i, 0 < u i * orderedRead (w i)
+  · have eq : decode (sampleRecord edge anchor w x) = x := by
+      rw [sample_exact edge anchor w u h]
+      exact Function.leftInverse_invFun ((anchors_iff edge anchor).mpr covers) x
+    rw [ite_eq_right (not_not.mpr eq)]
+    exact Finset.sum_nonneg nn
+  push Not at h
+  obtain ⟨i,hi⟩ := h
+  have bound := Finset.single_le_sum nn (Finset.mem_univ i)
+  rw [ite_eq_left (show bad i w from hi)] at bound
+  split
+  · exact bound
+  exact (law.nonneg w).trans bound
+
+
+def componentFlip (i : V) (x : V → Bool) (b : Bool) :=
+  fun j => if Relation.EqvGen edge i j then x j ^^ b else x j
+
+omit [Fintype V] [DecidableEq V] in
+theorem component_hidden (i : V) (miss : ∀ j, Relation.EqvGen edge i j → ¬ anchor j)
+    (x : V → Bool) (b : Bool) :
+    directionRecord edge anchor (componentFlip edge i x b) = directionRecord edge anchor x := by
+  apply (record_components edge anchor _ _).mpr
+  constructor
+  · intro j k path
+    have e : Relation.EqvGen edge i j ↔ Relation.EqvGen edge i k :=
+      ⟨fun p => .trans _ _ _ p path,fun p => .trans _ _ _ p (.symm _ _ path)⟩
+    by_cases h : Relation.EqvGen edge i k
+    · simp only [componentFlip,e,ite_eq_left h]
+      cases x j <;> cases x k <;> cases b <;> decide
+    simp [componentFlip,e,h]
+  intro j a
+  have ne : ¬ Relation.EqvGen edge i j := fun p => miss j p a
+  simp [componentFlip,ne]
+
+theorem component_price (i : V) (miss : ∀ j, Relation.EqvGen edge i j → ¬ anchor j)
+    (x : V → Bool) (coin : ProbDist Bool) (bath : ThermalBath) (Q : ℝ) :
+    let signs := componentFlip edge i x
+    RecordRecovery.ClearGiven bath coin signs
+      (fun b => directionRecord edge anchor (signs b)) (fun _ => false) Q ↔
+      bath.kT * shannonEntropy coin ≤ Q := by
+  intro signs
+  have same : (fun b => directionRecord edge anchor (signs b)) =
+      fun _ => directionRecord edge anchor x := funext (component_hidden edge anchor i miss x)
+  have inj : Function.Injective (fun b => (signs b,directionRecord edge anchor x)) := by
+    intro b c h
+    have e := congrFun (congrArg Prod.fst h) i
+    simpa [signs,componentFlip,Relation.EqvGen.refl] using e
+  rw [same,RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,
+    pushDist_const,shannonEntropy_pointMass,sub_zero]
+
+end DirectionNetwork
+
 end FinitePeak
 
 end CurrentMetric
@@ -17555,5 +17746,12 @@ end QuarterField
 #print axioms relative_price
 #print axioms relative_write
 #print axioms relative_no_choice
+#print axioms record_components
+#print axioms anchors_iff
+#print axioms sample_exact
+#print axioms anchor_reset
+#print axioms network_risk
+#print axioms component_hidden
+#print axioms component_price
 end
 end SpineCutBudget.Orbit
