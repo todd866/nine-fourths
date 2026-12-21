@@ -623,6 +623,14 @@ This result isolates uncertainty in the frequencies. The population probabilitie
 
 [Orbit.count_transfer](../checks/SpineOrbit.lean#L14177) identifies the limiting entropy estimate with the scaled mutual information response. This is a limit in probability under the stated preparation and independent sampling laws. The theorem still assumes the geometry, temperature match and limiting calibration and flux tests. It does not derive a field equation from a single finite data set.
 
+### How much stress information can the counts determine?
+
+[Orbit.count_balance](../checks/SpineOrbit.lean#L14238) derives calibration at the oscillator array temperature from the energy and entropy limits. [Orbit.count_einstein](../checks/SpineOrbit.lean#L14293) uses differential geometry directly. Its source test fits energy to κ c times the null contraction of stress. Its curvature test fits information to η c times the null contraction of Ricci curvature. For a conserved symmetric source passing the first test, the second is equivalent to Einstein’s equation with a cosmological constant. This route needs no separate heat, area, bath or horizon temperature data.
+
+[Orbit.source_family](../checks/SpineOrbit.lean#L14386) classifies the possible sources when the curvature test holds. Divide trace-reversed Ricci curvature by the gravitational coupling to obtain one conserved fit. Every other symmetric conserved fit differs by a constant times the metric. Null directions hide the metric term. Conservation and connectedness make its coefficient constant across the region. The converse uses the explicit assumption that constant scalar fields have zero derivative.
+
+This calculation supplies a consistency test for a proposed geometry. It still uses a Ricci tensor, a null frame, differential operators with geometric identities, shared normalizations and the thermal frequency law. It leaves the origin of geometry and the value of the constant open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -662,6 +670,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Counted stress | [Orbit.count_einstein](../checks/SpineOrbit.lean#L14293) | Given a conserved source matching the energy counts, the curvature test is equivalent to Einstein’s equation with a constant cosmological term. | Differential geometry, symmetric tensors, shared constants and count limits. |
+| Counted stress | [Orbit.count_balance](../checks/SpineOrbit.lean#L14238) | The array temperature calibrates the count estimates in every direction. | The model relates bias to frequency and boost scale. |
+| Counted stress | [Orbit.source_family](../checks/SpineOrbit.lean#L14386) | All compatible symmetric conserved sources form a family differing by constant multiples of the metric. | Assumes a curvature fit and a derivative that kills constants. |
+| Counted stress | [Orbit.canonical_read](../checks/SpineOrbit.lean#L14326) | The trace-reversed Ricci source fits the energy counts iff the entropy counts fit curvature. | The curvature tensor is supplied. |
+| Counted stress | [Orbit.canonical_conserved](../checks/SpineOrbit.lean#L14321) | The trace-reversed Ricci source is conserved. | Uses contracted Bianchi and metric compatibility. |
+| Counted stress | [Orbit.conserved_shift](../checks/SpineOrbit.lean#L14355) | Conserved symmetric fits to the same null data can differ only by a constant metric term. | Uses connectedness and the same divergence operator. |
 | Qubit counts | [Orbit.counted_field](../checks/SpineOrbit.lean#L14188) | Calibration, crossing flux and the entropy–area test use finite counts at each drive. | Probability limits with supplied geometry, temperature match and independent batches. |
 | Qubit counts | [Orbit.count_transfer](../checks/SpineOrbit.lean#L14177) | The estimated entropy response has the same limiting targets as the scaled quantum mutual information. | The estimator uses reference log odds and a population difference. |
 | Qubit counts | [Orbit.count_energy_limit](../checks/SpineOrbit.lean#L14145) | Measured population changes and estimated frequencies give the energy quadratic form in probability. | Known scale, labelled modes and a separate output pair per mode. |
@@ -2139,6 +2153,13 @@ python3 tools/registration_map.py --route Orbit.counted_field Orbit.output_risk
 python3 tools/registration_map.py --route Orbit.counted_field Orbit.quarter_account
 python3 tools/registration_map.py --route Orbit.counted_field Orbit.count_transfer
 python3 tools/registration_map.py --route Orbit.counted_field Orbit.finite_field
+python3 tools/registration_map.py --route Orbit.count_einstein Orbit.count_energy_limit
+python3 tools/registration_map.py --route Orbit.count_einstein Orbit.count_info_limit
+python3 tools/registration_map.py --route Orbit.count_balance Orbit.counted_information
+python3 tools/registration_map.py --route Orbit.source_family Orbit.canonical_conserved
+python3 tools/registration_map.py --route Orbit.source_family Orbit.canonical_read
+python3 tools/registration_map.py --route Orbit.source_family Orbit.conserved_shift
+python3 tools/registration_map.py --route Orbit.source_family Orbit.output_risk
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

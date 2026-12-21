@@ -14223,6 +14223,195 @@ theorem counted_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
   refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
   exact count_transfer _ _ deep large many k _ _
 
+
+/-- The measured source test and the curvature test share the same count law. -/
+def sourceTest (hd : 3 ≤ d) (depth size shots : ℝ → ℕ) (c : ℝ)
+    (T : Matrix (Fin d) (Fin d) ℝ) :=
+  ∀ u ∈ fan hd, inProb (countBank D initial depth size shots u)
+    (fun t w => countEnergy D t w) ((D.κ*c) * (u ⬝ᵥ (T *ᵥ u)))
+
+def curvatureTest (hd : 3 ≤ d) (depth size shots : ℝ → ℕ) (η c : ℝ)
+    (R : Matrix (Fin d) (Fin d) ℝ) :=
+  ∀ u ∈ fan hd, inProb (countBank D initial depth size shots u)
+    (fun t w => countInfo t w) ((η*c) * (u ⬝ᵥ (R *ᵥ u)))
+
+theorem count_balance (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (large : Tendsto size (𝓝[≠] 0) atTop) (many : enoughCounts shots) (u : Fin d → ℝ) :
+    inProb (countBank D initial depth size shots u)
+      (fun t w => D.temperature * countInfo t w - countEnergy D t w) 0 := by
+  have h := prob_pair (count_info_limit D initial deep many size u)
+    (count_energy_limit D initial deep large many u) (fun y z => D.temperature * y - z)
+    (by fun_prop)
+  rw [ArrayData.first_law,sub_self] at h
+  exact h
+
+theorem source_curvature (hd : 3 ≤ d) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (large : Tendsto size (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    {η c ħ : ℝ} (he : 0 < η) (hc : 0 < c) (hp : 0 < ħ) (same : D.ħ = ħ)
+    {R T : Matrix (Fin d) (Fin d) ℝ} (sr : R.IsSymm) (st : T.IsSymm)
+    (fitLaw : sourceTest D initial hd depth size shots c T) :
+    curvatureTest D initial hd depth size shots η c R ↔
+      ∃ f : ℝ, couplingConstant ħ η • T = R + f • minkowskiMatrix d := by
+  have kt := D.kp
+  have temp : 0 < D.temperature := by rw [ArrayData.temperature,same]; positivity
+  have factor : D.temperature * (η*c) * couplingConstant ħ η = D.κ*c := by
+    rw [ArrayData.temperature,same,couplingConstant]
+    field_simp
+  have one (u : Fin d → ℝ) (hu : u ∈ fan hd) :
+      inProb (countBank D initial depth size shots u)
+        (fun t w => countInfo t w) ((η*c) * (u ⬝ᵥ (R *ᵥ u))) ↔
+      u ⬝ᵥ ((couplingConstant ħ η • T - R) *ᵥ u) = 0 := by
+    have e := prob_unique (count_energy_limit D initial deep large many u) (fitLaw u hu)
+    rw [ArrayData.first_law,← factor] at e
+    have lim := count_info_limit D initial deep many size u
+    rw [Matrix.sub_mulVec,dotProduct_sub,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,
+      sub_eq_zero]
+    have b := mul_left_cancel₀ temp.ne' (show D.temperature *
+        (u ⬝ᵥ (D.form D.entropyWeight *ᵥ u)) = D.temperature *
+        (η*c * (couplingConstant ħ η * (u ⬝ᵥ (T *ᵥ u)))) by
+      simpa only [mul_assoc] using e)
+    rw [b] at lim
+    constructor
+    · intro h
+      exact mul_left_cancel₀ (mul_pos he hc).ne' (prob_unique lim h)
+    intro h
+    rwa [h] at lim
+  constructor
+  · intro test
+    obtain ⟨f,e⟩ := symm_eq_smul_minkowski_of_fan_vanish hd _
+      ((st.smul (couplingConstant ħ η)).sub sr)
+      (fun u hu => (one u ((mem_fan hd u).mpr hu)).mp (test u ((mem_fan hd u).mpr hu)))
+    exact ⟨f,by rw [← e]; abel⟩
+  rintro ⟨f,e⟩ u hu
+  apply (one u hu).mpr
+  rw [e,add_sub_cancel_left,Matrix.smul_mulVec,dotProduct_smul,
+    show u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = 0 from (inFan_isNull hd ((mem_fan hd u).mp hu)).1,
+    smul_zero]
+
+variable {M : Type*}
+
+theorem count_einstein (hd : 3 ≤ d) (S : SpacetimeDiffGeom M d)
+    (modes : M → ArrayData d n) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (large : Tendsto size (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) {η c ħ : ℝ} (he : 0 < η) (hc : 0 < c)
+    (hp : 0 < ħ) (same : ∀ x, (modes x).ħ = ħ)
+    (sr : ∀ x, (S.R x).IsSymm) (st : ∀ x, (S.T x).IsSymm)
+    (source : ∀ x, sourceTest (modes x) (seed x) hd depth size shots c (S.T x)) :
+    (∀ x, curvatureTest (modes x) (seed x) hd depth size shots η c (S.R x)) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        S.R x - ((1 / 2 : ℝ) * minkowskiTrace (S.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant ħ η • S.T x := by
+  have localLaw := fun x => source_curvature (modes x) (seed x) hd deep large many
+    he hc hp (same x) (sr x) (st x) (source x)
+  constructor
+  · intro h
+    choose f hf using fun x => (localLaw x).mp (h x)
+    exact einstein_of_proportional_and_bianchi S _ f hf
+  rintro ⟨Λ,e⟩ x
+  apply (localLaw x).mpr
+  refine ⟨Λ - (1/2 : ℝ) * minkowskiTrace (S.R x),?_⟩
+  rw [← e x,sub_smul]
+  abel
+
+
+def canonicalSource (S : SpacetimeDiffGeom M d) (ħ η : ℝ) :=
+  (couplingConstant ħ η)⁻¹ • (S.R -
+    (1/2 : ℝ) • scalarMetricField d (fun x => minkowskiTrace (S.R x)))
+
+theorem canonical_conserved (S : SpacetimeDiffGeom M d) (ħ η : ℝ) :
+    S.div (canonicalSource S ħ η) = 0 := by
+  rw [canonicalSource,map_smul,map_sub,map_smul,S.div_scalar_metric,
+    S.contracted_bianchi,sub_self,smul_zero]
+
+theorem canonical_read (hd : 3 ≤ d) (S : SpacetimeDiffGeom M d) (x : M)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (large : Tendsto size (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) {η c ħ : ℝ} (he : 0 < η) (hp : 0 < ħ) (same : D.ħ = ħ) :
+    sourceTest D initial hd depth size shots c (canonicalSource S ħ η x) ↔
+      curvatureTest D initial hd depth size shots η c (S.R x) := by
+  have temp : 0 < D.temperature := by
+    have := D.kp
+    rw [ArrayData.temperature,same]
+    positivity
+  have factor : D.κ*c * (couplingConstant ħ η)⁻¹ = D.temperature * (η*c) := by
+    rw [ArrayData.temperature,same,couplingConstant]
+    field_simp
+  unfold sourceTest curvatureTest
+  refine forall_congr' fun u => forall_congr' fun hu => ?_
+  have hn := inFan_isNull hd ((mem_fan hd u).mp hu)
+  simp only [canonicalSource,Pi.smul_apply,Pi.sub_apply,scalarMetricField,
+    Matrix.smul_mulVec,Matrix.sub_mulVec,dotProduct_smul,dotProduct_sub,
+    show u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = 0 from hn.1,mul_zero,sub_zero,smul_eq_mul]
+  rw [← mul_assoc,factor,mul_assoc]
+  have e := count_energy_limit D initial deep large many u
+  rw [ArrayData.first_law] at e
+  have i := count_info_limit D initial deep many size u
+  constructor
+  · intro h
+    have z := mul_left_cancel₀ temp.ne' (prob_unique e h)
+    rwa [z] at i
+  intro h
+  rwa [prob_unique i h] at e
+
+theorem conserved_shift (hd : 3 ≤ d) (S : SpacetimeDiffGeom M d)
+    (modes : M → ArrayData d n) (seed : M → Fin n → LadderState ℕ)
+    (depth size shots : ℝ → ℕ) {c : ℝ} (hc : 0 < c)
+    {A B : M → Matrix (Fin d) (Fin d) ℝ}
+    (sa : ∀ x, (A x).IsSymm) (sb : ∀ x, (B x).IsSymm)
+    (da : S.div A = 0) (db : S.div B = 0)
+    (a : ∀ x, sourceTest (modes x) (seed x) hd depth size shots c (A x)) :
+    (∀ x, sourceTest (modes x) (seed x) hd depth size shots c (B x)) ↔
+      ∃ z : ℝ, ∀ x, B x = A x + z • minkowskiMatrix d := by
+  constructor
+  · intro b
+    have diff (x : M) : ∃ f : ℝ, B x - A x = f • minkowskiMatrix d := by
+      apply symm_eq_smul_minkowski_of_fan_vanish hd _ ((sb x).sub (sa x))
+      intro u hu
+      have mem := (mem_fan hd u).mpr hu
+      rw [Matrix.sub_mulVec,dotProduct_sub,sub_eq_zero]
+      exact mul_left_cancel₀ (mul_pos (modes x).kp hc).ne'
+        (prob_unique (b x u mem) (a x u mem))
+    choose f hf using diff
+    have h : B - A = scalarMetricField d f := funext hf
+    have flat : S.extDeriv f = 0 := by
+      rw [← S.div_scalar_metric,h.symm,map_sub,db,da,sub_self]
+    obtain ⟨z,hz⟩ := S.connected_const f flat
+    exact ⟨z,fun x => by rw [← hz x,← hf x]; abel⟩
+  rintro ⟨z,e⟩ x u hu
+  have hn := inFan_isNull hd ((mem_fan hd u).mp hu)
+  rw [e x,Matrix.add_mulVec,Matrix.smul_mulVec,dotProduct_add,dotProduct_smul,
+    show u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = 0 from hn.1,smul_zero,add_zero]
+  exact a x u hu
+
+
+theorem source_family (hd : 3 ≤ d) (S : SpacetimeDiffGeom M d)
+    (modes : M → ArrayData d n) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (large : Tendsto size (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) {η c ħ : ℝ} (he : 0 < η) (hc : 0 < c)
+    (hp : 0 < ħ) (same : ∀ x, (modes x).ħ = ħ) (sr : ∀ x, (S.R x).IsSymm)
+    (fit : ∀ x, curvatureTest (modes x) (seed x) hd depth size shots η c (S.R x))
+    (constants : ∀ z : ℝ, S.extDeriv (fun _ => z) = 0)
+    (B : M → Matrix (Fin d) (Fin d) ℝ) (sb : ∀ x, (B x).IsSymm) :
+    (S.div B = 0 ∧ ∀ x, sourceTest (modes x) (seed x) hd depth size shots c (B x)) ↔
+      ∃ z : ℝ, ∀ x, B x = canonicalSource S ħ η x + z • minkowskiMatrix d := by
+  have sm : (minkowskiMatrix d).IsSymm := by simp [minkowskiMatrix,Matrix.IsSymm]
+  have sa (x : M) : (canonicalSource S ħ η x).IsSymm := by
+    simp only [canonicalSource,Pi.smul_apply,Pi.sub_apply,scalarMetricField]
+    exact ((sr x).sub ((sm.smul _).smul _)).smul _
+  have a := fun x => (canonical_read (modes x) (seed x) hd S x deep large many he hp
+    (same x)).mpr (fit x)
+  have da := canonical_conserved S ħ η
+  have eq := fun db => conserved_shift hd S modes seed depth size shots hc sa sb da db a
+  constructor
+  · rintro ⟨db,b⟩
+    exact (eq db).mp b
+  intro h
+  have db : S.div B = 0 := by
+    obtain ⟨z,e⟩ := h
+    have field : B = canonicalSource S ħ η + scalarMetricField d (fun _ => z) := funext e
+    rw [field,map_add,da,S.div_scalar_metric,zero_add]
+    exact constants z
+  exact ⟨db,(eq db).mpr h⟩
+
 end QuarterField
 #print axioms bounds
 #print axioms funds
@@ -15054,5 +15243,12 @@ end QuarterField
 #print axioms count_info_limit
 #print axioms count_transfer
 #print axioms counted_field
+#print axioms count_balance
+#print axioms source_curvature
+#print axioms count_einstein
+#print axioms canonical_conserved
+#print axioms canonical_read
+#print axioms conserved_shift
+#print axioms source_family
 end
 end SpineCutBudget.Orbit
