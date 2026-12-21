@@ -28005,6 +28005,112 @@ theorem readout_from_past {m : ℕ} (w : Fin m → B) :
 
 end WordTones
 
+section RotorGrid
+open KerrNewman
+variable (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+
+/-- Relative phase of the two rotor levels for action parameter t in inverse energy units. -/
+noncomputable def rotorBeat (S J Q m t : ℝ) :=
+  Circle.exp (t * rotorE pc S J Q m true) / Circle.exp (t * rotorE pc S J Q m false)
+
+theorem beat_draw (S J Q m t : ℝ) :
+    rotorBeat pc S J Q m t = Circle.exp (t * spinDraw pc S J Q m) := by
+  rw [rotorBeat,← Circle.exp_sub,← mul_sub]
+  rfl
+
+noncomputable def gridStep (d : ℝ) (N : ℕ) := 2 * Real.pi / (N * d)
+
+theorem beat_sample (hS : 0 < S) (hm : 0 < m) (small : m < 2*J)
+    {N : ℕ} [NeZero N] (y : ZMod N) :
+    rotorBeat pc S J Q m (y.val * gridStep (spinDraw pc S J Q m) N) = ZMod.toCircle y := by
+  have hd := spin_draw_pos pc hS J Q m hm small
+  rw [beat_draw,gridStep]
+  have eq : (y.val : ℝ) * (2 * Real.pi / (N * spinDraw pc S J Q m)) * spinDraw pc S J Q m =
+      2 * Real.pi * y.val / N := by field_simp
+  rw [eq]
+  apply Subtype.ext
+  rw [Circle.coe_exp,ZMod.toCircle_apply]
+  push_cast
+  rw [div_mul_eq_mul_div, mul_right_comm (2 * _ : ℂ)]
+
+theorem beat_lag {d e : ℝ} (he : 0 < e) (lt : e < d) {N : ℕ} [NeZero N] :
+    Circle.exp (gridStep d N * e) ^ N ≠ 1 := by
+  rw [← Circle.exp_nsmul,nsmul_eq_mul,ne_eq,Circle.exp_eq_one]
+  rintro ⟨k,h⟩
+  have hd := he.trans lt
+  have hn : (0 : ℝ) < N := by exact_mod_cast NeZero.pos N
+  have eq : (N : ℝ) * (gridStep d N * e) = e / d * (2 * Real.pi) := by
+    unfold gridStep
+    field_simp
+  rw [eq] at h
+  have r := mul_right_cancel₀ (by positivity : 2 * Real.pi ≠ 0) h
+  have pos : (0 : ℝ) < k := r ▸ div_pos he hd
+  have low : (k : ℝ) < 1 := r ▸ (div_lt_one hd).mpr lt
+  have : 0 < k := by exact_mod_cast pos
+  have : k < 1 := by exact_mod_cast low
+  omega
+
+theorem beat_cancel (hS : 0 < S) (hm : 0 < m) (small : m < 2*J)
+    {N : ℕ} (size : 1 < N) :
+    (∑ i ∈ Finset.range N, (rotorBeat pc S J Q m
+      (i * gridStep (spinDraw pc S J Q m) N) : ℂ)) = 0 := by
+  have : Fact (1 < N) := ⟨size⟩
+  have : NeZero N := ⟨by omega⟩
+  let z := Circle.exp (gridStep (spinDraw pc S J Q m) N * spinDraw pc S J Q m)
+  have gen : z = ZMod.toCircle (1 : ZMod N) := by
+    simpa only [beat_draw,ZMod.val_one,Nat.cast_one,one_mul] using
+      beat_sample pc hS hm small (1 : ZMod N) (Q := Q)
+  have nz : (z : ℂ) ≠ 1 := by
+    rw [gen,← ZMod.stdAddChar_apply]
+    intro eq
+    exact one_ne_zero (ZMod.injective_stdAddChar (eq.trans ZMod.stdAddChar.map_zero_eq_one.symm))
+  have wrap : (z : ℂ)^N = 1 := by
+    rw [gen,← ZMod.stdAddChar_apply,← AddChar.map_nsmul_eq_pow,nsmul_eq_mul,
+      ZMod.natCast_self,zero_mul,AddChar.map_zero_eq_one]
+  simp only [beat_draw,mul_assoc]
+  simp only [← nsmul_eq_mul,Circle.exp_nsmul,Circle.coe_pow]
+  exact (mul_eq_zero.mp ((geom_sum_mul (z : ℂ) N).trans (sub_eq_zero.mpr wrap))).resolve_right
+    (sub_ne_zero.mpr nz)
+
+theorem beat_leak (hS : 0 < S) (hm : 0 < m) (small : m < 2*(J-m))
+    (N : ℕ) [NeZero N] :
+    (∑ i ∈ Finset.range N, (rotorBeat pc S (J-m) Q m
+      (i * gridStep (spinDraw pc S J Q m) N) : ℂ)) ≠ 0 := by
+  let z := Circle.exp (gridStep (spinDraw pc S J Q m) N * spinDraw pc S (J-m) Q m)
+  have lag : z ^ N ≠ 1 := beat_lag (spin_draw_pos pc hS _ _ _ hm small)
+    (spin_detunes pc hS J Q hm.ne')
+  simp only [beat_draw,mul_assoc]
+  simp only [← nsmul_eq_mul,Circle.exp_nsmul,Circle.coe_pow]
+  intro zero
+  have h := geom_sum_mul (z : ℂ) N
+  change (∑ i ∈ Finset.range N, (z : ℂ)^i) = 0 at zero
+  rw [zero,zero_mul,eq_comm,sub_eq_zero] at h
+  exact lag (Subtype.ext (by rw [Circle.coe_pow]; exact h))
+
+theorem grid_slows (hS : 0 < S) (hm : 0 < m) (small : m < 2*(J-m))
+    (N : ℕ) [NeZero N] :
+    gridStep (spinDraw pc S J Q m) N < gridStep (spinDraw pc S (J-m) Q m) N := by
+  have hn : (0 : ℝ) < N := by exact_mod_cast NeZero.pos N
+  exact div_lt_div_of_pos_left (by positivity)
+    (mul_pos hn (spin_draw_pos pc hS _ _ _ hm small))
+    (mul_lt_mul_of_pos_left (spin_detunes pc hS J Q hm.ne') hn)
+
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+  [NeZero (Fintype.card B)] (G : QuantumHistory X B)
+
+theorem matched_beat_readout (hS : 0 < S) (hm : 0 < m) (small : m < 2*J)
+    {d : ℝ} (active : ∃ U, MatchedExchange pc S J Q m d U ∧ U (true,false) (false,true) ≠ 0)
+    {n : ℕ} (w : Fin n → B) :
+    let N := Fintype.card B ^ n
+    (N : ℂ)⁻¹ • (∑ y : ZMod N, ZMod.stdAddChar (-(wordTone w : ZMod N) * y) •
+      phaseProduct G (rotorBeat pc S J Q m (y.val * gridStep d N)) n) = G.seqOp n w := by
+  intro N
+  rw [(exchange_iff_gap pc S J Q m d).mp active]
+  simp only [beat_sample pc hS hm small]
+  exact coefficient_seq G w
+
+end RotorGrid
+
 end CurrentVote
 
 end FinitePeak
@@ -29714,5 +29820,12 @@ end QuarterField
 #print axioms readout_recover
 #print axioms readout_marginal
 #print axioms readout_from_past
+#print axioms beat_draw
+#print axioms beat_sample
+#print axioms beat_lag
+#print axioms beat_cancel
+#print axioms beat_leak
+#print axioms grid_slows
+#print axioms matched_beat_readout
 end
 end SpineCutBudget.Orbit

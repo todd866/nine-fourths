@@ -1323,6 +1323,14 @@ For b labels and m steps, sample the coherent evolution at all b^m roots of unit
 
 [Orbit.readout_recover](../checks/SpineOrbit.lean#L27981) recovers the input from the full joint state. Reading only the word register gives exactly the successive measurement probabilities by [Orbit.readout_marginal](../checks/SpineOrbit.lean#L27987). This separates reversible encoding from the additional physical problem of selecting and stabilizing one record. The model supplies neither an energy source for the controls nor a derivation of their schedule from geometry.
 
+### Can the same rotating source set the phase grid after it supplies energy?
+
+Take two Kerr–Newman levels at angular momenta J and J − m, with entropy and charge fixed. Assume each energy E contributes phase exp(i t E), where t is an inverse-energy parameter. By [Orbit.beat_draw](../checks/SpineOrbit.lean#L28016) their relative phase advances by t d, where d is the finite energy difference. A permitted excitation exchange fixes d. For N samples, [Orbit.matched_beat_readout](../checks/SpineOrbit.lean#L28101) recovers the sequential operators using parameter increments 2π/(N d).
+
+For N ≥ 2 the first harmonic has zero mean by [Orbit.beat_cancel](../checks/SpineOrbit.lean#L28053). Move the pair down by m and suppose the next gap is still positive. With the old spacing the same harmonic has nonzero mean by [Orbit.beat_leak](../checks/SpineOrbit.lean#L28075). It now contributes to the constant coefficient. This failure occurs even for arbitrarily large finite grids. [Orbit.grid_slows](../checks/SpineOrbit.lean#L28090) gives the direction of correction. Using the new, larger spacing restores cancellation by the same theorem at J − m.
+
+This comparison uses a fresh pair of levels after the draw. It assumes coherent phase access and a choice of sampling schedule. It does not construct an autonomous controller, show a horizon produces coherent samples, or rule out other ways of separating the signals.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1362,6 +1370,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Rotor phase | [Orbit.beat_draw](../checks/SpineOrbit.lean#L28016) | Relative phase of the rotor levels depends only on the finite energy draw. | Assumes exponential phase evolution in an inverse-energy parameter. |
+| Rotor phase | [Orbit.beat_sample](../checks/SpineOrbit.lean#L28023) | The positive gap sets a sampling step that generates every root on the grid. | The grid size and initial phase are supplied. |
+| Rotor phase | [Orbit.matched_beat_readout](../checks/SpineOrbit.lean#L28101) | An allowed excitation exchange fixes the gap used for coherent recovery of every history operator. | Requires control of the phase drive across preparations. |
+| Rotor phase | [Orbit.beat_cancel](../checks/SpineOrbit.lean#L28053) | The first harmonic sums to zero over a calibrated grid. | At least two samples. |
+| Rotor phase | [Orbit.beat_leak](../checks/SpineOrbit.lean#L28075) | After a draw the first harmonic has nonzero sum on the old grid. | Both gaps are positive at fixed horizon entropy and charge. |
+| Rotor phase | [Orbit.grid_slows](../checks/SpineOrbit.lean#L28090) | Calibration at the lower angular momentum requires larger spacing. | This compares inverse-energy parameters. |
 | Coherent histories | [Orbit.product_run](../checks/SpineOrbit.lean#L27865) | The phase product acts on the initial density along the reversible shift. | The gates and label schedule are given. |
 | Coherent histories | [Orbit.product_words](../checks/SpineOrbit.lean#L27883) | Each outcome history contributes one harmonic with its sequential operator as amplitude. | The labels use a fixed radix. |
 | Coherent histories | [Orbit.tone_orthogonal](../checks/SpineOrbit.lean#L27911) | Distinct words separate on the finite root grid. | The grid size grows exponentially with depth for multiple labels. |
@@ -3980,6 +3994,10 @@ python3 tools/registration_map.py --route Orbit.moving_registration Orbit.entrop
 python3 tools/registration_map.py --route Orbit.readout_marginal Orbit.product_words
 python3 tools/registration_map.py --route Orbit.readout_recover Orbit.tone_orthogonal
 python3 tools/registration_map.py --route Orbit.readout_from_past Orbit.past_decode
+python3 tools/registration_map.py --route Orbit.matched_beat_readout Orbit.exchange_iff_gap
+python3 tools/registration_map.py --route Orbit.matched_beat_readout Orbit.product_words
+python3 tools/registration_map.py --route Orbit.beat_leak Orbit.spin_detunes
+python3 tools/registration_map.py --route Orbit.grid_slows Orbit.spin_detunes
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
