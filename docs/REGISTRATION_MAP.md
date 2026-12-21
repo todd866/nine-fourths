@@ -1209,6 +1209,18 @@ In the [horizon example](../checks/SpineOrbit.lean#L25610), the two paths agree 
 
 By [Orbit.transfer_surprise](../checks/SpineOrbit.lean#L25710), the label entropy in nats is at least −log of the success probability. This quantifies disturbance of a specified target. Inferring energy gain requires the energies and populations of the other possible outputs as well. The [source account](../checks/SpineOrbit.lean#L24430) separately tracks what a rotating source can supply.
 
+### How much energy does the receiver retain after a measurement?
+
+Take the same [intermediate measurement](#which-records-preserve-a-perfect-transfer) on a complementary ladder. Start the receiver empty. Require both gates to conserve total energy and the uninterrupted pair to reach the top with certainty. By [Orbit.read_shell](../checks/SpineOrbit.lean#L25752), the measurement leaves all occupied outputs at the initial total energy. Since receiver levels strictly increase, each occupied receiver level fixes the corresponding source level. [Orbit.ladder_read_budget](../checks/SpineOrbit.lean#L25805) accounts for the mean energy on both sides.
+
+Let W be the top receiver energy, g the gap between the last two levels, and t = ∑ qᵦ² the probability of hitting the top. On the fixed-entropy Kerr–Newman ladder, [Orbit.horizon_read_budget](../checks/SpineOrbit.lean#L25849) gives
+
+**tW ≤ mean receiver gain ≤ W − (1 − t)g.**
+
+The source loses exactly the mean gain. With two levels, g = W and the mean gain is tW. In the equal split example, resolving the receiver level therefore halves the mean gain. On a longer ladder, misses can still deliver energy. A higher hit probability by itself does not order two mean gains when the remaining populations differ.
+
+This is energy deposited in the receiver. To count useful work one must also specify which operations can discharge it. The proof assumes a complementary spectrum and conserving gates. The horizon mass curve supplies the gaps and leaves the interaction mechanism open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1248,6 +1260,10 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Energy after measurement | [Orbit.read_shell](../checks/SpineOrbit.lean#L25752) | Every final basis output of positive probability has the starting total energy. | Both unitaries commute with the diagonal Hamiltonian. The intermediate measurement groups basis states. |
+| Energy after measurement | [Orbit.mean_target_bounds](../checks/SpineOrbit.lean#L25774) | A target probability and bounds on the other occupied levels bound the mean. | Only levels with nonzero probability need bounds. |
+| Energy after measurement | [Orbit.ladder_read_budget](../checks/SpineOrbit.lean#L25805) | Complementary source and receiver energies sum to the initial total in expectation. Misses lie between the lowest and penultimate receiver levels. | Strictly rising receiver ladder. Perfect bottom-to-top transfer without a record. Both gates conserve energy. |
+| Energy after measurement | [Orbit.horizon_read_budget](../checks/SpineOrbit.lean#L25849) | The average receiver gain is at least the top load times the label collision probability. The shortfall is at least the final spin draw times the miss probability. | Fixed entropy and charge on a finite Kerr–Newman ladder with positive spin step and nonnegative final angular momentum. |
 | Intermediate records | [Orbit.transfer_collision](../checks/SpineOrbit.lean#L25650) | The final target probability equals the sum of squared intermediate label probabilities. | Two finite unitaries with perfect coherent transfer from a basis state to a basis target up to phase. Nonselective intermediate block measurement. |
 | Intermediate records | [Orbit.transfer_coarsen](../checks/SpineOrbit.lean#L25721) | Combining labels before measurement weakly increases target probability. | Same two gates and initial state. |
 | Intermediate records | [Orbit.label_surprise](../checks/SpineOrbit.lean#L25684) | The collision probability is positive and its negative natural logarithm is bounded by Shannon entropy. | Finite probability distribution, including zero weights. |
@@ -3665,6 +3681,11 @@ python3 tools/registration_map.py --route Orbit.half_registered Orbit.registered
 python3 tools/registration_map.py --route Orbit.transfer_surprise Orbit.label_surprise
 python3 tools/registration_map.py --route Orbit.transfer_coarsen Orbit.flight_entry
 python3 tools/registration_map.py --route Orbit.transfer_surprise Orbit.transfer_collision
+python3 tools/registration_map.py --route Orbit.horizon_read_budget Orbit.transfer_collision
+python3 tools/registration_map.py --route Orbit.horizon_read_budget Orbit.read_shell
+python3 tools/registration_map.py --route Orbit.horizon_read_budget Orbit.track_increment
+python3 tools/registration_map.py --route Orbit.horizon_read_budget Orbit.track_rises
+python3 tools/registration_map.py --route Orbit.horizon_read_budget Orbit.mean_target_bounds
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

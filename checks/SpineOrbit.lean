@@ -25740,6 +25740,148 @@ theorem transfer_coarsen (L : X → B) (f : B → D) {x z : X} {c : ℂ}
 
 end CollisionTransfer
 
+section RecordedEnergy
+open CutStationarity KerrNewman
+open scoped Matrix.Norms.L2Operator
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+  {U V : Matrix X X ℂ} (u : Uᴴ * U = 1) (v : Vᴴ * V = 1)
+
+noncomputable def afterRead (L : X → B) (x : X) :=
+  diagDist (unitaryConjDensity v (pinchDensity L (unitaryConjDensity u (basisState x))))
+
+theorem read_shell (L : X → B) (E : X → ℝ)
+    (first : FoldThermo.ham E * U = U * FoldThermo.ham E)
+    (second : FoldThermo.ham E * V = V * FoldThermo.ham E)
+    (x y : X) (live : (afterRead u v L x).prob y ≠ 0) : E y = E x := by
+  have keep (A : Matrix X X ℂ) (comm : FoldThermo.ham E * A = A * FoldThermo.ham E)
+      (i j : X) (nz : A i j ≠ 0) : E i = E j := by
+    have e := congrArg (fun M : Matrix X X ℂ => M i j) comm
+    simp only [FoldThermo.ham,Matrix.diagonal_mul,Matrix.mul_diagonal] at e
+    rw [mul_comm (A i j)] at e
+    exact Complex.ofReal_injective (mul_right_cancel₀ nz e)
+  by_contra diff
+  apply live
+  change (unitaryConj V (pinchDensity L (unitaryConjDensity u (basisState x))).mat y y).re = 0
+  have vanish (i : X) : V y i = 0 ∨ U i x = 0 := by
+    by_contra! h
+    exact diff ((keep V second y i h.1).trans (keep U first i x h.2))
+  simp only [unitaryConj,Matrix.mul_apply,Finset.sum_mul,pinchDensity_mat,pinch_apply,
+    flight_entry,Complex.re_sum]
+  refine Finset.sum_eq_zero fun j _ => Finset.sum_eq_zero fun i _ => ?_
+  rcases vanish i with h|h <;> simp [h,mul_ite]
+
+omit [DecidableEq B] in
+theorem mean_target_bounds (p : ProbDist X) (F : X → ℝ) (z : X) (a b : ℝ)
+    (other : ∀ i, p.prob i ≠ 0 → i ≠ z → a ≤ F i ∧ F i ≤ b) :
+    let t := p.prob z
+    let avg := ∑ i, p.prob i * F i
+    t * F z + (1-t)*a ≤ avg ∧ avg ≤ t * F z + (1-t)*b := by
+  have split (r : ℝ) : p.prob z * F z + (1-p.prob z)*r =
+      ∑ i, p.prob i * (if i = z then F z else r) := by
+    have rep (i : X) : (if i = z then F z else r) = r + (if i = z then F z - r else 0) := by
+      split <;> ring
+    simp only [rep,mul_add,Finset.sum_add_distrib,← Finset.sum_mul,p.sum_eq_one,
+      mul_ite,mul_zero,Finset.sum_ite_eq',Finset.mem_univ,ite_true]
+    ring
+  dsimp only
+  rw [split,split]
+  constructor
+  · refine Finset.sum_le_sum fun i _ => ?_
+    by_cases h : p.prob i = 0
+    · simp [h]
+    split
+    · subst i; exact le_rfl
+    · exact mul_le_mul_of_nonneg_left (other i h ‹_›).1 (p.nonneg i)
+  · refine Finset.sum_le_sum fun i _ => ?_
+    by_cases h : p.prob i = 0
+    · simp [h]
+    split
+    · subst i; exact le_rfl
+    · exact mul_le_mul_of_nonneg_left (other i h ‹_›).2 (p.nonneg i)
+
+variable {n : ℕ}
+variable {A C : Matrix (Fin (n+2) × Fin (n+2)) (Fin (n+2) × Fin (n+2)) ℂ} (ha : Aᴴ * A = 1) (hc : Cᴴ * C = 1)
+
+theorem ladder_read_budget (L : (Fin (n+2) × Fin (n+2)) → B) (F : Fin (n+2) → ℝ) (base : ℝ)
+    (rise : StrictMono F)
+    (first : let H := FoldThermo.ham (combinedLevel (fun i => base - F i) F)
+             H * A = A * H)
+    (second : let H := FoldThermo.ham (combinedLevel (fun i => base - F i) F)
+              H * C = C * H)
+    {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (C * A) i (0,0) = if i = (Fin.last (n+1),Fin.last (n+1)) then c else 0) :
+    let mid := unitaryConjDensity ha (basisState (0,0))
+    let t := ∑ b, (pushDist L (diagDist mid)).prob b ^ 2
+    let p := afterRead ha hc L (0,0)
+    let top := F (Fin.last (n+1))
+    let prev := F (Fin.last n).castSucc
+    let avg := ∑ i, p.prob i * F i.2
+    let source := ∑ i, p.prob i * (base - F i.1)
+    source + avg = base ∧ t * top + (1-t)*F 0 ≤ avg ∧ avg ≤ t * top + (1-t)*prev := by
+  intro mid t p top prev avg source
+  have matchPair (i : (Fin (n+2) × Fin (n+2))) (live : p.prob i ≠ 0) : i.1 = i.2 := by
+    have e := read_shell ha hc L (combinedLevel (fun i => base - F i) F) first second
+      (0,0) i live
+    simp only [combinedLevel] at e
+    exact rise.injective (by linarith)
+  constructor
+  · unfold source avg
+    rw [← Finset.sum_add_distrib]
+    calc
+      _ = ∑ i, p.prob i * base := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        by_cases h : p.prob i = 0
+        · simp [h]
+        rw [matchPair i h]
+        ring
+      _ = base := by rw [← Finset.sum_mul,p.sum_eq_one,one_mul]
+  · have hit : p.prob (Fin.last (n+1),Fin.last (n+1)) = t :=
+      transfer_collision ha hc L phase perfect
+    rw [← hit]
+    apply mean_target_bounds p (fun i => F i.2) (Fin.last (n+1),Fin.last (n+1)) (F 0) prev
+    intro i live diff
+    refine ⟨rise.monotone (Fin.zero_le _),rise.monotone (Fin.le_castSucc_iff.mpr ?_)⟩
+    change i.2 < Fin.last (n+1)
+    apply lt_of_le_of_ne (Fin.le_last _)
+    intro e
+    exact diff (Prod.ext ((matchPair i live).trans e) e)
+
+theorem horizon_read_budget (L : (Fin (n+2) × Fin (n+2)) → B)
+    (pc : BlackHole.PhysicalConstants) (S J Q m : ℝ)
+    (hS : 0 < S) (hm : 0 < m) (span : ((n+1 : ℕ) : ℝ)*m ≤ J)
+    (conserve : let H := FoldThermo.ham (combinedLevel
+        (trackEnergy pc S J Q m (N := n+2)) (trackLoad pc S J Q m))
+                H * A = A * H ∧ H * C = C * H)
+    {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (C * A) i (0,0) = if i = (Fin.last (n+1),Fin.last (n+1)) then c else 0) :
+    let mid := unitaryConjDensity ha (basisState (0,0))
+    let t := ∑ b, (pushDist L (diagDist mid)).prob b ^ 2
+    let p := afterRead ha hc L (0,0)
+    let top := trackLoad pc S J Q m (Fin.last (n+1))
+    let avg := ∑ i, p.prob i * trackLoad pc S J Q m i.2
+    let source := ∑ i, p.prob i * trackEnergy pc S J Q m i.1
+    source + avg = knEnergy pc S J Q ∧ t * top ≤ avg ∧
+      (1-t) * spinDraw pc S (J - (n : ℝ)*m) Q m ≤ top - avg := by
+  intro mid t p top avg source
+  have comp : (fun i : Fin (n+2) => knEnergy pc S J Q - trackLoad pc S J Q m i) =
+      trackEnergy pc S J Q m := by funext i; simp [trackLoad]
+  have budget := ladder_read_budget ha hc L _ (knEnergy pc S J Q)
+    (track_rises pc S J Q m hS hm span) (by dsimp only; rw [comp]; exact conserve.1)
+    (by dsimp only; rw [comp]; exact conserve.2) phase perfect
+  have zero : trackLoad pc S J Q m (0 : Fin (n+2)) = 0 := by
+    simp [trackLoad,trackEnergy,trackJ]
+  have gap : top - trackLoad pc S J Q m (Fin.last n).castSucc =
+      spinDraw pc S (J - (n : ℝ)*m) Q m := track_increment pc S J Q m (Fin.last n)
+  refine ⟨?_,?_,?_⟩
+  · have eq := budget.1
+    simpa only [source,avg,p,trackLoad,sub_sub_cancel] using eq
+  · simpa only [zero,mul_zero,add_zero] using budget.2.1
+  · rw [← gap]
+    have h : avg ≤ t * top + (1-t)*trackLoad pc S J Q m (Fin.last n).castSucc := budget.2.2
+    linarith only [h]
+
+end RecordedEnergy
+
 end CurrentVote
 
 end FinitePeak
@@ -27310,5 +27452,9 @@ end QuarterField
 #print axioms label_surprise
 #print axioms transfer_surprise
 #print axioms transfer_coarsen
+#print axioms read_shell
+#print axioms mean_target_bounds
+#print axioms ladder_read_budget
+#print axioms horizon_read_budget
 end
 end SpineCutBudget.Orbit
