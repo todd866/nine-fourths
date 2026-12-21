@@ -210,6 +210,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Contact geometry | [ContactGeometry.minimal_axes](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1298) | At three rows the weighted spatial vectors are mutually orthogonal and equally long. | Active balanced response and spatial coupling. |
 | Contact geometry | [ContactGeometry.three_probe_field](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1310) | Three rows force spatial axes, ordinary transport and the zero cosmological constant field equation. | Normalized profile, area and oriented clock tests, positive response, conserved weighted readout and nonnegative slope. |
 | Contact geometry | [ContactGeometry.least_count](../lean/mathlib/Unification/RegistrationHeat/ContactGeometry.lean#L1352) | Three rows are necessary and sufficient for an active balanced conserved readout in the selected chart. | Nonnegative slope, positive scales and deep contacts. The triad works at every common word length. |
+| Dimension | [ContactDimension.realization](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L300) | One spatial probe per axis realizes the area, flux, continuity and Einstein tests for every m ≥ 2. | Equal word length, linear expanding chart, trace reversal, positive scales and deep contacts. |
+| Dimension | [ContactDimension.pressure](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L176) | Spatial pressure is strictly negative exactly for m ≥ 3. | Equal spatial probes, positive normalization and the trace-reversed source. |
+| Dimension | [ContactDimension.row_bound](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L29) | A positive isotropic spatial block needs at least m coupling rows. | The spatial response is a positive multiple of the identity. |
+| Dimension | [ContactDimension.origin_rank](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L235) | The field equation at the origin requires at least m coupling rows, even with temporal coupling allowed. | Positive slope and scale, m ≥ 2, trace reversal and zero cosmological constant. |
+| Dimension | [ContactDimension.dimension_selected](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L256) | The chart has exactly three spatial directions and the array has three rows. | Origin field test, m ≥ 2, positive slope and scale, at most three rows and strictly negative pressure on one spatial axis. |
+| Dimension | [ContactDimension.examples](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L292) | Three spatial axes satisfy the selection test. Two axes satisfy the field equation but fail strict negativity. | Equal coordinate probes with positive scales. |
 
 ## How the proofs connect
 
@@ -291,6 +297,16 @@ For positive P the time-only case b = 0 would require β = −1. Assume the tran
 Three rows therefore force zero time coupling. Their weighted spatial vectors are mutually orthogonal with squared length P. The transport rule is the ordinary Jacobian. The coordinate triad attains the minimum at every common contact word length. The row count does not fix that length or the orientation of the axes.
 
 This gives a route from a resource bound to spatial coupling. It assumes the chart already has three spatial directions, and it leaves open why a system would use the minimum number of rows. The nonnegative slope condition and the oriented clock in the profile selection remain inputs.
+
+### What changes when the spatial dimension varies?
+
+Let m count spatial directions and n count probe rows. The auxiliary word length remains independent. With m ≥ 2, one equal-length probe along each spatial axis works in a chart with m spatial coordinates and one time coordinate. The expansion rate changes with m. The contact entropy and energy limits match the null area and flux tests, and the trace-reversed source obeys the chart continuity and Einstein equations.
+
+This family shows why the earlier minimum of three rows depended on fixing the dimension. The spatial pressure is (1 − m/2) times a positive amplitude. It vanishes for two spatial directions and is strictly negative for every m ≥ 3.
+
+For arbitrary rows, even ones that sense time, the zero cosmological constant field equation at the origin fixes a positive isotropic spatial block in the measured form. Trace reversal is invertible here, and the spatial block has rank m. Thus m ≤ n. If n ≤ 3 and pressure on one spatial axis must be strictly negative, the two-direction case is excluded and both counts must be three.
+
+The cap and strict pressure condition are independent inputs. This test assumes a linear expanding conformal chart, trace reversal, positive coupling and m ≥ 2. A two-axis example survives without strict negativity. Higher dimensions survive without the cap.
 
 ## From the contact word to the field equation
 
@@ -396,13 +412,16 @@ From a clean source checkout with the project toolchain, build the three entry m
 mkdir -p .lake
 (
   cd lean/mathlib
-  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.ContactGeometry Unification.RegistrationHeat.RecordMemory &&
+  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.ContactGeometry Unification.RegistrationHeat.ContactDimension Unification.RegistrationHeat.RecordMemory &&
   lake env lean --run scripts/RegistrationMap.lean ../../.lake/registration.jsonl
 ) &&
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactDimension.realization ContactField.convergent
+python3 tools/registration_map.py --route ContactDimension.realization ContactDimension.curvature
+python3 tools/registration_map.py --route ContactDimension.dimension_selected ContactDimension.row_bound
 python3 tools/registration_map.py --route ContactGeometry.least_count ContactGeometry.rank_budget
 python3 tools/registration_map.py --route ContactGeometry.three_probe_field ContactGeometry.slope_relation
 python3 tools/registration_map.py --route ContactGeometry.three_probe_field Affine.selection
