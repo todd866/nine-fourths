@@ -30799,6 +30799,304 @@ theorem line_readback (A : LineOp B Y) (ψ : Wave (LineConfig B Y)) (t : ℕ) :
 end
 end HilbertLine
 
+section TwoRays
+open scoped InnerProductSpace
+noncomputable section
+variable {B X : Type} (blank : B) (code : X → B)
+
+abbrev Rail (B X : Type) := LineConfig (B × B) X
+
+/-- Link i joins vertices i and i+1. Reverse the two lanes on every link. -/
+def flipRails (s : Rail B X) : Rail B X := (fun i => (s.1 i).swap,s.2)
+
+def reflectRails (s : Rail B X) : Rail B X :=
+  (fun i => (s.1 (-1-i)).swap,s.2)
+
+def nodeSwap (x : X) (i : ℤ) := if i = 0 then Equiv.swap blank (code x) else Equiv.refl B
+
+/-- At each vertex exchange the endpoint labels. The origin also writes on both. -/
+def vertexLayer (s : Rail B X) : Rail B X :=
+  (fun i => (nodeSwap blank code s.2 i (s.1 (i-1)).2,
+    nodeSwap blank code s.2 (i+1) (s.1 (i+1)).1),s.2)
+
+theorem node_twice (x : X) (i : ℤ) (a : B) :
+    nodeSwap blank code x i (nodeSwap blank code x i a) = a := by
+  by_cases h : i = 0 <;> simp [nodeSwap,h]
+
+theorem link_twice : Function.Involutive (flipRails (B := B) (X := X)) := by
+  intro s
+  rfl
+
+theorem vertex_twice : Function.Involutive (vertexLayer blank code) := by
+  intro s
+  refine Prod.ext (funext fun i => ?_) rfl
+  simp [vertexLayer,node_twice]
+
+def rayStep : Equiv.Perm (Rail B X) :=
+  (link_twice.toPerm flipRails).trans ((vertex_twice blank code).toPerm _)
+
+theorem ray_forward (s : Rail B X) (i : ℤ) :
+    (rayStep blank code s).1 i =
+      (nodeSwap blank code s.2 i (s.1 (i-1)).1,
+       nodeSwap blank code s.2 (i+1) (s.1 (i+1)).2) := rfl
+
+theorem ray_reverse (s : Rail B X) :
+    (rayStep blank code).symm s = flipRails (rayStep blank code (flipRails s)) := by rfl
+
+theorem ray_reflection (s : Rail B X) :
+    rayStep blank code (reflectRails s) = reflectRails (rayStep blank code s) := by
+  have neg (x : X) (j : ℤ) : nodeSwap blank code x (-j) = nodeSwap blank code x j := by
+    simp [nodeSwap]
+  refine Prod.ext (funext fun i => ?_) rfl
+  simp only [ray_forward,reflectRails,Prod.swap]
+  rw [show -1-(i-1) = -1-i+1 by omega,show -1-(i+1) = -1-i-1 by omega,
+    show -1-i+1 = -i by omega,show -1-i = -(i+1) by omega,neg,neg]
+
+def quietRail (blank : B) (x : X) : Rail B X := (fun _ => (blank,blank),x)
+
+def rayFront (x : X) (n : ℕ) : Rail B X :=
+  (fun i => (if 0 ≤ i ∧ i < n then code x else blank,
+    if -(n : ℤ) ≤ i ∧ i < 0 then code x else blank),x)
+
+theorem ray_pattern (x : X) (n : ℕ) :
+    (rayStep blank code)^[n] (quietRail blank x) = rayFront blank code x n := by
+  induction n with
+  | zero =>
+    refine Prod.ext (funext fun i => ?_) rfl
+    simp [quietRail,rayFront]
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',ih]
+    refine Prod.ext (funext fun i => ?_) rfl
+    rw [ray_forward]
+    simp only [rayFront,nodeSwap,Nat.cast_succ]
+    apply Prod.ext <;> dsimp only <;> split_ifs <;> first | omega | simp_all
+
+theorem ray_backward (x : X) (n : ℕ) :
+    (rayStep blank code).symm^[n] (quietRail blank x) =
+      flipRails (rayFront blank code x n) := by
+  rw [← ray_pattern]
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply',ih,ray_reverse,link_twice _]
+
+variable (S : ℤ → Prop)
+
+def railCut : Rail B X ≃
+    (({i // ¬ S i} → B × B) × (({i // S i} → B × B) × X)) :=
+  ((Equiv.prodCongr ((Equiv.piEquivPiSubtypeProd S (fun _ => B × B)).trans
+    (Equiv.prodComm _ _)) (Equiv.refl X))).trans (Equiv.prodAssoc _ _ _)
+
+def OnLinks (A : LineOp (B × B) X) : Prop :=
+  ∃ K : (({i // S i} → B × B) × X) → (({i // S i} → B × B) × X) → ℂ, ∀ u v,
+    inner ℂ (waveKet u) (A (waveKet v)) =
+      if (railCut S u).1 = (railCut S v).1 then K (railCut S u).2 (railCut S v).2 else 0
+
+def CanInterfere (u v : Rail B X) : Prop :=
+  ∃ A : LineOp (B × B) X, OnLinks S A ∧
+    (∀ ψ φ, inner ℂ (A ψ) φ = inner ℂ ψ (A φ)) ∧
+    inner ℂ (waveKet u) (A (waveKet v)) = 1
+
+theorem accessible_iff (u v : Rail B X) :
+    CanInterfere S u v ↔ (railCut S u).1 = (railCut S v).1 := by
+  constructor
+  · rintro ⟨A,⟨K,h⟩,_,one⟩
+    by_contra ne
+    rw [h,ite_eq_right ne] at one
+    exact zero_ne_one one
+  · intro eq
+    let cut := railCut (B := B) (X := X) S
+    let perm := Equiv.swap (cut u).2 (cut v).2
+    let e := cut.trans ((Equiv.prodCongr (Equiv.refl _) perm).trans cut.symm)
+    let T := waveMove e
+    have act (r) : cut (e r) = ((cut r).1,perm (cut r).2) := cut.apply_symm_apply _
+    have inv : Function.Involutive e := by
+      intro r
+      apply cut.injective
+      rw [act,act]
+      simp [perm]
+    refine ⟨T.toContinuousLinearEquiv.toContinuousLinearMap,?_,?_,?_⟩
+    · refine ⟨fun p q => if p = perm q then 1 else 0,?_⟩
+      intro r s
+      change inner ℂ (waveKet r) (waveMove e (waveKet s)) =
+        if (cut r).1 = (cut s).1 then (if (cut r).2 = perm (cut s).2 then 1 else 0) else 0
+      rw [wave_ket_move,wave_orthogonal]
+      have h : r = e s ↔ (cut r).1 = (cut s).1 ∧ (cut r).2 = perm (cut s).2 := by
+        rw [← cut.injective.eq_iff,act,Prod.ext_iff]
+      simp only [h,ite_and]
+    · intro ψ φ
+      change inner ℂ (T ψ) φ = inner ℂ ψ (T φ)
+      rw [T.inner_map_eq_flip]
+      have h : T (T φ) = φ := by
+        apply lp.ext
+        funext i
+        change φ (e.symm (e.symm i)) = φ i
+        rw [show e.symm (e.symm i) = i from e.injective (by
+          rw [e.apply_symm_apply]; exact e.injective (by rw [e.apply_symm_apply,inv i]))]
+      rw [show T.symm φ = T φ from T.injective ((T.apply_symm_apply φ).trans h.symm)]
+    · change inner ℂ (waveKet u) (waveMove e (waveKet v)) = 1
+      rw [wave_ket_move,wave_orthogonal]
+      apply ite_eq_left
+      apply cut.injective
+      rw [act]
+      exact Prod.ext eq (Equiv.swap_apply_right _ _).symm
+
+def InReach (n : ℕ) := ∀ i : ℤ, -(n : ℤ) ≤ i → i < n → S i
+
+theorem front_cut (x y : X) (n : ℕ) :
+    (railCut S (rayFront blank code x n)).1 = (railCut S (rayFront blank code y n)).1 ↔
+      code x = code y ∨ InReach S n := by
+  change (fun i : {i // ¬ S i} => (rayFront blank code x n).1 i) =
+    (fun i : {i // ¬ S i} => (rayFront blank code y n).1 i) ↔ _
+  constructor
+  · intro h
+    by_cases same : code x = code y
+    · exact Or.inl same
+    right
+    intro i lo hi
+    by_contra miss
+    have e := congrFun h ⟨i,miss⟩
+    by_cases neg : i < 0
+    · exact same (by simpa [rayFront,lo,neg] using congrArg Prod.snd e)
+    · exact same (by simpa [rayFront,not_lt.mp neg,hi] using congrArg Prod.fst e)
+  · rintro (eq | reach)
+    · funext i; simp [rayFront,eq]
+    · funext i
+      have outside : ¬ (-(n : ℤ) ≤ i.val ∧ i.val < n) := fun h =>
+        i.property (reach _ h.1 h.2)
+      simp [rayFront,show ¬(0 ≤ i.val ∧ i.val < n) by omega,
+        show ¬(-(n : ℤ) ≤ i.val ∧ i.val < 0) by omega]
+
+theorem flip_cut (u v : Rail B X) :
+    (railCut S (flipRails u)).1 = (railCut S (flipRails v)).1 ↔
+      (railCut S u).1 = (railCut S v).1 := by
+  change (fun i : {i // ¬ S i} => (u.1 i).swap) = (fun i => (v.1 i.val).swap) ↔
+    (fun i : {i // ¬ S i} => u.1 i) = (fun i => v.1 i.val)
+  simp [funext_iff]
+
+theorem ray_threshold (x y : X) (n : ℕ) :
+    (CanInterfere S ((rayStep blank code)^[n] (quietRail blank x))
+      ((rayStep blank code)^[n] (quietRail blank y)) ↔ code x = code y ∨ InReach S n) ∧
+    (CanInterfere S ((rayStep blank code).symm^[n] (quietRail blank x))
+      ((rayStep blank code).symm^[n] (quietRail blank y)) ↔ code x = code y ∨ InReach S n) := by
+  simp only [accessible_iff,ray_pattern,ray_backward,flip_cut,front_cut,and_self]
+
+def linkWindow (r : ℕ) (i : ℤ) := -(r : ℤ) ≤ i ∧ i < r
+
+theorem window_reach (r n : ℕ) : InReach (linkWindow r) n ↔ n ≤ r := by
+  constructor
+  · intro h
+    by_contra ne
+    have e := h r (by omega) (by omega)
+    exact (lt_irrefl _) e.2
+  · intro h i lo hi
+    unfold linkWindow
+    omega
+
+theorem rail_ket (e : Equiv.Perm (Rail B X)) (n : ℕ) (u : Rail B X) :
+    (waveMove e)^[n] (waveKet u) = waveKet (e^[n] u) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',ih,Function.iterate_succ_apply',wave_ket_move]
+
+theorem rail_dephase (x y : X) (r n : ℕ) (late : r < n)
+    (A : LineOp (B × B) X) (accessible : OnLinks (linkWindow r) A)
+    (e : Equiv.Perm (Rail B X)) (direction : e = rayStep blank code ∨ e = (rayStep blank code).symm) :
+    let ψ := fun x => (waveMove e)^[n] (waveKet (quietRail blank x))
+    inner ℂ (ψ x) (A (ψ y)) =
+      if code x = code y then inner ℂ (ψ x) (A (ψ y)) else 0 := by
+  intro ψ
+  by_cases same : code x = code y
+  · rw [ite_eq_left same]
+  have miss : ¬ CanInterfere (linkWindow r) (e^[n] (quietRail blank x)) (e^[n] (quietRail blank y)) := by
+    obtain ⟨f,g⟩ := ray_threshold blank code (linkWindow r) x y n
+    rcases direction with rfl | rfl
+    · simp [f,same,window_reach,not_le.mpr late]
+    · simp [g,same,window_reach,not_le.mpr late]
+  rw [accessible_iff] at miss
+  obtain ⟨K,h⟩ := accessible
+  unfold ψ
+  rw [ite_eq_right same,rail_ket,rail_ket,h,ite_eq_right miss]
+
+def rayCopies (n : ℕ) (x : X) (i : Fin n) :=
+  (((rayStep blank code)^[n] (quietRail blank x)).1 i.val).1
+
+theorem ray_copies (n : ℕ) (x : X) (i : Fin n) :
+    rayCopies blank code n x i = code x := by
+  simp [rayCopies,ray_pattern,rayFront,i.isLt]
+
+variable [Fintype X] [Fintype B] [DecidableEq B]
+
+theorem copies_price (p : ProbDist X) {n : ℕ} (hn : 0 < n) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath p (rayCopies blank code n) (fun _ => ()) (fun _ => blank) Q ↔
+      bath.kT * shannonEntropy (pushDist code p) ≤ Q := by
+  let f := fun a : B => ((fun _ : Fin n => a),())
+  have inj : Function.Injective f := fun _ _ h => congrFun (congrArg Prod.fst h) ⟨0,hn⟩
+  have eq : (fun x => (rayCopies blank code n x,())) = f ∘ code := by
+    funext x
+    exact Prod.ext (funext fun i => ray_copies blank code n x i) rfl
+  rw [RecordRecovery.clear_given_iff,eq,← pushDist_pushDist,shannonEntropy_push_of_injective inj,
+    pushDist_const,shannonEntropy_pointMass,sub_zero]
+
+theorem copy_side_price (p : ProbDist X) {n : ℕ} (i : Fin n) (bath : ThermalBath) :
+    RecordRecovery.ClearGiven bath p (rayCopies blank code n)
+      (fun x => (rayFront blank code x n).1 (-1-i.val) |>.2) (fun _ => blank) 0 := by
+  rw [RecordRecovery.predict_iff]
+  intro x y _ _ same
+  have low : -(n : ℤ) ≤ -1-i.val := by omega
+  have neg : -1-(i.val : ℤ) < 0 := by omega
+  simp only [rayFront,low,neg,and_self,ite_true] at same
+  funext j
+  rw [ray_copies,ray_copies,same]
+
+def linkExcess (E : B → ℝ) (s : Rail B X) (i : ℤ) :=
+  E (s.1 i).1 + E (s.1 i).2 - 2*E blank
+
+omit [Fintype X] [Fintype B] [DecidableEq B] in
+theorem ray_energy (E : B → ℝ) (x : X) (n : ℕ) :
+    let s := (rayStep blank code)^[n] (quietRail blank x)
+    ∑ i : Fin n, (linkExcess blank E s i.val + linkExcess blank E s (-1-i.val)) =
+      2 * n * (E (code x) - E blank) := by
+  intro s
+  have term (i : Fin n) : linkExcess blank E s i.val + linkExcess blank E s (-1-i.val) =
+      2 * (E (code x) - E blank) := by
+    have low : -(n : ℤ) ≤ -1-i.val := by omega
+    have neg : -1-(i.val : ℤ) < 0 := by omega
+    simp [s,ray_pattern,linkExcess,rayFront,low,neg,i.isLt,show ¬ (i.val : ℤ) < 0 by omega,show ¬ (i.val : ℤ) ≤ -1 by omega]
+    ring
+  simp only [term,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+  ring
+
+omit [Fintype X] [Fintype B] [DecidableEq B] in
+theorem finite_copy_limit (E : B → ℝ) (x : X) {budget : ℝ} (n : ℕ)
+    (gap : E blank < E (code x))
+    (cap : let s := (rayStep blank code)^[n] (quietRail blank x)
+      ∑ i : Fin n, (linkExcess blank E s i.val + linkExcess blank E s (-1-i.val)) ≤ budget) :
+    (n : ℝ) ≤ budget / (2 * (E (code x) - E blank)) := by
+  rw [le_div_iff₀ (mul_pos (by norm_num) (sub_pos.mpr gap))]
+  dsimp only at cap
+  rw [ray_energy] at cap
+  linarith
+
+
+/-- Total correlation among the actual outgoing symbols on one side. -/
+theorem ray_redundancy (p : ProbDist X) {n : ℕ} (hn : 0 < n) :
+    (∑ i : Fin n, shannonEntropy (pushDist (fun x => rayCopies blank code n x i) p)) -
+      shannonEntropy (pushDist (rayCopies blank code n) p) =
+      ((n : ℝ) - 1) * shannonEntropy (pushDist code p) := by
+  let f := fun a : B => fun _ : Fin n => a
+  have inj : Function.Injective f := fun _ _ h => congrFun h ⟨0,hn⟩
+  have eq : rayCopies blank code n = f ∘ code := by
+    funext x i
+    exact ray_copies blank code n x i
+  simp only [ray_copies,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+  rw [eq,← pushDist_pushDist,shannonEntropy_push_of_injective inj]
+  ring
+
+end
+end TwoRays
+
 end CurrentVote
 
 end FinitePeak
@@ -32706,5 +33004,26 @@ end QuarterField
 #print axioms hidden_superpositions
 #print axioms line_global_overlap
 #print axioms line_readback
+#print axioms node_twice
+#print axioms link_twice
+#print axioms vertex_twice
+#print axioms ray_forward
+#print axioms ray_reverse
+#print axioms ray_reflection
+#print axioms ray_pattern
+#print axioms ray_backward
+#print axioms accessible_iff
+#print axioms front_cut
+#print axioms flip_cut
+#print axioms ray_threshold
+#print axioms window_reach
+#print axioms rail_ket
+#print axioms rail_dephase
+#print axioms ray_copies
+#print axioms copies_price
+#print axioms copy_side_price
+#print axioms ray_energy
+#print axioms finite_copy_limit
+#print axioms ray_redundancy
 end
 end SpineCutBudget.Orbit

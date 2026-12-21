@@ -1444,6 +1444,14 @@ Give each configuration of the [two-sided line](#how-long-does-a-moving-record-p
 
 No sampling law is needed. The direction, unlimited outgoing line and access restriction are assumptions. This result concerns a permutation unitary on configuration amplitudes. It does not derive a general quantum collision Hamiltonian or tie the line to a gravitational horizon. [Orbit.line_readback](../checks/SpineOrbit.lean#L30790) restores the original predictions with global inverse access. Local indistinguishability supplies no selection of a single outcome and incurs no reset heat by itself.
 
+### What can one record coordinate?
+
+A central port controls a reversible swap on each of two outgoing lanes. After n iterations each side carries n copies of the same label. For a random input let H be the entropy of its label. Each copy carries H and the joint record on one side also carries H. Their difference in aggregate, (n − 1) H, is the total correlation proved in [Orbit.ray_redundancy](../checks/SpineOrbit.lean#L31084). This measures repetition. It gives no evidence that the correlations require all n sites to detect.
+
+**What does it cost?** With no side information the ideal joint clearing threshold for that side is kT H by [Orbit.copies_price](../checks/SpineOrbit.lean#L31031). Keep one opposite copy and the conditional threshold falls to zero by [Orbit.copy_side_price](../checks/SpineOrbit.lean#L31042). The prepared blank links are a resource. For a given symbol with excess energy ΔE above blank, the two sides store 2n ΔE by [Orbit.ray_energy](../checks/SpineOrbit.lean#L31057). At positive gap a fixed budget limits propagation. The model supplies neither an energy source nor a reset protocol.
+
+**What becomes invisible?** For two port inputs with distinct labels, [Orbit.ray_threshold](../checks/SpineOrbit.lean#L30977) constructs an interference observable exactly when the accessible links include the entire interval [−n,n). For a window [−r,r), all such cross terms vanish when n exceeds r by [Orbit.rail_dephase](../checks/SpineOrbit.lean#L31003). This happens under both the update and its inverse from the same blank preparation. The global dynamics remain reversible. The preparation picks a special state and leaves the orientation of time open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1483,6 +1491,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible copying | [Orbit.ray_reflection](../checks/SpineOrbit.lean#L30846) | Reflection commutes with the reversible update. | Two lanes on each link and a central label gate. |
+| Reversible copying | [Orbit.ray_threshold](../checks/SpineOrbit.lean#L30977) | Interference between different labels is possible exactly when every reached link is accessible, in either direction of iteration. | The port is accessible. All links start blank. |
+| Reversible copying | [Orbit.rail_dephase](../checks/SpineOrbit.lean#L31003) | Every bounded observable supported inside a fixed window loses cross terms between distinct labels once the front passes. | Within-label terms can survive. |
+| Reversible copying | [Orbit.ray_redundancy](../checks/SpineOrbit.lean#L31084) | Total correlation on one wing equals (n − 1) H(label). | Positive length and a classical distribution over inputs. |
+| Reversible copying | [Orbit.copies_price](../checks/SpineOrbit.lean#L31031) | Joint clearing has threshold kT H(label) for any positive length. | Ideal classical heat criterion without side information. |
+| Reversible copying | [Orbit.copy_side_price](../checks/SpineOrbit.lean#L31042) | One opposite copy predicts the entire wing. | Zero conditional threshold leaves the other copy intact. |
+| Reversible copying | [Orbit.ray_energy](../checks/SpineOrbit.lean#L31057) | The two wings together store 2n times the excess energy per symbol. | Additive energies relative to blank. |
+| Reversible copying | [Orbit.finite_copy_limit](../checks/SpineOrbit.lean#L31072) | A finite storage budget bounds the number of iterations at positive gap. | The gate has no explicit power supply. |
 | Infinite quantum line | [Orbit.line_basis](../checks/SpineOrbit.lean#L30511) | A unitary on square-summable amplitudes transports configuration kets by the two-sided collision rule. | The local collision is a permutation on basis labels. |
 | Infinite quantum line | [Orbit.local_cross_zero](../checks/SpineOrbit.lean#L30550) | Different emitted words suppress all later interference terms for incoming observables. | Outgoing symbols never return. |
 | Infinite quantum line | [Orbit.packet_pinching](../checks/SpineOrbit.lean#L30588) | An incoming measurement on a finite superposition sees only terms within each emitted-word class. | An exact expectation identity, with no averaging over phases. |
@@ -4247,6 +4263,11 @@ python3 tools/registration_map.py --route Orbit.pair_hidden Orbit.line_basis
 python3 tools/registration_map.py --route Orbit.hidden_superpositions Orbit.word_restores
 python3 tools/registration_map.py --route Orbit.hidden_superpositions Orbit.local_cross_zero
 python3 tools/registration_map.py --route Orbit.line_readback Orbit.gather_inverse
+python3 tools/registration_map.py --route Orbit.ray_threshold Orbit.accessible_iff
+python3 tools/registration_map.py --route Orbit.rail_dephase Orbit.ray_backward
+python3 tools/registration_map.py --route Orbit.ray_redundancy Orbit.ray_pattern
+python3 tools/registration_map.py --route Orbit.copies_price Orbit.ray_pattern
+python3 tools/registration_map.py --route Orbit.finite_copy_limit Orbit.ray_energy
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
