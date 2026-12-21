@@ -15186,6 +15186,172 @@ theorem hidden_threshold (deep : Tendsto depth (𝓝[≠] 0) atTop)
   obtain ⟨z,run,_,ne,eq⟩ := hidden_reversal B g pos active shape hn one_pos
   exact ⟨z,run,ne,Eventually.of_forall (eq initial depth size shots s)⟩
 
+
+def atCurrent (t : ℝ) (i : Fin n) (k : Fin 4) := y i k t
+
+/-- Subtract the collective motion using only the simultaneous current readings. -/
+def residualRead (i : Fin n) (k : Fin 4) (v : Fin n → Fin 4 → ℝ) :=
+  v i k - (g * (modes B).energyWeight i * B.row i k) *
+    (startProjection B v 1 1 / (g * (modes B).temperature * power B))
+
+theorem residual_fixed (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (run : LoadRun B y g)
+    (i : Fin n) (k : Fin 4) (t : ℝ) :
+    residualRead B g i k (atCurrent y t) = residualRead B g i k (atCurrent y 0) := by
+  obtain ⟨f,_,_,ev⟩ := load_profile B y g pos shape run
+  have eq (s : ℝ) : startProjection B (atCurrent y s) 1 1 = velocity f s := by
+    have d := (ev.1 1 1 s).unique ((wave_deriv f s).mul_const (spatialFrame 1 1))
+    rwa [show spatialFrame 1 1 = 1 by
+      norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ],mul_one] at d
+  rw [residualRead,residualRead,eq,eq]
+  change y i k t - currents B f g i k t = offsetCurrent B f g y k i
+  exact sub_eq_iff_eq_add'.mpr ((current_split B f g y ev pos active k).2 i t)
+
+def orientedRun (b : Bool) := if b then reversedCurrent y else y
+
+theorem residual_pair (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (run : LoadRun B y g)
+    (silent : visibleCurrent B y 1 1 0 = 0)
+    (i : Fin n) (k : Fin 4) (b : Bool) (t : ℝ) :
+    residualRead B g i k (atCurrent (orientedRun y b) t) =
+      if b then -y i k 0 else y i k 0 := by
+  have law : LoadRun B (orientedRun y b) g := by
+    cases b
+    · exact run
+    exact load_reverse B y g pos shape run
+  rw [residual_fixed B _ g pos active shape law]
+  unfold visibleCurrent at silent
+  cases b <;>
+    simp [orientedRun,residualRead,atCurrent,reversedCurrent,startProjection,
+      mul_neg,Finset.sum_neg_distrib,silent]
+
+def writePolarity (i : Fin n) (k : Fin 4) (m : ℕ)
+    (w : (Fin n → Fin 4 → ℝ) × Bits m) :=
+  (w.1,fun j => w.2 j ^^ decide (0 < residualRead B g i k w.1))
+
+theorem write_involutive (i : Fin n) (k : Fin 4) (m : ℕ) :
+    Function.Involutive (writePolarity B g i k m) := by
+  rintro ⟨v,r⟩
+  apply Prod.ext
+  · rfl
+  funext j
+  have cancel (a b : Bool) : ((a ^^ b) ^^ b) = a := by cases a <;> cases b <;> rfl
+  exact cancel (r j) (decide (0 < residualRead B g i k v))
+
+def polarityWord (i : Fin n) (k : Fin 4) {m : ℕ} (times : Fin m → ℝ) (b : Bool) : Bits m :=
+  fun j => (writePolarity B g i k 1 (atCurrent (orientedRun y b) (times j),fun _ => false)).2 0
+
+theorem polarity_law (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (run : LoadRun B y g)
+    (silent : visibleCurrent B y 1 1 0 = 0)
+    {i : Fin n} {k : Fin 4} (nz : y i k 0 ≠ 0)
+    {m : ℕ} (times : Fin m → ℝ) (b : Bool) (j : Fin m) :
+    polarityWord B y g i k times b j = (b ^^ decide (0 < y i k 0)) := by
+  unfold polarityWord writePolarity
+  dsimp only
+  rw [residual_pair B y g pos active shape run silent]
+  rcases nz.lt_or_gt with h|h
+  · cases b <;> simp [h.not_gt,neg_pos.mpr h]
+  cases b <;> simp [h,not_lt.mpr (neg_nonpos.mpr h.le)]
+
+
+def polarityVote {m : ℕ} (ref : Bool) (w : Bits m) :=
+  decide (m < 2 * (Finset.univ.filter (fun j => w j ≠ ref)).card)
+
+theorem polarity_majority (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (run : LoadRun B y g)
+    (silent : visibleCurrent B y 1 1 0 = 0)
+    {i : Fin n} {k : Fin 4} (nz : y i k 0 ≠ 0)
+    {m : ℕ} (times : Fin m → ℝ) (b : Bool) (w : Bits m)
+    (few : 2 * (Finset.univ.filter (fun j =>
+      w j ≠ polarityWord B y g i k times b j)).card < m) :
+    polarityVote (decide (0 < y i k 0)) w = b := by
+  let ref := decide (0 < y i k 0)
+  have e := polarity_law B y g pos active shape run silent nz times b
+  simp only [e] at few
+  unfold polarityVote
+  cases b
+  · simp only [Bool.false_xor] at few
+    exact decide_eq_false (by omega)
+  simp only [Bool.true_xor] at few
+  have split := Finset.card_filter_add_card_filter_not
+    (s := Finset.univ) (fun j => w j ≠ ref)
+  have eq : (Finset.univ.filter (fun j => ¬ w j ≠ ref)) =
+      (Finset.univ.filter (fun j => w j ≠ !ref)) := by
+    ext j
+    simp only [Finset.mem_filter]
+    cases w j <;> cases ref <;> simp
+  rw [eq,Finset.card_univ,Fintype.card_fin] at split
+  apply decide_eq_true
+  unfold ref at split
+  omega
+
+theorem polarity_price (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (run : LoadRun B y g)
+    (silent : visibleCurrent B y 1 1 0 = 0)
+    {i : Fin n} {k : Fin 4} (nz : y i k 0 ≠ 0)
+    {m : ℕ} (times : Fin m → ℝ) (j : Fin m) (t : ℝ)
+    (bath : ThermalBath) (law : ProbDist Bool) (Q : ℝ) :
+    let word := polarityWord B y g i k times
+    let keep := fun b => decide (0 < residualRead B g i k (atCurrent (orientedRun y b) t))
+    (RecordRecovery.ClearGiven bath law word keep (fun _ => false) Q ↔ 0 ≤ Q) ∧
+    (RecordRecovery.ClearGiven bath law word (fun _ => ()) (fun _ => false) Q ↔
+      bath.kT * shannonEntropy law ≤ Q) := by
+  intro word keep
+  have r (b : Bool) := polarity_law B y g pos active shape run silent nz times b j
+  have inj : Function.Injective word := by
+    intro b c h
+    have e := congrFun h j
+    unfold word at e
+    rw [r,r] at e
+    exact Bool.xor_left_inj.mp e
+  have ik : Function.Injective keep := by
+    intro b c h
+    have e (x : Bool) : keep x = (x ^^ decide (0 < y i k 0)) := by
+      simpa [keep,polarityWord,writePolarity] using
+        polarity_law B y g pos active shape run silent nz (fun _ : Fin 1 => t) x 0
+    rw [e,e] at h
+    exact Bool.xor_left_inj.mp h
+  have pair {X : Type} (f : Bool → X) : Function.Injective (fun b => (word b,f b)) :=
+    fun _ _ h => inj (congrArg Prod.fst h)
+  constructor
+  · rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective (pair keep),
+      shannonEntropy_push_of_injective ik,sub_self,mul_zero]
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective (pair (fun _ => ())),
+    pushDist_const,shannonEntropy_pointMass,sub_zero]
+
+
+theorem hidden_channel (start : Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (samples : enoughCounts shots) (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (many : 3 < n)
+    {L : ℝ} (hp : 0 < L) :
+    ∃ z i k, LoadRun B z g ∧ currentLoad B z 1 0 = L ∧
+      (∀ (start : Fin n → LadderState ℕ) depth size shots s t,
+        loadCounts start B z g depth size shots s t =
+        loadCounts start B (reversedCurrent z) g depth size shots s t) ∧
+      (∀ m, Function.Involutive (writePolarity B g i k m)) ∧
+      (∀ {m : ℕ} (times : Fin m → ℝ) b (w : Bits m),
+        2 * (Finset.univ.filter (fun j =>
+          w j ≠ polarityWord B z g i k times b j)).card < m →
+        polarityVote (decide (0 < z i k 0)) w = b) ∧
+      ∀ {m : ℕ} (times : Fin m → ℝ) (_ : Fin m) (t : ℝ) (bath : ThermalBath)
+        (law : ProbDist Bool) (Q : ℝ),
+        let word := polarityWord B z g i k times
+        let keep := fun b => decide (0 < residualRead B g i k (atCurrent (orientedRun z b) t))
+        (RecordRecovery.ClearGiven bath law word keep (fun _ => false) Q ↔ 0 ≤ Q) ∧
+        (RecordRecovery.ClearGiven bath law word (fun _ => ()) (fun _ => false) Q ↔
+          bath.kT * shannonEntropy law ≤ Q) := by
+  obtain ⟨z,run,level,ne,eq⟩ := hidden_reversal B g pos active shape many hp
+  have sil : visibleCurrent B z 1 1 0 = 0 := by
+    exact (reversal_counts start B z g deep samples depth one_pos pos active shape run).mp
+      (Eventually.of_forall (eq start depth depth shots 1))
+  rw [ne_eq,current_reversal_iff B z g pos active shape run] at ne
+  push Not at ne
+  obtain ⟨i,k,nz⟩ := ne
+  exact ⟨z,i,k,run,level,eq,write_involutive B g i k,
+    fun times b w => polarity_majority B z g pos active shape run sil nz times b w,
+    fun times j t bath law Q => polarity_price B z g pos active shape run sil nz times j t bath law Q⟩
+
 end CurrentMetric
 
 end CountMetric
@@ -16061,5 +16227,12 @@ end QuarterField
 #print axioms reversal_counts
 #print axioms hidden_reversal
 #print axioms hidden_threshold
+#print axioms residual_fixed
+#print axioms residual_pair
+#print axioms write_involutive
+#print axioms polarity_law
+#print axioms polarity_majority
+#print axioms polarity_price
+#print axioms hidden_channel
 end
 end SpineCutBudget.Orbit

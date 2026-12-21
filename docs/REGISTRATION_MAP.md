@@ -671,6 +671,14 @@ The range belongs to global solutions with the specified stress prescription. A 
 
 [Orbit.hidden_reversal](../checks/SpineOrbit.lean#L15124) constructs a stronger example for n greater than three. The initial load on the reference axis can take any positive value. Reversal changes the underlying currents while preserving the full count distribution at every probe location, drive, depth and sample size. The result concerns this readout and this current law. It leaves open whether another interaction transfers hidden directionality to a durable record.
 
+### Can an interaction record what the count measurements miss?
+
+[Orbit.hidden_channel](../checks/SpineOrbit.lean#L15324) takes two reversed histories that give identical count distributions. A second interaction reads the instantaneous currents and subtracts the collective component. [Orbit.residual_fixed](../checks/SpineOrbit.lean#L15197) shows that the remainder stays constant. A nonzero component has opposite signs on the two histories. The sign controls a reversible bit flip on a blank register.
+
+Copies written at arbitrary times agree. Given the reference polarity, a majority vote recovers the orientation after fewer than half the copies change. The intact copies carry one shared random bit. [Orbit.polarity_price](../checks/SpineOrbit.lean#L15289) gives the standalone clearing threshold kT H for a nonempty word, where H is the entropy of the orientation choice. Retaining access to the sign reduces that threshold to zero.
+
+This is an added readout with access to the microscopic currents. The sign is already present in the initial conditions. The calculation does not model the physical cost of the detector, maintenance against noise or the selection of an initial direction.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -710,6 +718,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Hidden current memory | [Orbit.hidden_channel](../checks/SpineOrbit.lean#L15324) | A reversible write distinguishes opposite current histories with identical count laws. | Extra internal mode, direct access to currents, reference polarity and blank memory. |
+| Hidden current memory | [Orbit.residual_fixed](../checks/SpineOrbit.lean#L15197) | Subtracting the collective component leaves a constant reading. | The closed current law and aligned spatial response are assumed. |
+| Hidden current memory | [Orbit.write_involutive](../checks/SpineOrbit.lean#L15232) | Repeating the sign-controlled write on the same snapshot restores the memory. | The current snapshot stays accessible. |
+| Hidden current memory | [Orbit.polarity_majority](../checks/SpineOrbit.lean#L15261) | A strict majority of intact copies recovers the orientation. | Any sampling times, calibrated reference polarity and fewer than half the bits corrupted. |
+| Hidden current memory | [Orbit.polarity_price](../checks/SpineOrbit.lean#L15289) | Clearing the intact word costs one orientation entropy in thermal units without side information and zero with the sign. | Joint reset of a nonempty word under a specified prior. |
 | Hidden reversal | [Orbit.hidden_threshold](../checks/SpineOrbit.lean#L15160) | Distinct reversed histories with identical weak-drive count laws exist exactly when n exceeds three. | Active three-axis spatial response, aligned global solutions and adequate sampling. |
 | Hidden reversal | [Orbit.hidden_reversal](../checks/SpineOrbit.lean#L15124) | Any positive initial load can be hidden from the reversal test at every finite setting. | The additional currents lie in the kernel of the spatial projection. |
 | Hidden reversal | [Orbit.reversal_counts](../checks/SpineOrbit.lean#L15112) | The count laws agree under reversal near zero drive iff the initial visible current vanishes. | Fixed positive probe location and a growing count schedule. |
@@ -2254,6 +2267,12 @@ python3 tools/registration_map.py --route Orbit.hidden_threshold Orbit.arbitrary
 python3 tools/registration_map.py --route Orbit.hidden_threshold Orbit.count_error
 python3 tools/registration_map.py --route Orbit.hidden_threshold Orbit.drive_projection
 python3 tools/registration_map.py --route Orbit.hidden_threshold Orbit.level_unique
+python3 tools/registration_map.py --route Orbit.hidden_channel Orbit.hidden_reversal
+python3 tools/registration_map.py --route Orbit.hidden_channel Orbit.residual_fixed
+python3 tools/registration_map.py --route Orbit.hidden_channel Orbit.write_involutive
+python3 tools/registration_map.py --route Orbit.hidden_channel Orbit.polarity_majority
+python3 tools/registration_map.py --route Orbit.hidden_channel Orbit.polarity_price
+python3 tools/registration_map.py --route Orbit.hidden_channel Orbit.reversal_counts
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
