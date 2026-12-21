@@ -868,6 +868,14 @@ Take any finite joint distribution of a q-bit sign word and an observer’s reco
 
 Let C be the additional von Neumann entropy in nats that full dephasing would produce with the record retained. [Orbit.packet_witness](../checks/SpineOrbit.lean#L18919) detects positive C by an off-diagonal entry in a single observation block. [Orbit.packet_reset](../checks/SpineOrbit.lean#L18871) gives the exact threshold kT (q ln 2 − C) for clearing the original word given only the classical record. Each nat of remaining coherence measured this way lowers that threshold by kT. The probe is a diagnostic here. Its quantum state is unavailable as side information in the reset and its own preparation and disposal are outside the budget.
 
+### Which observer costs belong in the horizon comparison?
+
+A thermal contact produces a binary outcome. An observer has an independent setting and keeps a finite record determined by that setting and the outcome. Keep the setting throughout. [Orbit.observer_prices](../checks/SpineOrbit.lean#L18973) prices clearing the outcome while keeping the record, then clearing the record. [Orbit.observer_balance](../checks/SpineOrbit.lean#L18955) shows that their sum is kT times the original entropy. The first term uses the residual coherence of the diagnostic phase probe. The second pays for the observer’s memory.
+
+[Orbit.observer_binary](../checks/SpineOrbit.lean#L19023) identifies the share of the total assigned to memory. It is the probability of choosing a setting that distinguishes the two outcomes. With the same observer on every mode, [Orbit.observer_obstruction](../checks/SpineOrbit.lean#L19047) shows why the original register alone can miss the horizon signal. A perfect copy moves the whole threshold into memory.
+
+[Orbit.observer_total](../checks/SpineOrbit.lean#L19013) proves that the two contributions together reproduce the contact response even before the weak drive limit. The calculation subtracts the idle threshold at the same depth and divides by squared drive. [Orbit.observer_field](../checks/SpineOrbit.lean#L19067) then transfers the existing field equivalence to arbitrary finite readouts of this form. These are ideal entropy budgets. The field still requires the horizon geometry and excitation flux identification, and the probe’s own physical cost is outside the calculation.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -907,6 +915,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Observer records | [Orbit.observer_prices](../checks/SpineOrbit.lean#L18973) | Two ideal clearing thresholds account for the original digit and its observer copy. | Independent seed retained throughout. The probe is unavailable for reset. |
+| Observer records | [Orbit.observer_binary](../checks/SpineOrbit.lean#L19023) | The record entropy conditional on the seed is the fraction of revealing settings times input entropy. | Binary input, finite deterministic readout for each setting. |
+| Observer records | [Orbit.observer_total](../checks/SpineOrbit.lean#L19013) | The sum of both threshold changes is independent of the observer at every drive and depth. | Calibrated by subtracting the undriven baseline. |
+| Observer records | [Orbit.observer_obstruction](../checks/SpineOrbit.lean#L19047) | For a visible direction, the original register alone gives the full limiting response exactly when no positive-weight setting distinguishes the outcomes. | Same observer rule and seed law across modes. |
+| Observer records | [Orbit.observer_field](../checks/SpineOrbit.lean#L19067) | Counting both registers recovers the conditional equivalence between the area test and Einstein equation. | Supplied horizon field, temperature matching, calibration and null flux. |
 | Conditional coherence | [Orbit.packet_probe](../checks/SpineOrbit.lean#L18891) | The probe has zero entropy and equal nonzero matrix entries across all word labels. | One basis state per possible word. |
 | Conditional coherence | [Orbit.packet_control](../checks/SpineOrbit.lean#L18905) | The joint output is the word-controlled phase operation on the probe with the classical view retained. | Arbitrary finite joint law. Blocks carry their observation probabilities. |
 | Conditional coherence | [Orbit.packet_entropy](../checks/SpineOrbit.lean#L18797) | The joint output entropy equals the Shannon entropy of the word and view. | Full set of word labels. |
@@ -2760,6 +2773,12 @@ python3 tools/registration_map.py --route Orbit.packet_complete Orbit.packet_pin
 python3 tools/registration_map.py --route Orbit.packet_reset Orbit.packet_balance
 python3 tools/registration_map.py --route Orbit.packet_witness Orbit.packet_entry
 python3 tools/registration_map.py --route Orbit.packet_joint_unit Orbit.word_cancel
+python3 tools/registration_map.py --route Orbit.observer_field Orbit.observer_total
+python3 tools/registration_map.py --route Orbit.observer_total Orbit.packet_balance
+python3 tools/registration_map.py --route Orbit.observer_field Orbit.excess_field
+python3 tools/registration_map.py --route Orbit.observer_prices Orbit.packet_reset
+python3 tools/registration_map.py --route Orbit.observer_obstruction Orbit.observer_binary
+python3 tools/registration_map.py --route Orbit.observer_obstruction Orbit.excess_limit
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

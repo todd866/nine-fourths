@@ -8459,15 +8459,15 @@ theorem switch_record (j : Fin m) (blank : Y) (b : Bool) (w : Fin m → Y)
   simp [headSwap]
 
 omit [DecidableEq X] in
-theorem tagged_entropy (coin : ProbDist Bool) (p : ProbDist X) (f : Bool → X → Y) :
-    shannonEntropy (pushDist (fun a : Bool × X => (a.1,f a.1 a.2)) (coin.prod p)) =
+theorem tagged_entropy {Tag : Type} [Fintype Tag] [DecidableEq Tag] (coin : ProbDist Tag) (p : ProbDist X) (f : Tag → X → Y) :
+    shannonEntropy (pushDist (fun a : Tag × X => (a.1,f a.1 a.2)) (coin.prod p)) =
       shannonEntropy coin + ∑ b, coin.prob b * shannonEntropy (pushDist (f b) p) := by
-  let J := pushDist (fun a : Bool × X => (a.1,f a.1 a.2)) (coin.prod p)
+  let J := pushDist (fun a : Tag × X => (a.1,f a.1 a.2)) (coin.prod p)
   have first : fstDist J = coin := by
     unfold fstDist J
     rw [pushDist_pushDist]
     exact fstDist_prod coin p
-  have split (b : Bool) (y : Y) :
+  have split (b : Tag) (y : Y) :
       J.prob (b,y) = (fstDist J).prob b * (pushDist (f b) p).prob y := by
     rw [first]
     unfold J
@@ -18930,6 +18930,161 @@ theorem packet_witness (p : ProbDist (Bits q × V)) :
 
 end PhasePacket
 
+
+section ObservedContact
+open ThermalDigits ThermalDigits.PairBalance.Supply InfiniteLadder ThermalDigits.Response
+open Filter Topology Jacobson
+variable {A V : Type} [Fintype A] [Fintype V] [DecidableEq A] [DecidableEq V]
+
+def digitWord (b : Fin 2) : Bits 1 := fun _ => decide (b = 1)
+
+theorem digit_injective : Function.Injective digitWord := by
+  intro i j e
+  have a := congrFun e 0
+  revert a
+  fin_cases i <;> fin_cases j <;> decide
+
+def observerView (f : A → Fin 2 → V) (x : A × Fin 2) := (x.1,f x.1 x.2)
+
+noncomputable def observerLaw (p : ProbDist (Fin 2)) (seed : ProbDist A) (f : A → Fin 2 → V) :=
+  pushDist (fun x => (digitWord x.2,observerView f x)) (seed.prod p)
+
+noncomputable def observerMemory (p : ProbDist (Fin 2)) (seed : ProbDist A) (f : A → Fin 2 → V) :=
+  shannonEntropy (pushDist (observerView f) (seed.prod p)) - shannonEntropy seed
+
+theorem observer_balance (p : ProbDist (Fin 2)) (seed : ProbDist A) (f : A → Fin 2 → V) :
+    Real.log 2 - packetDeficit (observerLaw p seed f) + observerMemory p seed f =
+      shannonEntropy p := by
+  have inj : Function.Injective (fun x : A × Fin 2 => (digitWord x.2,observerView f x)) :=
+    fun _ _ e => Prod.ext (congrArg (fun z => z.2.1) e) (digit_injective (congrArg Prod.fst e))
+  have snd : FeedbackBound.sndMarginal (observerLaw p seed f) =
+      pushDist (observerView f) (seed.prod p) := by
+    have e : pushDist Prod.snd (observerLaw p seed f) = pushDist (observerView f) (seed.prod p) := by
+      unfold observerLaw
+      rw [pushDist_pushDist]; rfl
+    rw [← e]
+    ext v
+    simp [FeedbackBound.sndMarginal,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  rw [packet_balance,snd,observerMemory,observerLaw,shannonEntropy_push_of_injective inj,
+    shannonEntropy_prod]
+  norm_num
+  ring
+
+theorem observer_prices (p : ProbDist (Fin 2)) (seed : ProbDist A) (f : A → Fin 2 → V)
+    (bath : ThermalBath) (Q : ℝ) (blank : V) :
+    (RecordRecovery.ClearGiven bath (seed.prod p) (fun x => digitWord x.2) (observerView f)
+      (fun _ => false) Q ↔ bath.kT * (Real.log 2 - packetDeficit (observerLaw p seed f)) ≤ Q) ∧
+    (RecordRecovery.ClearGiven bath (seed.prod p) (fun x => f x.1 x.2) Prod.fst blank Q ↔
+      bath.kT * observerMemory p seed f ≤ Q) := by
+  constructor
+  · simpa only [observerLaw,Nat.cast_one,one_mul] using
+      packet_reset (seed.prod p) (fun x => digitWord x.2) (observerView f) bath Q
+  have swap : Function.Injective (Prod.swap : A × V → V × A) := Prod.swap_injective
+  have fst : pushDist Prod.fst (seed.prod p) = seed := fstDist_prod _ _
+  rw [RecordRecovery.clear_given_iff,fst,observerMemory,
+    ← shannonEntropy_push_of_injective swap (pushDist (observerView f) (seed.prod p)),
+    pushDist_pushDist]
+  rfl
+
+variable {d n : ℕ} (arr : ArrayData d n) (start : Fin n → LadderState ℕ)
+
+noncomputable def observerSignal (cost : Fin n → ProbDist (Fin 2) → ℝ)
+    (bath : ThermalBath) (depth : ℝ → ℕ) (u : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, let read := observed (start i) (arr.valid i).1 (depth t)
+       bath.kT * (cost i (read (t * (arr.row i ⬝ᵥ u))) - cost i (read 0)) / t^2
+
+theorem observer_signal (cost : Fin n → ProbDist (Fin 2) → ℝ) (a : ℝ)
+    (eq : ∀ i p, cost i p = a * shannonEntropy p)
+    (bath : ThermalBath) (depth : ℝ → ℕ) (u : Fin d → ℝ) (t : ℝ) :
+    observerSignal arr start cost bath depth u t = a * excessSignal arr start bath depth u t := by
+  unfold observerSignal excessSignal
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [eq,contact_excess,ContactField.gain_eq,Response.binary,ContactField.born]
+  simp only [pop,Real.sin_zero,mul_zero,zero_pow (by decide : 2 ≠ 0),add_zero]
+  ring
+
+noncomputable def observerTotal (seed : Fin n → ProbDist A) (f : Fin n → A → Fin 2 → V)
+    (bath : ThermalBath) (depth : ℝ → ℕ) (u : Fin d → ℝ) :=
+  observerSignal arr start (fun i p => Real.log 2 - packetDeficit (observerLaw p (seed i) (f i)) +
+    observerMemory p (seed i) (f i)) bath depth u
+
+theorem observer_total (seed : Fin n → ProbDist A) (f : Fin n → A → Fin 2 → V)
+    (bath : ThermalBath) (depth : ℝ → ℕ) (u : Fin d → ℝ) :
+    observerTotal arr start seed f bath depth u = excessSignal arr start bath depth u := by
+  funext t
+  exact (observer_signal arr start _ 1 (fun i p => (observer_balance p (seed i) (f i)).trans
+    (one_mul _).symm) bath depth u t).trans (one_mul _)
+
+noncomputable def revealWeight (seed : ProbDist A) (f : A → Fin 2 → V) :=
+  ∑ a, if f a 0 = f a 1 then 0 else seed.prob a
+
+theorem observer_binary (seed : ProbDist A) (f : A → Fin 2 → V) (p : ProbDist (Fin 2)) :
+    observerMemory p seed f = revealWeight seed f * shannonEntropy p := by
+  unfold observerMemory observerView revealWeight
+  rw [tagged_entropy seed p f,add_sub_cancel_left,Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro a _
+  by_cases eq : f a 0 = f a 1
+  · have c : f a = fun _ => f a 1 := by funext j; fin_cases j <;> simp [eq]
+    rw [ite_eq_left eq,c,pushDist_const,shannonEntropy_pointMass,zero_mul,mul_zero]
+  have inj : Function.Injective (f a) := by
+    intro x y
+    fin_cases x <;> fin_cases y <;> simp [eq,Ne.symm eq]
+  rw [ite_eq_right eq,shannonEntropy_push_of_injective inj]
+
+theorem observer_only (seed : ProbDist A) (f : A → Fin 2 → V)
+    (bath : ThermalBath) (depth : ℝ → ℕ) (u : Fin d → ℝ) (t : ℝ) :
+    observerSignal arr start (fun _ p => Real.log 2 - packetDeficit (observerLaw p seed f))
+      bath depth u t = (1 - revealWeight seed f) * excessSignal arr start bath depth u t := by
+  apply observer_signal
+  intro i p
+  have bal := observer_balance p seed f
+  rw [observer_binary] at bal
+  linarith
+
+theorem observer_obstruction (seed : ProbDist A) (f : A → Fin 2 → V)
+    (bath : ThermalBath) {depth : ℝ → ℕ} (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (u : Fin d → ℝ) (i : Fin n) (hit : arr.row i ⬝ᵥ u ≠ 0)
+    {area : ℝ} (full : Tendsto (excessSignal arr start bath depth u) (𝓝[≠] 0) (𝓝 area)) :
+    Tendsto (observerSignal arr start
+      (fun _ p => Real.log 2 - packetDeficit (observerLaw p seed f)) bath depth u)
+      (𝓝[≠] 0) (𝓝 area) ↔ revealWeight seed f = 0 := by
+  have pos : 0 < area := by
+    rw [tendsto_nhds_unique full (excess_limit arr start bath deep u)]
+    exact mul_pos bath.kT_pos (arr.visible u i hit)
+  have lim := full.const_mul (1 - revealWeight seed f)
+  have eq := funext (observer_only arr start seed f bath depth u)
+  rw [eq]
+  constructor
+  · intro test
+    have same := tendsto_nhds_unique lim test
+    exact (mul_eq_zero.mp (show revealWeight seed f * area = 0 by linarith)).resolve_right pos.ne'
+  intro h
+  simpa [h] using lim
+
+theorem observer_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (modes : M → ArrayData d n) (initials : M → Fin n → LadderState ℕ)
+    (seeds : M → Fin n → ProbDist A) (views : M → Fin n → A → Fin 2 → V)
+    {depth : ℝ → ℕ} (deep : Tendsto depth (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (modes x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => observerTotal (modes x) (initials x) (seeds x) (views x) (bath x) depth u t -
+        ContactField.heat (modes x) (initials x) depth u t) (𝓝[≠] 0) (𝓝 0))
+    (flux : ∀ x k, IsNull k → Tendsto (ContactField.heat (modes x) (initials x) depth k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x k, IsNull k → Tendsto
+      (observerTotal (modes x) (initials x) (seeds x) (views x) (bath x) depth k)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  simp only [observer_total] at test ⊢
+  exact excess_field hd F modes initials deep bath temp test flux
+
+end ObservedContact
+
 end CurrentVote
 
 end FinitePeak
@@ -19996,5 +20151,14 @@ end QuarterField
 #print axioms packet_probe
 #print axioms packet_control
 #print axioms packet_witness
+#print axioms digit_injective
+#print axioms observer_balance
+#print axioms observer_prices
+#print axioms observer_signal
+#print axioms observer_total
+#print axioms observer_binary
+#print axioms observer_only
+#print axioms observer_obstruction
+#print axioms observer_field
 end
 end SpineCutBudget.Orbit
