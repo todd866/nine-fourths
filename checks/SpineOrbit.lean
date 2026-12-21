@@ -31410,6 +31410,194 @@ theorem spin_receipt (h : FundsRail blank code E x pc S J Q p) (b : B) (i : Fin 
 end
 end SpinContact
 
+section DrawMode
+open KerrNewman
+noncomputable section
+variable {N : ℕ} {B : Type} [DecidableEq B]
+
+def drawMode (N : ℕ) (B : Type) [DecidableEq B] : Matrix (SpinSite N B) (SpinSite N B) ℂ :=
+  (2 : ℂ)⁻¹ • (1 - basisMove drawContact)
+
+def modeTurn (N : ℕ) (B : Type) [DecidableEq B] (z : Circle) :=
+  1 + ((z : ℂ) - 1) • drawMode N B
+
+theorem draw_self : (basisMove (drawContact (N := N) (B := B)))ᴴ = basisMove drawContact := by
+  ext i j
+  have eq : j = drawContact i ↔ i = drawContact j := by
+    constructor <;> rintro rfl <;> exact (draw_twice _).symm
+  simp [basisMove,eq]
+
+theorem mode_self : (drawMode N B)ᴴ = drawMode N B := by
+  simp [drawMode,draw_self]
+
+variable [Fintype B]
+
+theorem mode_projection : drawMode N B * drawMode N B = drawMode N B := by
+  have sq := draw_unitary (N := N) (B := B)
+  dsimp only at sq
+  rw [draw_self] at sq
+  rw [drawMode,smul_mul_assoc,Matrix.mul_smul,sub_mul,mul_sub,mul_sub,sq,one_mul,
+    one_mul,mul_one]
+  ext i j
+  simp only [Matrix.smul_apply,smul_eq_mul,Matrix.sub_apply]
+  ring
+
+theorem mode_product (z w : Circle) :
+    modeTurn N B z * modeTurn N B w = modeTurn N B (z*w) := by
+  rw [modeTurn,modeTurn,modeTurn,add_mul,one_mul,mul_add,mul_one,smul_mul_assoc,
+    Matrix.mul_smul,mode_projection,Circle.coe_mul]
+  ext i j
+  simp only [Matrix.smul_apply,smul_eq_mul,Matrix.add_apply]
+  ring
+
+theorem mode_unitary (z : Circle) :
+    (modeTurn N B z)ᴴ * modeTurn N B z = 1 := by
+  have adj : (modeTurn N B z)ᴴ = modeTurn N B z⁻¹ := by
+    rw [modeTurn,modeTurn,Circle.coe_inv_eq_conj]
+    simp [mode_self]
+  rw [adj,mode_product,inv_mul_cancel]
+  simp [modeTurn]
+
+theorem mode_conserves (f : Fin (N+1) → ℝ) (z : Circle) :
+    let H := diagonal (fun s : SpinSite N B => (siteValue f s : ℂ))
+    H * modeTurn N B z = modeTurn N B z * H := by
+  intro H
+  have eq : H * basisMove drawContact = basisMove drawContact * H := draw_commutes f
+  rw [modeTurn,drawMode,mul_add,add_mul,mul_one,one_mul,Matrix.mul_smul,Matrix.mul_smul,
+    smul_mul_assoc,smul_mul_assoc,mul_sub,sub_mul,mul_one,one_mul,eq]
+
+def modeFlow (N : ℕ) (B : Type) [DecidableEq B] (d t : ℝ) :=
+  modeTurn N B (Circle.exp (t*d))⁻¹
+
+def modeHamiltonian (N : ℕ) (B : Type) [DecidableEq B] (d : ℝ) :=
+  (d : ℂ) • drawMode N B
+
+omit [Fintype B] in
+theorem mode_hermitian (d : ℝ) :
+    (modeHamiltonian N B d)ᴴ = modeHamiltonian N B d := by
+  simp [modeHamiltonian,mode_self]
+
+theorem mode_add (d t u : ℝ) :
+    modeFlow N B d t * modeFlow N B d u = modeFlow N B d (t+u) := by
+  rw [modeFlow,modeFlow,modeFlow,mode_product,add_mul,Circle.exp_add,mul_inv]
+
+theorem mode_evolution (d t : ℝ) (i j : SpinSite N B) :
+    HasDerivAt (fun s => modeFlow N B d s i j)
+      (-Complex.I * (modeHamiltonian N B d * modeFlow N B d t) i j) t := by
+  have der := (((hasDerivAt_id' t).mul_const d).neg.ofReal_comp.mul_const Complex.I).cexp
+  simp only [modeFlow,modeTurn,← Circle.exp_neg,Circle.coe_exp,Matrix.add_apply,
+    Matrix.smul_apply,smul_eq_mul]
+  have h := ((der.sub_const 1).mul_const (drawMode N B i j)).const_add
+    ((1 : Matrix (SpinSite N B) (SpinSite N B) ℂ) i j)
+  convert h using 1
+  rw [modeHamiltonian,smul_mul_assoc,mul_add,mul_one,Matrix.mul_smul,mode_projection]
+  simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+  simp only [Pi.neg_apply]
+  push_cast
+  ring
+
+omit [Fintype B] in
+theorem mode_half {d : ℝ} (hd : 0 < d) :
+    modeFlow N B d (gridStep d 2) = basisMove drawContact := by
+  have hit : gridStep d 2 * d = Real.pi := by
+    unfold gridStep
+    push_cast
+    field_simp
+  rw [modeFlow,hit,modeTurn,Circle.coe_inv_eq_conj,Circle.coe_exp,Complex.exp_pi_mul_I,drawMode]
+  ext i j
+  simp only [Matrix.add_apply,Matrix.smul_apply,Matrix.sub_apply,smul_eq_mul,map_neg,map_one]
+  ring
+
+omit [Fintype B] in
+theorem mode_amplitude (u : Fin N × B) (d t : ℝ) :
+    modeFlow N B d t (afterDraw u) (beforeDraw u) =
+      (1 - ((Circle.exp (t*d))⁻¹ : Circle).val) / 2 := by
+  have ne : afterDraw u ≠ beforeDraw u := by simp [beforeDraw,afterDraw]
+  simp [modeFlow,modeTurn,drawMode,ne,basisMove,draw_writes]
+  ring
+
+omit [Fintype B] in
+theorem mode_first (u : Fin N × B) {d : ℝ} (hd : 0 < d) :
+    IsLeast {t : ℝ | 0 < t ∧ modeFlow N B d t (afterDraw u) (beforeDraw u) = 1}
+      (gridStep d 2) := by
+  have first := (first_beat_iff (N := 2) hd (t := gridStep d 2)).mpr rfl
+  constructor
+  · exact ⟨first.1.1,by rw [mode_half hd]; simp [basisMove,draw_writes]⟩
+  rintro t ⟨pos,eq⟩
+  apply first.2
+  refine ⟨pos,?_⟩
+  rw [mode_amplitude] at eq
+  have neg : (((Circle.exp (t*d))⁻¹ : Circle) : ℂ) = -1 := by linear_combination -2 * eq
+  apply inv_injective
+  rw [← inv_pow,inv_one]
+  apply Subtype.ext
+  change (((Circle.exp (t*d))⁻¹ ^ 2 : Circle) : ℂ) = ((1 : Circle) : ℂ)
+  rw [Circle.coe_pow,neg]
+  simp
+
+omit [Fintype B] in
+theorem mode_probability (u : Fin N × B) (d t : ℝ) :
+    Complex.normSq (modeFlow N B d t (afterDraw u) (beforeDraw u)) =
+      (1 - Real.cos (t*d)) / 2 := by
+  rw [mode_amplitude,Complex.normSq_div,Complex.normSq_sub,Circle.normSq_coe,
+    Circle.coe_inv_eq_conj,one_mul,starRingEnd_self_apply,Circle.coe_exp,
+    Complex.exp_ofReal_mul_I_re]
+  norm_num [Complex.normSq_apply]
+  ring
+
+variable {X : Type} {blank : B} {code : X → B} {E : B → ℝ} {x : X}
+  {pc : BlackHole.PhysicalConstants} {S J Q : ℝ} {p : Fin (N+1) → ℝ}
+
+omit [Fintype B] [DecidableEq B] in
+theorem mode_select (hS : 0 < S) (gap : E blank < E (code x))
+    (h : FundsRail blank code E x pc S J Q p) (b : B) (i j : Fin N) (k : Fin (N+1)) :
+    let f := fun l => knEnergy pc S (p l) Q
+    (f k + 2 * tokenValue f (some (j,b)) = f i.castSucc ∧
+      p k + 2 * tokenValue p (some (j,b)) = p i.castSucc) ↔
+      k = i.succ ∧ j = i := by
+  intro f
+  have fall := funded_spin_falls hS gap h
+  have inj : Function.Injective f := by
+    intro a c eq
+    exact fall.injective ((positive_spin_order pc hS Q).injOn (h a).1.1 (h c).1.1 eq)
+  have same : tokenValue f (some (j,b)) = tokenValue f (some (i,b)) :=
+    (spin_token_energy h b j).trans (spin_token_energy h b i).symm
+  rw [same,tokenValue]
+  constructor
+  · rintro ⟨en,ang⟩
+    have e : k = i.succ := inj (by linarith)
+    subst k
+    refine ⟨rfl,(spin_token_order hS gap h b).injective ?_⟩
+    change tokenValue p (some (j,b)) = (p i.castSucc - p i.succ) / 2
+    linarith
+  · rintro ⟨rfl,rfl⟩
+    simp only [tokenValue]
+    constructor <;> ring
+
+omit [Fintype B] in
+theorem mode_rotor (gap : E blank < E (code x))
+    (h : FundsRail blank code E x pc S J Q p) (b : B) (i : Fin N) :
+    let phase := rotorBeat pc S (p i.castSucc) Q (p i.castSucc - p i.succ)
+    let d := 2 * (E (code x) - E blank)
+    (∀ t, phase t = Circle.exp (t*d)) ∧
+      IsLeast {t : ℝ | 0 < t ∧ modeTurn N B (phase t)⁻¹
+        (afterDraw (i,b)) (beforeDraw (i,b)) = 1} (gridStep d 2) := by
+  intro phase d
+  have eq : phase = fun t => Circle.exp (t*d) := by
+    funext t
+    have bill := spin_token_energy h b i
+    rw [tokenValue] at bill
+    unfold phase
+    rw [beat_draw,spinDraw,sub_sub_cancel]
+    congr 2
+    unfold d
+    linarith
+  rw [eq]
+  exact ⟨fun _ => rfl,mode_first (i,b) (mul_pos (by norm_num) (sub_pos.mpr gap))⟩
+
+end
+end DrawMode
+
 end CurrentVote
 
 end FinitePeak
@@ -33361,5 +33549,20 @@ end QuarterField
 #print axioms spin_alphabet
 #print axioms spin_word_entropy
 #print axioms spin_receipt
+#print axioms draw_self
+#print axioms mode_self
+#print axioms mode_projection
+#print axioms mode_product
+#print axioms mode_unitary
+#print axioms mode_conserves
+#print axioms mode_hermitian
+#print axioms mode_add
+#print axioms mode_evolution
+#print axioms mode_half
+#print axioms mode_amplitude
+#print axioms mode_first
+#print axioms mode_probability
+#print axioms mode_select
+#print axioms mode_rotor
 end
 end SpineCutBudget.Orbit

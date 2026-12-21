@@ -1472,6 +1472,14 @@ Give each token half the change in source energy and half the angular withdrawal
 
 The model assumes an equal split, engineered token levels and a fresh incoming line. It uses a single line of pairs, without a derivation of opposite spatial propagation. The conserved angular quantity is one scalar component. The construction leaves the microscopic Hamiltonian and horizon geometry open.
 
+### Which transition does the rotating source allow?
+
+Keep a definite label and ask which pair of identical occupied tokens can replace two blanks. Every occupied token has the same positive energy ΔE. The source must fall by one level to supply 2ΔE. Its angular withdrawals increase strictly along the funded path, so only one token index balances angular momentum. [Orbit.mode_select](../checks/SpineOrbit.lean#L31552) proves both directions. It leaves asymmetric outputs and changes of label outside the comparison.
+
+**Continuous interaction.** Let U exchange the matched states. The projection P = (I − U)/2 isolates the component that changes sign. Choose the interaction Hamiltonian dP. Its evolution I + (exp(−itd) − 1)P satisfies the Schrödinger equation by [Orbit.mode_evolution](../checks/SpineOrbit.lean#L31484). It preserves both charges throughout the turn by [Orbit.mode_conserves](../checks/SpineOrbit.lean#L31461). The probability of writing the pair is (1 − cos(td))/2 by [Orbit.mode_probability](../checks/SpineOrbit.lean#L31539). At phase π, [Orbit.mode_half](../checks/SpineOrbit.lean#L31500) recovers the exact gate used in the transport proof. Continuing the same isolated interaction to phase 2π would undo it.
+
+**What sets the phase?** Every consecutive pair of funded source levels has the same energy difference d = 2ΔE despite unequal angular withdrawals. [Orbit.mode_rotor](../checks/SpineOrbit.lean#L31578) identifies the rotor beat at each step and proves the first exact transfer at π/d when that relative phase drives P. The parameter t measures action in inverse energy units. The identification of the interaction strength with the level gap is a choice. Conservation alone would also permit a different strength or zero coupling. A mechanism moving fresh blanks into contact at the right phase remains open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1511,6 +1519,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Continuous spin contact | [Orbit.mode_select](../checks/SpineOrbit.lean#L31552) | Joint energy and angular balance select the next source level and the matching token index. | Fixed label, two identical occupied tokens, positive gap and a funded nonnegative spin path. |
+| Continuous spin contact | [Orbit.mode_projection](../checks/SpineOrbit.lean#L31435) | The odd part of the contact permutation is an orthogonal projection. | Finite label set and the specified reversible contact. |
+| Continuous spin contact | [Orbit.mode_evolution](../checks/SpineOrbit.lean#L31484) | The continuous family satisfies the Schrödinger equation entry by entry with a fixed Hermitian generator. | Action parameter in inverse energy units and a chosen interaction strength. |
+| Continuous spin contact | [Orbit.mode_unitary](../checks/SpineOrbit.lean#L31453) | The contact is unitary for every phase. | The odd component takes the phase and the even component stays fixed. |
+| Continuous spin contact | [Orbit.mode_conserves](../checks/SpineOrbit.lean#L31461) | Both assigned charges commute with every partial turn. | Set the level function to source energy or scalar angular momentum. |
+| Continuous spin contact | [Orbit.mode_probability](../checks/SpineOrbit.lean#L31539) | A matched pair is written with probability (1 − cos(td))/2. | Initially blank tokens and a definite source level. |
+| Continuous spin contact | [Orbit.mode_half](../checks/SpineOrbit.lean#L31500) | At the half turn the entire contact matrix equals the discrete permutation. | Positive interaction strength d. |
+| Continuous spin contact | [Orbit.mode_rotor](../checks/SpineOrbit.lean#L31578) | The same relative rotor phase works at every funded step and its first half turn gives complete transfer. | The phase drives the odd mode with unit relative coupling. |
 | Spin transfer | [Orbit.draw_twice](../checks/SpineOrbit.lean#L31282) | A local contact exchanges a blank pair and a matched tagged pair reversibly. | Mismatched inputs stay fixed. |
 | Spin transfer | [Orbit.draw_unitary](../checks/SpineOrbit.lean#L31306) | The local contact gives a unitary permutation matrix. | Finite label set. |
 | Spin transfer | [Orbit.draw_commutes](../checks/SpineOrbit.lean#L31310) | The same unitary conserves the sum of source and two token values for energy and for angular momentum. | Each token takes half of the source level difference for the selected observable. |
@@ -4312,6 +4328,12 @@ python3 tools/registration_map.py --route Orbit.spin_alphabet Orbit.funded_spin_
 python3 tools/registration_map.py --route Orbit.spin_word_entropy Orbit.draw_writes
 python3 tools/registration_map.py --route Orbit.spin_pinches Orbit.local_cross_zero
 python3 tools/registration_map.py --route Orbit.draw_commutes Orbit.draw_balance
+python3 tools/registration_map.py --route Orbit.mode_select Orbit.funded_spin_accelerates
+python3 tools/registration_map.py --route Orbit.mode_evolution Orbit.mode_projection
+python3 tools/registration_map.py --route Orbit.mode_unitary Orbit.draw_unitary
+python3 tools/registration_map.py --route Orbit.mode_conserves Orbit.draw_balance
+python3 tools/registration_map.py --route Orbit.mode_rotor Orbit.first_beat_iff
+python3 tools/registration_map.py --route Orbit.mode_rotor Orbit.spin_token_energy
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
