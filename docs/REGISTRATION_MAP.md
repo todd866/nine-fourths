@@ -82,6 +82,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Ladder contact | [PairBalance.readout](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L325) | Each finite register converges to the thermal digit distribution. | Read the residue classes after each contact. |
 | Ladder contact | [PairBalance.register_entropy](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L350) | Entropy converges at every fixed register depth. | Finite alphabet and the same residue readout. |
 | Ladder contact | [PairBalance.thermal_readout](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L360) | The limiting register entropies approach Bose entropy. Separation and passivity select the radix powers. | Take the contact limit first. The schedule criterion also uses the supplied spectral representation. |
+| Probe supply | [Supply.rewind](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L420) | The newest output bit and final level undo the latest contact before earlier ones. | Keep every spent bit in order. |
+| Probe supply | [Supply.consistent](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L450) | Summing out the newest input recovers the shorter input law. | Independent bits with common positive odds. |
+| Probe supply | [Supply.realizes](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L473) | Summing over the outgoing words yields exactly the contact recurrence. | The initial ladder and input word are independent. |
+| Probe supply | [Supply.invariant](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L489) | At equilibrium the full output distribution is the original product law. | Stationary ladder marginal and product preparation. |
+| Probe supply | [Supply.preserved](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L507) | The joint output retains the initial statistical distance between two ladder laws. | The two preparations use the same probe distribution. |
+| Probe supply | [Supply.separation](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L528) | The ladder approaches equilibrium while the joint distance from equilibrium stays uniformly positive. | Subcritical positive odds and at least one initial population mismatch. |
 
 ## How the proofs connect
 
@@ -100,6 +106,14 @@ Suppose the average level populations in the second experiment converge and reta
 For 0 < q < 1 the snapshots themselves converge from any normalized starting distribution. Compare the probabilities of lying below level n for two starting laws. After a contact this difference is a weighted average of the differences at n−1 and n+1, with zero difference at the lower boundary. A decaying exponential bound plus an arbitrarily small tail allowance makes the difference vanish at fixed n. Comparing with the stationary law and summing the absolute errors gives convergence in total variation.
 
 At fixed register depth the digit probabilities and entropy therefore converge. Increasing the depth **after** this limit gives the Bose entropy. This argument leaves open simultaneous growth of the two indices and convergence of the full ladder entropy. The harmonic spacing result still requires separation and passivity at every depth. It selects relative harmonics for encoding records. The probe odds, the absolute physical frequency and the link to horizon geometry remain separate inputs or open questions.
+
+## Where the initial distinction survives
+
+Prepare the ladder and a finite word of independent probe bits together. The newest bit is stored first. A permutation exchanges one quantum at a time and returns the final level with the entire outgoing word. The input distributions agree across lengths when the newest bit is summed out. Summing over the spent bits gives exactly the ladder recurrence used above.
+
+Take two different initial ladder populations and use the same probe law for each. At every word length, the total variation distance between their joint outputs equals the original distance. When one population is thermal, its output is again a product. For 0 < q < 1, the other ladder alone approaches that same thermal population. The full distinction remains accessible in principle to a joint observer. This leaves open how much an observer of the spent bits alone could recover.
+
+The supply is a consistent family of finite preparations. Independence and the choice of incoming side enter at preparation. The permutation by itself does not select a direction of time.
 
 ## What the two probes measure
 
@@ -130,6 +144,8 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route Supply.separation Supply.rewind
+python3 tools/registration_map.py --route Supply.separation PairBalance.total_variation
 python3 tools/registration_map.py --route PairBalance.thermal_readout PairBalance.transport
 python3 tools/registration_map.py --route PairBalance.thermal_readout ThermalDigits.entropy_limit
 python3 tools/registration_map.py --route PairBalance.observed_schedule PairBalance.shift

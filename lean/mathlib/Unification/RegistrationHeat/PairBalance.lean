@@ -393,5 +393,162 @@ theorem thermal_readout {T : ℝ} [Fact (0 < T)] {m : ℕ} {L : Law T} (h : 1 < 
 #print axioms readout
 #print axioms register_entropy
 #print axioms thermal_readout
+
+namespace Supply
+
+abbrev Bits (n : ℕ) := Fin n → Bool
+
+def split (n : ℕ) : (ℕ × Bits (n+1)) ≃ (Bool × ℕ × Bits n) where
+  toFun s := (s.2 0,s.1,fun i => s.2 i.succ)
+  invFun s := (s.2.1,Fin.cons s.1 s.2.2)
+  left_inv := by rintro ⟨i,w⟩; simp; funext j; cases j using Fin.cases <;> simp
+  right_inv := by rintro ⟨b,i,w⟩; simp
+
+def hit (n : ℕ) : Equiv.Perm (Bool × ℕ × Bits n) where
+  toFun s := ((contact (s.2.1,s.1)).2,(contact (s.2.1,s.1)).1,s.2.2)
+  invFun s := ((contact (s.2.1,s.1)).2,(contact (s.2.1,s.1)).1,s.2.2)
+  left_inv := by rintro ⟨b,i,w⟩; simp [reversible (i,b)]
+  right_inv := by rintro ⟨b,i,w⟩; simp [reversible (i,b)]
+
+/-- Newest bit first. Run the older contacts before using the head.
+The output contains every spent probe in the same order. -/
+def scatter : (n : ℕ) → Equiv.Perm (ℕ × Bits n)
+  | 0 => Equiv.refl _
+  | n+1 => (split n).trans (((Equiv.refl Bool).prodCongr (scatter n)).trans
+      ((hit n).trans (split n).symm))
+
+theorem rewind {n : ℕ} (j : ℕ) (b : Bool) (w : Bits n) :
+    (scatter (n+1)).symm (j,Fin.cons b w) =
+      let old := (scatter n).symm ((contact (j,b)).1,w)
+      (old.1,Fin.cons (contact (j,b)).2 old.2) := by
+  simp [scatter,split,hit]
+
+def bit (q : ℝ) (b : Bool) := (if b then q else 1) / (1+q)
+
+def source (hq : 0 < q) (n : ℕ) : LadderState (Bits n) where
+  p w := ∏ i, bit q (w i)
+  nonneg w := Finset.prod_nonneg fun i _ => by unfold bit; split <;> positivity
+  hasSum := by
+    have e : ∑ b, bit q b = 1 := by
+      rw [Fintype.sum_bool]
+      simp only [bit,↓reduceIte,Bool.false_eq_true]
+      field_simp
+      ring
+    suffices (∑ w : Bits n, ∏ i, bit q (w i)) = 1 by rw [← this]; exact hasSum_fintype _
+    rw [← Fintype.prod_sum (fun (_ : Fin n) (b : Bool) => bit q b)]
+    simp only [e,Finset.prod_const_one]
+
+def output (hq : 0 < q) (n : ℕ) : LadderState (ℕ × Bits n) where
+  p s := (P.prod (source hq n)).p ((scatter n).symm s)
+  nonneg _ := (P.prod (source hq n)).nonneg _
+  hasSum := (scatter n).symm.hasSum_iff.mpr (P.prod (source hq n)).hasSum
+
+theorem extend (hq : 0 < q) {n : ℕ} (b : Bool) (w : Bits n) :
+    (source hq (n+1)).p (Fin.cons b w) = bit q b * (source hq n).p w := by
+  simp [source,Fin.prod_univ_succ]
+
+theorem consistent (hq : 0 < q) {n : ℕ} (w : Bits n) :
+    ∑ b : Bool, (source hq (n+1)).p (Fin.cons b w) = (source hq n).p w := by
+  rw [Fintype.sum_bool,extend,extend]
+  simp [bit]
+  field_simp
+  ring
+
+theorem path (hq : 0 < q) {n : ℕ} (j : ℕ) (b : Bool) (w : Bits n) :
+    (output P hq (n+1)).p (j,Fin.cons b w) =
+      (output P hq n).p ((contact (j,b)).1,w) * bit q (contact (j,b)).2 := by
+  simp only [output,LadderState.prod,rewind,extend]
+  ring
+
+def ladder (hq : 0 < q) (n : ℕ) : LadderState ℕ where
+  p j := ∑ w, (output P hq n).p (j,w)
+  nonneg _ := Finset.sum_nonneg fun _ _ => (output P hq n).nonneg _
+  hasSum := (output P hq n).hasSum.prod_fiberwise fun _ => hasSum_fintype _
+
+theorem marginal (hq : 0 < q) (n j : ℕ) (b : Bool) :
+    (∑ w : Bits n, (output P hq (n+1)).p (j,Fin.cons b w)) =
+      incoming (ladder P hq n) q (contact (j,b)) := by
+  simp only [path,← Finset.sum_mul,incoming,ladder,bit,mul_div_assoc]
+
+theorem realizes (hq : 0 < q) : Run (ladder P hq) q := by
+  intro n j
+  change (∑ w, (output P hq (n+1)).p (j,w)) = _
+  rw [← (Fin.consEquiv (fun _ : Fin (n+1) => Bool)).sum_comp,
+    Fintype.sum_prod_type,Fintype.sum_bool,← marginal,← marginal,add_comm]
+  rfl
+
+theorem thermal (hq : 0 < q) (lt : q < 1) :
+    Tendsto (fun n => ∑' j, |(ladder P hq n).p j - (geom q hq.le lt).p j|)
+      atTop (𝓝 0) :=
+  total_variation hq lt (realizes P hq)
+
+
+theorem starts (hq : 0 < q) (j : ℕ) : (ladder P hq 0).p j = P.p j := by
+  simp [ladder,output,scatter,LadderState.prod,source]
+
+theorem invariant (hq : 0 < q) (st : Stationary P q) (n : ℕ) (s : ℕ × Bits n) :
+    (output P hq n).p s = (P.prod (source hq n)).p s := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    obtain ⟨j,w⟩ := s
+    obtain ⟨⟨b,v⟩,rfl⟩ := (Fin.consEquiv (fun _ : Fin (n+1) => Bool)).surjective w
+    change (output P hq (n+1)).p (j,Fin.cons b v) =
+      (P.prod (source hq (n+1))).p (j,Fin.cons b v)
+    rw [path,ih]
+    simp only [LadderState.prod,extend]
+    have e := joint P hq st (j,b)
+    simp only [incoming,mul_div_assoc] at e
+    unfold bit
+    linear_combination (source hq n).p v * e
+
+/-- Distinguishability of two initial populations is exactly preserved
+when the entire outgoing word is kept. -/
+theorem preserved (Q : LadderState ℕ) (hq : 0 < q) (n : ℕ) :
+    (∑' s, |(output P hq n).p s - (output Q hq n).p s|) = ∑' j, |P.p j - Q.p j| := by
+  let f := fun s : ℕ × Bits n => |P.p s.1 - Q.p s.1| * (source hq n).p s.2
+  have hs : Summable (fun j => |P.p j - Q.p j|) := (P.summable.sub Q.summable).abs
+  have e : HasSum f ((∑' j, |P.p j - Q.p j|) * 1) :=
+    hasSum_mul_prod (f := fun j => |P.p j - Q.p j|) (g := (source hq n).p) hs.hasSum (source hq n).hasSum
+  rw [mul_one] at e
+  rw [← e.tsum_eq,← (scatter n).symm.tsum_eq f]
+  apply tsum_congr
+  intro s
+  simp only [output,LadderState.prod,← sub_mul,abs_mul,f,
+    abs_of_nonneg ((source hq n).nonneg _)]
+
+theorem contrast (hq : 0 < q) (lt : q < 1) (n : ℕ) :
+    (∑' s, |(output P hq n).p s - ((geom q hq.le lt).prod (source hq n)).p s|) =
+      ∑' j, |P.p j - (geom q hq.le lt).p j| := by
+  have st : Stationary (geom q hq.le lt) q := (classification _ hq).mpr fun _ => rfl
+  simpa only [invariant _ hq st] using preserved P (geom q hq.le lt) hq n
+
+/-- A single initial population mismatch gives a uniform positive lower
+bound at every depth for the full state, alongside local convergence. -/
+theorem separation (hq : 0 < q) (lt : q < 1) (j : ℕ)
+    (diff : P.p j ≠ (geom q hq.le lt).p j) :
+    Tendsto (fun n => ∑' i, |(ladder P hq n).p i - (geom q hq.le lt).p i|) atTop (𝓝 0) ∧
+    ∃ ε : ℝ, 0 < ε ∧ ∀ n : ℕ,
+      ε ≤ ∑' s, |(output P hq n).p s - ((geom q hq.le lt).prod (source hq n)).p s| := by
+  refine ⟨thermal P hq lt,_,abs_pos.mpr (sub_ne_zero.mpr diff),fun n => ?_⟩
+  rw [contrast P hq lt]
+  have hs : Summable (fun i => |P.p i - (geom q hq.le lt).p i|) :=
+    (P.summable.sub (geom q hq.le lt).summable).abs
+  exact hs.le_tsum j (fun _ _ => abs_nonneg _)
+
+#print axioms rewind
+#print axioms extend
+#print axioms consistent
+#print axioms path
+#print axioms marginal
+#print axioms realizes
+#print axioms thermal
+#print axioms starts
+#print axioms invariant
+#print axioms preserved
+#print axioms contrast
+#print axioms separation
+
+end Supply
 end
 end Unification.RegistrationCore.ThermalDigits.PairBalance
