@@ -26197,6 +26197,116 @@ theorem split_clear (bath : ThermalBath) (Q : ℝ) :
 
 end PathFeedback
 
+section PointerContact
+open CutStationarity Filter Topology
+open scoped Matrix.Norms.L2Operator
+variable {X B D : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+  [Fintype D] [DecidableEq D]
+
+noncomputable def undoPointer (L : X → B) (blank : B) (w : B → ℂ) (r : ℝ)
+    (n : ℕ) (R : Matrix X X ℂ) :=
+  unitaryConj (measurementUnitary L blank)
+    ((phaseContact (fun p : X × B => w p.2) r)^[n] (measurementDilation L blank R))
+
+theorem pointer_blank (L : X → B) (blank : B) (w : B → ℂ) (r : ℝ)
+    (n : ℕ) (R : Matrix X X ℂ) :
+    undoPointer L blank w r n R =
+      initialJointState ((phaseContact (w ∘ L) r)^[n] R) blank := by
+  have move : (phaseContact (fun p : X × B => w p.2) r)^[n] (measurementDilation L blank R) =
+      measurementDilation L blank ((phaseContact (w ∘ L) r)^[n] R) := by
+    ext ⟨i,a⟩ ⟨j,b⟩ : 2
+    rw [phase_contacts,measurementDilation_apply,measurementDilation_apply,phase_contacts]
+    split
+    · next h => simp [h.1,h.2]
+    · simp
+  rw [undoPointer,move]
+  have sq := (measurementUnitary_isUnitary L blank).1
+  rw [measurementUnitary_conjTranspose] at sq
+  simp only [measurementDilation,unitaryConj,measurementUnitary_conjTranspose]
+  rw [← mul_assoc,← mul_assoc,sq,one_mul,mul_assoc,sq,mul_one]
+
+noncomputable def pointerRead (L : X → B) (blank : B) (w : B → ℂ) (r : ℝ)
+    (n : ℕ) (R : Matrix X X ℂ) :=
+  MeasurementAsErasure.partialTraceRight (undoPointer L blank w r n R)
+
+theorem pointer_entry (L : X → B) (blank : B) (w : B → ℂ) (r : ℝ)
+    (n : ℕ) (R : Matrix X X ℂ) (i j : X) :
+    pointerRead L blank w r n R i j =
+      contactFactor r (w (L i)) (w (L j)) ^ n * R i j := by
+  rw [pointerRead,pointer_blank]
+  simp [partialTraceRight_apply,initialJointState,Matrix.single_apply,phase_contacts]
+
+theorem pointer_limit (L : X → B) (blank : B) (w : B → ℂ) (unit : ∀ b, ‖w b‖ = 1)
+    (r : ℝ) (hr : 0 < r) (K : B → D) (classes : ∀ a b, w a = w b ↔ K a = K b)
+    (R : Matrix X X ℂ) (i j : X) :
+    Tendsto (fun n => pointerRead L blank w r n R i j) atTop (𝓝 (pinch (K ∘ L) R i j)) := by
+  have h := contact_dephase (w ∘ L) (fun x => unit (L x)) r hr (K ∘ L)
+    (fun x y => classes (L x) (L y)) R (fun _ => R) i j tendsto_const_nhds
+  simpa only [pointer_entry,phase_contacts,Function.comp_apply] using h
+
+theorem pointer_transfer {U V : Matrix X X ℂ} (u : Uᴴ * U = 1) (v : Vᴴ * V = 1)
+    (L : X → B) (blank : B) (w : B → ℂ) (unit : ∀ b, ‖w b‖ = 1)
+    (r : ℝ) (hr : 0 < r) (K : B → D) (classes : ∀ a b, w a = w b ↔ K a = K b)
+    {x z : X} {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * U) i x = if i = z then c else 0) :
+    let mid := unitaryConjDensity u (basisState x)
+    Tendsto (fun n => (unitaryConj V (pointerRead L blank w r n mid.mat) z z).re) atTop
+      (𝓝 (∑ b, (pushDist (K ∘ L) (diagDist mid)).prob b ^ 2)) := by
+  intro mid
+  have hit : (unitaryConj V (pinch (K ∘ L) mid.mat) z z).re =
+      ∑ b, (pushDist (K ∘ L) (diagDist mid)).prob b ^ 2 :=
+    transfer_collision u v (K ∘ L) phase perfect
+  rw [← hit]
+  apply Complex.continuous_re.continuousAt.tendsto.comp
+  simp only [unitaryConj,Matrix.mul_apply]
+  apply tendsto_finsetSum
+  intro k _
+  apply Filter.Tendsto.mul_const
+  apply tendsto_finsetSum
+  intro l _
+  exact (pointer_limit L blank w unit r hr K classes mid.mat l k).const_mul _
+
+noncomputable def markSign (b : Bool) : ℂ := if b then -1 else 1
+
+theorem sign_read (L : X → Bool) (blank : Bool) (r : ℝ) (hr : 0 ≤ r)
+    (n : ℕ) (R : Matrix X X ℂ) :
+    let a : ℝ := ((1-r)/(1+r))^n
+    pointerRead L blank markSign r n R = (a : ℂ) • R + ((1-a : ℝ) : ℂ) • pinch L R := by
+  intro a
+  ext i j : 2
+  rw [pointer_entry,Matrix.add_apply,Matrix.smul_apply,Matrix.smul_apply,pinch_apply]
+  have nz : (1:ℂ) + r ≠ 0 := by exact_mod_cast (show (1:ℝ) + r ≠ 0 by linarith)
+  by_cases h : L i = L j
+  · have eq : contactFactor r (markSign (L j)) (markSign (L j)) = 1 := by
+      cases e : L j <;> simp [contactFactor,markSign,div_self nz]
+    rw [h,eq,one_pow,one_mul]; simp only [↓reduceIte]
+    simp only [smul_eq_mul,Complex.ofReal_sub,Complex.ofReal_one]
+    ring
+  · have eq : contactFactor r (markSign (L i)) (markSign (L j)) = (((1-r)/(1+r) : ℝ) : ℂ) := by
+      cases e : L i <;> cases f : L j <;> simp [contactFactor,markSign,e,f,sub_eq_add_neg] at h ⊢
+    simp [eq,h,a]
+
+theorem sign_transfer (L : X → Bool) (blank : Bool) (r : ℝ) (hr : 0 ≤ r)
+    (n : ℕ) {x z : X} (separate : L x ≠ L z) :
+    let mid := unitaryConjDensity (half_unit x z) (basisState x)
+    (unitaryConj (halfExchange x z) (pointerRead L blank markSign r n mid.mat) z z).re =
+      (1 + ((1-r)/(1+r))^n)/2 := by
+  intro mid
+  have full : (unitaryConj (halfExchange x z) mid.mat z z).re = 1 := by
+    change ((unitaryConjDensity (half_unit x z) mid).mat z z).re = 1
+    unfold mid
+    rw [half_second]
+    simp [basisState,basisStateMat]
+  have cut : (unitaryConj (halfExchange x z) (pinch L mid.mat) z z).re = 1/2 :=
+    (half_readout L (show x ≠ z from fun h => separate (congrArg L h))).trans (by simp [separate])
+  rw [sign_read L blank r hr]
+  simp only [unitaryConj,Matrix.mul_add,Matrix.add_mul,Matrix.mul_smul,Matrix.smul_mul,
+    Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,Complex.add_re,Complex.re_ofReal_mul] at *
+  rw [full,cut]
+  ring
+
+end PointerContact
+
 end CurrentVote
 
 end FinitePeak
@@ -27787,5 +27897,11 @@ end QuarterField
 #print axioms split_feedback
 #print axioms split_joint
 #print axioms split_clear
+#print axioms pointer_blank
+#print axioms pointer_entry
+#print axioms pointer_limit
+#print axioms pointer_transfer
+#print axioms sign_read
+#print axioms sign_transfer
 end
 end SpineCutBudget.Orbit

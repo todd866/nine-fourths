@@ -1241,6 +1241,16 @@ At gap d, [Orbit.feedback_optimal](../checks/SpineOrbit.lean#L26114) gives the m
 
 At equal weights, [Orbit.split_feedback](../checks/SpineOrbit.lean#L26172) gives zero for every such controller. The intermediate bit and final energy label have four equally likely pairs by [Orbit.split_joint](../checks/SpineOrbit.lean#L26179). Even keeping the final label, clearing the first requires a heat budget of at least kT log 2 by [Orbit.split_clear](../checks/SpineOrbit.lean#L26185) in the [record reset model](../lean/mathlib/Unification/RegistrationHeat/RecordRecovery.lean#L32). This is a separate reset calculation on the pre-feedback joint law. It excludes other side information. It does not account for coherent reversal of the measurement, control costs or a complete engine cycle.
 
+### Does undoing the write restore the transfer?
+
+Write a path label reversibly onto a blank pointer after the first gate. Before undoing that write, let the pointer interact with n fresh two-state auxiliaries. Each auxiliary has weights 1 and r normalized by 1 + r. Its first state leaves the pointer alone and its second applies a phase determined by the written label. Trace out each auxiliary after contact. Here n counts interactions. No elapsed time or uniform average over a period is required.
+
+By [Orbit.pointer_blank](../checks/SpineOrbit.lean#L26211), undoing the write returns the pointer to blank in product with the system at every n. At zero contacts it also restores the system. For r > 0, [Orbit.pointer_transfer](../checks/SpineOrbit.lean#L26247) shows that the limiting target probability is the sum of squared probabilities of the groups of paths with equal phases. The groups that matter can be coarser than the labels stored in memory.
+
+For two opposite signs and the balanced exchange, [Orbit.sign_transfer](../checks/SpineOrbit.lean#L26289) gives **P(hit) = (1 + ((1 − r)/(1 + r))ⁿ)/2**. With r = 1 one contact suffices to reach half. With r = 3 the probabilities at depths zero through three are 1, 1/4, 5/8 and 7/16. The sign alternates while the magnitude of the coherence shrinks. This regime weights the phase-applying branch more heavily.
+
+The [classical feedback calculation](#can-keeping-the-intermediate-record-recover-the-missing-work) keeps a label after measuring it. Here the pointer is coherently uncomputed before the second gate. A blank pointer alone cannot certify that interference returned. Fresh auxiliary preparation, inaccessible outputs and the phase coupling remain assumptions. This calculation assigns no reset heat to those auxiliaries.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1280,6 +1290,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible memory | [Orbit.pointer_blank](../checks/SpineOrbit.lean#L26211) | Reversing the write restores the blank memory in product with the system at every contact depth. | The fresh auxiliary outputs have been traced out. The system retains a phase channel. |
+| Reversible memory | [Orbit.pointer_entry](../checks/SpineOrbit.lean#L26232) | Each coherence is multiplied by the corresponding phase contact factor raised to the contact count. | The phase depends only on the written label. |
+| Reversible memory | [Orbit.pointer_limit](../checks/SpineOrbit.lean#L26239) | Coherences within equal-phase classes survive and the other entries vanish in the limit. | Unit phases, positive finite weight ratio and fresh independent contacts. |
+| Reversible memory | [Orbit.pointer_transfer](../checks/SpineOrbit.lean#L26247) | After unwriting, target probability tends to the collision probability of the phase classes. | Perfect uninterrupted transfer. The phase classes can merge labels. |
+| Reversible memory | [Orbit.sign_read](../checks/SpineOrbit.lean#L26271) | Two opposite phases scale the off-block terms by ((1−r)/(1+r))ⁿ. | A nonnegative auxiliary weight ratio r. |
+| Reversible memory | [Orbit.sign_transfer](../checks/SpineOrbit.lean#L26289) | A balanced exchange succeeds with probability (1 + ((1−r)/(1+r))ⁿ)/2. | The binary pointer distinguishes the endpoints and receives opposite phase signs. |
 | Classical feedback | [Orbit.path_mass](../checks/SpineOrbit.lean#L26055) | The intermediate receiver label probability is the squared matched amplitude. | Conserving first gate and positive gap. |
 | Classical feedback | [Orbit.resolved_branch](../checks/SpineOrbit.lean#L26090) | Projecting onto a receiver label gives its probability times the corresponding matched basis state. | Unnormalized branch, including zero probability. |
 | Classical feedback | [Orbit.path_state](../checks/SpineOrbit.lean#L26061) | For each populated branch the excited probability after the second gate equals the prior probability of that branch. The reduced state is diagonal. | Perfect uninterrupted transfer and matched two-level gates. |
@@ -3733,6 +3749,11 @@ python3 tools/registration_map.py --route Orbit.resolved_branch Orbit.bit_shell_
 python3 tools/registration_map.py --route Orbit.split_clear Orbit.path_state
 python3 tools/registration_map.py --route Orbit.split_feedback Orbit.split_branch
 python3 tools/registration_map.py --route Orbit.split_joint Orbit.split_unit
+python3 tools/registration_map.py --route Orbit.pointer_transfer Orbit.transfer_collision
+python3 tools/registration_map.py --route Orbit.pointer_transfer Orbit.contact_dephase
+python3 tools/registration_map.py --route Orbit.sign_transfer Orbit.pointer_blank
+python3 tools/registration_map.py --route Orbit.sign_transfer Orbit.phase_contacts
+python3 tools/registration_map.py --route Orbit.sign_transfer Orbit.half_second
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
