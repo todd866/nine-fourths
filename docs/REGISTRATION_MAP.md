@@ -1357,6 +1357,18 @@ The thermodynamic distinction is observable in the reset budget. Keeping a full 
 
 The model assumes independent uniform masks, a blank target in each group and access to a collective sum. It does not derive the interaction, pay for preparing the targets, or bound the number of local operations. The exact efficiency here is shared information per unit of record entropy for a nonconstant record. Energy efficiency and quantum entanglement require separate tests.
 
+### What does it cost to prepare the groups that a record coordinates?
+
+Start with target values U and V, possibly correlated. Add a uniform independent record R to each using the [same reversible coupling](#can-a-small-record-organise-a-relationship-across-many-reversible-modes). Each group also has independent uniform masks. By [Orbit.split_coupling](../checks/SpineOrbit.lean#L28640) and [Orbit.noisy_information](../checks/SpineOrbit.lean#L28657), for q possible record values the mutual information between the complete groups is
+
+**I(out) = log q − H(V − U)** in nats.
+
+Subtracting cancels R. The first shifted target is uniform and independent of the difference. Extending each group with its masks leaves the mutual information unchanged. With one independent uniform target, [Orbit.flat_target_blind](../checks/SpineOrbit.lean#L28711) gives zero. With equal random targets, [Orbit.matched_noise](../checks/SpineOrbit.lean#L28743) gives log q. Two identical uniform targets already share log q nats, so in that case none of the observed group information needs to be newly created.
+
+Suppose preparation takes two independent uniform targets to the joint law of U and V. [Orbit.target_budget](../checks/SpineOrbit.lean#L28687) gives **Q ≥ kT (2 I(out) − I(U,V))**. For independent prepared targets [Orbit.independent_target_budget](../checks/SpineOrbit.lean#L28699) reduces this to **Q ≥ 2 kT I(out)**. Two blank targets attain equality by [Orbit.sharp_target_budget](../checks/SpineOrbit.lean#L28719). For a fair bit this is 2 kT log 2, regardless of how many masks participate.
+
+This is a bound on heat exported in one specified preparation. It excludes the record supply, implementation of the reversible interaction, and any later recovery of the targets. The thermodynamic process here is specified by its endpoints and second law. Attaining equality in that model supplies no finite-rate physical protocol.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1396,6 +1408,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Target preparation | [Orbit.split_coupling](../checks/SpineOrbit.lean#L28640) | Reusing the record addition with nonblank targets shifts both by the same label. | Additive control on a finite abelian group. |
+| Target preparation | [Orbit.group_information](../checks/SpineOrbit.lean#L28645) | Adding independent masks preserves mutual information between the two shifted target labels. | Each group retains all its own modes. |
+| Target preparation | [Orbit.noisy_information](../checks/SpineOrbit.lean#L28657) | Output mutual information is log alphabet size minus the entropy of the initial target difference. | A common uniform record independent of the target pair. |
+| Target preparation | [Orbit.flat_target_blind](../checks/SpineOrbit.lean#L28711) | One independent uniform target destroys the entire shared signal. | The other target can have any distribution. |
+| Target preparation | [Orbit.matched_noise](../checks/SpineOrbit.lean#L28743) | Identical random offsets preserve maximal group information. | The offsets can already be correlated. |
+| Target preparation | [Orbit.target_budget](../checks/SpineOrbit.lean#L28687) | Initial target correlations enter the preparation heat bound explicitly. | Preparation starts at the independent uniform distribution. |
+| Target preparation | [Orbit.independent_target_budget](../checks/SpineOrbit.lean#L28699) | Preparing independent targets costs at least twice kT times the output mutual information. | Heat in the second-law model, with no side information. |
+| Target preparation | [Orbit.sharp_target_budget](../checks/SpineOrbit.lean#L28719) | Two blank targets attain the bound and yield maximal information. | Existence in the entropy inequality model only. |
 | Record control | [Orbit.collective_decode](../checks/SpineOrbit.lean#L28292) | A record controls a reversible addition. Subtracting the mask sum recovers it. | One target starts at zero. |
 | Record control | [Orbit.partial_flat](../checks/SpineOrbit.lean#L28443) | Every view missing a coordinate has the same law as under uniform independent modes. | The masks are uniform and independent. |
 | Record control | [Orbit.record_partition](../checks/SpineOrbit.lean#L28447) | Record-to-group information plus target-to-mask information equals log alphabet size. | At least one mask. |
@@ -4046,6 +4066,11 @@ python3 tools/registration_map.py --route Orbit.paired_partial Orbit.mask_unifor
 python3 tools/registration_map.py --route Orbit.paired_information Orbit.collective_injective
 python3 tools/registration_map.py --route Orbit.quantum_record_control Orbit.full_correlation
 python3 tools/registration_map.py --route Orbit.partial_price Orbit.partial_blind
+python3 tools/registration_map.py --route Orbit.noisy_information Orbit.uniform_shift_joint
+python3 tools/registration_map.py --route Orbit.noisy_information Orbit.collective_injective
+python3 tools/registration_map.py --route Orbit.independent_target_budget Orbit.difference_cost
+python3 tools/registration_map.py --route Orbit.sharp_target_budget Orbit.shift_entropy
+python3 tools/registration_map.py --route Orbit.flat_target_blind Orbit.group_information
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

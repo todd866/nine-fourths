@@ -28550,6 +28550,205 @@ theorem paired_partial (m : ℕ) (g : A × (Fin n → A) → Y) (miss : PartialV
 
 end ReversibleRecord
 
+section TargetNoise
+variable {A : Type} [AddCommGroup A] [Fintype A] [DecidableEq A]
+
+theorem uniform_shift_joint {X Y : Type} [Fintype X] [Fintype Y] [DecidableEq Y]
+    (p : ProbDist X) (f : X → A) (g : X → Y) :
+    pushDist (fun x => (x.1 + f x.2,g x.2)) ((ProbDist.uniform (Ω := A)).prod p) =
+      ProbDist.uniform.prod (pushDist g p) := by
+  ext ⟨a,y⟩
+  simp only [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,ProbDist.prod,Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  by_cases eq : g x = y
+  · simp [eq,← eq_sub_iff_add_eq,ProbDist.uniform]
+  · simp [eq]
+
+variable (P : ProbDist (A × A))
+
+noncomputable def targetDifference := pushDist (fun x => x.2 - x.1) P
+
+noncomputable def shiftedTargets :=
+  pushDist (fun x => (x.1 + x.2.1,x.1 + x.2.2)) ((ProbDist.uniform (Ω := A)).prod P)
+
+theorem shift_marginals :
+    fstDist (shiftedTargets P) = ProbDist.uniform ∧ sndDist (shiftedTargets P) = ProbDist.uniform := by
+  have aux (f : A × A → A) :
+      pushDist (fun x => x.1 + f x.2) ((ProbDist.uniform (Ω := A)).prod P) = ProbDist.uniform := by
+    have e := congrArg fstDist (uniform_shift_joint P f id)
+    rw [fstDist_prod] at e
+    unfold fstDist at e
+    rw [pushDist_pushDist] at e
+    exact e
+  unfold fstDist sndDist shiftedTargets
+  rw [pushDist_pushDist,pushDist_pushDist]
+  exact ⟨aux Prod.fst,aux Prod.snd⟩
+
+theorem shift_entropy :
+    shannonEntropy (shiftedTargets P) =
+      Real.log (Fintype.card A) + shannonEntropy (targetDifference P) := by
+  let f : A × A → A × A := fun x => (x.1,x.2 - x.1)
+  have inj : Function.Injective f := by
+    rintro ⟨a,b⟩ ⟨c,d⟩ eq
+    simp [f] at eq
+    obtain ⟨rfl,h⟩ := eq
+    simp_all
+  have h : pushDist f (shiftedTargets P) =
+      ProbDist.uniform.prod (targetDifference P) := by
+    rw [shiftedTargets,pushDist_pushDist,targetDifference,← uniform_shift_joint P Prod.fst]
+    congr 1
+    funext x
+    simp [f]
+  rw [← shannonEntropy_push_of_injective inj,h,shannonEntropy_prod,shannonEntropy_uniform]
+
+def splitTargets {n m : ℕ} (x : (A × A) × (Fin n → A) × (Fin m → A)) :=
+  (collective (x.1.1,x.2.1),collective (x.1.2,x.2.2))
+
+omit [Fintype A] [DecidableEq A] in
+theorem split_inj (n m : ℕ) :
+    Function.Injective (splitTargets (A := A) (n := n) (m := m)) := by
+  rintro ⟨⟨a,b⟩,u,v⟩ ⟨⟨c,d⟩,s,t⟩ h
+  simp only [splitTargets,Prod.mk.injEq,collective_injective.eq_iff] at h
+  simp [h]
+
+noncomputable def targetGroups (n m : ℕ) :=
+  pushDist splitTargets (P.prod ((ProbDist.uniform (Ω := Fin n → A)).prod
+    (ProbDist.uniform (Ω := Fin m → A))))
+
+theorem group_marginals (n m : ℕ) :
+    fstDist (targetGroups P n m) = pushDist collective (maskedInput (fstDist P) n) ∧
+    sndDist (targetGroups P n m) = pushDist collective (maskedInput (sndDist P) m) := by
+  let supply := P.prod ((ProbDist.uniform (Ω := Fin n → A)).prod
+    (ProbDist.uniform (Ω := Fin m → A)))
+  have l : pushDist (fun x => (x.1.1,x.2.1)) supply = maskedInput (fstDist P) n := by
+    ext ⟨a,u⟩
+    simp only [fstDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,supply,maskedInput,
+      ProbDist.prod,Prod.mk.injEq,ite_and]
+    simp [← Finset.mul_sum,ProbDist.sum_eq_one,Finset.sum_mul]
+  have r : pushDist (fun x => (x.1.2,x.2.2)) supply = maskedInput (sndDist P) m := by
+    ext ⟨a,u⟩
+    simp only [sndDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,supply,maskedInput,
+      ProbDist.prod,Prod.mk.injEq,ite_and]
+    simp [← Finset.mul_sum,← Finset.sum_mul,ProbDist.sum_eq_one]
+  rw [← l,← r]
+  unfold fstDist sndDist targetGroups
+  simp only [pushDist_pushDist]
+  exact ⟨rfl,rfl⟩
+
+omit [Fintype A] [DecidableEq A] in
+theorem split_coupling {n m : ℕ} (a : A) (z : A × A) (u : Fin n → A) (v : Fin m → A) :
+    splitTargets ((a + z.1,a + z.2),u,v) =
+      ((coupleRecord n (a,z.1,u)).2,(coupleRecord m (a,z.2,v)).2) := by
+  simp [splitTargets,collective,coupleRecord,add_left_comm,add_comm]
+
+theorem group_information (n m : ℕ) :
+    RegistrationCore.mutualInfo (targetGroups P n m) = RegistrationCore.mutualInfo P := by
+  obtain ⟨l,r⟩ := group_marginals P n m
+  rw [RegistrationCore.mutualInfo,RegistrationCore.mutualInfo,
+    ← sub_eq_iff_eq_add'.mpr (shannonEntropy_eq_add_condEntropy (targetGroups P n m)),
+    ← sub_eq_iff_eq_add'.mpr (shannonEntropy_eq_add_condEntropy P),l,r,
+    targetGroups,shannonEntropy_push_of_injective (split_inj n m),
+    shannonEntropy_push_of_injective collective_injective,
+    shannonEntropy_push_of_injective collective_injective]
+  simp only [maskedInput,shannonEntropy_prod]
+  ring
+
+theorem noisy_information (n m : ℕ) :
+    RegistrationCore.mutualInfo (targetGroups (shiftedTargets P) n m) =
+      Real.log (Fintype.card A) - shannonEntropy (targetDifference P) := by
+  rw [group_information,RegistrationCore.mutualInfo,
+    ← sub_eq_iff_eq_add'.mpr (shannonEntropy_eq_add_condEntropy (shiftedTargets P)),
+    shift_entropy,(shift_marginals P).1,(shift_marginals P).2,shannonEntropy_uniform]
+  ring
+
+theorem difference_cost :
+    shannonEntropy P ≤ shannonEntropy (fstDist P) + shannonEntropy (targetDifference P) ∧
+    shannonEntropy P ≤ shannonEntropy (sndDist P) + shannonEntropy (targetDifference P) := by
+  have aux (f : A × A → A)
+      (inj : Function.Injective (fun x : A × A => (f x,x.2 - x.1))) :
+      shannonEntropy P ≤ shannonEntropy (pushDist f P) + shannonEntropy (targetDifference P) := by
+    have h := shannonEntropy_le_add_marginals (pushDist (fun x => (f x,x.2 - x.1)) P)
+    unfold fstDist sndDist at h
+    rw [shannonEntropy_push_of_injective inj,pushDist_pushDist,pushDist_pushDist] at h
+    exact h
+  constructor
+  · apply aux Prod.fst
+    rintro ⟨a,b⟩ ⟨c,d⟩ eq
+    simp only [Prod.mk.injEq] at eq
+    obtain ⟨rfl,h⟩ := eq
+    simp_all
+  · apply aux Prod.snd
+    rintro ⟨a,b⟩ ⟨c,d⟩ eq
+    simp only [Prod.mk.injEq] at eq
+    obtain ⟨rfl,h⟩ := eq
+    simp_all
+
+theorem target_budget (n m : ℕ) {bath : ThermalBath}
+    (proc : ThermodynamicProcess (Ω := A × A) bath)
+    (start : proc.initial = (ProbDist.uniform (Ω := A)).prod ProbDist.uniform)
+    (finish : proc.final = P) :
+    bath.kT * (2 * RegistrationCore.mutualInfo (targetGroups (shiftedTargets P) n m) -
+      RegistrationCore.mutualInfo P) ≤ proc.heat := by
+  apply le_trans _ (heat_ge_of_second_law proc)
+  apply mul_le_mul_of_nonneg_left _ bath.kT_pos.le
+  rw [start,finish,shannonEntropy_prod,shannonEntropy_uniform,noisy_information,
+    RegistrationCore.mutualInfo,← sub_eq_iff_eq_add'.mpr (shannonEntropy_eq_add_condEntropy P)]
+  linarith [(difference_cost P).1,(difference_cost P).2]
+
+theorem independent_target_budget (p q : ProbDist A) (n m : ℕ) {bath : ThermalBath}
+    (proc : ThermodynamicProcess (Ω := A × A) bath)
+    (start : proc.initial = (ProbDist.uniform (Ω := A)).prod ProbDist.uniform)
+    (finish : proc.final = p.prod q) :
+    bath.kT * (2 * RegistrationCore.mutualInfo (targetGroups (shiftedTargets (p.prod q)) n m))
+      ≤ proc.heat := by
+  have eq : RegistrationCore.mutualInfo (p.prod q) = 0 := by
+    rw [RegistrationCore.mutualInfo,← sub_eq_iff_eq_add'.mpr
+      (shannonEntropy_eq_add_condEntropy (p.prod q)),shannonEntropy_prod,fstDist_prod,sndDist_prod]
+    ring
+  simpa only [eq,sub_zero] using target_budget (p.prod q) n m proc start finish
+
+theorem flat_target_blind (p : ProbDist A) (n m : ℕ) :
+    RegistrationCore.mutualInfo (targetGroups (shiftedTargets (p.prod ProbDist.uniform)) n m) =
+      0 := by
+  have h := (difference_cost (p.prod ProbDist.uniform)).1
+  rw [shannonEntropy_prod,fstDist_prod,shannonEntropy_uniform] at h
+  rw [noisy_information]
+  exact sub_eq_zero.mpr (le_antisymm (by linarith) (shannonEntropy_le_log_card _))
+
+theorem sharp_target_budget (n m : ℕ) (bath : ThermalBath) :
+    let clean := (ProbDist.pointMass (0 : A)).prod (ProbDist.pointMass 0)
+    let I := RegistrationCore.mutualInfo (targetGroups (shiftedTargets clean) n m)
+    I = Real.log (Fintype.card A) ∧
+    ∃ proc : ThermodynamicProcess (Ω := A × A) bath,
+      proc.initial = (ProbDist.uniform (Ω := A)).prod ProbDist.uniform ∧
+      proc.final = clean ∧ proc.heat = bath.kT * (2 * I) := by
+  intro clean I
+  have zero : targetDifference clean = ProbDist.pointMass 0 := by
+    have eq : clean = ProbDist.pointMass (0,0) := by
+      ext ⟨a,b⟩
+      by_cases h : a = 0 <;> simp [clean,ProbDist.prod,ProbDist.pointMass,h]
+    rw [targetDifference,eq]
+    ext a
+    simp [pushDist_prob,ProbDist.pointMass,eq_comm]
+  have info : I = Real.log (Fintype.card A) := by
+    unfold I
+    rw [noisy_information,zero,shannonEntropy_pointMass,sub_zero]
+  refine ⟨info,⟨(ProbDist.uniform (Ω := A)).prod ProbDist.uniform,clean,bath.kT * (2 * I),
+    second_law_of_heat_ge_entropy_drop _ _ ?_⟩,rfl,rfl,rfl⟩
+  rw [info,shannonEntropy_prod,shannonEntropy_uniform]
+  simp only [clean,shannonEntropy_prod,shannonEntropy_pointMass]
+  exact le_of_eq (by ring)
+
+theorem matched_noise (n m : ℕ) (p : ProbDist A) :
+    RegistrationCore.mutualInfo
+      (targetGroups (shiftedTargets (pushDist (fun a => (a,a)) p)) n m) =
+        Real.log (Fintype.card A) := by
+  rw [noisy_information,targetDifference,pushDist_pushDist]
+  simp only [Function.comp_def,sub_self,pushDist_const,shannonEntropy_pointMass,sub_zero]
+
+end TargetNoise
+
 end CurrentVote
 
 end FinitePeak
@@ -30296,5 +30495,19 @@ end QuarterField
 #print axioms pair_right
 #print axioms paired_information
 #print axioms paired_partial
+#print axioms uniform_shift_joint
+#print axioms shift_marginals
+#print axioms shift_entropy
+#print axioms split_inj
+#print axioms group_marginals
+#print axioms split_coupling
+#print axioms group_information
+#print axioms noisy_information
+#print axioms difference_cost
+#print axioms target_budget
+#print axioms independent_target_budget
+#print axioms flat_target_blind
+#print axioms sharp_target_budget
+#print axioms matched_noise
 end
 end SpineCutBudget.Orbit
