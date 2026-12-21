@@ -446,18 +446,6 @@ theorem toWeighted_bits (k : Fin d → ℝ) : L.toWeighted.bits k = L.bits k := 
 
 theorem toWeighted_reversible (hR : L.Reversible) : L.toWeighted.Reversible := hR
 
-/-- **THEOREM** (corollary, weight `1`). `LostRegistrars.heat_law` from the weighted heat law. -/
-theorem heat_law_of_weighted (hR : L.Reversible) (k : Fin d → ℝ) (hk : IsNull k) :
-    H.deltaQ k = H.TU * (Real.log 2 * L.bits k) := by
-  rw [← L.toWeighted_bits]; exact L.toWeighted.heat_law (L.toWeighted_reversible hR) k hk
-
-/-- **THEOREM** (corollary, weight `1`). `einstein_of_lost_registrations` from the weighted one. -/
-theorem einstein_of_lost_registrations_of_weighted (hd : 3 ≤ d) (hR : L.Reversible) {σ : ℝ}
-    (hσ : L.LostBitsPerArea σ) (hη : H.η = σ * Real.log 2) :
-    ∃! f : ℝ, couplingConstant H.ħ H.η • H.T = H.R + f • minkowskiMatrix d :=
-  L.toWeighted.einstein_of_lost_registrations hd (L.toWeighted_reversible hR)
-    (fun k hk => by rw [L.toWeighted_bits]; exact hσ k hk) hη
-
 end LostRegistrars
 
 /-! ## The weighted balance -/
@@ -502,19 +490,6 @@ theorem weighted_balance_iff_einstein {M : Type*} (hd : 3 ≤ d) (F : SpacetimeH
   refine forall_congr' fun x => ?_
   rw [weighted_balance_iff_clausius (L x) (C x) (hR x), hCσ x]
   rfl
-
-/-- **THEOREM** (corollary, weight `1`). `balance_iff_einstein` from the weighted one. -/
-theorem balance_iff_einstein_of_weighted {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible) :
-    (∀ x, RegistrationBalance (L x) (C x)) ↔
-      ∃ Λ : ℝ, ∀ x : M,
-        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x := by
-  rw [← weighted_balance_iff_einstein hd F (fun x => (L x).toWeighted) C hσ hCσ
-    (fun x => (L x).toWeighted_reversible (hR x))]
-  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
-  rw [(L x).toWeighted_bits]
 
 end Balance
 
@@ -638,34 +613,6 @@ theorem weighted_einstein_of_horizonSaturated_mergeFree {M : Type*} (hd : 3 ≤ 
   (weighted_balance_iff_einstein hd F L C hσ hCσ hR).1 fun x =>
     (Hc x).balance_of_saturated_mergeFree fun k hk => ⟨(hS x k hk).1, (hS x k hk).2, hM x k hk⟩
 
-/-- **THEOREM** (corollary, weight `1`). `einstein_iff_deficit_eq_merged` from the weighted one. -/
-theorem einstein_iff_deficit_eq_merged_of_weighted {M : Type*} (hd : 3 ≤ d)
-    (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (Hc : ∀ x, HorizonCut (L x) (C x))
-    (hs : ∀ x k, IsNull k → (Hc x).SaturatedStart k) :
-    (∃ Λ : ℝ, ∀ x : M,
-        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ↔
-      ∀ x k, IsNull k → (Hc x).deficitStop k = (Hc x).merged k :=
-  weighted_einstein_iff_deficit_eq_merged hd F (fun x => (L x).toWeighted) C hσ hCσ
-    (fun x => (L x).toWeighted_reversible (hR x)) (fun x => (Hc x).toWeighted) hs
-
-/-- **THEOREM** (corollary, weight `1`). `einstein_of_horizonSaturated_mergeFree` from the weighted
-one. -/
-theorem einstein_of_horizonSaturated_mergeFree_of_weighted {M : Type*} (hd : 3 ≤ d)
-    (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (Hc : ∀ x, HorizonCut (L x) (C x)) (hS : ∀ x, (Hc x).HorizonSaturated)
-    (hM : ∀ x, (Hc x).HorizonMergeFree) :
-    ∃ Λ : ℝ, ∀ x : M,
-        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x :=
-  weighted_einstein_of_horizonSaturated_mergeFree hd F (fun x => (L x).toWeighted) C hσ hCσ
-    (fun x => (L x).toWeighted_reversible (hR x)) (fun x => (Hc x).toWeighted) hS hM
-
 end Capstone
 
 /-! ## The density law -/
@@ -741,18 +688,13 @@ end Unification.RegistrationCore.HorizonPencil
 #print axioms Unification.RegistrationCore.HorizonPencil.WeightedLostRegistrars.einstein_of_lost_registrations
 #print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.toWeighted_bits
 #print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.toWeighted_reversible
-#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.heat_law_of_weighted
-#print axioms Unification.RegistrationCore.HorizonPencil.LostRegistrars.einstein_of_lost_registrations_of_weighted
 #print axioms Unification.RegistrationCore.HorizonPencil.weighted_balance_iff_clausius
 #print axioms Unification.RegistrationCore.HorizonPencil.weighted_balance_iff_einstein
-#print axioms Unification.RegistrationCore.HorizonPencil.balance_iff_einstein_of_weighted
 #print axioms Unification.RegistrationCore.HorizonPencil.WeightedHorizonCut.balance_at_iff
 #print axioms Unification.RegistrationCore.HorizonPencil.WeightedHorizonCut.balance_iff
 #print axioms Unification.RegistrationCore.HorizonPencil.WeightedHorizonCut.balance_of_saturated_mergeFree
 #print axioms Unification.RegistrationCore.HorizonPencil.weighted_einstein_iff_deficit_eq_merged
 #print axioms Unification.RegistrationCore.HorizonPencil.weighted_einstein_of_horizonSaturated_mergeFree
-#print axioms Unification.RegistrationCore.HorizonPencil.einstein_iff_deficit_eq_merged_of_weighted
-#print axioms Unification.RegistrationCore.HorizonPencil.einstein_of_horizonSaturated_mergeFree_of_weighted
 #print axioms Unification.RegistrationCore.HorizonPencil.weight_density_law
 #print axioms Unification.RegistrationCore.HorizonPencil.weight_eq_of_area
 #print axioms Unification.RegistrationCore.HorizonPencil.WeightedLostRegistrars.density_law

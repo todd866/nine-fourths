@@ -479,27 +479,6 @@ end Readings
 
 section Rate
 
-/-- **THEOREM** (below one link the whole signal is remainder). In AH's whole-link ball, under
-`SectorIsArea` and `BallModularEnergy`, in a rest frame whose signal is below one link,
-`Q_u < E`: no link moves and `D(σ_u ‖ ρ) = Q_u`. -/
-theorem sub_link_all_remainder {d : ℕ} {A ι : Type*} [Fintype A] [DecidableEq A] [Nonempty A]
-    [Fintype ι] [DecidableEq ι] (B : WholeLinkBall d A ι) (hA : B.SectorIsArea)
-    (hK : B.BallModularEnergy) {u : Fin d → ℝ} (hu : IsRestFrame u)
-    (hQ : signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X) < B.E) :
-    B.linkGain u = 0 ∧ B.remainder u = signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X) := by
-  have hrem := remainder_eq B hA hK hu
-  have hD : 0 ≤ B.remainder u := relEnt_nonneg B.faithful _
-  have hle := B.links_only_lost hA hu
-  have hE := B.E_pos
-  have hge : -1 < B.linkGain u := by
-    have : (-1 : ℝ) < B.linkGain u := by
-      by_contra hc; push Not at hc
-      nlinarith
-    exact_mod_cast this
-  have h0 : B.linkGain u = 0 := by omega
-  refine ⟨h0, ?_⟩
-  rw [hrem, h0]; simp
-
 variable {m : Type*} [Fintype m]
 
 /-- **THEOREM** (the whole-link equation averaged). If every ball `i` has
@@ -652,7 +631,6 @@ end Unification.RegistrationCore.WeakLinks
 #print axioms Unification.RegistrationCore.WeakLinks.window_antitone
 #print axioms Unification.RegistrationCore.WeakLinks.locked_weak
 #print axioms Unification.RegistrationCore.WeakLinks.info_weak_locked
-#print axioms Unification.RegistrationCore.WeakLinks.sub_link_all_remainder
 #print axioms Unification.RegistrationCore.WeakLinks.mean_equation
 #print axioms Unification.RegistrationCore.WeakLinks.mean_remainder_ge_fract
 #print axioms Unification.RegistrationCore.WeakLinks.mean_sub_link

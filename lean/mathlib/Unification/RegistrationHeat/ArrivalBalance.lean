@@ -1,6 +1,6 @@
 import Unification.RegistrationHeat.HorizonClock
 import Unification.RegistrationHeat.Weighted
-import Unification.RegistrationHeat.WitnessCongruence
+import Unification.RegistrationHeat.Witness
 
 /-!
 # The balance from the first-blank horizon record
@@ -563,13 +563,6 @@ theorem CrossSection.gained_smul (C : CrossSection H) {k : Fin d → ℝ} (hk : 
 
 /-! ### Cells are registrars -/
 
-/-- **NAMED HYPOTHESIS** (cells are registrars). On every null generator the registrars the
-cross-section gains, `C.gained k = σ δA(k)`, are the `cells k` cells the pencil's record fills, to
-within less than one registrar. Physically: the cross-section gains a registrar exactly when a
-blank cell of the horizon's record is filled, and `σ δA` is that whole count to within one. -/
-def CellsAreRegistrars (C : CrossSection H) (cells : (Fin d → ℝ) → ℕ) : Prop :=
-  ∀ k, IsNull k → |C.gained k - cells k| < 1
-
 /-- **NAMED HYPOTHESIS** (cells are registrars, exactly): the gain is the whole number of filled
 cells on every null generator. Excluded on the cone where the area changes (`cellsExact_vanish`). -/
 def CellsAreRegistrarsExact (C : CrossSection H) (cells : (Fin d → ℝ) → ℕ) : Prop :=
@@ -634,103 +627,7 @@ theorem count_balance_iff (H : HorizonGeometry d) (b g : (Fin d → ℝ) → ℝ
         linarith) k hk
     exact sub_eq_zero.1 h0
 
-/-- **THEOREM** (the balance from cells and arrivals). With reversible emitters, the flux
-identification and `CellsAreRegistrars C c`: the balance holds exactly when, along every null ray,
-the arrivals and the counted cells differ by a bounded number. -/
-theorem balance_iff_bounded_mismatch (L : LostRegistrars H ι) (hR : L.Reversible)
-    (C : CrossSection H) (c : (Fin d → ℝ) → ℕ) (hc : CellsAreRegistrars C c) :
-    RegistrationBalance L C ↔
-      ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |(L.arrivals (t • k) : ℝ) - c (t • k)| ≤ B :=
-  count_balance_iff H L.bits C.gained L.arrivals c (fun _k hk _t ht => L.bits_smul hR hk ht)
-    (fun _k hk _t ht => C.gained_smul hk ht) (fun k _ => L.arrivals_sub_lt k) hc
-
-/-- **THEOREM** (ℓ = 1 from cells = registrars). With reversible emitters and the flux
-identification, if the cross-section gains, to within one registrar, one registrar per arrival
-(`CellsAreRegistrars C L.arrivals`), the balance holds exactly on every null generator. -/
-theorem balance_of_cells (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
-    (hc : CellsAreRegistrars C L.arrivals) : RegistrationBalance L C :=
-  (balance_iff_bounded_mismatch L hR C L.arrivals hc).2 fun _ _ => ⟨0, fun _ _ => by simp⟩
-
-/-- **THEOREM** (ℓ = 1). Under the hypotheses of `balance_of_cells`, on every null pencil whose
-cross-section gains `W > 0` registrars while `W ℓ` bits are lost, `ℓ = 1`. -/
-theorem ell_eq_one_of_cells (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
-    (hc : CellsAreRegistrars C L.arrivals) {k : Fin d → ℝ} (hk : IsNull k) {W ℓ : ℝ}
-    (hW : 0 < W) (hg : C.gained k = W) (hb : L.bits k = W * ℓ) : ℓ = 1 :=
-  (HorizonCut.balance_iff_one_tick hW hg hb).1 (balance_of_cells L hR C hc k hk)
-
-/-- **THEOREM** (where the balance fails, the mismatch grows as `t²`). Under
-`CellsAreRegistrars C c`, on a null `k` the mismatch on `t k` exceeds `t² |bits − gained|(k) − 2`. -/
-theorem mismatch_grows (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
-    (c : (Fin d → ℝ) → ℕ) (hc : CellsAreRegistrars C c) {k : Fin d → ℝ} (hk : IsNull k) {t : ℝ}
-    (ht : t ≠ 0) :
-    t ^ 2 * |L.bits k - C.gained k| - 2 < |(L.arrivals (t • k) : ℝ) - c (t • k)| := by
-  have htk := (deltaA_smul H hk ht).1
-  have h1 := L.arrivals_sub_lt (t • k)
-  have h2 := hc _ htk
-  have hd : L.bits (t • k) - C.gained (t • k) = t ^ 2 * (L.bits k - C.gained k) := by
-    rw [L.bits_smul hR hk ht, C.gained_smul hk ht]; ring
-  have habs : |L.bits (t • k) - C.gained (t • k)| = t ^ 2 * |L.bits k - C.gained k| := by
-    rw [hd, abs_mul, abs_of_nonneg (sq_nonneg t)]
-  have h3 := abs_sub_abs_le_abs_sub (L.bits (t • k) - C.gained (t • k))
-    ((L.arrivals (t • k) : ℝ) - c (t • k))
-  have h4 : |(L.bits (t • k) - C.gained (t • k)) - ((L.arrivals (t • k) : ℝ) - c (t • k))| < 2 := by
-    rw [abs_lt] at h1 h2 ⊢; constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
-  linarith
-
 /-! ### What fails without the identification: drops and spare cells -/
-
-/-- **THEOREM** (a full record drops arrivals). Let the pencil's record have `N k` cells, so it
-fills `min(J, N)` (`tick_filled`), and let the cross-section gain those filled cells
-(`CellsAreRegistrars C (min J N)`). The balance holds exactly when the number of dropped arrivals
-`J − min(J, N)` is bounded along every null ray. -/
-theorem balance_iff_drops_bounded (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
-    (Nc : (Fin d → ℝ) → ℕ) (hc : CellsAreRegistrars C fun k => min (L.arrivals k) (Nc k)) :
-    RegistrationBalance L C ↔ ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 →
-      ((L.arrivals (t • k) - min (L.arrivals (t • k)) (Nc (t • k)) : ℕ) : ℝ) ≤ B := by
-  rw [balance_iff_bounded_mismatch L hR C _ hc]
-  have key : ∀ k', |(L.arrivals k' : ℝ) - ((min (L.arrivals k') (Nc k') : ℕ) : ℝ)| =
-      ((L.arrivals k' - min (L.arrivals k') (Nc k') : ℕ) : ℝ) := by
-    intro k'
-    rw [Nat.cast_sub (min_le_left _ _), abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast min_le_left _ _))]
-  simp only [key]
-
-/-- **THEOREM** (dropping is paid). Under the hypotheses of `balance_iff_drops_bounded`, with every
-pencil's record the tick record at one bath: the balance holds exactly when the heat the records
-export is bounded along every null ray. Where it fails, the drops (and with them the heat,
-`k_B T ln 2` per drop) exceed `t² |bits − gained| − 2` on `t k` (`mismatch_grows`). -/
-theorem balance_iff_heat_bounded (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
-    (Nc : (Fin d → ℝ) → ℕ) (hc : CellsAreRegistrars C fun k => min (L.arrivals k) (Nc k)) :
-    RegistrationBalance L C ↔ ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 →
-      (tickRecord (Nc (t • k)) μ₀ bath).heat 0 (L.arrivals (t • k)) ≤ B := by
-  rw [balance_iff_drops_bounded L hR C Nc hc]
-  have hK : 0 < bath.kT * Real.log 2 := mul_pos bath.kT_pos (Real.log_pos one_lt_two)
-  have hh : ∀ k', (tickRecord (Nc k') μ₀ bath).heat 0 (L.arrivals k') =
-      bath.kT * Real.log 2 * ((L.arrivals k' - min (L.arrivals k') (Nc k') : ℕ) : ℝ) := by
-    intro k'; rw [tick_heat]; ring
-  simp only [hh]
-  constructor
-  · intro h k hk
-    obtain ⟨B, hB⟩ := h k hk
-    exact ⟨bath.kT * Real.log 2 * B, fun t ht => mul_le_mul_of_nonneg_left (hB t ht) hK.le⟩
-  · intro h k hk
-    obtain ⟨B, hB⟩ := h k hk
-    refine ⟨B / (bath.kT * Real.log 2), fun t ht => ?_⟩
-    rw [le_div_iff₀ hK]
-    linarith [hB t ht]
-
-/-- **THEOREM** (spare cells counted as registrars). Let the pencil's record have `N k ≥ J` cells and
-let the cross-section gain all of them, filled or blank (`CellsAreRegistrars C N`). The balance
-holds exactly when the number of spare blank cells `N − J` is bounded along every null ray. -/
-theorem balance_iff_spare_bounded (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H)
-    (Nc : (Fin d → ℝ) → ℕ) (hroom : ∀ k, L.arrivals k ≤ Nc k) (hc : CellsAreRegistrars C Nc) :
-    RegistrationBalance L C ↔ ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 →
-      ((Nc (t • k) - L.arrivals (t • k) : ℕ) : ℝ) ≤ B := by
-  rw [balance_iff_bounded_mismatch L hR C _ hc]
-  have key : ∀ k', |(L.arrivals k' : ℝ) - (Nc k' : ℝ)| = ((Nc k' - L.arrivals k' : ℕ) : ℝ) := by
-    intro k'
-    rw [Nat.cast_sub (hroom k'), abs_sub_comm,
-      abs_of_nonneg (sub_nonneg.2 (by exact_mod_cast hroom k'))]
-  simp only [key]
 
 /-- **THEOREM** (one pencil, cells = registrars exactly). On a null pencil whose lost count is the
 whole number `J` of its arrivals, with a record of `N ≥ J` cells whose filled cells the
@@ -864,19 +761,54 @@ theorem tick_real_deficit_lt (C : CrossSection H) (k : Fin d → ℝ) (J : ℕ)
   · exact mul_nonneg hl.le (by linarith)
   · nlinarith
 
-/-- **THEOREM** (the converse: the balance gives cells = registrars). With the balance, the
-cross-section gains its pencil's arrivals to within one registrar on every null generator. -/
-theorem cells_of_balance (L : LostRegistrars H ι) (C : CrossSection H)
-    (hB : RegistrationBalance L C) : CellsAreRegistrars C L.arrivals := fun k hk => by
-  rw [← hB k hk]; exact L.arrivals_sub_lt k
+/-- **THEOREM** (the balance read off whole counts). With reversible emitters, and any whole count
+`c` the cross-section gains to within one registrar: the balance holds exactly when the arrivals and
+the count differ by a bounded number along every null ray. -/
+theorem balance_iff_bounded_mismatch (L : LostRegistrars H ι) (hR : L.Reversible)
+    (C : CrossSection H) (c : (Fin d → ℝ) → ℕ) (hc : ∀ k, IsNull k → |C.gained k - c k| < 1) :
+    RegistrationBalance L C ↔
+      ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |(L.arrivals (t • k) : ℝ) - c (t • k)| ≤ B :=
+  count_balance_iff H L.bits C.gained L.arrivals c (fun _k hk _t ht => L.bits_smul hR hk ht)
+    (fun _k hk _t ht => C.gained_smul hk ht) (fun k _ => L.arrivals_sub_lt k) hc
 
-/-- **THEOREM** (cells = registrars is the balance). With reversible emitters and the flux
-identification, `CellsAreRegistrars C L.arrivals` holds exactly when the balance does. The named
-identification carries the content of the balance; what the theorem adds is that whole cells, to
-within one per pencil, already carry all of it. -/
+/-- **THEOREM** (the balance is one registrar per arrival, to within one). The one assumption of the
+horizon route in whole numbers: read the count as filled cells, as crossings of the record's cut, or
+as links the cut gains. -/
 theorem cells_iff_balance (L : LostRegistrars H ι) (hR : L.Reversible) (C : CrossSection H) :
-    CellsAreRegistrars C L.arrivals ↔ RegistrationBalance L C :=
-  ⟨balance_of_cells L hR C, cells_of_balance L C⟩
+    (∀ k, IsNull k → |C.gained k - L.arrivals k| < 1) ↔ RegistrationBalance L C :=
+  ⟨fun hc => (balance_iff_bounded_mismatch L hR C L.arrivals hc).2 fun _ _ => ⟨0, fun _ _ => by simp⟩,
+    fun hB k hk => by rw [← hB k hk]; exact L.arrivals_sub_lt k⟩
+
+/-- **THEOREM** (Einstein's equation exactly when the mismatch is bounded). -/
+theorem einstein_iff_bounded_mismatch {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
+    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
+    (c : M → (Fin d → ℝ) → ℕ) (hc : ∀ x k, IsNull k → |(C x).gained k - c x k| < 1) :
+    (∃ Λ : ℝ, ∀ x : M,
+      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ↔
+      ∀ x k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 →
+        |((L x).arrivals (t • k) : ℝ) - c x (t • k)| ≤ B :=
+  (balance_iff_einstein hd F L C hσ hCσ hR).symm.trans
+    (forall_congr' fun x => balance_iff_bounded_mismatch (L x) (hR x) (C x) (c x) (hc x))
+
+/-- **THEOREM** (Einstein's equation from whole links of area `a`). If at every point and on every
+null generator the area change is `a` per arrival to within one link, the equation holds with
+`σ = 1/a`. -/
+theorem einstein_of_links {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {a : ℝ}
+    (ha : 0 < a) (hCσ : ∀ x, (C x).σ = 1 / a) (hR : ∀ x, (L x).Reversible)
+    (h : ∀ x k, IsNull k → |(F.horizon x).deltaA k - a * (L x).arrivals k| < a) :
+    ∃ Λ : ℝ, ∀ x : M,
+      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = couplingConstant F.ħ (1 / a * Real.log 2) • F.T x :=
+  (balance_iff_einstein hd F L C (by positivity) hCσ hR).1 fun x =>
+    (cells_iff_balance (L x) (hR x) (C x)).1 fun k hk => by
+      rw [(C x).gained_eq hk, hCσ x]
+      have e : 1 / a * (F.horizon x).deltaA k - (L x).arrivals k =
+          ((F.horizon x).deltaA k - a * (L x).arrivals k) / a := by field_simp
+      rw [e, abs_div, abs_of_pos ha, div_lt_one ha]
+      exact h x k hk
 
 /-- **THEOREM** (the record fills cells). With reversible emitters and the flux identification, on
 every null ray that loses bits the arrivals are eventually positive: some rescaling of the
@@ -900,131 +832,6 @@ theorem arrivals_pos_along_ray (L : LostRegistrars H ι) (hR : L.Reversible) {k 
   exact_mod_cast this
 
 /-! ### The weighted count -/
-
-/-- **THEOREM** (the weighted balance from cells and arrivals). As `balance_iff_bounded_mismatch`
-for a weighted matter count: arrivals are the whole ticks of the weighted pencil count. -/
-theorem weighted_balance_iff_bounded_mismatch (L : WeightedLostRegistrars H ι)
-    (hR : L.Reversible) (C : CrossSection H) (c : (Fin d → ℝ) → ℕ) (hc : CellsAreRegistrars C c) :
-    WeightedBalance L C ↔
-      ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |(L.arrivals (t • k) : ℝ) - c (t • k)| ≤ B :=
-  count_balance_iff H L.bits C.gained L.arrivals c (fun _k hk _t ht => L.bits_smul hR hk ht)
-    (fun _k hk _t ht => C.gained_smul hk ht) (fun k _ => L.arrivals_sub_lt k) hc
-
-/-- **THEOREM** (the weighted balance, exactly). -/
-theorem weighted_balance_of_cells (L : WeightedLostRegistrars H ι) (hR : L.Reversible)
-    (C : CrossSection H) (hc : CellsAreRegistrars C L.arrivals) : WeightedBalance L C :=
-  (weighted_balance_iff_bounded_mismatch L hR C L.arrivals hc).2 fun _ _ => ⟨0, fun _ _ => by simp⟩
-
-/-! ### Einstein's equation -/
-
-section Capstone
-
-/-- **THEOREM** (Einstein's equation from the first-blank record). `d ≥ 3`; a region with
-`SpacetimeHorizonField`; at every point reversible `LostRegistrars` (named `flux_is_lost_heat`) and
-a `CrossSection` (named `density`, `area_change`) at one density `σ`; and at every point
-`CellsAreRegistrars`: the cross-section gains, to within one registrar, one registrar per arrival.
-Then Einstein's equation holds with coupling `2π/(ħ σ ln 2)`, `G_N = 1/(4ħσ ln 2)`. -/
-theorem einstein_of_arrival_cells {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (hc : ∀ x, CellsAreRegistrars (C x) (L x).arrivals) :
-    ∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x :=
-  (balance_iff_einstein hd F L C hσ hCσ hR).1 fun x => balance_of_cells (L x) (hR x) (C x) (hc x)
-
-/-- **THEOREM** (Einstein's equation exactly when the mismatch is bounded). Same hypotheses with
-any whole count `c x` of cells gained at each point: Einstein's equation with coupling
-`2π/(ħ σ ln 2)` holds exactly when at every point, along every null ray, the arrivals and the
-cells gained differ by a bounded number. -/
-theorem einstein_iff_bounded_mismatch {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (c : M → (Fin d → ℝ) → ℕ) (hc : ∀ x, CellsAreRegistrars (C x) (c x)) :
-    (∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ↔
-      ∀ x k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 →
-        |((L x).arrivals (t • k) : ℝ) - c x (t • k)| ≤ B :=
-  (balance_iff_einstein hd F L C hσ hCσ hR).symm.trans
-    (forall_congr' fun x => balance_iff_bounded_mismatch (L x) (hR x) (C x) (c x) (hc x))
-
-/-- **THEOREM** (the weighted form). As `einstein_of_arrival_cells` with weighted matter counts. -/
-theorem weighted_einstein_of_arrival_cells {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, WeightedLostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x))
-    {σ : ℝ} (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (hc : ∀ x, CellsAreRegistrars (C x) (L x).arrivals) :
-    ∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x :=
-  (weighted_balance_iff_einstein hd F L C hσ hCσ hR).1 fun x =>
-    weighted_balance_of_cells (L x) (hR x) (C x) (hc x)
-
-/-- **THEOREM** (the end-to-end statement). Hypotheses: `d ≥ 3`; `SpacetimeHorizonField` on a
-region; at every point reversible `LostRegistrars` (named `flux_is_lost_heat`, emitters at `T_U`)
-and a `CrossSection` at one `σ` (named `density`, `area_change`); on every pencil a first-blank
-record of fair ticks with room for its arrivals (`N ≥ J`); and the named `CellsAreRegistrars`, the
-cross-section gaining the record's filled cells (`min(J, N)`, `tick_filled`) to within one
-registrar. Conclusions: Einstein's equation with coupling `2π/(ħ σ ln 2)`; on every null pencil the
-balance, `ℓ = 1`, and a record that merges nothing, exports no heat (no record pays less,
-`tick_least`), is full against its own capacity, and absorbs `ln 2 ×` the lost bits to within one
-bit. -/
-theorem arrival_capstone {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (Nc : M → (Fin d → ℝ) → ℕ) (hroom : ∀ x k, (L x).arrivals k ≤ Nc x k)
-    (hc : ∀ x, CellsAreRegistrars (C x) fun k => min ((L x).arrivals k) (Nc x k)) :
-    (∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ∧
-      ∀ x k, IsNull k →
-        (L x).bits k = (C x).gained k ∧
-        (∀ W ℓ : ℝ, 0 < W → (C x).gained k = W → (L x).bits k = W * ℓ → ℓ = 1) ∧
-        (tickRecord (Nc x k) μ₀ bath).MergeFree 0 ((L x).arrivals k) ∧
-        (tickRecord (Nc x k) μ₀ bath).heat 0 ((L x).arrivals k) = 0 ∧
-        (tickRecord (Nc x k) μ₀ bath).Saturated ((L x).arrivals k) ∧
-        |(tickRecord (Nc x k) μ₀ bath).condInfo 0 ((L x).arrivals k) -
-          Real.log 2 * (L x).bits k| < Real.log 2 := by
-  have hc' : ∀ x, CellsAreRegistrars (C x) (L x).arrivals := fun x k hk => by
-    have h := hc x k hk
-    simp only [min_eq_left (hroom x k)] at h
-    exact h
-  refine ⟨einstein_of_arrival_cells hd F L C hσ hCσ hR hc', fun x k hk => ?_⟩
-  have hB := balance_of_cells (L x) (hR x) (C x) (hc' x) k hk
-  exact ⟨hB, fun W ℓ hW hg hb => (HorizonCut.balance_iff_one_tick hW hg hb).1 hB,
-    (tick_mergeFree (Nc x k) μ₀ bath (hroom x k)).1, (tick_mergeFree (Nc x k) μ₀ bath (hroom x k)).2,
-    tick_saturated (Nc x k) μ₀ bath _, arrival_labels_within_one_bit (Nc x k) μ₀ bath (L x) k⟩
-
-/-- **THEOREM** (the hypotheses hold together). The one-point witness of D⁗
-(`capstone_inhabited`) satisfies every hypothesis of `einstein_of_arrival_cells` and of
-`arrival_capstone` (with `N = J` cells), with positive bits on every null generator. -/
-theorem arrival_inhabited {d : ℕ} (hd : 3 ≤ d) :
-    ∃ (F : SpacetimeHorizonField Unit d) (L : ∀ x, LostRegistrars (F.horizon x) Unit)
-      (C : ∀ x, CrossSection (F.horizon x)) (σ : ℝ),
-      0 < σ ∧ (∀ x, (C x).σ = σ) ∧ (∀ x, (L x).Reversible) ∧
-      (∀ x, CellsAreRegistrars (C x) (L x).arrivals) ∧
-      (∀ x, CellsAreRegistrars (C x) fun k => min ((L x).arrivals k) ((L x).arrivals k)) ∧
-      (∀ x k, IsNull k → 0 < (L x).bits k) := by
-  obtain ⟨F, L, C, -, σ, hσ, hCσ, hR, -, -, hB, hpos, -⟩ := capstone_inhabited hd
-  refine ⟨F, L, C, σ, hσ, hCσ, hR, fun x => cells_of_balance (L x) (C x) (hB x), fun x => ?_, hpos⟩
-  simp only [min_self]
-  exact cells_of_balance (L x) (C x) (hB x)
-
-/-- **THEOREM** (on a continuum region with a metric). In the region of
-`capstone_inhabited_metric_congruence` (`R` the frame Ricci tensor of `e^{2x⁰} η`, `δA` from the
-metric's light rays, non-constant fields), `CellsAreRegistrars` holds at every point with the
-pencils' arrivals, and every null generator loses a positive number of bits. -/
-theorem arrival_inhabited_metric {d : ℕ} (hd : 3 ≤ d) :
-    ∃ (_ : NeZero d) (F : FieldHorizonField (Unification.Geometry.Vec d) d)
-      (L : ∀ x, LostRegistrars (F.horizon x) Unit) (C : ∀ x, CrossSection (F.horizon x)) (σ : ℝ),
-      0 < σ ∧ (∀ x, (C x).σ = σ) ∧ (∀ x, (L x).Reversible) ∧
-      (∀ x, CellsAreRegistrars (C x) (L x).arrivals) ∧ (∀ x k, IsNull k → 0 < (L x).bits k) ∧
-      F.T 0 ≠ F.T (Pi.single 0 1) := by
-  obtain ⟨hN, F, -, L, C, -, σ, -, -, -, -, -, hσ, hCσ, hR, -, -, hB, hpos, hT, -⟩ :=
-    capstone_inhabited_metric_congruence hd
-  exact ⟨hN, F, L, C, σ, hσ, hCσ, hR, fun x => cells_of_balance (L x) (C x) (hB x), hpos, hT⟩
-
-end Capstone
 
 end
 
@@ -1070,13 +877,6 @@ end Unification.RegistrationCore.HorizonPencil
 #print axioms Unification.RegistrationCore.HorizonPencil.cellsExact_vanish
 #print axioms Unification.RegistrationCore.HorizonPencil.tick_labels_vanish
 #print axioms Unification.RegistrationCore.HorizonPencil.count_balance_iff
-#print axioms Unification.RegistrationCore.HorizonPencil.balance_iff_bounded_mismatch
-#print axioms Unification.RegistrationCore.HorizonPencil.balance_of_cells
-#print axioms Unification.RegistrationCore.HorizonPencil.ell_eq_one_of_cells
-#print axioms Unification.RegistrationCore.HorizonPencil.mismatch_grows
-#print axioms Unification.RegistrationCore.HorizonPencil.balance_iff_drops_bounded
-#print axioms Unification.RegistrationCore.HorizonPencil.balance_iff_heat_bounded
-#print axioms Unification.RegistrationCore.HorizonPencil.balance_iff_spare_bounded
 #print axioms Unification.RegistrationCore.HorizonPencil.one_pencil_balance
 #print axioms Unification.RegistrationCore.HorizonPencil.spare_cells
 #print axioms Unification.RegistrationCore.HorizonPencil.dropped_arrivals
@@ -1084,14 +884,4 @@ end Unification.RegistrationCore.HorizonPencil
 #print axioms Unification.RegistrationCore.HorizonPencil.tick_real_saturated_iff
 #print axioms Unification.RegistrationCore.HorizonPencil.tick_real_saturation_vanish
 #print axioms Unification.RegistrationCore.HorizonPencil.tick_real_deficit_lt
-#print axioms Unification.RegistrationCore.HorizonPencil.cells_of_balance
-#print axioms Unification.RegistrationCore.HorizonPencil.cells_iff_balance
 #print axioms Unification.RegistrationCore.HorizonPencil.arrivals_pos_along_ray
-#print axioms Unification.RegistrationCore.HorizonPencil.weighted_balance_iff_bounded_mismatch
-#print axioms Unification.RegistrationCore.HorizonPencil.weighted_balance_of_cells
-#print axioms Unification.RegistrationCore.HorizonPencil.einstein_of_arrival_cells
-#print axioms Unification.RegistrationCore.HorizonPencil.einstein_iff_bounded_mismatch
-#print axioms Unification.RegistrationCore.HorizonPencil.weighted_einstein_of_arrival_cells
-#print axioms Unification.RegistrationCore.HorizonPencil.arrival_capstone
-#print axioms Unification.RegistrationCore.HorizonPencil.arrival_inhabited
-#print axioms Unification.RegistrationCore.HorizonPencil.arrival_inhabited_metric

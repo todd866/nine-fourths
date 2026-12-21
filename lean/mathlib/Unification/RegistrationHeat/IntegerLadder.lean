@@ -721,7 +721,6 @@ theorem rescaling_at_fold :
   refine ⟨?_, h, not_summable_hot le_rfl⟩
   simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub h
 
-
 /-! ## §4. The ball of section AL -/
 
 section Ball
@@ -766,125 +765,6 @@ open Unification.EntanglementEquilibrium
 open Unification.Jacobson (minkowskiMatrix minkowskiForm)
 open CutEquilibrium (z0)
 
-namespace LadderLinkBall
-
-variable {d : ℕ} {A ι : Type*} [Fintype A] [Nonempty A] [Nonempty ι]
-  (B : InfiniteLadder.LadderLinkBall d A ι)
-
-/-- **THEOREM** (the link count from the whole-link equation). Under `SectorIsArea` in frame `u`:
-`δA_u = −(a/E)(Q_u − D_u)`, `Q_u = (2π/ħ) Δ⟨B⟩`. -/
-theorem deltaA_eq {u : Fin d → ℝ} (hA : B.deltaS_links u = B.E * B.linkGain u) :
-    B.deltaA u = -(B.a / B.E) * (2 * Real.pi / B.ħ * B.deltaK u - B.remainder u) := by
-  have h := B.balance u
-  rw [hA, B.matter_first_law] at h
-  have hE := B.E_pos.ne'
-  have hg : (B.linkGain u : ℝ) = -(2 * Real.pi / B.ħ * B.deltaK u - B.remainder u) / B.E := by
-    rw [eq_div_iff hE]; linarith
-  simp only [InfiniteLadder.LadderLinkBall.deltaA]
-  rw [hg]; ring
-
-/-- **THEOREM** (step 3: Einstein's time–time equation with a rescaled coupling, per frame). Under
-`SectorIsArea`, the deficit (`τ`) and `BallModularEnergy`, in the frame `u`, for every `c'`:
-`|(G + λg)(u,u) − (1 − c') 8πG (T(u,u) + X)| ≤ (τ + (a/E)|D_u − c' Q_u|)/coef`. A remainder
-proportional to the signal, `D_u = c' Q_u`, rescales `G` by `1 − c'` with only the rounding
-left. -/
-theorem einstein_rescaled (c' : ℝ) {u : Fin d → ℝ} {τ : ℝ}
-    (hA : B.deltaS_links u = B.E * B.linkGain u)
-    (hD : |B.deltaA u + areaDeficitCoefficient d B.ℓ * B.curvQuad u| ≤ τ)
-    (hK : B.deltaK u = areaDeficitCoefficient d B.ℓ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X))
-    (hd : 2 ≤ d) :
-    |B.curvQuad u - (1 - c') * (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)| ≤
-      (τ + B.a / B.E * |B.remainder u - c' * (2 * Real.pi / B.ħ * B.deltaK u)|) /
-        areaDeficitCoefficient d B.ℓ := by
-  have hc := areaDeficitCoefficient_pos hd B.ℓ_pos
-  refine rescaled_bound hc hD (deltaA_eq B hA) ?_ (div_pos B.a_pos B.E_pos).le
-  rw [B.eightPiG, hK]
-  have := B.E_pos.ne'; have := B.ħ_pos.ne'
-  field_simp
-
-/-- **THEOREM** (step 5: with entropy linear in the charge, the finite link sector forces `T ∝ g`).
-If in every rest frame the matter's remainder is at most a fraction `c' < 1` of its signal plus a
-constant, `D_u ≤ c' Q_u + C`, then `BallModularEnergy` and the balance (no `SectorIsArea`, no
-deficit) force the stress to be a multiple of the metric: the matter takes at least
-`(1 − c') Q_u − C` nats, the finite link sector gives at most `log |A|`. -/
-theorem stress_vacuum_of_linear_entropy (hd : 2 ≤ d) (hK : B.BallModularEnergy) {c' C : ℝ}
-    (hc' : c' < 1)
-    (hup : ∀ u, IsRestFrame u → B.remainder u ≤ c' * (2 * Real.pi / B.ħ * B.deltaK u) + C) :
-    B.stress = (-B.stress (z0 hd) (z0 hd)) • minkowskiMatrix d := by
-  have hc := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hκ : 0 < 2 * Real.pi / B.ħ * areaDeficitCoefficient d B.ℓ := by
-    have := B.ħ_pos; positivity
-  set κ := 2 * Real.pi / B.ħ * areaDeficitCoefficient d B.ℓ
-  set L := Real.log (Fintype.card A)
-  refine CutEquilibrium.symm_eq_smul_of_restFrame_bounded hd _ B.stress_symm
-    ((L + C) / ((1 - c') * κ) + |B.X|) fun u hu => ?_
-  have hbal := B.balance u
-  have hL : B.deltaS_links u ≥ -L := by
-    unfold InfiniteLadder.LadderLinkBall.deltaS_links; linarith [(B.σL u).entropy_nonneg]
-  have hfl := B.matter_first_law u
-  have hsg := B.signs u
-  have hKu := hK u hu
-  have hQ : 2 * Real.pi / B.ħ * B.deltaK u = κ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) := by
-    rw [hKu]; ring
-  have hD := hup u hu
-  -- `(1 − c') Q ≤ L + C`, and `Q ≥ 0`
-  have h1 : (1 - c') * (κ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)) ≤ L + C := by
-    rw [← hQ]; nlinarith
-  have h0 : 0 ≤ κ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) := by rw [← hQ]; linarith [hsg.1, hsg.2.1]
-  have hq0 : 0 ≤ u ⬝ᵥ (B.stress *ᵥ u) + B.X := by
-    by_contra h; push_neg at h; nlinarith
-  have hq1 : u ⬝ᵥ (B.stress *ᵥ u) + B.X ≤ (L + C) / ((1 - c') * κ) := by
-    rw [le_div_iff₀ (mul_pos (by linarith) hκ)]; nlinarith
-  rw [abs_le]; constructor <;> linarith [abs_nonneg B.X, le_abs_self B.X, neg_abs_le B.X]
-
-/-- The window's form, `G + (λ + (1 − c')αX) g − (1 − c') α T`. -/
-def rescaledForm (c' : ℝ) : Matrix (Fin d) (Fin d) ℝ :=
-  B.einstein + (B.referenceCurvature + (1 - c') * (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) * B.X) •
-    minkowskiMatrix d - ((1 - c') * (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η)) • B.stress
-
-theorem rescaledForm_quad (c' : ℝ) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    u ⬝ᵥ (rescaledForm B c' *ᵥ u) = B.curvQuad u -
-      (1 - c') * (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) := by
-  have h1 : minkowskiForm u u = -1 := hu.1
-  rw [minkowskiForm] at h1
-  rw [rescaledForm, InfiniteLadder.LadderLinkBall.curvQuad, Matrix.sub_mulVec, Matrix.add_mulVec,
-    Matrix.add_mulVec, dotProduct_sub, dotProduct_add, dotProduct_add, Matrix.smul_mulVec,
-    Matrix.smul_mulVec, Matrix.smul_mulVec, dotProduct_smul, dotProduct_smul, dotProduct_smul, h1,
-    smul_eq_mul, smul_eq_mul, smul_eq_mul]
-  ring
-
-end LadderLinkBall
-
-/-- **THEOREM** (step 5: the window with the relative remainder). A whole-link ball in `d = 4` with
-ladder matter: if in each of section AN's ten probe frames (`u⁰ ≤ 3`) `SectorIsArea`, the deficit
-to within `τ` and `BallModularEnergy` hold, and the remainder is within `Δ` of the fraction `c'` of
-the signal, then every entry of `G_ab + (λ + (1 − c')αX) g_ab − (1 − c') α T_ab` is at most
-`8 (τ + (a/E) Δ)/coef` in size: Einstein's equation, the whole tensor with matter, with coupling
-`(1 − c') G`. Only the probes are used, so neither wall (finite charge, finite links) applies. -/
-theorem window_rescaled {A ι : Type*} [Fintype A] [Nonempty A] [Nonempty ι]
-    (B : InfiniteLadder.LadderLinkBall 4 A ι) (c' : ℝ) {τ Δ : ℝ}
-    (hA : ∀ u ∈ BoostedDeficit.probes, B.deltaS_links u = B.E * B.linkGain u)
-    (hD : ∀ u ∈ BoostedDeficit.probes,
-      |B.deltaA u + areaDeficitCoefficient 4 B.ℓ * B.curvQuad u| ≤ τ)
-    (hK : ∀ u ∈ BoostedDeficit.probes,
-      B.deltaK u = areaDeficitCoefficient 4 B.ℓ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X))
-    (hR : ∀ u ∈ BoostedDeficit.probes,
-      |B.remainder u - c' * (2 * Real.pi / B.ħ * B.deltaK u)| ≤ Δ) :
-    ∀ a b, |LadderLinkBall.rescaledForm B c' a b| ≤
-      8 * ((τ + B.a / B.E * Δ) / areaDeficitCoefficient 4 B.ℓ) := by
-  have hc := areaDeficitCoefficient_pos (by norm_num : 2 ≤ 4) B.ℓ_pos
-  apply BoostedDeficit.entries_of_probes
-  · rw [LadderLinkBall.rescaledForm, Matrix.IsSymm, Matrix.transpose_sub, Matrix.transpose_add,
-      Matrix.transpose_smul, Matrix.transpose_smul, B.einstein_symm.eq, B.stress_symm.eq,
-      (Unification.Jacobson.minkowskiMatrix_isSymm 4).eq]
-  intro u hu
-  have hr := BoostedDeficit.probes_rest u hu
-  rw [LadderLinkBall.rescaledForm_quad B c' hr]
-  refine (LadderLinkBall.einstein_rescaled B c' (hA u hu) (hD u hu) (hK u hu) (by norm_num)).trans ?_
-  apply div_le_div_of_nonneg_right _ hc.le
-  have := mul_le_mul_of_nonneg_left (hR u hu) (div_pos B.a_pos B.E_pos).le
-  linarith
-
 /-- **THEOREM** (the integer ladder's `Δ`). For a Gibbs move to `β > 1` from `β₀` and every
 `β' ∈ (1, β₀]`: `|D − (1 − 1/β₀) Q| ≤ max (c(β₀)) ((β' − 1)/β₀ · Q + log ζ(β'))`. -/
 theorem abs_remainder_sub_le {β₀ β β' : ℝ} (h₀ : 1 < β₀) (hβ : 1 < β) (h1 : 1 < β') (h2 : β' ≤ β₀) :
@@ -915,16 +795,6 @@ open CutEquilibrium (z0)
 
 variable {d : ℕ} {A : Type*} [Fintype A] [Nonempty A]
 
-/-- **THEOREM**. A ball whose matter is the integer ladder with boost charge `b log n`: its
-reference (the Gibbs state at `2π/ħ`) is the integers' Gibbs state at `β₀ = 2πb/ħ`. -/
-theorem ballRef_p (B : InfiniteLadder.LadderLinkBall d A ℕ+) {b : ℝ}
-    (hb : B.boost = fun n => b * logN n) (h₀ : 1 < 2 * Real.pi / B.ħ * b) (n : ℕ+) :
-    B.ρ.p n = (intGibbs (2 * Real.pi / B.ħ * b) h₀).p n := by
-  have e : ∀ m, 2 * Real.pi / B.ħ * B.boost m = 2 * Real.pi / B.ħ * b * logN m := by
-    intro m; rw [hb]; ring
-  change Real.exp _ / partition _ _ = Real.exp _ / partition _ _
-  simp only [partition, e]
-
 theorem relEnt_congr {ι : Type*} {σ σ' ρ ρ' : LadderState ι} (hσ : σ.p = σ'.p) (hρ : ρ.p = ρ'.p) :
     relEnt σ ρ = relEnt σ' ρ' := by
   unfold relEnt relTerm; rw [hσ, hρ]
@@ -937,32 +807,6 @@ theorem energy_smul {ι : Type*} (σ : LadderState ι) (H : ι → ℝ) (b : ℝ
     σ.energy (fun n => b * H n) = b * σ.energy H := by
   unfold LadderState.energy
   rw [← tsum_mul_left]; exact tsum_congr fun n => by ring
-
-/-- **THEOREM** (step 5: the integer ladder in AM's ball). Let the matter of a whole-link ball be
-the integers with boost charge `b log n`, reference `β₀ = 2πb/ħ > 1`, and let the matter's state in
-every rest frame be one of the integers' Gibbs states (the entropy-linear family). Then
-`BallModularEnergy` and the balance force `T ∝ g`: the finite link sector cannot supply the
-entropy the integers take. (AM's `curvature_vacuum_finite_links`, which forces `G + λg ∝ g` under
-`SectorIsArea` and the deficit, holds unchanged.) -/
-theorem int_ball_stress_vacuum (hd : 2 ≤ d) (B : InfiniteLadder.LadderLinkBall d A ℕ+) {b : ℝ}
-    (hb : B.boost = fun n => b * logN n) (h₀ : 1 < 2 * Real.pi / B.ħ * b)
-    (hK : B.BallModularEnergy)
-    (hG : ∀ u, IsRestFrame u → ∃ β, ∃ hβ : 1 < β, (B.σ u).p = (intGibbs β hβ).p) :
-    B.stress = (-B.stress (z0 hd) (z0 hd)) • minkowskiMatrix d := by
-  set β₀ := 2 * Real.pi / B.ħ * b
-  have hβ₀ : 0 < β₀ := by linarith
-  refine LadderLinkBall.stress_vacuum_of_linear_entropy B hd hK (c' := 1 - 1 / β₀)
-    (C := refConst β₀) (by have : 0 < 1 / β₀ := by positivity
-                           linarith) fun u hu => ?_
-  obtain ⟨β, hβ, hp⟩ := hG u hu
-  have hρ : B.ρ.p = (intGibbs β₀ h₀).p := funext (ballRef_p B hb h₀)
-  have hR : B.remainder u = relEnt (intGibbs β hβ) (intGibbs β₀ h₀) := relEnt_congr hp hρ
-  have hQ : 2 * Real.pi / B.ħ * B.deltaK u = charge β₀ (intGibbs β hβ) := by
-    simp only [InfiniteLadder.LadderLinkBall.deltaK, hb, energy_smul, energy_congr hp,
-      energy_congr hρ, intGibbs_energy, charge, β₀]
-    ring
-  rw [hR, hQ]
-  exact gibbs_remainder_le h₀ hβ
 
 end IntBall
 
@@ -1025,14 +869,7 @@ end Unification.RegistrationCore.IntegerLadder
 #print axioms Unification.RegistrationCore.IntegerLadder.ball_no_state
 #print axioms Unification.RegistrationCore.IntegerLadder.inv_ballBeta
 #print axioms Unification.RegistrationCore.IntegerLadder.ball_coupling
-#print axioms Unification.RegistrationCore.IntegerLadder.LadderLinkBall.deltaA_eq
-#print axioms Unification.RegistrationCore.IntegerLadder.LadderLinkBall.einstein_rescaled
-#print axioms Unification.RegistrationCore.IntegerLadder.LadderLinkBall.stress_vacuum_of_linear_entropy
-#print axioms Unification.RegistrationCore.IntegerLadder.LadderLinkBall.rescaledForm_quad
-#print axioms Unification.RegistrationCore.IntegerLadder.window_rescaled
 #print axioms Unification.RegistrationCore.IntegerLadder.abs_remainder_sub_le
-#print axioms Unification.RegistrationCore.IntegerLadder.ballRef_p
 #print axioms Unification.RegistrationCore.IntegerLadder.relEnt_congr
 #print axioms Unification.RegistrationCore.IntegerLadder.energy_congr
 #print axioms Unification.RegistrationCore.IntegerLadder.energy_smul
-#print axioms Unification.RegistrationCore.IntegerLadder.int_ball_stress_vacuum

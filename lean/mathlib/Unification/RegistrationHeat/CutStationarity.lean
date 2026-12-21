@@ -538,107 +538,6 @@ theorem maxEnt_end_scalar {S : Type*} [Fintype S] [DecidableEq S] :
 
 end LinkSector
 
-/-! ## §6. The join to section Z: the exchange ball -/
-
-section Ball
-
-open Unification.EntanglementEquilibrium
-open Unification.Jacobson (minkowskiMatrix basisVec basisVec_dotProduct_mulVec)
-
-variable {d : ℕ} {V L S ι : Type*} [DecidableEq V] [Fintype L] [DecidableEq L] [Fintype S]
-  [DecidableEq S] [Fintype ι] [DecidableEq ι] (B : ExchangeBall d V L S ι)
-
-/-- **CLASS OF VARIATIONS** (`ReversibleInside`). In every rest frame the ball's matter variation is,
-to first order, a reversible change of the ball: `δ_u = i[h_u, ρ]` (`h_u` any matrix; the
-reversible changes are the Hermitian `h_u`, and every conclusion below holds for all `h_u`). By `reachable_matter_iff` these
-are exactly the matter marginals of the tangents `i[H, ρ_L ⊗ ρ]` of reversible changes `e^{iεH}` of
-the whole ball (link sector and matter sector together) at a product reference
-(`reversibleInside_iff_joint`). -/
-def ReversibleInside : Prop := ∀ u, IsRestFrame u → ∃ h : Matrix ι ι ℂ, B.δ u = tangent h B.ρ.mat
-
-/-- **THEOREM**. `ReversibleInside` is the same as: every matter variation is the matter marginal of
-the tangent of a reversible change of the ball's joint state, at any product reference. -/
-theorem reversibleInside_iff_joint {A : Type*} [Fintype A] [DecidableEq A] (ρL : DensityMatrix A) :
-    ReversibleInside B ↔ ∀ u, IsRestFrame u →
-      ∃ H : Matrix (A × ι) (A × ι) ℂ, partialTraceLeft (tangent H (ρL.mat ⊗ₖ B.ρ.mat)) = B.δ u := by
-  unfold ReversibleInside
-  refine forall_congr' fun u => imp_congr_right fun _ => ?_
-  rw [reachable_matter_iff]
-
-/-- **THEOREM**. Under `ReversibleInside` the matter entropy does not change at first order. -/
-theorem deltaS_matter_zero (hR : ReversibleInside B) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    B.deltaS_matter u = 0 := by
-  obtain ⟨h, hh⟩ := hR u hu
-  unfold ExchangeBall.deltaS_matter
-  refine (tangent_entropy_hasDerivAt B.faithful h (B.fam u) ?_).deriv
-  have := B.line u
-  rwa [hh] at this
-
-/-- **THEOREM**. Under `ReversibleInside` the boost charge does not change at first order. -/
-theorem deltaK_zero (hR : ReversibleInside B) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    B.deltaK u = 0 := by
-  obtain ⟨h, hh⟩ := hR u hu
-  rw [ExchangeBall.deltaK, hh]
-  exact tangent_boost_zero B.modular h
-
-/-- **THEOREM**. Under `ReversibleInside`, `Equilibrium` holds exactly when no rest frame changes the
-number of links the ball's boundary cuts. -/
-theorem equilibrium_iff_no_link_gain (hR : ReversibleInside B) :
-    B.Equilibrium ↔ ∀ u, IsRestFrame u → B.linkGain u = 0 := by
-  unfold ExchangeBall.Equilibrium
-  refine forall_congr' fun u => imp_congr_right fun hu => ?_
-  rw [deltaS_matter_zero B hR hu, add_zero, B.deltaS_area_links]
-  constructor
-  · intro h
-    have := (mul_eq_zero.mp h).resolve_left B.E_pos.ne'
-    exact_mod_cast this
-  · intro h; rw [h]; simp
-
-/-- **THEOREM** (obstruction: reversible changes inside the ball carry only vacuum energy). Under
-`ReversibleInside` and `BallModularEnergy`, `T_ab u^a u^b = −X` in every rest frame, so the stress is
-`X g_ab`: a pure vacuum term. -/
-theorem reversible_inside_forces_vacuum (hd : 2 ≤ d) (hR : ReversibleInside B)
-    (hK : B.BallModularEnergy) : B.stress = B.X • minkowskiMatrix d := by
-  have hcoef := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hq : ∀ u, IsRestFrame u → u ⬝ᵥ (B.stress *ᵥ u) = -B.X := by
-    intro u hu
-    have h := hK u hu
-    rw [deltaK_zero B hR hu] at h
-    have := (mul_eq_zero.mp h.symm).resolve_left hcoef.ne'
-    linarith
-  have hM := symm_eq_smul_of_restFrame_bounded hd B.stress B.stress_symm |B.X|
-    fun u hu => by rw [hq u hu, abs_neg]
-  have h00 : B.stress (z0 hd) (z0 hd) = -B.X := by
-    have := hq _ (isRestFrame_time hd)
-    rwa [basisVec_dotProduct_mulVec] at this
-  rw [hM, h00, neg_neg]
-
-/-- **THEOREM** (what Einstein's equation says on reversible changes inside the ball). Under
-`ReversibleInside`, `ExactLinkDeficit`, `BallModularEnergy` and `Equilibrium`: `G_ab + λ g_ab = 0`
-and `T_ab = X g_ab`. The equation holds, with vacuum on both sides. -/
-theorem reversible_inside_einstein (hd : 2 ≤ d) (hR : ReversibleInside B)
-    (hD : B.ExactLinkDeficit) (hK : B.BallModularEnergy) (hEq : B.Equilibrium) :
-    B.einstein + B.referenceCurvature • minkowskiMatrix d = 0 ∧
-      B.stress = B.X • minkowskiMatrix d := by
-  refine ⟨?_, reversible_inside_forces_vacuum B hd hR hK⟩
-  have hcoef := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hgain := (equilibrium_iff_no_link_gain B hR).1 hEq
-  have hq : ∀ u, IsRestFrame u → B.curvQuad u = 0 := by
-    intro u hu
-    have h := hD u hu
-    rw [ExchangeBall.deltaA, hgain u hu] at h
-    simp only [Int.cast_zero, mul_zero] at h
-    have : areaDeficitCoefficient d B.ℓ * B.curvQuad u = 0 := by linarith
-    exact (mul_eq_zero.mp this).resolve_left hcoef.ne'
-  have hM := symm_eq_smul_of_restFrame_bounded hd _ B.curvQuad_symm 0
-    fun u hu => by have := hq u hu; simp only [ExchangeBall.curvQuad] at this; rw [this, abs_zero]
-  have h00 : (B.einstein + B.referenceCurvature • minkowskiMatrix d) (z0 hd) (z0 hd) = 0 := by
-    have := hq _ (isRestFrame_time hd)
-    rwa [ExchangeBall.curvQuad, basisVec_dotProduct_mulVec] at this
-  rw [hM, h00, neg_zero, zero_smul]
-
-end Ball
-
 /-! ## §7. What crosses, and finite changes of a finite matter sector -/
 
 section Crossing
@@ -1013,12 +912,6 @@ end Unification.RegistrationCore.CutStationarity
 #print axioms Unification.RegistrationCore.CutStationarity.link_sector_stationary
 #print axioms Unification.RegistrationCore.CutStationarity.state_reading_equilibrium_iff
 #print axioms Unification.RegistrationCore.CutStationarity.maxEnt_end_scalar
-#print axioms Unification.RegistrationCore.CutStationarity.reversibleInside_iff_joint
-#print axioms Unification.RegistrationCore.CutStationarity.deltaS_matter_zero
-#print axioms Unification.RegistrationCore.CutStationarity.deltaK_zero
-#print axioms Unification.RegistrationCore.CutStationarity.equilibrium_iff_no_link_gain
-#print axioms Unification.RegistrationCore.CutStationarity.reversible_inside_forces_vacuum
-#print axioms Unification.RegistrationCore.CutStationarity.reversible_inside_einstein
 #print axioms Unification.RegistrationCore.CutStationarity.mutualInfo_kron
 #print axioms Unification.RegistrationCore.CutStationarity.sectors_balance
 #print axioms Unification.RegistrationCore.CutStationarity.entry_norm_le_one

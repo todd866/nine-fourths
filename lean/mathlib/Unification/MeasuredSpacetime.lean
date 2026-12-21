@@ -641,68 +641,17 @@ theorem einstein_iff_canonical_landauer_ledgers_balance {M : Type*} {d : ℕ} (h
 
 /-! ### The 2016 ball, at fixed finite radius -/
 
-/-- A ball measurer of geodesic radius `ℓ`. The underlying data are a
-`BallVariation`: area deficit and modular Hamiltonian at that fixed `ℓ`.
-`c` is the speed of light, used only to derive the temperature. The ledger
-does not send `ℓ` to `0`. -/
-structure BallMeasurer (d : ℕ) extends EntanglementEquilibrium.BallVariation d where
-  c : ℝ
-  c_pos : 0 < c
 
 namespace BallMeasurer
 
 variable {d : ℕ}
 
-/-- Proper acceleration `c²/ℓ` of a measurer whose horizon scale is the ball
-radius. The radius stays this `ℓ`. -/
-def acceleration (B : BallMeasurer d) : ℝ :=
-  B.c ^ 2 / B.ℓ
 
-/-- Unruh temperature at that acceleration, via `unruhTemperature` at boost
-`acceleration / c`. -/
-def temperature (B : BallMeasurer d) : ℝ :=
-  unruhTemperature B.ħ (B.acceleration / B.c)
 
-/-- Stationarity `δS_area + δS_matter = 0` in every ball rest frame. This is
-the ball measurer's ledger. -/
-def ledgerBalances (B : BallMeasurer d) : Prop :=
-  ∀ u, EntanglementEquilibrium.IsRestFrame u →
-    B.deltaS_area u + B.deltaS_matter u = 0
 
 end BallMeasurer
 
-theorem ballMeasurer_temperature {d : ℕ} (B : BallMeasurer d) :
-    B.temperature = B.ħ * B.c / (2 * Real.pi * B.ℓ) := by
-  unfold BallMeasurer.temperature BallMeasurer.acceleration unruhTemperature
-  field_simp [B.c_pos.ne', B.ℓ_pos.ne', Real.pi_ne_zero]
 
-/-- At the ball's fixed radius, the ledger is first-order stationarity, so
-`entanglement_equilibrium_iff_einstein` gives the tensor equivalence. The
-area formula is the supplied `area_deficit` field. Its coefficient is positive
-at `ℓ > 0` and zero at radius zero. The coupling uses `G_N = 1/(4 ħ η)`. -/
-theorem ballMeasurer_stationarity_iff_ledger {d : ℕ} (hd : 2 ≤ d) (B : BallMeasurer d) :
-    (B.ledgerBalances ↔
-      B.einstein + (B.referenceCurvature +
-          8 * Real.pi * newtonG B.ħ B.η * B.X) •
-          minkowskiMatrix d =
-        (8 * Real.pi * newtonG B.ħ B.η) • B.stress) ∧
-    (∀ u, EntanglementEquilibrium.IsRestFrame u →
-      B.deltaA u = -EntanglementEquilibrium.areaDeficitCoefficient d B.ℓ *
-        (u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u))) ∧
-    EntanglementEquilibrium.areaDeficitCoefficient d B.ℓ ≠
-      EntanglementEquilibrium.areaDeficitCoefficient d 0 ∧
-    EntanglementEquilibrium.newtonG B.ħ B.η = newtonG B.ħ B.η := by
-  refine ⟨?_, ?_, ?_, EntanglementEquilibrium.newtonG_eq_jacobson B.ħ B.η⟩
-  · simpa [BallMeasurer.ledgerBalances] using
-      EntanglementEquilibrium.entanglement_equilibrium_iff_einstein hd B.toBallVariation
-  · intro u hu
-    exact B.area_deficit u hu
-  · have hpos := EntanglementEquilibrium.areaDeficitCoefficient_pos hd B.ℓ_pos
-    have h0 : EntanglementEquilibrium.areaDeficitCoefficient d 0 = 0 := by
-      unfold EntanglementEquilibrium.areaDeficitCoefficient
-      simp [zero_pow (by omega : d ≠ 0)]
-    rw [h0]
-    exact hpos.ne'
 
 end
 
@@ -723,5 +672,3 @@ end Unification.MeasuredSpacetime
 #print axioms Unification.MeasuredSpacetime.same_temperature_different_ledgers
 #print axioms Unification.MeasuredSpacetime.einstein_iff_all_ledgers_balance
 #print axioms Unification.MeasuredSpacetime.einstein_iff_canonical_landauer_ledgers_balance
-#print axioms Unification.MeasuredSpacetime.ballMeasurer_temperature
-#print axioms Unification.MeasuredSpacetime.ballMeasurer_stationarity_iff_ledger

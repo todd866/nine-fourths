@@ -233,56 +233,6 @@ theorem linkMetricField_flat (d : ℕ) :
 
 end Field
 
-/-! ## §3 Whole links -/
-
-section Whole
-
-variable {d : ℕ} {H : HorizonGeometry d} {ι : Type*}
-
-/-- **NAMED HYPOTHESIS** (`WholeLinks`). On every null generator: the pencil's cross-section at
-the start holds `⌊N₀⌋` links and at the end `⌊N₁⌋` (real link counts `N₀, N₁ ≥ 0`), and the area
-change is `a ×` the change of the real count. The last clause is Raychaudhuri for the link metric
-when `a N` is that metric's cross-section area; the real counts are data here, not integrals. -/
-structure WholeLinks {L : LostRegistrars H ι} (B : BoundaryPencils L) (a : ℝ) where
-  N₀ : (Fin d → ℝ) → ℝ
-  N₁ : (Fin d → ℝ) → ℝ
-  N₀_nonneg : ∀ k, 0 ≤ N₀ k
-  N₁_nonneg : ∀ k, 0 ≤ N₁ k
-  start_whole : ∀ k, IsNull k → B.start k = ⌊N₀ k⌋₊
-  stop_whole : ∀ k, IsNull k → B.linksStop k = ⌊N₁ k⌋₊
-  area_change : ∀ k, IsNull k → H.deltaA k = a * (N₁ k - N₀ k)
-
-/-- **THEOREM** (`LinkMetric` from whole links). -/
-theorem linkMetric_of_wholeLinks {L : LostRegistrars H ι} (B : BoundaryPencils L) {a : ℝ}
-    (ha : 0 < a) (W : WholeLinks B a) : LinkMetric B a := by
-  intro k hk
-  have hgain : (B.linkGain k : ℝ) = (B.linksStop k : ℝ) - B.start k := by
-    rw [B.linkGain_eq, B.linksStop_eq]; push_cast; ring
-  rw [hgain, W.area_change k hk, W.start_whole k hk, W.stop_whole k hk]
-  have f0 := Nat.floor_le (W.N₀_nonneg k)
-  have f0' := Nat.lt_floor_add_one (W.N₀ k)
-  have f1 := Nat.floor_le (W.N₁_nonneg k)
-  have f1' := Nat.lt_floor_add_one (W.N₁ k)
-  have e : a * (W.N₁ k - W.N₀ k) - a * ((⌊W.N₁ k⌋₊ : ℝ) - ⌊W.N₀ k⌋₊) =
-      a * ((W.N₁ k - ⌊W.N₁ k⌋₊) - (W.N₀ k - ⌊W.N₀ k⌋₊)) := by ring
-  rw [e, abs_mul, abs_of_pos ha]
-  have : |(W.N₁ k - ⌊W.N₁ k⌋₊) - (W.N₀ k - ⌊W.N₀ k⌋₊)| < 1 := by
-    rw [abs_lt]; constructor <;> linarith
-  nlinarith
-
-/-- **THEOREM** (Einstein's equation from whole links). As `einstein_of_boundary_record`, with
-(iii) replaced by `WholeLinks`. -/
-theorem einstein_of_whole_links {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (B : ∀ x, BoundaryPencils (L x)) {a : ℝ}
-    (ha : 0 < a) (hR : ∀ x, (L x).Reversible) (hX : ∀ x, CrossedAreLost (B x))
-    (W : ∀ x, WholeLinks (B x) a) :
-    ∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (1 / a * Real.log 2) • F.T x :=
-  einstein_of_boundary_record hd F L B ha hR hX fun x => linkMetric_of_wholeLinks (B x) ha (W x)
-
-end Whole
-
 end Unification.RegistrationCore.LinkMetricField
 
 #print axioms Unification.RegistrationCore.LinkMetricField.minkowski_form_nonneg_of_zero
@@ -295,5 +245,3 @@ end Unification.RegistrationCore.LinkMetricField
 #print axioms Unification.RegistrationCore.LinkMetricField.inv_unique
 #print axioms Unification.RegistrationCore.LinkMetricField.ricci_unique
 #print axioms Unification.RegistrationCore.LinkMetricField.linkMetricField_flat
-#print axioms Unification.RegistrationCore.LinkMetricField.linkMetric_of_wholeLinks
-#print axioms Unification.RegistrationCore.LinkMetricField.einstein_of_whole_links

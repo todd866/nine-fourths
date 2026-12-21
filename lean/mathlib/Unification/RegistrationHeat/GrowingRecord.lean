@@ -632,23 +632,14 @@ theorem count_lattice_vanish (G : GrowingCut L) (sites : (Fin d → ℝ) → ℝ
       Nat.add_sub_cancel_left]
     push_cast; ring
 
-/-- **NAMED HYPOTHESIS** (the horizon's area is the record's count). On every null generator the
-cross-section's registrars gained, `σ δA`, and the cells the growing record's cut gains differ by
-a bounded number along every null ray. -/
-def AreaIsCount (G : GrowingCut L) (C : CrossSection H) : Prop :=
-  ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |C.gained (t • k) - G.gain (t • k)| ≤ B
-
-/-- **THEOREM**. `CellsAreRegistrars` with the absorbed count gives `AreaIsCount` (bound one). -/
-theorem area_is_count_of_cells (G : GrowingCut L) (C : CrossSection H)
-    (h : CellsAreRegistrars C G.absorbed) : AreaIsCount G C := fun k hk => ⟨1, fun t ht => by
-  rw [G.gain_eq]; exact (h _ (deltaA_smul H hk ht).1).le⟩
-
-/-- **THEOREM** (the area is the count exactly when the balance holds). With reversible emitters,
-the flux identification and boundedly many unabsorbed arrivals along every null ray:
-`AreaIsCount G C` ⇔ the balance. -/
+/-- **THEOREM** (the area is the count exactly when the balance holds). With reversible emitters and
+boundedly many unabsorbed arrivals along every null ray: the registrars gained and the cells the
+growing record's cut gains stay within a bounded number of each other exactly when the balance
+holds. -/
 theorem area_is_count_iff_balance (hR : L.Reversible) (G : GrowingCut L)
     (hU : G.BoundedUnabsorbed) (C : CrossSection H) :
-    AreaIsCount G C ↔ RegistrationBalance L C := by
+    (∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |C.gained (t • k) - G.gain (t • k)| ≤ B) ↔
+      RegistrationBalance L C := by
   constructor
   · intro h k hk
     rw [count_form_unique hR G hU C.gained (fun k hk t ht => C.gained_smul hk ht) h k hk,
@@ -659,20 +650,6 @@ theorem area_is_count_iff_balance (hR : L.Reversible) (G : GrowingCut L)
     have htk := (deltaA_smul H hk ht).1
     rw [← hB _ htk, bits_eq_countForm L hR htk, abs_sub_comm]
     exact hB' t ht
-
-/-- **THEOREM** (equal in strength to `CellsAreRegistrars`). Under the hypotheses of
-`area_is_count_iff_balance`, `AreaIsCount G C` ⇔ `CellsAreRegistrars C L.arrivals`. -/
-theorem cells_iff_area_is_count (hR : L.Reversible) (G : GrowingCut L) (hU : G.BoundedUnabsorbed)
-    (C : CrossSection H) : CellsAreRegistrars C L.arrivals ↔ AreaIsCount G C :=
-  (cells_iff_balance L hR C).trans (area_is_count_iff_balance hR G hU C).symm
-
-/-- **THEOREM** (the pointwise field equation). For `d ≥ 3`, under the hypotheses of
-`area_is_count_iff_balance`: `AreaIsCount G C` ⇔ `(2π/ħσ ln 2) T = R + f η` for some `f`. -/
-theorem area_is_count_iff_pointwise (hd : 3 ≤ d) (hR : L.Reversible) (G : GrowingCut L)
-    (hU : G.BoundedUnabsorbed) (C : CrossSection H) :
-    AreaIsCount G C ↔
-      ∃ f : ℝ, couplingConstant H.ħ (C.σ * Real.log 2) • H.T = H.R + f • minkowskiMatrix d :=
-  (area_is_count_iff_balance hR G hU C).trans (balance_iff_einstein_pointwise hd L C hR)
 
 /-- `C` with every registrar counted `r` times: density `r σ`, same area. -/
 noncomputable def scaleCross (C : CrossSection H) {r : ℝ} (hr : 0 < r) : CrossSection H where
@@ -689,28 +666,20 @@ theorem scaleCross_gained (C : CrossSection H) {r : ℝ} (hr : 0 < r) (k : Fin d
     (scaleCross C hr).gained k = r * C.gained k := by
   simp only [CrossSection.gained, scaleCross]; ring
 
-/-- **THEOREM** (counterexample: the growth rule alone does not give the balance). For every
-`d ≥ 3` there are a horizon geometry, reversible emitters with positive bits on every null
-generator, a cross-section and a growing record that absorbs every arrival, for which the balance
-fails and the area is not the count. The growth rule is a statement about the record only; it
-carries no geometric content. -/
+/-- **THEOREM** (the growth rule alone does not give the balance). For every `d ≥ 3` some reversible
+emitters with positive bits, some cross-section and a growing record that absorbs every arrival fail
+the balance: the rule is about the record only and carries no geometry. -/
 theorem growth_rule_not_balance (hd : 3 ≤ d) :
     ∃ (H : HorizonGeometry d) (L : LostRegistrars H Unit) (C : CrossSection H) (G : GrowingCut L),
-      L.Reversible ∧ G.AllAbsorbed ∧ (∀ k, IsNull k → 0 < L.bits k) ∧
-        ¬ RegistrationBalance L C ∧ ¬ AreaIsCount G C := by
-  obtain ⟨F, L, C, σ, -, -, hR, hc, -, hpos⟩ := arrival_inhabited hd
-  have hB := (cells_iff_balance (L ()) (hR ()) (C ())).1 (hc ())
-  let G := GrowingCut.ofArrivals (L ()) fun _ => 0
-  have hA : G.AllAbsorbed := GrowingCut.ofArrivals_allAbsorbed _ _
-  have hnot : ¬ RegistrationBalance (L ()) (scaleCross (C ()) two_pos) := by
-    intro h
-    have hk := isNull_time_add_space hd ⟨1, by omega⟩ (by simp) 1 (by norm_num)
-    have h1 := h _ hk
-    rw [scaleCross_gained, ← hB _ hk] at h1
-    have := hpos () _ hk
-    linarith
-  refine ⟨F.horizon (), L (), scaleCross (C ()) two_pos, G, hR (), hA, hpos (), hnot, fun h => hnot
-    ((area_is_count_iff_balance (hR ()) G hA.bounded _).1 h)⟩
+      L.Reversible ∧ G.AllAbsorbed ∧ (∀ k, IsNull k → 0 < L.bits k) ∧ ¬ RegistrationBalance L C := by
+  obtain ⟨F, L, C, -, -, -, -, hR, -, -, hB, hpos, -⟩ := capstone_inhabited hd
+  refine ⟨F.horizon (), L (), scaleCross (C ()) two_pos, GrowingCut.ofArrivals (L ()) fun _ => 0,
+    hR (), GrowingCut.ofArrivals_allAbsorbed _ _, hpos (), fun h => ?_⟩
+  have hk := isNull_time_add_space hd ⟨1, by omega⟩ (by simp) 1 (by norm_num)
+  have h1 := h _ hk
+  rw [scaleCross_gained, ← hB () _ hk] at h1
+  have := hpos () _ hk
+  linarith
 
 /-! ### Premise 13 and the rule -/
 
@@ -734,50 +703,6 @@ theorem growth_heat_zero_iff {M₀ : Type} [Fintype M₀] [DecidableEq M₀] (N 
       · exact absurd h hl.ne'
   · intro h
     rw [min_eq_left h, Nat.sub_self]; simp
-
-/-! ### Einstein's equation from the growing record -/
-
-/-- **THEOREM** (Einstein's equation from the growing record). `d ≥ 3`; `SpacetimeHorizonField`;
-at every point reversible `LostRegistrars` (named `flux_is_lost_heat`) and a `CrossSection` at one
-`σ`; at every point a growing record with boundedly many unabsorbed arrivals along every null ray
-(named), and `AreaIsCount` (named). Then Einstein's equation with coupling `2π/(ħ σ ln 2)`. The
-proof goes through `einstein_of_arrival_cells`. -/
-theorem einstein_of_growing_record {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (G : ∀ x, GrowingCut (L x)) (hU : ∀ x, (G x).BoundedUnabsorbed)
-    (hAC : ∀ x, AreaIsCount (G x) (C x)) :
-    ∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x :=
-  einstein_of_arrival_cells hd F L C hσ hCσ hR fun x =>
-    (cells_iff_area_is_count (hR x) (G x) (hU x) (C x)).2 (hAC x)
-
-/-- **THEOREM** (Einstein's equation exactly when the area is the count). Same hypotheses without
-`AreaIsCount`: Einstein's equation at `σ` holds exactly when `AreaIsCount` holds at every point. -/
-theorem einstein_iff_area_is_count {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (G : ∀ x, GrowingCut (L x)) (hU : ∀ x, (G x).BoundedUnabsorbed) :
-    (∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ↔
-      ∀ x, AreaIsCount (G x) (C x) :=
-  (balance_iff_einstein hd F L C hσ hCσ hR).symm.trans
-    (forall_congr' fun x => (area_is_count_iff_balance (hR x) (G x) (hU x) (C x)).symm)
-
-/-- **THEOREM** (the hypotheses hold together). In the one-point witness of D⁗ the growing record
-that absorbs every arrival satisfies every hypothesis of `einstein_of_growing_record`, with
-positive bits on every null generator. -/
-theorem growing_inhabited (hd : 3 ≤ d) :
-    ∃ (F : SpacetimeHorizonField Unit d) (L : ∀ x, LostRegistrars (F.horizon x) Unit)
-      (C : ∀ x, CrossSection (F.horizon x)) (σ : ℝ) (G : ∀ x, GrowingCut (L x)),
-      0 < σ ∧ (∀ x, (C x).σ = σ) ∧ (∀ x, (L x).Reversible) ∧ (∀ x, (G x).AllAbsorbed) ∧
-        (∀ x, AreaIsCount (G x) (C x)) ∧ (∀ x k, IsNull k → 0 < (L x).bits k) := by
-  obtain ⟨F, L, C, σ, hσ, hCσ, hR, hc, -, hpos⟩ := arrival_inhabited hd
-  refine ⟨F, L, C, σ, fun x => GrowingCut.ofArrivals (L x) fun _ => 0, hσ, hCσ, hR,
-    fun x => GrowingCut.ofArrivals_allAbsorbed _ _, fun x => ?_, hpos⟩
-  exact area_is_count_of_cells _ _ (hc x)
 
 end Horizon
 
@@ -828,13 +753,5 @@ end Unification.RegistrationCore.GrowingRecord
 #print axioms Unification.RegistrationCore.GrowingRecord.exact_count_vanish
 #print axioms Unification.RegistrationCore.GrowingRecord.unit_lattice_sigma
 #print axioms Unification.RegistrationCore.GrowingRecord.count_lattice_vanish
-#print axioms Unification.RegistrationCore.GrowingRecord.area_is_count_of_cells
-#print axioms Unification.RegistrationCore.GrowingRecord.area_is_count_iff_balance
-#print axioms Unification.RegistrationCore.GrowingRecord.cells_iff_area_is_count
-#print axioms Unification.RegistrationCore.GrowingRecord.area_is_count_iff_pointwise
 #print axioms Unification.RegistrationCore.GrowingRecord.scaleCross_gained
-#print axioms Unification.RegistrationCore.GrowingRecord.growth_rule_not_balance
 #print axioms Unification.RegistrationCore.GrowingRecord.growth_heat_zero_iff
-#print axioms Unification.RegistrationCore.GrowingRecord.einstein_of_growing_record
-#print axioms Unification.RegistrationCore.GrowingRecord.einstein_iff_area_is_count
-#print axioms Unification.RegistrationCore.GrowingRecord.growing_inhabited

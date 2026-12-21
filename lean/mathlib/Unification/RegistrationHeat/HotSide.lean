@@ -184,7 +184,6 @@ theorem relEnt_gibbs_sum (E : J → κ → ℝ) (b β : ℝ) :
 
 end Sum
 
-
 /-! ## The prime cuts on the hot side -/
 
 section Prime
@@ -957,56 +956,6 @@ theorem hot_side_whole_links {β r Q e : ℝ} (hβ0 : 0 < β) (hβ1 : β ≤ 1) 
 
 end PrimeLinks
 
-/-! ## In the ball -/
-
-section InBall
-
-open UnboundedModes.WholeLinkBall
-
-variable {d : ℕ} {A ι : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype ι] [DecidableEq ι]
-  (B : WholeLinkBall d A ι)
-
-/-- **THEOREM** (the remainder is fixed by the links). Under `SectorIsArea` and `BallModularEnergy`
-the remainder in a rest frame is the signal less the links' entanglement:
-`D(σ_u ‖ ρ) = Q_u − E k`, `Q_u = (2π/ħ) coef (T(u,u) + X)`, `k = −linkGain`. -/
-theorem remainder_eq (hA : B.SectorIsArea) (hK : B.BallModularEnergy) {u : Fin d → ℝ}
-    (hu : IsRestFrame u) :
-    B.remainder u = signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X) - B.E * (-(B.linkGain u : ℝ)) := by
-  have h := B.whole_link_equation hA hu
-  rw [hK u hu] at h
-  rw [signal]; linarith
-
-/-- **THEOREM** (Einstein's time–time equation, relative error). Under `SectorIsArea`,
-`LinkDeficit a` (one link's rounding) and `BallModularEnergy`, in a rest frame with
-`q = T(u,u) + X > 0` and remainder `D ≤ r Q_u`:
-`|(G + λg)(u,u) − 8πG q| ≤ 8πG q (E/Q_u + r)`. `E/Q_u` is one over the number of whole links the
-signal moves; `r` is the matter's share. -/
-theorem einstein_relative (hd : 2 ≤ d) (hA : B.SectorIsArea) (hD : B.LinkDeficit B.a)
-    (hK : B.BallModularEnergy) {u : Fin d → ℝ} (hu : IsRestFrame u)
-    (hq : 0 < u ⬝ᵥ (B.stress *ᵥ u) + B.X) {r : ℝ}
-    (hr : B.remainder u ≤ r * signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X)) :
-    |B.curvQuad u - 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η *
-        (u ⬝ᵥ (B.stress *ᵥ u) + B.X)| ≤
-      8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) *
-        (B.E / signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X) + r) := by
-  have h := B.einstein_remainder hd hA hD hK hu
-  set q := u ⬝ᵥ (B.stress *ᵥ u) + B.X
-  have hc : 0 < areaDeficitCoefficient d B.ℓ := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hE := B.E_pos
-  have ha := B.a_pos
-  have hħ := B.ħ_pos
-  have hπ := Real.pi_pos
-  have hmono : (B.a + B.a / B.E * B.remainder u) / areaDeficitCoefficient d B.ℓ ≤
-      (B.a + B.a / B.E * (r * signal d B.ℓ B.ħ q)) / areaDeficitCoefficient d B.ℓ := by
-    apply div_le_div_of_nonneg_right _ hc.le
-    have := mul_le_mul_of_nonneg_left hr (div_pos ha hE).le
-    linarith
-  refine h.trans (hmono.trans (le_of_eq ?_))
-  rw [B.eightPiG, signal]
-  field_simp
-
-end InBall
-
 /-! ## Capstone: a small ball's matter is on the hot side -/
 
 /-- **THEOREM** (steps 1, 2 and 4 together). Let `d ≥ 2`, `ħ, ε₀ > 0`, `q = T(u,u) + X > 0`, a link
@@ -1098,6 +1047,4 @@ end Unification.RegistrationCore.HotSide
 #print axioms Unification.RegistrationCore.HotSide.window_quanta
 #print axioms Unification.RegistrationCore.HotSide.exists_entropy_between
 #print axioms Unification.RegistrationCore.HotSide.hot_side_whole_links
-#print axioms Unification.RegistrationCore.HotSide.remainder_eq
-#print axioms Unification.RegistrationCore.HotSide.einstein_relative
 #print axioms Unification.RegistrationCore.HotSide.small_ball_hot_side

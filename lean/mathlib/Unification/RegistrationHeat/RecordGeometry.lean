@@ -430,14 +430,6 @@ theorem fixed_deltaA_zero (A : (Fin d → ℝ) → ℕ)
     ∀ k, IsNull k → H.deltaA k = 0 :=
   (fixed_area_change_iff A).1 hA
 
-/-- **THEOREM**. A cut of fixed size satisfies `CellsAreRegistrars C c` exactly when `c` is zero on
-every null generator. -/
-theorem fixed_cells_iff (c : (Fin d → ℝ) → ℕ) :
-    CellsAreRegistrars (fixedCut ha A start stop hA) c ↔ ∀ k, IsNull k → c k = 0 := by
-  unfold CellsAreRegistrars
-  refine forall_congr' fun k => forall_congr' fun _ => ?_
-  rw [fixed_gained_zero, zero_sub, abs_neg, Nat.abs_cast, Nat.cast_lt_one]
-
 /-- **THEOREM** (counterexample: the fixed cut against the record's crossings). On every null
 generator, a cut of fixed size misses the sweep's crossings over one crossing time by all of them,
 `T^{e+1}`; for `T ≥ 1` it is not within one registrar of them. -/
@@ -494,46 +486,7 @@ theorem bounded_doubling_zero (A : ℕ → ℕ) (h : ∀ s, A s = 2 ^ s * A 0)
 
 /-! ### The identification, named -/
 
-/-- **NAMED HYPOTHESIS** (the record's crossings are the cross-section's registrars). For a whole
-count `X k` of the registrations that cross the cut of the pencil's record over the pencil's
-interval: the cross-section gains them to within one registrar (`CellsAreRegistrars C X`), and they
-are the pencil's arrivals to within a bounded number along every null ray. -/
-def CrossingsAreRegistrars (L : LostRegistrars H ι) (C : CrossSection H)
-    (X : (Fin d → ℝ) → ℕ) : Prop :=
-  CellsAreRegistrars C X ∧
-    ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |(L.arrivals (t • k) : ℝ) - X (t • k)| ≤ B
-
 variable (L : LostRegistrars H ι) (C : CrossSection H)
-
-/-- **THEOREM**. With reversible emitters and the flux identification, `CrossingsAreRegistrars`
-gives the balance. -/
-theorem balance_of_crossings (hR : L.Reversible) {X : (Fin d → ℝ) → ℕ}
-    (h : CrossingsAreRegistrars L C X) : RegistrationBalance L C :=
-  (balance_iff_bounded_mismatch L hR C X h.1).2 h.2
-
-/-- **THEOREM**. The balance gives `CrossingsAreRegistrars` with the arrivals as the crossings. -/
-theorem crossings_of_balance (hB : RegistrationBalance L C) :
-    CrossingsAreRegistrars L C L.arrivals :=
-  ⟨cells_of_balance L C hB, fun _ _ => ⟨0, fun _ _ => by simp⟩⟩
-
-/-- **THEOREM** (the identification is the balance). With reversible emitters and the flux
-identification, `CrossingsAreRegistrars L C X` holds for some count `X` exactly when the balance
-holds. -/
-theorem exists_crossings_iff_balance (hR : L.Reversible) :
-    (∃ X, CrossingsAreRegistrars L C X) ↔ RegistrationBalance L C :=
-  ⟨fun ⟨_, h⟩ => balance_of_crossings L C hR h, fun hB => ⟨_, crossings_of_balance L C hB⟩⟩
-
-/-- **THEOREM** (equal in strength to `CellsAreRegistrars`). With reversible emitters and the flux
-identification, `CrossingsAreRegistrars` for some count holds exactly when
-`CellsAreRegistrars C L.arrivals` does. -/
-theorem crossings_iff_cells (hR : L.Reversible) :
-    (∃ X, CrossingsAreRegistrars L C X) ↔ CellsAreRegistrars C L.arrivals :=
-  (exists_crossings_iff_balance L C hR).trans (cells_iff_balance L hR C).symm
-
-/-- **THEOREM**. With the arrivals as the crossings the two hypotheses are the same statement. -/
-theorem crossings_arrivals_iff_cells :
-    CrossingsAreRegistrars L C L.arrivals ↔ CellsAreRegistrars C L.arrivals :=
-  ⟨fun h => h.1, fun h => ⟨h, fun _ _ => ⟨0, fun _ _ => by simp⟩⟩⟩
 
 /-- **THEOREM** (what carries a ray's arrivals across a lattice cut grows as `t²`). With reversible
 emitters and the flux identification, let the pencil of each `t k` (`k` null) have at most
@@ -564,20 +517,6 @@ theorem lattice_record_grows_along_ray (hR : L.Reversible) {k : Fin d → ℝ} (
     ht
   push_cast at h
   exact h
-
-/-- **THEOREM** (Einstein's equation from the named identification). `d ≥ 3`;
-`SpacetimeHorizonField`; at every point reversible `LostRegistrars` (named `flux_is_lost_heat`) and
-a `CrossSection` at one `σ`; at every point `CrossingsAreRegistrars` for some crossing count. Then
-Einstein's equation holds with coupling `2π/(ħ σ ln 2)`. -/
-theorem einstein_of_crossings {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (X : M → (Fin d → ℝ) → ℕ) (hc : ∀ x, CrossingsAreRegistrars (L x) (C x) (X x)) :
-    ∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x :=
-  (balance_iff_einstein hd F L C hσ hCσ hR).1 fun x =>
-    balance_of_crossings (L x) (C x) (hR x) (hc x)
 
 end Vocabulary
 
@@ -716,19 +655,12 @@ end Unification.RegistrationCore.RecordGeometry
 #print axioms Unification.RegistrationCore.RecordGeometry.fixed_gained_zero
 #print axioms Unification.RegistrationCore.RecordGeometry.fixed_area_change_iff
 #print axioms Unification.RegistrationCore.RecordGeometry.fixed_deltaA_zero
-#print axioms Unification.RegistrationCore.RecordGeometry.fixed_cells_iff
 #print axioms Unification.RegistrationCore.RecordGeometry.fixed_misses_sweep
 #print axioms Unification.RegistrationCore.RecordGeometry.fixed_balance_iff
 #print axioms Unification.RegistrationCore.RecordGeometry.gain_eq_cells_iff_doubling
 #print axioms Unification.RegistrationCore.RecordGeometry.bounded_doubling_zero
-#print axioms Unification.RegistrationCore.RecordGeometry.balance_of_crossings
-#print axioms Unification.RegistrationCore.RecordGeometry.crossings_of_balance
-#print axioms Unification.RegistrationCore.RecordGeometry.exists_crossings_iff_balance
-#print axioms Unification.RegistrationCore.RecordGeometry.crossings_iff_cells
-#print axioms Unification.RegistrationCore.RecordGeometry.crossings_arrivals_iff_cells
 #print axioms Unification.RegistrationCore.RecordGeometry.lattice_grows_along_ray
 #print axioms Unification.RegistrationCore.RecordGeometry.lattice_record_grows_along_ray
-#print axioms Unification.RegistrationCore.RecordGeometry.einstein_of_crossings
 #print axioms Unification.RegistrationCore.RecordGeometry.horizon_quadratic_every_dim
 #print axioms Unification.RegistrationCore.RecordGeometry.pow_quadratic_iff
 #print axioms Unification.RegistrationCore.RecordGeometry.cut_quadratic_iff

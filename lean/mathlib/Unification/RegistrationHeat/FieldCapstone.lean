@@ -182,42 +182,6 @@ theorem field_region_capstone_covariant (hd : 3 ≤ d) [NeZero d] (F : FieldHori
 
 /-! ## The all-functions capstones are corollaries -/
 
-/-- **THEOREM** (corollary). `balance_iff_einstein` at `SpacetimeHorizonField.toField`. -/
-theorem balance_iff_einstein_of_field (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible) :
-    (∀ x, RegistrationBalance (L x) (C x)) ↔
-      ∃ Λ : ℝ, ∀ x : M,
-        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x :=
-  field_balance_iff_einstein hd F.toField L C hσ hCσ hR
-
-/-- **THEOREM** (corollary). `einstein_of_horizonSaturated_mergeFree` at
-`SpacetimeHorizonField.toField`. -/
-theorem einstein_of_horizonSaturated_mergeFree_of_field (hd : 3 ≤ d)
-    (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (Hc : ∀ x, HorizonCut (L x) (C x)) (hS : ∀ x, (Hc x).HorizonSaturated)
-    (hM : ∀ x, (Hc x).HorizonMergeFree) :
-    ∃ Λ : ℝ, ∀ x : M,
-        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x :=
-  field_einstein_of_horizonSaturated_mergeFree hd F.toField L C hσ hCσ hR Hc hS hM
-
-/-- **THEOREM** (corollary). `weighted_einstein_of_horizonSaturated_mergeFree` at
-`SpacetimeHorizonField.toField`. -/
-theorem weighted_einstein_of_horizonSaturated_mergeFree_of_field (hd : 3 ≤ d)
-    (F : SpacetimeHorizonField M d)
-    (L : ∀ x, WeightedLostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x))
-    {σ : ℝ} (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (Hc : ∀ x, WeightedHorizonCut (L x) (C x)) (hS : ∀ x, (Hc x).HorizonSaturated)
-    (hM : ∀ x, (Hc x).HorizonMergeFree) :
-    ∃ Λ : ℝ, ∀ x : M,
-        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-          Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x :=
-  field_weighted_einstein_of_horizonSaturated_mergeFree hd F.toField L C hσ hCσ hR Hc hS hM
-
 end
 
 end Unification.RegistrationCore.HorizonPencil
@@ -230,6 +194,3 @@ end Unification.RegistrationCore.HorizonPencil
 #print axioms Unification.RegistrationCore.HorizonPencil.field_weighted_einstein_of_horizonSaturated_mergeFree
 #print axioms Unification.RegistrationCore.HorizonPencil.field_region_capstone_whole
 #print axioms Unification.RegistrationCore.HorizonPencil.field_region_capstone_covariant
-#print axioms Unification.RegistrationCore.HorizonPencil.balance_iff_einstein_of_field
-#print axioms Unification.RegistrationCore.HorizonPencil.einstein_of_horizonSaturated_mergeFree_of_field
-#print axioms Unification.RegistrationCore.HorizonPencil.weighted_einstein_of_horizonSaturated_mergeFree_of_field
