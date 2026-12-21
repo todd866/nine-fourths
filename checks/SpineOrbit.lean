@@ -17002,6 +17002,228 @@ theorem alignment_no_capture (z : Bits m × Bits m) (b : Bool) (t : ℕ) :
 
 end Alignment
 
+
+section CurrentVote
+
+abbrev CurrentColumns (n : ℕ) := Fin 4 → Fin n → ℝ
+
+def pulse (u : Fin n → ℝ) (flag : Bool) (C : CurrentColumns n) : CurrentColumns n :=
+  if flag then fun k => -reflectColumn B u (C k) else C
+
+def readColumn (C : CurrentColumns n) := ∑ i, B.row i 1 * C 1 i
+
+theorem pulse_inverse (u : Fin n → ℝ) (flag : Bool) :
+    Function.Involutive (pulse B u flag) ∧
+    ∀ C k, pairing B (pulse B u flag C k) (pulse B u flag C k) = pairing B (C k) (C k) := by
+  cases flag
+  · exact ⟨fun _ => rfl,fun _ _ => rfl⟩
+  have neg (w : Fin n → ℝ) : reflectColumn B u (-w) = -reflectColumn B u w := by
+    have e : pairing B (-w) u = -pairing B w u := by simp [pairing,neg_div]
+    funext i
+    simp [reflectColumn,e]
+    ring
+  constructor
+  · intro C
+    funext k
+    simp [pulse,neg,reflect_twice B u (C k)]
+  intro C k
+  simpa [pulse,pairing] using reflect_load B u (C k)
+
+theorem pulse_read {u : Fin n → ℝ} (unit : unitHidden B u) (C : CurrentColumns n) :
+    readColumn B (pulse B u true C) = -readColumn B C := by
+  have e := unit.1 1
+  simp only [readColumn,pulse,ite_true,Pi.neg_apply,mul_neg,Finset.sum_neg_distrib,
+    reflectColumn,Pi.sub_apply,Pi.smul_apply,smul_eq_mul,mul_sub,Finset.sum_sub_distrib,
+    mul_left_comm (B.row _ _) (2 * pairing B (C 1) u / pairing B u u),← Finset.mul_sum,e,
+    mul_zero,sub_zero]
+
+theorem pulse_lift {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (f : Profile) (h : ℝ → ℝ) :
+    pulse B u true (frameStart (liftExchange B f u h)) =
+      frameStart (liftExchange B (Conformal.Affine.reverse f) u (fun t => h (-t))) := by
+  have v : velocity (Conformal.Affine.reverse f) 0 = -velocity f 0 := by
+    rw [velocity,reverse_first,velocity]
+    simp [wave,Conformal.Affine.reverse]
+  have nz : pairing B u u ≠ 0 := right_ne_zero_of_mul_eq_one unit.2
+  funext k i
+  have p := hidden_modes B active unit k (velocity f 0) (h 0)
+  have e : 2 * pairing B (composeModes B u k (velocity f 0) (h 0)) u /
+      pairing B u u = 2 * h 0 := by
+    rw [div_eq_iff nz]
+    linear_combination -2 * pairing B (composeModes B u k (velocity f 0) (h 0)) u * unit.2 +
+      2 * pairing B u u * p
+  change 2 * pairing B (frameStart (liftExchange B f u h) k) u / pairing B u u = 2 * h 0 at e
+  simp only [pulse,ite_true,frameStart,liftExchange,Pi.neg_apply,reflectColumn,Pi.sub_apply,
+    Pi.smul_apply,smul_eq_mul,neg_zero,v,e]
+  unfold composeModes
+  ring
+
+def signBoard (C : Fin m → CurrentColumns n) : Bits m := fun i => decide (0 < readColumn B (C i))
+
+def boardMark (N : Fin m → Finset (Fin m)) (s : (Fin m → CurrentColumns n) × Bits m) :=
+  (s.1,fun i => s.2 i ^^ dissent N (signBoard B s.1) i)
+
+def boardPulse (u : Fin n → ℝ) (s : (Fin m → CurrentColumns n) × Bits m) :=
+  (fun i => pulse B u (s.2 i) (s.1 i),s.2)
+
+theorem board_inverse (N : Fin m → Finset (Fin m)) (u : Fin n → ℝ) :
+    Function.LeftInverse (boardMark B N ∘ boardPulse B u) (boardPulse B u ∘ boardMark B N) ∧
+    Function.RightInverse (boardMark B N ∘ boardPulse B u) (boardPulse B u ∘ boardMark B N) := by
+  have a : Function.Involutive (boardMark B N) := by
+    rintro ⟨C,x⟩
+    simp [boardMark]
+  have b : Function.Involutive (boardPulse B u (m := m)) := by
+    rintro ⟨C,x⟩
+    refine Prod.ext (funext fun i => (pulse_inverse B u (x i)).1 (C i)) rfl
+  exact ⟨fun z => (congrArg (boardMark B N) (b (boardMark B N z))).trans (a z),
+    fun z => (congrArg (boardPulse B u) (a (boardPulse B u z))).trans (b z)⟩
+
+
+theorem pulse_consensus {u : Fin n → ℝ} (unit : unitHidden B u)
+    (C : Fin (2*m+1) → CurrentColumns n) (nz : ∀ i, readColumn B (C i) ≠ 0) :
+    let out := boardPulse B u (boardMark B (fun _ => Finset.univ) (C,fun _ => false))
+    signBoard B out.1 = (fun _ => crowd (signBoard B C)) ∧
+    ∀ i k, pairing B (out.1 i k) (out.1 i k) = pairing B (C i k) (C i k) := by
+  intro out
+  constructor
+  · rw [← crowd_align]
+    funext i
+    change decide (0 < readColumn B (pulse B u (out.2 i) (C i))) =
+      (decide (0 < readColumn B (C i)) ^^ out.2 i)
+    cases out.2 i
+    · simp [pulse]
+    rw [pulse_read B unit]
+    rcases (nz i).lt_or_gt with h | h
+    · simp [h,h.not_gt]
+    simp [h,h.not_gt]
+  exact fun i k => (pulse_inverse B u (out.2 i)).2 (C i) k
+
+theorem pulse_corner (f : Profile) (moving : velocity f 0 ≠ 0) (w : ℝ → ℝ)
+    (past : Set.EqOn w (wave f) (Set.Iic 0))
+    (future : Set.EqOn w (wave (Conformal.Affine.reverse f)) (Set.Ici 0)) :
+    ¬ DifferentiableAt ℝ w 0 := by
+  intro smooth
+  have l := (wave_deriv f 0).hasDerivWithinAt.congr past (past Set.self_mem_Iic)
+  have r := (wave_deriv (Conformal.Affine.reverse f) 0).hasDerivWithinAt.congr future
+    (future Set.self_mem_Ici)
+  have e := (uniqueDiffWithinAt_Iic (0 : ℝ)).eq_deriv _ l smooth.hasDerivAt.hasDerivWithinAt
+  have z := (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv _ r smooth.hasDerivAt.hasDerivWithinAt
+  have rev : velocity (Conformal.Affine.reverse f) 0 = -velocity f 0 := by
+    rw [velocity,reverse_first,velocity]
+    simp [wave,Conformal.Affine.reverse]
+  exact moving (by linarith)
+
+theorem pulse_branches {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) (he : 0 < η) (hc : 0 < c)
+    (f : Profile) {a : ℝ} {h : ℝ → ℝ} (law : ExchangeLaw f a h)
+    (scale : a = ContactGeometry.rate B η c) (flag : Bool) :
+    let F := if flag then Conformal.Affine.reverse f else f
+    let H := if flag then (fun t => h (-t)) else h
+    let Y := liftExchange B F u H
+    ArrayExchange B F Y a u ∧
+    pulse B u flag (frameStart (liftExchange B f u h)) = frameStart Y ∧
+    wave F 0 = wave f 0 ∧ H 0 = h 0 ∧
+    ∀ x, einsteinL F (3 * exchangeBalance f a h 0) x =
+      couplingConstant (modes B).ħ η • gateStress B F c x + exchangeStress F a H x := by
+  intro F H Y
+  have run : ExchangeLaw F a H := by
+    cases flag
+    · exact law
+    exact exchange_reverse f law
+  have w : wave F 0 = wave f 0 := by cases flag <;> simp [F,Conformal.Affine.reverse,wave]
+  have z : H 0 = h 0 := by cases flag <;> simp [H]
+  have v : velocity F 0 ^ 2 = velocity f 0 ^ 2 := by
+    cases flag
+    · rfl
+    change velocity (Conformal.Affine.reverse f) 0 ^ 2 = _
+    rw [velocity,reverse_first,velocity]
+    simp [wave,Conformal.Affine.reverse]
+  have eq : exchangeBalance F a H 0 = exchangeBalance f a h 0 := by
+    rw [exchangeBalance,exchangeBalance,w,z,v]
+  refine ⟨(lift_law B F active shape unit run).1,?_,w,z,?_⟩
+  · cases flag
+    · rfl
+    exact pulse_lift B active unit f h
+  rw [← eq]
+  exact exchange_field B F he hc shape run scale
+
+
+def bounceMode (a s t : ℝ) := a * wave (movedBounce a s) t ^ 2
+def bounceStart (u : Fin n → ℝ) (a s : ℝ) :=
+  frameStart (liftExchange B (movedBounce a s) u (bounceMode a s))
+
+theorem moved_speed (a s t : ℝ) :
+    velocity (movedBounce a s) t = velocity (bounce a) (t-s) := by
+  have e : wave (movedBounce a s) = fun z => wave (bounce a) (z-s) := by
+    funext z
+    simp only [wave,movedBounce]
+  have d := wave_deriv (movedBounce a s) t
+  rw [e] at d
+  exact d.unique (translate_derivative t s (wave_deriv (bounce a) (t-s)))
+
+theorem moved_balance (a s : ℝ) :
+    exchangeBalance (movedBounce a s) a (bounceMode a s) 0 = 0 := by
+  unfold bounceMode
+  rw [← exchange_conserved _ (moved_law a s) s,exchangeBalance,moved_speed,sub_self]
+  simp [moved_wave,velocity,bounce_first,symmetric_first]
+
+theorem bounce_current {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) {a : ℝ} (ha : 0 < a) (s : ℝ) (ne : s ≠ 0) :
+    let j := readColumn B (bounceStart B u a s)
+    j = velocity (movedBounce a s) 0 ∧ 0 < s*j := by
+  intro j
+  have eq : j = velocity (movedBounce a s) 0 := by
+    have e := visible_modes B active shape unit 1 1 (velocity (movedBounce a s) 0)
+      (bounceMode a s 0)
+    rw [show spatialFrame 1 1 = 1 by norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ],
+      mul_one] at e
+    exact e
+  refine ⟨eq,?_⟩
+  rw [eq,moved_speed,velocity,bounce_first,symmetric_first,zero_sub,mul_neg,
+    Real.sinh_neg,Real.cosh_neg]
+  simp only [neg_mul,neg_div,neg_neg]
+  have w : 0 < wave (bounce a) (-s) := Real.exp_pos _
+  rcases ne.lt_or_gt with h | h
+  · exact mul_pos_of_neg_of_neg h (mul_neg_of_neg_of_pos (div_neg_of_neg_of_pos
+      (mul_neg_of_neg_of_pos (Real.sinh_neg_iff.mpr (mul_neg_of_pos_of_neg ha h)) ha)
+      (Real.cosh_pos _)) w)
+  exact mul_pos h (mul_pos (div_pos (mul_pos (Real.sinh_pos_iff.mpr (mul_pos ha h)) ha)
+    (Real.cosh_pos _)) w)
+
+theorem bounce_board {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) (he : 0 < η) (hc : 0 < c)
+    {a : ℝ} (ha : 0 < a) (scale : a = ContactGeometry.rate B η c)
+    (s : Fin (2*m+1) → ℝ) (ne : ∀ i, s i ≠ 0) :
+    let C := fun i => bounceStart B u a (s i)
+    let out := boardPulse B u (boardMark B (fun _ => Finset.univ) (C,fun _ => false))
+    signBoard B out.1 = (fun _ => crowd (fun i => decide (0 < s i))) ∧
+    ∀ i, ∃ (F : Profile) (H : ℝ → ℝ),
+      ArrayExchange B F (liftExchange B F u H) a u ∧
+      out.1 i = frameStart (liftExchange B F u H) ∧
+      wave F 0 = wave (movedBounce a (s i)) 0 ∧ H 0 = bounceMode a (s i) 0 ∧
+      ∀ x, einsteinL F 0 x =
+        couplingConstant (modes B).ħ η • gateStress B F c x + exchangeStress F a H x := by
+  intro C out
+  have p (i) : 0 < s i * readColumn B (C i) :=
+    (bounce_current B active unit shape ha (s i) (ne i)).2
+  have nz (i) := right_ne_zero_of_mul (p i).ne'
+  have sign : signBoard B C = fun i => decide (0 < s i) := by
+    funext i
+    unfold signBoard
+    rcases mul_pos_iff.mp (p i) with h | h
+    · simp [h.1,h.2]
+    simp [h.1.not_gt,h.2.not_gt]
+  refine ⟨(pulse_consensus B unit C nz).1.trans (by rw [sign]),?_⟩
+  intro i
+  have e := pulse_branches B active unit shape he hc _ (moved_law a (s i)) scale (out.2 i)
+  dsimp only at e
+  have z : exchangeBalance (movedBounce a (s i)) a
+      (fun z => a * wave (movedBounce a (s i)) z ^ 2) 0 = 0 := moved_balance a (s i)
+  rw [z,mul_zero] at e
+  exact ⟨_,_,e⟩
+
+end CurrentVote
+
 end FinitePeak
 
 end CurrentMetric
@@ -17970,5 +18192,16 @@ end QuarterField
 #print axioms sample_align
 #print axioms alignment_stable
 #print axioms alignment_no_capture
+#print axioms pulse_inverse
+#print axioms pulse_read
+#print axioms pulse_lift
+#print axioms board_inverse
+#print axioms pulse_consensus
+#print axioms pulse_corner
+#print axioms pulse_branches
+#print axioms moved_speed
+#print axioms moved_balance
+#print axioms bounce_current
+#print axioms bounce_board
 end
 end SpineCutBudget.Orbit

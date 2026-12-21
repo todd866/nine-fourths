@@ -782,6 +782,14 @@ For an odd group with every node comparing against the full group including itse
 
 [Orbit.crowd_fair](../checks/SpineOrbit.lean#L16905) shows that a reversal-symmetric input law selects either sign with equal probability. [Orbit.alignment_no_capture](../checks/SpineOrbit.lean#L16993) shows why the flags matter. Unanimity with blank flags is fixed, so the reversible rule cannot reach that state from any different input. With the visible consensus retained, [Orbit.crowd_price](../checks/SpineOrbit.lean#L16922) prices clearing the flags at kT times the input entropy minus kT log 2. For N independent fair signs the threshold is (N − 1) kT log 2. A shared sign can therefore amplify an initial imbalance while the missing differences survive in memory. Blank memory and the update sequence are supplied, and the rule gives no preferred direction across runs.
 
+### Can the flags switch oscillator currents?
+
+[Orbit.bounce_current](../checks/SpineOrbit.lean#L17170) reads the sign of the displacement of a shifted bounce directly from the first spatial column at zero. This uses simultaneous current data. The earlier finite sample test used observations on both sides of zero.
+
+A marked node keeps the component along a chosen invisible axis and negates its weighted orthogonal complement. [Orbit.pulse_consensus](../checks/SpineOrbit.lean#L17082) aligns the projected signs of an odd fully connected group with nonzero readings and blank flags. Each column keeps its weighted load. [Orbit.board_inverse](../checks/SpineOrbit.lean#L17069) undoes the switch with the flags intact.
+
+[Orbit.bounce_board](../checks/SpineOrbit.lean#L17193) places each output on an exchange solution with the same initial inverse scale and hidden amplitude. All these branches obey the corrected field equation at Λ = 0. They need not share one metric. [Orbit.pulse_corner](../checks/SpineOrbit.lean#L17101) rules out a smooth instantaneous join to the reversed branch at nonzero velocity. A finite interaction would have to account for the change in velocity, its source and its cost.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -821,6 +829,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Current feedback | [Orbit.bounce_board](../checks/SpineOrbit.lean#L17193) | A simultaneous current vote aligns projected signs and gives outgoing exchange solutions with Λ = 0. | Odd complete group of shifted bounces with nonzero displacements, calibrated rate, common array, hidden axis and blank flags. |
+| Current feedback | [Orbit.bounce_current](../checks/SpineOrbit.lean#L17170) | The initial projection equals inverse scale velocity and has the sign of the displacement. | Positive rate and nonzero displacement. |
+| Current feedback | [Orbit.moved_balance](../checks/SpineOrbit.lean#L17164) | The conserved exchange balance vanishes for every translated bounce. | Uses the bounce hidden mode. |
+| Current feedback | [Orbit.moved_speed](../checks/SpineOrbit.lean#L17155) | Velocity translates with the bounce center. | Time translation without rescaling. |
+| Current feedback | [Orbit.pulse_branches](../checks/SpineOrbit.lean#L17116) | The selected branch preserves initial scale, hidden amplitude and cosmological term. | Two separately valid solutions. |
+| Current feedback | [Orbit.pulse_corner](../checks/SpineOrbit.lean#L17101) | Instant reversal at nonzero velocity precludes a differentiable inverse scale. | Exact agreement on the two half lines. |
+| Current feedback | [Orbit.pulse_consensus](../checks/SpineOrbit.lean#L17082) | All projected signs follow the majority while each column retains its weighted load. | Nonzero projections, odd complete group and blank flags. |
+| Current feedback | [Orbit.board_inverse](../checks/SpineOrbit.lean#L17069) | Undo the pulses then undo flag writes. | Flags retained. |
+| Current feedback | [Orbit.pulse_lift](../checks/SpineOrbit.lean#L17040) | A marked pulse gives the reversed lifted initial currents. | Active array and normalized invisible direction. |
+| Current feedback | [Orbit.pulse_read](../checks/SpineOrbit.lean#L17032) | A marked pulse negates the visible column reading. | Invisible reflection axis. |
+| Current feedback | [Orbit.pulse_inverse](../checks/SpineOrbit.lean#L17015) | The pulse is involutive and preserves weighted column loads. | No controller energy budget. |
 | Reversible alignment | [Orbit.align_inverse](../checks/SpineOrbit.lean#L16818) | Mark dissent then flip marked signs. Undo the two operations in reverse order. | Any neighborhoods and initial flag values. |
 | Reversible alignment | [Orbit.align_relative](../checks/SpineOrbit.lean#L16830) | Each flip decision uses only local comparison records. | No trusted signs in the comparison record. |
 | Reversible alignment | [Orbit.align_reverse](../checks/SpineOrbit.lean#L16842) | Reversing every visible sign reverses the output signs and preserves the flags. | Same input flags. |
@@ -2525,6 +2544,14 @@ python3 tools/registration_map.py --route Orbit.crowd_price Orbit.align_inverse
 python3 tools/registration_map.py --route Orbit.crowd_fair Orbit.align_reverse
 python3 tools/registration_map.py --route Orbit.alignment_no_capture Orbit.alignment_stable
 python3 tools/registration_map.py --route Orbit.alignment_no_capture Orbit.align_inverse
+python3 tools/registration_map.py --route Orbit.bounce_board Orbit.pulse_consensus
+python3 tools/registration_map.py --route Orbit.bounce_board Orbit.pulse_branches
+python3 tools/registration_map.py --route Orbit.bounce_board Orbit.moved_balance
+python3 tools/registration_map.py --route Orbit.bounce_board Orbit.bounce_current
+python3 tools/registration_map.py --route Orbit.pulse_consensus Orbit.crowd_align
+python3 tools/registration_map.py --route Orbit.board_inverse Orbit.pulse_inverse
+python3 tools/registration_map.py --route Orbit.pulse_branches Orbit.exchange_field
+python3 tools/registration_map.py --route Orbit.pulse_branches Orbit.pulse_lift
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
