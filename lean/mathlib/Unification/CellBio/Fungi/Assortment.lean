@@ -5,10 +5,8 @@ import Unification.Anthro.Price
 /-!
 # Who pairs with whom, and what counts as one individual
 
-Pooling across patches, communication groups and paired founders, the same output law
-acting on a source group or on a sampled nuclear pair, and complementary tip activity.
-
-Was 4 modules (PatchShare, Assortment, ReproductiveUnit, TipCoordination); each keeps its namespace, so no theorem name changed.
+Pooling across patches and communication groups, one output law acting on a source
+group or on a sampled nuclear pair, and complementary tip activity.
 -/
 
 /-! ## Pooling across fungal patches

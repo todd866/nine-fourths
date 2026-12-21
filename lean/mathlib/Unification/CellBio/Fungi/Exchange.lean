@@ -11,8 +11,6 @@ import Unification.Spine.LeslieMatrix
 
 Counterflow and cargo in a hypha, a recruitment threshold for delayed offspring, and what
 a pooled clock-protein measurement can resolve.
-
-Was 3 modules (NetFlow, ClusterRenewal, ClockExchange); each keeps its namespace, so no theorem name changed.
 -/
 
 /-! ## Counterflow and cargo in a hypha

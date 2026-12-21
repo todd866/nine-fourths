@@ -7,14 +7,24 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.NormNum
 
-/-! Tagged partner residence during competitive substitution.
-The encounter can visit an arbitrary finite set of hidden conformations.
-The hypotheses are first-step and visit-balance equations. Existence of
-finite expected times and visits is required for the stochastic reading.
-Throughout this module, probabilities and fractions refer to values
-in [0,1], rates and masses to nonnegative values, and transition kernels
-to nonnegative arrays with unit row sums. These are conditions for
-the interpretation. The algebra below often holds for signed inputs. -/
+/-!
+# Exchange, renewal and visible records
+
+Separate results, each with its own hypotheses: exchange of tagged partners,
+retries, filament lengths, feedback records, motor coverage and measurement error.
+
+In the tagged exchange results the encounter can visit an arbitrary finite
+set of hidden conformations, and the hypotheses are first-step and
+visit-balance equations. Existence of finite expected times and visits is
+required for the stochastic reading.
+
+Probabilities and fractions refer to values in [0,1], and rates and masses
+to nonnegative values. The arrays K in `Visits` and `FirstStep` and Q in
+`silent_exit` and `adaptive_silent_record` hold only moves between hidden
+states: each row sums to one minus the chance of returning or leaving.
+Every other transition kernel is nonnegative with unit row sums. These are
+conditions for the interpretation. The algebra often holds for signed inputs.
+-/
 namespace DisorderedExchange
 open Finset
 
@@ -89,9 +99,9 @@ theorem concentration_effect {a b d p w A B : ℝ} (hd : 0 < d)
   rw [← sub_pos, ← mul_pos_iff_of_pos_left h, identity,
       mul_pos_iff_of_pos_left (sub_pos.mpr hab), sub_pos]
 
-/-- An unresolved mixture reverses the conclusion from its mean exit rate.
-At direct rate 1, with equiprobable partner loss, a homogeneous exit rate
-5/2 accelerates release. Equal entry into exit rates 1 and 4 delays it. -/
+/-- Numbers only: 2/5 < 1/2 < 5/8. By `faster_iff` with d = 1 and p = 1/2,
+a single exit rate 5/2 shortens mean residence, while an even mixture of
+exit rates 1 and 4, with the same mean rate, does not. -/
 theorem matched_exit_rates :
     ((1:ℝ)+4)/2 = 5/2 ∧
     1/(5/2:ℝ) < 1/2 ∧ (1/2:ℝ) < (1/1 + 1/4)/2 := by
@@ -113,8 +123,7 @@ theorem mixing_threshold {m x y a b A B : ℝ}
       ← mul_lt_mul_iff_right₀ (show 0 < 4+5*m by positivity)]
   constructor <;> intro h <;> nlinarith
 
-/-- The same encounter summaries yield identical mean residence curves
-even when the underlying conformations and routes differ. -/
+/-- The mean-residence equation has one solution, fixed by d, a, p and w. -/
 theorem same_record {d a p w A B : ℝ} (hd : 0 < d) (ha : 0 ≤ a) (hp : 0 ≤ p)
     (one : (d+a*p)*A = 1+a*w) (two : (d+a*p)*B = 1+a*w) :
     A = B :=
@@ -129,8 +138,10 @@ theorem reported_margin {d k : ℝ} (hd : d ≤ 1.8) (hk : 1700 ≤ k) :
   linarith
 
 /-- The high-FRET interval can begin in the pair (flux f) or directly in
-the ternary state (flux g). This is the cleared form of Sottini et al.
-Eq. 15, with a = competitor entry rate, k = ternary exit rate. -/
+the ternary state (flux g). With a = competitor entry rate and k = ternary
+exit rate, this is the cleared form of Eq. 15 of Sottini et al., Nat Commun
+11:5736 (2020), doi:10.1038/s41467-020-18859-x, as corrected in 2023
+(doi:10.1038/s41467-023-41573-3). -/
 theorem observed_dwell {a d k f g B T H : ℝ}
     (pair : (d+a)*B = 1+a*T)
     (trimer : k*T = 1+(k/2)*B)
@@ -187,7 +198,7 @@ theorem fallible_handoff {a d w p q U N B : ℝ}
     rw [iff]
 
 /-- A role requires at least r simultaneous contacts from one partner.
-At each step only one partner's count may change. -/
+Each step removes one contact of the old partner or adds one to the new. -/
 def ContinuousTransfer (n r : ℕ) : Prop :=
   ∃ (last : ℕ) (old new : ℕ → ℕ),
     old 0 = n ∧ new 0 = 0 ∧ old last = 0 ∧ new last = n ∧
@@ -196,7 +207,8 @@ def ContinuousTransfer (n r : ℕ) : Prop :=
       (old i = old (i+1) + 1 ∧ new (i+1) = new i) ∨
       (old (i+1) = old i ∧ new (i+1) = new i + 1))
 
-/-- No switch of the role without a state where both are qualified.
+/-- If a role passes from one partner to the other with only one partner
+changing per step, the site has room for two qualified partners: 2r ≤ n.
 The argument allows arbitrary reversals and jumps by one partner. -/
 theorem overlap_required {n r last : ℕ} {old new : ℕ → ℕ}
     (start : new 0 = 0) (finish : old last = 0)
@@ -219,8 +231,10 @@ theorem overlap_required {n r last : ℕ} {old new : ℕ → ℕ}
   have cover := live last le_rfl
   omega
 
-/-- With reversible single-contact moves available, capacity alone
-decides existence of a continuous path. No likelihood is asserted. -/
+/-- When the old partner only lets go and the new one only takes hold, one
+contact at a time, a continuous path exists exactly when 2r ≤ n.
+`overlap_required` gives the same limit when partners may also reverse or
+jump. No likelihood is asserted. -/
 theorem transfer_capacity (n r : ℕ) : ContinuousTransfer n r ↔ 2*r ≤ n := by
   constructor
   · rintro ⟨last,old,new,_,start,finish,_,live,step⟩
@@ -276,8 +290,10 @@ theorem recovery_count {a d h k s C : ℝ}
     (d*(h+k)+a*k)*C = (d+a)*(h+k) := by
   linear_combination (h+k)*episodes + a*C*reclose
 
-/-- The linker observation law can stay fixed while recovery changes
-strictly with the hidden loss rate. -/
+/-- With d, a and h fixed, a larger hidden loss rate gives a strictly
+smaller expected number of closed episodes before the first vacancy. The
+closed exit rate d+a and, by `low_survival`, the law of the low intervals do
+not involve that rate, so the linker signal alone cannot show the difference. -/
 theorem recovery_order {d a h k l C D : ℝ}
     (hd : 0 < d) (ha : 0 < a) (hh : 0 < h) (hk : 0 ≤ k) (hkl : k < l)
     (slow : (d*(h+k)+a*k)*C = (d+a)*(h+k))
@@ -298,10 +314,9 @@ theorem first_vacancy {d a h k U V : ℝ}
     (d*(h+k)+a*k)*U = h+k+a := by
   linear_combination (h+k)*closed + a*opened
 
-/-- Three mean times recover the expected episode count `C` without
-measuring the hidden loss rate `k`: the closed dwell `1/(d+a)`, the low
-dwell `1/h`, and the mean time `U` to first vacancy. No two of them
-suffice. -/
+/-- Three mean times recover the expected episode count C without measuring
+the hidden loss rate k: the closed dwell 1/(d+a), the low dwell 1/h, and the
+mean time U to first vacancy. Equivalently C = (U + 1/h)/(1/(d+a) + 1/h). -/
 theorem paired_readout {d a h k U V s C : ℝ}
     (hd : 0 < d) (ha : 0 ≤ a) (hh : 0 < h) (hk : 0 ≤ k)
     (closed : (d+a)*U = 1+a*V) (opened : (h+k)*V = 1+h*U)
@@ -343,9 +358,10 @@ theorem exchange_improves_iff {d m j s q x y X Y : ℝ}
   rw [← sub_pos, ← mul_pos_iff_of_pos_left left, identity,
     mul_pos_iff_of_pos_left right, sub_pos]
 
-/-- An explicit paused handover preserves the output count. The
-incoming partner wins half of the exits. J' and P' are times spent
-in ternary encounters entered stalled and primed respectively. -/
+/-- A paused handover leaves the output count unchanged provided no vacancy,
+progress or stall occurs during the pause: `exit` charges the vacancy hazard
+only to R, P and J. The incoming partner wins half of the exits. J' and P' are
+times spent in ternary encounters entered stalled and primed respectively. -/
 theorem paused_output {d m j s q x R P J e P' J' : ℝ}
     (exit : d*(R+P+J) = 1)
     (stall : (s+2*x)*J = j*(R+P) + e*J'/2)
@@ -366,8 +382,9 @@ theorem renewal_clock {U V W B q x j m R P J T : ℝ}
     (B+q*x)*(U*V+j*W)*(m*P) = m^2*U*T := by
   linear_combination m^2*U*clock - m^2*W*stall + m*(U*V+j*W)*prime
 
-/-- Per unit of occupied time, the gain from resolving stalls must
-pay for both the pauses on working sites and lost partial work. -/
+/-- Compared with no renewal, per unit of occupied time, the gain from
+resolving stalls must pay for both the pauses on working sites and lost
+partial work. -/
 theorem renewal_rate_iff {B s j r z x q t m X Y : ℝ}
     (hb : 0 < B) (hs : 0 < s) (hj : 0 ≤ j) (hr : 0 ≤ r)
     (hz : 0 ≤ z) (hx : 0 ≤ x) (hq : 0 ≤ q) (ht : 0 ≤ t) (hm : 0 < m)
@@ -385,8 +402,9 @@ theorem renewal_rate_iff {B s j r z x q t m X Y : ℝ}
   rw [← sub_pos, ← mul_pos_iff_of_pos_left left, identity,
     mul_pos_iff_of_pos_left (pow_pos hm 2), sub_pos]
 
-/-- With perfect targeting, faster replacement improves the clock rate
-precisely when the chance of clearing the stall beats its pause cost. -/
+/-- With perfect targeting, replacing stalled units at any rate z > 0 beats
+no replacement precisely when the chance r of clearing the stall exceeds
+s*t, the stall's own exit rate times the mean pause. -/
 theorem selective_renewal_iff {B s j r z t m X Y : ℝ}
     (hb : 0 < B) (hs : 0 < s) (hj : 0 < j) (hr : 0 ≤ r)
     (hz : 0 < z) (ht : 0 ≤ t) (hm : 0 < m)
@@ -459,10 +477,8 @@ theorem single_attempt_bound {p start win : ℝ} (hp : 0 ≤ p)
     (loaded : start ≤ 1) (once : win ≤ p*start) : win ≤ p := by
   exact once.trans (mul_le_of_le_one_right hp loaded)
 
-/-- Sensitivity calculation if 28/69 were the population recovery
-probability and 3/10 a true ceiling on each attempt. The source of
-28/69 is not recorded in this repository, so the conditional form is
-the whole of the claim. -/
+/-- Arithmetic if 28/69 were the population recovery probability and 3/10 a
+true ceiling on each attempt. The source of both numbers is not recorded. -/
 theorem retry_sensitivity {I : Type} [Fintype I] (attempt win back : I → ℝ)
     {r : ℝ} (hr : r ≤ 1)
     (bound : ∀ i, win i ≤ 3/10*attempt i)
@@ -565,8 +581,9 @@ noncomputable def recordScore (read : X → S) (K : A → X → X → ℝ)
     ∑ y, K (choose (read x :: history)) x y *
       recordScore read K choose score n (read x :: history) y
 
-/-- Exact criterion for replacement by a visible response model under
-all finite feedback protocols, including tests of entire trajectories. -/
+/-- Exact criterion for replacement by a visible response model from every
+starting microstate, under all finite feedback protocols, including tests of
+entire trajectories. -/
 theorem adaptive_record_iff (read : X → S) (K : A → X → X → ℝ)
     (M : A → S → S → ℝ) :
     (∀ (choose : List S → A) (score : List S → ℝ) n history x,
@@ -702,8 +719,9 @@ theorem closure_bias {c t v h δ r c₀ : ℝ} (mass : c+t+v = 1)
     (h+r)*(c-c₀) = δ*v := by
   linear_combination balance + h*mass - reference
 
-/-- With the direct loss rate d fixed, reducing excess closure below
-a tolerance forces a minimum signed current along C → N → T → C. -/
+/-- With the direct loss rate d fixed and δ > 0, keeping excess closure
+within ε forces the current J along C → N → T → C to be at least
+d*c₀ - ((h+δ)*(h+r)-δ*d)*ε/δ. For δ < 0 the inequality bounds J from above. -/
 theorem refill_floor {c t v h δ r c₀ d J ε : ℝ} (mass : c+t+v = 1)
     (balance : c*r = t*h + v*(h+δ)) (reference : (h+r)*c₀ = h)
     (current : J = c*d - v*(h+δ))
@@ -714,8 +732,9 @@ theorem refill_floor {c t v h δ r c₀ d J ε : ℝ} (mass : c+t+v = 1)
   rw [exactCost]
   exact sub_le_sub_left (mul_le_mul_of_nonneg_left tolerance positive) _
 
-/-- Preserve opening and both closing hazards, but repartition which
-open state is entered. Edge balance at C implies it on both branches. -/
+/-- Keep the total opening rate r and both closing hazards, and choose the
+entry rate d' into the vacant state so that the vacant edge balances.
+Balance at C then makes the occupied edge balance too. -/
 theorem balanced_split {c t v h δ r d' : ℝ}
     (balance : c*r = t*h + v*(h+δ)) (vacant : c*d' = v*(h+δ)) :
     c*(r-d') = t*h := by
@@ -948,8 +967,9 @@ theorem transport_bound (w V : ℕ → I → ℝ) (K : ℕ → I → I → ℝ)
         rw [Finset.sum_comm]
       _ ≤ _ := by simpa [Nat.add_assoc, Nat.add_comm 1] using ih (t+1)
 
-/-- A certificate for a single window gives a permanent lower bound
-after that window whenever total mass is conserved. -/
+/-- If the certificate V is valid for the kernel at every time t and V k is
+at least b at every site, the readout is at least M*b at every time from
+round k on, whenever total mass is conserved. -/
 theorem rolling_floor (w V : ℕ → I → ℝ) (K : ℕ → I → I → ℝ)
     (nonneg : ∀ n i, 0 ≤ w n i)
     (move : ∀ n j, w (n+1) j = ∑ i, w n i * K n i j)
@@ -961,9 +981,10 @@ theorem rolling_floor (w V : ℕ → I → ℝ) (K : ℕ → I → I → ℝ)
   rw [← mass t, Finset.sum_mul]
   exact Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (floorAt i) (nonneg t i)
 
-/-- For an even ring with no retention in the mixing step, every
-neighbour has opposite parity. Redirecting a fraction g of one
-parity to its neighbours before mixing lets that cohort dwindle. -/
+/-- A quantity that loses the fraction g of itself each round is
+w 0 * (1-g)^n after n rounds. Intended reading, not formalised here: w is
+the mass of one alternating parity class on an even ring where each mixing
+step moves all mass to neighbours and a fraction g of w is redirected. -/
 theorem parity_drain (w : ℕ → ℝ) (g : ℝ)
     (step : ∀ n, w (n+1) = w n - g*w n) (n : ℕ) :
     w n = w 0 * (1-g)^n := by
@@ -972,8 +993,8 @@ theorem parity_drain (w : ℕ → ℝ) (g : ℝ)
   | succ n ih => rw [step, ih, pow_succ]; ring
 
 /-- A partial group receives a subset of the available destinations.
-Its score can fall short of the mean assignment only by the sum of
-the positive individual shortfalls. Complete groups have zero loss. -/
+Its score can fall short of a reference score avg per member only by the
+sum of the positive individual shortfalls. -/
 theorem ticket_shortfall (value : I → ℝ) (used : Finset I) (avg : ℝ) :
     (∑ _i ∈ used, avg) ≤ (∑ i ∈ used, value i) +
       ∑ i, max 0 (avg-value i) := by
@@ -1050,12 +1071,9 @@ theorem crossing_bias_needed {a b c d u v f g i j k : ℝ}
     _ < _ := observed
     _ = u*v*(b*c)*(f*j) := by rw [← same]; ring
 
-/-- Sensitivity calculation on four lengths read off a figure, in pixels.
-Only the adverse endpoints of the four uncertainty intervals are needed.
-The source of the four numbers is not recorded in this repository: the
-docstring said "Fig. 6E" without naming a paper, so the statement cannot
-be checked against its data. It stands as arithmetic about the four
-intervals, not as a reading of any published figure. -/
+/-- Arithmetic on four lengths in pixels, read off a figure whose source is
+not recorded. Only the adverse endpoints of the four uncertainty intervals
+are needed. -/
 theorem crossing_figure_margin {a b c d : ℝ}
     (ha : 230 ≤ a) (hb : b ≤ 116) (hc : c ≤ 181) (hd : 133.5 ≤ d)
     (hc0 : 0 ≤ c) :

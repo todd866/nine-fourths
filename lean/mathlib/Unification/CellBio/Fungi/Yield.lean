@@ -6,11 +6,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Frequency dependence, mixtures and the yield curve
 
-Paired founders with frequency-dependent output, the yield of a mixture against the
-chord of its pure endpoints, what changing partners can and cannot explain, and a
-lower bound for the error of every triple yield curve.
-
-Was 4 modules (PairOutput, YieldCurve, GroupYield, YieldContrast); each keeps its namespace, so no theorem name changed.
+Paired founders with frequency-dependent output, mixtures against the pure-yield
+line, and what changing partners or a third founder can explain.
 -/
 
 /-! ## Frequency dependence in paired founders
@@ -265,8 +262,7 @@ which each of the four composition probabilities sums to zero after
 weighting. The contrast then measures only residuals. Divide its
 absolute value by the sum of |weight| times error bar; when that sum is
 positive, the quotient is a lower bound on the common multiplier of the
-error bars needed for a fit. The contrast alone bounds nothing, since
-rescaling the weights rescales it. The workbook check supplies a finite
+error bars needed for a fit. The workbook check supplies a finite
 certificate separately.
 -/
 

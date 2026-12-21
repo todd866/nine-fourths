@@ -6,8 +6,6 @@ import Unification.CellBio.Fungi.Yield
 
 When a shared law keeps two lines in the same order, what a reported reversal excludes,
 and how large a rank change neutral resampling can produce.
-
-Was 3 modules (NeutralDrift, RankReversal, SharedSchedule); each keeps its namespace, so no theorem name changed.
 -/
 
 /-! ## Large rank changes under drift

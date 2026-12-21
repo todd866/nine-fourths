@@ -15,14 +15,14 @@ separate. No single recording follows all these processes together.
 
 | Process | Molecular or population evidence | What remains unresolved |
 |---|---|---|
-| Rhythm before contact | In *N. crassa*, fluorescent EOP-1 repeatedly localised to the tip of isolated germlings as well as interacting ones. Interacting partners alternated recruitment, with a cycle of roughly eight minutes per cell. EOP-1 associates with SO. [EOP-1 study, Fig. 4](https://doi.org/10.1371/journal.pgen.1012087) | A period alone cannot tell us whether another cell is participating. The transition from autonomous cycling to coordination needs a coupling law. |
+| Rhythm before contact | In *N. crassa*, fluorescent EOP-1 repeatedly localised to the tip of isolated germlings as well as interacting ones. Interacting partners alternated recruitment, with a cycle of roughly eight minutes per cell. EOP-1 binds SO, but SO stayed in the cytoplasm in isolated germlings. [EOP-1 study, Figs 1, 4 and 5](https://doi.org/10.1371/journal.pgen.1012087) | A period alone cannot tell us whether another cell is participating. Published models already couple two tips: [Goryachev et al.](https://doi.org/10.1002/bies.201100135) for alternation in *N. crassa*, and [Wernet et al.](https://doi.org/10.7554/eLife.83310) for the isolated rhythm, entrainment and alternation in *Arthrobotrys flagrans*. The EOP-1 authors leave open whether such a model still fits *N. crassa*. |
 | Partner recognition | [MAK-2 and SO imaging](https://doi.org/10.1073/pnas.0907039106) resolves alternating recruitment. [DOC-1 and DOC-2 genetics](https://pubmed.ncbi.nlm.nih.gov/27077707/) relates communication groups to molecular identity. | Localisation is observable. The interpretation of each phase as sending or receiving is a mechanistic model. |
 | Contact and fusion | [CWR-1 and CWR-2](https://pubmed.ncbi.nlm.nih.gov/31474536/) provide a compatibility check at cell-wall remodelling in *N. crassa*. | Approach does not guarantee fusion. A graph that records only encounters loses this distinction. |
 | Internal boundaries | In *Aspergillus oryzae*, [Woronin bodies dynamically close septal pores](https://pubmed.ncbi.nlm.nih.gov/23106143/), contributing to differences between hyphae. [Calcium imaging](https://pubmed.ncbi.nlm.nih.gov/36896124/) in *A. nidulans* shows local responses in a mycelial network. | Anatomical continuity does not specify which signals travel how far. Calcium dynamics alone do not demonstrate ephaptic transmission. |
 | A shared daily clock | In *N. crassa*, [single-molecule RNA observations](https://pmc.ncbi.nlm.nih.gov/articles/PMC9351534/) resolve the local distribution of clock transcripts. [Live protein imaging](https://pubmed.ncbi.nlm.nih.gov/42154498/) finds synchronous cycles of nuclear FRQ localisation despite heterogeneous frq expression, and exchange of clock components among nuclei. | A uniform protein rhythm can coexist with variable transcription. A model should reproduce both readings at once. |
 | Nuclear ancestry | [Nuclear tracking](https://pmc.ncbi.nlm.nih.gov/articles/PMC3740868/) documents movement and mixing in *N. crassa*. [Ma et al.](https://doi.org/10.1098/rspb.2015.2470) infer reproductive units from the distribution of nuclear types among spores. | Motion through a common network does not determine which nuclei are inherited together. |
 | Transport and trade | [Pulsatile tracer movement](https://markfricker.org/wp-content/uploads/2015/12/tlalka_et_al-2002-new_phytologist-153-173.pdf) in *Phanerochaete velutina*, [bidirectional traffic](https://doi.org/10.1038/s41586-025-08614-x) in mycorrhizal fungi and [partner-dependent resource allocation](https://pubmed.ncbi.nlm.nih.gov/21836016/) address different aspects of transport. | A local speed, a net delivery and an exchange between partners require different observations. |
-| Memory | In budding yeast, [a cytoplasmically transmitted enzyme](https://doi.org/10.1016/j.cub.2007.11.017) contributes to more rapid GAL reactivation after previous exposure. | A lasting response can have an identifiable molecular carrier. Whether a relationship learned between organisms persists through a similar mechanism remains open. |
+| Memory | In budding yeast, [a cytoplasmically transmitted enzyme](https://doi.org/10.1016/j.cub.2007.10.044) contributes to more rapid GAL reactivation after previous exposure. | A lasting response can have an identifiable molecular carrier. Whether a relationship learned between organisms persists through a similar mechanism remains open. |
 | Collective reproduction | [Snowflake yeast](https://doi.org/10.1073/pnas.1115323109) produce daughter clusters. In *N. crassa*, [lineage success and colony yield](https://doi.org/10.1038/s41467-021-21050-5) can move in opposite directions. | A change in abundance needs a specified unit, denominator and time horizon. |
 
 ## Thesis — the individual depends on the process
@@ -154,10 +154,10 @@ registration and finite records. Keep four comparisons separate.
    nine-fourths efficiency exponent.
 
 A useful comparison would require one model to explain the onset of
-alternation while preserving the isolated rhythm, and another to explain
-how much nuclear variation survives protein sharing. Compare them with
-the observed changes at both scales. If local exchange suffices, any
-additional substrate proposal must identify a further consequence. If a
-model fails, first locate the failure in the interaction law, the assumed
-unit or the observation map. Only then ask whether the underlying physics
-needs to change.
+alternation while preserving the isolated rhythm (Wernet et al. do this for
+*A. flagrans*), and another to explain how much nuclear variation survives
+protein sharing. Compare them with the observed changes at both scales. If
+local exchange suffices, any additional substrate proposal must identify a
+further consequence. If a model fails, first locate the failure in the
+interaction law, the assumed unit or the observation map. Only then ask
+whether the underlying physics needs to change.

@@ -6,11 +6,8 @@ import Unification.OrderParameter
 /-!
 # Phase harmonics, coherence drift and changing membership
 
-What a single synchrony score misses, the instantaneous slope of squared coherence from
-two oriented harmonics, a four-axis witness, and how much of a coherence drop changing
-track membership can explain.
-
-Was 4 modules (PhaseHarmonics, PhaseDrift, PhaseWitness, TrackTurnover); each keeps its namespace, so no theorem name changed.
+What one synchrony score misses, the slope of squared coherence from two harmonics,
+and how much of a coherence drop changing membership can explain.
 -/
 
 /-! ## Variation in pairwise alignment during the yeast cell cycle
