@@ -583,6 +583,14 @@ The field equivalence constructs a register size satisfying the history schedule
 
 [Orbit.swap_cancel](../checks/SpineOrbit.lean#L13235) shows that pairwise cancellation requires zero cosine in this gate family. This restricts the angle up to multiples of a half turn. It leaves the origin of the interaction open. Ignoring the flag retains a fraction (5/9)ⁿ of the coherence for decoded words of length n. [Orbit.quarter_limit](../checks/SpineOrbit.lean#L13319) proves convergence for every fixed positive thermal bias as the words grow. The limit concerns a family of prepared inputs and does not establish a direction of time.
 
+### Is the comparison bit the whole thermodynamic record?
+
+[Orbit.comparison_shortfall](../checks/SpineOrbit.lean#L13428) gives an exact test. If the qubit has coherence in the measurement basis, then at every sufficiently large depth there is a budget that clears the comparison alone below kT times the mutual information between the qubit and the full reservoir. Conversely this eventual shortfall implies initial coherence.
+
+The comparison becomes predictable as ties become rare, so its standalone clearing threshold tends to zero. Meanwhile [Orbit.quarter_account](../checks/SpineOrbit.lean#L13352) identifies the mutual information with the entropy gained by the qubit. [Orbit.quarter_information](../checks/SpineOrbit.lean#L13389) shows that this gain approaches the full pinching gain. The reservoir marginal stays unchanged throughout each interaction.
+
+The bit reports which branch occurred. Charging only for its erasure cannot account for all correlations with the words. The reset task leaves out the rest of the reservoir, and a clearing threshold does not specify actual exported heat.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -622,6 +630,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Comparison cost | [Orbit.comparison_shortfall](../checks/SpineOrbit.lean#L13428) | A standalone comparison can eventually be cleared below kT times the joint mutual information iff the input has an off-diagonal entry. | Fixed qubit and positive bias, increasing depth, no side information. |
+| Comparison cost | [Orbit.quarter_account](../checks/SpineOrbit.lean#L13352) | The reservoir marginal stays fixed and the qubit entropy gain equals joint mutual information. | Initially independent inputs and the specified unitary. |
+| Comparison cost | [Orbit.quarter_information](../checks/SpineOrbit.lean#L13389) | The full mutual information converges to the entropy gain from pinching. | Fixed input, growing reservoir. |
+| Comparison cost | [Orbit.comparison_price](../checks/SpineOrbit.lean#L13418) | Clearing the comparison alone has threshold kT times its Shannon entropy. | The auxiliary words are outside this reset task. |
+| Comparison cost | [Orbit.comparison_limit](../checks/SpineOrbit.lean#L13412) | Comparison entropy tends to zero as word length increases. | The bias stays fixed and positive. |
 | Quarter turn | [Orbit.word_quarter](../checks/SpineOrbit.lean#L13326) | The same comparison used by the memory ring flags which qubit operation occurred. | Prepared phase, full decoder, independent input and fixed quarter turn. |
 | Quarter turn | [Orbit.swap_cancel](../checks/SpineOrbit.lean#L13235) | Swapped unequal words cancel exactly iff the cosine of the angle vanishes. | Within the specified phase gate family. |
 | Quarter turn | [Orbit.flag_mismatch](../checks/SpineOrbit.lean#L13310) | The unequal branch is pinching weighted by its probability. | Keep the comparison and discard word order. |
@@ -2045,6 +2058,11 @@ python3 tools/registration_map.py --route Orbit.word_quarter Orbit.flag_tie
 python3 tools/registration_map.py --route Orbit.word_quarter Orbit.flag_mismatch
 python3 tools/registration_map.py --route Orbit.word_quarter Orbit.end_reservoir
 python3 tools/registration_map.py --route Orbit.quarter_limit Orbit.swap_cancel
+python3 tools/registration_map.py --route Orbit.comparison_shortfall Orbit.comparison_entropy
+python3 tools/registration_map.py --route Orbit.comparison_shortfall Orbit.comparison_price
+python3 tools/registration_map.py --route Orbit.comparison_shortfall Orbit.quarter_account
+python3 tools/registration_map.py --route Orbit.comparison_shortfall Orbit.swap_cancel
+python3 tools/registration_map.py --route Orbit.comparison_shortfall Orbit.residual_cost
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

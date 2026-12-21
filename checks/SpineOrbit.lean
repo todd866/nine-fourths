@@ -13338,6 +13338,114 @@ theorem word_quarter {H : Measurer d} (D : Reading H) (u : Fin d → ℝ)
     norm_num [centre,fullBand]
   simp [h]
 
+
+section QuarterCost
+variable {q : ℝ} (hq : 0 < q)
+
+def quarterState (k : ℕ) (ρ : DensityMatrix Qubit) :=
+  unitaryConjDensity (ContactField.unit k (Real.pi/2))
+    (kronDensity ρ (classicalState (reservoir hq k)))
+
+def fullGain (ρ : DensityMatrix Qubit) :=
+  vonNeumannEntropy (pinchDensity id ρ) - vonNeumannEntropy ρ
+
+theorem quarter_account (k : ℕ) (ρ : DensityMatrix Qubit) :
+    let J := quarterState hq k ρ
+    margM J = classicalState (reservoir hq k) ∧
+    CutStationarity.mutualInfo J = vonNeumannEntropy (margL J) - vonNeumannEntropy ρ ∧
+    0 ≤ fullGain ρ - CutStationarity.mutualInfo J ∧
+    fullGain ρ - CutStationarity.mutualInfo J ≤ collision q ^ k * fullGain ρ := by
+  let J := quarterState hq k ρ
+  let V := margL J
+  have a : margM J = classicalState (reservoir hq k) :=
+    DensityMatrix.ext (fixed_aux (Real.pi/2) hq ρ)
+  have e : vonNeumannEntropy J = vonNeumannEntropy (kronDensity ρ (classicalState (reservoir hq k))) :=
+    vonNeumann_unitaryConj (ContactField.unit k (Real.pi/2)) _
+  have info : CutStationarity.mutualInfo J = vonNeumannEntropy V - vonNeumannEntropy ρ := by
+    rw [CutStationarity.mutualInfo,a,e,entropy_kron]
+    unfold V
+    ring
+  have eq : V.mat = _ := quarter_total hq k ρ.mat
+  have diag : ∀ i, V.mat i i = ρ.mat i i := by
+    intro i
+    rw [eq]
+    simp [pinch_apply,Complex.real_smul]
+    ring
+  have off : V.mat 1 0 = ρ.mat 1 0 * ((collision q ^ k : ℝ) : ℂ) := by
+    rw [eq]
+    simp [pinch_apply,Complex.real_smul,mul_comm]
+  obtain ⟨p,h⟩ := collision_bounds hq
+  have ab := abs_of_nonneg (pow_nonneg p k)
+  have hr : |collision q ^ k| ≤ 1 := ab.trans_le (pow_le_one₀ p h.le)
+  have z : fullGain ρ - CutStationarity.mutualInfo J = fullGain V := by
+    rw [info,fullGain,fullGain,same_pinching ρ V diag]
+    ring
+  refine ⟨a,info,?_,?_⟩
+  · rw [z]
+    exact sub_nonneg.mpr (vonNeumann_pinch_ge id V)
+  rw [z]
+  simpa only [ab,fullGain] using residual_cost ρ V _ hr diag off
+
+theorem quarter_information (ρ : DensityMatrix Qubit) :
+    Tendsto (fun k => CutStationarity.mutualInfo (quarterState hq k ρ)) atTop (𝓝 (fullGain ρ)) := by
+  have t := tendsto_pow_atTop_nhds_zero_of_lt_one (collision_bounds hq).1 (collision_bounds hq).2
+  have low := (tendsto_const_nhds (x := fullGain ρ)).sub (t.mul_const (fullGain ρ))
+  rw [zero_mul,sub_zero] at low
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le low tendsto_const_nhds ?_ ?_
+  · intro k
+    exact sub_le_comm.mp (quarter_account hq k ρ).2.2.2
+  intro k
+  exact sub_nonneg.mp (quarter_account hq k ρ).2.2.1
+
+def comparisonLaw (k : ℕ) := pushDist wordMatch (reservoir hq k)
+
+theorem comparison_entropy (k : ℕ) :
+    shannonEntropy (comparisonLaw hq k) = Real.binEntropy (collision q ^ k) := by
+  have yes : (comparisonLaw hq k).prob true = collision q ^ k := by
+    rw [← ties hq k]
+    simp [comparisonLaw,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,wordMatch]
+  have no := (comparisonLaw hq k).sum_eq_one
+  rw [Fintype.sum_bool,yes] at no
+  rw [shannonEntropy,Fintype.sum_bool,yes,show (comparisonLaw hq k).prob false =
+    1 - collision q ^ k by linarith,Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+
+theorem comparison_limit :
+    Tendsto (fun k => shannonEntropy (comparisonLaw hq k)) atTop (𝓝 0) := by
+  simp_rw [comparison_entropy]
+  have t := tendsto_pow_atTop_nhds_zero_of_lt_one (collision_bounds hq).1 (collision_bounds hq).2
+  simpa [Function.comp_def] using Real.binEntropy_continuous.continuousAt.tendsto.comp t
+
+theorem comparison_price (k : ℕ) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (reservoir hq k) wordMatch (fun _ => ()) false Q ↔
+      bath.kT * shannonEntropy (comparisonLaw hq k) ≤ Q := by
+  have e := shannonEntropy_push_of_injective
+    (show Function.Injective (fun b : Bool => (b,())) from fun _ _ h => congrArg Prod.fst h)
+    (pushDist wordMatch (reservoir hq k))
+  rw [pushDist_pushDist,Function.comp_def] at e
+  rw [RecordRecovery.clear_given_iff,pushDist_const,shannonEntropy_pointMass,sub_zero,e]
+  rfl
+
+theorem comparison_shortfall (ρ : DensityMatrix Qubit) (bath : ThermalBath) :
+    (∃ i j : Qubit, i ≠ j ∧ ρ.mat i j ≠ 0) ↔
+    ∀ᶠ k in atTop, ∃ Q : ℝ, RecordRecovery.ClearGiven bath (reservoir hq k)
+      wordMatch (fun _ => ()) false Q ∧
+      Q < bath.kT * CutStationarity.mutualInfo (quarterState hq k ρ) := by
+  have pos : 0 < fullGain ρ ↔ ∃ i j : Qubit, i ≠ j ∧ ρ.mat i j ≠ 0 :=
+    sub_pos.trans (vonNeumann_pinch_gt_iff id ρ)
+  rw [← pos]
+  constructor
+  · intro active
+    filter_upwards [(comparison_limit hq).eventually_lt (quarter_information hq ρ) active] with k hk
+    exact ⟨_,(comparison_price hq k bath _).mpr le_rfl,mul_lt_mul_of_pos_left hk bath.kT_pos⟩
+  intro ev
+  obtain ⟨k,Q,clear,small⟩ := ev.exists
+  have lt := lt_of_le_of_lt ((comparison_price hq k bath _).mp clear) small
+  have h := lt_of_mul_lt_mul_left lt bath.kT_pos.le
+  exact lt_of_le_of_lt (shannonEntropy_nonneg _) (h.trans_le
+    (sub_nonneg.mp (quarter_account hq k ρ).2.2.1))
+
+end QuarterCost
+
 end WordReadout
 
 end Readout
@@ -14138,5 +14246,11 @@ end Chart
 #print axioms flag_mismatch
 #print axioms quarter_limit
 #print axioms word_quarter
+#print axioms quarter_account
+#print axioms quarter_information
+#print axioms comparison_entropy
+#print axioms comparison_limit
+#print axioms comparison_price
+#print axioms comparison_shortfall
 end
 end SpineCutBudget.Orbit
