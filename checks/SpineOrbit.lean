@@ -27346,6 +27346,224 @@ theorem past_clear (b : ℕ) [NeZero b] (m : ℕ) {V : Type} [Fintype V] [Decida
 
 end ReversiblePhase
 
+section PreparedShift
+open Filter Topology MeasureTheory
+open scoped Matrix.Norms.L2Operator
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+  (G : QuantumHistory X B)
+
+omit [DecidableEq B] in
+theorem advanced_gate [NeZero (Fintype.card B)] (t : ℝ) (s m : ℕ) :
+    let b := Fintype.card B
+    labelGate (G.blk m) (phaseNow ((phaseShift b)^[m]
+      ((phaseShift b)^[s] (phaseSeed b t)))) = heldTurn (radixEnergy G m) t (b^s) := by
+  intro b
+  rw [visible_iterate _ phaseNow shift_read,visible_iterate _ phaseNow shift_read,phase_seed_read]
+  unfold labelGate heldTurn PhaseOrbit.turn
+  congr 1
+  funext i
+  rw [Circle.coe_pow,Circle.coe_pow,← pow_mul,← pow_mul,Real.fourierChar_apply,
+    ← Complex.exp_nat_mul,energyPhase,← Complex.exp_nat_mul]
+  unfold radixEnergy radixLevel b
+  congr 1
+  push_cast
+  ring
+
+omit [DecidableEq B] in
+theorem advanced_run [NeZero (Fintype.card B)] (t : ℝ) (s m : ℕ) :
+    let b := Fintype.card B
+    drivenRun G ((phaseShift b)^[s] (phaseSeed b t)) m =
+      sharedRun G (radixEnergy G) t (b^s) m := by
+  intro b
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [drivenRun,sharedRun,ih]
+    apply DensityMatrix.ext
+    simp only [unitaryConjDensity,b,advanced_gate]
+
+noncomputable def preparedState (P : StaticLaw) (s m : ℕ) :=
+  ensembleRun G (radixEnergy G) P (Fintype.card B ^ s) m
+
+omit [DecidableEq B] in
+theorem prepared_entry [NeZero (Fintype.card B)] (P : StaticLaw) (s m : ℕ) (i j : X) :
+    let b := Fintype.card B
+    (preparedState G P s m).mat i j = ∫ t : ℝ, (P.density t : ℂ) *
+      (drivenRun G ((phaseShift b)^[s] (phaseSeed b t)) m).mat i j := by
+  simp only [advanced_run,preparedState,ensembleRun,Matrix.of_apply]
+
+theorem prepared_limit (many : 1 < Fintype.card B) (P : StaticLaw) (m : ℕ) (i j : X) :
+    Tendsto (fun s => (preparedState G P s m).mat i j) atTop (𝓝 ((G.state m).mat i j)) := by
+  have h := history_resonance_limit G (radixEnergy G) P m 0 i j
+  rw [separated_history G _ (radix_classes G) m (radix_separated G m)] at h
+  have lim : Tendsto (fun n => (ensembleRun G (radixEnergy G) P n m).mat i j) atTop
+      (𝓝 ((G.state m).mat i j)) := by
+    simpa [ensembleRun,sharedMean,weightedRun,historyWeight] using h
+  exact lim.comp (tendsto_pow_atTop_atTop_of_one_lt many)
+
+theorem prepared_entropy (many : 1 < Fintype.card B) (P : StaticLaw) (m : ℕ) :
+    Tendsto (fun s => vonNeumannEntropy (preparedState G P s m)) atTop
+      (𝓝 (vonNeumannEntropy (G.state m))) :=
+  entropy_limit _ _ (prepared_limit G many P m)
+
+noncomputable def phaseCell (a : ℝ) (ha : 0 < a) (c : ℝ) : StaticLaw where
+  density := fun t => a * phaseWindow.density (a * t + c)
+  nonnegative := fun t => mul_nonneg ha.le (phaseWindow.nonnegative _)
+  mass := by
+    rw [integral_const_mul,Measure.integral_comp_mul_left
+      (fun t => phaseWindow.density (t + c)) a,integral_add_right_eq_self,
+      phaseWindow.mass,smul_eq_mul,abs_of_pos (inv_pos.mpr ha),mul_one,mul_inv_cancel₀ ha.ne']
+
+theorem cell_cancel (a : ℕ) (ha : 0 < a) (c : ℝ) (k : ℤ) (nz : k ≠ 0) :
+    (∫ t : ℝ, historyWeight (phaseCell a (by exact_mod_cast ha) c) a k t) = 0 := by
+  let factor := (Real.fourierChar (c * k) : ℂ) * (a : ℂ)
+  have changeVar (t : ℝ) : historyWeight (phaseCell a (by exact_mod_cast ha) c) a k t =
+      factor * historyWeight phaseWindow 1 k (a * t + c) := by
+    simp only [historyWeight,phaseCell,factor,Nat.cast_one,one_mul,Complex.ofReal_mul,
+      Complex.ofReal_natCast]
+    rw [show -(t * (a * (k : ℝ))) = c * k + -((a * t + c) * k) by ring,
+      AddChar.map_add_eq_mul,Circle.coe_mul]
+    ring
+  simp_rw [changeVar]
+  rw [integral_const_mul,Measure.integral_comp_mul_left
+    (fun t => historyWeight phaseWindow 1 k (t + c)) a,integral_add_right_eq_self,
+    window_cancel k nz,smul_zero,mul_zero]
+
+def CleanHarmonics (P : StaticLaw) (n : ℕ) : Prop :=
+  ∀ k : ℤ, k ≠ 0 → (∫ t : ℝ, historyWeight P n k t) = 0
+
+theorem clean_multiple {P : StaticLaw} {n : ℕ} (h : CleanHarmonics P n) {a : ℕ} (ha : 0 < a) :
+    CleanHarmonics P (n*a) := by
+  intro k nz
+  have eq : historyWeight P (n*a) k = historyWeight P n (((a : ℤ)*k : ℤ) : ℝ) := by
+    funext t
+    simp [historyWeight,mul_assoc]
+  rw [eq]
+  exact h ((a : ℤ)*k) (mul_ne_zero (by exact_mod_cast ha.ne') nz)
+
+omit [Fintype B] [DecidableEq B] in
+theorem clean_resonance {P : StaticLaw} {n : ℕ} (clean : CleanHarmonics P n) (A : ℕ → X → ℤ) (m : ℕ) (k : ℤ) :
+    let E := fun l i => (A l i : ℝ)
+    sharedMean G E P n m k = resonantSum G E m k := by
+  intro E
+  induction m generalizing k with
+  | zero =>
+    ext i j : 2
+    simp only [sharedMean,Matrix.of_apply,weightedRun,sharedRun,Matrix.smul_apply,smul_eq_mul,
+      integral_mul_const,resonantSum]
+    by_cases h : k = 0
+    · simp [h,historyWeight,integral_complex_ofReal,P.mass]
+    · simp [clean k h,h]
+  | succ m ih =>
+    ext i j : 2
+    rw [mean_step,resonantSum,Matrix.of_apply]
+    have e := ih (k + (A m i - A m j))
+    push_cast at e
+    rw [show sharedMean G E P n m (k + (E m i - E m j)) =
+        resonantSum G E m (k + (E m i - E m j)) from e]
+
+
+theorem clean_history {P : StaticLaw} {n : ℕ} (clean : CleanHarmonics P n) (m : ℕ) :
+    ensembleRun G (radixEnergy G) P n m = G.state m := by
+  have h : sharedMean G (radixEnergy G) P n m 0 = (G.state m).mat := by
+    have eq := clean_resonance G clean (radixLevel G) m 0
+    simp only [Int.cast_zero] at eq
+    exact eq.trans (separated_history G _ (radix_classes G) m (radix_separated G m))
+  apply DensityMatrix.ext
+  ext i j : 2
+  simpa [sharedMean,ensembleRun,weightedRun,historyWeight] using
+    congrArg (fun M : Matrix X X ℂ => M i j) h
+
+theorem cell_exact [NeZero (Fintype.card B)] (s : ℕ) (c : ℝ) (k m : ℕ) :
+    preparedState G (phaseCell ((Fintype.card B ^ s : ℕ) : ℝ) (by exact_mod_cast pow_pos (NeZero.pos (Fintype.card B)) s) c) (s+k) m = G.state m := by
+  unfold preparedState
+  rw [pow_add]
+  apply clean_history
+  apply clean_multiple _ (pow_pos (NeZero.pos _) k)
+  exact cell_cancel (Fintype.card B ^ s) (pow_pos (NeZero.pos _) _) c
+
+variable {Y : Type} [Fintype Y]
+
+theorem static_integrable (P : StaticLaw) : Integrable P.density := by
+  by_contra h
+  exact one_ne_zero (P.mass.symm.trans (integral_undef h))
+
+noncomputable def phaseMixture (p : ProbDist Y) (F : Y → StaticLaw) : StaticLaw where
+  density := fun t => ∑ y, p.prob y * (F y).density t
+  nonnegative := fun t => Finset.sum_nonneg fun y _ =>
+    mul_nonneg (p.nonneg y) ((F y).nonnegative t)
+  mass := by
+    rw [integral_finsetSum _ (fun y _ => (static_integrable (F y)).const_mul (p.prob y))]
+    simp only [integral_const_mul,StaticLaw.mass,mul_one,p.sum_eq_one]
+
+omit [DecidableEq B] in
+theorem prepared_mixture (p : ProbDist Y) (F : Y → StaticLaw) (s m : ℕ) (i j : X) :
+    (preparedState G (phaseMixture p F) s m).mat i j =
+      ∑ y, (p.prob y : ℂ) * (preparedState G (F y) s m).mat i j := by
+  let R := fun t => (sharedRun G (radixEnergy G) t (Fintype.card B ^ s) m).mat i j
+  have eq (t : ℝ) : ((phaseMixture p F).density t : ℂ) * R t =
+      ∑ y, (p.prob y : ℂ) * (((F y).density t : ℂ) * R t) := by
+    simp [phaseMixture,Finset.sum_mul,mul_assoc]
+  change (∫ t : ℝ, ((phaseMixture p F).density t : ℂ) * R t) = _
+  simp_rw [eq]
+  rw [integral_finsetSum _ (fun y _ =>
+    (run_entries G (radixEnergy G) (F y) (Fintype.card B ^ s) m i j).const_mul (p.prob y : ℂ))]
+  simp only [integral_const_mul,preparedState,ensembleRun,Matrix.of_apply]
+
+noncomputable def cellMixture (b : ℕ) [NeZero b] (s : ℕ) (p : ProbDist Y) (c : Y → ℝ) :=
+  phaseMixture p (fun y => phaseCell ((b^s : ℕ) : ℝ)
+    (by exact_mod_cast pow_pos (NeZero.pos b) s) (c y))
+
+theorem mixture_exact [NeZero (Fintype.card B)] (s : ℕ) (p : ProbDist Y) (c : Y → ℝ)
+    (k m : ℕ) :
+    preparedState G (cellMixture (Fintype.card B) s p c) (s+k) m = G.state m := by
+  apply DensityMatrix.ext
+  ext i j : 2
+  rw [cellMixture,prepared_mixture]
+  simp only [cell_exact,← Finset.sum_mul,← Complex.ofReal_sum,p.sum_eq_one,
+    Complex.ofReal_one,one_mul]
+
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {d : ℕ} {H : Measurer d}
+
+noncomputable def preparedGain (D : Reading H) (P : StaticLaw) (k : Fin d → ℝ) (s : ℕ) :=
+  let run := preparedState (D.quantum.quantum k).hist P s
+  vonNeumannEntropy (run (D.cut.pencil k).q) - vonNeumannEntropy (run (D.cut.pencil k).p)
+
+theorem prepared_gain_limit (D : Reading H) (P : StaticLaw) (k : Fin d → ℝ)
+    (many : 1 < Fintype.card (D.cut.pencil k).β) :
+    Tendsto (preparedGain D P k) atTop (𝓝 (entropy D k)) := by
+  have eq (m : ℕ) : PhaseOrbit.density (D.quantum.quantum k).hist m =
+      (D.quantum.quantum k).hist.state m := DensityMatrix.ext (PhaseOrbit.orbit_eq _ _)
+  simp only [entropy,PhaseOrbit.produced,eq]
+  exact (prepared_entropy (D.quantum.quantum k).hist many P (D.cut.pencil k).q).sub
+    (prepared_entropy (D.quantum.quantum k).hist many P (D.cut.pencil k).p)
+
+theorem prepared_budget (D : Reading H) (P : StaticLaw) {k : Fin d → ℝ}
+    (many : 1 < Fintype.card (D.cut.pencil k).β) (hk : IsNull k) {ε : ℝ} (pos : 0 < ε) :
+    ∀ᶠ s in atTop, preparedGain D P k s < Real.log 2 * D.loss.bits k + ε ∧
+      Real.log 2 * D.loss.bits k ≤ PhaseOrbit.accounted D.cut k ∧
+      Real.log 2 * D.loss.bits k ≤ H.deltaQ k / H.bath.kT := by
+  obtain ⟨le,fluxBound⟩ := bounds D hk
+  have t := (prepared_gain_limit D P k many).eventually
+    (gt_mem_nhds (le.trans_lt (lt_add_of_pos_right _ pos)))
+  exact t.mono fun _ h => ⟨h,(PhaseOrbit.squeeze D.quantum hk).2,fluxBound⟩
+
+theorem prepared_field {Z : Type} {r : Geometry.Region Z d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (closed : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (many : ∀ x k, IsNull k → 1 < Fintype.card ((R x).cut.pencil k).β) (P : StaticLaw) :
+    (∃ Λ : ℝ, ∀ x : Z,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → Tendsto (preparedGain (R x) P k) atTop
+        (𝓝 ((ms.measurer x).η * (ms.measurer x).deltaA k)) := by
+  rw [field R closed hd]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun hk => ?_
+  have t := prepared_gain_limit (R x) P k (many x k hk)
+  exact ⟨fun h => h ▸ t,fun h => tendsto_nhds_unique t h⟩
+
+end PreparedShift
+
 end CurrentVote
 
 end FinitePeak
@@ -29011,5 +29229,21 @@ end QuarterField
 #print axioms past_read
 #print axioms past_decode
 #print axioms past_clear
+#print axioms advanced_gate
+#print axioms advanced_run
+#print axioms prepared_entry
+#print axioms prepared_limit
+#print axioms prepared_entropy
+#print axioms cell_cancel
+#print axioms clean_multiple
+#print axioms clean_resonance
+#print axioms clean_history
+#print axioms cell_exact
+#print axioms static_integrable
+#print axioms prepared_mixture
+#print axioms mixture_exact
+#print axioms prepared_gain_limit
+#print axioms prepared_budget
+#print axioms prepared_field
 end
 end SpineCutBudget.Orbit

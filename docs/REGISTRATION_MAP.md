@@ -1297,6 +1297,16 @@ The actual shift stores the starting phase m positions behind the current one. [
 
 The construction assumes the power rule, the initial phase law and access to a two-sided history. It explains how a fixed update generates the schedule, leaving its physical origin and any durable quantum outcomes open.
 
+### Does the reversible shift need a uniform starting phase?
+
+Let the [same reversible shift](#can-a-fixed-reversible-update-generate-the-growing-harmonics) run s times before the first quantum gate. This changes the initial condition seen by the gate sequence. No additional random draws occur. By [Orbit.advanced_run](../checks/SpineOrbit.lean#L27373), the shift multiplies every harmonic by bˢ for b labels.
+
+For **any normalized density** of the starting real phase and b ≥ 2, [Orbit.prepared_limit](../checks/SpineOrbit.lean#L27395) gives convergence to the nonselective measurement state at each fixed finite depth. Every nonzero integer harmonic moves to higher frequency, where its average tends to zero. [Orbit.prepared_budget](../checks/SpineOrbit.lean#L27542) gives the corresponding asymptotic information and flux bounds. [Orbit.prepared_field](../checks/SpineOrbit.lean#L27552) carries the limiting entropy change to the field equivalence under the existing geometry and saturation assumptions.
+
+For **finite mixtures of uniform intervals of width b⁻ˢ**, [Orbit.mixture_exact](../checks/SpineOrbit.lean#L27517) gives exact agreement after s preparatory shifts and every larger number, simultaneously for all finite depths. The intervals may start anywhere and have arbitrary mixture weights. With two labels, for example, any distribution constant on each of eight equal bins of a unit interval works after three shifts. Each bin covers a full phase turn after expansion.
+
+This is a sufficient preparation count. The proof gives no common finite count for general densities. It excludes point masses from the density result. The full phase history remains reversible, and the density matrix describes an ensemble. The calculation does not derive an individual outcome, a preferred direction of the shift or the horizon geometry.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1336,6 +1346,22 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Phase preparation | [Orbit.advanced_gate](../checks/SpineOrbit.lean#L27356) | Shifting s times before the first gate multiplies every later phase frequency by bˢ. | Fixed power update and nonempty label alphabet. |
+| Phase preparation | [Orbit.advanced_run](../checks/SpineOrbit.lean#L27373) | The prepared shift history agrees realization by realization with the scaled shared run. | The same initial phase is reused throughout. |
+| Phase preparation | [Orbit.prepared_entry](../checks/SpineOrbit.lean#L27389) | The prepared state is the average over the actual shifted phase histories. | A normalized initial density on the real line. |
+| Phase preparation | [Orbit.prepared_limit](../checks/SpineOrbit.lean#L27395) | For every fixed finite history, preparation from any normalized density converges entrywise to the nonselective measurement state. | At least two labels. The number of preparatory shifts tends to infinity. |
+| Phase preparation | [Orbit.prepared_entropy](../checks/SpineOrbit.lean#L27404) | The entropy of the prepared mean state tends to the measured entropy. | Fixed history depth. |
+| Phase preparation | [Orbit.cell_cancel](../checks/SpineOrbit.lean#L27417) | An interval of width 1/a with uniform density cancels every nonzero harmonic divisible by a. | Positive integer a and arbitrary translation. |
+| Phase preparation | [Orbit.clean_multiple](../checks/SpineOrbit.lean#L27435) | Once all nonzero multiples of a frequency vanish, further integer multiples preserve that property. | Positive multiplier. |
+| Phase preparation | [Orbit.clean_resonance](../checks/SpineOrbit.lean#L27445) | The weighted ensemble equals the zero-total-gap recursion when the sampled harmonics vanish. | Integer levels and one shared parameter. |
+| Phase preparation | [Orbit.clean_history](../checks/SpineOrbit.lean#L27466) | Vanishing sampled harmonics suffice for exact measurement statistics. | Base-b integer label levels. |
+| Phase preparation | [Orbit.cell_exact](../checks/SpineOrbit.lean#L27477) | Uniform preparation on an arbitrary interval of width b⁻ˢ gives exact measurement after s or more preparatory shifts. | All finite history depths with the same preparation. |
+| Phase preparation | [Orbit.static_integrable](../checks/SpineOrbit.lean#L27487) | Unit integral implies integrability of the phase density. | StaticLaw normalization. |
+| Phase preparation | [Orbit.prepared_mixture](../checks/SpineOrbit.lean#L27500) | Prepared density matrix entries are linear in the mixture weights. | Finite mixture. |
+| Phase preparation | [Orbit.mixture_exact](../checks/SpineOrbit.lean#L27517) | Arbitrary mixtures of translated uniform intervals of width b⁻ˢ give the exact measured state at every depth after s or more preparatory shifts. | The components can overlap. Their weights are arbitrary probabilities. |
+| Phase preparation | [Orbit.prepared_gain_limit](../checks/SpineOrbit.lean#L27533) | The difference of ensemble entropies converges to the horizon pencil entropy. | At least two available labels on the pencil. |
+| Phase preparation | [Orbit.prepared_budget](../checks/SpineOrbit.lean#L27542) | For any positive tolerance the prepared gain eventually lies below the registered information plus that tolerance. | Existing information and horizon flux inequalities. |
+| Phase preparation | [Orbit.prepared_field](../checks/SpineOrbit.lean#L27552) | The existing Einstein equation equivalence uses the limiting entropy–area relation for arbitrary initial phase densities. | No-gap, geometry and dimension assumptions, with at least two labels on each null pencil. |
 | Reversible phase shift | [Orbit.shift_read](../checks/SpineOrbit.lean#L27176) | The visible phase follows z ↦ zᵇ under one invertible shift of a two-sided phase history. | Adjacent phases obey the power rule. |
 | Reversible phase shift | [Orbit.phase_seed_read](../checks/SpineOrbit.lean#L27186) | A lifted real phase starts at the required circle character. | Positive alphabet size. |
 | Reversible phase shift | [Orbit.visible_iterate](../checks/SpineOrbit.lean#L27192) | The visible phase after m updates is the initial phase raised to bᵐ. | Any realization of the projected rule. |
@@ -3902,6 +3928,13 @@ python3 tools/registration_map.py --route Orbit.no_finite_past Orbit.collapsed_r
 python3 tools/registration_map.py --route Orbit.past_clear Orbit.hidden_branches
 python3 tools/registration_map.py --route Orbit.past_clear Orbit.past_read
 python3 tools/registration_map.py --route Orbit.past_clear Orbit.phase_onto
+python3 tools/registration_map.py --route Orbit.prepared_entry Orbit.shift_read
+python3 tools/registration_map.py --route Orbit.prepared_entry Orbit.advanced_gate
+python3 tools/registration_map.py --route Orbit.prepared_field Orbit.history_resonance_limit
+python3 tools/registration_map.py --route Orbit.prepared_budget Orbit.bounds
+python3 tools/registration_map.py --route Orbit.mixture_exact Orbit.cell_cancel
+python3 tools/registration_map.py --route Orbit.mixture_exact Orbit.radix_separated
+python3 tools/registration_map.py --route Orbit.mixture_exact Orbit.prepared_mixture
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
