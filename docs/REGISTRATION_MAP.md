@@ -1646,6 +1646,19 @@ For the thermal inputs in [Orbit.motor_product](../checks/SpineOrbit.lean#L34487
 
 The real reservoir balance permits overdrafts and can become correlated with the tape. Its mean energy loss alone does not establish a supply of pure work. The model assigns zero energy to the cursor and flag. It supplies the initial cursor position, thermal preparation and spatial profile of gaps. It leaves the generation of that profile and the restoration of these resources open.
 
+### Can a finite reserve run the reset safely?
+
+The unrestricted cursor can overdraw on a possible input by [Orbit.motor_overdraw](../checks/SpineOrbit.lean#L34540). Guard each exchange by checking that the current and proposed balances are both nonnegative. Otherwise leave the cell and flag alone. Advance the cursor either way. The guard is symmetric under exchange, so the step remains reversible. By [Orbit.funded_safe](../checks/SpineOrbit.lean#L34737) every prefix conserves energy and keeps a nonnegative initial balance nonnegative.
+
+For initial write probability p strictly between zero and one, let r = p/(N+1), b(p) = log((1−p)/p), and c = max(0, −b(p)). Let S be the event that the unrestricted cursor would exceed the starting reserve w at any visit. By [Orbit.short_bound](../checks/SpineOrbit.lean#L34673) and [Orbit.funded_error](../checks/SpineOrbit.lean#L34773),
+
+    w Pr(S) ≤ kT [h(p) + h(r) + 2c]
+    Pr(guarded final bit is one) ≤ r + Pr(S).
+
+The proof adds the current bit times its current energy gap to the cumulative draw. This sum increases or stays fixed as the gaps increase. Its terminal value plus kT c therefore bounds every prefix draw. The probability estimate uses only the individual occupations.
+
+For the product preparation, [Orbit.funded_accuracy](../checks/SpineOrbit.lean#L34786) gives error below ε for all sufficiently large N whenever w > 0 and w ε > kT [h(p) + 2c]. At p = 1/2 a reserve above kT log(2)/ε suffices. This conservative guarantee leaves the minimum reserve open. The guard changes some trajectories, so the earlier mean draw limit applies only to the unrestricted motor. The gap profile still grows with N and the preparation, cursor and reservoir remain supplied resources.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1685,6 +1698,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Finite reserve | [Orbit.spent_step](../checks/SpineOrbit.lean#L34566) | A single visit changes cumulative draw by the gap times the occupation difference. | All prefixes use the same loaded tape and gap profile. |
+| Finite reserve | [Orbit.path_cap](../checks/SpineOrbit.lean#L34609) | A corrected terminal draw bounds every prefix draw on the same word. | Successive programmed gaps increase. |
+| Finite reserve | [Orbit.cap_mean](../checks/SpineOrbit.lean#L34656) | The mean of the path bound is controlled by initial and residual entropy plus a signed-gap correction. | Only individual occupations are prescribed. |
+| Finite reserve | [Orbit.short_bound](../checks/SpineOrbit.lean#L34673) | Bound the probability that any prefix of the unrestricted run overdraws. | The bound includes temporary overdrafts even when the final balance recovers. |
+| Finite reserve | [Orbit.reserve_sufficient](../checks/SpineOrbit.lean#L34689) | A single sufficient reserve bounds shortfall probability at every length. | The residual entropy is at most log 2. |
+| Finite reserve | [Orbit.reserve_eventual](../checks/SpineOrbit.lean#L34697) | For long independent tapes the sufficient reserve loses the residual entropy term. | Occupation tends to zero as the tape grows. |
+| Finite reserve | [Orbit.funded_twice](../checks/SpineOrbit.lean#L34713) | A guarded swap at a fixed address is an involution. | Exchange only if both endpoint balances are nonnegative. |
+| Finite reserve | [Orbit.funded_safe](../checks/SpineOrbit.lean#L34737) | Every guarded trajectory preserves energy and a nonnegative reservoir balance. | The cursor advances on a skipped exchange too. |
+| Finite reserve | [Orbit.funded_agrees](../checks/SpineOrbit.lean#L34750) | The guarded and original trajectories coincide throughout a run with no overdraft. | The condition tests the unrestricted trajectory. |
+| Finite reserve | [Orbit.funded_error](../checks/SpineOrbit.lean#L34773) | Final error is at most nominal error plus the probability of any unrestricted overdraft. | The guarded process uses the same initial input. |
+| Finite reserve | [Orbit.funded_accuracy](../checks/SpineOrbit.lean#L34786) | For any positive tolerance a sufficient finite reserve gives error below tolerance on all sufficiently long tapes. | Independent thermal preparation and programmed gap profile. The bound is sufficient only. |
 | Reversible cursor | [Orbit.motor_conserves](../checks/SpineOrbit.lean#L34401) | Every iterate preserves tape energy plus the reservoir balance. | The flag and cursor have zero assigned energy. The real balance can become negative. |
 | Reversible cursor | [Orbit.motor_trace](../checks/SpineOrbit.lean#L34410) | The cursor visits successive cells, moving the preceding bit into each visited cell. | The initial flag is coordinate zero of the input word. |
 | Reversible cursor | [Orbit.motor_draw](../checks/SpineOrbit.lean#L34430) | The reservoir draw on a word sums each gap times the change in occupation of its cell. | The cursor starts at zero and traverses the loaded window once. |
@@ -4726,6 +4750,15 @@ python3 tools/registration_map.py --route Orbit.motor_limit Orbit.drive_swaps
 python3 tools/registration_map.py --route Orbit.motor_overdraw Orbit.motor_support
 python3 tools/registration_map.py --route Orbit.motor_overdraw Orbit.motor_peak
 python3 tools/registration_map.py --route Orbit.motor_overdraw Orbit.swap_gap_limit
+python3 tools/registration_map.py --route Orbit.path_cap Orbit.reserve_order
+python3 tools/registration_map.py --route Orbit.path_cap Orbit.spent_step
+python3 tools/registration_map.py --route Orbit.short_bound Orbit.cell_bounds
+python3 tools/registration_map.py --route Orbit.short_bound Orbit.motor_mean
+python3 tools/registration_map.py --route Orbit.reserve_sufficient Orbit.path_cap
+python3 tools/registration_map.py --route Orbit.funded_accuracy Orbit.funded_agrees
+python3 tools/registration_map.py --route Orbit.funded_accuracy Orbit.motor_error
+python3 tools/registration_map.py --route Orbit.funded_accuracy Orbit.reserve_eventual
+python3 tools/registration_map.py --route Orbit.funded_accuracy Orbit.motor_product
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

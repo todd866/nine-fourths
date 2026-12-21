@@ -34557,6 +34557,242 @@ theorem motor_overdraw (bath : ThermalBath) {p : ℝ} (hp : 0 < p) (lp : p < 1) 
 end
 end SwapMotor
 
+section ReserveRisk
+noncomputable section
+
+def spentAt (g : ℕ → ℝ) (n i : ℕ) (u : ℕ → Bool) (w : ℝ) :=
+  w - ((tapeMotor (tapeEnergy g n))^[i] (loadedTape u w)).work
+
+theorem spent_step (g : ℕ → ℝ) {n i : ℕ} (hi : i < n) (u : ℕ → Bool) (w : ℝ) :
+    spentAt g n (i+1) u w = spentAt g n i u w +
+      g i * (tapeBit (u i) - tapeBit (u (i+1))) := by
+  let y := (tapeMotor (tapeEnergy g n))^[i] (loadedTape u w)
+  have tr := motor_trace (tapeEnergy g n) u w i
+  have hh : y.head = i := tr.1
+  have hf : y.flag = u i := tr.2.1
+  have hc : y.cells i = u (i+1) := by simpa using tr.2.2 i
+  have e : tapeEnergy g n (Function.update y.cells (i : ℤ) (u i)) - tapeEnergy g n y.cells =
+      g i * (tapeBit (u i) - tapeBit (u (i+1))) := by
+    unfold tapeEnergy
+    rw [← Finset.sum_sub_distrib,Finset.sum_eq_single i]
+    · simp [hc,mul_sub]
+    · intro j _ ne
+      rw [Function.update_of_ne (by exact_mod_cast ne),sub_self]
+    · simp [hi]
+  unfold spentAt
+  rw [Function.iterate_succ_apply']
+  change w - (y.work + tapeEnergy g n y.cells -
+    tapeEnergy g n (Function.update y.cells y.head y.flag)) = w - y.work + _
+  rw [hh,hf,← e]
+  ring
+
+variable (bath : ThermalBath) {p : ℝ}
+
+def reserveLevel (p : ℝ) (n i : ℕ) := bath.kT * cellBias (cellLevel p n i)
+
+theorem reserve_order (hp : 0 < p) (lp : p < 1) {n i j : ℕ} (ij : i ≤ j) (jn : j ≤ n) :
+    reserveLevel bath p n i ≤ reserveLevel bath p n j := by
+  have h : cellLevel p n j ≤ cellLevel p n i := by
+    unfold cellLevel
+    exact sub_le_sub_left (mul_le_mul_of_nonneg_right (by exact_mod_cast ij)
+      (by unfold cellStep; positivity)) _
+  have x := cell_range hp lp jn
+  have y := cell_range hp lp (ij.trans jn)
+  exact mul_le_mul_of_nonneg_left (sub_le_sub
+    (Real.log_le_log (by linarith [y.2]) (sub_le_sub_left h 1))
+    (Real.log_le_log x.1 h)) bath.kT_pos.le
+
+def drawCap (p : ℝ) (n : ℕ) (u : ℕ → Bool) (w : ℝ) :=
+  drawWork (motorGaps bath p n) n u w + reserveLevel bath p n n * tapeBit (u n) +
+    bath.kT * max 0 (-cellBias p)
+
+theorem path_cap (hp : 0 < p) (lp : p < 1) {i n : ℕ} (hi : i ≤ n)
+    (u : ℕ → Bool) (w : ℝ) :
+    spentAt (motorGaps bath p n) n i u w ≤ drawCap bath p n u w := by
+  let f (j : ℕ) := spentAt (motorGaps bath p n) n j u w +
+    reserveLevel bath p n j * tapeBit (u j)
+  have mono : ∀ j ≤ n, f j ≤ f n := by
+    intro j hj
+    induction hj using Nat.decreasingInduction with
+    | self => exact le_rfl
+    | of_succ j hj ih =>
+      apply le_trans _ ih
+      unfold f
+      rw [spent_step _ hj]
+      have h := mul_le_mul_of_nonneg_right (reserve_order bath hp lp (Nat.le_succ j) hj)
+        (show 0 ≤ tapeBit (u j) by unfold tapeBit; split <;> norm_num)
+      change _ ≤ _ + reserveLevel bath p n (j+1) * _
+      unfold motorGaps reserveLevel at *
+      linarith
+  have low : 0 ≤ reserveLevel bath p n i * tapeBit (u i) + bath.kT * max 0 (-cellBias p) := by
+    have h := reserve_order bath hp lp (Nat.zero_le i) hi
+    have l := mul_le_mul_of_nonneg_left (le_max_right (0:ℝ) (-cellBias p)) bath.kT_pos.le
+    have z := mul_nonneg bath.kT_pos.le (le_max_left (0:ℝ) (-cellBias p))
+    have e : reserveLevel bath p n 0 = bath.kT * cellBias p := by simp [reserveLevel,cellLevel]
+    rw [e] at h
+    cases b : u i <;> simp only [tapeBit,Bool.false_eq_true,ite_false,ite_true] <;> linarith
+  change _ ≤ f n + _
+  exact le_trans (by unfold f; linarith : _ ≤ f i + bath.kT * max 0 (-cellBias p))
+    (add_le_add_left (mono i hi) _)
+
+theorem reserve_entropy (hp : 0 < p) (lp : p < 1) (n : ℕ) :
+    let r := cellStep p n
+    cellHeat p n + cellBias r * r + max 0 (-cellBias p) ≤
+      Real.binEntropy p + Real.binEntropy r + 2 * max 0 (-cellBias p) := by
+  intro r
+  have a : 0 < r ∧ r < 1 := by
+    simpa only [cell_end] using cell_range hp lp (le_refl n)
+  have b : r * cellBias r ≤ Real.binEntropy r := by
+    simp only [cellBias,Real.binEntropy,Real.log_inv]
+    linarith [Real.log_nonpos (show 0 ≤ 1-r by linarith [a.2]) (by linarith [a.1])]
+  have c := mul_le_mul_of_nonneg_left (le_max_right (0:ℝ) (-cellBias p)) a.1.le
+  have d := mul_le_of_le_one_left (le_max_left (0:ℝ) (-cellBias p)) a.2.le
+  have h := (cell_bounds hp lp n).2
+  change cellHeat p n ≤ Real.binEntropy p - Real.binEntropy r + r * (cellBias r - cellBias p) at h
+  linarith
+
+variable {Ω : Type} [Fintype Ω] (μ : ProbDist Ω) (u : Ω → ℕ → Bool)
+
+theorem cap_mean (hp : 0 < p) (lp : p < 1) {n : ℕ} (law : TapeLaw μ u p n) (w : ℝ) :
+    ∑ x, μ.prob x * drawCap bath p n (u x) w ≤ bath.kT *
+      (Real.binEntropy p + Real.binEntropy (cellStep p n) + 2 * max 0 (-cellBias p)) := by
+  simp only [drawCap,mul_add,Finset.sum_add_distrib,motor_mean bath p n μ u law w]
+  rw [← Finset.sum_mul,μ.sum_eq_one,one_mul]
+  simp_rw [mul_left_comm (μ.prob _) (reserveLevel _ _ _ _),← Finset.mul_sum,law n le_rfl,
+    reserveLevel,cell_end]
+  have h := mul_le_mul_of_nonneg_left (reserve_entropy hp lp n) bath.kT_pos.le
+  simp only [mul_add,mul_assoc] at h ⊢
+  exact h
+
+def runShort (p : ℝ) (n : ℕ) (w : ℝ) (x : Ω) : Prop :=
+  ∃ i ≤ n, w < spentAt (motorGaps bath p n) n i (u x) w
+
+def shortRisk (p : ℝ) (n : ℕ) (w : ℝ) :=
+  ∑ x, if runShort bath u p n w x then μ.prob x else 0
+
+theorem short_bound (hp : 0 < p) (lp : p < 1) {n : ℕ} (law : TapeLaw μ u p n) (w : ℝ) :
+    w * shortRisk bath μ u p n w ≤ bath.kT *
+      (Real.binEntropy p + Real.binEntropy (cellStep p n) + 2 * max 0 (-cellBias p)) := by
+  apply le_trans _ (cap_mean bath μ u hp lp law w)
+  rw [shortRisk,Finset.mul_sum]
+  apply Finset.sum_le_sum
+  intro x _
+  split
+  · next h =>
+      obtain ⟨i,hi,lt⟩ := h
+      rw [mul_comm]
+      exact mul_le_mul_of_nonneg_left (lt.le.trans (path_cap bath hp lp hi _ _)) (μ.nonneg x)
+  · rw [mul_zero]
+    apply mul_nonneg (μ.nonneg x)
+    simpa [spentAt,loadedTape] using path_cap bath hp lp (Nat.zero_le n) (u x) w
+
+theorem reserve_sufficient (hp : 0 < p) (lp : p < 1) {n : ℕ} (law : TapeLaw μ u p n)
+    {w ε : ℝ} (pos : 0 < w)
+    (budget : bath.kT * (Real.binEntropy p + Real.log 2 + 2 * max 0 (-cellBias p)) ≤ w * ε) :
+    shortRisk bath μ u p n w ≤ ε := by
+  apply le_of_mul_le_mul_left _ pos
+  exact (short_bound bath μ u hp lp law w).trans ((mul_le_mul_of_nonneg_left
+    (add_le_add_left (add_le_add_right Real.binEntropy_le_log_two _) _) bath.kT_pos.le).trans budget)
+
+theorem reserve_eventual (hp : 0 < p) (lp : p < 1) {w ε : ℝ} (pos : 0 < w)
+    (budget : bath.kT * (Real.binEntropy p + 2 * max 0 (-cellBias p)) < w * ε) :
+    ∀ᶠ n in atTop, shortRisk bath (motorInputs hp lp n) tapeLoad p n w < ε := by
+  have h := (Real.binEntropy_continuous.tendsto 0).comp (cell_error p)
+  simp only [Real.binEntropy_zero,Function.comp_def] at h
+  have b := (tendsto_const_nhds (x := bath.kT)).mul
+    (((tendsto_const_nhds (x := Real.binEntropy p)).add h).add
+      (tendsto_const_nhds (x := 2 * max 0 (-cellBias p))))
+  rw [add_zero] at b
+  filter_upwards [b.eventually (gt_mem_nhds budget)] with n hn
+  exact lt_of_mul_lt_mul_left ((short_bound bath _ _ hp lp (motor_product hp lp n) w).trans_lt hn)
+    pos.le
+
+def fundedMove (k : ℤ) (H : (ℤ → Bool) → ℝ) (x : SwapTape) :=
+  if 0 ≤ x.work ∧ 0 ≤ (tapeMove k H x).work then tapeMove k H x else x
+
+theorem funded_twice (k : ℤ) (H : (ℤ → Bool) → ℝ) (x : SwapTape) :
+    fundedMove k H (fundedMove k H x) = x := by
+  by_cases h : 0 ≤ x.work ∧ 0 ≤ (tapeMove k H x).work
+  · simp [fundedMove,h.1,h.2,tape_twice]
+  · simp [fundedMove,h]
+
+theorem funded_head (k : ℤ) (H : (ℤ → Bool) → ℝ) (x : SwapTape) :
+    (fundedMove k H x).head = x.head := by unfold fundedMove; split <;> rfl
+
+def fundedMotor (H : (ℤ → Bool) → ℝ) : SwapTape ≃ SwapTape where
+  toFun x := { fundedMove x.head H x with head := x.head + 1 }
+  invFun x := fundedMove (x.head-1) H { x with head := x.head - 1 }
+  left_inv := by
+    intro x
+    simp only [add_sub_cancel_right]
+    generalize h : fundedMove x.head H x = y
+    have e : y.head = x.head := h.symm ▸ funded_head _ _ _
+    conv_lhs => arg 3; arg 1; rw [← e]
+    rw [← h]
+    exact funded_twice _ _ _
+  right_inv := by
+    intro x
+    simp only [funded_head,sub_add_cancel,funded_twice]
+
+theorem funded_safe (H : (ℤ → Bool) → ℝ) (x : SwapTape) (pos : 0 ≤ x.work) (i : ℕ) :
+    let y := (fundedMotor H)^[i] x
+    0 ≤ y.work ∧ y.work + H y.cells = x.work + H x.cells := by
+  induction i with
+  | zero => exact ⟨pos,rfl⟩
+  | succ i ih =>
+    rw [Function.iterate_succ_apply']
+    simp only [fundedMotor,Equiv.coe_fn_mk,fundedMove] at *
+    split
+    · next h => exact ⟨h.2,by simpa only [tapeMove,sub_add_cancel] using ih.2⟩
+    · exact ih
+
+omit [Fintype Ω] in
+theorem funded_agrees {w : ℝ} {n : ℕ} {x : Ω} (ok : ¬runShort bath u p n w x)
+    {i : ℕ} (hi : i ≤ n) :
+    let H := tapeEnergy (motorGaps bath p n) n
+    (fundedMotor H)^[i] (loadedTape (u x) w) = (tapeMotor H)^[i] (loadedTape (u x) w) := by
+  intro H
+  have safe (j : ℕ) (hj : j ≤ n) : 0 ≤ ((tapeMotor H)^[j] (loadedTape (u x) w)).work := by
+    have h : w - ((tapeMotor H)^[j] (loadedTape (u x) w)).work ≤ w :=
+      le_of_not_gt (fun l => ok ⟨j,hj,l⟩)
+    linarith
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply',ih (by omega)]
+    have a := safe i (by omega)
+    have b := safe (i+1) hi
+    rw [Function.iterate_succ_apply'] at b
+    simp only [fundedMotor,tapeMotor,Equiv.coe_fn_mk,fundedMove] at *
+    simp only [a,b,and_self,ite_true]
+
+def fundedError (p : ℝ) (n : ℕ) (w : ℝ) :=
+  ∑ x, μ.prob x * tapeBit (((fundedMotor (tapeEnergy (motorGaps bath p n) n))^[n]
+    (loadedTape (u x) w)).flag)
+
+theorem funded_error {n : ℕ} (law : TapeLaw μ u p n) (w : ℝ) :
+    fundedError bath μ u p n w ≤ cellStep p n + shortRisk bath μ u p n w := by
+  rw [← motor_error bath p n μ u law w,shortRisk,← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro x _
+  split
+  · have h := μ.nonneg x
+    unfold tapeBit
+    split <;> split <;> linarith
+  · next ok =>
+      have e := funded_agrees bath u ok (le_refl n)
+      simp [e]
+
+theorem funded_accuracy (hp : 0 < p) (lp : p < 1) {w ε : ℝ} (pos : 0 < w)
+    (budget : bath.kT * (Real.binEntropy p + 2 * max 0 (-cellBias p)) < w * ε) :
+    ∀ᶠ n in atTop, fundedError bath (motorInputs hp lp n) tapeLoad p n w < ε := by
+  obtain ⟨δ,hδ,δε⟩ := exists_between ((div_lt_iff₀' pos).mpr budget)
+  have h := reserve_eventual bath hp lp pos ((div_lt_iff₀' pos).mp hδ)
+  filter_upwards [h,(cell_error p).eventually (gt_mem_nhds (sub_pos.mpr δε))] with i hi he
+  exact (funded_error bath _ _ (motor_product hp lp i) w).trans_lt (by linarith)
+end
+end ReserveRisk
+
 end CurrentVote
 
 end FinitePeak
@@ -36714,5 +36950,19 @@ end QuarterField
 #print axioms motor_support
 #print axioms motor_limit
 #print axioms motor_overdraw
+#print axioms spent_step
+#print axioms reserve_order
+#print axioms path_cap
+#print axioms reserve_entropy
+#print axioms cap_mean
+#print axioms short_bound
+#print axioms reserve_sufficient
+#print axioms reserve_eventual
+#print axioms funded_twice
+#print axioms funded_head
+#print axioms funded_safe
+#print axioms funded_agrees
+#print axioms funded_error
+#print axioms funded_accuracy
 end
 end SpineCutBudget.Orbit
