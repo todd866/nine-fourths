@@ -738,6 +738,18 @@ Choose a threshold δ > 0 and risk α between zero and one before sampling. Take
 
 For δ = 0.05 and α = 0.05 this gives 24,000 shots per setting, 72,000 total. [Orbit.bounce_population](../checks/SpineOrbit.lean#L16125) gives the centered bounce gap as (1 − 2p₀) times the difference between sin²(b) and sin²(b/cosh(ad)). Half that gap is a possible design threshold for a specified bounce. The variance bound is sufficient and can be conservative. It covers sampling error for a single prespecified test. Calibration errors, angle ambiguity and searches across intervals need separate treatment.
 
+### Can the same probe distinguish two families without knowing the trajectory?
+
+[Orbit.thermal_window](../checks/SpineOrbit.lean#L16285) uses three fixed settings −d, 0, d. Choose a cap A on the positive free rate and a positive floor a on the centered bounce rate. The drive is b = π/(4 cosh(A d)). For every normalized free profile the outer inverse scales sum to twice the hyperbolic cosine of its rate times d, independently of the initial slope. [Orbit.free_window](../checks/SpineOrbit.lean#L16169) keeps both angles in range. Centered bounces have inverse scale at most one.
+
+With geometric initial ladder ratio q in (0,1), set p₀ = q/(1+q). Use half the predicted bounce gap at the floor rate as threshold δ.
+
+    δ = (1 − 2p₀) (sin²(b) − sin²(b/cosh(a d))) / 2
+
+[Orbit.window_test](../checks/SpineOrbit.lean#L16255) bounds each family’s error probability by α using ⌈3/(α δ²)⌉ independent shots per setting. For example, with q = 1/9, A = a = d = 1 and α = 0.05, numerical evaluation gives b ≈ 0.509, δ ≈ 0.05302 and 21,348 shots per setting. Use the formula before rounding.
+
+The center, rate bounds and preparation are design inputs. [Orbit.thermal_ready](../checks/SpineOrbit.lean#L16194) gives eventual cooling for a general initial ladder, without a preparation budget or an exact baseline at finite depth. Other trajectories and unknown center searches are outside this comparison.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -777,6 +789,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Common probe | [Orbit.thermal_window](../checks/SpineOrbit.lean#L16285) | A geometric ladder fixes the threshold and sample budget for two families before sampling. | Known ratio in (0,1), normalized free profiles below a rate cap and centered bounces above a rate floor. |
+| Common probe | [Orbit.window_test](../checks/SpineOrbit.lean#L16255) | One threshold controls false alarms on free profiles and misses on centered bounces. | Known cold baseline, common drive, independent batches and prescribed spacing. |
+| Common probe | [Orbit.window_alarm](../checks/SpineOrbit.lean#L16211) | The free family has false alarm probability at most the risk. | Normalized at the middle setting with a positive bounded rate. |
+| Common probe | [Orbit.design_mono](../checks/SpineOrbit.lean#L16236) | Centered bounce population gap increases weakly with rate. | Fixed drive from the free rate cap and cold baseline. |
+| Common probe | [Orbit.free_pair](../checks/SpineOrbit.lean#L16160) | The sum of outer inverse scales is twice the hyperbolic cosine of rate times spacing. | Normalized free profile. |
+| Common probe | [Orbit.free_window](../checks/SpineOrbit.lean#L16169) | The proposed drive keeps all three free settings on the increasing branch. | Positive rate at most the chosen cap. |
+| Common probe | [Orbit.window_positive](../checks/SpineOrbit.lean#L16153) | The common drive is positive. | Real spacing and cap. |
+| Common probe | [Orbit.window_small](../checks/SpineOrbit.lean#L16156) | The common drive is at most π/2. | Applies directly to inverse scales at most one. |
+| Common probe | [Orbit.thermal_ready](../checks/SpineOrbit.lean#L16194) | Any initial ladder eventually gives a baseline below half. | No explicit preparation depth. |
+| Common probe | [Orbit.geometric_ready](../checks/SpineOrbit.lean#L16200) | A geometric ladder starts with excitation q/(1+q). | Geometric initial distribution supplied. |
 | Finite peak test | [Orbit.finite_peak_test](../checks/SpineOrbit.lean#L16094) | The probability of an unsupported positive claim or missing a peak of at least twice the threshold is at most the chosen risk. | Three independent batches, common baseline below half and all drive angles at most π/2. |
 | Finite peak test | [Orbit.bounce_population](../checks/SpineOrbit.lean#L16125) | The centered bounce has an explicit positive finite-drive population gap. | Nonzero rate, positive spacing, increasing response branch. |
 | Finite peak test | [Orbit.probe_order](../checks/SpineOrbit.lean#L16072) | Ordering the population probabilities orders the inverse scales. | Positive common drive and increasing response branch. |
@@ -2398,6 +2420,13 @@ python3 tools/registration_map.py --route Orbit.finite_peak_test Orbit.gap_stres
 python3 tools/registration_map.py --route Orbit.finite_peak_test Orbit.peak_budget
 python3 tools/registration_map.py --route Orbit.peak_budget Orbit.tie_tail
 python3 tools/registration_map.py --route Orbit.bounce_population Orbit.shot_population
+python3 tools/registration_map.py --route Orbit.thermal_window Orbit.geometric_ready
+python3 tools/registration_map.py --route Orbit.thermal_window Orbit.window_test
+python3 tools/registration_map.py --route Orbit.window_test Orbit.window_alarm
+python3 tools/registration_map.py --route Orbit.window_test Orbit.design_mono
+python3 tools/registration_map.py --route Orbit.window_test Orbit.bounce_population
+python3 tools/registration_map.py --route Orbit.window_alarm Orbit.free_pair
+python3 tools/registration_map.py --route Orbit.window_alarm Orbit.finite_peak_test
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

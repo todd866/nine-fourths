@@ -16147,6 +16147,158 @@ theorem bounce_population (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : �
   rw [shot_population,shot_population,z,mul_one,e,← div_eq_mul_inv,pop,pop]
   ring
 
+
+def windowDrive (A d : ℝ) := Real.pi / (4 * Real.cosh (A*d))
+
+theorem window_positive (A d : ℝ) : 0 < windowDrive A d :=
+  div_pos Real.pi_pos (mul_pos (by norm_num) (Real.cosh_pos _))
+
+theorem window_small (A d : ℝ) : windowDrive A d ≤ Real.pi / 2 := by
+  apply div_le_div_of_nonneg_left Real.pi_pos.le (by norm_num)
+  linarith [Real.one_le_cosh (A*d)]
+
+theorem free_pair (f : Profile) {a : ℝ} (ha : 0 < a) (free : Solves f a)
+    (init : f.1 0 = 0) (d : ℝ) :
+    wave f (0-d) + wave f (0+d) = 2 * Real.cosh (a*d) := by
+  have l := Conformal.Affine.shape f free init (-d)
+  rw [mul_neg,neg_neg] at l
+  rw [zero_sub,zero_add,wave,wave,Real.cosh_eq]
+  apply mul_left_cancel₀ (show 2*a ≠ 0 by positivity)
+  linear_combination l + Conformal.Affine.shape f free init d
+
+theorem free_window (f : Profile) {a A d : ℝ} (ha : 0 < a) (cap : a ≤ A)
+    (hd : 0 < d) (free : Solves f a) (init : f.1 0 = 0) :
+    let b := windowDrive A d
+    b * wave f (0-d) ≤ Real.pi/2 ∧ b * wave f 0 ≤ Real.pi/2 ∧
+      b * wave f (0+d) ≤ Real.pi/2 := by
+  intro b
+  have z : wave f 0 = 1 := by simp [wave,init]
+  have p := mul_pos ha hd
+  have q := p.le.trans (mul_le_mul_of_nonneg_right cap hd.le)
+  have e := Real.cosh_strictMonoOn.monotoneOn p.le q (mul_le_mul_of_nonneg_right cap hd.le)
+  have bound : b * (wave f (0-d) + wave f (0+d)) ≤ Real.pi/2 := by
+    rw [free_pair f ha free init]
+    apply le_trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left e
+      (by norm_num : (0:ℝ) ≤ 2)) (window_positive A d).le)
+    unfold windowDrive
+    have nz := Real.cosh_pos (A*d)
+    field_simp
+    norm_num
+  have pos : 0 < b := window_positive A d
+  rw [mul_add] at bound
+  rw [z,mul_one]
+  have pl : 0 < wave f (0-d) := Real.exp_pos _
+  have pr : 0 < wave f (0+d) := Real.exp_pos _
+  exact ⟨by linarith [mul_pos pos pr],window_small A d,by linarith [mul_pos pos pl]⟩
+
+theorem thermal_ready (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (lt : q < 1) :
+    ∀ᶠ l in atTop, last P hq l < 1/2 := by
+  apply (ContactField.prepared P hq lt).eventually (gt_mem_nhds _)
+  rw [Response.excited,div_lt_div_iff₀ (by positivity) (by norm_num)]
+  linarith
+
+theorem geometric_ready {q : ℝ} (hq : 0 < q) (lt : q < 1) :
+    last (geom q hq.le lt) hq 0 = Response.excited q := by
+  rw [last_eq,fraction,PairBalance.Supply.starts]
+  change (1 - (1-q)*q^0) / (1+q) = q / (1+q)
+  ring
+
+
+def windowLaw (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l m : ℕ) (A d : ℝ) (f : Profile) :=
+  let Q := probeAt P hq k l f (windowDrive A d)
+  peakLaw m (Q (0-d)) (Q 0) (Q (0+d))
+
+theorem window_alarm (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
+    (cold : last P hq l < 1/2) {a A d δ risk : ℝ} (ha : 0 < a) (cap : a ≤ A)
+    (hd : 0 < d) (pos : 0 < δ) (pr : 0 < risk) (enough : peakShots δ risk ≤ m)
+    (f : Profile) (free : Solves f a) (init : f.1 0 = 0) :
+    eventMass (windowLaw P hq k l m A d f) (fun w => δ < peakRead w) ≤ risk := by
+  obtain ⟨left,mid,right⟩ := free_window f ha cap hd free init
+  have bound := finite_peak_test P hq k l cold f (window_positive A d) 0 hd
+    (by norm_num : (0:ℝ) < 1) left mid right pos pr enough
+  have no : ¬ localTurn f 0 d 1 := fun h => h.1 a free
+  refine le_trans ?_ bound
+  unfold eventMass
+  apply Finset.sum_le_sum
+  intro w _
+  by_cases hit : δ < peakRead w
+  · simp [hit,no,windowLaw]
+  rw [ite_eq_right hit]
+  split
+  · exact ProbDist.nonneg _ _
+  exact le_rfl
+
+
+def designGap (p A a d : ℝ) :=
+  let b := windowDrive A d
+  (1-2*p) * (Real.sin b ^ 2 - Real.sin (b / Real.cosh (a*d)) ^ 2)
+
+theorem design_mono {p A a r d : ℝ} (cold : p < 1/2) (ha : 0 < a) (le : a ≤ r)
+    (hd : 0 < d) : designGap p A a d ≤ designGap p A r d := by
+  let b := windowDrive A d
+  have hb : 0 < b := window_positive A d
+  have e := mul_pos ha hd
+  have h := mul_le_mul_of_nonneg_right le hd.le
+  have cmp := Real.cosh_strictMonoOn.monotoneOn e.le (e.le.trans h) h
+  have lo : 0 < b / Real.cosh (r*d) := div_pos hb (Real.cosh_pos _)
+  have ord := div_le_div_of_nonneg_left hb.le (Real.cosh_pos _) cmp
+  have hi : b / Real.cosh (a*d) ≤ Real.pi / 2 :=
+    (div_le_self hb.le (Real.one_le_cosh _)).trans (window_small A d)
+  have ord' := Real.strictMonoOn_sin.monotoneOn
+    (show b / Real.cosh (r*d) ∈ Set.Icc (-(Real.pi/2)) (Real.pi/2) from
+      ⟨by linarith [Real.pi_pos],ord.trans hi⟩)
+    ⟨by linarith [Real.pi_pos],hi⟩ ord
+  have nn := Real.sin_nonneg_of_nonneg_of_le_pi lo.le ((ord.trans hi).trans (by linarith [Real.pi_pos]))
+  exact mul_le_mul_of_nonneg_left (sub_le_sub_left (pow_le_pow_left₀ nn ord' 2) _)
+    (by linarith : 0 ≤ 1-2*p)
+
+theorem window_test (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ)
+    (cold : last P hq l < 1/2) (A : ℝ) {a d risk : ℝ}
+    (ha : 0 < a) (hd : 0 < d) (pr : 0 < risk) :
+    let δ := designGap (last P hq l) A a d / 2
+    0 < δ ∧ ∀ m, peakShots δ risk ≤ m →
+      (∀ (f : Profile) (r : ℝ), 0 < r → r ≤ A → Solves f r → f.1 0 = 0 →
+        eventMass (windowLaw P hq k l m A d f) (fun w => δ < peakRead w) ≤ risk) ∧
+      ∀ r, a ≤ r →
+        eventMass (windowLaw P hq k l m A d (bounce r)) (fun w => peakRead w ≤ δ) ≤ risk := by
+  intro δ
+  have score (r : ℝ) (hr : 0 < r) := bounce_population P hq k l cold hr.ne' hd
+    (window_positive A d) (window_small A d)
+  have pos : 0 < δ := half_pos (lt_of_lt_of_eq (score a ha).2 (score a ha).1)
+  refine ⟨pos,fun m enough => ⟨?_,?_⟩⟩
+  · intro f r hr cap free init
+    exact window_alarm P hq k l cold hr cap hd pos pr enough f free init
+  intro r le
+  have h := score r (ha.trans_le le)
+  unfold windowLaw
+  dsimp only
+  apply peak_budget _ _ _ pos pr enough
+  intro w miss
+  rw [h.1]
+  change peakRead w ≤ δ at miss
+  change δ ≤ |peakRead w - designGap (last P hq l) A r d|
+  have cmp := design_mono (A := A) cold ha le hd
+  unfold δ at *
+  linarith only [cmp,miss,neg_le_abs (peakRead w - designGap (last P hq l) A r d)]
+
+
+theorem thermal_window {q : ℝ} (hq : 0 < q) (lt : q < 1) (k : ℕ)
+    (A : ℝ) {a d risk : ℝ} (ha : 0 < a) (hd : 0 < d) (pr : 0 < risk) :
+    let P := geom q hq.le lt
+    let δ := designGap (Response.excited q) A a d / 2
+    0 < δ ∧ ∀ m, peakShots δ risk ≤ m →
+      (∀ (f : Profile) (r : ℝ), 0 < r → r ≤ A → Solves f r → f.1 0 = 0 →
+        eventMass (windowLaw P hq k 0 m A d f) (fun w => δ < peakRead w) ≤ risk) ∧
+      ∀ r, a ≤ r →
+        eventMass (windowLaw P hq k 0 m A d (bounce r)) (fun w => peakRead w ≤ δ) ≤ risk := by
+  intro P δ
+  have cold : last P hq 0 < 1/2 := by
+    rw [geometric_ready hq lt,Response.excited,div_lt_div_iff₀ (by positivity) (by norm_num)]
+    linarith
+  have test := window_test P hq k 0 cold A ha hd pr
+  rw [geometric_ready hq lt] at test
+  exact test
+
 end FinitePeak
 
 end CurrentMetric
@@ -17065,5 +17217,15 @@ end QuarterField
 #print axioms probe_order
 #print axioms finite_peak_test
 #print axioms bounce_population
+#print axioms window_positive
+#print axioms window_small
+#print axioms free_pair
+#print axioms free_window
+#print axioms thermal_ready
+#print axioms geometric_ready
+#print axioms window_alarm
+#print axioms design_mono
+#print axioms window_test
+#print axioms thermal_window
 end
 end SpineCutBudget.Orbit
