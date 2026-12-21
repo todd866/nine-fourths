@@ -8657,6 +8657,131 @@ theorem oscillator_arrow (P : LadderState ℕ) {q : ℝ} (hq : 0 < q)
   intro coin
   rw [switch_arrow j blank coin law ht hm,oscillator_bias]
 
+
+open PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare
+  (classical_entropy)
+
+def recordJoint (L : X → Y) (blank : Y) (ρ : DensityMatrix X) :=
+  unitaryConjDensity (measurementUnitary_isUnitary L blank).2 (initialJointDensity ρ blank)
+
+theorem record_marginal (L : X → Y) (blank : Y) (ρ : DensityMatrix X) :
+    margM (recordJoint L blank ρ) = classicalState (pushDist L (diagDist ρ)) := by
+  apply DensityMatrix.ext
+  change partialTraceLeft (measurementDilation L blank ρ.mat) = _
+  rw [partialTraceLeft_measurementDilation,← blockDist_eq_pushDist]
+  ext i j
+  simp only [classicalState,Matrix.diagonal_apply,blockDist_prob_ofReal]
+
+theorem record_product (ρ : DensityMatrix X) (τ : DensityMatrix Y) :
+    diagDist (kronDensity ρ τ) = (diagDist ρ).prod (diagDist τ) := by
+  ext ⟨i,j⟩
+  simp [diagDist,kronDensity,ProbDist.prod,Complex.mul_re,(ρ.diag_nonneg_re i).2]
+
+omit [DecidableEq X] in
+theorem record_control (p : ProbDist X) (q : ProbDist Y) (branch : X → Bool) :
+    pushDist (fun a : X × Y => (branch a.1,a.2)) (p.prod q) = (pushDist branch p).prod q := by
+  ext ⟨b,y⟩
+  simp only [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,ProbDist.prod,Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro i _
+  by_cases e : branch i = b <;> simp [e]
+
+def controllerJoint (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (t : ℤ) :=
+  recordJoint (switchLabel j blank t ∘ fun a : X × (Fin m → Y) => (branch a.1,a.2))
+    (false,fun _ => blank) (kronDensity ρ (sqrtState (independentCopies m law)))
+
+def controllerH (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (t : ℤ) :=
+  vonNeumannEntropy (margM (controllerJoint ρ branch j blank law t))
+
+theorem controller_entropy (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (t : ℤ) :
+    controllerH ρ branch j blank law t =
+      switchEntropy j blank (pushDist branch (diagDist ρ)) law t := by
+  rw [controllerH,controllerJoint,record_marginal,classical_entropy,record_product,diagDist_sqrtState,
+    ← pushDist_pushDist,record_control,switchEntropy,retained_entropy]
+
+def excited (i : Fin 2) : Bool := decide (i = 1)
+
+theorem gate_control (ρ : DensityMatrix (X × Fin 2)) :
+    pushDist (fun a => excited a.2) (diagDist ρ) = wire (diagDist (margM ρ)) := by
+  ext b
+  cases b <;> simp [wire,diagDist,margM,partialTraceLeft_apply,Complex.re_sum,pushDist,
+    Finset.sum_filter,Fintype.sum_prod_type,Fin.sum_univ_two,excited]
+
+
+/-- Keep the full feedback output, including the oscillator auxiliaries,
+as a quantum control. No distribution is extracted between the gates. -/
+def gateRecord (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ)
+    (j : Fin m) (blank : Y) (law : ProbDist Y) (t : ℤ) :=
+  controllerH (move (writeBit (signJoint P hq k l x)))
+    (fun a => excited a.2) j blank law t
+
+theorem gate_record_entropy (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ)
+    (j : Fin m) (blank : Y) (law : ProbDist Y) (t : ℤ) :
+    gateRecord P hq k l x j blank law t =
+      switchEntropy j blank (wire (label P hq k l x)) law t := by
+  rw [gateRecord,controller_entropy,gate_control]
+  rfl
+
+def gatePopulation (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ)
+    (blank : Y) (law : ProbDist Y) :=
+  let H := fun t => gateRecord P hq k l x (0 : Fin 2) blank law t
+  (1 + (H 2 - H (-2)) / shannonEntropy law) / 2
+
+theorem gate_population (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ)
+    (blank : Y) (law : ProbDist Y) :
+    gatePopulation P hq k l x blank law = priceReading bath blank law (label P hq k l x) := by
+  have eq := switch_price bath (0 : Fin 2) blank (wire (label P hq k l x)) law
+    (show 0 < (2 : ℕ) by decide) le_rfl
+  rw [← switch_arrow (0 : Fin 2) blank (wire (label P hq k l x)) law (show 0 < (2 : ℕ) by decide) le_rfl] at eq
+  norm_num at eq
+  unfold gatePopulation priceReading
+  simp only [gate_record_entropy,eq,mul_div_mul_left _ _ bath.kT_pos.ne']
+
+def quantumPop (blank : Y) (law : ProbDist Y) (extra : Fin n → ℕ)
+    (l : ℕ) (u : Fin d → ℝ) (t : ℝ) (i : Fin n) :=
+  gatePopulation (initial i) (D.valid i).1 (extra i + 2) l (t * (D.row i ⬝ᵥ u)) blank law
+
+def quantumFlux (blank : Y) (law : ProbDist Y) (extra : Fin n → ℕ) (depth : ℝ → ℕ)
+    (u : Fin d → ℝ) (t : ℝ) :=
+  let p := quantumPop initial D blank law extra (depth t) u
+  ∑ i, D.ħ * D.ω i * ((p t i - p 0 i) / t^2)
+
+def quantumHeat (blank : Y) (law : ProbDist Y) (extra : Fin n → ℕ) (depth : ℝ → ℕ)
+    (u : Fin d → ℝ) (t : ℝ) :=
+  let p := quantumPop initial D blank law extra (depth t) u
+  ∑ i, (bath.kT * Real.binEntropy (p t i) - bath.kT * Real.binEntropy (p 0 i)) / t^2
+
+theorem quantum_readings (blank : Y) (law : ProbDist Y) (extra : Fin n → ℕ)
+    (depth : ℝ → ℕ) (u : Fin d → ℝ) :
+    quantumFlux initial D blank law extra depth u = scanFlux initial bath D blank law extra depth u ∧
+    quantumHeat initial bath D blank law extra depth u = scanHeat initial bath D blank law extra depth u := by
+  constructor <;> funext t <;> simp only [quantumFlux,quantumHeat,quantumPop,gate_population bath,scanHeat,scanFlux,scanPop]
+
+
+theorem controller_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (blank : Y) (law : ProbDist Y) (active : 0 < shannonEntropy law)
+    (design : M → Design d n) (start : M → Fin n → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (design x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => quantumHeat (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth u t -
+        quantumFlux (seed x) (running (design x) (start x) (steps t)) blank law (design x).extra depth u t) (𝓝[≠] 0) (𝓝 0))
+    (flux : ∀ x, ∀ k ∈ fan hd, Tendsto (fun t => quantumFlux (seed x) (running (design x) (start x) (steps t)) blank law (design x).extra depth k t)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x, ∀ k ∈ fan hd, Tendsto (fun t => quantumHeat (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth k t)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  have e (x : M) (u : Fin d → ℝ) (t : ℝ) := quantum_readings (seed x) (bath x)
+    (running (design x) (start x) (steps t)) blank law (design x).extra depth u
+  simp only [(e _ _ _).1,(e _ _ _).2] at test flux ⊢
+  exact switch_field hd F blank law active design start long seed deep bath temp test flux
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -9162,5 +9287,14 @@ end Chart
 #print axioms switch_field
 #print axioms oscillator_bias
 #print axioms oscillator_arrow
+#print axioms record_marginal
+#print axioms record_product
+#print axioms record_control
+#print axioms controller_entropy
+#print axioms gate_control
+#print axioms gate_record_entropy
+#print axioms gate_population
+#print axioms quantum_readings
+#print axioms controller_field
 end
 end SpineCutBudget.Orbit

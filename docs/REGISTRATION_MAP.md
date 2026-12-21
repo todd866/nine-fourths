@@ -393,6 +393,14 @@ python3 tools/registration_map.py --refs head_direction
 
 An optional `--extra PATH` on the build command adds a local JSONL catalog of the same format. Supply it again on rebuild. Keep databases containing unpublished references local.
 
+### Can the oscillator write the controller record without sampling?
+
+[Orbit.gate_record_entropy](../checks/SpineOrbit.lean#L8721) feeds the entire feedback output into a controlled unitary write together with an independent data word. The oscillator auxiliaries are still present. Only after the write do we trace out the source. [Orbit.controller_entropy](../checks/SpineOrbit.lean#L8698) gives the same record entropy as the calculation using a sampled control bit. This statement concerns the record marginal. The full joint states need not agree.
+
+[Orbit.gate_population](../checks/SpineOrbit.lean#L8733) uses the entropy difference between the +2 and −2 output records. With positive data entropy this recovers the excited population. [Orbit.quantum_readings](../checks/SpineOrbit.lean#L8757) restores both array responses, and [Orbit.controller_field](../checks/SpineOrbit.lean#L8764) carries them through the conditional field test.
+
+This realizes the probability connection above by a finite circuit for each requested displacement. The circuit writes the final label directly. It does not show that one autonomous Hamiltonian generates the head motion, prepares fresh data and blank memory or produces the assumed horizon geometry.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -432,6 +440,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Quantum controller | [Orbit.record_marginal](../checks/SpineOrbit.lean#L8667) | Tracing the source after a unitary write gives the diagonal record law. | A blank pointer and a deterministic basis label. |
+| Quantum controller | [Orbit.record_product](../checks/SpineOrbit.lean#L8675) | Independent quantum inputs give product diagonal populations. | A tensor product input. |
+| Quantum controller | [Orbit.record_control](../checks/SpineOrbit.lean#L8681) | Routing by the control leaves the independent data law unchanged. | A deterministic binary selector. |
+| Quantum controller | [Orbit.controller_entropy](../checks/SpineOrbit.lean#L8698) | The entropy of the physical record equals the predicted switch entropy. | A measurement dilation for a specified displacement and a fresh independent word. |
+| Quantum controller | [Orbit.gate_control](../checks/SpineOrbit.lean#L8707) | The excited branch weight is the feedback pointer population. | The gate retains all other coordinates. |
+| Quantum controller | [Orbit.gate_record_entropy](../checks/SpineOrbit.lean#L8721) | A joint quantum write gives the same record entropy as the sampled law calculation. | The extra data have square-root amplitudes and the record starts blank. |
+| Quantum controller | [Orbit.gate_population](../checks/SpineOrbit.lean#L8733) | Two directional output entropies give the normalized price reading. | Population recovery requires positive data entropy. |
+| Quantum controller | [Orbit.quantum_readings](../checks/SpineOrbit.lean#L8757) | Both finite array responses can be read from output memory entropies. | Two displacement settings and the zero-drive reference. |
+| Quantum controller | [Orbit.controller_field](../checks/SpineOrbit.lean#L8764) | Memory readings from the joint circuit give the conditional Einstein field test. | Given geometry, temperature, calibration, flux and limiting schedules. |
 | Oscillator control | [Orbit.price_population](../checks/SpineOrbit.lean#L8566) | Two directional clearing thresholds recover the excited population. | Known bath and independent data with positive entropy. Excited maps to true. |
 | Oscillator control | [Orbit.scan_population](../checks/SpineOrbit.lean#L8586) | The decoded finite sign-gate label reproduces the observed rotated population. | At the level of outcome distributions. |
 | Oscillator control | [Orbit.scan_exact](../checks/SpineOrbit.lean#L8606) | Driven and undriven readings recover the energy and entropy responses exactly. | Same feedback and contact depth for both readings. Known mode energies. |
@@ -1507,6 +1524,13 @@ python3 tools/registration_map.py --route Orbit.switch_field Orbit.scan_exact
 python3 tools/registration_map.py --route Orbit.switch_field Orbit.scan_population
 python3 tools/registration_map.py --route Orbit.switch_field Orbit.price_population
 python3 tools/registration_map.py --route Orbit.switch_field Orbit.switch_price
+python3 tools/registration_map.py --route Orbit.controller_field Orbit.switch_field
+python3 tools/registration_map.py --route Orbit.controller_field Orbit.quantum_readings
+python3 tools/registration_map.py --route Orbit.controller_field Orbit.gate_record_entropy
+python3 tools/registration_map.py --route Orbit.controller_field Orbit.record_marginal
+python3 tools/registration_map.py --route Orbit.controller_field Orbit.record_product
+python3 tools/registration_map.py --route Orbit.controller_field Orbit.gate_control
+python3 tools/registration_map.py --route Orbit.controller_field Orbit.switch_price
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
