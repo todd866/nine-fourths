@@ -23262,6 +23262,177 @@ theorem rate_transition (rates : BalancedRates
 
 end RateSpectrum
 
+section MicroRates
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {J Y : Type} [Fintype J] [DecidableEq J] [Fintype Y] [DecidableEq Y]
+
+structure ReciprocalGate (E : J → ℝ) (F : Y → ℝ) where
+  U : Matrix (J × Y) (J × Y) ℂ
+  unitary : Uᴴ * U = 1
+  reciprocal : ∀ x y, Complex.normSq (U x y) = Complex.normSq (U y x)
+  conserve : ∀ i a j b, U (j,b) (i,a) ≠ 0 → E i + F a = E j + F b
+
+variable {E : J → ℝ} {F : Y → ℝ} (gate : ReciprocalGate E F) (β : ℝ)
+
+theorem micro_column (i : J) (a : Y) :
+    ∑ j, ∑ b, Complex.normSq (gate.U (j,b) (i,a)) = 1 := by
+  apply Complex.ofReal_injective
+  have eq := congrArg (fun M : Matrix (J × Y) (J × Y) ℂ => M (i,a) (i,a)) gate.unitary
+  simpa only [Matrix.mul_apply,Matrix.conjTranspose_apply,Matrix.one_apply_eq,
+    Fintype.sum_prod_type,Complex.ofReal_sum,Complex.normSq_eq_conj_mul_self,
+    Complex.ofReal_one,Complex.star_def] using eq
+
+variable [Nonempty Y]
+
+noncomputable def microRate (i j : J) :=
+  ∑ a, ∑ b, FoldThermo.prob F β a * Complex.normSq (gate.U (j,b) (i,a))
+
+theorem micro_nonneg (i j : J) : 0 ≤ microRate gate β i j :=
+  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
+    mul_nonneg (FoldThermo.prob_pos _ _ _).le (Complex.normSq_nonneg _)
+
+theorem micro_normal (i : J) : ∑ j, microRate gate β i j = 1 := by
+  unfold microRate
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.mul_sum,micro_column,mul_one]
+  exact FoldThermo.sum_prob F β
+
+variable [Nonempty J]
+
+omit [Nonempty Y] [Nonempty J] in
+theorem micro_pair (i j : J) (a b : Y) :
+    FoldThermo.prob E β i * (FoldThermo.prob F β a * Complex.normSq (gate.U (j,b) (i,a))) =
+    FoldThermo.prob E β j * (FoldThermo.prob F β b * Complex.normSq (gate.U (i,a) (j,b))) := by
+  rw [gate.reciprocal (i,a),← mul_assoc,← mul_assoc]
+  by_cases z : gate.U (j,b) (i,a) = 0
+  · simp [z]
+  simp only [FoldThermo.prob,FoldThermo.weight,div_mul_div_comm,← Real.exp_add,← mul_add,
+    gate.conserve i a j b z]
+
+omit [Nonempty Y] [Nonempty J] in
+theorem micro_balance (i j : J) :
+    FoldThermo.prob E β i * microRate gate β i j =
+      FoldThermo.prob E β j * microRate gate β j i := by
+  simp only [microRate,Finset.mul_sum]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a _ => micro_pair gate β i j a b
+
+omit [Nonempty J] in
+theorem micro_edge {i j : J} {a b : Y} (edge : gate.U (j,b) (i,a) ≠ 0) :
+    0 < microRate gate β i j := by
+  refine Finset.sum_pos' (fun _ _ => Finset.sum_nonneg fun _ _ =>
+    mul_nonneg (FoldThermo.prob_pos _ _ _).le (Complex.normSq_nonneg _)) ⟨a,Finset.mem_univ _,?_⟩
+  exact Finset.sum_pos' (fun _ _ =>
+    mul_nonneg (FoldThermo.prob_pos _ _ _).le (Complex.normSq_nonneg _))
+    ⟨b,Finset.mem_univ _,mul_pos (FoldThermo.prob_pos _ _ _) (Complex.normSq_pos.mpr edge)⟩
+
+def MicroConnected := ∀ i j, Relation.EqvGen
+    (fun x y : J => ∃ a b, gate.U (y,b) (x,a) ≠ 0) i j
+
+noncomputable def microLaw (E : J → ℝ) (β : ℝ) : ProbDist J where
+  prob := FoldThermo.prob E β
+  nonneg i := (FoldThermo.prob_pos E β i).le
+  sum_eq_one := FoldThermo.sum_prob E β
+
+noncomputable def microNetwork (conn : MicroConnected gate) : BalancedRates (microLaw E β) where
+  rate := microRate gate β
+  nonneg := micro_nonneg gate β
+  balance := micro_balance gate β
+  connected i j := by
+    have h := conn i j
+    induction h with
+    | rel x y e =>
+      obtain ⟨a,b,u⟩ := e
+      have v : gate.U (x,a) (y,b) ≠ 0 := by
+        rw [← Complex.normSq_pos,gate.reciprocal]
+        exact Complex.normSq_pos.mpr u
+      exact .rel x y ⟨micro_edge gate β u,micro_edge gate β v⟩
+    | refl => exact .refl _
+    | symm _ _ _ ih => exact .symm _ _ ih
+    | trans _ _ _ _ _ h₁ h₂ => exact .trans _ _ _ h₁ h₂
+
+theorem micro_spectrum (conn : MicroConnected gate) (levels : J → ℝ)
+    (fit : ∀ i j, 0 < microRate gate β i j → 0 < microRate gate β j i →
+      levels j - levels i = Real.log (microRate gate β j i / microRate gate β i j)) (i j : J) :
+    levels j - levels i = β * (E j - E i) := by
+  rw [rate_unique (microNetwork gate β conn) levels fit]
+  simp only [surpriseLevel,microLaw,FoldThermo.log_prob]
+  ring
+
+theorem micro_contacts (conn : MicroConnected gate) (hot : β ≠ 0) (levels : J → ℝ)
+    (fit : ∀ i j, 0 < microRate gate β i j → 0 < microRate gate β j i →
+      levels j - levels i = Real.log (microRate gate β j i / microRate gate β i j))
+    (R : Matrix J J ℂ) :
+    gapContacts levels 1 (gapTimes levels) R = pinch (energyLabel E) R := by
+  apply balanced_gap
+  intro i j
+  rw [← energy_classes,← sub_eq_zero,micro_spectrum gate β conn levels fit,mul_eq_zero,
+    or_iff_right hot,sub_eq_zero]
+
+theorem micro_fit (conn : MicroConnected gate) (i j : J)
+    (a : 0 < microRate gate β i j) (b : 0 < microRate gate β j i) :
+    β * E j - β * E i = Real.log (microRate gate β j i / microRate gate β i j) := by
+  have eq := rate_gap (microNetwork gate β conn) i j a b
+  simp only [surpriseLevel,microLaw,FoldThermo.log_prob,microNetwork] at eq
+  linarith
+
+noncomputable def microOutput (R : Matrix J J ℂ) (i j : J) : ℂ :=
+  ∑ a, ∑ b, ∑ x, ∑ y, (FoldThermo.prob F β a : ℂ) *
+    gate.U (i,b) (x,a) * R x y * conj (gate.U (j,b) (y,a))
+
+omit [Nonempty Y] [Nonempty J] in
+theorem micro_diagonal (law : J → ℝ) (i : J) :
+    microOutput gate β (diagonal fun x => (law x : ℂ)) i i =
+      ↑(∑ x, law x * microRate gate β x i) := by
+  simp only [microOutput,diagonal_apply, mul_ite,ite_mul,mul_zero,zero_mul,Finset.sum_ite_eq,
+    Finset.mem_univ,ite_true,microRate,Complex.ofReal_sum,Complex.ofReal_mul,Finset.mul_sum]
+  rw [Finset.sum_comm (f := fun x a => ∑ b, (law x : ℂ) *
+    ((FoldThermo.prob F β a : ℂ) * (Complex.normSq (gate.U (i,b) (x,a)) : ℂ)))]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun b _ => ?_
+  rw [← Complex.mul_conj]
+  ring
+
+noncomputable def bitContact (f : Bool × Bool → Bool × Bool) (rev : Function.Involutive f) :
+    ReciprocalGate (fun _ : Bool => 0) (fun _ : Bool => 0) where
+  U := basisMove f
+  unitary := basis_unitary rev.injective
+  reciprocal x y := by
+    have e : x = f y ↔ y = f x := ⟨fun h => by rw [h,rev y],fun h => by rw [h,rev x]⟩
+    simp [basisMove,e]
+  conserve _ _ _ _ _ := rfl
+
+noncomputable def copyContact := bitContact (fun x => (x.1 ^^ x.2,x.2))
+  (by rintro ⟨x,y⟩; cases x <;> cases y <;> rfl)
+
+noncomputable def swapContact := bitContact Prod.swap (fun _ => rfl)
+
+theorem identical_rates (i j : Bool) :
+    microRate copyContact 1 i j = 1/2 ∧ microRate swapContact 1 i j = 1/2 := by
+  cases i <;> cases j <;>
+    norm_num [microRate,copyContact,swapContact,bitContact,basisMove,Fintype.sum_bool,
+      FoldThermo.prob,FoldThermo.partition,FoldThermo.weight]
+
+theorem different_coherence (R : Matrix Bool Bool ℂ) :
+    microOutput copyContact 1 R false true = (R false true + R true false) / 2 ∧
+    microOutput swapContact 1 R false true = 0 := by
+  norm_num [microOutput,copyContact,swapContact,bitContact,basisMove,Fintype.sum_bool,
+    FoldThermo.prob,FoldThermo.partition,FoldThermo.weight]
+  ring
+
+theorem coherence_witness :
+    let R := (sqrtState (ProbDist.uniform : ProbDist Bool)).mat
+    microOutput copyContact 1 R false true = 1/2 ∧ microOutput swapContact 1 R false true = 0 := by
+  dsimp only
+  rw [(different_coherence _).1,(different_coherence _).2]
+  norm_num [sqrtState,sqrtAmp,ProbDist.uniform,vecMulVec,← Complex.ofReal_mul,
+    Real.mul_self_sqrt]
+  rw [← mul_inv,← Complex.ofReal_mul,Real.mul_self_sqrt (by norm_num)]
+  norm_num [one_div]
+
+end MicroRates
+
 end CurrentVote
 
 end FinitePeak
@@ -24645,5 +24816,18 @@ end QuarterField
 #print axioms rate_threshold
 #print axioms rate_interval
 #print axioms rate_transition
+#print axioms micro_column
+#print axioms micro_nonneg
+#print axioms micro_normal
+#print axioms micro_pair
+#print axioms micro_balance
+#print axioms micro_edge
+#print axioms micro_spectrum
+#print axioms micro_contacts
+#print axioms micro_fit
+#print axioms micro_diagonal
+#print axioms identical_rates
+#print axioms different_coherence
+#print axioms coherence_witness
 end
 end SpineCutBudget.Orbit

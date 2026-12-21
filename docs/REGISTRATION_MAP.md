@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut. [Gate contributions](#which-gates-supply-the-energy) extend the balance to arbitrary inputs. [Detailed balance](#what-can-transition-rates-determine) fixes scaled gaps on a connected network.
+1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut. [Gate contributions](#which-gates-supply-the-energy) extend the balance to arbitrary inputs. [Detailed balance](#what-can-transition-rates-determine) fixes scaled gaps on a connected network. [Reversible contacts](#do-reversible-contacts-determine-the-quantum-channel-from-its-rates) can give identical rates and different coherences.
    - [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) determine a measurement partition. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) covers the limit with biased inputs.
    - The entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) checks reversibility.
    - [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a local maximum entropy interpretation. [One consistent history](#can-one-alternative-history-realize-the-local-entropy-maximum) can attain it only if later cuts generate no additional entropy. [Classical records alone](#what-does-the-complete-classical-record-determine) can leave the gain undetermined, even with [arbitrary later gates](#can-later-interactions-recover-the-first-entropy-gain).
@@ -1087,6 +1087,14 @@ For example, consider a three-site chain with rates 2 towards the centre and 1 a
 
 If p is the diagonal of the state σ at the start of a horizon interval, choose F = −log p. By [Orbit.rate_minimum](../checks/SpineOrbit.lean#L23210) the corresponding Gibbs state is the unique closest diagonal Gibbs reference in relative entropy. Its cost is the entropy increase on removing all off-diagonal entries of σ. By [Orbit.rate_transition](../checks/SpineOrbit.lean#L23248), bank information above this cost requires a gate coupling unequal starting populations within the interval. This test assumes a basis and balanced rates. It fixes neither the physical temperature nor the absolute energy scale.
 
+### Do reversible contacts determine the quantum channel from its rates?
+
+Take a finite system and a Gibbs auxiliary. A unitary acts on both, preserving their summed energy on each nonzero transition. Assume reciprocal squared amplitudes. For basis input i, sum the joint transition probabilities over auxiliary outputs and average over Gibbs inputs. [Orbit.micro_normal](../checks/SpineOrbit.lean#L23294) and [Orbit.micro_balance](../checks/SpineOrbit.lean#L23313) give a normalized system transition matrix satisfying detailed balance. [Orbit.micro_diagonal](../checks/SpineOrbit.lean#L23384) checks the population formula against the reduced quantum output.
+
+With connected support, [Orbit.micro_fit](../checks/SpineOrbit.lean#L23372) and [Orbit.micro_spectrum](../checks/SpineOrbit.lean#L23354) recover β times each system energy difference from these probabilities. The forward model still supplies the energies and auxiliary preparation. At nonzero β, [Orbit.micro_contacts](../checks/SpineOrbit.lean#L23362) uses the recovered gaps to build a separate dephasing schedule.
+
+**The original gate can behave differently.** Consider two bits with flat energies and a uniform auxiliary. One gate flips the system bit when the auxiliary is one. The other swaps the bits. Both gates are their own inverses. [Orbit.identical_rates](../checks/SpineOrbit.lean#L23411) gives probability 1/2 for every input-output pair of system basis labels. For a uniform superposition, [Orbit.coherence_witness](../checks/SpineOrbit.lean#L23424) gives an output off-diagonal entry of 1/2 for the controlled flip and zero for swap. Population data alone therefore leave the coherence action undetermined, even with reciprocal amplitudes in magnitude and energy conservation.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1126,6 +1134,19 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible contacts | [Orbit.micro_column](../checks/SpineOrbit.lean#L23277) | Squared amplitudes from each joint input sum to one. | Finite unitary gate. |
+| Reversible contacts | [Orbit.micro_nonneg](../checks/SpineOrbit.lean#L23290) | Each reduced transition probability is nonnegative. | Gibbs auxiliary. |
+| Reversible contacts | [Orbit.micro_normal](../checks/SpineOrbit.lean#L23294) | The reduced probabilities sum to one for each input. | Sum over discarded auxiliary outputs. |
+| Reversible contacts | [Orbit.micro_pair](../checks/SpineOrbit.lean#L23303) | Joint thermal weights times transition probabilities agree under reversal. | Reciprocity and additive energy conservation on nonzero amplitudes. |
+| Reversible contacts | [Orbit.micro_balance](../checks/SpineOrbit.lean#L23313) | Summing over auxiliary levels gives system detailed balance. | Common inverse temperature. |
+| Reversible contacts | [Orbit.micro_edge](../checks/SpineOrbit.lean#L23321) | A nonzero joint amplitude gives a positive reduced transition. | Finite Gibbs auxiliary. |
+| Reversible contacts | [Orbit.micro_spectrum](../checks/SpineOrbit.lean#L23354) | All fits to observed log ratios have the same scaled differences as the interaction spectrum. | Connected system transitions. |
+| Reversible contacts | [Orbit.micro_contacts](../checks/SpineOrbit.lean#L23362) | The separate balanced contact schedule recovers the system energy partition. | Connected support, nonzero inverse temperature. |
+| Reversible contacts | [Orbit.micro_fit](../checks/SpineOrbit.lean#L23372) | The scaled system spectrum fits all bidirectional log ratios. | Connected support. |
+| Reversible contacts | [Orbit.micro_diagonal](../checks/SpineOrbit.lean#L23384) | The reduced output populations for diagonal inputs agree with the transition matrix. | Gibbs auxiliary, joint matrix elements summed over auxiliary outcomes. |
+| Reversible contacts | [Orbit.identical_rates](../checks/SpineOrbit.lean#L23411) | Controlled flip and swap have the same uniform transition matrix. | Two bits, flat energies, uniform auxiliary. |
+| Reversible contacts | [Orbit.different_coherence](../checks/SpineOrbit.lean#L23417) | Controlled flip averages opposite coherences and swap removes them. | Same two gates on a general input matrix. |
+| Reversible contacts | [Orbit.coherence_witness](../checks/SpineOrbit.lean#L23424) | The off-diagonal entry is one half versus zero for the same pure input. | Uniform superposition. |
 | Rate selection | [Orbit.rate_support](../checks/SpineOrbit.lean#L23126) | Every population is positive. | Normalized law with detailed balance on a connected graph of bidirectional rates. |
 | Rate selection | [Orbit.rate_gap](../checks/SpineOrbit.lean#L23142) | The scaled level difference is the log reverse-to-forward rate ratio. | Both rates positive. |
 | Rate selection | [Orbit.rate_unique](../checks/SpineOrbit.lean#L23149) | Every fit to edge ratios gives the same differences on all pairs. | Connected bidirectional support. |
@@ -3294,6 +3315,11 @@ python3 tools/registration_map.py --route Orbit.rate_contacts Orbit.balanced_gap
 python3 tools/registration_map.py --route Orbit.rate_threshold Orbit.reference_split
 python3 tools/registration_map.py --route Orbit.rate_transition Orbit.gate_expansion
 python3 tools/registration_map.py --route Orbit.rate_interval Orbit.rate_reference
+python3 tools/registration_map.py --route Orbit.micro_spectrum Orbit.micro_pair
+python3 tools/registration_map.py --route Orbit.micro_contacts Orbit.balanced_gap
+python3 tools/registration_map.py --route Orbit.micro_fit Orbit.micro_edge
+python3 tools/registration_map.py --route Orbit.micro_normal Orbit.micro_column
+python3 tools/registration_map.py --route Orbit.coherence_witness Orbit.different_coherence
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
