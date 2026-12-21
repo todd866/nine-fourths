@@ -4922,6 +4922,202 @@ theorem history_prediction (long : Tendsto steps (𝓝[≠] 0) atTop)
   rw [history_lambda B f active law eq change ha,mode_eq,rate_eq]
   exact field
 
+/-- Estimate squared rate from three squared scales and their signed slopes. -/
+def energySlope (q v : ℝ → ℝ) (s t : ℝ) :=
+  (v s ^ 2 - v t ^ 2) / (q s - q t)
+
+def fitSquare (q v : ℝ → ℝ) (s t z : ℝ) :=
+  (energySlope q v s t - energySlope q v t z) / (q z - q s)
+
+def level (t : ℝ) := wave f t ^ 2
+
+theorem energy_slope (law : ExchangeLaw f a h) {s t : ℝ} (sep : level f s ≠ level f t) :
+    energySlope (level f) (velocity f) s t = a^2 - a*(h s + h t) := by
+  rw [energySlope,div_eq_iff (sub_ne_zero.mpr sep)]
+  have e := (exchange_conserved f law s).trans (exchange_conserved f law t).symm
+  have d := (exchange_offset f law s).trans (exchange_offset f law t).symm
+  unfold exchangeBalance at e
+  unfold level
+  linear_combination e - (h s + h t)*d
+
+theorem three_levels (law : ExchangeLaw f a h) {s t z : ℝ}
+    (st : level f s ≠ level f t) (tz : level f t ≠ level f z) (zs : level f z ≠ level f s) :
+    fitSquare (level f) (velocity f) s t z = a^2 := by
+  rw [fitSquare,energy_slope f law st,energy_slope f law tz,div_eq_iff (sub_ne_zero.mpr zs)]
+  unfold level
+  linear_combination a * (exchange_offset f law z - exchange_offset f law s)
+
+variable {ι : Type} {F : Filter ι} {Q V : ι → ℝ → ℝ}
+
+theorem slope_limit (q : ∀ t, Tendsto (fun i => Q i t) F (𝓝 (level f t)))
+    (v : ∀ t, Tendsto (fun i => V i t) F (𝓝 (velocity f t))) {s t : ℝ}
+    (sep : level f s ≠ level f t) :
+    Tendsto (fun i => energySlope (Q i) (V i) s t) F
+      (𝓝 (energySlope (level f) (velocity f) s t)) :=
+  (((v s).pow 2).sub ((v t).pow 2)).div ((q s).sub (q t)) (sub_ne_zero.mpr sep)
+
+theorem fit_limit (law : ExchangeLaw f a h)
+    (q : ∀ t, Tendsto (fun i => Q i t) F (𝓝 (level f t)))
+    (v : ∀ t, Tendsto (fun i => V i t) F (𝓝 (velocity f t))) {s t z : ℝ}
+    (st : level f s ≠ level f t) (tz : level f t ≠ level f z) (zs : level f z ≠ level f s) :
+    Tendsto (fun i => fitSquare (Q i) (V i) s t z) F (𝓝 (a^2)) := by
+  rw [← three_levels f law st tz zs]
+  exact ((slope_limit f q v st).sub (slope_limit f q v tz)).div
+    ((q z).sub (q s)) (sub_ne_zero.mpr zs)
+
+def sampleFilter : Filter (ℝ × ℝ) := (𝓝[≠] (0 : ℝ)).curry (𝓝[≠] (0 : ℝ))
+
+def sampledWave (steps depth : ℝ → ℕ) (p : ℝ × ℝ) (t : ℝ) :=
+  Real.sqrt (gateInfo B initial seed steps depth
+    (Conformal.probe f (fun i => if i = 0 then t else 0) ray) p.2 / power B)
+
+theorem sampled_wave (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B) (t d : ℝ) :
+    Tendsto (fun b => sampledWave B initial seed f steps depth (d,b) t)
+      (𝓝[≠] 0) (𝓝 (wave f t)) := by
+  have obs := (history_iff B initial seed f (L := fun z => wave f z ^ 2 * power B)
+    long deep).mpr (fun _ => rfl) t
+  have lim := (obs.div_const (power B)).sqrt
+  rw [mul_div_cancel_right₀ _ active.ne',wave,Real.sqrt_sq (Real.exp_pos _).le] at lim
+  exact lim
+
+def forwardRead (W : ℝ × ℝ → ℝ → ℝ) (p : ℝ × ℝ) (t : ℝ) :=
+  p.1⁻¹ * (W p (t + p.1) - W p t)
+
+theorem sample_speed (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B) (t : ℝ) :
+    Tendsto (fun p => forwardRead (sampledWave B initial seed f steps depth) p t)
+      sampleFilter (𝓝 (velocity f t)) := by
+  let W := sampledWave B initial seed f steps depth
+  let exactD := fun d : ℝ => d⁻¹ * (wave f (t+d) - wave f t)
+  have diff : Tendsto (fun p => forwardRead W p t - exactD p.1) sampleFilter (𝓝 0) := by
+    refine Tendsto.curry (f := fun d b => forwardRead W (d,b) t - exactD d) ?_
+    refine Eventually.of_forall fun d => ?_
+    have l := sampled_wave B initial seed f long deep active
+    have e := (((l (t+d) d).sub (l t d)).const_mul d⁻¹).sub_const (exactD d)
+    change Tendsto _ _ (𝓝 (exactD d - exactD d)) at e
+    rwa [sub_self] at e
+  have fst : Tendsto Prod.fst sampleFilter (𝓝[≠] (0 : ℝ)) :=
+    tendsto_fst.mono_left curry_le_prod
+  have base : Tendsto (fun p => exactD p.1) sampleFilter (𝓝 (velocity f t)) :=
+    (wave_deriv f t).tendsto_slope_zero.comp fst
+  simpa only [sub_add_cancel,zero_add,W] using diff.add base
+
+def sixSquare (W : ℝ × ℝ → ℝ → ℝ) (s t z : ℝ) (p : ℝ × ℝ) :=
+  fitSquare (fun r => W p r ^ 2) (forwardRead W p) s t z
+
+theorem noisy_samples (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (E : ℝ × ℝ → ℝ → ℝ)
+    (small : ∀ t, Tendsto (fun p => E p t) sampleFilter (𝓝 0))
+    (slow : ∀ t, Tendsto (fun p => forwardRead E p t) sampleFilter (𝓝 0)) :
+    let W := sampledWave B initial seed f steps depth + E
+    (∀ t, Tendsto (fun p => W p t ^ 2) sampleFilter (𝓝 (level f t))) ∧
+    ∀ t, Tendsto (fun p => forwardRead W p t) sampleFilter (𝓝 (velocity f t)) := by
+  let A := sampledWave B initial seed f steps depth
+  constructor
+  · intro t
+    have lim : Tendsto (fun p => A p t) sampleFilter (𝓝 (wave f t)) :=
+      Tendsto.curry (f := fun d b => A (d,b) t)
+        (Eventually.of_forall (sampled_wave B initial seed f long deep active t))
+    simpa only [add_zero,A,level,Pi.add_apply] using ((lim.add (small t)).pow 2)
+  · intro t
+    have e : (fun p => forwardRead (A + E) p t) =
+        fun p => forwardRead A p t + forwardRead E p t := by
+      funext p
+      simp only [forwardRead,Pi.add_apply]
+      ring
+    rw [e]
+    simpa only [add_zero] using (sample_speed B initial seed f long deep active t).add (slow t)
+
+def sixMode (W : ℝ × ℝ → ℝ → ℝ) (s t z : ℝ) (p : ℝ × ℝ) :=
+  let R := sixSquare W s t z p
+  (R - energySlope (fun r => W p r ^ 2) (forwardRead W p) s t +
+    R * (W p s ^ 2 - W p t ^ 2)) / (2 * Real.sqrt R)
+
+def sixLambda (W : ℝ × ℝ → ℝ → ℝ) (s t z : ℝ) (p : ℝ × ℝ) :=
+  3 * (forwardRead W p s ^ 2 + sixMode W s t z p ^ 2 - sixSquare W s t z p * W p s ^ 2)
+
+theorem six_fit (law : ExchangeLaw f a h) (ha : 0 < a) {W : ℝ × ℝ → ℝ → ℝ}
+    (q : ∀ t, Tendsto (fun p => W p t ^ 2) sampleFilter (𝓝 (level f t)))
+    (v : ∀ t, Tendsto (fun p => forwardRead W p t) sampleFilter (𝓝 (velocity f t)))
+    {s t z : ℝ} (st : level f s ≠ level f t) (tz : level f t ≠ level f z)
+    (zs : level f z ≠ level f s) :
+    Tendsto (sixSquare W s t z) sampleFilter (𝓝 (a^2)) ∧
+    Tendsto (sixMode W s t z) sampleFilter (𝓝 (h s)) ∧
+    Tendsto (sixLambda W s t z) sampleFilter (𝓝 (3 * exchangeBalance f a h 0)) := by
+  have fit : Tendsto (sixSquare W s t z) sampleFilter (𝓝 (a^2)) :=
+    fit_limit f law (Q := fun p r => W p r ^ 2) (V := forwardRead W) q v st tz zs
+  have mode : Tendsto (sixMode W s t z) sampleFilter (𝓝 (h s)) := by
+    have slope := slope_limit f (Q := fun p r => W p r ^ 2) (V := forwardRead W) q v st
+    have root := fit.sqrt
+    rw [Real.sqrt_sq ha.le] at root
+    have e := ((fit.sub slope).add (fit.mul ((q s).sub (q t)))).div
+      (root.const_mul 2) (by positivity)
+    rw [energy_slope f law st] at e
+    convert e using 2
+    · rfl
+    symm
+    rw [div_eq_iff (by positivity)]
+    unfold level
+    linear_combination -a * (exchange_offset f law s - exchange_offset f law t)
+  refine ⟨fit,mode,?_⟩
+  rw [← exchange_conserved f law s]
+  exact ((((v s).pow 2).add (mode.pow 2)).sub (fit.mul (q s))).const_mul 3
+
+theorem six_gate (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (unit : unitHidden B u)
+    (run : ArrayExchange B f y a u) (ha : 0 < a) (hc : 0 < c)
+    (E : ℝ × ℝ → ℝ → ℝ)
+    (small : ∀ t, Tendsto (fun p => E p t) sampleFilter (𝓝 0))
+    (slow : ∀ t, Tendsto (fun p => forwardRead E p t) sampleFilter (𝓝 0))
+    {s t z : ℝ} (st : level f s ≠ level f t) (tz : level f t ≠ level f z)
+    (zs : level f z ≠ level f s) :
+    let W := sampledWave B initial seed f steps depth + E
+    Tendsto (fun p => Real.sqrt (sixSquare W s t z p)) sampleFilter (𝓝 a) ∧
+    Tendsto (sixMode W s t z) sampleFilter (𝓝 (hiddenRead B y u s)) ∧
+    Tendsto (sixLambda W s t z) sampleFilter (𝓝 (3 * exchangeBalance f a (hiddenRead B y u) 0)) ∧
+    Tendsto (fun p => power B / (2*c*sixSquare W s t z p)) sampleFilter
+      (𝓝 (power B / (2*c*a^2))) := by
+  obtain ⟨q,v⟩ := noisy_samples B initial seed f long deep active E small slow
+  obtain ⟨fit,mode,cosmo⟩ := six_fit f (array_reduction B f y active shape unit run) ha q v st tz zs
+  have root := fit.sqrt
+  rw [Real.sqrt_sq ha.le] at root
+  exact ⟨root,mode,cosmo,tendsto_const_nhds.div (fit.const_mul (2*c)) (by positivity)⟩
+
+theorem finite_gate (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (unit : unitHidden B u)
+    (run : ArrayExchange B f y a u) (ha : 0 < a) (hc : 0 < c)
+    (E : ℝ × ℝ → ℝ → ℝ)
+    (small : ∀ t, Tendsto (fun p => E p t) sampleFilter (𝓝 0))
+    (slow : ∀ t, Tendsto (fun p => forwardRead E p t) sampleFilter (𝓝 0))
+    {s t z : ℝ} (st : level f s ≠ level f t) (tz : level f t ≠ level f z)
+    (zs : level f z ≠ level f s) {ε : ℝ} (tol : 0 < ε) :
+    let W := sampledWave B initial seed f steps depth + E
+    ∀ᶠ d : ℝ in 𝓝[≠] 0, ∀ᶠ b : ℝ in 𝓝[≠] 0,
+      let p := (d,b)
+      let R := sixSquare W s t z p
+      0 < R ∧ W p s ^ 2 ≠ W p t ^ 2 ∧ W p t ^ 2 ≠ W p z ^ 2 ∧ W p z ^ 2 ≠ W p s ^ 2 ∧
+      |Real.sqrt R - a| < ε ∧ |sixMode W s t z p - hiddenRead B y u s| < ε ∧
+      |sixLambda W s t z p - 3 * exchangeBalance f a (hiddenRead B y u) 0| < ε ∧
+      |power B / (2*c*R) - power B / (2*c*a^2)| < ε := by
+  obtain ⟨root,mode,cosmo,cal⟩ :=
+    six_gate B initial seed f y long deep active shape unit run ha hc E small slow st tz zs
+  obtain ⟨q,v⟩ := noisy_samples B initial seed f long deep active E small slow
+  have fit := (six_fit f (array_reduction B f y active shape unit run) ha q v st tz zs).1
+  have sep {i j : ℝ} (hij : level f i ≠ level f j) :=
+    ((q i).sub (q j)).eventually (isOpen_ne.mem_nhds (sub_ne_zero.mpr hij))
+  have close {g : ℝ × ℝ → ℝ} {x : ℝ} (lim : Tendsto g sampleFilter (𝓝 x)) :
+      ∀ᶠ p in sampleFilter, |g p - x| < ε := by
+    simpa only [Real.dist_eq] using Metric.tendsto_nhds.mp lim ε tol
+  exact eventually_curry_iff.mp ((fit.eventually (lt_mem_nhds (sq_pos_of_pos ha))).and
+    (((sep st).mono fun _ e => sub_ne_zero.mp e).and
+    (((sep tz).mono fun _ e => sub_ne_zero.mp e).and
+    (((sep zs).mono fun _ e => sub_ne_zero.mp e).and
+    ((close root).and ((close mode).and ((close cosmo).and (close cal))))))))
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -5223,5 +5419,15 @@ end Chart
 #print axioms history_static
 #print axioms history_lambda
 #print axioms history_prediction
+#print axioms energy_slope
+#print axioms three_levels
+#print axioms slope_limit
+#print axioms fit_limit
+#print axioms sampled_wave
+#print axioms sample_speed
+#print axioms noisy_samples
+#print axioms six_fit
+#print axioms six_gate
+#print axioms finite_gate
 end
 end SpineCutBudget.Orbit

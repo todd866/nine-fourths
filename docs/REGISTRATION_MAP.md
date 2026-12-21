@@ -194,9 +194,15 @@ If w″ were strictly positive everywhere, its slope would strictly increase. Bo
 
 Use the weak-drive limit L on one conformal ray with known positive array power P. [Orbit.history_iff](../checks/SpineOrbit.lean#L4769) gives w = √(L/P). Write D = w″/w. Under the exchange law D = a² − 2ah and h − aw² is constant. Thus [Orbit.history_square](../checks/SpineOrbit.lean#L4794) recovers a² = P(D(s) − D(t))/(2(L(t) − L(s))) whenever the levels differ. This needs the local curvature of the exact limiting curve at both points. Two isolated readings are insufficient.
 
-For positive a, h = (a² − D)/(2a). For a supplied positive area scale c, [Orbit.history_calibration](../checks/SpineOrbit.lean#L4810) fixes η = P/(2ca²). [Orbit.history_prediction](../checks/SpineOrbit.lean#L4907) uses these reconstructions and the inferred cosmological term in the corrected field equation. This identifies parameters within the proposed dynamics. The conformal probing rule, spatial response and dynamics remain inputs. No stability under sampling noise is established.
+For positive a, h = (a² − D)/(2a). For a supplied positive area scale c, [Orbit.history_calibration](../checks/SpineOrbit.lean#L4810) fixes η = P/(2ca²). [Orbit.history_prediction](../checks/SpineOrbit.lean#L4907) uses these reconstructions and the inferred cosmological term in the corrected field equation. This identifies parameters within the proposed dynamics. The conformal probing rule, spatial response and dynamics remain inputs. The six-reading method below treats errors in the recovered scale under a vanishing slope-error assumption.
 
 [Orbit.history_reverse](../checks/SpineOrbit.lean#L4849) preserves the inferred squared rate and reverses the signed slope at mirrored points. A record with an assigned order therefore distinguishes motion where the slope is nonzero, while the rate alone cannot choose the order. [Orbit.history_static](../checks/SpineOrbit.lean#L4871) exhibits one constant history shared by every exchange rate.
+
+### Can a finite set of readings recover the field parameters?
+
+Take three times s, t, z with distinct squared inverse scales q = w². Sample each time and again after the same short interval d. Divide the gate signal by known power and take the square root to estimate w. Estimate v with a forward difference. For each adjacent pair form the slope M of v² against q. [Orbit.energy_slope](../checks/SpineOrbit.lean#L4934) and [Orbit.three_levels](../checks/SpineOrbit.lean#L4943) give a² = (M(s,t) − M(t,z))/(q(z) − q(s)) for exact velocities. The same data recover h(s), the cosmological term and the calibration at fixed positive c.
+
+[Orbit.finite_gate](../checks/SpineOrbit.lean#L5089) proves simultaneous accuracy to any positive tolerance. First choose sufficiently small nonzero spacing. For each such spacing take the common drive sufficiently close to zero with feedback length and contact depth increasing. The six readings are gate statistics, each of which can require many interactions. The theorem supplies no numerical cutoff or experimental sample budget. Additive errors after the square root must vanish, and their change within each pair divided by d must also vanish. Fixed independent noise is outside this guarantee.
 
 ## What actually gets smaller
 
@@ -237,6 +243,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Finite readings | [Orbit.energy_slope](../checks/SpineOrbit.lean#L4934) | The secant slope of v² against w² equals a² − a(h₁ + h₂) | Scalar exchange and distinct levels |
+| Finite readings | [Orbit.three_levels](../checks/SpineOrbit.lean#L4943) | Two secant slopes give the rate squared without a second derivative | Three pairwise distinct levels and their instantaneous velocities |
+| Finite readings | [Orbit.fit_limit](../checks/SpineOrbit.lean#L4959) | The fitted squared rate converges as the levels and velocities converge | Three distinct limiting levels |
+| Finite readings | [Orbit.sampled_wave](../checks/SpineOrbit.lean#L4974) | One normalized gate reading approaches the inverse scale | Positive power, diverging feedback and contact depth at weak drive |
+| Finite readings | [Orbit.sample_speed](../checks/SpineOrbit.lean#L4987) | A forward difference of normalized gate readings approaches the velocity | The weak-drive threshold may depend on the sampling interval |
+| Finite readings | [Orbit.noisy_samples](../checks/SpineOrbit.lean#L5009) | Estimated levels and velocities converge under additive errors in the recovered scale | Both errors and their first difference quotients must vanish |
+| Finite readings | [Orbit.six_fit](../checks/SpineOrbit.lean#L5041) | Six scale readings recover rate squared, hidden amplitude at the first point and the cosmological term in the limit | Positive scalar exchange rate, convergent levels and velocities, three distinct levels |
+| Finite readings | [Orbit.six_gate](../checks/SpineOrbit.lean#L5068) | Gate readings also recover the positive rate and the calibration for fixed c | Array exchange, positive parameters, known power, ordered limits and vanishing scale and slope errors |
+| Finite readings | [Orbit.finite_gate](../checks/SpineOrbit.lean#L5089) | All four estimates simultaneously meet any positive tolerance with nonzero denominators | Sufficiently small spacing then sufficiently weak drive under the same assumptions, with no explicit cutoff |
 | Gate history | [Orbit.history_iff](../checks/SpineOrbit.lean#L4769) | The limiting gate signal L equals the inverse scale squared times array power | One conformal ray, diverging feedback and contact depth in the weak-drive limit |
 | Gate history | [Orbit.history_wave](../checks/SpineOrbit.lean#L4783) | The normalized square root of the signal recovers the inverse scale | Known positive power |
 | Gate history | [Orbit.history_accel](../checks/SpineOrbit.lean#L4788) | Normalized second derivative measures a² − 2ah | Scalar exchange and recovered inverse scale |
@@ -985,6 +1000,12 @@ python3 tools/registration_map.py --route Orbit.history_prediction Orbit.exchang
 python3 tools/registration_map.py --route Orbit.history_prediction Orbit.history_lambda
 python3 tools/registration_map.py --route Orbit.history_reverse Orbit.exchange_reverse
 python3 tools/registration_map.py --route Orbit.history_static Orbit.lift_law
+python3 tools/registration_map.py --route Orbit.finite_gate Orbit.exchange_offset
+python3 tools/registration_map.py --route Orbit.finite_gate Orbit.exchange_conserved
+python3 tools/registration_map.py --route Orbit.finite_gate Orbit.running_correlations
+python3 tools/registration_map.py --route Orbit.finite_gate Orbit.array_reduction
+python3 tools/registration_map.py --route Orbit.finite_gate Orbit.sample_speed
+python3 tools/registration_map.py --route Orbit.finite_gate Orbit.three_levels
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
