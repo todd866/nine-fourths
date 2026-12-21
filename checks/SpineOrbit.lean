@@ -8966,6 +8966,233 @@ theorem orbit_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
   simp only [orbit_responses] at test flux ⊢
   exact controller_field hd F blank law active design start long seed deep bath temp test flux
 
+
+/-- The scan advances or retreats by one slot, including at the turns. -/
+def sweep (z : ZMod 8) : ℤ :=
+  if z.val ≤ 2 then z.val else if z.val ≤ 6 then 4 - (z.val : ℤ) else -1
+
+theorem sweep_step (z : ZMod 8) :
+    sweep (z+1) = sweep z + 1 ∨ sweep z = sweep (z+1) + 1 := by
+  revert z
+  decide
+
+def slide (j : Fin m) (blank : Y) (b : Bool) (w : Fin m → Y) (u v : ℤ)
+    (a : Bool × (Fin m → Y)) :=
+  let s := switchMove j blank b (v-u) (a.1,u,w,a.2)
+  (s.1,s.2.2.2)
+
+omit [Fintype Y] in
+theorem slide_chain (j : Fin m) (blank : Y) (b : Bool) (w : Fin m → Y) (u v k : ℤ)
+    (a : Bool × (Fin m → Y)) :
+    slide j blank b w v k (slide j blank b w u v a) = slide j blank b w u k a := by
+  let s := (a.1,u,w,a.2)
+  let f := switchMove j blank b (v-u) s
+  have e : (f.1,v,w,f.2.2.2) = f := by
+    simp [f,s,switchMove,headMove]
+  have h := (switch_group j blank b (v-u) (k-v) s).1
+  rw [show v-u+(k-v) = k-u by ring] at h
+  let read := fun p : Bool × ℤ × (Fin m → Y) × (Fin m → Y) => (p.1,p.2.2.2)
+  change read (switchMove j blank b (k-v) (f.1,v,w,f.2.2.2)) = _
+  rw [e]
+  exact congrArg read h
+
+omit [Fintype Y] in
+theorem slide_inverse (j : Fin m) (blank : Y) (b : Bool) (w : Fin m → Y) (u v : ℤ)
+    (a : Bool × (Fin m → Y)) :
+    slide j blank b w v u (slide j blank b w u v a) = a := by
+  rw [slide_chain]
+  simp [slide,switchMove,headMove,head_cancel _ _ _ _ _ _,selector_cancel]
+
+omit [Fintype Y] in
+theorem slide_stored (j : Fin m) (blank : Y) (b b' : Bool) (w : Fin m → Y) {u v : ℤ}
+    (hu : u ≠ 0) (hv : v ≠ 0) (a : Bool × (Fin m → Y)) :
+    slide j blank b w u v a = slide j blank b' w u v a ∧
+      (slide j blank b w u v a).1 = a.1 := by
+  have h := switch_memory j blank b b' (v-u) (a.1,u,w,a.2) hu (by simpa using hv)
+  exact ⟨congrArg (fun p => (p.1,p.2.2.2)) h.1,h.2⟩
+
+omit [Fintype Y] in
+theorem slide_slot (j : Fin m) (blank : Y) (b : Bool) (w : Fin m → Y) (z : ZMod 8)
+    (a : Bool × (Fin m → Y)) (i : Fin m)
+    (away : min (sweep z) (sweep (z+1)) ≠ i.val)
+    (back : min (sweep z) (sweep (z+1)) ≠ -(i.val : ℤ)-1) :
+    (slide j blank b w (sweep z) (sweep (z+1)) a).2 i = a.2 i := by
+  have f (u : ℤ) (x : Bool × (Fin m → Y)) (h : u ≠ i.val) (g : u ≠ -(i.val : ℤ)-1) :
+      (slide j blank b w u (u+1) x).2 i = x.2 i := by
+    unfold slide
+    rw [add_sub_cancel_left]
+    exact head_local _ _ blank (u,w,x.2) i h g
+  rcases sweep_step z with e|e
+  · rw [e]
+    exact f _ _ (by omega) (by omega)
+  have p := f (sweep (z+1)) (slide j blank b w (sweep z) (sweep (z+1)) a)
+    (by omega) (by omega)
+  rw [← e,slide_inverse] at p
+  exact p.symm
+
+
+def edgePerm (f : ZMod r → X → Equiv.Perm Y) : Equiv.Perm ((X × Y) × ZMod r) where
+  toFun s := ((s.1.1,f s.2 s.1.1 s.1.2),s.2+1)
+  invFun s := ((s.1.1,(f (s.2-1) s.1.1).symm s.1.2),s.2-1)
+  left_inv s := by simp
+  right_inv s := by simp
+
+def edgeChannel (f : ZMod r → X → Equiv.Perm Y) :=
+  unitaryConjDensity (basis_unitary (edgePerm f).injective)
+
+theorem edge_run (f : ZMod r → X → Equiv.Perm Y) (L : ZMod r → X → Y)
+    (blank : Y) (ρ : DensityMatrix X) (start : ∀ i, L 0 i = blank)
+    (step : ∀ z i, f z i (L z i) = L (z+1) i) (n : ℕ) :
+    (edgeChannel f)^[n] (initialJointDensity (initialJointDensity ρ blank) (0 : ZMod r)) =
+      tickState L blank ρ n := by
+  induction n with
+  | zero => rw [Function.iterate_zero_apply,Nat.cast_zero,tick_blank L blank ρ start]
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',ih,Nat.cast_succ]
+    have eq (z : ZMod r) (i : X) (a : Y) : f z i a = L (z+1) i ↔ a = L z i := by
+      rw [← step,(f z i).injective.eq_iff]
+    apply DensityMatrix.ext
+    ext s t
+    obtain ⟨s,rfl⟩ := (edgePerm f).surjective s
+    obtain ⟨t,rfl⟩ := (edgePerm f).surjective t
+    unfold edgeChannel unitaryConjDensity
+    dsimp only
+    rw [perm_entry,tick_entry,tick_entry]
+    by_cases a : s.2 = n
+    · by_cases b : t.2 = n
+      · simp [edgePerm,a,b,eq]
+      simp [edgePerm,b]
+    simp [edgePerm,a]
+
+def sweepEdge (branch : X → Bool) (j : Fin m) (blank : Y) (z : ZMod 8)
+    (a : X × (Fin m → Y)) : Equiv.Perm (Bool × (Fin m → Y)) where
+  toFun := slide j blank (branch a.1) a.2 (sweep z) (sweep (z+1))
+  invFun := slide j blank (branch a.1) a.2 (sweep (z+1)) (sweep z)
+  left_inv := slide_inverse _ _ _ _ _ _
+  right_inv := slide_inverse _ _ _ _ _ _
+
+def sweepLabel (branch : X → Bool) (j : Fin m) (blank : Y) (z : ZMod 8)
+    (a : X × (Fin m → Y)) := switchLabel j blank (sweep z) (branch a.1,a.2)
+
+def sweepRecord (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (n : ℕ) :=
+  let R := kronDensity ρ (sqrtState (independentCopies m law))
+  let b := (false,fun _ : Fin m => blank)
+  (edgeChannel (sweepEdge branch j blank))^[n]
+    (initialJointDensity (initialJointDensity R b) (0 : ZMod 8))
+
+theorem sweep_run (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (n : ℕ) :
+    sweepRecord ρ branch j blank law n =
+      tickState (sweepLabel branch j blank) (false,fun _ => blank)
+        (kronDensity ρ (sqrtState (independentCopies m law))) n := by
+  apply edge_run
+  · intro a
+    unfold sweepLabel
+    rw [show sweep 0 = dial 0 by decide]
+    exact orbit_blank branch j blank a
+  intro z a
+  have lab (v : ℤ) : switchLabel j blank v (branch a.1,a.2) =
+      slide j blank (branch a.1) a.2 0 v (false,fun _ => blank) := by
+    simp [slide,switchLabel]
+  simp only [sweepLabel,lab,sweepEdge,Equiv.coe_fn_mk,slide_chain]
+
+
+theorem sweep_joint (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (n : ℕ) :
+    margL (sweepRecord ρ branch j blank law n) =
+      controllerJoint ρ branch j blank law (sweep n) := by
+  rw [sweep_run,← tick_run,tick_read]
+  rfl
+
+theorem sweep_reset (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) :
+    sweepRecord ρ branch j blank law 8 = sweepRecord ρ branch j blank law 0 := by
+  rw [sweep_run,sweep_run,ZMod.natCast_self,Nat.cast_zero]
+
+omit [Fintype Y] [Fintype X] [DecidableEq X] in
+theorem sweep_memory (branch other : X → Bool) (j : Fin m) (blank : Y) (z : ZMod 8)
+    (s : X × (Fin m → Y)) (a : Bool × (Fin m → Y))
+    (start : sweep z ≠ 0) (stop : sweep (z+1) ≠ 0) :
+    sweepEdge branch j blank z s a = sweepEdge other j blank z s a ∧
+      (sweepEdge branch j blank z s a).1 = a.1 :=
+  slide_stored j blank _ _ _ start stop a
+
+def sweepH (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (n : ℕ) :=
+  vonNeumannEntropy (margM (margL (sweepRecord ρ branch j blank law n)))
+
+theorem sweep_pair (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) :
+    sweepH ρ branch j blank law 2 = clockH ρ branch j blank law 2 ∧
+    sweepH ρ branch j blank law 6 = clockH ρ branch j blank law 3 := by
+  simp only [sweepH,clockH,sweep_joint,clock_joint,
+    show sweep (↑(2 : ℕ)) = dial (↑(2 : ℕ)) by decide,
+    show sweep (↑(6 : ℕ)) = dial (↑(3 : ℕ)) by decide,and_self]
+
+def sweepPop (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ)
+    (blank : Y) (law : ProbDist Y) :=
+  let H := sweepH (move (writeBit (signJoint P hq k l x)))
+    (fun a => excited a.2) (0 : Fin 2) blank law
+  (1 + (H 2 - H 6) / shannonEntropy law) / 2
+
+theorem sweep_population (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ)
+    (blank : Y) (law : ProbDist Y) :
+    sweepPop P hq k l x blank law = orbitPop P hq k l x blank law := by
+  unfold sweepPop orbitPop
+  simp only [(sweep_pair _ _ _ _ _).1,(sweep_pair _ _ _ _ _).2]
+
+
+def sweepResponses (blank : Y) (law : ProbDist Y) (extra : Fin n → ℕ) (depth : ℝ → ℕ)
+    (u : Fin d → ℝ) (t : ℝ) :=
+  let p := fun b i => sweepPop (initial i) (D.valid i).1 (extra i + 2) (depth t)
+    (b * (D.row i ⬝ᵥ u)) blank law
+  (∑ i, D.ħ * D.ω i * ((p t i - p 0 i) / t^2),
+   ∑ i, (bath.kT * Real.binEntropy (p t i) - bath.kT * Real.binEntropy (p 0 i)) / t^2)
+
+
+theorem sweep_responses (blank : Y) (law : ProbDist Y) (extra : Fin n → ℕ) (depth : ℝ → ℕ)
+    (u : Fin d → ℝ) (t : ℝ) :
+    sweepResponses initial bath D blank law extra depth u t =
+      orbitResponses initial bath D blank law extra depth u t := by
+  simp only [sweepResponses,orbitResponses,sweep_population]
+
+theorem sweep_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (blank : Y) (law : ProbDist Y) (active : 0 < shannonEntropy law)
+    (design : M → Design d n) (start : M → Fin n → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (design x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => (sweepResponses (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth u t).2 -
+        (sweepResponses (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth u t).1) (𝓝[≠] 0) (𝓝 0))
+    (flux : ∀ x, ∀ k ∈ fan hd, Tendsto (fun t => (sweepResponses (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth k t).1)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x, ∀ k ∈ fan hd, Tendsto (fun t => (sweepResponses (seed x) (bath x) (running (design x) (start x) (steps t)) blank law (design x).extra depth k t).2)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  simp only [sweep_responses] at test flux ⊢
+  exact orbit_field hd F blank law active design start long seed deep bath temp test flux
+
+
+/- Intervene on the stored bit alone as the head crosses the second
+slot. The two programs read different data from the same word. -/
+omit [Fintype Y] [Fintype X] [DecidableEq X] in
+theorem sweep_choice (branch : X → Bool) (x : X) (blank : Y)
+    (w : Fin 2 → Y) (diff : w 0 ≠ w 1) :
+    let read := fun b => (sweepEdge branch 0 blank 1 (x,w) (b,fun _ => blank)).2 1
+    read true = w 1 ∧ read false = w 0 ∧ read true ≠ read false := by
+  intro read
+  have e (b : Bool) : read b = routeRow 0 b w 1 := by
+    unfold read
+    simp only [sweepEdge,Equiv.coe_fn_mk,show sweep 1 = 1 by decide,
+      show sweep (1+1) = 2 by decide]
+    simp [slide,switchMove,selector,headMove,headSwap,headWord]
+  rw [e,e]
+  exact ⟨rfl,rfl,Ne.symm diff⟩
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -9495,5 +9722,20 @@ end Chart
 #print axioms orbit_reading
 #print axioms orbit_responses
 #print axioms orbit_field
+#print axioms sweep_step
+#print axioms slide_chain
+#print axioms slide_inverse
+#print axioms slide_stored
+#print axioms slide_slot
+#print axioms edge_run
+#print axioms sweep_run
+#print axioms sweep_joint
+#print axioms sweep_reset
+#print axioms sweep_memory
+#print axioms sweep_pair
+#print axioms sweep_population
+#print axioms sweep_responses
+#print axioms sweep_field
+#print axioms sweep_choice
 end
 end SpineCutBudget.Orbit

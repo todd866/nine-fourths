@@ -409,6 +409,14 @@ This realizes the probability connection above by a finite circuit for each requ
 
 The clock and the label schedule are supplied. The permutation recomputes labels from the source. It need not implement the local head update between neighbouring slots. The negative displacement is a programmed setting. The circuit gives no preferred direction of time or autonomous preparation of the oscillator, clock and memory.
 
+### Does the stored bit actually control the next write?
+
+[Orbit.sweep_choice](../checks/SpineOrbit.lean#L9183) changes the control while holding the source and data fixed. At the second crossing one setting writes the second value and the other repeats the first. [Orbit.sweep_memory](../checks/SpineOrbit.lean#L9114) shows that changing the original selector source has no effect between nonzero positions. [Orbit.slide_slot](../checks/SpineOrbit.lean#L9015) confines changes in the data record to the slot being crossed.
+
+One fixed permutation advances a head through positions 0, +1, +2, +1, 0, −1, −2, −1 and back to 0. [Orbit.sweep_joint](../checks/SpineOrbit.lean#L9101) recovers the joint controller state after discarding the clock. [Orbit.sweep_pair](../checks/SpineOrbit.lean#L9125) identifies the two entropy readings at ticks two and six. [Orbit.sweep_field](../checks/SpineOrbit.lean#L9160) transports the conditional field test to this implementation.
+
+The program supplies the path and the coupling rule. Returning to the origin undoes the record and departure writes it again. [Orbit.sweep_reset](../checks/SpineOrbit.lean#L9108) proves exact recurrence after eight undisturbed ticks. This gives reversible control for a finite interval. It does not explain durable lock-in or the origin of a preferred direction.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -448,6 +456,21 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Memory controlled scan | [Orbit.sweep_step](../checks/SpineOrbit.lean#L8974) | Each clock transition moves the head by one slot. | An eight-position triangular scan. |
+| Memory controlled scan | [Orbit.slide_chain](../checks/SpineOrbit.lean#L8985) | Successive moves compose on the stored control and word. | Fixed source bit during composition. |
+| Memory controlled scan | [Orbit.slide_inverse](../checks/SpineOrbit.lean#L9000) | Returning to the departure position undoes the move. | Includes arbitrary initial records. |
+| Memory controlled scan | [Orbit.slide_stored](../checks/SpineOrbit.lean#L9007) | Between nonzero positions the control survives and the source bit is irrelevant. | The data word is still available. |
+| Memory controlled scan | [Orbit.slide_slot](../checks/SpineOrbit.lean#L9015) | A tick can change only the data slot being crossed. | The selector is a separate register. |
+| Memory controlled scan | [Orbit.edge_run](../checks/SpineOrbit.lean#L9043) | Repeating the same unitary produces the prescribed joint states. | Reversible transitions carry each current label to the next. |
+| Memory controlled scan | [Orbit.sweep_run](../checks/SpineOrbit.lean#L9084) | The controlled head gives the required clock slices from a blank record. | Independent data prepared with square-root amplitudes. |
+| Memory controlled scan | [Orbit.sweep_joint](../checks/SpineOrbit.lean#L9101) | The controller state at each displacement agrees with the direct unitary write. | After tracing out the clock. |
+| Memory controlled scan | [Orbit.sweep_reset](../checks/SpineOrbit.lean#L9108) | The full joint state returns after eight ticks. | Undisturbed evolution. |
+| Memory controlled scan | [Orbit.sweep_memory](../checks/SpineOrbit.lean#L9114) | The head uses its stored control away from the origin. | Both endpoints must be nonzero. |
+| Memory controlled scan | [Orbit.sweep_pair](../checks/SpineOrbit.lean#L9125) | Ticks two and six give the earlier two directional memory entropies. | Comparison with the five-position clock. |
+| Memory controlled scan | [Orbit.sweep_population](../checks/SpineOrbit.lean#L9139) | The two-slot scan gives the same population estimate as the direct label schedule. | Two entropy readings. |
+| Memory controlled scan | [Orbit.sweep_responses](../checks/SpineOrbit.lean#L9154) | Both reconstructed array responses are unchanged. | Matched drive and baseline protocols. |
+| Memory controlled scan | [Orbit.sweep_field](../checks/SpineOrbit.lean#L9160) | The stored-control dynamics yield the conditional horizon field test. | Geometry, calibration, flux and limiting schedules remain inputs. |
+| Memory controlled scan | [Orbit.sweep_choice](../checks/SpineOrbit.lean#L9183) | Flipping only the stored control changes the second data value written. | The two source values differ and the second slot is blank. |
 | Cyclic controller | [Orbit.perm_entry](../checks/SpineOrbit.lean#L8798) | Permutation conjugation transports both matrix indices. | Finite basis. |
 | Cyclic controller | [Orbit.tick_entry](../checks/SpineOrbit.lean#L8805) | Only the current clock slice and the programmed labels have support. | Ready clock and record. |
 | Cyclic controller | [Orbit.tick_next](../checks/SpineOrbit.lean#L8820) | One unitary advances both clock and record by one position. | The label function for every site is fixed. |
@@ -1561,6 +1584,13 @@ python3 tools/registration_map.py --route Orbit.orbit_field Orbit.orbit_blank
 python3 tools/registration_map.py --route Orbit.clock_reset Orbit.tick_return
 python3 tools/registration_map.py --route Orbit.orbit_reading Orbit.scan_population
 python3 tools/registration_map.py --route Orbit.orbit_field Orbit.perm_entry
+python3 tools/registration_map.py --route Orbit.sweep_field Orbit.orbit_field
+python3 tools/registration_map.py --route Orbit.sweep_field Orbit.sweep_pair
+python3 tools/registration_map.py --route Orbit.sweep_field Orbit.edge_run
+python3 tools/registration_map.py --route Orbit.sweep_field Orbit.slide_chain
+python3 tools/registration_map.py --route Orbit.sweep_memory Orbit.switch_memory
+python3 tools/registration_map.py --route Orbit.slide_slot Orbit.head_local
+python3 tools/registration_map.py --route Orbit.sweep_reset Orbit.sweep_run
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
