@@ -1,5 +1,7 @@
 # Registration, oscillators and gravity
 
+[Moving sources](#what-can-a-moving-source-supply) give a two-level work threshold. [Retaining the outputs](#can-we-retain-every-outgoing-auxiliary) separates local dephasing from joint reversibility.
+
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
 1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut. [Gate contributions](#which-gates-supply-the-energy) extend the balance to arbitrary inputs. [Detailed balance](#what-can-transition-rates-determine) fixes scaled gaps on a connected network. [Reversible contacts](#do-reversible-contacts-determine-the-quantum-channel-from-its-rates) can give identical rates and different coherences. [Repeated contacts](#when-does-the-interaction-itself-produce-dephasing) yield dephasing for Gibbs populations, even with [repeated gaps](#can-repeated-gaps-support-persistent-coherence). [Finite retention](#can-a-finite-retained-auxiliary-reproduce-fresh-contacts-forever) forces recurrence.
@@ -1121,6 +1123,24 @@ For the reciprocal contact model, [Orbit.kept_first](../checks/SpineOrbit.lean#L
 
 The obstruction applies even if the simulator chooses a different gate and a larger finite auxiliary. Suppose the fresh model starts with Gibbs populations and has limiting entropy gain G. For every ε < G and every starting index N, [Orbit.finite_simulator_gap](../checks/SpineOrbit.lean#L24098) gives an n ≥ N at which the fresh entropy exceeds the simulator entropy by more than ε. The simulator may start correlated so long as its system marginal matches. The proof gives no upper bound on n. It leaves finite observation windows, changing gates, growing memory and infinite environments open.
 
+### What can a moving source supply?
+
+The proposed spacetime slingshot asks which part of a larger pattern can surrender energy and angular momentum. In a finite exchange, [Orbit.draw_requires_match](../checks/SpineOrbit.lean#L24397) requires at least one active transition with opposite changes of equal magnitude. Size alone gives no such coupling.
+
+Choose a source reference proportional to exp(−β(F − Ω L)), where F is energy and L is angular momentum. Suppose the gate conserves both additive quantities. Write ΔE and ΔM for receiver gains, ΔS for source entropy change and D for source relative entropy to that reference. [Orbit.rotating_account](../checks/SpineOrbit.lean#L24430) gives
+
+**β(ΔE − Ω ΔM) = D(initial) − D(final) − ΔS.**
+
+This allows an initially correlated pair. With a rotating Gibbs source, positive β and nondecreasing source entropy, [Orbit.rotation_bound](../checks/SpineOrbit.lean#L24445) gives ΔE < Ω ΔM for a positive draw.
+
+For a matched two-level swap, the source has gaps d in energy and m in angular momentum. With d and β positive, [Orbit.spin_extractable](../checks/SpineOrbit.lean#L24561) gives an exact test for a local unitary to lower the received energy. It succeeds precisely when **d < Ω m**. The flip is optimal there. At equality the two populations are equal. [Orbit.spin_cycle](../checks/SpineOrbit.lean#L24572) restores a suitably prepared receiver and charges the entire energy decrease to the source. The extraction step has an external unitary control. A work storage device, its angular momentum balance and a spacetime geometry providing the source are still missing.
+
+### Can we retain every outgoing auxiliary?
+
+[Orbit.roll_depth](../checks/SpineOrbit.lean#L24274) constructs a joint state at every finite depth. A new independent Gibbs input interacts with the system through the same gate. All older outputs remain present. [Orbit.output_inverse](../checks/SpineOrbit.lean#L24254) undoes a step with access to the full state. [Orbit.record_consistency](../checks/SpineOrbit.lean#L24297) shows that forgetting the newest output recovers the earlier output marginal exactly.
+
+After n steps the output dimension is its initial value times the auxiliary dimension to the nth power. [Orbit.roll_entropy](../checks/SpineOrbit.lean#L24280) counts exactly the entropy supplied with the new inputs. Under the dephasing assumptions, [Orbit.roll_gain](../checks/SpineOrbit.lean#L24327) recovers the same limiting local entropy gain as the fresh model. These compatible finite states still require a prepared input supply. They do not construct a single infinite Hamiltonian or derive the initial conditions of that supply.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1160,6 +1180,40 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Growing record | [Orbit.frame_unit](../checks/SpineOrbit.lean#L24131) | The active gate lifts to a unitary on the entire record. | Finite tensor factors. |
+| Growing record | [Orbit.frame_evolution](../checks/SpineOrbit.lean#L24136) | Relabelling exposes the gate tensored with identity. | A chosen factorization. |
+| Growing record | [Orbit.frame_entry](../checks/SpineOrbit.lean#L24146) | The active pair evolves with the spectator indices fixed. | Arbitrary correlations. |
+| Growing record | [Orbit.frame_local](../checks/SpineOrbit.lean#L24154) | Reducing to the active pair commutes with the lifted gate. | Arbitrary prior joint state. |
+| Growing record | [Orbit.frame_remote](../checks/SpineOrbit.lean#L24167) | The old output marginal is invariant. | The gate touches only the active pair. |
+| Growing record | [Orbit.active_input](../checks/SpineOrbit.lean#L24210) | The active pair starts in the system marginal times the new input. | Independent input. |
+| Growing record | [Orbit.nested_view](../checks/SpineOrbit.lean#L24218) | Tracing out the two output factors gives the system view. | Finite factors. |
+| Growing record | [Orbit.output_step](../checks/SpineOrbit.lean#L24235) | The new system marginal agrees with one fresh contact. | Earlier outputs retained. |
+| Growing record | [Orbit.output_preserves](../checks/SpineOrbit.lean#L24242) | The full earlier output state survives the next gate. | No claim that its correlations with the system stay fixed. |
+| Growing record | [Orbit.output_inverse](../checks/SpineOrbit.lean#L24254) | The inverse recovers the prior joint state tensored with the incoming auxiliary. | Access to all outputs. |
+| Growing record | [Orbit.output_entropy](../checks/SpineOrbit.lean#L24263) | Joint entropy increases by the entropy of the added input. | Independent Gibbs input. |
+| Growing record | [Orbit.roll_depth](../checks/SpineOrbit.lean#L24274) | The marginal equals the iterated reduced dynamics at every finite depth. | Same gate, separate inputs. |
+| Growing record | [Orbit.roll_entropy](../checks/SpineOrbit.lean#L24280) | Total entropy counts the initial entropy and all supplied input entropies. | No extra entropy from the joint unitaries. |
+| Growing record | [Orbit.roll_size](../checks/SpineOrbit.lean#L24287) | Output dimension multiplies by the auxiliary dimension at each step. | Construction size, no minimality claim. |
+| Growing record | [Orbit.record_consistency](../checks/SpineOrbit.lean#L24297) | Tracing out the newest output restores the full older output marginal. | Successive finite records. |
+| Growing record | [Orbit.empty_view](../checks/SpineOrbit.lean#L24314) | An empty record accepts any initial density matrix. | Trivial initial auxiliary. |
+| Growing record | [Orbit.roll_dephase](../checks/SpineOrbit.lean#L24320) | The retained output construction realizes dephasing in the marginal limit. | Connected transitions, distinct levels and Gibbs populations. |
+| Growing record | [Orbit.roll_gain](../checks/SpineOrbit.lean#L24327) | The limiting marginal gain is the relative entropy to the dephased input. | All finite joint steps reversible. |
+| Growing record | [Orbit.roll_obstruction](../checks/SpineOrbit.lean#L24339) | Every fixed finite simulator with the same initial marginal misses positive limiting gain at arbitrarily late steps. | Repeated fixed unitary without resets. |
+| Rotating source | [Orbit.combined_mean](../checks/SpineOrbit.lean#L24366) | Mean additive energy splits across the two marginals. | Initial correlations allowed. |
+| Rotating source | [Orbit.exchange_mean](../checks/SpineOrbit.lean#L24378) | The receiver gains exactly what the source loses. | Unitary conserving the summed observable. |
+| Rotating source | [Orbit.draw_requires_match](../checks/SpineOrbit.lean#L24397) | Positive energy draw requires a nonzero coupling with matched energy differences. | Necessary condition. |
+| Rotating source | [Orbit.spin_mean](../checks/SpineOrbit.lean#L24415) | Mean rotating energy equals mean energy less rotation rate times mean angular momentum. | Diagonal observables. |
+| Rotating source | [Orbit.rotating_account](../checks/SpineOrbit.lean#L24430) | A source entropy and relative entropy identity accounts for energy and angular momentum transfer. | Both additive quantities conserved, fixed rotating Gibbs reference. |
+| Rotating source | [Orbit.rotation_bound](../checks/SpineOrbit.lean#L24445) | Positive draw lies strictly below rotation rate times received angular momentum. | Initial rotating Gibbs source, positive inverse temperature and nondecreasing source entropy. |
+| Rotating source | [Orbit.swap_levels](../checks/SpineOrbit.lean#L24475) | Swapping equal two-level systems preserves each shared additive observable. | Same level spacing on both sides. |
+| Rotating source | [Orbit.swap_product](../checks/SpineOrbit.lean#L24481) | Swap exchanges the two states. | Product preparation. |
+| Rotating source | [Orbit.swap_receipt](../checks/SpineOrbit.lean#L24489) | The receiver obtains the source state and vice versa. | Two-level swap. |
+| Rotating source | [Orbit.spin_work](../checks/SpineOrbit.lean#L24510) | The flip lowers energy exactly when the rotational term exceeds the gap. | Positive energy gap and inverse temperature. |
+| Rotating source | [Orbit.bit_mixing](../checks/SpineOrbit.lean#L24525) | Final mean energy is a convex combination of unchanged and flipped energies. | Diagonal two-level input and any unitary. |
+| Rotating source | [Orbit.bit_weights](../checks/SpineOrbit.lean#L24537) | The two mixing weights sum to one. | Two-level unitary. |
+| Rotating source | [Orbit.spin_optimum](../checks/SpineOrbit.lean#L24543) | No local unitary beats the lower of the flipped and original energies. | Rotating two-level Gibbs state. |
+| Rotating source | [Orbit.spin_extractable](../checks/SpineOrbit.lean#L24561) | Some unitary lowers mean energy exactly for d < Ω m. | Prescribed two-level model. |
+| Rotating source | [Orbit.spin_cycle](../checks/SpineOrbit.lean#L24572) | The flip restores the receiver and its energy decrease equals the source depletion. | Above threshold, initially flipped receiver. No explicit load. |
 | Finite retention | [Orbit.retained_unit](../checks/SpineOrbit.lean#L23941) | Every power of the joint gate is unitary. | Fixed finite unitary. |
 | Finite retention | [Orbit.power_returns](../checks/SpineOrbit.lean#L23945) | A sequence of arbitrarily late powers approaches the identity. | Finite dimension, no bound on return depth. |
 | Finite retention | [Orbit.retained_zero](../checks/SpineOrbit.lean#L23981) | The initial reduced view equals the system marginal. | Arbitrary joint preparation. |
@@ -3412,6 +3466,13 @@ python3 tools/registration_map.py --route Orbit.finite_simulator_gap Orbit.reson
 python3 tools/registration_map.py --route Orbit.late_separation Orbit.retained_replay
 python3 tools/registration_map.py --route Orbit.retained_reversal Orbit.entropy_limit
 python3 tools/registration_map.py --route Orbit.reuse_entropy_gap Orbit.kept_start
+python3 tools/registration_map.py --route Orbit.spin_cycle Orbit.swap_product
+python3 tools/registration_map.py --route Orbit.spin_extractable Orbit.bit_mixing
+python3 tools/registration_map.py --route Orbit.rotation_bound Orbit.exchange_mean
+python3 tools/registration_map.py --route Orbit.roll_obstruction Orbit.resonant_decay
+python3 tools/registration_map.py --route Orbit.roll_depth Orbit.kept_first
+python3 tools/registration_map.py --route Orbit.record_consistency Orbit.frame_remote
+python3 tools/registration_map.py --route Orbit.roll_gain Orbit.output_step
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

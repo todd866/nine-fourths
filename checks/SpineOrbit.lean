@@ -24114,6 +24114,475 @@ theorem finite_simulator_gap {Z : Type} [Fintype Z] [DecidableEq Z]
 
 end FiniteRetention
 
+section ContactArchive
+open Filter Topology CutStationarity
+open scoped Matrix.Norms.L2Operator Kronecker
+variable {J Y X Z : Type} [Fintype J] [DecidableEq J] [Fintype Y] [DecidableEq Y]
+  [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z]
+
+noncomputable def inFrame (e : J ≃ X) (σ : DensityMatrix X) : DensityMatrix J where
+  mat := σ.mat.submatrix e e
+  posSemidef := σ.posSemidef.submatrix _
+  trace_eq_one := (e.sum_comp (fun i => σ.mat i i)).trans σ.trace_eq_one
+
+noncomputable def frameGate (e : J × Z ≃ X) (V : Matrix J J ℂ) :=
+  (V ⊗ₖ (1 : Matrix Z Z ℂ)).submatrix e.symm e.symm
+
+theorem frame_unit (e : J × Z ≃ X) {V : Matrix J J ℂ} (unit : Vᴴ * V = 1) :
+    (frameGate e V)ᴴ * frameGate e V = 1 := by
+  rw [frameGate,conjTranspose_submatrix,submatrix_mul_equiv,conjTranspose_kronecker,
+    ← mul_kronecker_mul,unit,conjTranspose_one,one_mul,one_kronecker_one,submatrix_one_equiv]
+
+theorem frame_evolution (e : J × Z ≃ X) {V : Matrix J J ℂ} (unit : Vᴴ * V = 1)
+    (σ : DensityMatrix X) :
+    (inFrame e (unitaryConjDensity (frame_unit e unit) σ)).mat =
+      unitaryConj (V ⊗ₖ (1 : Matrix Z Z ℂ)) (inFrame e σ).mat := by
+  have eq : (frameGate e V).submatrix e e = V ⊗ₖ (1 : Matrix Z Z ℂ) := by
+    ext i j : 2
+    simp [frameGate]
+  simp only [inFrame,unitaryConjDensity,unitaryConj,← submatrix_mul_equiv _ _ e e e,
+    ← conjTranspose_submatrix,eq]
+
+theorem frame_entry (e : J × Z ≃ X) {V : Matrix J J ℂ} (unit : Vᴴ * V = 1)
+    (σ : DensityMatrix X) (i j : J) (a b : Z) :
+    (inFrame e (unitaryConjDensity (frame_unit e unit) σ)).mat (i,a) (j,b) =
+      ∑ y, ∑ x, V i x * (inFrame e σ).mat (x,a) (y,b) * conj (V j y) := by
+  rw [frame_evolution e unit]
+  simp [unitaryConj,Matrix.mul_apply,Fintype.sum_prod_type,Matrix.one_apply,
+    apply_ite (starRingEnd ℂ),ite_mul,mul_ite,Finset.sum_mul]
+
+theorem frame_local (e : J × Z ≃ X) {V : Matrix J J ℂ} (unit : Vᴴ * V = 1)
+    (σ : DensityMatrix X) :
+    margL (inFrame e (unitaryConjDensity (frame_unit e unit) σ)) =
+      unitaryConjDensity unit (margL (inFrame e σ)) := by
+  apply DensityMatrix.ext
+  ext i j : 2
+  change partialTraceRight _ _ _ = unitaryConj V (partialTraceRight _) i j
+  simp only [partialTraceRight_apply,frame_entry e unit,unitaryConj,Matrix.mul_apply,
+    Matrix.conjTranspose_apply,Complex.star_def,Finset.mul_sum,Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  rw [Finset.sum_comm]
+
+theorem frame_remote (e : J × Z ≃ X) {V : Matrix J J ℂ} (unit : Vᴴ * V = 1)
+    (σ : DensityMatrix X) :
+    margM (inFrame e (unitaryConjDensity (frame_unit e unit) σ)) = margM (inFrame e σ) := by
+  apply DensityMatrix.ext
+  ext a b : 2
+  change partialTraceLeft _ _ _ = partialTraceLeft _ _ _
+  simp only [partialTraceLeft_apply,frame_entry e unit]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  rw [Finset.sum_comm]
+  have entry (x : J) : ∑ i, V i x * (inFrame e σ).mat (x,a) (y,b) * conj (V i y) =
+      (Vᴴ * V) y x * (inFrame e σ).mat (x,a) (y,b) := by
+    rw [Matrix.mul_apply,Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Matrix.conjTranspose_apply,Complex.star_def]
+    ring
+  simp [entry,unit,Matrix.one_apply,ite_mul]
+
+structure ContactRoll (J : Type) where
+  total : Type
+  old : Type
+  [ft : Fintype total]
+  [dt : DecidableEq total]
+  [fo : Fintype old]
+  [dold : DecidableEq old]
+  frame : J × old ≃ total
+  joint : DensityMatrix total
+
+attribute [instance] ContactRoll.ft ContactRoll.dt ContactRoll.fo ContactRoll.dold
+
+variable (roll : ContactRoll J)
+
+noncomputable def rollView := margL (inFrame roll.frame roll.joint)
+
+def activeFrame (Y : Type) : (J × Y) × roll.old ≃ roll.total × Y where
+  toFun p := (roll.frame (p.1.1,p.2),p.1.2)
+  invFun q := (( (roll.frame.symm q.1).1,q.2),(roll.frame.symm q.1).2)
+  left_inv := by rintro ⟨⟨i,a⟩,z⟩; simp
+  right_inv := by rintro ⟨x,a⟩; simp
+
+def nextFrame (Y : Type) : J × (Y × roll.old) ≃ roll.total × Y :=
+  (Equiv.prodAssoc J Y roll.old).symm.trans (activeFrame roll Y)
+
+theorem active_input (τ : DensityMatrix Y) :
+    margL (inFrame (activeFrame roll Y) (kronDensity roll.joint τ)) =
+      kronDensity (rollView roll) τ := by
+  apply DensityMatrix.ext
+  ext ⟨i,a⟩ ⟨j,b⟩ : 2
+  change partialTraceRight _ _ _ = partialTraceRight (inFrame roll.frame roll.joint).mat i j * τ.mat a b
+  simp [partialTraceRight_apply,Finset.sum_mul,inFrame,activeFrame,kronDensity]
+
+theorem nested_view (σ : DensityMatrix (roll.total × Y)) :
+    margL (inFrame (nextFrame roll Y) σ) =
+      margL (margL (inFrame (activeFrame roll Y) σ)) := by
+  apply DensityMatrix.ext
+  ext i j : 2
+  change partialTraceRight _ _ _ = partialTraceRight (partialTraceRight _) _ _
+  simp [partialTraceRight_apply,Fintype.sum_prod_type,nextFrame,inFrame]
+
+variable {E : J → ℝ} {F : Y → ℝ} (gate : ReciprocalGate E F) (β : ℝ) [Nonempty Y]
+
+noncomputable def addOutput : ContactRoll J where
+  total := roll.total × Y
+  old := Y × roll.old
+  frame := nextFrame roll Y
+  joint := unitaryConjDensity (frame_unit (activeFrame roll Y) gate.unitary)
+    (kronDensity roll.joint (FoldThermo.gibbs F β))
+
+theorem output_step :
+    (rollView (addOutput roll gate β)).mat = freshContact gate β (rollView roll).mat := by
+  change (margL (inFrame (nextFrame roll Y) (unitaryConjDensity
+    (frame_unit (activeFrame roll Y) gate.unitary) (kronDensity roll.joint (FoldThermo.gibbs F β))))).mat = _
+  rw [nested_view,frame_local _ gate.unitary,active_input,← kept_first]
+  simp [keptContact,retainedView,unitaryConjDensity,unitaryConj]
+
+theorem output_preserves :
+    margM (inFrame (activeFrame roll Y) (addOutput roll gate β).joint) =
+      margM (inFrame roll.frame roll.joint) := by
+  change margM (inFrame _ (unitaryConjDensity (frame_unit (activeFrame roll Y) gate.unitary)
+    (kronDensity roll.joint (FoldThermo.gibbs F β)))) = _
+  rw [frame_remote _ gate.unitary]
+  apply DensityMatrix.ext
+  ext a b : 2
+  change partialTraceLeft _ _ _ = partialTraceLeft _ _ _
+  simp [partialTraceLeft_apply,Fintype.sum_prod_type,activeFrame,inFrame,kronDensity,
+    FoldThermo.gibbs,← Finset.mul_sum,← Complex.ofReal_sum,FoldThermo.sum_prob]
+
+theorem output_inverse :
+    unitaryConj (frameGate (activeFrame roll Y) gate.U)ᴴ (addOutput roll gate β).joint.mat =
+      (kronDensity roll.joint (FoldThermo.gibbs F β)).mat := by
+  let V := frameGate (activeFrame roll Y) gate.U
+  have eq : Vᴴ * V = 1 := frame_unit _ gate.unitary
+  change unitaryConj Vᴴ (unitaryConj V _) = _
+  rw [unitaryConj,unitaryConj,conjTranspose_conjTranspose,← mul_assoc,← mul_assoc,eq,one_mul,
+    mul_assoc,eq,mul_one]
+
+theorem output_entropy :
+    vonNeumannEntropy (addOutput roll gate β).joint =
+      vonNeumannEntropy roll.joint + vonNeumannEntropy (FoldThermo.gibbs F β) := by
+  change vonNeumannEntropy (unitaryConjDensity (frame_unit (activeFrame roll Y) gate.unitary)
+    (kronDensity roll.joint (FoldThermo.gibbs F β))) = _
+  rw [vonNeumann_unitaryConj,entropy_kron]
+
+noncomputable def growRoll : ℕ → ContactRoll J
+  | 0 => roll
+  | n+1 => addOutput (growRoll n) gate β
+
+theorem roll_depth (n : ℕ) :
+    (rollView (growRoll roll gate β n)).mat = (freshContact gate β)^[n] (rollView roll).mat := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [growRoll,output_step,ih,Function.iterate_succ_apply']
+
+theorem roll_entropy (n : ℕ) :
+    vonNeumannEntropy (growRoll roll gate β n).joint =
+      vonNeumannEntropy roll.joint + n * vonNeumannEntropy (FoldThermo.gibbs F β) := by
+  induction n with
+  | zero => simp [growRoll]; rfl
+  | succ n ih => rw [growRoll,output_entropy,ih,Nat.cast_succ]; ring
+
+theorem roll_size (n : ℕ) :
+    Fintype.card (growRoll roll gate β n).old = Fintype.card Y ^ n * Fintype.card roll.old := by
+  induction n with
+  | zero => rw [pow_zero,one_mul]; rfl
+  | succ n ih =>
+    change Fintype.card (Y × (growRoll roll gate β n).old) = _
+    rw [Fintype.card_prod,ih,pow_succ',mul_assoc]
+
+noncomputable def rollRecord := margM (inFrame roll.frame roll.joint)
+
+theorem record_consistency :
+    margM (A := Y) (B := roll.old) (rollRecord (addOutput roll gate β)) = rollRecord roll := by
+  refine Eq.trans ?_ (output_preserves roll gate β)
+  apply DensityMatrix.ext
+  ext i j : 2
+  change partialTraceLeft (partialTraceLeft (inFrame (nextFrame roll Y)
+    (addOutput roll gate β).joint).mat) i j = partialTraceLeft _ _ _
+  simp only [partialTraceLeft_apply,Fintype.sum_prod_type]
+  rw [Finset.sum_comm]
+  rfl
+
+noncomputable def emptyRoll (ρ : DensityMatrix J) : ContactRoll J where
+  total := J
+  old := Unit
+  frame := Equiv.prodPUnit J
+  joint := ρ
+
+theorem empty_view (ρ : DensityMatrix J) : rollView (emptyRoll ρ) = ρ := by
+  apply DensityMatrix.ext
+  ext i j : 2
+  change partialTraceRight (inFrame (Equiv.prodPUnit J) ρ).mat i j = _
+  simp [partialTraceRight_apply,inFrame]
+
+theorem roll_dephase (conn : MicroConnected gate) (simple : Function.Injective E)
+    (diag : ∀ i, (rollView roll).mat i i = (FoldThermo.prob E β i : ℂ)) (i j : J) :
+    Tendsto (fun n => (rollView (growRoll roll gate β n)).mat i j) atTop
+      (𝓝 (pinch (energyLabel E) (rollView roll).mat i j)) := by
+  simp_rw [roll_depth]
+  exact resonant_dephase gate β conn simple _ diag i j
+
+theorem roll_gain (conn : MicroConnected gate) (simple : Function.Injective E)
+    (diag : ∀ i, (rollView roll).mat i i = (FoldThermo.prob E β i : ℂ)) :
+    Tendsto (fun n => vonNeumannEntropy (rollView (growRoll roll gate β n)) -
+      vonNeumannEntropy (rollView roll)) atTop
+      (𝓝 (quantumRelEnt (rollView roll) (pinchDensity (energyLabel E) (rollView roll)))) := by
+  rw [← vonNeumann_pinch_sub_eq_relEnt]
+  apply Filter.Tendsto.sub_const
+  apply entropy_limit
+  intro i j
+  rw [pinchDensity_mat]
+  exact roll_dephase roll gate β conn simple diag i j
+
+theorem roll_obstruction {W : Matrix (J × Z) (J × Z) ℂ} (rev : Wᴴ * W = 1)
+    (joint : DensityMatrix (J × Z)) (start : margL joint = rollView roll)
+    (conn : MicroConnected gate) (simple : Function.Injective E)
+    (diag : ∀ i, (rollView roll).mat i i = (FoldThermo.prob E β i : ℂ))
+    (ε : ℝ) (small : ε < quantumRelEnt (rollView roll)
+      (pinchDensity (energyLabel E) (rollView roll))) (N : ℕ) :
+    ∃ n ≥ N, ε < vonNeumannEntropy (rollView (growRoll roll gate β n)) -
+      vonNeumannEntropy (retainedView rev joint n) := by
+  obtain ⟨t,large,back⟩ := power_returns rev
+  have lim := retained_entropy_replay rev joint back 0
+  simp only [add_zero,retained_zero,start] at lim
+  have gap := ((roll_gain roll gate β conn simple diag).comp large).sub
+    (lim.sub_const (vonNeumannEntropy (rollView roll)))
+  simp only [Function.comp_def,sub_self,sub_zero,sub_sub_sub_cancel_right] at gap
+  obtain ⟨k,hk,h⟩ := ((large.eventually (eventually_ge_atTop N)).and
+    (gap.eventually (lt_mem_nhds small))).exists
+  exact ⟨t k,hk,h⟩
+
+end ContactArchive
+
+section RotatingSource
+open CutStationarity
+open scoped Matrix.Norms.L2Operator Kronecker
+variable {J Y : Type} [Fintype J] [DecidableEq J] [Fintype Y] [DecidableEq Y]
+
+noncomputable def combinedLevel (E : J → ℝ) (F : Y → ℝ) (p : J × Y) := E p.1 + F p.2
+
+theorem combined_mean (E : J → ℝ) (F : Y → ℝ) (σ : DensityMatrix (J × Y)) :
+    FoldThermo.energy (combinedLevel E F) σ =
+      FoldThermo.energy E (margL σ) + FoldThermo.energy F (margM σ) := by
+  simp only [FoldThermo.energy,FoldThermo.ham,Matrix.trace,diag_apply,Matrix.mul_diagonal,
+    Fintype.sum_prod_type,combinedLevel,Complex.ofReal_add,mul_add,Finset.sum_add_distrib,
+    margL,margM,partialTraceLeft_apply,partialTraceRight_apply,Finset.sum_mul,Complex.add_re]
+  congr 1
+  rw [Finset.sum_comm]
+
+variable {U : Matrix (J × Y) (J × Y) ℂ} (unit : Uᴴ * U = 1)
+variable (σ : DensityMatrix (J × Y))
+
+theorem exchange_mean (E : J → ℝ) (F : Y → ℝ)
+    (conserve : ∀ i a j b, U (j,b) (i,a) ≠ 0 → E i + F a = E j + F b) :
+    FoldThermo.energy E (margL (unitaryConjDensity unit σ)) - FoldThermo.energy E (margL σ) =
+      FoldThermo.energy F (margM σ) - FoldThermo.energy F (margM (unitaryConjDensity unit σ)) := by
+  let H := FoldThermo.ham (combinedLevel E F)
+  have comm : H * U = U * H := by
+    ext ⟨j,b⟩ ⟨i,a⟩ : 2
+    rw [show H = diagonal _ from rfl,diagonal_mul,mul_diagonal]
+    by_cases h : U (j,b) (i,a) = 0
+    · simp [h]
+    · simp [combinedLevel,conserve i a j b h,mul_comm]
+  have eq : FoldThermo.energy (combinedLevel E F) (unitaryConjDensity unit σ) =
+      FoldThermo.energy (combinedLevel E F) σ := by
+    change ((U * σ.mat * Uᴴ * H).trace).re = ((σ.mat * H).trace).re
+    rw [Matrix.trace_mul_comm _ H,← mul_assoc,← mul_assoc,comm,mul_assoc U H,
+      Matrix.trace_mul_comm _ Uᴴ,← mul_assoc,unit,one_mul,Matrix.trace_mul_comm H]
+  rw [combined_mean,combined_mean] at eq
+  linarith
+
+theorem draw_requires_match (E : J → ℝ) (F : Y → ℝ)
+    (conserve : ∀ i a j b, U (j,b) (i,a) ≠ 0 → E i + F a = E j + F b)
+    (draw : FoldThermo.energy E (margL σ) < FoldThermo.energy E (margL (unitaryConjDensity unit σ))) :
+    ∃ i a j b, U (j,b) (i,a) ≠ 0 ∧ E j ≠ E i ∧ E j - E i = F a - F b := by
+  by_contra! h
+  have locked : ∀ i a j b, U (j,b) (i,a) ≠ 0 → E i + (0 : ℝ) = E j + 0 := by
+    intro i a j b active
+    by_contra diff
+    have ne : E j ≠ E i := by intro e; exact diff (by rw [e])
+    exact h i a j b active ne (by linarith [conserve i a j b active])
+  have eq := exchange_mean unit σ E (fun _ => 0) locked
+  have zero (τ : DensityMatrix Y) : FoldThermo.energy (fun _ => 0) τ = 0 := by
+    simp [FoldThermo.energy,FoldThermo.ham,Matrix.trace]
+  rw [zero,zero] at eq
+  linarith
+
+noncomputable def spinLevel (F L : Y → ℝ) (Ω : ℝ) (b : Y) := F b - Ω * L b
+
+theorem spin_mean (F L : Y → ℝ) (Ω : ℝ) (τ : DensityMatrix Y) :
+    FoldThermo.energy (spinLevel F L Ω) τ =
+      FoldThermo.energy F τ - Ω * FoldThermo.energy L τ := by
+  simp only [FoldThermo.energy,FoldThermo.ham,Matrix.trace,diag_apply,Matrix.mul_diagonal,
+    spinLevel,Complex.ofReal_sub,Complex.ofReal_mul,mul_sub,Finset.sum_sub_distrib,
+    Complex.sub_re,Complex.re_sum,Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [mul_left_comm,Complex.re_ofReal_mul]
+
+noncomputable def receiverChange (E : J → ℝ) :=
+  FoldThermo.energy E (margL (unitaryConjDensity unit σ)) - FoldThermo.energy E (margL σ)
+
+variable [Nonempty Y]
+
+theorem rotating_account (E M : J → ℝ) (F L : Y → ℝ) (Ω β : ℝ)
+    (conserve : ∀ i a j b, U (j,b) (i,a) ≠ 0 → E i + F a = E j + F b)
+    (spin : ∀ i a j b, U (j,b) (i,a) ≠ 0 → M i + L a = M j + L b) :
+    let τ := margM (unitaryConjDensity unit σ)
+    let ref := FoldThermo.gibbs (spinLevel F L Ω) β
+    β * (receiverChange unit σ E - Ω * receiverChange unit σ M) +
+      (vonNeumannEntropy τ - vonNeumannEntropy (margM σ)) + quantumRelEnt τ ref =
+      quantumRelEnt (margM σ) ref := by
+  dsimp only
+  rw [receiverChange,receiverChange,exchange_mean unit σ E F conserve,exchange_mean unit σ M L spin]
+  have first := FoldThermo.first_law_gibbs (spinLevel F L Ω) β (margM σ)
+  have last := FoldThermo.first_law_gibbs (spinLevel F L Ω) β (margM (unitaryConjDensity unit σ))
+  rw [spin_mean] at first last
+  linarith
+
+theorem rotation_bound (E M : J → ℝ) (F L : Y → ℝ) (Ω β : ℝ) (hot : 0 < β)
+    (conserve : ∀ i a j b, U (j,b) (i,a) ≠ 0 → E i + F a = E j + F b)
+    (spin : ∀ i a j b, U (j,b) (i,a) ≠ 0 → M i + L a = M j + L b)
+    (start : margM σ = FoldThermo.gibbs (spinLevel F L Ω) β)
+    (cost : vonNeumannEntropy (margM σ) ≤ vonNeumannEntropy (margM (unitaryConjDensity unit σ)))
+    (draw : 0 < receiverChange unit σ E) :
+    receiverChange unit σ E < Ω * receiverChange unit σ M := by
+  let τ := margM (unitaryConjDensity unit σ)
+  let ref := FoldThermo.gibbs (spinLevel F L Ω) β
+  have klein (s : DensityMatrix Y) : 0 ≤ quantumRelEnt s ref ∧
+      (quantumRelEnt s ref = 0 ↔ s = ref) :=
+    quantumRelEnt_nonneg_and_eq_zero_iff
+      (EntropyFirstLaw.ker_of_faithful (FoldThermo.gibbs_faithful _ _) s)
+  have ne : τ ≠ ref := by
+    intro eq
+    rw [receiverChange,exchange_mean unit σ E F conserve,show margM σ = τ from start.trans eq.symm,
+      show margM (unitaryConjDensity unit σ) = τ from rfl,sub_self] at draw
+    exact (lt_irrefl _) draw
+  have pos := lt_of_le_of_ne (klein τ).1 (fun e => ne ((klein τ).2.mp e.symm))
+  have bal := rotating_account unit σ E M F L Ω β conserve spin
+  change β * _ + _ + quantumRelEnt τ ref = quantumRelEnt (margM σ) ref at bal
+  rw [(klein _).2.mpr start] at bal
+  by_contra! h
+  linarith [mul_nonneg hot.le (sub_nonneg.mpr h)]
+
+noncomputable def spinBit (d : ℝ) (b : Bool) : ℝ := if b then d else 0
+
+noncomputable def spinSource (d m Ω β : ℝ) :=
+  FoldThermo.gibbs (spinLevel (spinBit d) (spinBit m) Ω) β
+
+theorem swap_levels (d : ℝ) (i a j b : Bool) (active : swapContact.U (j,b) (i,a) ≠ 0) :
+    spinBit d i + spinBit d a = spinBit d j + spinBit d b := by
+  by_cases e : (j,b) = (a,i)
+  · cases e; exact add_comm _ _
+  · simp [swapContact,bitContact,basisMove,e] at active
+
+theorem swap_product (r s : DensityMatrix Bool) :
+    unitaryConjDensity swapContact.unitary (kronDensity r s) = kronDensity s r := by
+  apply DensityMatrix.ext
+  ext ⟨i,a⟩ ⟨j,b⟩ : 2
+  change unitaryConj (basisMove Prod.swap) _ _ _ = _
+  rw [basis_entry (show Function.Involutive (@Prod.swap Bool Bool) from fun _ => rfl)]
+  simp [kronDensity,mul_comm]
+
+theorem swap_receipt (r s : DensityMatrix Bool) :
+    margL (unitaryConjDensity swapContact.unitary (kronDensity r s)) = s ∧
+    margM (unitaryConjDensity swapContact.unitary (kronDensity r s)) = r := by
+  rw [swap_product]
+  constructor
+  · apply DensityMatrix.ext
+    ext i j : 2
+    change partialTraceRight _ _ _ = _
+    rw [partialTraceRight_apply]
+    change ∑ a, s.mat i j * r.mat a a = _
+    rw [← Finset.mul_sum,show ∑ a, r.mat a a = 1 from r.trace_eq_one,mul_one]
+  · apply DensityMatrix.ext
+    ext i j : 2
+    change partialTraceLeft _ _ _ = _
+    rw [partialTraceLeft_apply]
+    change ∑ a, s.mat a a * r.mat i j = _
+    rw [← Finset.sum_mul,show ∑ a, s.mat a a = 1 from s.trace_eq_one,one_mul]
+
+noncomputable def flippedBit (s : DensityMatrix Bool) :=
+  unitaryConjDensity (basis_unitary (show Function.Involutive Bool.not from Bool.not_not).injective) s
+
+theorem spin_work (d m Ω β : ℝ) (hd : 0 < d) (hot : 0 < β) :
+    FoldThermo.energy (spinBit d) (flippedBit (spinSource d m Ω β)) <
+      FoldThermo.energy (spinBit d) (spinSource d m Ω β) ↔ d < Ω * m := by
+  have inv : Function.Involutive Bool.not := Bool.not_not
+  simp only [FoldThermo.energy,FoldThermo.ham,Matrix.trace,diag_apply,Matrix.mul_diagonal,
+    Fintype.sum_bool,flippedBit,unitaryConjDensity,basis_entry inv,spinSource,FoldThermo.gibbs,
+    diagonal_apply_eq,Bool.not_true,Bool.not_false]
+  simp [spinBit,Complex.mul_re]
+  rw [mul_lt_mul_iff_left₀ hd,FoldThermo.prob,FoldThermo.prob,
+    div_lt_div_iff_of_pos_right (FoldThermo.partition_pos _ _),FoldThermo.weight,FoldThermo.weight,
+    Real.exp_lt_exp]
+  simp [spinLevel,spinBit]
+  have e : β * (d - Ω * m) < β * 0 ↔ d - Ω * m < 0 := mul_lt_mul_iff_right₀ hot
+  simpa only [mul_zero,sub_neg] using e
+
+theorem bit_mixing (d : ℝ) (s : DensityMatrix Bool) (diag : ∀ i j, i ≠ j → s.mat i j = 0)
+    {V : Matrix Bool Bool ℂ} (v : Vᴴ * V = 1) :
+    FoldThermo.energy (spinBit d) (unitaryConjDensity v s) =
+      Complex.normSq (V true true) * FoldThermo.energy (spinBit d) s +
+      Complex.normSq (V true false) * FoldThermo.energy (spinBit d) (flippedBit s) := by
+  have inv : Function.Involutive Bool.not := Bool.not_not
+  simp only [FoldThermo.energy,FoldThermo.ham,Matrix.trace,diag_apply,Matrix.mul_diagonal,
+    Fintype.sum_bool,flippedBit,unitaryConjDensity,basis_entry inv,Bool.not_true,Bool.not_false]
+  simp [unitaryConj,spinBit,Matrix.mul_apply,diag true false,diag false true,
+    Complex.normSq_apply,Complex.mul_re,Complex.mul_im]
+  ring
+
+theorem bit_weights {V : Matrix Bool Bool ℂ} (v : Vᴴ * V = 1) :
+    Complex.normSq (V true true) + Complex.normSq (V true false) = 1 := by
+  apply Complex.ofReal_injective
+  have eq := congrArg (fun M : Matrix Bool Bool ℂ => M true true) (mul_eq_one_comm.mp v)
+  simpa [Matrix.mul_apply,Fintype.sum_bool,Complex.mul_conj] using eq
+
+theorem spin_optimum (d m Ω β : ℝ) {V : Matrix Bool Bool ℂ} (v : Vᴴ * V = 1) :
+    let s := spinSource d m Ω β
+    min (FoldThermo.energy (spinBit d) s) (FoldThermo.energy (spinBit d) (flippedBit s)) ≤
+      FoldThermo.energy (spinBit d) (unitaryConjDensity v s) := by
+  dsimp only
+  rw [bit_mixing d _ (by intro i j h; simp [spinSource,FoldThermo.gibbs,h]) v]
+  have a := Complex.normSq_nonneg (V true true)
+  have b := Complex.normSq_nonneg (V true false)
+  generalize FoldThermo.energy (spinBit d) (spinSource d m Ω β) = x
+  generalize FoldThermo.energy (spinBit d) (flippedBit (spinSource d m Ω β)) = y
+  calc
+    _ = (Complex.normSq (V true true) + Complex.normSq (V true false)) * min x y := by
+      rw [bit_weights v,one_mul]
+    _ ≤ _ := by
+      rw [add_mul]
+      exact add_le_add (mul_le_mul_of_nonneg_left (min_le_left x y) a)
+        (mul_le_mul_of_nonneg_left (min_le_right x y) b)
+
+theorem spin_extractable (d m Ω β : ℝ) (hd : 0 < d) (hot : 0 < β) :
+    (∃ (V : Matrix Bool Bool ℂ) (v : Vᴴ * V = 1),
+      FoldThermo.energy (spinBit d) (unitaryConjDensity v (spinSource d m Ω β)) <
+        FoldThermo.energy (spinBit d) (spinSource d m Ω β)) ↔ d < Ω * m := by
+  rw [← spin_work d m Ω β hd hot]
+  constructor
+  · rintro ⟨V,v,h⟩
+    exact (min_lt_iff.mp ((spin_optimum d m Ω β v).trans_lt h)).resolve_left (lt_irrefl _)
+  · intro h
+    exact ⟨_,basis_unitary (show Function.Involutive Bool.not from Bool.not_not).injective,h⟩
+
+theorem spin_cycle (d m Ω β : ℝ) (hd : 0 < d) (hot : 0 < β) (active : d < Ω * m) :
+    let s := spinSource d m Ω β
+    let r := flippedBit s
+    let out := unitaryConjDensity swapContact.unitary (kronDensity r s)
+    flippedBit (margL out) = r ∧
+      0 < FoldThermo.energy (spinBit d) (margL out) - FoldThermo.energy (spinBit d) r ∧
+      FoldThermo.energy (spinBit d) (margL out) - FoldThermo.energy (spinBit d) r =
+        FoldThermo.energy (spinBit d) s - FoldThermo.energy (spinBit d) (margM out) := by
+  dsimp only
+  rw [(swap_receipt _ _).1,(swap_receipt _ _).2]
+  exact ⟨rfl,sub_pos.mpr ((spin_work d m Ω β hd hot).mpr active),rfl⟩
+
+end RotatingSource
+
 end CurrentVote
 
 end FinitePeak
@@ -25561,5 +26030,39 @@ end QuarterField
 #print axioms late_separation
 #print axioms reuse_entropy_gap
 #print axioms finite_simulator_gap
+#print axioms frame_unit
+#print axioms frame_evolution
+#print axioms frame_entry
+#print axioms frame_local
+#print axioms frame_remote
+#print axioms active_input
+#print axioms nested_view
+#print axioms output_step
+#print axioms output_preserves
+#print axioms output_inverse
+#print axioms output_entropy
+#print axioms roll_depth
+#print axioms roll_entropy
+#print axioms roll_size
+#print axioms record_consistency
+#print axioms empty_view
+#print axioms roll_dephase
+#print axioms roll_gain
+#print axioms roll_obstruction
+#print axioms combined_mean
+#print axioms exchange_mean
+#print axioms draw_requires_match
+#print axioms spin_mean
+#print axioms rotating_account
+#print axioms rotation_bound
+#print axioms swap_levels
+#print axioms swap_product
+#print axioms swap_receipt
+#print axioms spin_work
+#print axioms bit_mixing
+#print axioms bit_weights
+#print axioms spin_optimum
+#print axioms spin_extractable
+#print axioms spin_cycle
 end
 end SpineCutBudget.Orbit
