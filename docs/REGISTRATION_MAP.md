@@ -1592,6 +1592,16 @@ Give the probe a reference partner that purifies its initial mixed state. Only t
 
 This complements [Orbit.flat_recover](../checks/SpineOrbit.lean#L33523). With the reference ignored, the probe and system still allow phase correction after control pinching. With the system excluded, the probe and reference have lost their ability to report the write location. Different access sets support different tasks. A physical reference and joint access must be specified before attributing a readable record to these correlations.
 
+### Can an entire distinction disappear while the average state stays fixed?
+
+Yes. Couple the purified probe to the energy of the first slot. Its two possible inputs are occupied and blank. In the two-contact experiment the first write has probability p = (1 − cos(td))/2 by [Orbit.attempt_push](../checks/SpineOrbit.lean#L33818). When the second write is certain if the source remains active, the two alternatives correspond to early and late. Otherwise blank also includes the possibility that neither contact wrote.
+
+**Conditional and unconditional accounting.** At differential phase π the two conditional probe-reference states are pure and orthogonal. Their average has entropy h(p) by [Orbit.unknown_entropy](../checks/SpineOrbit.lean#L33881). Pinching the control bit takes both to the same state of entropy log 2. Thus the entropy increase is log 2 for either known input, and log 2 − h(p) for the average. Here h is binary entropy in nats.
+
+**The fair case.** For a quarter turn, p = 1/2. By [Orbit.fair_hidden](../checks/SpineOrbit.lean#L33976) the average density matrix stays exactly fixed even as the two distinguishable states become identical. Distinguishability concerns the association between the input and the conditional records. An observer confined to the average has no test for that change.
+
+The classical flag decoded before pinching has ideal clearing threshold kT h(p) without side information by [Orbit.unknown_reset](../checks/SpineOrbit.lean#L33963). In the fair case that is kT log 2 even though pinching produces zero entropy change in the average state. These are different operations. No heat bath or physical erasure protocol is derived.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1631,6 +1641,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Conditioning on a write | [Orbit.attempt_push](../checks/SpineOrbit.lean#L33818) | The first slot is occupied with probability p and blank with probability 1 − p, independently of the second contact parameter. | The source starts with a definite label and one available transition. |
+| Conditioning on a write | [Orbit.unknown_mix](../checks/SpineOrbit.lean#L33850) | The unconditional probe-reference state is the binary mixture induced by the first slot populations. | The local probe couples to first-slot energy. The other slot is ignored. |
+| Conditioning on a write | [Orbit.unknown_entropy](../checks/SpineOrbit.lean#L33881) | At relative phase π the unconditional joint entropy is h(p). | The two pure conditional records are orthogonal. |
+| Conditioning on a write | [Orbit.unknown_balance](../checks/SpineOrbit.lean#L33937) | Control dephasing adds log 2 − h(p) nats to the unconditional state. | The corresponding increase for a definite input is log 2 nats. |
+| Conditioning on a write | [Orbit.unknown_fixed](../checks/SpineOrbit.lean#L33951) | The unconditional state is unchanged by control dephasing exactly when p equals one half. | Balanced mixed probe with a purifying reference and a π phase difference. |
+| Conditioning on a write | [Orbit.unknown_reset](../checks/SpineOrbit.lean#L33963) | The ideal clearing threshold for the decoded classical flag without side information is kT h(p). | Applies to the decoded flag. It gives no heat estimate for dephasing the probe. |
+| Conditioning on a write | [Orbit.fair_hidden](../checks/SpineOrbit.lean#L33976) | At a quarter turn the two orthogonal conditional records both map to their original average under control pinching. | No change in the unconditional probe-reference density matrix. |
 | Reference access | [Orbit.bell_flat](../checks/SpineOrbit.lean#L33591) | A two-state reference suffices to purify the equal-energy Gibbs probe. | The probe and reference begin in a coherent entangled state. |
 | Reference access | [Orbit.purified_channel](../checks/SpineOrbit.lean#L33610) | Each input matrix element is multiplied by the overlap of its two conditional probe-reference vectors. | Any finite purification of the initial probe state. |
 | Reference access | [Orbit.branch_left](../checks/SpineOrbit.lean#L33639) | Ignoring the reference gives the original conditional probe state. | The interaction acts on the probe and system only. |
@@ -4592,6 +4609,13 @@ python3 tools/registration_map.py --route Orbit.hidden_location Orbit.flat_overl
 python3 tools/registration_map.py --route Orbit.hidden_location Orbit.branch_classical
 python3 tools/registration_map.py --route Orbit.purified_channel Orbit.branch_block
 python3 tools/registration_map.py --route Orbit.hidden_location Orbit.occupied_charge
+python3 tools/registration_map.py --route Orbit.unknown_entropy Orbit.slot_full
+python3 tools/registration_map.py --route Orbit.unknown_entropy Orbit.second_marginal
+python3 tools/registration_map.py --route Orbit.unknown_entropy Orbit.flat_overlap
+python3 tools/registration_map.py --route Orbit.unknown_balance Orbit.branch_bit
+python3 tools/registration_map.py --route Orbit.unknown_reset Orbit.unknown_entropy
+python3 tools/registration_map.py --route Orbit.fair_hidden Orbit.branch_classical
+python3 tools/registration_map.py --route Orbit.fair_hidden Orbit.reference_orthogonal
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

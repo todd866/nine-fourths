@@ -33794,6 +33794,209 @@ theorem hidden_location {β : ℝ} (h : ExtendsMeter (flatMeter β) w)
 end
 end ReferenceProbe
 
+section UnknownWrite
+open CutStationarity
+noncomputable section
+variable {B Y : Type} [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y]
+
+def attemptLaw (d t : ℝ) : ProbDist Bool where
+  prob i := if i then writeChance d t else quietWeight d t
+  nonneg := by
+    intro i
+    split
+    · exact sub_nonneg.mpr (quiet_range d t).2
+    · exact (quiet_range d t).1
+  sum_eq_one := by simp [writeChance]
+
+theorem attempt_entropy (d t : ℝ) :
+    shannonEntropy (attemptLaw d t) = Real.binEntropy (writeChance d t) := by
+  simp [shannonEntropy,attemptLaw,writeChance,
+    Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+
+def attemptSlot (b : B) (i : Bool) : Slot B := if i then fullSlot b else emptySlot B
+
+theorem attempt_push (b : B) (d t s : ℝ) :
+    diagDist (margL (slotState b d t s)) = pushDist (attemptSlot b) (attemptLaw d t) := by
+  apply ProbDist.ext
+  intro a
+  have eq : (margL (slotState b d t s)).mat = firstWave b d t * (firstWave b d t)ᴴ :=
+    second_marginal b d t s
+  have ne : fullSlot b ≠ emptySlot B := by simp [fullSlot,emptySlot]
+  simp only [diagDist,eq,Matrix.mul_apply,Matrix.conjTranspose_apply,pushDist]
+  rw [Finset.sum_filter,Fintype.sum_bool]
+  simp only [attemptLaw,attemptSlot,ite_true,
+    Bool.false_eq_true,ite_false]
+  by_cases full : fullSlot b = a
+  · subst a
+    simp [slot_full,ne.symm,Complex.mul_conj,filled_norm]
+  by_cases blank : emptySlot B = a
+  · subst a
+    simp [slot_empty,ne,Complex.mul_conj,quiet_norm]
+  have zero (u : SpinPort 1 B) : firstWave b d t a u = 0 := by
+    by_contra nz
+    rcases slot_unique b d t a u nz with h | h
+    · exact blank h.1.symm
+    · exact full h.1.symm
+  simp [zero,blank,full]
+
+variable {β : ℝ} {w : Bool × Y → ℂ} (h : ExtendsMeter (flatMeter β) w)
+
+def unknownPair (f : Fin 2 → ℝ) (u : ℝ) (b : B) (d t s : ℝ) :=
+  mixDensity (diagDist (margL (slotState b d t s))) (branchState h (slotCharge f) u)
+
+def attemptVector (w : Bool × Y → ℂ) (f : Fin 2 → ℝ) (u : ℝ) (b : B) (i : Bool) :=
+  branchMeter (slotCharge f) u w (attemptSlot b i)
+
+theorem unknown_mix (f : Fin 2 → ℝ) (u : ℝ) (b : B) (d t s : ℝ) :
+    unknownPair h f u b d t s =
+      mixDensity (attemptLaw d t) (fun i => branchState h (slotCharge f) u (attemptSlot b i)) := by
+  apply DensityMatrix.ext
+  rw [unknownPair,attempt_push]
+  simp only [mixDensity,pushDist,Finset.sum_filter,Complex.ofReal_sum,
+    Finset.sum_smul,apply_ite Complex.ofReal,Complex.ofReal_zero,ite_smul,zero_smul]
+  rw [Finset.sum_comm]
+  simp
+
+include h in
+omit [Fintype B] [DecidableEq B] [DecidableEq Y] in
+theorem attempt_orthogonal (f : Fin 2 → ℝ) (u : ℝ) (half : u * (f 0 - f 1) = Real.pi)
+    (b : B) (i j : Bool) :
+    star (attemptVector w f u b i) ⬝ᵥ attemptVector w f u b j =
+      if i = j then 1 else 0 := by
+  rw [dotProduct_comm]
+  by_cases same : i = j
+  · subst j
+    rw [ite_eq_left rfl]
+    exact branch_norm h _ _ _
+  rw [ite_eq_right same,attemptVector,attemptVector,flat_overlap h]
+  have neg : (Circle.exp (-Real.pi) : ℂ) = -1 := by
+    rw [Circle.exp_neg,Circle.coe_inv_eq_conj,Circle.coe_exp,Complex.exp_pi_mul_I,map_neg,map_one]
+  have pos : (Circle.exp Real.pi : ℂ) = -1 := by rw [Circle.coe_exp,Complex.exp_pi_mul_I]
+  cases i <;> cases j <;> try contradiction
+  all_goals
+    simp only [attemptSlot,ite_true,Bool.false_eq_true,ite_false,occupied_charge,empty_charge,
+      sub_zero,zero_sub,mul_neg,half,neg,pos]
+    ring
+
+theorem unknown_entropy (f : Fin 2 → ℝ) (u : ℝ) (half : u * (f 0 - f 1) = Real.pi)
+    (b : B) (d t s : ℝ) :
+    vonNeumannEntropy (unknownPair h f u b d t s) = Real.binEntropy (writeChance d t) := by
+  let p := attemptLaw d t
+  let v := attemptVector w f u b
+  let c := fun j => (Real.sqrt (p.prob j) : ℂ)
+  have sq (j) : c j * c j = (p.prob j : ℂ) := by
+    unfold c
+    rw [← Complex.ofReal_mul,← pow_two,Real.sq_sqrt (p.nonneg j)]
+  have bar (j) : star (c j) = c j := Complex.conj_ofReal _
+  let V : Matrix (Bool × Y) Bool ℂ := Matrix.of fun x j => c j * v j x
+  have left : (unknownPair h f u b d t s).mat = V * Vᴴ := by
+    rw [unknown_mix]
+    ext x y : 2
+    simp only [mixDensity,Matrix.sum_apply,Matrix.smul_apply,smul_eq_mul,Matrix.mul_apply,
+      Matrix.conjTranspose_apply,V,Matrix.of_apply,star_mul,bar]
+    apply Finset.sum_congr rfl
+    intro j _
+    change (p.prob j : ℂ) * (v j x * star (v j y)) = _
+    rw [← sq]
+    ring
+  have right : Vᴴ * V = diagonal (fun i => (p.prob i : ℂ)) := by
+    ext i j : 2
+    rw [Matrix.mul_apply,diagonal_apply]
+    have eq : (∑ k, Vᴴ i k * V k j) = c i * c j * (star (v i) ⬝ᵥ v j) := by
+      rw [dotProduct,Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro k _
+      simp only [V,Matrix.conjTranspose_apply,Matrix.of_apply,star_mul,bar,Pi.star_apply]
+      ring
+    rw [eq,show star (v i) ⬝ᵥ v j = _ from attempt_orthogonal h f u half b i j]
+    split
+    · next e => subst j; rw [mul_one,sq]
+    · rw [mul_zero]
+  have herm : (diagonal (fun i => (p.prob i : ℂ))).IsHermitian := by
+    rw [← right]
+    exact isHermitian_conjTranspose_mul_self _
+  rw [vonNeumannEntropy_eq_specEntropy,
+    specEntropy_congr _ (isHermitian_mul_conjTranspose_self V) left,
+    specEntropy_mul_conjTranspose,specEntropy_congr _ herm right,
+    specEntropy_diagonal p.prob]
+  exact attempt_entropy d t
+
+theorem unknown_pinched (f : Fin 2 → ℝ) (u : ℝ) (b : B) (d t s : ℝ) :
+    pinchDensity Prod.fst (unknownPair h f u b d t s) =
+      pinchDensity Prod.fst (branchState h (slotCharge f) u (emptySlot B)) := by
+  rw [unknown_mix,pinchDensity_mix]
+  let τ := pinchDensity Prod.fst (branchState h (slotCharge f) u (emptySlot B))
+  have same (i : Bool) : pinchDensity Prod.fst
+      (branchState h (slotCharge f) u (attemptSlot b i)) = τ := branch_classical h _ _ _ _
+  simp_rw [same]
+  apply DensityMatrix.ext
+  simp only [mixDensity,← Finset.sum_smul,← Complex.ofReal_sum,
+    ProbDist.sum_eq_one,Complex.ofReal_one,one_smul]
+  rfl
+
+theorem unknown_balance (f : Fin 2 → ℝ) (u : ℝ) (half : u * (f 0 - f 1) = Real.pi)
+    (b : B) (d t s : ℝ) :
+    let σ := unknownPair h f u b d t s
+    quantumRelEnt σ (pinchDensity Prod.fst σ) + Real.binEntropy (writeChance d t) =
+      Real.log 2 := by
+  intro σ
+  rw [← vonNeumann_pinch_sub_eq_relEnt]
+  unfold σ
+  rw [unknown_entropy h f u half,unknown_pinched,sub_add_cancel]
+  have bit := branch_bit h (slotCharge f) u (emptySlot B)
+  dsimp only at bit
+  rw [← vonNeumann_pinch_sub_eq_relEnt,branch_pure,sub_zero] at bit
+  exact bit
+
+theorem unknown_fixed (f : Fin 2 → ℝ) (u : ℝ) (half : u * (f 0 - f 1) = Real.pi)
+    (b : B) (d t s : ℝ) :
+    let σ := unknownPair h f u b d t s
+    pinchDensity Prod.fst σ = σ ↔ writeChance d t = 1/2 := by
+  intro σ
+  have bal : quantumRelEnt σ (pinchDensity Prod.fst σ) +
+      Real.binEntropy (writeChance d t) = Real.log 2 := unknown_balance h f u half b d t s
+  rw [eq_comm (a := pinchDensity Prod.fst σ),
+    ← (quantumRelEnt_nonneg_and_eq_zero_iff (ρ := σ) (σ := pinchDensity Prod.fst σ) (ker_pinch_le_ker Prod.fst σ)).2,
+    one_div,← Real.binEntropy_eq_log_two]
+  constructor <;> intro eq <;> linarith
+
+theorem unknown_reset (f : Fin 2 → ℝ) (u : ℝ) (half : u * (f 0 - f 1) = Real.pi)
+    (b : B) (d t s : ℝ) (bath : ThermalBath) (Q : ℝ) :
+    let σ := unknownPair h f u b d t s
+    RecordRecovery.ClearGiven bath (attemptLaw d t) id (fun _ => ()) false Q ↔
+      bath.kT * (Real.log 2 - quantumRelEnt σ (pinchDensity Prod.fst σ)) ≤ Q := by
+  intro σ
+  have eq : Real.log 2 - quantumRelEnt σ (pinchDensity Prod.fst σ) =
+      Real.binEntropy (writeChance d t) := by
+    exact sub_eq_of_eq_add' (unknown_balance h f u half b d t s).symm
+  have inj : Function.Injective (fun i : Bool => (id i,())) := fun _ _ e => congrArg Prod.fst e
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,
+    pushDist_const,shannonEntropy_pointMass,sub_zero,eq,attempt_entropy]
+
+theorem fair_hidden (f : Fin 2 → ℝ) (u : ℝ) (half : u * (f 0 - f 1) = Real.pi)
+    (b : B) {d : ℝ} (pos : 0 < d) (s : ℝ) :
+    let t := Real.pi / 2 / d
+    let σ := unknownPair h f u b d t s
+    let τ := branchState h (slotCharge f) u (fullSlot b)
+    let ν := branchState h (slotCharge f) u (emptySlot B)
+    τ.mat * ν.mat = 0 ∧ pinchDensity Prod.fst τ = σ ∧ pinchDensity Prod.fst ν = σ ∧
+      pinchDensity Prod.fst σ = σ ∧ vonNeumannEntropy σ = Real.log 2 := by
+  intro t σ τ ν
+  have fair : writeChance d t = 1/2 := by
+    rw [writeChance,quietWeight,show t * d = _ from div_mul_cancel₀ _ pos.ne',
+      Real.cos_pi_div_two]
+    norm_num
+  have fixed : pinchDensity Prod.fst σ = σ := (unknown_fixed h f u half b d t s).mpr fair
+  have same : pinchDensity Prod.fst ν = σ := (unknown_pinched h f u b d t s).symm.trans fixed
+  refine ⟨?_,(branch_classical h _ _ _ _).trans same,same,fixed,?_⟩
+  · apply reference_orthogonal
+    rw [occupied_charge,empty_charge,sub_zero,half]
+  · unfold σ
+    rw [unknown_entropy h f u half,fair,one_div,Real.binEntropy_eq_log_two]
+
+end
+end UnknownWrite
+
 end CurrentVote
 
 end FinitePeak
@@ -35902,5 +36105,15 @@ end QuarterField
 #print axioms branch_pinched_entropy
 #print axioms branch_bit
 #print axioms hidden_location
+#print axioms attempt_entropy
+#print axioms attempt_push
+#print axioms unknown_mix
+#print axioms attempt_orthogonal
+#print axioms unknown_entropy
+#print axioms unknown_pinched
+#print axioms unknown_balance
+#print axioms unknown_fixed
+#print axioms unknown_reset
+#print axioms fair_hidden
 end
 end SpineCutBudget.Orbit
