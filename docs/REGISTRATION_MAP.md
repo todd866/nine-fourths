@@ -1201,6 +1201,14 @@ For a sharp example let P exchange the initial and final matched pairs. Apply **
 
 After one use, each endpoint has probability one half. By [Orbit.matched_readout](../checks/SpineOrbit.lean#L25610), reading total energy leaves the alternatives in one block and the target is certain after the second use. Reading the receiver label separates them and yields target probability one half and joint entropy log 2. This calculation assumes a nonselective measurement with no subsequent recovery of its record. It does not derive the coupling or a preferred time direction.
 
+### Which records preserve a perfect transfer?
+
+Suppose U followed by V takes the initial basis state to the target with certainty. Group the intermediate basis states into labels and write q for the distribution of those labels after U. Measure the label, discard the outcome and apply V unchanged. By [Orbit.transfer_collision](../checks/SpineOrbit.lean#L25650), the probability of hitting the target is **∑ qᵦ²**, the chance that two independent draws of the label agree. The two gates may differ. The result requires no reciprocity. The amplitude through each group is its probability times the common final phase.
+
+In the [horizon example](../checks/SpineOrbit.lean#L25610), the two paths agree on total energy and differ on receiver level. The two measurements give success probabilities 1 and 1/2 respectively. More generally, merging two groups of weights a and b adds 2ab to the success probability. [Orbit.transfer_coarsen](../checks/SpineOrbit.lean#L25721) covers any grouping. The grouping must determine what the measurement distinguishes. Relabelling an existing record cannot recover the lost interference.
+
+By [Orbit.transfer_surprise](../checks/SpineOrbit.lean#L25710), the label entropy in nats is at least −log of the success probability. This quantifies disturbance of a specified target. Inferring energy gain requires the energies and populations of the other possible outputs as well. The [source account](../checks/SpineOrbit.lean#L24430) separately tracks what a rotating source can supply.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1240,6 +1248,10 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Intermediate records | [Orbit.transfer_collision](../checks/SpineOrbit.lean#L25650) | The final target probability equals the sum of squared intermediate label probabilities. | Two finite unitaries with perfect coherent transfer from a basis state to a basis target up to phase. Nonselective intermediate block measurement. |
+| Intermediate records | [Orbit.transfer_coarsen](../checks/SpineOrbit.lean#L25721) | Combining labels before measurement weakly increases target probability. | Same two gates and initial state. |
+| Intermediate records | [Orbit.label_surprise](../checks/SpineOrbit.lean#L25684) | The collision probability is positive and its negative natural logarithm is bounded by Shannon entropy. | Finite probability distribution, including zero weights. |
+| Intermediate records | [Orbit.transfer_surprise](../checks/SpineOrbit.lean#L25710) | The negative log of the surviving target probability is at most the intermediate label entropy. | Perfect uninterrupted transfer. No recovery of the measurement record. |
 | Coherent transfer | [Orbit.flight_entry](../checks/SpineOrbit.lean#L25369) | The intermediate density matrix is the outer product of the starting column. | Basis input and one unitary. |
 | Coherent transfer | [Orbit.flight_pop](../checks/SpineOrbit.lean#L25374) | Intermediate probabilities are squared amplitudes. | Basis measurement. |
 | Coherent transfer | [Orbit.registered_paths](../checks/SpineOrbit.lean#L25379) | Full intermediate pinching makes the final probability a sum of products of step probabilities. | Same gate twice, no feedback. |
@@ -3650,6 +3662,9 @@ python3 tools/registration_map.py --route Orbit.matched_readout Orbit.half_secon
 python3 tools/registration_map.py --route Orbit.matched_readout Orbit.half_entropy
 python3 tools/registration_map.py --route Orbit.horizon_half Orbit.half_conserves
 python3 tools/registration_map.py --route Orbit.half_registered Orbit.registered_paths
+python3 tools/registration_map.py --route Orbit.transfer_surprise Orbit.label_surprise
+python3 tools/registration_map.py --route Orbit.transfer_coarsen Orbit.flight_entry
+python3 tools/registration_map.py --route Orbit.transfer_surprise Orbit.transfer_collision
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

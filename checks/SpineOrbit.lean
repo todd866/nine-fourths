@@ -25641,6 +25641,105 @@ theorem flight_cost (recip : ∀ i j, Complex.normSq (V i j) = Complex.normSq (V
 
 end ReciprocalTransfer
 
+section CollisionTransfer
+open CutStationarity
+open scoped Matrix.Norms.L2Operator
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+  {U V : Matrix X X ℂ} (u : Uᴴ * U = 1) (v : Vᴴ * V = 1)
+
+theorem transfer_collision (L : X → B) {x z : X} {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * U) i x = if i = z then c else 0) :
+    let mid := unitaryConjDensity u (basisState x)
+    (diagDist (unitaryConjDensity v (pinchDensity L mid))).prob z =
+      ∑ b, (pushDist L (diagDist mid)).prob b ^ 2 := by
+  let mid := unitaryConjDensity u (basisState x)
+  let p := diagDist mid
+  have path (i : X) : V z i * U i x = (p.prob i : ℂ) * c := by
+    have e : Vᴴ * (V * U) = U := by rw [← mul_assoc,v,one_mul]
+    have h := congrArg (fun M : Matrix X X ℂ => M i x) e
+    have a : U i x = conj (V z i) * c := by
+      simpa only [Matrix.mul_apply,Matrix.conjTranspose_apply,Complex.star_def,perfect,
+        mul_ite,mul_zero,Finset.sum_ite_eq',Finset.mem_univ,ite_true] using h.symm
+    change _ = ((diagDist (unitaryConjDensity u (basisState x))).prob i : ℂ) * c
+    rw [flight_pop,a,Complex.normSq_mul,Complex.normSq_conj,phase,mul_one,
+      ← mul_assoc,Complex.mul_conj]
+  have term (i j : X) :
+      V z i * (U i x * conj (U j x)) * conj (V z j) = ((p.prob i * p.prob j : ℝ) : ℂ) := by
+    calc
+      _ = (V z i * U i x) * conj (V z j * U j x) := by rw [map_mul]; ring
+      _ = ((p.prob i : ℂ) * p.prob j) * (c * conj c) := by
+        rw [path,path,map_mul,Complex.conj_ofReal]; ring
+      _ = _ := by rw [Complex.mul_conj,phase,Complex.ofReal_one,mul_one,Complex.ofReal_mul]
+  change (unitaryConj V (pinchDensity L mid).mat z z).re = ∑ b, (pushDist L p).prob b ^ 2
+  simp only [unitaryConj,Matrix.mul_apply,Finset.sum_mul,Matrix.conjTranspose_apply,
+    Complex.star_def,pinchDensity_mat,pinch_apply,mid,flight_entry,ite_mul,
+    mul_zero,zero_mul,term,Complex.re_sum,apply_ite,Complex.zero_re,Complex.ofReal_re,sq]
+  rw [sum_pushDist_mul L p (pushDist L p).prob]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [pushDist_prob,Finset.sum_filter,Finset.mul_sum]
+  simp [mul_ite,eq_comm]
+
+omit [DecidableEq B] in
+theorem label_surprise (q : ProbDist B) :
+    0 < ∑ b, q.prob b ^ 2 ∧ -Real.log (∑ b, q.prob b ^ 2) ≤ shannonEntropy q := by
+  let s := ∑ b, q.prob b ^ 2
+  have pos : 0 < s := by
+    refine Finset.sum_pos' (fun b _ => sq_nonneg _) ?_
+    by_contra! h
+    have e : ∑ b, q.prob b = 0 := Finset.sum_eq_zero fun b hb => by
+      nlinarith [h b hb]
+    rw [q.sum_eq_one] at e
+    exact one_ne_zero e
+  refine ⟨pos,?_⟩
+  have step (b : B) : q.prob b * (1 - Real.log s) - q.prob b ^ 2 / s ≤
+      Real.negMulLog (q.prob b) := by
+    rw [Real.negMulLog_def]
+    rcases (q.nonneg b).eq_or_lt with h|h
+    · simp [← h]
+    have a := Real.log_le_sub_one_of_pos (div_pos h pos)
+    rw [Real.log_div h.ne' pos.ne'] at a
+    simp only [div_eq_mul_inv] at a ⊢
+    linarith only [mul_le_mul_of_nonneg_left a h.le]
+  have a := Finset.sum_le_sum (s := Finset.univ) fun b _ => step b
+  rw [Finset.sum_sub_distrib,← Finset.sum_mul,q.sum_eq_one,← Finset.sum_div,
+    show ∑ b, q.prob b ^ 2 = s from rfl,div_self pos.ne'] at a
+  change -Real.log s ≤ ∑ b, Real.negMulLog (q.prob b)
+  linarith only [a]
+
+theorem transfer_surprise (L : X → B) {x z : X} {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * U) i x = if i = z then c else 0) :
+    let mid := unitaryConjDensity u (basisState x)
+    let hit := (diagDist (unitaryConjDensity v (pinchDensity L mid))).prob z
+    0 < hit ∧ -Real.log hit ≤ shannonEntropy (pushDist L (diagDist mid)) := by
+  dsimp only
+  rw [transfer_collision u v L phase perfect]
+  exact label_surprise _
+
+variable {D : Type} [Fintype D] [DecidableEq D]
+
+theorem transfer_coarsen (L : X → B) (f : B → D) {x z : X} {c : ℂ}
+    (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * U) i x = if i = z then c else 0) :
+    let mid := unitaryConjDensity u (basisState x)
+    (diagDist (unitaryConjDensity v (pinchDensity L mid))).prob z ≤
+      (diagDist (unitaryConjDensity v (pinchDensity (f ∘ L) mid))).prob z := by
+  dsimp only
+  rw [transfer_collision u v L phase perfect,transfer_collision u v (f ∘ L) phase perfect]
+  let p := diagDist (unitaryConjDensity u (basisState x))
+  simp only [sq]
+  rw [sum_pushDist_mul L p (pushDist L p).prob,
+      sum_pushDist_mul (f ∘ L) p (pushDist (f ∘ L) p).prob]
+  refine Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left ?_ (p.nonneg i)
+  rw [pushDist_prob,pushDist_prob]
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · intro j hj
+    simp only [Finset.mem_filter,Finset.mem_univ,true_and,Function.comp_apply] at hj ⊢
+    rw [hj]
+  · exact fun j _ _ => p.nonneg j
+
+end CollisionTransfer
+
 end CurrentVote
 
 end FinitePeak
@@ -27207,5 +27306,9 @@ end QuarterField
 #print axioms horizon_half
 #print axioms matched_readout
 #print axioms flight_cost
+#print axioms transfer_collision
+#print axioms label_surprise
+#print axioms transfer_surprise
+#print axioms transfer_coarsen
 end
 end SpineCutBudget.Orbit
