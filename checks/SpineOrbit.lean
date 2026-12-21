@@ -13228,6 +13228,116 @@ theorem word_field {M : Type} {region : Geometry.Region M d} {ms : MeasurerField
   obtain ⟨N,inst,big,size,area,f,_,good,_,contrast⟩ := h x u hu
   exact ⟨N,inst,big,size,area,compares f,good,contrast⟩
 
+
+section Quarter
+variable {q : ℝ} (hq : 0 < q)
+
+theorem swap_cancel {k : ℕ} (z : Aux k) (h : wordMatch z = false) (a : ℝ) :
+    tag a z + tag a z.swap = 0 ↔ Real.cos a = 0 := by
+  have ne : z.1 ≠ z.2 := by simpa [wordMatch] using h
+  rw [ContactField.reflected]
+  simp [ne,-Complex.ofReal_cos]
+
+theorem quarter_mean (k : ℕ) :
+    ∑ z : Aux k, (reservoir hq k).prob z * tag (Real.pi/2) z =
+      ((collision q ^ k : ℝ) : ℂ) := by
+  let a := Real.pi/2
+  let p := fun z : Aux k => ((reservoir hq k).prob z : ℂ)
+  have flip : (∑ z, p z * tag a z.swap) = ∑ z, p z * tag a z := by
+    rw [← (Equiv.prodComm (Bits k) (Bits k)).sum_comp (fun z => p z * tag a z)]
+    apply Finset.sum_congr rfl
+    intro z _
+    simp [p,reservoir,ProbDist.prod,mul_comm]
+  have e : (∑ z, p z * tag a z) + (∑ z, p z * tag a z.swap) =
+      2 * ((collision q ^ k : ℝ) : ℂ) := by
+    rw [← Finset.sum_add_distrib]
+    have sym (z : Aux k) : tag a z + tag a z.swap = if z.1 = z.2 then 2 else 0 := by
+      by_cases h : z.1 = z.2
+      · simp [ContactField.reflected,h]
+      rw [ite_eq_right h]
+      exact (swap_cancel z (by simp [wordMatch,h]) a).mpr Real.cos_pi_div_two
+    simp only [← mul_add,sym]
+    rw [Fintype.sum_prod_type,← ties hq k,Complex.ofReal_sum]
+    simp [p,mul_ite,Finset.mul_sum,mul_comm _ (2:ℂ)]
+  rw [flip,← two_mul] at e
+  exact mul_left_cancel₀ (by norm_num : (2 : ℂ) ≠ 0) e
+
+def quarterJoint {k : ℕ} (p : ProbDist (Aux k)) (ρ : Matrix Qubit Qubit ℂ) :=
+  unitaryConj (gate k (Real.pi/2)) (ρ ⊗ₖ (classicalState p).mat)
+
+def flagged {k : ℕ} (b : Bool) (σ : Matrix (Joint k) (Joint k) ℂ) :
+    Matrix Qubit Qubit ℂ :=
+  Matrix.of fun i j => ∑ z : Aux k, if wordMatch z = b then σ (i,z) (j,z) else 0
+
+theorem flag_total {k : ℕ} (σ : Matrix (Joint k) (Joint k) ℂ) :
+    flagged true σ + flagged false σ = trMem σ := by
+  ext i j
+  simp only [flagged,Matrix.add_apply,Matrix.of_apply,trMem,← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro z _
+  cases wordMatch z <;> simp
+
+theorem flag_tie (k : ℕ) (ρ : Matrix Qubit Qubit ℂ) :
+    flagged true (quarterJoint (reservoir hq k) ρ) = (collision q ^ k) • ρ := by
+  ext i j
+  rw [flagged,Matrix.of_apply,Fintype.sum_prod_type,Matrix.smul_apply,Complex.real_smul,
+    ← ties hq k,Complex.ofReal_sum,Finset.sum_mul]
+  simp [wordMatch,quarterJoint,entry,phase,tag,classicalState,Matrix.kroneckerMap_apply,mul_comm]
+
+theorem quarter_total (k : ℕ) (ρ : Matrix Qubit Qubit ℂ) :
+    trMem (quarterJoint (reservoir hq k) ρ) =
+      (collision q ^ k) • ρ + (1 - collision q ^ k) • pinch id ρ := by
+  ext i j
+  simp only [Matrix.add_apply, Matrix.smul_apply,Complex.real_smul,Complex.ofReal_sub,
+    Complex.ofReal_one,quarterJoint]
+  by_cases same : i = j
+  · subst j
+    simp only [trMem,unchanged,Matrix.kroneckerMap_apply,classicalState,diagonal_apply_eq,
+      ← Finset.mul_sum,← Complex.ofReal_sum,ProbDist.sum_eq_one,Complex.ofReal_one,
+      mul_one,pinch_apply,ite_true]
+    ring
+  have e := quarter_mean hq k
+  have ec := congrArg (conj : ℂ → ℂ) e
+  simp only [map_sum,map_mul,Complex.conj_ofReal] at ec
+  fin_cases i <;> fin_cases j <;> try contradiction
+  · simp [trMem,entry,phase,classicalState,Matrix.kroneckerMap_apply,pinch_apply,mul_assoc,
+      ← Finset.mul_sum,ec]
+    ring
+  · simp [trMem,entry,phase,classicalState,Matrix.kroneckerMap_apply,pinch_apply,
+      mul_comm (tag _ _),mul_assoc,← Finset.mul_sum,e]
+    ring
+
+theorem flag_mismatch (k : ℕ) (ρ : Matrix Qubit Qubit ℂ) :
+    flagged false (quarterJoint (reservoir hq k) ρ) =
+      (1 - collision q ^ k) • pinch id ρ := by
+  apply add_left_cancel (a := flagged true (quarterJoint (reservoir hq k) ρ))
+  rw [flag_total,quarter_total,flag_tie]
+
+end Quarter
+
+
+theorem quarter_limit {q : ℝ} (hq : 0 < q) (ρ : Matrix Qubit Qubit ℂ) :
+    Tendsto (fun k => trMem (quarterJoint (reservoir hq k) ρ)) atTop (𝓝 (pinch id ρ)) := by
+  have t := tendsto_pow_atTop_nhds_zero_of_lt_one (collision_bounds hq).1 (collision_bounds hq).2
+  simp_rw [quarter_total]
+  simpa using (t.smul (tendsto_const_nhds (x := ρ))).add
+    (((tendsto_const_nhds (x := (1 : ℝ))).sub t).smul (tendsto_const_nhds (x := pinch id ρ)))
+
+theorem word_quarter {H : Measurer d} (D : Reading H) (u : Fin d → ℝ)
+    (law : ProbDist (ZMod L)) {k r : ℕ} (f : ZMod L → Fin r → Aux (k+2))
+    (hf : fullWords k r f) (i : Fin r) (ρ : Matrix Qubit Qubit ℂ) :
+    let aux := pushDist (fun w => w i) (endWords D u law f)
+    let σ := quarterJoint aux ρ
+    flagged true σ = ((5/9 : ℝ) ^ (k+2)) • ρ ∧
+    flagged false σ = (1 - (5/9 : ℝ) ^ (k+2)) • pinch id ρ ∧
+    trMem σ = ((5/9 : ℝ) ^ (k+2)) • ρ + (1 - (5/9 : ℝ) ^ (k+2)) • pinch id ρ := by
+  dsimp only
+  rw [end_reservoir D u law f hf,(copy_marginals _ i).1,flag_tie,flag_mismatch,quarter_total]
+  have h : collision (centre fullBand) = 5/9 := by
+    rw [collision_eq]
+    norm_num [centre,fullBand]
+  simp [h]
+
 end WordReadout
 
 end Readout
@@ -14020,5 +14130,13 @@ end Chart
 #print axioms end_reservoir
 #print axioms word_dephase
 #print axioms word_field
+#print axioms swap_cancel
+#print axioms quarter_mean
+#print axioms flag_total
+#print axioms flag_tie
+#print axioms quarter_total
+#print axioms flag_mismatch
+#print axioms quarter_limit
+#print axioms word_quarter
 end
 end SpineCutBudget.Orbit

@@ -577,6 +577,12 @@ The field equivalence constructs a register size satisfying the history schedule
 
 [Orbit.words_fit](../checks/SpineOrbit.lean#L13147) shows why the richer output fits. For r pairs of length k + 2, the uniform phase register size must be divisible by 9 raised to the power r(k + 2), exactly the requirement for the comparison bits. This construction uses the randomness of the prepared phase. It leaves the physical preparation, choice of decoder and origin of the geometry open.
 
+### Can the memory comparison tell us when dephasing occurred?
+
+[Orbit.word_quarter](../checks/SpineOrbit.lean#L13326) uses the same decoded word pair and equality bit as the memory ring. A fixed quarter turn suffices at every depth. For a tie, the input qubit survives unchanged. For unequal words, the two orders have equal probability and their phases cancel. Keeping only the comparison gives exact dephasing on that branch. The Lean equations weight each output by its branch probability.
+
+[Orbit.swap_cancel](../checks/SpineOrbit.lean#L13235) shows that pairwise cancellation requires zero cosine in this gate family. This restricts the angle up to multiples of a half turn. It leaves the origin of the interaction open. Ignoring the flag retains a fraction (5/9)ⁿ of the coherence for decoded words of length n. [Orbit.quarter_limit](../checks/SpineOrbit.lean#L13319) proves convergence for every fixed positive thermal bias as the words grow. The limit concerns a family of prepared inputs and does not establish a direction of time.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -616,6 +622,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Quarter turn | [Orbit.word_quarter](../checks/SpineOrbit.lean#L13326) | The same comparison used by the memory ring flags which qubit operation occurred. | Prepared phase, full decoder, independent input and fixed quarter turn. |
+| Quarter turn | [Orbit.swap_cancel](../checks/SpineOrbit.lean#L13235) | Swapped unequal words cancel exactly iff the cosine of the angle vanishes. | Within the specified phase gate family. |
+| Quarter turn | [Orbit.flag_mismatch](../checks/SpineOrbit.lean#L13310) | The unequal branch is pinching weighted by its probability. | Keep the comparison and discard word order. |
+| Quarter turn | [Orbit.flag_tie](../checks/SpineOrbit.lean#L13280) | The equal branch preserves the input weighted by the tie probability. | The flag is read in the word basis. |
+| Quarter turn | [Orbit.quarter_limit](../checks/SpineOrbit.lean#L13319) | Ignoring the flag yields pinching in the long word limit at every fixed positive bias. | The reservoir size grows with word length. |
 | Thermal words | [Orbit.word_field](../checks/SpineOrbit.lean#L13199) | One phase readout supplies the memory test and the dephasing input in the conditional field equivalence. | Assumes the horizon geometry and NoGap. The decoder is existential. |
 | Thermal words | [Orbit.word_dephase](../checks/SpineOrbit.lean#L13182) | Each decoded pair can dephase an independent qubit. | The gate uses the tuned angle at bias 1/2. |
 | Thermal words | [Orbit.end_reservoir](../checks/SpineOrbit.lean#L13166) | The final pair supplies the full product distribution of thermal words for any relative phase law. | Starts with uniform absolute phase. |
@@ -2029,6 +2040,11 @@ python3 tools/registration_map.py --route Orbit.word_field Orbit.word_dephase
 python3 tools/registration_map.py --route Orbit.word_field Orbit.word_match_law
 python3 tools/registration_map.py --route Orbit.word_field Orbit.pair_register
 python3 tools/registration_map.py --route Orbit.word_field Orbit.field
+python3 tools/registration_map.py --route Orbit.word_quarter Orbit.swap_cancel
+python3 tools/registration_map.py --route Orbit.word_quarter Orbit.flag_tie
+python3 tools/registration_map.py --route Orbit.word_quarter Orbit.flag_mismatch
+python3 tools/registration_map.py --route Orbit.word_quarter Orbit.end_reservoir
+python3 tools/registration_map.py --route Orbit.quarter_limit Orbit.swap_cancel
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
