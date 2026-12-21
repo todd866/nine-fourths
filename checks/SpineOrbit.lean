@@ -10427,6 +10427,130 @@ theorem sampled_horizon {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M 
   intro h
   exact Prod.ext (flux x k hk) (mul_left_cancel₀ (bath x).kT_pos.ne' (tendsto_nhds_unique lim h))
 
+
+/-- A stopped search pads its unused rows with false. -/
+abbrev Tape (m j : ℕ) := Fin j → Fin m → Bool
+
+theorem tape_sum {m j : ℕ} (f : Tape m (j+1) → ℝ) :
+    ∑ t, f t = ∑ w : Fin m → Bool, ∑ r : Tape m j, f (Fin.cons w r) := by
+  rw [← (Fin.consEquiv (fun _ : Fin (j+1) => Fin m → Bool)).sum_comp f,
+    Fintype.sum_prod_type]
+  rfl
+
+def drawRow {m j : ℕ} (p : ProbDist (Fin m → Bool))
+    (rest : (Fin m → Bool) → ProbDist (Tape m j)) : ProbDist (Tape m (j+1)) where
+  prob t := p.prob (t 0) * (rest (t 0)).prob (fun i => t i.succ)
+  nonneg t := mul_nonneg (p.nonneg _) ((rest _).nonneg _)
+  sum_eq_one := by
+    rw [tape_sum]
+    simp only [Fin.cons_zero,Fin.cons_succ,← Finset.mul_sum]
+    change (∑ w, p.prob w * ∑ r, (rest w).prob r) = 1
+    simp only [ProbDist.sum_eq_one,mul_one]
+
+theorem draw_event {m j : ℕ} (p : ProbDist (Fin m → Bool))
+    (rest : (Fin m → Bool) → ProbDist (Tape m j)) (E : Tape m (j+1) → Prop) :
+    eventMass (drawRow p rest) E = ∑ w, p.prob w *
+      eventMass (rest w) (fun r => E (Fin.cons w r)) := by
+  unfold eventMass
+  rw [tape_sum]
+  simp only [drawRow,Fin.cons_zero,Fin.cons_succ,Finset.mul_sum,mul_ite,mul_zero]
+
+def tapeLaw (P : LadderState ℕ) (k m : ℕ) (ε : ℝ) :
+    (j : ℕ) → SearchBand → ProbDist (Tape m j)
+  | 0, _ => ProbDist.pointMass (fun _ _ => false)
+  | j+1, b => drawRow (trialLaw P k 0 m 0 b) (fun w =>
+      if 1/2 + ε < empiricalTie w then tapeLaw P k m ε j (upperBand b)
+      else if empiricalTie w < 1/2 - ε then tapeLaw P k m ε j (lowerBand b)
+      else ProbDist.pointMass (fun _ _ => false))
+
+def midpointBias (b : SearchBand) : Set.Ioo (0 : ℝ) 1 :=
+  ⟨centre b,(centre_inside b).1,(centre_inside b).2.1⟩
+
+def replay {m : ℕ} (ε : ℝ) : (j : ℕ) → SearchBand → Tape m j → Set.Ioo (0 : ℝ) 1
+  | 0, b, _ => midpointBias b
+  | j+1, b, t =>
+    if 1/2 + ε < empiricalTie (t 0) then replay ε j (upperBand b) (fun i => t i.succ)
+    else if empiricalTie (t 0) < 1/2 - ε then replay ε j (lowerBand b) (fun i => t i.succ)
+    else midpointBias b
+
+omit [DecidableEq X] in
+theorem constant_event (p : ProbDist X) (E : Prop) :
+    eventMass p (fun _ => E) = if E then 1 else 0 := by
+  by_cases h : E <;> simp [eventMass,h,p.sum_eq_one]
+
+theorem replay_law (P : LadderState ℕ) (k m : ℕ) (ε : ℝ) (bad : ℝ → Prop)
+    (j : ℕ) (b : SearchBand) :
+    eventMass (tapeLaw P k m ε j b) (fun t => bad (replay ε j b t).val) =
+      searchMass P k 0 m 0 ε bad j b := by
+  induction j generalizing b with
+  | zero =>
+    simp only [replay,midpointBias,constant_event,searchMass]
+  | succ j ih =>
+    rw [tapeLaw,draw_event,searchMass]
+    apply Finset.sum_congr rfl
+    intro w _
+    simp only [replay,Fin.cons_zero,Fin.cons_succ]
+    by_cases h : 1/2 + ε < empiricalTie w
+    · simp only [h,ite_true,ih]
+    by_cases g : empiricalTie w < 1/2 - ε
+    · simp only [h,g,ite_false,ite_true,ih]
+    simp only [h,g,ite_false,midpointBias,constant_event]
+
+
+omit [DecidableEq X] in
+theorem mode_event (p : Fin n → ProbDist X) (i : Fin n) (E : X → Prop) :
+    eventMass (ProbDist.pi p) (fun w => E (w i)) = eventMass (p i) E := by
+  let g (j : Fin n) (x : X) := if j = i ∧ ¬ E x then (0 : ℝ) else (p j).prob x
+  have e (w : Fin n → X) : (if E (w i) then ∏ j, (p j).prob (w j) else 0) =
+      ∏ j, g j (w j) := by
+    split_ifs with h
+    · apply Finset.prod_congr rfl
+      intro j _
+      by_cases eq : j = i
+      · simp [eq,g,h]
+      simp [g,eq]
+    · exact (Finset.prod_eq_zero (Finset.mem_univ i) (by simp [g,h])).symm
+  simp only [eventMass,ProbDist.pi,e]
+  rw [← Fintype.prod_sum g,Finset.prod_eq_single i]
+  · simp [g,ite_not]
+  · intro j _ ne
+    simp [g,ne,(p j).sum_eq_one]
+  · simp
+
+abbrev ArrayTape (n j : ℕ) := Fin n → Tape (trialCount j) j
+
+def recordLaw (j : ℕ) : ProbDist (ArrayTape n j) :=
+  ProbDist.pi (fun i => tapeLaw (initial i) (C.extra i) (trialCount j) (trialTolerance j) j fullBand)
+
+def decodeTape (j : ℕ) (w : ArrayTape n j) : BiasVector n :=
+  fun i => replay (trialTolerance j) j fullBand (w i)
+
+theorem record_samples (j : ℕ) :
+    Sampled initial C j (recordLaw initial C j) (decodeTape j) := by
+  intro i bad
+  unfold recordLaw decodeTape
+  exact (mode_event _ i (fun r : Tape (trialCount j) j =>
+    bad (replay (trialTolerance j) j fullBand r).val)).trans (replay_law _ _ _ _ _ _ _)
+
+
+include long deep in
+theorem recorded_horizon {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (design : M → Design d n) (seed : M → Fin n → LadderState ℕ)
+    (bath : M → ThermalBath) (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (cal : ∀ x, ∃ u i, (design x).row i ⬝ᵥ u ≠ 0 ∧
+      (bath x).kT * (formRead (design x) u).2 = (formRead (design x) u).1)
+    (flux : ∀ x, ∀ k ∈ fan hd, (formRead (design x) k).1 = (F.horizon x).deltaQ k)
+    :
+    (∀ x, Reads (seed x) (design x) (fun t => recordLaw (seed x) (design x) (steps t))
+      (fun t => decodeTape (steps t)) steps depth (fan hd)
+      (fun k => ((F.horizon x).deltaQ k,F.η * (F.horizon x).deltaA k))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  exact sampled_horizon long deep hd F design seed bath temp cal flux
+    (fun x t => recordLaw (seed x) (design x) (steps t))
+    (fun _ t => decodeTape (steps t)) (fun x t => record_samples (seed x) (design x) (steps t))
+
 end Inference
 
 end Chart
@@ -11044,5 +11168,12 @@ end Chart
 #print axioms event_overlap
 #print axioms sampled_unique
 #print axioms sampled_horizon
+#print axioms tape_sum
+#print axioms draw_event
+#print axioms constant_event
+#print axioms replay_law
+#print axioms mode_event
+#print axioms record_samples
+#print axioms recorded_horizon
 end
 end SpineCutBudget.Orbit

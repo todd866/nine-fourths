@@ -465,6 +465,12 @@ For any fixed positive tolerance, [Orbit.joint_risk](../checks/SpineOrbit.lean#L
 
 [Orbit.sampled_unique](../checks/SpineOrbit.lean#L10360) rules out two different targets by finding an outcome close to both. The theorem takes a family of finite sampling distributions as input. It supplies neither an experimental drive threshold nor a mechanism that generates the horizon geometry.
 
+### Where do the samples come from?
+
+[Orbit.recorded_horizon](../checks/SpineOrbit.lean#L10537) constructs a finite record distribution for the preceding test. At each round, a batch of binary tie readings at the current midpoint determines which half to test next. An ambiguous reading stops the search. Unused rows contain false bits and the decoder ignores them. The decoder only needs the stored bits and the public search schedule.
+
+[Orbit.replay_law](../checks/SpineOrbit.lean#L10481) verifies the entire output distribution, including early stops. [Orbit.record_samples](../checks/SpineOrbit.lean#L10528) combines independent tapes across modes. This construction uses the sign gate at zero drive during calibration, with fresh trials at each visited node. The later weak drive tests the inferred array. The protocol specifies how to prepare the trials and react to them. How one closed system supplies the fresh trials and pays for clearing its records remains open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -504,6 +510,10 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Gate records | [Orbit.recorded_horizon](../checks/SpineOrbit.lean#L10537) | The finite gate records give a horizon test equivalent to the field equation. | Fresh batches, independent modes, weak drive and the same geometric and calibration assumptions. |
+| Gate records | [Orbit.record_samples](../checks/SpineOrbit.lean#L10528) | Combining the tapes preserves every individual search law. | Product distribution over modes. |
+| Gate records | [Orbit.replay_law](../checks/SpineOrbit.lean#L10481) | Reading the recorded bits reproduces the adaptive search probability for every output event. | The gate uses the current midpoint, with zero seed depth and zero drive during calibration. |
+| Gate records | [Orbit.draw_event](../checks/SpineOrbit.lean#L10450) | Split the probability of a tape event into the first batch and the conditional remaining history. | Finite binary batches. |
 | Sampled field | [Orbit.sampled_horizon](../checks/SpineOrbit.lean#L10390) | Simultaneous energy and information agreement on the finite horizon fan is equivalent to the field equation. | Given horizon field, temperature, calibration, energy match and sampling laws. |
 | Sampled field | [Orbit.sampled_unique](../checks/SpineOrbit.lean#L10360) | The limiting pair is unique for each tested direction. | Requires actual finite probability spaces along the drive. |
 | Sampled field | [Orbit.joint_risk](../checks/SpineOrbit.lean#L10324) | One probability bound covers both readings in every tested direction. | Fixed finite test set and tolerance, sufficiently weak drive. |
@@ -1741,6 +1751,11 @@ python3 tools/registration_map.py --route Orbit.sampled_horizon Orbit.search_cer
 python3 tools/registration_map.py --route Orbit.sampled_horizon Orbit.finite_field
 python3 tools/registration_map.py --route Orbit.sampled_horizon Orbit.inferred_signal
 python3 tools/registration_map.py --route Orbit.sampled_horizon Orbit.inferred_flux
+python3 tools/registration_map.py --route Orbit.recorded_horizon Orbit.replay_law
+python3 tools/registration_map.py --route Orbit.recorded_horizon Orbit.draw_event
+python3 tools/registration_map.py --route Orbit.recorded_horizon Orbit.mode_event
+python3 tools/registration_map.py --route Orbit.recorded_horizon Orbit.sampled_horizon
+python3 tools/registration_map.py --route Orbit.recorded_horizon Orbit.search_certificate
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
