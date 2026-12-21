@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut.
+1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut.
    - [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) determine a measurement partition. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) covers the limit with biased inputs.
    - The entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) checks reversibility.
    - [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a local maximum entropy interpretation. [One consistent history](#can-one-alternative-history-realize-the-local-entropy-maximum) can attain it only if later cuts generate no additional entropy. [Classical records alone](#what-does-the-complete-classical-record-determine) can leave the gain undetermined, even with [arbitrary later gates](#can-later-interactions-recover-the-first-entropy-gain).
@@ -1057,6 +1057,16 @@ Let the initial density matrix have rank r in a system of Hilbert dimension D. W
 
 A finite Gibbs state has full rank at every finite inverse temperature. Under the existing horizon geometry and Einstein equation, [Orbit.einstein_thermal_gap](../checks/SpineOrbit.lean#L22818) places the final mutual information with the prepared control bank strictly below η ΔA for a positive area change starting at cut zero. [Orbit.thermal_area_correction](../checks/SpineOrbit.lean#L22811) identifies the difference as the sum of the registration deficit and crossing excess. This does not give a uniform lower bound on the difference. A thermal marginal alone does not establish full rank of the measured system.
 
+### Can an energy cycle hide an earlier entropy gain?
+
+Start the measured system in a finite Gibbs state for a fixed spectrum. Write ΔE for its mean energy change **from preparation to cut q**. Let g(p) be the entropy gain before the interval, I(p,q) the final mutual information with the prepared control bank for that interval, and D(q) the relative entropy of the final state with respect to the preparation. Then [Orbit.thermal_bank_account](../checks/SpineOrbit.lean#L22900) gives
+
+**β ΔE = g(p) + I(p,q) + D(q).**
+
+If the mean energy returns to its initial value, [Orbit.thermal_return](../checks/SpineOrbit.lean#L22860) forces the final measured state to return as well. Every intervening pinch has zero entropy gain. In fact [Orbit.thermal_no_cross](../checks/SpineOrbit.lean#L22876) shows that each pre-measurement state already has zero entries between distinct blocks. Reversible changes between cuts remain possible. A reservoir that replaces the system state during the history falls outside this argument.
+
+For a balanced horizon, [Orbit.thermal_correction_bound](../checks/SpineOrbit.lean#L22928) bounds the total correction from below by **η ΔA + g(p) − β ΔE**. The bound can be negative. The exact difference between the correction and this bound is D(q). With the existing geometric assumptions, [Orbit.thermal_field_account](../checks/SpineOrbit.lean#L22940) gives the corresponding field equation equivalence. The preparation spectrum defines ΔE independently of the horizon heat flux. Identifying those energies or their temperatures requires additional physics.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1096,6 +1106,19 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Energy return | [Orbit.gain_order](../checks/SpineOrbit.lean#L22840) | Cumulative entropy gain is monotone. | Unitary evolution and pinching. |
+| Energy return | [Orbit.gain_floor](../checks/SpineOrbit.lean#L22844) | Cumulative gain is nonnegative. | Starts at cut zero. |
+| Energy return | [Orbit.gibbs_distance](../checks/SpineOrbit.lean#L22849) | Relative entropy vanishes exactly at the reference state. | Finite Gibbs reference. |
+| Energy return | [Orbit.thermal_account](../checks/SpineOrbit.lean#L22855) | Scaled mean energy change equals cumulative gain plus relative entropy. | Gibbs preparation for the fixed spectrum. |
+| Energy return | [Orbit.thermal_return](../checks/SpineOrbit.lean#L22860) | Nonpositive scaled energy change is equivalent to return of the measured state. | Finite Gibbs start. |
+| Energy return | [Orbit.thermal_flat](../checks/SpineOrbit.lean#L22870) | Every earlier cut has zero gain on return. | Nonpositive scaled endpoint energy change. |
+| Energy return | [Orbit.thermal_no_cross](../checks/SpineOrbit.lean#L22876) | Before each intervening pinch, cross-block matrix entries vanish. | Same return condition. |
+| Energy return | [Orbit.thermal_strict_price](../checks/SpineOrbit.lean#L22888) | Positive gain costs strictly more in scaled energy than the gain. | Gibbs preparation. |
+| Energy return | [Orbit.thermal_bank_account](../checks/SpineOrbit.lean#L22900) | Interval bank information plus earlier gain and endpoint relative entropy equals scaled energy change. | Gibbs start at cut zero, any pencil interval. |
+| Energy return | [Orbit.thermal_bank_price](../checks/SpineOrbit.lean#L22908) | Positive interval bank information is strictly below scaled energy change from preparation. | Fixed preparation spectrum. |
+| Energy return | [Orbit.thermal_bank_return](../checks/SpineOrbit.lean#L22918) | No interval bank information survives an energy return at its endpoint. | Gibbs start and nonpositive scaled energy change. |
+| Energy return | [Orbit.thermal_correction_bound](../checks/SpineOrbit.lean#L22928) | Scaled area plus earlier gain less scaled energy change bounds the total correction below. | Balanced horizon in a null direction. |
+| Energy return | [Orbit.thermal_field_account](../checks/SpineOrbit.lean#L22940) | Einstein’s equation is equivalent to the corrected energy balance in every null direction. | Existing measurer field in dimension at least three, Gibbs preparations and prepared banks. |
 | Initial rank | [Orbit.occupied_full](../checks/SpineOrbit.lean#L22695) | Every eigenvalue contributes to the initial rank. | Positive definite input. |
 | Initial rank | [Orbit.support_exp](../checks/SpineOrbit.lean#L22702) | Effective outcome count is bounded by the number of positive outcomes. | Finite probability distribution. |
 | Initial rank | [Orbit.dimension_price](../checks/SpineOrbit.lean#L22718) | Initial rank times exp of entropy gain fits in the system dimension. | Zero cumulative difference between record entropy and gain. |
@@ -3211,6 +3234,11 @@ python3 tools/registration_map.py --route Orbit.thermal_shortfall Orbit.faithful
 python3 tools/registration_map.py --route Orbit.einstein_thermal_gap Orbit.bank_field_parts
 python3 tools/registration_map.py --route Orbit.faithful_bank_gap Orbit.pencil_exact
 python3 tools/registration_map.py --route Orbit.area_dimension Orbit.support_exp
+python3 tools/registration_map.py --route Orbit.thermal_no_cross Orbit.thermal_return
+python3 tools/registration_map.py --route Orbit.thermal_bank_price Orbit.gibbs_distance
+python3 tools/registration_map.py --route Orbit.thermal_correction_bound Orbit.thermal_account
+python3 tools/registration_map.py --route Orbit.thermal_field_account Orbit.bank_field_parts
+python3 tools/registration_map.py --route Orbit.thermal_field_account Orbit.thermal_bank_account
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

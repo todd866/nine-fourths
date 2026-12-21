@@ -22832,6 +22832,134 @@ theorem einstein_thermal_gap {X : Type} {r : Geometry.Region X d} {ms : Measurer
 
 end ThermalCapacity
 
+section ThermalReturn
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {J B : Type} [Fintype J] [DecidableEq J] [Fintype B] [DecidableEq B]
+variable (G : QuantumHistory J B)
+
+theorem gain_order : Monotone (initialGain G) := by
+  intro i j ij
+  exact sub_le_sub ((monotone_nat_of_le_succ (fun m => G.entropy_succ_ge m)) ij) le_rfl
+
+theorem gain_floor (n : ℕ) : 0 ≤ initialGain G n :=
+  (show initialGain G 0 = 0 from sub_self _) ▸ gain_order G (Nat.zero_le n)
+
+variable [Nonempty J] (E : J → ℝ) (β : ℝ)
+
+theorem gibbs_distance (n : ℕ) :
+    0 ≤ quantumRelEnt (G.state n) (FoldThermo.gibbs E β) ∧
+      (quantumRelEnt (G.state n) (FoldThermo.gibbs E β) = 0 ↔ G.state n = FoldThermo.gibbs E β) :=
+  quantumRelEnt_nonneg_and_eq_zero_iff
+    (EntropyFirstLaw.ker_of_faithful (FoldThermo.gibbs_faithful E β) _)
+
+theorem thermal_account (start : G.ρ₀ = FoldThermo.gibbs E β) (n : ℕ) :
+    initialGain G n + quantumRelEnt (G.state n) G.ρ₀ =
+      β * (FoldThermo.energy E (G.state n) - FoldThermo.meanE E β) := by
+  rw [initialGain,start,FoldThermo.first_law_gibbs,FoldThermo.energy_gibbs,sub_add_cancel]
+
+theorem thermal_return (start : G.ρ₀ = FoldThermo.gibbs E β) (n : ℕ) :
+    β * (FoldThermo.energy E (G.state n) - FoldThermo.meanE E β) ≤ 0 ↔ G.state n = G.ρ₀ := by
+  rw [← thermal_account G E β start n,start]
+  constructor
+  · intro h
+    exact (gibbs_distance G E β n).2.mp
+      (le_antisymm (by linarith [gain_floor G n]) (gibbs_distance G E β n).1)
+  · intro h
+    rw [(gibbs_distance G E β n).2.mpr h,initialGain,h,start,sub_self,add_zero]
+
+theorem thermal_flat (start : G.ρ₀ = FoldThermo.gibbs E β) {n : ℕ}
+    (returned : β * (FoldThermo.energy E (G.state n) - FoldThermo.meanE E β) ≤ 0)
+    {i : ℕ} (hi : i ≤ n) : initialGain G i = 0 := by
+  have eq := (thermal_return G E β start n).mp returned
+  exact le_antisymm ((gain_order G hi).trans_eq (by rw [initialGain,eq,sub_self])) (gain_floor G i)
+
+theorem thermal_no_cross (start : G.ρ₀ = FoldThermo.gibbs E β) {n : ℕ}
+    (returned : β * (FoldThermo.energy E (G.state n) - FoldThermo.meanE E β) ≤ 0)
+    {m : ℕ} (hm : m < n) {i j : J} (apart : G.blk m i ≠ G.blk m j) :
+    (G.pre m).mat i j = 0 := by
+  by_contra h
+  have lt : initialGain G m < initialGain G (m+1) := by
+    rw [initialGain,initialGain,sub_lt_sub_iff_right,QuantumHistory.state_succ,
+      ← vonNeumann_unitaryConj (G.unitary m) (G.state m)]
+    exact (vonNeumann_pinch_gt_iff _ _).mpr ⟨i,j,apart,h⟩
+  rw [thermal_flat G E β start returned hm.le,thermal_flat G E β start returned hm] at lt
+  exact (lt_irrefl _) lt
+
+theorem thermal_strict_price (start : G.ρ₀ = FoldThermo.gibbs E β) {n : ℕ}
+    (gain : 0 < initialGain G n) :
+    initialGain G n < β * (FoldThermo.energy E (G.state n) - FoldThermo.meanE E β) := by
+  rw [← thermal_account G E β start n,start]
+  refine lt_add_of_pos_right _ (lt_of_le_of_ne (gibbs_distance G E β n).1 ?_)
+  intro eq
+  rw [initialGain,(gibbs_distance G E β n).2.mp eq.symm,start,sub_self] at gain
+  exact (lt_irrefl _) gain
+
+variable {d : ℕ} {H : Measurer d} (D : Reading H) (L : EnergyReading D)
+variable (k : Fin d → ℝ) [Nonempty (D.quantum.V k)] (F : D.quantum.V k → ℝ)
+
+theorem thermal_bank_account (start : (D.quantum.quantum k).hist.ρ₀ = FoldThermo.gibbs F β) :
+    let G := (D.quantum.quantum k).hist
+    let P := D.cut.pencil k
+    bankGain D L k + initialGain G P.p + quantumRelEnt (G.state P.q) G.ρ₀ =
+      β * (FoldThermo.energy F (G.state P.q) - FoldThermo.meanE F β) := by
+  dsimp only
+  rw [← thermal_account _ F β start,pencil_gain D k,bank_gain,cut_info_eq,add_comm (entropy D k)]
+
+theorem thermal_bank_price (start : (D.quantum.quantum k).hist.ρ₀ = FoldThermo.gibbs F β)
+    (gain : 0 < bankGain D L k) :
+    bankGain D L k <
+      β * (FoldThermo.energy F ((D.quantum.quantum k).hist.state (D.cut.pencil k).q) - FoldThermo.meanE F β) := by
+  rw [bank_gain,cut_info_eq] at gain ⊢
+  have le : entropy D k ≤ initialGain (D.quantum.quantum k).hist (D.cut.pencil k).q := by
+    rw [pencil_gain D k]
+    exact le_add_of_nonneg_left (gain_floor _ _)
+  exact lt_of_le_of_lt le (thermal_strict_price _ F β start (gain.trans_le le))
+
+theorem thermal_bank_return (start : (D.quantum.quantum k).hist.ρ₀ = FoldThermo.gibbs F β)
+    (returned : β * (FoldThermo.energy F ((D.quantum.quantum k).hist.state (D.cut.pencil k).q) -
+      FoldThermo.meanE F β) ≤ 0) : bankGain D L k = 0 := by
+  have eq := pencil_gain D k
+  dsimp only at eq
+  rw [thermal_flat _ F β start returned le_rfl,
+    thermal_flat _ F β start returned (D.cut.pencil k).hpq,zero_add] at eq
+  rw [bank_gain,cut_info_eq,← eq]
+
+include L in
+theorem thermal_correction_bound (start : (D.quantum.quantum k).hist.ρ₀ = FoldThermo.gibbs F β)
+    (bal : LedgerBalances H) (hk : IsNull k) :
+    let G := (D.quantum.quantum k).hist
+    let P := D.cut.pencil k
+    H.η * H.deltaA k + initialGain G P.p - β * (FoldThermo.energy F (G.state P.q) - FoldThermo.meanE F β)
+      ≤ recordDeficit D k + crossingExcess D k := by
+  dsimp only
+  have eq := thermal_bank_account β D L k F start
+  dsimp only at eq
+  rw [← (bank_balance_parts D L).mp bal k hk,← eq,start]
+  linarith [(gibbs_distance (D.quantum.quantum k).hist F β (D.cut.pencil k).q).1]
+
+theorem thermal_field_account {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (hd : 3 ≤ d) (banks : ∀ x, EnergyReading (R x))
+    [∀ x k, Nonempty ((R x).quantum.V k)]
+    (levels : ∀ x k, (R x).quantum.V k → ℝ) (temp : X → (Fin d → ℝ) → ℝ)
+    (start : ∀ x k, ((R x).quantum.quantum k).hist.ρ₀ = FoldThermo.gibbs (levels x k) (temp x k)) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k →
+        let G := ((R x).quantum.quantum k).hist
+        let P := (R x).cut.pencil k
+        temp x k * (FoldThermo.energy (levels x k) (G.state P.q) - FoldThermo.meanE (levels x k) (temp x k)) +
+          recordDeficit (R x) k + crossingExcess (R x) k =
+          (ms.measurer x).η * (ms.measurer x).deltaA k + initialGain G P.p +
+            quantumRelEnt (G.state P.q) G.ρ₀ := by
+  rw [bank_field_parts R hd banks]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
+  dsimp only
+  rw [← thermal_bank_account _ (R x) (banks x) k _ (start x k)]
+  constructor <;> intro h <;> linarith
+
+end ThermalReturn
+
 end CurrentVote
 
 end FinitePeak
@@ -24177,5 +24305,18 @@ end QuarterField
 #print axioms faithful_bank_gap
 #print axioms thermal_area_correction
 #print axioms einstein_thermal_gap
+#print axioms gain_order
+#print axioms gain_floor
+#print axioms gibbs_distance
+#print axioms thermal_account
+#print axioms thermal_return
+#print axioms thermal_flat
+#print axioms thermal_no_cross
+#print axioms thermal_strict_price
+#print axioms thermal_bank_account
+#print axioms thermal_bank_price
+#print axioms thermal_bank_return
+#print axioms thermal_correction_bound
+#print axioms thermal_field_account
 end
 end SpineCutBudget.Orbit
