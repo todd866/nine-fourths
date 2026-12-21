@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank.
+1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut.
    - [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) determine a measurement partition. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) covers the limit with biased inputs.
    - The entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) checks reversibility.
    - [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a local maximum entropy interpretation. [One consistent history](#can-one-alternative-history-realize-the-local-entropy-maximum) can attain it only if later cuts generate no additional entropy. [Classical records alone](#what-does-the-complete-classical-record-determine) can leave the gain undetermined, even with [arbitrary later gates](#can-later-interactions-recover-the-first-entropy-gain).
@@ -1051,6 +1051,12 @@ By [Orbit.mixed_relative](../checks/SpineOrbit.lean#L22575), word entropy minus 
 
 For a later interval the endpoint conditions and zero prediction losses within the interval suffice. [Orbit.mixed_bank_field](../checks/SpineOrbit.lean#L22672) gives the correlation area test with the existing geometric and emitter assumptions. The endpoint conditions can be stronger than necessary when unpaid entropy is already positive at the start of the interval.
 
+### Can a thermal input saturate a growing horizon?
+
+Let the initial density matrix have rank r in a system of Hilbert dimension D. When the cumulative record entropy equals the quantum entropy gain, [Orbit.dimension_price](../checks/SpineOrbit.lean#L22718) gives **r exp(ΔS) ≤ D**. For example, rank two in dimension four leaves room for at most log 2 nats of exactly accounted gain. At full rank the bound drops to zero. [Orbit.faithful_shortfall](../checks/SpineOrbit.lean#L22739) then makes the registration inequality strict for positive registered information measured from the initial cut.
+
+A finite Gibbs state has full rank at every finite inverse temperature. Under the existing horizon geometry and Einstein equation, [Orbit.einstein_thermal_gap](../checks/SpineOrbit.lean#L22818) places the final mutual information with the prepared control bank strictly below η ΔA for a positive area change starting at cut zero. [Orbit.thermal_area_correction](../checks/SpineOrbit.lean#L22811) identifies the difference as the sum of the registration deficit and crossing excess. This does not give a uniform lower bound on the difference. A thermal marginal alone does not establish full rank of the measured system.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1090,6 +1096,19 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Initial rank | [Orbit.occupied_full](../checks/SpineOrbit.lean#L22695) | Every eigenvalue contributes to the initial rank. | Positive definite input. |
+| Initial rank | [Orbit.support_exp](../checks/SpineOrbit.lean#L22702) | Effective outcome count is bounded by the number of positive outcomes. | Finite probability distribution. |
+| Initial rank | [Orbit.dimension_price](../checks/SpineOrbit.lean#L22718) | Initial rank times exp of entropy gain fits in the system dimension. | Zero cumulative difference between record entropy and gain. |
+| Initial rank | [Orbit.faithful_zero](../checks/SpineOrbit.lean#L22727) | Exact cumulative accounting forces zero entropy gain. | Full rank from the initial cut. |
+| Initial rank | [Orbit.faithful_shortfall](../checks/SpineOrbit.lean#L22739) | Entropy gain is strictly below positive registered information. | Full rank, interval starts at zero. |
+| Initial rank | [Orbit.thermal_shortfall](../checks/SpineOrbit.lean#L22749) | Inverse temperature times energy change less relative entropy falls strictly below positive registration. | Finite Gibbs input from cut zero. |
+| Initial rank | [Orbit.pencil_gain](../checks/SpineOrbit.lean#L22761) | Cumulative gain splits into earlier and interval gains. | Same history at both cuts. |
+| Initial rank | [Orbit.area_dimension](../checks/SpineOrbit.lean#L22768) | Earlier entropy gain and scaled area change share a dimension bound. | Entropy–area law and zero cumulative difference at the endpoint. |
+| Initial rank | [Orbit.pencil_unpaid_zero](../checks/SpineOrbit.lean#L22777) | Exact registration forces zero cumulative difference. | Null direction, start at zero. |
+| Initial rank | [Orbit.faithful_area](../checks/SpineOrbit.lean#L22783) | Area change vanishes under exact cumulative accounting. | Full rank and entropy–area law. |
+| Initial rank | [Orbit.faithful_bank_gap](../checks/SpineOrbit.lean#L22795) | Final bank mutual information falls strictly below scaled area change. | Full rank, positive area change, balanced horizon, start at zero. |
+| Initial rank | [Orbit.thermal_area_correction](../checks/SpineOrbit.lean#L22811) | Registration deficit plus crossing excess is positive. | Same hypotheses as the bank gap. |
+| Initial rank | [Orbit.einstein_thermal_gap](../checks/SpineOrbit.lean#L22818) | Einstein’s equation implies a strict bank gap for a Gibbs preparation. | Existing measurer field in dimension at least three, positive area change from cut zero. |
 | Mixed preparations | [Orbit.mixed_branch_product](../checks/SpineOrbit.lean#L22506) | The system state factors through the evolved eigenstate and outcome columns. | Finite initial density matrix with a chosen orthonormal eigenbasis. |
 | Mixed preparations | [Orbit.component_input](../checks/SpineOrbit.lean#L22540) | The first marginal of the Gram diagonal is the initial eigenvalue distribution. | Zero-weight components are included. |
 | Mixed preparations | [Orbit.component_output](../checks/SpineOrbit.lean#L22550) | The second marginal is the law of the complete outcome word. | Arbitrary prescribed intervening unitary gates. |
@@ -3187,6 +3206,11 @@ python3 tools/registration_map.py --route Orbit.mixed_relative Orbit.component_i
 python3 tools/registration_map.py --route Orbit.mixed_relative Orbit.component_output
 python3 tools/registration_map.py --route Orbit.mixed_registration Orbit.ledger_exact
 python3 tools/registration_map.py --route Orbit.mixed_shortfall Orbit.mixed_capacity
+python3 tools/registration_map.py --route Orbit.dimension_price Orbit.mixed_capacity
+python3 tools/registration_map.py --route Orbit.thermal_shortfall Orbit.faithful_zero
+python3 tools/registration_map.py --route Orbit.einstein_thermal_gap Orbit.bank_field_parts
+python3 tools/registration_map.py --route Orbit.faithful_bank_gap Orbit.pencil_exact
+python3 tools/registration_map.py --route Orbit.area_dimension Orbit.support_exp
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

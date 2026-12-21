@@ -22683,6 +22683,155 @@ theorem mixed_bank_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerFiel
 
 end MixedBranches
 
+
+section ThermalCapacity
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+open scoped Matrix.Norms.L2Operator
+variable {J B : Type} [Fintype J] [DecidableEq J] [Fintype B] [DecidableEq B]
+
+noncomputable def occupied (ρ : DensityMatrix J) :=
+  Fintype.card {i // 0 < ρ.isHermitian.eigenvalues i}
+
+theorem occupied_full (ρ : DensityMatrix J) (full : ρ.mat.PosDef) :
+    occupied ρ = Fintype.card J := by
+  rw [occupied,Fintype.card_subtype]
+  have pos (i : J) : 0 < ρ.isHermitian.eigenvalues i := full.eigenvalues_pos i
+  simp [pos]
+
+omit [DecidableEq J] in
+theorem support_exp (ν : ProbDist J) :
+    Real.exp (shannonEntropy ν) ≤ (Fintype.card {i // 0 < ν.prob i} : ℝ) := by
+  let S := Finset.univ.filter fun i => 0 < ν.prob i
+  have off : ∀ i ∉ S, ν.prob i = 0 := by
+    intro i h
+    exact le_antisymm (le_of_not_gt fun p => h (Finset.mem_filter.mpr ⟨Finset.mem_univ _,p⟩))
+      (ν.nonneg i)
+  have ne : S.Nonempty := by
+    by_contra h
+    have eq := ν.sum_eq_one
+    rw [Finset.sum_eq_zero (fun i _ => off i (fun hi => h ⟨i,hi⟩))] at eq
+    exact zero_ne_one eq
+  rw [Fintype.card_subtype]
+  exact (Real.exp_le_exp.mpr (shannonEntropy_le_log_card_of_support ν S ne off)).trans_eq
+    (Real.exp_log (Nat.cast_pos.mpr ne.card_pos))
+
+theorem dimension_price (G : QuantumHistory J B) (n : ℕ) (tight : G.unpaid n = 0) :
+    (occupied G.ρ₀ : ℝ) * Real.exp (initialGain G n) ≤ (Fintype.card J : ℝ) := by
+  have eq : initialGain G n = shannonEntropy (G.seqDist n) :=
+    (sub_eq_zero.mp tight).symm
+  rw [eq]
+  refine (mul_le_mul_of_nonneg_left (support_exp (G.seqDist n)) (Nat.cast_nonneg _)).trans ?_
+  unfold occupied
+  exact_mod_cast mixed_capacity G n tight
+
+theorem faithful_zero (G : QuantumHistory J B) (n : ℕ) (full : G.ρ₀.mat.PosDef)
+    (tight : G.unpaid n = 0) : initialGain G n = 0 := by
+  have cap := dimension_price G n tight
+  rw [occupied_full _ full] at cap
+  have pos := (diagDist G.ρ₀).card_pos_real
+  have le : Real.exp (initialGain G n) ≤ 1 :=
+    (mul_le_mul_iff_right₀ pos).mp (by rwa [mul_one])
+  exact le_antisymm (Real.exp_le_one_iff.mp le)
+    ((shannonEntropy_nonneg _).trans_eq (sub_eq_zero.mp tight))
+
+variable {M : Type} [Fintype M] [DecidableEq M] {bath : ThermalBath}
+
+theorem faithful_shortfall (Q : QuantumCutRecord bath J B M) (n : ℕ)
+    (full : Q.hist.ρ₀.mat.PosDef) (positive : 0 < Q.toHistory.condInfo 0 n) :
+    initialGain Q.hist n < Q.toHistory.condInfo 0 n := by
+  have le := Q.entropy_stretch_le_condInfo (Nat.zero_le n)
+  rw [show Q.hist.state 0 = Q.hist.ρ₀ from rfl] at le
+  refine lt_of_le_of_ne (show initialGain Q.hist n ≤ _ from le) ?_
+  intro eq
+  have tight := (mixed_exact _ _).mpr ((mixed_registration n Q).mp eq).1
+  exact positive.ne ((faithful_zero _ _ full tight).symm.trans eq)
+
+theorem thermal_shortfall [Nonempty J] (Q : QuantumCutRecord bath J B M)
+    (E : J → ℝ) (β : ℝ) (start : Q.hist.ρ₀ = FoldThermo.gibbs E β) (n : ℕ)
+    (positive : 0 < Q.toHistory.condInfo 0 n) :
+    β * (FoldThermo.energy E (Q.hist.state n) - FoldThermo.meanE E β) -
+      quantumRelEnt (Q.hist.state n) (FoldThermo.gibbs E β) < Q.toHistory.condInfo 0 n := by
+  have full : Q.hist.ρ₀.mat.PosDef := by rw [start]; exact FoldThermo.gibbs_faithful _ _
+  have lt := faithful_shortfall Q n full positive
+  rw [initialGain,start,FoldThermo.first_law_gibbs,FoldThermo.energy_gibbs] at lt
+  exact lt
+
+variable {d : ℕ} {H : Measurer d} (D : Reading H) {k : Fin d → ℝ}
+
+theorem pencil_gain (k : Fin d → ℝ) :
+    let P := D.cut.pencil k
+    let G := (D.quantum.quantum k).hist
+    initialGain G P.q = initialGain G P.p + entropy D k := by
+  simp only [initialGain,entropy,PhaseOrbit.produced,PhaseOrbit.density_eq]
+  ring
+
+theorem area_dimension (area : AreaLaw D) (hk : IsNull k)
+    (tight : (D.quantum.quantum k).hist.unpaid (D.cut.pencil k).q = 0) :
+    let G := (D.quantum.quantum k).hist
+    (occupied G.ρ₀ : ℝ) * Real.exp (initialGain G (D.cut.pencil k).p + H.η * H.deltaA k)
+      ≤ (Fintype.card (D.quantum.V k) : ℝ) := by
+  have h := dimension_price _ _ tight
+  rw [pencil_gain D k,area k hk] at h
+  exact h
+
+theorem pencil_unpaid_zero (hk : IsNull k) (start : (D.cut.pencil k).p = 0)
+    (tight : entropy D k = Real.log 2 * D.loss.bits k) :
+    (D.quantum.quantum k).hist.unpaid (D.cut.pencil k).q = 0 := by
+  have h := ((pencil_exact D hk).mp tight).1
+  rw [h,start,QuantumHistory.unpaid_zero]
+
+theorem faithful_area (area : AreaLaw D) (hk : IsNull k)
+    (full : (D.quantum.quantum k).hist.ρ₀.mat.PosDef)
+    (tight : (D.quantum.quantum k).hist.unpaid (D.cut.pencil k).q = 0) :
+    H.deltaA k = 0 := by
+  let G := (D.quantum.quantum k).hist
+  have earlier : G.unpaid (D.cut.pencil k).p = 0 :=
+    le_antisymm ((unpaid_mono G (D.cut.pencil k).hpq).trans_eq tight) (G.unpaid_nonneg _)
+  have h := pencil_gain D k
+  dsimp only at h
+  rw [faithful_zero _ _ full tight,faithful_zero _ _ full earlier,zero_add,area k hk] at h
+  exact (mul_eq_zero.mp h.symm).resolve_left H.η_pos.ne'
+
+theorem faithful_bank_gap (L : EnergyReading D) (bal : LedgerBalances H) (hk : IsNull k)
+    (start : (D.cut.pencil k).p = 0) (full : (D.quantum.quantum k).hist.ρ₀.mat.PosDef)
+    (positive : 0 < H.deltaA k) : bankGain D L k < H.η * H.deltaA k := by
+  rw [bank_gain,cut_info_eq]
+  refine lt_of_le_of_ne (ceiling D bal hk) ?_
+  intro eq
+  have upper : H.deltaQ k / H.bath.kT = entropy D k := by
+    rw [bath_kT,bal k hk,mul_assoc,mul_div_cancel_left₀ _ (temperature_pos H).ne',eq]
+  obtain ⟨a,b⟩ := bounds D hk
+  have tight := pencil_unpaid_zero D hk start (le_antisymm a (b.trans_eq upper))
+  have gain := pencil_gain D k
+  dsimp only at gain
+  rw [start,faithful_zero _ _ full tight, show initialGain (D.quantum.quantum k).hist 0 = 0
+    from sub_self _,zero_add,eq] at gain
+  exact (mul_pos H.η_pos positive).ne gain
+
+theorem thermal_area_correction (L : EnergyReading D) (bal : LedgerBalances H) (hk : IsNull k)
+    (start : (D.cut.pencil k).p = 0) (full : (D.quantum.quantum k).hist.ρ₀.mat.PosDef)
+    (positive : 0 < H.deltaA k) : 0 < recordDeficit D k + crossingExcess D k := by
+  have l := faithful_bank_gap D L bal hk start full positive
+  have e := (bank_balance_parts D L).mp bal k hk
+  linarith
+
+theorem einstein_thermal_gap {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (hd : 3 ≤ d) (L : ∀ x, EnergyReading (R x))
+    (fieldEq : ∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x)
+    (x : X) (k : Fin d → ℝ) (hk : IsNull k) (start : ((R x).cut.pencil k).p = 0)
+    [Nonempty ((R x).quantum.V k)] (E : (R x).quantum.V k → ℝ) (β : ℝ)
+    (thermal : ((R x).quantum.quantum k).hist.ρ₀ = FoldThermo.gibbs E β)
+    (positive : 0 < (ms.measurer x).deltaA k) :
+    bankGain (R x) (L x) k < (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  have bal := (bank_balance_parts (R x) (L x)).mpr ((bank_field_parts R hd L).mp fieldEq x)
+  apply faithful_bank_gap _ _ bal hk start _ positive
+  rw [thermal]
+  exact FoldThermo.gibbs_faithful _ _
+
+end ThermalCapacity
+
 end CurrentVote
 
 end FinitePeak
@@ -24015,5 +24164,18 @@ end QuarterField
 #print axioms mixed_shortfall
 #print axioms mixed_no_gap
 #print axioms mixed_bank_field
+#print axioms occupied_full
+#print axioms support_exp
+#print axioms dimension_price
+#print axioms faithful_zero
+#print axioms faithful_shortfall
+#print axioms thermal_shortfall
+#print axioms pencil_gain
+#print axioms area_dimension
+#print axioms pencil_unpaid_zero
+#print axioms faithful_area
+#print axioms faithful_bank_gap
+#print axioms thermal_area_correction
+#print axioms einstein_thermal_gap
 end
 end SpineCutBudget.Orbit
