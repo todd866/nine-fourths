@@ -52,7 +52,7 @@ def build(path, export, baseline):
         con.execute("INSERT INTO snapshot VALUES (?,?)", (head, base))
         for i, r in enumerate(rows):
             module = r["module"]
-            if module in {"SpineCompact", "SpineFlowSignal", "SpineDilation",
+            if module in {"SpineOrbit", "SpineCompact", "SpineFlowSignal", "SpineDilation",
                           "SpineCutBudget", "SpineInvariant"}:
                 file = f"checks/{module}.lean"
             else:

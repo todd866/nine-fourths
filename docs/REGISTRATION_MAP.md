@@ -19,6 +19,20 @@ Start with two questions. **What information survives a reversible change?** A r
 
 The [ontology](ONTOLOGY.md) gives the physical interpretation. The [input register](BRIDGES.md) lists assumptions of the wider programme. The [entry audit](../survey/SPINE_ENTRY_AUDIT.md) covers the seven-clause theorem. [SpineCompact](../checks/SpineCompact.lean) reduces the inputs for an existence construction by choosing witnesses. [SpineInvariant](../checks/SpineInvariant.lean) also uses the record recovery work. These are separate checks. The results below have not all been integrated into the [entry theorem](../lean/mathlib/Unification/Spine.lean).
 
+### One horizon for the orbit and the channel budget
+
+[SpineOrbit.assemble](../checks/SpineOrbit.lean#L174) uses a point of the same measured field that supports the bounded orbit. It constructs the local horizon before imposing balance. Its return type after all remaining inputs is the original SpinePremises. Lean checks the count of 75 inputs including 37 propositions, the same count as completeOrbit. This construction trades independent data for a family of quantum readings and compatibility conditions. It restricts the models covered. Counting arguments alone misses those changes.
+
+Write S for entropy produced by the averaged phase orbit in nats, B for ln(2) times the lost bits, and F for crossing flux divided by the measurer's bath energy kT. The reading supplies the emitters, the identification of their lost heat with crossing flux and a quantum realization of the cut. For each null direction,
+
+    S ≤ B ≤ F.
+
+So S ≥ n ln(2) suffices to fund n channels. The crossing flux can be positive even when the cut exports zero heat into its own bath. The construction does not use memory heat as the crossing flux.
+
+On a measured region in dimension at least three, assuming S equals the local entropy density times area change, the field equation is equivalent to S = B = F everywhere on the null cone. Conversely, imposing those two equalities makes the field equation equivalent to the entropy–area law. Reversible emitters and tight cut accounting suffice for the equalities. Neither direction constructs the geometry or selects the frequencies.
+
+The pointer test charges the cycle and the label reset separately against the same budget. At an exactly filled budget a retained copy permits the extra reset, while a weak nonzero drive can rule it out without that copy. The test leaves the copy in memory and does not identify the probe with the source of the field.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -36,7 +50,7 @@ The query follows statement and body references and excludes the starting declar
 
 ### Which results have reached the compact spine?
 
-The first joint export has 255 direct references from the five checks into registration theory. Following references transitively reaches 27 declarations in RecordRecovery and none in PhaseOrbit or ContactRecovery. For instance, the scan and pointer calculations use a common theorem without either proof invoking the other. The query below counts declarations reachable within the export. An omitted intermediate module can also break a path.
+Before SpineOrbit, the five original checks had 255 direct references into registration theory. Following references reached 27 declarations in RecordRecovery and none in PhaseOrbit or ContactRecovery. SpineOrbit now connects to both through its funding and reset results. The main entry theorem does not import this check. For instance, the scan and pointer calculations use a common theorem without either proof invoking the other. The query below counts declarations reachable within the export. An omitted intermediate module can also break a path.
 
 ```sql
 WITH RECURSIVE reach(id) AS (
@@ -58,6 +72,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Orbit funding | [Orbit.supply](../checks/SpineOrbit.lean#L69) | Phase entropy of at least n bits suffices for an n-channel cut and run. | Quantum realization and identified emitter flux on a null pencil. |
+| Orbit funding | [Orbit.capacity](../checks/SpineOrbit.lean#L93) | The least recorder fits exactly when the orbit supplies its bit count. | Both information and crossing flux bounds are equalities. |
+| Orbit funding | [Orbit.depth_bound](../checks/SpineOrbit.lean#L100) | Log dimension times stretch length bounds the funded information. | Reversible emitters. The quantum dimension can vary by generator. |
+| Orbit funding | [Orbit.ceiling](../checks/SpineOrbit.lean#L118) | Orbit entropy cannot exceed the signed area allowance. | Balance of the same measurer, without a tightness assumption. |
+| Orbit funding | [Orbit.noGap](../checks/SpineOrbit.lean#L82) | Reversible emitters and tight memory accounting close both gaps. | The cut heat and the horizon flux are different quantities. |
+| Orbit funding | [Orbit.field](../checks/SpineOrbit.lean#L149) | Einstein balance is equivalent to the phase entropy–area law. | Measured field of dimension at least three with both bounds attained. |
+| Orbit funding | [Orbit.field_gaps](../checks/SpineOrbit.lean#L158) | Einstein balance is equivalent to saturation of both bounds. | Same measured field and an assumed phase entropy–area law on every null pencil. |
+| Orbit funding | [Orbit.threshold_reset](../checks/SpineOrbit.lean#L236) | A retained copy permits an extra pointer reset that fails without side information. | Exact channel threshold, both bounds attained, separate charges, exact sign gate, deep preparation and sufficiently weak nonzero drive. |
 | Compact spine | [repacked_spine](../checks/SpineCompact.lean#L132) | Repacking preserves the chosen area change and channel count and gives exact discard and heat for the replacement. | Starts from a full spine witness. The replacement can change microscopic behavior. |
 | Compact spine | [depth_separation](../checks/SpineFlowSignal.lean#L817) | An adaptive observation window succeeds almost surely where every fixed finite window fails under positive noise tolerance. | Constructed source, recorder and dilation with a supplied spine witness. |
 | Compact spine | [controller_decodes](../checks/SpineInvariant.lean#L32) | The final controller record decodes its past exactly when at most one supported request has completed. | Counter and command history with the specified completion rule. |
@@ -537,7 +559,7 @@ At a fixed setting, finite memory can absorb at most the logarithm of its state 
 
 ## Rebuild and search
 
-From a clean source checkout with the project toolchain, build the registration entries and the five compact spine checks. Run the exporter only on trusted Lean modules. It loads compiled initializers.
+From a clean source checkout with the project toolchain, build the registration entries and the six compact spine checks. Run the exporter only on trusted Lean modules. It loads compiled initializers.
 
 ```sh
 set -e
@@ -554,7 +576,7 @@ mkdir -p .lake
   out=$(mktemp -d)
   trap 'rm -rf "$out"' EXIT
   export LEAN_PATH="$out:$(lake env printenv LEAN_PATH)"
-  for name in SpineCompact SpineFlowSignal SpineDilation SpineCutBudget SpineInvariant
+  for name in SpineCompact SpineFlowSignal SpineDilation SpineCutBudget SpineInvariant SpineOrbit
   do
     lean --root=../../checks -o "$out/$name.olean" "../../checks/$name.lean"
   done
@@ -562,6 +584,14 @@ mkdir -p .lake
 )
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route Orbit.assemble PhaseOrbit.squeeze
+python3 tools/registration_map.py --route Orbit.assemble SpineCutBudget.completeOrbit
+python3 tools/registration_map.py --route Orbit.field_gaps MeasuredSpacetime.einstein_iff_canonical_landauer_ledgers_balance
+python3 tools/registration_map.py --route Orbit.field_gaps PhaseOrbit.average_eq
+python3 tools/registration_map.py --route Orbit.noGap PhaseOrbit.tight_bits
+python3 tools/registration_map.py --route Orbit.threshold_reset ContactRecovery.recorded_gain
+python3 tools/registration_map.py --route Orbit.threshold_reset ContactRecovery.separation
+python3 tools/registration_map.py --route Orbit.threshold_reset SpineCutBudget.fixed
 python3 tools/registration_map.py --route repacked_spine Spine.emergent_spacetime
 python3 tools/registration_map.py --route controller_decodes RecordRecovery.decodes_iff_unique
 python3 tools/registration_map.py --route deadline_tolman RegistrationClock.uniform_iff_tolman
@@ -662,4 +692,4 @@ WHERE uses_from LIKE '%.PhaseOrbit.squeeze'
 - `snapshot` records the source commit and comparison commit. `item.file_status` compares the entire source file to that baseline. An identical file can still be outside the main library import tree.
 - `reading` joins this guide to source locations. Building checks every table link against the exported name, module and source line. Rebuild the Lean modules before exporting after any source change.
 - `edge` stores directed references, including those within a module. `dependencies` resolves both endpoints. A statement reference takes precedence over a body reference. Bodies include proofs, definitions and generated helpers attributed to their parent declarations. A path shows formal use, which can include a type or definition shared by several models.
-- The [whole-library report](CONNECTIVITY.md) measures cross-module uses. This export covers selected registration modules, the five compact spine checks and six interfaces in the main library covering the spine, emergent time, clocks, Landauer accounting, quantum measurement and horizon geometry. Paths can stop at the selection boundary. Counts from the two exports have different denominators.
+- The [whole-library report](CONNECTIVITY.md) measures cross-module uses. This export covers selected registration modules, the six compact spine checks and seven interfaces in the main library covering the spine, emergent time, clocks, Landauer accounting, quantum measurement and horizon geometry. Paths can stop at the selection boundary. Counts from the two exports have different denominators.
