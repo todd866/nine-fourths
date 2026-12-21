@@ -12836,6 +12836,211 @@ theorem pair_contrast_field {M : Type} {region : Geometry.Region M d} {ms : Meas
     exact (phase_contrast P extra m ne hm long).2
   exact fun h x k hk N _ long enough => (h x k hk N long enough).1
 
+
+section Readout
+
+def gateBit (P : LadderState ℕ) (k : ℕ) :=
+  gateTies P (centre_inside fullBand).1 (k+2) 0 0
+
+def bitRead (k : ℕ) (x : Fin (9^(k+2))) : Bool := decide (x.val < 5^(k+2))
+
+def ringSizeNeeded (k r : ℕ) : ℕ := (9^(k+2))^r
+
+theorem bit_chance (P : LadderState ℕ) (k : ℕ) :
+    (gateBit P k).prob true = (5/9 : ℝ)^(k+2) := by
+  change tieRate P _ _ _ _ = _
+  rw [tie_rate,collision_eq]
+  norm_num [centre,fullBand]
+
+theorem bit_readout (P : LadderState ℕ) (k : ℕ) :
+    pushDist (bitRead k) ProbDist.uniform = gateBit P k := by
+  let q := pushDist (bitRead k) ProbDist.uniform
+  have yes : q.prob true = (gateBit P k).prob true := by
+    rw [bit_chance]
+    unfold q
+    rw [pushDist_prob]
+    simp only [bitRead,decide_eq_true_eq,ProbDist.uniform,Finset.sum_const,
+      nsmul_eq_mul,Fintype.card_fin,Fin.card_filter_val_lt,
+      min_eq_right (Nat.pow_le_pow_left (by decide : 5 ≤ 9) (k+2))]
+    simp [div_eq_mul_inv,mul_pow]
+  change q = _
+  ext b
+  cases b
+  · have u := q.sum_eq_one
+    have v := (gateBit P k).sum_eq_one
+    rw [Fintype.sum_bool] at u v
+    linarith
+  exact yes
+
+theorem uniform_split {Y Z : Type} [Fintype Y] [Fintype Z] [Nonempty Y] [Nonempty Z]
+    [DecidableEq Y] [DecidableEq Z] (e : ZMod L ≃ Y × Z) :
+    pushDist e ProbDist.uniform = ProbDist.uniform.prod ProbDist.uniform := by
+  ext x
+  rw [pushDist_prob,Finset.sum_filter,Finset.sum_eq_single (e.symm x)]
+  · simp [ProbDist.uniform,ProbDist.prod,Fintype.card_congr e,Fintype.card_prod,mul_comm]
+  · intro y _ h
+    exact ite_eq_right (fun g => h (e.eq_symm_apply.mpr g))
+  · simp
+
+theorem ring_readout (P : LadderState ℕ) (k r : ℕ) {s : ℕ} [NeZero s]
+    (e : ZMod L ≃ (Fin r → Fin (9^(k+2))) × Fin s) :
+    pushDist (fun a i => bitRead k ((e a).1 i)) ProbDist.uniform =
+      independentCopies r (gateBit P k) := by
+  have h : pushDist (fun a => (e a).1) ProbDist.uniform =
+      independentCopies r (ProbDist.uniform (Ω := Fin (9^(k+2)))) := by
+    have g := congrArg (pushDist Prod.fst) (uniform_split e)
+    rw [pushDist_pushDist] at g
+    refine g.trans ((fstDist_prod _ _).trans ?_)
+    ext w
+    simp [ProbDist.uniform,independentCopies,ProbDist.pi]
+  have z := congrArg (pushDist (fun w : Fin r → Fin (9^(k+2)) => fun i => bitRead k (w i))) h
+  rw [pushDist_pushDist,independentCopies,map_product,bit_readout P] at z
+  exact z
+
+theorem ring_required (P : LadderState ℕ) (k r : ℕ) (f : ZMod L → Fin r → Bool)
+    (law : pushDist f ProbDist.uniform = independentCopies r (gateBit P k)) :
+    ringSizeNeeded k r ∣ L := by
+  let count := (Finset.univ.filter (fun a => f a = fun _ => true)).card
+  have e := congrArg (fun q => q.prob (fun _ => true)) law
+  simp only [pushDist_prob,ProbDist.uniform,Finset.sum_const,nsmul_eq_mul,ZMod.card,
+    independentCopies,ProbDist.pi,bit_chance,Finset.prod_const,Finset.card_univ,
+    Fintype.card_fin,div_pow] at e
+  have h : (count : ℝ) / L = ((5:ℝ)^(k+2))^r / ((9:ℝ)^(k+2))^r := by
+    rw [div_eq_mul_inv]
+    exact e
+  have nz : 0 < L := NeZero.pos _
+  have g : count * (9^(k+2))^r = (5^(k+2))^r * L := by
+    exact_mod_cast (div_eq_div_iff (by positivity) (by positivity)).mp h
+  have cop := ((show Nat.Coprime 9 5 by decide).pow (k+2) (k+2)).pow r r
+  exact cop.dvd_of_dvd_mul_left (g ▸ dvd_mul_left _ _ : (9^(k+2))^r ∣ (5^(k+2))^r * L)
+
+
+def phaseRead {r : ℕ} (f : ZMod L → Fin r → Bool) (z : PhasePair L) :=
+  (relative z,f z.1)
+
+theorem split_readout {r : ℕ} (f : ZMod L → Fin r → Bool) (law : ProbDist (ZMod L)) :
+    pushDist (phaseRead f) (sharedPhase law) =
+      law.prod (pushDist f ProbDist.uniform) := by
+  ext ⟨c,w⟩
+  rw [sharedPhase,pushDist_pushDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  simp only [Function.comp_apply,phaseRead,alignCoords,Equiv.coe_fn_mk,relative,
+    add_sub_cancel_right,Prod.mk.injEq,ProbDist.prod,pushDist_prob,Finset.sum_filter,
+    Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro a _
+  by_cases h : f a = w <;> simp [h,mul_comm]
+
+def supplies (P : LadderState ℕ) (k r : ℕ) (f : ZMod L → Fin r → Bool) :=
+  ∀ law : ProbDist (ZMod L), pushDist (phaseRead f) (sharedPhase law) =
+    law.prod (independentCopies r (gateBit P k))
+
+theorem supply_size (P : LadderState ℕ) (k r : ℕ) :
+    (∃ f : ZMod L → Fin r → Bool, supplies P k r f) ↔ ringSizeNeeded k r ∣ L := by
+  constructor
+  · rintro ⟨f,h⟩
+    apply ring_required P k r f
+    have e := h ProbDist.uniform
+    rw [split_readout] at e
+    simpa only [sndDist_prod] using congrArg sndDist e
+  rintro ⟨s,h⟩
+  have : NeZero s := ⟨by intro z; rw [z,mul_zero] at h; exact NeZero.ne L h⟩
+  let e : ZMod L ≃ (Fin r → Fin (9^(k+2))) × Fin s :=
+    Fintype.equivOfCardEq (by simpa [ZMod.card,Fintype.card_prod,ringSizeNeeded] using h)
+  refine ⟨fun a i => bitRead k ((e a).1 i),fun law => ?_⟩
+  rw [split_readout,ring_readout P k r e]
+
+def phaseScan {H : Measurer d} (D : Reading H) (k : Fin d → ℝ)
+    (law : ProbDist (ZMod L)) (f : ZMod L → Fin r → Bool) (t : ℕ) :=
+  let hist := (D.quantum.quantum k).hist
+  let last := pairRun hist law (stride hist L) (D.cut.pencil k).q
+  pushDist (phasedView (1 : Fin r) t ∘ phaseRead f) (diagDist (margM last))
+
+theorem scan_law {H : Measurer d} (D : Reading H) (k : Fin d → ℝ)
+    (law : ProbDist (ZMod L)) (P : LadderState ℕ) (extra : ℕ)
+    (f : ZMod L → Fin r → Bool) (h : supplies P extra r f) (t : ℕ) :
+    phaseScan D k law f t = timedLaw law (gateBit P extra) (1 : Fin r) t := by
+  have e : diagDist (classicalState (sharedPhase law)) = sharedPhase law := by
+    ext z
+    simp [diagDist,classicalState]
+  unfold phaseScan
+  dsimp only
+  rw [pair_register,e,← pushDist_pushDist,h]
+  rfl
+
+
+theorem pair_required (P : LadderState ℕ) (k r : ℕ) (g : PhasePair L → Fin r → Bool)
+    (law : pushDist g (sharedPhase (ProbDist.pointMass 0)) = independentCopies r (gateBit P k)) :
+    ringSizeNeeded k r ∣ L := by
+  apply ring_required P k r (fun a => g (a,a))
+  rw [← law,sharedPhase,pushDist_pushDist]
+  ext w
+  rw [← singleton_event,← singleton_event _ w,← mapped_event,← mapped_event,product_event]
+  simp only [point_event,Function.comp_apply,alignCoords,Equiv.coe_fn_mk,zero_add,mul_ite,
+    mul_one,mul_zero]
+  unfold eventMass
+  apply Finset.sum_congr rfl
+  intro x _
+  by_cases e : g (x,x) = w <;> simp [e]
+
+theorem ring_entropy (P : LadderState ℕ) (k r : ℕ) (f : ZMod L → Fin r → Bool)
+    (h : supplies P k r f) :
+    r * firstEntropy P k ≤ Real.log L := by
+  have e := h ProbDist.uniform
+  rw [split_readout] at e
+  have g : pushDist f ProbDist.uniform = independentCopies r (gateBit P k) := by
+    simpa only [sndDist_prod] using congrArg sndDist e
+  have b := independent_budget _ _ f g
+  rw [shannonEntropy_uniform,ZMod.card] at b
+  exact b
+
+theorem readout_contrast {H : Measurer d} (D : Reading H) (k : Fin d → ℝ)
+    (P : LadderState ℕ) (extra m : ℕ) [NeZero (2*m)]
+    (ne : (1 : Fin (2*m)) ≠ -1) (hm : 1 < m) (longer : m+m < L)
+    (fit : ringSizeNeeded extra (2*m) ∣ L) :
+    ∃ f : ZMod L → Fin (2*m) → Bool, supplies P extra (2*m) f ∧
+      blind (phaseScan D k ProbDist.uniform f (m+m)) ∧
+      ¬ blind (phaseScan D k (ProbDist.pointMass 0) f (m+m)) := by
+  obtain ⟨f,h⟩ := (supply_size P extra (2*m)).mpr fit
+  refine ⟨f,h,?_⟩
+  rw [scan_law D k _ P extra f h,scan_law D k _ P extra f h]
+  exact (phase_contrast P extra m ne hm longer).2
+
+theorem readout_field {M : Type} {region : Geometry.Region M d} {ms : MeasurerField region}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (P : LadderState ℕ) (extra m : ℕ) [NeZero (2*m)]
+    (ne : (1 : Fin (2*m)) ≠ -1) (hm : 1 < m) :
+    (∃ Λ : ℝ, ∀ x : M,
+      region.R x - ((1 / 2 : ℝ) * minkowskiTrace (region.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • region.T x) ↔
+      ∀ x k, IsNull k → ∃ (N : ℕ) (_ : NeZero N), m+m < N ∧ requiredSlots (R x) k ∣ N ∧
+        (∀ law : ProbDist (ZMod N), pairGain (R x) k law =
+          (ms.measurer x).η * (ms.measurer x).deltaA k) ∧
+        ∃ f : ZMod N → Fin (2*m) → Bool, supplies P extra (2*m) f ∧
+          blind (phaseScan (R x) k ProbDist.uniform f (m+m)) ∧
+          ¬ blind (phaseScan (R x) k (ProbDist.pointMass 0) f (m+m)) := by
+  constructor
+  · intro h x k hk
+    let a := requiredSlots (R x) k
+    let b := ringSizeNeeded extra (2*m)
+    let N := a*b*(m+m+1)
+    have ha : 0 < a := places_pos _ _
+    have hb : 0 < b := by unfold b ringSizeNeeded; positivity
+    have big : m+m < N := lt_of_lt_of_le (Nat.lt_succ_self _)
+      (Nat.le_mul_of_pos_left _ (Nat.mul_pos ha hb))
+    have inst : NeZero N := ⟨(Nat.zero_lt_of_lt big).ne'⟩
+    have size : a ∣ N := dvd_mul_of_dvd_left (dvd_mul_right _ _) _
+    have fit : b ∣ N := dvd_mul_of_dvd_left (dvd_mul_left _ _) _
+    exact ⟨N,inst,big,size,(pair_field R E hd (m+m)).mp h x k hk N big size,
+      readout_contrast (R x) k P extra m ne hm big fit⟩
+  intro h
+  apply (field R E hd).mpr
+  intro x k hk
+  obtain ⟨N,inst,_,size,area,_⟩ := h x k hk
+  have e := area ProbDist.uniform
+  rwa [pair_gain_eq _ _ _ size] at e
+
+end Readout
+
 end PairHistory
 
 end Latch
@@ -13601,5 +13806,17 @@ end Chart
 #print axioms pair_gain_eq
 #print axioms pair_field
 #print axioms pair_contrast_field
+#print axioms bit_chance
+#print axioms bit_readout
+#print axioms uniform_split
+#print axioms ring_readout
+#print axioms ring_required
+#print axioms split_readout
+#print axioms supply_size
+#print axioms scan_law
+#print axioms pair_required
+#print axioms ring_entropy
+#print axioms readout_contrast
+#print axioms readout_field
 end
 end SpineCutBudget.Orbit

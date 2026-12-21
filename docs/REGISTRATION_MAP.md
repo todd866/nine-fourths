@@ -563,6 +563,14 @@ Where does alignment come from? Start with independent uniform phases x and y an
 
 Use the final phase difference to initialize the separate binary contact experiment. When the register size exceeds the original device’s return time, exact alignment preserves a directional signal there and independent uniform phases give blindness. The area test cannot distinguish those preparations. This comparison uses the same quantum history and a separately prepared contact ring. It supplies neither the initial phase correlation nor the geometry.
 
+### Can the phase pair itself supply the binary ring?
+
+[Orbit.readout_field](../checks/SpineOrbit.lean#L13008) removes the separately sampled ring in the preceding experiment. Read the two phase registers at the end of the quantum history. Their difference initializes the timing reference. The first register provides a uniform value independent of that difference. [Orbit.scan_law](../checks/SpineOrbit.lean#L12958) shows that one deterministic map of this pair gives exactly the distribution used in the memory test, for every starting relative phase law.
+
+For gate setting k the true probability is (5/9)^(k+2). Split the uniform value into r coordinates of size 9^(k+2) and a possible unused factor. On each coordinate return true for the first 5^(k+2) values. [Orbit.supply_size](../checks/SpineOrbit.lean#L12937) proves this is possible exactly when 9^((k+2)r) divides the register size. [Orbit.pair_required](../checks/SpineOrbit.lean#L12971) shows why a general deterministic decoder cannot improve that bound for aligned phases. The probability of the all-true word already has this denominator in lowest terms.
+
+The field equivalence constructs a register size satisfying the history schedule, the denominator and the timing requirement together. The same decoder works for independent and aligned phases. The initial phase law supplies the randomness, and the decoder implements a chosen probability rule. The construction reproduces the binary statistics without deriving the rule, the phase preparation or the geometry from common dynamics. Repeated reads of one unchanged pair do not provide fresh independent rings.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -602,6 +610,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Shared readout | [Orbit.readout_field](../checks/SpineOrbit.lean#L13008) | One phase pair supplies the quantum history, area test and both inputs to the directional memory experiment. | Given geometry, NoGap, controlled translations, sufficient register size and chosen decoder. |
+| Shared readout | [Orbit.readout_contrast](../checks/SpineOrbit.lean#L12996) | The same deterministic decoder works for aligned and independent phase preparations, with opposite retention outcomes. | The phase cycle exceeds the device return time. |
+| Shared readout | [Orbit.scan_law](../checks/SpineOrbit.lean#L12958) | The final pair readout reproduces the joint timing and binary record distribution used by the memory controller. | Uses a diagonal readout of the phase registers. |
+| Shared readout | [Orbit.supply_size](../checks/SpineOrbit.lean#L12937) | Exact independent gate readings for every timing law require and admit a register size divisible by the reduced denominator of the all-true probability. | Finite uniform common phase, deterministic decoding. |
+| Shared readout | [Orbit.pair_required](../checks/SpineOrbit.lean#L12971) | Even reading both aligned phases cannot evade that divisibility requirement. | Exact product distribution and no additional random input. |
+| Shared readout | [Orbit.ring_entropy](../checks/SpineOrbit.lean#L12985) | The entropy of the decoded records cannot exceed the log of the phase register size. | One readout of the common phase. |
 | Paired horizon | [Orbit.pair_contrast_field](../checks/SpineOrbit.lean#L12820) | The conditional field equivalence allows identical area tests with opposite retention outcomes from the final phase readout. | NoGap and geometric hypotheses, sufficient register size, separate binary gate ring. |
 | Paired horizon | [Orbit.pair_field](../checks/SpineOrbit.lean#L12785) | Einstein’s equation is equivalent to the area law for the change in system–pair mutual information for every relative phase law. | Dimension at least three, NoGap and the supplied measurer field. Sizes are multiples of the schedule requirement. |
 | Paired horizon | [Orbit.pair_gain_eq](../checks/SpineOrbit.lean#L12777) | The correlation gain of a reused pair gives the horizon history entropy increase. | The register schedule protects the entire specified interval. |
@@ -1990,6 +2004,14 @@ python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.safe_s
 python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.field
 python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.movePair_entropy
 python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.first_positive
+python3 tools/registration_map.py --route Orbit.readout_field Orbit.bit_readout
+python3 tools/registration_map.py --route Orbit.readout_field Orbit.ring_required
+python3 tools/registration_map.py --route Orbit.readout_field Orbit.pair_register
+python3 tools/registration_map.py --route Orbit.readout_field Orbit.pair_information
+python3 tools/registration_map.py --route Orbit.readout_field Orbit.phase_bound
+python3 tools/registration_map.py --route Orbit.readout_field Orbit.field
+python3 tools/registration_map.py --route Orbit.ring_entropy Orbit.independent_budget
+python3 tools/registration_map.py --route Orbit.pair_required Orbit.bit_chance
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
