@@ -8407,6 +8407,149 @@ theorem head_growth (law : ProbDist Y) (blank : Y) (j : Fin m)
     rw [pushDist_pushDist] at e
     exact e.trans (congrArg shannonEntropy (copy_marginals law j).1)
 
+
+/-- The gate at the origin copies the source bit into a blank control.
+Off the origin the stored control alone selects the scan. -/
+def selector (k : ℤ) (b c : Bool) := if k = 0 then xor b c else c
+
+theorem selector_cancel (k : ℤ) (b c : Bool) : selector k b (selector k b c) = c := by
+  unfold selector
+  split <;> cases b <;> cases c <;> rfl
+
+def routeRow (j : Fin m) (b : Bool) (w : Fin m → Y) : Fin m → Y :=
+  if b then w else fun _ => w j
+
+def switchMove (j : Fin m) (blank : Y) (b : Bool) (t : ℤ)
+    (s : Bool × ℤ × (Fin m → Y) × (Fin m → Y)) :=
+  let c := selector s.2.1 b s.1
+  (selector (s.2.1+t) b c,headMove (routeRow j c) (routeRow j (!c)) blank t s.2)
+
+omit [Fintype Y] in
+theorem switch_group (j : Fin m) (blank : Y) (b : Bool) (u v : ℤ)
+    (s : Bool × ℤ × (Fin m → Y) × (Fin m → Y)) :
+    switchMove j blank b v (switchMove j blank b u s) = switchMove j blank b (u+v) s ∧
+    switchMove j blank b (-u) (switchMove j blank b u s) = s := by
+  have move (p q : (Fin m → Y) → Fin m → Y) :
+      (headMove p q blank u s.2).1 = s.2.1 + u := rfl
+  simp only [switchMove,move,selector_cancel,add_assoc,(head_group _ _ _ u v _).1,
+    (head_group _ _ _ u v _).2,add_neg_cancel,add_zero,Prod.mk.eta,and_self]
+
+omit [Fintype Y] in
+theorem switch_memory (j : Fin m) (blank : Y) (b b' : Bool) (t : ℤ)
+    (s : Bool × ℤ × (Fin m → Y) × (Fin m → Y))
+    (start : s.2.1 ≠ 0) (stop : s.2.1 + t ≠ 0) :
+    switchMove j blank b t s = switchMove j blank b' t s ∧
+      (switchMove j blank b t s).1 = s.1 := by
+  simp [switchMove,selector,start,stop]
+
+def scanLabel (j : Fin m) (blank : Y) (t : ℤ) (a : Bool × (Fin m → Y)) :=
+  (a.1,headWord (routeRow j a.1) (routeRow j (!a.1)) blank t a.2)
+
+omit [Fintype Y] in
+theorem switch_record (j : Fin m) (blank : Y) (b : Bool) (w : Fin m → Y)
+    {t : ℤ} (ne : t ≠ 0) :
+    switchMove j blank b t (false,0,w,fun _ => blank) =
+      (b,t,w,(scanLabel j blank t (b,w)).2) := by
+  have e : headSwap (routeRow j b) (routeRow j (!b)) blank 0 w (fun _ => blank) =
+      fun _ => blank := by
+    funext i
+    simp [headSwap,headWord,show ¬ (i.val : ℤ) < 0 by omega]
+  simp [switchMove,selector,ne,headMove,e,scanLabel]
+  funext i
+  simp [headSwap]
+
+omit [DecidableEq X] in
+theorem tagged_entropy (coin : ProbDist Bool) (p : ProbDist X) (f : Bool → X → Y) :
+    shannonEntropy (pushDist (fun a : Bool × X => (a.1,f a.1 a.2)) (coin.prod p)) =
+      shannonEntropy coin + ∑ b, coin.prob b * shannonEntropy (pushDist (f b) p) := by
+  let J := pushDist (fun a : Bool × X => (a.1,f a.1 a.2)) (coin.prod p)
+  have first : fstDist J = coin := by
+    unfold fstDist J
+    rw [pushDist_pushDist]
+    exact fstDist_prod coin p
+  have split (b : Bool) (y : Y) :
+      J.prob (b,y) = (fstDist J).prob b * (pushDist (f b) p).prob y := by
+    rw [first]
+    unfold J
+    rw [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,Finset.sum_eq_single b]
+    · simp [ProbDist.prod,pushDist_prob,Finset.sum_filter,Finset.mul_sum]
+    · intro a _ ne
+      simp [ne]
+    · simp
+  change shannonEntropy J = _
+  rw [RegistrationCore.shannonEntropy_eq_add_condEntropy,
+    condEntropy_eq_sum_of_cond J (fun b => pushDist (f b) p) split,first]
+
+
+def switchLabel (j : Fin m) (blank : Y) (t : ℤ) (a : Bool × (Fin m → Y)) :=
+  let s := switchMove j blank a.1 t (false,0,a.2,fun _ => blank)
+  (s.1,s.2.2.2)
+
+def switchEntropy (j : Fin m) (blank : Y) (coin : ProbDist Bool) (law : ProbDist Y) (t : ℤ) :=
+  vonNeumannEntropy (pinchDensity (switchLabel j blank t)
+    (sqrtState (coin.prod (independentCopies m law))))
+
+theorem switch_split (j : Fin m) (blank : Y) (coin : ProbDist Bool) (law : ProbDist Y)
+    {t : ℤ} (ne : t ≠ 0) :
+    let src := independentCopies m law
+    let H := headEntropy id (fun w : Fin m → Y => fun _ : Fin m => w j) blank src
+    switchEntropy j blank coin law t =
+      shannonEntropy coin + coin.prob true * H t + coin.prob false * H (-t) := by
+  intro src H
+  have lab : switchLabel j blank t = scanLabel j blank t := by
+    funext a
+    simp only [switchLabel,switch_record j blank a.1 a.2 ne]
+    rfl
+  rw [switchEntropy,lab,retained_entropy]
+  unfold scanLabel
+  rw [tagged_entropy coin src
+    (fun b => headWord (routeRow j b) (routeRow j (!b)) blank t),Fintype.sum_bool]
+  unfold H
+  rw [head_mirror]
+  simp only [headEntropy,retained_entropy]
+  rw [← add_assoc]
+  rfl
+
+theorem switch_arrow (j : Fin m) (blank : Y) (coin : ProbDist Bool) (law : ProbDist Y)
+    {t : ℕ} (ht : 0 < t) (hm : t ≤ m) :
+    switchEntropy j blank coin law t - switchEntropy j blank coin law (-t) =
+      (coin.prob true - coin.prob false) * ((t : ℝ) - 1) * shannonEntropy law := by
+  have ne : (t : ℤ) ≠ 0 := by omega
+  obtain ⟨a,b⟩ := head_growth law blank j ht hm
+  rw [switch_split j blank coin law ne,switch_split j blank coin law (neg_ne_zero.mpr ne)]
+  rw [neg_neg,a,b]
+  ring
+
+
+theorem switch_balance (j : Fin m) (blank : Y) (coin : ProbDist Bool) (law : ProbDist Y)
+    {t : ℕ} (ht : 1 < t) (hm : t ≤ m) (active : 0 < shannonEntropy law) :
+    switchEntropy j blank coin law t = switchEntropy j blank coin law (-t) ↔
+      coin.prob true = coin.prob false := by
+  have pos : 0 < (t : ℝ) - 1 := sub_pos.mpr (by exact_mod_cast ht)
+  rw [← sub_eq_zero,switch_arrow j blank coin law (by omega) hm]
+  simp [active.ne',pos.ne',sub_eq_zero]
+
+def switchCost (j : Fin m) (blank : Y) (coin : ProbDist Bool) (law : ProbDist Y) (t : ℤ) :=
+  bath.kT * (shannonEntropy (coin.prod (independentCopies m law)) -
+    switchEntropy j blank coin law t)
+
+theorem switch_clear (j : Fin m) (blank : Y) (coin : ProbDist Bool) (law : ProbDist Y)
+    (t : ℤ) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (coin.prod (independentCopies m law)) id
+      (switchLabel j blank t) (false,fun _ => blank) Q ↔
+      switchCost bath j blank coin law t ≤ Q := by
+  have inj : Function.Injective (fun i => (id i,switchLabel j blank t i)) :=
+    fun _ _ e => congrArg Prod.fst e
+  rw [RecordRecovery.clear_given_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,
+    switchCost,switchEntropy,retained_entropy]
+
+theorem switch_price (j : Fin m) (blank : Y) (coin : ProbDist Bool) (law : ProbDist Y)
+    {t : ℕ} (ht : 0 < t) (hm : t ≤ m) :
+    switchCost bath j blank coin law (-t) - switchCost bath j blank coin law t =
+      bath.kT * ((coin.prob true - coin.prob false) * ((t : ℝ) - 1) * shannonEntropy law) := by
+  rw [← switch_arrow j blank coin law ht hm,switchCost,switchCost]
+  ring
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -8896,5 +9039,15 @@ end Chart
 #print axioms head_direction
 #print axioms head_product
 #print axioms head_growth
+#print axioms selector_cancel
+#print axioms switch_group
+#print axioms switch_memory
+#print axioms switch_record
+#print axioms tagged_entropy
+#print axioms switch_split
+#print axioms switch_arrow
+#print axioms switch_balance
+#print axioms switch_clear
+#print axioms switch_price
 end
 end SpineCutBudget.Orbit

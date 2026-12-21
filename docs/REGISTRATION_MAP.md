@@ -359,6 +359,14 @@ Start with m independent source values of entropy H each, encoded as square-root
 
 [Orbit.head_mirror](../checks/SpineOrbit.lean#L8325) reverses the profile by interchanging the two coupling functions. The direction is supplied by which source values the head accesses. The calculation does not derive this asymmetry from a symmetric initial condition. Each extra increment uses another independent value and a blank slot.
 
+### Can a stored bit reinforce a direction?
+
+[Orbit.switch_group](../checks/SpineOrbit.lean#L8428) gives a single reversible rule. [Orbit.switch_record](../checks/SpineOrbit.lean#L8449) writes a source bit into a blank control on departure from the origin. [Orbit.switch_memory](../checks/SpineOrbit.lean#L8438) shows that later steps away from the origin use the stored bit even if the source bit is changed. The control selects which way the head encounters fresh values and which way it repeats one value.
+
+With the control included in the observed word, [Orbit.switch_split](../checks/SpineOrbit.lean#L8492) accounts for both branches and the entropy of the control itself. Let p and q be the probabilities of true and false, and H the entropy of one independent data value. [Orbit.switch_arrow](../checks/SpineOrbit.lean#L8513) gives **S(+t) − S(−t) = (p − q)(t − 1)H** for 1 ≤ t ≤ m. The first step has no difference. For positive H and t > 1, [Orbit.switch_balance](../checks/SpineOrbit.lean#L8524) proves that the difference vanishes exactly for equally weighted branches.
+
+[Orbit.switch_clear](../checks/SpineOrbit.lean#L8536) prices clearing the source while retaining the whole record. [Orbit.switch_price](../checks/SpineOrbit.lean#L8546) gives the difference between the two thresholds. The model amplifies an initial bias over a finite supply of independent values. It supplies the routing program and the selector distribution. It does not derive a universal direction from an unbiased preparation.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -398,6 +406,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Stored control | [Orbit.selector_cancel](../checks/SpineOrbit.lean#L8415) | The control update is its own inverse. | A binary source and register. |
+| Stored control | [Orbit.switch_group](../checks/SpineOrbit.lean#L8428) | The controlled head moves compose and reverse exactly. | Source bit held fixed during the run. |
+| Stored control | [Orbit.switch_memory](../checks/SpineOrbit.lean#L8438) | Away from the origin the stored control determines routing without consulting the source bit. | Both endpoints away from zero. |
+| Stored control | [Orbit.switch_record](../checks/SpineOrbit.lean#L8449) | Departing the origin writes the control and the corresponding data prefix. | Blank control and word. |
+| Stored control | [Orbit.tagged_entropy](../checks/SpineOrbit.lean#L8462) | A retained tag contributes its entropy plus the mean conditional record entropy. | The tag and input data start independent. |
+| Stored control | [Orbit.switch_split](../checks/SpineOrbit.lean#L8492) | The combined entropy includes both oppositely routed branches. | The record includes the selector. Nonzero displacement. |
+| Stored control | [Orbit.switch_arrow](../checks/SpineOrbit.lean#L8513) | The signed entropy difference equals the selector bias times (t − 1)H. | Independent source values, 1 ≤ t ≤ m. |
+| Stored control | [Orbit.switch_balance](../checks/SpineOrbit.lean#L8524) | Equal directional entropies are equivalent to equal selector weights. | Positive data entropy, 1 < t ≤ m. |
+| Stored control | [Orbit.switch_clear](../checks/SpineOrbit.lean#L8536) | The source clearing threshold subtracts the entropy of the controlled record. | The complete record is retained. |
+| Stored control | [Orbit.switch_price](../checks/SpineOrbit.lean#L8546) | The reverse minus forward clearing threshold equals kT times the signed entropy difference. | The same bath and record protocol in both directions. |
 | Directional records | [Orbit.head_cancel](../checks/SpineOrbit.lean#L8250) | Each configuration of controlled swaps is self-inverse. | A finite word of record slots. |
 | Directional records | [Orbit.head_group](../checks/SpineOrbit.lean#L8261) | Head displacements compose by addition and reverse exactly. | Two supplied label functions and a blank symbol. |
 | Directional records | [Orbit.head_local](../checks/SpineOrbit.lean#L8268) | A unit move leaves every slot away from the crossing unchanged. | Slots are addressed by distance from the origin. |
@@ -1442,6 +1460,14 @@ python3 tools/registration_map.py --route Orbit.head_growth Orbit.head_mirror
 python3 tools/registration_map.py --route Orbit.head_growth Orbit.head_product
 python3 tools/registration_map.py --route Orbit.head_growth Orbit.copy_marginals
 python3 tools/registration_map.py --route Orbit.head_direction Orbit.copy_prices
+python3 tools/registration_map.py --route Orbit.switch_group Orbit.head_group
+python3 tools/registration_map.py --route Orbit.switch_group Orbit.selector_cancel
+python3 tools/registration_map.py --route Orbit.switch_arrow Orbit.switch_record
+python3 tools/registration_map.py --route Orbit.switch_arrow Orbit.head_growth
+python3 tools/registration_map.py --route Orbit.switch_arrow Orbit.tagged_entropy
+python3 tools/registration_map.py --route Orbit.switch_balance Orbit.switch_split
+python3 tools/registration_map.py --route Orbit.switch_clear clear_given_iff
+python3 tools/registration_map.py --route Orbit.switch_price Orbit.switch_arrow
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
