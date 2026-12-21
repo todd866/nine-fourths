@@ -39,7 +39,7 @@ belongs to that comparison. It supplies no universal constant for fungi.
 
 ## What two tip records can tell us
 
-[TipCoordination](../lean/mathlib/Unification/CellBio/Fungi/TipCoordination.lean)
+[TipCoordination](../lean/mathlib/Unification/CellBio/Fungi/Assortment.lean)
 uses a common observation window. If each tip is active at two of four
 ticks, they can be active together every time or take turns perfectly.
 For activity sets A and B the number of ticks with exactly one active tip
@@ -50,7 +50,7 @@ The statistic tests complementarity. A test of switching needs temporal order.
 
 ## A model of frequency dependence
 
-[PairOutput](../lean/mathlib/Unification/CellBio/Fungi/PairOutput.lean)
+[PairOutput](../lean/mathlib/Unification/CellBio/Fungi/Yield.lean)
 assumes independent random partners and pooling of expected outputs.
 The entries give output per founder.
 
@@ -80,7 +80,7 @@ the model. They were chosen independently of the reported crossover.
 
 ## What changes when founders occupy different patches?
 
-[PatchShare](../lean/mathlib/Unification/CellBio/Fungi/PatchShare.lean)
+[PatchShare](../lean/mathlib/Unification/CellBio/Fungi/Assortment.lean)
 considers a separate model. Give each patch weight proportional to its
 starting size. Let x denote its focal fraction, m the weighted mean across
 patches and V the weighted variance. Suppose the patch produces B − cx
@@ -137,7 +137,7 @@ predict how those groups form or persist.
 
 ## A check against the published yields
 
-[YieldCurve](../lean/mathlib/Unification/CellBio/Fungi/YieldCurve.lean)
+[YieldCurve](../lean/mathlib/Unification/CellBio/Fungi/Yield.lean)
 gives a diagnostic for the independent pairing model. Let L(x) be the
 straight line joining the two pure-population yields. For fixed outputs,
 
@@ -180,7 +180,7 @@ independent biological justification.
 
 ## Can changing partners explain the crossing?
 
-[GroupYield](../lean/mathlib/Unification/CellBio/Fungi/GroupYield.lean)
+[GroupYield](../lean/mathlib/Unification/CellBio/Fungi/Yield.lean)
 allows any distribution of pair types at each frequency. Suppose every
 founder enters one equally weighted pair. Write v for the fraction of
 pairs that are mixed and h for mean output per founder in a mixed pair.
@@ -212,7 +212,7 @@ The best quadratic needs bars about 33% wider. The cubic fits with only
 comparison using the printed numbers as given. It is sensitive to rounding
 and cannot establish a biological group size or predict a new sample.
 
-[YieldContrast](../lean/mathlib/Unification/CellBio/Fungi/YieldContrast.lean)
+[YieldContrast](../lean/mathlib/Unification/CellBio/Fungi/Yield.lean)
 proves a lower bound. Choose signed weights whose weighted sum against
 each composition probability vanishes. Every predicted curve then has
 weighted sum zero. If y denotes the reported means and e their bar
@@ -280,7 +280,7 @@ the same angle. A high R₂ can thus accompany a low R₁.
 
 For a uniformly drawn ordered pair of cells, including pairs of a cell
 with itself, let A = cos(θⱼ − θᵢ). [AlignmentArrow](../lean/mathlib/Unification/AlignmentArrow.lean)
-gives E[A] = R₁². [PhaseHarmonics](../lean/mathlib/Unification/CellBio/Fungi/PhaseHarmonics.lean)
+gives E[A] = R₁². [PhaseHarmonics](../lean/mathlib/Unification/CellBio/Fungi/Phases.lean)
 uses the double-angle identity to obtain
 
 **Var(A) = (1 + R₂²)/2 − R₁⁴.**
@@ -343,7 +343,7 @@ Let S = |Z₁|². The quantity D = Re(conj(Z₁)² Z₂) records the orientation
 the second harmonic relative to the first. Rotating every phase together
 leaves D unchanged. Even knowing both magnitudes need not fix D.
 
-[PhaseDrift](../lean/mathlib/Unification/CellBio/Fungi/PhaseDrift.lean)
+[PhaseDrift](../lean/mathlib/Unification/CellBio/Fungi/Phases.lean)
 uses the existing Kuramoto velocity field for a fixed population with
 a common intrinsic frequency and coupling K. If this law holds at one
 instant, the instantaneous derivative is
@@ -353,7 +353,7 @@ instant, the instantaneous derivative is
 For example, count cells at phases 0, π, π/2 and 3π/2 in that order.
 Counts (4, 2, 1, 1) and (2, 0, 3, 3) both give |Z₁| = 1/4 and |Z₂| = 1/2.
 The second harmonic changes sign. At unit coupling the slopes of S are
-1/32 and 3/32. [PhaseWitness](../lean/mathlib/Unification/CellBio/Fungi/PhaseWitness.lean)
+1/32 and 3/32. [PhaseWitness](../lean/mathlib/Unification/CellBio/Fungi/Phases.lean)
 checks the magnitudes and proves the two slopes conditional on the stated
 instantaneous velocity law. The Python check evaluates the same constructed
 example directly from the velocities. It is independent of the recordings.
@@ -409,7 +409,7 @@ the stated cutoff on the same step. None is a calibrated noise threshold.
 | 0.01 | 421 | 394 | 246 |
 | 0.05 | 108 | 88 | 55 |
 
-[TrackTurnover](../lean/mathlib/Unification/CellBio/Fungi/TrackTurnover.lean)
+[TrackTurnover](../lean/mathlib/Unification/CellBio/Fungi/Phases.lean)
 also gives a test requiring only the two aggregate readings and overlap
 counts. For frame sizes n and m, mean phase coherences R and R′, and
 c common labels, form
@@ -515,7 +515,7 @@ over 100,000 trajectories and reported mean speeds towards the tips about
 A speed ratio alone leaves open how many particles crossed a section
 and what each carried.
 
-[NetFlow](../lean/mathlib/Unification/CellBio/Fungi/NetFlow.lean)
+[NetFlow](../lean/mathlib/Unification/CellBio/Fungi/Exchange.lean)
 gives two tests for a record that includes crossings. Choose one section
 of a hypha, fix its orientation and count tipward and rootward crossings
 in each time bin. Count repeated crossings each time. Write the two
@@ -553,7 +553,7 @@ also examined how the ages of cells differ between parents and offspring.
 These observations motivate separate questions about the cause of cell
 death and its consequences for the lineage.
 
-[ClusterRenewal](../lean/mathlib/Unification/CellBio/Fungi/ClusterRenewal.lean)
+[ClusterRenewal](../lean/mathlib/Unification/CellBio/Fungi/Exchange.lean)
 uses the [Leslie renewal equation](../lean/mathlib/Unification/Spine/LeslieMatrix.lean).
 At each parent age t starting at 1, count expected successful recruits
 per original parent, including survival to that age. The growth factor
@@ -594,7 +594,7 @@ transfer 31 to 38% at transfer 41. In line 12 it fell from 52% to 9%.
 These frequencies describe scored cultures. They do not directly measure
 the fraction of nuclei within a mycelium.
 
-[RankReversal](../lean/mathlib/Unification/CellBio/Fungi/RankReversal.lean)
+[RankReversal](../lean/mathlib/Unification/CellBio/Fungi/Ranks.lean)
 shows that the paired-founder model preserves frequency order across
 any common number of updates with shared coefficients, provided a > 0
 and the other outputs are nonnegative. This holds even when both types
@@ -652,7 +652,7 @@ Lines 16 and 12 reversed theirs. None of these four lines pools the
 multiple morphotypes flagged in the table. The combination of outcomes
 is more informative than either pair alone.
 
-[SharedSchedule](../lean/mathlib/Unification/CellBio/Fungi/SharedSchedule.lean)
+[SharedSchedule](../lean/mathlib/Unification/CellBio/Fungi/Ranks.lean)
 lets all four paired-founder outputs change every round. After reproduction,
 a fraction u of type A switches to B and a fraction v of B switches to A.
 Both fractions can also change every round. Every line experiences the same
@@ -730,7 +730,7 @@ have a large gap while missing one endpoint.
 
 ### Why some reversals survive long periods of neutral drift
 
-Write H(x) = x(1 − x). [NeutralDrift](../lean/mathlib/Unification/CellBio/Fungi/NeutralDrift.lean)
+Write H(x) = x(1 − x). [NeutralDrift](../lean/mathlib/Unification/CellBio/Fungi/Ranks.lean)
 proves a bound for any joint distribution on finite support. For a fixed
 threshold 0 < d < 1,
 

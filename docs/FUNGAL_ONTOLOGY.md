@@ -55,7 +55,7 @@ do not track the same oscillator across scales.
 
 ## A measurable distinction between two candidate individuals
 
-[ReproductiveUnit](../lean/mathlib/Unification/CellBio/Fungi/ReproductiveUnit.lean)
+[ReproductiveUnit](../lean/mathlib/Unification/CellBio/Fungi/Assortment.lean)
 compares two uses of the same output law. The motivation is the difference
 between sample and two-nucleus spore heterozygosity in Ma et al. The
 following is an idealised sampling model, not a reanalysis of their counts.
@@ -98,7 +98,7 @@ nuclear localisation of its protein FRQ and exchange of clock components.
 These are three distinct observations. Consider what would survive if
 only the total nuclear signal were retained.
 
-[ClockExchange](../lean/mathlib/Unification/CellBio/Fungi/ClockExchange.lean)
+[ClockExchange](../lean/mathlib/Unification/CellBio/Fungi/Exchange.lean)
 isolates one process. Two nuclei initially contain amounts x and y.
 In a short interval without synthesis each retains a fraction a or b
 of its starting amount, with an additional net transfer q(x − y) from
