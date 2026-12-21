@@ -896,6 +896,16 @@ Suppose F exceeds a threshold c ≥ 1/2. Only one target weight can exceed c. [O
 
 There is also a test at a single setting. [Orbit.overlap_dominant](../checks/SpineOrbit.lean#L19458) and [Orbit.overlap_energy_gap](../checks/SpineOrbit.lean#L19474) imply that when F > 1/2, the same basis state carries at least F in both distributions. At positive inverse temperature β it is the unique ground state, and every other level lies at least ln(F/(1−F))/β higher. A measured spectrum violating this bound rules out the proposed Gibbs description at that setting. The calculation does not establish an entanglement witness or assume a driven steady state is thermal.
 
+### Can changing phases alone select a stationary population?
+
+For a jump L the model uses twice the usual dissipator, 2LρL† − L†Lρ − ρL†L. In each collective jump all paths lower energy by the same gap ω. Pair the jump with its adjoint at reverse ratio exp(−βω). [Orbit.collective_balance](../checks/SpineOrbit.lean#L19559) shows that arbitrary complex path amplitudes leave the Gibbs state stationary. If every pair has the same inverse temperature and the Hamiltonian commutes with the Gibbs state, [Orbit.bath_selection](../checks/SpineOrbit.lean#L19604) fixes any unique steady state independently of the phases. [Orbit.bath_residual](../checks/SpineOrbit.lean#L19574) isolates the terms that can evade this cancellation. A change in the dimension of the stationary space also invalidates the uniqueness inference.
+
+Now take a ground level and two degenerate excitations. Each transition couples to a warmer port with unit amplitude and reverse ratio 3/4. The colder port has reverse ratio 1/4 and amplitude 1−z² from [Orbit.interference_port](../checks/SpineOrbit.lean#L19724). Changing the phase changes the effective coupling while leaving the individual path magnitudes and both reverse ratios fixed.
+
+Write w = |1−z²|². The effective downward and upward coefficients are d = 1+w and u = (3+w)/4. [Orbit.port_steady](../checks/SpineOrbit.lean#L19673) and [Orbit.port_unique](../checks/SpineOrbit.lean#L19680) give the unique population vector (d,u,u)/(d+2u) with zero off-diagonal entries. For unit z, [Orbit.port_window](../checks/SpineOrbit.lean#L19731) gives ground population above one half exactly when w > 1. It is 2/5 at z = 1 and 10/17 at z = i. At z = −1 the paths have returned to their initial relative phase.
+
+[Orbit.port_current](../checks/SpineOrbit.lean#L19749) gives equal and opposite port currents for the first excitation. In this normalization the warm contribution is 5/2 times the ground population minus one. [Orbit.current_selection](../checks/SpineOrbit.lean#L19766) turns the population test into an independent current measurement. This model supplies both reservoirs and the interfering paths. It illustrates selection through changing relative bath strengths. It explains neither a six-site entanglement certificate nor an absolute ordering of oscillator spacings.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -935,6 +945,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Collective bath selection | [Orbit.collective_balance](../checks/SpineOrbit.lean#L19559) | A collective jump and its adjoint cancel on the Gibbs state for arbitrary complex path amplitudes. | One common energy gap per jump and the matching Boltzmann ratio. |
+| Collective bath selection | [Orbit.bath_residual](../checks/SpineOrbit.lean#L19574) | At the reference Gibbs state the remaining generator consists of a commutator and reverse-rate mismatches. | A mismatch may cancel against another contribution. |
+| Collective bath selection | [Orbit.bath_selection](../checks/SpineOrbit.lean#L19604) | Every unique stationary state is the same Gibbs state as path phases vary. | All baths balance at one temperature, the Hamiltonian preserves that state and uniqueness is assumed. |
+| Collective bath selection | [Orbit.interference_port](../checks/SpineOrbit.lean#L19724) | Two equal paths with opposite phase factors give a jump amplitude of 1−z. | The lower-temperature coupling changes through interference. |
+| Collective bath selection | [Orbit.port_steady](../checks/SpineOrbit.lean#L19673) | The explicit three-level population law solves the two-reservoir stationary equation. | Doubled dissipators with fixed reverse ratios 3/4 and 1/4. |
+| Collective bath selection | [Orbit.port_unique](../checks/SpineOrbit.lean#L19680) | The full density matrix is uniquely determined by stationarity. | No convergence rate or preparation protocol follows. |
+| Collective bath selection | [Orbit.port_window](../checks/SpineOrbit.lean#L19731) | With relative factor z² of unit modulus the ground population exceeds one half exactly when the squared imaginary part of z exceeds one quarter. | Ground population in three levels. No multipartite witness. |
+| Collective bath selection | [Orbit.current_selection](../checks/SpineOrbit.lean#L19766) | The same selection threshold is equivalent to warmer-port excitation current above one quarter. | One excited level, in the doubled generator normalization. |
 | Thermal overlap | [Orbit.overlap_sum](../checks/SpineOrbit.lean#L19326) | The trace overlap with a fixed target is a weighted sum of thermal occupations. | For a pure target this is its projection probability. |
 | Thermal overlap | [Orbit.overlap_shift](../checks/SpineOrbit.lean#L19355) | Reweighting each configuration by its distance from the threshold converts the sign test to one for a single level. | Threshold at least one half with a strict hit. Energy offsets change, slopes stay fixed. |
 | Thermal overlap | [Orbit.overlap_window](../checks/SpineOrbit.lean#L19418) | One strict hit bracketed by misses gives exactly one winning interval and two crossings, with slopes on both sides of the dominant level. | Finite common eigenbasis, fixed target, affine energies, fixed positive inverse temperature. |
@@ -2823,6 +2841,15 @@ python3 tools/registration_map.py --route Orbit.overlap_window Orbit.overlap_riv
 python3 tools/registration_map.py --route Orbit.overlap_window Orbit.overlap_sum
 python3 tools/registration_map.py --route Orbit.overlap_energy_gap Orbit.overlap_bound
 python3 tools/registration_map.py --route Orbit.overlap_energy_gap Orbit.overlap_site
+python3 tools/registration_map.py --route Orbit.bath_selection Orbit.collective_balance
+python3 tools/registration_map.py --route Orbit.bath_residual Orbit.thermal_jump
+python3 tools/registration_map.py --route Orbit.collective_balance Orbit.jump_cancel
+python3 tools/registration_map.py --route Orbit.port_window Orbit.port_unique
+python3 tools/registration_map.py --route Orbit.port_steady Orbit.port_rates
+python3 tools/registration_map.py --route Orbit.port_rates Orbit.port_scale
+python3 tools/registration_map.py --route Orbit.current_selection Orbit.port_current
+python3 tools/registration_map.py --route Orbit.port_current Orbit.port_unit
+python3 tools/registration_map.py --route Orbit.interference_port Orbit.collectiveJump
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

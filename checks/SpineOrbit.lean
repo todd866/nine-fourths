@@ -19507,6 +19507,270 @@ theorem overlap_energy_gap {x : ℝ} (hit : 1/2 < thermalOverlap E S β ρ x) :
 
 end ThermalOverlap
 
+
+section CollectiveBath
+variable {J K A : Type} [Fintype J] [DecidableEq J] [Fintype K] [Fintype A]
+
+/-- Twice the dissipative part of a single Lindblad jump. -/
+def jumpTerm (L R : Matrix J J ℂ) :=
+  L * R * Lᴴ + L * R * Lᴴ - Lᴴ * L * R - R * Lᴴ * L
+
+def bathPair (L : Matrix J J ℂ) (r : ℝ) (R : Matrix J J ℂ) :=
+  jumpTerm L R + (r : ℂ) • jumpTerm Lᴴ R
+
+def collectiveJump (L : A → Matrix J J ℂ) (z : A → ℂ) := ∑ a, z a • L a
+
+theorem jump_cancel (L : Matrix J J ℂ) (r : ℝ) (ρ : DensityMatrix J)
+    (balance : L * ρ.mat = (r : ℂ) • (ρ.mat * L)) :
+    bathPair L r ρ.mat = 0 := by
+  have adj := congrArg Matrix.conjTranspose balance
+  rw [conjTranspose_mul,conjTranspose_smul,conjTranspose_mul,ρ.isHermitian.eq,
+    Complex.star_def,Complex.conj_ofReal] at adj
+  have a : L * ρ.mat * Lᴴ = (r : ℂ) • (ρ.mat * L * Lᴴ) := by
+    rw [balance,Matrix.smul_mul]
+  have b : L * ρ.mat * Lᴴ = (r : ℂ) • (L * Lᴴ * ρ.mat) := by
+    rw [Matrix.mul_assoc,adj,Matrix.mul_smul,← Matrix.mul_assoc]
+  have c : Lᴴ * L * ρ.mat = (r : ℂ) • (Lᴴ * ρ.mat * L) := by
+    rw [Matrix.mul_assoc,balance,Matrix.mul_smul,← Matrix.mul_assoc]
+  have d : ρ.mat * Lᴴ * L = (r : ℂ) • (Lᴴ * ρ.mat * L) := by
+    rw [adj,Matrix.smul_mul]
+  unfold bathPair jumpTerm
+  rw [conjTranspose_conjTranspose,c,d,smul_sub,smul_sub,smul_add,← a,← b]
+  abel
+
+variable [Nonempty J]
+
+theorem thermal_jump (E : J → ℝ) (β energyGap : ℝ) (L : Matrix J J ℂ)
+    (gap : ∀ i j, L i j ≠ 0 → E j - E i = energyGap) :
+    L * (FoldThermo.gibbs E β).mat =
+      (Real.exp (-β * energyGap) : ℂ) • ((FoldThermo.gibbs E β).mat * L) := by
+  ext i j
+  simp only [FoldThermo.gibbs,mul_diagonal,Matrix.smul_apply,diagonal_mul,smul_eq_mul]
+  by_cases zero : L i j = 0
+  · simp [zero]
+  have e : FoldThermo.prob E β j = Real.exp (-β*energyGap) * FoldThermo.prob E β i := by
+    rw [FoldThermo.prob,FoldThermo.prob,FoldThermo.weight,FoldThermo.weight,
+      ← mul_div_assoc,← Real.exp_add,← gap i j zero]
+    congr 2
+    ring
+  rw [e,Complex.ofReal_mul]
+  ring
+
+theorem collective_balance (E : J → ℝ) (β energyGap : ℝ) (L : A → Matrix J J ℂ)
+    (gap : ∀ a i j, L a i j ≠ 0 → E j - E i = energyGap) (z : A → ℂ) :
+    bathPair (collectiveJump L z) (Real.exp (-β * energyGap)) (FoldThermo.gibbs E β).mat = 0 := by
+  apply jump_cancel
+  unfold collectiveJump
+  rw [Matrix.sum_mul,Matrix.mul_sum,Finset.smul_sum]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [Matrix.smul_mul,Matrix.mul_smul,thermal_jump E β energyGap _ (gap a),smul_comm]
+
+noncomputable def collectiveGenerator (H : Matrix J J ℂ) (L : K → A → Matrix J J ℂ)
+    (z : K → A → ℂ) (γ r : K → ℝ) (R : Matrix J J ℂ) :=
+  (-2*Complex.I) • (H * R - R * H) +
+    ∑ k, (γ k : ℂ) • bathPair (collectiveJump (L k) (z k)) (r k) R
+
+theorem bath_residual (E : J → ℝ) (β : ℝ) (energyGap : K → ℝ)
+    (H : Matrix J J ℂ) (L : K → A → Matrix J J ℂ)
+    (z : K → A → ℂ) (γ r : K → ℝ)
+    (gap : ∀ k a i j, L k a i j ≠ 0 → E j - E i = energyGap k) :
+    let R := (FoldThermo.gibbs E β).mat
+    collectiveGenerator H L z γ r R =
+      (-2*Complex.I) • (H * R - R * H) +
+      ∑ k, (γ k : ℂ) • ((↑(r k - Real.exp (-β * energyGap k)) : ℂ) •
+        jumpTerm (collectiveJump (L k) (z k))ᴴ R) := by
+  intro R
+  unfold collectiveGenerator
+  congr 1
+  apply Finset.sum_congr rfl
+  intro k _
+  have eq := collective_balance E β (energyGap k) (L k) (gap k) (z k)
+  unfold bathPair at eq ⊢
+  unfold R
+  rw [Complex.ofReal_sub,sub_smul,add_comm,sub_eq_add_neg,eq_neg_of_add_eq_zero_left eq]
+
+theorem bath_fixed (E : J → ℝ) (β : ℝ) (energyGap : K → ℝ)
+    (H : Matrix J J ℂ) (L : K → A → Matrix J J ℂ)
+    (z : K → A → ℂ) (γ : K → ℝ)
+    (gap : ∀ k a i j, L k a i j ≠ 0 → E j - E i = energyGap k)
+    (comm : H * (FoldThermo.gibbs E β).mat = (FoldThermo.gibbs E β).mat * H) :
+    collectiveGenerator H L z γ (fun k => Real.exp (-β * energyGap k)) (FoldThermo.gibbs E β).mat = 0 := by
+  unfold collectiveGenerator
+  rw [comm,sub_self,smul_zero,zero_add]
+  exact Finset.sum_eq_zero fun k _ => by
+    rw [collective_balance E β _ _ (gap k),smul_zero]
+
+theorem bath_selection (E : J → ℝ) (β : ℝ) (energyGap : K → ℝ)
+    (H : Matrix J J ℂ) (L : K → A → Matrix J J ℂ)
+    (z : K → A → ℂ) (γ : K → ℝ)
+    (gap : ∀ k a i j, L k a i j ≠ 0 → E j - E i = energyGap k)
+    (comm : H * (FoldThermo.gibbs E β).mat = (FoldThermo.gibbs E β).mat * H)
+    (unique : ∀ ρ σ : DensityMatrix J,
+      collectiveGenerator H L z γ (fun k => Real.exp (-β * energyGap k)) ρ.mat = 0 →
+      collectiveGenerator H L z γ (fun k => Real.exp (-β * energyGap k)) σ.mat = 0 → ρ = σ)
+    (ρ : DensityMatrix J)
+    (steady : collectiveGenerator H L z γ (fun k => Real.exp (-β * energyGap k)) ρ.mat = 0) :
+    ρ = FoldThermo.gibbs E β :=
+  unique _ _ steady (bath_fixed E β energyGap H L z γ gap comm)
+
+end CollectiveBath
+section ThreeLevels
+
+def downPort (k : Fin 3) (z : ℂ) : Matrix (Fin 3) (Fin 3) ℂ :=
+  Matrix.of fun i j => if i = 0 ∧ j = k then z else 0
+
+def twinPort (z : ℂ) (r : ℝ) (R : Matrix (Fin 3) (Fin 3) ℂ) :=
+  bathPair (downPort 1 z) r R + bathPair (downPort 2 z) r R
+
+/-- Two degenerate excitations. A common port has unit amplitude.
+The two paths into the other port interfere with relative phase z. -/
+noncomputable def competingPorts (z : ℂ) (R : Matrix (Fin 3) (Fin 3) ℂ) :=
+  twinPort 1 (3/4) R + twinPort (1-z) (1/4) R
+
+theorem port_scale (z : ℂ) (r : ℝ) (R : Matrix (Fin 3) (Fin 3) ℂ) :
+    twinPort z r R = (Complex.normSq z : ℂ) • twinPort 1 r R := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    norm_num [twinPort,bathPair,jumpTerm,downPort,Matrix.mul_apply,Fin.sum_univ_succ,
+      Complex.normSq_eq_conj_mul_self,Complex.star_def] <;> ring
+
+def portMatrix (d u : ℂ) (R : Matrix (Fin 3) (Fin 3) ℂ) : Matrix (Fin 3) (Fin 3) ℂ :=
+  !![2*d*(R 1 1 + R 2 2) - 4*u*R 0 0, -(d+2*u)*R 0 1, -(d+2*u)*R 0 2;
+     -(d+2*u)*R 1 0, 2*u*R 0 0 - 2*d*R 1 1, -2*d*R 1 2;
+     -(d+2*u)*R 2 0, -2*d*R 2 1, 2*u*R 0 0 - 2*d*R 2 2]
+
+theorem port_unit (r : ℝ) (R : Matrix (Fin 3) (Fin 3) ℂ) :
+    twinPort 1 r R = portMatrix 1 r R := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    norm_num [portMatrix,twinPort,bathPair,jumpTerm,downPort,Matrix.mul_apply,Fin.sum_univ_succ] <;> ring
+
+noncomputable def downward (z : ℂ) : ℝ := 1 + Complex.normSq (1-z)
+noncomputable def upward (z : ℂ) : ℝ := (3 + Complex.normSq (1-z)) / 4
+
+theorem port_rates (z : ℂ) (R : Matrix (Fin 3) (Fin 3) ℂ) :
+    competingPorts z R = portMatrix (downward z) (upward z) R := by
+  rw [competingPorts,port_scale (1-z),port_unit,port_unit]
+  ext i j
+  fin_cases i <;> fin_cases j <;> norm_num [portMatrix,downward,upward] <;> ring
+
+noncomputable def portLaw (z : ℂ) : ProbDist (Fin 3) :=
+  let d := downward z
+  let u := upward z
+  have nonneg := Complex.normSq_nonneg (1-z)
+  have hd : 0 < d := by unfold d downward; positivity
+  have hu : 0 < u := by unfold u upward; positivity
+  { prob := fun i => (if i = 0 then d else u) / (d+2*u)
+    nonneg := fun i => by split <;> positivity
+    sum_eq_one := by
+      norm_num [Fin.sum_univ_succ]
+      field_simp }
+
+open PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare
+  (classicalState)
+
+theorem port_steady (z : ℂ) :
+    competingPorts z (classicalState (portLaw z)).mat = 0 := by
+  rw [port_rates]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    norm_num [classicalState,portLaw,portMatrix,Matrix.diagonal_apply] <;> ring
+
+theorem port_unique (z : ℂ) (ρ : DensityMatrix (Fin 3)) (steady : competingPorts z ρ.mat = 0) :
+    ρ = classicalState (portLaw z) := by
+  let d : ℂ := downward z
+  let u : ℂ := upward z
+  have nonneg := Complex.normSq_nonneg (1-z)
+  have dn : d ≠ 0 := Complex.ofReal_ne_zero.mpr (by unfold downward; positivity)
+  have sn : d + 2*u ≠ 0 := by
+    unfold d u
+    norm_cast
+    unfold downward upward
+    positivity
+  rw [port_rates] at steady
+  have atEntry (i j : Fin 3) : portMatrix d u ρ.mat i j = 0 := congrFun (congrFun steady i) j
+  have h1 : 2*u*ρ.mat 0 0 - 2*d*ρ.mat 1 1 = 0 := atEntry 1 1
+  have h2 : 2*u*ρ.mat 0 0 - 2*d*ρ.mat 2 2 = 0 := atEntry 2 2
+  have tr : ρ.mat 0 0 + (ρ.mat 1 1 + ρ.mat 2 2) = 1 := by
+    simpa [Matrix.trace,Fin.sum_univ_succ] using ρ.trace_eq_one
+  have x : ρ.mat 0 0 = d / (d+2*u) := by
+    rw [eq_div_iff sn]
+    linear_combination d*tr + h1/2 + h2/2
+  have y : ρ.mat 1 1 = u / (d+2*u) := by
+    rw [eq_div_iff sn]
+    apply mul_left_cancel₀ dn
+    linear_combination u * ((eq_div_iff sn).mp x) - (d+2*u)/2 * h1
+  have w : ρ.mat 2 2 = u / (d+2*u) := by
+    rw [eq_div_iff sn]
+    apply mul_left_cancel₀ dn
+    linear_combination u * ((eq_div_iff sn).mp x) - (d+2*u)/2 * h2
+  apply DensityMatrix.ext
+  ext i j
+  by_cases eq : i = j
+  · subst j
+    fin_cases i <;> norm_num [classicalState,portLaw,x,y,w,d,u]
+  have e := atEntry i j
+  rw [classicalState]
+  change ρ.mat i j = diagonal (fun k => ((portLaw z).prob k : ℂ)) i j
+  rw [diagonal_apply_ne _ eq]
+  have neg : -(2*u) + -d ≠ 0 := by
+    rw [← neg_add,add_comm]
+    exact neg_ne_zero.mpr sn
+  fin_cases i <;> fin_cases j <;> first
+    | exact (eq rfl).elim
+    | norm_num [portMatrix,mul_eq_zero,dn,neg] at e ⊢; exact e
+
+theorem interference_port (k : Fin 3) (z : ℂ) :
+    downPort k (1-z) = collectiveJump (fun _ : Bool => downPort k 1)
+      (fun b => if b then 1 else -z) := by
+  ext i j
+  simp [collectiveJump,downPort]
+  split <;> ring
+
+theorem port_window (z : ℂ) (unit : Complex.normSq z = 1)
+    (ρ : DensityMatrix (Fin 3)) (steady : competingPorts (z^2) ρ.mat = 0) :
+    1/2 < (diagDist ρ).prob 0 ↔ 1/4 < z.im^2 := by
+  have eq : Complex.normSq (1-z^2) = 4*z.im^2 := by
+    rw [Complex.normSq_sub,map_pow,unit]
+    norm_num [sq,Complex.mul_re]
+    rw [Complex.normSq_apply] at unit
+    linarith
+  rw [port_unique _ ρ steady]
+  simp only [diagDist,classicalState,diagonal_apply_eq,Complex.ofReal_re,portLaw,
+    downward,upward,eq,ite_true]
+  rw [lt_div_iff₀ (by positivity)]
+  constructor <;> intro h <;> linarith
+
+/-- Excitation flow into level one from the warmer port in the doubled generator. -/
+noncomputable def warmCurrent (ρ : DensityMatrix (Fin 3)) :=
+  (twinPort 1 (3/4) ρ.mat 1 1).re
+
+theorem port_current (z : ℂ) (ρ : DensityMatrix (Fin 3))
+    (steady : competingPorts z ρ.mat = 0) :
+    warmCurrent ρ = -(twinPort (1-z) (1/4) ρ.mat 1 1).re ∧
+    warmCurrent ρ = (5/2) * (diagDist ρ).prob 0 - 1 := by
+  constructor
+  · have e := congrArg (fun M : Matrix (Fin 3) (Fin 3) ℂ => (M 1 1).re) steady
+    simp only [competingPorts,Matrix.add_apply,Complex.add_re,Matrix.zero_apply,Complex.zero_re] at e
+    exact eq_neg_of_add_eq_zero_left e
+  rw [port_unique _ ρ steady]
+  have total := (portLaw z).sum_eq_one
+  norm_num [Fin.sum_univ_succ,portLaw] at total
+  unfold warmCurrent
+  rw [port_unit]
+  norm_num [portMatrix,diagDist,classicalState,Complex.mul_re]
+  norm_num [portLaw]
+  linarith
+
+theorem current_selection (z : ℂ) (ρ : DensityMatrix (Fin 3))
+    (steady : competingPorts z ρ.mat = 0) :
+    1/2 < (diagDist ρ).prob 0 ↔ 1/4 < warmCurrent ρ := by
+  rw [(port_current z ρ steady).2]
+  constructor <;> intro h <;> linarith
+
+end ThreeLevels
+
 end CurrentVote
 
 end FinitePeak
@@ -20601,5 +20865,20 @@ end QuarterField
 #print axioms overlap_bound
 #print axioms overlap_dominant
 #print axioms overlap_energy_gap
+#print axioms jump_cancel
+#print axioms thermal_jump
+#print axioms collective_balance
+#print axioms bath_residual
+#print axioms bath_fixed
+#print axioms bath_selection
+#print axioms port_scale
+#print axioms port_unit
+#print axioms port_rates
+#print axioms port_steady
+#print axioms port_unique
+#print axioms interference_port
+#print axioms port_window
+#print axioms port_current
+#print axioms current_selection
 end
 end SpineCutBudget.Orbit
