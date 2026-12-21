@@ -5,6 +5,8 @@ Start with two questions. **What information survives a reversible change?** A r
 1. The horizon argument starts with a quantum history. Uniform averaging realizes its dephasing step. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
 2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction.
 
+[ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L300) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
+
 **The missing connection** is one dynamics that supplies the averaging law, the thermal spectrum and the horizon geometry together. Deriving an area law with given geometry does not construct that geometry. In particular, the driven transition has a negative area target somewhere. A positive entropy contribution alone cannot restore the original match there.
 
 The [ontology](ONTOLOGY.md) gives the physical interpretation. The [input register](BRIDGES.md) lists assumptions of the wider programme. The [entry audit](../survey/SPINE_ENTRY_AUDIT.md) covers the seven-clause theorem. [SpineCompact](../checks/SpineCompact.lean) reduces the inputs for an existence construction by choosing witnesses. [SpineInvariant](../checks/SpineInvariant.lean) also uses the record recovery work. These are separate checks. The results below have not all been integrated into the [entry theorem](../lean/mathlib/Unification/Spine.lean).
@@ -118,6 +120,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Prediction | [Predict.prediction](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1393) | The counters and full history give the same conditional probability for the newest bit. | Positive-probability past and a word law satisfying the proportionality condition. |
 | Prediction | [Predict.exact_cycle](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1435) | Tight online updates and final reset cost exactly kBT times output word entropy. | Any normalized initial ladder and independent probe word with 0 < q < 1. |
 | Prediction | [Predict.minimal_endpoints](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1453) | Even at equilibrium no smaller finite memory retains every joint endpoint probability. | Preserve exact conditional probabilities at known depth n. |
+| Contact field | [ContactField.outgoing](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L26) | The last probe is excited with probability (1 − ground population)/(1+q). | Sum over final ladder levels and earlier outputs. |
+| Contact field | [ContactField.prepared](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L40) | The emitted probability tends to q/(1+q) for every initial ladder. | Independent input probes with fixed odds 0 < q < 1. |
+| Contact field | [ContactField.white](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L247) | The normalized centered input correlation vanishes at every nonzero lag. | The same independent input word used in contact. |
+| Contact field | [ContactField.common](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L292) | The unique spectral law is uniform for every positive bias. | Represent the input correlations by Fourier moments on a circle of fixed period. |
+| Contact field | [ContactField.readout](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L285) | This spectral law produces the dephased quantum history of the outgoing bit. | Diagonal preparation, specified rotations and the shared phase readout. |
+| Contact field | [ContactField.weak_gain](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L134) | The quantum entropy response converges as depth grows and drive shrinks simultaneously. | No relative rate assumption. Positive subcritical odds and a fixed coupling. |
+| Contact field | [ContactField.first_law](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L205) | The difference between limiting excitation response and temperature times entropy response vanishes. | A finite array with prescribed frequencies, rows and spectral readout. |
+| Contact field | [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L300) | The weak entropy–area test is equivalent to Einstein’s equation with a cosmological constant. | Supplied horizon field, temperature and flux identifications, spectral prescription and diverging contact depth. |
 
 ## How the proofs connect
 
@@ -126,6 +136,14 @@ In the first export, the proof of `einstein_iff_orbit` uses `tight_bits`, which 
 The first export showed two separate results. The new joint theorem `HorizonTest.incompatible` depends on both `PhaseGate.orientation` and `PhaseOrbit.einstein_iff_orbit`. When the two constructions share even one future null direction’s Ricci contraction, the controller requires a negative area change somewhere. The original lost registrars require nonnegative heat. The field equation equates that heat with a positive multiple of the area change, so the two requirements conflict.
 
 A candidate extension assigns independent heat ledgers to outgoing and incoming streams. Their **difference** is the net heat. Under this extra hypothesis, `HorizonTest.reversal` requires a change in which stream dominates. No individual stream needs a negative count. The reversal concerns the net transfer, while the preferred direction of registration stays fixed. The factor 23/16 comes from evaluating this controller’s gain at half contrast. It is model dependent. The local witnesses below realize that reversal.
+
+## From the contact word to the field equation
+
+The independent input word plays two roles. Its centered correlations have a unique Fourier representation by uniform phase averaging. Its last outgoing bit supplies the populations of a diagonal two-level state. The representation rule and conversion of a classical distribution into a diagonal state are modelling choices. The proof does not identify a microscopic device that performs them.
+
+Let the drive strength t tend to zero while the number of earlier contacts grows without bound. At each t the trial compares the rotated and dephased state to its own initial state. This subtraction lets the normalized quantum entropy gain converge without requiring the preparation error to be smaller than t². The same calculation gives the limiting excitation energy. Their ratio where defined is the array temperature.
+
+The field theorem identifies this excitation response with horizon flux by hypothesis. This quantity is distinct from the recorder reset heat in the update section. The normalized input correlations are identical across biases, so they cannot determine the physical mode frequencies. The theorem still requires the frequency and coupling arrays and a spacetime horizon field.
 
 ## Where the thermal law comes from
 
@@ -193,13 +211,16 @@ From a clean source checkout with the project toolchain, build the three entry m
 mkdir -p .lake
 (
   cd lean/mathlib
-  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.PairBalance Unification.RegistrationHeat.RecordMemory &&
+  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.ContactField Unification.RegistrationHeat.RecordMemory &&
   lake env lean --run scripts/RegistrationMap.lean ../../.lake/registration.jsonl
 ) &&
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactField.supply_field ContactField.white
+python3 tools/registration_map.py --route ContactField.supply_field ContactField.outgoing
+python3 tools/registration_map.py --route ContactField.supply_field ArrayData.field_test
 python3 tools/registration_map.py --route Predict.exact_cycle Predict.tilt
 python3 tools/registration_map.py --route Predict.exact_cycle Predict.prediction
 python3 tools/registration_map.py --route Predict.minimal_endpoints Counter.minimum
