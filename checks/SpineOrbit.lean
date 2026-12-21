@@ -14868,6 +14868,153 @@ theorem load_geometry (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughC
   rw [deriv,neg_sq,← sq]
   exact h
 
+
+def startProjection (v : Fin n → Fin 4 → ℝ) (j k : Fin 4) :=
+  ∑ i, B.row i j * v i k
+
+def loadStart (v : Fin n → Fin 4 → ℝ) :=
+  LoadRun B y g ∧ ∀ i k, y i k 0 = v i k
+
+theorem load_exists (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (v : Fin n → Fin 4 → ℝ) :
+    (∃ z, loadStart B z g v) ↔
+      (∀ j k, startProjection B v j k = startProjection B v 1 1 * spatialFrame j k) ∧
+      |startProjection B v 1 1| ≤ clockRate B g := by
+  constructor
+  · rintro ⟨z,run,start⟩
+    obtain ⟨f,init,_,ev⟩ := load_profile B z g pos shape run
+    have le := (clock_sign B f g z ev pos active init (by decide : (1 : Fin 4) ≠ 0)).2.2
+    exact ⟨fun j k => by simpa only [visibleCurrent,startProjection,start] using run.2.1 j k,
+      by simpa only [initialCurrent,startProjection,start] using le⟩
+  rintro ⟨align,bound⟩
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have ha : 0 < clockRate B g := Real.sqrt_pos.mpr p
+  obtain ⟨f,init,ode,slope⟩ := Conformal.InitialData.profile_exists ha bound
+  have law (t : ℝ) : f.d1.1 t ^ 2 - f.d1.d1.1 t = g * (modes B).temperature * power B := by
+    rw [ode,clockRate,Real.sq_sqrt p.le]
+  let z := currents B f g
+  have ev : FrameFlow B f g z := flow_realization B f g pos active shape law
+  let w := fun i k t => z i k t + (v i k - z i k 0)
+  have wf : FrameFlow B f g w := by
+    constructor
+    · intro j k t
+      have e := (ev.1 j k 0).unique ((wave_deriv f 0).mul_const (spatialFrame j k))
+      simp only [velocity,wave,init,slope,neg_neg,neg_zero,Real.exp_zero,mul_one] at e
+      apply (ev.1 j k t).congr_deriv
+      simp only [w,mul_add,mul_sub,Finset.sum_add_distrib,Finset.sum_sub_distrib,e]
+      rw [show (∑ i, B.row i j * v i k) = _ from align j k,sub_self,add_zero]
+    intro i k t
+    exact (ev.2 i k t).add_const _
+  exact ⟨w,frame_load B w g pos f init wf,fun i k => by simp [w]⟩
+
+theorem load_unique (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) {v : Fin n → Fin 4 → ℝ}
+    (start : loadStart B y g v) {z : Fin n → Fin 4 → ℝ → ℝ}
+    (other : loadStart B z g v) : y = z := by
+  obtain ⟨f,nf,wf,ef⟩ := load_profile B y g pos shape start.1
+  obtain ⟨h,nh,wh,eh⟩ := load_profile B z g pos shape other.1
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have ha : 0 < clockRate B g := Real.sqrt_pos.mpr p
+  have ode (u : Profile) (j : Fin n → Fin 4 → ℝ → ℝ) (ev : FrameFlow B u g j) :
+      Solves u (clockRate B g) := by
+    intro t
+    rw [(frame_shape B u g j ev pos).2,clockRate,Real.sq_sqrt p.le]
+  have slope : f.d1.1 0 = h.d1.1 0 := by
+    apply neg_injective
+    rw [← initial_projection B f g y ef nf (by decide : (1 : Fin 4) ≠ 0),
+      ← initial_projection B h g z eh nh (by decide : (1 : Fin 4) ≠ 0)]
+    simp only [initialCurrent,start.2,other.2]
+  have eq : loadDrive B y g = loadDrive B z g := by
+    rw [← wf,← wh]
+    funext t
+    apply mul_left_cancel₀ (show 2 * clockRate B g ≠ 0 by positivity)
+    rw [wave,wave,Conformal.Affine.shape f (ode f y ef) nf,
+      Conformal.Affine.shape h (ode h z eh) nh,slope]
+  funext i k t
+  have d (s : ℝ) : HasDerivAt (fun r => y i k r - z i k r) 0 s := by
+    have e := start.1.2.2 i k s
+    rw [eq] at e
+    exact (e.sub (other.1.2.2 i k s)).congr_deriv (sub_self _)
+  have e := is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt)
+    (fun s => (d s).deriv) t 0
+  rw [start.2,other.2,sub_self] at e
+  exact sub_eq_zero.mp e
+
+
+def loadLambda :=
+  3 * (visibleCurrent B y 1 1 0 ^ 2 - g * (modes B).temperature * power B)
+
+theorem load_clock (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (run : LoadRun B y g) :
+    ∃ f : Profile, wave f = loadDrive B y g ∧ f.1 0 = 0 ∧ FrameFlow B f g y ∧
+      (loadLambda B y g = 0 ↔ HasClock f ∨ HasClock (Conformal.Affine.reverse f)) ∧
+      (loadLambda B y g = -3 * clockRate B g ^ 2 ↔ visibleCurrent B y 1 1 0 = 0) ∧
+      loadLambda B y g ∈ Set.Icc (-3 * clockRate B g ^ 2) 0 := by
+  obtain ⟨f,init,w,ev⟩ := load_profile B y g pos shape run
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have sq : clockRate B g ^ 2 = _ := Real.sq_sqrt p.le
+  have le : |visibleCurrent B y 1 1 0| ≤ clockRate B g :=
+    (clock_sign B f g y ev pos active init (by decide : (1 : Fin 4) ≠ 0)).2.2
+  have h := pow_le_pow_left₀ (abs_nonneg _) le 2
+  rw [sq_abs] at h
+  refine ⟨f,w,init,ev,?_,?_,?_⟩
+  · rw [one_direction B f g y ev pos active init (by decide : (1 : Fin 4) ≠ 0)]
+    simp [loadLambda,visibleCurrent,initialCurrent,sub_eq_zero]
+  · rw [loadLambda,← sq]
+    constructor
+    · intro e
+      exact sq_eq_zero_iff.mp (by linarith only [e])
+    intro e
+    rw [e]
+    ring
+  rw [loadLambda,← sq]
+  exact ⟨by linarith [sq_nonneg (visibleCurrent B y 1 1 0)],by linarith⟩
+
+theorem load_range (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (Λ : ℝ) :
+    (∃ z, LoadRun B z g ∧ loadLambda B z g = Λ) ↔
+      Λ ∈ Set.Icc (-3 * clockRate B g ^ 2) 0 := by
+  constructor
+  · rintro ⟨z,run,rfl⟩
+    obtain ⟨_,_,_,_,_,_,e⟩ := load_clock B z g pos active shape run
+    exact e
+  rintro ⟨lo,hi⟩
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have ha : 0 < clockRate B g := Real.sqrt_pos.mpr p
+  let j := Real.sqrt (Λ / 3 + clockRate B g ^ 2)
+  have jsq : j^2 = Λ / 3 + clockRate B g ^ 2 := Real.sq_sqrt (by linarith)
+  have bound : |j| ≤ clockRate B g := by
+    rw [abs_of_nonneg (show 0 ≤ j from Real.sqrt_nonneg _)]
+    nlinarith
+  obtain ⟨f,init,ode,slope⟩ := Conformal.InitialData.profile_exists ha bound
+  have law (t : ℝ) : f.d1.1 t ^ 2 - f.d1.d1.1 t = g * (modes B).temperature * power B := by
+    rw [ode,clockRate,Real.sq_sqrt p.le]
+  let z := currents B f g
+  have ev : FrameFlow B f g z := flow_realization B f g pos active shape law
+  refine ⟨z,frame_load B z g pos f init ev,?_⟩
+  have e : visibleCurrent B z 1 1 0 = -f.d1.1 0 :=
+    initial_projection B f g z ev init (by decide : (1 : Fin 4) ≠ 0)
+  rw [loadLambda,e,slope,neg_neg,jsq,clockRate,Real.sq_sqrt p.le]
+  ring
+
+theorem load_interval_field (initial : Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (size : ℝ → ℕ) (hc : 0 < c) (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (Λ : ℝ)
+    (allowed : Λ ∈ Set.Icc (-3 * clockRate B g ^ 2) 0) :
+    let η := loadDensity B g c
+    ∃ z f, LoadRun B z g ∧ loadLambda B z g = Λ ∧
+      wave f = loadDrive B z g ∧ countFocus (modes B) initial depth size shots η c f ∧
+      (∀ s : ℝ, 0 < s → ∀ x i j,
+        inProb (loadBanks initial B z g depth size shots s)
+          (fun t w => inferredEntry η c s x i j (countInfo t w.1) (countInfo t w.2))
+          (atPoint x (ConformalTime.metric f).g i j)) ∧
+      ∀ x, einsteinL f Λ x = couplingConstant (modes B).ħ η • gateStress B f c x := by
+  obtain ⟨z,run,rfl⟩ := (load_range B g pos active shape Λ).mpr allowed
+  obtain ⟨f,_,w,focus,_,estimate,field⟩ :=
+    load_geometry initial B z g deep many size hc pos active shape run
+  exact ⟨z,f,run,rfl,w,focus,estimate,field⟩
+
 end CurrentMetric
 
 end CountMetric
@@ -15730,5 +15877,10 @@ end QuarterField
 #print axioms frame_load
 #print axioms triad_load
 #print axioms load_geometry
+#print axioms load_exists
+#print axioms load_unique
+#print axioms load_clock
+#print axioms load_range
+#print axioms load_interval_field
 end
 end SpineCutBudget.Orbit

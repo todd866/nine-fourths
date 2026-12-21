@@ -655,6 +655,14 @@ The count experiment uses this drive at the second location. The estimate conver
 
 The calculation sets the entropy density to 1/(2cgT) with T the array temperature. It assumes the spatial response, aligned initial currents, positivity throughout the run, the current law and the existing stress prescription. [Orbit.frame_load](../checks/SpineOrbit.lean#L14790) gives the converse for normalized frame solutions. This is a reformulation of the coupling within the conformal model. It leaves the physical origin of that coupling open.
 
+### Which initial currents give a global solution?
+
+[Orbit.load_exists](../checks/SpineOrbit.lean#L14878) and [Orbit.load_unique](../checks/SpineOrbit.lean#L14910) classify the autonomous current law with an active spatial response. Write a for the positive clock rate and j for the initial visible current on the reference axis. The projected initial current matrix must equal j times the spatial frame and |j| must be at most a. These conditions suffice. Specifying all initial currents fixes the solution, including any components hidden from that projection.
+
+The assigned cosmological term is 3(j² − a²). [Orbit.load_interval_field](../checks/SpineOrbit.lean#L15000) realizes every value in [−3a², 0]. At the lower endpoint the initial visible current vanishes and the geometry is symmetric under reversal. In the interior the second probe detects reversal but neither direction supports unlimited registrations. At zero exactly one direction does, with the sign of j choosing which direction.
+
+The range belongs to global solutions with the specified stress prescription. A constant metric term can be moved between stress and the cosmological term as in [Orbit.metric_shift](../checks/SpineOrbit.lean#L3635). The count data alone do not fix that convention.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -694,6 +702,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Initial currents | [Orbit.load_exists](../checks/SpineOrbit.lean#L14878) | A global current solution exists exactly for aligned initial projections with visible magnitude at most the clock rate. | Positive coupling and active spatial response. |
+| Initial currents | [Orbit.load_unique](../checks/SpineOrbit.lean#L14910) | The complete initial current vector fixes the entire solution. | All currents are specified, including hidden components. |
+| Initial currents | [Orbit.load_clock](../checks/SpineOrbit.lean#L14947) | The assigned cosmological term vanishes iff one orientation permits unlimited registrations. | The lower endpoint corresponds to zero initial visible current. |
+| Initial currents | [Orbit.load_range](../checks/SpineOrbit.lean#L14973) | Every value from −3a² to zero occurs and the assigned term stays in this interval. | a is the clock rate. Fixed stress convention and global solutions. |
+| Initial currents | [Orbit.load_interval_field](../checks/SpineOrbit.lean#L15000) | Every allowed value is realized with metric estimation, focusing and the model field equation. | The solution and stress tensor may change with the value. |
 | Current-driven metric | [Orbit.load_geometry](../checks/SpineOrbit.lean#L14817) | A closed current law supplies the probe, a conformal profile, the focusing relation and the model field equation. | Positive load ratio, spatial response, initial alignment and specified stress and density. |
 | Current-driven metric | [Orbit.load_profile](../checks/SpineOrbit.lean#L14744) | The normalized inverse conformal factor is the square root of the relative load expression. | Assumes a differentiable current solution on the whole time axis. |
 | Current-driven metric | [Orbit.load_deriv](../checks/SpineOrbit.lean#L14715) | The derivative of the probe amplitude is the visible current. | The current law is a modelling choice. |
@@ -2216,6 +2229,12 @@ python3 tools/registration_map.py --route Orbit.load_geometry Orbit.two_point_me
 python3 tools/registration_map.py --route Orbit.load_geometry Orbit.profile_identity
 python3 tools/registration_map.py --route Orbit.load_geometry Orbit.reversal_level
 python3 tools/registration_map.py --route Orbit.triad_load Orbit.frame_load
+python3 tools/registration_map.py --route Orbit.load_exists Orbit.frame_load
+python3 tools/registration_map.py --route Orbit.load_unique Orbit.load_profile
+python3 tools/registration_map.py --route Orbit.load_interval_field Orbit.load_range
+python3 tools/registration_map.py --route Orbit.load_interval_field Orbit.load_clock
+python3 tools/registration_map.py --route Orbit.load_interval_field Orbit.two_point_metric
+python3 tools/registration_map.py --route Orbit.load_clock Orbit.one_direction
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
