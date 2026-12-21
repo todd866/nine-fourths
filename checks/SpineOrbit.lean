@@ -2450,6 +2450,212 @@ theorem running_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
   have b := excess_limit (A x) (seed x) (bath x) deep k
   exact ⟨fun h => (tendsto_nhds_unique a h) ▸ b,fun h => (tendsto_nhds_unique b h) ▸ a⟩
 
+
+/-- The diagonal of the system is independent of the sign gate's residual. -/
+theorem sign_diag (k : ℕ) (ρ : Matrix Qubit Qubit ℂ) (i : Qubit) :
+    signOutput hq k ρ i i = ρ i i := by
+  simp only [signOutput,trMem,unchanged,Matrix.kroneckerMap_apply,mixture,diagonal_apply_eq,
+    ← Finset.mul_sum,← Complex.ofReal_sum,ProbDist.sum_eq_one,Complex.ofReal_one,mul_one]
+
+def signFlip (r : ℝ) : Matrix Qubit Qubit ℂ :=
+  Matrix.diagonal fun i => if i = 0 ∨ 0 ≤ r then 1 else -1
+
+theorem flip_unit (r : ℝ) : (signFlip r)ᴴ * signFlip r = 1 := by
+  ext i j
+  by_cases e : i = j
+  · subst j
+    by_cases h : i = 0 ∨ 0 ≤ r <;> simp [signFlip,diagonal_conjTranspose,h]
+  · simp [signFlip,diagonal_conjTranspose,e]
+
+def flipLaw (r : ℝ) (hr : |r| ≤ 1) : ProbDist Bool where
+  prob b := if b then |r| else 1-|r|
+  nonneg b := by cases b <;> simp [hr]
+  sum_eq_one := by simp
+
+variable (R W : DensityMatrix Qubit)
+
+theorem same_pinching (diag : ∀ i, W.mat i i = R.mat i i) :
+    pinchDensity id W = pinchDensity id R := by
+  apply DensityMatrix.ext
+  ext i j
+  by_cases h : i = j <;> simp [pinchDensity_mat,pinch_apply,h,diag]
+
+theorem flip_decomposition (r : ℝ) (hr : |r| ≤ 1)
+    (diag : ∀ i, W.mat i i = R.mat i i) (off : W.mat 1 0 = R.mat 1 0 * (r : ℂ)) :
+    W = mixDensity (flipLaw r hr) (fun b => if b then unitaryConjDensity (flip_unit r) R
+      else pinchDensity id R) := by
+  have other : W.mat 0 1 = R.mat 0 1 * (r : ℂ) := by
+    have e := congrArg (conj : ℂ → ℂ) off
+    rw [map_mul,Complex.conj_ofReal] at e
+    change star (W.mat 1 0) = star (R.mat 1 0) * (r : ℂ) at e
+    rw [W.posSemidef.isHermitian.apply,R.posSemidef.isHermitian.apply] at e
+    exact e
+  apply DensityMatrix.ext
+  ext i j
+  simp only [mixDensity,Fintype.sum_bool,flipLaw,↓reduceIte,Bool.false_eq_true,Matrix.add_apply,
+    Matrix.smul_apply,smul_eq_mul,pinchDensity_mat,pinch_apply,unitaryConjDensity,unitaryConj,
+    signFlip,diagonal_conjTranspose,mul_diagonal,diagonal_mul]
+  by_cases h : 0 ≤ r
+  · fin_cases i <;> fin_cases j <;> simp [diag,off,other,h,abs_of_nonneg h] <;> ring
+  · fin_cases i <;> fin_cases j <;> simp [diag,off,other,h,abs_of_neg (not_le.mp h)] <;> ring
+
+
+theorem residual_cost (r : ℝ) (hr : |r| ≤ 1)
+    (diag : ∀ i, W.mat i i = R.mat i i) (off : W.mat 1 0 = R.mat 1 0 * (r : ℂ)) :
+    vonNeumannEntropy (pinchDensity id W) - vonNeumannEntropy W ≤
+      |r| * (vonNeumannEntropy (pinchDensity id R) - vonNeumannEntropy R) := by
+  have a : pinchDensity id (unitaryConjDensity (flip_unit r) R) = pinchDensity id R := by
+    apply same_pinching
+    intro i
+    by_cases h : i = 0 ∨ 0 ≤ r <;>
+      simp [unitaryConjDensity,unitaryConj,signFlip,diagonal_conjTranspose,h]
+  have b : pinchDensity id (pinchDensity id R) = pinchDensity id R :=
+    same_pinching _ _ fun i => by simp [pinchDensity_mat,pinch_apply]
+  rw [flip_decomposition R W r hr diag off]
+  apply le_trans (pinch_gain_convex _ _ _)
+  simp only [Fintype.sum_bool,flipLaw,↓reduceIte,Bool.false_eq_true,a,b,
+    vonNeumann_unitaryConj,sub_self,mul_zero,add_zero,le_refl]
+
+
+theorem sign_gap (k l : ℕ) (x : ℝ) :
+    let g := ContactField.gain P hq l x
+    let I := CutStationarity.mutualInfo (signJoint P hq k l x)
+    0 ≤ g - I ∧ g - I ≤ |2 * collision q ^ k - 1| * g := by
+  let A := classicalState (pair P hq l)
+  let U := unitaryConjDensity (Response.unitary x) A
+  let J := signJoint P hq k l x
+  let V := margL J
+  have a : margM J = classicalState (reservoir hq k) :=
+    DensityMatrix.ext (fixed_aux Real.pi hq U)
+  have e : vonNeumannEntropy J = vonNeumannEntropy (kronDensity U (classicalState (reservoir hq k))) :=
+    vonNeumann_unitaryConj (unit k Real.pi) _
+  have info : CutStationarity.mutualInfo J = vonNeumannEntropy V - vonNeumannEntropy U := by
+    rw [CutStationarity.mutualInfo,a,e,entropy_kron]
+    unfold V
+    ring
+  have diag : ∀ i, V.mat i i = U.mat i i := sign_diag hq k U.mat
+  have off : V.mat 1 0 = U.mat 1 0 * ((2 * collision q ^ k - 1 : ℝ) : ℂ) := by
+    push_cast
+    rw [← Complex.ofReal_pow]
+    exact coherence hq k U.mat
+  have hr : |2 * collision q ^ k - 1| ≤ 1 := by
+    obtain ⟨p,h⟩ := collision_bounds hq
+    exact abs_le.mpr ⟨by linarith [pow_nonneg p k],by linarith [pow_le_one₀ p h.le (n := k)]⟩
+  have g : ContactField.gain P hq l x =
+      vonNeumannEntropy (pinchDensity id U) - vonNeumannEntropy U := by
+    rw [show vonNeumannEntropy U = vonNeumannEntropy A from vonNeumann_unitaryConj _ _]
+    rfl
+  have z : ContactField.gain P hq l x - CutStationarity.mutualInfo J =
+      vonNeumannEntropy (pinchDensity id V) - vonNeumannEntropy V := by
+    rw [info,g,same_pinching U V diag]
+    ring
+  exact ⟨z.symm ▸ sub_nonneg.mpr (vonNeumann_pinch_ge id V),
+    by rw [z,g]; exact residual_cost U V _ hr diag off⟩
+
+
+theorem moving_information (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (i : Fin n) (a : ℝ) :
+    Tendsto (fun t => CutStationarity.mutualInfo
+      (signJoint P ((running C seed (steps t)).valid i).1 (C.extra i+2) (depth t) (t*a)) / t^2)
+      (𝓝[≠] 0) (𝓝 (Response.contrast ((modes C).base i) * a^2 *
+        (-Real.log ((modes C).base i)))) := by
+  let k := C.extra i
+  let f := fun t => (running C seed (steps t)).base i
+  let p := fun t => ((running C seed (steps t)).valid i).1
+  let g := fun t => ContactField.gain P (p t) (depth t) (t*a)
+  let I := fun t => CutStationarity.mutualInfo (signJoint P (p t) (k+2) (depth t) (t*a))
+  have lim := moving_gain P ((modes C).valid i).1 p ((modes C).valid i).2
+    (running_base C seed long i) deep a
+  have vanish : Tendsto (fun t => |2 * collision (f t) ^ (k+2) - 1|) (𝓝[≠] 0) (𝓝 0) := by
+    have e := (residual_cont k).continuousAt.tendsto.comp ((convergent k (seed i)).comp long)
+    rw [(rest k _).mpr (target_eq k)] at e
+    simpa only [f,ArrayData.base,running,frequency_base C.kp,Function.comp_def,
+      ContactField.residual,abs_zero,k] using e.abs
+  have bound := vanish.mul lim
+  rw [zero_mul] at bound
+  have gap : Tendsto (fun t => (g t - I t) / t^2) (𝓝[≠] 0) (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds bound ?_ ?_
+    · intro t
+      exact div_nonneg (sign_gap P (p t) (k+2) (depth t) (t*a)).1 (sq_nonneg _)
+    · intro t
+      dsimp only
+      rw [← mul_div_assoc]
+      exact div_le_div_of_nonneg_right (sign_gap P (p t) (k+2) (depth t) (t*a)).2 (sq_nonneg _)
+  have e := lim.sub gap
+  rw [sub_zero] at e
+  apply e.congr'
+  filter_upwards with t
+  rw [sub_div,sub_sub_cancel]
+
+
+theorem sign_flux_exact (extra : Fin n → ℕ) (depth : ℝ → ℕ) (u : Fin d → ℝ) :
+    arrayFlux D initial extra depth u = ContactField.heat D initial depth u := by
+  funext t
+  unfold arrayFlux ContactField.heat
+  apply Finset.sum_congr rfl
+  intro i _
+  have diag (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (l k : ℕ) (x : ℝ) :
+      diagDist (margL (signJoint P hq k l x)) = observed P hq l x := by
+    ext b
+    simp only [observed,QuantumHistory.state_succ,diagDist,pinchDensity_mat,pinch_apply,ite_true]
+    exact congrArg Complex.re (sign_diag hq k
+      (unitaryConj (rotate x) (classicalState (pair P hq l)).mat) b)
+  rw [diag]
+
+theorem running_correlations (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (u : Fin d → ℝ) :
+    Tendsto (fun t => arraySignal (running C seed (steps t)) initial C.extra depth u t)
+      (𝓝[≠] 0) (𝓝 (u ⬝ᵥ ((modes C).form (modes C).entropyWeight *ᵥ u))) := by
+  rw [ArrayData.quadratic]
+  unfold arraySignal
+  apply tendsto_finsetSum
+  intro i _
+  rw [ArrayData.entropyWeight,mul_right_comm]
+  exact moving_information (initial i) C seed long deep i (C.row i ⬝ᵥ u)
+
+
+/-- Both sides of the comparison now use the same finite sign interaction.
+The feedback need never attain an exact dephasing channel. -/
+theorem gate_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (design : M → Design d n) (start : M → Fin n → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (design x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => (bath x).kT * arraySignal (running (design x) (start x) (steps t)) (seed x) (design x).extra depth u t -
+        arrayFlux (running (design x) (start x) (steps t)) (seed x) (design x).extra depth u t) (𝓝[≠] 0) (𝓝 0))
+    (flux : ∀ x, ∀ k ∈ fan hd, Tendsto (fun t => arrayFlux (running (design x) (start x) (steps t)) (seed x) (design x).extra depth k t)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x, ∀ k ∈ fan hd, Tendsto (fun t => (bath x).kT * arraySignal (running (design x) (start x) (steps t)) (seed x) (design x).extra depth k t)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  simp only [sign_flux_exact] at test flux
+  have bridge (x : M) (u : Fin d → ℝ) :
+      Tendsto (fun t => excessSignal (running (design x) (start x) (steps t)) (seed x)
+        (bath x) depth u t - (bath x).kT * arraySignal (running (design x) (start x)
+        (steps t)) (seed x) (design x).extra depth u t) (𝓝[≠] 0) (𝓝 0) := by
+    have e := (running_reset (seed x) (design x) (start x) (bath x) long deep u).sub
+      ((running_correlations (seed x) (design x) (start x) long deep u).const_mul (bath x).kT)
+    rw [sub_self] at e
+    exact e
+  have check : ∀ x, ∃ u i, (design x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => excessSignal (running (design x) (start x) (steps t)) (seed x)
+        (bath x) depth u t - ContactField.heat (running (design x) (start x) (steps t))
+          (seed x) depth u t) (𝓝[≠] 0) (𝓝 0) := by
+    intro x
+    obtain ⟨u,i,hit,e⟩ := test x
+    refine ⟨u,i,hit,?_⟩
+    simpa only [zero_add,sub_add_sub_cancel] using (bridge x u).add e
+  rw [← running_field hd F design start long seed deep bath temp check flux]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
+  constructor
+  · intro h
+    simpa only [zero_add,sub_add_cancel] using (bridge x k).add h
+  · intro h
+    simpa only [sub_zero,sub_sub_cancel] using h.sub (bridge x k)
+
 end Drive
 #print axioms bounds
 #print axioms funds
@@ -2618,5 +2824,15 @@ end Drive
 #print axioms running_heat
 #print axioms running_reset
 #print axioms running_field
+#print axioms sign_diag
+#print axioms flip_unit
+#print axioms same_pinching
+#print axioms flip_decomposition
+#print axioms residual_cost
+#print axioms sign_gap
+#print axioms moving_information
+#print axioms sign_flux_exact
+#print axioms running_correlations
+#print axioms gate_field
 end
 end SpineCutBudget.Orbit

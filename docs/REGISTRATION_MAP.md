@@ -102,6 +102,12 @@ A multiple of the metric contributes zero on every null ray. The flux and area t
 
 The key is [Orbit.moving_ground](../checks/SpineOrbit.lean#L2272). Two nearby fixed odds bound the ground probability at every depth, so the fixed-odds convergence theorem controls the moving experiment. Each word still uses one bias throughout. This proof concerns measured labels and excess reset budgets. It does not assert that a finite feedback iterate already gives exact dephasing in the sign gate. The rule, word lengths, scales and drive rows remain inputs.
 
+### Does the sign gate itself create enough correlation?
+
+[Orbit.gate_field](../checks/SpineOrbit.lean#L2619) uses the same finite unitary interaction for the excitation flux and the mutual information between probe and reservoir. The [finite feedback rule](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L961) reaches an exact dephasing channel only if it starts at the target. [Orbit.sign_flux_exact](../checks/SpineOrbit.lean#L2591) shows that the energy readout remains exact even off target.
+
+Write g for the full dephasing entropy gain, I for the mutual information created and r for the remaining coherence multiplier. [Orbit.sign_gap](../checks/SpineOrbit.lean#L2520) gives 0 ≤ g − I ≤ |r| g for each mode. Dividing by squared drive preserves the bound away from zero. The scaled gain has a finite limit and the multiplier tends to zero, so the scaled gap vanishes without a rate assumption. At finite depth the two quantities can still differ. The field comparison uses limiting data and retains the geometric and calibration inputs above.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -140,7 +146,13 @@ GROUP BY module;
 Each row names a conditional Lean theorem. The last column highlights selected assumptions or limitations. Follow the theorem link for the complete statement. Row order is a reading route. The database records actual declaration references independently.
 
 | Topic | Lean result | What follows | Inputs and limits |
-| --- | --- | --- | --- |
+| --- | --- | --- |
+| Sign gate | [Orbit.sign_flux_exact](../checks/SpineOrbit.lean#L2591) | The sign gate leaves the measured excitation flux unchanged at every depth. | This compares diagonal populations only. |
+| Sign gate | [Orbit.flip_decomposition](../checks/SpineOrbit.lean#L2483) | A qubit with the same diagonal and real coherence multiplier is a mixture of a pinched state and a phase conjugate. | The multiplier has absolute value at most one. |
+| Sign gate | [Orbit.residual_cost](../checks/SpineOrbit.lean#L2503) | The entropy still available from pinching is at most the absolute coherence multiplier times the original gain. | Uses convexity of pinching gain for the two-state mixture. |
+| Sign gate | [Orbit.sign_gap](../checks/SpineOrbit.lean#L2520) | The missing mutual information lies between zero and the absolute residual times the full entropy gain. | Finite sign gate with the specified reservoir and rotated probe. |
+| Sign gate | [Orbit.moving_information](../checks/SpineOrbit.lean#L2556) | The scaled mutual information approaches the selected response at arbitrary relative rates. | Both feedback steps and contact depth diverge as drive tends to zero. |
+| Sign gate | [Orbit.gate_field](../checks/SpineOrbit.lean#L2619) | Energy and mutual information from the same sign interaction give the finite fan field criterion. | Requires the horizon field, calibration, bath identification and limiting flux match. | --- |
 | Feedback | [Orbit.moving_ground](../checks/SpineOrbit.lean#L2272) | The ground probability tends to one minus the limiting odds. | The limiting odds lie strictly between zero and one. Each run has constant odds. |
 | Feedback | [Orbit.moving_last](../checks/SpineOrbit.lean#L2298) | The final spent probe approaches the selected excited population. | Contact depth diverges as the odds converge. |
 | Feedback | [Orbit.running_base](../checks/SpineOrbit.lean#L2371) | Finite feedback sets the contact odds and approaches the exact sign bias from any starting detuning. | The word length and update rule are given. |
@@ -713,6 +725,12 @@ mkdir -p .lake
 )
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
+python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
+python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
+python3 tools/registration_map.py --route Orbit.gate_field pinch_gain_convex
+python3 tools/registration_map.py --route Orbit.gate_field ContactField.residual_cont
+python3 tools/registration_map.py --route Orbit.gate_field Orbit.moving_gain
 python3 tools/registration_map.py --route Orbit.running_field Orbit.finite_field
 python3 tools/registration_map.py --route Orbit.running_field Orbit.moving_gain
 python3 tools/registration_map.py --route Orbit.running_field Orbit.moving_pop
