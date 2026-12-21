@@ -481,6 +481,14 @@ The horizon test uses the inferred frequencies. [Orbit.choices_recover](../check
 
 This bound applies when the protocol materializes and clears the raw tapes. It does not bound every frequency estimator or a reversible implementation with access to the original source. Calibration costs are separate from the later horizon heat measurement.
 
+### Can the controller restore its working memory?
+
+Yes, if it keeps access to a prepared source. Allocate a binary tree for each mode, with an independent gate batch at each potential query. The root batch decides which subtree to read or whether to stop. [Orbit.visit_law](../checks/SpineOrbit.lean#L10833) recovers the full adaptive tape distribution, including early stops, without drawing more randomness during the run.
+
+The controller writes the selected history to scratch, copies its decisions to the output, then undoes the scratch write. [Orbit.compute_reverse](../checks/SpineOrbit.lean#L10857) proves this permutation is its own inverse. [Orbit.compute_clean](../checks/SpineOrbit.lean#L10862) proves that the source and scratch return unchanged on ready inputs. [Orbit.controller_horizon](../checks/SpineOrbit.lean#L10910) uses the decisions alone to recover the estimates for the conditional horizon test.
+
+There is a resource tradeoff. Each mode needs a batch at each of 2ʲ − 1 potential nodes for j rounds in this construction. [Orbit.source_floor](../checks/SpineOrbit.lean#L10902) locates at least the first batch entropy in the source. [Orbit.reuse_correlated](../checks/SpineOrbit.lean#L10929) rules out counting two reads of that same source as independent raw histories. The permutation establishes logical reversibility. Its energy cost, physical preparation and a mechanism for refreshing the source remain open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -520,6 +528,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible calibration | [Orbit.controller_horizon](../checks/SpineOrbit.lean#L10910) | A reversible controller supplies the estimates in the conditional field equivalence. | Prepared independent batches for every possible query, same horizon and calibration assumptions. |
+| Reversible calibration | [Orbit.compute_reverse](../checks/SpineOrbit.lean#L10857) | Running the three controlled swaps twice restores every starting state. | A classical permutation, with no energy model for the swaps. |
+| Reversible calibration | [Orbit.compute_clean](../checks/SpineOrbit.lean#L10862) | Starting with ready registers returns the source and scratch unchanged and retains the decisions. | Access to the source during uncomputation. |
+| Reversible calibration | [Orbit.visit_law](../checks/SpineOrbit.lean#L10833) | The selected records have exactly the adaptive joint law across modes. | Product preparation across branches and modes. |
+| Reversible calibration | [Orbit.source_floor](../checks/SpineOrbit.lean#L10902) | The prepared source contains at least the first batch entropy. | Positive search depth. |
+| Reversible calibration | [Orbit.reuse_correlated](../checks/SpineOrbit.lean#L10929) | Two reads of one unchanged source cannot supply independent raw histories. | Positive depth and a nonempty array. |
 | Search memory | [Orbit.choices_recover](../checks/SpineOrbit.lean#L10672) | The three possible decisions per round determine the inferred biases. | Uses the public schedule and the same starting interval. |
 | Search memory | [Orbit.choices_reset](../checks/SpineOrbit.lean#L10678) | Keeping the decisions leaves a divergent cost for clearing the raw gate records. | Nonempty array, fixed positive bath scale and growing search depth. |
 | Search memory | [Orbit.search_reset](../checks/SpineOrbit.lean#L10636) | The conclusion holds for every encoder whose log alphabet size grows at most linearly in rounds. | The first batch size grows exponentially under this schedule. |
@@ -1777,6 +1791,12 @@ python3 tools/registration_map.py --route Orbit.choices_reset Orbit.first_margin
 python3 tools/registration_map.py --route Orbit.choices_reset Orbit.record_clear
 python3 tools/registration_map.py --route Orbit.choices_recover Orbit.decision_suffices
 python3 tools/registration_map.py --route Orbit.copy_defers Orbit.joint_ledger
+python3 tools/registration_map.py --route Orbit.controller_horizon Orbit.compute_clean
+python3 tools/registration_map.py --route Orbit.controller_horizon Orbit.bank_events
+python3 tools/registration_map.py --route Orbit.controller_horizon Orbit.read_replay
+python3 tools/registration_map.py --route Orbit.controller_horizon Orbit.finite_field
+python3 tools/registration_map.py --route Orbit.reuse_correlated Orbit.visit_law
+python3 tools/registration_map.py --route Orbit.source_floor Orbit.first_marginal
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

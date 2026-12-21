@@ -10695,6 +10695,254 @@ theorem copy_defers (bath : ThermalBath) (j : ℕ) (blank : ArrayTape n j) (D : 
   have e : pushDist id (recordLaw initial C j) = recordLaw initial C j := pushDist_id' _
   simp [jointNow,jointLater,e]
 
+
+/-- Preallocate one gate batch at each potential query, including
+the branches that the actual search will never visit. -/
+def Bank (m : ℕ) : ℕ → Type
+  | 0 => Unit
+  | j+1 => (Fin m → Bool) × Bank m j × Bank m j
+
+instance bankFinite (m : ℕ) : (j : ℕ) → Fintype (Bank m j)
+  | 0 => inferInstanceAs (Fintype Unit)
+  | j+1 => by
+    letI := bankFinite m j
+    exact inferInstanceAs (Fintype ((Fin m → Bool) × Bank m j × Bank m j))
+
+def bankLaw (P : LadderState ℕ) (k m : ℕ) : (j : ℕ) → SearchBand → ProbDist (Bank m j)
+  | 0, _ => ProbDist.pointMass (Ω := Unit) ()
+  | j+1, b => (trialLaw P k 0 m 0 b).prod
+      ((bankLaw P k m j (upperBand b)).prod (bankLaw P k m j (lowerBand b)))
+
+def queryBank {m : ℕ} (ε : ℝ) : (j : ℕ) → Bank m j → Tape m j
+  | 0, _ => fun _ _ => false
+  | j+1, x =>
+    let z : (Fin m → Bool) × Bank m j × Bank m j := x
+    Fin.cons z.1 (if 1/2 + ε < empiricalTie z.1 then queryBank ε j z.2.1
+      else if empiricalTie z.1 < 1/2 - ε then queryBank ε j z.2.2
+      else fun _ _ => false)
+
+omit [DecidableEq X] in
+theorem product_event {Z : Type} [Fintype Z] (p : ProbDist X) (q : ProbDist Z)
+    (E : X × Z → Prop) :
+    eventMass (p.prod q) E = ∑ x, p.prob x * eventMass q (fun z => E (x,z)) := by
+  simp only [eventMass,ProbDist.prod,Fintype.sum_prod_type,Finset.mul_sum,mul_ite,mul_zero]
+
+omit [DecidableEq X] in
+theorem left_event {Z : Type} [Fintype Z] (p : ProbDist X) (q : ProbDist Z) (E : X → Prop) :
+    eventMass (p.prod q) (fun w => E w.1) = eventMass p E := by
+  rw [product_event]
+  simp only [constant_event,mul_ite,mul_one,mul_zero]
+  rfl
+
+omit [DecidableEq X] in
+theorem right_event {Z : Type} [Fintype Z] (p : ProbDist X) (q : ProbDist Z) (E : Z → Prop) :
+    eventMass (p.prod q) (fun w => E w.2) = eventMass q E := by
+  rw [product_event]
+  change (∑ x, p.prob x * eventMass q E) = _
+  rw [← Finset.sum_mul,p.sum_eq_one,one_mul]
+
+theorem point_event (x : X) (E : X → Prop) :
+    eventMass (ProbDist.pointMass x) E = if E x then 1 else 0 := by
+  unfold eventMass
+  rw [Finset.sum_eq_single x]
+  · simp [ProbDist.pointMass]
+  · intro y _ h
+    simp [ProbDist.pointMass,h]
+  · simp
+
+theorem bank_events (P : LadderState ℕ) (k m : ℕ) (ε : ℝ) (j : ℕ)
+    (b : SearchBand) (E : Tape m j → Prop) :
+    eventMass (bankLaw P k m j b) (fun z => E (queryBank ε j z)) =
+      eventMass (tapeLaw P k m ε j b) E := by
+  induction j generalizing b with
+  | zero =>
+    rw [tapeLaw,point_event]
+    exact constant_event (bankLaw P k m 0 b) (E (fun _ _ => false))
+  | succ j ih =>
+    rw [bankLaw,tapeLaw,draw_event]
+    refine (product_event (trialLaw P k 0 m 0 b)
+      ((bankLaw P k m j (upperBand b)).prod (bankLaw P k m j (lowerBand b)))
+      (fun z => E (queryBank ε (j+1) z))).trans ?_
+    apply Finset.sum_congr rfl
+    intro w _
+    congr 1
+    simp only [queryBank]
+    by_cases h : 1/2 + ε < empiricalTie w
+    · simp only [h,ite_true]
+      exact (left_event _ _ (fun z => E (Fin.cons w (queryBank ε j z)))).trans
+        (ih _ (fun r => E (Fin.cons w r)))
+    by_cases g : empiricalTie w < 1/2 - ε
+    · simp only [h,g,ite_false,ite_true]
+      exact (right_event _ _ (fun z => E (Fin.cons w (queryBank ε j z)))).trans
+        (ih _ (fun r => E (Fin.cons w r)))
+    simp only [h,g,ite_false,constant_event,point_event]
+
+
+abbrev Forest (n j : ℕ) := Fin n → Bank (trialCount j) j
+
+def forestLaw (j : ℕ) : ProbDist (Forest n j) :=
+  ProbDist.pi (fun i => bankLaw (initial i) (C.extra i) (trialCount j) j fullBand)
+
+def visit (j : ℕ) (z : Forest n j) : ArrayTape n j :=
+  fun i => queryBank (trialTolerance j) j (z i)
+
+omit [DecidableEq X] in
+theorem map_product {Z : Type} [Fintype Z] [DecidableEq Z] (p : Fin n → ProbDist X)
+    (f : X → Z) :
+    pushDist (fun w i => f (w i)) (ProbDist.pi p) =
+      ProbDist.pi (fun i => pushDist f (p i)) := by
+  ext y
+  let g (i : Fin n) (x : X) := if f x = y i then (p i).prob x else 0
+  have e (w : Fin n → X) : (if (fun i => f (w i)) = y then ∏ i, (p i).prob (w i) else 0) =
+      ∏ i, g i (w i) := by
+    split_ifs with h
+    · exact Finset.prod_congr rfl fun i _ => (ite_eq_left_iff.mpr (fun z => (z (congrFun h i)).elim)).symm
+    · obtain ⟨i,hi⟩ := Function.ne_iff.mp h
+      exact (Finset.prod_eq_zero (Finset.mem_univ i) (by simp [g,hi])).symm
+  simp only [pushDist,ProbDist.pi,Finset.sum_filter,e]
+  exact (Fintype.prod_sum g).symm
+
+omit [DecidableEq X] in
+theorem singleton_event (p : ProbDist X) (x : X) :
+    eventMass p (fun y => y = x) = p.prob x := by
+  unfold eventMass
+  rw [Finset.sum_eq_single x]
+  · simp
+  · intro y _ h
+    simp [h]
+  · simp
+
+omit [DecidableEq X] in
+theorem mapped_event {Z : Type} [Fintype Z] [DecidableEq Z] (p : ProbDist X)
+    (f : X → Z) (E : Z → Prop) :
+    eventMass p (fun x => E (f x)) = eventMass (pushDist f p) E := by
+  have split (y : Z) : (if E y then (pushDist f p).prob y else 0) =
+      ∑ x, if E y then (if f x = y then p.prob x else 0) else 0 := by
+    by_cases h : E y <;> simp [h,pushDist_prob,Finset.sum_filter]
+  unfold eventMass
+  simp only [split]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro z _
+  rw [Finset.sum_eq_single (f z)]
+  · simp
+  · intro y _ h
+    simp [Ne.symm h]
+  · simp
+
+theorem visit_law (j : ℕ) :
+    pushDist (visit j) (forestLaw initial C j) = recordLaw initial C j := by
+  unfold forestLaw visit recordLaw
+  rw [map_product]
+  congr 1
+  funext i
+  ext w
+  have e := bank_events (initial i) (C.extra i) (trialCount j) (trialTolerance j) j
+    fullBand (fun t => t = w)
+  rw [mapped_event _ _ (fun t => t = w),singleton_event,singleton_event] at e
+  exact e
+
+abbrev SearchState (n j : ℕ) := Forest n j × ArrayTape n j × Decisions n j
+
+def scratchStep (j : ℕ) (blank : ArrayTape n j) (x : SearchState n j) : SearchState n j :=
+  (x.1,Equiv.swap blank (visit j x.1) x.2.1,x.2.2)
+
+def retainStep (j : ℕ) (empty : Decisions n j) (x : SearchState n j) : SearchState n j :=
+  (x.1,x.2.1,Equiv.swap empty (choices j x.2.1) x.2.2)
+
+def computeChoices (j : ℕ) (blank : ArrayTape n j) (empty : Decisions n j)
+    (x : SearchState n j) :=
+  scratchStep j blank (retainStep j empty (scratchStep j blank x))
+
+theorem compute_reverse (j : ℕ) (blank : ArrayTape n j) (empty : Decisions n j) :
+    Function.Involutive (computeChoices j blank empty) := by
+  rintro ⟨z,t,a⟩
+  simp [computeChoices,scratchStep,retainStep]
+
+theorem compute_clean (j : ℕ) (blank : ArrayTape n j) (empty : Decisions n j)
+    (z : Forest n j) :
+    computeChoices j blank empty (z,blank,empty) = (z,blank,choices j (visit j z)) := by
+  simp [computeChoices,scratchStep,retainStep]
+
+
+def readChoices : (j : ℕ) → SearchBand → (Fin j → Option Bool) → Set.Ioo (0 : ℝ) 1
+  | 0, b, _ => midpointBias b
+  | j+1, b, r =>
+    match r 0 with
+    | some true => readChoices j (upperBand b) (fun i => r i.succ)
+    | some false => readChoices j (lowerBand b) (fun i => r i.succ)
+    | none => midpointBias b
+
+theorem read_replay {m : ℕ} (ε : ℝ) (j : ℕ) (b : SearchBand) (t : Tape m j) :
+    readChoices j b (fun i => decision ε (t i)) = replay ε j b t := by
+  induction j generalizing b with
+  | zero => rfl
+  | succ j ih =>
+    rw [readChoices,replay]
+    unfold decision
+    split_ifs <;> first | rfl | exact ih _ (fun i => t i.succ)
+
+def controllerBias (j : ℕ) (blank : ArrayTape n j) (empty : Decisions n j)
+    (z : Forest n j) : BiasVector n :=
+  fun i => readChoices j fullBand ((computeChoices j blank empty (z,blank,empty)).2.2 i)
+
+theorem controller_samples (j : ℕ) (blank : ArrayTape n j) (empty : Decisions n j) :
+    Sampled initial C j (forestLaw initial C j) (controllerBias j blank empty) := by
+  have eq (z : Forest n j) : controllerBias j blank empty z = decodeTape j (visit j z) := by
+    funext i
+    unfold controllerBias
+    rw [compute_clean]
+    exact read_replay _ _ _ _
+  intro i bad
+  simp only [eq]
+  have e := record_samples initial C j i bad
+  rw [← visit_law] at e
+  exact (mapped_event _ (visit j) (fun w => bad (decodeTape j w i).val)).trans e
+
+theorem source_floor {j : ℕ} (hj : 0 < j) :
+    trialCount j * batchEntropy initial C ≤ shannonEntropy (forestLaw initial C j) := by
+  have h := shannonEntropy_push_le (visit j) (forestLaw initial C j)
+  rw [visit_law] at h
+  exact (record_floor initial C hj).trans h
+
+
+include long deep in
+theorem controller_horizon {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (design : M → Design d n) (seed : M → Fin n → LadderState ℕ)
+    (bath : M → ThermalBath) (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (cal : ∀ x, ∃ u i, (design x).row i ⬝ᵥ u ≠ 0 ∧
+      (bath x).kT * (formRead (design x) u).2 = (formRead (design x) u).1)
+    (flux : ∀ x, ∀ k ∈ fan hd, (formRead (design x) k).1 = (F.horizon x).deltaQ k)
+    (blank : ∀ t, ArrayTape n (steps t)) (empty : ∀ t, Decisions n (steps t)) :
+    (∀ x, Reads (seed x) (design x) (fun t => forestLaw (seed x) (design x) (steps t))
+      (fun t => controllerBias (steps t) (blank t) (empty t)) steps depth (fan hd)
+      (fun k => ((F.horizon x).deltaQ k,F.η * (F.horizon x).deltaA k))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  exact sampled_horizon long deep hd F design seed bath temp cal flux
+    (fun x t => forestLaw (seed x) (design x) (steps t))
+    (fun _ t => controllerBias (steps t) (blank t) (empty t))
+    (fun x t => controller_samples (seed x) (design x) (steps t) (blank t) (empty t))
+
+
+theorem reuse_correlated (hn : 0 < n) {j : ℕ} (hj : 0 < j) :
+    pushDist (fun z : Forest n j => fun _ : Fin 2 => visit j z) (forestLaw initial C j) ≠
+      independentCopies 2 (recordLaw initial C j) := by
+  have eq : pushDist (fun z : Forest n j => fun _ : Fin 2 => visit j z) (forestLaw initial C j) =
+      sharedCopies 2 (recordLaw initial C j) := by
+    rw [sharedCopies,← visit_law,pushDist_pushDist]
+    rfl
+  rw [eq]
+  intro h
+  obtain ⟨a,b⟩ := copy_prices (recordLaw initial C j) (0 : Fin 2)
+  rw [h,a] at b
+  have pos : 0 < shannonEntropy (recordLaw initial C j) :=
+    lt_of_lt_of_le (mul_pos (by unfold trialCount; positivity) (batch_positive initial C hn))
+      (record_floor initial C hj)
+  norm_num at b
+  linarith
+
 end Inference
 
 end Chart
@@ -11331,5 +11579,21 @@ end Chart
 #print axioms choices_recover
 #print axioms choices_reset
 #print axioms copy_defers
+#print axioms product_event
+#print axioms left_event
+#print axioms right_event
+#print axioms point_event
+#print axioms bank_events
+#print axioms map_product
+#print axioms singleton_event
+#print axioms mapped_event
+#print axioms visit_law
+#print axioms compute_reverse
+#print axioms compute_clean
+#print axioms read_replay
+#print axioms controller_samples
+#print axioms source_floor
+#print axioms controller_horizon
+#print axioms reuse_correlated
 end
 end SpineCutBudget.Orbit
