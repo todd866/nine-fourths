@@ -13633,6 +13633,181 @@ theorem finite_comparison {y : ℝ} (hy : 0 < y) (lt : q < 1) (yl : y < 1)
   rintro rfl
   rfl
 
+
+open Supply.Counter.Update (coin words)
+
+def zipWords (k : ℕ) : Aux k ≃ (Fin k → Bool × Bool) where
+  toFun z i := (z.1 i,z.2 i)
+  invFun w := (fun i => (w i).1,fun i => (w i).2)
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+def localMatch (z : Bool × Bool) := decide (z.1 = z.2)
+
+def comparisons {k : ℕ} (z : Aux k) := fun i => localMatch (zipWords k z i)
+
+def localCoin := pushDist localMatch ((coin hq).prod (coin hq))
+
+theorem local_rate : (localCoin hq).prob true = collision q := by
+  simp [localCoin,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,localMatch,
+    ProbDist.prod,coin,collision,pow_two]
+
+theorem zip_law (k : ℕ) :
+    pushDist (zipWords k) (reservoir hq k) =
+      independentCopies k ((coin hq).prod (coin hq)) := by
+  ext w
+  rw [pushDist_prob,Finset.sum_filter,← (zipWords k).symm.sum_comp]
+  simp [independentCopies,ProbDist.pi,reservoir,ProbDist.prod,words,Supply.source,
+    coin,Finset.prod_mul_distrib,zipWords]
+
+def outputPairs (k l : ℕ) (x : ℝ) :=
+  diagDist (margM (quarterProbe P hq k l x))
+
+theorem output_comparisons (k l : ℕ) (x : ℝ) :
+    pushDist comparisons (outputPairs P hq k l x) =
+      independentCopies k (localCoin hq) := by
+  have e : outputPairs P hq k l x = reservoir hq k := by
+    unfold outputPairs quarterProbe
+    rw [(quarter_account _ _ _).1]
+    ext z
+    simp [diagDist,classicalState]
+  rw [e]
+  have h := congrArg (pushDist (fun w : Fin k → Bool × Bool => fun i => localMatch (w i)))
+    (zip_law hq k)
+  rw [pushDist_pushDist,independentCopies,map_product] at h
+  exact h
+
+def recoverOdds (r : ℝ) :=
+  (1 - Real.sqrt (2*r-1)) / (1 + Real.sqrt (2*r-1))
+
+theorem recover_collision (pos : 0 < q) (lt : q < 1) :
+    recoverOdds (collision q) = q := by
+  have a : 2 * collision q - 1 = ((1-q)/(1+q))^2 := by
+    rw [collision_eq]
+    field_simp
+    ring
+  rw [recoverOdds,a,Real.sqrt_sq (div_nonneg (sub_nonneg.mpr lt.le) (by positivity))]
+  have e : 0 < (1-q)/(1+q) := div_pos (sub_pos.mpr lt) (by positivity)
+  rw [div_eq_iff (by positivity)]
+  field_simp
+  ring
+
+def readRate (scale r : ℝ) := angularRate scale (recoverOdds r)
+
+theorem read_rate (i : Fin n) : readRate D.κ (collision (D.base i)) = D.ω i := by
+  rw [readRate,recover_collision (D.valid i).1 (D.valid i).2,angularRate,
+    ArrayData.base,rindlerBase,Real.log_exp]
+  have := D.kp
+  field_simp
+
+def modeRisk (i : Fin n) (k l : ℕ) (x tol : ℝ) :=
+  eventMass (outputPairs (initial i) (D.valid i).1 k l x)
+    (fun z => tol ≤ |readRate D.κ (empiricalTie (comparisons z)) - D.ω i|)
+
+theorem output_risk (i : Fin n) {tol : ℝ} (pos : 0 < tol) :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ k : ℕ, 0 < k → ∀ l x,
+      modeRisk D initial i k l x tol ≤ 1 / (4 * k * δ^2) := by
+  have odds : Continuous recoverOdds := by
+    have h : Continuous (fun r : ℝ => Real.sqrt (2*r-1)) := by fun_prop
+    exact (continuous_const.sub h).div (continuous_const.add h)
+      (fun r => (add_pos_of_pos_of_nonneg zero_lt_one (Real.sqrt_nonneg (2*r-1))).ne')
+  have nz : recoverOdds (collision (D.base i)) ≠ 0 := by
+    rw [recover_collision (D.valid i).1 (D.valid i).2]
+    exact (D.valid i).1.ne'
+  have cont : ContinuousAt (readRate D.κ) (collision (D.base i)) :=
+    continuousAt_const.mul (((odds.continuousAt.log nz).neg).div_const _)
+  obtain ⟨δ,hδ,small⟩ := Metric.continuousAt_iff.mp cont tol pos
+  refine ⟨δ,hδ,?_⟩
+  intro k hk l x
+  let E := fun w : Fin k → Bool => tol ≤ |readRate D.κ (empiricalTie w) - D.ω i|
+  change eventMass _ (fun z => E (comparisons z)) ≤ _
+  rw [mapped_event _ comparisons E,output_comparisons]
+  apply tie_tail _ hk hδ
+  intro w bad
+  rw [local_rate,abs_sub_comm]
+  apply le_of_not_gt
+  intro h
+  have e := small (show dist (empiricalTie w) (collision (D.base i)) < δ by
+    rwa [Real.dist_eq])
+  rw [Real.dist_eq,read_rate] at e
+  exact e.not_ge bad
+
+
+theorem mode_consistent (i : Fin n) (large : Tendsto size (𝓝[≠] 0) atTop)
+    (depth : ℝ → ℕ) (drive : ℝ → ℝ) {tol : ℝ} (pos : 0 < tol) :
+    Tendsto (fun t => modeRisk D initial i (size t) (depth t) (drive t) tol)
+      (𝓝[≠] 0) (𝓝 0) := by
+  obtain ⟨δ,p,bound⟩ := output_risk D initial i pos
+  have grow : Tendsto (fun t => 4 * (size t : ℝ) * δ^2) (𝓝[≠] 0) atTop :=
+    ((tendsto_natCast_atTop_atTop.comp large).const_mul_atTop
+      (by norm_num : (0 : ℝ) < 4)).atTop_mul_const (by positivity)
+  apply squeeze_zero' _ _ (tendsto_const_nhds.div_atTop grow (a := (1 : ℝ)))
+  · filter_upwards with t
+    unfold modeRisk eventMass
+    apply Finset.sum_nonneg
+    intro w _
+    split
+    · exact ProbDist.nonneg _ _
+    exact le_rfl
+  filter_upwards [large.eventually (eventually_gt_atTop 0)] with t ht
+  exact bound _ ht _ _
+
+def readsMode (i : Fin n) (size depth : ℝ → ℕ) (drive : ℝ → ℝ) (ω : ℝ) :=
+  ∀ tol : ℝ, 0 < tol → Tendsto (fun t =>
+    eventMass (outputPairs (initial i) (D.valid i).1 (size t) (depth t) (drive t))
+      (fun z => tol ≤ |readRate D.κ (empiricalTie (comparisons z)) - ω|))
+    (𝓝[≠] 0) (𝓝 0)
+
+theorem mode_identified (i : Fin n) (large : Tendsto size (𝓝[≠] 0) atTop)
+    (depth : ℝ → ℕ) (drive : ℝ → ℝ) (ω : ℝ) :
+    readsMode D initial i size depth drive ω ↔ ω = D.ω i := by
+  have ok : readsMode D initial i size depth drive (D.ω i) :=
+    fun _ pos => mode_consistent D initial i large depth drive pos
+  refine ⟨fun h => ?_,fun e => e.symm ▸ ok⟩
+  by_contra ne
+  let ε := |ω - D.ω i| / 2
+  have p : 0 < ε := half_pos (abs_pos.mpr (sub_ne_zero.mpr ne))
+  have small := ((h ε p).add (ok ε p)).eventually
+    (gt_mem_nhds (by norm_num : (0 : ℝ) + 0 < 1))
+  obtain ⟨t,ht⟩ := small.exists
+  obtain ⟨w,a,b⟩ := event_overlap _ _ _ ht
+  have l := lt_of_not_ge a
+  have r := lt_of_not_ge b
+  rw [abs_sub_comm] at l
+  have tri := abs_sub_le ω (readRate D.κ (empiricalTie (comparisons w))) (D.ω i)
+  unfold ε at l r
+  linarith
+
+
+def readFlux (rates : Fin n → ℝ) (depth size : ℝ → ℕ) (k : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, D.ħ * rates i *
+    (((diagDist (margL (quarterProbe (initial i) (D.valid i).1 (size t)
+      (depth t) (t * (D.row i ⬝ᵥ k))))).prob 1 -
+      last (initial i) (D.valid i).1 (depth t)) / t^2)
+
+theorem read_rate_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (modes : M → ArrayData d n) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (large : Tendsto size (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (rates : M → Fin n → ℝ) (probe : M → Fin d → ℝ)
+    (read : ∀ x i, readsMode (modes x) (seed x) i size depth
+      (fun t => t * ((modes x).row i ⬝ᵥ probe x)) (rates x i))
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (modes x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => (bath x).kT * quarterSignal (modes x) (seed x) depth size u t -
+        readFlux (modes x) (seed x) (rates x) depth size u t) (𝓝[≠] 0) (𝓝 0))
+    (flux : ∀ x, ∀ k ∈ fan hd, Tendsto (readFlux (modes x) (seed x) (rates x) depth size k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x, ∀ k ∈ fan hd, Tendsto (fun t => (bath x).kT * quarterSignal (modes x) (seed x) depth size k t)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  have eq : rates = fun x => (modes x).ω := by
+    funext x i
+    exact (mode_identified (modes x) (seed x) i large depth _ _).mp (read x i)
+  subst rates
+  exact quarter_field hd F modes seed deep large bath temp test flux
+
 end QuarterField
 #print axioms bounds
 #print axioms funds
@@ -14434,5 +14609,14 @@ end QuarterField
 #print axioms quarter_field
 #print axioms quarter_fit
 #print axioms finite_comparison
+#print axioms local_rate
+#print axioms zip_law
+#print axioms output_comparisons
+#print axioms recover_collision
+#print axioms read_rate
+#print axioms output_risk
+#print axioms mode_consistent
+#print axioms mode_identified
+#print axioms read_rate_field
 end
 end SpineCutBudget.Orbit

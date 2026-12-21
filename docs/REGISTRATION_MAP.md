@@ -599,6 +599,14 @@ The bit reports which branch occurred. Charging only for its erasure cannot acco
 
 [Orbit.finite_comparison](../checks/SpineOrbit.lean#L13617) gives another way to distinguish modes. At known positive word length the exact tie probability identifies q, even though it vanishes in the limit. Inferring an absolute frequency also needs the thermal scale. Identifying a bias from data leaves open why dynamics select it.
 
+### Can one growing output pair reveal the frequency?
+
+[Orbit.output_comparisons](../checks/SpineOrbit.lean#L13666) compares the two bits at each position in a single pair of output words. The resulting bits are independent with the same match probability c. A whole-word tie gets rare as the words grow, while the fraction of matching positions estimates c. [Orbit.recover_collision](../checks/SpineOrbit.lean#L13683) recovers the bias as (1 − √(2c − 1))/(1 + √(2c − 1)).
+
+[Orbit.output_risk](../checks/SpineOrbit.lean#L13707) bounds the probability of a frequency error beyond a fixed tolerance by a mode-dependent constant divided by word length. The bound holds for every drive and contact depth. The estimator uses Lean’s total square root and logarithm at out-of-range empirical values. The proof controls errors by restricting to a neighbourhood of the true probability with high probability.
+
+[Orbit.read_rate_field](../checks/SpineOrbit.lean#L13788) uses the unique limiting rates as energy weights. It assumes access to each labelled output and a known thermal scale. It does not substitute noisy finite samples into the field equation or explain why the initial reservoir has its bias.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -638,6 +646,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Output spectrum | [Orbit.read_rate_field](../checks/SpineOrbit.lean#L13788) | The frequencies inferred from output comparisons supply the energy weights in the conditional field law. | Uses limiting rates and the assumptions of the quarter-turn field theorem. |
+| Output spectrum | [Orbit.mode_identified](../checks/SpineOrbit.lean#L13761) | The mode frequency is the unique probability limit of the estimator. | Known scale, labelled modes, word length tends to infinity. |
+| Output spectrum | [Orbit.output_risk](../checks/SpineOrbit.lean#L13707) | The probability of error beyond any fixed tolerance is bounded by a constant divided by word length. | The constant depends on tolerance and mode. |
+| Output spectrum | [Orbit.output_comparisons](../checks/SpineOrbit.lean#L13666) | Comparing corresponding bits gives independent readings after the interaction. | The full output pair is accessible and initially thermal. |
+| Output spectrum | [Orbit.recover_collision](../checks/SpineOrbit.lean#L13683) | The local match probability determines the thermal bias. | The bias is strictly between zero and one. |
 | Fixed angle field | [Orbit.quarter_field](../checks/SpineOrbit.lean#L13556) | Fixed quarter turns give the conditional Einstein equivalence using finitely many directions per point. | Supplied geometry, temperature, calibration and crossing flux. |
 | Fixed angle field | [Orbit.quarter_response](../checks/SpineOrbit.lean#L13489) | Scaled mutual information has the pinching response for every fixed bias between zero and one. | Contact depth and word length both diverge as drive vanishes. |
 | Fixed angle field | [Orbit.quarter_flux](../checks/SpineOrbit.lean#L13527) | The qubit populations yield the contact energy flux at every finite size. | The gate preserves the measured diagonal. |
@@ -2082,6 +2095,11 @@ python3 tools/registration_map.py --route Orbit.quarter_field Orbit.quarter_flux
 python3 tools/registration_map.py --route Orbit.quarter_field Orbit.finite_field
 python3 tools/registration_map.py --route Orbit.quarter_field Orbit.excess_limit
 python3 tools/registration_map.py --route Orbit.quarter_fit Orbit.quarter_response
+python3 tools/registration_map.py --route Orbit.read_rate_field Orbit.output_comparisons
+python3 tools/registration_map.py --route Orbit.read_rate_field Orbit.recover_collision
+python3 tools/registration_map.py --route Orbit.read_rate_field Orbit.tie_tail
+python3 tools/registration_map.py --route Orbit.read_rate_field Orbit.quarter_account
+python3 tools/registration_map.py --route Orbit.read_rate_field Orbit.quarter_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
