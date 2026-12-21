@@ -697,6 +697,16 @@ Yes, within the normalized frame model. Let L be the hidden load of spatial colu
 
 [Orbit.reserve_balance](../checks/SpineOrbit.lean#L15550) shows that the rule works precisely at the assumed total load. At initial load C, [Orbit.reserve_field](../checks/SpineOrbit.lean#L15458) replaces L by L + g − C. The metric term is invisible to null contractions. The calculation determines the correction needed for separate solutions. It leaves open how the currents could produce that stress during a continuous change of state.
 
+### What must the source supply during motion?
+
+[Orbit.exchange_needs_pressure](../checks/SpineOrbit.lean#L15594) gives a limitation of the fixed-load calculation. Every global exchange at nonzero rate reaches an event where even an arbitrary metric multiple fails, for every Λ. The spatial term matters because it changes the null contraction seen in the [area comparison](../checks/SpineOrbit.lean#L4439).
+
+For the lifted array let w be inverse scale, J the visible current in column 1, h the signed hidden reading, C the total load of that column and R = T p the response scale. [Orbit.current_exchange_field](../checks/SpineOrbit.lean#L15679) reconstructs the correction in units that absorb the gravitational coupling. Its metric coefficient uses the earlier reserve formula evaluated at h²/R + g w² − C. Its additional spatial coefficient is
+
+    2 w (J′ − a² w) = −4 a w² h.
+
+[Orbit.pressure_read](../checks/SpineOrbit.lean#L15666) holds even at J = 0. [Orbit.live_field](../checks/SpineOrbit.lean#L15645) and [Orbit.exchange_components](../checks/SpineOrbit.lean#L15567) show that the coefficients are forced within this tensor decomposition. The formula requires the exact derivative, inverse scale and proposed exchange dynamics. It does not derive the exchange interaction or join the earlier two clock histories.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -736,6 +746,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Continuous stress | [Orbit.current_exchange_field](../checks/SpineOrbit.lean#L15679) | Current load, hidden amplitude and visible current derivative supply the field correction throughout a continuous exchange. | Lifted array, calibrated rate, prescribed exchange law and conformal geometry. |
+| Continuous stress | [Orbit.pressure_read](../checks/SpineOrbit.lean#L15666) | Twice the inverse scale times the visible current derivative minus its free value gives the spatial coefficient. | Exact derivative and known inverse scale. |
+| Continuous stress | [Orbit.live_field](../checks/SpineOrbit.lean#L15645) | The instantaneous load correction works exactly with the signed exchange flux as spatial coefficient. | Lifted array without extra invisible offsets. |
+| Continuous stress | [Orbit.live_offset](../checks/SpineOrbit.lean#L15618) | The load formula tracks the metric coefficient along the trajectory. | Uses the instantaneous baseline g times squared inverse scale. |
+| Continuous stress | [Orbit.exchange_needs_pressure](../checks/SpineOrbit.lean#L15594) | Every global nonzero rate exchange reaches an event where any metric correction alone fails for every Λ. | Within this exchange law. |
+| Continuous stress | [Orbit.exchange_components](../checks/SpineOrbit.lean#L15567) | The field equation uniquely fixes both coefficients in the metric and spatial frame decomposition. | Assumes isotropic gate stress and calibrated exchange. |
 | Hidden load | [Orbit.reserve_unique](../checks/SpineOrbit.lean#L15524) | The common field equation fixes the metric correction as a function of hidden load throughout [0,g]. | Fixed Λ, calibrated coupling, isotropic array with more than three modes and fixed initial column load g. |
 | Hidden load | [Orbit.reserve_range](../checks/SpineOrbit.lean#L15498) | Every hidden load between zero and g occurs at total initial column load g. | Each value has its own solution. |
 | Hidden load | [Orbit.reserve_field](../checks/SpineOrbit.lean#L15458) | The field equation determines the metric offset from hidden and total initial load. | Normalized frame flow and prescribed gate stress plus a constant metric multiple. |
@@ -2307,6 +2323,12 @@ python3 tools/registration_map.py --route Orbit.reserve_unique Orbit.reserve_ran
 python3 tools/registration_map.py --route Orbit.reserve_unique Orbit.reserve_field
 python3 tools/registration_map.py --route Orbit.reserve_field Orbit.load_split
 python3 tools/registration_map.py --route Orbit.reserve_balance Orbit.metric_shift
+python3 tools/registration_map.py --route Orbit.current_exchange_field Orbit.pressure_read
+python3 tools/registration_map.py --route Orbit.current_exchange_field Orbit.live_field
+python3 tools/registration_map.py --route Orbit.live_field Orbit.live_offset
+python3 tools/registration_map.py --route Orbit.live_field Orbit.exchange_components
+python3 tools/registration_map.py --route Orbit.exchange_needs_pressure Orbit.exchange_turn
+python3 tools/registration_map.py --route Orbit.pressure_read Orbit.array_reduction
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

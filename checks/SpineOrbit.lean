@@ -15563,6 +15563,133 @@ theorem reserve_balance (pos : 0 < g) (active : 0 < power B) (hc : 0 < c)
     div_left_inj₀ ha.ne',add_right_inj,mul_right_inj' slope.ne']
   constructor <;> intro h <;> linarith
 
+
+theorem exchange_components (f : Profile) {a : ℝ} {h : ℝ → ℝ}
+    (he : 0 < η) (hc : 0 < c) (shape : form B = power B • spatialFrame)
+    (law : ExchangeLaw f a h) (scale : a = ContactGeometry.rate B η c)
+    (Λ z p : ℝ) (x : Vec 4) :
+    (einsteinL f Λ x = couplingConstant (modes B).ħ η • gateStress B f c x +
+      (z • minkowskiMatrix 4 + p • spatialFrame)) ↔
+    z = Λ - 3 * exchangeBalance f a h (x 0) + 3 * h (x 0)^2 ∧
+      p = exchangeFlux f a h (x 0) := by
+  let D := Λ - 3 * exchangeBalance f a h (x 0)
+  have changeΛ : einsteinL f Λ x =
+      einsteinL f (3 * exchangeBalance f a h 0) x + D • minkowskiMatrix 4 := by
+    unfold D
+    rw [exchange_conserved f law (x 0),einsteinL,einsteinL,add_assoc,← add_smul]
+    ring_nf
+  rw [changeΛ,exchange_field B f he hc shape law scale,add_assoc,add_right_inj]
+  unfold exchangeStress spatialFrame
+  constructor
+  · intro eq
+    have d := congrArg (fun A : FrameTensor => A 0 0) eq
+    have s := congrArg (fun A : FrameTensor => A 1 1) eq
+    simp [minkowskiMatrix,e00,ConformalFRW.δ,D] at d s
+    constructor <;> linarith
+  rintro ⟨rfl,rfl⟩
+  ext i j
+  simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,D]
+  ring
+
+theorem exchange_needs_pressure (f : Profile) {a : ℝ} {h : ℝ → ℝ}
+    (he : 0 < η) (hc : 0 < c) (shape : form B = power B • spatialFrame)
+    (law : ExchangeLaw f a h) (scale : a = ContactGeometry.rate B η c)
+    (ha : a ≠ 0) :
+    ∃ x : Vec 4, ∀ Λ z : ℝ, einsteinL f Λ x ≠
+      couplingConstant (modes B).ħ η • gateStress B f c x + z • minkowskiMatrix 4 := by
+  obtain ⟨t,e⟩ := exchange_turn f law ha
+  have hn : h t ≠ 0 := by
+    intro hz
+    rw [hz,mul_zero] at e
+    exact (sq_pos_of_ne_zero ha).not_ge e
+  refine ⟨fun _ => t,?_⟩
+  intro Λ z eq
+  have p := ((exchange_components B f he hc shape law scale Λ z 0 (fun _ => t)).mp
+    (by simpa using eq)).2
+  have w : wave f t ≠ 0 := (Real.exp_pos _).ne'
+  exact (show exchangeFlux f a h t ≠ 0 by
+    unfold exchangeFlux
+    exact mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) ha) (pow_ne_zero _ w)) hn) p.symm
+
+
+def liveReserve (f : Profile) (u : Fin n → ℝ) (t : ℝ) :=
+  hiddenRead B y u t ^ 2 / responseScale B + g * wave f t ^ 2 - currentLoad B y 1 t
+
+theorem live_offset (pos : 0 < g) (active : 0 < power B) (hc : 0 < c)
+    (shape : form B = power B • spatialFrame) (f : Profile) {a : ℝ}
+    (scale : a = ContactGeometry.rate B (loadDensity B g c) c)
+    {u : Fin n → ℝ} (unit : unitHidden B u) {h : ℝ → ℝ}
+    (law : ExchangeLaw f a h) (Λ t : ℝ) :
+    let Y := liftExchange B f u h
+    let α := couplingConstant (modes B).ħ (loadDensity B g c)
+    α * reserveOffset B g c Λ (liveReserve B Y g f u t) =
+      Λ - 3 * exchangeBalance f a h t + 3 * h t ^ 2 := by
+  intro Y α
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  have he : 0 < loadDensity B g c := by unfold loadDensity; positivity
+  have ha : 0 < α := div_pos (by positivity) (mul_pos (modes B).hp he)
+  have hp : 0 < responseScale B := mul_pos temp active
+  have sq : a^2 = g * responseScale B := by
+    rw [scale,responseScale,← mul_assoc]
+    apply mul_left_cancel₀ (show 2*loadDensity B g c*c ≠ 0 by positivity)
+    rw [ContactGeometry.square B he hc]
+    unfold loadDensity
+    field_simp
+  have load : responseScale B * currentLoad B Y 1 t = velocity f t ^ 2 + h t ^ 2 :=
+    lift_load B f active shape unit h (by decide : (1 : Fin 4) ≠ 0) t
+  have read : hiddenRead B Y u = h := (lift_law B f active shape unit law).2
+  rw [reserveOffset,mul_div_cancel₀ _ ha.ne',liveReserve,read,exchangeBalance,sq]
+  change Λ + 3 * responseScale B * _ = _
+  linear_combination 3 * mul_div_cancel₀ (h t ^ 2) hp.ne' - 3 * load
+
+theorem live_field (pos : 0 < g) (active : 0 < power B) (hc : 0 < c)
+    (shape : form B = power B • spatialFrame) (f : Profile) {a : ℝ}
+    (scale : a = ContactGeometry.rate B (loadDensity B g c) c)
+    {u : Fin n → ℝ} (unit : unitHidden B u) {h : ℝ → ℝ}
+    (law : ExchangeLaw f a h) (Λ p : ℝ) (x : Vec 4) :
+    let Y := liftExchange B f u h
+    let α := couplingConstant (modes B).ħ (loadDensity B g c)
+    (einsteinL f Λ x = α • gateStress B f c x +
+      ((α * reserveOffset B g c Λ (liveReserve B Y g f u (x 0))) • minkowskiMatrix 4 +
+        p • spatialFrame)) ↔ p = exchangeFlux f a (hiddenRead B Y u) (x 0) := by
+  intro Y α
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  have he : 0 < loadDensity B g c := by unfold loadDensity; positivity
+  have read : hiddenRead B Y u = h := (lift_law B f active shape unit law).2
+  rw [exchange_components B f he hc shape law scale,read]
+  exact and_iff_right (live_offset B g pos active hc shape f scale unit law Λ (x 0))
+
+
+def currentPressure (f : Profile) (a t : ℝ) :=
+  2 * wave f t * (deriv (visibleCurrent B y 1 1) t - a^2 * wave f t)
+
+theorem pressure_read (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (f : Profile) {a : ℝ} {u : Fin n → ℝ} (unit : unitHidden B u)
+    (run : ArrayExchange B f y a u) (t : ℝ) :
+    currentPressure B y f a t = exchangeFlux f a (hiddenRead B y u) t := by
+  have one : spatialFrame 1 1 = 1 := by norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ]
+  have proj : visibleCurrent B y 1 1 = velocity f := by
+    funext s
+    have e := (run.1 1 1 s).unique ((wave_deriv f s).mul_const (spatialFrame 1 1))
+    rwa [one,mul_one] at e
+  have law := array_reduction B f y active shape unit run
+  rw [currentPressure,proj,(law.1 t).deriv,exchangeFlux]
+  ring
+
+theorem current_exchange_field (pos : 0 < g) (active : 0 < power B) (hc : 0 < c)
+    (shape : form B = power B • spatialFrame) (f : Profile) {a : ℝ}
+    (scale : a = ContactGeometry.rate B (loadDensity B g c) c)
+    {u : Fin n → ℝ} (unit : unitHidden B u) {h : ℝ → ℝ}
+    (law : ExchangeLaw f a h) (Λ : ℝ) (x : Vec 4) :
+    let Y := liftExchange B f u h
+    let α := couplingConstant (modes B).ħ (loadDensity B g c)
+    einsteinL f Λ x = α • gateStress B f c x +
+      ((α * reserveOffset B g c Λ (liveReserve B Y g f u (x 0))) • minkowskiMatrix 4 +
+        currentPressure B Y f a (x 0) • spatialFrame) := by
+  intro Y α
+  apply (live_field B g pos active hc shape f scale unit law Λ _ x).mpr
+  exact pressure_read B Y active shape f unit (lift_law B f active shape unit law).1 (x 0)
+
 end CurrentMetric
 
 end CountMetric
@@ -16453,5 +16580,11 @@ end QuarterField
 #print axioms reserve_range
 #print axioms reserve_unique
 #print axioms reserve_balance
+#print axioms exchange_components
+#print axioms exchange_needs_pressure
+#print axioms live_offset
+#print axioms live_field
+#print axioms pressure_read
+#print axioms current_exchange_field
 end
 end SpineCutBudget.Orbit
