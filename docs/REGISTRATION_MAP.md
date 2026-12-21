@@ -1731,6 +1731,21 @@ For the purified flat input, the slot and probe-reference pair now share log 2 n
 
 The earliest balanced event is a selection criterion. The model supplies the rotor levels, common coupling, two visits and the decision to trace out the slot. It does not derive autonomous stopping, irreversible global evolution, the thermal gap profile or the geometry.
 
+### What determines whether dephasing lasts?
+
+At the first balanced rotor setting, group two identical phase interactions into one block. The reduced probe and its finite reference are dephased after the first block. The next block tests whether the slot returns with its correlations intact.
+
+| Slot supplied to the next block | Two visits | Four visits | After further blocks |
+| --- | --- | --- | --- |
+| The original correlated slot | Dephased | Entire joint input restored | Alternates with block parity |
+| A fresh independent emission | Dephased | Dephased | Reduced state stays dephased |
+
+By [Orbit.rotor_revisit](../checks/SpineOrbit.lean#L36095) these statements hold at every finite block count. The return proof uses the support of the emitted state. It makes no claim that four gates act as the identity on arbitrary unused slot configurations.
+
+**Where the memory sits.** After one block the slot still has its original density matrix. By [Orbit.visit_correlation](../checks/SpineOrbit.lean#L35994) its mutual information with the probe and reference equals the entropy gained by that subsystem. Start once with a Bell pair and once with its dephased version. The two resulting probe-reference states agree and the two slot states agree. Yet one joint state has one bit of mutual information across that cut and the other has zero. Another block on the original slot gives different outputs by [Orbit.rotor_hidden_memory](../checks/SpineOrbit.lean#L36046).
+
+Thus [Orbit.rotor_no_local_rule](../checks/SpineOrbit.lean#L36080) excludes any exact update using only those two marginals on all these inputs. Correlations supply the missing information. Persistence in the fresh-slot construction assumes a supply of independent emissions and loss of access to earlier ones. It does not derive a permanent global arrow of time.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1770,6 +1785,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Returning correlations | [Orbit.visit_double](../checks/SpineOrbit.lean#L35922) | Two equal visits act as one gate with twice the phase increment. | The same joint state is carried into the second visit. |
+| Returning correlations | [Orbit.visit_slot](../checks/SpineOrbit.lean#L35936) | The slot marginal is unchanged after two visits for arbitrary probe-reference input. | The initial joint state is a product with the diagonal emission. |
+| Returning correlations | [Orbit.visit_return](../checks/SpineOrbit.lean#L35964) | Four visits restore the entire prepared joint input. | Two visits give relative phase π on occupied slots. Only emitted configurations are required. |
+| Returning correlations | [Orbit.visit_correlation](../checks/SpineOrbit.lean#L35994) | Quantum mutual information after two visits equals the local entropy gained in dephasing. | Any qubit with finite reference and the fair independent emission. |
+| Returning correlations | [Orbit.fresh_persists](../checks/SpineOrbit.lean#L36005) | The reduced probe stays dephased for any positive number of two-visit blocks. | Each block starts with a fresh independent slot. |
+| Returning correlations | [Orbit.same_returns](../checks/SpineOrbit.lean#L36019) | Retaining the original slot restores the input after every multiple of four visits. | The joint state remains available between visits. |
+| Returning correlations | [Orbit.marginal_ambiguity](../checks/SpineOrbit.lean#L36027) | Two reachable states can have equal marginals and distinct next probe outputs. | Compare a coherent input with its dephased version. |
+| Returning correlations | [Orbit.rotor_hidden_memory](../checks/SpineOrbit.lean#L36046) | At the rotor setting the two reachable states share one bit and zero bits respectively, with identical marginal states. | The example starts from a Bell pair or its dephased version. |
+| Returning correlations | [Orbit.rotor_no_local_rule](../checks/SpineOrbit.lean#L36080) | No function of both current marginals predicts the next probe state for all these preparations. | The update reuses the same physical slot. |
+| Returning correlations | [Orbit.rotor_revisit](../checks/SpineOrbit.lean#L36095) | The same-slot model alternates between recovery and dephasing while fresh slots preserve dephasing. | One block consists of two identical visits at the first balanced rotor increment. |
 | Repeated rotor readout | [Orbit.read_complement](../checks/SpineOrbit.lean#L35702) | The squared conditional probe overlap after one pass is 1−p. | Emission and readout share the same phase increment. The probe purifies a flat meter. |
 | Repeated rotor readout | [Orbit.read_once_iff](../checks/SpineOrbit.lean#L35712) | One pass gives orthogonal branches exactly when writing is certain. | One of the two branches then has zero probability. |
 | Repeated rotor readout | [Orbit.read_twice_square](../checks/SpineOrbit.lean#L35720) | After two equal passes the squared overlap is (1−2p)². | The same charge controls both passes. |
@@ -4957,6 +4982,15 @@ python3 tools/registration_map.py --route Orbit.rotor_guarded_balance Orbit.ramp
 python3 tools/registration_map.py --route Orbit.rotor_channel Orbit.signal_repeat
 python3 tools/registration_map.py --route Orbit.rotor_channel Orbit.pair_diagonal
 python3 tools/registration_map.py --route Orbit.rotor_channel Orbit.rotor_difference
+python3 tools/registration_map.py --route Orbit.visit_return Orbit.signal_repeat
+python3 tools/registration_map.py --route Orbit.visit_correlation Orbit.emission_channel
+python3 tools/registration_map.py --route Orbit.visit_correlation Orbit.visit_slot
+python3 tools/registration_map.py --route Orbit.rotor_hidden_memory Orbit.branch_bit
+python3 tools/registration_map.py --route Orbit.rotor_hidden_memory Orbit.visit_correlation
+python3 tools/registration_map.py --route Orbit.rotor_no_local_rule Orbit.marginal_ambiguity
+python3 tools/registration_map.py --route Orbit.rotor_revisit Orbit.same_returns
+python3 tools/registration_map.py --route Orbit.rotor_revisit Orbit.fresh_persists
+python3 tools/registration_map.py --route Orbit.rotor_revisit Orbit.rotor_channel
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

@@ -35908,6 +35908,209 @@ theorem rotor_channel (hS : 0 < S) (hm : 0 < m) (small : m < 2*J)
 end
 end RepeatedRead
 
+section ReturnSlot
+open CutStationarity
+noncomputable section
+variable {Y : Type} [Fintype Y] [DecidableEq Y] (f : Fin 2 → ℝ) (a d : ℝ)
+  (n : ℕ) (P : DensityMatrix (Bool × Y))
+
+def slotInput := kronDensity P (emittedState (0 : Fin 1) d a (emissionSource n))
+
+def twoVisits (ρ : DensityMatrix (SignalIndex Y n)) :=
+  unitaryConjDensity (signal_unit f a n) (unitaryConjDensity (signal_unit f a n) ρ)
+
+theorem visit_double (ρ : DensityMatrix (SignalIndex Y n)) :
+    twoVisits f a n ρ = unitaryConjDensity (signal_unit f (2*a) n) ρ := by
+  apply DensityMatrix.ext
+  simp only [twoVisits,unitaryConjDensity,unitaryConj,← signal_repeat,sq,
+    Matrix.conjTranspose_mul,Matrix.mul_assoc]
+
+theorem visit_entry (u : ℝ) (i j : Bool × Y) (x y : Slot (Fin (n+1))) :
+    (unitaryConjDensity (signal_unit f u n) (slotInput a d n P)).mat (i,x) (j,y) =
+    meterPhase (slotCharge f) u i.1 x *
+      (P.mat i j * (emittedState (0 : Fin 1) d a (emissionSource n)).mat x y) *
+      star (meterPhase (slotCharge f) u j.1 y) := by
+  simp only [slotInput,unitaryConjDensity,unitaryConj,signalGate,diagonal_conjTranspose,
+    Matrix.mul_diagonal,Matrix.diagonal_mul,Pi.star_apply,kronDensity,kroneckerMap_apply]
+
+theorem visit_slot :
+    margM (twoVisits f a n (slotInput a d n P)) =
+      emittedState (0 : Fin 1) d a (emissionSource n) := by
+  apply DensityMatrix.ext
+  ext x y : 2
+  rw [visit_double]
+  simp only [margM,partialTraceLeft,Matrix.of_apply,visit_entry,emittedState,pair_diagonal,
+    diagonal_apply]
+  split
+  · next e =>
+    subst y
+    have e (i : Bool × Y) : meterPhase (slotCharge f) (2*a) i.1 x *
+        star (meterPhase (slotCharge f) (2*a) i.1 x) = 1 := by
+      unfold meterPhase
+      split <;> simp only [Complex.star_def,Complex.mul_conj,Circle.normSq_coe,
+        Complex.ofReal_one,map_one,one_mul]
+    simp_rw [mul_right_comm (meterPhase _ _ _ _),e,one_mul,← Finset.sum_mul]
+    rw [show ∑ i, P.mat i i = 1 from P.trace_eq_one,one_mul]
+  · simp
+
+theorem visit_marginal : margL (slotInput a d n P) = P := by
+  apply DensityMatrix.ext
+  ext i j : 2
+  simp only [slotInput,margL,partialTraceRight,Matrix.of_apply,kronDensity,
+    kroneckerMap_apply,← Finset.mul_sum]
+  rw [show ∑ x, (emittedState (0 : Fin 1) d a (emissionSource n)).mat x x = 1 from
+    (emittedState (0 : Fin 1) d a (emissionSource n)).trace_eq_one,mul_one]
+
+theorem visit_return (phase : 2*a*(f 0 - f 1) = Real.pi) :
+    twoVisits f a n (twoVisits f a n (slotInput a d n P)) = slotInput a d n P := by
+  have double : twoVisits f a n (twoVisits f a n (slotInput a d n P)) =
+      unitaryConjDensity (signal_unit f (2*(2*a)) n) (slotInput a d n P) := by
+    rw [visit_double,visit_double]
+    exact visit_double f (2*a) n _
+  rw [double]
+  apply DensityMatrix.ext
+  ext ⟨i,x⟩ ⟨j,y⟩ : 2
+  rw [visit_entry]
+  by_cases hx : ∃ b, pairCode (0 : Fin 1) b = x
+  · obtain ⟨b,rfl⟩ := hx
+    by_cases eq : pairCode (0 : Fin 1) b = y
+    · subst y
+      have z (l : Bool) : meterPhase (slotCharge f) (2*(2*a)) l (pairCode (0 : Fin 1) b) = 1 := by
+        cases b with
+        | none =>
+          change meterPhase (slotCharge f) _ l (emptySlot _) = 1
+          simp [meterPhase,empty_charge]
+        | some b =>
+          change meterPhase (slotCharge f) _ l (fullSlot b) = 1
+          simp only [meterPhase,occupied_charge,mul_assoc (2:ℝ) (2*a),phase,
+            Circle.coe_exp,Complex.ofReal_mul,Complex.ofReal_ofNat,Complex.exp_two_pi_mul_I,ite_self]
+      rw [z,z,star_one,one_mul,mul_one]
+      rfl
+    · simp [slotInput,kronDensity,kroneckerMap_apply,emittedState,pair_diagonal,eq]
+  · push Not at hx
+    simp [slotInput,kronDensity,kroneckerMap_apply,emittedState,pair_diagonal,diagonal_apply,
+      emittedLaw,pushDist,Finset.sum_filter,hx]
+
+theorem visit_correlation (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi) :
+    CutStationarity.mutualInfo (twoVisits f a n (slotInput a d n P)) =
+      quantumRelEnt P (pinchDensity Prod.fst P) := by
+  rw [CutStationarity.mutualInfo,visit_slot,visit_double,slotInput,
+    emission_channel f n d a P fair phase,vonNeumann_unitaryConj,entropy_kron,
+    ← vonNeumann_pinch_sub_eq_relEnt]
+  ring
+
+def freshVisits (P : DensityMatrix (Bool × Y)) :=
+  margL (twoVisits f a n (slotInput a d n P))
+
+theorem fresh_persists (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
+    (k : ℕ) :
+    (freshVisits f a d n)^[k+1] P = pinchDensity Prod.fst P := by
+  have one (Q : DensityMatrix (Bool × Y)) :
+      freshVisits f a d n Q = pinchDensity Prod.fst Q := by
+    rw [freshVisits,visit_double,slotInput,emission_channel f n d a Q fair phase]
+  induction k with
+  | zero => exact one P
+  | succ k ih =>
+    rw [Function.iterate_succ_apply',ih,one]
+    apply DensityMatrix.ext
+    ext i j : 2
+    by_cases e : i.1 = j.1 <;> simp [pinchDensity_mat,pinch_apply,e]
+
+theorem same_returns (phase : 2*a*(f 0 - f 1) = Real.pi) (k : ℕ) :
+    (twoVisits f a n)^[2*k] (slotInput a d n P) = slotInput a d n P := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [Nat.mul_succ,Function.iterate_add_apply,Function.iterate_succ_apply',
+      Function.iterate_one,visit_return f a d n P phase,ih]
+
+theorem marginal_ambiguity (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
+    (coherent : P ≠ pinchDensity Prod.fst P) :
+    let U := twoVisits (Y := Y) f a n
+    let x := U (slotInput a d n P)
+    let y := U (slotInput a d n (pinchDensity Prod.fst P))
+    margL x = margL y ∧ margM x = margM y ∧ margL (U x) ≠ margL (U y) := by
+  intro U x y
+  have e := fresh_persists f a d n P fair phase 0
+  have g := fresh_persists f a d n P fair phase 1
+  change freshVisits f a d n P = _ at e
+  change freshVisits f a d n (freshVisits f a d n P) = _ at g
+  rw [e] at g
+  refine ⟨e.trans g.symm,?_,?_⟩
+  · unfold x y U
+    rw [visit_slot,visit_slot]
+  · unfold x y U
+    rw [visit_return f a d n _ phase,visit_return f a d n _ phase,visit_marginal,visit_marginal]
+    exact coherent
+
+theorem rotor_hidden_memory (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+    (hS : 0 < S) (hm : 0 < m) (small : m < 2*J) :
+    let g := spinDraw pc S J Q m
+    let r := gridStep g 4
+    let U := twoVisits (Y := Bool) (rotorLevels pc S J Q m) r n
+    ∃ A B : DensityMatrix (Bool × Bool),
+      let x := U (slotInput r g n A)
+      let y := U (slotInput r g n B)
+      margL x = margL y ∧ margM x = margM y ∧
+      CutStationarity.mutualInfo x = Real.log 2 ∧ CutStationarity.mutualInfo y = 0 ∧
+      margL (U x) ≠ margL (U y) := by
+  intro g r U
+  let A := branchState (bell_flat 0) (fun _ : Unit => 0) 0 ()
+  let B := pinchDensity Prod.fst A
+  have bit : quantumRelEnt A B = Real.log 2 := branch_bit (bell_flat 0) _ _ _
+  have gap : vonNeumannEntropy B - vonNeumannEntropy A = Real.log 2 := by
+    exact (vonNeumann_pinch_sub_eq_relEnt Prod.fst A).trans bit
+  have ne : A ≠ B := by
+    intro e
+    rw [e,sub_self] at gap
+    exact (Real.log_pos (by norm_num : (1:ℝ) < 2)).ne gap
+  obtain ⟨fair,_,phase⟩ := rotor_fair_beat pc hS hm small
+  have bal : writeChance g r = 1/2 := fair.1.2
+  obtain ⟨l,h,diff⟩ := marginal_ambiguity _ _ _ n A bal phase ne
+  refine ⟨A,B,l,h,?_,?_,diff⟩
+  · exact (visit_correlation _ _ _ n A bal phase).trans bit
+  · unfold U
+    rw [visit_correlation _ _ _ _ _ bal phase,← vonNeumann_pinch_sub_eq_relEnt]
+    have e : pinchDensity Prod.fst B = B := by
+      apply DensityMatrix.ext
+      ext i j : 2
+      by_cases q : i.1 = j.1 <;> simp [B,pinchDensity_mat,pinch_apply,q]
+    rw [e,sub_self]
+
+theorem rotor_no_local_rule (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+    (hS : 0 < S) (hm : 0 < m) (small : m < 2*J) :
+    let g := spinDraw pc S J Q m
+    let r := gridStep g 4
+    let U := twoVisits (Y := Bool) (rotorLevels pc S J Q m) r n
+    ¬ ∃ predict : DensityMatrix (Bool × Bool) → DensityMatrix (Slot (Fin (n+1))) →
+        DensityMatrix (Bool × Bool), ∀ A,
+        let x := U (slotInput r g n A)
+        predict (margL x) (margM x) = margL (U x) := by
+  intro g r U
+  rintro ⟨predict,all⟩
+  obtain ⟨A,B,l,h,_,_,diff⟩ := rotor_hidden_memory n pc hS hm small
+  apply diff
+  exact (all A).symm.trans ((congr (congrArg predict l) h).trans (all B))
+
+theorem rotor_revisit (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+    (hS : 0 < S) (hm : 0 < m) (small : m < 2*J) (k : ℕ) :
+    let g := spinDraw pc S J Q m
+    let r := gridStep g 4
+    let F := rotorLevels pc S J Q m
+    let U := twoVisits (Y := Y) F r n
+    let x := slotInput r g n P
+    U^[2*k] x = x ∧ margL (U^[2*k+1] x) = pinchDensity Prod.fst P ∧
+      (freshVisits F r g n)^[k+1] P = pinchDensity Prod.fst P := by
+  intro g r F U x
+  obtain ⟨fair,_,phase⟩ := rotor_fair_beat pc hS hm small
+  have bal : writeChance g r = 1/2 := fair.1.2
+  have e : U^[2*k] x = x := same_returns F r g n P phase k
+  refine ⟨e,?_,fresh_persists F r g n P bal phase k⟩
+  rw [Function.iterate_succ_apply',e]
+  exact rotor_channel pc hS hm small n P
+end
+end ReturnSlot
+
 end CurrentVote
 
 end FinitePeak
@@ -38143,5 +38346,17 @@ end QuarterField
 #print axioms rotor_guarded_balance
 #print axioms emission_channel
 #print axioms rotor_channel
+#print axioms visit_double
+#print axioms visit_entry
+#print axioms visit_slot
+#print axioms visit_marginal
+#print axioms visit_return
+#print axioms visit_correlation
+#print axioms fresh_persists
+#print axioms same_returns
+#print axioms marginal_ambiguity
+#print axioms rotor_hidden_memory
+#print axioms rotor_no_local_rule
+#print axioms rotor_revisit
 end
 end SpineCutBudget.Orbit
