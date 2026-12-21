@@ -3666,6 +3666,201 @@ theorem finite_field_window (r : ℕ) (initial : Fin 3 → LadderState ℕ) (see
   rw [abs_of_neg neg,deficitTerm]
   linear_combination 3 * b
 
+
+def invisible (z : Fin n → ℝ) := ∀ j : Fin 4, (∑ i, B.row i j * z i) = 0
+
+def offsetCurrent (k : Fin 4) (i : Fin n) := y i k 0 - currents B f g i k 0
+
+theorem current_split (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (k : Fin 4) :
+    invisible B (offsetCurrent B f g y k) ∧
+    ∀ i t, y i k t = currents B f g i k t + offsetCurrent B f g y k i := by
+  obtain ⟨shape,ode⟩ := frame_shape B f g y ev pos
+  have ref := flow_realization B f g pos active shape ode
+  constructor
+  · intro j
+    simp only [offsetCurrent,mul_sub,Finset.sum_sub_distrib]
+    exact sub_eq_zero.mpr ((ev.1 j k 0).unique (ref.1 j k 0))
+  · intro i t
+    have d (s : ℝ) : HasDerivAt (fun u => y i k u - currents B f g i k u) 0 s := by
+      simpa only [sub_self] using! (ev.2 i k s).sub (ref.2 i k s)
+    have h := is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt)
+      (fun s => (d s).deriv) t 0
+    exact (sub_eq_iff_eq_add'.mp h)
+
+theorem shift_currents (ev : FrameFlow B f g y) {z : Fin 4 → Fin n → ℝ}
+    (hz : ∀ k, invisible B (z k)) :
+    FrameFlow B f g (fun i k t => y i k t + z k i) := by
+  constructor
+  · intro j k t
+    simp only [mul_add,Finset.sum_add_distrib,hz k j,add_zero]
+    exact ev.1 j k t
+  · intro i k t
+    exact (ev.2 i k t).add_const _
+
+def hiddenLoad (k : Fin 4) :=
+  ∑ i, (offsetCurrent B f g y k i)^2 / (modes B).energyWeight i
+
+theorem load_split (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    {k : Fin 4} (hk : k ≠ 0) (t : ℝ) :
+    currentLoad B y k t = hiddenLoad B f g y k +
+      velocity f t ^ 2 / ((modes B).temperature * power B) := by
+  obtain ⟨hz,split⟩ := current_split B f g y ev pos active k
+  let z := offsetCurrent B f g y k
+  let v := velocity f t
+  let p := (modes B).temperature * power B
+  have hp : 0 < p := mul_pos (Conformal.Collective.temperature_pos (modes B)) active
+  have e (i : Fin n) :
+      y i k t ^ 2 / (modes B).energyWeight i =
+      z i ^ 2 / (modes B).energyWeight i + (v/p) * (B.row i k * y i k t) +
+      (v/p) * (B.row i k * z i) := by
+    have h : y i k t = (modes B).energyWeight i * B.row i k * (v/p) + z i := by
+      rw [split]
+      unfold currents v p z
+      have temp := Conformal.Collective.temperature_pos (modes B)
+      field_simp
+    rw [h]
+    have w := Conformal.Collective.energy_pos (modes B) i
+    field_simp
+    ring
+  have eq : (∑ i, B.row i k * y i k t) = v := by
+    have a := (ev.1 k k t).unique ((wave_deriv f t).mul_const (spatialFrame k k))
+    simpa [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ,hk] using a
+  change _ = (∑ i, z i ^ 2 / (modes B).energyWeight i) + v^2/p
+  simp only [currentLoad,e,Finset.sum_add_distrib,← Finset.mul_sum,eq,
+    show (∑ i, B.row i k * z i) = 0 from hz k]
+  ring
+
+
+def spatialRead : (Fin n → ℝ) →ₗ[ℝ] (Fin 3 → ℝ) :=
+  Matrix.mulVecLin (Matrix.of fun j i => B.row i (Fin.succ j))
+
+theorem hidden_dimension (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B) :
+    3 + Module.finrank ℝ (LinearMap.ker (spatialRead B)) = n := by
+  have shape := (frame_shape B f g y ev pos).1
+  have diag (j k : Fin 3) : form B j.succ k.succ = power B * (1 : Matrix (Fin 3) (Fin 3) ℝ) j k := by
+    rw [shape]
+    by_cases h : j = k
+    · subst k
+      simp [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ]
+    · simp [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ,h]
+  have onto : Function.Surjective (spatialRead B) := by
+    intro w
+    refine ⟨fun i => ∑ k : Fin 3, (modes B).entropyWeight i * B.row i k.succ *
+      (w k / power B),?_⟩
+    funext j
+    change (∑ i, B.row i j.succ * ∑ k : Fin 3, (modes B).entropyWeight i * B.row i k.succ *
+      (w k / power B)) = w j
+    simp only [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    have h (k : Fin 3) :
+        (∑ i, B.row i j.succ * ((modes B).entropyWeight i * B.row i k.succ *
+          (w k / power B))) = form B j.succ k.succ * (w k / power B) := by
+      rw [form,Response.ArrayData.form,Matrix.sum_apply,Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [Matrix.smul_apply,smul_eq_mul,vecMulVec_apply]
+      change _ = (modes B).entropyWeight i * (B.row i j.succ * B.row i k.succ) * _
+      ring
+    simp [h,diag,Matrix.one_apply]
+    exact mul_div_cancel₀ _ active.ne'
+  have rank := (spatialRead B).finrank_range_add_finrank_ker
+  rw [LinearMap.range_eq_top.mpr onto] at rank
+  simpa using rank
+
+theorem extra_current (ev : FrameFlow B f g y) (pos : 0 < g) (many : 3 < n) :
+    ∃ z, invisible B z ∧ z ≠ 0 := by
+  have h : LinearMap.ker (spatialRead B) ≠ ⊥ :=
+    LinearMap.ker_ne_bot_of_finrank_lt (by simpa using many)
+  obtain ⟨z,hz,nz⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+  have shape := (frame_shape B f g y ev pos).1
+  have rows : ∀ i, B.row i 0 = 0 := by
+    apply (spatial_rows B).mp
+    rw [shape]
+    simp [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ]
+  refine ⟨z,?_,nz⟩
+  intro j
+  cases j using Fin.cases with
+  | zero => simp [rows]
+  | succ k => exact congrFun (LinearMap.mem_ker.mp hz) k
+
+
+theorem projected_load (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (init : f.1 0 = 0) {k : Fin 4} (hk : k ≠ 0) :
+    (modes B).temperature * power B * (currentLoad B y k 0 - hiddenLoad B f g y k) =
+      f.d1.1 0 ^ 2 := by
+  rw [load_split B f g y ev pos active hk,add_sub_cancel_left,
+    mul_div_cancel₀ _ (mul_pos (Conformal.Collective.temperature_pos (modes B)) active).ne']
+  simp [velocity,wave,init]
+
+theorem projected_clock (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (init : f.1 0 = 0) {k : Fin 4} (hk : k ≠ 0) :
+    (HasClock f ∨ HasClock (Conformal.Affine.reverse f)) ↔
+      currentLoad B y k 0 - hiddenLoad B f g y k = g := by
+  have p := mul_pos (Conformal.Collective.temperature_pos (modes B)) active
+  rw [one_direction B f g y ev pos active init hk,initial_projection B f g y ev init hk,
+    neg_sq,← projected_load B f g y ev pos active init hk,mul_assoc g,mul_comm g,
+    mul_right_inj' p.ne']
+
+theorem projected_field (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B) (init : f.1 0 = 0)
+    {k : Fin 4} (hk : k ≠ 0)
+    {S : Vec 4 → FrameTensor} (obs : GateSource B initial seed f steps depth c S) (Λ : ℝ) :
+    (∀ x : Vec 4, einsteinL f Λ x = couplingConstant (modes B).ħ η • S x) ↔
+      (2 * η * c * (g * (modes B).temperature) = 1 ∧
+       Λ = -3 * ((modes B).temperature * power B) *
+        (g - (currentLoad B y k 0 - hiddenLoad B f g y k))) := by
+  rw [(profile_source B initial seed f long deep hc S).mp obs]
+  have ok := (series_iff B initial seed long deep he hc f).symm.trans
+    (flow_area_iff B initial seed f g y long deep he hc ev pos active)
+  have eq (ode : Solves f (ContactGeometry.rate B η c)) :
+      3 * (f.d1.1 0 ^ 2 - ContactGeometry.rate B η c ^ 2) =
+        -3 * ((modes B).temperature * power B) *
+          (g - (currentLoad B y k 0 - hiddenLoad B f g y k)) := by
+    have a := (frame_shape B f g y ev pos).2 0
+    rw [ode] at a
+    rw [← projected_load B f g y ev pos active init hk,a]
+    ring
+  constructor
+  · intro h
+    have ode := profile_necessity B f g y ev pos he hc Λ h
+    refine ⟨ok.mp ode,?_⟩
+    have e := (h 0).trans (profile_identity B f g y ev pos init he hc ode 0).symm
+    rw [eq ode,einsteinL,einsteinL,add_right_inj] at e
+    have z := congrArg (fun A : FrameTensor => A 0 0) e
+    simp [minkowskiMatrix] at z
+    linarith
+  · rintro ⟨cal,rfl⟩ x
+    rw [← eq (ok.mpr cal)]
+    exact profile_identity B f g y ev pos init he hc (ok.mpr cal) x
+
+
+/-- Any nonnegative extra squared load can be carried at the same profile
+by adding a stationary mode in the kernel of the spatial readout. -/
+theorem arbitrary_hidden (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (many : 3 < n) {L : ℝ} (nonneg : 0 ≤ L) :
+    ∃ Y, FrameFlow B f g Y ∧ ∀ k, hiddenLoad B f g Y k = L := by
+  obtain ⟨z,hz,nz⟩ := extra_current B f g y ev pos many
+  let w := fun i => (modes B).energyWeight i
+  let H := ∑ i, z i ^ 2 / w i
+  have hp (i : Fin n) : 0 < w i := Conformal.Collective.energy_pos (modes B) i
+  have posH : 0 < H := by
+    obtain ⟨i,hi⟩ := Function.ne_iff.mp nz
+    exact Finset.sum_pos' (fun j _ => div_nonneg (sq_nonneg _) (hp j).le)
+      ⟨i,Finset.mem_univ _,div_pos (sq_pos_of_ne_zero hi) (hp i)⟩
+  let a := Real.sqrt (L / H)
+  have hidden : invisible B (fun i => a * z i) := by
+    intro j
+    simp only [mul_left_comm (B.row _ _) a,← Finset.mul_sum,hz j,mul_zero]
+  obtain ⟨shape,ode⟩ := frame_shape B f g y ev pos
+  have ref := flow_realization B f g pos active shape ode
+  refine ⟨_,shift_currents B f g _ ref (z := fun _ i => a * z i) (fun _ => hidden),?_⟩
+  intro k
+  simp only [hiddenLoad,offsetCurrent,add_sub_cancel_left,mul_pow,mul_div_assoc,← Finset.mul_sum]
+  change a^2 * H = L
+  rw [show a^2 = L / H from Real.sq_sqrt (div_nonneg nonneg posH.le),div_mul_cancel₀ _ posH.ne']
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -3893,5 +4088,14 @@ end Chart
 #print axioms term_clock
 #print axioms metric_shift
 #print axioms finite_field_window
+#print axioms current_split
+#print axioms shift_currents
+#print axioms load_split
+#print axioms hidden_dimension
+#print axioms extra_current
+#print axioms projected_load
+#print axioms projected_clock
+#print axioms projected_field
+#print axioms arbitrary_hidden
 end
 end SpineCutBudget.Orbit

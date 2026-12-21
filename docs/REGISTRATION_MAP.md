@@ -150,6 +150,14 @@ For one spatial column, let K be the sum of squared currents divided by their in
 
 The sign conclusion depends on the source prescription. [Orbit.metric_shift](../checks/SpineOrbit.lean#L3635) shows that adding z times the metric to the source shifts Λ by the gravitational coupling times z. Null flux measurements alone cannot fix that offset.
 
+### How much current can the same geometry hide?
+
+[Orbit.hidden_dimension](../checks/SpineOrbit.lean#L3738) gives three visible spatial combinations per column and n − 3 independent invisible ones for an active n-mode array. The spatial dimension is fixed by the model. The number of internal modes can grow. [Orbit.current_split](../checks/SpineOrbit.lean#L3674) shows that the invisible offsets stay constant under this coupling. They can store initial distinctions, but the flow alone cannot update them.
+
+Let H be the weighted squared load of that offset. [Orbit.load_split](../checks/SpineOrbit.lean#L3704) separates the total load as K(t) = H + w′(t)²/(T p). For more than three modes [Orbit.arbitrary_hidden](../checks/SpineOrbit.lean#L3841) realizes every H ≥ 0 at fixed design and profile. There is no upper bound on the total load from geometry alone.
+
+[Orbit.projected_clock](../checks/SpineOrbit.lean#L3796) and [Orbit.projected_field](../checks/SpineOrbit.lean#L3805) extend the three-mode tests using K(0) − H in place of K(0). The signed projection still selects the clock direction. The calibrated cosmological term becomes −3 T p [g − (K(0) − H)] for the prescribed source.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -189,6 +197,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Hidden currents | [Orbit.current_split](../checks/SpineOrbit.lean#L3674) | Every current equals the profile-driven current plus a constant offset invisible to the coupling rows. | Active normalized coupling scales with positive gain. |
+| Hidden currents | [Orbit.shift_currents](../checks/SpineOrbit.lean#L3691) | Adding a stationary invisible offset preserves the same frame evolution. | The shift lies in the readout kernel in each column. |
+| Hidden currents | [Orbit.hidden_dimension](../checks/SpineOrbit.lean#L3738) | For n modes the spatial readout has rank three and kernel dimension n − 3. | Per column in an active four-dimensional frame model. |
+| Hidden currents | [Orbit.load_split](../checks/SpineOrbit.lean#L3704) | Weighted squared current equals the hidden load plus squared wave velocity divided by T p. | Spatial columns only. |
+| Hidden currents | [Orbit.projected_clock](../checks/SpineOrbit.lean#L3796) | An endless orientation exists exactly when the visible initial load equals the gain. | Subtract the stationary hidden load first. |
+| Hidden currents | [Orbit.projected_field](../checks/SpineOrbit.lean#L3805) | The calibrated field fixes Λ by the visible deficit for any finite array size. | The specified variation fixes the source offset. |
+| Hidden currents | [Orbit.arbitrary_hidden](../checks/SpineOrbit.lean#L3841) | Any nonnegative extra load is possible with identical design and geometry above three modes. | The construction uses a constant offset and no separate bound on the currents. |
 | Clock and curvature | [Orbit.profile_source](../checks/SpineOrbit.lean#L3516) | Metric variation of the measured energy response uniquely gives its trace reversal for any profile. | Requires all directional energy limits and the specified variation rule. |
 | Clock and curvature | [Orbit.profile_necessity](../checks/SpineOrbit.lean#L3571) | The field equation forces the profile equation through one null contraction. | Uses the active frame law and fixed source prescription. |
 | Clock and curvature | [Orbit.deficit_field](../checks/SpineOrbit.lean#L3591) | The field equation is equivalent to gain calibration and Λ = −3 T p Δ. | Normalized three-mode frame solution with the source fixed by metric variation. |
@@ -840,6 +855,12 @@ python3 tools/registration_map.py --route Orbit.deficit_field Orbit.profile_ener
 python3 tools/registration_map.py --route Orbit.finite_field_window Orbit.sign_gap
 python3 tools/registration_map.py --route Orbit.finite_field_window Orbit.writes_bound
 python3 tools/registration_map.py --route Orbit.finite_field_window Orbit.term_clock
+python3 tools/registration_map.py --route Orbit.projected_field Orbit.load_split
+python3 tools/registration_map.py --route Orbit.projected_field Orbit.profile_source
+python3 tools/registration_map.py --route Orbit.projected_clock Orbit.clock_sign
+python3 tools/registration_map.py --route Orbit.arbitrary_hidden Orbit.extra_current
+python3 tools/registration_map.py --route Orbit.arbitrary_hidden Orbit.shift_currents
+python3 tools/registration_map.py --route Orbit.hidden_dimension Orbit.frame_shape
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
