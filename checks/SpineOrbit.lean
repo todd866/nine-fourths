@@ -32357,6 +32357,217 @@ theorem rotor_entropy (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
 end
 end SpinMeasurement
 
+section CarrierLedger
+open Filter Topology KerrNewman
+noncomputable section
+variable {N : ℕ} {B : Type} [Fintype B] [DecidableEq B]
+
+def sourceMean (f : Fin (N+1) → ℝ) (R : Matrix (SpinPort N B) (SpinPort N B) ℂ) :=
+  Matrix.trace (diagonal (fun u : SpinPort N B => (f u.1 : ℂ)) * R)
+
+def pairMean (f : Fin (N+1) → ℝ) (d t : ℝ)
+    (R : Matrix (SpinPort N B) (SpinPort N B) ℂ) :=
+  let V := freshSpin N B d t
+  let pair := partialTraceRight (V * R * Vᴴ)
+  Matrix.trace (diagonal (fun a : SpinPair N B =>
+    ((tokenValue f a.1 + tokenValue f a.2 : ℝ) : ℂ)) * pair)
+
+theorem trace_pair {W X : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X]
+    (M : Matrix (W × X) (W × X) ℂ) (f : W → ℂ) :
+    Matrix.trace (diagonal (fun s : W × X => f s.1) * M) =
+      Matrix.trace (diagonal f * partialTraceRight M) := by
+  simp only [Matrix.trace,diag_apply,diagonal_mul,partialTraceRight,Matrix.of_apply,
+    Finset.mul_sum]
+  rw [Fintype.sum_prod_type]
+
+theorem carrier_balance (f : Fin (N+1) → ℝ) (d t : ℝ)
+    (R : Matrix (SpinPort N B) (SpinPort N B) ℂ) :
+    sourceMean f (spinChannel d t R) + pairMean f d t R = sourceMean f R := by
+  let V := freshSpin N B d t
+  let H := diagonal (fun s : SpinSite N B => (siteValue f s : ℂ))
+  let D := diagonal (fun u : SpinPort N B => (f u.1 : ℂ))
+  have prep : H * blockIn (none,none) = blockIn (none,none) * D := by
+    ext s u : 2
+    unfold H D
+    rw [diagonal_mul,mul_diagonal]
+    by_cases h : s = ((none,none),u)
+    · subst s
+      simp [blockIn,siteValue,tokenValue]
+    · simp [blockIn,h]
+  have eq : H * V = V * D := by
+    unfold V freshSpin modeFlow
+    rw [← Matrix.mul_assoc,show H * modeTurn N B (Circle.exp (t*d))⁻¹ =
+      modeTurn N B (Circle.exp (t*d))⁻¹ * H from mode_conserves f _,
+      Matrix.mul_assoc,prep,Matrix.mul_assoc]
+  unfold sourceMean spinChannel pairMean
+  dsimp only
+  rw [← trace_weight,← trace_pair,← Matrix.trace_add,← Matrix.add_mul,Matrix.diagonal_add]
+  have levels : (fun s : SpinSite N B => (f s.2.1 : ℂ) +
+      ((tokenValue f s.1.1 + tokenValue f s.1.2 : ℝ) : ℂ)) =
+      fun s => (siteValue f s : ℂ) := by
+    funext s
+    simp [siteValue,add_assoc]
+  rw [levels]
+  change Matrix.trace (H * (V * R * Vᴴ)) = _
+  rw [← Matrix.mul_assoc,← Matrix.mul_assoc,eq,Matrix.mul_assoc V D R,
+    Matrix.trace_mul_cycle,show Vᴴ * V = 1 from fresh_iso d t,one_mul]
+
+def sentMean (f : Fin (N+1) → ℝ) (d : ℝ) (t : ℕ → ℝ)
+    (R : Matrix (SpinPort N B) (SpinPort N B) ℂ) (n : ℕ) :=
+  ∑ k ∈ Finset.range n, pairMean f d (t k) (contactSeries d t R k)
+
+theorem carrier_total (f : Fin (N+1) → ℝ) (d : ℝ) (t : ℕ → ℝ)
+    (R : Matrix (SpinPort N B) (SpinPort N B) ℂ) (n : ℕ) :
+    sentMean f d t R n = sourceMean f R - sourceMean f (contactSeries d t R n) := by
+  induction n with
+  | zero => simp [sentMean,contactSeries]
+  | succ n ih =>
+    unfold sentMean at *
+    rw [Finset.sum_range_succ,ih,contactSeries]
+    linear_combination carrier_balance f d (t n) (contactSeries d t R n)
+
+theorem source_zero {b : B} (d t : ℝ)
+    (R : Matrix (SpinPort (N+1) B) (SpinPort (N+1) B) ℂ) :
+    spinChannel d t R (0,b) (0,b) = (quietWeight d t : ℂ) * R (0,b) (0,b) := by
+  have off (a : SpinPair (N+1) B) (u : SpinPort (N+1) B) (ha : a ≠ (none,none)) :
+      freshSpin (N+1) B d t (a,0,b) u = 0 := by
+    have ne : (a,0,b) ≠ ((none,none),u) := fun e => ha (congrArg Prod.fst e)
+    have miss : (a,0,b) ≠ drawContact ((none,none),u) := by
+      intro eq
+      rcases draw_cases ((none,none),u) with ⟨v,_,e⟩ | ⟨v,e,_⟩ | e
+      · rw [e] at eq
+        have h : 0 = v.1.val + 1 := congrArg (fun s => s.2.1.val) eq
+        omega
+      · simp [afterDraw] at e
+      · exact ne (eq.trans e)
+    rw [fresh_column]
+    simp only [modeFlow,modeTurn,drawMode,Matrix.add_apply,Matrix.smul_apply,
+      Matrix.sub_apply,Matrix.one_apply,basisMove,Matrix.of_apply,ite_eq_right ne,
+      ite_eq_right miss,sub_zero,smul_zero,add_zero]
+  unfold spinChannel partialTraceLeft
+  rw [Matrix.of_apply,Finset.sum_eq_single (none,none)]
+  · have row (u : SpinPort (N+1) B) :
+        freshSpin (N+1) B d t ((none,none),0,b) u =
+          if (0,b) = u then quietAmp d t else 0 := fresh_blank (0 : Fin (N+1)) b u d t
+    simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,row,ite_mul,zero_mul,
+      Finset.sum_ite_eq,Finset.mem_univ,ite_true,apply_ite star,star_zero,mul_ite,mul_zero]
+    rw [← quiet_norm,← Complex.mul_conj,Complex.star_def]
+    ring
+  · intro a _ ha
+    simp [Matrix.mul_apply,off a _ ha]
+  · simp
+
+theorem initial_survival (d : ℝ) (t : ℕ → ℝ) (R : Matrix B B ℂ) (b : B) (n : ℕ) :
+    contactSeries d t (initialBlock (0 : Fin (N+1+1)) R) n (0,b) (0,b) =
+      (noWrite d t n : ℂ) * R b b := by
+  induction n with
+  | zero => simp [contactSeries,initialBlock,block_entries,noWrite]
+  | succ n ih =>
+    rw [contactSeries,source_zero,ih,noWrite,noWrite,Finset.prod_range_succ,Complex.ofReal_mul]
+    ring
+
+theorem initial_population (d : ℝ) (t : ℕ → ℝ) (R : Matrix B B ℂ) (b : B) (n : ℕ) :
+    partialTraceLeft (contactSeries d t (initialBlock (0 : Fin (N+1)) R) n) b b = R b b := by
+  induction n with
+  | zero => rw [contactSeries,initialBlock,trace_probe_blocks,ite_eq_left rfl]
+  | succ n ih => rw [contactSeries,channel_population,ih]
+
+def firstLevel (N : ℕ) (j : Fin (N+1+1)) : ℝ := if j = 0 then 1 else 0
+
+theorem first_mean (d : ℝ) (t : ℕ → ℝ) (ρ : DensityMatrix B) (n : ℕ) :
+    sourceMean (firstLevel N) (contactSeries d t (initialBlock 0 ρ.mat) n) =
+      (noWrite d t n : ℂ) := by
+  simp only [sourceMean,Matrix.trace,diag_apply,diagonal_mul,Fintype.sum_prod_type]
+  rw [Finset.sum_eq_single 0]
+  · simp only [firstLevel,ite_true,Complex.ofReal_one,one_mul,initial_survival,← Finset.mul_sum]
+    change _ * ρ.mat.trace = _
+    rw [ρ.trace_eq_one,mul_one]
+  · intro j _ hj
+    simp [firstLevel,hj]
+  · simp
+
+theorem first_sent (d : ℝ) (t : ℕ → ℝ) (ρ : DensityMatrix B) (n : ℕ) :
+    sentMean (firstLevel N) d t (initialBlock 0 ρ.mat) n = 1 - (noWrite d t n : ℂ) := by
+  rw [carrier_total,first_mean]
+  have h := first_mean (N := N) d t ρ 0
+  simp only [contactSeries,noWrite,Finset.range_zero,Finset.prod_empty,Complex.ofReal_one] at h
+  rw [h]
+
+theorem two_mean (f : Fin 2 → ℝ) (d : ℝ) (t : ℕ → ℝ) (ρ : DensityMatrix B) (n : ℕ) :
+    sourceMean (N := 1) f (contactSeries d t (initialBlock 0 ρ.mat) n) =
+      (f 1 : ℂ) + ((f 0 : ℂ) - f 1) * (noWrite d t n : ℂ) := by
+  let M := contactSeries d t (initialBlock (0 : Fin 2) ρ.mat) n
+  have two (b : B) : M (1,b) (1,b) = ρ.mat b b - (noWrite d t n : ℂ) * ρ.mat b b := by
+    have h := initial_population (N := 1) d t ρ.mat b n
+    change (∑ j : Fin 2, M (j,b) (j,b)) = ρ.mat b b at h
+    rw [Fin.sum_univ_two] at h
+    have z : M (0,b) (0,b) = (noWrite d t n : ℂ) * ρ.mat b b :=
+      initial_survival (N := 0) d t ρ.mat b n
+    linear_combination h - z
+  change Matrix.trace (diagonal (fun u : Fin 2 × B => (f u.1 : ℂ)) * M) = _
+  rw [Matrix.trace,Fintype.sum_prod_type,Fin.sum_univ_two]
+  have z (b : B) : M (0,b) (0,b) = (noWrite d t n : ℂ) * ρ.mat b b :=
+    initial_survival (N := 0) d t ρ.mat b n
+  have tr : ∑ b, ρ.mat b b = 1 := ρ.trace_eq_one
+  simp only [diag_apply,diagonal_mul,z,two,← Finset.mul_sum,Finset.sum_sub_distrib,tr]
+  ring
+
+theorem two_sent (f : Fin 2 → ℝ) (d : ℝ) (t : ℕ → ℝ) (ρ : DensityMatrix B) (n : ℕ) :
+    sentMean (N := 1) f d t (initialBlock 0 ρ.mat) n =
+      ((f 0 : ℂ) - f 1) * (1 - (noWrite d t n : ℂ)) := by
+  rw [carrier_total,two_mean]
+  have h := two_mean f d t ρ 0
+  simp only [contactSeries,noWrite,Finset.range_zero,Finset.prod_empty,Complex.ofReal_one] at h
+  rw [h]
+  ring
+
+theorem paid_mixture (f : Fin 2 → ℝ) (d : ℝ) (t : ℕ → ℝ) (ρ : DensityMatrix B) (n : ℕ) :
+    let sent := sentMean (N := 1) f d t (initialBlock 0 ρ.mat) n
+    let gap := (f 0 : ℂ) - f 1
+    gap • (labelState (0 : Fin 1) d t ρ n).mat =
+      (gap - sent) • ρ.mat + sent • pinch id ρ.mat := by
+  dsimp only [labelState]
+  rw [two_sent,spin_mixture,smul_add,smul_smul,smul_smul]
+  congr 2
+  ring
+
+theorem paid_limit (f : Fin 2 → ℝ) (a : Circle) {z : Circle} (hz : z ≠ 1)
+    {d : ℝ} (hd : d ≠ 0) (ρ : DensityMatrix B) :
+    let t := orbitAngle a z d
+    Tendsto (fun n => (sentMean (N := 1) f d t (initialBlock 0 ρ.mat) n,
+      vonNeumannEntropy (labelState (0 : Fin 1) d t ρ n) - vonNeumannEntropy ρ))
+      atTop (𝓝 (((f 0 : ℂ) - f 1),quantumRelEnt ρ (pinchDensity id ρ))) := by
+  intro t
+  have decay : Tendsto (noWrite d t) atTop (𝓝 0) := orbit_decay a hz hd
+  refine Tendsto.prodMk_nhds ?_ (label_limit (0 : Fin 1) d t ρ decay)
+  change Tendsto (fun n => sentMean (N := 1) f d t (initialBlock 0 ρ.mat) n) atTop (𝓝 _)
+  simp_rw [two_sent f d t ρ]
+  simpa using ((tendsto_const_nhds (x := (1 : ℂ))).sub decay.ofReal).const_mul
+    ((f 0 : ℂ) - f 1)
+
+theorem rotor_pair_limit (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ} (hS : 0 < S)
+    (hm : 0 < m) (small : m < 2*(J-m)) (a : Circle) (ρ : DensityMatrix B) :
+    let g := spinDraw pc S J Q m
+    let e := spinDraw pc S (J-m) Q m
+    let f := fun j : Fin 2 => knEnergy pc S (J - j.val * m) Q
+    let t := orbitAngle a (returnTurn g e) g
+    Tendsto (fun n => (sentMean (N := 1) f g t (initialBlock 0 ρ.mat) n,
+      vonNeumannEntropy (labelState (0 : Fin 1) g t ρ n) - vonNeumannEntropy ρ))
+      atTop (𝓝 ((g : ℂ),quantumRelEnt ρ (pinchDensity id ρ))) := by
+  intro g e f t
+  have he : 0 < e := spin_draw_pos pc hS _ _ _ hm small
+  have lag : e < g := spin_detunes pc hS J Q hm.ne'
+  have nz : returnTurn g e ≠ 1 := by
+    unfold returnTurn
+    simpa using beat_lag (N := 1) he lag
+  have bill : (f 0 : ℂ) - f 1 = g := by simp [f,g,spinDraw]
+  have h := paid_limit f a nz (he.trans lag).ne' ρ
+  rw [bill] at h
+  exact h
+
+end
+end CarrierLedger
+
 end CurrentVote
 
 end FinitePeak
@@ -34375,5 +34586,18 @@ end QuarterField
 #print axioms label_limit
 #print axioms label_gibbs
 #print axioms rotor_entropy
+#print axioms trace_pair
+#print axioms carrier_balance
+#print axioms carrier_total
+#print axioms source_zero
+#print axioms initial_survival
+#print axioms initial_population
+#print axioms first_mean
+#print axioms first_sent
+#print axioms two_mean
+#print axioms two_sent
+#print axioms paid_mixture
+#print axioms paid_limit
+#print axioms rotor_pair_limit
 end
 end SpineCutBudget.Orbit

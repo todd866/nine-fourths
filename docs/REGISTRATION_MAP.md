@@ -1522,6 +1522,18 @@ where qₙ is the product of the conditional no-write probabilities. This holds 
 
 **The limit.** With the ordinary returns of the two fixed controller gaps, [Orbit.rotor_entropy](../checks/SpineOrbit.lean#L32338) gives a limiting gain of D(ρ ∥ Δρ) for every initial phase offset. This is positive precisely when some off-diagonal entry was nonzero. The result requires no input purity or thermal population assumption. Initial coherence already on the exhausted source level is outside this preparation and can survive by [Orbit.terminal_cross](../checks/SpineOrbit.lean#L31711).
 
+### Where does the source energy go during partial registration?
+
+Trace the source and label out of the joint quantum state immediately after each contact. Evaluate the pair’s energy on this reduced matrix and sum over outgoing pairs. [Orbit.carrier_total](../checks/SpineOrbit.lean#L32419) equates this sum to the decrease in mean source energy for every finite ladder and contact sequence. Using source angular momentum in the same proof accounts for that scalar charge too.
+
+**One available transition.** Write g for its positive energy drop, Qₙ for cumulative mean energy in the outgoing pairs and Δρ for the diagonal part of the input label state. Then [Orbit.paid_mixture](../checks/SpineOrbit.lean#L32524) gives
+
+ρₙ = (1 − Qₙ/g) ρ + (Qₙ/g) Δρ.
+
+For example, after transferring half the gap in expectation, each off-diagonal entry is half its original value. The entropy gain need not be half its limiting value. A diagonal input has zero gain even while energy leaves the source. With the two fixed controller frequencies, [Orbit.rotor_pair_limit](../checks/SpineOrbit.lean#L32548) gives simultaneous limits Qₙ → g and S(ρₙ) − S(ρ) → D(ρ ∥ Δρ).
+
+**More levels.** [Orbit.first_sent](../checks/SpineOrbit.lean#L32489) uses the indicator of source level zero as the charge. The outgoing carriers then count the first transition only. Its expectation is the pinching weight 1 − qₙ. Later transitions can carry additional energy. The calculation tracks energy in the emitted pairs and makes no assumption that they thermalise. Identifying this energy with heat or a memory reset cost would require further dynamics.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1561,6 +1573,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Outgoing quantum carriers | [Orbit.carrier_balance](../checks/SpineOrbit.lean#L32383) | The outgoing pair’s mean charge plus the remaining source mean equals the initial source mean. | Partial trace over the source and label gives the actual pair matrix. Each token takes half of the source level difference. |
+| Outgoing quantum carriers | [Orbit.carrier_total](../checks/SpineOrbit.lean#L32419) | Cumulative outgoing mean equals the decrease in the source mean. | Any finite ladder, any sequence of partial contacts, fresh pairs. |
+| Outgoing quantum carriers | [Orbit.first_sent](../checks/SpineOrbit.lean#L32489) | The outgoing first-transition count has expectation 1 − qₙ. | Start at index zero with at least one transition available. |
+| Outgoing quantum carriers | [Orbit.two_sent](../checks/SpineOrbit.lean#L32515) | One available transition transfers the fraction 1 − qₙ of its gap in expectation. | Applies to energy and to scalar angular momentum. |
+| Outgoing quantum carriers | [Orbit.paid_mixture](../checks/SpineOrbit.lean#L32524) | Cumulative transfer divided by a nonzero gap gives the exact weight of complete dephasing in the label channel. | Two-level source. The theorem uses a cross-multiplied identity. |
+| Outgoing quantum carriers | [Orbit.paid_limit](../checks/SpineOrbit.lean#L32534) | The pair charge and label entropy gain converge jointly to the level drop and input relative entropy of coherence. | Nonidentity phase increment, arbitrary starting offset. |
+| Outgoing quantum carriers | [Orbit.rotor_pair_limit](../checks/SpineOrbit.lean#L32548) | The limiting mean energy carried away is the first rotational energy gap while label entropy gain tends to D(ρ ∥ Δρ). | Single transition with two fixed rotor frequencies controlling the contacts. |
 | Label thermodynamics | [Orbit.fresh_iso](../checks/SpineOrbit.lean#L32181) | The contact with blank inputs is an isometry. | The underlying oscillator evolution is unitary. |
 | Label thermodynamics | [Orbit.channel_population](../checks/SpineOrbit.lean#L32214) | The reduced label populations are invariant at each contact. | Arbitrary source and label input matrix, blank pair. |
 | Label thermodynamics | [Orbit.spin_mixture](../checks/SpineOrbit.lean#L32241) | After n contacts the full label channel mixes the identity and complete label pinching with weights q and 1 − q. | A definite active initial source level. q is the product of no-write probabilities. |
@@ -4428,6 +4447,13 @@ python3 tools/registration_map.py --route Orbit.label_gibbs Orbit.label_residual
 python3 tools/registration_map.py --route Orbit.rotor_entropy Orbit.entropy_limit
 python3 tools/registration_map.py --route Orbit.rotor_entropy Orbit.spin_detunes
 python3 tools/registration_map.py --route Orbit.rotor_entropy Orbit.orbit_envelope
+python3 tools/registration_map.py --route Orbit.carrier_total Orbit.mode_conserves
+python3 tools/registration_map.py --route Orbit.carrier_balance Orbit.trace_pair
+python3 tools/registration_map.py --route Orbit.first_sent Orbit.fresh_blank
+python3 tools/registration_map.py --route Orbit.paid_mixture Orbit.spin_mixture
+python3 tools/registration_map.py --route Orbit.paid_mixture Orbit.carrier_total
+python3 tools/registration_map.py --route Orbit.rotor_pair_limit Orbit.label_limit
+python3 tools/registration_map.py --route Orbit.rotor_pair_limit Orbit.spin_detunes
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
