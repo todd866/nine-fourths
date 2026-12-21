@@ -4372,7 +4372,7 @@ python3 tools/registration_map.py --route Orbit.series_dephase_iff Orbit.termina
 python3 tools/registration_map.py --route Orbit.series_dephase_iff Orbit.fresh_support
 python3 tools/registration_map.py --route Orbit.series_dephase_iff Orbit.quiet_norm
 python3 tools/registration_map.py --route Orbit.chance_actual Orbit.mode_probability
-python3 tools/registration_map.py --route Orbit.history_gate Orbit.shift_read
+python3 tools/registration_map.py --route Orbit.history_finite Orbit.shift_read
 python3 tools/registration_map.py --route Orbit.history_bound Orbit.history_double
 python3 tools/registration_map.py --route Orbit.history_finite Orbit.visible_iterate
 python3 tools/registration_map.py --route Orbit.rotor_history Orbit.spin_detunes
