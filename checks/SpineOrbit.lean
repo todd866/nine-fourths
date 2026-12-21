@@ -18311,6 +18311,197 @@ theorem single_reply (i j : Fin m) (edge : Fin m → Fin m → Prop)
   rw [uniform]
   exact response_average _ _
 
+
+section EnergySwitch
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+/-- The nonidentity branch respects the energy observable. Applying it
+twice restores every amplitude up to the same global phase. -/
+structure EnergySwitch (E : J → ℝ) (U : Matrix J J ℂ) : Prop where
+  unit : Uᴴ * U = 1
+  conserve : U * diagonal (fun i => (E i : ℂ)) = diagonal (fun i => (E i : ℂ)) * U
+  twice : ∃ z : ℂ, U * U = diagonal (fun _ => z)
+
+variable {E : J → ℝ} {U : Matrix J J ℂ}
+
+theorem switch_diagonal (simple : Function.Injective E) (h : EnergySwitch E U) :
+    U = diagonal (fun i => U i i) := by
+  ext i j
+  by_cases eq : i = j
+  · subst j; simp
+  have a := congrFun (congrFun h.conserve i) j
+  rw [mul_diagonal,diagonal_mul,mul_comm _ (U i j)] at a
+  exact ((mul_eq_mul_left_iff.mp a).resolve_left
+    (fun p => eq (simple (Complex.ofReal_injective p.symm)))).trans
+      (diagonal_apply_ne _ eq).symm
+
+theorem switch_relative (simple : Function.Injective E) (h : EnergySwitch E U) (i j : J) :
+    U i i = U j j ∨ U i i = -U j j := by
+  obtain ⟨z,hz⟩ := h.twice
+  have e (k : J) : U k k * U k k = z := by
+    have d := congrFun (congrFun hz k) k
+    rw [switch_diagonal simple h] at d
+    simpa only [diagonal_mul,diagonal_apply_eq] using d
+  exact mul_self_eq_mul_self_iff.mp ((e i).trans (e j).symm)
+
+theorem switch_entry (simple : Function.Injective E) (h : EnergySwitch E U)
+    (ρ : Matrix J J ℂ) (i j : J) :
+    unitaryConj U ρ i j = if U i i = U j j then ρ i j else -ρ i j := by
+  have one := congrFun (congrFun h.unit j) j
+  rw [switch_diagonal simple h,diagonal_conjTranspose,diagonal_mul,diagonal_apply_eq,
+    Pi.star_apply,one_apply_eq] at one
+  unfold unitaryConj
+  conv => lhs; rw [switch_diagonal simple h,diagonal_conjTranspose,mul_diagonal,
+    diagonal_mul,Pi.star_apply]
+  split
+  next same => rw [same]; linear_combination ρ i j * one
+  next ne => rw [(switch_relative simple h i j).resolve_left ne]; linear_combination -ρ i j * one
+
+
+theorem switch_sectors (simple : Function.Injective E) (h : EnergySwitch E U) (base : J) :
+    ∃ block : J → Bool, (∀ i j, block i = block j ↔ U i i = U j j) ∧
+      ∀ ρ : DensityMatrix J,
+        mixDensity ProbDist.uniform (fun b : Bool => if b then unitaryConjDensity h.unit ρ else ρ)
+          = pinchDensity block ρ := by
+  let block := fun i => decide (U i i = U base base)
+  have same (i j : J) : block i = block j ↔ U i i = U j j := by
+    constructor
+    · intro eq
+      by_cases a : U i i = U base base
+      · have b : U j j = U base base := of_decide_eq_true (eq.symm.trans (decide_eq_true a))
+        exact a.trans b.symm
+      have b : U j j ≠ U base base := fun p => a (of_decide_eq_true (eq.trans (decide_eq_true p)))
+      exact ((switch_relative simple h i base).resolve_left a).trans
+        ((switch_relative simple h j base).resolve_left b).symm
+    · intro eq; simp [block,eq]
+  refine ⟨block,same,fun ρ => ?_⟩
+  apply DensityMatrix.ext
+  ext i j
+  simp only [mixDensity,Fintype.sum_bool,ProbDist.uniform,Fintype.card_bool,
+    Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,pinchDensity_mat,pinch_apply,
+    Bool.false_eq_true,↓reduceIte,unitaryConjDensity,switch_entry simple h,same]
+  split <;> norm_num; ring
+
+theorem qubit_switch {E : Qubit → ℝ} {U : Matrix Qubit Qubit ℂ}
+    (simple : Function.Injective E) (h : EnergySwitch E U)
+    (visible : ∃ ρ : DensityMatrix Qubit, unitaryConjDensity h.unit ρ ≠ ρ)
+    (ρ : DensityMatrix Qubit) :
+    unitaryConjDensity h.unit ρ = responsePhase true ρ := by
+  have ne : U 0 0 ≠ U 1 1 := by
+    intro eq
+    obtain ⟨σ,diff⟩ := visible
+    apply diff
+    apply DensityMatrix.ext
+    ext i j
+    change unitaryConj U σ.mat i j = _
+    rw [switch_entry simple h]
+    fin_cases i <;> fin_cases j <;> simp [eq]
+  apply DensityMatrix.ext
+  ext i j
+  change unitaryConj U ρ.mat i j = _
+  rw [switch_entry simple h]
+  fin_cases i <;> fin_cases j <;>
+    norm_num [ne,Ne.symm ne,responsePhase,unitaryConjDensity,unitaryConj,signFlip,
+      diagonal_conjTranspose,mul_diagonal,diagonal_mul]
+
+
+variable {q : ℕ}
+
+noncomputable def switchReads (W : Fin q → Matrix J J ℂ) : List (Fin q) → Matrix J J ℂ → Matrix J J ℂ
+  | [], R => R
+  | k :: ks, R =>
+    let S := switchReads W ks R
+    (2 : ℂ)⁻¹ • (S + unitaryConj (W k) S)
+
+theorem switch_reads_entry (simple : Function.Injective E) (W : Fin q → Matrix J J ℂ)
+    (h : ∀ k, EnergySwitch E (W k)) (ks : List (Fin q)) (R : Matrix J J ℂ) (i j : J) :
+    switchReads W ks R i j =
+      if ∀ k ∈ ks, W k i i = W k j j then R i j else 0 := by
+  induction ks with
+  | nil => simp [switchReads]
+  | cons k ks ih =>
+    simp only [switchReads,Matrix.smul_apply,smul_eq_mul,Matrix.add_apply,
+      switch_entry simple (h k),ih,List.forall_mem_cons]
+    by_cases e : W k i i = W k j j
+    · simp [e]; ring
+    simp [e]
+
+def signBlock (b : J → Bool) : Matrix J J ℂ :=
+  diagonal (fun i => if b i then -1 else 1)
+
+theorem sign_switch (E : J → ℝ) (b : J → Bool) : EnergySwitch E (signBlock b) := by
+  constructor
+  · ext i j
+    by_cases e : i = j
+    · subst j; cases h : b i <;> simp [signBlock,diagonal_conjTranspose,h]
+    simp [signBlock,diagonal_conjTranspose,e]
+  · simp [signBlock,diagonal_mul_diagonal,mul_comm]
+  · refine ⟨1,?_⟩
+    rw [signBlock,diagonal_mul_diagonal]
+    congr 1
+    funext i
+    cases b i <;> simp
+
+theorem switch_capacity [Nonempty J] (simple : Function.Injective E) (q : ℕ) :
+    (∃ W : Fin q → Matrix J J ℂ, (∀ k, EnergySwitch E (W k)) ∧
+      ∀ ks : List (Fin q), (∀ k, k ∈ ks) → ∀ R : Matrix J J ℂ,
+        switchReads W ks R = pinch id R) ↔ Fintype.card J ≤ 2^q := by
+  constructor
+  · rintro ⟨W,h,read⟩
+    let base := Classical.arbitrary J
+    choose block eq _ using fun k => switch_sectors simple (h k) base
+    apply transcript_bound (q := q) (fun i k => block k i)
+    intro i j same
+    by_contra ne
+    let ks := (Finset.univ : Finset (Fin q)).toList
+    let R : Matrix J J ℂ := Matrix.of fun _ _ => 1
+    have e := switch_reads_entry simple W h ks R i j
+    have agree (k : Fin q) (_ : k ∈ ks) := (eq k i j).mp (congrFun same k)
+    rw [read ks (by simp [ks]),pinch_apply,ite_eq_left agree] at e
+    simp [ne,R] at e
+  intro small
+  obtain ⟨code⟩ := Function.Embedding.nonempty_of_card_le
+    (α := J) (β := Fin q → Bool) (by simpa [Fintype.card_fun] using small)
+  let W := fun k => signBlock (fun i => code i k)
+  have h (k : Fin q) : EnergySwitch E (W k) := sign_switch E _
+  refine ⟨W,h,fun ks cover R => ?_⟩
+  ext i j
+  rw [switch_reads_entry simple W h,pinch_apply]
+  have eq : (∀ k ∈ ks, W k i i = W k j j) ↔ i = j := by
+    refine ⟨fun same => code.injective ?_,by rintro rfl; simp⟩
+    funext k
+    have a := same k (cover k)
+    simp only [W,signBlock,diagonal_apply_eq] at a
+    cases hi : code i k <;> cases hj : code j k <;> first | rfl | norm_num [hi,hj] at a
+  simp [eq]
+
+theorem energy_reply {E : Qubit → ℝ} {U : Matrix Qubit Qubit ℂ}
+    (simple : Function.Injective E) (h : EnergySwitch E U)
+    (visible : ∃ ρ : DensityMatrix Qubit, unitaryConjDensity h.unit ρ ≠ ρ)
+    (i j : Fin m) (edge : Fin m → Fin m → Prop)
+    (apart : ¬ Relation.EqvGen edge j i) (law : ProbDist (Fin m → Bool))
+    (sym : ∀ x, law.prob (componentFlip edge j x true) = law.prob x)
+    (bath : ThermalBath) (Q : ℝ) :
+    let view := directionRecord edge (fun _ => False)
+    let bit := fun x => dissent (fun _ => {j}) x i
+    (RecordRecovery.ClearGiven bath law bit view false Q ↔ bath.kT * Real.log 2 ≤ Q) ∧
+    ∀ ρ : DensityMatrix Qubit,
+      mixDensity (pushDist bit law) (fun b => if b then unitaryConjDensity h.unit ρ else ρ)
+        = pinchDensity id ρ := by
+  intro view bit
+  have link := single_reply i j edge apart law sym bath Q
+  refine ⟨link.2.1,fun ρ => ?_⟩
+  have eq : (fun b : Bool => if b then unitaryConjDensity h.unit ρ else ρ) =
+      fun b => responsePhase false (responsePhase b ρ) := by
+    funext b
+    cases b
+    · rfl
+    exact qubit_switch simple h visible ρ
+  rw [eq]
+  exact link.2.2 false ρ
+
+end EnergySwitch
+
 end CurrentVote
 
 end FinitePeak
@@ -19344,5 +19535,14 @@ end QuarterField
 #print axioms response_symmetry
 #print axioms symmetric_reply
 #print axioms single_reply
+#print axioms switch_diagonal
+#print axioms switch_relative
+#print axioms switch_entry
+#print axioms switch_sectors
+#print axioms qubit_switch
+#print axioms switch_reads_entry
+#print axioms sign_switch
+#print axioms switch_capacity
+#print axioms energy_reply
 end
 end SpineCutBudget.Orbit

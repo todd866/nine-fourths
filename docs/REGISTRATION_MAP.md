@@ -842,6 +842,14 @@ With a disconnected voting input, [Orbit.hidden_dephase](../checks/SpineOrbit.le
 
 [Orbit.response_coherence](../checks/SpineOrbit.lean#L18229) and [Orbit.response_symmetry](../checks/SpineOrbit.lean#L18236) isolate the missing physical premise. For a coherent input the averaged phase cancels exactly when the two weights agree. Geometry supplies the hidden pair. For one disconnected voting input, [Orbit.single_reply](../checks/SpineOrbit.lean#L18282) derives a fair response independent of the entire comparison record when the preparation assigns equal probability to configurations related by the component flip. The whole distribution can be nonuniform. The argument uses [Orbit.symmetric_reply](../checks/SpineOrbit.lean#L18259) and requires the component reversal to change every decision. A general majority can fail that requirement. No duration or order of observation enters these statements.
 
+### Which reversible switches force phase reversal?
+
+Take distinct energy levels. Assume the switch is unitary, commutes with the energy observable and squares to a common phase. [Orbit.switch_diagonal](../checks/SpineOrbit.lean#L18327) and [Orbit.switch_relative](../checks/SpineOrbit.lean#L18338) force the phases to be equal or opposite. For two levels, [Orbit.qubit_switch](../checks/SpineOrbit.lean#L18385) shows that any switch changing at least one density matrix gives exactly the phase action used above. [Orbit.energy_reply](../checks/SpineOrbit.lean#L18478) combines this with a symmetric hidden input. The reset threshold concerns the decision bit. The model still supplies the coupling to a nontrivial switch and the symmetry of its preparation.
+
+For more levels, [Orbit.switch_sectors](../checks/SpineOrbit.lean#L18361) gives at most two sectors per binary average. Coherence within each sector survives. [Orbit.switch_reads_entry](../checks/SpineOrbit.lean#L18416) shows that the surviving entries depend only on which switches occur. Order and repetition make no difference for these averaged channels. The list is a way to compose maps and supplies no clock.
+
+[Orbit.switch_capacity](../checks/SpineOrbit.lean#L18445) proves the exact design bound. To separate d levels with q switches requires d ≤ 2^q, and distinct binary words achieve it. This uses the same counting argument as the hidden connection test. It assumes independent fair averaging at each application. It leaves open which switches the oscillator dynamics selects and whether repeated contacts supply independent choices.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -881,6 +889,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Energy and phase | [Orbit.switch_diagonal](../checks/SpineOrbit.lean#L18327) | Commuting with a simple energy observable forces the switch to be diagonal in its energy basis. | Distinct energies. |
+| Energy and phase | [Orbit.switch_relative](../checks/SpineOrbit.lean#L18338) | Every pair of switch phases agrees or differs by a sign. | Squaring the switch gives a scalar operator. |
+| Energy and phase | [Orbit.switch_sectors](../checks/SpineOrbit.lean#L18361) | The equal mixture of the switch and identity pinches into at most two sectors. | A sector may contain many states. |
+| Energy and phase | [Orbit.qubit_switch](../checks/SpineOrbit.lean#L18385) | Any observable nontrivial switch acts as the specified qubit phase reversal. | Simple energy spectrum, unitary, energy conservation and a common phase on squaring. |
+| Energy and phase | [Orbit.switch_reads_entry](../checks/SpineOrbit.lean#L18416) | A coherence survives precisely when every applied switch assigns both levels the same phase, assuming a nonzero initial entry. | Each averaging operation uses equal weights. |
+| Energy and phase | [Orbit.switch_capacity](../checks/SpineOrbit.lean#L18445) | Full energy dephasing is achievable with q binary averages exactly when the number of levels is at most 2^q. | Nonempty finite simple spectrum. Switches may be designed freely within the stated class. |
+| Energy and phase | [Orbit.energy_reply](../checks/SpineOrbit.lean#L18478) | A symmetric hidden input gives exact qubit dephasing for every nontrivial switch in this class and a one-bit clearing threshold. | A single disconnected voting input, component symmetry and identity on the other branch. |
 | Hidden response | [Orbit.single_reply](../checks/SpineOrbit.lean#L18282) | A disconnected sole input under component symmetry gives an independent fair switch bit, exact dephasing and a one-bit clearing threshold. | The preparation must preserve probability under that component reversal. |
 | Hidden response | [Orbit.symmetric_reply](../checks/SpineOrbit.lean#L18259) | A probability-preserving involution fixing the view and reversing the bit makes the bit independent of the view. | Exact symmetry and finite spaces. |
 | Hidden response | [Orbit.response_reset](../checks/SpineOrbit.lean#L18176) | Zero heat suffices to clear the switch bit given the comparison record exactly when all voting inputs connect to the target. | Full support on sign configurations, no self input, ideal entropy budget. |
@@ -2690,6 +2705,14 @@ python3 tools/registration_map.py --route Orbit.response_correct Orbit.response_
 python3 tools/registration_map.py --route Orbit.hidden_dephase Orbit.hidden_switch
 python3 tools/registration_map.py --route Orbit.hidden_dephase Orbit.response_average
 python3 tools/registration_map.py --route Orbit.response_symmetry Orbit.response_coherence
+python3 tools/registration_map.py --route Orbit.energy_reply Orbit.qubit_switch
+python3 tools/registration_map.py --route Orbit.energy_reply Orbit.single_reply
+python3 tools/registration_map.py --route Orbit.switch_capacity Orbit.transcript_bound
+python3 tools/registration_map.py --route Orbit.switch_capacity Orbit.switch_sectors
+python3 tools/registration_map.py --route Orbit.switch_capacity Orbit.switch_reads_entry
+python3 tools/registration_map.py --route Orbit.switch_capacity Orbit.sign_switch
+python3 tools/registration_map.py --route Orbit.switch_sectors Orbit.switch_relative
+python3 tools/registration_map.py --route Orbit.switch_relative Orbit.switch_diagonal
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
