@@ -21138,6 +21138,232 @@ theorem cut_info_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField 
 
 end ContactInformation
 
+
+section PreparedControl
+open CutStationarity PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare
+open scoped Matrix.Norms.L2Operator Kronecker
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+structure ControlBank (J : Type) [Fintype J] [DecidableEq J] where
+  A : Type
+  [fin : Fintype A]
+  [dec : DecidableEq A]
+  law : ProbDist A
+  gate : A → Matrix J J ℂ
+  rev : ∀ a, (gate a)ᴴ * gate a = 1
+
+attribute [local instance] ControlBank.fin ControlBank.dec
+
+theorem bank_unit (P : ControlBank J) :
+    (blockDiagonal P.gate)ᴴ * blockDiagonal P.gate = 1 := by
+  rw [blockDiagonal_conjTranspose,← blockDiagonal_mul]
+  simp only [P.rev]
+  exact blockDiagonal_one
+
+noncomputable def bankJoint (P : ControlBank J) (ρ : DensityMatrix J) :=
+  unitaryConjDensity (bank_unit P) (kronDensity ρ (classicalState P.law))
+
+noncomputable def bankMean (P : ControlBank J) (R : Matrix J J ℂ) :=
+  ∑ a, (P.law.prob a : ℂ) • unitaryConj (P.gate a) R
+
+theorem bank_blocks (P : ControlBank J) (ρ : DensityMatrix J) :
+    (bankJoint P ρ).mat = blockDiagonal (fun a =>
+      (P.law.prob a : ℂ) • unitaryConj (P.gate a) ρ.mat) := by
+  have init : (kronDensity ρ (classicalState P.law)).mat =
+      blockDiagonal (fun a => (P.law.prob a : ℂ) • ρ.mat) := by
+    ext ⟨i,a⟩ ⟨j,b⟩
+    by_cases h : a = b <;> simp [kronDensity,classicalState,blockDiagonal_apply,h,mul_comm]
+  change unitaryConj _ _ = _
+  rw [unitaryConj,init,blockDiagonal_conjTranspose,← blockDiagonal_mul,← blockDiagonal_mul]
+  simp only [Matrix.mul_smul,Matrix.smul_mul,unitaryConj]
+
+theorem bank_system (P : ControlBank J) (ρ : DensityMatrix J) :
+    (margL (bankJoint P ρ)).mat = bankMean P ρ.mat := by
+  ext i j
+  change partialTraceRight _ _ _ = _
+  simp [partialTraceRight_apply,bank_blocks,bankMean,Matrix.sum_apply,blockDiagonal_apply]
+
+theorem bank_restored (P : ControlBank J) (ρ : DensityMatrix J) :
+    margM (bankJoint P ρ) = classicalState P.law := by
+  apply DensityMatrix.ext
+  ext a b
+  change partialTraceLeft _ _ _ = _
+  rw [partialTraceLeft_apply,bank_blocks]
+  by_cases e : a = b
+  · subst b
+    have tr : ∑ i, unitaryConj (P.gate a) ρ.mat i i = 1 :=
+      (unitaryConjDensity (P.rev a) ρ).trace_eq_one
+    simp [blockDiagonal_apply,← Finset.mul_sum,tr,classicalState]
+  simp [blockDiagonal_apply,e,classicalState]
+
+theorem bank_info (P : ControlBank J) (ρ : DensityMatrix J) :
+    CutStationarity.mutualInfo (bankJoint P ρ) =
+      vonNeumannEntropy (margL (bankJoint P ρ)) - vonNeumannEntropy ρ := by
+  rw [CutStationarity.mutualInfo,bank_restored,bankJoint,vonNeumann_unitaryConj,entropy_kron]
+  ring
+
+noncomputable def bankStart (J : Type) [Fintype J] [DecidableEq J] : ControlBank J where
+  A := Unit
+  law := ProbDist.pointMass ()
+  gate _ := 1
+  rev _ := by simp
+
+theorem bank_initial (R : Matrix J J ℂ) : bankMean (bankStart J) R = R := by
+  change (∑ _ : Unit, ((ProbDist.pointMass ()).prob () : ℂ) • unitaryConj 1 R) = R
+  simp [ProbDist.pointMass,unitaryConj]
+
+noncomputable def bankChain (P Q : ControlBank J) : ControlBank J where
+  A := P.A × Q.A
+  law := P.law.prod Q.law
+  gate a := P.gate a.1 * Q.gate a.2
+  rev a := by
+    rw [conjTranspose_mul,Matrix.mul_assoc,← Matrix.mul_assoc (P.gate a.1)ᴴ,
+      P.rev,one_mul,Q.rev]
+
+theorem bank_chain (P Q : ControlBank J) (R : Matrix J J ℂ) :
+    bankMean (bankChain P Q) R = bankMean P (bankMean Q R) := by
+  change (∑ a : P.A × Q.A, ((P.law.prod Q.law).prob a : ℂ) •
+    unitaryConj (P.gate a.1 * Q.gate a.2) R) = _
+  rw [Fintype.sum_prod_type]
+  simp only [bankMean,ProbDist.prod,unitaryConj,
+    Matrix.mul_sum,Matrix.sum_mul,Finset.smul_sum,Matrix.mul_smul,Matrix.smul_mul,
+    conjTranspose_mul,Matrix.mul_assoc,Complex.ofReal_mul,smul_smul]
+
+noncomputable def bankTurn (U : Matrix J J ℂ) (h : Uᴴ * U = 1) : ControlBank J where
+  A := Unit
+  law := ProbDist.pointMass ()
+  gate _ := U
+  rev _ := h
+
+theorem bank_turn (U : Matrix J J ℂ) (h : Uᴴ * U = 1) (R : Matrix J J ℂ) :
+    bankMean (bankTurn U h) R = unitaryConj U R := by
+  change (∑ _ : Unit, ((ProbDist.pointMass ()).prob () : ℂ) • unitaryConj U R) = _
+  simp [ProbDist.pointMass]
+
+noncomputable def bankBit (E : J → ℝ) (t r : ℝ) (hr : 0 ≤ r) : ControlBank J where
+  A := Bool
+  law := gapWeight r hr
+  gate b := diagonal fun i => gapPhase E t (i,b)
+  rev b := by
+    rw [diagonal_conjTranspose,diagonal_mul_diagonal]
+    cases b <;> simp [gapPhase,Complex.conj_mul',phase_at_unit]
+
+theorem bank_bit (E : J → ℝ) (t r : ℝ) (hr : 0 ≤ r) (R : Matrix J J ℂ) :
+    bankMean (bankBit E t r hr) R = phaseContact (phaseAt t ∘ E) r R := by
+  change (∑ b : Bool, ((gapWeight r hr).prob b : ℂ) •
+    unitaryConj (diagonal fun i => gapPhase E t (i,b)) R) = _
+  rw [Fintype.sum_bool]
+  ext i j
+  rw [phase_entry]
+  simp [unitaryConj,diagonal_conjTranspose,
+    mul_diagonal,diagonal_mul,gapPhase,gapWeight,contactFactor,div_eq_mul_inv]
+  ring
+
+noncomputable def bankList (E : J → ℝ) (r : ℝ) (hr : 0 ≤ r) : List ℝ → ControlBank J
+  | [] => bankStart J
+  | t :: ts => bankChain (bankBit E t r hr) (bankList E r hr ts)
+
+theorem bank_list (E : J → ℝ) (r : ℝ) (hr : 0 ≤ r) (ts : List ℝ) (R : Matrix J J ℂ) :
+    bankMean (bankList E r hr ts) R = gapContacts E r ts R := by
+  induction ts with
+  | nil => exact bank_initial R
+  | cons t ts ih => rw [bankList,bank_chain,bank_bit,ih,gapContacts]
+
+theorem bank_recover (P : ControlBank J) (ρ : DensityMatrix J) :
+    unitaryConj (blockDiagonal P.gate)ᴴ (bankJoint P ρ).mat =
+      (kronDensity ρ (classicalState P.law)).mat := by
+  let U := blockDiagonal P.gate
+  let X := (kronDensity ρ (classicalState P.law)).mat
+  change unitaryConj Uᴴ (unitaryConj U X) = X
+  have inv : Uᴴ * U = 1 := bank_unit P
+  rw [unitaryConj,unitaryConj,conjTranspose_conjTranspose,← Matrix.mul_assoc,
+    ← Matrix.mul_assoc,inv,one_mul,Matrix.mul_assoc,inv,mul_one]
+
+theorem bank_size (E : J → ℝ) (r : ℝ) (hr : 0 ≤ r) (ts : List ℝ) :
+    Fintype.card (bankList E r hr ts).A = 2 ^ ts.length := by
+  induction ts with
+  | nil => exact Fintype.card_unit
+  | cons t ts ih =>
+    change Fintype.card (Bool × (bankList E r hr ts).A) = _
+    rw [Fintype.card_prod,Fintype.card_bool,ih,List.length_cons,pow_succ']
+
+theorem bank_list_info (E : J → ℝ) (r : ℝ) (hr : 0 ≤ r) (ts : List ℝ)
+    (ρ : DensityMatrix J) :
+    CutStationarity.mutualInfo (bankJoint (bankList E r hr ts) ρ) =
+      (gapLedger E r hr ρ ts).2 := by
+  have eq : margL (bankJoint (bankList E r hr ts) ρ) = (gapLedger E r hr ρ ts).1 := by
+    apply DensityMatrix.ext
+    rw [bank_system,bank_list,gap_ledger_state]
+  rw [bank_info,eq,gap_ledger_info]
+
+variable {B : Type} [Fintype B] [DecidableEq B]
+
+noncomputable def intervalBank (G : QuantumHistory J B) (E : ℕ → J → ℝ) (p : ℕ) :
+    ℕ → ControlBank J
+  | 0 => bankStart J
+  | n+1 => bankChain (bankList (E (p+n)) 1 zero_le_one (gapTimes (E (p+n))))
+      (bankChain (bankTurn (G.U (p+n)) (G.unitary (p+n))) (intervalBank G E p n))
+
+omit [Fintype B] [DecidableEq B] in
+theorem interval_size (G : QuantumHistory J B) (E : ℕ → J → ℝ) (p n : ℕ) :
+    Fintype.card (intervalBank G E p n).A =
+      2 ^ (∑ i ∈ Finset.range n, (gapTimes (E (p+i))).length) := by
+  induction n with
+  | zero =>
+    rw [Finset.sum_range_zero,pow_zero]
+    exact Fintype.card_unit
+  | succ n ih =>
+    change Fintype.card ((bankList (E (p+n)) 1 zero_le_one (gapTimes (E (p+n)))).A ×
+      (Unit × (intervalBank G E p n).A)) = _
+    rw [Fintype.card_prod,Fintype.card_prod,Fintype.card_unit,one_mul,bank_size,ih,
+      Finset.sum_range_succ,pow_add,mul_comm]
+
+theorem interval_read (G : QuantumHistory J B) (E : ℕ → J → ℝ)
+    (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j) (p n : ℕ) :
+    bankMean (intervalBank G E p n) (G.state p).mat = (G.state (p+n)).mat := by
+  induction n with
+  | zero => exact bank_initial _
+  | succ n ih =>
+    rw [intervalBank,bank_chain,bank_list,bank_chain,bank_turn,ih,Nat.add_succ,
+      QuantumHistory.state_succ,balanced_gap _ _ (matchE (p+n))]
+    rfl
+
+theorem interval_info (G : QuantumHistory J B) (E : ℕ → J → ℝ)
+    (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j) {p q : ℕ} (h : p ≤ q) :
+    CutStationarity.mutualInfo (bankJoint (intervalBank G E p (q-p)) (G.state p)) =
+      ∑ m ∈ Finset.Ico p q, gapInfo (E m) (G.pre m) := by
+  have eq : margL (bankJoint (intervalBank G E p (q-p)) (G.state p)) = G.state q := by
+    apply DensityMatrix.ext
+    rw [bank_system,interval_read G E matchE,Nat.add_sub_of_le h]
+  rw [bank_info,eq]
+  simp only [gap_info_step G E matchE]
+  exact (Finset.sum_Ico_sub (fun m => vonNeumannEntropy (G.state m)) h).symm
+
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {d : ℕ} {H : Measurer d}
+
+noncomputable def bankGain (D : Reading H) (L : EnergyReading D) (k : Fin d → ℝ) :=
+  let P := D.cut.pencil k
+  let G := (D.quantum.quantum k).hist
+  CutStationarity.mutualInfo (bankJoint (intervalBank G (L.levels k) P.p (P.q-P.p)) (G.state P.p))
+
+theorem bank_gain (D : Reading H) (L : EnergyReading D) (k : Fin d → ℝ) :
+    bankGain D L k = cutInfo D L k :=
+  interval_info (D.quantum.quantum k).hist _ (L.agrees k) (D.cut.pencil k).hpq
+
+theorem bank_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (L : ∀ x, EnergyReading (R x)) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → bankGain (R x) (L x) k =
+        (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  simp only [bank_gain]
+  exact cut_info_field R E hd L
+
+end PreparedControl
+
 end CurrentVote
 
 end FinitePeak
@@ -22342,5 +22568,23 @@ end QuarterField
 #print axioms cut_info_pos
 #print axioms cut_info_bounds
 #print axioms cut_info_field
+#print axioms bank_unit
+#print axioms bank_blocks
+#print axioms bank_system
+#print axioms bank_restored
+#print axioms bank_info
+#print axioms bank_initial
+#print axioms bank_chain
+#print axioms bank_turn
+#print axioms bank_bit
+#print axioms bank_list
+#print axioms bank_recover
+#print axioms bank_size
+#print axioms bank_list_info
+#print axioms interval_size
+#print axioms interval_read
+#print axioms interval_info
+#print axioms bank_gain
+#print axioms bank_field
 end
 end SpineCutBudget.Orbit

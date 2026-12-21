@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. Its entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) separates a reversible loss of visibility from the effect of replacing a correlated input. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
+1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. Its entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) separates a reversible loss of visibility from the effect of replacing a correlated input. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
 2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction. The [information scan](#what-can-the-information-scan-determine) recovers the spatial response and tests whether the exchange model can realize a changing history. The [current construction](#can-currents-generate-the-probe-scale) starts from a trajectory without supplying its conformal profile. The [axis calibration](#can-the-probes-identify-the-light-cone) replaces the initial null scan with individual channels and pair sums.
 
 [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L301) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
@@ -974,6 +974,14 @@ Across a horizon interval, [Orbit.cut_info_pos](../checks/SpineOrbit.lean#L21109
 
 [Orbit.cut_info_field](../checks/SpineOrbit.lean#L21128) equates the Einstein criterion with matching this correlation sum to η ΔA in every null direction under the existing geometry and two flux equalities. The agreement of the energy classes with the horizon blocks is still supplied.
 
+### Do the correlations survive to the end of the interval?
+
+Prepare one register of independent bits at the start. Its basis words select products of the phase gates and the intervening system unitaries. [Orbit.bank_unit](../checks/SpineOrbit.lean#L21157) gives a single joint unitary with no intermediate discard. [Orbit.interval_size](../checks/SpineOrbit.lean#L21308) counts the register dimension as 2ᴺ for N scheduled contacts. This avoids mid-interval replacement by supplying the independent bits in advance.
+
+[Orbit.interval_read](../checks/SpineOrbit.lean#L21321) recovers the final system state. [Orbit.bank_restored](../checks/SpineOrbit.lean#L21186) shows that even the entire register viewed alone has its original state. Yet [Orbit.interval_info](../checks/SpineOrbit.lean#L21331) identifies the mutual information between the system and that register at the end with the sum generated at the individual contacts. This equality concerns the whole register. It does not assert that every individual pair retains its earlier correlation.
+
+[Orbit.bank_recover](../checks/SpineOrbit.lean#L21272) restores the initial product by reversing the joint gate. The unchanged register marginal therefore cannot by itself establish that the register is independent and ready for reuse. [Orbit.bank_field](../checks/SpineOrbit.lean#L21354) connects the final mutual information to η ΔA under the existing horizon assumptions. The result gives no autonomous source of independent inputs, no permanent loss of joint access and no conservation guarantee for arbitrary intervening gates.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1013,6 +1021,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Prepared control register | [Orbit.bank_unit](../checks/SpineOrbit.lean#L21157) | A register selecting a unitary system gate in each basis state defines one joint unitary. | Finite classical control register. |
+| Prepared control register | [Orbit.bank_restored](../checks/SpineOrbit.lean#L21186) | The entire register has its original reduced state after the interaction. | Initial product with the system and a diagonal register state. |
+| Prepared control register | [Orbit.bank_recover](../checks/SpineOrbit.lean#L21272) | The inverse joint operation recovers the initial product state. | Requires access to both systems and their correlations. |
+| Prepared control register | [Orbit.bank_list_info](../checks/SpineOrbit.lean#L21290) | For any fixed population ratio the final joint mutual information equals the sum over phase contacts. | Independent input bits prepared together. |
+| Prepared control register | [Orbit.interval_size](../checks/SpineOrbit.lean#L21308) | The register dimension is two to the total number of scheduled gap contacts. | Size of this construction. No minimality claim. |
+| Prepared control register | [Orbit.interval_read](../checks/SpineOrbit.lean#L21321) | One joint gate reproduces the system state after all cuts and intervening gates. | Balanced gap inputs and matching energy classes. |
+| Prepared control register | [Orbit.interval_info](../checks/SpineOrbit.lean#L21331) | Final mutual information with the whole register equals the sum of contact mutual informations. | Fixed finite interval, with the system prepared at its starting cut. |
+| Prepared control register | [Orbit.bank_field](../checks/SpineOrbit.lean#L21354) | The Einstein criterion uses one final system–register mutual information per null direction. | Matching energy classes, supplied geometry and tight flux accounting. |
 | Contact correlations | [Orbit.gap_marginal](../checks/SpineOrbit.lean#L21006) | The system marginal equals the phase contact used in the gap schedule. | Independent diagonal two-level preparation at each contact. |
 | Contact correlations | [Orbit.gap_auxiliary](../checks/SpineOrbit.lean#L21014) | The full auxiliary marginal returns unchanged. | Joint correlations may remain. |
 | Contact correlations | [Orbit.gap_information](../checks/SpineOrbit.lean#L21029) | The mutual information of the outgoing pair equals the system entropy gain. | Unitary interaction and initially independent systems. |
@@ -3006,6 +3022,11 @@ python3 tools/registration_map.py --route Orbit.cut_info_field Orbit.gap_auxilia
 python3 tools/registration_map.py --route Orbit.cut_info_bounds Orbit.gap_marginal
 python3 tools/registration_map.py --route Orbit.cut_info_pos Orbit.gap_info_pos
 python3 tools/registration_map.py --route Orbit.gap_info_relative Orbit.gap_information
+python3 tools/registration_map.py --route Orbit.bank_field Orbit.bank_restored
+python3 tools/registration_map.py --route Orbit.bank_field Orbit.bank_bit
+python3 tools/registration_map.py --route Orbit.bank_recover Orbit.bank_unit
+python3 tools/registration_map.py --route Orbit.interval_size Orbit.bank_size
+python3 tools/registration_map.py --route Orbit.bank_list_info Orbit.gap_information
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
