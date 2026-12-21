@@ -37374,6 +37374,170 @@ theorem ready_cost (μ : ProbDist (Fin (2^k))) :
 end
 end TargetBalance
 
+section TwoPassRelay
+noncomputable section
+variable {k n : ℕ} (b : Fin (2^k) → Bool) (j : Fin n)
+
+def tapTarget (j : Fin n) : Equiv.Perm (Bool × (Fin (2^k) × (Fin n → Bool))) where
+  toFun p := (p.1 ^^ p.2.2 j,p.2)
+  invFun p := (p.1 ^^ p.2.2 j,p.2)
+  left_inv p := by simp
+  right_inv p := by simp
+
+def relayPass :=
+  (tapTarget (k := k) j).trans
+    (Equiv.prodCongr (Equiv.refl Bool) (splitControl b (sharedFlip (Fin n))))
+
+def relayCycle := (relayPass b j).trans (relayPass b j)
+
+theorem relay_action (a : Bool) (i : Fin (2^k)) (x : Fin n → Bool) :
+    relayCycle b j (a,i,x) = (a ^^ b i,i,x) := by
+  simp [relayCycle,relayPass,tapTarget,splitControl,sharedFlip]
+  cases b i <;> cases a <;> simp
+
+theorem relay_inverse : Function.Involutive (relayCycle b j) := by
+  rintro ⟨a,i,x⟩
+  rw [relay_action,relay_action]
+  simp
+
+def relayJoint (M : Matrix Bool Bool ℂ)
+    (R : Matrix (Fin (2^k) × (Fin n → Bool)) (Fin (2^k) × (Fin n → Bool)) ℂ) :=
+  (Matrix.kroneckerMap (· * ·) M R).submatrix (relayCycle b j) (relayCycle b j)
+
+variable (M : Matrix Bool Bool ℂ)
+    (R : Matrix (Fin (2^k) × (Fin n → Bool)) (Fin (2^k) × (Fin n → Bool)) ℂ)
+
+theorem relay_entry (a c : Bool) (i l : Fin (2^k)) (x y : Fin n → Bool) :
+    relayJoint b j M R (a,i,x) (c,l,y) =
+      M (a ^^ b i) (c ^^ b l) * R (i,x) (l,y) := by
+  simp only [relayJoint,submatrix_apply,relay_action,kroneckerMap_apply]
+
+theorem relay_undo :
+    (relayJoint b j M R).submatrix (relayCycle b j) (relayCycle b j) =
+      Matrix.kroneckerMap (· * ·) M R := by
+  ext p q : 1
+  simp only [relayJoint,submatrix_apply,relay_inverse b j p,relay_inverse b j q]
+
+theorem relay_visibility (hm : M.trace = 1) (i l : Fin (2^k)) (x y : Fin n → Bool) :
+    partialTraceLeft (relayJoint b j M R) (i,x) (l,y) =
+      (if b i = b l then 1 else M false true + M true false) * R (i,x) (l,y) := by
+  simp only [Matrix.trace,diag_apply,Fintype.sum_bool] at hm
+  simp only [partialTraceLeft,Matrix.of_apply,Fintype.sum_bool,relay_entry,← add_mul]
+  have h := (add_comm _ _).trans hm
+  cases b i <;> cases b l <;> simp [hm,h,add_comm]
+
+theorem relay_targets (hm : M.trace = 1) :
+    partialTraceLeft (partialTraceLeft (relayJoint b j M R)) = partialTraceLeft R := by
+  ext x y : 1
+  change (∑ i, partialTraceLeft (relayJoint b j M R) (i,x) (i,y)) = ∑ i, R (i,x) (i,y)
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [relay_visibility b j M R hm]
+  simp
+
+theorem relay_pinch (hm : M.trace = 1) (erase : M false true + M true false = 0) :
+    partialTraceLeft (relayJoint b j M R) =
+      pinch (fun p => b p.1) R := by
+  ext ⟨i,x⟩ ⟨l,y⟩ : 1
+  rw [relay_visibility b j M R hm,pinch_apply]
+  by_cases e : b i = b l <;> simp [e,erase]
+
+theorem relay_label (hm : M.trace = 1) (erase : M false true + M true false = 0) :
+    partialTraceRight (partialTraceLeft (relayJoint b j M R)) =
+      pinch b (partialTraceRight R) := by
+  rw [relay_pinch b j M R hm erase]
+  ext i l : 1
+  by_cases e : b i = b l <;> simp [partialTraceRight,pinch_apply,e]
+
+def relaySeed (p : ℂ) : Matrix Bool Bool ℂ :=
+  Matrix.diagonal (fun a => if a then p else 1-p)
+
+theorem seeded_dephase (p : ℂ) :
+    partialTraceRight (partialTraceLeft (relayJoint b j (relaySeed p) R)) =
+      pinch b (partialTraceRight R) := by
+  apply relay_label
+  · simp [relaySeed,Matrix.trace]
+  · simp [relaySeed]
+
+theorem blank_witness (i : Fin (2^k)) (x : Fin n → Bool) (a : Bool) :
+    relayJoint b j (relaySeed 0) R (a,i,x) (a,i,x) =
+      if a = b i then R (i,x) (i,x) else 0 := by
+  rw [relay_entry]
+  cases a <;> cases b i <;> simp [relaySeed]
+
+theorem random_witness (i : Fin (2^k)) (x y : Fin n → Bool) (a c : Bool) :
+    relayJoint b j (relaySeed (1/2)) R (a,i,x) (c,i,y) =
+      relaySeed (1/2) a c * R (i,x) (i,y) := by
+  rw [relay_entry]
+  cases a <;> cases c <;> cases b i <;> norm_num [relaySeed,Matrix.diagonal_apply]
+
+theorem random_marginal (hR : R.trace = 1) :
+    partialTraceRight (relayJoint b j (relaySeed (1/2)) R) = relaySeed (1/2) := by
+  ext a c : 1
+  simp only [partialTraceRight,Matrix.of_apply,Fintype.sum_prod_type,random_witness,
+    ← Finset.mul_sum]
+  simp only [Matrix.trace,diag_apply,Fintype.sum_prod_type] at hR
+  rw [hR,mul_one]
+
+theorem relay_clear (μ : ProbDist (Fin (2^k))) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath μ b (fun _ => ()) false Q ↔
+      bath.kT * shannonEntropy (pushDist b μ) ≤ Q := by
+  let f := fun c : Bool => (c,())
+  have inj : Function.Injective f := fun _ _ h => congrArg Prod.fst h
+  have h := shannonEntropy_push_of_injective inj (pushDist b μ)
+  rw [pushDist_pushDist] at h
+  rw [RecordRecovery.clear_given_iff,pushDist_const,shannonEntropy_pointMass,sub_zero]
+  rw [← h]
+  rfl
+
+theorem blank_heat (ρ σ : DensityMatrix (Fin (2^k))) (input : partialTraceRight R = ρ.mat)
+    (output : partialTraceRight (partialTraceLeft (relayJoint b j (relaySeed 0) R)) = σ.mat)
+    (bath : ThermalBath) (Q : ℝ)
+    (clear : RecordRecovery.ClearGiven bath (diagDist ρ) b (fun _ => ()) false Q) :
+    bath.kT * (vonNeumannEntropy σ - vonNeumannEntropy ρ) ≤ Q := by
+  rw [seeded_dephase,input] at output
+  have eq : σ = pinchDensity b ρ := DensityMatrix.ext output.symm
+  rw [eq]
+  rw [relay_clear,← blockDist_eq_pushDist] at clear
+  exact le_trans (mul_le_mul_of_nonneg_left (vonNeumann_pinch_sub_le b ρ)
+    bath.kT_pos.le) clear
+
+def relaySign (a : Bool) : ℂ := if a then -1 else 1
+
+def relaySlice (s : Bool)
+    (T : Matrix (Bool × Fin (2^k) × (Fin n → Bool)) (Bool × Fin (2^k) × (Fin n → Bool)) ℂ)
+    (u v : Fin (2^k) × (Fin n → Bool)) :=
+  (T (false,u) (false,v) + T (true,u) (true,v) +
+    relaySign s * (T (false,u) (true,v) + T (true,u) (false,v))) / 2
+
+theorem relay_eraser (p : ℂ) (s : Bool) (i l : Fin (2^k)) (x y : Fin n → Bool) :
+    relaySign (s && b i) *
+      relaySlice s (relayJoint b j (relaySeed p) R) (i,x) (l,y) *
+      relaySign (s && b l) = R (i,x) (l,y) / 2 := by
+  simp only [relaySlice,relay_entry]
+  cases s <;> cases b i <;> cases b l <;>
+    simp [relaySeed,relaySign] <;> ring
+
+theorem random_decoupled :
+    pinch (fun z => z.2.1) (relayJoint b j (relaySeed (1/2)) R) =
+      Matrix.kroneckerMap (· * ·) (relaySeed (1/2)) (pinch Prod.fst R) := by
+  ext ⟨a,i,x⟩ ⟨c,l,y⟩ : 1
+  simp only [pinch_apply,kroneckerMap_apply]
+  by_cases h : i = l
+  · subst l
+    simp only [ite_true,random_witness]
+  · simp [h]
+
+theorem relay_reassembled (p : ℂ) (i l : Fin (2^k)) (x y : Fin n → Bool) :
+    (∑ s, relaySign (s && b i) *
+      relaySlice s (relayJoint b j (relaySeed p) R) (i,x) (l,y) *
+      relaySign (s && b l)) = R (i,x) (l,y) := by
+  simp only [relay_eraser,Fintype.sum_bool]
+  ring
+
+end
+end TwoPassRelay
+
 end CurrentVote
 
 end FinitePeak
@@ -39702,5 +39866,22 @@ end QuarterField
 #print axioms flip_ceiling
 #print axioms flip_attain
 #print axioms ready_cost
+#print axioms relay_action
+#print axioms relay_inverse
+#print axioms relay_entry
+#print axioms relay_undo
+#print axioms relay_visibility
+#print axioms relay_targets
+#print axioms relay_pinch
+#print axioms relay_label
+#print axioms seeded_dephase
+#print axioms blank_witness
+#print axioms random_witness
+#print axioms random_marginal
+#print axioms relay_clear
+#print axioms blank_heat
+#print axioms relay_eraser
+#print axioms random_decoupled
+#print axioms relay_reassembled
 end
 end SpineCutBudget.Orbit

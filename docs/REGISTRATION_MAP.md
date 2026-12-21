@@ -1831,6 +1831,21 @@ With I₀ zero and n positive, [Orbit.flip_ceiling](../checks/SpineOrbit.lean#L3
 
 This accounts for classical ensembles of the decoded basis inputs. The bound assumes the stated preparation process. It leaves open how the interaction is selected, how expensive its gates are and which records persist after the label becomes inaccessible.
 
+### Can occupied targets relay a record and still return to their initial state?
+
+After the basis change in [Orbit.split_decode](../checks/SpineOrbit.lean#L37122), let B be a Boolean function of the visit label. XOR one target into a separate memory, then flip every target by B. Repeat these two operations. The two samples of the target differ by exactly B. The unknown initial target cancels, leaving the memory toggled by B and every target restored by [Orbit.relay_action](../checks/SpineOrbit.lean#L37393). The memory starts independent. The label and array can start in an arbitrary joint state. By [Orbit.relay_targets](../checks/SpineOrbit.lean#L37429) the complete array marginal returns, although its correlations with the label can change.
+
+Two initial memories give the same reduced label dynamics and very different records.
+
+- A blank memory stores B exactly by [Orbit.blank_witness](../checks/SpineOrbit.lean#L37462). Under the isolated clearing contract, [Orbit.blank_heat](../checks/SpineOrbit.lean#L37493) bounds the label entropy rise times kT by the allowed reset heat. The contract excludes access to the label during reset.
+- A maximally mixed memory stays maximally mixed. Even keeping all the targets beside a classically resolved visit label gives a product with the memory by [Orbit.random_decoupled](../checks/SpineOrbit.lean#L37521). It carries no readable information about that classical label.
+
+Both give the same pinching by [Orbit.seeded_dephase](../checks/SpineOrbit.lean#L37455). For a general independent memory the factor on cross-block entries is its Pauli X expectation by [Orbit.relay_visibility](../checks/SpineOrbit.lean#L37421). The diagonal formula holds algebraically for complex p and describes a density matrix for real p between zero and one.
+
+With joint access, repeating the cycle undoes the write by [Orbit.relay_undo](../checks/SpineOrbit.lean#L37415). Alternatively, for either diagonal preparation measure memory in the plus/minus basis. On the minus outcome reverse the sign on the B = 1 sector. Each corrected unnormalised branch equals half the initial joint label-array matrix by [Orbit.relay_eraser](../checks/SpineOrbit.lean#L37513). Their sum restores the input by [Orbit.relay_reassembled](../checks/SpineOrbit.lean#L37531). This procedure gives up the bit read. It assumes no extra inaccessible copy and does not price the correction or outcome register.
+
+Reduced dephasing alone therefore certifies neither a readable classical record nor permanent loss of coherence. A claim of durable registration needs an explicit account of retained copies and access to reversal.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1870,6 +1885,23 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Two-pass memory | [Orbit.relay_action](../checks/SpineOrbit.lean#L37393) | Two passes write the control bit by XOR while restoring the entire target array. | Each pass taps the same target into memory and then applies the same shared flip. |
+| Two-pass memory | [Orbit.relay_inverse](../checks/SpineOrbit.lean#L37398) | Repeating the full cycle undoes the write. | All registers remain accessible. |
+| Two-pass memory | [Orbit.relay_entry](../checks/SpineOrbit.lean#L37410) | The memory indices shift by the two label bits on each matrix entry. | Initially independent memory. |
+| Two-pass memory | [Orbit.relay_undo](../checks/SpineOrbit.lean#L37415) | The joint density matrix is recovered by the repeated cycle. | Coherent access to the original registers. |
+| Two-pass memory | [Orbit.relay_visibility](../checks/SpineOrbit.lean#L37421) | Off-block coherence is multiplied by the sum of the memory off-diagonals. | Unit-trace memory independent of the label and array. |
+| Two-pass memory | [Orbit.relay_targets](../checks/SpineOrbit.lean#L37429) | The complete target marginal returns exactly. | Targets may be correlated with the label. |
+| Two-pass memory | [Orbit.relay_pinch](../checks/SpineOrbit.lean#L37438) | Ignoring a memory with zero X expectation pinches the label-array state. | Independent unit-trace memory. |
+| Two-pass memory | [Orbit.relay_label](../checks/SpineOrbit.lean#L37445) | The label alone undergoes the corresponding block measurement channel. | Memory has zero X expectation. |
+| Two-pass memory | [Orbit.seeded_dephase](../checks/SpineOrbit.lean#L37455) | Every diagonal memory gives identical dephasing of the label. | Physical diagonal populations 1−p and p. |
+| Two-pass memory | [Orbit.blank_witness](../checks/SpineOrbit.lean#L37462) | A blank memory records the bit with certainty on each basis input. | Initial memory zero. |
+| Two-pass memory | [Orbit.random_witness](../checks/SpineOrbit.lean#L37468) | Each fixed label leaves the maximally mixed memory independent of the target block. | Independent fair memory. |
+| Two-pass memory | [Orbit.random_marginal](../checks/SpineOrbit.lean#L37474) | The fair memory stays maximally mixed. | Unit-trace joint input. |
+| Two-pass memory | [Orbit.relay_clear](../checks/SpineOrbit.lean#L37482) | Isolated ideal clearing costs the entropy of the written bit times kT. | No side information and a faithful write. |
+| Two-pass memory | [Orbit.blank_heat](../checks/SpineOrbit.lean#L37493) | The ideal isolated clearing budget covers the reduced label entropy gain times kT. | Blank memory, specified density marginals and the clearing contract. |
+| Two-pass memory | [Orbit.relay_eraser](../checks/SpineOrbit.lean#L37513) | Each complementary-basis memory outcome yields half the input matrix after sign correction. | Independent diagonal memory and access to the label. |
+| Two-pass memory | [Orbit.random_decoupled](../checks/SpineOrbit.lean#L37521) | Resolving the classical label gives an exact product with the fair memory. | The unmeasured joint state can still contain phase correlations. |
+| Two-pass memory | [Orbit.relay_reassembled](../checks/SpineOrbit.lean#L37531) | Combining the corrected outcomes restores the entire joint label-array state. | The complementary measurement replaces a bit read. |
 | Target preparation | [Orbit.local_nonneg](../checks/SpineOrbit.lean#L37178) | The sum of single-target entropy deficits is nonnegative. | Finite binary targets. |
 | Target preparation | [Orbit.target_identity](../checks/SpineOrbit.lean#L37187) | Total correlation plus label information plus local deficits equals capacity minus conditional entropy. | Any joint law of visit label and targets. |
 | Target preparation | [Orbit.control_balance](../checks/SpineOrbit.lean#L37195) | The three terms have invariant sum under decoded control. | The full label stays fixed and each target action is a permutation. |
@@ -5209,6 +5241,10 @@ python3 tools/registration_map.py --route Orbit.control_preparation Orbit.target
 python3 tools/registration_map.py --route Orbit.flip_ceiling Orbit.bit_projection
 python3 tools/registration_map.py --route Orbit.flip_gain Orbit.bit_entropy
 python3 tools/registration_map.py --route Orbit.ready_cost Orbit.control_balance
+python3 tools/registration_map.py --route Orbit.relay_reassembled Orbit.relay_action
+python3 tools/registration_map.py --route Orbit.random_decoupled Orbit.relay_entry
+python3 tools/registration_map.py --route Orbit.blank_heat Orbit.relay_visibility
+python3 tools/registration_map.py --route Orbit.relay_targets Orbit.relay_action
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
