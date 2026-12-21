@@ -267,6 +267,14 @@ The contact address has a nonzero undriven price. [Orbit.address_split](../check
 
 These results concern expected excitation and the model’s address thresholds. They do not establish which clearing protocol a physical implementation uses, or how it funds the baseline.
 
+### Can keeping a copy remove the baseline cost?
+
+[Orbit.pointer_observed](../checks/SpineOrbit.lean#L6543) identifies the distribution of the actual finite gate pointer with the observed contact distribution. For a deterministic record Y of a pointer X, immediate clearing costs kT times H(X) − H(Y), with the difference taken before multiplication. Clearing Y later without other side information costs kT times H(Y). [Orbit.finite_clearance](../checks/SpineOrbit.lean#L6623) gives the exact combined threshold for the array. [Orbit.copy_ledger](../checks/SpineOrbit.lean#L6611) puts the entire charge on the retained copy.
+
+[Orbit.retained_clock](../checks/SpineOrbit.lean#L6721) applies this accounting to the growing batches used to estimate the affine rate. If the immediate budget stays bounded, then at sufficiently weak drive each mode’s side record must distinguish both binary pointer values. The sum of the deferred reset thresholds grows without bound. This is a future clearing cost under the chosen protocol. It does not imply that heat has already been exported.
+
+The result assumes separate clearing with the same deterministic encoding for every copy of a mode at each drive. It leaves joint encoding, shared correlations and coherent reversal open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -306,6 +314,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Retained records | [Orbit.pointer_observed](../checks/SpineOrbit.lean#L6543) | The finite sign gate’s moved pointer has the observed contact distribution | No exact tuning required |
+| Retained records | [Orbit.pointer_price](../checks/SpineOrbit.lean#L6554) | Summed individual pointer entropy prices equal the address price | Finite gate settings and a common bath |
+| Retained records | [Orbit.pointer_clear](../checks/SpineOrbit.lean#L6569) | Immediate clearing is priced by entropy lost after keeping a deterministic side record | Binary pointer and conditional clearing rule |
+| Retained records | [Orbit.retained_clear](../checks/SpineOrbit.lean#L6575) | Clearing the retained record alone costs its entropy times the bath factor | No further side information |
+| Retained records | [Orbit.joint_clear](../checks/SpineOrbit.lean#L6584) | Clearing both stages is affordable exactly at the original pointer threshold or above | Two separate stages with the same bath |
+| Retained records | [Orbit.copy_ledger](../checks/SpineOrbit.lean#L6611) | An exact copy permits zero immediate cost and carries the whole deferred price | Per-mode copy with later separate clearing |
+| Retained records | [Orbit.finite_clearance](../checks/SpineOrbit.lean#L6623) | Full address pricing is necessary and sufficient for separately clearing every pointer and side record | Deterministic per-mode records and additive budgets |
+| Retained records | [Orbit.retention_required](../checks/SpineOrbit.lean#L6686) | A bounded immediate budget eventually requires every side map to distinguish both outcomes | Growing batches, same deterministic bit map per mode across copies at each drive |
+| Retained records | [Orbit.retention_cost](../checks/SpineOrbit.lean#L6705) | The total deferred clearing threshold grows without bound | Nonempty design, separate resets and bounded immediate budget |
+| Retained records | [Orbit.retained_clock](../checks/SpineOrbit.lean#L6721) | The affine count ratio with bounded immediate clearing requires lossless per-bit retention and divergent deferred cost | Energy-priced batches, matched path, normalized current law and additive reset model |
 | Reset costs | [Orbit.address_positive](../checks/SpineOrbit.lean#L6383) | The undriven limiting address charge is positive | Nonempty design and positive bath temperature |
 | Reset costs | [Orbit.address_limit](../checks/SpineOrbit.lean#L6392) | The sum of individual address reset thresholds tends to a direction-independent baseline | Finite controller and contact depths diverging in the weak-drive limit |
 | Reset costs | [Orbit.address_split](../checks/SpineOrbit.lean#L6409) | Full address price equals undriven price plus the incremental reset charge | Same controller and contact depth at nonzero drive |
@@ -1186,6 +1204,14 @@ python3 tools/registration_map.py --route Orbit.reset_comparison Orbit.contact_l
 python3 tools/registration_map.py --route Orbit.reset_comparison Orbit.full_plateau
 python3 tools/registration_map.py --route Orbit.full_information Orbit.running_correlations
 python3 tools/registration_map.py --route Orbit.full_information Orbit.address_limit
+python3 tools/registration_map.py --route Orbit.retained_clock Orbit.retention_required
+python3 tools/registration_map.py --route Orbit.retained_clock Orbit.batch_growth
+python3 tools/registration_map.py --route Orbit.retained_clock Orbit.pointer_observed
+python3 tools/registration_map.py --route Orbit.retained_clock Orbit.address_limit
+python3 tools/registration_map.py --route Orbit.retained_clock Orbit.ratio_clock
+python3 tools/registration_map.py --route Orbit.finite_clearance Orbit.pointer_price
+python3 tools/registration_map.py --route Orbit.finite_clearance Orbit.retained_clear
+python3 tools/registration_map.py --route Orbit.copy_ledger Orbit.pointer_ledger
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

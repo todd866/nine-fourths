@@ -6533,6 +6533,216 @@ theorem reset_comparison (long : Tendsto steps (𝓝[≠] 0) atTop)
     full_plateau B initial seed bath long deep many (P 0) low high] with b l r
   rw [l,r,div_self (Nat.cast_ne_zero.mpr hm.ne')]
 
+open ThermalDigits.ContactRecovery
+
+/-- The measured pointer of the actual finite feedback gate. -/
+def pointerLaw (steps depth : ℝ → ℕ) (k : Vec 4) (b : ℝ) (i : Fin n) :=
+  label (initial i) ((running B seed (steps b)).valid i).1 (B.extra i + 2)
+    (depth b) (b * (B.row i ⬝ᵥ k))
+
+theorem pointer_observed (k : Vec 4) (b : ℝ) (i : Fin n) :
+    pointerLaw B initial seed steps depth k b i =
+    observed (initial i) ((running B seed (steps b)).valid i).1
+      (depth b) (b * (B.row i ⬝ᵥ k)) := by
+  rw [pointerLaw,label,(moved_state _).2]
+  ext j
+  simp only [observed,QuantumHistory.state_succ,diagDist,pinchDensity_mat,pinch_apply,ite_true]
+  exact congrArg Complex.re (sign_diag ((running B seed (steps b)).valid i).1 (B.extra i + 2)
+    (unitaryConj (rotate (b * (B.row i ⬝ᵥ k)))
+      (classicalState (pair (initial i) ((running B seed (steps b)).valid i).1 (depth b))).mat) j)
+
+theorem pointer_price (k : Vec 4) (b : ℝ) :
+    (∑ i, bath.kT * shannonEntropy (pointerLaw B initial seed steps depth k b i)) =
+      addressPrice B initial seed steps depth bath k b := by
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [pointer_observed,Response.binary,ContactField.born,threshold,contact_load]
+
+variable {Y : Type} [Fintype Y] [DecidableEq Y]
+
+def clearNow (p : ProbDist (Fin 2)) (keep : Fin 2 → Y) :=
+  bath.kT * (shannonEntropy p - shannonEntropy (pushDist keep p))
+
+def clearLater (p : ProbDist (Fin 2)) (keep : Fin 2 → Y) :=
+  bath.kT * shannonEntropy (pushDist keep p)
+
+theorem pointer_clear (p : ProbDist (Fin 2)) (keep : Fin 2 → Y) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath p id keep 0 Q ↔ clearNow bath p keep ≤ Q := by
+  have inj : Function.Injective (fun i => (id i,keep i)) := fun _ _ e => congrArg Prod.fst e
+  rw [RecordRecovery.clear_given_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn]
+  rfl
+
+theorem retained_clear (p : ProbDist (Fin 2)) (keep : Fin 2 → Y) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath p keep (fun _ => ()) (keep 0) Q ↔
+      clearLater bath p keep ≤ Q := by
+  have inj : Function.Injective (fun i : Y => (i,())) := fun _ _ e => congrArg Prod.fst e
+  have eq := (shannonEntropy_push_eq_iff_injOn _ (pushDist keep p)).mpr inj.injOn
+  rw [pushDist_pushDist,Function.comp_def] at eq
+  rw [RecordRecovery.clear_given_iff,eq,pushDist_const,shannonEntropy_pointMass,sub_zero]
+  rfl
+
+theorem joint_clear (p : ProbDist (Fin 2)) (keep : Fin 2 → Y) (Q : ℝ) :
+    (∃ A D : ℝ, RecordRecovery.ClearGiven bath p id keep 0 A ∧
+      RecordRecovery.ClearGiven bath p keep (fun _ => ()) (keep 0) D ∧ A + D ≤ Q) ↔
+    bath.kT * shannonEntropy p ≤ Q := by
+  simp only [pointer_clear,retained_clear,clearNow,clearLater]
+  constructor
+  · rintro ⟨A,D,h,g,paid⟩
+    linarith
+  · intro paid
+    exact ⟨_,_,le_rfl,le_rfl,by linarith⟩
+
+def immediate (steps depth : ℝ → ℕ) (k : Vec 4) (keep : Fin n → Fin 2 → Y) (b : ℝ) :=
+  ∑ i, clearNow bath (pointerLaw B initial seed steps depth k b i) (keep i)
+
+def deferred (steps depth : ℝ → ℕ) (k : Vec 4) (keep : Fin n → Fin 2 → Y) (b : ℝ) :=
+  ∑ i, clearLater bath (pointerLaw B initial seed steps depth k b i) (keep i)
+
+theorem pointer_ledger (k : Vec 4) (keep : Fin n → Fin 2 → Y) (b : ℝ) :
+    immediate B initial seed bath steps depth k keep b +
+      deferred B initial seed bath steps depth k keep b =
+      addressPrice B initial seed steps depth bath k b := by
+  rw [immediate,deferred,← Finset.sum_add_distrib,← pointer_price]
+  apply Finset.sum_congr rfl
+  intro i _
+  unfold clearNow clearLater
+  ring
+
+theorem copy_ledger (k : Vec 4) (b : ℝ) :
+    immediate B initial seed bath steps depth k (fun _ => id) b = 0 ∧
+    deferred B initial seed bath steps depth k (fun _ => id) b =
+      addressPrice B initial seed steps depth bath k b := by
+  have e : immediate B initial seed bath steps depth k (fun _ => id) b = 0 := by
+    apply Finset.sum_eq_zero
+    intro i _
+    rw [clearNow,(shannonEntropy_push_eq_iff_injOn id _).mpr Function.injective_id.injOn,
+      sub_self,mul_zero]
+  exact ⟨e,by simpa only [e,zero_add] using
+    pointer_ledger B initial seed (steps := steps) (depth := depth) bath k (fun _ => id) b⟩
+
+theorem finite_clearance (k : Vec 4) (keep : Fin n → Fin 2 → Y) (b Q : ℝ) :
+    (∃ A D : Fin n → ℝ, (∀ i, RecordRecovery.ClearGiven bath
+        (pointerLaw B initial seed steps depth k b i) id (keep i) 0 (A i)) ∧
+      (∀ i, RecordRecovery.ClearGiven bath (pointerLaw B initial seed steps depth k b i)
+        (keep i) (fun _ => ()) (keep i 0) (D i)) ∧ (∑ i, A i) + (∑ i, D i) ≤ Q) ↔
+      addressPrice B initial seed steps depth bath k b ≤ Q := by
+  simp only [pointer_clear,retained_clear]
+  rw [← pointer_ledger B initial seed bath k keep b]
+  constructor
+  · rintro ⟨A,D,h,g,paid⟩
+    exact (add_le_add (Finset.sum_le_sum (fun i _ => h i))
+      (Finset.sum_le_sum (fun i _ => g i))).trans paid
+  · intro paid
+    exact ⟨_,_,fun _ => le_rfl,fun _ => le_rfl,paid⟩
+
+theorem reset_growth (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : 0 < n) (k : Vec 4)
+    {N : ℝ → ℕ} (grow : Tendsto N (𝓝[≠] 0) atTop) :
+    Tendsto (fun b => (N b : ℝ) * addressPrice B initial seed steps depth bath k b)
+      (𝓝[≠] 0) atTop := by
+  have copies : Tendsto (fun b => (N b : ℝ)) (𝓝[≠] 0) atTop :=
+    tendsto_natCast_atTop_iff.mpr grow
+  exact copies.atTop_mul_pos (address_positive B bath many)
+    (address_limit B initial seed bath long deep k)
+
+theorem bit_growth (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (k : Vec 4) (i : Fin n)
+    {N : ℝ → ℕ} (grow : Tendsto N (𝓝[≠] 0) atTop) :
+    Tendsto (fun b => (N b : ℝ) * (bath.kT *
+      shannonEntropy (pointerLaw B initial seed steps depth k b i))) (𝓝[≠] 0) atTop := by
+  have copies : Tendsto (fun b => (N b : ℝ)) (𝓝[≠] 0) atTop := tendsto_natCast_atTop_iff.mpr grow
+  have pos := ((modes B).valid i).1
+  have cost : 0 < bath.kT * Real.binEntropy (excited ((modes B).base i)) :=
+    mul_pos bath.kT_pos (Real.binEntropy_pos (by unfold excited; positivity)
+      ((div_lt_iff₀ (by positivity : 0 < 1+(modes B).base i)).mpr (by linarith)))
+  apply copies.atTop_mul_pos cost
+  have hx := moving_last (initial i) ((modes B).valid i).1
+    (fun t => ((running B seed (steps t)).valid i).1) ((modes B).valid i).2
+    (running_base B seed long i) deep
+  have ht : Tendsto (fun t : ℝ => t) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
+  have hy : Tendsto (fun t => pop (last (initial i) ((running B seed (steps t)).valid i).1
+      (depth t)) (t * (B.row i ⬝ᵥ k))) (𝓝[≠] 0) (𝓝 (excited ((modes B).base i))) := by
+    simpa [pop] using hx.add (((hx.const_mul 2).const_sub 1).mul
+      ((Real.continuous_sin.continuousAt.tendsto.comp (ht.mul_const (B.row i ⬝ᵥ k))).pow 2))
+  simp only [pointer_observed,Response.binary,ContactField.born]
+  exact (Real.binEntropy_continuous.continuousAt.tendsto.comp hy).const_mul bath.kT
+
+theorem retain_bit (p : ProbDist (Fin 2)) (keep : Fin 2 → Y)
+    (cheap : clearNow bath p keep < bath.kT * shannonEntropy p) : Function.Injective keep := by
+  by_contra h
+  have eq : keep 0 = keep 1 := by
+    by_contra ne
+    apply h
+    intro i j
+    fin_cases i <;> fin_cases j <;> simp [ne,Ne.symm ne]
+  have const : keep = fun _ => keep 0 := by
+    funext i
+    fin_cases i
+    · rfl
+    · exact eq.symm
+  rw [clearNow,const,pushDist_const,shannonEntropy_pointMass,sub_zero] at cheap
+  exact lt_irrefl _ cheap
+
+theorem retention_required (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (k : Vec 4)
+    {N : ℝ → ℕ} (grow : Tendsto N (𝓝[≠] 0) atTop)
+    (keep : ℝ → Fin n → Fin 2 → Y)
+    (paid : ∀ᶠ b in 𝓝[≠] (0 : ℝ), (N b : ℝ) *
+      immediate B initial seed bath steps depth k (keep b) b ≤ budget) :
+    ∀ᶠ b in 𝓝[≠] (0 : ℝ), ∀ i, Function.Injective (keep b i) := by
+  rw [eventually_all]
+  intro i
+  filter_upwards [paid,(bit_growth B initial seed bath long deep k i grow).eventually
+    (eventually_gt_atTop budget)] with b bound large
+  apply retain_bit bath (pointerLaw B initial seed steps depth k b i)
+  by_contra! h
+  have nonneg (j : Fin n) (_ : j ∈ Finset.univ) :
+      0 ≤ clearNow bath (pointerLaw B initial seed steps depth k b j) (keep b j) :=
+    mul_nonneg bath.kT_pos.le (sub_nonneg.mpr (shannonEntropy_push_le _ _))
+  exact (not_le_of_gt large) ((mul_le_mul_of_nonneg_left
+    (h.trans (Finset.single_le_sum nonneg (Finset.mem_univ i))) (Nat.cast_nonneg (N b))).trans bound)
+
+theorem retention_cost (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : 0 < n) (k : Vec 4)
+    {N : ℝ → ℕ} (grow : Tendsto N (𝓝[≠] 0) atTop)
+    (keep : ℝ → Fin n → Fin 2 → Y)
+    (paid : ∀ᶠ b in 𝓝[≠] (0 : ℝ), (N b : ℝ) *
+      immediate B initial seed bath steps depth k (keep b) b ≤ budget) :
+    Tendsto (fun b => (N b : ℝ) * deferred B initial seed bath steps depth k (keep b) b)
+      (𝓝[≠] 0) atTop := by
+  apply (reset_growth B initial seed bath long deep many k grow).congr'
+  filter_upwards [retention_required B initial seed bath long deep k grow keep paid] with b inj
+  rw [← pointer_price,deferred]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [clearLater,(shannonEntropy_push_eq_iff_injOn _ _).mpr (inj i).injOn]
+
+theorem retained_clock (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : 0 < a)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P)
+    (init : f.1 0 = 0) (eq : wave f = currentWave B y a u)
+    (fund : 0 < budget) (t : ℝ) (keep : ℝ → Fin n → Fin 2 → Y) (Q : ℝ) :
+    let N := batchCount budget (gateEnergy B initial seed steps depth (P t))
+    Tendsto (countRatio B initial seed steps depth budget P t) (𝓝[≠] 0)
+      (𝓝 (deriv (affineClock f) t)) ∧
+    ((∀ᶠ b in 𝓝[≠] (0 : ℝ), (N b : ℝ) *
+      immediate B initial seed bath steps depth (P t) (keep b) b ≤ Q) →
+      (∀ᶠ b in 𝓝[≠] (0 : ℝ), ∀ i, Function.Injective (keep b i)) ∧
+      Tendsto (fun b => (N b : ℝ) * deferred B initial seed bath steps depth (P t) (keep b) b)
+        (𝓝[≠] 0) atTop) := by
+  obtain ⟨_,pos,_,energy⟩ := matched_limits B initial seed y long deep hp scan path t
+  have grow := batch_growth fund (mul_pos (Conformal.Collective.temperature_pos _) pos) energy
+  refine ⟨ratio_clock B initial seed f y long deep hp scan unit run ha path init eq fund t,?_⟩
+  intro paid
+  obtain ⟨rfl,shape⟩ := (scan_shape B initial seed long deep).mp
+    ((axis_scan B initial seed long deep).mp scan)
+  have rank := (shape_capacity B hp shape).1
+  exact ⟨retention_required B initial seed bath long deep _ grow keep paid,
+    retention_cost B initial seed bath long deep (by omega) _ grow keep paid⟩
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -6916,5 +7126,19 @@ end Chart
 #print axioms full_information
 #print axioms extra_clock
 #print axioms reset_comparison
+#print axioms pointer_observed
+#print axioms pointer_price
+#print axioms pointer_clear
+#print axioms retained_clear
+#print axioms joint_clear
+#print axioms pointer_ledger
+#print axioms copy_ledger
+#print axioms finite_clearance
+#print axioms reset_growth
+#print axioms bit_growth
+#print axioms retain_bit
+#print axioms retention_required
+#print axioms retention_cost
+#print axioms retained_clock
 end
 end SpineCutBudget.Orbit
