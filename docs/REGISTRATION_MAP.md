@@ -235,6 +235,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Repeated observations | [ContactDimension.shrinking_overrun](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L825) | The cumulative ratio diverges as chart gaps shrink to zero. | Late observations, at least two spatial directions and positive drive. |
 | Repeated observations | [ContactDimension.equal_ticks](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L850) | Logarithmic chart times give constant increments on the comoving clock. | The clock rate is the scale factor. |
 | Repeated observations | [ContactDimension.clock_overrun](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L857) | Cumulative exchange at these equal clock increments outgrows cell energy. | At least two spatial directions, positive drive, deep contacts and no recovery. |
+| Recovery | [ContactDimension.Reuse.increment](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L929) | The modeled cell gains the same energy K at every equal comoving tick. | Three spatial directions and linear expansion. |
+| Recovery | [ContactDimension.Reuse.transfer_limit](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L938) | Measured batch exchange divided by k + 1 tends to R = 2 c ε² K / 3. | Equal spatial probes, population rounded down from volume, positive drive and deep contacts. |
+| Recovery | [ContactDimension.Reuse.tick_iff](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L980) | The net exchange plus conditional reset price must fit into K. | One finite record cleared per tick, with the later label retained. |
+| Recovery | [ContactDimension.Reuse.necessary](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L1026) | A recovery fraction capped at one must converge to one if every late tick balances. | Each tick uses only its own energy increment. |
+| Recovery | [ContactDimension.Reuse.attainable](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L1103) | An admissible numerical recovery schedule exists exactly when reset price is at most K. | Free choice of recovery fraction in [0,1] and the abstract second-law process model. |
+| Recovery | [ContactDimension.Reuse.cumulative](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L1050) | The cumulative cost fraction tends to (λ R + H) / K. | The unrecovered share times k + 1 tends to λ. H is the fixed conditional reset price. |
+| Recovery | [ContactDimension.Reuse.retention](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L1073) | At λ R = K, failure to predict the earlier label forces a cumulative overrun. | A fixed source and label pair, with the later label retained at reset. |
 
 ## How the proofs connect
 
@@ -362,6 +369,16 @@ If the chart intervals shrink to zero while chart time tends to infinity, the ra
 
 These results apply to the sum of measured probe energy changes. They leave the recoverable fraction, preparation cost and supply of fresh arrays open. Divergence of this sum alone does not establish irreversible heat production.
 
+### How much energy must be recovered to reuse a record?
+
+On the three-axis comoving clock, cell energy at tick k is (k + 1) K. Each tick adds K. Measured probe exchange divided by k + 1 tends to R = 2 c ε² K / 3. Suppose a fraction f(k) is recovered and the rest charged to the cell. Add one finite record reset per tick at the minimum heat H allowed by the second-law model. H equals the bath energy scale times the conditional entropy of the earlier label given the retained label.
+
+If each late tick must balance separately, f(k) must approach one. A schedule in [0, 1] exists exactly when H ≤ K. The explicit schedule reserves H first and caps the remaining charge at K − H. This is a calculation of the required recovery, with no mechanism for implementing it assumed.
+
+For the cumulative comparison, if (k + 1)(1 − f(k)) tends to λ, then the total charge through tick k divided by current cell energy tends to (λ R + H) / K. At λ R = K, this limit is one exactly when the later record determines the earlier one on the support of the source. Otherwise the ratio eventually exceeds one. A limit of one allows either side of approach.
+
+The record law is supplied separately from the contact state. The model assumes repeated preparations and an additive cost for clearing one such label per tick. It leaves open how the gate writes the retained label, how long it survives, what it costs to keep and whether recovery preserves it.
+
 ## From the contact word to the field equation
 
 ### Finite phase interaction
@@ -473,6 +490,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactDimension.Reuse.attainable RecordRecovery.clear_given_iff
+python3 tools/registration_map.py --route ContactDimension.Reuse.retention ContactDimension.exchange_limit
+python3 tools/registration_map.py --route ContactDimension.Reuse.retention RecordRecovery.entropy_iff
 python3 tools/registration_map.py --route ContactDimension.chart_budget ContactDimension.exchange_limit
 python3 tools/registration_map.py --route ContactDimension.clock_overrun ContactDimension.fractional_gain
 python3 tools/registration_map.py --route ContactDimension.two_overrun ContactDimension.ledger_overrun

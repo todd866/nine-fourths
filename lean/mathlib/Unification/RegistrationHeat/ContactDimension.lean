@@ -1,5 +1,5 @@
 import Unification.RegistrationHeat.ContactField
-
+import Unification.RegistrationHeat.RecordRecovery
 /-!
 # Dimension dependence of the spatial contact construction
 
@@ -899,6 +899,230 @@ theorem two_overrun (init : Fin 2 → LadderState ℕ)
     (energy_floor r le_rfl hc ha late) charge _ (by positivity)
   simp [energy_formula]
 
+/-! ### Recovery and reuse of a finite record on the three-axis clock
+
+We compare a net charge with the energy increment at each tick. The
+recovery fraction is an input to the ledger. One finite record is cleared
+per tick with its later label retained, in the abstract second-law model.
+-/
+
+namespace Reuse
+
+open Landauer RecordRecovery
+
+variable (init : Fin 3 → LadderState ℕ) (i : Fin 3)
+
+def energy (r : ℕ) (c a : ℝ) (k : ℕ) := cellEnergy 3 r c a (ticks a k)
+
+def transfer (depth : ℝ → ℕ) (a ε : ℝ) (k : ℕ) :=
+  batchExchange (axes 3 r) init depth i a ε (ticks a k)
+
+def rate (r : ℕ) (c ε : ℝ) := 2*c*ε^2/3 * energyFactor 3 r c
+
+theorem tick_energy (ha : 0 < a) (c : ℝ) (k : ℕ) :
+    energy r c a k = ((k : ℝ)+1) * energyFactor 3 r c := by
+  rw [energy,energy_formula,ticks]
+  norm_num
+  rw [mul_div_cancel₀ _ ha.ne',Real.exp_log (by positivity)]
+  exact Or.inl rfl
+
+theorem increment (ha : 0 < a) (c : ℝ) (k : ℕ) :
+    energy r c a (k+1) - energy r c a k = energyFactor 3 r c := by
+  rw [tick_energy r ha,tick_energy r ha]
+  push_cast
+  ring
+
+theorem rate_pos (hc : 0 < c) (hε : 0 < ε) : 0 < rate r c ε :=
+  mul_pos (by positivity) (energy_pos r (by decide) hc)
+
+theorem transfer_limit (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (hc : 0 < c) (ha : 0 < a) (hε : 0 < ε) :
+    Tendsto (fun k : ℕ => transfer r init i depth a ε k / ((k : ℝ)+1))
+      atTop (𝓝 (rate r c ε)) := by
+  have late : Tendsto (ticks a) atTop atTop := (Real.tendsto_log_atTop.comp
+    (tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop)).atTop_div_const ha
+  have h := ((exchange_limit r init (by decide) deep i hc ha hε).comp late).mul_const
+    (energyFactor 3 r c)
+  norm_num at h
+  have p := energy_pos r (show 2 ≤ 3 by decide) hc
+  apply h.congr'
+  filter_upwards with k
+  change transfer r init i depth a ε k / energy r c a k * energyFactor 3 r c = _
+  rw [tick_energy r ha]
+  field_simp
+
+theorem transfer_grows (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (ha : 0 < a) (hε : 0 < ε) :
+    Tendsto (transfer r init i depth a ε) atTop atTop := by
+  have up := tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_natCast_atTop_atTop
+  apply (up.atTop_mul_pos (rate_pos r one_pos hε)
+    (transfer_limit r init i deep one_pos ha hε)).congr'
+  filter_upwards with k
+  exact mul_div_cancel₀ _ (by positivity)
+
+variable {X A Y : Type} [Fintype X] [Fintype A] [Fintype Y]
+  [DecidableEq A] [DecidableEq Y]
+  (bath : ThermalBath) (p : ProbDist X) (first : X → A) (later : X → Y) (blank : A)
+
+def price := bath.kT * (shannonEntropy (pushDist (fun x => (first x,later x)) p) -
+  shannonEntropy (pushDist later p))
+
+theorem price_nonneg : 0 ≤ price bath p first later := by
+  have proj := shannonEntropy_push_le Prod.snd
+    (pushDist (fun x => (first x,later x)) p)
+  rw [pushDist_pushDist] at proj
+  exact mul_nonneg bath.kT_pos.le (sub_nonneg.mpr proj)
+
+def FitsTick (depth : ℝ → ℕ) (c a ε : ℝ) (recover : ℕ → ℝ) (k : ℕ) :=
+  let net := (1 - recover (k+1)) * transfer r init i depth a ε (k+1)
+  ClearGiven bath p first later blank (energy r c a (k+1) - energy r c a k - net)
+
+theorem tick_iff (depth : ℝ → ℕ) (c : ℝ) (ha : 0 < a) (ε : ℝ)
+    (recover : ℕ → ℝ) (k : ℕ) :
+    FitsTick r init i bath p first later blank depth c a ε recover k ↔
+      (1 - recover (k+1)) * transfer r init i depth a ε (k+1) + price bath p first later ≤
+        energyFactor 3 r c := by
+  simp only [FitsTick,clear_given_iff,increment r ha,price]
+  constructor <;> intro e <;> linarith
+
+theorem full_tick (depth : ℝ → ℕ) (c : ℝ) (ha : 0 < a) (ε : ℝ)
+    (recover : ℕ → ℝ) (k : ℕ)
+    (full : (1 - recover (k+1)) * transfer r init i depth a ε (k+1) = energyFactor 3 r c) :
+    FitsTick r init i bath p first later blank depth c a ε recover k ↔ Predicts p first later := by
+  simp only [FitsTick,increment r ha,full,sub_self]
+  exact predict_iff p first later bath blank
+
+variable {recover : ℕ → ℝ} {limitShare : ℝ}
+
+theorem residual_limit (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (hc : 0 < c) (ha : 0 < a) (hε : 0 < ε)
+    (fraction : Tendsto (fun k : ℕ => ((k : ℝ)+1) * (1 - recover k)) atTop (𝓝 limitShare)) :
+    Tendsto (fun k => (1 - recover k) * transfer r init i depth a ε k + price bath p first later)
+      atTop (𝓝 (limitShare * rate r c ε + price bath p first later)) := by
+  apply ((fraction.mul (transfer_limit r init i deep hc ha hε)).add_const _).congr'
+  filter_upwards with k
+  field_simp
+
+theorem boundary (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (hc : 0 < c) (ha : 0 < a) (hε : 0 < ε)
+    (fraction : Tendsto (fun k : ℕ => ((k : ℝ)+1) * (1 - recover k)) atTop (𝓝 limitShare)) :
+    let total := limitShare * rate r c ε + price bath p first later
+    let fit := FitsTick r init i bath p first later blank depth c a ε recover
+    (total < energyFactor 3 r c → ∀ᶠ k in atTop, fit k) ∧
+    (energyFactor 3 r c < total → ∀ᶠ k in atTop, ¬ fit k) := by
+  have lim := (tendsto_add_atTop_iff_nat 1).mpr
+    (residual_limit r init i bath p first later deep hc ha hε fraction)
+  constructor
+  · intro h
+    filter_upwards [lim.eventually (Iio_mem_nhds h)] with k e
+    exact (tick_iff r init i bath p first later blank depth c ha ε recover k).mpr e.le
+  · intro h
+    filter_upwards [lim.eventually (Ioi_mem_nhds h)] with k e
+    exact mt (tick_iff r init i bath p first later blank depth c ha ε recover k).mp
+      (not_le_of_gt e)
+
+/-- If every late tick must pay its own way, any recovery
+fraction capped at one must approach one. This does not assume a rate of convergence. -/
+theorem necessary (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    {c : ℝ} (ha : 0 < a) (hε : 0 < ε) (cap : ∀ k, recover k ≤ 1)
+    (fits : ∀ᶠ k in atTop, FitsTick r init i bath p first later blank depth c a ε recover k) :
+    Tendsto recover atTop (𝓝 1) ∧ price bath p first later ≤ energyFactor 3 r c := by
+  have up := (tendsto_add_atTop_iff_nat 1).mpr (transfer_grows r init i deep ha hε)
+  have bound : ∀ᶠ k in atTop, 1 - recover (k+1) ≤
+      (energyFactor 3 r c - price bath p first later) / transfer r init i depth a ε (k+1) := by
+    filter_upwards [fits,up.eventually_gt_atTop 0] with k h e
+    exact (le_div_iff₀ e).mpr (le_sub_iff_add_le.mpr
+      ((tick_iff r init i bath p first later blank depth c ha ε recover k).mp h))
+  constructor
+  · have top := (tendsto_const_nhds (x := energyFactor 3 r c - price bath p first later)).div_atTop up
+    have z := tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds top
+      (Eventually.of_forall fun k => sub_nonneg.mpr (cap (k+1))) bound
+    apply (tendsto_add_atTop_iff_nat 1).mp
+    simpa using z.const_sub 1
+  · obtain ⟨k,h,e⟩ := (fits.and (up.eventually_gt_atTop 0)).exists
+    have paid := (tick_iff r init i bath p first later blank depth c ha ε recover k).mp h
+    exact le_trans (le_add_of_nonneg_left (mul_nonneg (sub_nonneg.mpr (cap _)) e.le)) paid
+
+def netBill (depth : ℝ → ℕ) (c a ε : ℝ) (recover : ℕ → ℝ) (k : ℕ) :=
+  spent (fun j => (1 - recover j) * transfer r init i depth a ε j +
+    price bath p first later) k / energy r c a k
+
+theorem cumulative (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (hc : 0 < c) (ha : 0 < a) (hε : 0 < ε)
+    (fraction : Tendsto (fun k : ℕ => ((k : ℝ)+1) * (1 - recover k)) atTop (𝓝 limitShare)) :
+    Tendsto (netBill r init i bath p first later depth c a ε recover) atTop
+      (𝓝 ((limitShare * rate r c ε + price bath p first later) / energyFactor 3 r c)) := by
+  have lim := (tendsto_add_atTop_iff_nat 1).mpr
+    (residual_limit r init i bath p first later deep hc ha hε fraction)
+  have h := (lim.cesaro.mul (tendsto_natCast_div_add_atTop (1 : ℝ))).div_const
+    (energyFactor 3 r c)
+  rw [mul_one] at h
+  apply h.congr'
+  filter_upwards [eventually_gt_atTop (0 : ℕ)] with k hk
+  rw [netBill,spent,tick_energy r ha]
+  have kp : (0 : ℝ) < k := by exact_mod_cast hk
+  field_simp
+
+theorem price_zero :
+    price bath p first later = 0 ↔ Predicts p first later := by
+  rw [← entropy_iff,← sub_nonpos,← mul_le_mul_iff_right₀ bath.kT_pos,mul_zero]
+  exact ⟨fun h => h.le,fun h => le_antisymm h (price_nonneg bath p first later)⟩
+
+/-- At the limiting recovery boundary even a positive constant
+conditional reset cost forces the cumulative ratio above one. -/
+theorem retention (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (hc : 0 < c) (ha : 0 < a) (hε : 0 < ε)
+    (fraction : Tendsto (fun k : ℕ => ((k : ℝ)+1) * (1 - recover k)) atTop (𝓝 limitShare))
+    (tight : limitShare * rate r c ε = energyFactor 3 r c) :
+    let F := netBill r init i bath p first later depth c a ε recover
+    (Tendsto F atTop (𝓝 1) ↔ Predicts p first later) ∧
+    (¬ Predicts p first later → ∀ᶠ k in atTop, 1 < F k) := by
+  have lim := cumulative r init i bath p first later deep hc ha hε fraction
+  rw [tight] at lim
+  have pos := energy_pos r (show 2 ≤ 3 by decide) hc
+  constructor
+  · rw [← price_zero]
+    constructor
+    · intro h
+      have e := (div_eq_iff pos.ne').mp (tendsto_nhds_unique lim h)
+      linarith
+    · intro h
+      rwa [h,add_zero,div_self pos.ne'] at lim
+  · intro lost
+    have d := lt_of_le_of_ne (price_nonneg bath p first later)
+      (Ne.symm (mt (price_zero bath p first later).mp lost))
+    exact lim.eventually (Ioi_mem_nhds ((one_lt_div pos).mpr (by linarith)))
+
+
+/-- A formal recovery schedule, with no apparatus assumed to realize it.
+The available margin after paying for the reset caps the net transfer. -/
+def schedule (depth : ℝ → ℕ) (c a ε : ℝ) (k : ℕ) :=
+  max 0 (1 - (energyFactor 3 r c - price bath p first later) /
+    transfer r init i depth a ε k)
+
+theorem attainable (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (ha : 0 < a) (hε : 0 < ε) (c : ℝ) :
+    (∃ f : ℕ → ℝ, (∀ k, f k ∈ Set.Icc (0 : ℝ) 1) ∧
+      ∀ᶠ k in atTop, FitsTick r init i bath p first later blank depth c a ε f k) ↔
+      price bath p first later ≤ energyFactor 3 r c := by
+  constructor
+  · rintro ⟨f,h,e⟩
+    exact (necessary r init i bath p first later blank deep ha hε (fun k => (h k).2) e).2
+  · intro priceBound
+    let f := schedule r init i bath p first later depth c a ε
+    refine ⟨fun k => min 1 (f k),fun k => ⟨le_min zero_le_one (le_max_left _ _),
+      min_le_left _ _⟩,?_⟩
+    have up := (tendsto_add_atTop_iff_nat 1).mpr (transfer_grows r init i deep ha hε)
+    filter_upwards [up.eventually_gt_atTop 0] with k hk
+    rw [tick_iff r init i bath p first later blank depth c ha ε]
+    apply le_sub_iff_add_le.mp
+    apply (le_div_iff₀ hk).mp
+    rw [sub_le_comm]
+    exact le_min (sub_le_self _ (div_nonneg (sub_nonneg.mpr priceBound) hk.le))
+      (le_max_right _ _)
+
+end Reuse
+
 #print axioms spatial_entry
 #print axioms row_bound
 #print axioms weight_pos
@@ -955,5 +1179,20 @@ theorem two_overrun (init : Fin 2 → LadderState ℕ)
 #print axioms clock_overrun
 #print axioms chart_budget
 #print axioms two_overrun
+#print axioms Reuse.tick_energy
+#print axioms Reuse.increment
+#print axioms Reuse.rate_pos
+#print axioms Reuse.transfer_limit
+#print axioms Reuse.transfer_grows
+#print axioms Reuse.price_nonneg
+#print axioms Reuse.tick_iff
+#print axioms Reuse.full_tick
+#print axioms Reuse.residual_limit
+#print axioms Reuse.boundary
+#print axioms Reuse.necessary
+#print axioms Reuse.cumulative
+#print axioms Reuse.price_zero
+#print axioms Reuse.retention
+#print axioms Reuse.attainable
 end
 end Unification.RegistrationCore.ThermalDigits.ContactDimension
