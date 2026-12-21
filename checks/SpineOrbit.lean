@@ -19314,6 +19314,199 @@ theorem pattern_window (edge : Fin m → Fin m → Prop) (H S : ComparisonView m
 
 end ThermalWindow
 
+
+section ThermalOverlap
+variable {J : Type} [Fintype J] [DecidableEq J] [Nonempty J]
+  (E S : J → ℝ) (β : ℝ) (ρ : DensityMatrix J)
+
+/-- For a pure target this trace overlap is its Born probability. -/
+noncomputable def thermalOverlap (x : ℝ) :=
+  (ρ.mat * (FoldThermo.gibbs (fun k => E k + x * S k) β).mat).trace.re
+
+theorem overlap_sum (x : ℝ) :
+    thermalOverlap E S β ρ x =
+      ∑ k, (diagDist ρ).prob k * targetWeight E S β k x := by
+  simp [thermalOverlap,FoldThermo.gibbs,Matrix.trace,Complex.re_sum,diagDist,targetWeight]
+
+theorem overlap_site {x c : ℝ} (hit : c < thermalOverlap E S β ρ x) :
+    ∃ j, c < (diagDist ρ).prob j := by
+  by_contra! h
+  apply hit.not_ge
+  rw [overlap_sum]
+  calc
+    _ ≤ ∑ k, c * targetWeight E S β k x := Finset.sum_le_sum fun k _ =>
+      mul_le_mul_of_nonneg_right (h k) (FoldThermo.prob_pos _ _ _).le
+    _ = c := by simp only [← Finset.mul_sum,targetWeight,FoldThermo.sum_prob,mul_one]
+
+omit [Nonempty J] in
+theorem overlap_rival {c : ℝ} (half : 1/2 ≤ c) {j : J} (top : c < (diagDist ρ).prob j)
+    (k : J) (ne : k ≠ j) : (diagDist ρ).prob k < c := by
+  let p := diagDist ρ
+  have le : ∑ i ∈ ({k,j} : Finset J), p.prob i ≤ ∑ i, p.prob i :=
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun i _ _ => p.nonneg i)
+  rw [Finset.sum_pair ne,p.sum_eq_one] at le
+  change p.prob k < c
+  change c < p.prob j at top
+  linarith
+
+noncomputable def shiftedEnergy (c : ℝ) (k : J) :=
+  E k - Real.log |(diagDist ρ).prob k - c| / β
+
+theorem overlap_shift (temp : 0 < β) {c : ℝ} (half : 1/2 ≤ c)
+    {j : J} (top : c < (diagDist ρ).prob j) (x : ℝ) :
+    let F := shiftedEnergy E β ρ c
+    let Z := fun H : J → ℝ => FoldThermo.partition (fun k => H k + x * S k) β
+    (thermalOverlap E S β ρ x - c) * Z E =
+      (2 * targetWeight F S β j x - 1) * Z F := by
+  intro F Z
+  let w := fun (H : J → ℝ) k => FoldThermo.weight (fun i => H i + x * S i) β k
+  have pos (H : J → ℝ) : Z H ≠ 0 := (FoldThermo.partition_pos _ _).ne'
+  have scaled (k : J) : w F k = w E k * |(diagDist ρ).prob k - c| := by
+    have nz : 0 < |(diagDist ρ).prob k - c| := by
+      apply abs_pos.mpr
+      by_cases h : k = j
+      · subst k; exact (sub_pos.mpr top).ne'
+      exact (sub_neg.mpr (overlap_rival ρ half top k h)).ne
+    unfold w FoldThermo.weight F shiftedEnergy
+    rw [show -β * (E k - Real.log |(diagDist ρ).prob k - c| / β + x * S k) =
+        -β * (E k + x * S k) + Real.log |(diagDist ρ).prob k - c| by field_simp; ring,
+      Real.exp_add,Real.exp_log nz]
+  rw [overlap_sum,sub_mul,Finset.sum_mul,sub_mul,mul_assoc,one_mul]
+  change (∑ k, (diagDist ρ).prob k * (w E k / Z E) * Z E) - c * Z E =
+    2 * (w F j / Z F * Z F) - Z F
+  simp only [mul_assoc,div_mul_cancel₀ _ (pos _)]
+  have split : 2 * w F j = ∑ k, if k = j then 2 * w F k else 0 := by simp
+  rw [split]
+  change (∑ k, (diagDist ρ).prob k * w E k) - c * (∑ k, w E k) =
+    _ - ∑ k, w F k
+  rw [Finset.mul_sum,← Finset.sum_sub_distrib,← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro k _
+  rw [scaled]
+  by_cases eq : k = j
+  · subst k
+    rw [ite_eq_left rfl,abs_of_pos (sub_pos.mpr top)]
+    ring
+  rw [ite_eq_right eq,abs_of_neg (sub_neg.mpr (overlap_rival ρ half top k eq))]
+  ring
+
+theorem overlap_test (temp : 0 < β) {c : ℝ} (half : 1/2 ≤ c)
+    {j : J} (top : c < (diagDist ρ).prob j) (x : ℝ) :
+    let t := targetWeight (shiftedEnergy E β ρ c) S β j x
+    (c < thermalOverlap E S β ρ x ↔ 1/2 < t) ∧
+    (thermalOverlap E S β ρ x < c ↔ t < 1/2) ∧
+    (thermalOverlap E S β ρ x = c ↔ t = 1/2) := by
+  intro t
+  let Z := fun H : J → ℝ => FoldThermo.partition (fun k => H k + x * S k) β
+  have pos (H : J → ℝ) : 0 < Z H := FoldThermo.partition_pos _ _
+  have e : (thermalOverlap E S β ρ x - c) * Z E =
+      (2*t - 1) * Z (shiftedEnergy E β ρ c) := overlap_shift E S β ρ temp half top x
+  have a := congrArg (fun z => 0 < z) e
+  have b := congrArg (fun z => z < 0) e
+  have neg (y : ℝ) (H : J → ℝ) : y * Z H < 0 ↔ y < 0 := by
+    rw [← neg_pos,← neg_mul,mul_pos_iff_of_pos_right (pos _),neg_pos]
+  simp only [mul_pos_iff_of_pos_right (pos _),neg] at a b
+  rw [propext (show 1/2 < t ↔ 0 < 2*t-1 by constructor <;> intro h <;> linarith),
+    propext (show t < 1/2 ↔ 2*t-1 < 0 by constructor <;> intro h <;> linarith),
+    ← a,← b,sub_pos,sub_neg]
+  refine ⟨Iff.rfl,Iff.rfl,?_⟩
+  have zero := congrArg (fun z => z = 0) e
+  simp only [mul_eq_zero,(pos _).ne',or_false,sub_eq_zero] at zero
+  rw [zero]
+  constructor <;> intro h <;> linarith
+
+theorem overlap_window (temp : 0 < β) {l x r c : ℝ} (half : 1/2 ≤ c) (hl : l < x) (hr : x < r)
+    (left : thermalOverlap E S β ρ l < c) (hit : c < thermalOverlap E S β ρ x)
+    (right : thermalOverlap E S β ρ r < c) :
+    (∃ j, c < (diagDist ρ).prob j ∧ (∃ k, S k < S j) ∧ (∃ k, S j < S k)) ∧
+    ∃ a ∈ Set.Ioo l x, ∃ b ∈ Set.Ioo x r,
+      (∀ z, c < thermalOverlap E S β ρ z ↔ z ∈ Set.Ioo a b) ∧
+      (∀ z, thermalOverlap E S β ρ z = c ↔ z = a ∨ z = b) := by
+  obtain ⟨j,top⟩ := overlap_site E S β ρ hit
+  have test := overlap_test E S β ρ temp half top
+  have lo := (test l).2.1.mp left
+  have up := (test r).2.1.mp right
+  have mid := (test x).1.mp hit
+  obtain ⟨a,ha,b,hb,inside,ends⟩ := target_window _ _ _ _ temp hl hr lo mid up
+  exact ⟨⟨j,top,(competition_iff _ _ _ _ temp x).mp
+    ⟨l,r,hl,hr,lo.trans mid,up.trans mid⟩⟩,
+    a,ha,b,hb,fun z => (test z).1.trans (inside z),fun z => (test z).2.2.trans (ends z)⟩
+
+theorem overlap_bound (x : ℝ) (j : J) :
+    let a := (diagDist ρ).prob j
+    let b := targetWeight E S β j x
+    thermalOverlap E S β ρ x ≤ a*b + (1-a)*(1-b) := by
+  intro a b
+  let p := diagDist ρ
+  let u := fun k => targetWeight E S β k x
+  let rest := Finset.univ.erase j
+  have sum : ∑ k ∈ rest, u k = 1 - b := by
+    apply eq_sub_of_add_eq
+    exact (Finset.sum_erase_add _ u (Finset.mem_univ j)).trans (FoldThermo.sum_prob _ _)
+  have le : ∑ k ∈ rest, p.prob k * u k ≤ (1-a) * (1-b) := by
+    rw [← sum,Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro k hk
+    have ne := (Finset.mem_erase.mp hk).1
+    have h : ∑ z ∈ ({k,j} : Finset J), p.prob z ≤ ∑ z, p.prob z :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun z _ _ => p.nonneg z)
+    rw [Finset.sum_pair ne,p.sum_eq_one] at h
+    exact mul_le_mul_of_nonneg_right (le_sub_iff_add_le.mpr h) (FoldThermo.prob_pos _ _ _).le
+  rw [overlap_sum,← Finset.sum_erase_add _ _ (Finset.mem_univ j),add_comm]
+  exact add_le_add le_rfl le
+
+theorem overlap_dominant {x c : ℝ} (half : 1/2 ≤ c) (hit : c < thermalOverlap E S β ρ x) :
+    ∃ j, c < (diagDist ρ).prob j ∧ c < targetWeight E S β j x ∧
+      2 * thermalOverlap E S β ρ x - 1 ≤
+        (2 * (diagDist ρ).prob j - 1) * (2 * targetWeight E S β j x - 1) := by
+  obtain ⟨j,h⟩ := overlap_site E S β ρ hit
+  have bound := overlap_bound E S β ρ x j
+  dsimp only at bound
+  have upper : (diagDist ρ).prob j ≤ 1 := by
+    rw [← (diagDist ρ).sum_eq_one]
+    exact Finset.single_le_sum (fun k _ => (diagDist ρ).nonneg k) (Finset.mem_univ j)
+  refine ⟨j,h,?_,by linarith⟩
+  by_contra! low
+  nlinarith [mul_le_mul_of_nonneg_left low
+    (show 0 ≤ 2 * (diagDist ρ).prob j - 1 by linarith),
+    mul_nonneg (sub_nonneg.mpr upper) (show 0 ≤ 2 * c - 1 by linarith)]
+
+theorem overlap_energy_gap {x : ℝ} (hit : 1/2 < thermalOverlap E S β ρ x) :
+    let F := thermalOverlap E S β ρ x
+    ∃ j, F ≤ (diagDist ρ).prob j ∧ F ≤ targetWeight E S β j x ∧
+      ∀ k, k ≠ j → Real.log (F / (1 - F)) ≤
+        β * ((E k + x * S k) - (E j + x * S j)) := by
+  intro F
+  obtain ⟨j,a,b,bound⟩ := overlap_dominant E S β ρ le_rfl hit
+  let p := fun k => targetWeight E S β k x
+  have total : ∑ k, p k = 1 := FoldThermo.sum_prob _ _
+  have pos (k : J) : 0 < p k := FoldThermo.prob_pos _ _ _
+  have ub : targetWeight E S β j x ≤ 1 :=
+    (Finset.single_le_sum (f := p) (fun k _ => (pos k).le) (Finset.mem_univ j)).trans_eq total
+  have ua : (diagDist ρ).prob j ≤ 1 :=
+    (Finset.single_le_sum (f := (diagDist ρ).prob) (fun k _ => (diagDist ρ).nonneg k)
+      (Finset.mem_univ j)).trans_eq (diagDist ρ).sum_eq_one
+  have fa : F ≤ (diagDist ρ).prob j := by
+    unfold F
+    nlinarith [mul_nonneg (sub_nonneg.mpr ub) (show 0 ≤ 2 * (diagDist ρ).prob j - 1 by linarith)]
+  have fb : F ≤ targetWeight E S β j x := by
+    unfold F
+    nlinarith [mul_nonneg (sub_nonneg.mpr ua) (show 0 ≤ 2 * targetWeight E S β j x - 1 by linarith)]
+  refine ⟨j,fa,fb,fun k ne => ?_⟩
+  have le : ∑ z ∈ ({k,j} : Finset J), p z ≤ ∑ z, p z :=
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun z _ _ => (pos z).le)
+  rw [Finset.sum_pair ne,total] at le
+  change F ≤ p j at fb
+  have small : p k ≤ 1 - F := by linarith
+  have fp : 0 < F := lt_trans (by norm_num) hit
+  have r := Real.log_le_log (div_pos fp ((pos k).trans_le small))
+    (div_le_div₀ (pos j).le fb (pos k) small)
+  rw [Real.log_div (pos j).ne' (pos k).ne'] at r
+  simp only [p,targetWeight,FoldThermo.log_prob] at r
+  linarith
+
+end ThermalOverlap
+
 end CurrentVote
 
 end FinitePeak
@@ -20399,5 +20592,14 @@ end QuarterField
 #print axioms comparison_ceiling
 #print axioms pattern_gibbs
 #print axioms pattern_window
+#print axioms overlap_sum
+#print axioms overlap_site
+#print axioms overlap_rival
+#print axioms overlap_shift
+#print axioms overlap_test
+#print axioms overlap_window
+#print axioms overlap_bound
+#print axioms overlap_dominant
+#print axioms overlap_energy_gap
 end
 end SpineCutBudget.Orbit

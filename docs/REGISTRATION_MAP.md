@@ -886,6 +886,16 @@ For comparison energies, [Orbit.relative_pair](../checks/SpineOrbit.lean#L19234)
 
 This is an equilibrium benchmark. A quantum fidelity needs a separate derivation tying its target projector to the measured weights. The model supplies the energy slopes and offsets and makes no claim that an oscillator phase spacing enters them linearly.
 
+### Can a target spread across energy levels have several winning intervals?
+
+For the [finite thermal model](../lean/mathlib/Unification/RegistrationHeat/FoldThermo.lean), [Orbit.overlap_sum](../checks/SpineOrbit.lean#L19326) evaluates the trace overlap F with a fixed density matrix. For a pure target this is the probability of projecting onto it. Off-diagonal target entries in the energy basis drop out. This statement does not identify a trace overlap with general mixed-state fidelity.
+
+Suppose F exceeds a threshold c ≥ 1/2. Only one target weight can exceed c. [Orbit.overlap_shift](../checks/SpineOrbit.lean#L19355) multiplies each Boltzmann weight by the absolute difference between its target weight and c. The original test is equivalent to asking whether the distinguished level holds more than half of this reweighted population. This is a mathematical transformation of the threshold test. The physical energies are unchanged.
+
+[Orbit.overlap_window](../checks/SpineOrbit.lean#L19418) proves that a strict hit between two strict misses yields exactly one interval above c. This requires a fixed target, a common energy basis, fixed positive inverse temperature and affine dependence of the energies on the control coordinate. No assumption places the target in a single eigenspace.
+
+There is also a test at a single setting. [Orbit.overlap_dominant](../checks/SpineOrbit.lean#L19458) and [Orbit.overlap_energy_gap](../checks/SpineOrbit.lean#L19474) imply that when F > 1/2, the same basis state carries at least F in both distributions. At positive inverse temperature β it is the unique ground state, and every other level lies at least ln(F/(1−F))/β higher. A measured spectrum violating this bound rules out the proposed Gibbs description at that setting. The calculation does not establish an entanglement witness or assume a driven steady state is thermal.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -925,6 +935,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Thermal overlap | [Orbit.overlap_sum](../checks/SpineOrbit.lean#L19326) | The trace overlap with a fixed target is a weighted sum of thermal occupations. | For a pure target this is its projection probability. |
+| Thermal overlap | [Orbit.overlap_shift](../checks/SpineOrbit.lean#L19355) | Reweighting each configuration by its distance from the threshold converts the sign test to one for a single level. | Threshold at least one half with a strict hit. Energy offsets change, slopes stay fixed. |
+| Thermal overlap | [Orbit.overlap_window](../checks/SpineOrbit.lean#L19418) | One strict hit bracketed by misses gives exactly one winning interval and two crossings, with slopes on both sides of the dominant level. | Finite common eigenbasis, fixed target, affine energies, fixed positive inverse temperature. |
+| Thermal overlap | [Orbit.overlap_dominant](../checks/SpineOrbit.lean#L19458) | A strict hit above one half requires a common dominant level of the target and thermal state. | The product of their excesses over equal splitting bounds the overlap excess. |
+| Thermal overlap | [Orbit.overlap_energy_gap](../checks/SpineOrbit.lean#L19474) | Every rival has dimensionless energy gap at least the log odds of the observed overlap. | Pointwise Gibbs test for overlap above one half. |
 | Thermal selection | [Orbit.competition_iff](../checks/SpineOrbit.lean#L19125) | A target beats some samples on both sides exactly when competing energy slopes straddle its slope. | Finite Gibbs family with affine energies, positive inverse temperature and unrestricted real parameter. |
 | Thermal selection | [Orbit.target_between](../checks/SpineOrbit.lean#L19154) | Two threshold hits force a strict hit everywhere between them when a lower slope is present. | A fixed target configuration and a positive threshold. |
 | Thermal selection | [Orbit.target_window](../checks/SpineOrbit.lean#L19187) | A strict hit between two strict misses yields exactly two crossings and one open interval above threshold. | Equilibrium weights and affine energies in the chosen control coordinate. |
@@ -2802,6 +2817,12 @@ python3 tools/registration_map.py --route Orbit.comparison_ceiling Orbit.relativ
 python3 tools/registration_map.py --route Orbit.target_window Orbit.competition_iff
 python3 tools/registration_map.py --route Orbit.target_window Orbit.target_between
 python3 tools/registration_map.py --route Orbit.competition_iff Orbit.target_inverse
+python3 tools/registration_map.py --route Orbit.overlap_window Orbit.target_window
+python3 tools/registration_map.py --route Orbit.overlap_window Orbit.competition_iff
+python3 tools/registration_map.py --route Orbit.overlap_window Orbit.overlap_rival
+python3 tools/registration_map.py --route Orbit.overlap_window Orbit.overlap_sum
+python3 tools/registration_map.py --route Orbit.overlap_energy_gap Orbit.overlap_bound
+python3 tools/registration_map.py --route Orbit.overlap_energy_gap Orbit.overlap_site
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
