@@ -327,6 +327,14 @@ Reflect rung i into rung n − 1 − i and store the energy difference in the ba
 
 [Orbit.passive_obstruction](../checks/SpineOrbit.lean#L7833) rules out a simple source for this flux. If populations never increase with energy, reflection leaves the battery with nonpositive mean gain. Positive temperature and positive population entropy require a positive gain. An active preparation must therefore explain the energy supply for this model. The geometry and the two identifications remain inputs.
 
+### What does a retained record change on the next pass?
+
+Let Z be the first charge transfer and K a function of Z copied outside the reversal. Ignoring the copy gives pinching by K. [Orbit.return_joint](../checks/SpineOrbit.lean#L7848) shows that running the interaction backward returns the battery to zero charge. The system loses precisely the matrix entries linking different K values. The return also gives back the energy obtained on the outward stroke.
+
+For an initial state with amplitudes √p, [Orbit.retained_entropy](../checks/SpineOrbit.lean#L7859) gives residual system entropy H(K). [Orbit.reuse_budget](../checks/SpineOrbit.lean#L7893) makes the next gain **H(Z) − H(K)**. Multiplying this by kT gives the threshold for clearing Z given K in the conditional clearing model. A full record leaves zero new gain. A constant label allows the entire first gain again.
+
+[Orbit.reuse_shortfall](../checks/SpineOrbit.lean#L7933) compares outward strokes of the reflected ladder. Both reduced outputs repeat exactly. If the first mean transfer equals kT times the first gain, the second mean transfer exceeds kT times the new gain by **kT H(K)**. The record changes the balance even though both output marginals agree. This calculation assumes a surviving copy. It does not explain the origin of the first record or provide a continuing energy supply.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -366,6 +374,10 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Record survival | [Orbit.return_joint](../checks/SpineOrbit.lean#L7848) | Reversing the step restores the battery and removes system coherences across retained labels. | A copy of a function of charge is outside the reversal and traced out. |
+| Record survival | [Orbit.retained_entropy](../checks/SpineOrbit.lean#L7859) | Entropy after grouping a coherent input equals the Shannon entropy of the group label. | Square-root amplitudes. Group sizes may differ. |
+| Record survival | [Orbit.reuse_budget](../checks/SpineOrbit.lean#L7893) | The next entropy gain equals conditional transfer entropy and fixes the model’s clearing threshold. | Same involution, retained function and initially coherent system. |
+| Record survival | [Orbit.reuse_shortfall](../checks/SpineOrbit.lean#L7933) | Both outward strokes give identical marginals. The second balance misses by kT times retained entropy. | Positive ladder spacing and balanced first stroke. Reversal returns the first energy transfer. |
 | Reflected ladder | [Orbit.ladder_heat](../checks/SpineOrbit.lean#L7729) | Mean charge gain equals level spacing times mean rung displacement. | A reflected finite ladder and a battery starting at zero. |
 | Reflected ladder | [Orbit.rung_separates](../checks/SpineOrbit.lean#L7740) | Every input has a distinct transfer. | Positive level spacing. |
 | Reflected ladder | [Orbit.ladder_read](../checks/SpineOrbit.lean#L7758) | One interaction gives the phase average, the battery distribution and an entropy increase of H(p). | Coherent square-root preparation. |
@@ -1354,6 +1366,11 @@ python3 tools/registration_map.py --route Orbit.ladder_field Orbit.ladder_heat
 python3 tools/registration_map.py --route Orbit.ladder_spacing Orbit.transfer_contrast
 python3 tools/registration_map.py --route Orbit.passive_obstruction Orbit.passive_drift
 python3 tools/registration_map.py --route Orbit.passive_obstruction Orbit.ladder_read
+python3 tools/registration_map.py --route Orbit.reuse_shortfall Orbit.return_joint
+python3 tools/registration_map.py --route Orbit.reuse_shortfall Orbit.retained_entropy
+python3 tools/registration_map.py --route Orbit.reuse_shortfall Orbit.ladder_read
+python3 tools/registration_map.py --route Orbit.reuse_budget clear_given_iff
+python3 tools/registration_map.py --route Orbit.reuse_budget Orbit.transfer_system
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

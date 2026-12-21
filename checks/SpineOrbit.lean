@@ -7837,6 +7837,133 @@ theorem passive_obstruction (p : ProbDist (Fin n)) (down : Antitone p.prob)
   exact lt_of_le_of_lt (mul_nonpos_of_nonneg_of_nonpos pos.le (passive_drift p down))
     (mul_pos hot active)
 
+
+/-- Keep a distinction of the battery value outside the reversal.
+Pinching describes ignoring the external copy. -/
+def returnStep (F : X → X) (E : X → ℝ) (keep : ↥(chargeSet F E) → Y)
+    (R : Matrix X X ℂ) :=
+  let U := basisMove (batteryStep F E)
+  unitaryConj U (pinch (keep ∘ Prod.snd) (unitaryConj U (readyInput F E R)))
+
+theorem return_joint {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (keep : ↥(chargeSet F E) → Y) (R : Matrix X X ℂ) :
+    returnStep F E keep R = readyInput F E (pinch (keep ∘ afterCharge F E) R) := by
+  ext ⟨i,a⟩ ⟨j,b⟩
+  have v := battery_involution rev E
+  simp only [returnStep,basis_entry v,pinch_apply,v _,readyInput,Matrix.of_apply]
+  by_cases h : a = readyCharge F E ∧ b = readyCharge F E
+  · rcases h with ⟨rfl,rfl⟩
+    simp [battery_ready]
+  simp [h]
+
+theorem retained_entropy (p : ProbDist X) (L : X → Y) :
+    vonNeumannEntropy (pinchDensity L (sqrtState p)) = shannonEntropy (pushDist L p) := by
+  let A : Matrix X Y ℂ := Matrix.of fun i y => if L i = y then sqrtAmp p i else 0
+  have left : (pinchDensity L (sqrtState p)).mat = A * Aᴴ := by
+    ext i j
+    rw [pinchDensity_mat,pinch_apply,Matrix.mul_apply]
+    simp [A,sqrtState,Matrix.vecMulVec_apply,ite_mul,eq_comm,apply_ite]
+    split <;> simp_all
+  have right : Aᴴ * A = (classicalState (pushDist L p)).mat := by
+    ext y z
+    rw [Matrix.mul_apply]
+    simp only [A,Matrix.conjTranspose_apply,Matrix.of_apply,classicalState,Matrix.diagonal_apply]
+    by_cases h : y = z
+    · subst z
+      rw [ite_eq_left rfl,pushDist_prob,Finset.sum_filter,Complex.ofReal_sum]
+      apply Finset.sum_congr rfl
+      intro i _
+      by_cases a : L i = y
+      · simp [a,mul_comm]
+        exact sqrtAmp_mul_star p i
+      simp [a]
+    rw [ite_eq_right h]
+    apply Finset.sum_eq_zero
+    intro i _
+    by_cases a : L i = y
+    · simp [a,h]
+    simp [a]
+  rw [vonNeumannEntropy_eq_specEntropy,
+    specEntropy_congr _ (isHermitian_mul_conjTranspose_self A) left,
+    specEntropy_mul_conjTranspose,specEntropy_congr _ (classicalState (pushDist L p)).isHermitian right]
+  exact specEntropy_diagonal (pushDist L p).prob (classicalState (pushDist L p)).isHermitian
+
+
+/-- Reusing the same system after a partial record survives. -/
+theorem reuse_budget {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (keep : ↥(chargeSet F E) → Y) (p : ProbDist X) :
+    let ψ := sqrtState p
+    let L := afterCharge F E
+    let q := pushDist L p
+    let δ := pinchDensity (keep ∘ L) ψ
+    returnStep F E keep ψ.mat = readyInput F E δ.mat ∧
+    vonNeumannEntropy δ = shannonEntropy (pushDist keep q) ∧
+    ∃ σ : DensityMatrix X, σ.mat = batteryRead F E ψ.mat ∧
+      σ.mat = batteryRead F E δ.mat ∧
+      vonNeumannEntropy σ - vonNeumannEntropy δ =
+        shannonEntropy q - shannonEntropy (pushDist keep q) ∧
+      ∀ Q : ℝ, RecordRecovery.ClearGiven bath q id keep (readyCharge F E) Q ↔
+        bath.kT * (vonNeumannEntropy σ - vonNeumannEntropy δ) ≤ Q := by
+  intro ψ L q δ
+  have residual : vonNeumannEntropy δ = shannonEntropy (pushDist keep q) := by
+    unfold q
+    rw [pushDist_pushDist]
+    exact retained_entropy p (keep ∘ L)
+  have again : pinchDensity L δ = pinchDensity L ψ := by
+    apply DensityMatrix.ext
+    ext i j
+    by_cases h : L i = L j <;> simp [δ,pinchDensity_mat,pinch_apply,h]
+  let σ := unitaryConjDensity (basis_unitary rev.injective) (pinchDensity L ψ)
+  have gain : vonNeumannEntropy σ - vonNeumannEntropy δ =
+      shannonEntropy q - shannonEntropy (pushDist keep q) := by
+    unfold σ ψ
+    rw [vonNeumann_unitaryConj,retained_entropy,residual]
+  refine ⟨return_joint rev E keep ψ.mat,residual,σ,(transfer_system rev E ψ).symm,?_,gain,?_⟩
+  · rw [transfer_system rev]
+    unfold L at again
+    rw [again]
+    rfl
+  intro Q
+  have inj : Function.Injective (fun i => (id i,keep i)) := fun _ _ e => congrArg Prod.fst e
+  rw [gain,RecordRecovery.clear_given_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn]
+
+
+/-- The second outward stroke transfers the same mean energy even
+when a surviving record strictly reduces the new entropy. -/
+theorem reuse_shortfall (p : ProbDist (Fin n)) {gap : ℝ} (pos : 0 < gap)
+    (keep : ↥(chargeSet Fin.rev (rung (n := n) gap)) → Y)
+    (balance₁ : ladderHeat p gap = bath.kT * ladderGain p gap) :
+    let E := rung (n := n) gap
+    let L := afterCharge Fin.rev E
+    let ψ := sqrtState p
+    let δ := pinchDensity (keep ∘ L) ψ
+    let U := basisMove (batteryStep Fin.rev E)
+    let J := unitaryConj U (returnStep Fin.rev E keep ψ.mat)
+    let record := shannonEntropy (pushDist keep (pushDist L p))
+    partialTraceLeft J = (classicalState (pushDist L p)).mat ∧
+    MeasurementAsErasure.partialTraceRight J = (ladderOutput p gap).mat ∧
+    ladderHeat p gap -
+      bath.kT * (vonNeumannEntropy (ladderOutput p gap) - vonNeumannEntropy δ) =
+        bath.kT * record := by
+  intro E L ψ δ U J record
+  have rev : Function.Involutive (@Fin.rev n) := Fin.rev_rev
+  obtain ⟨back,residual,σ,h,h',_,_⟩ := reuse_budget bath rev E keep p
+  have joint : J = unitaryConj U (readyInput Fin.rev E δ.mat) :=
+    congrArg (unitaryConj U) back
+  rw [joint]
+  refine ⟨?_,?_,?_⟩
+  · unfold U
+    rw [transfer_marginal rev,blockDist_eq_pushDist]
+    have diag : diagDist δ = p := by
+      rw [← diagDist_sqrtState p]
+      ext i
+      simp [diagDist,δ,ψ,pinchDensity_mat,pinch_apply]
+    rw [diag]
+  · exact h'.symm.trans (h.trans (ladder_read p pos).1.symm)
+  have e : vonNeumannEntropy δ = record := residual
+  rw [balance₁,ladderGain,vonNeumann_sqrtState,e]
+  ring
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -8297,5 +8424,9 @@ end Chart
 #print axioms ladder_field
 #print axioms passive_drift
 #print axioms passive_obstruction
+#print axioms return_joint
+#print axioms retained_entropy
+#print axioms reuse_budget
+#print axioms reuse_shortfall
 end
 end SpineCutBudget.Orbit
