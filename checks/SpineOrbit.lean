@@ -7964,6 +7964,149 @@ theorem reuse_shortfall (p : ProbDist (Fin n)) {gap : ℝ} (pos : 0 < gap)
   rw [balance₁,ladderGain,vonNeumann_sqrtState,e]
   ring
 
+
+/-- Compute the transfer, write a coarse label by a controlled swap,
+then undo the transfer. The pointer has degenerate energy. -/
+def writeBack (F : X → X) (E : X → ℝ) (keep : ↥(chargeSet F E) → Y) (blank : Y)
+    (s : (X × ↥(chargeSet F E)) × Y) :=
+  let t := batteryStep F E s.1
+  (batteryStep F E t, Equiv.swap blank (keep t.2) s.2)
+
+omit [Fintype Y] [DecidableEq X] in
+theorem write_reversible {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (keep : ↥(chargeSet F E) → Y) (blank : Y) :
+    Function.Involutive (writeBack F E keep blank) := by
+  intro s
+  simp [writeBack,battery_involution rev E _]
+
+omit [Fintype Y] [DecidableEq X] in
+theorem write_basis {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (keep : ↥(chargeSet F E) → Y) (blank : Y) (i : X) :
+    writeBack F E keep blank ((i,readyCharge F E),blank) =
+      ((i,readyCharge F E),keep (afterCharge F E i)) := by
+  simp only [writeBack,battery_involution rev E _]
+  rw [battery_ready,Equiv.swap_apply_left]
+
+set_option maxHeartbeats 600000 in
+theorem write_unitary {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (keep : ↥(chargeSet F E) → Y) (blank : Y) :
+    let U := basisMove (writeBack F E keep blank)
+    let H := Matrix.diagonal (fun s : (X × ↥(chargeSet F E)) × Y =>
+      (combinedEnergy F E s.1 : ℂ))
+    Uᴴ * U = 1 ∧ H * U = U * H ∧
+      ∀ R, unitaryConj U (unitaryConj U R) = R := by
+  intro U H
+  have inv := write_reversible rev E keep blank
+  refine ⟨basis_unitary inv.injective,
+    basis_conserves (F := writeBack F E keep blank) (fun s => combinedEnergy F E s.1) (fun s => ?_),?_⟩
+  · simp [writeBack,battery_involution rev E _]
+  intro R
+  ext i j
+  rw [basis_entry inv,basis_entry inv,inv,inv]
+
+def blankInput (blank : Y) (R : Matrix X X ℂ) : Matrix (X × Y) (X × Y) ℂ :=
+  Matrix.of fun s t => if s.2 = blank ∧ t.2 = blank then R s.1 t.1 else 0
+
+def written (F : X → X) (E : X → ℝ) (keep : ↥(chargeSet F E) → Y)
+    (blank : Y) (R : Matrix X X ℂ) :=
+  unitaryConj (basisMove (writeBack F E keep blank)) (blankInput blank (readyInput F E R))
+
+theorem written_entry {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (keep : ↥(chargeSet F E) → Y) (blank : Y) (R : Matrix X X ℂ)
+    (s t : X × ↥(chargeSet F E)) (a b : Y) :
+    written F E keep blank R (s,a) (t,b) =
+      if a = keep (batteryStep F E s).2 ∧ b = keep (batteryStep F E t).2
+      then readyInput F E R s t else 0 := by
+  have swap (x y : Y) : Equiv.swap blank y x = blank ↔ x = y := by
+    exact ⟨fun h => (Equiv.swap blank y).injective (h.trans (Equiv.swap_apply_right blank y).symm),
+      by rintro rfl; exact Equiv.swap_apply_right _ _⟩
+  rw [written,basis_entry (write_reversible rev E keep blank)]
+  simp only [blankInput,Matrix.of_apply,writeBack,battery_involution rev E _,swap]
+
+theorem written_return {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (keep : ↥(chargeSet F E) → Y) (blank : Y) (R : Matrix X X ℂ) :
+    MeasurementAsErasure.partialTraceRight (written F E keep blank R) =
+      returnStep F E keep R := by
+  ext s t
+  rw [partialTraceRight_apply,returnStep,basis_entry (battery_involution rev E),pinch_apply,
+    basis_entry (battery_involution rev E),battery_involution rev E s,battery_involution rev E t]
+  simp only [written_entry rev,Function.comp_apply]
+  rw [Finset.sum_eq_single (keep (batteryStep F E s).2)]
+  · simp
+  · intro y _ h
+    simp [h]
+  · simp
+
+
+theorem written_pointer {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (keep : ↥(chargeSet F E) → Y) (blank : Y) (ρ : DensityMatrix X) :
+    partialTraceLeft (written F E keep blank ρ.mat) =
+      (classicalState (blockDist (keep ∘ afterCharge F E) ρ)).mat := by
+  ext a b
+  rw [partialTraceLeft_apply,Fintype.sum_prod_type]
+  simp only [written_entry rev,readyInput,Matrix.of_apply,classicalState,Matrix.diagonal_apply,
+    blockDist_prob_ofReal,trace_blockProj_mul,Function.comp_apply]
+  by_cases h : a = b
+  · subst b
+    rw [ite_eq_left rfl]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [Finset.sum_eq_single (readyCharge F E)]
+    · simp [battery_ready,eq_comm]
+    · intro c _ ne
+      simp [ne]
+    · simp
+  rw [ite_eq_right h]
+  apply Finset.sum_eq_zero
+  intro i _
+  exact Finset.sum_eq_zero fun c _ => ite_eq_right fun e => h (e.1.trans e.2.symm)
+
+theorem write_obstruction {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (keep : ↥(chargeSet F E) → Y) (blank : Y) (p : ProbDist X)
+    (active : 0 < shannonEntropy (pushDist (keep ∘ afterCharge F E) p)) :
+    let read := fun ρ : DensityMatrix X =>
+      MeasurementAsErasure.partialTraceRight (written F E keep blank ρ.mat)
+    let ψ := sqrtState p
+    let δ := pinchDensity (keep ∘ afterCharge F E) ψ
+    read ψ = read δ ∧ ψ ≠ δ ∧
+      ¬ ∃ decode : Matrix (X × ↥(chargeSet F E)) (X × ↥(chargeSet F E)) ℂ → DensityMatrix X,
+        ∀ ρ, decode (read ρ) = ρ := by
+  intro read ψ δ
+  have same : read ψ = read δ := by
+    unfold read δ
+    rw [written_return rev,written_return rev,return_joint rev,return_joint rev,
+      pinchDensity_mat,pinch_idempotent]
+  have ne : ψ ≠ δ := by
+    intro e
+    have h := congrArg vonNeumannEntropy e
+    unfold δ ψ at h
+    rw [vonNeumann_sqrtState,retained_entropy] at h
+    exact active.ne h
+  refine ⟨same,ne,?_⟩
+  rintro ⟨decode,ok⟩
+  exact ne ((ok ψ).symm.trans ((congrArg decode same).trans (ok δ)))
+
+theorem written_budget {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (keep : ↥(chargeSet F E) → Y) (blank : Y) (p : ProbDist X) :
+    let U := basisMove (writeBack F E keep blank)
+    let ψ := sqrtState p
+    let J := written F E keep blank ψ.mat
+    let q := pushDist (afterCharge F E) p
+    unitaryConj U J = blankInput blank (readyInput F E ψ.mat) ∧
+    partialTraceLeft J = (classicalState (pushDist keep q)).mat ∧
+    ∃ δ σ : DensityMatrix X,
+      MeasurementAsErasure.partialTraceRight J = readyInput F E δ.mat ∧
+      σ.mat = batteryRead F E δ.mat ∧
+      vonNeumannEntropy δ = shannonEntropy (pushDist keep q) ∧
+      ∀ Q : ℝ, RecordRecovery.ClearGiven bath q id keep (readyCharge F E) Q ↔
+        bath.kT * (vonNeumannEntropy σ - vonNeumannEntropy δ) ≤ Q := by
+  intro U ψ J q
+  obtain ⟨back,residual,σ,_,next,_,price⟩ := reuse_budget bath rev E keep p
+  refine ⟨(write_unitary rev E keep blank).2.2 _,?_,pinchDensity (keep ∘ afterCharge F E) ψ,
+    σ,(written_return rev E keep blank ψ.mat).trans back,next,residual,price⟩
+  unfold J ψ q
+  rw [written_pointer rev,blockDist_eq_pushDist,diagDist_sqrtState,pushDist_pushDist]
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -8428,5 +8571,13 @@ end Chart
 #print axioms retained_entropy
 #print axioms reuse_budget
 #print axioms reuse_shortfall
+#print axioms write_reversible
+#print axioms write_basis
+#print axioms write_unitary
+#print axioms written_entry
+#print axioms written_return
+#print axioms written_pointer
+#print axioms write_obstruction
+#print axioms written_budget
 end
 end SpineCutBudget.Orbit

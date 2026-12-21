@@ -335,6 +335,14 @@ For an initial state with amplitudes √p, [Orbit.retained_entropy](../checks/Sp
 
 [Orbit.reuse_shortfall](../checks/SpineOrbit.lean#L7933) compares outward strokes of the reflected ladder. Both reduced outputs repeat exactly. If the first mean transfer equals kT times the first gain, the second mean transfer exceeds kT times the new gain by **kT H(K)**. The record changes the balance even though both output marginals agree. This calculation assumes a surviving copy. It does not explain the origin of the first record or provide a continuing energy supply.
 
+### Where does the surviving record come from?
+
+[Orbit.write_basis](../checks/SpineOrbit.lean#L7983) computes the energy transfer, swaps a blank pointer value with the chosen transfer label, then reverses the energy transfer. The pointer records a basis label. It does not copy an arbitrary quantum state. [Orbit.write_unitary](../checks/SpineOrbit.lean#L7991) proves energy conservation for a pointer with equal energy levels and exact recovery when the whole operation is repeated.
+
+[Orbit.written_pointer](../checks/SpineOrbit.lean#L8041) gives the pointer distribution. [Orbit.written_return](../checks/SpineOrbit.lean#L8026) derives the partial loss of coherence used in the next-pass calculation by ignoring the pointer. [Orbit.write_obstruction](../checks/SpineOrbit.lean#L8064) shows why access matters. A coherent preparation and its already dephased counterpart give the same remaining joint state when the label has positive entropy. Even a decoder with access to the battery cannot recover every input without the pointer.
+
+[Orbit.written_budget](../checks/SpineOrbit.lean#L8089) ties the write to the subsequent clearing threshold. This construction requires an initially blank pointer. It explains loss of recoverability for a specified observer. A mechanism keeping the record inaccessible over many cycles and a preferred direction of time remain open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -374,6 +382,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible pointer | [Orbit.write_reversible](../checks/SpineOrbit.lean#L7976) | The full write is its own inverse. | The pointer remains accessible for reversal. |
+| Reversible pointer | [Orbit.write_basis](../checks/SpineOrbit.lean#L7983) | A blank pointer receives the chosen transfer label and the battery returns to zero. | Basis input and a prepared blank. |
+| Reversible pointer | [Orbit.write_unitary](../checks/SpineOrbit.lean#L7991) | The full operation is unitary, conserves energy and restores every joint matrix on repetition. | All pointer levels have equal energy. |
+| Reversible pointer | [Orbit.written_entry](../checks/SpineOrbit.lean#L8014) | The pointer indices select the labels of both matrix indices. | Initial battery and pointer are ready. |
+| Reversible pointer | [Orbit.written_return](../checks/SpineOrbit.lean#L8026) | Ignoring the pointer reproduces the earlier pinching and reversal. | The controlled swap records only a function of charge. |
+| Reversible pointer | [Orbit.written_pointer](../checks/SpineOrbit.lean#L8041) | The pointer marginal is diagonal with the transfer label distribution. | Arbitrary input density matrix. |
+| Reversible pointer | [Orbit.write_obstruction](../checks/SpineOrbit.lean#L8064) | No decoder of the remaining joint system and battery recovers every input. | A preparation gives positive label entropy and the pointer is inaccessible. |
+| Reversible pointer | [Orbit.written_budget](../checks/SpineOrbit.lean#L8089) | The same interaction gives global recovery, the pointer distribution, residual entropy and the conditional clearing threshold. | Square-root preparation and the existing clearing model. |
 | Record survival | [Orbit.return_joint](../checks/SpineOrbit.lean#L7848) | Reversing the step restores the battery and removes system coherences across retained labels. | A copy of a function of charge is outside the reversal and traced out. |
 | Record survival | [Orbit.retained_entropy](../checks/SpineOrbit.lean#L7859) | Entropy after grouping a coherent input equals the Shannon entropy of the group label. | Square-root amplitudes. Group sizes may differ. |
 | Record survival | [Orbit.reuse_budget](../checks/SpineOrbit.lean#L7893) | The next entropy gain equals conditional transfer entropy and fixes the model’s clearing threshold. | Same involution, retained function and initially coherent system. |
@@ -1371,6 +1387,12 @@ python3 tools/registration_map.py --route Orbit.reuse_shortfall Orbit.retained_e
 python3 tools/registration_map.py --route Orbit.reuse_shortfall Orbit.ladder_read
 python3 tools/registration_map.py --route Orbit.reuse_budget clear_given_iff
 python3 tools/registration_map.py --route Orbit.reuse_budget Orbit.transfer_system
+python3 tools/registration_map.py --route Orbit.written_budget Orbit.write_unitary
+python3 tools/registration_map.py --route Orbit.written_budget Orbit.written_pointer
+python3 tools/registration_map.py --route Orbit.written_budget Orbit.written_return
+python3 tools/registration_map.py --route Orbit.written_budget Orbit.reuse_budget
+python3 tools/registration_map.py --route Orbit.write_obstruction Orbit.retained_entropy
+python3 tools/registration_map.py --route Orbit.write_obstruction Orbit.written_entry
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
