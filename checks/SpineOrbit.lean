@@ -29172,6 +29172,277 @@ theorem lap_measurement_iff (f : Fin L → Fin N) (label : X → ZMod N) :
 
 end ContactRing
 
+section StationaryLoad
+open scoped Fin.CommRing
+variable {N L : ℕ} [NeZero N] [NeZero L]
+
+noncomputable def lapIncrement (f : Fin L → Fin N) := ZMod.finEquiv N (∑ i, f i)
+
+theorem load_translation (f : Fin L → Fin N) (b : Fin N) (k : ℕ) :
+    ZMod.finEquiv N (wheelStep^[L*k] (f,b,b)).2.2 =
+      ZMod.finEquiv N b + k * lapIncrement f := by
+  rw [wheel_laps]
+  simp [lapIncrement,nsmul_eq_mul]
+
+noncomputable def loadMoment (p : ProbDist (ZMod N)) (a : ZMod N) :=
+  ∑ z, (p.prob z : ℂ) * ZMod.stdAddChar (a*z)
+
+theorem load_zero (p : ProbDist (ZMod N)) : loadMoment p 0 = 1 := by
+  simp [loadMoment,← Complex.ofReal_sum,p.sum_eq_one]
+
+theorem load_inverse (p : ProbDist (ZMod N)) (z : ZMod N) :
+    ∑ a, loadMoment p a * ZMod.stdAddChar (-(z*a)) = (N : ℂ) * p.prob z := by
+  simp only [loadMoment,Finset.sum_mul]
+  rw [Finset.sum_comm]
+  have term (y a : ZMod N) :
+      (p.prob y : ℂ) * ZMod.stdAddChar (a*y) * ZMod.stdAddChar (-(z*a)) =
+        p.prob y * ZMod.stdAddChar ((y-z)*a) := by
+    rw [mul_assoc,← AddChar.map_add_eq_mul,sub_mul,sub_eq_add_neg,mul_comm a y]
+  simp only [term,← Finset.mul_sum,root_sum,sub_eq_zero,mul_ite,mul_zero,
+    Finset.sum_ite_eq',Finset.mem_univ,ite_true]
+  ring
+
+def LoadStationary (s : ZMod N) (p : ProbDist (ZMod N)) :=
+  ∀ z, p.prob (z+s) = p.prob z
+
+theorem shift_moment (p : ProbDist (ZMod N)) (s a : ZMod N) :
+    loadMoment p a * (ZMod.stdAddChar (a*s) - 1) =
+      ∑ z, ((p.prob z : ℂ) - p.prob (z+s)) * ZMod.stdAddChar (a*(z+s)) := by
+  simp only [sub_mul,Finset.sum_sub_distrib]
+  have eq := Equiv.sum_comp (Equiv.addRight s)
+    (fun z => (p.prob z : ℂ) * ZMod.stdAddChar (a*z))
+  simp only [Equiv.coe_addRight] at eq
+  rw [eq,mul_sub,mul_one]
+  simp only [loadMoment,Finset.sum_mul,mul_add,AddChar.map_add_eq_mul,mul_assoc]
+
+theorem fixed_moment_iff (p : ProbDist (ZMod N)) (s : ZMod N) :
+    LoadStationary s p ↔ ∀ a, a*s ≠ 0 → loadMoment p a = 0 := by
+  constructor
+  · intro steady a ne
+    have eq := shift_moment p s a
+    unfold LoadStationary at steady
+    simp only [steady,sub_self,zero_mul,Finset.sum_const_zero] at eq
+    exact (mul_eq_zero.mp eq).resolve_right (sub_ne_zero.mpr (fun h =>
+      ne (ZMod.injective_stdAddChar (h.trans ZMod.stdAddChar.map_zero_eq_one.symm))))
+  · intro vanish z
+    have nz : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
+    apply Complex.ofReal_injective
+    apply mul_left_cancel₀ nz
+    rw [← load_inverse,← load_inverse]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    by_cases zero : a*s = 0
+    · rw [add_mul,mul_comm s,zero,add_zero]
+    · rw [vanish a zero,zero_mul,zero_mul]
+
+theorem load_residual (p : ProbDist (ZMod N)) (s a : ZMod N) :
+    ‖loadMoment p a‖ * ‖ZMod.stdAddChar (a*s) - 1‖ ≤
+      ∑ z, |p.prob z - p.prob (z+s)| := by
+  rw [← norm_mul,shift_moment]
+  refine (norm_sum_le _ _).trans ?_
+  simp only [norm_mul,ZMod.stdAddChar_apply,Circle.norm_coe,mul_one,← Complex.ofReal_sub,
+    Complex.norm_real,Real.norm_eq_abs]
+  exact le_rfl
+
+variable {X : Type} [Fintype X] [DecidableEq X]
+
+noncomputable def loadGate (label : X → ZMod N) (z : ZMod N) :=
+  Matrix.diagonal fun i => ZMod.stdAddChar (label i*z)
+
+noncomputable def loadChannel (p : ProbDist (ZMod N)) (label : X → ZMod N)
+    (ρ : Matrix X X ℂ) :=
+  ∑ z, (p.prob z : ℂ) • unitaryConj (loadGate label z) ρ
+
+theorem load_entry (p : ProbDist (ZMod N)) (label : X → ZMod N) (ρ : Matrix X X ℂ) (i j : X) :
+    loadChannel p label ρ i j = loadMoment p (label i - label j) * ρ i j := by
+  rw [loadChannel,Matrix.sum_apply,loadMoment,Finset.sum_mul]
+  refine Finset.sum_congr rfl fun z _ => ?_
+  rw [Matrix.smul_apply,smul_eq_mul,unitaryConj,loadGate,diagonal_conjTranspose,
+    Matrix.mul_diagonal,Matrix.diagonal_mul,sub_mul,sub_eq_add_neg,AddChar.map_add_eq_mul]
+  simp only [Pi.star_apply,Complex.star_def,← AddChar.map_neg_eq_conj]
+  ring
+
+theorem fixed_channel_iff (p : ProbDist (ZMod N)) (s : ZMod N) :
+    LoadStationary s p ↔
+      ∀ ρ : Matrix (ZMod N) (ZMod N) ℂ,
+        pinch (fun a => a*s) (loadChannel p id ρ) = loadChannel p id ρ := by
+  rw [fixed_moment_iff]
+  constructor
+  · intro vanish ρ
+    ext i j : 2
+    rw [pinch_apply,load_entry,id,id]
+    by_cases h : i*s = j*s
+    · simp [h]
+    · rw [vanish (i-j) (by rwa [sub_mul,sub_ne_zero]),zero_mul]
+      simp
+  · intro h a ne
+    have e := congrArg (fun M => M a 0) (h (Matrix.of fun _ _ => (1 : ℂ)))
+    simpa [pinch_apply,load_entry,ne,eq_comm] using e
+
+omit [NeZero L] in
+theorem steady_measurement (f : Fin L → Fin N) (p : ProbDist (ZMod N))
+    (steady : LoadStationary (lapIncrement f) p) (label : X → ZMod N)
+    (sep : Set.InjOn (fun a => a * lapIncrement f) (Set.range label)) (ρ : Matrix X X ℂ) :
+    loadChannel p label ρ = pinch label ρ := by
+  ext i j : 2
+  rw [load_entry,pinch_apply]
+  by_cases eq : label i = label j
+  · simp [eq,load_zero]
+  · have ne : (label i - label j) * lapIncrement f ≠ 0 := by
+      rw [sub_mul,sub_ne_zero]
+      exact fun h => eq (sep (Set.mem_range_self i) (Set.mem_range_self j) h)
+    rw [(fixed_moment_iff p _).mp steady _ ne,zero_mul,ite_eq_right eq]
+
+theorem stationary_load_iff (f : Fin L → Fin N) (p : ProbDist (ZMod N)) :
+    LoadStationary (lapIncrement f) p ↔
+      ∀ b : Fin N, p.prob (ZMod.finEquiv N (wheelStep^[L] (f,b,b)).2.2) =
+        p.prob (ZMod.finEquiv N b) := by
+  have move (b : Fin N) : ZMod.finEquiv N (wheelStep^[L] (f,b,b)).2.2 =
+      ZMod.finEquiv N b + lapIncrement f := by
+    simpa using load_translation f b 1
+  simp_rw [move]
+  exact ⟨fun h b => h _, fun h z => by simpa using h ((ZMod.finEquiv N).symm z)⟩
+
+noncomputable def orbitFactor (f : Fin L → Fin N) (b : Fin N) (a : ZMod N) (t : ℕ) :=
+  ZMod.stdAddChar (a * ZMod.finEquiv N (wheelStep^[L*t] (f,b,b)).2.2)
+
+theorem orbit_telescope (f : Fin L → Fin N) (b : Fin N) (a : ZMod N) (t : ℕ) :
+    (∑ k ∈ Finset.range t, orbitFactor f b a k) * (ZMod.stdAddChar (a*lapIncrement f)-1) =
+      orbitFactor f b a t - orbitFactor f b a 0 := by
+  have step (k : ℕ) : orbitFactor f b a (k+1) =
+      orbitFactor f b a k * ZMod.stdAddChar (a*lapIncrement f) := by
+    simp only [orbitFactor,load_translation]
+    simp only [Nat.cast_add,Nat.cast_one,add_mul,one_mul,
+      ← add_assoc,mul_add,AddChar.map_add_eq_mul]
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Finset.sum_range_succ,add_mul,ih,step]
+    ring
+
+theorem orbit_window (f : Fin L → Fin N) (b : Fin N) (a : ZMod N) (t : ℕ) :
+    ‖∑ k ∈ Finset.range t, orbitFactor f b a k‖ * ‖ZMod.stdAddChar (a*lapIncrement f)-1‖ ≤ 2 := by
+  rw [← norm_mul,orbit_telescope]
+  refine (norm_sub_le _ _).trans ?_
+  simp only [orbitFactor,ZMod.stdAddChar_apply,Circle.norm_coe]
+  norm_num
+
+theorem orbit_limit (f : Fin L → Fin N) (b : Fin N) (a : ZMod N)
+    (active : a * lapIncrement f ≠ 0) :
+    Tendsto (fun t : ℕ => (t : ℂ)⁻¹ * ∑ k ∈ Finset.range t, orbitFactor f b a k)
+      atTop (𝓝 0) := by
+  let d := ‖ZMod.stdAddChar (a*lapIncrement f)-1‖
+  have pos : 0 < d := norm_pos_iff.mpr (sub_ne_zero.mpr (fun h =>
+    active (ZMod.injective_stdAddChar (h.trans ZMod.stdAddChar.map_zero_eq_one.symm))))
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  have lim : Tendsto (fun t : ℕ => (t : ℝ)⁻¹ * (2 / d)) atTop (𝓝 0) := by
+    simpa using (tendsto_natCast_atTop_atTop (R := ℝ)).inv_tendsto_atTop.mul_const (2 / d)
+  apply squeeze_zero (fun t => norm_nonneg _) _ lim
+  intro t
+  rw [norm_mul,norm_inv,Complex.norm_natCast]
+  exact mul_le_mul_of_nonneg_left ((le_div_iff₀ pos).mpr (orbit_window f b a t)) (by positivity)
+
+theorem orbit_channel_limit (f : Fin L → Fin N) (b : Fin N) (label : X → ZMod N)
+    (sep : Set.InjOn (fun a => a * lapIncrement f) (Set.range label)) (ρ : Matrix X X ℂ)
+    (i j : X) :
+    Tendsto (fun t : ℕ => (t : ℂ)⁻¹ *
+      ∑ k ∈ Finset.range t,
+        unitaryConj (loadGate label (ZMod.finEquiv N (wheelStep^[L*k] (f,b,b)).2.2)) ρ i j)
+      atTop (𝓝 (pinch label ρ i j)) := by
+  have entry (k : ℕ) :
+      unitaryConj (loadGate label (ZMod.finEquiv N (wheelStep^[L*k] (f,b,b)).2.2)) ρ i j =
+        orbitFactor f b (label i - label j) k * ρ i j := by
+    rw [orbitFactor,unitaryConj,loadGate,diagonal_conjTranspose,Matrix.mul_diagonal,
+      Matrix.diagonal_mul,sub_mul,sub_eq_add_neg,AddChar.map_add_eq_mul]
+    simp only [Pi.star_apply,Complex.star_def,← AddChar.map_neg_eq_conj]
+    ring
+  simp only [entry,← Finset.sum_mul,← mul_assoc,pinch_apply]
+  by_cases eq : label i = label j
+  · rw [ite_eq_left eq]
+    apply tendsto_const_nhds.congr'
+    filter_upwards [eventually_gt_atTop (0 : ℕ)] with t ht
+    have ne : (t : ℂ) ≠ 0 := by exact_mod_cast ht.ne'
+    simp [eq,orbitFactor,ne]
+  · have ne : (label i - label j) * lapIncrement f ≠ 0 := by
+      rw [sub_mul,sub_ne_zero]
+      exact fun h => eq (sep (Set.mem_range_self i) (Set.mem_range_self j) h)
+    rw [ite_eq_right eq]
+    simpa only [zero_mul] using (orbit_limit f b _ ne).mul_const (ρ i j)
+
+/-- A linear readout of the stream with no preferred origin and unit response to constants. -/
+structure LapObserver (N : ℕ) where
+  read : (ℕ → ℂ) →ₗ[ℂ] ℂ
+  normalized : read (fun _ => 1) = 1
+  invariant : ∀ u : ℕ → ℂ, (∀ k, u (k+N) = u k) → read (fun k => u (k+1)) = read u
+
+theorem observer_factor (D : LapObserver N) (f : Fin L → Fin N) (b : Fin N) (a : ZMod N) :
+    D.read (orbitFactor f b a) = if a * lapIncrement f = 0 then
+      ZMod.stdAddChar (a * ZMod.finEquiv N b) else 0 := by
+  let c := ZMod.stdAddChar (a * lapIncrement f)
+  have step : (fun k => orbitFactor f b a (k+1)) = c • orbitFactor f b a := by
+    funext k
+    simp only [Pi.smul_apply,smul_eq_mul,c,orbitFactor,load_translation]
+    simp only [Nat.cast_add,Nat.cast_one,add_mul,one_mul,← add_assoc,mul_add,
+      AddChar.map_add_eq_mul]
+    ring
+  by_cases eq : a * lapIncrement f = 0
+  · have const : orbitFactor f b a =
+        ZMod.stdAddChar (a * ZMod.finEquiv N b) • (fun _ : ℕ => (1 : ℂ)) := by
+      funext k
+      simp only [orbitFactor,load_translation,Pi.smul_apply,smul_eq_mul,mul_one]
+      rw [mul_add,mul_left_comm a,eq,mul_zero,add_zero]
+    rw [const,map_smul,D.normalized,smul_eq_mul,mul_one,ite_eq_left eq]
+  · have ne : c ≠ 1 := fun h =>
+      eq (ZMod.injective_stdAddChar (h.trans ZMod.stdAddChar.map_zero_eq_one.symm))
+    have periodic : ∀ k, orbitFactor f b a (k+N) = orbitFactor f b a k := by
+      intro k
+      simp only [orbitFactor,load_translation,Nat.cast_add,ZMod.natCast_self,add_zero]
+    have h := D.invariant (orbitFactor f b a) periodic
+    rw [step,map_smul,smul_eq_mul] at h
+    rw [ite_eq_right eq]
+    exact (mul_eq_zero.mp (show (c-1) * D.read (orbitFactor f b a) = 0 by
+      rw [sub_mul,one_mul,h,sub_self])).resolve_left (sub_ne_zero.mpr ne)
+
+noncomputable def lapObserverExample (N : ℕ) [NeZero N] : LapObserver N where
+  read := {
+    toFun := fun u => (N : ℂ)⁻¹ * ∑ k ∈ Finset.range N, u k
+    map_add' := by intros; simp [Finset.sum_add_distrib,mul_add]
+    map_smul' := by intros; simp [← Finset.mul_sum,mul_left_comm] }
+  normalized := by
+    have ne : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
+    simp [ne]
+  invariant := by
+    intro u periodic
+    have h := Finset.sum_range_succ' u N
+    rw [Finset.sum_range_succ,← zero_add N] at h
+    simp only [zero_add] at h
+    have eq : u N = u 0 := by simpa using periodic 0
+    rw [eq] at h
+    simp only [LinearMap.coe_mk,AddHom.coe_mk,add_right_cancel h]
+
+theorem observer_measurement (D : LapObserver N) (f : Fin L → Fin N) (b : Fin N)
+    (label : X → ZMod N) (sep : Set.InjOn (fun a => a * lapIncrement f) (Set.range label))
+    (ρ : Matrix X X ℂ) (i j : X) :
+    D.read (fun k =>
+      unitaryConj (loadGate label (ZMod.finEquiv N (wheelStep^[L*k] (f,b,b)).2.2)) ρ i j) =
+      pinch label ρ i j := by
+  have eq : (fun k =>
+      unitaryConj (loadGate label (ZMod.finEquiv N (wheelStep^[L*k] (f,b,b)).2.2)) ρ i j) =
+      (ρ i j) • orbitFactor f b (label i - label j) := by
+    funext k
+    rw [Pi.smul_apply,smul_eq_mul,orbitFactor,unitaryConj,loadGate,diagonal_conjTranspose,
+      Matrix.mul_diagonal,Matrix.diagonal_mul,sub_mul,sub_eq_add_neg,AddChar.map_add_eq_mul]
+    simp only [Pi.star_apply,Complex.star_def,← AddChar.map_neg_eq_conj]
+    ring
+  rw [eq,map_smul,observer_factor,smul_eq_mul,pinch_apply]
+  by_cases same : label i = label j
+  · simp [same]
+  · have ne : (label i - label j) * lapIncrement f ≠ 0 := by
+      rw [sub_mul,sub_ne_zero]
+      exact fun h => same (sep (Set.mem_range_self i) (Set.mem_range_self j) h)
+    simp [same,ne]
+
+end StationaryLoad
+
 end CurrentVote
 
 end FinitePeak
@@ -30967,5 +31238,21 @@ end QuarterField
 #print axioms lap_gate_unit
 #print axioms lap_dephase
 #print axioms lap_measurement_iff
+#print axioms load_translation
+#print axioms load_zero
+#print axioms load_inverse
+#print axioms shift_moment
+#print axioms fixed_moment_iff
+#print axioms load_residual
+#print axioms load_entry
+#print axioms fixed_channel_iff
+#print axioms steady_measurement
+#print axioms stationary_load_iff
+#print axioms orbit_telescope
+#print axioms orbit_window
+#print axioms orbit_limit
+#print axioms orbit_channel_limit
+#print axioms observer_factor
+#print axioms observer_measurement
 end
 end SpineCutBudget.Orbit

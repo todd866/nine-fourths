@@ -1391,6 +1391,16 @@ For a separate quantum readout, let s be the ring sum modulo N and start the pai
 
 The fixed update removes the need to choose each successive contact externally. It does not derive the ring architecture, the phase coupling or the uniform sampling law. The probe operation is separate from the conserved ring update. Recurrence alone cannot stabilise an irreversible record.
 
+### Which observers recover dephasing without a uniform load assumption?
+
+For the [contact ring](#can-one-fixed-update-coordinate-the-modes-and-select-a-quantum-measurement), let s be the sum of its controls modulo N. From any matched starting label b the load after k circuits is b + k s. Keep the specified phase coupling and suppose multiplication by s separates the labels used by the probe.
+
+* **One trajectory.** For two different labels with difference a, put g = |exp(2π i a s/N) − 1|. By [Orbit.orbit_window](../checks/SpineOrbit.lean#L29322) the residual multiplier after averaging T consecutive circuits is at most 2/(T g) for positive T. [Orbit.orbit_channel_limit](../checks/SpineOrbit.lean#L29344) gives entrywise convergence from every b. Small gaps require longer windows for this guarantee.
+* **No preferred starting circuit.** [Orbit.observer_measurement](../checks/SpineOrbit.lean#L29422) derives the same channel exactly for any normalized complex-linear readout unchanged by shifting N-periodic signals by one circuit. Averaging the first N entries gives an explicit example. Restricting shift invariance to periodic inputs matters because a linear ramp and its shift differ by a constant.
+* **An ensemble.** [Orbit.steady_measurement](../checks/SpineOrbit.lean#L29282) applies whenever the load distribution is unchanged by a circuit. It can weight different orbits unequally. [Orbit.fixed_channel_iff](../checks/SpineOrbit.lean#L29264) gives a converse test with all cyclic labels. The channel output must already be unchanged by pinching according to the effective labels a s. [Orbit.load_residual](../checks/SpineOrbit.lean#L29237) bounds the error when stationarity is approximate.
+
+The observer receives a sequence of conjugations of the same input matrix at successive load values. This differs from repeatedly applying the gates to one evolving probe. The ring supplies the phase progression. Why a physical observer uses a shift-invariant readout or retains a single outcome is a separate dynamical question.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1430,6 +1440,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Stationary load | [Orbit.load_translation](../checks/SpineOrbit.lean#L29181) | A full circuit translates the physical load by the ring sum. | The pair starts matched. |
+| Stationary load | [Orbit.stationary_load_iff](../checks/SpineOrbit.lean#L29295) | Stationarity under the wheel is invariance under translation by that sum. | The ring controls are fixed. |
+| Stationary load | [Orbit.fixed_channel_iff](../checks/SpineOrbit.lean#L29264) | A probe with all cyclic labels detects stationarity exactly by invariance of its output under the effective pinching. | Equality is tested on all matrices. |
+| Stationary load | [Orbit.steady_measurement](../checks/SpineOrbit.lean#L29282) | Every stationary load law yields the intended measurement when the shifted labels separate. | Stationary laws can assign different masses to separate orbits. |
+| Stationary load | [Orbit.load_residual](../checks/SpineOrbit.lean#L29237) | Residual coherence times the phase gap is bounded by the L1 change in the load law. | Small gaps make this estimate weak. |
+| Stationary load | [Orbit.orbit_window](../checks/SpineOrbit.lean#L29322) | The magnitude of a consecutive phase sum times its phase gap is at most two. | Arbitrary matched starting load. |
+| Stationary load | [Orbit.orbit_channel_limit](../checks/SpineOrbit.lean#L29344) | Consecutive circuit means converge entrywise to the intended pinching. | Requires separation of the labels and averaging the readouts. |
+| Stationary load | [Orbit.observer_measurement](../checks/SpineOrbit.lean#L29422) | Every normalized linear readout invariant under a one-circuit shift of periodic signals gives exact pinching. | The readout symmetry and diagonal coupling are inputs. |
 | Reversible ring | [Orbit.wheel_rotor](../checks/SpineOrbit.lean#L29007) | The fixed shift and contact update is unitary and preserves the two assigned conserved quantities. | Identical control spectra and matched Kerr–Newman source and load. |
 | Reversible ring | [Orbit.wheel_phase](../checks/SpineOrbit.lean#L28990) | Cyclic rotation of the initial controls leaves the pair output unchanged after whole circuits. | The instant of observation is a circuit boundary. |
 | Reversible ring | [Orbit.wheel_returns](../checks/SpineOrbit.lean#L29020) | The complete matched state returns after N circuits. | N is the cyclic alphabet size. |
@@ -4121,6 +4139,11 @@ python3 tools/registration_map.py --route Orbit.lap_loss_return Orbit.wheel_moti
 python3 tools/registration_map.py --route Orbit.full_lap_iff Orbit.scaled_information
 python3 tools/registration_map.py --route Orbit.lap_measurement_iff Orbit.wheel_laps
 python3 tools/registration_map.py --route Orbit.lap_measurement_iff Orbit.root_sum
+python3 tools/registration_map.py --route Orbit.steady_measurement Orbit.load_inverse
+python3 tools/registration_map.py --route Orbit.fixed_channel_iff Orbit.shift_moment
+python3 tools/registration_map.py --route Orbit.stationary_load_iff Orbit.wheel_laps
+python3 tools/registration_map.py --route Orbit.orbit_channel_limit Orbit.orbit_telescope
+python3 tools/registration_map.py --route Orbit.observer_measurement Orbit.wheel_motion
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
