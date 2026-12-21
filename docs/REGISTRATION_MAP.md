@@ -21,7 +21,7 @@ The [ontology](ONTOLOGY.md) gives the physical interpretation. The [input regist
 
 ### One horizon for the orbit and the channel budget
 
-[SpineOrbit.assemble](../checks/SpineOrbit.lean#L174) uses a point of the same measured field that supports the bounded orbit. It constructs the local horizon before imposing balance. Its return type after all remaining inputs is the original SpinePremises. Lean checks the count of 75 inputs including 37 propositions, the same count as completeOrbit. This construction trades independent data for a family of quantum readings and compatibility conditions. It restricts the models covered. Counting arguments alone misses those changes.
+[SpineOrbit.assemble](../checks/SpineOrbit.lean#L175) uses a point of the same measured field that supports the bounded orbit. It constructs the local horizon before imposing balance. Its return type after all remaining inputs is the original SpinePremises. Lean checks the count of 75 inputs including 37 propositions, the same count as completeOrbit. This construction trades independent data for a family of quantum readings and compatibility conditions. It restricts the models covered. Counting arguments alone misses those changes.
 
 Write S for entropy produced by the averaged phase orbit in nats, B for ln(2) times the lost bits, and F for crossing flux divided by the measurer's bath energy kT. The reading supplies the emitters, the identification of their lost heat with crossing flux and a quantum realization of the cut. For each null direction,
 
@@ -32,6 +32,20 @@ So S ≥ n ln(2) suffices to fund n channels. The crossing flux can be positive 
 On a measured region in dimension at least three, assuming S equals the local entropy density times area change, the field equation is equivalent to S = B = F everywhere on the null cone. Conversely, imposing those two equalities makes the field equation equivalent to the entropy–area law. Reversible emitters and tight cut accounting suffice for the equalities. Neither direction constructs the geometry or selects the frequencies.
 
 The pointer test charges the cycle and the label reset separately against the same budget. At an exactly filled budget a retained copy permits the extra reset, while a weak nonzero drive can rule it out without that copy. The test leaves the copy in memory and does not identify the probe with the source of the field.
+
+### Can the phase average arise from motion?
+
+A pointer moves around a finite ring. Each basis state controls its displacement. On a given step, states that move the pointer the same distance stay coherent. Distinct displacements lose their mutual coherence in the reduced system. This reproduces an average over the phases of the pointer’s fundamental Fourier mode. No random observation time is required. With one uninterrupted ring, continuing for a full cycle restores every coherence. A history of successive cuts uses fresh pointers.
+
+For a concrete example take a ring of six positions and velocities one and four. They give distinct displacements after one step and the same displacement after two. The observation depth determines which distinctions survive.
+
+A blank pointer reveals the displacement. A uniform pointer reveals nothing locally, even though the reduced system undergoes the same change. To price this difference, suppose a separate classical displacement record must be erased while retaining the final pointer. Let N be the ring size, μ the initial pointer law and Q the reset budget. The minimum over exact implementations of
+
+    Q / (kT) + log N − H(μ)
+
+equals the Shannon entropy of the displacement. The entropy deficit measures the initial order supplied with the pointer. The theorem does not derive its physical preparation cost. The horizon comparison uses a sum of separate budgets and assumes the entropy–area law.
+
+The construction derives an effective average given the translation and the inaccessible pointer. Encoding a supplied partition as velocities still leaves the origin of those velocities open.
 
 ## What actually gets smaller
 
@@ -72,14 +86,25 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
-| Orbit funding | [Orbit.supply](../checks/SpineOrbit.lean#L69) | Phase entropy of at least n bits suffices for an n-channel cut and run. | Quantum realization and identified emitter flux on a null pencil. |
-| Orbit funding | [Orbit.capacity](../checks/SpineOrbit.lean#L93) | The least recorder fits exactly when the orbit supplies its bit count. | Both information and crossing flux bounds are equalities. |
-| Orbit funding | [Orbit.depth_bound](../checks/SpineOrbit.lean#L100) | Log dimension times stretch length bounds the funded information. | Reversible emitters. The quantum dimension can vary by generator. |
-| Orbit funding | [Orbit.ceiling](../checks/SpineOrbit.lean#L118) | Orbit entropy cannot exceed the signed area allowance. | Balance of the same measurer, without a tightness assumption. |
-| Orbit funding | [Orbit.noGap](../checks/SpineOrbit.lean#L82) | Reversible emitters and tight memory accounting close both gaps. | The cut heat and the horizon flux are different quantities. |
-| Orbit funding | [Orbit.field](../checks/SpineOrbit.lean#L149) | Einstein balance is equivalent to the phase entropy–area law. | Measured field of dimension at least three with both bounds attained. |
-| Orbit funding | [Orbit.field_gaps](../checks/SpineOrbit.lean#L158) | Einstein balance is equivalent to saturation of both bounds. | Same measured field and an assumed phase entropy–area law on every null pencil. |
-| Orbit funding | [Orbit.threshold_reset](../checks/SpineOrbit.lean#L236) | A retained copy permits an extra pointer reset that fails without side information. | Exact channel threshold, both bounds attained, separate charges, exact sign gate, deep preparation and sufficiently weak nonzero drive. |
+| Cyclic pointer | [Orbit.effective_average](../checks/SpineOrbit.lean#L406) | Tracing out the translated pointer gives the full phase average for its Fourier mode. | Finite cyclic pointer with a diagonal initial state independent of the system. |
+| Cyclic pointer | [Orbit.recurrence](../checks/SpineOrbit.lean#L414) | The unobserved pointer and system regain the original reduced system state after one full cycle. | Repeated translation on the same pair with no intermediate interventions. |
+| Cyclic pointer | [Orbit.identifies](../checks/SpineOrbit.lean#L421) | A measurement partition is realized exactly when its classes agree with equal net displacements. | Equality of channels on all matrices, including coincident displacements after wraparound. |
+| Cyclic pointer | [Orbit.joint_label](../checks/SpineOrbit.lean#L343) | The joint diagonal law of displacement and pointer reading is a shifted copy of the input pointer law weighted by sector probability. | The displacement is the recorded sector, which may contain many basis states. |
+| Cyclic pointer | [Orbit.mixed_state](../checks/SpineOrbit.lean#L577) | The entire reduced pointer state stays uniform for every system input. | Uniform initial pointer. Joint correlations can remain. |
+| Cyclic pointer | [Orbit.blank_price](../checks/SpineOrbit.lean#L381) | Keeping the pointer permits clearing a separate displacement record at zero heat. | Initially blank pointer. This leaves the final pointer intact. |
+| Cyclic pointer | [Orbit.mixed_price](../checks/SpineOrbit.lean#L372) | Clearing the same record while retaining a uniform pointer costs its full Shannon entropy times kT. | Independent uniform initial pointer, classical reset model. |
+| Cyclic pointer | [Orbit.minimum](../checks/SpineOrbit.lean#L542) | The minimum of normalized reset heat plus initial pointer entropy deficit equals outcome entropy. | Fresh diagonal cyclic pointer, exact channel on all inputs and a separately stored displacement. |
+| Cyclic pointer | [Orbit.area_cost](../checks/SpineOrbit.lean#L484) | The sum of these budgets bounds entropy density times area change. | Fresh pointers at each step and the oscillator entropy–area law. |
+| Cyclic pointer | [Orbit.track_orbit](../checks/SpineOrbit.lean#L569) | Successive translations with fresh pointers reproduce the phase orbit at every depth. | Supplied mixing unitaries and sector labels, coded on a cycle with one extra position. |
+| Cyclic pointer | [Orbit.pointer_field](../checks/SpineOrbit.lean#L613) | Einstein balance is equivalent to the area law computed from translated pointer histories. | Given measured region in dimension at least three, quantum reading and both gaps closed. |
+| Orbit funding | [Orbit.supply](../checks/SpineOrbit.lean#L70) | Phase entropy of at least n bits suffices for an n-channel cut and run. | Quantum realization and identified emitter flux on a null pencil. |
+| Orbit funding | [Orbit.capacity](../checks/SpineOrbit.lean#L94) | The least recorder fits exactly when the orbit supplies its bit count. | Both information and crossing flux bounds are equalities. |
+| Orbit funding | [Orbit.depth_bound](../checks/SpineOrbit.lean#L101) | Log dimension times stretch length bounds the funded information. | Reversible emitters. The quantum dimension can vary by generator. |
+| Orbit funding | [Orbit.ceiling](../checks/SpineOrbit.lean#L119) | Orbit entropy cannot exceed the signed area allowance. | Balance of the same measurer, without a tightness assumption. |
+| Orbit funding | [Orbit.noGap](../checks/SpineOrbit.lean#L83) | Reversible emitters and tight memory accounting close both gaps. | The cut heat and the horizon flux are different quantities. |
+| Orbit funding | [Orbit.field](../checks/SpineOrbit.lean#L150) | Einstein balance is equivalent to the phase entropy–area law. | Measured field of dimension at least three with both bounds attained. |
+| Orbit funding | [Orbit.field_gaps](../checks/SpineOrbit.lean#L159) | Einstein balance is equivalent to saturation of both bounds. | Same measured field and an assumed phase entropy–area law on every null pencil. |
+| Orbit funding | [Orbit.threshold_reset](../checks/SpineOrbit.lean#L237) | A retained copy permits an extra pointer reset that fails without side information. | Exact channel threshold, both bounds attained, separate charges, exact sign gate, deep preparation and sufficiently weak nonzero drive. |
 | Compact spine | [repacked_spine](../checks/SpineCompact.lean#L132) | Repacking preserves the chosen area change and channel count and gives exact discard and heat for the replacement. | Starts from a full spine witness. The replacement can change microscopic behavior. |
 | Compact spine | [depth_separation](../checks/SpineFlowSignal.lean#L817) | An adaptive observation window succeeds almost surely where every fixed finite window fails under positive noise tolerance. | Constructed source, recorder and dilation with a supplied spine witness. |
 | Compact spine | [controller_decodes](../checks/SpineInvariant.lean#L32) | The final controller record decodes its past exactly when at most one supported request has completed. | Counter and command history with the specified completion rule. |
@@ -584,6 +609,14 @@ mkdir -p .lake
 )
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route Orbit.pointer_field Orbit.code_tone
+python3 tools/registration_map.py --route Orbit.pointer_field Orbit.reduce_eq
+python3 tools/registration_map.py --route Orbit.pointer_field MeasuredSpacetime.einstein_iff_canonical_landauer_ledgers_balance
+python3 tools/registration_map.py --route Orbit.mixed_state Orbit.pointer_law
+python3 tools/registration_map.py --route Orbit.minimum Orbit.mixed_price
+python3 tools/registration_map.py --route Orbit.minimum Orbit.identifies
+python3 tools/registration_map.py --route Orbit.area_cost Orbit.deficit
+python3 tools/registration_map.py --route Orbit.area_cost RecordRecovery.clear_given_iff
 python3 tools/registration_map.py --route Orbit.assemble PhaseOrbit.squeeze
 python3 tools/registration_map.py --route Orbit.assemble SpineCutBudget.completeOrbit
 python3 tools/registration_map.py --route Orbit.field_gaps MeasuredSpacetime.einstein_iff_canonical_landauer_ledgers_balance

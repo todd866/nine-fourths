@@ -1,3 +1,4 @@
+import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import SpineCompact
 import Unification.RegistrationHeat.ContactRecovery
 
@@ -259,6 +260,367 @@ run_cmd do
         throwError "Expected the original spine"
       logInfo m!"Orbit assembly has {xs.size} inputs with {props.size} propositions"
 
+/-! ### A cyclic pointer with a diagonal initial state -/
+
+open MeasurementAsErasure CutStationarity Matrix
+open scoped Kronecker ComplexOrder ComplexConjugate
+open PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare
+  (classicalState)
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {N : ℕ} [NeZero N]
+  (v : ι → ZMod N) (μ : ProbDist (ZMod N))
+
+/-- The same controlled translation is used at each step. -/
+def shift (t : ℕ) : Equiv.Perm (ι × ZMod N) where
+  toFun p := (p.1,p.2 + t • v p.1)
+  invFun p := (p.1,p.2 - t • v p.1)
+  left_inv p := by simp
+  right_inv p := by simp
+
+omit [Fintype ι] [DecidableEq ι] [NeZero N] in
+theorem repeated (t : ℕ) (p : ι × ZMod N) :
+    (shift v 1)^[t] p = shift v t p := by
+  induction t with
+  | zero => simp [shift]
+  | succ t ih => rw [Function.iterate_succ_apply',ih]; simp [shift,add_mul,add_assoc]
+
+omit [Fintype ι] [DecidableEq ι] [NeZero N] in
+theorem returns (p : ι × ZMod N) : (shift v 1)^[N] p = p := by
+  rw [repeated]
+  simp [shift,nsmul_eq_mul]
+
+def joint (t : ℕ) (ρ : DensityMatrix ι) : DensityMatrix (ι × ZMod N) where
+  mat := (ρ.mat ⊗ₖ (classicalState μ).mat).submatrix (shift v t).symm (shift v t).symm
+  posSemidef := (ρ.posSemidef.kronecker (classicalState μ).posSemidef).submatrix _
+  trace_eq_one := by
+    let A := ρ.mat ⊗ₖ (classicalState μ).mat
+    change (∑ p, A ((shift v t).symm p) ((shift v t).symm p)) = 1
+    rw [Equiv.sum_comp (shift v t).symm (fun p => A p p)]
+    change A.trace = 1
+    unfold A
+    rw [trace_kronecker,ρ.trace_eq_one,(classicalState μ).trace_eq_one,one_mul]
+
+def reduced (t : ℕ) (M : Matrix ι ι ℂ) :=
+  partialTraceRight ((M ⊗ₖ (classicalState μ).mat).submatrix (shift v t).symm (shift v t).symm)
+
+theorem reduce_eq (t : ℕ) (M : Matrix ι ι ℂ) :
+    reduced v μ t M = pinch (fun i => t • v i) M := by
+  ext i j
+  rw [reduced,partialTraceRight_apply,pinch_apply]
+  by_cases h : t • v i = t • v j
+  · simp only [submatrix_apply,shift,Equiv.coe_fn_symm_mk,kroneckerMap_apply,h,ite_true,
+      ← Finset.mul_sum]
+    refine (congrArg (M i j * ·) (Equiv.sum_comp (Equiv.subRight (t • v j))
+      (fun p => (classicalState μ).mat p p))).trans ?_
+    change M i j * (classicalState μ).mat.trace = _
+    rw [(classicalState μ).trace_eq_one,mul_one]
+  · simp only [nsmul_eq_mul] at h
+    simp [shift,classicalState,h]
+
+theorem pointer_law (t : ℕ) (ρ : DensityMatrix ι) (b : ZMod N) :
+    (partialTraceLeft (joint v μ t ρ).mat b b).re =
+      ∑ i, (ρ.mat i i).re * μ.prob (b - t • v i) := by
+  simp [partialTraceLeft_apply,joint,shift,classicalState,Complex.re_sum]
+
+theorem uniform_blind (t : ℕ) (ρ : DensityMatrix ι) (b : ZMod N) :
+    (partialTraceLeft (joint v ProbDist.uniform t ρ).mat b b).re =
+      (ProbDist.uniform (Ω := ZMod N)).prob b := by
+  rw [pointer_law]
+  simp only [ProbDist.uniform,← Finset.sum_mul,← Complex.re_sum]
+  change ρ.mat.trace.re * _ = _
+  rw [ρ.trace_eq_one,Complex.one_re,one_mul]
+
+def offset (p : ZMod N × ZMod N) := p.2 + p.1
+
+variable (p : ProbDist (ZMod N))
+
+theorem offset_prob (b : ZMod N) :
+    (pushDist offset (p.prod μ)).prob b = ∑ a, p.prob a * μ.prob (b-a) := by
+  rw [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  simp [offset,ProbDist.prod,← eq_sub_iff_add_eq]
+
+theorem joint_label (t : ℕ) (ρ : DensityMatrix ι) (a b : ZMod N) :
+    ∑ i ∈ Finset.univ.filter (fun i => t • v i = a),
+        ((joint v μ t ρ).mat (i,b) (i,b)).re =
+      (pushDist (fun i => t • v i) (diagDist ρ)).prob a * μ.prob (b-a) := by
+  rw [pushDist_prob,Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have h := (Finset.mem_filter.mp hi).2
+  simp only [joint,submatrix_apply,shift,Equiv.coe_fn_symm_mk,kroneckerMap_apply,h,
+    classicalState,diagonal_apply_eq,diagDist]
+  simp
+
+theorem offset_law (t : ℕ) (ρ : DensityMatrix ι) (b : ZMod N) :
+    (partialTraceLeft (joint v μ t ρ).mat b b).re =
+      (pushDist offset ((pushDist (fun i => t • v i) (diagDist ρ)).prod μ)).prob b := by
+  rw [pointer_law,offset_prob,sum_pushDist_mul _ _ (fun a => μ.prob (b-a))]
+  rfl
+
+theorem erase_price (B : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven B (p.prod μ) Prod.fst offset 0 Q ↔
+      B.kT * (shannonEntropy p + shannonEntropy μ -
+        shannonEntropy (pushDist offset (p.prod μ))) ≤ Q := by
+  have inj : Function.Injective (fun z : ZMod N × ZMod N => (z.1,offset z)) := by
+    rintro ⟨a,b⟩ ⟨c,d⟩ h
+    simp only [offset,Prod.mk.injEq] at h
+    obtain ⟨rfl,e⟩ := h
+    exact Prod.ext rfl (add_right_cancel e)
+  rw [RecordRecovery.clear_given_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,
+    shannonEntropy_prod]
+
+theorem mixed_price (B : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven B (p.prod ProbDist.uniform) Prod.fst offset 0 Q ↔
+      B.kT * shannonEntropy p ≤ Q := by
+  have e : pushDist offset (p.prod ProbDist.uniform) = ProbDist.uniform := by
+    ext b
+    rw [offset_prob]
+    simp only [ProbDist.uniform,← Finset.sum_mul,p.sum_eq_one,one_mul]
+  rw [erase_price,e,add_sub_cancel_right]
+
+theorem blank_price (B : ThermalBath) :
+    RecordRecovery.ClearGiven B (p.prod (ProbDist.pointMass 0)) Prod.fst offset 0 0 := by
+  rw [RecordRecovery.predict_iff]
+  rintro ⟨a,b⟩ ⟨c,d⟩ h k e
+  have z (x y : ZMod N) (pos : 0 < (p.prod (ProbDist.pointMass 0)).prob (x,y)) : y = 0 := by
+    by_contra ne
+    simp [ProbDist.prod,ProbDist.pointMass,ne] at pos
+  simpa [offset,z a b h,z c d k] using e
+
+/-- The fundamental Fourier mode of the moving pointer fixes a phase
+increment for each system basis state. -/
+def tone (t : ℕ) (i : ι) := ZMod.stdAddChar (t • v i)
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem mode (t : ℕ) (p : ι × ZMod N) :
+    ZMod.stdAddChar ((shift v t p).2) = ZMod.stdAddChar p.2 * tone v t p.1 := by
+  exact ZMod.stdAddChar.map_add_eq_mul _ _
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem period (t : ℕ) (i : ι) : tone v t i ^ N = 1 := by
+  rw [tone,← AddChar.map_nsmul_eq_pow]
+  simp [nsmul_eq_mul]
+
+/-- Tracing out the translated pointer has the same effect as the full
+phase average. The translation itself has no random choice of tick. -/
+theorem effective_average (t : ℕ) (M : Matrix ι ι ℂ) :
+    reduced v μ t M = average (tone v t) N M := by
+  rw [reduce_eq,average_eq _ (NeZero.ne N) _ (period v t) (fun i => t • v i)]
+  · intro i j
+    exact ZMod.injective_stdAddChar.eq_iff
+  · intro i
+    simp [tone,ZMod.stdAddChar_apply]
+
+theorem recurrence (M : Matrix ι ι ℂ) : reduced v μ N M = M := by
+  rw [reduce_eq]
+  ext i j
+  simp [pinch_apply,nsmul_eq_mul]
+
+variable {β : Type} [Fintype β] [DecidableEq β]
+
+theorem identifies (t : ℕ) (blk : ι → β) :
+    (∀ M, reduced v μ t M = pinch blk M) ↔
+      ∀ i j, t • v i = t • v j ↔ blk i = blk j := by
+  constructor
+  · intro eq i j
+    have e := congrArg (fun M : Matrix ι ι ℂ => M i j) (eq (Matrix.of fun _ _ => 1))
+    simp only [reduce_eq,pinch_apply,of_apply] at e
+    split at e <;> split at e <;> simp_all
+  · intro cls M
+    rw [reduce_eq]
+    ext i j
+    simp only [pinch_apply,cls]
+
+/-- The extra side information available for clearing the displacement
+is at most the initial entropy deficit of the pointer. -/
+theorem deficit (B : ThermalBath) {Q : ℝ}
+    (paid : RecordRecovery.ClearGiven B (p.prod μ) Prod.fst offset 0 Q) :
+    shannonEntropy p ≤ Q / B.kT + (Real.log N - shannonEntropy μ) := by
+  rw [erase_price] at paid
+  have bound := shannonEntropy_le_log_card (pushDist offset (p.prod μ))
+  rw [ZMod.card] at bound
+  linarith [(le_div_iff₀' B.kT_pos).mpr paid]
+
+variable (G : QuantumHistory ι β)
+
+/-- A fresh pointer for one measurement. The charge is for clearing
+a separate displacement record while retaining the final pointer. -/
+def Allowed (B : ThermalBath) (m : ℕ) (cost : ℝ) :=
+  ∃ (N : ℕ) (_ : NeZero N) (v : ι → ZMod N) (t : ℕ) (μ : ProbDist (ZMod N)) (Q : ℝ),
+    (∀ M, reduced v μ t M = pinch (G.blk m) M) ∧
+    RecordRecovery.ClearGiven B
+      ((blockDist (fun i => t • v i) (G.pre m)).prod μ) Prod.fst offset 0 Q ∧
+    Q / B.kT + (Real.log N - shannonEntropy μ) ≤ cost
+
+theorem charge (B : ThermalBath) {m : ℕ} {cost : ℝ} (h : Allowed G B m cost) :
+    vonNeumannEntropy (G.state (m+1)) - vonNeumannEntropy (G.state m) ≤ cost := by
+  obtain ⟨N,inst,v,t,μ,Q,matchCut,paid,price⟩ := h
+  have e : G.state (m+1) = pinchDensity (fun i => t • v i) (G.pre m) := by
+    apply DensityMatrix.ext
+    rw [G.state_succ,pinchDensity_mat,pinchDensity_mat,← matchCut,reduce_eq]
+  rw [e,← G.entropy_pre m]
+  exact (vonNeumann_pinch_sub_le _ _).trans ((deficit μ _ B paid).trans price)
+
+theorem stretch (B : ThermalBath) (cost : ℕ → ℝ) {a b : ℕ} (h : a ≤ b)
+    (ready : ∀ m ∈ Finset.Ico a b, Allowed G B m (cost m)) :
+    vonNeumannEntropy (G.state b) - vonNeumannEntropy (G.state a) ≤
+      ∑ m ∈ Finset.Ico a b, cost m := by
+  induction b, h using Nat.le_induction with
+  | base => simp
+  | succ b ab ih =>
+    rw [Finset.sum_Ico_succ_top ab]
+    have prev := ih fun m hm => ready m (Finset.mem_Ico.mpr
+      ⟨(Finset.mem_Ico.mp hm).1,Nat.lt_succ_of_lt (Finset.mem_Ico.mp hm).2⟩)
+    have step := charge G B (ready b (Finset.mem_Ico.mpr ⟨ab,Nat.lt_succ_self _⟩))
+    linarith
+
+theorem horizon_cost (D : Reading H) (k : Fin d → ℝ) (cost : ℕ → ℝ)
+    (ready : ∀ m ∈ Finset.Ico (D.cut.pencil k).p (D.cut.pencil k).q,
+      Allowed (D.quantum.quantum k).hist H.bath m (cost m)) :
+    entropy D k ≤ ∑ m ∈ Finset.Ico (D.cut.pencil k).p (D.cut.pencil k).q, cost m := by
+  simp only [entropy,produced,density_eq]
+  exact stretch _ _ _ (D.cut.pencil k).hpq ready
+
+theorem area_cost (D : Reading H) (area : AreaLaw D) (hk : IsNull k) (cost : ℕ → ℝ)
+    (ready : ∀ m ∈ Finset.Ico (D.cut.pencil k).p (D.cut.pencil k).q,
+      Allowed (D.quantum.quantum k).hist H.bath m (cost m)) :
+    H.η * H.deltaA k ≤ ∑ m ∈ Finset.Ico (D.cut.pencil k).p (D.cut.pencil k).q, cost m := by
+  rw [← area k hk]
+  exact horizon_cost D k cost ready
+
+/-- The same cyclic coding used by the finite phase orbit. -/
+def code (b : β) : ZMod (Fintype.card β + 1) := (Fintype.equivFin β b).val
+
+omit [DecidableEq β] in
+theorem code_inj : Function.Injective (code (β := β)) := by
+  intro b c h
+  have e := congrArg ZMod.val h
+  simp only [code,ZMod.val_cast_of_lt (Nat.lt_succ_of_lt (Fin.isLt _))] at e
+  exact (Fintype.equivFin β).injective (Fin.ext e)
+
+omit [DecidableEq β] in
+theorem code_tone (b : β) : ZMod.stdAddChar (code b) = frequency b := by
+  let a := (Fintype.equivFin β b).val
+  have e := ZMod.stdAddChar_coe (N := Fintype.card β + 1) (a : ℤ)
+  push_cast at e
+  rw [frequency,← Complex.exp_nat_mul]
+  unfold code
+  rw [e]
+  congr 1
+  unfold a
+  push_cast
+  ring
+
+omit [DecidableEq β] in
+theorem canonical (m : ℕ) (μ : ProbDist (ZMod (Fintype.card β + 1))) (M : Matrix ι ι ℂ) :
+    reduced (code ∘ G.blk m) μ 1 M =
+      average (fun i => frequency (G.blk m i)) (Fintype.card β + 1) M := by
+  rw [effective_average]
+  have e : tone (code ∘ G.blk m) 1 = fun i => frequency (G.blk m i) := by
+    funext i
+    rw [tone,one_smul,Function.comp_apply,code_tone]
+  rw [e]
+
+theorem same_labels (m t : ℕ)
+    (matchesCut : ∀ M, reduced v μ t M = pinch (G.blk m) M) :
+    shannonEntropy (blockDist (G.blk m) (G.pre m)) =
+      shannonEntropy (blockDist (fun i => t • v i) (G.pre m)) := by
+  rw [blockDist_eq_pushDist,blockDist_eq_pushDist]
+  have e := (identifies v μ t (G.blk m)).mp matchesCut
+  have aux {A Y : Type} [Fintype A] [Fintype Y] [DecidableEq A] [DecidableEq Y]
+      (f : ι → A) (g : ι → Y) (h : ∀ i j, g i = g j → f i = f j) :
+      shannonEntropy (pushDist f (diagDist (G.pre m))) ≤
+        shannonEntropy (pushDist g (diagDist (G.pre m))) := by
+    have a := (RecordRecovery.entropy_iff (diagDist (G.pre m)) f g).mpr
+      (fun i j _ _ => h i j)
+    have b := shannonEntropy_push_le Prod.fst
+      (pushDist (fun i => (f i,g i)) (diagDist (G.pre m)))
+    rw [pushDist_pushDist] at b
+    exact b.trans a
+  exact le_antisymm (aux _ _ fun i j => (e i j).mp) (aux _ _ fun i j => (e i j).mpr)
+
+theorem minimum (B : ThermalBath) (m : ℕ) (cost : ℝ) :
+    Allowed G B m cost ↔ shannonEntropy (blockDist (G.blk m) (G.pre m)) ≤ cost := by
+  constructor
+  · rintro ⟨N,inst,v,t,μ,Q,h,paid,budget⟩
+    rw [same_labels v μ G m t h]
+    exact (deficit μ _ B paid).trans budget
+  · intro h
+    let N := Fintype.card β + 1
+    let v := code ∘ G.blk m
+    let μ : ProbDist (ZMod N) := ProbDist.uniform
+    have matchCut : ∀ M, reduced v μ 1 M = pinch (G.blk m) M := by
+      apply (identifies v μ 1 (G.blk m)).mpr
+      intro i j
+      simp only [one_smul,v,Function.comp_apply,code_inj.eq_iff]
+    rw [same_labels v μ G m 1 matchCut] at h
+    refine ⟨N,inferInstance,v,1,μ,B.kT * cost,matchCut,?_,?_⟩
+    · exact (mixed_price _ _ _).mpr (mul_le_mul_of_nonneg_left h B.kT_pos.le)
+    · rw [mul_div_cancel_left₀ _ B.kT_pos.ne']
+      simp [μ,shannonEntropy_uniform,ZMod.card]
+
+/-- The state recurrence uses only a controlled translation and a trace
+after the supplied unitary. A fresh pointer is used at each step. -/
+def track (input : ℕ → ProbDist (ZMod (Fintype.card β + 1))) : ℕ → Matrix ι ι ℂ
+  | 0 => G.ρ₀.mat
+  | m+1 => reduced (code ∘ G.blk m) (input m) 1 (unitaryConj (G.U m) (track input m))
+
+omit [DecidableEq β] in
+theorem track_orbit (input : ℕ → ProbDist (ZMod (Fintype.card β + 1))) (m : ℕ) :
+    track G input m = orbit G m := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [track,canonical,ih]
+    rfl
+
+theorem mixed_state (t : ℕ) (ρ : DensityMatrix ι) :
+    margM (joint v ProbDist.uniform t ρ) = classicalState ProbDist.uniform := by
+  apply DensityMatrix.ext
+  ext a b
+  by_cases e : a = b
+  · subst b
+    rw [← (margM (joint v ProbDist.uniform t ρ)).diag_eq_ofReal]
+    change ((partialTraceLeft _ a a).re : ℂ) = _
+    rw [uniform_blind]
+    simp [classicalState]
+  · change partialTraceLeft _ a b = _
+    simp [partialTraceLeft_apply,joint,shift,classicalState,e]
+
+def tracked (input : ℕ → ProbDist (ZMod (Fintype.card β + 1))) (m : ℕ) :
+    DensityMatrix ι where
+  mat := track G input m
+  posSemidef := by rw [track_orbit,orbit_eq]; exact (G.state m).posSemidef
+  trace_eq_one := by rw [track_orbit,orbit_eq]; exact (G.state m).trace_eq_one
+
+def PointerInput (D : Reading H) :=
+  ∀ k, ℕ → ProbDist (ZMod (Fintype.card (D.cut.pencil k).β + 1))
+
+def pointerGain (D : Reading H) (input : PointerInput D) (k : Fin d → ℝ) :=
+  let G := (D.quantum.quantum k).hist
+  vonNeumannEntropy (tracked G (input k) (D.cut.pencil k).q) -
+    vonNeumannEntropy (tracked G (input k) (D.cut.pencil k).p)
+
+theorem pointer_eq (D : Reading H) (input : PointerInput D) (k : Fin d → ℝ) :
+    pointerGain D input k = entropy D k := by
+  let G := (D.quantum.quantum k).hist
+  have e (m : ℕ) : tracked G (input k) m = density G m :=
+    DensityMatrix.ext (track_orbit G (input k) m)
+  change vonNeumannEntropy (tracked G _ _) - vonNeumannEntropy (tracked G _ _) = _
+  rw [e,e]
+  rfl
+
+theorem pointer_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (input : ∀ x, PointerInput (R x)) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → pointerGain (R x) (input x) k =
+        (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  rw [field R E hd]
+  simp only [pointer_eq,AreaLaw]
+
 #print axioms bounds
 #print axioms funds
 #print axioms supply
@@ -275,5 +637,35 @@ run_cmd do
 #print axioms separate
 #print axioms retained
 #print axioms threshold_reset
+#print axioms repeated
+#print axioms returns
+#print axioms reduce_eq
+#print axioms pointer_law
+#print axioms uniform_blind
+#print axioms offset_prob
+#print axioms joint_label
+#print axioms offset_law
+#print axioms erase_price
+#print axioms mixed_price
+#print axioms blank_price
+#print axioms mode
+#print axioms period
+#print axioms effective_average
+#print axioms recurrence
+#print axioms identifies
+#print axioms deficit
+#print axioms charge
+#print axioms stretch
+#print axioms horizon_cost
+#print axioms area_cost
+#print axioms code_inj
+#print axioms code_tone
+#print axioms canonical
+#print axioms same_labels
+#print axioms minimum
+#print axioms track_orbit
+#print axioms mixed_state
+#print axioms pointer_eq
+#print axioms pointer_field
 end
 end SpineCutBudget.Orbit
