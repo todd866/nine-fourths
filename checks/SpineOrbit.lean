@@ -12425,6 +12425,207 @@ theorem phase_contrast (P : LadderState ℕ) (k m : ℕ) [NeZero (2*m)]
   rw [Fintype.sum_bool] at gap
   linarith
 
+
+abbrev PhasePair (L : ℕ) := ZMod L × ZMod L
+
+def relative (z : PhasePair L) := z.2 - z.1
+
+def alignCoords (L : ℕ) : Equiv.Perm (PhasePair L) where
+  toFun z := (z.1,z.2 + z.1)
+  invFun z := (z.1,z.2 - z.1)
+  left_inv z := by simp
+  right_inv z := by simp
+
+def sharedPhase (ν : ProbDist (ZMod L)) :=
+  pushDist (alignCoords L) (ProbDist.uniform.prod ν)
+
+theorem shared_density (ν : ProbDist (ZMod L)) (z : PhasePair L) :
+    (sharedPhase ν).prob z = (L : ℝ)⁻¹ * ν.prob (relative z) := by
+  rw [sharedPhase,pushDist_prob,Finset.sum_filter,Finset.sum_eq_single ((alignCoords L).symm z)]
+  · simp [ProbDist.prod,ProbDist.uniform,ZMod.card,relative,alignCoords]
+  · intro y _ h
+    exact ite_eq_right (fun e => h ((alignCoords L).eq_symm_apply.mpr e))
+  · simp
+
+theorem shared_marginals (ν : ProbDist (ZMod L)) :
+    FeedbackBound.fstMarginal (sharedPhase ν) = ProbDist.uniform ∧
+    FeedbackBound.sndMarginal (sharedPhase ν) = ProbDist.uniform ∧
+    pushDist relative (sharedPhase ν) = ν := by
+  refine ⟨?_,?_,?_⟩
+  · ext a
+    simp only [FeedbackBound.fstMarginal,shared_density,relative,← Finset.mul_sum,
+      ProbDist.uniform,ZMod.card]
+    rw [show ∑ i, ν.prob (i - a) = ∑ i, ν.prob i from Equiv.sum_comp (Equiv.subRight a) ν.prob,ν.sum_eq_one,mul_one]
+  · ext a
+    simp only [FeedbackBound.sndMarginal,shared_density,relative,← Finset.mul_sum,
+      ProbDist.uniform,ZMod.card]
+    rw [show ∑ i, ν.prob (a - i) = ∑ i, ν.prob i from Equiv.sum_comp (Equiv.subLeft a) ν.prob,ν.sum_eq_one,mul_one]
+  rw [sharedPhase,pushDist_pushDist]
+  have e : relative ∘ alignCoords L = Prod.snd := by funext z; simp [relative,alignCoords]
+  rw [e]
+  exact sndDist_prod _ _
+
+theorem shared_information (ν : ProbDist (ZMod L)) :
+    FeedbackBound.mutualInfo (sharedPhase ν) = Real.log L - shannonEntropy ν := by
+  obtain ⟨a,b,_⟩ := shared_marginals ν
+  rw [FeedbackBound.mutualInfo,a,b,sharedPhase,shannonEntropy_push_of_injective
+    (alignCoords L).injective,shannonEntropy_prod,shannonEntropy_uniform,ZMod.card]
+  ring
+
+variable {J : Type} [Fintype J] [DecidableEq J] (speed : J → ZMod L)
+
+def pairMotion (t : ℕ) : Equiv.Perm (J × PhasePair L) where
+  toFun x := (x.1,x.2.1 + t • speed x.1,x.2.2 + t • speed x.1)
+  invFun x := (x.1,x.2.1 - t • speed x.1,x.2.2 - t • speed x.1)
+  left_inv x := by simp
+  right_inv x := by simp
+
+def pairState (ν : ProbDist (ZMod L)) (t : ℕ) (ρ : DensityMatrix J) :
+    DensityMatrix (J × PhasePair L) where
+  mat := (ρ.mat ⊗ₖ (classicalState (sharedPhase ν)).mat).submatrix
+    (pairMotion speed t).symm (pairMotion speed t).symm
+  posSemidef := (ρ.posSemidef.kronecker (classicalState (sharedPhase ν)).posSemidef).submatrix _
+  trace_eq_one := by
+    let A := ρ.mat ⊗ₖ (classicalState (sharedPhase ν)).mat
+    change (∑ p, A ((pairMotion speed t).symm p) ((pairMotion speed t).symm p)) = 1
+    rw [Equiv.sum_comp (pairMotion speed t).symm (fun p => A p p)]
+    change A.trace = 1
+    unfold A
+    rw [trace_kronecker,ρ.trace_eq_one,(classicalState (sharedPhase ν)).trace_eq_one,one_mul]
+
+theorem pair_average (ν : ProbDist (ZMod L)) (t : ℕ) (ρ : DensityMatrix J) :
+    partialTraceRight (pairState speed ν t ρ).mat = average (tone speed t) L ρ.mat := by
+  rw [← effective_average speed ν,reduce_eq]
+  ext i j
+  rw [partialTraceRight_apply,pinch_apply]
+  by_cases h : t • speed i = t • speed j
+  · simp only [pairState,submatrix_apply,pairMotion,Equiv.coe_fn_symm_mk,kroneckerMap_apply,
+      h,ite_true,← Finset.mul_sum]
+    let e := (Equiv.subRight (t • speed j)).prodCongr (Equiv.subRight (t • speed j))
+    refine (congrArg (ρ.mat i j * ·) (Equiv.sum_comp e
+      (fun z => (classicalState (sharedPhase ν)).mat z z))).trans ?_
+    change ρ.mat i j * (classicalState (sharedPhase ν)).mat.trace = _
+    rw [(classicalState _).trace_eq_one,mul_one]
+  simp only [h,ite_false]
+  apply Finset.sum_eq_zero
+  intro z _
+  simp only [nsmul_eq_mul] at h
+  simp [pairState,pairMotion,classicalState,h]
+
+theorem pair_preserved (ν : ProbDist (ZMod L)) (t : ℕ) (ρ : DensityMatrix J) :
+    diagDist (margM (pairState speed ν t ρ)) = sharedPhase ν := by
+  ext z
+  change (partialTraceLeft (pairState speed ν t ρ).mat z z).re = _
+  rw [partialTraceLeft_apply]
+  simp only [pairState,submatrix_apply,pairMotion,Equiv.coe_fn_symm_mk,kroneckerMap_apply,
+    classicalState,diagonal_apply_eq,shared_density,relative,sub_sub_sub_cancel_right,
+    ← Finset.sum_mul]
+  change (ρ.mat.trace * _).re = _
+  rw [ρ.trace_eq_one,one_mul,Complex.ofReal_re]
+
+
+def phaseExchange (L : ℕ) : Equiv.Perm (PhasePair L × ZMod L) where
+  toFun x := ((x.1.1,x.2 + x.1.1),relative x.1)
+  invFun x := ((x.1.1,x.2 + x.1.1),relative x.1)
+  left_inv x := by simp [relative]
+  right_inv x := by simp [relative]
+
+theorem shared_uniform (L : ℕ) [NeZero L] :
+    sharedPhase (ProbDist.uniform (Ω := ZMod L)) = ProbDist.uniform.prod ProbDist.uniform := by
+  ext z
+  rw [shared_density]
+  simp [ProbDist.prod,ProbDist.uniform,ZMod.card]
+
+theorem exchange_law (μ ν : ProbDist (ZMod L)) :
+    pushDist (phaseExchange L) ((sharedPhase μ).prod ν) = (sharedPhase ν).prod μ := by
+  ext z
+  rw [pushDist_prob,Finset.sum_filter,Finset.sum_eq_single ((phaseExchange L).symm z)]
+  · rw [ite_eq_left ((phaseExchange L).apply_symm_apply _)]
+    simp only [ProbDist.prod,shared_density,phaseExchange,Equiv.coe_fn_symm_mk,relative,
+      add_sub_cancel_right]
+    ring
+  · intro y _ h
+    exact ite_eq_right (fun e => h ((phaseExchange L).eq_symm_apply.mpr e))
+  · simp
+
+theorem exchange_bill (ν : ProbDist (ZMod L)) (bath : ThermalBath) (Q : ℝ) :
+    let u := ProbDist.uniform (Ω := ZMod L)
+    let out := pushDist (phaseExchange L) ((u.prod u).prod ν)
+    pushDist Prod.snd out = u ∧
+    bath.kT * FeedbackBound.mutualInfo (pushDist Prod.fst out) =
+      bath.kT * (shannonEntropy (pushDist Prod.snd out) - shannonEntropy ν) ∧
+    (RecordRecovery.ClearGiven bath out Prod.snd Prod.fst 0 Q ↔ bath.kT * Real.log L ≤ Q) := by
+  dsimp only
+  rw [← shared_uniform L,exchange_law]
+  have snd := sndDist_prod (sharedPhase ν) (ProbDist.uniform (Ω := ZMod L))
+  have fst := fstDist_prod (sharedPhase ν) (ProbDist.uniform (Ω := ZMod L))
+  unfold sndDist at snd
+  unfold fstDist at fst
+  rw [snd,fst,shared_information,shannonEntropy_uniform,ZMod.card]
+  refine ⟨rfl,rfl,?_⟩
+  have inj : Function.Injective (fun x : PhasePair L × ZMod L => (x.2,x.1)) :=
+    fun a b h => Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h)
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,fst,
+    shannonEntropy_prod,shannonEntropy_uniform,ZMod.card,add_sub_cancel_left]
+
+def outputPhase (ν : ProbDist (ZMod L)) (t : ℕ) (ρ : DensityMatrix J) :=
+  pushDist relative (diagDist (margM (pairState speed ν t ρ)))
+
+theorem pair_contrast (P : LadderState ℕ) (k m : ℕ) [NeZero (2*m)]
+    (ne : (1 : Fin (2*m)) ≠ -1) (hm : 1 < m) (longer : m+m < L)
+    (t : ℕ) (ρ : DensityMatrix J) :
+    let u := ProbDist.uniform (Ω := ZMod L)
+    let b := ProbDist.pointMass (0 : ZMod L)
+    let p := gateTies P (centre_inside fullBand).1 (k+2) 0 0
+    let scan := fun ν => timedLaw (outputPhase speed ν t ρ) p (1 : Fin (2*m)) (m+m)
+    (∀ ν, partialTraceRight (pairState speed ν t ρ).mat = average (tone speed t) L ρ.mat) ∧
+    blind (scan u) ∧ ¬ blind (scan b) := by
+  intro u b p scan
+  have e (ν : ProbDist (ZMod L)) : outputPhase speed ν t ρ = ν := by
+    rw [outputPhase,pair_preserved]
+    exact (shared_marginals ν).2.2
+  refine ⟨fun ν => pair_average speed ν t ρ,?_⟩
+  unfold scan
+  rw [e,e]
+  exact (phase_contrast P k m ne hm longer).2
+
+
+/-- The entropy increase in the rest of a closed finite device must
+cover all correlations created between initially uniform phases. -/
+theorem phase_resource {B : Type} [Fintype B] [DecidableEq B] (aux : ProbDist B)
+    (U : Equiv.Perm (PhasePair L × B)) :
+    let u := ProbDist.uniform (Ω := ZMod L)
+    let out := pushDist U ((u.prod u).prod aux)
+    FeedbackBound.mutualInfo (FeedbackBound.fstMarginal out) ≤
+      shannonEntropy (FeedbackBound.sndMarginal out) - shannonEntropy aux := by
+  intro u out
+  have inv : shannonEntropy out =
+      shannonEntropy u + shannonEntropy u + shannonEntropy aux := by
+    unfold out
+    rw [shannonEntropy_push_of_injective U.injective,shannonEntropy_prod,shannonEntropy_prod]
+  have h := FeedbackBound.mutualInfo_nonneg out
+  have a := shannonEntropy_le_log_card (FeedbackBound.fstMarginal (FeedbackBound.fstMarginal out))
+  have b := shannonEntropy_le_log_card (FeedbackBound.sndMarginal (FeedbackBound.fstMarginal out))
+  have cap : shannonEntropy u = Real.log (Fintype.card (ZMod L)) := shannonEntropy_uniform
+  rw [FeedbackBound.mutualInfo] at h ⊢
+  linarith
+
+theorem pair_resource (ν : ProbDist (ZMod L)) (t : ℕ) (ρ : DensityMatrix J) :
+    let u := ProbDist.uniform (Ω := ZMod L)
+    let out := pushDist (phaseExchange L) ((u.prod u).prod ν)
+    let phase := diagDist (margM (pairState speed (pushDist relative (pushDist Prod.fst out)) t ρ))
+    FeedbackBound.fstMarginal phase = u ∧ FeedbackBound.sndMarginal phase = u ∧
+    pushDist relative phase = ν ∧
+    FeedbackBound.mutualInfo phase = shannonEntropy (pushDist Prod.snd out) - shannonEntropy ν := by
+  dsimp only
+  rw [← shared_uniform L,exchange_law,pair_preserved]
+  have snd := sndDist_prod (sharedPhase ν) (ProbDist.uniform (Ω := ZMod L))
+  have fst := fstDist_prod (sharedPhase ν) (ProbDist.uniform (Ω := ZMod L))
+  unfold sndDist at snd
+  unfold fstDist at fst
+  rw [fst,snd,(shared_marginals ν).2.2,shared_information,shannonEntropy_uniform,ZMod.card]
+  exact ⟨(shared_marginals ν).1,(shared_marginals ν).2.1,(shared_marginals ν).2.2,rfl⟩
+
 end Latch
 
 end Direction
@@ -13164,5 +13365,16 @@ end Chart
 #print axioms prepared_phase
 #print axioms phase_first
 #print axioms phase_contrast
+#print axioms shared_density
+#print axioms shared_marginals
+#print axioms shared_information
+#print axioms pair_average
+#print axioms pair_preserved
+#print axioms shared_uniform
+#print axioms exchange_law
+#print axioms exchange_bill
+#print axioms pair_contrast
+#print axioms phase_resource
+#print axioms pair_resource
 end
 end SpineCutBudget.Orbit

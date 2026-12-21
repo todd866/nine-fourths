@@ -547,6 +547,14 @@ At the original device’s return after 2m steps the two preparations separate, 
 
 More generally, [Orbit.phase_bound](../checks/SpineOrbit.lean#L12274) pairs starting phase c with −(c+t) modulo L after t steps. At a completed circuit the difference in test probabilities cannot exceed the total variation distance between these two phase laws. [Orbit.phase_reset](../checks/SpineOrbit.lean#L12331) prices one way to prepare the timing reference. Resetting a uniformly distributed phase to zero without side information has minimum heat budget kT log L. That price applies to the specified reset. It is not a per-step charge or a lower bound for every preparation that conveys some directional information.
 
+### Can two uniform phases retain a timing reference?
+
+[Orbit.pair_contrast](../checks/SpineOrbit.lean#L12574) compares independent phases with exactly aligned phases. Each register separately looks uniform in both experiments. A common controlled rotation translates both by the same amount, leaving their difference intact. [Orbit.pair_average](../checks/SpineOrbit.lean#L12496) gives the same reduced quantum channel for every input in both experiments. [Orbit.pair_preserved](../checks/SpineOrbit.lean#L12515) recovers the full joint phase distribution from the phase readout.
+
+Use the phase difference to initialize the reversible memory controller. At the original ring recurrence an independent pair leaves the scans blind, while an aligned pair retains a signal when the phase cycle is longer than the return time. The channel alone therefore cannot predict retention. This model connects the experiments through a readout of the phase difference. The calibration ring is prepared separately.
+
+Where does alignment come from? Start with independent uniform phases x and y and independent auxiliary memory a. The reversible exchange sends (x, y, a) to (x, x+a, y−x) modulo L. A blank auxiliary gives exact alignment. The former difference moves into the auxiliary. [Orbit.phase_resource](../checks/SpineOrbit.lean#L12595) proves that any such finite reversible preparation must increase auxiliary entropy by at least the mutual information created between the phases. [Orbit.pair_resource](../checks/SpineOrbit.lean#L12613) attains equality. For exact alignment the increase is log L nats. [Orbit.exchange_bill](../checks/SpineOrbit.lean#L12551) prices a subsequent reset of the outgoing auxiliary. The exchange itself has no assigned mechanical cost.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -586,6 +594,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Relative phase | [Orbit.pair_contrast](../checks/SpineOrbit.lean#L12574) | The same reduced quantum channel permits either directional retention or blindness at recurrence. | A common controlled translation, uniform absolute phases and a separate binary contact ring. |
+| Relative phase | [Orbit.pair_average](../checks/SpineOrbit.lean#L12496) | Tracing out the two phase registers gives exactly the existing cyclic average. | The initial phase pair is diagonal and independent of the quantum input. |
+| Relative phase | [Orbit.pair_preserved](../checks/SpineOrbit.lean#L12515) | The joint phase readout law survives the controlled translation. | Each branch translates both registers by the same amount. |
+| Relative phase | [Orbit.shared_marginals](../checks/SpineOrbit.lean#L12450) | Both phases are uniform and the difference has the prescribed law. | The first phase is uniform and independent of the difference. |
+| Relative phase | [Orbit.phase_resource](../checks/SpineOrbit.lean#L12595) | The auxiliary entropy increase bounds the mutual information generated between the phases. | Any finite permutation starting from independent uniform phases and independent auxiliary memory. |
+| Relative phase | [Orbit.pair_resource](../checks/SpineOrbit.lean#L12613) | The exchange attains the bound and the correlation survives the quantum interaction. | The auxiliary supplies the initial difference law. |
+| Relative phase | [Orbit.exchange_bill](../checks/SpineOrbit.lean#L12551) | Resetting the outgoing auxiliary to zero costs kT log L even with the phase pair. | The outgoing auxiliary is uniform and independent. This is a separate reset. |
 | Phase preparation | [Orbit.phase_contrast](../checks/SpineOrbit.lean#L12396) | Uniform phase permits an initial signal and loses it at the original recurrence. Phase zero preserves direction there. | The phase cycle exceeds the original return time. The scan sees the saved bit and ring. |
 | Phase preparation | [Orbit.phase_first](../checks/SpineOrbit.lean#L12347) | The first comparison gap equals the independent mismatch probability times the chance of hitting either write phase. | Distinct neighbours, positive unit orientation and at least two phase positions. |
 | Phase preparation | [Orbit.random_phase](../checks/SpineOrbit.lean#L12313) | Every follow-up program is blind at a completed ring circuit when the hidden phase is uniform. | Independent initial phase and ring. Both memory bits start false. |
@@ -1945,6 +1960,13 @@ python3 tools/registration_map.py --route Orbit.phase_contrast Orbit.phase_first
 python3 tools/registration_map.py --route Orbit.phase_contrast Orbit.phase_bound
 python3 tools/registration_map.py --route Orbit.random_phase Orbit.direction_optimal
 python3 tools/registration_map.py --route Orbit.phase_bound Orbit.latch_offset
+python3 tools/registration_map.py --route Orbit.pair_contrast Orbit.effective_average
+python3 tools/registration_map.py --route Orbit.pair_contrast Orbit.pair_preserved
+python3 tools/registration_map.py --route Orbit.pair_contrast Orbit.phase_bound
+python3 tools/registration_map.py --route Orbit.pair_contrast Orbit.tie_rate
+python3 tools/registration_map.py --route Orbit.pair_resource Orbit.exchange_law
+python3 tools/registration_map.py --route Orbit.pair_resource Orbit.shared_information
+python3 tools/registration_map.py --route Orbit.exchange_bill Orbit.shared_uniform
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
