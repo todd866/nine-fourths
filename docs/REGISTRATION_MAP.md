@@ -417,6 +417,14 @@ One fixed permutation advances a head through positions 0, +1, +2, +1, 0, −1, 
 
 The program supplies the path and the coupling rule. Returning to the origin undoes the record and departure writes it again. [Orbit.sweep_reset](../checks/SpineOrbit.lean#L9108) proves exact recurrence after eight undisturbed ticks. This gives reversible control for a finite interval. It does not explain durable lock-in or the origin of a preferred direction.
 
+### Can the field readings certify a complete reset?
+
+No. Copy the first data value after tick one of the eight-step scan and leave the copy outside the controller. [Orbit.hidden_gain](../checks/SpineOrbit.lean#L9341) proves that **every later pointer marginal is unchanged**. At tick eight the clock and pointer are blank again, yet the reduced source, including the two data slots, has gained exactly H(data) in entropy. The undisturbed circuit instead restores the entire input.
+
+[Orbit.retained_reset](../checks/SpineOrbit.lean#L9280) allows other copying times and coarser labels. Positive residual gain requires a nonzero coherence across two different copied labels. [Orbit.copied_population](../checks/SpineOrbit.lean#L9363) proves that the oscillator population estimate entering both field responses is unchanged. The two experiments therefore agree on these inputs to the field test while differing in microscopic recovery.
+
+The copy is an additional unitary write into prepared memory. The entropy comparison excludes that memory. These marginal equalities do not assert identical joint histories under arbitrary further interventions or unavoidable loss when the copy is accessible.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -456,6 +464,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Record outside the controller | [Orbit.retain_state](../checks/SpineOrbit.lean#L9204) | Tracing out a copy of the active pointer pinches the input by the copied label. | A unitary write into a fresh blank register. |
+| Record outside the controller | [Orbit.tick_pointer](../checks/SpineOrbit.lean#L9222) | The visible pointer depends only on the source diagonal. | A supported clock slice. |
+| Record outside the controller | [Orbit.retain_run](../checks/SpineOrbit.lean#L9231) | After copying, every later pointer marginal agrees with the undisturbed run. | The external copy stays outside the controller. |
+| Record outside the controller | [Orbit.sweep_retained](../checks/SpineOrbit.lean#L9260) | The reversible scan evolves as if the source had been pinched at preparation. | One external copy at any tick. |
+| Record outside the controller | [Orbit.retained_reset](../checks/SpineOrbit.lean#L9280) | The visible memory and clock reset. Residual entropy grows strictly exactly for lost nonzero coherences. | A copy at a chosen tick during the first cycle. |
+| Record outside the controller | [Orbit.retained_pair](../checks/SpineOrbit.lean#L9305) | Both entropy readings are unchanged by a copy through tick two. | The same stored-control circuit continues. |
+| Record outside the controller | [Orbit.first_datum](../checks/SpineOrbit.lean#L9317) | Both programs record the same first value. | The two-slot scan uses index zero for repetition. |
+| Record outside the controller | [Orbit.retained_gain](../checks/SpineOrbit.lean#L9323) | The entropy increase in the reduced source equals one data value’s Shannon entropy. | Independent two-slot square-root state and arbitrary quantum control. |
+| Record outside the controller | [Orbit.hidden_gain](../checks/SpineOrbit.lean#L9341) | Identical later pointer marginals coexist with an exact hidden reset discrepancy. | Copy the first value at tick one and exclude the copy. |
+| Record outside the controller | [Orbit.copied_population](../checks/SpineOrbit.lean#L9363) | The oscillator population estimate is unchanged by the external copy. | The two readings use the same gate parameters and data preparation. |
 | Memory controlled scan | [Orbit.sweep_step](../checks/SpineOrbit.lean#L8974) | Each clock transition moves the head by one slot. | An eight-position triangular scan. |
 | Memory controlled scan | [Orbit.slide_chain](../checks/SpineOrbit.lean#L8985) | Successive moves compose on the stored control and word. | Fixed source bit during composition. |
 | Memory controlled scan | [Orbit.slide_inverse](../checks/SpineOrbit.lean#L9000) | Returning to the departure position undoes the move. | Includes arbitrary initial records. |
@@ -1591,6 +1609,12 @@ python3 tools/registration_map.py --route Orbit.sweep_field Orbit.slide_chain
 python3 tools/registration_map.py --route Orbit.sweep_memory Orbit.switch_memory
 python3 tools/registration_map.py --route Orbit.slide_slot Orbit.head_local
 python3 tools/registration_map.py --route Orbit.sweep_reset Orbit.sweep_run
+python3 tools/registration_map.py --route Orbit.hidden_gain Orbit.retain_state
+python3 tools/registration_map.py --route Orbit.hidden_gain Orbit.retained_gain
+python3 tools/registration_map.py --route Orbit.hidden_gain Orbit.first_datum
+python3 tools/registration_map.py --route Orbit.hidden_gain Orbit.tick_pointer
+python3 tools/registration_map.py --route Orbit.copied_population Orbit.retained_pair
+python3 tools/registration_map.py --route Orbit.copied_population Orbit.edge_run
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

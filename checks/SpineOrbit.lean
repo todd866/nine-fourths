@@ -9193,6 +9193,184 @@ theorem sweep_choice (branch : X → Bool) (x : X) (blank : Y)
   rw [e,e]
   exact ⟨rfl,rfl,Ne.symm diff⟩
 
+
+variable {Z : Type} [Fintype Z] [DecidableEq Z]
+
+/-- Copy a function of the current pointer, leaving that copy outside
+the controller for the rest of the run. -/
+def retainTick (keep : Y → Z) (blank : Z) (σ : DensityMatrix ((X × Y) × ZMod r)) :=
+  margL (recordJoint (fun a => keep a.1.2) blank σ)
+
+theorem retain_state (L : ZMod r → X → Y) (b : Y) (ρ : DensityMatrix X)
+    (keep : Y → Z) (blank : Z) (z : ZMod r) :
+    retainTick keep blank (tickState L b ρ z) =
+      tickState L b (pinchDensity (keep ∘ L z) ρ) z := by
+  have eq (σ : DensityMatrix ((X × Y) × ZMod r)) :
+      retainTick keep blank σ = pinchDensity (fun a => keep a.1.2) σ :=
+    DensityMatrix.ext (partialTraceRight_measurementDilation _ blank σ.mat)
+  rw [eq]
+  apply DensityMatrix.ext
+  ext s t
+  rw [pinchDensity_mat,pinch_apply,tick_entry,tick_entry,pinchDensity_mat,pinch_apply]
+  by_cases a : s.1.2 = L z s.1.1
+  · by_cases c : t.1.2 = L z t.1.1
+    · simp only [a,c,Function.comp_apply]
+      split_ifs <;> rfl
+    simp [c]
+  simp [a]
+
+theorem tick_pointer (L : ZMod r → X → Y) (b : Y) (ρ : DensityMatrix X) (z : ZMod r) :
+    margM (margL (tickState L b ρ z)) = classicalState (pushDist (L z) (diagDist ρ)) := by
+  have eq : margL (tickState L b ρ z) = recordJoint (L z) b ρ := by
+    apply DensityMatrix.ext
+    ext i j
+    change MeasurementAsErasure.partialTraceRight (initialJointState _ _) i j = _
+    simp [partialTraceRight_apply,initialJointState,Matrix.single_apply]
+  rw [eq,record_marginal]
+
+theorem retain_run (f : ZMod r → X → Equiv.Perm Y) (L : ZMod r → X → Y)
+    (b : Y) (ρ : DensityMatrix X) (start : ∀ i, L 0 i = b)
+    (step : ∀ z i, f z i (L z i) = L (z+1) i)
+    (keep : Y → Z) (blank : Z) (n k : ℕ) :
+    let U := edgeChannel f
+    let σ := initialJointDensity (initialJointDensity ρ b) (0 : ZMod r)
+    let after := U^[k] (retainTick keep blank (U^[n] σ))
+    after = tickState L b (pinchDensity (keep ∘ L n) ρ) (↑(n+k) : ZMod r) ∧
+    margM (margL after) = margM (margL (U^[n+k] σ)) := by
+  intro U σ after
+  have eq : after = tickState L b (pinchDensity (keep ∘ L n) ρ) (↑(n+k) : ZMod r) := by
+    unfold after U σ
+    rw [edge_run f L b ρ start step,retain_state,← edge_run f L b _ start step n,
+      ← Function.iterate_add_apply,add_comm k,edge_run f L b _ start step]
+  refine ⟨eq,?_⟩
+  unfold U σ
+  rw [eq,edge_run f L b ρ start step,tick_pointer,tick_pointer]
+  have same : diagDist (pinchDensity (keep ∘ L n) ρ) = diagDist ρ := by
+    ext i
+    simp [diagDist,pinchDensity_mat,pinch_apply]
+  rw [same]
+
+
+def interrupted (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (keep : Bool × (Fin m → Y) → Z)
+    (b : Z) (n k : ℕ) :=
+  (edgeChannel (sweepEdge branch j blank))^[k]
+    (retainTick keep b (sweepRecord ρ branch j blank law n))
+
+theorem sweep_retained (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (keep : Bool × (Fin m → Y) → Z)
+    (b : Z) (n k : ℕ) :
+    let R := kronDensity ρ (sqrtState (independentCopies m law))
+    let L := sweepLabel branch j blank
+    let A := interrupted ρ branch j blank law keep b n k
+    A = tickState L (false,fun _ => blank) (pinchDensity (keep ∘ L n) R) (↑(n+k) : ZMod 8) ∧
+    margM (margL A) = margM (margL (sweepRecord ρ branch j blank law (n+k))) := by
+  intro R L A
+  have start (a) : L 0 a = (false,fun _ => blank) := by
+    unfold L sweepLabel
+    rw [show sweep 0 = dial 0 by decide]
+    exact orbit_blank branch j blank a
+  have step (z : ZMod 8) (a) : sweepEdge branch j blank z a (L z a) = L (z+1) a := by
+    have lab (v : ℤ) : switchLabel j blank v (branch a.1,a.2) =
+        slide j blank (branch a.1) a.2 0 v (false,fun _ => blank) := by
+      simp [slide,switchLabel]
+    simp only [L,sweepLabel,lab,sweepEdge,Equiv.coe_fn_mk,slide_chain]
+  exact retain_run _ L _ R start step keep b n k
+
+theorem retained_reset (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (keep : Bool × (Fin m → Y) → Z)
+    (b : Z) {n : ℕ} (hn : n ≤ 8) :
+    let R := kronDensity ρ (sqrtState (independentCopies m law))
+    let K := keep ∘ sweepLabel branch j blank n
+    let A := interrupted ρ branch j blank law keep b n (8-n)
+    A = initialJointDensity (initialJointDensity (pinchDensity K R)
+      (false,fun _ => blank)) (0 : ZMod 8) ∧
+    (vonNeumannEntropy R < vonNeumannEntropy (pinchDensity K R) ↔
+      ∃ i j, K i ≠ K j ∧ R.mat i j ≠ 0) := by
+  intro R K A
+  refine ⟨?_,vonNeumann_pinch_gt_iff _ _⟩
+  unfold A
+  rw [(sweep_retained ρ branch j blank law keep b n (8-n)).1,Nat.add_sub_of_le hn,
+    ZMod.natCast_self,tick_blank]
+  intro a
+  unfold sweepLabel
+  rw [show sweep 0 = dial 0 by decide]
+  exact orbit_blank branch j blank a
+
+def afterH (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (keep : Bool × (Fin m → Y) → Z)
+    (b : Z) (n k : ℕ) :=
+  vonNeumannEntropy (margM (margL (interrupted ρ branch j blank law keep b n k)))
+
+theorem retained_pair (ρ : DensityMatrix X) (branch : X → Bool) (j : Fin m)
+    (blank : Y) (law : ProbDist Y) (keep : Bool × (Fin m → Y) → Z)
+    (b : Z) {n : ℕ} (hn : n ≤ 2) :
+    afterH ρ branch j blank law keep b n (2-n) = sweepH ρ branch j blank law 2 ∧
+    afterH ρ branch j blank law keep b n (6-n) = sweepH ρ branch j blank law 6 := by
+  have h : n ≤ 6 := by omega
+  simp only [afterH,sweepH,(sweep_retained ρ branch j blank law keep b n _).2,
+    Nat.add_sub_of_le hn,Nat.add_sub_of_le h,and_self]
+
+
+/- The first crossing writes the same datum on either branch. -/
+omit [Fintype X] [DecidableEq X] [Fintype Y] in
+theorem first_datum (branch : X → Bool) (blank : Y) (a : X × (Fin 2 → Y)) :
+    (sweepLabel branch 0 blank 1 a).2 0 = a.2 0 := by
+  unfold sweepLabel switchLabel
+  rw [show sweep 1 = 1 by decide,switch_record _ _ _ _ (by decide : (1 : ℤ) ≠ 0)]
+  cases h : branch a.1 <;> simp [scanLabel,headWord,routeRow]
+
+theorem retained_gain (ρ : DensityMatrix X) (branch : X → Bool)
+    (blank : Y) (law : ProbDist Y) :
+    let R := kronDensity ρ (sqrtState (independentCopies 2 law))
+    let K := fun a => (sweepLabel branch (0 : Fin 2) blank 1 a).2 0
+    vonNeumannEntropy (pinchDensity K R) - vonNeumannEntropy R = shannonEntropy law := by
+  intro R K
+  let p := independentCopies 2 law
+  let f := fun w : Fin 2 → Y => w 0
+  have eq : pinchDensity K R = kronDensity ρ (pinchDensity f (sqrtState p)) := by
+    apply DensityMatrix.ext
+    ext a b
+    simp only [pinchDensity_mat,pinch_apply,K,first_datum,R,kronDensity,Matrix.kroneckerMap_apply,
+      f,p,mul_ite,mul_zero]
+  rw [eq,entropy_kron,retained_entropy]
+  unfold R
+  rw [entropy_kron,vonNeumann_sqrtState,add_zero,add_sub_cancel_left]
+  exact congrArg shannonEntropy (copy_marginals law (0 : Fin 2)).1
+
+theorem hidden_gain (ρ : DensityMatrix X) (branch : X → Bool)
+    (blank : Y) (law : ProbDist Y) :
+    let R := kronDensity ρ (sqrtState (independentCopies 2 law))
+    let keep := fun a : Bool × (Fin 2 → Y) => a.2 0
+    let A := interrupted ρ branch 0 blank law keep blank 1
+    (∀ k, margM (margL (A k)) = margM (margL (sweepRecord ρ branch 0 blank law (1+k)))) ∧
+    ∃ δ : DensityMatrix (X × (Fin 2 → Y)),
+      A 7 = initialJointDensity (initialJointDensity δ (false,fun _ : Fin 2 => blank)) (0 : ZMod 8) ∧
+      vonNeumannEntropy δ - vonNeumannEntropy R = shannonEntropy law := by
+  intro R keep A
+  refine ⟨fun k => (sweep_retained ρ branch 0 blank law keep blank 1 k).2,
+    pinchDensity (keep ∘ sweepLabel branch (0 : Fin 2) blank 1) R,?_,?_⟩
+  · exact (retained_reset ρ branch 0 blank law keep blank (show 1 ≤ 8 by decide)).1
+  · exact retained_gain ρ branch blank law
+
+
+def copiedPop (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ)
+    (blank : Y) (law : ProbDist Y) :=
+  let H := afterH (move (writeBit (signJoint P hq k l x)))
+    (fun a => excited a.2) (0 : Fin 2) blank law (fun a => a.2 0) blank 1
+  (1 + (H 1 - H 5) / shannonEntropy law) / 2
+
+theorem copied_population (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ)
+    (blank : Y) (law : ProbDist Y) :
+    copiedPop P hq k l x blank law = sweepPop P hq k l x blank law := by
+  let ρ := move (writeBit (signJoint P hq k l x))
+  have h := retained_pair ρ (fun a => excited a.2) (0 : Fin 2) blank law
+    (fun a => a.2 0) blank (show 1 ≤ 2 by decide)
+  norm_num at h
+  unfold copiedPop sweepPop
+  dsimp only
+  rw [h.1,h.2]
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -9737,5 +9915,15 @@ end Chart
 #print axioms sweep_responses
 #print axioms sweep_field
 #print axioms sweep_choice
+#print axioms retain_state
+#print axioms tick_pointer
+#print axioms retain_run
+#print axioms sweep_retained
+#print axioms retained_reset
+#print axioms retained_pair
+#print axioms first_datum
+#print axioms retained_gain
+#print axioms hidden_gain
+#print axioms copied_population
 end
 end SpineCutBudget.Orbit
