@@ -1287,6 +1287,16 @@ By [Orbit.window_cancel](../checks/SpineOrbit.lean#L26953), averaging the final 
 
 The [decreasing scale construction](#can-one-fixed-scaling-rule-work-at-every-finite-depth) allows arbitrary normalized densities and takes a repetition limit at fixed depth. The exact construction assumes a uniform phase and exponentially growing harmonics for b > 1. Neither proves that a physical oscillator generates this spectrum or that an observer obtains durable outcomes from the ensemble.
 
+### Can a fixed reversible update generate the growing harmonics?
+
+Use a two-sided sequence of phases with z(k + 1) = z(k)ᵇ. Shifting the sequence is invertible. Reading just the current coordinate gives the power map by [Orbit.shift_read](../checks/SpineOrbit.lean#L27176). At each stage a state labelled j receives the current phase raised to j. By [Orbit.driven_gate](../checks/SpineOrbit.lean#L27212), the resulting phase is the initial phase raised to j bᵐ at stage m. The power rule and label coupling are fixed. The quantum gates and the label assignments can still vary. With the same uniform initial phase, [Orbit.driven_exact](../checks/SpineOrbit.lean#L27241) reproduces the [exact ensemble state](#can-a-single-phase-reproduce-every-finite-measurement-depth-exactly).
+
+**What must the hidden state retain?** Start with the bᵐ roots of unity. They all reach visible phase 1 after m steps. By [Orbit.hidden_branches](../checks/SpineOrbit.lean#L27256), any reversible implementation must still distinguish those starting points. For b > 1, [Orbit.no_finite_past](../checks/SpineOrbit.lean#L27283) rules out completing a surjective phase observation with a fixed finite alphabet for all depths. This bounds distinguishable states. It does not require infinitely many spatial dimensions or the creation of new information.
+
+The actual shift stores the starting phase m positions behind the current one. [Orbit.past_decode](../checks/SpineOrbit.lean#L27329) recovers the root index from that coordinate. For a uniform draw among the roots, [Orbit.past_clear](../checks/SpineOrbit.lean#L27334) gives a minimum heat budget of kT m log b to clear a finite record of the index while retaining only a finite reading of the final phase. This discrete preparation is a memory test, separate from the continuous uniform phase used for the quantum average. The reversible shift itself requires no such reset in the proof. Access to the full past would change the side information.
+
+The construction assumes the power rule, the initial phase law and access to a two-sided history. It explains how a fixed update generates the schedule, leaving its physical origin and any durable quantum outcomes open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1326,6 +1336,23 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible phase shift | [Orbit.shift_read](../checks/SpineOrbit.lean#L27176) | The visible phase follows z ↦ zᵇ under one invertible shift of a two-sided phase history. | Adjacent phases obey the power rule. |
+| Reversible phase shift | [Orbit.phase_seed_read](../checks/SpineOrbit.lean#L27186) | A lifted real phase starts at the required circle character. | Positive alphabet size. |
+| Reversible phase shift | [Orbit.visible_iterate](../checks/SpineOrbit.lean#L27192) | The visible phase after m updates is the initial phase raised to bᵐ. | Any realization of the projected rule. |
+| Reversible phase shift | [Orbit.label_gate_unit](../checks/SpineOrbit.lean#L27206) | Raising a common phase to the integer code of each label defines a unitary. | All internal states with a label receive the same phase. |
+| Reversible phase shift | [Orbit.driven_gate](../checks/SpineOrbit.lean#L27212) | The fixed label coupling and iterated shift reproduce the expanding harmonics exactly. | The assigned labels may vary by stage. |
+| Reversible phase shift | [Orbit.driven_eq](../checks/SpineOrbit.lean#L27232) | The driven state agrees with the previous phase construction for every realization. | The intervening gates and label schedule are supplied. |
+| Reversible phase shift | [Orbit.driven_exact](../checks/SpineOrbit.lean#L27241) | Averaging the driven state gives the sequential measurement state at every finite depth. | One initial uniform phase and nonempty label alphabet. |
+| Reversible phase shift | [Orbit.collapsed_roots](../checks/SpineOrbit.lean#L27247) | All bᵐ roots reach the same visible phase in m steps. | The initial phase is a root of unity of order dividing bᵐ. |
+| Reversible phase shift | [Orbit.hidden_branches](../checks/SpineOrbit.lean#L27256) | Any code completing the final visible phase on the reached set distinguishes the initial branches. | Injective update and all bᵐ branches initialized. |
+| Reversible phase shift | [Orbit.hidden_size](../checks/SpineOrbit.lean#L27269) | A finite hidden alphabet completing the visible phase must have at least bᵐ elements at every depth m. | Surjective observation and globally injective joint encoding. |
+| Reversible phase shift | [Orbit.phase_onto](../checks/SpineOrbit.lean#L27277) | Every visible phase has a two-sided lift. | Positive b. |
+| Reversible phase shift | [Orbit.no_finite_past](../checks/SpineOrbit.lean#L27283) | No single finite hidden alphabet can complete the visible phase for all states. | Surjective visible phase, injective dynamics and b greater than one. |
+| Reversible phase shift | [Orbit.hidden_reset](../checks/SpineOrbit.lean#L27291) | Given any finite reading of the final phase, clearing a branch-separating code requires kT m log b. | Uniform root ensemble and the RecordRecovery model. |
+| Reversible phase shift | [Orbit.past_ready](../checks/SpineOrbit.lean#L27309) | The chosen lifts initialize every root. | One lift per root. |
+| Reversible phase shift | [Orbit.past_read](../checks/SpineOrbit.lean#L27313) | The coordinate m places behind the current phase recovers the initial phase. | A reversible shift repeated m times. |
+| Reversible phase shift | [Orbit.past_decode](../checks/SpineOrbit.lean#L27329) | The saved past coordinate decodes the initial root index. | Finite root sample. |
+| Reversible phase shift | [Orbit.past_clear](../checks/SpineOrbit.lean#L27334) | Clearing the decoded index given a final phase reading has heat threshold kT m log b. | A separate finite record, with no other side information. |
 | Exact shared phase | [Orbit.window_cancel](../checks/SpineOrbit.lean#L26953) | A uniform phase on (0,1] cancels every nonzero integer harmonic exactly. | One full normalized phase window. |
 | Exact shared phase | [Orbit.integer_resonance](../checks/SpineOrbit.lean#L26978) | The ensemble mean with an integer frequency offset equals the recursive zero-total-gap sum at repetition count one. | Integer levels and one shared uniform phase. |
 | Exact shared phase | [Orbit.radix_span](../checks/SpineOrbit.lean#L27004) | At stage l the maximum difference is bounded by bˡ(b − 1). | b labels numbered from zero. |
@@ -3868,6 +3895,13 @@ python3 tools/registration_map.py --route Orbit.radix_field Orbit.field
 python3 tools/registration_map.py --route Orbit.exact_radix_entropy Orbit.mean_step
 python3 tools/registration_map.py --route Orbit.radix_distinct Orbit.radix_width
 python3 tools/registration_map.py --route Orbit.exact_radix Orbit.separated_history
+python3 tools/registration_map.py --route Orbit.driven_exact Orbit.exact_radix
+python3 tools/registration_map.py --route Orbit.driven_exact Orbit.shift_read
+python3 tools/registration_map.py --route Orbit.driven_exact Orbit.label_gate_unit
+python3 tools/registration_map.py --route Orbit.no_finite_past Orbit.collapsed_roots
+python3 tools/registration_map.py --route Orbit.past_clear Orbit.hidden_branches
+python3 tools/registration_map.py --route Orbit.past_clear Orbit.past_read
+python3 tools/registration_map.py --route Orbit.past_clear Orbit.phase_onto
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

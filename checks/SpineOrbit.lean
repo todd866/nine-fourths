@@ -27157,6 +27157,195 @@ theorem radix_distinct (m : ℕ) :
 
 end ExactPhaseHistory
 
+section ReversiblePhase
+open Filter Topology MeasureTheory
+open scoped Matrix.Norms.L2Operator
+
+def PhasePast (b : ℕ) := {p : ℤ → Circle // ∀ k, p (k+1) = p k ^ b}
+
+noncomputable def phaseShift (b : ℕ) : Equiv.Perm (PhasePast b) where
+  toFun p := ⟨fun k => p.val (k+1),fun k => p.property (k+1)⟩
+  invFun p := ⟨fun k => p.val (k-1),fun k => by
+    change p.val (k+1-1) = p.val (k-1) ^ b
+    simpa using p.property (k-1)⟩
+  left_inv p := Subtype.ext (funext fun k => by change p.val (k-1+1) = _; simp)
+  right_inv p := Subtype.ext (funext fun k => by change p.val (k+1-1) = _; simp)
+
+noncomputable def phaseNow {b : ℕ} (p : PhasePast b) := p.val 0
+
+theorem shift_read {b : ℕ} (p : PhasePast b) :
+    phaseNow (phaseShift b p) = phaseNow p ^ b := p.property 0
+
+noncomputable def phaseSeed (b : ℕ) [NeZero b] (t : ℝ) : PhasePast b :=
+  ⟨fun k => Real.fourierChar ((b : ℝ)^k * (-t)),fun k => by
+    dsimp only
+    rw [← AddChar.map_nsmul_eq_pow,nsmul_eq_mul,zpow_add₀ (by exact_mod_cast NeZero.ne b),zpow_one]
+    congr 1
+    ring⟩
+
+theorem phase_seed_read (b : ℕ) [NeZero b] (t : ℝ) :
+    phaseNow (phaseSeed b t) = Real.fourierChar (-t) := by
+  simp [phaseNow,phaseSeed]
+
+variable {S : Type} {b : ℕ}
+
+theorem visible_iterate (step : S → S) (see : S → Circle)
+    (update : ∀ s, see (step s) = see s ^ b) (s : S) (m : ℕ) :
+    see (step^[m] s) = see s ^ (b^m) := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [Function.iterate_succ_apply',update,ih,← pow_mul,pow_succ]
+
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+  (G : QuantumHistory X B)
+
+noncomputable def labelGate (L : X → B) (z : Circle) : Matrix X X ℂ :=
+  Matrix.diagonal fun i => (z : ℂ) ^ (Fintype.equivFin B (L i)).val
+
+omit [DecidableEq B] in
+theorem label_gate_unit (L : X → B) (z : Circle) :
+    (labelGate L z)ᴴ * labelGate L z = 1 := by
+  simp [labelGate,diagonal_conjTranspose,diagonal_mul_diagonal,← diagonal_one,
+    ← mul_pow,Complex.conj_mul']
+
+omit [DecidableEq B] in
+theorem driven_gate [NeZero (Fintype.card B)] (t : ℝ) (m : ℕ) :
+    labelGate (G.blk m) (phaseNow ((phaseShift (Fintype.card B))^[m]
+      (phaseSeed (Fintype.card B) t))) = heldTurn (radixEnergy G m) t 1 := by
+  rw [visible_iterate _ phaseNow shift_read,phase_seed_read]
+  unfold labelGate heldTurn PhaseOrbit.turn
+  congr 1
+  funext i
+  rw [pow_one,Circle.coe_pow,← pow_mul,Real.fourierChar_apply,← Complex.exp_nat_mul]
+  unfold energyPhase radixEnergy radixLevel
+  congr 1
+  push_cast
+  ring
+
+noncomputable def drivenRun (p : PhasePast (Fintype.card B)) : ℕ → DensityMatrix X
+  | 0 => G.ρ₀
+  | m+1 => unitaryConjDensity (label_gate_unit (G.blk m)
+      (phaseNow ((phaseShift (Fintype.card B))^[m] p)))
+      (unitaryConjDensity (G.unitary m) (drivenRun p m))
+
+omit [DecidableEq B] in
+theorem driven_eq [NeZero (Fintype.card B)] (t : ℝ) (m : ℕ) :
+    drivenRun G (phaseSeed (Fintype.card B) t) m = sharedRun G (radixEnergy G) t 1 m := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [drivenRun,sharedRun,ih]
+    apply DensityMatrix.ext
+    simp only [unitaryConjDensity,driven_gate]
+
+theorem driven_exact [NeZero (Fintype.card B)] (m : ℕ) (i j : X) :
+    (∫ t : ℝ, (phaseWindow.density t : ℂ) *
+      (drivenRun G (phaseSeed (Fintype.card B) t) m).mat i j) = (G.state m).mat i j := by
+  simp_rw [driven_eq]
+  exact congrArg (fun ρ : DensityMatrix X => ρ.mat i j) (exact_radix G m)
+
+theorem collapsed_roots [NeZero b] (step : S → S) (see : S → Circle)
+    (update : ∀ s, see (step s) = see s ^ b) (m : ℕ)
+    (start : ZMod (b^m) → S) (ready : ∀ i, see (start i) = ZMod.toCircle i)
+    (i : ZMod (b^m)) : see (step^[m] (start i)) = 1 := by
+  rw [visible_iterate _ _ update,ready,← AddChar.map_nsmul_eq_pow,nsmul_eq_mul,
+    ZMod.natCast_self,zero_mul,AddChar.map_zero_eq_one]
+
+variable {Y : Type}
+
+theorem hidden_branches [NeZero b] (step : S → S) (rev : Function.Injective step)
+    (see : S → Circle) (update : ∀ s, see (step s) = see s ^ b)
+    (save : S → Y)
+    (m : ℕ) (start : ZMod (b^m) → S) (ready : ∀ i, see (start i) = ZMod.toCircle i)
+    (whole : Set.InjOn (fun s => (see s,save s)) (Set.range fun i => step^[m] (start i))) :
+    Function.Injective (fun i => save (step^[m] (start i))) := by
+  intro i j h
+  have eq : start i = start j := rev.iterate m (whole ⟨i,rfl⟩ ⟨j,rfl⟩ (Prod.ext
+    ((collapsed_roots step see update m start ready i).trans
+      (collapsed_roots step see update m start ready j).symm) h))
+  apply ZMod.injective_toCircle
+  rw [← ready,← ready,eq]
+
+theorem hidden_size [NeZero b] [Fintype Y] (step : S → S) (rev : Function.Injective step)
+    (see : S → Circle) (onto : Function.Surjective see) (update : ∀ s, see (step s) = see s ^ b)
+    (save : S → Y) (whole : Function.Injective fun s => (see s,save s)) (m : ℕ) :
+    b^m ≤ Fintype.card Y := by
+  choose start ready using fun i : ZMod (b^m) => onto (ZMod.toCircle i)
+  simpa only [ZMod.card] using Fintype.card_le_of_injective _
+    (hidden_branches step rev see update save m start ready whole.injOn)
+
+theorem phase_onto (b : ℕ) [NeZero b] : Function.Surjective (phaseNow (b := b)) := by
+  intro z
+  obtain ⟨x,rfl⟩ := Circle.exp_surjective z
+  refine ⟨phaseSeed b (-(x / (2 * Real.pi))),?_⟩
+  rw [phase_seed_read,neg_neg,Real.fourierChar_apply',mul_div_cancel₀ _ (by positivity)]
+
+theorem no_finite_past [NeZero b] [Fintype Y] (many : 1 < b)
+    (step : S → S) (rev : Function.Injective step) (see : S → Circle)
+    (onto : Function.Surjective see) (update : ∀ s, see (step s) = see s ^ b)
+    (save : S → Y) : ¬ Function.Injective fun s => (see s,save s) := by
+  intro whole
+  obtain ⟨m,h⟩ := pow_unbounded_of_one_lt (Fintype.card Y) many
+  exact h.not_ge (hidden_size step rev see onto update save whole m)
+
+theorem hidden_reset [NeZero b] [Fintype Y] [DecidableEq Y] {V : Type} [Fintype V] [DecidableEq V]
+    (step : S → S) (rev : Function.Injective step) (see : S → Circle)
+    (update : ∀ s, see (step s) = see s ^ b) (save : S → Y)
+    (m : ℕ) (start : ZMod (b^m) → S) (ready : ∀ i, see (start i) = ZMod.toCircle i)
+    (whole : Set.InjOn (fun s => (see s,save s)) (Set.range fun i => step^[m] (start i)))
+    (read : Circle → V) (blank : Y) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (ProbDist.uniform (Ω := ZMod (b^m)))
+      (fun i => save (step^[m] (start i))) (fun i => read (see (step^[m] (start i)))) blank Q ↔
+      bath.kT * (m * Real.log b) ≤ Q := by
+  have inj : Function.Injective (fun i => (save (step^[m] (start i)),read (1 : Circle))) :=
+    fun _ _ h => hidden_branches step rev see update save m start ready whole (congrArg Prod.fst h)
+  simp_rw [collapsed_roots step see update m start ready]
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,pushDist_const,
+    shannonEntropy_pointMass,sub_zero,shannonEntropy_uniform,ZMod.card,Nat.cast_pow,Real.log_pow]
+
+noncomputable def pastStart (b : ℕ) [NeZero b] (m : ℕ) (i : ZMod (b^m)) :=
+  (phase_onto b (ZMod.toCircle i)).choose
+
+theorem past_ready (b : ℕ) [NeZero b] (m : ℕ) (i : ZMod (b^m)) :
+    phaseNow (pastStart b m i) = ZMod.toCircle i :=
+  (phase_onto b (ZMod.toCircle i)).choose_spec
+
+theorem past_read (b : ℕ) (m : ℕ) (p : PhasePast b) :
+    (((phaseShift b)^[m]) p).val (-(m : ℤ)) = phaseNow p := by
+  have move (n : ℕ) (k : ℤ) : (((phaseShift b)^[n]) p).val k = p.val (k + n) := by
+    induction n generalizing k with
+    | zero => simp
+    | succ n ih =>
+      rw [Function.iterate_succ_apply']
+      change (((phaseShift b)^[n]) p).val (k+1) = _
+      rw [ih]
+      rw [show k + 1 + (n : ℤ) = k + (↑(n+1 : ℕ) : ℤ) by omega]
+  rw [move,neg_add_cancel]
+  rfl
+
+noncomputable def pastDigit (b : ℕ) [NeZero b] (m : ℕ) (p : PhasePast b) : ZMod (b^m) :=
+  Function.invFun (ZMod.toCircle : ZMod (b^m) → Circle) (p.val (-(m : ℤ)))
+
+theorem past_decode (b : ℕ) [NeZero b] (m : ℕ) (i : ZMod (b^m)) :
+    pastDigit b m ((phaseShift b)^[m] (pastStart b m i)) = i := by
+  rw [pastDigit,past_read,past_ready]
+  exact Function.leftInverse_invFun ZMod.injective_toCircle i
+
+theorem past_clear (b : ℕ) [NeZero b] (m : ℕ) {V : Type} [Fintype V] [DecidableEq V]
+    (read : Circle → V) (bath : ThermalBath) (Q : ℝ) :
+    let out := fun i => (phaseShift b)^[m] (pastStart b m i)
+    RecordRecovery.ClearGiven bath (ProbDist.uniform (Ω := ZMod (b^m)))
+      (fun i => pastDigit b m (out i)) (fun i => read (phaseNow (out i))) 0 Q ↔
+      bath.kT * (m * Real.log b) ≤ Q := by
+  refine hidden_reset (phaseShift b) (phaseShift b).injective phaseNow shift_read (pastDigit b m)
+    m (pastStart b m) (past_ready b m) ?_ read 0 bath Q
+  rintro _ ⟨i,rfl⟩ _ ⟨j,rfl⟩ h
+  have eq := congrArg Prod.snd h
+  simp only [past_decode] at eq
+  rw [eq]
+
+end ReversiblePhase
+
 end CurrentVote
 
 end FinitePeak
@@ -28805,5 +28994,22 @@ end QuarterField
 #print axioms integer_span_bound
 #print axioms radix_width
 #print axioms radix_distinct
+#print axioms shift_read
+#print axioms phase_seed_read
+#print axioms visible_iterate
+#print axioms label_gate_unit
+#print axioms driven_gate
+#print axioms driven_eq
+#print axioms driven_exact
+#print axioms collapsed_roots
+#print axioms hidden_branches
+#print axioms hidden_size
+#print axioms phase_onto
+#print axioms no_finite_past
+#print axioms hidden_reset
+#print axioms past_ready
+#print axioms past_read
+#print axioms past_decode
+#print axioms past_clear
 end
 end SpineCutBudget.Orbit
