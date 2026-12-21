@@ -9371,6 +9371,162 @@ theorem copied_population (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : �
   dsimp only
   rw [h.1,h.2]
 
+
+/-- Expectation of the projector onto the prepared data word. -/
+def returnScore (p : ProbDist X) (ρ : DensityMatrix X) :=
+  ((sqrtState p).mat * ρ.mat).trace.re
+
+theorem return_projector (p : ProbDist X) :
+    (sqrtState p).mat.IsHermitian ∧ (sqrtState p).mat * (sqrtState p).mat = (sqrtState p).mat := by
+  refine ⟨(sqrtState p).isHermitian,?_⟩
+  ext i j
+  simp only [Matrix.mul_apply,sqrtState,Matrix.vecMulVec_apply,Pi.star_apply]
+  have e (k : X) : sqrtAmp p i * star (sqrtAmp p k) * (sqrtAmp p k * star (sqrtAmp p j)) =
+      sqrtAmp p i * star (sqrtAmp p j) * (p.prob k : ℂ) := by
+    rw [← sqrtAmp_mul_star]
+    ring
+  simp only [e,← Finset.mul_sum,← Complex.ofReal_sum,p.sum_eq_one,Complex.ofReal_one,mul_one]
+
+theorem intact_score (p : ProbDist X) : returnScore p (sqrtState p) = 1 := by
+  rw [returnScore,(return_projector p).2,(sqrtState p).trace_eq_one,Complex.one_re]
+
+theorem return_collision (p : ProbDist X) (L : X → Y) :
+    returnScore p (pinchDensity L (sqrtState p)) = ∑ y, (pushDist L p).prob y ^ 2 := by
+  have e (i j : X) : (sqrtState p).mat i j * (sqrtState p).mat j i =
+      (p.prob i : ℂ) * (p.prob j : ℂ) := by
+    simp only [sqrtState,Matrix.vecMulVec_apply,Pi.star_apply]
+    rw [← sqrtAmp_mul_star,← sqrtAmp_mul_star]
+    ring
+  rw [returnScore,Matrix.trace,Complex.re_sum]
+  simp only [Matrix.diag_apply,Matrix.mul_apply,pinchDensity_mat,pinch_apply,mul_zero,
+    e,Complex.re_sum,apply_ite,Complex.zero_re,← Complex.ofReal_mul,Complex.ofReal_re]
+  simp only [sq]
+  rw [sum_pushDist_mul L p (pushDist L p).prob]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [pushDist_prob,Finset.sum_filter,Finset.mul_sum]
+  simp [mul_ite]
+
+theorem release_blank (ρ : DensityMatrix X) (y : Y) :
+    margL (initialJointDensity ρ y) = ρ := by
+  apply DensityMatrix.ext
+  ext i j
+  change MeasurementAsErasure.partialTraceRight (initialJointState _ _) i j = _
+  simp [partialTraceRight_apply,initialJointState,Matrix.single_apply]
+
+theorem copied_data (ρ : DensityMatrix X) (branch : X → Bool) (blank : Y) (law : ProbDist Y) :
+    let A := interrupted ρ branch (0 : Fin 2) blank law (fun a => a.2 0) blank 1 7
+    margM (margL (margL A)) =
+      pinchDensity (fun w => w 0) (sqrtState (independentCopies 2 law)) := by
+  intro A
+  let p := independentCopies 2 law
+  let f := fun w : Fin 2 → Y => w 0
+  let keep := fun a : Bool × (Fin 2 → Y) => a.2 0
+  have eq : pinchDensity (keep ∘ sweepLabel branch (0 : Fin 2) blank 1)
+      (kronDensity ρ (sqrtState p)) = kronDensity ρ (pinchDensity f (sqrtState p)) := by
+    apply DensityMatrix.ext
+    ext a b
+    simp only [pinchDensity_mat,pinch_apply,Function.comp_apply,keep,first_datum,
+      kronDensity,Matrix.kroneckerMap_apply,f,mul_ite,mul_zero]
+  have reset := (retained_reset ρ branch 0 blank law keep blank (show 1 ≤ 8 by decide)).1
+  change A = _ at reset
+  rw [reset,release_blank,release_blank]
+  change margM (pinchDensity (keep ∘ sweepLabel branch (0 : Fin 2) blank 1)
+    (kronDensity ρ (sqrtState p))) = _
+  rw [eq]
+  apply DensityMatrix.ext
+  simp only [margM,kronDensity,partialTraceLeft_kron,ρ.trace_eq_one,one_smul]
+  rfl
+
+
+def dataScore (ρ : DensityMatrix X) (branch : X → Bool) (blank : Y) (law : ProbDist Y) :=
+  let A := interrupted ρ branch (0 : Fin 2) blank law (fun a => a.2 0) blank 1 7
+  returnScore (independentCopies 2 law) (margM (margL (margL A)))
+
+theorem score_law (ρ : DensityMatrix X) (branch : X → Bool) (blank : Y) (law : ProbDist Y) :
+    dataScore ρ branch blank law = ∑ y, law.prob y ^ 2 := by
+  unfold dataScore
+  dsimp only
+  rw [copied_data,return_collision,(copy_marginals law (0 : Fin 2)).1]
+
+theorem intact_data (ρ : DensityMatrix X) (branch : X → Bool) (blank : Y) (law : ProbDist Y) :
+    let A := sweepRecord ρ branch (0 : Fin 2) blank law 8
+    returnScore (independentCopies 2 law) (margM (margL (margL A))) = 1 := by
+  intro A
+  unfold A
+  rw [sweep_reset]
+  simp only [sweepRecord,Function.iterate_zero_apply,release_blank]
+  have e : margM (kronDensity ρ (sqrtState (independentCopies 2 law))) =
+      sqrtState (independentCopies 2 law) := by
+    apply DensityMatrix.ext
+    simp only [margM,kronDensity,partialTraceLeft_kron,ρ.trace_eq_one,one_smul]
+  rw [e,intact_score]
+
+open PairBalance.Supply.Counter.Update (words)
+
+def thermalScore (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ) :=
+  dataScore (move (writeBit (signJoint P hq k l x)))
+    (fun a => excited a.2) (fun _ => false) (words hq k)
+
+theorem thermal_score (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ) :
+    thermalScore P hq k l x = collision q ^ k := by
+  rw [thermalScore,score_law]
+  simpa only [reservoir,ProbDist.prod,sq] using ties hq k
+
+theorem score_dephasing (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ) :
+    thermalScore P hq k l x = 1/2 ↔ ExactSign hq k := by
+  rw [thermal_score,sign_iff]
+
+theorem score_frequency (P : LadderState ℕ) (i : Fin n) (k l : ℕ) (x : ℝ) :
+    thermalScore P (D.valid i).1 (k+2) l x = 1/2 ↔ D.ω i = D.κ * ratio k := by
+  rw [score_dephasing,frequency_iff]
+
+
+omit [DecidableEq Y] in
+theorem score_entropy (p : ProbDist Y) {c : ℝ} (pos : 0 < c)
+    (score : ∑ i, p.prob i ^ 2 = c) : -Real.log c ≤ shannonEntropy p := by
+  have term (y : ℝ) (hy : 0 ≤ y) :
+      y * (-Real.log c + 1) - y^2 / c ≤ Real.negMulLog y := by
+    rcases hy.eq_or_lt with h | h
+    · subst y
+      simp
+    have e := Real.log_le_sub_one_of_pos (div_pos h pos)
+    rw [Real.log_div h.ne' pos.ne'] at e
+    have a := mul_le_mul_of_nonneg_left e h.le
+    rw [mul_sub,mul_sub,← mul_div_assoc,← sq] at a
+    unfold Real.negMulLog
+    linarith
+  have e := Finset.sum_le_sum (s := Finset.univ) (fun i _ => term _ (p.nonneg i))
+  rw [Finset.sum_sub_distrib,← Finset.sum_mul,← Finset.sum_div,p.sum_eq_one,score,
+    div_self pos.ne',one_mul,add_sub_cancel_right] at e
+  exact e
+
+theorem selected_entropy (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (k l : ℕ) (x : ℝ)
+    (gate : ExactSign hq k) :
+    thermalScore P hq k l x = 1/2 ∧ Real.log 2 ≤ shannonEntropy (words hq k) := by
+  have half := (score_dephasing P hq k l x).mpr gate
+  refine ⟨half,?_⟩
+  rw [thermalScore,score_law] at half
+  simpa [Real.log_div] using score_entropy (words hq k) (by norm_num : (0 : ℝ) < 1/2) half
+
+
+theorem reset_test (ρ : DensityMatrix X) (branch : X → Bool) (blank : Y) (law : ProbDist Y)
+    (half : dataScore ρ branch blank law = 1/2) :
+    let R := kronDensity ρ (sqrtState (independentCopies 2 law))
+    let A := interrupted ρ branch (0 : Fin 2) blank law (fun a => a.2 0) blank 1
+    let B := sweepRecord ρ branch (0 : Fin 2) blank law
+    (∀ k, margM (margL (A k)) = margM (margL (B (1+k)))) ∧
+    returnScore (independentCopies 2 law) (margM (margL (margL (B 8)))) = 1 ∧
+    returnScore (independentCopies 2 law) (margM (margL (margL (A 7)))) = 1/2 ∧
+    ∃ δ : DensityMatrix (X × (Fin 2 → Y)),
+      A 7 = initialJointDensity (initialJointDensity δ (false,fun _ : Fin 2 => blank)) (0 : ZMod 8) ∧
+      Real.log 2 ≤ vonNeumannEntropy δ - vonNeumannEntropy R := by
+  obtain ⟨same,δ,reset,gain⟩ := hidden_gain ρ branch blank law
+  refine ⟨same,intact_data _ _ _ _,half,δ,reset,?_⟩
+  rw [gain]
+  rw [score_law] at half
+  simpa [Real.log_div] using score_entropy law (by norm_num : (0 : ℝ) < 1/2) half
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -9925,5 +10081,18 @@ end Chart
 #print axioms retained_gain
 #print axioms hidden_gain
 #print axioms copied_population
+#print axioms return_projector
+#print axioms intact_score
+#print axioms return_collision
+#print axioms release_blank
+#print axioms copied_data
+#print axioms score_law
+#print axioms intact_data
+#print axioms thermal_score
+#print axioms score_dephasing
+#print axioms score_frequency
+#print axioms score_entropy
+#print axioms selected_entropy
+#print axioms reset_test
 end
 end SpineCutBudget.Orbit

@@ -425,6 +425,14 @@ No. Copy the first data value after tick one of the eight-step scan and leave th
 
 The copy is an additional unitary write into prepared memory. The entropy comparison excludes that memory. These marginal equalities do not assert identical joint histories under arbitrary further interventions or unavoidable loss when the copy is accessible.
 
+### What measurement distinguishes the reset histories?
+
+Test the data register at the end of the scan with the [projector onto its prepared state](../checks/SpineOrbit.lean#L9379). [Orbit.intact_data](../checks/SpineOrbit.lean#L9452) gives return probability one for the undisturbed scan. [Orbit.score_law](../checks/SpineOrbit.lean#L9446) gives the sum of squared probabilities of the first data value when it was copied at tick one. The ordinary pointer readings still agree.
+
+Prepare each data value with square-root amplitudes from the same thermal word law used by the sign gate. [Orbit.score_dephasing](../checks/SpineOrbit.lean#L9476) then makes a return probability of one half equivalent to exact dephasing. [Orbit.score_frequency](../checks/SpineOrbit.lean#L9480) identifies the corresponding frequency ratio. The score depends on the matched data law. An unrelated preparation would not identify the gate frequency.
+
+[Orbit.reset_test](../checks/SpineOrbit.lean#L9513) gives at least log 2 nats of additional reduced source entropy at half return. The projector acts on the data register, beyond the ordinary pointer. A single successful return is possible in either history. Estimating the probability requires repeated preparations.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -464,6 +472,19 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Data return test | [Orbit.return_projector](../checks/SpineOrbit.lean#L9379) | The prepared data state defines a Hermitian projector. | Square-root amplitudes. |
+| Data return test | [Orbit.intact_score](../checks/SpineOrbit.lean#L9390) | The prepared state passes its own projector test with certainty. | No loss of coherence. |
+| Data return test | [Orbit.return_collision](../checks/SpineOrbit.lean#L9393) | The return probability equals the sum of squared label probabilities. | The source is pinched by the copied label. |
+| Data return test | [Orbit.release_blank](../checks/SpineOrbit.lean#L9410) | Discarding an appended blank register restores the input. | Product preparation. |
+| Data return test | [Orbit.copied_data](../checks/SpineOrbit.lean#L9417) | The data register at reset is pinched by the first value. | A retained external copy at tick one. |
+| Data return test | [Orbit.score_law](../checks/SpineOrbit.lean#L9446) | The return score equals the collision probability of a single data value. | Two independent values and a blank pointer. |
+| Data return test | [Orbit.intact_data](../checks/SpineOrbit.lean#L9452) | The undisturbed eight-step cycle passes the return test with certainty. | The test acts on the data register. |
+| Data return test | [Orbit.thermal_score](../checks/SpineOrbit.lean#L9471) | The return score is the k-th power of the bit collision probability. | Data word prepared with the same law as one reservoir word. |
+| Data return test | [Orbit.score_dephasing](../checks/SpineOrbit.lean#L9476) | Half return probability is equivalent to exact sign dephasing. | Matched word law and length. |
+| Data return test | [Orbit.score_frequency](../checks/SpineOrbit.lean#L9480) | Half return probability selects the oscillator frequency relative to the acceleration scale. | Valid thermal array mode and word length k + 2. |
+| Data return test | [Orbit.score_entropy](../checks/SpineOrbit.lean#L9486) | Negative log collision probability bounds Shannon entropy from below. | Finite distribution with positive collision probability. |
+| Data return test | [Orbit.selected_entropy](../checks/SpineOrbit.lean#L9504) | Exact dephasing gives half return probability and at least one bit of word entropy. | Matched thermal data. |
+| Data return test | [Orbit.reset_test](../checks/SpineOrbit.lean#L9513) | Equal pointer histories can accompany return probabilities one and one half and at least one bit of residual entropy. | The copy is excluded. Measuring the data requires additional access. |
 | Record outside the controller | [Orbit.retain_state](../checks/SpineOrbit.lean#L9204) | Tracing out a copy of the active pointer pinches the input by the copied label. | A unitary write into a fresh blank register. |
 | Record outside the controller | [Orbit.tick_pointer](../checks/SpineOrbit.lean#L9222) | The visible pointer depends only on the source diagonal. | A supported clock slice. |
 | Record outside the controller | [Orbit.retain_run](../checks/SpineOrbit.lean#L9231) | After copying, every later pointer marginal agrees with the undisturbed run. | The external copy stays outside the controller. |
@@ -1615,6 +1636,13 @@ python3 tools/registration_map.py --route Orbit.hidden_gain Orbit.first_datum
 python3 tools/registration_map.py --route Orbit.hidden_gain Orbit.tick_pointer
 python3 tools/registration_map.py --route Orbit.copied_population Orbit.retained_pair
 python3 tools/registration_map.py --route Orbit.copied_population Orbit.edge_run
+python3 tools/registration_map.py --route Orbit.reset_test Orbit.hidden_gain
+python3 tools/registration_map.py --route Orbit.reset_test Orbit.return_collision
+python3 tools/registration_map.py --route Orbit.score_frequency Orbit.copied_data
+python3 tools/registration_map.py --route Orbit.score_frequency ContactField.frequency_iff
+python3 tools/registration_map.py --route Orbit.score_frequency ContactField.ties
+python3 tools/registration_map.py --route Orbit.selected_entropy Orbit.score_entropy
+python3 tools/registration_map.py --route Orbit.intact_data Orbit.return_projector
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
