@@ -6365,6 +6365,174 @@ theorem batch_growth (fund : 0 < budget) (pos : 0 < cost)
   by_contra! h
   exact (not_le_of_gt hx) (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr h.le) (sq_nonneg _))
 
+open ThermalDigits.Response
+
+/-- Separate clearing of each contact address, including its undriven price. -/
+def addressPrice (steps depth : ℝ → ℕ) (bath : ThermalBath) (k : Vec 4) (b : ℝ) :=
+  ∑ i, threshold (contactRun (initial i) ((running B seed (steps b)).valid i).1
+    (depth b) (B.row i) b) bath k
+
+def addressBase (bath : ThermalBath) :=
+  ∑ i, bath.kT * Real.binEntropy (excited ((modes B).base i))
+
+def extraPrice (steps depth : ℝ → ℕ) (bath : ThermalBath) (k : Vec 4) (b : ℝ) :=
+  excessSignal (running B seed (steps b)) initial bath depth k b
+
+variable (bath : ThermalBath)
+
+theorem address_positive (many : 0 < n) : 0 < addressBase B bath := by
+  apply Finset.sum_pos _ ⟨⟨0,many⟩,Finset.mem_univ _⟩
+  intro i _
+  have pos := ((modes B).valid i).1
+  apply mul_pos bath.kT_pos
+  apply Real.binEntropy_pos
+  · unfold excited; positivity
+  · exact (div_lt_iff₀ (by positivity : 0 < 1+(modes B).base i)).mpr (by linarith)
+
+theorem address_limit (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (k : Vec 4) :
+    Tendsto (addressPrice B initial seed steps depth bath k) (𝓝[≠] 0) (𝓝 (addressBase B bath)) := by
+  unfold addressPrice addressBase
+  apply tendsto_finsetSum
+  intro i _
+  have hx := moving_last (initial i) ((modes B).valid i).1
+    (fun t => ((running B seed (steps t)).valid i).1) ((modes B).valid i).2
+    (running_base B seed long i) deep
+  have ht : Tendsto (fun t : ℝ => t) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
+  have hy : Tendsto (fun t => pop (last (initial i) ((running B seed (steps t)).valid i).1
+      (depth t)) (t * (B.row i ⬝ᵥ k))) (𝓝[≠] 0) (𝓝 (excited ((modes B).base i))) := by
+    simpa [pop] using hx.add (((hx.const_mul 2).const_sub 1).mul
+      ((Real.continuous_sin.continuousAt.tendsto.comp (ht.mul_const (B.row i ⬝ᵥ k))).pow 2))
+  simp only [threshold,contact_load]
+  exact (Real.binEntropy_continuous.continuousAt.tendsto.comp hy).const_mul bath.kT
+
+theorem address_split (k : Vec 4) (b : ℝ) (ne : b ≠ 0) :
+    addressPrice B initial seed steps depth bath k b =
+      addressPrice B initial seed steps depth bath 0 b +
+        b^2 * extraPrice B initial seed steps depth bath k b := by
+  unfold addressPrice extraPrice excessSignal
+  rw [Finset.mul_sum,← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [mul_div_cancel₀ _ (pow_ne_zero 2 ne)]
+  simp only [threshold,contact_load,running,dotProduct_zero,mul_zero,zero_mul,add_sub_cancel]
+
+/-- Additive accounting assumes that the contact clear is a separate charge. -/
+def fullPrice (steps depth : ℝ → ℕ) (bath : ThermalBath) (k : Vec 4) (b : ℝ) :=
+  b^2 * gateEnergy B initial seed steps depth k b + addressPrice B initial seed steps depth bath k b
+
+def fullCount (steps depth : ℝ → ℕ) (bath : ThermalBath) (budget : ℝ) (k : Vec 4) (b : ℝ) :=
+  ⌊budget / fullPrice B initial seed steps depth bath k b⌋₊
+
+def extraResponse (steps depth : ℝ → ℕ) (bath : ThermalBath) (k : Vec 4) (b : ℝ) :=
+  gateEnergy B initial seed steps depth k b + extraPrice B initial seed steps depth bath k b
+
+theorem full_limit (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (k : Vec 4) :
+    Tendsto (fullPrice B initial seed steps depth bath k) (𝓝[≠] 0) (𝓝 (addressBase B bath)) := by
+  have ht : Tendsto (fun t : ℝ => t) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
+  unfold fullPrice
+  simpa using ((ht.pow 2).mul (gate_energy_limit B initial seed long deep k)).add
+    (address_limit B initial seed bath long deep k)
+
+theorem full_rate (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : 0 < n) (fund : 0 < budget) (k : Vec 4) :
+    Tendsto (batchRate (fullCount B initial seed steps depth bath budget k)) (𝓝[≠] 0) (𝓝 0) := by
+  have base := address_positive B bath many
+  have lim := full_limit B initial seed bath long deep k
+  have ht : Tendsto (fun t : ℝ => t) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
+  have upper := (ht.pow 2).mul ((tendsto_const_nhds (x := budget)).div lim base.ne')
+  rw [zero_pow (by decide : 2 ≠ 0),zero_mul] at upper
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds upper ?_ ?_
+  · exact Eventually.of_forall fun _ => mul_nonneg (sq_nonneg _) (Nat.cast_nonneg _)
+  · filter_upwards [lim.eventually (lt_mem_nhds base)] with b hb
+    exact mul_le_mul_of_nonneg_left (Nat.floor_le (div_pos fund hb).le) (sq_nonneg b)
+
+theorem full_plateau (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : 0 < n) (k : Vec 4) {m : ℕ}
+    (low : (m : ℝ) * addressBase B bath < budget)
+    (high : budget < ((m : ℝ)+1) * addressBase B bath) :
+    ∀ᶠ b in 𝓝[≠] (0 : ℝ), fullCount B initial seed steps depth bath budget k b = m := by
+  have base := address_positive B bath many
+  have lim := (tendsto_const_nhds (x := budget)).div (full_limit B initial seed bath long deep k) base.ne'
+  filter_upwards [lim.eventually (lt_mem_nhds ((lt_div_iff₀ base).mpr low)),
+    lim.eventually (gt_mem_nhds ((div_lt_iff₀ base).mpr high))] with b l h
+  exact Nat.floor_eq_iff (le_trans (Nat.cast_nonneg m) l.le) |>.mpr ⟨l.le,h⟩
+
+theorem extra_limit (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) {k : Vec 4}
+    (m : matched B initial seed steps depth p k) :
+    Tendsto (extraResponse B initial seed steps depth bath k) (𝓝[≠] 0)
+      (𝓝 (((modes B).temperature + bath.kT) * (p * k 0 ^ 2))) := by
+  have info : Tendsto (gateInfo B initial seed steps depth k) (𝓝[≠] 0)
+      (𝓝 (k ⬝ᵥ (form B *ᵥ k))) := running_correlations initial B seed long deep _
+  rw [← tendsto_nhds_unique info m.2,add_mul]
+  exact (gate_energy_limit B initial seed long deep k).add
+    (running_reset initial B seed bath long deep k)
+
+theorem full_information (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : 0 < n) (fund : 0 < budget) (k : Vec 4) :
+    Tendsto (batchTotal (fullCount B initial seed steps depth bath budget k)
+      (gateInfo B initial seed steps depth k)) (𝓝[≠] 0) (𝓝 0) := by
+  have info : Tendsto (gateInfo B initial seed steps depth k) (𝓝[≠] 0)
+      (𝓝 (k ⬝ᵥ (form B *ᵥ k))) := running_correlations initial B seed long deep _
+  have e := (full_rate B initial seed bath long deep many fund k).mul info
+  rw [zero_mul] at e
+  apply e.congr'
+  filter_upwards with b
+  unfold batchRate batchTotal
+  ring
+
+def extraRatio (steps depth : ℝ → ℕ) (bath : ThermalBath) (budget : ℝ)
+    (P : ℝ → Vec 4) (t b : ℝ) :=
+  (batchCount budget (extraResponse B initial seed steps depth bath (P t)) b : ℝ) /
+    batchCount budget (extraResponse B initial seed steps depth bath (P 0)) b
+
+theorem extra_clock (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : 0 < a)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P)
+    (init : f.1 0 = 0) (eq : wave f = currentWave B y a u)
+    (fund : 0 < budget) (t : ℝ) :
+    Tendsto (extraRatio B initial seed steps depth bath budget P t) (𝓝[≠] 0)
+      (𝓝 (deriv (affineClock f) t)) := by
+  have lim (s : ℝ) := extra_limit B initial seed bath long deep (path.2.2.1 s)
+  have pos (s : ℝ) := (matched_limits B initial seed y long deep hp scan path s).2.1
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  have price (s : ℝ) := mul_pos (add_pos temp bath.kT_pos) (pos s)
+  have e := packing_ratio fund (price t) (price 0) (lim t) (lim 0)
+  rw [mul_div_mul_left _ _ (add_pos temp bath.kT_pos).ne'] at e
+  have energy (s : ℝ) := (matched_limits B initial seed y long deep hp scan path s).2.2.2
+  have d := packing_ratio fund (mul_pos temp (pos t)) (mul_pos temp (pos 0)) (energy t) (energy 0)
+  rw [mul_div_mul_left _ _ temp.ne'] at d
+  have r := ratio_clock B initial seed f y long deep hp scan unit run ha path init eq fund t
+  rwa [← tendsto_nhds_unique d r]
+
+theorem reset_comparison (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : 0 < a)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P)
+    (init : f.1 0 = 0) (eq : wave f = currentWave B y a u)
+    {m : ℕ} (hm : 0 < m)
+    (low : (m : ℝ) * addressBase B bath < budget)
+    (high : budget < ((m : ℝ)+1) * addressBase B bath) (t : ℝ) :
+    Tendsto (extraRatio B initial seed steps depth bath budget P t) (𝓝[≠] 0)
+      (𝓝 (deriv (affineClock f) t)) ∧
+    ∀ᶠ b in 𝓝[≠] (0 : ℝ),
+      (fullCount B initial seed steps depth bath budget (P t) b : ℝ) /
+      fullCount B initial seed steps depth bath budget (P 0) b = 1 := by
+  obtain ⟨rfl,shape⟩ := (scan_shape B initial seed long deep).mp
+    ((axis_scan B initial seed long deep).mp scan)
+  have rank := (shape_capacity B hp shape).1
+  have many : 0 < n := by omega
+  have fund := lt_trans (mul_pos (Nat.cast_pos.mpr hm) (address_positive B bath many)) low
+  refine ⟨extra_clock B initial seed f y bath long deep hp scan unit run ha path init eq fund t,?_⟩
+  filter_upwards [full_plateau B initial seed bath long deep many (P t) low high,
+    full_plateau B initial seed bath long deep many (P 0) low high] with b l r
+  rw [l,r,div_self (Nat.cast_ne_zero.mpr hm.ne')]
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -6738,5 +6906,15 @@ end Chart
 #print axioms ratio_clock
 #print axioms packing_spine
 #print axioms batch_growth
+#print axioms address_positive
+#print axioms address_limit
+#print axioms address_split
+#print axioms full_limit
+#print axioms full_rate
+#print axioms full_plateau
+#print axioms extra_limit
+#print axioms full_information
+#print axioms extra_clock
+#print axioms reset_comparison
 end
 end SpineCutBudget.Orbit

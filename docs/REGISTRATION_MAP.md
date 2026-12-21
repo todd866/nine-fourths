@@ -258,6 +258,15 @@ At drive b, price each identical gate copy by its expected excitation change b²
 
 [Orbit.packing_spine](../checks/SpineOrbit.lean#L6332) connects this count ratio to the corrected field profile. When Q equals the initial limiting energy response, the sum of the individual gate information readings tends to the initial limiting information response at every label. This sum need not equal the joint information in a correlated batch. The model assumes additive expected costs and maximal use of a shared budget. It does not account for preparation, feedback or erasure work, or prove that a physical registrar follows this rule.
 
+### Does the count clock survive memory reset?
+
+The contact address has a nonzero undriven price. [Orbit.address_split](../checks/SpineOrbit.lean#L6409) separates the full sum of reset thresholds into that baseline at the same controller settings and a drive-dependent increment. These are two different budgets. Treating a contact reset as an extra charge assumes that it is billed separately from the gate excitation.
+
+- **Incremental reset.** If the baseline is already covered, the increment changes the common coefficient of the weak response. [Orbit.extra_clock](../checks/SpineOrbit.lean#L6491) proves that the coefficient cancels in the count ratio at fixed bath temperature.
+- **Full reset per copy.** If every copy pays for independently clearing all contact addresses, its cost tends to a positive constant R. For m ≥ 1 and mR < Q < (m+1)R, [Orbit.reset_comparison](../checks/SpineOrbit.lean#L6512) gives exactly m affordable copies at both labels for sufficiently weak drive. The ratio becomes one. Below R no copy eventually fits. At exact multiples the plateau proof does not apply. [Orbit.full_information](../checks/SpineOrbit.lean#L6473) still gives zero limiting summed gate information for every fixed positive Q.
+
+These results concern expected excitation and the model’s address thresholds. They do not establish which clearing protocol a physical implementation uses, or how it funds the baseline.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -297,6 +306,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reset costs | [Orbit.address_positive](../checks/SpineOrbit.lean#L6383) | The undriven limiting address charge is positive | Nonempty design and positive bath temperature |
+| Reset costs | [Orbit.address_limit](../checks/SpineOrbit.lean#L6392) | The sum of individual address reset thresholds tends to a direction-independent baseline | Finite controller and contact depths diverging in the weak-drive limit |
+| Reset costs | [Orbit.address_split](../checks/SpineOrbit.lean#L6409) | Full address price equals undriven price plus the incremental reset charge | Same controller and contact depth at nonzero drive |
+| Reset costs | [Orbit.full_limit](../checks/SpineOrbit.lean#L6430) | Excitation plus separately charged full reset tends to the same positive baseline for nonempty arrays | Separate additive accounting |
+| Reset costs | [Orbit.full_rate](../checks/SpineOrbit.lean#L6438) | Drive squared times the affordable count tends to zero | Full independent charge and fixed positive budget |
+| Reset costs | [Orbit.full_plateau](../checks/SpineOrbit.lean#L6451) | The affordable count eventually equals m for every fixed direction | Budget strictly between m and m + 1 multiples of the baseline |
+| Reset costs | [Orbit.extra_limit](../checks/SpineOrbit.lean#L6462) | Incremental reset changes the common coefficient of the information response | Matched vector and fixed bath |
+| Reset costs | [Orbit.full_information](../checks/SpineOrbit.lean#L6473) | The sum of individual gate information readings tends to zero | Every positive fixed budget, including threshold values, with full independent resets |
+| Reset costs | [Orbit.extra_clock](../checks/SpineOrbit.lean#L6491) | Adding incremental contact reset costs preserves the affine count ratio | Fixed bath, matched path, normalized current model and positive budget |
+| Reset costs | [Orbit.reset_comparison](../checks/SpineOrbit.lean#L6512) | Incremental pricing recovers the affine rate while full pricing eventually gives ratio one | Separate additive charges and budget strictly between consecutive positive multiples of baseline |
 | Gate counts | [Orbit.batch_affordable](../checks/SpineOrbit.lean#L6192) | The floor count is the largest affordable integer for sufficiently weak drive | Positive budget and positive limiting response, additive expected excitation costs |
 | Gate counts | [Orbit.batch_remainder](../checks/SpineOrbit.lean#L6202) | Unused budget is less than one more gate’s cost | Identically priced copies and sufficiently weak drive |
 | Gate counts | [Orbit.batch_spend](../checks/SpineOrbit.lean#L6212) | Maximum affordable counts spend the full budget in the limit | Per-copy cost is drive squared times a response with positive finite limit |
@@ -1160,6 +1179,13 @@ python3 tools/registration_map.py --route Orbit.packing_spine Orbit.running_heat
 python3 tools/registration_map.py --route Orbit.packing_spine Orbit.running_correlations
 python3 tools/registration_map.py --route Orbit.packing_spine Orbit.exchange_field
 python3 tools/registration_map.py --route Orbit.batch_growth Orbit.batch_remainder
+python3 tools/registration_map.py --route Orbit.reset_comparison Orbit.running_reset
+python3 tools/registration_map.py --route Orbit.reset_comparison Orbit.ratio_clock
+python3 tools/registration_map.py --route Orbit.reset_comparison Orbit.moving_last
+python3 tools/registration_map.py --route Orbit.reset_comparison Orbit.contact_load
+python3 tools/registration_map.py --route Orbit.reset_comparison Orbit.full_plateau
+python3 tools/registration_map.py --route Orbit.full_information Orbit.running_correlations
+python3 tools/registration_map.py --route Orbit.full_information Orbit.address_limit
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
