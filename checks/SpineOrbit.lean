@@ -36111,6 +36111,171 @@ theorem rotor_revisit (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
 end
 end ReturnSlot
 
+section RoutedSlot
+open CutStationarity
+noncomputable section
+variable {Y : Type} [Fintype Y] [DecidableEq Y] (f : Fin 2 → ℝ) (a : ℝ) (n : ℕ)
+
+def visitEquiv : DensityMatrix (SignalIndex Y n) ≃ DensityMatrix (SignalIndex Y n) where
+  toFun := twoVisits f a n
+  invFun := unitaryConjDensity (U := (signalGate f (2*a) n Y)ᴴ)
+    (by rw [conjTranspose_conjTranspose]; exact mul_eq_one_comm.mp (signal_unit _ _ _))
+  left_inv := by
+    intro x
+    rw [visit_double]
+    apply DensityMatrix.ext
+    simp only [unitaryConjDensity,unitaryConj,conjTranspose_conjTranspose,
+      Matrix.mul_assoc,signal_unit,Matrix.mul_one]
+    rw [← Matrix.mul_assoc,signal_unit,Matrix.one_mul]
+  right_inv := by
+    intro x
+    rw [visit_double]
+    apply DensityMatrix.ext
+    have e := mul_eq_one_comm.mp (signal_unit (Y := Y) f (2*a) n)
+    simp only [unitaryConjDensity,unitaryConj,conjTranspose_conjTranspose,
+      Matrix.mul_assoc,e,Matrix.mul_one]
+    rw [← Matrix.mul_assoc,e,Matrix.one_mul]
+
+variable {C : Type} [AddGroupWithOne C] [DecidableEq C]
+
+def routeStep (U : Y ≃ Y) : (C × Y) ≃ (C × Y) where
+  toFun x := (x.1+1,if x.1 = 0 then U x.2 else x.2)
+  invFun y := (y.1-1,if y.1-1 = 0 then U.symm y.2 else y.2)
+  left_inv := by rintro ⟨i,x⟩; by_cases h : i = 0 <;> simp [h]
+  right_inv := by rintro ⟨i,y⟩; by_cases h : i-1 = 0 <;> simp [h]; exact (sub_eq_zero.mp h).symm
+
+omit [Fintype Y] [DecidableEq Y] in
+theorem route_out (U : Y ≃ Y) (x : Y) (k : ℕ)
+    (away : ∀ i : ℕ, 0 < i → i ≤ k → (i:C) ≠ 0) :
+    (routeStep (C := C) U)^[k+1] (0,x) = ((k:C)+1,U x) := by
+  induction k with
+  | zero => simp [routeStep]
+  | succ k ih =>
+    rw [Function.iterate_succ_apply',ih (fun i l r => away i l (by omega))]
+    have h := away (k+1) (by omega) le_rfl
+    simp only [Nat.cast_succ] at h
+    simp [routeStep,h]
+
+omit [Fintype Y] [DecidableEq Y] in
+theorem route_line (U : Y ≃ Y) (x : Y) (k : ℕ) :
+    (routeStep (C := ℤ) U)^[k+1] (0,x) = ((k:ℤ)+1,U x) :=
+  route_out U x k (by intros; omega)
+
+omit [Fintype Y] [DecidableEq Y] in
+theorem route_lap (U : Y ≃ Y) (x : Y) (m : ℕ) :
+    (routeStep (C := ZMod (m+1)) U)^[m+1] (0,x) = (0,U x) := by
+  have h : ∀ i : ℕ, 0 < i → i ≤ m → (i:ZMod (m+1)) ≠ 0 := by
+    intro i hi le
+    rw [Ne,ZMod.natCast_eq_zero_iff]
+    exact Nat.not_dvd_of_pos_of_lt hi (by omega)
+  rw [route_out U x m h,← Nat.cast_succ,(ZMod.natCast_eq_zero_iff _ _).mpr (dvd_refl _)]
+
+variable (d : ℝ) (P : DensityMatrix (Bool × Y))
+
+theorem routed_line (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
+    (k : ℕ) :
+    let U := visitEquiv (Y := Y) f a n
+    let x := slotInput a d n P
+    let y := (routeStep (C := ℤ) U)^[k+1] (0,x)
+    y.1 = (k:ℤ)+1 ∧ margL y.2 = pinchDensity Prod.fst P ∧
+      CutStationarity.mutualInfo y.2 = quantumRelEnt P (pinchDensity Prod.fst P) ∧
+      U y.2 = x := by
+  intro U x
+  rw [route_line]
+  exact ⟨rfl,fresh_persists f a d n P fair phase 0,visit_correlation f a d n P fair phase,
+    visit_return f a d n P phase⟩
+
+theorem routed_ring (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
+    (m : ℕ) :
+    let U := visitEquiv (Y := Y) f a n
+    let R := routeStep (C := ZMod (m+1)) U
+    let x := slotInput a d n P
+    (∀ i : ℕ, 0 < i → i ≤ m+1 → margL (R^[i] (0,x)).2 = pinchDensity Prod.fst P) ∧
+      (R^[m+1+1] (0,x)).2 = x ∧ R^[2*(m+1)] (0,x) = (0,x) := by
+  intro U R x
+  have e : U (U x) = x := visit_return f a d n P phase
+  have lap : R^[m+1] (0,x) = (0,U x) := route_lap U x m
+  refine ⟨?_,?_,?_⟩
+  · rintro (_|i) pos hi
+    · omega
+    have away : ∀ j : ℕ, 0 < j → j ≤ i → (j:ZMod (m+1)) ≠ 0 := by
+      intro j hj le
+      rw [Ne,ZMod.natCast_eq_zero_iff]
+      exact Nat.not_dvd_of_pos_of_lt hj (by omega)
+    unfold R
+    rw [route_out U x i away]
+    exact fresh_persists f a d n P fair phase 0
+  · rw [Function.iterate_succ_apply',lap]
+    simpa [R,routeStep] using e
+  · rw [two_mul,Function.iterate_add_apply,lap]
+    exact (route_lap U (U x) m).trans (by rw [e])
+
+theorem routed_first_echo (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
+    (coh : P ≠ pinchDensity Prod.fst P) (m : ℕ) :
+    let R := routeStep (C := ZMod (m+1)) (visitEquiv (Y := Y) f a n)
+    let x := slotInput a d n P
+    IsLeast {i : ℕ | 0 < i ∧ margL (R^[i] (0,x)).2 = P} (m+1+1) := by
+  intro R x
+  obtain ⟨early,late,_⟩ := routed_ring f a n d P fair phase m
+  refine ⟨⟨by omega,?_⟩,?_⟩
+  · exact (congrArg margL late).trans (visit_marginal a d n P)
+  · rintro i ⟨pos,eq⟩
+    by_contra! h
+    exact coh (eq.symm.trans (early i pos (by omega)))
+
+def portHistory (C : Type) [AddGroupWithOne C] [DecidableEq C] (i : ℕ) :=
+  margL (((routeStep (C := C) (visitEquiv (Y := Y) f a n))^[i]
+    (0,slotInput a d n P)).2)
+
+theorem port_agreement (fair : writeChance d a = 1/2) (phase : 2*a*(f 0 - f 1) = Real.pi)
+    (coh : P ≠ pinchDensity Prod.fst P) (m : ℕ) :
+    let line := portHistory f a n d P ℤ
+    let ring := portHistory f a n d P (ZMod (m+1))
+    (∀ i ≤ m+1, line i = ring i) ∧ line (m+1+1) ≠ ring (m+1+1) ∧
+      ∀ i > 0, line i ≠ P := by
+  intro line ring
+  have l (k : ℕ) : line (k+1) = pinchDensity Prod.fst P :=
+    (routed_line f a n d P fair phase k).2.1
+  obtain ⟨early,late,_⟩ := routed_ring f a n d P fair phase m
+  have r : ring (m+1+1) = P := (congrArg margL late).trans (visit_marginal a d n P)
+  refine ⟨?_,by rw [l,r]; exact coh.symm,?_⟩
+  · rintro (_|i) hi
+    · rfl
+    · exact (l i).trans (early (i+1) (by omega) hi).symm
+  · rintro (_|i) hi
+    · omega
+    · rw [l]
+      exact coh.symm
+
+theorem rotor_finite_history (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ}
+    (hS : 0 < S) (hm : 0 < m) (small : m < 2*J) (k : ℕ) :
+    let g := spinDraw pc S J Q m
+    let r := gridStep g 4
+    let F := rotorLevels pc S J Q m
+    let A := branchState (bell_flat 0) (fun _ : Unit => 0) 0 ()
+    let line := portHistory F r n g A ℤ
+    let ring := portHistory F r n g A (ZMod (k+1))
+    (∀ i ≤ k+1, line i = ring i) ∧
+      IsLeast {i : ℕ | 0 < i ∧ ring i = A} (k+1+1) ∧
+      (∀ i > 0, line i ≠ A) ∧
+      ∀ i : ℕ, CutStationarity.mutualInfo
+        (((routeStep (C := ℤ) (visitEquiv F r n))^[i+1] (0,slotInput r g n A)).2) = Real.log 2 := by
+  intro g r F A line ring
+  obtain ⟨fair,_,phase⟩ := rotor_fair_beat pc hS hm small
+  have bal : writeChance g r = 1/2 := fair.1.2
+  have bit : quantumRelEnt A (pinchDensity Prod.fst A) = Real.log 2 :=
+    branch_bit (bell_flat 0) _ _ _
+  have coh : A ≠ pinchDensity Prod.fst A := by
+    have e := (vonNeumann_pinch_sub_eq_relEnt Prod.fst A).trans bit
+    intro eq
+    rw [← eq,sub_self] at e
+    exact (Real.log_pos (by norm_num : (1:ℝ) < 2)).ne e
+  obtain ⟨agree,_,gone⟩ := port_agreement F r n g A bal phase coh k
+  exact ⟨agree,routed_first_echo F r n g A bal phase coh k,gone,
+    fun i => (routed_line F r n g A bal phase i).2.2.1.trans bit⟩
+end
+end RoutedSlot
+
 end CurrentVote
 
 end FinitePeak
@@ -38358,5 +38523,13 @@ end QuarterField
 #print axioms rotor_hidden_memory
 #print axioms rotor_no_local_rule
 #print axioms rotor_revisit
+#print axioms route_out
+#print axioms route_line
+#print axioms route_lap
+#print axioms routed_line
+#print axioms routed_ring
+#print axioms routed_first_echo
+#print axioms port_agreement
+#print axioms rotor_finite_history
 end
 end SpineCutBudget.Orbit

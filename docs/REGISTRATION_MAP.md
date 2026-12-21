@@ -1744,6 +1744,18 @@ By [Orbit.rotor_revisit](../checks/SpineOrbit.lean#L36095) these statements hold
 
 Thus [Orbit.rotor_no_local_rule](../checks/SpineOrbit.lean#L36080) excludes any exact update using only those two marginals on all these inputs. Correlations supply the missing information. Persistence in the fresh-slot construction assumes a supply of independent emissions and loss of access to earlier ones. It does not derive a permanent global arrow of time.
 
+### Can one outgoing record keep the local state dephased?
+
+Take one original emitted slot. Its position is a classical coordinate. A reversible update applies two identical rotor gates when the slot is at position zero, then advances the position by one. The inverse first backs up and then undoes the gates at the port. No fresh slots enter.
+
+**Integer line.** The slot leaves after the first update and never revisits the port. The reduced probe and reference stay dephased. By [Orbit.routed_line](../checks/SpineOrbit.lean#L36175) the joint state still holds the entire entropy increase as mutual information. Direct access to the displaced slot and one more two-gate interaction would restore the input.
+
+**Ring of L positions.** The carrier arrives back at the port after L updates. The next update interacts with it. For a state changed by dephasing, [Orbit.routed_first_echo](../checks/SpineOrbit.lean#L36213) gives L+1 as the first positive update restoring that state. Both the position and the joint state return after 2L updates.
+
+**What a local history can establish.** In the Bell example [Orbit.rotor_finite_history](../checks/SpineOrbit.lean#L36250), the reduced density matrices on the two paths agree from preparation through update L for every positive L. Yet the line never restores the probe and the ring does. The line keeps one bit in correlations throughout. No finite list of these reduced states alone certifies permanent loss when the path length is unknown.
+
+The test compares unperturbed reduced states at update boundaries. It assumes port-only coupling and a chosen translation topology. It does not derive the topology, rule out active interventions, or imply global irreversible evolution.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1783,6 +1795,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Transport and return | [Orbit.route_out](../checks/SpineOrbit.lean#L36148) | The carrier advances by one position per update and interacts once before any return. | The conditional port operation is an equivalence. |
+| Transport and return | [Orbit.route_line](../checks/SpineOrbit.lean#L36160) | On integer translation the carrier leaves the port after one interaction. | The path has no wraparound. |
+| Transport and return | [Orbit.route_lap](../checks/SpineOrbit.lean#L36165) | One lap on a ring brings the same carrier back to the port with one interaction completed. | The ring has positive length. |
+| Transport and return | [Orbit.routed_line](../checks/SpineOrbit.lean#L36175) | The qubit remains dephased at every positive update while the original slot keeps exactly the gained entropy as mutual information. | An additional interaction with that displaced slot would recover the joint input. |
+| Transport and return | [Orbit.routed_ring](../checks/SpineOrbit.lean#L36188) | A ring of length L keeps the reduced state dephased through update L and restores the joint input at L+1. | The position and quantum state both return after 2L updates. |
+| Transport and return | [Orbit.routed_first_echo](../checks/SpineOrbit.lean#L36213) | The first positive return of a coherent reduced input occurs exactly at L+1. | A coherent input differs from its pinched state. |
+| Transport and return | [Orbit.port_agreement](../checks/SpineOrbit.lean#L36230) | Line and ring produce the same reduced states through update L and disagree at L+1. | Only the probe and reference are observed. |
+| Transport and return | [Orbit.rotor_finite_history](../checks/SpineOrbit.lean#L36250) | For every finite observation length there is an exact rotor example with matching local histories and different recovery behaviour. | The line retains one bit of mutual information at every positive update. |
 | Returning correlations | [Orbit.visit_double](../checks/SpineOrbit.lean#L35922) | Two equal visits act as one gate with twice the phase increment. | The same joint state is carried into the second visit. |
 | Returning correlations | [Orbit.visit_slot](../checks/SpineOrbit.lean#L35936) | The slot marginal is unchanged after two visits for arbitrary probe-reference input. | The initial joint state is a product with the diagonal emission. |
 | Returning correlations | [Orbit.visit_return](../checks/SpineOrbit.lean#L35964) | Four visits restore the entire prepared joint input. | Two visits give relative phase π on occupied slots. Only emitted configurations are required. |
@@ -4989,6 +5009,15 @@ python3 tools/registration_map.py --route Orbit.rotor_no_local_rule Orbit.margin
 python3 tools/registration_map.py --route Orbit.rotor_revisit Orbit.same_returns
 python3 tools/registration_map.py --route Orbit.rotor_revisit Orbit.fresh_persists
 python3 tools/registration_map.py --route Orbit.rotor_revisit Orbit.rotor_channel
+python3 tools/registration_map.py --route Orbit.routed_line Orbit.route_line
+python3 tools/registration_map.py --route Orbit.routed_line Orbit.visit_correlation
+python3 tools/registration_map.py --route Orbit.routed_line Orbit.visit_return
+python3 tools/registration_map.py --route Orbit.routed_ring Orbit.route_lap
+python3 tools/registration_map.py --route Orbit.routed_first_echo Orbit.routed_ring
+python3 tools/registration_map.py --route Orbit.rotor_finite_history Orbit.port_agreement
+python3 tools/registration_map.py --route Orbit.rotor_finite_history Orbit.routed_first_echo
+python3 tools/registration_map.py --route Orbit.rotor_finite_history Orbit.rotor_fair_beat
+python3 tools/registration_map.py --route Orbit.rotor_finite_history Orbit.branch_bit
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
