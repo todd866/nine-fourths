@@ -4253,6 +4253,210 @@ theorem offset_required (he : 0 < η) (hc : 0 < c) (pos : 0 < g)
     have eq : L F z = L G w := by unfold L; linarith
     exact ⟨L F z,a,by rw [eq]; exact b⟩
 
+
+/-- Proposed exchange law on the scalar frame velocity and one hidden
+amplitude. The angular speed depends only on the current inverse scale. -/
+def ExchangeLaw (a : ℝ) (h : ℝ → ℝ) :=
+  (∀ t, HasDerivAt (velocity f) (a^2 * wave f t - 2*a*wave f t*h t) t) ∧
+  ∀ t, HasDerivAt h (2*a*wave f t*velocity f t) t
+
+variable {a : ℝ} {h : ℝ → ℝ}
+
+def exchangeBalance (a : ℝ) (h : ℝ → ℝ) (t : ℝ) :=
+  velocity f t ^ 2 + h t ^ 2 - a^2 * wave f t ^ 2
+
+theorem exchange_conserved (law : ExchangeLaw f a h) (t : ℝ) :
+    exchangeBalance f a h t = exchangeBalance f a h 0 := by
+  have d (s : ℝ) : HasDerivAt (exchangeBalance f a h) 0 s := by
+    convert (((law.1 s).pow 2).add ((law.2 s).pow 2)).sub
+      (((wave_deriv f s).pow 2).const_mul (a^2)) using 1
+    · rfl
+    ring
+  exact is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt)
+    (fun s => (d s).deriv) t 0
+
+theorem exchange_reverse (law : ExchangeLaw f a h) :
+    ExchangeLaw (Conformal.Affine.reverse f) a (fun t => h (-t)) := by
+  have e : velocity (Conformal.Affine.reverse f) = fun t => -velocity f (-t) := by
+    funext t
+    rw [velocity,reverse_first,velocity]
+    simp [wave,Conformal.Affine.reverse]
+  constructor
+  · intro t
+    rw [e]
+    simpa [wave,Conformal.Affine.reverse,Function.comp_def] using!
+      ((law.1 (-t)).comp t (hasDerivAt_id' t).neg).neg
+  · intro t
+    rw [e]
+    simpa [wave,Conformal.Affine.reverse,Function.comp_def] using!
+      (law.2 (-t)).comp t (hasDerivAt_id' t).neg
+
+def bounce (a : ℝ) : Profile :=
+  ⟨fun t => -(Conformal.Affine.symmetric a).1 t,(Conformal.Affine.symmetric a).2.neg⟩
+
+theorem bounce_first (a t : ℝ) :
+    (bounce a).d1.1 t = -(Conformal.Affine.symmetric a).d1.1 t :=
+  ((Conformal.Affine.symmetric a).differentiable t).hasDerivAt.neg.deriv
+
+theorem bounce_square (a t : ℝ) :
+    (bounce a).d1.1 t ^ 2 = a^2 * (1 - wave (bounce a) t ^ 2) := by
+  rw [bounce_first,symmetric_first,wave]
+  have z : (bounce a).1 t = Real.log (Real.cosh (a*t)) := neg_neg _
+  rw [z,Real.exp_neg,Real.exp_log (Real.cosh_pos _)]
+  field_simp
+  linear_combination -a^2 * Real.cosh_sq_sub_sinh_sq (a*t)
+
+theorem bounce_law (a : ℝ) :
+    ExchangeLaw (bounce a) a (fun t => a * wave (bounce a) t ^ 2) := by
+  constructor
+  · intro t
+    have d : (bounce a).d1.d1.1 t = -(Conformal.Affine.symmetric a).d1.d1.1 t := by
+      change deriv (bounce a).d1.1 t = _
+      rw [funext (bounce_first a)]
+      exact ((Conformal.Affine.symmetric a).d1.differentiable t).hasDerivAt.neg.deriv
+    have ode := symmetric_solves a t
+    have z := bounce_square a t
+    rw [bounce_first,neg_sq] at z
+    apply (velocity_deriv (bounce a) t).congr_deriv
+    rw [Conformal.Inference.acceleration,d,bounce_first,neg_sq]
+    linear_combination 2 * wave (bounce a) t * z - wave (bounce a) t * ode
+  · intro t
+    convert ((wave_deriv (bounce a) t).pow 2).const_mul a using 1
+    ring
+
+
+def exchangeFlux (a : ℝ) (h : ℝ → ℝ) (t : ℝ) := -4*a*wave f t^2*h t
+
+/-- Stress correction in units absorbing the gravitational coupling. -/
+def exchangeStress (a : ℝ) (h : ℝ → ℝ) (x : Vec 4) :=
+  (exchangeFlux f a h (x 0) + 3 * h (x 0)^2) • minkowskiMatrix 4 +
+    exchangeFlux f a h (x 0) • e00 4
+
+theorem exchange_continuity (law : ExchangeLaw f a h) (t : ℝ) :
+    HasDerivAt (fun s => -3 * h s ^ 2)
+      (-3 * f.d1.1 t * exchangeFlux f a h t) t := by
+  convert ((law.2 t).pow 2).const_mul (-3) using 1
+  unfold velocity exchangeFlux
+  ring
+
+theorem exchange_equation (law : ExchangeLaw f a h) (t : ℝ) :
+    f.d1.1 t ^ 2 - f.d1.d1.1 t = a^2 - 2*a*h t := by
+  have e := (velocity_deriv f t).unique (law.1 t)
+  rw [Conformal.Inference.acceleration] at e
+  apply mul_right_cancel₀ (show wave f t ≠ 0 from (Real.exp_pos _).ne')
+  linear_combination e
+
+theorem exchange_field (he : 0 < η) (hc : 0 < c)
+    (shape : form B = power B • spatialFrame) (law : ExchangeLaw f a h)
+    (scale : a = ContactGeometry.rate B η c) (x : Vec 4) :
+    einsteinL f (3 * exchangeBalance f a h 0) x =
+      couplingConstant (modes B).ħ η • gateStress B f c x + exchangeStress f a h x := by
+  have split : gateStress B f c x = (-(amplitude B f c x)/2) • minkowskiMatrix 4 +
+      amplitude B f c x • e00 4 := by
+    have eq : rawResponse B f c x = amplitude B f c x • minkowskiMatrix 4 +
+        amplitude B f c x • e00 4 := by
+      rw [rawResponse,shape,smul_smul,spatialFrame,smul_add,amplitude]
+      ring_nf
+    rw [gateStress,reverseTrace,eq,minkowskiTrace_comb]
+    ext i j
+    simp
+    ring
+  have sqw : Real.exp (-2*f.1 (x 0)) = wave f (x 0) ^ 2 := by
+    rw [wave,sq,← Real.exp_add]; congr 1; ring
+  have link := coupling_amplitude B f he hc x
+  rw [← scale,sqw] at link
+  have e := exchange_equation f law (x 0)
+  rw [← exchange_conserved f law (x 0),einsteinL,einstein_eq,split,smul_add,smul_smul,
+    smul_smul,exchangeStress,add_add_add_comm,← add_smul,← add_smul,exchangeBalance,
+    velocity,exchangeFlux,sqw]
+  norm_num
+  congr 2
+  · linear_combination link / 2 + 2 * wave f (x 0) ^ 2 * e
+  · linear_combination -link + 2 * wave f (x 0) ^ 2 * e
+
+
+theorem bounce_clocks (a : ℝ) :
+    HasClock (bounce a) ∧ HasClock (Conformal.Affine.reverse (bounce a)) := by
+  have even : Conformal.Affine.reverse (bounce a) = bounce a := by
+    apply Subtype.ext
+    funext t
+    simp [Conformal.Affine.reverse,bounce,Conformal.Affine.symmetric]
+  rw [even,and_self]
+  let F := bounce a
+  have mono : Monotone (fun s => affineClock F s - s) := by
+    have d (t : ℝ) := (clock_rate F t).sub (hasDerivAt_id' t)
+    apply monotone_of_deriv_nonneg (fun t => (d t).differentiableAt)
+    intro t
+    change 0 ≤ deriv (affineClock F - (fun x => x)) t
+    rw [(d t).deriv]
+    have p : 0 ≤ F.1 t := by
+      simpa [F,bounce,Conformal.Affine.symmetric] using Real.log_nonneg (Real.one_le_cosh (a*t))
+    exact sub_nonneg.mpr (Real.one_le_exp_iff.mpr (by positivity))
+  refine ⟨registrar F ⟨1,one_pos⟩,ray_registrar _ _,fun n =>
+    ⟨n,by positivity,Nat.le_floor ?_⟩⟩
+  apply le_trans _ (le_max_right _ _)
+  have e := mono (Nat.cast_nonneg (α := ℝ) n)
+  simpa [Conformal.Affine.origin] using e
+
+theorem bounce_stress (he : 0 < η) (hc : 0 < c)
+    (shape : form B = power B • spatialFrame) (scale : a = ContactGeometry.rate B η c)
+    (x : Vec 4) :
+    einsteinL (bounce a) 0 x =
+      couplingConstant (modes B).ħ η • gateStress B (bounce a) c x +
+        (-a^2 * wave (bounce a) (x 0)^4) • (minkowskiMatrix 4 + (4 : ℝ) • e00 4) := by
+  have e := exchange_field B (bounce a) he hc shape (bounce_law a) scale x
+  have z : wave (bounce a) 0 = 1 := by simp [wave,bounce,Conformal.Affine.symmetric]
+  have zero : exchangeBalance (bounce a) a (fun t => a * wave (bounce a) t ^ 2) 0 = 0 := by
+    simp [exchangeBalance,velocity,z,bounce_first,symmetric_first]
+  rw [zero,mul_zero] at e
+  rw [e,add_right_inj,exchangeStress,exchangeFlux,smul_add,smul_smul]
+  ext i j
+  simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+  ring
+
+theorem bounce_negative (ha : 0 < a) (hc : 0 < c) :
+    Conformal.area c (bounce a) 0 ray < 0 := by
+  rw [Conformal.focus _ _ _ _ light,exchange_equation _ (bounce_law a),
+    ContactGeometry.normalized,Pi.zero_apply]
+  have z : wave (bounce a) 0 = 1 := by simp [wave,bounce,Conformal.Affine.symmetric]
+  rw [z]
+  apply mul_neg_of_pos_of_neg hc
+  apply mul_neg_of_neg_of_pos _ (by norm_num)
+  exact mul_neg_of_pos_of_neg (by positivity) (by nlinarith)
+
+
+/-- The extra source at the turn has negative energy density in the
+chosen frame, in units absorbing the gravitational coupling. -/
+theorem bounce_density (ha : 0 < a) :
+    exchangeStress (bounce a) a (fun t => a * wave (bounce a) t ^ 2) 0 0 0 < 0 := by
+  have z : wave (bounce a) 0 = 1 := by simp [wave,bounce,Conformal.Affine.symmetric]
+  simp [exchangeStress,exchangeFlux,minkowskiMatrix,e00,ConformalFRW.δ,z]
+  nlinarith
+
+
+/-- The extra contribution to the null contraction is also the precise
+shortfall in the area comparison with sign-gate correlations. -/
+theorem exchange_area (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (shape : form B = power B • spatialFrame) (law : ExchangeLaw f a h)
+    (scale : a = ContactGeometry.rate B η c) (x k : Vec 4) (hk : IsNull k) :
+    Tendsto (gateInfo B initial seed steps depth (Conformal.probe f x k)) (𝓝[≠] 0)
+      (𝓝 (η * Conformal.area c f x k - η*c*(k ⬝ᵥ (exchangeStress f a h x *ᵥ k)))) := by
+  have bal : ContactGeometry.Balanced B := ⟨power B,by rw [shape,spatialFrame,smul_add]⟩
+  have lim := running_correlations initial B seed long deep (Conformal.probe f x k)
+  change Tendsto _ _ (𝓝 (Conformal.probe f x k ⬝ᵥ (form B *ᵥ Conformal.probe f x k))) at lim
+  rw [Conformal.probe,Matrix.mulVec_smul,dotProduct_smul,smul_dotProduct,
+    smul_eq_mul,smul_eq_mul,← mul_assoc,← Real.exp_add,
+    show -f.1 (x 0) + -f.1 (x 0) = -2*f.1 (x 0) by ring,(cone B).mp bal k hk] at lim
+  have sqw : Real.exp (-2*f.1 (x 0)) = wave f (x 0) ^ 2 := by
+    rw [wave,sq,← Real.exp_add]; congr 1; ring
+  rw [Conformal.focus _ _ _ _ hk,exchange_equation f law,exchangeStress,quad_comb,hk.1,
+    exchangeFlux,sqw]
+  rw [sqw,← ContactGeometry.square B he hc,← scale] at lim
+  convert lim using 2
+  · rfl
+  ring
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -4511,5 +4715,18 @@ end Chart
 #print axioms fixed_term_clock
 #print axioms switch_obstruction
 #print axioms offset_required
+#print axioms exchange_conserved
+#print axioms exchange_reverse
+#print axioms bounce_first
+#print axioms bounce_square
+#print axioms bounce_law
+#print axioms exchange_continuity
+#print axioms exchange_equation
+#print axioms exchange_field
+#print axioms bounce_clocks
+#print axioms bounce_stress
+#print axioms bounce_negative
+#print axioms bounce_density
+#print axioms exchange_area
 end
 end SpineCutBudget.Orbit

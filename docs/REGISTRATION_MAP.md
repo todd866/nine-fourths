@@ -172,6 +172,12 @@ Let H be the weighted squared load of that offset. [Orbit.load_split](../checks/
 
 [Orbit.switch_obstruction](../checks/SpineOrbit.lean#L4208) rules out one common cosmological term for these two histories under the prescribed gate source. If the source on each branch may include a constant metric multiple, [Orbit.offset_required](../checks/SpineOrbit.lean#L4228) gives the exact condition for a common term. For the symmetric and expanding pair, the offsets z and w must satisfy α(z − w) = 3a², where α is the gravitational coupling. A physical interaction would still have to produce that change and join the histories.
 
+### What happens during a continuous exchange?
+
+Consider a proposed scalar extension with inverse scale w, velocity v = w′ and an additional amplitude h. The equations are v′ = a²w − 2awh and h′ = 2awv. [Orbit.exchange_conserved](../checks/SpineOrbit.lean#L4268) fixes v² + h² − a²w². [Orbit.exchange_field](../checks/SpineOrbit.lean#L4349) and [Orbit.exchange_area](../checks/SpineOrbit.lean#L4439) use the same stress correction for Einstein’s equation and the sign-gate area comparison. The scalar amplitude still needs a realization in the array currents.
+
+[Orbit.bounce_law](../checks/SpineOrbit.lean#L4309) gives w = 1/cosh(at) and h = aw². The profile admits indefinite registration in both orientations. With the calibrated rate the cosmological term is zero. At the turn the correction has negative density and the [area target is negative](../checks/SpineOrbit.lean#L4417). Positive gate correlations alone cannot supply that target. The symmetric solution does not implement a single directed switch between the two earlier histories.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -211,6 +217,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Continuous exchange | [Orbit.exchange_conserved](../checks/SpineOrbit.lean#L4268) | The squared velocity plus squared hidden amplitude minus the squared scaled wave stays constant. | Proposed scalar exchange law. The conserved difference is indefinite. |
+| Continuous exchange | [Orbit.exchange_reverse](../checks/SpineOrbit.lean#L4278) | Reversing time preserves the exchange law with the hidden amplitude even under reversal. | This specifies the reversal convention for the added variable. |
+| Continuous exchange | [Orbit.exchange_continuity](../checks/SpineOrbit.lean#L4335) | The extra density obeys the homogeneous continuity equation with the exchange flux. | The gravitational coupling is absorbed in this extra source. |
+| Continuous exchange | [Orbit.exchange_field](../checks/SpineOrbit.lean#L4349) | The corrected field equation holds with Λ equal to three times the conserved difference. | Requires the spatial response shape and the calibrated rate. |
+| Continuous exchange | [Orbit.exchange_area](../checks/SpineOrbit.lean#L4439) | The same correction controls the discrepancy between sign-gate correlations and area. | Weak-drive limit and diverging feedback and contact lengths. |
+| Continuous exchange | [Orbit.bounce_law](../checks/SpineOrbit.lean#L4309) | The log-cosh profile with hidden amplitude a times the squared inverse scale solves the exchange law. | An explicit symmetric trajectory. |
+| Continuous exchange | [Orbit.bounce_clocks](../checks/SpineOrbit.lean#L4378) | An endless affine registrar exists in each orientation. | Two clock witnesses. No preferred direction follows. |
+| Continuous exchange | [Orbit.bounce_stress](../checks/SpineOrbit.lean#L4401) | The profile satisfies a zero-Λ field equation with an extra term scaling as the inverse fourth power of the scale factor. | The trace-reversed gate source alone omits this term. |
+| Continuous exchange | [Orbit.bounce_density](../checks/SpineOrbit.lean#L4430) | The extra source has strictly negative time-time component at the turn. | Positive characteristic rate. This concerns the correction alone. |
 | Current exchange | [Orbit.reflect_target](../checks/SpineOrbit.lean#L4087) | A reflection maps equal-load column vectors to each other. | The normal uses both vectors. |
 | Current exchange | [Orbit.switch_laws](../checks/SpineOrbit.lean#L4105) | Applying the same exchange twice restores all columns and each weighted load is preserved. | The time column is left unchanged. |
 | Current exchange | [Orbit.boundary_exchange](../checks/SpineOrbit.lean#L4131) | A hidden spatial load can be mapped to the visible currents of an expanding solution with the same weighted load. | More than three modes. The operator is chosen from the endpoints. |
@@ -900,6 +915,12 @@ python3 tools/registration_map.py --route Orbit.switch_laws Orbit.reflect_load
 python3 tools/registration_map.py --route Orbit.switch_obstruction Orbit.projected_field
 python3 tools/registration_map.py --route Orbit.switch_obstruction Orbit.sign_gap
 python3 tools/registration_map.py --route Orbit.offset_required Orbit.metric_shift
+python3 tools/registration_map.py --route Orbit.exchange_area Orbit.sign_gap
+python3 tools/registration_map.py --route Orbit.exchange_field Orbit.coupling_amplitude
+python3 tools/registration_map.py --route Orbit.bounce_stress Orbit.exchange_conserved
+python3 tools/registration_map.py --route Orbit.bounce_stress Orbit.bounce_law
+python3 tools/registration_map.py --route Orbit.bounce_negative Orbit.exchange_equation
+python3 tools/registration_map.py --route Orbit.bounce_clocks Affine.ray_registrar
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
