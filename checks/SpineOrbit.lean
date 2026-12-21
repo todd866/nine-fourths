@@ -7141,6 +7141,269 @@ theorem fresh_obstruction (m : ℕ) (many : 0 < m) (law : ProbDist X)
   have gain := mul_pos (Nat.cast_pos.mpr many) random
   linarith [RegistrationCore.mutualInfo_nonneg (pushDist U J)]
 
+/-- Battery levels are distinct energy differences relative to a ready
+level. A common shift of all levels has no effect on the dynamics. -/
+def chargeSet (F : X → X) (E : X → ℝ) : Finset ℝ :=
+  insert 0 (Finset.univ.image (fun s => E s - E (F s)))
+
+def readyCharge (F : X → X) (E : X → ℝ) : ↥(chargeSet F E) :=
+  ⟨0,Finset.mem_insert_self _ _⟩
+
+def afterCharge (F : X → X) (E : X → ℝ) (s : X) : ↥(chargeSet F E) :=
+  ⟨E s - E (F s),Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_univ s))⟩
+
+def batteryStep (F : X → X) (E : X → ℝ) (s : X × ↥(chargeSet F E)) :=
+  if s.2 = readyCharge F E then (F s.1,afterCharge F E s.1)
+  else if s.2 = afterCharge F E (F s.1) then (F s.1,readyCharge F E)
+  else s
+
+def combinedEnergy (F : X → X) (E : X → ℝ) (s : X × ↥(chargeSet F E)) :=
+  E s.1 + s.2.val
+
+omit [DecidableEq X] in
+theorem battery_ready (F : X → X) (E : X → ℝ) (s : X) :
+    batteryStep F E (s,readyCharge F E) = (F s,afterCharge F E s) := by
+  simp [batteryStep]
+
+omit [DecidableEq X] in
+theorem battery_involution {F : X → X} (rev : Function.Involutive F) (E : X → ℝ) :
+    Function.Involutive (batteryStep F E) := by
+  rintro ⟨s,c⟩
+  by_cases r : c = readyCharge F E
+  · subst c
+    rw [battery_ready]
+    by_cases h : afterCharge F E s = readyCharge F E
+    · have h' : afterCharge F E (F s) = readyCharge F E := by
+        apply Subtype.ext
+        change E (F s) - E (F (F s)) = 0
+        rw [rev]
+        exact sub_eq_zero.mpr (sub_eq_zero.mp (show E s - E (F s) = 0 from
+          congrArg Subtype.val h)).symm
+      rw [h,battery_ready,h',rev]
+    simp [batteryStep,h,rev s]
+  · by_cases h : c = afterCharge F E (F s)
+    · have step : batteryStep F E (s,c) = (F s,readyCharge F E) := by
+        simp only [batteryStep,ite_eq_right r,ite_eq_left h]
+      rw [step,battery_ready,rev,h]
+    have step : batteryStep F E (s,c) = (s,c) := by simp [batteryStep,r,h]
+    rw [step,step]
+
+omit [DecidableEq X] in
+theorem battery_energy {F : X → X} (rev : Function.Involutive F) (E : X → ℝ)
+    (s : X × ↥(chargeSet F E)) :
+    combinedEnergy F E (batteryStep F E s) = combinedEnergy F E s := by
+  unfold batteryStep
+  split
+  · rename_i h
+    simp [combinedEnergy,h,afterCharge,readyCharge]
+  split
+  · rename_i h
+    simp [combinedEnergy,h,afterCharge,readyCharge,rev s.1]
+  rfl
+
+def basisMove (F : X → X) : Matrix X X ℂ :=
+  Matrix.of fun i j => if i = F j then 1 else 0
+
+theorem basis_unitary {F : X → X} (inj : Function.Injective F) :
+    (basisMove F)ᴴ * basisMove F = 1 := by
+  ext i j
+  simp [Matrix.mul_apply,basisMove,Matrix.one_apply,inj.eq_iff,eq_comm]
+
+theorem basis_conserves {F : X → X} (E : X → ℝ) (same : ∀ s, E (F s) = E s)
+    :
+    Matrix.diagonal (fun s => (E s : ℂ)) * basisMove F =
+      basisMove F * Matrix.diagonal (fun s => (E s : ℂ)) := by
+  ext i j
+  by_cases h : i = F j
+  · simp [Matrix.diagonal_mul,Matrix.mul_diagonal,basisMove,h,same]
+  simp [Matrix.diagonal_mul,Matrix.mul_diagonal,basisMove,h]
+
+theorem basis_entry {F : X → X} (rev : Function.Involutive F) (R : Matrix X X ℂ) (i j : X) :
+    unitaryConj (basisMove F) R i j = R (F i) (F j) := by
+  have move (x y : X) : x = F y ↔ F x = y := by
+    constructor
+    · rintro rfl; exact rev _
+    · rintro rfl; exact (rev _).symm
+  simp [unitaryConj,Matrix.mul_apply,basisMove,move]
+
+def readyInput (F : X → X) (E : X → ℝ) (R : Matrix X X ℂ) :
+    Matrix (X × ↥(chargeSet F E)) (X × ↥(chargeSet F E)) ℂ :=
+  Matrix.of fun s t => if s.2 = readyCharge F E ∧ t.2 = readyCharge F E then R s.1 t.1 else 0
+
+def batteryRead (F : X → X) (E : X → ℝ) (R : Matrix X X ℂ) :=
+  MeasurementAsErasure.partialTraceRight
+    (unitaryConj (basisMove (batteryStep F E)) (readyInput F E R))
+
+theorem battery_pinching {F : X → X} (rev : Function.Involutive F)
+    (E : X → ℝ) (R : Matrix X X ℂ) :
+    batteryRead F E R = pinch (afterCharge F E ∘ F) (unitaryConj (basisMove F) R) := by
+  have r := battery_involution rev E
+  have aux (i : X) (c : ↥(chargeSet F E)) :
+      (batteryStep F E (i,c)).2 = readyCharge F E ↔ c = afterCharge F E (F i) := by
+    constructor
+    · intro h
+      let x := (batteryStep F E (i,c)).1
+      have e : (i,c) = (F x,afterCharge F E x) := by
+        have step : batteryStep F E (i,c) = (x,readyCharge F E) := Prod.ext rfl h
+        exact (r _).symm.trans ((congrArg (batteryStep F E) step).trans (battery_ready F E x))
+      have l : i = F x := congrArg Prod.fst e
+      rw [l,rev]
+      exact congrArg Prod.snd e
+    · rintro rfl
+      have e := r (F i,readyCharge F E)
+      rw [battery_ready,rev] at e
+      exact congrArg Prod.snd e
+  have hit (i : X) : batteryStep F E (i,afterCharge F E (F i)) = (F i,readyCharge F E) := by
+    have e := r (F i,readyCharge F E)
+    rwa [battery_ready,rev] at e
+  ext i j
+  rw [batteryRead,partialTraceRight_apply,pinch_apply,basis_entry rev]
+  simp only [basis_entry r,readyInput,Matrix.of_apply,aux,Function.comp_apply]
+  rw [Finset.sum_eq_single (afterCharge F E (F i))]
+  · by_cases eq : afterCharge F E (F i) = afterCharge F E (F j)
+    · rw [ite_eq_left ⟨rfl,eq⟩,ite_eq_left eq,hit i,eq,hit j]
+    simp [eq]
+  · intro c _ ne
+    simp [ne]
+  · simp
+
+theorem battery_entropy {F : X → X} (rev : Function.Involutive F)
+    (E : X → ℝ) (ρ : DensityMatrix X) :
+    ∃ σ : DensityMatrix X, σ.mat = batteryRead F E ρ.mat ∧
+      vonNeumannEntropy ρ ≤ vonNeumannEntropy σ ∧
+      (vonNeumannEntropy ρ < vonNeumannEntropy σ ↔
+        ∃ i j, E i - E (F i) ≠ E j - E (F j) ∧ ρ.mat i j ≠ 0) := by
+  let τ := unitaryConjDensity (basis_unitary rev.injective) ρ
+  let L := afterCharge F E ∘ F
+  have eq : vonNeumannEntropy τ = vonNeumannEntropy ρ := vonNeumann_unitaryConj _ _
+  refine ⟨pinchDensity L τ,(battery_pinching rev E ρ.mat).symm,?_,?_⟩
+  · rw [← eq]
+    exact vonNeumann_pinch_ge _ _
+  rw [← eq,vonNeumann_pinch_gt_iff]
+  have entry (i j : X) : τ.mat i j = ρ.mat (F i) (F j) := basis_entry rev _ _ _
+  have diff (i j : X) : afterCharge F E i ≠ afterCharge F E j ↔
+      E i - E (F i) ≠ E j - E (F j) := not_congr Subtype.ext_iff
+  constructor
+  · rintro ⟨i,j,h,ne⟩
+    exact ⟨F i,F j,(diff _ _).mp h,by rwa [← entry]⟩
+  · rintro ⟨i,j,h,ne⟩
+    exact ⟨F i,F j,by simpa only [L,Function.comp_apply,rev i,rev j,diff] using h,
+      by rwa [entry,rev,rev]⟩
+
+theorem battery_average {F : X → X} (rev : Function.Involutive F)
+    (E : X → ℝ) (w : X → ℂ) {d : ℕ} (hd : d ≠ 0)
+    (unit : ∀ i, ‖w i‖ = 1) (period : ∀ i, w i ^ d = 1)
+    (classes : ∀ i j, w i = w j ↔ E (F i) - E i = E (F j) - E j)
+    (R : Matrix X X ℂ) :
+    batteryRead F E R = PhaseOrbit.average w d (unitaryConj (basisMove F) R) := by
+  rw [battery_pinching rev]
+  symm
+  apply PhaseOrbit.average_eq w hd unit period
+  intro i j
+  rw [classes,Subtype.ext_iff]
+  simp only [Function.comp_apply,afterCharge,rev i,rev j]
+
+def shareEnergy {m : ℕ} (e : X → ℝ) (s : (Fin (m+1) → X) × (Fin m → X)) :=
+  ∑ i, e (s.1 i)
+
+theorem share_unitary (m : ℕ) (blank : X)
+    (E : ((Fin (m+1) → X) × (Fin m → X)) → ℝ) :
+    let F := shareStep (m := m) blank
+    let U := basisMove (batteryStep F E)
+    let H := Matrix.diagonal (fun s => (combinedEnergy F E s : ℂ))
+    Uᴴ * U = 1 ∧ H * U = U * H ∧
+    ∀ w, batteryStep F E ((w,fun _ => blank),readyCharge F E) =
+      (shareOutput m blank w,afterCharge F E (w,fun _ => blank)) := by
+  exact ⟨basis_unitary (battery_involution (share_involution m blank) E).injective,
+    basis_conserves _ (battery_energy (share_involution m blank) E),fun _ => battery_ready _ _ _⟩
+
+omit [Fintype X] in
+theorem sharing_transfer (m : ℕ) (blank : X) (e : X → ℝ) (w : Fin (m+1) → X) :
+    shareEnergy e (w,fun _ => blank) - shareEnergy e (shareOutput m blank w) =
+      ∑ i : Fin m, (e (w i.succ) - e (w 0)) := by
+  unfold shareEnergy
+  rw [share_visible,Fin.sum_univ_succ,Fin.sum_univ_succ (f := fun _ : Fin (m+1) => e (w 0)),
+    Finset.sum_sub_distrib]
+  ring
+
+omit [Fintype X] in
+theorem transfer_extreme (m : ℕ) (blank : X) (e : X → ℝ) (x y : X) :
+    ∃ w : Fin (m+1) → X, shareEnergy e (w,fun _ => blank) -
+      shareEnergy e (shareOutput m blank w) = m * (e y - e x) := by
+  refine ⟨Fin.cons x (fun _ => y),?_⟩
+  rw [sharing_transfer]
+  simp [mul_sub]
+
+/- Capacity lower bound for any reservoir implementing every basis input
+with energy-degenerate auxiliary slots and a common starting charge. -/
+omit [Fintype X] in
+theorem reservoir_span (m : ℕ) (blank : X) (e : X → ℝ) (lo hi : X)
+    {start low high : ℝ} (out : (Fin (m+1) → X) → ℝ)
+    (bounds : ∀ w, low ≤ out w ∧ out w ≤ high)
+    (conserve : ∀ w, shareEnergy e (w,fun _ => blank) + start =
+      shareEnergy e (shareOutput m blank w) + out w) :
+    2 * m * (e hi - e lo) ≤ high - low := by
+  obtain ⟨u,h⟩ := transfer_extreme m blank e lo hi
+  obtain ⟨v,l⟩ := transfer_extreme m blank e hi lo
+  linarith [(bounds u).2,(bounds v).1,conserve u,conserve v]
+
+theorem charge_span (m : ℕ) (blank : X) (e : X → ℝ) (lo hi : X)
+    (bound : ∀ x, e lo ≤ e x ∧ e x ≤ e hi)
+    (q : ↥(chargeSet (shareStep (m := m) blank) (shareEnergy e))) :
+    |q.val| ≤ m * (e hi - e lo) := by
+  have pos := sub_nonneg.mpr (bound hi).1
+  obtain ⟨q,hq⟩ := q
+  change |q| ≤ _
+  rcases Finset.mem_insert.mp hq with rfl | h
+  · rw [abs_zero]; positivity
+  obtain ⟨s,_,rfl⟩ := Finset.mem_image.mp h
+  unfold shareEnergy
+  rw [Fin.sum_univ_succ,Fin.sum_univ_succ (f := fun i =>
+    e ((shareStep blank s).1 i)),show (shareStep blank s).1 0 = s.1 0 by simp [shareStep],
+    add_sub_add_left_eq_sub,← Finset.sum_sub_distrib]
+  apply le_trans (Finset.abs_sum_le_sum_abs _ _)
+  have each (i : Fin m) : |e (s.1 i.succ) - e ((shareStep blank s).1 i.succ)| ≤ e hi - e lo := by
+    have a := bound (s.1 i.succ)
+    have b := bound ((shareStep blank s).1 i.succ)
+    rw [abs_le]
+    constructor <;> linarith
+  simpa [mul_sub] using Finset.sum_le_sum (s := Finset.univ) (fun i _ => each i)
+
+theorem clock_span (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : 0 < a)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P)
+    (init : f.1 0 = 0) (eq : wave f = currentWave B y a u) (t : ℝ)
+    {gap : ℝ} (pos : 0 < gap) :
+    let N := gateCount B initial seed steps depth p P t
+    let span := fun b => 2 * ((N b - 1 : ℕ) : ℝ) * gap
+    Tendsto span (𝓝[≠] 0) atTop ∧
+    Tendsto (fun b => b^2 * span b) (𝓝[≠] 0) (𝓝 (2 * deriv (affineClock f) t * gap)) := by
+  obtain ⟨fund,h,_,energy⟩ := matched_limits B initial seed y long deep hp scan path t
+  have price := mul_pos (Conformal.Collective.temperature_pos (modes B)) h
+  have grow := batch_growth fund price energy
+  have rate := (batch_clock B initial seed f y long deep hp scan unit run ha path init eq t _).mp
+    (batch_spend fund price energy)
+  let N := gateCount B initial seed steps depth p P t
+  have large : Tendsto (fun b => N b - 1) (𝓝[≠] 0) atTop := by
+    apply tendsto_atTop.2
+    intro j
+    filter_upwards [grow.eventually (eventually_ge_atTop (j+1))] with b hb
+    exact Nat.le_sub_one_of_lt hb
+  have scale : Tendsto (fun b => ((N b - 1 : ℕ) : ℝ)) (𝓝[≠] 0) atTop :=
+    tendsto_natCast_atTop_iff.mpr large
+  constructor
+  · exact (scale.const_mul_atTop (by norm_num : (0 : ℝ) < 2)).atTop_mul_const pos
+  · have ht : Tendsto (fun b : ℝ => b) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
+    have e := ((rate.sub (ht.pow 2)).const_mul 2).mul_const gap
+    rw [zero_pow (by decide : 2 ≠ 0),sub_zero] at e
+    apply e.congr'
+    filter_upwards [grow.eventually (eventually_ge_atTop 1)] with b hb
+    change 2 * (b^2 * (N b : ℝ) - b^2) * gap = b^2 * (2 * ((N b - 1 : ℕ) : ℝ) * gap)
+    rw [Nat.cast_sub (show 1 ≤ N b from hb),Nat.cast_one]
+    ring
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -7562,5 +7825,20 @@ end Chart
 #print axioms sharing_clock
 #print axioms sharing_balance
 #print axioms fresh_obstruction
+#print axioms battery_ready
+#print axioms battery_involution
+#print axioms battery_energy
+#print axioms basis_unitary
+#print axioms basis_conserves
+#print axioms basis_entry
+#print axioms battery_pinching
+#print axioms battery_entropy
+#print axioms battery_average
+#print axioms share_unitary
+#print axioms sharing_transfer
+#print axioms transfer_extreme
+#print axioms reservoir_span
+#print axioms charge_span
+#print axioms clock_span
 end
 end SpineCutBudget.Orbit

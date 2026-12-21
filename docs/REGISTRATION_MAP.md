@@ -285,7 +285,7 @@ For independent mode pointers and independent repetitions, [Orbit.joint_clock](.
 
 The logarithm of the number of available code symbols must grow without bound. This applies to deterministic encoders of the whole batch. It does not require separate encoders or individual resets.
 
-[Orbit.copy_marginals](../checks/SpineOrbit.lean#L6783) compares these batches with repetitions of one shared draw. Every single-copy distribution agrees, yet the shared batch has a joint clearing threshold tending to R. This comparison concerns classical record distributions. The reversible operation below preserves additive visible expectations. Its full implementation cost remains open.
+[Orbit.copy_marginals](../checks/SpineOrbit.lean#L6783) compares these batches with repetitions of one shared draw. Every single-copy distribution agrees, yet the shared batch has a joint clearing threshold tending to R. This comparison concerns classical record distributions. The reversible operation below preserves additive visible expectations. The reservoir model below also accounts for energy transfers on each input.
 
 ### Where do the distinctions go when all visible copies agree?
 
@@ -294,6 +294,14 @@ Start with m + 1 independent classical draws. Keep the first visible and exchang
 For any injective realization with fixed initial auxiliary data, [Orbit.hidden_entropy](../checks/SpineOrbit.lean#L7013) gives exactly m H(X) of entropy in the auxiliary conditioned on the visible batch. [Orbit.sharing_clock](../checks/SpineOrbit.lean#L7075) shows that even with the visible copies available, clearing those hidden slots costs an amount whose product with squared drive tends to the affine clock rate times the single-array reset baseline. Undoing the operation instead restores the independent records.
 
 [Orbit.sharing_balance](../checks/SpineOrbit.lean#L7109) also permits initial correlations. Restoring the auxiliary distribution while keeping the shared visible output requires spending m H(X) of mutual information. [Orbit.fresh_obstruction](../checks/SpineOrbit.lean#L7130) rules this out for an initially independent auxiliary when H(X) is positive and m ≥ 1.
+
+### What happens when the sharing operation conserves energy?
+
+[Orbit.share_unitary](../checks/SpineOrbit.lean#L7309) implements sharing with a finite reservoir. Its levels are the distinct energy differences relative to a ready level. The permutation conserves total energy on every basis input and applying it twice restores the full state. The specified system energy may include auxiliary slots. The model leaves preparation of the ready level and implementation of the permutation open.
+
+[Orbit.battery_pinching](../checks/SpineOrbit.lean#L7237) computes the reduced quantum channel. Ignoring the reservoir removes the matrix entries between branches with different energy transfers and retains those with the same transfer. [Orbit.battery_entropy](../checks/SpineOrbit.lean#L7270) identifies exactly when this increases von Neumann entropy. Classical diagonal inputs have no such coherence to lose. [Orbit.battery_average](../checks/SpineOrbit.lean#L7293) recovers the same channel by averaging periodic phases if their equality classes coincide with the transfers. The phase spectrum is still supplied.
+
+For m + 1 identically priced copies with energy range ΔE and energy-degenerate auxiliary slots, [Orbit.reservoir_span](../checks/SpineOrbit.lean#L7340) and [Orbit.charge_span](../checks/SpineOrbit.lean#L7350) give a sharp span of 2m ΔE. Both transfer extremes occur among the allowed inputs. [Orbit.clock_span](../checks/SpineOrbit.lean#L7372) shows that with a fixed positive gap this capacity diverges in the reference clock limit, even though expected visible energy is unchanged. Capacity measures the range of possible transfers, not the energy dissipated.
 
 ## What actually gets smaller
 
@@ -334,6 +342,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Energy reservoir | [Orbit.battery_ready](../checks/SpineOrbit.lean#L7164) | A ready reservoir records the energy difference of the chosen transition | Finite system and specified diagonal energy |
+| Energy reservoir | [Orbit.battery_involution](../checks/SpineOrbit.lean#L7169) | The reservoir and system return to their input after two steps | Involutive system permutation |
+| Energy reservoir | [Orbit.battery_energy](../checks/SpineOrbit.lean#L7192) | System and reservoir energy sum is unchanged on each basis state | Reservoir levels are signed energy differences about a common reference |
+| Energy reservoir | [Orbit.basis_unitary](../checks/SpineOrbit.lean#L7207) | The matrix of the finite injective basis map is unitary | Finite basis |
+| Energy reservoir | [Orbit.battery_pinching](../checks/SpineOrbit.lean#L7237) | Ignoring the reservoir removes precisely the coherences between distinct transfers | Sharp initial reservoir level and the constructed permutation |
+| Energy reservoir | [Orbit.battery_entropy](../checks/SpineOrbit.lean#L7270) | Reduced von Neumann entropy grows strictly iff the input has coherence across different transfers | Density matrix input and sharp initial reservoir level |
+| Energy reservoir | [Orbit.battery_average](../checks/SpineOrbit.lean#L7293) | The reduced channel equals a complete phase average after the system permutation | Periodic phases must distinguish exactly the energy-transfer classes |
+| Energy reservoir | [Orbit.share_unitary](../checks/SpineOrbit.lean#L7309) | The joint sharing operation is unitary and commutes with the total energy operator | Any specified diagonal energy on the visible and auxiliary registers and a matched finite reservoir |
+| Energy reservoir | [Orbit.reservoir_span](../checks/SpineOrbit.lean#L7340) | The reservoir needs at least twice the number of tail slots times the single-copy energy range | Every basis input, common initial charge, identical additive energies and degenerate auxiliary slots |
+| Energy reservoir | [Orbit.charge_span](../checks/SpineOrbit.lean#L7350) | The constructed reservoir fits inside the matching interval | Single-copy energies lie between the stated extrema |
+| Energy reservoir | [Orbit.clock_span](../checks/SpineOrbit.lean#L7372) | The required span diverges and its product with squared drive tends to twice the affine rate times the gap | Positive fixed energy range, reference budget and the normalized matched-path model |
 | Reversible sharing | [Orbit.share_involution](../checks/SpineOrbit.lean#L6960) | Applying the classical sharing operation twice restores the entire input | One auxiliary slot per tail entry |
 | Reversible sharing | [Orbit.share_law](../checks/SpineOrbit.lean#L6988) | The visible output has exactly the shared-copy distribution | Independent input draws and blank auxiliary slots |
 | Reversible sharing | [Orbit.share_energy](../checks/SpineOrbit.lean#L6997) | Every additive visible observable has unchanged expectation | One term per visible copy, excluding interactions and auxiliary costs |
@@ -1266,6 +1285,13 @@ python3 tools/registration_map.py --route Orbit.sharing_clock Orbit.batch_clock
 python3 tools/registration_map.py --route Orbit.sharing_clock Orbit.address_limit
 python3 tools/registration_map.py --route Orbit.share_energy Orbit.copy_marginals
 python3 tools/registration_map.py --route Orbit.fresh_obstruction Orbit.sharing_balance
+python3 tools/registration_map.py --route Orbit.share_unitary Orbit.share_involution
+python3 tools/registration_map.py --route Orbit.share_unitary Orbit.battery_energy
+python3 tools/registration_map.py --route Orbit.battery_entropy Orbit.battery_pinching
+python3 tools/registration_map.py --route Orbit.battery_average Orbit.battery_involution
+python3 tools/registration_map.py --route Orbit.reservoir_span Orbit.share_visible
+python3 tools/registration_map.py --route Orbit.clock_span Orbit.batch_clock
+python3 tools/registration_map.py --route Orbit.clock_span Orbit.batch_growth
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
