@@ -1813,7 +1813,23 @@ Take k balanced two-level modes with gaps g/2, g/4, …, g/2^k. At each referenc
 
 Keep the label and use any function of it to select a permutation by [Orbit.decoded_action](../checks/SpineOrbit.lean#L37135). In [Orbit.decoded_fanout](../checks/SpineOrbit.lean#L37154) a single Boolean choice acts on an initially blank array. For a finite array of size n and a fair choice, only the all-zero and all-one strings occur, each with probability one half. Each target has one bit of entropy and the whole array has one bit. The n−1 bits of total correlation for n positive measure their shared dependence. Independent fair targets would stay uniform under either permutation. The preparation matters.
 
-The spectral width is g(1−2^(−k)) by [Orbit.split_range](../checks/SpineOrbit.lean#L37109) and [Orbit.split_top](../checks/SpineOrbit.lean#L37097). Increasing k buys more distinguishable visits at the price of smaller gaps, more modes and a longer observation interval. This width does not price the joint decoder, the controlled interactions, the blank targets or their restoration. The construction retains the full label. For the distinct ideal clearing budgets of the coarse depth and the detailed phase sample see [Orbit.depth_clear](../checks/SpineOrbit.lean#L36899) and [Orbit.depth_with_phases](../checks/SpineOrbit.lean#L36984). The correlation count above is an interpretation for a fair ensemble. The new Lean statements establish the state transformation for each input.
+The spectral width is g(1−2^(−k)) by [Orbit.split_range](../checks/SpineOrbit.lean#L37109) and [Orbit.split_top](../checks/SpineOrbit.lean#L37097). Increasing k buys more distinguishable visits at the price of smaller gaps, more modes and a longer observation interval. This width does not price the joint decoder, the controlled interactions, the blank targets or their restoration. The construction retains the full label. For the distinct ideal clearing budgets of the coarse depth and the detailed phase sample see [Orbit.depth_clear](../checks/SpineOrbit.lean#L36899) and [Orbit.depth_with_phases](../checks/SpineOrbit.lean#L36984). The target preparation section proves the correlation count for the corresponding classical ensemble.
+
+### Where does the correlation gain from one decoded bit come from?
+
+Take the classical distribution over decoded labels L and binary target arrays X. A coarse function of L selects a permutation of the array, as in [Orbit.decoded_action](../checks/SpineOrbit.lean#L37135). The label remains available. Write TC(X) for the sum of the individual entropies minus their joint entropy. The following equality holds before and after the operation by [Orbit.target_identity](../checks/SpineOrbit.lean#L37187) and [Orbit.control_balance](../checks/SpineOrbit.lean#L37195).
+
+    TC(X) + I(L; X) + ∑ⱼ [log 2 − H(Xⱼ)] = n log 2 − H(X given L)
+
+The right side is invariant. Every increase in the first two terms together uses up some of the local entropy deficit. A preparation process starting with uniform independent targets and preserving the label marginal must export heat at least kT times the entire right side by [Orbit.control_heat](../checks/SpineOrbit.lean#L37205). This bound allows the preparation to create correlations with the label.
+
+For the shared flip in [Orbit.decoded_fanout](../checks/SpineOrbit.lean#L37154), let B be the selected bit. Write I₀ and I₁ for the mutual information between B and the entire array before and after the flip. By [Orbit.bit_gain](../checks/SpineOrbit.lean#L37255) the array entropy changes by I₁−I₀. By [Orbit.one_gain](../checks/SpineOrbit.lean#L37291) each individual entropy rises by at most I₁. Thus [Orbit.flip_gain](../checks/SpineOrbit.lean#L37313) gives
+
+    TC(after) − TC(before) ≤ (n−1) I₁ + I₀.
+
+With I₀ zero and n positive, [Orbit.flip_ceiling](../checks/SpineOrbit.lean#L37322) bounds the gain by (n−1) H(B). Blank targets attain this for every label law by [Orbit.flip_attain](../checks/SpineOrbit.lean#L37333). For a fair bit the gain is n−1 bits and the full array reveals one bit. Preparing those blanks from uniform noise costs at least n kT log 2 in exported heat by [Orbit.ready_cost](../checks/SpineOrbit.lean#L37359) and the preparation bound. Reversing the controlled operation while retaining the label restores the input array. A fresh preparation charge per use would require a separate argument that the array actually lost its preparation.
+
+This accounts for classical ensembles of the decoded basis inputs. The bound assumes the stated preparation process. It leaves open how the interaction is selected, how expensive its gates are and which records persist after the label becomes inaccessible.
 
 ## What actually gets smaller
 
@@ -1854,6 +1870,21 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Target preparation | [Orbit.local_nonneg](../checks/SpineOrbit.lean#L37178) | The sum of single-target entropy deficits is nonnegative. | Finite binary targets. |
+| Target preparation | [Orbit.target_identity](../checks/SpineOrbit.lean#L37187) | Total correlation plus label information plus local deficits equals capacity minus conditional entropy. | Any joint law of visit label and targets. |
+| Target preparation | [Orbit.control_balance](../checks/SpineOrbit.lean#L37195) | The three terms have invariant sum under decoded control. | The full label stays fixed and each target action is a permutation. |
+| Target preparation | [Orbit.control_heat](../checks/SpineOrbit.lean#L37205) | Preparation heat bounds the complete sum after reversible control in units of kT. | Initially uniform independent targets and unchanged label marginal. |
+| Target preparation | [Orbit.control_preparation](../checks/SpineOrbit.lean#L37216) | Preparation heat covers both internal target correlation and information about the label. | The process obeys the second law and starts with independent uniform targets. |
+| Target preparation | [Orbit.bit_entropy](../checks/SpineOrbit.lean#L37232) | The shared flip preserves joint entropy of array and controlling bit. | Any initial law. |
+| Target preparation | [Orbit.bit_marginal](../checks/SpineOrbit.lean#L37243) | Keeping the coarse bit beside the targets preserves the target marginal. | The coarse bit is a function of the label. |
+| Target preparation | [Orbit.bit_read](../checks/SpineOrbit.lean#L37248) | Information recovered from the array equals initial bit entropy less residual uncertainty. | The controlling bit is retained. |
+| Target preparation | [Orbit.bit_gain](../checks/SpineOrbit.lean#L37255) | The change in joint target entropy equals the change in information about the controlling bit. | Shared reversible flip. |
+| Target preparation | [Orbit.bit_projection](../checks/SpineOrbit.lean#L37268) | Entropy gain of one target is bounded by the information the array carries about the bit. | Bit marginal and joint entropy of the bit and that target are conserved. |
+| Target preparation | [Orbit.one_gain](../checks/SpineOrbit.lean#L37291) | Each flipped target gains at most the information the final array carries about the bit. | Same bit controls all flips. |
+| Target preparation | [Orbit.flip_gain](../checks/SpineOrbit.lean#L37313) | Total correlation gain is bounded by (n−1) times final bit information plus initial bit information. | Arbitrarily correlated inputs allowed. |
+| Target preparation | [Orbit.flip_ceiling](../checks/SpineOrbit.lean#L37322) | Gain is at most (n−1) times the entropy of the bit. | At least one target and zero initial mutual information with the bit. |
+| Target preparation | [Orbit.flip_attain](../checks/SpineOrbit.lean#L37333) | Blank targets achieve exactly (n−1) times the bit entropy. | Any visit distribution and a nonempty array. |
+| Target preparation | [Orbit.ready_cost](../checks/SpineOrbit.lean#L37359) | Prepared blanks have n log 2 of conditional entropy deficit even after the flip. | Any label law and any Boolean function of the label. |
 | Divided phase readout | [Orbit.leg_overlap](../checks/SpineOrbit.lean#L37012) | One binary mode contributes the average of unity and the relative phase. | Equal amplitudes. |
 | Divided phase readout | [Orbit.column_overlap](../checks/SpineOrbit.lean#L37021) | The joint overlap factors over the binary modes. | Product preparation. |
 | Divided phase readout | [Orbit.column_zero](../checks/SpineOrbit.lean#L37028) | Distinct visits have a vanishing overlap factor. | Visits within the first 2^k positive updates. |
@@ -5174,6 +5205,10 @@ python3 tools/registration_map.py --route Orbit.depth_with_phases Orbit.phase_sa
 python3 tools/registration_map.py --route Orbit.decoded_fanout Orbit.prefix_hit
 python3 tools/registration_map.py --route Orbit.split_evolution Orbit.divided_return
 python3 tools/registration_map.py --route Orbit.split_range Orbit.split_top
+python3 tools/registration_map.py --route Orbit.control_preparation Orbit.target_identity
+python3 tools/registration_map.py --route Orbit.flip_ceiling Orbit.bit_projection
+python3 tools/registration_map.py --route Orbit.flip_gain Orbit.bit_entropy
+python3 tools/registration_map.py --route Orbit.ready_cost Orbit.control_balance
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

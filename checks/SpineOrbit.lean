@@ -37165,6 +37165,215 @@ theorem decoded_fanout {k : ℕ} (J : Type) (record : Fin (2^k) → Bool)
 end
 end DividedRead
 
+section TargetBalance
+noncomputable section
+variable {k n : ℕ} {D : Type}
+
+def targetTC (p : ProbDist (Fin n → Bool)) :=
+  (∑ j, shannonEntropy (pushDist (fun x => x j) p)) - shannonEntropy p
+
+def localDeficit (p : ProbDist (Fin n → Bool)) :=
+  ∑ j, (Real.log 2 - shannonEntropy (pushDist (fun x => x j) p))
+
+theorem local_nonneg (p : ProbDist (Fin n → Bool)) : 0 ≤ localDeficit p := by
+  apply Finset.sum_nonneg
+  intro j _
+  apply sub_nonneg.mpr
+  simpa using shannonEntropy_le_log_card (pushDist (fun x => x j) p)
+
+def targetAccount (P : ProbDist (Fin (2^k) × (Fin n → Bool))) :=
+  targetTC (sndDist P) + RegistrationCore.mutualInfo P + localDeficit (sndDist P)
+
+theorem target_identity (P : ProbDist (Fin (2^k) × (Fin n → Bool))) :
+    targetAccount P = n * Real.log 2 - condEntropy P := by
+  simp only [targetAccount,targetTC,RegistrationCore.mutualInfo,localDeficit,
+    Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+  ring
+
+variable (f : Fin (2^k) → D) (a : D → Equiv.Perm (Fin n → Bool))
+
+theorem control_balance (P : ProbDist (Fin (2^k) × (Fin n → Bool))) :
+    targetAccount (pushDist (splitControl f a) P) = targetAccount P := by
+  have eq : fstDist (pushDist (splitControl f a) P) = fstDist P := by
+    rw [fstDist,pushDist_pushDist]
+    rfl
+  have h := shannonEntropy_eq_add_condEntropy (pushDist (splitControl f a) P)
+  rw [eq,shannonEntropy_push_of_injective (splitControl f a).injective,
+    shannonEntropy_eq_add_condEntropy P] at h
+  rw [target_identity,target_identity,add_left_cancel h]
+
+theorem control_heat {bath : ThermalBath}
+    (proc : ThermodynamicProcess (Ω := Fin (2^k) × (Fin n → Bool)) bath)
+    (start : proc.initial = (fstDist proc.final).prod ProbDist.uniform) :
+    bath.kT * targetAccount (pushDist (splitControl f a) proc.final) ≤ proc.heat := by
+  rw [control_balance,target_identity]
+  have h := heat_ge_of_second_law proc
+  rw [start,shannonEntropy_prod,shannonEntropy_uniform,Fintype.card_fun,
+    Fintype.card_bool,Fintype.card_fin,Nat.cast_pow,Nat.cast_ofNat,Real.log_pow,
+    shannonEntropy_eq_add_condEntropy proc.final,add_sub_add_left_eq_sub] at h
+  exact h
+
+theorem control_preparation {bath : ThermalBath}
+    (proc : ThermodynamicProcess (Ω := Fin (2^k) × (Fin n → Bool)) bath)
+    (start : proc.initial = (fstDist proc.final).prod ProbDist.uniform) :
+    let Q := pushDist (splitControl f a) proc.final
+    bath.kT * (targetTC (sndDist Q) + RegistrationCore.mutualInfo Q) ≤ proc.heat := by
+  intro Q
+  apply le_trans _ (control_heat f a proc start)
+  exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (local_nonneg _)) bath.kT_pos.le
+
+variable (b : Fin (2^k) → Bool) (P : ProbDist (Fin (2^k) × (Fin n → Bool)))
+
+def flipped := pushDist (splitControl b (sharedFlip (Fin n))) P
+
+def bitView (Q : ProbDist (Fin (2^k) × (Fin n → Bool))) :=
+  pushDist (fun x => (x.2,b x.1)) Q
+
+theorem bit_entropy :
+    shannonEntropy (bitView b (flipped b P)) = shannonEntropy (bitView b P) := by
+  let e := fun x : (Fin n → Bool) × Bool => (sharedFlip (Fin n) x.2 x.1,x.2)
+  have inj : Function.Injective e := by
+    rintro ⟨x,c⟩ ⟨y,d⟩ h
+    obtain ⟨h₁,rfl⟩ := Prod.mk.inj h
+    exact Prod.ext ((sharedFlip (Fin n) c).injective h₁) rfl
+  rw [← shannonEntropy_push_of_injective inj (bitView b P)]
+  simp only [bitView,flipped,pushDist_pushDist]
+  rfl
+
+theorem bit_marginal (Q : ProbDist (Fin (2^k) × (Fin n → Bool))) :
+    fstDist (bitView b Q) = sndDist Q := by
+  rw [fstDist,bitView,pushDist_pushDist]
+  rfl
+
+theorem bit_read :
+    RegistrationCore.mutualInfo (bitView b (flipped b P)) =
+    shannonEntropy (pushDist b (fstDist P)) - condEntropy (bitView b (flipped b P)) := by
+  rw [RegistrationCore.mutualInfo,sndDist,bitView,flipped,fstDist]
+  simp only [pushDist_pushDist]
+  rfl
+
+theorem bit_gain :
+    shannonEntropy (sndDist (flipped b P)) - shannonEntropy (sndDist P) =
+    RegistrationCore.mutualInfo (bitView b (flipped b P)) -
+    RegistrationCore.mutualInfo (bitView b P) := by
+  have h := bit_entropy b P
+  rw [shannonEntropy_eq_add_condEntropy,shannonEntropy_eq_add_condEntropy (bitView b P),
+    bit_marginal,bit_marginal] at h
+  have e : sndDist (bitView b P) = pushDist b (fstDist P) := by
+    rw [sndDist,bitView,fstDist,pushDist_pushDist,pushDist_pushDist]
+    rfl
+  rw [bit_read,RegistrationCore.mutualInfo,e]
+  linarith
+
+theorem bit_projection (j : Fin n) (R S : ProbDist ((Fin n → Bool) × Bool))
+    (eq : shannonEntropy (pushDist (fun x => (x.1 j,x.2)) R) =
+      shannonEntropy (pushDist (fun x => (x.1 j,x.2)) S))
+    (same : sndDist R = sndDist S) :
+    shannonEntropy (pushDist (fun x => x j) (fstDist R)) -
+    shannonEntropy (pushDist (fun x => x j) (fstDist S)) ≤
+    RegistrationCore.mutualInfo R := by
+  let v := fun x : (Fin n → Bool) × Bool => (x.1 j,x.2)
+  have m (Q : ProbDist ((Fin n → Bool) × Bool)) :
+      fstDist (pushDist v Q) = pushDist (fun x => x j) (fstDist Q) := by
+    simp only [fstDist,pushDist_pushDist]
+    rfl
+  have t : sndDist (pushDist v S) = sndDist S := by
+    rw [sndDist,pushDist_pushDist]
+    rfl
+  have c := shannonEntropy_le_add_marginals (pushDist v S)
+  change shannonEntropy (pushDist v R) = shannonEntropy (pushDist v S) at eq
+  rw [m,t,← same,← eq,shannonEntropy_eq_add_condEntropy,m] at c
+  have dpi : condEntropy R ≤ condEntropy (pushDist v R) :=
+    condEntropy_le_push R (fun x => x j)
+  unfold RegistrationCore.mutualInfo
+  linarith only [c,dpi]
+
+theorem one_gain (j : Fin n) :
+    shannonEntropy (pushDist (fun x => x j) (sndDist (flipped b P))) -
+    shannonEntropy (pushDist (fun x => x j) (sndDist P)) ≤
+    RegistrationCore.mutualInfo (bitView b (flipped b P)) := by
+  let view := fun x : (Fin n → Bool) × Bool => (x.1 j,x.2)
+  let e := fun x : Bool × Bool => (x.2 ^^ x.1,x.2)
+  have inj : Function.Injective e := by
+    rintro ⟨x,c⟩ ⟨y,d⟩ h
+    obtain ⟨h₁,rfl⟩ := Prod.mk.inj h
+    cases c <;> simp_all [e]
+  have eq : pushDist view (bitView b (flipped b P)) =
+      pushDist e (pushDist view (bitView b P)) := by
+    simp only [bitView,flipped,pushDist_pushDist]
+    apply congrArg (fun g => pushDist g P)
+    rfl
+  rw [← bit_marginal b,← bit_marginal b P]
+  apply bit_projection
+  · change shannonEntropy (pushDist view _) = _
+    rw [eq,shannonEntropy_push_of_injective inj]
+  · simp only [sndDist,bitView,flipped,pushDist_pushDist]
+    rfl
+
+theorem flip_gain :
+    targetTC (sndDist (flipped b P)) - targetTC (sndDist P) ≤
+    (n - 1 : ℝ) * RegistrationCore.mutualInfo (bitView b (flipped b P)) +
+    RegistrationCore.mutualInfo (bitView b P) := by
+  have h := Finset.sum_le_sum (s := Finset.univ) (fun j _ => one_gain b P j)
+  rw [Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul] at h
+  unfold targetTC
+  linarith [bit_gain b P]
+
+theorem flip_ceiling (hn : 0 < n) (free : RegistrationCore.mutualInfo (bitView b P) = 0) :
+    targetTC (sndDist (flipped b P)) - targetTC (sndDist P) ≤
+    (n - 1 : ℝ) * shannonEntropy (pushDist b (fstDist P)) := by
+  have h := flip_gain b P
+  rw [free,add_zero,bit_read] at h
+  exact h.trans (mul_le_mul_of_nonneg_left (sub_le_self _ (condEntropy_nonneg _))
+    (sub_nonneg.mpr (by exact_mod_cast hn)))
+
+def readyArray (n : ℕ) (μ : ProbDist (Fin (2^k))) :=
+  pushDist (fun i => (i,fun _ : Fin n => false)) μ
+
+theorem flip_attain (hn : 0 < n) (μ : ProbDist (Fin (2^k))) :
+    targetTC (sndDist (flipped b (readyArray n μ))) - targetTC (sndDist (readyArray n μ)) =
+      (n - 1 : ℝ) * shannonEntropy (pushDist b μ) := by
+  let diag := fun c : Bool => fun _ : Fin n => c
+  have inj : Function.Injective diag := fun _ _ h => congrFun h ⟨0,hn⟩
+  have after : sndDist (flipped b (readyArray n μ)) = pushDist diag (pushDist b μ) := by
+    simp only [sndDist,flipped,readyArray,pushDist_pushDist]
+    apply congrArg (fun g => pushDist g μ)
+    funext i j
+    simp [splitControl,sharedFlip,diag]
+  have before : sndDist (readyArray n μ) = pushDist (fun _ => fun _ : Fin n => false) μ := by
+    rw [sndDist,readyArray,pushDist_pushDist]
+    rfl
+  have m (j : Fin n) : pushDist (fun x => x j) (sndDist (flipped b (readyArray n μ))) =
+      pushDist b μ := by
+    rw [after,pushDist_pushDist,pushDist_pushDist]
+    rfl
+  have z (j : Fin n) : pushDist (fun x => x j) (sndDist (readyArray n μ)) =
+      pushDist (fun _ => false) μ := by
+    rw [before,pushDist_pushDist]
+    rfl
+  simp only [targetTC,m,z,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+  rw [after,before,shannonEntropy_push_of_injective inj,pushDist_const,pushDist_const,
+    shannonEntropy_pointMass,shannonEntropy_pointMass]
+  ring
+
+theorem ready_cost (μ : ProbDist (Fin (2^k))) :
+    targetAccount (flipped b (readyArray n μ)) = n * Real.log 2 := by
+  rw [flipped,control_balance,target_identity]
+  have h := shannonEntropy_eq_add_condEntropy (readyArray n μ)
+  have e : fstDist (readyArray n μ) = μ := by
+    rw [fstDist,readyArray,pushDist_pushDist]
+    ext i
+    simp [pushDist_prob,Function.comp_def,Finset.sum_filter]
+  rw [e] at h
+  have inj : Function.Injective (fun i : Fin (2^k) => (i,fun _ : Fin n => false)) :=
+    fun _ _ he => congrArg Prod.fst he
+  unfold readyArray at *
+  rw [shannonEntropy_push_of_injective inj] at h
+  linarith
+
+end
+end TargetBalance
+
 end CurrentVote
 
 end FinitePeak
@@ -39478,5 +39687,20 @@ end QuarterField
 #print axioms split_decode
 #print axioms decoded_action
 #print axioms decoded_fanout
+#print axioms local_nonneg
+#print axioms target_identity
+#print axioms control_balance
+#print axioms control_heat
+#print axioms control_preparation
+#print axioms bit_entropy
+#print axioms bit_marginal
+#print axioms bit_read
+#print axioms bit_gain
+#print axioms bit_projection
+#print axioms one_gain
+#print axioms flip_gain
+#print axioms flip_ceiling
+#print axioms flip_attain
+#print axioms ready_cost
 end
 end SpineCutBudget.Orbit
