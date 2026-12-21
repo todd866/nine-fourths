@@ -1369,6 +1369,18 @@ Suppose preparation takes two independent uniform targets to the joint law of U 
 
 This is a bound on heat exported in one specified preparation. It excludes the record supply, implementation of the reversible interaction, and any later recovery of the targets. The thermodynamic process here is specified by its endpoints and second law. Attaining equality in that model supplies no finite-rate physical protocol.
 
+### Can the record act one mode at a time while conserving energy?
+
+The simplest controlled addition leaves the control untouched and moves the target by the control value. [Orbit.bare_add_iff](../checks/SpineOrbit.lean#L28773) forces the target energy to be constant if this must conserve their additive energy on every input.
+
+Instead give the target a source level and a complementary load level. On matching labels, add the current control to both labels modulo the alphabet size. Leave unmatched pairs fixed. For the finite Kerr–Newman ladder, [Orbit.local_rotor_gate](../checks/SpineOrbit.lean#L28807) proves that the resulting permutation is unitary and conserves both energy and angular momentum. A contact uses one control and the composite pair, hence three elementary labels. No spatial adjacency is assumed.
+
+Pass the record once, then each of n masks once. [Orbit.local_record](../checks/SpineOrbit.lean#L28794) counts n+1 contacts and recovers the exact collective gate on the matched sector. The source debit depends on the final label by [Orbit.local_rotor_draw](../checks/SpineOrbit.lean#L28820). Modular wrap can return energy. [Orbit.local_information](../checks/SpineOrbit.lean#L28909) gives the [same group correlation](#can-a-small-record-organise-a-relationship-across-many-reversible-modes) when only the load and masks are read.
+
+Even with arbitrary reuse of intermediate values, a binary scalar computation of this blank-target function needs at least ⌈log₂(n+1)⌉ layers by [Orbit.blank_depth](../checks/SpineOrbit.lean#L28886). This counts dependency layers. It imposes no duration on them and gives no general lower bound for all ways to correlate groups.
+
+The compensating source carries a copy of the final load label. With at least one mask, [Orbit.matched_distribution](../checks/SpineOrbit.lean#L28919) gives a uniform common label even for a fixed controller. By [Orbit.matched_clear](../checks/SpineOrbit.lean#L28935) the minimum heat budget for jointly clearing the pair in isolation is kT log q, since there is just one random label. This accounting excludes the rest of the group, any recovery by running the contacts backwards and the work of restoring the physical source. It should not be added automatically to the [target preparation budget](#what-does-it-cost-to-prepare-the-groups-that-a-record-coordinates).
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1408,6 +1420,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Local control | [Orbit.bare_add_iff](../checks/SpineOrbit.lean#L28773) | Unchanged control and target addition conserve additive energy for every input exactly for a flat target spectrum. | No compensating system in this test. |
+| Local control | [Orbit.local_record](../checks/SpineOrbit.lean#L28794) | One record contact and one per mask implement the collective addition. | A contact reads one label and a composite source and load. |
+| Local control | [Orbit.local_rotor_gate](../checks/SpineOrbit.lean#L28807) | Each contact is unitary and commutes with the total energy and angular momentum operators. | Matched finite Kerr–Newman levels with complementary receiver levels. |
+| Local control | [Orbit.local_rotor_draw](../checks/SpineOrbit.lean#L28820) | The final target label fixes the source debit in energy and angular momentum. | The run begins at label zero. Steps can wrap and reverse the transfer. |
+| Local control | [Orbit.local_information](../checks/SpineOrbit.lean#L28909) | Two groups retain exactly the record entropy in shared information after the local passes. | Independent uniform masks and blank matched pairs. |
+| Local control | [Orbit.control_depth](../checks/SpineOrbit.lean#L28878) | Computing the full target value needs at least ceiling log base two of n+2 layers. | Two scalar inputs per operation, arbitrary target input. |
+| Local control | [Orbit.blank_depth](../checks/SpineOrbit.lean#L28886) | For an initially blank target the lower bound is ceiling log base two of n+1. | Applies to the specified target function. |
+| Local control | [Orbit.matched_distribution](../checks/SpineOrbit.lean#L28919) | The source and load finish with identical uniform labels for any record law. | At least one independent uniform mask. |
+| Local control | [Orbit.matched_clear](../checks/SpineOrbit.lean#L28935) | Jointly resetting those labels without side information has threshold kT log q. | An entropy budget without a physical recharge protocol. |
 | Target preparation | [Orbit.split_coupling](../checks/SpineOrbit.lean#L28640) | Reusing the record addition with nonblank targets shifts both by the same label. | Additive control on a finite abelian group. |
 | Target preparation | [Orbit.group_information](../checks/SpineOrbit.lean#L28645) | Adding independent masks preserves mutual information between the two shifted target labels. | Each group retains all its own modes. |
 | Target preparation | [Orbit.noisy_information](../checks/SpineOrbit.lean#L28657) | Output mutual information is log alphabet size minus the entropy of the initial target difference. | A common uniform record independent of the target pair. |
@@ -4071,6 +4092,11 @@ python3 tools/registration_map.py --route Orbit.noisy_information Orbit.collecti
 python3 tools/registration_map.py --route Orbit.independent_target_budget Orbit.difference_cost
 python3 tools/registration_map.py --route Orbit.sharp_target_budget Orbit.shift_entropy
 python3 tools/registration_map.py --route Orbit.flat_target_blind Orbit.group_information
+python3 tools/registration_map.py --route Orbit.local_information Orbit.pass_sum
+python3 tools/registration_map.py --route Orbit.local_information Orbit.paired_information
+python3 tools/registration_map.py --route Orbit.local_rotor_gate Orbit.add_matched_conserves
+python3 tools/registration_map.py --route Orbit.matched_clear Orbit.partial_flat
+python3 tools/registration_map.py --route Orbit.blank_depth Orbit.input_cone
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

@@ -28749,6 +28749,204 @@ theorem matched_noise (n m : ℕ) (p : ProbDist A) :
 
 end TargetNoise
 
+section LocalControl
+variable {A : Type} [AddCommGroup A] [DecidableEq A]
+
+/-- A control and a composite target. Only matched source and load labels move. -/
+def addMatched (x : A × A × A) :=
+  if x.2.1 = x.2.2 then (x.1,x.2.1 + x.1,x.2.2 + x.1) else x
+
+def subMatched (x : A × A × A) :=
+  if x.2.1 = x.2.2 then (x.1,x.2.1 - x.1,x.2.2 - x.1) else x
+
+theorem add_matched_reverse : Function.LeftInverse (subMatched (A := A)) addMatched := by
+  rintro ⟨r,a,b⟩
+  by_cases eq : a = b <;> simp [addMatched,subMatched,eq]
+
+theorem add_matched_conserves (C E : A → ℝ) (base : ℝ) (x : A × A × A) :
+    let level := fun y : A × A × A => C y.1 + (E y.2.1 + (base - E y.2.2))
+    level (addMatched x) = level x := by
+  rcases x with ⟨r,a,b⟩
+  by_cases eq : a = b <;> simp [addMatched,eq]
+
+omit [DecidableEq A] in
+theorem bare_add_iff (C E : A → ℝ) :
+    (∀ a b, C a + E (b+a) = C a + E b) ↔ ∀ b, E b = E 0 := by
+  constructor
+  · intro h b
+    simpa using h b 0
+  · intro h a b
+    rw [h (b+a),h b]
+
+def passControl (s : A × A) (a : A) := (addMatched (a,s)).2
+
+theorem pass_sum (xs : List A) (b : A) :
+    xs.foldl passControl (b,b) = (b + xs.sum,b + xs.sum) := by
+  induction xs generalizing b with
+  | nil => simp
+  | cons a xs ih =>
+    rw [List.foldl_cons,show passControl (b,b) a = (b+a,b+a) by simp [passControl,addMatched],
+      ih,List.sum_cons,add_assoc]
+
+noncomputable def recordInputs {n : ℕ} (a : A) (u : Fin n → A) :=
+  a :: (Finset.univ.toList.map u)
+
+theorem local_record {n : ℕ} (a b : A) (u : Fin n → A) :
+    let z := (coupleRecord n (a,b,u)).2.1
+    (recordInputs a u).length = n+1 ∧
+    (recordInputs a u).foldl passControl (b,b) = (z,z) := by
+  intro z
+  rw [pass_sum,recordInputs,List.sum_cons,← List.sum_toFinset u Finset.univ.nodup_toList,
+    Finset.toList_toFinset]
+  exact ⟨by simp,rfl⟩
+
+open scoped Fin.CommRing
+variable {N : ℕ} [NeZero N]
+open KerrNewman
+
+theorem local_rotor_gate (pc : BlackHole.PhysicalConstants) (S J Q m : ℝ) (C : Fin N → ℝ) :
+    let U := basisMove (addMatched (A := Fin N))
+    let H := Matrix.diagonal fun x : Fin N × Fin N × Fin N =>
+      ((C x.1 + (trackEnergy pc S J Q m x.2.1 + trackLoad pc S J Q m x.2.2) : ℝ) : ℂ)
+    let L := Matrix.diagonal fun x : Fin N × Fin N × Fin N =>
+      ((trackJ J m x.2.1 + x.2.2.val*m : ℝ) : ℂ)
+    Uᴴ * U = 1 ∧ H * U = U * H ∧ L * U = U * L := by
+  refine ⟨basis_unitary add_matched_reverse.injective,
+    basis_conserves _ (add_matched_conserves C (trackEnergy pc S J Q m) (knEnergy pc S J Q)),?_⟩
+  apply basis_conserves
+  rintro ⟨r,a,b⟩
+  by_cases eq : a = b <;> simp [addMatched,eq,trackJ]
+
+theorem local_rotor_draw (pc : BlackHole.PhysicalConstants) (S J Q m : ℝ)
+    {n : ℕ} (a : Fin N) (u : Fin n → Fin N) :
+    let z := (collective (a,u)).1
+    let out := (recordInputs a u).foldl passControl (0,0)
+    out = (z,z) ∧ trackLoad pc S J Q m out.2 = spinDraw pc S J Q (z.val*m) ∧
+      J - trackJ J m out.1 = z.val*m := by
+  intro z out
+  have eq : out = (z,z) := (local_record a 0 u).2
+  rw [eq]
+  exact ⟨rfl,rfl,sub_sub_cancel _ _⟩
+
+end LocalControl
+
+section ContactDepth
+variable {A I : Type}
+
+/-- Each scalar output reads at most two preceding scalar outputs.
+Ancilla constants and arbitrary reuse of earlier wires are allowed. -/
+inductive TwoInput (I A : Type) : ℕ → ((I → A) → A) → Prop
+  | input (i : I) : TwoInput I A 0 (fun x => x i)
+  | fixed (a : A) : TwoInput I A 0 (fun _ => a)
+  | next {k : ℕ} {f g : (I → A) → A} (op : A → A → A)
+      (left : TwoInput I A k f) (right : TwoInput I A k g) :
+      TwoInput I A (k+1) (fun x => op (f x) (g x))
+
+theorem input_cone {d : ℕ} {f : (I → A) → A} (h : TwoInput I A d f) :
+    ∃ s : Finset I, s.card ≤ 2^d ∧ ∀ x y, (∀ i ∈ s, x i = y i) → f x = f y := by
+  classical
+  induction h with
+  | input i => exact ⟨{i},by simp,fun _ _ eq => eq i (by simp)⟩
+  | fixed a => exact ⟨∅,by simp,fun _ _ _ => rfl⟩
+  | @next k f g op _ _ l r =>
+    obtain ⟨s,hs,ls⟩ := l
+    obtain ⟨t,ht,rt⟩ := r
+    refine ⟨s ∪ t,(Finset.card_union_le _ _).trans ?_,?_⟩
+    · rw [pow_succ]; omega
+    · intro x y eq
+      dsimp only
+      rw [ls x y (fun i hi => eq i (Finset.mem_union_left _ hi)),
+        rt x y (fun i hi => eq i (Finset.mem_union_right _ hi))]
+
+variable [AddCommGroup A] [Nontrivial A]
+
+theorem sum_depth [Fintype I] {d : ℕ} (h : TwoInput I A d (fun x => ∑ i, x i)) :
+    Nat.clog 2 (Fintype.card I) ≤ d := by
+  classical
+  obtain ⟨s,sz,det⟩ := input_cone h
+  have all : Finset.univ ⊆ s := by
+    intro i _
+    by_contra miss
+    obtain ⟨a,ha⟩ := exists_ne (0 : A)
+    have eq := det (fun j => if j = i then a else 0) (fun _ => 0)
+      (fun j hj => ite_eq_right (by rintro rfl; contradiction))
+    simp at eq
+    exact ha eq
+  rw [Nat.clog_le_iff_le_pow (by decide : 1 < 2)]
+  exact (Finset.card_univ.symm.le.trans (Finset.card_le_card all)).trans sz
+
+theorem control_depth {n d : ℕ}
+    (h : TwoInput (Option (Option (Fin n))) A d (fun x =>
+      (coupleRecord n (x (some none),x none,fun i => x (some (some i)))).2.1)) :
+    Nat.clog 2 (n+2) ≤ d := by
+  have h' : TwoInput (Option (Option (Fin n))) A d (fun x => ∑ i, x i) := by
+    simpa only [Fintype.sum_option,coupleRecord,Equiv.coe_fn_mk] using h
+  simpa using sum_depth h'
+
+theorem blank_depth {n d : ℕ}
+    (h : TwoInput (Option (Fin n)) A d (fun x =>
+      (collective (x none,fun i => x (some i))).1)) :
+    Nat.clog 2 (n+1) ≤ d := by
+  have h' : TwoInput (Option (Fin n)) A d (fun x => ∑ i, x i) := by
+    simpa only [Fintype.sum_option,collective,coupleRecord,Equiv.coe_fn_mk,zero_add] using h
+  simpa using sum_depth h'
+
+end ContactDepth
+
+section LocalInformation
+variable {A : Type} [AddCommGroup A] [DecidableEq A] [Fintype A]
+
+noncomputable def localOutput {n : ℕ} (a : A) (u : Fin n → A) :=
+  (((recordInputs a u).foldl passControl (0,0)).2,u)
+
+omit [Fintype A] in
+theorem local_output_eq {n : ℕ} (a : A) (u : Fin n → A) :
+    localOutput a u = collective (a,u) := by
+  unfold localOutput
+  rw [(local_record a 0 u).2]
+  rfl
+
+theorem local_information (p : ProbDist A) (n m : ℕ) :
+    RegistrationCore.mutualInfo (pushDist (fun x =>
+      (localOutput x.1 x.2.1,localOutput x.1 x.2.2)) (pairSupply p n m)) =
+        shannonEntropy p := by
+  simp only [local_output_eq]
+  exact paired_information p n m
+
+noncomputable def localPair {n : ℕ} (x : A × (Fin n → A)) :=
+  (recordInputs x.1 x.2).foldl passControl (0,0)
+
+theorem matched_distribution (p : ProbDist A) {n : ℕ} (hn : 0 < n) :
+    pushDist localPair (maskedInput p n) =
+      pushDist (fun a : A => (a,a)) ProbDist.uniform := by
+  have miss : PartialView (Prod.fst : A × (Fin n → A) → A) :=
+    Or.inr ⟨⟨0,hn⟩,fun _ _ _ _ => rfl⟩
+  have f : fstDist (pushDist collective (maskedInput p n)) = ProbDist.uniform := by
+    unfold fstDist
+    rw [partial_flat p _ miss,← flat_product]
+    exact fstDist_prod _ _
+  rw [← f]
+  unfold fstDist
+  rw [pushDist_pushDist,pushDist_pushDist]
+  congr 1
+  funext x
+  exact (local_record x.1 0 x.2).2
+
+theorem matched_clear (p : ProbDist A) {n : ℕ} (hn : 0 < n) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (maskedInput p n) localPair (fun _ => ()) (0,0) Q ↔
+      bath.kT * Real.log (Fintype.card A) ≤ Q := by
+  have inj : Function.Injective (fun y : A × A => (y,())) :=
+    fun _ _ h => congrArg Prod.fst h
+  have diag : Function.Injective (fun a : A => (a,a)) :=
+    fun _ _ h => congrArg Prod.fst h
+  have eq := shannonEntropy_push_of_injective inj (pushDist localPair (maskedInput p n))
+  rw [pushDist_pushDist] at eq
+  rw [RecordRecovery.clear_given_iff,pushDist_const,shannonEntropy_pointMass,sub_zero]
+  change bath.kT * shannonEntropy (pushDist ((fun y : A × A => (y,())) ∘ localPair) _) ≤ _ ↔ _
+  rw [eq,matched_distribution p hn,shannonEntropy_push_of_injective diag,shannonEntropy_uniform]
+
+end LocalInformation
+
 end CurrentVote
 
 end FinitePeak
@@ -30509,5 +30707,20 @@ end QuarterField
 #print axioms flat_target_blind
 #print axioms sharp_target_budget
 #print axioms matched_noise
+#print axioms add_matched_reverse
+#print axioms add_matched_conserves
+#print axioms bare_add_iff
+#print axioms pass_sum
+#print axioms local_record
+#print axioms local_rotor_gate
+#print axioms local_rotor_draw
+#print axioms input_cone
+#print axioms sum_depth
+#print axioms control_depth
+#print axioms blank_depth
+#print axioms local_output_eq
+#print axioms local_information
+#print axioms matched_distribution
+#print axioms matched_clear
 end
 end SpineCutBudget.Orbit
