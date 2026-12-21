@@ -10113,6 +10113,322 @@ theorem sampled_mode (P : LadderState ℕ) (i : Fin n) (k l : ℕ) (x : ℝ)
   rw [(frequency_iff D i k).mp gate]
   exact sampled_frequency P k l x D.κ pos
 
+
+section Inference
+
+abbrev BiasVector (n : ℕ) := Fin n → Set.Ioo (0 : ℝ) 1
+
+variable (C : Design d n) (q : ℝ → BiasVector n)
+
+def inferred (s : BiasVector n) : ArrayData d n where
+  ħ := C.ħ
+  hp := C.hp
+  κ := C.κ
+  kp := C.kp
+  row := C.row
+  «ω» i := angularRate C.κ (s i)
+  wp i := mul_pos C.kp (div_pos (neg_pos.mpr
+    (Real.log_neg (s i).2.1 (s i).2.2)) (by positivity))
+
+theorem inferred_base (s : BiasVector n) (i : Fin n) :
+    (inferred C s).base i = (s i).val := by
+  simp only [ArrayData.base,inferred,rindlerBase,angularRate]
+  have h := C.kp
+  rw [show -2 * Real.pi * (C.κ * (-Real.log (s i).val / (2 * Real.pi))) / C.κ =
+    Real.log (s i).val by field_simp]
+  exact Real.exp_log (s i).2.1
+
+def Accurate (j : ℕ) (s : BiasVector n) :=
+  ∀ i, |(s i).val - bias (C.extra i)| ≤ searchRadius j (trialTolerance j)
+
+variable (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (ok : ∀ t, Accurate C (steps t) (q t))
+
+include long ok in
+theorem inferred_limit (i : Fin n) :
+    Tendsto (fun t => (inferred C (q t)).base i) (𝓝[≠] 0) (𝓝 ((modes C).base i)) := by
+  have b := (bias_iff ((modes C).valid i).1 ((modes C).valid i).2 (C.extra i)).mp
+    (bank_exact C.hp C.kp C.extra C.row i)
+  simp only [inferred_base,b]
+  apply tendsto_iff_dist_tendsto_zero.mpr
+  simp only [Real.dist_eq]
+  exact squeeze_zero (fun _ => abs_nonneg _) (fun t => ok t i) (trial_shrink.1.comp long)
+
+include long deep ok in
+theorem inferred_flux (u : Fin d → ℝ) :
+    Tendsto (fun t => arrayFlux (inferred C (q t)) initial C.extra depth u t)
+      (𝓝[≠] 0) (𝓝 (u ⬝ᵥ ((modes C).form (modes C).energyWeight *ᵥ u))) := by
+  simp only [sign_flux_exact]
+  rw [ArrayData.quadratic]
+  unfold ContactField.heat
+  apply tendsto_finsetSum
+  intro i _
+  simp only [ContactField.born,ArrayData.energyWeight,mul_assoc ((modes C).ħ * (modes C).ω i)]
+  have b := (bias_iff ((modes C).valid i).1 ((modes C).valid i).2 (C.extra i)).mp
+    (bank_exact C.hp C.kp C.extra C.row i)
+  have e := inferred_limit C q long ok i
+  simp only [inferred_base,b] at e
+  have w := (((e.log (selected (C.extra i)).1.1.ne').neg.div_const (2 * Real.pi)).const_mul C.κ).const_mul C.ħ
+  exact w.mul (moving_pop (initial i) ((modes C).valid i).1
+    (fun t => ((inferred C (q t)).valid i).1) ((modes C).valid i).2
+    (inferred_limit C q long ok i) deep (C.row i ⬝ᵥ u))
+
+include long deep ok in
+theorem inferred_information (i : Fin n) (a : ℝ) :
+    Tendsto (fun t => CutStationarity.mutualInfo
+      (signJoint (initial i) ((inferred C (q t)).valid i).1 (C.extra i+2) (depth t) (t*a)) / t^2)
+      (𝓝[≠] 0) (𝓝 (Response.contrast ((modes C).base i) * a^2 *
+        (-Real.log ((modes C).base i)))) := by
+  let k := C.extra i
+  let f := fun t => (inferred C (q t)).base i
+  let p := fun t => ((inferred C (q t)).valid i).1
+  let g := fun t => ContactField.gain (initial i) (p t) (depth t) (t*a)
+  let I := fun t => CutStationarity.mutualInfo (signJoint (initial i) (p t) (k+2) (depth t) (t*a))
+  have base := inferred_limit C q long ok i
+  have lim := moving_gain (initial i) ((modes C).valid i).1 p ((modes C).valid i).2 base deep a
+  have vanish : Tendsto (fun t => |2 * collision (f t) ^ (k+2) - 1|) (𝓝[≠] 0) (𝓝 0) := by
+    have e : Tendsto (fun t => collision (f t)) (𝓝[≠] 0) (𝓝 (collision ((modes C).base i))) := by
+      simp only [collision_eq]
+      have h := ((modes C).valid i).1
+      exact (tendsto_const_nhds.add (base.pow 2)).div ((tendsto_const_nhds.add base).pow 2)
+        (by positivity)
+    have z := (sign_iff _ _).mp (bank_exact C.hp C.kp C.extra C.row i)
+    have h := (((e.pow (k+2)).const_mul 2).sub_const 1).abs
+    rw [show collision ((modes C).base i) ^ (k+2) = 1/2 from z] at h
+    norm_num at h
+    exact h
+  have bound := vanish.mul lim
+  rw [zero_mul] at bound
+  have gap : Tendsto (fun t => (g t - I t) / t^2) (𝓝[≠] 0) (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds bound ?_ ?_
+    · intro t
+      exact div_nonneg (sign_gap (initial i) (p t) (k+2) (depth t) (t*a)).1 (sq_nonneg _)
+    · intro t
+      dsimp only
+      rw [← mul_div_assoc]
+      exact div_le_div_of_nonneg_right (sign_gap (initial i) (p t) (k+2) (depth t) (t*a)).2 (sq_nonneg _)
+  have e := lim.sub gap
+  rw [sub_zero] at e
+  apply e.congr'
+  filter_upwards with t
+  rw [sub_div,sub_sub_cancel]
+
+
+
+include long deep ok in
+theorem inferred_signal (u : Fin d → ℝ) :
+    Tendsto (fun t => arraySignal (inferred C (q t)) initial C.extra depth u t)
+      (𝓝[≠] 0) (𝓝 (u ⬝ᵥ ((modes C).form (modes C).entropyWeight *ᵥ u))) := by
+  rw [ArrayData.quadratic]
+  unfold arraySignal
+  apply tendsto_finsetSum
+  intro i _
+  rw [ArrayData.entropyWeight,mul_right_comm]
+  exact inferred_information initial C q long deep ok i (C.row i ⬝ᵥ u)
+
+
+def idealBias (i : Fin n) : Set.Ioo (0 : ℝ) 1 :=
+  ⟨bias (C.extra i),(selected (C.extra i)).1⟩
+
+theorem ideal_accurate (j : ℕ) : Accurate C j (idealBias C) := by
+  intro i
+  simp only [idealBias,sub_self,abs_zero,searchRadius]
+  exact le_trans (by positivity) (le_max_right _ _)
+
+theorem uniform_trial (steps : ℝ → ℕ) (g : ℝ → BiasVector n → ℝ) (v : ℝ)
+    (all : ∀ s : ℝ → BiasVector n, (∀ t, Accurate C (steps t) (s t)) →
+      Tendsto (fun t => g t (s t)) (𝓝[≠] 0) (𝓝 v)) {ε : ℝ} (pos : 0 < ε) :
+    ∀ᶠ t in 𝓝[≠] (0 : ℝ), ∀ s, Accurate C (steps t) s → |g t s - v| < ε := by
+  let Bad := fun t s => Accurate C (steps t) s ∧ ε ≤ |g t s - v|
+  let pick := fun t => if h : ∃ s, Bad t s then h.choose else idealBias C
+  have good (t : ℝ) : Accurate C (steps t) (pick t) := by
+    unfold pick
+    split
+    · rename_i h
+      exact h.choose_spec.1
+    exact ideal_accurate _ _
+  filter_upwards [Metric.tendsto_nhds.mp (all pick good) ε pos] with t near
+  rw [Real.dist_eq] at near
+  intro s h
+  by_contra! e
+  have existsBad : ∃ s, Bad t s := ⟨s,h,e⟩
+  unfold pick at near
+  rw [dite_eq_left existsBad] at near
+  exact near.not_ge existsBad.choose_spec.2
+
+
+/-- Each marginal has the search law. No independence across modes
+is required for the simultaneous estimate. -/
+def Sampled (j : ℕ) (p : ProbDist X) (s : X → BiasVector n) :=
+  ∀ i (bad : ℝ → Prop), eventMass p (fun w => bad (s w i).val) =
+    searchMass (initial i) (C.extra i) 0 (trialCount j) 0 (trialTolerance j) bad j fullBand
+
+omit [DecidableEq X] in
+theorem array_risk {j : ℕ} (p : ProbDist X) (s : X → BiasVector n)
+    (samples : Sampled initial C j p s) (bad : X → Prop)
+    (safe : ∀ w, Accurate C j (s w) → ¬ bad w) :
+    eventMass p bad ≤ n * trialTolerance j := by
+  let miss := fun i (w : X) => searchRadius j (trialTolerance j) < |(s w i).val - bias (C.extra i)|
+  have one (i : Fin n) : eventMass p (miss i) ≤ trialTolerance j := by
+    rw [samples i (fun q => searchRadius j (trialTolerance j) < |q - bias (C.extra i)|)]
+    exact (search_certificate _ _ _ _ (by unfold trialCount; positivity)
+      (by unfold trialTolerance; positivity) _).trans (trial_risk j)
+  calc
+    eventMass p bad ≤ ∑ i, eventMass p (miss i) := by
+      unfold eventMass
+      rw [Finset.sum_comm]
+      apply Finset.sum_le_sum
+      intro w _
+      have h (i : Fin n) (_ : i ∈ Finset.univ) : 0 ≤ if miss i w then p.prob w else 0 :=
+        by split <;> first | exact p.nonneg _ | exact le_rfl
+      split
+      · rename_i e
+        have out : ¬ Accurate C j (s w) := fun ok => safe w ok e
+        unfold Accurate at out
+        push Not at out
+        obtain ⟨i,hi⟩ := out
+        have l := Finset.single_le_sum h (Finset.mem_univ i)
+        rwa [ite_eq_left (show miss i w from hi)] at l
+      exact Finset.sum_nonneg h
+    _ ≤ ∑ _ : Fin n, trialTolerance j := Finset.sum_le_sum fun i _ => one i
+    _ = _ := by simp
+
+def jointRead (depth : ℝ → ℕ) (u : Fin d → ℝ) (t : ℝ) (s : BiasVector n) :=
+  (arrayFlux (inferred C s) initial C.extra depth u t,
+    arraySignal (inferred C s) initial C.extra depth u t)
+
+def formRead (u : Fin d → ℝ) :=
+  (u ⬝ᵥ ((modes C).form (modes C).energyWeight *ᵥ u),
+    u ⬝ᵥ ((modes C).form (modes C).entropyWeight *ᵥ u))
+
+include long deep in
+theorem uniform_array (U : Finset (Fin d → ℝ)) {ε : ℝ} (pos : 0 < ε) :
+    ∀ᶠ t in 𝓝[≠] (0 : ℝ), ∀ s, Accurate C (steps t) s →
+      ∀ u ∈ U, dist (jointRead initial C depth u t s) (formRead C u) < ε := by
+  have each (u : Fin d → ℝ) :
+      ∀ᶠ t in 𝓝[≠] (0 : ℝ), ∀ s, Accurate C (steps t) s →
+        dist (jointRead initial C depth u t s) (formRead C u) < ε := by
+    have a := uniform_trial C steps (fun t s => (jointRead initial C depth u t s).1)
+      (formRead C u).1 (fun s ok => inferred_flux initial C s long deep ok u) pos
+    have b := uniform_trial C steps (fun t s => (jointRead initial C depth u t s).2)
+      (formRead C u).2 (fun s ok => inferred_signal initial C s long deep ok u) pos
+    filter_upwards [a,b] with t h g
+    intro s hs
+    rw [Prod.dist_eq,max_lt_iff,Real.dist_eq,Real.dist_eq]
+    exact ⟨h s hs,g s hs⟩
+  filter_upwards [(Filter.eventually_all_finset U).mpr (fun u _ => each u)] with t h
+  exact fun s hs u hu => h u hu s hs
+
+include long deep in
+theorem joint_risk (U : Finset (Fin d → ℝ)) {ε : ℝ} (pos : 0 < ε) :
+    ∀ᶠ t in 𝓝[≠] (0 : ℝ), ∀ {Ω : Type} [Fintype Ω] (p : ProbDist Ω) (s : Ω → BiasVector n),
+      Sampled initial C (steps t) p s →
+      eventMass p (fun w => ∃ u ∈ U, ε ≤ dist (jointRead initial C depth u t (s w)) (formRead C u))
+        ≤ n * trialTolerance (steps t) := by
+  filter_upwards [uniform_array initial C long deep U pos] with t h
+  intro Ω _ p s hs
+  apply array_risk initial C p s hs
+  rintro w ok ⟨u,hu,fail⟩
+  exact (h _ ok u hu).not_ge fail
+
+
+omit [DecidableEq X] in
+theorem event_overlap (p : ProbDist X) (A B : X → Prop)
+    (small : eventMass p A + eventMass p B < 1) : ∃ w, ¬ A w ∧ ¬ B w := by
+  by_contra h
+  apply small.not_ge
+  unfold eventMass
+  rw [← Finset.sum_add_distrib,← p.sum_eq_one]
+  apply Finset.sum_le_sum
+  intro w _
+  have g := p.nonneg w
+  split_ifs with a b b
+  · exact le_add_of_nonneg_right g
+  · simp
+  · simp
+  · exact (h ⟨w,a,b⟩).elim
+
+def Reads {Ω : ℝ → Type} [∀ t, Fintype (Ω t)] (p : ∀ t, ProbDist (Ω t))
+    (s : ∀ t, Ω t → BiasVector n) (steps depth : ℝ → ℕ)
+    (U : Finset (Fin d → ℝ)) (target : (Fin d → ℝ) → ℝ × ℝ) :=
+  ∀ ε > (0 : ℝ), ∀ᶠ t in 𝓝[≠] (0 : ℝ),
+    eventMass (p t) (fun w => ∃ u ∈ U, ε ≤ dist (jointRead initial C depth u t (s t w)) (target u))
+      ≤ n * trialTolerance (steps t)
+
+include long deep in
+theorem sampled_unique {Ω : ℝ → Type} [∀ t, Fintype (Ω t)] (p : ∀ t, ProbDist (Ω t))
+    (s : ∀ t, Ω t → BiasVector n) (samples : ∀ t, Sampled initial C (steps t) (p t) (s t))
+    (U : Finset (Fin d → ℝ)) (target : (Fin d → ℝ) → ℝ × ℝ) :
+    Reads initial C p s steps depth U target ↔ ∀ u ∈ U, formRead C u = target u := by
+  constructor
+  · intro h u hu
+    by_contra ne
+    have pos := half_pos (dist_pos.mpr ne)
+    have van := (trial_shrink.2.comp long).const_mul (n : ℝ)
+    rw [mul_zero] at van
+    obtain ⟨t,a,b,c⟩ := ((joint_risk initial C long deep U pos).and
+      ((h _ pos).and (van.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1/2))))).exists
+    change (n : ℝ) * trialTolerance (steps t) < 1/2 at c
+    have z := add_le_add (a (p t) (s t) (samples t)) b
+    obtain ⟨w,f,g⟩ := event_overlap (p t) _ _ (z.trans_lt (by linarith))
+    push Not at f g
+    have e := dist_triangle (formRead C u) (jointRead initial C depth u t (s t w)) (target u)
+    rw [dist_comm (formRead C u) (jointRead _ _ _ _ _ _)] at e
+    linarith [f u hu,g u hu]
+  intro eq ε pos
+  filter_upwards [joint_risk initial C long deep U pos] with t h
+  have E : (fun w => ∃ u ∈ U, ε ≤ dist (jointRead initial C depth u t (s t w)) (target u)) =
+      (fun w => ∃ u ∈ U, ε ≤ dist (jointRead initial C depth u t (s t w)) (formRead C u)) := by
+    funext w
+    exact propext (exists_congr fun u => and_congr_right fun hu => by rw [eq u hu])
+  rw [E]
+  exact h _ _ (samples t)
+
+
+include long deep in
+theorem sampled_horizon {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (design : M → Design d n) (seed : M → Fin n → LadderState ℕ)
+    (bath : M → ThermalBath) (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (cal : ∀ x, ∃ u i, (design x).row i ⬝ᵥ u ≠ 0 ∧
+      (bath x).kT * (formRead (design x) u).2 = (formRead (design x) u).1)
+    (flux : ∀ x, ∀ k ∈ fan hd, (formRead (design x) k).1 = (F.horizon x).deltaQ k)
+    {Ω : M → ℝ → Type} [∀ x t, Fintype (Ω x t)] (p : ∀ x t, ProbDist (Ω x t))
+    (s : ∀ x t, Ω x t → BiasVector n)
+    (samples : ∀ x t, Sampled (seed x) (design x) (steps t) (p x t) (s x t)) :
+    (∀ x, Reads (seed x) (design x) (p x) (s x) steps depth (fan hd)
+      (fun k => ((F.horizon x).deltaQ k,F.η * (F.horizon x).deltaA k))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  let A := fun x => modes (design x)
+  have test : ∀ x, ∃ u i, (A x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => excessSignal (A x) (seed x) (bath x) depth u t -
+        ContactField.heat (A x) (seed x) depth u t) (𝓝[≠] 0) (𝓝 0) := by
+    intro x
+    obtain ⟨u,i,hi,eq⟩ := cal x
+    refine ⟨u,i,hi,?_⟩
+    have e := (excess_limit (A x) (seed x) (bath x) deep u).sub (energy_limit (A x) (seed x) deep u)
+    change (bath x).kT * (u ⬝ᵥ ((A x).form (A x).entropyWeight *ᵥ u)) =
+      u ⬝ᵥ ((A x).form (A x).energyWeight *ᵥ u) at eq
+    rw [eq,sub_self] at e
+    exact e
+  rw [← finite_field hd F A seed deep bath temp test
+    (fun x k hk => by rw [← flux x k hk]; exact energy_limit (A x) (seed x) deep k)]
+  refine forall_congr' fun x => ?_
+  rw [sampled_unique (seed x) (design x) long deep (p x) (s x) (samples x)]
+  refine forall_congr' fun k => forall_congr' fun hk => ?_
+  have lim := excess_limit (A x) (seed x) (bath x) deep k
+  constructor
+  · intro h
+    have e : (formRead (design x) k).2 = F.η * (F.horizon x).deltaA k := congrArg Prod.snd h
+    rw [← e]
+    exact lim
+  intro h
+  exact Prod.ext (flux x k hk) (mul_left_cancel₀ (bath x).kT_pos.ne' (tendsto_nhds_unique lim h))
+
+end Inference
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -10715,5 +11031,18 @@ end Chart
 #print axioms trial_shrink
 #print axioms sampled_frequency
 #print axioms sampled_mode
+#print axioms inferred_base
+#print axioms inferred_limit
+#print axioms inferred_flux
+#print axioms inferred_information
+#print axioms inferred_signal
+#print axioms ideal_accurate
+#print axioms uniform_trial
+#print axioms array_risk
+#print axioms uniform_array
+#print axioms joint_risk
+#print axioms event_overlap
+#print axioms sampled_unique
+#print axioms sampled_horizon
 end
 end SpineCutBudget.Orbit
