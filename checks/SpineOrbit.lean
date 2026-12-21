@@ -12198,6 +12198,233 @@ theorem gate_latch (P : LadderState ℕ) (k m : ℕ) [NeZero (2*m)]
   rw [saved_law p v t pos short lap,show -v = 1 from neg_neg _]
   exact reference_positive p (first_positive P k) ne
 
+
+def phasedView (v : Fin r) (t : ℕ) (u : ZMod L × (Fin r → Bool)) : Device r Bool Bool :=
+  let y := (latchStep v)^[t] ((false,u.2),false,u.1)
+  (y.2.1,y.1.2)
+
+def phaseFlip (t : ℕ) : Equiv.Perm (ZMod L) where
+  toFun c := -(c + t)
+  invFun c := -(c + t)
+  left_inv c := by simp [add_comm]
+  right_inv c := by simp [add_comm]
+
+theorem latch_position (v : Fin r) (t : ℕ) (x : Latched r L) :
+    let y := (latchStep v)^[t] x
+    y.1 = (contactPerm false v)^[t] x.1 ∧ y.2.2 = x.2.2 + t := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Function.iterate_succ_apply']
+    change contactPerm false v _ = _ ∧ ((latchStep v)^[t] x).2.2 + 1 = _
+    rw [ih.1,ih.2,Function.iterate_succ_apply',Nat.cast_succ,add_assoc]
+    exact ⟨rfl,rfl⟩
+
+theorem latch_offset (v : Fin r) (t : ℕ) (x y : Latched r L)
+    (ring : x.1.2 = y.1.2) (phase : x.2.2 = y.2.2) :
+    xor ((latchStep v)^[t] x).2.1 ((latchStep v)^[t] y).2.1 = xor x.2.1 y.2.1 := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply']
+    change xor (xor _ (latchBit _ _)) (xor _ (latchBit _ _)) = _
+    rw [(latch_position v t x).1,(latch_position v t y).1,(latch_position v t x).2,
+      (latch_position v t y).2,(contact_walk v x.1 t).1,(contact_walk v y.1 t).1,phase,ring]
+    exact (show ∀ a b c : Bool, xor (xor a c) (xor b c) = xor a b by decide) _ _ _ |>.trans ih
+
+theorem phased_mirror (v : Fin r) (t : ℕ) (lap : (2*t) • (-v) = 0)
+    (c : ZMod L) (z : Fin r → Bool) :
+    phasedView v t (phaseFlip t c,fun i => z (-i)) = reflectRing r (phasedView v t (c,z)) := by
+  let U : Equiv.Perm (Latched r L) := latchStep v
+  let x : Latched r L := ((false,z),false,c)
+  let y := U^[t] x
+  let w : Latched r L := ((false,fun i => z (-i)),false,phaseFlip t c)
+  have fix (a : Latched r L) : (U^[t] a).1.2 = a.1.2 := by
+    funext i
+    unfold U
+    rw [(latch_position v t a).1,(contact_walk v a.1 t).1,lap,add_zero]
+  have rev : U^[t] (latchMirror y) = latchMirror x := by
+    have e : (U.symm)^[t] (latchMirror x) = latchMirror y := latch_reverse v x t
+    rw [← e]
+    exact (show Function.LeftInverse U U.symm from U.right_inv).iterate t _
+  have input : (latchMirror y).1.2 = w.1.2 := by
+    change (fun i => (U^[t] x).1.2 (-i)) = _
+    rw [fix]
+  have h : (latchMirror y).2.2 = w.2.2 := by
+    change -((latchStep v)^[t] x).2.2 = _
+    rw [(latch_position v t x).2]
+    rfl
+  have b := latch_offset v t (latchMirror y) w input h
+  change xor (U^[t] (latchMirror y)).2.1 (U^[t] w).2.1 = xor y.2.1 false at b
+  rw [rev] at b
+  change xor false (U^[t] w).2.1 = _ at b
+  apply Prod.ext
+  · exact (by simpa using b : (U^[t] w).2.1 = y.2.1)
+  exact (fix w).trans input.symm
+
+
+variable [NeZero L]
+
+def timedLaw (μ : ProbDist (ZMod L)) (p : ProbDist Bool) (v : Fin r) (t : ℕ) :=
+  pushDist (phasedView v t) (μ.prod (independentCopies r p))
+
+def phaseGap (μ : ProbDist (ZMod L)) (t : ℕ) :=
+  ∑ c, max (μ.prob c - μ.prob (phaseFlip t c)) 0
+
+theorem phase_bound (μ : ProbDist (ZMod L)) (p : ProbDist Bool) (v : Fin r)
+    (t : ℕ) (lap : (2*t) • (-v) = 0) (P : Program Bool Bool)
+    (test : (ℕ → Bool × Bool) → Prop) :
+    advantage (timedLaw μ p v t) P 1 test ≤ phaseGap μ t := by
+  let e : Equiv.Perm (Fin r → Bool) := Equiv.arrowCongr (Equiv.neg _) (Equiv.refl _)
+  let q := independentCopies r p
+  let f (c : ZMod L) (z : Fin r → Bool) := test (visibleTrace P 1 (phasedView v t (c,z)))
+  have eq (c : ZMod L) :
+      eventMass q (fun z => test (visibleTrace P (-1) (phasedView v t (phaseFlip t c,z)))) =
+        eventMass q (f c) := by
+    unfold eventMass
+    conv_lhs => rw [← Equiv.sum_comp e]
+    apply Finset.sum_congr rfl
+    intro z _
+    have inv : q.prob (e z) = q.prob z :=
+      Equiv.prod_comp (Equiv.neg (Fin r)) (fun i => p.prob (z i))
+    have mirror : phasedView v t (phaseFlip t c,e z) =
+        reflectRing r (phasedView v t (c,z)) := phased_mirror v t lap c z
+    simp only [f,mirror,trace_reflect,inv]
+  rw [advantage,timedLaw,← mapped_event,← mapped_event,product_event,product_event]
+  conv_lhs => rhs; rw [← Equiv.sum_comp (phaseFlip t)]
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_le_sum
+  intro c _
+  change μ.prob c * eventMass q (f c) - μ.prob (phaseFlip t c) *
+    eventMass q (fun z => test (visibleTrace P (-1) (phasedView v t (phaseFlip t c,z)))) ≤ _
+  rw [eq,← sub_mul]
+  have lo : 0 ≤ eventMass q (f c) := by
+    apply Finset.sum_nonneg
+    intro z _
+    split <;> first | exact q.nonneg _ | exact le_rfl
+  have hi : eventMass q (f c) ≤ 1 := by
+    rw [← q.sum_eq_one]
+    apply Finset.sum_le_sum
+    intro z _
+    split <;> first | exact q.nonneg _ | exact le_rfl
+  exact (mul_le_mul_of_nonneg_right (le_max_left _ 0) lo).trans
+    (mul_le_of_le_one_right (le_max_right _ _) hi)
+
+theorem random_phase (p : ProbDist Bool) (v : Fin r) (t : ℕ) (lap : (2*t) • (-v) = 0) :
+    blind (timedLaw (ProbDist.uniform (Ω := ZMod L)) p v t) := by
+  let q := timedLaw (ProbDist.uniform (Ω := ZMod L)) p v t
+  have a := phase_bound (ProbDist.uniform (Ω := ZMod L)) p v t lap passive (directionTest q)
+  rw [direction_optimal q] at a
+  have zero : phaseGap (ProbDist.uniform (Ω := ZMod L)) t = 0 := by
+    simp [phaseGap,ProbDist.uniform]
+  rw [zero] at a
+  apply (direction_iff q).mpr
+  have le (x : Device r Bool Bool) : q.prob x ≤ q.prob (reflectRing r x) := by
+    have b : max (q.prob x - q.prob (reflectRing r x)) 0 ≤ directionGap q :=
+      Finset.single_le_sum (f := fun z => max (q.prob z - q.prob (reflectRing r z)) 0)
+        (fun _ _ => le_max_right _ _) (Finset.mem_univ _)
+    exact sub_nonpos.mp ((le_max_left _ _).trans (b.trans a))
+  intro x
+  exact le_antisymm (by simpa [reflectRing] using le (reflectRing r x)) (le x)
+
+
+theorem phase_reset (L : ℕ) [NeZero L] (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (ProbDist.uniform (Ω := ZMod L)) id (fun _ => ()) 0 Q ↔
+      bath.kT * Real.log L ≤ Q := by
+  have inj : Function.Injective (fun c : ZMod L => (id c,())) := fun _ _ h => congrArg Prod.fst h
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,pushDist_const,
+    shannonEntropy_pointMass,sub_zero,shannonEntropy_uniform,ZMod.card]
+
+theorem prepared_phase (p : ProbDist Bool) (v : Fin r) (L t : ℕ) [NeZero L] :
+    timedLaw (ProbDist.pointMass (0 : ZMod L)) p v t =
+      pushDist (savedView L t v) (independentCopies r p) := by
+  ext x
+  rw [← singleton_event,← singleton_event _ x,timedLaw,← mapped_event,← mapped_event,product_event]
+  simp only [ProbDist.pointMass,ite_mul,one_mul,zero_mul,Finset.sum_ite_eq',
+    Finset.mem_univ,ite_true]
+  rfl
+
+theorem phase_first (μ : ProbDist (ZMod L)) (p : ProbDist Bool) (ne : (1 : Fin r) ≠ -1)
+    (many : 1 < L) :
+    advantage (timedLaw μ p (1 : Fin r) 1) passive 1 matchesRef =
+      (μ.prob 0 + μ.prob (-1)) * (1 - ∑ a, p.prob a ^ 2) := by
+  let q := independentCopies r p
+  let D := 1 - ∑ a, p.prob a ^ 2
+  let f (c : ZMod L) (v : Fin r) := eventMass q (fun z =>
+    matchesRef (visibleTrace passive v (phasedView 1 1 (c,z))))
+  have each (c : ZMod L) :
+      f c 1 - f c (-1) = if c = 0 ∨ c + 1 = 0 then D else 0 := by
+    have e (z : Fin r → Bool) : phasedView 1 1 (c,z) =
+        (latchBit c (z (-1)),supplyStep (-1) (supplyStep (-1) z)) := by
+      simp [phasedView,latchStep,contactPerm,contactMove]
+    simp only [f,e,matchesRef,visibleTrace,passive_move,advance_iterate,one_smul,zero_add]
+    by_cases h : c = 0 ∨ c + 1 = 0
+    · simp only [latchBit,h,ite_true]
+      have right (v : Fin r) :
+          eventMass q (fun z => z (-1) = supplyStep (-1) (supplyStep (-1) z) v) =
+            eventMass q (fun z => z 1 = z v) := by
+        have inv : pushDist (supplyStep (-1)) (pushDist (supplyStep (-1)) q) = q := by
+          unfold q
+          rw [supply_invariant,supply_invariant]
+        have a := congrArg (fun law => eventMass law (fun z => z 1 = z v)) inv
+        rw [← mapped_event,← mapped_event] at a
+        simpa [supplyStep] using a
+      rw [right,right,pair_match p _ _ ne]
+      simp [q,eventMass,ProbDist.sum_eq_one,D]
+    simp only [latchBit,h,ite_false]
+    have same (v : Fin r) : eventMass q (fun z => false = supplyStep (-1) (supplyStep (-1) z) v) =
+        eventMass p (fun b => false = b) :=
+      mode_event (fun _ => p) (v + -1 + -1) (fun b => false = b)
+    rw [same,same,sub_self]
+  rw [advantage,timedLaw,← mapped_event,← mapped_event,product_event,product_event,
+    ← Finset.sum_sub_distrib]
+  have hn : (0 : ZMod L) ≠ -1 := by
+    have : Fact (1 < L) := ⟨many⟩
+    simp
+  trans ∑ c, ((if c = 0 then μ.prob c * D else 0) + (if c = -1 then μ.prob c * D else 0))
+  · apply Finset.sum_congr rfl
+    intro c _
+    change μ.prob c * f c 1 - μ.prob c * f c (-1) = _
+    rw [← mul_sub,each]
+    simp only [add_eq_zero_iff_eq_neg]
+    by_cases a : c = 0
+    · simp [a,hn]
+    simp [a,mul_ite]
+  simp [Finset.sum_add_distrib,add_mul,D]
+
+
+theorem phase_contrast (P : LadderState ℕ) (k m : ℕ) [NeZero (2*m)]
+    (ne : (1 : Fin (2*m)) ≠ -1) (hm : 1 < m) (longer : m+m < L) :
+    let p := gateTies P (centre_inside fullBand).1 (k+2) 0 0
+    let u := ProbDist.uniform (Ω := ZMod L)
+    let v := (1 : Fin (2*m))
+    0 < advantage (timedLaw u p v 1) passive 1 matchesRef ∧
+    blind (timedLaw u p v (m+m)) ∧
+    ¬ blind (timedLaw (ProbDist.pointMass (0 : ZMod L)) p v (m+m)) := by
+  intro p u v
+  have pos : 0 < shannonEntropy p := first_positive P k
+  have gap := reference_positive p pos ne
+  rw [reference_gap p ne] at gap
+  have one : (2*m) • v = 0 := by
+    simpa [v] using (even_walk m).2
+  have lap : (2*(m+m)) • (-v) = 0 := by
+    rw [mul_add,add_smul,smul_neg,one,neg_zero,add_zero]
+  refine ⟨?_,random_phase p v _ lap,?_⟩
+  · rw [phase_first u p ne (by omega)]
+    apply mul_pos _ gap
+    simp only [u,ProbDist.uniform,ZMod.card]
+    have hp : 0 < L := by omega
+    positivity
+  intro b
+  have h := b passive matchesRef
+  rw [prepared_phase,saved_law p v _ (by omega) longer lap,advantage,← mapped_event,
+    ← mapped_event] at h
+  simp only [v,matchesRef,visibleTrace,passive_move,advance_iterate,zero_smul,one_smul,zero_add] at h
+  rw [pair_match p _ _ ne.symm] at h
+  simp [eventMass,ProbDist.sum_eq_one] at h
+  rw [Fintype.sum_bool] at gap
+  linarith
+
 end Latch
 
 end Direction
@@ -12928,5 +13155,14 @@ end Chart
 #print axioms saved_closed
 #print axioms latch_balance
 #print axioms gate_latch
+#print axioms latch_position
+#print axioms latch_offset
+#print axioms phased_mirror
+#print axioms phase_bound
+#print axioms random_phase
+#print axioms phase_reset
+#print axioms prepared_phase
+#print axioms phase_first
+#print axioms phase_contrast
 end
 end SpineCutBudget.Orbit

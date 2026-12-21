@@ -539,6 +539,14 @@ Choose L to be a multiple of the original two-circuit return time 2m. At every c
 
 At L the second write leaves the parity of the two opposite neighbours. [Orbit.saved_closed](../checks/SpineOrbit.lean#L12126) shows that this record no longer distinguishes the directions. At 2L the whole enlarged device returns. A longer guaranteed interval uses a longer phase cycle and a prepared phase. [Orbit.latch_balance](../checks/SpineOrbit.lean#L12152) shows that the local histories of both bits and the current slot remain statistically symmetric under full reversal when the phase and labelled neighbours are hidden.
 
+### How much does the starting phase matter?
+
+[Orbit.phase_contrast](../checks/SpineOrbit.lean#L12396) compares the same gate records and the same reversible update under two phase preparations. An observer can scan the saved bit and the ring. At the first step, [Orbit.phase_first](../checks/SpineOrbit.lean#L12347) gives a nonzero directional signal even with uniformly random phase. Two of L initial phases permit a write, so this signal is 2/L times the mismatch probability of two independent readings.
+
+At the original device’s return after 2m steps the two preparations separate, provided L exceeds 2m. Phase zero retains directional information. [Orbit.random_phase](../checks/SpineOrbit.lean#L12313) proves that the uniform preparation leaves every scan blind at that return and at every completed ring circuit. The observer has no access to the phase or the running bit. This is an ensemble statement about the available records.
+
+More generally, [Orbit.phase_bound](../checks/SpineOrbit.lean#L12274) pairs starting phase c with −(c+t) modulo L after t steps. At a completed circuit the difference in test probabilities cannot exceed the total variation distance between these two phase laws. [Orbit.phase_reset](../checks/SpineOrbit.lean#L12331) prices one way to prepare the timing reference. Resetting a uniformly distributed phase to zero without side information has minimum heat budget kT log L. That price applies to the specified reset. It is not a per-step charge or a lower bound for every preparation that conveys some directional information.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -578,6 +586,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Phase preparation | [Orbit.phase_contrast](../checks/SpineOrbit.lean#L12396) | Uniform phase permits an initial signal and loses it at the original recurrence. Phase zero preserves direction there. | The phase cycle exceeds the original return time. The scan sees the saved bit and ring. |
+| Phase preparation | [Orbit.phase_first](../checks/SpineOrbit.lean#L12347) | The first comparison gap equals the independent mismatch probability times the chance of hitting either write phase. | Distinct neighbours, positive unit orientation and at least two phase positions. |
+| Phase preparation | [Orbit.random_phase](../checks/SpineOrbit.lean#L12313) | Every follow-up program is blind at a completed ring circuit when the hidden phase is uniform. | Independent initial phase and ring. Both memory bits start false. |
+| Phase preparation | [Orbit.phase_bound](../checks/SpineOrbit.lean#L12274) | At a completed circuit the scan advantage is bounded by the phase distribution’s total variation distance from its reflected and shifted law. | The phase and running bit are hidden. |
+| Phase preparation | [Orbit.phase_reset](../checks/SpineOrbit.lean#L12331) | Clearing a uniform phase register to zero without side information has threshold kT log L. | Definite reset in the conditional Landauer model. |
 | Retained contact | [Orbit.gate_latch](../checks/SpineOrbit.lean#L12176) | A retained first contact distinguishes direction at each completed circuit before the phase resets. | L is a multiple of the original two-circuit return time. The larger assembly recurs after 2L steps. |
 | Retained contact | [Orbit.latch_reverse](../checks/SpineOrbit.lean#L12037) | Reflection and phase inversion conjugate the enlarged update to its inverse. | Two symmetric write opportunities adjacent to phase zero. |
 | Retained contact | [Orbit.saved_gap](../checks/SpineOrbit.lean#L12108) | The retained reference keeps the same neighbour test advantage at each intermediate return of the ring. | Positive step count below L, fixed side probe. |
@@ -1925,6 +1938,13 @@ python3 tools/registration_map.py --route Orbit.gate_latch Orbit.first_positive
 python3 tools/registration_map.py --route Orbit.latch_balance Orbit.latch_reverse
 python3 tools/registration_map.py --route Orbit.saved_price Orbit.contact_price
 python3 tools/registration_map.py --route Orbit.saved_gap Orbit.pair_match
+python3 tools/registration_map.py --route Orbit.phase_contrast Orbit.latch_reverse
+python3 tools/registration_map.py --route Orbit.phase_contrast Orbit.first_positive
+python3 tools/registration_map.py --route Orbit.phase_contrast Orbit.saved_law
+python3 tools/registration_map.py --route Orbit.phase_contrast Orbit.phase_first
+python3 tools/registration_map.py --route Orbit.phase_contrast Orbit.phase_bound
+python3 tools/registration_map.py --route Orbit.random_phase Orbit.direction_optimal
+python3 tools/registration_map.py --route Orbit.phase_bound Orbit.latch_offset
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
