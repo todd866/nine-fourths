@@ -25357,6 +25357,290 @@ theorem track_directed (many : 2 < N) :
 
 end HorizonLadder
 
+section ReciprocalTransfer
+open CutStationarity
+open scoped Matrix.Norms.L2Operator
+variable {X : Type} [Fintype X] [DecidableEq X] {V : Matrix X X ℂ} (unit : Vᴴ * V = 1)
+
+noncomputable def registeredHit (x z : X) :=
+  (diagDist (unitaryConjDensity unit
+    (pinchDensity id (unitaryConjDensity unit (basisState x))))).prob z
+
+theorem flight_entry (x i j : X) :
+    (unitaryConjDensity unit (basisState x)).mat i j = V i x * conj (V j x) := by
+  simp [unitaryConjDensity,unitaryConj,basisState,basisStateMat,Matrix.mul_apply,
+    Matrix.single_apply,ite_and,ite_mul,mul_ite]
+
+theorem flight_pop (x i : X) :
+    (diagDist (unitaryConjDensity unit (basisState x))).prob i = Complex.normSq (V i x) := by
+  change ((unitaryConjDensity unit (basisState x)).mat i i).re = _
+  rw [flight_entry,Complex.mul_conj,Complex.ofReal_re]
+
+theorem registered_paths (x z : X) :
+    registeredHit unit x z = ∑ y, Complex.normSq (V y x) * Complex.normSq (V z y) := by
+  have eq : (pinchDensity id (unitaryConjDensity unit (basisState x))).mat =
+      diagonal (fun y => (Complex.normSq (V y x) : ℂ)) := by
+    ext i j : 2
+    by_cases h : i = j <;> simp [pinchDensity_mat,pinch_apply,flight_entry unit,h,Complex.mul_conj]
+  change (unitaryConj V (pinchDensity id (unitaryConjDensity unit (basisState x))).mat z z).re = _
+  rw [eq,unitaryConj,Matrix.mul_apply,Complex.re_sum]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  rw [Matrix.mul_diagonal,Matrix.conjTranspose_apply,Complex.star_def,
+    mul_comm (V z y),mul_assoc,Complex.mul_conj,Complex.re_ofReal_mul,Complex.ofReal_re]
+
+theorem registered_half (recip : ∀ i j, Complex.normSq (V i j) = Complex.normSq (V j i))
+    {x z : X} (diff : x ≠ z) : registeredHit unit x z ≤ 1 / 2 := by
+  have mass (i : X) : ∑ y, Complex.normSq (V y i) = 1 := by
+    simp_rw [← flight_pop unit i]
+    exact (diagDist _).sum_eq_one
+  rw [registered_paths]
+  calc
+    _ ≤ ∑ y, (Complex.normSq (V y x) + Complex.normSq (V y z)) / 4 := by
+      refine Finset.sum_le_sum fun y _ => ?_
+      rw [recip z y]
+      have h := reciprocal_steps unit recip (y := y) diff
+      rw [recip z y] at h
+      have a := Complex.normSq_nonneg (V y x)
+      have b := Complex.normSq_nonneg (V y z)
+      nlinarith [sq_nonneg (Complex.normSq (V y x) - Complex.normSq (V y z)),
+        mul_nonneg (add_nonneg a b) (sub_nonneg.mpr h)]
+    _ = _ := by rw [← Finset.sum_div,Finset.sum_add_distrib,mass,mass]; norm_num
+
+include unit in
+theorem flight_match {x z : X} {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * V) i x = if i = z then c else 0) (y : X) :
+    Complex.normSq (V y x) = Complex.normSq (V z y) := by
+  have eq : V y x = conj (V z y) * c := by
+    have e : Vᴴ * (V * V) = V := by rw [← mul_assoc,unit,one_mul]
+    have h := congrArg (fun M : Matrix X X ℂ => M y x) e
+    simpa only [Matrix.mul_apply,Matrix.conjTranspose_apply,Complex.star_def,perfect,
+      mul_ite,mul_zero,Finset.sum_ite_eq',Finset.mem_univ,ite_true] using h.symm
+  rw [eq,Complex.normSq_mul,Complex.normSq_conj,phase,mul_one]
+
+theorem flight_entropy (recip : ∀ i j, Complex.normSq (V i j) = Complex.normSq (V j i))
+    {x z : X} (diff : x ≠ z) {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * V) i x = if i = z then c else 0) :
+    Real.log 2 ≤ shannonEntropy (diagDist (unitaryConjDensity unit (basisState x))) := by
+  let p := diagDist (unitaryConjDensity unit (basisState x))
+  have cap (i : X) : p.prob i ≤ 1/2 := by
+    have h := reciprocal_steps unit recip (y := i) diff
+    rw [← flight_match unit phase perfect i] at h
+    change (diagDist _).prob i ≤ _
+    rw [flight_pop]
+    linarith
+  calc
+    _ = ∑ i, p.prob i * Real.log 2 := by rw [← Finset.sum_mul,p.sum_eq_one,one_mul]
+    _ ≤ _ := by
+      refine Finset.sum_le_sum fun i _ => ?_
+      change p.prob i * Real.log 2 ≤ Real.negMulLog (p.prob i)
+      rcases (p.nonneg i).eq_or_lt with h|h
+      · simp [← h]
+      have e := Real.log_le_log h (cap i)
+      rw [one_div,Real.log_inv] at e
+      rw [Real.negMulLog]
+      nlinarith
+
+noncomputable def splitA : ℂ := (1 + Complex.I) / 2
+noncomputable def splitB : ℂ := (1 - Complex.I) / 2
+noncomputable def halfExchange (x z : X) : Matrix X X ℂ :=
+  splitA • (1 : Matrix X X ℂ) + splitB • basisMove (Equiv.swap x z)
+
+omit [Fintype X] in
+theorem swap_adjoint (x z : X) :
+    (basisMove (Equiv.swap x z))ᴴ = basisMove (Equiv.swap x z) := by
+  ext i j : 2
+  have e : j = Equiv.swap x z i ↔ i = Equiv.swap x z j :=
+    ⟨fun h => by rw [h,Equiv.swap_apply_self],fun h => by rw [h,Equiv.swap_apply_self]⟩
+  simp [basisMove,e,apply_ite (starRingEnd ℂ)]
+
+theorem swap_square (x z : X) :
+    basisMove (Equiv.swap x z) * basisMove (Equiv.swap x z) = 1 := by
+  simpa only [swap_adjoint] using basis_unitary (Equiv.swap x z).injective
+
+theorem half_square (x z : X) :
+    halfExchange x z * halfExchange x z = basisMove (Equiv.swap x z) := by
+  have a : splitA * splitA + splitB * splitB = 0 := by
+    unfold splitA splitB
+    linear_combination Complex.I_sq / 2
+  have b : splitA * splitB + splitB * splitA = 1 := by
+    unfold splitA splitB
+    linear_combination -Complex.I_sq / 2
+  simp only [halfExchange,add_mul,mul_add,Matrix.smul_mul,Matrix.mul_smul,smul_smul,
+    one_mul,mul_one,swap_square]
+  conv_lhs => rhs; rw [add_comm]
+  rw [add_add_add_comm,← add_smul,← add_smul,a,b,zero_smul,one_smul,zero_add]
+
+theorem half_unit (x z : X) : (halfExchange x z)ᴴ * halfExchange x z = 1 := by
+  have a : star splitA = splitB := by simp [splitA,splitB,sub_eq_add_neg]
+  have b : star splitB = splitA := by simp [splitA,splitB]
+  have c : splitB * splitA + splitA * splitB = 1 := by
+    unfold splitA splitB
+    linear_combination -Complex.I_sq / 2
+  have d : splitB * splitB + splitA * splitA = 0 := by
+    unfold splitA splitB
+    linear_combination Complex.I_sq / 2
+  simp only [halfExchange,conjTranspose_add,conjTranspose_smul,conjTranspose_one,
+    swap_adjoint,a,b,add_mul,mul_add,Matrix.smul_mul,Matrix.mul_smul,smul_smul,
+    one_mul,mul_one,swap_square]
+  conv_lhs => rhs; rw [add_comm]
+  rw [add_add_add_comm,← add_smul,← add_smul,add_comm (splitA * splitB),c,
+    add_comm (splitA * splitA),d,zero_smul,one_smul,add_zero]
+
+omit [Fintype X] in
+theorem half_reciprocal (x z i j : X) :
+    Complex.normSq (halfExchange x z i j) = Complex.normSq (halfExchange x z j i) := by
+  have e : j = Equiv.swap x z i ↔ i = Equiv.swap x z j :=
+    ⟨fun h => by rw [h,Equiv.swap_apply_self],fun h => by rw [h,Equiv.swap_apply_self]⟩
+  simp only [halfExchange,Matrix.add_apply,Matrix.smul_apply,Matrix.one_apply,
+    basisMove,Matrix.of_apply,e,eq_comm (a := j) (b := i)]
+
+theorem half_perfect (x z i : X) :
+    (halfExchange x z * halfExchange x z) i x = if i = z then 1 else 0 := by
+  simp [half_square,basisMove]
+
+omit [Fintype X] in
+theorem half_pop {x z : X} (diff : x ≠ z) (i : X) :
+    Complex.normSq (halfExchange x z i x) =
+      (if i = x then 1/2 else 0) + (if i = z then 1/2 else 0) := by
+  by_cases a : i = x
+  · subst i
+    norm_num [halfExchange,basisMove,Matrix.one_apply,diff,splitA,Complex.normSq_apply]
+  by_cases b : i = z
+  · subst i
+    norm_num [halfExchange,basisMove,Matrix.one_apply,a,splitB,Complex.normSq_apply]
+  simp [halfExchange,basisMove,a,b]
+
+theorem half_registered {x z : X} (diff : x ≠ z) :
+    registeredHit (half_unit x z) x z = 1/2 := by
+  rw [registered_paths]
+  have e (i : X) : Complex.normSq (halfExchange x z z i) = Complex.normSq (halfExchange x z i x) :=
+    (flight_match (half_unit x z) (map_one _) (half_perfect x z) i).symm
+  simp_rw [e,half_pop diff]
+  norm_num [mul_add,mul_ite,Finset.sum_add_distrib,diff,diff.symm]
+
+theorem full_cut_entropy (x : X) :
+    vonNeumannEntropy (pinchDensity id (unitaryConjDensity unit (basisState x))) =
+      shannonEntropy (diagDist (unitaryConjDensity unit (basisState x))) := by
+  apply Witness.entropy_diag
+  ext i j : 2
+  by_cases e : i = j <;> simp [pinchDensity_mat,pinch_apply,flight_entry unit,
+    e,flight_pop unit,Complex.mul_conj]
+
+theorem half_entropy {x z : X} (diff : x ≠ z) :
+    vonNeumannEntropy (pinchDensity id (unitaryConjDensity (half_unit x z) (basisState x))) =
+      Real.log 2 := by
+  rw [full_cut_entropy,shannonEntropy,← Finset.sum_subset (Finset.subset_univ ({x,z} : Finset X))]
+  · rw [Finset.sum_pair diff]
+    simpa [flight_pop,half_pop diff,diff,diff.symm] using Witness.negMulLog_half_two
+  · intro i _ ne
+    simp only [Finset.mem_insert,Finset.mem_singleton,not_or] at ne
+    simp [flight_pop,half_pop diff,ne.1,ne.2]
+
+theorem half_conserves (E : X → ℝ) (x z : X) (same : E x = E z) :
+    FoldThermo.ham E * halfExchange x z = halfExchange x z * FoldThermo.ham E := by
+  have inv (i : X) : E (Equiv.swap x z i) = E i := by
+    by_cases h : i = x
+    · simp [h,same]
+    by_cases e : i = z
+    · simp [e,same]
+    rw [Equiv.swap_apply_of_ne_of_ne h e]
+  rw [halfExchange,mul_add,add_mul,Matrix.mul_smul,Matrix.mul_smul,Matrix.smul_mul,
+    Matrix.smul_mul,mul_one,one_mul,FoldThermo.ham,basis_conserves E inv]
+
+theorem half_second (x z : X) :
+    unitaryConjDensity (half_unit x z) (unitaryConjDensity (half_unit x z) (basisState x)) =
+      basisState z := by
+  apply DensityMatrix.ext
+  change unitaryConj (halfExchange x z) (unitaryConj (halfExchange x z) _) = _
+  rw [unitaryConj,unitaryConj,← Matrix.mul_assoc,← Matrix.mul_assoc,Matrix.mul_assoc _ _ (halfExchange x z)ᴴ,
+    ← Matrix.conjTranspose_mul,half_square]
+  change unitaryConj (basisMove (Equiv.swap x z)) _ = _
+  ext i j : 2
+  rw [basis_entry (show Function.Involutive (Equiv.swap x z) from Equiv.swap_apply_self x z)]
+  have e (k : X) : x = Equiv.swap x z k ↔ z = k := by
+    rw [← (Equiv.swap x z).injective.eq_iff,Equiv.swap_apply_self,Equiv.swap_apply_left]
+  simp [basisState,basisStateMat,Matrix.single_apply,e]
+
+theorem half_cut {B : Type} [Fintype B] [DecidableEq B] (blk : X → B) {x z : X}
+    (diff : x ≠ z) :
+    let mid := unitaryConjDensity (half_unit x z) (basisState x)
+    pinchDensity blk mid = if blk x = blk z then mid else pinchDensity id mid := by
+  intro mid
+  have off (i : X) (a : i ≠ x) (b : i ≠ z) : halfExchange x z i x = 0 := by
+    apply Complex.normSq_eq_zero.mp
+    simp [half_pop diff,a,b]
+  split <;> rename_i eq <;> apply DensityMatrix.ext <;> ext i j : 2 <;>
+    simp only [pinchDensity_mat,pinch_apply,mid,flight_entry,id_eq] <;>
+    by_cases a : i = x <;> by_cases b : i = z <;> by_cases c : j = x <;> by_cases d : j = z <;>
+    first | solve | simp [a,b,c,d,eq,Ne.symm,diff]
+          | solve | simp [off i a b]
+          | solve | simp [off j c d]
+
+theorem half_readout {B : Type} [Fintype B] [DecidableEq B] (blk : X → B) {x z : X}
+    (diff : x ≠ z) :
+    let mid := unitaryConjDensity (half_unit x z) (basisState x)
+    (diagDist (unitaryConjDensity (half_unit x z) (pinchDensity blk mid))).prob z =
+      if blk x = blk z then 1 else 1/2 := by
+  dsimp only
+  rw [half_cut blk diff]
+  split
+  · rw [half_second]
+    simp [diagDist,basisState,basisStateMat]
+  · exact half_registered diff
+
+omit [Fintype X] in
+theorem split_amplitude (x z : X) (diff : x ≠ z) :
+    halfExchange x z x x = splitA ∧ halfExchange x z z x = splitB := by
+  simp [halfExchange,basisMove,diff,diff.symm]
+
+variable {N : ℕ}
+
+theorem matched_half (f : Fin N → ℝ) (base : ℝ) (x z : Fin N) :
+    let H := FoldThermo.ham (combinedLevel f (fun i => base - f i))
+    H * halfExchange (x,x) (z,z) = halfExchange (x,x) (z,z) * H :=
+  half_conserves _ _ _ (by simp [combinedLevel])
+
+theorem horizon_half (pc : BlackHole.PhysicalConstants) (S J Q m : ℝ) (x z : Fin N) :
+    let H := FoldThermo.ham (combinedLevel (trackEnergy pc S J Q m (N := N)) (trackLoad pc S J Q m))
+    let L := FoldThermo.ham (combinedLevel (trackJ J m (N := N)) (fun i => J - trackJ J m i))
+    let A := halfExchange (x,x) (z,z)
+    H * A = A * H ∧ L * A = A * L :=
+  ⟨matched_half _ _ x z,matched_half _ _ x z⟩
+
+theorem matched_readout (f : Fin N → ℝ) (base : ℝ) {x z : Fin N} (diff : x ≠ z) :
+    let mid := unitaryConjDensity (half_unit (x,x) (z,z)) (basisState (x,x))
+    let total := energyLabel (combinedLevel f (fun i => base - f i))
+    let hit := fun state => (diagDist (unitaryConjDensity (half_unit (x,x) (z,z)) state)).prob (z,z)
+    hit (pinchDensity total mid) = 1 ∧ hit (pinchDensity Prod.snd mid) = 1/2 ∧
+      vonNeumannEntropy (pinchDensity Prod.snd mid) = Real.log 2 := by
+  intro mid total hit
+  have ne : (x,x) ≠ (z,z) := by simp [diff]
+  have same : total (x,x) = total (z,z) := (energy_classes _ _ _).mp (by simp [combinedLevel])
+  refine ⟨(half_readout total ne).trans (by simp [same]),(half_readout Prod.snd ne).trans
+    (by simp [diff]),?_⟩
+  have eq : pinchDensity Prod.snd mid = pinchDensity id mid := by
+    simpa [mid,diff] using half_cut Prod.snd ne
+  rw [eq]
+  exact half_entropy ne
+
+theorem flight_cost (recip : ∀ i j, Complex.normSq (V i j) = Complex.normSq (V j i))
+    {x z : X} (diff : x ≠ z) {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * V) i x = if i = z then c else 0) :
+    let mid := unitaryConjDensity unit (basisState x)
+    Real.log 2 ≤ quantumRelEnt mid (pinchDensity id mid) := by
+  have zero : vonNeumannEntropy (basisState x) = 0 := by
+    have e : (basisState x).mat = diagonal fun i => ((if i = x then 1 else 0 : ℝ) : ℂ) := by
+      ext i j : 2
+      by_cases a : i = x <;> by_cases b : j = x <;>
+        simp [basisState,basisStateMat,diagonal_apply,a,b,Ne.symm]
+    rw [Witness.entropy_diag _ _ e]
+    exact Finset.sum_eq_zero fun i _ => by split <;> simp
+  dsimp only
+  rw [← vonNeumann_pinch_sub_eq_relEnt,full_cut_entropy,vonNeumann_unitaryConj,zero,sub_zero]
+  exact flight_entropy unit recip diff phase perfect
+
+end ReciprocalTransfer
+
 end CurrentVote
 
 end FinitePeak
@@ -26898,5 +27182,30 @@ end QuarterField
 #print axioms reciprocal_steps
 #print axioms no_flat_receiver
 #print axioms track_directed
+#print axioms flight_entry
+#print axioms flight_pop
+#print axioms registered_paths
+#print axioms registered_half
+#print axioms flight_match
+#print axioms flight_entropy
+#print axioms swap_adjoint
+#print axioms swap_square
+#print axioms half_square
+#print axioms half_unit
+#print axioms half_reciprocal
+#print axioms half_perfect
+#print axioms half_pop
+#print axioms half_registered
+#print axioms full_cut_entropy
+#print axioms half_entropy
+#print axioms half_conserves
+#print axioms half_second
+#print axioms half_cut
+#print axioms half_readout
+#print axioms split_amplitude
+#print axioms matched_half
+#print axioms horizon_half
+#print axioms matched_readout
+#print axioms flight_cost
 end
 end SpineCutBudget.Orbit

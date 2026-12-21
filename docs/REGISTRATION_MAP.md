@@ -1187,7 +1187,19 @@ Starting from (0,0), [Orbit.track_receipt](../checks/SpineOrbit.lean#L25302) giv
 
 [Orbit.track_capacity](../checks/SpineOrbit.lean#L25233) requires at least N receiver labels along this definite angular momentum path. [Orbit.track_required](../checks/SpineOrbit.lean#L25258) forces their energy differences. By [Orbit.no_flat_receiver](../checks/SpineOrbit.lean#L25328) a constant increment fails as soon as the path requires two successive transfers. A fixed receiver can work because its unequal spacings already encode the changing source gaps.
 
-There is also a direction built into the chosen gate. By [Orbit.reciprocal_steps](../checks/SpineOrbit.lean#L25314), a unitary with reciprocal squared amplitudes satisfies **P(x → y) + P(y → z) ≤ 1** whenever x and z differ. Two certain forward steps are therefore impossible under this additional condition. The cyclic gate is reversible and violates reciprocity for N ≥ 3. This example does not derive a preferred direction, identify a physical coupling to the metric or model a thermal ensemble of starting points.
+There is also a direction built into the chosen gate. By [Orbit.reciprocal_steps](../checks/SpineOrbit.lean#L25314), a unitary with reciprocal squared amplitudes satisfies **P(x → y) + P(y → z) ≤ 1** whenever x and z differ. Two certain forward steps through a definite intermediate label are therefore impossible under this additional condition. [Coherent transfer](#can-a-reciprocal-gate-transfer-the-full-load-in-two-steps) can still reach the target with certainty. The cyclic gate is reversible and violates reciprocity for N ≥ 3. This example does not derive a preferred direction, identify a physical coupling to the metric or model a thermal ensemble of starting points.
+
+### Can a reciprocal gate transfer the full load in two steps?
+
+Yes, if the two alternatives can interfere. Start in basis state x and apply the same finite unitary twice. Assume its transition probabilities are reciprocal in this basis. For a different target z, a complete nonselective basis measurement between the steps gives
+
+**P(z) = ∑ᵧ P(y | x) P(z | y) ≤ 1/2.**
+
+By [Orbit.registered_half](../checks/SpineOrbit.lean#L25391), each product is bounded by one quarter of the sum of its factors. This follows from reciprocity and the bound on consecutive transitions. The two probability sums each equal one. When the uninterrupted transfer is perfect up to phase, [Orbit.flight_cost](../checks/SpineOrbit.lean#L25626) shows that full intermediate dephasing adds at least log 2 nats of entropy to the state. This is an entropy statement. Erasure heat would require a separate memory model.
+
+For a sharp example let P exchange the initial and final matched pairs. Apply **U = ((1 + i) I + (1 − i) P)/2** twice. This reciprocal unitary satisfies U² = P. It directly couples the endpoint pairs and need not visit intervening ladder levels. By [Orbit.horizon_half](../checks/SpineOrbit.lean#L25603) it conserves the total energy and angular momentum of the complementary horizon ladder.
+
+After one use, each endpoint has probability one half. By [Orbit.matched_readout](../checks/SpineOrbit.lean#L25610), reading total energy leaves the alternatives in one block and the target is certain after the second use. Reading the receiver label separates them and yields target probability one half and joint entropy log 2. This calculation assumes a nonselective measurement with no subsequent recovery of its record. It does not derive the coupling or a preferred time direction.
 
 ## What actually gets smaller
 
@@ -1228,6 +1240,31 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Coherent transfer | [Orbit.flight_entry](../checks/SpineOrbit.lean#L25369) | The intermediate density matrix is the outer product of the starting column. | Basis input and one unitary. |
+| Coherent transfer | [Orbit.flight_pop](../checks/SpineOrbit.lean#L25374) | Intermediate probabilities are squared amplitudes. | Basis measurement. |
+| Coherent transfer | [Orbit.registered_paths](../checks/SpineOrbit.lean#L25379) | Full intermediate pinching makes the final probability a sum of products of step probabilities. | Same gate twice, no feedback. |
+| Coherent transfer | [Orbit.registered_half](../checks/SpineOrbit.lean#L25391) | The probability of reaching a different basis target after intermediate pinching is at most one half. | Reciprocal squared amplitudes in the measured basis. |
+| Coherent transfer | [Orbit.flight_match](../checks/SpineOrbit.lean#L25410) | Perfect coherent transfer equates the incoming and outgoing probabilities for every intermediate label. | Target column condition up to a unit phase. |
+| Coherent transfer | [Orbit.flight_entropy](../checks/SpineOrbit.lean#L25420) | The intermediate basis distribution has at least log 2 nats of entropy. | Perfect two-step transfer and reciprocity, distinct endpoints. |
+| Coherent transfer | [Orbit.swap_adjoint](../checks/SpineOrbit.lean#L25449) | The transposition matrix is Hermitian. | Two labels in a finite basis. |
+| Coherent transfer | [Orbit.swap_square](../checks/SpineOrbit.lean#L25456) | A transposition squares to the identity. | Permutation gate. |
+| Coherent transfer | [Orbit.half_square](../checks/SpineOrbit.lean#L25460) | Two applications of the constructed gate give the transposition. | Complex linear combination of identity and swap. |
+| Coherent transfer | [Orbit.half_unit](../checks/SpineOrbit.lean#L25473) | The constructed gate is unitary. | Finite basis. |
+| Coherent transfer | [Orbit.half_reciprocal](../checks/SpineOrbit.lean#L25490) | Forward and reverse squared amplitudes agree. | Constructed gate. |
+| Coherent transfer | [Orbit.half_perfect](../checks/SpineOrbit.lean#L25497) | The squared gate transfers the initial column exactly to the target. | No intervening cut. |
+| Coherent transfer | [Orbit.half_pop](../checks/SpineOrbit.lean#L25502) | The intermediate distribution puts equal weight on the endpoints. | Distinct endpoints. |
+| Coherent transfer | [Orbit.half_registered](../checks/SpineOrbit.lean#L25513) | The gate attains the upper bound after complete registration. | Distinct endpoints. |
+| Coherent transfer | [Orbit.full_cut_entropy](../checks/SpineOrbit.lean#L25521) | The pinched entropy equals the intermediate outcome entropy. | Complete basis dephasing. |
+| Coherent transfer | [Orbit.half_entropy](../checks/SpineOrbit.lean#L25529) | The completely pinched state has entropy log 2. | Distinct endpoints. |
+| Coherent transfer | [Orbit.half_conserves](../checks/SpineOrbit.lean#L25539) | The gate commutes with any diagonal observable taking equal values at both endpoints. | Matched observable values. |
+| Coherent transfer | [Orbit.half_second](../checks/SpineOrbit.lean#L25550) | The coherent output density matrix is the target basis state. | Same gate twice. |
+| Coherent transfer | [Orbit.half_cut](../checks/SpineOrbit.lean#L25564) | The cut is equivalent either to leaving the state intact or to full dephasing. | Two supported labels and a projective partition. |
+| Coherent transfer | [Orbit.half_readout](../checks/SpineOrbit.lean#L25579) | Transfer probability is one for a shared label and one half for distinct labels. | Intermediate nonselective cut. |
+| Coherent transfer | [Orbit.split_amplitude](../checks/SpineOrbit.lean#L25592) | The two supported amplitudes are the two complex splitting coefficients. | Distinct labels. |
+| Coherent transfer | [Orbit.matched_half](../checks/SpineOrbit.lean#L25598) | The gate commutes with the total of complementary source and receiver observables. | Matched pair labels. |
+| Coherent transfer | [Orbit.horizon_half](../checks/SpineOrbit.lean#L25603) | The reciprocal gate preserves both summed energy and summed angular momentum. | Complementary horizon ladder. |
+| Coherent transfer | [Orbit.matched_readout](../checks/SpineOrbit.lean#L25610) | Total energy registration preserves full transfer, while receiver registration gives half and log 2 nats. | Distinct matched pairs. |
+| Coherent transfer | [Orbit.flight_cost](../checks/SpineOrbit.lean#L25626) | The relative entropy to the intermediate fully pinched state is at least log 2. | Perfect coherent transfer by two uses of the same reciprocal unitary. |
 | Fixed ladder | [Orbit.advance_reverse](../checks/SpineOrbit.lean#L25203) | The paired shift has an explicit inverse. | Matched labels advance together and unmatched labels stay fixed. |
 | Fixed ladder | [Orbit.track_unit](../checks/SpineOrbit.lean#L25209) | The same permutation gate is unitary at every step. | Finite nonempty ladder. |
 | Fixed ladder | [Orbit.track_conserves](../checks/SpineOrbit.lean#L25212) | The gate commutes with the total of complementary observables. | Receiver levels equal a constant minus the source levels. |
@@ -3606,6 +3643,13 @@ python3 tools/registration_map.py --route Orbit.track_penrose KerrNewman.penrose
 python3 tools/registration_map.py --route Orbit.track_directed Orbit.reciprocal_steps
 python3 tools/registration_map.py --route Orbit.track_observables Orbit.basis_conserves
 python3 tools/registration_map.py --route Orbit.track_cycle Orbit.track_transition
+python3 tools/registration_map.py --route Orbit.registered_half Orbit.reciprocal_steps
+python3 tools/registration_map.py --route Orbit.flight_cost Orbit.flight_match
+python3 tools/registration_map.py --route Orbit.flight_cost Orbit.reciprocal_steps
+python3 tools/registration_map.py --route Orbit.matched_readout Orbit.half_second
+python3 tools/registration_map.py --route Orbit.matched_readout Orbit.half_entropy
+python3 tools/registration_map.py --route Orbit.horizon_half Orbit.half_conserves
+python3 tools/registration_map.py --route Orbit.half_registered Orbit.registered_paths
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
