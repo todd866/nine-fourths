@@ -57,6 +57,21 @@ Starting from a uniform register, its reduced state remains exactly uniform. The
 
 For a supplied horizon reading the same finite construction runs through both endpoints of the stretch. When both gaps close, Einstein balance is equivalent to the increase in mutual information equalling entropy density times area change on every null pencil. The register size can vary by pencil. The original quantum and emitter data are still needed.
 
+### Reading the ring and paying for reuse
+
+Start the same register at position zero. At each protected step the probability of reading an address equals the quantum probability of the corresponding outcome sequence. The proof follows the unnormalized quantum branch at that position, including the unitary mixing between writes. It applies to the diagonal reading of the final register. It does not require the entire joint state to be classical.
+
+In the six-position example, a final reading of five decodes to one followed by two, since 5 = 1 + 2 × 2. A uniformly initialized ring instead gives the same reduced system history with a uniform final reading. The next comparison uses those two preparations separately.
+
+    Uniform ring correlation growth
+      ≤ blank ring readout entropy growth
+      ≤ lost registrations in nats
+      ≤ crossing flux divided by kT.
+
+A classical process matching the blank ring’s readings attains zero exported heat on each protected write. Clearing the completed address while retaining a copy of the earlier address has a minimum heat of kT times the readout entropy growth. The process assumes tight second-law endpoints. Storage, making a copy and preparing a blank are separate resources.
+
+[Orbit.assembleRead](../checks/SpineOrbit.lean#L1521) uses the readable entropy increment for the channel budget. It returns the same spine type with 75 inputs including 37 propositions. Its field test assumes the minimum endpoint reset heat equals crossing flux. A sufficient condition is reversible emitters and an existing horizon memory that decodes earlier outcomes. The new ring process supplies a decoder for itself. Identifying that process with an independently supplied horizon memory still requires a proof.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -96,6 +111,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Readable history | [Orbit.blank_slice](../checks/SpineOrbit.lean#L1138) | The quantum block at a path address equals the unnormalized sequential measurement branch. | Blank ring, supported schedule and arbitrary intervening system unitaries. |
+| Readable history | [Orbit.read_law](../checks/SpineOrbit.lean#L1195) | The diagonal readout law is the encoded sequential outcome distribution. | The ring starts blank and addresses stay distinct throughout the prefix. |
+| Readable history | [Orbit.read_entropy](../checks/SpineOrbit.lean#L1216) | The ring reading has exactly the Shannon entropy of the complete outcome sequence. | The encoding is injective on positive probability words. |
+| Readable history | [Orbit.register_law](../checks/SpineOrbit.lean#L1423) | The classical update process reproduces the quantum ring reading at each protected step. | A classical displacement update and an independent initial blank. |
+| Readable history | [Orbit.register_decodes](../checks/SpineOrbit.lean#L1442) | The classical register recovers every supported previous word. | Protected address schedule up to the stated depth. |
+| Readable history | [Orbit.write_heat](../checks/SpineOrbit.lean#L1465) | Each protected write exports zero heat in the constructed process. | Tight second-law endpoints and initially blank storage. No preparation cost included. |
+| Readable history | [Orbit.charge_later](../checks/SpineOrbit.lean#L1481) | The exact reset threshold equals bath energy times the accumulated conditional information. | An earlier classical address survives. The later one is cleared. |
+| Readable history | [Orbit.split_bounds](../checks/SpineOrbit.lean#L1495) | The readable record entropy increment lies between correlation growth and the information in lost registrations. | Two preparations of the same shift schedule on a supplied quantum horizon reading. |
+| Readable history | [Orbit.affordable](../checks/SpineOrbit.lean#L1301) | The crossing flux meets the separate endpoint reset threshold. | Comparison on a null pencil. This does not allocate the same energy twice. |
+| Readable history | [Orbit.read_tight](../checks/SpineOrbit.lean#L1379) | The reset threshold equals crossing flux when the cut can decode past outcomes and emitters are reversible. | Decoder required on supported histories at every charged step. |
+| Readable history | [Orbit.read_field](../checks/SpineOrbit.lean#L1333) | Einstein balance is equivalent to an area law for the readable entropy increment. | Region of dimension at least three, supplied readings and tight endpoint reset price. |
 | Register reuse | [Orbit.reuse](../checks/SpineOrbit.lean#L731) | The system marginal agrees with the measured history at every protected step. | A diagonal initial register and a schedule that prevents later shifts from cancelling earlier distinctions. |
 | Register reuse | [Orbit.safe_schedule](../checks/SpineOrbit.lean#L787) | Successive place values based on the number of used labels give such a schedule. | The ring size is a multiple of the product of those counts. |
 | Register reuse | [Orbit.minimum_ring](../checks/SpineOrbit.lean#L865) | The smallest safe ring has one position for every combination of step labels. | Requires separation of all label sequences, even combinations with zero probability. |
@@ -628,6 +654,16 @@ mkdir -p .lake
 )
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route Orbit.assembleRead Orbit.blank_slice
+python3 tools/registration_map.py --route Orbit.assembleRead SpineCutBudget.completeOrbit
+python3 tools/registration_map.py --route Orbit.charge_later RecordRecovery.clear_given_iff
+python3 tools/registration_map.py --route Orbit.charge_later Orbit.register_decodes
+python3 tools/registration_map.py --route Orbit.write_heat Orbit.register_law
+python3 tools/registration_map.py --route Orbit.write_heat Orbit.decoded_step
+python3 tools/registration_map.py --route Orbit.read_tight Orbit.read_law
+python3 tools/registration_map.py --route Orbit.split_bounds Orbit.correlations_eq
+python3 tools/registration_map.py --route Orbit.split_bounds Orbit.read_entropy
+python3 tools/registration_map.py --route Orbit.read_field MeasuredSpacetime.einstein_iff_canonical_landauer_ledgers_balance
 python3 tools/registration_map.py --route Orbit.correlation_field Orbit.blind_register
 python3 tools/registration_map.py --route Orbit.correlation_field Orbit.moved_entropy
 python3 tools/registration_map.py --route Orbit.correlation_field Orbit.safe_schedule

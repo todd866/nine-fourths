@@ -1063,6 +1063,484 @@ theorem monotone_prefix (safe : Safe G speed T C) {a b : ℕ} (ab : a ≤ b) (bt
   rw [accumulated,accumulated,reuse _ _ _ safe (ab.trans bt),reuse _ _ _ safe bt]
   exact sub_le_sub ((monotone_nat_of_le_succ (fun m => G.entropy_succ_ge m)) ab) le_rfl
 
+/-! ### Reading the quantum history out of an initially blank register -/
+
+def word (a : ℕ → ι) (m : ℕ) (l : Fin m) := G.blk l (a l)
+
+def address (a : ℕ → ι) (m : ℕ) := ∑ l ∈ Finset.range m, speed l (a l)
+
+omit [Fintype β] [DecidableEq β] [NeZero N] in
+theorem address_iff (safe : Safe G speed T C) {m : ℕ} (hm : m ≤ T) (a b : ℕ → ι) :
+    address speed a m = address speed b m ↔ word G a m = word G b m := by
+  have short : Safe G speed m C :=
+    ⟨safe.zero,fun n h => safe.back n (h.trans_le hm),fun n h => safe.unique n (h.trans_le hm)⟩
+  have e := (distinguish G speed short a b (Nat.zero_le m)).2
+  rw [Nat.Ico_zero_eq_range,Finset.sum_sub_distrib,sub_eq_zero,eq_comm] at e
+  rw [address,address,e]
+  exact ⟨fun h => funext fun l => h l (Finset.mem_range.mpr l.isLt),
+    fun h l hl => congrFun h ⟨l,Finset.mem_range.mp hl⟩⟩
+
+omit [Fintype β] [DecidableEq β] in
+theorem word_next (a : ℕ → ι) (m : ℕ) :
+    word G a (m+1) = Fin.snoc (word G a m) (G.blk m (a m)) := by
+  funext l
+  refine Fin.lastCases ?_ (fun i => ?_) l
+  · rw [Fin.snoc_last]; rfl
+  · rw [Fin.snoc_castSucc]; rfl
+
+theorem path_exists (m : ℕ) (w : Fin m → β) (pos : 0 < (G.seqDist m).prob w) :
+    ∃ a : ℕ → ι, word G a m = w := by
+  induction m with
+  | zero =>
+    obtain ⟨i⟩ := Fintype.card_pos_iff.mp (diagDist G.ρ₀).card_pos
+    exact ⟨fun _ => i,Subsingleton.elim _ _⟩
+  | succ m ih =>
+    have prev := pos.trans_le (le_pushDist_prob Fin.init _ w)
+    rw [G.seqDist_init] at prev
+    obtain ⟨a,ha⟩ := ih _ prev
+    have last := pos.trans_le (le_pushDist_prob (fun x : Fin (m+1) → β => x (Fin.last m)) _ w)
+    rw [G.seqDist_last,blockDist_eq_pushDist,pushDist_prob] at last
+    obtain ⟨i,hi,_⟩ := Finset.exists_ne_zero_of_sum_ne_zero last.ne'
+    let b := Function.update a m i
+    have eq : word G b m = Fin.init w := by
+      rw [← ha]
+      funext l
+      simp [word,b,l.isLt.ne]
+    refine ⟨b,?_⟩
+    rw [word_next,eq,show b m = i by simp [b],(Finset.mem_filter.mp hi).2,Fin.snoc_init_self]
+
+def slice (R : Matrix (ι × ZMod N) (ι × ZMod N) ℂ) (a b : ZMod N) :=
+  Matrix.of fun i j => R (i,a) (j,b)
+
+omit [Fintype β] [DecidableEq β] in
+theorem slice_step (m : ℕ) (a b : ZMod N) (i j : ι) :
+    slice (stored μ G speed (m+1)).mat a b i j =
+      unitaryConj (G.U m) (slice (stored μ G speed m).mat (a-speed m i) (b-speed m j)) i j := by
+  rw [stored]
+  simp only [slice,of_apply,moved,unitaryConjDensity,submatrix_apply,shift,
+    Equiv.coe_fn_symm_mk,one_smul,local_entry]
+  simp only [unitaryConj,Matrix.mul_apply,of_apply]
+
+theorem branch_entry (m : ℕ) (a : ℕ → ι) (i j : ι) :
+    G.branchOp (m+1) (word G a (m+1)) i j =
+      if G.blk m i = G.blk m (a m) ∧ G.blk m j = G.blk m (a m) then
+        unitaryConj (G.U m) (G.branchOp m (word G a m)) i j else 0 := by
+  rw [word_next,← G.stepKraus_branchOp]
+  simp only [QuantumHistory.stepKraus,conjTranspose_mul,blockProj_conjTranspose]
+  have assoc (P U R : Matrix ι ι ℂ) :
+      P * U * R * (Uᴴ * P) = P * (U * R * Uᴴ) * P := by simp only [Matrix.mul_assoc]
+  rw [assoc]
+  unfold blockProj
+  rw [mul_diagonal,diagonal_mul]
+  simp [unitaryConj,ite_and]
+  split_ifs <;> rfl
+
+theorem blank_slice (safe : Safe G speed T C) (a : ℕ → ι) {m : ℕ} (hm : m ≤ T)
+    (x y : ZMod N) (hx : x ∈ C m) (hy : y ∈ C m) :
+    slice (stored (ProbDist.pointMass 0) G speed m).mat
+      (address speed a m + x) (address speed a m + y) =
+      if x = 0 ∧ y = 0 then G.branchOp m (word G a m) else 0 := by
+  induction m generalizing x y with
+  | zero =>
+    ext i j
+    by_cases h : x = y
+    · subst y
+      simp [slice,stored,joint,shift,address,classicalState,ProbDist.pointMass,
+        QuantumHistory.branchOp,QuantumHistory.seqOp]
+      split <;> simp
+    · have ne : ¬ (x = 0 ∧ y = 0) := fun e => h (e.1.trans e.2.symm)
+      simp [slice,stored,joint,shift,address,classicalState,ne,h]
+  | succ m ih =>
+    ext i j
+    have step (z : ZMod N) (r : ι) :
+        address speed a (m+1) + z - speed m r =
+          address speed a m + (z + speed m (a m) - speed m r) := by
+      rw [address,Finset.sum_range_succ,address]
+      abel
+    rw [slice_step,step,step,ih (Nat.le_of_succ_le hm) _ _
+      (safe.back _ hm x hx i (a m)) (safe.back _ hm y hy j (a m))]
+    simp only [safe.unique _ hm x hx,safe.unique _ hm y hy]
+    by_cases e : x = 0 ∧ y = 0
+    · simp [e.1,e.2,branch_entry]
+      split <;> simp [unitaryConj]
+    · have ne : ¬ ((x = 0 ∧ G.blk m i = G.blk m (a m)) ∧
+          y = 0 ∧ G.blk m j = G.blk m (a m)) := fun h => e ⟨h.1.1,h.2.1⟩
+      simp [e,ne,unitaryConj]
+
+def reading (m : ℕ) := diagDist (margM (stored (ProbDist.pointMass 0) G speed m))
+
+theorem read_path (safe : Safe G speed T C) (a : ℕ → ι) {m : ℕ} (hm : m ≤ T) :
+    (reading G speed m).prob (address speed a m) = (G.seqDist m).prob (word G a m) := by
+  have e := blank_slice G speed safe a hm 0 0 (safe.zero m) (safe.zero m)
+  simp at e
+  have h := congrArg (fun M : Matrix ι ι ℂ => M.trace.re) e
+  simp only [G.branchOp_trace,Complex.ofReal_re] at h
+  change (partialTraceLeft _ _ _).re = _
+  rw [partialTraceLeft_apply]
+  exact h
+
+def encode (m : ℕ) (w : Fin m → β) : ZMod N :=
+  if h : 0 < (G.seqDist m).prob w then address speed (path_exists G m w h).choose m else 0
+
+omit [NeZero N] in
+theorem encoded_inj (safe : Safe G speed T C) {m : ℕ} (hm : m ≤ T) :
+    Set.InjOn (encode G speed m) {w | 0 < (G.seqDist m).prob w} := by
+  intro u hu v hv e
+  change 0 < (G.seqDist m).prob u at hu
+  change 0 < (G.seqDist m).prob v at hv
+  rw [encode,encode,dite_eq_left hu,dite_eq_left hv,address_iff G speed safe hm] at e
+  exact (path_exists G m u hu).choose_spec.symm.trans
+    (e.trans (path_exists G m v hv).choose_spec)
+
+theorem read_law (safe : Safe G speed T C) {m : ℕ} (hm : m ≤ T) :
+    reading G speed m = pushDist (encode G speed m) (G.seqDist m) := by
+  have le (z : ZMod N) : (pushDist (encode G speed m) (G.seqDist m)).prob z ≤
+      (reading G speed m).prob z := by
+    by_cases h : 0 < (pushDist (encode G speed m) (G.seqDist m)).prob z
+    · rw [pushDist_prob] at h ⊢
+      obtain ⟨w,mem,ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h.ne'
+      have pos := lt_of_le_of_ne (G.seqDist m |>.nonneg w) (Ne.symm ne)
+      rw [Finset.sum_eq_single_of_mem w mem]
+      · rw [← (Finset.mem_filter.mp mem).2,encode,dite_eq_left pos,read_path G speed safe _ hm,
+          (path_exists G m w pos).choose_spec]
+      · intro u hu diff
+        by_contra nz
+        exact diff (encoded_inj G speed safe hm
+          (lt_of_le_of_ne ((G.seqDist m).nonneg u) (Ne.symm nz)) pos
+          ((Finset.mem_filter.mp hu).2.trans (Finset.mem_filter.mp mem).2.symm))
+    · exact (le_of_not_gt h).trans ((reading G speed m).nonneg z)
+  ext z
+  exact ((Finset.sum_eq_sum_iff_of_le (fun z _ => le z)).mp
+    (by rw [ProbDist.sum_eq_one,ProbDist.sum_eq_one]) z (Finset.mem_univ _)).symm
+
+theorem read_entropy (safe : Safe G speed T C) {m : ℕ} (hm : m ≤ T) :
+    shannonEntropy (reading G speed m) = shannonEntropy (G.seqDist m) := by
+  rw [read_law G speed safe hm]
+  exact (shannonEntropy_push_eq_iff_injOn _ _).mpr (encoded_inj G speed safe hm)
+
+/-- The earlier endpoint is a function of the completed word. -/
+def truncate {a b : ℕ} (h : a ≤ b) (w : Fin b → β) : Fin a → β := fun l => w (Fin.castLE h l)
+
+theorem truncate_law {a b : ℕ} (h : a ≤ b) :
+    pushDist (truncate (β := β) h) (G.seqDist b) = G.seqDist a := by
+  induction b,h using Nat.le_induction with
+  | base =>
+    exact pushDist_id' (G.seqDist a)
+  | succ b ab ih =>
+    rw [← ih,← G.seqDist_init b,pushDist_pushDist]
+    rfl
+
+def snapshot {a b : ℕ} (h : a ≤ b) (w : Fin b → β) :=
+  encode G speed a (truncate h w)
+
+theorem snapshot_law (safe : Safe G speed T C) {a b : ℕ} (h : a ≤ b) (bt : b ≤ T) :
+    pushDist (snapshot G speed h) (G.seqDist b) = reading G speed a := by
+  rw [read_law G speed safe (h.trans bt),← truncate_law G h,pushDist_pushDist]
+  rfl
+
+/-- A classical copy of the earlier address survives while the later
+address is cleared. The physical unitary evolution need not run backwards. -/
+def ClearAddress (B : ThermalBath) {a b : ℕ} (h : a ≤ b) (Q : ℝ) :=
+  RecordRecovery.ClearGiven B (G.seqDist b) (encode G speed b) (snapshot G speed h) 0 Q
+
+theorem clear_address (safe : Safe G speed T C) (B : ThermalBath)
+    {a b : ℕ} (h : a ≤ b) (bt : b ≤ T) (Q : ℝ) :
+    ClearAddress G speed B h Q ↔
+      B.kT * (shannonEntropy (reading G speed b) - shannonEntropy (reading G speed a)) ≤ Q := by
+  rw [ClearAddress,RecordRecovery.clear_given_iff,snapshot_law G speed safe h bt,
+    read_entropy G speed safe bt]
+  have inj : Set.InjOn (fun w => (encode G speed b w,snapshot G speed h w))
+      {w | 0 < (G.seqDist b).prob w} :=
+    fun _ hi _ hj e => encoded_inj G speed safe bt hi hj (congrArg Prod.fst e)
+  rw [(shannonEntropy_push_eq_iff_injOn _ _).mpr inj]
+
+def recorded (D : Reading H) (k : Fin d → ℝ) :=
+  let G := (D.quantum.quantum k).hist
+  let T := (D.cut.pencil k).q
+  letI : NeZero (places G T) := ⟨(places_pos G T).ne'⟩
+  let out := reading G (stride G (places G T))
+  shannonEntropy (out T) - shannonEntropy (out (D.cut.pencil k).p)
+
+theorem recorded_eq (D : Reading H) (k : Fin d → ℝ) :
+    recorded D k =
+      ∑ m ∈ Finset.Ico (D.cut.pencil k).p (D.cut.pencil k).q,
+        condEntropy ((D.quantum.quantum k).hist.seqJoint m) := by
+  let G := (D.quantum.quantum k).hist
+  let T := (D.cut.pencil k).q
+  have : NeZero (places G T) := ⟨(places_pos G T).ne'⟩
+  have safe := safe_schedule G (dvd_refl (places G T))
+  unfold recorded
+  dsimp only
+  rw [read_entropy G _ safe le_rfl,read_entropy G _ safe (D.cut.pencil k).hpq]
+  exact (G.entropy_stretch_le (D.cut.pencil k).hpq).2.symm
+
+theorem read_bounds (D : Reading H) (hk : IsNull k) :
+    ringGain D k ≤ recorded D k ∧ recorded D k ≤ Real.log 2 * D.loss.bits k := by
+  rw [ring_eq,recorded_eq]
+  constructor
+  · simp only [entropy,produced,density_eq]
+    exact ((D.quantum.quantum k).hist.entropy_stretch_le (D.cut.pencil k).hpq).1
+  · rw [← D.cut.labels_are_lost k hk,D.quantum.condInfo_eq hk]
+    let Q := D.quantum.quantum k
+    exact Finset.sum_le_sum fun m _ => Q.hist.condEntropy_seqJoint_le_recJoint Q.init Q.u m
+
+def PencilClear (D : Reading H) (k : Fin d → ℝ) (Q : ℝ) :=
+  let G := (D.quantum.quantum k).hist
+  let T := (D.cut.pencil k).q
+  have : NeZero (places G T) := ⟨(places_pos G T).ne'⟩
+  ClearAddress G (stride G (places G T)) H.bath (D.cut.pencil k).hpq Q
+
+theorem price_iff (D : Reading H) (k : Fin d → ℝ) (Q : ℝ) :
+    PencilClear D k Q ↔ H.bath.kT * recorded D k ≤ Q := by
+  let G := (D.quantum.quantum k).hist
+  let T := (D.cut.pencil k).q
+  have : NeZero (places G T) := ⟨(places_pos G T).ne'⟩
+  exact clear_address G _ (safe_schedule G (dvd_refl (places G T)))
+    H.bath (D.cut.pencil k).hpq le_rfl Q
+
+theorem affordable (D : Reading H) (hk : IsNull k) : PencilClear D k (H.deltaQ k) := by
+  rw [price_iff]
+  exact (le_div_iff₀' H.bath.kT_pos).mp ((read_bounds D hk).2.trans (bounds D hk).2)
+
+/-- Saturation can be tested using only reset budgets for the two addresses. -/
+def TightRead (D : Reading H) :=
+  ∀ k, IsNull k → ∀ Q, PencilClear D k Q ↔ H.deltaQ k ≤ Q
+
+theorem tight_read_iff (D : Reading H) :
+    TightRead D ↔ ∀ k, IsNull k → H.deltaQ k = H.bath.kT * recorded D k := by
+  constructor
+  · intro test k hk
+    exact le_antisymm ((test k hk _).mp ((price_iff D k _).mpr le_rfl))
+      ((price_iff D k _).mp (affordable D hk))
+  · intro h k hk Q
+    rw [price_iff,h k hk]
+
+theorem tight_of_exact (D : Reading H) (E : NoGap D) : TightRead D := by
+  rw [tight_read_iff]
+  intro k hk
+  obtain ⟨a,b⟩ := read_bounds D hk
+  rw [ring_eq] at a
+  rw [flux D E hk,le_antisymm a (b.trans_eq (E k hk).1.symm)]
+
+def ReadArea (D : Reading H) := ∀ k, IsNull k → recorded D k = H.η * H.deltaA k
+
+theorem read_balance (D : Reading H) (r : TightRead D) :
+    LedgerBalances H ↔ ReadArea D := by
+  unfold LedgerBalances ReadArea
+  refine forall_congr' fun u => forall_congr' fun hu => ?_
+  rw [(tight_read_iff D).mp r u hu,bath_kT,mul_assoc,mul_right_inj' (temperature_pos H).ne']
+
+theorem read_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (tight : ∀ x, TightRead (R x)) (hd : 3 ≤ d) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x, ReadArea (R x) := by
+  rw [← einstein_iff_canonical_landauer_ledgers_balance hd r ms]
+  refine forall_congr' fun x => ?_
+  rw [registrationLedger_iff_ledger _ _ (by
+    rw [Chain.horizonRegistrar_kT,Chain.horizonBath_kT,ms.measurer_temperature_eq_TU x]),
+    read_balance (R x) (tight x)]
+
+/-- The existing cut memory can decode every supported earlier outcome
+word at the steps where conditional information is charged. -/
+def DecodesAt {M : Type} [Fintype M] [DecidableEq M] {B : ThermalBath}
+    (Q : QuantumCutRecord B ι β M) (m : ℕ) :=
+  ∃ read : M → Fin m → β, ∀ z : M × (Fin (m+1) → β),
+    0 < (Q.init.prod (Q.hist.seqDist (m+1))).prob z →
+    read (cutMemAt Q.u m z.1 (Fin.init z.2)) = Fin.init z.2
+
+theorem decoded_step {M : Type} [Fintype M] [DecidableEq M] {B : ThermalBath}
+    (Q : QuantumCutRecord B ι β M) {m : ℕ} (dec : DecodesAt Q m) :
+    condEntropy (Q.hist.seqJoint m) = condEntropy (Q.toHistory.joint m) := by
+  obtain ⟨read,correct⟩ := dec
+  apply le_antisymm (Q.hist.condEntropy_seqJoint_le_recJoint Q.init Q.u m)
+  have e : pushDist (fun z : M × β => (read z.1,z.2)) (Q.hist.recJoint Q.init Q.u m) =
+      Q.hist.seqJoint m := by
+    unfold QuantumHistory.recJoint QuantumHistory.seqJoint
+    rw [pushDist_pushDist]
+    let p := Q.init.prod (Q.hist.seqDist (m+1))
+    have snd : pushDist Prod.snd p = Q.hist.seqDist (m+1) := sndDist_prod _ _
+    refine Eq.trans ?_ (congrArg (pushDist (fun w : Fin (m+1) → β =>
+      (Fin.init w,w (Fin.last m)))) snd)
+    rw [pushDist_pushDist]
+    exact pushDist_congr_support _ fun z hz => Prod.ext (correct z hz) rfl
+  exact (condEntropy_le_push _ read).trans_eq (congrArg condEntropy e)
+
+def Readable (D : Reading H) :=
+  ∀ k, IsNull k → ∀ m ∈ Finset.Ico (D.cut.pencil k).p (D.cut.pencil k).q,
+    DecodesAt (D.quantum.quantum k) m
+
+theorem counted (D : Reading H) (dec : Readable D) (hk : IsNull k) :
+    recorded D k = Real.log 2 * D.loss.bits k := by
+  rw [recorded_eq,← D.cut.labels_are_lost k hk,D.quantum.condInfo_eq hk]
+  exact Finset.sum_congr rfl fun m hm => decoded_step _ (dec k hk m hm)
+
+theorem read_tight (D : Reading H) (dec : Readable D) (rev : D.loss.Reversible) :
+    TightRead D := by
+  rw [tight_read_iff]
+  intro k hk
+  rw [counted D dec hk,bath_kT]
+  exact D.loss.heat_law rev k hk
+
+/-- Classical update induced by the same controlled shifts. Off-range
+labels are unreachable and contribute no displacement. -/
+def advance (m : ℕ) (z : ZMod N) (b : β) :=
+  if h : ∃ i, G.blk m i = b then z + speed m h.choose else z
+
+omit [NeZero N] [Fintype β] in
+theorem advance_step (safe : Safe G speed T C) {m : ℕ} (hm : m < T)
+    (z : ZMod N) (i : ι) :
+    advance G speed m z (G.blk m i) = z + speed m i := by
+  have h : ∃ j, G.blk m j = G.blk m i := ⟨i,rfl⟩
+  have e := (safe.unique m hm _ (safe.zero (m+1)) i h.choose).mpr
+    ⟨rfl,h.choose_spec.symm⟩
+  rw [zero_add,sub_eq_zero] at e
+  rw [advance,dite_eq_left h,e]
+
+omit [NeZero N] [Fintype β] in
+theorem advance_path (safe : Safe G speed T C) (a : ℕ → ι) {m : ℕ} (hm : m ≤ T) :
+    cutMemAt (advance G speed) m 0 (word G a m) = address speed a m := by
+  induction m with
+  | zero => simp [cutMemAt,address]
+  | succ m ih =>
+    rw [cutMemAt_succ,word_next,Fin.init_snoc,Fin.snoc_last,ih (Nat.le_of_succ_le hm),
+      advance_step G speed safe hm,address,address,Finset.sum_range_succ]
+
+variable (B : ThermalBath) (blank : β)
+
+def register : QuantumCutRecord B ι β (ZMod N) where
+  hist := G
+  init := ProbDist.pointMass 0
+  u := advance G speed
+  slot := blank
+  proc m := tightProcess B
+    (G.recJoint (ProbDist.pointMass 0) (advance G speed) m)
+    ((G.recLaw (ProbDist.pointMass 0) (advance G speed) (m+1)).prod (ProbDist.pointMass blank))
+  initial_eq _ := rfl
+  final_eq _ := rfl
+
+theorem register_law (safe : Safe G speed T C) {m : ℕ} (hm : m ≤ T) :
+    (register G speed B blank).toHistory.record m = reading G speed m := by
+  rw [QuantumCutRecord.toHistory_record,read_law G speed safe hm]
+  let p := (ProbDist.pointMass (0 : ZMod N)).prod (G.seqDist m)
+  have snd : pushDist Prod.snd p = G.seqDist m := sndDist_prod _ _
+  refine Eq.trans ?_ (congrArg (pushDist (encode G speed m)) snd)
+  rw [pushDist_pushDist]
+  change pushDist (fun z => cutMemAt (advance G speed) m z.1 z.2) p = _
+  apply pushDist_congr_support
+  rintro ⟨a,w⟩ pos
+  have ha : a = 0 := by
+    by_contra ne
+    simp [p,ProbDist.prod,ProbDist.pointMass,ne] at pos
+  subst a
+  simp [p,ProbDist.prod,ProbDist.pointMass] at pos
+  change cutMemAt _ _ _ w = encode G speed m w
+  rw [encode,dite_eq_left pos,← advance_path G speed safe _ hm,
+    (path_exists G m w pos).choose_spec]
+
+theorem register_decodes (safe : Safe G speed T C) {m : ℕ} (hm : m ≤ T) :
+    DecodesAt (register G speed B blank) m := by
+  let read (z : ZMod N) :=
+    if h : ∃ a : ℕ → ι, address speed a m = z then word G h.choose m else fun _ => blank
+  refine ⟨read,?_⟩
+  rintro ⟨x,w⟩ pos
+  have hx : x = 0 := by
+    by_contra ne
+    simp [register,ProbDist.prod,ProbDist.pointMass,ne] at pos
+  subst x
+  simp [register,ProbDist.prod,ProbDist.pointMass] at pos
+  have prev := pos.trans_le (le_pushDist_prob Fin.init _ w)
+  rw [G.seqDist_init] at prev
+  obtain ⟨a,ha⟩ := path_exists G m _ prev
+  change read (cutMemAt (advance G speed) m 0 (Fin.init w)) = Fin.init w
+  rw [← ha,advance_path G speed safe _ hm]
+  have e : ∃ b : ℕ → ι, address speed b m = address speed a m := ⟨a,rfl⟩
+  unfold read
+  rw [dite_eq_left e]
+  exact (address_iff G speed safe hm _ _).mp e.choose_spec
+
+/-- With the specified tight endpoint process, writing the supported
+prefix costs no exported heat. This does not reset a used register. -/
+theorem write_heat (safe : Safe G speed T C) {m : ℕ} (hm : m < T) :
+    ((register G speed B blank).proc m).heat = 0 := by
+  let R := register G speed B blank
+  have step := decoded_step R (register_decodes G speed B blank safe (Nat.le_of_lt hm))
+  have chain := shannonEntropy_eq_add_condEntropy (R.toHistory.joint m)
+  change shannonEntropy (R.toHistory.joint m) = shannonEntropy (R.toHistory.record m) + _ at chain
+  rw [← step,register_law G speed B blank safe (Nat.le_of_lt hm),
+    read_entropy G speed safe (Nat.le_of_lt hm)] at chain
+  have next : shannonEntropy (R.toHistory.joint m) =
+      shannonEntropy (R.toHistory.record (m+1)) := by
+    rw [chain,register_law G speed B blank safe hm,read_entropy G speed safe hm]
+    exact (G.seqDist_succ m).symm
+  change B.kT * (shannonEntropy (R.toHistory.joint m) -
+    shannonEntropy ((R.hist.recLaw R.init R.u (m+1)).prod (ProbDist.pointMass blank))) = 0
+  rw [next,R.toHistory_record,shannonEntropy_prod,shannonEntropy_pointMass,add_zero,sub_self,mul_zero]
+
+theorem charge_later (safe : Safe G speed T C) {a b : ℕ} (ab : a ≤ b) (bt : b ≤ T)
+    (Q : ℝ) :
+    ClearAddress G speed B ab Q ↔
+      B.kT * (register G speed B blank).toHistory.condInfo a b ≤ Q := by
+  rw [clear_address G speed safe B ab bt,read_entropy G speed safe bt,
+    read_entropy G speed safe (ab.trans bt),← (G.entropy_stretch_le ab).2]
+  have e : (∑ m ∈ Finset.Ico a b, condEntropy (G.seqJoint m)) =
+      (register G speed B blank).toHistory.condInfo a b := by
+    unfold CorrRecordHistory.condInfo
+    refine Finset.sum_congr rfl fun m hm => ?_
+    exact decoded_step (register G speed B blank) (m := m) (register_decodes G speed B blank safe
+      ((Finset.mem_Ico.mp hm).2.le.trans bt))
+  rw [e]
+
+theorem split_bounds (D : Reading H) (hk : IsNull k) :
+    correlations D k (D.cut.pencil k).q - correlations D k (D.cut.pencil k).p ≤ recorded D k ∧
+    recorded D k ≤ Real.log 2 * D.loss.bits k ∧
+    Real.log 2 * D.loss.bits k ≤ H.deltaQ k / H.bath.kT :=
+  ⟨(correlations_eq D k).le.trans (read_bounds D hk).1,(read_bounds D hk).2,(bounds D hk).2⟩
+
+/-- The measured flux suffices for a channel count certified by the
+classical endpoint readout, even with gaps in the entropy inequalities. -/
+theorem read_funds (D : Reading H) (hk : IsNull k) {n : ℕ}
+    (enough : Real.log 2 * n ≤ recorded D k) : price H * n ≤ H.deltaQ k := by
+  rw [price,mul_assoc]
+  exact (le_div_iff₀' H.bath.kT_pos).mp
+    (enough.trans ((read_bounds D hk).2.trans (bounds D hk).2))
+
+theorem read_ledgers {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, TightRead (R x)) :
+    (∀ x, registrationLedger (ms.measurer x) (Chain.horizonRegistrar ms.toPencils x)) ↔
+      ∀ x, ReadArea (R x) := by
+  refine forall_congr' fun x => ?_
+  rw [registrationLedger_iff_ledger _ _ (by
+    rw [Chain.horizonRegistrar_kT,Chain.horizonBath_kT,ms.measurer_temperature_eq_TU x]),
+    read_balance (R x) (E x)]
+
+/-- Use the endpoint record in place of the von Neumann entropy bound.
+The register reset price is a comparison with the same flux, not an
+additional payment out of the channel budget. -/
+def assembleRead {s : ℕ} {X : Type} {r : Geometry.Region X (s + 1)}
+    {ms : MeasurerField r} (wf : LedgerOrbit.WeakFieldLimit s r ms)
+    (hs : 1 ≤ s) (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, TightRead (R x))
+    (area : ∀ x, ReadArea (R x)) (x : X)
+    (test : OrbitTest wf (ms.measurer x).bath 1 1 1 1 1 1)
+    (pc : BlackHole.PhysicalConstants) (M : ℝ) (hM : 0 < M)
+    {B : ThermalBath} (C : BitPriceUniform.SingleBathCutoffCascade B)
+    {u : Fin (s + 1) → ℝ} (hu : IsNull u)
+    (enough : Real.log 2 * leastChannels 3 ⌊C.cutoffRatio⌋₊ ≤ recorded (R x) u)
+    (similar : OneInterface.SelfSimilarCutoffInterface C)
+    (large : Interlock.horizonInterlockThreshold pc M < C.reynolds) :=
+  @completeOrbit (s+1) (ms.measurer x) u s X r ms wf hs ((read_ledgers R E).mpr area)
+    test pc M hM B C hu (read_funds (R x) hu enough) similar large
+    ((read_balance (R x) (E x)).mpr (area x))
+
+open Lean Meta in
+run_cmd do
+  Lean.Elab.Command.liftTermElabM do
+    forallTelescope (← getConstInfo ``assembleRead).type fun xs result => do
+      let props ← xs.filterM fun x => do isProp (← inferType x)
+      unless xs.size == 75 && props.size == 37 && result.isConstOf ``SpinePremises do
+        throwError "Unexpected readout constructor signature"
+
 #print axioms bounds
 #print axioms funds
 #print axioms supply
@@ -1143,5 +1621,38 @@ theorem monotone_prefix (safe : Safe G speed T C) {a b : ℕ} (ab : a ≤ b) (bt
 #print axioms correlations_eq
 #print axioms correlation_field
 #print axioms monotone_prefix
+#print axioms address_iff
+#print axioms word_next
+#print axioms path_exists
+#print axioms slice_step
+#print axioms branch_entry
+#print axioms blank_slice
+#print axioms read_path
+#print axioms encoded_inj
+#print axioms read_law
+#print axioms read_entropy
+#print axioms truncate_law
+#print axioms snapshot_law
+#print axioms clear_address
+#print axioms recorded_eq
+#print axioms read_bounds
+#print axioms price_iff
+#print axioms affordable
+#print axioms tight_read_iff
+#print axioms tight_of_exact
+#print axioms read_balance
+#print axioms read_field
+#print axioms decoded_step
+#print axioms counted
+#print axioms read_tight
+#print axioms advance_step
+#print axioms advance_path
+#print axioms register_law
+#print axioms register_decodes
+#print axioms write_heat
+#print axioms charge_later
+#print axioms split_bounds
+#print axioms read_funds
+#print axioms read_ledgers
 end
 end SpineCutBudget.Orbit
