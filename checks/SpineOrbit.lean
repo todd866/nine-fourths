@@ -13459,6 +13459,181 @@ end Direction
 end Inference
 
 end Chart
+
+section QuarterField
+open Filter Topology Unification.Unruh InfiniteLadder ThermalDigits ThermalDigits.ContactField
+open PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare.Online.Repeat.Clock.Stop.Memory.History.Scatter.WaveSpace.Joint.Spectrum
+
+
+open ThermalDigits.Response LedgerFromRecords PairBalance PairBalance.Supply
+
+variable {q : ℝ} (P : LadderState ℕ) (hq : 0 < q)
+  {depth size : ℝ → ℕ} {n : ℕ}
+
+def quarterProbe (k l : ℕ) (x : ℝ) :=
+  quarterState hq k (unitaryConjDensity (Response.unitary x) (classicalState (pair P hq l)))
+
+theorem quarter_gap (k l : ℕ) (x : ℝ) :
+    let g := ContactField.gain P hq l x
+    let I := CutStationarity.mutualInfo (quarterProbe P hq k l x)
+    0 ≤ g - I ∧ g - I ≤ collision q ^ k * g := by
+  let A := classicalState (pair P hq l)
+  let U := unitaryConjDensity (Response.unitary x) A
+  have g : ContactField.gain P hq l x = fullGain U := by
+    rw [fullGain,show vonNeumannEntropy U = vonNeumannEntropy A from vonNeumann_unitaryConj _ _]
+    rfl
+  dsimp only
+  rw [g]
+  exact (quarter_account hq k U).2.2
+
+theorem quarter_response (lt : q < 1) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (large : Tendsto size (𝓝[≠] 0) atTop) (a : ℝ) :
+    Tendsto (fun t => CutStationarity.mutualInfo
+      (quarterProbe P hq (size t) (depth t) (t*a)) / t^2)
+      (𝓝[≠] 0) (𝓝 (Response.contrast q * a^2 * (-Real.log q))) := by
+  let g := fun t => ContactField.gain P hq (depth t) (t*a)
+  let I := fun t => CutStationarity.mutualInfo (quarterProbe P hq (size t) (depth t) (t*a))
+  have lim := weak_gain P hq lt deep a
+  have vanish := (tendsto_pow_atTop_nhds_zero_of_lt_one
+    (collision_bounds hq).1 (collision_bounds hq).2).comp large
+  have bound := vanish.mul lim
+  rw [zero_mul] at bound
+  have gap : Tendsto (fun t => (g t - I t) / t^2) (𝓝[≠] 0) (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds bound ?_ ?_
+    · intro t
+      exact div_nonneg (quarter_gap P hq (size t) (depth t) (t*a)).1 (sq_nonneg _)
+    · intro t
+      dsimp only [Function.comp_apply]
+      rw [← mul_div_assoc]
+      exact div_le_div_of_nonneg_right (quarter_gap P hq (size t) (depth t) (t*a)).2 (sq_nonneg _)
+  have e := lim.sub gap
+  rw [sub_zero] at e
+  apply e.congr'
+  filter_upwards with t
+  rw [sub_div,sub_sub_cancel]
+
+variable (D : ArrayData d n) (initial : Fin n → LadderState ℕ)
+
+def quarterSignal (depth size : ℝ → ℕ) (k : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, CutStationarity.mutualInfo (quarterProbe (initial i) (D.valid i).1
+      (size t) (depth t) (t * (D.row i ⬝ᵥ k))) / t^2
+
+def quarterFlux (depth size : ℝ → ℕ) (k : Fin d → ℝ) (t : ℝ) :=
+  ∑ i, D.ħ * D.ω i *
+    (((diagDist (margL (quarterProbe (initial i) (D.valid i).1 (size t)
+      (depth t) (t * (D.row i ⬝ᵥ k))))).prob 1 -
+      last (initial i) (D.valid i).1 (depth t)) / t^2)
+
+theorem quarter_flux (depth size : ℝ → ℕ) (u : Fin d → ℝ) :
+    quarterFlux D initial depth size u = ContactField.heat D initial depth u := by
+  funext t
+  unfold quarterFlux ContactField.heat
+  apply Finset.sum_congr rfl
+  intro i _
+  have diag (P : LadderState ℕ) {q : ℝ} (hq : 0 < q) (l k : ℕ) (x : ℝ) :
+      diagDist (margL (quarterProbe P hq k l x)) = observed P hq l x := by
+    ext b
+    simp only [observed,QuantumHistory.state_succ,diagDist,pinchDensity_mat,pinch_apply,ite_true]
+    apply congrArg Complex.re
+    let U := unitaryConjDensity (Response.unitary x) (classicalState (pair P hq l))
+    change trMem (quarterJoint (reservoir hq k) U.mat) b b = U.mat b b
+    rw [quarter_total]
+    simp [pinch_apply,Complex.real_smul]
+    ring
+  rw [diag]
+
+theorem quarter_correlations (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (large : Tendsto size (𝓝[≠] 0) atTop) (u : Fin d → ℝ) :
+    Tendsto (quarterSignal D initial depth size u)
+      (𝓝[≠] 0) (𝓝 (u ⬝ᵥ (D.form D.entropyWeight *ᵥ u))) := by
+  rw [ArrayData.quadratic]
+  unfold quarterSignal
+  apply tendsto_finsetSum
+  intro i _
+  rw [ArrayData.entropyWeight,mul_right_comm]
+  exact quarter_response (initial i) (D.valid i).1 (D.valid i).2 deep large (D.row i ⬝ᵥ u)
+
+theorem quarter_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (modes : M → ArrayData d n) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (large : Tendsto size (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (modes x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => (bath x).kT * quarterSignal (modes x) (seed x) depth size u t -
+        quarterFlux (modes x) (seed x) depth size u t) (𝓝[≠] 0) (𝓝 0))
+    (flux : ∀ x, ∀ k ∈ fan hd, Tendsto (quarterFlux (modes x) (seed x) depth size k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x, ∀ k ∈ fan hd, Tendsto (fun t => (bath x).kT * quarterSignal (modes x) (seed x) depth size k t)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  simp only [quarter_flux] at test flux
+  have bridge (x : M) (u : Fin d → ℝ) :
+      Tendsto (fun t => excessSignal (modes x) (seed x) (bath x) depth u t -
+        (bath x).kT * quarterSignal (modes x) (seed x) depth size u t) (𝓝[≠] 0) (𝓝 0) := by
+    have e := (excess_limit (modes x) (seed x) (bath x) deep u).sub
+      ((quarter_correlations (modes x) (seed x) deep large u).const_mul (bath x).kT)
+    rw [sub_self] at e
+    exact e
+  have check : ∀ x, ∃ u i, (modes x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => excessSignal (modes x) (seed x)
+        (bath x) depth u t - ContactField.heat (modes x) (seed x) depth u t) (𝓝[≠] 0) (𝓝 0) := by
+    intro x
+    obtain ⟨u,i,hit,e⟩ := test x
+    refine ⟨u,i,hit,?_⟩
+    simpa only [zero_add,sub_add_sub_cancel] using (bridge x u).add e
+  rw [← finite_field hd F modes seed deep bath temp check flux]
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
+  constructor
+  · intro h
+    simpa only [zero_add,sub_add_cancel] using (bridge x k).add h
+  · intro h
+    simpa only [sub_zero,sub_sub_cancel] using h.sub (bridge x k)
+
+/-- In thermal units the energy gap is -log q. A free coupling can mask
+any choice of q in both limiting readings. -/
+theorem quarter_fit (lt : q < 1) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (large : Tendsto size (𝓝[≠] 0) atTop) {target : ℝ} (pos : 0 < target) :
+    ∃ a : ℝ, 0 < a ∧
+      Tendsto (fun t => CutStationarity.mutualInfo
+        (quarterProbe P hq (size t) (depth t) (t*a)) / t^2) (𝓝[≠] 0) (𝓝 target) ∧
+      Tendsto (fun t => (pop (last P hq (depth t)) (t*a) - last P hq (depth t)) / t^2 *
+        (-Real.log q)) (𝓝[≠] 0) (𝓝 target) := by
+  have c : 0 < Response.contrast q := by
+    change 0 < 1 - 2 * (q / (1 + q))
+    rw [sub_pos,← mul_div_assoc,div_lt_iff₀ (by positivity)]
+    linarith
+  have l := neg_pos.mpr (Real.log_neg hq lt)
+  let a := Real.sqrt (target / (Response.contrast q * (-Real.log q)))
+  have e : Response.contrast q * a^2 * (-Real.log q) = target := by
+    rw [mul_right_comm,show a^2 = _ from Real.sq_sqrt (div_pos pos (mul_pos c l)).le]
+    exact mul_div_cancel₀ _ (mul_pos c l).ne'
+  refine ⟨a,Real.sqrt_pos.mpr (div_pos pos (mul_pos c l)),?_,?_⟩
+  · have h := quarter_response P hq lt deep large a
+    rwa [e] at h
+  have h := (ContactField.weak_pop P hq lt deep a).mul_const (-Real.log q)
+  rwa [e] at h
+
+theorem finite_comparison {y : ℝ} (hy : 0 < y) (lt : q < 1) (yl : y < 1)
+    {k : ℕ} (hk : 0 < k) :
+    comparisonLaw hq k = comparisonLaw hy k ↔ q = y := by
+  have yes {x : ℝ} (hx : 0 < x) : (comparisonLaw hx k).prob true = collision x ^ k := by
+    rw [← ties hx k]
+    simp [comparisonLaw,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,wordMatch]
+  constructor
+  · intro h
+    have e := congrArg (fun p : ProbDist Bool => p.prob true) h
+    simp only [yes] at e
+    rcases lt_trichotomy q y with a|a|a
+    · exact False.elim ((pow_lt_pow_left₀ (declining hq.le a yl.le)
+        (collision_bounds hy).1 hk.ne').ne e.symm)
+    · exact a
+    exact False.elim ((pow_lt_pow_left₀ (declining hy.le a lt.le)
+      (collision_bounds hq).1 hk.ne').ne e)
+  rintro rfl
+  rfl
+
+end QuarterField
 #print axioms bounds
 #print axioms funds
 #print axioms supply
@@ -14252,5 +14427,12 @@ end Chart
 #print axioms comparison_limit
 #print axioms comparison_price
 #print axioms comparison_shortfall
+#print axioms quarter_gap
+#print axioms quarter_response
+#print axioms quarter_flux
+#print axioms quarter_correlations
+#print axioms quarter_field
+#print axioms quarter_fit
+#print axioms finite_comparison
 end
 end SpineCutBudget.Orbit

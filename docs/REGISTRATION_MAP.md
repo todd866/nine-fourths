@@ -591,6 +591,14 @@ The comparison becomes predictable as ties become rare, so its standalone cleari
 
 The bit reports which branch occurred. Charging only for its erasure cannot account for all correlations with the words. The reset task leaves out the rest of the reservoir, and a clearing threshold does not specify actual exported heat.
 
+### Does the field limit select a frequency?
+
+[Orbit.quarter_field](../checks/SpineOrbit.lean#L13556) uses one fixed quarter turn for every mode. Contact depth and reservoir word length may grow at independent rates as the drive vanishes. The qubit energy reading is exact at finite size. The scaled mutual information approaches the same response as the excess reset cost in thermal units. This gives the conditional field equivalence without tuning the gate to the bias. The spacetime horizon field, temperature match, calibration and crossing flux remain inputs.
+
+[Orbit.quarter_fit](../checks/SpineOrbit.lean#L13595) isolates a limitation of the two scalar readings. At any bias q between zero and one, a suitable coupling gives any prescribed positive common limit for information and energy in thermal units. That fit cannot determine q if the coupling is unknown. This does not imply that different spectra give identical data under fixed couplings.
+
+[Orbit.finite_comparison](../checks/SpineOrbit.lean#L13617) gives another way to distinguish modes. At known positive word length the exact tie probability identifies q, even though it vanishes in the limit. Inferring an absolute frequency also needs the thermal scale. Identifying a bias from data leaves open why dynamics select it.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -630,6 +638,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Fixed angle field | [Orbit.quarter_field](../checks/SpineOrbit.lean#L13556) | Fixed quarter turns give the conditional Einstein equivalence using finitely many directions per point. | Supplied geometry, temperature, calibration and crossing flux. |
+| Fixed angle field | [Orbit.quarter_response](../checks/SpineOrbit.lean#L13489) | Scaled mutual information has the pinching response for every fixed bias between zero and one. | Contact depth and word length both diverge as drive vanishes. |
+| Fixed angle field | [Orbit.quarter_flux](../checks/SpineOrbit.lean#L13527) | The qubit populations yield the contact energy flux at every finite size. | The gate preserves the measured diagonal. |
+| Fixed angle field | [Orbit.quarter_fit](../checks/SpineOrbit.lean#L13595) | Any positive scalar response can be fitted at each admissible bias simultaneously in information and thermal energy units. | The coupling is adjustable. This is a single mode. |
+| Fixed angle field | [Orbit.finite_comparison](../checks/SpineOrbit.lean#L13617) | Equality of the comparison laws at known positive depth is equivalent to equality of the biases. | Exact distributions, biases strictly between zero and one. |
 | Comparison cost | [Orbit.comparison_shortfall](../checks/SpineOrbit.lean#L13428) | A standalone comparison can eventually be cleared below kT times the joint mutual information iff the input has an off-diagonal entry. | Fixed qubit and positive bias, increasing depth, no side information. |
 | Comparison cost | [Orbit.quarter_account](../checks/SpineOrbit.lean#L13352) | The reservoir marginal stays fixed and the qubit entropy gain equals joint mutual information. | Initially independent inputs and the specified unitary. |
 | Comparison cost | [Orbit.quarter_information](../checks/SpineOrbit.lean#L13389) | The full mutual information converges to the entropy gain from pinching. | Fixed input, growing reservoir. |
@@ -2063,6 +2076,12 @@ python3 tools/registration_map.py --route Orbit.comparison_shortfall Orbit.compa
 python3 tools/registration_map.py --route Orbit.comparison_shortfall Orbit.quarter_account
 python3 tools/registration_map.py --route Orbit.comparison_shortfall Orbit.swap_cancel
 python3 tools/registration_map.py --route Orbit.comparison_shortfall Orbit.residual_cost
+python3 tools/registration_map.py --route Orbit.quarter_field Orbit.swap_cancel
+python3 tools/registration_map.py --route Orbit.quarter_field Orbit.quarter_account
+python3 tools/registration_map.py --route Orbit.quarter_field Orbit.quarter_flux
+python3 tools/registration_map.py --route Orbit.quarter_field Orbit.finite_field
+python3 tools/registration_map.py --route Orbit.quarter_field Orbit.excess_limit
+python3 tools/registration_map.py --route Orbit.quarter_fit Orbit.quarter_response
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
