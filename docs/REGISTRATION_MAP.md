@@ -3,7 +3,7 @@
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
 1. The horizon argument starts with a quantum history. Uniform averaging realizes its dephasing step. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
-2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction. The [information scan](#what-can-the-information-scan-determine) recovers the spatial response and tests whether the exchange model can realize a changing history.
+2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction. The [information scan](#what-can-the-information-scan-determine) recovers the spatial response and tests whether the exchange model can realize a changing history. The [current construction](#can-currents-generate-the-probe-scale) starts from a trajectory without supplying its conformal profile.
 
 [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L301) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
 
@@ -222,7 +222,15 @@ First scan the reference null directions and one timelike direction. The null re
 
 Now follow a single conformally scaled ray with limiting information L. [Orbit.scan_energy](../checks/SpineOrbit.lean#L5413) predicts the energy response in every direction from L, temperature and the spatial quadratic form, even before testing the curve. [Orbit.scan_source](../checks/SpineOrbit.lean#L5424) identifies the stress tensor for the adopted metric variation. Its normalization depends on the area scale, which cancels against the calibrated coupling in [Orbit.scan_coupling](../checks/SpineOrbit.lean#L5443).
 
-For a changing history that passes the curve test, [Orbit.scan_field](../checks/SpineOrbit.lean#L5471) recovers f = −log √(L/P) and expresses both source terms and the cosmological term through the measured curve. This is reconstruction inside the assumed conformal chart. The probe already uses its scale. Deriving that probe and a general horizon geometry from oscillator dynamics remains open.
+For a changing history that passes the curve test, [Orbit.scan_field](../checks/SpineOrbit.lean#L5471) recovers f = −log √(L/P) and expresses both source terms and the cosmological term through the measured curve. This is reconstruction inside the assumed conformal chart. The probe already uses its scale. The [current construction](#can-currents-generate-the-probe-scale) below derives the scaling under a spatial transport rule. General horizon geometry remains open.
+
+### Can currents generate the probe scale?
+
+Start with the array currents, a chosen normalized hidden direction and positive exchange rate a. Denote the hidden projection by H and the first visible diagonal current by V. Fix the scale at label zero to one. The proposed current equations use W = √(1 + (H − H(0))/a) and require the radicand to stay positive. [Orbit.current_dynamics](../checks/SpineOrbit.lean#L5535) gives W′ = V. [Orbit.current_smooth](../checks/SpineOrbit.lean#L5556) and [Orbit.current_iff](../checks/SpineOrbit.lean#L5635) give the unique normalized profile f = −log W. This is an equivalent formulation of the normalized exchange model. It still assumes the current law and initial spatial alignment.
+
+Drive the spatial components of a ray by applying the visible current matrix to its initial vector k. Require the transported vector to stay null with the same time orientation. [Orbit.transport_iff](../checks/SpineOrbit.lean#L5668) proves that the unique result is Wk. The null cone and its time orientation are inputs. The result cannot choose an arrow of time.
+
+[Orbit.current_spine](../checks/SpineOrbit.lean#L5708) uses one reference information scan and that current trajectory to predict the limiting information along the reference ray, the energy along every transported null ray, and the corrected field equation. The cosmological term is 3(V(0)² + H(0)² − a²). The construction supplies a conformal scale within a fixed four-dimensional causal structure. Deriving that structure and the transport rule from microscopic interactions remains open.
 
 ## What actually gets smaller
 
@@ -263,6 +271,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Current transport | [Orbit.current_projection](../checks/SpineOrbit.lean#L5515) | Projecting the current equations yields the visible and hidden derivatives | Positive spatial response, normalized hidden direction and autonomous current law |
+| Current transport | [Orbit.current_dynamics](../checks/SpineOrbit.lean#L5535) | The scale reconstructed from the hidden projection has the visible current as derivative | Nonzero rate and strictly positive reconstructed squared scale |
+| Current transport | [Orbit.current_smooth](../checks/SpineOrbit.lean#L5556) | The reconstructed scale is smooth to every order | Follows by differentiating the closed projected equations |
+| Current transport | [Orbit.current_frame](../checks/SpineOrbit.lean#L5582) | Initial spatial agreement propagates to all labels | Current law with spatial frame response |
+| Current transport | [Orbit.current_profile](../checks/SpineOrbit.lean#L5598) | A normalized smooth profile realizes the original currents | Nonzero rate, spatial response and normalized hidden direction |
+| Current transport | [Orbit.normalized_current](../checks/SpineOrbit.lean#L5614) | Every exchange array with unit initial scale satisfies the current equations | Same design, hidden direction and nonzero rate |
+| Current transport | [Orbit.current_iff](../checks/SpineOrbit.lean#L5635) | The current law is equivalent to existence of a unique normalized profile realizing the exchange | Within this spatial response class at fixed nonzero rate and hidden direction |
+| Current transport | [Orbit.spatial_drive](../checks/SpineOrbit.lean#L5657) | The current matrix acts on every spatial component by one scalar | Spatial frame and initial alignment |
+| Current transport | [Orbit.transport_iff](../checks/SpineOrbit.lean#L5668) | A transported null ray is exactly the reconstructed scale times its initial vector | Current-driven spatial derivative, null preservation and unchanged time orientation |
+| Current transport | [Orbit.current_spine](../checks/SpineOrbit.lean#L5708) | The same current path produces a normalized profile, limiting information and energy on transported rays, and the corrected field | Positive reference scan and rate, normalized hidden direction, proposed current and transport laws, weak-drive limit |
 | Information scan | [Orbit.scan_shape](../checks/SpineOrbit.lean#L5332) | Null information readings and one zero timelike reading characterize the spatial response and its power | Fixed fan in four dimensions, weak drive with diverging feedback and contact depth |
 | Information scan | [Orbit.shape_capacity](../checks/SpineOrbit.lean#L5354) | Three visible dimensions leave n − 3 independent invisible currents per column. A normalized hidden direction exists exactly when n > 3 | Positive power and spatial response shape |
 | Information scan | [Orbit.scan_criterion](../checks/SpineOrbit.lean#L5380) | The changing history admits a positive-rate exchange array exactly when n > 3 and the full fitted curve passes | Positive information scan, three distinct levels of the exact limiting history and known mode count |
@@ -1059,6 +1077,14 @@ python3 tools/registration_map.py --route Orbit.scan_criterion Orbit.unit_exists
 python3 tools/registration_map.py --route Orbit.scan_criterion Orbit.gate_criterion
 python3 tools/registration_map.py --route Orbit.scan_energy Orbit.running_heat
 python3 tools/registration_map.py --route Orbit.scan_source Orbit.profile_source
+python3 tools/registration_map.py --route Orbit.current_spine Orbit.current_smooth
+python3 tools/registration_map.py --route Orbit.current_spine Orbit.transport_iff
+python3 tools/registration_map.py --route Orbit.current_spine Orbit.running_heat
+python3 tools/registration_map.py --route Orbit.current_spine Orbit.running_correlations
+python3 tools/registration_map.py --route Orbit.current_spine Orbit.exchange_field
+python3 tools/registration_map.py --route Orbit.current_spine Orbit.scan_shape
+python3 tools/registration_map.py --route Orbit.current_iff Orbit.normalized_current
+python3 tools/registration_map.py --route Orbit.transport_iff Orbit.current_frame
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

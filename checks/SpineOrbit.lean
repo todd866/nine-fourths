@@ -5494,6 +5494,268 @@ theorem scan_field (long : Tendsto steps (𝓝[≠] 0) atTop)
     rw [← recov]
     rfl
 
+open scoped ContDiff
+
+def currentLevel (a : ℝ) (u : Fin n → ℝ) (t : ℝ) :=
+  1 + (hiddenRead B y u t - hiddenRead B y u 0) / a
+
+def currentWave (a : ℝ) (u : Fin n → ℝ) (t : ℝ) :=
+  Real.sqrt (currentLevel B y a u t)
+
+/-- Autonomous current equations with unit initial scale. Only the initial
+visible readings must agree with the spatial frame. -/
+def CurrentRun (a : ℝ) (u : Fin n → ℝ) :=
+  (∀ t, 0 < currentLevel B y a u t) ∧
+  (∀ j k, visibleCurrent B y j k 0 = visibleCurrent B y 1 1 0 * spatialFrame j k) ∧
+  ∀ i k t, HasDerivAt (y i k)
+    (composeModes B u k (a^2 * currentWave B y a u t -
+      2*a*currentWave B y a u t*hiddenRead B y u t)
+      (2*a*currentWave B y a u t*visibleCurrent B y 1 1 t) i) t
+
+theorem current_projection (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) :
+    let W := currentWave B y a u
+    let V := visibleCurrent B y 1 1
+    let H := hiddenRead B y u
+    (∀ j k t, HasDerivAt (visibleCurrent B y j k)
+      ((a^2 * W t - 2*a*W t*H t) * spatialFrame j k) t) ∧
+    ∀ t, HasDerivAt H (2*a*W t*V t) t := by
+  constructor
+  · intro j k t
+    have d := HasDerivAt.fun_sum (u := Finset.univ)
+      (fun i _ => (run.2.2 i k t).const_mul (B.row i j))
+    rw [visible_modes B active shape unit] at d
+    exact d
+  · intro t
+    have d := (HasDerivAt.fun_sum (u := Finset.univ)
+      (fun i _ => ((run.2.2 i 1 t).mul_const (u i)).div_const ((modes B).energyWeight i))).const_mul
+        (responseScale B)
+    exact d.congr_deriv (hidden_modes B active unit 1 _ _)
+
+theorem current_dynamics (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : a ≠ 0) :
+    let W := currentWave B y a u
+    let V := visibleCurrent B y 1 1
+    let H := hiddenRead B y u
+    (∀ t, HasDerivAt W (V t) t) ∧
+    (∀ t, HasDerivAt V (a^2 * W t - 2*a*W t*H t) t) ∧
+    ∀ t, HasDerivAt H (2*a*W t*V t) t := by
+  obtain ⟨vis,hid⟩ := current_projection B y active shape unit run
+  refine ⟨fun t => ?_,fun t => ?_,hid⟩
+  · have dl := (((hid t).sub_const (hiddenRead B y u 0)).div_const a).const_add 1
+    have d := dl.sqrt (run.1 t).ne'
+    apply d.congr_deriv
+    change 2*a*currentWave B y a u t*visibleCurrent B y 1 1 t / a /
+      (2 * currentWave B y a u t) = _
+    have w : 0 < currentWave B y a u t := Real.sqrt_pos.mpr (run.1 t)
+    field_simp
+  · have e := vis 1 1 t
+    rwa [show spatialFrame 1 1 = 1 by
+      norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ],mul_one] at e
+
+theorem current_smooth (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : a ≠ 0) :
+    ContDiff ℝ ∞ (currentWave B y a u) := by
+  obtain ⟨w,v,hid⟩ := current_dynamics B y active shape unit run ha
+  have smooth (m : ℕ) : ContDiff ℝ m (currentWave B y a u) ∧
+      ContDiff ℝ m (visibleCurrent B y 1 1) ∧ ContDiff ℝ m (hiddenRead B y u) := by
+    induction m with
+    | zero =>
+      simp only [Nat.cast_zero,contDiff_zero]
+      exact ⟨continuous_iff_continuousAt.mpr fun t => (w t).continuousAt,
+        continuous_iff_continuousAt.mpr fun t => (v t).continuousAt,
+        continuous_iff_continuousAt.mpr fun t => (hid t).continuousAt⟩
+    | succ m ih =>
+      rw [Nat.cast_succ,contDiff_succ_iff_deriv,contDiff_succ_iff_deriv,
+        contDiff_succ_iff_deriv]
+      refine ⟨⟨fun t => (w t).differentiableAt,by simp,?_⟩,
+        ⟨fun t => (v t).differentiableAt,by simp,?_⟩,
+        ⟨fun t => (hid t).differentiableAt,by simp,?_⟩⟩
+      · rw [funext fun t => (w t).deriv]
+        exact ih.2.1
+      · rw [funext fun t => (v t).deriv]
+        exact (contDiff_const.mul ih.1).sub ((contDiff_const.mul ih.1).mul ih.2.2)
+      · rw [funext fun t => (hid t).deriv]
+        exact (contDiff_const.mul ih.1).mul ih.2.1
+  exact contDiff_infty.mpr fun m => (smooth m).1
+
+theorem current_frame (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (j k : Fin 4) (t : ℝ) :
+    visibleCurrent B y j k t = visibleCurrent B y 1 1 t * spatialFrame j k := by
+  have vis := (current_projection B y active shape unit run).1
+  let G := fun s => visibleCurrent B y j k s - visibleCurrent B y 1 1 s * spatialFrame j k
+  have zero (s : ℝ) : HasDerivAt G 0 s := by
+    have d := vis 1 1 s
+    rw [show spatialFrame 1 1 = 1 by
+      norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ],mul_one] at d
+    exact ((vis j k s).sub (d.mul_const (spatialFrame j k))).congr_deriv (sub_self _)
+  have e := is_const_of_deriv_eq_zero (fun s => (zero s).differentiableAt)
+    (fun s => (zero s).deriv) t 0
+  unfold G at e
+  rw [run.2.1 j k,sub_self] at e
+  exact sub_eq_zero.mp e
+
+theorem current_profile (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : a ≠ 0) :
+    ∃ F : Profile, F.1 0 = 0 ∧ wave F = currentWave B y a u ∧ ArrayExchange B F y a u := by
+  have pos (s : ℝ) : 0 < currentWave B y a u s := Real.sqrt_pos.mpr (run.1 s)
+  let F : Profile := ⟨fun s => -Real.log (currentWave B y a u s),
+    ((current_smooth B y active shape unit run ha).log (fun s => (pos s).ne')).neg⟩
+  have eq : wave F = currentWave B y a u := by
+    funext s
+    exact (by simp [wave,F,Real.exp_log (pos s)])
+  refine ⟨F,by simp [F,currentWave,currentLevel],eq,?_,?_⟩
+  · intro j k t
+    rw [eq,current_frame B y active shape unit run]
+    exact ((current_dynamics B y active shape unit run ha).1 t).mul_const _
+  · rw [eq]
+    exact run.2.2
+
+theorem normalized_current (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (init : f.1 0 = 0) (ev : ArrayExchange B f y a u) (ha : a ≠ 0) :
+    CurrentRun B y a u ∧ wave f = currentWave B y a u := by
+  have law := array_reduction B f y active shape unit ev
+  have sq (s : ℝ) : currentLevel B y a u s = wave f s ^ 2 := by
+    have e := exchange_offset f law s
+    rw [show wave f 0 = 1 by simp [wave,init]] at e
+    unfold currentLevel
+    field_simp
+    linear_combination e
+  have eq : wave f = currentWave B y a u := by
+    funext s
+    rw [currentWave,sq,wave,Real.sqrt_sq (Real.exp_pos _).le]
+  refine ⟨⟨fun s => by rw [sq,wave]; positivity,?_,?_⟩,eq⟩
+  · have proj (j k : Fin 4) := (ev.1 j k 0).unique ((wave_deriv f 0).mul_const (spatialFrame j k))
+    intro j k
+    rw [proj j k,proj 1 1,show spatialFrame 1 1 = 1 by
+      norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ],mul_one]
+  · rw [← eq]
+    exact ev.2
+
+theorem current_iff (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (ha : a ≠ 0) :
+    CurrentRun B y a u ↔ ∃! F : Profile, F.1 0 = 0 ∧ ArrayExchange B F y a u := by
+  constructor
+  · intro run
+    obtain ⟨F,init,eq,ev⟩ := current_profile B y active shape unit run ha
+    refine ⟨F,⟨init,ev⟩,?_⟩
+    rintro G ⟨start,other⟩
+    have same := (normalized_current B G y active shape unit start other ha).2.trans eq.symm
+    apply Subtype.ext
+    funext t
+    exact neg_injective (Real.exp_injective (congrFun same t))
+  · rintro ⟨F,⟨init,ev⟩,_⟩
+    exact (normalized_current B F y active shape unit init ev ha).1
+
+/-- Spatial changes are driven by the current matrix. The temporal component
+is constrained only by the null cone and the initial time orientation. -/
+def transports (k : Vec 4) (P : ℝ → Vec 4) :=
+  P 0 = k ∧ (∀ t, IsNull (P t) ∧ 0 ≤ P t 0 * k 0) ∧
+  ∀ j : Fin 4, j ≠ 0 → ∀ t, HasDerivAt (fun s => P s j)
+    (∑ l, visibleCurrent B y j l t * k l) t
+
+theorem spatial_drive (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (k : Vec 4) {j : Fin 4}
+    (hj : j ≠ 0) (t : ℝ) :
+    (∑ l, visibleCurrent B y j l t * k l) = visibleCurrent B y 1 1 t * k j := by
+  have row (l : Fin 4) : spatialFrame j l = if l = j then 1 else 0 := by
+    by_cases h : j = l
+    · subst l; simp [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ,hj]
+    simp [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ,hj,h,Ne.symm h]
+  simp_rw [current_frame B y active shape unit run j,row]
+  simp
+
+theorem transport_iff (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : a ≠ 0)
+    {k : Vec 4} (hk : IsNull k) (P : ℝ → Vec 4) :
+    transports B y k P ↔ P = fun t => currentWave B y a u t • k := by
+  let W := currentWave B y a u
+  have pos (s : ℝ) : 0 < W s := Real.sqrt_pos.mpr (run.1 s)
+  have init : W 0 = 1 := by simp [W,currentWave,currentLevel]
+  have target : transports B y k (fun t => W t • k) := by
+    refine ⟨by simp [init],fun t => ⟨⟨?_,smul_ne_zero (pos t).ne' hk.2⟩,?_⟩,?_⟩
+    · simp [minkowskiForm,Matrix.mulVec_smul,dotProduct_smul,smul_dotProduct,
+        show k ⬝ᵥ (minkowskiMatrix 4 *ᵥ k) = 0 from hk.1]
+    · change 0 ≤ W t * k 0 * k 0
+      rw [mul_assoc]
+      exact mul_nonneg (pos t).le (mul_self_nonneg _)
+    · intro j hj t
+      rw [spatial_drive B y active shape unit run k hj]
+      exact ((current_dynamics B y active shape unit run ha).1 t).mul_const _
+  refine ⟨fun ev => ?_,fun e => e.symm ▸ target⟩
+  funext t j
+  have spatial (i : Fin 4) (hi : i ≠ 0) : P t i = (W t • k) i := by
+    have d (s : ℝ) := (ev.2.2 i hi s).sub (target.2.2 i hi s)
+    have e := is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt)
+      (fun s => (d s).deriv.trans (sub_self _)) t 0
+    simpa [Pi.sub_apply,ev.1,init,sub_eq_zero] using e
+  by_cases hj : j = 0
+  · subst j
+    have e := (ev.2.1 t).1.1
+    have r := (target.2.1 t).1.1
+    rw [minkowskiForm_eq] at e r
+    have sum : (∑ i ∈ Finset.univ.erase (0 : Fin 4), P t i * P t i) =
+        ∑ i ∈ Finset.univ.erase (0 : Fin 4), (W t • k) i * (W t • k) i := by
+      exact Finset.sum_congr rfl fun i hi => by rw [spatial i (Finset.mem_erase.mp hi).1]
+    rw [sum] at e
+    have sign := mul_nonneg (pos t).le (ev.2.1 t).2
+    change P t 0 = W t * k 0
+    simp only [Pi.smul_apply,smul_eq_mul] at e r
+    have sq : (P t 0 - W t * k 0)^2 ≤ 0 := by nlinarith only [sign,e,r]
+    exact sub_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm sq (sq_nonneg _)))
+  exact spatial j hj
+
+theorem current_spine (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : infoScan B initial seed steps depth p) (unit : unitHidden B u)
+    (run : CurrentRun B y a u) (ha : 0 < a) :
+    let W := currentWave B y a u
+    let H := hiddenRead B y u
+    let L := fun t => W t ^ 2 * p
+    ∃ F : Profile, F.1 0 = 0 ∧ wave F = W ∧ ArrayExchange B F y a u ∧
+      (∀ P, transports B y ray P → ∀ t,
+        Tendsto (gateInfo B initial seed steps depth (P t)) (𝓝[≠] 0) (𝓝 (L t))) ∧
+      (∀ k, IsNull k → ∀ P, transports B y k P → ∀ t,
+        Tendsto (gateEnergy B initial seed steps depth (P t)) (𝓝[≠] 0)
+          (𝓝 ((modes B).temperature * L t * (k ⬝ᵥ (spatialFrame *ᵥ k))))) ∧
+      ∀ x : Vec 4, einsteinL F (3 * (visibleCurrent B y 1 1 0 ^ 2 + H 0 ^ 2 - a^2)) x =
+        scanMatter W a x + scanCorrection W a (H 0 - a) x := by
+  obtain ⟨rfl,shape⟩ := (scan_shape B initial seed long deep).mp scan
+  obtain ⟨F,init,eq,ev⟩ := current_profile B y hp shape unit run ha.ne'
+  let L := fun t => currentWave B y a u t ^ 2 * power B
+  have hist : GateHistory B initial seed F steps depth L :=
+    (history_iff B initial seed F long deep).mpr (by rw [eq]; exact fun _ => rfl)
+  have law := array_reduction B F y hp shape unit ev
+  refine ⟨F,init,eq,ev,?_,?_,?_⟩
+  · intro P tr t
+    rw [(transport_iff B y hp shape unit run ha.ne' light P).mp tr,← eq]
+    simpa [Conformal.probe,L,← eq,wave] using hist t
+  · intro k hk P tr t
+    rw [(transport_iff B y hp shape unit run ha.ne' hk P).mp tr,← eq]
+    simpa only [L,← eq,Conformal.probe,wave] using scan_energy B initial seed F long deep scan hist (fun _ => t) k
+  · intro x
+    have pos : 0 < power B / (2*1*a^2) := by positivity
+    have scale : a = ContactGeometry.rate B (power B / (2*1*a^2)) 1 := by
+      rw [ContactGeometry.rate,show power B / (2 * (power B / (2*1*a^2)) * 1) = a^2 by
+        field_simp,Real.sqrt_sq ha.le]
+    have src := (profile_source B initial seed F long deep one_pos _).mpr rfl
+    have matter := scan_coupling B initial seed F long deep hp one_pos ha scan hist src x
+    have recov : scanWave (power B) L = currentWave B y a u :=
+      (history_wave B F hp ((history_iff B initial seed F long deep).mp hist)).trans eq
+    rw [recov] at matter
+    have pred := exchange_field B F pos one_pos shape law scale x
+    have w0 : wave F 0 = 1 := by simp [wave,init]
+    have v0 : velocity F 0 = visibleCurrent B y 1 1 0 := by
+      have d := wave_deriv F 0
+      rw [eq] at d
+      exact d.unique ((current_dynamics B y hp shape unit run ha.ne').1 0)
+    rw [exchangeBalance,w0,v0,one_pow,mul_one,matter] at pred
+    refine pred.trans (congrArg (_ + ·) ?_)
+    have h := exchange_offset F law (x 0)
+    rw [w0,one_pow,mul_one,eq] at h
+    unfold exchangeStress exchangeFlux scanCorrection curveMode
+    rw [eq,← h,add_sub_cancel]
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -5826,5 +6088,15 @@ end Chart
 #print axioms scan_source
 #print axioms scan_coupling
 #print axioms scan_field
+#print axioms current_projection
+#print axioms current_dynamics
+#print axioms current_smooth
+#print axioms current_frame
+#print axioms current_profile
+#print axioms normalized_current
+#print axioms current_iff
+#print axioms spatial_drive
+#print axioms transport_iff
+#print axioms current_spine
 end
 end SpineCutBudget.Orbit
