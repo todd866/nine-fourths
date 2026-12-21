@@ -23433,6 +23433,203 @@ theorem coherence_witness :
 
 end MicroRates
 
+section IsolatedContact
+open Filter Topology
+variable {J Y : Type} [Fintype J] [DecidableEq J] [Fintype Y] [DecidableEq Y]
+variable {E : J → ℝ} {F : Y → ℝ} (gate : ReciprocalGate E F) (β : ℝ)
+
+theorem contact_gap {i j x y : J} {a b : Y}
+    (l : gate.U (i,b) (x,a) ≠ 0) (r : gate.U (j,b) (y,a) ≠ 0) :
+    E x - E y = E i - E j := by
+  linarith [gate.conserve x a i b l,gate.conserve y a j b r]
+
+theorem contact_sector (R S : Matrix J J ℂ) (i j : J)
+    (same : ∀ x y, E x - E y = E i - E j → R x y = S x y) :
+    microOutput gate β R i j = microOutput gate β S i j := by
+  unfold microOutput
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
+    Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+  by_cases l : gate.U (i,b) (x,a) = 0
+  · simp [l]
+  by_cases r : gate.U (j,b) (y,a) = 0
+  · simp [r]
+  rw [same x y (contact_gap gate l r)]
+
+noncomputable def survivalAmp (i j : J) : ℂ :=
+  ∑ a, ∑ b, (FoldThermo.prob F β a : ℂ) * gate.U (i,b) (i,a) *
+    conj (gate.U (j,b) (j,a))
+
+theorem isolated_step (R : Matrix J J ℂ) (i j : J)
+    (isolated : ∀ x y, E x - E y = E i - E j → x = i ∧ y = j) :
+    microOutput gate β R i j = survivalAmp gate β i j * R i j := by
+  let S : Matrix J J ℂ := Matrix.of fun x y => if j = y then if i = x then R i j else 0 else 0
+  rw [contact_sector gate β R S i j (by
+    intro x y h
+    obtain ⟨rfl,rfl⟩ := isolated x y h
+    simp [S])]
+  simp only [microOutput,S,Matrix.of_apply,mul_ite,ite_mul,mul_zero,zero_mul,Finset.sum_ite_eq,
+    Finset.mem_univ,ite_true,survivalAmp,Finset.sum_mul]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+
+variable [Nonempty Y]
+
+theorem survival_bound (i j : J) :
+    ‖survivalAmp gate β i j‖ ≤ (microRate gate β i i + microRate gate β j j) / 2 := by
+  simp only [survivalAmp,microRate,← Finset.sum_add_distrib,Finset.sum_div]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ =>
+    (norm_sum_le _ _).trans (Finset.sum_le_sum fun b _ => ?_))
+  rw [norm_mul,norm_mul,Complex.norm_conj,Complex.norm_real,
+    Real.norm_of_nonneg (FoldThermo.prob_pos _ _ _).le,← Complex.sq_norm,← Complex.sq_norm]
+  nlinarith [mul_nonneg (FoldThermo.prob_pos F β a).le
+    (sq_nonneg (‖gate.U (i,b) (i,a)‖ - ‖gate.U (j,b) (j,a)‖))]
+
+theorem stay_bound (i : J) : microRate gate β i i ≤ 1 := by
+  rw [← micro_normal gate β i]
+  exact Finset.single_le_sum (fun j _ => micro_nonneg gate β i j) (Finset.mem_univ i)
+
+theorem stay_strict (conn : MicroConnected gate) (i j : J) (ne : i ≠ j) :
+    microRate gate β i i < 1 := by
+  have move : ∃ k, i ≠ k ∧ 0 < microRate gate β i k := by
+    by_contra! h
+    let _ : Nonempty J := ⟨i⟩
+    have path := (microNetwork gate β conn).connected i j
+    have keep : ∀ x y, Relation.EqvGen (fun u v =>
+        0 < microRate gate β u v ∧ 0 < microRate gate β v u) x y → (i = x ↔ i = y) := by
+      intro x y pth
+      induction pth with
+      | rel x y e =>
+        constructor
+        · rintro rfl
+          exact by_contra fun neq => e.1.not_ge (h y neq)
+        · rintro rfl
+          exact by_contra fun neq => e.2.not_ge (h x neq)
+      | refl => rfl
+      | symm _ _ _ ih => exact ih.symm
+      | trans _ _ _ _ _ a b => exact a.trans b
+    exact ne ((keep i j path).mp rfl)
+  obtain ⟨k,diff,pos⟩ := move
+  have le : microRate gate β i i + microRate gate β i k ≤ 1 := by
+    rw [← micro_normal gate β i]
+    have s := Finset.sum_le_sum_of_subset_of_nonneg
+      (Finset.subset_univ ({i,k} : Finset J)) (f := microRate gate β i)
+      (fun x _ _ => micro_nonneg gate β i x)
+    simpa [diff] using s
+  linarith
+
+noncomputable def freshContact (R : Matrix J J ℂ) : Matrix J J ℂ :=
+  Matrix.of (microOutput gate β R)
+
+omit [Nonempty Y] in
+theorem isolated_power (R : Matrix J J ℂ) (i j : J)
+    (isolated : ∀ x y, E x - E y = E i - E j → x = i ∧ y = j) (n : ℕ) :
+    ((freshContact gate β)^[n] R) i j = survivalAmp gate β i j ^ n * R i j := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Function.iterate_succ_apply',freshContact,Matrix.of_apply,isolated_step gate β _ i j isolated,ih,
+      pow_succ',mul_assoc]
+
+theorem isolated_decay (conn : MicroConnected gate) (R : Matrix J J ℂ) (i j : J) (ne : i ≠ j)
+    (isolated : ∀ x y, E x - E y = E i - E j → x = i ∧ y = j) :
+    Tendsto (fun n => ((freshContact gate β)^[n] R) i j) atTop (𝓝 0) := by
+  have h : ‖survivalAmp gate β i j‖ < 1 := by
+    linarith [survival_bound gate β i j,stay_strict gate β conn i j ne,stay_bound gate β j]
+  simp_rw [isolated_power gate β R i j isolated]
+  simpa using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one h).mul_const (R i j)
+
+
+omit [Nonempty Y] in
+theorem contact_populations (simple : Function.Injective E) (R : Matrix J J ℂ)
+    (pop : J → ℝ) (diag : ∀ i, R i i = (pop i : ℂ)) (i : J) :
+    freshContact gate β R i i = ↑(∑ x, pop x * microRate gate β x i) := by
+  rw [freshContact,Matrix.of_apply,← micro_diagonal]
+  apply contact_sector
+  intro x y h
+  have eq := simple (sub_eq_zero.mp (h.trans (sub_self _)))
+  subst y
+  rw [diagonal_apply_eq,diag]
+
+theorem contact_equilibrium (simple : Function.Injective E) (R : Matrix J J ℂ)
+    (diag : ∀ i, R i i = (FoldThermo.prob E β i : ℂ)) (n : ℕ) (i : J) :
+    ((freshContact gate β)^[n] R) i i = (FoldThermo.prob E β i : ℂ) := by
+  induction n generalizing i with
+  | zero => exact diag i
+  | succ n ih =>
+    rw [Function.iterate_succ_apply',contact_populations gate β simple _ _ ih]
+    simp_rw [micro_balance gate β _ i,← Finset.mul_sum,micro_normal,mul_one]
+
+variable [Nonempty J]
+
+omit [Nonempty J] in
+theorem fresh_dephase (conn : MicroConnected gate) (simple : Function.Injective E)
+    (uniqueGap : ∀ i j, i ≠ j → ∀ x y, E x - E y = E i - E j → x = i ∧ y = j)
+    (R : Matrix J J ℂ) (diag : ∀ i, R i i = (FoldThermo.prob E β i : ℂ)) (i j : J) :
+    Tendsto (fun n => ((freshContact gate β)^[n] R) i j) atTop
+      (𝓝 (pinch (energyLabel E) R i j)) := by
+  simp only [pinch_apply,← energy_classes,simple.eq_iff]
+  split
+  · next eq =>
+      subst j
+      simp_rw [contact_equilibrium gate β simple R diag,diag]
+      exact tendsto_const_nhds
+  · next ne => exact isolated_decay gate β conn R i j ne (uniqueGap i j ne)
+
+noncomputable def contactBlock (a b : Y) : Matrix J J ℂ :=
+  Matrix.of fun i x => gate.U (i,b) (x,a)
+
+omit [Nonempty J] [Nonempty Y] in
+theorem contact_kraus (R : Matrix J J ℂ) :
+    freshContact gate β R = ∑ a, ∑ b, (FoldThermo.prob F β a : ℂ) •
+      (contactBlock gate a b * R * (contactBlock gate a b)ᴴ) := by
+  ext i j : 2
+  simp only [freshContact,Matrix.of_apply,microOutput,Matrix.sum_apply,Matrix.smul_apply,
+    smul_eq_mul,Matrix.mul_apply,Matrix.conjTranspose_apply,contactBlock,Complex.star_def,
+    Finset.sum_mul,Finset.mul_sum]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+
+omit [Nonempty J] in
+theorem contact_positive (R : Matrix J J ℂ) (pos : R.PosSemidef) :
+    (freshContact gate β R).PosSemidef := by
+  rw [contact_kraus]
+  exact Matrix.posSemidef_sum _ fun a _ => Matrix.posSemidef_sum _ fun b _ =>
+    (pos.mul_mul_conjTranspose_same _).smul (Complex.zero_le_real.mpr
+      (FoldThermo.prob_pos F β a).le)
+
+noncomputable def contactDensity (simple : Function.Injective E) (ρ : DensityMatrix J)
+    (diag : ∀ i, ρ.mat i i = (FoldThermo.prob E β i : ℂ)) (n : ℕ) : DensityMatrix J where
+  mat := (freshContact gate β)^[n] ρ.mat
+  posSemidef := by
+    induction n with
+    | zero => exact ρ.posSemidef
+    | succ n ih =>
+      rw [Function.iterate_succ_apply']
+      exact contact_positive gate β _ ih
+  trace_eq_one := by
+    simp only [Matrix.trace,diag_apply,contact_equilibrium gate β simple ρ.mat diag,
+      ← Complex.ofReal_sum,FoldThermo.sum_prob,Complex.ofReal_one]
+
+theorem fresh_entropy (conn : MicroConnected gate) (simple : Function.Injective E)
+    (uniqueGap : ∀ i j, i ≠ j → ∀ x y, E x - E y = E i - E j → x = i ∧ y = j)
+    (ρ : DensityMatrix J) (diag : ∀ i, ρ.mat i i = (FoldThermo.prob E β i : ℂ)) :
+    Tendsto (fun n => vonNeumannEntropy (contactDensity gate β simple ρ diag n) -
+      vonNeumannEntropy ρ) atTop
+      (𝓝 (quantumRelEnt ρ (pinchDensity (energyLabel E) ρ))) := by
+  rw [← vonNeumann_pinch_sub_eq_relEnt]
+  apply Filter.Tendsto.sub_const
+  apply entropy_limit
+  intro i j
+  rw [pinchDensity_mat]
+  exact fresh_dephase gate β conn simple uniqueGap ρ.mat diag i j
+
+theorem fresh_neutral (simple : Function.Injective E) (ρ : DensityMatrix J)
+    (diag : ∀ i, ρ.mat i i = (FoldThermo.prob E β i : ℂ)) (n : ℕ) :
+    FoldThermo.energy E (contactDensity gate β simple ρ diag n) = FoldThermo.energy E ρ := by
+  simp only [FoldThermo.energy,FoldThermo.ham,Matrix.trace,diag_apply,Matrix.mul_diagonal,
+    contactDensity,contact_equilibrium gate β simple ρ.mat diag,diag]
+
+end IsolatedContact
+
 end CurrentVote
 
 end FinitePeak
@@ -24829,5 +25026,20 @@ end QuarterField
 #print axioms identical_rates
 #print axioms different_coherence
 #print axioms coherence_witness
+#print axioms contact_gap
+#print axioms contact_sector
+#print axioms isolated_step
+#print axioms survival_bound
+#print axioms stay_bound
+#print axioms stay_strict
+#print axioms isolated_power
+#print axioms isolated_decay
+#print axioms contact_populations
+#print axioms contact_equilibrium
+#print axioms fresh_dephase
+#print axioms contact_kraus
+#print axioms contact_positive
+#print axioms fresh_entropy
+#print axioms fresh_neutral
 end
 end SpineCutBudget.Orbit

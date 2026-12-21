@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut. [Gate contributions](#which-gates-supply-the-energy) extend the balance to arbitrary inputs. [Detailed balance](#what-can-transition-rates-determine) fixes scaled gaps on a connected network. [Reversible contacts](#do-reversible-contacts-determine-the-quantum-channel-from-its-rates) can give identical rates and different coherences.
+1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank. [Thermal inputs](#can-a-thermal-input-saturate-a-growing-horizon) force a strict gap for positive area growth from the initial cut. [Energy return](#can-an-energy-cycle-hide-an-earlier-entropy-gain) constrains every intervening cut. [Gate contributions](#which-gates-supply-the-energy) extend the balance to arbitrary inputs. [Detailed balance](#what-can-transition-rates-determine) fixes scaled gaps on a connected network. [Reversible contacts](#do-reversible-contacts-determine-the-quantum-channel-from-its-rates) can give identical rates and different coherences. [Repeated contacts](#when-does-the-interaction-itself-produce-dephasing) yield dephasing for isolated gaps and Gibbs populations.
    - [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) determine a measurement partition. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) covers the limit with biased inputs.
    - The entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) checks reversibility.
    - [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a local maximum entropy interpretation. [One consistent history](#can-one-alternative-history-realize-the-local-entropy-maximum) can attain it only if later cuts generate no additional entropy. [Classical records alone](#what-does-the-complete-classical-record-determine) can leave the gain undetermined, even with [arbitrary later gates](#can-later-interactions-recover-the-first-entropy-gain).
@@ -1095,6 +1095,14 @@ With connected support, [Orbit.micro_fit](../checks/SpineOrbit.lean#L23372) and 
 
 **The original gate can behave differently.** Consider two bits with flat energies and a uniform auxiliary. One gate flips the system bit when the auxiliary is one. The other swaps the bits. Both gates are their own inverses. [Orbit.identical_rates](../checks/SpineOrbit.lean#L23411) gives probability 1/2 for every input-output pair of system basis labels. For a uniform superposition, [Orbit.coherence_witness](../checks/SpineOrbit.lean#L23424) gives an output off-diagonal entry of 1/2 for the controlled flip and zero for swap. Population data alone therefore leave the coherence action undetermined, even with reciprocal amplitudes in magnitude and energy conservation.
 
+### When does the interaction itself produce dephasing?
+
+Repeat the same reciprocal energy-conserving gate with a fresh Gibbs auxiliary at each contact. The auxiliary output is discarded. By [Orbit.contact_sector](../checks/SpineOrbit.lean#L23446), an output matrix entry can depend only on input entries with the same signed energy difference. If just one ordered pair has that difference, its coherence after n contacts is the starting coherence times a complex amplitude to the power n. By [Orbit.survival_bound](../checks/SpineOrbit.lean#L23476) the magnitude of that amplitude is at most the mean of the two probabilities of staying at the starting site. Connected transitions force this bound below one for distinct sites.
+
+Suppose the levels are distinct, every nonzero signed gap occurs once and the initial diagonal has Gibbs populations at the auxiliary temperature. Then [Orbit.fresh_dephase](../checks/SpineOrbit.lean#L23563) derives energy dephasing as the limit of these contacts. No averaging period or list of gap-specific contact times enters the iteration. The populations remain fixed even if the input has off-diagonal coherence. By [Orbit.fresh_neutral](../checks/SpineOrbit.lean#L23625) the system mean energy stays constant. By [Orbit.fresh_entropy](../checks/SpineOrbit.lean#L23612) the limiting entropy gain is the relative entropy of the input with respect to its energy-dephased state.
+
+A coherent input with Gibbs populations differs from a Gibbs state. The initial coherence can supply the entropy gain. A spectrum with equally spaced levels can repeat a gap, allowing several entries to feed the same output. The isolated-entry proof does not decide decay in that case. The construction also assumes independent fresh auxiliaries and leaves their preparation cost open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1134,6 +1142,21 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Repeated contacts | [Orbit.contact_gap](../checks/SpineOrbit.lean#L23441) | Two amplitudes sharing the same auxiliary transition preserve the signed system gap. | Conservation of additive energy. |
+| Repeated contacts | [Orbit.contact_sector](../checks/SpineOrbit.lean#L23446) | Each output entry depends only on inputs with the same signed gap. | Auxiliary prepared diagonally. |
+| Repeated contacts | [Orbit.isolated_step](../checks/SpineOrbit.lean#L23462) | An isolated entry is multiplied by one complex amplitude. | Only one ordered pair realizes its gap. |
+| Repeated contacts | [Orbit.survival_bound](../checks/SpineOrbit.lean#L23476) | The amplitude magnitude is at most the arithmetic mean of the two stay probabilities. | Finite Gibbs auxiliary. |
+| Repeated contacts | [Orbit.stay_bound](../checks/SpineOrbit.lean#L23486) | Each stay probability is at most one. | Normalized transition probabilities. |
+| Repeated contacts | [Orbit.stay_strict](../checks/SpineOrbit.lean#L23490) | Each site has a positive probability to leave. | Connected transitions with at least two sites. |
+| Repeated contacts | [Orbit.isolated_power](../checks/SpineOrbit.lean#L23523) | The isolated coherence after n contacts equals its initial value times the nth power of the amplitude. | Fresh identical inputs. |
+| Repeated contacts | [Orbit.isolated_decay](../checks/SpineOrbit.lean#L23531) | An isolated off-diagonal entry tends to zero. | Connected transitions. |
+| Repeated contacts | [Orbit.contact_populations](../checks/SpineOrbit.lean#L23541) | Populations follow the transition matrix even for a coherent input. | Distinct energies. |
+| Repeated contacts | [Orbit.contact_equilibrium](../checks/SpineOrbit.lean#L23551) | The Gibbs diagonal is invariant at every contact. | Distinct energies and initial Gibbs populations. |
+| Repeated contacts | [Orbit.fresh_dephase](../checks/SpineOrbit.lean#L23563) | Repeated contacts converge entrywise to energy dephasing. | Connected transitions, distinct levels, unique nonzero signed gaps and Gibbs populations. |
+| Repeated contacts | [Orbit.contact_kraus](../checks/SpineOrbit.lean#L23580) | The reduced dynamics have an explicit operator sum. | Blocks of the joint unitary weighted by auxiliary probabilities. |
+| Repeated contacts | [Orbit.contact_positive](../checks/SpineOrbit.lean#L23592) | The reduced map preserves positive semidefiniteness. | Finite thermal auxiliary. |
+| Repeated contacts | [Orbit.fresh_entropy](../checks/SpineOrbit.lean#L23612) | Entropy gain tends to relative entropy with respect to the energy-dephased input. | Same hypotheses as the dephasing limit. |
+| Repeated contacts | [Orbit.fresh_neutral](../checks/SpineOrbit.lean#L23625) | System mean energy is unchanged at every contact. | Distinct energies and Gibbs populations, coherence allowed. |
 | Reversible contacts | [Orbit.micro_column](../checks/SpineOrbit.lean#L23277) | Squared amplitudes from each joint input sum to one. | Finite unitary gate. |
 | Reversible contacts | [Orbit.micro_nonneg](../checks/SpineOrbit.lean#L23290) | Each reduced transition probability is nonnegative. | Gibbs auxiliary. |
 | Reversible contacts | [Orbit.micro_normal](../checks/SpineOrbit.lean#L23294) | The reduced probabilities sum to one for each input. | Sum over discarded auxiliary outputs. |
@@ -3320,6 +3343,11 @@ python3 tools/registration_map.py --route Orbit.micro_contacts Orbit.balanced_ga
 python3 tools/registration_map.py --route Orbit.micro_fit Orbit.micro_edge
 python3 tools/registration_map.py --route Orbit.micro_normal Orbit.micro_column
 python3 tools/registration_map.py --route Orbit.coherence_witness Orbit.different_coherence
+python3 tools/registration_map.py --route Orbit.fresh_entropy Orbit.isolated_decay
+python3 tools/registration_map.py --route Orbit.fresh_dephase Orbit.micro_balance
+python3 tools/registration_map.py --route Orbit.fresh_entropy Orbit.contact_kraus
+python3 tools/registration_map.py --route Orbit.fresh_neutral Orbit.contact_sector
+python3 tools/registration_map.py --route Orbit.isolated_decay Orbit.micro_edge
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
