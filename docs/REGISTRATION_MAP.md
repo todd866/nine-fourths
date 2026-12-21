@@ -273,7 +273,19 @@ These results concern expected excitation and the model’s address thresholds. 
 
 [Orbit.retained_clock](../checks/SpineOrbit.lean#L6721) applies this accounting to the growing batches used to estimate the affine rate. If the immediate budget stays bounded, then at sufficiently weak drive each mode’s side record must distinguish both binary pointer values. The sum of the deferred reset thresholds grows without bound. This is a future clearing cost under the chosen protocol. It does not imply that heat has already been exported.
 
-The result assumes separate clearing with the same deterministic encoding for every copy of a mode at each drive. It leaves joint encoding, shared correlations and coherent reversal open.
+The result assumes separate clearing with the same deterministic encoding for every copy of a mode at each drive. The joint analysis below treats independent and fully shared copies. Coherent reversal remains a separate question.
+
+### Can a joint encoder avoid the deferred cost?
+
+Let the encoder see every mode and copy. Its finite output alphabet may grow as drive b weakens. [Orbit.joint_threshold](../checks/SpineOrbit.lean#L6815) gives the exact combined price for erasing the batch given the code and then clearing the code alone. This price is kT times the joint entropy.
+
+For independent mode pointers and independent repetitions, [Orbit.joint_clock](../checks/SpineOrbit.lean#L6923) gives a quantitative result at the reference excitation budget. Write R for the positive single-array reset baseline, C′(t) for the normalized affine rate and D for the deferred clearing threshold. If immediate clearing stays within a fixed budget, then
+
+    b² D → C′(t) R.
+
+The logarithm of the number of available code symbols must grow without bound. This applies to deterministic encoders of the whole batch. It does not require separate encoders or individual resets.
+
+[Orbit.copy_marginals](../checks/SpineOrbit.lean#L6783) compares these batches with repetitions of one shared draw. Every single-copy distribution agrees, yet the shared batch has a joint clearing threshold tending to R. This comparison concerns classical record distributions. Whether the controller can generate such correlations at the same energy cost is open.
 
 ## What actually gets smaller
 
@@ -314,6 +326,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Joint records | [Orbit.joint_ledger](../checks/SpineOrbit.lean#L6755) | The two clearing thresholds apply to one encoder of the entire batch | Deterministic encoder, finite source and code, no additional side information at final clearing |
+| Joint records | [Orbit.joint_capacity](../checks/SpineOrbit.lean#L6769) | The thresholds sum to the original entropy price. Deferred cost is at most kT times log code size | Finite joint record at fixed bath temperature |
+| Joint records | [Orbit.joint_threshold](../checks/SpineOrbit.lean#L6815) | Clearing both stages is affordable exactly at or above the source entropy price | Same bath for both stages |
+| Joint records | [Orbit.copy_marginals](../checks/SpineOrbit.lean#L6783) | Every individual copy has the same distribution in the independent and fully shared constructions | Coordinate projection of either classical distribution |
+| Joint records | [Orbit.copy_prices](../checks/SpineOrbit.lean#L6806) | Independent entropy grows linearly while fully shared entropy equals one copy | Nonempty batch |
+| Joint records | [Orbit.array_entropy](../checks/SpineOrbit.lean#L6831) | One array of independent mode pointers has the contact address price | Finite gate settings and product law across modes |
+| Joint records | [Orbit.independent_price](../checks/SpineOrbit.lean#L6836) | Independent batches have exactly the additive address price even with joint clearing | Product law across modes and copies |
+| Joint records | [Orbit.shared_limit](../checks/SpineOrbit.lean#L6882) | The fully shared joint reset price approaches one array baseline | Growing batch of replicas of one draw |
+| Joint records | [Orbit.joint_growth](../checks/SpineOrbit.lean#L6849) | Bounded immediate clearing forces both deferred price and log code size to diverge | Independent growing batches and arbitrary finite deterministic joint encoders |
+| Joint records | [Orbit.joint_scale](../checks/SpineOrbit.lean#L6892) | Squared drive times deferred price approaches the scaled count limit times the baseline | Independent batches, converging scaled count and bounded immediate clearing |
+| Joint records | [Orbit.joint_clock](../checks/SpineOrbit.lean#L6923) | The normalized affine rate fixes the leading deferred price for independent records. Shared records retain a bounded joint price | Reference energy budget, matched path, normalized current dynamics and a choice of joint law |
 | Retained records | [Orbit.pointer_observed](../checks/SpineOrbit.lean#L6543) | The finite sign gate’s moved pointer has the observed contact distribution | No exact tuning required |
 | Retained records | [Orbit.pointer_price](../checks/SpineOrbit.lean#L6554) | Summed individual pointer entropy prices equal the address price | Finite gate settings and a common bath |
 | Retained records | [Orbit.pointer_clear](../checks/SpineOrbit.lean#L6569) | Immediate clearing is priced by entropy lost after keeping a deterministic side record | Binary pointer and conditional clearing rule |
@@ -1212,6 +1235,13 @@ python3 tools/registration_map.py --route Orbit.retained_clock Orbit.ratio_clock
 python3 tools/registration_map.py --route Orbit.finite_clearance Orbit.pointer_price
 python3 tools/registration_map.py --route Orbit.finite_clearance Orbit.retained_clear
 python3 tools/registration_map.py --route Orbit.copy_ledger Orbit.pointer_ledger
+python3 tools/registration_map.py --route Orbit.joint_clock Orbit.joint_capacity
+python3 tools/registration_map.py --route Orbit.joint_clock Orbit.batch_clock
+python3 tools/registration_map.py --route Orbit.joint_clock Orbit.independent_price
+python3 tools/registration_map.py --route Orbit.joint_clock Orbit.copy_prices
+python3 tools/registration_map.py --route Orbit.joint_clock Orbit.address_limit
+python3 tools/registration_map.py --route Orbit.joint_clock Orbit.pointer_observed
+python3 tools/registration_map.py --route Orbit.joint_threshold Orbit.joint_ledger
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

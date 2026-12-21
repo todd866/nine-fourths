@@ -6743,6 +6743,212 @@ theorem retained_clock (long : Tendsto steps (𝓝[≠] 0) atTop)
   exact ⟨retention_required B initial seed bath long deep _ grow keep paid,
     retention_cost B initial seed bath long deep (by omega) _ grow keep paid⟩
 
+variable {X : Type} [Fintype X] [DecidableEq X]
+
+/-- Joint encoding may mix all modes and all repetitions. -/
+def jointNow (law : ProbDist X) (encode : X → Y) :=
+  bath.kT * (shannonEntropy law - shannonEntropy (pushDist encode law))
+
+def jointLater (law : ProbDist X) (encode : X → Y) :=
+  bath.kT * shannonEntropy (pushDist encode law)
+
+theorem joint_ledger (law : ProbDist X) (encode : X → Y) (blank : X) (A D : ℝ) :
+    (RecordRecovery.ClearGiven bath law id encode blank A ∧
+      RecordRecovery.ClearGiven bath law encode (fun _ => ()) (encode blank) D) ↔
+    jointNow bath law encode ≤ A ∧ jointLater bath law encode ≤ D := by
+  have inj : Function.Injective (fun i => (id i,encode i)) := fun _ _ e => congrArg Prod.fst e
+  have emb : Function.Injective (fun i : Y => (i,())) := fun _ _ e => congrArg Prod.fst e
+  have eq := (shannonEntropy_push_eq_iff_injOn _ (pushDist encode law)).mpr emb.injOn
+  rw [pushDist_pushDist,Function.comp_def] at eq
+  rw [RecordRecovery.clear_given_iff,RecordRecovery.clear_given_iff,
+    (shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn,eq,pushDist_const,
+    shannonEntropy_pointMass,sub_zero]
+  rfl
+
+omit [DecidableEq X] in
+theorem joint_capacity (law : ProbDist X) (encode : X → Y) :
+    bath.kT * shannonEntropy law =
+      jointNow bath law encode + jointLater bath law encode ∧
+    jointLater bath law encode ≤ bath.kT * Real.log (Fintype.card Y) := by
+  refine ⟨?_,mul_le_mul_of_nonneg_left (shannonEntropy_le_log_card _) bath.kT_pos.le⟩
+  unfold jointNow jointLater
+  ring
+
+def independentCopies (m : ℕ) (law : ProbDist X) : ProbDist (Fin m → X) :=
+  ProbDist.pi (fun _ => law)
+
+def sharedCopies (m : ℕ) (law : ProbDist X) : ProbDist (Fin m → X) :=
+  pushDist (fun x _ => x) law
+
+theorem copy_marginals {m : ℕ} (law : ProbDist X) (i : Fin m) :
+    pushDist (fun w => w i) (independentCopies m law) = law ∧
+    pushDist (fun w => w i) (sharedCopies m law) = law := by
+  constructor
+  · ext x
+    let g (j : Fin m) (z : X) := if j = i ∧ z ≠ x then (0 : ℝ) else law.prob z
+    have e (w : Fin m → X) : (if w i = x then ∏ j, law.prob (w j) else 0) =
+        ∏ j, g j (w j) := by
+      split_ifs with h
+      · apply Finset.prod_congr rfl
+        intro j _
+        by_cases eq : j = i
+        · simp [eq,g,h]
+        simp [g,eq]
+      · exact (Finset.prod_eq_zero (Finset.mem_univ i) (by simp [g,h])).symm
+    simp only [pushDist,independentCopies,ProbDist.pi,Finset.sum_filter,e]
+    rw [← Fintype.prod_sum g,Finset.prod_eq_single i]
+    · simp [g,ite_not]
+    · intro j _ ne
+      simp [g,ne,law.sum_eq_one]
+    · simp
+  · rw [sharedCopies,pushDist_pushDist,Function.comp_def,pushDist_id']
+
+theorem copy_prices {m : ℕ} (law : ProbDist X) (i : Fin m) :
+    shannonEntropy (independentCopies m law) = m * shannonEntropy law ∧
+    shannonEntropy (sharedCopies m law) = shannonEntropy law := by
+  constructor
+  · simp [independentCopies,shannonEntropy_pi]
+  · have inj : Function.Injective (fun x : X => fun _ : Fin m => x) :=
+      fun _ _ e => congrFun e i
+    exact (shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn
+
+theorem joint_threshold (law : ProbDist X) (encode : X → Y) (blank : X) (Q : ℝ) :
+    (∃ A D : ℝ, RecordRecovery.ClearGiven bath law id encode blank A ∧
+      RecordRecovery.ClearGiven bath law encode (fun _ => ()) (encode blank) D ∧ A + D ≤ Q) ↔
+      bath.kT * shannonEntropy law ≤ Q := by
+  have split := (joint_capacity bath law encode).1
+  constructor
+  · rintro ⟨A,D,h,g,paid⟩
+    obtain ⟨l,r⟩ := (joint_ledger bath law encode blank A D).mp ⟨h,g⟩
+    exact split.le.trans ((add_le_add l r).trans paid)
+  · intro paid
+    obtain ⟨l,r⟩ := (joint_ledger bath law encode blank _ _).mpr ⟨le_rfl,le_rfl⟩
+    exact ⟨_,_,l,r,split.ge.trans paid⟩
+
+def pointerArray (steps depth : ℝ → ℕ) (k : Vec 4) (b : ℝ) : ProbDist (Fin n → Fin 2) :=
+  ProbDist.pi (pointerLaw B initial seed steps depth k b)
+
+theorem array_entropy (k : Vec 4) (b : ℝ) :
+    bath.kT * shannonEntropy (pointerArray B initial seed steps depth k b) =
+      addressPrice B initial seed steps depth bath k b := by
+  rw [pointerArray,shannonEntropy_pi,Finset.mul_sum,pointer_price]
+
+theorem independent_price (k : Vec 4) (b : ℝ) (m : ℕ) :
+    bath.kT * shannonEntropy (independentCopies m (pointerArray B initial seed steps depth k b)) =
+      m * addressPrice B initial seed steps depth bath k b := by
+  rw [independentCopies,shannonEntropy_pi,Finset.sum_const,Finset.card_univ,Fintype.card_fin,
+    nsmul_eq_mul,mul_left_comm,array_entropy]
+
+theorem shared_price (k : Vec 4) (b : ℝ) {m : ℕ} (i : Fin m) :
+    bath.kT * shannonEntropy (sharedCopies m (pointerArray B initial seed steps depth k b)) =
+      addressPrice B initial seed steps depth bath k b := by
+  rw [(copy_prices _ i).2,array_entropy]
+
+variable {N : ℝ → ℕ} {Code : ℝ → Type} [∀ b, Fintype (Code b)] [∀ b, DecidableEq (Code b)]
+
+theorem joint_growth (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : 0 < n) (k : Vec 4)
+    (grow : Tendsto N (𝓝[≠] 0) atTop)
+    (encode : ∀ b, (Fin (N b) → Fin n → Fin 2) → Code b)
+    (paid : ∀ᶠ b in 𝓝[≠] (0 : ℝ), RecordRecovery.ClearGiven bath
+      (independentCopies (N b) (pointerArray B initial seed steps depth k b)) id (encode b) 0 budget) :
+    Tendsto (fun b => jointLater bath
+      (independentCopies (N b) (pointerArray B initial seed steps depth k b)) (encode b))
+        (𝓝[≠] 0) atTop ∧
+    Tendsto (fun b => Real.log (Fintype.card (Code b))) (𝓝[≠] 0) atTop := by
+  let J := fun b => independentCopies (N b) (pointerArray B initial seed steps depth k b)
+  have bound : ∀ᶠ b in 𝓝[≠] (0 : ℝ), (N b : ℝ) * addressPrice B initial seed steps depth bath k b
+      ≤ budget + jointLater bath (J b) (encode b) := by
+    filter_upwards [paid] with b h
+    have inj : Function.Injective (fun w => (id w,encode b w)) := fun _ _ e => congrArg Prod.fst e
+    rw [RecordRecovery.clear_given_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn] at h
+    rw [← independent_price]
+    change bath.kT * shannonEntropy (J b) ≤ _
+    change bath.kT * (shannonEntropy (J b) - shannonEntropy (pushDist (encode b) (J b))) ≤ _ at h
+    unfold jointLater
+    linarith
+  have div := reset_growth B initial seed bath long deep many k grow
+  constructor
+  · apply tendsto_atTop.2
+    intro r
+    filter_upwards [bound,div.eventually (eventually_ge_atTop (budget+r))] with b h l
+    exact le_of_add_le_add_left (l.trans h)
+  · apply tendsto_atTop.2
+    intro r
+    filter_upwards [bound,div.eventually (eventually_ge_atTop (budget+bath.kT*r))] with b h l
+    exact (mul_le_mul_iff_right₀ bath.kT_pos).mp
+      ((le_of_add_le_add_left (l.trans h)).trans (joint_capacity bath (J b) (encode b)).2)
+
+theorem shared_limit (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (k : Vec 4)
+    (grow : Tendsto N (𝓝[≠] 0) atTop) :
+    Tendsto (fun b => bath.kT * shannonEntropy
+      (sharedCopies (N b) (pointerArray B initial seed steps depth k b)))
+      (𝓝[≠] 0) (𝓝 (addressBase B bath)) := by
+  apply (address_limit B initial seed bath long deep k).congr'
+  filter_upwards [grow.eventually (eventually_gt_atTop 0)] with b hb
+  exact (shared_price B initial seed bath k b (⟨0,hb⟩ : Fin (N b))).symm
+
+theorem joint_scale (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (k : Vec 4) {r : ℝ}
+    (rate : Tendsto (batchRate N) (𝓝[≠] 0) (𝓝 r))
+    (encode : ∀ b, (Fin (N b) → Fin n → Fin 2) → Code b)
+    (paid : ∀ᶠ b in 𝓝[≠] (0 : ℝ), RecordRecovery.ClearGiven bath
+      (independentCopies (N b) (pointerArray B initial seed steps depth k b)) id (encode b) 0 budget) :
+    Tendsto (fun b => b^2 * jointLater bath
+      (independentCopies (N b) (pointerArray B initial seed steps depth k b)) (encode b))
+        (𝓝[≠] 0) (𝓝 (r * addressBase B bath)) := by
+  let J := fun b => independentCopies (N b) (pointerArray B initial seed steps depth k b)
+  have ht : Tendsto (fun b : ℝ => b) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
+  have vanish : Tendsto (fun b => b^2 * jointNow bath (J b) (encode b)) (𝓝[≠] 0) (𝓝 0) := by
+    have cap : Tendsto (fun b => b^2 * budget) (𝓝[≠] 0) (𝓝 0) := by
+      simpa using (ht.pow 2).mul_const budget
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds cap ?_ ?_
+    · exact Eventually.of_forall fun b => mul_nonneg (sq_nonneg _)
+        (mul_nonneg bath.kT_pos.le (sub_nonneg.mpr (shannonEntropy_push_le _ _)))
+    · filter_upwards [paid] with b h
+      have inj : Function.Injective (fun w => (id w,encode b w)) := fun _ _ e => congrArg Prod.fst e
+      rw [RecordRecovery.clear_given_iff,(shannonEntropy_push_eq_iff_injOn _ _).mpr inj.injOn] at h
+      exact mul_le_mul_of_nonneg_left h (sq_nonneg _)
+  have lim := (rate.mul (address_limit B initial seed bath long deep k)).sub vanish
+  rw [sub_zero] at lim
+  apply lim.congr'
+  filter_upwards with b
+  have e := (joint_capacity bath (J b) (encode b)).1
+  unfold J at e
+  rw [independent_price] at e
+  unfold batchRate J
+  linear_combination b^2 * e
+
+theorem joint_clock (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : 0 < a)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P)
+    (init : f.1 0 = 0) (eq : wave f = currentWave B y a u) (t : ℝ)
+    (encode : ∀ b, (Fin (gateCount B initial seed steps depth p P t b) → Fin n → Fin 2) → Code b)
+    (paid : ∀ᶠ b in 𝓝[≠] (0 : ℝ), RecordRecovery.ClearGiven bath
+      (independentCopies (gateCount B initial seed steps depth p P t b)
+        (pointerArray B initial seed steps depth (P t) b)) id (encode b) 0 budget) :
+    let N := gateCount B initial seed steps depth p P t
+    let J := fun b => pointerArray B initial seed steps depth (P t) b
+    Tendsto (fun b => b^2 * jointLater bath (independentCopies (N b) (J b)) (encode b))
+      (𝓝[≠] 0) (𝓝 (deriv (affineClock f) t * addressBase B bath)) ∧
+    Tendsto (fun b => Real.log (Fintype.card (Code b))) (𝓝[≠] 0) atTop ∧
+    Tendsto (fun b => bath.kT * shannonEntropy (sharedCopies (N b) (J b)))
+      (𝓝[≠] 0) (𝓝 (addressBase B bath)) := by
+  obtain ⟨fund,pos,_,energy⟩ := matched_limits B initial seed y long deep hp scan path t
+  have price := mul_pos (Conformal.Collective.temperature_pos (modes B)) pos
+  have grow := batch_growth fund price energy
+  have rate := (batch_clock B initial seed f y long deep hp scan unit run ha path init eq t _).mp
+    (batch_spend fund price energy)
+  obtain ⟨rfl,shape⟩ := (scan_shape B initial seed long deep).mp
+    ((axis_scan B initial seed long deep).mp scan)
+  have rank := (shape_capacity B hp shape).1
+  exact ⟨joint_scale B initial seed bath long deep _ rate encode paid,
+    (joint_growth B initial seed bath long deep (by omega) _ grow encode paid).2,
+    shared_limit B initial seed bath long deep _ grow⟩
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -7140,5 +7346,17 @@ end Chart
 #print axioms retention_required
 #print axioms retention_cost
 #print axioms retained_clock
+#print axioms joint_ledger
+#print axioms joint_capacity
+#print axioms copy_marginals
+#print axioms copy_prices
+#print axioms joint_threshold
+#print axioms array_entropy
+#print axioms independent_price
+#print axioms shared_price
+#print axioms joint_growth
+#print axioms shared_limit
+#print axioms joint_scale
+#print axioms joint_clock
 end
 end SpineCutBudget.Orbit
