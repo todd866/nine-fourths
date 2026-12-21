@@ -3004,6 +3004,178 @@ theorem one_area (long : Tendsto steps (𝓝[≠] 0) atTop)
     rw [h,one_mul]
     exact lim
 
+
+/-- Weighted squared current in one column. The denominator is the
+positive limiting energy response of the corresponding mode. -/
+def currentLoad (k : Fin 4) (t : ℝ) :=
+  ∑ i, y i k t ^ 2 / (modes B).energyWeight i
+
+theorem current_change (ev : FrameFlow B f g y) {k : Fin 4} (hk : k ≠ 0) (t : ℝ) :
+    currentLoad B y k t - currentLoad B y k 0 =
+      g * (wave f t ^ 2 - wave f 0 ^ 2) := by
+  have one : spatialFrame k k = 1 := by
+    simp [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ,hk]
+  have d (s : ℝ) : HasDerivAt (fun u => g * wave f u ^ 2 - currentLoad B y k u) 0 s := by
+    have h : HasDerivAt (currentLoad B y k)
+        (∑ i, 2 * g * wave f s * (B.row i k * y i k s)) s := by
+      unfold currentLoad
+      apply HasDerivAt.fun_sum
+      intro i _
+      convert ((ev.2 i k s).pow 2).div_const ((modes B).energyWeight i) using 1
+      have := Conformal.Collective.energy_pos (modes B) i
+      field_simp
+      ring
+    rw [← Finset.mul_sum] at h
+    have w := ev.1 k k s
+    simp only [one,mul_one] at w
+    convert ((w.pow 2).const_mul g).sub h using 1
+    ring
+  have e := is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt)
+    (fun s => (d s).deriv) t 0
+  linarith
+
+/-- Some fixed bound is revisited arbitrarily far along the chosen direction. -/
+def ReturnsBelow (k : Fin 4) : Prop :=
+  ∃ L : ℝ, ∀ T : ℝ, ∃ t : ℝ, T ≤ t ∧ currentLoad B y k t ≤ L
+
+theorem wave_escape {a : ℝ} (ha : 0 < a) (ode : Conformal.Affine.Solves f a)
+    (init : f.1 0 = 0) (below : f.d1.1 0 < a) :
+    Tendsto (wave f) atTop atTop := by
+  have grow : Tendsto (fun t : ℝ => a*t) atTop atTop :=
+    tendsto_id.atTop_mul_const ha |>.congr (fun t => mul_comm t a)
+  have climbs := (Real.tendsto_exp_atTop.comp grow).const_mul_atTop (sub_pos.mpr below)
+  have falls := (Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp grow)).const_mul (a + f.d1.1 0)
+  have both := falls.add_atTop climbs
+  have scaled : Tendsto (fun t => 2 * a * wave f t) atTop atTop :=
+    both.congr fun t => (Conformal.Affine.shape f ode init t).symm
+  have z := scaled.const_mul_atTop (inv_pos.mpr (show 0 < 2 * a by positivity))
+  simpa only [inv_mul_cancel_left₀ (show 2 * a ≠ 0 by positivity)] using z
+
+
+theorem current_branch (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (init : f.1 0 = 0) {k : Fin 4} (hk : k ≠ 0) :
+    ReturnsBelow B y k ↔ f = Conformal.linear
+      (Real.sqrt (g * (modes B).temperature * power B)) := by
+  let a := Real.sqrt (g * (modes B).temperature * power B)
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have ha : 0 < a := Real.sqrt_pos.mpr p
+  have ode : Conformal.Affine.Solves f a := by
+    intro t
+    rw [(frame_shape B f g y ev pos).2,show a ^ 2 = _ from Real.sq_sqrt p.le]
+  constructor
+  · rintro ⟨L,visit⟩
+    apply Conformal.Affine.expanding f ha ode init
+    by_contra! h
+    have escape := wave_escape f ha ode init h
+    have grow := (((escape.atTop_mul_atTop₀ escape).atTop_add (tendsto_const_nhds (x := -(wave f 0 ^ 2)))).const_mul_atTop pos)
+    obtain ⟨T,after⟩ := eventually_atTop.1 (grow.eventually (eventually_gt_atTop (L - currentLoad B y k 0)))
+    obtain ⟨t,ht,small⟩ := visit T
+    have big := after t ht
+    rw [← sq,← sub_eq_add_neg,← current_change B f g y ev hk] at big
+    linarith
+  · intro e
+    refine ⟨currentLoad B y k 0,fun T => ⟨max T 0,le_max_left _ _,?_⟩⟩
+    apply sub_nonpos.mp
+    rw [current_change B f g y ev hk]
+    apply mul_nonpos_of_nonneg_of_nonpos pos.le
+    apply sub_nonpos.mpr
+    apply pow_le_pow_left₀ (Real.exp_pos _).le
+    rw [wave,init,Real.exp_le_exp,neg_le_neg_iff,e]
+    exact mul_nonneg ha.le (le_max_right _ _)
+
+
+theorem current_clock (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (init : f.1 0 = 0) {k : Fin 4} (hk : k ≠ 0) :
+    ReturnsBelow B y k ↔ ∃ R, Conformal.Affine.OnRay f R ∧ Conformal.Affine.Endless R := by
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have ode : Conformal.Affine.Solves f (Real.sqrt (g * (modes B).temperature * power B)) := by
+    intro t
+    rw [(frame_shape B f g y ev pos).2,Real.sq_sqrt p.le]
+  rw [current_branch B f g y ev pos active init hk,
+    Conformal.Affine.selection f (Real.sqrt_pos.mpr p) ode init]
+
+def drawdown (k : Fin 4) (t : ℝ) := currentLoad B y k 0 - currentLoad B y k t
+
+theorem finite_drawdown (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (init : f.1 0 = 0) {k : Fin 4} (hk : k ≠ 0) (b : ℝ) :
+    Tendsto (drawdown B y k) atTop (𝓝 b) ↔ ReturnsBelow B y k ∧ b = g := by
+  have limit (visit : ReturnsBelow B y k) : Tendsto (drawdown B y k) atTop (𝓝 g) := by
+    let a := Real.sqrt (g * (modes B).temperature * power B)
+    have ha : 0 < a :=
+      Real.sqrt_pos.mpr (mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active)
+    have grow : Tendsto (fun t : ℝ => a*t) atTop atTop :=
+      tendsto_id.atTop_mul_const ha |>.congr (fun t => mul_comm t a)
+    have fades : Tendsto (wave f) atTop (𝓝 0) := by
+      rw [(current_branch B f g y ev pos active init hk).mp visit]
+      exact Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp grow)
+    have e := (((fades.pow 2).const_sub 1).const_mul g)
+    norm_num at e
+    apply e.congr'
+    filter_upwards with t
+    have d := current_change B f g y ev hk t
+    simp only [wave,init,neg_zero,Real.exp_zero,one_pow] at d
+    unfold drawdown wave
+    linarith
+  constructor
+  · intro test
+    have visit : ReturnsBelow B y k := by
+      refine ⟨currentLoad B y k 0 - (b-1),fun T => ?_⟩
+      obtain ⟨t,h,l⟩ := ((eventually_ge_atTop T).and
+        (test.eventually (lt_mem_nhds (show b-1 < b by linarith)))).exists
+      refine ⟨t,h,?_⟩
+      change b-1 < currentLoad B y k 0 - currentLoad B y k t at l
+      linarith
+    exact ⟨visit,tendsto_nhds_unique test (limit visit)⟩
+  · rintro ⟨v,rfl⟩
+    exact limit v
+
+
+theorem current_criterion (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B) (init : f.1 0 = 0)
+    {k : Fin 4} (hk : k ≠ 0) :
+    Tendsto (drawdown B y k) atTop (𝓝 ((2 * η * c * (modes B).temperature)⁻¹)) ↔
+      (∃ R, Conformal.Affine.OnRay f R ∧ Conformal.Affine.Endless R) ∧
+        timeSeries B initial seed steps depth η c f := by
+  rw [finite_drawdown B f g y ev pos active init hk,
+    current_clock B f g y ev pos active init hk,
+    flow_area_iff B initial seed f g y long deep he hc ev pos active]
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  rw [← one_div,div_eq_iff (by positivity),eq_comm (a := (1 : ℝ))]
+  ring_nf
+
+theorem current_field (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B) (init : f.1 0 = 0)
+    {k : Fin 4} (hk : k ≠ 0)
+    (test : Tendsto (drawdown B y k) atTop (𝓝 ((2 * η * c * (modes B).temperature)⁻¹))) :
+    let a := ContactGeometry.rate B η c
+    let S := stressFromEnergy B c a (1/2)
+    timeSeries B initial seed steps depth η c f ∧
+      f = Conformal.linear a ∧ Continuity B c a S ∧
+      ∀ x : Vec 4, ConformalTime.einsteinL f 0 x = couplingConstant (modes B).ħ η • S x := by
+  obtain ⟨clock,series⟩ :=
+    (current_criterion B initial seed f g y long deep he hc ev pos active init hk).mp test
+  exact flow_field B initial seed f g y long deep he hc ev pos active
+    ((flow_area_iff B initial seed f g y long deep he hc ev pos active).mp series) init clock
+
+/-- Keeping the same oscillator design and contact rule, the future
+branch supports every positive drawdown by varying only the gain. -/
+theorem arbitrary_drawdown (r : ℕ) (pos : 0 < g) :
+    let B := triad r
+    ∃ (F : Profile) (Y : Fin 3 → Fin 4 → ℝ → ℝ),
+      F.1 0 = 0 ∧ FrameFlow B F g Y ∧
+      (∃ R, Conformal.Affine.OnRay F R ∧ Conformal.Affine.Endless R) ∧
+      ∀ k : Fin 4, k ≠ 0 → Tendsto (drawdown B Y k) atTop (𝓝 g) := by
+  intro D
+  obtain ⟨ev,clock⟩ := triad_flow g r pos
+  have zero : (Conformal.linear (Real.sqrt (g * (modes D).temperature * power D))).1 0 = 0 := by
+    simp [Conformal.linear]
+  refine ⟨_,_,zero,ev,clock,fun k hk => ?_⟩
+  have active := (triad_form r).2
+  exact (finite_drawdown D _ g _ ev pos active zero hk g).mpr
+    ⟨(current_clock D _ g _ ev pos active zero hk).mpr clock,rfl⟩
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -3199,5 +3371,13 @@ end Chart
 #print axioms flow_realization
 #print axioms triad_flow
 #print axioms one_area
+#print axioms current_change
+#print axioms wave_escape
+#print axioms current_branch
+#print axioms current_clock
+#print axioms finite_drawdown
+#print axioms current_criterion
+#print axioms current_field
+#print axioms arbitrary_drawdown
 end
 end SpineCutBudget.Orbit

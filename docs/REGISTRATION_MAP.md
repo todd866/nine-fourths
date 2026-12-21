@@ -122,6 +122,14 @@ The proposed FrameFlow law uses the inverse conformal scale as a single wave mul
 
 [Orbit.flow_field](../checks/SpineOrbit.lean#L2923) then uses the future clock condition to select expansion. The result still assumes the four-dimensional conformal chart and the trace-reversal prescription. Feedback converges in the measurement experiment. The differential equation uses the limiting coefficients throughout.
 
+### What would the currents tell us about the clock?
+
+For one spatial column, let K be the sum of squared currents divided by their individual energy weights. Let w be the inverse scale factor. [Orbit.current_change](../checks/SpineOrbit.lean#L3013) gives K(t) − K(0) = g(w(t)² − w(0)²). This is an indefinite conserved difference. K is a model observable. No identification with heat exported to a bath is assumed.
+
+[Orbit.current_clock](../checks/SpineOrbit.lean#L3087) shows that K falls below some fixed ceiling arbitrarily late exactly when an endless future affine registrar exists. The choice of future is still an input. On that branch K(0) − K(t) tends to g. [Orbit.current_criterion](../checks/SpineOrbit.lean#L3133) combines clock selection and area matching into a single limit with target 1/(2ηcT).
+
+[Orbit.arbitrary_drawdown](../checks/SpineOrbit.lean#L3164) explains why the target needs independent evidence. The same three oscillator rows and controller rule support every positive value of the drop by varying the gain. Conservation and clock selection alone leave that scale free.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -161,6 +169,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Current bounds | [Orbit.current_change](../checks/SpineOrbit.lean#L3013) | The change in weighted squared current equals the gain times the change in squared inverse scale. | Each spatial column separately obeys the identity. |
+| Current bounds | [Orbit.current_branch](../checks/SpineOrbit.lean#L3055) | A spatial column returns below a fixed bound arbitrarily late exactly on the expanding branch. | Positive gain and response, normalized global profile and a chosen future direction. |
+| Current bounds | [Orbit.current_clock](../checks/SpineOrbit.lean#L3087) | This recurrence condition is equivalent to the existence of an endless affine registrar. | The clock is an existence result. |
+| Current bounds | [Orbit.finite_drawdown](../checks/SpineOrbit.lean#L3099) | A finite limiting drop in weighted squared current must equal the gain. | The initial squared current can include a persistent component. |
+| Current bounds | [Orbit.current_criterion](../checks/SpineOrbit.lean#L3133) | One limiting current drop is equivalent to both the clock condition and the area series. | The target depends on the specified entropy density, pencil weight and temperature. |
+| Current bounds | [Orbit.current_field](../checks/SpineOrbit.lean#L3147) | The calibrated current drop selects expansion and the conserved zero-Λ field solution. | Assumes the frame law and trace-reversed source. |
+| Current bounds | [Orbit.arbitrary_drawdown](../checks/SpineOrbit.lean#L3164) | The same three-probe design supports every positive limiting drop as the gain varies. | The current law with free gain cannot determine the area calibration. |
 | Frame dynamics | [Orbit.reverse_frame](../checks/SpineOrbit.lean#L2842) | Reversing the profile and negating the reversed currents preserves the flow. | The spatial projector is fixed in advance. |
 | Frame dynamics | [Orbit.frame_shape](../checks/SpineOrbit.lean#L2880) | The entropy response is proportional to the spatial projector and fixes the profile equation. | One scalar wave drives every component and the gain is positive. |
 | Frame dynamics | [Orbit.flow_observations](../checks/SpineOrbit.lean#L2895) | The directional scan and zero time-axis response follow from the current law. | The current coefficients use the limiting oscillator energy weights. |
@@ -764,6 +779,12 @@ python3 tools/registration_map.py --route Orbit.flow_field Orbit.flow_area_iff
 python3 tools/registration_map.py --route Orbit.one_area Orbit.frame_shape
 python3 tools/registration_map.py --route Orbit.triad_flow Orbit.frame_sum
 python3 tools/registration_map.py --route Orbit.flow_field ContactGeometry.variation_field
+python3 tools/registration_map.py --route Orbit.current_field Orbit.current_change
+python3 tools/registration_map.py --route Orbit.current_field Orbit.wave_escape
+python3 tools/registration_map.py --route Orbit.current_field Orbit.flow_area_iff
+python3 tools/registration_map.py --route Orbit.current_field Orbit.sign_gap
+python3 tools/registration_map.py --route Orbit.arbitrary_drawdown Orbit.triad_flow
+python3 tools/registration_map.py --route Orbit.current_clock Affine.selection
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
