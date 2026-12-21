@@ -21548,6 +21548,171 @@ theorem maximum_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r
 
 end PartialAccess
 
+
+section LinkedCuts
+open CutStationarity
+attribute [local instance] ControlBank.fin ControlBank.dec
+variable {J B : Type} [Fintype J] [DecidableEq J] [Fintype B] [DecidableEq B]
+
+/-- The first premeasurement state may vary. Every subsequent one follows
+    from the preceding projection and the prescribed next gate. -/
+def LinkedInputs (G : QuantumHistory J B) (E : ℕ → J → ℝ) (p q : ℕ)
+    (σ : ℕ → DensityMatrix J) : Prop :=
+  (∀ m ∈ Finset.Ico p q, ∀ P : ControlBank J,
+    bankView P (hiddenCut (E m)) (G.pre m) = bankView P (hiddenCut (E m)) (σ m)) ∧
+  ∀ m ∈ Finset.Ico p q, m + 1 < q →
+    σ (m+1) = unitaryConjDensity (G.unitary (m+1)) (pinchDensity (G.blk m) (σ m))
+
+def pathExcess (G : QuantumHistory J B) (E : ℕ → J → ℝ) (p q : ℕ) : Set ℝ :=
+  {x | ∃ σ, LinkedInputs G E p q σ ∧
+    x = ∑ m ∈ Finset.Ico p q, (vonNeumannEntropy (σ m) - vonNeumannEntropy (G.pre m))}
+
+variable (G : QuantumHistory J B) (E : ℕ → J → ℝ)
+  (matchE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j)
+  {p q : ℕ} {σ : ℕ → DensityMatrix J}
+
+include matchE in
+theorem linked_output {m : ℕ} (h : ∀ P : ControlBank J,
+    bankView P (hiddenCut (E m)) (G.pre m) = bankView P (hiddenCut (E m)) (σ m)) :
+    pinchDensity (G.blk m) (σ m) = G.state (m+1) := by
+  have v := h (bankStart J)
+  rw [view_iff,hiddenCut,bank_list,bank_list,balanced_gap _ _ (matchE m),
+    balanced_gap _ _ (matchE m)] at v
+  rw [QuantumHistory.state_succ]
+  exact DensityMatrix.ext v.symm
+
+include matchE in
+theorem linked_tail (h : LinkedInputs G E p q σ) {m : ℕ} (hm : m ∈ Finset.Ico (p+1) q) :
+    σ m = G.pre m := by
+  rw [Finset.mem_Ico] at hm
+  cases m with
+  | zero => omega
+  | succ k =>
+    have hk : k ∈ Finset.Ico p q := Finset.mem_Ico.mpr (by omega)
+    rw [h.2 k hk hm.2,linked_output G E matchE (h.1 k hk)]
+    rfl
+
+noncomputable def firstAlternative (p : ℕ) (m : ℕ) :=
+  if m = p then pinchDensity (energyLabel (E m)) (G.pre m) else G.pre m
+
+include matchE in
+theorem linked_example (p q : ℕ) : LinkedInputs G E p q (firstAlternative G E p) := by
+  have v : ∀ m ∈ Finset.Ico p q, ∀ P : ControlBank J,
+      bankView P (hiddenCut (E m)) (G.pre m) =
+        bankView P (hiddenCut (E m)) (firstAlternative G E p m) := by
+    intro m _ P
+    unfold firstAlternative
+    split
+    · exact hidden_projection _ _ _
+    rfl
+  refine ⟨v,fun m hm _ => ?_⟩
+  rw [linked_output G E matchE (v m hm),firstAlternative,ite_eq_right (show m+1 ≠ p by rw [Finset.mem_Ico] at hm; omega)]
+  rfl
+
+include matchE in
+theorem linked_sum (h : LinkedInputs G E p q σ) (lt : p < q) :
+    ∑ m ∈ Finset.Ico p q, (vonNeumannEntropy (σ m) - vonNeumannEntropy (G.pre m)) =
+      vonNeumannEntropy (σ p) - vonNeumannEntropy (G.pre p) := by
+  rw [Finset.sum_eq_sum_Ico_succ_bot lt,add_eq_left]
+  exact Finset.sum_eq_zero fun m hm => by rw [linked_tail G E matchE h hm,sub_self]
+
+include matchE in
+theorem path_maximum (p q : ℕ) :
+    IsGreatest (pathExcess G E p q) (if p < q then gapInfo (E p) (G.pre p) else 0) := by
+  have ex := linked_example G E matchE p q
+  by_cases lt : p < q
+  · rw [ite_eq_left lt]
+    constructor
+    · refine ⟨_,ex,?_⟩
+      rw [linked_sum G E matchE ex lt,gap_info_eq _ _ _ (energy_classes _)]
+      simp [firstAlternative]
+    · rintro x ⟨σ,h,rfl⟩
+      rw [linked_sum G E matchE h lt,sub_le_iff_le_add,add_comm]
+      exact hidden_maximum _ _ _ _ (h.1 p (Finset.mem_Ico.mpr ⟨le_rfl,lt⟩) (bankStart J))
+  rw [ite_eq_right lt]
+  have empty := Finset.Ico_eq_empty_of_le (le_of_not_gt lt)
+  exact ⟨⟨_,ex,by rw [empty,Finset.sum_empty]⟩,by
+    rintro x ⟨σ,h,rfl⟩; rw [empty,Finset.sum_empty]⟩
+
+include matchE in
+theorem path_attains (p q : ℕ) :
+    (∑ m ∈ Finset.Ico p q, gapInfo (E m) (G.pre m)) ∈ pathExcess G E p q ↔
+      ∀ m ∈ Finset.Ico (p+1) q, ∀ i j, E m i ≠ E m j → (G.pre m).mat i j = 0 := by
+  have best := path_maximum G E matchE p q
+  by_cases lt : p < q
+  · rw [ite_eq_left lt] at best
+    rw [Finset.sum_eq_sum_Ico_succ_bot lt]
+    have nn (m : ℕ) : 0 ≤ gapInfo (E m) (G.pre m) := by
+      rw [gap_info_eq _ _ _ (energy_classes _),sub_nonneg]
+      exact vonNeumann_pinch_ge _ _
+    have zero : (∑ m ∈ Finset.Ico (p+1) q, gapInfo (E m) (G.pre m)) = 0 ↔
+        ∀ m ∈ Finset.Ico (p+1) q, ∀ i j, E m i ≠ E m j → (G.pre m).mat i j = 0 := by
+      rw [Finset.sum_eq_zero_iff_of_nonneg (fun m _ => nn m)]
+      refine forall_congr' fun m => forall_congr' fun _ => ?_
+      rw [show gapInfo (E m) (G.pre m) = 0 ↔ gapInfo (E m) (G.pre m) ≤ 0 from
+        ⟨fun h => h.le,fun h => le_antisymm h (nn m)⟩,← not_lt,gap_info_pos]
+      push Not
+      rfl
+    rw [← zero]
+    constructor
+    · intro h
+      exact le_antisymm (le_of_add_le_add_left (by rw [add_zero]; exact best.2 h))
+        (Finset.sum_nonneg fun m _ => nn m)
+    · intro h
+      rw [h,add_zero]
+      exact best.1
+  rw [ite_eq_right lt] at best
+  rw [Finset.Ico_eq_empty_of_le (le_of_not_gt lt),Finset.sum_empty]
+  exact ⟨fun _ m hm => by rw [Finset.mem_Ico] at hm; omega,fun _ => best.1⟩
+
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {d : ℕ} {H : Measurer d}
+
+def horizonPaths (D : Reading H) (L : EnergyReading D) (k : Fin d → ℝ) :=
+  pathExcess (D.quantum.quantum k).hist (L.levels k) (D.cut.pencil k).p (D.cut.pencil k).q
+
+theorem path_local (D : Reading H) (L : EnergyReading D) (k : Fin d → ℝ) :
+    horizonPaths D L k ⊆ localExcess D L k := by
+  rintro x ⟨σ,h,e⟩
+  exact ⟨σ,h.1,e⟩
+
+theorem path_area (D : Reading H) (L : EnergyReading D) (area : AreaLaw D)
+    {k : Fin d → ℝ} (hk : IsNull k) :
+    H.η * H.deltaA k ∈ horizonPaths D L k ↔
+      ∀ m ∈ Finset.Ico ((D.cut.pencil k).p+1) (D.cut.pencil k).q,
+        ∀ i j, L.levels k m i ≠ L.levels k m j → ((D.quantum.quantum k).hist.pre m).mat i j = 0 := by
+  rw [← area k hk,← cut_info_eq D L]
+  exact path_attains (D.quantum.quantum k).hist _ (L.agrees k) _ _
+
+noncomputable def splitLevels (m : ℕ) (i : Bool × Bool) : ℝ :=
+  if (if m = 0 then i.1 else i.2) then 1 else 0
+
+noncomputable def splitHistory : QuantumHistory (Bool × Bool) Bool where
+  ρ₀ := sqrtState ProbDist.uniform
+  U _ := 1
+  unitary _ := by simp
+  blk m i := if m = 0 then i.1 else i.2
+
+theorem split_classes (m : ℕ) (i j : Bool × Bool) :
+    splitLevels m i = splitLevels m j ↔ splitHistory.blk m i = splitHistory.blk m j := by
+  simp only [splitLevels,splitHistory]
+  generalize (if m = 0 then i.1 else i.2) = a
+  generalize (if m = 0 then j.1 else j.2) = b
+  cases a <;> cases b <;> norm_num
+
+theorem split_failure :
+    (∑ m ∈ Finset.Ico 0 2, gapInfo (splitLevels m) (splitHistory.pre m)) ∉
+      pathExcess splitHistory splitLevels 0 2 := by
+  rw [path_attains splitHistory splitLevels split_classes]
+  intro h
+  have v := h 1 (by decide) (false,false) (false,true) (by norm_num [splitLevels])
+  change unitaryConj (splitHistory.U 1) (splitHistory.state (0+1)).mat _ _ = 0 at v
+  rw [QuantumHistory.state_succ,pinchDensity_mat] at v
+  simp [splitHistory,QuantumHistory.pre,QuantumHistory.state,unitaryConjDensity,unitaryConj,
+    pinch_apply,sqrtState,vecMulVec,sqrtAmp,ProbDist.uniform] at v
+
+end LinkedCuts
+
 end CurrentVote
 
 end FinitePeak
@@ -22783,5 +22948,15 @@ end QuarterField
 #print axioms interval_split
 #print axioms cut_maximum
 #print axioms maximum_field
+#print axioms linked_output
+#print axioms linked_tail
+#print axioms linked_example
+#print axioms linked_sum
+#print axioms path_maximum
+#print axioms path_attains
+#print axioms path_local
+#print axioms path_area
+#print axioms split_classes
+#print axioms split_failure
 end
 end SpineCutBudget.Orbit

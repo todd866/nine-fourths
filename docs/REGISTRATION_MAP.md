@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. Its entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) separates a reversible loss of visibility from the effect of replacing a correlated input. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a maximum entropy interpretation. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
+1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. Its entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) separates a reversible loss of visibility from the effect of replacing a correlated input. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a local maximum entropy interpretation. [One consistent history](#can-one-alternative-history-realize-the-local-entropy-maximum) can attain it only if later cuts generate no additional entropy. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
 2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction. The [information scan](#what-can-the-information-scan-determine) recovers the spatial response and tests whether the exchange model can realize a changing history. The [current construction](#can-currents-generate-the-probe-scale) starts from a trajectory without supplying its conformal profile. The [axis calibration](#can-the-probes-identify-the-light-cone) replaces the initial null scan with individual channels and pair sums.
 
 [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L301) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
@@ -992,6 +992,16 @@ For input ρ, its dephased version has the same view by [Orbit.hidden_projection
 
 [Orbit.cut_maximum](../checks/SpineOrbit.lean#L21523) maximizes the sum of entropy increases by choosing compatible inputs independently at each cut. The alternatives need not be successive states of one history. Under the existing horizon assumptions [Orbit.maximum_field](../checks/SpineOrbit.lean#L21536) identifies η ΔA with that maximum in every null direction. The calculation does not explain why earlier controls become inaccessible.
 
+### Can one alternative history realize the local entropy maximum?
+
+Allow an arbitrary first premeasurement input. Require each alternative to give the same partial view as the reference at that cut. To reach the next input, project the current alternative and apply the prescribed next unitary. This defines LinkedInputs. Agreement here includes every within-energy coherence, a stronger observation than a list of sector probabilities.
+
+[Orbit.linked_output](../checks/SpineOrbit.lean#L21575) fixes the first post-measurement state. By [Orbit.linked_tail](../checks/SpineOrbit.lean#L21585) all later inputs then coincide with the reference. The first input can be replaced by its dephased version, so [Orbit.path_maximum](../checks/SpineOrbit.lean#L21620) attains exactly the first gain. An empty interval contributes zero.
+
+[Orbit.path_attains](../checks/SpineOrbit.lean#L21638) shows that the sum of independently optimized gains is attainable by a single path exactly when no later cut encounters coherence between unequal energies. [Orbit.split_failure](../checks/SpineOrbit.lean#L21703) gives a four-state example. Begin with equal amplitudes on pairs of bits and identity gates. The first measurement distinguishes the first bit and leaves coherence between 00 and 01. The second distinguishes the second bit and contributes positive entropy, even though the alternative input is already fixed there.
+
+Under the area law, [Orbit.path_area](../checks/SpineOrbit.lean#L21679) applies the same test to η ΔA. The local maximum in the field criterion still holds. Interpreting it as the excess entropy of one compatible path requires the additional condition on later cuts.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1031,6 +1041,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Consistent alternatives | [Orbit.linked_output](../checks/SpineOrbit.lean#L21575) | A matching partial view fixes the post-measurement state exactly. | The observation includes every surviving within-energy matrix entry. |
+| Consistent alternatives | [Orbit.linked_tail](../checks/SpineOrbit.lean#L21585) | Every premeasurement input after the first coincides with the reference history. | Same intervening gates and projections, with matching views at all cuts. |
+| Consistent alternatives | [Orbit.path_maximum](../checks/SpineOrbit.lean#L21620) | The maximum summed entropy excess over one consistent path equals the first contact stage gain, or zero for an empty interval. | The first premeasurement state may vary. |
+| Consistent alternatives | [Orbit.path_attains](../checks/SpineOrbit.lean#L21638) | A single path attains the sum of local maxima exactly when every later cut has no cross-energy coherence. | Fixed finite interval and matching energy classes. |
+| Consistent alternatives | [Orbit.path_area](../checks/SpineOrbit.lean#L21679) | Under the area law the same test decides whether one path attains η ΔA. | The area law is assumed for this test. |
+| Consistent alternatives | [Orbit.split_failure](../checks/SpineOrbit.lean#L21703) | Two binary cuts on four basis states give a strict separation between local and path maxima. | Identity intervening gates and an equal-amplitude pure input. |
 | Partial register access | [Orbit.bank_view](../checks/SpineOrbit.lean#L21379) | Tracing out the earlier register gives the later joint operation on the earlier reduced output. | Independent registers, with the earlier one never revisited. |
 | Partial register access | [Orbit.view_iff](../checks/SpineOrbit.lean#L21395) | Two inputs agree for the later observer precisely when the earlier reduced outputs agree. | The observer holds the system and all later controls. |
 | Partial register access | [Orbit.hidden_view](../checks/SpineOrbit.lean#L21421) | After one inaccessible balanced gap schedule, equality of observations means equality of every within-energy block. | Any subsequent control bank independent of the hidden register. |
@@ -3050,6 +3066,10 @@ python3 tools/registration_map.py --route Orbit.maximum_field Orbit.hidden_proje
 python3 tools/registration_map.py --route Orbit.hidden_recovery Orbit.view_iff
 python3 tools/registration_map.py --route Orbit.interval_split Orbit.bank_split
 python3 tools/registration_map.py --route Orbit.partial_inverse Orbit.bank_recover
+python3 tools/registration_map.py --route Orbit.path_area Orbit.linked_output
+python3 tools/registration_map.py --route Orbit.path_maximum Orbit.hidden_maximum
+python3 tools/registration_map.py --route Orbit.split_failure Orbit.path_attains
+python3 tools/registration_map.py --route Orbit.path_area Orbit.cut_info_eq
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
