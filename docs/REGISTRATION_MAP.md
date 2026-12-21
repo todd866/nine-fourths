@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates.
+1. The horizon argument connects a quantum history to Einstein’s equation under the stated geometric assumptions. [The registration equality test](#when-does-registered-information-equal-the-entropy-gain) gives conditions for tight accounting and identifies the corrections when it fails. For pure inputs, [branch overlaps](#can-interacting-histories-saturate-registration) give an exact test from the initial cut even with interacting gates. [Mixed preparations](#how-much-capacity-does-a-mixed-preparation-occupy) add a constraint from initial rank.
    - [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) determine a measurement partition. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) covers the limit with biased inputs.
    - The entropy gain equals [the sum of generated mutual informations](#where-does-the-entropy-of-the-finite-schedule-go) and [the final mutual information with a prepared register](#do-the-correlations-survive-to-the-end-of-the-interval). [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) checks reversibility.
    - [Partial register access](#what-can-an-observer-recover-after-losing-the-earlier-register) gives a local maximum entropy interpretation. [One consistent history](#can-one-alternative-history-realize-the-local-entropy-maximum) can attain it only if later cuts generate no additional entropy. [Classical records alone](#what-does-the-complete-classical-record-determine) can leave the gain undetermined, even with [arbitrary later gates](#can-later-interactions-recover-the-first-entropy-gain).
@@ -1041,6 +1041,16 @@ For registration from the beginning, [Orbit.branch_saturation](../checks/SpineOr
 
 For an interval beginning later, orthogonality at its final cut suffices to give orthogonality at its start by [Orbit.separate_prefix](../checks/SpineOrbit.lean#L22373). With zero prediction losses in the interval and reversible emitters, [Orbit.branch_bank_field](../checks/SpineOrbit.lean#L22443) recovers the field criterion from final register correlations. For such later intervals, the general equality test only requires that unpaid entropy be constant across the interval.
 
+### How much capacity does a mixed preparation occupy?
+
+Choose an orthonormal eigenbasis of the input density matrix. For each eigenvector multiply by the square root of its eigenvalue and apply each outcome sequence of gates and projections. The columns are indexed by an initial component i and a complete outcome word w. The diagonal of their Gram matrix gives a joint probability law. [Orbit.component_input](../checks/SpineOrbit.lean#L22540) and [Orbit.component_output](../checks/SpineOrbit.lean#L22550) recover the eigenvalues and the observed word probabilities respectively.
+
+By [Orbit.mixed_relative](../checks/SpineOrbit.lean#L22575), word entropy minus system entropy gain is the sum of two nonnegative quantities. The first is classical mutual information between i and w. The second is the relative entropy of the Gram matrix to its diagonal. A spectral label represents a mathematical decomposition of the state. There need not be an accessible record of that label. Degenerate eigenspaces allow different basis choices, while the total shortfall is fixed.
+
+[Orbit.mixed_registration](../checks/SpineOrbit.lean#L22633) gives the exact test from the initial cut. The components and words must be independent, the joint columns mutually orthogonal, and each prediction loss zero. Independence makes every supported pair occur. By [Orbit.mixed_capacity](../checks/SpineOrbit.lean#L22596), r positive eigenvalues counted with multiplicity and W possible words therefore require rW ≤ d in system dimension d. A full-rank input with two or more possible words forces strict shortfall by [Orbit.mixed_shortfall](../checks/SpineOrbit.lean#L22640). Satisfying the count alone does not ensure orthogonality.
+
+For a later interval the endpoint conditions and zero prediction losses within the interval suffice. [Orbit.mixed_bank_field](../checks/SpineOrbit.lean#L22672) gives the correlation area test with the existing geometric and emitter assumptions. The endpoint conditions can be stronger than necessary when unpaid entropy is already positive at the start of the interval.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1080,6 +1090,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Mixed preparations | [Orbit.mixed_branch_product](../checks/SpineOrbit.lean#L22506) | The system state factors through the evolved eigenstate and outcome columns. | Finite initial density matrix with a chosen orthonormal eigenbasis. |
+| Mixed preparations | [Orbit.component_input](../checks/SpineOrbit.lean#L22540) | The first marginal of the Gram diagonal is the initial eigenvalue distribution. | Zero-weight components are included. |
+| Mixed preparations | [Orbit.component_output](../checks/SpineOrbit.lean#L22550) | The second marginal is the law of the complete outcome word. | Arbitrary prescribed intervening unitary gates. |
+| Mixed preparations | [Orbit.mixed_relative](../checks/SpineOrbit.lean#L22575) | Unpaid word entropy equals classical mutual information plus the relative entropy of the Gram matrix to its diagonal. | The two contributions use the chosen spectral representation. |
+| Mixed preparations | [Orbit.mixed_exact](../checks/SpineOrbit.lean#L22587) | Unpaid entropy vanishes iff spectral labels and words are independent and distinct joint columns are orthogonal. | From the start of the history. |
+| Mixed preparations | [Orbit.mixed_capacity](../checks/SpineOrbit.lean#L22596) | Positive eigenvalue count times supported word count cannot exceed system dimension at zero unpaid entropy. | Necessary condition. Multiplicities count. |
+| Mixed preparations | [Orbit.mixed_registration](../checks/SpineOrbit.lean#L22633) | Tight registration requires and suffices for independence, orthogonality and zero memory prediction loss. | Interval begins at the initial cut. |
+| Mixed preparations | [Orbit.mixed_shortfall](../checks/SpineOrbit.lean#L22640) | Violation of the product bound forces strictly less entropy gain than registered information. | Any recorder in the model, starting at cut zero. |
+| Mixed preparations | [Orbit.mixed_bank_field](../checks/SpineOrbit.lean#L22672) | The register correlation area test extends to mixed inputs meeting the endpoint and memory conditions. | Reversible emitters, matching energy classes and supplied geometry. |
 | Branch overlaps | [Orbit.branch_product](../checks/SpineOrbit.lean#L22302) | The system state equals the matrix of unnormalized branch vectors times its adjoint. | Pure initial density matrix and arbitrary prescribed unitaries. |
 | Branch overlaps | [Orbit.gram_diagonal](../checks/SpineOrbit.lean#L22318) | The branch Gram matrix has the complete word law on its diagonal. | Zero-probability words are retained as zero columns. |
 | Branch overlaps | [Orbit.gram_entropy](../checks/SpineOrbit.lean#L22331) | The system and branch Gram matrix have equal von Neumann entropy. | Finite-dimensional pure-input history. |
@@ -3163,6 +3182,11 @@ python3 tools/registration_map.py --route Orbit.branch_saturation Orbit.gram_dia
 python3 tools/registration_map.py --route Orbit.gram_relative Orbit.branch_product
 python3 tools/registration_map.py --route Orbit.capacity_shortfall Orbit.word_capacity
 python3 tools/registration_map.py --route Orbit.branch_registration Orbit.separate_prefix
+python3 tools/registration_map.py --route Orbit.mixed_bank_field Orbit.mixed_exact
+python3 tools/registration_map.py --route Orbit.mixed_relative Orbit.component_input
+python3 tools/registration_map.py --route Orbit.mixed_relative Orbit.component_output
+python3 tools/registration_map.py --route Orbit.mixed_registration Orbit.ledger_exact
+python3 tools/registration_map.py --route Orbit.mixed_shortfall Orbit.mixed_capacity
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

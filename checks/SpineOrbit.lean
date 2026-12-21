@@ -22454,6 +22454,235 @@ theorem branch_bank_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerFie
 
 end BranchOverlap
 
+
+section MixedBranches
+open scoped Matrix.Norms.L2Operator
+variable {J B : Type} [Fintype J] [DecidableEq J] [Fintype B] [DecidableEq B]
+
+noncomputable def eigenRoot (ρ : DensityMatrix J) :=
+  diagonal fun i => (Real.sqrt (ρ.isHermitian.eigenvalues i) : ℂ)
+
+noncomputable def spectralColumns (ρ : DensityMatrix J) :=
+  ρ.isHermitian.eigenvectorUnitary.val * eigenRoot ρ
+
+theorem root_square (ρ : DensityMatrix J) :
+    (eigenRoot ρ)ᴴ = eigenRoot ρ ∧
+    eigenRoot ρ * eigenRoot ρ = diagonal (RCLike.ofReal ∘ ρ.isHermitian.eigenvalues) := by
+  constructor
+  · rw [eigenRoot,diagonal_conjTranspose]
+    congr 1
+  rw [eigenRoot,diagonal_mul_diagonal]
+  congr 1
+  funext i
+  simp [← Complex.ofReal_mul,Real.mul_self_sqrt (ρ.posSemidef.eigenvalues_nonneg i)]
+
+theorem spectral_left (ρ : DensityMatrix J) :
+    spectralColumns ρ * (spectralColumns ρ)ᴴ = ρ.mat := by
+  rw [spectralColumns,conjTranspose_mul,(root_square ρ).1,← Matrix.mul_assoc,
+    Matrix.mul_assoc _ (eigenRoot ρ) (eigenRoot ρ), (root_square ρ).2]
+  exact ρ.isHermitian.spectral_theorem.symm
+
+theorem spectral_right (ρ : DensityMatrix J) :
+    (spectralColumns ρ)ᴴ * spectralColumns ρ =
+      diagonal (RCLike.ofReal ∘ ρ.isHermitian.eigenvalues) := by
+  rw [spectralColumns,conjTranspose_mul,(root_square ρ).1,Matrix.mul_assoc,
+    ← Matrix.mul_assoc (ρ.isHermitian.eigenvectorUnitary.val)ᴴ,
+    show (ρ.isHermitian.eigenvectorUnitary.val)ᴴ * ρ.isHermitian.eigenvectorUnitary.val = 1 from
+      ρ.isHermitian.eigenvectorUnitary.property.1,one_mul,(root_square ρ).2]
+
+variable (G : QuantumHistory J B) (n : ℕ)
+
+noncomputable def componentOp (w : Fin n → B) := G.seqOp n w * spectralColumns G.ρ₀
+
+noncomputable def mixedColumns : Matrix J (J × (Fin n → B)) ℂ :=
+  Matrix.of fun i p => componentOp G n p.2 i p.1
+
+omit [Fintype B] in
+theorem component_left (w : Fin n → B) :
+    componentOp G n w * (componentOp G n w)ᴴ = G.branchOp n w := by
+  rw [componentOp,conjTranspose_mul,← Matrix.mul_assoc,Matrix.mul_assoc _ (spectralColumns _),
+    spectral_left,QuantumHistory.branchOp]
+
+theorem mixed_branch_product :
+    (G.state n).mat = mixedColumns G n * (mixedColumns G n)ᴴ := by
+  rw [QuantumHistory.state_mat_eq_seq]
+  change ∑ w, G.branchOp n w = _
+  ext i j
+  simp only [Matrix.sum_apply,← component_left,Matrix.mul_apply,conjTranspose_apply,
+    mixedColumns,Matrix.of_apply,Fintype.sum_prod_type]
+  exact Finset.sum_comm
+
+noncomputable def mixedGram : DensityMatrix (J × (Fin n → B)) where
+  mat := (mixedColumns G n)ᴴ * mixedColumns G n
+  posSemidef := posSemidef_conjTranspose_mul_self _
+  trace_eq_one := by rw [Matrix.trace_mul_comm,← mixed_branch_product]; exact (G.state n).trace_eq_one
+
+theorem component_right :
+    ∑ w, (componentOp G n w)ᴴ * componentOp G n w =
+      diagonal (RCLike.ofReal ∘ G.ρ₀.isHermitian.eigenvalues) := by
+  simp only [componentOp,conjTranspose_mul,Matrix.mul_assoc,← Matrix.mul_sum]
+  simp only [← Matrix.mul_assoc _ _ (spectralColumns G.ρ₀),← Matrix.sum_mul,
+    QuantumHistory.seqOp_complete,one_mul,spectral_right]
+
+theorem mixed_branch_entropy :
+    vonNeumannEntropy (G.state n) = vonNeumannEntropy (mixedGram G n) := by
+  rw [vonNeumannEntropy_eq_specEntropy,vonNeumannEntropy_eq_specEntropy,
+    specEntropy_congr _ (isHermitian_mul_conjTranspose_self _) (mixed_branch_product G n),
+    specEntropy_mul_conjTranspose]
+  rfl
+
+noncomputable def componentLaw := diagDist (mixedGram G n)
+
+theorem component_entry (i : J) (w : Fin n → B) :
+    (componentLaw G n).prob (i,w) = (((componentOp G n w)ᴴ * componentOp G n w) i i).re := by
+  rfl
+
+theorem component_input (i : J) :
+    (fstDist (componentLaw G n)).prob i = G.ρ₀.isHermitian.eigenvalues i := by
+  have eq : (fstDist (componentLaw G n)).prob i = ∑ w, (componentLaw G n).prob (i,w) := by
+    simp [fstDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+    rw [Finset.sum_comm]
+    simp
+  simp only [eq,component_entry,← Complex.re_sum,← Matrix.sum_apply,component_right,
+    diagonal_apply_eq,Function.comp_apply]
+  simp
+
+theorem component_output : sndDist (componentLaw G n) = G.seqDist n := by
+  apply ProbDist.ext
+  intro w
+  have eq : (sndDist (componentLaw G n)).prob w = ∑ i, (componentLaw G n).prob (i,w) := by
+    simp [sndDist,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  rw [eq]
+  simp only [component_entry,← Complex.re_sum]
+  change (Matrix.trace ((componentOp G n w)ᴴ * componentOp G n w)).re = _
+  rw [Matrix.trace_mul_comm,component_left,QuantumHistory.branchOp_trace,Complex.ofReal_re]
+
+theorem component_entropy :
+    shannonEntropy (fstDist (componentLaw G n)) = vonNeumannEntropy G.ρ₀ := by
+  simp only [shannonEntropy,component_input,vonNeumannEntropy,Real.negMulLog_def]
+
+theorem mixed_deficit :
+    G.unpaid n = RegistrationCore.mutualInfo (componentLaw G n) +
+      (vonNeumannEntropy (pinchDensity id (mixedGram G n)) -
+        vonNeumannEntropy (mixedGram G n)) := by
+  have h := shannonEntropy_eq_add_condEntropy (componentLaw G n)
+  rw [component_entropy] at h
+  have d : vonNeumannEntropy (pinchDensity id (mixedGram G n)) =
+      shannonEntropy (componentLaw G n) := vonNeumann_pinch_id _
+  rw [QuantumHistory.unpaid,RegistrationCore.mutualInfo,component_output,d,mixed_branch_entropy]
+  linarith
+
+theorem mixed_relative :
+    G.unpaid n = RegistrationCore.mutualInfo (componentLaw G n) +
+      quantumRelEnt (mixedGram G n) (pinchDensity id (mixedGram G n)) := by
+  rw [mixed_deficit,vonNeumann_pinch_sub_eq_relEnt]
+
+def SeparateComponents : Prop :=
+  ∀ a b : J × (Fin n → B), a ≠ b →
+    (∑ i, conj (componentOp G n a.2 i a.1) * componentOp G n b.2 i b.1) = 0
+
+def IndependentComponents : Prop :=
+  componentLaw G n = (fstDist (componentLaw G n)).prod (G.seqDist n)
+
+theorem mixed_exact :
+    G.unpaid n = 0 ↔ IndependentComponents G n ∧ SeparateComponents G n := by
+  rw [mixed_deficit,add_eq_zero_iff_of_nonneg
+    (RegistrationCore.mutualInfo_nonneg _) (sub_nonneg.mpr (vonNeumann_pinch_ge _ _)),
+    RegistrationCore.mutualInfo,sub_eq_zero,eq_comm (a := shannonEntropy (sndDist (componentLaw G n))),condEntropy_eq_iff_indep,
+    sub_eq_zero,vonNeumann_pinch_eq_iff,component_output]
+  simp only [IndependentComponents,SeparateComponents,IsBlockDiagonal,mixedGram,
+    Matrix.mul_apply,conjTranspose_apply,mixedColumns,Matrix.of_apply,id_eq,Complex.star_def]
+
+theorem mixed_capacity (tight : G.unpaid n = 0) :
+    Fintype.card {i // 0 < G.ρ₀.isHermitian.eigenvalues i} *
+      Fintype.card {w // 0 < (G.seqDist n).prob w} ≤ Fintype.card J := by
+  obtain ⟨indep,sep⟩ := (mixed_exact G n).mp tight
+  let A := {i // 0 < G.ρ₀.isHermitian.eigenvalues i} × {w // 0 < (G.seqDist n).prob w}
+  let idx : A → J × (Fin n → B) := fun a => (a.1.val,a.2.val)
+  have inject : Function.Injective idx := by
+    intro a b e
+    exact Prod.ext (Subtype.ext (congrArg Prod.fst e)) (Subtype.ext (congrArg Prod.snd e))
+  let v : A → J → ℂ := fun a i => mixedColumns G n i (idx a)
+  have pos (a : A) : 0 < (componentLaw G n).prob (idx a) := by
+    unfold IndependentComponents at indep
+    rw [indep]
+    change 0 < (fstDist (componentLaw G n)).prob a.1.val * (G.seqDist n).prob a.2.val
+    rw [component_input]
+    exact mul_pos a.1.property a.2.property
+  have lin : LinearIndependent ℂ v := by
+    rw [Fintype.linearIndependent_iff]
+    intro c h a
+    have e := congrArg (fun z => star (v a) ⬝ᵥ z) h
+    simp only [dotProduct_zero,dotProduct_sum,dotProduct_smul,smul_eq_mul] at e
+    rw [Finset.sum_eq_single a] at e
+    · have nz : star (v a) ⬝ᵥ v a ≠ 0 := by
+        intro z
+        have eq : (componentLaw G n).prob (idx a) = (star (v a) ⬝ᵥ v a).re := rfl
+        rw [z,Complex.zero_re] at eq
+        exact (pos a).ne' eq
+      exact (mul_eq_zero.mp e).resolve_right nz
+    · intro u _ ne
+      have off : star (v a) ⬝ᵥ v u = 0 := sep _ _ (fun e => ne (inject e).symm)
+      rw [off,mul_zero]
+    · simp
+  rw [← Fintype.card_prod]
+  exact lin.fintype_card_le_finrank.trans_eq (Module.finrank_pi ℂ)
+
+variable {M : Type} [Fintype M] [DecidableEq M] {bath : ThermalBath}
+
+theorem mixed_registration (Q : QuantumCutRecord bath J B M) :
+    initialGain Q.hist n = Q.toHistory.condInfo 0 n ↔
+      (IndependentComponents Q.hist n ∧ SeparateComponents Q.hist n) ∧
+        ∀ m ∈ Finset.Ico 0 n, predictorLoss Q m = 0 := by
+  change vonNeumannEntropy (Q.hist.state n) - vonNeumannEntropy (Q.hist.state 0) = _ ↔ _
+  rw [ledger_exact Q (Nat.zero_le n),Q.hist.unpaid_zero,mixed_exact]
+
+theorem mixed_shortfall (Q : QuantumCutRecord bath J B M)
+    (many : Fintype.card J < Fintype.card {i // 0 < Q.hist.ρ₀.isHermitian.eigenvalues i} *
+      Fintype.card {w // 0 < (Q.hist.seqDist n).prob w}) :
+    initialGain Q.hist n < Q.toHistory.condInfo 0 n := by
+  have le := Q.entropy_stretch_le_condInfo (Nat.zero_le n)
+  rw [show Q.hist.state 0 = Q.hist.ρ₀ from rfl] at le
+  refine lt_of_le_of_ne (show initialGain Q.hist n ≤ _ from le) ?_
+  intro eq
+  exact many.not_ge (mixed_capacity Q.hist n
+    ((mixed_exact _ _).mpr ((mixed_registration n Q).mp eq).1))
+
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {d : ℕ} {H : Measurer d}
+
+def MixedReady (D : Reading H) : Prop :=
+  ∀ k, IsNull k →
+    let P := D.cut.pencil k
+    let Q := D.quantum.quantum k
+    (IndependentComponents Q.hist P.q ∧ SeparateComponents Q.hist P.q) ∧
+    ∀ m ∈ Finset.Ico P.p P.q, predictorLoss Q m = 0
+
+theorem mixed_no_gap (D : Reading H) (ready : MixedReady D) (rev : D.loss.Reversible) :
+    NoGap D := by
+  intro k hk
+  obtain ⟨parts,predict⟩ := ready k hk
+  have zero := (mixed_exact _ _).mpr parts
+  refine ⟨(pencil_exact D hk).mpr ⟨?_,predict⟩,?_⟩
+  · exact le_antisymm (zero.le.trans ((D.quantum.quantum k).hist.unpaid_nonneg _))
+      (unpaid_mono _ (D.cut.pencil k).hpq)
+  rw [eq_div_iff_mul_eq H.bath.kT_pos.ne',mul_comm,bath_kT]
+  exact (D.loss.heat_law rev k hk).symm
+
+theorem mixed_bank_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (ready : ∀ x, MixedReady (R x))
+    (rev : ∀ x, (R x).loss.Reversible) (hd : 3 ≤ d)
+    (L : ∀ x, EnergyReading (R x)) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → bankGain (R x) (L x) k =
+        (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  exact bank_field R (fun x => mixed_no_gap _ (ready x) (rev x)) hd L
+
+
+end MixedBranches
+
 end CurrentVote
 
 end FinitePeak
@@ -23767,5 +23996,24 @@ end QuarterField
 #print axioms branch_registration
 #print axioms branch_no_gap
 #print axioms branch_bank_field
+#print axioms root_square
+#print axioms spectral_left
+#print axioms spectral_right
+#print axioms component_left
+#print axioms mixed_branch_product
+#print axioms component_right
+#print axioms mixed_branch_entropy
+#print axioms component_entry
+#print axioms component_input
+#print axioms component_output
+#print axioms component_entropy
+#print axioms mixed_deficit
+#print axioms mixed_relative
+#print axioms mixed_exact
+#print axioms mixed_capacity
+#print axioms mixed_registration
+#print axioms mixed_shortfall
+#print axioms mixed_no_gap
+#print axioms mixed_bank_field
 end
 end SpineCutBudget.Orbit
