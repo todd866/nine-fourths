@@ -21909,6 +21909,189 @@ theorem word_gain_ambiguity (b : ℕ → J → B) (ρ : DensityMatrix J) {n : �
 
 end SectorWords
 
+
+section FirstProjection
+variable {J B : Type} [Fintype J] [DecidableEq J] [Fintype B] [DecidableEq B]
+
+noncomputable def restart (G : QuantumHistory J B) (σ : DensityMatrix J) :
+    QuantumHistory J B := ⟨σ,G.U,G.unitary,G.blk⟩
+
+omit [Fintype B] [DecidableEq B] in
+theorem gate_back (G : QuantumHistory J B) :
+    ((G.U 0)ᴴ)ᴴ * (G.U 0)ᴴ = 1 := by
+  rw [conjTranspose_conjTranspose]
+  exact (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl J)).mp (G.unitary 0)
+
+noncomputable def pulledInput (G : QuantumHistory J B) :=
+  unitaryConjDensity (gate_back G) (G.state 1)
+
+theorem pulled_pre (G : QuantumHistory J B) :
+    (restart G (pulledInput G)).pre 0 = G.state 1 := by
+  apply DensityMatrix.ext
+  change unitaryConj (G.U 0) (unitaryConj (G.U 0)ᴴ (G.state 1).mat) = _
+  have inv : G.U 0 * (G.U 0)ᴴ = 1 := by
+    simpa only [conjTranspose_conjTranspose] using gate_back G
+  rw [unitaryConj,unitaryConj,conjTranspose_conjTranspose,← Matrix.mul_assoc,
+    ← Matrix.mul_assoc,inv,one_mul,Matrix.mul_assoc,inv,mul_one]
+
+theorem pulled_state (G : QuantumHistory J B) :
+    (restart G (pulledInput G)).state 1 = G.state 1 := by
+  rw [QuantumHistory.state_succ,pulled_pre]
+  change pinchDensity (G.blk 0) (G.state 1) = _
+  rw [QuantumHistory.state_succ]
+  apply DensityMatrix.ext
+  exact pinch_idempotent _ _
+
+theorem branch_first (G : QuantumHistory J B) (w : Fin 1 → B) :
+    G.branchOp 1 w = blockProj (G.blk 0) (w 0) * (G.state 1).mat *
+      (blockProj (G.blk 0) (w 0))ᴴ := by
+  rw [QuantumHistory.branchOp,QuantumHistory.seqOp,QuantumHistory.seqOp,
+    mul_one,conjTranspose_mul,QuantumHistory.state_succ,pinchDensity_mat]
+  let P := blockProj (G.blk 0) (w 0)
+  change P * G.U 0 * G.ρ₀.mat * ((G.U 0)ᴴ * Pᴴ) =
+    P * pinch (G.blk 0) (unitaryConj (G.U 0) G.ρ₀.mat) * Pᴴ
+  rw [Matrix.mul_assoc P,← Matrix.mul_assoc _ (G.U 0)ᴴ Pᴴ,Matrix.mul_assoc P]
+  ext i j
+  unfold P unitaryConj blockProj
+  rw [diagonal_conjTranspose,mul_diagonal,mul_diagonal,diagonal_mul,diagonal_mul,pinch_apply]
+  by_cases a : G.blk 0 i = w 0 <;> by_cases b : G.blk 0 j = w 0 <;> simp [a,b]
+
+omit [Fintype B] in
+theorem branch_next (G : QuantumHistory J B) (m : ℕ) (w : Fin (m+1) → B) :
+    G.branchOp (m+1) w =
+      unitaryConj (blockProj (G.blk m) (w (Fin.last m)) * G.U m)
+        (G.branchOp m (Fin.init w)) := by
+  simp only [QuantumHistory.branchOp,QuantumHistory.seqOp,unitaryConj,
+    conjTranspose_mul,Matrix.mul_assoc]
+
+def SameBranches (G : QuantumHistory J B) (σ : DensityMatrix J) :=
+  ∀ n : ℕ, ∀ w : Fin (n+1) → B, (restart G σ).branchOp (n+1) w = G.branchOp (n+1) w
+
+theorem branch_states (G : QuantumHistory J B) (σ : DensityMatrix J)
+    (h : SameBranches G σ) (n : ℕ) :
+    (restart G σ).state (n+1) = G.state (n+1) := by
+  apply DensityMatrix.ext
+  rw [QuantumHistory.state_mat_eq_seq,QuantumHistory.state_mat_eq_seq]
+  exact Finset.sum_congr rfl fun w _ => h n w
+
+theorem branch_test (G : QuantumHistory J B) (σ : DensityMatrix J) :
+    SameBranches G σ ↔ (restart G σ).state 1 = G.state 1 := by
+  refine ⟨fun h => branch_states G σ h 0,fun h n => ?_⟩
+  induction n with
+  | zero =>
+    intro w
+    rw [branch_first,branch_first,h]
+    rfl
+  | succ n ih =>
+    intro w
+    rw [branch_next,branch_next G (n+1),ih]
+    rfl
+
+theorem pulled_branches (G : QuantumHistory J B) : SameBranches G (pulledInput G) :=
+  (branch_test G _).mpr (pulled_state G)
+
+theorem pulled_words (G : QuantumHistory J B) (n : ℕ) :
+    (restart G (pulledInput G)).seqDist n = G.seqDist n := by
+  cases n with
+  | zero =>
+    apply ProbDist.ext
+    intro w
+    have single (p : ProbDist (Fin 0 → B)) : p.prob w = 1 := by
+      have e : Finset.univ = ({w} : Finset (Fin 0 → B)) := by
+        ext v; rw [Finset.mem_singleton]; exact iff_of_true (Finset.mem_univ _) (Subsingleton.elim v w)
+      simpa only [e,Finset.sum_singleton] using p.sum_eq_one
+    rw [single,single]
+  | succ n =>
+    apply ProbDist.ext
+    intro w
+    apply Complex.ofReal_injective
+    rw [← QuantumHistory.branchOp_trace,← QuantumHistory.branchOp_trace,pulled_branches G n w]
+
+theorem pulled_memory (G : QuantumHistory J B) {M : Type} [Fintype M] [DecidableEq M]
+    (ν : ProbDist M) (u : ℕ → M → B → M) (n : ℕ) :
+    (restart G (pulledInput G)).recJoint ν u n = G.recJoint ν u n := by
+  rw [QuantumHistory.recJoint,QuantumHistory.recJoint,pulled_words]
+
+theorem pulled_entropy (G : QuantumHistory J B) :
+    vonNeumannEntropy (pulledInput G) = vonNeumannEntropy (G.state 1) :=
+  vonNeumann_unitaryConj (gate_back G) _
+
+theorem branch_maximum (G : QuantumHistory J B) :
+    IsGreatest {x | ∃ σ, SameBranches G σ ∧ x = vonNeumannEntropy σ}
+      (vonNeumannEntropy (G.state 1)) := by
+  refine ⟨⟨_,pulled_branches G,(pulled_entropy G).symm⟩,?_⟩
+  rintro x ⟨σ,h,rfl⟩
+  rw [← (branch_test G σ).mp h,QuantumHistory.state_succ]
+  exact (vonNeumann_unitaryConj (G.unitary 0) σ).symm.le.trans (vonNeumann_pinch_ge _ _)
+
+noncomputable def initialGain (G : QuantumHistory J B) (n : ℕ) :=
+  vonNeumannEntropy (G.state n) - vonNeumannEntropy G.ρ₀
+
+theorem pulled_gain (G : QuantumHistory J B) (n : ℕ) :
+    initialGain G (n+1) - initialGain (restart G (pulledInput G)) (n+1) = initialGain G 1 := by
+  rw [initialGain,initialGain,branch_states _ _ (pulled_branches G),
+    show (restart G (pulledInput G)).ρ₀ = pulledInput G from rfl,pulled_entropy,initialGain]
+  ring
+
+theorem first_gain_pos (G : QuantumHistory J B) :
+    0 < initialGain G 1 ↔ ∃ i j, G.blk 0 i ≠ G.blk 0 j ∧ (G.pre 0).mat i j ≠ 0 := by
+  rw [initialGain,sub_pos,QuantumHistory.state_succ,
+    ← vonNeumann_unitaryConj (G.unitary 0) G.ρ₀]
+  exact vonNeumann_pinch_gt_iff _ _
+
+theorem pulled_unpaid (G : QuantumHistory J B) (n : ℕ) :
+    (restart G (pulledInput G)).unpaid (n+1) = G.unpaid (n+1) + initialGain G 1 := by
+  rw [QuantumHistory.unpaid,QuantumHistory.unpaid,pulled_words,← pulled_gain G n]
+  unfold initialGain
+  ring
+
+theorem pulled_contacts (G : QuantumHistory J B) (E : ℕ → J → ℝ)
+    (matchesE : ∀ m i j, E m i = E m j ↔ G.blk m i = G.blk m j) (n : ℕ) :
+    let D := restart G (pulledInput G)
+    (∑ m ∈ Finset.range (n+1), gapInfo (E m) (G.pre m)) -
+      (∑ m ∈ Finset.range (n+1), gapInfo (E m) (D.pre m)) =
+        gapInfo (E 0) (G.pre 0) := by
+  intro D
+  have b : ∀ m i j, E m i = E m j ↔ D.blk m i = D.blk m j := matchesE
+  simp only [gap_info_step G E matchesE,gap_info_step D E b]
+  rw [Finset.sum_range_sub (fun m => vonNeumannEntropy (G.state m)),
+    Finset.sum_range_sub (fun m => vonNeumannEntropy (D.state m))]
+  exact pulled_gain G n
+
+theorem branch_error (G : QuantumHistory J B) (n : ℕ)
+    (estimate : ((m : ℕ) → (Fin (m+1) → B) → Matrix J J ℂ) → ℝ) :
+    let D := restart G (pulledInput G)
+    let read := fun H : QuantumHistory J B => estimate (fun m => H.branchOp (m+1))
+    initialGain G 1 / 2 ≤ |read G - initialGain G (n+1)| ∨
+      initialGain G 1 / 2 ≤ |read D - initialGain D (n+1)| := by
+  intro D read
+  have same : read D = read G := congrArg estimate (funext fun m => funext (pulled_branches G m))
+  have gap : initialGain G (n+1) - initialGain D (n+1) = initialGain G 1 := pulled_gain G n
+  rw [same]
+  by_contra! h
+  linarith [(abs_lt.mp h.1).1,(abs_lt.mp h.2).2]
+
+theorem branch_unique (G : QuantumHistory J B) (σ : DensityMatrix J)
+    (same : SameBranches G σ) (top : vonNeumannEntropy σ = vonNeumannEntropy (G.state 1)) :
+    σ = pulledInput G := by
+  let D := restart G σ
+  have eq : D.state 1 = G.state 1 := (branch_test G σ).mp same
+  have v : vonNeumannEntropy (D.pre 0) = vonNeumannEntropy σ :=
+    vonNeumann_unitaryConj (G.unitary 0) σ
+  have p : pinchDensity (D.blk 0) (D.pre 0) = G.state 1 := by
+    rw [← eq,QuantumHistory.state_succ]
+  have bd := (vonNeumann_pinch_eq_iff (D.blk 0) (D.pre 0)).mp (by rw [p,v,top])
+  have back : G.state 1 = D.pre 0 := by
+    rw [← p]
+    exact DensityMatrix.ext ((pinch_eq_self_iff _ _).mpr bd)
+  rw [pulledInput,back]
+  apply DensityMatrix.ext
+  change σ.mat = unitaryConj (G.U 0)ᴴ (unitaryConj (G.U 0) σ.mat)
+  rw [unitaryConj,unitaryConj,conjTranspose_conjTranspose,← Matrix.mul_assoc,
+    ← Matrix.mul_assoc,G.unitary,one_mul,Matrix.mul_assoc,G.unitary,mul_one]
+
+end FirstProjection
+
 end CurrentVote
 
 end FinitePeak
@@ -23170,5 +23353,23 @@ end QuarterField
 #print axioms split_word_maximum
 #print axioms split_word_exceeds
 #print axioms word_gain_ambiguity
+#print axioms gate_back
+#print axioms pulled_pre
+#print axioms pulled_state
+#print axioms branch_first
+#print axioms branch_next
+#print axioms branch_states
+#print axioms branch_test
+#print axioms pulled_branches
+#print axioms pulled_words
+#print axioms pulled_memory
+#print axioms pulled_entropy
+#print axioms branch_maximum
+#print axioms pulled_gain
+#print axioms first_gain_pos
+#print axioms pulled_unpaid
+#print axioms pulled_contacts
+#print axioms branch_error
+#print axioms branch_unique
 end
 end SpineCutBudget.Orbit
