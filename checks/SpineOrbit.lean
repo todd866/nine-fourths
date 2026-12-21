@@ -18145,6 +18145,172 @@ theorem response_geometry (G : Fin m → Finset (Fin m)) (i : Fin m)
     cases x j <;> cases x i <;> cases y j <;> cases y i <;> decide
   simp only [dissent,eq]
 
+
+/-- A switch selects a phase reversal. This coupling is a model input. -/
+def responsePhase (b : Bool) (ρ : DensityMatrix Qubit) :=
+  if b then unitaryConjDensity (flip_unit (-1)) ρ else ρ
+
+theorem response_undo (b : Bool) (ρ : DensityMatrix Qubit) :
+    responsePhase b (responsePhase b ρ) = ρ := by
+  cases b
+  · rfl
+  apply DensityMatrix.ext
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    norm_num [responsePhase,unitaryConjDensity,unitaryConj,signFlip,diagonal_conjTranspose,
+      mul_diagonal,diagonal_mul]
+
+theorem response_average (c : Bool) (ρ : DensityMatrix Qubit) :
+    mixDensity ProbDist.uniform (fun b => responsePhase c (responsePhase b ρ)) =
+      pinchDensity id ρ := by
+  apply DensityMatrix.ext
+  ext i j
+  simp only [mixDensity,Fintype.sum_bool,ProbDist.uniform,Fintype.card_bool,
+    Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,pinchDensity_mat,pinch_apply]
+  cases c <;> fin_cases i <;> fin_cases j <;>
+    norm_num [responsePhase,unitaryConjDensity,unitaryConj,signFlip,diagonal_conjTranspose,
+      mul_diagonal,diagonal_mul] <;> ring
+
+abbrev ComparisonView (m : ℕ) := (Fin m → Fin m → Bool) × Bits m
+
+theorem response_reset (G : Fin m → Finset (Fin m)) (i : Fin m)
+    (edge : Fin m → Fin m → Prop) (outside : i ∉ G i)
+    (law : ProbDist (Bits m)) (full : ∀ x, 0 < law.prob x) (bath : ThermalBath) :
+    RecordRecovery.ClearGiven bath law (fun x => dissent G x i)
+      (directionRecord edge (fun _ => False)) false 0 ↔
+      ∀ j ∈ G i, Relation.EqvGen edge j i := by
+  rw [RecordRecovery.predict_iff,← response_geometry G i edge outside]
+  exact ⟨fun h x y => h x y (full x) (full y),fun h _ _ _ _ e => h e⟩
+
+theorem response_correct (G : Fin m → Finset (Fin m)) (i : Fin m)
+    (edge : Fin m → Fin m → Prop) (outside : i ∉ G i)
+    (connected : ∀ j ∈ G i, Relation.EqvGen edge j i) :
+    ∃ correct : ComparisonView m → Bool, ∀ x (ρ : DensityMatrix Qubit),
+      responsePhase (correct (directionRecord edge (fun _ => False) x))
+        (responsePhase (dissent G x i) ρ) = ρ := by
+  let view := directionRecord edge (fun _ => False)
+  let bit := fun x => dissent G x i
+  have h : Function.FactorsThrough bit view := (response_geometry G i edge outside).mpr connected
+  refine ⟨Function.extend view bit (fun _ => false),fun x ρ => ?_⟩
+  have e := congrFun (h.extend_comp (fun _ => false)) x
+  exact (congrArg (fun b => responsePhase b (responsePhase (bit x) ρ)) e).trans
+    (response_undo _ _)
+
+theorem hidden_dephase (G : Fin m → Finset (Fin m)) (i j : Fin m)
+    (edge : Fin m → Fin m → Prop) (outside : i ∉ G i) (member : j ∈ G i)
+    (apart : ¬ Relation.EqvGen edge j i) (bath : ThermalBath) :
+    let view := directionRecord edge (fun _ => False)
+    ∃ pair : Bool → Bits m,
+      (∀ b, pair b i = pair false i ∧ view (pair b) = view (pair false)) ∧
+      (∀ b, dissent G (pair b) i = b) ∧
+      (∀ (correct : ComparisonView m → Bool) (ρ : DensityMatrix Qubit),
+        mixDensity ProbDist.uniform (fun b => responsePhase (correct (view (pair b)))
+          (responsePhase (dissent G (pair b) i) ρ)) = pinchDensity id ρ) ∧
+      ∀ (law : ProbDist Bool) (Q : ℝ),
+        RecordRecovery.ClearGiven bath law (fun b => dissent G (pair b) i)
+          (fun b => view (pair b)) false Q ↔ bath.kT * shannonEntropy law ≤ Q := by
+  intro view
+  obtain ⟨_,blind,x,same,low,high⟩ := hidden_switch G i j edge outside member apart
+  let pair := fun b : Bool => if b then componentFlip edge j x true else x
+  have fixed (b : Bool) : view (pair b) = view x := by cases b; rfl; exact blind x
+  have reply (b : Bool) : dissent G (pair b) i = b := by cases b; exact low; exact high
+  refine ⟨pair,fun b => ⟨?_,fixed b⟩,reply,?_,?_⟩
+  · cases b; rfl; exact same
+  · intro correct ρ
+    simp_rw [fixed,reply]
+    exact response_average _ _
+  intro law Q
+  have inj : Function.Injective (fun b : Bool => (b,view x)) := fun _ _ e => congrArg Prod.fst e
+  simp_rw [fixed,reply]
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,
+    pushDist_const,shannonEntropy_pointMass,sub_zero]
+
+
+theorem response_coherence (law : ProbDist Bool) (ρ : DensityMatrix Qubit) :
+    (mixDensity law (fun b => responsePhase b ρ)).mat 1 0 =
+      ((law.prob false - law.prob true : ℝ) : ℂ) * ρ.mat 1 0 := by
+  norm_num [mixDensity,Fintype.sum_bool,responsePhase,unitaryConjDensity,unitaryConj,
+    signFlip,diagonal_conjTranspose,mul_diagonal,diagonal_mul]
+  ring
+
+theorem response_symmetry (law : ProbDist Bool) (ρ : DensityMatrix Qubit)
+    (coherent : ρ.mat 1 0 ≠ 0) :
+    mixDensity law (fun b => responsePhase b ρ) = pinchDensity id ρ ↔
+      law.prob false = law.prob true := by
+  constructor
+  · intro eq
+    have e := response_coherence law ρ
+    rw [eq,pinchDensity_mat,pinch_apply,ite_eq_right (by decide : id (1 : Qubit) ≠ id 0)] at e
+    exact sub_eq_zero.mp (Complex.ofReal_eq_zero.mp
+      ((mul_eq_zero.mp e.symm).resolve_right coherent))
+  intro same
+  have total := law.sum_eq_one
+  rw [Fintype.sum_bool] at total
+  have uniform : law = ProbDist.uniform := by
+    have p : law.prob = (ProbDist.uniform (Ω := Bool)).prob := by
+      funext b
+      cases b <;> norm_num [ProbDist.uniform] <;> linarith
+    exact (show ∀ x y : ProbDist Bool, x.prob = y.prob → x = y by
+      rintro ⟨x,_,_⟩ ⟨y,_,_⟩ e; cases e; rfl) _ _ p
+  rw [uniform]
+  exact response_average false ρ
+
+
+theorem symmetric_reply {X V : Type} [Fintype X] [Fintype V] [DecidableEq V]
+    (law : ProbDist X) (turn : X → X) (undo : Function.Involutive turn)
+    (sym : ∀ x, law.prob (turn x) = law.prob x) (view : X → V) (bit : X → Bool)
+    (blind : ∀ x, view (turn x) = view x) (flip : ∀ x, bit (turn x) = !bit x) :
+    pushDist (fun x => (bit x,view x)) law = ProbDist.uniform.prod (pushDist view law) := by
+  let e : X ≃ X := ⟨turn,turn,undo,undo⟩
+  let p := pushDist (fun x => (bit x,view x)) law
+  have same (v : V) : p.prob (true,v) = p.prob (false,v) := by
+    unfold p
+    rw [pushDist_prob,pushDist_prob,Finset.sum_filter,Finset.sum_filter,
+      ← Equiv.sum_comp e (fun x => if (bit x,view x) = (true,v) then law.prob x else 0)]
+    have ev (x : X) : e x = turn x := rfl
+    simp [ev,sym,blind,flip]
+  have total (v : V) : p.prob (true,v) + p.prob (false,v) = (pushDist view law).prob v := by
+    unfold p
+    simp only [pushDist_prob,Finset.sum_filter,← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro x _
+    cases bit x <;> simp
+  change p = _
+  ext ⟨b,v⟩
+  cases b <;> norm_num [ProbDist.prod,ProbDist.uniform] <;> linarith [same v,total v]
+
+theorem single_reply (i j : Fin m) (edge : Fin m → Fin m → Prop)
+    (apart : ¬ Relation.EqvGen edge j i) (law : ProbDist (Bits m))
+    (sym : ∀ x, law.prob (componentFlip edge j x true) = law.prob x)
+    (bath : ThermalBath) (Q : ℝ) :
+    let view := directionRecord edge (fun _ => False)
+    let bit := fun x => dissent (fun _ => {j}) x i
+    pushDist (fun x => (bit x,view x)) law = ProbDist.uniform.prod (pushDist view law) ∧
+    (RecordRecovery.ClearGiven bath law bit view false Q ↔ bath.kT * Real.log 2 ≤ Q) ∧
+    ∀ (correct : Bool) (ρ : DensityMatrix Qubit),
+      mixDensity (pushDist bit law) (fun b => responsePhase correct (responsePhase b ρ)) =
+        pinchDensity id ρ := by
+  intro view bit
+  have diff : i ≠ j := by rintro rfl; exact apart (.refl _)
+  have h := hidden_switch (fun _ => {j}) i j edge (by simpa using diff) (by simp) apart
+  have flip (x : Bits m) : bit (componentFlip edge j x true) = !bit x := by
+    have eq (z : Bits m) : bit z = decide (z j ≠ z i) := by
+      by_cases same : z j = z i <;> simp [bit,dissent,Finset.filter_singleton,same]
+    rw [eq,eq]
+    simp only [componentFlip,ite_eq_left (Relation.EqvGen.refl j),ite_eq_right apart]
+    cases x j <;> cases x i <;> decide
+  have joint := symmetric_reply law _ h.1 sym view bit h.2.1 flip
+  refine ⟨joint,?_,?_⟩
+  · rw [RecordRecovery.clear_given_iff,joint,shannonEntropy_prod,add_sub_cancel_right,
+      shannonEntropy_uniform,Fintype.card_bool]
+    norm_num
+  intro correct ρ
+  have fst := congrArg (pushDist Prod.fst) joint
+  rw [pushDist_pushDist] at fst
+  have uniform : pushDist bit law = ProbDist.uniform := fst.trans (fstDist_prod _ _)
+  rw [uniform]
+  exact response_average _ _
+
 end CurrentVote
 
 end FinitePeak
@@ -19169,5 +19335,14 @@ end QuarterField
 #print axioms challenge_gap
 #print axioms hidden_switch
 #print axioms response_geometry
+#print axioms response_undo
+#print axioms response_average
+#print axioms response_reset
+#print axioms response_correct
+#print axioms hidden_dephase
+#print axioms response_coherence
+#print axioms response_symmetry
+#print axioms symmetric_reply
+#print axioms single_reply
 end
 end SpineCutBudget.Orbit

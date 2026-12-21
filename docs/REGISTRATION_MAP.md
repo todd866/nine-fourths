@@ -834,6 +834,14 @@ The [unclocked premise](ONTOLOGY.md) asks what can change while a given view sta
 
 A separate calculation assumes a smooth conformal chart and a specified pulse. [Orbit.challenge_return](../checks/SpineOrbit.lean#L18039) and [Orbit.challenge_gap](../checks/SpineOrbit.lean#L18055) give a no-switch example. The currents return and net drive work vanishes. The limiting gate information integrates to a positive number. The signed local null area readings integrate to a negative number. By [Orbit.area_boundary](../checks/SpineOrbit.lean#L17998) and [Orbit.return_area](../checks/SpineOrbit.lean#L18027), the endpoint term cancels on return, leaving −2c times the integral of squared scale velocity. These are integrals in the chosen chart of local readings, with no claim about total horizon area, heat or a clock for the underlying game.
 
+### When does an unresolved decision dephase a qubit?
+
+Assume that a switch applies a phase reversal to a qubit and staying leaves it alone. Each branch can undo itself. If comparison paths connect every voting input to the target, [Orbit.response_correct](../checks/SpineOrbit.lean#L18185) gives a correction from the comparison record alone. Under full support on signs, [Orbit.response_reset](../checks/SpineOrbit.lean#L18176) gives exactly the same criterion for clearing the switch bit at zero heat while keeping the comparisons.
+
+With a disconnected voting input, [Orbit.hidden_dephase](../checks/SpineOrbit.lean#L18199) exhibits two configurations with the same comparisons and opposite decisions. On this pair the ideal reset threshold is kT times the entropy of the branch weights. Equal weights give kT ln 2 and complete dephasing even if the observer chooses a phase correction from the comparisons. A retained branch label would allow reversal. The reset threshold concerns clearing that label when only the comparisons are kept.
+
+[Orbit.response_coherence](../checks/SpineOrbit.lean#L18229) and [Orbit.response_symmetry](../checks/SpineOrbit.lean#L18236) isolate the missing physical premise. For a coherent input the averaged phase cancels exactly when the two weights agree. Geometry supplies the hidden pair. For one disconnected voting input, [Orbit.single_reply](../checks/SpineOrbit.lean#L18282) derives a fair response independent of the entire comparison record when the preparation assigns equal probability to configurations related by the component flip. The whole distribution can be nonuniform. The argument uses [Orbit.symmetric_reply](../checks/SpineOrbit.lean#L18259) and requires the component reversal to change every decision. A general majority can fail that requirement. No duration or order of observation enters these statements.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -873,6 +881,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Hidden response | [Orbit.single_reply](../checks/SpineOrbit.lean#L18282) | A disconnected sole input under component symmetry gives an independent fair switch bit, exact dephasing and a one-bit clearing threshold. | The preparation must preserve probability under that component reversal. |
+| Hidden response | [Orbit.symmetric_reply](../checks/SpineOrbit.lean#L18259) | A probability-preserving involution fixing the view and reversing the bit makes the bit independent of the view. | Exact symmetry and finite spaces. |
+| Hidden response | [Orbit.response_reset](../checks/SpineOrbit.lean#L18176) | Zero heat suffices to clear the switch bit given the comparison record exactly when all voting inputs connect to the target. | Full support on sign configurations, no self input, ideal entropy budget. |
+| Hidden response | [Orbit.response_correct](../checks/SpineOrbit.lean#L18185) | The same paths provide a phase correction for every qubit state. | A switch applies a specified phase reversal. |
+| Hidden response | [Orbit.hidden_dephase](../checks/SpineOrbit.lean#L18199) | A hidden flip supplies two responses with identical comparisons. Equal weights give exact dephasing under any comparison-based phase correction. | A chosen pair, with reset threshold kT times its binary entropy for any weights. |
+| Hidden response | [Orbit.response_coherence](../checks/SpineOrbit.lean#L18229) | The off-diagonal entry is multiplied by the probability of staying minus the probability of switching. | Average over the unresolved response. |
+| Hidden response | [Orbit.response_symmetry](../checks/SpineOrbit.lean#L18236) | Complete dephasing of a coherent input requires and suffices for equal branch weights. | Binary phase coupling and nonzero input coherence. |
 | Response and geometry | [Orbit.response_geometry](../checks/SpineOrbit.lean#L18129) | A decision is determined exactly when comparison paths connect the target to every input. | Unanchored sign comparisons, known majority rule without self input. |
 | Response and geometry | [Orbit.hidden_switch](../checks/SpineOrbit.lean#L18088) | A reversible component flip can preserve every observed comparison and the target sign while changing its decision. | Some input lies outside the target component. Existence for a prepared configuration. |
 | Response and geometry | [Orbit.area_boundary](../checks/SpineOrbit.lean#L17998) | The integrated signed null reading equals an endpoint term minus a squared velocity integral with common factor 2c. | Conformal chart coordinate and normalized ray. |
@@ -2667,6 +2682,14 @@ python3 tools/registration_map.py --route Orbit.response_geometry Orbit.componen
 python3 tools/registration_map.py --route Orbit.challenge_gap Orbit.area_boundary
 python3 tools/registration_map.py --route Orbit.challenge_gap Orbit.challenge_single
 python3 tools/registration_map.py --route Orbit.challenge_gap Orbit.history_iff
+python3 tools/registration_map.py --route Orbit.single_reply Orbit.symmetric_reply
+python3 tools/registration_map.py --route Orbit.single_reply Orbit.hidden_switch
+python3 tools/registration_map.py --route Orbit.single_reply Orbit.response_average
+python3 tools/registration_map.py --route Orbit.response_reset Orbit.response_geometry
+python3 tools/registration_map.py --route Orbit.response_correct Orbit.response_geometry
+python3 tools/registration_map.py --route Orbit.hidden_dephase Orbit.hidden_switch
+python3 tools/registration_map.py --route Orbit.hidden_dephase Orbit.response_average
+python3 tools/registration_map.py --route Orbit.response_symmetry Orbit.response_coherence
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
