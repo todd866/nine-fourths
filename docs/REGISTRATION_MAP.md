@@ -1381,6 +1381,16 @@ Even with arbitrary reuse of intermediate values, a binary scalar computation of
 
 The compensating source carries a copy of the final load label. With at least one mask, [Orbit.matched_distribution](../checks/SpineOrbit.lean#L28919) gives a uniform common label even for a fixed controller. By [Orbit.matched_clear](../checks/SpineOrbit.lean#L28935) the minimum heat budget for jointly clearing the pair in isolation is kT log q, since there is just one random label. This accounting excludes the rest of the group, any recovery by running the contacts backwards and the work of restoring the physical source. It should not be added automatically to the [target preparation budget](#what-does-it-cost-to-prepare-the-groups-that-a-record-coordinates).
 
+### Can one fixed update coordinate the modes and select a quantum measurement?
+
+Arrange the controls in a ring. At each change, the control at the contact acts on the [matched pair](#can-the-record-act-one-mode-at-a-time-while-conserving-energy) and the ring shifts by one position. [Orbit.wheel_rotor](../checks/SpineOrbit.lean#L29007) proves unitarity and conservation of the model energy and angular momentum. The order and contents of the controls are prepared once. A circuit restores the control ring and adds its sum to both matched labels. [Orbit.wheel_phase](../checks/SpineOrbit.lean#L28990) makes the pair output independent of the starting offset at circuit boundaries.
+
+Prepare two rings with a common record R and independent uniform masks. Read the load and masks of each after k of its own circuits, excluding the record slot. [Orbit.lap_information](../checks/SpineOrbit.lean#L29093) gives **I = H(k R)** where k R means repeated addition. For the cyclic alphabet of size N, [Orbit.lap_loss_return](../checks/SpineOrbit.lean#L29105) gives zero at N and H(R) at N+1. The underlying record survives throughout. For a fair binary record this alternates between one bit and zero. The two rings can have different lengths and the comparison uses equal circuit counts.
+
+For a separate quantum readout, let s be the ring sum modulo N and start the pair at zero. Couple a probe label a to load z by the phase exp(2π i a z / N). By [Orbit.lap_dephase](../checks/SpineOrbit.lean#L29137), averaging uniformly over circuit counts 0 through N−1 preserves the matrix entry for a and b exactly when a s = b s modulo N. By [Orbit.lap_measurement_iff](../checks/SpineOrbit.lean#L29155) this gives the intended channel precisely when the multiplication distinguishes the labels used. For N = 4 and s = 2, labels 0 and 2 remain coherent. A zero sum preserves every entry.
+
+The fixed update removes the need to choose each successive contact externally. It does not derive the ring architecture, the phase coupling or the uniform sampling law. The probe operation is separate from the conserved ring update. Recurrence alone cannot stabilise an irreversible record.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1420,6 +1430,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible ring | [Orbit.wheel_rotor](../checks/SpineOrbit.lean#L29007) | The fixed shift and contact update is unitary and preserves the two assigned conserved quantities. | Identical control spectra and matched Kerr–Newman source and load. |
+| Reversible ring | [Orbit.wheel_phase](../checks/SpineOrbit.lean#L28990) | Cyclic rotation of the initial controls leaves the pair output unchanged after whole circuits. | The instant of observation is a circuit boundary. |
+| Reversible ring | [Orbit.wheel_returns](../checks/SpineOrbit.lean#L29020) | The complete matched state returns after N circuits. | N is the cyclic alphabet size. |
+| Reversible ring | [Orbit.lap_information](../checks/SpineOrbit.lean#L29093) | Two groups after k complete circuits share H(k R) nats. | Each ring starts with the same record R, independent masks and a blank matched pair. |
+| Reversible ring | [Orbit.full_lap_iff](../checks/SpineOrbit.lean#L29100) | All record information survives precisely when scaling by k distinguishes supported record values. | The observer reads the load and masks. |
+| Reversible ring | [Orbit.lap_loss_return](../checks/SpineOrbit.lean#L29105) | Group information vanishes after N circuits and returns after one more. | The rings retain their original control data. |
+| Reversible ring | [Orbit.lap_gate_unit](../checks/SpineOrbit.lean#L29129) | The specified phase readout is unitary at each circuit count. | Separate coupling to a quantum probe. |
+| Reversible ring | [Orbit.lap_dephase](../checks/SpineOrbit.lean#L29137) | A full uniform average pinches by the label times the control sum modulo N. | Uniform sampling over circuit counts is assumed. |
+| Reversible ring | [Orbit.lap_measurement_iff](../checks/SpineOrbit.lean#L29155) | Exact intended pinching requires and suffices that multiplication by the sum separates the used labels. | Equality of channels on all matrices. |
 | Local control | [Orbit.bare_add_iff](../checks/SpineOrbit.lean#L28773) | Unchanged control and target addition conserve additive energy for every input exactly for a flat target spectrum. | No compensating system in this test. |
 | Local control | [Orbit.local_record](../checks/SpineOrbit.lean#L28794) | One record contact and one per mask implement the collective addition. | A contact reads one label and a composite source and load. |
 | Local control | [Orbit.local_rotor_gate](../checks/SpineOrbit.lean#L28807) | Each contact is unitary and commutes with the total energy and angular momentum operators. | Matched finite Kerr–Newman levels with complementary receiver levels. |
@@ -4097,6 +4116,11 @@ python3 tools/registration_map.py --route Orbit.local_information Orbit.paired_i
 python3 tools/registration_map.py --route Orbit.local_rotor_gate Orbit.add_matched_conserves
 python3 tools/registration_map.py --route Orbit.matched_clear Orbit.partial_flat
 python3 tools/registration_map.py --route Orbit.blank_depth Orbit.input_cone
+python3 tools/registration_map.py --route Orbit.wheel_rotor Orbit.wheel_inverse
+python3 tools/registration_map.py --route Orbit.lap_loss_return Orbit.wheel_motion
+python3 tools/registration_map.py --route Orbit.full_lap_iff Orbit.scaled_information
+python3 tools/registration_map.py --route Orbit.lap_measurement_iff Orbit.wheel_laps
+python3 tools/registration_map.py --route Orbit.lap_measurement_iff Orbit.root_sum
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

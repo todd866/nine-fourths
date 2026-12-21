@@ -28947,6 +28947,231 @@ theorem matched_clear (p : ProbDist A) {n : ℕ} (hn : 0 < n) (bath : ThermalBat
 
 end LocalInformation
 
+section ContactRing
+open scoped Fin.CommRing
+variable {L : ℕ} [NeZero L] {A : Type} [AddCommGroup A] [DecidableEq A]
+
+abbrev Wheel (L : ℕ) (A : Type) := (Fin L → A) × A × A
+
+def wheelStep (x : Wheel L A) : Wheel L A :=
+  (fun i => x.1 (i+1),passControl x.2 (x.1 0))
+
+def wheelBack (x : Wheel L A) : Wheel L A :=
+  (fun i => x.1 (i-1),(subMatched (x.1 (0-1),x.2)).2)
+
+theorem wheel_inverse : Function.LeftInverse (wheelBack (L := L) (A := A)) wheelStep := by
+  rintro ⟨f,a,b⟩
+  by_cases eq : a = b <;> simp [wheelStep,wheelBack,passControl,addMatched,subMatched,eq]
+
+theorem wheel_motion (f : Fin L → A) (b : A) (t : ℕ) :
+    let z := b + ∑ j ∈ Finset.range t, f (j : Fin L)
+    wheelStep^[t] (f,b,b) = (fun i => f (i + t),z,z) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Function.iterate_succ_apply',ih]
+    simp [wheelStep,passControl,addMatched,Finset.sum_range_succ,add_assoc,add_comm (1 : Fin L)]
+
+theorem wheel_lap (f : Fin L → A) (b : A) :
+    let z := b + ∑ i, f i
+    wheelStep^[L] (f,b,b) = (f,z,z) := by
+  rw [wheel_motion,Finset.sum_range]
+  simp [Fin.cast_val_eq_self]
+
+theorem wheel_laps (f : Fin L → A) (b : A) (k : ℕ) :
+    let z := b + k • ∑ i, f i
+    wheelStep^[L*k] (f,b,b) = (f,z,z) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.mul_succ,add_comm (L*k) L,Function.iterate_add_apply,ih,wheel_lap]
+    simp [succ_nsmul,add_assoc]
+
+theorem wheel_phase (f : Fin L → A) (b : A) (s : Fin L) (k : ℕ) :
+    (wheelStep^[L*k] (fun i => f (i+s),b,b)).2 = (wheelStep^[L*k] (f,b,b)).2 := by
+  rw [wheel_laps,wheel_laps]
+  simp only [show ∑ i, f (i+s) = ∑ i, f i from Equiv.sum_comp (Equiv.addRight s) f]
+
+theorem wheel_preserves (C E : A → ℝ) (base : ℝ) (x : Wheel L A) :
+    let level := fun y : Wheel L A =>
+      (∑ i, C (y.1 i)) + (E y.2.1 + (base - E y.2.2))
+    level (wheelStep x) = level x := by
+  rcases x with ⟨f,a,b⟩
+  have shift : ∑ i, C (f (i+1)) = ∑ i, C (f i) :=
+    Equiv.sum_comp (Equiv.addRight 1) (fun i => C (f i))
+  by_cases eq : a = b <;> simp [wheelStep,passControl,addMatched,eq,shift]
+
+open KerrNewman
+variable {N : ℕ} [NeZero N]
+
+theorem wheel_rotor (pc : BlackHole.PhysicalConstants) (S J Q m : ℝ) (C : Fin N → ℝ) :
+    let U := basisMove (wheelStep (L := L) (A := Fin N))
+    let H := Matrix.diagonal fun x : Wheel L (Fin N) =>
+      (((∑ i, C (x.1 i)) + (trackEnergy pc S J Q m x.2.1 + trackLoad pc S J Q m x.2.2) : ℝ) : ℂ)
+    let M := Matrix.diagonal fun x : Wheel L (Fin N) =>
+      ((trackJ J m x.2.1 + x.2.2.val*m : ℝ) : ℂ)
+    Uᴴ * U = 1 ∧ H * U = U * H ∧ M * U = U * M := by
+  refine ⟨basis_unitary wheel_inverse.injective,
+    basis_conserves _ (wheel_preserves C (trackEnergy pc S J Q m) (knEnergy pc S J Q)),?_⟩
+  apply basis_conserves
+  rintro ⟨f,a,b⟩
+  by_cases eq : a = b <;> simp [wheelStep,passControl,addMatched,eq,trackJ]
+
+theorem wheel_returns (f : Fin L → Fin N) (b : Fin N) :
+    wheelStep^[L*N] (f,b,b) = (f,b,b) := by
+  rw [wheel_laps]
+  simp [nsmul_eq_mul]
+
+variable {n m : ℕ}
+
+def controlLoop (a : A) (u : Fin n → A) : Fin (n+1) → A := Fin.cons a u
+
+def afterLaps (k : ℕ) (a : A) (u : Fin n → A) :=
+  let out := wheelStep^[(n+1)*k] (controlLoop a u,0,0)
+  (out.2.2,fun i : Fin n => out.1 i.succ)
+
+def sumWith (k : ℕ) (x : A × (Fin n → A)) := (x.1 + k • ∑ i, x.2 i,x.2)
+
+omit [DecidableEq A] in
+theorem sum_with_injective (k : ℕ) :
+    Function.Injective (sumWith (A := A) (n := n) k) := by
+  rintro ⟨a,u⟩ ⟨b,v⟩ eq
+  simp only [sumWith,Prod.mk.injEq] at eq
+  obtain ⟨h,rfl⟩ := eq
+  simp_all
+
+theorem lap_control (k : ℕ) (a : A) (u : Fin n → A) :
+    afterLaps k a u = sumWith k (k • a,u) := by
+  unfold afterLaps
+  rw [wheel_laps]
+  simp [controlLoop,Fin.sum_univ_succ,sumWith,smul_add]
+
+variable [Fintype A] (p : ProbDist A)
+
+theorem scale_supply (k n m : ℕ) :
+    pushDist (fun x => (k • x.1,x.2)) (pairSupply p n m) =
+      pairSupply (pushDist (fun a => k • a) p) n m := by
+  ext ⟨a,u,v⟩
+  simp only [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,pairSupply,
+    ProbDist.prod,Prod.mk.injEq,Finset.sum_mul,ite_and]
+  simp [ite_mul]
+
+def loopGroups (k : ℕ) (x : A × (Fin n → A) × (Fin m → A)) :=
+  (afterLaps k x.1 x.2.1,afterLaps k x.1 x.2.2)
+
+def scaledGroups (k : ℕ) (x : A × (Fin n → A) × (Fin m → A)) :=
+  (sumWith k (x.1,x.2.1),sumWith k (x.1,x.2.2))
+
+omit [Fintype A] [DecidableEq A] in
+theorem scaled_injective (k n m : ℕ) :
+    Function.Injective (scaledGroups (A := A) (n := n) (m := m) k) := by
+  rintro ⟨a,u,v⟩ ⟨b,s,t⟩ eq
+  simp only [scaledGroups,Prod.mk.injEq,(sum_with_injective k).eq_iff] at eq
+  simp [eq]
+
+theorem scaled_information (k n m : ℕ) :
+    RegistrationCore.mutualInfo (pushDist (scaledGroups k) (pairSupply p n m)) =
+      shannonEntropy p := by
+  let J := pushDist (scaledGroups k) (pairSupply p n m)
+  have l : fstDist J = pushDist (sumWith k) (maskedInput p n) := by
+    unfold J fstDist
+    rw [← pair_left p n m,pushDist_pushDist,pushDist_pushDist]
+    rfl
+  have r : sndDist J = pushDist (sumWith k) (maskedInput p m) := by
+    unfold J sndDist
+    rw [← pair_right p n m,pushDist_pushDist,pushDist_pushDist]
+    rfl
+  change RegistrationCore.mutualInfo J = _
+  rw [RegistrationCore.mutualInfo,← sub_eq_iff_eq_add'.mpr
+    (shannonEntropy_eq_add_condEntropy J)]
+  rw [l,r,show J = _ from rfl,shannonEntropy_push_of_injective (scaled_injective k n m),
+    shannonEntropy_push_of_injective (sum_with_injective k),
+    shannonEntropy_push_of_injective (sum_with_injective k)]
+  simp only [maskedInput,pairSupply,shannonEntropy_prod]
+  ring
+
+theorem lap_information (k n m : ℕ) :
+    RegistrationCore.mutualInfo (pushDist (loopGroups k) (pairSupply p n m)) =
+      shannonEntropy (pushDist (fun a => k • a) p) := by
+  rw [← scaled_information _ k n m,← scale_supply,pushDist_pushDist]
+  unfold loopGroups
+  simp only [lap_control,Function.comp_def,scaledGroups]
+
+theorem full_lap_iff (k n m : ℕ) :
+    RegistrationCore.mutualInfo (pushDist (loopGroups k) (pairSupply p n m)) =
+      shannonEntropy p ↔ Set.InjOn (fun a : A => k • a) {a | 0 < p.prob a} := by
+  rw [lap_information,shannonEntropy_push_eq_iff_injOn]
+
+theorem lap_loss_return (law : ProbDist (Fin N)) (n m : ℕ) :
+    RegistrationCore.mutualInfo (pushDist (loopGroups N) (pairSupply law n m)) = 0 ∧
+    RegistrationCore.mutualInfo (pushDist (loopGroups (N+1)) (pairSupply law n m)) =
+      shannonEntropy law := by
+  simp only [lap_information,nsmul_eq_mul,Nat.cast_add,Nat.cast_one,Fin.natCast_self,
+    zero_add,zero_mul,one_mul,pushDist_const,shannonEntropy_pointMass,pushDist_id',and_self]
+
+variable {X : Type} [Fintype X] [DecidableEq X]
+
+noncomputable def lapGate (f : Fin L → Fin N) (label : X → ZMod N) (y : ZMod N) :=
+  let z := (wheelStep^[L*y.val] (f,0,0)).2.2
+  Matrix.diagonal fun i => ZMod.stdAddChar (label i * ZMod.finEquiv N z)
+
+omit [Fintype X] in
+theorem lap_gate_phase (f : Fin L → Fin N) (label : X → ZMod N) (y : ZMod N) :
+    lapGate f label y = Matrix.diagonal fun i =>
+      ZMod.stdAddChar ((label i * ZMod.finEquiv N (∑ j, f j))*y) := by
+  unfold lapGate
+  rw [wheel_laps]
+  simp only [zero_add,nsmul_eq_mul,map_mul,map_natCast,ZMod.natCast_zmod_val]
+  congr 1
+  funext i
+  rw [mul_comm y,mul_assoc]
+
+theorem lap_gate_unit (f : Fin L → Fin N) (label : X → ZMod N) (y : ZMod N) :
+    (lapGate f label y)ᴴ * lapGate f label y = 1 := by
+  rw [lap_gate_phase,diagonal_conjTranspose,diagonal_mul_diagonal,← diagonal_one]
+  congr 1
+  funext i
+  simp only [Pi.star_apply,Complex.star_def,← AddChar.map_neg_eq_conj,
+    ← AddChar.map_add_eq_mul,neg_add_cancel,AddChar.map_zero_eq_one]
+
+theorem lap_dephase (f : Fin L → Fin N) (label : X → ZMod N) (ρ : Matrix X X ℂ) :
+    (N : ℂ)⁻¹ • (∑ y : ZMod N, unitaryConj (lapGate f label y) ρ) =
+      pinch (fun i => label i * ZMod.finEquiv N (∑ j, f j)) ρ := by
+  let a := fun i => label i * ZMod.finEquiv N (∑ j, f j)
+  have entry (i j : X) (y : ZMod N) :
+      unitaryConj (lapGate f label y) ρ i j =
+        ZMod.stdAddChar ((a i - a j)*y) * ρ i j := by
+    rw [lap_gate_phase,unitaryConj,diagonal_conjTranspose,Matrix.mul_diagonal,Matrix.diagonal_mul]
+    rw [sub_mul,sub_eq_add_neg,AddChar.map_add_eq_mul,mul_right_comm]
+    simp only [Pi.star_apply,Complex.star_def,← AddChar.map_neg_eq_conj,a]
+  have nz : (N : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne N
+  ext i j : 2
+  rw [Matrix.smul_apply,Matrix.sum_apply,pinch_apply]
+  simp only [entry,← Finset.sum_mul,root_sum,sub_eq_zero,smul_eq_mul]
+  change (N : ℂ)⁻¹ * ((if a i = a j then (N : ℂ) else 0) * ρ i j) =
+    if a i = a j then ρ i j else 0
+  split <;> simp [nz]
+
+theorem lap_measurement_iff (f : Fin L → Fin N) (label : X → ZMod N) :
+    (∀ ρ : Matrix X X ℂ, (N : ℂ)⁻¹ • (∑ y : ZMod N, unitaryConj (lapGate f label y) ρ) =
+      pinch label ρ) ↔
+      Set.InjOn (fun a => a * ZMod.finEquiv N (∑ j, f j)) (Set.range label) := by
+  simp_rw [lap_dephase]
+  constructor
+  · rintro eq _ ⟨i,rfl⟩ _ ⟨j,rfl⟩ same
+    have h := congrArg (fun M => M i j) (eq (Matrix.of fun _ _ => (1 : ℂ)))
+    by_contra ne
+    dsimp only at same
+    simp only [pinch_apply,same,ne,Matrix.of_apply] at h
+    simp at h
+  · intro inj ρ
+    ext i j : 2
+    have iff : label i * ZMod.finEquiv N (∑ j, f j) = label j * ZMod.finEquiv N (∑ j, f j) ↔
+        label i = label j := ⟨inj (Set.mem_range_self i) (Set.mem_range_self j),by rintro eq; rw [eq]⟩
+    simp only [pinch_apply,iff]
+
+end ContactRing
+
 end CurrentVote
 
 end FinitePeak
@@ -30722,5 +30947,25 @@ end QuarterField
 #print axioms local_information
 #print axioms matched_distribution
 #print axioms matched_clear
+#print axioms wheel_inverse
+#print axioms wheel_motion
+#print axioms wheel_lap
+#print axioms wheel_laps
+#print axioms wheel_phase
+#print axioms wheel_preserves
+#print axioms wheel_rotor
+#print axioms wheel_returns
+#print axioms sum_with_injective
+#print axioms lap_control
+#print axioms scale_supply
+#print axioms scaled_injective
+#print axioms scaled_information
+#print axioms lap_information
+#print axioms full_lap_iff
+#print axioms lap_loss_return
+#print axioms lap_gate_phase
+#print axioms lap_gate_unit
+#print axioms lap_dephase
+#print axioms lap_measurement_iff
 end
 end SpineCutBudget.Orbit
