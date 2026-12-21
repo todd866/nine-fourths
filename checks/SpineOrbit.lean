@@ -37538,6 +37538,200 @@ theorem relay_reassembled (p : ℂ) (i l : Fin (2^k)) (x y : Fin n → Bool) :
 end
 end TwoPassRelay
 
+section EscapedPhase
+open scoped InnerProductSpace
+open KerrNewman
+noncomputable section
+variable {B X : Type}
+
+def railPair (u v : Rail B X) (s : Bool) :=
+  (Real.sqrt 2 : ℂ)⁻¹ • (waveKet u + relaySign s • waveKet v)
+
+theorem rail_overlap {u v : Rail B X} (ne : u ≠ v) (s t : Bool) :
+    inner ℂ (railPair u v s) (railPair u v t) = if s = t then 1 else 0 := by
+  have h : (Real.sqrt 2 : ℂ)^2 = 2 := by exact_mod_cast Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)
+  simp only [railPair,inner_smul_left,inner_smul_right,inner_add_left,inner_add_right,
+    wave_orthogonal,ite_eq_right ne,ite_eq_right (Ne.symm ne),ite_true,
+    map_inv₀,Complex.conj_ofReal,mul_zero,zero_add,add_zero,mul_one,← mul_assoc]
+  cases s <;> cases t <;> norm_num [relaySign] <;> ring_nf <;> rw [inv_pow,h] <;> norm_num
+
+variable (S : ℤ → Prop)
+
+def railData (ψ : Wave (Rail B X)) :=
+  fun A : {A : LineOp (B × B) X // OnLinks S A ∧
+    ∀ ξ η, inner ℂ (A ξ) η = inner ℂ ξ (A η)} => inner ℂ ψ (A.val ψ)
+
+theorem rail_difference (u v : Rail B X)
+    (A : {A : LineOp (B × B) X // OnLinks S A ∧
+    ∀ ξ η, inner ℂ (A ξ) η = inner ℂ ξ (A η)}) :
+    railData S (railPair u v false) A - railData S (railPair u v true) A =
+      inner ℂ (waveKet u) (A.val (waveKet v)) +
+      inner ℂ (waveKet v) (A.val (waveKet u)) := by
+  have h : (Real.sqrt 2 : ℂ)^2 = 2 := by exact_mod_cast Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)
+  simp only [railData,railPair,map_smul,map_add,inner_smul_left,inner_smul_right,
+    inner_add_left,inner_add_right,map_inv₀,Complex.conj_ofReal,← mul_assoc,relaySign,Bool.false_eq_true,ite_false,ite_true,map_neg,map_one]
+  ring_nf
+  rw [inv_pow,h]
+  ring
+
+theorem rail_hidden (u v : Rail B X) :
+    railData S (railPair u v false) = railData S (railPair u v true) ↔
+      ¬ CanInterfere S u v := by
+  constructor
+  · rintro same ⟨A,loc,sa,h⟩
+    have d := rail_difference S u v ⟨A,loc,sa⟩
+    have t : inner ℂ (waveKet v) (A (waveKet u)) = 1 := by
+      rw [← sa,← inner_conj_symm,h,map_one]
+    rw [same,sub_self] at d
+    change (0 : ℂ) = inner ℂ (waveKet u) (A (waveKet v)) +
+      inner ℂ (waveKet v) (A (waveKet u)) at d
+    rw [h,t] at d
+    norm_num at d
+  · intro miss
+    rw [accessible_iff] at miss
+    funext A
+    obtain ⟨K,h⟩ := A.property.1
+    apply sub_eq_zero.mp
+    rw [rail_difference,h,h,ite_eq_right miss,ite_eq_right (Ne.symm miss),add_zero]
+
+variable (blank : B) (code : X → B) (x y : X)
+
+def signRead (e : Equiv.Perm (Rail B X)) (r n : ℕ) (s : Bool) :=
+  railData (linkWindow r)
+    (railPair (e^[n] (quietRail blank x)) (e^[n] (quietRail blank y)) s)
+
+theorem sign_threshold (e : Equiv.Perm (Rail B X))
+    (dir : e = rayStep blank code ∨ e = (rayStep blank code).symm) (r n : ℕ) :
+    signRead blank x y e r n false = signRead blank x y e r n true ↔
+      code x ≠ code y ∧ r < n := by
+  unfold signRead
+  obtain ⟨f,g⟩ := ray_threshold blank code (linkWindow r) x y n
+  rw [rail_hidden]
+  rcases dir with rfl|rfl
+  · rw [f,window_reach,not_or,not_le]
+  · rw [g,window_reach,not_or,not_le]
+
+theorem sign_recovery (e : Equiv.Perm (Rail B X))
+    (dir : e = rayStep blank code ∨ e = (rayStep blank code).symm) (r n : ℕ) :
+    (∃ decode : _ → Bool, ∀ s, decode (signRead blank x y e r n s) = s) ↔
+      code x = code y ∨ n ≤ r := by
+  have h := sign_threshold blank code x y e dir r n
+  constructor
+  · rintro ⟨decode,D⟩
+    by_contra! bad
+    exact Bool.false_ne_true ((D false).symm.trans ((congrArg decode (h.mpr bad)).trans (D true)))
+  · intro ok
+    have ne : signRead blank x y e r n false ≠ signRead blank x y e r n true := by
+      rw [Ne,h]
+      rintro ⟨a,b⟩
+      exact ok.elim a (not_le.mpr b)
+    refine ⟨fun d => decide (d = signRead blank x y e r n true),?_⟩
+    rintro (_|_) <;> simp [ne]
+
+theorem sign_persistent (diff : code x ≠ code y) (r : ℕ) :
+    (fun n : ℕ => signRead blank x y (rayStep blank code) r (r+1+n) false) =
+    (fun n : ℕ => signRead blank x y (rayStep blank code) r (r+1+n) true) := by
+  funext n
+  exact (sign_threshold blank code x y _ (Or.inl rfl) _ _).mpr ⟨diff,by omega⟩
+
+variable (E : B → ℝ) (pc : BlackHole.PhysicalConstants) {s J Q : ℝ}
+
+theorem shared_spin {n : ℕ} (hn : 0 < n) (p : Fin (n+1) → ℝ)
+    (hx : FundsRail blank code E x pc s J Q p) :
+    FundsRail blank code E y pc s J Q p ↔ E (code x) = E (code y) := by
+  constructor
+  · intro hy
+    have a := (hx (Fin.last n)).2
+    have b := (hy (Fin.last n)).2
+    rw [rail_bill,Fin.val_last] at a b
+    have h : (0:ℝ) < n := by exact_mod_cast hn
+    apply mul_left_cancel₀ h.ne'
+    linarith
+  · intro eq i
+    obtain ⟨hi,h⟩ := hx i
+    refine ⟨hi,?_⟩
+    rw [rail_bill,eq] at h
+    rw [rail_bill]
+    exact h
+
+theorem common_budget {n : ℕ} (hn : 0 < n) (hs : 0 < s) (hj : 0 ≤ J)
+    (gap : E blank ≤ E (code x)) :
+    (∃ p : Fin (n+1) → ℝ, FundsRail blank code E x pc s J Q p ∧
+      FundsRail blank code E y pc s J Q p) ↔
+      E (code x) = E (code y) ∧
+      2 * n * (E (code x) - E blank) ≤ knEnergy pc s J Q - knEnergy pc s 0 Q := by
+  constructor
+  · rintro ⟨p,hx,hy⟩
+    refine ⟨(shared_spin blank code x y E pc hn p hx).mp hy,?_⟩
+    obtain ⟨hp,eq⟩ := hx (Fin.last n)
+    rw [rail_bill,Fin.val_last] at eq
+    have le := (positive_spin_order pc hs Q).monotoneOn
+      (show (0:ℝ) ∈ Set.Ici 0 from (le_refl (0:ℝ))) (show p (Fin.last n) ∈ Set.Ici 0 from hp.1) hp.1
+    linarith
+  · rintro ⟨eq,bound⟩
+    obtain ⟨p,hx,_⟩ := (rail_supply_iff blank code E x pc hs hj gap).mpr bound
+    exact ⟨p,hx,(shared_spin blank code x y E pc hn p hx).mpr eq⟩
+
+theorem funded_escape (r : ℕ) (hs : 0 < s) (hj : 0 ≤ J)
+    (gap : E blank ≤ E (code x)) :
+    (∃ n, (∃ p : Fin (n+1) → ℝ, FundsRail blank code E x pc s J Q p ∧
+      FundsRail blank code E y pc s J Q p) ∧
+      signRead blank x y (rayStep blank code) r n false =
+        signRead blank x y (rayStep blank code) r n true) ↔
+    code x ≠ code y ∧ E (code x) = E (code y) ∧
+    2 * ((r:ℝ)+1) * (E (code x) - E blank) ≤ knEnergy pc s J Q - knEnergy pc s 0 Q := by
+  constructor
+  · rintro ⟨n,fund,hide⟩
+    obtain ⟨diff,late⟩ := (sign_threshold blank code x y _ (Or.inl rfl) r n).mp hide
+    obtain ⟨eq,price⟩ := (common_budget blank code x y E pc (by omega : 0 < n) hs hj gap).mp fund
+    refine ⟨diff,eq,le_trans ?_ price⟩
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.succ_le_of_lt late) (by norm_num))
+      (sub_nonneg.mpr gap)
+  · rintro ⟨diff,eq,price⟩
+    refine ⟨r+1,?_,(sign_threshold blank code x y _ (Or.inl rfl) r _).mpr ⟨diff,by omega⟩⟩
+    apply (common_budget blank code x y E pc (Nat.succ_pos r) hs hj gap).mpr
+    exact ⟨eq,by simpa using price⟩
+
+theorem common_unbounded (hs : 0 < s) (hj : 0 ≤ J) (gap : E blank ≤ E (code x)) :
+    (∀ n : ℕ, ∃ p : Fin (n+1) → ℝ, FundsRail blank code E x pc s J Q p ∧
+      FundsRail blank code E y pc s J Q p) ↔ E (code x) = E blank ∧ E (code y) = E blank := by
+  constructor
+  · intro all
+    have same := ((common_budget blank code x y E pc (by decide : 0 < 1) hs hj gap).mp (all 1)).1
+    have eq : E (code x) = E blank := by
+      by_contra ne
+      have pos := sub_pos.mpr (lt_of_le_of_ne gap (Ne.symm ne))
+      obtain ⟨n,hn⟩ := exists_nat_gt ((knEnergy pc s J Q - knEnergy pc s 0 Q) /
+        (2 * (E (code x) - E blank)))
+      rw [div_lt_iff₀ (by positivity)] at hn
+      have h := ((common_budget blank code x y E pc (Nat.succ_pos n) hs hj gap).mp (all (n+1))).2
+      push_cast at h
+      linarith
+    exact ⟨eq,same.symm.trans eq⟩
+  · rintro ⟨hx,hy⟩ n
+    refine ⟨fun _ => J,?_,?_⟩ <;> intro i <;> refine ⟨⟨hj,le_rfl⟩,?_⟩
+    · simp [rail_bill,hx]
+    · simp [rail_bill,hy]
+
+theorem escaped_clear [Fintype B] [DecidableEq B] [Fintype X] (μ : ProbDist X)
+    (r n : ℕ) (hide : signRead blank x y (rayStep blank code) r n false =
+      signRead blank x y (rayStep blank code) r n true) (bath : ThermalBath) (q : ℝ) :
+    RecordRecovery.ClearGiven bath μ
+      (fun z => fun i : Fin (n-r) => rayCopies blank code n z
+        ⟨r+i.val,by have := i.isLt; omega⟩) (fun _ => ()) (fun _ => blank) q ↔
+      bath.kT * shannonEntropy (pushDist code μ) ≤ q := by
+  have late := ((sign_threshold blank code x y _ (Or.inl rfl) r n).mp hide).2
+  have eq : (fun z => fun i : Fin (n-r) => rayCopies blank code n z
+      ⟨r+i.val,by have := i.isLt; omega⟩) = rayCopies blank code (n-r) := by
+    funext z i
+    rw [ray_copies,ray_copies]
+  rw [eq]
+  exact copies_price blank code μ (by omega) bath q
+
+end
+end EscapedPhase
+
 end CurrentVote
 
 end FinitePeak
@@ -39883,5 +40077,16 @@ end QuarterField
 #print axioms relay_eraser
 #print axioms random_decoupled
 #print axioms relay_reassembled
+#print axioms rail_overlap
+#print axioms rail_difference
+#print axioms rail_hidden
+#print axioms sign_threshold
+#print axioms sign_recovery
+#print axioms sign_persistent
+#print axioms shared_spin
+#print axioms common_budget
+#print axioms funded_escape
+#print axioms common_unbounded
+#print axioms escaped_clear
 end
 end SpineCutBudget.Orbit

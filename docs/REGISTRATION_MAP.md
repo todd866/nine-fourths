@@ -1846,6 +1846,20 @@ With joint access, repeating the cycle undoes the write by [Orbit.relay_undo](..
 
 Reduced dephasing alone therefore certifies neither a readable classical record nor permanent loss of coherence. A claim of durable registration needs an explicit account of retained copies and access to reversal.
 
+### When can an observer recover the relative sign after copies leave?
+
+Consider the two equal-amplitude superpositions of distinct rail configurations differing only in the relative plus or minus sign. They are globally orthogonal by [Orbit.rail_overlap](../checks/SpineOrbit.lean#L37550). Give the observer the central system and links from −r through r−1. Even the complete list of expectation values of bounded self-adjoint operators on that region fails to distinguish the signs exactly when the written symbols differ and the number n of updates exceeds r, by [Orbit.sign_threshold](../checks/SpineOrbit.lean#L37603). The converse in [Orbit.sign_recovery](../checks/SpineOrbit.lean#L37614) is a decoder from exact expectation values. It makes no claim about single-shot access or finite precision.
+
+For distinct symbols [Orbit.sign_persistent](../checks/SpineOrbit.lean#L37631) covers the entire sequence of later snapshots in uninterrupted forward evolution. It does not cover interventions, multi-time experiments or a widening window. The same threshold holds for iteration of the inverse update starting from the quiet rail. The quiet boundary condition and access restriction matter for an arrow of time.
+
+A common spin history prevents the scalar spin ledger itself from labelling the branches. At fixed positive entropy and fixed charge let ΔE be the excess energy of one written symbol over a blank. By [Orbit.funded_escape](../checks/SpineOrbit.lean#L37675) the two branches can reach the indistinguishable regime on one history exactly when they write different symbols of equal energy and
+
+    2(r+1) ΔE ≤ E_KN(S,J,Q) − E_KN(S,0,Q).
+
+The factor two counts both directions of propagation. The first inaccessible link appears on update r+1. For a fixed finite source and nonnegative gap, [Orbit.common_unbounded](../checks/SpineOrbit.lean#L37696) requires both symbols to be degenerate with the blank to fund arbitrarily long runs. This is a stored-energy ledger. It supplies neither a microscopic coupling nor a proof that a quantum rotor remains disentangled. A zero gap places no charge on storage in this ledger and leaves control and preparation costs open.
+
+In contrast to the growing energy stored at positive gap, [Orbit.escaped_clear](../checks/SpineOrbit.lean#L37717) prices the entire escaped right-moving block at kT times the Shannon entropy of one written symbol under the ideal joint clearing contract. This is a conditional calculation for an agent who can gather the block without other side information. The observer restricted to the window cannot perform that reset.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1885,6 +1899,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Phase escape | [Orbit.rail_overlap](../checks/SpineOrbit.lean#L37550) | Opposite relative signs give orthogonal unit states. | Two distinct global configurations. |
+| Phase escape | [Orbit.rail_difference](../checks/SpineOrbit.lean#L37564) | The sign contrast of a local expectation is the sum of its two cross terms. | Balanced pair of branches. |
+| Phase escape | [Orbit.rail_hidden](../checks/SpineOrbit.lean#L37577) | All local self-adjoint expectations agree exactly when the two branches cannot interfere on the selected links. | Access includes the central system. |
+| Phase escape | [Orbit.sign_threshold](../checks/SpineOrbit.lean#L37603) | Distinct written symbols hide the relative sign precisely when the front passes the window. | Quiet initial rail, forward or inverse iteration. |
+| Phase escape | [Orbit.sign_recovery](../checks/SpineOrbit.lean#L37614) | A decoder of the exact expectation data exists precisely for equal symbols or complete reach. | Only the relative sign of the specified pair is unknown. |
+| Phase escape | [Orbit.sign_persistent](../checks/SpineOrbit.lean#L37631) | All later local expectation snapshots agree between signs after escape. | Fixed finite window and uninterrupted forward dynamics. |
+| Phase escape | [Orbit.shared_spin](../checks/SpineOrbit.lean#L37639) | A positive-length spin history funding one branch also funds the other exactly for equal written energies. | Common initial spin, entropy and charge. |
+| Phase escape | [Orbit.common_budget](../checks/SpineOrbit.lean#L37657) | Equal energies and sufficient available rotational energy are necessary and sufficient for a common history. | Nonnegative spin and gap, positive entropy and length. |
+| Phase escape | [Orbit.funded_escape](../checks/SpineOrbit.lean#L37675) | A common history can hide the sign precisely for distinct equal-energy symbols with sufficient energy for r+1 steps. | Fixed observation window and the Kerr–Newman rail accounting model. |
+| Phase escape | [Orbit.common_unbounded](../checks/SpineOrbit.lean#L37696) | A fixed rotor can fund every finite length on both branches exactly when each written symbol has blank energy. | The ledger counts only excess stored energy. |
+| Phase escape | [Orbit.escaped_clear](../checks/SpineOrbit.lean#L37717) | The jointly cleared right-moving copies outside the window cost one symbol entropy times kT. | At least one copy has escaped and no side information is used. |
 | Two-pass memory | [Orbit.relay_action](../checks/SpineOrbit.lean#L37393) | Two passes write the control bit by XOR while restoring the entire target array. | Each pass taps the same target into memory and then applies the same shared flip. |
 | Two-pass memory | [Orbit.relay_inverse](../checks/SpineOrbit.lean#L37398) | Repeating the full cycle undoes the write. | All registers remain accessible. |
 | Two-pass memory | [Orbit.relay_entry](../checks/SpineOrbit.lean#L37410) | The memory indices shift by the two label bits on each matrix entry. | Initially independent memory. |
@@ -5245,6 +5270,11 @@ python3 tools/registration_map.py --route Orbit.relay_reassembled Orbit.relay_ac
 python3 tools/registration_map.py --route Orbit.random_decoupled Orbit.relay_entry
 python3 tools/registration_map.py --route Orbit.blank_heat Orbit.relay_visibility
 python3 tools/registration_map.py --route Orbit.relay_targets Orbit.relay_action
+python3 tools/registration_map.py --route Orbit.funded_escape Orbit.ray_threshold
+python3 tools/registration_map.py --route Orbit.funded_escape Orbit.rail_supply_iff
+python3 tools/registration_map.py --route Orbit.escaped_clear Orbit.copies_price
+python3 tools/registration_map.py --route Orbit.sign_recovery Orbit.accessible_iff
+python3 tools/registration_map.py --route Orbit.common_unbounded Orbit.rail_bill
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
