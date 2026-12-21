@@ -1317,6 +1317,12 @@ By [Orbit.uniform_depth_entropy](../checks/SpineOrbit.lean#L27777), the entropy 
 
 This removes the fixed-depth restriction for the expanding phase rule. The threshold may depend on the starting density and the entropy estimate depends on dimension. This gives no finite universal preparation count for all densities and no single-run record. The growing harmonics and reversible shift remain inputs.
 
+### What survives when the visible oscillator returns to the same phase?
+
+For b labels and m steps, sample the coherent evolution at all b^m roots of unity. [Orbit.product_words](../checks/SpineOrbit.lean#L27883) expands the propagator by outcome sequence. Each sequence has its own frequency. [Orbit.readout_from_past](../checks/SpineOrbit.lean#L27993) uses the phase index retained in the reversible shift to separate these amplitudes even though the visible phase ends at one for every sample. The construction needs relative phases across samples. An averaged density matrix alone does not supply them.
+
+[Orbit.readout_recover](../checks/SpineOrbit.lean#L27981) recovers the input from the full joint state. Reading only the word register gives exactly the successive measurement probabilities by [Orbit.readout_marginal](../checks/SpineOrbit.lean#L27987). This separates reversible encoding from the additional physical problem of selecting and stabilizing one record. The model supplies neither an energy source for the controls nor a derivation of their schedule from geometry.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1356,6 +1362,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Coherent histories | [Orbit.product_run](../checks/SpineOrbit.lean#L27865) | The phase product acts on the initial density along the reversible shift. | The gates and label schedule are given. |
+| Coherent histories | [Orbit.product_words](../checks/SpineOrbit.lean#L27883) | Each outcome history contributes one harmonic with its sequential operator as amplitude. | The labels use a fixed radix. |
+| Coherent histories | [Orbit.tone_orthogonal](../checks/SpineOrbit.lean#L27911) | Distinct words separate on the finite root grid. | The grid size grows exponentially with depth for multiple labels. |
+| Coherent histories | [Orbit.coefficient_seq](../checks/SpineOrbit.lean#L27935) | The discrete Fourier coefficient is exactly the sequential measurement operator. | Requires a common phase reference across the controlled preparations. |
+| Coherent histories | [Orbit.readout_from_past](../checks/SpineOrbit.lean#L27993) | The stored phase index still extracts the branch after all visible phases agree. | Access to the hidden index and coherent propagators is assumed. |
+| Coherent histories | [Orbit.readout_isometry](../checks/SpineOrbit.lean#L27967) | Stacking these amplitudes preserves inner products. | This is a finite-dimensional isometry. |
+| Coherent histories | [Orbit.readout_recover](../checks/SpineOrbit.lean#L27981) | The joint output determines the input by adjoint compression. | The full coherent register is retained. |
+| Coherent histories | [Orbit.readout_marginal](../checks/SpineOrbit.lean#L27987) | Tracing each diagonal word block gives the sequential Born probability. | No particular outcome is selected. |
 | Depth-uniform preparation | [Orbit.translate_law](../checks/SpineOrbit.lean#L27571) | The integrated absolute change in the starting density tends to zero under small translations. | Any normalized real phase density. |
 | Depth-uniform preparation | [Orbit.state_entry_cap](../checks/SpineOrbit.lean#L27594) | Every density matrix entry has magnitude at most one. | Finite state space. |
 | Depth-uniform preparation | [Orbit.shifted_mean_bound](../checks/SpineOrbit.lean#L27612) | The change of a bounded phase observable under translation is bounded by the integrated absolute density change. | Continuous complex observable of magnitude at most one. |
@@ -3963,6 +3977,9 @@ python3 tools/registration_map.py --route Orbit.uniform_depth Orbit.spectral_lef
 python3 tools/registration_map.py --route Orbit.uniform_depth_entropy Orbit.density_subsequence
 python3 tools/registration_map.py --route Orbit.moving_registration Orbit.uniform_depth
 python3 tools/registration_map.py --route Orbit.moving_registration Orbit.entropy_limit
+python3 tools/registration_map.py --route Orbit.readout_marginal Orbit.product_words
+python3 tools/registration_map.py --route Orbit.readout_recover Orbit.tone_orthogonal
+python3 tools/registration_map.py --route Orbit.readout_from_past Orbit.past_decode
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

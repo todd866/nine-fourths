@@ -27823,6 +27823,188 @@ theorem moving_registration (many : 1 < Fintype.card B) (P : StaticLaw)
 
 end UniformDepth
 
+section WordTones
+open CutStationarity
+open scoped Matrix.Norms.L2Operator
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+
+noncomputable def wordTone {m : ℕ} (w : Fin m → B) :=
+  ∑ l, Fintype.card B ^ l.val * (Fintype.equivFin B (w l)).val
+
+omit [DecidableEq B] in
+theorem tone_range [NeZero (Fintype.card B)] {m : ℕ} (w : Fin m → B) :
+    wordTone w < Fintype.card B ^ m := by
+  have bound : wordTone w ≤ ∑ l : Fin m, Fintype.card B ^ l.val * (Fintype.card B - 1) := by
+    exact Finset.sum_le_sum fun l _ =>
+      Nat.mul_le_mul_left _ (Nat.le_sub_one_of_lt (Fintype.equivFin B (w l)).isLt)
+  exact bound.trans_lt (by rw [← radix_width _ _ (NeZero.pos _)]; omega)
+
+omit [DecidableEq B] in
+theorem tone_extend {m : ℕ} (w : Fin m → B) (a : B) :
+    wordTone (Fin.snoc w a : Fin (m+1) → B) =
+      wordTone w + Fintype.card B ^ m * (Fintype.equivFin B a).val := by
+  simp [wordTone,Fin.sum_univ_castSucc,Fin.snoc_last,Fin.snoc_castSucc]
+
+variable (G : QuantumHistory X B)
+
+noncomputable def phaseProduct (z : Circle) : ℕ → Matrix X X ℂ
+  | 0 => 1
+  | m+1 => labelGate (G.blk m) (z ^ (Fintype.card B ^ m)) * G.U m * phaseProduct z m
+
+omit [DecidableEq B] in
+theorem product_unit (z : Circle) (m : ℕ) :
+    (phaseProduct G z m)ᴴ * phaseProduct G z m = 1 := by
+  induction m with
+  | zero => simp [phaseProduct]
+  | succ m ih =>
+    rw [phaseProduct,conjTranspose_mul,conjTranspose_mul,Matrix.mul_assoc,Matrix.mul_assoc,
+      ← Matrix.mul_assoc (labelGate _ _)ᴴ,← Matrix.mul_assoc (labelGate _ _)ᴴ,label_gate_unit,one_mul,← Matrix.mul_assoc (G.U m)ᴴ,
+      G.unitary,one_mul,ih]
+
+omit [DecidableEq B] in
+theorem product_run (p : PhasePast (Fintype.card B)) (m : ℕ) :
+    (drivenRun G p m).mat = unitaryConj (phaseProduct G (phaseNow p) m) G.ρ₀.mat := by
+  induction m with
+  | zero => simp [drivenRun,phaseProduct,unitaryConj]
+  | succ m ih =>
+    simp only [drivenRun,phaseProduct,unitaryConjDensity,visible_iterate _ phaseNow shift_read,ih,
+      unitaryConj,conjTranspose_mul,Matrix.mul_assoc]
+
+omit [Fintype X] in
+theorem gate_split (L : X → B) (z : Circle) (m : ℕ) :
+    labelGate L (z ^ (Fintype.card B ^ m)) =
+      ∑ a, ((z : ℂ) ^ (Fintype.card B ^ m * (Fintype.equivFin B a).val)) • blockProj L a := by
+  ext i j : 2
+  by_cases eq : i = j
+  · subst j
+    simp [labelGate,blockProj,Matrix.sum_apply,Matrix.smul_apply,Circle.coe_pow,pow_mul]
+  · simp [labelGate,blockProj,Matrix.sum_apply,Matrix.smul_apply,eq]
+
+theorem product_words (z : Circle) (m : ℕ) :
+    phaseProduct G z m = ∑ w : Fin m → B, ((z : ℂ)^wordTone w) • G.seqOp m w := by
+  induction m with
+  | zero => simp [phaseProduct,wordTone,QuantumHistory.seqOp]
+  | succ m ih =>
+    rw [phaseProduct,gate_split,ih,← (Fin.snocEquiv (fun _ : Fin (m+1) => B)).sum_comp,
+      Fintype.sum_prod_type,Finset.sum_mul,Finset.sum_mul]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun w _ => ?_
+    simp only [Fin.snocEquiv_apply,tone_extend,seqOp_snoc,pow_add,Matrix.smul_mul,
+      Matrix.mul_smul,smul_smul]
+
+theorem root_sum {N : ℕ} [NeZero N] (k : ZMod N) :
+    ∑ y : ZMod N, ZMod.stdAddChar (k*y) = if k = 0 then (N : ℂ) else 0 := by
+  by_cases zero : k = 0
+  · simp [zero,ZMod.card]
+  have ne : ZMod.stdAddChar k ≠ 1 := by
+    intro h
+    exact zero (ZMod.injective_stdAddChar (h.trans (ZMod.stdAddChar.map_zero_eq_one).symm))
+  have eq := Equiv.sum_comp (Equiv.addRight (1 : ZMod N)) (fun y => ZMod.stdAddChar (k*y))
+  simp only [Equiv.coe_addRight,mul_add,mul_one,AddChar.map_add_eq_mul,← Finset.sum_mul] at eq
+  simp only [zero,↓reduceIte]
+  exact (mul_eq_zero.mp (show (∑ y, ZMod.stdAddChar (k*y)) * (ZMod.stdAddChar k - 1) = 0 by
+    rw [mul_sub,mul_one,eq,sub_self])).resolve_right (sub_ne_zero.mpr ne)
+
+variable [NeZero (Fintype.card B)]
+
+theorem tone_orthogonal {m : ℕ} (u w : Fin m → B) :
+    let N := Fintype.card B ^ m
+    (∑ y : ZMod N, ZMod.stdAddChar (-(wordTone w : ZMod N) * y) *
+      (ZMod.toCircle y : ℂ) ^ wordTone u) = if u = w then (N : ℂ) else 0 := by
+  intro N
+  have pow (y : ZMod N) : (ZMod.toCircle y : ℂ) ^ wordTone u =
+      ZMod.stdAddChar ((wordTone u : ZMod N) * y) := by
+    rw [← ZMod.stdAddChar_apply,← AddChar.map_nsmul_eq_pow,nsmul_eq_mul]
+  simp only [pow,← AddChar.map_add_eq_mul,← add_mul,root_sum]
+  have same : -(wordTone w : ZMod N) + wordTone u = 0 ↔ u = w := by
+    rw [neg_add_eq_zero]
+    constructor
+    · intro eq
+      have h := congrArg ZMod.val eq
+      rw [ZMod.val_natCast_of_lt (tone_range _),ZMod.val_natCast_of_lt (tone_range _)] at h
+      exact radix_distinct m h.symm
+    · rintro rfl; rfl
+  simp only [same]
+
+noncomputable def wordCoefficient {m : ℕ} (w : Fin m → B) : Matrix X X ℂ :=
+  let N := Fintype.card B ^ m
+  (N : ℂ)⁻¹ • ∑ y : ZMod N, ZMod.stdAddChar (-(wordTone w : ZMod N) * y) •
+    phaseProduct G (ZMod.toCircle y) m
+
+theorem coefficient_seq {m : ℕ} (w : Fin m → B) :
+    wordCoefficient G w = G.seqOp m w := by
+  let N := Fintype.card B ^ m
+  have nz : (N : ℂ) ≠ 0 := by exact_mod_cast (NeZero.ne (Fintype.card B ^ m))
+  have total : (∑ y : ZMod N, ZMod.stdAddChar (-(wordTone w : ZMod N) * y) •
+      phaseProduct G (ZMod.toCircle y) m) = (N : ℂ) • G.seqOp m w := by
+    simp only [product_words,Finset.smul_sum,smul_smul]
+    rw [Finset.sum_comm]
+    simp_rw [← Finset.sum_smul]
+    rw [Finset.sum_eq_single w]
+    · rw [tone_orthogonal w w,ite_eq_left rfl]
+    · intro u _ ne
+      rw [tone_orthogonal u w,ite_eq_right ne,zero_smul]
+    · simp
+  unfold wordCoefficient
+  dsimp only
+  rw [total, inv_smul_smul₀ nz]
+
+theorem coefficient_branch {m : ℕ} (w : Fin m → B) :
+    wordCoefficient G w * G.ρ₀.mat * (wordCoefficient G w)ᴴ = G.branchOp m w := by
+  rw [coefficient_seq]
+  rfl
+
+theorem coefficient_probability {m : ℕ} (w : Fin m → B) :
+    (G.seqDist m).prob w =
+      (wordCoefficient G w * G.ρ₀.mat * (wordCoefficient G w)ᴴ).trace.re := by
+  rw [coefficient_branch]
+  rfl
+
+noncomputable def wordReadout (m : ℕ) : Matrix ((Fin m → B) × X) X ℂ :=
+  Matrix.of fun p i => wordCoefficient G p.1 p.2 i
+
+theorem readout_isometry (m : ℕ) :
+    (wordReadout G m)ᴴ * wordReadout G m = 1 := by
+  have eq : ∑ w, (G.seqOp m w)ᴴ * G.seqOp m w = 1 := (G.seqKraus m).complete
+  rw [← eq]
+  ext i j : 2
+  simp only [Matrix.sum_apply,Matrix.mul_apply,Matrix.conjTranspose_apply,Fintype.sum_prod_type,
+    wordReadout,Matrix.of_apply,coefficient_seq]
+
+theorem readout_block {m : ℕ} (w : Fin m → B) (i j : X) :
+    (wordReadout G m * G.ρ₀.mat * (wordReadout G m)ᴴ) (w,i) (w,j) =
+      G.branchOp m w i j := by
+  rw [← coefficient_branch]
+  simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,wordReadout,Matrix.of_apply]
+
+theorem readout_recover (m : ℕ) :
+    (wordReadout G m)ᴴ * (wordReadout G m * G.ρ₀.mat * (wordReadout G m)ᴴ) *
+      wordReadout G m = G.ρ₀.mat := by
+  rw [← Matrix.mul_assoc,← Matrix.mul_assoc,readout_isometry,one_mul,
+    Matrix.mul_assoc,readout_isometry,mul_one]
+
+theorem readout_marginal {m : ℕ} (w : Fin m → B) :
+    (∑ i, (wordReadout G m * G.ρ₀.mat * (wordReadout G m)ᴴ) (w,i) (w,i)).re =
+      (G.seqDist m).prob w := by
+  simp only [readout_block]
+  rfl
+
+theorem readout_from_past {m : ℕ} (w : Fin m → B) :
+    let b := Fintype.card B
+    let final := fun y => (phaseShift b)^[m] (pastStart b m y)
+    (∀ y, phaseNow (final y) = 1) ∧
+    ((b ^ m : ℕ) : ℂ)⁻¹ • (∑ y : ZMod (b ^ m),
+      ZMod.stdAddChar (-(wordTone w : ZMod (b ^ m)) * pastDigit b m (final y)) •
+      phaseProduct G (phaseNow (pastStart b m y)) m) = G.seqOp m w := by
+  intro b final
+  constructor
+  · exact collapsed_roots (phaseShift b) phaseNow shift_read m _ (past_ready b m)
+  · simp only [final,past_decode,past_ready]
+    exact coefficient_seq G w
+
+end WordTones
+
 end CurrentVote
 
 end FinitePeak
@@ -29516,5 +29698,21 @@ end QuarterField
 #print axioms uniform_depth_entropy
 #print axioms moving_depth_entropy
 #print axioms moving_registration
+#print axioms tone_range
+#print axioms tone_extend
+#print axioms product_unit
+#print axioms product_run
+#print axioms gate_split
+#print axioms product_words
+#print axioms root_sum
+#print axioms tone_orthogonal
+#print axioms coefficient_seq
+#print axioms coefficient_branch
+#print axioms coefficient_probability
+#print axioms readout_isometry
+#print axioms readout_block
+#print axioms readout_recover
+#print axioms readout_marginal
+#print axioms readout_from_past
 end
 end SpineCutBudget.Orbit
