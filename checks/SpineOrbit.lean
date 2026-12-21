@@ -621,6 +621,448 @@ theorem pointer_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r
   rw [field R E hd]
   simp only [pointer_eq,AreaLaw]
 
+/-! ### Reusing one cyclic register through intervening unitaries -/
+
+/-- A block sum at a fixed relative displacement. At zero this is the
+system marginal. Nonzero displacements track the coherence still in the pair. -/
+def lag (R : Matrix (ι × ZMod N) (ι × ZMod N) ℂ) (z : ZMod N) : Matrix ι ι ℂ :=
+  Matrix.of fun i j => ∑ b, R (i,b+z) (j,b)
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem lag_zero (R : Matrix (ι × ZMod N) (ι × ZMod N) ℂ) :
+    lag R 0 = partialTraceRight R := by
+  ext i j
+  simp [lag,partialTraceRight_apply]
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem lag_move (R : Matrix (ι × ZMod N) (ι × ZMod N) ℂ) (z : ZMod N) (i j : ι) :
+    lag (R.submatrix (shift v 1).symm (shift v 1).symm) z i j =
+      lag R (z + v j - v i) i j := by
+  unfold lag
+  simp only [of_apply,submatrix_apply,shift,Equiv.coe_fn_symm_mk,one_smul]
+  refine Eq.trans ?_ (Equiv.sum_comp (Equiv.subRight (v j))
+    (fun b => R (i,b+(z+v j-v i)) (j,b)))
+  apply Finset.sum_congr rfl
+  intro b _
+  change R (i,b+z-v i) (j,b-v j) = R (i,b-v j+(z+v j-v i)) (j,b-v j)
+  rw [show b-v j+(z+v j-v i) = b+z-v i by abel]
+
+theorem local_entry (U : Matrix ι ι ℂ) (R : Matrix (ι × ZMod N) (ι × ZMod N) ℂ)
+    (a b : ZMod N) (i j : ι) :
+    unitaryConj (U ⊗ₖ (1 : Matrix (ZMod N) (ZMod N) ℂ)) R (i,a) (j,b) =
+      ∑ l, (∑ h, U i h * R (h,a) (l,b)) * Uᴴ l j := by
+  simp [unitaryConj,conjTranspose_kronecker,Matrix.mul_apply,Matrix.kroneckerMap_apply,
+    Fintype.sum_prod_type,Matrix.one_apply]
+
+theorem lag_local (U : Matrix ι ι ℂ) (R : Matrix (ι × ZMod N) (ι × ZMod N) ℂ)
+    (z : ZMod N) :
+    lag (unitaryConj (U ⊗ₖ (1 : Matrix (ZMod N) (ZMod N) ℂ)) R) z =
+      unitaryConj U (lag R z) := by
+  ext i j
+  simp only [lag,of_apply,local_entry]
+  rw [Finset.sum_comm]
+  simp only [unitaryConj,Matrix.mul_apply,← Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro l _
+  rw [Finset.sum_comm]
+  simp [Finset.mul_sum]
+
+def moved (ρ : DensityMatrix (ι × ZMod N)) : DensityMatrix (ι × ZMod N) where
+  mat := ρ.mat.submatrix (shift v 1).symm (shift v 1).symm
+  posSemidef := ρ.posSemidef.submatrix _
+  trace_eq_one := by
+    change (∑ p, ρ.mat ((shift v 1).symm p) ((shift v 1).symm p)) = 1
+    rw [Equiv.sum_comp (shift v 1).symm (fun p => ρ.mat p p)]
+    exact ρ.trace_eq_one
+
+omit [Fintype β] [DecidableEq β] in
+theorem extended (m : ℕ) :
+    let U := G.U m ⊗ₖ (1 : Matrix (ZMod N) (ZMod N) ℂ)
+    Uᴴ * U = 1 := by
+  simp only [conjTranspose_kronecker,conjTranspose_one,← Matrix.mul_kronecker_mul,
+    G.unitary m,Matrix.one_mul,one_kronecker_one]
+
+variable (speed : ℕ → ι → ZMod N)
+
+def stored : ℕ → DensityMatrix (ι × ZMod N)
+  | 0 => joint (fun _ => 0) μ 0 G.ρ₀
+  | m+1 => moved (speed m) (unitaryConjDensity (extended (N := N) G m) (stored m))
+
+/-- Later displacements cannot undo a distinction at this step. -/
+structure Safe (T : ℕ) (C : ℕ → Set (ZMod N)) : Prop where
+  zero : ∀ m, 0 ∈ C m
+  back : ∀ m, m < T → ∀ z ∈ C (m+1), ∀ i j,
+    z + speed m j - speed m i ∈ C m
+  unique : ∀ m, m < T → ∀ z ∈ C (m+1), ∀ i j,
+    z + speed m j - speed m i = 0 ↔ z = 0 ∧ G.blk m i = G.blk m j
+
+variable {T : ℕ} {C : ℕ → Set (ZMod N)}
+
+omit [Fintype β] [DecidableEq β] in
+theorem start_lag (z : ZMod N) :
+    lag (stored μ G speed 0).mat z = if z = 0 then G.ρ₀.mat else 0 := by
+  by_cases e : z = 0
+  · subst z
+    rw [lag_zero,ite_eq_left rfl]
+    change reduced (fun _ => 0) μ 0 G.ρ₀.mat = _
+    rw [reduce_eq]
+    ext i j
+    simp [pinch_apply]
+  · ext i j
+    simp [lag,stored,joint,shift,classicalState,e]
+
+theorem stored_lag (safe : Safe G speed T C) {m : ℕ} (hm : m ≤ T)
+    (z : ZMod N) (hz : z ∈ C m) :
+    lag (stored μ G speed m).mat z = if z = 0 then (G.state m).mat else 0 := by
+  induction m generalizing z with
+  | zero => exact start_lag μ G speed z
+  | succ m ih =>
+    ext i j
+    rw [stored]
+    simp only [moved,unitaryConjDensity]
+    rw [lag_move,lag_local,ih (Nat.le_of_succ_le hm) _ (safe.back m hm z hz i j)]
+    simp only [safe.unique m hm z hz i j]
+    by_cases h : z = 0
+    · by_cases s : G.blk m i = G.blk m j <;>
+        simp [h,s,QuantumHistory.state_succ,pinchDensity_mat,pinch_apply,QuantumHistory.pre,
+          unitaryConjDensity,unitaryConj]
+    · simp [h,unitaryConj]
+
+theorem reuse (safe : Safe G speed T C) {m : ℕ} (hm : m ≤ T) :
+    margL (stored μ G speed m) = G.state m := by
+  apply DensityMatrix.ext
+  have e := stored_lag μ G speed safe hm 0 (safe.zero m)
+  rwa [lag_zero,ite_eq_left rfl] at e
+
+/-- Only the number of distinct labels used in the step enters the radix. -/
+def radix (m : ℕ) := Fintype.card (Set.range (G.blk m))
+
+def digit (m : ℕ) (i : ι) : Fin (radix G m) :=
+  Fintype.equivFin (Set.range (G.blk m)) ⟨G.blk m i,i,rfl⟩
+
+def places (m : ℕ) := ∏ l ∈ Finset.range m, radix G l
+
+def stride (N : ℕ) (m : ℕ) (i : ι) : ZMod N :=
+  ↑(places G m * (digit G m i).val)
+
+def future (N : ℕ) (m : ℕ) : Set (ZMod N) := {z | (places G m : ZMod N) ∣ z}
+
+section Digits
+omit [Fintype β] [NeZero N]
+
+theorem places_succ (m : ℕ) : places G (m+1) = places G m * radix G m :=
+  Finset.prod_range_succ _ _
+
+theorem places_dvd {m : ℕ} (h : m ≤ T) : places G m ∣ places G T :=
+  Finset.prod_dvd_prod_of_subset _ _ _ (Finset.range_mono h)
+
+theorem places_pos (m : ℕ) : 0 < places G m := by
+  obtain ⟨i⟩ := Fintype.card_pos_iff.mp (diagDist G.ρ₀).card_pos
+  exact Finset.prod_pos fun l _ => lt_of_le_of_lt (Nat.zero_le _) (digit G l i).isLt
+
+theorem digit_eq (m : ℕ) (i j : ι) :
+    digit G m i = digit G m j ↔ G.blk m i = G.blk m j := by
+  constructor
+  · intro h
+    exact congrArg Subtype.val ((Fintype.equivFin (Set.range (G.blk m))).injective h)
+  · intro h
+    exact congrArg (Fintype.equivFin (Set.range (G.blk m))) (Subtype.ext h)
+
+theorem low_digit (size : places G T ∣ N) {m : ℕ} (hm : m < T)
+    {z : ZMod N} (hz : z ∈ future G N (m+1)) (i j : ι)
+    (e : z + stride G N m j - stride G N m i = 0) : G.blk m i = G.blk m j := by
+  have : NeZero (places G (m+1)) := ⟨(places_pos G _).ne'⟩
+  let f := ZMod.castHom ((places_dvd G hm).trans size) (ZMod (places G (m+1)))
+  obtain ⟨a,rfl⟩ := hz
+  have h := congrArg f (sub_eq_zero.mp e)
+  rw [map_add,map_mul,map_natCast,ZMod.natCast_self,zero_mul,zero_add,stride,stride,
+    map_natCast,map_natCast] at h
+  have b (x : ι) : places G m * (digit G m x).val < places G (m+1) := by
+    rw [places_succ]
+    exact Nat.mul_lt_mul_of_pos_left (digit G m x).isLt (places_pos G m)
+  have he := congrArg ZMod.val h
+  rw [ZMod.val_cast_of_lt (b j),ZMod.val_cast_of_lt (b i)] at he
+  exact (digit_eq G m i j).mp (Fin.ext (Nat.eq_of_mul_eq_mul_left (places_pos G m) he.symm))
+
+theorem safe_schedule (size : places G T ∣ N) :
+    Safe G (stride G N) T (future G N) := by
+  constructor
+  · intro m
+    exact dvd_zero _
+  · intro m _ z hz i j
+    have d : (places G m : ZMod N) ∣ z :=
+      dvd_trans (by rw [places_succ,Nat.cast_mul]; exact dvd_mul_right _ _ :
+        (places G m : ZMod N) ∣ ↑(places G (m+1))) hz
+    unfold future stride
+    simp only [Set.mem_ofPred_eq,Nat.cast_mul]
+    exact dvd_sub (dvd_add d (dvd_mul_right _ _)) (dvd_mul_right _ _)
+  · intro m hm z hz i j
+    constructor
+    · intro h
+      have e := low_digit G size hm hz i j h
+      refine ⟨?_,e⟩
+      simpa [stride,(digit_eq G m i j).mpr e] using h
+    · rintro ⟨rfl,e⟩
+      simp [stride,(digit_eq G m i j).mpr e]
+
+end Digits
+
+theorem single_ring (size : places G T ∣ N) {m : ℕ} (hm : m ≤ T) :
+    (margL (stored μ G (stride G N) m)).mat = orbit G m := by
+  rw [reuse μ G _ (safe_schedule G size) hm,orbit_eq]
+
+omit [NeZero N] [Fintype β] [DecidableEq β] in
+/-- At every digit, the register retains the earlier distinction against
+any differences in later displacements allowed by the schedule. -/
+theorem distinguish (safe : Safe G speed T C) (a b : ℕ → ι) {m : ℕ} (hm : m ≤ T) :
+    let z := ∑ l ∈ Finset.Ico m T, (speed l (b l) - speed l (a l))
+    z ∈ C m ∧ (z = 0 ↔ ∀ l ∈ Finset.Ico m T, G.blk l (a l) = G.blk l (b l)) := by
+  induction hm using Nat.decreasingInduction with
+  | self => simp [safe.zero]
+  | of_succ m h ih =>
+    dsimp only at ih ⊢
+    have diff : Finset.Ico m T = insert m (Finset.Ico (m+1) T) := by
+      ext l
+      simp only [Finset.mem_insert,Finset.mem_Ico]
+      omega
+    rw [diff,Finset.sum_insert (by simp),add_comm,← add_sub_assoc]
+    rw [← diff]
+    refine ⟨safe.back m h _ ih.1 _ _,?_⟩
+    rw [safe.unique m h _ ih.1,ih.2]
+    simp only [Finset.mem_Ico]
+    constructor
+    · rintro ⟨tail,head⟩ l hl
+      by_cases e : l = m
+      · exact e.symm ▸ head
+      · exact tail l (by omega)
+    · intro all
+      exact ⟨fun l hl => all l (by omega),all m (by omega)⟩
+
+omit [Fintype β] in
+/-- The bound covers all combinations of step labels, even if a particular
+input state assigns some combinations zero probability. -/
+theorem address_bound (safe : Safe G speed T C) : places G T ≤ N := by
+  let W := (l : Fin T) → Set.range (G.blk l.val)
+  obtain ⟨i⟩ := Fintype.card_pos_iff.mp (diagDist G.ρ₀).card_pos
+  let pick (w : W) (l : ℕ) := if h : l < T then (w ⟨l,h⟩).property.choose else i
+  have digit_read (w : W) (l : Fin T) : G.blk l.val (pick w l.val) = (w l).val := by
+    simp only [pick,dite_eq_left l.isLt]
+    exact (w l).property.choose_spec
+  let pos (w : W) := ∑ l ∈ Finset.Ico 0 T, speed l (pick w l)
+  have inj : Function.Injective pos := by
+    intro a b eq
+    have e := (distinguish G speed safe (pick a) (pick b) (Nat.zero_le T)).2.mp
+      (by rw [Finset.sum_sub_distrib]; exact sub_eq_zero.mpr eq.symm)
+    funext l
+    exact Subtype.ext ((digit_read a l).symm.trans
+      ((e l.val (Finset.mem_Ico.mpr ⟨Nat.zero_le _,l.isLt⟩)).trans (digit_read b l)))
+  have count := Fintype.card_le_of_injective pos inj
+  rw [ZMod.card] at count
+  rw [places,← Fin.prod_univ_eq_prod_range]
+  simpa only [W,Fintype.card_pi,radix] using count
+
+omit [Fintype β] in
+theorem minimum_ring (T : ℕ) :
+    (∃ (speed : ℕ → ι → ZMod (places G T)), ∃ C, Safe G speed T C) ∧
+      ∀ (N : ℕ) [NeZero N] (speed : ℕ → ι → ZMod N), ∀ C, Safe G speed T C → places G T ≤ N :=
+  ⟨⟨_,_,safe_schedule G (dvd_refl _)⟩,fun _ _ speed _ h => address_bound G speed h⟩
+
+theorem sector_step (m : ℕ) :
+    vonNeumannEntropy (G.state (m+1)) - vonNeumannEntropy (G.state m) ≤
+      Real.log (radix G m) := by
+  have e : G.state (m+1) = pinchDensity (digit G m) (G.pre m) := by
+    apply DensityMatrix.ext
+    rw [G.state_succ,pinchDensity_mat,pinchDensity_mat]
+    ext i j
+    simp only [pinch_apply,digit_eq]
+  rw [e,← G.entropy_pre m]
+  apply (vonNeumann_pinch_sub_le _ _).trans
+  simpa only [Fintype.card_fin] using
+    shannonEntropy_le_log_card (blockDist (digit G m) (G.pre m))
+
+/-- Simultaneous translation of both pointer indices. -/
+def Homogeneous (R : Matrix (ι × ZMod N) (ι × ZMod N) ℂ) :=
+  ∀ i j a b (c : ZMod N), R (i,a-c) (j,b-c) = R (i,a) (j,b)
+
+theorem local_symmetry (U : Matrix ι ι ℂ) (R : Matrix (ι × ZMod N) (ι × ZMod N) ℂ)
+    (h : Homogeneous R) :
+    Homogeneous (unitaryConj (U ⊗ₖ (1 : Matrix (ZMod N) (ZMod N) ℂ)) R) := by
+  intro i j a b c
+  unfold Homogeneous at h
+  simp only [local_entry,h]
+
+omit [Fintype β] [DecidableEq β] in
+theorem symmetry (m : ℕ) :
+    Homogeneous (stored ProbDist.uniform G speed m).mat := by
+  induction m with
+  | zero =>
+    intro i j a b c
+    simp [stored,joint,shift,classicalState,ProbDist.uniform,Matrix.diagonal_apply]
+  | succ m ih =>
+    intro i j a b c
+    rw [stored]
+    simp only [moved,unitaryConjDensity,submatrix_apply,shift,Equiv.coe_fn_symm_mk,one_smul]
+    rw [sub_right_comm a c,sub_right_comm b c]
+    exact local_symmetry (G.U m) _ ih _ _ _ _ _
+
+theorem untouched (U : Matrix ι ι ℂ) (unit : Uᴴ * U = 1)
+    (R : Matrix (ι × ZMod N) (ι × ZMod N) ℂ) :
+    partialTraceLeft (unitaryConj (U ⊗ₖ (1 : Matrix (ZMod N) (ZMod N) ℂ)) R) =
+      partialTraceLeft R := by
+  ext a b
+  have e := unitaryConj_trace unit (Matrix.of fun i j => R (i,a) (j,b))
+  simp only [Matrix.trace,Matrix.diag_apply,unitaryConj,Matrix.mul_apply,of_apply] at e
+  simp only [partialTraceLeft_apply,local_entry]
+  exact e
+
+omit [Fintype β] [DecidableEq β] in
+/-- Even after many interactions the uniform register alone has no
+dependence on the system input. The system can still dephase. -/
+theorem blind_register (m : ℕ) :
+    margM (stored ProbDist.uniform G speed m) = classicalState ProbDist.uniform := by
+  induction m with
+  | zero => exact mixed_state (fun _ => 0) 0 G.ρ₀
+  | succ m ih =>
+    rw [← ih]
+    apply DensityMatrix.ext
+    let R := (stored ProbDist.uniform G speed m).mat
+    let U := G.U m ⊗ₖ (1 : Matrix (ZMod N) (ZMod N) ℂ)
+    change partialTraceLeft ((unitaryConj U R).submatrix (shift (speed m) 1).symm
+      (shift (speed m) 1).symm) = partialTraceLeft R
+    refine Eq.trans ?_ (untouched _ (G.unitary m) R)
+    ext a b
+    have e : Homogeneous (unitaryConj U R) := local_symmetry _ _ (symmetry G speed m)
+    unfold Homogeneous at e
+    simp only [partialTraceLeft_apply,submatrix_apply,shift,Equiv.coe_fn_symm_mk,one_smul,e]
+    rfl
+
+/-- At the minimum schedule size the system follows the whole reduced
+history even though the register has a constant marginal. -/
+theorem hidden_history (T : ℕ) :
+    let N := places G T
+    letI : NeZero N := ⟨(places_pos G T).ne'⟩
+    ∀ m ≤ T,
+      let ρ := stored ProbDist.uniform G (stride G N) m
+      (margL ρ).mat = orbit G m ∧ margM ρ = classicalState ProbDist.uniform := by
+  intro N m hm
+  have : NeZero N := ⟨(places_pos G T).ne'⟩
+  exact ⟨single_ring _ G (dvd_refl _) hm,blind_register G _ m⟩
+
+theorem sector_window {a b : ℕ} (h : a ≤ b) :
+    vonNeumannEntropy (G.state b) - vonNeumannEntropy (G.state a) ≤
+      Real.log (places G b) - Real.log (places G a) := by
+  induction b, h using Nat.le_induction with
+  | base => simp
+  | succ b ab ih =>
+    have p : 0 < (places G b : ℝ) := Nat.cast_pos.mpr (places_pos G b)
+    have r : 0 < (radix G b : ℝ) := by
+      have h := places_pos G (b+1)
+      rw [places_succ] at h
+      exact Nat.cast_pos.mpr (Nat.pos_of_mul_pos_left h)
+    rw [places_succ,Nat.cast_mul,Real.log_mul p.ne' r.ne']
+    linarith [sector_step G b]
+
+def ringGain (D : Reading H) (k : Fin d → ℝ) :=
+  let G := (D.quantum.quantum k).hist
+  let T := (D.cut.pencil k).q
+  letI : NeZero (places G T) := ⟨(places_pos G T).ne'⟩
+  let f := stored ProbDist.uniform G (stride G (places G T))
+  vonNeumannEntropy (margL (f T)) - vonNeumannEntropy (margL (f (D.cut.pencil k).p))
+
+theorem ring_eq (D : Reading H) (k : Fin d → ℝ) : ringGain D k = entropy D k := by
+  let G := (D.quantum.quantum k).hist
+  let T := (D.cut.pencil k).q
+  have : NeZero (places G T) := ⟨(places_pos G T).ne'⟩
+  have eq (m : ℕ) (hm : m ≤ T) :
+      margL (stored ProbDist.uniform G (stride G (places G T)) m) = density G m :=
+    DensityMatrix.ext ((hidden_history G T m hm).1)
+  unfold ringGain
+  dsimp only
+  rw [eq T le_rfl,eq _ (D.cut.pencil k).hpq]
+  rfl
+
+theorem ring_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → ringGain (R x) k = (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  rw [field R E hd]
+  simp only [ring_eq,AreaLaw]
+
+theorem area_capacity (D : Reading H) (area : AreaLaw D) (hk : IsNull k) :
+    let G := (D.quantum.quantum k).hist
+    H.η * H.deltaA k ≤ Real.log (places G (D.cut.pencil k).q) -
+      Real.log (places G (D.cut.pencil k).p) := by
+  rw [← area k hk]
+  simp only [entropy,produced,density_eq]
+  exact sector_window _ (D.cut.pencil k).hpq
+
+theorem moved_entropy (ρ : DensityMatrix (ι × ZMod N)) :
+    vonNeumannEntropy (moved v ρ) = vonNeumannEntropy ρ := by
+  let σ := (shift v 1)⁻¹
+  apply entropy_conj (U := σ.permMatrix ℂ)
+  · rw [conjTranspose_permMatrix,← permMatrix_mul,mul_inv_cancel,permMatrix_one]
+  · rw [conjTranspose_permMatrix]
+    unfold Equiv.Perm.permMatrix
+    rw [PEquiv.toMatrix_toPEquiv_mul,PEquiv.mul_toMatrix_toPEquiv]
+    rfl
+
+omit [Fintype β] [DecidableEq β] in
+theorem total_entropy (m : ℕ) :
+    vonNeumannEntropy (stored μ G speed m) =
+      vonNeumannEntropy G.ρ₀ + vonNeumannEntropy (classicalState μ) := by
+  induction m with
+  | zero =>
+    rw [← entropy_kron]
+    congr 1
+    apply DensityMatrix.ext
+    ext ⟨i,a⟩ ⟨j,b⟩
+    simp [stored,joint,shift,kronDensity]
+  | succ m ih =>
+    rw [stored,moved_entropy,← ih]
+    exact entropy_conj (extended (N := N) G m) rfl
+
+omit [Fintype β] [DecidableEq β] in
+theorem accumulated (m : ℕ) :
+    CutStationarity.mutualInfo (stored ProbDist.uniform G speed m) =
+      vonNeumannEntropy (margL (stored ProbDist.uniform G speed m)) -
+        vonNeumannEntropy G.ρ₀ := by
+  rw [CutStationarity.mutualInfo,blind_register,total_entropy]
+  ring
+
+def correlations (D : Reading H) (k : Fin d → ℝ) (m : ℕ) :=
+  let G := (D.quantum.quantum k).hist
+  let T := (D.cut.pencil k).q
+  letI : NeZero (places G T) := ⟨(places_pos G T).ne'⟩
+  CutStationarity.mutualInfo (stored ProbDist.uniform G (stride G (places G T)) m)
+
+theorem correlations_eq (D : Reading H) (k : Fin d → ℝ) :
+    correlations D k (D.cut.pencil k).q - correlations D k (D.cut.pencil k).p =
+      ringGain D k := by
+  simp only [correlations,accumulated,ringGain]
+  ring
+
+theorem correlation_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d) :
+    (∃ Λ : ℝ, ∀ x : X,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k →
+        correlations (R x) k ((R x).cut.pencil k).q -
+          correlations (R x) k ((R x).cut.pencil k).p =
+        (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  simp only [correlations_eq]
+  exact ring_field R E hd
+
+/-- Correlations can only increase during the protected prefix.
+This says nothing about monotonicity once the register wraps. -/
+theorem monotone_prefix (safe : Safe G speed T C) {a b : ℕ} (ab : a ≤ b) (bt : b ≤ T) :
+    CutStationarity.mutualInfo (stored ProbDist.uniform G speed a) ≤
+      CutStationarity.mutualInfo (stored ProbDist.uniform G speed b) := by
+  rw [accumulated,accumulated,reuse _ _ _ safe (ab.trans bt),reuse _ _ _ safe bt]
+  exact sub_le_sub ((monotone_nat_of_le_succ (fun m => G.entropy_succ_ge m)) ab) le_rfl
+
 #print axioms bounds
 #print axioms funds
 #print axioms supply
@@ -667,5 +1109,39 @@ theorem pointer_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerField r
 #print axioms mixed_state
 #print axioms pointer_eq
 #print axioms pointer_field
+#print axioms lag_zero
+#print axioms lag_move
+#print axioms local_entry
+#print axioms lag_local
+#print axioms extended
+#print axioms start_lag
+#print axioms stored_lag
+#print axioms reuse
+#print axioms places_succ
+#print axioms places_dvd
+#print axioms places_pos
+#print axioms digit_eq
+#print axioms low_digit
+#print axioms safe_schedule
+#print axioms single_ring
+#print axioms distinguish
+#print axioms address_bound
+#print axioms minimum_ring
+#print axioms sector_step
+#print axioms local_symmetry
+#print axioms symmetry
+#print axioms untouched
+#print axioms blind_register
+#print axioms hidden_history
+#print axioms sector_window
+#print axioms ring_eq
+#print axioms ring_field
+#print axioms area_capacity
+#print axioms moved_entropy
+#print axioms total_entropy
+#print axioms accumulated
+#print axioms correlations_eq
+#print axioms correlation_field
+#print axioms monotone_prefix
 end
 end SpineCutBudget.Orbit

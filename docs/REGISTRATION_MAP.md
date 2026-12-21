@@ -35,7 +35,7 @@ The pointer test charges the cycle and the label reset separately against the sa
 
 ### Can the phase average arise from motion?
 
-A pointer moves around a finite ring. Each basis state controls its displacement. On a given step, states that move the pointer the same distance stay coherent. Distinct displacements lose their mutual coherence in the reduced system. This reproduces an average over the phases of the pointer’s fundamental Fourier mode. No random observation time is required. With one uninterrupted ring, continuing for a full cycle restores every coherence. A history of successive cuts uses fresh pointers.
+A pointer moves around a finite ring. Each basis state controls its displacement. On a given step, states that move the pointer the same distance stay coherent. Distinct displacements lose their mutual coherence in the reduced system. This reproduces an average over the phases of the pointer’s fundamental Fourier mode. No random observation time is required. With one uninterrupted ring, continuing for a full cycle restores every coherence. The first history construction uses fresh pointers. The next construction changes the displacements to reuse one ring.
 
 For a concrete example take a ring of six positions and velocities one and four. They give distinct displacements after one step and the same displacement after two. The observation depth determines which distinctions survive.
 
@@ -46,6 +46,16 @@ A blank pointer reveals the displacement. A uniform pointer reveals nothing loca
 equals the Shannon entropy of the displacement. The entropy deficit measures the initial order supplied with the pointer. The theorem does not derive its physical preparation cost. The horizon comparison uses a sum of separate budgets and assumes the entropy–area law.
 
 The construction derives an effective average given the translation and the inaccessible pointer. Encoding a supplied partition as velocities still leaves the origin of those velocities open.
+
+### Reusing one register
+
+Take two steps with two and three distinct sector labels. On a six-position ring the first step adds zero or one and the second adds zero, two or four. No later choice can cancel the first distinction. Arbitrary unitary mixing on the system is allowed between writes. Adding internal degrees of freedom within a sector does not change the required number of positions.
+
+The same scheme works for any prescribed finite history. Each step multiplies the required capacity by the number of distinct labels used at that step. This is minimal among schedules protecting all combinations of labels. A restricted input or a requirement to reproduce just one marginal could need less space.
+
+Starting from a uniform register, its reduced state remains exactly uniform. The system’s entropy increase equals the increase in mutual information between the system and register. This quantity is nondecreasing through the protected steps. The schedule, initial product state and available register capacity are supplied. The result gives no permanent arrow, and a uniform register alone cannot serve as a readable log.
+
+For a supplied horizon reading the same finite construction runs through both endpoints of the stretch. When both gaps close, Einstein balance is equivalent to the increase in mutual information equalling entropy density times area change on every null pencil. The register size can vary by pencil. The original quantum and emitter data are still needed.
 
 ## What actually gets smaller
 
@@ -86,6 +96,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Register reuse | [Orbit.reuse](../checks/SpineOrbit.lean#L731) | The system marginal agrees with the measured history at every protected step. | A diagonal initial register and a schedule that prevents later shifts from cancelling earlier distinctions. |
+| Register reuse | [Orbit.safe_schedule](../checks/SpineOrbit.lean#L787) | Successive place values based on the number of used labels give such a schedule. | The ring size is a multiple of the product of those counts. |
+| Register reuse | [Orbit.minimum_ring](../checks/SpineOrbit.lean#L865) | The smallest safe ring has one position for every combination of step labels. | Requires separation of all label sequences, even combinations with zero probability. |
+| Register reuse | [Orbit.blind_register](../checks/SpineOrbit.lean#L921) | A uniform register remains uniform after every step regardless of the shift schedule. | Initially independent register, system unitaries and controlled translations. |
+| Register reuse | [Orbit.hidden_history](../checks/SpineOrbit.lean#L941) | A single register realizes every reduced phase state through the target depth with a constant register marginal. | Minimum safe size and a uniform initial register. |
+| Register reuse | [Orbit.accumulated](../checks/SpineOrbit.lean#L1027) | Mutual information equals the system entropy change since the initial product state. | Uniform register and reversible joint dynamics. No schedule restriction. |
+| Register reuse | [Orbit.monotone_prefix](../checks/SpineOrbit.lean#L1060) | Mutual information never decreases while the schedule protects successive distinctions. | Finite protected interval. Equality is possible. |
+| Register reuse | [Orbit.area_capacity](../checks/SpineOrbit.lean#L993) | Entropy density times area change is bounded by the log of the ratio of final to initial register capacities. | Phase entropy–area matching and the finite measurement history. |
+| Register reuse | [Orbit.correlation_field](../checks/SpineOrbit.lean#L1046) | Einstein balance is equivalent to an area law for the change in system–register mutual information. | Supplied measured geometry, quantum readings and both gaps closed, with one finite register per null pencil. |
 | Cyclic pointer | [Orbit.effective_average](../checks/SpineOrbit.lean#L406) | Tracing out the translated pointer gives the full phase average for its Fourier mode. | Finite cyclic pointer with a diagonal initial state independent of the system. |
 | Cyclic pointer | [Orbit.recurrence](../checks/SpineOrbit.lean#L414) | The unobserved pointer and system regain the original reduced system state after one full cycle. | Repeated translation on the same pair with no intermediate interventions. |
 | Cyclic pointer | [Orbit.identifies](../checks/SpineOrbit.lean#L421) | A measurement partition is realized exactly when its classes agree with equal net displacements. | Equality of channels on all matrices, including coincident displacements after wraparound. |
@@ -609,6 +628,15 @@ mkdir -p .lake
 )
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route Orbit.correlation_field Orbit.blind_register
+python3 tools/registration_map.py --route Orbit.correlation_field Orbit.moved_entropy
+python3 tools/registration_map.py --route Orbit.correlation_field Orbit.safe_schedule
+python3 tools/registration_map.py --route Orbit.correlation_field Orbit.lag_move
+python3 tools/registration_map.py --route Orbit.correlation_field PhaseOrbit.average_eq
+python3 tools/registration_map.py --route Orbit.correlation_field MeasuredSpacetime.einstein_iff_canonical_landauer_ledgers_balance
+python3 tools/registration_map.py --route Orbit.minimum_ring Orbit.distinguish
+python3 tools/registration_map.py --route Orbit.area_capacity Orbit.sector_step
+python3 tools/registration_map.py --route Orbit.monotone_prefix Orbit.reuse
 python3 tools/registration_map.py --route Orbit.pointer_field Orbit.code_tone
 python3 tools/registration_map.py --route Orbit.pointer_field Orbit.reduce_eq
 python3 tools/registration_map.py --route Orbit.pointer_field MeasuredSpacetime.einstein_iff_canonical_landauer_ledgers_balance
