@@ -1462,6 +1462,16 @@ Hold entropy S > 0 and charge Q fixed. Start at angular momentum J ≥ 0. Write 
 
 [Orbit.funded_gate](../checks/SpineOrbit.lean#L31195) uses the resulting levels in the finite unitary of [Orbit.track_unit](../checks/SpineOrbit.lean#L25209). Its cyclic return undoes the net energy transfer. This checks conservation on the level indices. The calculation does not construct a local Hamiltonian coupling the source to the links, account for where the angular momentum goes, or derive the horizon geometry.
 
+### Can a small record require many physical states?
+
+Yes, if the same carrier must also transport angular momentum. Use the schedule in [Orbit.rail_supply_iff](../checks/SpineOrbit.lean#L31125). At index i the source keeps its label b, moves to i + 1 and writes (i,b) onto both blank tokens. The reverse input restores the original state. All unmatched inputs stay fixed. This is one local permutation for all steps. [Orbit.draw_unitary](../checks/SpineOrbit.lean#L31306) and [Orbit.draw_commutes](../checks/SpineOrbit.lean#L31310) verify unitarity and conservation on the whole finite contact space.
+
+Give each token half the change in source energy and half the angular withdrawal. The existing reversible line carries each pair away together. [Orbit.spin_receipt](../checks/SpineOrbit.lean#L31397) checks the values on the actual emitted symbols. [Orbit.spin_pinches](../checks/SpineOrbit.lean#L31340) rules out interference between distinct labels for observers confined to incoming modes and the source after the first emission.
+
+**Capacity and information separate.** For a positive energy gap the angular withdrawals increase strictly. If each token alone reveals both its label and its angular contribution, [Orbit.spin_alphabet](../checks/SpineOrbit.lean#L31373) requires at least N times the number of labels in the carrier alphabet. Our occupied symbols attain that count, with a separate blank. At a fixed positive length the index sequence is deterministic. By [Orbit.spin_word_entropy](../checks/SpineOrbit.lean#L31389) the entire word has only the entropy of the initial label. For example, ten equal-energy emissions of a fair binary label require at least twenty occupied token states while the word contains one bit of uncertainty.
+
+The model assumes an equal split, engineered token levels and a fresh incoming line. It uses a single line of pairs, without a derivation of opposite spatial propagation. The conserved angular quantity is one scalar component. The construction leaves the microscopic Hamiltonian and horizon geometry open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1501,6 +1511,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Spin transfer | [Orbit.draw_twice](../checks/SpineOrbit.lean#L31282) | A local contact exchanges a blank pair and a matched tagged pair reversibly. | Mismatched inputs stay fixed. |
+| Spin transfer | [Orbit.draw_unitary](../checks/SpineOrbit.lean#L31306) | The local contact gives a unitary permutation matrix. | Finite label set. |
+| Spin transfer | [Orbit.draw_commutes](../checks/SpineOrbit.lean#L31310) | The same unitary conserves the sum of source and two token values for energy and for angular momentum. | Each token takes half of the source level difference for the selected observable. |
+| Spin transfer | [Orbit.spin_transport](../checks/SpineOrbit.lean#L31335) | After N contacts the pair from step i occupies line position N − i. | Fresh blank pairs on the incoming line. Both outputs travel as a pair. |
+| Spin transfer | [Orbit.spin_receipt](../checks/SpineOrbit.lean#L31397) | The transported pair carries twice the fixed energy gap and the actual angular withdrawal. | A funded spin schedule supplies the levels. |
+| Spin transfer | [Orbit.spin_pinches](../checks/SpineOrbit.lean#L31340) | Different labels give zero interference for all later incoming-only observables. | At least one emission and no access to the outgoing line. |
+| Spin transfer | [Orbit.spin_alphabet](../checks/SpineOrbit.lean#L31373) | A single carrier needs at least N times the label count in distinguishable states. | Positive gap. A carrier alone reveals its label and half the angular withdrawal. |
+| Spin transfer | [Orbit.spin_word_entropy](../checks/SpineOrbit.lean#L31389) | The entropy of the emitted word equals the original label entropy. | Fixed positive length and fixed initial source index. |
 | Rotational supply | [Orbit.rail_supply_iff](../checks/SpineOrbit.lean#L31125) | The available rotational energy determines exactly which lengths have a unique spin schedule. | Fixed positive entropy, fixed charge, nonnegative spin, nonnegative copy gap and exact energy balance. |
 | Rotational supply | [Orbit.funded_spin_falls](../checks/SpineOrbit.lean#L31160) | The spin decreases strictly at positive gap. | The source pays both wings. |
 | Rotational supply | [Orbit.funded_spin_accelerates](../checks/SpineOrbit.lean#L31173) | Successive angular momentum withdrawals strictly increase. | Equal positive energy per copy and consecutive indices. |
@@ -4288,6 +4306,12 @@ python3 tools/registration_map.py --route Orbit.funded_visibility Orbit.spin_cur
 python3 tools/registration_map.py --route Orbit.funded_visibility Orbit.ray_energy
 python3 tools/registration_map.py --route Orbit.funded_spin_accelerates Orbit.spin_detunes
 python3 tools/registration_map.py --route Orbit.funded_gate Orbit.track_conserves
+python3 tools/registration_map.py --route Orbit.spin_receipt Orbit.spin_transport
+python3 tools/registration_map.py --route Orbit.spin_receipt Orbit.rail_bill
+python3 tools/registration_map.py --route Orbit.spin_alphabet Orbit.funded_spin_accelerates
+python3 tools/registration_map.py --route Orbit.spin_word_entropy Orbit.draw_writes
+python3 tools/registration_map.py --route Orbit.spin_pinches Orbit.local_cross_zero
+python3 tools/registration_map.py --route Orbit.draw_commutes Orbit.draw_balance
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

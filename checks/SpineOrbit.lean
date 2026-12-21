@@ -31233,6 +31233,183 @@ theorem funded_visibility {y : X} (r : ℕ) (hS : 0 < S) (hJ : 0 ≤ J)
 
 end RailSupply
 
+section SpinContact
+open KerrNewman
+open scoped InnerProductSpace
+noncomputable section
+variable {N : ℕ} {B : Type}
+
+abbrev SpinToken (N : ℕ) (B : Type) := Option (Fin N × B)
+abbrev SpinPair (N : ℕ) (B : Type) := SpinToken N B × SpinToken N B
+abbrev SpinPort (N : ℕ) (B : Type) := Fin (N+1) × B
+abbrev SpinSite (N : ℕ) (B : Type) := SpinPair N B × SpinPort N B
+
+def beforeDraw (u : Fin N × B) : SpinSite N B :=
+  ((none,none),u.1.castSucc,u.2)
+
+def afterDraw (u : Fin N × B) : SpinSite N B :=
+  ((some u,some u),u.1.succ,u.2)
+
+def drawContact (s : SpinSite N B) : SpinSite N B :=
+  if h : ∃ u, beforeDraw u = s then afterDraw h.choose
+  else if g : ∃ u, afterDraw u = s then beforeDraw g.choose else s
+
+theorem draw_writes (u : Fin N × B) : drawContact (beforeDraw u) = afterDraw u := by
+  have inj : Function.Injective (beforeDraw (N := N) (B := B)) := by
+    intro v w eq
+    exact Prod.ext (Fin.castSucc_injective N (congrArg (fun s => s.2.1) eq))
+      (congrArg (fun s => s.2.2) eq)
+  have h : ∃ v, beforeDraw v = beforeDraw u := ⟨u,rfl⟩
+  rw [drawContact,dite_eq_left h,inj h.choose_spec]
+
+theorem draw_reads (u : Fin N × B) : drawContact (afterDraw u) = beforeDraw u := by
+  have h : ¬ ∃ v, beforeDraw v = afterDraw u := by simp [beforeDraw,afterDraw]
+  have g : ∃ v, afterDraw v = afterDraw u := ⟨u,rfl⟩
+  have eq := congrArg (fun s => s.1.1) g.choose_spec
+  rw [drawContact,dite_eq_right h,dite_eq_left g,Option.some.inj eq]
+
+theorem draw_cases (s : SpinSite N B) :
+    (∃ u, s = beforeDraw u ∧ drawContact s = afterDraw u) ∨
+    (∃ u, s = afterDraw u ∧ drawContact s = beforeDraw u) ∨ drawContact s = s := by
+  by_cases h : ∃ u, beforeDraw u = s
+  · obtain ⟨u,rfl⟩ := h
+    exact .inl ⟨u,rfl,draw_writes u⟩
+  by_cases g : ∃ u, afterDraw u = s
+  · obtain ⟨u,rfl⟩ := g
+    exact .inr (.inl ⟨u,rfl,draw_reads u⟩)
+  exact .inr (.inr (by rw [drawContact,dite_eq_right h,dite_eq_right g]))
+
+theorem draw_twice : Function.Involutive (drawContact (N := N) (B := B)) := by
+  intro s
+  rcases draw_cases s with ⟨u,rfl,e⟩ | ⟨u,rfl,e⟩ | e
+  · rw [e,draw_reads]
+  · rw [e,draw_writes]
+  · rw [e,e]
+
+def spinScatter : Equiv.Perm (SpinSite N B) :=
+  ⟨drawContact,drawContact,draw_twice,draw_twice⟩
+
+def tokenValue (f : Fin (N+1) → ℝ) : SpinToken N B → ℝ
+  | none => 0
+  | some (i,_) => (f i.castSucc - f i.succ) / 2
+
+def siteValue (f : Fin (N+1) → ℝ) (s : SpinSite N B) :=
+  f s.2.1 + tokenValue f s.1.1 + tokenValue f s.1.2
+
+theorem draw_balance (f : Fin (N+1) → ℝ) (s : SpinSite N B) :
+    siteValue f (drawContact s) = siteValue f s := by
+  rcases draw_cases s with ⟨u,rfl,e⟩ | ⟨u,rfl,e⟩ | e
+  · rw [e]; simp [siteValue,beforeDraw,afterDraw,tokenValue]; ring
+  · rw [e]; simp [siteValue,beforeDraw,afterDraw,tokenValue]; ring
+  · rw [e]
+
+theorem draw_unitary [Fintype B] [DecidableEq B] :
+    let U := basisMove (drawContact (N := N) (B := B))
+    Uᴴ * U = 1 := basis_unitary draw_twice.injective
+
+theorem draw_commutes [Fintype B] [DecidableEq B] (f : Fin (N+1) → ℝ) :
+    let U := basisMove (drawContact (N := N) (B := B))
+    let H := diagonal (fun s : SpinSite N B => (siteValue f s : ℂ))
+    H * U = U * H := basis_conserves _ (draw_balance f)
+
+def spinStart (n : ℕ) (b : B) : LineConfig (SpinPair n B) (SpinPort n B) :=
+  (fun _ => (none,none),0,b)
+
+theorem spin_prefix (b : B) (i : Fin (N+1)) :
+    (openStep spinScatter)^[i.val] (incoming (spinStart N b)) =
+      (fun _ => (none,none),i,b) := by
+  induction i using Fin.induction with
+  | zero => rfl
+  | succ i ih =>
+    rw [Fin.val_succ,Function.iterate_succ_apply',← Fin.val_castSucc i,ih]
+    change (_, (drawContact (beforeDraw (i,b))).2) = _
+    rw [draw_writes]
+    rfl
+
+theorem spin_word (b : B) (i : Fin N) :
+    outgoingWord spinScatter N (incoming (spinStart N b)) i =
+      (some (i,b),some (i,b)) := by
+  rw [outgoingWord,← Fin.val_castSucc i,spin_prefix]
+  exact congrArg Prod.fst (draw_writes (i,b))
+
+theorem spin_transport (b : B) (i : Fin N) :
+    ((scatterLine spinScatter)^[N] (spinStart N b)).1 ((N : ℤ) - i.val) =
+      (some (i,b),some (i,b)) :=
+  (emitted_location _ _ _ _).trans (spin_word b i)
+
+theorem spin_pinches {b c : B} (diff : b ≠ c) (pos : 0 < N) (k : ℕ)
+    (A : LineOp (SpinPair N B) (SpinPort N B)) (locality : IncomingOnly A) :
+    let ψ := fun a => (lineUnitary spinScatter)^[k+N] (waveKet (spinStart N a))
+    inner ℂ (ψ b) (A (ψ c)) = 0 := by
+  apply local_cross_zero spinScatter _ _ _ k A locality
+  intro eq
+  have e := congrFun eq ⟨0,pos⟩
+  simp [spin_word,diff] at e
+
+variable {X : Type} {blank : B} {code : X → B} {E : B → ℝ} {x : X}
+  {pc : BlackHole.PhysicalConstants} {S J Q : ℝ} {p : Fin (N+1) → ℝ}
+
+theorem spin_token_energy (h : FundsRail blank code E x pc S J Q p) (b : B) (i : Fin N) :
+    tokenValue (fun j => knEnergy pc S (p j) Q) (some (i,b)) = E (code x) - E blank := by
+  have a := (h i.castSucc).2
+  have d := (h i.succ).2
+  rw [rail_bill,Fin.val_castSucc] at a
+  rw [rail_bill,Fin.val_succ,Nat.cast_succ] at d
+  rw [tokenValue]
+  linarith
+
+theorem spin_token_order (hS : 0 < S) (gap : E blank < E (code x))
+    (h : FundsRail blank code E x pc S J Q p) (b : B) :
+    StrictMono (fun i : Fin N => tokenValue p (some (i,b))) := by
+  cases N with
+  | zero => exact fun {i} => Fin.elim0 i
+  | succ n =>
+  apply Fin.strictMono_iff_lt_succ.mpr
+  intro i
+  simp only [tokenValue]
+  apply div_lt_div_of_pos_right _ (by norm_num)
+  exact funded_spin_accelerates hS gap h i.castSucc.castSucc i.castSucc.succ i.succ.succ (by simp) (by simp)
+
+theorem spin_alphabet {D : Type} [Fintype D] [Fintype B] (hS : 0 < S)
+    (gap : E blank < E (code x)) (h : FundsRail blank code E x pc S J Q p)
+    (write : Fin N × B → D) (label : D → B) (ang : D → ℝ)
+    (reads : ∀ u, label (write u) = u.2)
+    (carries : ∀ u, ang (write u) = tokenValue p (some u)) :
+    N * Fintype.card B ≤ Fintype.card D := by
+  have inj : Function.Injective write := by
+    rintro ⟨i,b⟩ ⟨j,c⟩ eq
+    have same : b = c := (reads (i,b)).symm.trans ((congrArg label eq).trans (reads (j,c)))
+    subst c
+    have ij := (spin_token_order hS gap h b).injective
+      (show tokenValue p (some (i,b)) = tokenValue p (some (j,b)) from
+        (carries (i,b)).symm.trans ((congrArg ang eq).trans (carries (j,b))))
+    rw [ij]
+  simpa using Fintype.card_le_of_injective write inj
+
+theorem spin_word_entropy [Fintype B] [DecidableEq B] (pos : 0 < N) (law : ProbDist B) :
+    shannonEntropy (pushDist (fun b => outgoingWord spinScatter N
+      (incoming (spinStart N b))) law) = shannonEntropy law := by
+  apply shannonEntropy_push_of_injective
+  intro b c eq
+  have e := congrFun eq ⟨0,pos⟩
+  simpa [spin_word] using e
+
+theorem spin_receipt (h : FundsRail blank code E x pc S J Q p) (b : B) (i : Fin N) :
+    let pair := ((scatterLine spinScatter)^[N] (spinStart N b)).1 ((N : ℤ) - i.val)
+    let f := fun j => knEnergy pc S (p j) Q
+    tokenValue f pair.1 + tokenValue f pair.2 = 2 * (E (code x) - E blank) ∧
+      p i.succ + tokenValue p pair.1 + tokenValue p pair.2 = p i.castSucc := by
+  dsimp only
+  rw [spin_transport]
+  constructor
+  · simp only [spin_token_energy h]
+    ring
+  · simp only [tokenValue]
+    ring
+
+end
+end SpinContact
+
 end CurrentVote
 
 end FinitePeak
@@ -33168,5 +33345,21 @@ end QuarterField
 #print axioms funded_spin_accelerates
 #print axioms funded_gate
 #print axioms funded_visibility
+#print axioms draw_writes
+#print axioms draw_reads
+#print axioms draw_cases
+#print axioms draw_twice
+#print axioms draw_balance
+#print axioms draw_unitary
+#print axioms draw_commutes
+#print axioms spin_prefix
+#print axioms spin_word
+#print axioms spin_transport
+#print axioms spin_pinches
+#print axioms spin_token_energy
+#print axioms spin_token_order
+#print axioms spin_alphabet
+#print axioms spin_word_entropy
+#print axioms spin_receipt
 end
 end SpineCutBudget.Orbit
