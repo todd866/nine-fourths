@@ -1125,7 +1125,7 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Gate energy | [Orbit.gate_needed](../checks/SpineOrbit.lean#L23031) | Gain beyond the initial relative entropy requires an active unequal-level coupling. | From the initial cut. |
 | Gate energy | [Orbit.degenerate_budget](../checks/SpineOrbit.lean#L23038) | Mixing only within energy levels caps gain by initial relative entropy. | Degenerate subspaces may have arbitrary finite dimension. |
 | Gate energy | [Orbit.gate_bank](../checks/SpineOrbit.lean#L23048) | The gate balance divides cumulative gain into earlier gain and interval bank information. | Prepared control bank. |
-| Gate energy | [Orbit.bank_gate_needed](../checks/SpineOrbit.lean#L0) | Interval bank information above the initial budget implies a coupling before the endpoint. | Comparison with the preparation at zero. |
+| Gate energy | [Orbit.bank_gate_needed](../checks/SpineOrbit.lean#L23056) | Interval bank information above the initial budget implies a coupling before the endpoint. | Comparison with the preparation at zero. |
 | Gate energy | [Orbit.gate_interval](../checks/SpineOrbit.lean#L23066) | Only gates inside the interval and the endpoint relative entropies enter the balance. | Fixed Gibbs reference, arbitrary input. |
 | Gate energy | [Orbit.gate_work_field](../checks/SpineOrbit.lean#L23078) | The field equation is equivalent to corrected interval balances for the gate contributions. | Existing geometry in dimension at least three. |
 | Gate energy | [Orbit.interval_gate_needed](../checks/SpineOrbit.lean#L0) | An excess over the interval starting budget requires a positive unequal-level term inside the interval. | Necessary condition, signed terms may cancel. |
