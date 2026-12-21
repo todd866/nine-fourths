@@ -922,6 +922,14 @@ Trace out the auxiliary system. At zero angle [Orbit.bath_return](../checks/Spin
 
 Weight each response by 1+r. [Orbit.contact_selection](../checks/SpineOrbit.lean#L20147) recovers the generator used in [Orbit.selection_export](../checks/SpineOrbit.lean#L19989). The warm and cold ratios 3/4 and 1/4 and amplitudes 1 and 1−z are inputs. This identity concerns curvature at zero contact angle. Deriving a sequence of contacts that realizes the relaxation equation and explaining the source of the phase coupling remain open.
 
+### Can biased two-level inputs reproduce a uniform phase average?
+
+At each contact prepare an independent auxiliary system with upper-to-lower population ratio r. Apply the phase wᵢ to basis state i only when the auxiliary is in its upper level, then discard the auxiliary. [Orbit.control_unit](../checks/SpineOrbit.lean#L20165) and [Orbit.control_energy](../checks/SpineOrbit.lean#L20173) check reversibility and energy conservation for a diagonal energy. This gate preserves populations. The exchange gate above transfers excitations.
+
+By [Orbit.phase_contacts](../checks/SpineOrbit.lean#L20208), entry (i,j) acquires the factor ((1 + r wᵢ conj(wⱼ))/(1+r))ⁿ after n contacts. Equal phases preserve the entry exactly. Distinct phases give a strict contraction for r > 0 by [Orbit.factor_small](../checks/SpineOrbit.lean#L20193). With r = 0 nothing changes. With 0 < r < 1, [Orbit.finite_survival](../checks/SpineOrbit.lean#L20238) excludes exact removal of a nonzero coherence by any finite batch.
+
+[Orbit.contact_history_limit](../checks/SpineOrbit.lean#L20258) applies that contraction at each of a fixed finite number of cuts. As the number of fresh contacts per cut grows, the entries converge to the same values as complete uniform phase averaging, including through the intervening unitaries. [Orbit.contact_state_limit](../checks/SpineOrbit.lean#L20284) identifies the result with the state used in the existing entropy calculation. The construction supplies the block labels, their phase encoding, the unitaries and independent inputs. It does not derive the horizon geometry or give a uniform bound over arbitrarily long histories.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -961,6 +969,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Biased phase contacts | [Orbit.control_unit](../checks/SpineOrbit.lean#L20165) | A phase conditioned on the upper auxiliary level gives a unitary joint operation. | Unit modulus phases. |
+| Biased phase contacts | [Orbit.control_energy](../checks/SpineOrbit.lean#L20173) | The operation commutes with the total energy for every auxiliary gap. | System energy diagonal in the controlled basis. |
+| Biased phase contacts | [Orbit.phase_contacts](../checks/SpineOrbit.lean#L20208) | Each entry is multiplied by the nth power of its single-contact factor. | Fresh product preparation for each contact. |
+| Biased phase contacts | [Orbit.empty_contact](../checks/SpineOrbit.lean#L20214) | A permanently empty upper level leaves every matrix unchanged. | Population ratio zero. |
+| Biased phase contacts | [Orbit.finite_survival](../checks/SpineOrbit.lean#L20238) | Every nonzero entry survives any finite batch. | The upper population is strictly smaller than the lower one. |
+| Biased phase contacts | [Orbit.contact_dephase](../checks/SpineOrbit.lean#L20219) | Each entry tends to the corresponding block projection entry even for converging inputs. | Positive ratio and phases separating the prescribed blocks. |
+| Biased phase contacts | [Orbit.contact_history_limit](../checks/SpineOrbit.lean#L20258) | Repeated contacts converge entrywise to the full phase orbit through intervening unitaries. | Fixed finite history length. The number of contacts per cut tends to infinity. |
+| Biased phase contacts | [Orbit.contact_state_limit](../checks/SpineOrbit.lean#L20284) | The limiting entries are those of the measurement history used in the entropy ledger. | No entropy convergence estimate or derivation of the cuts. |
 | Reversible thermal contacts | [Orbit.exchange_unit](../checks/SpineOrbit.lean#L20023) | The joint exchange is unitary at every contact angle. | Finite system and a two-level auxiliary system. |
 | Reversible thermal contacts | [Orbit.port_energy](../checks/SpineOrbit.lean#L20130) | Both excitation channels commute with total energy. | Equal excitation gaps matched to the auxiliary gap. |
 | Reversible thermal contacts | [Orbit.bath_return](../checks/SpineOrbit.lean#L20099) | At zero angle the reduced state equals the input. | Auxiliary population ratio r ≥ 0. |
@@ -2887,6 +2903,10 @@ python3 tools/registration_map.py --route Orbit.contact_selection Orbit.read_res
 python3 tools/registration_map.py --route Orbit.read_response Orbit.exchange_diff
 python3 tools/registration_map.py --route Orbit.port_energy Orbit.exchange_energy
 python3 tools/registration_map.py --route Orbit.exchange_unit Orbit.exchange_adjoint
+python3 tools/registration_map.py --route Orbit.contact_state_limit Orbit.factor_small
+python3 tools/registration_map.py --route Orbit.contact_history_limit Orbit.phase_entry
+python3 tools/registration_map.py --route Orbit.finite_survival Orbit.phase_contacts
+python3 tools/registration_map.py --route Orbit.empty_contact Orbit.phase_entry
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

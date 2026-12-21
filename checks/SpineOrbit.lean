@@ -20153,6 +20153,142 @@ theorem contact_selection (z : ℂ) (R : Matrix (Fin 3) (Fin 3) ℂ) :
 
 end BathCollision
 
+
+section PhaseContact
+open PhaseOrbit Filter Topology
+open scoped Matrix.Norms.Operator
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+noncomputable def phaseControl (w : J → ℂ) : Matrix (J ⊕ J) (J ⊕ J) ℂ :=
+  fromBlocks 1 0 0 (diagonal w)
+
+theorem control_unit (w : J → ℂ) (unit : ∀ i, ‖w i‖ = 1) :
+    (phaseControl w)ᴴ * phaseControl w = 1 := by
+  have inv : (diagonal w)ᴴ * diagonal w = 1 := by
+    rw [diagonal_conjTranspose,diagonal_mul_diagonal]
+    simp [Complex.conj_mul',unit]
+  simp only [phaseControl,fromBlocks_conjTranspose,fromBlocks_multiply,inv,conjTranspose_zero,
+    conjTranspose_one,zero_mul,mul_zero,one_mul,add_zero,zero_add,fromBlocks_one]
+
+theorem control_energy (w : J → ℂ) (E : J → ℝ) (gap : ℝ) :
+    Commute (jointLevels E gap) (phaseControl w) := by
+  unfold Commute SemiconjBy
+  simp only [phaseControl,jointLevels,fromBlocks_multiply,diagonal_mul_diagonal,zero_mul,
+    mul_zero,one_mul,mul_one,add_zero,zero_add,mul_comm]
+
+noncomputable def phaseContact (w : J → ℂ) (r : ℝ) (R : Matrix J J ℂ) :=
+  traceBath (unitaryConj (phaseControl w) (bathStart r R))
+
+noncomputable def contactFactor (r : ℝ) (a b : ℂ) :=
+  (1 + r * (a * conj b)) / ((1+r : ℝ) : ℂ)
+
+theorem phase_entry (w : J → ℂ) (r : ℝ) (R : Matrix J J ℂ) (i j : J) :
+    phaseContact w r R i j = contactFactor r (w i) (w j) * R i j := by
+  unfold phaseContact unitaryConj bathStart
+  rw [Matrix.mul_smul,Matrix.smul_mul,map_smul]
+  simp [phaseControl,fromBlocks_conjTranspose,fromBlocks_multiply,trace_blocks,
+    diagonal_conjTranspose,mul_diagonal,diagonal_mul,Complex.real_smul,contactFactor,div_eq_mul_inv]
+  ring
+
+theorem factor_small (r : ℝ) (hr : 0 < r) (a b : ℂ) (ha : ‖a‖ = 1)
+    (hb : ‖b‖ = 1) (hne : a ≠ b) : ‖contactFactor r a b‖ < 1 := by
+  have p := Complex.normSq_pos.mpr (sub_ne_zero.mpr hne)
+  rw [Complex.normSq_sub,Complex.normSq_eq_norm_sq a,Complex.normSq_eq_norm_sq b,ha,hb] at p
+  rw [contactFactor,norm_div,Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by linarith),
+    div_lt_one (by linarith)]
+  suffices h : Complex.normSq (1 + r * (a * conj b)) < (1+r)^2 by
+    rw [Complex.normSq_eq_norm_sq] at h
+    nlinarith
+  rw [Complex.normSq_add,map_mul,map_mul,Complex.normSq_ofReal,Complex.normSq_eq_norm_sq a,
+    Complex.normSq_eq_norm_sq (conj b),Complex.norm_conj,ha,hb]
+  simp only [map_one,one_mul,Complex.conj_re,Complex.mul_re (r : ℂ),
+    Complex.ofReal_re,Complex.ofReal_im,zero_mul,sub_zero]
+  nlinarith
+
+theorem phase_contacts (w : J → ℂ) (r : ℝ) (R : Matrix J J ℂ) (n : ℕ) (i j : J) :
+    (phaseContact w r)^[n] R i j = contactFactor r (w i) (w j) ^ n * R i j := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Function.iterate_succ_apply',phase_entry,ih,pow_succ',mul_assoc]
+
+theorem empty_contact (w : J → ℂ) (R : Matrix J J ℂ) (n : ℕ) :
+    (phaseContact w 0)^[n] R = R := by
+  ext i j
+  simp [phase_contacts,contactFactor]
+
+theorem contact_dephase {B : Type} [Fintype B] [DecidableEq B]
+    (w : J → ℂ) (unit : ∀ i, ‖w i‖ = 1) (r : ℝ) (hr : 0 < r)
+    (blk : J → B) (classes : ∀ i j, w i = w j ↔ blk i = blk j)
+    (R : Matrix J J ℂ) (A : ℕ → Matrix J J ℂ) (i j : J)
+    (lim : Tendsto (fun n => A n i j) atTop (𝓝 (R i j))) :
+    Tendsto (fun n : ℕ => (phaseContact w r)^[n] (A n) i j) atTop (𝓝 (pinch blk R i j)) := by
+  simp only [phase_contacts,pinch_apply,← classes]
+  split
+  · next eq =>
+      have nz : ((1+r : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (show 1+r ≠ 0 by linarith)
+      have one : contactFactor r (w i) (w j) = 1 := by
+        rw [contactFactor,eq,show w j * conj (w j) = 1 by simp [Complex.mul_conj',unit],
+          mul_one,← Complex.ofReal_one,← Complex.ofReal_add,div_self nz]
+        exact Complex.ofReal_one.symm
+      simpa only [one,one_pow,one_mul] using lim
+  · next ne =>
+      simpa only [zero_mul] using (tendsto_pow_atTop_nhds_zero_of_norm_lt_one
+        (factor_small r hr _ _ (unit i) (unit j) ne)).mul lim
+
+theorem finite_survival (w : J → ℂ) (unit : ∀ i, ‖w i‖ = 1) (r : ℝ)
+    (lo : 0 ≤ r) (hi : r < 1) (R : Matrix J J ℂ) (n : ℕ) (i j : J) (h : R i j ≠ 0) :
+    (phaseContact w r)^[n] R i j ≠ 0 := by
+  rw [phase_contacts]
+  refine mul_ne_zero (pow_ne_zero _ (div_ne_zero ?_ ?_)) h
+  · intro eq
+    have e := congrArg norm (eq_neg_of_add_eq_zero_left eq)
+    simp [unit,Complex.norm_real,Real.norm_eq_abs,abs_of_nonneg lo] at e
+    linarith
+  · exact_mod_cast (show 1+r ≠ 0 by linarith)
+
+variable {B : Type} [Fintype B] [DecidableEq B]
+
+/-- Each cut uses n fresh contacts. The history index counts cuts independently. -/
+noncomputable def contactHistory (G : QuantumHistory J B) (r : ℝ) (n : ℕ) :
+    ℕ → Matrix J J ℂ
+  | 0 => G.ρ₀.mat
+  | m+1 => (phaseContact (fun i => PhaseOrbit.frequency (G.blk m i)) r)^[n]
+      (unitaryConj (G.U m) (contactHistory G r n m))
+
+theorem contact_history_limit (G : QuantumHistory J B) (r : ℝ) (hr : 0 < r)
+    (m : ℕ) (i j : J) :
+    Tendsto (fun n => contactHistory G r n m i j) atTop (𝓝 (PhaseOrbit.orbit G m i j)) := by
+  induction m generalizing i j with
+  | zero => exact tendsto_const_nhds
+  | succ m ih =>
+    let w := fun i => PhaseOrbit.frequency (G.blk m i)
+    have unit : ∀ i, ‖w i‖ = 1 := fun i => PhaseOrbit.frequency_unit _
+    have cl : ∀ i j, w i = w j ↔ G.blk m i = G.blk m j :=
+      fun i j => PhaseOrbit.frequency_injective.eq_iff
+    change Tendsto (fun n => (phaseContact w r)^[n]
+        (unitaryConj (G.U m) (contactHistory G r n m)) i j) atTop
+      (𝓝 (PhaseOrbit.average w (Fintype.card B + 1)
+        (unitaryConj (G.U m) (PhaseOrbit.orbit G m)) i j))
+    rw [PhaseOrbit.average_eq w (Nat.succ_ne_zero _) unit
+      (fun i => PhaseOrbit.frequency_period _) (G.blk m) cl]
+    apply contact_dephase w unit r hr (G.blk m) cl _
+      (fun n => unitaryConj (G.U m) (contactHistory G r n m))
+    simp only [unitaryConj,Matrix.mul_apply]
+    apply tendsto_finsetSum
+    intro k _
+    apply Filter.Tendsto.mul_const
+    apply tendsto_finsetSum
+    intro l _
+    exact (ih l k).const_mul _
+
+theorem contact_state_limit (G : QuantumHistory J B) (r : ℝ) (hr : 0 < r)
+    (m : ℕ) (i j : J) :
+    Tendsto (fun n => contactHistory G r n m i j) atTop (𝓝 ((G.state m).mat i j)) := by
+  rw [← PhaseOrbit.orbit_eq]
+  exact contact_history_limit G r hr m i j
+
+end PhaseContact
+
 end CurrentVote
 
 end FinitePeak
@@ -21282,5 +21418,15 @@ end QuarterField
 #print axioms port_energy
 #print axioms contact_pair
 #print axioms contact_selection
+#print axioms control_unit
+#print axioms control_energy
+#print axioms phase_entry
+#print axioms factor_small
+#print axioms phase_contacts
+#print axioms empty_contact
+#print axioms contact_dephase
+#print axioms finite_survival
+#print axioms contact_history_limit
+#print axioms contact_state_limit
 end
 end SpineCutBudget.Orbit
