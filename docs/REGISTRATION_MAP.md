@@ -242,6 +242,14 @@ Along a matched path the reference component cannot cross zero continuously. [Or
 
 For the transported reference ray let L be its limiting information. Impose −g₀₀ L = P to fix the remaining scale. [Orbit.readings_metric](../checks/SpineOrbit.lean#L5922) then identifies the unique fitted coordinate metric. [Orbit.measured_spine](../checks/SpineOrbit.lean#L5947) connects it to the same chart used for the energy predictions and the corrected field equation. The normalization is a separate choice. General horizon geometry and a microscopic origin for the current dynamics remain open.
 
+### Can an energy reading fix the clock and metric scale?
+
+Carry a nonzero matched vector along the reference coordinate line (t,0,0,0). This is a vector transported along that line, not a trajectory along the light ray itself. [Orbit.reference_scale](../checks/SpineOrbit.lean#L6011) computes parallel transport from the metric connection. [Orbit.reference_unique](../checks/SpineOrbit.lean#L6129) shows that one such path fixes the time-dependent conformal profile up to an additive constant. That constant multiplies the metric by a fixed positive factor.
+
+Let E(t) be the weak-drive gate energy on the transported vector. For a trial conformal profile, [Orbit.clock_flux_iff](../checks/SpineOrbit.lean#L6059) equates parallel transport with constancy of the product of E(t) and the affine clock rate. Multiplying the entire metric by a constant leaves this test unchanged.
+
+Set the clock origin to zero and require C′(t) E(t) = E(0). [Orbit.flux_unique](../checks/SpineOrbit.lean#L6096) proves that the only differentiable clock satisfying this calibration is the normalized affine clock. [Orbit.flux_spine](../checks/SpineOrbit.lean#L6159) gives the same answer for every matched path. Identifying −g₀₀ with that clock rate recovers the metric in the corrected field equation. This is a clock interpretation of the earlier normalization. The product condition and reference units still require physical justification.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -281,6 +289,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Affine registration | [Orbit.reference_connection](../checks/SpineOrbit.lean#L5989) | The connection along the coordinate time line is the profile derivative times the identity | Time-dependent conformal metric in four dimensions |
+| Affine registration | [Orbit.reference_scale](../checks/SpineOrbit.lean#L6011) | Parallel transport scales the initial vector by exp(f(0) − f(t)) | Transport along the reference coordinate line |
+| Affine registration | [Orbit.matched_parallel](../checks/SpineOrbit.lean#L6034) | Parallelism of a matched path tests the current scale | Axis calibration, positive power, nonzero rate, normalized direction and current dynamics |
+| Affine registration | [Orbit.clock_flux_iff](../checks/SpineOrbit.lean#L6059) | Parallel transport is equivalent to constancy of affine rate times limiting gate energy | Matched path, positive rate and trial conformal profile |
+| Affine registration | [Orbit.flux_unique](../checks/SpineOrbit.lean#L6096) | The unique differentiable clock with zero origin and calibrated constant product is the affine clock | Positive scan, matched path, current law and unit initial scale |
+| Affine registration | [Orbit.reference_unique](../checks/SpineOrbit.lean#L6129) | The compatible profiles are exactly the reconstructed profile plus arbitrary constants | Parallel transport of one nonzero matched ray in the time-dependent conformal class |
+| Affine registration | [Orbit.clock_metric](../checks/SpineOrbit.lean#L6142) | The clock rate fixes the scale of the symmetric form vanishing on matched vectors | Identify minus the reference component with the affine clock rate |
+| Affine registration | [Orbit.flux_spine](../checks/SpineOrbit.lean#L6159) | All matched paths select the same calibrated clock, whose rate fixes the metric used in the field equation | Proposed current dynamics, axis scan, transport law, clock calibration and metric convention |
 | Axis calibration | [Orbit.axis_shape](../checks/SpineOrbit.lean#L5772) | Axis and pair-sum tests characterize the spatial quadratic response | Four channels, one designated reference, additive pair responses and equal spatial power in the weak-drive limit |
 | Axis calibration | [Orbit.axis_scan](../checks/SpineOrbit.lean#L5815) | The axis calibration and the earlier null scan with a rest test are equivalent | Diverging feedback and contact depth |
 | Axis calibration | [Orbit.match_cone](../checks/SpineOrbit.lean#L5828) | Nonzero vectors matching the reference information are exactly the null vectors | Positive axis calibration, reference threshold P times the squared reference component |
@@ -1111,6 +1127,13 @@ python3 tools/registration_map.py --route Orbit.measured_spine Orbit.running_hea
 python3 tools/registration_map.py --route Orbit.measured_spine Orbit.running_correlations
 python3 tools/registration_map.py --route Orbit.measured_spine Orbit.exchange_field
 python3 tools/registration_map.py --route Orbit.measured_spine Orbit.transport_iff
+python3 tools/registration_map.py --route Orbit.flux_spine Orbit.reference_connection
+python3 tools/registration_map.py --route Orbit.flux_spine Orbit.match_metric
+python3 tools/registration_map.py --route Orbit.flux_spine Orbit.flux_unique
+python3 tools/registration_map.py --route Orbit.flux_spine Orbit.exchange_field
+python3 tools/registration_map.py --route Orbit.clock_flux_iff Orbit.reference_scale
+python3 tools/registration_map.py --route Orbit.clock_flux_iff Orbit.running_heat
+python3 tools/registration_map.py --route Orbit.flux_spine Orbit.current_profile
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

@@ -5980,6 +5980,205 @@ theorem measured_spine (long : Tendsto steps (𝓝[≠] 0) atTop)
     rw [← eq]
     exact readings_metric B initial seed F long deep hp scan x A
 
+/-- Parallel transport along the coordinate line (t,0,0,0).
+The ray is a vector carried along this line. -/
+def alongReference (G : Metric 4) (P : ℝ → Vec 4) :=
+  ∀ t i, HasDerivAt (fun s => P s i)
+    (-(∑ j, ev (t • basisVec 0) (gamma G i 0 j) * P t j)) t
+
+theorem reference_connection (t : ℝ) (i j : Fin 4) :
+    ev (t • basisVec 0) (gamma (ConformalTime.metric f) i 0 j) =
+      ConformalFRW.δ i j * f.d1.1 t := by
+  rw [ConformalTime.gamma_eq,map_mul,ev_lift]
+  change ConformalFRW.γr i 0 j * f.d1.1 ((t • basisVec (0 : Fin 4)) 0) = _
+  have e : ConformalFRW.γr i 0 j = ConformalFRW.δ i j := by
+    by_cases h : i = 0
+    · subst i
+      by_cases hj : j = 0
+      · subst j; norm_num [ConformalFRW.γr,minkowskiMatrix]
+      simp [ConformalFRW.γr,minkowskiMatrix,ConformalFRW.δ,hj,Ne.symm hj]
+    simp [ConformalFRW.γr,ConformalFRW.δ,h]
+  rw [e]
+  simp [basisVec]
+
+theorem reference_iff (P : ℝ → Vec 4) :
+    alongReference (ConformalTime.metric f) P ↔
+      ∀ t i, HasDerivAt (fun s => P s i) (-f.d1.1 t * P t i) t := by
+  unfold alongReference
+  simp_rw [reference_connection f,mul_assoc]
+  simp [ConformalFRW.δ]
+
+theorem reference_scale (P : ℝ → Vec 4) :
+    alongReference (ConformalTime.metric f) P ↔
+      ∀ t, P t = Real.exp (f.1 0 - f.1 t) • P 0 := by
+  rw [reference_iff]
+  constructor
+  · intro par t
+    funext i
+    have d (r : ℝ) : HasDerivAt (fun s => Real.exp (f.1 s) * P s i) 0 r := by
+      have df : HasDerivAt f.1 (f.d1.1 r) r := (f.differentiable r).hasDerivAt
+      exact (df.exp.mul (par r i)).congr_deriv (by ring)
+    have e := is_const_of_deriv_eq_zero (fun r => (d r).differentiableAt)
+      (fun r => (d r).deriv) t 0
+    rw [Pi.smul_apply,smul_eq_mul,Real.exp_sub]
+    apply mul_left_cancel₀ (Real.exp_pos (f.1 t)).ne'
+    rw [e]
+    field_simp
+  · intro eq t i
+    have df : HasDerivAt f.1 (f.d1.1 t) t := (f.differentiable t).hasDerivAt
+    have e : (fun s => P s i) = fun s => Real.exp (f.1 0 - f.1 s) * P 0 i :=
+      funext fun s => congrFun (eq s) i
+    rw [e,eq t,Pi.smul_apply,smul_eq_mul]
+    exact ((df.const_sub (f.1 0)).exp.mul_const (P 0 i)).congr_deriv (by ring)
+
+theorem matched_parallel (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : a ≠ 0)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P) :
+    alongReference (ConformalTime.metric f) P ↔
+      ∀ t, Real.exp (f.1 0 - f.1 t) = currentWave B y a u t := by
+  obtain ⟨m,e⟩ := (matched_path_iff B initial seed y long deep hp scan unit run ha k P).mp path
+  have ne := null_clock ((match_cone B initial seed long deep hp scan k).mp m)
+  rw [reference_scale]
+  constructor
+  · intro par t
+    have d := congrFun ((par t).symm.trans (congrFun e t)) 0
+    rw [path.1,Pi.smul_apply,Pi.smul_apply,smul_eq_mul,smul_eq_mul] at d
+    exact mul_right_cancel₀ ne d
+  · intro eq t
+    rw [path.1,eq]
+    exact congrFun e t
+
+theorem affine_ratio (t : ℝ) :
+    deriv (affineClock f) t * Real.exp (f.1 0 - f.1 t)^2 = deriv (affineClock f) 0 := by
+  rw [(clock_rate f t).deriv,(clock_rate f 0).deriv,sq,← Real.exp_add,← Real.exp_add]
+  congr 1
+  ring
+
+theorem clock_flux_iff (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : 0 < a)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P) :
+    alongReference (ConformalTime.metric f) P ↔
+      ∀ t, Tendsto (fun b => deriv (affineClock f) t * gateEnergy B initial seed steps depth (P t) b)
+        (𝓝[≠] 0) (𝓝 (deriv (affineClock f) 0 * ((modes B).temperature * p * k 0 ^ 2))) := by
+  obtain ⟨_,_,_,_,_,energy,_,_⟩ := measured_spine B initial seed y long deep hp scan unit run ha
+  have ne := null_clock ((match_cone B initial seed long deep hp scan k).mp
+    (matched_transport B initial seed y long deep hp scan path).1)
+  have lim (t : ℝ) := (energy k P path t).const_mul (deriv (affineClock f) t)
+  rw [matched_parallel B initial seed f y long deep hp scan unit run ha.ne' path]
+  constructor
+  · intro eq t
+    have e := lim t
+    dsimp only at e
+    rw [← eq] at e
+    rw [← affine_ratio f t]
+    convert e using 2
+    ring
+  · intro test t
+    have e := tendsto_nhds_unique (test t) (lim t)
+    rw [← affine_ratio f t] at e
+    have temp := Conformal.Collective.temperature_pos (modes B)
+    have pos : 0 < deriv (affineClock f) t := by rw [(clock_rate f t).deriv]; positivity
+    have sqr : Real.exp (f.1 0 - f.1 t)^2 = currentWave B y a u t ^ 2 := by
+      apply mul_left_cancel₀ (show deriv (affineClock f) t * (modes B).temperature * p * k 0 ^ 2 ≠ 0
+        by positivity)
+      linear_combination e
+    exact (sq_eq_sq₀ (Real.exp_pos _).le (Real.sqrt_nonneg _)).mp sqr
+
+def fluxClock (steps depth : ℝ → ℕ) (p : ℝ) (P : ℝ → Vec 4) (C : ℝ → ℝ) :=
+  C 0 = 0 ∧ Differentiable ℝ C ∧
+  ∀ t, Tendsto (fun b => deriv C t * gateEnergy B initial seed steps depth (P t) b)
+    (𝓝[≠] 0) (𝓝 ((modes B).temperature * p * P 0 0 ^ 2))
+
+theorem flux_unique (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : 0 < a)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P)
+    (init : f.1 0 = 0) (eq : wave f = currentWave B y a u) (C : ℝ → ℝ) :
+    fluxClock B initial seed steps depth p P C ↔ C = affineClock f := by
+  have par := (matched_parallel B initial seed f y long deep hp scan unit run ha.ne' path).mpr
+    (fun t => by rw [init,zero_sub,← eq]; rfl)
+  have flux := (clock_flux_iff B initial seed f y long deep hp scan unit run ha path).mp par
+  have base : deriv (affineClock f) 0 = 1 := by rw [(clock_rate f 0).deriv,init,mul_zero,Real.exp_zero]
+  have ok : fluxClock B initial seed steps depth p P (affineClock f) := by
+    refine ⟨Conformal.Affine.origin _,fun t => (clock_rate f t).differentiableAt,fun t => ?_⟩
+    simpa only [base,one_mul,path.1] using flux t
+  refine ⟨?_,fun e => e.symm ▸ ok⟩
+  rintro ⟨origin,diff,test⟩
+  obtain ⟨_,_,_,_,_,energy,_,_⟩ := measured_spine B initial seed y long deep hp scan unit run ha
+  have ne := null_clock ((match_cone B initial seed long deep hp scan k).mp
+    (matched_transport B initial seed y long deep hp scan path).1)
+  have d (t : ℝ) : HasDerivAt (C - affineClock f) 0 t := by
+    have e := (tendsto_nhds_unique ((energy k P path t).const_mul (deriv C t)) (test t)).trans
+      (tendsto_nhds_unique (ok.2.2 t)
+        ((energy k P path t).const_mul (deriv (affineClock f) t)))
+    have temp := Conformal.Collective.temperature_pos (modes B)
+    have w : 0 < currentWave B y a u t := Real.sqrt_pos.mpr (run.1 t)
+    have slope := mul_right_cancel₀ (show (modes B).temperature *
+      (currentWave B y a u t ^ 2 * p) * k 0 ^ 2 ≠ 0 by positivity) e
+    exact ((diff t).hasDerivAt.sub (ok.2.1 t).hasDerivAt).congr_deriv (sub_eq_zero.mpr slope)
+  funext t
+  have e := is_const_of_deriv_eq_zero (fun r => (d r).differentiableAt)
+    (fun r => (d r).deriv) t 0
+  simpa [Pi.sub_apply,origin,ok.1,sub_eq_zero] using e
+
+theorem reference_unique (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p)
+    (unit : unitHidden B u) (run : CurrentRun B y a u) (ha : a ≠ 0)
+    {k : Vec 4} {P : ℝ → Vec 4} (path : matchedPath B initial seed y steps depth p k P)
+    (eq : wave f = currentWave B y a u) (G : Profile) :
+    alongReference (ConformalTime.metric G) P ↔ ∀ t, G.1 t = f.1 t + G.1 0 := by
+  rw [matched_parallel B initial seed G y long deep hp scan unit run ha path]
+  apply forall_congr'
+  intro t
+  rw [← eq,wave,Real.exp_injective.eq_iff]
+  constructor <;> intro e <;> linarith
+
+theorem clock_metric (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p) (x : Vec 4) (A : FrameTensor) :
+    (A.IsSymm ∧ -A 0 0 = deriv (affineClock f) (x 0) ∧
+      ∀ k, matched B initial seed steps depth p k → k ⬝ᵥ (A *ᵥ k) = 0) ↔
+      A = atPoint x (ConformalTime.metric f).g := by
+  have coord : atPoint x (ConformalTime.metric f).g =
+      Real.exp (2 * f.1 (x 0)) • minkowskiMatrix 4 := by ext i j; rfl
+  rw [coord,(clock_rate f _).deriv]
+  constructor
+  · rintro ⟨sym,e,nulls⟩
+    exact ((match_metric B initial seed long deep hp scan A sym).mp nulls).trans (by rw [e])
+  · rintro rfl
+    refine ⟨(minkowskiMatrix_isSymm _).smul _,by simp [minkowskiMatrix],?_⟩
+    apply (match_metric B initial seed long deep hp scan _ ((minkowskiMatrix_isSymm _).smul _)).mpr
+    simp [minkowskiMatrix]
+
+theorem flux_spine (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (hp : 0 < p)
+    (scan : axisScan B initial seed steps depth p) (unit : unitHidden B u)
+    (run : CurrentRun B y a u) (ha : 0 < a) :
+    let W := currentWave B y a u
+    let H := hiddenRead B y u
+    ∃ F : Profile, F.1 0 = 0 ∧ wave F = W ∧
+      (∃! P, matchedPath B initial seed y steps depth p ray P) ∧
+      (∀ k P, matchedPath B initial seed y steps depth p k P →
+        (∀ G : Profile, alongReference (ConformalTime.metric G) P ↔
+          ∀ t, G.1 t = F.1 t + G.1 0) ∧
+        ∀ C, fluxClock B initial seed steps depth p P C ↔ C = affineClock F) ∧
+      (∀ x : Vec 4, ∀ A : FrameTensor, (A.IsSymm ∧ -A 0 0 = deriv (affineClock F) (x 0) ∧
+        ∀ k, matched B initial seed steps depth p k → k ⬝ᵥ (A *ᵥ k) = 0) ↔
+        A = atPoint x (ConformalTime.metric F).g) ∧
+      ∀ x : Vec 4, einsteinL F (3 * (visibleCurrent B y 1 1 0 ^ 2 + H 0 ^ 2 - a^2)) x =
+        scanMatter W a x + scanCorrection W a (H 0 - a) x := by
+  obtain ⟨F,start,eq,path,_,_,_,field⟩ := measured_spine B initial seed y long deep hp scan unit run ha
+  exact ⟨F,start,eq,path,fun _ _ tr =>
+    ⟨reference_unique B initial seed F y long deep hp scan unit run ha.ne' tr eq,
+      flux_unique B initial seed F y long deep hp scan unit run ha tr start eq⟩,
+    clock_metric B initial seed F long deep hp scan,field⟩
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -6332,5 +6531,15 @@ end Chart
 #print axioms matched_path_iff
 #print axioms readings_metric
 #print axioms measured_spine
+#print axioms reference_connection
+#print axioms reference_iff
+#print axioms reference_scale
+#print axioms matched_parallel
+#print axioms affine_ratio
+#print axioms clock_flux_iff
+#print axioms flux_unique
+#print axioms reference_unique
+#print axioms clock_metric
+#print axioms flux_spine
 end
 end SpineCutBudget.Orbit
