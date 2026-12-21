@@ -687,6 +687,16 @@ This is an added readout with access to the microscopic currents. The sign is al
 
 The reflection uses the chosen target. The two solutions give Λ = −3a² and Λ = 0 under the prescribed source. A dynamical account still has to select the target and supply the source change described by [Orbit.offset_required](../checks/SpineOrbit.lean#L4228). This construction alone does not select a cosmic time direction.
 
+### Can one source rule keep Λ fixed across the feedback states?
+
+Yes, within the normalized frame model. Let L be the hidden load of spatial column 1, g its fixed total initial load, T the array temperature, p the response power and α the calibrated gravitational coupling. Add z times the metric to the gate stress. For any chosen Λ, [Orbit.reserve_unique](../checks/SpineOrbit.lean#L15524) forces
+
+    α z(L) = Λ + 3 T p L.
+
+[Orbit.reserve_range](../checks/SpineOrbit.lean#L15498) realizes every L in [0,g] for an isotropic active array with more than three modes. At Λ = 0 the fully visible state needs no correction and the fully hidden state needs α z = 3 T p g. This gives exactly the difference required by [Orbit.offset_required](../checks/SpineOrbit.lean#L4228). Requiring zero correction at L = 0 would select Λ = 0 as an additional boundary condition.
+
+[Orbit.reserve_balance](../checks/SpineOrbit.lean#L15550) shows that the rule works precisely at the assumed total load. At initial load C, [Orbit.reserve_field](../checks/SpineOrbit.lean#L15458) replaces L by L + g − C. The metric term is invisible to null contractions. The calculation determines the correction needed for separate solutions. It leaves open how the currents could produce that stress during a continuous change of state.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -726,6 +736,10 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Hidden load | [Orbit.reserve_unique](../checks/SpineOrbit.lean#L15524) | The common field equation fixes the metric correction as a function of hidden load throughout [0,g]. | Fixed Λ, calibrated coupling, isotropic array with more than three modes and fixed initial column load g. |
+| Hidden load | [Orbit.reserve_range](../checks/SpineOrbit.lean#L15498) | Every hidden load between zero and g occurs at total initial column load g. | Each value has its own solution. |
+| Hidden load | [Orbit.reserve_field](../checks/SpineOrbit.lean#L15458) | The field equation determines the metric offset from hidden and total initial load. | Normalized frame flow and prescribed gate stress plus a constant metric multiple. |
+| Hidden load | [Orbit.reserve_balance](../checks/SpineOrbit.lean#L15550) | The hidden-load formula works exactly when initial load equals g. | Tests column 1. No dynamical exchange law. |
 | Polarity feedback | [Orbit.polarity_feedback](../checks/SpineOrbit.lean#L15403) | A majority of correct hidden sign readings steers either orientation to the same expanding initial state. | More than three modes, isotropic response and a chosen reflection. The cosmological term changes. |
 | Polarity feedback | [Orbit.control_laws](../checks/SpineOrbit.lean#L15362) | The feedback step is involutive and preserves each weighted column load. | The word stays in memory. Load alone does not price the controller. |
 | Polarity feedback | [Orbit.control_hit](../checks/SpineOrbit.lean#L15377) | A correct vote delivers the prescribed target. | The reflection must map the reference input to that target. |
@@ -2289,6 +2303,10 @@ python3 tools/registration_map.py --route Orbit.polarity_feedback Orbit.boundary
 python3 tools/registration_map.py --route Orbit.polarity_feedback Orbit.polarity_majority
 python3 tools/registration_map.py --route Orbit.polarity_feedback Orbit.control_hit
 python3 tools/registration_map.py --route Orbit.control_price Orbit.control_hit
+python3 tools/registration_map.py --route Orbit.reserve_unique Orbit.reserve_range
+python3 tools/registration_map.py --route Orbit.reserve_unique Orbit.reserve_field
+python3 tools/registration_map.py --route Orbit.reserve_field Orbit.load_split
+python3 tools/registration_map.py --route Orbit.reserve_balance Orbit.metric_shift
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

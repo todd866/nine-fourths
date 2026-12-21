@@ -15450,6 +15450,119 @@ theorem polarity_feedback (pos : 0 < g) (active : 0 < power B)
   exact control_hit B v _ _ hit _ b w
     (polarity_majority B Z g pos active shape start silent hi times b w few)
 
+
+def reserveOffset (c Λ L : ℝ) :=
+  (Λ + 3 * ((modes B).temperature * power B) * L) /
+    couplingConstant (modes B).ħ (loadDensity B g c)
+
+theorem reserve_field (pos : 0 < g) (active : 0 < power B) (hc : 0 < c)
+    (f : Profile) (ev : FrameFlow B f g y) (init : f.1 0 = 0) (Λ z : ℝ) :
+    let α := couplingConstant (modes B).ħ (loadDensity B g c)
+    (∀ x, einsteinL f Λ x = α • (gateStress B f c x + z • minkowskiMatrix 4)) ↔
+      z = reserveOffset B g c Λ (hiddenLoad B f g y 1 + g - currentLoad B y 1 0) := by
+  intro α
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  have he : 0 < loadDensity B g c := by unfold loadDensity; positivity
+  have hp := mul_pos temp active
+  have ha : 0 < α := div_pos (by positivity) (mul_pos (modes B).hp he)
+  have sq : ContactGeometry.rate B (loadDensity B g c) c ^ 2 =
+      g * (modes B).temperature * power B := by
+    apply mul_left_cancel₀ (show 2*loadDensity B g c*c ≠ 0 by positivity)
+    rw [ContactGeometry.square B he hc]
+    unfold loadDensity
+    field_simp
+  have ode : Solves f (ContactGeometry.rate B (loadDensity B g c) c) := by
+    intro t
+    rw [sq,(frame_shape B f g y ev pos).2]
+  have field := (metric_shift f (gateStress B f c) _ α z).mpr
+    (profile_identity B f g y ev pos init he hc ode)
+  rw [sq] at field
+  have eq : (∀ x, einsteinL f Λ x = α • (gateStress B f c x + z • minkowskiMatrix 4)) ↔
+      Λ = 3 * (f.d1.1 0 ^ 2 - g * (modes B).temperature * power B) + α*z := by
+    constructor
+    · intro h
+      have e := (h 0).trans (field 0).symm
+      rw [einsteinL,einsteinL,add_right_inj] at e
+      have q := congrArg (fun A : FrameTensor => A 0 0) e
+      simp [minkowskiMatrix] at q
+      linarith
+    intro h
+    rw [h]
+    exact field
+  rw [eq,reserveOffset,eq_div_iff ha.ne',load_split B f g y ev pos active (by decide : (1 : Fin 4) ≠ 0)]
+  simp only [velocity,wave,init,neg_zero,Real.exp_zero,mul_one,neg_sq]
+  have cancel := mul_div_cancel₀ (f.d1.1 0 ^ 2) hp.ne'
+  unfold α at *
+  constructor <;> intro h <;> linarith
+
+theorem reserve_range (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (many : 3 < n)
+    (L : ℝ) (allowed : L ∈ Set.Icc 0 g) :
+    ∃ (f : Profile), ∃ Y, FrameFlow B f g Y ∧ f.1 0 = 0 ∧
+      currentLoad B Y 1 0 = g ∧ hiddenLoad B f g Y 1 = L := by
+  obtain ⟨lo,hi⟩ := allowed
+  have hp := mul_pos (Conformal.Collective.temperature_pos (modes B)) active
+  have p := mul_pos pos hp
+  have ha : 0 < clockRate B g := Real.sqrt_pos.mpr (by rwa [mul_assoc])
+  have sq : clockRate B g ^ 2 = g * ((modes B).temperature * power B) := by
+    rw [clockRate,mul_assoc,Real.sq_sqrt p.le]
+  let j := Real.sqrt ((g-L) * ((modes B).temperature * power B))
+  have jsq : j^2 = (g-L) * ((modes B).temperature * power B) :=
+    Real.sq_sqrt (mul_nonneg (sub_nonneg.mpr hi) hp.le)
+  have bound : |j| ≤ clockRate B g := by
+    rw [abs_of_nonneg (show 0 ≤ j from Real.sqrt_nonneg _)]
+    nlinarith [mul_nonneg lo hp.le]
+  obtain ⟨f,init,ode,slope⟩ := Conformal.InitialData.profile_exists ha bound
+  have ev := flow_realization B f g pos active shape fun t => by
+    rw [ode,sq,mul_assoc]
+  obtain ⟨Y,flow,h⟩ := arbitrary_hidden B f g _ ev pos active many lo
+  refine ⟨f,Y,flow,init,?_,h 1⟩
+  rw [load_split B f g Y flow pos active (by decide : (1 : Fin 4) ≠ 0),h]
+  simp [velocity,wave,init,slope,jsq,mul_div_cancel_right₀ _ hp.ne']
+
+
+theorem reserve_unique (pos : 0 < g) (active : 0 < power B) (hc : 0 < c)
+    (shape : form B = power B • spatialFrame) (many : 3 < n) (Λ : ℝ) (Z : ℝ → ℝ) :
+    let α := couplingConstant (modes B).ħ (loadDensity B g c)
+    (∀ (f : Profile) Y, FrameFlow B f g Y → f.1 0 = 0 → currentLoad B Y 1 0 = g →
+      ∀ x, einsteinL f Λ x = α • (gateStress B f c x +
+        Z (hiddenLoad B f g Y 1) • minkowskiMatrix 4)) ↔
+    Set.EqOn Z (reserveOffset B g c Λ) (Set.Icc 0 g) := by
+  intro α
+  constructor
+  · intro h L mem
+    obtain ⟨f,Y,ev,init,level,hid⟩ := reserve_range B g pos active shape many L mem
+    have e := (reserve_field B Y g pos active hc f ev init Λ _).mp (h f Y ev init level)
+    rwa [level,add_sub_cancel_right,hid] at e
+  intro h f Y ev init level
+  apply (reserve_field B Y g pos active hc f ev init Λ _).mpr
+  rw [level,add_sub_cancel_right]
+  apply h
+  constructor
+  · exact Finset.sum_nonneg fun i _ => div_nonneg (sq_nonneg _)
+      (Conformal.Collective.energy_pos (modes B) i).le
+  rw [load_split B f g Y ev pos active (by decide : (1 : Fin 4) ≠ 0)] at level
+  apply le_trans _ level.le
+  exact le_add_of_nonneg_right (div_nonneg (sq_nonneg _)
+    (mul_pos (Conformal.Collective.temperature_pos (modes B)) active).le)
+
+
+theorem reserve_balance (pos : 0 < g) (active : 0 < power B) (hc : 0 < c)
+    (f : Profile) (ev : FrameFlow B f g y) (init : f.1 0 = 0) (Λ : ℝ) :
+    let α := couplingConstant (modes B).ħ (loadDensity B g c)
+    (∀ x, einsteinL f Λ x = α • (gateStress B f c x +
+      reserveOffset B g c Λ (hiddenLoad B f g y 1) • minkowskiMatrix 4)) ↔
+      currentLoad B y 1 0 = g := by
+  intro α
+  have temp := Conformal.Collective.temperature_pos (modes B)
+  have he : 0 < loadDensity B g c := by unfold loadDensity; positivity
+  have ha : 0 < α := div_pos (by positivity) (mul_pos (modes B).hp he)
+  have slope := mul_pos (by norm_num : (0 : ℝ) < 3) (mul_pos temp active)
+  refine Iff.trans (reserve_field B y g pos active hc f ev init Λ _) ?_
+  rw [reserveOffset,reserveOffset,
+    div_left_inj₀ ha.ne',add_right_inj,mul_right_inj' slope.ne']
+  constructor <;> intro h <;> linarith
+
 end CurrentMetric
 
 end CountMetric
@@ -16336,5 +16449,9 @@ end QuarterField
 #print axioms control_hit
 #print axioms control_price
 #print axioms polarity_feedback
+#print axioms reserve_field
+#print axioms reserve_range
+#print axioms reserve_unique
+#print axioms reserve_balance
 end
 end SpineCutBudget.Orbit
