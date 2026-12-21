@@ -34793,6 +34793,163 @@ theorem funded_accuracy (hp : 0 < p) (lp : p < 1) {w ε : ℝ} (pos : 0 < w)
 end
 end ReserveRisk
 
+section ExactReserve
+noncomputable section
+variable (bath : ThermalBath) {p : ℝ}
+
+def fullReserve (p : ℝ) (n : ℕ) :=
+  reserveLevel bath p n n + max 0 (-reserveLevel bath p n 1)
+
+theorem final_gap_pos (hp : 0 < p) (lp : p < 1) {n : ℕ} (hn : 0 < n) :
+    0 < reserveLevel bath p n n := by
+  have h : 0 < cellStep p n := by unfold cellStep; positivity
+  have l : cellStep p n < 1/2 := by
+    unfold cellStep
+    rw [div_lt_iff₀ (by positivity)]
+    linarith [show (1:ℝ) ≤ n by exact_mod_cast hn]
+  rw [reserveLevel,cell_end,cellBias]
+  exact mul_pos bath.kT_pos (sub_pos.mpr (Real.log_lt_log h (by linarith)))
+
+theorem reserve_ceiling (hp : 0 < p) (lp : p < 1) {n : ℕ} (hn : 0 < n)
+    (u : ℕ → Bool) (w : ℝ) {i : ℕ} (hi : i ≤ n) :
+    spentAt (motorGaps bath p n) n i u w ≤ fullReserve bath p n := by
+  let g := reserveLevel bath p n
+  let S := fun j => spentAt (motorGaps bath p n) n j u w
+  have zero : S 0 = 0 := by simp [S,spentAt,loadedTape]
+  have step (j : ℕ) (h : j < n) :
+      S (j+1) = S j + g (j+1) * (tapeBit (u j) - tapeBit (u (j+1))) :=
+    spent_step _ h u w
+  have aux (j : ℕ) (hj : j+1 ≤ n) :
+      S (j+1) ≤ g (j+1) * (1 - tapeBit (u (j+1))) + max 0 (-g 1) := by
+    induction j with
+    | zero =>
+      rw [step 0 hn,zero]
+      cases h : u 0 <;> simp only [tapeBit,Bool.false_eq_true,ite_true,ite_false] <;>
+        linarith [le_max_left (0:ℝ) (-g 1),le_max_right (0:ℝ) (-g 1)]
+    | succ j ih =>
+      rw [step _ hj]
+      have h : g (j+1) ≤ g (j+1+1) := reserve_order bath hp lp (Nat.le_succ _) hj
+      have l : 0 ≤ 1 - tapeBit (u (j+1)) := by unfold tapeBit; split <;> norm_num
+      linarith [ih (by omega),mul_le_mul_of_nonneg_right h l]
+  have pos : 0 < g n := final_gap_pos bath hp lp hn
+  change S i ≤ g n + max 0 (-g 1)
+  cases i with
+  | zero => rw [zero]; exact add_nonneg pos.le (le_max_left _ _)
+  | succ j =>
+    apply le_trans (aux j hi)
+    have h : g (j+1) ≤ g n := reserve_order bath hp lp hi le_rfl
+    cases b : u (j+1) <;> simp [tapeBit] <;> linarith
+
+theorem reserve_witness (p : ℝ) {n : ℕ} (hn : 0 < n) (w : ℝ) :
+    ∃ x : Fin (n+1) → Bool, drawWork (motorGaps bath p n) n (tapeLoad x) w =
+      fullReserve bath p n := by
+  let g := reserveLevel bath p n
+  let x : Fin (n+1) → Bool := fun i => if i.val = 0 then decide (0 ≤ g 1) else decide (i.val < n)
+  refine ⟨x,?_⟩
+  rw [motor_draw]
+  have h : ∀ j ∈ Finset.range n, motorGaps bath p n j *
+      (tapeBit (tapeLoad x j) - tapeBit (tapeLoad x (j+1))) =
+      (if j = 0 then max 0 (-g 1) else 0) + (if j = n-1 then g n else 0) := by
+    intro j hj
+    have l := Finset.mem_range.mp hj
+    change g (j+1) * _ = _
+    by_cases z : j = 0
+    · subst j
+      by_cases a : n = 1
+      · subst n
+        simp [tapeLoad,x,tapeBit]
+        split <;> rename_i hh <;> simp only [max_def] <;> split <;> linarith
+      · have b : 1 < n := by omega
+        simp [tapeLoad,x,tapeBit,b,b.le,show 0 ≠ n-1 by omega]
+        split <;> rename_i hh <;> simp only [max_def] <;> split <;> linarith
+    · by_cases e : j+1 = n
+      · subst n; simp [tapeLoad,x,z,tapeBit]
+      · have b : j+1 < n := by omega
+        simp [tapeLoad,x,z,l,l.le,b,b.le,show j ≠ n-1 by omega]
+  rw [Finset.sum_congr rfl h,Finset.sum_add_distrib]
+  simp [hn,show n-1 < n by omega,fullReserve,g,add_comm]
+
+theorem reserve_exact (hp : 0 < p) (lp : p < 1) {n : ℕ} (hn : 0 < n) (w : ℝ) :
+    (∀ x : Fin (n+1) → Bool, ¬ runShort bath tapeLoad p n w x) ↔
+      fullReserve bath p n ≤ w := by
+  constructor
+  · intro h
+    obtain ⟨x,e⟩ := reserve_witness bath p hn w
+    exact le_of_not_gt (fun l => h x ⟨n,le_rfl,show w < drawWork _ _ _ _ by rw [e]; exact l⟩)
+  · rintro h x ⟨i,hi,l⟩
+    exact l.not_ge ((reserve_ceiling bath hp lp hn _ _ hi).trans h)
+
+theorem reserve_fair {n : ℕ} (hn : 0 < n) :
+    fullReserve bath (1/2) n = bath.kT * Real.log (2 * (n:ℝ) + 1) := by
+  have h := reserve_order bath (p := 1/2) (by norm_num) (by norm_num)
+    (Nat.zero_le 1) hn
+  have z : reserveLevel bath (1/2) n 0 = 0 := by
+    norm_num [reserveLevel,cellLevel,cellBias,show (1:ℝ)-1/2 = 1/2 by norm_num]
+  rw [z] at h
+  rw [fullReserve,max_eq_left (neg_nonpos.mpr h),add_zero,reserveLevel,cell_end,cellBias]
+  have x : 0 < cellStep (1/2) n := by unfold cellStep; positivity
+  have y : cellStep (1/2) n < 1 := by
+    simpa only [cell_end] using (cell_range (p := 1/2) (by norm_num) (by norm_num) (le_refl n)).2
+  rw [← Real.log_div (by linarith) x.ne']
+  congr 2
+  unfold cellStep
+  field_simp
+  ring
+
+def guardedMean (hp : 0 < p) (lp : p < 1) (n : ℕ) (w : ℝ) :=
+  ∑ x, (motorInputs hp lp n).prob x * (w -
+    ((fundedMotor (tapeEnergy (motorGaps bath p n) n))^[n] (loadedTape (tapeLoad x) w)).work)
+
+theorem reserve_operation (hp : 0 < p) (lp : p < 1) {n : ℕ} (hn : 0 < n)
+    {w : ℝ} (funds : fullReserve bath p n ≤ w) :
+    fundedError bath (motorInputs hp lp n) tapeLoad p n w = cellStep p n ∧
+    guardedMean bath hp lp n w = bath.kT * cellHeat p n := by
+  have eq (x : Fin (n+1) → Bool) :=
+    funded_agrees bath tapeLoad ((reserve_exact bath hp lp hn w).mpr funds x) (le_refl n)
+  unfold fundedError guardedMean
+  simp_rw [eq]
+  exact ⟨motor_error bath p n _ _ (motor_product hp lp n) w,
+    motor_mean bath p n _ _ (motor_product hp lp n) w⟩
+
+theorem guarded_mean_limit {B : Type} [Fintype B] [DecidableEq B]
+    (b : B) (d t s : ℝ) (n m : ℕ) (hp : 0 < writeChance d t) (lp : writeChance d t < 1) :
+    Tendsto (fun k => guardedMean bath hp lp k (fullReserve bath (writeChance d t) k))
+      atTop (𝓝 (bath.kT * driveInfo b d t s n m)) := by
+  apply (drive_swaps bath b d t s n m hp lp).2.2.congr'
+  filter_upwards [eventually_gt_atTop (0:ℕ)] with k hk
+  exact (reserve_operation bath hp lp hk le_rfl).2.symm
+
+theorem reserve_risk_zero (hp : 0 < p) (lp : p < 1) {n : ℕ} (hn : 0 < n) (w : ℝ) :
+    shortRisk bath (motorInputs hp lp n) tapeLoad p n w = 0 ↔ fullReserve bath p n ≤ w := by
+  rw [← reserve_exact bath hp lp hn w,shortRisk,Finset.sum_eq_zero_iff_of_nonneg]
+  · constructor
+    · intro h x bad
+      have e := h x (Finset.mem_univ _)
+      simp [bad,(motor_support hp lp n x).ne'] at e
+    · intro h x _
+      simp [h x]
+  · intro x _
+    split
+    · exact (motor_support hp lp n x).le
+    · exact le_rfl
+
+theorem fair_guarded {n : ℕ} (hn : 0 < n) (w : ℝ) :
+    let hp : (0:ℝ) < 1/2 := by norm_num
+    let lp : (1:ℝ)/2 < 1 := by norm_num
+    let r := 1 / (2 * ((n:ℝ)+1))
+    (shortRisk bath (motorInputs hp lp n) tapeLoad (1/2) n w = 0 ↔
+      bath.kT * Real.log ((1-r)/r) ≤ w) ∧
+    (bath.kT * Real.log ((1-r)/r) ≤ w →
+      fundedError bath (motorInputs hp lp n) tapeLoad (1/2) n w = r ∧
+      guardedMean bath hp lp n w = bath.kT * cellHeat (1/2) n) := by
+  intro hp lp r
+  have e : (1-r)/r = 2 * (n:ℝ) + 1 := by unfold r; field_simp; ring
+  have a : cellStep (1/2) n = r := by unfold cellStep r; field_simp
+  rw [e,← reserve_fair bath hn,← a]
+  exact ⟨reserve_risk_zero bath hp lp hn w,reserve_operation bath hp lp hn⟩
+end
+end ExactReserve
+
 end CurrentVote
 
 end FinitePeak
@@ -36964,5 +37121,14 @@ end QuarterField
 #print axioms funded_agrees
 #print axioms funded_error
 #print axioms funded_accuracy
+#print axioms final_gap_pos
+#print axioms reserve_ceiling
+#print axioms reserve_witness
+#print axioms reserve_exact
+#print axioms reserve_fair
+#print axioms reserve_operation
+#print axioms guarded_mean_limit
+#print axioms reserve_risk_zero
+#print axioms fair_guarded
 end
 end SpineCutBudget.Orbit

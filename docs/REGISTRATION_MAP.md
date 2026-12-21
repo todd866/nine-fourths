@@ -1659,6 +1659,18 @@ The proof adds the current bit times its current energy gap to the cumulative dr
 
 For the product preparation, [Orbit.funded_accuracy](../checks/SpineOrbit.lean#L34786) gives error below ε for all sufficiently large N whenever w > 0 and w ε > kT [h(p) + 2c]. At p = 1/2 a reserve above kT log(2)/ε suffices. This conservative guarantee leaves the minimum reserve open. The guard changes some trajectories, so the earlier mean draw limit applies only to the unrestricted motor. The gap profile still grows with N and the preparation, cursor and reservoir remain supplied resources.
 
+### How much energy must be available to execute every swap?
+
+Write g₁ and gₙ for the first and last signed gaps on a nonempty tape. By [Orbit.reserve_exact](../checks/SpineOrbit.lean#L34872) the least starting balance that covers every visit on every input word is
+
+    W = gₙ + max(0, −g₁).
+
+If the first gap is nonnegative, start with a one. Otherwise start with a zero. Set the intermediate bits to one and the final bit to zero. This word draws W by [Orbit.reserve_witness](../checks/SpineOrbit.lean#L34843). Every word has positive probability under the product law, so a smaller reserve gives positive overdraft risk for the unrestricted process. The guard prevents an actual overdraft by skipping an exchange.
+
+**Fair input.** For N cells the nominal error is r = 1/(2(N+1)). By [Orbit.fair_guarded](../checks/SpineOrbit.lean#L34936) the exact reserve for zero skips is kT log(2N+1) = kT log((1−r)/r). With 49 cells this gives 1% error and a reserve of kT log 99. This is a threshold for following the entire prescribed trajectory. A protocol allowed to skip swaps could meet a target error with less.
+
+**Mean draw.** With this length-dependent reserve, [Orbit.reserve_operation](../checks/SpineOrbit.lean#L34903) recovers the finite heat formula for the guarded process. By [Orbit.guarded_mean_limit](../checks/SpineOrbit.lean#L34914) mean draw approaches kT times the shared information, or kT log 2 for a fair bit. The growing reserve is available energy. Only the draw is debited. This does not account for restoring the cells and reservoir to their original joint state.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1698,6 +1710,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Exact reserve | [Orbit.final_gap_pos](../checks/SpineOrbit.lean#L34803) | The last cell has positive gap for every nonempty run. | The initial occupation lies strictly between zero and one. |
+| Exact reserve | [Orbit.reserve_ceiling](../checks/SpineOrbit.lean#L34813) | The last gap plus the negative part of the first bounds every cumulative draw. | The bound covers every word and visit. |
+| Exact reserve | [Orbit.reserve_witness](../checks/SpineOrbit.lean#L34843) | One word draws the full bound at the last visit. | The initial bit depends on the sign of the first gap. |
+| Exact reserve | [Orbit.reserve_exact](../checks/SpineOrbit.lean#L34872) | All words avoid overdraft exactly when the starting balance covers that bound. | The comparison concerns the unrestricted run on the programmed tape. |
+| Exact reserve | [Orbit.reserve_fair](../checks/SpineOrbit.lean#L34882) | For a fair write the exact reserve is kT log(2N+1). | N is the positive number of thermal cells. |
+| Exact reserve | [Orbit.reserve_operation](../checks/SpineOrbit.lean#L34903) | With sufficient reserve the guarded motor has exactly the original final error and mean draw. | The input word follows the independent thermal law. |
+| Exact reserve | [Orbit.guarded_mean_limit](../checks/SpineOrbit.lean#L34914) | With the exact reserve at each length the guarded mean draw approaches kT times the collective mutual information. | The initial write follows the first-slot law with both outcomes possible. |
+| Exact reserve | [Orbit.reserve_risk_zero](../checks/SpineOrbit.lean#L34922) | Zero probability of any unrestricted overdraft is equivalent to covering the worst-case reserve. | Every finite input word has positive probability. |
+| Exact reserve | [Orbit.fair_guarded](../checks/SpineOrbit.lean#L34936) | At nominal error r the exact fair-bit reserve for zero overdraft risk is kT log((1−r)/r). | The attainable r values are 1/(2(N+1)). |
 | Finite reserve | [Orbit.spent_step](../checks/SpineOrbit.lean#L34566) | A single visit changes cumulative draw by the gap times the occupation difference. | All prefixes use the same loaded tape and gap profile. |
 | Finite reserve | [Orbit.path_cap](../checks/SpineOrbit.lean#L34609) | A corrected terminal draw bounds every prefix draw on the same word. | Successive programmed gaps increase. |
 | Finite reserve | [Orbit.cap_mean](../checks/SpineOrbit.lean#L34656) | The mean of the path bound is controlled by initial and residual entropy plus a signed-gap correction. | Only individual occupations are prescribed. |
@@ -4759,6 +4780,15 @@ python3 tools/registration_map.py --route Orbit.funded_accuracy Orbit.funded_agr
 python3 tools/registration_map.py --route Orbit.funded_accuracy Orbit.motor_error
 python3 tools/registration_map.py --route Orbit.funded_accuracy Orbit.reserve_eventual
 python3 tools/registration_map.py --route Orbit.funded_accuracy Orbit.motor_product
+python3 tools/registration_map.py --route Orbit.reserve_ceiling Orbit.reserve_order
+python3 tools/registration_map.py --route Orbit.reserve_ceiling Orbit.spent_step
+python3 tools/registration_map.py --route Orbit.reserve_exact Orbit.reserve_witness
+python3 tools/registration_map.py --route Orbit.reserve_exact Orbit.reserve_ceiling
+python3 tools/registration_map.py --route Orbit.reserve_risk_zero Orbit.motor_support
+python3 tools/registration_map.py --route Orbit.fair_guarded Orbit.reserve_fair
+python3 tools/registration_map.py --route Orbit.fair_guarded Orbit.funded_agrees
+python3 tools/registration_map.py --route Orbit.guarded_mean_limit Orbit.motor_mean
+python3 tools/registration_map.py --route Orbit.guarded_mean_limit Orbit.drive_swaps
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
