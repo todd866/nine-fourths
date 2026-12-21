@@ -96,6 +96,12 @@ Subtract the idle budget at each depth before dividing by squared drive. The [ar
 
 A multiple of the metric contributes zero on every null ray. The flux and area tests therefore leave one scalar undetermined in each tensor comparison. [Orbit.tensor_unique](../checks/SpineOrbit.lean#L2237) shows what an independently known non-null contraction would add. The null horizon laws do not supply that datum.
 
+### Must the controller settle before the experiment?
+
+[Orbit.running_field](../checks/SpineOrbit.lean#L2414) allows a finite number of feedback steps for each nonzero drive. The resulting frequency sets both the energy per excitation and the odds used to prepare the contact word. As the drive tends to zero, feedback steps and contact depth can grow at unrelated rates. Both responses converge to the forms selected by the sign rule.
+
+The key is [Orbit.moving_ground](../checks/SpineOrbit.lean#L2272). Two nearby fixed odds bound the ground probability at every depth, so the fixed-odds convergence theorem controls the moving experiment. Each word still uses one bias throughout. This proof concerns measured labels and excess reset budgets. It does not assert that a finite feedback iterate already gives exact dephasing in the sign gate. The rule, word lengths, scales and drive rows remain inputs.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -135,6 +141,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Feedback | [Orbit.moving_ground](../checks/SpineOrbit.lean#L2272) | The ground probability tends to one minus the limiting odds. | The limiting odds lie strictly between zero and one. Each run has constant odds. |
+| Feedback | [Orbit.moving_last](../checks/SpineOrbit.lean#L2298) | The final spent probe approaches the selected excited population. | Contact depth diverges as the odds converge. |
+| Feedback | [Orbit.running_base](../checks/SpineOrbit.lean#L2371) | Finite feedback sets the contact odds and approaches the exact sign bias from any starting detuning. | The word length and update rule are given. |
+| Feedback | [Orbit.running_heat](../checks/SpineOrbit.lean#L2383) | The excitation response approaches the selected energy form. | The same iterate sets frequency and preparation odds. |
+| Feedback | [Orbit.running_reset](../checks/SpineOrbit.lean#L2397) | The excess reset response approaches the selected entropy form times kT. | Driven and idle runs share the finite controller state. |
+| Feedback | [Orbit.running_field](../checks/SpineOrbit.lean#L2414) | The finite fan criterion survives simultaneous feedback, contact and weak-drive limits. | Requires the field, calibration, bath identification and limiting flux match. |
 | Null directions | [Orbit.finite_field](../checks/SpineOrbit.lean#L2202) | A finite set of directions per point suffices for the flux hypothesis and area criterion for Einstein’s equation. | Requires exact limits, the supplied field and one responsive calibration per point. |
 | Null directions | [Orbit.fan_flux](../checks/SpineOrbit.lean#L2164) | The energy form agrees with scaled stress up to a metric term exactly when the flux tests pass. | The tests use null directions. |
 | Null directions | [Orbit.fan_area](../checks/SpineOrbit.lean#L2172) | The entropy form agrees with scaled Ricci up to a metric term exactly when the excess reset area tests pass. | Uses a positive bath scale and increasing contact depth. |
@@ -701,6 +713,12 @@ mkdir -p .lake
 )
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route Orbit.running_field Orbit.finite_field
+python3 tools/registration_map.py --route Orbit.running_field Orbit.moving_gain
+python3 tools/registration_map.py --route Orbit.running_field Orbit.moving_pop
+python3 tools/registration_map.py --route Orbit.running_field PairBalance.transport
+python3 tools/registration_map.py --route Orbit.running_field ContactField.frequency_limit
+python3 tools/registration_map.py --route Orbit.running_field ContactField.bank_exact
 python3 tools/registration_map.py --route Orbit.finite_field LedgerFromRecords.symm_eq_smul_minkowski_of_fan_vanish
 python3 tools/registration_map.py --route Orbit.finite_field Orbit.fan_flux
 python3 tools/registration_map.py --route Orbit.finite_field Orbit.fan_area

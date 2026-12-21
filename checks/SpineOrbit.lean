@@ -2245,6 +2245,211 @@ theorem tensor_unique {A C : Matrix (Fin d) (Fin d) ℝ}
   rw [zero,zero_smul] at h
   exact sub_eq_zero.mp h
 
+
+open PairBalance PairBalance.Supply
+
+theorem cooler_ground {r : ℝ} (hr : 0 < r) (le : q ≤ r) (j : ℕ) :
+    (ladder P hr j).p 0 ≤ (ladder P hq j).p 0 := by
+  suffices ∀ m, below (ladder P hr j) m ≤ below (ladder P hq j) m by
+    simpa [below] using this 1
+  induction j with
+  | zero => intro m; simp [below,starts]
+  | succ j ih =>
+    rintro (_|m)
+    · simp [below]
+    rw [transport (realizes P hr),transport (realizes P hq)]
+    have gap : below (ladder P hr j) m ≤ below (ladder P hr j) (m+2) := by
+      simp only [below,Finset.sum_range_succ]
+      linarith [(ladder P hr j).nonneg m,(ladder P hr j).nonneg (m+1)]
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith only [mul_nonneg (sub_nonneg.mpr le) (sub_nonneg.mpr gap),
+      mul_nonneg (by positivity : 0 ≤ q * (1+r)) (sub_nonneg.mpr (ih m)),
+      mul_nonneg (by positivity : 0 ≤ 1+r) (sub_nonneg.mpr (ih (m+2)))]
+
+variable {odds : ℝ → ℝ} (pos : ∀ t, 0 < odds t)
+
+include hq in
+theorem moving_ground (lt : q < 1) (tune : Tendsto odds (𝓝[≠] 0) (𝓝 q))
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) :
+    Tendsto (fun t => (ladder P (pos t) (depth t)).p 0) (𝓝[≠] 0) (𝓝 (1-q)) := by
+  have fixedLim (r : ℝ) (hr : 0 < r) (one : r < 1) :
+      Tendsto (fun t => (ladder P hr (depth t)).p 0) (𝓝[≠] 0) (𝓝 (1-r)) := by
+    have e := (PairBalance.converges hr one (realizes P hr) 0).comp deep
+    rw [show (geom r hr.le one).p 0 = 1-r by change (1-r)*r^0 = _; simp] at e
+    exact e
+  apply tendsto_order.2
+  constructor
+  · intro b hb
+    obtain ⟨r,h,l⟩ := exists_between (lt_min lt (show q < 1-b by linarith))
+    obtain ⟨one,z⟩ := lt_min_iff.mp l
+    have hr := hq.trans h
+    filter_upwards [tune.eventually (gt_mem_nhds h),
+      (fixedLim r hr one).eventually (lt_mem_nhds (show b < 1-r by linarith))] with t small big
+    exact lt_of_lt_of_le big (cooler_ground P (pos t) hr (le_of_lt small) _)
+  · intro b hb
+    obtain ⟨r,h,l⟩ := exists_between (max_lt hq (show 1-b < q by linarith))
+    obtain ⟨hr,z⟩ := max_lt_iff.mp h
+    filter_upwards [tune.eventually (lt_mem_nhds l),
+      (fixedLim r hr (l.trans lt)).eventually (gt_mem_nhds (show 1-r < b by linarith))] with t big small
+    exact lt_of_le_of_lt (cooler_ground P hr (pos t) (le_of_lt big) _) small
+
+
+include hq in
+theorem moving_last (lt : q < 1) (tune : Tendsto odds (𝓝[≠] 0) (𝓝 q))
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) :
+    Tendsto (fun t => last P (pos t) (depth t)) (𝓝[≠] 0) (𝓝 (excited q)) := by
+  simp only [last_eq,fraction]
+  have e := ((moving_ground P hq pos lt tune deep).const_sub 1).div
+    (tune.const_add 1) (by positivity)
+  rw [sub_sub_cancel] at e
+  exact e
+
+
+include hq in
+theorem moving_pop (lt : q < 1) (tune : Tendsto odds (𝓝[≠] 0) (𝓝 q))
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (a : ℝ) :
+    Tendsto (fun t => (pop (last P (pos t) (depth t)) (t*a) -
+      last P (pos t) (depth t)) / t^2) (𝓝[≠] 0) (𝓝 (contrast q * a^2)) := by
+  have h := moving_last P hq pos lt tune deep
+  have s := Response.response 0 a
+  simp only [Response.after,Response.contrast,excited,zero_div,mul_zero,sub_zero,one_mul,zero_add] at s
+  simpa only [pop,add_sub_cancel_left,mul_div_assoc,Response.contrast] using
+    ((h.const_mul 2).const_sub 1).mul s
+
+include hq in
+/-- The divided difference from ContactField.weak_gain works when both
+endpoints drift with the finite controller state. -/
+theorem moving_gain (lt : q < 1) (tune : Tendsto odds (𝓝[≠] 0) (𝓝 q))
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (a : ℝ) :
+    Tendsto (fun t => ContactField.gain P (pos t) (depth t) (t*a) / t^2) (𝓝[≠] 0)
+      (𝓝 (contrast q * a^2 * (-Real.log q))) := by
+  let x := fun t => last P (pos t) (depth t)
+  let y := fun t => pop (x t) (t*a)
+  have hx : Tendsto x (𝓝[≠] 0) (𝓝 (excited q)) := moving_last P hq pos lt tune deep
+  have hy : Tendsto y (𝓝[≠] 0) (𝓝 (excited q)) := by
+    have t : Tendsto (fun t : ℝ => t) (𝓝[≠] 0) (𝓝 0) := nhdsWithin_le_nhds
+    simpa [y,pop] using hx.add (((hx.const_mul 2).const_sub 1).mul ((Real.continuous_sin.continuousAt.tendsto.comp (t.mul_const a)).pow 2))
+  have p : 0 < excited q := by unfold excited; positivity
+  have b : 0 < 1 - excited q := by
+    unfold excited
+    exact sub_pos.mpr ((div_lt_one (by positivity)).mpr (by linarith))
+  have sx := hx.const_sub 1
+  have sy := hy.const_sub 1
+  have e := (moving_pop P hq pos lt tune deep a).mul
+    ((term_limit p hx hy).sub (term_limit b sx sy))
+  have log : -Real.log (excited q) - 1 - (-Real.log (1-excited q) - 1) = -Real.log q := by
+    rw [show 1-excited q = 1/(1+q) by unfold excited; field_simp; ring]
+    unfold excited
+    rw [Real.log_div hq.ne' (by positivity),Real.log_div one_ne_zero (by positivity),Real.log_one]
+    ring
+  rw [log] at e
+  apply e.congr'
+  filter_upwards [hx.eventually (lt_mem_nhds p),hy.eventually (lt_mem_nhds p),
+    sx.eventually (lt_mem_nhds b),sy.eventually (lt_mem_nhds b)] with t h₁ h₂ h₃ h₄
+  rw [ContactField.gain_eq,Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub,
+    Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+  change (y t - x t) / t^2 * _ = (Real.negMulLog (y t) + Real.negMulLog (1-y t) -
+    (Real.negMulLog (x t) + Real.negMulLog (1-x t))) / t^2
+  rw [div_mul_eq_mul_div]
+  congr 1
+  linear_combination term_eq h₁ h₂ + term_eq h₃ h₄
+
+variable (C : Design d n) (seed : Fin n → ℝ)
+
+def running (j : ℕ) : ArrayData d n where
+  ħ := C.ħ
+  hp := C.hp
+  κ := C.κ
+  kp := C.kp
+  row := C.row
+  ω i := frequency C.κ (C.extra i) (seed i) j
+  wp i := mul_pos C.kp (div_pos (neg_pos.mpr
+    (Real.log_neg (Real.sigmoid_pos _) (Real.sigmoid_lt_one _))) (by positivity))
+
+variable {steps : ℝ → ℕ}
+
+theorem running_base (long : Tendsto steps (𝓝[≠] 0) atTop) (i : Fin n) :
+    Tendsto (fun t => (running C seed (steps t)).base i) (𝓝[≠] 0) (𝓝 ((modes C).base i)) := by
+  have e := (continuous_sigmoid.continuousAt.tendsto.comp
+    (ContactField.convergent (C.extra i) (seed i))).comp long
+  rw [target_eq] at e
+  have b := (bias_iff ((modes C).valid i).1 ((modes C).valid i).2 (C.extra i)).mp
+    (bank_exact C.hp C.kp C.extra C.row i)
+  rw [b]
+  simp only [ArrayData.base,running,frequency_base C.kp]
+  exact e
+
+
+theorem running_heat (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (u : Fin d → ℝ) :
+    Tendsto (fun t => ContactField.heat (running C seed (steps t)) initial depth u t)
+      (𝓝[≠] 0) (𝓝 (u ⬝ᵥ ((modes C).form (modes C).energyWeight *ᵥ u))) := by
+  rw [ArrayData.quadratic]
+  unfold ContactField.heat
+  apply tendsto_finsetSum
+  intro i _
+  simp only [ContactField.born,ArrayData.energyWeight,mul_assoc ((modes C).ħ * (modes C).ω i)]
+  have w := ((frequency_limit C.κ (C.extra i) (seed i)).comp long).const_mul C.ħ
+  exact w.mul (moving_pop (initial i) ((modes C).valid i).1
+    (fun t => ((running C seed (steps t)).valid i).1) ((modes C).valid i).2
+    (running_base C seed long i) deep (C.row i ⬝ᵥ u))
+
+theorem running_reset (B : ThermalBath) (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (u : Fin d → ℝ) :
+    Tendsto (fun t => excessSignal (running C seed (steps t)) initial B depth u t)
+      (𝓝[≠] 0) (𝓝 (B.kT * (u ⬝ᵥ ((modes C).form (modes C).entropyWeight *ᵥ u)))) := by
+  rw [ArrayData.quadratic,Finset.mul_sum]
+  unfold excessSignal
+  apply tendsto_finsetSum
+  intro i _
+  simp only [contact_excess,mul_div_assoc,ArrayData.entropyWeight]
+  rw [mul_right_comm (Response.contrast ((modes C).base i))]
+  exact (moving_gain (initial i) ((modes C).valid i).1
+    (fun t => ((running C seed (steps t)).valid i).1) ((modes C).valid i).2
+    (running_base C seed long i) deep (C.row i ⬝ᵥ u)).const_mul _
+
+
+/-- Each experiment runs finitely many controller steps before preparing its
+contact word. The two lengths need no prescribed relative rate. -/
+theorem running_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (design : M → Design d n) (start : M → Fin n → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (design x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => excessSignal (running (design x) (start x) (steps t)) (seed x) (bath x) depth u t -
+        ContactField.heat (running (design x) (start x) (steps t)) (seed x) depth u t) (𝓝[≠] 0) (𝓝 0))
+    (flux : ∀ x, ∀ k ∈ fan hd, Tendsto (fun t => ContactField.heat (running (design x) (start x) (steps t)) (seed x) depth k t)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x, ∀ k ∈ fan hd, Tendsto (fun t => excessSignal (running (design x) (start x) (steps t)) (seed x) (bath x) depth k t)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  let A := fun x => modes (design x)
+  have flux' : ∀ x, ∀ k ∈ fan hd, Tendsto (ContactField.heat (A x) (seed x) depth k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k)) := by
+    intro x k hk
+    rw [← tendsto_nhds_unique (running_heat (seed x) (design x) (start x) long deep k)
+      (flux x k hk)]
+    exact energy_limit _ _ deep k
+  have test' : ∀ x, ∃ u i, (A x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => excessSignal (A x) (seed x) (bath x) depth u t -
+        ContactField.heat (A x) (seed x) depth u t) (𝓝[≠] 0) (𝓝 0) := by
+    intro x
+    obtain ⟨u,i,hit,e⟩ := test x
+    refine ⟨u,i,hit,?_⟩
+    have lim := (running_reset (seed x) (design x) (start x) (bath x) long deep u).sub
+      (running_heat (seed x) (design x) (start x) long deep u)
+    have h := (excess_limit (A x) (seed x) (bath x) deep u).sub
+      (energy_limit (A x) (seed x) deep u)
+    exact (tendsto_nhds_unique lim e) ▸ h
+  rw [← finite_field hd F A seed deep bath temp test' flux']
+  refine forall_congr' fun x => forall_congr' fun k => forall_congr' fun _ => ?_
+  have a := running_reset (seed x) (design x) (start x) (bath x) long deep k
+  have b := excess_limit (A x) (seed x) (bath x) deep k
+  exact ⟨fun h => (tendsto_nhds_unique a h) ▸ b,fun h => (tendsto_nhds_unique b h) ▸ a⟩
+
 end Drive
 #print axioms bounds
 #print axioms funds
@@ -2404,5 +2609,14 @@ end Drive
 #print axioms null_agree
 #print axioms finite_field
 #print axioms tensor_unique
+#print axioms cooler_ground
+#print axioms moving_ground
+#print axioms moving_last
+#print axioms moving_pop
+#print axioms moving_gain
+#print axioms running_base
+#print axioms running_heat
+#print axioms running_reset
+#print axioms running_field
 end
 end SpineCutBudget.Orbit
