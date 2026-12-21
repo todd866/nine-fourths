@@ -4,7 +4,7 @@ import Lean
 Extract declaration uses for the registration map, including uses within
 a file. Like Connectivity.lean, read proof bodies from the private environment.
 The exported graph is scoped to the registration modules reached from the
-reset and memory entries. It excludes external premises from other modules.
+reset, contact and memory entries. It excludes external premises from other modules.
 -/
 
 open Lean
@@ -71,5 +71,6 @@ def main (args : List String) : IO Unit := do
   initSearchPath (← findSysroot)
   unsafe enableInitializersExecution
   let env ← importModules #[{ module := `Unification.RegistrationHeat.StreamReset },
+      { module := `Unification.RegistrationHeat.PairBalance },
       { module := `Unification.RegistrationHeat.RecordMemory }] {} (loadExts := true) (level := .private)
   IO.FS.withFile path .write (RegistrationMap.exportGraph env)

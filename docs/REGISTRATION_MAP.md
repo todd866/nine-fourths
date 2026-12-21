@@ -69,6 +69,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Memory reuse | [StreamReset.area_cost](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L179) | Clearing costs more than the absolute temperature-scaled entropy–area target. | Calibrated coupled controller with specified initial data and no retained record. |
 | Memory reuse | [StreamReset.reuse_correlated](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L236) | Cumulative heat plus the temperature-scaled sum of mutual information obeys a linear lower bound. | Fixed probes, finite memory and the same two marginals at every step. |
 | Memory reuse | [StreamReset.unbounded_heat](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L253) | Cumulative heat tends to infinity. | Each incoming pair is independent of the current finite memory at a fixed probe setting. |
+| Ladder contact | [PairBalance.reversible](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L24) | Repeating the contact undoes it. | Keep the same probe and ladder. |
+| Ladder contact | [PairBalance.conserves](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L28) | Total excitation count stays fixed. | The probe gap equals one ladder step. |
+| Ladder contact | [PairBalance.classification](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L90) | The ladder marginal returns exactly for geometric weights. | Independent input with positive excitation odds q. |
+| Ladder contact | [PairBalance.joint](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L101) | Stationarity of the ladder restores the joint input law. | Independent probe and stationary ladder marginal. |
+| Ladder contact | [PairBalance.long_run](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L135) | The limiting average distribution is stationary. | Fresh identical probes and normalized pointwise limits of time averages. |
+| Ladder contact | [PairBalance.digits](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L167) | The measured digits have the independent thermal law. | Stationarity and residue-class readout. |
+| Ladder contact | [PairBalance.observed_schedule](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L186) | The limiting law fixes the digit entropy limit. Separation and passivity select powers of the radix. | Normalized average limit, residue readout and a phase law representing the outgoing spectrum. |
 
 ## How the proofs connect
 
@@ -77,6 +84,14 @@ In the first export, the proof of `einstein_iff_orbit` uses `tight_bits`, which 
 The first export showed two separate results. The new joint theorem `HorizonTest.incompatible` depends on both `PhaseGate.orientation` and `PhaseOrbit.einstein_iff_orbit`. When the two constructions share even one future null direction’s Ricci contraction, the controller requires a negative area change somewhere. The original lost registrars require nonnegative heat. The field equation equates that heat with a positive multiple of the area change, so the two requirements conflict.
 
 A candidate extension assigns independent heat ledgers to outgoing and incoming streams. Their **difference** is the net heat. Under this extra hypothesis, `HorizonTest.reversal` requires a change in which stream dominates. No individual stream needs a negative count. The reversal concerns the net transfer, while the preferred direction of registration stays fixed. The factor 23/16 comes from evaluating this controller’s gain at half contrast. It is model dependent. The local witnesses below realize that reversal.
+
+## Where the thermal law comes from
+
+An excited two-state probe gives a ladder one quantum. A ground-state probe takes one if available. Repeating the exchange with the same probe undoes it. Replacing the probe with a fresh independent one defines a different experiment.
+
+Suppose the average level populations in the second experiment converge and retain total mass one. Shifting the average by one contact changes only its endpoints, so the limiting marginal is stationary. Balance at the ground level and then each successive level gives p(n+1) = q p(n), where q is the probe’s excited-to-ground odds. Normalization forces q below one and fixes p(0) = 1 − q.
+
+This derives the geometric distribution used by the digit model. The harmonic spacing result still requires separation and passivity at every depth. It selects relative harmonics for encoding records. The probe odds, the absolute physical frequency, convergence and the link to horizon geometry remain separate inputs or open questions.
 
 ## What the two probes measure
 
@@ -94,19 +109,21 @@ At a fixed setting, finite memory can absorb at most the logarithm of its state 
 
 ## Rebuild and search
 
-From a clean source checkout with the project toolchain, build the two entry modules and export their registration dependencies. Run the exporter only on trusted Lean modules. It loads compiled initializers.
+From a clean source checkout with the project toolchain, build the three entry modules and export their registration dependencies. Run the exporter only on trusted Lean modules. It loads compiled initializers.
 
 ```sh
 mkdir -p .lake
 (
   cd lean/mathlib
-  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.RecordMemory &&
+  lake build Unification.RegistrationHeat.StreamReset Unification.RegistrationHeat.PairBalance Unification.RegistrationHeat.RecordMemory &&
   lake env lean --run scripts/RegistrationMap.lean ../../.lake/registration.jsonl
 ) &&
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route PairBalance.observed_schedule PairBalance.shift
+python3 tools/registration_map.py --route PairBalance.observed_schedule Shared.Ladder.selected
 python3 tools/registration_map.py --route QuadratureStreams.observed_stress Driven.field
 python3 tools/registration_map.py --route QuadratureStreams.area_law PhaseOrbit.witness
 python3 tools/registration_map.py --route StreamReset.area_cost QuadratureStreams.heat_law
@@ -126,4 +143,4 @@ WHERE uses_from LIKE '%.PhaseOrbit.squeeze'
 - `snapshot` records the source commit and comparison commit. `item.file_status` compares the entire source file to that baseline. An identical file can still be outside the main library import tree.
 - `reading` joins this guide to source locations. Building checks every table link against the exported name, module and source line. Rebuild the Lean modules before exporting after any source change.
 - `edge` stores directed references, including those within a module. `dependencies` resolves both endpoints. A statement reference takes precedence over a body reference. Bodies include proofs, definitions and generated helpers attributed to their parent declarations. A path shows formal use, which can include a type or definition shared by several models.
-- The [whole-library report](CONNECTIVITY.md) measures cross-module uses. This export only covers selected registration modules reachable from the two entries. It excludes other namespaces, the separate `checks/` constructors from automatic extraction and work outside the registration brief. Counts from the two exports have different denominators.
+- The [whole-library report](CONNECTIVITY.md) measures cross-module uses. This export only covers selected registration modules reachable from the three entries. It excludes other namespaces, the separate `checks/` constructors from automatic extraction and work outside the registration brief. Counts from the two exports have different denominators.
