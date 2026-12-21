@@ -1,11 +1,18 @@
-"""Tests for tools/folding/triplet_order.py.
+"""Tests for tools/folding.
 
-Only the parts that run on plain Python are covered: alignment parsing, the gap
-filters, and the local three-site test. The model fitting needs numpy and is not
-exercised here; its own correctness check is the tool's `--control` mode, which
-reruns the whole pipeline on data drawn from the fitted model.
+Mostly the parts that run on plain Python: alignment parsing, the gap filters, the
+local three-site test, and the join of structures to published rates. The fitting of
+the sequence model needs numpy and is not exercised here; its own correctness check is
+the tool's `--control` mode, which reruns the whole pipeline on data drawn from the
+fitted model. The few tests of the rate fits are skipped where numpy or scipy is
+missing.
 """
+import contextlib
+import csv
+from importlib.util import find_spec
+import io
 from pathlib import Path
+import random
 import sys
 import tempfile
 import unittest
@@ -183,6 +190,147 @@ class StructureTests(unittest.TestCase):
         self.assertAlmostEqual(hit2, 0.1)
         self.assertAlmostEqual(base2, 0.1)
         self.assertGreater(p2, 0.2)
+
+
+def tool(name: str):
+    """Import one of the scripts in tools/folding."""
+    sys.path.insert(0, str(TOOLS))
+    try:
+        return __import__(name)
+    finally:
+        sys.path.pop(0)
+
+
+def published(chain, rate, temperature=25, ph=7, folding="Two"):
+    """A row of the rates table, with invented values. `chain` is "1ABC A"."""
+    pdb_id, letter = chain.split()
+    return {"PDB Id": pdb_id, "Chain": letter, "Name": f"PROTEIN {chain}",
+            "Protein Length": 100, "Structural Class": "A", "Folding Type": folding,
+            "Contact Order": 12.5, "ln kf": rate, "Temperature": temperature, "pH": ph}
+
+
+def tables(rates, measured=None):
+    """Write a rates table and a table of structures. By default there is a structure
+    row for every row of the rates table, which is what a chain listed twice gave."""
+    if measured is None:
+        measured = [(row["PDB Id"], row["Chain"], 2.5) for row in rates]
+    folder = Path(tempfile.mkdtemp())
+    with (folder / "rates.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rates[0]))
+        writer.writeheader()
+        writer.writerows(rates)
+    with (folder / "ranks.csv").open("w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["pdb", "chain", "residues", "lro", "align_mean"])
+        writer.writerows((pdb_id, chain, 100, lro, 40.0) for pdb_id, chain, lro in measured)
+    return folder / "ranks.csv", folder / "rates.csv"
+
+
+class RateJoinTests(unittest.TestCase):
+    """What tools/folding/compare.py does where the rates table is not clear about a
+    chain, and what one side of a hold-out split may contain."""
+
+    def join(self, rates, measured=None):
+        """The chains that got a rate, with it, and what was printed."""
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            rows = tool("compare").load(*tables(rates, measured))
+        return [(row["pdb"], row["ln_kf"]) for row in rows], said.getvalue()
+
+    def test_a_chain_with_two_rates_is_left_out_and_named(self):
+        """The case in the published table: one chain, once multi-state and once
+        two-state. The later row used to replace the earlier, for both structure rows."""
+        twice = [published("1AAA A", 8.5, 22.5, folding="Multi"),
+                 published("1AAA A", 8.0, 20)]
+        for order in (twice, twice[::-1]):
+            rows, said = self.join(order + [published("2BBB A", 3.0)])
+            self.assertEqual(rows, [("2BBBA", 3.0)])
+            self.assertIn("1AAA A", said)
+            self.assertIn("Multi at ln kf 8.5", said)
+            self.assertIn("Two at ln kf 8.0", said)
+
+    def test_one_measurement_under_two_chains_counts_for_neither(self):
+        rows, said = self.join([published("1AAA A", 2.7, 20), published("2BBB A", 3.0),
+                                published("3CCC A", "2.70", "20.0")])
+        self.assertEqual(rows, [("2BBBA", 3.0)])
+        self.assertIn("1AAA A and 3CCC A", said)
+
+    def test_the_same_rate_under_other_conditions_is_kept(self):
+        rows, said = self.join([published("1AAA A", 7.33, ph=7),
+                                published("2BBB A", 7.33, ph=5)])
+        self.assertEqual(rows, [("1AAAA", 7.33), ("2BBBA", 7.33)])
+        self.assertEqual(said, "")
+
+    def test_a_structure_listed_twice_is_one_row(self):
+        rows, _ = self.join([published("1AAA A", 4.0)],
+                            [("1AAA", "A", 2.5), ("1AAA", "A", 2.5)])
+        self.assertEqual(rows, [("1AAAA", 4.0)])
+
+    def test_a_structure_with_two_measurements_is_left_out_and_named(self):
+        rows, said = self.join([published("1AAA A", 4.0), published("2BBB A", 3.0)],
+                               [("1AAA", "A", 2.5), ("1AAA", "A", 1.5),
+                                ("2BBB", "A", 2.0)])
+        self.assertEqual(rows, [("2BBBA", 3.0)])
+        self.assertIn("1AAA A", said)
+
+    def test_a_split_never_divides_a_protein(self):
+        """Names repeat as they do in the table: homologues, and a chain given twice."""
+        split = tool("compare").split
+        proteins = ["a", "b", "c", "b", "d", "e", "f", "e", "g", "e", "h", "i"]
+        rng = random.Random(1)
+        for _ in range(500):
+            order = rng.sample(range(9), 9)
+            test, train = split(proteins, order, 4)
+            self.assertEqual(sorted(test + train), list(range(12)))
+            self.assertFalse({proteins[i] for i in test} & {proteins[i] for i in train})
+            self.assertGreaterEqual(len(test), 4)
+
+    def test_the_committed_measurements_have_one_row_per_chain(self):
+        with (REPO_ROOT / "docs/data/folding_depth.csv").open(newline="") as handle:
+            chains = [(row["pdb"], row["chain"]) for row in csv.DictReader(handle)]
+        self.assertEqual(len(chains), len(set(chains)))
+
+
+@unittest.skipUnless(find_spec("numpy") and find_spec("scipy"), "needs numpy and scipy")
+class RateFitTests(unittest.TestCase):
+    """The fits in tools/folding/compare.py and pricedecomp.py, on made-up rows."""
+
+    def test_a_chain_is_not_predicted_from_its_own_copy(self):
+        """Every chain sits at zero but one, which is given twice and far away. With a
+        copy on each side of a split the far one is predicted exactly, R^2 near 1."""
+        rows = [{"pdb": f"c{i}", "protein": f"c{i}", "lro": 0.0,
+                 "ln_kf": 0.1 * (-1) ** i} for i in range(28)]
+        rows += [{"pdb": "far", "protein": "far", "lro": 1.0, "ln_kf": 100.0}] * 2
+        mean, _, _ = tool("compare").holdout(rows, ["lro"], 200, 1 / 3, 1)
+        self.assertLess(mean, 0.0)
+
+    def test_a_held_out_class_is_predicted_from_the_other_classes_alone(self):
+        """Classes A and B follow one line. Everything a fit must not touch when A is
+        held out sits far off it: no class label, a class too small to use, and a
+        class-B copy of a protein in A."""
+        compare = tool("compare")
+
+        def row(name, sclass, lro, rate):
+            return {"pdb": name, "protein": name, "sclass": sclass, "lro": lro,
+                    "ln_kf": rate}
+        rows = [row(f"{c}{i}", c, float(i), 3.0 - 2.0 * i) for c in "AB" for i in range(12)]
+        rows += [row(f"none{i}", "", 1.0, 900.0) for i in range(12)]
+        rows += [row(f"small{i}", "A/B", 1.0, -900.0) for i in range(3)]
+        rows += [row("A0", "B", 5.0, 900.0)]
+        self.assertEqual(compare.classes(rows), ["A", "B"])
+        (truth, predicted), = compare.class_holdout(rows, ["lro"], ["A"])
+        self.assertEqual(len(truth), 12)
+        self.assertAlmostEqual(compare.r_squared(truth, predicted), 1.0, places=9)
+
+    def test_the_price_script_uses_the_same_join(self):
+        """It used to have its own, with the same fault."""
+        ranks, rates = tables([published("1AAA A", 8.5, 22.5, folding="Multi"),
+                               published("1AAA A", 8.0, 20), published("2BBB A", 3.0)])
+        compliances = ranks.with_name("compliances.txt")
+        compliances.write_text("1AAA,A,100,1.0 2.0\n2BBB,A,100,1.0 3.0\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rows = tool("pricedecomp").load(ranks, rates, compliances)
+        self.assertEqual(len(rows), 1)
 
 
 if __name__ == "__main__":

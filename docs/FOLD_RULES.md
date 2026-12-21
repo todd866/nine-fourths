@@ -174,7 +174,7 @@ of the chain's own couplings.
 What is **not** claimed: that the chain's modes obey Adler's equation. That is the
 standard reduction of a coupled pair, stated here and not derived, exactly as the
 rules themselves are given. And no rate is predicted: the margin was measured along the walk
-over 117 chains and predicts nothing that long-range order does not already carry
+over 116 chains and predicts nothing that long-range order does not already carry
 ([FOLD_DEPTH.md](FOLD_DEPTH.md), eighth attempt).
 
 ## Readings
@@ -218,14 +218,19 @@ Each item is an interpretation of the theorems, not a theorem.
 
 ## Measured
 
-[FOLD_DEPTH.md](FOLD_DEPTH.md) takes this model to 78 two-state folders with
+[FOLD_DEPTH.md](FOLD_DEPTH.md) takes this model to 70 two-state folders with
 measured rates. The headline: the *total* price saturates and predicts nothing
 (r = −0.22, no better than length), but the number of registrations that must be
-made **in sequence** predicts folding rate at r = −0.72, beating relative contact
+made **in sequence** predicts folding rate at r = −0.73, beating relative contact
 order and tying the best existing structural predictor. Dropping the implied
 contacts -- the part that comes from this ontology and not from topology -- is
-what makes it work: without that filter the same count gives R² 0.37 instead of
-0.52.
+what makes it work: without that filter the same count gives R² 0.38 instead of
+0.53.
+
+These were run again after a fault in the join to the published rates, which had
+counted one chain twice and four measurements under two chains each. Before, they
+read 78 folders, −0.72, 0.37 and 0.52. The tie now holds on chains held out at random
+too, where depth used to come second.
 
 ## The heat law
 

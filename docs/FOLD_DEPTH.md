@@ -6,7 +6,8 @@ registration in it. This page takes both to measured folding rates, writes down
 what each predicts before looking, and reports what came back, including the
 predictions that failed and the comparisons the model does not win. Five models
 were tried in order, each less of a shortcut than the last; the fifth is the one
-that survives a held-out test, and it survives by 0.03 to 0.05 of R².
+that survives a held-out test, by about 0.05 of R² on random splits. Held out by
+structural class it gains on α and on β and loses as much on α+β.
 
 Tools: [rulerank.py](../tools/folding/rulerank.py) builds the rules from a
 structure; [compare.py](../tools/folding/compare.py) puts them against published
@@ -48,55 +49,83 @@ and the model needs rebuilding rather than tuning.
 
 ## The data
 
-126 chains with measured folding rates, compiled from the literature by Censoni
+126 rows of measured folding rates, compiled from the literature by Censoni
 and Martínez and published with their 2018 paper, *Prediction of kinetics of
 protein folding with non-redundant contact information*, Bioinformatics
 34(23):4034-4038
 ([doi:10.1093/bioinformatics/bty478](https://doi.org/10.1093/bioinformatics/bty478),
 data at [github.com/luciano-censoni/sarw-lnkf](https://github.com/luciano-censoni/sarw-lnkf)).
-117 rows parsed, which are 116 distinct chains -- 1HRC A is listed twice; 78
-of the rows are marked two-state. Their table supplies the
-rates, the published contact order and the two-state labels; everything else
-here is measured from the structure by `rulerank.py`, at a 6 Å heavy-atom cutoff
-with a least separation of 3. Their file is not copied into this repository:
-`compare.py` joins the two at the moment of use.
+Eight of the rows name a fragment and one (2BLM A) has only Cα atoms in its file, so
+117 rows parsed, which are 116 distinct chains. Their table supplies the rates, the
+published contact order, the chain length, and the structural-class and two-state
+labels; everything else here is measured from the structure by `rulerank.py`, at a
+6 Å heavy-atom cutoff with a least separation of 3. Their file is not copied into
+this repository: `compare.py` joins the two at the moment of use.
+
+**Ten of the 116 chains are left out, because the table is not clear about them.**
+1RA9 A has no rate. 1HRC A is listed twice, as multi-state at `ln kf` 8.5 and as
+two-state at 8.0. Four pairs of chains are given one measurement each, the same rate
+at the same temperature and pH: 1BF4 A and 1BNZ A, 1EAL A and 2EAL A, 1O6X A and
+1PBA A, 1POH A and 2HPR A. Nothing in the table says which of a pair was measured, so
+both go, and `compare.py` prints every exclusion with its reason. That leaves 106
+chains, 70 of them two-state.
+
+### What this corrects
+
+An earlier version of this page matched the two tables by PDB id and chain and let a
+later row overwrite an earlier one. 1HRC A was in it twice, as two identical
+two-state rows at 8.0, and sat on both sides of 180 of the 400 random splits quoted
+below. The four shared measurements were in it twice as well. So it had 78 two-state
+rows where there are 70 chains to use. Every number below that uses a rate has been
+run again. A split now also keeps together the chains the table gives one protein
+name, here two acylphosphatases and two yeast cytochromes c.
+
+- **In sample, little moved.** Depth and long-range order changed by less than 0.01
+  in `r`. The baseline gained: published contact order went from −0.603 to −0.619.
+- **Held out at random, the scores fell:** long-range order from 0.478 to 0.451, and
+  with the price per registration from 0.512 to 0.497. The gain from the price is
+  what it was, about 0.05.
+- **Depth no longer loses to long-range order held out.** They tie, 0.449 to 0.451.
+- **On the α+β class the price still makes things worse, by slightly more than it
+  did:** scored one way on both sets of rows, it took 0.170 off long-range order's R²
+  before and takes 0.180 off now.
 
 ## What came back
 
-Correlation with `ln kf`, two-state folders, n = 78. Pearson first, Spearman
+Correlation with `ln kf`, two-state folders, n = 70. Pearson first, Spearman
 second.
 
 | Quantity | r | ρ |
 | --- | --- | --- |
-| **log depth** | **−0.721** | **−0.713** |
-| long-range order (contacts past 12 residues, over length) | −0.725 | −0.748 |
-| depth | −0.681 | −0.713 |
-| relative contact order (as published) | −0.603 | −0.637 |
-| absolute contact order, recomputed here | −0.623 | −0.667 |
-| log depth, **without** the independence filter | −0.611 | −0.613 |
-| rank: the total registrations | −0.216 | −0.377 |
-| chain length | −0.210 | −0.393 |
+| **log depth** | **−0.728** | **−0.713** |
+| long-range order (contacts past 12 residues, over length) | −0.721 | −0.733 |
+| depth | −0.683 | −0.713 |
+| relative contact order (as published) | −0.619 | −0.649 |
+| absolute contact order, recomputed here | −0.621 | −0.665 |
+| log depth, **without** the independence filter | −0.615 | −0.615 |
+| rank: the total registrations | −0.220 | −0.401 |
+| chain length | −0.215 | −0.417 |
 
-Fits, same set, R²: log depth 0.520, long-range order 0.525, contact order
-0.364, log absolute contact order 0.276, every rival together 0.535, every rival
-with log depth 0.577.
+Fits, same set, R²: log depth 0.529, long-range order 0.520, contact order
+0.384, log absolute contact order 0.312, every rival together 0.530, every rival
+with log depth 0.576.
 
 Partial correlations with `ln kf`, each controlling for the other:
 
 | | r | ρ |
 | --- | --- | --- |
-| log depth, controlling for contact order | −0.514 | −0.482 |
-| contact order, controlling for log depth | −0.155 | −0.187 |
-| log depth, controlling for absolute contact order | −0.586 | −0.549 |
-| log depth, controlling for long-range order | −0.295 | −0.190 |
-| long-range order, controlling for log depth | −0.310 | −0.299 |
-| log depth, controlling for its own no-filter version | −0.505 | −0.467 |
-| no-filter depth, controlling for log depth | −0.163 | −0.103 |
-| chain length, controlling for log depth | +0.055 | +0.047 |
+| log depth, controlling for contact order | −0.499 | −0.465 |
+| contact order, controlling for log depth | −0.131 | −0.160 |
+| log depth, controlling for absolute contact order | −0.566 | −0.522 |
+| log depth, controlling for long-range order | −0.308 | −0.193 |
+| long-range order, controlling for log depth | −0.279 | −0.270 |
+| log depth, controlling for its own no-filter version | −0.514 | −0.483 |
+| no-filter depth, controlling for log depth | −0.165 | −0.117 |
+| chain length, controlling for log depth | +0.071 | +0.068 |
 
 ### Reading the table
 
-**Prediction 1 holds.** Folding rate falls with depth, r = −0.72 on 78 two-state
+**Prediction 1 holds.** Folding rate falls with depth, r = −0.73 on 70 two-state
 folders.
 
 **Prediction 3 holds.** The total count of registrations predicts almost nothing
@@ -104,19 +133,19 @@ folders.
 registrations, not how many there are.
 
 **Prediction 2 holds against contact order and fails against long-range order.**
-Depth beats relative contact order (R² 0.520 against 0.364) and absolute contact
-order (0.276), and once depth is in, contact order has almost nothing left
-(−0.155). But long-range order -- the count of contacts reaching past twelve
-residues, over length -- does exactly as well as depth (0.525 against 0.520), and
-the two split the difference when controlled against each other (−0.31 and
-−0.30). Depth adds about 0.04 of R² over every rival together. **On this dataset
+Depth beats relative contact order (R² 0.529 against 0.384) and absolute contact
+order (0.312), and once depth is in, contact order has almost nothing left
+(−0.131). But long-range order -- the count of contacts reaching past twelve
+residues, over length -- does as well as depth (0.520 against 0.529), and
+the two split the difference when controlled against each other (−0.28 and
+−0.31). Depth adds about 0.05 of R² over every rival together. **On this dataset
 depth is not a better predictor than the best existing one.**
 
 **The independence filter is what makes depth work.** This is the one part of
 the model that comes from the ontology rather than from topology, and it is
 doing the work: counting overlaps without dropping the implied contacts gives
-R² 0.373 instead of 0.520, and once the filtered depth is in, the unfiltered one
-retains −0.16. A contact the others already force really does behave as though
+R² 0.378 instead of 0.529, and once the filtered depth is in, the unfiltered one
+retains −0.17. A contact the others already force really does behave as though
 it costs nothing.
 
 ## Why no count of registrations can work here
@@ -129,7 +158,7 @@ correlations.
 contacts were projected onto the slowest modes of an elastic network and
 weighted by compliance, giving `slow_half`: how many registrations it takes to
 collect half the compliance the native set ever collects. On two-state folders
-it correlates at −0.171, and controlling for long-range order it is −0.038:
+it correlates at −0.173, and controlling for long-range order it is −0.046:
 nothing. The flaw is plain once stated -- the network was built on the **native**
 structure, so the slow motions it finds are the ones the native contacts have
 already killed. It asks a question whose answer is built in.
@@ -196,20 +225,20 @@ the spread of `log λ`.
 Four predictions were written before any price column met a rate
 (`PREDICTION.txt`, second block). The result:
 
-| | prediction | measured (two-state, n=78) | verdict |
+| | prediction | measured (two-state, n=70) | verdict |
 |---|---|---|---|
-| P1 | `price_mean` correlates **negatively** with ln kf, surviving length | **+0.522**; +0.407 controlling for length | **sign is wrong** |
-| P2 | total `price` works mostly through length | partial on length +0.160, against +0.407 for `price_mean` | held |
-| P3 | `price_mean` carries something CO, ACO, LRO and length do not | −0.322 controlling for all four | held, with the predicted sign |
-| P4 | adding `price_mean` to every rival raises R² | 0.535 → 0.584 | held |
+| P1 | `price_mean` correlates **negatively** with ln kf, surviving length | **+0.446**; +0.403 controlling for length | **sign is wrong** |
+| P2 | total `price` works mostly through length | partial on length +0.152, against +0.403 for `price_mean` | held |
+| P3 | `price_mean` carries something CO, ACO, LRO and length do not | −0.345 controlling for all four | held, with the predicted sign |
+| P4 | adding `price_mean` to every rival raises R² | 0.530 → 0.586 | held |
 
 P1 failed on sign and the failure is the informative part. Raw, a *softer*
 native spectrum goes with *faster* folding. The reason is that the stiffnesses
 measured are those of the **native** structure, and native stiffness is how
 tightly the finished fold pins a mode: a chain laced with long-range contacts is
-stiff, and long-range order is itself the strongest slow-folding signal in the
-table (−0.723). So raw `price_mean` is largely reading tightness backwards
-through LRO. Control for LRO and it turns over to −0.328, the sign the
+stiff, and long-range order is itself one of the two strongest slow-folding signals
+in the table (−0.721). So raw `price_mean` is largely reading tightness backwards
+through LRO. Control for LRO and it turns over to −0.350, the sign the
 derivation asks for.
 
 That diagnosis is not a rescue, it is a specification error, and it can be
@@ -223,8 +252,8 @@ right sign.
 
 The honest summary of this attempt: the derivation is proved and sharp, and the
 proxy used to test it is the wrong measurement, in a way the derivation itself
-identifies. It still adds 0.05 of R² over every structural rival together, and
-`log_depth` controlling for `price_mean` is −0.641 -- the two are near enough to
+identifies. It still adds 0.06 of R² over every structural rival together, and
+`log_depth` controlling for `price_mean` is −0.647 -- the two are near enough to
 independent that they are measuring different things.
 
 ## Fifth attempt: the price paid along the fold's own path
@@ -243,19 +272,19 @@ contact whose compliance has already fallen below tolerance costs nothing --
 
 Four predictions again, written before the join (`PREDICTION.txt`, third block):
 
-| | prediction | measured (two-state, n=78) | verdict |
+| | prediction | measured (two-state, n=70) | verdict |
 |---|---|---|---|
-| Q1 | `walk_price_mean` correlates negatively with ln kf, surviving length | **+0.158**; +0.094 after length | **sign still wrong** |
-| Q2 | its residual after contact order, long-range order, absolute contact order and length is negative, \|r\| ≥ 0.2 | **−0.363** | held -- the largest residual on this page |
-| Q3 | the total price tracks length; its post-length partial is weaker than the mean's | −0.412 after length, so *stronger* | **failed, and the other way round** |
-| Q4 | the path price beats the native spectrum's price | better residual (−0.363 vs −0.322) and better in combination (R² 0.597 vs 0.584); worse alone (0.025 vs 0.201) | mixed |
+| Q1 | `walk_price_mean` correlates negatively with ln kf, surviving length | **+0.149**; +0.083 after length | **sign still wrong** |
+| Q2 | its residual after contact order, long-range order, absolute contact order and length is negative, \|r\| ≥ 0.2 | **−0.367** | held -- the largest residual on this page |
+| Q3 | the total price tracks length; its post-length partial is weaker than the mean's | −0.421 after length, so *stronger* | **failed, and the other way round** |
+| Q4 | the path price beats the native spectrum's price | better residual (−0.367 vs −0.345) and better in combination (R² 0.594 vs 0.586); worse alone (0.022 vs 0.199) | mixed |
 
 Q3's failure is the one that teaches something, because it reverses on a second
-control. The total path price looks strong after length (−0.412) and then
-collapses to **+0.085** once contact order, long-range order and absolute contact
+control. The total path price looks strong after length (−0.421) and then
+collapses to **+0.073** once contact order, long-range order and absolute contact
 order are also removed: its apparent signal was contact count, which is what
 those three already measure. The price **per registration** does the opposite --
-it predicts almost nothing alone (R² 0.025) and keeps −0.363 against all four.
+it predicts almost nothing alone (R² 0.022) and keeps −0.367 against all four.
 
 That pattern is what `totalPrice_const` describes. The price per registration is
 nearly the same for every chain, so on its own it is close to the unit-price
@@ -263,17 +292,18 @@ model and predicts about as much as one. What varies is small, and it is
 precisely the part no structural count can reach. Two signs of that, and they are
 the result of this attempt:
 
-- Adding the price per registration to every structural rival gives R² 0.597,
-  where adding depth gives 0.577. The price is the better addition of the two.
-- It does not compete with depth or long-range order; it **sharpens** them.
-  Depth's partial goes from −0.613 alone to −0.717 once the price is controlled,
-  and long-range order's from −0.723 to −0.761. The price is absorbing variance
-  that was masking them, which is what a cost term should do to a count.
+- Adding the price per registration to every structural rival gives R² 0.594,
+  where adding depth gives 0.576. The price is the better addition of the two.
+- It does not compete with long-range order; it **sharpens** it, from −0.721 alone
+  to −0.761 once the price is controlled. The price is absorbing variance that was
+  masking it, which is what a cost term should do to a count. Depth it leaves alone,
+  at −0.728 and −0.723. An earlier version said it sharpened depth too, from −0.613;
+  that figure is depth's correlation over every chain, not over the two-state ones.
 
-The best combination found is every rival, plus depth, plus both prices: R² 0.605
-against 0.535 for the rivals alone.
+The best combination found is every rival, plus depth, plus both prices: R² 0.604
+against 0.530 for the rivals alone.
 
-**Against all of that:** by now many quantities have been tried on the same 78
+**Against all of that:** by now many quantities have been tried on the same 70
 chains, and in-sample R² at that number of attempts is not evidence. So the
 held-out test was run before anything else was added.
 
@@ -282,48 +312,50 @@ held-out test was run before anything else was added.
 `compare.py --holdout 400` fits on two thirds of the two-state chains and scores
 the other third against *its own* mean, 400 random splits, and repeats the whole
 thing at three seeds. The table is the mean test R², its spread, and the worst
-single split (seed 20261218; the other two seeds are in the same order and within
-0.02):
+single split (seed 20261218; at the other two, 7 and 99, every mean is within 0.02
+and the order is the same, except that depth and long-range order change places):
 
 | model | mean R² | sd | worst |
 |---|---|---|---|
-| contact order alone | 0.278 | 0.175 | −0.700 |
-| **long-range order alone** | **0.478** | 0.133 | −0.321 |
-| log depth alone | 0.456 | 0.146 | −0.569 |
-| long-range order + log depth | 0.486 | 0.139 | −0.473 |
-| **long-range order + path price per registration** | **0.512** | **0.117** | **−0.159** |
-| long-range order + log depth + path price | 0.495 | 0.130 | −0.414 |
-| every structural rival (4 terms) | 0.410 | 0.262 | −2.147 |
-| rivals + log depth | 0.416 | 0.229 | −1.439 |
-| rivals + log depth + both prices (7 terms) | 0.356 | 0.409 | −3.203 |
+| contact order alone | 0.281 | 0.187 | −0.512 |
+| **long-range order alone** | **0.451** | 0.134 | −0.043 |
+| log depth alone | 0.449 | 0.146 | −0.215 |
+| long-range order + log depth | 0.468 | 0.136 | −0.101 |
+| **long-range order + path price per registration** | **0.497** | **0.117** | −0.075 |
+| long-range order + log depth + path price | 0.477 | 0.128 | −0.076 |
+| every structural rival (4 terms) | 0.370 | 0.299 | −3.429 |
+| rivals + log depth | 0.382 | 0.255 | −2.078 |
+| rivals + log depth + both prices (7 terms) | 0.333 | 0.327 | −2.299 |
 
 Three things come out of it, and they correct the sections above.
 
-**The big in-sample fits are worthless.** Every rival together scores 0.535 in
-sample and 0.410 out of it; the seven-term model that reached 0.605 in sample
-scores 0.356, below contact order plus nothing. Those numbers were overfitting
+**The big in-sample fits are worthless.** Every rival together scores 0.530 in
+sample and 0.370 out of it; the seven-term model that reached 0.604 in sample
+scores 0.333, well below long-range order alone. Those numbers were overfitting
 and are now labelled as such.
 
-**Depth does not beat long-range order.** In sample they tie at R² 0.52 against
-0.525; out of sample long-range order wins, 0.478 against 0.456, with a better
-worst case. The claim this page made -- that depth explains why long-range
-contacts govern folding rate, rather than beating them -- survives, and the
-stronger reading does not.
+**Depth does not beat long-range order.** They tie in sample, R² 0.529 against
+0.520, and they tie out of it: 0.449, 0.456 and 0.460 at the three seeds against
+0.451, 0.448 and 0.457. The claim this page made -- that depth explains why
+long-range contacts govern folding rate, rather than beating them -- survives, and
+the stronger reading does not.
 
-**The price per registration is the one quantity that earns its place.** Added to
-long-range order it gives the best held-out score of anything tried, 0.512,
-0.511 and 0.525 at the three seeds against 0.478, 0.462 and 0.476 for long-range
-order alone, with the smallest spread (0.117) and the best worst split (−0.159)
-in the table. It beats adding depth (0.486). Its fitted coefficient is
-**−15.3**, the sign the derivation asks for: a fold that pays more per
+**The price per registration is the addition that helps most.** Added to
+long-range order it gives the best held-out score of anything tried, 0.497,
+0.494 and 0.509 at the three seeds against 0.451, 0.448 and 0.457 for long-range
+order alone, with the smallest spread in the table (0.117). It beats adding depth
+(0.468). The native spectrum's price per mode, from the fourth attempt, is close
+behind (0.492, 0.490 and 0.497). The three seeds split the same 70 chains, so their
+agreement is not evidence about other proteins. Its fitted coefficient is
+**−15.8**, the sign the derivation asks for: a fold that pays more per
 registration folds slower. And the quantity itself ranges over only 1.01 to 1.45
-nats with a standard deviation of 0.073 -- so the price per registration really is
+nats with a standard deviation of 0.076 -- so the price per registration really is
 nearly constant, as `totalPrice_const` says, and the whole of its contribution
 comes from the small part that varies.
 
 The honest model to carry forward is therefore two terms, not seven:
 
-    ln kf ≈ 32.1 − 4.44 · (long-range order) − 15.3 · (price per registration)
+    ln kf ≈ 32.5 − 4.41 · (long-range order) − 15.8 · (price per registration)
 
 ## Sixth attempt: what pays for the registration, and so how long it waits
 
@@ -348,29 +380,29 @@ With thermal amplitudes and unit masses `v = T‖g‖²`, so the per-step log wa
 accumulates; at the `T = 1` these runs use the `log T` term drops out.
 Four predictions, written before the join (`PREDICTION.txt`, fourth block):
 
-| | prediction | measured (two-state, n=78) | verdict |
+| | prediction | measured (two-state, n=70) | verdict |
 |---|---|---|---|
-| W1 | ln kf correlates negatively with `wait_total` | −0.138, and `wait_max` −0.354 | held, barely |
-| W2 | the slope of ln kf on −`wait_total` is 1, nothing free to set it | **0.923 ± 0.761** | not falsified -- and not evidence either, see below |
-| W3 | `wait_max` beats `wait_mean`, because a sum of exponentials is its largest term | \|r\| 0.354 against **0.714** | **failed** |
-| W4 | `wait_total` beats the price per registration and depth, held out | −0.073 held out, against 0.512 and 0.456 | **failed** |
+| W1 | ln kf correlates negatively with `wait_total` | −0.142, and `wait_max` −0.350 | held, barely |
+| W2 | the slope of ln kf on −`wait_total` is 1, nothing free to set it | **0.953 ± 0.806** | not falsified -- and not evidence either, see below |
+| W3 | `wait_max` beats `wait_mean`, because a sum of exponentials is its largest term | \|r\| 0.350 against **0.713** | **failed** |
+| W4 | `wait_total` beats the price per registration and depth, held out | −0.099 held out, against 0.497 and 0.449 | **failed** |
 
 **The slope is the interesting number and it is not the good news it looks
-like.** 0.923 against a predicted 1 is the first parameter-free number this
+like.** 0.953 against a predicted 1 is the first parameter-free number this
 programme has put against an experiment, and it is not refuted. But the error on
-it is ±0.761, so the measurement is equally consistent with 0.2 and with 1.7,
+it is ±0.806, so the measurement is equally consistent with 0.2 and with 1.7,
 and -- the real objection -- ln kf spans 15.4 nats across these chains while the
 waiting time spans only 3.3. A slope of 1 on a predictor with a fifth of the
 range cannot produce the rates, whatever its sign. Held out, `wait_total` alone
-scores **−0.073**: worse than predicting the training mean.
+scores **−0.099**: worse than the tested chains' own mean.
 
 **W3's failure says where the fault is.** The mean log wait correlates at
-**+0.714** -- stronger than anything else on this page, and with the wrong sign,
-the same inversion `price_mean` had: it is reading native softness, which tracks
-long-range order. The dearest wait carries the derived sign (−0.354) and almost
-no variance (held-out R² 0.018). Neither carries anything beyond structure:
+**+0.713** -- about as strong as depth and long-range order, and with the wrong
+sign, the same inversion `price_mean` had: it is reading native softness, which
+tracks long-range order. The dearest wait carries the derived sign (−0.350) and no
+variance (held-out R² −0.013). Neither carries anything beyond structure:
 controlling for contact order, long-range order, absolute contact order and
-length leaves `wait_total` at +0.156 and `wait_max` at +0.031.
+length leaves `wait_total` at +0.154 and `wait_max` at +0.036.
 
 The fault is locatable, and it is the assumption the module labels as one.
 Thermal amplitudes, `aᵢ = √(T/kᵢ)`, make every mode deliver the same kinetic
@@ -390,8 +422,8 @@ answered this page should say, and now does, that **the registration picture
 prices a fold but does not yet time one.**
 
 The best held-out model is unchanged by this attempt: long-range order plus the
-price per registration, 0.512. Adding the waiting time to long-range order gives
-0.482, against 0.478 for long-range order alone -- nothing.
+price per registration, 0.497. Adding the waiting time to long-range order gives
+0.453, against 0.451 for long-range order alone -- nothing.
 
 ## Seventh attempt: the alignment law, borrowed from the BioSystems draft
 
@@ -435,12 +467,12 @@ this is the `M` the alignment law is fed. The angle is the resolution turned int
 since `x = g ⬝ θ`. So the per-step wait is `(M − 1) · log(π‖g‖/δ)`, and
 `WaitTime` says the fold's own wait is dominated by the largest term.
 
-| | prediction | measured (two-state, n=78) | verdict |
+| | prediction | measured (two-state, n=70) | verdict |
 |---|---|---|---|
-| A1 | ln kf falls with the clocks to align | −0.477 at the rate-limiting step, −0.676 averaged, −0.331 at the worst step | **held, all four columns** |
-| A2 | slope at least `log 2` = 0.693 per clock, since `2^n` is a *lower* bound on the joint period -- which holds only for `n ≥ 7`, so the floor applies only to steps aligning at least seven clocks | **0.147 ± 0.031** per clock; 0.039 for the worst step; **0.005 ± 0.002** against a predicted 1 for the law's own wait | **failed, by 5× to 200×** |
-| A3 | the worst step over-predicts and should do worse than the rate-limiting one | −0.331 against −0.477, and its residual after the rivals is +0.047 against −0.164 | held |
-| A4 | it beats or adds to long-range order, held out | 0.079 alone; long-range order **+** it scores 0.425 against 0.478 for long-range order alone | **failed** |
+| A1 | ln kf falls with the clocks to align | −0.464 at the rate-limiting step, −0.675 averaged, −0.341 at the worst step | **held, all four columns** |
+| A2 | slope at least `log 2` = 0.693 per clock, since `2^n` is a *lower* bound on the joint period -- which holds only for `n ≥ 7`, so the floor applies only to steps aligning at least seven clocks | **0.145 ± 0.034** per clock; 0.040 for the worst step; **0.005 ± 0.002** against a predicted 1 for the law's own wait | **failed, by 5× to 200×** |
+| A3 | the worst step over-predicts and should do worse than the rate-limiting one | −0.341 against −0.464, and its residual after the rivals is +0.038 against −0.148 | held |
+| A4 | it beats or adds to long-range order, held out | 0.050 alone; long-range order **+** it scores 0.398 against 0.451 for long-range order alone | **failed** |
 
 A5 was written before the join, off the smoke test alone, saying A2 was already
 dead on magnitude and that the failure would be the informative part. It is, and
@@ -450,8 +482,8 @@ now it has a number.
 one direction every time.** Spelled out: at `log 2` a clock, the alignment at the
 rate-limiting step would need 38 nats of rate range, the worst step 166, and the
 alignment law's own wait 1880 -- against the 15.4 nats the rates actually span.
-The fitted slope is a fifth of the free-rhythm floor (0.147 against 0.693), a
-fiftieth at the worst step, and a two-hundredth for the law proper.
+The fitted slope is a fifth of the free-rhythm floor (0.145 against 0.693), a
+seventeenth at the worst step, and a two-hundredth for the law proper.
 
 That ratio is the result of this attempt, and it is a measurement rather than an
 excuse. **A protein pays about a fifth of what a free rhythm would pay per
@@ -462,7 +494,7 @@ phase is stationary** -- a coupled registration does not wait for an alignment,
 it locks. The free-rhythm law bounds the time from above; real folding sits far
 under that bound, and how far under is a measurement of the coupling. Nothing in
 this family adds anything to the structural predictors held out, and the best
-model remains long-range order plus the price per registration at 0.512.
+model remains long-range order plus the price per registration at 0.497.
 
 So the next model is `Unification.PhaseSlipPeriod` with `K > 0`, not another
 count: what a contact must do is drive its own relation below threshold, and the
@@ -512,13 +544,13 @@ the 80% they report as *not* side chain is **1.88 nats per residue**. Identifyin
 that remainder with the backbone is our inference, not their sentence; it is the
 part this model can speak for, since the walk is over backbone torsions only.
 [`tools/folding/foldheat.py`](../tools/folding/foldheat.py) does the comparison
-over the whole table -- 117 rows, which are 116 distinct chains, 1HRC A appearing
-twice in the published rate table:
+over all 116 chains with a structure. No rate enters, so the chains left out of the
+comparison with rates are in it:
 
-| | over the 117 rows |
+| | over the 116 chains |
 |---|---|
 | price per residue (nats), at δ = 0.5 Å | median 4.48, sd 0.44, range 2.85–5.24 |
-| paid registrations per residue, at δ = 0.5 Å | median 3.97, sd 0.58, range 2.10–5.30 |
+| paid registrations per residue, at δ = 0.5 Å | median 3.96, sd 0.58, range 2.10–5.30 |
 | **δ each chain implies, against the backbone part** | **median 1.02 Å, sd 0.05, range 0.78–1.07** |
 | δ each chain implies, against the total | median 0.87 Å, sd 0.05, range 0.64–0.93 |
 
@@ -529,7 +561,7 @@ charged set, and a dropped registration was contributing a non-negative amount.)
 **The result is the spread, not the centre.** That a resolution exists which makes
 the registrations account for the measured entropy is arithmetic; that it is
 close to **the same resolution for every chain** -- a median of 1.02 Å, 97 of the
-117 rows within 0.05 Å of it, across proteins from 20 to 524 residues -- is not.
+116 chains within 0.05 Å of it, across proteins from 20 to 524 residues -- is not.
 Nothing was fitted to a folding rate, and `δ = 0.5 Å`, the resolution the run used,
 was chosen before any of this.
 
@@ -538,7 +570,7 @@ unit stiffness and unit thermal energy, in the ångström units the contact grad
 carry; compliance scales as `T/k`, so the implied resolution scales as `√(T/k)`,
 and fixing that substrate amplitude at 1 is what puts the answer near an ångström
 at all. It is an input. Worse for any claim of a free test: the price per charged
-registration lies in [0.99, 1.45] nats across every row, and the target per charged
+registration lies in [0.99, 1.45] nats across every chain, and the target per charged
 registration in [0.35, 0.90], so the exponent that maps `δ = 0.5 Å` to the answer
 is of order one whatever the data, and the result is pinned within roughly a factor
 of two of the starting resolution by construction. It could not have come out at
@@ -581,26 +613,28 @@ the compliance sequences in hand the price can be recomputed at any resolution
 without rerunning anything, so the obvious check is whether either result depends
 on that choice. One does.
 
-Held-out mean R², two-state chains, 400 splits at seed 1 (52 fitted, 26 tested).
+Held-out mean R², two-state chains, 400 splits at seed 1 (47 fitted, 23 tested).
 The baselines carry no price term and so do not move with `δ`: long-range order
-alone 0.454, long-range order with the mean clock count 0.427, every structural
-rival with log depth 0.411.
+alone 0.460, long-range order with the mean clock count 0.433, every structural
+rival 0.371, and with log depth 0.391.
+[`tools/folding/pricedecomp.py`](../tools/folding/pricedecomp.py) prints this table.
 
 | δ (Å) | LRO + clocks + price per registration | rivals + price per registration |
 |---|---|---|
-| 0.2–0.4 | 0.481 | 0.441 |
-| 0.5 | 0.482 | 0.443 |
-| 0.6 | 0.474 | 0.434 |
-| 0.7 | 0.460 | 0.419 |
-| 0.8 | 0.422 | 0.369 |
-| 0.9 | 0.419 | 0.360 |
-| 1.02 | 0.410 | 0.350 |
-| 1.2 | 0.410 | 0.351 |
+| 0.2–0.4 | 0.475 | 0.421 |
+| 0.5 | 0.476 | 0.423 |
+| 0.6 | 0.468 | 0.415 |
+| 0.7 | 0.458 | 0.403 |
+| 0.8 | 0.424 | 0.365 |
+| 0.9 | 0.421 | 0.362 |
+| 1.02 | 0.413 | 0.350 |
+| 1.2 | 0.413 | 0.351 |
 
 The predictive gain is flat below about 0.6 Å, decays from 0.7 Å, and is **gone by
-0.9 Å**: at 1.02 Å the model with the price (0.410) is *below* the same model
-without it (0.427), and the same holds at two further seeds -- 0.483 and 0.493 at
-0.5 Å against 0.414 and 0.432 at 1.02 Å.
+0.8 Å**: at 1.02 Å the model with the price (0.413) is *below* the same model
+without it (0.433), and the same holds at two further seeds, 2 and 3 -- 0.472 and
+0.471 at 0.5 Å against 0.397 and 0.403 at 1.02 Å, where the model without it has
+0.418 and 0.420.
 
 **So the two legs select different resolutions.** The price that predicts rates
 wants a fine one, 0.6 Å or below; the resolution that makes the registrations
@@ -641,42 +675,58 @@ of this section. So the quantity that improved the held-out prediction carries
 no information about the resolution, about the thresholding, or about collapse
 pricing as such: its content is how compliant the contact set is, in the log. The
 held-out scores confirm it -- `LRO + clocks + price at 0.4 Å` and
-`LRO + clocks + mean log compliance` both score 0.517, sd 0.122, worst −0.145, to
-three decimals, over the same 400 splits.
+`LRO + clocks + mean log compliance` both score 0.475, sd 0.139, worst −0.358, to
+three decimals, over the same 400 splits. (This read 0.517 before, mostly because the
+script then scored against the mean of the fitted chains. It now scores against the
+tested chains' own mean, like everything else here.)
 
 That is what the price's predictive advantage reduces to, and it explains the
 δ-dependence of the previous section exactly: the advantage is flat below 0.6 Å
 because nothing is being thresholded there, and it decays above because
 thresholding starts to bite.
 
-**And it does not survive a split by structural class.** Random splits mix the
-classes, so a model can learn class membership from the training set. Fitting on
-all classes but one and testing on the one held out, using the published
-`Structural Class` column:
+**Held out by structural class, the price gains on α and β and loses on α+β.**
+Random splits mix the classes, so a model can learn class membership from the
+fitted set. `compare.py --holdout-class` fits on two of the three large classes in
+the published `Structural Class` column and tests on the third, scored against that
+class's own mean; `pricedecomp.py` does the same for the columns with clocks. LRO is
+long-range order, and the price is taken at 0.5 Å unless it says otherwise:
 
-| tested class | n | LRO + clocks | + price at 0.4 Å | + price at 1.02 Å |
-|---|---|---|---|---|
-| A (α) | 21 | 0.663 | 0.659 | 0.667 |
-| A+B (α+β) | 20 | 0.510 | 0.427 | 0.413 |
-| B (β) | 28 | 0.453 | 0.531 | 0.459 |
+| tested class | n | LRO | LRO + price | LRO + clocks | + price at 0.4 Å | + price at 1.02 Å | log depth alone |
+|---|---|---|---|---|---|---|---|
+| A (α) | 19 | 0.001 | 0.199 | −0.060 | 0.111 | −0.020 | 0.449 |
+| B (β) | 26 | −0.009 | 0.191 | −0.018 | 0.147 | 0.024 | 0.119 |
+| A+B (α+β) | 16 | 0.296 | **0.116** | 0.246 | **0.064** | 0.042 | 0.174 |
+| the three pooled | 61 | 0.336 | 0.412 | 0.311 | 0.369 | 0.297 | 0.458 |
 
-(Classes as the published table labels them. Its two small groups, 3 designed
-proteins and 1 α/β chain, are below the four-chain floor this test uses and are
-left out of the table; 5 rows carry no class label and are reported by the script
-as one unlabelled group.)
+The other nine two-state chains -- three designed proteins, one α/β chain and five
+with no class label -- are on neither side.
 
-The price helps on β, hurts on α+β by about as much, and does nothing on α. There
-is no consistent gain across classes, where the random-split gain was consistent
-across seeds. The fair reading is that the random-split result was partly a
-within-class result.
+At the resolution that predicts, the price adds 0.20 on α, 0.20 on β, and takes 0.18
+off on α+β. Pooled it adds 0.08. At 1.02 Å it adds nothing overall. The classes are
+small: resampling the 61 tested chains puts the pooled gain anywhere from −0.15 to
++0.26 (95%), and the change on α+β from −0.53 to +0.09. So neither the gain nor the
+loss is established by this test, and the random-split gain cannot be read as holding
+in every class.
+
+Two other things are in the table. Long-range order, fitted on the other two
+classes, predicts nothing within α or within β. And depth on its own does better
+than long-range order on a class it has not seen, though not on α+β, with an interval
+on the pooled difference, −0.09 to +0.33, that also includes zero.
+
+An earlier version of this table had the price doing nothing on α. It fitted on every
+row outside the tested class, the five unlabelled ones included, and four of those
+five are all helix by the published table's own secondary-structure columns. So the
+fit had seen α chains when α was the class held out. It also scored against the
+fitted chains' mean, which reads higher: 0.66 on α for long-range order with clocks.
 
 **So the predictive claim of this page is weaker than it was stated.** What stands:
-long-range order and the mean clock count predict folding rate out of sample, and
-adding the log-compliance of the contact set helps on random splits. What does not
-stand: that a quantity derived as a *collapse price* earns its place by that
-derivation. At the resolution where it predicts, it is a log-compliance average
-wearing the price's name; at the resolution the heat calibration picks, it does not
-predict; and across structural classes it does not generalise. The heat-floor
+on random splits long-range order predicts folding rate, and adding the
+log-compliance of the contact set helps. What does not stand: that a quantity
+derived as a *collapse price* earns its place by that derivation. At the resolution
+where it predicts, it is a log-compliance average wearing the price's name; at the
+resolution the heat calibration picks, it does not predict; and across structural
+classes it helps on two and hurts on the third. The heat-floor
 result in the section above is untouched by this -- it never used a rate -- but the
 two are no longer one story.
 
@@ -685,12 +735,13 @@ two are no longer one story.
 It is: two quantities derived from the ontology and stated in advance -- the
 number of registrations that must be made in sequence, and the price each one
 costs -- of which the second improves the best structural predictor of folding
-rate on random held-out splits, by 0.03 to 0.05 of R² at three seeds, with the sign
+rate on random held-out splits, by about 0.05 of R² at three seeds, with the sign
 the derivation requires and a coefficient that was not chosen. With two
 qualifications established above and not to be dropped when this is quoted: at the
 resolution where that gain appears, the price per registration is an exact affine
 function of the mean log compliance, so the derivation is not what earns the gain;
-and the gain does not survive a leave-one-class-out split.
+and held out by structural class the gain appears on α and β, reverses on α+β, and
+is not distinguishable from zero over the three together.
 
 It is also two results that do not hold at the same resolution: the predictive gain
 needs `δ ≤ 0.6 Å` and the entropy match needs `δ ≈ 1.0 Å`, as the section above
@@ -710,7 +761,8 @@ the reason is traced to the thermal-amplitude assumption rather than left as a
 puzzle.
 
 It is not a new best predictor on its own. Depth ties long-range order in sample
-and loses to it out of sample. The fair summary is that the registration picture
+and on random held-out splits, and its lead on a class it has not seen is within
+what chance allows. The fair summary is that the registration picture
 **explains** why long-range contacts govern folding rate -- a long-range
 contact's rule covers many modes, so it forces other registrations to wait -- and
 that the price law adds something on top of that explanation which no count of
@@ -718,12 +770,23 @@ contacts supplies.
 
 ## Where it could still be wrong
 
-- **One dataset.** The held-out test above is a repeated split of the same 78
-  chains, not a second compilation. It tells apart overfitting from signal; it
-  does not tell whether either survives a different set of proteins, a different
-  laboratory's rates, or a different structural class.
+- **One dataset.** The held-out tests above are splits of the same 70 chains, not
+  a second compilation. They tell apart overfitting from signal; they do not tell
+  whether either survives a different set of proteins or a different laboratory's
+  rates.
+- **Six of the 70 rows look wrong in the published table, and are still used.** Three
+  rates belong to part of the chain measured here. The table's own fragment columns give
+  1PIN A's to 34 residues and 1U5P A's to 110, where our rows are the whole chains
+  (153 and 211), and 1FMK A's comes from a paper on the src SH3 domain, where our row
+  is a 437-residue kinase. The published contact orders of 1LMB 3 (1.0) and 1URN A
+  (2.8), both solved bound to nucleic acid, are far below what their contacts give.
+  Without those five the baseline is stronger, published contact order reaching
+  −0.669 and 0.346 held out; depth and long-range order stay level (0.467 and 0.464);
+  and the price's gain falls from 0.05 to 0.03. The sixth is 1E41 A, whose published
+  length is 12 for a structure of 104 residues. It enters only through chain length,
+  so it moves the many-term rivals and none of the one- and two-term models.
 - **Contact definitions differ.** Relative contact order recomputed here
-  correlates at −0.435 where the published column gives −0.603, so our contact
+  correlates at −0.425 where the published column gives −0.619, so our contact
   set is not theirs. Depth is computed from our weaker contacts, which makes the
   comparison conservative, but it is still not like for like.
 - **The basis is a choice.** Contacts are tested for independence in order of
@@ -785,9 +848,9 @@ contacts supplies.
   direction, accumulated along a registration order -- as against a global
   relaxation time or a global log-determinant over modes. That difference is the
   only part of the quantity here that is candidate-new, it is a difference of form
-  rather than of mechanism, and on the evidence above it buys nothing across
-  structural classes. Neither paper's supplementary material was read, so this is
-  not a settled novelty claim in either direction.
+  rather than of mechanism, and on the evidence above a gain across structural
+  classes is not established. Neither paper's supplementary material was read, so this
+  is not a settled novelty claim in either direction.
 
 ## Eighth attempt: the threshold margin, run, and it fails
 
@@ -815,24 +878,24 @@ relation has to bring the modes it joins to a common rate, so
 Modes already tied together run at the same rate, so this has the limit the theorem
 asks for. The three predictions were kept as written.
 
-| | prediction | measured (two-state, n = 78) | verdict |
+| | prediction | measured (two-state, n = 70) | verdict |
 |---|---|---|---|
-| T1 | `ln kf` falls with the largest per-step wait, surviving long-range order and the price per registration | the wait is undefined for all but 4 chains (below); the mean detuning is **−0.58** raw and **−0.039** after those two controls; held out it *lowers* long-range order's score, 0.461 against 0.475 | **failed** |
-| T2 | the locked-outright set contains every implied contact | holds in the counting form on every chain; in the containment form **12 of 38** implied-to-tolerance contacts do not lock, on 3 chains | **failed in the form that matters** |
+| T1 | `ln kf` falls with the largest per-step wait, surviving long-range order and the price per registration | the wait is undefined for all but 4 chains (below); the log of the mean detuning is **−0.63** raw and **−0.094** after those two controls; held out it adds nothing to long-range order, 0.454 against 0.451 | **failed** |
+| T2 | the locked-outright set contains every implied contact | holds in the counting form on every chain; in the containment form **12 of 38** implied-to-tolerance contacts do not lock, on 4 chains | **failed in the form that matters** |
 | T3 | the slope of `ln kf` on the largest log wait is of order one | only **4** two-state chains have any slipping step at all | **untestable** |
 
 **Why T3 is untestable is the result of this attempt.** At the only coupling the
 model itself supplies -- `K = 1`, the same unit the backbone contributes to the
-Hessian -- 74 of 78 two-state chains have **every** relation locked, and the median
-chain over all 117 locks every one of its contacts. The transition sits between
+Hessian -- 66 of 70 two-state chains have **every** relation locked, and the median
+chain over all 116 locks every one of its contacts. The transition sits between
 `K = 0.5` and `K = 1`:
 
 | coupling `K` | chains whose every relation still locks |
 |---|---|
-| 0.25 | 0 / 78 |
-| 0.5 | 10 / 78 |
-| 1.0 | 74 / 78 |
-| 2.0 | 78 / 78 |
+| 0.25 | 0 / 70 |
+| 0.5 | 10 / 70 |
+| 1.0 | 66 / 70 |
+| 2.0 | 70 / 70 |
 
 So a folding chain, priced in its own units, sits **deep inside the locked
 regime**. That is consistent with the seventh attempt -- it is why a protein pays a
@@ -850,10 +913,10 @@ below `δ²` -- and 12 of those contacts still carry a rate spread above `2K`. T
 is a statement about identifying "implied to tolerance" with "implied", and it is
 the mapping this page supplies, not the Lean statement.
 
-What survives of the attempt: the mean detuning correlates −0.58 with `ln kf` raw
-and is wholly absorbed by long-range order, which is the same inversion
-`price_mean` and `wait_mean` had, and for the same reason -- it is reading native
-tightness. The best held-out model is **unchanged**: long-range order plus the
+What survives of the attempt: the log of the mean detuning correlates −0.63 with
+`ln kf` and is mostly absorbed by long-range order (−0.21 is left after it), which is
+the same inversion `price_mean` and `wait_mean` had, and for the same reason -- it is
+reading native tightness. The best held-out model is **unchanged**: long-range order plus the
 price per registration. Three dynamical models have now been put to these rates --
 alignment waiting, the thermal wait, and locking -- and none of them times a fold.
 The registration picture prices a fold and does not time one, and the missing
@@ -871,10 +934,10 @@ which is the `oscillator-logic` branch's question.
    registered so far, summed over the registration order `depth` already walks.
    That is one compliance per step rather than one spectrum per chain, and it is
    the next run.
-1. **Held out: done, and it decided things.** See the section above. What is
-   still missing is a split by structural class rather than at random, and a
-   second compilation of rates. Anything new added to the table from here is
-   scored out of sample first, not in sample.
+1. **Held out: done, at random and by structural class, and it decided things.** See
+   the sections above. What is still missing is a second compilation of rates.
+   Anything new added to the table from here is scored out of sample first, not in
+   sample.
 2. **Same contacts as the baseline.** Recompute depth on the contact definition
    that reproduces the published contact order, so the comparison is like for
    like.
