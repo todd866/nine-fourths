@@ -136,6 +136,12 @@ For one spatial column, let K be the sum of squared currents divided by their in
 
 [Orbit.initial_field](../checks/SpineOrbit.lean#L3291) uses that initial condition and the gain calibration to reconstruct the expanding solution in the selected orientation. [Orbit.symmetric_no_clock](../checks/SpineOrbit.lean#L3325) gives a solution of the same calibrated triad law with zero initial current and the full area series. No endless registrar exists in either direction there. The model still needs an explanation of initial saturation. The clock test concerns the capacity for indefinite registration and does not establish a microscopic breaking of time reversal.
 
+### Can a long record establish saturation?
+
+[Orbit.persistent_deficit](../checks/SpineOrbit.lean#L3354) gives a constant deficit Δ = g w(t)² − K(t) = g − K(0), with w the inverse scale factor. A trajectory with positive deficit cannot reach saturation under this flow. For N completed writes at service rate r, [Orbit.writes_bound](../checks/SpineOrbit.lean#L3462) gives N T p Δ < 2 a r, where T is the array temperature, p is the response power and a is the characteristic rate. At fixed parameters, more writes tighten the upper bound.
+
+[Orbit.long_finite](../checks/SpineOrbit.lean#L3425) constructs a solution for each requested N with the same calibrated triad and unit service rate. Translate the symmetric profile so its turning point occurs at N and normalize the origin. The area series holds and the clock completes at least N writes by then, despite positive deficit at every time. The initial currents depend on N. The result concerns a lower bound on the count. It makes no claim that the full timing records coincide.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -175,6 +181,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Finite registration | [Orbit.persistent_deficit](../checks/SpineOrbit.lean#L3354) | The difference between the local saturation threshold and the weighted current load is constant. | Three modes, positive gain and response, and a normalized global frame solution. |
+| Finite registration | [Orbit.finite_turn](../checks/SpineOrbit.lean#L3390) | A translated symmetric profile has no endless affine clock in either direction. | The derivative vanishes at the turning point for a positive characteristic rate. |
+| Finite registration | [Orbit.turning_budget](../checks/SpineOrbit.lean#L3400) | The affine interval up to the turning point is at least the coordinate interval. | The turning point lies at nonnegative coordinate time. |
+| Finite registration | [Orbit.long_finite](../checks/SpineOrbit.lean#L3425) | For any N a calibrated triad solution can complete at least N writes by time N with neither endless orientation. | The service rate is one. The initial solution varies with N. |
+| Finite registration | [Orbit.writes_bound](../checks/SpineOrbit.lean#L3462) | The number of writes times the saturation deficit has a fixed upper bound. | Uses a finite-rate registrar starting at zero work. |
 | Clock orientation | [Orbit.initial_projection](../checks/SpineOrbit.lean#L3188) | At the normalized origin every spatial column gives the same signed current projection. | The projection is minus the initial profile derivative. |
 | Clock orientation | [Orbit.clock_sign](../checks/SpineOrbit.lean#L3193) | Negative and positive extremal currents select opposite clock directions. | Requires a normalized global frame solution with positive gain and response. |
 | Clock orientation | [Orbit.minimal_load](../checks/SpineOrbit.lean#L3229) | With three modes the squared projection equals temperature times response power times weighted current load. | Uses the orthogonality forced at minimum spatial rank. |
@@ -803,6 +814,12 @@ python3 tools/registration_map.py --route Orbit.initial_field Orbit.reverse_fram
 python3 tools/registration_map.py --route Orbit.initial_field Orbit.sign_gap
 python3 tools/registration_map.py --route Orbit.symmetric_no_clock Orbit.flow_area_iff
 python3 tools/registration_map.py --route Orbit.symmetric_no_clock Orbit.minimal_clock
+python3 tools/registration_map.py --route Orbit.long_finite Orbit.current_change
+python3 tools/registration_map.py --route Orbit.long_finite Orbit.minimal_clock
+python3 tools/registration_map.py --route Orbit.long_finite Orbit.sign_gap
+python3 tools/registration_map.py --route Orbit.long_finite Affine.past
+python3 tools/registration_map.py --route Orbit.writes_bound Affine.finite_writes
+python3 tools/registration_map.py --route Orbit.writes_bound Orbit.minimal_load
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

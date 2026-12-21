@@ -3349,6 +3349,144 @@ theorem symmetric_no_clock (r : ℕ) (initial : Fin 3 → LadderState ℕ) (seed
   rw [(minimal_clock F g A Z ev pos active zero 0).2.1,idle]
   exact pos.ne
 
+
+/-- Saturation at another time must use the local squared wave scale. -/
+theorem persistent_deficit (ev : FrameFlow D f g Y) (pos : 0 < g) (active : 0 < power D)
+    (init : f.1 0 = 0) (j : Fin 3) (t : ℝ) :
+    g * wave f t ^ 2 - currentLoad D Y j.succ t = g - currentLoad D Y j.succ 0 ∧
+    (currentLoad D Y j.succ t = g * wave f t ^ 2 ↔
+      HasClock f ∨ HasClock (Conformal.Affine.reverse f)) := by
+  have e := current_change D f g Y ev (Fin.succ_ne_zero j) t
+  rw [show wave f 0 = 1 by simp [wave,init],one_pow] at e
+  rw [(minimal_clock f g D Y ev pos active init j).2.1]
+  constructor
+  · linarith
+  · constructor <;> intro h <;> linarith
+
+open PhaseOrbit.Retarded (affineClock clock_rate)
+
+/-- Translate a solution in conformal time and renormalize its value at zero. -/
+def recenter (F : Profile) (b : ℝ) : Profile :=
+  ⟨fun t => F.1 (t-b) - F.1 (-b), (F.2.comp (contDiff_id.sub contDiff_const)).sub contDiff_const⟩
+
+theorem recenter_first (F : Profile) (b t : ℝ) :
+    (recenter F b).d1.1 t = F.d1.1 (t-b) := by
+  have e := ((F.differentiable (t-b)).hasDerivAt.comp t
+    ((hasDerivAt_id' t).sub_const b)).sub_const (F.1 (-b))
+  exact e.deriv.trans (by simp [ConformalTime.Profile.d1])
+
+theorem recenter_solves {a : ℝ} (ode : Solves f a) (b : ℝ) :
+    Solves (recenter f b) a := by
+  intro t
+  have d := (f.d1.differentiable (t-b)).hasDerivAt.comp t ((hasDerivAt_id' t).sub_const b)
+  change _ - deriv (recenter f b).d1.1 t = _
+  rw [funext (recenter_first f b)]
+  have eq : deriv (fun s => f.d1.1 (s-b)) t = f.d1.d1.1 (t-b) :=
+    d.deriv.trans (by simp [ConformalTime.Profile.d1])
+  rw [eq,ode]
+
+def turning (a b : ℝ) := recenter (Conformal.Affine.symmetric a) b
+
+theorem finite_turn {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    ¬ (HasClock (turning a b) ∨ HasClock (Conformal.Affine.reverse (turning a b))) := by
+  have ode : Solves (turning a b) a := recenter_solves _ (symmetric_solves a) b
+  have z : (turning a b).1 0 = 0 := by simp [turning,recenter]
+  have stop : (turning a b).d1.1 b = 0 := by
+    simp [turning,recenter_first,symmetric_first]
+  rw [HasClock,HasClock,selection _ ha ode z,past _ ha ode z]
+  rintro (e|e) <;> rw [e,Conformal.first] at stop <;> linarith
+
+
+theorem turning_budget {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) :
+    b ≤ affineClock (turning a b) b := by
+  let F := turning a b
+  have above (t : ℝ) (ht : t ∈ Set.Icc 0 b) : 0 ≤ F.1 t := by
+    change 0 ≤ -Real.log (Real.cosh (a*(t-b))) - -Real.log (Real.cosh (a * -b))
+    rw [sub_nonneg,neg_le_neg_iff,← Real.cosh_neg (a*(t-b)),← Real.cosh_neg (a * -b)]
+    apply Real.log_le_log (Real.cosh_pos _)
+    have h : 0 ≤ -(a * (t-b)) :=
+      neg_nonneg.mpr (mul_nonpos_of_nonneg_of_nonpos ha.le (sub_nonpos.mpr ht.2))
+    have l : -(a * (t-b)) ≤ -(a * -b) := by nlinarith [ht.1]
+    exact Real.cosh_strictMonoOn.monotoneOn h (h.trans l) l
+  have mono : MonotoneOn (fun s => affineClock F s - s) (Set.Icc 0 b) := by
+    have d (t : ℝ) := (clock_rate F t).sub (hasDerivAt_id' t)
+    apply monotoneOn_of_deriv_nonneg (convex_Icc _ _)
+    · exact (continuous_iff_continuousAt.mpr fun t => (d t).continuousAt).continuousOn
+    · exact fun t _ => (d t).differentiableAt.differentiableWithinAt
+    · intro t ht
+      change 0 ≤ deriv (affineClock F - (fun x => x)) t
+      rw [(d t).deriv]
+      exact sub_nonneg.mpr (Real.one_le_exp_iff.mpr
+        (mul_nonneg (by norm_num) (above t (interior_subset ht))))
+  have e := mono (Set.left_mem_Icc.mpr hb) (Set.right_mem_Icc.mpr hb) hb
+  simpa only [Conformal.Affine.origin,sub_zero,sub_nonneg] using e
+
+
+theorem long_finite (r : ℕ) (initial : Fin 3 → LadderState ℕ) (seed : Fin 3 → ℝ)
+    (long : Tendsto steps (𝓝[≠] 0) atTop) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (he : 0 < η) (hc : 0 < c) (pos : 0 < g)
+    (cal : 2 * η * c * (g * (modes (triad r)).temperature) = 1) (N : ℕ) :
+    let A := triad r
+    ∃ (F : Profile) (Z : Fin 3 → Fin 4 → ℝ → ℝ),
+      F.1 0 = 0 ∧ FrameFlow A F g Z ∧
+      timeSeries A initial seed steps depth η c F ∧
+      ¬ (HasClock F ∨ HasClock (Conformal.Affine.reverse F)) ∧
+      (∀ j : Fin 3, ∀ t, currentLoad A Z j.succ t < g * wave F t ^ 2) ∧
+      ∃ R : Metatime.RegisteredClock, OnRay F R ∧ R.channel.rate = 1 ∧ N ≤ R.count N := by
+  intro A
+  let a := clockRate A g
+  let F := turning a N
+  let Z := currents A F g
+  obtain ⟨shape,active⟩ := triad_form r
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes A))) active
+  have ha : 0 < a := Real.sqrt_pos.mpr p
+  have zero : F.1 0 = 0 := by simp [F,turning,recenter]
+  have ev : FrameFlow A F g Z := by
+    refine flow_realization A F g pos active ?_ ?_
+    · rw [spatialFrame,smul_add]
+      exact shape
+    · intro t
+      exact (recenter_solves _ (symmetric_solves a) N t).trans (Real.sq_sqrt p.le)
+  have no := finite_turn ha N
+  refine ⟨F,Z,zero,ev,(flow_area_iff A initial seed F g Z long deep he hc ev pos active).mpr cal,
+    no,?_,registrar F ⟨1,one_pos⟩,ray_registrar _ _,rfl,Nat.le_floor ?_⟩
+  · intro j t
+    obtain ⟨diff,iff⟩ := persistent_deficit F g A Z ev pos active zero j t
+    exact lt_of_le_of_ne (by linarith [(minimal_clock F g A Z ev pos active zero j).1])
+      (fun h => no (iff.mp h))
+  · apply le_trans _ (le_max_right _ _)
+    simpa using turning_budget ha (Nat.cast_nonneg (α := ℝ) N)
+
+
+/-- A long finite run constrains the deficit but cannot force it to zero. -/
+theorem writes_bound (ev : FrameFlow D f g Y) (pos : 0 < g) (active : 0 < power D)
+    (init : f.1 0 = 0) (j : Fin 3) (R : Metatime.RegisteredClock) (rayClock : OnRay f R)
+    {t : ℝ} (ht : 0 ≤ t) :
+    (R.count t : ℝ) * ((modes D).temperature * power D) *
+      (g - currentLoad D Y j.succ 0) < 2 * clockRate D g * R.channel.rate := by
+  let a := clockRate D g
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes D))) active
+  have ha : 0 < a := Real.sqrt_pos.mpr p
+  have ode : Solves f a := by
+    intro s
+    rw [(frame_shape D f g Y ev pos).2,show a ^ 2 = _ from Real.sq_sqrt p.le]
+  have span : (R.count t : ℝ) * (a - f.d1.1 0) < R.channel.rate := by
+    by_cases h : f.d1.1 0 < a
+    · exact (lt_div_iff₀ (sub_pos.mpr h)).mp (finite_writes f ode init h R rayClock ht)
+    · exact lt_of_le_of_lt (mul_nonpos_of_nonneg_of_nonpos (by positivity)
+        (sub_nonpos.mpr (le_of_not_gt h))) R.channel.rate_pos
+  have factor : (modes D).temperature * power D * (g - currentLoad D Y j.succ 0) =
+      (a - f.d1.1 0) * (a + f.d1.1 0) := by
+    have e := minimal_load f g D Y ev pos active init j
+    rw [initial_projection D f g Y ev init (Fin.succ_ne_zero j),neg_sq] at e
+    have h : a ^ 2 = _ := Real.sq_sqrt p.le
+    linarith
+  rw [mul_assoc (R.count t : ℝ),factor]
+  have m : (R.count t : ℝ) * (a - f.d1.1 0) * (a - f.d1.1 0) ≥ 0 := by
+    rw [mul_assoc,← sq]
+    positivity
+  linarith only [m,mul_lt_mul_of_pos_left span ha]
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -3559,5 +3697,12 @@ end Chart
 #print axioms minimal_clock
 #print axioms initial_field
 #print axioms symmetric_no_clock
+#print axioms persistent_deficit
+#print axioms recenter_first
+#print axioms recenter_solves
+#print axioms finite_turn
+#print axioms turning_budget
+#print axioms long_finite
+#print axioms writes_bound
 end
 end SpineCutBudget.Orbit
