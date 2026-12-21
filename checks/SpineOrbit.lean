@@ -1,10 +1,10 @@
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import SpineCompact
 import Unification.RegistrationHeat.ContactRecovery
 import Unification.RegistrationHeat.ContactGeometry
 /-!
 # Phase entropy at the compact spine's own horizon
-
 Use the local measurer before imposing its ledger. The crossing flux is
 the emitters' lost heat. It need not equal heat exported by the cut memory.
 Build this check as described in docs/REGISTRATION_MAP.md.
@@ -26307,6 +26307,167 @@ theorem sign_transfer (L : X → Bool) (blank : Bool) (r : ℝ) (hr : 0 ≤ r)
 
 end PointerContact
 
+section StaticSpread
+open Filter Topology MeasureTheory
+open scoped Matrix.Norms.L2Operator
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+
+structure StaticLaw where
+  density : ℝ → ℝ
+  nonnegative : ∀ t, 0 ≤ density t
+  mass : (∫ t, density t) = 1
+
+noncomputable def heldTurn (E : X → ℝ) (t : ℝ) (n : ℕ) :=
+  PhaseOrbit.turn (energyPhase E (-2 * Real.pi * t)) n
+
+theorem held_unit (E : X → ℝ) (t : ℝ) (n : ℕ) :
+    (heldTurn E t n)ᴴ * heldTurn E t n = 1 :=
+  PhaseOrbit.reversible _ (fun _ => Complex.norm_exp_ofReal_mul_I _) _
+
+theorem held_entry (E : X → ℝ) (t : ℝ) (n : ℕ) (R : Matrix X X ℂ) (i j : X) :
+    unitaryConj (heldTurn E t n) R i j =
+      (Real.fourierChar (-(t * (n * (E i - E j)))) : ℂ) * R i j := by
+  rw [unitaryConj,heldTurn,PhaseOrbit.turn,diagonal_conjTranspose,Matrix.mul_diagonal,
+    Matrix.diagonal_mul,Pi.star_apply,Complex.star_def,map_pow,mul_right_comm,← mul_pow,
+    phase_difference,← Complex.exp_nat_mul,Real.fourierChar_apply]
+  congr 2
+  push_cast
+  ring
+
+theorem held_echo (E : X → ℝ) (t : ℝ) (n : ℕ) (R : Matrix X X ℂ) :
+    unitaryConj (heldTurn E (-t) n) (unitaryConj (heldTurn E t n) R) = R := by
+  ext i j : 2
+  rw [held_entry,held_entry,← mul_assoc,Real.fourierChar_apply,Real.fourierChar_apply,
+    ← Complex.exp_add]
+  push_cast
+  ring_nf
+  simp
+
+theorem held_pointer (L : X → B) (blank : B) (E : B → ℝ) (t : ℝ) (n : ℕ)
+    (R : Matrix X X ℂ) :
+    unitaryConj (measurementUnitary L blank)
+      (unitaryConj (heldTurn (E ∘ Prod.snd) t n) (measurementDilation L blank R)) =
+        initialJointState (unitaryConj (heldTurn (E ∘ L) t n) R) blank := by
+  have move : unitaryConj (heldTurn (E ∘ Prod.snd) t n) (measurementDilation L blank R) =
+      measurementDilation L blank (unitaryConj (heldTurn (E ∘ L) t n) R) := by
+    ext ⟨i,a⟩ ⟨j,b⟩ : 2
+    rw [held_entry,measurementDilation_apply,measurementDilation_apply,held_entry]
+    split
+    · next h => simp [h.1,h.2]
+    · simp
+  rw [move]
+  have sq := (measurementUnitary_isUnitary L blank).1
+  rw [measurementUnitary_conjTranspose] at sq
+  simp only [measurementDilation,unitaryConj,measurementUnitary_conjTranspose]
+  rw [← mul_assoc,← mul_assoc,sq,one_mul,mul_assoc,sq,mul_one]
+
+noncomputable def heldMean (P : StaticLaw) (E : X → ℝ) (n : ℕ) (R : Matrix X X ℂ) :=
+  Matrix.of fun i j => ∫ t : ℝ, (P.density t : ℂ) * unitaryConj (heldTurn E t n) R i j
+
+theorem held_limit (P : StaticLaw) (E : X → ℝ) (R : Matrix X X ℂ) (i j : X) :
+    Tendsto (fun n => heldMean P E n R i j) atTop (𝓝 (pinch (energyLabel E) R i j)) := by
+  simp only [heldMean,Matrix.of_apply,held_entry,pinch_apply,← energy_classes]
+  by_cases same : E i = E j
+  · have mass : (∫ t : ℝ, (P.density t : ℂ)) = 1 := by
+      rw [integral_complex_ofReal,P.mass,Complex.ofReal_one]
+    simp [same,integral_mul_const,mass]
+  · have escape : Tendsto (fun n : ℕ => (n : ℝ) * (E i - E j)) atTop (cocompact ℝ) := by
+      rcases lt_or_gt_of_ne (sub_ne_zero.mpr same) with h|h
+      · exact (tendsto_natCast_atTop_atTop.atTop_mul_const_of_neg h).mono_right atBot_le_cocompact
+      · exact (tendsto_natCast_atTop_atTop.atTop_mul_const h).mono_right atTop_le_cocompact
+    have decay := (Real.tendsto_integral_exp_smul_cocompact
+      (fun t => (P.density t : ℂ) * R i j)).comp escape
+    simp only [Function.comp_def,Circle.smul_def,smul_eq_mul] at decay
+    simp only [same,↓reduceIte]
+    simpa only [mul_left_comm] using decay
+
+theorem held_transfer (P : StaticLaw) (E : X → ℝ)
+    {U V : Matrix X X ℂ} (u : Uᴴ * U = 1) (v : Vᴴ * V = 1)
+    {x z : X} {c : ℂ} (phase : Complex.normSq c = 1)
+    (perfect : ∀ i, (V * U) i x = if i = z then c else 0) :
+    let mid := unitaryConjDensity u (basisState x)
+    Tendsto (fun n => (unitaryConj V (heldMean P E n mid.mat) z z).re) atTop
+      (𝓝 (∑ b, (pushDist (energyLabel E) (diagDist mid)).prob b ^ 2)) := by
+  intro mid
+  have hit : (unitaryConj V (pinch (energyLabel E) mid.mat) z z).re =
+      ∑ b, (pushDist (energyLabel E) (diagDist mid)).prob b ^ 2 :=
+    transfer_collision u v (energyLabel E) phase perfect
+  rw [← hit]
+  apply Complex.continuous_re.continuousAt.tendsto.comp
+  simp only [unitaryConj,Matrix.mul_apply]
+  apply tendsto_finsetSum
+  intro k _
+  apply Filter.Tendsto.mul_const
+  apply tendsto_finsetSum
+  intro l _
+  exact (held_limit P E mid.mat l k).const_mul _
+
+theorem held_integrable (P : StaticLaw) (E : X → ℝ) (n : ℕ) (R : Matrix X X ℂ) (i j : X) :
+    Integrable (fun t => (P.density t : ℂ) * unitaryConj (heldTurn E t n) R i j) := by
+  have law : Integrable P.density := by
+    by_contra h
+    exact one_ne_zero (P.mass.symm.trans (integral_undef h))
+  simp only [held_entry]
+  apply (law.ofReal (𝕜 := ℂ)).mul_bdd (c := ‖R i j‖)
+  · simp only [Real.fourierChar_apply]
+    exact Continuous.aestronglyMeasurable (by fun_prop)
+  · exact Eventually.of_forall fun t => by simp
+
+theorem held_positive (P : StaticLaw) (E : X → ℝ) (n : ℕ) (ρ : DensityMatrix X) :
+    (heldMean P E n ρ.mat).PosSemidef := by
+  let S := fun t => unitaryConjDensity (held_unit E t n) ρ
+  apply Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
+  · ext i j : 2
+    rw [Matrix.conjTranspose_apply,Complex.star_def,heldMean,Matrix.of_apply,Matrix.of_apply,
+      ← integral_conj]
+    apply integral_congr_ae
+    refine Eventually.of_forall fun t => ?_
+    have e : conj ((S t).mat j i) = (S t).mat i j := congrArg (fun M => M i j) (S t).isHermitian.eq
+    dsimp only
+    rw [map_mul,Complex.conj_ofReal]
+    exact congrArg ((P.density t : ℂ) * ·) e
+  intro x
+  have good (i j : X) : Integrable (fun t => star (x i) *
+      ((P.density t : ℂ) * (S t).mat i j * x j)) :=
+    ((held_integrable P E n ρ.mat i j).mul_const _).const_mul _
+  have bound : 0 ≤ ∫ t : ℝ, (P.density t : ℂ) * (star x ⬝ᵥ (S t).mat *ᵥ x) :=
+    integral_nonneg fun t => mul_nonneg (by simp [Complex.nonneg_iff,P.nonnegative t])
+      ((S t).posSemidef.dotProduct_mulVec_nonneg x)
+  have rearr (t : ℝ) : (P.density t : ℂ) * (star x ⬝ᵥ (S t).mat *ᵥ x) =
+      ∑ i, ∑ j, star (x i) * ((P.density t : ℂ) * (S t).mat i j * x j) := by
+    simp only [dotProduct,mulVec,Pi.star_apply,Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  simp_rw [rearr] at bound
+  rw [integral_finsetSum _ (fun i _ => integrable_finsetSum _ fun j _ => good i j)] at bound
+  simp_rw [integral_finsetSum _ (fun j _ => good _ j)] at bound
+  simp only [dotProduct,mulVec,Pi.star_apply,Finset.mul_sum,heldMean,Matrix.of_apply]
+  simpa only [integral_const_mul,integral_mul_const,S,unitaryConjDensity] using bound
+
+noncomputable def heldState (P : StaticLaw) (E : X → ℝ) (n : ℕ) (ρ : DensityMatrix X) :
+    DensityMatrix X where
+  mat := heldMean P E n ρ.mat
+  posSemidef := held_positive P E n ρ
+  trace_eq_one := by
+    have mass : (∫ t : ℝ, (P.density t : ℂ)) = 1 := by
+      rw [integral_complex_ofReal,P.mass,Complex.ofReal_one]
+    rw [← ρ.trace_eq_one]
+    apply Finset.sum_congr rfl
+    intro i _
+    simp [Matrix.diag_apply,heldMean,held_entry,integral_mul_const,mass]
+
+theorem held_entropy (P : StaticLaw) (E : X → ℝ) (ρ : DensityMatrix X) :
+    Tendsto (fun n => vonNeumannEntropy (heldState P E n ρ) - vonNeumannEntropy ρ) atTop
+      (𝓝 (quantumRelEnt ρ (pinchDensity (energyLabel E) ρ))) := by
+  rw [← vonNeumann_pinch_sub_eq_relEnt]
+  exact (entropy_limit (fun n => heldState P E n ρ) (pinchDensity (energyLabel E) ρ)
+    (held_limit P E ρ.mat)).sub_const _
+
+theorem held_single_entropy (E : X → ℝ) (t : ℝ) (n : ℕ) (ρ : DensityMatrix X) :
+    vonNeumannEntropy (unitaryConjDensity (held_unit E t n) ρ) = vonNeumannEntropy ρ := by
+  rw [vonNeumann_unitaryConj]
+
+end StaticSpread
+
 end CurrentVote
 
 end FinitePeak
@@ -27903,5 +28064,15 @@ end QuarterField
 #print axioms pointer_transfer
 #print axioms sign_read
 #print axioms sign_transfer
+#print axioms held_unit
+#print axioms held_entry
+#print axioms held_echo
+#print axioms held_pointer
+#print axioms held_limit
+#print axioms held_transfer
+#print axioms held_integrable
+#print axioms held_positive
+#print axioms held_entropy
+#print axioms held_single_entropy
 end
 end SpineCutBudget.Orbit

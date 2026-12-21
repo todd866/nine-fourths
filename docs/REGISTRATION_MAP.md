@@ -1251,6 +1251,14 @@ For two opposite signs and the balanced exchange, [Orbit.sign_transfer](../check
 
 The [classical feedback calculation](#can-keeping-the-intermediate-record-recover-the-missing-work) keeps a label after measuring it. Here the pointer is coherently uncomputed before the second gate. A blank pointer alone cannot certify that interference returned. Fresh auxiliary preparation, inaccessible outputs and the phase coupling remain assumptions. This calculation assigns no reset heat to those auxiliaries.
 
+### Can one uncertain oscillator parameter replace fresh contacts?
+
+Yes for the limiting ensemble state. Draw one real parameter t from any nonnegative normalized density and hold it fixed throughout a run. At depth n a level Eᵢ carries phase exp(−2πi n t Eᵢ). This uses a count of repetitions and a common phase scale. By [Orbit.held_pointer](../checks/SpineOrbit.lean#L26346), the same operation can act on a reversibly written label. Undoing the write restores a blank pointer and leaves the phase on the system.
+
+By [Orbit.held_entry](../checks/SpineOrbit.lean#L26327), averaging a coherence between levels i and j samples the Fourier transform of the density at n(Eᵢ − Eⱼ). Equal levels retain the coherence. For unequal levels the argument escapes every bounded interval, so the Riemann–Lebesgue lemma gives decay. [Orbit.held_limit](../checks/SpineOrbit.lean#L26367) yields the same limiting cut as [fresh contacts](#does-undoing-the-write-restore-the-transfer) with the corresponding phase classes. No period or independent resampling is needed. The level assignment and the distribution of the unknown parameter remain inputs.
+
+By [Orbit.held_transfer](../checks/SpineOrbit.lean#L26384), perfect transfer tends in the ensemble to the sum of squared level probabilities. [Orbit.held_entropy](../checks/SpineOrbit.lean#L26458) gives the quantum relative entropy of the cut as the limiting entropy gain of the mean state. Meanwhile [Orbit.held_single_entropy](../checks/SpineOrbit.lean#L26465) preserves entropy in each realization and [Orbit.held_echo](../checks/SpineOrbit.lean#L26337) restores the original matrix exactly when the same phase accumulation is reversed. The average alone establishes neither a durable record nor heat export. A single fixed value or a distribution with atoms falls outside this density theorem.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1290,6 +1298,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Shared oscillator parameter | [Orbit.held_unit](../checks/SpineOrbit.lean#L26323) | Repeated use of one fixed oscillator parameter gives a unitary at every depth. | Finite basis with assigned real levels. |
+| Shared oscillator parameter | [Orbit.held_entry](../checks/SpineOrbit.lean#L26327) | The off-diagonal phase is the Fourier character at depth times level difference. | The same parameter multiplies every step. |
+| Shared oscillator parameter | [Orbit.held_echo](../checks/SpineOrbit.lean#L26337) | Reversing the sign of that same parameter for the same depth restores the input exactly. | The inverse must be paired with the original realization. |
+| Shared oscillator parameter | [Orbit.held_pointer](../checks/SpineOrbit.lean#L26346) | Writing a label, rotating the pointer and undoing the write restores blank and transfers the phase to the system. | Coherent pointer with no intermediate observation. |
+| Shared oscillator parameter | [Orbit.held_limit](../checks/SpineOrbit.lean#L26367) | The mean tends entrywise to pinching by equal levels via the Riemann–Lebesgue lemma. | A nonnegative normalized density on the real line. No rate or pointwise convergence of individual runs. |
+| Shared oscillator parameter | [Orbit.held_transfer](../checks/SpineOrbit.lean#L26384) | The target probability of the mean tends to the collision probability of the level distribution. | Perfect uninterrupted two-gate transfer between basis states. |
+| Shared oscillator parameter | [Orbit.held_integrable](../checks/SpineOrbit.lean#L26405) | The weighted entries are integrable. | The density has unit mass and the rotating factor has unit modulus. |
+| Shared oscillator parameter | [Orbit.held_positive](../checks/SpineOrbit.lean#L26416) | The ensemble mean is positive semidefinite. | Nonnegative density and positive input. |
+| Shared oscillator parameter | [Orbit.held_entropy](../checks/SpineOrbit.lean#L26458) | Mean-state entropy gain tends to relative entropy to the pinched state. | An ensemble average at each depth. |
+| Shared oscillator parameter | [Orbit.held_single_entropy](../checks/SpineOrbit.lean#L26465) | Every realization preserves the initial von Neumann entropy at every depth. | Fixed oscillator parameter. |
 | Reversible memory | [Orbit.pointer_blank](../checks/SpineOrbit.lean#L26211) | Reversing the write restores the blank memory in product with the system at every contact depth. | The fresh auxiliary outputs have been traced out. The system retains a phase channel. |
 | Reversible memory | [Orbit.pointer_entry](../checks/SpineOrbit.lean#L26232) | Each coherence is multiplied by the corresponding phase contact factor raised to the contact count. | The phase depends only on the written label. |
 | Reversible memory | [Orbit.pointer_limit](../checks/SpineOrbit.lean#L26239) | Coherences within equal-phase classes survive and the other entries vanish in the limit. | Unit phases, positive finite weight ratio and fresh independent contacts. |
@@ -3754,6 +3772,13 @@ python3 tools/registration_map.py --route Orbit.pointer_transfer Orbit.contact_d
 python3 tools/registration_map.py --route Orbit.sign_transfer Orbit.pointer_blank
 python3 tools/registration_map.py --route Orbit.sign_transfer Orbit.phase_contacts
 python3 tools/registration_map.py --route Orbit.sign_transfer Orbit.half_second
+python3 tools/registration_map.py --route Orbit.held_transfer Orbit.transfer_collision
+python3 tools/registration_map.py --route Orbit.held_transfer Orbit.held_entry
+python3 tools/registration_map.py --route Orbit.held_pointer Orbit.held_entry
+python3 tools/registration_map.py --route Orbit.held_echo Orbit.held_entry
+python3 tools/registration_map.py --route Orbit.held_entropy Orbit.held_limit
+python3 tools/registration_map.py --route Orbit.held_entropy Orbit.held_positive
+python3 tools/registration_map.py --route Orbit.held_single_entropy Orbit.held_unit
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
