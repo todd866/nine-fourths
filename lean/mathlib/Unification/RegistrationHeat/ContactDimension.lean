@@ -506,6 +506,195 @@ theorem growth_pressure (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop
     exact weight_pos r
   rw [growth_iff _ initial hm deep i ha hε active,pressure r hc]
 
+/-! ### Integer populations and the supply requirement -/
+
+/-- Separate the first N slots from an existing reserve, retaining the tail. -/
+def allocate (X : Type) (N : ℕ) : (ℕ → X) ≃ (Fin N → X) × (ℕ → X) :=
+  (Equiv.arrowCongr (finSumNatEquiv N).symm (Equiv.refl X)).trans
+    (Equiv.sumArrowEquivProdArrow _ _ _)
+
+theorem allocated {X : Type} (N : ℕ) (s : ℕ → X) (i : Fin N) (j : ℕ) :
+    (allocate X N s).1 i = s i.val ∧ (allocate X N s).2 j = s (N+j) := ⟨rfl,rfl⟩
+
+/-- Repartition the same reserve at a different population. -/
+def resize (X : Type) (N M : ℕ) :=
+  (allocate X N).symm.trans (allocate X M)
+
+theorem pool_cycle {X : Type} (N M K : ℕ) (p : (Fin N → X) × (ℕ → X)) :
+    resize X M K (resize X N M p) = resize X N K p ∧
+    resize X M N (resize X N M p) = p := by
+  simp [resize]
+
+def count (m : ℕ) (a t : ℝ) := ⌊volume m a t⌋₊
+
+theorem fill (hm : 2 ≤ m) {a : ℝ} (ha : 0 < a) :
+    Tendsto (fun t => (count m a t : ℝ) / volume m a t) atTop (𝓝 1) := by
+  have p : 0 < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
+  have up : Tendsto (volume m a) atTop atTop := by
+    unfold volume
+    simp only [← Real.exp_nat_mul]
+    exact Real.tendsto_exp_atTop.comp ((tendsto_id.const_mul_atTop ha).const_mul_atTop p)
+  exact tendsto_nat_floor_div_atTop.comp up
+
+/-- Sum the individual readings from the allocated slots. No independence
+claim is made about their joint state. -/
+def batchInfo (s : ℕ → Fin n → LadderState ℕ) (N : ℝ → ℕ)
+    (depth : ℝ → ℕ) (i : Fin m) (a ε t : ℝ) :=
+  ∑ j : Fin (N t), cellInfo B ((allocate _ (N t) s).1 j) depth i a ε t / volume m a t
+
+theorem batch_factor (N : ℝ → ℕ) (depth : ℝ → ℕ) (i : Fin m) (a ε t : ℝ) :
+    batchInfo B (fun _ => start) N depth i a ε t =
+      ((N t : ℝ) / volume m a t) * cellInfo B start depth i a ε t := by
+  unfold batchInfo
+  change (∑ _j : Fin (N t), cellInfo B start depth i a ε t / volume m a t) = _
+  rw [Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+  ring
+
+theorem integers_grow (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) {a : ℝ} (ha : 0 < a) (hε : 0 < ε)
+    (active : 0 < response B i.succ i.succ) :
+    Tendsto (batchInfo B (fun _ => start) (count m a) depth i a ε) atTop atTop ↔ 3 ≤ m := by
+  have lim := fill hm ha
+  have eq (t : ℝ) := batch_factor B start (count m a) depth i a ε t
+  constructor
+  · intro up
+    by_contra! h
+    have e : m = 2 := by omega
+    subst m
+    have localLimit := cell_limit B start deep i ha hε
+    norm_num at localLimit
+    apply not_tendsto_atTop_of_tendsto_nhds (lim.mul localLimit)
+    exact up.congr' (Eventually.of_forall eq)
+  · intro h
+    have up := (growth_iff B start hm deep i ha hε active).mpr h
+    apply (up.atTop_mul_pos one_pos lim).congr'
+    exact Eventually.of_forall fun t => by rw [eq,mul_comm]
+
+/-- The population threshold depends on the redshift, even when the
+schedule differs from one array per unit of physical volume. -/
+theorem supply_iff (N : ℝ → ℕ) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) {a : ℝ} (ha : 0 < a) (hε : 0 < ε)
+    (active : 0 < response B i.succ i.succ) :
+    Tendsto (batchInfo B (fun _ => start) N depth i a ε) atTop atTop ↔
+      Tendsto (fun t => (N t : ℝ) / Real.exp (2*a*t)) atTop atTop := by
+  let f (t : ℝ) := cellInfo B start depth i a ε t / Real.exp ((((m : ℝ)-2)*a)*t)
+  have lim : Tendsto f atTop (𝓝 (ε^2 * response B i.succ i.succ)) :=
+    cell_limit B start deep i ha hε
+  have pos := mul_pos (pow_pos hε 2) active
+  have eq (t : ℝ) : batchInfo B (fun _ => start) N depth i a ε t =
+      ((N t : ℝ) / Real.exp (2*a*t)) * f t := by
+    rw [batch_factor,volume,← Real.exp_nat_mul,
+      show (m : ℝ)*(a*t) = 2*a*t + (((m : ℝ)-2)*a)*t by ring,Real.exp_add]
+    unfold f
+    ring
+  constructor
+  · intro up
+    apply (up.atTop_mul_pos (inv_pos.mpr pos) (lim.inv₀ pos.ne')).congr'
+    filter_upwards [lim.eventually (Ioi_mem_nhds pos)] with t ht
+    rw [eq,mul_assoc,mul_inv_cancel₀ (show 0 < f t from ht).ne',mul_one]
+  · intro up
+    exact (up.atTop_mul_pos pos lim).congr' (Eventually.of_forall fun t => (eq t).symm)
+
+/-- The modeled energy available per active array goes to zero. -/
+theorem per_array (hm : 2 ≤ m) (c : ℝ) {a : ℝ} (ha : 0 < a) :
+    Tendsto (fun t => cellEnergy m r c a t / (count m a t : ℝ)) atTop (𝓝 0) := by
+  have decay := Real.tendsto_exp_neg_atTop_nhds_zero.comp
+    (tendsto_id.const_mul_atTop (mul_pos (by norm_num : (0 : ℝ) < 2) ha))
+  have p := (decay.mul_const (energyFactor m r c)).div (fill hm ha) one_ne_zero
+  rw [zero_mul,zero_div] at p
+  apply p.congr'
+  filter_upwards with t
+  change Real.exp (-(2*a*t)) * energyFactor m r c /
+    ((count m a t : ℝ) / volume m a t) = _
+  rw [energy_formula,volume,← Real.exp_nat_mul,
+    show (((m : ℝ) - 2)*a)*t = -(2*a*t) + m*(a*t) by ring,Real.exp_add,div_div_eq_mul_div]
+  ring
+
+theorem fixed_cost (hm : 2 ≤ m) (c : ℝ) {a cost : ℝ} (ha : 0 < a) (hcst : 0 < cost) :
+    ∀ᶠ t in atTop, cellEnergy m r c a t < (count m a t : ℝ) * cost := by
+  filter_upwards [(per_array r hm c ha).eventually (Iio_mem_nhds hcst),
+    (fill hm ha).eventually (Ioi_mem_nhds one_pos)] with t h p
+  have vp : 0 < volume m a t := pow_pos (Real.exp_pos _) _
+  have cp := (div_pos_iff_of_pos_right vp).mp p
+  rw [mul_comm]
+  exact (div_lt_iff₀ cp).mp h
+
+/-- Undo the quadratic normalization of the measured energy change,
+then sum across the integer population with identical preparations. -/
+def batchExchange (depth : ℝ → ℕ) (i : Fin m) (a ε t : ℝ) :=
+  (count m a t : ℝ) * drive a ε t ^ 2 *
+    arrayFlux (modes B) start B.extra depth (basisVec i.succ) (drive a ε t)
+
+theorem exchange_limit (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) (hc : 0 < c) {a : ℝ} (ha : 0 < a) (hε : 0 < ε) :
+    Tendsto (fun t => batchExchange (axes m r) initial depth i a ε t /
+      cellEnergy m r c a t) atTop (𝓝 (2 * c * ε^2 / (m : ℝ))) := by
+  let B := axes m r
+  let D := modes B
+  have flow := ContactField.energy_limit D initial deep (basisVec i.succ)
+  rw [← direct_energy,← (settled D initial B.extra (fun _ => 0)
+    (design_limit B (fun _ => 0)) depth _).2,ArrayData.first_law,
+    basisVec_dotProduct_mulVec,show D.form D.entropyWeight = response (axes m r) from rfl,axes_form,Matrix.smul_apply,spatial_entry,
+    ite_eq_left rfl,smul_eq_mul,mul_one] at flow
+  have p := ((fill hm ha).mul (flow.comp (drive_limit ha hε))).mul_const
+    (ε^2 / energyFactor m r c)
+  have hp := D.hp
+  have kp := D.kp
+  have ht : 0 < D.temperature := by unfold ArrayData.temperature; positivity
+  have hw := weight_pos r
+  have hm' : 0 < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
+  have val : 1 * (D.temperature * weight r) * (ε^2 / energyFactor m r c) =
+      2 * c * ε^2 / (m : ℝ) := by
+    change 1 * (D.temperature * weight r) * (ε^2 /
+      ((m : ℝ)/2 * (D.temperature / (1 * c)) * weight r)) = _
+    field_simp
+  rw [val] at p
+  apply p.congr'
+  filter_upwards with t
+  simp only [Function.comp_apply,batchExchange,drive,energy_formula,volume,← Real.exp_nat_mul]
+  rw [show (((m : ℝ) - 2)*a)*t = m*(a*t) + (-(a*t) + -(a*t)) by ring,
+    Real.exp_add,Real.exp_add]
+  field_simp
+  rfl
+
+theorem exchange_below (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (i : Fin m) (hc : 0 < c) {a : ℝ} (ha : 0 < a) (hε : 0 < ε)
+    (small : 2 * c * ε^2 < m) :
+    ∀ᶠ t in atTop, batchExchange (axes m r) initial depth i a ε t < cellEnergy m r c a t := by
+  have hm' : 0 < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
+  have bound : 2 * c * ε^2 / (m : ℝ) < 1 := (div_lt_one hm').mpr small
+  filter_upwards [(exchange_limit r initial hm deep i hc ha hε).eventually
+    (Iio_mem_nhds bound)] with t h
+  have pos : 0 < cellEnergy m r c a t := by
+    rw [energy_formula]
+    exact mul_pos (Real.exp_pos _) (energy_pos r hm hc)
+  exact (div_lt_one pos).mp h
+
+/-- Replace volume weighting by the actual finite batch sum at every
+time in the dimension optimization. -/
+def BatchEligible (depth : ℝ → ℕ) (η c ε : ℝ) (m n : ℕ) :=
+  2 ≤ m ∧ ∃ (B : Design (m+1) n) (start : Fin n → LadderState ℕ) (a : ℝ) (i : Fin m),
+    0 < a ∧ OriginField B a ((η*c)⁻¹) ∧ 0 < response B i.succ i.succ ∧
+    Tendsto (batchInfo B (fun _ => start) (count m a) depth i a ε) atTop atTop
+
+theorem batch_iff (deep : Tendsto depth (𝓝[≠] 0) atTop) (hε : 0 < ε) :
+    BatchEligible depth η c ε m n ↔ Eligible depth η c ε m n := by
+  constructor
+  · rintro ⟨hm,B,s,a,i,ha,e,p,g⟩
+    exact ⟨hm,B,s,a,i,ha,e,p,(growth_iff B s hm deep i ha hε p).mpr
+      ((integers_grow B s hm deep i ha hε p).mp g)⟩
+  · rintro ⟨hm,B,s,a,i,ha,e,p,g⟩
+    exact ⟨hm,B,s,a,i,ha,e,p,(integers_grow B s hm deep i ha hε p).mpr
+      ((growth_iff B s hm deep i ha hε p).mp g)⟩
+
+theorem batch_minimum (init : Fin 3 → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c) (hε : 0 < ε) :
+    IsLeast {k | ∃ d, BatchEligible depth η c ε d k} 3 ∧
+    ∀ d k, BatchEligible depth η c ε d k →
+      (IsLeast {j | ∃ l, BatchEligible depth η c ε l j} k ↔ d = 3 ∧ k = 3) := by
+  simp only [batch_iff deep hε]
+  exact optimum 0 init deep he hc hε
+
 #print axioms spatial_entry
 #print axioms row_bound
 #print axioms weight_pos
@@ -537,5 +726,17 @@ theorem growth_pressure (hm : 2 ≤ m) (deep : Tendsto depth (𝓝[≠] 0) atTop
 #print axioms optimum
 #print axioms fixed_population
 #print axioms growth_pressure
+#print axioms allocated
+#print axioms pool_cycle
+#print axioms fill
+#print axioms batch_factor
+#print axioms integers_grow
+#print axioms supply_iff
+#print axioms per_array
+#print axioms fixed_cost
+#print axioms exchange_limit
+#print axioms exchange_below
+#print axioms batch_iff
+#print axioms batch_minimum
 end
 end Unification.RegistrationCore.ThermalDigits.ContactDimension

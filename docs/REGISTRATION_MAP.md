@@ -223,6 +223,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Dimension | [ContactDimension.growth_pressure](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L499) | Unbounded cell information is equivalent to strictly negative pressure. | Equal spatial probes with positive expansion and deep contacts. |
 | Dimension | [ContactDimension.fixed_population](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L483) | The sum of readings from a fixed number of probe arrays tends to zero. | Same redshift and contact depth, fixed population. |
 | Dimension | [ContactDimension.optimum](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L461) | The least feasible number of rows is three, attained only at three spatial dimensions. | Minimize rows for unbounded cell information under the origin field test and m ≥ 2. |
+| Population | [ContactDimension.pool_cycle](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L523) | Resizing the allocated prefix is reversible and composes exactly. | An existing countable reserve with its unused tail retained. |
+| Population | [ContactDimension.supply_iff](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L575) | The finite sum grows without bound exactly when N(t) / exp(2 a t) tends to infinity. | Identically prepared arrays, active direction, positive drive, expanding chart and deep contacts. |
+| Population | [ContactDimension.batch_minimum](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L690) | The integer population gives the same minimum of three rows and three spatial directions. | One array per physical volume unit rounded down, growth target and origin field test. |
+| Population | [ContactDimension.fixed_cost](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L613) | Any positive fixed cost per active array eventually exceeds the cell energy in aggregate. | Equal spatial probes, population rounded down from physical volume. |
+| Population | [ContactDimension.exchange_limit](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L628) | The ratio of summed contact energy change to cell energy tends to 2 c ε² / m. | Equal spatial probes with positive scales, redshift and deep contacts. |
+| Population | [ContactDimension.exchange_below](../lean/mathlib/Unification/RegistrationHeat/ContactDimension.lean#L660) | The summed energy change eventually falls below the cell energy. | The limiting ratio is below one. |
 
 ## How the proofs connect
 
@@ -324,6 +330,16 @@ The local response decays quadratically in the drive. The volume-weighted readin
 For any fixed finite population the summed reading tends to zero. The volume-weighted quantity counts simultaneous local correlations. The model does not establish independent records, persistent memory or a mechanism that supplies the additional arrays.
 
 One can now minimize the number of coupling rows **per array** across all m ≥ 2 under the origin field test and unbounded cell reading. The rank bound gives n ≥ m and growth gives m ≥ 3. Equal spatial probes attain n = m = 3. This conditional optimum assumes the growth target and a preference for fewer rows. It leaves the cost of population growth and increasing contact depth outside the objective.
+
+### How many arrays must be supplied?
+
+Allocate the first N(t) slots of an existing countable reserve and retain the unused tail. Changing the allocation is reversible. For identically prepared slots the sum of their local mutual information readings grows without bound exactly when N(t) / exp(2 a t) tends to infinity. Taking the integer part of the physical volume preserves the earlier minimum of three spatial directions and three coupling rows per array.
+
+This allocation only changes how the reserve is partitioned. It assumes the preparations are available and does not restore spent probes or prove that the local readings store independent records.
+
+For the equal spatial probes, compare the modeled cell energy with one batch of contacts at the same time. The summed change in probe energy divided by cell energy tends to 2 c ε² / m. Here c is the positive area scale and ε the external drive. If that ratio is below one, the measured exchange eventually fits inside this budget. Meanwhile the cell energy per active array tends to zero. A fixed positive cost per array would eventually exceed the budget in aggregate.
+
+The comparison covers one batch at a time. It does not account for cumulative expenditure, preparation, reset or the increasing contact depth.
 
 ## From the contact word to the field equation
 
@@ -436,6 +452,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route ContactDimension.batch_minimum ContactDimension.integers_grow
+python3 tools/registration_map.py --route ContactDimension.supply_iff ContactField.convergent
+python3 tools/registration_map.py --route ContactDimension.exchange_below ContactField.energy_limit
 python3 tools/registration_map.py --route ContactDimension.optimum ContactField.convergent
 python3 tools/registration_map.py --route ContactDimension.optimum ContactDimension.origin_rank
 python3 tools/registration_map.py --route ContactDimension.fixed_population ContactDimension.cell_limit
