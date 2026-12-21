@@ -17222,6 +17222,250 @@ theorem bounce_board {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidd
   rw [z,mul_zero] at e
   exact ⟨_,_,e⟩
 
+
+theorem balance_riccati (f : Profile) {a : ℝ} {h : ℝ → ℝ}
+    (law : ExchangeLaw f a h) (zero : exchangeBalance f a h 0 = 0)
+    (lock : h 0 = a * wave f 0 ^ 2) (t : ℝ) :
+    h t = a * wave f t ^ 2 ∧ f.d1.d1.1 t = a^2 - f.d1.1 t ^ 2 := by
+  have e := exchange_offset f law t
+  rw [lock,sub_self] at e
+  have ht := sub_eq_zero.mp e
+  have b := (exchange_conserved f law t).trans zero
+  rw [exchangeBalance,velocity,mul_pow,neg_sq] at b
+  have slope : f.d1.1 t ^ 2 + a*h t = a^2 := by
+    apply mul_right_cancel₀ (show wave f t ^ 2 ≠ 0 from pow_ne_zero _ (Real.exp_pos _).ne')
+    linear_combination b - h t * ht
+  exact ⟨ht,by linarith [exchange_equation f law t]⟩
+
+theorem riccati_unique (f g : Profile) (a : ℝ)
+    (left : ∀ t, f.d1.d1.1 t = a^2 - f.d1.1 t ^ 2)
+    (right : ∀ t, g.d1.d1.1 t = a^2 - g.d1.1 t ^ 2)
+    (start : wave f 0 = wave g 0) (speed : velocity f 0 = velocity g 0) : f = g := by
+  have val : f.1 0 = g.1 0 := neg_injective (Real.exp_injective start)
+  rw [velocity,velocity,start] at speed
+  have slope := neg_injective (mul_right_cancel₀ (show wave g 0 ≠ 0 from (Real.exp_pos _).ne') speed)
+  let R := fun t => (f.d1.1 t - g.d1.1 t) * Real.exp (f.1 t + g.1 t)
+  have d (t : ℝ) : HasDerivAt R 0 t := by
+    have e := (((f.d1.differentiable t).hasDerivAt.sub (g.d1.differentiable t).hasDerivAt).mul
+      ((f.differentiable t).hasDerivAt.add (g.differentiable t).hasDerivAt).exp)
+    apply e.congr_deriv
+    change (f.d1.d1.1 t - g.d1.d1.1 t) * Real.exp (f.1 t + g.1 t) +
+      (f.d1.1 t - g.d1.1 t) * (Real.exp (f.1 t + g.1 t) * (f.d1.1 t + g.d1.1 t)) = 0
+    rw [left,right]
+    ring
+  have same (t : ℝ) : HasDerivAt (fun z => f.1 z - g.1 z) 0 t := by
+    have e := is_const_of_deriv_eq_zero (fun s => (d s).differentiableAt)
+      (fun s => (d s).deriv) t 0
+    simp only [R,slope,sub_self,zero_mul,mul_eq_zero,(Real.exp_pos _).ne',or_false] at e
+    exact ((f.differentiable t).hasDerivAt.sub (g.differentiable t).hasDerivAt).congr_deriv e
+  apply Subtype.ext
+  funext t
+  have e := is_const_of_deriv_eq_zero (fun s => (same s).differentiableAt)
+    (fun s => (same s).deriv) t 0
+  exact sub_eq_zero.mp (e.trans (sub_eq_zero.mpr val))
+
+theorem bounce_unique (f : Profile) {a s : ℝ} {h : ℝ → ℝ}
+    (law : ExchangeLaw f a h) (start : wave f 0 = wave (movedBounce a s) 0)
+    (speed : velocity f 0 = velocity (movedBounce a s) 0)
+    (hidden : h 0 = bounceMode a s 0) :
+    f = movedBounce a s ∧ h = bounceMode a s := by
+  have zero : exchangeBalance f a h 0 = 0 := by
+    rw [exchangeBalance,start,speed,hidden]
+    exact moved_balance a s
+  have lock : h 0 = a * wave f 0 ^ 2 := by rw [start,hidden]; rfl
+  have data := balance_riccati f law zero lock
+  have e := riccati_unique f (movedBounce a s) a (fun t => (data t).2)
+    (fun t => (balance_riccati _ (moved_law a s) (moved_balance a s) rfl t).2) start speed
+  refine ⟨e,?_⟩
+  funext t
+  rw [(data t).1,e]
+  rfl
+
+
+def currentSlice (t : ℝ) : CurrentColumns n := fun k i => y i k t
+
+theorem bounce_array_unique {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) (f : Profile) {a s : ℝ}
+    (run : ArrayExchange B f y a u) (start : wave f 0 = wave (movedBounce a s) 0)
+    (init : frameStart y = bounceStart B u a s) :
+    f = movedBounce a s ∧ y = liftExchange B (movedBounce a s) u (bounceMode a s) := by
+  let Y := liftExchange B (movedBounce a s) u (bounceMode a s)
+  have first : frameStart y = frameStart Y := init
+  have other : ArrayExchange B (movedBounce a s) Y a u :=
+    (lift_law B _ active shape unit (moved_law a s)).1
+  have read (g : Profile) (Z : Fin n → Fin 4 → ℝ → ℝ) (ev : ArrayExchange B g Z a u) (t : ℝ) :
+      visibleCurrent B Z 1 1 t = velocity g t := by
+    have e := (ev.1 1 1 t).unique ((wave_deriv g t).mul_const (spatialFrame 1 1))
+    rwa [show spatialFrame 1 1 = 1 by norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ],
+      mul_one] at e
+  have speed : velocity f 0 = velocity (movedBounce a s) 0 := by
+    rw [← read f y run,← read _ _ other]
+    exact congrArg (readColumn B) first
+  have hid : hiddenRead B Y u = bounceMode a s :=
+    (lift_law B _ active shape unit (moved_law a s)).2
+  have h0 : hiddenRead B y u 0 = bounceMode a s 0 := by
+    rw [← hid]
+    exact congrArg (fun C : CurrentColumns n => responseScale B * pairing B (C 1) u) first
+  obtain ⟨eq,h⟩ := bounce_unique f (array_reduction B f y active shape unit run) start speed h0
+  refine ⟨eq,?_⟩
+  funext i k t
+  have deriv (r : ℝ) : HasDerivAt (fun z => y i k z - Y i k z) 0 r := by
+    have e := run.2 i k r
+    rw [read f y run,eq,h,← hid,← read _ _ other] at e
+    exact (e.sub (other.2 i k r)).congr_deriv (sub_self _)
+  have e := is_const_of_deriv_eq_zero (fun r => (deriv r).differentiableAt)
+    (fun r => (deriv r).deriv) t 0
+  exact sub_eq_zero.mp (e.trans (sub_eq_zero.mpr (congrFun (congrFun first k) i)))
+
+theorem bounce_slice (u : Fin n → ℝ) (a s t : ℝ) :
+    currentSlice (liftExchange B (movedBounce a s) u (bounceMode a s)) t =
+      bounceStart B u a (s-t) := by
+  funext k i
+  simp only [currentSlice,bounceStart,frameStart,liftExchange,bounceMode,moved_speed,moved_wave,
+    show 0-(s-t) = t-s by ring]
+
+theorem bounce_pulse {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (a s : ℝ) :
+    pulse B u true (bounceStart B u a s) = bounceStart B u a (-s) := by
+  rw [bounceStart,pulse_lift B active unit,moved_reverse]
+  funext k i
+  simp only [bounceStart,frameStart,liftExchange,bounceMode,neg_zero,moved_wave,zero_sub,
+    neg_neg,mul_neg,Real.cosh_neg]
+
+theorem bounce_time {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) {a s : ℝ} (ha : 0 < a) (ne : s ≠ 0)
+    (t : ℝ) :
+    currentSlice (liftExchange B (movedBounce a s) u (bounceMode a s)) t =
+      pulse B u true (bounceStart B u a s) ↔ t = 2*s := by
+  rw [bounce_slice,bounce_pulse B active unit]
+  constructor
+  · intro eq
+    have hidden (z : ℝ) :
+        responseScale B * pairing B (bounceStart B u a z 1) u =
+          a * wave (movedBounce a z) 0 ^ 2 :=
+      hidden_modes B active unit 1 _ _
+    have h := hidden (s-t)
+    rw [eq,hidden] at h
+    have w := mul_left_cancel₀ ha.ne' h
+    have pos (z : ℝ) : 0 < wave (movedBounce a z) 0 := Real.exp_pos _
+    have same : wave (movedBounce a (-s)) 0 = wave (movedBounce a (s-t)) 0 := by
+      nlinarith [pos (-s),pos (s-t)]
+    simp only [moved_wave,zero_sub,neg_neg,mul_neg,Real.cosh_neg,_root_.inv_inj] at same
+    have ab := Real.cosh_le_cosh.mp same.le
+    have ba := Real.cosh_le_cosh.mp same.ge
+    have mag := le_antisymm ab ba
+    rw [abs_mul,abs_mul,mul_right_inj' (abs_pos.mpr ha.ne').ne',abs_eq_abs] at mag
+    rcases mag with h | h
+    · have z : t = 0 := by linarith
+      rw [z,sub_zero] at eq
+      have l := (bounce_current B active unit shape ha s ne).2
+      have r := (bounce_current B active unit shape ha (-s) (neg_ne_zero.mpr ne)).2
+      rw [eq] at l
+      linarith
+    linarith
+  intro h
+  rw [show s-t = -s by linarith]
+
+
+theorem bounce_load_path {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) {a s : ℝ} (ha : 0 < a) (t : ℝ) :
+    let Y := liftExchange B (movedBounce a s) u (bounceMode a s)
+    let L := responseScale B * currentLoad B Y 1 t
+    L = a^2 * wave (movedBounce a s) t ^ 2 ∧ L ≤ a^2 ∧ (L = a^2 ↔ t = s) := by
+  intro Y L
+  have bal : exchangeBalance (movedBounce a s) a (bounceMode a s) t = 0 :=
+    (exchange_conserved _ (moved_law a s) t).trans (moved_balance a s)
+  have eq : L = a^2 * wave (movedBounce a s) t ^ 2 :=
+    (lift_load B _ active shape unit (bounceMode a s) (by decide : (1 : Fin 4) ≠ 0) t).trans
+      (sub_eq_zero.mp bal)
+  rw [eq,moved_wave]
+  by_cases same : t = s
+  · simp [same]
+  have lt := inv_lt_one_of_one_lt₀ (Real.one_lt_cosh.mpr (mul_ne_zero ha.ne' (sub_ne_zero.mpr same)))
+  have strict := mul_lt_of_lt_one_right (sq_pos_of_pos ha)
+    (pow_lt_one₀ (inv_pos.mpr (Real.cosh_pos _)).le lt (by decide : 2 ≠ 0))
+  exact ⟨rfl,strict.le,iff_of_false strict.ne same⟩
+
+theorem smooth_pulse {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) (he : 0 < η) (hc : 0 < c)
+    (f : Profile) {a s : ℝ} (ha : 0 < a) (ne : s ≠ 0)
+    (scale : a = ContactGeometry.rate B η c)
+    (run : ArrayExchange B f y a u) (start : wave f 0 = wave (movedBounce a s) 0)
+    (init : frameStart y = bounceStart B u a s) :
+    let goal := pulse B u true (frameStart y)
+    (∀ t, currentSlice y t = goal ↔ t = 2*s) ∧
+    ((∃ t, 0 < t ∧ currentSlice y t = goal) ↔ 0 < readColumn B (frameStart y)) ∧
+    currentLoad B y 1 0 < currentLoad B y 1 s ∧
+    (∀ t, currentLoad B y 1 t ≤ currentLoad B y 1 s) ∧
+    ∀ x, einsteinL f 0 x =
+      couplingConstant (modes B).ħ η • gateStress B f c x +
+        exchangeStress f a (hiddenRead B y u) x := by
+  obtain ⟨rfl,rfl⟩ := bounce_array_unique B y active unit shape f run start init
+  intro goal
+  have time (t : ℝ) := bounce_time B active unit shape ha ne t
+  have p := (bounce_current B active unit shape ha s ne).2
+  have path (t : ℝ) := bounce_load_path B active unit shape (s := s) ha t
+  have top := (path s).2.2.mpr rfl
+  have hp : 0 < responseScale B := mul_pos (Conformal.Collective.temperature_pos (modes B)) active
+  refine ⟨time,?_,?_,?_,?_⟩
+  · rw [init]
+    change (∃ t, 0 < t ∧ currentSlice _ t = pulse B u true (bounceStart B u a s)) ↔ _
+    simp only [time]
+    rcases mul_pos_iff.mp p with h | h <;> simp [h.1,h.2,h.1.not_gt,h.2.not_gt]
+  · apply lt_of_mul_lt_mul_left _ hp.le
+    rw [top]
+    exact lt_of_le_of_ne (path 0).2.1 (fun e => ne ((path 0).2.2.mp e).symm)
+  · intro t
+    apply le_of_mul_le_mul_left _ hp
+    rw [top]
+    exact (path t).2.1
+  have read := (lift_law B _ active shape unit (moved_law a s)).2
+  have eq := exchange_field B _ he hc shape (moved_law a s) scale
+  have z := moved_balance a s
+  unfold bounceMode at z ⊢
+  rw [z,mul_zero] at eq
+  rw [read]
+  exact eq
+
+
+theorem bounce_wait {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) {a s : ℝ} (ha : 0 < a) (ne : s ≠ 0)
+    (t : ℝ) (flag : Bool) :
+    currentSlice (liftExchange B (movedBounce a s) u (bounceMode a s)) t =
+      pulse B u flag (bounceStart B u a s) ↔ t = if flag then 2*s else 0 := by
+  cases flag
+  · have e := bounce_time B active unit shape ha (neg_ne_zero.mpr ne) (t-2*s)
+    rw [bounce_slice,bounce_pulse B active unit,neg_neg,show -s-(t-2*s) = s-t by ring] at e
+    rw [bounce_slice]
+    change bounceStart B u a (s-t) = bounceStart B u a s ↔ t = 0
+    rw [e]
+    constructor <;> intro h <;> linarith
+  exact bounce_time B active unit shape ha ne t
+
+theorem no_common_wait {u : Fin n → ℝ} (active : 0 < power B) (unit : unitHidden B u)
+    (shape : form B = power B • spatialFrame) {a : ℝ} (ha : 0 < a)
+    (s : Fin (2*m+1) → ℝ) (ne : ∀ i, s i ≠ 0) {t : ℝ} (pos : 0 < t) :
+    let C := fun i => bounceStart B u a (s i)
+    let out := boardPulse B u (boardMark B (fun _ => Finset.univ) (C,fun _ => false))
+    ∃ i, currentSlice (liftExchange B (movedBounce a (s i)) u (bounceMode a (s i))) t ≠
+      out.1 i := by
+  intro C out
+  let x := signBoard B C
+  have someVote : ∃ i, x i = crowd x := by
+    by_contra! h
+    have e := crowd_majority x
+    simp [h] at e
+    omega
+  obtain ⟨i,hi⟩ := someVote
+  have flag : out.2 i = false := by
+    have e := congrFun (crowd_align x) i
+    change (x i ^^ out.2 i) = crowd x at e
+    rw [← hi] at e
+    exact Bool.xor_right_inj.mp (e.trans (Bool.xor_false _).symm)
+  refine ⟨i,fun hit => pos.ne' ?_⟩
+  have e := (bounce_wait B active unit shape ha (ne i) t (out.2 i)).mp hit
+  simpa [flag] using e
+
 end CurrentVote
 
 end FinitePeak
@@ -18203,5 +18447,16 @@ end QuarterField
 #print axioms moved_balance
 #print axioms bounce_current
 #print axioms bounce_board
+#print axioms balance_riccati
+#print axioms riccati_unique
+#print axioms bounce_unique
+#print axioms bounce_array_unique
+#print axioms bounce_slice
+#print axioms bounce_pulse
+#print axioms bounce_time
+#print axioms bounce_load_path
+#print axioms smooth_pulse
+#print axioms bounce_wait
+#print axioms no_common_wait
 end
 end SpineCutBudget.Orbit

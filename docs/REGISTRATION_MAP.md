@@ -790,6 +790,14 @@ A marked node keeps the component along a chosen invisible axis and negates its 
 
 [Orbit.bounce_board](../checks/SpineOrbit.lean#L17193) places each output on an exchange solution with the same initial inverse scale and hidden amplitude. All these branches obey the corrected field equation at Λ = 0. They need not share one metric. [Orbit.pulse_corner](../checks/SpineOrbit.lean#L17101) rules out a smooth instantaneous join to the reversed branch at nonzero velocity. A finite interaction would have to account for the change in velocity, its source and its cost.
 
+### Can the oscillator reach the switched state by waiting?
+
+[Orbit.smooth_pulse](../checks/SpineOrbit.lean#L17389) answers for a bounce centered at signed displacement s from the initial reading. The entire reflected array occurs at exactly t = 2s. This lies in the future precisely when the initial visible projection is positive. [Orbit.bounce_array_unique](../checks/SpineOrbit.lean#L17287) excludes alternative exchange trajectories with the same initial scale and currents under the same law.
+
+When s is positive, the solution is smooth through the turn and satisfies the corrected field equation at Λ = 0 throughout. The initial and final weighted loads agree. Between them the [scaled first-column load](../checks/SpineOrbit.lean#L17370) rises to a unique maximum a² at s. This load is a quadratic current observable. Its variation alone gives no heat budget.
+
+[Orbit.bounce_wait](../checks/SpineOrbit.lean#L17431) shows that an unmarked oscillator returns to its exact initial state only at zero delay. Every odd complete majority vote leaves at least one node unmarked. Consequently [Orbit.no_common_wait](../checks/SpineOrbit.lean#L17445) rules out implementing the full switch by waiting for one common positive interval. This obstruction concerns the exact current targets. Agreement of signs alone is a weaker condition.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -829,6 +837,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Pulse timing | [Orbit.smooth_pulse](../checks/SpineOrbit.lean#L17389) | The reflected current target occurs exactly at t = 2s and in the future iff the initial projection is positive. The corrected field holds throughout. | Calibrated exchange from a displaced bounce with nonzero displacement s. |
+| Pulse timing | [Orbit.no_common_wait](../checks/SpineOrbit.lean#L17445) | No common positive delay implements the exact majority pulse on the full board. | Odd complete group of freely evolving shifted bounces with nonzero displacements. |
+| Pulse timing | [Orbit.bounce_wait](../checks/SpineOrbit.lean#L17431) | A marked target requires time 2s. An unmarked target requires time zero. | Exact current states under the lifted bounce. |
+| Pulse timing | [Orbit.bounce_load_path](../checks/SpineOrbit.lean#L17370) | The scaled first-column load is a²w² and peaks uniquely at t = s. | Positive rate and normalized hidden direction. |
+| Pulse timing | [Orbit.bounce_time](../checks/SpineOrbit.lean#L17335) | The full reflected current state occurs only at twice the signed displacement. | Nonzero displacement. |
+| Pulse timing | [Orbit.bounce_pulse](../checks/SpineOrbit.lean#L17327) | The pulse negates the center displacement. | Lifted initial data. |
+| Pulse timing | [Orbit.bounce_slice](../checks/SpineOrbit.lean#L17320) | Advancing by t subtracts t from the center displacement. | Unforced lifted bounce. |
+| Pulse timing | [Orbit.bounce_array_unique](../checks/SpineOrbit.lean#L17287) | The initial scale and current array determine the whole exchange trajectory for bounce data. | Specified rate and normalized hidden direction. |
+| Pulse timing | [Orbit.bounce_unique](../checks/SpineOrbit.lean#L17267) | The scalar scale, velocity and hidden amplitude at zero fix a displaced bounce solution. | Exchange law. |
+| Pulse timing | [Orbit.riccati_unique](../checks/SpineOrbit.lean#L17240) | An integrating factor proves uniqueness of profiles with a common slope equation. | Matching initial inverse scale and velocity. |
+| Pulse timing | [Orbit.balance_riccati](../checks/SpineOrbit.lean#L17226) | Zero balance and zero hidden offset reduce the dynamics to a scalar slope equation. | Both initial constraints are required. |
 | Current feedback | [Orbit.bounce_board](../checks/SpineOrbit.lean#L17193) | A simultaneous current vote aligns projected signs and gives outgoing exchange solutions with Λ = 0. | Odd complete group of shifted bounces with nonzero displacements, calibrated rate, common array, hidden axis and blank flags. |
 | Current feedback | [Orbit.bounce_current](../checks/SpineOrbit.lean#L17170) | The initial projection equals inverse scale velocity and has the sign of the displacement. | Positive rate and nonzero displacement. |
 | Current feedback | [Orbit.moved_balance](../checks/SpineOrbit.lean#L17164) | The conserved exchange balance vanishes for every translated bounce. | Uses the bounce hidden mode. |
@@ -2552,6 +2571,14 @@ python3 tools/registration_map.py --route Orbit.pulse_consensus Orbit.crowd_alig
 python3 tools/registration_map.py --route Orbit.board_inverse Orbit.pulse_inverse
 python3 tools/registration_map.py --route Orbit.pulse_branches Orbit.exchange_field
 python3 tools/registration_map.py --route Orbit.pulse_branches Orbit.pulse_lift
+python3 tools/registration_map.py --route Orbit.smooth_pulse Orbit.bounce_array_unique
+python3 tools/registration_map.py --route Orbit.smooth_pulse Orbit.exchange_field
+python3 tools/registration_map.py --route Orbit.smooth_pulse Orbit.bounce_load_path
+python3 tools/registration_map.py --route Orbit.smooth_pulse Orbit.bounce_time
+python3 tools/registration_map.py --route Orbit.bounce_array_unique Orbit.riccati_unique
+python3 tools/registration_map.py --route Orbit.bounce_array_unique Orbit.balance_riccati
+python3 tools/registration_map.py --route Orbit.no_common_wait Orbit.bounce_wait
+python3 tools/registration_map.py --route Orbit.no_common_wait Orbit.crowd_align
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
