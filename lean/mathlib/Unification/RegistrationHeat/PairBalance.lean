@@ -1271,6 +1271,218 @@ theorem upper (k : ℕ) (p : ProbDist (Bits k)) :
 #print axioms least_step
 #print axioms upper
 
+
+namespace Predict
+
+/-- Marginalize the final ladder, leaving only the ordered output bits. -/
+def law (hq : 0 < q) (k : ℕ) : ProbDist (Bits k) where
+  prob w := ∑' j, (output P hq k).p (j,w)
+  nonneg _ := tsum_nonneg fun _ => (output P hq k).nonneg _
+  sum_eq_one := by
+    have e : HasSum (fun x : Bits k × ℕ => (output P hq k).p (x.2,x.1)) 1 :=
+      (Equiv.prodComm _ _).hasSum_iff.mpr (output P hq k).hasSum
+    have h : HasSum (fun w : Bits k => ∑' j, (output P hq k).p (j,w)) 1 :=
+      e.prod_fiberwise fun w =>
+        ((output P hq k).summable.comp_injective
+          (show Function.Injective (fun j : ℕ => (j,w)) from fun _ _ a => congrArg Prod.fst a)).hasSum
+    simpa only [tsum_fintype] using h.tsum_eq
+
+theorem positive_word (hq : 0 < q) (w : Bits n) : 0 < (source hq n).p w := by
+  change 0 < ∏ i, bit q (w i)
+  apply Finset.prod_pos
+  intro i _
+  unfold bit
+  split <;> positivity
+
+/-- Relative to equilibrium, the weight of an output atom depends on
+its reconstructed initial level alone. -/
+theorem tilt (hq : 0 < q) (lt : q < 1) (j : ℕ) (w : Bits n) :
+    (output P hq n).p (j,w) * (geom q hq.le lt).p (estimate w j) =
+      P.p (estimate w j) * ((geom q hq.le lt).p j * (source hq n).p w) := by
+  let G := geom q hq.le lt
+  have st : Stationary G q := (classification G hq).mpr fun _ => rfl
+  have e := invariant G hq st n (j,w)
+  change G.p (estimate w j) * (source hq n).p ((scatter n).symm (j,w)).2 =
+    G.p j * (source hq n).p w at e
+  change P.p (estimate w j) * (source hq n).p ((scatter n).symm (j,w)).2 * G.p _ =
+    _ * (G.p j * _)
+  rw [← e]
+  ring
+
+def Aligned (hq : 0 < q) (p : ProbDist (Bits n)) : Prop :=
+  ∀ v w, pack v = pack w →
+    p.prob v * (source hq n).p w = p.prob w * (source hq n).p v
+
+theorem proportional (hq : 0 < q) (lt : q < 1) (j : ℕ) {v w : Bits n}
+    (same : pack v = pack w) :
+    (output P hq n).p (j,v) * (source hq n).p w =
+      (output P hq n).p (j,w) * (source hq n).p v := by
+  have eq : scan v = scan w := by rw [← unpack_pack v,← unpack_pack w,same]
+  have h : estimate v j = estimate w j := by rw [formula,formula,eq]
+  have e := tilt P hq lt j v
+  rw [h] at e
+  have pos : 0 < (geom q hq.le lt).p (estimate w j) := by
+    change 0 < (1-q)*q^_
+    exact mul_pos (sub_pos.mpr lt) (pow_pos hq _)
+  apply mul_right_cancel₀ pos.ne'
+  linear_combination (source hq n).p w * e - (source hq n).p v * tilt P hq lt j w
+
+theorem aligned (hq : 0 < q) (lt : q < 1) (k : ℕ) : Aligned hq (law P hq k) := by
+  intro v w same
+  simp only [law,← tsum_mul_right]
+  apply tsum_congr
+  intro j
+  exact proportional P hq lt j same
+
+/-- Two positive-probability histories in one grid cell give the same
+conditional distribution of the current level. -/
+theorem posterior (hq : 0 < q) (lt : q < 1) (j : ℕ) {v w : Bits n}
+    (same : pack v = pack w) (a : 0 < (law P hq n).prob v)
+    (b : 0 < (law P hq n).prob w) :
+    (output P hq n).p (j,v) / (law P hq n).prob v =
+      (output P hq n).p (j,w) / (law P hq n).prob w := by
+  rw [div_eq_div_iff a.ne' b.ne']
+  apply mul_right_cancel₀ (positive_word hq w).ne'
+  linear_combination (law P hq n).prob w * proportional P hq lt j same -
+    (output P hq n).p (j,w) * aligned P hq lt n v w same
+
+/-- The inferred starting level for each possible current level is
+also identical, hence so is the conditional joint law of both endpoints. -/
+theorem endpoints (hq : 0 < q) (lt : q < 1) (i j : ℕ) {v w : Bits n}
+    (same : pack v = pack w) (a : 0 < (law P hq n).prob v)
+    (b : 0 < (law P hq n).prob w) :
+    (if estimate v j = i then (output P hq n).p (j,v) / (law P hq n).prob v else 0) =
+    (if estimate w j = i then (output P hq n).p (j,w) / (law P hq n).prob w else 0) := by
+  have eq : scan v = scan w := by rw [← unpack_pack v,← unpack_pack w,same]
+  rw [posterior P hq lt j same a b,formula,formula,eq]
+
+variable {p : ProbDist (Bits (n+1))}
+
+theorem atom (v : Bits n) (b : Bool) :
+    (history p).prob (v,b) = p.prob (Fin.cons b v) := by
+  unfold history
+  rw [pushDist_prob,Finset.sum_filter,← (expose n).symm.sum_comp]
+  simp only [Equiv.apply_symm_apply,Finset.sum_ite_eq',Finset.mem_univ,↓reduceIte]
+  rfl
+
+theorem rows (hq : 0 < q) (h : Aligned hq p) (v w : Bits n)
+    (same : pack v = pack w) (b : Bool) :
+    (history p).prob (v,b) * (source hq n).p w =
+      (history p).prob (w,b) * (source hq n).p v := by
+  rw [atom,atom]
+  have e := h (Fin.cons b v) (Fin.cons b w) (by rw [← online,← online,same])
+  rw [extend,extend] at e
+  have pos : 0 < bit q b := by unfold bit; split <;> positivity
+  apply mul_left_cancel₀ pos.ne'
+  linear_combination e
+
+theorem earlier (hq : 0 < q) (h : Aligned hq p) : Aligned hq (past p) := by
+  intro v w same
+  unfold past fstDist
+  rw [pushDist_fst_prob,pushDist_fst_prob,Finset.sum_mul,Finset.sum_mul]
+  exact Finset.sum_congr rfl fun b _ => rows hq h v w same b
+
+theorem compressed (v : Bits n) (b : Bool) :
+    (input p).prob (pack v,b) =
+      ∑ w : Bits n, if pack w = pack v then (history p).prob (w,b) else 0 := by
+  unfold input
+  rw [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  by_cases e : pack w = pack v <;> simp [e]
+
+theorem prediction (hq : 0 < q) (h : Aligned hq p) (v : Bits n) (b : Bool)
+    (support : 0 < (past p).prob v) :
+    (input p).prob (pack v,b) / (fstDist (input p)).prob (pack v) =
+      (history p).prob (v,b) / (past p).prob v := by
+  have f : fstDist (input p) = pushDist pack (past p) := fstDist_push_map_fst _ _
+  rw [f]
+  have pos := support.trans_le (le_pushDist_prob pack (past p) v)
+  rw [div_eq_div_iff pos.ne' support.ne',compressed,pushDist_prob,Finset.sum_filter,
+    Finset.sum_mul,Finset.mul_sum]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  split
+  next same =>
+    have a := rows hq h w v same b
+    have c := earlier hq h w v same
+    apply mul_right_cancel₀ (positive_word hq v).ne'
+    linear_combination (past p).prob v * a - (history p).prob (v,b) * c
+  next => simp
+
+theorem no_gap (hq : 0 < q) (h : Aligned hq p) : gap p = 0 := by
+  let F := fun x : Bits n × Bool => (pack x.1,x.2)
+  have e := sum_pushDist_mul F (history p)
+    (fun y => -Real.log ((input p).prob y / (fstDist (input p)).prob y.1))
+  simp only [mul_neg] at e
+  apply sub_eq_zero.mpr
+  unfold condEntropy
+  change (∑ y, -((pushDist F (history p)).prob y *
+    Real.log ((input p).prob y / (fstDist (input p)).prob y.1))) = _
+  rw [e]
+  apply Finset.sum_congr rfl
+  rintro ⟨v,b⟩ _
+  rcases ((history p).nonneg (v,b)).eq_or_lt with z|pos
+  · rw [← z,zero_mul,zero_mul]
+  · have s : 0 < (past p).prob v :=
+      pos.trans_le (le_pushDist_prob Prod.fst (history p) (v,b))
+    simp only [F,prediction hq h v b s,past]
+
+theorem zero_overhead (hq : 0 < q) (k : ℕ) (μ : ProbDist (Bits k)) (h : Aligned hq μ) :
+    overhead k μ = 0 := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [overhead,ih _ (earlier hq h),no_gap hq h,add_zero]
+
+theorem exact_cycle (hq : 0 < q) (lt : q < 1) (k : ℕ) (blank : Grid k) :
+    cost bath k (law P hq k) + (reset bath (law P hq k) blank).heat =
+      bath.kT * shannonEntropy (law P hq k) := by
+  rw [cycle,zero_overhead hq _ _ (aligned P hq lt k),add_zero]
+
+/-- At equilibrium, preserving all conditional endpoint probabilities
+requires every grid distinction. The current level alone is independent
+of the word, but the joint endpoints still distinguish the cells. -/
+def endpointMass (hq : 0 < q) (w : Bits n) (i j : ℕ) :=
+  if estimate w j = i then (output P hq n).p (j,w) / (law P hq n).prob w else 0
+
+theorem stationary_mass (hq : 0 < q) (st : Stationary P q) (w : Bits n) (i j : ℕ) :
+    endpointMass P hq w i j = if estimate w j = i then P.p j else 0 := by
+  have e : (law P hq n).prob w = (source hq n).p w :=
+    (equilibrium P hq st n w).tsum_eq
+  rw [endpointMass,e,invariant P hq st]
+  simp only [LadderState.prod,mul_div_cancel_right₀ _ (positive_word hq w).ne']
+
+theorem minimal_endpoints (hq : 0 < q) (lt : q < 1)
+    {M : Type} [Fintype M] (store : Bits n → M)
+    (sufficient : ∀ v w, store v = store w → ∀ i j,
+      endpointMass (geom q hq.le lt) hq v i j = endpointMass (geom q hq.le lt) hq w i j) :
+    (n/2+1)*((n+1)/2+1) ≤ Fintype.card M := by
+  have st : Stationary (geom q hq.le lt) q := (classification _ hq).mpr fun _ => rfl
+  apply minimum store
+  intro v w same j
+  rw [probe,probe,zero_add]
+  have e := sufficient v w same (estimate v j) j
+  rw [stationary_mass _ hq st,stationary_mass _ hq st,ite_eq_left rfl] at e
+  by_contra ne
+  rw [ite_eq_right (Ne.symm ne)] at e
+  exact (mul_pos (sub_pos.mpr lt) (pow_pos hq j)).ne' e
+
+#print axioms positive_word
+#print axioms tilt
+#print axioms proportional
+#print axioms aligned
+#print axioms posterior
+#print axioms endpoints
+#print axioms atom
+#print axioms rows
+#print axioms earlier
+#print axioms compressed
+#print axioms prediction
+#print axioms no_gap
+#print axioms zero_overhead
+#print axioms exact_cycle
+#print axioms stationary_mass
+#print axioms minimal_endpoints
+
+end Predict
 end Update
 end Counter
 end Supply

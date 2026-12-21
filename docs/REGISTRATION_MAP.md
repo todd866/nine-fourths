@@ -112,6 +112,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Update heat | [Update.spent_entropy](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1198) | The spent word retains at least the input word entropy minus log(2n+1). | Any finite distribution over initial levels independent of the probe word. |
 | Update heat | [Update.update_floor](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1222) | Even before final reset, the update heat has a linear lower bound with two logarithmic deductions. | Finite initial support, fixed probe odds and the specified clearing endpoints. |
 | Update heat | [Update.upper](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1235) | Updates plus final reset cost at most n kBT log 2. | Any binary word law and tight updates. |
+| Prediction | [Predict.tilt](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1299) | The likelihood relative to the stationary process depends only on the reconstructed initial level. | The contact permutation and positive subcritical probe odds. |
+| Prediction | [Predict.aligned](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1330) | Within one grid cell the output word weights are proportional to the equilibrium word weights. | Any normalized ladder preparation independent of the probes. |
+| Prediction | [Predict.endpoints](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1351) | The counters preserve the conditional joint distribution of initial and current levels. | Compare positive-probability words at the same depth. |
+| Prediction | [Predict.prediction](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1393) | The counters and full history give the same conditional probability for the newest bit. | Positive-probability past and a word law satisfying the proportionality condition. |
+| Prediction | [Predict.exact_cycle](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1435) | Tight online updates and final reset cost exactly kBT times output word entropy. | Any normalized initial ladder and independent probe word with 0 < q < 1. |
+| Prediction | [Predict.minimal_endpoints](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1453) | Even at equilibrium no smaller finite memory retains every joint endpoint probability. | Preserve exact conditional probabilities at known depth n. |
 
 ## How the proofs connect
 
@@ -155,6 +161,10 @@ The grid reset has a logarithmic heat ceiling in the tight second-law model. If 
 
 Consider a recorder that receives one spent bit, writes the next grid into blank space, then clears both the old grid and the bit. It keeps no other side information. At the second-law minimum, the total heat for n updates and a final grid reset, divided by kBT, equals the word entropy plus a prediction penalty. At each step that penalty adds the conditional entropy of the new bit given the counters minus its conditional entropy given the whole past. Each difference is nonnegative.
 
+For the ladder’s own output with 0 < q < 1, **the penalty is zero even away from equilibrium**. Reversing a word from a specified final level recovers the starting level. The ratio of the actual joint probability to the equilibrium joint probability is the ratio of the two starting populations at that recovered level. Words in the same grid cell reconstruct the same starting level for every candidate final level. Their next-bit probabilities therefore agree. The tight cycle costs exactly kBT times the output word entropy, which may include correlations.
+
+The same argument preserves the conditional joint law of both ladder endpoints. At equilibrium the final level alone is independent of the spent word. Yet every distinct grid cell gives a different conditional relation between starting and final levels. Preserving that relation requires the full grid even though predicting the next equilibrium bit requires no memory.
+
 For a stationary ladder the spent bits are independent. The penalty vanishes and the cycle costs n kBT h, where h is the entropy of one incoming probe. For any finitely supported initial ladder law, write G for the grid size at depth n. Even before resetting the last grid, the tight updates cost at least kBT times
 
     n h − log(2n+1) − log G.
@@ -190,6 +200,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route Predict.exact_cycle Predict.tilt
+python3 tools/registration_map.py --route Predict.exact_cycle Predict.prediction
+python3 tools/registration_map.py --route Predict.minimal_endpoints Counter.minimum
 python3 tools/registration_map.py --route Update.update_floor Update.spread
 python3 tools/registration_map.py --route Update.thermal_cycle Supply.invariant
 python3 tools/registration_map.py --route Update.implements Counter.online
