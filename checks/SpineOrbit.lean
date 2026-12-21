@@ -10943,6 +10943,181 @@ theorem reuse_correlated (hn : 0 < n) {j : ℕ} (hj : 0 < j) :
   norm_num at b
   linarith
 
+
+section CyclicSupply
+open scoped Fin.NatCast
+
+variable {r : ℕ} [NeZero r]
+
+/-- A reversible supplyStep of the supply. Read slot zero after each supplyStep. -/
+def supplyStep {A : Type} (v : Fin r) : Equiv.Perm (Fin r → A) where
+  toFun z i := z (i + v)
+  invFun z i := z (i - v)
+  left_inv z := by funext i; simp
+  right_inv z := by funext i; simp
+
+theorem advance_iterate {A : Type} (v : Fin r) (z : Fin r → A) (t : ℕ) (i : Fin r) :
+    ((supplyStep v)^[t] z) i = z (i + t • v) := by
+  induction t generalizing i with
+  | zero => simp
+  | succ t ih =>
+    rw [Function.iterate_succ_apply']
+    change ((supplyStep v)^[t] z) (i + v) = _
+    rw [ih,add_assoc,add_comm v,add_smul,one_smul]
+
+theorem supply_period {A : Type} (v : Fin r) (unit : v = 1 ∨ v = -1) (z : Fin r → A) :
+    (supplyStep v)^[r] z = z := by
+  funext i
+  rw [advance_iterate]
+  rcases unit with rfl | rfl <;> simp [nsmul_one]
+
+def cycleRead {A Z : Type} (v : Fin r) (read : A → Z) (z : Fin r → A) (t : Fin r) :=
+  read (((supplyStep v)^[t.val] z) 0)
+
+omit [DecidableEq X] in
+theorem cycle_law {Z : Type} [Fintype Z] [DecidableEq Z] (p : ProbDist X)
+    (read : X → Z) (v : Fin r) (unit : v = 1 ∨ v = -1) :
+    pushDist (cycleRead v read) (independentCopies r p) =
+      independentCopies r (pushDist read p) := by
+  let e : Equiv.Perm (Fin r) := if v = 1 then Equiv.refl _ else Equiv.neg _
+  have addr (t : Fin r) : (0 : Fin r) + t.val • v = e t := by
+    have eq : (t.val : Fin r) = t := by ext; simp
+    rw [zero_add]
+    by_cases h : v = 1
+    · simp [e,h,nsmul_one,eq]
+    have he : e = Equiv.neg _ := ite_eq_right h
+    rw [he,unit.resolve_left h,smul_neg,nsmul_one,eq]
+    rfl
+  ext y
+  let g (i : Fin r) (x : X) := if read x = y (e.symm i) then p.prob x else 0
+  have prod (w : Fin r → X) : (if cycleRead v read w = y then ∏ i, p.prob (w i) else 0) =
+      ∏ i, g i (w i) := by
+    split_ifs with h
+    · apply Finset.prod_congr rfl
+      intro i _
+      have a := congrFun h (e.symm i)
+      simp only [cycleRead,advance_iterate,addr,Equiv.apply_symm_apply] at a
+      simp [g,a]
+    · obtain ⟨i,hi⟩ := Function.ne_iff.mp h
+      simp only [cycleRead,advance_iterate,addr] at hi
+      exact (Finset.prod_eq_zero (Finset.mem_univ (e i)) (by simp [g,hi])).symm
+  simp only [pushDist,independentCopies,ProbDist.pi,Finset.sum_filter,prod]
+  rw [← Fintype.prod_sum g]
+  exact e.symm.prod_comp (fun i => ∑ x, if read x = y i then p.prob x else 0)
+
+theorem cycle_records (j : ℕ) (v : Fin r) (unit : v = 1 ∨ v = -1) :
+    pushDist (cycleRead v (visit j)) (independentCopies r (forestLaw initial C j)) =
+      independentCopies r (recordLaw initial C j) := by
+  rw [cycle_law _ _ _ unit,visit_law]
+
+end CyclicSupply
+
+
+omit [DecidableEq X] in
+theorem independent_budget {Z : Type} [Fintype Z] [DecidableEq Z] (p : ProbDist X)
+    (q : ProbDist Z) {m : ℕ} (f : X → Fin m → Z)
+    (law : pushDist f p = independentCopies m q) :
+    m * shannonEntropy q ≤ shannonEntropy p := by
+  have a := shannonEntropy_push_le f p
+  rw [law,independentCopies,shannonEntropy_pi,Finset.sum_const,Finset.card_univ,
+    Fintype.card_fin,nsmul_eq_mul] at a
+  exact a
+
+theorem sharp_budget {r : ℕ} [NeZero r] (j : ℕ) (v : Fin r) (unit : v = 1 ∨ v = -1) :
+    let p := independentCopies r (recordLaw initial C j)
+    pushDist (cycleRead v id) p = p ∧
+    shannonEntropy p = r * shannonEntropy (recordLaw initial C j) := by
+  intro p
+  refine ⟨?_,(copy_prices _ (0 : Fin r)).1⟩
+  have eq : pushDist id (recordLaw initial C j) = recordLaw initial C j := pushDist_id' _
+  rw [cycle_law _ _ _ unit,eq]
+
+theorem atom_gap (p : ProbDist X) (pos : 0 < shannonEntropy p) (x : X) :
+    p.prob x < 1 := by
+  by_contra! h
+  have e : p.prob x = 1 := le_antisymm (p.prob_le_one _) h
+  have same : p = ProbDist.pointMass x := by
+    ext y
+    by_cases b : y = x
+    · simp [b,e,ProbDist.pointMass]
+    have g := Finset.sum_erase_add _ p.prob (Finset.mem_univ x)
+    rw [p.sum_eq_one,e] at g
+    have l := Finset.single_le_sum (f := p.prob) (fun z _ => p.nonneg z)
+      (Finset.mem_erase.mpr ⟨b,Finset.mem_univ y⟩)
+    simp only [ProbDist.pointMass,ite_eq_right b]
+    linarith [p.nonneg y]
+  rw [same,shannonEntropy_pointMass] at pos
+  exact lt_irrefl _ pos
+
+omit [DecidableEq X] in
+theorem image_mass {Z : Type} [Fintype Z] (p : ProbDist Z)
+    (f : X → Z) :
+    eventMass p (fun y => ∃ x, f x = y) ≤ ∑ x, p.prob (f x) := by
+  have rhs (x : X) := singleton_event p (f x)
+  simp_rw [← rhs]
+  unfold eventMass
+  rw [Finset.sum_comm (s := (Finset.univ : Finset X))]
+  apply Finset.sum_le_sum
+  intro y _
+  have g (x : X) (_ : x ∈ Finset.univ) : 0 ≤ if y = f x then p.prob y else 0 := by
+    split <;> first | exact p.nonneg _ | exact le_rfl
+  split
+  · rename_i h
+    obtain ⟨x,hx⟩ := h
+    have l := Finset.single_le_sum g (Finset.mem_univ x)
+    rwa [ite_eq_left hx.symm] at l
+  exact Finset.sum_nonneg g
+
+omit [DecidableEq X] in
+theorem finite_support_limit {Z : Type} [Fintype Z] [DecidableEq Z] (p : ProbDist Z)
+    (pos : 0 < shannonEntropy p) (f : ∀ m : ℕ, X → Fin m → Z) :
+    Tendsto (fun m => eventMass (independentCopies m p) (fun y => ∃ x, f m x = y))
+      atTop (𝓝 0) := by
+  have ne : Nonempty Z := Fintype.card_pos_iff.mp (by exact_mod_cast p.card_pos_real)
+  obtain ⟨z,_,hz⟩ := Finset.exists_max_image Finset.univ p.prob Finset.univ_nonempty
+  have lim := (tendsto_pow_atTop_nhds_zero_of_lt_one (p.nonneg z) (atom_gap p pos z)).const_mul
+    (Fintype.card X : ℝ)
+  rw [mul_zero] at lim
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds lim ?_ ?_
+  · intro m
+    apply Finset.sum_nonneg
+    intro w _
+    split <;> first | exact (independentCopies m p).nonneg _ | exact le_rfl
+  intro m
+  refine (image_mass _ (f m)).trans ?_
+  calc
+    _ ≤ ∑ _ : X, (p.prob z)^m := by
+      apply Finset.sum_le_sum
+      intro x _
+      change ∏ i : Fin m, p.prob (f m x i) ≤ _
+      simpa using Finset.prod_le_prod₀ (s := Finset.univ) (f := fun i => p.prob (f m x i))
+        (g := fun _ => p.prob z) (fun _ _ => p.nonneg _) (fun _ _ => hz _ (Finset.mem_univ _))
+    _ = _ := by simp
+
+
+omit [DecidableEq X] in
+theorem finite_separation {Z : Type} [Fintype Z] [DecidableEq Z] (p : ProbDist Z)
+    (pos : 0 < shannonEntropy p) (law : ProbDist X) (f : ∀ m : ℕ, X → Fin m → Z) :
+    Tendsto (fun m => eventMass (pushDist (f m) law) (fun y => ∃ x, f m x = y) -
+      eventMass (independentCopies m p) (fun y => ∃ x, f m x = y)) atTop (𝓝 1) := by
+  have full (m : ℕ) : eventMass (pushDist (f m) law) (fun y => ∃ x, f m x = y) = 1 := by
+    rw [← mapped_event]
+    unfold eventMass
+    exact (Finset.sum_congr rfl fun x _ => ite_eq_left (show ∃ z, f m z = f m x from
+      ⟨x,rfl⟩)).trans law.sum_eq_one
+  simp only [full]
+  simpa only [sub_zero] using (finite_support_limit p pos f).const_sub 1
+
+omit [DecidableEq X] in
+theorem record_separation (hn : 0 < n) {j : ℕ} (hj : 0 < j) (law : ProbDist X)
+    (f : ∀ m : ℕ, X → Fin m → ArrayTape n j) :
+    Tendsto (fun m => eventMass (pushDist (f m) law) (fun y => ∃ x, f m x = y) -
+      eventMass (independentCopies m (recordLaw initial C j)) (fun y => ∃ x, f m x = y))
+      atTop (𝓝 1) := by
+  exact finite_separation _ (lt_of_lt_of_le
+    (mul_pos (by unfold trialCount; positivity) (batch_positive initial C hn))
+    (record_floor initial C hj)) law f
+
 end Inference
 
 end Chart
@@ -11595,5 +11770,16 @@ end Chart
 #print axioms source_floor
 #print axioms controller_horizon
 #print axioms reuse_correlated
+#print axioms advance_iterate
+#print axioms supply_period
+#print axioms cycle_law
+#print axioms cycle_records
+#print axioms independent_budget
+#print axioms sharp_budget
+#print axioms atom_gap
+#print axioms image_mass
+#print axioms finite_support_limit
+#print axioms finite_separation
+#print axioms record_separation
 end
 end SpineCutBudget.Orbit

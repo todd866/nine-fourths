@@ -489,6 +489,14 @@ The controller writes the selected history to scratch, copies its decisions to t
 
 There is a resource tradeoff. Each mode needs a batch at each of 2ʲ − 1 potential nodes for j rounds in this construction. [Orbit.source_floor](../checks/SpineOrbit.lean#L10902) locates at least the first batch entropy in the source. [Orbit.reuse_correlated](../checks/SpineOrbit.lean#L10929) rules out counting two reads of that same source as independent raw histories. The permutation establishes logical reversibility. Its energy cost, physical preparation and a mechanism for refreshing the source remain open.
 
+### Does a reversible supply pick a direction of time?
+
+Load a ring of r slots with independent copies of the prepared source. Read slot zero and rotate one step between reads. [Orbit.cycle_records](../checks/SpineOrbit.lean#L11008) proves that the first r raw histories have the independent product law in either direction. The two directions therefore agree on every statistic of that block. [Orbit.supply_period](../checks/SpineOrbit.lean#L10968) returns the ring to its initial state after r steps. The next circuit repeats the first.
+
+[Orbit.independent_budget](../checks/SpineOrbit.lean#L11017) requires at least rH nats of initial entropy for any deterministic generator of r independent histories with single-history entropy H. [Orbit.sharp_budget](../checks/SpineOrbit.lean#L11026) attains equality by storing the histories directly. The controller trees can require more space. These are statements about the initial distribution, independent of any later clearing charge.
+
+[Orbit.record_separation](../checks/SpineOrbit.lean#L11112) gives a test for a fixed finite source with N possible initial states. Ask whether the observed block belongs to the set of blocks the generator can produce. The answer is always yes for the generator. For m independent histories its probability is at most N times the largest single-history probability raised to m. This tends to zero. The test allows the generator to change its rule with m and requires knowledge of its possible outputs. It says nothing about whether an observer limited to a few statistics can implement the test.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -528,6 +536,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Repeated supply | [Orbit.cycle_records](../checks/SpineOrbit.lean#L11008) | Reading one full circuit in either direction gives independent adaptive records. | One independently prepared tree per slot. The two directions are alternative readings. |
+| Repeated supply | [Orbit.supply_period](../checks/SpineOrbit.lean#L10968) | After one circuit the reversible supply returns to its starting state. | Unit step forward or backward on a finite ring. |
+| Repeated supply | [Orbit.independent_budget](../checks/SpineOrbit.lean#L11017) | Producing r independent records deterministically requires initial entropy at least r times one record entropy. | Finite source and output alphabets. |
+| Repeated supply | [Orbit.sharp_budget](../checks/SpineOrbit.lean#L11026) | A ring prepared directly with independent raw records attains the entropy bound. | This counts initial information and omits preparation costs. |
+| Repeated supply | [Orbit.record_separation](../checks/SpineOrbit.lean#L11112) | The probability gap on attainable histories tends to one against independent raw calibration records. | Fixed finite source, positive search depth, nonempty array and access to complete histories. |
+| Repeated supply | [Orbit.finite_support_limit](../checks/SpineOrbit.lean#L11072) | Independent histories land in the image of a fixed finite source with vanishing probability. | Fixed finite target alphabet with positive entropy. |
 | Reversible calibration | [Orbit.controller_horizon](../checks/SpineOrbit.lean#L10910) | A reversible controller supplies the estimates in the conditional field equivalence. | Prepared independent batches for every possible query, same horizon and calibration assumptions. |
 | Reversible calibration | [Orbit.compute_reverse](../checks/SpineOrbit.lean#L10857) | Running the three controlled swaps twice restores every starting state. | A classical permutation, with no energy model for the swaps. |
 | Reversible calibration | [Orbit.compute_clean](../checks/SpineOrbit.lean#L10862) | Starting with ready registers returns the source and scratch unchanged and retains the decisions. | Access to the source during uncomputation. |
@@ -1797,6 +1811,12 @@ python3 tools/registration_map.py --route Orbit.controller_horizon Orbit.read_re
 python3 tools/registration_map.py --route Orbit.controller_horizon Orbit.finite_field
 python3 tools/registration_map.py --route Orbit.reuse_correlated Orbit.visit_law
 python3 tools/registration_map.py --route Orbit.source_floor Orbit.first_marginal
+python3 tools/registration_map.py --route Orbit.cycle_records Orbit.visit_law
+python3 tools/registration_map.py --route Orbit.cycle_records Orbit.advance_iterate
+python3 tools/registration_map.py --route Orbit.sharp_budget Orbit.cycle_law
+python3 tools/registration_map.py --route Orbit.record_separation Orbit.atom_gap
+python3 tools/registration_map.py --route Orbit.record_separation Orbit.first_positive
+python3 tools/registration_map.py --route Orbit.record_separation Orbit.image_mass
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
