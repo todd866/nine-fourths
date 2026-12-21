@@ -369,7 +369,7 @@ With the control included in the observed word, [Orbit.switch_split](../checks/S
 
 ### Can an oscillator supply the stored control?
 
-[Orbit.oscillator_arrow](../checks/SpineOrbit.lean#L8651) uses the rotated probe’s outcome distribution for the selector. For excited population r before rotation and angle x, the signed difference is **(2r − 1) cos(2x) (t − 1) H**. Wiring the excited outcome to the other branch reverses the sign. Equal initial populations give zero difference for every angle. This connects the models through a probability distribution. A joint unitary preparing the entire controlled experiment remains open.
+[Orbit.oscillator_arrow](../checks/SpineOrbit.lean#L8651) uses the rotated probe’s outcome distribution for the selector. For excited population r before rotation and angle x, the signed difference is **(2r − 1) cos(2x) (t − 1) H**. Wiring the excited outcome to the other branch reverses the sign. Equal initial populations give zero difference for every angle. This connects the models through a probability distribution. The [quantum controller](#can-the-oscillator-write-the-controller-record-without-sampling) realizes the record directly for each chosen displacement.
 
 [Orbit.price_population](../checks/SpineOrbit.lean#L8566) recovers the excited probability from the reverse minus forward clearing thresholds at two steps. Divide that difference by kT H, add one and halve. This requires known positive H and the model’s minimum clearing budgets. Arbitrary measured heat expenditures need not be tight.
 
