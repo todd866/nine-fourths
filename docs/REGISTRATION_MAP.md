@@ -3533,6 +3533,8 @@ python3 tools/registration_map.py --route Orbit.relay_floor Orbit.product_gibbs
 python3 tools/registration_map.py --route Orbit.relay_yield Orbit.spin_work
 python3 tools/registration_map.py --route Orbit.relay_storage Orbit.relay_transfer
 python3 tools/registration_map.py --route Orbit.relay_budget Orbit.product_mean
+python3 tools/registration_map.py --route Orbit.horizon_activation KerrNewman.first_law_hasDerivAt_J
+python3 tools/registration_map.py --route Orbit.exterior_activation KerrNewman.omegaZAMO_tendsto_horizonOmega
 python3 tools/registration_map.py --route Orbit.horizon_mean_window Orbit.spin_square
 python3 tools/registration_map.py --route Orbit.horizon_mean_window Orbit.relay_yield
 python3 tools/registration_map.py --route Orbit.horizon_activation Orbit.draw_window

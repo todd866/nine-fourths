@@ -21,7 +21,7 @@ def selected (m : Name) : Bool :=
     [`SpineOrbit, `SpineCompact, `SpineFlowSignal, `SpineDilation, `SpineCutBudget, `SpineInvariant,
      `Unification.Spine, `Unification.Landauer, `Unification.MeasurementAsErasure,
      `Unification.MeasuredSpacetime, `Unification.Jacobson, `Unification.LedgerFromRecords,
-     `Unification.RegistrationClock, `Unification.SpineEmergentTime].contains m
+     `Unification.RegistrationClock, `Unification.SpineEmergentTime, `Unification.KerrNewman].contains m
 
 /-- Credit projections, constructors and generated helper proofs to their
 written parent. Skip constants without an identifiable source declaration. -/
