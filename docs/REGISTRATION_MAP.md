@@ -523,6 +523,14 @@ The contact still designates one symbol as the blank, but the memory can start w
 
 There are two experiments here. A follow-up scan starts from the same **post-contact** state and compares two directions of travel. [Orbit.mixed_local_balance](../checks/SpineOrbit.lean#L11727) instead starts both runs from the same **pre-contact** preparation and inverts the entire dynamics in one run. Even with noisy memory, all tests of memory and the current slot throughout these two runs agree in probability.
 
+### Does direction become clearer as memory entropy grows?
+
+[Orbit.gate_peak](../checks/SpineOrbit.lean#L11980) gives a counterexample. Prepare 2m independent binary readings of the first oscillator calibration gate, with m greater than one. Begin with a false memory bit. Each interaction advances two slots and flips the memory if the intermediate reading is true. After the first contact a comparison with a particular neighbour distinguishes the travel directions. After m contacts the ring has made one circuit and the memory holds the parity of all m odd slots. Reflection preserves that parity. Every follow-up program in the direction test is now blind.
+
+[Orbit.memory_bias](../checks/SpineOrbit.lean#L11848) gives the probability of true after t contacts on distinct sites as [1 − (1 − 2p)ᵗ]/2, where p is the probability of a true gate reading. For this gate p = (5/9)^(k+2), strictly between zero and one half. [Orbit.gate_walk](../checks/SpineOrbit.lean#L11912) proves strict entropy growth through the first circuit. [Orbit.memory_reflection](../checks/SpineOrbit.lean#L11931) shows that the second circuit retraces the same distributions. The full device then returns to its starting state.
+
+[Orbit.walk_price](../checks/SpineOrbit.lean#L11949) separates the cost of clearing the memory in isolation from the cost with access to the ring. The former peaks just as the directional signal disappears. The latter has zero threshold throughout because the ring and step count determine the bit. These are hypothetical clearing budgets at each step. The device does not dissipate those amounts merely by following the permutation.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -562,6 +570,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Repeated contact | [Orbit.gate_peak](../checks/SpineOrbit.lean#L11980) | A first contact reveals direction. At peak memory entropy no follow-up program can distinguish direction. | Binary gate records on a ring of 2m slots, m greater than one. |
+| Repeated contact | [Orbit.gate_walk](../checks/SpineOrbit.lean#L11912) | Memory entropy strictly increases through the first circuit. Two circuits restore the whole state. | Independent initial gate readings, memory initially false. |
+| Repeated contact | [Orbit.memory_reflection](../checks/SpineOrbit.lean#L11931) | The second circuit retraces the memory distribution of the first in reverse order. | The ring translation closes after m contacts. |
+| Repeated contact | [Orbit.walk_price](../checks/SpineOrbit.lean#L11949) | The minimum clearing budget at any step is zero with the ring, or kT times memory entropy alone. | Known initial blank and step count. |
+| Repeated contact | [Orbit.memory_bias](../checks/SpineOrbit.lean#L11848) | Parity gives the exact output probability during visits to distinct sites. | Independent identically distributed binary readings. |
+| Repeated contact | [Orbit.lap_blind](../checks/SpineOrbit.lean#L11805) | The distribution at a completed circuit is invariant under reflection. | Binary transpositions and a closed translation orbit. |
 | Mixed memory | [Orbit.noisy_calibration](../checks/SpineOrbit.lean#L11708) | An attainable record with a different starting weight from the blank is equivalent to a strict clearing advantage from retaining the ring. | Nonempty array, positive search depth, independent memory and distinct neighbours. |
 | Mixed memory | [Orbit.supported_blind](../checks/SpineOrbit.lean#L11665) | All follow-up programs are blind exactly when every attainable symbol has the same initial memory probability as the blank. | Positive source entropy. |
 | Mixed memory | [Orbit.entropy_direction](../checks/SpineOrbit.lean#L11612) | Directional information is detectable after contact exactly when the memory entropy increases. | Follow-up scans compare opposite advances with a fixed contact preparation. |
@@ -1882,6 +1896,13 @@ python3 tools/registration_map.py --route Orbit.noisy_calibration Orbit.directio
 python3 tools/registration_map.py --route Orbit.noisy_calibration Orbit.mixed_product
 python3 tools/registration_map.py --route Orbit.mixed_local_balance Orbit.contact_reverse
 python3 tools/registration_map.py --route Orbit.entropy_direction Orbit.mixed_info
+python3 tools/registration_map.py --route Orbit.gate_peak Orbit.memory_growth
+python3 tools/registration_map.py --route Orbit.gate_peak Orbit.contact_echo
+python3 tools/registration_map.py --route Orbit.gate_peak Orbit.contact_reverse
+python3 tools/registration_map.py --route Orbit.gate_peak Orbit.pair_match
+python3 tools/registration_map.py --route Orbit.gate_peak Orbit.tie_rate
+python3 tools/registration_map.py --route Orbit.walk_price Orbit.contact_walk
+python3 tools/registration_map.py --route Orbit.gate_walk Orbit.lap_symmetry
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

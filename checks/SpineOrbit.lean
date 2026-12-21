@@ -11742,6 +11742,276 @@ theorem mixed_local_balance (μ p : ProbDist A) (blank : A) (v : Fin r)
     simp [reflectRing]
   simp only [mirror,same]
 
+
+def polarity (b : Bool) : ℝ := if b then -1 else 1
+
+theorem swap_polarity (b a : Bool) :
+    polarity (Equiv.swap false b a) = polarity a * polarity b := by
+  cases b <;> cases a <;> norm_num [polarity,Equiv.swap_apply_def]
+
+def site (v : Fin r) (i : ℕ) := (2*i+1) • (-v)
+
+theorem contact_walk (v : Fin r) (x : Device r Bool Bool) (t : ℕ) :
+    let y := (contactPerm false v)^[t] x
+    (∀ i, y.2 i = x.2 (i + (2*t) • (-v))) ∧
+    polarity y.1 = polarity x.1 * ∏ i ∈ Finset.range t, polarity (x.2 (site v i)) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Function.iterate_succ_apply']
+    dsimp only [contactPerm,Equiv.coe_fn_mk,contactMove,supplyStep]
+    simp only [contactPerm,Equiv.coe_fn_mk] at ih
+    have step : 2 * (t+1) = 2*t+1+1 := by omega
+    constructor
+    · intro i
+      rw [ih.1,step,add_smul,add_smul,one_smul]
+      ac_rfl
+    rw [swap_polarity,ih.2,ih.1,Finset.prod_range_succ,site,add_smul,one_smul,
+      add_comm (-v),mul_assoc]
+
+theorem contact_echo (v : Fin r) (m : ℕ) (lap : (2*m) • (-v) = 0)
+    (x : Device r Bool Bool) : (contactPerm false v)^[m+m] x = x := by
+  let U := contactPerm false v
+  have fix (y : Device r Bool Bool) : (U^[m] y).2 = y.2 := by
+    funext i
+    simpa [lap] using (contact_walk v y m).1 i
+  rw [Function.iterate_add_apply]
+  apply Prod.ext
+  · have eq := (contact_walk v (U^[m] x) m).2
+    rw [fix,(contact_walk v x m).2,mul_assoc,← Finset.prod_mul_distrib] at eq
+    have one (b : Bool) : polarity b * polarity b = 1 := by cases b <;> norm_num [polarity]
+    simp only [one,Finset.prod_const_one,mul_one] at eq
+    have inj : Function.Injective polarity := by
+      intro a b h
+      cases a <;> cases b <;> norm_num [polarity] at *
+    exact inj eq
+  exact (fix _).trans (fix _)
+
+theorem lap_symmetry (v : Fin r) (m : ℕ) (lap : (2*m) • (-v) = 0)
+    (x : Device r Bool Bool) :
+    (contactPerm false v)^[m] (reflectRing r x) =
+      reflectRing r ((contactPerm false v)^[m] x) := by
+  let U := contactPerm false v
+  have eq (y : Device r Bool Bool) : U^[m] y = (U.symm)^[m] y := by
+    have cancel : Function.LeftInverse U.symm U := U.left_inv
+    have h := cancel.iterate m (U^[m] y)
+    rw [← Function.iterate_add_apply,contact_echo v m lap] at h
+    exact h.symm
+  exact (eq _).trans (contact_reverse _ _ _ _)
+
+def walkLaw (p : ProbDist Bool) (v : Fin r) (t : ℕ) :=
+  pushDist ((contactPerm false v)^[t]) (readyLaw r p false)
+
+theorem lap_blind (p : ProbDist Bool) (v : Fin r) (m : ℕ) (lap : (2*m) • (-v) = 0) :
+    blind (walkLaw p v m) := by
+  let U := contactPerm false v
+  let e : Equiv.Perm (Fin r → Bool) := Equiv.arrowCongr (Equiv.neg _) (Equiv.refl _)
+  apply (direction_iff _).mpr
+  intro x
+  rw [walkLaw,readyLaw,pushDist_pushDist]
+  simp only [pushDist_prob,Finset.sum_filter,Function.comp_apply]
+  conv_lhs => rw [← Equiv.sum_comp e]
+  apply Finset.sum_congr rfl
+  intro z _
+  change (if U^[m] (reflectRing r (false,z)) = reflectRing r x then
+      (independentCopies r p).prob (e z) else 0) = _
+  have inv : (independentCopies r p).prob (e z) = (independentCopies r p).prob z :=
+    Equiv.prod_comp (Equiv.neg (Fin r)) (fun i => p.prob (z i))
+  unfold U
+  simp only [lap_symmetry v m lap,Equiv.apply_eq_iff_eq,inv]
+
+
+def memoryLaw (p : ProbDist Bool) (v : Fin r) (t : ℕ) :=
+  pushDist Prod.fst (walkLaw p v t)
+
+omit [NeZero r] in
+theorem product_polarity (p : ProbDist Bool) (S : Finset (Fin r)) :
+    (∑ z : Fin r → Bool, (independentCopies r p).prob z * ∏ i ∈ S, polarity (z i)) =
+      (1 - 2 * p.prob true)^S.card := by
+  let g (i : Fin r) (b : Bool) := p.prob b * (if i ∈ S then polarity b else 1)
+  have f (z : Fin r → Bool) : (independentCopies r p).prob z * ∏ i ∈ S, polarity (z i) =
+      ∏ i, g i (z i) := by
+    unfold g
+    rw [Finset.prod_mul_distrib,← Finset.prod_filter]
+    simp [independentCopies,ProbDist.pi]
+  simp_rw [f]
+  rw [← Fintype.prod_sum g,← Finset.prod_subset (Finset.subset_univ S)]
+  · have eq (i : Fin r) (hi : i ∈ S) : ∑ b, g i b = 1 - 2 * p.prob true := by
+      have h := p.sum_eq_one
+      rw [Fintype.sum_bool] at h
+      simp [g,hi,polarity]
+      linarith
+    rw [Finset.prod_congr rfl eq,Finset.prod_const]
+  · intro i _ h
+    simp only [g,ite_eq_right h,mul_one,p.sum_eq_one]
+
+theorem memory_bias (p : ProbDist Bool) (v : Fin r) (t : ℕ)
+    (fresh : Set.InjOn (site v) (Finset.range t)) :
+    (memoryLaw p v t).prob true = (1 - (1 - 2 * p.prob true)^t)/2 := by
+  let f := fun z : Fin r → Bool => ((contactPerm false v)^[t] (false,z)).1
+  let q := independentCopies r p
+  have eq (z : Fin r → Bool) : polarity (f z) =
+      ∏ i ∈ (Finset.range t).image (site v), polarity (z i) := by
+    rw [Finset.prod_image fresh]
+    simpa only [f,polarity,reduceCtorEq,ite_false,one_mul] using (contact_walk v (false,z) t).2
+  have e := product_polarity p ((Finset.range t).image (site v))
+  rw [Finset.card_image_of_injOn fresh,Finset.card_range] at e
+  simp_rw [← eq] at e
+  have split (z : Fin r → Bool) : q.prob z * polarity (f z) =
+      q.prob z - 2 * (if f z = true then q.prob z else 0) := by
+    cases h : f z <;> simp [polarity]
+    ring
+  change (∑ z, q.prob z * polarity (f z)) = _ at e
+  simp_rw [split] at e
+  rw [Finset.sum_sub_distrib,q.sum_eq_one,← Finset.mul_sum] at e
+  rw [memoryLaw,walkLaw,readyLaw,pushDist_pushDist,pushDist_pushDist]
+  change (pushDist f q).prob true = _
+  rw [pushDist_prob,Finset.sum_filter]
+  linarith
+
+
+theorem memory_growth (p : ProbDist Bool) (v : Fin r) (m : ℕ)
+    (fresh : Set.InjOn (site v) (Finset.range m))
+    (lo : 0 < p.prob true) (hi : p.prob true < 1/2) :
+    StrictMonoOn (fun t => shannonEntropy (memoryLaw p v t)) (Set.Iic m) := by
+  have formula (t : ℕ) (ht : t ≤ m) :
+      shannonEntropy (memoryLaw p v t) =
+        Real.binEntropy ((1 - (1 - 2 * p.prob true)^t)/2) := by
+    rw [← memory_bias p v t (fresh.mono (Finset.range_mono ht)),
+      Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub,shannonEntropy,Fintype.sum_bool]
+    have e := (memoryLaw p v t).sum_eq_one
+    rw [Fintype.sum_bool] at e
+    rw [show 1 - (memoryLaw p v t).prob true = (memoryLaw p v t).prob false by linarith]
+  have hp : 0 < 1 - 2 * p.prob true := by linarith
+  have lt : 1 - 2 * p.prob true < 1 := by linarith
+  have mem (t : ℕ) : (1 - (1 - 2 * p.prob true)^t)/2 ∈ Set.Icc (0 : ℝ) 2⁻¹ := by
+    constructor <;> linarith [pow_pos hp t,pow_le_one₀ hp.le lt.le (n := t)]
+  intro a ha b hb ab
+  dsimp only
+  rw [formula a ha,formula b hb]
+  exact Real.binEntropy_strictMonoOn (mem a) (mem b)
+    (by linarith [pow_lt_pow_right_of_lt_one₀ hp lt ab])
+
+open scoped Fin.NatCast in
+theorem even_walk (m : ℕ) [NeZero (2*m)] :
+    Set.InjOn (site (-1 : Fin (2*m))) (Finset.range m) ∧
+    (2*m) • (-(-1 : Fin (2*m))) = 0 := by
+  constructor
+  · intro i hi j hj eq
+    have a : i < m := Finset.mem_range.mp hi
+    have b : j < m := Finset.mem_range.mp hj
+    have e := congrArg Fin.val eq
+    simp only [site,neg_neg,nsmul_one,Fin.val_natCast,
+      Nat.mod_eq_of_lt (show 2*i+1 < 2*m by omega),
+      Nat.mod_eq_of_lt (show 2*j+1 < 2*m by omega)] at e
+    omega
+  · rw [neg_neg,nsmul_one]
+    ext
+    simp only [Fin.val_natCast,Nat.mod_self,Fin.val_zero]
+
+theorem gate_walk (P : LadderState ℕ) (k m : ℕ) [NeZero (2*m)] :
+    let p := gateTies P (centre_inside fullBand).1 (k+2) 0 0
+    let v := (-1 : Fin (2*m))
+    StrictMonoOn (fun t => shannonEntropy (memoryLaw p v t)) (Set.Iic m) ∧
+    blind (walkLaw p v m) ∧
+    ∀ x, (contactPerm false v)^[m+m] x = x := by
+  intro p v
+  obtain ⟨fresh,lap⟩ := even_walk m
+  have e : p.prob true = (5/9 : ℝ)^(k+2) := by
+    change tieRate P _ _ _ _ = _
+    rw [tie_rate,collision_eq]
+    norm_num [centre,fullBand]
+  refine ⟨memory_growth p v m fresh ?_ ?_,lap_blind p v m lap,contact_echo v m lap⟩
+  · rw [e]; positivity
+  rw [e,pow_add]
+  have h := pow_le_one₀ (by norm_num : (0 : ℝ) ≤ 5/9) (by norm_num : (5 : ℝ)/9 ≤ 1) (n := k)
+  linarith
+
+
+theorem memory_reflection (p : ProbDist Bool) (v : Fin r) (m : ℕ)
+    (lap : (2*m) • (-v) = 0) (t : ℕ) (ht : t ≤ m+m) :
+    memoryLaw p v (m+m-t) = memoryLaw p v t := by
+  let U := contactPerm false v
+  have eq (x : Device r Bool Bool) : U^[m+m-t] x = (U.symm)^[t] x := by
+    have cancel : Function.LeftInverse U.symm U := U.left_inv
+    have h := cancel.iterate t (U^[m+m-t] x)
+    rw [← Function.iterate_add_apply,Nat.add_sub_of_le ht,contact_echo v m lap] at h
+    exact h.symm
+  ext a
+  have e := local_balance p false v (fun tr => (tr t).1 = a)
+  simp only [headTrace] at e
+  rw [memoryLaw,memoryLaw,walkLaw,walkLaw,pushDist_pushDist,pushDist_pushDist]
+  rw [← singleton_event,← singleton_event _ a,← mapped_event,← mapped_event]
+  simp only [Function.comp_apply,show (contactPerm false v)^[m+m-t] =
+    ((contactPerm false v).symm)^[t] from funext eq]
+  exact e.symm
+
+theorem walk_price (p : ProbDist Bool) (v : Fin r) (t : ℕ) (bath : ThermalBath) (Q : ℝ) :
+    (RecordRecovery.ClearGiven bath (walkLaw p v t) Prod.fst Prod.snd false Q ↔ 0 ≤ Q) ∧
+    (RecordRecovery.ClearGiven bath (walkLaw p v t) Prod.fst (fun _ => ()) false Q ↔
+      bath.kT * shannonEntropy (memoryLaw p v t) ≤ Q) := by
+  let q := walkLaw p v t
+  let f := fun z : Fin r → Bool => (contactPerm false v)^[t] (false,z)
+  have gen : walkLaw p v t = pushDist f (independentCopies r p) := by
+    rw [walkLaw,readyLaw,pushDist_pushDist]
+    rfl
+  have inj : Function.Injective (Prod.snd ∘ f) := by
+    intro x y h
+    funext i
+    have e := congrFun h (i - (2*t) • (-v))
+    change ((contactPerm false v)^[t] (false,x)).2 _ =
+      ((contactPerm false v)^[t] (false,y)).2 _ at e
+    simpa only [(contact_walk v (false,x) t).1,(contact_walk v (false,y) t).1,
+      sub_add_cancel] using e
+  have pair : Function.Injective f := fun _ _ h => inj (congrArg Prod.snd h)
+  have both : pushDist (fun x : Device r Bool Bool => (x.1,x.2)) q = q := pushDist_id' _
+  constructor
+  · unfold q at both
+    rw [RecordRecovery.clear_given_iff,both,gen,pushDist_pushDist,
+      shannonEntropy_push_of_injective inj,shannonEntropy_push_of_injective pair,sub_self,mul_zero]
+  have e := shannonEntropy_push_of_injective
+    (show Function.Injective (fun b : Bool => (b,())) from fun _ _ h => congrArg Prod.fst h)
+    (pushDist Prod.fst q)
+  rw [pushDist_pushDist,Function.comp_def] at e
+  rw [RecordRecovery.clear_given_iff,pushDist_const,shannonEntropy_pointMass,sub_zero,e]
+  rfl
+
+
+theorem gate_peak (P : LadderState ℕ) (k m : ℕ) [NeZero (2*m)] (hm : 1 < m)
+    (bath : ThermalBath) :
+    let p := gateTies P (centre_inside fullBand).1 (k+2) 0 0
+    let v := (-1 : Fin (2*m))
+    let price := fun t => bath.kT * shannonEntropy (memoryLaw p v t)
+    ¬ blind (walkLaw p v 1) ∧ blind (walkLaw p v m) ∧
+    price 1 < price m ∧ (∀ t ≤ m+m, price (m+m-t) = price t) := by
+  intro p v price
+  obtain ⟨inc,peak,_⟩ := gate_walk P k m
+  refine ⟨?_,peak,mul_lt_mul_of_pos_left (inc (Set.mem_Iic.mpr hm.le) (Set.mem_Iic.mpr le_rfl) hm) bath.kT_pos,?_⟩
+  · have ne : v ≠ -v := by
+      change (-1 : Fin (2*m)) ≠ - -1
+      rw [neg_neg]
+      intro h
+      have e : (1 : Fin (2*m)) + 1 = 0 := by simpa only [h] using neg_add_cancel (1 : Fin (2*m))
+      have a := congrArg Fin.val e
+      have h1 : (1 : Fin (2*m)).val = 1 := by exact Nat.mod_eq_of_lt (by omega : 1 < 2*m)
+      rw [Fin.val_add,h1,Fin.val_zero,Nat.mod_eq_of_lt (by omega)] at a
+      omega
+    have pos : 0 < shannonEntropy p := first_positive P k
+    intro b
+    have h := b passive matchesRef
+    rw [walkLaw,Function.iterate_one,contact_law,advantage,← mapped_event,← mapped_event] at h
+    simp only [matchesRef,visibleTrace,passive_move,advance_iterate,zero_smul,one_smul,zero_add] at h
+    unfold v at h
+    rw [pair_match p _ _ (by simpa [v] using ne)] at h
+    have g := reference_positive p pos (show (1 : Fin (2*m)) ≠ -1 by simpa [v] using ne.symm)
+    rw [reference_gap p (show (1 : Fin (2*m)) ≠ -1 by simpa [v] using ne.symm)] at g
+    simp [eventMass,ProbDist.sum_eq_one] at h
+    rw [Fintype.sum_bool] at g
+    linarith
+  intro t ht
+  unfold price
+  rw [memory_reflection p v m (even_walk m).2 t ht]
+
 end Direction
 
 end Inference
@@ -12447,5 +12717,18 @@ end Chart
 #print axioms direction_surcharge
 #print axioms noisy_calibration
 #print axioms mixed_local_balance
+#print axioms swap_polarity
+#print axioms contact_walk
+#print axioms contact_echo
+#print axioms lap_symmetry
+#print axioms lap_blind
+#print axioms product_polarity
+#print axioms memory_bias
+#print axioms memory_growth
+#print axioms even_walk
+#print axioms gate_walk
+#print axioms memory_reflection
+#print axioms walk_price
+#print axioms gate_peak
 end
 end SpineCutBudget.Orbit
