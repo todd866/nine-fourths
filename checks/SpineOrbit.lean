@@ -2135,6 +2135,116 @@ theorem excess_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
   rw [← temp,mul_assoc]
   exact ⟨fun h => tendsto_nhds_unique lim h,fun h => h ▸ lim⟩
 
+
+open LedgerFromRecords
+
+/-- Finite directional data determine a symmetric response up to a metric term. -/
+theorem fan_response (hd : 3 ≤ d) {A C : Matrix (Fin d) (Fin d) ℝ}
+    (ha : A.IsSymm) (hc : C.IsSymm)
+    (signal : (Fin d → ℝ) → ℝ → ℝ) (target : (Fin d → ℝ) → ℝ)
+    (lim : ∀ u, Tendsto (signal u) (𝓝[≠] 0) (𝓝 (u ⬝ᵥ (A *ᵥ u))))
+    (law : ∀ u, IsNull u → target u = u ⬝ᵥ (C *ᵥ u)) :
+    (∀ u ∈ fan hd, Tendsto (signal u) (𝓝[≠] 0) (𝓝 (target u))) ↔
+      ∃ f : ℝ, A - C = f • minkowskiMatrix d := by
+  constructor
+  · intro test
+    apply symm_eq_smul_minkowski_of_fan_vanish hd _ (ha.sub hc)
+    intro u hu
+    rw [Matrix.sub_mulVec,dotProduct_sub,← law u (inFan_isNull hd hu)]
+    exact sub_eq_zero.mpr (tendsto_nhds_unique (lim u) (test u ((mem_fan hd u).mpr hu)))
+  · rintro ⟨f,e⟩ u hu
+    have hn := inFan_isNull hd ((mem_fan hd u).mp hu)
+    have z : u ⬝ᵥ ((A - C) *ᵥ u) = 0 := by
+      rw [e,Matrix.smul_mulVec,dotProduct_smul,
+        show u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = 0 from hn.1,smul_zero]
+    rw [Matrix.sub_mulVec,dotProduct_sub] at z
+    rw [law u hn,← sub_eq_zero.mp z]
+    exact lim u
+
+theorem fan_flux (hd : 3 ≤ d) (G : HorizonGeometry d)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) :
+    (∀ u ∈ fan hd, Tendsto (ContactField.heat D initial depth u) (𝓝[≠] 0) (𝓝 (G.deltaQ u))) ↔
+      ∃ f : ℝ, D.form D.energyWeight - (G.κ * G.c) • G.T = f • minkowskiMatrix d := by
+  apply fan_response hd (D.symmetric _) (G.T_symm.smul _) _ _ (energy_limit D initial deep)
+  intro u hu
+  rw [G.heat_flux u hu,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul]
+
+theorem fan_area (hd : 3 ≤ d) (G : HorizonGeometry d) (B : ThermalBath)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) :
+    (∀ u ∈ fan hd, Tendsto (excessSignal D initial B depth u)
+      (𝓝[≠] 0) (𝓝 (B.kT * (G.η * G.deltaA u)))) ↔
+      ∃ f : ℝ, D.form D.entropyWeight - (G.η * G.c) • G.R = f • minkowskiMatrix d := by
+  have eq : ∀ u, Tendsto (excessSignal D initial B depth u)
+      (𝓝[≠] 0) (𝓝 (B.kT * (G.η * G.deltaA u))) ↔
+      Tendsto (D.entropySignal u) (𝓝[≠] 0) (𝓝 (G.η * G.deltaA u)) := by
+    intro u
+    constructor
+    · intro h
+      rw [← mul_left_cancel₀ B.kT_pos.ne' (tendsto_nhds_unique (excess_limit D initial B deep u) h)]
+      exact D.entropy_limit u
+    · intro h
+      rw [← tendsto_nhds_unique (D.entropy_limit u) h]
+      exact excess_limit D initial B deep u
+  simp only [eq]
+  apply fan_response hd (D.symmetric _) (G.R_symm.smul _) _ _ D.entropy_limit
+  intro u hu
+  rw [G.raychaudhuri_area u hu,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,mul_assoc]
+
+
+theorem null_agree {A C : Matrix (Fin d) (Fin d) ℝ}
+    (e : ∃ f : ℝ, A - C = f • minkowskiMatrix d) {u : Fin d → ℝ} (hu : IsNull u) :
+    u ⬝ᵥ (A *ᵥ u) = u ⬝ᵥ (C *ᵥ u) := by
+  obtain ⟨f,h⟩ := e
+  rw [← sub_eq_zero,← dotProduct_sub,← Matrix.sub_mulVec,h,Matrix.smul_mulVec,
+    dotProduct_smul,show u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = 0 from hu.1,smul_zero]
+
+/-- Finitely many directions per point suffice for both limiting tests. -/
+theorem finite_field {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
+    (modes : M → ArrayData d n) (seed : M → Fin n → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (bath : M → ThermalBath)
+    (temp : ∀ x, (bath x).kT = (F.horizon x).TU)
+    (test : ∀ x, ∃ u i, (modes x).row i ⬝ᵥ u ≠ 0 ∧
+      Tendsto (fun t => excessSignal (modes x) (seed x) (bath x) depth u t -
+        ContactField.heat (modes x) (seed x) depth u t) (𝓝[≠] 0) (𝓝 0))
+    (flux : ∀ x, ∀ k ∈ fan hd, Tendsto (ContactField.heat (modes x) (seed x) depth k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k))) :
+    (∀ x, ∀ k ∈ fan hd, Tendsto (excessSignal (modes x) (seed x) (bath x) depth k)
+      (𝓝[≠] 0) (𝓝 ((bath x).kT * (F.η * (F.horizon x).deltaA k)))) ↔
+      ∃ Λ : ℝ, ∀ x : M,
+        F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
+          Λ • minkowskiMatrix d = couplingConstant F.ħ F.η • F.T x := by
+  have all_flux : ∀ x k, IsNull k → Tendsto (ContactField.heat (modes x) (seed x) depth k)
+      (𝓝[≠] 0) (𝓝 ((F.horizon x).deltaQ k)) := by
+    intro x k hk
+    have e := null_agree ((fan_flux (modes x) (seed x) hd (F.horizon x) deep).mp (flux x)) hk
+    rw [Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul] at e
+    rw [(F.horizon x).heat_flux k hk,← e]
+    exact energy_limit _ _ deep k
+  rw [← excess_field hd F modes seed deep bath temp test all_flux]
+  constructor
+  · intro h x k hk
+    have e := null_agree ((fan_area (modes x) (seed x) hd (F.horizon x) (bath x) deep).mp
+      (by rw [F.horizon_η]; exact h x)) hk
+    rw [F.horizon_η,Matrix.smul_mulVec,dotProduct_smul,smul_eq_mul,mul_assoc] at e
+    rw [(F.horizon x).raychaudhuri_area k hk,← e]
+    exact excess_limit _ _ _ deep k
+  · intro h x k hk
+    exact h x k (inFan_isNull hd ((mem_fan hd k).mp hk))
+
+
+/-- An independent non-null contraction removes the remaining ambiguity.
+The horizon equations themselves only give null contractions. -/
+theorem tensor_unique {A C : Matrix (Fin d) (Fin d) ℝ}
+    (e : ∃ f : ℝ, A - C = f • minkowskiMatrix d)
+    (v : Fin d → ℝ) (hv : minkowskiForm v v ≠ 0)
+    (extra : v ⬝ᵥ (A *ᵥ v) = v ⬝ᵥ (C *ᵥ v)) : A = C := by
+  obtain ⟨f,h⟩ := e
+  rw [← sub_eq_zero,← dotProduct_sub,← Matrix.sub_mulVec,h,Matrix.smul_mulVec,
+    dotProduct_smul,smul_eq_mul] at extra
+  have zero : f = 0 := (mul_eq_zero.mp extra).resolve_right hv
+  rw [zero,zero_smul] at h
+  exact sub_eq_zero.mp h
+
 end Drive
 #print axioms bounds
 #print axioms funds
@@ -2288,5 +2398,11 @@ end Drive
 #print axioms excess_limit
 #print axioms calibrated_iff
 #print axioms excess_field
+#print axioms fan_response
+#print axioms fan_flux
+#print axioms fan_area
+#print axioms null_agree
+#print axioms finite_field
+#print axioms tensor_unique
 end
 end SpineCutBudget.Orbit

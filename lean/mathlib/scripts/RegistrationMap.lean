@@ -20,7 +20,7 @@ def selected (m : Name) : Bool :=
   ((`Unification.RegistrationHeat).isPrefixOf m && !m.toString.contains "Prime") ||
     [`SpineOrbit, `SpineCompact, `SpineFlowSignal, `SpineDilation, `SpineCutBudget, `SpineInvariant,
      `Unification.Spine, `Unification.Landauer, `Unification.MeasurementAsErasure,
-     `Unification.MeasuredSpacetime, `Unification.Jacobson,
+     `Unification.MeasuredSpacetime, `Unification.Jacobson, `Unification.LedgerFromRecords,
      `Unification.RegistrationClock, `Unification.SpineEmergentTime].contains m
 
 /-- Credit projections, constructors and generated helper proofs to their

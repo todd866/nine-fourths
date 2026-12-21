@@ -90,6 +90,12 @@ Subtract the idle budget at each depth before dividing by squared drive. The [ar
 
 [The field test](../checks/SpineOrbit.lean#L2114) compares this limit with kT times the horizon entropy change. Matching the excitation response in one responsive direction per point calibrates the bath. The test still needs the horizon geometry, the identification of the bath scale with horizon temperature and the excitation flux in every null direction.
 
+### How many directions must agree?
+
+[Orbit.finite_field](../checks/SpineOrbit.lean#L2202) uses the [finite fan](../lean/mathlib/Unification/LedgerFromRecords.lean#L375) for both tests. In four dimensions take the six rays with spatial part ±eᵢ and time component 1, plus the six ordered pairs with spatial part 3eᵢ + 4eⱼ and time component 5 for distinct spatial indices. These twelve directions suffice at each point. Each test still uses an exact weak-drive limit. The calibration direction can be chosen separately.
+
+A multiple of the metric contributes zero on every null ray. The flux and area tests therefore leave one scalar undetermined in each tensor comparison. [Orbit.tensor_unique](../checks/SpineOrbit.lean#L2237) shows what an independently known non-null contraction would add. The null horizon laws do not supply that datum.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -129,6 +135,10 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Null directions | [Orbit.finite_field](../checks/SpineOrbit.lean#L2202) | A finite set of directions per point suffices for the flux hypothesis and area criterion for Einstein’s equation. | Requires exact limits, the supplied field and one responsive calibration per point. |
+| Null directions | [Orbit.fan_flux](../checks/SpineOrbit.lean#L2164) | The energy form agrees with scaled stress up to a metric term exactly when the flux tests pass. | The tests use null directions. |
+| Null directions | [Orbit.fan_area](../checks/SpineOrbit.lean#L2172) | The entropy form agrees with scaled Ricci up to a metric term exactly when the excess reset area tests pass. | Uses a positive bath scale and increasing contact depth. |
+| Null directions | [Orbit.tensor_unique](../checks/SpineOrbit.lean#L2237) | One more contraction fixes a symmetric tensor given its metric ambiguity. | Requires independent data in a non-null direction. |
 | Drive | [Orbit.least_reset](../checks/SpineOrbit.lean#L2038) | The ring threshold is the least feasible reset budget. | The earlier record remains available. |
 | Drive | [Orbit.contact_load](../checks/SpineOrbit.lean#L2009) | The first recorded outcome has binary entropy given by the rotated population. | One spent probe with a two-label measurement. |
 | Drive | [Orbit.contact_excess](../checks/SpineOrbit.lean#L2043) | The driven threshold minus the idle threshold equals kT times the quantum entropy gain. | Compare equal contact depths at the same bath. |
@@ -691,6 +701,11 @@ mkdir -p .lake
 )
 python3 tools/registration_map.py --build .lake/registration.jsonl --baseline origin/main
 python3 tools/registration_map.py --find "zero exported"
+python3 tools/registration_map.py --route Orbit.finite_field LedgerFromRecords.symm_eq_smul_minkowski_of_fan_vanish
+python3 tools/registration_map.py --route Orbit.finite_field Orbit.fan_flux
+python3 tools/registration_map.py --route Orbit.finite_field Orbit.fan_area
+python3 tools/registration_map.py --route Orbit.finite_field Orbit.calibrated_iff
+python3 tools/registration_map.py --route Orbit.finite_field ContactField.weak_gain
 python3 tools/registration_map.py --route Orbit.excess_field Orbit.contact_load
 python3 tools/registration_map.py --route Orbit.excess_field ContactField.weak_gain
 python3 tools/registration_map.py --route Orbit.excess_field ContactField.energy_limit
