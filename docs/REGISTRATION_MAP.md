@@ -531,6 +531,14 @@ There are two experiments here. A follow-up scan starts from the same **post-con
 
 [Orbit.walk_price](../checks/SpineOrbit.lean#L11949) separates the cost of clearing the memory in isolation from the cost with access to the ring. The former peaks just as the directional signal disappears. The latter has zero threshold throughout because the ring and step count determine the bit. These are hypothetical clearing budgets at each step. The device does not dissipate those amounts merely by following the permutation.
 
+### Can an extra record outlast the first recurrence?
+
+[Orbit.gate_latch](../checks/SpineOrbit.lean#L12176) adds one saved bit and a cyclic phase with L positions to the binary contact model. The same reversible update runs at every step. The phase controls writes on departure from zero and on return to zero. Starting at phase zero with both bits false, the first write stores the first contact. The running bit continues to accumulate parity.
+
+Choose L to be a multiple of the original two-circuit return time 2m. At every completed circuit strictly before L, [Orbit.saved_gap](../checks/SpineOrbit.lean#L12108) gives the original comparison advantage against the opposite neighbour. For L greater than 2m this includes the point when the original device has returned to its entire starting state. The extra bit retains information about that history. [Orbit.saved_price](../checks/SpineOrbit.lean#L12115) accounts for clearing this bit with and without the matching slot.
+
+At L the second write leaves the parity of the two opposite neighbours. [Orbit.saved_closed](../checks/SpineOrbit.lean#L12126) shows that this record no longer distinguishes the directions. At 2L the whole enlarged device returns. A longer guaranteed interval uses a longer phase cycle and a prepared phase. [Orbit.latch_balance](../checks/SpineOrbit.lean#L12152) shows that the local histories of both bits and the current slot remain statistically symmetric under full reversal when the phase and labelled neighbours are hidden.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -570,6 +578,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Retained contact | [Orbit.gate_latch](../checks/SpineOrbit.lean#L12176) | A retained first contact distinguishes direction at each completed circuit before the phase resets. | L is a multiple of the original two-circuit return time. The larger assembly recurs after 2L steps. |
+| Retained contact | [Orbit.latch_reverse](../checks/SpineOrbit.lean#L12037) | Reflection and phase inversion conjugate the enlarged update to its inverse. | Two symmetric write opportunities adjacent to phase zero. |
+| Retained contact | [Orbit.saved_gap](../checks/SpineOrbit.lean#L12108) | The retained reference keeps the same neighbour test advantage at each intermediate return of the ring. | Positive step count below L, fixed side probe. |
+| Retained contact | [Orbit.saved_closed](../checks/SpineOrbit.lean#L12126) | At L the saved bit and ring jointly lose directional evidence. | Original device closes after L steps. |
+| Retained contact | [Orbit.latch_balance](../checks/SpineOrbit.lean#L12152) | The head, running bit and saved bit have identical local history laws under reversal. | Phase and labelled neighbours are hidden. |
+| Retained contact | [Orbit.saved_price](../checks/SpineOrbit.lean#L12115) | At intermediate circuits a matching slot permits free conditional clearing. The isolated bit costs kT times its entropy. | Excludes phase preparation and mechanical work. |
 | Repeated contact | [Orbit.gate_peak](../checks/SpineOrbit.lean#L11980) | A first contact reveals direction. At peak memory entropy no follow-up program can distinguish direction. | Binary gate records on a ring of 2m slots, m greater than one. |
 | Repeated contact | [Orbit.gate_walk](../checks/SpineOrbit.lean#L11912) | Memory entropy strictly increases through the first circuit. Two circuits restore the whole state. | Independent initial gate readings, memory initially false. |
 | Repeated contact | [Orbit.memory_reflection](../checks/SpineOrbit.lean#L11931) | The second circuit retraces the memory distribution of the first in reverse order. | The ring translation closes after m contacts. |
@@ -1903,6 +1917,14 @@ python3 tools/registration_map.py --route Orbit.gate_peak Orbit.pair_match
 python3 tools/registration_map.py --route Orbit.gate_peak Orbit.tie_rate
 python3 tools/registration_map.py --route Orbit.walk_price Orbit.contact_walk
 python3 tools/registration_map.py --route Orbit.gate_walk Orbit.lap_symmetry
+python3 tools/registration_map.py --route Orbit.gate_latch Orbit.contact_echo
+python3 tools/registration_map.py --route Orbit.gate_latch Orbit.saved_law
+python3 tools/registration_map.py --route Orbit.gate_latch Orbit.saved_closed
+python3 tools/registration_map.py --route Orbit.gate_latch Orbit.latch_echo
+python3 tools/registration_map.py --route Orbit.gate_latch Orbit.first_positive
+python3 tools/registration_map.py --route Orbit.latch_balance Orbit.latch_reverse
+python3 tools/registration_map.py --route Orbit.saved_price Orbit.contact_price
+python3 tools/registration_map.py --route Orbit.saved_gap Orbit.pair_match
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

@@ -12012,6 +12012,194 @@ theorem gate_peak (P : LadderState ℕ) (k m : ℕ) [NeZero (2*m)] (hm : 1 < m)
   unfold price
   rw [memory_reflection p v m (even_walk m).2 t ht]
 
+
+section Latch
+variable {L : ℕ}
+
+abbrev Latched (r L : ℕ) := Device r Bool Bool × Bool × ZMod L
+
+/-- Gate both edges adjacent to phase zero so that reversing the phase
+exchanges the two writes. -/
+def latchBit (c : ZMod L) (b : Bool) :=
+  if c = 0 ∨ c + 1 = 0 then b else false
+
+def latchStep (v : Fin r) : Equiv.Perm (Latched r L) where
+  toFun x := (contactPerm false v x.1,
+    xor x.2.1 (latchBit x.2.2 (x.1.2 (-v))),x.2.2+1)
+  invFun x := ((contactPerm false v).symm x.1,
+    xor x.2.1 (latchBit (x.2.2-1) (x.1.2 v)),x.2.2-1)
+  left_inv x := by simp [contactPerm,contactMove,supplyStep]
+  right_inv x := by simp [contactPerm,contactMove,supplyStep]
+
+def latchMirror (x : Latched r L) : Latched r L :=
+  (reflectRing r x.1,x.2.1,-x.2.2)
+
+theorem latch_reverse (v : Fin r) (x : Latched r L) (t : ℕ) :
+    ((latchStep v).symm)^[t] (latchMirror x) = latchMirror ((latchStep v)^[t] x) := by
+  have one (y : Latched r L) : (latchStep v).symm (latchMirror y) =
+      latchMirror (latchStep v y) := by
+    have e : -y.2.2 - 1 = -(y.2.2 + 1) := by abel
+    simp only [latchMirror,latchStep,Equiv.coe_fn_mk,Equiv.coe_fn_symm_mk,contact_mirror]
+    simp [latchBit,reflectRing,sub_add_cancel,show -y.2.2 - 1 = 0 ↔ y.2.2 + 1 = 0 by
+      rw [e,neg_eq_zero],or_comm]
+    abel
+  induction t with
+  | zero => rfl
+  | succ t ih => rw [Function.iterate_succ_apply',Function.iterate_succ_apply',ih,one]
+
+theorem latch_run (v : Fin r) (x : Device r Bool Bool) (a : Bool)
+    (t : ℕ) (pos : 0 < t) (short : t < L) :
+    (latchStep v)^[t] (x,a,(0 : ZMod L)) =
+      ((contactPerm false v)^[t] x,xor a (x.2 (-v)),(t : ZMod L)) := by
+  induction t with
+  | zero => omega
+  | succ t ih =>
+    by_cases h : t = 0
+    · subst t
+      simp [latchStep,latchBit]
+    have nz (i : ℕ) (hi : 0 < i) (hl : i < L) : (i : ZMod L) ≠ 0 :=
+      mt (ZMod.natCast_eq_zero_iff i L).mp (Nat.not_dvd_of_pos_of_lt hi hl)
+    have e : (t : ZMod L) + 1 ≠ 0 := by
+      rw [← Nat.cast_succ]
+      exact nz _ pos short
+    rw [Function.iterate_succ_apply',ih (by omega) (by omega),Function.iterate_succ_apply']
+    simp [latchStep,latchBit,nz t (by omega) (by omega),e]
+
+theorem latch_lap (v : Fin r) (x : Device r Bool Bool) (a : Bool) (many : 1 < L)
+    (closed : (contactPerm false v)^[L] x = x) :
+    (latchStep v)^[L] (x,a,(0 : ZMod L)) =
+      (x,xor (xor a (x.2 (-v))) (x.2 v),(0 : ZMod L)) := by
+  have h : (L - 1).succ = L := by omega
+  have c : ((L-1 : ℕ) : ZMod L) + 1 = 0 := by rw [← Nat.cast_succ,h,ZMod.natCast_self]
+  have last : (contactPerm false v)^[L-1] x = (contactPerm false v).symm x := by
+    apply (contactPerm false v).injective
+    rw [← Function.iterate_succ_apply' (contactPerm false v),h,closed,Equiv.apply_symm_apply]
+  have run := latch_run v x a (L-1) (by omega) (by omega : L-1 < L)
+  rw [last] at run
+  have e := congrArg (latchStep v) run
+  rw [← Function.iterate_succ_apply' (latchStep v),h] at e
+  rw [e]
+  simp [latchStep,latchBit,c,contactPerm,contactMove,supplyStep]
+
+
+theorem latch_echo (v : Fin r) (x : Device r Bool Bool) (a : Bool) (many : 1 < L)
+    (closed : (contactPerm false v)^[L] x = x) :
+    (latchStep v)^[L+L] (x,a,(0 : ZMod L)) = (x,a,0) := by
+  rw [Function.iterate_add_apply,latch_lap v x a many closed,latch_lap v x _ many closed]
+  cases a <;> cases x.2 v <;> cases x.2 (-v) <;> rfl
+
+def savedView (L t : ℕ) (v : Fin r) (z : Fin r → Bool) : Device r Bool Bool :=
+  let y := (latchStep v)^[t] ((false,z),false,(0 : ZMod L))
+  (y.2.1,y.1.2)
+
+theorem saved_law (p : ProbDist Bool) (v : Fin r) (t : ℕ) (pos : 0 < t) (short : t < L)
+    (lap : (2*t) • (-v) = 0) :
+    pushDist (savedView L t v) (independentCopies r p) =
+      pushDist (fun z : Fin r → Bool => (z (-v),z)) (independentCopies r p) := by
+  have eq (z : Fin r → Bool) : savedView L t v z = (z (-v),z) := by
+    unfold savedView
+    rw [latch_run v _ _ t pos short]
+    apply Prod.ext
+    · simp
+    funext i
+    simpa [lap] using (contact_walk v (false,z) t).1 i
+  rw [funext eq]
+
+theorem saved_gap (p : ProbDist Bool) (ne : (1 : Fin r) ≠ -1)
+    (t : ℕ) (pos : 0 < t) (short : t < L) (lap : (2*t) • (-(-1 : Fin r)) = 0) :
+    advantage (pushDist (savedView L t (-1)) (independentCopies r p)) passive 1 matchesRef =
+      1 - ∑ a, p.prob a ^ 2 := by
+  rw [saved_law p _ _ pos short lap,neg_neg]
+  exact reference_gap p ne
+
+theorem saved_price (p : ProbDist Bool) (v : Fin r) (t : ℕ) (pos : 0 < t)
+    (short : t < L) (lap : (2*t) • (-v) = 0) (bath : ThermalBath) (Q : ℝ) :
+    let q := pushDist (savedView L t v) (independentCopies r p)
+    (RecordRecovery.ClearGiven bath q Prod.fst (fun x => x.2 (-v)) false Q ↔ 0 ≤ Q) ∧
+    (RecordRecovery.ClearGiven bath q Prod.fst (fun _ => ()) false Q ↔
+      bath.kT * shannonEntropy p ≤ Q) := by
+  dsimp only
+  rw [saved_law p _ _ pos short lap,← contact_law p false (-v)]
+  exact contact_price _ _ _ _ _
+
+
+theorem saved_closed (p : ProbDist Bool) (v : Fin r) (many : 1 < L)
+    (closed : ∀ x, (contactPerm false v)^[L] x = x) :
+    blind (pushDist (savedView L L v) (independentCopies r p)) := by
+  let e : Equiv.Perm (Fin r → Bool) := Equiv.arrowCongr (Equiv.neg _) (Equiv.refl _)
+  have mirror (z : Fin r → Bool) : savedView L L v (e z) =
+      reflectRing r (savedView L L v z) := by
+    unfold savedView
+    rw [latch_lap v _ _ many (closed _),latch_lap v _ _ many (closed _)]
+    apply Prod.ext
+    · change xor (xor false (z (- -v))) (z (-v)) = xor (xor false (z (-v))) (z v)
+      simp [Bool.xor_comm]
+    rfl
+  apply (direction_iff _).mpr
+  intro x
+  simp only [pushDist_prob,Finset.sum_filter]
+  conv_lhs => rw [← Equiv.sum_comp e]
+  apply Finset.sum_congr rfl
+  intro z _
+  have inv : (independentCopies r p).prob (e z) = (independentCopies r p).prob z :=
+    Equiv.prod_comp (Equiv.neg (Fin r)) (fun i => p.prob (z i))
+  simp only [mirror,Equiv.apply_eq_iff_eq,inv]
+
+def latchTrace (U : Equiv.Perm (Latched r L)) (z : Fin r → Bool) (t : ℕ) :=
+  let y := U^[t] ((false,z),false,0)
+  (y.1.1,y.1.2 0,y.2.1)
+
+theorem latch_balance (p : ProbDist Bool) (v : Fin r) (L : ℕ)
+    (test : (ℕ → Bool × Bool × Bool) → Prop) :
+    let U : Equiv.Perm (Latched r L) := latchStep v
+    eventMass (independentCopies r p) (fun z => test (latchTrace U z)) =
+    eventMass (independentCopies r p) (fun z => test (latchTrace U.symm z)) := by
+  intro U
+  let e : Equiv.Perm (Fin r → Bool) := Equiv.arrowCongr (Equiv.neg _) (Equiv.refl _)
+  have tr (z : Fin r → Bool) : latchTrace U.symm (e z) = latchTrace U z := by
+    funext t
+    have eq : ((false,e z),false,(0 : ZMod L)) = latchMirror ((false,z),false,(0 : ZMod L)) := by
+      unfold latchMirror
+      rw [neg_zero]
+      rfl
+    unfold latchTrace U
+    rw [eq,latch_reverse]
+    simp [latchMirror,reflectRing]
+  unfold eventMass
+  conv_rhs => rw [← Equiv.sum_comp e]
+  apply Finset.sum_congr rfl
+  intro z _
+  have inv : (independentCopies r p).prob (e z) = (independentCopies r p).prob z :=
+    Equiv.prod_comp (Equiv.neg (Fin r)) (fun i => p.prob (z i))
+  simp only [tr,inv]
+
+theorem gate_latch (P : LadderState ℕ) (k m : ℕ) [NeZero (2*m)]
+    (ne : (1 : Fin (2*m)) ≠ -1) (many : 1 < L) (multiple : m+m ∣ L) :
+    let p := gateTies P (centre_inside fullBand).1 (k+2) 0 0
+    let v := (-1 : Fin (2*m))
+    let q := fun t => pushDist (savedView L t v) (independentCopies (2*m) p)
+    blind (walkLaw p v m) ∧
+    (∀ x, (contactPerm false v)^[m+m] x = x) ∧
+    (∀ t, 0 < t → t < L → m ∣ t → 0 < advantage (q t) passive 1 matchesRef) ∧
+    blind (q L) ∧
+    ∀ x a, (latchStep v)^[L+L] (x,a,(0 : ZMod L)) = (x,a,0) := by
+  intro p v q
+  obtain ⟨_,peak,echo⟩ := gate_walk P k m
+  have closed (x : Device (2*m) Bool Bool) : (contactPerm false v)^[L] x = x := by
+    obtain ⟨d,rfl⟩ := multiple
+    rw [Function.iterate_mul,show (contactPerm false v)^[m+m] = id from funext echo]
+    simp
+  refine ⟨peak,echo,?_,saved_closed p v many closed,fun x a => latch_echo v x a many (closed x)⟩
+  intro t pos short div
+  have lap : (2*t) • (-v) = 0 := by
+    obtain ⟨d,rfl⟩ := div
+    rw [← mul_assoc,mul_comm (2*m),mul_smul,(even_walk m).2,smul_zero]
+  unfold q
+  rw [saved_law p v t pos short lap,show -v = 1 from neg_neg _]
+  exact reference_positive p (first_positive P k) ne
+
+end Latch
+
 end Direction
 
 end Inference
@@ -12730,5 +12918,15 @@ end Chart
 #print axioms memory_reflection
 #print axioms walk_price
 #print axioms gate_peak
+#print axioms latch_reverse
+#print axioms latch_run
+#print axioms latch_lap
+#print axioms latch_echo
+#print axioms saved_law
+#print axioms saved_gap
+#print axioms saved_price
+#print axioms saved_closed
+#print axioms latch_balance
+#print axioms gate_latch
 end
 end SpineCutBudget.Orbit
