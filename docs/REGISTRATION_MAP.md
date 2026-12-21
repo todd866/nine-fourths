@@ -174,9 +174,15 @@ Let H be the weighted squared load of that offset. [Orbit.load_split](../checks/
 
 ### What happens during a continuous exchange?
 
-Consider a proposed scalar extension with inverse scale w, velocity v = w′ and an additional amplitude h. The equations are v′ = a²w − 2awh and h′ = 2awv. [Orbit.exchange_conserved](../checks/SpineOrbit.lean#L4268) fixes v² + h² − a²w². [Orbit.exchange_field](../checks/SpineOrbit.lean#L4349) and [Orbit.exchange_area](../checks/SpineOrbit.lean#L4439) use the same stress correction for Einstein’s equation and the sign-gate area comparison. The scalar amplitude still needs a realization in the array currents.
+Consider a proposed scalar extension with inverse scale w, velocity v = w′ and an additional amplitude h. The equations are v′ = a²w − 2awh and h′ = 2awv. [Orbit.exchange_conserved](../checks/SpineOrbit.lean#L4268) fixes v² + h² − a²w². [Orbit.exchange_field](../checks/SpineOrbit.lean#L4349) and [Orbit.exchange_area](../checks/SpineOrbit.lean#L4439) use the same stress correction for Einstein’s equation and the sign-gate area comparison. The array construction below realizes h under a modified current law.
 
 [Orbit.bounce_law](../checks/SpineOrbit.lean#L4309) gives w = 1/cosh(at) and h = aw². The profile admits indefinite registration in both orientations. With the calibrated rate the cosmological term is zero. At the turn the correction has negative density and the [area target is negative](../checks/SpineOrbit.lean#L4417). Positive gate correlations alone cannot supply that target. The symmetric solution does not implement a single directed switch between the two earlier histories.
+
+### Can the oscillator currents carry the exchange amplitude?
+
+[Orbit.lift_law](../checks/SpineOrbit.lean#L4547) constructs currents for every scalar solution. The ordinary frame reading misses the extra direction. A second measurement, a weighted projection onto that direction, recovers h. In reverse, [Orbit.array_reduction](../checks/SpineOrbit.lean#L4563) derives the scalar equations from the proposed array dynamics. This leaves room for other invisible currents.
+
+[Orbit.array_field](../checks/SpineOrbit.lean#L4601) uses that same h in both the field equation and the area discrepancy. [Orbit.array_bounce](../checks/SpineOrbit.lean#L4617) shows why the change in dynamics matters. The original flow excludes these currents. The construction still needs a physical explanation for the modified law and for the negative correction at the turn.
 
 ## What actually gets smaller
 
@@ -217,6 +223,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Array exchange | [Orbit.unit_exists](../checks/SpineOrbit.lean#L4469) | A normalized direction invisible to all frame readings exists | Positive gain and power, compatible frame flow, more than three modes |
+| Array exchange | [Orbit.hidden_modes](../checks/SpineOrbit.lean#L4521) | Weighted projection recovers the hidden amplitude | Normalized invisible direction and positive power |
+| Array exchange | [Orbit.lift_law](../checks/SpineOrbit.lean#L4547) | Every scalar exchange lifts to array currents with the same hidden amplitude | Isotropic spatial response, positive power and a chosen normalized hidden direction |
+| Array exchange | [Orbit.array_reduction](../checks/SpineOrbit.lean#L4563) | Two current projections recover the scalar exchange dynamics | Proposed array law with the same response and normalization assumptions |
+| Array exchange | [Orbit.lift_load](../checks/SpineOrbit.lean#L4585) | Scaled load per spatial column equals v² + h² | For the constructed lift, which has no additional hidden offsets |
+| Array exchange | [Orbit.array_field](../checks/SpineOrbit.lean#L4601) | One stress correction from the hidden projection accounts for both the field equation and the area discrepancy | Array law, spatial response, normalized direction, calibrated rate, gate source and diverging feedback and contact depth |
+| Array exchange | [Orbit.array_bounce](../checks/SpineOrbit.lean#L4617) | Array currents realize the bounce and its load, and violate the original flow law | Requires a compatible positive gain and power design with more than three modes |
 | Continuous exchange | [Orbit.exchange_conserved](../checks/SpineOrbit.lean#L4268) | The squared velocity plus squared hidden amplitude minus the squared scaled wave stays constant. | Proposed scalar exchange law. The conserved difference is indefinite. |
 | Continuous exchange | [Orbit.exchange_reverse](../checks/SpineOrbit.lean#L4278) | Reversing time preserves the exchange law with the hidden amplitude even under reversal. | This specifies the reversal convention for the added variable. |
 | Continuous exchange | [Orbit.exchange_continuity](../checks/SpineOrbit.lean#L4335) | The extra density obeys the homogeneous continuity equation with the exchange flux. | The gravitational coupling is absorbed in this extra source. |
@@ -921,6 +934,12 @@ python3 tools/registration_map.py --route Orbit.bounce_stress Orbit.exchange_con
 python3 tools/registration_map.py --route Orbit.bounce_stress Orbit.bounce_law
 python3 tools/registration_map.py --route Orbit.bounce_negative Orbit.exchange_equation
 python3 tools/registration_map.py --route Orbit.bounce_clocks Affine.ray_registrar
+python3 tools/registration_map.py --route Orbit.array_field Orbit.array_reduction
+python3 tools/registration_map.py --route Orbit.array_field Orbit.sign_gap
+python3 tools/registration_map.py --route Orbit.array_field Orbit.profile_source
+python3 tools/registration_map.py --route Orbit.array_bounce Orbit.extra_current
+python3 tools/registration_map.py --route Orbit.array_bounce Orbit.lift_load
+python3 tools/registration_map.py --route Orbit.array_bounce Orbit.bounce_law
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

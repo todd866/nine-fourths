@@ -4457,6 +4457,184 @@ theorem exchange_area (long : Tendsto steps (𝓝[≠] 0) atTop)
   · rfl
   ring
 
+
+def responseScale := (modes B).temperature * power B
+
+def columnMode (k : Fin 4) (i : Fin n) :=
+  (modes B).energyWeight i * B.row i k / responseScale B
+
+def unitHidden (u : Fin n → ℝ) :=
+  invisible B u ∧ responseScale B * pairing B u u = 1
+
+theorem unit_exists (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (many : 3 < n) : ∃ u, unitHidden B u := by
+  obtain ⟨v,hv,ne⟩ := extra_current B f g y ev pos many
+  have p := mul_pos (Conformal.Collective.temperature_pos (modes B)) active
+  have w := pair_pos B ne
+  let b := Real.sqrt ((responseScale B * pairing B v v)⁻¹)
+  refine ⟨b • v,?_,?_⟩
+  · intro j
+    simp only [Pi.smul_apply,smul_eq_mul,mul_left_comm (B.row _ _) b,← Finset.mul_sum,hv j,mul_zero]
+  · have eq : pairing B (b • v) (b • v) = b^2 * pairing B v v := by
+      unfold pairing
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i _
+      simp only [Pi.smul_apply,smul_eq_mul]
+      ring
+    have q : 0 < responseScale B * pairing B v v := mul_pos p w
+    rw [eq,show b^2 = _ from Real.sq_sqrt (inv_pos.mpr q).le,
+      mul_left_comm,inv_mul_cancel₀ q.ne']
+
+theorem mode_read (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (j k : Fin 4) :
+    (∑ i, B.row i j * columnMode B k i) = spatialFrame j k := by
+  have p := mul_pos (Conformal.Collective.temperature_pos (modes B)) active
+  have e := frame_sum B 1 j k (responseScale B)⁻¹
+  rw [shape,Matrix.smul_apply,smul_eq_mul,one_mul,← mul_assoc,mul_right_comm,
+    show (modes B).temperature * power B = responseScale B from rfl,
+    mul_inv_cancel₀ (show responseScale B ≠ 0 from p.ne'),one_mul] at e
+  simpa only [one_mul,div_eq_mul_inv,columnMode] using e
+
+theorem mode_pair (active : 0 < power B) (k : Fin 4) (v : Fin n → ℝ) :
+    responseScale B * pairing B (columnMode B k) v = ∑ i, B.row i k * v i := by
+  have p : 0 < responseScale B :=
+    mul_pos (Conformal.Collective.temperature_pos (modes B)) active
+  rw [pairing,Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  have := Conformal.Collective.energy_pos (modes B) i
+  rw [columnMode]
+  field_simp
+
+variable {u : Fin n → ℝ}
+
+def composeModes (u : Fin n → ℝ) (k : Fin 4) (v b : ℝ) (i : Fin n) :=
+  v * columnMode B k i + b * u i
+
+theorem visible_modes (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (j k : Fin 4) (v b : ℝ) :
+    (∑ i, B.row i j * composeModes B u k v b i) = v * spatialFrame j k := by
+  simp only [composeModes,mul_add,mul_left_comm (B.row _ _) v,mul_left_comm (B.row _ _) b,
+    Finset.sum_add_distrib,← Finset.mul_sum,mode_read B active shape,unit.1 j,mul_zero,add_zero]
+
+theorem hidden_modes (active : 0 < power B) (unit : unitHidden B u) (k : Fin 4) (v b : ℝ) :
+    responseScale B * pairing B (composeModes B u k v b) u = b := by
+  have e : pairing B (composeModes B u k v b) u =
+      v * pairing B (columnMode B k) u + b * pairing B u u := by
+    simp only [pairing,composeModes,Finset.mul_sum,← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring
+  rw [e,mul_add,mul_left_comm _ v,mul_left_comm _ b,mode_pair B active,unit.1 k,
+    unit.2,mul_one,mul_zero,zero_add]
+
+
+def hiddenRead (u : Fin n → ℝ) (t : ℝ) :=
+  responseScale B * pairing B (fun i => y i 1 t) u
+
+/-- Only the inverse scale and the array currents enter the right hand side.
+The first spatial column supplies both scalar projections. -/
+def ArrayExchange (a : ℝ) (u : Fin n → ℝ) :=
+  (∀ j k t, HasDerivAt (fun s => wave f s * spatialFrame j k) (visibleCurrent B y j k t) t) ∧
+  ∀ i k t, HasDerivAt (y i k)
+    (composeModes B u k (a^2 * wave f t - 2*a*wave f t*hiddenRead B y u t)
+      (2*a*wave f t*visibleCurrent B y 1 1 t) i) t
+
+def liftExchange (u : Fin n → ℝ) (h : ℝ → ℝ) (i : Fin n) (k : Fin 4) (t : ℝ) :=
+  composeModes B u k (velocity f t) (h t) i
+
+theorem lift_law (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (law : ExchangeLaw f a h) :
+    ArrayExchange B f (liftExchange B f u h) a u ∧ hiddenRead B (liftExchange B f u h) u = h := by
+  have hide : hiddenRead B (liftExchange B f u h) u = h :=
+    funext fun t => hidden_modes B active unit 1 (velocity f t) (h t)
+  have read (j k t) : visibleCurrent B (liftExchange B f u h) j k t =
+      velocity f t * spatialFrame j k := visible_modes B active shape unit j k _ _
+  refine ⟨⟨?_,?_⟩,hide⟩
+  · intro j k t
+    rw [read]
+    exact (wave_deriv f t).mul_const _
+  · intro i k t
+    rw [hide,read,show spatialFrame 1 1 = 1 by
+      norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ],mul_one]
+    exact ((law.1 t).mul_const (columnMode B k i)).add ((law.2 t).mul_const (u i))
+
+theorem array_reduction (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : ArrayExchange B f y a u) :
+    ExchangeLaw f a (hiddenRead B y u) := by
+  have one : spatialFrame 1 1 = 1 := by norm_num [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ]
+  have proj (t : ℝ) : visibleCurrent B y 1 1 t = velocity f t := by
+    have e := (run.1 1 1 t).unique ((wave_deriv f t).mul_const (spatialFrame 1 1))
+    rwa [one,mul_one] at e
+  constructor
+  · intro t
+    rw [← funext proj]
+    have d := HasDerivAt.fun_sum (u := Finset.univ)
+      (fun i _ => (run.2 i 1 t).const_mul (B.row i 1))
+    rw [visible_modes B active shape unit 1 1,one,mul_one] at d
+    exact d
+  · intro t
+    have d := (HasDerivAt.fun_sum (u := Finset.univ)
+      (fun i _ => ((run.2 i 1 t).mul_const (u i)).div_const ((modes B).energyWeight i))).const_mul
+        (responseScale B)
+    refine d.congr_deriv ?_
+    exact (hidden_modes B active unit 1 _ _).trans (by rw [proj])
+
+
+theorem lift_load (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (h : ℝ → ℝ) {k : Fin 4} (hk : k ≠ 0) (t : ℝ) :
+    responseScale B * currentLoad B (liftExchange B f u h) k t =
+      velocity f t ^ 2 + h t ^ 2 := by
+  let m := composeModes B u k (velocity f t) (h t)
+  have e : currentLoad B (liftExchange B f u h) k t =
+      velocity f t * pairing B (columnMode B k) m + h t * pairing B m u := by
+    simp only [currentLoad,pairing,Finset.mul_sum,← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    unfold m liftExchange composeModes
+    ring
+  have one : spatialFrame k k = 1 := by simp [spatialFrame,minkowskiMatrix,e00,ConformalFRW.δ,hk]
+  rw [e,mul_add,mul_left_comm _ (velocity f t),mul_left_comm _ (h t),mode_pair B active,
+    hidden_modes B active unit,visible_modes B active shape unit,one,mul_one,sq,sq]
+
+theorem array_field (long : Tendsto steps (𝓝[≠] 0) atTop)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (he : 0 < η) (hc : 0 < c)
+    (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (unit : unitHidden B u) (run : ArrayExchange B f y a u) (scale : a = ContactGeometry.rate B η c)
+    {S : Vec 4 → FrameTensor} (obs : GateSource B initial seed f steps depth c S) :
+    let H := hiddenRead B y u
+    (∀ x : Vec 4, einsteinL f (3 * exchangeBalance f a H 0) x =
+      couplingConstant (modes B).ħ η • S x + exchangeStress f a H x) ∧
+    ∀ x k : Vec 4, IsNull k →
+      Tendsto (gateInfo B initial seed steps depth (Conformal.probe f x k)) (𝓝[≠] 0)
+        (𝓝 (η * Conformal.area c f x k - η*c*(k ⬝ᵥ (exchangeStress f a H x *ᵥ k)))) := by
+  have law := array_reduction B f y active shape unit run
+  rw [(profile_source B initial seed f long deep hc S).mp obs]
+  exact ⟨exchange_field B f he hc shape law scale,
+    exchange_area B initial seed f long deep he hc shape law scale⟩
+
+theorem array_bounce (ev : FrameFlow B f g y) (pos : 0 < g) (active : 0 < power B)
+    (many : 3 < n) :
+    ∃ (u : Fin n → ℝ) (Y : Fin n → Fin 4 → ℝ → ℝ),
+      unitHidden B u ∧ ArrayExchange B (bounce a) Y a u ∧
+      (∀ t, hiddenRead B Y u t = a * wave (bounce a) t ^ 2) ∧
+      (∀ k : Fin 4, k ≠ 0 → ∀ t, responseScale B * currentLoad B Y k t =
+        a ^ 2 * wave (bounce a) t ^ 2) ∧
+      ¬ FrameFlow B (bounce a) g Y := by
+  obtain ⟨u,unit⟩ := unit_exists B f g y ev pos active many
+  have shape := (frame_shape B f g y ev pos).1
+  obtain ⟨run,read⟩ := lift_law B (bounce a) active shape unit (bounce_law a)
+  refine ⟨u,_,unit,run,congrFun read,?_,?_⟩
+  · intro k hk t
+    rw [lift_load B (bounce a) active shape unit _ hk t,velocity,mul_pow,neg_sq,bounce_square]
+    ring
+  · intro old
+    have e := (frame_shape B (bounce a) g _ old pos).2 0
+    rw [exchange_equation _ (bounce_law a),show wave (bounce a) 0 = 1 by
+      simp [wave,bounce,Conformal.Affine.symmetric]] at e
+    nlinarith [mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active]
+
 end Chart
 #print axioms bounds
 #print axioms funds
@@ -4728,5 +4906,15 @@ end Chart
 #print axioms bounce_negative
 #print axioms bounce_density
 #print axioms exchange_area
+#print axioms unit_exists
+#print axioms mode_read
+#print axioms mode_pair
+#print axioms visible_modes
+#print axioms hidden_modes
+#print axioms lift_law
+#print axioms array_reduction
+#print axioms lift_load
+#print axioms array_field
+#print axioms array_bounce
 end
 end SpineCutBudget.Orbit
