@@ -32568,6 +32568,194 @@ theorem rotor_pair_limit (pc : BlackHole.PhysicalConstants) {S J Q m : ℝ} (hS 
 end
 end CarrierLedger
 
+section OutgoingLaw
+open CutStationarity
+noncomputable section
+variable {N : ℕ} {B : Type} [Fintype B] [DecidableEq B]
+
+def pairCode (i : Fin N) : Option B → SpinPair N B
+  | none => (none,none)
+  | some b => (some (i,b),some (i,b))
+
+omit [Fintype B] [DecidableEq B] in
+theorem pair_inj (i : Fin N) : Function.Injective (pairCode (B := B) i) := by
+  rintro (_|b) (_|c) <;> simp [pairCode]
+
+def pairLaw (d t : ℝ) (p : ProbDist B) : ProbDist (Option B) where
+  prob := fun a => match a with
+    | none => quietWeight d t
+    | some b => writeChance d t * p.prob b
+  nonneg := by
+    rintro (_|b)
+    · exact (quiet_range d t).1
+    · exact mul_nonneg (sub_nonneg.mpr (quiet_range d t).2) (p.nonneg b)
+  sum_eq_one := by
+    rw [Fintype.sum_option]
+    dsimp only
+    rw [← Finset.mul_sum,p.sum_eq_one,writeChance]
+    ring
+
+omit [DecidableEq B] in
+theorem pair_law_entropy (d t : ℝ) (p : ProbDist B) :
+    shannonEntropy (pairLaw d t p) =
+      Real.binEntropy (writeChance d t) + writeChance d t * shannonEntropy p := by
+  rw [shannonEntropy,Fintype.sum_option,Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+  simp only [pairLaw,Real.negMulLog_mul,Finset.sum_add_distrib,← Finset.sum_mul,
+    ← Finset.mul_sum,p.sum_eq_one,shannonEntropy,one_mul,writeChance,sub_sub_cancel]
+  ring
+
+def emittedMatrix (i : Fin N) (d t : ℝ) (ρ : DensityMatrix B) :=
+  let V := freshSpin N B d t
+  partialTraceRight (V * initialBlock i.castSucc ρ.mat * Vᴴ)
+
+theorem emitted_row (i : Fin N) (d t : ℝ) (a : SpinPair N B) (j : Fin (N+1)) (b c : B) :
+    (freshSpin N B d t * blockIn (X := B) i.castSucc) (a,j,b) c =
+      if b = c then freshSpin N B d t (a,j,b) (i.castSucc,b) else 0 := by
+  simp [Matrix.mul_apply,blockIn]
+  split
+  · next h => rw [h]
+  · next h => exact by_contra fun e => h (fresh_label _ _ _ _ e)
+
+theorem pair_entry (i : Fin N) (d t : ℝ) (ρ : DensityMatrix B)
+    (a v : SpinPair N B) :
+    emittedMatrix i d t ρ a v =
+      ∑ j : Fin (N+1), ∑ b : B, freshSpin N B d t (a,j,b) (i.castSucc,b) *
+        ρ.mat b b * star (freshSpin N B d t (v,j,b) (i.castSucc,b)) := by
+  let V := freshSpin N B d t
+  let W := V * blockIn (X := B) i.castSucc
+  have eq : V * initialBlock i.castSucc ρ.mat * Vᴴ = W * ρ.mat * Wᴴ := by
+    unfold initialBlock W
+    rw [conjTranspose_mul]
+    simp only [Matrix.mul_assoc]
+  unfold emittedMatrix
+  rw [eq,partialTraceRight,Matrix.of_apply,Fintype.sum_prod_type]
+  apply Finset.sum_congr rfl
+  intro j _
+  apply Finset.sum_congr rfl
+  intro b _
+  have row (x : SpinPair N B) (c : B) : W (x,j,b) c =
+      if b = c then V (x,j,b) (i.castSucc,b) else 0 := emitted_row i d t x j b c
+  rw [Matrix.mul_apply]
+  simp only [Matrix.conjTranspose_apply,row,apply_ite star,star_zero,mul_ite,mul_zero,
+    Finset.sum_ite_eq,Finset.mem_univ,ite_true]
+  rw [Matrix.mul_apply]
+  simp only [row,ite_mul,zero_mul,Finset.sum_ite_eq,Finset.mem_univ,ite_true]
+  rfl
+
+theorem pair_term (i : Fin N) (d t : ℝ) (a v : SpinPair N B) (b : B) (r : ℂ) :
+    (∑ j : Fin (N+1), freshSpin N B d t (a,j,b) (i.castSucc,b) *
+        r * star (freshSpin N B d t (v,j,b) (i.castSucc,b))) =
+      (if pairCode i none = a ∧ pairCode i none = v then (quietWeight d t : ℂ) * r else 0) +
+      (if pairCode i (some b) = a ∧ pairCode i (some b) = v then
+        (writeChance d t : ℂ) * r else 0) := by
+  have off (x : SpinPair N B) (j : Fin (N+1))
+      (s : ¬ (pairCode i none = x ∧ i.castSucc = j))
+      (u : ¬ (pairCode i (some b) = x ∧ i.succ = j)) :
+      freshSpin N B d t (x,j,b) (i.castSucc,b) = 0 := by
+    have ne : (x,j,b) ≠ beforeDraw (i,b) := by
+      exact fun e => s ⟨congrArg Prod.fst e.symm,congrArg (fun w => w.2.1) e.symm⟩
+    have miss : (x,j,b) ≠ afterDraw (i,b) := by
+      exact fun e => u ⟨congrArg Prod.fst e.symm,congrArg (fun w => w.2.1) e.symm⟩
+    rw [fresh_column]
+    change modeFlow N B d t (x,j,b) (beforeDraw (i,b)) = 0
+    simp only [modeFlow,modeTurn,drawMode,Matrix.add_apply,Matrix.smul_apply,
+      Matrix.sub_apply,Matrix.one_apply,basisMove,Matrix.of_apply,draw_writes,ite_eq_right ne,
+      ite_eq_right miss,sub_zero,smul_zero,add_zero]
+  have diff : i.castSucc ≠ i.succ := by simp [Fin.ext_iff]
+  rw [← Finset.sum_subset (Finset.subset_univ ({i.castSucc,i.succ} : Finset _)),
+    Finset.sum_pair diff]
+  · congr 1
+    · split
+      · next h =>
+          obtain ⟨rfl,rfl⟩ := h
+          rw [pairCode,fresh_blank,ite_eq_left rfl,← quiet_norm,← Complex.mul_conj,Complex.star_def]
+          ring
+      · next h =>
+          by_cases ha : pairCode i (B := B) none = a
+          · rw [off v _ (fun e => h ⟨ha,e.1⟩) (fun e => diff e.2.symm),star_zero,mul_zero]
+          · rw [off a _ (fun e => ha e.1) (fun e => diff e.2.symm),zero_mul,zero_mul]
+    · split
+      · next h =>
+          obtain ⟨rfl,rfl⟩ := h
+          rw [← chance_actual (i,b),← Complex.mul_conj,Complex.star_def]
+          change _ = (freshSpin N B d t (pairCode i (some b),i.succ,b) (i.castSucc,b) *
+            conj (freshSpin N B d t (pairCode i (some b),i.succ,b) (i.castSucc,b))) * r
+          ring
+      · next h =>
+          by_cases ha : pairCode i (some b) = a
+          · rw [off v _ (fun e => diff e.2) (fun e => h ⟨ha,e.1⟩),star_zero,mul_zero]
+          · rw [off a _ (fun e => diff e.2) (fun e => ha e.1),zero_mul,zero_mul]
+  · intro j _ hj
+    simp only [Finset.mem_insert,Finset.mem_singleton] at hj
+    rw [off a j (fun e => hj (.inl e.2.symm)) (fun e => hj (.inr e.2.symm)),zero_mul,zero_mul]
+
+def emittedLaw (i : Fin N) (d t : ℝ) (ρ : DensityMatrix B) :=
+  pushDist (pairCode i) (pairLaw d t (diagDist ρ))
+
+theorem pair_diagonal (i : Fin N) (d t : ℝ) (ρ : DensityMatrix B) :
+    emittedMatrix i d t ρ = diagonal (fun a => ((emittedLaw i d t ρ).prob a : ℂ)) := by
+  ext a v : 2
+  rw [pair_entry,Finset.sum_comm]
+  simp_rw [pair_term]
+  rw [Finset.sum_add_distrib,Matrix.diagonal_apply]
+  by_cases h : a = v
+  · subst v
+    have real (b : B) : ((diagDist ρ).prob b : ℂ) = ρ.mat b b :=
+      Complex.conj_eq_iff_re.mp (ρ.isHermitian.apply b b)
+    have tr : ∑ b, ρ.mat b b = 1 := ρ.trace_eq_one
+    simp only [and_self,ite_true,emittedLaw,pushDist,Finset.sum_filter,Fintype.sum_option]
+    push_cast
+    simp only [pairLaw,apply_ite Complex.ofReal,Complex.ofReal_mul,Complex.ofReal_zero,real]
+    congr 1
+    split <;> simp [*,← Finset.mul_sum]
+  · have miss (u : Option B) : ¬ (pairCode i u = a ∧ pairCode i u = v) :=
+      fun e => h (e.1.symm.trans e.2)
+    simp [miss,h]
+
+def emittedState (i : Fin N) (d t : ℝ) (ρ : DensityMatrix B) : DensityMatrix (SpinPair N B) where
+  mat := emittedMatrix i d t ρ
+  posSemidef := by
+    rw [pair_diagonal,Matrix.posSemidef_diagonal_iff]
+    exact fun a => Complex.zero_le_real.mpr ((emittedLaw i d t ρ).nonneg a)
+  trace_eq_one := by
+    rw [pair_diagonal,Matrix.trace_diagonal,← Complex.ofReal_sum,
+      (emittedLaw i d t ρ).sum_eq_one,Complex.ofReal_one]
+
+theorem emitted_entropy (i : Fin N) (d t : ℝ) (ρ : DensityMatrix B) :
+    vonNeumannEntropy (emittedState i d t ρ) =
+      Real.binEntropy (writeChance d t) + writeChance d t * shannonEntropy (diagDist ρ) := by
+  rw [Witness.entropy_diag _ _ (pair_diagonal i d t ρ)]
+  change shannonEntropy (emittedLaw i d t ρ) = _
+  rw [emittedLaw,shannonEntropy_push_of_injective (pair_inj i),pair_law_entropy]
+
+omit [DecidableEq B] in
+theorem written_flag (d t : ℝ) (p : ProbDist B) :
+    shannonEntropy (pushDist Option.isSome (pairLaw d t p)) = Real.binEntropy (writeChance d t) := by
+  rw [shannonEntropy,Fintype.sum_bool,Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
+  simp [pushDist,Finset.sum_filter,Fintype.sum_option,pairLaw,← Finset.mul_sum,p.sum_eq_one,
+    writeChance]
+
+theorem pair_reset (i : Fin N) (d t : ℝ) (ρ : DensityMatrix B) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (pairLaw d t (diagDist ρ)) (pairCode i)
+      (fun _ => ()) (none,none) Q ↔
+      bath.kT * vonNeumannEntropy (emittedState i d t ρ) ≤ Q := by
+  have inj : Function.Injective (fun u : Option B => (pairCode i u,())) :=
+    fun _ _ h => pair_inj i (congrArg Prod.fst h)
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,pushDist_const,
+    shannonEntropy_pointMass,sub_zero,pair_law_entropy,emitted_entropy]
+
+theorem pair_flag_reset (i : Fin N) (d t : ℝ) (ρ : DensityMatrix B) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (pairLaw d t (diagDist ρ)) (pairCode i)
+      Option.isSome (none,none) Q ↔
+      bath.kT * (writeChance d t * shannonEntropy (diagDist ρ)) ≤ Q := by
+  have inj : Function.Injective (fun u : Option B => (pairCode i u,u.isSome)) :=
+    fun _ _ h => pair_inj i (congrArg Prod.fst h)
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,written_flag,
+    pair_law_entropy,add_sub_cancel_left]
+
+end
+end OutgoingLaw
+
 end CurrentVote
 
 end FinitePeak
@@ -34599,5 +34787,15 @@ end QuarterField
 #print axioms paid_mixture
 #print axioms paid_limit
 #print axioms rotor_pair_limit
+#print axioms pair_inj
+#print axioms pair_law_entropy
+#print axioms emitted_row
+#print axioms pair_entry
+#print axioms pair_term
+#print axioms pair_diagonal
+#print axioms emitted_entropy
+#print axioms written_flag
+#print axioms pair_reset
+#print axioms pair_flag_reset
 end
 end SpineCutBudget.Orbit

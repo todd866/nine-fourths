@@ -1534,6 +1534,14 @@ For example, after transferring half the gap in expectation, each off-diagonal e
 
 **More levels.** [Orbit.first_sent](../checks/SpineOrbit.lean#L32489) uses the indicator of source level zero as the charge. The outgoing carriers then count the first transition only. Its expectation is the pinching weight 1 − qₙ. Later transitions can carry additional energy. The calculation tracks energy in the emitted pairs and makes no assumption that they thermalise. Identifying this energy with heat or a memory reset cost would require further dynamics.
 
+### What information leaves in one outgoing pair?
+
+Start with a definite active source level, any label density matrix ρ and a fresh pair. Trace out the source and the label after the interaction. [Orbit.pair_diagonal](../checks/SpineOrbit.lean#L32695) gives the whole remaining matrix. It has a blank outcome of weight 1 − p and a matching pair for each label b of weight p ρᵦᵦ. Here p = (1 − cos(td))/2. There are no off-diagonal entries even if ρ had coherence.
+
+**One joint record.** [Orbit.emitted_entropy](../checks/SpineOrbit.lean#L32724) gives S(pair) = h(p) + p H(diag ρ), with binary entropy h and natural logarithms. For a fair binary label and p = 1/2, the probabilities are 1/2, 1/4 and 1/4. The pair carries 1.5 bits. The write flag accounts for one bit and the conditional label accounts for half a bit on average. The two tokens repeat the label.
+
+**Reset accounting.** In the classical clearing criterion, [Orbit.pair_reset](../checks/SpineOrbit.lean#L32738) gives kT S(pair) without side information. Keeping a separate write flag reduces the threshold to kT p H(diag ρ) by [Orbit.pair_flag_reset](../checks/SpineOrbit.lean#L32747). The flag is still present. Neither result identifies the energy already on the pair with heat. They concern an ideal clearing task on the observed distribution. They supply no bath dynamics or recycling protocol. Entropies of successive pairs cannot in general be added because their labels can be correlated.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1573,6 +1581,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Pair entropy | [Orbit.pair_entry](../checks/SpineOrbit.lean#L32619) | The outgoing pair matrix after the source and label are traced out depends only on input label populations. | One active source level and a fresh blank pair. |
+| Pair entropy | [Orbit.pair_diagonal](../checks/SpineOrbit.lean#L32695) | The pair state is diagonal. Its outcomes are blank or two matching tokens with a common label. | A definite initial source index. The partial contact may stop at any phase. |
+| Pair entropy | [Orbit.emitted_entropy](../checks/SpineOrbit.lean#L32724) | Pair entropy is h(p) + p H(label), where p is the active write probability. | The two copies form one joint record. |
+| Pair entropy | [Orbit.written_flag](../checks/SpineOrbit.lean#L32732) | Knowing only whether a write occurred gives entropy h(p). | The flag is a deterministic function of the emitted record. |
+| Pair entropy | [Orbit.pair_reset](../checks/SpineOrbit.lean#L32738) | The ideal clearing threshold without side information is kT times the pair entropy. | Classical clearing criterion applied to the diagonal pair law. |
+| Pair entropy | [Orbit.pair_flag_reset](../checks/SpineOrbit.lean#L32747) | Retaining the write flag leaves a clearing threshold kT p H(label). | The flag remains available after the pair is reset. |
 | Outgoing quantum carriers | [Orbit.carrier_balance](../checks/SpineOrbit.lean#L32383) | The outgoing pair’s mean charge plus the remaining source mean equals the initial source mean. | Partial trace over the source and label gives the actual pair matrix. Each token takes half of the source level difference. |
 | Outgoing quantum carriers | [Orbit.carrier_total](../checks/SpineOrbit.lean#L32419) | Cumulative outgoing mean equals the decrease in the source mean. | Any finite ladder, any sequence of partial contacts, fresh pairs. |
 | Outgoing quantum carriers | [Orbit.first_sent](../checks/SpineOrbit.lean#L32489) | The outgoing first-transition count has expectation 1 − qₙ. | Start at index zero with at least one transition available. |
@@ -4454,6 +4468,12 @@ python3 tools/registration_map.py --route Orbit.paid_mixture Orbit.spin_mixture
 python3 tools/registration_map.py --route Orbit.paid_mixture Orbit.carrier_total
 python3 tools/registration_map.py --route Orbit.rotor_pair_limit Orbit.label_limit
 python3 tools/registration_map.py --route Orbit.rotor_pair_limit Orbit.spin_detunes
+python3 tools/registration_map.py --route Orbit.emitted_entropy Orbit.pair_diagonal
+python3 tools/registration_map.py --route Orbit.pair_diagonal Orbit.draw_writes
+python3 tools/registration_map.py --route Orbit.pair_diagonal Orbit.chance_actual
+python3 tools/registration_map.py --route Orbit.pair_entry Orbit.fresh_label
+python3 tools/registration_map.py --route Orbit.pair_reset Orbit.emitted_entropy
+python3 tools/registration_map.py --route Orbit.pair_flag_reset Orbit.written_flag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
