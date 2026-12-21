@@ -104,6 +104,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Online recovery | [Counter.ceiling](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L935) | The tight reset of the grid costs at most kBT times the logarithm of its state count. | Only the grid is cleared. |
 | Online recovery | [Counter.clearing](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L946) | Tight clearing of the raw word given the grid, then the grid, costs kBT times the word entropy. | Both resets use the same bath and no additional side information. |
 | Online recovery | [Counter.lower](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L960) | Every pair of second-law processes with those endpoints pays at least this amount. | The initial grid is a deterministic function of the word. |
+| Update heat | [Update.implements](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1008) | Updating the old grid with the newest bit gives the correct new grid distribution. | Arbitrary joint law of spent bits. |
+| Update heat | [Update.least_step](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1228) | The tight update minimizes heat at its specified endpoints. | Clear the old grid and incoming bit, keep the new grid and no other side information. |
+| Update heat | [Update.gap_nonneg](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1037) | Using only the grid to predict the next bit cannot reduce uncertainty relative to the full past. | Conditional entropy under the actual spent-word law. |
+| Update heat | [Update.cycle](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1078) | Updates and final reset cost kBT times word entropy plus the accumulated prediction penalty in nats. | Tight processes at one bath temperature. |
+| Update heat | [Update.thermal_cycle](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1150) | At stationarity the output bits are independent and the total heat is kBT times n times the single-bit entropy. | Stationary ladder, independent incoming probes and tight resets. |
+| Update heat | [Update.spent_entropy](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1198) | The spent word retains at least the input word entropy minus log(2n+1). | Any finite distribution over initial levels independent of the probe word. |
+| Update heat | [Update.update_floor](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1222) | Even before final reset, the update heat has a linear lower bound with two logarithmic deductions. | Finite initial support, fixed probe odds and the specified clearing endpoints. |
+| Update heat | [Update.upper](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L1235) | Updates plus final reset cost at most n kBT log 2. | Any binary word law and tight updates. |
 
 ## How the proofs connect
 
@@ -141,7 +149,17 @@ Start both counters at zero. A ground output increments the second counter. An e
 
 After n outputs the exact number of reachable states is (⌊n/2⌋+1)(⌈n/2⌉+1). For example, 100 outputs require 2,601 states, which fit in 12 bits if depth is known. Every distinct pair gives a different answer for some continuation consisting entirely of excited outputs. This proves minimality for reproducing the exact decoder under arbitrary continuation. Approximate recovery alone may require less memory.
 
-The grid reset has a logarithmic heat ceiling in the tight second-law model. If the observer also stores and clears the raw word, clearing it while retaining the grid and then clearing the grid costs at least kBT times the original word entropy. The tight processes attain equality. These are endpoint budgets. The physical cost of the online updates and of tracking depth remains open.
+The grid reset has a logarithmic heat ceiling in the tight second-law model. If the observer also stores and clears the raw word, clearing it while retaining the grid and then clearing the grid costs at least kBT times the original word entropy. The tight processes attain equality. These are endpoint budgets.
+
+## What does each update discard?
+
+Consider a recorder that receives one spent bit, writes the next grid into blank space, then clears both the old grid and the bit. It keeps no other side information. At the second-law minimum, the total heat for n updates and a final grid reset, divided by kBT, equals the word entropy plus a prediction penalty. At each step that penalty adds the conditional entropy of the new bit given the counters minus its conditional entropy given the whole past. Each difference is nonnegative.
+
+For a stationary ladder the spent bits are independent. The penalty vanishes and the cycle costs n kBT h, where h is the entropy of one incoming probe. For any finitely supported initial ladder law, write G for the grid size at depth n. Even before resetting the last grid, the tight updates cost at least kBT times
+
+    n h − log(2n+1) − log G.
+
+The ladder moves by at most n levels. Knowing the initial label, the signed displacement and the output word allows exact reversal, so at most log(2n+1) nats of input entropy can be missing from the word. The grid retains at most log G more. This prices the specified clearing protocol. A physical implementation, the cost of tracking depth and recovery of the probes without local clearing remain separate questions.
 
 ## What the two probes measure
 
@@ -172,6 +190,9 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route Update.update_floor Update.spread
+python3 tools/registration_map.py --route Update.thermal_cycle Supply.invariant
+python3 tools/registration_map.py --route Update.implements Counter.online
 python3 tools/registration_map.py --route Counter.minimum Counter.reachable
 python3 tools/registration_map.py --route Counter.packed_recovery Supply.recovery
 python3 tools/registration_map.py --route Counter.lower Counter.clearing

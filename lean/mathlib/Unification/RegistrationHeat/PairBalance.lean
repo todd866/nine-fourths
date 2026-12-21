@@ -990,6 +990,288 @@ theorem lower (blank : Bits n) (cell : Grid n)
 #print axioms clearing
 #print axioms lower
 
+
+namespace Update
+
+def expose (n : ℕ) : Bits (n+1) ≃ Bits n × Bool :=
+  (Fin.consEquiv (fun _ : Fin (n+1) => Bool)).symm.trans (Equiv.prodComm _ _)
+
+def history (p : ProbDist (Bits (n+1))) := pushDist (expose n) p
+
+def past (p : ProbDist (Bits (n+1))) := fstDist (history p)
+
+def input (p : ProbDist (Bits (n+1))) :=
+  pushDist (fun x => (pack x.1,x.2)) (history p)
+
+def next (s : Grid n × Bool) := advance s.1 s.2
+
+theorem implements (p : ProbDist (Bits (n+1))) :
+    pushDist next (input p) = pushDist pack p := by
+  unfold input history
+  rw [pushDist_pushDist,pushDist_pushDist]
+  congr 1
+  funext w
+  obtain ⟨⟨b,v⟩,rfl⟩ := (Fin.consEquiv (fun _ : Fin (n+1) => Bool)).surjective w
+  simp [expose,next,online,Fin.consEquiv]
+
+/-- At each step the old cell and incoming bit are cleared while the
+new cell is kept. The output workspace starts blank. -/
+def process (p : ProbDist (Bits (n+1))) :=
+  tightProcess bath ((input p).prod (ProbDist.pointMass (default : Grid (n+1))))
+    ((ProbDist.pointMass (default : Grid n × Bool)).prod (pushDist next (input p)))
+
+theorem price (p : ProbDist (Bits (n+1))) :
+    (process bath p).heat =
+      bath.kT * (shannonEntropy (input p) - shannonEntropy (pushDist pack p)) := by
+  simp only [process,tightProcess,shannonEntropy_prod,shannonEntropy_pointMass,
+    zero_add,add_zero,implements]
+
+theorem nonnegative (p : ProbDist (Bits (n+1))) : 0 ≤ (process bath p).heat := by
+  rw [price,← implements]
+  exact mul_nonneg bath.kT_pos.le (sub_nonneg.mpr (shannonEntropy_push_le _ _))
+
+/-- The extra uncertainty of the newest bit when only the old counters
+are available to predict it. Entropies are measured in nats. -/
+def gap (p : ProbDist (Bits (n+1))) := condEntropy (input p) - condEntropy (history p)
+
+theorem gap_nonneg (p : ProbDist (Bits (n+1))) : 0 ≤ gap p :=
+  sub_nonneg.mpr (condEntropy_le_push (history p) pack)
+
+def cost : (k : ℕ) → ProbDist (Bits k) → ℝ
+  | 0,_ => 0
+  | k+1,p => cost k (past p) + (process bath p).heat
+
+def overhead : (k : ℕ) → ProbDist (Bits k) → ℝ
+  | 0,_ => 0
+  | k+1,p => overhead k (past p) + gap p
+
+theorem overhead_nonneg (k : ℕ) (p : ProbDist (Bits k)) : 0 ≤ overhead k p := by
+  induction k with
+  | zero => exact le_rfl
+  | succ k ih => exact add_nonneg (ih _) (gap_nonneg p)
+
+theorem chain (p : ProbDist (Bits (n+1))) :
+    shannonEntropy (input p) = shannonEntropy (pushDist pack (past p)) +
+      (shannonEntropy p - shannonEntropy (past p)) + gap p := by
+  have a := shannonEntropy_eq_add_condEntropy (input p)
+  have f : fstDist (input p) = pushDist pack (past p) := fstDist_push_map_fst _ _
+  rw [f] at a
+  have b := shannonEntropy_eq_add_condEntropy (history p)
+  have e : shannonEntropy (history p) = shannonEntropy p :=
+    shannonEntropy_push_of_injective (expose n).injective _
+  rw [e] at b
+  unfold gap past
+  unfold past at a
+  linarith only [a,b]
+
+theorem balance (k : ℕ) (p : ProbDist (Bits k)) :
+    cost bath k p = bath.kT *
+      (shannonEntropy p + overhead k p - shannonEntropy (pushDist pack p)) := by
+  induction k with
+  | zero =>
+    have inj : Function.Injective (pack (n := 0)) := fun _ _ _ => Subsingleton.elim _ _
+    rw [cost,overhead,shannonEntropy_push_of_injective inj,add_zero,sub_self,mul_zero]
+  | succ k ih =>
+    rw [cost,ih,price,chain,overhead]
+    ring
+
+theorem cycle (p : ProbDist (Bits n)) (blank : Grid n) :
+    cost bath n p + (reset bath p blank).heat =
+      bath.kT * (shannonEntropy p + overhead n p) := by
+  rw [balance]
+  simp only [reset,tightProcess,shannonEntropy_pointMass,sub_zero]
+  ring
+
+theorem floor (p : ProbDist (Bits n)) :
+    bath.kT * (shannonEntropy p - Real.log (((n/2+1)*((n+1)/2+1) : ℕ) : ℝ)) ≤
+      cost bath n p := by
+  have a := ceiling bath p default
+  have b := cycle bath p default
+  linarith only [a,b,mul_nonneg bath.kT_pos.le (overhead_nonneg n p)]
+
+def words (hq : 0 < q) (k : ℕ) : ProbDist (Bits k) where
+  prob := (source hq k).p
+  nonneg := (source hq k).nonneg
+  sum_eq_one := by simpa only [tsum_fintype] using (source hq k).tsum_eq
+
+def coin (hq : 0 < q) : ProbDist Bool where
+  prob := bit q
+  nonneg b := by unfold bit; split <;> positivity
+  sum_eq_one := by
+    rw [Fintype.sum_bool]
+    simp [bit]
+    field_simp
+    ring
+
+theorem independent (hq : 0 < q) (k : ℕ) :
+    history (words hq (k+1)) = (words hq k).prod (coin hq) := by
+  apply ProbDist.ext
+  rintro ⟨v,b⟩
+  unfold history
+  rw [pushDist_prob,Finset.sum_filter]
+  rw [← (expose k).symm.sum_comp]
+  simp only [Equiv.apply_symm_apply,Finset.sum_ite_eq',Finset.mem_univ,↓reduceIte]
+  change (source hq (k+1)).p (Fin.cons b v) = (source hq k).p v * bit q b
+  rw [extend,mul_comm]
+
+theorem iid_gap (hq : 0 < q) (k : ℕ) : gap (words hq (k+1)) = 0 := by
+  unfold gap input
+  rw [independent,condEntropy_prod]
+  apply sub_eq_zero.mpr
+  apply le_antisymm
+  · have h := condEntropy_le
+      (pushDist (fun x => (pack x.1,x.2)) ((words hq k).prod (coin hq)))
+    rw [sndDist,pushDist_pushDist] at h
+    exact h.trans_eq (congrArg shannonEntropy (sndDist_prod (words hq k) (coin hq)))
+  · rw [← condEntropy_prod (words hq k) (coin hq)]
+    exact condEntropy_le_push _ _
+
+theorem iid_totals (hq : 0 < q) (k : ℕ) :
+    overhead k (words hq k) = 0 ∧
+    shannonEntropy (words hq k) = k * shannonEntropy (coin hq) := by
+  induction k with
+  | zero =>
+    have e : shannonEntropy (words hq 0) ≤ 0 := by
+      simpa [Bits,Fintype.card_fun] using shannonEntropy_le_log_card (words hq 0)
+    exact ⟨rfl,by rw [Nat.cast_zero,zero_mul]; exact le_antisymm e (shannonEntropy_nonneg _)⟩
+  | succ k ih =>
+    constructor
+    · rw [overhead,iid_gap,past,independent,fstDist_prod,ih.1,add_zero]
+    · have h : shannonEntropy (history (words hq (k+1))) = shannonEntropy (words hq (k+1)) :=
+        shannonEntropy_push_of_injective (expose k).injective _
+      rw [← h,independent,shannonEntropy_prod,ih.2,Nat.cast_succ]
+      ring
+
+theorem equilibrium (hq : 0 < q) (st : Stationary P q) (k : ℕ) (v : Bits k) :
+    HasSum (fun j => (output P hq k).p (j,v)) ((words hq k).prob v) := by
+  simp only [invariant P hq st,LadderState.prod,words]
+  simpa only [one_mul] using P.hasSum.mul_right ((source hq k).p v)
+
+theorem thermal_cycle (hq : 0 < q) (st : Stationary P q) (k : ℕ) (blank : Grid k) :
+    (∀ v, HasSum (fun j => (output P hq k).p (j,v)) ((words hq k).prob v)) ∧
+    cost bath k (words hq k) + (reset bath (words hq k) blank).heat =
+      bath.kT * (k * shannonEntropy (coin hq)) := by
+  refine ⟨equilibrium P hq st k,?_⟩
+  rw [cycle,(iid_totals hq k).1,(iid_totals hq k).2,add_zero]
+
+/- The extra label here is only for the proof. The recorder sees
+the outgoing bits and has no access to the initial level. -/
+variable {X : Type}
+
+theorem spread (k i : ℕ) (v : Bits k) :
+    (scatter k (i,v)).1 ≤ i+k ∧ i ≤ (scatter k (i,v)).1+k := by
+  induction k with
+  | zero => simp [scatter]
+  | succ k ih =>
+    obtain ⟨⟨b,w⟩,rfl⟩ := (Fin.consEquiv (fun _ : Fin (k+1) => Bool)).surjective v
+    change (scatter (k+1) (i,Fin.cons b w)).1 ≤ _ ∧ i ≤ (scatter (k+1) (i,Fin.cons b w)).1+_
+    rw [forward]
+    have h := ih w
+    have e := conserves ((scatter k (i,w)).1,b)
+    have bound (c : Bool) : c.toNat ≤ 1 := by cases c <;> decide
+    simp only at e ⊢
+    have := bound b
+    have := bound (contact ((scatter k (i,w)).1,b)).2
+    omega
+
+def archive (level : X → ℕ) (k : ℕ) (x : X × Bits k) : X × Fin (2*k+1) × Bits k :=
+  let s := scatter k (level x.1,x.2)
+  (x.1,⟨s.1+k-level x.1,by have := spread k (level x.1) x.2; dsimp [s]; omega⟩,s.2)
+
+theorem faithful (level : X → ℕ) (k : ℕ) : Function.Injective (archive level k) := by
+  rintro ⟨x,u⟩ ⟨y,v⟩ e
+  have a : x = y := congrArg Prod.fst e
+  subst y
+  have b := congrArg (fun z => z.2.1.val) e
+  have c := congrArg (fun z => z.2.2) e
+  simp only [archive] at b c
+  have l := spread k (level x) u
+  have r := spread k (level x) v
+  have h : scatter k (level x,u) = scatter k (level x,v) := Prod.ext (by omega) c
+  exact Prod.ext rfl (congrArg (fun z : ℕ × Bits k => z.2) ((scatter k).injective h))
+
+variable [Fintype X] [DecidableEq X]
+
+def spent (hq : 0 < q) (level : X → ℕ) (p : ProbDist X) (k : ℕ) :=
+  pushDist (fun x : X × Bits k => (scatter k (level x.1,x.2)).2) (p.prod (words hq k))
+
+theorem spent_entropy (hq : 0 < q) (level : X → ℕ) (p : ProbDist X) (k : ℕ) :
+    k * shannonEntropy (coin hq) - Real.log ((2*k+1 : ℕ) : ℝ) ≤
+      shannonEntropy (spent hq level p k) := by
+  let J := pushDist (archive level k) (p.prod (words hq k))
+  have a := shannonEntropy_le_add_marginals J
+  have b := shannonEntropy_le_add_marginals (sndDist J)
+  have f : fstDist J = p := by
+    unfold J fstDist
+    rw [pushDist_pushDist]
+    exact fstDist_prod _ _
+  have g : sndDist (sndDist J) = spent hq level p k := by
+    unfold J sndDist
+    rw [pushDist_pushDist,pushDist_pushDist]
+    rfl
+  have e : shannonEntropy J = shannonEntropy p + k * shannonEntropy (coin hq) := by
+    unfold J
+    rw [shannonEntropy_push_of_injective (faithful level k),shannonEntropy_prod,
+      (iid_totals hq k).2]
+  have h := shannonEntropy_le_log_card (fstDist (sndDist J))
+  rw [Fintype.card_fin] at h
+  rw [f,e] at a
+  rw [g] at b
+  linarith only [a,b,h]
+
+theorem update_floor (hq : 0 < q) (level : X → ℕ) (p : ProbDist X) (k : ℕ) :
+    bath.kT * (k * shannonEntropy (coin hq) - Real.log ((2*k+1 : ℕ) : ℝ) -
+      Real.log (((k/2+1)*((k+1)/2+1) : ℕ) : ℝ)) ≤ cost bath k (spent hq level p k) :=
+  (mul_le_mul_of_nonneg_left (sub_le_sub (spent_entropy hq level p k) (le_refl _))
+    bath.kT_pos.le).trans (floor bath _)
+
+theorem least_step (p : ProbDist (Bits (n+1)))
+    (device : ThermodynamicProcess (Ω := (Grid n × Bool) × Grid (n+1)) bath)
+    (start : device.initial = (process bath p).initial)
+    (finish : device.final = (process bath p).final) :
+    (process bath p).heat ≤ device.heat := by
+  simpa only [start,finish,process,tightProcess] using heat_ge_of_second_law device
+
+theorem upper (k : ℕ) (p : ProbDist (Bits k)) :
+    cost bath k p + bath.kT * shannonEntropy (pushDist pack p) ≤
+      bath.kT * (k * Real.log 2) := by
+  induction k with
+  | zero =>
+    have e : shannonEntropy (pushDist pack p) ≤ 0 := by
+      simpa [size] using shannonEntropy_le_log_card (pushDist pack p)
+    simpa [cost] using mul_nonpos_of_nonneg_of_nonpos bath.kT_pos.le e
+  | succ k ih =>
+    have a := shannonEntropy_le_add_marginals (input p)
+    have b := shannonEntropy_le_log_card (sndDist (input p))
+    have f : fstDist (input p) = pushDist pack (past p) := fstDist_push_map_fst _ _
+    rw [f] at a
+    simp only [Fintype.card_bool,Nat.cast_ofNat] at b
+    rw [cost,price,Nat.cast_succ]
+    linarith only [ih (past p),mul_le_mul_of_nonneg_left a bath.kT_pos.le,
+      mul_le_mul_of_nonneg_left b bath.kT_pos.le]
+
+#print axioms implements
+#print axioms price
+#print axioms nonnegative
+#print axioms gap_nonneg
+#print axioms overhead_nonneg
+#print axioms chain
+#print axioms balance
+#print axioms cycle
+#print axioms floor
+#print axioms independent
+#print axioms iid_gap
+#print axioms iid_totals
+#print axioms equilibrium
+#print axioms thermal_cycle
+#print axioms spread
+#print axioms faithful
+#print axioms spent_entropy
+#print axioms update_floor
+#print axioms least_step
+#print axioms upper
+
+end Update
 end Counter
 end Supply
 end
