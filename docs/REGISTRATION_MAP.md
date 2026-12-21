@@ -631,6 +631,14 @@ This result isolates uncertainty in the frequencies. The population probabilitie
 
 This calculation supplies a consistency test for a proposed geometry. It still uses a Ricci tensor, a null frame, differential operators with geometric identities, shared normalizations and the thermal frequency law. It leaves the origin of geometry and the value of the constant open.
 
+### Do the counts select a geometry and a direction of time?
+
+[Orbit.metric_counts](../checks/SpineOrbit.lean#L14503) reconstructs each metric entry at a fixed point in the four-dimensional conformal time model. Suppose the limiting information response on a finite set of null directions is p times the squared time component, with p positive. Normalize the conformal factor to one at the origin and require a clock capable of arbitrarily many registrations toward increasing coordinate time s. The selected metric is Minkowski multiplied by exp(2as), where a = √(p/(2ηc)). Replacing p by the reference ray count estimate gives convergence in probability.
+
+[Orbit.count_reversal](../checks/SpineOrbit.lean#L14520) separates the focusing law from the clock condition. The reversed profile passes the same focusing test. It cannot sustain arbitrarily many registrations in the chosen forward direction. The test alone leaves the orientation open.
+
+[Orbit.counted_triad](../checks/SpineOrbit.lean#L14532) verifies these conditions for the three spatial modes and connects the reconstructed metric to the existing Einstein solution with zero cosmological constant. This is a result within a specified metric family. The construction assumes the null frame, the focusing relation, the normalizations and the choice of clock direction.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -670,6 +678,12 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Metric from counts | [Orbit.counted_triad](../checks/SpineOrbit.lean#L14532) | Three spatial modes give a counted metric with the existing conserved source and Einstein equation at zero cosmological constant. | Uses the triad design and its stress prescription. |
+| Metric from counts | [Orbit.metric_counts](../checks/SpineOrbit.lean#L14503) | Each metric entry at a fixed point is consistently estimated from the reference ray. | Four-dimensional conformal time family, normalization and endless future clock. |
+| Metric from counts | [Orbit.count_reversal](../checks/SpineOrbit.lean#L14520) | Reversing the selected profile preserves the focusing test and rules out endless registrations toward increasing coordinate time. | The model supplies the choice of orientation. |
+| Metric from counts | [Orbit.forward_iff](../checks/SpineOrbit.lean#L14481) | The normalized fit admitting an endless forward clock is exactly the positive linear log scale factor. | Positive isotropic null response and specified scales. |
+| Metric from counts | [Orbit.count_focus_iff](../checks/SpineOrbit.lean#L14443) | The null focusing test reduces to a scalar differential equation for the profile. | Uses the conformal probe and area prescription. |
+| Metric from counts | [Orbit.cone_counts](../checks/SpineOrbit.lean#L14430) | A finite directional scan extends to all null directions. | The response is quadratic in the probe. |
 | Counted stress | [Orbit.count_einstein](../checks/SpineOrbit.lean#L14293) | Given a conserved source matching the energy counts, the curvature test is equivalent to Einstein’s equation with a constant cosmological term. | Differential geometry, symmetric tensors, shared constants and count limits. |
 | Counted stress | [Orbit.count_balance](../checks/SpineOrbit.lean#L14238) | The array temperature calibrates the count estimates in every direction. | The model relates bias to frequency and boost scale. |
 | Counted stress | [Orbit.source_family](../checks/SpineOrbit.lean#L14386) | All compatible symmetric conserved sources form a family differing by constant multiples of the metric. | Assumes a curvature fit and a derivative that kills constants. |
@@ -2160,6 +2174,11 @@ python3 tools/registration_map.py --route Orbit.source_family Orbit.canonical_co
 python3 tools/registration_map.py --route Orbit.source_family Orbit.canonical_read
 python3 tools/registration_map.py --route Orbit.source_family Orbit.conserved_shift
 python3 tools/registration_map.py --route Orbit.source_family Orbit.output_risk
+python3 tools/registration_map.py --route Orbit.counted_triad Orbit.metric_counts
+python3 tools/registration_map.py --route Orbit.counted_triad Orbit.count_reversal
+python3 tools/registration_map.py --route Orbit.counted_triad Orbit.count_focus_iff
+python3 tools/registration_map.py --route Orbit.counted_triad Orbit.count_error
+python3 tools/registration_map.py --route Orbit.metric_counts Orbit.cone_counts
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

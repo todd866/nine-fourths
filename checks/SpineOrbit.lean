@@ -14412,6 +14412,156 @@ theorem source_family (hd : 3 ≤ d) (S : SpacetimeDiffGeom M d)
     exact constants z
   exact ⟨db,(eq db).mpr h⟩
 
+
+section CountMetric
+open Geometry Geometry.ConformalTime ThermalDigits.ContactGeometry Conformal.Affine
+
+variable (A : ArrayData 4 n) (initial : Fin n → LadderState ℕ) {p η c : ℝ}
+
+def countCone (depth size shots : ℝ → ℕ) (p : ℝ) :=
+  ∀ v ∈ fan (by decide : 3 ≤ 4), inProb (countBank A initial depth size shots v)
+    (fun t w => countInfo t w) (p * v 0 ^ 2)
+
+def countFocus (depth size shots : ℝ → ℕ) (η c : ℝ) (f : Profile) :=
+  ∀ x v : Vec 4, IsNull v →
+    inProb (countBank A initial depth size shots (Conformal.probe f x v))
+      (fun t w => countInfo t w) (η * Conformal.area c f x v)
+
+theorem cone_counts (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (scan : countCone A initial depth size shots p) (v : Vec 4) (hv : IsNull v) :
+    inProb (countBank A initial depth size shots v) (fun t w => countInfo t w) (p * v 0 ^ 2) := by
+  have sym : (e00 4).IsSymm := by ext i j; simp [e00,mul_comm]
+  have law (k : Vec 4) (_ : IsNull k) : p * k 0 ^ 2 = k ⬝ᵥ ((p • e00 4) *ᵥ k) := by
+    simpa using (quad_comb 0 p k).symm
+  have h := (fan_response (by decide : 3 ≤ 4) (A.symmetric A.entropyWeight) (sym.smul p)
+    A.entropySignal _ A.entropy_limit law).mp (fun k hk =>
+      (prob_transfer (count_info_limit A initial deep many size k) (A.entropy_limit k)).mp
+        (scan k hk))
+  rw [law v hv,← null_agree h hv]
+  exact count_info_limit A initial deep many size v
+
+theorem count_focus_iff (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (scan : countCone A initial depth size shots p)
+    (active : 0 < p) (he : 0 < η) (hc : 0 < c) (f : Profile) :
+    countFocus A initial depth size shots η c f ↔
+      Solves f (Real.sqrt (p / (2 * η * c))) := by
+  have lim (x v : Vec 4) (hv : IsNull v) :
+      inProb (countBank A initial depth size shots (Conformal.probe f x v))
+        (fun t w => countInfo t w) (Real.exp (-2*f.1 (x 0)) * (p * v 0 ^ 2)) := by
+    have e := count_info_limit A initial deep many size (Conformal.probe f x v)
+    have h := prob_unique (count_info_limit A initial deep many size v)
+      (cone_counts A initial deep many scan v hv)
+    rw [← h]
+    unfold Conformal.probe at e ⊢
+    rw [Matrix.mulVec_smul,dotProduct_smul,smul_dotProduct,smul_eq_mul,smul_eq_mul,
+      ← mul_assoc,← Real.exp_add,show -f.1 (x 0) + -f.1 (x 0) = -2*f.1 (x 0) by ring] at e
+    exact e
+  have sq := Real.sq_sqrt (div_pos active (show 0 < 2*η*c by positivity)).le
+  constructor
+  · intro test s
+    let x : Vec 4 := fun _ => s
+    have e := prob_unique (lim x ray light) (test x ray light)
+    rw [Conformal.focus _ _ _ _ light,ContactGeometry.normalized,one_pow,mul_one,mul_one] at e
+    change Real.exp (-2*f.1 s) * p = η * (c * (2 * Real.exp (-2*f.1 s) *
+      (f.d1.1 s ^ 2 - f.d1.d1.1 s))) at e
+    rw [sq,eq_div_iff (by positivity)]
+    apply mul_left_cancel₀ (Real.exp_pos (-2*f.1 s)).ne'
+    linear_combination -e
+  intro ode x v hv
+  rw [Conformal.focus _ _ _ _ hv,ode,sq]
+  have eq : η * (c * (2 * Real.exp (-2 * f.1 (x 0)) * (p / (2*η*c)) * v 0 ^ 2)) =
+      Real.exp (-2*f.1 (x 0)) * (p * v 0 ^ 2) := by field_simp
+  rw [eq]
+  exact lim x v hv
+
+def forwardFit (depth size shots : ℝ → ℕ) (η c : ℝ) (f : Profile) :=
+  f.1 0 = 0 ∧ countFocus A initial depth size shots η c f ∧
+    ∃ C, OnRay f C ∧ Endless C
+
+theorem forward_iff (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (scan : countCone A initial depth size shots p)
+    (active : 0 < p) (he : 0 < η) (hc : 0 < c) (f : Profile) :
+    forwardFit A initial depth size shots η c f ↔
+      f = Conformal.linear (Real.sqrt (p / (2 * η * c))) := by
+  let a := Real.sqrt (p / (2 * η * c))
+  have ha : 0 < a := Real.sqrt_pos.mpr (div_pos active (by positivity))
+  rw [forwardFit,count_focus_iff A initial deep many scan active he hc]
+  constructor
+  · rintro ⟨init,ode,endless⟩
+    exact (selection f ha ode init).mp endless
+  rintro rfl
+  have init : (Conformal.linear a).1 0 = 0 := by simp [Conformal.linear]
+  have ode : Solves (Conformal.linear a) a := by
+    intro t
+    rw [Conformal.first,Conformal.second,sub_zero]
+  exact ⟨init,ode,(selection _ ha ode init).mpr rfl⟩
+
+
+def metricRead (η c : ℝ) (x : Vec 4) (p : ℝ) : FrameTensor :=
+  Real.exp (2 * (Real.sqrt (p / (2 * η * c)) * x 0)) • minkowskiMatrix 4
+
+theorem metric_counts (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (scan : countCone A initial depth size shots p)
+    (active : 0 < p) (he : 0 < η) (hc : 0 < c) (x : Vec 4) (i j : Fin 4) :
+    ∃! f : Profile, forwardFit A initial depth size shots η c f ∧
+      inProb (countBank A initial depth size shots ray)
+        (fun t w => metricRead η c x (countInfo t w) i j)
+        (atPoint x (ConformalTime.metric f).g i j) := by
+  let f := Conformal.linear (Real.sqrt (p / (2 * η * c)))
+  refine ⟨f,⟨(forward_iff A initial deep many scan active he hc f).mpr rfl,?_⟩,
+    fun g hg => (forward_iff A initial deep many scan active he hc g).mp hg.1⟩
+  have lim := cone_counts A initial deep many scan ray light
+  rw [ContactGeometry.normalized,one_pow,mul_one] at lim
+  have cont : ContinuousAt (fun z : ℝ × ℝ => metricRead η c x z.1 i j) (p,p) := by
+    simp only [metricRead,Matrix.smul_apply,smul_eq_mul]
+    fun_prop
+  exact prob_pair lim lim (fun r _ => metricRead η c x r i j) cont
+
+theorem count_reversal (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (scan : countCone A initial depth size shots p)
+    (active : 0 < p) (he : 0 < η) (hc : 0 < c) (f : Profile)
+    (fit : forwardFit A initial depth size shots η c f) :
+    countFocus A initial depth size shots η c (Conformal.Affine.reverse f) ∧
+      ¬ ∃ C, OnRay (Conformal.Affine.reverse f) C ∧ Endless C := by
+  have ha := Real.sqrt_pos.mpr (div_pos active (show 0 < 2 * η * c by positivity))
+  have eq := count_focus_iff A initial deep many scan active he hc
+  have ode := (eq f).mp fit.2.1
+  exact ⟨(eq _).mpr (reversed f ode),fun h => exclusive f ha ode fit.1 ⟨fit.2.2,h⟩⟩
+
+
+theorem counted_triad (r : ℕ) (start : Fin 3 → LadderState ℕ)
+    (deep : Tendsto depth (𝓝[≠] 0) atTop) (many : enoughCounts shots)
+    (size : ℝ → ℕ) (he : 0 < η) (hc : 0 < c) :
+    let B := triad r
+    let a := ContactGeometry.rate B η c
+    let f := Conformal.linear a
+    let S := stressFromEnergy B c a (1/2)
+    forwardFit (modes B) start depth size shots η c f ∧
+    countFocus (modes B) start depth size shots η c (Conformal.Affine.reverse f) ∧
+    (∀ x i j, inProb (countBank (modes B) start depth size shots ray)
+      (fun t w => metricRead η c x (countInfo t w) i j)
+      (atPoint x (ConformalTime.metric f).g i j)) ∧
+    Continuity B c a S ∧
+    ∀ x : Vec 4, einsteinL f 0 x = couplingConstant (modes B).ħ η • S x := by
+  intro B a f S
+  obtain ⟨eq,pos⟩ := triad_form r
+  have bal : Balanced B := ⟨_,eq⟩
+  have scan : countCone (modes B) start depth size shots (power B) := by
+    intro v hv
+    have e := count_info_limit (modes B) start deep many size v
+    rwa [← (cone B).mp bal v (inFan_isNull (by decide : 3 ≤ 4)
+      ((mem_fan (by decide : 3 ≤ 4) v).mp hv))]
+  have fit : forwardFit (modes B) start depth size shots η c f :=
+    (forward_iff _ _ deep many scan pos he hc f).mpr rfl
+  refine ⟨fit,(count_reversal _ _ deep many scan pos he hc f fit).1,?_,
+    (triad_solution r start deep he hc).2.2⟩
+  intro x i j
+  obtain ⟨g,⟨hg,lim⟩,_⟩ := metric_counts _ _ deep many scan pos he hc x i j
+  have e : g = f := (forward_iff _ _ deep many scan pos he hc g).mp hg
+  rwa [e] at lim
+
+end CountMetric
+
 end QuarterField
 #print axioms bounds
 #print axioms funds
@@ -15250,5 +15400,11 @@ end QuarterField
 #print axioms canonical_read
 #print axioms conserved_shift
 #print axioms source_family
+#print axioms cone_counts
+#print axioms count_focus_iff
+#print axioms forward_iff
+#print axioms metric_counts
+#print axioms count_reversal
+#print axioms counted_triad
 end
 end SpineCutBudget.Orbit
