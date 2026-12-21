@@ -1622,6 +1622,18 @@ For the first-slot law with write probability p, joint restoration of both targe
 
 Both corrections are nonnegative. The permutation above attains equality H(R) = H(C) by [Orbit.residual_tight](../checks/SpineOrbit.lean#L34170). Reversible processing can return the bit to a source or export it to another memory. A closed operation that blanks every other output with positive H(C) is impossible. The ideal clearing budgets assume no surviving external copy as side information and exclude the costs of gates, source preparation and a physical bath.
 
+### Can thermal cells approach the joint reset budget?
+
+After [Orbit.gather_output](../checks/SpineOrbit.lean#L34101) the remaining target carries the write. Use its Boolean law with 0 < p < 1. For N swaps set r = p/(N+1). At step i from 1 through N, prepare a fresh independent two-level cell at occupation q = p − i r. Its signed energy difference is kT b(q), where b(q) = log((1−q)/q). The occupied level lies lower when q > 1/2. Swapping sends the previous target distribution into that cell and leaves the target with occupation q. The cell gains mean energy kT r b(q).
+
+Writing Q for the sum of those gains, [Orbit.cell_bounds](../checks/SpineOrbit.lean#L34226) gives
+
+    h(p) − h(r) ≤ Q/(kT) ≤ h(p) − h(r) + r [b(r) − b(p)].
+
+The final error r tends to zero and Q tends to kT times the group mutual information by [Orbit.drive_swaps](../checks/SpineOrbit.lean#L34330). This is the numerical threshold from [Orbit.drive_reuse](../checks/SpineOrbit.lean#L34177) for exact ideal clearing. No nonempty finite run of these swaps clears exactly by [Orbit.swap_residual](../checks/SpineOrbit.lean#L34323). The last prescribed energy difference grows without bound by [Orbit.swap_gap_limit](../checks/SpineOrbit.lean#L34345).
+
+The swaps are permutations. The outgoing cells carry the displaced distributions. Heat here means the change of mean energy in the supplied cells at fixed levels. The schedule, fresh cells and external control are inputs. This calculation does not price the work of implementing swaps or restoring the bath, or derive an autonomous interaction.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1661,6 +1673,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Thermal swaps | [Orbit.cell_gibbs](../checks/SpineOrbit.lean#L34189) | A two-level cell with signed energy difference kT log((1−q)/q) has thermal occupation q. | Both occupations are positive. |
+| Thermal swaps | [Orbit.cell_exchange](../checks/SpineOrbit.lean#L34286) | Swapping a bit with a fresh cell exchanges their laws and preserves independence. | The input law is a product. |
+| Thermal swaps | [Orbit.swap_prefix](../checks/SpineOrbit.lean#L34300) | Each prefix realises the prescribed occupation and accumulated mean energy delivered to the cells. | The protocol supplies fresh Gibbs cells and externally controlled swaps. |
+| Thermal swaps | [Orbit.cell_bounds](../checks/SpineOrbit.lean#L34226) | The finite heat in units of kT lies between the entropy decrease and that decrease plus an explicit endpoint correction. | Equal steps in occupation with 0 < p < 1. |
+| Thermal swaps | [Orbit.cell_limit](../checks/SpineOrbit.lean#L34267) | The normalised heat approaches binary entropy as the residual tends to zero. | The number of fresh cells increases. |
+| Thermal swaps | [Orbit.swap_residual](../checks/SpineOrbit.lean#L34323) | Every nonempty finite run leaves both bit values possible. | Finite signed energy differences at positive temperature. |
+| Thermal swaps | [Orbit.drive_swaps](../checks/SpineOrbit.lean#L34330) | The limiting cell energy gain equals kT times the shared information in the two groups. | The decoded write law is used as input with no side information. |
+| Thermal swaps | [Orbit.swap_gap_limit](../checks/SpineOrbit.lean#L34345) | The prescribed final energy difference diverges as the error tends to zero. | Fixed positive temperature and initial occupation. |
 | Restoring the groups | [Orbit.gather_output](../checks/SpineOrbit.lean#L34101) | A permutation of both groups returns the write to one target and blanks the second while preserving every mask. | The two outputs encode the same flag. |
 | Restoring the groups | [Orbit.one_reuse](../checks/SpineOrbit.lean#L34108) | Restoring one target with its own masks available costs kT H(C) in the ideal clearing model. | The other group and original flag are unavailable. |
 | Restoring the groups | [Orbit.joint_reuse](../checks/SpineOrbit.lean#L34120) | Restoring both targets jointly has the same threshold as restoring one. | Both sets of masks are retained. |
@@ -4666,6 +4686,13 @@ python3 tools/registration_map.py --route Orbit.reuse_residual_floor Orbit.resid
 python3 tools/registration_map.py --route Orbit.residual_tight Orbit.gather_output
 python3 tools/registration_map.py --route Orbit.drive_reuse Orbit.joint_reuse
 python3 tools/registration_map.py --route Orbit.drive_reuse Orbit.paired_information
+python3 tools/registration_map.py --route Orbit.drive_swaps Orbit.cell_exchange
+python3 tools/registration_map.py --route Orbit.drive_swaps Orbit.cell_gibbs
+python3 tools/registration_map.py --route Orbit.drive_swaps Orbit.cell_tangent
+python3 tools/registration_map.py --route Orbit.drive_swaps Orbit.drive_gain
+python3 tools/registration_map.py --route Orbit.drive_swaps Orbit.cell_end
+python3 tools/registration_map.py --route Orbit.drive_swaps Orbit.cell_limit
+python3 tools/registration_map.py --route Orbit.swap_gap_limit Orbit.cell_error
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

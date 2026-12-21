@@ -34181,6 +34181,187 @@ theorem drive_reuse {B : Type} [Fintype B] [DecidableEq B] (b : B) (d t s : ℝ)
   rw [joint_reuse,driveInfo,paired_information]
 end GroupReuse
 
+section ThermalSwaps
+noncomputable section
+
+def cellBias (q : ℝ) := Real.log (1-q) - Real.log q
+
+theorem cell_gibbs {q : ℝ} (pos : 0 < q) (lt : q < 1) :
+    1 / (1 + Real.exp (cellBias q)) = q := by
+  rw [cellBias,Real.exp_sub,Real.exp_log (by linarith),Real.exp_log pos]
+  field_simp
+  ring
+
+theorem cell_tangent {p q : ℝ} (hp : 0 < p) (lp : p < 1) (hq : 0 < q) (lq : q < 1) :
+    Real.binEntropy p - Real.binEntropy q ≤ (p-q) * cellBias q := by
+  have aux (x y : ℝ) (hx : 0 < x) (hy : 0 < y) :
+      x * (Real.log y - Real.log x) ≤ y - x := by
+    rw [← Real.log_div hy.ne' hx.ne']
+    have h := mul_le_mul_of_nonneg_left (Real.log_le_sub_one_of_pos (div_pos hy hx)) hx.le
+    convert h using 1
+    field_simp
+  simp only [Real.binEntropy,Real.log_inv,cellBias]
+  linarith [aux p q hp hq,aux (1-p) (1-q) (by linarith) (by linarith)]
+
+def cellStep (p : ℝ) (n : ℕ) := p / ((n : ℝ)+1)
+def cellLevel (p : ℝ) (n i : ℕ) := p - i * cellStep p n
+
+theorem cell_end (p : ℝ) (n : ℕ) : cellLevel p n n = cellStep p n := by
+  unfold cellLevel cellStep
+  field_simp
+  ring
+
+theorem cell_range {p : ℝ} (hp : 0 < p) (lp : p < 1) {i n : ℕ} (hi : i ≤ n) :
+    0 < cellLevel p n i ∧ cellLevel p n i < 1 := by
+  have h : 0 < cellStep p n := by unfold cellStep; positivity
+  have e := cell_end p n
+  unfold cellLevel at *
+  constructor
+  · linarith [mul_le_mul_of_nonneg_right (show (i : ℝ) ≤ n by exact_mod_cast hi) h.le]
+  · linarith [show 0 ≤ (i : ℝ) * cellStep p n by positivity]
+
+def cellHeat (p : ℝ) (n : ℕ) :=
+  ∑ i ∈ Finset.range n, cellStep p n * cellBias (cellLevel p n (i+1))
+
+theorem cell_bounds {p : ℝ} (hp : 0 < p) (lp : p < 1) (n : ℕ) :
+    let r := cellStep p n
+    Real.binEntropy p - Real.binEntropy r ≤ cellHeat p n ∧
+    cellHeat p n ≤ Real.binEntropy p - Real.binEntropy r + r * (cellBias r - cellBias p) := by
+  intro r
+  let f := cellLevel p n
+  have step (i : ℕ) : f i - f (i+1) = r := by simp [f,cellLevel,r]; ring
+  have z : f 0 = p := by simp [f,cellLevel]
+  have e : f n = r := cell_end p n
+  have a := Finset.sum_range_sub' (fun i => Real.binEntropy (f i)) n
+  have b := Finset.sum_range_sub' (fun i => r * cellBias (f i)) n
+  rw [z,e] at a b
+  change _ ≤ ∑ i ∈ Finset.range n, r * cellBias (f (i+1)) ∧ _
+  constructor
+  · rw [← a]
+    apply Finset.sum_le_sum
+    intro i hi
+    have h := Finset.mem_range.mp hi
+    obtain ⟨x,y⟩ := cell_range hp lp h.le
+    obtain ⟨u,v⟩ := cell_range hp lp (Nat.succ_le_of_lt h)
+    exact (cell_tangent x y u v).trans_eq (by rw [← show f i - f (i+1) = r from step i])
+  · have c : ∑ i ∈ Finset.range n, r * cellBias (f i) ≤ Real.binEntropy p - Real.binEntropy r := by
+      rw [← a]
+      apply Finset.sum_le_sum
+      intro i hi
+      have h := Finset.mem_range.mp hi
+      obtain ⟨x,y⟩ := cell_range hp lp h.le
+      obtain ⟨u,v⟩ := cell_range hp lp (Nat.succ_le_of_lt h)
+      have t : Real.binEntropy (f (i+1)) - Real.binEntropy (f i) ≤
+          (f (i+1) - f i) * cellBias (f i) := cell_tangent u v x y
+      rw [← neg_sub (f i) (f (i+1)),step] at t
+      linarith
+    rw [Finset.sum_sub_distrib] at b
+    change (∑ i ∈ Finset.range n, r * cellBias (f (i+1))) ≤ _
+    linarith
+
+theorem cell_error (p : ℝ) : Tendsto (cellStep p) atTop (𝓝 0) := by
+  apply tendsto_const_nhds.div_atTop
+  exact tendsto_atTop_mono (fun n => le_add_of_nonneg_right zero_le_one)
+    tendsto_natCast_atTop_atTop
+
+theorem cell_limit {p : ℝ} (hp : 0 < p) (lp : p < 1) :
+    Tendsto (cellHeat p) atTop (𝓝 (Real.binEntropy p)) := by
+  have h := cell_error p
+  have a := (tendsto_const_nhds (x := Real.binEntropy p) (f := atTop (α := ℕ))).sub
+    ((Real.binEntropy_continuous.tendsto 0).comp h)
+  simp only [Real.binEntropy_zero,sub_zero,Function.comp_def] at a
+  have b := h.mul (((tendsto_const_nhds (x := (1 : ℝ))).sub h).log (by norm_num))
+  have c := (Real.continuous_mul_log.tendsto 0).comp h
+  have d := a.add ((b.sub c).sub (h.mul (tendsto_const_nhds (x := cellBias p))))
+  simp only [zero_mul,sub_zero,add_zero,Function.comp_def] at d
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le a d (fun n => (cell_bounds hp lp n).1) ?_
+  intro n
+  exact (cell_bounds hp lp n).2.trans_eq (by simp only [cellBias,mul_sub])
+
+def thermalBit (q : ℝ) (hq : 0 < q) (lq : q < 1) : ProbDist Bool where
+  prob i := if i then q else 1-q
+  nonneg := by intro i; split <;> linarith
+  sum_eq_one := by simp
+
+theorem cell_exchange (μ ν : ProbDist Bool) :
+    pushDist (Equiv.prodComm Bool Bool) (μ.prod ν) = ν.prod μ := by
+  ext ⟨i,j⟩
+  simp [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,ProbDist.prod,
+    Prod.mk.injEq,ite_and,mul_comm]
+
+def swapRun (bath : ThermalBath) : ℕ → ProbDist Bool → ProbDist Bool → ℝ → Prop
+  | 0, μ, ν, Q => μ = ν ∧ Q = 0
+  | k+1, μ, ν, Q => ∃ (ρ : ProbDist Bool) (W gap : ℝ),
+      swapRun bath k μ ρ W ∧
+      ν.prob true = 1 / (1 + Real.exp (gap / bath.kT)) ∧
+      pushDist (Equiv.prodComm Bool Bool) (ρ.prod ν) = ν.prod ρ ∧
+      Q = W + gap * (ρ.prob true - ν.prob true)
+
+theorem swap_prefix (bath : ThermalBath) (μ : ProbDist Bool)
+    (hp : 0 < μ.prob true) (lp : μ.prob true < 1) (n i : ℕ) (hi : i ≤ n) :
+    let p := μ.prob true
+    ∃ ν, swapRun bath i μ ν (bath.kT * ∑ j ∈ Finset.range i,
+      cellStep p n * cellBias (cellLevel p n (j+1))) ∧ ν.prob true = cellLevel p n i := by
+  intro p
+  induction i with
+  | zero => exact ⟨μ,by simp [swapRun],by simp [cellLevel,p]⟩
+  | succ i ih =>
+    obtain ⟨ρ,run,eq⟩ := ih (Nat.le_of_succ_le hi)
+    obtain ⟨x,y⟩ := cell_range hp lp hi
+    let q := cellLevel p n (i+1)
+    refine ⟨thermalBit q x y,?_,rfl⟩
+    rw [swapRun,Finset.sum_range_succ]
+    refine ⟨ρ,_,bath.kT * cellBias q,run,?_,cell_exchange _ _,?_⟩
+    · rw [mul_div_cancel_left₀ _ bath.kT_pos.ne',cell_gibbs x y]
+      rfl
+    · rw [eq]
+      change _ = _ + _ * (_ - q)
+      unfold q cellLevel
+      push_cast
+      ring
+
+theorem swap_residual (bath : ThermalBath) {μ ν : ProbDist Bool} {Q : ℝ} {n : ℕ}
+    (h : swapRun bath (n+1) μ ν Q) : 0 < ν.prob true ∧ ν.prob true < 1 := by
+  rw [swapRun] at h
+  obtain ⟨_,_,gap,_,eq,_,_⟩ := h
+  rw [eq]
+  exact ⟨by positivity, (div_lt_self zero_lt_one (by linarith [Real.exp_pos (gap / bath.kT)]))⟩
+
+theorem drive_swaps (bath : ThermalBath) {B : Type} [Fintype B] [DecidableEq B]
+    (b : B) (d t s : ℝ) (n m : ℕ) (hp : 0 < writeChance d t) (lp : writeChance d t < 1) :
+    let p := writeChance d t
+    (∀ k, ∃ ν, swapRun bath k (attemptLaw d t) ν (bath.kT * cellHeat p k) ∧
+      ν.prob true = cellStep p k) ∧
+    Tendsto (cellStep p) atTop (𝓝 0) ∧
+    Tendsto (fun k => bath.kT * cellHeat p k) atTop (𝓝 (bath.kT * driveInfo b d t s n m)) := by
+  intro p
+  refine ⟨fun k => ?_,cell_error p,?_⟩
+  · have h := swap_prefix bath (attemptLaw d t) hp lp k k le_rfl
+    simp only [cell_end] at h
+    exact h
+  · rw [drive_gain]
+    exact tendsto_const_nhds.mul (cell_limit hp lp)
+
+theorem swap_gap_limit (bath : ThermalBath) {p : ℝ} (hp : 0 < p) :
+    Tendsto (fun n => bath.kT * cellBias (cellStep p n)) atTop atTop := by
+  apply Tendsto.const_mul_atTop bath.kT_pos
+  have h : Tendsto (cellStep p) atTop (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.mpr ⟨cell_error p,Eventually.of_forall fun n => by
+      change 0 < p / ((n : ℝ) + 1)
+      positivity⟩
+  have a := ((tendsto_const_nhds (x := (1 : ℝ))).sub (cell_error p)).log (by norm_num)
+  have b := Real.tendsto_log_nhdsGT_zero.comp h
+  simp only [sub_zero,Real.log_one] at a
+  refine tendsto_atTop.2 fun z => ?_
+  filter_upwards [a.eventually (lt_mem_nhds (show (-1:ℝ) < 0 by norm_num)),
+    b.eventually (eventually_le_atBot (-1-z))] with i hi hj
+  change -1 < Real.log (1-cellStep p i) at hi
+  change Real.log (cellStep p i) ≤ -1-z at hj
+  unfold cellBias
+  linarith
+end
+end ThermalSwaps
+
 end CurrentVote
 
 end FinitePeak
@@ -36314,5 +36495,17 @@ end QuarterField
 #print axioms reuse_residual_floor
 #print axioms residual_tight
 #print axioms drive_reuse
+#print axioms cell_gibbs
+#print axioms cell_tangent
+#print axioms cell_end
+#print axioms cell_range
+#print axioms cell_bounds
+#print axioms cell_error
+#print axioms cell_limit
+#print axioms cell_exchange
+#print axioms swap_prefix
+#print axioms swap_residual
+#print axioms drive_swaps
+#print axioms swap_gap_limit
 end
 end SpineCutBudget.Orbit
