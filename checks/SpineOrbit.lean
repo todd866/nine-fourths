@@ -30051,6 +30051,401 @@ theorem archived_recovery (ρ : Matrix X X ℂ) :
 
 end HeldMemory
 
+section OutgoingRecord
+open scoped Fin.CommRing
+variable {B Y X : Type} [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y]
+  [Fintype X] [DecidableEq X] {M : ℕ} [NeZero M]
+
+abbrev RecordLine (M : ℕ) (B Y : Type) := (Fin M → B) × Y
+
+/-- Only the returning symbol can be rewritten. Every other symbol moves one place. -/
+def Outgoing (U : Matrix (RecordLine M B Y) (RecordLine M B Y) ℂ) : Prop :=
+  ∀ r s, U r s ≠ 0 → ∀ j : Fin M, j + 1 ≠ 0 → r.1 (j+1) = s.1 j
+
+variable (U : ℕ → Matrix (RecordLine M B Y) (RecordLine M B Y) ℂ)
+
+noncomputable def lineRun : ℕ → Matrix (RecordLine M B Y) (RecordLine M B Y) ℂ
+  | 0 => 1
+  | t+1 => U t * lineRun t
+
+omit [NeZero M] in
+theorem line_unit (unit : ∀ t, (U t)ᴴ * U t = 1) (t : ℕ) :
+    (lineRun U t)ᴴ * lineRun U t = 1 := by
+  induction t with
+  | zero => simp [lineRun]
+  | succ t ih =>
+    rw [lineRun,conjTranspose_mul,Matrix.mul_assoc,← Matrix.mul_assoc (U t)ᴴ,
+      unit,one_mul,ih]
+
+theorem line_carries (flow : ∀ t, Outgoing (U t)) {t : ℕ} (ht : t < M)
+    (r s : RecordLine M B Y) (nz : lineRun U t r s ≠ 0) : r.1 t = s.1 0 := by
+  induction t generalizing r with
+  | zero =>
+    simp [lineRun,Matrix.one_apply] at nz
+    simp [nz]
+  | succ t ih =>
+    rw [lineRun,Matrix.mul_apply] at nz
+    obtain ⟨v,_,h⟩ := Finset.exists_ne_zero_of_sum_ne_zero nz
+    obtain ⟨a,b⟩ := mul_ne_zero_iff.mp h
+    have ne : (t : Fin M) + 1 ≠ 0 := by
+      rw [← Nat.cast_succ]
+      intro e
+      have h := congrArg Fin.val e
+      rw [Fin.val_natCast,Nat.mod_eq_of_lt ht,Fin.val_zero] at h
+      omega
+    rw [Nat.cast_succ,flow t r v a _ ne,ih (by omega) v b]
+
+variable (V : Matrix (RecordLine M B Y) X ℂ) (code : X → B)
+
+def WritesSlot (j : Fin M) := ∀ r i, V r i ≠ 0 → r.1 j = code i
+
+omit [Fintype X] [DecidableEq X] in
+theorem line_writes (flow : ∀ t, Outgoing (U t)) (start : WritesSlot V code 0)
+    {t : ℕ} (ht : t < M) : WritesSlot (lineRun U t * V) code (t : Fin M) := by
+  intro r i nz
+  rw [Matrix.mul_apply] at nz
+  obtain ⟨v,_,h⟩ := Finset.exists_ne_zero_of_sum_ne_zero nz
+  obtain ⟨a,b⟩ := mul_ne_zero_iff.mp h
+  exact (line_carries U flow ht r v a).trans (start v i b)
+
+omit [Fintype Y] [DecidableEq Y] [NeZero M] in
+theorem slot_blind {j : Fin M} (held : WritesSlot V code j) (ρ : Matrix X X ℂ) :
+    partialTraceLeft (V * ρ * Vᴴ) = partialTraceLeft (V * pinch code ρ * Vᴴ) := by
+  ext i k : 2
+  simp only [partialTraceLeft,Matrix.of_apply,Matrix.mul_apply,Matrix.conjTranspose_apply,
+    Finset.sum_mul,pinch_apply]
+  refine Finset.sum_congr rfl fun d _ => Finset.sum_congr rfl fun a _ =>
+    Finset.sum_congr rfl fun b _ => ?_
+  by_cases h : V (d,i) b = 0
+  · simp [h]
+  by_cases g : V (d,k) a = 0
+  · simp [g]
+  rw [ite_eq_left ((held _ _ h).symm.trans (held (d,k) a g))]
+
+omit [NeZero M] in
+theorem slot_weight {j : Fin M} (held : WritesSlot V code j) (ρ : DensityMatrix X)
+    {Z : ℕ} [NeZero Z] (norm : Vᴴ * V = (Z : ℂ) • (1 : Matrix X X ℂ)) (c : B) :
+    (blockProj (fun r : RecordLine M B Y => r.1 j) c *
+      ((Z : ℂ)⁻¹ • (V * ρ.mat * Vᴴ))).trace.re = (blockDist code ρ).prob c := by
+  have move : blockProj (fun r : RecordLine M B Y => r.1 j) c * V = V * blockProj code c := by
+    ext r i : 2
+    rw [blockProj,blockProj,Matrix.diagonal_mul,Matrix.mul_diagonal]
+    by_cases h : V r i = 0
+    · simp [h]
+    · rw [held r i h,mul_comm]
+  have nz : (Z : ℂ) ≠ 0 := by exact_mod_cast NeZero.ne Z
+  rw [blockDist_prob,Matrix.mul_smul,← Matrix.mul_assoc,← Matrix.mul_assoc,move,
+    Matrix.trace_smul,Matrix.trace_mul_cycle,← Matrix.mul_assoc Vᴴ,norm,Matrix.smul_mul,
+    one_mul,Matrix.smul_mul,Matrix.trace_smul,inv_smul_smul₀ nz]
+
+variable {L N : ℕ} [NeZero L] [NeZero N] (label : X → ZMod N) (b : Fin N)
+  (keep : ZMod N → B) (blank : B)
+
+def sendSymbol (M : ℕ) [NeZero M] (blank c : B) (j : Fin M) := if j = 0 then c else blank
+
+noncomputable def sentFrame (L M : ℕ) [NeZero L] [NeZero M] :=
+  archiveMap (lapSlots L b) (sendSymbol M blank ∘ keep) X * phaseFrame (lapSlots L b) label
+
+theorem sent_write : WritesSlot (sentFrame label b keep blank L M) (keep ∘ label) 0 := by
+  intro r i nz
+  rw [sentFrame,archive_action _ _ _ (slots_inj b),Matrix.sum_apply] at nz
+  obtain ⟨d,_,h⟩ := Finset.exists_ne_zero_of_sum_ne_zero nz
+  rw [← Matrix.mul_assoc,blockProj,Matrix.mul_diagonal] at h
+  have e : sendSymbol M blank (keep (label i)) = d := by
+    by_contra miss
+    simp [miss] at h
+  rw [Matrix.mul_apply] at h
+  by_contra bad
+  simp [blockIn,← e,show ∀ x, r ≠ (sendSymbol M blank (keep (label i)),x) by
+    intro x h'
+    apply bad
+    simp [h',sendSymbol]] at h
+
+variable (G : ℕ → Matrix (RecordLine M B (Wheel L (Fin N) × X))
+  (RecordLine M B (Wheel L (Fin N) × X)) ℂ)
+
+theorem sent_protected (flow : ∀ t, Outgoing (G t)) {t : ℕ} (ht : t < M) (ρ : Matrix X X ℂ) :
+    let V := lineRun G t * sentFrame label b keep blank L M
+    partialTraceLeft (V * ρ * Vᴴ) =
+      partialTraceLeft (V * pinch (keep ∘ label) ρ * Vᴴ) :=
+  slot_blind _ _ (line_writes G _ _ flow (sent_write label b keep blank) ht) ρ
+
+theorem sent_distribution (flow : ∀ t, Outgoing (G t)) (unit : ∀ t, (G t)ᴴ * G t = 1)
+    {t : ℕ} (ht : t < M) (ρ : DensityMatrix X) (c : B) :
+    let V := lineRun G t * sentFrame label b keep blank L M
+    (blockProj (fun r : RecordLine M B (Wheel L (Fin N) × X) => r.1 t) c *
+      ((N : ℂ)⁻¹ • (V * ρ.mat * Vᴴ))).trace.re = (blockDist (keep ∘ label) ρ).prob c := by
+  intro V
+  apply slot_weight V _ (line_writes G _ _ flow (sent_write label b keep blank) ht) ρ _ c
+  unfold V
+  rw [conjTranspose_mul,Matrix.mul_assoc,← Matrix.mul_assoc (lineRun G t)ᴴ,line_unit G unit,
+    Matrix.one_mul]
+  exact archive_norm label b (sendSymbol M blank ∘ keep)
+
+def exchangePort (r : RecordLine M B B) : RecordLine M B B :=
+  (fun i => if i = 0 then r.2 else r.1 (i-1),r.1 (0-1))
+
+def undoPort (r : RecordLine M B B) : RecordLine M B B :=
+  (fun i => if i+1 = 0 then r.2 else r.1 (i+1),r.1 0)
+
+omit [Fintype B] [DecidableEq B] in
+theorem port_reverse : Function.LeftInverse (undoPort (M := M) (B := B)) exchangePort := by
+  intro r
+  refine Prod.ext (funext fun i => ?_) (by simp [undoPort,exchangePort])
+  by_cases eq : i+1 = 0
+  · simp [undoPort,exchangePort,eq,show (0 : Fin M)-1 = i by rw [← eq,add_sub_cancel_right]]
+  · simp [undoPort,exchangePort,eq]
+
+theorem exchange_port_unit :
+    (basisMove (exchangePort (M := M) (B := B)))ᴴ * basisMove exchangePort = 1 :=
+  basis_unitary port_reverse.injective
+
+omit [Fintype B] in
+theorem exchange_flow : Outgoing (basisMove (exchangePort (M := M) (B := B))) := by
+  intro r s nz i ne
+  simp [basisMove] at nz
+  simp [nz,exchangePort,ne]
+
+omit [Fintype B] [DecidableEq B] in
+theorem exchange_after (r : RecordLine M B B) {t : ℕ} (ht : t < M) :
+    (exchangePort^[t] r).1 t = r.1 0 := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    have ne : (t : Fin M) + 1 ≠ 0 := by
+      rw [← Nat.cast_succ]
+      intro e
+      have h := congrArg Fin.val e
+      rw [Fin.val_natCast,Nat.mod_eq_of_lt ht,Fin.val_zero] at h
+      omega
+    rw [Function.iterate_succ_apply']
+    simp [exchangePort,ne,ih (by omega)]
+
+omit [Fintype B] [DecidableEq B] in
+theorem exchange_arrival (r : RecordLine M B B) :
+    (exchangePort^[M] r).2 = r.1 0 := by
+  have ht := NeZero.pos M
+  have last : ((M-1 : ℕ) : Fin M) = 0-1 := by
+    apply eq_sub_iff_add_eq.mpr
+    rw [← Nat.cast_succ, Nat.succ_eq_add_one,Nat.sub_add_cancel ht,Fin.natCast_self]
+  have step : exchangePort^[M] r = exchangePort (exchangePort^[M-1] r) := by
+    rw [← Function.iterate_succ_apply' exchangePort (M-1) r,Nat.succ_eq_add_one,Nat.sub_add_cancel ht]
+  rw [step]
+  change (exchangePort^[M-1] r).1 (0-1) = _
+  rw [← last,exchange_after r (by omega : M-1 < M)]
+
+omit [Fintype B] [DecidableEq B] in
+theorem moving_symbol (c : B) {t : ℕ} (ht : t < M) :
+    exchangePort^[t] (sendSymbol M blank c,blank) =
+      (fun i : Fin M => if i = t then c else blank,blank) := by
+  induction t with
+  | zero => simp; rfl
+  | succ t ih =>
+    have ne : (t : Fin M) + 1 ≠ 0 := by
+      rw [← Nat.cast_succ]
+      intro e
+      have h := congrArg Fin.val e
+      rw [Fin.val_natCast,Nat.mod_eq_of_lt ht,Fin.val_zero] at h
+      omega
+    rw [Function.iterate_succ_apply',ih (by omega)]
+    refine Prod.ext (funext fun i => ?_) ?_
+    · by_cases eq : i = 0
+      · simp [eq,exchangePort,Ne.symm ne]
+      · simp [exchangePort,eq,sub_eq_iff_eq_add]
+    · simp only [exchangePort,sub_eq_iff_eq_add,ite_eq_right (Ne.symm ne)]
+
+omit [Fintype B] [DecidableEq B] in
+theorem symbol_return (c : B) :
+    exchangePort^[M] (sendSymbol M blank c,blank) = (fun _ => blank,c) := by
+  have ht := NeZero.pos M
+  have last : ((M-1 : ℕ) : Fin M) + 1 = 0 := by
+    rw [← Nat.cast_succ,Nat.succ_eq_add_one,Nat.sub_add_cancel ht,Fin.natCast_self]
+  have step (r : RecordLine M B B) :
+      exchangePort^[M] r = exchangePort (exchangePort^[M-1] r) := by
+    rw [← Function.iterate_succ_apply' exchangePort (M-1) r,Nat.succ_eq_add_one,Nat.sub_add_cancel ht]
+  rw [step,moving_symbol blank c (by omega : M-1 < M)]
+  refine Prod.ext (funext fun i => ?_) ?_
+  · by_cases h : i = 0 <;> simp [exchangePort,h,sub_eq_iff_eq_add,last]
+  · simp only [exchangePort,sub_eq_iff_eq_add,last,ite_true]
+
+def symbolIn (M : ℕ) [NeZero M] (blank : B) : Matrix (RecordLine M B B) B ℂ :=
+  Matrix.of fun r c => if r = (sendSymbol M blank c,blank) then 1 else 0
+
+theorem port_delivery :
+    basisMove (exchangePort (M := M) (B := B)) ^ M * symbolIn M blank =
+      blockIn (X := B) (fun _ : Fin M => blank) := by
+  have eq (t : ℕ) (r : RecordLine M B B) (c : B) :
+      (basisMove (exchangePort (M := M) (B := B)) ^ t * symbolIn M blank) r c =
+        if r = exchangePort^[t] (sendSymbol M blank c,blank) then 1 else 0 := by
+    induction t generalizing r with
+    | zero => simp [symbolIn]; rfl
+    | succ t ih =>
+      rw [pow_succ',Matrix.mul_assoc,Matrix.mul_apply,Function.iterate_succ_apply']
+      simp only [ih,mul_ite,mul_one,mul_zero,Finset.sum_ite_eq',Finset.mem_univ,ite_true]
+      rfl
+  ext r c : 2
+  rw [eq,symbol_return]
+  rfl
+
+theorem port_recovery (ρ : Matrix B B ℂ) :
+    let U := basisMove (exchangePort (M := M) (B := B)) ^ M
+    let V := symbolIn M blank
+    partialTraceLeft (unitaryConj U (V * ρ * Vᴴ)) = ρ := by
+  intro U V
+  have eq : U * V = blockIn (X := B) (fun _ : Fin M => blank) := port_delivery blank
+  rw [unitaryConj,← Matrix.mul_assoc U (V * ρ),← Matrix.mul_assoc U V,
+    Matrix.mul_assoc (_ * ρ) Vᴴ,← conjTranspose_mul,eq,trace_probe_blocks,ite_eq_left rfl]
+
+end OutgoingRecord
+
+section OpenLine
+variable {B Y : Type} (P : B × Y ≃ B × Y)
+
+/-- Reversible scattering at the origin followed by rightward transport. -/
+def scatterLine (x : (ℤ → B) × Y) : (ℤ → B) × Y :=
+  (fun i => if i = 1 then (P (x.1 0,x.2)).1 else x.1 (i-1),(P (x.1 0,x.2)).2)
+
+def gatherLine (x : (ℤ → B) × Y) : (ℤ → B) × Y :=
+  (fun i => if i = 0 then (P.symm (x.1 1,x.2)).1 else x.1 (i+1),(P.symm (x.1 1,x.2)).2)
+
+theorem scatter_inverse : Function.LeftInverse (gatherLine P) (scatterLine P) := by
+  intro x
+  refine Prod.ext (funext fun i => ?_) ?_
+  · by_cases eq : i = 0 <;> simp [scatterLine,gatherLine,eq]
+  · simp [scatterLine,gatherLine]
+
+theorem gather_inverse : Function.RightInverse (gatherLine P) (scatterLine P) := by
+  intro x
+  refine Prod.ext (funext fun i => ?_) ?_
+  · by_cases eq : i = 1 <;> simp [scatterLine,gatherLine,eq,sub_eq_zero]
+  · simp [scatterLine,gatherLine]
+
+theorem scatter_keeps (x : (ℤ → B) × Y) (t : ℕ) :
+    ((scatterLine P)^[t+1] x).1 (t+1) = (P (x.1 0,x.2)).1 := by
+  induction t with
+  | zero => simp [scatterLine]
+  | succ t ih =>
+    rw [Function.iterate_succ_apply']
+    simp only [scatterLine,Nat.cast_succ,add_sub_cancel_right,
+      ite_eq_right (by omega : (t : ℤ)+1+1 ≠ 1),ih]
+
+def incoming (x : (ℤ → B) × Y) := (fun n : ℕ => x.1 (-n),x.2)
+
+def openStep (x : (ℕ → B) × Y) := (fun i : ℕ => x.1 (i+1),(P (x.1 0,x.2)).2)
+
+def emitted (x : (ℕ → B) × Y) := (P (x.1 0,x.2)).1
+
+theorem incoming_step (x : (ℤ → B) × Y) :
+    incoming (scatterLine P x) = openStep P (incoming x) := by
+  refine Prod.ext (funext fun i => ?_) ?_
+  · simp only [incoming,openStep,scatterLine,ite_eq_right (by omega : -(i : ℤ) ≠ 1)]
+    rw [show -(i : ℤ)-1 = -((i+1 : ℕ) : ℤ) by omega]
+  · simp [incoming,openStep,scatterLine]
+
+def prependEmission (a : B) (x : (ℕ → B) × Y) :=
+  (fun n : ℕ => Nat.casesOn (motive := fun _ => B) n (P.symm (a,x.2)).1 (fun i => x.1 i),(P.symm (a,x.2)).2)
+
+theorem emission_inverse (a : B) (x : (ℕ → B) × Y) :
+    openStep P (prependEmission P a x) = x ∧ emitted P (prependEmission P a x) = a := by
+  simp [openStep,prependEmission,emitted]
+
+theorem emission_restores (x : (ℕ → B) × Y) :
+    prependEmission P (emitted P x) (openStep P x) = x := by
+  refine Prod.ext (funext fun i => ?_) ?_
+  · cases i <;> simp [prependEmission,openStep,emitted]
+  · simp [prependEmission,openStep,emitted]
+
+def outgoingWord (t : ℕ) (x : (ℕ → B) × Y) (i : Fin t) :=
+  emitted P ((openStep P)^[i.val] x)
+
+theorem word_restores (t : ℕ) :
+    Function.Bijective (fun x => (outgoingWord P t x,(openStep P)^[t] x)) := by
+  induction t with
+  | zero =>
+    constructor
+    · exact fun _ _ h => congrArg Prod.snd h
+    · exact fun x => ⟨x.2,Prod.ext (Subsingleton.elim _ _) rfl⟩
+  | succ t ih =>
+    constructor
+    · intro x y eq
+      have h := congrArg Prod.snd eq
+      have g := congrArg Prod.fst eq
+      have same : openStep P x = openStep P y := by
+        apply ih.1
+        refine Prod.ext (funext fun i => ?_) ?_
+        · exact congrFun g i.succ
+        · exact h
+      rw [← emission_restores P x,← emission_restores P y,same,show emitted P x = emitted P y
+        from congrFun g 0]
+    · rintro ⟨w,z⟩
+      obtain ⟨x,eq⟩ := ih.2 (fun i => w i.succ,z)
+      refine ⟨prependEmission P (w 0) x,Prod.ext (funext fun i => ?_) ?_⟩
+      · cases i using Fin.cases with
+        | zero => exact (emission_inverse P _ _).2
+        | succ i =>
+          simp only [outgoingWord,Fin.val_succ,Function.iterate_succ_apply,
+            (emission_inverse P _ _).1]
+          exact congrFun (congrArg Prod.fst eq) i
+      · dsimp only
+        rw [Function.iterate_succ_apply,(emission_inverse P _ _).1]
+        exact congrArg Prod.snd eq
+
+theorem emitted_location (x : (ℤ → B) × Y) (t : ℕ) (i : Fin t) :
+    ((scatterLine P)^[t] x).1 ((t : ℤ) - i.val) = outgoingWord P t (incoming x) i := by
+  have move (n : ℕ) : incoming ((scatterLine P)^[n] x) = (openStep P)^[n] (incoming x) := by
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [Function.iterate_succ_apply',incoming_step,ih,
+        Function.iterate_succ_apply']
+  have h := scatter_keeps P ((scatterLine P)^[i.val] x) (t-i.val-1)
+  rw [← Function.iterate_add_apply,show t-i.val-1+1+i.val = t by omega,
+    show ((t-i.val-1 : ℕ) : ℤ)+1 = (t : ℤ)-i.val by omega] at h
+  rw [h,outgoingWord,← move]
+  simp [emitted,incoming]
+
+theorem open_history_count [Fintype B] (t : ℕ) (x : (ℕ → B) × Y) :
+    ∃ e : {y // (openStep P)^[t] y = x} ≃ (Fin t → B), Fintype.card (Fin t → B) =
+      Fintype.card B ^ t ∧ ∀ y, e y = outgoingWord P t y.1 := by
+  have eq := word_restores P t
+  have bij : Function.Bijective (fun y : {y // (openStep P)^[t] y = x} =>
+      outgoingWord P t y.1) := by
+    constructor
+    · intro a b h
+      exact Subtype.ext (eq.1 (Prod.ext h (a.2.trans b.2.symm)))
+    · intro w
+      obtain ⟨y,h⟩ := eq.2 (w,x)
+      exact ⟨⟨y,congrArg Prod.snd h⟩,congrArg Prod.fst h⟩
+  exact ⟨Equiv.ofBijective _ bij,by simp,fun _ => rfl⟩
+
+theorem open_loss [Nontrivial B] [Nonempty Y] : ¬ Function.Injective (openStep P) := by
+  obtain ⟨a,b,ne⟩ := exists_pair_ne B
+  let x : (ℕ → B) × Y := (fun _ => a,Classical.arbitrary Y)
+  intro inj
+  have same := inj ((emission_inverse P a x).1.trans (emission_inverse P b x).1.symm)
+  exact ne ((emission_inverse P a x).2.symm.trans
+    ((congrArg (emitted P) same).trans (emission_inverse P b x).2))
+
+theorem emitted_price [Fintype B] [DecidableEq B] {D R : Type} [Fintype D]
+    [Fintype R] [DecidableEq R] (p : ProbDist D) (start : D → (ℤ → B) × Y)
+    (distinct : Function.Injective (incoming ∘ start)) (t : ℕ) (later : D → R)
+    (complete : ∀ i j, later i = later j →
+      (openStep P)^[t] (incoming (start i)) = (openStep P)^[t] (incoming (start j)))
+    (bath : ThermalBath) (blank : Fin t → B) (Q : ℝ) :
+    let out := fun i (k : Fin t) => ((scatterLine P)^[t] (start i)).1 ((t : ℤ)-k.val)
+    RecordRecovery.ClearGiven bath p out later blank Q ↔
+      bath.kT * (shannonEntropy p - shannonEntropy (pushDist later p)) ≤ Q := by
+  intro out
+  have inj : Function.Injective (fun i => (out i,later i)) := by
+    intro i j h
+    apply distinct
+    apply (word_restores P t).1
+    refine Prod.ext (funext fun k => ?_) (complete i j (congrArg Prod.snd h))
+    exact (emitted_location P (start i) t k).symm.trans
+      ((congrFun (congrArg Prod.fst h) k).trans (emitted_location P (start j) t k))
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj]
+
+end OpenLine
+
 end CurrentVote
 
 end FinitePeak
@@ -31911,5 +32306,33 @@ end QuarterField
 #print axioms archive_price
 #print axioms archive_full_price
 #print axioms archived_recovery
+#print axioms line_unit
+#print axioms line_carries
+#print axioms line_writes
+#print axioms slot_blind
+#print axioms slot_weight
+#print axioms sent_write
+#print axioms sent_protected
+#print axioms sent_distribution
+#print axioms port_reverse
+#print axioms exchange_port_unit
+#print axioms exchange_flow
+#print axioms exchange_after
+#print axioms exchange_arrival
+#print axioms moving_symbol
+#print axioms symbol_return
+#print axioms port_delivery
+#print axioms port_recovery
+#print axioms scatter_inverse
+#print axioms gather_inverse
+#print axioms scatter_keeps
+#print axioms incoming_step
+#print axioms emission_inverse
+#print axioms emission_restores
+#print axioms word_restores
+#print axioms emitted_location
+#print axioms open_history_count
+#print axioms open_loss
+#print axioms emitted_price
 end
 end SpineCutBudget.Orbit

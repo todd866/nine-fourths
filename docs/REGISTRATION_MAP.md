@@ -1422,6 +1422,18 @@ The full coherent state after the write still determines the input by [Orbit.arc
 
 If the stored value is used as a classical record, [Orbit.archive_price](../checks/SpineOrbit.lean#L30024) gives the heat threshold for resetting it without side information. [Orbit.archive_full_price](../checks/SpineOrbit.lean#L30034) shows that grouping lowers the entropy strictly when it merges distinct outcomes of positive probability.
 
+### How long does a moving record protect a distinction?
+
+**Finite quantum line.** Write the [grouped Fourier label](#which-distinctions-survive-the-return-of-the-ring) at slot zero of M slots. Each step moves every slot forward by one. Only the returning symbol can be rewritten. The transfer rule constrains which matrix entries can be nonzero. It allows arbitrary step-dependent phases and interactions at the port.
+
+For t < M, [Orbit.sent_distribution](../checks/SpineOrbit.lean#L30173) locates the original Born distribution at slot t. By [Orbit.sent_protected](../checks/SpineOrbit.lean#L30167), after tracing out the line the entire remaining system has the same state whether or not the input was first pinched by the retained grouping. This excludes sensitivity to the original cross-group coherences. Later controls can still create fresh coherence. At step M the guarantee can fail. [Orbit.port_recovery](../checks/SpineOrbit.lean#L30290) gives a unitary exchange that transfers the complete quantum state of an initially occupied symbol to a blank receiver. This is a sharp example for the transport rule, not a claim that every Fourier archive spontaneously recoheres.
+
+**Infinite classical line.** Put a reversible collision at the origin and move all symbols one position to the right. The whole update has an explicit inverse. Keep the port state and all symbols at positions at most zero. [Orbit.incoming_step](../checks/SpineOrbit.lean#L30338) proves this view evolves autonomously. An emitted symbol never reaches the port again. [Orbit.emitted_location](../checks/SpineOrbit.lean#L30393) locates the ith emission at position t − i after t contacts, counting emissions from zero.
+
+[Orbit.open_history_count](../checks/SpineOrbit.lean#L30406) identifies the possible local pasts of each present state with all length-t words over the alphabet. With q labels there are q^t such pasts. The outgoing word restores the missing distinctions. [Orbit.emitted_price](../checks/SpineOrbit.lean#L30428) prices clearing that word given a sufficient later record, using the actual distribution. The count alone implies no positive heat per step. No clearing takes place in the reversible transport itself.
+
+The infinite line is a separate classical model. Its directed transport and the choice of accessible side supply the asymmetry. This establishes local information loss under that access restriction. It leaves the origin of the direction, an infinite quantum construction and individual outcome selection open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1461,6 +1473,16 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Outgoing memory | [Orbit.sent_protected](../checks/SpineOrbit.lean#L30167) | While the record travels, every local reduced output is insensitive to cross-group input coherence. | All nonreturning slots must advance unchanged. Other interactions may vary. |
+| Outgoing memory | [Orbit.sent_distribution](../checks/SpineOrbit.lean#L30173) | The moving slot retains the grouped Born probabilities. | Unitary dynamics and fewer contacts than slots. |
+| Outgoing memory | [Orbit.exchange_port_unit](../checks/SpineOrbit.lean#L30199) | A reversible exchange at the returning port defines a unitary step. | The receiving system is one symbol register. |
+| Outgoing memory | [Orbit.port_recovery](../checks/SpineOrbit.lean#L30290) | A blank line delivers an arbitrary encoded quantum state to the receiver in exactly the line length. | Sharp for the transport rule. The receiver can use the returning record. |
+| Outgoing memory | [Orbit.scatter_inverse](../checks/SpineOrbit.lean#L30311) | The two-sided line has a reversible local collision and transport rule. | Classical labels and a fixed bijective collision. |
+| Outgoing memory | [Orbit.incoming_step](../checks/SpineOrbit.lean#L30338) | Ignoring the outgoing side gives a closed local update. | Access to the incoming side and the port state only. |
+| Outgoing memory | [Orbit.emitted_location](../checks/SpineOrbit.lean#L30393) | The complete emitted sequence is still present on the outgoing side. | One symbol travels per contact. |
+| Outgoing memory | [Orbit.open_history_count](../checks/SpineOrbit.lean#L30406) | The local state after t contacts has exactly q^t possible initial states for q symbols. | Counts all possible inputs, independently of their probabilities. |
+| Outgoing memory | [Orbit.open_loss](../checks/SpineOrbit.lean#L30420) | The local update is many-to-one for a nontrivial alphabet. | The full two-sided evolution remains invertible. |
+| Outgoing memory | [Orbit.emitted_price](../checks/SpineOrbit.lean#L30428) | The conditional reset threshold equals kT times the entropy lost by the retained description. | A finite ensemble with distinct incoming states and sufficient later side information. |
 | Retained labels | [Orbit.projection_local](../checks/SpineOrbit.lean#L29788) | The Fourier projectors act on the ring and as identity on the probe. | The readout uses the prepared subspace of the ring. |
 | Retained labels | [Orbit.kept_read](../checks/SpineOrbit.lean#L29831) | A coarse Fourier readout on the ring implements the grouped label projection. | Any finite grouping of the labels. |
 | Retained labels | [Orbit.archive_norm](../checks/SpineOrbit.lean#L30002) | The normalized write preserves inner products on prepared inputs. | No extension to an apparatus Hamiltonian is supplied. |
@@ -4194,6 +4216,13 @@ python3 tools/registration_map.py --route Orbit.held_return Orbit.probe_revival
 python3 tools/registration_map.py --route Orbit.held_probe_entry Orbit.persistent_reduction
 python3 tools/registration_map.py --route Orbit.archive_probability Orbit.frame_orthogonal
 python3 tools/registration_map.py --route Orbit.archived_recovery Orbit.first_norm
+python3 tools/registration_map.py --route Orbit.sent_protected Orbit.kept_read
+python3 tools/registration_map.py --route Orbit.sent_distribution Orbit.archive_norm
+python3 tools/registration_map.py --route Orbit.sent_distribution Orbit.line_carries
+python3 tools/registration_map.py --route Orbit.port_recovery Orbit.symbol_return
+python3 tools/registration_map.py --route Orbit.open_history_count Orbit.emission_inverse
+python3 tools/registration_map.py --route Orbit.emitted_price Orbit.scatter_keeps
+python3 tools/registration_map.py --route Orbit.emitted_price Orbit.word_restores
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
