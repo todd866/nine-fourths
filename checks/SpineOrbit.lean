@@ -20820,6 +20820,151 @@ theorem finite_gap_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerFiel
 
 end GapContact
 
+
+section RetainedPhase
+open scoped Matrix.Norms.L2Operator
+variable {J : Type} [Fintype J] [DecidableEq J]
+
+/-- The same auxiliary participates throughout. Only the final joint state is reduced. -/
+noncomputable def retainedGate (E : J → ℝ) : List ℝ → Matrix (J ⊕ J) (J ⊕ J) ℂ
+  | [] => 1
+  | t :: ts => phaseControl (phaseAt t ∘ E) * retainedGate E ts
+
+noncomputable def retainedRead (E : J → ℝ) (r : ℝ) (ts : List ℝ) (R : Matrix J J ℂ) :=
+  traceBath (unitaryConj (retainedGate E ts) (bathStart r R))
+
+theorem retained_sum (E : J → ℝ) (ts : List ℝ) :
+    retainedGate E ts = phaseControl (phaseAt ts.sum ∘ E) := by
+  induction ts with
+  | nil =>
+    simp [retainedGate,phaseControl,Function.comp_def,phaseAt,fromBlocks_one]
+  | cons t ts ih =>
+    rw [retainedGate,ih]
+    simp only [phaseControl,fromBlocks_multiply,one_mul,zero_mul,mul_zero,
+      add_zero,zero_add,diagonal_mul_diagonal,List.sum_cons]
+    congr 2
+    funext i
+    simp [phaseAt,add_mul,Complex.exp_add]
+
+theorem retained_single (E : J → ℝ) (r : ℝ) (ts : List ℝ) (R : Matrix J J ℂ) :
+    retainedRead E r ts R = phaseContact (phaseAt ts.sum ∘ E) r R := by
+  rw [retainedRead,retained_sum]; rfl
+
+theorem retained_inverse (E : J → ℝ) (ts : List ℝ) :
+    retainedGate E (-ts.sum :: ts) = 1 := by
+  rw [retained_sum,List.sum_cons,neg_add_cancel]
+  simp [phaseControl,Function.comp_def,phaseAt,fromBlocks_one]
+
+theorem retained_echo (E : J → ℝ) (r : ℝ) (hr : 0 ≤ r) (ts : List ℝ) (R : Matrix J J ℂ) :
+    retainedRead E r (-ts.sum :: ts) R = R := by
+  rw [retainedRead,retained_inverse]
+  simpa [bathRead,exchangePath,exchangeTurn] using bath_return (0 : Matrix J J ℂ) r hr R
+
+theorem triple_phase (a b c : ℂ) (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) (hc : ‖c‖ = 1) :
+    -(1/2 : ℝ) ≤ (a * conj b).re ∨ -(1/2 : ℝ) ≤ (a * conj c).re ∨
+      -(1/2 : ℝ) ≤ (b * conj c).re := by
+  have h := Complex.normSq_nonneg (a+b+c)
+  rw [Complex.normSq_add,Complex.normSq_add,add_mul,Complex.add_re,
+    Complex.normSq_eq_norm_sq a,Complex.normSq_eq_norm_sq b,Complex.normSq_eq_norm_sq c,
+    ha,hb,hc] at h
+  by_contra! p
+  linarith
+
+theorem half_retained (r : ℝ) (hr : 0 ≤ r) (a b : ℂ) (ha : ‖a‖ = 1) (hb : ‖b‖ = 1)
+    (h : -(1/2 : ℝ) ≤ (a * conj b).re) : 1/2 ≤ ‖contactFactor r a b‖ := by
+  rw [contactFactor,norm_div,Complex.norm_real,Real.norm_eq_abs,abs_of_pos (by linarith),
+    le_div_iff₀ (by linarith)]
+  suffices q : (1/2 * (1+r))^2 ≤ Complex.normSq (1 + r * (a * conj b)) by
+    rw [Complex.normSq_eq_norm_sq] at q
+    nlinarith [norm_nonneg (1 + r * (a * conj b))]
+  rw [Complex.normSq_add,map_mul,map_mul,Complex.normSq_ofReal,Complex.normSq_eq_norm_sq a,
+    Complex.normSq_eq_norm_sq (conj b),Complex.norm_conj,ha,hb]
+  simp only [map_one,one_mul,Complex.conj_re,Complex.mul_re (r : ℂ),
+    Complex.ofReal_re,Complex.ofReal_im,zero_mul,sub_zero]
+  nlinarith [mul_le_mul_of_nonneg_left h hr,sq_nonneg (1-r)]
+
+theorem retained_triple (E : J → ℝ) (r : ℝ) (hr : 0 ≤ r) (ts : List ℝ)
+    (R : Matrix J J ℂ) (i j k : J) :
+    ‖R i j‖ / 2 ≤ ‖retainedRead E r ts R i j‖ ∨
+    ‖R i k‖ / 2 ≤ ‖retainedRead E r ts R i k‖ ∨
+    ‖R j k‖ / 2 ≤ ‖retainedRead E r ts R j k‖ := by
+  let w := phaseAt ts.sum ∘ E
+  have u (a : J) : ‖w a‖ = 1 := phase_at_unit _ _
+  have bound (a b : J) (h : -(1/2 : ℝ) ≤ (w a * conj (w b)).re) :
+      ‖R a b‖ / 2 ≤ ‖retainedRead E r ts R a b‖ := by
+    rw [retained_single,phase_entry,norm_mul,div_eq_inv_mul,← one_div]
+    exact mul_le_mul_of_nonneg_right (half_retained r hr _ _ (u a) (u b) h) (norm_nonneg _)
+  exact (triple_phase _ _ _ (u i) (u j) (u k)).imp (bound i j)
+    (Or.imp (bound i k) (bound j k))
+
+theorem retained_hit (E : J → ℝ) (R : Matrix J J ℂ) {i j : J} (ne : E i ≠ E j) :
+    retainedRead E 1 [Real.pi / |E i - E j|] R i j = 0 := by
+  rw [retained_single,phase_entry,List.sum_singleton,Function.comp_apply,Function.comp_apply]
+  have z := residual_hit 1 one_pos _ _ ne
+  simp [residual] at z
+  rw [z,zero_mul]
+
+theorem retained_binary (E : J → ℝ) (x y : ℝ) (levels : ∀ i, E i = x ∨ E i = y)
+    (R : Matrix J J ℂ) :
+    retainedRead E 1 [Real.pi / |x-y|] R = pinch (energyLabel E) R := by
+  ext i j
+  simp only [pinch_apply,← energy_classes]
+  split
+  · next h =>
+      rw [retained_single]
+      exact gap_same E 1 one_pos [_] R h
+  · next ne =>
+      have d : |x-y| = |E i - E j| := by
+        rcases levels i with a|a <;> rcases levels j with b|b <;>
+          rw [a,b] at ne ⊢ <;> first | exact (ne rfl).elim | exact abs_sub_comm _ _
+      rw [d]
+      exact retained_hit E R ne
+
+theorem retained_capacity (E : J → ℝ) :
+    (∃ (r : ℝ) (_ : 0 ≤ r) (ts : List ℝ), ∀ ρ : DensityMatrix J,
+      retainedRead E r ts ρ.mat = pinch (energyLabel E) ρ.mat) ↔
+    ∃ x y : ℝ, ∀ i, E i = x ∨ E i = y := by
+  constructor
+  · rintro ⟨r,hr,ts,all⟩
+    by_cases two : ∃ i j, E i ≠ E j
+    · obtain ⟨i,j,ne⟩ := two
+      refine ⟨E i,E j,fun k => ?_⟩
+      by_contra! h
+      let : Nonempty J := ⟨i⟩
+      let ρ : DensityMatrix J := sqrtState ProbDist.uniform
+      have pos (u v : J) : 0 < ‖ρ.mat u v‖ / 2 := by
+        have hc : 0 < Fintype.card J := Fintype.card_pos
+        simp [ρ,sqrtState,vecMulVec,sqrtAmp,ProbDist.uniform,hc.ne']
+      have tri := retained_triple E r hr ts ρ.mat i j k
+      simp only [all ρ,pinch_apply,← energy_classes,ite_eq_right ne,ite_eq_right h.1.symm,
+        ite_eq_right h.2.symm,norm_zero,not_le.mpr (pos _ _),or_self] at tri
+    push Not at two
+    cases isEmpty_or_nonempty J with
+    | inl empty => exact ⟨0,0,fun i => (empty.false i).elim⟩
+    | inr non =>
+      obtain ⟨i⟩ := non
+      exact ⟨E i,E i,fun k => Or.inl (two k i)⟩
+  · rintro ⟨x,y,h⟩
+    exact ⟨1,zero_le_one,[Real.pi / |x-y|],fun ρ => retained_binary E x y h ρ.mat⟩
+
+theorem reuse_criterion (E : J → ℝ) :
+    (∃ (r : ℝ) (_ : 0 ≤ r) (ts : List ℝ), ∀ ρ : DensityMatrix J,
+      retainedRead E r ts ρ.mat = gapContacts E 1 (gapTimes E) ρ.mat) ↔
+    ∃ x y : ℝ, ∀ i, E i = x ∨ E i = y := by
+  simp only [balanced_gap E (energyLabel E) (energy_classes E)]
+  exact retained_capacity E
+
+theorem fresh_echo_loss (E : J → ℝ) (R : Matrix J J ℂ) {i j : J} (ne : E i ≠ E j) :
+    let t := Real.pi / |E i - E j|
+    retainedRead E 1 [-t,t] R = R ∧ gapContacts E 1 [-t,t] R i j = 0 := by
+  intro t
+  constructor
+  · simpa only [List.sum_singleton] using retained_echo E 1 zero_le_one [t] R
+  · have h := matched_gap E 1 one_pos [-t,t] R ne (by simp [t])
+    simpa [residual] using h
+
+end RetainedPhase
+
 end CurrentVote
 
 end FinitePeak
@@ -21997,5 +22142,17 @@ end QuarterField
 #print axioms gap_survives
 #print axioms gap_gain
 #print axioms finite_gap_field
+#print axioms retained_sum
+#print axioms retained_single
+#print axioms retained_inverse
+#print axioms retained_echo
+#print axioms triple_phase
+#print axioms half_retained
+#print axioms retained_triple
+#print axioms retained_hit
+#print axioms retained_binary
+#print axioms retained_capacity
+#print axioms reuse_criterion
+#print axioms fresh_echo_loss
 end
 end SpineCutBudget.Orbit

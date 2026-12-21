@@ -2,7 +2,7 @@
 
 Start with two questions. **What information survives a reversible change?** A record can lose distinctions that remain in auxiliary memory. **When does the lost information predict curvature?** The library gives two conditional answers.
 
-1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
+1. The horizon argument uses a quantum history. [Two energy couplings](#which-distinctions-does-the-energy-spectrum-select) can generate its measurement partition from a spectrum. Repeated biased phase contacts recover its dephasing step in the limit. [A finite schedule](#when-is-a-finite-number-of-contacts-enough) gives exact dephasing with balanced inputs. [The reuse test](#can-one-two-level-auxiliary-replace-the-fresh-inputs) separates a reversible loss of visibility from the effect of replacing a correlated input. [The contact entropy argument](#what-does-the-entropy-of-finite-contacts-predict-at-a-horizon) connects finite batches to the horizon ledger. The entropy bounds become an equality under tight accounting, and the horizon hypotheses then connect the area law to Einstein’s equation.
 2. The thermal array argument starts with a mode distribution and a conformal chart. Matching a weak entropy response fixes a differential equation. A controller can change that equation, with a corresponding stress correction. The [information scan](#what-can-the-information-scan-determine) recovers the spatial response and tests whether the exchange model can realize a changing history. The [current construction](#can-currents-generate-the-probe-scale) starts from a trajectory without supplying its conformal profile. The [axis calibration](#can-the-probes-identify-the-light-cone) replaces the initial null scan with individual channels and pair sums.
 
 [ContactField.supply_field](../lean/mathlib/Unification/RegistrationHeat/ContactField.lean#L301) connects the reversible contact model to the array test. It uses the incoming probe correlations to fix a phase law and the last outgoing probe to prepare the quantum state.
@@ -956,6 +956,14 @@ For upper-to-lower population ratio r > 0, put c = abs(1−r)/(1+r). [Orbit.resi
 
 At r = 1 the targeted pair cancels exactly. By [Orbit.balanced_gap](../checks/SpineOrbit.lean#L20743) one round realizes the full measurement channel. [Orbit.gap_history](../checks/SpineOrbit.lean#L20759) allows intervening unitaries between cuts and new spectra at successive cuts. [Orbit.finite_gap_field](../checks/SpineOrbit.lean#L20810) then uses the actual finite entropy gain in the conditional field criterion. The model supplies balanced inputs and does not price their preparation. With r ≠ 1, [Orbit.gap_survives](../checks/SpineOrbit.lean#L20787) excludes exact cancellation of a nonzero entry by any finite list of these contacts.
 
+### Can one two-level auxiliary replace the fresh inputs?
+
+Keep one auxiliary attached across a fixed-energy contact stage. Apply all controlled phases before tracing it out. [Orbit.retained_sum](../checks/SpineOrbit.lean#L20836) reduces the whole sequence to a single gate. [Orbit.reuse_criterion](../checks/SpineOrbit.lean#L20950) gives the exact threshold for matching the fresh balanced channel on every input. There can be at most two distinct energies. Each energy sector can have arbitrary finite multiplicity.
+
+A half turn across the gap suffices for two energies. For three distinct energies, [Orbit.retained_triple](../checks/SpineOrbit.lean#L20886) guarantees that some pair retains at least half its initial coherence magnitude, for every coupling sequence and initial population ratio. [Orbit.retained_capacity](../checks/SpineOrbit.lean#L20923) tests this on the pure state with equal amplitudes, where all three pairwise coherences are present. This obstruction applies to the diagonal phase controls here. Other joint gates could have different capacities.
+
+[Orbit.fresh_echo_loss](../checks/SpineOrbit.lean#L20957) gives a direct test of the memory assumption even for two energies. After a matched half turn the targeted reduced entry vanishes. Apply the opposite phase to the same joint system and the entire input returns. Apply it with a fresh balanced auxiliary and that entry stays zero. A single reduced readout cannot certify durable loss. The two procedures differ in whether the next operation can act on the earlier correlations.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -995,6 +1003,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Retaining a phase control | [Orbit.retained_sum](../checks/SpineOrbit.lean#L20836) | All phase gates on a single retained auxiliary combine by adding their coupling parameters. | Fixed diagonal energy and no intermediate mixing, trace or reset. |
+| Retaining a phase control | [Orbit.retained_echo](../checks/SpineOrbit.lean#L20858) | A compensating phase restores the input for every population ratio. | Access to the original auxiliary throughout the sequence. |
+| Retaining a phase control | [Orbit.retained_triple](../checks/SpineOrbit.lean#L20886) | For any three indices at least one pair retains at least half the initial coherence magnitude. | One two-level auxiliary with the given diagonal preparation. |
+| Retaining a phase control | [Orbit.retained_binary](../checks/SpineOrbit.lean#L20907) | A balanced retained auxiliary realizes exact pinching for up to two energy levels. | Arbitrary multiplicities and a phase matched to the gap. |
+| Retaining a phase control | [Orbit.retained_capacity](../checks/SpineOrbit.lean#L20923) | Exact energy pinching for every density matrix is possible precisely for at most two distinct energies. | Only the specified family of controlled phases. |
+| Retaining a phase control | [Orbit.reuse_criterion](../checks/SpineOrbit.lean#L20950) | The balanced fresh schedule can be replaced by one retained auxiliary exactly for at most two sectors. | Equality of channels on all density matrices. |
+| Retaining a phase control | [Orbit.fresh_echo_loss](../checks/SpineOrbit.lean#L20957) | Opposite phases restore the state under reuse while fresh balanced inputs erase the targeted entry. | A nonzero gap and a half turn followed by its inverse. |
 | Finite gap schedule | [Orbit.gap_gate](../checks/SpineOrbit.lean#L20688) | Every controlled phase in the schedule is unitary and conserves joint energy. | Energy diagonal in the controlled basis. |
 | Finite gap schedule | [Orbit.residual_floor](../checks/SpineOrbit.lean#L20655) | No single phase contact reduces the magnitude of an entry by a factor below abs(1−r)/(1+r). | Positive auxiliary population ratio r. |
 | Finite gap schedule | [Orbit.residual_hit](../checks/SpineOrbit.lean#L20664) | A half turn across a level gap attains that lower bound. | Nonzero gap and exact phase control. |
@@ -2965,6 +2980,10 @@ python3 tools/registration_map.py --route Orbit.finite_gap_field Orbit.residual_
 python3 tools/registration_map.py --route Orbit.gap_survives Orbit.residual_floor
 python3 tools/registration_map.py --route Orbit.gap_gate Orbit.control_energy
 python3 tools/registration_map.py --route Orbit.gap_history Orbit.gap_same
+python3 tools/registration_map.py --route Orbit.reuse_criterion Orbit.triple_phase
+python3 tools/registration_map.py --route Orbit.reuse_criterion Orbit.balanced_gap
+python3 tools/registration_map.py --route Orbit.fresh_echo_loss Orbit.retained_inverse
+python3 tools/registration_map.py --route Orbit.fresh_echo_loss Orbit.matched_gap
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
