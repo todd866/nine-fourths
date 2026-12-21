@@ -35327,6 +35327,185 @@ theorem ramp_target (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
 end
 end RampRefusal
 
+section RampEnergy
+noncomputable section
+variable (bath : ThermalBath) {p w d t : ℝ} {n m : ℕ}
+
+def PaidPrefix (p w : ℝ) (n m : ℕ) : Prop :=
+  m ≤ n ∧ ∀ j < n, j < m ↔ motorGaps bath p n j ≤ w
+
+theorem paid_prefix_exists (hp : 0 < p) (lp : p < 1) (w : ℝ) (n : ℕ) :
+    ∃ m, PaidPrefix bath p w n m := by
+  by_cases h : ∃ j, j < n ∧ w < motorGaps bath p n j
+  · obtain ⟨l,g⟩ := Nat.find_spec h
+    refine ⟨Nat.find h,l.le,fun j hj => ⟨fun lt => ?_,fun le => ?_⟩⟩
+    · exact le_of_not_gt fun gt => (Nat.find_min h lt) ⟨hj,gt⟩
+    · by_contra! e
+      exact g.not_ge ((show motorGaps bath p n (Nat.find h) ≤ motorGaps bath p n j from
+        reserve_order bath hp lp (Nat.succ_le_succ e) hj).trans le)
+  · exact ⟨n,le_rfl,fun j hj => ⟨fun _ => le_of_not_gt (fun gt => h ⟨j,hj,gt⟩),fun _ => hj⟩⟩
+
+def rampDebit (p w : ℝ) (n : ℕ) (x : Option (Fin (n+1))) :=
+  w - ((fundedMotor (tapeEnergy (motorGaps bath p n) n))^[n] (loadedTape (rampWord x) w)).work
+
+theorem ramp_prefix_state (hp : 0 < p) (lp : p < 1) (hw : 0 ≤ w)
+    (cut : PaidPrefix bath p w n m) (x : Option (Fin (n+1))) :
+    rampDebit bath p w n x = spentAt (motorGaps bath p n) n m (rampWord x) w ∧
+    ((fundedMotor (tapeEnergy (motorGaps bath p n) n))^[n]
+      (loadedTape (rampWord x) w)).flag = rampWord x m := by
+  unfold rampDebit
+  rw [ramp_spent _ _ _ _ _ cut.1]
+  by_cases h : runShort bath rampWord p n w x
+  · have bad := (ramp_short bath p n hw x).mp h
+    cases x with
+    | none => contradiction
+    | some k =>
+      obtain ⟨kn,g⟩ := (Finset.mem_filter.mp (show k ∈ steepCells bath p n w from bad)).2
+      have l := mt (cut.2 k.val kn).mp g.not_ge
+      rw [ramp_refused bath hp lp bad le_rfl]
+      simp [loadedTape,rampWord,l,le_of_not_gt l]
+  · rw [funded_agrees bath rampWord h le_rfl,(motor_trace _ _ _ _).2.1]
+    change spentAt _ n n _ w = _ ∧ _
+    rw [ramp_spent _ _ _ _ _ le_rfl]
+    cases x with
+    | none => simp [rampWord]
+    | some k =>
+      have e : k.val < n ↔ k.val < m := by
+        refine ⟨fun kn => (cut.2 _ kn).mpr (le_of_not_gt fun g => h ?_),fun l => l.trans_le cut.1⟩
+        exact (ramp_short bath p n hw (some k)).mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _,kn,g⟩)
+      simp [rampWord,e,show n ≤ k.val ↔ m ≤ k.val from not_lt.symm.trans ((not_congr e).trans not_lt)]
+
+def rampMean (d t w : ℝ) (n : ℕ) :=
+  ∑ x, (rampLaw d t n).prob x * rampDebit bath (writeChance d t) w n x
+
+def prefixMean (d t w : ℝ) (n m : ℕ) :=
+  ∑ x, (rampLaw d t n).prob x *
+    spentAt (motorGaps bath (writeChance d t) n) n m (rampWord x) w
+
+theorem ramp_prefix_mean (hp : 0 < writeChance d t) (lp : writeChance d t < 1) (hw : 0 ≤ w)
+    (cut : PaidPrefix bath (writeChance d t) w n m) :
+    let p := writeChance d t
+    rampMean bath d t w n = prefixMean bath d t w n m ∧
+    fundedError bath (rampLaw d t n) rampWord p n w = cellLevel p n m := by
+  intro p
+  unfold p
+  unfold rampMean prefixMean fundedError
+  simp_rw [(ramp_prefix_state bath hp lp hw cut _).1,(ramp_prefix_state bath hp lp hw cut _).2]
+  exact ⟨trivial,ramp_load d t n m cut.1⟩
+
+theorem prefix_step (d t w : ℝ) (h : m < n) :
+    let p := writeChance d t
+    prefixMean bath d t w n (m+1) = prefixMean bath d t w n m +
+      bath.kT * (cellStep p n * cellBias (cellLevel p n (m+1))) := by
+  intro p
+  unfold prefixMean
+  simp_rw [spent_step _ h, mul_add, Finset.sum_add_distrib]
+  congr 1
+  simp_rw [mul_left_comm ((rampLaw d t n).prob _) (motorGaps _ _ _ _),
+    ← Finset.mul_sum,mul_sub,Finset.sum_sub_distrib,ramp_load d t n m h.le,
+    ramp_load d t n (m+1) h]
+  unfold p motorGaps cellLevel
+  push_cast
+  ring
+
+theorem prefix_entropy (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
+    (w : ℝ) (hm : m ≤ n) :
+    let p := writeChance d t
+    let gap := prefixMean bath d t w n m -
+      bath.kT * (Real.binEntropy p - Real.binEntropy (cellLevel p n m))
+    0 ≤ gap ∧ gap ≤ cellStep p n * (reserveLevel bath p n m - bath.kT * cellBias p) := by
+  intro p
+  induction m with
+  | zero => simp [prefixMean,spentAt,loadedTape,cellLevel,reserveLevel]
+  | succ m ih =>
+    obtain ⟨a,b⟩ := ih (Nat.le_of_succ_le hm)
+    have h : m < n := hm
+    obtain ⟨x,y⟩ := cell_range hp lp h.le
+    obtain ⟨u,v⟩ := cell_range hp lp hm
+    have e : cellLevel p n m - cellLevel p n (m+1) = cellStep p n := by
+      unfold cellLevel
+      push_cast
+      ring
+    have l := cell_tangent x y u v
+    have r := cell_tangent u v x y
+    change cellLevel (writeChance d t) n m - cellLevel (writeChance d t) n (m+1) = _ at e
+    rw [e] at l
+    rw [← neg_sub (cellLevel _ _ m) (cellLevel _ _ (m+1)),e] at r
+    rw [prefix_step bath d t w h]
+    unfold reserveLevel p at *
+    constructor
+    · linarith [mul_le_mul_of_nonneg_left l bath.kT_pos.le]
+    · linarith [mul_le_mul_of_nonneg_left r bath.kT_pos.le]
+
+theorem ramp_dissipation (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
+    (hw : 0 ≤ w) (n : ℕ) :
+    let p := writeChance d t
+    let E := fundedError bath (rampLaw d t n) rampWord p n w
+    let excess := rampMean bath d t w n - bath.kT * (Real.binEntropy p - Real.binEntropy E)
+    0 ≤ excess ∧ excess ≤ cellStep p n * max 0 (w - bath.kT * cellBias p) := by
+  intro p E
+  obtain ⟨m,cut⟩ := paid_prefix_exists bath hp lp w n
+  obtain ⟨a,b⟩ := ramp_prefix_mean bath hp lp hw cut
+  unfold E p
+  rw [a,b]
+  obtain ⟨l,r⟩ := prefix_entropy bath hp lp w cut.1
+  refine ⟨l,r.trans (mul_le_mul_of_nonneg_left ?_ (div_pos hp (by positivity)).le)⟩
+  cases m with
+  | zero => simp [reserveLevel,cellLevel]
+  | succ i =>
+    have h : i < n := cut.1
+    exact le_trans (sub_le_sub ((cut.2 i h).mp (Nat.lt_succ_self i)) le_rfl) (le_max_right _ _)
+
+theorem ramp_energy_limit (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
+    (hw : 0 ≤ w) :
+    let p := writeChance d t
+    Tendsto (rampMean bath d t w) atTop
+      (𝓝 (bath.kT * (Real.binEntropy p - Real.binEntropy (refusalFloor bath p w)))) := by
+  intro p
+  let E := fun n => fundedError bath (rampLaw d t n) rampWord p n w
+  let f := fun n => bath.kT * (Real.binEntropy p - Real.binEntropy (E n))
+  have a : Tendsto f atTop (𝓝 (bath.kT * (Real.binEntropy p -
+      Real.binEntropy (refusalFloor bath p w)))) :=
+    tendsto_const_nhds.mul (tendsto_const_nhds.sub
+      ((Real.binEntropy_continuous.tendsto _).comp (ramp_limit bath hp lp hw)))
+  have b := a.add ((cell_error p).mul (tendsto_const_nhds (x := max 0 (w - bath.kT * cellBias p))))
+  rw [zero_mul,add_zero] at b
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le a b (fun n => ?_) (fun n => ?_)
+  · exact sub_nonneg.mp (ramp_dissipation bath hp lp hw n).1
+  · exact sub_le_iff_le_add'.mp (ramp_dissipation bath hp lp hw n).2
+
+theorem ramp_zero_gain (bias : 1/2 < writeChance d t) (lp : writeChance d t < 1) :
+    Tendsto (fun n => -rampMean bath d t 0 n) atTop
+      (𝓝 (bath.kT * (Real.log 2 - Real.binEntropy (writeChance d t)))) ∧
+    0 < bath.kT * (Real.log 2 - Real.binEntropy (writeChance d t)) := by
+  have h := (ramp_energy_limit bath (by linarith : 0 < writeChance d t) lp le_rfl).neg
+  have e : refusalFloor bath (writeChance d t) 0 = 2⁻¹ := by
+    unfold refusalFloor
+    rw [zero_div,Real.exp_zero,one_add_one_eq_two,min_eq_right bias.le,one_div]
+  rw [e,Real.binEntropy_eq_log_two.mpr rfl,← mul_neg,neg_sub] at h
+  exact ⟨h,mul_pos bath.kT_pos (sub_pos.mpr (Real.binEntropy_lt_log_two.mpr
+    (by rw [← one_div]; exact bias.ne')))⟩
+
+theorem ramp_probe_balance {B Y : Type} [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y]
+    {β : ℝ} {v : Bool × Y → ℂ} (h : ExtendsMeter (flatMeter β) v)
+    (f : Fin 2 → ℝ) (u : ℝ) (half : u * (f 0 - f 1) = Real.pi)
+    (b : B) (s : ℝ) (hp : 0 < writeChance d t) (lp : writeChance d t < 1) (hw : 0 ≤ w) :
+    let σ := unknownPair h f u b d t s
+    let L := refusalFloor bath (writeChance d t) w
+    Tendsto (fun n => rampMean bath d t w n / bath.kT +
+      quantumRelEnt σ (pinchDensity Prod.fst σ) + Real.binEntropy L)
+      atTop (𝓝 (Real.log 2)) := by
+  intro σ L
+  have a := (((ramp_energy_limit bath hp lp hw).div_const bath.kT).add
+    (tendsto_const_nhds (x := quantumRelEnt σ (pinchDensity Prod.fst σ)))).add
+    (tendsto_const_nhds (x := Real.binEntropy L))
+  rw [mul_div_cancel_left₀ _ bath.kT_pos.ne'] at a
+  convert a using 2
+  unfold L σ
+  linarith [unknown_balance h f u half b d t s]
+end
+end RampEnergy
+
 end CurrentVote
 
 end FinitePeak
@@ -37528,5 +37707,14 @@ end QuarterField
 #print axioms ramp_window
 #print axioms ramp_limit
 #print axioms ramp_target
+#print axioms paid_prefix_exists
+#print axioms ramp_prefix_state
+#print axioms ramp_prefix_mean
+#print axioms prefix_step
+#print axioms prefix_entropy
+#print axioms ramp_dissipation
+#print axioms ramp_energy_limit
+#print axioms ramp_zero_gain
+#print axioms ramp_probe_balance
 end
 end SpineCutBudget.Orbit

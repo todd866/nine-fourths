@@ -1695,6 +1695,18 @@ Then L ≤ E ≤ L+r by [Orbit.ramp_floor](../checks/SpineOrbit.lean#L35257) and
 
 For a strict target 0 < ε ≤ p, [Orbit.ramp_target](../checks/SpineOrbit.lean#L35310) proves that all sufficiently long tapes beat ε exactly when w > kT log((1−ε)/ε). At equality no length beats ε. For a fair flag and ε = 1%, w = kT log 99 permits exactly 1% at 49 cells and never less. This is specific to the prepared correlated words and the rule that skips unaffordable swaps. It gives no universal lower bound for other reset mechanisms.
 
+### How much energy moves when the reserve stays fixed?
+
+For the single-emission tape, take write probability 0 < p < 1 and starting reserve w ≥ 0. Stop the unrestricted tape after the last gap no greater than w, or before the first visit if none qualify. By [Orbit.ramp_prefix_state](../checks/SpineOrbit.lean#L35351) the resulting flag and reservoir balance match the full guarded run on every supported word. Only those two outputs are compared.
+
+Let D be the mean decrease in the reservoir balance, E the final probability of a one, r = p/(N+1), b(p) = log((1−p)/p) and h binary entropy in nats. By [Orbit.ramp_dissipation](../checks/SpineOrbit.lean#L35440),
+
+    0 ≤ D − kT [h(p) − h(E)] ≤ r max(0, w − kT b(p)).
+
+As the number of cells grows at fixed w, E tends to L = min(p, 1/(1+exp(w/(kT)))). Thus D tends to kT [h(p) − h(L)] by [Orbit.ramp_energy_limit](../checks/SpineOrbit.lean#L35459). For p > 1/2 and w = 0 the flag tends to a fair bit and the reservoir gains kT [log 2 − h(p)] in the limit. The prepared tape loses this energy through exchanges at negative signed gaps. The calculation does not price preparation or establish cyclic work extraction.
+
+**Quantum comparison.** For the probe at differential phase π, the averaged dephasing gain is log 2 − h(p). By [Orbit.ramp_probe_balance](../checks/SpineOrbit.lean#L35489) this gain, h(L) and the limiting draw divided by kT sum to log 2. The two constructions use the same write law. This identity does not make the probe a power source. The controller and tape can retain information even when the flag entropy decreases.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1734,6 +1746,15 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Guarded energy | [Orbit.paid_prefix_exists](../checks/SpineOrbit.lean#L35337) | All affordable gaps form an initial segment of the tape. | The gap profile is increasing. |
+| Guarded energy | [Orbit.ramp_prefix_state](../checks/SpineOrbit.lean#L35351) | The guarded final flag and draw match the unrestricted values at the affordable cutoff on each word. | The preparation uses leading ones followed by zeros. |
+| Guarded energy | [Orbit.ramp_prefix_mean](../checks/SpineOrbit.lean#L35385) | The guarded mean draw and error reduce to one common cutoff. | The cutoff is determined by the starting balance. |
+| Guarded energy | [Orbit.prefix_step](../checks/SpineOrbit.lean#L35396) | One more visit changes mean draw by the occupation step times the new gap. | The single emission supplies the required marginals. |
+| Guarded energy | [Orbit.prefix_entropy](../checks/SpineOrbit.lean#L35411) | The entropy decrease bounds the mean draw in units of kT from below at every prefix. | The endpoint gap difference controls the finite discrepancy. |
+| Guarded energy | [Orbit.ramp_dissipation](../checks/SpineOrbit.lean#L35440) | Mean draw exceeds or equals kT times the flag entropy decrease with an explicit finite upper bound on the difference. | This concerns marginal flag entropy and signed reservoir draw. |
+| Guarded energy | [Orbit.ramp_energy_limit](../checks/SpineOrbit.lean#L35459) | At fixed reserve the limiting mean draw equals kT times the limiting flag entropy decrease. | Correlated single-emission words and guarded swaps. |
+| Guarded energy | [Orbit.ramp_zero_gain](../checks/SpineOrbit.lean#L35477) | For p above one half the initially empty reservoir gains a strictly positive limiting mean energy. | The early signed gaps are negative for sufficiently long tapes. |
+| Guarded energy | [Orbit.ramp_probe_balance](../checks/SpineOrbit.lean#L35489) | Normalised limiting draw plus residual flag entropy plus probe dephasing gain equals log 2. | Two constructions with the same write probability. The probe requires differential phase π. |
 | Refused exchanges | [Orbit.ramp_refused](../checks/SpineOrbit.lean#L35172) | A label selecting an unaffordable gap leaves the entire loaded state unchanged except for cursor position at every prefix. | All later gaps are at least as large and every later cell is zero. |
 | Refused exchanges | [Orbit.ramp_exact_error](../checks/SpineOrbit.lean#L35215) | Guarded error equals nominal error plus the full unrestricted overdraft probability. | A refused word would have ended with a zero under unrestricted exchange. |
 | Refused exchanges | [Orbit.ramp_count_error](../checks/SpineOrbit.lean#L35238) | The final occupation is the scheduled occupation after discounting the unaffordable cells. | The gaps increase and the nonblank labels have equal weight. |
@@ -4851,6 +4872,17 @@ python3 tools/registration_map.py --route Orbit.ramp_floor Orbit.motor_thermal
 python3 tools/registration_map.py --route Orbit.ramp_limit Orbit.ramp_floor
 python3 tools/registration_map.py --route Orbit.ramp_limit Orbit.ramp_tail
 python3 tools/registration_map.py --route Orbit.ramp_target Orbit.ramp_limit
+python3 tools/registration_map.py --route Orbit.ramp_prefix_state Orbit.ramp_refused
+python3 tools/registration_map.py --route Orbit.ramp_prefix_state Orbit.funded_agrees
+python3 tools/registration_map.py --route Orbit.prefix_step Orbit.ramp_load
+python3 tools/registration_map.py --route Orbit.prefix_entropy Orbit.cell_tangent
+python3 tools/registration_map.py --route Orbit.ramp_dissipation Orbit.paid_prefix_exists
+python3 tools/registration_map.py --route Orbit.ramp_dissipation Orbit.ramp_prefix_mean
+python3 tools/registration_map.py --route Orbit.ramp_energy_limit Orbit.ramp_limit
+python3 tools/registration_map.py --route Orbit.ramp_energy_limit Orbit.prefix_entropy
+python3 tools/registration_map.py --route Orbit.ramp_zero_gain Orbit.ramp_energy_limit
+python3 tools/registration_map.py --route Orbit.ramp_probe_balance Orbit.unknown_balance
+python3 tools/registration_map.py --route Orbit.ramp_probe_balance Orbit.ramp_energy_limit
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
