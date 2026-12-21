@@ -1277,6 +1277,16 @@ There is also a deterministic choice. If each stage has span at most D and disti
 
 By [Orbit.shared_gain_limit](../checks/SpineOrbit.lean#L26920), the ensemble entropy change on a horizon pencil tends to the existing measured entropy. [Orbit.shared_ratio_field](../checks/SpineOrbit.lean#L26925) carries that limit into the field equivalence under the same geometry and saturation assumptions. No fresh draw is needed within a history. This does not select the spectrum physically or produce a durable record. The common repetition count tends to infinity for each fixed depth. Decreasing level spacings give no uniform bound on the repetitions needed for deeper histories.
 
+### Can a single phase reproduce every finite measurement depth exactly?
+
+Yes, with a specific preparation and growing frequency range. Draw t uniformly on (0,1] once per realization. Use it at every stage, including across arbitrary intervening unitary gates. Number the b labels from 0 to b − 1. At stage l the level for label j is j bˡ, so the phase angle is −2π t j bˡ. All internal states of a label receive the same phase.
+
+By [Orbit.window_cancel](../checks/SpineOrbit.lean#L26953), averaging the final state over that one parameter removes every nonzero integer harmonic. The first m stages can contribute a total difference of at most bᵐ − 1. The next distinct labels differ by at least bᵐ. Consequently [Orbit.exact_radix](../checks/SpineOrbit.lean#L27067) gives the sequential nonselective measurement state with repetition count one, for every finite depth. The entire density matrix agrees. [Orbit.radix_gain](../checks/SpineOrbit.lean#L27091) transfers this identity to the horizon entropy difference, and [Orbit.radix_field](../checks/SpineOrbit.lean#L27096) uses the same geometry and saturation assumptions as the original field equivalence.
+
+**What does exactness cost?** A binary alphabet uses weights 1, 2, 4, 8 and so on. Ten stages distinguish 1,024 possible words with total span 1,023. By [Orbit.integer_span_bound](../checks/SpineOrbit.lean#L27106), any additive nonnegative integer code distinguishing every length-m word needs total span at least bᵐ − 1. [Orbit.radix_distinct](../checks/SpineOrbit.lean#L27127) and [Orbit.radix_width](../checks/SpineOrbit.lean#L27115) attain it. This counting bound concerns codes for all words. It gives no universal energy or heat bound for a particular quantum process.
+
+The [decreasing scale construction](#can-one-fixed-scaling-rule-work-at-every-finite-depth) allows arbitrary normalized densities and takes a repetition limit at fixed depth. The exact construction assumes a uniform phase and exponentially growing harmonics for b > 1. Neither proves that a physical oscillator generates this spectrum or that an observer obtains durable outcomes from the ensemble.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1316,6 +1326,20 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Exact shared phase | [Orbit.window_cancel](../checks/SpineOrbit.lean#L26953) | A uniform phase on (0,1] cancels every nonzero integer harmonic exactly. | One full normalized phase window. |
+| Exact shared phase | [Orbit.integer_resonance](../checks/SpineOrbit.lean#L26978) | The ensemble mean with an integer frequency offset equals the recursive zero-total-gap sum at repetition count one. | Integer levels and one shared uniform phase. |
+| Exact shared phase | [Orbit.radix_span](../checks/SpineOrbit.lean#L27004) | At stage l the maximum difference is bounded by bˡ(b − 1). | b labels numbered from zero. |
+| Exact shared phase | [Orbit.radix_offset](../checks/SpineOrbit.lean#L27021) | Earlier stages can cancel an offset of magnitude at most bᵐ − 1. | The first m stages of the base-b encoding. |
+| Exact shared phase | [Orbit.radix_gap](../checks/SpineOrbit.lean#L27034) | Different labels at stage m are separated by at least bᵐ. | Arbitrary internal degeneracy within labels. |
+| Exact shared phase | [Orbit.radix_classes](../checks/SpineOrbit.lean#L27046) | Stage frequencies agree exactly for equal labels. | Finite alphabet. |
+| Exact shared phase | [Orbit.radix_separated](../checks/SpineOrbit.lean#L27059) | No nonzero new gap can cancel the earlier stages. | One fixed expanding scale rule. |
+| Exact shared phase | [Orbit.exact_radix](../checks/SpineOrbit.lean#L27067) | The mean state equals the sequential nonselective measurement state at every finite depth. | One uniform phase shared throughout a run, Fourier index multiplier one. |
+| Exact shared phase | [Orbit.exact_radix_entropy](../checks/SpineOrbit.lean#L27078) | The mean-state entropy gain equals sequence entropy less the unpaid amount. | Each finite depth separately, without taking a limit. |
+| Exact shared phase | [Orbit.radix_gain](../checks/SpineOrbit.lean#L27091) | The oscillator ensemble reproduces the horizon entropy change exactly. | The given horizon history and cut endpoints. |
+| Exact shared phase | [Orbit.radix_field](../checks/SpineOrbit.lean#L27096) | The existing Einstein equation equivalence holds with the exact ensemble entropy–area relation. | Existing geometry, no-gap and dimension assumptions. |
+| Exact shared phase | [Orbit.integer_span_bound](../checks/SpineOrbit.lean#L27106) | Distinguishing all length-m words by additive nonnegative integer codes requires total available span at least bᵐ − 1. | All words, one scalar sum and per-stage upper bounds. |
+| Exact shared phase | [Orbit.radix_width](../checks/SpineOrbit.lean#L27115) | The sum of stage widths is exactly bᵐ − 1. | Nonempty alphabet. |
+| Exact shared phase | [Orbit.radix_distinct](../checks/SpineOrbit.lean#L27127) | The integer sum uniquely determines all m labels. | Full base-b alphabet at each stage. |
 | Geometric phase scales | [Orbit.ensemble_positive](../checks/SpineOrbit.lean#L26416) | A normalized nonnegative mixture of density matrices is positive semidefinite. | Entrywise integrability. |
 | Geometric phase scales | [Orbit.finite_gap_roots](../checks/SpineOrbit.lean#L26718) | A fixed nonzero high coefficient leaves only finitely many roots after lower gaps are added. | Finite basis and fixed depth. |
 | Geometric phase scales | [Orbit.finite_bad_ratios](../checks/SpineOrbit.lean#L26741) | Only finitely many geometric ratios fail the separation test for a fixed prefix. | The test uses all level pairs, even when gates exclude some paths. |
@@ -3837,6 +3861,13 @@ python3 tools/registration_map.py --route Orbit.shared_ratio_field Orbit.ensembl
 python3 tools/registration_map.py --route Orbit.typical_history Orbit.finite_gap_roots
 python3 tools/registration_map.py --route Orbit.typical_history Orbit.ratio_mean
 python3 tools/registration_map.py --route Orbit.shared_ratio_field Orbit.field
+python3 tools/registration_map.py --route Orbit.radix_field Orbit.window_cancel
+python3 tools/registration_map.py --route Orbit.radix_field Orbit.radix_gap
+python3 tools/registration_map.py --route Orbit.radix_field Orbit.radix_offset
+python3 tools/registration_map.py --route Orbit.radix_field Orbit.field
+python3 tools/registration_map.py --route Orbit.exact_radix_entropy Orbit.mean_step
+python3 tools/registration_map.py --route Orbit.radix_distinct Orbit.radix_width
+python3 tools/registration_map.py --route Orbit.exact_radix Orbit.separated_history
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

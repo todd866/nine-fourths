@@ -26938,6 +26938,225 @@ theorem shared_ratio_field {X : Type} {r : Geometry.Region X d} {ms : MeasurerFi
 
 end GeometricHistory
 
+section ExactPhaseHistory
+open Filter Topology MeasureTheory
+open scoped Matrix.Norms.L2Operator
+variable {X B : Type} [Fintype X] [DecidableEq X] [Fintype B] [DecidableEq B]
+
+noncomputable def phaseWindow : StaticLaw where
+  density := (Set.Ioc (0:ℝ) 1).indicator (fun _ => 1)
+  nonnegative := fun t => by simp [Set.indicator]; split <;> norm_num
+  mass := by
+    rw [integral_indicator measurableSet_Ioc,setIntegral_const]
+    simp [Measure.real,Real.volume_Ioc]
+
+theorem window_cancel (k : ℤ) (nz : k ≠ 0) :
+    (∫ t : ℝ, historyWeight phaseWindow 1 (k : ℝ) t) = 0 := by
+  let c : ℂ := ((-k : ℤ) : ℂ) * (2 * Real.pi * Complex.I)
+  have nonzero : c ≠ 0 := by
+    unfold c
+    have ne : (k : ℂ) ≠ 0 := by exact_mod_cast nz
+    simp [ne,Real.pi_ne_zero,Complex.I_ne_zero]
+  have eq : historyWeight phaseWindow 1 (k : ℝ) =
+      (Set.Ioc (0:ℝ) 1).indicator (fun t => Complex.exp (c * t)) := by
+    funext t
+    by_cases h : t ∈ Set.Ioc (0:ℝ) 1
+    · simp only [historyWeight,phaseWindow,Set.indicator_of_mem h,Nat.cast_one,one_mul,
+        Complex.ofReal_one,mul_one,Real.fourierChar_apply,c]
+      congr 1
+      push_cast
+      ring
+    · simp [historyWeight,phaseWindow,h]
+  rw [eq,integral_indicator measurableSet_Ioc,← intervalIntegral.integral_of_le zero_le_one,
+    integral_exp_mul_complex nonzero]
+  have e : Complex.exp c = 1 := Complex.exp_int_mul_two_pi_mul_I (-k)
+  simp [e]
+
+variable (G : QuantumHistory X B)
+
+omit [Fintype B] [DecidableEq B] in
+theorem integer_resonance (A : ℕ → X → ℤ) (m : ℕ) (k : ℤ) :
+    let E := fun l i => (A l i : ℝ)
+    sharedMean G E phaseWindow 1 m k = resonantSum G E m k := by
+  intro E
+  induction m generalizing k with
+  | zero =>
+    ext i j : 2
+    simp only [sharedMean,Matrix.of_apply,weightedRun,sharedRun,Matrix.smul_apply,smul_eq_mul,
+      integral_mul_const,resonantSum]
+    by_cases h : k = 0
+    · simp [h,historyWeight,integral_complex_ofReal,phaseWindow.mass]
+    · simp [window_cancel k h,h]
+  | succ m ih =>
+    ext i j : 2
+    rw [mean_step,resonantSum,Matrix.of_apply]
+    have e := ih (k + (A m i - A m j))
+    push_cast at e
+    rw [show sharedMean G E phaseWindow 1 m (k + (E m i - E m j)) =
+        resonantSum G E m (k + (E m i - E m j)) from e]
+
+noncomputable def radixLevel (m : ℕ) (i : X) : ℤ :=
+  (Fintype.card B : ℤ)^m * (Fintype.equivFin B (G.blk m i)).val
+
+noncomputable def radixEnergy (m : ℕ) (i : X) : ℝ := radixLevel G m i
+
+omit [DecidableEq B] in
+theorem radix_span (m : ℕ) (i j : X) :
+    |radixEnergy G m i - radixEnergy G m j| ≤
+      (Fintype.card B : ℝ)^(m+1) - (Fintype.card B : ℝ)^m := by
+  let a := (Fintype.equivFin B (G.blk m i)).val
+  let b := (Fintype.equivFin B (G.blk m j)).val
+  have ha : (a : ℝ) + 1 ≤ (Fintype.card B : ℝ) := by
+    exact_mod_cast (Fintype.equivFin B (G.blk m i)).isLt
+  have hb : (b : ℝ) + 1 ≤ (Fintype.card B : ℝ) := by
+    exact_mod_cast (Fintype.equivFin B (G.blk m j)).isLt
+  have bound : |(a : ℝ) - b| ≤ Fintype.card B - (1:ℝ) :=
+    abs_le.mpr ⟨by linarith [Nat.cast_nonneg (α := ℝ) a],by linarith [Nat.cast_nonneg (α := ℝ) b]⟩
+  simp only [radixEnergy,radixLevel,Int.cast_mul,Int.cast_pow,Int.cast_natCast,← mul_sub]
+  rw [abs_mul,abs_of_nonneg (by positivity : 0 ≤ (Fintype.card B : ℝ)^m),pow_succ]
+  exact (mul_le_mul_of_nonneg_left bound (by positivity : 0 ≤ (Fintype.card B : ℝ)^m)).trans_eq
+    (by ring)
+
+omit [DecidableEq B] in
+theorem radix_offset (m : ℕ) (d : ℝ) (cancel : cancels (radixEnergy G) m d) :
+    |d| ≤ (Fintype.card B : ℝ)^m - 1 := by
+  induction m generalizing d with
+  | zero =>
+    change d = 0 at cancel
+    simp [cancel]
+  | succ m ih =>
+    obtain ⟨i,j,h⟩ := cancel
+    have low := abs_sub_abs_le_abs_sub d (-(radixEnergy G m i - radixEnergy G m j))
+    rw [abs_neg,sub_neg_eq_add] at low
+    linarith [ih _ h,radix_span G m i j]
+
+omit [DecidableEq B] in
+theorem radix_gap (m : ℕ) (i j : X) (diff : G.blk m i ≠ G.blk m j) :
+    (Fintype.card B : ℝ)^m ≤ |radixEnergy G m i - radixEnergy G m j| := by
+  have ne : ((Fintype.equivFin B (G.blk m i)).val : ℤ) -
+      (Fintype.equivFin B (G.blk m j)).val ≠ 0 := by
+    simp [sub_ne_zero,Fin.val_inj,diff]
+  have h := mul_le_mul_of_nonneg_left (Int.one_le_abs ne)
+    (by positivity : 0 ≤ (Fintype.card B : ℤ)^m)
+  rw [mul_one,← abs_of_nonneg (by positivity : 0 ≤ (Fintype.card B : ℤ)^m),← abs_mul,mul_sub] at h
+  unfold radixEnergy radixLevel
+  exact_mod_cast h
+
+omit [DecidableEq B] in
+theorem radix_classes (m : ℕ) (i j : X) :
+    radixEnergy G m i = radixEnergy G m j ↔ G.blk m i = G.blk m j := by
+  constructor
+  · intro same
+    by_contra diff
+    have card : 0 < Fintype.card B := Fintype.card_pos_iff.mpr ⟨G.blk m i⟩
+    have h := radix_gap G m i j diff
+    rw [same,sub_self,abs_zero] at h
+    exact (not_le_of_gt (by positivity)) h
+  · intro eq
+    simp [radixEnergy,radixLevel,eq]
+
+omit [DecidableEq B] in
+theorem radix_separated (m : ℕ) : separated (radixEnergy G) m := by
+  induction m with
+  | zero => trivial
+  | succ m ih =>
+    refine ⟨ih,fun i j cancel => (radix_classes G m i j).mpr ?_⟩
+    by_contra diff
+    linarith [radix_gap G m i j diff,radix_offset G m _ cancel]
+
+theorem exact_radix (m : ℕ) :
+    ensembleRun G (radixEnergy G) phaseWindow 1 m = G.state m := by
+  have h : sharedMean G (radixEnergy G) phaseWindow 1 m 0 = (G.state m).mat := by
+    have eq := integer_resonance G (radixLevel G) m 0
+    simp only [Int.cast_zero] at eq
+    exact eq.trans (separated_history G _ (radix_classes G) m (radix_separated G m))
+  apply DensityMatrix.ext
+  ext i j : 2
+  simpa [sharedMean,ensembleRun,weightedRun,historyWeight] using
+    congrArg (fun M : Matrix X X ℂ => M i j) h
+
+theorem exact_radix_entropy (m : ℕ) :
+    vonNeumannEntropy (ensembleRun G (radixEnergy G) phaseWindow 1 m) -
+      vonNeumannEntropy G.ρ₀ = shannonEntropy (G.seqDist m) - G.unpaid m := by
+  rw [exact_radix,QuantumHistory.unpaid,sub_sub_cancel]
+
+open Jacobson MeasuredSpacetime HorizonPencil PhaseOrbit Spine SpineWitness Interlock
+variable {d : ℕ} {H : Measurer d}
+
+noncomputable def radixGain (D : Reading H) (k : Fin d → ℝ) :=
+  let A := (D.quantum.quantum k).hist
+  let run := ensembleRun A (radixEnergy A) phaseWindow 1
+  vonNeumannEntropy (run (D.cut.pencil k).q) - vonNeumannEntropy (run (D.cut.pencil k).p)
+
+theorem radix_gain (D : Reading H) (k : Fin d → ℝ) : radixGain D k = entropy D k := by
+  have eq (m : ℕ) : PhaseOrbit.density (D.quantum.quantum k).hist m =
+      (D.quantum.quantum k).hist.state m := DensityMatrix.ext (PhaseOrbit.orbit_eq _ _)
+  simp only [radixGain,exact_radix,entropy,PhaseOrbit.produced,eq]
+
+theorem radix_field {Y : Type} {r : Geometry.Region Y d} {ms : MeasurerField r}
+    (R : ∀ x, Reading (ms.measurer x)) (closed : ∀ x, NoGap (R x)) (hd : 3 ≤ d) :
+    (∃ Λ : ℝ, ∀ x : Y,
+      r.R x - ((1 / 2 : ℝ) * minkowskiTrace (r.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • r.T x) ↔
+      ∀ x k, IsNull k → radixGain (R x) k = (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  simp only [radix_gain]
+  exact field R closed hd
+
+omit [DecidableEq B] in
+theorem integer_span_bound {m : ℕ} (a : Fin m → B → ℕ) (width : Fin m → ℕ)
+    (bound : ∀ l b, a l b ≤ width l)
+    (distinct : Function.Injective (fun w : Fin m → B => ∑ l, a l (w l))) :
+    Fintype.card B ^ m ≤ (∑ l, width l) + 1 := by
+  let code : (Fin m → B) → Fin ((∑ l, width l) + 1) := fun w =>
+    ⟨∑ l, a l (w l),Nat.lt_succ_of_le (Finset.sum_le_sum fun l _ => bound l _)⟩
+  have inj : Function.Injective code := fun w v h => distinct (congrArg Fin.val h)
+  simpa [Fintype.card_fun] using Fintype.card_le_of_injective code inj
+
+theorem radix_width (b m : ℕ) (positive : 0 < b) :
+    (∑ l : Fin m, b^l.val * (b-1)) + 1 = b^m := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Fin.sum_univ_castSucc]
+    simp only [Fin.val_castSucc,Fin.val_last]
+    rw [show (∑ l : Fin m, b^l.val * (b-1)) + b^m * (b-1) + 1 =
+        b^m * (b-1) + ((∑ l : Fin m, b^l.val * (b-1)) + 1) by omega,ih,
+      ← Nat.mul_succ, show (b-1).succ = b by omega,pow_succ]
+
+omit [DecidableEq B] in
+theorem radix_distinct (m : ℕ) :
+    Function.Injective (fun w : Fin m → B =>
+      ∑ l, Fintype.card B ^ l.val * (Fintype.equivFin B (w l)).val) := by
+  induction m with
+  | zero => exact fun _ _ _ => Subsingleton.elim _ _
+  | succ m ih =>
+    intro w v eq
+    let b := Fintype.card B
+    have pos : 0 < b := Fintype.card_pos_iff.mpr ⟨w (Fin.last m)⟩
+    let low := fun u : Fin (m+1) → B =>
+      ∑ l : Fin m, b^l.val * (Fintype.equivFin B (u l.castSucc)).val
+    let digit := fun u : Fin (m+1) → B => (Fintype.equivFin B (u (Fin.last m))).val
+    have small (u) : low u < b^m := by
+      have le : low u ≤ ∑ l : Fin m, b^l.val * (b-1) := by
+        apply Finset.sum_le_sum
+        intro l _
+        exact Nat.mul_le_mul_left _ (Nat.le_sub_one_of_lt (Fintype.equivFin B (u l.castSucc)).isLt)
+      exact le.trans_lt (by rw [← radix_width b m pos]; omega)
+    simp only [Fin.sum_univ_castSucc,Fin.val_castSucc,Fin.val_last] at eq
+    change low w + b^m * digit w = low v + b^m * digit v at eq
+    have last : digit w = digit v := by
+      have div (u) : (low u + b^m * digit u) / b^m = digit u := by
+        rw [Nat.add_mul_div_left _ _ (pow_pos pos _),Nat.div_eq_of_lt (small u),zero_add]
+      exact (div w).symm.trans ((congrArg (· / b^m) eq).trans (div v))
+    rw [last] at eq
+    have prior := ih (a₁ := fun l => w l.castSucc) (a₂ := fun l => v l.castSucc)
+      (Nat.add_right_cancel eq)
+    funext l
+    refine Fin.lastCases ?_ (fun i => congrFun prior i) l
+    exact (Fintype.equivFin B).injective (Fin.ext last)
+
+end ExactPhaseHistory
+
 end CurrentVote
 
 end FinitePeak
@@ -28572,5 +28791,19 @@ end QuarterField
 #print axioms label_entropy
 #print axioms shared_gain_limit
 #print axioms shared_ratio_field
+#print axioms window_cancel
+#print axioms integer_resonance
+#print axioms radix_span
+#print axioms radix_offset
+#print axioms radix_gap
+#print axioms radix_classes
+#print axioms radix_separated
+#print axioms exact_radix
+#print axioms exact_radix_entropy
+#print axioms radix_gain
+#print axioms radix_field
+#print axioms integer_span_bound
+#print axioms radix_width
+#print axioms radix_distinct
 end
 end SpineCutBudget.Orbit
