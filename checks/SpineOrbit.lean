@@ -34362,6 +34362,201 @@ theorem swap_gap_limit (bath : ThermalBath) {p : ℝ} (hp : 0 < p) :
 end
 end ThermalSwaps
 
+section SwapMotor
+noncomputable section
+
+structure SwapTape where
+  head : ℤ
+  flag : Bool
+  cells : ℤ → Bool
+  work : ℝ
+
+def tapeBit (x : Bool) : ℝ := if x then 1 else 0
+
+def tapeEnergy (g : ℕ → ℝ) (n : ℕ) (u : ℤ → Bool) :=
+  ∑ j ∈ Finset.range n, g j * tapeBit (u j)
+
+def tapeMove (k : ℤ) (H : (ℤ → Bool) → ℝ) (x : SwapTape) : SwapTape :=
+  let v := Function.update x.cells k x.flag
+  ⟨x.head,x.cells k,v,x.work + H x.cells - H v⟩
+
+theorem tape_twice (k : ℤ) (H : (ℤ → Bool) → ℝ) (x : SwapTape) :
+    tapeMove k H (tapeMove k H x) = x := by
+  simp [tapeMove]
+
+def tapeMotor (H : (ℤ → Bool) → ℝ) : SwapTape ≃ SwapTape where
+  toFun x := { tapeMove x.head H x with head := x.head + 1 }
+  invFun x := tapeMove (x.head-1) H { x with head := x.head - 1 }
+  left_inv := by
+    intro x
+    simp only [add_sub_cancel_right]
+    exact tape_twice x.head H x
+  right_inv := by
+    intro x
+    simp [tapeMove]
+
+def loadedTape (u : ℕ → Bool) (w : ℝ) : SwapTape :=
+  ⟨0,u 0,fun j => u (j.toNat+1),w⟩
+
+theorem motor_conserves (H : (ℤ → Bool) → ℝ) (x : SwapTape) (i : ℕ) :
+    let y := (tapeMotor H)^[i] x
+    y.work + H y.cells = x.work + H x.cells := by
+  induction i with
+  | zero => rfl
+  | succ i ih =>
+    rw [Function.iterate_succ_apply']
+    simpa only [tapeMotor,Equiv.coe_fn_mk,tapeMove,sub_add_cancel] using ih
+
+theorem motor_trace (H : (ℤ → Bool) → ℝ) (u : ℕ → Bool) (w : ℝ) (i : ℕ) :
+    let y := (tapeMotor H)^[i] (loadedTape u w)
+    y.head = i ∧ y.flag = u i ∧ ∀ j : ℕ, y.cells j = if j < i then u j else u (j+1) := by
+  induction i with
+  | zero => simp [loadedTape]
+  | succ i ih =>
+    rw [Function.iterate_succ_apply']
+    obtain ⟨hh,hf,hc⟩ := ih
+    simp only [tapeMotor,Equiv.coe_fn_mk,tapeMove] at *
+    rw [hh,hf,hc]
+    simp only [Nat.cast_succ,lt_self_iff_false,ite_false,true_and]
+    intro j
+    by_cases h : j = i
+    · subst j; simp
+    · rw [Function.update_of_ne (by exact_mod_cast h),hc]
+      simp only [show (j < i+1) = (j < i) by simp; omega]
+
+def drawWork (g : ℕ → ℝ) (n : ℕ) (u : ℕ → Bool) (w : ℝ) :=
+  w - ((tapeMotor (tapeEnergy g n))^[n] (loadedTape u w)).work
+
+theorem motor_draw (g : ℕ → ℝ) (n : ℕ) (u : ℕ → Bool) (w : ℝ) :
+    drawWork g n u w =
+      ∑ j ∈ Finset.range n, g j * (tapeBit (u j) - tapeBit (u (j+1))) := by
+  have h := motor_conserves (tapeEnergy g n) (loadedTape u w) n
+  let y := (tapeMotor (tapeEnergy g n))^[n] (loadedTape u w)
+  change y.work + tapeEnergy g n y.cells = w + tapeEnergy g n (loadedTape u w).cells at h
+  change w - y.work = _
+  rw [show w - y.work = tapeEnergy g n y.cells - tapeEnergy g n (loadedTape u w).cells by linarith]
+  unfold tapeEnergy
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro j hj
+  have eq : y.cells j = u j := ((motor_trace _ u w n).2.2 j).trans (by simp [Finset.mem_range.mp hj])
+  simp [eq,loadedTape,mul_sub]
+
+def motorGaps (bath : ThermalBath) (p : ℝ) (n i : ℕ) :=
+  bath.kT * cellBias (cellLevel p n (i+1))
+
+theorem motor_thermal (bath : ThermalBath) {p : ℝ} (hp : 0 < p) (lp : p < 1)
+    {n i : ℕ} (hi : i < n) :
+    1 / (1 + Real.exp (motorGaps bath p n i / bath.kT)) = cellLevel p n (i+1) := by
+  obtain ⟨x,y⟩ := cell_range hp lp (Nat.succ_le_of_lt hi)
+  rw [motorGaps,mul_div_cancel_left₀ _ bath.kT_pos.ne',cell_gibbs x y]
+
+variable {Ω : Type} [Fintype Ω]
+
+def TapeLaw (μ : ProbDist Ω) (u : Ω → ℕ → Bool) (p : ℝ) (n : ℕ) : Prop :=
+  ∀ i ≤ n, ∑ x, μ.prob x * tapeBit (u x i) = cellLevel p n i
+
+theorem motor_mean (bath : ThermalBath) (p : ℝ) (n : ℕ) (μ : ProbDist Ω)
+    (u : Ω → ℕ → Bool) (law : TapeLaw μ u p n) (w : ℝ) :
+    ∑ x, μ.prob x * drawWork (motorGaps bath p n) n (u x) w = bath.kT * cellHeat p n := by
+  simp only [motor_draw,cellHeat,Finset.mul_sum]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro j hj
+  have h := Finset.mem_range.mp hj
+  simp_rw [mul_left_comm (μ.prob _) (motorGaps _ _ _ _),← Finset.mul_sum,mul_sub,
+    Finset.sum_sub_distrib,law j h.le,law (j+1) h]
+  unfold motorGaps cellLevel
+  push_cast
+  ring
+
+theorem motor_error (bath : ThermalBath) (p : ℝ) (n : ℕ) (μ : ProbDist Ω)
+    (u : Ω → ℕ → Bool) (law : TapeLaw μ u p n) (w : ℝ) :
+    ∑ x, μ.prob x * tapeBit (((tapeMotor (tapeEnergy (motorGaps bath p n) n))^[n]
+      (loadedTape (u x) w)).flag) = cellStep p n := by
+  simp only [(motor_trace _ _ _ _).2.1,law n le_rfl,cell_end]
+
+def motorInputs {p : ℝ} (hp : 0 < p) (lp : p < 1) (n : ℕ) :=
+  ProbDist.pi (Ω := fun _ : Fin (n+1) => Bool) (fun j =>
+    thermalBit (cellLevel p n j) (cell_range hp lp (Nat.le_of_lt_succ j.isLt)).1
+      (cell_range hp lp (Nat.le_of_lt_succ j.isLt)).2)
+
+def tapeLoad {n : ℕ} (x : Fin (n+1) → Bool) (i : ℕ) :=
+  if h : i ≤ n then x ⟨i,Nat.lt_succ_of_le h⟩ else false
+
+theorem motor_product {p : ℝ} (hp : 0 < p) (lp : p < 1) (n : ℕ) :
+    TapeLaw (motorInputs hp lp n) tapeLoad p n := by
+  intro i hi
+  let k : Fin (n+1) := ⟨i,Nat.lt_succ_of_le hi⟩
+  let a (j : Fin (n+1)) := thermalBit (cellLevel p n j)
+    (cell_range hp lp (Nat.le_of_lt_succ j.isLt)).1
+    (cell_range hp lp (Nat.le_of_lt_succ j.isLt)).2
+  let f (j : Fin (n+1)) (b : Bool) := (a j).prob b * (if j = k then tapeBit b else 1)
+  have e : ∏ j, ∑ b, f j b = cellLevel p n i := by
+    rw [Finset.prod_eq_single k]
+    · simp [f,tapeBit,a,thermalBit,k]
+    · intro j _ ne
+      simpa [f,ne] using (a j).sum_eq_one
+    · simp
+  rw [← e,Fintype.prod_sum]
+  apply Finset.sum_congr rfl
+  intro x _
+  change (∏ j, (a j).prob (x j)) * tapeBit (tapeLoad x i) = _
+  simp only [f,Finset.prod_mul_distrib]
+  simp [tapeLoad,hi,k]
+
+theorem motor_peak (bath : ThermalBath) (p : ℝ) (n : ℕ) (w : ℝ) :
+    drawWork (motorGaps bath p (n+1)) (n+1) (fun i => decide (i ≤ n)) w =
+      bath.kT * cellBias (cellStep p (n+1)) := by
+  rw [motor_draw,Finset.sum_range_succ]
+  have z : ∀ i ∈ Finset.range n, tapeBit (decide (i ≤ n)) -
+      tapeBit (decide (i+1 ≤ n)) = 0 := by
+    intro i hi
+    have h := Finset.mem_range.mp hi
+    simp [h.le,Nat.succ_le_of_lt h]
+  rw [Finset.sum_eq_zero (fun i hi => by rw [z i hi,mul_zero])]
+  simp [motorGaps,cell_end,tapeBit]
+
+theorem motor_support {p : ℝ} (hp : 0 < p) (lp : p < 1) (n : ℕ) (x : Fin (n+1) → Bool) :
+    0 < (motorInputs hp lp n).prob x := by
+  change 0 < ∏ i : Fin (n+1), (if x i then cellLevel p n i else 1 - cellLevel p n i)
+  apply Finset.prod_pos
+  intro i _
+  obtain ⟨h,l⟩ := cell_range hp lp (Nat.le_of_lt_succ i.isLt)
+  change 0 < if x i then cellLevel p n i else 1 - cellLevel p n i
+  split <;> linarith
+
+theorem motor_limit (bath : ThermalBath) {B : Type} [Fintype B] [DecidableEq B]
+    (b : B) (d t s : ℝ) (n m : ℕ) (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
+    (w : ℝ) :
+    let p := writeChance d t
+    Tendsto (fun k => ∑ x, (motorInputs hp lp k).prob x *
+      drawWork (motorGaps bath p k) k (tapeLoad x) w) atTop
+      (𝓝 (bath.kT * driveInfo b d t s n m)) := by
+  intro p
+  simp_rw [motor_mean bath p _ _ _ (motor_product hp lp _) w]
+  exact (drive_swaps bath b d t s n m hp lp).2.2
+
+theorem motor_overdraw (bath : ThermalBath) {p : ℝ} (hp : 0 < p) (lp : p < 1) (w : ℝ) :
+    ∀ᶠ n : ℕ in atTop, ∃ x, 0 < (motorInputs hp lp n).prob x ∧
+      w < drawWork (motorGaps bath p n) n (tapeLoad x) w := by
+  filter_upwards [(swap_gap_limit bath hp).eventually (eventually_gt_atTop w),
+    eventually_gt_atTop (0 : ℕ)] with n hn pos
+  cases n with
+  | zero => omega
+  | succ k =>
+    let x : Fin (k+1+1) → Bool := fun i => decide (i.val ≤ k)
+    refine ⟨x,motor_support hp lp _ x,?_⟩
+    have e : tapeLoad x = fun i => decide (i ≤ k) := by
+      funext i
+      by_cases h : i ≤ k+1
+      · simp [tapeLoad,h,x]
+      · simp [tapeLoad,h,show ¬i ≤ k by omega]
+    rw [e,motor_peak]
+    exact hn
+end
+end SwapMotor
+
 end CurrentVote
 
 end FinitePeak
@@ -36507,5 +36702,17 @@ end QuarterField
 #print axioms swap_residual
 #print axioms drive_swaps
 #print axioms swap_gap_limit
+#print axioms tape_twice
+#print axioms motor_conserves
+#print axioms motor_trace
+#print axioms motor_draw
+#print axioms motor_thermal
+#print axioms motor_mean
+#print axioms motor_error
+#print axioms motor_product
+#print axioms motor_peak
+#print axioms motor_support
+#print axioms motor_limit
+#print axioms motor_overdraw
 end
 end SpineCutBudget.Orbit

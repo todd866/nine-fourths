@@ -1634,6 +1634,18 @@ The final error r tends to zero and Q tends to kT times the group mutual informa
 
 The swaps are permutations. The outgoing cells carry the displaced distributions. Heat here means the change of mean energy in the supplied cells at fixed levels. The schedule, fresh cells and external control are inputs. This calculation does not price the work of implementing swaps or restoring the bath, or derive an autonomous interaction.
 
+### Can one fixed update execute the swaps, and how much reserve does it need?
+
+Load the flag followed by N independent thermal bits. At each step swap the flag with the addressed cell, debit the reservoir by the change in tape energy, then advance the cursor. The inverse backs up the cursor and repeats the exchange with the opposite debit. For a fixed gap profile this is one permutation. The interaction order counts visits and requires no external time variable.
+
+By [Orbit.motor_trace](../checks/SpineOrbit.lean#L34410) the word (x₀, …, xₙ) leaves xₙ in the flag and (x₀, …, xₙ₋₁) in the cells. With gaps g₀ through gₙ₋₁, [Orbit.motor_draw](../checks/SpineOrbit.lean#L34430) gives the exact draw
+
+    W = Σⱼ gⱼ (xⱼ − xⱼ₊₁).
+
+For the thermal inputs in [Orbit.motor_product](../checks/SpineOrbit.lean#L34487), the mean tends to kT times the group mutual information by [Orbit.motor_limit](../checks/SpineOrbit.lean#L34529). Yet a string of ones ending in a single zero draws the entire final gap. By [Orbit.motor_overdraw](../checks/SpineOrbit.lean#L34540), for any fixed reserve, all sufficiently long versions of this protocol have a positive probability of exceeding it. This gives no uniform lower bound on that probability.
+
+The real reservoir balance permits overdrafts and can become correlated with the tape. Its mean energy loss alone does not establish a supply of pure work. The model assigns zero energy to the cursor and flag. It supplies the initial cursor position, thermal preparation and spatial profile of gaps. It leaves the generation of that profile and the restoration of these resources open.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1673,6 +1685,17 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Reversible cursor | [Orbit.motor_conserves](../checks/SpineOrbit.lean#L34401) | Every iterate preserves tape energy plus the reservoir balance. | The flag and cursor have zero assigned energy. The real balance can become negative. |
+| Reversible cursor | [Orbit.motor_trace](../checks/SpineOrbit.lean#L34410) | The cursor visits successive cells, moving the preceding bit into each visited cell. | The initial flag is coordinate zero of the input word. |
+| Reversible cursor | [Orbit.motor_draw](../checks/SpineOrbit.lean#L34430) | The reservoir draw on a word sums each gap times the change in occupation of its cell. | The cursor starts at zero and traverses the loaded window once. |
+| Reversible cursor | [Orbit.motor_thermal](../checks/SpineOrbit.lean#L34448) | The programmed gaps give the prescribed thermal occupations. | The gap profile depends on the initial probability and run length. |
+| Reversible cursor | [Orbit.motor_mean](../checks/SpineOrbit.lean#L34459) | Mean reservoir draw equals the earlier sum of mean energy gains. | Only the individual occupations enter this expectation. |
+| Reversible cursor | [Orbit.motor_error](../checks/SpineOrbit.lean#L34473) | The final occupation is p/(N+1). | The input marginals follow the prescribed ladder. |
+| Reversible cursor | [Orbit.motor_product](../checks/SpineOrbit.lean#L34487) | Independent thermal bits realise the required input marginals. | The first bit is the incoming write. |
+| Reversible cursor | [Orbit.motor_peak](../checks/SpineOrbit.lean#L34508) | A word of ones followed by zero draws the full last gap. | This supplies a lower bound on worst-case draw. |
+| Reversible cursor | [Orbit.motor_support](../checks/SpineOrbit.lean#L34520) | Every finite word has positive probability. | The independent preparation has initial occupation strictly between zero and one. |
+| Reversible cursor | [Orbit.motor_limit](../checks/SpineOrbit.lean#L34529) | Mean reservoir draw approaches kT times the collective mutual information. | Independent thermal preparation and the first-slot write law. |
+| Reversible cursor | [Orbit.motor_overdraw](../checks/SpineOrbit.lean#L34540) | Every fixed finite balance is exceeded with positive probability for all sufficiently long runs. | Applies to this family of gap profiles and preparations. |
 | Thermal swaps | [Orbit.cell_gibbs](../checks/SpineOrbit.lean#L34189) | A two-level cell with signed energy difference kT log((1−q)/q) has thermal occupation q. | Both occupations are positive. |
 | Thermal swaps | [Orbit.cell_exchange](../checks/SpineOrbit.lean#L34286) | Swapping a bit with a fresh cell exchanges their laws and preserves independence. | The input law is a product. |
 | Thermal swaps | [Orbit.swap_prefix](../checks/SpineOrbit.lean#L34300) | Each prefix realises the prescribed occupation and accumulated mean energy delivered to the cells. | The protocol supplies fresh Gibbs cells and externally controlled swaps. |
@@ -4693,6 +4716,16 @@ python3 tools/registration_map.py --route Orbit.drive_swaps Orbit.drive_gain
 python3 tools/registration_map.py --route Orbit.drive_swaps Orbit.cell_end
 python3 tools/registration_map.py --route Orbit.drive_swaps Orbit.cell_limit
 python3 tools/registration_map.py --route Orbit.swap_gap_limit Orbit.cell_error
+python3 tools/registration_map.py --route Orbit.motor_draw Orbit.motor_conserves
+python3 tools/registration_map.py --route Orbit.motor_draw Orbit.motor_trace
+python3 tools/registration_map.py --route Orbit.motor_thermal Orbit.cell_gibbs
+python3 tools/registration_map.py --route Orbit.motor_error Orbit.cell_end
+python3 tools/registration_map.py --route Orbit.motor_limit Orbit.motor_product
+python3 tools/registration_map.py --route Orbit.motor_limit Orbit.motor_mean
+python3 tools/registration_map.py --route Orbit.motor_limit Orbit.drive_swaps
+python3 tools/registration_map.py --route Orbit.motor_overdraw Orbit.motor_support
+python3 tools/registration_map.py --route Orbit.motor_overdraw Orbit.motor_peak
+python3 tools/registration_map.py --route Orbit.motor_overdraw Orbit.swap_gap_limit
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
