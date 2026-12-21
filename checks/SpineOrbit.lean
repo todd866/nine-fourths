@@ -15015,6 +15015,177 @@ theorem load_interval_field (initial : Fin n → LadderState ℕ)
     load_geometry initial B z g deep many size hc pos active shape run
   exact ⟨z,f,run,rfl,w,focus,estimate,field⟩
 
+
+def loadCounts (depth size shots : ℝ → ℕ) (s t : ℝ) :=
+  countBank (modes B) initial depth size shots (loadDrive B y g s • ray) t
+
+theorem drive_projection (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (run : LoadRun B y g)
+    {z : Fin n → Fin 4 → ℝ → ℝ} (other : LoadRun B z g) :
+    loadDrive B y g = loadDrive B z g ↔
+      visibleCurrent B y 1 1 0 = visibleCurrent B z 1 1 0 := by
+  constructor
+  · intro h
+    have d := load_deriv B y g pos run 0
+    rw [h] at d
+    exact d.unique (load_deriv B z g pos other 0)
+  intro h
+  obtain ⟨f,nf,wf,ef⟩ := load_profile B y g pos shape run
+  obtain ⟨u,nu,wu,eu⟩ := load_profile B z g pos shape other
+  have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+  have ha : 0 < clockRate B g := Real.sqrt_pos.mpr p
+  have ode (F : Profile) (j : Fin n → Fin 4 → ℝ → ℝ) (ev : FrameFlow B F g j) :
+      Solves F (clockRate B g) := by
+    intro t
+    rw [(frame_shape B F g j ev pos).2,clockRate,Real.sq_sqrt p.le]
+  change initialCurrent B y 1 = initialCurrent B z 1 at h
+  rw [initial_projection B f g y ef nf (by decide : (1 : Fin 4) ≠ 0),
+    initial_projection B u g z eu nu (by decide : (1 : Fin 4) ≠ 0),neg_inj] at h
+  rw [← wf,← wu]
+  funext t
+  apply mul_left_cancel₀ (show 2 * clockRate B g ≠ 0 by positivity)
+  rw [wave,wave,Conformal.Affine.shape f (ode f y ef) nf,
+    Conformal.Affine.shape u (ode u z eu) nu,h]
+
+theorem load_count_limit (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) (size : ℝ → ℕ) (s : ℝ) :
+    inProb (loadCounts initial B y g depth size shots s) (fun t w => countInfo t w)
+      (loadDrive B y g s ^ 2 * power B) := by
+  have e := count_info_limit (modes B) initial deep many size (loadDrive B y g s • ray)
+  rw [Matrix.mulVec_smul,dotProduct_smul,smul_dotProduct,smul_eq_mul,smul_eq_mul,
+    ← mul_assoc,← sq] at e
+  exact e
+
+theorem count_identifies_current (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) (size : ℝ → ℕ) {s : ℝ} (hs : 0 < s)
+    (pos : 0 < g) (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (run : LoadRun B y g) {z : Fin n → Fin 4 → ℝ → ℝ} (other : LoadRun B z g) :
+    (∀ᶠ t in 𝓝[≠] (0 : ℝ), loadCounts initial B y g depth size shots s t =
+      loadCounts initial B z g depth size shots s t) ↔
+      visibleCurrent B y 1 1 0 = visibleCurrent B z 1 1 0 := by
+  rw [← drive_projection B y g pos active shape run other]
+  constructor
+  · intro h
+    have lim := load_count_limit initial B y g deep many size s
+    have same : inProb (loadCounts initial B y g depth size shots s) (fun t w => countInfo t w)
+        (loadDrive B z g s ^ 2 * power B) := by
+      intro ε p
+      apply (load_count_limit initial B z g deep many size s ε p).congr'
+      filter_upwards [h] with t ht
+      rw [ht]
+    have eq := prob_unique lim same
+    obtain ⟨f,nf,wf,ef⟩ := load_profile B y g pos shape run
+    obtain ⟨u,nu,wu,eu⟩ := load_profile B z g pos shape other
+    have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+    have ha : 0 < clockRate B g := Real.sqrt_pos.mpr p
+    have ode (F : Profile) (j : Fin n → Fin 4 → ℝ → ℝ) (ev : FrameFlow B F g j) :
+        Solves F (clockRate B g) := by
+      intro t
+      rw [(frame_shape B F g j ev pos).2,clockRate,Real.sq_sqrt p.le]
+    rw [← wf,← wu] at eq ⊢
+    rw [(level_unique ha hs active f u (ode f y ef) (ode u z eu) nf nu).mp eq]
+  intro e
+  filter_upwards with t
+  rw [loadCounts,loadCounts,e]
+
+def reversedCurrent (i : Fin n) (k : Fin 4) (t : ℝ) := -y i k (-t)
+
+theorem load_reverse (pos : 0 < g) (shape : form B = power B • spatialFrame)
+    (run : LoadRun B y g) : LoadRun B (reversedCurrent y) g := by
+  obtain ⟨f,init,_,ev⟩ := load_profile B y g pos shape run
+  exact frame_load B _ g pos (Conformal.Affine.reverse f) (by simp [Conformal.Affine.reverse,init])
+    (reverse_frame B f g y ev)
+
+theorem current_reversal_iff (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (run : LoadRun B y g) :
+    y = reversedCurrent y ↔ ∀ i k, y i k 0 = 0 := by
+  constructor
+  · intro e i k
+    have h := congrArg (fun z : Fin n → Fin 4 → ℝ → ℝ => z i k 0) e
+    simp only [reversedCurrent,neg_zero] at h
+    linarith
+  intro zero
+  apply load_unique B y g pos active shape (v := fun _ _ => 0) ⟨run,zero⟩
+  exact ⟨load_reverse B y g pos shape run,by simp [reversedCurrent,zero]⟩
+
+
+theorem reversal_counts (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) (size : ℝ → ℕ) {s : ℝ} (hs : 0 < s)
+    (pos : 0 < g) (active : 0 < power B) (shape : form B = power B • spatialFrame)
+    (run : LoadRun B y g) :
+    (∀ᶠ t in 𝓝[≠] (0 : ℝ), loadCounts initial B y g depth size shots s t =
+      loadCounts initial B (reversedCurrent y) g depth size shots s t) ↔
+      visibleCurrent B y 1 1 0 = 0 := by
+  rw [count_identifies_current initial B y g deep many size hs pos active shape run
+    (load_reverse B y g pos shape run)]
+  simp only [visibleCurrent,reversedCurrent,neg_zero,mul_neg,Finset.sum_neg_distrib]
+  constructor <;> intro h <;> linarith
+
+theorem hidden_reversal (pos : 0 < g) (active : 0 < power B)
+    (shape : form B = power B • spatialFrame) (many : 3 < n)
+    {L : ℝ} (hp : 0 < L) :
+    ∃ z, LoadRun B z g ∧ currentLoad B z 1 0 = L ∧ z ≠ reversedCurrent z ∧
+      ∀ (start : Fin n → LadderState ℕ) depth size shots s t,
+        loadCounts start B z g depth size shots s t =
+        loadCounts start B (reversedCurrent z) g depth size shots s t := by
+  let a := clockRate B g
+  let f := Conformal.Affine.symmetric a
+  have init : f.1 0 = 0 := by simp [f,Conformal.Affine.symmetric]
+  have zero : f.d1.1 0 = 0 := by simp [f,symmetric_first]
+  have law (t : ℝ) : f.d1.1 t ^ 2 - f.d1.d1.1 t = g * (modes B).temperature * power B := by
+    have p := mul_pos (mul_pos pos (Conformal.Collective.temperature_pos (modes B))) active
+    exact (symmetric_solves a t).trans (Real.sq_sqrt p.le)
+  have ev := flow_realization B f g pos active shape law
+  obtain ⟨z,hz,hid⟩ := arbitrary_hidden B f g _ ev pos active many hp.le
+  have run := frame_load B z g pos f init hz
+  have level : currentLoad B z 1 0 = L := by
+    rw [load_split B f g z hz pos active (by decide : (1 : Fin 4) ≠ 0),hid]
+    simp [velocity,zero]
+  refine ⟨z,run,level,?_,?_⟩
+  · intro eq
+    have e := (current_reversal_iff B z g pos active shape run).mp eq
+    simp [currentLoad,e] at level
+    exact hp.ne level
+  have j : visibleCurrent B z 1 1 0 = 0 := by
+    change initialCurrent B z 1 = 0
+    rw [initial_projection B f g z hz init (by decide : (1 : Fin 4) ≠ 0),zero,neg_zero]
+  have same := (drive_projection B z g pos active shape run
+    (load_reverse B z g pos shape run)).mpr (by
+      simp only [visibleCurrent,reversedCurrent,neg_zero,mul_neg,Finset.sum_neg_distrib]
+      unfold visibleCurrent at j
+      rw [j,neg_zero])
+  intro start depth size shots s t
+  rw [loadCounts,loadCounts,same]
+
+theorem hidden_threshold (deep : Tendsto depth (𝓝[≠] 0) atTop)
+    (many : enoughCounts shots) (size : ℝ → ℕ) {s : ℝ} (hs : 0 < s)
+    (pos : 0 < g) (active : 0 < power B) (shape : form B = power B • spatialFrame) :
+    (∃ z, LoadRun B z g ∧ z ≠ reversedCurrent z ∧
+      ∀ᶠ t in 𝓝[≠] (0 : ℝ), loadCounts initial B z g depth size shots s t =
+        loadCounts initial B (reversedCurrent z) g depth size shots s t) ↔ 3 < n := by
+  constructor
+  · rintro ⟨z,run,ne,blind⟩
+    have j := (reversal_counts initial B z g deep many size hs pos active shape run).mp blind
+    obtain ⟨f,_,_,ev⟩ := load_profile B z g pos shape run
+    have dim := hidden_dimension B f g z ev pos active
+    rw [ne_eq,current_reversal_iff B z g pos active shape run] at ne
+    push Not at ne
+    obtain ⟨i,k,nz⟩ := ne
+    let v : Fin n → ℝ := fun l => z l k 0
+    have mem : v ∈ LinearMap.ker (spatialRead B) := by
+      rw [LinearMap.mem_ker]
+      funext r
+      change visibleCurrent B z r.succ k 0 = 0
+      rw [run.2.1,j,zero_mul]
+    have nn : (⟨v,mem⟩ : LinearMap.ker (spatialRead B)) ≠ 0 :=
+      fun h => nz (congrArg (fun w : LinearMap.ker (spatialRead B) => w.val i) h)
+    let : Nontrivial (LinearMap.ker (spatialRead B)) := ⟨_,_,nn⟩
+    have h := Module.finrank_pos (R := ℝ) (M := LinearMap.ker (spatialRead B))
+    omega
+  intro hn
+  obtain ⟨z,run,_,ne,eq⟩ := hidden_reversal B g pos active shape hn one_pos
+  exact ⟨z,run,ne,Eventually.of_forall (eq initial depth size shots s)⟩
+
 end CurrentMetric
 
 end CountMetric
@@ -15882,5 +16053,13 @@ end QuarterField
 #print axioms load_clock
 #print axioms load_range
 #print axioms load_interval_field
+#print axioms drive_projection
+#print axioms load_count_limit
+#print axioms count_identifies_current
+#print axioms load_reverse
+#print axioms current_reversal_iff
+#print axioms reversal_counts
+#print axioms hidden_reversal
+#print axioms hidden_threshold
 end
 end SpineCutBudget.Orbit

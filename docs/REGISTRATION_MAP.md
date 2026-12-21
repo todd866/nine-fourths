@@ -663,6 +663,14 @@ The assigned cosmological term is 3(j² − a²). [Orbit.load_interval_field](..
 
 The range belongs to global solutions with the specified stress prescription. A constant metric term can be moved between stress and the cosmological term as in [Orbit.metric_shift](../checks/SpineOrbit.lean#L3635). The count data alone do not fix that convention.
 
+### Can hidden currents alone select a visible direction?
+
+[Orbit.hidden_threshold](../checks/SpineOrbit.lean#L15160) separates the three visible axes from the number n of internal modes. In this active spatial model the projection has rank three. A current history can differ from its reversal while the count laws agree exactly when n exceeds three. The extra freedom is internal.
+
+[Orbit.count_identifies_current](../checks/SpineOrbit.lean#L15059) uses equality of probability laws at all sufficiently weak nonzero drives for one positive probe location. This determines the initial visible current. [Orbit.current_reversal_iff](../checks/SpineOrbit.lean#L15099) tests the entire trajectory instead. It requires every initial current to vanish for reversal symmetry.
+
+[Orbit.hidden_reversal](../checks/SpineOrbit.lean#L15124) constructs a stronger example for n greater than three. The initial load on the reference axis can take any positive value. Reversal changes the underlying currents while preserving the full count distribution at every probe location, drive, depth and sample size. The result concerns this readout and this current law. It leaves open whether another interaction transfers hidden directionality to a durable record.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -702,6 +710,11 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Hidden reversal | [Orbit.hidden_threshold](../checks/SpineOrbit.lean#L15160) | Distinct reversed histories with identical weak-drive count laws exist exactly when n exceeds three. | Active three-axis spatial response, aligned global solutions and adequate sampling. |
+| Hidden reversal | [Orbit.hidden_reversal](../checks/SpineOrbit.lean#L15124) | Any positive initial load can be hidden from the reversal test at every finite setting. | The additional currents lie in the kernel of the spatial projection. |
+| Hidden reversal | [Orbit.reversal_counts](../checks/SpineOrbit.lean#L15112) | The count laws agree under reversal near zero drive iff the initial visible current vanishes. | Fixed positive probe location and a growing count schedule. |
+| Hidden reversal | [Orbit.current_reversal_iff](../checks/SpineOrbit.lean#L15099) | The full current trajectory is invariant under reversal iff every initial current vanishes. | Reversal negates currents and reverses the coordinate argument. |
+| Hidden reversal | [Orbit.count_identifies_current](../checks/SpineOrbit.lean#L15059) | Equality of count laws near zero drive is equivalent to equality of the initial visible current. | One fixed positive location and a common array and coupling. |
 | Initial currents | [Orbit.load_exists](../checks/SpineOrbit.lean#L14878) | A global current solution exists exactly for aligned initial projections with visible magnitude at most the clock rate. | Positive coupling and active spatial response. |
 | Initial currents | [Orbit.load_unique](../checks/SpineOrbit.lean#L14910) | The complete initial current vector fixes the entire solution. | All currents are specified, including hidden components. |
 | Initial currents | [Orbit.load_clock](../checks/SpineOrbit.lean#L14947) | The assigned cosmological term vanishes iff one orientation permits unlimited registrations. | The lower endpoint corresponds to zero initial visible current. |
@@ -2235,6 +2248,12 @@ python3 tools/registration_map.py --route Orbit.load_interval_field Orbit.load_r
 python3 tools/registration_map.py --route Orbit.load_interval_field Orbit.load_clock
 python3 tools/registration_map.py --route Orbit.load_interval_field Orbit.two_point_metric
 python3 tools/registration_map.py --route Orbit.load_clock Orbit.one_direction
+python3 tools/registration_map.py --route Orbit.hidden_threshold Orbit.hidden_dimension
+python3 tools/registration_map.py --route Orbit.hidden_threshold Orbit.load_unique
+python3 tools/registration_map.py --route Orbit.hidden_threshold Orbit.arbitrary_hidden
+python3 tools/registration_map.py --route Orbit.hidden_threshold Orbit.count_error
+python3 tools/registration_map.py --route Orbit.hidden_threshold Orbit.drive_projection
+python3 tools/registration_map.py --route Orbit.hidden_threshold Orbit.level_unique
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
