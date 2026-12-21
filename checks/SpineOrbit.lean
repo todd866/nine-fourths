@@ -18751,6 +18751,185 @@ theorem thermal_components (edge : Fin m → Fin m → Prop) (sites : Fin q → 
 
 end JointSwitch
 
+
+section PhasePacket
+open ThermalDigits.PairBalance.Supply
+open PhaseOrbit.Retarded.Tape.Hidden.Exchange.PhaseFlow.Pointer.Wave.Box.MixedPort.Compare
+  (classicalState classical_entropy)
+open scoped Kronecker
+variable {q : ℕ} {V : Type} [Fintype V] [DecidableEq V]
+
+noncomputable def packetScale (q : ℕ) : ℂ := ↑(Real.sqrt (Fintype.card (Bits q) : ℝ))⁻¹
+
+noncomputable def phaseBasis (q : ℕ) : Matrix (Bits q) (Bits q) ℂ :=
+  Matrix.of fun i b => packetScale q * wordPhase b i
+
+theorem packet_scale (q : ℕ) :
+    star (packetScale q) * packetScale q = (Fintype.card (Bits q) : ℂ)⁻¹ := by
+  have eq : (Real.sqrt (Fintype.card (Bits q) : ℝ))⁻¹ *
+      (Real.sqrt (Fintype.card (Bits q) : ℝ))⁻¹ = (Fintype.card (Bits q) : ℝ)⁻¹ := by
+    rw [← mul_inv,← sq,Real.sq_sqrt (by positivity)]
+  simpa [packetScale] using congrArg (fun r : ℝ => (r : ℂ)) eq
+
+theorem packet_unit (q : ℕ) : (phaseBasis q)ᴴ * phaseBasis q = 1 := by
+  ext i j
+  have e (k : Bits q) : star (phaseBasis q k i) * phaseBasis q k j =
+      (Fintype.card (Bits q) : ℂ)⁻¹ * (wordPhase i k * wordPhase j k) := by
+    rw [phaseBasis,Matrix.of_apply,Matrix.of_apply,← packet_scale]
+    rcases word_real i k with h|h <;> simp [h] <;> ring
+  simp only [Matrix.mul_apply,conjTranspose_apply,e,← Finset.mul_sum,Matrix.one_apply]
+  by_cases same : i = j
+  · subst j
+    have one (k : Bits q) : wordPhase i k * wordPhase i k = 1 := by
+      rcases word_real i k with h|h <;> simp [h]
+    simp only [one,Finset.sum_const,Finset.card_univ,nsmul_eq_mul,mul_one,ite_true]
+    rw [inv_mul_cancel₀ (by positivity)]
+  rw [word_cancel i j same,ite_eq_right same,mul_zero]
+
+theorem packet_joint_unit (q : ℕ) (V : Type) [Fintype V] [DecidableEq V] :
+    (phaseBasis q ⊗ₖ (1 : Matrix V V ℂ))ᴴ * (phaseBasis q ⊗ₖ (1 : Matrix V V ℂ)) = 1 := by
+  rw [conjTranspose_kronecker,← mul_kronecker_mul,packet_unit,conjTranspose_one,mul_one,
+    one_kronecker_one]
+
+noncomputable def phasePacket (p : ProbDist (Bits q × V)) :=
+  unitaryConjDensity (packet_joint_unit q V) (classicalState p)
+
+theorem packet_entropy (p : ProbDist (Bits q × V)) :
+    vonNeumannEntropy (phasePacket p) = shannonEntropy p := by
+  rw [phasePacket,vonNeumann_unitaryConj,classical_entropy]
+
+theorem phase_swap (i b : Bits q) : wordPhase b i = wordPhase i b := by
+  simp [wordPhase,Bool.and_comm]
+
+theorem packet_entry (p : ProbDist (Bits q × V)) (i j : Bits q) (v w : V) :
+    (phasePacket p).mat (i,v) (j,w) =
+      if v = w then ∑ b : Bits q, (p.prob (b,v) : ℂ) * (wordPhase i b * wordPhase j b) *
+        (Fintype.card (Bits q) : ℂ)⁻¹ else 0 := by
+  simp only [phasePacket,unitaryConjDensity,unitaryConj,classicalState]
+  rw [Matrix.mul_apply,Fintype.sum_prod_type]
+  simp only [mul_diagonal,kroneckerMap_apply,conjTranspose_apply,Matrix.one_apply]
+  conv => rhs; arg 3; rw [← Finset.sum_const_zero (s := (Finset.univ : Finset (Bits q)))]
+  rw [← Finset.sum_ite_irrel]
+  apply Finset.sum_congr rfl
+  intro b _
+  rw [Finset.sum_eq_single v]
+  · by_cases e : v = w
+    · subst w
+      simp only [ite_true,mul_one,phaseBasis,Matrix.of_apply]
+      rw [phase_swap i b,phase_swap j b,← packet_scale]
+      rcases word_real j b with h|h <;> simp [h] <;> ring
+    simp [e,Ne.symm e]
+  · intro l _ ne; simp [Ne.symm ne]
+  simp
+
+theorem packet_pinched (p : ProbDist (Bits q × V)) :
+    pinchDensity Prod.fst (phasePacket p) =
+      classicalState (ProbDist.uniform.prod (FeedbackBound.sndMarginal p)) := by
+  apply DensityMatrix.ext
+  ext ⟨i,v⟩ ⟨j,w⟩
+  rw [pinchDensity_mat,pinch_apply,packet_entry]
+  by_cases a : i = j
+  · subst j
+    have one (b : Bits q) : wordPhase i b * wordPhase i b = 1 := by
+      rcases word_real i b with h|h <;> simp [h]
+    by_cases b : v = w
+    · subst w
+      simp [one,classicalState,ProbDist.prod,ProbDist.uniform,FeedbackBound.sndMarginal,
+        Finset.mul_sum,mul_comm]
+    simp [b,classicalState]
+  simp [a,classicalState]
+
+noncomputable def packetDeficit (p : ProbDist (Bits q × V)) :=
+  vonNeumannEntropy (pinchDensity Prod.fst (phasePacket p)) - vonNeumannEntropy (phasePacket p)
+
+theorem packet_balance (p : ProbDist (Bits q × V)) :
+    packetDeficit p = q * Real.log 2 + shannonEntropy (FeedbackBound.sndMarginal p) -
+      shannonEntropy p := by
+  rw [packetDeficit,packet_pinched,classical_entropy,packet_entropy,shannonEntropy_prod,
+    shannonEntropy_uniform]
+  simp [Bits,Real.log_pow]
+
+theorem packet_complete (p : ProbDist (Bits q × V)) :
+    IsBlockDiagonal Prod.fst (phasePacket p).mat ↔
+      p = ProbDist.uniform.prod (FeedbackBound.sndMarginal p) := by
+  rw [← vonNeumann_pinch_eq_iff,packet_pinched,classical_entropy,packet_entropy,
+    shannonEntropy_prod,shannonEntropy_uniform]
+  constructor
+  · intro eq
+    have le := shannonEntropy_le_log_card (FeedbackBound.fstMarginal p)
+    have info := FeedbackBound.mutualInfo_nonneg p
+    unfold FeedbackBound.mutualInfo at info
+    have u := (NearThreshold.shannonEntropy_eq_log_card_iff_uniform
+      (FeedbackBound.fstMarginal p)).mp (by linarith)
+    have ind := (FeedbackBound.mutualInfo_eq_zero_iff p).mp
+      (by unfold FeedbackBound.mutualInfo; linarith)
+    rw [u] at ind
+    exact ind
+  intro eq
+  conv => rhs; rw [eq,shannonEntropy_prod,shannonEntropy_uniform]
+
+theorem packet_reset {X : Type} [Fintype X] (law : ProbDist X)
+    (word : X → Bits q) (view : X → V) (bath : ThermalBath) (Q : ℝ) :
+    let p := pushDist (fun x => (word x,view x)) law
+    RecordRecovery.ClearGiven bath law word view (fun _ => false) Q ↔
+      bath.kT * (q * Real.log 2 - packetDeficit p) ≤ Q := by
+  intro p
+  have same : FeedbackBound.sndMarginal p = pushDist view law := by
+    have e : pushDist Prod.snd p = pushDist view law := by
+      unfold p
+      rw [pushDist_pushDist]; rfl
+    rw [← e]
+    ext v
+    simp [FeedbackBound.sndMarginal,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  rw [RecordRecovery.clear_given_iff,packet_balance,same]
+  rw [show (q : ℝ) * Real.log 2 - (q * Real.log 2 + shannonEntropy (pushDist view law) -
+    shannonEntropy p) = shannonEntropy p - shannonEntropy (pushDist view law) by ring]
+
+noncomputable def packetProbe (q : ℕ) :=
+  unitaryConjDensity (packet_unit q) (classicalState (ProbDist.pointMass (fun _ => false)))
+
+theorem packet_probe (q : ℕ) :
+    vonNeumannEntropy (packetProbe q) = 0 ∧
+    ∀ i j, (packetProbe q).mat i j = (Fintype.card (Bits q) : ℂ)⁻¹ := by
+  constructor
+  · rw [packetProbe,vonNeumann_unitaryConj,classical_entropy,shannonEntropy_pointMass]
+  intro i j
+  simp only [packetProbe,unitaryConjDensity,unitaryConj,classicalState]
+  rw [Matrix.mul_apply,← packet_scale]
+  rw [Finset.sum_eq_single (fun _ => false)]
+  · simp [mul_diagonal,ProbDist.pointMass,phaseBasis,wordPhase,mul_comm]
+  · intro b _ h; simp [mul_diagonal,ProbDist.pointMass,h]
+  simp
+
+/-- Joint matrix with the observer's label left in place. -/
+theorem packet_control (p : ProbDist (Bits q × V)) (i j : Bits q) (v w : V) :
+    (phasePacket p).mat (i,v) (j,w) =
+      if v = w then ∑ b : Bits q, (p.prob (b,v) : ℂ) *
+        unitaryConj (wordUnit id b) (packetProbe q).mat i j else 0 := by
+  rw [packet_entry]
+  split
+  · apply Finset.sum_congr rfl
+    intro b _
+    rw [unitaryConj,wordUnit,diagonal_conjTranspose,mul_diagonal,diagonal_mul,Pi.star_apply,
+      (packet_probe q).2]
+    simp only [id_eq]
+    rcases word_real j b with h|h <;> simp [h] <;> ring
+  rfl
+
+theorem packet_witness (p : ProbDist (Bits q × V)) :
+    0 < packetDeficit p ↔ ∃ i j : Bits q, ∃ v : V,
+      i ≠ j ∧ (phasePacket p).mat (i,v) (j,v) ≠ 0 := by
+  rw [packetDeficit,sub_pos,vonNeumann_pinch_gt_iff]
+  constructor
+  · rintro ⟨⟨i,v⟩,⟨j,w⟩,ne,h⟩
+    by_cases eq : v = w
+    · subst w; exact ⟨i,j,v,ne,h⟩
+    exact (h (by rw [packet_entry,ite_eq_right eq])).elim
+  rintro ⟨i,j,v,ne,h⟩
+  exact ⟨(i,v),(j,v),ne,h⟩
+
+end PhasePacket
+
 end CurrentVote
 
 end FinitePeak
@@ -19804,5 +19983,18 @@ end QuarterField
 #print axioms component_channel
 #print axioms component_design
 #print axioms thermal_components
+#print axioms packet_scale
+#print axioms packet_unit
+#print axioms packet_joint_unit
+#print axioms packet_entropy
+#print axioms phase_swap
+#print axioms packet_entry
+#print axioms packet_pinched
+#print axioms packet_balance
+#print axioms packet_complete
+#print axioms packet_reset
+#print axioms packet_probe
+#print axioms packet_control
+#print axioms packet_witness
 end
 end SpineCutBudget.Orbit

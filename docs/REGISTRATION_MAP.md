@@ -860,6 +860,14 @@ Assign each basis state a binary label. [Orbit.word_switch](../checks/SpineOrbit
 
 [Orbit.component_channel](../checks/SpineOrbit.lean#L18677) gives the ideal heat threshold q kT ln 2 for clearing the whole word while retaining just the comparisons. This is a cost of the specified reset. The controlled phase operation itself is reversible. The argument does not assign that heat to dephasing or derive a spacetime clock.
 
+### What does a retained observation reveal about dephasing?
+
+Take any finite joint distribution of a q-bit sign word and an observer’s record. Prepare a probe with one basis state per word and equal amplitudes. [Orbit.packet_probe](../checks/SpineOrbit.lean#L18891) and [Orbit.packet_control](../checks/SpineOrbit.lean#L18905) show that the same reversible sign coupling used above yields a joint state with a separate block for each observed value. [Orbit.packet_entropy](../checks/SpineOrbit.lean#L18797) identifies its entropy with the joint classical entropy. No Gibbs preparation is needed.
+
+[Orbit.packet_complete](../checks/SpineOrbit.lean#L18852) proves a converse for this probe. All the blocks are diagonal exactly when the word is uniform and independent of the record. A uniform word alone can hide a correlation with the observer. For example, a record containing a copy of the word identifies every applied phase. Averaging away the record would conceal that distinction.
+
+Let C be the additional von Neumann entropy in nats that full dephasing would produce with the record retained. [Orbit.packet_witness](../checks/SpineOrbit.lean#L18919) detects positive C by an off-diagonal entry in a single observation block. [Orbit.packet_reset](../checks/SpineOrbit.lean#L18871) gives the exact threshold kT (q ln 2 − C) for clearing the original word given only the classical record. Each nat of remaining coherence measured this way lowers that threshold by kT. The probe is a diagnostic here. Its quantum state is unavailable as side information in the reset and its own preparation and disposal are outside the budget.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -899,6 +907,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Conditional coherence | [Orbit.packet_probe](../checks/SpineOrbit.lean#L18891) | The probe has zero entropy and equal nonzero matrix entries across all word labels. | One basis state per possible word. |
+| Conditional coherence | [Orbit.packet_control](../checks/SpineOrbit.lean#L18905) | The joint output is the word-controlled phase operation on the probe with the classical view retained. | Arbitrary finite joint law. Blocks carry their observation probabilities. |
+| Conditional coherence | [Orbit.packet_entropy](../checks/SpineOrbit.lean#L18797) | The joint output entropy equals the Shannon entropy of the word and view. | Full set of word labels. |
+| Conditional coherence | [Orbit.packet_pinched](../checks/SpineOrbit.lean#L18825) | Removing residual coherence gives the uniform diagonal probe times the original view marginal. | No ensemble symmetry required. |
+| Conditional coherence | [Orbit.packet_complete](../checks/SpineOrbit.lean#L18852) | The output has no residual coherence exactly when the word is uniform and independent of the view. | Specified coherent probe with all labels represented. |
+| Conditional coherence | [Orbit.packet_reset](../checks/SpineOrbit.lean#L18871) | The ideal clearing threshold equals kT times q ln 2 less the remaining entropy gain from dephasing, in nats. | Only the specified classical view is kept. |
+| Conditional coherence | [Orbit.packet_witness](../checks/SpineOrbit.lean#L18919) | A strictly positive remaining entropy gain is equivalent to an off-diagonal entry within some observation block. | Blocks of zero probability cannot witness it. |
 | Joint oscillator preparation | [Orbit.turn_group](../checks/SpineOrbit.lean#L18517) | Reversing any selected set of components is an involution preserving all observed comparisons. | Unanchored sign network. |
 | Joint oscillator preparation | [Orbit.turn_word](../checks/SpineOrbit.lean#L18538) | Hidden component reversals implement every bit mask on the relative signs. | One sampled site per hidden component and a separate reference. |
 | Joint oscillator preparation | [Orbit.joint_uniform](../checks/SpineOrbit.lean#L18551) | The entire relative sign word is uniform and independent of the comparison record. | Preparation invariant under every selected component reversal. |
@@ -2738,6 +2753,13 @@ python3 tools/registration_map.py --route Orbit.thermal_components Orbit.turn_gr
 python3 tools/registration_map.py --route Orbit.joint_uniform Orbit.turn_word
 python3 tools/registration_map.py --route Orbit.word_average Orbit.word_cancel
 python3 tools/registration_map.py --route Orbit.word_switch Orbit.sign_switch
+python3 tools/registration_map.py --route Orbit.packet_control Orbit.wordUnit
+python3 tools/registration_map.py --route Orbit.packet_control Orbit.packet_probe
+python3 tools/registration_map.py --route Orbit.packet_complete Orbit.packet_entropy
+python3 tools/registration_map.py --route Orbit.packet_complete Orbit.packet_pinched
+python3 tools/registration_map.py --route Orbit.packet_reset Orbit.packet_balance
+python3 tools/registration_map.py --route Orbit.packet_witness Orbit.packet_entry
+python3 tools/registration_map.py --route Orbit.packet_joint_unit Orbit.word_cancel
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
