@@ -1,3 +1,4 @@
+import Unification.Spine.OscillatorMass
 import Unification.AreaCollision
 import Unification.Cosmology
 import Unification.GravityRecord
@@ -11,7 +12,7 @@ import Mathlib.Tactic.Ring
 /-!
 # The physics spine
 
-Five results about records, scale and horizons, each derived from explicit premises.
+Record, oscillator and horizon bounds under explicit physical hypotheses.
 
 **Canonical spine entry point:** For the unified seven-item capstone theorem across the whole
 repository, see `Unification.Spine.emergent_spacetime` (`Unification/Spine.lean`), which reuses
@@ -22,7 +23,8 @@ from this module.
    energy density bounded by `C / L²`. Identifying this with the observed cosmological constant
    is a CONJECTURE.
 2. `horizon_record_budget`: the record budget of a horizon is its area in Planck units.
-   `G` is an input.
+   `G` is an input. The optional `oscillator_scale_bound` connects reciprocal mixing
+   to the assumed product count through this budget and a separate mass calibration.
 3. `classical_cut` and `measurement_ceiling`: a record that says only which block a state is
    in splits the Shannon entropy, and for a `k`-coordinate cut with `k < n` nothing decodes
    the cut back to the state.
@@ -31,7 +33,7 @@ from this module.
 5. `two_rate_exit_times`: two different Hubble rates give two different horizon exit times.
    No claim is made about the observed Hubble tension.
 
-Everything is restated from, or built directly on, `Unification.AreaCollision`,
+The original five arguments build on `Unification.AreaCollision`,
 `Unification.BlackHole`, `Unification.GravityRecord`, `Unification.Cosmology`,
 `Unification.LowPassEnergy` and `Unification.MeasurementCentre`. The one exception is the
 no-decoding statement for a coordinate cut, which is proved here from a pigeonhole argument.
@@ -237,6 +239,56 @@ theorem horizon_record_budget {Cell : Type*} (pc : BlackHole.PhysicalConstants) 
       exact hover
     exact ⟨(hcap.1 hb).2, (hcap.1 hb).1⟩
 
+/-! ### 2a. From a collective spectral gap to the conditional budget
+
+The calibration identifies the rest energy of the whole Schwarzschild
+system in Planck units with this mode's half-gap. This is an extra physical
+hypothesis. A laboratory gap by itself does not make a horizon. -/
+
+/-- The existing heat bound expressed in total reciprocal coupling power. -/
+theorem oscillator_budget {ι Cell : Type*} {g b : ι → ℝ} {S p E a M : ℝ}
+    (power : HasSum (fun i => g i ^ 2) S)
+    (mode : OscillatorMass.Mode g p (-p) E a b) (ha : a ≠ 0)
+    (hM : 0 < M) (calibration : M^2 = E^2 - p^2)
+    (reg : Registration.Registrar Cell) (R : Registration.Record Cell)
+    (temp : reg.kT = 1 / (8 * Real.pi * M))
+    (budget : reg.recordHeat R ≤ M / 2) :
+    (R.card : ℝ) ≤ 4 * Real.pi * S / Real.log 2 := by
+  have hg : M^2 = S := by linarith only [calibration, mode.product ha power]
+  have ht : reg.kT = BlackHole.naturalUnits.kB *
+      BlackHole.hawkingTemp BlackHole.naturalUnits M := by
+    rw [BlackHole.hawkingTemp_natural]
+    simpa [BlackHole.naturalUnits] using temp
+  have hb : reg.recordHeat R ≤ BlackHole.massEnergy BlackHole.naturalUnits M / 2 := by
+    simpa [BlackHole.massEnergy,BlackHole.naturalUnits] using budget
+  have cap := horizon_record_budget BlackHole.naturalUnits hM reg ht R
+  have bound := cap.1 hb
+  rw [← cap.2.2.1, BlackHole.bhBits_natural, hg] at bound
+  exact bound
+
+/-- If all products of the assumed scaling require distinct registered
+    cells, quadratic coupling power forces an explicit size bound.
+    The exponent and the requirement on distinct cells are both inputs. -/
+theorem oscillator_scale_bound {ι Cell : Type*} {g b : ι → ℝ} {S p E a M B : ℝ}
+    (power : HasSum (fun i => g i ^ 2) S)
+    (mode : OscillatorMass.Mode g p (-p) E a b) (ha : a ≠ 0)
+    (hM : 0 < M) (calibration : M^2 = E^2 - p^2)
+    (reg : Registration.Registrar Cell) (R : Registration.Record Cell)
+    (temp : reg.kT = 1 / (8 * Real.pi * M))
+    (budget : reg.recordHeat R ≤ M / 2)
+    (W : Registration.WholeProductScaling) {n : ℕ} (hn : 1 ≤ n) (hn0 : W.N0 ≤ n)
+    (writes : W.r n ≤ R.card) (growth : S ≤ B * (n : ℝ)^2) :
+    W.C * (n : ℝ)^((1 : ℝ)/4) ≤ 4 * Real.pi * B / Real.log 2 := by
+  have bound := oscillator_budget power mode ha hM calibration reg R temp budget
+  have h := ((W.lower_bound n hn0).trans writes).trans bound
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
+  rw [← Registration.rpow_nine_fourths_div_sq n hn, ← mul_div_assoc]
+  apply (div_le_iff₀ (by positivity : 0 < (n : ℝ)^2)).mpr
+  refine h.trans ?_
+  rw [div_mul_eq_mul_div, mul_assoc (4 * Real.pi) B]
+  exact div_le_div_of_nonneg_right
+    (mul_le_mul_of_nonneg_left growth (by positivity)) (Real.log_pos one_lt_two).le
+
 /-! ### 3. The classical cut -/
 
 section ClassicalCut
@@ -427,3 +479,5 @@ end Unification.PhysicsSpine
 #print axioms Unification.PhysicsSpine.grain_nests_energy
 #print axioms Unification.PhysicsSpine.faster_expansion_exits_earlier
 #print axioms Unification.PhysicsSpine.two_rate_exit_times
+#print axioms Unification.PhysicsSpine.oscillator_budget
+#print axioms Unification.PhysicsSpine.oscillator_scale_bound

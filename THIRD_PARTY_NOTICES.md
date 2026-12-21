@@ -1,8 +1,22 @@
 # Third-party notices
 
-This repository is released under the Apache License 2.0 as described in the file `LICENSE`.
-The files listed below contain adapted material from other Apache-2.0 sources. Each such file
-says so at the top of its module docstring, names the source files, and marks its changes.
+The repository's own code is covered by [LICENSE](LICENSE). The following
+adaptations retain their upstream notices and licences.
+
+## harfe/fixed-point-theorems-lean4
+
+[Source revision 93a3eed3364281a9dbf9652bb52356a8db65057c](https://github.com/harfe/fixed-point-theorems-lean4/tree/93a3eed3364281a9dbf9652bb52356a8db65057c/FixedPointTheorems)
+is copyright 2026 harfe and licensed under [MIT](https://github.com/harfe/fixed-point-theorems-lean4/blob/93a3eed3364281a9dbf9652bb52356a8db65057c/LICENSE).
+The full copyright and permission notice is reproduced in each file.
+
+| Local file | Upstream file |
+|---|---|
+| [CubicalPrep](lean/mathlib/Vendor/Harfe/CubicalPrep.lean) | `FixedPointTheorems/cubical_sperner_prep.lean` |
+| [CubicalSperner](lean/mathlib/Vendor/Harfe/CubicalSperner.lean) | `FixedPointTheorems/cubical_sperner.lean` |
+
+Both files use a local namespace, scoped instances, adjusted imports,
+normalised trailing whitespace and declaration audits. The combinatorial
+proof supplies the fully labelled simplex used in [CubeCover](lean/mathlib/Unification/CubeCover.lean).
 
 ## google-research/symmetric-q-stability-lean
 
