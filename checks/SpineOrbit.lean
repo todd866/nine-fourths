@@ -28278,6 +28278,278 @@ theorem serial_capacity (K q d t : ℕ) :
 
 end RecordDirections
 
+section ReversibleRecord
+variable {A : Type} [AddCommGroup A] {n : ℕ}
+
+def coupleRecord (n : ℕ) : (A × A × (Fin n → A)) ≃ (A × A × (Fin n → A)) where
+  toFun x := (x.1,x.2.1 + (x.1 + ∑ i, x.2.2 i),x.2.2)
+  invFun x := (x.1,x.2.1 - (x.1 + ∑ i, x.2.2 i),x.2.2)
+  left_inv x := by simp
+  right_inv x := by simp
+
+def collective (x : A × (Fin n → A)) := (coupleRecord n (x.1,0,x.2)).2
+
+theorem collective_decode (x : A × (Fin n → A)) :
+    (collective x).1 - ∑ i, (collective x).2 i = x.1 := by
+  simp [collective,coupleRecord]
+
+theorem collective_injective : Function.Injective (collective (A := A) (n := n)) := by
+  intro x y h
+  have eq := collective_decode x
+  rw [h,collective_decode] at eq
+  exact Prod.ext eq.symm (by have hh := congrArg Prod.snd h; exact hh)
+
+variable [Fintype A] [DecidableEq A] (p : ProbDist A)
+
+noncomputable def maskedInput (n : ℕ) := p.prod (ProbDist.uniform (Ω := Fin n → A))
+
+theorem collective_clear (n : ℕ) (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (maskedInput p n) Prod.fst collective 0 Q ↔ 0 ≤ Q := by
+  have inj : Function.Injective (fun x : A × (Fin n → A) => (x.1,collective x)) :=
+    fun _ _ h => collective_injective (congrArg Prod.snd h)
+  rw [RecordRecovery.clear_given_iff,shannonEntropy_push_of_injective inj,
+    shannonEntropy_push_of_injective collective_injective,sub_self,mul_zero]
+
+variable {Y : Type} [Fintype Y] [DecidableEq Y]
+
+theorem controlled_joint (f : A × (Fin n → A) → Y)
+    (same : ∀ a, pushDist (fun u => f (a,u)) ProbDist.uniform =
+      pushDist (fun u => f (0,u)) ProbDist.uniform) :
+    pushDist (fun x => (x.1,f x)) (maskedInput p n) =
+      p.prod (pushDist (fun u => f (0,u)) ProbDist.uniform) := by
+  ext ⟨a,y⟩
+  change _ = p.prob a * _
+  rw [← same a]
+  simp only [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,maskedInput,
+    ProbDist.prod,Prod.mk.injEq,Finset.mul_sum,mul_ite,mul_zero]
+  simp [ite_and]
+
+omit [DecidableEq A] in
+theorem mask_uniform (f : (Fin n → A) → Y) (v : Fin n → A) :
+    pushDist (fun u => f (u + v)) ProbDist.uniform = pushDist f ProbDist.uniform := by
+  ext y
+  simp only [pushDist_prob,Finset.sum_filter,ProbDist.uniform]
+  exact Equiv.sum_comp (Equiv.addRight v) (fun u => if f u = y then _ else 0)
+
+def PartialView (g : A × (Fin n → A) → Y) : Prop :=
+  (∀ a b u, g (a,u) = g (b,u)) ∨
+    ∃ j, ∀ a u v, (∀ i, i ≠ j → u i = v i) → g (a,u) = g (a,v)
+
+theorem partial_blind (g : A × (Fin n → A) → Y) (miss : PartialView g) :
+    pushDist (fun x => (x.1,g (collective x))) (maskedInput p n) =
+      p.prod (pushDist (fun u => g (collective (0,u))) ProbDist.uniform) := by
+  apply controlled_joint
+  intro a
+  rcases miss with blind | ⟨j,blind⟩
+  · congr 1
+    funext u
+    exact blind _ _ _
+  · let v : Fin n → A := fun i => if i = j then a else 0
+    rw [← mask_uniform (fun u => g (collective (0,u))) v]
+    congr 1
+    funext u
+    simp only [collective,coupleRecord,Equiv.coe_fn_mk,zero_add,Pi.add_apply,Finset.sum_add_distrib]
+    have eq : ∑ i, v i = a := by simp [v]
+    rw [eq,add_comm a]
+    apply blind
+    intro i ne
+    simp [v,ne]
+
+theorem partial_price (g : A × (Fin n → A) → Y) (miss : PartialView g)
+    (bath : ThermalBath) (Q : ℝ) :
+    RecordRecovery.ClearGiven bath (maskedInput p n) Prod.fst (g ∘ collective) 0 Q ↔
+      bath.kT * shannonEntropy p ≤ Q := by
+  have eq := partial_blind p g miss
+  have marg := congrArg sndDist eq
+  rw [sndDist_prod] at marg
+  unfold sndDist at marg
+  rw [pushDist_pushDist] at marg
+  rw [RecordRecovery.clear_given_iff]
+  change bath.kT * (shannonEntropy (pushDist (fun x => (x.1,g (collective x))) _) -
+    shannonEntropy (pushDist (Prod.snd ∘ fun x => (x.1,g (collective x))) _)) ≤ _ ↔ _
+  rw [eq,marg,shannonEntropy_prod,add_sub_cancel_right]
+
+theorem full_correlation (n : ℕ) :
+    RegistrationCore.mutualInfo (pushDist (fun x => (x.1,collective x)) (maskedInput p n)) =
+      shannonEntropy p := by
+  let J := pushDist (fun x => (x.1,collective x)) (maskedInput p n)
+  have f : fstDist J = p := by
+    unfold J fstDist
+    rw [pushDist_pushDist]
+    exact fstDist_prod _ _
+  have s : shannonEntropy (sndDist J) = shannonEntropy J := by
+    have inj : Function.Injective (fun x : A × (Fin n → A) => (x.1,collective x)) :=
+      fun _ _ h => collective_injective (congrArg Prod.snd h)
+    unfold J sndDist
+    rw [pushDist_pushDist,shannonEntropy_push_of_injective inj]
+    exact shannonEntropy_push_of_injective collective_injective _
+  change RegistrationCore.mutualInfo J = _
+  rw [RegistrationCore.mutualInfo,s,shannonEntropy_eq_add_condEntropy J,f,add_sub_cancel_right]
+
+theorem partial_law (g : A × (Fin n → A) → Y) (miss : PartialView g) :
+    pushDist g (pushDist collective (maskedInput p n)) =
+      pushDist (fun u => g (collective (0,u))) ProbDist.uniform := by
+  have marg := congrArg sndDist (partial_blind p g miss)
+  rw [sndDist_prod] at marg
+  unfold sndDist at marg
+  rw [pushDist_pushDist] at marg
+  rw [pushDist_pushDist]
+  exact marg
+
+omit [DecidableEq A] in
+theorem flat_product (n : ℕ) :
+    maskedInput (ProbDist.uniform (Ω := A)) n = ProbDist.uniform := by
+  ext x
+  simp [maskedInput,ProbDist.prod,ProbDist.uniform,mul_comm]
+
+theorem flat_collective (n : ℕ) :
+    pushDist collective (maskedInput (ProbDist.uniform (Ω := A)) n) = ProbDist.uniform := by
+  rw [flat_product]
+  ext y
+  let e := Equiv.ofBijective (collective (A := A) (n := n))
+    (Finite.injective_iff_bijective.mp collective_injective)
+  rw [pushDist_prob]
+  have eq : Finset.univ.filter (fun x => collective x = y) = {e.symm y} := by
+    ext x
+    simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_singleton]
+    exact e.eq_symm_apply.symm
+  rw [eq,Finset.sum_singleton]
+  rfl
+
+theorem internal_correlation (hn : 0 < n) :
+    RegistrationCore.mutualInfo (pushDist collective (maskedInput p n)) =
+      Real.log (Fintype.card A) - shannonEntropy p := by
+  have miss : PartialView (Prod.fst : A × (Fin n → A) → A) :=
+    Or.inr ⟨⟨0,hn⟩,fun _ _ _ _ => rfl⟩
+  let J := pushDist collective (maskedInput p n)
+  have f : fstDist J = ProbDist.uniform := by
+    unfold J fstDist
+    rw [partial_law p _ miss,← partial_law ProbDist.uniform _ miss,flat_collective,
+      ← flat_product]
+    exact fstDist_prod _ _
+  have s : sndDist J = ProbDist.uniform := by
+    unfold J sndDist
+    rw [pushDist_pushDist]
+    exact sndDist_prod _ _
+  have h : shannonEntropy J = shannonEntropy p + shannonEntropy (ProbDist.uniform (Ω := Fin n → A)) := by
+    unfold J
+    rw [shannonEntropy_push_of_injective collective_injective,maskedInput,shannonEntropy_prod]
+  have chain := shannonEntropy_eq_add_condEntropy J
+  rw [f,shannonEntropy_uniform,h] at chain
+  change RegistrationCore.mutualInfo J = _
+  rw [RegistrationCore.mutualInfo,s]
+  linarith
+
+theorem partial_flat (g : A × (Fin n → A) → Y) (miss : PartialView g) :
+    pushDist g (pushDist collective (maskedInput p n)) = pushDist g ProbDist.uniform := by
+  rw [partial_law p _ miss,← partial_law ProbDist.uniform _ miss,flat_collective]
+
+theorem record_partition (hn : 0 < n) :
+    RegistrationCore.mutualInfo (pushDist (fun x => (x.1,collective x)) (maskedInput p n)) +
+    RegistrationCore.mutualInfo (pushDist collective (maskedInput p n)) =
+      Real.log (Fintype.card A) := by
+  rw [full_correlation,internal_correlation p hn]
+  ring
+
+theorem quantum_record_control {X B : Type} [Fintype X] [DecidableEq X] [Fintype B]
+    [DecidableEq B] (G : QuantumHistory X B) {t : ℕ} (code : (Fin t → B) ↪ A)
+    (n : ℕ) :
+    let law := pushDist code (G.seqDist t)
+    vonNeumannEntropy (G.state t) - vonNeumannEntropy G.ρ₀ ≤
+      RegistrationCore.mutualInfo
+        (pushDist (fun x => (x.1,collective x)) (maskedInput law n)) := by
+  intro law
+  rw [full_correlation,show law = _ from rfl,shannonEntropy_push_of_injective code.injective]
+  exact G.entropy_le_seqDist t
+
+def pairedModes {m : ℕ} (x : A × (Fin n → A) × (Fin m → A)) :=
+  (collective (x.1,x.2.1),collective (x.1,x.2.2))
+
+noncomputable def pairSupply (n m : ℕ) :=
+  p.prod ((ProbDist.uniform (Ω := Fin n → A)).prod (ProbDist.uniform (Ω := Fin m → A)))
+
+omit [Fintype A] [DecidableEq A] in
+theorem paired_injective (n m : ℕ) :
+    Function.Injective (pairedModes (A := A) (n := n) (m := m)) := by
+  intro x y h
+  have l := collective_injective (congrArg Prod.fst h)
+  have h' := congrArg Prod.snd h
+  have r := collective_injective h'
+  simp only [Prod.mk.injEq] at l r
+  exact Prod.ext l.1 (Prod.ext l.2 r.2)
+
+theorem pair_left (n m : ℕ) :
+    pushDist (fun x => (x.1,x.2.1)) (pairSupply p n m) = maskedInput p n := by
+  ext ⟨a,u⟩
+  simp only [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,pairSupply,maskedInput,
+    ProbDist.prod,Prod.mk.injEq,ite_and]
+  simp [← Finset.mul_sum,ProbDist.sum_eq_one]
+
+theorem pair_right (n m : ℕ) :
+    pushDist (fun x => (x.1,x.2.2)) (pairSupply p n m) = maskedInput p m := by
+  ext ⟨a,u⟩
+  simp only [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,pairSupply,maskedInput,
+    ProbDist.prod,Prod.mk.injEq,ite_and]
+  simp [← Finset.mul_sum,← Finset.sum_mul,ProbDist.sum_eq_one]
+
+theorem paired_information (n m : ℕ) :
+    RegistrationCore.mutualInfo (pushDist pairedModes (pairSupply p n m)) =
+      shannonEntropy p := by
+  let J := pushDist pairedModes (pairSupply p n m)
+  have l : fstDist J = pushDist collective (maskedInput p n) := by
+    unfold J fstDist
+    rw [← pair_left p n m,pushDist_pushDist,pushDist_pushDist]
+    rfl
+  have r : sndDist J = pushDist collective (maskedInput p m) := by
+    unfold J sndDist
+    rw [← pair_right p n m,pushDist_pushDist,pushDist_pushDist]
+    rfl
+  change RegistrationCore.mutualInfo J = _
+  rw [RegistrationCore.mutualInfo,← sub_eq_iff_eq_add'.mpr
+    (shannonEntropy_eq_add_condEntropy J)]
+  rw [l,r,show J = _ from rfl,shannonEntropy_push_of_injective (paired_injective n m),
+    shannonEntropy_push_of_injective collective_injective,
+    shannonEntropy_push_of_injective collective_injective]
+  simp only [maskedInput,pairSupply,shannonEntropy_prod]
+  ring
+
+theorem paired_partial (m : ℕ) (g : A × (Fin n → A) → Y) (miss : PartialView g) :
+    pushDist (fun x => (g (pairedModes x).1,(pairedModes x).2)) (pairSupply p n m) =
+      (pushDist g ProbDist.uniform).prod (pushDist collective (maskedInput p m)) := by
+  have law (a : A) : pushDist (fun u => g (collective (a,u))) ProbDist.uniform =
+      pushDist g ProbDist.uniform := by
+    have e := partial_flat (ProbDist.pointMass a) g miss
+    rw [pushDist_pushDist] at e
+    rw [← e]
+    ext y
+    simp [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,maskedInput,
+      ProbDist.prod,ProbDist.pointMass,ite_mul]
+    rw [Finset.sum_eq_single a]
+    · simp
+    · intro b _ ne; simp [ne]
+    · simp
+  ext ⟨y,z⟩
+  have h (a : A) : ∑ u, (if g (collective (a,u)) = y then ProbDist.uniform.prob u else 0) =
+      (pushDist g ProbDist.uniform).prob y := by
+    rw [← law a,pushDist_prob,Finset.sum_filter]
+  change _ = (pushDist g ProbDist.uniform).prob y * _
+  conv_rhs =>
+    arg 2
+    rw [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  conv_lhs =>
+    rw [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type]
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  simp only [Fintype.sum_prod_type,pairedModes,Prod.mk.injEq,pairSupply,maskedInput,ProbDist.prod]
+  rw [Finset.sum_comm,Finset.mul_sum]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [← h a,Finset.sum_mul]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  by_cases hu : g (collective (a,u)) = y <;> by_cases hv : collective (a,v) = z <;>
+    simp [hu,hv,mul_left_comm]
+
+end ReversibleRecord
+
 end CurrentVote
 
 end FinitePeak
@@ -30004,5 +30276,25 @@ end QuarterField
 #print axioms three_rows_iff
 #print axioms shadow_capacity
 #print axioms serial_capacity
+#print axioms collective_decode
+#print axioms collective_injective
+#print axioms collective_clear
+#print axioms controlled_joint
+#print axioms mask_uniform
+#print axioms partial_blind
+#print axioms partial_price
+#print axioms full_correlation
+#print axioms partial_law
+#print axioms flat_product
+#print axioms flat_collective
+#print axioms internal_correlation
+#print axioms partial_flat
+#print axioms record_partition
+#print axioms quantum_record_control
+#print axioms paired_injective
+#print axioms pair_left
+#print axioms pair_right
+#print axioms paired_information
+#print axioms paired_partial
 end
 end SpineCutBudget.Orbit

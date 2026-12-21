@@ -24,6 +24,8 @@ Stated by the author on 18 December 2026. The glosses are a reading; the mathema
 
 **The first question.** For an oscillatory system the first question is how logic is encoded in oscillatory modes: how dimensions are used as logical rules. That is how such a system is programmed as a computer, and it is how biology and physics work.
 
+**What the record does upstream.** The author's question for the thermodynamics of a high-dimensional system coupled to a low-dimensional system is “how an efficient record creates efficient correlations in high dimensional reversible dynamics”. Test what relationships the record can organise through reversible interaction, as well as what it takes to store and clear it. (Author, 21 December 2026.)
+
 **One whole, infinitely many modes.** With no structure the substrate is both one-dimensional and infinite-dimensional. It is one undivided thing and has infinitely many possible modes of oscillation. As it folds, it gains dimensions in which differences can be expressed and information can be stored. (Author, 19 December 2026.)
 
 **A language upstream of the physical descriptions.** The author's proposal is that unification has stalled in part because the mathematics of one physical description is expected to express the others. Different folds can encode different rules, as in a computer language. The resulting descriptions can be mutually incompatible. Look for an abstract geometry of oscillation upstream of them, specify its operations and the types each fold exposes, and use Lean to check how the descriptions arise and where they can be composed. (Author, 19 December 2026.)

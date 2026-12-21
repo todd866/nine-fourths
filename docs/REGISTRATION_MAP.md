@@ -1345,6 +1345,18 @@ For K alternatives give each of d directions q distinguishable values per regist
 
 Combine this independent coding constraint with the [contact chart](#what-changes-when-the-spatial-dimension-varies). [Orbit.chart_minimum](../checks/SpineOrbit.lean#L28230) gives the minimum probe row count and spatial dimension for a single registration as **max(3, ⌈log_q K⌉)** for q ≥ 2 and K positive. [Orbit.three_rows_iff](../checks/SpineOrbit.lean#L28243) shows exactly when three rows suffice. The chart supplies one time coordinate, at least two spatial directions, the origin field test and unbounded comoving information growth with replenished probes. Coding alone does not select three. A two-dimensional horizon section and a universe with two spatial directions are different objects. Comparing their energy costs requires a separate physical law.
 
+### Can a small record organise a relationship across many reversible modes?
+
+Take one fair bit R. Prepare two groups, each with a blank target and any finite number of independent fair bits. In each group add R and the parity of that group's bits to its target modulo two. The operation retains R and the other bits and has an inverse on every input. Each complete group now has parity R. Either group alone looks uniformly random. Together their parities always agree.
+
+[Orbit.paired_information](../checks/SpineOrbit.lean#L28495) gives the general statement for an arbitrary record distribution on a finite abelian group. The two groups share exactly H(R) nats. [Orbit.paired_partial](../checks/SpineOrbit.lean#L28516) proves independence from the entire second group for any observation of the first that ignores even one coordinate. The group sizes can differ. The order of the correlation can grow while the amount of shared information remains fixed.
+
+For a single group, [Orbit.record_partition](../checks/SpineOrbit.lean#L28447) separates two quantities. The record and the full group share H(R). The target and all its masks share log(cardinality) − H(R). A fixed record imposes a definite internal relation but carries no random information between independently prepared groups. A uniform record reverses this allocation.
+
+The thermodynamic distinction is observable in the reset budget. Keeping a full group permits conditional clearing at zero heat by [Orbit.collective_clear](../checks/SpineOrbit.lean#L28306). Keeping only a partial view costs at least kT H(R) by [Orbit.partial_price](../checks/SpineOrbit.lean#L28358). Clearing the controller leaves the encoded information elsewhere. [Orbit.quantum_record_control](../checks/SpineOrbit.lean#L28454) connects a losslessly encoded sequence of measurement outcomes to this classical control operation.
+
+The model assumes independent uniform masks, a blank target in each group and access to a collective sum. It does not derive the interaction, pay for preparing the targets, or bound the number of local operations. The exact efficiency here is shared information per unit of record entropy for a nonconstant record. Energy efficiency and quantum entanglement require separate tests.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1384,6 +1396,14 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Record control | [Orbit.collective_decode](../checks/SpineOrbit.lean#L28292) | A record controls a reversible addition. Subtracting the mask sum recovers it. | One target starts at zero. |
+| Record control | [Orbit.partial_flat](../checks/SpineOrbit.lean#L28443) | Every view missing a coordinate has the same law as under uniform independent modes. | The masks are uniform and independent. |
+| Record control | [Orbit.record_partition](../checks/SpineOrbit.lean#L28447) | Record-to-group information plus target-to-mask information equals log alphabet size. | At least one mask. |
+| Record control | [Orbit.paired_information](../checks/SpineOrbit.lean#L28495) | Two groups driven by a common record share exactly the entropy of the record. | Independent preparations conditional on the record. |
+| Record control | [Orbit.paired_partial](../checks/SpineOrbit.lean#L28516) | Omitting one coordinate of the first group breaks all statistical dependence on the second. | The observer has no separate access to the controller. |
+| Record control | [Orbit.partial_price](../checks/SpineOrbit.lean#L28358) | Clearing with only a partial view requires kT times the record entropy. | The side information is retained. |
+| Record control | [Orbit.collective_clear](../checks/SpineOrbit.lean#L28306) | The complete group allows zero-heat conditional clearing. | This leaves the record recoverable in the group. |
+| Record control | [Orbit.quantum_record_control](../checks/SpineOrbit.lean#L28454) | A losslessly coded quantum history can control correlations at least as large as the quantum entropy gain. | Uses classical measurement outcomes and a prepared reversible coupling. |
 | Events and capacity | [Orbit.trigger_unique](../checks/SpineOrbit.lean#L28162) | The first positive return rule fixes a unique interval at every rung. | Assumes access to the relative phase and a positive gap throughout. |
 | Events and capacity | [Orbit.trigger_readout](../checks/SpineOrbit.lean#L28193) | Accumulated event phases recover all sequential measurement operators. | Supplies the ladder advances, phase control and number of samples. |
 | Events and capacity | [Orbit.shadow_capacity](../checks/SpineOrbit.lean#L28259) | Resolving all hidden starts requires at least as many joint record values as starts. | Retention of all distinctions is required only on the indicated family. |
@@ -4022,6 +4042,10 @@ python3 tools/registration_map.py --route Orbit.trigger_readout Orbit.first_beat
 python3 tools/registration_map.py --route Orbit.trigger_readout Orbit.track_rises
 python3 tools/registration_map.py --route Orbit.shadow_capacity Orbit.hidden_branches
 python3 tools/registration_map.py --route Orbit.three_rows_iff Orbit.chart_minimum
+python3 tools/registration_map.py --route Orbit.paired_partial Orbit.mask_uniform
+python3 tools/registration_map.py --route Orbit.paired_information Orbit.collective_injective
+python3 tools/registration_map.py --route Orbit.quantum_record_control Orbit.full_correlation
+python3 tools/registration_map.py --route Orbit.partial_price Orbit.partial_blind
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
