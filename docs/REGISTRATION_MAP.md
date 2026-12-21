@@ -555,6 +555,14 @@ Use the phase difference to initialize the reversible memory controller. At the 
 
 Where does alignment come from? Start with independent uniform phases x and y and independent auxiliary memory a. The reversible exchange sends (x, y, a) to (x, x+a, y−x) modulo L. A blank auxiliary gives exact alignment. The former difference moves into the auxiliary. [Orbit.phase_resource](../checks/SpineOrbit.lean#L12595) proves that any such finite reversible preparation must increase auxiliary entropy by at least the mutual information created between the phases. [Orbit.pair_resource](../checks/SpineOrbit.lean#L12613) attains equality. For exact alignment the increase is log L nats. [Orbit.exchange_bill](../checks/SpineOrbit.lean#L12551) prices a subsequent reset of the outgoing auxiliary. The exchange itself has no assigned mechanical cost.
 
+### Does the horizon area determine directional retention?
+
+[Orbit.pair_contrast_field](../checks/SpineOrbit.lean#L12820) gives a negative answer within this model. Use one pair of phase registers throughout each horizon history. At each step a system unitary precedes a controlled translation of both registers by the same amount. The size of each register is a multiple of the product of the numbers of distinct labels used through the end of that history.
+
+[Orbit.pair_system](../checks/SpineOrbit.lean#L12710) and [Orbit.pair_information](../checks/SpineOrbit.lean#L12740) recover the original reduced system dynamics and the mutual information between the system and its registers. [Orbit.pair_register](../checks/SpineOrbit.lean#L12724) keeps the entire two-register marginal fixed. Consequently the change in system–pair mutual information agrees with the history entropy change throughout the protected interval. Under the existing geometry and NoGap equalities, [Orbit.pair_field](../checks/SpineOrbit.lean#L12785) makes the area test for that change equivalent to the field equation for every initial relative phase law.
+
+Use the final phase difference to initialize the separate binary contact experiment. When the register size exceeds the original device’s return time, exact alignment preserves a directional signal there and independent uniform phases give blindness. The area test cannot distinguish those preparations. This comparison uses the same quantum history and a separately prepared contact ring. It supplies neither the initial phase correlation nor the geometry.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -594,6 +602,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Paired horizon | [Orbit.pair_contrast_field](../checks/SpineOrbit.lean#L12820) | The conditional field equivalence allows identical area tests with opposite retention outcomes from the final phase readout. | NoGap and geometric hypotheses, sufficient register size, separate binary gate ring. |
+| Paired horizon | [Orbit.pair_field](../checks/SpineOrbit.lean#L12785) | Einstein’s equation is equivalent to the area law for the change in system–pair mutual information for every relative phase law. | Dimension at least three, NoGap and the supplied measurer field. Sizes are multiples of the schedule requirement. |
+| Paired horizon | [Orbit.pair_gain_eq](../checks/SpineOrbit.lean#L12777) | The correlation gain of a reused pair gives the horizon history entropy increase. | The register schedule protects the entire specified interval. |
+| Paired horizon | [Orbit.pair_information](../checks/SpineOrbit.lean#L12740) | System–pair mutual information equals the one-register result after every step. | Initial common phase uniform, difference independent. |
+| Paired horizon | [Orbit.pair_register](../checks/SpineOrbit.lean#L12724) | The full density matrix of the two phase registers stays fixed. | Both undergo identical controlled translations, interleaved with system unitaries. |
+| Paired horizon | [Orbit.pair_system](../checks/SpineOrbit.lean#L12710) | The system follows the same reduced dynamics as with one register. | Holds even after the protected interval. |
+| Paired horizon | [Orbit.pair_timing](../checks/SpineOrbit.lean#L12747) | Reading the phase difference recovers the initial probability law at every step. | A statistical statement for the supplied initial law. |
 | Relative phase | [Orbit.pair_contrast](../checks/SpineOrbit.lean#L12574) | The same reduced quantum channel permits either directional retention or blindness at recurrence. | A common controlled translation, uniform absolute phases and a separate binary contact ring. |
 | Relative phase | [Orbit.pair_average](../checks/SpineOrbit.lean#L12496) | Tracing out the two phase registers gives exactly the existing cyclic average. | The initial phase pair is diagonal and independent of the quantum input. |
 | Relative phase | [Orbit.pair_preserved](../checks/SpineOrbit.lean#L12515) | The joint phase readout law survives the controlled translation. | Each branch translates both registers by the same amount. |
@@ -1967,6 +1982,14 @@ python3 tools/registration_map.py --route Orbit.pair_contrast Orbit.tie_rate
 python3 tools/registration_map.py --route Orbit.pair_resource Orbit.exchange_law
 python3 tools/registration_map.py --route Orbit.pair_resource Orbit.shared_information
 python3 tools/registration_map.py --route Orbit.exchange_bill Orbit.shared_uniform
+python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.pair_timing
+python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.phase_bound
+python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.pair_information
+python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.pair_factor
+python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.safe_schedule
+python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.field
+python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.movePair_entropy
+python3 tools/registration_map.py --route Orbit.pair_contrast_field Orbit.first_positive
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition

@@ -12626,6 +12626,218 @@ theorem pair_resource (ν : ProbDist (ZMod L)) (t : ℕ) (ρ : DensityMatrix J) 
   rw [fst,snd,(shared_marginals ν).2.2,shared_information,shannonEntropy_uniform,ZMod.card]
   exact ⟨(shared_marginals ν).1,(shared_marginals ν).2.1,(shared_marginals ν).2.2,rfl⟩
 
+
+section PairHistory
+
+variable {B : Type} [Fintype B] [DecidableEq B] (G : QuantumHistory J B)
+  (ν : ProbDist (ZMod L)) (drive : ℕ → J → ZMod L)
+
+def movePair (ρ : DensityMatrix (J × PhasePair L)) : DensityMatrix (J × PhasePair L) where
+  mat := ρ.mat.submatrix (pairMotion speed 1).symm (pairMotion speed 1).symm
+  posSemidef := ρ.posSemidef.submatrix _
+  trace_eq_one := by
+    change (∑ p, ρ.mat ((pairMotion speed 1).symm p) ((pairMotion speed 1).symm p)) = 1
+    rw [Equiv.sum_comp (pairMotion speed 1).symm (fun p => ρ.mat p p)]
+    exact ρ.trace_eq_one
+
+theorem movePair_entropy (ρ : DensityMatrix (J × PhasePair L)) :
+    vonNeumannEntropy (movePair speed ρ) = vonNeumannEntropy ρ := by
+  let σ := (pairMotion speed 1)⁻¹
+  apply entropy_conj (U := σ.permMatrix ℂ)
+  · rw [conjTranspose_permMatrix,← permMatrix_mul,mul_inv_cancel,permMatrix_one]
+  rw [conjTranspose_permMatrix]
+  unfold Equiv.Perm.permMatrix
+  rw [PEquiv.toMatrix_toPEquiv_mul,PEquiv.mul_toMatrix_toPEquiv]
+  rfl
+
+omit [Fintype B] [DecidableEq B] in
+theorem pair_extended (m : ℕ) :
+    let U := G.U m ⊗ₖ (1 : Matrix (PhasePair L) (PhasePair L) ℂ)
+    Uᴴ * U = 1 := by
+  simp only [conjTranspose_kronecker,conjTranspose_one,← Matrix.mul_kronecker_mul,
+    G.unitary m,Matrix.one_mul,one_kronecker_one]
+
+def pairRun : ℕ → DensityMatrix (J × PhasePair L)
+  | 0 => kronDensity G.ρ₀ (classicalState (sharedPhase ν))
+  | m+1 => movePair (drive m) (unitaryConjDensity (pair_extended (L := L) G m) (pairRun m))
+
+omit [Fintype B] [DecidableEq B] in
+theorem pair_total (m : ℕ) :
+    vonNeumannEntropy (pairRun G ν drive m) =
+      vonNeumannEntropy G.ρ₀ + vonNeumannEntropy (classicalState (sharedPhase ν)) := by
+  induction m with
+  | zero => rw [pairRun,entropy_kron]
+  | succ m ih =>
+    rw [pairRun,movePair_entropy,← ih]
+    exact entropy_conj (pair_extended (L := L) G m) rfl
+
+theorem pair_local (U : Matrix J J ℂ) (R : Matrix (J × PhasePair L) (J × PhasePair L) ℂ)
+    (a b : PhasePair L) (i j : J) :
+    unitaryConj (U ⊗ₖ (1 : Matrix (PhasePair L) (PhasePair L) ℂ)) R (i,a) (j,b) =
+      ∑ l, (∑ h, U i h * R (h,a) (l,b)) * Uᴴ l j := by
+  simp [unitaryConj,conjTranspose_kronecker,Matrix.mul_apply,Matrix.kroneckerMap_apply,
+    Fintype.sum_prod_type,Matrix.one_apply]
+
+omit [Fintype B] [DecidableEq B] in
+theorem pair_factor (m : ℕ) (i j : J) (a b : PhasePair L) :
+    (pairRun G ν drive m).mat (i,a) (j,b) =
+      (stored ProbDist.uniform G drive m).mat (i,a.1) (j,b.1) *
+        (classicalState ν).mat (relative a) (relative b) := by
+  induction m generalizing i j a b with
+  | zero =>
+    rcases a with ⟨x,y⟩
+    rcases b with ⟨w,z⟩
+    by_cases h : x = w
+    · subst w
+      by_cases g : y = z
+      · subst z
+        simp [pairRun,kronDensity,stored,joint,shift,classicalState,shared_density,
+          relative,ProbDist.uniform,ZMod.card,mul_assoc]
+      simp [pairRun,kronDensity,stored,joint,shift,classicalState,relative,g]
+    simp [pairRun,kronDensity,stored,joint,shift,classicalState,h]
+  | succ m ih =>
+    simp only [pairRun,stored,movePair,moved,unitaryConjDensity,submatrix_apply,
+      pairMotion,shift,Equiv.coe_fn_symm_mk,one_smul,pair_local,local_entry,ih,
+      relative,sub_sub_sub_cancel_right]
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro l _
+    rw [mul_right_comm _ ((G.U m)ᴴ l j),Finset.sum_mul]
+    simp only [mul_assoc,Finset.sum_mul]
+
+
+omit [Fintype B] [DecidableEq B] in
+theorem pair_system (m : ℕ) :
+    margL (pairRun G ν drive m) = margL (stored ProbDist.uniform G drive m) := by
+  apply DensityMatrix.ext
+  ext i j
+  simp only [margL,partialTraceRight_apply,Fintype.sum_prod_type,pair_factor,relative,
+    ← Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro a _
+  have norm : (∑ b, (classicalState ν).mat (b-a) (b-a)) = 1 :=
+    (Equiv.sum_comp (Equiv.subRight a) (fun b => (classicalState ν).mat b b)).trans
+      (classicalState ν).trace_eq_one
+  rw [norm,mul_one]
+
+omit [Fintype B] [DecidableEq B] in
+theorem pair_register (m : ℕ) :
+    margM (pairRun G ν drive m) = classicalState (sharedPhase ν) := by
+  apply DensityMatrix.ext
+  ext ⟨a,b⟩ ⟨c,e⟩
+  have h := congrArg (fun R => R.mat a c) (blind_register G drive m)
+  simp only [margM,partialTraceLeft_apply] at h
+  simp only [margM,partialTraceLeft_apply,pair_factor,← Finset.sum_mul,h]
+  by_cases eq : a = c
+  · subst c
+    by_cases g : b = e
+    · subst e
+      simp [classicalState,relative,ProbDist.uniform,shared_density,ZMod.card]
+    simp [classicalState,relative,g]
+  simp [classicalState,eq]
+
+omit [Fintype B] [DecidableEq B] in
+theorem pair_information (m : ℕ) :
+    CutStationarity.mutualInfo (pairRun G ν drive m) =
+      CutStationarity.mutualInfo (stored ProbDist.uniform G drive m) := by
+  rw [accumulated,CutStationarity.mutualInfo,pair_register,pair_system,pair_total]
+  ring
+
+omit [Fintype B] [DecidableEq B] in
+theorem pair_timing (m : ℕ) :
+    pushDist relative (diagDist (margM (pairRun G ν drive m))) = ν := by
+  rw [pair_register]
+  have e : diagDist (classicalState (sharedPhase ν)) = sharedPhase ν := by
+    ext z
+    simp [diagDist,classicalState]
+  rw [e]
+  exact (shared_marginals ν).2.2
+
+
+theorem pair_window {a b : ℕ} (h : a ≤ b) (size : places G b ∣ L) :
+    let run := pairRun G ν (stride G L)
+    CutStationarity.mutualInfo (run b) - CutStationarity.mutualInfo (run a) =
+      vonNeumannEntropy (G.state b) - vonNeumannEntropy (G.state a) := by
+  dsimp only
+  have safe := safe_schedule G size
+  rw [pair_information,pair_information,accumulated,accumulated,
+    reuse _ _ _ safe le_rfl,reuse _ _ _ safe h]
+  ring
+
+def pairGain {H : Measurer d} (D : Reading H) (k : Fin d → ℝ)
+    (law : ProbDist (ZMod L)) :=
+  let hist := (D.quantum.quantum k).hist
+  let run := pairRun hist law (stride hist L)
+  CutStationarity.mutualInfo (run (D.cut.pencil k).q) -
+    CutStationarity.mutualInfo (run (D.cut.pencil k).p)
+
+def requiredSlots {H : Measurer d} (D : Reading H) (k : Fin d → ℝ) :=
+  places (D.quantum.quantum k).hist (D.cut.pencil k).q
+
+theorem pair_gain_eq {H : Measurer d} (D : Reading H) (k : Fin d → ℝ)
+    (size : requiredSlots D k ∣ L) :
+    pairGain D k ν = entropy D k := by
+  unfold pairGain
+  dsimp only
+  rw [pair_window _ ν (D.cut.pencil k).hpq size]
+  simp only [entropy,produced,density_eq]
+
+theorem pair_field {M : Type} {region : Geometry.Region M d} {ms : MeasurerField region}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (floor : ℕ) :
+    (∃ Λ : ℝ, ∀ x : M,
+      region.R x - ((1 / 2 : ℝ) * minkowskiTrace (region.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • region.T x) ↔
+      ∀ x k, IsNull k → ∀ (N : ℕ) [NeZero N], floor < N → requiredSlots (R x) k ∣ N →
+        ∀ law : ProbDist (ZMod N), pairGain (R x) k law =
+          (ms.measurer x).η * (ms.measurer x).deltaA k := by
+  rw [field R E hd]
+  constructor
+  · intro area x k hk N _ _ enough law
+    rw [pair_gain_eq law _ _ enough,area x k hk]
+  intro all x k hk
+  let n := requiredSlots (R x) k
+  have pos : 0 < n := places_pos _ _
+  have ge : floor < n * (floor+1) := by
+    exact lt_of_lt_of_le (Nat.lt_succ_self floor) (Nat.le_mul_of_pos_left _ pos)
+  let : NeZero (n * (floor+1)) := ⟨(Nat.zero_lt_of_lt ge).ne'⟩
+  have dv : requiredSlots (R x) k ∣ n * (floor+1) := dvd_mul_right _ _
+  have a := all x k hk _ ge dv ProbDist.uniform
+  rwa [pair_gain_eq _ _ _ dv] at a
+
+
+def endPhase {H : Measurer d} (D : Reading H) (k : Fin d → ℝ)
+    (law : ProbDist (ZMod L)) :=
+  let hist := (D.quantum.quantum k).hist
+  pushDist relative (diagDist (margM (pairRun hist law (stride hist L) (D.cut.pencil k).q)))
+
+def contrastingRecords {H : Measurer d} (D : Reading H) (k : Fin d → ℝ)
+    (p : ProbDist Bool) (m N : ℕ) [NeZero (2*m)] [NeZero N] :=
+  let scan := fun law : ProbDist (ZMod N) =>
+    timedLaw (endPhase D k law) p (1 : Fin (2*m)) (m+m)
+  blind (scan ProbDist.uniform) ∧ ¬ blind (scan (ProbDist.pointMass 0))
+
+theorem pair_contrast_field {M : Type} {region : Geometry.Region M d} {ms : MeasurerField region}
+    (R : ∀ x, Reading (ms.measurer x)) (E : ∀ x, NoGap (R x)) (hd : 3 ≤ d)
+    (P : LadderState ℕ) (extra m : ℕ) [NeZero (2*m)]
+    (ne : (1 : Fin (2*m)) ≠ -1) (hm : 1 < m) :
+    (∃ Λ : ℝ, ∀ x : M,
+      region.R x - ((1 / 2 : ℝ) * minkowskiTrace (region.R x)) • minkowskiMatrix d +
+        Λ • minkowskiMatrix d = (8 * Real.pi * newtonG ms.ħ ms.η) • region.T x) ↔
+      ∀ x k, IsNull k → ∀ (N : ℕ) [NeZero N], m+m < N → requiredSlots (R x) k ∣ N →
+        (∀ law : ProbDist (ZMod N), pairGain (R x) k law =
+          (ms.measurer x).η * (ms.measurer x).deltaA k) ∧
+        contrastingRecords (R x) k (gateTies P (centre_inside fullBand).1 (extra+2) 0 0) m N := by
+  rw [pair_field R E hd (m+m)]
+  constructor
+  · intro area x k hk N _ long enough
+    refine ⟨area x k hk N long enough,?_⟩
+    simp only [contrastingRecords,endPhase,pair_timing]
+    exact (phase_contrast P extra m ne hm long).2
+  exact fun h x k hk N _ long enough => (h x k hk N long enough).1
+
+end PairHistory
+
 end Latch
 
 end Direction
@@ -13376,5 +13588,18 @@ end Chart
 #print axioms pair_contrast
 #print axioms phase_resource
 #print axioms pair_resource
+#print axioms movePair_entropy
+#print axioms pair_extended
+#print axioms pair_total
+#print axioms pair_local
+#print axioms pair_factor
+#print axioms pair_system
+#print axioms pair_register
+#print axioms pair_information
+#print axioms pair_timing
+#print axioms pair_window
+#print axioms pair_gain_eq
+#print axioms pair_field
+#print axioms pair_contrast_field
 end
 end SpineCutBudget.Orbit
