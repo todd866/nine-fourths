@@ -69,13 +69,19 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 | Memory reuse | [StreamReset.area_cost](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L179) | Clearing costs more than the absolute temperature-scaled entropy–area target. | Calibrated coupled controller with specified initial data and no retained record. |
 | Memory reuse | [StreamReset.reuse_correlated](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L236) | Cumulative heat plus the temperature-scaled sum of mutual information obeys a linear lower bound. | Fixed probes, finite memory and the same two marginals at every step. |
 | Memory reuse | [StreamReset.unbounded_heat](../lean/mathlib/Unification/RegistrationHeat/StreamReset.lean#L253) | Cumulative heat tends to infinity. | Each incoming pair is independent of the current finite memory at a fixed probe setting. |
-| Ladder contact | [PairBalance.reversible](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L24) | Repeating the contact undoes it. | Keep the same probe and ladder. |
-| Ladder contact | [PairBalance.conserves](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L28) | Total excitation count stays fixed. | The probe gap equals one ladder step. |
-| Ladder contact | [PairBalance.classification](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L90) | The ladder marginal returns exactly for geometric weights. | Independent input with positive excitation odds q. |
-| Ladder contact | [PairBalance.joint](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L101) | Stationarity of the ladder restores the joint input law. | Independent probe and stationary ladder marginal. |
-| Ladder contact | [PairBalance.long_run](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L135) | The limiting average distribution is stationary. | Fresh identical probes and normalized pointwise limits of time averages. |
-| Ladder contact | [PairBalance.digits](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L167) | The measured digits have the independent thermal law. | Stationarity and residue-class readout. |
-| Ladder contact | [PairBalance.observed_schedule](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L186) | The limiting law fixes the digit entropy limit. Separation and passivity select powers of the radix. | Normalized average limit, residue readout and a phase law representing the outgoing spectrum. |
+| Ladder contact | [PairBalance.reversible](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L25) | Repeating the contact undoes it. | Keep the same probe and ladder. |
+| Ladder contact | [PairBalance.conserves](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L29) | Total excitation count stays fixed. | The probe gap equals one ladder step. |
+| Ladder contact | [PairBalance.classification](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L91) | The ladder marginal returns exactly for geometric weights. | Independent input with positive excitation odds q. |
+| Ladder contact | [PairBalance.joint](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L102) | Stationarity of the ladder restores the joint input law. | Independent probe and stationary ladder marginal. |
+| Ladder contact | [PairBalance.long_run](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L136) | The limiting average distribution is stationary. | Fresh identical probes and normalized pointwise limits of time averages. |
+| Ladder contact | [PairBalance.digits](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L168) | The measured digits have the independent thermal law. | Stationarity and residue-class readout. |
+| Ladder contact | [PairBalance.observed_schedule](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L187) | The limiting law fixes the digit entropy limit. Separation and passivity select powers of the radix. | Normalized average limit, residue readout and a phase law representing the outgoing spectrum. |
+| Ladder contact | [PairBalance.coalescence](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L236) | Any two initial laws approach the same cumulative probabilities at every fixed level. | Fresh independent probes, fixed odds strictly between zero and one. |
+| Ladder contact | [PairBalance.converges](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L276) | Each level population converges to its geometric weight. | Arbitrary normalized starting ladder and subcritical probes. |
+| Ladder contact | [PairBalance.total_variation](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L296) | The sum of absolute population errors tends to zero. | No finite initial energy or entropy bound required. The same contact assumptions apply. |
+| Ladder contact | [PairBalance.readout](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L325) | Each finite register converges to the thermal digit distribution. | Read the residue classes after each contact. |
+| Ladder contact | [PairBalance.register_entropy](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L350) | Entropy converges at every fixed register depth. | Finite alphabet and the same residue readout. |
+| Ladder contact | [PairBalance.thermal_readout](../lean/mathlib/Unification/RegistrationHeat/PairBalance.lean#L360) | The limiting register entropies approach Bose entropy. Separation and passivity select the radix powers. | Take the contact limit first. The schedule criterion also uses the supplied spectral representation. |
 
 ## How the proofs connect
 
@@ -91,7 +97,9 @@ An excited two-state probe gives a ladder one quantum. A ground-state probe take
 
 Suppose the average level populations in the second experiment converge and retain total mass one. Shifting the average by one contact changes only its endpoints, so the limiting marginal is stationary. Balance at the ground level and then each successive level gives p(n+1) = q p(n), where q is the probe’s excited-to-ground odds. Normalization forces q below one and fixes p(0) = 1 − q.
 
-This derives the geometric distribution used by the digit model. The harmonic spacing result still requires separation and passivity at every depth. It selects relative harmonics for encoding records. The probe odds, the absolute physical frequency, convergence and the link to horizon geometry remain separate inputs or open questions.
+For 0 < q < 1 the snapshots themselves converge from any normalized starting distribution. Compare the probabilities of lying below level n for two starting laws. After a contact this difference is a weighted average of the differences at n−1 and n+1, with zero difference at the lower boundary. A decaying exponential bound plus an arbitrarily small tail allowance makes the difference vanish at fixed n. Comparing with the stationary law and summing the absolute errors gives convergence in total variation.
+
+At fixed register depth the digit probabilities and entropy therefore converge. Increasing the depth **after** this limit gives the Bose entropy. This argument leaves open simultaneous growth of the two indices and convergence of the full ladder entropy. The harmonic spacing result still requires separation and passivity at every depth. It selects relative harmonics for encoding records. The probe odds, the absolute physical frequency and the link to horizon geometry remain separate inputs or open questions.
 
 ## What the two probes measure
 
@@ -122,6 +130,8 @@ python3 tools/registration_map.py --build .lake/registration.jsonl --baseline or
 python3 tools/registration_map.py --find "zero exported"
 python3 tools/registration_map.py --route PhaseOrbit.einstein_iff_orbit PhaseOrbit.squeeze
 python3 tools/registration_map.py --route PhaseOrbit.squeeze PhaseOrbit.average_eq
+python3 tools/registration_map.py --route PairBalance.thermal_readout PairBalance.transport
+python3 tools/registration_map.py --route PairBalance.thermal_readout ThermalDigits.entropy_limit
 python3 tools/registration_map.py --route PairBalance.observed_schedule PairBalance.shift
 python3 tools/registration_map.py --route PairBalance.observed_schedule Shared.Ladder.selected
 python3 tools/registration_map.py --route QuadratureStreams.observed_stress Driven.field
