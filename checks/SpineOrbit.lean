@@ -11517,6 +11517,231 @@ theorem calibration_inverse (hn : 0 < n) {j : ℕ} (hj : 0 < j) (ne : (1 : Fin r
   rw [visit_law] at bound
   exact (mul_le_mul_of_nonneg_left (record_floor initial C hj) bath.kT_pos.le).trans bound
 
+
+def mixedContact (μ p : ProbDist A) (blank : A) (v : Fin r) :=
+  pushDist (contactPerm blank v) (μ.prod (independentCopies r p))
+
+theorem mixed_density (μ p : ProbDist A) (blank : A) (v : Fin r) (a : A) (z : Fin r → A) :
+    (mixedContact μ p blank v).prob (a,z) =
+      μ.prob (Equiv.swap blank (z v) a) * (independentCopies r p).prob z := by
+  let U := contactPerm blank v
+  have inv (w : Fin r → A) :
+      (independentCopies r p).prob (supplyStep v w) = (independentCopies r p).prob w :=
+    Equiv.prod_comp (Equiv.addRight v) (fun i => p.prob (w i))
+  rw [mixedContact,pushDist_prob,Finset.sum_filter,Finset.sum_eq_single (U.symm (a,z))]
+  · rw [ite_eq_left (U.apply_symm_apply _)]
+    change μ.prob (Equiv.swap blank (z (- -v)) a) *
+      (independentCopies r p).prob (supplyStep (- -v) (supplyStep (- -v) z)) = _
+    rw [neg_neg,inv,inv]
+  · intro y _ h
+    exact ite_eq_right (fun e => h (U.eq_symm_apply.mpr e))
+  · simp
+
+theorem mixed_ring (μ p : ProbDist A) (blank : A) (v : Fin r) :
+    FeedbackBound.sndMarginal (mixedContact μ p blank v) = independentCopies r p := by
+  ext z
+  simp only [FeedbackBound.sndMarginal,mixed_density,← Finset.sum_mul]
+  rw [Equiv.sum_comp (Equiv.swap blank (z v)) μ.prob,μ.sum_eq_one,one_mul]
+
+theorem mixed_info (μ p : ProbDist A) (blank : A) (v : Fin r) :
+    FeedbackBound.mutualInfo (mixedContact μ p blank v) =
+      shannonEntropy (FeedbackBound.fstMarginal (mixedContact μ p blank v)) -
+        shannonEntropy μ := by
+  have h := shannonEntropy_push_of_injective (contactPerm blank v).injective
+    (μ.prod (independentCopies r p))
+  rw [FeedbackBound.mutualInfo,mixed_ring,mixedContact,h,shannonEntropy_prod]
+  ring
+
+def sameResponse (μ p : ProbDist A) (blank : A) :=
+  ∀ a x y, 0 < p.prob x → 0 < p.prob y →
+    μ.prob (Equiv.swap blank x a) = μ.prob (Equiv.swap blank y a)
+
+theorem mixed_symmetry (μ p : ProbDist A) (blank : A) (v : Fin r) (ne : v ≠ -v)
+    (symm : ∀ x, (mixedContact μ p blank v).prob (reflectRing r x) =
+      (mixedContact μ p blank v).prob x) :
+    sameResponse μ p blank := by
+  intro a x y hx hy
+  let z : Fin r → A := fun i => if i = v then y else x
+  have pos : 0 < (independentCopies r p).prob z := by
+    change 0 < ∏ i, p.prob (z i)
+    apply Finset.prod_pos
+    intro i _
+    change 0 < p.prob (if i = v then y else x)
+    split <;> assumption
+  have h := symm (a,z)
+  change (mixedContact μ p blank v).prob (a,fun i => z (-i)) = _ at h
+  have inv : (independentCopies r p).prob (fun i => z (-i)) = (independentCopies r p).prob z :=
+    Equiv.prod_comp (Equiv.neg (Fin r)) (fun i => p.prob (z i))
+  rw [mixed_density,mixed_density,inv] at h
+  simpa [z,ne.symm] using mul_right_cancel₀ pos.ne' h
+
+theorem mixed_product (μ p : ProbDist A) (blank : A) (v : Fin r)
+    (same : sameResponse μ p blank) :
+    mixedContact μ p blank v =
+      (FeedbackBound.fstMarginal (mixedContact μ p blank v)).prod (independentCopies r p) := by
+  have cond (z : Fin r → A) (a : A) (hz : 0 < p.prob (z v)) (w : Fin r → A) :
+      (mixedContact μ p blank v).prob (a,w) =
+        μ.prob (Equiv.swap blank (z v) a) * (independentCopies r p).prob w := by
+    rw [mixed_density]
+    by_cases hw : 0 < p.prob (w v)
+    · rw [same a _ _ hw hz]
+    have zero : (independentCopies r p).prob w = 0 :=
+      Finset.prod_eq_zero (Finset.mem_univ v) (le_antisymm (le_of_not_gt hw) (p.nonneg _))
+    rw [zero,mul_zero,mul_zero]
+  ext ⟨a,z⟩
+  simp only [ProbDist.prod,FeedbackBound.fstMarginal]
+  by_cases hz : 0 < p.prob (z v)
+  · simp only [cond z a hz,← Finset.mul_sum,ProbDist.sum_eq_one,mul_one]
+  have zero : (independentCopies r p).prob z = 0 :=
+    Finset.prod_eq_zero (Finset.mem_univ v) (le_antisymm (le_of_not_gt hz) (p.nonneg _))
+  rw [mixed_density,zero,mul_zero,mul_zero]
+
+
+def blind (q : ProbDist (Device r A A)) :=
+  ∀ P test, advantage q P 1 test = 0
+
+theorem mixed_blind (μ p : ProbDist A) (blank : A) (v : Fin r) (ne : v ≠ -v) :
+    blind (mixedContact μ p blank v) ↔ sameResponse μ p blank := by
+  constructor
+  · intro h
+    exact mixed_symmetry μ p blank v ne ((direction_iff _).mp h)
+  intro same
+  rw [mixed_product μ p blank v same]
+  exact fun P test => independent_feedback _ _ P _ test
+
+theorem entropy_direction (μ p : ProbDist A) (blank : A) (v : Fin r) (ne : v ≠ -v) :
+    ¬ blind (mixedContact μ p blank v) ↔
+      shannonEntropy μ < shannonEntropy (FeedbackBound.fstMarginal (mixedContact μ p blank v)) := by
+  let q := mixedContact μ p blank v
+  have zero : blind q ↔ FeedbackBound.mutualInfo q = 0 := by
+    rw [FeedbackBound.mutualInfo_eq_zero_iff]
+    unfold q
+    rw [mixed_ring]
+    constructor
+    · exact fun h => mixed_product μ p blank v ((mixed_blind μ p blank v ne).mp h)
+    intro eq
+    rw [eq]
+    exact fun P test => independent_feedback _ _ P _ test
+  rw [zero,← sub_pos,← mixed_info]
+  exact (FeedbackBound.mutualInfo_nonneg q).lt_iff_ne'.symm
+
+theorem full_support_blind (μ p : ProbDist A) (blank : A) (v : Fin r)
+    (ne : v ≠ -v) (full : ∀ a, 0 < p.prob a) :
+    blind (mixedContact μ p blank v) ↔ ∀ x y, μ.prob x = μ.prob y := by
+  rw [mixed_blind μ p blank v ne]
+  refine ⟨fun h x y => ?_,fun h _ _ _ _ _ => h _ _⟩
+  simpa only [Equiv.swap_apply_left] using h blank x y (full x) (full y)
+
+theorem mixed_clear (μ p : ProbDist A) (blank : A) (v : Fin r) (bath : ThermalBath) (Q : ℝ) :
+    let q := mixedContact μ p blank v
+    (RecordRecovery.ClearGiven bath q Prod.fst Prod.snd blank Q ↔
+      bath.kT * shannonEntropy μ ≤ Q) ∧
+    (RecordRecovery.ClearGiven bath q Prod.fst (fun _ => ()) blank Q ↔
+      bath.kT * (shannonEntropy μ + FeedbackBound.mutualInfo q) ≤ Q) := by
+  intro q
+  have snd : pushDist Prod.snd q = independentCopies r p := by
+    apply Eq.trans _ (mixed_ring μ p blank v)
+    ext z
+    simp [q,pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,FeedbackBound.sndMarginal]
+  have fst : pushDist Prod.fst q = FeedbackBound.fstMarginal q := by
+    ext a
+    simp [pushDist_prob,Finset.sum_filter,Fintype.sum_prod_type,FeedbackBound.fstMarginal]
+    rw [Finset.sum_comm]
+    simp
+  have h : shannonEntropy q = shannonEntropy μ + shannonEntropy (independentCopies r p) :=
+    (shannonEntropy_push_of_injective (contactPerm blank v).injective _).trans (shannonEntropy_prod _ _)
+  have both : pushDist (fun x : Device r A A => (x.1,x.2)) q = q := pushDist_id' _
+  have e := shannonEntropy_push_of_injective
+    (show Function.Injective (fun a : A => (a,())) from fun _ _ h => congrArg Prod.fst h)
+    (pushDist Prod.fst q)
+  rw [pushDist_pushDist,fst] at e
+  have info : FeedbackBound.mutualInfo q =
+      shannonEntropy (FeedbackBound.fstMarginal q) - shannonEntropy μ := mixed_info μ p blank v
+  rw [RecordRecovery.clear_given_iff,RecordRecovery.clear_given_iff,both,snd,h,pushDist_const,
+    shannonEntropy_pointMass,sub_zero,add_sub_cancel_right,info,add_sub_cancel]
+  exact ⟨Iff.rfl,by rw [Function.comp_def] at e; rw [e]⟩
+
+
+theorem supported_blind (μ p : ProbDist A) (blank : A) (v : Fin r)
+    (ne : v ≠ -v) (active : 0 < shannonEntropy p) :
+    blind (mixedContact μ p blank v) ↔ ∀ x, 0 < p.prob x → μ.prob x = μ.prob blank := by
+  rw [mixed_blind μ p blank v ne]
+  constructor
+  · intro h x hx
+    by_cases b : x = blank
+    · rw [b]
+    have other : ∃ y, y ≠ x ∧ 0 < p.prob y := by
+      by_contra! no
+      have e := Finset.sum_eq_single (s := Finset.univ) (f := p.prob) x
+        (fun y _ hy => le_antisymm (no y hy) (p.nonneg _)) (by simp)
+      rw [p.sum_eq_one] at e
+      exact (atom_gap p active x).ne e.symm
+    obtain ⟨y,hy,py⟩ := other
+    have e := h x x y hx py
+    rw [Equiv.swap_apply_right,Equiv.swap_apply_of_ne_of_ne b hy.symm] at e
+    exact e.symm
+  intro h a x y hx hy
+  have invariant (z : A) (hz : 0 < p.prob z) :
+      μ.prob (Equiv.swap blank z a) = μ.prob a := by
+    by_cases b : a = blank
+    · rw [b,Equiv.swap_apply_left,h z hz]
+    by_cases c : a = z
+    · rw [c,Equiv.swap_apply_right,h z hz]
+    rw [Equiv.swap_apply_of_ne_of_ne b c]
+  exact (invariant x hx).trans (invariant y hy).symm
+
+theorem direction_surcharge (μ p : ProbDist A) (blank : A) (v : Fin r)
+    (ne : v ≠ -v) (bath : ThermalBath) :
+    let q := mixedContact μ p blank v
+    ¬ blind q ↔ ∃ Q, RecordRecovery.ClearGiven bath q Prod.fst Prod.snd blank Q ∧
+      ¬ RecordRecovery.ClearGiven bath q Prod.fst (fun _ => ()) blank Q := by
+  intro q
+  rw [entropy_direction μ p blank v ne]
+  have cost (Q : ℝ) := mixed_clear μ p blank v bath Q
+  simp only [q,(cost _).1,(cost _).2,mixed_info,add_sub_cancel,not_le]
+  constructor
+  · intro pos
+    exact ⟨_,le_rfl,mul_lt_mul_of_pos_left pos bath.kT_pos⟩
+  rintro ⟨Q,h,g⟩
+  exact lt_of_mul_lt_mul_left (h.trans_lt g) bath.kT_pos.le
+
+theorem noisy_calibration (hn : 0 < n) {j : ℕ} (hj : 0 < j) (v : Fin r) (ne : v ≠ -v)
+    (μ : ProbDist (ArrayTape n j)) (blank : ArrayTape n j) (bath : ThermalBath) :
+    let p := pushDist (visit j) (forestLaw initial C j)
+    let q := mixedContact μ p blank v
+    (∃ x, 0 < p.prob x ∧ μ.prob x ≠ μ.prob blank) ↔
+      ∃ Q, RecordRecovery.ClearGiven bath q Prod.fst Prod.snd blank Q ∧
+        ¬ RecordRecovery.ClearGiven bath q Prod.fst (fun _ => ()) blank Q := by
+  intro p q
+  have pos : 0 < shannonEntropy p := by
+    unfold p
+    rw [visit_law]
+    exact lt_of_lt_of_le (mul_pos (by unfold trialCount; positivity) (batch_positive initial C hn))
+      (record_floor initial C hj)
+  refine Iff.trans ?_ (direction_surcharge μ p blank v ne bath)
+  rw [supported_blind μ p blank v ne pos]
+  push Not
+  rfl
+
+
+theorem mixed_local_balance (μ p : ProbDist A) (blank : A) (v : Fin r)
+    (test : (ℕ → A × A) → Prop) :
+    eventMass (μ.prod (independentCopies r p)) (fun x => test (headTrace (contactPerm blank v) x)) =
+    eventMass (μ.prod (independentCopies r p)) (fun x => test (headTrace (contactPerm blank v).symm x)) := by
+  unfold eventMass
+  conv_rhs => rw [← Equiv.sum_comp (reflectRing r)]
+  apply Finset.sum_congr rfl
+  intro x _
+  have same : (μ.prod (independentCopies r p)).prob (reflectRing r x) =
+      (μ.prod (independentCopies r p)).prob x :=
+    congrArg (μ.prob x.1 * ·) (Equiv.prod_comp (Equiv.neg (Fin r)) (fun i => p.prob (x.2 i)))
+  have mirror : headTrace (contactPerm blank v).symm (reflectRing r x) =
+      headTrace (contactPerm blank v) x := by
+    funext t
+    simp only [headTrace,contact_reverse]
+    simp [reflectRing]
+  simp only [mirror,same]
+
 end Direction
 
 end Inference
@@ -12209,5 +12434,18 @@ end Chart
 #print axioms oriented_probe
 #print axioms contact_price
 #print axioms calibration_inverse
+#print axioms mixed_density
+#print axioms mixed_ring
+#print axioms mixed_info
+#print axioms mixed_symmetry
+#print axioms mixed_product
+#print axioms mixed_blind
+#print axioms entropy_direction
+#print axioms full_support_blind
+#print axioms mixed_clear
+#print axioms supported_blind
+#print axioms direction_surcharge
+#print axioms noisy_calibration
+#print axioms mixed_local_balance
 end
 end SpineCutBudget.Orbit

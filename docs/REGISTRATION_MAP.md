@@ -515,6 +515,14 @@ The reference already singles out one side. Reversing the direction of travel he
 
 [Orbit.calibration_inverse](../checks/SpineOrbit.lean#L11496) applies both results to the raw oscillator records. [Orbit.contact_price](../checks/SpineOrbit.lean#L11475) gives the minimum heat budget in the conditional clearing model. With the matching neighbour available it is zero. With no side information it is kT times the entropy of one record. The result distinguishes generating a correlation from selecting a universal direction of time. It assigns no mechanical cost to running the permutation.
 
+### Does the memory have to start blank?
+
+The contact still designates one symbol as the blank, but the memory can start with any independent distribution μ. [Orbit.supported_blind](../checks/SpineOrbit.lean#L11665) gives a test for a ring with positive record entropy and distinct neighbours. A follow-up scan can distinguish opposite travel directions exactly when some attainable record x has μ(x) different from μ(blank). If every symbol is attainable, only uniform memory is blind. Bias confined to unused symbols can be irrelevant.
+
+[Orbit.mixed_info](../checks/SpineOrbit.lean#L11546) gives the resource accounting. The contact preserves joint entropy and the ring distribution. The increase in memory entropy therefore equals the mutual information I created between memory and ring. [Orbit.mixed_clear](../checks/SpineOrbit.lean#L11635) puts the threshold for clearing to a definite blank at kT H(μ) with the ring and kT [H(μ) + I] without it. [Orbit.direction_surcharge](../checks/SpineOrbit.lean#L11693) proves that the difference is positive exactly when a follow-up scan can distinguish direction. [Orbit.noisy_calibration](../checks/SpineOrbit.lean#L11708) applies the test to the actual oscillator records, including searches that stop early.
+
+There are two experiments here. A follow-up scan starts from the same **post-contact** state and compares two directions of travel. [Orbit.mixed_local_balance](../checks/SpineOrbit.lean#L11727) instead starts both runs from the same **pre-contact** preparation and inverts the entire dynamics in one run. Even with noisy memory, all tests of memory and the current slot throughout these two runs agree in probability.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -554,6 +562,13 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Mixed memory | [Orbit.noisy_calibration](../checks/SpineOrbit.lean#L11708) | An attainable record with a different starting weight from the blank is equivalent to a strict clearing advantage from retaining the ring. | Nonempty array, positive search depth, independent memory and distinct neighbours. |
+| Mixed memory | [Orbit.supported_blind](../checks/SpineOrbit.lean#L11665) | All follow-up programs are blind exactly when every attainable symbol has the same initial memory probability as the blank. | Positive source entropy. |
+| Mixed memory | [Orbit.entropy_direction](../checks/SpineOrbit.lean#L11612) | Directional information is detectable after contact exactly when the memory entropy increases. | Follow-up scans compare opposite advances with a fixed contact preparation. |
+| Mixed memory | [Orbit.mixed_info](../checks/SpineOrbit.lean#L11546) | The memory entropy gain equals its mutual information with the ring. | Independent input and a reversible controlled swap. |
+| Mixed memory | [Orbit.mixed_clear](../checks/SpineOrbit.lean#L11635) | The extra clearing threshold without the ring equals kT times mutual information. | Clearing to a definite blank, with either the complete ring or no side information. |
+| Mixed memory | [Orbit.direction_surcharge](../checks/SpineOrbit.lean#L11693) | Directional detectability is equivalent to a strictly lower clearing threshold with the ring. | Distinct neighbours, same positive bath scale. |
+| Mixed memory | [Orbit.mixed_local_balance](../checks/SpineOrbit.lean#L11727) | Initial forward and inverse contact histories have equal probabilities for every local trace test. | Independent initial memory of arbitrary distribution and independent identically distributed ring slots. |
 | Inverse contact | [Orbit.calibration_inverse](../checks/SpineOrbit.lean#L11496) | Forward and inverse calibration contacts agree on local traces, differ on a fixed neighbour test and have a conditional clearing bound. | Independent raw records, blank memory, distinct neighbours and positive search depth. |
 | Inverse contact | [Orbit.contact_reverse](../checks/SpineOrbit.lean#L11392) | Reflecting the ring conjugates the complete update to its inverse for every step count. | Symmetric translation around a controlled transposition. |
 | Inverse contact | [Orbit.contact_law](../checks/SpineOrbit.lean#L11419) | One step creates the neighbour reference from blank memory and leaves the ring distribution invariant. | Independent identically distributed slots. |
@@ -1860,6 +1875,13 @@ python3 tools/registration_map.py --route Orbit.calibration_inverse Orbit.contac
 python3 tools/registration_map.py --route Orbit.calibration_inverse Orbit.visit_law
 python3 tools/registration_map.py --route Orbit.calibration_inverse Orbit.first_positive
 python3 tools/registration_map.py --route Orbit.calibration_inverse Orbit.pair_match
+python3 tools/registration_map.py --route Orbit.noisy_calibration Orbit.visit_law
+python3 tools/registration_map.py --route Orbit.noisy_calibration Orbit.mixed_clear
+python3 tools/registration_map.py --route Orbit.noisy_calibration Orbit.mixed_symmetry
+python3 tools/registration_map.py --route Orbit.noisy_calibration Orbit.direction_iff
+python3 tools/registration_map.py --route Orbit.noisy_calibration Orbit.mixed_product
+python3 tools/registration_map.py --route Orbit.mixed_local_balance Orbit.contact_reverse
+python3 tools/registration_map.py --route Orbit.entropy_direction Orbit.mixed_info
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
