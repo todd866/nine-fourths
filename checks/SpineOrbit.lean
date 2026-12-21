@@ -34950,6 +34950,221 @@ theorem fair_guarded {n : ℕ} (hn : 0 < n) (w : ℝ) :
 end
 end ExactReserve
 
+section NestedLoad
+noncomputable section
+variable {n : ℕ}
+
+def emissionKet (n : ℕ) (_ : Fin (n+1)) : ℂ :=
+  ↑(Real.sqrt (1 / ((n:ℝ)+1)))
+
+theorem emission_diag (i : Fin (n+1)) :
+    vecMulVec (emissionKet n) (star (emissionKet n)) i i =
+      ↑(ProbDist.uniform.prob i) := by
+  simp only [vecMulVec_apply,Pi.star_apply,emissionKet,Complex.star_def,Complex.conj_ofReal,
+    ← Complex.ofReal_mul,Real.mul_self_sqrt (by positivity : 0 ≤ 1 / ((n:ℝ)+1))]
+  simp [ProbDist.uniform]
+
+def emissionSource (n : ℕ) : DensityMatrix (Fin (n+1)) where
+  mat := vecMulVec (emissionKet n) (star (emissionKet n))
+  posSemidef := posSemidef_vecMulVec_self_star _
+  trace_eq_one := by
+    simp only [Matrix.trace,Matrix.diag_apply,emission_diag,← Complex.ofReal_sum,
+      ProbDist.sum_eq_one,Complex.ofReal_one]
+
+theorem emission_flat (n : ℕ) : diagDist (emissionSource n) = ProbDist.uniform := by
+  ext i
+  simp [diagDist,emissionSource,emission_diag]
+
+def rampWord (a : Option (Fin (n+1))) (i : ℕ) : Bool :=
+  match a with
+  | none => false
+  | some k => decide (i ≤ k.val)
+
+def rampLaw (d t : ℝ) (n : ℕ) := pairLaw d t (diagDist (emissionSource n))
+
+theorem ramp_load (d t : ℝ) (n : ℕ) :
+    TapeLaw (rampLaw d t n) rampWord (writeChance d t) n := by
+  intro i hi
+  let k : Fin (n+1) := ⟨i,Nat.lt_succ_of_le hi⟩
+  have card : (Finset.univ.filter (fun j : Fin (n+1) => i ≤ j.val)).card = n+1-i := by
+    have e : Finset.univ.filter (fun j : Fin (n+1) => i ≤ j.val) = Finset.Ici k := by
+      ext j
+      simp [k,Fin.le_def]
+    rw [e,Fin.card_Ici]
+  rw [rampLaw,emission_flat,Fintype.sum_option]
+  simp only [rampWord,tapeBit,Bool.false_eq_true,ite_false,mul_zero,zero_add,
+    decide_eq_true_eq,pairLaw,ProbDist.uniform,Fintype.card_fin,← Finset.mul_sum,
+    Finset.sum_boole,card,Nat.cast_sub (by omega : i ≤ n+1),Nat.cast_add,Nat.cast_one]
+  unfold cellLevel cellStep
+  field_simp
+
+def rampCode (a : Option (Fin (n+1))) : Fin (n+1) → Bool := fun i => rampWord a i
+
+theorem ramp_injective (n : ℕ) : Function.Injective (rampCode (n := n)) := by
+  rintro (_|a) (_|b) h
+  · rfl
+  · simpa [rampCode,rampWord] using congrFun h b
+  · simpa [rampCode,rampWord] using congrFun h a
+  · have l : a.val ≤ b.val := by simpa [rampCode,rampWord] using congrFun h a
+    have r : b.val ≤ a.val := by simpa [rampCode,rampWord] using congrFun h b
+    rw [Fin.ext (le_antisymm l r)]
+
+def rampGate (n : ℕ) :
+    (Option (Fin (n+1)) × (Fin (n+1) → Bool)) ≃ (Option (Fin (n+1)) × (Fin (n+1) → Bool)) where
+  toFun x := (x.1,fun i => rampCode x.1 i ^^ x.2 i)
+  invFun x := (x.1,fun i => rampCode x.1 i ^^ x.2 i)
+  left_inv := by intro x; simp
+  right_inv := by intro x; simp
+
+def rampRead (a : Slot (Fin (n+1))) :=
+  (rampGate n (a.1.map Prod.snd,fun _ => false)).2
+
+theorem ramp_emission (d t : ℝ) (n : ℕ) :
+    pushDist rampRead (diagDist (emittedState (0 : Fin 1) d t (emissionSource n))) =
+      pushDist rampCode (rampLaw d t n) := by
+  have e : diagDist (emittedState (0 : Fin 1) d t (emissionSource n)) =
+      emittedLaw (0 : Fin 1) d t (emissionSource n) := by
+    ext a
+    simp [diagDist,emittedState,pair_diagonal]
+  rw [e,emittedLaw,pushDist_pushDist]
+  congr 1
+  funext a
+  cases a <;> simp [rampRead,rampGate,pairCode]
+
+theorem ramp_entropy (d t : ℝ) (n : ℕ) :
+    shannonEntropy (pushDist rampRead
+      (diagDist (emittedState (0 : Fin 1) d t (emissionSource n)))) =
+      Real.binEntropy (writeChance d t) + writeChance d t * Real.log (n+1 : ℝ) := by
+  rw [ramp_emission,shannonEntropy_push_of_injective (ramp_injective n),rampLaw,
+    pair_law_entropy,emission_flat,shannonEntropy_uniform]
+  simp
+
+theorem ramp_forbidden {n : ℕ} (a : Option (Fin (n+1))) {i j : ℕ} (h : i ≤ j)
+    (late : rampWord a j = true) : rampWord a i = true := by
+  cases a with
+  | none => contradiction
+  | some k =>
+    simp [rampWord] at late ⊢
+    exact h.trans late
+
+variable (bath : ThermalBath)
+
+theorem ramp_operation (d t : ℝ) (n : ℕ) (w : ℝ) :
+    let p := writeChance d t
+    let μ := rampLaw d t n
+    (∑ x, μ.prob x * drawWork (motorGaps bath p n) n (rampWord x) w = bath.kT * cellHeat p n) ∧
+    ∑ x, μ.prob x * tapeBit (((tapeMotor (tapeEnergy (motorGaps bath p n) n))^[n]
+      (loadedTape (rampWord x) w)).flag) = cellStep p n :=
+  ⟨motor_mean _ _ _ _ _ (ramp_load d t n) w,motor_error _ _ _ _ _ (ramp_load d t n) w⟩
+
+theorem ramp_spent (p : ℝ) (n : ℕ) (w : ℝ) (a : Option (Fin (n+1))) {i : ℕ} (hi : i ≤ n) :
+    spentAt (motorGaps bath p n) n i (rampWord a) w =
+      match a with
+      | none => 0
+      | some k => if k.val < i then motorGaps bath p n k.val else 0 := by
+  induction i with
+  | zero => cases a <;> simp [spentAt,loadedTape]
+  | succ i ih =>
+    rw [spent_step _ hi,ih (by omega)]
+    cases a with
+    | none => simp [rampWord]
+    | some k =>
+      rcases lt_trichotomy k.val i with l|e|g
+      · simp [rampWord,l,show k.val < i+1 by omega,show ¬i ≤ k.val by omega,
+          show ¬i+1 ≤ k.val by omega]
+      · simp [rampWord,e,tapeBit]
+      · simp [rampWord,g.le,show i+1 ≤ k.val by omega,show ¬k.val < i by omega,
+          show ¬k.val < i+1 by omega]
+
+def steepCells (p : ℝ) (n : ℕ) (w : ℝ) :=
+  Finset.univ.filter (fun k : Fin (n+1) => k.val < n ∧ w < motorGaps bath p n k.val)
+
+theorem ramp_short (p : ℝ) (n : ℕ) {w : ℝ} (hw : 0 ≤ w) (a : Option (Fin (n+1))) :
+    runShort bath rampWord p n w a ↔
+      match a with
+      | none => False
+      | some k => k ∈ steepCells bath p n w := by
+  cases a with
+  | none =>
+    simp only [iff_false]
+    rintro ⟨i,hi,h⟩
+    rw [ramp_spent _ _ _ _ _ hi] at h
+    exact hw.not_gt h
+  | some k =>
+    simp only [steepCells,Finset.mem_filter,Finset.mem_univ,true_and]
+    constructor
+    · rintro ⟨i,hi,h⟩
+      rw [ramp_spent _ _ _ _ _ hi] at h
+      by_cases l : k.val < i
+      · exact ⟨l.trans_le hi,by simpa [l] using h⟩
+      · simp [l,hw.not_gt] at h
+    · rintro ⟨l,h⟩
+      exact ⟨n,le_rfl,by rw [ramp_spent _ _ _ _ _ le_rfl]; simpa [l]⟩
+
+theorem ramp_risk (d t : ℝ) (n : ℕ) {w : ℝ} (hw : 0 ≤ w) :
+    let p := writeChance d t
+    shortRisk bath (rampLaw d t n) rampWord p n w =
+      (steepCells bath p n w).card * cellStep p n := by
+  intro p
+  rw [shortRisk,rampLaw,emission_flat,Fintype.sum_option]
+  simp only [ramp_short bath p n hw,ite_false,zero_add,pairLaw,ProbDist.uniform,
+    Fintype.card_fin,Nat.cast_succ,← Finset.sum_filter,Finset.filter_mem_eq_inter,
+    Finset.univ_inter,Finset.sum_const,nsmul_eq_mul]
+  simp [p,cellStep,div_eq_mul_inv]
+
+theorem ramp_guarded (d t : ℝ) (n : ℕ) {w : ℝ} (hw : 0 ≤ w) :
+    let p := writeChance d t
+    fundedError bath (rampLaw d t n) rampWord p n w ≤
+      (1 + (steepCells bath p n w).card : ℝ) * cellStep p n := by
+  intro p
+  have h := funded_error bath _ _ (ramp_load d t n) w
+  rw [ramp_risk bath d t n hw] at h
+  rw [add_mul,one_mul]
+  exact h
+
+theorem ramp_tail {d t w : ℝ} (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
+    (hw : 0 ≤ w) (n : ℕ) :
+    shortRisk bath (rampLaw d t n) rampWord (writeChance d t) n w ≤
+      1 / (1 + Real.exp (w / bath.kT)) := by
+  rw [ramp_risk bath d t n hw]
+  let p := writeChance d t
+  let S := steepCells bath p n w
+  change (S.card : ℝ) * cellStep p n ≤ _
+  by_cases ne : S.Nonempty
+  · let k := S.min' ne
+    have h : k ∈ S := S.min'_mem ne
+    obtain ⟨l,g⟩ := (Finset.mem_filter.mp h).2
+    have sub : S ⊆ Finset.Ico k (Fin.last n) := by
+      intro j hj
+      exact Finset.mem_Ico.mpr ⟨S.min'_le j hj,(Finset.mem_filter.mp hj).2.1⟩
+    have c := Finset.card_le_card sub
+    rw [Fin.card_Ico,Fin.val_last] at c
+    have m : (S.card : ℝ) ≤ (n:ℝ) - k.val := by
+      rw [← Nat.cast_sub l.le]
+      exact_mod_cast c
+    have r : 0 < cellStep p n := div_pos hp (by positivity)
+    apply le_trans (mul_le_mul_of_nonneg_right m r.le)
+    have e : ((n:ℝ) - k.val) * cellStep p n = cellLevel p n (k.val+1) := by
+      have a := cell_end p n
+      unfold cellLevel at *
+      push_cast
+      linarith
+    rw [e,← motor_thermal bath hp lp l]
+    exact one_div_le_one_div_of_le (by positivity)
+      (by gcongr; exact bath.kT_pos.le)
+  · rw [Finset.not_nonempty_iff_eq_empty.mp ne]
+    simp only [Finset.card_empty,Nat.cast_zero,zero_mul]
+    positivity
+
+theorem ramp_accuracy {d t w : ℝ} (hp : 0 < writeChance d t) (lp : writeChance d t < 1)
+    (hw : 0 ≤ w) (n : ℕ) :
+    fundedError bath (rampLaw d t n) rampWord (writeChance d t) n w ≤
+      cellStep (writeChance d t) n + 1 / (1 + Real.exp (w / bath.kT)) :=
+  (funded_error bath _ _ (ramp_load d t n) w).trans
+    (add_le_add_right (ramp_tail bath hp lp hw n) _)
+end
+end NestedLoad
+
 end CurrentVote
 
 end FinitePeak
@@ -37130,5 +37345,19 @@ end QuarterField
 #print axioms guarded_mean_limit
 #print axioms reserve_risk_zero
 #print axioms fair_guarded
+#print axioms emission_diag
+#print axioms emission_flat
+#print axioms ramp_load
+#print axioms ramp_injective
+#print axioms ramp_emission
+#print axioms ramp_entropy
+#print axioms ramp_forbidden
+#print axioms ramp_operation
+#print axioms ramp_spent
+#print axioms ramp_short
+#print axioms ramp_risk
+#print axioms ramp_guarded
+#print axioms ramp_tail
+#print axioms ramp_accuracy
 end
 end SpineCutBudget.Orbit

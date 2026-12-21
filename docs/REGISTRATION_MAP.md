@@ -1671,6 +1671,18 @@ If the first gap is nonnegative, start with a one. Otherwise start with a zero. 
 
 **Mean draw.** With this length-dependent reserve, [Orbit.reserve_operation](../checks/SpineOrbit.lean#L34903) recovers the finite heat formula for the guarded process. By [Orbit.guarded_mean_limit](../checks/SpineOrbit.lean#L34914) mean draw approaches kT times the shared information, or kT log 2 for a fair bit. The growing reserve is available energy. Only the draw is debited. This does not account for restoring the cells and reservoir to their original joint state.
 
+### Can one oscillator emission supply the entire occupation profile?
+
+Prepare one coherent label with equal amplitudes on N+1 alternatives. The spin contact emits a blank with probability 1−p, or a label k from 0 through N with probability r = p/(N+1) each. A controlled XOR writes a one at positions 0 through k and zeros thereafter. A blank writes all zeros. The gate retains its control. See [Orbit.ramp_emission](../checks/SpineOrbit.lean#L35022).
+
+Position zero is the incoming flag. For each cell i from 1 through N, counting labels gives occupation p − i r by [Orbit.ramp_load](../checks/SpineOrbit.lean#L34985). These are exactly the individual Gibbs occupations at the programmed gaps. A later one forces every earlier bit to be one. The joint state is therefore correlated, and a single observation of a zero rules out all later ones. Its word entropy is h(p) + p log(N+1) by [Orbit.ramp_entropy](../checks/SpineOrbit.lean#L35034).
+
+**What the mean misses.** The unrestricted motor has the same mean draw and final error r as for independent bits by [Orbit.ramp_operation](../checks/SpineOrbit.lean#L35052). Yet each word now pays at most one gap. The probability of any overdraft equals r times the number of gaps exceeding reserve w by [Orbit.ramp_risk](../checks/SpineOrbit.lean#L35104). For 0 < p < 1 and w ≥ 0, [Orbit.ramp_accuracy](../checks/SpineOrbit.lean#L35159) gives
+
+    Pr(guarded final bit is one) ≤ r + 1/(1 + exp(w/(kT))).
+
+This construction supplies occupations from one contact using a prepared source, blank registers and a chosen encoding. The source dimension grows with N. Correlations with the flag and the retained control matter for thermodynamic accounting. The mean draw describes energy transfer for the specified gaps. It does not establish an independent thermal bath, the cost of loading the word or complete erasure of the original record.
+
 ## What actually gets smaller
 
 [complete](../checks/SpineCompact.lean#L99) builds the interaction and registrar from a budget, leaving 89 inputs. [completeFlow](../checks/SpineCompact.lean#L203) also selects the channel count and recorder, leaving 87. [completeOrbit](../checks/SpineCompact.lean#L291) uses unit settings for a bounded orbit and leaves 75. These counts describe the inputs of successive existence constructions. The construction may replace a microscopic implementation. Sharing a channel count does not establish that the registrar receives the flow signal.
@@ -1710,6 +1722,18 @@ Each row names a conditional Lean theorem. The last column highlights selected a
 
 | Topic | Lean result | What follows | Inputs and limits |
 | --- | --- | --- | --- |
+| Single emission | [Orbit.emission_flat](../checks/SpineOrbit.lean#L34974) | A pure equal-amplitude source gives a uniform label on N+1 values. | The label basis and source vector are prepared. |
+| Single emission | [Orbit.ramp_emission](../checks/SpineOrbit.lean#L35022) | A reversible controlled addition into blank bits reads the emitted pair as a word of leading ones followed by zeros. | The diagonal pair output of a single spin contact supplies the control. |
+| Single emission | [Orbit.ramp_load](../checks/SpineOrbit.lean#L34985) | The probability of a one at position i equals p − i p/(N+1). | Position zero is the controller. Positions 1 through N supply the cells. |
+| Single emission | [Orbit.ramp_entropy](../checks/SpineOrbit.lean#L35034) | The full word entropy is h(p) + p log(N+1). | The word uniquely determines the emission outcome. |
+| Single emission | [Orbit.ramp_forbidden](../checks/SpineOrbit.lean#L35042) | A later one implies every earlier bit was one. | The joint law excludes all transitions from zero to one. |
+| Single emission | [Orbit.ramp_operation](../checks/SpineOrbit.lean#L35052) | Mean draw and nominal final error match the independent preparation. | The comparison runs the unrestricted motor on the same gaps. |
+| Single emission | [Orbit.ramp_spent](../checks/SpineOrbit.lean#L35060) | Each input incurs at most one nonzero debit at the end of its run of ones. | A constant word incurs zero draw. |
+| Single emission | [Orbit.ramp_short](../checks/SpineOrbit.lean#L35082) | Overdraft occurs precisely when the emission label selects a gap above the reserve. | Nonnegative initial balance. |
+| Single emission | [Orbit.ramp_risk](../checks/SpineOrbit.lean#L35104) | The exact overdraft probability is p/(N+1) times the number of unaffordable gaps. | The emission supplies equal probability for every nonblank label. |
+| Single emission | [Orbit.ramp_guarded](../checks/SpineOrbit.lean#L35115) | The guarded error is bounded by the nominal error plus the exact overdraft probability. | The guarded motor skips unaffordable swaps. |
+| Single emission | [Orbit.ramp_tail](../checks/SpineOrbit.lean#L35125) | The probability of any unrestricted overdraft is at most 1/(1+exp(w/kT)). | The first unaffordable gap bounds the number of possible offending labels. |
+| Single emission | [Orbit.ramp_accuracy](../checks/SpineOrbit.lean#L35159) | The guarded error is at most p/(N+1) + 1/(1+exp(w/kT)). | This bound applies to the correlated word from one emission. |
 | Exact reserve | [Orbit.final_gap_pos](../checks/SpineOrbit.lean#L34803) | The last cell has positive gap for every nonempty run. | The initial occupation lies strictly between zero and one. |
 | Exact reserve | [Orbit.reserve_ceiling](../checks/SpineOrbit.lean#L34813) | The last gap plus the negative part of the first bounds every cumulative draw. | The bound covers every word and visit. |
 | Exact reserve | [Orbit.reserve_witness](../checks/SpineOrbit.lean#L34843) | One word draws the full bound at the last visit. | The initial bit depends on the sign of the first gap. |
@@ -4789,6 +4813,16 @@ python3 tools/registration_map.py --route Orbit.fair_guarded Orbit.reserve_fair
 python3 tools/registration_map.py --route Orbit.fair_guarded Orbit.funded_agrees
 python3 tools/registration_map.py --route Orbit.guarded_mean_limit Orbit.motor_mean
 python3 tools/registration_map.py --route Orbit.guarded_mean_limit Orbit.drive_swaps
+python3 tools/registration_map.py --route Orbit.ramp_emission Orbit.pair_diagonal
+python3 tools/registration_map.py --route Orbit.ramp_entropy Orbit.emission_flat
+python3 tools/registration_map.py --route Orbit.ramp_entropy Orbit.ramp_injective
+python3 tools/registration_map.py --route Orbit.ramp_operation Orbit.ramp_load
+python3 tools/registration_map.py --route Orbit.ramp_operation Orbit.motor_mean
+python3 tools/registration_map.py --route Orbit.ramp_operation Orbit.motor_error
+python3 tools/registration_map.py --route Orbit.ramp_risk Orbit.ramp_spent
+python3 tools/registration_map.py --route Orbit.ramp_tail Orbit.motor_thermal
+python3 tools/registration_map.py --route Orbit.ramp_accuracy Orbit.ramp_risk
+python3 tools/registration_map.py --route Orbit.ramp_accuracy Orbit.funded_error
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.running_field
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.sign_diag
 python3 tools/registration_map.py --route Orbit.gate_field Orbit.flip_decomposition
