@@ -2,29 +2,21 @@ import Unification.RegistrationHeat.WitnessCovariant
 import Unification.Geometry.FieldRegion
 
 /-!
-# The horizon capstones over a region of admissible fields
+# The horizon theorems over a region of smooth fields
 
-`balance_iff_einstein`, `einstein_of_horizonSaturated_mergeFree` and their weighted forms are
-stated over `SpacetimeHorizonField`, whose `div` and `extDeriv` act on all functions. Here the
-same statements are proved over `FieldHorizonField` (`Geometry/FieldRegion.lean`), whose operators
-act only on admissible (smooth) fields, so that a continuum region with real derivatives can carry
-them (`Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`). The pointwise hypotheses
-(matter counts, cross-sections, horizon records) are unchanged; only the field-level step is
-replaced, by `field_clausius_iff_einstein`.
+`Balance`, `Saturation` and `Weighted` state their theorems over `SpacetimeHorizonField`, whose
+`div` and `extDeriv` act on all functions of the region. A derivative does not. Here the same
+theorems are proved over `FieldHorizonField` (`Geometry/FieldRegion.lean`), whose operators act on
+admissible fields only, for example smooth ones. The hypotheses at each point are the same.
 
-**THEOREMS.**
-* `FieldHorizonField.withEta`: the region with entropy density `η` at every point.
-* `field_balance_iff_einstein`: the balance at every point ⇔ Einstein's equation with some `Λ`.
+* `field_balance_iff_einstein`: the balance holds at every point exactly when Einstein's equation
+  holds with some `Λ`.
 * `field_einstein_iff_deficit_eq_merged`, `field_einstein_of_horizonSaturated_mergeFree`: the
-  horizon-record capstones.
+  versions with a horizon record.
 * `field_weighted_balance_iff_einstein`, `field_weighted_einstein_iff_deficit_eq_merged`,
   `field_weighted_einstein_of_horizonSaturated_mergeFree`: the same with weighted matter counts.
-* `field_region_capstone_whole`, `field_region_capstone_covariant`: on any region of admissible
-  fields whose points carry `WitnessPoint`s with one `σ`, every hypothesis of the capstones holds,
-  with positive bits and Einstein's equation from the capstone.
-* `balance_iff_einstein_of_field`, `einstein_of_horizonSaturated_mergeFree_of_field`,
-  `weighted_einstein_of_horizonSaturated_mergeFree_of_field`: the all-functions statements are
-  the field ones at `SpacetimeHorizonField.toField` (corollaries).
+* `field_region_capstone_whole`, `field_region_capstone_covariant`: on any region whose points carry
+  a `WitnessPoint` with one `σ`, all the hypotheses hold together, with positive bits.
 -/
 
 namespace Unification.RegistrationCore.HorizonPencil
@@ -179,8 +171,6 @@ theorem field_region_capstone_covariant (hd : 3 ≤ d) [NeZero d] (F : FieldHori
       (fun x => (P x).crossSection) hσ hPσ (fun x => (P x).covLost_reversible)
       (fun x => (P x).covCut) (fun x => (P x).covCut_saturated)
       (fun x => (P x).covCut_mergeFree)⟩
-
-/-! ## The all-functions capstones are corollaries -/
 
 end
 

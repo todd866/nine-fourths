@@ -5,7 +5,7 @@ import Unification.RegistrationHeat.AreaMetricLorentz
 import Unification.Geometry.FrameGramSchmidt
 
 /-!
-# The lapse is the clock rate (section AB of `docs/REGISTRATION_HEAT.md`)
+# The lapse is the clock rate (section AB of `docs/archive/REGISTRATION_HEAT_LOG.md`)
 
 Section W proved that the link counts of one spatial slice fix a positive-definite 3-metric `h`
 and no lapse (`AreaMetricLorentz.static_links_no_lapse`). Premise 1 says where the lapse is:
@@ -59,7 +59,7 @@ assembled metric. D¹⁷'s count metric had the cone and no scale; here the scal
 
 **§5 The shift.** `assembleShift N β h = −N² (dx⁰)² + h(dx + β dx⁰, dx + β dx⁰)`.
 * `shift_slice_gram` (THEOREM): slice areas see neither `N` nor `β`.
-* `shift_rate_le`, `shift_rate_eq_iff` (THEOREMS): the record moving with label velocity `w` has
+* `shift_rate_sq`, `shift_rate_eq_iff` (THEOREMS): the record moving with label velocity `w` has
   `−g = N² − h(w + β, w + β) ≤ N²`, with equality exactly at `w = −β`.
 * `rates_fix_lapse_shift` (THEOREM): the rates of the records moving with every velocity at a
   place fix `N²` and `β`. The shift is the velocity of the record whose count runs fastest.

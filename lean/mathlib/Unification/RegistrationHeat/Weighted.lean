@@ -3,58 +3,27 @@ import Unification.RegistrationHeat.Saturation
 /-!
 # A real-weighted matter count
 
-`LostRegistrars` (`RegistrationHeat/Pencil.lean`) counts the registrations lost across a null
-pencil as a sum over a finite set of emitters: the number of emitters is a natural number.
-`covariant_whole_crossings_vanish` (`RegistrationHeat/Witness.lean`) shows that if each emitter's
-lost count scales as `|t|` under `k ↦ t k`, a natural number of emitters cannot carry the area law
-on the whole null cone. Here the number of emitters becomes real: each emitter `i` carries a
-weight `w i ≥ 0`, and the pencil's count is `Σ w i × (lost count of i)`.
+`LostRegistrars` counts the registrations lost across a null pencil over a whole number of emitters.
+If each emitter's lost count scales as `|t|` under `k ↦ t k`, a whole number of them cannot carry
+the area law on the null cone (`covariant_whole_crossings_vanish`). Here each emitter `i` has a
+weight `w i ≥ 0`, and the count is `Σ w i × (lost count of i)`. A weight in `ℕ` is a number of
+copies (`WeightedFamily.expand_count`). A weight `w > 0` is also one emitter with `ħ/w` in place of
+`ħ` (`Emitter.scale_lost`).
 
-**What a weight counts.** `w i` is the number of registrars that emitter `i` stands for: registrars
-with one clock and one crossing, counted as a density per unit cross-section times the pencil's
-cross-section (the reading of `ContinuumPencils` in `RegistrationHeat/Balance.lean`, where the
-crossings are `n A` per unit label). For `w i ∈ ℕ` the weight is a multiplicity of whole emitters,
-and the weighted count is the count of a family of whole emitters (`WeightedFamily.expand_count`).
-A formal equivalent of a weight `w > 0`, proved here (`Emitter.scale_lost`,
-`Emitter.scale_ħ`) is a single emitter whose ledger has `ħ / w` in place of `ħ`: it registers `w`
-times per thermal tick of the original. A weight is therefore also a registration rate (premise 1
-of `docs/ONTOLOGY.md`: a clock rate is a registration rate), but then the emitter's tick is not
-the horizon's `2π / κ` (`LostRegistrars.thermalTick_eq` needs the horizon's `ħ`).
+* `countWSum_elapsed`, `ledgerWSum_reversible`: weighted sums of counts, and of reversible ledgers
+  at one temperature.
+* `WeightedFamily.lostHeat_ge`, `lostHeat_eq`: Landauer's floor for the weighted count, met exactly
+  by reversible emitters.
+* `WeightedLostRegistrars`, with the NAMED HYPOTHESIS `flux_is_lost_heat` (the flux is the weighted
+  lost heat): `heat_law`, `nullEnergy`, `einstein_of_lost_registrations`.
+* `WeightedBalance`: `weighted_balance_iff_clausius` at a point, `weighted_balance_iff_einstein`
+  over a region.
+* `WeightedHorizonCut`: `balance_iff`, `weighted_einstein_iff_deficit_eq_merged`,
+  `weighted_einstein_of_horizonSaturated_mergeFree`.
+* `weight_density_law`, `WeightedLostRegistrars.density_law`: if the bits are `W k · b k` with
+  `b (t k) = |t| b k`, and the area law holds, then `W (t k) = |t| W k`.
 
-**THEOREMS.**
-* `countWSum`, `countWSum_elapsed`, `ledgerWSum`, `ledgerWSum_reversible`: a nonnegative weighted
-  sum of counts is a count; of ledgers at one temperature, a ledger (Clausius and
-  `paid_only_registered` both survive weights `≥ 0`).
-* `WeightedFamily`: an `EmitterFamily` with weights. `pencilCount`, `pencilCount_elapsed`,
-  `pencilLedger_count`, `lostHeat_ge`, `lostHeat_eq`: the heat law for the weighted count.
-  `pencilBits_common`: if every emitter loses the same `b` over the interval, the bits are
-  (total weight) × `b`.
-* `WeightedFamily.ofFamily_count`, `ofFamily_lostHeat`: weights `1` give the old count and heat.
-  `expand_count`, `expand_lostHeat`: weights `m i ∈ ℕ` give the count and heat of the whole family
-  with `m i` copies of emitter `i`.
-* `WeightedLostRegistrars`, with the **NAMED HYPOTHESIS** `flux_is_lost_heat` (the flux is the
-  weighted lost heat). `heat_ge`, `heat_law`, `nullEnergy`, `toPencilRegistration`,
-  `area_law_of_density`, `density_of_area_law`, `einstein_of_lost_registrations`.
-* `WeightedBalance`, `weighted_balance_iff_clausius`, `weighted_balance_iff_einstein`: the balance
-  over a region is Einstein's equation, as for whole emitters.
-* `WeightedHorizonCut` (the same **NAMED HYPOTHESES** as `HorizonCut`: one bit per registrar,
-  labels are lost bits), `balance_iff`, `balance_of_saturated_mergeFree`;
-  `weighted_einstein_iff_deficit_eq_merged`, `weighted_einstein_of_horizonSaturated_mergeFree`.
-* Corollaries for whole emitters (weights `1`): `LostRegistrars.toWeighted_bits`,
-  `LostRegistrars.heat_law_of_weighted`, `einstein_of_lost_registrations_of_weighted`,
-  `balance_iff_einstein_of_weighted`, `einstein_iff_deficit_eq_merged_of_weighted`,
-  `einstein_of_horizonSaturated_mergeFree_of_weighted`: the old capstones are the weighted ones at
-  weight `1`.
-* **The density law** (`weight_density_law`, `WeightedLostRegistrars.density_law`): if on every null
-  pencil the bits are a total weight `W k` times a per-emitter lost count `b k > 0` with
-  `b (t k) = |t| b k`, and the area law holds, then `W (t k) = |t| W k` and
-  `W k = η δA(k) / (ln 2 · b k)`: the number of crossings per pencil scales as the normalisation of
-  the generator. A natural-number `W` cannot do that (`covariant_whole_crossings_vanish`).
-
-**NOT SHOWN.** That a non-integer weight is a count of registrations made by a finite cut. No
-premise of `docs/ONTOLOGY.md` says what a fractional registrar is; the density reading above uses
-the pencil's cross-section, a spacetime (downstream) area, and the rate reading changes the
-emitter's tick away from the horizon's.
+**NOT SHOWN.** That a weight that is not a whole number counts the registrations of a finite cut.
 -/
 
 namespace Unification.RegistrationCore.HorizonPencil

@@ -5,10 +5,11 @@ import Unification.RegistrationHeat.TickAction
 /-!
 # Does a record that is not blind to the unread part run a cycle with negative heat?
 
-`docs/REGISTRATION_HEAT.md`, section S′. Section S (`BornFromHeat`) proved the weights `‖c_a‖²`
-from `Blind`, `Unoccupied`, `PhaseBlind` and `Relabel`, and left open whether `Blind` follows from
-the second law in cycle form (Kelvin: no cycle at one temperature exports net negative heat).
-This module answers that question in the ledger the programme uses, and finds that it does not.
+`docs/archive/REGISTRATION_HEAT_LOG.md`, section S′. Section S (`BornFromHeat`) proved the weights
+`‖c_a‖²` from `Blind`, `Unoccupied`, `PhaseBlind` and `Relabel`, and left open whether `Blind`
+follows from the second law in cycle form (Kelvin: no cycle at one temperature exports net negative
+heat). This module answers that question in the ledger the programme uses, and finds that it does
+not.
 
 **§1. The cycle form.** A `Ledger` has states `X`, an entropy `S` (nats) and allowed steps
 `x ⟶ y` exporting heat `q` (units `k_B T`). A `Run` chains steps. `CycleForm`: every closed run

@@ -7,9 +7,9 @@ import Unification.RegistrationHeat.LinkArea
 
 Premise 6: "the inside count runs on while the outside count stops." At a horizon the outside
 registers nothing more of what crosses. The horizon need register nothing: its count is the
-registrations the outside can no longer make. Read here (READING, the lead's) as a capacity: the
-supremum, over every record the outside could have kept at the horizon's temperature, of the bits
-it could have registered from the energy that crossed. Not the tally of any one record.
+registrations the outside can no longer make. Read here (READING) as a capacity: the supremum, over
+every record the outside could have kept at the horizon's temperature, of the bits it could have
+registered from the energy that crossed. Not the tally of any one record.
 
 **§1. The capacity of a heat-law record.** `abstractBits kB T E`: the bits registered over a
 stretch by any `RegistrationHeat` at `(k_B, T)` whose heat over the stretch is drawn from at most
@@ -828,10 +828,9 @@ theorem capacity_area_of_links {H : HorizonGeometry d} (B : CapacityBoundary H) 
 
 /-- **THEOREM** (Einstein's equation on the capacity ledger, from whole links). `d ≥ 3`; a region
 with `SpacetimeHorizonField`; the null energy condition at every point; at every point a boundary
-record with `NoInterior` holding one entry per whole bit of lost capacity, and `LinksAreCapacity`
-at one area per link `a`. Then Einstein's equation holds with coupling `2π a/(ħ ln 2)`. No
-`flux_is_lost_heat`, `Reversible`, `EnergyIsTickCost`, `CrossedAreLost` or `FluxIsBoostEnergy`
-is assumed. -/
+record with `NoInterior` holding one entry per whole bit of lost capacity, and `LinksAreCapacity` at
+one area per link `a`. Then Einstein's equation holds with coupling `2π a/(ħ ln 2)`. No
+`flux_is_lost_heat`, `Reversible`, `EnergyIsTickCost` or `FluxIsBoostEnergy` is assumed. -/
 theorem einstein_of_capacity_links {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
     (hN : ∀ x k, IsNull k → NullEnergy (F.horizon x) k) (B : ∀ x, CapacityBoundary (F.horizon x))
     {a : ℝ} (ha : 0 < a) (hM : ∀ x, LinksAreCapacity (B x) a) :

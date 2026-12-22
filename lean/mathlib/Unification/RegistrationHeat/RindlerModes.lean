@@ -7,75 +7,33 @@ import Unification.RegistrationHeat.KrausConvex
 /-!
 # The 2π: a pattern that continues through the horizon
 
-Section AJ of `docs/REGISTRATION_HEAT.md`; premise 19 of `docs/ONTOLOGY.md`.
+A pattern of the whole read at a horizon of surface gravity `κ` is `x^{iω/κ}` on the near side. If
+it continues through the horizon as one analytic function (premise 19 of `docs/ONTOLOGY.md`), half a
+turn of boost angle gives the far side the modulus `t = e^{−πω/κ}`. This file shows that the
+continuation fixes the state of one side. For finitely many patterns, cut off at level `N`,
+`ModularIsBoost` is then a theorem, and its `2π` is two half turns of the continuation. Section AJ
+of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-Every route to Einstein's equation in this library carried section T's named hypothesis
-`ModularFlow.ModularIsBoost`: a horizon cut's modular Hamiltonian is `(2π/ħ)` times a boost charge.
-Here it is a THEOREM for the cut's state of a finite family of patterns that continue through the
-horizon, and the `2π` is two half-turns of the continuation.
+**Inputs.** The patterns (`WedgeModes`: frequencies `ω_j > 0`, with `κ > 0` and `ħ > 0`). And
+`Continued`: the state of the two sides is the one annihilated by the lowering operators of the
+continued pattern. That is a READING of premise 19 for the state (COMPARISON: Unruh 1976).
 
-**What the pattern is.** Premise 19: at a horizon nothing ends; the 3+1 structure breaks down and the
-whole continues through it. A pattern of the whole read at a horizon of surface gravity `κ` with
-boost frequency `ω/κ` is `x^{iω/κ}` on the near side. Continued as one analytic function to the far
-side (`x ↦ −x`: half a turn of boost angle, `arg(−1) = π`) it picks up `e^{−πω/κ}`
-(`Unruh.wedgeContinuation_eq`); the modulus is `t = Unruh.bogoliubovRatio (ω/κ)`.
+* `continued_iff`, `continued_rindler`: `Continued` forces `ψ(m, n) = δ_{mn} tⁿ ψ(0, 0)`, so one
+  side has the weights `(1 − q) qⁿ`, `q = e^{−2πω/κ}`. `continuedPair_spec`: such a state exists.
+* `cutState_eq_gibbs`, `modular`, `modHam_cut`: the truncated state of one side is thermal, with
+  `−ln ρ = (2π/ħ) B + ln Z` and one `2π/ħ` for every mode.
+* `kms_temperature_iff`: for the boost clock its temperature is `ħκ/2π` and no other.
+  `kms_boost_angle_iff`, `full_turn_two_half_turns`: its period in boost angle is `2π`, twice the
+  half turn.
+* `prime_wedge_modes`: with frequencies `log p` this is the prime cut of `FoldThermo` at `β = 2π/κ`.
+  The weight of its empty configuration stays bounded below over all finite sets of primes exactly
+  when `κ < 2π`.
+* `heat_is_boost`, `bits`: the heat drawn and the bits gained, in terms of the boost charge.
+* `boostCharge_mem`, `finite_charge_vacuum`: the truncated family has bounded charge. So it takes
+  `coef (T(u,u) + X)` in every rest frame only if `T` is a multiple of the metric.
 
-**Inputs, and nothing else.** (i) the pattern is `x^{iω_j/κ}` on the near side (`WedgeModes`:
-frequencies `ω_j > 0`, `κ > 0`, `ħ > 0`); (ii) it continues through the horizon as one analytic
-function, so its far-side modulus is `t_j = |(−1)^{iω_j/κ}|` (premise 19, READING); (iii) the whole's
-state of the pair is annihilated by the lowering operators of the continued pattern,
-`a_R − t a_L†` and `a_L − t a_R†` (`Continued`, READING of (ii) for the state; COMPARISON: Unruh
-1976; the mode expansion that produces these combinations from a field is not formalised).
-
-**Rungs.** §1: one pattern on its whole ladder, amplitudes `ψ : ℕ → ℕ → ℝ`, coefficientwise (no
-operator algebra). §2–§8: finitely many patterns, levels `0..N` of each (`Levels J N`), density
-matrices.
-
-**§1. The continuation forces the pairing.** `continued_iff`: `Continued t ψ` exactly when
-`ψ(m, n) = δ_{mn} tⁿ ψ(0, 0)`. `continued_weights`, `continued_rindler`: normalised, the Schmidt
-weights are `(1 − q) qⁿ` with `q = t² = e^{−2πω/κ}` (`Unruh.rindlerBase`), derived from the
-continuation, not put in. `continued_reduced`: one side's state is diagonal with these weights,
-entry by entry on the whole ladder. `continued_eq_squeeze`: they are the squared amplitudes of
-`Unruh.squeezeAmplitude` at `artanh t`, so the field `RindlerModeReading.reduced_is_positive_squeeze`
-follows from `Continued` up to signs. `continuedPair_spec`: the continued pair exists.
-
-**§2. The cut's state.** Truncation: levels `0..N` of every mode kept and the pair weights
-renormalised over them, `p_N(c) = w(c)/Σ_{c'} w(c')`, `w(c) = Π_j (1 − q_j) q_j^{c_j}`
-(`truncWeight`, `cutState`). `pairWeight_of_continued`: `w(c) = Π_j ψ_j(c_j, c_j)²` for continued
-pairs. `ptrB_pairVec`: the cut's state is one side of the pure truncated pair. `cutState_eq_gibbs`:
-it is the Gibbs state of the boost charge `B(c) = Σ_j (ħω_j/κ) c_j` at `β = 2π/ħ`.
-
-**§3. `ModularIsBoost` constructed** (`modular`, `modHam_cut`): `K = −ln ρ = (2π/ħ) B + ln Z`,
-`B = Σ_j (ħω_j/κ) n̂_j`. One `2π/ħ` for every mode, whatever `ω_j`, `κ`, `N`.
-
-**§4. The temperature, with no named hypothesis.** `kms_temperature_iff`: for one mode at least and
-`N ≥ 1`, the cut's state is KMS for the boost clock at `T > 0` exactly when `T = ħκ/2π`.
-`unruh_temperature`: the field `HorizonGeometry.unruh_temp` follows for a horizon with the family's
-`κ`, `ħ`. `properFlow_eq_oscFlow`: the boost clock (angle `κt`) acts on the cut as each mode turning
-at its own frequency `ω_j`.
-
-**§5. The fold reading.** `kms_boost_angle_iff`: in boost angle the KMS period is exactly `2π`, for
-every family. `kms_own_period_iff`: in the modes' own parameter it is `2π/κ`. `one_mode_period`: one
-mode in its own ladder has `β = 2πω/κ` (section Y's `kms_period_iff`). `full_turn_two_half_turns`: the
-period is `2 arg(−1)`, and `q_j = |(−1)^{iω_j/κ}|² = e^{−2 arg(−1) ω_j/κ}`. One period of the record's
-own time (its modular flow) is one full turn of boost angle; the continuation from one side of the
-cut to the other is half of it.
-
-**§6. The prime oscillators as wedge modes** (`primeModes`, `prime_wedge_modes`): frequencies `log p`
-give section Y's prime cut at `β = 2π/κ`; the cuts' weights stay bounded below over all finite sets
-of primes (the whole splits into prime oscillators) exactly when `κ < 2π`.
-
-**§7–§8. The capstones with `ModularIsBoost` discharged.** `heat_is_boost` (section AC's
-`qHeat_boost`), `bits` (section T's `bits_first_law`). `ModeBall.toExchangeBall`: section Z's ball
-with its matter sector these modes; `deltaS_matter_modes`: `δS_matter = (2π/κ) × (frequency added)`;
-`einstein_eq`, `einstein_eq_within`: Einstein's equation with remaining hypotheses `ExactLinkDeficit`
-(or `LinkDeficit τ`), `BallModularEnergy`, `Equilibrium`. `boostCharge_mem`: every state of the cut
-has `0 ≤ ⟨B⟩ ≤ (ħN/κ) Σ_j ω_j`; `finite_charge_vacuum`: section AD's obstruction holds with
-`|T_ab u^a u^b + X| ≤ B_max/coef` in every rest frame, so `T_ab ∝ g_ab`.
-
-**Not shown.** The untruncated cut (a `DensityMatrix` on `Levels J ℕ` needs trace-class operators
-on `ℓ²`); a field's worth of modes; a horizon that is not a Rindler wedge; the operator step from a
-field's mode expansion to `Continued`.
+**NOT SHOWN.** The untruncated cut as an operator, a whole field's worth of modes, a horizon that is
+not a Rindler wedge, and the step from a field's mode expansion to `Continued`.
 -/
 
 namespace Unification.RegistrationCore.RindlerModes
@@ -91,7 +49,7 @@ set_option linter.unusedSectionVars false
 
 noncomputable section
 
-/-! ## §1. The pairing from the continuation (the whole ladder, coefficientwise) -/
+/-! ## The pairing from the continuation (the whole ladder, coefficientwise) -/
 
 /-- Amplitudes `ψ m n` of `|m⟩_L |n⟩_R`: the two sides of one pattern of the whole, left and right
 of the cut, on the whole (untruncated) ladder of each side. -/
@@ -249,7 +207,7 @@ theorem continuedPair_spec {t : ℝ} (ht : t ^ 2 < 1) :
     simp only [continuedPair, ↓reduceIte, schmidtCoeffSq, mul_pow, hs, ← pow_mul]
     ring
 
-/-! ## §2. A finite family of wedge modes, truncated: the cut's state -/
+/-! ## A finite family of wedge modes, truncated: the cut's state -/
 
 /-- A finite family of patterns of the whole that continue through one horizon: boost frequencies
 `ω_j / κ` (INPUT (i): the pattern is `x^{iω_j/κ}` on the near side, a pattern with boost frequency
@@ -379,7 +337,7 @@ theorem ptrB_pairVec (N : ℕ) :
   · intro b _ hb; rw [ite_eq_right (Ne.symm hb), zero_mul]
   · simp
 
-/-! ## §3. `ModularIsBoost` is a theorem for these states -/
+/-! ## `ModularIsBoost` is a theorem for these states -/
 
 theorem ham_isHermitian {ι : Type*} [Fintype ι] [DecidableEq ι] (E : ι → ℝ) :
     (ham E).IsHermitian := by
@@ -406,7 +364,7 @@ theorem modHam_cut (N : ℕ) :
         (1 : Matrix (Levels J N) (Levels J N) ℂ) :=
   (W.modular N).modHam_eq
 
-/-! ## §4. The KMS temperature, with no named hypothesis -/
+/-! ## The KMS temperature, with no named hypothesis -/
 
 theorem boostEig_nonconst [Nonempty J] {N : ℕ} (hN : 1 ≤ N) :
     ∃ c d : Levels J N, W.boostEig c ≠ W.boostEig d := by
@@ -464,7 +422,7 @@ theorem properFlow_eq_oscFlow (N : ℕ) (t : ℂ) (A : Matrix (Levels J N) (Leve
   push_cast
   field_simp
 
-/-! ## §5. The fold reading: one period of the record's time is one full turn of boost angle -/
+/-! ## The fold reading: one period of the record's time is one full turn of boost angle -/
 
 /-- **THEOREM** (rescaling a Gibbs state). Two energies and inverse temperatures with the same
 products `β E` give the same state. -/
@@ -560,7 +518,7 @@ theorem full_turn_two_half_turns [Nonempty J] {N : ℕ} (hN : 1 ≤ N) :
 
 end WedgeModes
 
-/-! ## §6. The prime oscillators as wedge modes -/
+/-! ## The prime oscillators as wedge modes -/
 
 section Primes
 
@@ -595,13 +553,13 @@ theorem prime_wedge_modes (S : Finset Nat.Primes) (N : ℕ) {ħ κ : ℝ} (hħ :
 
 end Primes
 
-/-! ## §7. The capstones with `ModularIsBoost` discharged -/
+/-! ## Heat, bits, and the bound on the charge -/
 
 namespace WedgeModes
 
 variable (W : WedgeModes J)
 
-/-- **THEOREM** (section AC's heat). At `T = ħκ/2π` the heat a crossing draws from the cut of
+/-- **THEOREM** (the heat of a crossing). At `T = ħκ/2π` the heat a crossing draws from the cut of
 wedge modes is `κ` times the boost charge gained. -/
 theorem heat_is_boost (N : ℕ) {T : ℝ} (hT : T = W.ħ * W.κ / (2 * Real.pi))
     (σ : DensityMatrix (Levels J N)) :
@@ -609,7 +567,7 @@ theorem heat_is_boost (N : ℕ) {T : ℝ} (hT : T = W.ħ * W.κ / (2 * Real.pi))
       W.κ * (boostCharge (W.modular N) σ - boostCharge (W.modular N) (W.cutState N)) :=
   LostCapacity.qHeat_boost (W.modular N) hT σ
 
-/-- **THEOREM** (section T's first law in bits). The bits the cut of wedge modes gains are
+/-- **THEOREM** (the first law in bits). The bits the cut of wedge modes gains are
 `(2π/ln 2) δ⟨B⟩/ħ − D(σ ‖ ρ)/ln 2`. -/
 theorem bits (N : ℕ) (σ : DensityMatrix (Levels J N)) :
     (vonNeumannEntropy σ - vonNeumannEntropy (W.cutState N)) / Real.log 2 =
@@ -659,10 +617,10 @@ theorem boostCharge_mem (N : ℕ) (σ : DensityMatrix (Levels J N)) :
     _ = ∑ j, W.ħ * W.ω j / W.κ * (N : ℝ) := by rw [← Finset.sum_mul, h1, one_mul]
 
 open Unification.EntanglementEquilibrium in
-/-- **THEOREM** (section AD's finite-rung obstruction for the family, quantitative). If finite
-changes of the cut's state carry the ball's modular energy in every rest frame,
-`δ⟨B⟩ = coef (T_ab u^a u^b + X)`, then `|T_ab u^a u^b + X| ≤ B_max/coef` in every rest frame, and
-`T_ab` is a multiple of `g_ab` (`CutStationarity.finite_charge_forces_vacuum`). -/
+/-- **THEOREM** (the finite obstruction for the family, with its bound). If finite changes of the
+cut's state give, in every rest frame, `δ⟨B⟩ = coef (T_ab u^a u^b + X)`, then
+`|T_ab u^a u^b + X| ≤ B_max/coef` in every rest frame, and `T_ab` is a multiple of `g_ab`
+(`CutStationarity.finite_charge_forces_vacuum`). -/
 theorem finite_charge_vacuum {d : ℕ} (hd : 2 ≤ d) (N : ℕ) (T : Matrix (Fin d) (Fin d) ℝ)
     (hT : T.IsSymm) (X coef : ℝ) (hcoef : 0 < coef) (σ : (Fin d → ℝ) → DensityMatrix (Levels J N))
     (h : ∀ u, IsRestFrame u →

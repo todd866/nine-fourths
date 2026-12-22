@@ -5,7 +5,7 @@ import Unification.RegistrationHeat.BlindIsotropy
 import Unification.RegistrationHeat.LinkMetricField
 
 /-!
-# Areas that record no frame, in `3 + 1` (section AQ of `docs/REGISTRATION_HEAT.md`)
+# Areas that record no frame, in `3 + 1` (section AQ of `docs/archive/REGISTRATION_HEAT_LOG.md`)
 
 Section AI proved that an exchange that records no direction counts areas as one positive-definite
 metric does (`BlindIsotropy.blind_iff_metric`), that a quadratic form on vectors that records no

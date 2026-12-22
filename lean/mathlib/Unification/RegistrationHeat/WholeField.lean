@@ -1,6 +1,22 @@
 import Unification.RegistrationHeat.Whole
 
-/-! # One metric for every point: the field equation and a single `Λ` -/
+/-!
+# One metric for every point: the field equation and a single `Λ`
+
+**Given.** One metric `m` and one stress `T` on a connected open chart, and at each point a whole
+(`Whole.Cuts`). Read in a Lorentz frame at the point, the whole's `G` is the Einstein tensor of `m`
+and its `T` is the stress. The coupling `α` is the same at every point.
+
+**Assumed.** `area`, `charge` and `spent` at every point, and that the stress is conserved.
+
+**Proved.** `field_equation`: `G_ab + Λ g_ab = α T_ab` on the whole chart, with one number `Λ` that
+the cuts' own values tend to at every point. `Λ` cannot vary because the Einstein tensor of a metric
+is divergence-free (`Curvature.einsteinTrace_divergence_zero`).
+
+**NOT SHOWN.** The metric is given; nothing here builds it from the cuts. At each single point,
+given any two of the three assumptions, the third is equivalent to the equation there (see
+`Whole.lean`). What this file adds is that one metric serves every point, with one `Λ`.
+-/
 
 namespace Unification.RegistrationCore.Whole
 open Matrix Filter Topology
@@ -8,11 +24,11 @@ open Unification.Jacobson (minkowskiMatrix)
 open Unification.EntanglementEquilibrium Unification.Geometry
 noncomputable section
 
-/-- **The field equation.** One metric `m` and one stress `T` on a connected open chart. At each point
-a whole, whose `G` is `m`'s Einstein tensor and whose `T` is the stress, both read in a Lorentz frame
-at the point, with one coupling `α`. If `area`, `charge` and `spent` hold at every point and the
-stress is conserved, then `G_ab + Λ g_ab = α T_ab` on the chart with ONE number `Λ`, and at every
-point the cuts' own values tend to it. -/
+/-- **The field equation.** One metric `m` and one stress `T` on a connected open chart. At each
+point there is a whole whose `G` is `m`'s Einstein tensor and whose `T` is the stress, both read in
+a Lorentz frame at the point, with one coupling `α`. If `area`, `charge` and `spent` hold at every
+point and the stress is conserved, then `G_ab + Λ g_ab = α T_ab` on the chart with one number `Λ`,
+and at every point the cuts' own values tend to it. -/
 theorem field_equation {d : ℕ} (hd : 2 ≤ d) {s : Set (Vec d)} (hs : IsOpen s)
     (hconn : IsPreconnected s) {m : Metric d} {T : Tensor d} (hT : T.IsSymm) {α : ℝ}
     {A M : Vec d → ℕ → Type*} [∀ p n, Fintype (A p n)] [∀ p n, DecidableEq (A p n)]

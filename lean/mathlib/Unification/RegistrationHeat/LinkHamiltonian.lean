@@ -3,48 +3,23 @@ import Unification.Geometry.SmallBall
 import Unification.RegistrationHeat.LinkCurvature
 
 /-!
-# The time–time equation from link counts, with matter (section AK)
+# The static observer's frame: `G(e₀, e₀) = ½ R[h]`
 
-Section AK of `docs/REGISTRATION_HEAT.md`. Section AE derived Einstein's time–time equation in the
-static frame from link counting (`ExchangeBall.time_time_within_links`), with `G₀₀ = 3K` carried as
-a COMPARISON hypothesis. Section AF computed the Einstein tensor of
-`confStatic U V = −e^{2U} (dx⁰)² + e^{2V} |dx|²` (`einC_00`: the time–time component is
-`N² (½ R[h] − Λ)`) and built the Einstein static universe (`esu_einstein`). Here the two are joined.
+This file reads the Einstein tensor and the stress of a static metric
+`−e^{2U} (dx⁰)² + e^{2V} |dx|²` in the orthonormal frame of a record at rest, and works out the
+Einstein static universe in every rest frame. `Whole.hamiltonian_from_links` uses it. Section AK of
+`docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**§1 The static observer's frame.** `frame`: components in the orthonormal frame of a record at
-rest, `e₀ = ∂₀/N`, `eᵢ = e^{−V} ∂ᵢ`. `frame_metric` (THEOREM): in it the metric is `η`.
-`frameEin_00` (THEOREM): the frame's `G(e₀, e₀)` is `½ R[h]`, for every lapse, at every point.
-`frameT_00`: the frame's `T(e₀, e₀)` is AF's `ρ`.
-
-**§2 `hG00` discharged.** `scalarH_of_jet` (THEOREM): a slice with the 2-jet of constant curvature
-`K` at `p` (`SliceJet`) has `R[h] = n(n − 1) K` there; `jetV`, `jetV_jet`: a smooth witness for
-every `K`. `esu_scalarH` (AF): the Einstein static universe has `R[h] = 6/a²` at every point.
-`G00_of_slice` (THEOREM): `R[h] = 6K ⇒ G(e₀, e₀) = 3K`. `time_time_static` (THEOREM):
-`time_time_within_links` with `hG00` replaced by `B.einstein = frameEin U V p` and `R[h] = 6K`.
-
-**§3 The link route without the Einstein tensor.** `deltaA_balance`, `sphere_frame_bound`
-(THEOREM): in any rest frame `u` in which the links count spheres of the slice `K`, with
-`BallModularEnergy` and stationarity in that frame,
-`|3K − 3K' − α (T(u, u) + X)| ≤ tol/(4πℓ⁴/15)`, `α = 8πG`, `G = a/(4ħE)`.
-
-**§4 The Hamiltonian constraint as a link statement.** `hamiltonian_from_links` (THEOREM): on
-`ConformalLinks`, at a point whose link-counted slice has `R[h] = 6K`, the static frame's link
-statement, `BallModularEnergy`, stationarity and `ModularIsBoost` (a field of `ExchangeBall`) give
-`|R[h] − 2αρ − 2(3K' + αX)| ≤ 2 tol/(4πℓ⁴/15)`, `R[h]` the scalar curvature of the link-counted
-metric and `ρ` the energy density the record at rest reads. `links_meet_einstein` (THEOREM): where
-AF's Einstein equation also holds with `Λ`, `|Λ − (3K' + αX)| ≤ tol/(4πℓ⁴/15)`.
-
-**§5 The Einstein static universe.** `esu_time_time` (THEOREM): `|3/a² − 3K' − α(ρ₀ + X)| ≤ …`
-at every point. `esu_link_lambda` (THEOREM): with AF's dust `αρ₀ = 2/a²`, the link route says
-`|1/a² − (3K' + αX)| ≤ …`: it fixes the combination `3K' + αX` to be AF's `Λ = 1/a²` and leaves
-`K'` and `X` separately free. `esu_links_and_counts` (THEOREM): with the count ratio's equation
-(`LapseEqH`, uniform `N`) the link route fixes `αρ₀` and `Λ` separately, to within the tolerance.
-
-**§6 Other frames.** `two_frames` (THEOREM): sphere counts of one slice `K` in two rest frames force
-`|α (T(u, u) − T(v, v))| ≤ 2 tol/(4πℓ⁴/15)`. `esu_every_frame` (THEOREM): in the Einstein static
-universe `G(u, u) = 3/a² + (2/a²) Σᵢ uᵢ²` and `T(u, u) = ρ₀ (u⁰)²` for every rest frame, and every
-frame's equation holds exactly when `λ + αX = 1/a²`. `esu_boosted_counts` (THEOREM): constant-curvature sphere counts in a boosted frame `u`
-force `(2/a²) Σᵢ uᵢ² ≤ 2 tol/(4πℓ⁴/15)`: a boosted frame's ball is not a constant-curvature ball.
+* `frame_metric`: in this frame the metric is `η`.
+* `frameEin_00`: `G(e₀, e₀)` is half the slice's scalar curvature, for every lapse. `frameT_00`:
+  `T(e₀, e₀)` is the energy density `ρ`.
+* `scalarH_of_jet`, `G00_of_slice`: a slice with the 2-jet of constant curvature `K` has
+  `R[h] = n(n − 1) K`. In three dimensions `R[h] = 6K` gives `G(e₀, e₀) = 3K`. `jetV_jet`: there is
+  such a jet for every `K`.
+* `frameT_fluid`, `frameEin_of_einstein`: a fluid at rest in this frame, and `G = α T − Λ η` where
+  Einstein's equation holds.
+* `esu_einstein_three`, `esu_every_frame`: the Einstein static universe with dust `α ρ₀ = 2/a²`
+  solves Einstein's equation with `Λ = 1/a²`; and `G(u,u)` and `T(u,u)` in every rest frame.
 -/
 
 namespace Unification.RegistrationCore.LinkHamiltonian
@@ -64,7 +39,7 @@ open Unification.Geometry.SmallBall
 
 noncomputable section
 
-/-! ## §1 The static observer's orthonormal frame -/
+/-! ## The static observer's orthonormal frame -/
 
 section Frame
 
@@ -120,7 +95,8 @@ theorem frameEin_00 (hU : D 0 U = 0) (hV : D 0 V = 0) (p : Vec (n + 1)) :
   field_simp
   ring
 
-/-- **THEOREM**. The time–time component of `T` in the static observer's frame is AF's `ρ`. -/
+/-- **THEOREM**. The time–time component of `T` in the static observer's frame is the energy density
+`StaticConformal.rho`. -/
 theorem frameT_00 (T : Tensor (n + 1)) (p : Vec (n + 1)) : frameT U V T p 0 0 = rho U T p := by
   rw [frameT, frame, scale_zero, rho]
 
@@ -130,7 +106,7 @@ theorem quad_e0 {d : ℕ} [NeZero d] (M : Matrix (Fin d) (Fin d) ℝ) :
 
 end Frame
 
-/-! ## §2 `G₀₀ = 3K` from AF's Einstein tensor -/
+/-! ## `G₀₀ = 3K` on a slice of constant curvature -/
 
 section Slice
 
@@ -234,7 +210,7 @@ theorem frameEin_of_einstein {T : Tensor (n + 1)} {Λ α : ℝ} {p : Vec (n + 1)
 
 end FrameFluid
 
-/-! ## §5 The Einstein static universe: link route against AF's exact solution -/
+/-! ## The Einstein static universe -/
 
 section ESU
 
@@ -250,8 +226,8 @@ theorem esu_G00 {a : ℝ} (ha : a ≠ 0) (p : Vec (3 + 1)) :
     frameEin 0 (esuV (n := 3) a) p 0 0 = 3 * (1 / a ^ 2) :=
   G00_of_slice (map_zero _) (D0_esuV a) (esu_scalarH_six ha p)
 
-/-- **THEOREM** (AF's solution in `n = 3`). With `α ρ₀ = 2/a²`, Einstein's equation holds at every
-point with `Λ = 1/a²`. -/
+/-- **THEOREM** (the solution of `StaticWitness` for `n = 3`). With `α ρ₀ = 2/a²`, Einstein's
+equation holds at every point with `Λ = 1/a²`. -/
 theorem esu_einstein_three {a α ρ₀ : ℝ} (ha : a ≠ 0) (hρ : α * ρ₀ = 2 / a ^ 2) (p : Vec (3 + 1)) :
     Einstein 0 (esuV (n := 3) a) (esuT a ρ₀) (1 / a ^ 2) α p := by
   have h := esu_einstein (n := 3) (α := α) (ρ₀ := ρ₀) ha (by rw [hρ]; norm_num) p
@@ -272,7 +248,7 @@ theorem lapH_one (V : Scalar (3 + 1)) (p : Vec (3 + 1)) : lapH (0 : Scalar (3 + 
 
 end ESU
 
-/-! ## §6 Other rest frames -/
+/-! ## Other rest frames -/
 
 section Frames
 

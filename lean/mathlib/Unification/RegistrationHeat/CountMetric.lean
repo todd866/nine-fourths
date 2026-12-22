@@ -4,10 +4,10 @@ import Unification.RegistrationHeat.GrowingRecord
 /-!
 # The metric the growing record's counts define, and whether its area is the count
 
-D¹⁶ (`GrowingRecord`) left one statement assumed for Einstein's equation, `AreaIsCount`: the
-geometry's `σ δA` on a horizon pencil is the growing record's count gain. There the geometry was
-given separately. Here it is an output of the record's counts, its light-ray `δA` is computed with
-the library, and the two sides are compared.
+On a horizon the balance holds exactly when the geometry's `σ δA` stays near the growing record's
+count gain (D¹⁶, `GrowingRecord.area_is_count_iff_balance`). There the geometry is given separately.
+Here it is an output of the record's counts, its light-ray `δA` is computed with the library, and
+the two sides are compared.
 
 **§1 What the lattice counts fix.** Both counts of D¹⁶ are counts of signal steps. The old-link
 clock's one-way count `1 + g j` (`clock_period`) is the number of cells on its arm
@@ -37,16 +37,16 @@ first-order light-ray congruence (`jetCongruence`, `δA = −c dθ/dλ`) equals 
 in the step count (`dust`). `areaIsCountAt_iff`: this is `NullCount (μ/σ)`,
 `R(k, k) = κ m (k⁰)²` on the cone. THEOREMS:
 * `nullCount_iff`: `NullCount κ m x` ⇔ `∂_a∂_b ρ = −κ m (1 + ρ) δ_ab` and `(n − 1) κ m = 0`.
-* `no_matter`: for `d = n + 2 ≥ 4` and `κ ≠ 0`, `AreaIsCount` at `x` forces `m(x) = 0`.
+* `no_matter`: for `d = n + 2 ≥ 4` and `κ ≠ 0`, `NullCount` at `x` forces `m(x) = 0`.
 * `einstein_forces_no_matter`: for `d ≥ 4`, Einstein's equation for the count metric with the
   record's matter as dust forces `m = 0` everywhere.
-* `field_equation_d3`: for `d = 3`, `AreaIsCount` at `x` ⇔ `∂_y² ρ = −κ m (1 + ρ)`.
-* `layer_nullCount_iff`: uniform layer growth: `AreaIsCount` at `x` ⇔ `κ m(x) = 0`.
+* `field_equation_d3`: for `d = 3`, `NullCount` at `x` ⇔ `∂_y² ρ = −κ m (1 + ρ)`.
+* `layer_nullCount_iff`: uniform layer growth: `NullCount` at `x` ⇔ `κ m(x) = 0`.
 * `unit_hessian_defocuses`, `rho0_not_nullCount`: for `ρ₀ = ½ |y|²` every quantity is explicit,
-  `R(k, k) = −n (1 + ρ₀) (k¹)² − |k_y|²/(1 + ρ₀) ≤ −(k⁰)²/(1 + ρ₀)` on the cone, and `AreaIsCount`
+  `R(k, k) = −n (1 + ρ₀) (k¹)² − |k_y|²/(1 + ρ₀) ≤ −(k⁰)²/(1 + ρ₀)` on the cone, and `NullCount`
   fails at every point for every `κ m ≥ 0`.
 
-So the record's own geometry does not satisfy `AreaIsCount`: the count form `κ m (k⁰)²` weighs every
+So in the record's own geometry the area is not the count: the count form `κ m (k⁰)²` weighs every
 null direction alike, while the count metric's focusing along the fibres equals the sum of its
 transverse focusings (`ricci_form`); the two agree only without matter (`d ≥ 4`).
 
@@ -304,9 +304,9 @@ theorem ricci_form (x k : Vec (n + 2)) :
 
 
 omit h0 h1 in
-/-- **The test, at one point** (`AreaIsCount` in its pointwise form, for the count metric). On
-every null `k` at `x`, `R(k, k)` equals `κ m(x) (k⁰)²`: the count form of the record's matter (its
-absorbed cells, at rest in the step count, density `m`). -/
+/-- **The test, at one point** (whether the count metric's area is the count). On every null `k` at
+`x`, `R(k, k)` equals `κ m(x) (k⁰)²`: the count form of the record's matter (its absorbed cells, at
+rest in the step count, density `m`). -/
 def NullCount (κ : ℝ) (m : Scalar (n + 2)) (x : Vec (n + 2)) : Prop :=
   ∀ k, metricForm (countMetric ρ hρ) x k k = 0 →
     k ⬝ᵥ (atPoint x (ricci (countMetric ρ hρ)) *ᵥ k) = κ * ev x m * (k 0 * k 0)
@@ -319,9 +319,9 @@ theorem vec_eval (k0 k1 : ℝ) (w : Fin n → ℝ) :
     ∀ a : Fin n, (Fin.cons k0 (Fin.cons k1 w : Fin (n + 1) → ℝ) : Vec (n + 2)) a.succ.succ = w a :=
   ⟨rfl, rfl, fun _ => rfl⟩
 
-/-- **THEOREM** (the test decided). For the count metric of a fibre-grown record, `AreaIsCount`
-at `x` (in its pointwise form) holds exactly when the transverse Hessian of the absorbed density is
-`∂_a∂_b ρ = −κ m (1 + ρ) δ_ab` and `(n − 1) κ m = 0`. -/
+/-- **THEOREM** (the test decided). For the count metric of a fibre-grown record, `NullCount` at `x`
+holds exactly when the transverse Hessian of the absorbed density is `∂_a∂_b ρ = −κ m (1 + ρ) δ_ab`
+and `(n − 1) κ m = 0`. -/
 theorem nullCount_iff (κ : ℝ) (m : Scalar (n + 2)) (x : Vec (n + 2)) :
     NullCount ρ hρ κ m x ↔
       (∀ a b, hess ρ x a b = -(κ * ev x m) * (1 + ev x ρ) * δ a b) ∧
@@ -368,8 +368,8 @@ theorem nullCount_iff (κ : ℝ) (m : Scalar (n + 2)) (x : Vec (n + 2)) :
     rw [hq, div_eq_iff W_pos.ne']; ring
 
 /-- **THEOREM** (no matter where the area is the count, `d ≥ 4`). With at least two transverse
-directions (`d = n + 2 ≥ 4`) and `κ ≠ 0`, `AreaIsCount` at `x` forces `m(x) = 0`: at every point
-where the count metric's area is the count, the record holds no matter. -/
+directions (`d = n + 2 ≥ 4`) and `κ ≠ 0`, `NullCount` at `x` forces `m(x) = 0`: at every point where
+the count metric's area is the count, the record holds no matter. -/
 theorem no_matter (hn : 2 ≤ n) {κ : ℝ} (hκ : κ ≠ 0) (m : Scalar (n + 2)) (x : Vec (n + 2))
     (h : NullCount ρ hρ κ m x) : ev x m = 0 := by
   have := ((nullCount_iff ρ hρ h0 h1 κ m x).1 h).2
@@ -381,8 +381,8 @@ theorem no_matter (hn : 2 ≤ n) {κ : ℝ} (hκ : κ ≠ 0) (m : Scalar (n + 2)
   · exact (mul_eq_zero.1 h').resolve_left hκ
 
 omit h0 h1 in
-/-- **THEOREM** (`d = 3`: a field equation). With one transverse direction, `AreaIsCount` at `x`
-holds exactly when `∂_y² ρ = −κ m (1 + ρ)` there. -/
+/-- **THEOREM** (`d = 3`: a field equation). With one transverse direction, `NullCount` at `x` holds
+exactly when `∂_y² ρ = −κ m (1 + ρ)` there. -/
 theorem field_equation_d3 (r : Scalar (1 + 2)) (hr : ∀ x, 0 ≤ ev x r) (hr0 : D 0 r = 0)
     (hr1 : D 1 r = 0) (κ : ℝ) (m : Scalar (1 + 2)) (x : Vec (1 + 2)) :
     NullCount r hr κ m x ↔ hess r x 0 0 = -(κ * ev x m) * (1 + ev x r) := by
@@ -395,10 +395,10 @@ theorem field_equation_d3 (r : Scalar (1 + 2)) (hr : ∀ x, 0 ≤ ev x r) (hr0 :
 
 
 omit h0 h1 in
-/-- **`AreaIsCount` for the count metric, with `δA` from its null congruences.** At every nonzero null
-`k` at `x`, `σ δA` along the first-order equilibrium congruence `jetCongruence` of the count metric
-(`δA = −c dθ/dλ`) equals the count gain `(2π c/ħ ln 2) T(k, k)` written as `μ c m (k⁰)²`, with
-`T(k, k) = m (k⁰)²` the record's matter at rest in the step count. -/
+/-- **The area is the count, with `δA` from the count metric's null congruences.** At every nonzero
+null `k` at `x`, `σ δA` along the first-order equilibrium congruence `jetCongruence` of the count
+metric (`δA = −c dθ/dλ`) equals the count gain `(2π c/ħ ln 2) T(k, k)` written as `μ c m (k⁰)²`,
+with `T(k, k) = m (k⁰)²` the record's matter at rest in the step count. -/
 def AreaIsCountAt (σ c μ : ℝ) (m : Scalar (n + 2)) (x : Vec (n + 2)) : Prop :=
   ∀ k (hn : metricForm (countMetric ρ hρ) x k k = 0) (hk : k ≠ 0),
     σ * (-c * ev x (along (jetCongruence (countMetric ρ hρ) x k hn hk).k
@@ -462,7 +462,7 @@ theorem einstein_forces_no_matter (hn : 2 ≤ n) {κ : ℝ} (hκ : κ ≠ 0) (m 
 omit h0 h1 in
 /-- **THEOREM** (uniform layer growth: the count metric is flat). If `ρ` depends on the axis
 position `x¹` alone (growth uniform across the slab, `card_layerCells`), `Ric = 0` at every point,
-so `AreaIsCount` at `x` holds exactly when `κ m(x) = 0`. COMPARISON (lattice): uniform layer growth
+so `NullCount` at `x` holds exactly when `κ m(x) = 0`. COMPARISON (lattice): uniform layer growth
 delays and never focuses (`slab_reached_iff`). -/
 theorem layer_nullCount_iff (hL : ∀ a : Fin (n + 2), a ≠ 1 → D a ρ = 0) (κ : ℝ)
     (m : Scalar (n + 2)) (x : Vec (n + 2)) :
@@ -573,9 +573,9 @@ theorem hess_rho0 (x : Vec (n + 2)) (a b : Fin n) : hess (rho0 (n := n)) x a b =
     rw [map_mul, ev_C, δ_ne (fun e => hc (Fin.succ_injective _ (Fin.succ_injective _ e))), zero_mul]
   · simp
 
-/-- **THEOREM** (the worked instance fails the test everywhere). For `ρ₀ = ½ |y|²` with `n ≥ 1`,
-at every point `x`, for every `κ` and every matter density `m` with `κ m(x) ≥ 0`, `AreaIsCount`
-fails at `x`: on the null vector `k = (1, 0, e₁)`, `R(k, k) ≤ −1/(1 + ρ₀) < 0 ≤ κ m (k⁰)²`. -/
+/-- **THEOREM** (the worked instance fails the test everywhere). For `ρ₀ = ½ |y|²` with `n ≥ 1`, at
+every point `x`, for every `κ` and every matter density `m` with `κ m(x) ≥ 0`, `NullCount` fails at
+`x`: on the null vector `k = (1, 0, e₁)`, `R(k, k) ≤ −1/(1 + ρ₀) < 0 ≤ κ m (k⁰)²`. -/
 theorem rho0_not_nullCount (hn : 1 ≤ n) (κ : ℝ) (m : Scalar (n + 2)) (x : Vec (n + 2))
     (hm : 0 ≤ κ * ev x m) : ¬ NullCount (rho0 (n := n)) rho0_nonneg κ m x := by
   intro h

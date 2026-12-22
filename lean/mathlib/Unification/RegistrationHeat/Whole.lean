@@ -4,7 +4,31 @@ import Unification.Geometry.GaussPoint
 import Unification.Geometry.NormalJet
 import Unification.Geometry.StaticEinstein
 
-/-! # The whole, given by its cuts, and gravity as three statements about their limit -/
+/-!
+# The whole, given by its cuts
+
+At one point the whole is described by a sequence of cuts. Each cut is one ball
+(`SectorArea.SectorBall`): links of entanglement cross its surface, and a reversible exchange moves
+entanglement from the links into the matter inside.
+
+**Given** (`Cuts`). The balls, sharing one `G`, `T`, `ħ` and `η`. `G` and `T` are symmetric matrices
+and `η` is entanglement per area. Each ball has `ModularIsBoost` as a field: `−ln ρ` of its matter
+is `2π/ħ` times its boost charge, up to a constant. `heat` and `identity` need no more than this.
+
+**Assumed**, in the limit, in every rest frame `u`, per unit of the ball's weight `coef`.
+* `area`: the links lose `η` times the area a small sphere lacks, `coef · (G + λ g)(u,u)`.
+* `charge`: the energy the matter takes, as the ball's own flow measures it, is `T(u,u) + X`.
+* `spent`: the waste goes to zero.
+
+**Proved.** `einstein`: then `G + Λ g = α T`, `α = 8π/(4ħη)`, and the cuts' own values tend to `Λ`.
+Also `spent_gives`, `one_side`, `no_cut_charge`, `no_cut_area`, `capacity_tendsto`,
+`not_fixed_fraction`, `area_of_slices` (the geometry in `area`) and `static_order_face` (the rate of
+time).
+
+**NOT SHOWN.** Given any two of `area`, `charge` and `spent`, the third is equivalent to Einstein's
+equation (`area_iff_einstein`, `charge_iff_einstein`, `spent_iff_einstein`). Nothing at a single
+point ties `G` to a geometry. The field version does (`field_equation` in `WholeField.lean`).
+-/
 
 namespace Unification.RegistrationCore.Whole
 
@@ -20,9 +44,11 @@ open Unification.RegistrationCore.SectorArea.SectorBall (corr_nonneg_all)
 
 noncomputable section
 
+/-- The ball's weight: Jacobson's coefficient `Ω_{d−2} ℓ^d/(d² − 1)`. -/
 abbrev co {d : ℕ} {A M : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype M] [DecidableEq M]
     (B : SectorBall d A M) : ℝ := areaDeficitCoefficient d B.ℓ
 
+/-- A rest frame has `g(u,u) = −1`. -/
 theorem restFrame_norm {u : Fin d → ℝ} (hu : IsRestFrame u) :
     u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = -1 := hu.1
 
@@ -39,7 +65,9 @@ section Ball
 variable {d : ℕ} {A ι : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype ι] [DecidableEq ι]
   (B : SectorBall d A ι)
 
-/-- the books of one ball: heat, Landauer's floor. No assumption. -/
+/-- The books of one ball, with nothing assumed beyond the ball. The modular energy `(2π/ħ) ΔK` the
+matter takes is its entropy gain plus `D`. It is also the links' entropy loss plus the waste
+`D + I`. So it is at least what the links lose: Landauer's floor. -/
 theorem heat (u : Fin d → ℝ) :
     2 * Real.pi / B.ħ * B.deltaK u = B.deltaS_matter u + B.remainder u ∧
     2 * Real.pi / B.ħ * B.deltaK u = -B.deltaS_links u + (B.remainder u + B.corr u) ∧
@@ -50,7 +78,7 @@ theorem heat (u : Fin d → ℝ) :
   have h4 := corr_nonneg_all B u
   refine ⟨by linarith, by linarith, by linarith⟩
 
-/-- the waste is strictly positive as soon as any energy moves -/
+/-- The waste is strictly positive as soon as the matter's charge changes. -/
 theorem waste_pos {u : Fin d → ℝ} (h : B.deltaK u ≠ 0) : 0 < B.remainder u + B.corr u := by
   have hD := B.remainder_nonneg u
   have hI := corr_nonneg_all B u
@@ -63,12 +91,13 @@ theorem waste_pos {u : Fin d → ℝ} (h : B.deltaK u ≠ 0) : 0 < B.remainder u
 end Ball
 
 
-/-! ## 2. The three assumptions, all as limits, and what each is worth -/
+/-! ## The three assumptions, as limits -/
 section Limits
 variable {d : ℕ} {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
   [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)]
 
-/-- the cuts, with nothing assumed of the limit -/
+/-- A whole given by its cuts: a sequence of balls that share `G`, `T`, `ħ` and `η`. Nothing is
+assumed of the limit. -/
 structure Cuts (d : ℕ) (A M : ℕ → Type*) [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
     [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)] where
   ball : ∀ n, SectorBall d (A n) (M n)
@@ -83,26 +112,39 @@ structure Cuts (d : ℕ) (A M : ℕ → Type*) [∀ n, Fintype (A n)] [∀ n, De
 
 namespace Cuts
 variable (W : Cuts d A M)
+/-- `α = 8π G_N`, with `G_N = 1/(4ħη)`. -/
 def α : ℝ := 8 * Real.pi * Unification.Jacobson.newtonG W.ħ W.η
+/-- The cosmological value of cut `n`: its reference curvature `λ` plus `α X`. -/
 def lam (n : ℕ) : ℝ := (W.ball n).referenceCurvature + W.α * (W.ball n).X
+/-- The `area` error of cut `n` in frame `u`, per unit of the ball's weight: the links' entropy
+change over `η`, plus the area `coef · (G + λ g)(u,u)` that a small sphere lacks. -/
 def areaErr (n : ℕ) (u : Fin d → ℝ) : ℝ :=
   ((W.ball n).a * -(W.ball n).kEff u + co (W.ball n) * (W.ball n).curvQuad u) / co (W.ball n)
+/-- The `charge` error of cut `n` in frame `u`, per unit of the ball's weight: the charge the matter
+takes, less `coef · (T(u,u) + X)`. -/
 def chargeErr (n : ℕ) (u : Fin d → ℝ) : ℝ :=
   ((W.ball n).deltaK u - co (W.ball n) * (u ⬝ᵥ (W.T *ᵥ u) + (W.ball n).X)) / co (W.ball n)
+/-- The waste `D + I` of cut `n` in frame `u`, per unit of the ball's weight. -/
 def waste (n : ℕ) (u : Fin d → ℝ) : ℝ := ((W.ball n).remainder u + (W.ball n).corr u) / co (W.ball n)
-/-- each frame, in the limit -/
+/-- The error goes to zero in each rest frame. The rate may differ from frame to frame. -/
 def Vanishes (f : ℕ → (Fin d → ℝ) → ℝ) : Prop :=
   ∀ u, IsRestFrame u → Tendsto (fun n => f n u) atTop (𝓝 0)
 
+/-- `η` is positive. -/
 theorem η_pos : 0 < W.η := by rw [← W.η_eq 0]; exact div_pos (W.ball 0).E_pos (W.ball 0).a_pos
+/-- `ħ` is positive. -/
 theorem ħ_pos : 0 < W.ħ := by rw [← W.ħ_eq 0]; exact (W.ball 0).ħ_pos
+/-- `α` is positive. -/
 theorem α_pos : 0 < W.α := by
   have := W.η_pos; have := W.ħ_pos; have := Real.pi_pos
   simp only [α, Unification.Jacobson.newtonG]; positivity
+/-- `G` is symmetric. -/
 theorem G_symm : W.G.IsSymm := by rw [← W.G_eq 0]; exact (W.ball 0).einstein_symm
+/-- `T` is symmetric. -/
 theorem T_symm : W.T.IsSymm := by rw [← W.T_eq 0]; exact (W.ball 0).stress_symm
 
-/-- **One identity, every cut, every rest frame, nothing assumed.** -/
+/-- **One identity, for every cut and every rest frame, with nothing assumed of the limit.** The
+cut's cosmological value less `(G − α T)(u,u)` is a fixed combination of the three errors. -/
 theorem identity (hd : 2 ≤ d) (n : ℕ) {u : Fin d → ℝ} (hu : IsRestFrame u) :
     W.lam n - u ⬝ᵥ ((W.G - W.α • W.T) *ᵥ u) =
       -W.areaErr n u + W.η⁻¹ * W.waste n u - W.α * W.chargeErr n u := by
@@ -127,14 +169,16 @@ theorem identity (hd : 2 ≤ d) (n : ℕ) {u : Fin d → ℝ} (hu : IsRestFrame 
   field_simp
   ring
 
+/-- Einstein's equation at the point, `G + Λ g = α T`, with `Λ` the limit of the cuts' values. -/
 def Einstein : Prop := ∃ Λ : ℝ, Tendsto W.lam atTop (𝓝 Λ) ∧ W.G + Λ • minkowskiMatrix d = W.α • W.T
 
+/-- Where the equation holds, `(G − α T)(u,u) = Λ` in every rest frame. -/
 theorem quad_of_eq {Λ : ℝ} (h : W.G + Λ • minkowskiMatrix d = W.α • W.T) {u : Fin d → ℝ}
     (hu : IsRestFrame u) : u ⬝ᵥ ((W.G - W.α • W.T) *ᵥ u) = Λ := by
   rw [show W.G - W.α • W.T = (-Λ) • minkowskiMatrix d by rw [← h, neg_smul]; abel,
     Matrix.smul_mulVec, dotProduct_smul, restFrame_norm hu, smul_eq_mul]; ring
 
-/-- **Einstein's equation is exactly the statement that the three errors cancel.** -/
+/-- **Einstein's equation is exactly the statement that the three errors cancel in the limit.** -/
 theorem einstein_iff (hd : 2 ≤ d) : W.Einstein ↔
     Vanishes fun n u => -W.areaErr n u + W.η⁻¹ * W.waste n u - W.α * W.chargeErr n u := by
   constructor
@@ -172,7 +216,7 @@ theorem einstein_iff (hd : 2 ≤ d) : W.Einstein ↔
     rw [← sub_eq_zero, ← hNb]
     abel
 
-/-- the lead's theorem with `charge` relaxed to a limit like the other two -/
+/-- **`area`, `charge` and `spent` give Einstein's equation.** -/
 theorem einstein (hd : 2 ≤ d) (area : Vanishes W.areaErr) (charge : Vanishes W.chargeErr)
     (spent : Vanishes W.waste) : W.Einstein := by
   rw [W.einstein_iff hd]
@@ -180,7 +224,7 @@ theorem einstein (hd : 2 ≤ d) (area : Vanishes W.areaErr) (charge : Vanishes W
   simpa using (((area u hu).neg.add ((spent u hu).const_mul W.η⁻¹)).sub
     ((charge u hu).const_mul W.α))
 
-/-- **`area` alone carries only Einstein**: once `charge` and `spent` are granted, it is equivalent. -/
+/-- **Given `charge` and `spent`, `area` is equivalent to Einstein's equation.** -/
 theorem area_iff_einstein (hd : 2 ≤ d) (charge : Vanishes W.chargeErr) (spent : Vanishes W.waste) :
     Vanishes W.areaErr ↔ W.Einstein := by
   refine ⟨fun a => W.einstein hd a charge spent, fun h u hu => ?_⟩
@@ -189,7 +233,7 @@ theorem area_iff_einstein (hd : 2 ≤ d) (charge : Vanishes W.chargeErr) (spent 
   simp only [mul_zero, sub_zero] at this
   exact this.congr fun n => by ring
 
-/-- the same for `charge` -/
+/-- **Given `area` and `spent`, `charge` is equivalent to Einstein's equation.** -/
 theorem charge_iff_einstein (hd : 2 ≤ d) (area : Vanishes W.areaErr) (spent : Vanishes W.waste) :
     Vanishes W.chargeErr ↔ W.Einstein := by
   refine ⟨fun a => W.einstein hd area a spent, fun h u hu => ?_⟩
@@ -198,7 +242,7 @@ theorem charge_iff_einstein (hd : 2 ≤ d) (area : Vanishes W.areaErr) (spent : 
   simp only [mul_zero, sub_zero] at this
   exact this.congr fun n => by have := W.α_pos.ne'; field_simp; ring
 
-/-- the same for `spent` -/
+/-- **Given `area` and `charge`, `spent` is equivalent to Einstein's equation.** -/
 theorem spent_iff_einstein (hd : 2 ≤ d) (area : Vanishes W.areaErr) (charge : Vanishes W.chargeErr) :
     Vanishes W.waste ↔ W.Einstein := by
   refine ⟨fun a => W.einstein hd area charge a, fun h u hu => ?_⟩
@@ -207,10 +251,11 @@ theorem spent_iff_einstein (hd : 2 ≤ d) (area : Vanishes W.areaErr) (charge : 
   simp only [mul_zero, add_zero] at this
   exact this.congr fun n => by have := W.η_pos.ne'; field_simp; ring
 
-/-! ### What `spent` gives besides -/
+/-! ### What `spent` gives -/
 
-/-- Landauer's price is met exactly in the limit, the matter and the links end uncorrelated,
-and a reading of the matter blind to the ball's own time makes no entropy: each per unit area. -/
+/-- Under `spent`, in each rest frame and per unit of the ball's weight, the modular energy the
+matter takes tends to what the links lose, and the correlation left between links and matter tends
+to zero. -/
 theorem spent_gives (hd : 2 ≤ d) (spent : Vanishes W.waste) :
     Vanishes (fun n u => (2 * Real.pi / (W.ball n).ħ * (W.ball n).deltaK u -
       -(W.ball n).deltaS_links u) / co (W.ball n)) ∧
@@ -222,9 +267,10 @@ theorem spent_gives (hd : 2 ≤ d) (spent : Vanishes W.waste) :
       (fun n => ?_) (spent u hu)
     exact div_le_div_of_nonneg_right (by linarith [(W.ball n).remainder_nonneg u]) (hc n).le
 
-/-! ### No finite cut -/
+/-! ### No single cut is enough -/
 
-/-- if one cut's charge error is bounded over the frames, there is no matter -/
+/-- If `T` is not a multiple of the metric, a single cut misses `charge` by as much as you like in
+some rest frame. -/
 theorem no_cut_charge (hd : 2 ≤ d) (hT : ¬ ∃ c : ℝ, W.T = c • minkowskiMatrix d) (n : ℕ) (C : ℝ) :
     ∃ u, IsRestFrame u ∧ C < |W.chargeErr n u| := by
   by_contra hno
@@ -250,7 +296,8 @@ theorem no_cut_charge (hd : 2 ≤ d) (hT : ¬ ∃ c : ℝ, W.T = c • minkowski
     _ ≤ |B.deltaK u / co B| + |W.chargeErr n u| + |B.X| := by gcongr; exact abs_sub _ _
     _ ≤ _ := by linarith [hno u hu]
 
-/-- if one cut's area error is bounded over the frames, there is no curvature but `g` -/
+/-- If `G` is not a multiple of the metric, a single cut misses `area` by as much as you like in
+some rest frame. -/
 theorem no_cut_area (hd : 2 ≤ d) (hG : ¬ ∃ c : ℝ, W.G = c • minkowskiMatrix d) (n : ℕ) (C : ℝ) :
     ∃ u, IsRestFrame u ∧ C < |W.areaErr n u| := by
   by_contra hno
@@ -288,8 +335,8 @@ theorem no_cut_area (hd : 2 ≤ d) (hG : ¬ ∃ c : ℝ, W.G = c • minkowskiMa
 
 /-! ### One side -/
 
-/-- every cut's cosmological value lies above the whole's, up to the two reading errors:
-the waste pushes one way only. -/
+/-- Where the equation holds, every cut's cosmological value lies above `Λ`, up to its `area` and
+`charge` errors. The waste pushes it one way only. -/
 theorem one_side (hd : 2 ≤ d) {Λ : ℝ} (h : W.G + Λ • minkowskiMatrix d = W.α • W.T) (n : ℕ)
     {u : Fin d → ℝ} (hu : IsRestFrame u) :
     Λ - W.areaErr n u - W.α * W.chargeErr n u ≤ W.lam n := by
@@ -308,18 +355,27 @@ variable {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
   [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)]
   (B : ∀ n, SectorBall 4 (A n) (M n))
 
+/-- The area the links gain is their entropy change over `η`. The entanglement of one link drops
+out. -/
 theorem E_drops {d : ℕ} {A M : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype M] [DecidableEq M]
     (B : SectorBall d A M) (u : Fin d → ℝ) : B.a * -B.kEff u = B.deltaS_links u / B.η := by
   have := B.E_pos.ne'; have := B.a_pos.ne'
   rw [SectorBall.kEff, SectorBall.η]; field_simp
 
+/-- **Links count area**, to within `τ`. The links' entropy change over `η` is the difference in
+area between two small spheres that hold the ball's flat volume, one in a slice of scalar curvature
+`R` and one in a slice of constant curvature `K'`. Area and volume are taken to second order in the
+radius. -/
 def LossIsArea {A M : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype M] [DecidableEq M]
     (B : SectorBall 4 A M) (R K' τ : ℝ) (u : Fin 4 → ℝ) : Prop :=
   ∃ r r', 0 ≤ r ∧ r ≤ 2 * B.ℓ ∧ polyVolume (R / 6) r = polyVolume 0 B.ℓ ∧
     0 ≤ r' ∧ r' ≤ 2 * B.ℓ ∧ polyVolume K' r' = polyVolume 0 B.ℓ ∧
     |B.deltaS_links u / B.η - (polyArea (R / 6) r - polyArea K' r')| ≤ τ
 
-/-- The draft's `area` follows, and `G` is then the Einstein tensor of a curvature. -/
+/-- **`area` from `LossIsArea`, for `d = 4`.** Let `G` be the Einstein tensor of a curvature `P` at
+the point, let the reference curvature be `3K'`, and let the balls shrink. If from some cut on
+`LossIsArea` holds for the slice of frame `u`, to within a `τ` that vanishes per unit of the ball's
+weight, then the `area` error vanishes in that frame. -/
 theorem area_of_slices (P : PointCurvature 4) (K' : ℝ) (hG : ∀ n, (B n).einstein = P.einstein)
     (hlam : ∀ n, (B n).referenceCurvature = 3 * K') (τ : ℕ → ℝ)
     (hℓ : Tendsto (fun n => (B n).ℓ) atTop (𝓝 0))
@@ -362,8 +418,8 @@ section Keep
 variable {d : ℕ} {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
   [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)] (W : Cuts d A M)
 
-/-- **The cuts must grow.** With curvature that is not a multiple of `g`, the links' whole room,
-`ln |A_n| / η`, exceeds any multiple of the ball's weight from some cut on. -/
+/-- Given `area`, if `G` is not a multiple of the metric, the links' room `ln |A_n|` per unit of the
+ball's weight goes to infinity. -/
 theorem capacity_tendsto (hd : 2 ≤ d) (hG : ¬ ∃ c : ℝ, W.G = c • minkowskiMatrix d)
     (area : Vanishes W.areaErr) :
     Tendsto (fun n => Real.log (Fintype.card (A n)) / co (W.ball n)) atTop atTop := by
@@ -411,8 +467,8 @@ theorem capacity_tendsto (hd : 2 ≤ d) (hG : ¬ ∃ c : ℝ, W.G = c • minkow
     exact hfin
   exact (le_abs_self K).trans this.le
 
-/-- **A fixed share wasted is not a whole.** If in one frame the charge per unit weight stays above
-`q₀` and the waste is a fixed fraction `c` of it, `spent` fails. -/
+/-- If in one frame the charge per unit of weight stays above some `q₀ > 0` and the waste is at
+least a fixed fraction of the charge, `spent` fails. -/
 theorem not_fixed_fraction (hd : 2 ≤ d) {u : Fin d → ℝ} (hu : IsRestFrame u) {c q₀ : ℝ}
     (hc : 0 < c) (hq₀ : 0 < q₀) (hq : ∀ᶠ n in atTop, q₀ * co (W.ball n) ≤ (W.ball n).deltaK u)
     (hD : ∀ᶠ n in atTop, c * (W.ball n).deltaK u ≤ (W.ball n).remainder u + (W.ball n).corr u) :
@@ -433,11 +489,12 @@ variable {n : ℕ}
 def trG (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) : ℝ :=
   ∑ a, minkowskiMatrix (n + 1) a a * M a a
 
+/-- The trace is minus the time entry plus the space entries. -/
 theorem trG_eq (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :
     trG M = -M 0 0 + ∑ i : Fin n, M i.succ i.succ := by
   simp [trG, Fin.sum_univ_succ, minkowskiMatrix]
 
-/-- the trace-reversed time–time component of Einstein's equation -/
+/-- The trace-reversed time–time component of Einstein's equation, with the cuts' own `Λ`. -/
 theorem order_face {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
     [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)] (W : Cuts (n+1) A M) (h : W.Einstein) : ∃ Λ : ℝ, Tendsto W.lam atTop (𝓝 Λ) ∧
     ((n + 1 : ℕ) - 2 : ℝ) * W.G 0 0 + trG W.G =
@@ -484,15 +541,16 @@ theorem g_frame (U : Scalar (n + 1)) (p : Vec (n + 1)) :
     · subst hij; simp [Unification.Geometry.ConformalFRW.δ, Fin.succ_ne_zero]
     · simp [Unification.Geometry.ConformalFRW.δ, Fin.succ_ne_zero, hij]
 
+/-- Entry `(a, b)` of a matrix read through the frame scale. -/
 theorem frame_entry (N : ℝ) (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (a b : Fin (n + 1)) :
     (frameScale N * M * frameScale N : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) a b =
       (Fin.cons N (fun _ => 1) : Fin (n + 1) → ℝ) a * M a b *
         (Fin.cons N (fun _ => 1) : Fin (n + 1) → ℝ) b := by
   rw [frameScale, Matrix.mul_diagonal, Matrix.diagonal_mul]
 
-/-- **The order face is the lapse equation.** If `G`, `T` are the frame components at `p` of the
-Einstein tensor and a stress of a static metric with flat links, the lapse equation holds at `p`
-with the cuts' own `Λ`. -/
+/-- **The rate of time in a static metric.** If `G` and `T` are the frame components at `p` of the
+Einstein tensor and of a stress `Tc` of a static metric with flat slices, the lapse equation holds
+at `p` with the cuts' own `Λ`. -/
 theorem static_order_face {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
     [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)] (W : Cuts (n + 1) A M)
     (h : W.Einstein) {U : Scalar (n + 1)} (hU0 : D 0 U = 0)
@@ -518,9 +576,10 @@ theorem static_order_face {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, D
 end Order
 
 section Dust
-/-- dust at rest -/
+/-- Dust at rest: `T₀₀ = 1` and every other entry zero. -/
 def dust (d : ℕ) : Matrix (Fin d) (Fin d) ℝ := diagonal fun i => if i.val = 0 then 1 else 0
 
+/-- Dust is symmetric. -/
 theorem dust_symm (d : ℕ) : (dust d).IsSymm := by
   rw [dust, Matrix.IsSymm, diagonal_transpose]
 

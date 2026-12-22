@@ -12,40 +12,26 @@ import Mathlib.Topology.Algebra.Order.Field
 /-!
 # Thermodynamics of measurement
 
-Jacobson (1995) calls the local-Rindler argument the thermodynamics of spacetime.
-This module is a **resolution-parameterized thin wrapper** over `Unification.Jacobson`,
-`Unification.Geometry.Pencils`, and `Unification.EntanglementEquilibrium`, reading that argument
-in resolution/record notation (**CONJECTURE** where it identifies physical horizons with records;
-whole-to-record framing).
+Jacobson's 1995 argument, read at a finite resolution. A `Measurer` resolves a patch of size `ℓ`. It
+accelerates at `c²/ℓ` and has the Unruh temperature `ħ c/(2π ℓ)`. This file says what one bit costs
+there, and that Einstein's equation over a region is the balance of the measurers' heat ledgers.
+Reading a physical horizon as the edge of a record is a CONJECTURE. The entropy per area `η` is a
+field of `Measurer` and is not derived.
 
-## Honest architectural scope
-
-1. **Resolution parameterization & `Unruh.lean` wiring:**
-   A `Measurer` at a point resolves a patch of size `ℓ > 0`, fixing proper acceleration
-   `κ = c²/ℓ` and boost `c/ℓ` (`Unification.Unruh` fixes `c = 1`, `k_B = 1`). Its temperature
-   `m.temperature = unruhTemperature m.ħ m.boost = ħ c / (2π ℓ)` is wired directly to
-   `Unification.Unruh`'s Gibbs/Bogoliubov/entanglement theorems:
-   - `measurer_gibbs_iff_temperature` (`Unruh.gibbs_iff_unruhTemperature`),
-   - `measurer_temperature_unique` (`Unruh.temperature_unique`),
-   - `measurer_mode_entanglementEntropy` (`Unruh.entanglementEntropy_eq_bose`, `entanglementEntropy_pos`),
-   - `measurer_toHorizonThermo_gibbs` (`Jacobson.HorizonThermo.ofUnruh_temperature`).
-2. **`η` is an input field (NOT derived from `Unruh.lean`):**
-   The per-area entropy density `η > 0` (`G_N = 1/(4 ħ η)`) is supplied as a field of `Measurer` /
-   `MeasurerField`. `Unification.Unruh` derives the single-mode Rindler Gibbs spectrum and
-   single-mode Bose entanglement entropy, NOT an integrated UV-cutoff area density `η`.
-3. **`registrationLedger` vs. genuine `Landauer.lean` inequalities:**
-   - Algebraically, `registrationLedger m reg` (`δQ = reg.minHeat (recordBits)`) is equivalent to
-     signed Clausius balance `δQ = T η δA` (`registrationLedger_iff_ledger`) by cancelling `ln 2 / ln 2`,
-     because `reg.minHeat` is linear on signed real bit counts.
-   - Genuine one-sided **Landauer lower bounds** are proved separately via `Unification.Landauer`:
-     `bit_cost_ge` (`landauer_bit_erasure`), `registrationLedger_le_landauer_process_heat`
-     (`heat_ge_k_mul_T_mul_entropy_drop`), `registrationLedger_le_memoryRegistrar_recordHeat`
-     (`MemoryRegistrarModel.toRegistrar_recordHeat_ge`), and
-     `einstein_iff_canonical_landauer_ledgers_balance` (instantiating `einstein_iff_all_ledgers_balance`
-     with the Second-Law Landauer registrar `Chain.horizonRegistrar`).
-4. **Spacetime dimension `d ≥ 3`:**
-   `einstein_iff_all_ledgers_balance` requires spacetime dimension `d ≥ 3` (inherited from
-   `Jacobson.jacobson_einstein_equation`, as the Einstein tensor vanishes identically in `d = 2`).
+* `measurer_temperature`, `measurer_gibbs_iff_temperature`, `measurer_temperature_unique`,
+  `Measurer.toHorizonThermo_gibbs`: the temperature, and that it is the Gibbs temperature of every
+  Rindler mode at this boost. `measurer_mode_entanglementEntropy`: the entanglement entropy of one
+  mode, which is not `η`.
+* `bit_cost_ge`, `bit_cost_tendsto_atTop`: erasing a uniform bit costs at least `ħ c ln 2/(2π ℓ)`,
+  which diverges as `ℓ → 0⁺`.
+* `registrationLedger_iff_ledger`: the ledger written in bits is the Clausius balance `δQ = T η δA`.
+  The `ln 2` cancels. `registrationLedger_le_landauer_process_heat`,
+  `registrationLedger_le_memoryRegistrar_recordHeat`: one-sided bounds that do use the second law.
+* `same_temperature_different_ledgers`: the balance is a condition. Two measurers at one temperature
+  can differ on it.
+* `einstein_iff_all_ledgers_balance`, `einstein_iff_canonical_landauer_ledgers_balance`: for
+  `d ≥ 3`, the ledgers balance at every point and null direction exactly when Einstein's equation
+  holds with some `Λ` and `G_N = 1/(4ħη)`.
 -/
 
 namespace Unification.MeasuredSpacetime
@@ -638,8 +624,6 @@ theorem einstein_iff_canonical_landauer_ledgers_balance {M : Type*} {d : ℕ} (h
   einstein_iff_all_ledgers_balance hd s ms (Chain.horizonRegistrar ms.toPencils)
     (fun x => by
       rw [Chain.horizonRegistrar_kT, Chain.horizonBath_kT, ms.measurer_temperature_eq_TU x])
-
-/-! ### The 2016 ball, at fixed finite radius -/
 
 
 namespace BallMeasurer

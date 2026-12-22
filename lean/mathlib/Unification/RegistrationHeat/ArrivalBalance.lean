@@ -3,52 +3,28 @@ import Unification.RegistrationHeat.Weighted
 import Unification.RegistrationHeat.Witness
 
 /-!
-# The balance from the first-blank horizon record
+# Whole registrations on a horizon, and when they give the balance
 
-`HorizonClock.arrivalCut N` writes each arrival at the first blank of `N` cells: a finite cut of
-the reversible shift with count zero at every label. Here its update is put on the record ledger,
-its arrivals are tied to the emitters' lost registrations, its cells to the cross-section's
-registrars, and the consequences for the balance and Einstein's equation are proved.
+The registrations lost across a horizon pencil come in whole ticks, and a record writes each one in
+the first blank of its `N` cells (`HorizonClock.arrivalCut`). This file puts that record on the heat
+ledger. It then asks when whole counts give the balance (`RegistrationBalance`): the bits lost are
+the registrars the cross-section gains, on every null generator. The balance is one assumption. It
+is restated here in whole numbers and not derived.
 
-**§1 The first-blank record on the ledger.** `arrivalRecord` is a `HorizonRecord` whose update is
-`fbAbsorb N` (the first-blank write; no step index) at every step, arrivals independent with law
-`lab`. On everything it meets the update writes cell `k` at step `k` (`fbAbsorb_eq_cellAbsorb`), so
-its laws are those of D⁷'s cell record (`arrival_eq_cell_ledger`). THEOREMS: it absorbs
-`J H(lab)` (`arrival_condInfo`), holds `H(μ₀) + min(k, N) H(lab)` (`arrival_record_entropy`),
-merges `(J − min(J, N)) H(lab)` (`arrival_mergedInfo`), nothing with room (`arrival_mergeFree`),
-pays exactly its merge (`arrival_heat_eq`); every record of positive weight has `min(k, N)` cells
-filled (`arrival_filled`) and holds the core cut's memory for some stream (`arrival_support_core`).
-
-**§2 Whole ticks.** `wholeTicks A p q`, the whole numbers passed by the count `A` over `[p, q]`,
-is within one of `A.elapsed p q` (`wholeTicks_sub_lt`), exact iff the fractional parts agree
-(`wholeTicks_eq_iff`), additive along the label (`wholeTicks_add`).
-
-**§3 The pencil.** The arrivals of the pencil of `k` are the whole ticks of its lost count
-(`LostRegistrars.arrivals`, and the weighted form). The tick record (`tickRecord`: fair ticks, own
-capacity `H(μ₀) + ln 2` per filled cell) absorbs `J ln 2`; `labels_are_lost` holds on one pencil
-iff the lost count is the whole number of arrivals (`arrival_labels_are_lost_iff`), and always to
-within less than one bit (`arrival_labels_within_one_bit`). It is saturated against its own
-capacity at every step (`tick_saturated`), which is `ln` of a whole number (`ownCap_eq_log`), and
-short by `N ln (3/2)` of the capacity of its `3^N` cell states (`tick_blank_gap`).
-
-**§4 The cone.** Exact whole counts on every null pencil are excluded where anything crosses
-(`quadratic_int_vanish`, `tick_labels_vanish`, `cellsExact_vanish`). A count that is quadratic and
-bounded along every null ray is zero (`quadratic_bounded_vanish`). With **NAMED HYPOTHESIS**
-`CellsAreRegistrars C c` (the cross-section gains the `c k` cells the record fills, to within one
-registrar): the balance holds exactly iff `J − c` is bounded along every null ray
-(`balance_iff_bounded_mismatch`); with `c = J` it holds exactly and `ℓ = 1` (`balance_of_cells`,
-`ell_eq_one_of_cells`), and conversely (`cells_iff_balance`). A full record that drops arrivals
-balances iff its drops, equivalently its heat, are bounded along every ray
-(`balance_iff_drops_bounded`, `balance_iff_heat_bounded`); spare blank cells counted as gained
-likewise (`balance_iff_spare_bounded`); one-pencil forms `spare_cells` (`ℓ < 1`) and
-`dropped_arrivals` (`ℓ > 1`, heat `(J − N)/J` of the flux). Against the cross-section's capacity
-the record is saturated at the end iff the gain is exactly its filled cells
-(`tick_real_saturated_iff`), so not on the cone (`tick_real_saturation_vanish`); to within one bit
-under the floor reading (`tick_real_deficit_lt`).
-
-**Capstones.** `einstein_of_arrival_cells`, `weighted_einstein_of_arrival_cells`,
-`einstein_iff_bounded_mismatch`, `arrival_capstone`; inhabited by the existing witnesses
-(`arrival_inhabited`, `arrival_inhabited_metric`).
+* `arrival_condInfo`, `arrival_record_entropy`, `arrival_mergedInfo`, `arrival_heat_eq`: what the
+  record absorbs, holds and merges, and that it pays for its merges and nothing else.
+* `wholeTicks_sub_lt`, `arrival_labels_within_one_bit`: whole ticks are within one of the real
+  count, so a record of fair ticks absorbs the lost bits to within one.
+* `quadratic_int_vanish`, `cellsExact_vanish`, `tick_labels_vanish`: these counts are quadratic
+  along null rays, so counts that are exactly whole on every null generator are zero.
+* `cells_iff_balance`: with reversible emitters, the balance holds exactly when the registrars
+  gained are within one of the arrivals on every null generator. `balance_iff_bounded_mismatch`:
+  more generally, when the arrivals and the whole number gained differ by a bounded number along
+  every null ray.
+* `einstein_iff_bounded_mismatch`, `einstein_of_links`: Einstein's equation over a region, on these
+  terms.
+* `spare_cells`, `dropped_arrivals`: one pencil where the balance fails, with cells to spare or with
+  arrivals dropped.
 -/
 
 namespace Unification.RegistrationCore
@@ -57,7 +33,7 @@ open Landauer Finset TimeFromReversibleWhole
 
 noncomputable section
 
-/-! ## §1 The first-blank record on the ledger -/
+/-! ## The first-blank record on the ledger -/
 
 section Ledger
 
@@ -275,7 +251,7 @@ theorem arrival_support_core [Inhabited α] (k : ℕ) {x : M₀ × (Fin N → Op
 
 end Ledger
 
-/-! ## §2 The whole ticks of a count -/
+/-! ## The whole ticks of a count -/
 
 section WholeTicks
 
@@ -323,7 +299,7 @@ end
 
 end Unification.RegistrationCore
 
-/-! ## §3 On a horizon pencil -/
+/-! ## On a horizon pencil -/
 
 namespace Unification.RegistrationCore.HorizonPencil
 
@@ -830,8 +806,6 @@ theorem arrivals_pos_along_ray (L : LostRegistrars H ι) (hR : L.Reversible) {k 
   rw [abs_lt] at h
   have : (0 : ℝ) < L.arrivals (t • k) := by linarith [h.1, h.2]
   exact_mod_cast this
-
-/-! ### The weighted count -/
 
 end
 

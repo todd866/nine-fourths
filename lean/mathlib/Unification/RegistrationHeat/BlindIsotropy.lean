@@ -4,10 +4,11 @@ import Unification.RegistrationHeat.LinkCrofton
 /-!
 # An exchange that records no direction counts areas as a metric does
 
-Section AI of `docs/REGISTRATION_HEAT.md`. Section W showed that the links of the exchange
-through a flat parallelogram with bivector `x`, `N(x) = ∫ |n · x| dμ(n)` (`LinkCrofton.linkCount`),
-are the areas of a metric when the distribution `μ` of link directions is isotropic or a linear
-image of an isotropic one, and never when it has finitely many directions. Isotropy was assumed.
+Section AI of `docs/archive/REGISTRATION_HEAT_LOG.md`. Section W showed that the links of the
+exchange through a flat parallelogram with bivector `x`, `N(x) = ∫ |n · x| dμ(n)`
+(`LinkCrofton.linkCount`), are the areas of a metric when the distribution `μ` of link directions is
+isotropic or a linear image of an isotropic one, and never when it has finitely many directions.
+Isotropy was assumed.
 
 READING (premises 18 and 22). Premise 18: the spatial portion of spacetime is energy swapped
 around in a mode of oscillation that does not leave a record. Premise 22: information is produced
@@ -56,9 +57,8 @@ maps transitive on the unit spacelike planes of one orientation) is the Lorentzi
 scale. In `3 + 1` (six bivector components, the Plücker direction) it is proved in
 `FrameBlindArea` (section AQ).
 
-**5. Field.** `blind_field_metric`: blindness at every point gives a unique metric at every
-point. Smoothness in the point and the count over a finite curved surface (section AE's
-`SpheresCounted`) are NOT SHOWN.
+**5. Field.** `blind_field_metric`: blindness at every point gives a unique metric at every point.
+Smoothness in the point and the count over a finite curved surface are NOT SHOWN.
 -/
 
 namespace Unification.RegistrationCore.BlindIsotropy

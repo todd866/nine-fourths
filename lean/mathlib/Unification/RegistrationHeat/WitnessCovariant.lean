@@ -2,58 +2,26 @@ import Unification.RegistrationHeat.Weighted
 import Unification.RegistrationHeat.Witness
 
 /-!
-# A covariant witness: emitters whose lost count scales as `|t|`
+# An example with covariant emitters: lost counts that scale as `|t|`
 
-`capstone_inhabited` (`RegistrationHeat/Witness.lean`) uses one whole emitter per pencil whose
-window grows as `t²` under `k ↦ t k`; `covariant_whole_crossings_vanish` shows whole emitters with
-`|t|`-scaling cannot carry the area law. This module builds the capstones' hypotheses with
-covariant emitters and a real-weighted count (`RegistrationHeat/Weighted.lean`), and it does so
-for every horizon geometry that carries the data `WitnessPoint`, so that the same construction
-serves a one-point region (here) and an extended region (`RegistrationHeat/WitnessExtended.lean`).
+A whole number of emitters whose lost counts scale as `|t|` under `k ↦ t k` cannot carry the area
+law (`covariant_whole_crossings_vanish`). This file meets the hypotheses of the horizon theorems
+with such emitters and real weights (`Weighted`), on every horizon geometry that carries the data
+`WitnessPoint`. The clock rate `|k₀|` per unit label and the weights are chosen to fit.
 
-**The data at a point** (`WitnessPoint H`). A registrar density `σ > 0`, a cross-section `A₀ ≥ 0`
-before anything crosses, `δA ≥ 0` for every vector and `δA > 0` on the null cone, and `flux_eq`:
-`δQ = T_U ln 2 σ δA` on the null cone. `flux_eq` is the null–null component of the field equation
-with `η = σ ln 2`; every instance proves it from its `T` and `R`. It is a hypothesis of the
-construction, not of the capstones.
+* `WitnessPoint`: a density `σ`, an area `A₀`, `δA > 0` on the null cone, and `flux_eq`, the null
+  part of the field equation at the point. It is an input here. Each instance proves it from its `T`
+  and `R`.
+* `covTicks_smul`, `WitnessPoint.covWeight_smul`, `WitnessPoint.covBits_smul`: the lost count and
+  the weight scale as `|t|`, and the bits as `t²`.
+* `WitnessPoint.covLost_atHorizonTick`: every emitter has the horizon's `ħ`, so a weight is not a
+  changed `ħ`.
+* `region_capstone_whole`, `region_capstone_covariant`: on any region whose points carry a
+  `WitnessPoint` with one `σ`, all the hypotheses hold, for whole emitters and for weighted ones.
+* `capstone_inhabited_covariant`: the one-point region of `Witness`, for every `d ≥ 3`.
+  `WitnessMetric` does the same on all of `ℝᵈ`.
 
-**The emitter** (`horizonEmitter`). Thermal at the horizon's `T_U` with the horizon's `ħ`
-(`horizonEmitter_ħ`), so it ticks once per `horizonTick = ħ / T_U = 2π / κ` of its own proper time.
-It crosses at its own reading `0`.
-
-**Covariant clocks** (`covFamily`, `covLost`). On the pencil of `k` the emitter's clock reads
-`|k₀|` per unit of the pencil's label, on the label interval `[0, 1]`, the same for every
-generator. `k₀` is the time component of `k` in the local frame, `|k₀| = |u·k|` for the frame's
-rest velocity `u = e₀`; that `|k₀|` is the proper time, per unit label, of an emitter at rest in
-the frame is a reading, not a theorem. Its lost count is `covTicks k = |k₀| / horizonTick`
-(`cov_emitter_elapsed`), positive on the null cone and `covTicks (t k) = |t| covTicks k`
-(`covTicks_smul`): the scaling of `continuumBits_smul_rates`. Its weight is
-`covWeight k = σ δA(k) horizonTick / |k₀|` (`cov_totalWeight`), and the bits are `σ δA(k)`
-(`covLost_bits`).
-
-**THEOREMS.**
-* `covWeight_smul`: the weight scales as `|t|` along every null ray: the density law of
-  `weight_density_law`, here satisfied. `covBits_smul`: the bits scale as `t²`, as `δA` does.
-* `covLost_covariantClocks`, `covLost_atHorizonTick`: every emitter of every null pencil loses the
-  same covariant count and has the horizon's `ħ`, so the weight is not a disguised change of `ħ`
-  (`Emitter.scale_ħ`).
-* `wholeLost`, `wholeCut`: the whole-emitter construction of `Witness.lean`, on any `WitnessPoint`.
-* `crossSection`, `pencilRecord`, `covCut`, `wholeCut`: the cross-section and the appending record;
-  `covCut_saturated`, `covCut_mergeFree` (and for `wholeCut`).
-* `region_capstone_whole`, `region_capstone_covariant`: on any region whose points all carry a
-  `WitnessPoint` with one `σ`, every hypothesis of the capstones holds, with the balance, positive
-  bits on every null generator, and Einstein's equation obtained from the capstone.
-* `WitnessData.point`: the one-point witness of `Witness.lean` is a `WitnessPoint`.
-  `capstone_inhabited_covariant`: in every `d ≥ 3` the hypotheses of
-  `weighted_einstein_of_horizonSaturated_mergeFree` hold together with covariant clocks at the
-  horizon's `ħ`, positive bits on every null generator, the total weight scaling as `|t|`, and
-  Einstein's equation.
-
-**NOT SHOWN.** That the clock rate `|k₀|` per unit label and the weight `σ δA horizonTick / |k₀|`
-are those of physical matter; they are chosen to meet the hypotheses (the weight is then forced,
-`weight_eq_of_area`). That a non-integer weight is a count of registrations by a finite cut (see
-`RegistrationHeat/Weighted.lean`). The one-point region of `capstone_inhabited_covariant` has zero
-`div` and `extDeriv`; the extended region is in `RegistrationHeat/WitnessExtended.lean`.
+**NOT SHOWN.** That this clock rate and these weights are those of any physical matter.
 -/
 
 namespace Unification.RegistrationCore.HorizonPencil

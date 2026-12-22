@@ -2,43 +2,23 @@ import Unification.RegistrationHeat.FieldCapstone
 import Unification.Geometry.ConformalFRW
 
 /-!
-# A witness whose curvature is the Ricci tensor of a metric
+# An example whose curvature is the Ricci tensor of a metric
 
-`capstone_inhabited_extended` and `capstone_inhabited_continuum` take `R` to be the trace-reversed
-`T`. Here `R` is computed: it is the Ricci tensor of the metric `g = e^{2x⁰} η` on `ℝᵈ`
-(`Geometry/ConformalFRW.lean`), in the orthonormal frame `ê_a = e^{−x⁰} ∂_a`. The contracted
-Bianchi identity is the metric's (`Geometry.contracted_bianchi_chart`), metric compatibility is
-`Geometry.div_scalar_metric`, connectedness is the mean-value theorem on `ℝᵈ`, and conservation
-of the matter is derived from the field equation and the Bianchi identity.
+This file meets the hypotheses of the horizon theorems on all of `ℝᵈ`, `d ≥ 3`, with the metric
+`g = e^{2x⁰} η` (`Geometry/ConformalFRW.lean`) read in the frame `ê_a = e^{−x⁰} ∂_a`. The curvature,
+the Bianchi identity and metric compatibility come from the metric. The matter is the perfect fluid
+at rest that solves the field equation for this metric. It is fixed by the equation and not derived
+from any model.
 
-**The matter.** A perfect fluid at rest in the frame, `T̂ = (ρ + p) ê₀ê₀ + p η`, with
-`ρ = (d − 1)(d − 2) e^{−2x⁰}/(2α)` and `p = −(d − 2)(d − 3) e^{−2x⁰}/(2α)`, `α = 2π/(ħσ ln 2)`.
-These are the values for which the field equation holds for this metric (`einstein_eq`, with
-`Λ = 0`): the metric is chosen, the curvature is computed, and the fluid is the matter that solves
-the equation. COMPARISON (textbook FRW): in `d = 4` this is the spatially flat universe with
-`w = p/ρ = −1/3`, scale factor linear in the comoving observers' clock count. `ρ > 0` and `ρ + p > 0`, so the null
-energy condition holds strictly.
+* `MetricData.horizonAt`, `MetricData.region`, `MetricData.point`: the local horizon at each point,
+  with `δA(k) = c R(k,k)` by definition, the region, and a `WitnessPoint` at every point.
+* `capstone_inhabited_metric`: whole emitters, cross-sections and cuts satisfy every hypothesis of
+  `field_einstein_of_horizonSaturated_mergeFree`, with `T` and `R` not constant, positive bits on
+  every null generator, and Einstein's equation.
+* `capstone_inhabited_metric_covariant`: the same with covariant weighted counts.
 
-**The order.** The field equation holds exactly, at every point and to all orders: no expansion
-about a point is used. The horizon construction uses `R̂` at each point (its null–null component
-`k·R̂ k = c⁻¹ δA`) and the field-level step uses first derivatives (`div`, `extDeriv`).
-
-**THEOREMS.**
-* `horizonAt`, `region`: the local horizon at every point, `δA(k) = c k·R̂ k`; the
-  `FieldHorizonField` over the metric region.
-* `point`: every point carries a `WitnessPoint` (`δA ≥ 0` for every `k` and `> 0` on the null
-  cone from the computed Ricci tensor; `flux_eq` from the field equation).
-* `capstone_inhabited_metric`: in every `d ≥ 3`, with `R` the Ricci tensor of a metric and
-  Bianchi from the metric, non-constant `T̂` and `R̂`, `div R̂ ≠ 0`, `extDeriv (tr R̂) ≠ 0`,
-  whole-emitter counts, cross-sections and cuts satisfy every hypothesis of
-  `field_einstein_of_horizonSaturated_mergeFree`, with positive bits and Einstein's equation.
-  `capstone_inhabited_metric_covariant`: the same with covariant weighted counts.
-
-**NOT SHOWN here.** That `δA(k) = c k·R̂ k` is derived from the metric's null congruences: in
-`horizonAt` it is the definition. It is derived in `RegistrationHeat/WitnessCongruence.lean`
-(`capstone_inhabited_metric_congruence`), where `δA = −c dθ/dλ` along equilibrium null congruences of
-`e^{2x⁰} η` constructed through every point and every null `k`. That the fluid is the matter of any
-model upstream of the field equation: it is fixed by the equation.
+COMPARISON: for `d = 4` this is the spatially flat FRW universe with `p/ρ = −1/3`. `WitnessFrame`
+reads `δA` from the light rays of a metric instead of defining it.
 -/
 
 namespace Unification.RegistrationCore.HorizonPencil

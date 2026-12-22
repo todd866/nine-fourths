@@ -2,57 +2,33 @@ import Unification.RegistrationHeat.UnboundedModes
 import Unification.RegistrationHeat.RindlerModes
 
 /-!
-# The untruncated ladder: one object for every rest frame
+# The untruncated ladder: one mode for every rest frame
 
-Section AM of `docs/REGISTRATION_HEAT.md`. Rung: states DIAGONAL in the ladder basis, on a countable
-set of levels with no truncation (`ℕ` for one mode; `Modes m` for `m` modes; any type in §1). For
-these, entropy, relative entropy, Gibbs weights, the first law and `ModularIsBoost` in diagonal form
-are statements about series (`HasSum`, `tsum`). Non-diagonal states, the operator algebra and its
-type are not built here.
+A state here is a set of weights `p ≥ 0` that sum to one on a countable set of levels, with no
+cut-off (`LadderState`): a state diagonal in the ladder basis. Entropy, energy and relative entropy
+are series. This file proves the first law for such states, and shows that one untruncated mode can
+take on any energy, at the price of a relative entropy `D` that becomes almost all of it. Section AM
+of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**§1. The object.** `LadderState ι`: weights `p ≥ 0` with `HasSum p 1`; `entropy`, `energy`,
-`relEnt` as series, with `FiniteEntropy`, `FiniteEnergy` the convergence conditions. THEOREMS:
-`relEnt_nonneg` (Gibbs' inequality for series), `relEnt_eq_zero_iff`; the Gibbs state `gibbs H β`
-whenever `Z(β)` converges; `neg_log_gibbs` (`−log p_β = βH + log Z` on every level);
-`relEnt_gibbs` (`D(σ ‖ ρ_β) = −S(σ) + β⟨H⟩_σ + log Z`); `entropy_le_gibbs` (variational principle);
-`first_law` (`ΔS = β Δ⟨H⟩ − D`, exact, every state of finite entropy and energy).
+* `relEnt_nonneg`, `relEnt_eq_zero_iff`: Gibbs' inequality for series. `first_law`:
+  `ΔS = β Δ⟨H⟩ − D`, exactly, for states of finite entropy and energy.
+* `geom_energy`, `geom_entropy`, `geom_variance`: the thermal state of one mode, in closed form.
+  `wedge_modular`: `ModularIsBoost` in diagonal form. `cut_weight_tendsto`, `cut_entropy_tendsto`,
+  `cut_boost_tendsto`: the truncated one-mode cut of `RindlerModes` converges to it.
+* `target_spec`: some state moves modular energy exactly `Q`, for every `Q ≥ 0`, with `0 ≤ D ≤ Q`.
+  `target_remainder_le`: `D ≤ Q²/C`, `C` the heat capacity.
+* `entropy_le_log`: one mode's entropy is at most `log(2 + ⟨n⟩) + 1`. So `D ≥ Q − log(2 + ⟨n⟩) − 1`
+  (`remainder_ge`), and `D/Q → 1` along the states of `target_spec` (`remainder_ratio_tendsto`).
+* `every_frame`: one untruncated mode takes the charge `coef (T(u,u) + X)` in every rest frame.
+  `ladder_carries_dust`: dust included, which no finite sector can carry.
+* `many_modes`: `m` independent modes sharing `Q` have `D ≤ Q²/(m C)`. `entropy_le_log_modes`: for a
+  fixed `m` the entropy is still logarithmic in the energy.
+* `symm_eq_smul_of_restFrame_linear`, `symm_vacuum_of_capped_links`: a symmetric form is a multiple
+  of the metric if it grows at most linearly in `u⁰`, or if a bounded quantity follows it to within
+  a fixed error.
 
-**§2. One mode on its whole ladder.** `geom q`: weights `(1 − q) qⁿ`; mean `n̄ = q/(1 − q)`
-(`geom_energy`), entropy `(n̄ + 1) log(n̄ + 1) − n̄ log n̄` (`geom_entropy`), variance `n̄(n̄ + 1)`
-(`geom_variance`). `gibbs_linear_p`: the Gibbs state of `c n` is `geom (e^{−βc})`.
-`wedgeState`: the Gibbs state of the boost charge `(ħω/κ) n` at `β = 2π/ħ`; `wedgeState_p`,
-`wedgeState_continued`: its weights are section AJ's continued weights, untruncated;
-`wedge_modular`: `ModularIsBoost` in diagonal form on the whole ladder. Truncations:
-`tendsto_truncZ`, `tendsto_truncWeight`, `tendsto_truncMean`, `tendsto_truncEntropy`; and for the
-library's one-mode family (`RindlerModes.WedgeModes Unit`), `cut_weight_tendsto`,
-`cut_entropy_tendsto`, `cut_boost_tendsto`: the truncated `cutState N` converges to the ladder.
-
-**§3. The charge is unbounded, in one object.** `target Q` (a hotter geometric state) moves modular
-energy exactly `Q`, for every `Q ≥ 0`, with `0 ≤ D ≤ Q` and `D` in closed form (`target_spec`).
-`entropy_le_log`: one mode's entropy is at most `log(2 + ⟨n⟩) + 1`. So for every state
-`D ≥ Q − log(2 + ⟨n⟩) − 1` (`remainder_ge`), and along `target Q`, `D/Q → 1`
-(`remainder_ratio_tendsto`); for small `Q`, `D ≤ Q²/C`, `C = x² n̄(n̄ + 1)`
-(`target_remainder_le`).
-
-**§4. Every rest frame.** `every_frame`: one untruncated mode carries `coef (T(u,u) + X)` in every
-rest frame. `ladder_carries_dust`: dust (`dust_not_vacuum`) is carried by the ladder and by no
-finite sector (`CutStationarity.finite_charge_forces_vacuum`).
-
-**§5. Independent ladders.** `LadderState.prod`; entropy, energy and relative entropy add
-(`entropy_prod`, `hasSum_energy_prod`, `hasSum_relTerm_prod`); `m` modes (`Modes`, `pow`,
-`geomPow`); `entropy_le_log_modes`: `S ≤ m log(2 + ⟨N⟩/m) + m`; `relEnt_pow`: `D` adds;
-`many_modes`: `m` modes sharing `Q` have `D ≤ Q²/(m C)`.
-
-**§6–§9. The whole-link ball with ladder matter.** `symm_eq_smul_of_restFrame_linear`: a symmetric
-form growing at most linearly in `u⁰` along rest frames is a multiple of `g`. `LadderLinkBall`:
-AH's ball with the matter an untruncated ladder and the change a bijection of the joint levels;
-`balance`, `matter_first_law`, `whole_link_equation`, `einstein_remainder` (as in AH).
-`curvature_vacuum_of_log`, `one_mode_curvature_vacuum`, `modes_curvature_vacuum`: if the matter's
-entropy is logarithmic in its charge (any finite number of modes), `G + λg ∝ g`.
-`curvature_vacuum_finite_links` (for `LadderLinkBall` and for AH's `WholeLinkBall`): a finite link
-sector caps the links lost at `S(ρ_L)/E`, so `G + λg ∝ g` whatever the matter; with an exact
-Einstein equation `T ∝ g` (`stress_vacuum_finite_links`). The finite-rung wall of AD is removed on
-the matter side and stands on the link side.
+**NOT SHOWN.** Anything about states that are not diagonal, or about the operator algebra of an
+untruncated mode.
 -/
 
 namespace Unification.RegistrationCore.InfiniteLadder
@@ -63,7 +39,7 @@ set_option linter.unusedSectionVars false
 
 noncomputable section
 
-/-! ## §1. The object: weights on a countable ladder -/
+/-! ## The object: weights on a countable ladder -/
 
 /-- A state of a ladder that is diagonal in the ladder basis: nonnegative weights on the levels `ι`
 summing to one. No truncation: `ι` may be infinite (`ℕ` for one mode). -/
@@ -163,7 +139,7 @@ theorem relEnt_eq_zero_iff (σ ρ : LadderState ι) (hρ : ρ.Faithful) (hs : Su
 
 end LadderState
 
-/-! ## §1b. Gibbs weights on the ladder -/
+/-! ## Gibbs weights on the ladder -/
 
 section Gibbs
 
@@ -264,7 +240,7 @@ theorem first_law (hE0 : (gibbs H β hZ).FiniteEnergy H) (σ : LadderState ι)
 
 end Gibbs
 
-/-! ## §2. One mode on its whole ladder -/
+/-! ## One mode on its whole ladder -/
 
 section OneMode
 
@@ -350,7 +326,7 @@ theorem geom_variance :
 
 end OneMode
 
-/-! ## §2b. The Gibbs state of a linear charge is the geometric state -/
+/-! ## The Gibbs state of a linear charge is the geometric state -/
 
 section Linear
 
@@ -402,15 +378,16 @@ def wedgeState (hħ : 0 < ħ) (hω : 0 < ω) (hκ : 0 < κ) : LadderState ℕ :=
 theorem wedge_exponent (hħ : 0 < ħ) : 2 * Real.pi / ħ * (ħ * ω / κ) = 2 * Real.pi * ω / κ := by
   field_simp [hħ.ne']
 
-/-- **THEOREM** (the untruncated weights are AJ's continued weights). Level by level on the whole
-ladder, the Gibbs state of the boost charge at `β = 2π/ħ` has weight `(1 − q) qⁿ`,
-`q = e^{−2πω/κ}`, which is `ψ(n, n)²` for every normalised continued pair at `t = |(−1)^{iω/κ}|`. -/
+/-- **THEOREM** (the untruncated weights). Level by level on the whole ladder, the Gibbs state of
+the boost charge at `β = 2π/ħ` has weight `(1 − q) qⁿ`, `q = e^{−2πω/κ}`. -/
 theorem wedgeState_p (hħ : 0 < ħ) (hω : 0 < ω) (hκ : 0 < κ) (n : ℕ) :
     (wedgeState hħ hω hκ).p n = schmidtCoeffSq (rindlerBase ω κ) n := by
   have h := gibbs_linear_p (wedge_pos hħ hω hκ) n
   rw [wedge_exponent hħ, show -(2 * Real.pi * ω / κ) = -2 * Real.pi * ω / κ by ring] at h
   exact h
 
+/-- **THEOREM** (they are the weights of the continued pattern). The same weight is `ψ(n, n)²` for
+every normalised continued pair at `t = |(−1)^{iω/κ}|` (`RindlerModes.Continued`). -/
 theorem wedgeState_continued (hħ : 0 < ħ) (hω : 0 < ω) (hκ : 0 < κ) {ψ : RindlerModes.Pair}
     (hψ : RindlerModes.Continued (bogoliubovRatio (ω / κ)) ψ)
     (hnorm : HasSum (fun n => ψ n n ^ 2) 1) (n : ℕ) :
@@ -429,7 +406,7 @@ theorem wedge_modular (hħ : 0 < ħ) (hω : 0 < ω) (hκ : 0 < κ) (n : ℕ) :
 
 end Linear
 
-/-! ## §2c. The truncations converge to the whole ladder -/
+/-! ## The truncations converge to the whole ladder -/
 
 section Truncation
 
@@ -511,7 +488,7 @@ theorem tendsto_truncEntropy (hq : 0 < q) :
 
 end Truncation
 
-/-! ## §2d. The library's truncated cut of one wedge mode converges to the untruncated one -/
+/-! ## The library's truncated cut of one wedge mode converges to the untruncated one -/
 
 section LibraryCut
 
@@ -600,7 +577,7 @@ theorem cut_boost_tendsto :
 
 end LibraryCut
 
-/-! ## §3. One mode: relative entropy to its geometric state, and every charge -/
+/-! ## One mode: relative entropy to its geometric state, and every charge -/
 
 section OneModeCharge
 
@@ -733,10 +710,9 @@ def target (Q : ℝ) (hQ : 0 ≤ Q) : LadderState ℕ :=
 
 theorem negLog_pos : 0 < -Real.log q := by have := Real.log_neg hq hq1; linarith
 
-/-- **THEOREM** (step 3: the charge is unbounded, in one object). For every `Q ≥ 0` the state
-`target Q` of the one untruncated mode has finite entropy and finite mean level, moves modular
-energy exactly `Q = x (⟨n⟩ − n̄)`, and has `0 ≤ D ≤ Q`; exactly
-`D = Q − (S_bose(n̄ + Q/x) − S_bose(n̄))`. -/
+/-- **THEOREM** (the charge is unbounded, in one object). For every `Q ≥ 0` the state `target Q` of
+the one untruncated mode has finite entropy and finite mean level, moves modular energy exactly
+`Q = x (⟨n⟩ − n̄)`, and has `0 ≤ D ≤ Q`; exactly `D = Q − (S_bose(n̄ + Q/x) − S_bose(n̄))`. -/
 theorem target_spec (Q : ℝ) (hQ : 0 ≤ Q) :
     (target hq hq1 Q hQ).FiniteEntropy ∧ (target hq hq1 Q hQ).FiniteEnergy quanta ∧
       -Real.log q * ((target hq hq1 Q hQ).energy quanta - meanOccupation q) = Q ∧
@@ -806,9 +782,9 @@ theorem log_ratio_tendsto :
   refine (h.tendsto_div_nhds_zero).congr fun Q => ?_
   simp only [a]; ring_nf
 
-/-- **THEOREM** (step 4 for one mode: the remainder becomes all of the charge). Along the hotter
-states that move modular energy `Q`, `D/Q → 1` as `Q → ∞`: the entanglement taken,
-`ΔS = Q − D`, grows only logarithmically. -/
+/-- **THEOREM** (the remainder becomes all of the charge). Along the hotter states that move modular
+energy `Q`, `D/Q → 1` as `Q → ∞`. The entropy they gain, `Q − D`, is at most logarithmic in the mean
+level (`entropy_le_log`). -/
 theorem remainder_ratio_tendsto :
     Tendsto (fun Q => if hQ : 0 ≤ Q then relEnt (target hq hq1 Q hQ) (geom q hq.le hq1) / Q else 0)
       atTop (𝓝 1) := by
@@ -826,7 +802,7 @@ theorem remainder_ratio_tendsto :
 
 end OneModeCharge
 
-/-! ## §4. Every rest frame from one object -/
+/-! ## Every rest frame from one object -/
 
 section Frames
 
@@ -859,11 +835,11 @@ theorem dust_not_vacuum {d : ℕ} (hd : 2 ≤ d) {ρ : ℝ} (hρ : ρ ≠ 0) :
   simp [dust, Unification.Jacobson.minkowskiMatrix] at h0 h1
   rw [← h1] at h0; simp at h0; exact hρ h0
 
-/-- **THEOREM** (step 3: every rest frame from one object). Let one untruncated mode carry boost
-charge `b > 0` per quantum, with reference the geometric state at base `q`, `0 < q < 1`. For any
-symmetric `T`, `X` and `coef > 0` with `T_ab u^a u^b + X ≥ 0` in every rest frame, there is a family
-of states of the same mode, one per rest frame, each of finite entropy and finite energy, whose
-boost charge moves by exactly `coef (T_ab u^a u^b + X)`. -/
+/-- **THEOREM** (every rest frame from one object). Let one untruncated mode carry boost charge
+`b > 0` per quantum, with reference the geometric state at base `q`, `0 < q < 1`. For any symmetric
+`T`, `X` and `coef > 0` with `T_ab u^a u^b + X ≥ 0` in every rest frame, there is a family of states
+of the same mode, one per rest frame, each of finite entropy and finite energy, whose boost charge
+moves by exactly `coef (T_ab u^a u^b + X)`. -/
 theorem every_frame {d : ℕ} (T : Matrix (Fin d) (Fin d) ℝ) (X coef b : ℝ) (hb : 0 < b)
     (hc : 0 < coef) {q : ℝ} (hq : 0 < q) (hq1 : q < 1)
     (hT : ∀ u : Fin d → ℝ, IsRestFrame u → 0 ≤ u ⬝ᵥ (T *ᵥ u) + X) :
@@ -907,7 +883,7 @@ theorem ladder_carries_dust {d : ℕ} (hd : 2 ≤ d) {ρ : ℝ} (hρ : 0 < ρ) (
 
 end Frames
 
-/-! ## §5. Independent ladders: products, and `m` modes -/
+/-! ## Independent ladders: products, and `m` modes -/
 
 section Product
 
@@ -1250,7 +1226,7 @@ theorem remainder_ge_modes (m : ℕ) (hm : 1 ≤ m) (σ : LadderState (Modes m))
 
 end ManyModesFacts
 
-/-! ## §6. Forms that grow at most linearly along rest frames -/
+/-! ## Forms that grow at most linearly along rest frames -/
 
 section Growth
 
@@ -1406,7 +1382,7 @@ theorem restFrame_time_ge_one {d : ℕ} (hd : 2 ≤ d) {u : Fin d → ℝ} (hu :
 
 end Growth
 
-/-! ## §7. The whole-link ball with an untruncated ladder as its matter -/
+/-! ## A finite set of levels: entropy at most `log |A|` -/
 
 section LadderBall
 
@@ -1452,7 +1428,7 @@ theorem entropy_le_log_card {A : Type*} [Fintype A] [Nonempty A] (σ : LadderSta
 
 end LadderBall
 
-/-! ## §8. Finitely many untruncated modes: the curvature does not follow the charge -/
+/-! ## Rescaling the energy -/
 
 section FiniteModes
 
@@ -1475,7 +1451,7 @@ variable {d : ℕ} {A : Type*} [Fintype A] [Nonempty A]
 
 end FiniteModes
 
-/-! ## §9. The link side: a finite link sector caps the links lost -/
+/-! ## A form that a bounded quantity follows -/
 
 section FiniteLinks
 
@@ -1486,8 +1462,9 @@ open CutEquilibrium (z0)
 
 variable {d : ℕ}
 
-/-- **THEOREM** (the bound behind the link-side wall). If `|a g_u + coef M(u,u)| ≤ τ` and
-`|a g_u| ≤ L` in every rest frame, then `M` is a multiple of the metric. -/
+/-- **THEOREM** (a bounded quantity cannot follow a form that is not a multiple of the metric). If
+`|g_u + coef M(u,u)| ≤ τ` and `|g_u| ≤ L` in every rest frame, then `M` is a multiple of the metric.
+-/
 theorem symm_vacuum_of_capped_links (hd : 2 ≤ d) (M : Matrix (Fin d) (Fin d) ℝ) (hM : M.IsSymm)
     {coef τ L : ℝ} (hc : 0 < coef) (g : (Fin d → ℝ) → ℝ)
     (hdef : ∀ u, IsRestFrame u → |g u + coef * (u ⬝ᵥ (M *ᵥ u))| ≤ τ)

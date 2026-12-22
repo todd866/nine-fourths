@@ -2,35 +2,21 @@ import Unification.RegistrationHeat.WitnessMetric
 import Unification.Geometry.ConformallyFlat
 
 /-!
-# The registration capstones over any metric with a frame field, with `δA` from its light rays
+# The horizon theorems over any metric with a frame field, with `δA` from its light rays
 
-`WitnessCongruence` states the capstones for the one metric `e^{2x⁰} η`. Here they are stated for
-**every metric on `ℝᵈ` with an orthonormal frame field** (area change read from first-order
-equilibrium congruences, `Geometry.JetCongruence`) and for **every conformally flat metric**
-`e^{2φ} η` (area change read from its exact light rays, `Geometry.ConformallyFlat`).
+For every metric on `ℝᵈ` with an orthonormal frame field, and for every conformally flat metric
+`e^{2φ} η`, this file meets the hypotheses of the horizon theorems with the area change read from
+the metric's own null congruences, `δA(k) = −c dθ/dλ`. The matter is defined from the curvature,
+`T = α⁻¹ (R − ½ (tr R) η)`, so the field equation holds by construction. What is shown is that the
+registration hypotheses can all hold with it.
 
-**The region.** `Geometry.FrameRegion.einsteinGeom`: `R̂` the metric's Ricci tensor in the frame,
-Bianchi from the metric, matter `T̂ = α⁻¹ (R̂ − ½ (tr R̂) η)` with `α = 2π/(ħσ ln 2)` (read off from
-the field equation; conservation derived). The local horizon at each point is
-`Geometry.jetHorizon` for the given congruences: `δA(k) = −c dθ/dλ` along the congruence of `k`.
-
-**NAMED HYPOTHESIS** (`StrictNullConvergence`): `k·R̂(x) k > 0` for every null `k` at every point. It
-is what makes every null generator carry positive bits (`WitnessPoint.deltaA_pos`); for
-`e^{2x⁰} η` it is a theorem (`ConformalFRW.quad_Rhat_pos`, transported in
-`strictNullConvergence_x0`).
-
-**THEOREMS.**
-* `frameRegion`, `framePoint`: the `FieldHorizonField` and a `WitnessPoint` at every point.
-* `capstone_frame`, `capstone_frame_covariant`: for every metric with a frame field, every choice of
-  first-order equilibrium congruences, and strict null convergence: whole-emitter counts
-  (`capstone_frame`) or covariant weighted counts (`capstone_frame_covariant`), cross-sections with one `σ > 0` and horizon cuts satisfying every hypothesis of
-  `field_einstein_of_horizonSaturated_mergeFree` (weighted), positive bits on every null generator,
-  `δA = −c dθ/dλ` along the congruences, `θ = 0` at every point, `R̂` the metric's Ricci tensor and
-  `tr R̂` its scalar curvature, and Einstein's equation with coupling `2π/(ħσ ln 2)`.
-* `capstone_conformal`: the same for every conformally flat metric with strict null convergence,
-  with `δA` read from the exact light-ray congruences `ConformallyFlat.cong φ x k`.
+* `StrictNullConvergence` (NAMED HYPOTHESIS): `R(k,k) > 0` for every null `k` at every point. It
+  gives every null generator positive bits.
+* `capstone_frame`, `capstone_frame_covariant`: any metric with a frame field and any choice of
+  first-order equilibrium congruences, with whole emitters or with covariant weighted ones.
+* `capstone_conformal`: any conformally flat metric, with its exact light rays.
 * `metric_x0_eq`, `strictNullConvergence_x0`, `capstone_conformal_x0`: for `φ = x⁰` the metric is
-  that of `ConformalFRW` and the hypothesis holds, so `capstone_conformal` is not vacuous.
+  that of `WitnessMetric`, and the hypothesis holds.
 -/
 
 namespace Unification.RegistrationCore.HorizonPencil

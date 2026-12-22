@@ -2,9 +2,18 @@
 
 Public history of merged pull requests on `todd866/nine-fourths`, ordered newest first.
 
+## 2026-12-22
+
+- One ball and one whole. Eight versions of a small ball become one, two versions of the whole become one, and four other names for the horizon balance go. `Whole.field_equation`: with one metric over a region and three stated assumptions about the limit of the cuts, Einstein's equation holds there with a single cosmological constant. About 7,300 lines of Lean fewer. The working log is frozen in `docs/archive/`, and `docs/REGISTRATION_HEAT.md` is one page. `tools/scoreboard.py` stops the counts from growing back ([#PRNUM](https://github.com/todd866/nine-fourths/pull/PRNUM))
+
+## 2026-12-21
+
+- `Geometry.ConformalBall`, `RegistrationHeat.BallModular`, `SpacelikeOrbit`: a small ball's own flow is the wedge's boost carried to the ball, and its weight gives Jacobson's coefficient; a count that records no frame and adds over pieces is the Lorentzian area ([#437](https://github.com/todd866/nine-fourths/pull/437))
+
 ## 2026-12-19
 
-- R1 web copy: the commitment's record and order faces with the corrected wording, the Einstein static universe as a folded whole, every cut points toward the whole (this change)
+- R1 web copy: the commitment's record and order faces with the corrected wording, the Einstein static universe as a folded whole, every cut points toward the whole ([#417](https://github.com/todd866/nine-fourths/pull/417))
+- `RegistrationHeat.ModularCocycle`: a finite cut's own flow has no direction; reversing it is the flow of the inverse state ([#416](https://github.com/todd866/nine-fourths/pull/416))
 - `RegistrationHeat.CutDirection`: every cut's shortfall is one number in every rest frame, never negative, strict unless vacuum, and it tends to zero; the sign is the same on both sides of the first fold; a remainder at a fixed fraction never approaches the whole ([#413](https://github.com/todd866/nine-fourths/pull/413))
 - `RegistrationHeat.ThreeFaces`, `GeometricWhole`: the commitment's record and order faces on one whole, with the order face read over all rest frames; the Einstein static universe as a folded whole with links read off each frame's slice ([#412](https://github.com/todd866/nine-fourths/pull/412))
 - R1 web copy: the fold as a commitment about the whole, Einstein from it and no finite cut carrying it ([#411](https://github.com/todd866/nine-fourths/pull/411))

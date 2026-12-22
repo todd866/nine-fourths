@@ -6,9 +6,9 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 /-!
 # The small ball of a slice from its curvature at the centre: only the scalar enters (section AN, step 1)
 
-Section AN of `docs/REGISTRATION_HEAT.md`. Section AE proved the fixed-volume area deficit of a
-small ball for slices of constant curvature. A slice that is not constant-curvature (the slice
-orthogonal to a boosted rest frame) is described at its centre `p` by its 2-jet in normal
+Section AN of `docs/archive/REGISTRATION_HEAT_LOG.md`. Section AE proved the fixed-volume area
+deficit of a small ball for slices of constant curvature. A slice that is not constant-curvature
+(the slice orthogonal to a boosted rest frame) is described at its centre `p` by its 2-jet in normal
 coordinates, `h_ij(x) = δ_ij − ⅓ R_ikjl x^k x^l` (DEFINITION of the 2-jet with curvature tensor
 `R_ikjl`, `jetMetric`; COMPARISON: Riemann normal coordinates). Here the ball's volume and the
 sphere's area are computed from that jet, and only the scalar curvature `R` survives.

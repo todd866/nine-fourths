@@ -3,7 +3,7 @@ import Unification.Geometry.StaticConformal
 /-!
 # Witnesses of the static system on conformally flat links
 
-Section AF of `docs/REGISTRATION_HEAT.md`, step 3.
+Section AF of `docs/archive/REGISTRATION_HEAT_LOG.md`, step 3.
 
 * **The Einstein static universe** (`esuV`, `esu_einstein`): `h = W⁻² δ`, `W = 1 + |x|²/(4a²)`,
   the round `n`-sphere of radius `a` in stereographic form, with `N = 1`, dust of density `ρ₀` at

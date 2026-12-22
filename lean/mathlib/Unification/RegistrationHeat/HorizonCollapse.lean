@@ -70,8 +70,9 @@ the cut, an exchange `σ`. `crossCount σ Q`: the exchange links that carry cont
 * `linear_near_quadratic`, `fixed_rate_not_gain` (THEOREMS): with the step count read as the
   parameter along a null generator, a horizon registering at a fixed rate per step stays within a
   bounded distance of a `CrossSection`'s gain only if that generator does not focus and the rate is
-  zero. The model's horizon count is fixed by the links it holds; `CellsAreRegistrars` and
-  `AreaIsCount` are statements about what the cross-section gains. They are not supplied here.
+  zero. The model's horizon count is fixed by the links it holds. The balance
+  (`RegistrationBalance`) is a statement about what the cross-section gains, and is not supplied
+  here.
 
 **INPUTS.** Premise 18 (space is exchange that leaves no record). Locality of the exchange and
 the dimension `D` of its graph (the programme derives `d = 3` for the record,
@@ -84,7 +85,7 @@ horizon, is such a cut in the substrate is not shown here (`RegistrationCoreSchw
 **NOT SHOWN.** That a record which can hold returning content always avoids ticks (only period
 two is proved); a construction of the exchange from the prime oscillators (by
 `ExchangeSpace.no_exchange_of_injective` it must use copies of one frequency); the geometric
-`δA = c k·R k` from the exchange; `CellsAreRegistrars` or `AreaIsCount` for the model's horizon.
+`δA = c k·R k` from the exchange; the balance `RegistrationBalance` for the model's horizon.
 -/
 
 namespace Unification.RegistrationCore.HorizonCollapse
@@ -948,13 +949,13 @@ theorem linear_near_quadratic {a c B : ℝ} (h : ∀ n : ℕ, 1 ≤ n → |(n : 
   linarith
 
 open HorizonPencil Jacobson in
-/-- **THEOREM** (held, not gained: the exact gap to `AreaIsCount`). Read the step count of the
+/-- **THEOREM** (held, not gained: the exact gap to the balance). Read the step count of the
 horizon record as the parameter along a null generator `k` (the reading of D¹⁵ and D¹⁶). A
 horizon that registers at a fixed rate `c` per step (the conveyor's `|Y| log₂ |S|`,
 `horizon_desc_heat`) stays within a bounded distance of the registrars a `CrossSection` gains along
 that generator only if the generator does not focus (`δA(k) = 0`) and the rate is zero. The rate
-of the model's horizon count is fixed by the links it holds; `CellsAreRegistrars` and `AreaIsCount`
-are statements about what the cross-section gains. -/
+of the model's horizon count is fixed by the links it holds; the balance (`RegistrationBalance`) is
+a statement about what the cross-section gains. -/
 theorem fixed_rate_not_gain {d : ℕ} {H : HorizonGeometry d} (C : CrossSection H)
     {k : Fin d → ℝ} (hk : IsNull k) {c B : ℝ}
     (hB : ∀ n : ℕ, 1 ≤ n → |C.gained ((n : ℝ) • k) - n * c| ≤ B) : H.deltaA k = 0 ∧ c = 0 := by

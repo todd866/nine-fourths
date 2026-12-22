@@ -1,19 +1,44 @@
 import Unification.RegistrationHeat.Whole
 import Unification.RegistrationHeat.RindlerModes
 
-/-! # A whole whose matter is prime clocks and nothing else, carrying dust (consistency only) -/
+/-!
+# An example: a whole whose matter is prime oscillators
+
+This is a check that `area`, `charge` and `spent` can all hold with matter present. It is not
+evidence that they do.
+
+**Given.** The stress of dust at rest. Cut `n` is a ball of radius `1/(n + 1)` whose link is one
+maximally mixed qubit and whose matter is a finite set of prime oscillators, two levels each,
+thermal for the ball's own flow (`PrimeMatter`).
+
+**Chosen to fit.** `G` is set to `2π T`, which is `8πG_N T` for `ħ = η = 1`. The oscillators'
+temperature and the number of primes are chosen cut by cut. In each frame the exchange stops at the
+prime where the link has lost what `T(u,u)` asks for (`stop`).
+
+**Proved.** `push`: the link can be swapped with the oscillators 2, 3, 5, … in turn by one
+reversible step. `Chain.waste` and `Chain.hit`: the waste is small, and any loss up to `½` is met
+closely. `errors`: from some cut on the three errors are at most `3/(n + 1)`. `prime_whole`: so
+there is such a whole, carrying dust, for every `d ≥ 2`.
+
+**NOT SHOWN.** That anything picks this `G`, these oscillators or this stopping rule.
+-/
 
 namespace Unification.RegistrationCore.Whole.Chain
 open Filter Topology
 noncomputable section
-/-- chance that a two-level clock with gap `y` is up -/
+/-- The chance that a two-level oscillator with gap `y` is up, `1/(1 + e^y)`. -/
 def f (y : ℝ) : ℝ := (1 + Real.exp y)⁻¹
+/-- The chance is positive. -/
 theorem f_pos (y : ℝ) : 0 < f y := by unfold f; positivity
+/-- The chance is less than one. -/
 theorem f_lt (y : ℝ) : f y < 1 := by
   unfold f; exact inv_lt_one_of_one_lt₀ (by linarith [Real.exp_pos y])
+/-- At gap zero the chance is one half. -/
 theorem f_zero : f 0 = 2⁻¹ := by norm_num [f]
+/-- The chance falls as the gap grows. -/
 theorem f_anti {a b : ℝ} (h : a ≤ b) : f b ≤ f a := by
   unfold f; have := Real.exp_le_exp.mpr h; gcongr
+/-- How fast the chance falls: by at most `(b − a) e^{−a}` from `a` to `b`. -/
 theorem f_step {a b : ℝ} (h : a ≤ b) : f a - f b ≤ (b - a) * Real.exp (-a) := by
   have hA := Real.exp_pos a
   have hB := Real.exp_pos b
@@ -30,7 +55,7 @@ theorem f_step {a b : ℝ} (h : a ≤ b) : f a - f b ≤ (b - a) * Real.exp (-a)
       have : 0 ≤ b - a := by linarith
       gcongr <;> linarith
 
-/-- the entropy of a bit lies below its tangent at gap `y` -/
+/-- The entropy of a bit lies below its tangent at gap `y`. -/
 theorem tangent {a : ℝ} (h0 : 0 < a) (h1 : a < 1) (y : ℝ) :
     Real.binEntropy a ≤ Real.binEntropy (f y) + (a - f y) * y := by
   have hf := f_pos y
@@ -55,22 +80,27 @@ theorem tangent {a : ℝ} (h0 : 0 < a) (h1 : a < 1) (y : ℝ) :
   rw [hr] at k2 ⊢
   nlinarith
 
+/-- The prime with index `j`, counting from 2 at `j = 0`. -/
 abbrev pr (j : ℕ) : ℕ := Nat.nth Nat.Prime j
+/-- `pr j` is prime. -/
 theorem pr_prime (j : ℕ) : (pr j).Prime := Nat.prime_nth_prime j
 
-/-- the gap the link has after `j` clocks: 0 at the start, `β log p` after the clock `p` -/
+/-- The gap of the link after `j` swaps: 0 at the start, `β log p` after the oscillator of the prime
+`p`. -/
 def y (β : ℝ) : ℕ → ℝ
   | 0 => 0
   | j + 1 => β * Real.log (pr j)
 
 variable {β : ℝ}
 
+/-- The gap is never negative. -/
 theorem y_nonneg (hβ : 0 < β) (j : ℕ) : 0 ≤ y β j := by
   cases j with
   | zero => exact le_rfl
   | succ j => exact mul_nonneg hβ.le (Real.log_nonneg (by exact_mod_cast (pr_prime j).one_lt.le))
 
-/-- Bertrand: the next prime is less than twice the last -/
+/-- The gap grows at each swap, by at most `β log 2`: the next prime is at most twice the last
+(Bertrand). -/
 theorem y_step (hβ : 0 < β) (j : ℕ) : y β j ≤ y β (j+1) ∧ y β (j+1) - y β j ≤ β * Real.log 2 := by
   cases j with
   | zero =>
@@ -99,17 +129,19 @@ theorem y_step (hβ : 0 < β) (j : ℕ) : y β j ≤ y β (j+1) ∧ y β (j+1) -
     show β * _ - β * _ ≤ _
     nlinarith
 
-/-- what the link has lost after `j` clocks -/
+/-- The entropy the link has lost after `j` swaps. -/
 def drop (β : ℝ) (j : ℕ) : ℝ := Real.log 2 - Real.binEntropy (f (y β j))
-/-- what the clocks have taken in -/
+/-- The modular energy the oscillators have taken in after `j` swaps. -/
 def Q (β : ℝ) : ℕ → ℝ
   | 0 => 0
   | j + 1 => Q β j + (f (y β j) - f (y β (j+1))) * y β (j+1)
 
+/-- Before the first swap nothing is lost. -/
 theorem drop_zero : drop β 0 = 0 := by
   show Real.log 2 - Real.binEntropy (f 0) = 0
   rw [f_zero, Real.binEntropy_two_inv, sub_self]
 
+/-- What the oscillators take in exceeds what the link loses, by at most `β log 2` times `½ − f`. -/
 theorem waste (hβ : 0 < β) (j : ℕ) :
     Q β j - drop β j ≤ β * Real.log 2 * (2⁻¹ - f (y β j)) ∧ 0 ≤ Q β j - drop β j := by
   induction j with
@@ -124,6 +156,7 @@ theorem waste (hβ : 0 < β) (j : ℕ) :
     · nlinarith [ih.1, mul_le_mul_of_nonneg_left s2 (sub_nonneg.mpr d)]
     · nlinarith [ih.2]
 
+/-- Each swap raises the loss, by at most `β log 2 (1 + β log 2)`. -/
 theorem drop_step (hβ : 0 < β) (j : ℕ) :
     drop β j ≤ drop β (j+1) ∧ drop β (j+1) - drop β j ≤ β * Real.log 2 * (1 + β * Real.log 2) := by
   obtain ⟨s1, s2⟩ := y_step hβ j
@@ -152,11 +185,13 @@ theorem drop_step (hβ : 0 < β) (j : ℕ) :
         _ ≤ _ := mul_le_mul_of_nonneg_left this hL
     nlinarith
 
+/-- The gap goes to infinity. -/
 theorem y_tendsto (hβ : 0 < β) : Tendsto (y β) atTop atTop := by
   rw [← tendsto_add_atTop_iff_nat 1]
   refine Tendsto.const_mul_atTop hβ (Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp ?_))
   exact (Nat.nth_strictMono Nat.infinite_setOf_prime).tendsto_atTop
 
+/-- The loss tends to `log 2`, all of the link's entropy. -/
 theorem drop_tendsto (hβ : 0 < β) : Tendsto (drop β) atTop (𝓝 (Real.log 2)) := by
   have h1 : Tendsto (fun x => f x) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_left _ 1 Real.tendsto_exp_atTop)
@@ -166,7 +201,8 @@ theorem drop_tendsto (hβ : 0 < β) : Tendsto (drop β) atTop (𝓝 (Real.log 2)
   rw [sub_zero] at h3
   exact h3
 
-/-- any loss up to a half can be hit, closely, by stopping at the right prime -/
+/-- If `β log 2 ≤ 1`, one number of primes serves every target: any loss `0 < τ ≤ ½` is met to
+within `2 β log 2` by stopping at the right prime. -/
 theorem hit (hβ : 0 < β) (hL : β * Real.log 2 ≤ 1) : ∃ m : ℕ, ∀ τ, 0 < τ → τ ≤ 1 / 2 → ∃ j ≤ m,
     |drop β j - τ| ≤ 2 * (β * Real.log 2) := by
   have h2 := Real.log_two_gt_d9
@@ -200,8 +236,8 @@ open Unification.RegistrationCore.CutStationarity (margL margM)
 open Unification.RegistrationCore.FoldThermo Unification.RegistrationCore.RindlerModes
 open Chain
 noncomputable section
-/-- **The named extra** (premise 4): the ball's matter is a finite set of prime clocks in the state
-the ball's own edge gives them. -/
+/-- The ball's matter is a finite set of prime oscillators (premise 4), in the thermal state of the
+ball's own flow at surface gravity `κ`, and its charge is their boost charge. -/
 structure PrimeMatter {d : ℕ} {A : Type*} [Fintype A] [DecidableEq A] [Nonempty A]
     {S : Finset Nat.Primes} {N : ℕ} (B : SectorBall d A (Config S N)) where
   κ : ℝ
@@ -213,8 +249,8 @@ section
 variable {d : ℕ} {A : Type*} [Fintype A] [DecidableEq A] [Nonempty A]
     {S : Finset Nat.Primes} {N : ℕ} (B : SectorBall d A (Config S N)) (P : PrimeMatter B)
 
-/-- **Gravity weighs the clocks' readings**: the charge that curves is `ħ/κ` times the change of the
-mean logarithm of the number the clocks show. -/
+/-- The charge a ball of prime oscillators takes is `ħ/κ` times the change of the mean logarithm of
+the number their levels spell. -/
 theorem prime_charge (u : Fin d → ℝ) : B.deltaK u = B.ħ / P.κ *
     ∑ c, (((margM (B.σJ u)).mat c c).re - (B.ρ.mat c c).re) * Real.log (level S N c) := by
   have key : ∀ σ : DensityMatrix (Config S N), boostCharge B.modular σ =
@@ -233,8 +269,8 @@ theorem prime_charge (u : Fin d → ℝ) : B.deltaK u = B.ħ / P.κ *
   congr 1
   exact Finset.sum_congr rfl fun c _ => by ring
 
-/-- any reversible change makes a ball of prime clocks: the extra is never in the way of the
-structure (it is of the three limits) -/
+/-- Any reversible change of a maximally mixed link sector and a set of prime oscillators makes a
+`SectorBall`, whatever symmetric `G` and `T` are. -/
 def primeBall {d : ℕ} (G T : Matrix (Fin d) (Fin d) ℝ) (hG : G.IsSymm) (hT : T.IsSymm)
     (S : Finset Nat.Primes) (N : ℕ) {ħ κ ℓ E a : ℝ} (hħ : 0 < ħ) (hκ : 0 < κ) (hℓ : 0 < ℓ) (hE : 0 < E)
     (ha : 0 < a) (U : (Fin d → ℝ) → Matrix (A × Config S N) (A × Config S N) ℂ)
@@ -269,21 +305,25 @@ end
 section Shift
 variable {S : Finset Nat.Primes}
 
+/-- One qubit link, and a two-level oscillator for each prime of `S`. -/
 abbrev Cell (S : Finset Nat.Primes) := Fin 2 × Config S 1
 
+/-- The weights of a bit that is up with chance `x`. -/
 def wt (x : ℝ) (b : Fin 2) : ℝ := if b = 0 then 1 - x else x
+/-- The two weights add to one. -/
 theorem wt_sum (x : ℝ) : ∑ b, wt x b = 1 := by simp [wt, Fin.sum_univ_two]
 
-/-- independent bits: the link up with chance `r`, the clock `p` up with chance `q p` -/
+/-- Independent bits: the link up with chance `r`, the oscillator of `p` up with chance `q p`. -/
 def ps (r : ℝ) (q : S → ℝ) (x : Cell S) : ℝ := wt r x.1 * ∏ p, wt (q p) (x.2 p)
 
-/-- the link changes places with the clock `s` -/
+/-- The link changes places with the oscillator `s`. -/
 def swapE (s : S) : Equiv.Perm (Cell S) where
   toFun x := (x.2 s, Function.update x.2 s x.1)
   invFun x := (x.2 s, Function.update x.2 s x.1)
   left_inv x := by simp
   right_inv x := by simp
 
+/-- Changing places exchanges the link's chance and the oscillator's. -/
 theorem ps_swap (r : ℝ) (q : S → ℝ) (s : S) (x : Cell S) :
     ps r q (swapE s x) = ps (q s) (Function.update q s r) x := by
   simp only [ps, swapE, Equiv.coe_fn_mk]
@@ -295,6 +335,7 @@ theorem ps_swap (r : ℝ) (q : S → ℝ) (s : S) (x : Cell S) :
       rw [Function.update_of_ne (Finset.ne_of_mem_erase hp), Function.update_of_ne (Finset.ne_of_mem_erase hp)]
   rw [this]; ring
 
+/-- The weights of the link by itself. -/
 theorem ps_link (r : ℝ) (q : S → ℝ) (b : Fin 2) : ∑ c, ps r q (b, c) = wt r b := by
   simp only [ps, ← Finset.mul_sum]
   have h := Fintype.prod_sum (fun (p : S) (b : Fin 2) => wt (q p) b)
@@ -302,6 +343,7 @@ theorem ps_link (r : ℝ) (q : S → ℝ) (b : Fin 2) : ∑ c, ps r q (b, c) = w
   have h' : (∑ c : Config S 1, ∏ p, wt (q p) (c p)) = 1 := h.symm
   rw [h', mul_one]
 
+/-- The mean level of the oscillator `s` is its chance `q s`. -/
 theorem ps_clock (r : ℝ) (q : S → ℝ) (s : S) :
     ∑ x : Cell S, ps r q x * ((x.2 s : ℕ) : ℝ) = q s := by
   rw [Fintype.sum_prod_type]
@@ -321,7 +363,7 @@ theorem ps_clock (r : ℝ) (q : S → ℝ) (s : S) :
   simp_rw [h0]
   rw [← Finset.sum_mul, wt_sum, one_mul]
 
-/-- mean of `log n`, `n` the number the clocks show -/
+/-- The mean of `log n`, `n` the number the oscillators' levels spell, is `Σ_p q_p log p`. -/
 theorem ps_energy (r : ℝ) (q : S → ℝ) :
     ∑ x : Cell S, ps r q x * cutEnergy S 1 x.2 = ∑ p : S, q p * Real.log (p.1 : ℕ) := by
   simp only [cutEnergy, Finset.mul_sum]
@@ -330,8 +372,9 @@ theorem ps_energy (r : ℝ) (q : S → ℝ) :
   rw [← ps_clock r q p, Finset.sum_mul]
   exact Finset.sum_congr rfl fun x _ => by rw [Unification.Primes.modeEnergy]; ring
 
-/-- **The link pushed through the clocks 2, 3, 5, ... , one after the other**: a reversible
-rearrangement after which the link holds the last clock's bias and the clocks have taken `Q`. -/
+/-- **The link swapped with the oscillators 2, 3, 5, … in turn.** After `j` swaps, made as one
+reversible rearrangement, the link holds the last oscillator's chance and the oscillators have taken
+in `Q`. -/
 theorem push (β : ℝ) (m : ℕ) (hS : ∀ j < m, (⟨pr j, pr_prime j⟩ : Nat.Primes) ∈ S) (j : ℕ) (hj : j ≤ m) :
     ∃ (π : Equiv.Perm (Cell S)) (q : S → ℝ),
       (∀ x, ps (f 0) (fun p => f (β * Real.log (p.1 : ℕ))) (π x) = ps (f (y β j)) q x) ∧
@@ -360,8 +403,10 @@ theorem push (β : ℝ) (m : ℕ) (hS : ∀ j < m, (⟨pr j, pr_prime j⟩ : Nat
         ring
       rw [key, mul_add, h3, Q, y]; ring
 
+/-- A rearrangement of the states, as a matrix. -/
 def permM (π : Equiv.Perm (Cell S)) : Matrix (Cell S) (Cell S) ℂ := (1 : Matrix _ _ ℂ).submatrix π id
 
+/-- A rearrangement is unitary. -/
 theorem permM_unitary (π : Equiv.Perm (Cell S)) : (permM π)ᴴ * permM π = 1 := by
   ext i j
   simp only [permM, Matrix.mul_apply, Matrix.one_apply, Matrix.submatrix_apply,
@@ -369,6 +414,7 @@ theorem permM_unitary (π : Equiv.Perm (Cell S)) : (permM π)ᴴ * permM π = 1 
   rw [Equiv.sum_comp π (fun k => star (if k = i then (1:ℂ) else 0) * if k = j then 1 else 0)]
   simp [Finset.sum_ite_eq, eq_comm, apply_ite]
 
+/-- On a diagonal state it rearranges the weights. -/
 theorem permM_conj (π : Equiv.Perm (Cell S)) (g : Cell S → ℂ) :
     permM π * diagonal g * (permM π)ᴴ = diagonal fun x => g (π x) := by
   ext i j
@@ -379,6 +425,8 @@ theorem permM_conj (π : Equiv.Perm (Cell S)) (g : Cell S → ℂ) :
   · have : π j ≠ π i := fun e => h (π.injective e).symm
     simp [h, this]
 
+/-- The starting state, a maximally mixed link and thermal oscillators, is diagonal with independent
+weights. -/
 theorem start (β : ℝ) : (maxMixed (Fin 2)).mat ⊗ₖ (gibbs (cutEnergy S 1) β).mat =
     diagonal fun x : Cell S => ((ps (f 0) (fun p => f (β * Real.log (p.1 : ℕ))) x : ℝ) : ℂ) := by
   have h1 : (maxMixed (Fin 2)).mat = diagonal fun _ => (((2:ℝ)⁻¹ : ℝ) : ℂ) := by
@@ -402,8 +450,11 @@ end Shift
 section Whole
 variable {d : ℕ} (T : Matrix (Fin d) (Fin d) ℝ) (hT : T.IsSymm)
 
+/-- The weight of the ball at cut `n`, whose radius is `1/(n + 1)`. -/
 def cN (d n : ℕ) : ℝ := areaDeficitCoefficient d (1 / ((n : ℝ) + 1))
+/-- The weight is positive. -/
 theorem cN_pos (hd : 2 ≤ d) (n : ℕ) : 0 < cN d n := areaDeficitCoefficient_pos hd (by positivity)
+/-- The weight goes to zero. -/
 theorem cN_tendsto (hd : 2 ≤ d) : Tendsto (cN d) atTop (𝓝 0) := by
   have hc : Continuous fun ℓ : ℝ => areaDeficitCoefficient d ℓ := by
     unfold areaDeficitCoefficient; fun_prop
@@ -412,59 +463,73 @@ theorem cN_tendsto (hd : 2 ≤ d) : Tendsto (cN d) atTop (𝓝 0) := by
     simp [areaDeficitCoefficient, zero_pow (show d ≠ 0 by omega)]
   rw [h0] at this; exact this
 
-/-- the clocks' coldness at cut `n`: it goes to zero -/
+/-- The oscillators' inverse temperature at cut `n`. It goes to zero. -/
 def bN (d n : ℕ) : ℝ := min (cN d n) 1 / ((n : ℝ) + 1) / Real.log 2
+/-- The inverse temperature is positive. -/
 theorem bN_pos (hd : 2 ≤ d) (n : ℕ) : 0 < bN d n := by
   have := cN_pos hd n; have := Real.log_pos (show (1:ℝ) < 2 by norm_num); unfold bN; positivity
+/-- `β log 2` at cut `n`, written out. -/
 theorem bN_L (n : ℕ) : bN d n * Real.log 2 = min (cN d n) 1 / ((n : ℝ) + 1) := by
   have := Real.log_pos (show (1:ℝ) < 2 by norm_num); unfold bN; field_simp
+/-- `β log 2` is at most one. -/
 theorem bN_le_one (n : ℕ) : bN d n * Real.log 2 ≤ 1 := by
   rw [bN_L, div_le_one (by positivity)]
   have : (0:ℝ) ≤ n := by positivity
   linarith [min_le_right (cN d n) 1]
+/-- `β log 2` is at most the ball's weight divided by `n + 1`. -/
 theorem bN_le (hd : 2 ≤ d) (n : ℕ) : bN d n * Real.log 2 ≤ cN d n / ((n : ℝ) + 1) := by
   rw [bN_L]; gcongr; exact min_le_left _ _
 
-/-- the number of primes at cut `n` -/
+/-- The number of primes at cut `n`. -/
 def mN (hd : 2 ≤ d) (n : ℕ) : ℕ := (hit (bN_pos hd n) (bN_le_one n)).choose
+/-- The primes of cut `n`: the first `mN`. -/
 def SN (hd : 2 ≤ d) (n : ℕ) : Finset Nat.Primes :=
   (Finset.range (mN hd n)).map ⟨fun j => ⟨pr j, pr_prime j⟩, fun i j h =>
     Nat.nth_injective Nat.infinite_setOf_prime (congrArg Subtype.val h)⟩
+/-- The first `mN` primes are among them. -/
 theorem SN_mem (hd : 2 ≤ d) (n j : ℕ) (h : j < mN hd n) : (⟨pr j, pr_prime j⟩ : Nat.Primes) ∈ SN hd n :=
   Finset.mem_map.mpr ⟨j, Finset.mem_range.mpr h, rfl⟩
 
-/-- what frame `u` asks for -/
+/-- The entropy the link has to lose in frame `u`: `2π` times the ball's weight times `T(u,u)`. -/
 def ask (n : ℕ) (u : Fin d → ℝ) : ℝ := 2 * Real.pi * (cN d n * (u ⬝ᵥ (T *ᵥ u)))
 
 open Classical in
+/-- The swap at which the exchange stops in frame `u`. -/
 def stop (hd : 2 ≤ d) (n : ℕ) (u : Fin d → ℝ) : ℕ :=
   if h : 0 < ask T n u ∧ ask T n u ≤ 1/2 then
     ((hit (bN_pos hd n) (bN_le_one n)).choose_spec _ h.1 h.2).choose else 0
+/-- The exchange stops within the primes of the cut. -/
 theorem stop_le (hd : 2 ≤ d) (n : ℕ) (u : Fin d → ℝ) : stop T hd n u ≤ mN hd n := by
   unfold stop; split
   · next h => exact ((hit (bN_pos hd n) (bN_le_one n)).choose_spec _ h.1 h.2).choose_spec.1
   · omega
+/-- If the loss asked for is above 0 and at most `½`, stopping there meets it to within `2 β log 2`.
+-/
 theorem stop_near (hd : 2 ≤ d) (n : ℕ) (u : Fin d → ℝ) (h : 0 < ask T n u ∧ ask T n u ≤ 1/2) :
     |drop (bN d n) (stop T hd n u) - ask T n u| ≤ 2 * (bN d n * Real.log 2) := by
   unfold stop; rw [dif_pos h]
   exact ((hit (bN_pos hd n) (bN_le_one n)).choose_spec _ h.1 h.2).choose_spec.2
 
+/-- The rearrangement in frame `u`: the link swapped with the oscillators up to `stop`. -/
 def permN (hd : 2 ≤ d) (n : ℕ) (u : Fin d → ℝ) : Equiv.Perm (Cell (SN hd n)) :=
   (push (bN d n) (mN hd n) (SN_mem hd n) _ (stop_le T hd n u)).choose
 
+/-- The ball of cut `n`. Its `G` is set to `2π T`. -/
 def primeBallN (hd : 2 ≤ d) (n : ℕ) : SectorBall d (Fin 2) (Config (SN hd n) 1) :=
   primeBall ((2 * Real.pi) • T) T (by rw [Matrix.IsSymm, transpose_smul, hT.eq]) hT (SN hd n) 1
     (ħ := 1) (κ := 2 * Real.pi / bN d n) (ℓ := 1 / ((n:ℝ)+1)) (E := 1) (a := 1) one_pos
     (div_pos Real.two_pi_pos (bN_pos hd n)) (by positivity) one_pos one_pos
     (fun u => permM (permN T hd n u)) (fun u => permM_unitary _)
 
-/-- the clocks are the matter -/
+/-- Its matter is prime oscillators. -/
 def primeBallN_prime (hd : 2 ≤ d) (n : ℕ) : PrimeMatter (primeBallN T hT hd n) where
   κ := 2 * Real.pi / bN d n
   κ_pos := div_pos Real.two_pi_pos (bN_pos hd n)
   state := rfl
   boost := rfl
 
+/-- The state after the exchange in frame `u`: independent bits, the link with the last oscillator's
+chance, the oscillators having taken in `Q`. -/
 theorem state_eq (hd : 2 ≤ d) (n : ℕ) (u : Fin d → ℝ) : ∃ q : SN hd n → ℝ,
     ((primeBallN T hT hd n).σJ u).mat = diagonal (fun x => ((ps (f (y (bN d n) (stop T hd n u))) q x : ℝ) : ℂ)) ∧
     bN d n * ∑ p : SN hd n, (q p - f (bN d n * Real.log (p.1 : ℕ))) * Real.log (p.1 : ℕ) =
@@ -483,6 +548,7 @@ theorem state_eq (hd : 2 ≤ d) (n : ℕ) (u : Fin d → ℝ) : ∃ q : SN hd n 
   congr 1; funext x
   exact congrArg _ (h1 x)
 
+/-- What the links lose in frame `u`: `drop` at the last swap. -/
 theorem ball_links (hd : 2 ≤ d) (n : ℕ) (u : Fin d → ℝ) :
     -(primeBallN T hT hd n).deltaS_links u = drop (bN d n) (stop T hd n u) := by
   obtain ⟨q, h, -⟩ := state_eq T hT hd n u
@@ -501,6 +567,7 @@ theorem ball_links (hd : 2 ≤ d) (n : ℕ) (u : Fin d → ℝ) :
   rw [SectorArea.entropy_maxMixed, Fin.sum_univ_two, drop, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
   simp [wt, r]; ring
 
+/-- `2π` times the charge the matter takes in frame `u`: `Q` at the last swap. -/
 theorem ball_charge (hd : 2 ≤ d) (n : ℕ) (u : Fin d → ℝ) :
     2 * Real.pi * (primeBallN T hT hd n).deltaK u = Q (bN d n) (stop T hd n u) := by
   obtain ⟨q, h, hQ⟩ := state_eq T hT hd n u
@@ -539,7 +606,7 @@ theorem ball_charge (hd : 2 ≤ d) (n : ℕ) (u : Fin d → ℝ) :
   have := Real.pi_ne_zero
   field_simp
 
-/-- the cuts of a whole made of prime clocks -/
+/-- The cuts together. -/
 def primeCuts (hd : 2 ≤ d) : Cuts d (fun _ => Fin 2) (fun n => Config (SN hd n) 1) where
   ball := primeBallN T hT hd
   G := (2 * Real.pi) • T
@@ -551,6 +618,8 @@ def primeCuts (hd : 2 ≤ d) : Cuts d (fun _ => Fin 2) (fun n => Config (SN hd n
   ħ_eq _ := rfl
   η_eq _ := div_one _
 
+/-- In a frame with `T(u,u) > 0`, from some cut on, the `area`, `charge` and `spent` errors are at
+most `2/(n + 1)`, `3/(n + 1)` and `1/(n + 1)`. -/
 theorem errors (hd : 2 ≤ d) {u : Fin d → ℝ} (hpos : 0 < u ⬝ᵥ (T *ᵥ u)) : ∀ᶠ n in atTop,
     |(primeCuts T hT hd).areaErr n u| ≤ 2 * (1 / ((n:ℝ)+1)) ∧
     |(primeCuts T hT hd).chargeErr n u| ≤ 3 * (1 / ((n:ℝ)+1)) ∧
@@ -605,9 +674,9 @@ theorem errors (hd : 2 ≤ d) {u : Fin d → ℝ} (hpos : 0 < u ⬝ᵥ (T *ᵥ u
     rw [e, abs_div, abs_of_pos hc, abs_of_nonneg w2]
     exact (div_le_div_of_nonneg_right w3 hc.le).trans hL'
 
-/-- **The matter that gravity acts on can be prime clocks and nothing else.** In every dimension from
-two up there is a whole carrying dust, all three assumptions true, whose matter in every cut is a
-finite set of prime oscillators, and whose link meets them one after another. -/
+/-- **The three assumptions can hold together with matter.** For every `d ≥ 2` there is a whole
+carrying dust for which `area`, `charge` and `spent` hold and whose matter in every cut is a finite
+set of prime oscillators. Its `G` is set to `α T`, so this shows consistency and nothing more. -/
 theorem prime_whole (hd : 2 ≤ d) :
     ∃ (S : ℕ → Finset Nat.Primes) (W : Cuts d (fun _ => Fin 2) (fun n => Config (S n) 1)),
       (∀ n, Nonempty (PrimeMatter (W.ball n))) ∧ W.T = dust d ∧

@@ -1,53 +1,16 @@
 import Unification.RegistrationHeat.BoundaryRecord
 
 /-!
-# Area as a count of exchange links, and what is left of the balance
+# The area of one exchange link
 
-Premise 18: a horizon measures the exchange, and the measurement is an area. Here the area of a
-surface is the number of exchange links through it, times one conversion constant `a`, the area
-per link (`σ = 1/a` registrations per unit area). No side length is given to a registration.
-On each pencil of a local horizon the cross-section holds a boundary record (`BoundaryRecord`):
-its links at the start, plus one link per unit that crossed one-way over the pencil's interval.
+Suppose a horizon gains one exchange link per bit it registers, and pays `T ln 2` for each bit. Its
+area then grows by `a δQ/(T ln 2)`, `a` the area of one link. This file finds the `a` that agrees
+with the standard first law of a horizon.
 
-**§1 The boundary record on the pencils.** `BoundaryPencils L`: on each generator, `start k`
-links, `crossed k` units, and the record at the end as a storage graph on the entries
-`Fin (start k) ⊕ Fin (crossed k)` (this type is `EntryPerBit`) with **NAMED HYPOTHESIS**
-`NoInterior`. THEOREM `linkGain_eq`: the links gained over the pencil are the units crossed.
-
-**§2 The three remaining statements, each named.**
-* (ii) `CrossedAreLost`: on every null generator the units that cross are the pencil's lost
-  registrations, `L.arrivals` (their heat is `δQ` by `flux_is_lost_heat` with reversible emitters;
-  section N: this is the saturated budget, `EnergyIsTickCost`).
-* (iii) `LinkMetric B a`: on every null generator the area change of the horizon geometry,
-  `δA = c k·R k` (Raychaudhuri for the metric whose Ricci tensor is `R`), equals `a ×` the links
-  gained, to within one link's area. Read with step 3 (`AreaMetric`): the metric is the one whose
-  areas count exchange links, and `δA` is that metric's focusing.
-* `linkCross B a`: the `CrossSection` whose area is the metric area (`density`: `σ = 1/a`).
-
-**§3 What follows.** THEOREMS:
-* `cells_of_linkMetric`: `LinkMetric` ⇒ `CellsAreRegistrars (linkCross) linkGain`.
-* `cells_arrivals_of_linkMetric`, `balance_of_linkMetric`, `areaIsCount_of_linkMetric`: with (ii),
-  `CellsAreRegistrars (linkCross) L.arrivals`, the balance, and `AreaIsCount` for the growing
-  record that absorbs every arrival.
-* `linkMetric_iff_balance`: given (ii) and reversible emitters, `LinkMetric` ⇔ the balance. The
-  balance is not derived; it is moved into `LinkMetric`.
-* `einstein_of_boundary_record`: Einstein's equation, coupling `2π a/(ħ ln 2)`, from (ii), (iii)
-  and `NoInterior`, through `einstein_of_arrival_cells`.
-* `linkMetric_not_balance`, `crossed_not_balance` (machine-checked witnesses, `d ≥ 3`, positive
-  bits): (iii) with `NoInterior` holds and the balance fails; (ii) with `NoInterior` holds and the
-  balance fails. Each of (ii), (iii) is strictly weaker than the balance; together they give it.
-
-**§4 Which cuts.**
-* (a) Cut-relative. `boundary_inhabited`: at every point and every null direction at once,
-  `NoInterior`, (ii) and (iii) hold together on the existing witness, with positive bits.
-  `exact_linkMetric_vanish`: an exact `δA = a × links gained` on every null generator forces
-  `δA = 0` (whole links cannot be an exact quadratic); the bounded mismatch of (iii) is what avoids
-  the whole-emitter obstruction, as in D¹².
-* (b) One event horizon. `first_law_links`: link gain = bits and `δQ = T ln 2 · bits` give
-  `a · gain = a · δQ/(T ln 2)`. COMPARISON (standard): `dM = (κ/8πG) dA` with `T = ħκ/2π` gives
-  `dA = 4 G ħ dM / T` (`standard_first_law_area`); the two agree for every `δQ` exactly when
-  `a = 4 ln 2 · ħ G` (`area_per_link_iff`), the value `1/σ` of D¹⁵'s `σ` with
-  `G = 1/(4 ħ σ ln 2)` (`area_per_link_sigma`).
+* `first_law_links`: the area gained, given those two inputs.
+* `standard_first_law_area` (COMPARISON): `dM = (κ/8πG) dA` and `T = ħκ/2π` give `dA = 4Għ dM/T`.
+* `area_per_link_iff`: the two agree for every `δQ` exactly when `a = 4 ln 2 · ħG`.
+  `area_per_link_sigma`: that is `1/σ` when `G = 1/(4ħσ ln 2)`.
 -/
 
 namespace Unification.RegistrationCore.LinkArea
@@ -58,13 +21,13 @@ noncomputable section
 
 variable {d : ℕ} {H : HorizonGeometry d} {ι : Type*}
 
-/-! ### Each remaining statement is strictly weaker than the balance -/
+/-! ## A null vector -/
 
 /-- **THEOREM**. For `d ≥ 3` there is a null vector. -/
 theorem exists_null (hd : 3 ≤ d) : ∃ k : Fin d → ℝ, IsNull k :=
   ⟨_, isNull_time_add_space hd ⟨1, by omega⟩ (by simp) 1 (by norm_num)⟩
 
-/-! ## §4 Which cuts -/
+/-! ## The first law of one horizon -/
 
 /-- **THEOREM** (the first law of one horizon, from link counts). If the links gained are the
 bits registered and the heat is `T ln 2` per bit, the link area gained is `a δQ / (T ln 2)`. -/
@@ -95,8 +58,9 @@ theorem area_per_link_iff {a G ħ T : ℝ} (hT : 0 < T) :
     linarith
   · intro h δQ; rw [h]; field_simp
 
-/-- **THEOREM** (agreement with D¹⁵'s `σ`). If `G = 1/(4 ħ σ ln 2)` (`newtonG ħ (σ ln 2)`, the
-coupling of `einstein_of_arrival_cells`), the area per link `1/σ` is `4 ln 2 · ħ G`. -/
+/-- **THEOREM** (the same area from `σ`). If `G = 1/(4 ħ σ ln 2)` (`newtonG ħ (σ ln 2)`, the
+coupling of `ArrivalBalance.einstein_of_links` at `σ = 1/a`), the area per link `1/σ` is
+`4 ln 2 · ħ G`. -/
 theorem area_per_link_sigma {σ ħ : ℝ} (hσ : 0 < σ) (hħ : 0 < ħ) :
     1 / σ = 4 * Real.log 2 * (ħ * newtonG ħ (σ * Real.log 2)) := by
   have hl := Real.log_pos one_lt_two

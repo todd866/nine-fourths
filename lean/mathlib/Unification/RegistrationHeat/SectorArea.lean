@@ -2,49 +2,33 @@ import Unification.RegistrationHeat.UnboundedModes
 import Unification.RegistrationHeat.KrausConvex
 
 /-!
-# When a link's entanglement moves into matter: `SectorIsArea` in an explicit exchange model
+# When a link's entanglement moves into matter: the one ball
 
-Section AP of `docs/REGISTRATION_HEAT.md`. Rung: finite cuts (density matrices on finite index
-types), as in Z, AD and AH. Standard results appear as labelled formalisations.
+`SectorBall` is the ball that `Whole`, `WholeField`, `WholeFrame` and `WholePrime` are built on.
+Links of entanglement cross its surface. In each rest frame one reversible change of the ball can
+move entanglement from the links into the matter inside. This file proves exactly what the links
+lose, and works the change out for a swap. States are density matrices on finite index types. The
+ball carries one hypothesis as a field, `ModularIsBoost`: `−ln ρ` of the matter is `2π/ħ` times its
+boost charge, up to a constant. Section AP of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**§1. The swap model (step 1).** A ball holds `k` link ends `K` (each the inside end of a maximally
-entangled cut link, so maximally mixed, `maxMixed`) and matter `P × W` in a state `ρ`, `P ≅ K`. The
-swap `(a, (p, w)) ↦ (p, (a, w))` is a unitary of the ball (`swapU`, `swapU_unitary`). Exactly:
-`after_links` (the ends now hold `ρ_P`), `after_matter` (the matter is `1/|K| ⊗ ρ_W`),
-`swap_deltaS_links` (`ΔS_links = S(ρ_P) − ln|K|`), `swap_deltaS_matter`
-(`ΔS_matter = ln|K| + S(ρ_W) − S(ρ)`), `swap_ball` (the ball's entropy is unchanged),
-`swap_balance` (`ΔS_links + ΔS_matter = I(P : W)_ρ`), `swap_sectorIsArea_iff` (`ΔS_links = −ln|K|`
-exactly when `ρ_P` is pure), `swap_k_links` (for `K = S^k`: `−kE + S(ρ_P)`), `spectator_links`.
-With the outside partners `O` (`outsideBefore`, `outsideAfter`, `outsideBefore_marginals`,
-`outsideAfter_marginals`): the swap carries the end's state with the outside, `Φ`, over to `P`, and
-leaves the end in `ρ_P` uncorrelated with the outside.
+* `SectorBall.kEff_equation`: `E k_eff = Q − D − I`. Here `k_eff` is the links' entropy loss counted
+  in links, `Q = (2π/ħ) ΔK` the modular energy the matter takes, `D` the relative entropy of its new
+  state to its old one, and `I` the correlation left between links and matter. `remainder_nonneg`
+  and `corr_nonneg_all`: `D ≥ 0` and `I ≥ 0`.
+* `SectorBall.balance_corr`: the entropy the links and the matter gain adds up to `I`.
+* `SectorBall.ball_entropy_const`, `readingB_no_gravity`: the entropy of the ball as a whole never
+  changes. If the area counted that, `G + λ g` would be a multiple of `g` whatever the matter did.
+* `after_links`, `after_matter`, `swap_k_links`: the swap of link ends with matter.
+  `outsideAfter_marginals`: afterwards the outside is entangled with the matter as it was with the
+  links.
+* `mutualInfo_eq_relEnt`, `mutualInfo_nonneg`: `I = D(σ ‖ σ_A ⊗ σ_B) ≥ 0` for faithful marginals.
+  This is known; it is formalised here.
+* `half_swap_kEff`: half way through the swap of one qubit link, `k_eff` is strictly between 0 and
+  1.
 
-**§4a. Subadditivity for faithful marginals.** `matrixLog_kron`, `modEnergy_kron`,
-`mutualInfo_eq_relEnt` (`I(σ) = D(σ ‖ σ_A ⊗ σ_B)`), `mutualInfo_nonneg`: formalisation of the
-standard fact, for faithful marginals.
-
-**§3–§4. A general reversible change of the ball.** `SectorBall`: AH's ball with the end state any
-joint state (product or correlated) and no link gain. `kEff = −ΔS_links/E`. THEOREMS, no
-hypothesis: `balance_corr` (`ΔS_links + ΔS_matter = I`), `kEff_equation`
-(`E k_eff = Q − D − I`), `ball_entropy_const`. With the reduced hypothesis `SectorDeficit τ`
-(the geometry's deficit is `a · k_eff` to within `τ`) and `BallModularEnergy`:
-`einstein_identity`, `einstein_remainder` (`≤ (τ + (a/E)|D + I|)/coef`), `einstein_signed`
-(one-sided when `I ≥ 0`), `einstein_relative` (no `E/Q` term), `einstein_of_uniform`,
-`einstein_of_loss` (any link count `k` with `E k = Q − R`). The cross-boundary count
-`kCross = −(ΔS_links − I/2)/E` (`kCross_equation`: `E k_× = Q − D − I/2`; `einstein_cross`).
-`readingB_no_gravity`: if the geometry tracked the boundary's total entanglement, `G + λg ∝ g`
-whatever the matter.
-
-**§2–§3 on AH's ball.** `WholeLinkBallExt.toSectorBall`; `kEff_equation` (`E k_eff = Q − D`, no
-hypothesis); `sectorIsArea_iff` (`SectorIsArea ⇔ k_eff = −linkGain` in every rest frame);
-`sectorDeficit_of` (`SectorIsArea` + `LinkDeficit τ` ⇒ `SectorDeficit τ`); `einstein_remainder_eff`;
-`einstein_relative_eff`.
-
-**§4b. The half swap.** `half_swap_kEff`: AD's half swap moves `k_eff = (3/4) log₂ 3 − 1 ∈ (0, 1)`
-of a link, and `E k_eff = ΔS_matter − I`.
-
-Named hypotheses: `SectorDeficit τ` (new; the reduced form of `SectorIsArea`), `BallModularEnergy`
-(as in AH), `ModularIsBoost` (a field).
+**NOT SHOWN.** Any relation between a ball's states and its `einstein`, `stress`,
+`referenceCurvature`, `X`, `E` and `a`. They are free data here; `Whole` states what is assumed of
+them.
 -/
 
 namespace Unification.RegistrationCore.SectorArea
@@ -59,7 +43,7 @@ set_option linter.unusedSectionVars false
 
 noncomputable section
 
-/-! ## §1. The swap model -/
+/-! ## The swap model -/
 
 section Swap
 
@@ -131,7 +115,7 @@ theorem card_inv_mul : (((Fintype.card K : ℝ)⁻¹ : ℝ) : ℂ) * (Fintype.ca
   push_cast
   exact inv_mul_cancel₀ (by exact_mod_cast Fintype.card_ne_zero)
 
-/-- **THEOREM** (step 1(a), the link ends after the swap). The `k` ends hold exactly what the matter
+/-- **THEOREM** (the link ends after the swap). The `k` ends hold exactly what the matter
 subsystem `P` held: the link sector's state is `ρ_P = tr_W ρ`. -/
 theorem after_links (ρ : DensityMatrix (K × W)) : margL (after ρ) = margL ρ := by
   apply DensityMatrix.ext
@@ -141,7 +125,7 @@ theorem after_links (ρ : DensityMatrix (K × W)) : margL (after ρ) = margL ρ 
     nsmul_eq_mul]
   rw [← mul_assoc, card_inv_mul, one_mul]
 
-/-- **THEOREM** (step 1(b), the matter after the swap). The subsystem `P` is maximally mixed (it now
+/-- **THEOREM** (the matter after the swap). The subsystem `P` is maximally mixed (it now
 holds the inside ends of the links) and uncorrelated with `W`, which keeps `ρ_W = tr_P ρ`. -/
 theorem after_matter (ρ : DensityMatrix (K × W)) :
     margM (after ρ) = kronDensity (maxMixed K) (margM ρ) := by
@@ -161,19 +145,19 @@ theorem before_matter (ρ : DensityMatrix (K × W)) : margM (before ρ) = ρ := 
   show partialTraceLeft ((maxMixed K).mat ⊗ₖ ρ.mat) = _
   rw [partialTraceLeft_kron, (maxMixed K).trace_eq_one, one_smul]
 
-/-- **THEOREM** (step 1(a)). `ΔS_links = S(ρ_P) − ln |K|`. -/
+/-- **THEOREM**. `ΔS_links = S(ρ_P) − ln |K|`. -/
 theorem swap_deltaS_links (ρ : DensityMatrix (K × W)) :
     vonNeumannEntropy (margL (after ρ)) - vonNeumannEntropy (margL (before ρ)) =
       vonNeumannEntropy (margL ρ) - Real.log (Fintype.card K) := by
   rw [after_links, before_links, entropy_maxMixed]
 
-/-- **THEOREM** (step 1(b)). `ΔS_matter = ln |K| + S(ρ_W) − S(ρ)`. -/
+/-- **THEOREM**. `ΔS_matter = ln |K| + S(ρ_W) − S(ρ)`. -/
 theorem swap_deltaS_matter (ρ : DensityMatrix (K × W)) :
     vonNeumannEntropy (margM (after ρ)) - vonNeumannEntropy (margM (before ρ)) =
       Real.log (Fintype.card K) + vonNeumannEntropy (margM ρ) - vonNeumannEntropy ρ := by
   rw [after_matter, before_matter, entropy_kron, entropy_maxMixed]
 
-/-- **THEOREM** (step 1(c)). The ball's entropy is unchanged: `ln |K| + S(ρ)` before and after. -/
+/-- **THEOREM**. The ball's entropy is unchanged: `ln |K| + S(ρ)` before and after. -/
 theorem swap_ball (ρ : DensityMatrix (K × W)) :
     vonNeumannEntropy (after ρ) = vonNeumannEntropy (before ρ) ∧
       vonNeumannEntropy (before ρ) = Real.log (Fintype.card K) + vonNeumannEntropy ρ := by
@@ -189,9 +173,9 @@ theorem swap_balance (ρ : DensityMatrix (K × W)) :
         CutStationarity.mutualInfo ρ := by
   rw [swap_deltaS_links, swap_deltaS_matter, CutStationarity.mutualInfo]; ring
 
-/-- **THEOREM** (`SectorIsArea` for the swap: when it holds and by how much it fails).
-`ΔS_links = −ln |K| + s`, `s = S(ρ_P)`: the link sector loses the `k` links' entanglement exactly
-when the swapped-in subsystem was pure, and otherwise falls short of it by `s ≥ 0`. -/
+/-- **THEOREM** (when the swap costs the links their whole entanglement). `ΔS_links = −ln |K|`
+exactly when the swapped-in subsystem was pure, `S(ρ_P) = 0`. Otherwise the links lose less, by
+`S(ρ_P)` (`swap_deltaS_links`). -/
 theorem swap_sectorIsArea_iff (ρ : DensityMatrix (K × W)) :
     vonNeumannEntropy (margL (after ρ)) - vonNeumannEntropy (margL (before ρ)) =
         -Real.log (Fintype.card K) ↔ vonNeumannEntropy (margL ρ) = 0 := by
@@ -202,7 +186,7 @@ theorem log_card_links (S : Type*) [Fintype S] (k : ℕ) :
     Real.log (Fintype.card (Fin k → S)) = k * Real.log (Fintype.card S) := by
   rw [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Real.log_pow]
 
-/-- **THEOREM** (step 1, stated for `k` links of entanglement `E = ln |S|`). Swapping `k` maximally
+/-- **THEOREM** (`k` links of entanglement `E = ln |S|`). Swapping `k` maximally
 mixed link ends with a matter subsystem `P ≅ S^k`: `ΔS_links = −kE + S(ρ_P)`,
 `ΔS_matter = kE + S(ρ_W) − S(ρ)`, ball entropy unchanged. -/
 theorem swap_k_links (S : Type*) [Fintype S] [DecidableEq S] [Nonempty S] (k : ℕ)
@@ -226,7 +210,7 @@ theorem spectator_links {R : Type*} [Fintype R] [DecidableEq R] [Nonempty R]
 
 end Swap
 
-/-! ### Which outside partners are entangled with what (step 1(d)) -/
+/-! ### Which outside partners are entangled with what -/
 
 section Outside
 
@@ -260,7 +244,7 @@ theorem outsideBefore_apply (ρP : DensityMatrix K) (Φ : DensityMatrix (K × O)
   show (swapU K O * (ρP.mat ⊗ₖ Φ.mat) * (swapU K O)ᴴ) _ _ = _
   rw [swapU_conj]; rfl
 
-/-- **THEOREM** (step 1(d), before). The end and the outside share `Φ`; the matter subsystem and the
+/-- **THEOREM** (before the swap). The end and the outside share `Φ`; the matter subsystem and the
 outside are uncorrelated, `ρ_P ⊗ Φ_O`. -/
 theorem outsideBefore_marginals (ρP : DensityMatrix K) (Φ : DensityMatrix (K × O)) :
     traceMid (outsideBefore ρP Φ).mat = Φ.mat ∧
@@ -276,7 +260,7 @@ theorem outsideBefore_marginals (ρP : DensityMatrix K) (Φ : DensityMatrix (K �
     simp only [partialTraceLeft_apply, outsideBefore_apply,
       kronecker_apply, ← Finset.mul_sum]
 
-/-- **THEOREM** (step 1(d), after). The outside partners now share `Φ` with the matter subsystem `P`
+/-- **THEOREM** (after the swap). The outside partners now share `Φ` with the matter subsystem `P`
 exactly as they shared it with the end, and the end holds `ρ_P`, uncorrelated with the outside:
 `(end, O)` is `ρ_P ⊗ Φ_O`. The boundary still cuts the same entanglement; matter carries it. -/
 theorem outsideAfter_marginals (ρP : DensityMatrix K) (Φ : DensityMatrix (K × O)) :
@@ -290,7 +274,7 @@ theorem outsideAfter_marginals (ρP : DensityMatrix K) (Φ : DensityMatrix (K ×
 
 end Outside
 
-/-! ## §4a. Subadditivity for faithful marginals: `I = D(ρ ‖ ρ_A ⊗ ρ_B) ≥ 0` -/
+/-! ## Subadditivity for faithful marginals: `I = D(ρ ‖ ρ_A ⊗ ρ_B) ≥ 0` -/
 
 section Subadditivity
 
@@ -363,14 +347,15 @@ theorem modEnergy_kron {ρA : DensityMatrix A} {ρB : DensityMatrix B} (hA : Fai
     trace_mul_one_kron, neg_add]
   rfl
 
-/-- **THEOREM** (subadditivity, as a relative entropy; formalisation of the standard fact). If the
-marginals of `σ` are faithful, `I(σ) = D(σ ‖ σ_A ⊗ σ_B) ≥ 0`. -/
+/-- **THEOREM** (the mutual information as a relative entropy; formalisation of the standard fact).
+If the marginals of `σ` are faithful, `I(σ) = D(σ ‖ σ_A ⊗ σ_B)`. -/
 theorem mutualInfo_eq_relEnt (σ : DensityMatrix (A × B)) (hA : Faithful (margL σ))
     (hB : Faithful (margM σ)) :
     CutStationarity.mutualInfo σ = quantumRelEnt σ (kronDensity (margL σ) (margM σ)) := by
   rw [relEnt_eq, modEnergy_kron hA hB, ← entropy_eq_modEnergy, ← entropy_eq_modEnergy,
     CutStationarity.mutualInfo]
 
+/-- **THEOREM** (subadditivity). If the marginals of `σ` are faithful, `I(σ) ≥ 0`. -/
 theorem mutualInfo_nonneg (σ : DensityMatrix (A × B)) (hA : Faithful (margL σ))
     (hB : Faithful (margM σ)) : 0 ≤ CutStationarity.mutualInfo σ := by
   rw [mutualInfo_eq_relEnt σ hA hB]
@@ -378,7 +363,7 @@ theorem mutualInfo_nonneg (σ : DensityMatrix (A × B)) (hA : Faithful (margL σ
 
 end Subadditivity
 
-/-! ## §3–§4. A general reversible change of the ball: `k_eff`, and the mutual-information term -/
+/-! ## The ball: a general reversible change -/
 
 section Ball
 
@@ -398,10 +383,11 @@ theorem margM_kronDensity (ρL : DensityMatrix A) (ρM : DensityMatrix ι) :
   show partialTraceLeft (ρL.mat ⊗ₖ ρM.mat) = ρM.mat
   rw [partialTraceLeft_kron, ρL.trace_eq_one, one_smul])
 
-/-- A ball whose link and matter sectors start in a product, the link sector maximally mixed, and
-which in each rest frame undergoes a reversible change `U_u` of the ball ending in **any** joint state
-`σ_u` (product or correlated). AH's `WholeLinkBall` is the case where `σ_u` is a product and carries
-an integer link gain; here there is no link gain: the link loss is read off the state. -/
+/-- A ball whose link and matter sectors start in a product, the link sector maximally mixed. In
+each rest frame it undergoes a reversible change `U_u` and ends in the joint state `σ_u`, product or
+correlated. What the links lose is read off that state. `modular` is the NAMED HYPOTHESIS
+`ModularIsBoost` for the matter's state. `einstein`, `stress`, `ℓ`, `referenceCurvature`, `X`, the
+entanglement `E` of one link and the area `a` of one link are free data. -/
 structure SectorBall (d : ℕ) (A ι : Type*) [Fintype A] [DecidableEq A] [Nonempty A]
     [Fintype ι] [DecidableEq ι] where
   einstein : Matrix (Fin d) (Fin d) ℝ
@@ -434,7 +420,7 @@ namespace SectorBall
 
 variable {d : ℕ} [Nonempty A] (B : SectorBall d A ι)
 
-/-- The link sector's entropy change (the state reading). -/
+/-- The link sector's entropy change. -/
 def deltaS_links (u : Fin d → ℝ) : ℝ := vonNeumannEntropy (margL (B.σJ u)) - vonNeumannEntropy B.ρL
 
 /-- The matter sector's entropy change. -/
@@ -460,14 +446,14 @@ def η : ℝ := B.E / B.a
 abbrev curvQuad (u : Fin d → ℝ) : ℝ :=
   u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u)
 
-/-- **THEOREM** (reading (B): the boundary's entanglement never moves). The ball's entropy, which is
-the entanglement the boundary cuts when the whole is pure, is the same in every rest frame. -/
+/-- **THEOREM** (the ball's entropy never moves). The entropy of the ball, which is the entanglement
+its boundary cuts when the whole is pure, is the same in every rest frame. -/
 theorem ball_entropy_const (u : Fin d → ℝ) :
     vonNeumannEntropy (B.σJ u) = vonNeumannEntropy (kronDensity B.ρL B.ρ) :=
   entropy_conj (B.U_unitary u) (B.joint u)
 
-/-- **THEOREM** (step 4: the balance with the correlation). `ΔS_links + ΔS_matter = I(σ_u)`: what the
-two sectors gain together is exactly the mutual information the change leaves between them. -/
+/-- **THEOREM** (the balance with the correlation). `ΔS_links + ΔS_matter = I(σ_u)`: what the two
+sectors gain together is exactly the mutual information the change leaves between them. -/
 theorem balance_corr (u : Fin d → ℝ) : B.deltaS_links u + B.deltaS_matter u = B.corr u := by
   have h := sectors_balance (kronDensity B.ρL B.ρ) (B.σJ u)
   rw [margL_kronDensity, margM_kronDensity, mutualInfo_kron, B.ball_entropy_const u] at h
@@ -479,8 +465,7 @@ theorem matter_first_law (u : Fin d → ℝ) :
   rw [deltaS_matter, first_law, modEnergy_change B.modular, B.modular_ħ]
   rfl
 
-/-- **THEOREM** (steps 3–4: the link equation with no hypothesis).
-`E · k_eff = (2π/ħ) Δ⟨B⟩ − D(σ_u ‖ ρ) − I(σ_u)`. -/
+/-- **THEOREM** (what the links lose, exactly). `E · k_eff = (2π/ħ) Δ⟨B⟩ − D(σ_u ‖ ρ) − I(σ_u)`. -/
 theorem kEff_equation (u : Fin d → ℝ) :
     B.E * B.kEff u = 2 * Real.pi / B.ħ * B.deltaK u - B.remainder u - B.corr u := by
   have h1 := B.balance_corr u
@@ -495,16 +480,17 @@ theorem corr_nonneg {u : Fin d → ℝ} (hL : Faithful (margL (B.σJ u)))
     (hM : Faithful (margM (B.σJ u))) : 0 ≤ B.corr u :=
   mutualInfo_nonneg _ hL hM
 
+/-- **THEOREM**. The relative entropy `D` is never negative. -/
 theorem remainder_nonneg (u : Fin d → ℝ) : 0 ≤ B.remainder u := relEnt_nonneg B.faithful _
 
+/-- `G + λ g` is symmetric. -/
 theorem curvQuad_symm : (B.einstein + B.referenceCurvature • minkowskiMatrix d).IsSymm := by
   rw [Matrix.IsSymm, Matrix.transpose_add, Matrix.transpose_smul, B.einstein_symm.eq,
     (Unification.Jacobson.minkowskiMatrix_isSymm d).eq]
 
-/-- **THEOREM** (reading (B) gives no gravity). If the geometry's deficit tracked the boundary's
-total entanglement, `(a/E) ΔS_ball`, to within `τ` in every rest frame, then `G_ab + λ g_ab ∝ g_ab`
-whatever the matter does: the ball's entanglement with the outside never moves under a reversible
-change inside it (`ball_entropy_const`). -/
+/-- **THEOREM** (the ball's total entanglement cannot be the area). If the geometry's deficit
+tracked `(a/E) ΔS_ball` to within `τ` in every rest frame, `G_ab + λ g_ab` would be a multiple of
+`g_ab` whatever the matter does, because the ball's entropy never changes (`ball_entropy_const`). -/
 theorem readingB_no_gravity (hd : 2 ≤ d) {τ : ℝ}
     (hB : ∀ u, IsRestFrame u → |B.a / B.E * (vonNeumannEntropy (B.σJ u) -
       vonNeumannEntropy (kronDensity B.ρL B.ρ)) + areaDeficitCoefficient d B.ℓ * B.curvQuad u| ≤ τ) :
@@ -520,7 +506,7 @@ end SectorBall
 
 end Ball
 
-/-! ## §1. Faithful end states and faithful marginals -/
+/-! ## Faithful end states and faithful marginals -/
 
 section Faithful
 
@@ -654,22 +640,21 @@ theorem margL_faithful (u : Fin d → ℝ) : Faithful (margL (B.σJ u)) := by
 theorem margM_faithful (u : Fin d → ℝ) : Faithful (margM (B.σJ u)) :=
   posDef_partialTraceLeft (joint_faithful B u)
 
-/-- **THEOREM** (AP's sign of the correlation, with no hypothesis). `I(σ_u) ≥ 0` in every frame. -/
+/-- **THEOREM** (the correlation is never negative). `I(σ_u) ≥ 0` in every frame. -/
 theorem corr_nonneg_all (u : Fin d → ℝ) : 0 ≤ B.corr u :=
   B.corr_nonneg (margL_faithful B u) (margM_faithful B u)
 
 end SectorBall
 
-/-! ## §4b. The half swap: a fractional link and the correlation -/
+/-! ## The half swap: a fractional link and the correlation -/
 
 section HalfSwap
 
 open CutStationarity.Witness
 
-/-- **THEOREM** (AD's half swap in the state reading). The link sector loses
-`k_eff = (3/4) log₂ 3 − 1 ≈ 0.19` of a link (`0 < k_eff < 1`), the matter gains
-`2 − (3/4) log₂ 3 ≈ 0.81` links' worth, and the difference is the correlation
-`I/E = 3 − (3/2) log₂ 3 ≈ 0.62`: `E k_eff = ΔS_matter − I`. -/
+/-- **THEOREM** (the half swap of `CutStationarity.Witness`). The links lose
+`k_eff = (3/4) log₂ 3 − 1 ≈ 0.19` of a link, strictly between 0 and 1. That loss is the matter's
+entropy gain less the correlation: `−ΔS_links = ΔS_matter − I`. -/
 theorem half_swap_kEff :
     -(vonNeumannEntropy (margL ballMid) - vonNeumannEntropy (margL ballBefore)) / Real.log 2 =
         3 / 4 * (Real.log 3 / Real.log 2) - 1 ∧

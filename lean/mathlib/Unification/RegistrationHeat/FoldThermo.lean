@@ -6,7 +6,7 @@ import Unification.StationaryWholeClock
 /-!
 # The fold as thermodynamics defined from the inside
 
-Section Y of `docs/REGISTRATION_HEAT.md`; premises 21 and 22 of `docs/ONTOLOGY.md`.
+Section Y of `docs/archive/REGISTRATION_HEAT_LOG.md`; premises 21 and 22 of `docs/ONTOLOGY.md`.
 
 **Rungs.** §1–§2: a finite cut of the prime system, the primes of a finite set `S`, each prime
 oscillator's occupation at most `N` (`Config S N`), a density matrix on `ℂ^{Config S N}`. The limits

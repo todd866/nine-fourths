@@ -4,68 +4,30 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.LinearAlgebra.Matrix.Invertible
 
 /-!
-# Entanglement equilibrium (Jacobson 2016)
+# Rest frames, the small-ball limit, and one `Λ` (after Jacobson 2016)
 
-Pointwise stationarity, the chart equation, and conditional field constancy in Jacobson's 2016 argument
-(T. Jacobson, Phys. Rev. Lett. 116, 201101 (2016), arXiv:1505.04753).
+The tensor part of Jacobson's argument (T. Jacobson, Phys. Rev. Lett. 116, 201101 (2016),
+arXiv:1505.04753). An equation that holds in every rest frame at a point is a tensor equation there.
+If it holds at every point of a connected chart and the stress is conserved, the coefficient of the
+metric is one constant. `Whole.field_equation` uses both steps. The Minkowski matrix and
+`G_N = 1/(4ħη)` are those of `Unification.Jacobson`.
 
-The 1995 argument in `Unification.Jacobson` uses a local Rindler horizon and a
-null vector `k`. The 2016 argument uses a small geodesic ball and its rest
-frame `u`. The Minkowski matrix `G = diag(-1, 1, …, 1)` and the normalisation
-`G_N = 1/(4 ℏ η)` are the ones in `Unification.Jacobson`.
+* `IsRestFrame`: a future unit timelike vector. `symm_eq_zero_of_restFrame_vanish`,
+  `symm_eq_neg_smul_minkowski_of_restFrame_const`: a symmetric matrix that vanishes on every rest
+  frame is zero, and one that is constant on them is a multiple of the metric.
+* `areaDeficitCoefficient`: Jacobson's `Ω_{d−2} ℓ^d/(d² − 1)`.
+* `SmallBallStationarityOn`: at each point a Lorentz frame, and a coefficient that tends to one `L`
+  in every rest frame while the residual of the contracted equation tends to zero. For a given frame
+  this is equivalent to the contracted field equation, so it assumes the answer and says nothing of
+  entropy.
+* `chart_equation_of_small_ball_limit`: it gives `G_ab + f g_ab = α T_ab` on the chart, with `f`
+  smooth and `f = L`.
+* `cosmologicalTerm_constant_on_chart`, `cosmologicalTerm_constant_on_spacetime`: with conservation
+  and the contracted Bianchi identity, `f` is constant on a connected chart and across a connected
+  spacetime. `CosmologicalFieldOn.ofSecondBianchi` supplies the Bianchi identity.
 
-What is proved is the stationarity relation, eq. (23) of arXiv:1505.04753v4,
-for a maximally symmetric reference of curvature scale `λ`:
-
-`G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`.
-
-One `BallVariation` gives a contraction in any stationary rest frame, with
-`α = 2π / (ℏ η) = 8π G_N`. The timelike lemma recovers the tensor equation
-from all such contractions with a common coefficient.
-
-At each centre, `SmallBallStationarityOn` supplies a Lorentz frame and two
-limit conditions as `ℓ → 0⁺`. The effective coefficient converges to the
-same finite `L` in every rest frame, and the normalized residual converges
-to zero. For the supplied frame, the existence of such a coefficient is
-equivalent to the contracted field equation in every rest frame. The
-coefficient is free to depend on `ℓ`, and the structure imposes no relation
-between it and a ball's entropy variation.
-
-Polarisation is the step from the frame-wise input to the tensor equation.
-`chart_equation_of_small_ball_limit` expresses `G_ab + f g_ab = α T_ab` in
-chart coordinates and recovers `f` as a smooth metric trace with `f = L`
-on the chart domain. Contracted Bianchi and stress conservation then give
-constancy on a connected open chart. Compatible charts give constancy across
-a connected spacetime.
-
-For conformal matter (`X = 0`), `L` is the limit of `λ` itself. For general
-matter it is the limit of the effective coefficient. Jacobson's printed
-eqs. (24)–(25) use the combination `λ - α δX`.
-
-## Assumed, not derived
-
-* **First-order stationarity.** The fixed-volume entropy variation satisfies
-  `δS_area + δS_matter = 0` for every ball rest frame, with `δS_area = η δA`
-  and `η > 0`.
-* **The area-deficit formula.** At fixed volume, relative to a maximally
-  symmetric reference of curvature `λ`, the leading area change of a small
-  geodesic ball of radius `ℓ` is
-  `δA = -(Ω_{d-2} ℓ^d / (d² - 1)) (G_ab + λ g_ab) u^a u^b`,
-  where `Ω_{d-2}` is the area of the unit `(d-2)`-sphere (Jacobson 2016,
-  eq. (22)). The reference Einstein tensor is `-λ g_ab`. The Minkowski
-  reference `λ = 0` is eq. (7). Higher-order terms in `ℓ` are not part of
-  this identity.
-* **The modular Hamiltonian of the ball.** For the ball,
-  `δS_matter = (2π / ℏ) δ⟨K⟩`, and in the same small-ball normalisation
-  `δ⟨K⟩ = (Ω_{d-2} ℓ^d / (d² - 1)) (T_ab u^a u^b + X)`.
-  For a conformal field, `X = 0` and `δ⟨K⟩` is proportional to `T_ab u^a u^b`.
-  The scalar `X` is Jacobson's nonconformal correction; it does not depend on
-  the rest frame. With `g_ab u^a u^b = -1`, stationarity keeps `X` as the
-  coefficient `(2π / (ℏ η)) X` of `g_ab`. The paper's eq. (26) leaves `Λ`
-  undetermined after `δX` is absorbed into the effective coefficient.
-
-The module proves the timelike lemma, the stationarity relation for
-`BallVariation` and its converse, and the agreement with the 1995 coupling.
+**Not here.** Jacobson's entropy balance, the area deficit of a small ball and the ball's modular
+Hamiltonian. `Whole` states what stands in their place.
 -/
 
 namespace Unification.EntanglementEquilibrium
@@ -391,18 +353,6 @@ theorem entanglement_matches_jacobson (ħ η Λ : ℝ) {d : ℕ}
     simpa [einsteinTensor, eight_pi_newtonG_eq_jacobson_coupling] using h
   · intro h
     simpa [einsteinTensor, eight_pi_newtonG_eq_jacobson_coupling] using h
-
-/-! ### Ball variation -/
-
-
-/-! ### Entanglement equilibrium and the stationarity relation -/
-
-
-
-
-
-
-
 
 /-! ### Small balls on a chart and constancy of the field coefficient -/
 

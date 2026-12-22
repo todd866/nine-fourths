@@ -3,12 +3,12 @@ import Unification.Geometry.StaticRicci
 /-!
 # The static Einstein equations for `−N² (dx⁰)² + |dx|²`: an equation for the lapse
 
-Section AB of `docs/REGISTRATION_HEAT.md`, step 3. For a static metric `−N² dt² + h` the
+Section AB of `docs/archive/REGISTRATION_HEAT_LOG.md`, step 3. For a static metric `−N² dt² + h` the
 time–time Einstein equation is `Δ_h N = 4πG N (ρ + tr S)` and the space–space ones are
 `Ric[h]_{ij} − N⁻¹ ∇_i∇_j N = 8πG (S_{ij} − ½ h_{ij} (tr S − ρ))` (standard). This module proves
 them on the rung the library's geometry supports exactly: flat `h`, any lapse `N = e^U` with
-`∂₀U = 0`, any number `n` of spatial directions, any `Λ` and coupling `α` (`α = 8πG`).
-Everything is computed from `Geometry.ricci` through `StaticRicci.ricci_eq`.
+`∂₀U = 0`, any number `n` of spatial directions, any `Λ` and coupling `α` (`α = 8πG`). Everything is
+computed from `Geometry.ricci` through `StaticRicci.ricci_eq`.
 
 * `D_lapse`, `ev_DD_lapse` (THEOREMS): `∂N = N ∂U`, `∂_i∂_j N = N (∂_i∂_j U + ∂_i U ∂_j U)`.
 * `ricci_00`, `ricci_0s`, `ricci_s0`, `ricci_ss` (THEOREMS): `R₀₀ = N ΔN`, `R₀ᵢ = 0`,
@@ -36,8 +36,8 @@ Everything is computed from `Geometry.ricci` through `StaticRicci.ricci_eq`.
   in the flatness of `h`.
 
 **Not shown here.** Curved `h`: the Hamiltonian constraint `R[h] = 2αρ + 2Λ` and `Ric[h]` in the
-space–space equations need the Ricci tensor of a general static metric, which the library does
-not compute; conformally flat `h` is the next rung.
+space–space equations need the Ricci tensor of a general static metric, which the library does not
+compute; conformally flat `h` is treated in `Geometry/StaticConformal.lean`.
 -/
 
 namespace Unification.Geometry.StaticEinstein
@@ -344,9 +344,8 @@ variable {U : Scalar (n + 1)} (hU0 : D 0 U = 0)
 /-- Dust at rest, coordinate density `m`: `T = m δ_{a0} δ_{b0}`. -/
 def dust (m : Scalar (n + 1)) : Tensor (n + 1) := fun a b => C (δ a 0 * δ b 0) * m
 
-/-- D¹⁷'s pointwise test (`CountMetric.NullCount`) for `staticOf U`: `R(k, k) = κ m (k⁰)²` on every
-null `k` at `p`. By `area_is_count_iff_pointwise` (D¹⁶), with the heat law, it is `AreaIsCount`
-at `p`. -/
+/-- D¹⁷'s pointwise test (`CountMetric.NullCount`) for `staticOf U`: on every null `k` at `p`,
+`R(k, k) = κ m (k⁰)²`, the count form of dust at rest of coordinate density `m`. -/
 def NullDust (U : Scalar (n + 1)) (κ : ℝ) (m : Scalar (n + 1)) (p : Vec (n + 1)) : Prop :=
   ∀ k, metricForm (staticOf U) p k k = 0 →
     k ⬝ᵥ (atPoint p (ricci (staticOf U)) *ᵥ k) = κ * ev p m * (k 0 * k 0)

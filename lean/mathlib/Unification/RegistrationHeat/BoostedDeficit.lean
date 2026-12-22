@@ -3,47 +3,20 @@ import Unification.Geometry.GaussPoint
 import Unification.Geometry.NormalJet
 
 /-!
-# The link deficit in every rest frame (section AN, steps 3–5)
+# Each rest frame has its own slice, and ten frames fix the tensor
 
-Section AN of `docs/REGISTRATION_HEAT.md`. Section AE proved the fixed-volume area deficit for
-slices of constant curvature, which reaches every rest frame only at a maximally symmetric centre;
-section AK showed what goes wrong if a boosted frame's ball is counted against the round slice
-(`esu_boosted_counts`). Here each rest frame's ball is counted against **its own slice**: the slice
-through `p` orthogonal to `u` with vanishing second fundamental form at `p`, whose scalar curvature
-at `p` is `R_u = 2 G(u, u)` (`GaussPoint.gauss_scalar`), and whose small sphere at fixed volume has
-area `4πℓ² − (4πℓ⁴/15)(R_u/2)` to second order, with only `R_u` entering
-(`NormalJet.only_scalar`, `NormalJet.jet_deficit`).
+At a point, the slice orthogonal to a rest frame `u` has scalar curvature `2 G(u,u)`
+(`GaussPoint.gauss_scalar`). It changes with the boost. This file says when those curvatures are
+bounded, and recovers a symmetric tensor from ten frames. `Whole.einstein_within_window` uses the
+ten frames. Section AN of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**Named hypotheses.**
-* `SliceCountedIn B R τ u`: the links crossing the boundary of the ball in frame `u`, times the area
-  per link, are within `τ` of the second-order area of the coordinate sphere, of radius at most `2ℓ`,
-  whose second-order ball has the flat volume, in a slice of scalar curvature `R` at its centre.
-* `SecondOrderCounted B P τ`: in every rest frame, the link area is within `τ` of the slice's
-  second-order fixed-volume area `4πℓ² − (4πℓ⁴/15)(R_u/2)` itself (its `ℓ⁴` truncation).
-
-**THEOREMS.**
-* `slice_deficit_in_frame`: `|δA(u) + coef (R/2 − 3K')| ≤ tol(R/6, K', τ, ℓ)` from
-  `SliceCountedIn` and AE's `ReferenceCounted`.
-* `frame_equation_sliced`: in every rest frame `u` whose slice lies in the small-ball window
-  (`16 |R_u/6| ℓ² ≤ 1`), with `BallModularEnergy` and stationarity in that frame:
-  `|G(u, u) − 3K' − α (T(u, u) + X)| ≤ tol(R_u/6, K', τ, ℓ)/coef`. The frame's tolerance grows with
-  `R_u` and so with the boost.
-* `slice_window_bounded_iff`: the slices' scalar curvatures are bounded over all rest frames exactly
-  when `G ∝ η`. With matter (any `G` not a multiple of the metric) no fixed `ℓ` puts every rest
-  frame's slice in the window.
-* `entries_of_probes`, `einstein_within_window`: from ten rest frames with `u⁰ ≤ 3` (`probes`), all
-  in the window: **every entry of `G_ab + (3K' + αX) η_ab − α T_ab` is at most `8 tol(κ, K', τ, ℓ)/coef`
-  in size**: Einstein's equation, the whole tensor, with matter, from link counts, to within the
-  link granularity and the curvature remainder.
-* `secondOrder_of_sliceCounted`, `linkDeficit_of_secondOrder`, `einstein_every_slice`: the exact
-  route. `SecondOrderCounted` gives `LinkDeficit (2τ + (6π/5)K'²ℓ⁶)` and, through section Z's
-  `einstein_within_links`, `G_ab + Λ η_ab = 8πG T_ab` exactly with
-  `|Λ − (3K' + αX)| ≤ (2τ + (6π/5)K'²ℓ⁶)/coef`.
-* The Einstein static universe: `esu_point_einstein` (the static round slice's point curvature has
-  the library's Einstein tensor), `esu_slice` (`R_u = 6/a² + (4/a²) Σᵢ uᵢ²`), `esu_sliced_frame` (every
-  rest frame's sliced equation reads `|1/a² − (3K' + αX)| ≤ tol/coef`: no constraint on the boost,
-  where AK's round-slice count forced `(2/a²) Σᵢ uᵢ² ≤ 2 tol/coef`), `esu_every_slice` (the exact
-  route fixes `αρ₀ = 2/a²` and `Λ = 1/a²` from the links alone), `esu_window_iff`.
+* `slice_window_bounded_iff`: the slices' curvatures are bounded over all rest frames exactly when
+  the Einstein tensor is a multiple of the metric. Otherwise no ball of fixed radius is small in
+  every frame.
+* `probes`, `probes_rest`, `entries_of_probes`: ten rest frames with `u⁰ ≤ 3`. If a symmetric form
+  is at most `ε` in size on each, every entry is at most `8ε`.
+* `esu_point_einstein`, `esu_slice`, `esu_window_iff`: the Einstein static universe. Its slices have
+  `R_u = 6/a² + (4/a²) Σᵢ uᵢ²`, so a ball of radius `ℓ` is small only up to a bound on the boost.
 -/
 
 namespace Unification.RegistrationCore.BoostedDeficit
@@ -67,12 +40,11 @@ noncomputable section
 variable {Vx L S ι : Type*} [DecidableEq Vx] [Fintype L] [DecidableEq L] [Fintype S]
   [DecidableEq S] [Fintype ι] [DecidableEq ι]
 
-/-! ## Step 3: the deficit of each frame's own slice -/
+/-! ## When the slices' curvatures are bounded -/
 
 /-- **THEOREM** (the window, exactly). The scalar curvatures of the slices of all rest frames at a
-point are bounded exactly when the Einstein tensor there is a multiple of the metric (vacuum
-energy only). So with matter no fixed `ℓ` puts every rest frame's slice in the window
-`16|R_u/6|ℓ² ≤ 1`, and AE's remainder `(6π/5)(R_u/6)²ℓ⁶` is unbounded over the frames. -/
+point are bounded exactly when the Einstein tensor there is a multiple of the metric. So with any
+other Einstein tensor no fixed `ℓ` puts every rest frame's slice in the window `16|R_u/6|ℓ² ≤ 1`. -/
 theorem slice_window_bounded_iff (P : PointCurvature 4) (hs : P.einstein.IsSymm) :
     (∃ κ, ∀ u, IsRestFrame u → |sliceScalar P u| ≤ κ) ↔
       ∃ c : ℝ, P.einstein = c • minkowskiMatrix 4 := by
@@ -90,7 +62,7 @@ theorem slice_window_bounded_iff (P : PointCurvature 4) (hs : P.einstein.IsSymm)
       abs_two]
     simp
 
-/-! ## The whole tensor from ten rest frames in the window -/
+/-! ## A symmetric form from ten rest frames -/
 
 /-- Ten rest frames, all with `u⁰ ≤ 3`: `e₀`, `(5/4) e₀ ± (3/4) eᵢ`, `3 e₀ + 2 eᵢ + 2 eⱼ`. -/
 def probes : List (Fin 4 → ℝ) :=
@@ -183,7 +155,7 @@ theorem entries_of_probes (M : Matrix (Fin 4) (Fin 4) ℝ) (hM : M.IsSymm) {ε :
   · exact r23
   · exact w q3.2 (by norm_num)
 
-/-! ## Step 4: the Einstein static universe in every rest frame -/
+/-! ## The Einstein static universe in every rest frame -/
 
 /-- **THEOREM**. The static round slice's point curvature with `k = 1/a²` has the Einstein tensor
 the library computes for the Einstein static universe in the static observer's frame. -/
@@ -218,6 +190,8 @@ theorem esu_window_iff (a ℓ : ℝ) {u : Fin 4 → ℝ} (hu : IsRestFrame u) :
     field_simp; ring
   rw [e, abs_of_nonneg (by positivity)]
 
+/-- In the static observer's frame the dust of the Einstein static universe has `T₀₀ = ρ₀` and no
+other component. -/
 theorem esu_frameT {a ρ₀ : ℝ} (p : Vec (3 + 1)) :
     frameT 0 (esuV (n := 3) a) (esuT a ρ₀) p = Matrix.of fun b c : Fin 4 => ρ₀ * δ b 0 * δ c 0 := by
   ext b c; rw [esuT, frameT_fluid]; simp

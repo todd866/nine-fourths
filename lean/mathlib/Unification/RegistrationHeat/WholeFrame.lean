@@ -1,11 +1,24 @@
 import Unification.RegistrationHeat.Whole
 import Unification.RegistrationHeat.BoostedDeficit
 
-/-! # One cut, one rest frame: Einstein's equation to within what the cut leaves over
+/-!
+# One cut, one rest frame: Einstein's equation to within what the cut leaves over
 
-Replaces the one-frame equations of sections AE, AK, AN and AX (`frame_equation`,
-`time_time_within_links`, `sphere_frame_bound`, `hamiltonian_from_links`, `frame_equation_sliced`,
-`einstein_within_window`, `frame_equation_conformal`) by one, on the one ball. -/
+**Given.** One ball (`SectorArea.SectorBall`) with `d = 4`, small against both curvatures below.
+
+**Assumed.** `LossIsArea` in the frame `u`, to within `τ`: the links' entropy change over `η` is the
+difference in area between a small sphere in a slice of scalar curvature `R` and one in a reference
+slice of constant curvature `K'`. For a point with curvature, `R` is that of the frame's own slice.
+
+**Proved.** `frame_equation`: for any number `q`, `R/2 − 3K' = 8πG q` to within `slack`. The slack
+adds four errors per unit of the ball's weight: `τ`, the next order in the radius, the waste, and
+how far the matter's charge is from `q`. `einstein_within_window`: ten such frames bound every entry
+of Einstein's equation. `hamiltonian_from_links`: the static frame of a conformally flat slice gives
+the Hamiltonian constraint.
+
+**NOT SHOWN.** That the slack is small for any matter. If `T` is not a multiple of the metric, no
+single cut makes it small in every frame (`Whole.Cuts.no_cut_charge`).
+-/
 
 namespace Unification.RegistrationCore.Whole
 
@@ -25,15 +38,16 @@ variable {A M : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype M] [Dec
 /-- `8πG` of one ball, `G = 1/(4ħη)`. -/
 def coupling : ℝ := 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η
 
-/-- What one cut leaves over in frame `u`: the link grain, the sphere's next order in `ℓ`, the waste
-and the error of the charge law, each per unit of the ball's weight. -/
+/-- What one cut leaves over in frame `u`, per unit of the ball's weight: the tolerance `τ`, the
+sphere's next order in `ℓ`, the waste, and how far the matter's charge is from `q`. -/
 def slack (κ K' τ q : ℝ) (u : Fin 4 → ℝ) : ℝ :=
   τ / co B + 9 / 2 * ((κ ^ 2 + K' ^ 2) * B.ℓ ^ 2) + B.η⁻¹ * ((B.remainder u + B.corr u) / co B) +
     coupling B * |B.deltaK u / co B - q|
 
-/-- **One cut, one frame.** If the links lose what the sphere of a slice of scalar curvature `R` lacks
-against the reference `K'`, then `R/2 − 3K' = 8πG q` to within `slack`, for any `q` (used with
-`q = T(u,u) + X`). -/
+/-- **One cut, one frame.** Let the ball be small against the curvature `R` of a slice and against
+the reference `K'`. If the links lose what the small sphere of the slice lacks against the
+reference, then `R/2 − 3K' = 8πG q` to within `slack`, for any `q`. It is used with
+`q = T(u,u) + X`. -/
 theorem frame_equation {R K' τ q : ℝ} (hK : 16 * |R / 6| * B.ℓ ^ 2 ≤ 1)
     (hK' : 16 * |K'| * B.ℓ ^ 2 ≤ 1) {u : Fin 4 → ℝ} (h : LossIsArea B R K' τ u) :
     |R / 2 - 3 * K' - coupling B * q| ≤ slack B (R / 6) K' τ q u := by
@@ -81,7 +95,10 @@ theorem frame_equation {R K' τ q : ℝ} (hK : 16 * |R / 6| * B.ℓ ^ 2 ≤ 1)
       _ = _ := by rw [slack]; field_simp; ring
   exact le_of_mul_le_mul_right this hc
 
-/-- **The whole tensor from one cut and ten frames.** -/
+/-- **The whole tensor from one cut and ten frames.** Let `G` be the Einstein tensor of a curvature
+`P` at the point. If in each of the ten `probes` the ball is small, `LossIsArea` holds for the
+frame's slice and the slack is at most `ε`, then every entry of `G + (3K' + 8πG_N X) η − 8πG_N T` is
+at most `8ε`, where `8πG_N` is `coupling`. -/
 theorem einstein_within_window (P : PointCurvature 4) (hG : B.einstein = P.einstein) {K' τ ε : ℝ}
     (hK' : 16 * |K'| * B.ℓ ^ 2 ≤ 1)
     (hR : ∀ u ∈ probes, 16 * |sliceScalar P u / 6| * B.ℓ ^ 2 ≤ 1)
@@ -105,7 +122,10 @@ theorem einstein_within_window (P : PointCurvature 4) (hG : B.einstein = P.einst
   rw [e]
   exact hf.trans (hε u hu)
 
-/-- **The Hamiltonian constraint from links**, at a point of a conformally flat static slice. -/
+/-- **The Hamiltonian constraint from links**, at a point of a conformally flat static slice. The
+link count there gives the conformal factor, and the slice's scalar curvature is
+`2 · 8πG ρ + 2 (3K' + 8πG X)` to within twice the slack, `ρ` the energy density in the static frame.
+-/
 theorem hamiltonian_from_links {P : Type*} [Preorder P] {U V : Scalar (3 + 1)}
     (Lk : LinkCurvature.ConformalLinks P U V) (hV : D 0 V = 0) {T : Tensor (3 + 1)}
     {p : Vec (3 + 1)} {K' τ : ℝ} (hT : B.stress = frameT U V T p)

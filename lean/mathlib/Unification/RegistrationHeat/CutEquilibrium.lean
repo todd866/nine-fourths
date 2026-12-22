@@ -3,50 +3,23 @@ import Unification.RegistrationHeat.EntropyFirstLaw
 import Unification.EntanglementEquilibrium
 
 /-!
-# Gravity without registration: the exchange's cut entropy in entanglement equilibrium
+# The first law of entanglement, and forms that stay bounded over the rest frames
 
-Section Z of `docs/REGISTRATION_HEAT.md`, continued from `RegistrationHeat/CutEntropy.lean`.
-Rung: finite cuts (density matrices on finite index types); the geometry at one point (matrices
-on `Fin d`), as in `EntanglementEquilibrium`.
+Two tools for the ball theorems. To first order a state's entropy changes by its modular energy,
+whether or not anything is registered. And a symmetric form that stays bounded over all rest frames
+is a multiple of the metric. States are density matrices on finite index types. Section Z of
+`docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**§1. Matter and light: the first-order entropy is the modular energy, registered or not.**
-`entropy_hasDerivAt` (THEOREM; formalisation of the first law of entanglement, Blanco–Casini–Hung–
-Myers 2013): for a faithful state `ρ` and any family equal to `ρ + ε δ` near `ε = 0`, the entropy
-`ε ↦ S(ρ_ε)` has derivative `Re tr(δ K_ρ)` at `0`, `K_ρ = −ln ρ`. Under `ModularIsBoost ρ`
-(NAMED HYPOTHESIS, section T) the derivative is `(2π/ħ) Re tr(δ B)`, the boost-charge change
-(`matter_hasDerivAt`). No hypothesis of either theorem mentions a record, a registration or an
-absorber: an unread pattern changes `S` to first order by its modular energy.
-
-**§2. Stationarity.** `stationary_iff`: the entropy is stationary along the family exactly when its
-modular energy does not change at first order. `max_entropy_at_fixed_modEnergy`: a faithful state
-has the greatest entropy among all states whose modular energy (measured by its own generator) is no
-greater, and it is the only one with that entropy. So every state is in equilibrium against its own
-flow; stationarity of a variation is then the statement that the variation keeps the modular energy
-fixed, which the first law does not supply.
-
-**§3. Rest frames whose boost grows, and two consequences.** `quad_coef_zero`,
-`symm_eq_smul_of_probes_bounded`, `symm_eq_smul_of_restFrame_bounded` (THEOREM): a symmetric form
-bounded on the rest frames is a multiple of the Minkowski metric. `lattice_const` and
-`symm_eq_smul_of_restFrame_lattice` (THEOREM): a symmetric form whose value on every rest frame lies
-in a lattice `c ℤ` is a multiple of the metric.
-
-**§4. The ball** (`ExchangeBall`): a ball's link sector is an exchange with uniform links of
-entanglement `E` and area per link `a` (`CutEntropy`), its matter sector a faithful state with a
-perturbation per rest frame. `deltaS_area_eq` (THEOREM, from `CutEntropy.cut_entropy_uniform`):
-`δS_area = (E/a) δA`, `δA = a · δ(links cut)`. `deltaS_matter_eq` (THEOREM, from §1):
-`δS_matter = (2π/ħ) δ⟨B⟩`. NAMED HYPOTHESES: `ExactLinkDeficit` / `LinkDeficit` (Jacobson's
-area-deficit formula for the link count, exactly / to within `τ`), `BallModularEnergy`
-(Casini–Huerta–Myers: the ball's modular energy is the conformal-Killing energy), `Equilibrium`
-(Jacobson's stationarity, `δS_area + δS_matter = 0` in every rest frame).
-
-* `toBallVariation`, `einstein_without_registration`: with the exact deficit, a `BallVariation` and
-  Einstein's equation with `G_N = a/(4ħE)` (through `entanglement_equilibrium_einstein`).
-* `exact_link_deficit_forces_metric`: the exact deficit in every rest frame forces
-  `G_ab + λ g_ab ∝ g_ab`, because link counts are integers and the deficit formula is continuous in
-  the frame. With `Equilibrium`, `T_ab ∝ g_ab` (`exact_link_deficit_stress`): exact link counting
-  leaves only vacuum energy.
-* `einstein_within_links`: with the deficit to within `τ` (one link: `τ = a`), Einstein's
-  equation holds **exactly**, with a cosmological term `Λ` within `τ / coef` of `λ + αX`.
+* `entropy_hasDerivAt`: along `ρ + ε δ`, `ρ` faithful, the entropy has derivative `Re tr(δ K_ρ)` at
+  `0`, `K_ρ = −ln ρ`. This is known (Blanco, Casini, Hung and Myers 2013) and formalised here.
+  `matter_hasDerivAt`: under `ModularIsBoost` it is `2π/ħ` times the change of the boost charge.
+* `stationary_iff`: the entropy is stationary exactly when the modular energy does not change to
+  first order. `max_entropy_at_fixed_modEnergy`: among states of no greater modular energy, measured
+  by its own generator, a faithful state has the most entropy, and it is the only one with that
+  entropy.
+* `symm_eq_smul_of_restFrame_bounded`: a symmetric form bounded on the rest frames is a multiple of
+  the metric. `symm_eq_smul_of_restFrame_lattice`: so is one whose values there all lie in a lattice
+  `c ℤ`.
 -/
 
 namespace Unification.RegistrationCore.CutEquilibrium
@@ -60,7 +33,7 @@ open Unification.Jacobson (minkowskiMatrix minkowskiForm basisVec minkowskiMatri
 
 noncomputable section
 
-/-! ## §1. The first-order entropy of a perturbed state -/
+/-! ## The first-order entropy of a perturbed state -/
 
 section FirstOrder
 
@@ -121,7 +94,7 @@ theorem matter_hasDerivAt {ρ : DensityMatrix ι} (hf : Faithful ρ) (M : Modula
   rw [← hK]
   exact h
 
-/-! ## §2. Stationarity -/
+/-! ## Stationarity -/
 
 /-- **THEOREM**. The entropy is stationary along the family exactly when its modular energy does
 not change at first order. -/
@@ -145,7 +118,7 @@ theorem max_entropy_at_fixed_modEnergy {ρ : DensityMatrix ι} (hf : Faithful ρ
 
 end FirstOrder
 
-/-! ## §3. Rest frames whose boost grows -/
+/-! ## Rest frames whose boost grows -/
 
 section Probes
 

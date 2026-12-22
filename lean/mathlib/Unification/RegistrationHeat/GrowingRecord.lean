@@ -3,56 +3,31 @@ import Unification.RegistrationHeat.RecordGeometry
 /-!
 # A record that grows by what it absorbs, and the geometry its counts define
 
-D¹⁵ (`RecordGeometry`) showed that a lattice record of fixed size does not give
-`CellsAreRegistrars`: the crossings per step equal the cells a cut *holds*, and a fixed cut *gains*
-nothing. Here the record grows. A registration that arrives and is absorbed (premises 15, 16:
-absorbed amplitude becomes tied up in the record) writes a new cell next to where it was absorbed.
-That is the model's rule, one new cell per absorbed registration; an unabsorbed crossing inserts
-nothing. Distances, cut sizes and clock periods are defined by counting and nothing else.
+The model's rule: each absorbed registration writes one new cell next to where it was absorbed, and
+an unabsorbed crossing writes nothing. Distances, cut sizes and clock periods are then defined by
+counting. This file works out what such growth does to paths and to cuts, and shows that the rule
+alone does not give the horizon balance.
 
-**§1 The chain (a `1 + 1` record).** `pos g j`: where old cell `j` sits once `g i` cells have been
-inserted after each old cell `i`. A signal moves at most one cell per step (`UnitSpeed`). THEOREMS:
-the least number of steps from cell `x` to cell `y` is `|y − x|` (`steps_isLeast`); between old
-cells `a ≤ b` of the grown chain it is `(b − a) + Σ_{a ≤ i < b} g i` (`chain_steps`), so the delay
-is exactly the number of inserted cells on the path (`delay_eq_inserted`, with `card_newCells`).
-The insertions are the absorbed events, one for one; unabsorbed events insert nothing
-(`growth_insert_unabsorbed`, `sum_growth`). A clock that sends a signal to the next old cell and
-back has period `2 (1 + g j)` (`clock_period`): it is slower exactly where more was absorbed
-(`clock_slower_iff`). Every cut of a chain is one cell (`chain_cut_card`): in `1 + 1` absorption
-lengthens paths and never changes a cut.
-
-**§2 Slabs.** A `D = e + 1` dimensional slab grown by whole layers normal to the axis (uniform
-growth across the slab). THEOREMS: a layer absorbs one registration per transverse cell
-(`card_layerCells`); every transverse position is delayed by the same count (`slab_steps`), so the
-bundle of parallel axis paths reaches the far cut all at once or not at all (`slab_reached_iff`):
-uniform growth delays and never focuses. A cut normal to the growth direction keeps its `T^e`
-cells (`normal_cut_card`); a cut containing the growth direction gains exactly the cells absorbed
-on it (`parallel_cut_gain`). With growth that varies across the slab (a bundle of fibres, one per
-transverse cell, fibre `z` grown by `g z`): the cut cells the bundle reaches after `L + m` steps
-are the fibres with `g z ≤ m` (`fibre_reached_card`); summed over all steps the shortfall is the
-absorbed count exactly (`sum_shortfall`), while the shortfall at any one step counts fibres, not
-registrations (`shortfall_le_absorbed`). A fibre is a shortest crossing only if no neighbouring
-fibre is shorter by more than the detour (`straight_least_iff`): shortest paths go round places
-that absorbed much (`deflected`).
-
-**§3 On the horizon.** `GrowingCut L`: on each null pencil the record's cut gains one cell per
-absorbed arrival (`gain_eq`). THEOREMS: with the heat law and every arrival absorbed, the count
-gain is within one cell of `(2π c / ħ ln 2) k·T k` on every null generator (`count_focusing`), and
-that quadratic form is the only one within a bounded distance of the count along every null ray
-(`count_form_unique`). An exact whole count as the area of a `CrossSection` forces `δA = 0`
-(`exact_count_vanish`). The growth rule alone does not give the balance (`growth_rule_not_balance`,
-a machine-checked counterexample). **NAMED HYPOTHESIS** `AreaIsCount G C`: the cross-section's
-`σ δA` is the record's count gain to within a bounded number along every null ray. Given the heat
-law and boundedly many unabsorbed arrivals, `AreaIsCount` ⇔ the balance ⇔
-`CellsAreRegistrars C L.arrivals` (`area_is_count_iff_balance`, `cells_iff_area_is_count`), and
-Einstein's equation follows (`einstein_of_growing_record`, `einstein_iff_area_is_count`).
+* `chain_steps`, `delay_eq_inserted`, `clock_slower_iff`: on a chain the delay is the number of
+  inserted cells, and a clock is slower where more was absorbed. `chain_cut_card`: a cut of a chain
+  is one cell.
+* `slab_reached_iff`, `normal_cut_card`, `parallel_cut_gain`: growth by whole layers delays every
+  path alike and never focuses. A cut gains cells only if it contains the growth direction.
+* `fibre_reached_card`, `sum_shortfall`, `straight_least_iff`, `deflected`: growth that varies
+  across the slab. Shortest paths go round places that absorbed much.
+* `count_focusing`, `count_form_unique`: on a horizon, with every arrival absorbed, the count gained
+  (`GrowingCut`) is within one of `(2πc/(ħ ln 2)) T(k,k)`, the only quadratic form that stays near
+  it.
+* `area_is_count_iff_balance`: the registrars gained stay near that count exactly when the balance
+  holds. `exact_count_vanish`: gaining exactly the count would force `δA = 0`.
+* `growth_rule_not_balance`: a counterexample. The rule does not give the balance.
 -/
 
 namespace Unification.RegistrationCore.GrowingRecord
 
 open Finset
 
-/-! ## §1 The chain -/
+/-! ## The chain -/
 
 section Chain
 
@@ -265,7 +240,7 @@ theorem chain_cut_card {T : ℕ} (j : Fin T) : (RecordGeometry.cut (e := 0) j).c
 
 end Chain
 
-/-! ## §2 Slabs -/
+/-! ## Slabs -/
 
 section Slab
 
@@ -453,7 +428,7 @@ theorem deflected (dY : Y → Y → ℕ) {y z : Y} (hy : dY y y = 0)
 
 end Slab
 
-/-! ## §3 On the horizon -/
+/-! ## On the horizon -/
 
 section Horizon
 
@@ -594,7 +569,7 @@ theorem count_form_unique (hR : L.Reversible) (G : GrowingCut L) (hU : G.Bounded
 
 /-! ### The count as the cross-section's area -/
 
-/-- **THEOREM** (obstruction: the exact count is not the theorems' area). If a `CrossSection` gains
+/-- **THEOREM** (obstruction: the count cannot be exactly the area). If a `CrossSection` gains
 exactly the record's count on every null generator, then `δA = 0` and nothing is absorbed on every
 null generator. -/
 theorem exact_count_vanish (G : GrowingCut L) (C : CrossSection H)
