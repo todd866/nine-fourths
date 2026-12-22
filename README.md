@@ -106,11 +106,11 @@ What is not here: no proof of the Riemann hypothesis, and no formalised statemen
 A readable web build of the revision in progress. Its main text argues that a turbulent flow calculates by
 quantum rules because it runs no central clock, and that a living system is in the same position. Appendices
 connect the argument to Navier–Stokes blow-up and the prime clocks. The last appendix sets out a path to a
-unification of physics through one heat law for a quantum collapse and for a horizon, step by step, marking
-what is machine-checked, what is assumed and what is still open. Its present end point: Einstein's equation is
-proved equivalent to a balance of two counts of registrations at a horizon, and models show that the assumptions of those theorems hold
-together, including one whose curvature and area changes come from a metric. At a horizon the least-cost record merges nothing and
-needs no clock. That a horizon's arrivals are the matter's lost registrations, one registrar gained for each, is assumed, not derived ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
+unification of physics through one heat law for a quantum collapse and for a horizon; its Lean names refer to revision
+`d7ae5b3e`. Main has since cut that appendix's structures to one ball and one whole. On a chart where the metric is given, a whole
+at each point with three stated assumptions about the limit of its cuts (area, charge and one temperature) gives Einstein's
+equation with one cosmological constant. At a point such a whole exists exactly when the equation holds and no frame sees
+negative energy. The metric is given, not built from the cuts ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
 [docs/ONTOLOGY.md](docs/ONTOLOGY.md) and the shared core of counts in
 [docs/REGISTRATION_CORE.md](docs/REGISTRATION_CORE.md).
 
