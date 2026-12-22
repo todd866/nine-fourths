@@ -1,8 +1,7 @@
 # Heat, gravity and the record: where it stands
 
-22 December 2026. This page is the current state. The working log behind it (sections A to AY) is frozen in
-[archive/REGISTRATION_HEAT_LOG.md](archive/REGISTRATION_HEAT_LOG.md). Lean files that cite "section X" mean that
-log, and some theorem names in it have since been removed. The premises, by number, are in [ONTOLOGY.md](ONTOLOGY.md).
+22 December 2026. The working log behind this page is frozen in [archive/REGISTRATION_HEAT_LOG.md](archive/REGISTRATION_HEAT_LOG.md);
+"section X" in a Lean file means that log. The premises, by number, are in [ONTOLOGY.md](ONTOLOGY.md).
 
 **Physics is not unified here.** One theorem joins gravity, heat, the rate of time and what a measurement can read, under
 three stated assumptions.
@@ -21,14 +20,12 @@ For one ball and any reversible exchange between its links and its matter (`Ball
 
 > entanglement the links lose = heat the matter takes − waste, and the waste is never negative.
 
-The waste is how far the matter ends from its own equilibrium, plus the correlation left between matter and links. This is
-Landauer's floor with both of its loss terms written out.
-
-If the exchange also conserves energy (premise 4), the waste has a ceiling (`Ball.waste_le`):
+The waste is how far the matter ends from its own equilibrium, plus the correlation left between matter and links. These are
+the two losses above Landauer's floor. If the exchange also conserves energy (premise 4), they have a ceiling (`Ball.waste_le`):
 
 > waste ≤ heat × (1 − temperature of the matter / temperature of the links).
 
-This is Carnot's bound. Nothing is wasted when both sides have one temperature, and at exactly one temperature nothing moves.
+This is Carnot's bound. The waste goes to zero as the two temperatures meet. At exactly one temperature no heat moves.
 
 ## The theorem
 
@@ -61,18 +58,15 @@ The same three assumptions also give:
   and no frame sees negative energy (`whole_iff`). The content is that one metric serves every point at once.
 * **The metric is given.** Nothing here builds a metric from the cuts, or derives three dimensions of space.
 * **The cuts are not tied to one another.** Nothing says that they are cuts of one whole, beyond the shared limit.
-* **The example with matter is fitted.** `prime_whole` builds a whole carrying dust out of prime oscillators and nothing else, at
-  any temperature. Its geometry is chosen to match. It shows that the assumptions can hold together, and it is no evidence
-  that they do.
+* **The example with matter is fitted.** `prime_whole` carries dust with prime oscillators and nothing else, at any temperature.
+  Its geometry is chosen to match, so it shows only that the assumptions can hold together.
 * **An arrow of time and an ordered history of measurements are not in this theorem.**
 
 ## The horizon route
 
 An earlier route asks for one thing: the bits that a horizon's light rays lose are the bits its area gains
 (`RegistrationBalance`). That is Einstein's equation on light rays under another name (`balance_iff_null_einstein`),
-so it is a reading of the equation and not a derivation. It used to appear under five names. Now it has one. What
-remains useful there: the area change is computed from a metric's own light rays (`Geometry/ConformalCongruence`), and
-counterexamples show what does not follow (`balance_not_from_matter`, `growth_rule_not_balance`).
+so it is a reading of the equation and not a derivation. It used to appear under five names. Now it has one.
 
 ## The quantum side
 
