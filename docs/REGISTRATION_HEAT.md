@@ -1,8 +1,7 @@
 # Heat, gravity and the record: where it stands
 
-22 December 2026. This page is the current state. The working log behind it (sections A to AY) is frozen in
-[archive/REGISTRATION_HEAT_LOG.md](archive/REGISTRATION_HEAT_LOG.md). Lean files that cite "section X" mean that
-log, and some theorem names in it have since been removed. The premises, by number, are in [ONTOLOGY.md](ONTOLOGY.md).
+22 December 2026. The working log behind this page is frozen in [archive/REGISTRATION_HEAT_LOG.md](archive/REGISTRATION_HEAT_LOG.md);
+"section X" in a Lean file means that log. The premises, by number, are in [ONTOLOGY.md](ONTOLOGY.md).
 
 **Physics is not unified here.** One theorem now joins heat, gravity and the rate of time under three stated
 assumptions. The quantum side is a separate set of theorems that uses the same count of registrations.
