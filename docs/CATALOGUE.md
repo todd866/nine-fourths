@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,559 files**, **43,886 theorems and lemmas**, **900,092 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,559 files**, **43,888 theorems and lemmas**, **900,154 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,319 files, 39,366 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,319 files, 39,368 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,319 files, 39,366 theorems/lemmas, 797,375 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,319 files, 39,368 theorems/lemmas, 797,437 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -1329,7 +1329,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`TickLower.lean`](../lean/mathlib/Unification/TickLower.lean) (2 theorems) — Lower bound for the mean dimension of an iterate — Control the first k iterates as a single continuous map into a finite product.
 - [`TickUpper.lean`](../lean/mathlib/Unification/TickUpper.lean) (1 theorem) — Observing every k-th tick — For an original horizon n, use the least m with n ≤ k m. The m sampled ticks all fall inside the original horizon.
 - [`TimeEquidistributed.lean`](../lean/mathlib/Unification/TimeEquidistributed.lean) (33 theorems) — Equidistribution on finite prime tori — For each cutoff `P`, the time average of every continuous observable of the prime phases converges to its integral under the product Haar law.
-- [`TimeFromCancellation.lean`](../lean/mathlib/Unification/TimeFromCancellation.lean) (40 theorems) — Time from cancellation: the two nine-fourths built from the ontology — The whole is reversible; its amplitudes carry sign and cancel.
+- [`TimeFromCancellation.lean`](../lean/mathlib/Unification/TimeFromCancellation.lean) (42 theorems) — Time from cancellation: the two nine-fourths built from the ontology — The whole is reversible; its amplitudes carry sign and cancel.
 - [`TimeFromReversibleWhole.lean`](../lean/mathlib/Unification/TimeFromReversibleWhole.lean) (127 theorems) — Time at a Finite Cut over Forward, Injective, and Reversible Wholes — This module formalizes cut-side logical irreversibility, update-sensitive merged-bit time, export of erased distinctions into the unread...
 - [`TimeInfiniteD.lean`](../lean/mathlib/Unification/TimeInfiniteD.lean) (33 theorems) — The prime flow and first visits to the opposite phase — Finite-support characters separate points of the product of all prime circles.
 - [`TimeKronecker.lean`](../lean/mathlib/Unification/TimeKronecker.lean) (12 theorems) — How often one time line visits a box of prime phases — For a finite prime set `s`, the time density of visits to any open box of angular radius `ε > 0` is `min(1, ε/π) ^ s.card`. Visits have bounded gaps.

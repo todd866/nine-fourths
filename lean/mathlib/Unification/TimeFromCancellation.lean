@@ -41,7 +41,11 @@ defined as the record's cost divided by the whole's cost; each cell's count is a
 3. *Free ω.* Ticks `n ^ (3 - ω)`, cells `n ^ ω`, light cone iff `d = ω / (3 - ω)`, and
    `d = 3 ↔ ω = 9/4` (`lightCone_free_omega`, `dim_three_iff`). For the actual best whole over any
    field the ticks `n ^ 3 / R(n)` satisfy `n ^ (3 - ω - ε) / C ≤ ticks ≤ n ^ (3 - ω)`
-   (`bestTicks_le`, `bestTicks_ge`).
+   (`bestTicks_le`, `bestTicks_ge`). The sources of the two numbers that `CancellationMeet`
+   writes as `3` and `9/4`: the least number of terms over a carrier that cannot cancel is
+   `n ^ 3` (`record_least_cost`), and the
+   record's volume exponent at `d = 3` is `separatedOmega ℝ`, with matching dimension `3`
+   (`record_volume_eq_field_exponent`).
 4. *The independent count.* The cascade ledger's crossing ticks equal `Re ^ (3 - ω)` iff
    `ω = 9/4` (`ledger_ticks_iff`), and equal `Re ^ (3 - separatedOmega ℝ)` with no hypothesis
    (`ledger_ticks_eq_rank_exponent`).
@@ -302,6 +306,39 @@ theorem matMulExponent_iff {ω : ℝ} : MatMulExponent ω ↔ ω = 9 / 4 := by
   rw [OmegaNetworks.separatedOmega_real]
   exact eq_comm
 
+/-- **The record's `3`** (THEOREM). Over a nontrivial `ZeroSumFree` semiring without zero
+divisors, the least number of terms of a decomposition of `n × n` matrix multiplication is
+`n ^ 3`, for every `n`: no decomposition has fewer (`NineFourthsTime.card_triples_le_rank`), and
+the schoolbook one has exactly `n ^ 3` (`NineFourthsTime.schoolbook`). This is the `m = 3` that
+`CancellationMeet` writes as a number. It is the record's cost only under the premise that the
+record cannot cancel (`CancellationMeet.RecordCarrierIsZeroSumFree`, CONJECTURE). -/
+theorem record_least_cost {S : Type*} [Semiring S] [Nontrivial S] [NoZeroDivisors S]
+    (hS : ZeroSumFree S) (n : ℕ) :
+    IsLeast {r : ℕ | Nonempty (Decomp S n (Fin r))} (n ^ 3) := by
+  refine ⟨?_, fun r ⟨D⟩ => by simpa using card_triples_le_rank hS D⟩
+  show Nonempty (Decomp S n (Fin (n ^ 3)))
+  let e : Triple n ≃ Fin (n ^ 3) := Fintype.equivFinOfCardEq (card_triple n)
+  let B := schoolbook S n
+  refine ⟨⟨fun t => B.u (e.symm t), fun t => B.v (e.symm t), fun t => B.w (e.symm t),
+    fun a b c => ?_⟩⟩
+  rw [← B.spec a b c]
+  exact e.symm.sum_comp (fun x => B.u x a * B.v x b * B.w x c)
+
+/-- **The whole's `9/4` and the matching dimension** (THEOREM). At `d = 3` the volume exponent
+of a record whose work is `n ^ 3` equals the field exponent the library proves,
+`separatedOmega ℝ` (`OmegaNetworks.separatedOmega_real`), and the matching dimension of `3` and
+`separatedOmega ℝ` is `3`. The `9/4` here is `separatedOmega ℝ` itself. The first `3`, the
+work exponent, is still written as a number. Its source is `record_least_cost` (from
+`NineFourthsTime.card_triples_le_rank`), which this theorem does not use, and applying it to the
+record needs `CancellationMeet.RecordCarrierIsZeroSumFree`. The second `3` is `d`, and `d = 3`
+still rests on reading the record's ticks as one light-cone crossing of its cells
+(`MeshBridge.SaturatesPacking`); that reading is put in. -/
+theorem record_volume_eq_field_exponent :
+    recordVolumeExp 3 3 = OmegaUpper.separatedOmega ℝ ∧
+    matchingDim 3 (OmegaUpper.separatedOmega ℝ) = 3 := by
+  rw [OmegaNetworks.separatedOmega_real]
+  exact ⟨recordVolumeExp_cubic_d3.1, by unfold matchingDim; norm_num⟩
+
 /-- **Free ω: ticks, cells, light cone.** With the whole's exponent `ω` as a free parameter,
 ticks are `n ^ (3 - ω)`, cells times ticks are `n ^ 3`, and for `n > 1`, `d > 0`, `ω > 0` the
 ticks are one unit-speed crossing of the cells in `d` dimensions iff `ω < 3` and
@@ -516,14 +553,16 @@ theorem ClockedLayout.work_le {n V T : ℕ} (L : ClockedLayout n V T) : n ^ 3 �
   rw [card_triple, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin] at this
   exact this
 
-/-- The registrations of a clocked computer: the record's writes, plus each cell's registration
-of each global tick. A clock is shared only to the extent that each cell registers it
-(premise 6), so a clock over `V` cells and `T` ticks costs `V · T` registrations. -/
+/-- The registrations of a clocked computer that writes every triple in its own slot
+(`ClockedLayout`): its `n ^ 3` writes, plus each cell's registration of each global tick. A clock
+is shared only to the extent that each cell registers it (premise 6), so a clock over `V` cells
+and `T` ticks costs `V · T` registrations. -/
 abbrev ClockedEvents (n V T : ℕ) := Triple n ⊕ (Fin V × Fin T)
 
-/-- **(a) A clocked computer dissipates at least `2 n ^ 3 k_B T ln 2`**: `n ^ 3` for the writes
-and at least `n ^ 3` more for the clock, every registration through a Second-Law
-write-and-reset cycle (`Landauer.MemoryRegistrarModel`). -/
+/-- **(a) A clocked computer that writes every triple in its own slot (`ClockedLayout`)
+dissipates at least `2 n ^ 3 k_B T ln 2`**: `n ^ 3` for the writes and at least `n ^ 3` more
+for the clock, every registration through a Second-Law write-and-reset cycle
+(`Landauer.MemoryRegistrarModel`). -/
 theorem clocked_heat_ge {n V T : ℕ} (L : ClockedLayout n V T)
     (M : MemoryRegistrarModel (ClockedEvents n V T)) :
     2 * ((n ^ 3 : ℕ) : ℝ) * (M.bath.kT * Real.log 2) ≤ M.toRegistrar.recordHeat Finset.univ ∧
@@ -610,6 +649,8 @@ end Unification.TimeFromCancellation
 #print axioms Unification.TimeFromCancellation.zeroSumFree_write_merges
 #print axioms Unification.TimeFromCancellation.matMulExponent_nine_fourths
 #print axioms Unification.TimeFromCancellation.matMulExponent_iff
+#print axioms Unification.TimeFromCancellation.record_least_cost
+#print axioms Unification.TimeFromCancellation.record_volume_eq_field_exponent
 #print axioms Unification.TimeFromCancellation.lightCone_free_omega
 #print axioms Unification.TimeFromCancellation.dim_three_iff
 #print axioms Unification.TimeFromCancellation.record_dim_of_matMulExponent
