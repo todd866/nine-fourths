@@ -1,7 +1,9 @@
 import Unification.CellBio.Folding.DisorderedExchange
 import Unification.CellBio.Folding.CoordinatedCoverage
 
-/-! A fresh joint signal can target replacement at fixed mean turnover.
+/-! At equal mean turnover, replacing stalled units faster than working ones
+raises output. When all proper marginals are uniform, only a reader of every
+input can have such unequal rates.
 
 The algebra allows signed inputs unless restricted explicitly.
 Applications use nonnegative rates, durations and costs, errors and
@@ -90,10 +92,11 @@ theorem cue_pair (hn : 1 ≤ n) (even : Even n) (a e : ℝ) :
     ∃ μ ν : BitDist n,
       properMarginals μ = properMarginals (uniformDist n) ∧
       properMarginals ν = properMarginals (uniformDist n) ∧
+      μ.pmf (fun _ => false) = 0 ∧ μ.pmf (fun _ => true) = 0 ∧
       ∃ f, response μ f = a*e ∧ response ν f = a*(1-e) := by
-  obtain ⟨μ,hμ,h0,_⟩ := protect_both hn even
+  obtain ⟨μ,hμ,h0,h1⟩ := protect_both hn even
   let f := fun b : Fin n → Bool => if bitParity b = 0 then a*(1-e) else a*e
-  refine ⟨μ,evenParityDist n hn,hμ,(evenParity_same_properMarginals hn).symm,f,?_,?_⟩
+  refine ⟨μ,evenParityDist n hn,hμ,(evenParity_same_properMarginals hn).symm,h0,h1,f,?_,?_⟩
   · unfold response
     conv => rhs; rw [← one_mul (a*e), ← μ.sum_one, Finset.sum_mul]
     apply Finset.sum_congr rfl
@@ -110,7 +113,8 @@ theorem cue_pair (hn : 1 ≤ n) (even : Even n) (a e : ℝ) :
     split <;> simp
 
 /-- Use the same mean turnover as any reader missing one bit.
-X and Y are occupied-time output rates under the residence balances. -/
+X and Y are occupied-time output rates under the residence balances. Here x
+and z are two given rates. That a joint reader can meet the budget is not stated. -/
 theorem joint_gain (μ ν : BitDist n)
     (hμ : properMarginals μ = properMarginals (uniformDist n))
     (hν : properMarginals ν = properMarginals (uniformDist n))
@@ -216,8 +220,8 @@ theorem paid_gain_iff {ι : Type} [Fintype ι] (W T N : ι → ℝ)
     ← Finset.sum_mul, ← Finset.mul_sum]
   constructor <;> intro h <;> linarith
 
-/-- With gain at most g per non-probe interval and probe deficit l,
-a strict win implies the stated bound on probe weight. Interpreting
+/-- With gain at most g per non-probe interval and deficit b*(t+c)-w per
+probe, a strict win implies the stated bound on probe weight. Interpreting
 it as a share requires nonnegative counts and positive total count. -/
 theorem probe_ceiling {ι : Type} [Fintype ι] (W T N M : ι → ℝ)
     {w t c b g : ℝ} (pos : 0 < ∑ i, (T i + N i*(t+c)))
@@ -287,8 +291,7 @@ theorem sustainable_iff (D debt : ℕ → ℝ) (start : debt 0 = 0)
     (∀ n, debt n ≤ c) ↔ ∀ n, ∀ i ≤ n, D n - D i ≤ c :=
   forall_congr' fun n => drawdown_iff D debt start step n c
 
-/-- Even profitable batches can fail before their output arrives.
-A repeated probe loss a followed by gain g fits a full buffer c
+/-- A repeated probe loss a followed by gain g fits a full buffer c
 forever if a fits and deployment pays the loss back each time. -/
 theorem repeated_service (debt : ℕ → ℝ) {a g c : ℝ}
     (start : debt 0 = 0) (cost : 0 ≤ a) (fits : a ≤ c) (pay : a ≤ g)
@@ -588,9 +591,10 @@ theorem service_windows (K loss : A → X → X → ℝ)
     rw [step,losses]
     exact max_le (nonneg _) ((add_le_add_left ih _).trans (edge _ _ _ (support n)))
 
-/-- If every transition into a renewal state costs at most C and
-every transition out repays C, a binary state label suffices for a
-common potential. No bound is imposed on turnover count. -/
+/-- If every transition into a renewal state costs at most C, every
+transition out repays at least C, and no supported transition that keeps
+the label has a net loss, a binary state label suffices for a common
+potential. No bound is imposed on turnover count. -/
 theorem alternating_service (K loss : A → X → X → ℝ) (renew : X → Bool)
     {C : ℝ} (hc : 0 ≤ C)
     (enter : ∀ a x y, 0 < K a x y → renew x = false → renew y = true → loss a x y ≤ C)

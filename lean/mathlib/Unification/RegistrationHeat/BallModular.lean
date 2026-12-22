@@ -3,16 +3,17 @@ import Unification.RegistrationHeat.RindlerModes
 import Unification.RegistrationHeat.Whole
 
 /-!
-# The small ball's own flow, and `Charge` from an energy density
+# The small ball's own flow, and what the heat reads from an energy density
 
 **Given.** Matter in a small ball. A pattern that turns at the frequency ratio `ν` against the ball's own unit flow is
 a wedge pattern of boost frequency `ν`, carried over by the conformal map from the wedge to the ball
 (`Geometry.ConformalBall.pullback_mode`).
 
 **Proved.** `ballModes_modular`: the state of finitely many such patterns is thermal against the ball's flow.
-`ballModes_kms_iff`: its period is one full turn, `2π`, of that flow. `charge_of_conformal`: the assumption
-`Whole.Charge` holds for cuts that shrink to a point, if their matter has an energy density as `ConformalCharge` says
-and that density varies at a bounded rate.
+`ballModes_kms_iff`: its period is one full turn, `2π`, of that flow. `charge_of_conformal`: for cuts that shrink to a
+point, the heat reads the matter's energy density (`Whole.Reads`), if the matter has one as `ConformalCharge` says and that
+density varies at a bounded rate. The field equation does not need this. It says what the tensor that the heat reads is made
+of, for matter of that kind.
 
 **Assumed**, by name: `ConformalCharge`, the field step. The heat of each frame, over `2π/ħ`, is the energy density on
 the ball's slice weighted by the flow. For a conformal field in its vacuum this is a known result (Hislop and Longo
@@ -77,7 +78,7 @@ theorem ballModes_kms_iff [Nonempty J] (ħ : ℝ) (hħ : 0 < ħ) (ν : J → ℝ
 
 end Modes
 
-/-! ## §2. The field step, and `Charge` from it -/
+/-! ## §2. The field step, and what the heat reads -/
 
 section Charge
 
@@ -97,24 +98,26 @@ structure ConformalCharge {A M : Type*} [Fintype A] [DecidableEq A] [Fintype M] 
   charge : ∀ u, IsRestFrame u →
     ħ / (2 * Real.pi) * B.heat u = ∫ x in Metric.ball (0 : Slice d) B.ℓ, ballWeight B.ℓ x * density u x
 
-/-- **`Charge` for matter with an energy density.** Cuts shrinking to a point, each with `ConformalCharge`, and in each
-frame one bound on how fast the density varies. Then `T(u,u)` is the density at the point, not a fitted number: the
-weights of the flow add up to the ball's weight `w n`. -/
+/-- **The heat of matter with an energy density.** Cuts shrinking to a point, each with `ConformalCharge`, and in each frame
+one bound on how fast the density varies. Then the heat reads the tensor `T` that gives the density at the point: the weights
+of the flow add up to the ball's weight `w n`. -/
 theorem charge_of_conformal {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)] [∀ n, Fintype (M n)]
-    [∀ n, DecidableEq (M n)] (hd : 2 ≤ d) (W : Whole d A M)
-    (C : ∀ n, ConformalCharge (W.ball n) W.ħ W.T) (hℓ : Tendsto (fun n => (W.ball n).ℓ) atTop (𝓝 0))
-    (hL : ∀ u, IsRestFrame u → ∃ L, 0 ≤ L ∧ ∀ n, ∀ x ∈ Metric.ball (0 : Slice d) (W.ball n).ℓ,
-      |(C n).density u x - (C n).density u 0| ≤ L * ‖x‖) : W.Charge := fun u hu => by
+    [∀ n, DecidableEq (M n)] (hd : 2 ≤ d) (W : Whole d A M) {ħ : ℝ} {T : Matrix (Fin d) (Fin d) ℝ} (hT : T.IsSymm)
+    (C : ∀ n, ConformalCharge (W n) ħ T) (hℓ : Tendsto (fun n => (W n).ℓ) atTop (𝓝 0))
+    (hL : ∀ u, IsRestFrame u → ∃ L, 0 ≤ L ∧ ∀ n, ∀ x ∈ Metric.ball (0 : Slice d) (W n).ℓ,
+      |(C n).density u x - (C n).density u 0| ≤ L * ‖x‖) : W.Reads ħ T := ⟨hT, fun u hu => by
   obtain ⟨L, h0, h⟩ := hL u hu
-  refine squeeze_zero_norm (a := fun n => L * (W.ball n).ℓ) (fun n => ?_) (by simpa using hℓ.const_mul L)
-  have hb := weighted_density_bound (W.ball n).ℓ_pos h0 ((C n).continuous u) (h n)
-  rw [integral_ballWeight_eq_coef hd (W.ball n).ℓ_pos, ← (C n).charge u hu, (C n).centre u hu] at hb
+  refine squeeze_zero_norm (a := fun n => L * (W n).ℓ) (fun n => ?_) (by simpa using hℓ.const_mul L)
+  have hb := weighted_density_bound (W n).ℓ_pos h0 ((C n).continuous u) (h n)
+  rw [integral_ballWeight_eq_coef hd (W n).ℓ_pos, ← (C n).charge u hu, (C n).centre u hu] at hb
   have hw := W.w_pos hd n
-  rw [Real.norm_eq_abs, Whole.chargeErr, div_sub' hw.ne', abs_div, abs_of_pos hw, div_le_iff₀ hw, mul_comm (W.w n)]
-  exact hb
+  rw [Real.norm_eq_abs, Whole.heatErr, div_sub' hw.ne', abs_div, abs_of_pos hw, div_le_iff₀ hw, mul_comm (W.w n)]
+  exact hb⟩
 
 end Charge
 
 end
 
 end Unification.RegistrationCore.BallModular
+
+#print axioms Unification.RegistrationCore.BallModular.charge_of_conformal

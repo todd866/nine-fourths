@@ -9,8 +9,8 @@ import Mathlib.LinearAlgebra.Matrix.Invertible
 The tensor part of Jacobson's argument (T. Jacobson, Phys. Rev. Lett. 116, 201101 (2016),
 arXiv:1505.04753). An equation that holds in every rest frame at a point is a tensor equation there.
 If it holds at every point of a connected chart and the stress is conserved, the coefficient of the
-metric is one constant. `Whole.field_equation` uses both steps. The Minkowski matrix and
-`G_N = 1/(4ħη)` are those of `Unification.Jacobson`.
+metric is one constant. `Whole.reads_iff` uses the first step and `Whole.one_lambda_iff` the second.
+The Minkowski matrix and `G_N = 1/(4ħη)` are those of `Unification.Jacobson`.
 
 * `IsRestFrame`: a future unit timelike vector. `symm_eq_zero_of_restFrame_vanish`,
   `symm_eq_neg_smul_minkowski_of_restFrame_const`: a symmetric matrix that vanishes on every rest
