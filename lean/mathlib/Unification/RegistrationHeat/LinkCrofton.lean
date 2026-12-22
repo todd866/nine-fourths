@@ -16,18 +16,35 @@ the Crofton count
 when `N²` is a positive-definite quadratic form in `x`. This module decides that for the two kinds
 of exchange.
 
-**Finitely many link directions: never a metric.**
-* `linkCount_atoms` (THEOREM): for `μ = Σᵢ wᵢ δ_{nᵢ}`, `N(x) = Σᵢ wᵢ |nᵢ · x|`, a piecewise
-  linear function (the support function of a zonotope).
-* `atomCount_cubic` (THEOREM): the cubic lattice (unit links along `e₀, e₁, e₂`) gives
-  `|x₀| + |x₁| + |x₂|`, section R's `cubicLinkArea`.
-* `atomCount_not_quadratic` (THEOREM): for any finite family with one positive weight on a nonzero
-  direction, `N²` is not a positive-definite quadratic form. Along a direction `b` across the plane
-  `n₀ · x = 0`, `N(x₀ + εb) + N(x₀ − εb) − 2N(x₀) ≥ 2 w₀ (n₀ · b) ε` (a kink of first order in
-  `ε`), while for `N² = q` the same second difference is of order `ε²` (the parallelogram law for
-  `q`).
-* `finite_links_not_metric`, `finite_measure_links_not_metric` (THEOREMS): so no metric has these
-  areas. **A metric exists only if the exchange runs in infinitely many directions.**
+**A link direction with weight of its own: never a metric.**
+* `atom_kink` (THEOREM): if `μ` gives weight `a = μ{b}` to one link direction `b` and every count
+  is integrable, then for `b · x₀ = 0` and `t ≥ 0`,
+  `N(x₀ + tb) + N(x₀ − tb) − 2N(x₀) ≥ 2a (b · b) t`: a kink of first order in `t` across the plane
+  `b · x = 0`.
+* `kink_not_quadratic` (THEOREM): for `N² = q` positive definite the same second difference is of
+  order `t²` (the parallelogram law for `q`), so such a kink at `x₀ ≠ 0` is no ellipsoid norm's.
+* `atom_not_quadratic`, `atom_links_not_metric`, `metric_links_no_atom` (THEOREMS): if `μ{b} ≠ 0`
+  for some `b ≠ 0`, `N²` is not a positive-definite quadratic form and no metric has these areas.
+  No moment hypothesis is needed: if `N²` is a positive-definite quadratic form, every count is
+  finite and positive off zero, so every count is integrable and the atom finite. **A metric exists
+  only if no nonzero link direction carries weight of its own** (`metric_links_no_atom`). READING:
+  a metric's exchange gives no single link vector `b ≠ 0` weight of its own.
+* `quadratic_of_metric` (THEOREM): if a positive-definite metric has the areas `N(u × v)`, then
+  `N²` is a positive-definite quadratic form in the bivector (`areas_exist_iff` with `cross_surj`).
+* `linkCount_atoms`, `atomCount_cubic` (THEOREMS): for `μ = Σᵢ wᵢ δ_{nᵢ}`, `N(x) = Σᵢ wᵢ |nᵢ · x|`
+  (the support function of a zonotope); unit links along `e₀, e₁, e₂` give section R's
+  `cubicLinkArea`, `|x₀| + |x₁| + |x₂|`.
+* `atomCount_not_quadratic`, `finite_links_not_metric`, `finite_measure_links_not_metric`
+  (THEOREMS): the finite case.
+
+**Near a metric.**
+* `parallelogram_defect_le` (THEOREM): a count within relative error `ε` of `‖x‖_H = √(xᵀHx)`
+  misses the parallelogram law by at most `4(2ε + ε²)(‖x‖_H² + ‖y‖_H²)`.
+* `sixDir`, `sixAxes`; `sixAxes_mean`, `sixAxes_covariance`, `linkCount_sixAxes`,
+  `sixAxes_not_metric` (THEOREMS):
+  `sixAxes`, the six links `±eᵢ` with weight `1/6` each, has mean zero and covariance `(u · v)/3`,
+  yet counts `cubicLinkArea / 3`, which is no metric's area. A covariance proportional to the
+  identity does not give a metric.
 
 **A continuum of directions.**
 * `reflect`, `Isotropic`: `μ` is invariant under every reflection `n ↦ n − 2 (n·v)/(v·v) v`
@@ -48,7 +65,8 @@ COMPARISON (standard, not formalised): for `μ₀` uniform on the unit sphere th
 `N₀(e₀) = ∫ |n₀| dσ = 2π` (`1/2` for the normalised measure). The necessary direction, that
 `N` the norm of an ellipsoid forces the even part of `μ`'s angular distribution (weighted by
 `|n|`) to be the linear image of the uniform one, is the uniqueness of the generating measure of a
-zonoid (Alexandrov; Petty; Schneider, *Convex Bodies*, §3.5); it is NOT SHOWN here.
+zonoid (Alexandrov; Petty; Schneider, *Convex Bodies*, §3.5); it is NOT SHOWN here beyond its
+consequence `metric_links_no_atom`.
 -/
 
 namespace Unification.RegistrationCore.LinkCrofton
@@ -117,87 +135,115 @@ theorem qform_smul (h : Matrix (Fin 3) (Fin 3) ℝ) (c : ℝ) (y : Fin 3 → ℝ
     (c • y) ⬝ᵥ h *ᵥ (c • y) = c ^ 2 * (y ⬝ᵥ h *ᵥ y) := by
   simp only [mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]; ring
 
+/-! ## A link direction with weight of its own -/
+
+variable {μ : Measure (Fin 3 → ℝ)}
+
+/-- **THEOREM** (an atom gives a first-order kink). If every count is integrable and `b · x₀ = 0`,
+the symmetric second difference of the count along `b` at step `t ≥ 0` is at least
+`2 μ{b} (b · b) t`. -/
+theorem atom_kink (hI : ∀ x, Integrable (fun m : Fin 3 → ℝ => |m ⬝ᵥ x|) μ) {b x₀ : Fin 3 → ℝ}
+    (horth : b ⬝ᵥ x₀ = 0) {t : ℝ} (ht : 0 ≤ t) :
+    2 * linkCount μ x₀ + 2 * (μ.real {b} * (b ⬝ᵥ b)) * t ≤
+      linkCount μ (x₀ + t • b) + linkCount μ (x₀ - t • b) := by
+  have hD : ∀ m : Fin 3 → ℝ, 0 ≤ |m ⬝ᵥ (x₀ + t • b)| + |m ⬝ᵥ (x₀ - t • b)| - 2 * |m ⬝ᵥ x₀| := by
+    intro m
+    have := abs_add_le (m ⬝ᵥ (x₀ + t • b)) (m ⬝ᵥ (x₀ - t • b))
+    rw [show m ⬝ᵥ (x₀ + t • b) + m ⬝ᵥ (x₀ - t • b) = 2 * (m ⬝ᵥ x₀) by
+      simp only [dotProduct_add, dotProduct_sub]; ring, abs_mul, abs_two] at this
+    linarith
+  have hb : |b ⬝ᵥ (x₀ + t • b)| + |b ⬝ᵥ (x₀ - t • b)| - 2 * |b ⬝ᵥ x₀| = 2 * t * (b ⬝ᵥ b) := by
+    simp [dotProduct_add, dotProduct_sub, dotProduct_smul, horth, abs_of_nonneg ht,
+      abs_of_nonneg (dot_self_nonneg b)]; ring
+  have h := setIntegral_le_integral (s := {b}) (((hI _).fun_add (hI _)).sub' ((hI _).const_mul 2))
+    (Filter.Eventually.of_forall hD)
+  rw [integral_singleton, hb, integral_sub ((hI _).fun_add (hI _)) ((hI _).const_mul 2),
+    integral_add (hI _) (hI _), integral_const_mul, smul_eq_mul] at h
+  unfold linkCount; linarith
+
+/-- **THEOREM** (a first-order kink is no ellipsoid norm's). If `N(x₀) ≥ 0` at `x₀ ≠ 0` and the
+symmetric second difference of `N` at `x₀` along `b` is at least `2Kt` for every `t > 0`, with
+`K > 0`, then `N²` is not a positive-definite quadratic form: for `N² = q` the same difference is
+of order `t²`. -/
+theorem kink_not_quadratic {N : (Fin 3 → ℝ) → ℝ} {x₀ b : Fin 3 → ℝ} (hx₀ : x₀ ≠ 0)
+    (hN₀ : 0 ≤ N x₀) {K : ℝ} (hK : 0 < K)
+    (kink : ∀ t : ℝ, 0 < t → 2 * N x₀ + 2 * K * t ≤ N (x₀ + t • b) + N (x₀ - t • b)) :
+    ¬ ∃ h : Matrix (Fin 3) (Fin 3) ℝ, h.PosDef ∧ ∀ x, N x ^ 2 = x ⬝ᵥ h *ᵥ x := by
+  rintro ⟨h, hh, hq⟩
+  have hC : 0 < N x₀ := hN₀.lt_of_ne fun e => by
+    simpa [← hq, ← e] using hh.dotProduct_mulVec_pos hx₀
+  obtain ⟨t, ht, hlt⟩ := exists_pos_mul_lt (mul_pos hC hK) |b ⬝ᵥ h *ᵥ b|
+  have par : N (x₀ + t • b) ^ 2 + N (x₀ - t • b) ^ 2 =
+      2 * N x₀ ^ 2 + 2 * t ^ 2 * (b ⬝ᵥ h *ᵥ b) := by
+    rw [hq, hq, hq, qform_parallelogram, qform_smul]; ring
+  nlinarith [pow_le_pow_left₀ (by positivity) (kink t ht) 2, mul_lt_mul_of_pos_left hlt ht,
+    sq_nonneg (N (x₀ + t • b) - N (x₀ - t • b)), mul_pos (mul_pos hC hK) ht, sq_nonneg (K * t),
+    mul_le_mul_of_nonneg_left (le_abs_self (b ⬝ᵥ h *ᵥ b)) (sq_nonneg t)]
+
+/-- **THEOREM** (an atom obstructs an ellipsoid). If `μ{b} ≠ 0` for some `b ≠ 0`, `N²` is not a
+positive-definite quadratic form. No moment hypothesis is needed: if `N²` is a positive-definite
+quadratic form, every count is finite and positive off zero, so every count is integrable and the
+atom finite. -/
+theorem atom_not_quadratic {b : Fin 3 → ℝ} (hb : b ≠ 0) (ha : μ {b} ≠ 0) :
+    ¬ ∃ h : Matrix (Fin 3) (Fin 3) ℝ, h.PosDef ∧ ∀ x, linkCount μ x ^ 2 = x ⬝ᵥ h *ᵥ x := by
+  rintro ⟨h, hh, hq⟩
+  have hI : ∀ x, Integrable (fun m : Fin 3 → ℝ => |m ⬝ᵥ x|) μ := fun x => by
+    by_contra hx
+    have hx0 : x ≠ 0 := by rintro rfl; simp at hx
+    simpa [← hq, linkCount, integral_undef hx] using hh.dotProduct_mulVec_pos hx0
+  have hbb : 0 < b ⬝ᵥ b :=
+    (dot_self_nonneg b).lt_of_ne fun e => hb (dotProduct_self_eq_zero.1 e.symm)
+  have hfin : μ {b} < ⊤ :=
+    (measure_mono (Set.singleton_subset_iff.2 (by simp [le_abs_self]))).trans_lt
+      ((hI b).measure_norm_ge_lt_top hbb)
+  obtain ⟨x₀, hx₀, horth⟩ := exists_orth b
+  exact kink_not_quadratic (N := linkCount μ) hx₀ (integral_nonneg fun _ => abs_nonneg _)
+    (mul_pos (ENNReal.toReal_pos ha hfin.ne) hbb) (fun t ht => atom_kink hI horth ht.le) ⟨h, hh, hq⟩
+
+/-- **THEOREM**. If a metric has the areas `N(u × v)`, then `N²` is a positive-definite quadratic
+form in the bivector. -/
+theorem quadratic_of_metric {N : (Fin 3 → ℝ) → ℝ}
+    (hm : ∃ g : Matrix (Fin 3) (Fin 3) ℝ, g.PosDef ∧ ∀ u v, gram g u v = N (u ⨯₃ v) ^ 2) :
+    ∃ h : Matrix (Fin 3) (Fin 3) ℝ, h.PosDef ∧ ∀ x, N x ^ 2 = x ⬝ᵥ h *ᵥ x := by
+  obtain ⟨g, hg, H⟩ := hm
+  obtain ⟨h, hh, hA⟩ :=
+    (areas_exist_iff fun u v => N (u ⨯₃ v) ^ 2).1 ⟨g, hg, fun u v => (H u v).symm⟩
+  refine ⟨h, hh, fun x => ?_⟩
+  obtain ⟨u, v, rfl⟩ := cross_surj x
+  exact hA u v
+
+/-- **THEOREM** (an exchange with an atom gives no metric). If `μ{b} ≠ 0` for some `b ≠ 0`, no
+metric has the link counts as its areas. -/
+theorem atom_links_not_metric {b : Fin 3 → ℝ} (hb : b ≠ 0) (ha : μ {b} ≠ 0) :
+    ¬ ∃ g : Matrix (Fin 3) (Fin 3) ℝ, g.PosDef ∧ ∀ u v, gram g u v = linkCount μ (u ⨯₃ v) ^ 2 :=
+  fun hm => atom_not_quadratic hb ha (quadratic_of_metric hm)
+
+/-- **THEOREM** (a metric's exchange has no atom off the origin). -/
+theorem metric_links_no_atom
+    (hm : ∃ g : Matrix (Fin 3) (Fin 3) ℝ, g.PosDef ∧ ∀ u v, gram g u v = linkCount μ (u ⨯₃ v) ^ 2)
+    {b : Fin 3 → ℝ} (hb : b ≠ 0) : μ {b} = 0 :=
+  of_not_not fun ha => atom_links_not_metric hb ha hm
+
 /-- **THEOREM** (finitely many link directions: the squared count is never a positive-definite
-quadratic form). -/
+quadratic form). The finite case of `atom_not_quadratic`. -/
 theorem atomCount_not_quadratic {ι : Type*} [Fintype ι] (n : ι → Fin 3 → ℝ) (w : ι → ℝ)
     (hw : ∀ i, 0 ≤ w i) (i₀ : ι) (hw0 : 0 < w i₀) (hn0 : n i₀ ≠ 0) :
     ¬ ∃ h : Matrix (Fin 3) (Fin 3) ℝ, h.PosDef ∧ ∀ x, atomCount n w x ^ 2 = x ⬝ᵥ h *ᵥ x := by
-  rintro ⟨h, hh, hq⟩
-  set N := atomCount n w with hN
-  obtain ⟨x₀, hx0, horth⟩ := exists_orth (n i₀)
-  set b := n i₀
-  have hbb : 0 < b ⬝ᵥ b := by
-    have : b ⬝ᵥ b ≠ 0 := fun h => hn0 (dotProduct_self_eq_zero.1 h)
-    exact lt_of_le_of_ne (dot_self_nonneg b) (Ne.symm this)
-  have Nnn : ∀ x, 0 ≤ N x := fun x =>
-    Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (abs_nonneg _)
-  have qpos : 0 < x₀ ⬝ᵥ h *ᵥ x₀ := by simpa using hh.dotProduct_mulVec_pos hx0
-  have Cpos : 0 < N x₀ := by
-    rcases (Nnn x₀).lt_or_eq with h' | h'
-    · exact h'
-    · have := hq x₀; rw [← h'] at this; linarith
-  set K := w i₀ * (b ⬝ᵥ b)
-  have hK : 0 < K := mul_pos hw0 hbb
-  -- the first-order kink
-  have kink : ∀ ε : ℝ, 0 < ε → 2 * N x₀ + 2 * K * ε ≤ N (x₀ + ε • b) + N (x₀ - ε • b) := by
-    intro ε hε
-    have term : ∀ i, 0 ≤ w i * (|n i ⬝ᵥ x₀ + ε * (n i ⬝ᵥ b)| + |n i ⬝ᵥ x₀ - ε * (n i ⬝ᵥ b)| -
-        2 * |n i ⬝ᵥ x₀|) := fun i => by
-      apply mul_nonneg (hw i)
-      have := abs_add_le (n i ⬝ᵥ x₀ + ε * (n i ⬝ᵥ b)) (n i ⬝ᵥ x₀ - ε * (n i ⬝ᵥ b))
-      rw [show n i ⬝ᵥ x₀ + ε * (n i ⬝ᵥ b) + (n i ⬝ᵥ x₀ - ε * (n i ⬝ᵥ b)) = 2 * (n i ⬝ᵥ x₀)
-        by ring, abs_mul, abs_two] at this
-      linarith
-    have hsum : N (x₀ + ε • b) + N (x₀ - ε • b) - 2 * N x₀ =
-        ∑ i, w i * (|n i ⬝ᵥ x₀ + ε * (n i ⬝ᵥ b)| + |n i ⬝ᵥ x₀ - ε * (n i ⬝ᵥ b)| -
-          2 * |n i ⬝ᵥ x₀|) := by
-      simp only [hN, atomCount, dotProduct_add, dotProduct_sub, dotProduct_smul, smul_eq_mul,
-        Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    have single := Finset.single_le_sum (fun i _ => term i) (Finset.mem_univ i₀)
-    have e0 : n i₀ ⬝ᵥ x₀ = 0 := horth
-    simp only [e0, zero_add, zero_sub, abs_neg, abs_zero, mul_zero, sub_zero] at single
-    rw [abs_of_pos (mul_pos hε hbb)] at single
-    have : w i₀ * (ε * (b ⬝ᵥ b) + ε * (b ⬝ᵥ b)) = 2 * K * ε := by ring
-    linarith
-  -- the parallelogram law for the quadratic form
-  set γ := b ⬝ᵥ h *ᵥ b
-  set C := N x₀
-  set ε := C * K / (|γ| + 1)
-  have hε : 0 < ε := by positivity
-  have par : N (x₀ + ε • b) ^ 2 + N (x₀ - ε • b) ^ 2 = 2 * C ^ 2 + 2 * ε ^ 2 * γ := by
-    rw [hq, hq, hq, qform_parallelogram, qform_smul]; ring
-  have k := kink ε hε
-  set A := N (x₀ + ε • b)
-  set B := N (x₀ - ε • b)
-  have hAB : (2 * C + 2 * K * ε) ^ 2 ≤ (A + B) ^ 2 := by
-    have : 0 ≤ 2 * C + 2 * K * ε := by positivity
-    nlinarith
-  have hsq : (A + B) ^ 2 ≤ 2 * (A ^ 2 + B ^ 2) := by nlinarith [sq_nonneg (A - B)]
-  have h8 : 8 * C * K * ε + 4 * K ^ 2 * ε ^ 2 ≤ 4 * ε ^ 2 * γ := by nlinarith
-  have key : 2 * C * K ≤ ε * γ := by
-    have : ε * (2 * C * K) ≤ ε * (ε * γ) := by nlinarith [mul_nonneg (sq_nonneg K) (sq_nonneg ε)]
-    exact le_of_mul_le_mul_left this hε
-  have hγ : ε * γ ≤ ε * |γ| := mul_le_mul_of_nonneg_left (le_abs_self γ) hε.le
-  have hlt : ε * |γ| < C * K := by
-    have h1 : 0 < |γ| + 1 := by positivity
-    have : ε * (|γ| + 1) = C * K := by
-      simp only [ε]; field_simp
-    nlinarith [abs_nonneg γ]
-  nlinarith [mul_pos Cpos hK]
+  have e : atomCount n w =
+      linkCount (Measure.sum fun i => ((w i).toNNReal : ENNReal) • Measure.dirac (n i)) := by
+    funext x; rw [linkCount_atoms]; congr; funext i; exact (Real.coe_toNNReal _ (hw i)).symm
+  rw [e]
+  refine atom_not_quadratic hn0 fun h0 => (not_le.2 hw0) ?_
+  rw [Measure.sum_apply _ (measurableSet_singleton _), tsum_eq_zero_iff] at h0
+  simpa using h0 i₀
 
 /-- **THEOREM** (finitely many link directions give no metric). No positive-definite form has as
 the area of every parallelogram the link count of finitely many directions. -/
 theorem finite_links_not_metric {ι : Type*} [Fintype ι] (n : ι → Fin 3 → ℝ) (w : ι → ℝ)
     (hw : ∀ i, 0 ≤ w i) (i₀ : ι) (hw0 : 0 < w i₀) (hn0 : n i₀ ≠ 0) :
     ¬ ∃ g : Matrix (Fin 3) (Fin 3) ℝ, g.PosDef ∧
-      ∀ u v, gram g u v = atomCount n w (u ⨯₃ v) ^ 2 := by
-  intro hex
-  obtain ⟨h, hh, hA⟩ := (areas_exist_iff fun u v => atomCount n w (u ⨯₃ v) ^ 2).1
-    (by obtain ⟨g, hg, H⟩ := hex; exact ⟨g, hg, fun u v => (H u v).symm⟩)
-  refine atomCount_not_quadratic n w hw i₀ hw0 hn0 ⟨h, hh, fun x => ?_⟩
-  obtain ⟨u, v, rfl⟩ := cross_surj x
-  exact hA u v
+      ∀ u v, gram g u v = atomCount n w (u ⨯₃ v) ^ 2 :=
+  fun hm => atomCount_not_quadratic n w hw i₀ hw0 hn0 (quadratic_of_metric hm)
 
 /-- **THEOREM** (the same for a measure with finitely many atoms). -/
 theorem finite_measure_links_not_metric {ι : Type*} [Fintype ι] (n : ι → Fin 3 → ℝ)
@@ -206,6 +252,66 @@ theorem finite_measure_links_not_metric {ι : Type*} [Fintype ι] (n : ι → Fi
       linkCount (Measure.sum fun i => (w i : ENNReal) • Measure.dirac (n i)) (u ⨯₃ v) ^ 2 := by
   simp only [linkCount_atoms]
   exact finite_links_not_metric n _ (fun i => (w i).2) i₀ (by exact_mod_cast hw0) hn0
+
+/-- **THEOREM** (a near-metric count nearly obeys the parallelogram law). If `H` is positive
+semidefinite and `|N x − ‖x‖_H| ≤ ε ‖x‖_H` for every `x`, where `‖x‖_H = √(xᵀHx)`, then
+`|N(x + y)² + N(x − y)² − 2N(x)² − 2N(y)²| ≤ 4(2ε + ε²)(‖x‖_H² + ‖y‖_H²)`. No sign condition on
+`ε` is needed (for `ε < 0` the hypothesis forces `N = 0` and `xᵀHx = 0`). -/
+theorem parallelogram_defect_le {n : ℕ} {N : (Fin n → ℝ) → ℝ} {H : Matrix (Fin n) (Fin n) ℝ}
+    (hH : H.PosSemidef) {ε : ℝ}
+    (hN : ∀ x, |N x - Real.sqrt (x ⬝ᵥ H *ᵥ x)| ≤ ε * Real.sqrt (x ⬝ᵥ H *ᵥ x))
+    (x y : Fin n → ℝ) :
+    |N (x + y) ^ 2 + N (x - y) ^ 2 - 2 * N x ^ 2 - 2 * N y ^ 2| ≤
+      4 * (2 * ε + ε ^ 2) * (x ⬝ᵥ H *ᵥ x + y ⬝ᵥ H *ᵥ y) := by
+  have key : ∀ a s : ℝ, 0 ≤ s → |a - s| ≤ ε * s → |a ^ 2 - s ^ 2| ≤ (2 * ε + ε ^ 2) * s ^ 2 := by
+    intro a s hs h
+    obtain ⟨h1, h2⟩ := abs_le.1 h
+    have h1' := neg_le_iff_add_nonneg.1 h1
+    have h2' := sub_nonneg.2 h2
+    rw [abs_le]; constructor <;> nlinarith [mul_nonneg hs h1', mul_nonneg hs h2',
+      mul_nonneg h1' h2', sq_nonneg (a - s)]
+  have pt : ∀ z, |N z ^ 2 - z ⬝ᵥ H *ᵥ z| ≤ (2 * ε + ε ^ 2) * (z ⬝ᵥ H *ᵥ z) := fun z => by
+    have hq : 0 ≤ z ⬝ᵥ H *ᵥ z := by simpa using hH.dotProduct_mulVec_nonneg z
+    simpa [Real.sq_sqrt hq] using key _ _ (Real.sqrt_nonneg _) (hN z)
+  have par : (x + y) ⬝ᵥ H *ᵥ (x + y) + (x - y) ⬝ᵥ H *ᵥ (x - y) =
+      2 * (x ⬝ᵥ H *ᵥ x) + 2 * (y ⬝ᵥ H *ᵥ y) := by
+    simp only [mulVec_add, mulVec_sub, dotProduct_add, dotProduct_sub, add_dotProduct,
+      sub_dotProduct]; ring
+  have := congrArg (HMul.hMul (2 * ε + ε ^ 2)) par
+  obtain ⟨a1, a2⟩ := abs_le.1 (pt (x + y)); obtain ⟨b1, b2⟩ := abs_le.1 (pt (x - y))
+  obtain ⟨c1, c2⟩ := abs_le.1 (pt x); obtain ⟨d1, d2⟩ := abs_le.1 (pt y)
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- The six cubic link directions `±eᵢ`. -/
+def sixDir : Fin 6 → Fin 3 → ℝ :=
+  ![Pi.single 0 1, Pi.single 1 1, Pi.single 2 1, -Pi.single 0 1, -Pi.single 1 1, -Pi.single 2 1]
+
+/-- The six cubic link directions, each with weight `1/6`. -/
+noncomputable def sixAxes : Measure (Fin 3 → ℝ) :=
+  Measure.sum fun i : Fin 6 => ((1 / 6 : NNReal) : ENNReal) • Measure.dirac (sixDir i)
+
+/-- **THEOREM**. The six directions have mean zero. -/
+theorem sixAxes_mean (u : Fin 3 → ℝ) : ∫ n, n ⬝ᵥ u ∂sixAxes = 0 := by
+  rw [sixAxes, integral_sum_dirac fun _ => ENNReal.coe_ne_top, tsum_fintype]
+  simp [Fin.sum_univ_succ, sixDir]; ring
+
+/-- **THEOREM** (covariance proportional to the identity). `∫ (n · u)(n · v) = (u · v)/3`. -/
+theorem sixAxes_covariance (u v : Fin 3 → ℝ) :
+    ∫ n, (n ⬝ᵥ u) * (n ⬝ᵥ v) ∂sixAxes = (u ⬝ᵥ v) / 3 := by
+  rw [sixAxes, integral_sum_dirac fun _ => ENNReal.coe_ne_top, tsum_fintype]
+  simp [Fin.sum_univ_succ, sixDir, dotProduct]; ring
+
+/-- **THEOREM**. The six directions count the cubic link area, `N(x) = cubicLinkArea x / 3`. -/
+theorem linkCount_sixAxes (x : Fin 3 → ℝ) : linkCount sixAxes x = cubicLinkArea x / 3 := by
+  rw [sixAxes, linkCount_atoms]
+  simp [atomCount, sixDir, cubicLinkArea, Fin.sum_univ_succ]; ring
+
+/-- **THEOREM** (a covariance proportional to the identity does not give a metric). `sixAxes`
+has mean zero and covariance `(u · v)/3` (`sixAxes_mean`, `sixAxes_covariance`), yet no metric has its counts as areas. -/
+theorem sixAxes_not_metric :
+    ¬ ∃ g : Matrix (Fin 3) (Fin 3) ℝ, g.PosDef ∧
+      ∀ u v, gram g u v = linkCount sixAxes (u ⨯₃ v) ^ 2 :=
+  finite_measure_links_not_metric sixDir (fun _ => 1 / 6) 0 (by norm_num) (by simp [sixDir])
 
 /-! ## A continuum of directions -/
 
@@ -218,7 +324,7 @@ def Isotropic (μ : Measure (Fin 3 → ℝ)) : Prop :=
 
 theorem reflect_dot (v m x : Fin 3 → ℝ) : reflect v m ⬝ᵥ x = m ⬝ᵥ reflect v x := by
   simp only [reflect, sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul,
-    smul_eq_mul, dotProduct_comm x v, dotProduct_comm v m]
+    smul_eq_mul, dotProduct_comm x v]
   ring
 
 theorem reflect_continuous (v : Fin 3 → ℝ) : Continuous (reflect v) := by
@@ -256,7 +362,7 @@ theorem linkCount_isotropic {μ : Measure (Fin 3 → ℝ)} (hμ : Isotropic μ) 
   have hr2 : r ^ 2 = x ⬝ᵥ x := Real.sq_sqrt (dot_self_nonneg x)
   set m := r • e₀
   set v := m - x
-  have hmm : m ⬝ᵥ m = r ^ 2 := by simp [m, dotProduct_smul, smul_dotProduct]; ring
+  have hmm : m ⬝ᵥ m = r ^ 2 := by simp [m, dotProduct_smul]; ring
   by_cases hv : v = 0
   · have : x = m := (sub_eq_zero.1 hv).symm
     rw [this, linkCount_smul_e₀ μ hr]; ring
@@ -441,9 +547,20 @@ end Unification.RegistrationCore.LinkCrofton
 #print axioms Unification.RegistrationCore.LinkCrofton.cross_surj
 #print axioms Unification.RegistrationCore.LinkCrofton.qform_parallelogram
 #print axioms Unification.RegistrationCore.LinkCrofton.qform_smul
+#print axioms Unification.RegistrationCore.LinkCrofton.atom_kink
+#print axioms Unification.RegistrationCore.LinkCrofton.kink_not_quadratic
+#print axioms Unification.RegistrationCore.LinkCrofton.atom_not_quadratic
+#print axioms Unification.RegistrationCore.LinkCrofton.quadratic_of_metric
+#print axioms Unification.RegistrationCore.LinkCrofton.atom_links_not_metric
+#print axioms Unification.RegistrationCore.LinkCrofton.metric_links_no_atom
 #print axioms Unification.RegistrationCore.LinkCrofton.atomCount_not_quadratic
 #print axioms Unification.RegistrationCore.LinkCrofton.finite_links_not_metric
 #print axioms Unification.RegistrationCore.LinkCrofton.finite_measure_links_not_metric
+#print axioms Unification.RegistrationCore.LinkCrofton.parallelogram_defect_le
+#print axioms Unification.RegistrationCore.LinkCrofton.sixAxes_mean
+#print axioms Unification.RegistrationCore.LinkCrofton.sixAxes_covariance
+#print axioms Unification.RegistrationCore.LinkCrofton.linkCount_sixAxes
+#print axioms Unification.RegistrationCore.LinkCrofton.sixAxes_not_metric
 #print axioms Unification.RegistrationCore.LinkCrofton.reflect_dot
 #print axioms Unification.RegistrationCore.LinkCrofton.reflect_continuous
 #print axioms Unification.RegistrationCore.LinkCrofton.linkCount_reflect

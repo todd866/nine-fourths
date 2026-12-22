@@ -302,6 +302,7 @@ import Unification.Handover
 import Unification.RegistrationHeat.AreaMetricLorentz
 import Unification.RegistrationHeat.LinkCrofton
 import Unification.RegistrationHeat.LinkMetricField
+import Unification.RegistrationHeat.AreaFormDimension
 import Unification.RegistrationHeat.AlignmentThreshold
 import Unification.RegistrationHeat.AlignmentDensity
 import Unification.RegistrationHeat.FoldThermo
@@ -327,6 +328,7 @@ import Unification.Geometry.NormalJet
 import Unification.RegistrationHeat.BoostedDeficit
 import Unification.RegistrationHeat.RindlerModes
 import Unification.RegistrationHeat.BlindIsotropy
+import Unification.RegistrationHeat.LinkGaussian
 import Unification.RegistrationHeat.FrameBlindArea
 import Unification.RegistrationHeat.SpacelikeOrbit
 import Unification.RegistrationHeat.HotSide
