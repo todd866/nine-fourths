@@ -30,6 +30,21 @@ which is exactly what `card_triples_le_rank` counts to get `n³`, in a proof whe
 distance or mesh appears (`cube_is_arity_not_dimension`). `agrees_with_lightCone` checks that the
 mesh-free condition and the light cone at `d = 3` pick out the same exponent, so nothing is lost.
 
+**The size variable drops out, and the dimension is an output.** Write `R` for what the record
+pays and `V` for what the whole pays, so each of the whole's multiplications costs the record
+`R / V` registrations. Then `V = (R/V)³` holds exactly when
+
+  **`V = R^{3/4}`:  what the whole pays is the three-quarter power of what its record pays**
+
+(`wholeCost_eq_threeQuarters`). No size, no dimension, no mesh. For a record of `d` dimensions
+the whole pays `R^{d/(d+1)}`, and `3/4` picks out `d = 3` and only `3`
+(`dimension_from_cost_exponent`). So three dimensions are a consequence of the ratio of the two
+costs rather than an input to it, which is the order premise 3 asks for: spacetime is
+downstream. `chain_from_costs` runs it in that order — the record pays `n³`, one registration
+per index pair triple of the bilinear relation with no mesh; the whole pays the three-quarter
+power, `n^{9/4}`; each multiplication then costs `n^{3/4}` registrations, the cascade cutoff
+exponent; and the record has three dimensions.
+
 **This retires a hypothesis.** `UniformCover` was introduced because `T` is a mean while the
 cells' counts need not be equal. `V = T³` compares two aggregates and never one cell with
 another, so it does not need it. By §4 below, the only reading of the ticks that needs

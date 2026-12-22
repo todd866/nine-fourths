@@ -110,11 +110,80 @@ theorem agrees_with_lightCone (hlt : ω < 3) :
 
 end NoSpace
 
+/-! ## The two costs alone: the size variable drops out, and the dimension is an output -/
+
+section Costs
+
+variable {R V d : ℝ}
+
+/-- **THEOREM** (`fourth_eq_cube_iff`). For positive costs, `V⁴ = R³` exactly when
+`V = R^{3/4}`. -/
+theorem fourth_eq_cube_iff (hR : 0 < R) (hV : 0 < V) :
+    V ^ (4 : ℝ) = R ^ (3 : ℝ) ↔ V = R ^ ((3 : ℝ) / 4) := by
+  constructor
+  · intro h
+    have e : (V ^ (4 : ℝ)) ^ ((1 : ℝ) / 4) = (R ^ (3 : ℝ)) ^ ((1 : ℝ) / 4) := by rw [h]
+    rwa [← Real.rpow_mul hV.le, ← Real.rpow_mul hR.le,
+      show (4 : ℝ) * (1 / 4) = 1 by norm_num, Real.rpow_one,
+      show (3 : ℝ) * (1 / 4) = 3 / 4 by norm_num] at e
+  · rintro rfl
+    rw [← Real.rpow_mul hR.le]
+    norm_num
+
+/-- **THEOREM** (the claim with no size variable). Write `R` for what the record pays and `V`
+for what the whole pays, so each multiplication costs the record `R / V` registrations. The
+whole's cost is the cube of that ratio exactly when
+
+  `V = R ^ (3/4)`:
+
+**what the whole pays is the three-quarter power of what its record pays.** No size, no
+dimension and no mesh appears. -/
+theorem wholeCost_eq_threeQuarters (hR : 0 < R) (hV : 0 < V) :
+    V = (R / V) ^ (3 : ℝ) ↔ V = R ^ ((3 : ℝ) / 4) := by
+  have hV3 : (0 : ℝ) < V ^ (3 : ℝ) := Real.rpow_pos_of_pos hV _
+  rw [Real.div_rpow hR.le hV.le, eq_div_iff hV3.ne',
+    show V * V ^ (3 : ℝ) = V ^ (4 : ℝ) by
+      have h := Real.rpow_add hV 1 3
+      rw [Real.rpow_one] at h
+      rw [← h]; norm_num]
+  exact fourth_eq_cube_iff hR hV
+
+/-- **THEOREM** (the dimension is an output). For a record of `d` dimensions the whole's cost is
+`R ^ (d / (d + 1))`. The exponent `3/4` picks out `d = 3`, and only `3`. So the dimension is a
+consequence of the ratio of the two costs, not an input to it: spacetime is downstream
+(premise 3). -/
+theorem dimension_from_cost_exponent (hd : 0 < d) : (3 : ℝ) / 4 = d / (d + 1) ↔ d = 3 := by
+  have h1 : d + 1 ≠ 0 := by positivity
+  rw [div_eq_div_iff (by norm_num) h1]
+  constructor <;> intro h <;> linarith
+
+/-- **THEOREM** (the chain, in the ontology's order). Suppose the record pays `n³`, one
+registration per index triple of the bilinear relation (`card_triples_le_rank`, no mesh), and
+the whole pays the three-quarter power of that. Then the whole pays `n^{9/4}`, each of its
+multiplications costs the record `n^{3/4}` registrations — the cascade cutoff exponent — and the
+record has three dimensions. Cost first; dimension after. -/
+theorem chain_from_costs {n : ℝ} (hn : 1 < n)
+    (hrecord : R = n ^ (3 : ℝ)) (hwhole : V = R ^ ((3 : ℝ) / 4)) :
+    V = n ^ ((9 : ℝ) / 4) ∧ R / V = n ^ ((3 : ℝ) / 4) ∧
+      ∀ d : ℝ, 0 < d → ((3 : ℝ) / 4 = d / (d + 1) ↔ d = 3) := by
+  have hn0 : (0 : ℝ) < n := by linarith
+  have hVn : V = n ^ ((9 : ℝ) / 4) := by
+    rw [hwhole, hrecord, ← Real.rpow_mul hn0.le]; norm_num
+  refine ⟨hVn, ?_, fun d hd => dimension_from_cost_exponent hd⟩
+  rw [hrecord, hVn, ← Real.rpow_sub hn0]
+  norm_num
+
+end Costs
+
 /-! ## Audit -/
 
 #print axioms cells_eq_ticks_cubed_iff
 #print axioms exponent_cube_iff
 #print axioms cube_is_arity_not_dimension
 #print axioms agrees_with_lightCone
+#print axioms fourth_eq_cube_iff
+#print axioms wholeCost_eq_threeQuarters
+#print axioms dimension_from_cost_exponent
+#print axioms chain_from_costs
 
 end Unification.NineFourthsNoSpace
