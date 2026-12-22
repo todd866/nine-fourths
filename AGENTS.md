@@ -5,3 +5,5 @@ Check the [open work claims](https://github.com/todd866/nine-fourths/issues?q=is
 [CONTRIBUTING.md](CONTRIBUTING.md) describes how to claim a path, coordinate shared Lean imports and audits, verify a change, and leave a handoff.
 
 Before physics work, read [docs/ONTOLOGY.md](docs/ONTOLOGY.md): the programme's standing premises in plain words. Reason from them; do not rediscover or re-explain them. If the author states a premise that is missing there, add it.
+
+Before calling a mathematical result open, conjectural or proved, check [docs/EXTERNAL_RESULTS.md](docs/EXTERNAL_RESULTS.md), and add a row there when a new result appears.
