@@ -2,6 +2,8 @@
 
 Read this before working on physics in this repository. These are the programme's standing premises, as its author has stated them. Reason from them. Do not rediscover them, re-explain them back, or attach caveats that restate them. Technical premises and what is derived from what are in [PREMISES.md](PREMISES.md); this page is the picture they serve.
 
+> **Standalone formal distillation:** See **[`todd866/dimensional-unification`](https://github.com/todd866/dimensional-unification)** (`S0`–`S11`, `3,335` lines, Mathlib only) for the minimal self-contained Lean 4 ontology spine from homogeneous `∞`-D substrate through folds, prime thermodynamics, living ingress, Stinespring dephasing, horizon area/bit, and dark-bulk relaxation windows.
+
 ## Premises
 
 0. **Change is upstream of time.** A reversible system has change but no time. Measurement is dimensional collapse: degrees of freedom that were distinct are identified, irreversibly. Time is the count of those collapses. So change comes first, measurement second, time third; nothing needs time in order to change.

@@ -2,6 +2,8 @@
 
 **Core question:** What is actually proved with zero physical assumptions, what is conditional on $\omega = 9/4$ (from a 2026 preprint), what depends on `P`, `H1`, or `H2`, and how are the hardest objections answered?
 
+> **Standalone fast-track:** See **[`todd866/dimensional-unification`](https://github.com/todd866/dimensional-unification)** (`S7_DimensionalClassification.lean`, [`Capstone.lean`](https://github.com/todd866/dimensional-unification/blob/main/DimensionalUnification/Capstone.lean) 65-theorem axiom audit, and [`docs/ANOMALIES_AND_PREDICTIONS.md`](https://github.com/todd866/dimensional-unification/blob/main/docs/ANOMALIES_AND_PREDICTIONS.md) warrant grading).
+
 ### 1. Epistemic separation in Lean 4
 Every premise is an explicit theorem argument or `structure` field — **zero** global Lean `axiom` declarations exist beyond `{propext, Classical.choice, Quot.sound}`:
 - **Tier 1 — Pure mathematics (0 physical premises):** Cut-vs-whole rank separation (`Whole.cuts_do_not_fix_whole`), separating test (`Whole.witness_not_limit_of_simultaneous_diagonal`), 3D Lie-bracket jet classification (`Whole.no_higher_solenoidal_law`), Galerkin no-excess (`Unification.Triads.galerkin_no_excess`), Zeitlin restriction (`Unification.OmegaMoves.matrixMul_restricts_commutator`), continuum infinite border rank (`Unification.InfiniteWhole.fullSymTriadLaw_borderRank_eq_top`), loop reconstruction (`Unification.LoopsDetermine.loopRecords_determine_up_to_conjugacy`), and exact Rényi-2 Page / `[[3,1,2]]` qutrit decoupling (`Unification.PageCurve.qutritCode_all_three_cuts_maximally_mixed`).

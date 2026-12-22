@@ -4,8 +4,11 @@ Explanatory guides to the Lean 4 + Mathlib formalisation in `Whole/`, `Unificati
 
 Every route through the library ends at [`Unification.Spine.emergent_spacetime`](../lean/mathlib/Unification/Spine.lean), and earlier bundles are steps toward it.
 
+> **Compact standalone companion:** For a fast, Mathlib-only entry point (`3,335` lines, `S0`–`S11`, `65` core + `18` domain audited Lean theorems, pure-`std` Rust evaluators, and an 8-page plain-English Field Guide PDF), see **[`todd866/dimensional-unification`](https://github.com/todd866/dimensional-unification)**.
+
 | Document | Scope | Primary Lean modules |
 | --- | --- | --- |
+| [`dimensional-unification`](https://github.com/todd866/dimensional-unification) | Standalone distilled physics unification spine (`S0`–`S11`), 6 granular science bridges (`domains/`), Rust evaluators, Field Guide PDF, and 4 publication tracks | External repo (`Mathlib v4.36.0` only) |
 | [JACOBSON.md](JACOBSON.md) | Machine-checked formalization of the logical structure of the derivation of Einstein's field equation from local Rindler horizon thermodynamics (Jacobson 1995), coordinate curvature and focusing from the metric, the past-horizon sign check, verification commands, and extensions | `Unification/Jacobson.lean`, `Unification/Geometry.lean`, `Unification/Chain.lean` |
 | [MAP.md](MAP.md) | Dependency diagram of the full library from `Whole/` through the clock theorem and each bridge to `Unification.Chain.unification` and `Unification.Quantum.quantum_from_nine_fourths`, plus a complete table of premises, hypotheses, and named principles against the theorems that use them | `Whole/*.lean`, `Unification/*.lean`, `Unification/Quantum/*.lean`, `Speculative/*.lean` |
 | [SIGNIFICANCE.md](SIGNIFICANCE.md) | What each result proves, why it matters, what was not known or not machine-checked before, and a plain accounting of what the formalisation does not show | `Whole/*.lean`, `Unification/*.lean`, `Unification/Quantum/*.lean` |
