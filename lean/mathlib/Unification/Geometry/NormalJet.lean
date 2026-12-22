@@ -4,52 +4,23 @@ import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
-# The small ball of a slice from its curvature at the centre: only the scalar enters (section AN, step 1)
+# Small spheres and balls of a slice of space, to second order
 
-Section AN of `docs/archive/REGISTRATION_HEAT_LOG.md`. Section AE proved the fixed-volume area
-deficit of a small ball for slices of constant curvature. A slice that is not constant-curvature
-(the slice orthogonal to a boosted rest frame) is described at its centre `p` by its 2-jet in normal
-coordinates, `h_ij(x) = δ_ij − ⅓ R_ikjl x^k x^l` (DEFINITION of the 2-jet with curvature tensor
-`R_ikjl`, `jetMetric`; COMPARISON: Riemann normal coordinates). Here the ball's volume and the
-sphere's area are computed from that jet, and only the scalar curvature `R` survives.
+**Given.** The curvature tensor of a three-dimensional slice at a point (`SliceCurvature`), and a slice of space (`Slice`)
+whose metric in normal coordinates there is `δᵢⱼ - ⅓ R_ikjl xᵏ xˡ` to second order (`jetMetric`).
 
-**The model.** `SliceCurvature`: a tensor `R_ikjl` on `Fin 3` with the antisymmetries of a Riemann
-tensor. `ric k l = Σᵢ R_ikil`, `scal = Σ_k ric k k`.
-* `jetMetric_radial` (THEOREM): `h(x) x = x` exactly. The radial direction is unit and orthogonal to
-  the coordinate spheres (Gauss's lemma holds exactly for the jet), so the area of the coordinate
-  sphere of radius `r` is `dV/dr`.
-* `jetMetric_trace` (THEOREM): `tr h(x) = 3 − ⅓ Ric(x, x)`. `det_jet` (THEOREM):
-  `det h(t x) = 1 − ⅓ t² Ric(x, x) + t⁴ c₂ + t⁶ c₃`. `sqrt_det_jet` (THEOREM): along every ray,
-  `|√det h(t x) − (1 − t² Ric(x, x)/6)| ≤ M' t⁴` with an explicit `M'`: the volume density to second
-  order is `jetDensity x = 1 − Ric(x, x)/6`.
-* `ball_moment` (THEOREM): `∫_{|x|<r} xᵢ xⱼ = δᵢⱼ · 4πr⁵/15` on Euclidean `ℝ³`
-  (`integral_fun_norm_addHaar` for the trace; reflections and swaps, which preserve Lebesgue
-  measure and the ball, for the rest).
-* `jetVolume S r = ∫_{|x|<r} jetDensity` (DEFINITION: the ball's volume to second order);
-  `jetArea S r = d/dr jetVolume S r` (DEFINITION: the sphere's area, by `jetMetric_radial`).
-  `jetVolume_eq`: `jetVolume = (4π/3) r³ (1 − R r²/30)`; `jetArea_eq`:
-  `jetArea = 4π r² (1 − R r²/18)`. `only_scalar`: two slices with the same scalar curvature have
-  the same jet volume and jet area: the trace-free Ricci tensor drops out.
-* `constCurv`, `scal_constCurv`: the constant-curvature tensor `k(δᵢⱼδₖₗ − δᵢₗδₖⱼ)` has `R = 6k`;
-  `ae_check_area`, `ae_check_volume`: AE's exact areas and volumes agree with the jet's to
-  `4πk²r⁶/15` and `πk²r⁷/30`.
-* `polyVolume K r = (4π/3)(r³ − Kr⁵/5)`, `polyArea K r = 4π(r² − Kr⁴/3)`, `K = R/6`.
-  `exists_poly_fixed_volume`, `poly_deficit_bound`: at fixed volume, with `16|K|ℓ² ≤ 1` and the
-  radius at most `2ℓ`, `|δA + (4πℓ⁴/15)(R/2)| ≤ (6π/5)(R/6)²ℓ⁶`. `jet_deficit`: the same for
-  `jetArea`, `jetVolume`.
+**Proved.** `density_lim`: its volume density is `1 - Ric(x, x)/6` to second order. `Slice.mean_lims`: the means of the density
+over small spheres and balls; only the scalar curvature enters. `equal_volume`: a small sphere that holds the volume of a flat
+ball falls short of the flat sphere by half the scalar curvature, for each unit of the ball's weight. `Slice.round`,
+`Slice.exists_radii`: slices of any curvature exist, and each has balls of every small volume.
 
-**What is not shown.** That the jet is the 2-jet of an actual metric in normal coordinates, and the
-remainder beyond second order for a metric that is not exactly quadratic: the volume and area here
-are those of the second-order density (stated as such), not of `√det h` itself. The pointwise
-remainder of the density along rays is `sqrt_det_jet`; its integral over the ball and the induced
-surface measure of the coordinate sphere are not formalised.
+These are limits. No error bound is given for a sphere of one given size.
 -/
 
 open MeasureTheory Metric Real
 
 namespace Unification.Geometry.NormalJet
 
-open Unification.Geometry.SmallBall
 open Unification.EntanglementEquilibrium (areaDeficitCoefficient)
 
 noncomputable section
@@ -83,36 +54,6 @@ def jetMetric (x : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
 /-- The second-order volume density: `1 − Ric(x, x)/6`. -/
 def jetDensity (x : Fin 3 → ℝ) : ℝ := 1 - S.ricQ x / 6
 
-/-- **THEOREM** (Gauss's lemma for the jet, exact). `h(x) x = x`. -/
-theorem jetMetric_radial (x : Fin 3 → ℝ) (i : Fin 3) :
-    ∑ j, S.jetMetric x i j * x j = x i := by
-  have hz : ∀ k, ∑ j, ∑ l, S.R i k j l * x j * x l = 0 := by
-    intro k
-    set T := ∑ j, ∑ l, S.R i k j l * x j * x l with hT
-    have : T = -T := by
-      conv_lhs => rw [hT, Finset.sum_comm]
-      rw [hT, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun l _ => ?_
-      rw [S.skew_last]; ring
-    linarith
-  simp only [jetMetric, Matrix.of_apply, sub_mul, Finset.sum_sub_distrib, ite_mul, one_mul,
-    zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  have : ∑ j, 1 / 3 * (∑ k, ∑ l, S.R i k j l * x k * x l) * x j =
-      1 / 3 * ∑ k, x k * ∑ l, ∑ j, S.R i k j l * x j * x l := by
-    simp only [Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    refine Finset.sum_congr rfl fun j _ => ?_
-    ring
-  have hz' : ∀ k, ∑ l, ∑ j, S.R i k j l * x j * x l = 0 := fun k => by
-    rw [Finset.sum_comm]; exact hz k
-  rw [this]
-  simp [hz']
-
 /-- **THEOREM**. `tr h(x) = 3 − ⅓ Ric(x, x)`. -/
 theorem jetMetric_trace (x : Fin 3 → ℝ) :
     ∑ i, S.jetMetric x i i = 3 - S.ricQ x / 3 := by
@@ -145,23 +86,6 @@ theorem jetMetric_smul (t : ℝ) (x : Fin 3 → ℝ) (i j : Fin 3) :
   refine Finset.sum_congr rfl fun l _ => ?_
   ring
 
-/-- `σ₂` of the jet's departure. -/
-def c₂ (x : Fin 3 → ℝ) : ℝ :=
-  S.eps x 0 0 * S.eps x 1 1 - S.eps x 0 1 * S.eps x 1 0 + S.eps x 0 0 * S.eps x 2 2 -
-    S.eps x 0 2 * S.eps x 2 0 + S.eps x 1 1 * S.eps x 2 2 - S.eps x 1 2 * S.eps x 2 1
-
-/-- `det` of the jet's departure. -/
-def c₃ (x : Fin 3 → ℝ) : ℝ := (S.eps x).det
-
-/-- **THEOREM**. `det h(t x) = 1 − ⅓ t² Ric(x, x) + t⁴ c₂(x) + t⁶ c₃(x)`. -/
-theorem det_jet (t : ℝ) (x : Fin 3 → ℝ) :
-    (S.jetMetric (t • x)).det = 1 - t ^ 2 * (S.ricQ x / 3) + t ^ 4 * S.c₂ x + t ^ 6 * S.c₃ x := by
-  have htr := S.eps_trace x
-  rw [Matrix.det_fin_three, c₃, Matrix.det_fin_three]
-  simp only [jetMetric_smul, c₂]
-  simp only [Fin.isValue, ite_true, Fin.reduceEq, ite_false]
-  linear_combination t ^ 2 * htr
-
 /-- `0 ≤ 1 + s/2 − √(1 + s) ≤ s²/2` for `s ≥ −1`. -/
 theorem sqrt_one_add_bound {s : ℝ} (hs : -1 ≤ s) :
     0 ≤ 1 + s / 2 - √(1 + s) ∧ 1 + s / 2 - √(1 + s) ≤ s ^ 2 / 2 := by
@@ -176,66 +100,6 @@ theorem sqrt_one_add_bound {s : ℝ} (hs : -1 ≤ s) :
   have : (y - 1) ^ 2 * 1 ≤ (y - 1) ^ 2 * (y + 1) ^ 2 := by
     apply mul_le_mul_of_nonneg_left _ (sq_nonneg _); nlinarith
   nlinarith
-
-/-- **THEOREM** (the second-order volume density). Along every ray, with
-`M = |Ric(x, x)|/3 + |c₂(x)| + |c₃(x)|`, for `|t| ≤ 1` and `t² M ≤ 1`:
-`|√det h(t x) − (1 − t² Ric(x, x)/6)| ≤ t⁴ (M²/2 + M/2)`. -/
-theorem sqrt_det_jet (x : Fin 3 → ℝ) {t : ℝ} (ht : |t| ≤ 1)
-    (hM : t ^ 2 * (|S.ricQ x| / 3 + |S.c₂ x| + |S.c₃ x|) ≤ 1) :
-    |√(S.jetMetric (t • x)).det - (1 - t ^ 2 * S.ricQ x / 6)| ≤
-      t ^ 4 * ((|S.ricQ x| / 3 + |S.c₂ x| + |S.c₃ x|) ^ 2 / 2 +
-        (|S.ricQ x| / 3 + |S.c₂ x| + |S.c₃ x|) / 2) := by
-  set M := |S.ricQ x| / 3 + |S.c₂ x| + |S.c₃ x| with hMdef
-  set s := -(t ^ 2 * (S.ricQ x / 3)) + t ^ 4 * S.c₂ x + t ^ 6 * S.c₃ x with hsdef
-  have ht2 : t ^ 2 ≤ 1 := by
-    have : t ^ 2 = |t| ^ 2 := (sq_abs t).symm
-    rw [this]; nlinarith [abs_nonneg t]
-  have ht2' : 0 ≤ t ^ 2 := sq_nonneg t
-  have ht4 : t ^ 4 ≤ t ^ 2 := by nlinarith
-  have ht6 : t ^ 6 ≤ t ^ 4 := by nlinarith [pow_nonneg ht2' 2]
-  have ht4' : 0 ≤ t ^ 4 := by positivity
-  have ht6' : 0 ≤ t ^ 6 := by positivity
-  -- `|s| ≤ t² M`
-  have hq : |s + t ^ 2 * (S.ricQ x / 3)| ≤ t ^ 4 * (|S.c₂ x| + |S.c₃ x|) := by
-    rw [hsdef]
-    have e : -(t ^ 2 * (S.ricQ x / 3)) + t ^ 4 * S.c₂ x + t ^ 6 * S.c₃ x + t ^ 2 * (S.ricQ x / 3) =
-        t ^ 4 * S.c₂ x + t ^ 6 * S.c₃ x := by ring
-    rw [e]
-    calc |t ^ 4 * S.c₂ x + t ^ 6 * S.c₃ x| ≤ |t ^ 4 * S.c₂ x| + |t ^ 6 * S.c₃ x| := abs_add_le _ _
-      _ = t ^ 4 * |S.c₂ x| + t ^ 6 * |S.c₃ x| := by
-          rw [abs_mul, abs_mul, abs_of_nonneg ht4', abs_of_nonneg ht6']
-      _ ≤ t ^ 4 * |S.c₂ x| + t ^ 4 * |S.c₃ x| := by
-          gcongr
-      _ = _ := by ring
-  have hs1 : |s| ≤ t ^ 2 * M := by
-    have h1 : |t ^ 2 * (S.ricQ x / 3)| = t ^ 2 * (|S.ricQ x| / 3) := by
-      rw [abs_mul, abs_of_nonneg ht2', abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 3)]
-    calc |s| = |(s + t ^ 2 * (S.ricQ x / 3)) - t ^ 2 * (S.ricQ x / 3)| := by ring_nf
-      _ ≤ |s + t ^ 2 * (S.ricQ x / 3)| + |t ^ 2 * (S.ricQ x / 3)| := abs_sub _ _
-      _ ≤ t ^ 4 * (|S.c₂ x| + |S.c₃ x|) + t ^ 2 * (|S.ricQ x| / 3) := by rw [h1]; gcongr
-      _ ≤ t ^ 2 * (|S.c₂ x| + |S.c₃ x|) + t ^ 2 * (|S.ricQ x| / 3) := by
-          gcongr
-      _ = t ^ 2 * M := by rw [hMdef]; ring
-  have hsm : -1 ≤ s := by
-    have := neg_abs_le s; linarith
-  have hdet : (S.jetMetric (t • x)).det = 1 + s := by rw [det_jet, hsdef]; ring
-  rw [hdet]
-  obtain ⟨b0, b1⟩ := sqrt_one_add_bound hsm
-  have e : √(1 + s) - (1 - t ^ 2 * S.ricQ x / 6) =
-      -(1 + s / 2 - √(1 + s)) + (s + t ^ 2 * (S.ricQ x / 3)) / 2 := by ring
-  rw [e]
-  have hM0 : 0 ≤ M := by positivity
-  calc |-(1 + s / 2 - √(1 + s)) + (s + t ^ 2 * (S.ricQ x / 3)) / 2|
-      ≤ |-(1 + s / 2 - √(1 + s))| + |(s + t ^ 2 * (S.ricQ x / 3)) / 2| := abs_add_le _ _
-    _ = (1 + s / 2 - √(1 + s)) + |s + t ^ 2 * (S.ricQ x / 3)| / 2 := by
-        rw [abs_neg, abs_of_nonneg b0, abs_div, abs_two]
-    _ ≤ s ^ 2 / 2 + t ^ 4 * (|S.c₂ x| + |S.c₃ x|) / 2 := by gcongr
-    _ ≤ (t ^ 2 * M) ^ 2 / 2 + t ^ 4 * M / 2 := by
-        have hss : s ^ 2 ≤ (t ^ 2 * M) ^ 2 := by
-          rw [← sq_abs s]; exact pow_le_pow_left₀ (abs_nonneg _) hs1 2
-        have hc : |S.c₂ x| + |S.c₃ x| ≤ M := by rw [hMdef]; have := abs_nonneg (S.ricQ x); linarith
-        gcongr
-    _ = t ^ 4 * (M ^ 2 / 2 + M / 2) := by ring
 
 end SliceCurvature
 
@@ -338,81 +202,210 @@ theorem ball_moment {r : ℝ} (hr : 0 ≤ r) (i j : Fin 3) :
     linarith
   · exact ball_moment_offdiag hij r
 
-/-! ## The jet's volume and area: only the scalar curvature enters -/
+/-! ## Small spheres and balls -/
 
-namespace SliceCurvature
+section Spheres
+
+open Filter Topology Asymptotics Matrix
+
+/-- The surface measure of the unit sphere. -/
+abbrev dS : Measure (sphere (0 : E3) 1) := (volume : Measure E3).toSphere
+
+/-- A function that scales with a power: its integral over the unit sphere from that over the unit ball. -/
+theorem sphere_integral {f : E3 → ℝ} {k : ℕ} (hf : ∀ (s : ℝ) x, 0 < s → f (s • x) = s ^ k * f x) :
+    ∫ ω, f ω ∂dS = (k + 3) * ∫ x in ball (0 : E3) 1, f x := by
+  have h1 : ∫ s : Set.Ioi (0 : ℝ), (Set.Iio (1 : ℝ)).indicator (fun s => s ^ k) s ∂.volumeIoiPow 2 = 1 / (k + 3) := by
+    simp only [Measure.volumeIoiPow, ENNReal.ofReal]
+    rw [integral_withDensity_eq_integral_smul (measurable_subtype_coe.pow_const _).real_toNNReal,
+      integral_subtype_comap measurableSet_Ioi fun a : ℝ =>
+        Real.toNNReal (a ^ 2) • (Set.Iio (1 : ℝ)).indicator (fun s => s ^ k) a,
+      setIntegral_congr_fun (g := (Set.Iio (1 : ℝ)).indicator fun s => s ^ (k + 2)) measurableSet_Ioi fun a ha => ?_,
+      setIntegral_indicator measurableSet_Iio, Set.Ioi_inter_Iio, ← integral_Ioc_eq_integral_Ioo,
+      ← intervalIntegral.integral_of_le zero_le_one, integral_pow]
+    · simp; ring
+    · simp only [NNReal.smul_def, Real.coe_toNNReal _ (sq_nonneg a), smul_eq_mul, Set.indicator_apply]
+      split <;> ring
+  have h := (volume : Measure E3).measurePreserving_homeomorphUnitSphereProd.integral_comp
+    (homeomorphUnitSphereProd E3).measurableEmbedding
+    (fun p : sphere (0 : E3) 1 × Set.Ioi (0 : ℝ) => f p.1 * (Set.Iio (1 : ℝ)).indicator (fun s => s ^ k) (p.2 : ℝ))
+  rw [show Module.finrank ℝ E3 - 1 = 2 by rw [finrank_euclideanSpace, Fintype.card_fin],
+    integral_prod_mul (fun ω : sphere (0 : E3) 1 => f ω)
+      (fun s : Set.Ioi (0 : ℝ) => (Set.Iio (1 : ℝ)).indicator (fun s => s ^ k) (s : ℝ)), h1] at h
+  have h0 : ∫ x in ball (0 : E3) 1, f x =
+      ∫ x : ({0}ᶜ : Set E3), (ball (0 : E3) 1).indicator f x ∂(volume : Measure E3).comap (↑) := by
+    rw [integral_subtype_comap (measurableSet_singleton _).compl, restrict_compl_singleton,
+      integral_indicator measurableSet_ball]
+  have e : ∫ x in ball (0 : E3) 1, f x = (∫ ω, f ω ∂dS) * (1 / (k + 3)) := by
+    rw [← h, h0]
+    refine congrArg _ (funext fun x => ?_)
+    have hx : 0 < ‖(x : E3)‖ := norm_pos_iff.mpr x.2
+    have := hf ‖(x : E3)‖ (‖(x : E3)‖⁻¹ • (x : E3)) hx
+    rw [smul_smul, mul_inv_cancel₀ hx.ne', one_smul] at this
+    by_cases h1 : ‖(x : E3)‖ < 1
+    · simp [h1, this, mul_comm]
+    · simp [h1]
+  rw [e]; field_simp
+
+/-- A quadratic form over the unit ball and over the unit sphere: only its trace enters. -/
+theorem quad_means (H : Fin 3 → Fin 3 → ℝ) :
+    ∫ x in ball (0 : E3) 1, ∑ k, ∑ l, H k l * x k * x l = 4 * π / 15 * ∑ k, H k k ∧
+      ∫ ω : sphere (0 : E3) 1, ∑ k, ∑ l, H k l * ω.1 k * ω.1 l ∂dS = 4 * π / 3 * ∑ k, H k k := by
+  have h1 : ∫ x in ball (0 : E3) 1, ∑ k, ∑ l, H k l * x k * x l = 4 * π / 15 * ∑ k, H k k := by
+    have hi : ∀ k l, Integrable (fun x : E3 => H k l * x k * x l) (volume.restrict (ball 0 1)) := fun k l =>
+      integrableOn_ball_of_continuous (by fun_prop) 1
+    rw [integral_finsetSum _ fun k _ => integrable_finsetSum _ fun l _ => hi k l, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [integral_finsetSum _ fun l _ => hi k l]
+    simp only [mul_assoc, integral_const_mul, ball_moment zero_le_one, mul_ite, mul_zero, Finset.sum_ite_eq,
+      Finset.mem_univ, ite_true]
+    ring
+  refine ⟨h1, ?_⟩
+  rw [sphere_integral (f := fun x : E3 => ∑ k, ∑ l, H k l * x k * x l) (k := 2) fun s x _ => ?_, h1]
+  · push_cast; ring
+  · simp only [PiLp.smul_apply, smul_eq_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
+
+theorem ball_real : (volume : Measure E3).real (ball 0 1) = 4 * π / 3 := by rw [ball_volume_real zero_le_one]; ring
+
+theorem sphere_real : dS.real Set.univ = 4 * π := by
+  rw [Measure.toSphere_real_apply_univ, ball_real, finrank_euclideanSpace, Fintype.card_fin]; push_cast; ring
 
 variable (S : SliceCurvature)
 
-/-- The ball's volume to second order: `∫_{|x|<r} (1 − Ric(x, x)/6) dx`. -/
-def jetVolume (r : ℝ) : ℝ := ∫ x in ball (0 : E3) r, S.jetDensity (fun i => x i)
+theorem ric_smul (r : ℝ) (x : Fin 3 → ℝ) : S.ricQ (r • x) = r ^ 2 * S.ricQ x := by
+  simp only [SliceCurvature.ricQ, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
 
-/-- The coordinate sphere's area to second order: `dV/dr` (the radial direction is unit and
-orthogonal to the spheres, `jetMetric_radial`). -/
-def jetArea (r : ℝ) : ℝ := deriv S.jetVolume r
+theorem continuous_ric : Continuous fun x : E3 => S.ricQ x := by unfold SliceCurvature.ricQ; fun_prop
 
-/-- `(4π/3)(r³ − K r⁵/5)`. -/
-def _root_.Unification.Geometry.NormalJet.polyVolume (K r : ℝ) : ℝ := 4 * π / 3 * (r ^ 3 - K * r ^ 5 / 5)
+/-- The volume density of a metric with curvature `S` at the centre is `1 - Ric(x, x)/6`, to second order. -/
+theorem density_lim {h : E3 → Matrix (Fin 3) (Fin 3) ℝ}
+    (hj : ∀ i j, (fun x : E3 => h x i j - S.jetMetric x i j) =o[𝓝 0] fun x => ‖x‖ ^ 2) :
+    (fun x : E3 => √(h x).det - S.jetDensity x) =o[𝓝 0] fun x => ‖x‖ ^ 2 := by
+  set N : E3 → ℝ := fun x => ‖x‖ ^ 2
+  have hN : N =o[𝓝 0] fun _ => (1 : ℝ) := by
+    rw [isLittleO_one_iff]
+    exact (by fun_prop : Continuous N).tendsto' 0 0 (by simp [N])
+  have hx : ∀ k, (fun x : E3 => x k) =O[𝓝 0] fun x => ‖x‖ := fun k =>
+    .of_bound 1 (.of_forall fun x => by rw [one_mul, norm_norm]; exact PiLp.norm_apply_le x k)
+  have he : ∀ i j, (fun x : E3 => S.eps x i j) =O[𝓝 0] N := fun i j => by
+    show (fun x : E3 => -(1 / 3) * ∑ k, ∑ l, S.R i k j l * x k * x l) =O[𝓝 0] N
+    refine IsBigO.const_mul_left (IsBigO.fun_sum fun k _ => IsBigO.fun_sum fun l _ => ?_) _
+    simpa [N, sq] using ((hx k).const_mul_left (S.R i k j l)).mul (hx l)
+  set y : Fin 3 → Fin 3 → E3 → ℝ := fun i j x => h x i j - if i = j then 1 else 0 with hy
+  have ey : ∀ i j x, y i j x = (h x i j - S.jetMetric x i j) + S.eps x i j := fun i j x => by
+    have := S.jetMetric_smul 1 x i j
+    rw [one_smul, one_pow, one_mul] at this
+    rw [hy, this]; ring
+  have hO : ∀ i j, y i j =O[𝓝 0] N := fun i j =>
+    ((hj i j).isBigO.add (he i j)).congr_left fun x => (ey i j x).symm
+  have ho : ∀ i j, y i j =o[𝓝 0] fun _ => (1 : ℝ) := fun i j => (hO i j).trans_isLittleO hN
+  have h2 : ∀ a b c d, (fun x => y a b x * y c d x) =o[𝓝 0] N := fun a b c d => by
+    simpa using (ho a b).mul_isBigO (hO c d)
+  have h3 : ∀ a b c d e f, (fun x => y a b x * y c d x * y e f x) =o[𝓝 0] N := fun a b c d e f => by
+    simpa using (h2 a b c d).mul_isBigO (ho e f).isBigO
+  have hd : (fun x => (h x).det - (1 - S.ricQ x / 3)) =o[𝓝 0] N := by
+    have := (((((((((((hj 0 0).add (hj 1 1)).add (hj 2 2)).add (h2 0 0 1 1)).add (h2 0 0 2 2)).add (h2 1 1 2 2)).add
+      (h3 0 0 1 1 2 2)).sub (h2 0 1 1 0)).sub (h2 0 2 2 0)).sub (h2 1 2 2 1)).sub (h3 0 0 1 2 2 1)).sub
+      (h3 0 1 1 0 2 2)
+    refine (((this.add (h3 0 1 1 2 2 0)).add (h3 0 2 1 0 2 1)).sub (h3 0 2 1 1 2 0)).congr_left fun x => ?_
+    have e0 := ey 0 0 x; have e1 := ey 1 1 x; have e2 := ey 2 2 x
+    have g : ∀ i j, h x i j = y i j x + if i = j then 1 else 0 := fun i j => by simp [hy]
+    rw [Matrix.det_fin_three]
+    simp only [g] at e0 e1 e2 ⊢
+    simp only [Fin.isValue, ite_true, Fin.reduceEq, ite_false] at e0 e1 e2 ⊢
+    linear_combination (-1 : ℝ) * e0 - e1 - e2 - S.eps_trace x
+  have hs : (fun x => (h x).det - 1) =O[𝓝 0] N := by
+    refine (hd.isBigO.add (((he 0 0).add (he 1 1)).add (he 2 2))).congr_left fun x => ?_
+    linear_combination S.eps_trace x
+  have hs1 : (fun x => (h x).det - 1) =o[𝓝 0] fun _ => (1 : ℝ) := hs.trans_isLittleO hN
+  have hr : (fun x => √(h x).det - (1 + ((h x).det - 1) / 2)) =o[𝓝 0] N := by
+    refine IsBigO.trans_isLittleO (IsBigO.of_bound 1 ?_) (by simpa using hs1.mul_isBigO hs)
+    filter_upwards [((isLittleO_one_iff ℝ).mp hs1).eventually (Ioi_mem_nhds (show (-1 : ℝ) < 0 by norm_num))] with x hx1
+    obtain ⟨b0, b1⟩ := SliceCurvature.sqrt_one_add_bound (le_of_lt hx1)
+    rw [add_sub_cancel] at b0 b1
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, one_mul, abs_mul_self, abs_sub_comm, abs_of_nonneg b0]
+    nlinarith [sq_nonneg ((h x).det - 1)]
+  refine (hr.add (hd.const_mul_left (1 / 2))).congr_left fun x => ?_
+  rw [SliceCurvature.jetDensity]; ring
 
-/-- `4π(r² − K r⁴/3)`. -/
-def _root_.Unification.Geometry.NormalJet.polyArea (K r : ℝ) : ℝ := 4 * π * (r ^ 2 - K * r ^ 4 / 3)
-
-/-- **THEOREM**. `jetVolume S r = (4π/3)(r³ − (R/6) r⁵/5) = (4π/3) r³ (1 − R r²/30)`. -/
-theorem jetVolume_eq {r : ℝ} (hr : 0 ≤ r) : S.jetVolume r = polyVolume (S.scal / 6) r := by
-  have hint : ∀ k l : Fin 3, IntegrableOn (fun x : E3 => S.ric k l * x k * x l) (ball 0 r) :=
-    fun k l => integrableOn_ball_of_continuous (by fun_prop) r
-  have hint2 : ∀ k : Fin 3, IntegrableOn (fun x : E3 => ∑ l, S.ric k l * x k * x l) (ball 0 r) :=
-    fun k => integrable_finsetSum _ fun l _ => hint k l
-  have hsum : IntegrableOn (fun x : E3 => ∑ k, ∑ l, S.ric k l * x k * x l) (ball 0 r) :=
-    integrable_finsetSum _ fun k _ => hint2 k
-  have h1 : S.jetVolume r = volume.real (ball (0 : E3) r) -
-      (∫ x in ball (0 : E3) r, ∑ k, ∑ l, S.ric k l * x k * x l) / 6 := by
-    rw [jetVolume]
-    simp only [jetDensity, ricQ]
-    rw [integral_sub (integrableOn_ball_of_continuous continuous_const r) (hsum.div_const 6),
-      setIntegral_const, smul_eq_mul, mul_one, integral_div]
-  have h2 : ∫ x in ball (0 : E3) r, ∑ k, ∑ l, S.ric k l * x k * x l =
-      ∑ k, ∑ l, S.ric k l * (if k = l then 4 * π * r ^ 5 / 15 else 0) := by
-    rw [integral_finsetSum _ fun k _ => hint2 k]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [integral_finsetSum _ fun l _ => hint k l]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    rw [← ball_moment hr k l, ← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_ball fun x _ => ?_
-    simp only
+/-- The mean of such a density over small copies of the unit ball, or of the unit sphere, to second order. -/
+theorem mean_lim {q : E3 → ℝ} (hc : Continuous q)
+    (hq : (fun x : E3 => q x - S.jetDensity x) =o[𝓝 0] fun x => ‖x‖ ^ 2) {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) [IsFiniteMeasure μ] (φ : X → E3) (h1 : ∀ᵐ y ∂μ, ‖φ y‖ ≤ 1)
+    (hint : ∀ f : E3 → ℝ, Continuous f → Integrable (fun y => f (φ y)) μ) :
+    Tendsto (fun r : ℝ => (∫ y, q (r • φ y) ∂μ - μ.real Set.univ) / r ^ 2) (𝓝[≠] 0)
+      (𝓝 (-(∫ y, S.ricQ (φ y) ∂μ) / 6)) := by
+  have key : (fun r : ℝ => ∫ y, (q (r • φ y) - S.jetDensity (r • φ y : E3)) ∂μ) =o[𝓝 0] fun r : ℝ => r ^ 2 := by
+    refine isLittleO_iff.mpr fun ε hε => ?_
+    have hM : 0 < μ.real Set.univ + 1 := by positivity
+    obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.mp (isLittleO_iff.mp hq (div_pos hε hM))
+    filter_upwards [Metric.ball_mem_nhds 0 hδ] with r hr
+    rw [mem_ball_zero_iff] at hr
+    refine (norm_integral_le_of_norm_le_const (C := ε / (μ.real Set.univ + 1) * ‖r ^ 2‖) ?_).trans ?_
+    · filter_upwards [h1] with y hy
+      have hy' : ‖r • φ y‖ ≤ ‖r‖ := by rw [norm_smul]; exact mul_le_of_le_one_right (norm_nonneg r) hy
+      refine (h (by rw [dist_zero_right]; exact hy'.trans_lt hr)).trans ?_
+      rw [norm_pow, norm_norm, norm_pow]
+      gcongr
+    · rw [mul_right_comm]
+      refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+      rw [div_mul_eq_mul_div, div_le_iff₀ hM]
+      nlinarith [measureReal_nonneg (μ := μ) (s := Set.univ)]
+  have h := key.tendsto_div_nhds_zero.mono_left (nhdsWithin_le_nhds (s := {0}ᶜ))
+  refine ((h.add_const (-(∫ y, S.ricQ (φ y) ∂μ) / 6)).congr' ?_).trans_eq (by rw [zero_add])
+  filter_upwards [self_mem_nhdsWithin] with r hr
+  have hr : r ≠ 0 := hr
+  have hj : ∫ y, S.jetDensity (r • φ y : E3) ∂μ = μ.real Set.univ - r ^ 2 * (∫ y, S.ricQ (φ y) ∂μ) / 6 := by
+    have : ∀ y, S.jetDensity (r • φ y : E3) = 1 - r ^ 2 / 6 * S.ricQ (φ y) := fun y => by
+      show 1 - S.ricQ (r • (φ y : Fin 3 → ℝ)) / 6 = _
+      rw [ric_smul]; ring
+    simp only [this]
+    rw [integral_sub (integrable_const _) ((hint _ (continuous_ric S)).const_mul _), integral_const, smul_eq_mul, mul_one,
+      integral_const_mul]
     ring
-  have h3 : ∑ k, ∑ l, S.ric k l * (if k = l then 4 * π * r ^ 5 / 15 else 0) =
-      4 * π * r ^ 5 / 15 * S.scal := by
-    simp only [mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true, scal,
-      Finset.mul_sum]
-    exact Finset.sum_congr rfl fun k _ => by ring
-  rw [h1, h2, h3, ball_volume_real hr, polyVolume]
+  rw [integral_sub (hint (fun x => q (r • x)) (by fun_prop)) (hint (fun x => S.jetDensity (r • x : E3)) ?_), hj]
+  · field_simp; ring
+  · show Continuous fun x : E3 => 1 - S.ricQ (r • x : E3) / 6
+    exact continuous_const.sub (((continuous_ric S).comp (continuous_const_smul r)).div_const 6)
+
+/-- **Equal volume.** The sphere of radius `r n` has area `4πr² a(r)` and holds the volume `(4π/3)r³ b(r)`, with the
+second-order terms of a slice of scalar curvature `R`. If it holds the volume of the flat ball of radius `ℓ n`, it falls
+short of the flat sphere by `R/2` for each unit of weight. -/
+theorem equal_volume {a b : ℝ → ℝ} {R : ℝ} (ha : Tendsto (fun r => (a r - 1) / r ^ 2) (𝓝[>] 0) (𝓝 (-R / 18)))
+    (hb : Tendsto (fun r => (b r - 1) / r ^ 2) (𝓝[>] 0) (𝓝 (-R / 30))) {r ℓ : ℕ → ℝ} (hr : Tendsto r atTop (𝓝[>] 0))
+    (hℓ : ∀ n, 0 < ℓ n) (hV : ∀ᶠ n in atTop, r n ^ 3 * b (r n) = ℓ n ^ 3) :
+    Tendsto (fun n => (4 * π * ℓ n ^ 2 - 4 * π * r n ^ 2 * a (r n)) / areaDeficitCoefficient 4 (ℓ n)) atTop
+      (𝓝 (R / 2)) := by
+  have hr0 : ∀ᶠ n in atTop, 0 < r n := hr.eventually self_mem_nhdsWithin
+  have h1 : Tendsto (fun n => ((ℓ n / r n) ^ 3 - 1) / r n ^ 2) atTop (𝓝 (-R / 30)) := by
+    refine (hb.comp hr).congr' ?_
+    filter_upwards [hr0, hV] with n h0 h
+    rw [Function.comp_apply, div_pow, ← h, mul_div_cancel_left₀ _ (pow_pos h0 3).ne']
+  have h0 : Tendsto (fun n => (ℓ n / r n) ^ 3 - 1) atTop (𝓝 0) := by
+    have := h1.mul ((tendsto_nhds_of_tendsto_nhdsWithin hr).pow 2)
+    rw [zero_pow two_ne_zero, mul_zero] at this
+    refine this.congr' ?_
+    filter_upwards [hr0] with n h; field_simp
+  have ht : Tendsto (fun n => ℓ n / r n) atTop (𝓝 1) := by
+    refine tendsto_iff_norm_sub_tendsto_zero.mpr (squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_ h0.norm)
+    filter_upwards [hr0] with n h
+    have : 0 < ℓ n / r n := div_pos (hℓ n) h
+    rw [show (ℓ n / r n) ^ 3 - 1 = (ℓ n / r n - 1) * ((ℓ n / r n) ^ 2 + ℓ n / r n + 1) by ring, norm_mul]
+    refine le_mul_of_one_le_right (norm_nonneg _) ?_
+    rw [Real.norm_eq_abs, abs_of_pos (by positivity)]; nlinarith
+  have h2 := (((h1.mul ((ht.add_const 1).div (((ht.pow 2).add ht).add_const 1) (by norm_num))).sub (ha.comp hr)).const_mul
+    15).div (ht.pow 4) (by norm_num)
+  refine (h2.congr' ?_).trans_eq (by norm_num; ring)
+  filter_upwards [hr0] with n h
+  have := hℓ n
+  have h3 : (ℓ n / r n) ^ 2 + ℓ n / r n + 1 ≠ 0 := by positivity
+  simp only [Function.comp_apply, Pi.div_apply]
+  rw [Unification.Geometry.SmallBall.areaDeficitCoefficient_four]
+  field_simp
   ring
 
-/-- **THEOREM**. For `r > 0`: `jetArea S r = 4π(r² − (R/6) r⁴/3) = 4π r² (1 − R r²/18)`. -/
-theorem jetArea_eq {r : ℝ} (hr : 0 < r) : S.jetArea r = polyArea (S.scal / 6) r := by
-  have hev : S.jetVolume =ᶠ[nhds r] polyVolume (S.scal / 6) := by
-    filter_upwards [lt_mem_nhds hr] with s hs
-    exact S.jetVolume_eq hs.le
-  have hd : HasDerivAt (polyVolume (S.scal / 6)) (polyArea (S.scal / 6) r) r := by
-    have h5 := ((hasDerivAt_pow 5 r).const_mul (S.scal / 6)).div_const (5 : ℝ)
-    have := ((hasDerivAt_pow 3 r).sub h5).const_mul (4 * π / 3)
-    convert this using 1
-    · ext s; simp only [polyVolume, Pi.sub_apply]
-    · simp only [polyArea]; push_cast; ring
-  rw [jetArea, (hd.congr_of_eventuallyEq hev).deriv]
-
-/-- **THEOREM** (only the scalar curvature enters). Two slice curvatures with the same scalar
-curvature have the same second-order ball volume for every `r ≥ 0` and the same sphere area for
-every `r > 0`: the trace-free part of the Ricci tensor drops out by angular averaging. -/
-theorem only_scalar (S S' : SliceCurvature) (h : S.scal = S'.scal) :
-    (∀ r, 0 ≤ r → S.jetVolume r = S'.jetVolume r) ∧ (∀ r, 0 < r → S.jetArea r = S'.jetArea r) :=
-  ⟨fun r hr => by rw [S.jetVolume_eq hr, S'.jetVolume_eq hr, h],
-    fun r hr => by rw [S.jetArea_eq hr, S'.jetArea_eq hr, h]⟩
-
-end SliceCurvature
-
-/-! ## The check against section AE -/
+end Spheres
 
 /-- The constant-curvature tensor `R_ikjl = k (δ_ij δ_kl − δ_il δ_kj)`. -/
 def constCurv (k : ℝ) : SliceCurvature where
@@ -429,165 +422,185 @@ theorem scal_constCurv (k : ℝ) : (constCurv k).scal = 6 * k := by
   simp
   ring
 
-/-- **THEOREM** (AE's area against the jet's). For `4|K|r² ≤ 1`:
-`|sphereArea K r − polyArea K r| ≤ 4πK²r⁶/15`. With `K = R/6` the jet's leading term is AE's. -/
-theorem ae_check_area {K r : ℝ} (h : 4 * |K| * r ^ 2 ≤ 1) :
-    |sphereArea K r - polyArea K r| ≤ 4 * π * K ^ 2 * r ^ 6 / 15 := by
-  have hb := sk_sq_bound h
-  have e : sphereArea K r - polyArea K r = 4 * π * (sk K r ^ 2 - (r ^ 2 - K * r ^ 4 / 3)) := by
-    rw [sphereArea, polyArea]; ring
-  rw [e, abs_mul, abs_of_pos (by positivity)]
-  calc 4 * π * |sk K r ^ 2 - (r ^ 2 - K * r ^ 4 / 3)| ≤ 4 * π * (K ^ 2 * r ^ 6 / 15) := by gcongr
-    _ = _ := by ring
+/-! ## A slice of space -/
 
-/-- **THEOREM** (AE's volume against the jet's). For `r ≥ 0`, `4|K|r² ≤ 1`:
-`|ballVolume K r − polyVolume K r| ≤ πK²r⁷/30`. -/
-theorem ae_check_volume {K r : ℝ} (hr : 0 ≤ r) (h : 4 * |K| * r ^ 2 ≤ 1) :
-    |ballVolume K r - polyVolume K r| ≤ π * K ^ 2 * r ^ 7 / 30 := by
-  have hb := ballVolume_bound hr h
-  have e : ballVolume K r - polyVolume K r =
-      4 * π / 3 * (3 * ballVolume K r / (4 * π) - (r ^ 3 - K * r ^ 5 / 5)) := by
-    rw [polyVolume]; field_simp
-  rw [e, abs_mul, abs_of_pos (by positivity)]
-  calc 4 * π / 3 * |3 * ballVolume K r / (4 * π) - (r ^ 3 - K * r ^ 5 / 5)|
-      ≤ 4 * π / 3 * (K ^ 2 * r ^ 7 / 40) := by gcongr
-    _ = _ := by ring
+open Filter Topology Asymptotics Matrix
 
-/-! ## The fixed-volume deficit of the jet -/
+local notation "η₄" => (Unification.Jacobson.minkowskiMatrix 4 : Matrix (Fin 4) (Fin 4) ℝ)
 
-theorem polyVolume_zero (ℓ : ℝ) : polyVolume 0 ℓ = 4 * π * ℓ ^ 3 / 3 := by
-  rw [polyVolume]; ring
+/-- **A slice of space near a point**, in normal coordinates. `F x` holds the three coordinate directions at `x`, read in
+some rest frame there, so `(F x)ᵀ η F x` is the slice's metric. Lines through the centre are straight and of unit speed
+(`radial`), and `K` is the curvature at the centre (`jet`). Only what happens near the centre is used. -/
+structure Slice where
+  F : E3 → Matrix (Fin 4) (Fin 3) ℝ
+  K : SliceCurvature
+  cont : Continuous fun x => (F x)ᵀ * η₄ * F x
+  radial : ∀ x : E3, ((F x)ᵀ * η₄ * F x) *ᵥ x = x
+  jet : ∀ i j, (fun x : E3 => ((F x)ᵀ * η₄ * F x) i j - K.jetMetric x i j) =o[𝓝 0] fun x => ‖x‖ ^ 2
 
-theorem polyArea_zero (ℓ : ℝ) : polyArea 0 ℓ = 4 * π * ℓ ^ 2 := by
-  rw [polyArea]; ring
+namespace Slice
 
-/-- **THEOREM** (a fixed-volume ball exists). For `ℓ > 0`, `16|K|ℓ² ≤ 1` there is
-`r ∈ [0, 2ℓ]` with `polyVolume K r = polyVolume 0 ℓ`. -/
-theorem exists_poly_fixed_volume {K ℓ : ℝ} (hℓ : 0 < ℓ) (hK : 16 * |K| * ℓ ^ 2 ≤ 1) :
-    ∃ r, 0 ≤ r ∧ r ≤ 2 * ℓ ∧ polyVolume K r = polyVolume 0 ℓ := by
-  have hc : ContinuousOn (polyVolume K) (Set.Icc 0 (2 * ℓ)) := by
-    unfold polyVolume; fun_prop
-  have h0 : polyVolume K 0 ≤ polyVolume 0 ℓ := by
-    rw [polyVolume_zero]; simp [polyVolume]; positivity
-  have h2 : polyVolume 0 ℓ ≤ polyVolume K (2 * ℓ) := by
-    rw [polyVolume_zero, polyVolume]
-    have hKl : K * ℓ ^ 2 ≤ 1 / 16 := by
-      have := le_abs_self K; nlinarith [sq_nonneg ℓ]
-    have hπ := Real.pi_pos
-    have hℓ3 : 0 < ℓ ^ 3 := by positivity
-    have : K * (2 * ℓ) ^ 5 / 5 = 32 / 5 * (K * ℓ ^ 2) * ℓ ^ 3 := by ring
-    rw [this]
-    have : 32 / 5 * (K * ℓ ^ 2) * ℓ ^ 3 ≤ 32 / 5 * (1 / 16) * ℓ ^ 3 := by gcongr
-    nlinarith
-  obtain ⟨r, hr, hv⟩ := intermediate_value_Icc (by linarith) hc ⟨h0, h2⟩
-  exact ⟨r, hr.1, hr.2, hv⟩
+variable (X : Slice)
 
-/-- **THEOREM** (the fixed-volume deficit of the jet). For `ℓ > 0`, `16|K|ℓ² ≤ 1`, and a radius
-`0 ≤ r ≤ 2ℓ` with `polyVolume K r = polyVolume 0 ℓ`:
-`|(polyArea K r − 4πℓ²) + (4πℓ⁴/15)(3K)| ≤ (6π/5) K² ℓ⁶`. With `K = R/6`, `3K = R/2`. -/
-theorem poly_deficit_bound {K ℓ r : ℝ} (hℓ : 0 < ℓ) (hK : 16 * |K| * ℓ ^ 2 ≤ 1) (hr : 0 ≤ r)
-    (hr2 : r ≤ 2 * ℓ) (hV : polyVolume K r = polyVolume 0 ℓ) :
-    |(polyArea K r - polyArea 0 ℓ) + areaDeficitCoefficient 4 ℓ * (3 * K)| ≤
-      6 * π / 5 * (K ^ 2 * ℓ ^ 6) := by
+/-- The metric of the slice. -/
+def g (x : E3) : Matrix (Fin 3) (Fin 3) ℝ := (X.F x)ᵀ * η₄ * X.F x
+
+/-- The volume of the ball of radius `r`. -/
+def vol (r : ℝ) : ℝ := ∫ x in ball (0 : E3) r, √(X.g x).det
+
+theorem g_symm (x : E3) : (X.g x).IsSymm := by
+  unfold g IsSymm
+  rw [transpose_mul, transpose_mul, transpose_transpose, (Unification.Jacobson.minkowskiMatrix_isSymm 4).eq,
+    Matrix.mul_assoc]
+
+theorem continuous_det : Continuous fun x => (X.g x).det := X.cont.matrix_det
+
+theorem det_pos : ∀ᶠ x in 𝓝 (0 : E3), 0 < (X.g x).det := by
+  have h0 : X.g 0 = 1 := by
+    ext i j
+    have h := (isLittleO_iff.mp (X.jet i j) one_pos).self_of_nhds
+    have e := X.K.jetMetric_smul 0 0 i j
+    rw [smul_zero] at e
+    simp only [norm_zero, show ((0 : E3) : Fin 3 → ℝ) = 0 from rfl, e] at h
+    simp [Matrix.one_apply] at h ⊢
+    exact sub_eq_zero.mp h
+  exact X.continuous_det.continuousAt.eventually (Ioi_mem_nhds (by simp only [h0, det_one]; exact one_pos))
+
+/-- The mean of `√(det g)` over the sphere of radius `r`, and over its ball. -/
+def mean (r : ℝ) : ℝ := (∫ ω, √(X.g (r • ω.1)).det ∂dS) / (4 * π)
+
+@[inherit_doc mean]
+def ballMean (r : ℝ) : ℝ := (∫ x in ball (0 : E3) 1, √(X.g (r • x)).det) / (4 * π / 3)
+
+/-- Both means to second order. -/
+theorem mean_lims : Tendsto (fun r => (X.mean r - 1) / r ^ 2) (𝓝[>] 0) (𝓝 (-X.K.scal / 18)) ∧
+    Tendsto (fun r => (X.ballMean r - 1) / r ^ 2) (𝓝[>] 0) (𝓝 (-X.K.scal / 30)) := by
+  have hπ := Real.pi_ne_zero
+  have hle : 𝓝[>] (0 : ℝ) ≤ 𝓝[≠] 0 := nhdsWithin_mono _ fun x hx => ne_of_gt hx
+  have hq := density_lim X.K X.jet
+  have hc := X.continuous_det.sqrt
+  have : IsFiniteMeasure ((volume : Measure E3).restrict (ball (0 : E3) 1)) :=
+    ⟨by rw [Measure.restrict_apply_univ]; exact measure_ball_lt_top⟩
+  have A := (mean_lim X.K hc hq dS (fun ω => ω.1) (.of_forall fun ω => (norm_eq_of_mem_sphere ω).le) fun f hf =>
+    (hf.comp continuous_subtype_val).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).mono_left hle
+  have V := (mean_lim X.K hc hq (volume.restrict (ball (0 : E3) 1)) id (by
+    filter_upwards [ae_restrict_mem measurableSet_ball] with x hx using (mem_ball_zero_iff.mp hx).le) fun f hf =>
+      integrableOn_ball_of_continuous hf 1).mono_left hle
+  simp only [id, SliceCurvature.ricQ, (quad_means X.K.ric).1, (quad_means X.K.ric).2, sphere_real,
+    measureReal_restrict_apply_univ, ball_real] at A V
+  constructor
+  · refine ((A.div_const (4 * π)).congr' (.of_forall fun r => ?_)).trans_eq ?_
+    · unfold mean g; field_simp
+    · unfold SliceCurvature.scal; field_simp; ring_nf
+  · refine ((V.div_const (4 * π / 3)).congr' (.of_forall fun r => ?_)).trans_eq ?_
+    · unfold ballMean g; field_simp
+    · unfold SliceCurvature.scal; field_simp; ring_nf
+
+theorem vol_eq {r : ℝ} (hr : 0 < r) : X.vol r = 4 * π / 3 * (r ^ 3 * X.ballMean r) := by
+  have e := Measure.setIntegral_comp_smul_of_pos volume (fun x => √(X.g x).det) (ball (0 : E3) 1) hr
+  rw [smul_unitBall_of_pos hr, finrank_euclideanSpace, Fintype.card_fin, smul_eq_mul] at e
+  have := Real.pi_ne_zero; have := hr.ne'
+  rw [vol, ballMean, e]; field_simp
+
+/-- The frame of a slice of curvature `k` at the centre. -/
+def roundF (k : ℝ) (x : E3) : Matrix (Fin 4) (Fin 3) ℝ :=
+  !![0, 0, 0; 1 - k / 6 * (x 1 ^ 2 + x 2 ^ 2), k / 6 * (x 0 * x 1), k / 6 * (x 0 * x 2);
+    k / 6 * (x 0 * x 1), 1 - k / 6 * (x 0 ^ 2 + x 2 ^ 2), k / 6 * (x 1 * x 2);
+    k / 6 * (x 0 * x 2), k / 6 * (x 1 * x 2), 1 - k / 6 * (x 0 ^ 2 + x 1 ^ 2)]
+
+theorem roundF_metric (k : ℝ) (x : E3) (i j : Fin 3) : ((roundF k x)ᵀ * η₄ * roundF k x) i j =
+    (constCurv k).jetMetric x i j + k ^ 2 / 36 * ((x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2) *
+      ((if i = j then x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 else 0) - x i * x j)) := by
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Unification.Jacobson.minkowskiMatrix, diagonal_apply,
+    Fin.sum_univ_succ, roundF, SliceCurvature.jetMetric, constCurv] <;> ring
+
+/-- Slices of any curvature at the centre exist. -/
+def round (k : ℝ) : Slice where
+  F := roundF k
+  K := constCurv k
+  cont := by
+    refine continuous_matrix fun i j => ?_
+    simp only [roundF_metric, SliceCurvature.jetMetric, constCurv]
+    split_ifs <;> fun_prop
+  radial x := by
+    ext i
+    simp only [mulVec, dotProduct, roundF_metric, SliceCurvature.jetMetric, constCurv, of_apply, Fin.sum_univ_three]
+    fin_cases i <;> simp <;> ring
+  jet i j := by
+    simp only [roundF_metric, add_sub_cancel_left]
+    have hx : ∀ k, (fun x : E3 => x k) =O[𝓝 0] fun x => ‖x‖ := fun k =>
+      .of_bound 1 (.of_forall fun x => by rw [one_mul, norm_norm]; exact PiLp.norm_apply_le x k)
+    have hp : ∀ i j, (fun x : E3 => x i * x j) =O[𝓝 0] fun x => ‖x‖ ^ 2 := fun i j => by
+      simpa [sq] using (hx i).mul (hx j)
+    have hN : (fun x : E3 => x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2) =O[𝓝 0] fun x => ‖x‖ ^ 2 := by
+      simpa [sq] using ((hp 0 0).add (hp 1 1)).add (hp 2 2)
+    have h1 : (fun x : E3 => ‖x‖ ^ 2) =o[𝓝 0] fun _ => (1 : ℝ) := by
+      rw [isLittleO_one_iff]; exact (by fun_prop : Continuous fun x : E3 => ‖x‖ ^ 2).tendsto' 0 0 (by simp)
+    refine IsLittleO.const_mul_left ?_ _
+    have h2 : (fun x : E3 => (if i = j then x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 else 0) - x i * x j) =O[𝓝 0]
+        fun x => ‖x‖ ^ 2 := by
+      split
+      · exact hN.sub (hp i j)
+      · exact (isBigO_zero _ _).sub (hp i j)
+    simpa using (hN.trans_isLittleO h1).mul_isBigO h2
+
+/-- Every small volume is that of a ball of the slice. -/
+theorem exists_radius (X : Slice) :
+    ∀ᶠ ℓ : ℝ in 𝓝[>] 0, ∃ r, 0 < r ∧ r ≤ 2 * ℓ ∧ X.vol r = 4 * π * ℓ ^ 3 / 3 := by
   have hπ := Real.pi_pos
-  have hr0 : 0 < r := by
-    rcases hr.lt_or_eq with h | h
-    · exact h
-    · subst h; rw [polyVolume_zero] at hV; simp [polyVolume] at hV
-      have : 0 < ℓ ^ 3 := by positivity
-      nlinarith
-  have h4 : 4 * |K| * r ^ 2 ≤ 1 := by
-    have : r ^ 2 ≤ (2 * ℓ) ^ 2 := pow_le_pow_left₀ hr hr2 2
-    have := mul_le_mul_of_nonneg_left this (by positivity : 0 ≤ 4 * |K|)
-    nlinarith
-  have hr2' : 0 < r ^ 2 := by positivity
-  have hr3 : 0 < r ^ 3 := by positivity
-  set u := K * r ^ 2 with hu
-  have hu1 : |u| ≤ 1 / 4 := by rw [hu, abs_mul, abs_of_pos hr2']; linarith
-  have hα : |(1 - u / 3) - (1 - u / 3)| ≤ u ^ 2 / 15 := by simp; positivity
-  have hω : |(ℓ / r) ^ 3 - (1 - u / 5)| ≤ u ^ 2 / 40 := by
-    have hV' : r ^ 3 - K * r ^ 5 / 5 = ℓ ^ 3 := by
-      rw [polyVolume_zero, polyVolume] at hV
-      have : 4 * π / 3 ≠ 0 := by positivity
-      field_simp at hV; linarith
-    have e : (ℓ / r) ^ 3 - (1 - u / 5) = 0 := by
-      rw [hu, div_pow, ← hV']; field_simp; ring
-    rw [e]; simp; positivity
-  obtain ⟨hcore, ht⟩ := fixed_volume_core hu1 hα hω (by positivity) rfl
-  have hb : |r ^ 2 - K * r ^ 4 / 3 - ℓ ^ 2 + K / 5 * ℓ ^ 4| ≤ K ^ 2 * r ^ 6 / 4 := by
-    have e : r ^ 2 - K * r ^ 4 / 3 - ℓ ^ 2 + K / 5 * ℓ ^ 4 =
-        ((1 - u / 3) - (ℓ / r) ^ 2 + u / 5 * (ℓ / r) ^ 4) * r ^ 2 := by
-      rw [hu]; field_simp
-    rw [e, abs_mul, abs_of_pos hr2']
-    calc _ ≤ u ^ 2 / 4 * r ^ 2 := mul_le_mul_of_nonneg_right hcore hr2'.le
-      _ = K ^ 2 * r ^ 6 / 4 := by rw [hu]; ring
-  have hrl : r ≤ 50 / 49 * ℓ := by rw [le_div_iff₀ hr0] at ht; linarith
-  have e : (polyArea K r - polyArea 0 ℓ) + areaDeficitCoefficient 4 ℓ * (3 * K) =
-      4 * π * (r ^ 2 - K * r ^ 4 / 3 - ℓ ^ 2 + K / 5 * ℓ ^ 4) := by
-    rw [areaDeficitCoefficient_four, polyArea, polyArea_zero]; ring
-  have hr6 : r ^ 6 ≤ (50 / 49 * ℓ) ^ 6 := pow_le_pow_left₀ hr hrl 6
-  have hK2 : 0 ≤ K ^ 2 := sq_nonneg K
-  rw [e, abs_mul, abs_of_pos (by positivity)]
-  calc 4 * π * |r ^ 2 - K * r ^ 4 / 3 - ℓ ^ 2 + K / 5 * ℓ ^ 4| ≤ 4 * π * (K ^ 2 * r ^ 6 / 4) := by
-        gcongr
-    _ ≤ 4 * π * (K ^ 2 * (50 / 49 * ℓ) ^ 6 / 4) := by gcongr
-    _ ≤ 6 * π / 5 * (K ^ 2 * ℓ ^ 6) := by
-        have : 0 ≤ π * (K ^ 2 * ℓ ^ 6) := by positivity
-        have e2 : 4 * π * (K ^ 2 * (50 / 49 * ℓ) ^ 6 / 4) = (50 / 49) ^ 6 * (π * (K ^ 2 * ℓ ^ 6)) := by
-          ring
-        rw [e2, show 6 * π / 5 * (K ^ 2 * ℓ ^ 6) = 6 / 5 * (π * (K ^ 2 * ℓ ^ 6)) by ring]
-        exact mul_le_mul_of_nonneg_right (by norm_num) this
+  set J : ℝ → ℝ := fun r => ∫ x in closedBall (0 : E3) 1, √(X.g (r • x)).det
+  have hJ : Continuous J := continuous_parametric_integral_of_continuous (f := fun (r : ℝ) (x : E3) => √(X.g (r • x)).det)
+    (X.continuous_det.sqrt.comp (continuous_fst.smul continuous_snd)) (isCompact_closedBall _ _)
+  have eJ : ∀ r, 4 * π / 3 * X.ballMean r = J r := fun r => by
+    rw [ballMean, mul_div_cancel₀ _ (by positivity)]
+    exact setIntegral_congr_set (ae_eq_of_subset_of_measure_ge ball_subset_closedBall
+      (Measure.addHaar_closedBall_eq_addHaar_ball _ _ _).le measurableSet_ball.nullMeasurableSet
+        measure_closedBall_lt_top.ne)
+  have hv : ∀ r, 0 < r → X.vol r = r ^ 3 * J r := fun r hr => by rw [X.vol_eq hr, ← eJ]; ring
+  have h1 : Tendsto X.ballMean (𝓝[>] 0) (𝓝 1) := by
+    have := (X.mean_lims.2.mul ((continuous_pow 2).tendsto' (0 : ℝ) 0 (by simp) |>.mono_left nhdsWithin_le_nhds)).add_const 1
+    rw [mul_zero, zero_add] at this
+    refine this.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with r hr
+    have : r ≠ 0 := ne_of_gt hr
+    field_simp; ring
+  have h2 : Tendsto (fun ℓ : ℝ => 2 * ℓ) (𝓝[>] 0) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.mpr ⟨((continuous_const.mul continuous_id).tendsto' 0 0 (by simp)).mono_left
+      nhdsWithin_le_nhds, ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with ℓ hℓ
+    exact mul_pos two_pos (Set.mem_Ioi.mp hℓ)
+  filter_upwards [self_mem_nhdsWithin, (h1.comp h2).eventually (lt_mem_nhds (show (1 / 8 : ℝ) < 1 by norm_num))]
+    with ℓ hℓ h8
+  have hℓ : 0 < ℓ := hℓ
+  have h8 : 1 / 8 < X.ballMean (2 * ℓ) := h8
+  obtain ⟨r, hr, e⟩ := intermediate_value_Icc (by positivity : (0 : ℝ) ≤ 2 * ℓ)
+    ((continuous_pow 3).mul hJ).continuousOn (show 4 * π * ℓ ^ 3 / 3 ∈ _ from ⟨by simp; positivity, by
+      show _ ≤ (2 * ℓ) ^ 3 * J (2 * ℓ)
+      rw [← eJ]
+      have : 0 < 4 * π / 3 * (2 * ℓ) ^ 3 := by positivity
+      nlinarith⟩)
+  have h0 : 0 < r := lt_of_le_of_ne hr.1 fun h => by
+    have : (4 : ℝ) * π * ℓ ^ 3 / 3 = 0 := by rw [← e, ← h]; simp
+    have : 0 < 4 * π * ℓ ^ 3 / 3 := by positivity
+    linarith
+  exact ⟨r, h0, hr.2, (hv r h0).trans e⟩
 
-/-- **THEOREM** (the fixed-volume area deficit of a slice from its 2-jet). For a slice curvature
-with scalar curvature `R`, `ℓ > 0`, `16|R/6|ℓ² ≤ 1`, and a radius `0 ≤ r ≤ 2ℓ` whose second-order
-ball has the flat volume `4πℓ³/3`:
-`|(jetArea r − 4πℓ²) + (4πℓ⁴/15)(R/2)| ≤ (6π/5)(R/6)² ℓ⁶`. -/
-theorem jet_deficit (S : SliceCurvature) {ℓ r : ℝ} (hℓ : 0 < ℓ)
-    (hK : 16 * |S.scal / 6| * ℓ ^ 2 ≤ 1) (hr : 0 ≤ r) (hr2 : r ≤ 2 * ℓ)
-    (hV : S.jetVolume r = 4 * π * ℓ ^ 3 / 3) :
-    |(S.jetArea r - 4 * π * ℓ ^ 2) + 4 * π * ℓ ^ 4 / 15 * (S.scal / 2)| ≤
-      6 * π / 5 * ((S.scal / 6) ^ 2 * ℓ ^ 6) := by
-  rw [S.jetVolume_eq hr, ← polyVolume_zero] at hV
-  have hb := poly_deficit_bound hℓ hK hr hr2 hV
-  have hr0 : 0 < r := by
-    rcases hr.lt_or_eq with h | h
-    · exact h
-    · subst h; rw [polyVolume_zero] at hV; simp [polyVolume] at hV
-      have : 0 < ℓ ^ 3 := by positivity
-      nlinarith [Real.pi_pos]
-  rw [S.jetArea_eq hr0]
-  rw [areaDeficitCoefficient_four, polyArea_zero] at hb
-  convert hb using 2; ring
+/-- Balls of any given small volumes. -/
+theorem exists_radii (X : Slice) {ℓ : ℕ → ℝ} (h0 : ∀ n, 0 < ℓ n) (hℓ : Tendsto ℓ atTop (𝓝 0)) :
+    ∃ r : ℕ → ℝ, Tendsto r atTop (𝓝[>] 0) ∧ ∀ᶠ n in atTop, X.vol (r n) = 4 * π * ℓ n ^ 3 / 3 := by
+  have hex := (tendsto_nhdsWithin_iff.mpr ⟨hℓ, .of_forall h0⟩).eventually X.exists_radius
+  choose! r hr using fun n (h : ∃ r, 0 < r ∧ r ≤ 2 * ℓ n ∧ X.vol r = 4 * π * ℓ n ^ 3 / 3) => h
+  have hr := hex.mono hr
+  refine ⟨r, tendsto_nhdsWithin_iff.mpr ⟨squeeze_zero' (hr.mono fun n h => h.1.le) (hr.mono fun n h => h.2.1) ?_,
+    hr.mono fun n h => h.1⟩, hr.mono fun n h => h.2.2⟩
+  simpa using hℓ.const_mul 2
+
+end Slice
 
 end
 
 end Unification.Geometry.NormalJet
 
-#print axioms Unification.Geometry.NormalJet.SliceCurvature.jetMetric_radial
-#print axioms Unification.Geometry.NormalJet.SliceCurvature.jetMetric_trace
-#print axioms Unification.Geometry.NormalJet.SliceCurvature.eps_trace
-#print axioms Unification.Geometry.NormalJet.SliceCurvature.jetMetric_smul
-#print axioms Unification.Geometry.NormalJet.SliceCurvature.det_jet
-#print axioms Unification.Geometry.NormalJet.SliceCurvature.sqrt_one_add_bound
-#print axioms Unification.Geometry.NormalJet.SliceCurvature.sqrt_det_jet
-#print axioms Unification.Geometry.NormalJet.ball_comp
-#print axioms Unification.Geometry.NormalJet.flipE_apply
-#print axioms Unification.Geometry.NormalJet.swapE_apply
-#print axioms Unification.Geometry.NormalJet.ball_volume_real
-#print axioms Unification.Geometry.NormalJet.integrableOn_ball_of_continuous
-#print axioms Unification.Geometry.NormalJet.ball_norm_sq
-#print axioms Unification.Geometry.NormalJet.ball_moment_offdiag
-#print axioms Unification.Geometry.NormalJet.ball_moment_diag_eq
-#print axioms Unification.Geometry.NormalJet.ball_moment
-#print axioms Unification.Geometry.NormalJet.SliceCurvature.jetVolume_eq
-#print axioms Unification.Geometry.NormalJet.SliceCurvature.jetArea_eq
-#print axioms Unification.Geometry.NormalJet.SliceCurvature.only_scalar
-#print axioms Unification.Geometry.NormalJet.constCurv
-#print axioms Unification.Geometry.NormalJet.scal_constCurv
-#print axioms Unification.Geometry.NormalJet.ae_check_area
-#print axioms Unification.Geometry.NormalJet.ae_check_volume
-#print axioms Unification.Geometry.NormalJet.polyVolume_zero
-#print axioms Unification.Geometry.NormalJet.polyArea_zero
-#print axioms Unification.Geometry.NormalJet.exists_poly_fixed_volume
-#print axioms Unification.Geometry.NormalJet.poly_deficit_bound
-#print axioms Unification.Geometry.NormalJet.jet_deficit
+#print axioms Unification.Geometry.NormalJet.equal_volume
+#print axioms Unification.Geometry.NormalJet.Slice.mean_lims
+#print axioms Unification.Geometry.NormalJet.Slice.exists_radii
