@@ -107,10 +107,11 @@ A readable web build of the revision in progress. Its main text argues that a tu
 quantum rules because it runs no central clock, and that a living system is in the same position. Appendices
 connect the argument to Navier–Stokes blow-up and the prime clocks. The last appendix sets out a path to a
 unification of physics through one heat law for a quantum collapse and for a horizon; its Lean names refer to revision
-`d7ae5b3e`. Main has since cut that appendix's structures to one ball and one whole. On a chart where the metric is given, a whole
-at each point with three stated assumptions about the limit of its cuts (area, charge and one temperature) gives Einstein's
-equation with one cosmological constant. At a point such a whole exists exactly when the equation holds and no frame sees
-negative energy. The metric is given, not built from the cuts ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
+`d7ae5b3e`. Main has since cut that appendix's structures to one ball and one whole. The metric is no longer given: it is the one
+whose spacelike areas the links count, which at each point says the same as a Lorentzian metric (`LinkField.metric_iff`).
+With three stated assumptions about the limit of the cuts (what the links lose, one cosmological constant, and that links
+and matter balance), the heat of every whole reads one conserved stress and Einstein's equation holds on the chart
+(`field_equation_of_links`). Four dimensions are put in, and the three assumptions are open ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
 [docs/ONTOLOGY.md](docs/ONTOLOGY.md) and the shared core of counts in
 [docs/REGISTRATION_CORE.md](docs/REGISTRATION_CORE.md).
 
