@@ -109,6 +109,8 @@ Stated by the author on 22 December 2026, with what he told Codex on 20 and 21 D
 
 33. **"When you hear pure math, then think purely this is how the reversible realm of the universe works."** "The ontological commitment I've got is that math comes from physics, but it also kind of creates physics, but the two are inextricably linked. So I would say that, you know, a lot of the issues we're having where we struggle to do emergent space-time is because we're not taking the pure math side seriously enough. So the solution to our current problems where we're not making headway, I think, is probably going to lie in the OpenAI proof and the stuff around it." (Author, 22 December 2026.)
 
+34. **The thesis: the records are three-dimensional, the joins are not.** "The measurable world is full of three-dimensional records, but all of them are produced by higher dimensional systems, and so no physics unification can take place in low-dimensional space because the joins between things are high-dimensional. That's all the thesis is." In practice: a join between two records (two theories, two readouts, a record and a horizon) is sought in the higher-dimensional system that produces both, never as a map between the records themselves. (Author, 22 December 2026.)
+
 ## Stock picture against this ontology
 
 A language model arrives with the textbook picture as its default and falls back to it under pressure. Each row is a place where that default differs from the programme. If a draft answer, brief or docstring matches the left column, it has slipped: rewrite it from the right column. Rows are added whenever the author has to correct a slip.
