@@ -48,7 +48,8 @@ The same three assumptions also give:
   together (`order_face`, `static_order_face`).
 * **One side.** Waste only ever pushes a cut's cosmological value up (`one_side`). This is a sign. It is not an arrow of time.
 * **No finite cut is enough.** With matter present, every single cut fails by any amount you like in some rest frame
-  (`no_cut_charge`, `no_cut_area`), and the links' capacity has to grow without bound (`capacity_tendsto`).
+  (`no_cut_charge`, `no_cut_area`), and what the links can hold, against the weight of the
+  ball, has to grow without bound along the cuts (`capacity_tendsto`).
 
 ## What this does not show
 
@@ -56,7 +57,7 @@ The same three assumptions also give:
   Einstein's equation there (`einstein_iff`). The content is that one metric serves every point at once.
 * **The metric is given.** Nothing here builds a metric from the cuts, or derives three dimensions of space.
 * **Why the waste should vanish is open.** So is which matter manages it.
-* **The example with matter is fitted.** `prime_whole` builds a whole carrying dust out of prime clocks and nothing
+* **The example with matter is fitted.** `prime_whole` builds a whole carrying dust out of prime oscillators and nothing
   else. Its geometry is chosen to match. It shows that the assumptions can hold together, and it is no evidence that
   they do.
 * **An arrow of time and an ordered history of measurements are not in this theorem.**
@@ -89,7 +90,7 @@ counterexamples show what does not follow (`balance_not_from_matter`, `growth_ru
 | The whole, given by its cuts | [Whole.lean](../lean/mathlib/Unification/RegistrationHeat/Whole.lean) |
 | One metric, one `Λ` | [WholeField.lean](../lean/mathlib/Unification/RegistrationHeat/WholeField.lean) |
 | One cut in one frame, with its errors | [WholeFrame.lean](../lean/mathlib/Unification/RegistrationHeat/WholeFrame.lean) |
-| The example made of prime clocks | [WholePrime.lean](../lean/mathlib/Unification/RegistrationHeat/WholePrime.lean) |
+| The example made of prime oscillators | [WholePrime.lean](../lean/mathlib/Unification/RegistrationHeat/WholePrime.lean) |
 | Every module, with theorem counts | [CATALOGUE.md](CATALOGUE.md) |
 
 **Keep it this way.** A new result goes into this theorem, replaces something in it, or removes one of its
