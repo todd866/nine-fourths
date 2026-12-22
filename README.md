@@ -106,11 +106,12 @@ What is not here: no proof of the Riemann hypothesis, and no formalised statemen
 A readable web build of the revision in progress. Its main text argues that a turbulent flow calculates by
 quantum rules because it runs no central clock, and that a living system is in the same position. Appendices
 connect the argument to Navier–Stokes blow-up and the prime clocks. The last appendix sets out a path to a
-unification of physics through one heat law for a quantum collapse and for a horizon, step by step, marking
-what is machine-checked, what is assumed and what is still open. Its present end point: Einstein's equation is
-proved equivalent to a balance of two counts of registrations at a horizon, and models show that the assumptions of those theorems hold
-together, including one whose curvature and area changes come from a metric. At a horizon the least-cost record merges nothing and
-needs no clock. That a horizon's arrivals are the matter's lost registrations, one registrar gained for each, is assumed, not derived ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
+unification of physics through one heat law for a quantum collapse and for a horizon; its Lean names refer to revision
+`d7ae5b3e`. Main has since cut that appendix's structures to one ball and one whole. The metric is no longer given: it is the one
+whose spacelike areas the links count, which at each point says the same as a Lorentzian metric (`LinkField.metric_iff`).
+With three stated assumptions about the limit of the cuts (what the links lose, one cosmological constant, and that links
+and matter balance), the heat of every whole reads one conserved stress and Einstein's equation holds on the chart
+(`field_equation_of_links`). Four dimensions are put in, and the three assumptions are open ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
 [docs/ONTOLOGY.md](docs/ONTOLOGY.md) and the shared core of counts in
 [docs/REGISTRATION_CORE.md](docs/REGISTRATION_CORE.md).
 
@@ -230,7 +231,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,561 Lean files, 43,920 theorems and lemmas, 900,541 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,321 files / 39,400; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
+1,546 Lean files, 43,785 theorems and lemmas, 898,343 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,306 files / 39,265; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
 <!-- /stats -->
 
 ```sh

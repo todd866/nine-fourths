@@ -1,7 +1,6 @@
 import Mathlib
 import Unification.RegistrationHeat.AreaMetric
 import Unification.RegistrationHeat.LinkCrofton
-import Unification.RegistrationHeat.BlindIsotropy
 
 /-!
 # The link count of a Gaussian exchange: a metric with no isotropy assumed
@@ -22,10 +21,9 @@ weakly coupled oscillators, or the Gibbs law of a harmonic array).
   coupling `A`, isotropic or not; so `N²` is the form `(2/π) A Aᵀ`.
 * `gaussMetric_posDef`, `gram_gaussMetric` (THEOREMS): for positive-definite `S`,
   `gaussMetric S = √(2/π) adj(S)/√det S` is positive definite with squared areas `(2/π) S`.
-* `modeLinks_metric`, `modeLinks_metric_unique`, `modeLinks_metric_iff`, `modeLinks_blind`
-  (THEOREMS): a metric whose areas are the link counts exists exactly when `A Aᵀ` is positive
-  definite; it is then `gaussMetric (A Aᵀ)` and no other, and the exchange is `DirectionBlind`
-  (READING: it records no direction).
+* `modeLinks_metric`, `modeLinks_metric_unique`, `modeLinks_metric_iff` (THEOREMS): a metric
+  whose areas are the link counts exists exactly when `A Aᵀ` is positive definite; it is then
+  `gaussMetric (A Aᵀ)` and no other.
 * `linkCount_multivariateGaussian`, `gaussLinks_metric` (THEOREMS): a centred Gaussian link
   direction with positive-semidefinite covariance `S` has `N(x) = √(2/π) √(xᵀ S x)`; for
   positive-definite `S` its metric is `gaussMetric S` and no other.
@@ -172,12 +170,6 @@ theorem modeLinks_metric_iff {m : ℕ} (A : Matrix (Fin 3) (Fin m) ℝ) :
   rw [star_trivial, ← h1] at h2
   rw [star_trivial]; exact pos_of_mul_pos_right h2 (by positivity)
 
-/-- **THEOREM**. If `A Aᵀ` is positive definite, `modeLinks A` is `DirectionBlind`
-(READING: the exchange records no direction). -/
-theorem modeLinks_blind {m : ℕ} {A : Matrix (Fin 3) (Fin m) ℝ} (hA : (A * Aᵀ).PosDef) :
-    BlindIsotropy.DirectionBlind (modeLinks A) :=
-  BlindIsotropy.metric_links_blind ⟨_, gaussMetric_posDef hA, modeLinks_metric hA⟩
-
 /-- **THEOREM** (every covariance). For a centred Gaussian link direction `Z` with covariance
 `S`, `N(x) = E|Z · x| = √(2/π) √(xᵀ S x)`. -/
 theorem linkCount_multivariateGaussian {S : Matrix (Fin 3) (Fin 3) ℝ} (hS : S.PosSemidef)
@@ -217,6 +209,5 @@ end Unification.RegistrationCore.LinkGaussian
 #print axioms Unification.RegistrationCore.LinkGaussian.modeLinks_metric
 #print axioms Unification.RegistrationCore.LinkGaussian.modeLinks_metric_unique
 #print axioms Unification.RegistrationCore.LinkGaussian.modeLinks_metric_iff
-#print axioms Unification.RegistrationCore.LinkGaussian.modeLinks_blind
 #print axioms Unification.RegistrationCore.LinkGaussian.linkCount_multivariateGaussian
 #print axioms Unification.RegistrationCore.LinkGaussian.gaussLinks_metric
