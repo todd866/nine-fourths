@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,561 files**, **43,920 theorems and lemmas**, **900,541 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,561 files**, **43,933 theorems and lemmas**, **900,732 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,321 files, 39,400 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,321 files, 39,413 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,321 files, 39,400 theorems/lemmas, 797,822 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,321 files, 39,413 theorems/lemmas, 798,013 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -1196,7 +1196,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationHeat/WeakLinks.lean`](../lean/mathlib/Unification/RegistrationHeat/WeakLinks.lean) (42 theorems) — How entangled is a link? The window, the grain and the three counts — `HotSide` asks for a ball that is on the hot side and still moves at least `K` links (the window).
 - [`RegistrationHeat/Weighted.lean`](../lean/mathlib/Unification/RegistrationHeat/Weighted.lean) (33 theorems) — A real-weighted matter count — `LostRegistrars` counts the registrations lost across a null pencil over a whole number of emitters.
 - [`RegistrationHeat/Whole.lean`](../lean/mathlib/Unification/RegistrationHeat/Whole.lean) (23 theorems) — The whole, given by its cuts, and what follows from three limits — **Given.** A sequence of balls (`Ball`), cuts of one whole, and two symmetric matrices: `G`, the Einstein tensor at the balls' common centre...
-- [`RegistrationHeat/WholeField.lean`](../lean/mathlib/Unification/RegistrationHeat/WholeField.lean) (1 theorem) — One metric for every point: the field equation with one `Λ` — **Given.** One metric `m` and one stress `T` on a connected open chart.
+- [`RegistrationHeat/WholeField.lean`](../lean/mathlib/Unification/RegistrationHeat/WholeField.lean) (14 theorems) — One metric for every point: the field equation with one `Λ` — **Given.** One metric `m` and one stress `T` on a connected open chart.
 - [`RegistrationHeat/WholeFrame.lean`](../lean/mathlib/Unification/RegistrationHeat/WholeFrame.lean) (3 theorems) — One cut in one frame: Einstein's equation to within what the cut leaves over — **Given.** A whole in four dimensions, one of its cuts `n`, and a rest frame `u`.
 - [`RegistrationHeat/WholePrime.lean`](../lean/mathlib/Unification/RegistrationHeat/WholePrime.lean) (12 theorems) — What the assumptions say at one point, and a whole made of prime oscillators (a consistency check only) — **Given.** Links and matter are two copies of one finite system, the matter at coldness `β` and the...
 - [`RegistrationHeat/WholeRecord.lean`](../lean/mathlib/Unification/RegistrationHeat/WholeRecord.lean) (17 theorems) — The capacity of the record of the bilinear whole — `TripleCoupling.forced_merge` takes the record's capacity `n ^ w` as an input. This module derives what the model fixes about it.
