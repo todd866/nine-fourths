@@ -36,7 +36,7 @@ dimensions. At each point of a region take a sequence of small balls, cuts of th
 | `LinkField`: `some`, `two` | Links cross some element at every point. Two views with different clocks leave no trace in the count. | 18; 1, 6 and a reading of 18 |
 | `LinkField`: `adds`, `cont`, `smooth` | The count adds over the pieces of an element, and it varies smoothly. | None. Adding is a theorem for independent links (`CutEntropy.cut_entropy`). |
 | `Whole.Links` | What the links lost and what still crosses the ball's sphere add up to what a sphere of the same volume carries where there is no matter. | 18, extended from a horizon to any small sphere. No premise says that the volume is the same in every rest frame, or that one number `Λ` serves every point. |
-| `Whole.Balanced` | In the limit the heats of links and matter, each over its own temperature, balance. | None |
+| `Whole.Spent` | In the limit nothing is wasted: the heat the matter takes, less what leaves the links, is a vanishing share of the ball's weight. This is weaker than a balance of the two heats (`Spent.spent_and_links_not_balanced`). | 13, read in the limit |
 
 Inside a ball each rest frame has one reversible exchange (0, 4, 13), and links and matter start uncorrelated and in faithful
 states (no premise). What follows:

@@ -323,7 +323,7 @@ example {P : Finset Nat.Primes} (hP : P.Nonempty) {a : ℝ} (ha : a ≠ 0) :
         1 / a ^ 2 * ev p ((S.metric one_pos).g a' b) = 8 * Real.pi * Unification.Jacobson.newtonG 1 1 * ev p (T a' b) := by
   obtain ⟨S, F, W, ρ₀, hρ, h⟩ := dust_universe hP le_rfl one_pos ha
   obtain ⟨T, -, -, reads, hE⟩ := field_equation_of_links (U := Set.univ) S one_pos one_pos W F (fun p _ => (h p).1)
-    (fun p _ => (h p).2.1) fun p _ => (h p).2.2.1
+    (fun p _ => (h p).2.1) fun p _ => ((h p).2.2.1).spent (by norm_num)
   exact ⟨S, T, F, ρ₀, hρ, fun p => ((reads p trivial _).mp (h p).2.2.2.2.1).symm, fun p => hE p trivial⟩
 
 end

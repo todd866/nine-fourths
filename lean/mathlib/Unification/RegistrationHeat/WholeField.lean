@@ -12,14 +12,15 @@ standard count.
 
 **Assumed** of each whole, in the limit of its cuts.
 * `Whole.Links`: what leaves the links no longer crosses the ball's sphere.
-* `Whole.Balanced`: the heats of links and matter, each over its own temperature, balance.
+* `Whole.Spent`: nothing is wasted. The heat the matter takes is what leaves the links, up to a vanishing share.
 
 **Proved.** `field_equation_of_links`: the heat reads exactly one symmetric tensor field on the region, that field is conserved,
 and `G + Λ g = 8πG T` with Newton's constant `1/(4ħη)`. No energy tensor is assumed. That there is one, which one it is, and
 that it is conserved all come out. `T` is the energy the matter takes, frame by frame, as its own flow counts it.
 `Whole.field_equation` is the same in any dimension from two up, with the metric and `Whole.Area` given.
 
-**What the assumptions are worth.** None of them is weaker than what it replaces, except `Balanced`.
+**What the assumptions are worth.** None of them is weaker than what it replaces, except `Spent`, which is
+weaker than a balance of heats (`Spent.spent_and_links_not_balanced`).
 * `LinkField.metric_iff`: the links' count is a smooth Lorentzian metric in other words.
 * `Whole.links_iff_area`: for that count, `Links` is `Whole.Area` in other words. What is gained is one object in place of two:
   the links that lose entanglement are the links whose count is the metric.
@@ -28,7 +29,7 @@ that it is conserved all come out. `T` is the energy the matter takes, frame by 
 * `Slice.equal_radius`: that the ball has the same volume in every rest frame sets the number in Newton's constant and nothing
   else.
 
-**Not shown.** That a sphere carries less by what the links lost, that links and matter balance, and that one `Λ` serves every
+**Not shown.** That a sphere carries less by what the links lost, that nothing is wasted, and that one `Λ` serves every
 point. Four dimensions and surfaces of two are put in. So this does not derive gravity: it says which few statements about
 links and heat are the field equation.
 -/
@@ -171,7 +172,7 @@ that field is conserved, and `G + Λ g` is `8πG` times it. -/
 theorem field_equation (hd : 2 ≤ d) (hħ : 0 < ħ) (hη : 0 < η) {Λ : ℝ}
     (hF : ∀ p ∈ s, (F p)ᵀ * atPoint p m.g * F p = minkowskiMatrix d)
     (area : ∀ p ∈ s, (W p).Area η ((F p)ᵀ * atPoint p (Curvature.einsteinTrace m) * F p) Λ)
-    (balanced : ∀ p ∈ s, (W p).Balanced) :
+    (spent : ∀ p ∈ s, (W p).Spent) :
     ∃ T : Tensor d, T.IsSymm ∧ (∀ b, divTensor m T b = 0) ∧
       (∀ p ∈ s, ∀ t, (W p).Reads ħ t ↔ t = (F p)ᵀ * atPoint p T * F p) ∧
       ∀ p ∈ s, ∀ a b, ev p (Curvature.einsteinTrace m a b) + Λ * ev p (m.g a b) = α ħ η * ev p (T a b) := by
@@ -188,7 +189,7 @@ theorem field_equation (hd : 2 ≤ d) (hħ : 0 < ħ) (hη : 0 < η) {Λ : ℝ}
         (α ħ η)⁻¹ • (atPoint p (Curvature.einsteinTrace m) + Λ • atPoint p m.g) := by
       ext a b
       simp only [atPoint, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul, map_mul, map_add]; rfl
-    rw [reads_iff hd hħ hη (frame_symm (einsteinTrace_symm m) p (F p)) (area p hp) ((balanced p hp).spent hd), e,
+    rw [reads_iff hd hħ hη (frame_symm (einsteinTrace_symm m) p (F p)) (area p hp) (spent p hp), e,
       Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, hF p hp]
     exact ⟨fun h => by rw [h, inv_smul_smul₀ hα], fun h => by rw [h, smul_inv_smul₀ hα]⟩
   · simp only [Matrix.smul_apply, Matrix.add_apply, smul_eq_mul, map_mul, map_add]
@@ -201,13 +202,13 @@ of the matter's energy: that a tensor field gives it, and that this field is con
 theorem one_lambda_iff (hd : 2 ≤ d) (hħ : 0 < ħ) (hη : 0 < η) (hs : IsOpen s) (hconn : IsPreconnected s) {Λ : Vec d → ℝ}
     (hF : ∀ p ∈ s, IsUnit (F p) ∧ (F p)ᵀ * atPoint p m.g * F p = minkowskiMatrix d)
     (area : ∀ p ∈ s, (W p).Area η ((F p)ᵀ * atPoint p (Curvature.einsteinTrace m) * F p) (Λ p))
-    (balanced : ∀ p ∈ s, (W p).Balanced) :
+    (spent : ∀ p ∈ s, (W p).Spent) :
     (∃ T : Tensor d, T.IsSymm ∧ (∀ p ∈ s, (W p).Reads ħ ((F p)ᵀ * atPoint p T * F p)) ∧
       ∀ p ∈ s, ∀ b, ev p (divTensor m T b) = 0) ↔ ∃ Λ₀, ∀ p ∈ s, Λ p = Λ₀ := by
   refine ⟨fun ⟨T, hT, reads, hcons⟩ => ?_, fun ⟨Λ₀, h⟩ => ?_⟩
   · refine cosmologicalTerm_constant_on_chart_of_small_ball_limit_ofSecondBianchi hd hs hconn
       (m := m) (T := T) (α := α ħ η) (L := Λ) ⟨hT, fun p hp => ?_⟩ hcons
-    have h := (reads_iff hd hħ hη (frame_symm (einsteinTrace_symm m) p (F p)) (area p hp) ((balanced p hp).spent hd)).mp
+    have h := (reads_iff hd hħ hη (frame_symm (einsteinTrace_symm m) p (F p)) (area p hp) (spent p hp)).mp
       (reads p hp)
     refine ⟨F p, fun _ _ => Λ p, (hF p hp).1, (hF p hp).2, fun _ _ => tendsto_const_nhds, fun u hu => ?_⟩
     have e : (F p)ᵀ * atPoint p (Curvature.einsteinTrace m - C (d := d) (α ħ η) • T) * F p =
@@ -218,7 +219,7 @@ theorem one_lambda_iff (hd : 2 ≤ d) (hħ : 0 < ħ) (hη : 0 < η) (hs : IsOpen
     simp only [e, quad_of_eq h hu, sub_self]
     exact tendsto_const_nhds
   · obtain ⟨T, hT, hdiv, hr, -⟩ := field_equation (W := W) hd hħ hη (fun p hp => (hF p hp).2)
-      (fun p hp => h p hp ▸ area p hp) balanced
+      (fun p hp => h p hp ▸ area p hp) spent
     exact ⟨T, hT, fun p hp => (hr p hp _).mpr rfl, fun p _ b => by rw [hdiv b, map_zero]⟩
 
 end Field
@@ -289,7 +290,10 @@ end Whole
 * `links`: what leaves the links no longer crosses the ball's sphere. This extends 18 from a horizon to any small sphere. Two
   things in it are stated by no premise: the ball has the same volume in every rest frame, and one number `Λ` serves every
   point.
-* `balanced`: in the limit the heats of links and matter, each over its own temperature, balance (no premise).
+* `spent`: in the limit nothing is wasted: the heat the matter takes, less what leaves the links, is a vanishing share of the
+  ball's weight (Landauer's floor reached; an asymptotic reading of 13). This is weaker than `Whole.Balanced`, which adds that
+  the links stay near their own state (`Spent.balanced_iff_spent_and_linksNear`), and strictly so
+  (`Spent.spent_and_links_not_balanced`).
 
 Each whole is a sequence of balls (`Ball`): in each rest frame one reversible exchange between links and matter (0, 4, 13),
 which start uncorrelated and in faithful states (no premise). They are finite because they are cuts (17). `view` is a choice
@@ -303,13 +307,13 @@ theorem field_equation_of_links {U : Set (Vec 4)} (S : LinkField) {ħ η Λ : �
     (view : ∀ p ∈ U, S.Frame η p (F p))
     (links : ∀ p ∈ U, (W p).Links η ((F p)ᵀ * atPoint p (Curvature.einsteinTrace (S.metric hη)) * F p)
       (S.ruleAt p (F p)) Λ)
-    (balanced : ∀ p ∈ U, (W p).Balanced) :
+    (spent : ∀ p ∈ U, (W p).Spent) :
     ∃ T : Tensor 4, T.IsSymm ∧ (∀ b, divTensor (S.metric hη) T b = 0) ∧
       (∀ p ∈ U, ∀ t, (W p).Reads ħ t ↔ t = (F p)ᵀ * atPoint p T * F p) ∧
       ∀ p ∈ U, ∀ a b, ev p (Curvature.einsteinTrace (S.metric hη) a b) + Λ * ev p ((S.metric hη).g a b) =
         8 * π * Unification.Jacobson.newtonG ħ η * ev p (T a b) :=
   Whole.field_equation (by norm_num) hħ hη (fun p hp => S.unit_frame hη (view p hp))
-    (fun p hp => Whole.area_of_links hη (LinkField.counts_area (view p hp)) (links p hp)) balanced
+    (fun p hp => Whole.area_of_links hη (LinkField.counts_area (view p hp)) (links p hp)) spent
 
 end
 

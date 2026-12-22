@@ -70,11 +70,18 @@ The spine of the repository is the assumption that a high-dimensional whole leav
 
 ## 7. Why 3+1
 
-**Reading.** Premise 30: an entangled whole running reversibly at \(9/4\) efficiency, coupled to an irreversible record, is most cheaply shadowed by three space directions plus one count of change. The count alone does not choose three space dimensions; it needs the light-cone reading of how record steps pack the width.
+**Reading.** The \(n^3\) triples the whole runs through are the record of one reversible exchange (premise 18 applied to the record). The record is the most efficient one (premise 30): it uses the fewest kinds of step and keeps them in balance, and its thrift keeps pace with the whole, so the width the record can hold at one stage grows as \(n^{9/4}\). From the record's own order, with no space put in: total count \(n^3\) and width \(n^{9/4}\) need at least four kinds of step; balance makes it exactly four, and then one kind is the count of change and three are space. That each step moves only to a neighbour, which the light-cone reading used to supply, is now derived from locality.
 
-**Lean.** `coincidence_iff_dim`, `recordTimeExp`, `matchingDim` in `lean/mathlib/Unification/CancellationMeet.lean`. Light-cone form: `lightCone_iff_dim`, `lightCone_nine_fourths_iff` in `lean/mathlib/Unification/NineFourthsTime.lean`; packing law `SaturatesPacking` in `lean/mathlib/Unification/MeshBridge.lean`.
+**Lean.** In `lean/mathlib/Unification/RecordDimension/`: a record whose kinds of step commute is a product of chains (`commutingSteps_orderIso_prodGrid`, `crossingStepSys_orderIso_prodGrid` in `Chains.lean`); a local exchange cannot clear a ball faster than its diameter, and every thrifty local exchange on a cube meets the packing law (`local_thrifty_box_satisfiesPacking` in `Packing.lean`); a fat record, or one blind to direction and convex, has lattice dimension three (`nine_fourths_fat_dim_eq_three`, `nine_fourths_hyperoctahedral_convex_dim_eq_three`). In `Bridge.lean`: the product of chains is a box in \(\mathbb{Z}^k\) whose steps are unit local moves (`image_gridEmbed_eq_gridBox`); count \(n^3\) and width \(n^{9/4}\) force \(k \ge 4\) with no balance assumed (`order_route_four_le_k`); on balanced (fat) boxes the order route and the packing route give the same \(k = 4 = 3+1\) (`two_routes_agree_on_fat_gridBox`); seven unequal chains reach the same width exponent (`seven_chains_maxLevel_counterexample`), so balance is needed for exactly four.
 
-**Status.** Proved on main given hypotheses on whole exponent \(9/4\) and record arithmetic cost; spatial dimension \(3\) also uses the light-cone packing reading (ONTOLOGY premise 30 table). **Checked in Lean but not yet in the repository (22 Dec 2026):** in a record made of k chains, width exponent \(3/4\) needs at least four chains, and with four the chains grow at equal rates; a record whose kinds of step commute is a product of chains. OpenAI's three tensor arms do not match four chains by any exact count: the shared \(3/4\) is a numerical parallel only.
+**Status.** Proved, from premises 18 and 30 and thrift keeping pace with the whole; no light-cone or packing law is assumed. OpenAI's three tensor arms do not match the four kinds of step by any exact count: the shared \(3/4\) is a numerical parallel only.
+
+**Not yet joined to the field equation.** Four joints remain between this and `field_equation_of_links`:
+
+1. *Heat drives geometry*: the registration heat of a crossing is what changes the links' count.
+2. *The derived 3+1 into the chart*: `field_equation_of_links` takes a four-dimensional chart as given. A dimension-generic version of its link count exists outside the repository and matches the derived \(3+1\) by dimension only; the map from the record's lattice to the continuum chart (scaling, coarse-graining the count) is not built.
+3. *The field equation's limit assumptions*: `balanced` is now replaced by the weaker `spent` (nothing is wasted in the limit; `Spent.spent_and_links_not_balanced` shows the gap is real). `links` still assumes one ball volume in every rest frame and one \(\Lambda\) at every point, and `S` is still assumed smooth.
+4. *From count to area*: a thrifty record writes \(\log_2|S|\) bits for each boundary link it cannot close, so the count lives on the boundary, not the volume (checked outside the repository). A lattice boundary count is not yet a metric area: that needs a continuum limit.
 
 ---
 
@@ -92,9 +99,9 @@ The spine of the repository is the assumption that a high-dimensional whole leav
 
 1. **Horizon area per bit.** What each horizon crossing writes per unit area is the physical identification behind `AreaIsCountAt` in `lean/mathlib/Unification/RegistrationHeat/CountMetric.lean`. Lean gives the test (`AreaIsCountAt` ↔ `NullCount`); the numeric map is not supplied on main.
 
-2. **`field_equation_of_links` inputs.** Three hypothesis groups in `WholeField.lean` (docstring at `field_equation_of_links`): (i) `S`, the links' count through each surface element of a four-dimensional chart, so four dimensions are put in; (ii) `links`, what leaves the links no longer crosses the ball's sphere, which also assumes the ball has the same volume in every rest frame and one \(\Lambda\) for every point; (iii) `balanced`, link and matter heats balance in the limit.
+2. **`field_equation_of_links` inputs.** Three hypothesis groups in `WholeField.lean` (docstring at `field_equation_of_links`): (i) `S`, the links' count through each surface element of a four-dimensional chart, so four dimensions are put in (§7, joint 2); (ii) `links`, what leaves the links no longer crosses the ball's sphere, which also assumes the ball has the same volume in every rest frame and one \(\Lambda\) for every point; (iii) `spent`, nothing is wasted in the limit (weaker than the former `balanced`).
 
-3. **No shared budget between kinds of step.** Taking one kind of registration step never disables another. With independent undoing (which reversibility gives) it forces a product of chains; nothing in the premises supplies it yet. Checked in Lean outside the repository.
+3. **No shared budget between kinds of step.** Taking one kind of registration step never disables another. With independent undoing (which reversibility gives) it forces a product of chains (`commutingSteps_orderIso_prodGrid`); nothing in the premises supplies the commuting yet.
 
 4. **Three legs.** OpenAI's tripod has three arms because matrix multiplication has two inputs and one output. No premise in `ONTOLOGY.md` says an elementary registration has three legs; premises 17 and 30 and the \(n^3\) record count are the nearest.
 

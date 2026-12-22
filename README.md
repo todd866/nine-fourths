@@ -110,8 +110,8 @@ connect the argument to Navier–Stokes blow-up and the prime clocks. The last a
 unification of physics through one heat law for a quantum collapse and for a horizon; its Lean names refer to revision
 `d7ae5b3e`. Main has since cut that appendix's structures to one ball and one whole. The metric is no longer given: it is the one
 whose spacelike areas the links count, which at each point says the same as a Lorentzian metric (`LinkField.metric_iff`).
-With three stated assumptions about the limit of the cuts (what the links lose, one cosmological constant, and that links
-and matter balance), the heat of every whole reads one conserved stress and Einstein's equation holds on the chart
+With three stated assumptions about the limit of the cuts (what the links lose, one cosmological constant, and that
+nothing is wasted), the heat of every whole reads one conserved stress and Einstein's equation holds on the chart
 (`field_equation_of_links`). Four dimensions are put in, and the three assumptions are open ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
 [docs/ONTOLOGY.md](docs/ONTOLOGY.md) and the shared core of counts in
 [docs/REGISTRATION_CORE.md](docs/REGISTRATION_CORE.md).

@@ -337,6 +337,7 @@ import Unification.RegistrationHeat.Whole
 import Unification.Geometry.ConformalBall
 import Unification.RegistrationHeat.BallModular
 import Unification.RegistrationHeat.WholePrime
+import Unification.RegistrationHeat.Spent
 import Unification.RegistrationHeat.WholeField
 import Unification.RegistrationHeat.ModularCocycle
 import Unification.RegistrationHeat
@@ -399,6 +400,7 @@ import Unification.TimeFromReversibleWhole
 import Unification.RecordStabilityD3
 import Unification.RecordRequiresErasure
 import Unification.RecordDimension
+import Unification.RecordDimension.Bridge
 import Unification.LedgerOrbit
 import Unification.RecordMaintenanceCost
 import Unification.RecordMultiplicity
