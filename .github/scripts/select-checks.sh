@@ -16,7 +16,7 @@ if [[ "$event" == push || "$event" == pull_request ]] && [[ -r "$candidates" ]] 
   done < "$candidates"
 fi
 
-all='' core=false mathlib=false pulse=false rust=false python=false workboard=false
+all='' core=false mathlib=false pulse=false hangs=false rust=false python=false workboard=false
 if [[ -z "$base" ]]; then
   echo "Full verification (manual run or no verified ancestor available)." >&2
   all=true
@@ -32,6 +32,7 @@ else
       lean/core/*.lean|lean/core/*.sh|lean/core/*.py) core=true ;;
       lean/mathlib/*.lean|lean/mathlib/verify.sh|lean/mathlib/lake*) mathlib=true ;;
       lean/pulse/*) pulse=true ;;
+      lean/dimensional-unification/*) hangs=true ;;
       rust/*.rs|rust/Cargo.*|rust/.cargo/*|rust/rust-toolchain*) rust=true ;;
       checks/*.py) python=true ;;
       tools/*.py|tests/*) workboard=true ;;
@@ -41,6 +42,7 @@ fi
 echo "core=${all:-$core}"
 echo "mathlib=${all:-$mathlib}"
 echo "pulse=${all:-$pulse}"
+echo "hangs=${all:-$hangs}"
 echo "rust=${all:-$rust}"
 echo "python=${all:-$python}"
 echo "workboard=${all:-$workboard}"

@@ -233,7 +233,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,545 Lean files, 43,782 theorems and lemmas, 901,238 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,305 files / 39,262; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
+1,627 Lean files, 44,763 theorems and lemmas, 920,359 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,305 files / 39,262; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; `lean/dimensional-unification`: 82 files / 981; bridges and helpers: 79 files / 784).
 <!-- /stats -->
 
 ```sh
@@ -266,6 +266,7 @@ OpenAI's 24 November 2026 result gives $\omega = 9/4$ for division-free circuits
   - `rust/neuroimaging/` — Rust evaluators checked against the NeuroImaging golden values.
   - `rust/games/`, `rust/state-formation/`, `rust/highd-games/` — Exact-rational game-theory evaluators checked against Lean golden vectors, state-formation Hopf/early-warning simulations, and high-dimensional learning/metatime simulations.
   - `lean/pulse/`, `lean/rh-bridge/`, `lean/omega-bridge/`, `lean/spacetime-bridge/` — BioSystems companion project and bridges to external formalisations.
+  - [`lean/dimensional-unification/`](lean/dimensional-unification/README.md) — What hangs off the one theorem of [`todd866/dimensional-unification`](https://github.com/todd866/dimensional-unification): derivations of its inputs, consequences, chapters and domain modules.
   - `rust/`, `checks/` — Exact-arithmetic verification scripts in Rust and Python.
   - `docs/`, `guides/`, `paper/`, `note/`, `writeups/` — Module catalogue, premises, bridges, guides, and drafts.
   - `tools/`, `tests/` — Stats/catalogue/workboard scripts, CI selection tests, and preregistered H1 checks.

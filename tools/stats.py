@@ -120,6 +120,7 @@ def format_readme_block(groups: dict[str, GroupStats], total: GroupStats) -> str
         ("lean/mathlib/Speculative", "`Speculative/`"),
         ("lean/mathlib/Vendor", "`Vendor/`"),
         ("lean/pulse", "`lean/pulse`"),
+        ("lean/dimensional-unification", "`lean/dimensional-unification`"),
     ]
     parts: list[str] = []
     accounted_modules = 0

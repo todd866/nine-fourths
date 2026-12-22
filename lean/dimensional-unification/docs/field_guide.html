@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dimensional Unification — Field Guide</title>
+<style>
+  @page {
+    size: A4;
+    margin: 13mm 15mm 15mm 15mm;
+    @bottom-left {
+      content: "Dimensional Unification · Field Guide";
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      font-size: 7.5pt;
+      color: #6b7280;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      font-size: 7.5pt;
+      color: #6b7280;
+    }
+  }
+  @page :first {
+    margin: 0;
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #1c2430;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif;
+    font-size: 8.5pt;
+    line-height: 1.36;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Cover page */
+  .cover {
+    width: 210mm;
+    height: 297mm;
+    background: #172330;
+    color: #f4f1ea;
+    padding: 26mm 22mm 22mm 22mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    page-break-after: always;
+    position: relative;
+  }
+  .cover-tag {
+    display: inline-block;
+    font-size: 8pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #d9a44e;
+    border: 1px solid rgba(217,164,78,0.5);
+    padding: 4px 10px;
+    border-radius: 2px;
+    font-weight: 600;
+  }
+  .cover h1 {
+    font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    font-size: 35pt;
+    line-height: 1.08;
+    font-weight: 600;
+    margin: 18mm 0 6mm 0;
+    color: #fcfaf5;
+    letter-spacing: -0.015em;
+  }
+  .cover .subtitle {
+    font-family: "Iowan Old Style", Georgia, serif;
+    font-size: 14.5pt;
+    line-height: 1.4;
+    color: #c8d2dc;
+    max-width: 150mm;
+    margin: 0 0 12mm 0;
+  }
+  .cover-rule {
+    width: 48mm;
+    height: 2px;
+    background: #d9a44e;
+    margin: 8mm 0;
+  }
+  .cover-note {
+    font-size: 10.5pt;
+    line-height: 1.55;
+    color: #dce2e8;
+    max-width: 148mm;
+    background: rgba(255,255,255,0.05);
+    border-left: 3px solid #d9a44e;
+    padding: 12px 16px;
+    border-radius: 0 4px 4px 0;
+  }
+  .cover-svg {
+    margin: 8mm 0 4mm 0;
+  }
+  .cover-meta {
+    border-top: 1px solid rgba(255,255,255,0.16);
+    padding-top: 5mm;
+    display: flex;
+    justify-content: space-between;
+    gap: 14pt;
+    font-size: 8.5pt;
+    color: #9fb0c2;
+  }
+  .cover-meta strong { color: #f4f1ea; }
+
+  /* Body typography */
+  h2 {
+    font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    font-size: 15.5pt;
+    line-height: 1.18;
+    color: #172330;
+    margin: 5pt 0 4pt 0;
+    border-bottom: 1.5px solid #d9a44e;
+    padding-bottom: 2.5pt;
+    break-after: avoid;
+  }
+  h3 {
+    font-family: "Iowan Old Style", Georgia, serif;
+    font-size: 11pt;
+    color: #1d3a57;
+    margin: 6pt 0 2pt 0;
+    break-after: avoid;
+  }
+  p { margin: 0 0 6.5pt 0; }
+  ul, ol { margin: 3pt 0 7pt 16pt; padding: 0; }
+  li { margin-bottom: 3pt; }
+
+  .eyebrow {
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #9e6b21;
+    margin-bottom: 2pt;
+    break-after: avoid;
+  }
+
+  .brief-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8pt;
+    margin: 8pt 0 11pt 0;
+    break-inside: avoid;
+  }
+  .stat-card {
+    background: #f8f5ef;
+    border: 1px solid #e4dccd;
+    border-top: 3px solid #1d3a57;
+    padding: 8pt 9pt;
+    border-radius: 3px;
+  }
+  .stat-card .num {
+    font-family: "Iowan Old Style", Georgia, serif;
+    font-size: 18pt;
+    font-weight: 700;
+    color: #172330;
+    line-height: 1.1;
+  }
+  .stat-card .lbl {
+    font-size: 7.8pt;
+    color: #55606e;
+    margin-top: 2pt;
+    line-height: 1.25;
+  }
+
+  .callout {
+    background: #f7f4ec;
+    border-left: 3.5px solid #9e6b21;
+    padding: 6pt 9pt;
+    margin: 5pt 0 7pt 0;
+    border-radius: 0 3px 3px 0;
+    break-inside: avoid;
+  }
+  .callout.blue {
+    background: #f0f4f8;
+    border-left-color: #2c5d8f;
+  }
+  .callout.green {
+    background: #eff6f2;
+    border-left-color: #2e6b54;
+  }
+  .callout.red {
+    background: #faf1f1;
+    border-left-color: #9c3535;
+  }
+  .callout-title {
+    font-size: 8pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #9e6b21;
+    margin-bottom: 2pt;
+  }
+  .callout.blue .callout-title { color: #2c5d8f; }
+  .callout.green .callout-title { color: #2e6b54; }
+  .callout.red .callout-title { color: #9c3535; }
+
+  .chapter {
+    border: 1px solid #e3ded2;
+    border-radius: 4px;
+    padding: 6pt 8.5pt 5.5pt 8.5pt;
+    margin-bottom: 5.5pt;
+    background: #ffffff;
+    break-inside: avoid;
+  }
+  .chapter-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid #ebe6da;
+    padding-bottom: 3pt;
+    margin-bottom: 5pt;
+  }
+  .chapter-head .title {
+    font-family: "Iowan Old Style", Georgia, serif;
+    font-size: 12pt;
+    font-weight: 700;
+    color: #172330;
+  }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 7.2pt;
+    background: #eef2f6;
+    color: #244566;
+    padding: 1.5pt 5pt;
+    border-radius: 2px;
+    border: 1px solid #d5dfe9;
+    white-space: nowrap;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9pt;
+    margin: 4pt 0;
+  }
+  .analogy-box {
+    background: #fbf9f4;
+    border: 1px solid #e7e0d2;
+    padding: 6pt 8pt;
+    border-radius: 3px;
+    font-size: 9pt;
+  }
+  .analogy-box .mini {
+    font-size: 7.1pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: #6b7280;
+    margin-bottom: 2pt;
+  }
+  .lean-line {
+    margin-top: 5pt;
+    padding-top: 4pt;
+    border-top: 1px dashed #e2dccf;
+    font-size: 8pt;
+    color: #4b5563;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 7.8pt;
+    background: #f2efe8;
+    color: #1f3347;
+    padding: 0.5pt 3pt;
+    border-radius: 2px;
+  }
+
+  .figure {
+    border: 1px solid #e2ddd2;
+    background: #fcfaf6;
+    border-radius: 4px;
+    padding: 8pt 10pt 6pt 10pt;
+    margin: 8pt 0 10pt 0;
+    break-inside: avoid;
+  }
+  .fig-cap {
+    font-size: 8pt;
+    color: #4b5563;
+    margin-top: 4pt;
+    text-align: center;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.3pt;
+    margin: 6pt 0 9pt 0;
+    break-inside: avoid;
+  }
+  th {
+    background: #172330;
+    color: #f7f4ec;
+    text-align: left;
+    padding: 5pt 6pt;
+    font-weight: 600;
+    font-size: 7.7pt;
+    letter-spacing: 0.03em;
+  }
+  td {
+    padding: 4.5pt 6pt;
+    border-bottom: 1px solid #e5dfd3;
+    vertical-align: top;
+    line-height: 1.35;
+  }
+  tr:nth-child(even) td { background: #faf8f4; }
+  .badge-ok {
+    display: inline-block;
+    background: #e5f2eb;
+    color: #1f5c43;
+    font-weight: 700;
+    font-size: 7pt;
+    padding: 1pt 4.5pt;
+    border-radius: 2px;
+  }
+  .badge-no {
+    display: inline-block;
+    background: #f9e8e8;
+    color: #8f2828;
+    font-weight: 700;
+    font-size: 7pt;
+    padding: 1pt 4.5pt;
+    border-radius: 2px;
+  }
+  .badge-warn {
+    display: inline-block;
+    background: #fcf1df;
+    color: #8a5610;
+    font-weight: 700;
+    font-size: 7pt;
+    padding: 1pt 4.5pt;
+    border-radius: 2px;
+  }
+
+  .glossary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3.5pt 11pt;
+    margin-top: 4pt;
+    break-inside: avoid;
+  }
+  .g-item {
+    font-size: 7.9pt;
+    line-height: 1.3;
+    border-bottom: 1px solid #ece7dc;
+    padding-bottom: 2pt;
+  }
+  .g-item strong { color: #172330; }
+
+  .pb { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1: COVER ==================== -->
+<div class="cover">
+  <div>
+    <span class="cover-tag">Plain-English Field Guide · December 2026</span>
+    <h1>Dimensional<br>Unification</h1>
+    <p class="subtitle">What we actually built in Lean 4, why physics behaves more like a reversible program than a single equation, and what’s genuinely proved vs. still open.</p>
+    <div class="cover-rule"></div>
+    <div class="cover-note">
+      <strong>No hand-waving, no PhD jargon wall.</strong> Every idea in this guide is explained with
+      everyday engineering and biology examples first — then linked to the exact machine-checked Lean 4
+      theorem that backs it up. Written to be read in 10 minutes over coffee.
+    </div>
+  </div>
+
+  <!-- Minimal cover vector graphic: expanding & collapsing wavepulse -->
+  <div class="cover-svg">
+    <svg viewBox="0 0 600 130" width="100%" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="gLine" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#8fb3d9" stop-opacity="0.25"/>
+          <stop offset="50%" stop-color="#d9a44e" stop-opacity="0.95"/>
+          <stop offset="100%" stop-color="#7ec4a8" stop-opacity="0.85"/>
+        </linearGradient>
+      </defs>
+      <!-- Faint horizontal axis -->
+      <line x1="10" y1="65" x2="590" y2="65" stroke="#ffffff" stroke-opacity="0.14" stroke-dasharray="4 4"/>
+      <!-- Expanding/collapsing wavepulse envelopes -->
+      <path d="M 10 65 C 55 15, 105 15, 150 65 C 195 115, 245 115, 290 65 C 335 20, 395 20, 440 65 C 485 108, 535 108, 590 65"
+            fill="none" stroke="url(#gLine)" stroke-width="2.5"/>
+      <path d="M 10 65 C 55 38, 105 38, 150 65 C 195 92, 245 92, 290 65 C 335 42, 395 42, 440 65 C 485 88, 535 88, 590 65"
+            fill="none" stroke="#8fb3d9" stroke-opacity="0.45" stroke-width="1.4"/>
+      <path d="M 10 65 C 55 115, 105 115, 150 65 C 195 15, 245 15, 290 65 C 335 110, 395 110, 440 65 C 485 22, 535 22, 590 65"
+            fill="none" stroke="#d9a44e" stroke-opacity="0.32" stroke-width="1.2"/>
+      <!-- Anchor collapse nodes -->
+      <circle cx="150" cy="65" r="7" fill="#172330" stroke="#d9a44e" stroke-width="2.5"/>
+      <circle cx="290" cy="65" r="7" fill="#172330" stroke="#d9a44e" stroke-width="2.5"/>
+      <circle cx="440" cy="65" r="7" fill="#172330" stroke="#7ec4a8" stroke-width="2.5"/>
+      <!-- Labels -->
+      <text x="80" y="18" fill="#9fb0c2" font-size="9.5" text-anchor="middle" font-family="Helvetica, sans-serif">∞-D substrate</text>
+      <text x="150" y="90" fill="#d9a44e" font-size="9" text-anchor="middle" font-family="Helvetica, sans-serif">1st fold</text>
+      <text x="220" y="122" fill="#9fb0c2" font-size="9.5" text-anchor="middle" font-family="Helvetica, sans-serif">Reversible expansion</text>
+      <text x="290" y="40" fill="#d9a44e" font-size="9" text-anchor="middle" font-family="Helvetica, sans-serif">Anchor tick</text>
+      <text x="365" y="18" fill="#9fb0c2" font-size="9.5" text-anchor="middle" font-family="Helvetica, sans-serif">Prime oscillators</text>
+      <text x="440" y="90" fill="#7ec4a8" font-size="9" text-anchor="middle" font-family="Helvetica, sans-serif">3+1 anchor</text>
+      <text x="520" y="122" fill="#9fb0c2" font-size="9.5" text-anchor="middle" font-family="Helvetica, sans-serif">Clausius ⇔ Einstein</text>
+    </svg>
+  </div>
+
+  <div class="cover-meta">
+    <div><strong>Repository:</strong> github.com/todd866/dimensional-unification</div>
+    <div><strong>Engine:</strong> Lean 4 v4.36.0 · Mathlib only</div>
+    <div><strong>Status:</strong> every headline proof audited</div>
+  </div>
+</div>
+
+<!-- ==================== PAGE 2: OVERVIEW ==================== -->
+<div class="eyebrow">Section 1 · Quick Overview</div>
+<h2>The 60-Second Takeaway</h2>
+
+<p>For a hundred years, physicists have tried to cram quantum mechanics, thermodynamics, and Einstein’s gravity into <strong>one static equation</strong> — like trying to write an entire operating system, network stack, and circuit schematic as a single line of algebra. <strong>Our main result says that’s the wrong mental model.</strong></p>
+
+<p>Instead, we built a stripped-down, machine-checked Lean 4 proof (distilled from the giant 906,000-line <code>nine-fourths</code> repo down to a small core, with everything else hung off it) showing how physics works as a <strong>program that changes dimensions on the fly</strong>:</p>
+
+<div class="callout">
+  <div class="callout-title">One-Sentence Thesis</div>
+  Physics studies <strong>incompatible low-dimensional records</strong> across domains, while reality (and math) is high- and variably-dimensional. Translating faithfully between domains requires a <strong>higher-dimensional reversible bridge</strong> — the same reason ChatGPT uses ~10k-dimensional matrix math — and Landauer heat forces it to expand reversibly and collapse minimally onto a <strong>3+1 anchor</strong>.
+</div>
+
+<div class="brief-grid">
+  <div class="stat-card">
+    <div class="num">1</div>
+    <div class="lbl">Theorem at the core. It joins a quantum record, the heat of clearing it, and Einstein’s equation, in three short files.</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">0</div>
+    <div class="lbl">Gaps. Every headline theorem is checked with <strong>zero</strong> <code>sorry</code> and zero custom axioms.</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">2</div>
+    <div class="lbl">Physical identifications still assumed on the way from the record to Einstein. The <code>README</code> lists them with every other premise.</div>
+  </div>
+</div>
+
+<h3>How to Read Lean’s Guarantee (Without Learning Lean)</h3>
+<p>Think of Lean 4 like the strictest mathematical referee alive. Every single theorem in this repo was checked line-by-line by a computer on our Hetzner server. If a proof has even one missing step, one fudged sign, or one sneaky assumption, Lean refuses to compile. When we say <em>“standard axioms only”</em>, it means the proof relies on nothing weird — just basic logic and ordinary math (<code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>).</p>
+
+<p><strong>Crucial honesty rule:</strong> Lean only checks that <em>if</em> you give it the premises on the left, the conclusion on the right definitely follows. It does <em>not</em> magically prove Mother Nature chose our starting premises. That’s why the Honest Summary at the end separates <strong>what is mathematically locked in</strong> from <strong>what is still an open input</strong>.</p>
+
+<!-- FULL STACK DIAGRAM -->
+<div class="figure">
+  <svg viewBox="0 0 680 205" width="100%" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f657a"/>
+      </marker>
+    </defs>
+    <!-- Row 1: Upstream -->
+    <rect x="14" y="16" width="142" height="66" rx="5" fill="#172330"/>
+    <text x="85" y="34" fill="#d9a44e" font-size="8" font-weight="bold" text-anchor="middle" font-family="Helvetica">CHAPTER 0 · S0</text>
+    <text x="85" y="49" fill="#fcfaf5" font-size="10.5" font-weight="bold" text-anchor="middle" font-family="Georgia, serif">∞-D Substrate</text>
+    <text x="85" y="62" fill="#b7c6d4" font-size="7.8" text-anchor="middle" font-family="Helvetica">Homogeneous · no clock</text>
+    <text x="85" y="73" fill="#b7c6d4" font-size="7.8" text-anchor="middle" font-family="Helvetica">Finite ⇒ no forward arrow</text>
+
+    <line x1="156" y1="49" x2="179" y2="49" stroke="#4f657a" stroke-width="1.8" marker-end="url(#arr)"/>
+
+    <rect x="183" y="16" width="142" height="66" rx="5" fill="#233b53"/>
+    <text x="254" y="34" fill="#d9a44e" font-size="8" font-weight="bold" text-anchor="middle" font-family="Helvetica">CHAPTER 1 · S1</text>
+    <text x="254" y="49" fill="#fcfaf5" font-size="10.5" font-weight="bold" text-anchor="middle" font-family="Georgia, serif">First Fold</text>
+    <text x="254" y="62" fill="#d0dbe6" font-size="7.8" text-anchor="middle" font-family="Helvetica">1 binary DoF (2 sectors)</text>
+    <text x="254" y="73" fill="#d0dbe6" font-size="7.8" text-anchor="middle" font-family="Helvetica">Info = locked E · Metatime</text>
+
+    <line x1="325" y1="49" x2="348" y2="49" stroke="#4f657a" stroke-width="1.8" marker-end="url(#arr)"/>
+
+    <rect x="352" y="16" width="148" height="66" rx="5" fill="#2d4c6b"/>
+    <text x="426" y="34" fill="#f0c376" font-size="8" font-weight="bold" text-anchor="middle" font-family="Helvetica">CHAPTER 2 · S2</text>
+    <text x="426" y="49" fill="#fcfaf5" font-size="10.5" font-weight="bold" text-anchor="middle" font-family="Georgia, serif">Second Fold &amp; Primes</text>
+    <text x="426" y="62" fill="#dbe5ef" font-size="7.8" text-anchor="middle" font-family="Helvetica">2ᵏ states · k ln 2 nats</text>
+    <text x="426" y="73" fill="#dbe5ef" font-size="7.8" text-anchor="middle" font-family="Helvetica">Hot (β≤1) vs Cold (β&gt;1)</text>
+
+    <line x1="500" y1="49" x2="523" y2="49" stroke="#4f657a" stroke-width="1.8" marker-end="url(#arr)"/>
+
+    <rect x="527" y="16" width="139" height="66" rx="5" fill="#9e6b21"/>
+    <text x="596" y="34" fill="#fff3dc" font-size="8" font-weight="bold" text-anchor="middle" font-family="Helvetica">CHAPTER 3 · S3</text>
+    <text x="596" y="49" fill="#ffffff" font-size="10.5" font-weight="bold" text-anchor="middle" font-family="Georgia, serif">Dim. Thermo</text>
+    <text x="596" y="62" fill="#fdf1db" font-size="7.8" text-anchor="middle" font-family="Helvetica">Landauer m kT ln 2</text>
+    <text x="596" y="73" fill="#fdf1db" font-size="7.8" text-anchor="middle" font-family="Helvetica">Reversible glide: ΔH = 0</text>
+
+    <!-- Connector down -->
+    <path d="M 596 82 L 596 101 L 85 101 L 85 117" fill="none" stroke="#4f657a" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+
+    <!-- Row 2: Computational & Spacetime -->
+    <rect x="14" y="121" width="148" height="68" rx="5" fill="#2e5648"/>
+    <text x="88" y="139" fill="#b7e2d1" font-size="8" font-weight="bold" text-anchor="middle" font-family="Helvetica">CHAPTER 4 · S4</text>
+    <text x="88" y="154" fill="#fcfaf5" font-size="10.2" font-weight="bold" text-anchor="middle" font-family="Georgia, serif">Hysteresis Programs</text>
+    <text x="88" y="167" fill="#d3ece2" font-size="7.8" text-anchor="middle" font-family="Helvetica">2ⁿ state floor · switch U₀↔U₁</text>
+    <text x="88" y="178" fill="#d3ece2" font-size="7.8" text-anchor="middle" font-family="Helvetica">Tick-only history tape</text>
+
+    <line x1="162" y1="155" x2="185" y2="155" stroke="#4f657a" stroke-width="1.8" marker-end="url(#arr)"/>
+
+    <rect x="189" y="121" width="148" height="68" rx="5" fill="#3a6b59"/>
+    <text x="263" y="139" fill="#b7e2d1" font-size="8" font-weight="bold" text-anchor="middle" font-family="Helvetica">CHAPTER 5 · S5</text>
+    <text x="263" y="154" fill="#fcfaf5" font-size="10.2" font-weight="bold" text-anchor="middle" font-family="Georgia, serif">Expand–Collapse Bus</text>
+    <text x="263" y="167" fill="#d9f0e7" font-size="7.8" text-anchor="middle" font-family="Helvetica">4-domain reversible cascade</text>
+    <text x="263" y="178" fill="#d9f0e7" font-size="7.8" text-anchor="middle" font-family="Helvetica">Local clocks tick differently</text>
+
+    <line x1="337" y1="155" x2="360" y2="155" stroke="#4f657a" stroke-width="1.8" marker-end="url(#arr)"/>
+
+    <rect x="364" y="121" width="148" height="68" rx="5" fill="#1d3a57"/>
+    <text x="438" y="139" fill="#9bc2e6" font-size="8" font-weight="bold" text-anchor="middle" font-family="Helvetica">CHAPTER 6 · S6</text>
+    <text x="438" y="154" fill="#fcfaf5" font-size="10.2" font-weight="bold" text-anchor="middle" font-family="Georgia, serif">3+1 &amp; Gravity</text>
+    <text x="438" y="167" fill="#cfdfee" font-size="7.8" text-anchor="middle" font-family="Helvetica">The record gives 3+1</text>
+    <text x="438" y="178" fill="#cfdfee" font-size="7.8" text-anchor="middle" font-family="Helvetica">Clausius ⇔ Einstein</text>
+
+    <line x1="512" y1="155" x2="535" y2="155" stroke="#4f657a" stroke-width="1.8" marker-end="url(#arr)"/>
+
+    <rect x="539" y="121" width="127" height="68" rx="5" fill="#f7f4ec" stroke="#9e6b21" stroke-width="2"/>
+    <text x="602" y="139" fill="#9e6b21" font-size="8" font-weight="bold" text-anchor="middle" font-family="Helvetica">CHAPTER 7 · S7</text>
+    <text x="602" y="154" fill="#172330" font-size="10.2" font-weight="bold" text-anchor="middle" font-family="Georgia, serif">Six Architectures</text>
+    <text x="602" y="167" fill="#4b5563" font-size="7.8" text-anchor="middle" font-family="Helvetica">What each can do</text>
+    <text x="602" y="178" fill="#1f5c43" font-weight="bold" font-size="7.8" text-anchor="middle" font-family="Helvetica">One does both ✓</text>
+  </svg>
+  <div class="fig-cap"><strong>Figure 1.</strong> Chapters 0–7 of the Lean 4 proof. Each box is one standalone file under <code>DimensionalUnification/</code>.</div>
+</div>
+
+<!-- ==================== CHAPTERS 0 & 1 ==================== -->
+<div class="eyebrow">Section 2 · Plain-English Walkthrough (Chapters 0–3)</div>
+<h2>From Nothing to Heat &amp; Primes</h2>
+
+<div class="chapter">
+  <div class="chapter-head">
+    <span class="title">Chapter 0 — Flat Equilibrium &amp; Why You Need an Infinite Space</span>
+    <span class="pill">S0_HomogeneousSubstrate.lean</span>
+  </div>
+  <p>Start with an utterly flat, uniform substrate — no clocks, no landmarks, no borders. Every state looks equally likely, so it carries <strong>zero information</strong> (just maximal sameness). Now ask: <em>could a finite, perfectly reversible universe ever have a real arrow of time without throwing data away?</em> <strong>No — mathematically impossible.</strong></p>
+  <div class="two-col">
+    <div class="analogy-box">
+      <div class="mini">Everyday Analogy</div>
+      A finite board game with strictly reversible moves always loops back to prior configurations. If every step is 1-to-1 (no losing data) and the number of states is finite, there can never be a brand-new state with “no past” — every position already had a predecessor.
+    </div>
+    <div class="analogy-box">
+      <div class="mini">Biology Analogy</div>
+      Uniform equilibrium is a dead cell with zero electrochemical gradient — Na⁺ and K⁺ equal everywhere, resting membrane potential = 0 mV, zero signal possible. You only get signaling once something breaks the symmetry.
+    </div>
+  </div>
+  <div class="lean-line"><strong>Proved in Lean:</strong> <code>finite_injective_whole_no_arrow</code> · <code>intrinsic_arrow_forces_infinite_whole</code> · <code>finite_bijection_periodic</code> · <code>bijective_no_intrinsic_arrow</code> · <code>uniform_max_entropy</code> · <code>homogeneous_zero_info</code></div>
+</div>
+
+<div class="chapter">
+  <div class="chapter-head">
+    <span class="title">Chapter 1 — The First Fold (Splitting Symmetry)</span>
+    <span class="pill">S1_FirstFold.lean</span>
+  </div>
+  <p>Make a single geometric fold in that flat substrate — just <em>this side</em> vs. <em>that side</em>. Suddenly you have <strong>1 bit</strong> (2 distinguishable states instead of 1). Creating a fold locks energy into a configuration: the amount of information you gain is bounded by the energy locked times inverse temperature <code>β</code>. Zero fold (<code>β = 0</code>) or flat energy = zero information.</p>
+  <p>Once a fold lets you append each new distinction onto a growing past tape from an endless future stream, you get <strong>metatime</strong>: an objective “before and after” order <em>with no stopwatch required</em>.</p>
+  <div class="two-col">
+    <div class="analogy-box">
+      <div class="mini">Everyday Analogy</div>
+      A blank sheet of paper carries zero distinction. Making a single crease splits it into two sides — up vs. down — creating your first usable bit of information from a single geometric fold.
+    </div>
+    <div class="analogy-box">
+      <div class="mini">Biology Analogy</div>
+      A lipid bilayer separating ICF from ECF creates the first physiological fold. Information stored across the membrane costs locked potential energy — lose the gradient (<code>β = 0</code>) and the signal vanishes.
+    </div>
+  </div>
+  <div class="lean-line"><strong>Proved in Lean:</strong> <code>firstFold_creates_two_sectors</code> · <code>fold_info_eq_locked_sub_relEnt</code> · <code>fold_info_le_beta_locked</code> · <code>fold_info_eq_zero_iff</code> · <code>first_fold_creates_metatime</code></div>
+</div>
+
+<!-- ==================== PAGE 3: CH 2 & 3 ==================== -->
+<div class="chapter">
+  <div class="chapter-head">
+    <span class="title">Chapter 2 — The Second Fold, Prime Oscillators &amp; Hot/Cold Soup</span>
+    <span class="pill">S2_SecondFoldPrimes.lean</span>
+  </div>
+  <p>Every independent fold you add doubles your states (<code>k</code> folds ⇒ <code>2^k</code> states, <code>k</code> bits of storage). The second fold splits collective wobble into separate <strong>prime-frequency oscillators</strong> running at rates <code>log 2, log 3, log 5, …</code>. Because <code>log 3 / log 2</code> is irrational (proved straight from <code>3 ∤ 2</code>!), all the prime oscillators line up at <em>exactly one instant</em> (<code>t = 0</code>) and never repeat the exact same global state again.</p>
+  <p>Here’s where temperature enters, through the sum behind the <strong>Bost–Connes system</strong>, <code>∑ n^(-β)</code>. We prove where it converges, not the full phase transition:</p>
+  <ul>
+    <li><strong>Hot side (<code>β ≤ 1</code>):</strong> The sum blows up to infinity — unbounded thermal wiggle room, collective soup, individual primes haven’t frozen out yet.</li>
+    <li><strong>Cold side (<code>β &gt; 1</code>):</strong> The sum converges cleanly — normalizable Boltzmann states where separate prime degrees of freedom crystallize out and hold durable identity.</li>
+  </ul>
+  <div class="two-col">
+    <div class="analogy-box">
+      <div class="mini">Everyday Analogy</div>
+      Two oscillators spinning at an irrational frequency ratio (<code>log 3 / log 2</code>) line up perfectly once at <code>t = 0</code> and never hit the exact same combined phase again, even though each spins smoothly forever.
+    </div>
+    <div class="analogy-box">
+      <div class="mini">Biology Analogy</div>
+      A feverish, hyper-kinetic protein (hot side) stays unfolded in a soup of conformations; cool it below its transition point (cold side) and distinct stable secondary domains lock into place.
+    </div>
+  </div>
+  <div class="lean-line"><strong>Proved in Lean:</strong> <code>fold_capacity_strictMono</code> · <code>uniformBits_entropy</code> · <code>log_three_div_log_two_irrational</code> · <code>primeFlow_folds_once_globally</code> · <code>primeFlow_injective</code> · <code>bost_connes_hot_cold_transition</code></div>
+</div>
+
+<div class="chapter">
+  <div class="chapter-head">
+    <span class="title">Chapter 3 — Dimensionality Thermodynamics (The Fuel Bill)</span>
+    <span class="pill">S3_DimensionalThermo.lean</span>
+  </div>
+  <p>Erasing information isn’t free. <strong>Landauer’s law</strong> says resetting 1 bit from “could be 0 or 1” to “definitely 0” must dump at least <code>k_B T ln 2</code> of heat into the environment. Resetting <code>m</code> bits at once costs at least <code>m · k_B T ln 2</code>.</p>
+  <p><strong>The killer twist:</strong> a <em>reversible</em> step (a 1-to-1 reshuffling) changes entropy by <strong>zero</strong> (<code>ΔH = 0</code>). So if a high-dimensional wavepulse wants to cross into another domain carrying <code>m</code> bits, collapsing all <code>m</code> bits directly has a high minimum cost. Collapsing only a tiny <code>b</code>-bit anchor while letting the remaining <code>m − b</code> bits glide reversibly lowers that minimum by <strong><code>(m − b) · k_B T ln 2</code></strong>. What a real device pays above the minimum is up to the device.</p>
+  <div class="two-col">
+    <div class="analogy-box">
+      <div class="mini">Everyday Analogy</div>
+      Frictionless coasting preserves energy; braking dumps it as heat. You only tap the brakes when you need to lock in a discrete stop — you don’t burn all your kinetic energy into heat on every step in between.
+    </div>
+    <div class="analogy-box">
+      <div class="mini">Biology Analogy</div>
+      <strong>Na⁺/K⁺-ATPase!</strong> Passive ion diffusion through an open channel costs zero ATP, but <em>resetting</em> the neuron back to resting potential burns ATP every firing cycle. That’s our <em>anchor-reset upkeep rate</em> (≥ <code>b kT ln 2</code> per tick).
+    </div>
+  </div>
+  <div class="lean-line"><strong>Proved in Lean:</strong> <code>landauer_m_bit_erasure</code> · <code>reversible_bijection_zero_entropy_change</code> · <code>thermodynamic_incentive_for_reversible_expansion</code> · <code>anchor_upkeep_rate_per_tick_ge</code> · <code>dimensional_compression_heat_floor</code> · <code>goldilocks_translator_dimension</code></div>
+</div>
+
+<!-- SVG 2: EXPAND-COLLAPSE ENERGY BUDGET -->
+<div class="figure">
+  <svg viewBox="0 0 680 142" width="100%" xmlns="http://www.w3.org/2000/svg">
+    <!-- Top bar: Direct collapse -->
+    <text x="16" y="24" fill="#8f2828" font-size="8.5" font-weight="bold" font-family="Helvetica">DIRECT m-BIT COLLAPSE (all-dissipative)</text>
+    <rect x="16" y="30" width="520" height="26" rx="3" fill="#c94b4b"/>
+    <text x="276" y="47" fill="#ffffff" font-size="9.5" font-weight="bold" text-anchor="middle" font-family="Helvetica">Minimum Landauer heat paid = m · k_B T ln 2  (destroys upstream distinctions)</text>
+    <rect x="544" y="30" width="120" height="26" rx="3" fill="#faf1f1" stroke="#c94b4b"/>
+    <text x="604" y="47" fill="#8f2828" font-size="8.5" font-weight="bold" text-anchor="middle" font-family="Helvetica">HIGH COST</text>
+
+    <!-- Bottom bar: Expand-Collapse -->
+    <text x="16" y="84" fill="#1f5c43" font-size="8.5" font-weight="bold" font-family="Helvetica">ANCHOR COLLAPSE + REVERSIBLE EXPANSION (b &lt; m)</text>
+    <rect x="16" y="90" width="110" height="26" rx="3" fill="#9e6b21"/>
+    <text x="71" y="107" fill="#ffffff" font-size="8.5" font-weight="bold" text-anchor="middle" font-family="Helvetica">b · kT ln 2</text>
+    <rect x="130" y="90" width="406" height="26" rx="3" fill="#e5f2eb" stroke="#2e6b54" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="333" y="107" fill="#1f5c43" font-size="9.5" font-weight="bold" text-anchor="middle" font-family="Helvetica">SAVED: (m − b) · k_B T ln 2 &gt; 0   (reversible glide · ΔH = 0)</text>
+    <rect x="544" y="90" width="120" height="26" rx="3" fill="#e5f2eb" stroke="#2e6b54"/>
+    <text x="604" y="107" fill="#1f5c43" font-size="8.5" font-weight="bold" text-anchor="middle" font-family="Helvetica">STRICT SAVINGS</text>
+
+    <text x="71" y="131" fill="#6b7280" font-size="7.5" text-anchor="middle" font-family="Helvetica">tiny anchor switch</text>
+    <text x="333" y="131" fill="#6b7280" font-size="7.5" text-anchor="middle" font-family="Helvetica">carried intact in high-dimensional reversible substrate</text>
+  </svg>
+  <div class="fig-cap"><strong>Figure 2.</strong> Thermodynamic incentive (<code>S3</code>): for any anchor width <code>b &lt; m</code>, expanding reversibly instead of collapsing everything saves strictly positive heat <code>(m − b) k_B T ln 2</code> every cycle.</div>
+</div>
+
+<!-- ==================== CH 4 & 5 ==================== -->
+<div class="eyebrow" style="margin-top:8pt;">Section 3 · Plain-English Walkthrough (Chapters 4–6)</div>
+<h2>Why Physics Acts Like a Computer Program</h2>
+
+<div class="chapter">
+  <div class="chapter-head">
+    <span class="title">Chapter 4 — Hysteresis &amp; the Entangled Anchor Computer</span>
+    <span class="pill">S4_ReversiblePrograms.lean</span>
+  </div>
+  <p>A plain memoryless equation says <em>“same input right now ⇒ same output right now.”</em> A <strong>hysteresis latch</strong> breaks that rule: inside its middle deadband <code>(θ_lo, θ_hi)</code>, its output remembers <em>which threshold it crossed last</em>. Stack <code>n</code> latches together and <strong>every</strong> equivalent program must carry at least <strong><code>2^n</code> internal states</strong>. Pick any fixed capacity <code>C</code> you like — we just set <code>n = C</code> (since <code>C &lt; 2^C</code>) and a system with only <code>C</code> states fails.</p>
+  <p>Then we couple that small anchor <code>a</code> to a huge reversible substrate <code>W</code> (<code>EntangledAnchorMachine</code>):</p>
+  <ul>
+    <li><strong>Two-way entanglement:</strong> the substrate signal nudges the anchor — and flipping the anchor <em>switches which reversible law</em> (<code>U₀ → U₁</code>) runs on the substrate! Neither side can be predicted on its own.</li>
+    <li><strong>Silent cruising between ticks:</strong> inside the deadband, the anchor records <code>0</code> ticks while the substrate runs arbitrary reversible subroutines (<code>programmable_metatime_decoupling</code>).</li>
+    <li><strong>Append-only history tape:</strong> appending <code>(silentDuration, oldAnchor)</code> to an unread history tape <em>only when the anchor ticks</em> makes the whole system 100% lossless (<code>InjectiveWhole</code>) with an intrinsic forward arrow (<code>HasIntrinsicForwardArrow</code>) — tape length equals tick count exactly!</li>
+  </ul>
+  <div class="two-col">
+    <div class="analogy-box">
+      <div class="mini">Everyday Analogy</div>
+      A thermostat or toggle switch with a deadband remembers which threshold it crossed last and flips which upstream rule runs. The event log only writes an entry on actual switches — silent idle time adds zero ticks.
+    </div>
+    <div class="analogy-box">
+      <div class="mini">Biology Analogy</div>
+      <strong>Voltage-gated Na⁺ channels</strong> have hysteresis (open/closed/inactivated). You can’t tell what a channel will do from membrane voltage alone — you need its recent history!
+    </div>
+  </div>
+  <div class="lean-line"><strong>Proved in Lean:</strong> <code>bankProg_state_lower_bound</code> · <code>fixed_dim_capacity_fails</code> · <code>closed_hold_zero_ticks_preserves_state</code> · <code>open_hysteresis_cycle_ticks_and_heat</code> · <code>programmable_metatime_decoupling</code> · <code>hysteresis_reprograms_upstream</code> · <code>tickDilatedWhole_hasIntrinsicForwardArrow</code> · <code>tickDilated_tape_length_eq_tickCount</code></div>
+</div>
+
+<div class="chapter">
+  <div class="chapter-head">
+    <span class="title">Chapter 5 — Expand–Collapse Pipelines &amp; Local Clocks</span>
+    <span class="pill">S5_CrossDomainCascade.lean</span>
+  </div>
+  <p>How does a signal cross between incompatible low-D domains (QM → Measurement → Thermo → Geometry)? We prove <strong>no direct low-D map can translate them</strong> (<code>incompatible_low_dim_needs_higher_dim_translator</code>): both views merge states. Instead, you lift into a higher-D reversible space (<code>ΔH = 0</code>) via a <strong>collapse-and-expand stage</strong> (<code>WavepulseStage</code>), steering controlled reversible gates across all four domains (<code>pipeline3Equiv</code>).</p>
+  <p>Now place one independent <code>EntangledAnchorMachine</code> at every spatial site (<code>LocalAnchorNetwork</code>). That breaks the old bottleneck where every point in the universe ticked in lockstep: in our concrete 2-site proof, at the exact same metatime step <code>t = 1</code>, site <code>false</code> registers <strong>1 tick</strong> (and pays heat) while site <code>true</code> registers <strong>0 ticks</strong> (still cruising silently) — genuine <strong>differential proper time</strong> and spatially varying heat!</p>
+  <div class="two-col">
+    <div class="analogy-box">
+      <div class="mini">Everyday Analogy</div>
+      A data bridge compresses a rich local state into a small packet across a narrow channel, then expands it back into full detail on the other side. Two independent clocks running different routines accumulate different event counts.
+    </div>
+    <div class="analogy-box">
+      <div class="mini">Biology Analogy</div>
+      The <strong>neuromuscular junction</strong>: a huge upstream cortical plan collapses to a packet of ACh across the synaptic cleft, which then expands into a whole-muscle reversible contraction wave. Different organs run on different metabolic clocks.
+    </div>
+  </div>
+  <div class="lean-line"><strong>Proved in Lean:</strong> <code>WavepulseStage.stageEquiv</code> · <code>pipeline3Equiv</code> · <code>pipeline3_translates_signal</code> · <code>incompatible_low_dim_needs_higher_dim_translator</code> · <code>crust_translation_via_finite_sa_bubble</code> · <code>LocalAnchorNetwork.dilatedWhole_hasIntrinsicForwardArrow</code> · <code>local_network_differential_proper_time</code></div>
+</div>
+
+<div class="chapter">
+  <div class="chapter-head">
+    <span class="title">Chapter 6 — Why 3+1 Dimensions &amp; Gravity From Heat</span>
+    <span class="pill">S6 · S6b · Hangs/</span>
+  </div>
+  <p>Where do <strong>three directions of space</strong> and one of time come from? Start with prime rhythms. Two of them can fall into exact step, but a third never joins them, because a number splits into primes in only one way. So a registration between prime rhythms in step has <strong>two holders</strong>, and it leaves one record. Three parties make three pairs, and a record with one direction for each pair has <strong>three directions</strong>.</p>
+  <p>Now give each thing that is registered its own count. The record then has a size and a shape:</p>
+  <ul>
+    <li><strong>Its size.</strong> Let every count tell its phases apart and never go round twice (the record is then <strong>synchronised</strong>), and let it write each phase that it passes. The record holds <code>n^(9/4)</code> registrations, out of <code>n³</code> histories. Read backwards: a record that keeps the pace <code>9/4</code> with one count of time can only have three directions.</li>
+    <li><strong>Its shape.</strong> Let light go once round the record in one full count. A distance that sees no more than the record does then has one direction of time, which is the count, and one of space for each direction of the record: <strong><code>3+1</code></strong>.</li>
+  </ul>
+  <p>Then comes gravity. In 1995 Ted Jacobson showed that Einstein’s equation is a heat law, <strong><code>δQ = T_U · η · δA</code></strong>. We prove when it holds, and we prove the second law, the bending of light, the conservation of energy and the temperature of a horizon on the way (<code>Hangs/</code>). Spacetime is not a record. Picture one wave, and a horizon as the edge of what you can see of it. Only your view has heat, and area limits how much entropy it can hold. Nudge the wave either way. If you never have less room to spare than in the vacuum, energy and area must balance exactly, because the bottom of a valley is flat. The result: <strong>this works at every horizon if and only if</strong> <strong><code>G + Λ g = 8π G_N T</code></strong>, with <code>G_N = 1/(4ħη)</code>.</p>
+  <div class="analogy-box" style="margin-top:4pt;">
+    <div class="mini">Physical Sanity Check</div>
+    Do orbits agree? We prove that a circular orbit is stable <strong>if and only if <code>d &lt; 4</code></strong>. In 4+ space dimensions, planets can’t hold stable circular orbits (they spiral straight in or escape) and hydrogen atoms collapse. In 3D, orbits are valleys — like a marble resting at the bottom of a bowl, or a homeostatic feedback loop that returns to setpoint instead of running away.
+  </div>
+  <div class="lean-line"><strong>Proved in Lean:</strong> <code>no_triple_aligns</code> · <code>nine_fourths_of_primes</code> · <code>EfficientRecord.shape</code> · <code>minkowski_iff</code> · <code>ehrenfest_stability_iff_lt_four</code> · <code>clausius_iff_einstein_standard</code> · <code>second_law</code> · <code>balance_of_least_room</code> · <code>Together.Premises.einstein_of_primes</code></div>
+</div>
+
+<!-- THE CHAIN: A WAVE TO EINSTEIN -->
+<div class="figure" style="margin:7pt 0 6pt 0; padding:6pt 8pt 5pt 8pt;">
+  <svg viewBox="0 0 680 214" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica" text-anchor="middle">
+    <defs>
+      <marker id="chain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f657a"/>
+      </marker>
+    </defs>
+    <rect x="14" y="44" width="133" height="54" rx="5" fill="#172330"/>
+    <text x="80.5" y="62" fill="#fcfaf5" font-size="10.5" font-weight="bold" font-family="Georgia, serif">One wave</text>
+    <text x="80.5" y="76" fill="#e3eaf1" font-size="7.8">No clock and no heat. A</text>
+    <text x="80.5" y="87" fill="#e3eaf1" font-size="7.8">record of it is three-dimensional</text>
+    <line x1="147" y1="71" x2="184" y2="71" stroke="#4f657a" stroke-width="1.8" marker-end="url(#chain)"/>
+    <rect x="187" y="44" width="133" height="54" rx="5" fill="#9e6b21"/>
+    <text x="253.5" y="62" fill="#fcfaf5" font-size="10.5" font-weight="bold" font-family="Georgia, serif">A view of one side</text>
+    <text x="253.5" y="76" fill="#e3eaf1" font-size="7.8">What is seen has entropy</text>
+    <text x="253.5" y="87" fill="#e3eaf1" font-size="7.8">and heat</text>
+    <line x1="320" y1="71" x2="357" y2="71" stroke="#4f657a" stroke-width="1.8" marker-end="url(#chain)"/>
+    <rect x="360" y="44" width="133" height="54" rx="5" fill="#233b53"/>
+    <text x="426.5" y="62" fill="#fcfaf5" font-size="10.5" font-weight="bold" font-family="Georgia, serif">A horizon</text>
+    <text x="426.5" y="76" fill="#e3eaf1" font-size="7.8">Where the view is cut.</text>
+    <text x="426.5" y="87" fill="#e3eaf1" font-size="7.8">Its area limits the entropy</text>
+    <line x1="493" y1="71" x2="530" y2="71" stroke="#4f657a" stroke-width="1.8" marker-end="url(#chain)"/>
+    <rect x="533" y="44" width="133" height="54" rx="5" fill="#2e5648"/>
+    <text x="599.5" y="62" fill="#fcfaf5" font-size="10.5" font-weight="bold" font-family="Georgia, serif">Einstein’s equation</text>
+    <text x="599.5" y="76" fill="#e3eaf1" font-size="7.8">Holds exactly when the</text>
+    <text x="599.5" y="87" fill="#e3eaf1" font-size="7.8">vacuum leaves least room</text>
+    <text x="14" y="12" fill="#8f2828" font-size="7.6" font-weight="bold" text-anchor="start">STILL ASSUMED</text>
+    <rect x="100" y="3" width="262" height="17" rx="3" fill="#fbf4f3" stroke="#b83b3b" stroke-dasharray="4 3"/>
+    <text x="231.0" y="14.5" fill="#8f2828" font-size="7.8">The energy that crosses is the energy that the view gains</text>
+    <rect x="370" y="3" width="296" height="17" rx="3" fill="#fbf4f3" stroke="#b83b3b" stroke-dasharray="4 3"/>
+    <text x="518.0" y="14.5" fill="#8f2828" font-size="7.8">The vacuum leaves the least room under a limit set by area</text>
+    <path d="M 253.5 20 L 253.5 42" fill="none" stroke="#b83b3b" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <path d="M 426.5 20 L 426.5 42" fill="none" stroke="#b83b3b" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <text x="14" y="117" fill="#1f5c43" font-size="7.6" font-weight="bold" text-anchor="start">PROVED, AND HUNG OFF THE CHAIN</text>
+    <rect x="14" y="124" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="80.5" y="135" fill="#172330" font-size="8" font-weight="bold">PrimePairs</text>
+    <text x="80.5" y="145" fill="#374151" font-size="7.8">two holders, three indices</text>
+    <rect x="14" y="154" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="80.5" y="165" fill="#172330" font-size="8" font-weight="bold">S6b</text>
+    <text x="80.5" y="175" fill="#374151" font-size="7.8">n^(9/4) registrations</text>
+    <rect x="14" y="184" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="80.5" y="195" fill="#172330" font-size="8" font-weight="bold">RecordCone</text>
+    <text x="80.5" y="205" fill="#374151" font-size="7.8">one time, three space</text>
+    <rect x="187" y="124" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="253.5" y="135" fill="#172330" font-size="8" font-weight="bold">SecondLaw</text>
+    <text x="253.5" y="145" fill="#374151" font-size="7.8">a theorem about baths</text>
+    <rect x="187" y="154" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="253.5" y="165" fill="#172330" font-size="8" font-weight="bold">Cut</text>
+    <text x="253.5" y="175" fill="#374151" font-size="7.8">entropy = energy / kT, no record</text>
+    <rect x="187" y="184" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="253.5" y="195" fill="#172330" font-size="8" font-weight="bold">Unruh</text>
+    <text x="253.5" y="205" fill="#374151" font-size="7.8">the temperature is ħκ/2π</text>
+    <rect x="360" y="124" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="426.5" y="135" fill="#172330" font-size="8" font-weight="bold">AreaCount</text>
+    <text x="426.5" y="145" fill="#374151" font-size="7.8">the limit is η × area</text>
+    <rect x="360" y="154" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="426.5" y="165" fill="#172330" font-size="8" font-weight="bold">Focusing</text>
+    <text x="426.5" y="175" fill="#374151" font-size="7.8">curvature focuses light</text>
+    <rect x="360" y="184" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="426.5" y="195" fill="#172330" font-size="8" font-weight="bold">Curvature</text>
+    <text x="426.5" y="205" fill="#374151" font-size="7.8">the Bianchi identity</text>
+    <rect x="533" y="124" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="599.5" y="135" fill="#172330" font-size="8" font-weight="bold">Matter</text>
+    <text x="599.5" y="145" fill="#374151" font-size="7.8">energy is conserved</text>
+    <rect x="533" y="154" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="599.5" y="165" fill="#172330" font-size="8" font-weight="bold">Einstein</text>
+    <text x="599.5" y="175" fill="#374151" font-size="7.8">waste measures its failure</text>
+    <rect x="533" y="184" width="133" height="26" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="0.8"/>
+    <text x="599.5" y="195" fill="#172330" font-size="8" font-weight="bold">Together, Expanding</text>
+    <text x="599.5" y="205" fill="#374151" font-size="7.8">one theorem, one universe</text>
+  </svg>
+  <div class="fig-cap"><strong>Figure 3.</strong> The chain to Einstein’s equation. Each green box is a file that removes an assumption or follows from the chain. The dashed boxes are the two physical identifications that are left. The <code>README</code> lists every premise.</div>
+</div>
+
+<!-- SVG 3: STRATIFIED SPHERE + GOLDILOCKS V-CURVE -->
+<div class="figure" style="margin:7pt 0 6pt 0; padding:6pt 8pt 5pt 8pt;">
+  <svg viewBox="0 0 680 182" width="100%" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#0f1b28"/>
+        <stop offset="65%" stop-color="#1c3550"/>
+        <stop offset="100%" stop-color="#2c5377"/>
+      </radialGradient>
+      <marker id="gArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#b88128"/>
+      </marker>
+    </defs>
+
+    <!-- LEFT PANEL: Stratified Dimensional Sphere -->
+    <rect x="4" y="4" width="322" height="174" rx="4" fill="#f7f4ec" stroke="#e2dcd0"/>
+    <text x="165" y="18" fill="#172330" font-size="8.2" font-weight="bold" text-anchor="middle" font-family="Helvetica">A. STRATIFIED DIMENSIONAL SPHERE</text>
+
+    <!-- Outer 2D/1D horizon rim -->
+    <circle cx="165" cy="96" r="68" fill="#f5ede0" stroke="#9e6b21" stroke-width="2.2" stroke-dasharray="4 2"/>
+    <!-- 3+1 Crust shell -->
+    <circle cx="165" cy="96" r="61" fill="#dfece5" stroke="#2e6b54" stroke-width="2"/>
+    <!-- Finite higher-D interior -->
+    <circle cx="165" cy="96" r="46" fill="#dce7f2" stroke="#2c5d8f" stroke-width="1.3"/>
+    <!-- ∞-D reversible core (entire universe) -->
+    <circle cx="165" cy="96" r="23" fill="url(#coreGrad)"/>
+    <text x="165" y="93" fill="#fcfaf5" font-size="8" font-weight="bold" text-anchor="middle" font-family="Helvetica">∞-D core</text>
+    <text x="165" y="103" fill="#b8cde0" font-size="5.6" text-anchor="middle" font-family="Helvetica">entire universe</text>
+
+    <!-- Interior ring label -->
+    <text x="165" y="131" fill="#234567" font-size="6" font-weight="bold" text-anchor="middle" font-family="Helvetica">finite interior</text>
+
+    <!-- Small localized SA bubble dipping slightly inward from a tight patch of the 3+1 crust -->
+    <path d="M 118 57 Q 149 69 144 39 A 61 61 0 0 0 118 57 Z" fill="#f9e6be" fill-opacity="0.9" stroke="#b88128" stroke-width="1.8"/>
+    <path d="M 121 55 Q 144 63 142 42" fill="none" stroke="#b88128" stroke-width="1" stroke-dasharray="2.5 2"/>
+    <!-- Two closely-spaced incompatible low-D crust record dots -->
+    <circle cx="118" cy="57" r="3.4" fill="#9c3535" stroke="#ffffff" stroke-width="0.9"/>
+    <circle cx="144" cy="39" r="3.4" fill="#1d3a57" stroke="#ffffff" stroke-width="0.9"/>
+    <!-- Leader line to local SA bubble callout -->
+    <line x1="126" y1="49" x2="94" y2="41" stroke="#9e6b21" stroke-width="1"/>
+    <text x="53" y="38" fill="#8a5610" font-size="6.4" font-weight="bold" text-anchor="middle" font-family="Helvetica">Local bubble</text>
+    <text x="53" y="46" fill="#6b7280" font-size="5.6" text-anchor="middle" font-family="Helvetica">k = m (small radius)</text>
+    <text x="53" y="54" fill="#6b7280" font-size="5.4" text-anchor="middle" font-family="Helvetica">bridges local crust records</text>
+
+    <!-- Subtle second small bubble on lower-right rim -->
+    <path d="M 220 122 Q 200 121 204 143 A 61 61 0 0 0 220 122 Z" fill="#f9e6be" fill-opacity="0.65" stroke="#b88128" stroke-width="1.2" stroke-dasharray="2.5 1.5"/>
+    <line x1="214" y1="133" x2="236" y2="140" stroke="#b88128" stroke-width="0.8"/>
+    <text x="272" y="140" fill="#8a5610" font-size="5.6" font-weight="bold" text-anchor="middle" font-family="Helvetica">another local bubble</text>
+    <text x="272" y="147" fill="#6b7280" font-size="5.2" text-anchor="middle" font-family="Helvetica">(nested, variable dim.)</text>
+
+    <!-- Clean layer callouts -->
+    <line x1="112" y1="128" x2="90" y2="136" stroke="#2e6b54" stroke-width="0.9"/>
+    <text x="53" y="138" fill="#1f5c43" font-size="6.3" font-weight="bold" text-anchor="middle" font-family="Helvetica">3+1 cosmic crust</text>
+    <text x="53" y="146" fill="#6b7280" font-size="5.4" text-anchor="middle" font-family="Helvetica">low-D records &amp; ticks</text>
+
+    <line x1="224" y1="62" x2="244" y2="54" stroke="#9e6b21" stroke-width="0.9"/>
+    <text x="278" y="52" fill="#8a5610" font-size="6.2" font-weight="bold" text-anchor="middle" font-family="Helvetica">2D / 1D horizon</text>
+    <text x="278" y="60" fill="#6b7280" font-size="5.5" text-anchor="middle" font-family="Helvetica">δQ = T_U η δA</text>
+
+    <text x="165" y="172" fill="#4b5563" font-size="5.9" text-anchor="middle" font-family="Helvetica">Local bubbles stay tiny relative to the cosmic core — never spanning ∞</text>
+
+    <!-- RIGHT PANEL: Goldilocks V-Curve -->
+    <rect x="336" y="4" width="340" height="174" rx="4" fill="#f7f4ec" stroke="#e2dcd0"/>
+    <text x="506" y="18" fill="#172330" font-size="8.2" font-weight="bold" text-anchor="middle" font-family="Helvetica">B. GOLDILOCKS TRANSLATOR COST (totalBridgeFloor)</text>
+
+    <!-- Plot area axes -->
+    <line x1="378" y1="140" x2="656" y2="140" stroke="#374151" stroke-width="1.3"/>
+    <line x1="378" y1="32" x2="378" y2="140" stroke="#374151" stroke-width="1.3"/>
+
+    <!-- Shaded zones -->
+    <rect x="379" y="34" width="54" height="105" fill="#c94b4b" fill-opacity="0.09"/>
+    <line x1="433" y1="34" x2="433" y2="140" stroke="#9c3535" stroke-width="1" stroke-dasharray="3 2"/>
+    <text x="406" y="44" fill="#8f2828" font-size="6" font-weight="bold" text-anchor="middle" font-family="Helvetica">crust</text>
+    <text x="406" y="51" fill="#8f2828" font-size="5.7" text-anchor="middle" font-family="Helvetica">k ≤ b</text>
+
+    <line x1="510" y1="34" x2="510" y2="140" stroke="#2e6b54" stroke-width="1" stroke-dasharray="3 2"/>
+
+    <!-- Steep red erasure slope (k <= m) -->
+    <line x1="384" y1="45" x2="510" y2="118" stroke="#b83b3b" stroke-width="2.4"/>
+    <!-- Rising amber upkeep slope (k >= m) -->
+    <line x1="510" y1="118" x2="646" y2="54" stroke="#b88128" stroke-width="2.4"/>
+    <!-- Dashed infinity continuation -->
+    <line x1="646" y1="54" x2="660" y2="47" stroke="#b88128" stroke-width="1.6" stroke-dasharray="3 2"/>
+
+    <!-- Unique global minimum dot at k = m -->
+    <circle cx="510" cy="118" r="5.5" fill="#2e6b54" stroke="#ffffff" stroke-width="1.6"/>
+    <rect x="476" y="94" width="68" height="15" rx="3" fill="#1f5c43"/>
+    <text x="510" y="103.5" fill="#ffffff" font-size="6.1" font-weight="bold" text-anchor="middle" font-family="Helvetica">Unique min: k = m</text>
+
+    <!-- Slope annotations -->
+    <text x="464" y="60" fill="#8f2828" font-size="6.2" font-weight="bold" text-anchor="middle" font-family="Helvetica">Erasure floor</text>
+    <text x="464" y="68" fill="#8f2828" font-size="5.7" text-anchor="middle" font-family="Helvetica">(m−k) kT ln 2</text>
+
+    <text x="572" y="54" fill="#8a5610" font-size="6.2" font-weight="bold" text-anchor="middle" font-family="Helvetica">Mediator upkeep</text>
+    <text x="572" y="62" fill="#8a5610" font-size="5.7" text-anchor="middle" font-family="Helvetica">α·k kT ln 2 → ∞</text>
+
+    <!-- Axis tick labels -->
+    <text x="433" y="150" fill="#8f2828" font-size="6.4" font-weight="bold" text-anchor="middle" font-family="Helvetica">b</text>
+    <text x="510" y="150" fill="#1f5c43" font-size="6.8" font-weight="bold" text-anchor="middle" font-family="Helvetica">m</text>
+    <text x="646" y="150" fill="#8a5610" font-size="6.4" text-anchor="middle" font-family="Helvetica">→ ∞</text>
+    <text x="517" y="162" fill="#374151" font-size="6.5" font-weight="bold" text-anchor="middle" font-family="Helvetica">Bridge dimension k (bits)</text>
+    <text x="357" y="88" fill="#374151" font-size="6.4" font-weight="bold" text-anchor="middle" font-family="Helvetica" transform="rotate(-90 357 88)">Heat floor</text>
+    <text x="506" y="172" fill="#4b5563" font-size="6.1" text-anchor="middle" font-family="Helvetica">Finite higher-D (b &lt; m &lt; ∞) beats both crust collapse and ∞-D inflation</text>
+  </svg>
+  <div class="fig-cap"><strong>Figure 4.</strong> Stratified sphere &amp; Goldilocks cost curve (<code>S3</code>, <code>S5</code>): translating between incompatible 3D crust domains lifts through a finite higher-D <strong>local bubble</strong> (<code>k = m</code>) — avoiding both Landauer erasure on the crust and unbounded upkeep at <code>∞</code>.</div>
+</div>
+
+<!-- ==================== CHAPTER 7 RIVAL TABLE ==================== -->
+<div class="eyebrow" style="margin-top:10pt;">Section 4 · Chapter 7 &amp; Scorecard</div>
+<h2>What Six Kinds of Architecture Can and Cannot Do</h2>
+
+<p>Pure math can’t force nature to pick a theory out of thin air. What it can do is say what each kind of theory has room for (<code>S7_DimensionalClassification.lean</code>). Ask two things of each:</p>
+<ol>
+  <li><strong>Can it hold every memory?</strong> However many latches you stack, it can do what they do.</li>
+  <li><strong>Does it have a lossless arrow of time?</strong> No information vanishes from the whole, yet the past differs from the future.</li>
+</ol>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:20%;">Unification Style</th>
+      <th style="width:17%;">Dimensions</th>
+      <th style="width:13%;">Verdict</th>
+      <th style="width:50%;">What Is Proved</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. One Memoryless Equation</strong><br><span style="color:#6b7280;font-size:7.6pt;">One formula with no history</span></td>
+      <td>Any number</td>
+      <td><span class="badge-no">FAILS</span></td>
+      <td>Can’t even reproduce <em>one</em> hysteresis switch (<code>latchProg_not_memoryless</code>). Give it a memory of <code>C</code> states and it breaks at <code>n = C</code> latches, because <code>C &lt; 2^C</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>2. Extra Compactified Dimensions</strong><br><span style="color:#6b7280;font-size:7.6pt;">Kaluza–Klein (5D), Strings (10D)</span></td>
+      <td>Fixed finite <code>4 + c</code></td>
+      <td><span class="badge-warn">NO HELP</span></td>
+      <td>Read at any finite resolution it holds finitely many states, so some stack of latches is beyond it, just as for plain <code>3+1</code>. Below energy <code>1/R_c</code> the extra directions add nothing. And if they were big enough to orbit in, orbits would be unstable (<code>compactified_dim_dilemma</code>).</td>
+    </tr>
+    <tr>
+      <td><strong>3. Finite Lossless Whole</strong><br><span style="color:#6b7280;font-size:7.6pt;">Finite cellular automaton</span></td>
+      <td>Finite <code>|Ω|</code></td>
+      <td><span class="badge-no">FAILS</span></td>
+      <td>Every 1-to-1 map on a finite set is onto and loops back (<code>finite_injective_whole_no_arrow</code>, <code>finite_bijection_periodic</code>). So it has no arrow of time.</td>
+    </tr>
+    <tr>
+      <td><strong>4. Reversible Whole</strong><br><span style="color:#6b7280;font-size:7.6pt;">Everett wave with no anchor</span></td>
+      <td><code>∞</code>-D bijection</td>
+      <td><span class="badge-warn">NOT ALONE</span></td>
+      <td>It has no arrow of its own, and its entropy never changes. That doesn’t rule it out: every lossless whole with an arrow is a <em>part</em> of a reversible one (<code>arrow_of_a_part</code>). The arrow belongs to the part.</td>
+    </tr>
+    <tr>
+      <td><strong>5. Direct All-Dissipative Collapse</strong><br><span style="color:#6b7280;font-size:7.6pt;">Full erasure at every boundary</span></td>
+      <td>Drops <code>m → 0</code></td>
+      <td><span class="badge-warn">HIGHER FLOOR</span></td>
+      <td>Pays <code>≥ m k_B T ln 2</code> to erase bits it can’t predict. A <code>b</code>-bit anchor plus reversible expansion has a floor that is lower by <code>(m−b) k_B T ln 2</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>6. Infinite Lossless Whole with Latches</strong><br><span style="color:#1f5c43;font-size:7.6pt;"><strong>This architecture</strong></span></td>
+      <td>Dynamic:<br><code>3+1</code> ⇄ <code>∞</code>-D</td>
+      <td><span class="badge-ok">DOES BOTH ✓</span></td>
+      <td>One system, an endless row of latches that writes a tape, has an arrow under every drive (<code>latchTape_arrow</code>) and does what every finite stack of latches does (<code>latchTape_holds_every_bank</code>). That its anchor is <code>3+1</code> comes from the record (Chapter 6).</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- SVG 3: 6-REGIME SCORECARD -->
+<div class="figure">
+  <svg viewBox="0 0 680 154" width="100%" xmlns="http://www.w3.org/2000/svg">
+    <!-- Column headers -->
+    <g fill="#172330" font-size="8" font-weight="bold" font-family="Helvetica">
+      <text x="215" y="18" text-anchor="middle">Holds every</text>
+      <text x="215" y="28" text-anchor="middle">memory</text>
+      <text x="320" y="18" text-anchor="middle">Lossless</text>
+      <text x="320" y="28" text-anchor="middle">arrow of time</text>
+      <text x="392" y="28">What is proved</text>
+    </g>
+    <rect x="8" y="135" width="662" height="17" rx="3" fill="#eff6f2" stroke="#2e6b54" stroke-width="1"/>
+    <g font-family="Helvetica" font-size="8.5">
+      <text x="16" y="49" fill="#374151">1. One memoryless equation</text>
+      <rect x="190" y="38" width="50" height="15" rx="2" fill="#f2d6d6"/><text x="215" y="49" fill="#8f2828" text-anchor="middle" font-weight="bold">✗</text>
+      <rect x="295" y="38" width="50" height="15" rx="2" fill="#f3f1ea"/><text x="320" y="49" fill="#6b7280" text-anchor="middle" font-weight="bold">—</text>
+      <text x="392" y="49" fill="#374151">It fails a single latch.</text>
+      <text x="16" y="69" fill="#374151">2. Extra compact dimensions</text>
+      <rect x="190" y="58" width="50" height="15" rx="2" fill="#f2d6d6"/><text x="215" y="69" fill="#8f2828" text-anchor="middle" font-weight="bold">✗</text>
+      <rect x="295" y="58" width="50" height="15" rx="2" fill="#f3f1ea"/><text x="320" y="69" fill="#6b7280" text-anchor="middle" font-weight="bold">—</text>
+      <text x="392" y="69" fill="#374151">At any finite resolution, just as plain 3+1 does.</text>
+      <text x="16" y="89" fill="#374151">3. Finite lossless whole</text>
+      <rect x="190" y="78" width="50" height="15" rx="2" fill="#f2d6d6"/><text x="215" y="89" fill="#8f2828" text-anchor="middle" font-weight="bold">✗</text>
+      <rect x="295" y="78" width="50" height="15" rx="2" fill="#f2d6d6"/><text x="320" y="89" fill="#8f2828" text-anchor="middle" font-weight="bold">✗</text>
+      <text x="392" y="89" fill="#374151">It returns to where it started.</text>
+      <text x="16" y="109" fill="#374151">4. Reversible whole</text>
+      <rect x="190" y="98" width="50" height="15" rx="2" fill="#f9ead1"/><text x="215" y="109" fill="#8a5610" text-anchor="middle" font-weight="bold">in a part</text>
+      <rect x="295" y="98" width="50" height="15" rx="2" fill="#f9ead1"/><text x="320" y="109" fill="#8a5610" text-anchor="middle" font-weight="bold">in a part</text>
+      <text x="392" y="109" fill="#374151">No arrow of its own, but it can have regime 6 as a part.</text>
+      <text x="16" y="129" fill="#374151">5. Direct m-bit collapse</text>
+      <rect x="190" y="118" width="50" height="15" rx="2" fill="#f3f1ea"/><text x="215" y="129" fill="#6b7280" text-anchor="middle" font-weight="bold">—</text>
+      <rect x="295" y="118" width="50" height="15" rx="2" fill="#f3f1ea"/><text x="320" y="129" fill="#6b7280" text-anchor="middle" font-weight="bold">—</text>
+      <text x="392" y="129" fill="#374151">Its heat floor is higher by (m − b) kT ln 2.</text>
+      <text x="16" y="147" fill="#172330" font-weight="bold">6. Infinite lossless whole</text>
+      <rect x="190" y="136.5" width="50" height="14" rx="2" fill="#2e6b54"/><text x="215" y="147" fill="#ffffff" text-anchor="middle" font-weight="bold">✓</text>
+      <rect x="295" y="136.5" width="50" height="14" rx="2" fill="#2e6b54"/><text x="320" y="147" fill="#ffffff" text-anchor="middle" font-weight="bold">✓</text>
+      <text x="392" y="147" fill="#1f5c43" font-weight="bold">ONE SYSTEM DOES BOTH</text>
+    </g>
+  </svg>
+  <div class="fig-cap"><strong>Figure 5.</strong> What six kinds of architecture can and cannot do (<code>S7_DimensionalClassification.lean</code>).</div>
+</div>
+
+<!-- ==================== SUMMARY & GLOSSARY ==================== -->
+<div class="pb"></div>
+<div class="eyebrow">Section 5 · Honest Summary</div>
+<h2>What Is Actually Proved vs. What Is Still Open</h2>
+
+<p>Any honest write-up separates <em>what is mathematically proved</em> from <em>what remains open</em>. Here’s the straight answer on whether we have a finished “Theory of Everything” yet: <strong>no — we have a machine-checked chain from a quantum record to Einstein’s equation, and a list of what it still assumes.</strong></p>
+
+<div class="two-col">
+  <div class="callout green">
+    <div class="callout-title">Locked In (Machine-Checked in Lean 4)</div>
+    <ul style="margin-bottom:0;font-size:7.9pt;line-height:1.3;">
+      <li>A lossless arrow of time forces an <strong>infinite</strong> whole (finite systems always loop back).</li>
+      <li>First fold ⇒ 1 bit, locked-energy information bound, and clockless <strong>metatime</strong>.</li>
+      <li>Second fold ⇒ exponential <code>2^k</code> ladder, prime-torus non-repetition, and Bost–Connes split at <code>β = 1</code>.</li>
+      <li>Reversible glide costs <code>ΔH = 0</code>; minimal <code>b</code>-bit anchor beats full <code>m</code>-bit collapse by <code>(m−b) kT ln 2</code>.</li>
+      <li><code>n</code>-latch hysteresis forces <code>≥ 2^n</code> states (no fixed number of states suffices).</li>
+      <li>Two-way anchor⇄substrate entanglement, silent subroutines, tick-only history tape, and 4-domain reversible translation.</li>
+      <li>Two independent sites tick differently at the same metatime step (local proper time &amp; heat).</li>
+      <li>A registration between prime modes in exact phase has two holders and three indices. If its record is synchronised and writes every phase it counts through, it has <code>n^(9/4)</code> registrations. A metric that it reads is <code>3+1</code>, and Einstein’s equation is the heat law of every view cut at a horizon.</li>
+      <li>All these premises hold together in one expanding universe.</li>
+    </ul>
+  </div>
+  <div class="callout red">
+    <div class="callout-title">Still Open (Explicit Next Engineering)</div>
+    <ul style="margin-bottom:0;font-size:7.9pt;line-height:1.3;">
+      <li><strong>Two identifications on the way to gravity:</strong> a horizon is a cut of a wave, not a record. The energy that crosses is taken to be what the view gains, and the vacuum to leave the least room under a limit set by area. (<code>nine-fourths</code> works on the same gap from the links: <code>Whole.Links</code>, <code>Whole.Balanced</code>.)</li>
+      <li><strong>Wiring local clocks into gravity:</strong> our <code>LocalAnchorNetwork</code> proves differential ticks across sites, while PR <code>#456</code> in <code>nine-fourths</code> still uses a uniform global 1-bit tick between QM and GR. Connecting the two is the #1 seam left.</li>
+      <li><strong>Full analytic ζ(s) / Type-III algebra:</strong> <code>S2</code> proves the real-axis transition at <code>β = 1</code>; the complex zeros on <code>Re(s) = 1/2</code> and infinite von Neumann algebras are outside this lean repo.</li>
+      <li><strong>Why records are like this:</strong> why they synchronise and write every phase they count through, with one direction for each index; why each holder is one prime mode; and why there is a metric for them to read.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Where Everything Lives (No Lost Work)</h3>
+<p>Rather than dragging 906,000 lines around, we split things cleanly like good systems engineering:</p>
+<ul>
+  <li><strong><code>todd866/dimensional-unification</code></strong> — the core, everything that hangs off it, and the chapters above, plus <code>PAPER.md</code> (formal write-up) and this Field Guide.</li>
+  <li><strong><code>DISCOVERIES.md</code></strong> (inside the repo) — exact map of everything pruned out: Hopf/cilia oscillators, Adler/Kuramoto locks, Price/replicator code selection, K41 Navier–Stokes turbulence, 309 <code>OmegaNetworks</code> files, biological vault-particle proposals, and the 102-field legacy spine.</li>
+  <li><strong><code>todd866/nine-fourths</code></strong> — the full research hangar holding link-metric gravity (<code>WholeField.lean</code>), <code>RecordDimension</code>, selective quantum Mealy bridge (PR <code>#456</code>), and our earlier <code>spine/compact-pass</code> branch.</li>
+  <li><strong><code>todd866/42</code> &amp; <code>coherence-time-biosystems</code> &amp; <code>deep-thought</code></strong> — game theory/ethics, biology registration bounds, and topology companions.</li>
+</ul>
+
+<h3 style="margin-top:7pt;">Quick Glossary (10 Terms, Zero Fluff)</h3>
+<div class="glossary">
+  <div class="g-item"><strong>Metatime:</strong> Sequence of “before and after” with no wristwatch or global tick rate.</div>
+  <div class="g-item"><strong>Tick:</strong> One irreversible flip of a low-dimensional anchor. Time = tick count.</div>
+  <div class="g-item"><strong>Fold:</strong> A geometric split that creates distinguishable sides (and thus information).</div>
+  <div class="g-item"><strong>Hysteresis:</strong> Deadband memory — your output depends on which threshold you crossed last.</div>
+  <div class="g-item"><strong>Landauer floor:</strong> Minimum heat (<code>k_B T ln 2</code>) required to erase 1 bit.</div>
+  <div class="g-item"><strong><code>InjectiveWhole</code>:</strong> A system that never destroys a distinction (1-to-1 evolution).</div>
+  <div class="g-item"><strong>Bost–Connes <code>β = 1</code>:</strong> Boiling point separating hot soup (<code>β ≤ 1</code>) from distinct prime modes (<code>β &gt; 1</code>).</div>
+  <div class="g-item"><strong>Expand–collapse stage:</strong> Compress to a small anchor, then drive a reversible gate on the next domain.</div>
+  <div class="g-item"><strong>Ehrenfest stability:</strong> In <code>d</code> space dimensions, stable circular orbits exist iff <code>d &lt; 4</code>.</div>
+  <div class="g-item"><strong>Jacobson Clausius:</strong> Local horizon heat law <code>δQ = T_U η δA</code> ⇔ Einstein’s gravity equation.</div>
+</div>
+
+<div class="callout blue" style="margin-top:7pt;padding:5.5pt 9pt;">
+  <div class="callout-title">Bottom Line</div>
+  The idea of a high-dimensional wavepulse that expands and collapses is now a <strong>standalone, machine-checked Lean 4 repository</strong>. It goes from a quantum record to Einstein’s equation, says what six kinds of architecture can and cannot do, and lists every premise it still needs.
+</div>
+
+</body>
+</html>

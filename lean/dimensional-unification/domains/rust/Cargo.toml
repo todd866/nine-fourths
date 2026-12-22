@@ -1,0 +1,8 @@
+[package]
+name = "dimensional-unification-domains"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency Rust evaluators and golden-value tests for the dimensional-unification domain bridges"
+license = "Apache-2.0"
+
+[dependencies]

@@ -1,0 +1,17 @@
+name = "dimensional_unification"
+defaultTargets = ["DimensionalUnification"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "DimensionalUnification"
+
+[[lean_lib]]
+name = "Domains"
+srcDir = "domains/lean"
+
+[[lean_lib]]
+name = "Chapters"

@@ -33,8 +33,10 @@ class ShardTest(unittest.TestCase):
         lake.parent.mkdir(parents=True)
         lake.write_text(LAKE)
         lake.chmod(0o755)
-        self.lib = self.root / "lib"
-        self.lib.mkdir()
+        self.lib = self.root / "lean/mathlib"
+        self.lib.mkdir(parents=True)
+        (self.root / "tools").mkdir()
+        (self.root / "tools/scoreboard.py").write_text("")  # the size check has nothing to measure here
         (self.lib / "verify.sh").write_text(SCRIPT.read_text())
         self.names = {"whole"}
         self.write("Whole.lean", "whole")
