@@ -42,8 +42,9 @@ of phases along the `d` directions (registrations are distinguished by phase onl
 combination is registered: the directions are independent). With it, THEOREM `isotropy`:
 `V = T^d`; `cover`: `V T = W` gives `T^(d+1) = W`; `exponent`: the whole's exponent is
 `w = m d/(d + 1)` (`CancellationMeet.recordVolumeExp`); `nine_fourths`: at `m = d = 3`,
-`w = 9/4`, and the derived count is the light-cone value `NineFourthsTime.ticks n 3 (9/4) =
-cells n (9/4)^(1/3)` (`lightCone_nine_fourths_iff`), obtained here without a light cone.
+`w = 9/4`; the second conjunct records that this exponent is consistent with
+`NineFourthsTime.lightCone_nine_fourths_iff` (it holds at `w = 9/4` whatever the hypotheses; the
+content is the first conjunct, derived without a light cone).
 `witness`: the hypotheses are jointly met, for every extent.
 -/
 
@@ -195,8 +196,8 @@ theorem exponent {n V T m w : ℝ} {d : ℕ} (hn : 1 < n) (hT : 0 < T) (hV : V =
   field_simp
   linarith
 
-/-- **THEOREM**. At three directions and three-index work, `w = 9/4`, and the count obeys
-the light-cone relation of `NineFourthsTime`, here derived rather than assumed. -/
+/-- **THEOREM**. At three directions and three-index work, `w = 9/4` (derived from isotropy and
+the cover). The second conjunct only records consistency with `lightCone_nine_fourths_iff`. -/
 theorem nine_fourths {n V T w : ℝ} (hn : 1 < n) (hT : 0 < T) (hV : V = n ^ w)
     (iso : V = T ^ 3) (cov : V * T = n ^ (3 : ℝ)) :
     w = 9 / 4 ∧ NineFourthsTime.ticks n 3 (9 / 4) = NineFourthsTime.cells n (9 / 4) ^ (1 / (3 : ℝ)) := by
