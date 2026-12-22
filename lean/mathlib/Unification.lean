@@ -326,9 +326,8 @@ import Unification.Geometry.GaussPoint
 import Unification.Geometry.NormalJet
 import Unification.RegistrationHeat.BoostedDeficit
 import Unification.RegistrationHeat.RindlerModes
-import Unification.RegistrationHeat.BlindIsotropy
-import Unification.RegistrationHeat.FrameBlindArea
-import Unification.RegistrationHeat.SpacelikeOrbit
+import Unification.RegistrationHeat.LinkCone
+import Unification.RegistrationHeat.LinkMetric
 import Unification.RegistrationHeat.HotSide
 import Unification.RegistrationHeat.InfiniteLadder
 import Unification.RegistrationHeat.Ball
@@ -339,7 +338,6 @@ import Unification.Geometry.ConformalBall
 import Unification.RegistrationHeat.BallModular
 import Unification.RegistrationHeat.WholePrime
 import Unification.RegistrationHeat.WholeField
-import Unification.RegistrationHeat.WholeFrame
 import Unification.RegistrationHeat.ModularCocycle
 import Unification.RegistrationHeat
 import Unification.Folds

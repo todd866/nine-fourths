@@ -1,6 +1,6 @@
 import Unification.StatAudit.Parity
 
-/-! Equal proper marginals constrain how a population can protect two sites.
+/-! Exactly uniform proper marginals constrain how a population can protect two sites.
 Each bit chooses one of two sites. Failure means a constant assignment. -/
 namespace CoordinatedCoverage
 open Finset Unification.StatAudit
@@ -133,8 +133,8 @@ theorem lone_motor (μ : BitDist n)
     μ.pmf (flipAt (fun _ => false) k) = 2 / (2:ℝ)^n := by
   simpa [safe] using edge_mass μ blind (fun _ => false) k
 
-/-- In an even population, minimising the chance that either site is
-empty over laws with all proper marginals fixed selects a unique law. -/
+/-- In an even population, among laws whose proper marginals are all exactly
+uniform, only the odd-parity law minimises the chance that either site is empty. -/
 theorem optimal_iff (hn : 1 ≤ n) (even : Even n) (μ : BitDist n)
     (blind : properMarginals μ = properMarginals (uniformDist n)) :
     (∀ ν : BitDist n, properMarginals ν = properMarginals (uniformDist n) →

@@ -98,26 +98,29 @@ order (p. 8). The four-dimensional record sees only the energy locked into their
 configuration at the minimum, a vacuum energy `V`. Theorems:
 
 - `vacuum_whole_iff`: a whole of prime oscillators whose curvature is `G = −(Λ_c + αV) η` (de Sitter when `Λ_c + αV > 0`) and whose matter is
-  the vacuum stress `T = −V η` exists, with all three assumptions of `Whole.consequences`, exactly when `V ≥ 0`.
-- `vacuum_reading`: in every such whole the cuts' own cosmological values tend to `Λ − αV` (the observed `Λ` less the
-  locked energy), that limit is at most `Λ`, and each cut lies above it up to its two reading errors (`Whole.one_side`).
+  the vacuum stress `T = −V η` exists, with the assumptions of `Whole.whole_iff` (`Area` with constant `Λ_c`, `Reads`,
+  `Balanced`, `LinksHotter`), exactly when `V ≥ 0`.
+- `vacuum_reading`: in every such whole with curvature `−Λ η` the cuts' constant is `Λ_c = Λ − αV` (the observed `Λ` less
+  the locked energy), which is at most `Λ`, and in each cut and rest frame the two reading errors add up to the waste over
+  `η`, which is not negative (`Whole.identity`).
 - `finite_sector_vacuum`: if the matter's charge is carried by a finite sector (the hypothesis of
-  `CutStationarity.finite_charge_forces_vacuum`), the matter of a whole is a vacuum stress `−V η` with `V ≥ 0`.
+  `CutStationarity.finite_charge_forces_vacuum`), the matter that the heat of a whole reads, with the links the hotter
+  side, is a vacuum stress `−V η` with `V ≥ 0`.
 - `witness_whole`: at the one point of `LambdaWitness.region`, its geometry with constant `Λ` carries such a whole for every
-  split `Λ = Λ_c + αV` with `V ≥ 0`, with cuts tending to `Λ_c`. This is pointwise: the region has one point, so
-  `Whole.field_equation` (which needs a family of regions) is not used.
+  split `Λ = Λ_c + αV` with `V ≥ 0`, with constant `Λ_c`. This is pointwise: the region has one point, so
+  `field_equation_of_links` (which needs a chart) is not used.
 - `frontier_whole`: the minimum of `stability12`, its energy converted by any positive unit `κ` (the `10⁻³` is in the
-  paper's normalised units, not `V/M₄⁴`), is the charge of one whose cuts tend to any chosen real `Λ_c`; its curvature is
+  paper's normalised units, not `V/M₄⁴`), is the matter of one with any chosen real constant `Λ_c`; its curvature is
   de Sitter when `Λ_c + ακV > 0`, in particular for every `Λ_c ≥ 0`.
 
-`Whole.Charge` is what places `V` on the matter side: it is an assumption of each theorem above, as in
-`WholePrime.whole_iff`; `Whole.charge_of_conformal` does not cover `T = −V η`.
+`Whole.Reads` is what places `V` on the matter side: it is an assumption of each theorem above, as in
+`Whole.whole_iff`; `BallModular.charge_of_conformal` does not cover `T = −V η`.
 
 READING (stated in the module): a positive `Λ` is energy locked into the configuration of the compact degrees of freedom
-(premise 22). Its sign is the sign of heat that the matter takes from the hotter links (`Whole.energy_nonneg`), so locked
-vacuum energy cannot be negative; an anti-de Sitter minimum can sit in a whole only through the cuts' own comparison values,
+(premise 22). Its sign is the sign of heat that the matter takes from the hotter links (`Whole.LinksHotter.energy_nonneg`),
+so locked vacuum energy cannot be negative; an anti-de Sitter minimum can sit in a whole only through the cuts' constant,
 never as locked energy. The paper's negative contributions (OM5 tension, Casimir energy) are admissible because only their
-total is locked: the de Sitter condition `V₀ − ε > 0` of (5.31) is the condition for the minimum's energy to be charge.
+total is locked: the de Sitter condition `V₀ − ε > 0` of (5.31) is the condition for the minimum's energy to be locked.
 
 ## 7. Not done
 
@@ -126,5 +129,5 @@ total is locked: the de Sitter condition `V₀ − ε > 0` of (5.31) is the cond
   solved. The paper's saddle-point statement for `E(v, p)` itself (rows 14, 17) is not proved; Lean's inputs are bounds on
   `V_eff`. The step from bounds on `E(v, p)` to bounds on `V_eff` (`warp_raises` covers the quadratic part) is not
   formalised for the full nonlinear energy.
-- `Whole.field_equation` over a family of regions: `LambdaWitness` has one point, so the ontology theorems are pointwise.
+- `field_equation_of_links` over a chart: `LambdaWitness` has one point, so the ontology theorems are pointwise.
 - Sec. 5.6 operator sensitivity, App. A–F, the spin-2 gap assumption.

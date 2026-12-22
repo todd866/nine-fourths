@@ -3,14 +3,15 @@ import Unification.CellBio.Folding.JointRenewal
 /-!
 # Functional identity with continuing turnover
 
-A role has an occupant at each observed state. A change of occupant
+A role has an occupant at each hidden state. A change of occupant
 ends a tenure even if the previous occupant returns later.
 The deadline counts transitions. A bound of B allows at most B
 consecutive transitions without a change in each designated role.
 The deadline for the first change is therefore B+1. For ongoing
 turnover take at least one role and a process that can always step.
 The algebra also covers empty role sets and dead ends. Probability
-statements assume stochastic kernels.
+statements assume stochastic kernels. The visible label need not show
+who holds a role.
 -/
 
 namespace RenewingIdentity
