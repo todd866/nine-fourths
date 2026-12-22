@@ -1,7 +1,7 @@
 {
-  "theorems named after Einstein's equation": 119,
+  "theorems named after Einstein's equation": 116,
   "structures for a ball or a whole": 2,
-  "structures in RegistrationHeat": 65,
-  "lines of Lean in RegistrationHeat": 50377,
-  "lines in docs/REGISTRATION_HEAT.md": 96
+  "structures in RegistrationHeat": 64,
+  "lines of Lean in RegistrationHeat": 49224,
+  "lines in docs/REGISTRATION_HEAT.md": 95
 }
