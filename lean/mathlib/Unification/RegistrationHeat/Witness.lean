@@ -26,7 +26,7 @@ and nothing here derives them.
 * `covariant_whole_crossings_vanish`: a whole number of emitters whose lost counts scale as `|t|`
   cannot carry the area law. The emitter here scales as `t²` (`WitnessData.lost_bits_smul`).
 
-`WitnessCovariant` uses weights and covariant clocks. `WitnessMetric` works on all of `ℝᵈ`.
+The same check over whole regions, with the area change read from light rays, is in commit `57e271a3`.
 -/
 
 namespace Unification.RegistrationCore.HorizonPencil

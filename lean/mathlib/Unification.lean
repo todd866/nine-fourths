@@ -265,11 +265,6 @@ import Unification.RegistrationHeat.RankRecord
 import Unification.RegistrationHeat.Witness
 import Unification.RegistrationHeat.MergingHorizon
 import Unification.RegistrationHeat.Weighted
-import Unification.RegistrationHeat.WitnessCovariant
-import Unification.RegistrationHeat.FieldCapstone
-import Unification.RegistrationHeat.WitnessMetric
-import Unification.RegistrationHeat.WitnessFrame
-import Unification.RegistrationHeat.WitnessSplit
 import Unification.RegistrationHeat.EmitterRecord
 import Unification.RegistrationHeat.LeastCost
 import Unification.RegistrationHeat.HorizonClock

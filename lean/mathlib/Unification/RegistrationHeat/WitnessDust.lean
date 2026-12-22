@@ -47,8 +47,7 @@ and constant on `t ≤ ε/2` (glued with `Real.smoothTransition`).
 
 **§5. Null convergence.** `null_convergence_region`: `k·R̂ k > 0` on every null `k` at every point of
 the region (the value is `(12A/a³ + 4B²/a⁴)(k⁰)²` by `null_Rhat` and `region_coeffs`). This is
-pointwise on the region; the named `NullConvergence` of `WitnessSplit` (every point) is not discharged
-for the glued metric, and fails where the profile is constant (`glued_flat`).
+pointwise on the region. It fails for the glued metric where the profile is constant (`glued_flat`).
 
 **§6. No profile carries this matter everywhere.** `no_global_dust_light`: if the field equation holds
 at every point of `ℝ⁴` for dust and light with `N₀ E, R₀ ≥ 0`, there is no matter, `Λ = 0` and `f` is
