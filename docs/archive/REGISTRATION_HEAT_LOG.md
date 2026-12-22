@@ -2084,6 +2084,8 @@ These are objections an outside referee would raise. Where I hold a view of my o
 
 ## D¹⁷. The metric the record's counts define, and whether its area is the count
 
+**22 December 2026:** `CountMetric.lean` is no longer in the library; nothing in the field equation uses it. It is in commit `4bf32980`.
+
 Lean: `Geometry/SingleRicci.lean`, `RegistrationHeat/CountMetric.lean`.
 
 D¹⁶ moved the assumed statement to `AreaIsCount`: the geometry's `σ δA` on a horizon pencil is the growing record's count gain. There the geometry was given separately. Here it is built from the record's counts, its `δA` is computed with the library's light-ray machinery, and the two sides are compared.
@@ -5606,6 +5608,8 @@ The sign is the same on both sides of the first fold: it comes from Klein's ineq
 The author's statement about an infinite-dimensional target (Paper 145) has the same shape: a single fold still has an upstream and a downstream, a direction toward the target and away from it, without carrying the target. Here the target is the whole's equation, every finite cut lies strictly on one side of it, the side is the same for every cut, and only the limit reaches it. A fold gives a direction without a map. This is a statement of shape only. Nothing here proves anything about the other setting, and in particular nothing about ethics.
 
 ## AW. A finite cut has no direction of its own
+
+**22 December 2026:** `ModularCocycle.lean` is no longer in the library; nothing in the field equation uses it. It is in commit `4bf32980`.
 
 Lean: `RegistrationHeat/ModularCocycle.lean` (namespace `ModularCocycle`). It uses section T's `ModularFlow` (`modPow`, `recordFlow`, `kms`, `kms_iff`), section Y's `FoldThermo` (`gibbs`, `recordFlow_gibbs`, `oscFlow`), section AJ's `RindlerModes` (`Continued`, `continued_iff`) and `CondensationAxis.partition_summable_iff`. Rung: a finite cut, faithful density matrices on `ℂ^ι`; the matrix algebra is the cut's whole algebra. The infinite case is a COMPARISON in (d) and nothing below is a statement about it.
 

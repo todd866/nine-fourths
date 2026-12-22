@@ -261,7 +261,6 @@ import Unification.RegistrationHeat.RelEntConvex
 import Unification.RegistrationHeat.QuantumStretch
 import Unification.RegistrationHeat.KrausConvex
 import Unification.RegistrationHeat.EntangledMemory
-import Unification.RegistrationHeat.RankRecord
 import Unification.RegistrationHeat.Witness
 import Unification.RegistrationHeat.MergingHorizon
 import Unification.RegistrationHeat.Weighted
@@ -278,7 +277,6 @@ import Unification.RegistrationHeat.RecordGeometry
 import Unification.RegistrationHeat.GrowingRecord
 import Unification.RegistrationHeat.ExchangeSpace
 import Unification.RegistrationHeat.HorizonCollapse
-import Unification.RegistrationHeat.CountMetric
 import Unification.RegistrationHeat.TickAction
 import Unification.RegistrationHeat.RadiationHorizon
 import Unification.RegistrationHeat.BoundaryRecord
@@ -332,7 +330,6 @@ import Unification.RegistrationHeat.BallModular
 import Unification.RegistrationHeat.WholePrime
 import Unification.RegistrationHeat.Spent
 import Unification.RegistrationHeat.WholeField
-import Unification.RegistrationHeat.ModularCocycle
 import Unification.RegistrationHeat
 import Unification.Folds
 import Unification.CommitLaw

@@ -97,7 +97,7 @@ The spine of the repository is the assumption that a high-dimensional whole leav
 
 ## 9. Open
 
-1. **Horizon area per bit.** What each horizon crossing writes per unit area is the physical identification behind `AreaIsCountAt` in `lean/mathlib/Unification/RegistrationHeat/CountMetric.lean`. Lean gives the test (`AreaIsCountAt` ↔ `NullCount`); the numeric map is not supplied on main.
+1. **Horizon area per bit.** What each horizon crossing writes per unit area is not derived. It enters the field equation as the inputs in item 2. A metric built from the record's own counts was tried: in four or more dimensions its area matches the count only where there is no matter (`CountMetric.no_matter`, in commit `4bf32980`).
 
 2. **`field_equation_of_links` inputs.** Three hypothesis groups in `WholeField.lean` (docstring at `field_equation_of_links`): (i) `S`, the links' count through each surface element of a four-dimensional chart, so four dimensions are put in (§7, joint 2); (ii) `links`, what leaves the links no longer crosses the ball's sphere, which also assumes the ball has the same volume in every rest frame and one \(\Lambda\) for every point; (iii) `spent`, nothing is wasted in the limit (weaker than the former `balanced`).
 

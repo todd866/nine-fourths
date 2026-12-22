@@ -344,7 +344,7 @@ variable {U : Scalar (n + 1)} (hU0 : D 0 U = 0)
 /-- Dust at rest, coordinate density `m`: `T = m δ_{a0} δ_{b0}`. -/
 def dust (m : Scalar (n + 1)) : Tensor (n + 1) := fun a b => C (δ a 0 * δ b 0) * m
 
-/-- D¹⁷'s pointwise test (`CountMetric.NullCount`) for `staticOf U`: on every null `k` at `p`,
+/-- Dust, tested along light for `staticOf U`: on every null `k` at `p`,
 `R(k, k) = κ m (k⁰)²`, the count form of dust at rest of coordinate density `m`. -/
 def NullDust (U : Scalar (n + 1)) (κ : ℝ) (m : Scalar (n + 1)) (p : Vec (n + 1)) : Prop :=
   ∀ k, metricForm (staticOf U) p k k = 0 →
