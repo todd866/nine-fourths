@@ -4,6 +4,38 @@ The project is named for two exponents. Turbulence's record has `Re^{9/4}` cells
 
 Statuses are kept apart throughout: **THEOREM** (Lean, standard axioms only), **named hypothesis** (a `structure`), **READING** (interpretation), **proposed test** (not proved, checkable).
 
+## 0. The claim with no space in it
+
+The packing argument below is downstream. It speaks of cells with side lengths, of crossing at
+unit speed, and — where the ticks are read as the busiest cell's — of the moment a record is
+complete, which asks for a clock shared by cells that premise 6 denies. Upstream there is
+nothing to pack: space is exchange that leaves no record (premise 18), and spacetime is where
+synchronisation bottoms out (premise 25).
+
+[`NineFourthsNoSpace`](../lean/mathlib/Unification/NineFourthsNoSpace.lean) keeps the content
+and drops the geometry. Two counts, each of distinct things, neither comparing one cell with
+another: the whole's multiplications `V`, and the registrations each one costs the record,
+`T = n³ / V`, free by counting.
+
+**THEOREM `cells_eq_ticks_cubed_iff`.** For `n > 1` and `V > 0`, `V = T³` holds exactly when
+`V = n^{9/4}` — and `n^{9/4}` is the only solution. As exponents (`exponent_cube_iff`):
+`ω = 3(3 − ω)` exactly when `ω = 9/4`.
+
+> **The nine fourths is this: the number of multiplications the whole makes is the cube of the
+> registrations each one costs the record.**
+
+No mesh, no side length, no crossing, no simultaneity. The three is not a count of spatial
+directions; it is the number of index pairs of a bilinear relation — `(i,k)`, `(k,j)`, `(i,j)` —
+which is exactly what `card_triples_le_rank` counts to get `n³`, in a proof where no coordinate,
+distance or mesh appears (`cube_is_arity_not_dimension`). `agrees_with_lightCone` checks that the
+mesh-free condition and the light cone at `d = 3` pick out the same exponent, so nothing is lost.
+
+**This retires a hypothesis.** `UniformCover` was introduced because `T` is a mean while the
+cells' counts need not be equal. `V = T³` compares two aggregates and never one cell with
+another, so it does not need it. By §4 below, the only reading of the ticks that needs
+uniformity is the one that also needs a clock shared across cells. The geometric route carried a
+hypothesis the mesh-free route does not.
+
 ## 1. Audit: where three dimensions enter
 
 The question was whether `CancellationMeet.coincidence_iff_dim` (output `d = w/(m − w)`) takes `m = 3` free of spatial assumptions, or smuggles a three-dimensional mesh in through `MeshBridge`. Read from the proofs.

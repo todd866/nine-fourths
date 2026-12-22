@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,583 files**, **44,514 theorems and lemmas**, **912,825 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,584 files**, **44,518 theorems and lemmas**, **912,946 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,343 files, 39,994 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,344 files, 39,998 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,343 files, 39,994 theorems/lemmas, 810,095 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,344 files, 39,998 theorems/lemmas, 810,215 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -670,6 +670,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`NestedTorus.lean`](../lean/mathlib/Unification/NestedTorus.lean) (13 theorems) — Nested clocks on a torus — **Unproved bridge.** For rationally independent frequencies, limiting continuous-time averages of continuous observables are independent of the starting phase.
 - [`NeuroMeasure.lean`](../lean/mathlib/Unification/NeuroMeasure.lean) (95 theorems) — Measurement Layer for Multiscale Neural and Imaging Dimensionality Tests — This module proves finite-matrix, spectral and expectation identities for multichannel recordings.
 - [`NineFourthsCover.lean`](../lean/mathlib/Unification/NineFourthsCover.lean) (9 theorems) — Which reading of "ticks per cell" can give three dimensions — `NineFourthsTime` carries one named hypothesis, `UniformCover`: each cell of the record registers the same number `T` of index triples, from which...
+- [`NineFourthsNoSpace.lean`](../lean/mathlib/Unification/NineFourthsNoSpace.lean) (4 theorems) — Nine fourths without space: the whole's work is the cube of the record's ticks — The library reaches `d = 3` from the exponents by a packing argument: the record is a `d`-dimensional light cone of cells, each...
 - [`NineFourthsTime.lean`](../lean/mathlib/Unification/NineFourthsTime.lean) (43 theorems) — The two nine-fourths: cells from the whole, ticks from not cancelling — The whole is reversible and cancels: its carrier is a field. The record cannot cancel: its carrier is `ZeroSumFree`.
 - [`NotFiniteRecord.lean`](../lean/mathlib/Unification/NotFiniteRecord.lean) (12 theorems) — A Whole with the Dissipative Anomaly Is Not a Faithful Finite Structure in Its Record — Target statement (4 Dec 2026): *a whole with the dissipative anomaly cannot be a faithful finite structure living in its...
 - [`ObservationWindow.lean`](../lean/mathlib/Unification/ObservationWindow.lean) (3 theorems) — What a bound on the fibres of a complete history gives at finite resolution — Each trajectory provides a reading at every integer tick. A task Q may be the state itself or just a feature of it.
@@ -1459,7 +1460,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,508 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,509 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
