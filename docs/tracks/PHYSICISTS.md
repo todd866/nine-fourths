@@ -2,6 +2,8 @@
 
 **Core question:** What follows in physics when a coupled system has no global clock, and every spacetime record is paid in Landauer heat?
 
+> **Standalone fast-track:** See **[`todd866/dimensional-unification`](https://github.com/todd866/dimensional-unification)** (`S3` Goldilocks bridge, `S6` Ehrenfest + Jacobson `Clausius ⇔ Einstein`, `S10` 4×4 Stinespring CNOT dephasing & `4 ln 2 · ℓ_P²` area/bit, `S11` dark-bulk excess, and the [*Foundations of Physics* no-go draft](https://github.com/todd866/dimensional-unification/blob/main/papers/foundations-of-physics/manuscript.md)).
+
 ### 1. Special relativity rules out a free central clock
 - `Unification.Simultaneity.einstein_postulates_force_lorentz_boost` derives the Lorentz boost directly from Einstein's 1905 postulates and proves no boost-invariant monotone global clock exists in $1+1$ or $1+3$ (`Unification.Simultaneity.no_central_clock`, `Unification.Simultaneity.not_exists_central_clock_4d`).
 - Independent origin shifts $X_{ij} \mapsto u_i X_{ij} u_j^{-1}$ leave no individual off-diagonal entry invariant (`Unification.Clocks.exists_noninvariant_entry_of_card_ge_two`); shift-invariant observables factor precisely through closed loop products (`Unification.Clocks.shiftInvariant_iff_factors_through_cycles`).

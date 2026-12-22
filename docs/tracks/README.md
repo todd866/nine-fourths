@@ -4,6 +4,8 @@ Choose a 10-minute entry route based on your background. Every claim in these tr
 
 Every route ends at [`Unification.Spine.emergent_spacetime`](../../lean/mathlib/Unification/Spine.lean), and earlier bundles are steps toward it.
 
+> **Fastest standalone start:** **[`todd866/dimensional-unification`](https://github.com/todd866/dimensional-unification)** distils the minimal `S0`–`S11` spine (`3,335` lines, Mathlib only) alongside an [8-page plain-English Field Guide PDF](https://github.com/todd866/dimensional-unification/blob/main/docs/Dimensional_Unification_Field_Guide.pdf) and 6 granular Lean + Rust science modules (`domains/`).
+
 | Track | Audience | Core Entry Question | Interactive Companion |
 |---|---|---|---|
 | [Mathematicians](MATHEMATICIANS.md) | Algebra, complexity, PDEs | Why do $n^2$ cuts fail to determine $T_n$, and why does Galerkin have zero excess while Zeitlin embeds $T_{\lfloor N/2\rfloor}$? | Separating Test & Zeitlin Fluid |

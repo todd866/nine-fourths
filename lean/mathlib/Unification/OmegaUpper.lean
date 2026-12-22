@@ -42,8 +42,12 @@ postulates.
 
 4. **Interaction with `ExternalOmegaNineFourths` and Euler–Zeitlin (`Section 4`):**
    - **Important distinction:** `Unification.RootNineFourths.ExternalOmegaNineFourths` supplies
-     the **lower** bound `c * n^(9/4) ≤ Whole.separatedRank ℝ n`, which remains an explicit
-     external hypothesis (open lower bound). Pass's theorem proves the **upper** bound `ω ≤ 9/4`.
+     the **lower** bound `c * n^(9/4) ≤ Whole.separatedRank ℝ n`. This module takes it as an
+     explicit argument. `Unification.OmegaNetworks.omegaNineFourths`, downstream of this module,
+     constructs it with no hypothesis (from `OmegaNetworks.primeFieldLower`). With this module's
+     upper bound the library proves `separatedOmega ℝ = 9 / 4`
+     (`OmegaNetworks.separatedOmega_real`; see `docs/OMEGA_LOWER_STATUS.md`). Pass's theorem
+     proves the **upper** bound `ω ≤ 9/4`.
    - `limit_omega_le_nine_fourths`: any real limit `ω` of `log (separatedRank ℝ n) / log n`
      satisfies `ω ≤ 9 / 4` unconditionally.
    - `externalOmegaNineFourths_implies_omega_eq_nine_fourths`: combining
@@ -401,9 +405,10 @@ theorem limit_omega_le_nine_fourths {ω : ℝ}
   ring
 
 /-- **Pinning `ω = 9 / 4` from the lower half `ExternalOmegaNineFourths` alone:**
-Combining the external lower bound `ω_lo : Unification.RootNineFourths.ExternalOmegaNineFourths`
-(`c * n ^ (9/4) ≤ Whole.separatedRank ℝ n` for `n ≥ n₀`) with our proved Pass upper bound
-(`separatedOmega_le_nine_fourths`) establishes:
+Combining the lower bound `ω_lo : Unification.RootNineFourths.ExternalOmegaNineFourths`
+(`c * n ^ (9/4) ≤ Whole.separatedRank ℝ n` for `n ≥ n₀`; taken here as an argument, and
+constructed with no hypothesis as `Unification.OmegaNetworks.omegaNineFourths`) with our proved
+Pass upper bound (`separatedOmega_le_nine_fourths`) establishes:
 1. `separatedOmega ℝ = 9 / 4`,
 2. `matMulExp ℝ = 9 / 4`, and
 3. the exact asymptotic limit

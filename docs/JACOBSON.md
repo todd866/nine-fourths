@@ -9,6 +9,7 @@ The formalisation lives in these Lean 4 + Mathlib modules:
 - `Unification/Geometry.lean` — smooth coordinate differential geometry on $\mathbb{R}^d$ from a metric $g_{ab}$: Christoffel symbols, Riemann and Ricci curvature, the contracted second Bianchi identity in normal coordinates, and Raychaudhuri focusing of an equilibrium null congruence. With a region, pencils and Clausius balance, `einstein_of_coordinate_pencils` gives the field equation in $d\ge3$.
 - `Unification/MeasuredSpacetime.lean` — the same argument read as the thermodynamics of measurement. See [Reading: the thermodynamics of measurement](#reading-the-thermodynamics-of-measurement).
 - `Unification/Unruh.lean` — under `RindlerModeReading`, `gibbs_iff_unruhTemperature` says the squared amplitudes equal the Gibbs weights at every level exactly at $T_U = \hbar\kappa/(2\pi)$. `HorizonThermo.ofUnruh` sets `unruh_temp` by `rfl`. `Geometry.Pencils.unruh_temp` stays caller-supplied. See §7.
+- `Unification/RegistrationHeat/CutEntropy.lean` and `Unification/RegistrationHeat/CutEquilibrium.lean`: the 2016 argument with the entropy of a cut of the exchange in place of a horizon record. Nothing at the cut registers anything. `Unification/RegistrationHeat/CutStationarity.lean`: stationarity for reversible changes inside the ball, and why those carry no matter. `Unification/RegistrationHeat/UnboundedModes.lean`: whole links moved into a matter sector with unbounded charge, Einstein's time–time equation with an explicit remainder, and why the remainder does not vanish for the prime cuts on the cold side. `Unification/RegistrationHeat/WeakLinks.lean`: a weak link's three horizon counts and the two routes' Newton constants. See [The exchange route: gravity without registration](#the-exchange-route-gravity-without-registration).
 
 `Unification/Chain.lean` re-expresses the Clausius horizon balance using signed entropy variations in bits (`bridge_three_einstein_of_registration_clausius`, `bridge_three_horizon_gravity`, `bridge_three_canonical_horizon_gravity`).
 
@@ -28,7 +29,7 @@ For a supplied `MeasurerField` on a coordinate region and a family of temperatur
 
 The same distinction applies to the event horizon. General relativity makes the horizon a causal boundary. An exterior receiver gets only finitely many of an infaller's pulses and their arrival times diverge, while the infaller's own clock reaches the horizon in finite proper time and keeps running. Pulses scheduled after the crossing still occur, inside the horizon. These are theorems of `Unification.ClockComparison` (`outgoingRadialNull_start_exterior`, `receivedPulse_iff`, `receivedPulses_finite`, `infall_arrivalTime_along_worldline_tendsto_atTop`, `infall_horizonCrossing`, `infall_localPulse_after_crossing`, `infall_localPulses_continue`), and the finite proper time of collapse goes back to Oppenheimer and Snyder. [J. R. Oppenheimer and H. Snyder, “On Continued Gravitational Contraction,” Physical Review 56 (1939), 455–459.](https://doi.org/10.1103/PhysRev.56.455) The programme adds the hypothesis that the horizon is where gravity's own record saturates $A/(4\hbar G)$. The link between the two is that the horizon closes the exterior record at the radius where the budget saturates. That is a reading of those theorems, not the theorems. The horizon does not measure the infaller and does not stop the infaller's clock. A clock frozen at the horizon is the exterior view, not a fact about the clock.
 
-At a fixed ball radius $\ell$, `BallMeasurer.ledgerBalances` is defined as first-order entropy stationarity in every rest frame. `ballMeasurer_stationarity_iff_ledger` applies the tensor equivalence from `EntanglementEquilibrium`, returns the supplied `area_deficit` formula, and proves that its coefficient differs from the value at zero radius. Expanding the ball temperature definition likewise gives $\hbar c/(2\pi\ell)$.
+The small-ball weight `areaDeficitCoefficient d ℓ` is positive at every radius $\ell > 0$ (`areaDeficitCoefficient_pos`), and the bit-erasure heat bound diverges as $\ell \to 0^+$ (`bit_cost_tendsto_atTop`).
 
 ---
 
@@ -95,7 +96,7 @@ Conversely, if Einstein's equation holds for any $\Lambda \in \mathbb{R}$, contr
 
 `Unification/EntanglementEquilibrium.lean` formalises the stationarity and divergence steps of Jacobson's 2016 argument. The 1995 derivation probes a local Rindler horizon with null generators. The 2016 derivation probes a small geodesic ball in every rest frame. The Minkowski matrix is `Jacobson.minkowskiMatrix`, signature $(-,+,\dots,+)$. [Ted Jacobson, *Entanglement Equilibrium and the Einstein Equation*, Phys. Rev. Lett. **116**, 201101 (2016)](https://doi.org/10.1103/PhysRevLett.116.201101)
 
-Here $d$ is the spacetime dimension, with $d-1$ spatial coordinates. The stationarity theorem uses three inputs, each supplied as a field of `BallVariation` or as a theorem hypothesis.
+Here $d$ is the spacetime dimension, with $d-1$ spatial coordinates. The argument uses three inputs. The section on the exchange route below says what became of each in the library.
 
 1. **First-order stationarity.** For the fixed-volume variation, $\delta S_{\mathrm{area}} + \delta S_{\mathrm{matter}} = 0$ for every ball rest frame, with $\delta S_{\mathrm{area}} = \eta\,\delta A$ and $\eta > 0$.
 2. **The area-deficit formula.** At fixed volume, relative to a maximally symmetric reference of curvature scale $\lambda$ (`referenceCurvature`), the leading area change of a ball of radius $\ell$ is
@@ -113,13 +114,9 @@ In $d$-dimensional Minkowski spacetime, a symmetric matrix $M$ with $u^\top M u 
 
 ### The equation
 
-`ball_contraction_of_stationarity` cancels the positive factor $\Omega_{d-2}\ell^d/(d^2-1)$ for one stationary ball at $\ell > 0$ and one rest frame $u$. With $\alpha = 2\pi/(\hbar\eta) = 8\pi G_N$ and $G_N = 1/(4\hbar\eta)$, it yields $(G_{ab}-\alpha T_{ab})u^a u^b = \lambda+\alpha X$. When the same tensor data and coefficient apply in every rest frame, `einstein_of_restFrame_contractions` uses $g(u,u)=-1$ and the timelike lemma to recover the tensor equation. For `BallVariation`, `entanglement_equilibrium_einstein` gives
-$$G_{ab} + \lambda g_{ab} + \frac{2\pi}{\hbar\eta}\, X\, g_{ab} = \frac{2\pi}{\hbar\eta}\, T_{ab}.$$
-This is the tensor form of (23). The equilibrium condition fixes $\lambda$ for this ball, given its $G_{ab}$, $T_{ab}$ and $X$. The converse and equivalence for this relation are `entanglement_equilibrium_of_einstein` and `entanglement_equilibrium_iff_einstein`.
-
-For the Minkowski reference $\lambda = 0$, `entanglement_equilibrium_minkowski` is
-$$G_{ab} + \frac{2\pi}{\hbar\eta}\, X\, g_{ab} = \frac{2\pi}{\hbar\eta}\, T_{ab}.$$
-For conformal matter, $X = 0$, and `conformal_entanglement_equilibrium_einstein` gives $G_{ab} + \lambda g_{ab} = 8\pi G_N T_{ab}$ at the ball centre. Setting the reference to Minkowski gives $G_{ab} = 8\pi G_N T_{ab}$ (`conformal_entanglement_equilibrium_minkowski`).
+With $\alpha = 2\pi/(\hbar\eta) = 8\pi G_N$ and $G_N = 1/(4\hbar\eta)$, one stationary ball in one rest frame $u$ gives $(G_{ab}-\alpha T_{ab})u^a u^b = \lambda+\alpha X$, once the common factor $\Omega_{d-2}\ell^d/(d^2-1)$ is cancelled. When this holds in every rest frame, `einstein_of_restFrame_contractions` uses $g(u,u)=-1$ and the timelike lemma to recover the tensor equation
+$$G_{ab} + \Bigl(\lambda + \frac{2\pi}{\hbar\eta} X\Bigr) g_{ab} = \frac{2\pi}{\hbar\eta}\, T_{ab},$$
+the tensor form of (23). For conformal matter $X = 0$. For the Minkowski reference $\lambda = 0$.
 
 ### From small balls to the chart equation
 
@@ -127,7 +124,7 @@ For conformal matter, $X = 0$, and `conformal_entanglement_equilibrium_einstein`
 
 For the supplied Lorentz frame, the two limit inputs are jointly equivalent to the contracted field equation $(G_{ab}(p)-\alpha T_{ab}(p))u^a u^b=L(p)$ in every rest frame. Uniqueness of the residual's limit gives the contraction. Conversely, $c(p,u,\ell)=L(p)$ makes the coefficient constant and the residual identically zero. The structure requires no link between this witness and a ball's entropy variation.
 
-For exact first-order `BallVariation` data at a positive radius, `ball_contraction_of_stationarity` gives a zero residual with $c=\lambda+\alpha X$ when the tensors and coupling agree with the chart data. For a physical family of balls, supplying the residual limit would require control of the error after division by the area factor. For conformal matter the effective coefficient is $\lambda$. With the sign convention in printed (24)–(25) it is $\lambda-\alpha\,\delta X$.
+For exact first-order data at a positive radius the residual is zero with $c=\lambda+\alpha X$ when the tensors and coupling agree with the chart data. For a physical family of balls, supplying the residual limit would require control of the error after division by the area factor. For conformal matter the effective coefficient is $\lambda$. With the sign convention in printed (24)–(25) it is $\lambda-\alpha\,\delta X$.
 
 The substantive step from the limit inputs to the tensor equation is polarisation. `einstein_of_small_ball_limit` applies the timelike lemma to the contractions in all rest frames. `chart_equation_of_small_ball_limit` expresses the resulting identity as $G_{ab}+f g_{ab}=\alpha T_{ab}$ in chart coordinates, using the smooth trace $f=\tfrac{1}{d}g^{ab}(\alpha T_{ab}-G_{ab})$ and proving $f(p)=L(p)$.
 
@@ -148,6 +145,22 @@ $$G_{ab} + \Lambda g_{ab} = 8\pi G_N T_{ab}$$
 in the 1995 form
 $$R_{ab} - \tfrac12(\mathrm{tr}_G R)\,g_{ab} + \Lambda g_{ab} = \frac{2\pi}{\hbar\eta} T_{ab}.$$
 The two derivations use the same $G_N$.
+
+### The exchange route: reversibility in place of stationarity
+
+The 2016 argument assumes that the entropy of the ball is stationary. In the library that assumption is gone. The ball is a set of link ends and some matter, and the change is any reversible exchange between them (`Ball`). Its entropy is then constant by unitarity, and the exact books are
+$$L = Q - (D + I),$$
+where $L$ is the entanglement the links lose, $Q$ the heat the matter takes (energy over temperature), $D \ge 0$ the relative entropy of the matter's end state to its own equilibrium and $I \ge 0$ the correlation left between matter and links (`Ball.books`). If the exchange conserves energy, the waste $D + I$ is at most $Q\,(1 - T_{\mathrm{matter}}/T_{\mathrm{links}})$, Carnot's bound (`Ball.waste_le`). What is assumed is about the limit of a sequence of such balls, in every rest frame (`Whole`, `field_equation_of_links`):
+
+| Input in 2016 | In the library | Status |
+| --- | --- | --- |
+| $\delta S_{\mathrm{area}} = \eta\,\delta A$ and the area deficit (22) | `Whole.Links`: what the links lost and what still crosses the sphere add up to what a sphere of the same volume carries where there is no matter. The metric is the one whose areas the links count (`LinkField`). | Assumed. For the links' own count it says the same as `Whole.Area`, that lost entanglement is lost area (`Whole.links_iff_area`). The geometry is proved in the limit: at equal volume a small sphere falls short by $(4\pi\ell^4/15)\,R/2$, only the scalar curvature enters (`NormalJet.equal_volume`, `Slice.shortfall`), and $R[h_u] = 2G(u,u)$ (`GaussPoint.gauss_scalar`). |
+| $\delta S_{\mathrm{matter}} = (2\pi/\hbar)\,\delta\langle K\rangle$ with the small-ball weight, and $\nabla^a T_{ab} = 0$ | Nothing. One number $\Lambda$ serves every point. | The first law is exact and proved, with $D$ kept. That the heat reads one symmetric tensor, and that it is conserved, are results (`Whole.reads_iff`, `field_equation_of_links`). Together they say the same as one $\Lambda$ (`Whole.one_lambda_iff`), which is assumed. For conformal matter with an energy density the tensor is that density, weighted by the ball's own flow (`BallModular.charge_of_conformal`). |
+| Nothing wasted | `Whole.Spent`: in the limit the heat the matter takes, less what leaves the links, is a vanishing share of the ball's weight. It is weaker than `Whole.Balanced` (`Spent.spent_and_links_not_balanced`), which `Whole.Balanced.spent` turns into it. | Assumed. It holds if each exchange conserves energy and the two temperatures meet (`Whole.balanced_of_ratio`). The temperature is common by theorem for patterns of one whole that continue across a horizon or a small ball (`RindlerModes`, `BallModular`); that the links are such patterns is a reading. |
+
+No finite ball can do this for every rest frame at once. A finite matter sector carries a bounded charge, which forces vacuum energy only (`CutStationarity.finite_charge_forces_vacuum`), and so does a link sector of finite capacity (`InfiniteLadder.symm_vacuum_of_capped_links`). That is why the inputs are statements about a limit. For one ball and one frame, with every error term written out, see `Whole.identity`, which assumes nothing; ten frames bound every entry of a tensor (`BoostedDeficit.entries_of_probes`).
+
+The page [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) says what the theorem does and does not show. How each piece was reached, including routes that did not work, is in the [working log](archive/REGISTRATION_HEAT_LOG.md), sections Z to AY.
 
 ---
 

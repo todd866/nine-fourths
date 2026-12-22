@@ -323,6 +323,27 @@ import Whole
 #print axioms Whole.k41_maximal_record_side
 #print axioms Whole.record_side_nine_fourths
 
+-- RecordEndpoint
+#print axioms Whole.channel_cutoff_exists
+#print axioms Whole.MatrixRankEndpoint.channels
+#print axioms Whole.UniformChannelScale.vertex
+#print axioms Whole.UniformVertexScale.rank
+#print axioms Whole.uniform_vertex_iff_rank_endpoint
+#print axioms Whole.uniform_vertex_iff_channels
+
+-- WaveCollisions
+#print axioms Whole.WaveCollisions.unpack_cross
+#print axioms Whole.WaveCollisions.cross_total
+#print axioms Whole.WaveCollisions.cross_closed
+#print axioms Whole.WaveCollisions.forced_zero
+#print axioms Whole.WaveCollisions.collision_bound
+#print axioms Whole.WaveCollisions.collision_lower
+#print axioms Whole.WaveCollisions.packing_with_zeros
+#print axioms Whole.WaveCollisions.packing_bound
+#print axioms Whole.WaveCollisions.tag_count
+#print axioms Whole.WaveCollisions.cube_packing
+#print axioms Whole.WaveCollisions.side_le_of_no_zeros
+
 -- ZeitlinHardness
 #print axioms Whole.separated_reindex
 #print axioms Whole.product_reindex
