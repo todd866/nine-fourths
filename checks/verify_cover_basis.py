@@ -1,21 +1,20 @@
-"""Check: the cover map is a property of a sparse representative, not of the rank.
+"""Check: the cover map belongs to a decomposition, not to the tensor.
 
-Backs docs/NINE_FOURTHS.md §0. Finds rank-7
-decompositions of the 2x2 matrix-multiplication tensor locally (no published factorization is
-used), verifies each by reconstructing the tensor, and compares their support with Strassen's.
-Generic optima are dense, so every term covers every index triple and the fibres carry no
-information; Strassen is a sparse representative of the same rank. Run:
+Backs docs/NINE_FOURTHS.md §0. Finds rank-7 decompositions of the 2x2 matrix-multiplication
+tensor locally (no published factorization is used), verifies each by reconstructing the
+tensor, and compares their support with Strassen's. Generic optima are dense, so every term
+covers every index triple; Strassen is sparse. Strassen moved by a random symmetry of the
+tensor, (A, B, C) -> (P A Q^-1, Q B R^-1, P C R^-1), is still exact and is fully dense. So the
+fibres belong to the decomposition, not to the tensor (over C every rank-7 decomposition of
+this tensor is Strassen's moved by such a symmetry: de Groote 1978). The Kronecker powers of Strassen's decomposition cover each triple
+once, with max/mean fibre (7/4)^l = n^0.807, so their spread is not bounded. Run:
   uv run -q --no-project --with numpy python3 checks/verify_cover_basis.py
 
-Find rank-R decompositions of the n x n matrix-multiplication tensor by alternating least
-squares with regularisation and restarts, then measure how evenly their terms cover the n^3
-index triples. No published factorization is used: every decomposition here is found locally
-and verified by reconstructing the tensor.
-
-fibre(t) = #{(i,k,j) : U[t,(i,k)] != 0 and V[t,(k,j)] != 0 and W[t,(i,j)] != 0}
-The record pays n^3 registrations in total; the whole pays R. Uniform cover would make every
-fibre n^3/R. We report max/mean, which is what the max reading of the ticks needs to be O(1),
-and a = log(max)/log(n), which is the exponent the max reading gives d = omega/a from."""
+With arguments `n R tries [seed]` it searches rank-R decompositions of the n x n tensor by
+alternating least squares with regularisation and restarts, and reports how evenly their terms
+cover the n^3 index triples:
+fibre(t) = #{(i,k,j) : U[t,(i,k)] != 0 and V[t,(k,j)] != 0 and W[t,(i,j)] != 0}.
+Uniform cover would make every fibre n^3/R."""
 import sys, numpy as np
 
 def mm_tensor(n):
@@ -83,11 +82,52 @@ def check_basis_dependence(seed=1, tries=8):
     fS = fibres(S, n, 1e-9)
     assert nzS == 36 and sorted(fS, reverse=True) == [2, 1, 1, 1, 1, 1, 1], (nzS, fS)
     print(f'{len(gen)} exact rank-7 decompositions found locally')
-    print(f'  generic: {full} of {full} nonzeros, every fibre {n**3} = n^3, so a = 3 and the max')
-    print(f'           reading would give d = omega/3 = {np.log(R)/np.log(n)/3:.3f}')
-    print(f'  Strassen: {nzS} of {full} nonzeros, fibres {sorted(fS, reverse=True)}, a = 1')
-    print('  so fibres are a property of the sparse representative, not of the rank:')
-    print('  the cover map depends on a choice of basis, while n^3 and the rank do not.')
+    print(f'  generic: {full} of {full} nonzeros, every fibre {n**3} = n^3')
+    print(f'  Strassen: {nzS} of {full} nonzeros, fibres {sorted(map(int, fS), reverse=True)}')
+    nzM, eM = strassen_moved(S, n, R, np.random.default_rng(seed))
+    assert eM < 1e-10 and nzM == full, (nzM, eM)
+    print(f'  Strassen moved by a random symmetry of the tensor: exact (error {eM:.1e}), {nzM} of {full} nonzeros')
+    print('  so the fibres belong to the decomposition; n^3 and the rank belong to the tensor.')
+    for l in (2, 3):
+        check_strassen_power(S, l)
+
+def check_strassen_power(S, l):
+    """The l-th Kronecker power of Strassen's decomposition: 7^l terms for n = 2^l. It is exact,
+    covers each triple once, and has C(l, j) 6^(l-j) fibres of size 2^j, so max/mean = (7/4)^l."""
+    from itertools import product
+    from math import comb
+    n, R = 2 ** l, 7 ** l
+    cols = [[X[:, t].reshape(2, 2) for t in range(7)] for X in S]
+    M = []
+    for c in cols:
+        out = []
+        for ts in product(range(7), repeat=l):
+            m = np.ones((1, 1))
+            for t in ts:
+                m = np.kron(m, c[t])
+            out.append(m.reshape(-1))
+        M.append(np.stack(out, axis=1))
+    assert err(mm_tensor(n), M) < 1e-12, f'Strassen power {l} does not reconstruct the tensor'
+    f = fibres(M, n, 1e-9)
+    want = sorted(2 ** j for j in range(l + 1) for _ in range(comb(l, j) * 6 ** (l - j)))
+    assert sorted(f) == want and f.sum() == n ** 3, (l, sorted(f)[-5:])
+    spread = f.max() / f.mean()
+    assert abs(spread - 1.75 ** l) < 1e-9
+    print(f'  Strassen to the power {l} (n = {n}, {R} terms): exact, each triple once, '
+          f'max/mean fibre {spread:.4f} = (7/4)^{l} = n^{np.log2(1.75):.3f}')
+
+def strassen_moved(S, n, R, rng):
+    """Apply (A, B, C) -> (P A Q^-1, Q B R^-1, P C R^-1) to a decomposition given as
+    (U, V, W), each (n^2, R), with AB = sum_t <u_t, A> <v_t, B> w_t. Returns (nonzeros, error)."""
+    P, Q, Rm = (rng.normal(size=(n, n)) for _ in range(3))
+    Pi, Qi, Ri = map(np.linalg.inv, (P, Q, Rm))
+    cols = lambda X: [X[:, t].reshape(n, n) for t in range(R)]
+    U2 = [P.T @ u @ Qi.T for u in cols(S[0])]
+    V2 = [Q.T @ v @ Ri.T for v in cols(S[1])]
+    W2 = [Pi @ w @ Rm for w in cols(S[2])]
+    M = [np.stack([x.reshape(-1) for x in X], axis=1) for X in (U2, V2, W2)]
+    thr = 1e-9 * max(np.abs(x).max() for x in M)
+    return sum(int((np.abs(x) > thr).sum()) for x in M), err(mm_tensor(n), M)
 
 if __name__ == '__main__':
     if len(sys.argv) == 1:

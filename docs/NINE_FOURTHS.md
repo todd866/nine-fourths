@@ -4,60 +4,23 @@ The project is named for two exponents. Turbulence's record has `Re^{9/4}` cells
 
 Statuses are kept apart throughout: **THEOREM** (Lean, standard axioms only), **named hypothesis** (a `structure`), **READING** (interpretation), **proposed test** (not proved, checkable).
 
-## 0. What the packing assumes, and what replaces it
+## 0. What the chain to three dimensions assumes
 
-The packing argument (§1) lays the record's `W = n³` registrations out as `V` cells of `T`
-registrations each, under two relations: `V · T = W`, and the light cone `T = V^{1/d}`. At `d = 3`
-they give `V = n^{9/4}` cells and `T = n^{3/4}` steps. The whole's cost is a separate number, the
-rank exponent `ω` over a field. The record's exponent `3d/(d+1)` and `ω` meet exactly when
-`d = ω/(3 − ω)` (`CancellationMeet.coincidence_iff_dim`): at `ω = 9/4`, at `d = 3` and only there.
-**That meeting of two costs is the claim.** (An earlier version of this section wrote it as one
-law, "the whole pays the three-quarter power of what its record pays", and read `d = 3` back out
-of the `3/4`. That uses the coincidence to state itself; it is withdrawn.)
+In plain terms: the programme's view is emergent (premises 1 and 3), but this chain does not derive spacetime. It assumes spacetime's form, `V` cells crossed at unit speed in `d` directions in `T` steps, and computes `d = 3` from `m = 3` and `w = 9/4`.
 
-Of the two relations, the first asks more than counting. As an equation it needs every cell busy
-at every step and all of them finishing together, a clock shared between cells, which premise 6
-denies; and equal shares of the work, the hypothesis `UniformCover` (§2). The second is a side
-length.
+**Where the form enters.** For `n > 1` and `d, w > 0`, with `V = n^w` and `T = n^{m − w}`, `T = V^{1/d}` exactly when `w < m` and `d = w/(m − w)` (`lightCone_iff_dim`); at `(3, 9/4)`, `d = 3`. A positive `d` exists whenever `w < m`, so the equation alone constrains nothing. The content is the reading of `T = V^{1/d}` as one unit-speed crossing of the `V` cells in `d` directions. That reading is the docstring of `MeshBridge.SaturatesPacking` ("the `d`-dimensional spacetime packing"); the definition states only `V · T = W` and `T = V^{1/d}`. So §1's route (a) is "no space" only in that `d` is left free. The count `V · T = W` needs no clock. An order of the writes gives `W ≤ height · width` (`SpaceTimeSplit.card_le_height_mul_width`, Mirsky), with equality when every level is full, and `V` cells that each write `T` times without waiting for one another attain it. What needs shared time is the crossing. Two cells share time only as far as they register each other (premise 6), and nothing here has the cells register one another along a crossing.
 
-[`NineFourthsOrder`](../lean/mathlib/Unification/NineFourthsOrder.lean) replaces the first and
-relocates the second. A record is an order of registrations: each happens after what it waited
-for. Its *height* is a number of steps it can be laid out in, at least its longest chain, which is
-a property of the order and not of any clock. Its *width* is the most registrations any one step
-carries; those constrain each other not at all (`level_isAntichain`).
+**Three readings of `T`.**
 
-- **THEOREM `card_le_height_mul_width`** (the counting half of Mirsky's theorem). `W ≤ height ·
-  width` for every record. No equal shares, no shared clock, no mesh.
-- **THEOREM `width_ge`, `height_ge`.** If the width is the `d`-th power of the height, then
-  `width ≥ W^{d/(d+1)}` and `height ≥ W^{1/(d+1)}`. At `d = 3` and `W = n³`: width at least
-  `n^{9/4}`, height at least `n^{3/4}`.
-- **THEOREM `packed_attains`.** The packing's own record, `V` cells each registering in turn,
-  attains the bound, and with `V = T³` meets `width_ge` with equality. The shape is inhabited, the
-  bounds are sharp, and the packing law is the equality case of an inequality that holds for every
-  record.
+- *Each cell's own count* (§2: `NineFourthsTime.cellCount`, one `TickCount` per cell). The final counts sum to the writes, at least `n³` (`sum_cellCount_final_ge`). When each triple lies in exactly one term the sum is `n³`, `T` is the mean (`TimeFromCancellation.meanCount_final_of_once`), and `m = 3` is full registration. "Unit speed" means nothing until the counts are compared.
+- *Steps of one clock over all cells*: a `TimeFromCancellation.ClockedLayout` with no empty slot, one clock registration per write (`HorizonClock.clock_per_write`). This is premise 13's clocked computer, the classical limit of [MERGING_RECORD.md](MERGING_RECORD.md) §2. It is not premise 3's shadow, whose time is many counts and no global clock (premises 1 and 6). A record that writes every triple separately gets no tick from its readout cut (`MergingRecord.separated_record_needs_clock`). Any order its writes have comes from outside it: from such a clock, or from a whole that presents the histories one per step (`HorizonClock.sequential_job_no_clock`).
+- *Histories merged per registration* (MERGING_RECORD.md §3). Take a decomposition in which each triple lies in exactly one term. Its terms that cover a triple are its registrations, each merging a class of histories: at most `V` of them, and exactly `V` when the classes are equal (`MergingRecord.registrations_of_uniform`). With `V = n^{9/4}` and equal classes, `T = n^{3/4}` (`UniformCover`, `MergingRecord.classSize_at_optimum`), and `V · T = n³` counts histories, not writes. Such a record costs less than any clocked layout of the job (`HorizonClock.job_merging_lt_separated`, the proved direction of premise 17). No family of rank `n^{9/4}` with one term per triple is known (§4, open item (i)). The readout cut's own count (`readoutCount`, a `RegistrationCore.cutCount`) rises by `log₂ T` at the readout step (`MergingRecord.readout_elapsed_eq`). Which of `T`, `T − 1` and `log₂ T` Kolmogorov's `Re^{3/4}` registers is the open point of MERGING_RECORD.md §3. On `log₂ T`, which is no power of `n`, no fixed `d` gives `T = V^{1/d}`. For `T = V^{1/3}` to mean three directions, the `T` histories of a class would have to be the steps of one unit-speed crossing of the registrations. Stated with places for histories or registrations, it would assume what [ONTOLOGY.md](ONTOLOGY.md) says not to. The library's only unit-speed crossing, `RegistrationCore.RecordGeometry`'s lattice sweep (`sweep_saturates_packing`), assumes such places and is tied to no decomposition's classes. A statement without places is open (Next steps, item 2).
 
-So the record's `n^{9/4}` is a minimum over orders: the fewest registrations a record of this
-shape can hold mutually unconstrained, whatever share of the work each one does. `UniformCover`
-is not needed on the record side. The dimension still enters, once, as the shape `width =
-height^d`, the growth of an order rather than a length. Deriving that shape from registration is
-the open step on the record side (§4, item 2): the mesh has moved into it, not gone.
+**Turbulence** (READING; `MeshBridge`'s CONJECTURE is that, with `n = Re`, "one large-eddy crossing of 3-D turbulence has the optimal 3-space layout of a classical `Re × Re` matrix multiply"). `V = Re^{9/4}` is numerically `(L/η)³`, the size of a DNS grid, and `T = Re^{3/4}` is numerically `L/η`. The ledger's `T = (L/u_η)/τ_η` counts Kolmogorov times while a signal at the Kolmogorov speed crosses `L`, which takes `Re^{1/4}` large-eddy times. A DNS takes as many steps in one large-eddy time, because the sweeping speed `U` sets its step at `η/U`; its cost is `Re³` (Pope 2000, §9.1.2). Sweeping is uniform motion at the scale `η`, which premise 9 says is not registered. A grid of `(L/η)^d` points stepped this way has `T = V^{1/d}` by construction. If each of the `Re^{9/4}` registers once per Kolmogorov time (`ν k_η² = 1/τ_η`), one large-eddy turnover holds `Re^{11/4}` registrations (`SpaceTimeSplit`'s arm count `Re^{9/4 + 3z/4}` at `z = 2/3`), and the same algebra gives `d = 9/2`. Which count is the window, Kolmogorov-speed crossings or large-eddy turnovers, is chosen, not derived. What the turbulence side checks is the `3/4`: the ledger's ticks equal `Re^{3 − 9/4}` (`cascade_ticks_eq_noncancel`).
 
-**Dictionary.** `n^{3/4}` here is a height, a count of steps. In Kolmogorov's cascade `Re^{3/4} =
-L/η` counts cells per side, and the number of small-eddy turnovers across the cascade is
-`Re^{1/2}`. The first two are the same number only through the identification of steps with cells
-crossed, which is the shape hypothesis. The same exponent appears; it is two quantities.
+**The cover map belongs to a decomposition, not to the tensor.** For invertible `P, Q, R`, `(P A Q⁻¹)(Q B R⁻¹) = P (A B) R⁻¹`, so each choice moves a decomposition to another with the same number of terms. `checks/verify_cover_basis.py` moves Strassen's (36 of 84 coefficients nonzero, one doubled fibre) by random `P, Q, R`. The result is exact and all 84 coefficients are nonzero, so each of its seven terms covers all eight triples and it has no classes. Over `ℂ` every rank-7 decomposition of the `2 × 2` tensor is Strassen's moved by a symmetry of the tensor (de Groote 1978, part II). So fibres, and the classes of the third reading where they exist, describe a decomposition; `n³` and the rank describe the tensor.
 
-**The cover map is not basis-free.** [`checks/verify_cover_basis.py`](../checks/verify_cover_basis.py)
-finds exact rank-7 decompositions of the `2 × 2` tensor locally, by alternating least squares, and
-verifies each by reconstructing the tensor. Every generic optimum is **fully dense**: 84 of 84
-possible nonzeros, so every term covers all `n³` triples and every fibre is `n³`. Strassen has 36
-of 84 and fibres `2, 1, 1, 1, 1, 1, 1`, and thresholding a generic solution to sparsify it destroys
-it (1% of scale already costs `5 × 10⁻³` of relative error). So in a generic optimal decomposition
-no multiplication belongs to any one part of the record: each touches every triple, and the
-whole's work is not divisible among the record's parts (premise 17). The fibres, and with them the
-identification of the whole's multiplications with the record's cells, belong to a chosen sparse
-representative and not to the rank. A reading that takes the ticks from the busiest cell gets
-`d = ω/3 < 1` from every generic optimum, whatever `ω` is.
+Earlier versions of this section on the `cell-biology` branch said the chain needs no global time, through a module `NineFourthsOrder`. Its step index `lvl` was given as data, one level for every registration. Its bounds `width_ge` and `height_ge` are tight only when every level is full, and its order (`lvl_lt`) entered only `level_isAntichain`, which nothing used. The module is removed.
 
 ## 1. Audit: where three dimensions enter
 
@@ -158,17 +121,12 @@ Full account: [TIME_FROM_CANCELLATION.md](TIME_FROM_CANCELLATION.md). Summary of
 
 For "Where the nine-fourths stands", after the Stout sentence:
 
-> The `n³` of no-cancellation work is the count of the three indices of a bilinear map: in any decomposition over a carrier that cannot cancel, each term holds one index triple (`NineFourthsTime.card_triples_le_rank`), with no mesh. With the whole's `n^{9/4}` cancelling multiplications as cells, the record's ticks are `n^{3 − 9/4} = n^{3/4}`, the cost of not cancelling. Requiring them to be one light-cone crossing of the cells gives the record three dimensions (`lightCone_nine_fourths_iff`). The cascade ledger's `Re^{3/4} = L/η`, derived without space, is the same exponent; it counts cells per side, and it equals these ticks only through the identification of steps with cells crossed (`cascade_cells_and_dim`). Whether a field decomposition of rank `n^{9/4}` covers the triples uniformly, `n^{3/4}` per term, is the named hypothesis `UniformCover`.
+> The `n³` of no-cancellation work is the count of the three indices of a bilinear map: in any decomposition over a carrier that cannot cancel, each term holds one index triple (`NineFourthsTime.card_triples_le_rank`), with no mesh. With the whole's `n^{9/4}` cancelling multiplications as cells, the record's ticks are `n^{3 − 9/4} = n^{3/4}`, the cost of not cancelling. Requiring them to be one light-cone crossing of the cells gives the record three dimensions (`lightCone_nine_fourths_iff`). The cascade ledger's `Re^{3/4}`, derived without space, is these ticks (`cascade_cells_and_dim`). Whether a field decomposition of rank `n^{9/4}` covers the triples uniformly, `n^{3/4}` per term, is the named hypothesis `UniformCover`.
 
 ## Next steps
 
-1. ~~Weaken `UniformCover` to unequal fibres with a bounded spread.~~ **Retired: not needed on the
-   record side.** Mirsky's bound (`NineFourthsOrder.card_le_height_mul_width`) gives the record's
-   `n^{9/4}` as a minimum over orders with no assumption about how the work is shared, and the
-   fibres themselves depend on the basis (§0). An earlier version closed this item by separating a
-   mean and a max reading of the ticks and arguing that only the max needs a shared clock; the
-   height of an order is the longest chain and needs no clock, so that argument is withdrawn with
-   the module that carried it.
-2. Derive the shape `width = height^d` of the record's registration order from registration (`NineFourthsOrder`). This is where the light cone, and so the dimension, now enters the record side.
+1. Weaken `UniformCover` to unequal fibres. A bound on the spread would exclude the one explicit fast family: `⊗ℓ` Strassen (`7^ℓ` terms for `n = 2^ℓ`, an upper bound on the rank) covers each triple once, with fibres `2^j`, mean `(8/7)^ℓ` and largest `2^ℓ = n`, so its spread `(7/4)^ℓ` grows like `n^{0.81}` (`checks/verify_cover_basis.py`). Fibres belong to a decomposition (§0), so a weakened `UniformCover` must say which decomposition, or be replaced by a quantity the tensor's symmetries keep.
+2. Locality: a statement, with no positions given to registrations, that makes each class one unit-speed crossing of the registrations (§0, third reading). Without it `T = V^{1/3}` does not mean three directions.
 3. The proposed test in §3 against DNS data: resolved degrees of freedom and crossing ticks at several `Re`.
 4. Point `MonotoneMatMulWorkHypothesis`'s docstring at `card_triples_le_rank` and discharge its field from it (an edit to `CancellationMeet`, left to its owner).
+5. Derive a shared step from the cells' own counts (premise 6) synchronising (premise 25) for less than the `V · T` registrations of a global clock that every cell registers at every tick (`TimeFromCancellation.ClockedEvents`, premise 13), or show that the third reading needs none.

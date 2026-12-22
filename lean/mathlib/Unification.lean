@@ -466,7 +466,6 @@ import Unification.BranchScale
 import Unification.BranchesAreCutRelative
 import Unification.CancellationMeet
 import Unification.NineFourthsTime
-import Unification.NineFourthsOrder
 import Unification.TimeFromCancellation
 import Unification.MergingRecord
 import Unification.AnisotropicRecord
