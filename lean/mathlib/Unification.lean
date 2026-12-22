@@ -398,6 +398,7 @@ import Unification.PhysicalMatMulFloor
 import Unification.TimeFromReversibleWhole
 import Unification.RecordStabilityD3
 import Unification.RecordRequiresErasure
+import Unification.RecordDimension
 import Unification.LedgerOrbit
 import Unification.RecordMaintenanceCost
 import Unification.RecordMultiplicity
