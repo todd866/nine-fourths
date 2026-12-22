@@ -70,3 +70,5 @@ if __name__ == '__main__':
     assert report([4, 5, 7]) == (0, 0, 0)
     assert report(list(range(9, 17))) == (F(8, 25), F(135137, 427170), F(29, 200))
     assert report([9, 10, 12, 14, 15, 16]) == (F(33, 200), F(21898, 135995), F(29, 200))
+    # The same six without line 16, the only ham-8 mutant. The rest are so mutants.
+    assert report([9, 10, 12, 14, 15]) == (F(7, 200), F(12777, 409000), F(7, 200))
