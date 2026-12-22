@@ -331,7 +331,7 @@ import Unification.RegistrationHeat.FrameBlindArea
 import Unification.RegistrationHeat.SpacelikeOrbit
 import Unification.RegistrationHeat.HotSide
 import Unification.RegistrationHeat.InfiniteLadder
-import Unification.RegistrationHeat.SectorArea
+import Unification.RegistrationHeat.Ball
 import Unification.RegistrationHeat.WeakLinks
 import Unification.RegistrationHeat.IntegerLadder
 import Unification.RegistrationHeat.Whole

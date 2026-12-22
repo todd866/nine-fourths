@@ -4,6 +4,7 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-22
 
+- The one ball made smaller: four data fields instead of fourteen. Carnot's bound on the waste of an energy-conserving exchange, and with it the assumption that the waste vanishes replaced by one temperature in the limit. `Whole.consequences` gathers gravity, the rate of time, Landauer's floor, the blind reading, the sign of the energy and the need for infinitely many cuts into one theorem ([#443](https://github.com/todd866/nine-fourths/pull/443))
 - One ball and one whole. Eight versions of a small ball become one, two versions of the whole become one, and four other names for the horizon balance go. `Whole.field_equation`: with one metric over a region and three stated assumptions about the limit of the cuts, Einstein's equation holds there with a single cosmological constant. About 7,300 lines of Lean fewer. The working log is frozen in `docs/archive/`, and `docs/REGISTRATION_HEAT.md` is one page. `tools/scoreboard.py` stops the counts from growing back ([#441](https://github.com/todd866/nine-fourths/pull/441))
 
 ## 2026-12-21
