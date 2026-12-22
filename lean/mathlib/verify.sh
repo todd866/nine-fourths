@@ -4,17 +4,32 @@ cd "$(dirname "$0")"
 export PATH="$HOME/.elan/bin:$PATH"
 
 # Regenerate the proof graph: lake build Whole Unification Speculative Audit && lake env lean --run scripts/ExportGraph.lean graph/proof-graph.json
-lake build
+# CI runs the two halves on separate machines. With no variables set this script does everything.
+# VERIFY_PART=build compiles and scans the sources. VERIFY_PART=audit replays the axiom audit against
+# an existing build, and AUDIT_SHARD=i/N (i from 0) takes one of N disjoint parts of the files.
+VERIFY_PART="${VERIFY_PART:-all}"
+case "$VERIFY_PART" in
+  all|build|audit) ;;
+  *) echo "VERIFY_PART must be all, build or audit" >&2; exit 2 ;;
+esac
+if [[ "$VERIFY_PART" != audit ]]; then
+  # Fails before the build if the physics side has grown past tools/scoreboard.json.
+  python3 ../../tools/scoreboard.py
+  lake build
+fi
 # Scan nested modules, including the QuantumClassical spectral rank port.
 files=(Whole.lean Audit.lean Unification.lean Speculative.lean NeuroImaging.lean Games.lean Meteorology.lean)
 while IFS= read -r -d '' file; do
   files+=("$file")
-done < <(find Whole Unification Speculative NeuroImaging Games Meteorology -name '*.lean' -print0)
+done < <(find Whole Unification Speculative NeuroImaging Games Meteorology Vendor/Harfe -name '*.lean' -print0)
 if grep -nEw 'sorry|admit|axiom|native_decide' "${files[@]}"; then
   echo "Forbidden Lean declaration or proof shortcut" >&2
   exit 1
 else
   [[ $? == 1 ]] || exit 1
+fi
+if [[ "$VERIFY_PART" == build ]]; then
+  exit 0
 fi
 
 python3 - <<'PYTHON'
@@ -117,7 +132,16 @@ whole_sources = [Path("Whole.lean"), *sorted(Path("Whole").rglob("*.lean"))]
 whole_declarations = {
     name for path in whole_sources for name in source_theorems(without_comments(path.read_text()))
 }
-whole = check_audit("Whole", whole_declarations, lean_audit("Audit.lean"))
+if not whole_declarations:
+    sys.exit("Expected nonempty theorem coverage for Whole")
+
+shard = re.fullmatch(r"(\d+)/(\d+)", os.environ.get("AUDIT_SHARD") or "0/1")
+if not shard or int(shard[1]) >= int(shard[2]):
+    sys.exit("AUDIT_SHARD must be i/N with 0 <= i < N")
+SHARD, SHARDS = int(shard[1]), int(shard[2])
+
+# Audit.lean is one file, so the first shard takes it.
+whole = check_audit("Whole", whole_declarations, lean_audit("Audit.lean")) if SHARD == 0 else set()
 
 # Replay each module with one audit command per declared theorem or lemma. Doing this
 # in the declaring module also permits auditing private lemmas. Existing source
@@ -128,42 +152,41 @@ whole = check_audit("Whole", whole_declarations, lean_audit("Audit.lean"))
 AUDIT_JOBS = max(1, int(os.environ.get("AUDIT_JOBS") or os.cpu_count() or 1))
 
 
-def audit_tier(tier):
-    audited = set()
+def audit_file(path):
+    source = path.read_text()
+    uncommented = without_comments(source)
+    declarations = set(source_theorems(uncommented))
+    for match in reversed(list(AUDIT_LINE.finditer(uncommented))):
+        source = source[:match.start()] + source[match.end():]
+    commands = "\n".join(f"#print axioms {name}" for name in sorted(declarations))
+    return check_audit(path, declarations,
+                       lean_audit("--stdin", source=f"{source}\n{commands}\n"))
 
-    def audit_file(path):
-        source = path.read_text()
-        uncommented = without_comments(source)
-        declarations = set(source_theorems(uncommented))
-        for match in reversed(list(AUDIT_LINE.finditer(uncommented))):
-            source = source[:match.start()] + source[match.end():]
-        commands = "\n".join(f"#print axioms {name}" for name in sorted(declarations))
-        checked = check_audit(path, declarations,
-                              lean_audit("--stdin", source=f"{source}\n{commands}\n"))
-        return checked
 
-    paths = [Path(f"{tier}.lean"), *sorted(Path(tier).rglob("*.lean"))]
-    with ThreadPoolExecutor(max_workers=AUDIT_JOBS) as pool:
-        for checked in pool.map(audit_file, paths):
-            audited.update(checked)
-    if not audited:
+# The cubical port has no root module of its own.
+TIERS = {"Unification": True, "Speculative": True, "NeuroImaging": True, "Games": True,
+         "Meteorology": True, "Vendor/Harfe": False}
+work = []
+for tier, root_module in TIERS.items():
+    paths = [Path(f"{tier}.lean")] if root_module else []
+    paths.extend(sorted(Path(tier).rglob("*.lean")))
+    if not any(source_theorems(without_comments(path.read_text())) for path in paths):
         sys.exit(f"Expected nonempty theorem coverage for {tier}")
-    return audited
+    work.extend((tier, path) for path in paths)
+# Deal the files out largest first so the shards take similar time.
+work.sort(key=lambda item: (-item[1].stat().st_size, str(item[1])))
+mine = work[SHARD::SHARDS]
+audited = {tier: set() for tier in TIERS}
+with ThreadPoolExecutor(max_workers=AUDIT_JOBS) as pool:
+    for (tier, _), checked in zip(mine, pool.map(audit_file, [path for _, path in mine])):
+        audited[tier].update(checked)
 
-
-unification = audit_tier("Unification")
-speculative = audit_tier("Speculative")
-neuroimaging = audit_tier("NeuroImaging")
-games = audit_tier("Games")
-meteorology = audit_tier("Meteorology")
-
-if not whole:
-    sys.exit("Expected nonempty theorem coverage for Whole")
 allowed_label = ", ".join(["propext", "Classical.choice", "Quot.sound"])
-print(f"axiom audit: {len(whole)}/{len(whole_declarations)} unique Whole theorems use only {allowed_label}")
-print(f"unification audit: {len(unification)} unique theorems use only {allowed_label}")
-print(f"speculative audit: {len(speculative)} unique theorems use only {allowed_label}")
-print(f"neuroimaging audit: {len(neuroimaging)} unique theorems use only {allowed_label}")
-print(f"games audit: {len(games)} unique theorems use only {allowed_label}")
-print(f"meteorology audit: {len(meteorology)} unique theorems use only {allowed_label}")
+if SHARDS > 1:
+    print(f"shard {SHARD} of {SHARDS}: {len(mine)} of {len(work)} files. Counts below are for this shard.")
+if SHARD == 0:
+    print(f"axiom audit: {len(whole)}/{len(whole_declarations)} unique Whole theorems use only {allowed_label}")
+for tier, names in audited.items():
+    label = "cubical" if tier == "Vendor/Harfe" else tier.lower()
+    print(f"{label} audit: {len(names)} unique theorems use only {allowed_label}")
 PYTHON

@@ -1,6 +1,6 @@
 # Kim's global Markov theorem and registration
 
-Isaac Kim, "Global Markov property of quantum Gibbs states", December 2026 (`hexagonmath:2612.03328`). Kim states that the main proofs were found by ChatGPT Astra 6.3 and that he checked them. The theorem settles the global Markov conjecture of Kuwahara (2024). This note places the result in the programme. `Unification/MarkovTick.lean` checks the arithmetic of that placement. The paper's analytic steps are a separate formalisation (branch `global-markov`).
+Isaac Kim, "Global Markov property of quantum Gibbs states", December 2026 (`hexagonmath:2612.03328`). Kim states that the main proofs were found by ChatGPT Astra 6.3 and that he checked them. The theorem settles the global Markov conjecture of Kuwahara (2024). This note places the result in the programme. `Unification/MarkovTick.lean` checks the arithmetic of that placement. The paper's analytic steps are a separate formalisation, now on main: Sections 2 and 3 are proved in `Unification/GlobalMarkov.lean` and its submodules in the lean/mathlib CI, and Theorems 1-2 stay premises of `MarkovTick.lean` (docs/EXTERNAL_RESULTS.md).
 
 ## What the paper proves
 
@@ -27,3 +27,7 @@ A static property of equilibrium is thus bounded by real-time dynamics, through 
 ## What is checked and what is not
 
 `MarkovTick.lean` takes Theorems 1 and 2 as premises on real numbers. It proves the identification of the evolution time, the decay of the tail with distance, its exact vanishing at `βJ = 0`, the exponential form with the decay-length bound, and the two Landauer inequalities. All of these depend only on the standard axioms. It does not prove Kim's theorems, and the reading `v ~ J` for the Lieb–Robinson velocity is the paper's physical comparison, not a statement in Lean. Whether the modular-tick reading extends to the continuum (type III algebras, where the thermal-time hypothesis was first stated) is open.
+
+## Lean companion
+
+The formalisation of Kim's Proposition 1 (the ordered norm, the strip function and the Poisson-kernel step) is described in [GLOBAL_MARKOV_LEAN.md](GLOBAL_MARKOV_LEAN.md), with module `Unification.GlobalMarkov`.

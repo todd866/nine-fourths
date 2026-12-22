@@ -2,6 +2,8 @@
 
 **Core question:** Why can a warm, unclocked living system carry coherent high-dimensional dynamics without paying the K41 $\mathrm{Re}^{9/4} = (L/\eta)^3$ thermal cost of recording every degree of freedom?
 
+> **Standalone fast-track:** See [`S9_LivingIngress.lean`](https://github.com/todd866/dimensional-unification/blob/main/DimensionalUnification/S9_LivingIngress.lean), [`domains/lean/Domains/Neurophysiology.lean`](https://github.com/todd866/dimensional-unification/blob/main/domains/lean/Domains/Neurophysiology.lean), [`Criticality.lean`](https://github.com/todd866/dimensional-unification/blob/main/domains/lean/Domains/Criticality.lean), and the [*BioSystems* Part II draft](https://github.com/todd866/dimensional-unification/blob/main/papers/biosystems/manuscript.md) in **[`todd866/dimensional-unification`](https://github.com/todd866/dimensional-unification)**.
+
 ### 1. A code shadow preserves triangle content at low heat
 - Under `Unification.Hinge.H2`, a low-dimensional, rate-independent linear shadow map (`Unification.CodeShadow.CodeLayer`) writes $\le \text{codeDim}$ cells at minimum erasure heat $\le k_B T \ln 2 \cdot \text{codeDim}$ (beyond the sustaining free-energy flow of the coherent interior) while leaving the underlying whole's triangle content ($S \neq 0$) intact (`Unification.CodeShadow.intelligence_resists_decoherence_of_cut`).
 - By contrast, trying to write the whole into separated products (`Unification.CodeShadow.SeparatedProductPolicy`) incurs diverging heat ratio (`Unification.Registration.whole_to_cut_heat_ratio_tendsto_atTop`) and erases the separating witness ($S = 0$).

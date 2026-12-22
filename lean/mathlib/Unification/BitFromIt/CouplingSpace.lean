@@ -12,104 +12,45 @@ import Mathlib.Topology.UrysohnsLemma
 import Unification.BitFromIt.FiniteLifts
 
 /-!
-# Coupling Without a Grid Creates the State Space (T1–T4)
+# Finite grids and continuous coupling profiles
 
-Formal companion to *Bit from It: Proofs, Ideas, and Machine-Checked Mathematics*.
+We assume that every profile in `C(K, ℝ)` is an admissible input. On an infinite
+compact Hausdorff space `K`, we derive the dimension of this domain and two limits
+on encoding its inputs. The choice of domain is a modelling premise.
 
-## Core Thesis: The Upper Rung Is Derived, Not Premised
+## State spaces and observations
 
-In `Unification.BitFromIt.DimensionLadder`, the upper rung was introduced through a
-structure (`UnclockedStateSpace`) whose only field was `¬ FiniteDimensional ℝ E`. This
-module replaces that circular premise by deriving the infinite-dimensional state space
-directly from the structure of coupling:
+- **Finite grids.** By `griddedState_finrank`, a grid `K` with `N` channels has
+  dimension `Fintype.card K * N`. T1 gives `L * M * N` for a space-time product
+  grid and `N * L` for the last `L` samples of `N` channels (lags `0 ≤ i < L`).
+  Each `ClockedLagSystem` determines its future from this stack.
+- **Continuous profiles.** T2 gives `ℵ₀ < Module.rank ℝ C(K, ℝ)`. For a strictly
+  positive linear functional, every finite point grid misses a change in output
+  (`no_finite_grid_determines_coupling`). The functional itself still encodes its
+  output in one real coordinate. For an **injective** drive, no linear encoder
+  into any finite-dimensional space suffices, even with an arbitrary decoder
+  (`no_finite_linear_stack_factors_injective_coupling`).
+  - On `[-τ, 0]` with `τ > 0`, strictly positive continuous kernels give integral
+    couplings that, for each finite grid, distinguish some pair of profiles agreeing
+    on that grid. The moving-window drive `delayFutureDrive` is injective, so no
+    linear encoding into a finite `ClockedLagState L N` determines it.
+  - On `SpatialPatch d a b` with `1 ≤ d` and `∀ i, a i < b i`, integration against
+    a strictly positive continuous kernel likewise distinguishes, for each finite
+    sensor grid, some pair of profiles agreeing on that grid.
+- **Pairwise coordinates.** T3 counts `n * (n - 1) / 2` independent pairs, or
+  `m * (n * (n - 1) / 2)` coordinates with `m` independent coefficients per pair.
+  For `n ≥ 3`, the difference map `t ↦ (t i - t j)` misses some skew timings.
+  Its range has dimension `n - 1` for `n ≥ 1` (`finrank_range_clockedDifferences`).
+  With a full continuous profile per pair the space is infinite-dimensional
+  for `n ≥ 2` (`pairwiseContinuum_not_finiteDimensional`).
+- **Additive noise.** T4 works pathwise for arbitrary noise sequences, with no
+  probability law or independence assumption. The span of visited states in `ℝᴺ`
+  has dimension at most `N`, even across all sequences and initial states. The
+  bound concerns individual states. Whole trajectories are functions of time.
 
-- **T1 (Clocked / gridded coupling gives a fixed finite space):** `N` parts coupled across
-  a finite grid `K` (`Fintype K`) have state space `GriddedState K N := K → Fin N → ℝ` of
-  finite linear dimension `Fintype.card K * N`. In particular, `N` parts coupled at fixed
-  integer lags of at most `L` ticks have stacked state space `ClockedLagState L N :=
-  Fin L → Fin N → ℝ` of `finrank = N * L`, and the future trajectory of every such system
-  factors through a single point of that fixed `N * L`-dimensional space. On a finite
-  space-time grid (`L` ticks × `M` token or spatial slots × `N` channels), the dimension
-  is `L * M * N`.
-- **T2 (Coupling over a non-gridded continuum `K` creates `C(K, ℝ)`):** Let `K` be any
-  compact Hausdorff space with infinitely many points (`Infinite K`). Coupling whose
-  support is spread across `K` without a finite grid requires a state that is a continuous
-  profile on `K`, i.e. a point of `C(K, ℝ)`. We prove:
-  1. `C(K, ℝ)` is infinite-dimensional (`¬ FiniteDimensional ℝ C(K, ℝ)`) and in fact has
-     strictly uncountable algebraic dimension (`Cardinal.aleph0 < Module.rank ℝ C(K, ℝ)`).
-  2. For every strictly positive linear coupling functional `I` on `C(K, ℝ)` and every
-     finite sample grid `S : Finset K`, there exist two profiles agreeing at every point of
-     `S` that yield strictly different coupled outputs `I f ≠ I g`. Hence no function
-     (even nonlinear) of finitely many point samples on `K` determines `I`.
-  3. No finite-dimensional linear stack (such as `ClockedLagState L N`), paired with any
-     decoder (even nonlinear), can factor an injective coupling operator on `C(K, ℝ)`.
-  We then instantiate T2 on two symmetric domains:
-  - **Time (`DelayWindow τ := Set.Icc (-τ) 0`, `τ > 0`):** continuous delay histories,
-    with an explicit proof via linear independence of the monomials `t ↦ tⁿ`, an explicit
-    distributed-delay integral coupling with any positive continuous kernel `w` (including
-    the uniform kernel `w ≡ 1`), and an injective moving-window distributed-delay drive
-    `delayFutureDrive` that cannot factor through any `ClockedLagState L N`.
-  - **Space (`SpatialPatch d a b := ∏ i : Fin d, [a i, b i]`, `1 ≤ d`, `∀ i, a i < b i`):**
-    a `d`-dimensional spatial region (e.g. a 1D cable, 2D membrane patch, or 3D
-    extracellular field), with an explicit spatial integral coupling against `d`-dimensional
-    Lebesgue measure separating every finite spatial sensor grid.
-- **T3 (Relational growth):** For `n` parts with pairwise uncertain lags, the space of
-  unordered-pair parameters `UnorderedPair n → ℝ` — equivalently, symmetric zero-diagonal
-  lag matrices `Mᵀ = M, M i i = 0`, or skew-symmetric relative-timing matrices `Mᵀ = -M` —
-  has exact linear dimension `n * (n - 1) / 2`. Clock-derived pairwise differences
-  `t i - t j` form a subspace of dimension only `n - 1` (for `n ≥ 1`), leaving
-  `(n - 1) * (n - 2) / 2` non-clocked cycle-timing degrees of freedom (strictly positive
-  for every `n ≥ 3`). For `n ≥ 4`, `n * (n - 1) / 2` strictly exceeds the `n` per-part
-  coordinates. When each pair carries its own continuum profile in `C(K, ℝ)`, the joint
-  space `UnorderedPair n → C(K, ℝ)` is already infinite-dimensional for `n ≥ 2`, while
-  every `m`-mode linear truncation per pair has `finrank = m * (n * (n - 1) / 2)`.
-- **T4 (Noise is not timing — answer to Maass–Orponen 1998 and Maass–Sontag 1999):**
-  Additive i.i.d. noise on a fixed finite state space `Fin N → ℝ` leaves the state space
-  unchanged (`finrank = N`; the linear span of all states reached across all initial
-  conditions, noise realizations, and steps has `finrank ≤ N`, and conditioned on a noise
-  realization the future remains a function of `Fin N → ℝ`). We do **not** claim to refute
-  Maass–Orponen (1998) or Maass–Sontag (1999): their collapse theorems hold in their
-  setting of a fixed finite-dimensional state space with exogenous analogue noise. What T2
-  and T4 show is that coupling with uncertain timing (or non-gridded spatial support)
-  leaves that setting entirely by changing the required state space from `ℝᴺ` to `C(K, ℝ)`.
-
-## Symmetry of Time and Space & Modelling Premises
-
-The time/space split belongs to the record; the mathematical theorems in Section 2 depend
-only on `K` being a compact Hausdorff space with `Infinite K`. We do **not** claim that
-physical space or physical time is continuous. The explicit modelling premise is that the
-coupling's support is not finitely gridded (neither in lag times nor in spatial landing
-sites). Clocked models (transformers, discrete-tick networks) are the gridded case on both
-axes, with finite `K` for time steps and token positions.
-
-## Dimension Notion
-
-This module uses **plain linear dimension (D1: `Module.finrank`, `FiniteDimensional`,
-`Module.rank`)** consistently across T1–T4. It does not prove D2 (Hausdorff or attractor
-dimension) or D4 (`ε`-covering counts). In particular, per Mallet-Paret (1976) and Hale
-(1988), dissipative delay equations can possess finite-dimensional global attractors inside
-the infinite-dimensional ambient history space `C([-τ, 0], ℝ)`; T2 derives the linear
-dimension of the required ambient state space, not the fractal dimension of an attractor.
-
-## Epicycle Guard
-
-- **Hypotheses that grew:** Relative to `DimensionLadder.UnclockedStateSpace` (which
-  postulated `¬ FiniteDimensional ℝ E` directly), the hypotheses here are structural:
-  compact Hausdorff `K` with `Infinite K`, and a strictly positive linear coupling
-  functional (instantiated by positive continuous integral kernels on `[-τ, 0]` and on
-  `SpatialPatch d a b`).
-- **What is forbidden:**
-  1. No finite grid `S : Finset K` of sample points determines a strictly positive coupling
-     functional on `C(K, ℝ)`, even via an arbitrary nonlinear decoder (`no_finite_grid_determines_coupling`).
-  2. No finite-dimensional linear encoding into a clocked stack `ClockedLagState L N` (or
-     any finite-dimensional `V`), even with an arbitrary nonlinear decoder, can determine an
-     injective distributed-delay drive (`delayFutureDrive_not_factored_by_clocked`).
-  3. No single scalar clock per part (`Fin n → ℝ`) surjects onto skew-symmetric pairwise
-     relative timings once `n ≥ 3` (`not_surjective_clockedDifferences`).
-  4. No additive noise process on a fixed `Fin N → ℝ` ever raises the linear dimension of
-     the state space or trajectory span above `N` (`noisy_span_finrank_le`).
-- **What remains open:** Attractors inside `C(K, ℝ)` (D2), finite-precision `ε`-covering
-  hierarchies (D4), and probabilistic analysis of stochastic differential equations.
+All dimensions here are linear dimensions of ambient spaces or subspaces.
+The results give no dimension bound for an attractor and assume no physical
+continuity of time or space.
 -/
 
 namespace Unification.BitFromIt.CouplingSpace
@@ -123,8 +64,7 @@ open scoped Topology BigOperators
 voxels, token positions, or a product grid). -/
 abbrev GriddedState (K : Type*) (N : ℕ) : Type _ := K → Fin N → ℝ
 
-/-- State space of `N` parts coupled at fixed integer lags `0, 1, …, L - 1` (lags of at
-most `L` ticks). -/
+/-- The last `L` samples of `N` parts, indexed by lags `0 ≤ i < L`. -/
 abbrev ClockedLagState (L N : ℕ) : Type := Fin L → Fin N → ℝ
 
 /-- State space of `N` channels on a finite space-time grid of `L` time ticks and `M`
@@ -160,14 +100,13 @@ theorem spacetimeGridState_finrank (L M N : ℕ) :
   have h := griddedState_finrank (Fin L × Fin M) N
   simpa [SpacetimeGridState, GriddedState, Fintype.card_prod, Fintype.card_fin] using h
 
-/-- A clocked coupled system of `N` parts whose next-tick value depends on the stacked
-history of at most `L` integer lags (`Fin L → Fin N → ℝ`). -/
+/-- A clocked system whose next value depends on the last `L` samples. -/
 structure ClockedLagSystem (L N : ℕ) where
   /-- Next-step value of all `N` parts as a function of the `L`-step lag stack. -/
   update : ClockedLagState L N → (Fin N → ℝ)
 
-/-- One tick of the shift-register dynamics on `ClockedLagState L N`: slot `0` receives
-`S.update s` and each earlier slot `k` shifts to `k + 1` (dropping lag `L - 1`). -/
+/-- For `L > 0`, slot zero receives `S.update s` and the old slots shift up one,
+dropping lag `L - 1`. For `L = 0` the stack stays empty. -/
 def ClockedLagSystem.shiftStep {L N : ℕ} (S : ClockedLagSystem L N)
     (s : ClockedLagState L N) : ClockedLagState L N :=
   fun i =>
@@ -209,16 +148,10 @@ theorem clocked_future_determined_by_stack {L N : ℕ} (S : ClockedLagSystem L N
     exact hagree k
   simp [ClockedLagSystem.futureFromPast, hwin]
 
-/-- **T1 (Clocked coupling gives a fixed finite space):** For `N` parts coupled at fixed
-integer lags of at most `L`:
-1. the stacked state space `ClockedLagState L N := Fin L → Fin N → ℝ` is
-   finite-dimensional over `ℝ` with exact `Module.finrank = N * L`;
-2. for *every* `ClockedLagSystem L N`, its future map from full discrete past histories
-   factors through the fixed linear projection `restrictLagWindow L N` onto
-   `ClockedLagState L N`, so the future is determined by a single point in a space of
-   `finrank = N * L`;
-3. more generally, any finite grid `K` (`Fintype K`) yields a state space `GriddedState K N`
-   of `finrank = Fintype.card K * N` (and `L * M * N` on an `L × M` space-time grid). -/
+/-- **T1.** The last `L` samples of `N` parts form a finite-dimensional stack
+of dimension `N * L`. Every `ClockedLagSystem` factors its future through
+`restrictLagWindow L N`. The space-time product grid has dimension `L * M * N`.
+For arbitrary finite grids see `griddedState_finrank`. -/
 theorem T1_clocked_coupling_finite_space (L N : ℕ) :
     FiniteDimensional ℝ (ClockedLagState L N) ∧
     Module.finrank ℝ (ClockedLagState L N) = N * L ∧
@@ -231,7 +164,7 @@ theorem T1_clocked_coupling_finite_space (L N : ℕ) :
    fun S => ⟨S.future, fun _ => rfl⟩,
    fun M => spacetimeGridState_finrank L M N⟩
 
-/-! ## Section 2: T2 (General) — Non-Gridded Coupling on a Continuum `K` Creates `C(K, ℝ)` -/
+/-! ## Section 2: T2 (General) — Dimension and encoding of continuous profiles -/
 
 /-- In any normal T2 space `K` with infinitely many points (in particular, any compact
 Hausdorff space with `Infinite K`), for every finite grid `S : Finset K` there exist a
@@ -336,9 +269,9 @@ theorem aleph0_lt_rank_continuousMap_of_compact_infinite {K : Type*} [Topologica
 continuous profile that is strictly positive somewhere produces a strictly positive
 coupled output.
 
-This holds for every integral coupling `f ↦ ∫ x, w(x) f(x) dμ` with a continuous strictly
-positive kernel `w > 0` and an open-positive measure `μ` (such as Lebesgue measure on
-`[-τ, 0]` or on a spatial patch `SpatialPatch d a b`). -/
+For example, take a compact space `K` with a finite Borel measure `μ` positive on
+every nonempty open set. A strictly positive continuous kernel `w` gives such a
+coupling `f ↦ ∫ x, w(x) f(x) dμ`, since every continuous weighted profile is integrable. -/
 structure StrictlyPositiveCoupling (K : Type*) [TopologicalSpace K] where
   /-- The linear coupling functional acting on continuous profiles over `K`. -/
   eval : C(K, ℝ) →ₗ[ℝ] ℝ
@@ -395,19 +328,13 @@ theorem no_finite_linear_stack_factors_injective_coupling {K V α : Type*}
   exact not_finiteDimensional_continuousMap_of_infinite (K := K)
     (Module.Finite.of_injective P hP_inj)
 
-/-- **T2 (General — coupling over a non-gridded continuum `K` creates `C(K, ℝ)`):**
-For any compact Hausdorff space `K` with infinitely many points:
-1. the profile space `C(K, ℝ)` is infinite-dimensional (`¬ FiniteDimensional ℝ C(K, ℝ)`)
-   with strictly uncountable algebraic dimension (`ℵ₀ < Module.rank ℝ C(K, ℝ)`);
-2. for every strictly positive linear coupling `I` on `C(K, ℝ)` and every finite sample
-   grid `S : Finset K`, two profiles agreeing on `S` produce different outputs of `I`,
-   so no function of the grid samples determines `I`;
-3. no finite-dimensional linear stack (in particular no `ClockedLagState L N`) with any
-   decoder factors an injective coupling operator on `C(K, ℝ)`.
-
-The time/space split is absent from this theorem; it depends only on `K` not being
-finitely gridded. -/
-theorem T2_continuum_coupling_creates_space (K : Type*) [TopologicalSpace K]
+/-- **T2.** Assume the full profile domain `C(K, ℝ)` for infinite compact Hausdorff
+`K`. It is infinite-dimensional with uncountable algebraic rank. No decoder of
+finitely many point samples computes a strictly positive linear functional on
+this domain. No linear encoder into a finite clocked stack followed by any
+decoder computes an injective drive. For general finite-dimensional codomains
+of the encoder see `no_finite_linear_stack_factors_injective_coupling`. -/
+theorem T2_continuous_profile_dimension_and_encoding (K : Type*) [TopologicalSpace K]
     [CompactSpace K] [T2Space K] [Infinite K] :
     ¬ FiniteDimensional ℝ C(K, ℝ) ∧
     Cardinal.aleph0 < Module.rank ℝ C(K, ℝ) ∧
@@ -425,6 +352,9 @@ theorem T2_continuum_coupling_creates_space (K : Type*) [TopologicalSpace K]
     exact ⟨0, h', fun x hx => (hagree x hx).symm, ne_of_lt hlt⟩
   · intro L N α T hT
     exact no_finite_linear_stack_factors_injective_coupling hT
+
+@[deprecated T2_continuous_profile_dimension_and_encoding (since := "2026-12-12")]
+alias T2_continuum_coupling_creates_space := T2_continuous_profile_dimension_and_encoding
 
 /-! ## Section 3: T2 Instances — Time (`[-τ, 0]`) and Space (`SpatialPatch d a b`) -/
 
@@ -673,7 +603,7 @@ theorem delayFutureDrive_injective {τ : ℝ} (hτ : 0 < τ)
     simp only [ψ, intervalIntegral.integral_const_mul, hsub_zero a b ha hb, mul_zero]
   linarith
 
-/-- No clocked lag stack `ClockedLagState L N` (with any linear encoding and any decoder,
+/-- For `τ > 0`, no clocked lag stack `ClockedLagState L N` (with any linear encoding and any decoder,
 even nonlinear) can determine the moving-window distributed-delay drive `delayFutureDrive w`
 of a strictly positive continuous kernel `w > 0` on `[-τ, 0]`. -/
 theorem delayFutureDrive_not_factored_by_clocked {τ : ℝ} (hτ : 0 < τ)
@@ -1184,8 +1114,8 @@ theorem cycle_timing_excess {n : ℕ} (hn : 3 ≤ n) :
     omega
   omega
 
-/-- For `n ≥ 3` parts, no per-part scalar clock (`Fin n → ℝ`) surjects onto the space of
-pairwise relative-timing offsets `SkewTimingSubmodule n`. -/
+/-- For `n ≥ 3`, the clock-difference map `t ↦ (t i - t j)` does not surject onto
+`SkewTimingSubmodule n`. -/
 theorem not_surjective_clockedDifferences {n : ℕ} (hn : 3 ≤ n) :
     ¬ Function.Surjective (clockedDifferences n) := by
   intro hsurj
@@ -1226,24 +1156,22 @@ theorem pairwiseContinuum_not_finiteDimensional {n : ℕ} (hn : 2 ≤ n)
   exact not_finiteDimensional_continuousMap_of_infinite (K := K)
     (Module.Finite.of_surjective evalP0 hsurj)
 
-/-- Any `m`-mode linear truncation per pair across `n` parts has linear dimension
-`m * (n * (n - 1) / 2)`. -/
+/-- The unrestricted coefficient space with `m` independent coefficients per pair
+has dimension `m * (n * (n - 1) / 2)`. A truncation map can have smaller rank. -/
 theorem pairwiseTruncated_finrank (n m : ℕ) :
     Module.finrank ℝ (UnorderedPair n → Fin m → ℝ) = m * (n * (n - 1) / 2) := by
   rw [Module.finrank_pi_fintype]
   simp [card_unorderedPair, Nat.mul_comm]
 
-/-- **T3 (Relational growth):** For `n` parts:
-1. the unordered-pair lag space `PairwiseLags n`, symmetric zero-diagonal lag matrices
-   `SymmetricLagSubmodule n`, and skew-symmetric relative-timing matrices
-   `SkewTimingSubmodule n` each have exact linear dimension `n * (n - 1) / 2`;
-2. per-part scalar clocks span only an `(n - 1)`-dimensional subspace (for `n ≥ 1`), so
-   for `n ≥ 3` there remain `(n - 1) * (n - 2) / 2 > 0` non-clocked cycle-timing
-   dimensions and `clockedDifferences n` is not surjective;
-3. for `n ≥ 4`, the pairwise dimension `n * (n - 1) / 2` strictly exceeds `n`;
-4. when each pair carries a continuum profile on compact Hausdorff infinite `K`, the joint
-   space `PairwiseContinuumState n K` is infinite-dimensional for every `n ≥ 2`, while an
-   `m`-mode truncation per pair scales as `m * (n * (n - 1) / 2)`. -/
+/-- **T3.** Unordered lags, symmetric zero-diagonal matrices and skew timings each
+have dimension `n * (n - 1) / 2`, exceeding `n` for `n ≥ 4`. With `m` independent
+coefficients per pair the dimension is `m` times this count. For `n ≥ 3`,
+`clockedDifferences n` is not surjective and its range has codimension
+`(n - 1) * (n - 2) / 2`.
+
+Separately, `finrank_range_clockedDifferences` gives range dimension `n - 1`
+for `n ≥ 1`. For `n ≥ 2` and infinite normal Hausdorff `K`,
+`pairwiseContinuum_not_finiteDimensional` treats full profiles per pair. -/
 theorem T3_relational_growth (n : ℕ) :
     Module.finrank ℝ (PairwiseLags n) = n * (n - 1) / 2 ∧
     Module.finrank ℝ (SymmetricLagSubmodule n) = n * (n - 1) / 2 ∧
@@ -1260,11 +1188,10 @@ theorem T3_relational_growth (n : ℕ) :
    fun hn => pairwiseLags_finrank_gt_parts hn,
    fun m => pairwiseTruncated_finrank n m⟩
 
-/-! ## Section 5: T4 — Noise Is Not Timing (Answer to Maass–Orponen / Maass–Sontag) -/
+/-! ## Section 5: T4 — Pathwise additive noise on a fixed state space -/
 
-/-- A fixed-dimensional discrete-time system on `ℝᴺ` subject to additive noise
-`x(t + 1) = drift(x(t)) + ξ(t)` — the fixed-state-space setting of Maass–Orponen (1998)
-and Maass–Sontag (1999). -/
+/-- A discrete-time system on `ℝᴺ` with additive perturbations
+`x(t + 1) = drift(x(t)) + ξ(t)`. -/
 structure NoisyFixedStateSystem (N : ℕ) where
   /-- Deterministic drift on the fixed state space `Fin N → ℝ`. -/
   drift : (Fin N → ℝ) → (Fin N → ℝ)
@@ -1298,12 +1225,15 @@ theorem noisy_span_finrank_le (N : ℕ) (A : Set (Fin N → ℝ)) :
 
 /-- The set of all states reachable by `S : NoisyFixedStateSystem N` across all initial
 states, all noise sequences `ω`, and all steps `t` spans a subspace of `finrank ≤ N`. -/
-theorem noisy_all_trajectories_span_finrank_le {N : ℕ} (S : NoisyFixedStateSystem N) :
+theorem noisy_visited_states_span_finrank_le {N : ℕ} (S : NoisyFixedStateSystem N) :
     Module.finrank ℝ
       (Submodule.span ℝ
         { x : Fin N → ℝ | ∃ (x₀ : Fin N → ℝ) (ω : ℕ → Fin N → ℝ) (t : ℕ),
           S.runWithNoise x₀ ω t = x }) ≤ N :=
   noisy_span_finrank_le N _
+
+@[deprecated noisy_visited_states_span_finrank_le (since := "2026-12-12")]
+alias noisy_all_trajectories_span_finrank_le := noisy_visited_states_span_finrank_le
 
 /-- At each step, the joint `(state, noise)` input of `S : NoisyFixedStateSystem N` still
 lives in a fixed finite-dimensional space `(Fin N → ℝ) × (Fin N → ℝ)` of `finrank = 2 * N`. -/
@@ -1312,7 +1242,7 @@ theorem noisy_step_space_finrank (N : ℕ) :
   rw [Module.finrank_prod, noisy_stateSpace_finrank]
   omega
 
-/-- Conditioned on any noise sequence `ω : ℕ → Fin N → ℝ`, the entire noisy future of
+/-- For each fixed noise sequence `ω : ℕ → Fin N → ℝ`, the entire noisy future of
 `S : NoisyFixedStateSystem N` is determined by the initial state `x₀ ∈ Fin N → ℝ`
 (`finrank = N`). -/
 theorem noisy_future_determined_by_fixed_space {N : ℕ} (S : NoisyFixedStateSystem N)
@@ -1321,21 +1251,17 @@ theorem noisy_future_determined_by_fixed_space {N : ℕ} (S : NoisyFixedStateSys
       ∀ x₀ : Fin N → ℝ, S.runWithNoise x₀ ω = Φ x₀ :=
   ⟨fun x₀ => S.runWithNoise x₀ ω, fun _ => rfl⟩
 
-/-- **T4 (Noise is not timing — answer to Maass–Orponen 1998 and Maass–Sontag 1999):**
-Contrasts additive noise on a fixed finite state space `Fin N → ℝ` with coupling over a
-non-gridded compact Hausdorff continuum `K` (`Infinite K`):
-1. Additive noise on `Fin N → ℝ` leaves the state space unchanged (`FiniteDimensional`,
-   `finrank = N`, every span of visited states across all noise realizations has
-   `finrank ≤ N`, and conditioned on noise the future is a function of `Fin N → ℝ`).
-2. Non-gridded coupling over `K` changes the required state space itself to `C(K, ℝ)`:
-   `¬ FiniteDimensional ℝ C(K, ℝ)`, `ℵ₀ < Module.rank ℝ C(K, ℝ)`, no linear map
-   `C(K, ℝ) →ₗ[ℝ] (Fin N → ℝ)` is injective, and no finite sample grid on `K` determines
-   any strictly positive coupling functional.
+/-- **T4.** For arbitrary additive noise sequences on `ℝᴺ`, the span of visited
+states has dimension at most `N`. For each fixed sequence the initial state
+determines the future. This pathwise statement assumes no probability law.
 
-This does **not** refute Maass–Orponen (1998) or Maass–Sontag (1999): their results govern
-fixed-dimensional systems with exogenous noise (clause 1), whereas uncertain timing /
-non-gridded coupling leaves that setting (clause 2). -/
-theorem T4_noise_is_not_timing (N : ℕ) (K : Type*) [TopologicalSpace K]
+For infinite compact Hausdorff `K`, the chosen domain `C(K, ℝ)` has uncountable
+rank and admits no injective linear map into `ℝᴺ`. No finite point grid
+determines a strictly positive linear functional on this domain.
+
+The two clauses are only conjoined: the statement makes no claim about timing.
+The former name `T4_noise_is_not_timing` remains as a deprecated alias. -/
+theorem T4_noisy_state_span_finite_and_profile_domain_infinite (N : ℕ) (K : Type*) [TopologicalSpace K]
     [CompactSpace K] [T2Space K] [Infinite K] :
     -- (1) Additive noise on a fixed state space leaves the space unchanged (finrank N)
     (FiniteDimensional ℝ (Fin N → ℝ) ∧
@@ -1348,7 +1274,7 @@ theorem T4_noise_is_not_timing (N : ℕ) (K : Type*) [TopologicalSpace K]
      (∀ (S : NoisyFixedStateSystem N) (ω : ℕ → Fin N → ℝ),
        ∃ Φ : (Fin N → ℝ) → (ℕ → Fin N → ℝ),
          ∀ x₀ : Fin N → ℝ, S.runWithNoise x₀ ω = Φ x₀)) ∧
-    -- (2) Non-gridded coupling over K changes the required state space to C(K, ℝ)
+    -- (2) Dimension and sampling limits on the assumed profile domain C(K, ℝ)
     (¬ FiniteDimensional ℝ C(K, ℝ) ∧
      Cardinal.aleph0 < Module.rank ℝ C(K, ℝ) ∧
      (∀ P : C(K, ℝ) →ₗ[ℝ] (Fin N → ℝ), ¬ Function.Injective P) ∧
@@ -1356,7 +1282,7 @@ theorem T4_noise_is_not_timing (N : ℕ) (K : Type*) [TopologicalSpace K]
        ¬ ∃ Φ : (S → ℝ) → ℝ, ∀ f : C(K, ℝ), I.eval f = Φ (fun s => f s.1))) :=
   ⟨⟨inferInstance,
     noisy_stateSpace_finrank N,
-    fun S => noisy_all_trajectories_span_finrank_le S,
+    fun S => noisy_visited_states_span_finrank_le S,
     fun S ω => noisy_future_determined_by_fixed_space S ω⟩,
    ⟨not_finiteDimensional_continuousMap_of_infinite,
     aleph0_lt_rank_continuousMap_of_compact_infinite,
@@ -1364,16 +1290,24 @@ theorem T4_noise_is_not_timing (N : ℕ) (K : Type*) [TopologicalSpace K]
       (Module.Finite.of_injective P hP),
     fun I S => no_finite_grid_determines_coupling I S⟩⟩
 
+@[deprecated T4_noisy_state_span_finite_and_profile_domain_infinite (since := "2026-12-18")]
+alias T4_noise_is_not_timing := T4_noisy_state_span_finite_and_profile_domain_infinite
+
 /-! ## Section 6: Headline Synthesis (T1–T4) -/
 
-/-- **Headline synthesis (`coupling_space_headline`):** Unites T1 (clocked / gridded
-coupling gives a fixed finite space of `finrank = N * L`), T2 (non-gridded coupling over
-any compact Hausdorff `K` with `Infinite K` forces `C(K, ℝ)` — infinite-dimensional with
-uncountable rank and finite-grid separation — instantiated on both time `DelayWindow τ`
-and space `SpatialPatch d a b`), T3 (relational growth: `n * (n - 1) / 2` independent
-pairwise coordinates, strictly exceeding `n - 1` clock differences for `n ≥ 3`), and T4
-(additive noise on `Fin N → ℝ` leaves `finrank = N` unchanged, whereas non-gridded
-coupling changes the state space itself). -/
+/-- The last `L` samples give an `N * L`-dimensional stack determining the clocked
+future. Full continuous profiles on infinite compact Hausdorff `K`, on a positive
+delay window and on a nondegenerate spatial patch of dimension `d ≥ 1` form
+infinite-dimensional spaces. On `K`, finite point samples do not determine a
+strictly positive linear functional. The three pair spaces have dimension
+`n * (n - 1) / 2`, and the clock-difference map fails to be surjective for
+`n ≥ 3`. Under arbitrary additive noise the visited states span at most `N`
+dimensions in the `N`-dimensional state space.
+
+Companion results give uncountable rank (`aleph0_lt_rank_continuousMap_of_compact_infinite`),
+integral separation on time and space grids (`T2_time_delay_instance`,
+`T2_spatial_patch_instance`) and the exact clock-range dimension
+(`finrank_range_clockedDifferences`). -/
 theorem coupling_space_headline (L N n d : ℕ) (hd : 1 ≤ d)
     {τ : ℝ} (hτ : 0 < τ) {a b : Fin d → ℝ} (hab : ∀ i, a i < b i)
     (K : Type*) [TopologicalSpace K] [CompactSpace K] [T2Space K] [Infinite K] :
@@ -1382,7 +1316,7 @@ theorem coupling_space_headline (L N n d : ℕ) (hd : 1 ≤ d)
      ∀ S : ClockedLagSystem L N,
        ∃ Φ : ClockedLagState L N → (ℕ → Fin N → ℝ),
          ∀ h : ℕ → Fin N → ℝ, S.futureFromPast h = Φ (restrictLagWindow L N h)) ∧
-    -- T2 (general + time + space): Non-gridded coupling creates infinite-dimensional C(K, ℝ)
+    -- T2 (general + time + space): Infinite-dimensional profile domains and finite-grid obstruction on K
     (¬ FiniteDimensional ℝ C(K, ℝ) ∧
      ¬ FiniteDimensional ℝ C(DelayWindow τ, ℝ) ∧
      ¬ FiniteDimensional ℝ C(SpatialPatch d a b, ℝ) ∧
@@ -1410,15 +1344,15 @@ theorem coupling_space_headline (L N n d : ℕ) (hd : 1 ≤ d)
     (T3_relational_growth n).2.1,
     (T3_relational_growth n).2.2.1,
     fun hn => ((T3_relational_growth n).2.2.2.1 hn).1⟩,
-   ⟨(T4_noise_is_not_timing N K).1.2.1,
-    (T4_noise_is_not_timing N K).1.2.2.1⟩⟩
+   ⟨(T4_noisy_state_span_finite_and_profile_domain_infinite N K).1.2.1,
+    (T4_noisy_state_span_finite_and_profile_domain_infinite N K).1.2.2.1⟩⟩
 
 end Unification.BitFromIt.CouplingSpace
 
 #print axioms Unification.BitFromIt.CouplingSpace.T1_clocked_coupling_finite_space
-#print axioms Unification.BitFromIt.CouplingSpace.T2_continuum_coupling_creates_space
+#print axioms Unification.BitFromIt.CouplingSpace.T2_continuous_profile_dimension_and_encoding
 #print axioms Unification.BitFromIt.CouplingSpace.T2_time_delay_instance
 #print axioms Unification.BitFromIt.CouplingSpace.T2_spatial_patch_instance
 #print axioms Unification.BitFromIt.CouplingSpace.T3_relational_growth
-#print axioms Unification.BitFromIt.CouplingSpace.T4_noise_is_not_timing
+#print axioms Unification.BitFromIt.CouplingSpace.T4_noisy_state_span_finite_and_profile_domain_infinite
 #print axioms Unification.BitFromIt.CouplingSpace.coupling_space_headline

@@ -3,6 +3,8 @@
 Nine-Fourths puts a dimension-free, infinite-border-rank branching structure causally upstream of spacetime, with measurement as finite-cut erasure carrying a Landauer heat floor (`Unification/Rivals/Interface.lean`). Most foundational proposals in physics either add compact dimensions downstream of spacetime (Kaluza–Klein, string compactification) or begin from a different upstream substrate (abstract Hilbert space, configuration space, enfolded holomovement, holographic entanglement, discrete causal posets, counterfactual tasks, multiway hypergraphs, universal mathematical structures, or positive geometries).
 
 This document summarises what is actually formalised and proved in `lean/mathlib/Unification/Rivals/`, using explicit status tags per claim:
+
+> **Standalone six-regime classification:** For the compact Mathlib-only classification theorem contrasting five obstructed dimensional regimes against the surviving variable-dimensional hybrid, see [`S7_DimensionalClassification.lean`](https://github.com/todd866/dimensional-unification/blob/main/DimensionalUnification/S7_DimensionalClassification.lean) in **[`todd866/dimensional-unification`](https://github.com/todd866/dimensional-unification)**.
 - **PROVED**: Lean theorem statement matches the claim verbatim.
 - **PROVED-WEAKER**: Lean proves a restricted, finite-dimensional, or toy-model version (exact gap stated).
 - **CONDITIONAL**: Lean proves the implication from explicit named structure fields / premises (listed).

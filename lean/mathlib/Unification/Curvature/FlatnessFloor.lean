@@ -4,44 +4,27 @@ import Unification.MeasuredSpacetime
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
-# Finite-resolution flatness bounds and entanglement equilibrium with remainder
+# How far from flat a metric can be at a finite resolution
 
-Final stage accompanying Stages 1–4 of `Bridges/LORENTZ_CURVATURE_PLAN.md` and
-`turbulence-ninefourths/docs/FLATNESS_FLOOR.md`.
+Erasing a uniform bit in a measurer's Unruh bath costs at least `ħ c ln 2/(2π ℓ)`
+(`MeasuredSpacetime.bit_cost_ge`), which diverges as the resolution `ℓ` goes to zero
+(`MeasuredSpacetime.bit_cost_tendsto_atTop`). This file therefore works at a finite `ℓ`. It bounds
+how far a metric is from flat on a coordinate ball of radius `ℓ`, and says what resolution an energy
+budget allows. See `docs/FLATNESS_FLOOR.md`.
 
-In the measurer's Unruh bath, erasing a uniform bit to a point mass has a Landauer
-lower bound scaling as `ħ c / ℓ` (`Unification.MeasuredSpacetime.bit_cost_ge`).
-This bound diverges as `ℓ → 0⁺` (`Unification.MeasuredSpacetime.bit_cost_tendsto_atTop`).
-This file establishes three finite-resolution results in coordinates.
-
-1. **Part (a) — Normal-coordinate metric remainder bounds.**
-   - `RiemannNormalAt` extends `Geometry.NormalAt` with the second-order geodesic-ray
-     condition `∂_{(k} Γ^a_{ij)}(p) = 0`.
-   - `rnc_second_partial_metric` proves the exact normal-coordinate identity
-     `∂_i ∂_j g_{ab}(p) = -(1/3) (R_{aibj}(p) + R_{ajbi}(p))`.
-   - `rnc_metric_taylor_remainder` and `rnc_metric_dev_le_riemann_sq` prove explicit
-     bounds on `|g_{ab}(x) - η_{ab}|` on a coordinate ball `‖x - p‖_∞ ≤ ℓ`, with all
-     derivative hypotheses (`C²` Hessian bound or `C³` third-partial bound on the ball)
-     stated explicitly.
-   - `normalAt_alone_not_rnc_bound` gives a 1D flat counterexample (`riemann = 0`)
-     showing that `NormalAt` alone is insufficient for `|g(x) - η| ≤ C |Riem| ℓ²`.
-
-2. **Part (b) — Finite-resolution entanglement equilibrium with remainder kept.**
-   - `symm_entry_bound_of_restFrame_bound` is a quantitative timelike lemma: if
-     `|uᵀ M u| ≤ ε` on all future unit timelike rest frames (`d ≥ 2`), then every matrix
-     entry satisfies `|M_{ab}| ≤ (1333 / 180) ε`.
-   - `FiniteBallVariation` keeps explicit area and modular remainders `areaRemainder` and
-     `modularRemainder` at fixed finite ball radius `ℓ > 0` without taking `ℓ → 0`.
-   - `finite_ball_equilibrium_residual` and `finite_ball_einstein_entry_bound` keep those
-     remainders on the right-hand side of the Einstein relation instead of dropping them.
-
-3. **Part (c) — Energy-budget resolution floor and named trade-off input.**
-   - `resolution_lower_bound_of_landauer_budget` bounds the resolution length `ℓ` from
-     below by `ħ c ln 2 / (2π E_max) > 0` when the Landauer heat bound is within `E_max`.
-   - `FlatnessTradeoffInput` assumes both the curvature error law `c₁ (ℓ / L)²`
-     and the probe error law `c₂ (ℓ_P / ℓ)²`. Under these laws, the total modeled error
-     has strictly positive global minimum
-     `2 √(c₁ c₂) (ℓ_P / L)` attained at `ℓ_* = (c₂ / c₁)^(1/4) √(ℓ_P L)`.
+* `RiemannNormalAt`, `rnc_second_partial_metric`: normal coordinates to second order, and there
+  `∂_i ∂_j g_{ab}(p) = −(1/3)(R_{aibj}(p) + R_{ajbi}(p))`.
+* `rnc_metric_taylor_remainder`, `rnc_metric_dev_le_riemann_sq`: explicit bounds on
+  `|g_{ab}(x) − η_{ab}|`. The derivative bounds they need are hypotheses.
+  `normalAt_alone_not_rnc_bound`: a flat counterexample in one dimension shows that `NormalAt` alone
+  is not enough.
+* `symm_entry_bound_of_restFrame_bound`: if `|uᵀ M u| ≤ ε` in every rest frame, every entry of the
+  symmetric `M` is at most `(1333/180) ε` in size.
+* `resolution_lower_bound_of_landauer_budget`: if a budget `E_max` covers the heat bound, then
+  `ℓ ≥ ħ c ln 2/(2π E_max)`.
+* `FlatnessTradeoffInput`: two assumed error laws, `c₁ (ℓ/L)²` for curvature and `c₂ (ℓ_P/ℓ)²` for
+  the probe. `tradeoff_lower_bound`, `tradeoff_attained`: their sum is at least
+  `2 √(c₁ c₂) (ℓ_P/L)`, reached at `ℓ_* = (c₂/c₁)^(1/4) √(ℓ_P L)`.
 -/
 
 namespace Unification.Curvature.FlatnessFloor
@@ -208,7 +191,7 @@ lemma scalar_ray_third_hasDerivAt (f : Scalar d) (p v : Vec d) (t : ℝ) :
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ => by ring
 
-/-! ## Section 3: Part (a) — Riemann normal coordinates and metric remainder bounds -/
+/-! ## Section 3: Riemann normal coordinates and metric remainder bounds -/
 
 /-- Second-order Riemann normal coordinates at `p`: extends `NormalAt` (`g(p) = η`,
 `∂g(p) = 0`) with the radial-geodesic gauge condition `∂_{(k} Γ^a_{ij)}(p) = 0`. -/
@@ -291,7 +274,7 @@ theorem rnc_second_partial_metric {m : Metric d} {p : Vec d} (rn : RiemannNormal
   rw [firstKind_symm m b a i] at hcb
   linarith
 
-/-- **Part (a), `C²` form.** Under `NormalAt m p` and a uniform bound `M₂` on the
+/-- **`C²` form.** Under `NormalAt m p` and a uniform bound `M₂` on the
 second partial derivatives `∂_j ∂_i g_{ab}` along the segment from `p` to `x`
 with `‖x - p‖_∞ ≤ ℓ`, the metric deviates from Minkowski by at most `(d² / 2) M₂ ℓ²`. -/
 theorem metric_dev_le_of_normalAt_hessian {m : Metric d} {p x : Vec d}
@@ -342,7 +325,7 @@ theorem metric_dev_le_of_normalAt_hessian {m : Metric d} {p x : Vec d}
   rw [hpv, h0, hmeta] at ht
   linarith
 
-/-- **Part (a), exact quadratic RNC expansion with `O(ℓ³)` remainder.**
+/-- **Exact quadratic RNC expansion with `O(ℓ³)` remainder.**
 In Riemann normal coordinates at `p`, with third partial derivatives of `g_{ab}` bounded
 by `M₃` on the segment `[p, x]` (`‖x - p‖_∞ ≤ ℓ`):
 `|g_{ab}(x) - η_{ab} + (1/3) ∑_{i,j} R_{aibj}(p) (x_i - p_i)(x_j - p_j)| ≤ (d³ / 6) M₃ ℓ³`. -/
@@ -446,7 +429,7 @@ theorem rnc_metric_taylor_remainder {m : Metric d} {p x : Vec d}
   rw [heq] at ht
   linarith
 
-/-- **Part (a), main curvature remainder bound.**
+/-- **Main curvature remainder bound.**
 In Riemann normal coordinates at `p`, with pointwise curvature bound `|R_{aibj}(p)| ≤ R_max`
 and third-partial bound `|∂_k ∂_j ∂_i g_{ab}| ≤ M₃` along the segment `[p, x]` (`‖x - p‖_∞ ≤ ℓ`):
 `|g_{ab}(x) - η_{ab}| ≤ (d² / 3) R_max ℓ² + (d³ / 6) M₃ ℓ³`. -/
@@ -493,7 +476,7 @@ theorem rnc_metric_dev_le_riemann_add_cubic {m : Metric d} {p x : Vec d}
     simpa [abs_neg] using h
   linarith
 
-/-- **Part (a), pure `C · |Riem| · ℓ²` bound inside the curvature-variation radius.**
+/-- **Pure `C · |Riem| · ℓ²` bound inside the curvature-variation radius.**
 When the third-derivative variation across the ball is controlled by the curvature scale
 (`d · M₃ · ℓ ≤ α · R_max`), the metric deviates from Minkowski by at most
 `(d² (2 + α) / 6) · R_max · ℓ²`. -/
@@ -576,7 +559,7 @@ theorem normalAt_alone_not_rnc_bound :
     have hval : -(1 + ℓ ^ 2) - (-1) = -(ℓ ^ 2) := by ring
     rw [hval, abs_neg, abs_of_nonneg (by positivity)]
 
-/-! ## Section 4: Part (b) — Quantitative timelike lemma and finite-resolution equilibrium -/
+/-! ## Section 4: A quantitative timelike lemma -/
 
 /-- **Quantitative timelike lemma.**
 If a symmetric `d × d` matrix `M` (`d ≥ 2`) satisfies `|uᵀ M u| ≤ ε` for every future
@@ -637,144 +620,13 @@ theorem symm_entry_bound_of_restFrame_bound {d : ℕ} (hd : 2 ≤ d)
         linarith [(hdiag i hi).1]
       · exact hspatial_off i j hi hj hij
 
-/-- Entanglement variation of a small geodesic ball at **fixed finite radius `ℓ > 0`**,
-retaining explicit finite-scale remainders `areaRemainder` and `modularRemainder`
-instead of dropping them in an `ℓ → 0` limit. -/
-structure FiniteBallVariation (d : ℕ) where
-  einstein : Matrix (Fin d) (Fin d) ℝ
-  stress : Matrix (Fin d) (Fin d) ℝ
-  einstein_symm : einstein.IsSymm
-  stress_symm : stress.IsSymm
-  η : ℝ
-  η_pos : 0 < η
-  ħ : ℝ
-  ħ_pos : 0 < ħ
-  ℓ : ℝ
-  ℓ_pos : 0 < ℓ
-  referenceCurvature : ℝ
-  X : ℝ
-  /-- Finite-ball geometric remainder `ρ_A(ℓ, u)` in the area deficit (kept, not dropped). -/
-  areaRemainder : (Fin d → ℝ) → ℝ
-  /-- Finite-ball matter/modular/probe remainder `ρ_K(ℓ, u)` in `δ⟨K⟩` (kept, not dropped). -/
-  modularRemainder : (Fin d → ℝ) → ℝ
-  deltaA : (Fin d → ℝ) → ℝ
-  deltaS_area : (Fin d → ℝ) → ℝ
-  deltaK : (Fin d → ℝ) → ℝ
-  deltaS_matter : (Fin d → ℝ) → ℝ
-  area_entropy : ∀ u, IsRestFrame u → deltaS_area u = η * deltaA u
-  /-- Area deficit at radius `ℓ` with remainder `areaRemainder` kept. -/
-  area_deficit : ∀ u, IsRestFrame u →
-    deltaA u = -areaDeficitCoefficient d ℓ *
-      (u ⬝ᵥ ((einstein + referenceCurvature • minkowskiMatrix d) *ᵥ u) + areaRemainder u)
-  /-- Modular Hamiltonian at radius `ℓ` with remainder `modularRemainder` kept. -/
-  modular_hamiltonian : ∀ u, IsRestFrame u →
-    deltaK u = areaDeficitCoefficient d ℓ *
-      (u ⬝ᵥ (stress *ᵥ u) + X + modularRemainder u)
-  matter_entropy : ∀ u, IsRestFrame u →
-    deltaS_matter u = (2 * Real.pi / ħ) * deltaK u
 
-/-- The Einstein residual tensor `G + (λ + 8π G_N X) η - 8π G_N T` for a finite-radius ball. -/
-def FiniteBallVariation.einsteinResidual (B : FiniteBallVariation d) : Matrix (Fin d) (Fin d) ℝ :=
-  B.einstein +
-    (B.referenceCurvature + 8 * Real.pi * newtonG B.ħ B.η * B.X) • minkowskiMatrix d -
-    (8 * Real.pi * newtonG B.ħ B.η) • B.stress
 
-theorem FiniteBallVariation.einsteinResidual_isSymm (B : FiniteBallVariation d) :
-    B.einsteinResidual.IsSymm := by
-  unfold einsteinResidual
-  rw [Matrix.IsSymm, Matrix.transpose_sub, Matrix.transpose_add, Matrix.transpose_smul,
-    Matrix.transpose_smul, B.einstein_symm.eq, (minkowskiMatrix_isSymm d).eq, B.stress_symm.eq]
 
-/-- **Part (b), exact finite-scale equilibrium relation with remainder kept.**
-At fixed finite radius `ℓ > 0`, `δS_area + δS_matter = 0` in rest frame `u` holds if and
-only if the Einstein residual quadratic form equals the net finite-scale remainder
-`8π G_N · areaRemainder_K - areaRemainder_A`. No `ℓ → 0` limit is taken. -/
-theorem finite_ball_equilibrium_residual (hd : 2 ≤ d) (B : FiniteBallVariation d)
-    (u : Fin d → ℝ) (hu : IsRestFrame u) :
-    (B.deltaS_area u + B.deltaS_matter u = 0) ↔
-      u ⬝ᵥ (B.einsteinResidual *ᵥ u) =
-        (8 * Real.pi * newtonG B.ħ B.η) * B.modularRemainder u - B.areaRemainder u := by
-  rw [B.area_entropy u hu, B.matter_entropy u hu, B.area_deficit u hu, B.modular_hamiltonian u hu]
-  set P := areaDeficitCoefficient d B.ℓ
-  have hP : P ≠ 0 := (areaDeficitCoefficient_pos hd B.ℓ_pos).ne'
-  have hη : B.η ≠ 0 := ne_of_gt B.η_pos
-  have hħ : B.ħ ≠ 0 := ne_of_gt B.ħ_pos
-  set β : ℝ := 8 * Real.pi * newtonG B.ħ B.η
-  have hβ : B.η * β = 2 * Real.pi / B.ħ := by
-    have h1 : β = Unification.Jacobson.couplingConstant B.ħ B.η :=
-      (couplingConstant_eq_eight_pi_newtonG B.ħ B.η).symm
-    rw [h1]
-    unfold Unification.Jacobson.couplingConstant
-    field_simp [hη, hħ]
-  have hquad :
-      u ⬝ᵥ (B.einsteinResidual *ᵥ u) =
-        u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u) -
-          β * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) := by
-    unfold FiniteBallVariation.einsteinResidual
-    have hG : u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = -1 := hu.1
-    simp only [Matrix.sub_mulVec, Matrix.add_mulVec, Matrix.smul_mulVec, dotProduct_sub,
-      dotProduct_add, dotProduct_smul, smul_eq_mul, hG]
-    ring
-  rw [hquad]
-  set Guu := u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u)
-  set Tuu := u ⬝ᵥ (B.stress *ᵥ u)
-  constructor
-  · intro hsum
-    have hfac :
-        (P * B.η) * (-(Guu + B.areaRemainder u) + β * (Tuu + B.X + B.modularRemainder u)) = 0 := by
-      have hring :
-          (P * B.η) * (-(Guu + B.areaRemainder u) + β * (Tuu + B.X + B.modularRemainder u)) =
-            B.η * (-P * (Guu + B.areaRemainder u)) +
-              (B.η * β) * (P * (Tuu + B.X + B.modularRemainder u)) := by ring
-      rw [hring, hβ]
-      exact hsum
-    have hzero := (mul_eq_zero.mp hfac).resolve_left (mul_ne_zero hP hη)
-    linarith
-  · intro hres
-    have hring :
-        B.η * (-P * (Guu + B.areaRemainder u)) +
-          (2 * Real.pi / B.ħ) * (P * (Tuu + B.X + B.modularRemainder u)) =
-          (P * B.η) * (-(Guu + B.areaRemainder u) + β * (Tuu + B.X + B.modularRemainder u)) := by
-      rw [← hβ]
-      ring
-    rw [hring]
-    have hzero : -(Guu + B.areaRemainder u) + β * (Tuu + B.X + B.modularRemainder u) = 0 := by
-      linarith
-    rw [hzero, mul_zero]
 
-/-- **Part (b), componentwise Einstein equation at finite resolution `ℓ`.**
-If entanglement equilibrium holds at radius `ℓ` across all rest frames and the net
-finite-scale remainder is bounded by `ε`, every component of the Einstein residual
-`G + (λ + 8π G_N X) η - 8π G_N T` is bounded by `(1333 / 180) ε`. -/
-theorem finite_ball_einstein_entry_bound (hd : 2 ≤ d) (B : FiniteBallVariation d)
-    (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0)
-    {ε : ℝ} (hε : 0 ≤ ε)
-    (hrem : ∀ u, IsRestFrame u →
-      |(8 * Real.pi * newtonG B.ħ B.η) * B.modularRemainder u - B.areaRemainder u| ≤ ε) :
-    ∀ a b : Fin d, |B.einsteinResidual a b| ≤ (1333 / 180 : ℝ) * ε := by
-  refine symm_entry_bound_of_restFrame_bound hd B.einsteinResidual B.einsteinResidual_isSymm hε ?_
-  intro u hu
-  rw [(finite_ball_equilibrium_residual hd B u hu).mp (hEq u hu)]
-  exact hrem u hu
 
-/-- Stationarity in every rest frame and vanishing remainders give the exact Einstein equation. -/
-theorem finite_ball_zero_remainder_recovers_exact (hd : 2 ≤ d) (B : FiniteBallVariation d)
-    (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0)
-    (hA : ∀ u, IsRestFrame u → B.areaRemainder u = 0)
-    (hK : ∀ u, IsRestFrame u → B.modularRemainder u = 0) :
-    B.einstein +
-        (B.referenceCurvature + 8 * Real.pi * newtonG B.ħ B.η * B.X) • minkowskiMatrix d =
-      (8 * Real.pi * newtonG B.ħ B.η) • B.stress := by
-  have hbound := finite_ball_einstein_entry_bound hd B hEq le_rfl fun u hu => by
-    simp [hA u hu, hK u hu]
-  have hzero : B.einsteinResidual = 0 := by
-    ext a b
-    have h := hbound a b
-    simp only [mul_zero, abs_nonpos_iff] at h
-    exact h
-  exact sub_eq_zero.mp hzero
 
-/-! ## Section 5: Part (c) — Energy-budget floor and explicit named trade-off input -/
+/-! ## Section 5: An energy budget, and two assumed error laws -/
 
 /-- If a positive budget `E_max` covers the Landauer heat bound `ħ c ln 2 / (2π ℓ)`,
 the resolution length satisfies `ℓ ≥ ħ c ln 2 / (2π E_max) > 0`.
@@ -799,7 +651,7 @@ theorem resolution_lower_bound_of_landauer_budget {c ħ ℓ E_max : ℝ}
 /-- **Input for the modeled flatness trade-off.**
 The curvature and probe error laws are both model assumptions. The RNC theorem
 `rnc_metric_dev_le_riemann_sq` gives an upper bound on the metric deviation.
-See `turbulence-ninefourths/docs/FLATNESS_FLOOR.md` for the physical motivation. -/
+See `docs/FLATNESS_FLOOR.md` for the physical motivation. -/
 structure FlatnessTradeoffInput where
   /-- Background curvature length scale `L > 0` (`L⁻² ~ |Riem|`). -/
   L : ℝ
@@ -934,9 +786,6 @@ end Unification.Curvature.FlatnessFloor
 #print axioms Unification.Curvature.FlatnessFloor.rnc_metric_dev_le_riemann_sq
 #print axioms Unification.Curvature.FlatnessFloor.normalAt_alone_not_rnc_bound
 #print axioms Unification.Curvature.FlatnessFloor.symm_entry_bound_of_restFrame_bound
-#print axioms Unification.Curvature.FlatnessFloor.finite_ball_equilibrium_residual
-#print axioms Unification.Curvature.FlatnessFloor.finite_ball_einstein_entry_bound
-#print axioms Unification.Curvature.FlatnessFloor.finite_ball_zero_remainder_recovers_exact
 #print axioms Unification.Curvature.FlatnessFloor.resolution_lower_bound_of_landauer_budget
 #print axioms Unification.Curvature.FlatnessFloor.FlatnessTradeoffInput.tradeoff_lower_bound
 #print axioms Unification.Curvature.FlatnessFloor.FlatnessTradeoffInput.tradeoff_attained
