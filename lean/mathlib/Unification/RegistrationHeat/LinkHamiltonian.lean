@@ -7,7 +7,7 @@ import Unification.RegistrationHeat.LinkCurvature
 
 This file reads the Einstein tensor and the stress of a static metric
 `−e^{2U} (dx⁰)² + e^{2V} |dx|²` in the orthonormal frame of a record at rest, and works out the
-Einstein static universe in every rest frame. `Whole.hamiltonian_from_links` uses it. Section AK of
+Einstein static universe in every rest frame. `Whole.dust_universe` uses it. Section AK of
 `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
 * `frame_metric`: in this frame the metric is `η`.
