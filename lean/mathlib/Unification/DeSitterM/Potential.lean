@@ -18,8 +18,8 @@ in `docs/DESITTER_M_CENSUS.md`). PDF page numbers below.
    winding vectors (`windingSum_smul`), and no winding over `(ℤ + 1/2)⁵` vanishes (`halfOdd_ne_zero`).
 3. **Tier two: the window (Section 3).** For `x = ρ⁻³` the potential is `x⁶ (A - B x + C x²)` ((4.19), (4.22), p. 34).
    For `A, B, C > 0` a stationary point with positive second derivative and positive energy exists if and only if
-   `1/4 < A C / B² < 49/192` (`window_iff`), which is (4.23). In the window the larger root is a local minimum of positive
-   energy, in `x` (`window_localMin`) and in `ρ` (`rho_localMin`). The coefficients `A, B, C` are INPUT: the paper computes
+   `1/4 < A C / B² < 49/192` (`window_iff`), which is (4.23). In the window some `x > 0` (the larger root `xPlus`, in
+   the proof) is a local minimum of positive energy, in `x` (`window_localMin`) and in `ρ` (`rho_localMin`). The coefficients `A, B, C` are INPUT: the paper computes
    them from a winding sum and does not print them. `window_example` shows the window is inhabited.
 -/
 
@@ -60,7 +60,7 @@ theorem energy_eq_zero_iff (t : FirstTier) : t.a ^ 2 / 4 + t.tension + t.ℓ ^ 2
 
 end FirstTier
 
-/-- **Error budget of tier one.** A tension that misses the BPS value `-a ℓ / 2` by `δ` moves the floor by `δ`. -/
+/-- **Error budget of tier one.** A tension that misses the BPS value `-a ℓ / 2` by `δ` lowers the floor `(a - ℓ)²/4` by at most `|δ|`. -/
 theorem first_tier_budget (a ℓ tension : ℝ) :
     (a - ℓ) ^ 2 / 4 - |tension + a * ℓ / 2| ≤ a ^ 2 / 4 + tension + ℓ ^ 2 / 4 := by
   have := neg_abs_le (tension + a * ℓ / 2)
@@ -77,7 +77,7 @@ theorem volume_square {A B L : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hL : L ≠ 0)
   field_simp
   ring
 
-/-- The square vanishes exactly at `L³ = √B / √A`. -/
+/-- For `A, L > 0` and `B ≥ 0`, the square vanishes exactly at `L³ = √B / √A`. -/
 theorem volume_square_eq_zero_iff {A B L : ℝ} (hA : 0 < A) (hB : 0 ≤ B) (hL : 0 < L) :
     A / L ^ 9 - 2 * Real.sqrt (A * B) / L ^ 12 + B / L ^ 15 = 0 ↔ L ^ 3 = Real.sqrt B / Real.sqrt A := by
   have hsA : 0 < Real.sqrt A := Real.sqrt_pos.mpr hA
@@ -286,7 +286,7 @@ theorem window_iff {A B C : ℝ} (hA : 0 < A) (hB : 0 < B) (hC : 0 < C) :
       have : 0 < 2 * A - B * x := by linarith
       exact mul_pos (pow_pos hx 6) (by linarith)
 
-/-- In the window, `x₊` is a local minimum of positive energy. -/
+/-- In the window, the potential has a local minimum of positive energy at some `x > 0`. -/
 theorem window_localMin {A B C : ℝ} (hA : 0 < A) (hB : 0 < B) (hC : 0 < C)
     (h1 : 1 / 4 < A * C / B ^ 2) (h2 : A * C / B ^ 2 < 49 / 192) :
     ∃ x, 0 < x ∧ IsLocalMin (threeTerm A B C) x ∧ 0 < threeTerm A B C x := by

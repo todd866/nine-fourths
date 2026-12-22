@@ -2,7 +2,7 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,566 files**, **43,980 theorems and lemmas**, **902,146 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,566 files**, **43,980 theorems and lemmas**, **902,157 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,326 files, 39,460 theorems/lemmas, 799,422 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,326 files, 39,460 theorems/lemmas, 799,433 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -290,7 +290,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`DeSitterM/Frontier.lean`](../lean/mathlib/Unification/DeSitterM/Frontier.lean) (10 theorems) — The frontier de Sitter numbers — The numbers that De Luca, Silverstein and Torroba (arXiv:2612.30255; census `docs/DESITTER_M_CENSUS.md`) quote for their conclusions, checked by `norm_num`, and the conclusion...
 - [`DeSitterM/Minimum.lean`](../lean/mathlib/Unification/DeSitterM/Minimum.lean) (9 theorems) — A minimum from energy comparisons: the stability arguments of the frontier de Sitter model — Section 5 of De Luca, Silverstein and Torroba...
 - [`DeSitterM/Potential.lean`](../lean/mathlib/Unification/DeSitterM/Potential.lean) (20 theorems) — The two tiers of the frontier de Sitter potential — G. B. De Luca, E. Silverstein and G. Torroba, "A Frontier de Sitter model in M theory" (arXiv:2612.30255, 2026; census in `docs/DESITTER_M_CENSUS.md`).
-- [`DeSitterM/WholeRead.lean`](../lean/mathlib/Unification/DeSitterM/WholeRead.lean) (6 theorems) — The frontier de Sitter vacuum read as a whole — De Luca, Silverstein and Torroba (arXiv:2612.30255; census `docs/DESITTER_M_CENSUS.md`) stabilise seven internal lengths, three shears, a wall amplitude and...
+- [`DeSitterM/WholeRead.lean`](../lean/mathlib/Unification/DeSitterM/WholeRead.lean) (6 theorems) — The frontier de Sitter vacuum read as a whole — De Luca, Silverstein and Torroba (arXiv:2612.30255; census `docs/DESITTER_M_CENSUS.md`) stabilise eleven fields...
 - [`DeffPhase.lean`](../lean/mathlib/Unification/DeffPhase.lean) (22 theorems) — Fourier phases and tangent-stretching participation — The scalar moments are normalized grid sums.
 - [`DephasingChannel.lean`](../lean/mathlib/Unification/DephasingChannel.lean) (9 theorems) — Qubit dephasing — Reading: Each stage of record formation modeled by qubit dephasing is a legitimate physical channel. A record describes the whole within the same universe.
 - [`DephasingGenerator.lean`](../lean/mathlib/Unification/DephasingGenerator.lean) (9 theorems) — The qubit dephasing generator — The generator acts on a two-dimensional matrix record. For a nonnegative rate `γ`, its GKSL jump operator is `√γ Z`, where `Z` is Pauli Z.

@@ -5,8 +5,9 @@ import Unification.LambdaWitness
 /-!
 # The frontier de Sitter vacuum read as a whole
 
-De Luca, Silverstein and Torroba (arXiv:2612.30255; census `docs/DESITTER_M_CENSUS.md`) stabilise seven internal lengths,
-three shears, a wall amplitude and three angles at a configuration of positive energy. READING (premise 2): these are
+De Luca, Silverstein and Torroba (arXiv:2612.30255; census `docs/DESITTER_M_CENSUS.md`) stabilise eleven fields (seven
+internal lengths, three shears and a wall amplitude) at a configuration of positive energy; two bulk axions and a wall
+Wilson angle stay flat at this order (p. 8). READING (premise 2): these are
 degrees of freedom; the paper's compact directions are not places. The four-dimensional record sees only the energy
 locked into their configuration at the minimum, a vacuum energy `V`, with stress `T = -V η` (`vacuumStress`).
 
@@ -25,7 +26,7 @@ each frame. `Whole.charge_of_conformal` does not cover `T = -V η`, so here `Cha
    `V ≥ 0`, a whole of prime oscillators has that geometry's Einstein tensor, matter `-V η`, and cuts tending to `Λ_c`.
    This is a statement at one point; the region has one point.
 5. **`frontier_whole`.** The minimum of `stability12`, with its energy converted to an energy density by any positive
-   unit, is carried by such a whole as locked energy.
+   unit, is the charge of such a whole, whose cuts tend to any chosen `Λ_c` (READING: locked energy).
 
 READING. A positive `Λ` is energy locked into the configuration of the compact degrees of freedom (premise 22). Its sign
 is the sign of heat that the matter takes from the hotter links (`Whole.energy_nonneg`), so locked vacuum energy is never
@@ -77,8 +78,8 @@ theorem vacuum_whole_iff {d : ℕ} (hd : 2 ≤ d) {S : Finset Nat.Primes} (hS : 
 variable {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)] [∀ n, Fintype (M n)]
   [∀ n, DecidableEq (M n)]
 
-/-- **The observed `Λ`, the locked energy and the cuts.** In a whole with de Sitter curvature `-Λ η`, vacuum matter
-`-V η` and the three assumptions, `V ≥ 0`, the cuts' own cosmological values tend to `Λ - α V ≤ Λ`, and every cut lies
+/-- **The observed `Λ`, the vacuum energy and the cuts.** In a whole with curvature `-Λ η` (de Sitter when `Λ > 0`),
+vacuum matter `-V η` and the three assumptions, `V ≥ 0`, the cuts' own cosmological values tend to `Λ - α V ≤ Λ`, and every cut lies
 above that limit up to its two reading errors. -/
 theorem vacuum_reading {d : ℕ} (hd : 2 ≤ d) (W : Whole d A M) {Λ V : ℝ} (hG : W.G = (-Λ) • minkowskiMatrix d)
     (hT : W.T = vacuumStress d V) (area : W.Area) (charge : W.Charge) (one : W.OneTemperature) :
@@ -141,9 +142,10 @@ theorem witness_whole {d : ℕ} (hd : 3 ≤ d) {S : Finset Nat.Primes} (hS : S.N
   refine ⟨W, hWG.trans hG.symm, hWT, area, charge, one, ?_⟩
   rwa [hα, hsplit, add_sub_cancel_right] at hl
 
-/-- **The frontier minimum as locked energy.** Under the inputs of `stability12`, the energy has a local minimum `z` with
+/-- **The frontier minimum as the charge of a whole.** Under the inputs of `stability12`, the energy has a local minimum `z` with
 `V z > 10⁻³` in the paper's units; read as an energy density through any positive unit `κ`, it is the charge of a whole
-of prime oscillators with de Sitter curvature, for every value `Λ_c` of the cuts. -/
+of prime oscillators with curvature `-(Λ_c + α κ V z) η` and cuts tending to `Λ_c`, for every real `Λ_c`; it is de Sitter
+when `Λ_c + α κ V z > 0`, in particular for every `Λ_c ≥ 0`. -/
 theorem frontier_whole {E₁ E₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [ProperSpace E₁]
     [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [ProperSpace E₂] (c : Comparison E₁ E₂)
     (hj₁ : c.j₁ ≤ 4e-7 + 7.32e-9) (hj₂ : c.j₂ ≤ Real.sqrt (22.709 ^ 2 + 5.334 ^ 2 + 3.542 ^ 2) * 1e-6)
@@ -155,11 +157,14 @@ theorem frontier_whole {E₁ E₂ : Type*} [NormedAddCommGroup E₁] [NormedSpac
     ∃ z : E₁ × E₂, IsLocalMin c.V z ∧ 1 / 1000 < c.V z ∧
       ∃ W : Whole d (fun _ => Config S N) (fun _ => Config S N),
         W.G = (-(Λc + 8 * Real.pi * newtonG ħ η * (κ * c.V z))) • minkowskiMatrix d ∧
-        W.T = vacuumStress d (κ * c.V z) ∧ W.Area ∧ W.Charge ∧ W.OneTemperature := by
+        W.T = vacuumStress d (κ * c.V z) ∧ W.Area ∧ W.Charge ∧ W.OneTemperature ∧ Tendsto W.lam atTop (𝓝 Λc) := by
   obtain ⟨z, -, -, hloc, hpos⟩ := stability12 c hj₁ hj₂ hM₁ hM₂ hm hR₁ hR₂ hE
-  obtain ⟨W, -, ⟨hG, hT, -, -⟩, area, charge, one⟩ :=
+  obtain ⟨W, -, ⟨hG, hT, hħ', hη'⟩, area, charge, one⟩ :=
     (vacuum_whole_iff hd hS hN hβ hħ hη Λc (κ * c.V z)).mpr (by positivity)
-  exact ⟨z, hloc, hpos, W, hG, hT, area, charge, one⟩
+  obtain ⟨-, hl, -, -⟩ := vacuum_reading hd W hG hT area charge one
+  have hα : W.α = 8 * Real.pi * newtonG ħ η := by rw [Whole.α, hħ', hη']
+  rw [hα, add_sub_cancel_right] at hl
+  exact ⟨z, hloc, hpos, W, hG, hT, area, charge, one, hl⟩
 
 end Unification.DeSitterM
 

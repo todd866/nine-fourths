@@ -50,16 +50,19 @@ theorem inv_j :
   constructor <;> norm_num
 
 /-- The box `R = (4.5 × 10⁻⁶, 7.65 × 10⁻⁵)` holds `1.01 M⁻¹ j` and lies in the tested region `r₁ ≤ 10⁻⁴`,
-`u₀ r₂ ≤ 1.05 × 10⁻⁷` with `u₀ = 0.00136`. -/
+`u₀ r₂ ≤ 1.05 × 10⁻⁷`, with `u₀ ≤ 0.001361` (`u₀ = √D_* X⁰/(2π) ≈ 0.0013606`, (5.21)). -/
 theorem box_fits :
     (1.01 : ℝ) * 4.44e-6 ≤ 4.5e-6 ∧ (1.01 : ℝ) * 7.57e-5 ≤ 7.65e-5 ∧ (4.5e-6 : ℝ) ≤ 1e-4 ∧
-    (0.00136 : ℝ) * 7.65e-5 ≤ 1.05e-7 := by
+    (0.001361 : ℝ) * 7.65e-5 ≤ 1.05e-7 := by
   refine ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩
 
 /-- **Sec. 5.1: a positive local minimum at the stated momentum cutoff.** INPUT: an energy `c.V` on two groups of fields
 meeting `Comparison` on the box `R = (4.5 × 10⁻⁶, 7.65 × 10⁻⁵)`, with forces and comparison matrix within the paper's
 budgets (p. 47), and a trial energy within `4.4 × 10⁻⁹` of `0.9993348175 - 0.9983279761` (p. 48). Then `c.V` has a local
-minimum strictly inside the box, with energy above `10⁻³` in the paper's normalised units. -/
+minimum strictly inside the box, with energy above `10⁻³` in the paper's normalised units. The inputs are bounds on the
+relaxed energy `V_eff` (warp modes solved); the paper's budgets bound `(E_v, -E_p)` at the origin instead, and taking them
+as bounds on `V_eff` is part of the INPUT (`Minimum`, Section 3). The modes the paper checks separately on p. 48 (unforced
+directions) are outside this statement. -/
 theorem stability12 {E₁ E₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [ProperSpace E₁]
     [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [ProperSpace E₂] (c : Comparison E₁ E₂)
     (hj₁ : c.j₁ ≤ 4e-7 + 7.32e-9) (hj₂ : c.j₂ ≤ Real.sqrt (22.709 ^ 2 + 5.334 ^ 2 + 3.542 ^ 2) * 1e-6)

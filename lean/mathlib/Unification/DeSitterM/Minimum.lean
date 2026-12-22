@@ -19,13 +19,15 @@ statements about a continuous function on a compact region, proved here with the
    `M = [[M₁₁, -m], [-m, M₂₂]]`, as two INPUTs: the energy is at least `E₀ - j·r + ½ rᵀ M r` on the box (`lower`), and at
    each face the outward derivative is at least `Rᵢ (M r - j)ᵢ` (`face₁`, `face₂`, the paper's footnote 20). If `M` is
    positive definite and `(M R - j)ᵢ > 0`, there is a local minimum inside the box, with energy at least
-   `E₀ - ½ jᵀ M⁻¹ j` (`Comparison.exists_min`). The paper proves the existence by Brouwer's theorem for the saddle of
+   `E₀ - ½ jᵀ M⁻¹ j` (`Comparison.exists_min`). This is the lower half of (5.29); the location `r ≤ M⁻¹ j` is not proved. The paper proves the existence by Brouwer's theorem for the saddle of
    `E(v, p)` (minimum in `v`, maximum in the warp modes `p`); here `V` is one function, the energy after the warp
-   constraint is solved, so the inputs are bounds on that function. Larger forces or a weaker matrix keep the inputs true
+   constraint is solved, so the inputs are bounds on that function. They are not the paper's bounds on `(E_v, -E_p)` at
+   the origin: eliminating `p` adds `m j_p / M_pp` to the force on the fields it mixes with, which in a two-mode quadratic
+   with the numbers of (5.25), all of `j₂` on a warp mode, is about nine times `j₁`. Larger forces or a weaker matrix keep the inputs true
    (`Comparison.weaken`).
 4. **Hessians (Section 4).** A form bounded below by `μ ‖x‖²` and perturbed by at most `ε ‖x‖²` is bounded below by
    `(μ - ε) ‖x‖²` (`posDef_of_perturb`). A form bounded below by `M` on the two group norms is positive away from zero when
-   `m² < M₁₁ M₂₂` (`block_pos`, (5.27): "the mixing is too weak"). Solving the warp constraint, `E_pp ≤ 0`, cannot lower
+   `M₁₁ > 0` and `m² < M₁₁ M₂₂` (`block_pos`, (5.27): "the mixing is too weak"). Solving the warp constraint, `E_pp ≤ 0`, cannot lower
    the quadratic energy below its value at `p = 0` (`warp_raises`, (5.28)).
 -/
 
@@ -199,9 +201,10 @@ def weaken (c : Comparison E₁ E₂) (j₁ j₂ M₁₁ M₂₂ m : ℝ) (h₁ 
     refine ⟨d, hd, le_trans (mul_le_mul_of_nonneg_left ?_ c.R₂_pos.le) hdc⟩
     nlinarith [mul_le_mul_of_nonneg_right h₄ c.R₂_pos.le, mul_le_mul_of_nonneg_right h₅ (norm_nonneg z.1)]
 
-/-- **(5.26)–(5.29): a local minimum inside the box.** If `M` is positive definite and the radial force at each face
-points outward, `(M R - j)ᵢ > 0`, then `V` has a local minimum strictly inside the box. It is the minimum over the box,
-and its energy is at least `E₀ - ½ jᵀ M⁻¹ j`. -/
+/-- **Footnote 20 and the lower half of (5.29): a local minimum inside the box.** For finite-dimensional (proper) field
+spaces, if `M` is positive definite and the radial force at each face points outward, `(M R - j)ᵢ > 0`, then `V` has a
+local minimum strictly inside the box, `‖ξ‖ < R₁`, `‖η‖ < R₂`. It is the minimum over the box, and its energy is at least
+`E₀ - ½ jᵀ M⁻¹ j`. The finer location `r ≤ M⁻¹ j` of (5.26)–(5.27) and the upper half of (5.29) are not proved. -/
 theorem exists_min [ProperSpace E₁] [ProperSpace E₂] (c : Comparison E₁ E₂) (hM₂ : 0 < c.M₂₂)
     (hdet : c.m ^ 2 < c.M₁₁ * c.M₂₂) (h₁ : c.j₁ < c.M₁₁ * c.R₁ - c.m * c.R₂)
     (h₂ : c.j₂ < c.M₂₂ * c.R₂ - c.m * c.R₁) :
