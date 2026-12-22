@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,582 files**, **44,505 theorems and lemmas**, **912,652 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,583 files**, **44,518 theorems and lemmas**, **912,882 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,342 files, 39,985 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,343 files, 39,998 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,342 files, 39,985 theorems/lemmas, 809,923 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,343 files, 39,998 theorems/lemmas, 810,152 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -583,6 +583,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`InfiniteWhole.lean`](../lean/mathlib/Unification/InfiniteWhole.lean) (149 theorems) — The Continuum Fluid Whole Has No Finite Record (Infinite-Matrix Law, Measurement Time, and Synchronisation) — The full 3D Fourier triad law on finitely supported modes over `ℤ³` and matrix multiplication on...
 - [`Interlock.lean`](../lean/mathlib/Unification/Interlock.lean) (21 theorems) — Cut-Clock Interlock: Reversible Whole, `d = 3` Maintenance, `Re^(9/4)` Clock Advance, and Horizon Cap — This module proves the first genuine multi-domain interlock theorem (`cut_clock_interlock`), together...
 - [`InterlockChains.lean`](../lean/mathlib/Unification/InterlockChains.lean) (18 theorems) — Genuine Single-Conclusion Cross-Domain Interlock Chains (`I1–I3`) — This module replaces the audited conjunction bundles (`CrossDomainInterlock.*_bundle`, `Chain.unification_bundle`, `Spine.*_bundle`) with...
+- [`IsotropyFromSync.lean`](../lean/mathlib/Unification/IsotropyFromSync.lean) (13 theorems) — Isotropy from synchronisation — Premises (`docs/ONTOLOGY.md`): 0 (a tick is a collapse), 1 and 6 (each registration keeps its own count; two share time only as far as they register each other), 13...
 - [`Jacobson.lean`](../lean/mathlib/Unification/Jacobson.lean) (27 theorems) — Jacobson's Thermodynamic Derivation of Einstein's Equation (1995) — This module formalizes the logical structure of Jacobson's 1995 argument.
 - [`Jamming/Isostatic.lean`](../lean/mathlib/Unification/Jamming/Isostatic.lean) (17 theorems) — Isostatic jamming — Maxwell counting for frictionless packings uses a rank bound for linear maps with kernel dimension `globalMotions d`. The count does not establish geometric rigidity.
 - [`JitterCapacity.lean`](../lean/mathlib/Unification/JitterCapacity.lean) (8 theorems) — Timing jitter and bits per slow cycle — The timing model places ordered marks in `[0, T)`. Each mark can be read anywhere in its closed radius-`σ` window.
@@ -1458,7 +1459,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,507 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,508 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
