@@ -13,6 +13,8 @@ case "$VERIFY_PART" in
   *) echo "VERIFY_PART must be all, build or audit" >&2; exit 2 ;;
 esac
 if [[ "$VERIFY_PART" != audit ]]; then
+  # Fails before the build if the physics side has grown past tools/scoreboard.json.
+  python3 ../../tools/scoreboard.py
   lake build
 fi
 # Scan nested modules, including the QuantumClassical spectral rank port.

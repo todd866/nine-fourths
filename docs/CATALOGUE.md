@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,555 files**, **44,084 theorems and lemmas**, **906,234 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,555 files**, **44,062 theorems and lemmas**, **905,877 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,315 files, 39,564 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,315 files, 39,542 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,315 files, 39,564 theorems/lemmas, 803,513 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,315 files, 39,542 theorems/lemmas, 803,156 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -1188,7 +1188,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationHeat/Spent.lean`](../lean/mathlib/Unification/RegistrationHeat/Spent.lean) (17 theorems) — The field equation needs only that nothing is wasted — `field_equation_of_links` (`WholeField.lean`) takes `spent : ∀ p ∈ U, (W p).Spent`: in the limit the heat the matter takes, less what leaves the links, is...
 - [`RegistrationHeat/TickAction.lean`](../lean/mathlib/Unification/RegistrationHeat/TickAction.lean) (24 theorems) — The action of a tick — Section M of `docs/archive/REGISTRATION_HEAT_LOG.md` took one tick of a registered mode to be one full turn of its phase, and found that the horizon pricing `flux_is_lost_heat` then...
 - [`RegistrationHeat/UnboundedModes.lean`](../lean/mathlib/Unification/RegistrationHeat/UnboundedModes.lean) (37 theorems) — How much energy a prime cut can take on, and the relative entropy that costs — A cut of the prime system holds the primes of a finite set `S`, each at occupation at most `N`, with energy `Σ_p n_p log p`...
-- [`RegistrationHeat/WeakLinks.lean`](../lean/mathlib/Unification/RegistrationHeat/WeakLinks.lean) (42 theorems) — How entangled is a link? The window, the grain and the three counts — `HotSide` asks for a ball that is on the hot side and still moves at least `K` links (the window).
+- [`RegistrationHeat/WeakLinks.lean`](../lean/mathlib/Unification/RegistrationHeat/WeakLinks.lean) (20 theorems) — How entangled is a link? The three counts — Weakly entangled links pull apart three counts of a horizon crossing that `HorizonForced` compares: the forced registrations, the lost capacity and the entropy of...
 - [`RegistrationHeat/Weighted.lean`](../lean/mathlib/Unification/RegistrationHeat/Weighted.lean) (33 theorems) — A real-weighted matter count — `LostRegistrars` counts the registrations lost across a null pencil over a whole number of emitters.
 - [`RegistrationHeat/Whole.lean`](../lean/mathlib/Unification/RegistrationHeat/Whole.lean) (19 theorems) — The whole, given by its cuts, and what follows from two limits at one point — **Given.** A sequence of balls (`Ball`), cuts of one whole.
 - [`RegistrationHeat/WholeField.lean`](../lean/mathlib/Unification/RegistrationHeat/WholeField.lean) (14 theorems) — The field equation, from the links' own count and the heat — **Given.** The links' count through each surface element over a four-dimensional chart (`LinkField`). It defines the metric.

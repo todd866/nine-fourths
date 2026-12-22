@@ -1,34 +1,24 @@
-import Unification.RegistrationHeat.HotSide
 import Unification.RegistrationHeat.HorizonForced
 import Unification.RegistrationHeat.RelEntConvex
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 
 /-!
-# How entangled is a link? The window, the grain and the three counts
+# How entangled is a link? The three counts
 
-`HotSide` asks for a ball that is on the hot side and still moves at least `K` links (the window).
-There is one exactly when the first-fold ball holds at least `K E` quanta, `E` the entanglement of
-one link. Here `E` is free. Weakly entangled links make that easy, but they pull apart three counts
-of a horizon crossing that `HorizonForced` compares: the forced registrations, the lost capacity and
-the entropy of the cut. The Schmidt weight is written `s`. States are density matrices on finite
-index types. Section AO of `docs/archive/REGISTRATION_HEAT_LOG.md`.
+Weakly entangled links pull apart three counts of a horizon crossing that `HorizonForced` compares: the forced
+registrations, the lost capacity and the entropy of the cut. The Schmidt weight is written `s`. States are density matrices
+on finite index types. Section AO of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-* `window_iff_le`, `window_weak`, `weak_links_accuracy`: the window is open exactly when
-  `E ≤ q V(ℓ₁)/(K ε₀)`, so weak enough links open it to any accuracy. `links_per_planck_area`: with
-  `G` fixed there are `1/(4E)` links per area `ħG`.
 * `entropy_weak`, `info_weak`, `info_weak_eq_zero_iff`: a qubit link with weights `(1 − s, s)` has
   entanglement `h(s)` and information `ln 2 − h(s)`, which is zero only at `s = ½`. `weak_end_room`:
   its held end can gain entropy up to that information.
-* `capacity_weak`, `forced_ratio_tendsto`, `capacity_ratio_tendsto`: as `s → 0` the forced count,
-  and the capacity at any fixed `β`, become unboundedly many times the entropy. `capacity_weak_own`:
-  at the link's own temperature capacity and entropy are equal.
+* `capacity_weak_own`: at the link's own temperature capacity and entropy are equal.
 * `newtonG_ratio`, `newtonG_ratio_eq_one_iff`: Newton's constant read from the capacity and from the
   entropy agree only if the crossing end is in the cut's own state.
-* `window_four_eps`, `window_max_entangled`, `window_antitone`: the window for `d = 4` as a bound on
-  `ε₀`; it shrinks as `E` grows.
-* `mean_equation`, `mean_sub_link`, `mean_remainder_eq_zero_iff`, `mean_state_remainder_le`: means
-  over many balls. If no ball's signal reaches one link, no links move and all of the signal is
-  waste.
+* `locked_weak`, `info_weak_locked`: a weak link is a folded link, with locked energy `½ − s`.
+
+The window of ball sizes and the means over many balls were removed on 22 December 2026: the field equation now takes balls
+that shrink (`Whole`), so no single ball has to move a whole number of links. They are in commit `57e271a3`.
 -/
 
 namespace Unification.RegistrationCore.WeakLinks
@@ -37,126 +27,11 @@ open MeasurementAsErasure Matrix Filter Topology
 open Unification.RegistrationCore.ModularFlow
 open Unification.RegistrationCore.EntropyFirstLaw
 open Unification.RegistrationCore.FoldThermo
-open Unification.RegistrationCore.UnboundedModes
-open Unification.RegistrationCore.HotSide
 open Unification.EntanglementEquilibrium
 
 set_option linter.unusedSectionVars false
 
 noncomputable section
-
-/-! ## The window in terms of `E` -/
-
-section Window
-
-/-- **THEOREM** (the window with `E` free). A ball with its matter on the hot side whose signal
-moves at least `K` whole links of entanglement `E` exists exactly when
-`E ≤ q V(ℓ₁)/(K ε₀)`. -/
-theorem window_iff_le {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q E K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀)
-    (hq : 0 < q) (hE : 0 < E) (hK : 0 < K) :
-    (∃ ℓ > 0, K ≤ signal d ℓ ħ q / E ∧ ballBeta d ℓ ε₀ ħ ≤ 1) ↔
-      E ≤ q * ballVol d (foldRadius d ε₀ ħ) / ε₀ / K := by
-  rw [window_quanta hd hħ hε hq hE, le_div_iff₀ hK, mul_comm]
-
-/-- The largest link entanglement for which the window is open. -/
-def maxLinkEnt (d : ℕ) (ħ ε₀ q K : ℝ) : ℝ := q * ballVol d (foldRadius d ε₀ ħ) / ε₀ / K
-
-theorem maxLinkEnt_pos {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀)
-    (hq : 0 < q) (hK : 0 < K) : 0 < maxLinkEnt d ħ ε₀ q K := by
-  have hR : 0 < foldRadius d ε₀ ħ := by unfold foldRadius; have := Real.pi_pos; positivity
-  have := ballVol_pos hd hR
-  unfold maxLinkEnt; positivity
-
-/-- **THEOREM** (weak links open the window). For every matter density `q > 0`, unit `ε₀ > 0` and
-`K > 0` there is `E₀ > 0` such that for every link entanglement `0 < E ≤ E₀` a ball with its matter
-on the hot side moves at least `K` whole links. -/
-theorem window_weak {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀) (hq : 0 < q)
-    (hK : 0 < K) :
-    ∃ E₀ > 0, ∀ E, 0 < E → E ≤ E₀ →
-      ∃ ℓ > 0, K ≤ signal d ℓ ħ q / E ∧ ballBeta d ℓ ε₀ ħ ≤ 1 :=
-  ⟨_, maxLinkEnt_pos hd hħ hε hq hK, fun _ hE hle =>
-    (window_iff_le hd hħ hε hq hE hK).2 hle⟩
-
-/-- **THEOREM** (weak links, with a target accuracy). For every `q, ε₀ > 0` and every accuracy
-`δ > 0` there is `E₀ > 0` such that for every link entanglement `0 < E ≤ E₀` there are a ball `ℓ`
-with its matter on the hot side (`β(ℓ) ≤ 1`), a qubit prime cut `S`, a number of links `k` and a
-matter state `σ` that moves exactly the ball's signal `Q(ℓ)`, takes exactly `E k` of entanglement,
-and has rounding plus remainder `E/Q + D/Q ≤ δ`, `D = Q − E k`. -/
-theorem weak_links_accuracy {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q δ : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀)
-    (hq : 0 < q) (hδ : 0 < δ) :
-    ∃ E₀ > 0, ∀ E, 0 < E → E ≤ E₀ →
-      ∃ ℓ > 0, ballBeta d ℓ ε₀ ħ ≤ 1 ∧
-        ∃ (S : Finset Nat.Primes) (k : ℕ) (σ : DensityMatrix (Config S 1)),
-          ballBeta d ℓ ε₀ ħ *
-              (energy (cutEnergy S 1) σ - meanE (cutEnergy S 1) (ballBeta d ℓ ε₀ ħ)) =
-            signal d ℓ ħ q ∧
-          vonNeumannEntropy σ - vonNeumannEntropy (gibbs (cutEnergy S 1) (ballBeta d ℓ ε₀ ħ)) =
-            E * k ∧
-          quantumRelEnt σ (gibbs (cutEnergy S 1) (ballBeta d ℓ ε₀ ħ)) =
-            signal d ℓ ħ q - E * k ∧
-          E / signal d ℓ ħ q + (signal d ℓ ħ q - E * k) / signal d ℓ ħ q ≤ δ := by
-  set K : ℝ := 4 / δ
-  have hK : 0 < K := by positivity
-  set r : ℝ := min (δ / 2) 1
-  have hr0 : 0 < r := lt_min (by positivity) one_pos
-  have hr1 : r ≤ 1 := min_le_right _ _
-  have hrδ : r ≤ δ / 2 := min_le_left _ _
-  refine ⟨_, maxLinkEnt_pos hd hħ hε hq hK, fun E hE hle => ?_⟩
-  have hwin : K ≤ signal d (foldRadius d ε₀ ħ) ħ q / E := by
-    have h := (window_iff_le hd hħ hε hq hE hK).2 hle
-    obtain ⟨ℓ, hℓ, hKℓ, hβ⟩ := h
-    exact (window hd hħ hε hq hE).1 ⟨ℓ, hℓ, hKℓ, hβ⟩
-  obtain ⟨ℓ, hℓ, hβ, hKℓ, S, k, σ, h1, h2, h3, h4⟩ :=
-    small_ball_hot_side hd hħ hε hq hE hK hr0 hr1 hwin
-  refine ⟨ℓ, hℓ, hβ, S, k, σ, h1, h2, h3, ?_⟩
-  have hQ : 0 < signal d ℓ ħ q := by
-    have := areaDeficitCoefficient_pos hd hℓ; have := Real.pi_pos
-    unfold signal; positivity
-  have hEQ : E / signal d ℓ ħ q ≤ δ / 4 := by
-    rw [le_div_iff₀ hE] at hKℓ
-    rw [div_le_iff₀ hQ]
-    have : K * E = 4 / δ * E := rfl
-    have h' : 4 / δ * E ≤ signal d ℓ ħ q := by linarith
-    rw [div_mul_eq_mul_div, div_le_iff₀ hδ] at h'
-    nlinarith
-  have hDQ : (signal d ℓ ħ q - E * k) / signal d ℓ ħ q ≤ r + 1 / K := by
-    rw [div_le_iff₀ hQ]; exact h4
-  have hK' : 1 / K = δ / 4 := by simp only [K]; field_simp
-  linarith
-
-/-- **THEOREM** (weak links in the Schmidt weight). For every `q, ε₀, K > 0` there is `0 < s₀ ≤ ½`
-such that every qubit link with Schmidt weights `(1 − s, s)`, `0 < s ≤ s₀`, has entanglement
-`h(s) > 0` small enough for the window: a ball with its matter on the hot side moves at least `K`
-such links. -/
-theorem window_weak_lambda {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀)
-    (hq : 0 < q) (hK : 0 < K) :
-    ∃ s₀ > 0, s₀ ≤ 1 / 2 ∧ ∀ s, 0 < s → s ≤ s₀ →
-      0 < Real.binEntropy s ∧
-        ∃ ℓ > 0, K ≤ signal d ℓ ħ q / Real.binEntropy s ∧ ballBeta d ℓ ε₀ ħ ≤ 1 := by
-  have hE₀ := maxLinkEnt_pos hd hħ hε hq hK
-  have hc : ContinuousAt Real.binEntropy 0 := Real.binEntropy_continuous.continuousAt
-  obtain ⟨η, hη, hball⟩ := Metric.continuousAt_iff.1 hc _ hE₀
-  refine ⟨min (η / 2) (1 / 2), lt_min (by positivity) (by norm_num), min_le_right _ _,
-    fun s hs hle => ?_⟩
-  have hs1 : s < 1 := by linarith [min_le_right (η / 2) (1 / 2)]
-  have hpos := Real.binEntropy_pos hs hs1
-  refine ⟨hpos, (window_iff_le hd hħ hε hq hpos hK).2 ?_⟩
-  have hdist : dist s 0 < η := by
-    rw [Real.dist_eq, sub_zero, abs_of_pos hs]
-    linarith [min_le_left (η / 2) (1 / 2)]
-  have := hball hdist
-  rw [Real.binEntropy_zero, Real.dist_eq, sub_zero, abs_of_pos hpos] at this
-  exact this.le
-
-/-- **THEOREM** (the grain). With `a = 4ħG E`, that is `G = a/(4ħE)`, the links per unit area are
-`1/(4ħG E)`, and per Planck area `ħG` (`c = 1`) exactly `1/(4E)`. -/
-theorem links_per_planck_area {ħ G E : ℝ} (hħ : 0 < ħ) (hG : 0 < G) (hE : 0 < E) :
-    Unification.Jacobson.newtonG ħ (E / (4 * ħ * G * E)) = G ∧
-      1 / (4 * ħ * G * E) * (ħ * G) = 1 / (4 * E) := by
-  unfold Unification.Jacobson.newtonG
-  constructor <;> field_simp
-
-end Window
 
 /-! ## A weak link and the three counts -/
 
@@ -297,41 +172,6 @@ theorem capacity_weak_own {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
   rw [← entropy_weak h0 h1]
   exact (HorizonForced.capacity_eq_entropy_iff linkE _ _).2 rfl
 
-/-- `h(s) → 0⁺` as `s → 0⁺`. -/
-theorem binEntropy_tendsto_zero :
-    Tendsto Real.binEntropy (𝓝[>] 0) (𝓝[>] 0) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · have := Real.binEntropy_continuous.continuousAt (x := 0)
-    rw [ContinuousAt, Real.binEntropy_zero] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  · filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with s hs
-    exact Real.binEntropy_pos hs.1 hs.2
-
-/-- **THEOREM** (forced against entropy, `s → 0`). `ln 2/h(s) → ∞`: the forced count per crossing
-(equal to the capacity at the unfolded reference) is unboundedly many times the cut's entropy. -/
-theorem forced_ratio_tendsto :
-    Tendsto (fun s => Real.log 2 / Real.binEntropy s) (𝓝[>] 0) atTop := by
-  simp_rw [div_eq_mul_inv]
-  exact Tendsto.pos_mul_atTop (Real.log_pos one_lt_two) tendsto_const_nhds
-    (tendsto_inv_nhdsGT_zero.comp binEntropy_tendsto_zero)
-
-/-- **THEOREM** (capacity against entropy at every fixed `β`, `s → 0`). For every fixed reference
-`β`, `(βs + ln(1 + e^{−β}))/h(s) → ∞`. -/
-theorem capacity_ratio_tendsto (β : ℝ) :
-    Tendsto (fun s => (β * s + Real.log (1 + Real.exp (-β))) / Real.binEntropy s) (𝓝[>] 0)
-      atTop := by
-  simp_rw [div_eq_mul_inv]
-  have hc : 0 < Real.log (1 + Real.exp (-β)) :=
-    Real.log_pos (by linarith [Real.exp_pos (-β)])
-  have hnum : Tendsto (fun s => β * s + Real.log (1 + Real.exp (-β))) (𝓝[>] 0)
-      (𝓝 (Real.log (1 + Real.exp (-β)))) := by
-    have : Tendsto (fun s : ℝ => β * s + Real.log (1 + Real.exp (-β))) (𝓝 0)
-        (𝓝 (β * 0 + Real.log (1 + Real.exp (-β)))) :=
-      ((continuous_const.mul continuous_id).add continuous_const).tendsto 0
-    rw [mul_zero, zero_add] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  exact Tendsto.pos_mul_atTop hc hnum (tendsto_inv_nhdsGT_zero.comp binEntropy_tendsto_zero)
-
 /-- **THEOREM** (Newton's constant read two ways). With one area `a` per link, the entropy route has
 `G_entropy = 1/(4ħ η)` with `η = S(σ)/a` and the capacity route `G_capacity = 1/(4ħ η)` with
 `η = ⟨K_β⟩_σ/a`. For `S(σ) > 0`: `G_capacity/G_entropy = S(σ)/⟨K_β⟩_σ = S(σ)/(S(σ) + D(σ ‖ ρ_β))`.
@@ -369,70 +209,11 @@ theorem newtonG_ratio_eq_one_iff {S : Type*} [Fintype S] [DecidableEq S] [Nonemp
     field_simp at this; linarith
   · intro h; rw [h]
 
-/-- **THEOREM** (the factor for a weak link). `G_capacity/G_entropy = h(s)/(βs + ln(1 + e^{−β}))`. -/
-theorem newtonG_ratio_weak {ħ a s : ℝ} (hħ : 0 < ħ) (ha : 0 < a) (h0 : 0 < s) (h1 : s < 1)
-    (β : ℝ) :
-    Unification.Jacobson.newtonG ħ (modEnergy (gibbs linkE β) (weakEnd s) / a) /
-        Unification.Jacobson.newtonG ħ (vonNeumannEntropy (weakEnd s) / a) =
-      Real.binEntropy s / (β * s + Real.log (1 + Real.exp (-β))) := by
-  have hS : 0 < vonNeumannEntropy (weakEnd s) := by
-    rw [entropy_weak h0 h1]; exact Real.binEntropy_pos h0 h1
-  rw [newtonG_ratio linkE hħ ha β _ hS, ← HorizonForced.capacity_eq_entropy_add_relEnt,
-    capacity_weak h0 h1, entropy_weak h0 h1]
-
-/-- **THEOREM** (the factor at the unfolded reference). `G_capacity/G_entropy = h(s)/ln 2`,
-which goes to `0` as `s → 0`. -/
-theorem newtonG_ratio_unfolded {ħ a s : ℝ} (hħ : 0 < ħ) (ha : 0 < a) (h0 : 0 < s) (h1 : s < 1) :
-    Unification.Jacobson.newtonG ħ (modEnergy (gibbs linkE 0) (weakEnd s) / a) /
-        Unification.Jacobson.newtonG ħ (vonNeumannEntropy (weakEnd s) / a) =
-      Real.binEntropy s / Real.log 2 := by
-  rw [newtonG_ratio_weak hħ ha h0 h1]; norm_num
-
-/-- **THEOREM** (a horizon's lost capacity against `A/(4ħG)`). With `G = a/(4ħE)` from the
-entropy route, a horizon crossed by `A/a` links, each of capacity `C` nats, has lost capacity
-`(C/E) · A/(4ħG)`. For weak links at the unfolded reference `C/E = ln 2/h(s)`. -/
-theorem horizon_capacity_ratio {ħ a E C A : ℝ} (hħ : 0 < ħ) (ha : 0 < a) (hE : 0 < E) :
-    A / a * C = C / E * (A / (4 * ħ * Unification.Jacobson.newtonG ħ (E / a))) := by
-  unfold Unification.Jacobson.newtonG
-  field_simp
-
 end WeakLink
 
-/-! ## The two readings -/
+/-! ## The locked energy -/
 
 section Readings
-
-/-- **THEOREM** (the window as a bound on `ε₀`, `d = 4`, `c = 1`). The window is open exactly when
-`ε₀⁴ ≤ 125 q ħ³/(6π² K E)`. -/
-theorem window_four_eps {ħ ε₀ q E K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀) (hq : 0 < q) (hE : 0 < E)
-    (hK : 0 < K) :
-    (∃ ℓ > 0, K ≤ signal 4 ℓ ħ q / E ∧ ballBeta 4 ℓ ε₀ ħ ≤ 1) ↔
-      ε₀ ^ 4 ≤ 125 * q * ħ ^ 3 / (6 * Real.pi ^ 2 * K * E) := by
-  rw [window_four hħ hε hq hE]
-  have hπ := Real.pi_pos
-  rw [le_div_iff₀ (by positivity)]
-  have hc : 0 < 40 * Real.pi ^ 2 * ħ := by positivity
-  have e1 : 15 * K * E * ħ * (2 * Real.pi * ε₀) ^ 4 =
-      40 * Real.pi ^ 2 * ħ * (ε₀ ^ 4 * (6 * Real.pi ^ 2 * K * E)) := by ring
-  have e2 : 8 * Real.pi ^ 2 * q * (5 * ħ) ^ 4 = 40 * Real.pi ^ 2 * ħ * (125 * q * ħ ^ 3) := by ring
-  rw [e1, e2, mul_le_mul_iff_right₀ hc]
-
-/-- **THEOREM** (branch "maximally entangled"). For links of dimension `n ≥ 2` with `E = ln n`,
-the window in `d = 4` is `ε₀⁴ ≤ 125 q ħ³/(6π² K ln n)`. -/
-theorem window_max_entangled {ħ ε₀ q K : ℝ} {n : ℕ} (hn : 2 ≤ n) (hħ : 0 < ħ) (hε : 0 < ε₀)
-    (hq : 0 < q) (hK : 0 < K) :
-    (∃ ℓ > 0, K ≤ signal 4 ℓ ħ q / Real.log n ∧ ballBeta 4 ℓ ε₀ ħ ≤ 1) ↔
-      ε₀ ^ 4 ≤ 125 * q * ħ ^ 3 / (6 * Real.pi ^ 2 * K * Real.log n) :=
-  window_four_eps hħ hε hq (Real.log_pos (by exact_mod_cast hn)) hK
-
-/-- **THEOREM** (the window shrinks as `E` grows). If the window is open for `E'` it is open for
-every `0 < E ≤ E'`; in particular a larger link dimension `n` (`E = ln n`) only closes it. -/
-theorem window_antitone {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q E E' K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀)
-    (hq : 0 < q) (hE : 0 < E) (hEE : E ≤ E') (hK : 0 < K)
-    (h : ∃ ℓ > 0, K ≤ signal d ℓ ħ q / E' ∧ ballBeta d ℓ ε₀ ħ ≤ 1) :
-    ∃ ℓ > 0, K ≤ signal d ℓ ħ q / E ∧ ballBeta d ℓ ε₀ ħ ≤ 1 :=
-  (window_iff_le hd hħ hε hq hE hK).2
-    (hEE.trans ((window_iff_le hd hħ hε hq (hE.trans_le hEE) hK).1 h))
 
 /-- **THEOREM** (the energy a weak link has locked). The weak end holds `½ − s` level spacings
 below the unfolded state (premise 22's locked energy). -/
@@ -451,132 +232,10 @@ theorem info_weak_locked {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
 
 end Readings
 
-/-! ## Means over many balls -/
-
-section Rate
-
-variable {m : Type*} [Fintype m]
-
-/-- **THEOREM** (the link equation averaged). If every ball `i` has `E k_i = Q_i − D_i`, then for
-weights `p` the means obey `E k̄ = Q̄ − D̄`. -/
-theorem mean_equation (p Q D : m → ℝ) (k : m → ℤ) {E : ℝ}
-    (h : ∀ i, E * k i = Q i - D i) :
-    E * ∑ i, p i * k i = ∑ i, p i * Q i - ∑ i, p i * D i := by
-  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have := h i
-  linear_combination p i * this
-
-/-- **THEOREM** (the averaged remainder is at least the mean rounding). If every ball has
-`E k_i = Q_i − D_i` with `D_i ≥ 0` and integer `k_i`, then for nonnegative weights
-`D̄ ≥ E Σ p_i fract(Q_i/E)`. -/
-theorem mean_remainder_ge_fract (p Q D : m → ℝ) (k : m → ℤ) {E : ℝ} (hE : 0 < E)
-    (hp : ∀ i, 0 ≤ p i) (hD : ∀ i, 0 ≤ D i) (h : ∀ i, E * k i = Q i - D i) :
-    E * ∑ i, p i * Int.fract (Q i / E) ≤ ∑ i, p i * D i := by
-  rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ => ?_
-  have hk : k i ≤ ⌊Q i / E⌋ := by
-    rw [Int.le_floor, le_div_iff₀ hE]
-    have := h i; have := hD i; linarith
-  have hk' : (k i : ℝ) ≤ ⌊Q i / E⌋ := by exact_mod_cast hk
-  have hfr : E * Int.fract (Q i / E) = Q i - E * ⌊Q i / E⌋ := by
-    rw [Int.fract, mul_sub, mul_div_cancel₀ _ hE.ne']
-  have hDi : D i = Q i - E * k i := by have := h i; linarith
-  have : E * Int.fract (Q i / E) ≤ D i := by rw [hfr, hDi]; nlinarith
-  calc E * (p i * Int.fract (Q i / E)) = p i * (E * Int.fract (Q i / E)) := by ring
-    _ ≤ p i * D i := mul_le_mul_of_nonneg_left this (hp i)
-
-/-- **THEOREM** (nothing moves below one link). If every ball's signal is below one link, `Q_i < E`,
-and every ball obeys `E k_i = Q_i − D_i` with `D_i ≥ 0` and a whole number `k_i ≥ 0`, then every
-`k_i = 0` and `D̄ = Q̄`: the averaged remainder is the whole averaged signal. -/
-theorem mean_sub_link (p Q D : m → ℝ) (k : m → ℤ) {E : ℝ} (hE : 0 < E)
-    (hQ : ∀ i, Q i < E) (hk : ∀ i, 0 ≤ k i) (hD : ∀ i, 0 ≤ D i)
-    (h : ∀ i, E * k i = Q i - D i) :
-    (∀ i, k i = 0) ∧ ∑ i, p i * D i = ∑ i, p i * Q i := by
-  have hk0 : ∀ i, k i = 0 := by
-    intro i
-    have h1 : (k i : ℝ) < 1 := by
-      by_contra hc; push Not at hc
-      have := h i; have := hD i; have := hQ i; nlinarith
-    have : k i < 1 := by exact_mod_cast h1
-    have := hk i; omega
-  refine ⟨hk0, Finset.sum_congr rfl fun i _ => ?_⟩
-  have := h i; rw [hk0 i] at this; simp at this
-  rw [show D i = Q i by linarith]
-
-/-- **THEOREM** (when the averaged remainder vanishes). With positive weights, `D_i ≥ 0` and
-`E k_i = Q_i − D_i` in every ball, `D̄ = 0` exactly when every ball's signal is a whole number of
-links, `Q_i = E k_i`. -/
-theorem mean_remainder_eq_zero_iff (p Q D : m → ℝ) (k : m → ℤ) {E : ℝ}
-    (hp : ∀ i, 0 < p i) (hD : ∀ i, 0 ≤ D i) (h : ∀ i, E * k i = Q i - D i) :
-    ∑ i, p i * D i = 0 ↔ ∀ i, Q i = E * k i := by
-  rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ => mul_nonneg (hp i).le (hD i)]
-  constructor
-  · intro hz i
-    have := hz i (Finset.mem_univ i)
-    have hDi : D i = 0 := (mul_eq_zero.1 this).resolve_left (hp i).ne'
-    have := h i; linarith
-  · intro hq i _
-    have := h i; have := hq i
-    have hDi : D i = 0 := by linarith
-    rw [hDi, mul_zero]
-
-/-- **THEOREM** (the lower bound on the remainder, averaged). If every ball obeys
-`β₁ D_i ≥ (β − β₁) ΔS_i − c` (`UnboundedModes.relEnt_ge` with `c = β ln Z(β₁)`), then so do the
-means for any weights summing to one. -/
-theorem mean_relEnt_ge (p D dS : m → ℝ) {β β₁ c : ℝ} (hp : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1)
-    (h : ∀ i, (β - β₁) * dS i - c ≤ β₁ * D i) :
-    (β - β₁) * ∑ i, p i * dS i - c ≤ β₁ * ∑ i, p i * D i := by
-  have e1 : (β - β₁) * ∑ i, p i * dS i - c = ∑ i, p i * ((β - β₁) * dS i - c) := by
-    rw [Finset.mul_sum]
-    simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hp1]
-    congr 1
-    · exact Finset.sum_congr rfl fun i _ => by ring
-    · ring
-  rw [e1, Finset.mul_sum]
-  refine Finset.sum_le_sum fun i _ => ?_
-  calc p i * ((β - β₁) * dS i - c) ≤ p i * (β₁ * D i) := mul_le_mul_of_nonneg_left (h i) (hp i)
-    _ = β₁ * (p i * D i) := by ring
-
-/-- **THEOREM** (the mean state's remainder; COMPARISON: joint convexity of relative entropy).
-For a law `w` over balls with matter states `σ_i` and one faithful reference `ρ`, the remainder of
-the mean state is at most the mean remainder: `D(Σ w σ ‖ ρ) ≤ Σ w D(σ_i ‖ ρ)`. -/
-theorem mean_state_remainder_le {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (w : Landauer.ProbDist m) (σ : m → DensityMatrix ι) {ρ : DensityMatrix ι}
-    (hρ : Faithful ρ) :
-    quantumRelEnt (mixDensity w σ) ρ ≤ ∑ i, w.prob i * quantumRelEnt (σ i) ρ := by
-  have hmix : mixDensity w (fun _ => ρ) = ρ := by
-    apply DensityMatrix.ext
-    change ∑ a, ((w.prob a : ℝ) : ℂ) • ρ.mat = ρ.mat
-    rw [← Finset.sum_smul, ← Complex.ofReal_sum, w.sum_eq_one, Complex.ofReal_one, one_smul]
-  have := quantumRelEnt_mix_le w σ (fun _ => ρ) (fun _ => ker_of_faithful hρ _)
-  rwa [hmix] at this
-
-/-- **THEOREM** (a lump that moves whole links on the hot side). If a ball with `β(ℓ) ≤ 1` has
-signal at least `k E`, its matter energy is at least `k E` quanta: `q V(ℓ)/ε₀ ≥ k E`. -/
-theorem lump_quanta {d : ℕ} (hd : 2 ≤ d) {ℓ ħ ε₀ q E k : ℝ} (hℓ : 0 < ℓ) (hħ : 0 < ħ)
-    (hε : 0 < ε₀) (hq : 0 ≤ q) (hβ : ballBeta d ℓ ε₀ ħ ≤ 1)
-    (hQ : k * E ≤ signal d ℓ ħ q) :
-    k * E ≤ q * ballVol d ℓ / ε₀ := by
-  rw [signal_eq_beta_quanta hd hℓ hε.ne'] at hQ
-  have hβ0 : 0 ≤ ballBeta d ℓ ε₀ ħ := by
-    rw [ballBeta_eq hd hℓ]; have := Real.pi_pos; positivity
-  have hN : 0 ≤ q * ballVol d ℓ / ε₀ := by
-    have := ballVol_pos hd hℓ; positivity
-  nlinarith
-
-end Rate
-
 end
 
 end Unification.RegistrationCore.WeakLinks
 
-#print axioms Unification.RegistrationCore.WeakLinks.window_iff_le
-#print axioms Unification.RegistrationCore.WeakLinks.maxLinkEnt_pos
-#print axioms Unification.RegistrationCore.WeakLinks.window_weak
-#print axioms Unification.RegistrationCore.WeakLinks.weak_links_accuracy
-#print axioms Unification.RegistrationCore.WeakLinks.window_weak_lambda
-#print axioms Unification.RegistrationCore.WeakLinks.links_per_planck_area
 #print axioms Unification.RegistrationCore.WeakLinks.partition_linkE
 #print axioms Unification.RegistrationCore.WeakLinks.meanE_linkE
 #print axioms Unification.RegistrationCore.WeakLinks.exp_neg_foldBeta
@@ -593,23 +252,7 @@ end Unification.RegistrationCore.WeakLinks
 #print axioms Unification.RegistrationCore.WeakLinks.gap_weak
 #print axioms Unification.RegistrationCore.WeakLinks.capacity_weak_unfolded
 #print axioms Unification.RegistrationCore.WeakLinks.capacity_weak_own
-#print axioms Unification.RegistrationCore.WeakLinks.binEntropy_tendsto_zero
-#print axioms Unification.RegistrationCore.WeakLinks.forced_ratio_tendsto
-#print axioms Unification.RegistrationCore.WeakLinks.capacity_ratio_tendsto
 #print axioms Unification.RegistrationCore.WeakLinks.newtonG_ratio
 #print axioms Unification.RegistrationCore.WeakLinks.newtonG_ratio_eq_one_iff
-#print axioms Unification.RegistrationCore.WeakLinks.newtonG_ratio_weak
-#print axioms Unification.RegistrationCore.WeakLinks.newtonG_ratio_unfolded
-#print axioms Unification.RegistrationCore.WeakLinks.horizon_capacity_ratio
-#print axioms Unification.RegistrationCore.WeakLinks.window_four_eps
-#print axioms Unification.RegistrationCore.WeakLinks.window_max_entangled
-#print axioms Unification.RegistrationCore.WeakLinks.window_antitone
 #print axioms Unification.RegistrationCore.WeakLinks.locked_weak
 #print axioms Unification.RegistrationCore.WeakLinks.info_weak_locked
-#print axioms Unification.RegistrationCore.WeakLinks.mean_equation
-#print axioms Unification.RegistrationCore.WeakLinks.mean_remainder_ge_fract
-#print axioms Unification.RegistrationCore.WeakLinks.mean_sub_link
-#print axioms Unification.RegistrationCore.WeakLinks.mean_remainder_eq_zero_iff
-#print axioms Unification.RegistrationCore.WeakLinks.mean_relEnt_ge
-#print axioms Unification.RegistrationCore.WeakLinks.mean_state_remainder_le
-#print axioms Unification.RegistrationCore.WeakLinks.lump_quanta
