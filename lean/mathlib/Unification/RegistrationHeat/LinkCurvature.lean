@@ -4,8 +4,8 @@ import Unification.Geometry.StaticSchwarzschild
 /-!
 # Energy density is link curvature; the lapse is the count ratio
 
-Section AF of `docs/REGISTRATION_HEAT.md`, steps 2, 3, 4 and 5: the programme's reading of
-`Geometry/StaticConformal`, `Geometry/StaticWitness` and `Geometry/StaticSchwarzschild`.
+Section AF of `docs/archive/REGISTRATION_HEAT_LOG.md`, steps 2, 3, 4 and 5: the programme's reading
+of `Geometry/StaticConformal`, `Geometry/StaticWitness` and `Geometry/StaticSchwarzschild`.
 
 Premise 18: "The spatial portion of spacetime is energy being swapped around in a mode of
 oscillation that does not leave a record." Section W reads `h` off the counts of exchange links.

@@ -266,11 +266,8 @@ import Unification.RegistrationHeat.Witness
 import Unification.RegistrationHeat.MergingHorizon
 import Unification.RegistrationHeat.Weighted
 import Unification.RegistrationHeat.WitnessCovariant
-import Unification.RegistrationHeat.WitnessExtended
 import Unification.RegistrationHeat.FieldCapstone
-import Unification.RegistrationHeat.WitnessContinuum
 import Unification.RegistrationHeat.WitnessMetric
-import Unification.RegistrationHeat.WitnessCongruence
 import Unification.RegistrationHeat.WitnessFrame
 import Unification.RegistrationHeat.WitnessSplit
 import Unification.RegistrationHeat.EmitterRecord
@@ -322,7 +319,6 @@ import Unification.Geometry.StaticSchwarzschild
 import Unification.RegistrationHeat.LinkCurvature
 import Unification.Geometry.SmallBall
 import Unification.Geometry.SymmetricCentre
-import Unification.RegistrationHeat.BallDeficit
 import Unification.RegistrationHeat.HorizonForced
 import Unification.RegistrationHeat.UnboundedModes
 import Unification.RegistrationHeat.LinkHamiltonian
@@ -338,12 +334,12 @@ import Unification.RegistrationHeat.InfiniteLadder
 import Unification.RegistrationHeat.SectorArea
 import Unification.RegistrationHeat.WeakLinks
 import Unification.RegistrationHeat.IntegerLadder
-import Unification.RegistrationHeat.FoldedWhole
+import Unification.RegistrationHeat.Whole
 import Unification.Geometry.ConformalBall
 import Unification.RegistrationHeat.BallModular
-import Unification.RegistrationHeat.ThreeFaces
-import Unification.RegistrationHeat.GeometricWhole
-import Unification.RegistrationHeat.CutDirection
+import Unification.RegistrationHeat.WholePrime
+import Unification.RegistrationHeat.WholeField
+import Unification.RegistrationHeat.WholeFrame
 import Unification.RegistrationHeat.ModularCocycle
 import Unification.RegistrationHeat
 import Unification.Folds

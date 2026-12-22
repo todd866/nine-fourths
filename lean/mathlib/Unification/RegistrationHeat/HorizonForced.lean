@@ -7,10 +7,10 @@ import Unification.RegistrationHeat.AlignmentThreshold
 /-!
 # At a horizon: forced registrations, lost capacity and the entropy of the cut, on one whole
 
-Section AG of `docs/REGISTRATION_HEAT.md`. Premise 24 (author, 19 December 2026): "Light has no
-clock rate. It is a non-interacting oscillator in every way except gravity. Gravity does not
-influence anything hard enough to force a registration, except at an event horizon." With premise
-18 (at a horizon the exchange causes a dimensional collapse to a measurement, and the result is an
+Section AG of `docs/archive/REGISTRATION_HEAT_LOG.md`. Premise 24 (author, 19 December 2026): "Light
+has no clock rate. It is a non-interacting oscillator in every way except gravity. Gravity does not
+influence anything hard enough to force a registration, except at an event horizon." With premise 18
+(at a horizon the exchange causes a dimensional collapse to a measurement, and the result is an
 area) and premise 6 (the inside count runs on while the outside count stops).
 
 Three numbers were computed in three separate models and found equal for maximally entangled

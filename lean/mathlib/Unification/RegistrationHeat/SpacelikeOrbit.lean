@@ -2,13 +2,14 @@ import Mathlib
 import Unification.RegistrationHeat.FrameBlindArea
 
 /-!
-# The tilted count, from frame-blindness and additivity (section AY of `docs/REGISTRATION_HEAT.md`)
+# The tilted count, from frame-blindness and additivity
 
-Section AQ proved that an area form recording no frame is the Lorentzian area form up to one scale,
-with an INPUT: the squared count of a surface element is a quadratic form in its bivector. AQ's
-mismatch 1 noted that Binet's argument (AI) does not carry this over, because the Lorentzian unit
-set is not compact. Here the input is replaced, on spacelike elements, by two weaker statements
-about the count: it records no frame, and it is additive.
+Section AY of `docs/archive/REGISTRATION_HEAT_LOG.md`. Section AQ proved that an area form recording
+no frame is the Lorentzian area form up to one scale, with an INPUT: the squared count of a surface
+element is a quadratic form in its bivector. AQ's mismatch 1 noted that Binet's argument (AI) does
+not carry this over, because the Lorentzian unit set is not compact. Here the input is replaced, on
+spacelike elements, by two weaker statements about the count: it records no frame, and it is
+additive.
 
 A surface element is a bivector `b = (e, m)` (`AreaMetricLorentz.biv`): `e = (b₀₁, b₀₂, b₀₃)`,
 `m = (b₂₃, b₃₁, b₁₂)`. It is spacelike when `e · m = 0` and `|e|² < |m|²` (`Spacelike η`,

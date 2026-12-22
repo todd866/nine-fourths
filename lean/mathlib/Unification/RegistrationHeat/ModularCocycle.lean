@@ -3,10 +3,10 @@ import Unification.RegistrationHeat.RindlerModes
 /-!
 # A finite cut has no direction of its own (section AW)
 
-Section AW of `docs/REGISTRATION_HEAT.md`. Rung: a finite cut, faithful density matrices on `ℂ^ι`
-(`MeasurementAsErasure.DensityMatrix`, `ModularFlow.Faithful`). Nothing here is a statement about
-an infinite algebra; the infinite comparison (Connes's cocycle theorem, the `T` invariant, type III)
-is in the doc and is not formalised.
+Section AW of `docs/archive/REGISTRATION_HEAT_LOG.md`. Rung: a finite cut, faithful density matrices
+on `ℂ^ι` (`MeasurementAsErasure.DensityMatrix`, `ModularFlow.Faithful`). Nothing here is a statement
+about an infinite algebra; the infinite comparison (Connes's cocycle theorem, the `T` invariant,
+type III) is in the log and is not formalised.
 
 **§1. The modular automorphism group of a state.** For a faithful state `φ`, `φ^{it}`
 (`itPow`, built from section T's `modPow`) is a unitary (`uPow`), and the modular automorphism is

@@ -3,46 +3,23 @@ import Unification.RegistrationHeat.AreaMetricLorentz
 import Unification.Geometry
 
 /-!
-# The metric the link counts define, and its light rays
+# The metric the link counts define
 
-Section W, step 3. Section R's (iii), `LinkMetric`, says that the area change of a horizon
-pencil, `δA = c k·R k` (Raychaudhuri), is `a ×` the links the cross-section gains, to within one
-link. Here the metric is taken to be the one whose areas count exchange links, and it is shown
-that its Ricci tensor, and so the focusing that the library's light-ray theorems compute from a
-metric, is a function of the link counts alone.
+If areas count exchange links, the counts fix a Lorentzian metric. This file proves it at a point
+and over a field. So the Ricci tensor, and the focusing of light rays that is computed from it, are
+fixed by the counts too. Section W of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**§1 At a point: the Lorentzian metric is fixed exactly.**
-* `neg_not_lorentzian` (THEOREM): in `d ≥ 3`, if `g` has signature `(−, +, …, +)` then `−g` does
-  not. So the sign left open by `AreaMetricLorentz.gram_unique` is fixed by the signature.
-* `AreasCountLinks count g` (definition): a 2-plane is spacelike for `g` exactly when links cross
-  it (`count > 0`), and then its squared area is the squared count (area in units of the area per
-  link).
-* `areasCountLinks_unique` (THEOREM): two Lorentzian forms whose areas count the same links are
-  equal. `areasCountLinks_self` (THEOREM): every form's own areas satisfy it, so the hypothesis is
-  inhabited by every Lorentzian `g`.
+* `neg_not_lorentzian`: for `d ≥ 3` the signature fixes the sign of the form.
+  `lorentz_unique_exact`: two Lorentzian forms that give the same areas to spacelike planes are
+  equal.
+* `AreasCountLinks`, `areasCountLinks_unique`: at a point, the areas of a form are the link counts,
+  and two Lorentzian forms with the same counts are equal.
+* `LinkMetricField` (NAMED HYPOTHESIS): at every point the metric is Lorentzian and its areas count
+  the links. `linkMetricField_unique`, `inv_unique`, `ricci_unique`: two such metrics with the same
+  counts have the same components, inverse and Ricci tensor.
+* `areasCountLinks_self`, `linkMetricField_flat`: the hypotheses can be met.
 
-**§2 A field.** `gAt m x` is the matrix of a `Geometry.Metric` at `x`.
-* `LinkMetricField count m` (NAMED HYPOTHESIS, the content of steps 1–2 at every point): at every
-  `x`, `gAt m x` is Lorentzian and its areas count the links `count x`.
-* `linkMetricField_unique`, `inv_unique`, `ricci_unique` (THEOREMS): two smooth metrics with the same
-  link counts have the same components, the same inverse, and the same Ricci tensor. The library's
-  focusing theorems (`raychaudhuri_focusing_jet`, D¹³, any metric, first order;
-  `conformal_clausius_iff_einstein`, exact rays for `e^{2φ}η`) compute `dθ/dλ = −Ric(u,u)` from the
-  metric; with the metric fixed by the counts, that rate is a property of the counts.
-
-**§3 What then remains of `LinkMetric`: whole links.**
-* `WholeLinks` (NAMED HYPOTHESIS): each cross-section of a pencil holds the whole part of its link
-  count (`B.start k = ⌊N₀ k⌋`, `B.linksStop k = ⌊N₁ k⌋`, real counts `N₀, N₁ ≥ 0`), and `δA` is
-  `a ×` the change of the real count. The second clause is what Raychaudhuri for the link metric
-  supplies (the real count is the metric area over `a`), at the order the library proves it.
-* `linkMetric_of_wholeLinks` (THEOREM): `WholeLinks` ⇒ `LinkMetric`. The error is two roundings,
-  each in `[0, a)`, whose difference lies in `(−a, a)`.
-* `einstein_of_whole_links` (THEOREM): Einstein's equation from `NoInterior`, (ii) and `WholeLinks`.
-
-What the Lean statement of `WholeLinks` does not contain: it takes the real counts `N₀, N₁` as
-data and does not compute them as integrals of the link density over the pencil's cross-sections;
-that integral (the Crofton count of a finite surface, and the whole number of links that cross it)
-is NOT SHOWN.
+**NOT SHOWN.** That the whole links crossing a finite curved surface add up to its area.
 -/
 
 namespace Unification.RegistrationCore.LinkMetricField
@@ -50,7 +27,7 @@ namespace Unification.RegistrationCore.LinkMetricField
 open Matrix Unification.Jacobson HorizonPencil BoundaryRecord GrowingRecord LinkArea
 open Unification.RegistrationCore.AreaMetricLorentz
 
-/-! ## §1 At a point -/
+/-! ## At a point -/
 
 section Point
 
@@ -168,7 +145,7 @@ theorem areasCountLinks_unique (hd : 3 ≤ d) {count : (Fin d → ℝ) → (Fin 
 
 end Point
 
-/-! ## §2 A field of link counts -/
+/-! ## A field of link counts -/
 
 section Field
 
@@ -233,56 +210,6 @@ theorem linkMetricField_flat (d : ℕ) :
 
 end Field
 
-/-! ## §3 Whole links -/
-
-section Whole
-
-variable {d : ℕ} {H : HorizonGeometry d} {ι : Type*}
-
-/-- **NAMED HYPOTHESIS** (`WholeLinks`). On every null generator: the pencil's cross-section at
-the start holds `⌊N₀⌋` links and at the end `⌊N₁⌋` (real link counts `N₀, N₁ ≥ 0`), and the area
-change is `a ×` the change of the real count. The last clause is Raychaudhuri for the link metric
-when `a N` is that metric's cross-section area; the real counts are data here, not integrals. -/
-structure WholeLinks {L : LostRegistrars H ι} (B : BoundaryPencils L) (a : ℝ) where
-  N₀ : (Fin d → ℝ) → ℝ
-  N₁ : (Fin d → ℝ) → ℝ
-  N₀_nonneg : ∀ k, 0 ≤ N₀ k
-  N₁_nonneg : ∀ k, 0 ≤ N₁ k
-  start_whole : ∀ k, IsNull k → B.start k = ⌊N₀ k⌋₊
-  stop_whole : ∀ k, IsNull k → B.linksStop k = ⌊N₁ k⌋₊
-  area_change : ∀ k, IsNull k → H.deltaA k = a * (N₁ k - N₀ k)
-
-/-- **THEOREM** (`LinkMetric` from whole links). -/
-theorem linkMetric_of_wholeLinks {L : LostRegistrars H ι} (B : BoundaryPencils L) {a : ℝ}
-    (ha : 0 < a) (W : WholeLinks B a) : LinkMetric B a := by
-  intro k hk
-  have hgain : (B.linkGain k : ℝ) = (B.linksStop k : ℝ) - B.start k := by
-    rw [B.linkGain_eq, B.linksStop_eq]; push_cast; ring
-  rw [hgain, W.area_change k hk, W.start_whole k hk, W.stop_whole k hk]
-  have f0 := Nat.floor_le (W.N₀_nonneg k)
-  have f0' := Nat.lt_floor_add_one (W.N₀ k)
-  have f1 := Nat.floor_le (W.N₁_nonneg k)
-  have f1' := Nat.lt_floor_add_one (W.N₁ k)
-  have e : a * (W.N₁ k - W.N₀ k) - a * ((⌊W.N₁ k⌋₊ : ℝ) - ⌊W.N₀ k⌋₊) =
-      a * ((W.N₁ k - ⌊W.N₁ k⌋₊) - (W.N₀ k - ⌊W.N₀ k⌋₊)) := by ring
-  rw [e, abs_mul, abs_of_pos ha]
-  have : |(W.N₁ k - ⌊W.N₁ k⌋₊) - (W.N₀ k - ⌊W.N₀ k⌋₊)| < 1 := by
-    rw [abs_lt]; constructor <;> linarith
-  nlinarith
-
-/-- **THEOREM** (Einstein's equation from whole links). As `einstein_of_boundary_record`, with
-(iii) replaced by `WholeLinks`. -/
-theorem einstein_of_whole_links {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (B : ∀ x, BoundaryPencils (L x)) {a : ℝ}
-    (ha : 0 < a) (hR : ∀ x, (L x).Reversible) (hX : ∀ x, CrossedAreLost (B x))
-    (W : ∀ x, WholeLinks (B x) a) :
-    ∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (1 / a * Real.log 2) • F.T x :=
-  einstein_of_boundary_record hd F L B ha hR hX fun x => linkMetric_of_wholeLinks (B x) ha (W x)
-
-end Whole
-
 end Unification.RegistrationCore.LinkMetricField
 
 #print axioms Unification.RegistrationCore.LinkMetricField.minkowski_form_nonneg_of_zero
@@ -295,5 +222,3 @@ end Unification.RegistrationCore.LinkMetricField
 #print axioms Unification.RegistrationCore.LinkMetricField.inv_unique
 #print axioms Unification.RegistrationCore.LinkMetricField.ricci_unique
 #print axioms Unification.RegistrationCore.LinkMetricField.linkMetricField_flat
-#print axioms Unification.RegistrationCore.LinkMetricField.linkMetric_of_wholeLinks
-#print axioms Unification.RegistrationCore.LinkMetricField.einstein_of_whole_links

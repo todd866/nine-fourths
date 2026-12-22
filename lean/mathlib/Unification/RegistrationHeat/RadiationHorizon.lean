@@ -4,12 +4,12 @@ import Unification.RegistrationHeat.LightRecord
 /-!
 # Radiation at a horizon, and absorption as the join of light and matter
 
-Section L of `docs/REGISTRATION_HEAT.md` proved that light (the pattern the record does not read)
-keeps no count and pays no heat until it is absorbed, so that under `flux_is_lost_heat` light
-crossing a horizon unabsorbed adds nothing to `δQ`; it left open whether the horizon's ledger
-counts absorptions beyond the cut or the pricing fails for radiation. This module decides it in
-the continuum form of the horizon ledger (`HorizonPencil.ContinuumPencils`), and joins light and
-matter at absorption.
+Section L of `docs/archive/REGISTRATION_HEAT_LOG.md` proved that light (the pattern the record does
+not read) keeps no count and pays no heat until it is absorbed, so that under `flux_is_lost_heat`
+light crossing a horizon unabsorbed adds nothing to `δQ`; it left open whether the horizon's ledger
+counts absorptions beyond the cut or the pricing fails for radiation. This module decides it in the
+continuum form of the horizon ledger (`HorizonPencil.ContinuumPencils`), and joins light and matter
+at absorption.
 
 **§1. A stream crossing the pencils.** `StreamPencils`: crossings are patterns at density `N`, each
 with energy `e` along a covector `ℓ`, on a horizon geometry whose `T` is the matter they make,

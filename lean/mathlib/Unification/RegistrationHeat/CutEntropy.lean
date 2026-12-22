@@ -6,9 +6,9 @@ import Unification.RegistrationHeat.ModularFlow
 /-!
 # The entropy of a cut of the exchange, with no registration
 
-Section Z of `docs/REGISTRATION_HEAT.md`. Rung: a finite exchange, density matrices on finite index
-types (`MeasurementAsErasure.DensityMatrix`). The ontology's modes are infinite-dimensional; nothing
-here is a statement about the infinite case.
+Section Z of `docs/archive/REGISTRATION_HEAT_LOG.md`. Rung: a finite exchange, density matrices on
+finite index types (`MeasurementAsErasure.DensityMatrix`). The ontology's modes are
+infinite-dimensional; nothing here is a statement about the infinite case.
 
 **The model.** Space is exchange that leaves no record (premise 18). An exchange graph has sites `V`
 and links `L`; each link has two ends (`Bool`), each end sits at a site (`ExchangeGraph.site`) and
@@ -26,8 +26,9 @@ distribution is the sum).
 **§2. The cut.** For a region `A` (a finite set of sites), A holds the link ends at its sites.
 `cutCoeff G ψ A` is the whole's coefficient matrix across the cut `A | Aᶜ`: rows are states of A's
 ends, columns states of the other ends, and its entry is the whole's amplitude at the joined basis
-state (`cutCoeff_apply`). Its reduced state `ρ_A = reducedLeft (cutCoeff …)` is the partial trace of
-the whole's pure state over `Aᶜ` (`EntanglementSharedStructure.reducedLeft_eq_partialTraceRight`).
+state (`cutCoeff_eq_whole`). Its reduced state `ρ_A = reducedLeft (cutCoeff …)` is the partial trace
+of the whole's pure state over `Aᶜ`
+(`EntanglementSharedStructure.reducedLeft_eq_partialTraceRight`).
 
 * `cutCoeff_mul_conjTranspose`: `ρ_A` is the tensor product over links of each link's reduced state on
   the ends A holds.

@@ -6,51 +6,29 @@ import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 /-!
 # How entangled is a link? The window, the grain and the three counts
 
-Section AO of `docs/REGISTRATION_HEAT.md`. The Schmidt weight written `λ` in the docs is `s`
-here (`λ` is a Lean keyword). Rung: finite cuts (one qubit link end; AH's whole-link
-ball; finitely many balls). Standard results appear as labelled COMPARISON.
+`HotSide` asks for a ball that is on the hot side and still moves at least `K` links (the window).
+There is one exactly when the first-fold ball holds at least `K E` quanta, `E` the entanglement of
+one link. Here `E` is free. Weakly entangled links make that easy, but they pull apart three counts
+of a horizon crossing that `HorizonForced` compares: the forced registrations, the lost capacity and
+the entropy of the cut. The Schmidt weight is written `s`. States are density matrices on finite
+index types. Section AO of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-Section AL found that a ball whose matter is on the hot side and whose signal moves `K` whole links
-exists exactly when the first-fold ball holds `≥ K E` quanta `ε₀`, `E` the entanglement of one link
-(`HotSide.window_quanta`). Section Z fixes only the ratio `a/E = 4ħG`. This file works out where
-the conflict sits once `E` is free.
-
-**§1. The window in terms of `E`.** The window is open exactly when `E ≤ qV(ℓ₁)/(K ε₀)`
-(`window_iff_le`); so for every density, `ε₀` and target accuracy there is `E₀ > 0` with every
-`E ≤ E₀` meeting it (`weak_links_accuracy`), and in terms of the Schmidt weight `s` of a qubit link,
-every `s ≤ s₀` (`window_weak_lambda`). With `a = 4ħG E` the links per unit area are
-`1/(4ħG E)`, per Planck area `ħG` exactly `1/(4E)` (`links_per_planck_area`).
-
-**§2. A weak link and the three counts.** A qubit link in the pure state with Schmidt weights
-`(1 − s, s)` has crossing end `weakEnd s`, which is the cut state at `βω = ln((1 − s)/s)` of a
-two-level end (`weakEnd`, `prob_weak`): a weak link's end is a folded state, unfolded exactly at
-`s = ½` (`weakEnd_half`, `info_weak_eq_zero_iff`); its held end can gain entropy up to that
-information (`weak_end_room`), so AH's `links_only_lost` rests on the maximally mixed start. Per crossing: cut entropy `h(s)`
-(`entropy_weak`), forced count `ln 2`, information `ln 2 − h(s)` (`info_weak`), lost capacity at the
-cut's `β` `βs + ln(1 + e^{−β})` (`capacity_weak`), gap `D(σ_s ‖ ρ_β) = βs + ln(1 + e^{−β}) − h(s)`
-(`gap_weak`). As `s → 0`, forced/entropy and capacity/entropy at every fixed `β` go to infinity
-(`forced_ratio_tendsto`, `capacity_ratio_tendsto`); only the capacity measured by the link end's
-own state stays equal to the entropy (`capacity_weak_own`). Newton's constants of the two routes,
-one area per link: `G_capacity/G_entropy = S(σ)/⟨K_β⟩_σ = S/(S + D(σ ‖ ρ_β))`
-(`newtonG_ratio`, `newtonG_ratio_eq_one_iff`), for the weak link `h(s)/(βs + ln(1 + e^{−β}))`
-(`newtonG_ratio_weak`), at the unfolded reference `h(s)/ln 2` (`newtonG_ratio_unfolded`).
-
-**§3. The two readings.** Branch "maximally entangled" (`E = ln n`): in `d = 4` the window is
-`ε₀⁴ ≤ 125 q ħ³/(6π² K ln n)` (`window_four_eps`, `window_max_entangled`), smaller for larger `n`
-(`window_antitone`). Branch "weak": the window opens (§1), and a weak link holds information
-`I = ln 2 − h(s)` with locked energy `½ − s` level spacings, `I = β_s (½ − s) − D(ρ₀ ‖ σ_s)`
-(`locked_weak`, `info_weak_locked`).
-
-**§4. The rate reading.** Below one link the whole signal is remainder (`sub_link_all_remainder`).
-Over finitely many balls with weights `p_i` the whole-link equation averages to
-`E k̄ = Q̄ − D̄` (`mean_equation`), and `D̄ ≥ E · Σ p_i fract(Q_i/E)` (`mean_remainder_ge_fract`): if
-every ball's signal is below one link, `D̄ = Q̄` and `k̄ = 0` (`mean_sub_link`); `D̄ = 0` exactly
-when every ball of positive weight has signal a whole multiple of `E` (`mean_remainder_eq_zero_iff`).
-The mean state's remainder is at most the mean remainder (`mean_state_remainder_le`, joint
-convexity). A lump moving `k` links on the hot side holds at least `k E` quanta (`lump_quanta`).
-
-Named hypotheses used (none new): `ModularIsBoost` (field of `gibbsBoost`), `SectorIsArea`,
-`LinkDeficit`, `BallModularEnergy` (AH), only in §1's capstone and §4's ball statement.
+* `window_iff_le`, `window_weak`, `weak_links_accuracy`: the window is open exactly when
+  `E ≤ q V(ℓ₁)/(K ε₀)`, so weak enough links open it to any accuracy. `links_per_planck_area`: with
+  `G` fixed there are `1/(4E)` links per area `ħG`.
+* `entropy_weak`, `info_weak`, `info_weak_eq_zero_iff`: a qubit link with weights `(1 − s, s)` has
+  entanglement `h(s)` and information `ln 2 − h(s)`, which is zero only at `s = ½`. `weak_end_room`:
+  its held end can gain entropy up to that information.
+* `capacity_weak`, `forced_ratio_tendsto`, `capacity_ratio_tendsto`: as `s → 0` the forced count,
+  and the capacity at any fixed `β`, become unboundedly many times the entropy. `capacity_weak_own`:
+  at the link's own temperature capacity and entropy are equal.
+* `newtonG_ratio`, `newtonG_ratio_eq_one_iff`: Newton's constant read from the capacity and from the
+  entropy agree only if the crossing end is in the cut's own state.
+* `window_four_eps`, `window_max_entangled`, `window_antitone`: the window for `d = 4` as a bound on
+  `ε₀`; it shrinks as `E` grows.
+* `mean_equation`, `mean_sub_link`, `mean_remainder_eq_zero_iff`, `mean_state_remainder_le`: means
+  over many balls. If no ball's signal reaches one link, no links move and all of the signal is
+  waste.
 -/
 
 namespace Unification.RegistrationCore.WeakLinks
@@ -67,7 +45,7 @@ set_option linter.unusedSectionVars false
 
 noncomputable section
 
-/-! ## §1. The window in terms of `E` -/
+/-! ## The window in terms of `E` -/
 
 section Window
 
@@ -89,9 +67,9 @@ theorem maxLinkEnt_pos {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q K : ℝ} (hħ : 0 < 
   have := ballVol_pos hd hR
   unfold maxLinkEnt; positivity
 
-/-- **THEOREM** (step 1: weak links open the window). For every matter density `q > 0`, unit
-`ε₀ > 0` and `K > 0` there is `E₀ > 0` such that for every link entanglement `0 < E ≤ E₀` a ball
-with its matter on the hot side moves at least `K` whole links. -/
+/-- **THEOREM** (weak links open the window). For every matter density `q > 0`, unit `ε₀ > 0` and
+`K > 0` there is `E₀ > 0` such that for every link entanglement `0 < E ≤ E₀` a ball with its matter
+on the hot side moves at least `K` whole links. -/
 theorem window_weak {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀) (hq : 0 < q)
     (hK : 0 < K) :
     ∃ E₀ > 0, ∀ E, 0 < E → E ≤ E₀ →
@@ -99,13 +77,11 @@ theorem window_weak {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q K : ℝ} (hħ : 0 < ħ)
   ⟨_, maxLinkEnt_pos hd hħ hε hq hK, fun _ hE hle =>
     (window_iff_le hd hħ hε hq hE hK).2 hle⟩
 
-/-- **THEOREM** (step 1, capstone with a target accuracy). For every `q, ε₀ > 0` and every accuracy
-`δ > 0` there is `E₀ > 0` such that for every link entanglement `0 < E ≤ E₀` there are a ball
-`ℓ` with its matter on the hot side (`β(ℓ) ≤ 1`), a qubit prime cut `S`, a number of links `k` and
-a matter state `σ` that moves exactly the ball's signal `Q(ℓ)`, takes exactly `E k` of
-entanglement, and has rounding plus remainder `E/Q + D/Q ≤ δ`, `D = Q − E k`. With
-`HotSide.einstein_relative` (under `SectorIsArea`, `LinkDeficit a`, `BallModularEnergy`) the
-relative error of Einstein's time–time equation in that ball is then at most `δ`. -/
+/-- **THEOREM** (weak links, with a target accuracy). For every `q, ε₀ > 0` and every accuracy
+`δ > 0` there is `E₀ > 0` such that for every link entanglement `0 < E ≤ E₀` there are a ball `ℓ`
+with its matter on the hot side (`β(ℓ) ≤ 1`), a qubit prime cut `S`, a number of links `k` and a
+matter state `σ` that moves exactly the ball's signal `Q(ℓ)`, takes exactly `E k` of entanglement,
+and has rounding plus remainder `E/Q + D/Q ≤ δ`, `D = Q − E k`. -/
 theorem weak_links_accuracy {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q δ : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀)
     (hq : 0 < q) (hδ : 0 < δ) :
     ∃ E₀ > 0, ∀ E, 0 < E → E ≤ E₀ →
@@ -148,7 +124,7 @@ theorem weak_links_accuracy {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q δ : ℝ} (hħ 
   have hK' : 1 / K = δ / 4 := by simp only [K]; field_simp
   linarith
 
-/-- **THEOREM** (step 1 in the Schmidt weight). For every `q, ε₀, K > 0` there is `0 < s₀ ≤ ½`
+/-- **THEOREM** (weak links in the Schmidt weight). For every `q, ε₀, K > 0` there is `0 < s₀ ≤ ½`
 such that every qubit link with Schmidt weights `(1 − s, s)`, `0 < s ≤ s₀`, has entanglement
 `h(s) > 0` small enough for the window: a ball with its matter on the hot side moves at least `K`
 such links. -/
@@ -172,8 +148,8 @@ theorem window_weak_lambda {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q K : ℝ} (hħ : 
   rw [Real.binEntropy_zero, Real.dist_eq, sub_zero, abs_of_pos hpos] at this
   exact this.le
 
-/-- **THEOREM** (the grain). With `a = 4ħG E` (section Z: `G = a/(4ħE)`) the links per unit area
-are `1/(4ħG E)`, and per Planck area `ħG` (`c = 1`) exactly `1/(4E)`. -/
+/-- **THEOREM** (the grain). With `a = 4ħG E`, that is `G = a/(4ħE)`, the links per unit area are
+`1/(4ħG E)`, and per Planck area `ħG` (`c = 1`) exactly `1/(4E)`. -/
 theorem links_per_planck_area {ħ G E : ℝ} (hħ : 0 < ħ) (hG : 0 < G) (hE : 0 < E) :
     Unification.Jacobson.newtonG ħ (E / (4 * ħ * G * E)) = G ∧
       1 / (4 * ħ * G * E) * (ħ * G) = 1 / (4 * E) := by
@@ -182,7 +158,7 @@ theorem links_per_planck_area {ħ G E : ℝ} (hħ : 0 < ħ) (hG : 0 < G) (hE : 0
 
 end Window
 
-/-! ## §2. A weak link and the three counts -/
+/-! ## A weak link and the three counts -/
 
 section WeakLink
 
@@ -251,8 +227,8 @@ theorem entropy_weak {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
 theorem weakEnd_half : weakEnd (1 / 2) = unfolded linkE := by
   rw [weakEnd, foldBeta]; norm_num
 
-/-- **THEOREM** (information per crossing). `I(σ_s) = ln 2 − h(s)`: the forced count `ln 2` less
-the entanglement (AG's `forced_eq_entropy_add_info'`). -/
+/-- **THEOREM** (information per crossing). `I(σ_s) = ln 2 − h(s)`: the forced count `ln 2` less the
+entanglement. -/
 theorem info_weak {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
     info linkE (weakEnd s) = Real.log 2 - Real.binEntropy s := by
   have h := HorizonForced.forced_eq_entropy_add_info' linkE (weakEnd s)
@@ -277,10 +253,10 @@ theorem info_weak_eq_zero_iff {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
     · linarith
   · rintro rfl; norm_num
 
-/-- **THEOREM** (a weak link's end can gain entanglement). For every state `τ` of the two-level
-end, `S(τ) − S(σ_s) ≤ ln 2 − h(s) = I(σ_s)`, with equality exactly when `τ` is unfolded. A held end
-that starts maximally mixed (AH's `WholeLinkBall`, AD's `maxEnt_end_scalar`) can only lose
-entropy; a weak link's held end can gain up to its information. -/
+/-- **THEOREM** (a weak link's end can gain entanglement). For every state `τ` of the two-level end,
+`S(τ) − S(σ_s) ≤ ln 2 − h(s) = I(σ_s)`, with equality exactly when `τ` is unfolded. A held end that
+starts maximally mixed can only lose entropy (`CutStationarity.finite_sign`); a weak link's held end
+can gain up to its information. -/
 theorem weak_end_room {s : ℝ} (h0 : 0 < s) (h1 : s < 1) (τ : DensityMatrix (Fin 2)) :
     vonNeumannEntropy τ - vonNeumannEntropy (weakEnd s) ≤ info linkE (weakEnd s) ∧
       (vonNeumannEntropy τ - vonNeumannEntropy (weakEnd s) = info linkE (weakEnd s) ↔
@@ -356,10 +332,10 @@ theorem capacity_ratio_tendsto (β : ℝ) :
     exact this.mono_left nhdsWithin_le_nhds
   exact Tendsto.pos_mul_atTop hc hnum (tendsto_inv_nhdsGT_zero.comp binEntropy_tendsto_zero)
 
-/-- **THEOREM** (Newton's constants of the two routes, general). With one area `a` per link, the
-entropy route has `G_entropy = 1/(4ħ η)` with `η = S(σ)/a` (section Z) and the capacity route
-`G_capacity = 1/(4ħ η)` with `η = ⟨K_β⟩_σ/a` (section AC). For `S(σ) > 0`:
-`G_capacity/G_entropy = S(σ)/⟨K_β⟩_σ = S(σ)/(S(σ) + D(σ ‖ ρ_β))`. -/
+/-- **THEOREM** (Newton's constant read two ways). With one area `a` per link, the entropy route has
+`G_entropy = 1/(4ħ η)` with `η = S(σ)/a` and the capacity route `G_capacity = 1/(4ħ η)` with
+`η = ⟨K_β⟩_σ/a`. For `S(σ) > 0`: `G_capacity/G_entropy = S(σ)/⟨K_β⟩_σ = S(σ)/(S(σ) + D(σ ‖ ρ_β))`.
+-/
 theorem newtonG_ratio {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S] (E : S → ℝ)
     {ħ a : ℝ} (hħ : 0 < ħ) (ha : 0 < a) (β : ℝ) (σ : DensityMatrix S)
     (hS : 0 < vonNeumannEntropy σ) :
@@ -422,7 +398,7 @@ theorem horizon_capacity_ratio {ħ a E C A : ℝ} (hħ : 0 < ħ) (ha : 0 < a) (h
 
 end WeakLink
 
-/-! ## §3. The two readings -/
+/-! ## The two readings -/
 
 section Readings
 
@@ -465,8 +441,8 @@ theorem locked_weak {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
   rw [locked, weakEnd, energy_gibbs, energy_gibbs, meanE_weak h0 h1, meanE_linkE]
   norm_num
 
-/-- **THEOREM** (information is locked energy, for a weak link). `ln 2 − h(s) =
-β_s (½ − s) − D(ρ₀ ‖ σ_s)` (section Y's `info_eq_locked` at `β_s`). -/
+/-- **THEOREM** (information is locked energy, for a weak link).
+`ln 2 − h(s) = β_s (½ − s) − D(ρ₀ ‖ σ_s)` (`FoldThermo.info_eq_locked` at `β_s`). -/
 theorem info_weak_locked {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
     Real.log 2 - Real.binEntropy s =
       foldBeta s * (1 / 2 - s) - quantumRelEnt (unfolded linkE) (weakEnd s) := by
@@ -475,35 +451,14 @@ theorem info_weak_locked {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
 
 end Readings
 
-/-! ## §4. The rate reading -/
+/-! ## Means over many balls -/
 
 section Rate
 
-/-- **THEOREM** (below one link the whole signal is remainder). In AH's whole-link ball, under
-`SectorIsArea` and `BallModularEnergy`, in a rest frame whose signal is below one link,
-`Q_u < E`: no link moves and `D(σ_u ‖ ρ) = Q_u`. -/
-theorem sub_link_all_remainder {d : ℕ} {A ι : Type*} [Fintype A] [DecidableEq A] [Nonempty A]
-    [Fintype ι] [DecidableEq ι] (B : WholeLinkBall d A ι) (hA : B.SectorIsArea)
-    (hK : B.BallModularEnergy) {u : Fin d → ℝ} (hu : IsRestFrame u)
-    (hQ : signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X) < B.E) :
-    B.linkGain u = 0 ∧ B.remainder u = signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X) := by
-  have hrem := remainder_eq B hA hK hu
-  have hD : 0 ≤ B.remainder u := relEnt_nonneg B.faithful _
-  have hle := B.links_only_lost hA hu
-  have hE := B.E_pos
-  have hge : -1 < B.linkGain u := by
-    have : (-1 : ℝ) < B.linkGain u := by
-      by_contra hc; push Not at hc
-      nlinarith
-    exact_mod_cast this
-  have h0 : B.linkGain u = 0 := by omega
-  refine ⟨h0, ?_⟩
-  rw [hrem, h0]; simp
-
 variable {m : Type*} [Fintype m]
 
-/-- **THEOREM** (the whole-link equation averaged). If every ball `i` has
-`E k_i = Q_i − D_i`, then for weights `p` the means obey `E k̄ = Q̄ − D̄`. -/
+/-- **THEOREM** (the link equation averaged). If every ball `i` has `E k_i = Q_i − D_i`, then for
+weights `p` the means obey `E k̄ = Q̄ − D̄`. -/
 theorem mean_equation (p Q D : m → ℝ) (k : m → ℤ) {E : ℝ}
     (h : ∀ i, E * k i = Q i - D i) :
     E * ∑ i, p i * k i = ∑ i, p i * Q i - ∑ i, p i * D i := by
@@ -531,10 +486,9 @@ theorem mean_remainder_ge_fract (p Q D : m → ℝ) (k : m → ℤ) {E : ℝ} (h
   calc E * (p i * Int.fract (Q i / E)) = p i * (E * Int.fract (Q i / E)) := by ring
     _ ≤ p i * D i := mul_le_mul_of_nonneg_left this (hp i)
 
-/-- **THEOREM** (the rate reading fails below one link). If every ball's signal is below one
-link, `Q_i < E`, and every ball obeys the whole-link equation with `D_i ≥ 0` and
-`k_i ≥ 0`, then every `k_i = 0`, `k̄ = 0` and `D̄ = Q̄`: the averaged remainder is the whole
-averaged signal. -/
+/-- **THEOREM** (nothing moves below one link). If every ball's signal is below one link, `Q_i < E`,
+and every ball obeys `E k_i = Q_i − D_i` with `D_i ≥ 0` and a whole number `k_i ≥ 0`, then every
+`k_i = 0` and `D̄ = Q̄`: the averaged remainder is the whole averaged signal. -/
 theorem mean_sub_link (p Q D : m → ℝ) (k : m → ℤ) {E : ℝ} (hE : 0 < E)
     (hQ : ∀ i, Q i < E) (hk : ∀ i, 0 ≤ k i) (hD : ∀ i, 0 ≤ D i)
     (h : ∀ i, E * k i = Q i - D i) :
@@ -550,9 +504,9 @@ theorem mean_sub_link (p Q D : m → ℝ) (k : m → ℤ) {E : ℝ} (hE : 0 < E)
   have := h i; rw [hk0 i] at this; simp at this
   rw [show D i = Q i by linarith]
 
-/-- **THEOREM** (when the averaged remainder vanishes). With positive weights on every ball,
-`D_i ≥ 0` and the whole-link equation in every ball, `D̄ = 0` exactly when every ball's signal is a
-whole number of links, `Q_i = E k_i`. -/
+/-- **THEOREM** (when the averaged remainder vanishes). With positive weights, `D_i ≥ 0` and
+`E k_i = Q_i − D_i` in every ball, `D̄ = 0` exactly when every ball's signal is a whole number of
+links, `Q_i = E k_i`. -/
 theorem mean_remainder_eq_zero_iff (p Q D : m → ℝ) (k : m → ℤ) {E : ℝ}
     (hp : ∀ i, 0 < p i) (hD : ∀ i, 0 ≤ D i) (h : ∀ i, E * k i = Q i - D i) :
     ∑ i, p i * D i = 0 ↔ ∀ i, Q i = E * k i := by
@@ -567,9 +521,9 @@ theorem mean_remainder_eq_zero_iff (p Q D : m → ℝ) (k : m → ℤ) {E : ℝ}
     have hDi : D i = 0 := by linarith
     rw [hDi, mul_zero]
 
-/-- **THEOREM** (AH's bound, averaged). If every ball obeys `β₁ D_i ≥ (β − β₁) ΔS_i − c`
-(`UnboundedModes.relEnt_ge` with `c = β ln Z(β₁)`), then so do the means for any weights summing
-to one. -/
+/-- **THEOREM** (the lower bound on the remainder, averaged). If every ball obeys
+`β₁ D_i ≥ (β − β₁) ΔS_i − c` (`UnboundedModes.relEnt_ge` with `c = β ln Z(β₁)`), then so do the
+means for any weights summing to one. -/
 theorem mean_relEnt_ge (p D dS : m → ℝ) {β β₁ c : ℝ} (hp : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1)
     (h : ∀ i, (β - β₁) * dS i - c ≤ β₁ * D i) :
     (β - β₁) * ∑ i, p i * dS i - c ≤ β₁ * ∑ i, p i * D i := by
@@ -652,7 +606,6 @@ end Unification.RegistrationCore.WeakLinks
 #print axioms Unification.RegistrationCore.WeakLinks.window_antitone
 #print axioms Unification.RegistrationCore.WeakLinks.locked_weak
 #print axioms Unification.RegistrationCore.WeakLinks.info_weak_locked
-#print axioms Unification.RegistrationCore.WeakLinks.sub_link_all_remainder
 #print axioms Unification.RegistrationCore.WeakLinks.mean_equation
 #print axioms Unification.RegistrationCore.WeakLinks.mean_remainder_ge_fract
 #print axioms Unification.RegistrationCore.WeakLinks.mean_sub_link

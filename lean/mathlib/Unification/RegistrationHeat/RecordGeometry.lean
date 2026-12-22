@@ -3,71 +3,39 @@ import Unification.RegistrationHeat.MergingHorizon
 import Unification.CancellationMeet
 
 /-!
-# The record's cut: what a cross-section of the derived-dimension record holds, and what crosses it
+# The record's cut: what a cross-section of a lattice record holds, and what crosses it
 
-`CancellationMeet` derives the record's dimension: a record that cannot cancel does `n^m`
-registrations, packed at unit speed in `D` dimensions into `V = n^{mD/(D+1)}` cells with crossing
-time `T = V^{1/D} = n^{m/(D+1)}`, and its cell count is the whole's `n^w` exactly when
-`D = w/(m − w)` (`coincidence_iff_dim`; `D = 3` at `m = 3`, `w = 9/4`). Here the smallest lattice
-model of such a record is built, its cut (a `(D − 1)`-dimensional slice) is counted, and the counts
-are put into the vocabulary of `ArrivalBalance`.
+A record that cannot cancel does `n^m` registrations. Packed at unit speed in `D` dimensions it has
+`V = n^{mD/(D+1)}` cells and crossing time `n^{m/(D+1)}` (`CancellationMeet`). This file builds the
+smallest lattice model of such a record. It counts the cut, a slice of dimension `D − 1`, and what
+crosses it, and compares both with the registrars a horizon cross-section gains.
 
-**§1 The lattice record.** Cells `Fin D → Fin T`, `T^D` of them (`card_cell`). The cut at position
-`j` along an axis has `T^{D−1}` cells (`card_cut`); the `T` cuts partition the record
-(`sum_card_cut`). Registrations are carried by signals (`Site e T = ℤ × (Fin e → Fin T)`,
-`D = e + 1`) that move at most one cell per step along the axis (`UnitSpeed`), at most one per cell
-per step (`OnePerCell`). THEOREMS: a crossing lands in the cut (`UnitSpeed.lands`); each cut cell
-is crossed at most once per step (`crossingsAt_le_one`); at most `T^{D−1}` registrations cross per
-step (`crossings_le`), at most `n T^{D−1}` over `n` steps, at most `T^D = V` over a crossing time
-(`crossings_crossingTime_le`). The bound is attained: the record sweeping across a cut at unit
-speed (`sweep`) has exactly one crossing per cut cell per step for `T` steps (`sweep_one_per_cell`,
-`sweep_crossings`), every registration crosses exactly once (`sweep_crosses_once`), and `V`
-registrations cross in one crossing time (`sweep_total`); it saturates the packing law
-(`sweep_saturates_packing`).
-
-**§2 The exponents.** With `T = n^{m/(D+1)}`, the cut has `n^{m(D−1)/(D+1)}` cells (`cut_rpow`):
-`n^{3/2}` at `m = D = 3` (`cutExp_three_three`), not `n²`; `n²` would need `D = 5`
-(`cutExp_three_eq_two_iff`). Cut cells times crossing time is the volume (`cutExp_add_timeExp`), so
-the crossings through one cut over one crossing time are the whole's count exactly when
-`D = w/(m − w)` (`crossingTime_flux_eq_whole_iff`). Registrations held against cut cells:
-`V = A^{D/(D−1)}` (`volume_eq_cut_pow`), not an area law for any `D > 1`
-(`record_not_area_law`), and on a local horizon such a law forces `δA = 0`
-(`record_law_vanish`). Registrations crossing per step against cut cells: at most one per cell,
-one per cell at saturation, at every `D`.
-
-**§3 In the vocabulary of `ArrivalBalance`.** The per-step identity is about registrars *held*;
-`CellsAreRegistrars` is about registrars *gained*. A cut of fixed size, as `CrossSection.lattice`,
-gains nothing (`fixed_gained_zero`), exists only where `δA = 0` on the cone
-(`fixed_deltaA_zero`), satisfies `CellsAreRegistrars C c` only for `c = 0` (`fixed_cells_iff`),
-misses the sweep's crossings by all of them (`fixed_misses_sweep`), and balances only with no
-crossing (`fixed_balance_iff`). A cut that gains one registrar per cell per step doubles every
-step (`gain_eq_cells_iff_doubling`), and a bounded one is empty (`bounded_doubling_zero`). The
-identification of the record's crossings with the cross-section's registrars is
-**NAMED HYPOTHESIS** `CrossingsAreRegistrars L C X`; for some `X` it is equivalent, given the heat
-law, to the balance and to `CellsAreRegistrars C L.arrivals` (`exists_crossings_iff_balance`,
-`crossings_iff_cells`): it restates the hypothesis, it does not replace it. With it, Einstein's
-equation at `σ` (`einstein_of_crossings`). Whatever carries a ray's arrivals across a lattice cut
-has steps × cut cells growing at least as `t²` along the ray (`lattice_grows_along_ray`).
-
-**§4 Dimension from the horizon side.** The `t²` of `quadratic_bounded_vanish` is the degree of the
-quadratic forms `δA = c k·Rk` and `δQ = κc k·Tk` in the generator, in every dimension
-(`horizon_quadratic_every_dim`); the balance and Einstein's equation are inhabited in every
-spacetime dimension `≥ 3` (`arrival_inhabited`). A power `t^e` is quadratic along a ray only for
-`e = 2` (`pow_quadratic_iff`): under the reading "the ray parameter is the record's linear size",
-the cut's cells `T^{D−1}` match for `D = 3` and the crossings over a crossing time `T^D` for `D = 2`
-(`cut_quadratic_iff`, `crossingTime_quadratic_iff`). The horizon side selects no dimension.
-
-**§5 σ.** One registrar per cell of side `a`: `σ = 1/a²` and `G_N = a²/(4ħ ln 2)`
-(`lattice_sigma`, `lattice_newtonG`); `a = 1` in units of the step at unit speed gives
-`G_N = 1/(4ħ ln 2)`; Newton's constant is matched exactly when `a = 2 √(ħ G ln 2)`
-(`spacing_of_newtonG`).
+* `card_cell`, `card_cut`, `sum_card_cut`: a record of linear size `T` has `T^D` cells and `T^{D−1}`
+  in each cut, and the cuts partition it.
+* `crossings_le`, `crossings_crossingTime_le`: at unit speed and one registration per cell, at most
+  `T^{D−1}` cross per step and `T^D` per crossing time. `sweep_one_per_cell`, `sweep_total`: the
+  record sweeping across a cut attains both.
+* `cut_rpow`, `cutExp_three_three`, `crossingTime_flux_eq_whole_iff`: in powers of `n` the cut has
+  `n^{m(D−1)/(D+1)}` cells, `n^{3/2}` for `m = D = 3`. The flux of one crossing time is `n^w`
+  exactly when `w < m` and `D = w/(m − w)`.
+* `record_not_area_law`, `record_law_vanish`: for `D > 1` what the record holds is not proportional
+  to its cut.
+* `fixed_gained_zero`, `fixed_misses_sweep`, `fixed_balance_iff`: a cut of fixed size gains no
+  registrars, so the balance holds for it only if nothing crosses. `gain_eq_cells_iff_doubling`: a
+  cut that gains one registrar per cell per step doubles at every step.
+* `lattice_grows_along_ray`: what carries a null ray's arrivals across a lattice cut grows at
+  least as `t²`.
+* `cut_quadratic_iff`, `crossingTime_quadratic_iff`, `cut_and_crossingTime_not_both`: that `t²` does
+  not single out a dimension.
+* `lattice_newtonG`, `spacing_of_newtonG`: one registrar per site of spacing `a` gives
+  `G = a²/(4ħ ln 2)`. The spacing is an input.
 -/
 
 namespace Unification.RegistrationCore.RecordGeometry
 
 open Finset
 
-/-! ## §1 The lattice record -/
+/-! ## The lattice record -/
 
 section Lattice
 
@@ -294,7 +262,7 @@ theorem sweep_per_cell_total (y : Fin e → Fin T) :
 
 end Lattice
 
-/-! ## §2 The exponents of the cut -/
+/-! ## The exponents of the cut -/
 
 section Exponents
 
@@ -377,7 +345,7 @@ theorem record_law_vanish {d : ℕ} {H : Jacobson.HorizonGeometry d} {ι : Type*
 
 end Exponents
 
-/-! ## §3 In the vocabulary of `ArrivalBalance` -/
+/-! ## Against the horizon's cross-section -/
 
 section Vocabulary
 
@@ -429,14 +397,6 @@ theorem fixed_deltaA_zero (A : (Fin d → ℝ) → ℕ)
     (hA : ∀ k, IsNull k → a ^ 2 * (A k : ℝ) - a ^ 2 * (A k : ℝ) = H.deltaA k) :
     ∀ k, IsNull k → H.deltaA k = 0 :=
   (fixed_area_change_iff A).1 hA
-
-/-- **THEOREM**. A cut of fixed size satisfies `CellsAreRegistrars C c` exactly when `c` is zero on
-every null generator. -/
-theorem fixed_cells_iff (c : (Fin d → ℝ) → ℕ) :
-    CellsAreRegistrars (fixedCut ha A start stop hA) c ↔ ∀ k, IsNull k → c k = 0 := by
-  unfold CellsAreRegistrars
-  refine forall_congr' fun k => forall_congr' fun _ => ?_
-  rw [fixed_gained_zero, zero_sub, abs_neg, Nat.abs_cast, Nat.cast_lt_one]
 
 /-- **THEOREM** (counterexample: the fixed cut against the record's crossings). On every null
 generator, a cut of fixed size misses the sweep's crossings over one crossing time by all of them,
@@ -492,48 +452,9 @@ theorem bounded_doubling_zero (A : ℕ → ℕ) (h : ∀ s, A s = 2 ^ s * A 0)
   intro s
   rw [h s, h0, mul_zero]
 
-/-! ### The identification, named -/
-
-/-- **NAMED HYPOTHESIS** (the record's crossings are the cross-section's registrars). For a whole
-count `X k` of the registrations that cross the cut of the pencil's record over the pencil's
-interval: the cross-section gains them to within one registrar (`CellsAreRegistrars C X`), and they
-are the pencil's arrivals to within a bounded number along every null ray. -/
-def CrossingsAreRegistrars (L : LostRegistrars H ι) (C : CrossSection H)
-    (X : (Fin d → ℝ) → ℕ) : Prop :=
-  CellsAreRegistrars C X ∧
-    ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |(L.arrivals (t • k) : ℝ) - X (t • k)| ≤ B
+/-! ### What carries a ray's arrivals -/
 
 variable (L : LostRegistrars H ι) (C : CrossSection H)
-
-/-- **THEOREM**. With reversible emitters and the flux identification, `CrossingsAreRegistrars`
-gives the balance. -/
-theorem balance_of_crossings (hR : L.Reversible) {X : (Fin d → ℝ) → ℕ}
-    (h : CrossingsAreRegistrars L C X) : RegistrationBalance L C :=
-  (balance_iff_bounded_mismatch L hR C X h.1).2 h.2
-
-/-- **THEOREM**. The balance gives `CrossingsAreRegistrars` with the arrivals as the crossings. -/
-theorem crossings_of_balance (hB : RegistrationBalance L C) :
-    CrossingsAreRegistrars L C L.arrivals :=
-  ⟨cells_of_balance L C hB, fun _ _ => ⟨0, fun _ _ => by simp⟩⟩
-
-/-- **THEOREM** (the identification is the balance). With reversible emitters and the flux
-identification, `CrossingsAreRegistrars L C X` holds for some count `X` exactly when the balance
-holds. -/
-theorem exists_crossings_iff_balance (hR : L.Reversible) :
-    (∃ X, CrossingsAreRegistrars L C X) ↔ RegistrationBalance L C :=
-  ⟨fun ⟨_, h⟩ => balance_of_crossings L C hR h, fun hB => ⟨_, crossings_of_balance L C hB⟩⟩
-
-/-- **THEOREM** (equal in strength to `CellsAreRegistrars`). With reversible emitters and the flux
-identification, `CrossingsAreRegistrars` for some count holds exactly when
-`CellsAreRegistrars C L.arrivals` does. -/
-theorem crossings_iff_cells (hR : L.Reversible) :
-    (∃ X, CrossingsAreRegistrars L C X) ↔ CellsAreRegistrars C L.arrivals :=
-  (exists_crossings_iff_balance L C hR).trans (cells_iff_balance L hR C).symm
-
-/-- **THEOREM**. With the arrivals as the crossings the two hypotheses are the same statement. -/
-theorem crossings_arrivals_iff_cells :
-    CrossingsAreRegistrars L C L.arrivals ↔ CellsAreRegistrars C L.arrivals :=
-  ⟨fun h => h.1, fun h => ⟨h, fun _ _ => ⟨0, fun _ _ => by simp⟩⟩⟩
 
 /-- **THEOREM** (what carries a ray's arrivals across a lattice cut grows as `t²`). With reversible
 emitters and the flux identification, let the pencil of each `t k` (`k` null) have at most
@@ -565,23 +486,9 @@ theorem lattice_record_grows_along_ray (hR : L.Reversible) {k : Fin d → ℝ} (
   push_cast at h
   exact h
 
-/-- **THEOREM** (Einstein's equation from the named identification). `d ≥ 3`;
-`SpacetimeHorizonField`; at every point reversible `LostRegistrars` (named `flux_is_lost_heat`) and
-a `CrossSection` at one `σ`; at every point `CrossingsAreRegistrars` for some crossing count. Then
-Einstein's equation holds with coupling `2π/(ħ σ ln 2)`. -/
-theorem einstein_of_crossings {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (X : M → (Fin d → ℝ) → ℕ) (hc : ∀ x, CrossingsAreRegistrars (L x) (C x) (X x)) :
-    ∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x :=
-  (balance_iff_einstein hd F L C hσ hCσ hR).1 fun x =>
-    balance_of_crossings (L x) (C x) (hR x) (hc x)
-
 end Vocabulary
 
-/-! ## §4 The dimension, from the horizon side -/
+/-! ## The dimension, from the horizon side -/
 
 section HorizonDimension
 
@@ -635,7 +542,7 @@ theorem cut_and_crossingTime_not_both {b : ℝ} (hb : b ≠ 0) (D : ℕ) :
 
 end HorizonDimension
 
-/-! ## §5 σ -/
+/-! ## The spacing and Newton's constant -/
 
 section Sigma
 
@@ -716,19 +623,12 @@ end Unification.RegistrationCore.RecordGeometry
 #print axioms Unification.RegistrationCore.RecordGeometry.fixed_gained_zero
 #print axioms Unification.RegistrationCore.RecordGeometry.fixed_area_change_iff
 #print axioms Unification.RegistrationCore.RecordGeometry.fixed_deltaA_zero
-#print axioms Unification.RegistrationCore.RecordGeometry.fixed_cells_iff
 #print axioms Unification.RegistrationCore.RecordGeometry.fixed_misses_sweep
 #print axioms Unification.RegistrationCore.RecordGeometry.fixed_balance_iff
 #print axioms Unification.RegistrationCore.RecordGeometry.gain_eq_cells_iff_doubling
 #print axioms Unification.RegistrationCore.RecordGeometry.bounded_doubling_zero
-#print axioms Unification.RegistrationCore.RecordGeometry.balance_of_crossings
-#print axioms Unification.RegistrationCore.RecordGeometry.crossings_of_balance
-#print axioms Unification.RegistrationCore.RecordGeometry.exists_crossings_iff_balance
-#print axioms Unification.RegistrationCore.RecordGeometry.crossings_iff_cells
-#print axioms Unification.RegistrationCore.RecordGeometry.crossings_arrivals_iff_cells
 #print axioms Unification.RegistrationCore.RecordGeometry.lattice_grows_along_ray
 #print axioms Unification.RegistrationCore.RecordGeometry.lattice_record_grows_along_ray
-#print axioms Unification.RegistrationCore.RecordGeometry.einstein_of_crossings
 #print axioms Unification.RegistrationCore.RecordGeometry.horizon_quadratic_every_dim
 #print axioms Unification.RegistrationCore.RecordGeometry.pow_quadratic_iff
 #print axioms Unification.RegistrationCore.RecordGeometry.cut_quadratic_iff

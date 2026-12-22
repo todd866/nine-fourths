@@ -1,6 +1,6 @@
 # Does "light never absorbed does not gravitate" survive the observations?
 
-Branch `unabsorbed-light`. Inputs: [ONTOLOGY.md](ONTOLOGY.md) premises 14 to 18; [REGISTRATION_HEAT.md](REGISTRATION_HEAT.md) §L, §M, §N; `RegistrationHeat/RadiationHorizon.lean`. Scripts: [`analysis/unabsorbed_light/`](../analysis/unabsorbed_light/README.md). New Lean: `RadiationHorizon` §6 (`Expansion.*`).
+Branch `unabsorbed-light`. Inputs: [ONTOLOGY.md](ONTOLOGY.md) premises 14 to 18; [REGISTRATION_HEAT_LOG.md](archive/REGISTRATION_HEAT_LOG.md) §L, §M, §N; `RegistrationHeat/RadiationHorizon.lean`. Scripts: [`analysis/unabsorbed_light/`](../analysis/unabsorbed_light/README.md). New Lean: `RadiationHorizon` §6 (`Expansion.*`).
 
 ## Summary
 

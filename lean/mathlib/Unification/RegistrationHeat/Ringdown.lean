@@ -4,11 +4,11 @@ import Unification.RegistrationHeat.ArrivalBalance
 # Ringdown: a horizon that has not finished measuring
 
 Premise 18: the spatial portion of spacetime is energy swapped around in a mode of oscillation that
-leaves no record; at a horizon the exchange is measured, a dimensional collapse, and the record is an
-area. This module builds the reading of a ringing horizon given in `docs/REGISTRATION_HEAT.md` §Q
-(the lead's reading, a hypothesis tested here, not the author's statement): near the horizon one
-exchange mode still swings reversibly; at each label a part of it is registered at the horizon, a
-part leaves as exchange that nothing reads, and the rest swings on.
+leaves no record; at a horizon the exchange is measured, a dimensional collapse, and the record is
+an area. This module builds the reading of a ringing horizon given in
+`docs/archive/REGISTRATION_HEAT_LOG.md` §Q (a hypothesis tested here, not one of the premises): near
+the horizon one exchange mode still swings reversibly; at each label a part of it is registered at
+the horizon, a part leaves as exchange that nothing reads, and the rest swings on.
 
 **§1 The substrate model.** The exchange mode is two sites `a, b` with complex amplitudes; the
 swing is the reversible exchange `swing φ` (energy passes from one site to the other and back, angle

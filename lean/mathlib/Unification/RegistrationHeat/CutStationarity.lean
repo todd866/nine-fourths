@@ -1,60 +1,30 @@
 import Unification.RegistrationHeat.CutEquilibrium
 
 /-!
-# Stationarity from reversibility and locality
+# What a reversible change inside a region does to its links and its matter
 
-Section AD of `docs/REGISTRATION_HEAT.md`. Rung: finite cuts (density matrices on finite index
-types), as in sections T and Z. The ontology's modes are infinite-dimensional; §7 shows where the
-finite rung itself decides the answer.
+A region holds link ends and matter, and starts in a product state. This file proves that a
+reversible change of the region moves neither sector's entropy to first order, and that a whole
+change from product to product moves entropy from one to the other exactly. States are density
+matrices on finite index types. Section AD of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**The question.** Section Z proved Einstein's equation with no registration at the horizon from the
-link deficit, the ball's modular energy and `Equilibrium` (`δS_area + δS_matter = 0` in every rest
-frame). Proposal tested here: the whole changes reversibly and exchange is local, so a reversible
-change inside a ball cannot change the ball's entropy (`CutEntropy.cut_entropy_blind`); at a product
-reference the mutual information of the ball's link and matter sectors is at its minimum; so
-`δS_links + δS_matter = 0`.
-
-**§1–§3 (THEOREMS).** The tangent of a reversible change `e^{iεh}` at `ρ` is `i[h, ρ]` (`tangent`).
-It is traceless, and against anything commuting with `ρ` it has zero expectation; `ρ` commutes with
-its modular Hamiltonian, so a reversible change of a state changes neither its entropy nor its
-modular energy at first order (`tangent_entropy_hasDerivAt`, `tangent_boost_zero`). At a product
-reference `ρ_L ⊗ ρ_M`, the marginals of the tangent `i[H, ρ_L ⊗ ρ_M]` of a reversible change of the
-whole region are tangents `i[h_L, ρ_L]`, `i[h_M, ρ_M]` of the sectors alone
-(`partialTraceRight_tangent`, `partialTraceLeft_tangent`), so the link sector's entropy and the
-matter sector's entropy are each stationary (`reversible_inside_stationary`), and the matter
-variations reachable this way are exactly the `i[h, ρ_M]` (`reachable_matter_iff`). Inside a pure
-whole, changes inside and outside the region act on its state as `U ρ Uᴴ` (`reducedLeft_local`).
-
-**§4 (THEOREMS, finite).** A reversible change of the region from a product to a product moves
-entropy between the sectors exactly: `ΔS_links + ΔS_matter = 0` (`finite_equilibrium`, from
-`entropy_kron`). If the link sector starts maximally mixed, `ΔS_links ≤ 0 ≤ ΔS_matter`
-(`finite_sign`) and the matter's modular energy rises by at least its entropy gain
-(`finite_modEnergy_rises`).
-
-**§5 (THEOREMS).** A maximally mixed link sector (the held ends of maximally entangled cut links,
-`maxEnt_end_scalar`) is stationary under every first-order variation, crossing or not
-(`link_sector_stationary`); so in the state reading `Equilibrium` is `δS_matter = 0`
-(`state_reading_equilibrium_iff`).
-
-**§6 (the join to Z; OBSTRUCTION).** `ReversibleInside` (the class of variations: every matter
-variation is first-order reversible inside the ball, `reversibleInside_iff_joint`). Under it
-`δS_matter = δK = 0` (`deltaS_matter_zero`, `deltaK_zero`), `Equilibrium` is "no link gain"
-(`equilibrium_iff_no_link_gain`), and with `BallModularEnergy` the stress is `X g_ab`
-(`reversible_inside_forces_vacuum`); with the exact deficit too, `G_ab + λ g_ab = 0`
-(`reversible_inside_einstein`). The proposal's stationarity is a theorem, and it is empty: the
-variations it covers carry no matter.
-
-**§7.** `sectors_balance`: `ΔS_links + ΔS_matter = ΔS_region + ΔI` for any change; `mutualInfo_kron`.
-`finite_charge_forces_vacuum` (OBSTRUCTION at the finite rung): finite changes of a finite matter
-sector have bounded charge (`charge_bound`), and the ball's modular energy in every rest frame then
-forces `T_ab ∝ g_ab`.
-
-**§8 (WITNESS).** Two qubits in the ball (a link end `a`, a matter mode `m`), the link's other end
-outside. The swap `a ↔ m` lowers the link sector's entropy by one link's entanglement `ln 2` and
-raises the matter's by `ln 2`, exactly, with the ball's entropy fixed (`witness_exact`). Half way
-(`(1 + i SWAP)/√2`) the sectors are correlated and `S_links + S_matter` exceeds its start by
-`3 ln 2 − (3/2) ln 3 > 0` (`witness_half_swap`). The swap's tangent moves neither sector
-(`witness_first_order`).
+* `tangent_entropy_hasDerivAt`: to first order a reversible change leaves a state's entropy alone.
+  `reversible_inside_stationary`: at a product state it leaves the links' entropy and the matter's
+  alone, each by itself. `reachable_matter_iff`: to first order it only makes reversible changes of
+  the matter.
+* `region_entropy_blind`: inside a pure whole, reversible changes inside and outside the region
+  leave its entropy unchanged.
+* `finite_equilibrium`: from product to product, `ΔS_links + ΔS_matter = 0`. `finite_sign`: links
+  that start maximally mixed can only lose. `finite_modEnergy_rises`: the matter's modular energy
+  then rises by at least its entropy gain.
+* `link_sector_stationary`: a maximally mixed link sector is stationary to first order under every
+  change.
+* `sectors_balance`: for any change, `ΔS_links + ΔS_matter = ΔS_region + ΔI`.
+* `finite_charge_forces_vacuum`: a finite matter sector takes `coef (T(u,u) + X)` in every rest
+  frame only if `T` is a multiple of the metric.
+* `witness_exact`, `witness_half_swap`, `witness_first_order`: one link end swapped with one matter
+  qubit. The swap moves exactly `ln 2`; half way the two are correlated; to first order nothing
+  moves.
 -/
 
 namespace Unification.RegistrationCore.CutStationarity
@@ -70,7 +40,7 @@ set_option linter.unusedSectionVars false
 
 noncomputable section
 
-/-! ## §1. The tangent of a reversible change -/
+/-! ## The tangent of a reversible change -/
 
 section Tangent
 
@@ -170,7 +140,7 @@ theorem scalar_entropy_hasDerivAt {ρ : DensityMatrix ι} (hf : Faithful ρ) (c 
 
 end Tangent
 
-/-! ## §2. Two sectors of one region: the link sector and the matter sector -/
+/-! ## Two sectors of one region: the link sector and the matter sector -/
 
 section Sectors
 
@@ -302,11 +272,10 @@ theorem partialTraceRight_tangent (ρL : Matrix A A ℂ) (ρM : Matrix B B ℂ)
   rw [← partialTraceRight_apply (H * (ρL ⊗ₖ ρM)), ← partialTraceRight_apply ((ρL ⊗ₖ ρM) * H),
     partialTraceRight_mul_kron, partialTraceRight_kron_mul]
 
-/-- **THEOREM** (step 1: reversible changes inside a region at a product reference). Let the region's
-joint state on (link sector) ⊗ (matter sector) be the product `ρ_L ⊗ ρ_M` of faithful states, and
-vary it along the tangent `i[H, ρ_L ⊗ ρ_M]` of any reversible change `e^{iεH}` of the region. Then
-the link sector's entropy and the matter sector's entropy each have derivative `0`, and so has their
-sum. -/
+/-- **THEOREM** (reversible changes inside a region at a product reference). Let the region's joint
+state on (link sector) ⊗ (matter sector) be the product `ρ_L ⊗ ρ_M` of faithful states, and vary it
+along the tangent `i[H, ρ_L ⊗ ρ_M]` of any reversible change `e^{iεH}` of the region. Then the link
+sector's entropy and the matter sector's entropy each have derivative `0`, and so has their sum. -/
 theorem reversible_inside_stationary {ρL : DensityMatrix A} {ρM : DensityMatrix B}
     (hL : Faithful ρL) (hM : Faithful ρM) (H : Matrix (A × B) (A × B) ℂ)
     (fam : ℝ → DensityMatrix (A × B))
@@ -333,11 +302,11 @@ theorem reversible_inside_stationary {ρL : DensityMatrix A} {ρM : DensityMatri
   rw [add_zero] at this
   exact this
 
-/-- **THEOREM** (step 3: which matter variations a reversible change of the region reaches, at first
-order). At a product reference, the matter marginals of the tangents `i[H, ρ_L ⊗ ρ_M]` of reversible
-changes of the region are exactly the tangents `i[h, ρ_M]` of reversible changes of the matter
-sector alone. `H` and `h` range over all matrices; the reversible changes are the Hermitian ones,
-and the witness `H = 1 ⊗ h` is Hermitian when `h` is. -/
+/-- **THEOREM** (which matter variations a reversible change of the region reaches, at first order).
+At a product reference, the matter marginals of the tangents `i[H, ρ_L ⊗ ρ_M]` of reversible changes
+of the region are exactly the tangents `i[h, ρ_M]` of reversible changes of the matter sector alone.
+`H` and `h` range over all matrices; the reversible changes are the Hermitian ones, and the witness
+`H = 1 ⊗ h` is Hermitian when `h` is. -/
 theorem reachable_matter_iff (ρL : DensityMatrix A) (ρM : Matrix B B ℂ) (δ : Matrix B B ℂ) :
     (∃ H : Matrix (A × B) (A × B) ℂ, partialTraceLeft (tangent H (ρL.mat ⊗ₖ ρM)) = δ) ↔
       ∃ h : Matrix B B ℂ, δ = tangent h ρM := by
@@ -356,7 +325,7 @@ theorem reachable_matter_iff (ρL : DensityMatrix A) (ρM : Matrix B B ℂ) (δ 
 
 end Sectors
 
-/-! ## §3. The region as one side of a cut of a pure whole -/
+/-! ## The region as one side of a cut of a pure whole -/
 
 section Region
 
@@ -393,7 +362,7 @@ theorem region_entropy_blind {C : Matrix Y Z ℂ} (hC : IsPureState C) {U : Matr
 
 end Region
 
-/-! ## §4. Finite changes: product to product -/
+/-! ## Finite changes: product to product -/
 
 section Finite
 
@@ -433,10 +402,9 @@ theorem entropy_kron (ρL : DensityMatrix A) (ρM : DensityMatrix B) :
     one_mul]
   rfl
 
-/-- **THEOREM** (the lead's statement, exact form). Let a reversible change `U` of a region take a
+/-- **THEOREM** (product to product, exactly). Let a reversible change `U` of a region take a
 product state `ρ_L ⊗ ρ_M` of its link and matter sectors to a product state `σ_L ⊗ σ_M`. Then the
-entropy the link sector loses is exactly the entropy the matter sector gains:
-`ΔS_L + ΔS_M = 0`. -/
+entropy the link sector loses is exactly the entropy the matter sector gains: `ΔS_L + ΔS_M = 0`. -/
 theorem finite_equilibrium (ρL σL : DensityMatrix A) (ρM σM : DensityMatrix B)
     {U : Matrix (A × B) (A × B) ℂ} (hU : Uᴴ * U = 1)
     (h : σL.mat ⊗ₖ σM.mat = U * (ρL.mat ⊗ₖ ρM.mat) * Uᴴ) :
@@ -497,16 +465,16 @@ theorem finite_modEnergy_rises [Nonempty A] (ρL σL : DensityMatrix A) (ρM σM
 
 end Finite
 
-/-! ## §5. The maximally mixed link sector -/
+/-! ## The maximally mixed link sector -/
 
 section LinkSector
 
 variable {A B : Type*} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
 
-/-- **THEOREM** (state reading: the link sector is stationary under every variation). If the link
-sector of a region's product reference `ρ_L ⊗ ρ_M` is a faithful multiple of the identity (the held
-ends of maximally entangled cut links), then along every family `ρ_L ⊗ ρ_M + ε δ` (reversible or
-not, crossing the cut or not) the link sector's entropy has derivative `0`. -/
+/-- **THEOREM** (the link sector is stationary to first order). If the link sector of a region's
+product reference `ρ_L ⊗ ρ_M` is a faithful multiple of the identity (the held ends of maximally
+entangled cut links), then along every family `ρ_L ⊗ ρ_M + ε δ` (reversible or not, crossing the cut
+or not) the link sector's entropy has derivative `0`. -/
 theorem link_sector_stationary {ρL : DensityMatrix A} {ρM : DensityMatrix B} (hL : Faithful ρL)
     (c : ℝ) (hc : ρL.mat = (c : ℂ) • (1 : Matrix A A ℂ)) (δ : Matrix (A × B) (A × B) ℂ)
     (fam : ℝ → DensityMatrix (A × B))
@@ -517,9 +485,9 @@ theorem link_sector_stationary {ρL : DensityMatrix A} {ρM : DensityMatrix B} (
   simp only [margL]
   rw [hε, partialTraceRight_add_smul, partialTraceRight_kron, ρM.trace_eq_one, one_smul]
 
-/-- **THEOREM** (state reading of `Equilibrium`). With a maximally mixed link sector, the first-order
-change of `S_links + S_matter` along any family is the first-order change of `S_matter` alone: in the
-state reading, `Equilibrium` says exactly that the matter's entropy is stationary. -/
+/-- **THEOREM** (only the matter counts to first order). With a maximally mixed link sector, the
+first-order change of `S_links + S_matter` along any family is the first-order change of `S_matter`
+alone. -/
 theorem state_reading_equilibrium_iff {ρL : DensityMatrix A} {ρM : DensityMatrix B}
     (hL : Faithful ρL) (c : ℝ) (hc : ρL.mat = (c : ℂ) • (1 : Matrix A A ℂ))
     (δ : Matrix (A × B) (A × B) ℂ) (fam : ℝ → DensityMatrix (A × B))
@@ -538,108 +506,7 @@ theorem maxEnt_end_scalar {S : Type*} [Fintype S] [DecidableEq S] :
 
 end LinkSector
 
-/-! ## §6. The join to section Z: the exchange ball -/
-
-section Ball
-
-open Unification.EntanglementEquilibrium
-open Unification.Jacobson (minkowskiMatrix basisVec basisVec_dotProduct_mulVec)
-
-variable {d : ℕ} {V L S ι : Type*} [DecidableEq V] [Fintype L] [DecidableEq L] [Fintype S]
-  [DecidableEq S] [Fintype ι] [DecidableEq ι] (B : ExchangeBall d V L S ι)
-
-/-- **CLASS OF VARIATIONS** (`ReversibleInside`). In every rest frame the ball's matter variation is,
-to first order, a reversible change of the ball: `δ_u = i[h_u, ρ]` (`h_u` any matrix; the
-reversible changes are the Hermitian `h_u`, and every conclusion below holds for all `h_u`). By `reachable_matter_iff` these
-are exactly the matter marginals of the tangents `i[H, ρ_L ⊗ ρ]` of reversible changes `e^{iεH}` of
-the whole ball (link sector and matter sector together) at a product reference
-(`reversibleInside_iff_joint`). -/
-def ReversibleInside : Prop := ∀ u, IsRestFrame u → ∃ h : Matrix ι ι ℂ, B.δ u = tangent h B.ρ.mat
-
-/-- **THEOREM**. `ReversibleInside` is the same as: every matter variation is the matter marginal of
-the tangent of a reversible change of the ball's joint state, at any product reference. -/
-theorem reversibleInside_iff_joint {A : Type*} [Fintype A] [DecidableEq A] (ρL : DensityMatrix A) :
-    ReversibleInside B ↔ ∀ u, IsRestFrame u →
-      ∃ H : Matrix (A × ι) (A × ι) ℂ, partialTraceLeft (tangent H (ρL.mat ⊗ₖ B.ρ.mat)) = B.δ u := by
-  unfold ReversibleInside
-  refine forall_congr' fun u => imp_congr_right fun _ => ?_
-  rw [reachable_matter_iff]
-
-/-- **THEOREM**. Under `ReversibleInside` the matter entropy does not change at first order. -/
-theorem deltaS_matter_zero (hR : ReversibleInside B) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    B.deltaS_matter u = 0 := by
-  obtain ⟨h, hh⟩ := hR u hu
-  unfold ExchangeBall.deltaS_matter
-  refine (tangent_entropy_hasDerivAt B.faithful h (B.fam u) ?_).deriv
-  have := B.line u
-  rwa [hh] at this
-
-/-- **THEOREM**. Under `ReversibleInside` the boost charge does not change at first order. -/
-theorem deltaK_zero (hR : ReversibleInside B) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    B.deltaK u = 0 := by
-  obtain ⟨h, hh⟩ := hR u hu
-  rw [ExchangeBall.deltaK, hh]
-  exact tangent_boost_zero B.modular h
-
-/-- **THEOREM**. Under `ReversibleInside`, `Equilibrium` holds exactly when no rest frame changes the
-number of links the ball's boundary cuts. -/
-theorem equilibrium_iff_no_link_gain (hR : ReversibleInside B) :
-    B.Equilibrium ↔ ∀ u, IsRestFrame u → B.linkGain u = 0 := by
-  unfold ExchangeBall.Equilibrium
-  refine forall_congr' fun u => imp_congr_right fun hu => ?_
-  rw [deltaS_matter_zero B hR hu, add_zero, B.deltaS_area_links]
-  constructor
-  · intro h
-    have := (mul_eq_zero.mp h).resolve_left B.E_pos.ne'
-    exact_mod_cast this
-  · intro h; rw [h]; simp
-
-/-- **THEOREM** (obstruction: reversible changes inside the ball carry only vacuum energy). Under
-`ReversibleInside` and `BallModularEnergy`, `T_ab u^a u^b = −X` in every rest frame, so the stress is
-`X g_ab`: a pure vacuum term. -/
-theorem reversible_inside_forces_vacuum (hd : 2 ≤ d) (hR : ReversibleInside B)
-    (hK : B.BallModularEnergy) : B.stress = B.X • minkowskiMatrix d := by
-  have hcoef := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hq : ∀ u, IsRestFrame u → u ⬝ᵥ (B.stress *ᵥ u) = -B.X := by
-    intro u hu
-    have h := hK u hu
-    rw [deltaK_zero B hR hu] at h
-    have := (mul_eq_zero.mp h.symm).resolve_left hcoef.ne'
-    linarith
-  have hM := symm_eq_smul_of_restFrame_bounded hd B.stress B.stress_symm |B.X|
-    fun u hu => by rw [hq u hu, abs_neg]
-  have h00 : B.stress (z0 hd) (z0 hd) = -B.X := by
-    have := hq _ (isRestFrame_time hd)
-    rwa [basisVec_dotProduct_mulVec] at this
-  rw [hM, h00, neg_neg]
-
-/-- **THEOREM** (what Einstein's equation says on reversible changes inside the ball). Under
-`ReversibleInside`, `ExactLinkDeficit`, `BallModularEnergy` and `Equilibrium`: `G_ab + λ g_ab = 0`
-and `T_ab = X g_ab`. The equation holds, with vacuum on both sides. -/
-theorem reversible_inside_einstein (hd : 2 ≤ d) (hR : ReversibleInside B)
-    (hD : B.ExactLinkDeficit) (hK : B.BallModularEnergy) (hEq : B.Equilibrium) :
-    B.einstein + B.referenceCurvature • minkowskiMatrix d = 0 ∧
-      B.stress = B.X • minkowskiMatrix d := by
-  refine ⟨?_, reversible_inside_forces_vacuum B hd hR hK⟩
-  have hcoef := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hgain := (equilibrium_iff_no_link_gain B hR).1 hEq
-  have hq : ∀ u, IsRestFrame u → B.curvQuad u = 0 := by
-    intro u hu
-    have h := hD u hu
-    rw [ExchangeBall.deltaA, hgain u hu] at h
-    simp only [Int.cast_zero, mul_zero] at h
-    have : areaDeficitCoefficient d B.ℓ * B.curvQuad u = 0 := by linarith
-    exact (mul_eq_zero.mp this).resolve_left hcoef.ne'
-  have hM := symm_eq_smul_of_restFrame_bounded hd _ B.curvQuad_symm 0
-    fun u hu => by have := hq u hu; simp only [ExchangeBall.curvQuad] at this; rw [this, abs_zero]
-  have h00 : (B.einstein + B.referenceCurvature • minkowskiMatrix d) (z0 hd) (z0 hd) = 0 := by
-    have := hq _ (isRestFrame_time hd)
-    rwa [ExchangeBall.curvQuad, basisVec_dotProduct_mulVec] at this
-  rw [hM, h00, neg_zero, zero_smul]
-
-end Ball
-
-/-! ## §7. What crosses, and finite changes of a finite matter sector -/
+/-! ## What crosses, and finite changes of a finite matter sector -/
 
 section Crossing
 
@@ -703,11 +570,10 @@ theorem charge_bound (σ : DensityMatrix ι) (K : Matrix ι ι ℂ) :
         mul_le_mul_of_nonneg_right (entry_norm_le_one σ i j) (norm_nonneg _)
     _ = ‖K j i‖ := one_mul _
 
-/-- **THEOREM** (obstruction at the finite rung: finite changes of a finite matter sector carry only
-vacuum energy). Suppose that in every rest frame `u` some state `σ_u` of a finite matter sector
-changes the charge `K` from its value at `ρ` by `coef · (T_ab u^a u^b + X)`, `coef > 0`
-(`BallModularEnergy` for finite, not first-order, changes). Then `T_ab` is a multiple of `g_ab`:
-the boosted energy density grows without bound, and a finite sector's charge cannot. -/
+/-- **THEOREM** (obstruction: finite changes of a finite matter sector carry only vacuum energy).
+Suppose that in every rest frame `u` some state `σ_u` of a finite matter sector changes the charge
+`K` from its value at `ρ` by `coef · (T_ab u^a u^b + X)`, `coef > 0`. Then `T_ab` is a multiple of
+`g_ab`: the boosted energy density grows without bound, and a finite sector's charge cannot. -/
 theorem finite_charge_forces_vacuum {d : ℕ} (hd : 2 ≤ d) (T : Matrix (Fin d) (Fin d) ℝ)
     (hT : T.IsSymm) (X coef : ℝ) (hcoef : 0 < coef) (ρ : DensityMatrix ι) (K : Matrix ι ι ℂ)
     (σ : (Fin d → ℝ) → DensityMatrix ι)
@@ -731,7 +597,7 @@ theorem finite_charge_forces_vacuum {d : ℕ} (hd : 2 ≤ d) (T : Matrix (Fin d)
 
 end FiniteCharge
 
-/-! ## §8. Witness: two qubits in the ball, one outside -/
+/-! ## Witness: two qubits in the ball, one outside -/
 
 namespace Witness
 
@@ -952,10 +818,9 @@ theorem witness_exact :
   · rw [ballAfter, region_entropy_blind wC_pure swapU_unitary' one_unitary]; rfl
 
 /-- **THEOREM** (witness, half way). After the half swap `(1 + i SWAP)/√2` the ball's entropy is
-still `ln 2`, but the two sectors are correlated: `S_links + S_matter` exceeds its starting value
-`ln 2` by `3 ln 2 − (3/2) ln 3 > 0`, the mutual information of the two sectors. On the way the
-equality `ΔS_links + ΔS_matter = 0` fails; it holds at the end, where the state is a product
-again. -/
+unchanged, but `S_links + S_matter` is above its starting value: the two sectors are correlated. On
+the way the equality `ΔS_links + ΔS_matter = 0` fails. It holds at the end, where the state is a
+product again (`witness_exact`). -/
 theorem witness_half_swap :
     vonNeumannEntropy ballMid = vonNeumannEntropy ballBefore ∧
       vonNeumannEntropy (margL ballBefore) + vonNeumannEntropy (margM ballBefore) <
@@ -1013,12 +878,6 @@ end Unification.RegistrationCore.CutStationarity
 #print axioms Unification.RegistrationCore.CutStationarity.link_sector_stationary
 #print axioms Unification.RegistrationCore.CutStationarity.state_reading_equilibrium_iff
 #print axioms Unification.RegistrationCore.CutStationarity.maxEnt_end_scalar
-#print axioms Unification.RegistrationCore.CutStationarity.reversibleInside_iff_joint
-#print axioms Unification.RegistrationCore.CutStationarity.deltaS_matter_zero
-#print axioms Unification.RegistrationCore.CutStationarity.deltaK_zero
-#print axioms Unification.RegistrationCore.CutStationarity.equilibrium_iff_no_link_gain
-#print axioms Unification.RegistrationCore.CutStationarity.reversible_inside_forces_vacuum
-#print axioms Unification.RegistrationCore.CutStationarity.reversible_inside_einstein
 #print axioms Unification.RegistrationCore.CutStationarity.mutualInfo_kron
 #print axioms Unification.RegistrationCore.CutStationarity.sectors_balance
 #print axioms Unification.RegistrationCore.CutStationarity.entry_norm_le_one

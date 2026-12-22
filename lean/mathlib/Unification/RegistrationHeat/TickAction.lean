@@ -4,13 +4,13 @@ import Unification.RegistrationHeat.LightSubstrate
 /-!
 # The action of a tick
 
-Section M of `docs/REGISTRATION_HEAT.md` took one tick of a registered mode to be one full turn of
-its phase, and found that the horizon pricing `flux_is_lost_heat` then holds exactly when a tick
-carries the action `ħ ln 2 / 2π` (`MatterSubstrate.energyIsTickCost_iff_action`), failing for one
-quantum per mode by the factor `4π² / ln 2` (`MatterSubstrate.one_quantum_ticks`). The programme's
-tick is not a turn: it is a registration, a merge of histories by a finite record
-(`RegistrationCore.tick_iff_collapse`), priced at Landauer's floor `k_B T ln 2`. This module
-redoes the count with that tick.
+Section M of `docs/archive/REGISTRATION_HEAT_LOG.md` took one tick of a registered mode to be one
+full turn of its phase, and found that the horizon pricing `flux_is_lost_heat` then holds exactly
+when a tick carries the action `ħ ln 2 / 2π` (`MatterSubstrate.energyIsTickCost_iff_action`),
+failing for one quantum per mode by the factor `4π² / ln 2` (`MatterSubstrate.one_quantum_ticks`).
+The programme's tick is not a turn: it is a registration, a merge of histories by a finite record
+(`RegistrationCore.tick_iff_collapse`), priced at Landauer's floor `k_B T ln 2`. This module redoes
+the count with that tick.
 
 **§1. A turn is not a registration.** On a reversible whole the record of an overwrite cut merges
 the same number of bits at every step after the first (`overwrite_merge_uniform`,

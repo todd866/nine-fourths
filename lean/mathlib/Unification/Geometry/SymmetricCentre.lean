@@ -4,12 +4,12 @@ import Unification.Geometry.SmallBall
 /-!
 # The Einstein tensor at the centre of a maximally symmetric conformal metric
 
-Section AE of `docs/REGISTRATION_HEAT.md`, step 3. The four-dimensional spacetime of constant
-curvature `κ` (de Sitter `κ > 0`, Minkowski, anti-de Sitter `κ < 0`) is `g = e^{2φ} η` with
+Section AE of `docs/archive/REGISTRATION_HEAT_LOG.md`, step 3. The four-dimensional spacetime of
+constant curvature `κ` (de Sitter `κ > 0`, Minkowski, anti-de Sitter `κ < 0`) is `g = e^{2φ} η` with
 `φ = −ln(1 + κ η(x,x)/4)` on the region where `1 + κ η(x,x)/4 > 0`. Its `t = 0` slice is
 `h_K = (1 + K|x|²/4)^{−2} δ` with `K = κ`, the slice of constant curvature `K` of
-`Geometry/SmallBall.lean`, and `∂_t φ = 0` there (the slice has no extrinsic curvature).
-Those two statements are COMPARISON (standard), not proved here.
+`Geometry/SmallBall.lean`, and `∂_t φ = 0` there (the slice has no extrinsic curvature). Those two
+statements are COMPARISON (standard), not proved here.
 
 The library's smooth scalars are smooth on all of `ℝᵈ`, so that `φ` is not one of them. What is
 proved instead covers it: **for every conformally flat metric `e^{2φ} η` whose conformal factor has,

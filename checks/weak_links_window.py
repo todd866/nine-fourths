@@ -1,4 +1,5 @@
-"""COMPUTATION for REGISTRATION_HEAT.md section AO: the window with the link entanglement E free.
+"""COMPUTATION for section AO of docs/archive/REGISTRATION_HEAT_LOG.md: the window with the link
+entanglement E free.
 
 Lean (RegistrationHeat/WeakLinks.lean):
   window_iff_le        the window (a ball with its matter on the hot side moving >= K whole links) is

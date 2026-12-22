@@ -5,42 +5,29 @@ import Unification.Geometry.SmallBall
 /-!
 # A small ball's matter is on the hot side
 
-Section AL of `docs/REGISTRATION_HEAT.md`. Rung: finite cuts (density matrices on finite index
-types), Y's prime cuts and `M` copies of one finite system; the ball of Z/AH with its link sector
-and matter sector. The infinite prime system is not built.
+A ball of radius `ℓ` has its own flow. Matter of energy `ε₀ H` spread evenly through the ball is
+thermal for that flow at `β(ℓ) = 2π ε₀ ℓ/((d + 1) ħ)`, so `β(ℓ) ≤ 1` exactly when
+`ℓ ≤ ℓ₁ = (d + 1) ħ/(2π ε₀)`. This file shows that at such `β` the prime cuts can move any modular
+energy `Q` with a relative entropy `D` that is as small a share of `Q` as wanted. It then says when
+one ball is small enough for that and still large enough to move many links. States are density
+matrices on finite index types. Section AL of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**The unit (step 1).** The ball's conformal Killing field `ζ = ((ℓ² − r² − t²)/2ℓ) ∂_t − (rt/ℓ) ∂_r`
-solves the conformal Killing equations (`ckv_equations`), is `(ℓ/2) ∂_t` at the centre, vanishes on
-the edge with unit surface gravity (`ckv_centre_edge`), and `∫_ball ζ^t dV` is exactly Z's
-`BallModularEnergy` coefficient `Ω_{d−2} ℓ^d/(d² − 1)` (`coef_eq_integral`): the normalisation is
-fixed, no new freedom. For matter whose energy `ε₀ H` (`H = Σ n_p log p`) is spread through the ball,
-`BallModularEnergy` forces the boost charge per unit `H` to be `u = ε₀ coef/V = ε₀ ℓ/(d + 1)`
-(`ball_unit`, `ballUnit_unique`, `coef_div_vol`), so `β(ℓ) = 2π ε₀ ℓ/((d + 1) ħ)`; matter held at
-the centre would give `ε₀ ℓ/2` (`ballUnit_lt_centre`). `β(ℓ) ≤ 1` exactly when
-`ℓ ≤ ℓ₁ = (d + 1) ħ/(2π ε₀)` (`hot_iff_small`).
+* `ckv_equations`, `ckv_centre_edge`, `coef_eq_integral`: the ball's conformal Killing field, and
+  that its integral over the ball is `coef = Ω_{d−2} ℓ^d/(d² − 1)`. `ball_unit`, `ballUnit_unique`,
+  `hot_iff_small`: the unit `ε₀ ℓ/(d + 1)` this fixes, and the radius `ℓ₁`.
+* `logPartition_bounded_iff`: `ln Z` is bounded over all prime cuts exactly when `β > 1`.
+* `hot_side_room`: for `0 < β ≤ 1`, `0 < r ≤ 1` and `Q ≥ 0`, some prime cut moves `Q` with
+  `D ≤ r Q`. `hot_side_whole_links`: with an entropy gain of exactly `k` links of entanglement `E`,
+  `D = Q − E k ≤ r Q + E`.
+* `many_systems`: at any `β > 0`, enough copies of one nonconstant system also move `Q` with
+  `D ≤ r Q`.
+* `window`, `window_four`, `window_quanta`: a ball with `β(ℓ) ≤ 1` that moves at least `K` links
+  exists exactly when the ball of radius `ℓ₁` does, that is, when it holds at least `K E` quanta
+  `ε₀`.
+* `small_ball_hot_side`: these results together.
 
-**Hot side (step 2).** On the qubit prime cuts at `0 ≤ b ≤ 1`: `ln Z ≥ (1/2) Σ_{p∈S} 1/p`
-(`logPartition_cut_ge`, any `N ≥ 1`), `Var ≥ ((ln 2)²/4) Σ_{p∈S} 1/p` (`varE_cut_ge`), reference
-energy `⟨H⟩ ≥ (ln 2/2) Σ_{p∈S} 1/p` (`meanE_cut_ge`); `Σ 1/p` is unbounded (`exists_recipSum_ge`).
-`logPartition_bounded_iff`: `ln Z_{S,N}(β)` is bounded over all cuts exactly when `β > 1`. A hotter
-Gibbs state is a witness with no window (`gibbs_witness`: `D ≤ ((β − b)/β) Q`), so on the hot side
-every `Q` is moved with `D ≤ r Q` (`hot_side_room`), and with exactly `k` whole links and
-`D = Q − e k ≤ r Q + e` (`hot_side_whole_links`).
-
-**Many systems (step 3).** `ln Z`, `⟨H⟩`, `Var` and the Gibbs relative entropy add over independent
-parts (`logPartition_sum`, `meanE_sum`, `varE_sum`, `relEnt_gibbs_sum`; `copies`); for `M` copies
-of any nonconstant system at any `β > 0`, `D ≤ r Q` once `M` is large (`many_systems`).
-
-**The window (step 4).** The signal `Q(ℓ) = (2π/ħ) coef(ℓ) q`; with one link's rounding the
-relative rounding is exactly `E/Q`, one over the links moved (`rounding_relative`); links stop as
-the ball shrinks (`links_stop`); a ball with `β(ℓ) ≤ 1` and `Q/E ≥ K` exists iff `Q(ℓ₁)/E ≥ K`
-(`window`, `window_four`); equivalently the first-fold ball holds at least `K E` quanta `ε₀` of
-matter energy (`signal_eq_beta_quanta`, `window_quanta`). In the ball: `D = Q − E k` (`remainder_eq`) and the relative error of
-Einstein's time–time equation is at most `E/Q + r` (`einstein_relative`). Capstone:
-`small_ball_hot_side`.
-
-Named hypotheses used (none new): `ModularIsBoost` (field of `gibbsBoost`), `SectorIsArea`,
-`LinkDeficit`, `BallModularEnergy` (AH).
+**NOT SHOWN.** Here the ball's modular flow is taken to be its conformal flow. The infinite prime
+system is not treated.
 -/
 
 namespace Unification.RegistrationCore.HotSide
@@ -103,7 +90,7 @@ theorem relEnt_gibbs_le (E : ι → ℝ) {b β : ℝ} (hb : b ≤ β) :
   have := logPartition_tangent E hb
   nlinarith
 
-/-- **THEOREM** (step 2's witness on any cut). Let `0 < β`, `b ≤ β`, and
+/-- **THEOREM** (a witness on any cut). Let `0 < β`, `b ≤ β`, and
 `0 ≤ Q ≤ β (⟨H⟩_b − ⟨H⟩_β)`. Some Gibbs state `ρ_{b'}` with `b ≤ b' ≤ β` moves modular energy
 exactly `β Δ⟨H⟩ = Q`, with `0 ≤ D(ρ_{b'} ‖ ρ_β) ≤ ((β − b)/β) Q`. No window: the bound holds for
 every `Q` up to the energy the hotter state holds. -/
@@ -183,7 +170,6 @@ theorem relEnt_gibbs_sum (E : J → κ → ℝ) (b β : ℝ) :
     ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
 
 end Sum
-
 
 /-! ## The prime cuts on the hot side -/
 
@@ -354,10 +340,10 @@ theorem meanE_drop_ge {b β : ℝ} (hb0 : 0 ≤ b) (hbβ : b ≤ β) (hβ1 : β 
   rw [eq_div_iff hpos.ne'] at hs
   nlinarith
 
-/-- **THEOREM** (step 2: on the hot side the remainder can be made as small as wanted). For
-`0 < β ≤ 1`, every `0 < r ≤ 1` and every `Q ≥ 0` there is a qubit prime cut `S` (the proof takes
-any `S` with `Σ_{p∈S} 1/p ≥ 4Q/(r β² (log 2)²)`) and a state `σ` of it that moves modular energy
-exactly `β Δ⟨H⟩ = Q` with `0 ≤ D(σ ‖ ρ_β) ≤ r Q`. -/
+/-- **THEOREM** (on the hot side the remainder can be made as small as wanted). For `0 < β ≤ 1`,
+every `0 < r ≤ 1` and every `Q ≥ 0` there is a qubit prime cut `S` (the proof takes any `S` with
+`Σ_{p∈S} 1/p ≥ 4Q/(r β² (log 2)²)`) and a state `σ` of it that moves modular energy exactly
+`β Δ⟨H⟩ = Q` with `0 ≤ D(σ ‖ ρ_β) ≤ r Q`. -/
 theorem hot_side_room {β r Q : ℝ} (hβ0 : 0 < β) (hβ1 : β ≤ 1) (hr0 : 0 < r) (hr1 : r ≤ 1)
     (hQ : 0 ≤ Q) :
     ∃ (S : Finset Nat.Primes) (σ : DensityMatrix (Config S 1)),
@@ -428,10 +414,10 @@ theorem varE_pos (E : κ → ℝ) (hE : ∃ c d, E c ≠ E d) (b : ℝ) : 0 < va
     exact hcd (by linarith)
   · exact h
 
-/-- **THEOREM** (step 3: many systems, any `β`). Let one system's energies be nonconstant and
-`β > 0`. For every `r > 0` and `Q ≥ 0` there is `M₀` such that for every `M ≥ M₀` some state of
-`M` independent copies moves modular energy exactly `β Δ⟨H⟩ = Q` with `0 ≤ D ≤ r Q`. The modular
-energy per copy is `Q/M → 0`: AH's escape (i), on the cold side as on the hot. -/
+/-- **THEOREM** (many systems, any `β`). Let one system's energies be nonconstant and `β > 0`. For
+every `r > 0` and `Q ≥ 0` there is `M₀` such that for every `M ≥ M₀` some state of `M` independent
+copies moves modular energy exactly `β Δ⟨H⟩ = Q` with `0 ≤ D ≤ r Q`. This holds on the cold side as
+on the hot. -/
 theorem many_systems (E : κ → ℝ) (hE : ∃ c d, E c ≠ E d) {β r Q : ℝ} (hβ : 0 < β) (hr : 0 < r)
     (hQ : 0 ≤ Q) :
     ∃ M₀ : ℕ, ∀ M, M₀ ≤ M → ∃ σ : DensityMatrix (Fin M → κ),
@@ -542,10 +528,9 @@ theorem ckv_centre_edge {ℓ : ℝ} (hℓ : 0 < ℓ) :
 /-- The volume of a flat ball of radius `ℓ` in `d − 1` space dimensions, `Ω_{d−2} ℓ^{d−1}/(d − 1)`. -/
 def ballVol (d : ℕ) (ℓ : ℝ) : ℝ := unitSphereArea (d - 1) * ℓ ^ (d - 1) / ((d : ℝ) - 1)
 
-/-- **THEOREM** (`BallModularEnergy`'s coefficient is the ball's conformal Killing energy). The
-coefficient `Ω_{d−2} ℓ^d/(d² − 1)` of Z's `BallModularEnergy` is exactly
-`∫_ball ζ^t dV = ∫₀^ℓ Ω_{d−2} r^{d−2} ζ^t(0, r) dr` for the field normalised to unit surface
-gravity. So the normalisation of `ζ` is already fixed by `BallModularEnergy`: no new freedom. -/
+/-- **THEOREM** (Jacobson's coefficient is the ball's conformal Killing energy).
+`Ω_{d−2} ℓ^d/(d² − 1)` is exactly `∫_ball ζ^t dV = ∫₀^ℓ Ω_{d−2} r^{d−2} ζ^t(0, r) dr` for the field
+normalised to unit surface gravity. -/
 theorem coef_eq_integral {d : ℕ} (hd : 2 ≤ d) {ℓ : ℝ} (hℓ : 0 < ℓ) :
     ∫ r in (0 : ℝ)..ℓ, unitSphereArea (d - 1) * r ^ (d - 2) * ckvTime ℓ 0 r =
       areaDeficitCoefficient d ℓ := by
@@ -621,12 +606,11 @@ theorem ballBeta_eq {d : ℕ} (hd : 2 ≤ d) {ℓ : ℝ} (hℓ : 0 < ℓ) (ε₀
   · simp [h]
   · field_simp
 
-/-- **THEOREM** (step 1: the unit from the ball). Let the cut's energies be `E` (in units of `ε₀`)
-and set `u = ballUnit d ℓ ε₀`. Then `gibbsBoost` is `ModularIsBoost` for the cut's state at
-`β(ℓ) = 2π ε₀ ℓ/((d + 1) ħ)`, and for every state `σ` the boost charge it moves is exactly
-`BallModularEnergy`'s, `coef · ΔT_tt`, with `ΔT_tt = ε₀ Δ⟨H⟩/V` the energy density of the change
-spread through the ball. The identification of the ball's modular flow with its conformal boost
-stays `ModularIsBoost` / `BallModularEnergy` (named). -/
+/-- **THEOREM** (the unit from the ball). Let the cut's energies be `E` (in units of `ε₀`) and set
+`u = ballUnit d ℓ ε₀`. Then the inverse temperature is `β(ℓ) = 2π ε₀ ℓ/((d + 1) ħ)`, and for every
+state `σ` the boost charge it takes is exactly `coef · ΔT_tt`, with `ΔT_tt = ε₀ Δ⟨H⟩/V` the energy
+density of the change spread through the ball. That the ball's modular flow is its conformal flow is
+an input here. -/
 theorem ball_unit {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] (E : ι → ℝ) {d : ℕ}
     (hd : 2 ≤ d) {ℓ ħ : ℝ} (hℓ : 0 < ℓ) (hħ : 0 < ħ) (ε₀ : ℝ) (σ : DensityMatrix ι) :
     2 * Real.pi * ballUnit d ℓ ε₀ / ħ = 2 * Real.pi * ε₀ * ℓ / ((d + 1) * ħ) ∧
@@ -639,18 +623,17 @@ theorem ball_unit {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] (E : 
   have := (ballVol_pos hd hℓ).ne'
   field_simp
 
-/-- **THEOREM** (the unit is not free). If a boost charge per unit energy `u` reproduces
-`BallModularEnergy` for one change with `Δ⟨H⟩ ≠ 0`, then `u = ballUnit d ℓ ε₀`. -/
+/-- **THEOREM** (the unit is not free). If a boost charge per unit energy `u` gives the charge
+`coef · ΔT_tt` of one change with `Δ⟨H⟩ ≠ 0`, then `u = ballUnit d ℓ ε₀`. -/
 theorem ballUnit_unique {d : ℕ} {ℓ ε₀ u x : ℝ} (hx : x ≠ 0)
     (h : u * x = areaDeficitCoefficient d ℓ * (ε₀ * x / ballVol d ℓ)) : u = ballUnit d ℓ ε₀ := by
   rw [ballUnit]
   apply mul_right_cancel₀ hx
   rw [h]; ring
 
-/-- **THEOREM** (the lead's factor as a bound). The even spread gives `u = ε₀ ℓ/(d + 1)`; matter
-held at the centre would give `ε₀ ζ^t(0,0) = ε₀ ℓ/2`; since `0 ≤ ζ^t ≤ ℓ/2` on the ball (`ckv_centre_edge`), any
-average of `ζ^t` over a radial profile lies in between (not formalised as an average). For `d ≥ 2`, `ε₀ > 0`: the even spread is strictly
-below the centre value. -/
+/-- **THEOREM** (even spread against matter at the centre). The even spread gives
+`u = ε₀ ℓ/(d + 1)`. For `d ≥ 2` and `ε₀ > 0` this is strictly below the `ε₀ ζ^t(0,0) = ε₀ ℓ/2` of
+matter held at the centre. -/
 theorem ballUnit_lt_centre {d : ℕ} (hd : 2 ≤ d) {ℓ ε₀ : ℝ} (hℓ : 0 < ℓ) (hε : 0 < ε₀) :
     ballUnit d ℓ ε₀ < ε₀ * ckvTime ℓ 0 0 := by
   rw [ballUnit_eq hd hℓ, (ckv_centre_edge hℓ).1]
@@ -685,7 +668,7 @@ theorem hot_iff_small {d : ℕ} (hd : 2 ≤ d) {ℓ ε₀ ħ : ℝ} (hℓ : 0 < 
 
 end Unit
 
-/-! ## Step 4: the window -/
+/-! ## The window -/
 
 section Window
 
@@ -693,10 +676,9 @@ section Window
 `q = T_ab u^a u^b + X`. -/
 def signal (d : ℕ) (ℓ ħ q : ℝ) : ℝ := 2 * Real.pi / ħ * areaDeficitCoefficient d ℓ * q
 
-/-- **THEOREM** (the rounding, relative to the signal). With one link's rounding `τ = a` and
-`8πG = 2πa/(ħE)` (`WholeLinkBall.eightPiG`), the rounding term of `einstein_remainder` is the
-signal `8πG q` divided by `k = Q/E`, the number of whole links the signal moves:
-`a/coef = (E/Q) · (2πa/(ħE)) q`. -/
+/-- **THEOREM** (one link's area against the signal). The area `a` of one link per unit of the
+ball's weight is the signal `8πG q`, `8πG = 2πa/(ħE)`, divided by the number of links `Q/E` that the
+signal moves: `a/coef = (E/Q) · (2πa/(ħE)) q`. -/
 theorem rounding_relative {d : ℕ} (hd : 2 ≤ d) {ℓ ħ q a E : ℝ} (hℓ : 0 < ℓ) (hħ : 0 < ħ)
     (hq : 0 < q) (hE : 0 < E) :
     a / areaDeficitCoefficient d ℓ = E / signal d ℓ ħ q * (2 * Real.pi * a / (ħ * E) * q) := by
@@ -706,7 +688,7 @@ theorem rounding_relative {d : ℕ} (hd : 2 ≤ d) {ℓ ħ q a E : ℝ} (hℓ : 
   field_simp
 
 /-- **THEOREM** (as the ball shrinks the links stop). For `q > 0` there is `ℓ₀ > 0` such that every
-ball with `ℓ < ℓ₀` has signal below one link, `Q(ℓ) < E`: no whole link moves (AD's rounding). -/
+ball with `ℓ < ℓ₀` has signal below one link, `Q(ℓ) < E`. -/
 theorem links_stop {d : ℕ} (hd : 2 ≤ d) {ħ q E : ℝ} (hħ : 0 < ħ) (hq : 0 < q) (hE : 0 < E) :
     ∃ ℓ₀ > 0, ∀ ℓ, 0 < ℓ → ℓ < ℓ₀ → signal d ℓ ħ q < E := by
   set A := 2 * Real.pi / ħ * areaDeficitCoefficient d 1 * q
@@ -741,9 +723,9 @@ theorem signal_mono {d : ℕ} (hd : 2 ≤ d) {ℓ ℓ' ħ q : ℝ} (hℓ : 0 < �
   have h3 : 0 ≤ 2 * Real.pi / ħ := by positivity
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h2 h3) hq
 
-/-- **THEOREM** (step 4: the window). A ball whose matter is on the hot side (`β(ℓ) ≤ 1`) and whose
-signal moves at least `K` whole links (`Q/E ≥ K`, relative rounding `≤ 1/K`) exists exactly when
-the ball of the first fold already does: `K ≤ Q(ℓ₁)/E`. -/
+/-- **THEOREM** (the window). A ball whose matter is on the hot side (`β(ℓ) ≤ 1`) and whose signal
+moves at least `K` whole links (`Q/E ≥ K`, relative rounding `≤ 1/K`) exists exactly when the ball
+of the first fold already does: `K ≤ Q(ℓ₁)/E`. -/
 theorem window {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q E K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀) (hq : 0 < q)
     (hE : 0 < E) :
     (∃ ℓ > 0, K ≤ signal d ℓ ħ q / E ∧ ballBeta d ℓ ε₀ ħ ≤ 1) ↔
@@ -757,9 +739,9 @@ theorem window {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q E K : ℝ} (hħ : 0 < ħ) (h
   · intro h
     exact ⟨_, hR, h, ((hot_iff_small hd hR hε hħ).2.1).le⟩
 
-/-- **THEOREM** (step 4 in `d = 4`). With `coef = 4π ℓ⁴/15` and `ℓ₁ = 5ħ/(2π ε₀)`, the window is
-nonempty exactly when `15 K E ħ (2π ε₀)⁴ ≤ 8π² q (5ħ)⁴`, i.e.
-`q ≥ (15 K E/(8π²)) (2π/5)⁴ ε₀⁴/ħ³` (units with `c = 1`). -/
+/-- **THEOREM** (the window for `d = 4`). With `coef = 4π ℓ⁴/15` and `ℓ₁ = 5ħ/(2π ε₀)`, the window
+is nonempty exactly when `15 K E ħ (2π ε₀)⁴ ≤ 8π² q (5ħ)⁴`, i.e. `q ≥ (15 K E/(8π²)) (2π/5)⁴ ε₀⁴/ħ³`
+(units with `c = 1`). -/
 theorem window_four {ħ ε₀ q E K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀) (hq : 0 < q) (hE : 0 < E) :
     (∃ ℓ > 0, K ≤ signal 4 ℓ ħ q / E ∧ ballBeta 4 ℓ ε₀ ħ ≤ 1) ↔
       15 * K * E * ħ * (2 * Real.pi * ε₀) ^ 4 ≤ 8 * Real.pi ^ 2 * q * (5 * ħ) ^ 4 := by
@@ -783,9 +765,9 @@ theorem signal_eq_beta_quanta {d : ℕ} (hd : 2 ≤ d) {ℓ ħ ε₀ q : ℝ} (h
   rw [signal, ballBeta, ballUnit]
   field_simp
 
-/-- **THEOREM** (step 4, the window in plain terms). A ball whose matter is on the hot side and
-whose signal moves at least `K` links exists exactly when the first-fold ball `ℓ₁` holds at least
-`K E` quanta of matter energy: `K E ≤ q V(ℓ₁)/ε₀`. -/
+/-- **THEOREM** (the window in plain terms). A ball whose matter is on the hot side and whose signal
+moves at least `K` links exists exactly when the first-fold ball `ℓ₁` holds at least `K E` quanta of
+matter energy: `K E ≤ q V(ℓ₁)/ε₀`. -/
 theorem window_quanta {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q E K : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀)
     (hq : 0 < q) (hE : 0 < E) :
     (∃ ℓ > 0, K ≤ signal d ℓ ħ q / E ∧ ballBeta d ℓ ε₀ ħ ≤ 1) ↔
@@ -835,7 +817,7 @@ section PrimeLinks
 
 open Unification.Primes Unification.CondensationAxis
 
-/-- **THEOREM** (step 2 with whole links, hot side). For `0 < β ≤ 1`, `0 < r ≤ 1`, `Q ≥ 0` and a
+/-- **THEOREM** (whole links on the hot side). For `0 < β ≤ 1`, `0 < r ≤ 1`, `Q ≥ 0` and a
 link entanglement `e > 0` there is a qubit prime cut `S`, a number of links `k`, and a state `σ` of
 the cut that moves modular energy exactly `β Δ⟨H⟩ = Q`, takes exactly `k` links' entanglement,
 `ΔS = e k`, and so (first law) has remainder `D(σ ‖ ρ_β) = Q − e k`, with `Q − e k ≤ r Q + e`. -/
@@ -957,65 +939,14 @@ theorem hot_side_whole_links {β r Q e : ℝ} (hβ0 : 0 < β) (hβ1 : β ≤ 1) 
 
 end PrimeLinks
 
-/-! ## In the ball -/
+/-! ## The results together -/
 
-section InBall
-
-open UnboundedModes.WholeLinkBall
-
-variable {d : ℕ} {A ι : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype ι] [DecidableEq ι]
-  (B : WholeLinkBall d A ι)
-
-/-- **THEOREM** (the remainder is fixed by the links). Under `SectorIsArea` and `BallModularEnergy`
-the remainder in a rest frame is the signal less the links' entanglement:
-`D(σ_u ‖ ρ) = Q_u − E k`, `Q_u = (2π/ħ) coef (T(u,u) + X)`, `k = −linkGain`. -/
-theorem remainder_eq (hA : B.SectorIsArea) (hK : B.BallModularEnergy) {u : Fin d → ℝ}
-    (hu : IsRestFrame u) :
-    B.remainder u = signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X) - B.E * (-(B.linkGain u : ℝ)) := by
-  have h := B.whole_link_equation hA hu
-  rw [hK u hu] at h
-  rw [signal]; linarith
-
-/-- **THEOREM** (Einstein's time–time equation, relative error). Under `SectorIsArea`,
-`LinkDeficit a` (one link's rounding) and `BallModularEnergy`, in a rest frame with
-`q = T(u,u) + X > 0` and remainder `D ≤ r Q_u`:
-`|(G + λg)(u,u) − 8πG q| ≤ 8πG q (E/Q_u + r)`. `E/Q_u` is one over the number of whole links the
-signal moves; `r` is the matter's share. -/
-theorem einstein_relative (hd : 2 ≤ d) (hA : B.SectorIsArea) (hD : B.LinkDeficit B.a)
-    (hK : B.BallModularEnergy) {u : Fin d → ℝ} (hu : IsRestFrame u)
-    (hq : 0 < u ⬝ᵥ (B.stress *ᵥ u) + B.X) {r : ℝ}
-    (hr : B.remainder u ≤ r * signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X)) :
-    |B.curvQuad u - 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η *
-        (u ⬝ᵥ (B.stress *ᵥ u) + B.X)| ≤
-      8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) *
-        (B.E / signal d B.ℓ B.ħ (u ⬝ᵥ (B.stress *ᵥ u) + B.X) + r) := by
-  have h := B.einstein_remainder hd hA hD hK hu
-  set q := u ⬝ᵥ (B.stress *ᵥ u) + B.X
-  have hc : 0 < areaDeficitCoefficient d B.ℓ := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hE := B.E_pos
-  have ha := B.a_pos
-  have hħ := B.ħ_pos
-  have hπ := Real.pi_pos
-  have hmono : (B.a + B.a / B.E * B.remainder u) / areaDeficitCoefficient d B.ℓ ≤
-      (B.a + B.a / B.E * (r * signal d B.ℓ B.ħ q)) / areaDeficitCoefficient d B.ℓ := by
-    apply div_le_div_of_nonneg_right _ hc.le
-    have := mul_le_mul_of_nonneg_left hr (div_pos ha hE).le
-    linarith
-  refine h.trans (hmono.trans (le_of_eq ?_))
-  rw [B.eightPiG, signal]
-  field_simp
-
-end InBall
-
-/-! ## Capstone: a small ball's matter is on the hot side -/
-
-/-- **THEOREM** (steps 1, 2 and 4 together). Let `d ≥ 2`, `ħ, ε₀ > 0`, `q = T(u,u) + X > 0`, a link
-entanglement `e > 0`, `K > 0` and `0 < r ≤ 1`. If the window is open, `K ≤ Q(ℓ₁)/e`, then there is a
-ball radius `ℓ` with the ball's matter on the hot side (`β(ℓ) ≤ 1`) and signal moving at least `K`
-links, and a qubit prime cut `S`, a number of links `k` and a matter state `σ` such that: the
-modular energy moved is exactly the ball's signal `Q(ℓ) = (2π/ħ) coef q` (`BallModularEnergy`'s
-charge, with the unit `ballUnit`), the entanglement taken is exactly `k` links, `ΔS = e k`, and the
-remainder `D = Q − e k` is at most `(r + 1/K) Q`. -/
+/-- **THEOREM** (a small ball on the hot side that moves many links). Let `d ≥ 2`, `ħ, ε₀ > 0`,
+`q = T(u,u) + X > 0`, a link entanglement `e > 0`, `K > 0` and `0 < r ≤ 1`. If the window is open,
+`K ≤ Q(ℓ₁)/e`, then there is a radius `ℓ` with `β(ℓ) ≤ 1` whose signal moves at least `K` links, and
+a qubit prime cut `S`, a number of links `k` and a matter state `σ` such that: the modular energy
+moved is exactly the ball's signal `Q(ℓ) = (2π/ħ) coef q`, the entropy gained is exactly `k` links,
+`ΔS = e k`, and the remainder `D = Q − e k` is at most `(r + 1/K) Q`. -/
 theorem small_ball_hot_side {d : ℕ} (hd : 2 ≤ d) {ħ ε₀ q e K r : ℝ} (hħ : 0 < ħ) (hε : 0 < ε₀)
     (hq : 0 < q) (he : 0 < e) (hK : 0 < K) (hr0 : 0 < r) (hr1 : r ≤ 1)
     (hwin : K ≤ signal d (foldRadius d ε₀ ħ) ħ q / e) :
@@ -1098,6 +1029,4 @@ end Unification.RegistrationCore.HotSide
 #print axioms Unification.RegistrationCore.HotSide.window_quanta
 #print axioms Unification.RegistrationCore.HotSide.exists_entropy_between
 #print axioms Unification.RegistrationCore.HotSide.hot_side_whole_links
-#print axioms Unification.RegistrationCore.HotSide.remainder_eq
-#print axioms Unification.RegistrationCore.HotSide.einstein_relative
 #print axioms Unification.RegistrationCore.HotSide.small_ball_hot_side

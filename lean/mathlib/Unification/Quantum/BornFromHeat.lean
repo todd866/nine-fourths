@@ -7,9 +7,9 @@ import Mathlib.Tactic
 /-!
 # The weights of a registration: what fixes them
 
-`docs/REGISTRATION_HEAT.md`, section S. A registration is a dimensional collapse of a finite
-whole onto the alternatives of a complete registration. A **weight rule** assigns to a state of
-the whole, written in the coordinates `c : α → ℂ` of those alternatives, the weights with which
+`docs/archive/REGISTRATION_HEAT_LOG.md`, section S. A registration is a dimensional collapse of a
+finite whole onto the alternatives of a complete registration. A **weight rule** assigns to a state
+of the whole, written in the coordinates `c : α → ℂ` of those alternatives, the weights with which
 the alternatives occur in the record (`WeightRule`). Nothing here assumes the weights are
 `‖c a‖ ^ 2`.
 

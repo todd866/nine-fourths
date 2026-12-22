@@ -34,10 +34,10 @@ places the horizon theorems need it, and checked against an existing geometry.
   whole cone, exactly when the action per tick is `ħ ln 2 / 2π`. `FluxIsBoostEnergy` is no longer
   separate: the matter that crosses is the matter that makes `T`.
 * `MatterPencils.area_law_iff`, `MatterPencils.balance_not_from_patterns`: the area law
-  (equivalently, given the heat law, `CellsAreRegistrars` and the balance) is
-  `N (ℓ·k)²/τ₀ = σ k·R k`. The left side is fixed by the patterns, the right by the curvature;
-  the same patterns on the geometry with `2R` carry the same count, and at most one of the two
-  balances when the count is nonzero. Matter as tied-up amplitude does not supply the balance.
+  (equivalently, given the heat law, the balance) is `N (ℓ·k)²/τ₀ = σ k·R k`. The left side is fixed
+  by the patterns, the right by the curvature; the same patterns on the geometry with `2R` carry the
+  same count, and at most one of the two balances when the count is nonzero. Matter as tied-up
+  amplitude does not supply the balance.
 
 **§4. A non-circular instance against the metric witness `g = e^{2x⁰} η`.** The matter is given
 first: patterns at rest, each with conserved tied-up energy `E` (`MatterSubstrate.tied_flowAmp`,
@@ -214,9 +214,8 @@ def doubled : MatterPencils (geometryWithRicci H ((2 : ℝ) • H.R) (H.R_symm.s
 
 /-- **THEOREM** (obstruction: tied-up matter does not supply the balance). On a null `k` that the
 patterns cross, the area law with density `σ` cannot hold both on `H` and on the geometry with
-`2R`, which carries the same patterns, the same `T` and the same count. So `CellsAreRegistrars`
-(equivalent to the balance given the heat law, `cells_iff_balance`) is not a consequence of the
-matter being tied-up amplitude: it carries the curvature. -/
+`2R`, which carries the same patterns, the same `T` and the same count. So the balance is not a
+consequence of the matter being tied-up amplitude: it carries the curvature. -/
 theorem balance_not_from_patterns (σ : ℝ) {k : Fin d → ℝ} (hk : IsNull k)
     (hc : P.N * (P.ℓ ⬝ᵥ k) ^ 2 ≠ 0) (hτ : 0 < P.τ₀) :
     ¬ (P.bits k = σ * H.deltaA k ∧ P.doubled.bits k = σ * (geometryWithRicci H ((2 : ℝ) • H.R) (H.R_symm.smul 2)).deltaA k) := by

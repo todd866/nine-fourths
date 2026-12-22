@@ -4,9 +4,9 @@ import Unification.ModularTime
 /-!
 # The record's own time is its modular flow (finite cut)
 
-Section T of `docs/REGISTRATION_HEAT.md`. Rung: a finite cut, density matrices on `ℂ^ι`
+Section T of `docs/archive/REGISTRATION_HEAT_LOG.md`. Rung: a finite cut, density matrices on `ℂ^ι`
 (`MeasurementAsErasure.DensityMatrix`). The ontology's modes are infinite-dimensional; what the
-infinite case needs is listed in the doc (the modular operator of a cyclic separating vector,
+infinite case needs is listed in the log (the modular operator of a cyclic separating vector,
 Tomita–Takesaki), and nothing here proves it.
 
 **§1. The flow a state defines.** For a faithful state `ρ` (`Faithful`: positive definite) the

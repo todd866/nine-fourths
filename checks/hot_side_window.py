@@ -1,4 +1,5 @@
-"""COMPUTATION for REGISTRATION_HEAT.md section AL (step 4): the window of ball sizes.
+"""COMPUTATION for section AL of docs/archive/REGISTRATION_HEAT_LOG.md (step 4): the window of ball
+sizes.
 
 A ball of radius l in d = 4 has signal Q(l) = (2 pi/(hbar c)) (4 pi l^4/15) q (nats), q = T(u,u)+X an
 energy density. Whole links moved: k = Q/E (E = ln 2 per qubit link). The ball's matter is on the

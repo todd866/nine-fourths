@@ -3,38 +3,24 @@ import Unification.Jacobson
 /-!
 # Jacobson's field-level step on a space of admissible fields
 
-`Jacobson.SpacetimeDiffGeom` takes `div` and `extDeriv` as linear maps on *all* functions
-`M → Matrix` and `M → ℝ`, and asks `connected_const` for all of them. A derivative is not defined
-on all functions, so no derivative operator on a continuum region can fill those fields
-(`RegistrationHeat/WitnessExtended.lean`, `no_linearMap_eq_deriv`). This module states the same
-field-level step with the operators defined only on a submodule of admissible fields: smooth fields
-in the instances (`Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`).
+`Jacobson.SpacetimeDiffGeom` takes `div` and `extDeriv` as linear maps on all functions of the
+region. A derivative is not defined on all functions. This file states the same step with the
+operators defined only on a submodule of admissible fields. In the instances these are smooth fields
+(`Geometry/SmoothRegion.lean`, `Geometry/ConformalFRW.lean`).
 
-**The structure** (`FieldDiffGeom M d`). Submodules `scalars ⊆ (M → ℝ)` and
-`tensors ⊆ (M → Matrix)`, with `T, R ∈ tensors`, the trace of every admissible tensor field
-admissible (`trace_mem`), and `f G` admissible for every admissible `f` (`metric_mem`). `div` and
-`extDeriv` are linear maps on `tensors` and `scalars`. The four identities of
-`SpacetimeDiffGeom` are asked only for admissible fields. `FieldHorizonField` adds the local
-horizon at every point, as `SpacetimeHorizonField` does.
-
-**THEOREMS.**
-* `FieldDiffGeom.scalar_mem_of_eq`: if `α T = R + f G` pointwise and `d ≠ 0`, the scalar `f` is
-  admissible (it is `tr_G (α T − R) / d`). This is what lets the integration step run on a
-  restricted class of fields: the `f` that the null-cone algebra produces is not an arbitrary
-  function.
-* `FieldDiffGeom.bianchi_determines_scalar`, `einstein_of_proportional_and_bianchi`: the
-  field-level step of Jacobson's argument, for admissible fields.
-* `field_jacobson_einstein_equation`, `field_clausius_of_einstein_field`,
-  `field_clausius_iff_einstein`: Clausius at every local horizon ⇔ Einstein's equation with some
-  `Λ`, over a `FieldHorizonField`.
-* `SpacetimeDiffGeom.toField`, `SpacetimeHorizonField.toField`: the all-functions structure is
-  the instance with both submodules `⊤`. `clausius_iff_einstein_of_field` recovers
-  `Jacobson.clausius_iff_einstein` from the field version.
-* `field_bianchi_of_traceReversed`: on any `FieldDiffGeom`-type operators with metric
-  compatibility, a conserved admissible `T` has trace-reversed `R` satisfying the contracted
-  Bianchi identity.
-* `field_conservation_of_einstein`: conversely, with the contracted Bianchi identity for `R`,
-  `α T = R − ½ (tr_G R) G` and `α ≠ 0` give `div T = 0`; conservation is derived.
+* `FieldDiffGeom`: admissible scalar and tensor fields, with `T` and `R` among the tensors, closed
+  under the trace and under `f ↦ f G`. `div`, `extDeriv` and the four identities are asked only of
+  them. `FieldHorizonField` adds a local horizon at every point.
+* `FieldDiffGeom.scalar_mem_of_eq`: if `α T = R + f G` at every point, `f` is admissible.
+  `FieldDiffGeom.bianchi_determines_scalar`, `einstein_of_proportional_and_bianchi`: then
+  `f = −½ tr R + Λ` for one constant `Λ`, which is Einstein's equation.
+* `field_clausius_iff_einstein`: Clausius at every local horizon is equivalent to Einstein's
+  equation with some `Λ`.
+* `SpacetimeDiffGeom.toField`, `clausius_iff_einstein_of_field`: the version on all functions is the
+  case in which every field is admissible.
+* `field_bianchi_of_traceReversed`, `field_conservation_of_einstein`: a conserved `T` gives the
+  Bianchi identity for its trace-reversed `R`; and the field equation with the Bianchi identity
+  gives conservation.
 -/
 
 namespace Unification.Jacobson

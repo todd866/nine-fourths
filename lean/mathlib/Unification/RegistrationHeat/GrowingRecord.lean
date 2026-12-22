@@ -3,56 +3,31 @@ import Unification.RegistrationHeat.RecordGeometry
 /-!
 # A record that grows by what it absorbs, and the geometry its counts define
 
-D¹⁵ (`RecordGeometry`) showed that a lattice record of fixed size does not give
-`CellsAreRegistrars`: the crossings per step equal the cells a cut *holds*, and a fixed cut *gains*
-nothing. Here the record grows. A registration that arrives and is absorbed (premises 15, 16:
-absorbed amplitude becomes tied up in the record) writes a new cell next to where it was absorbed.
-That is the model's rule, one new cell per absorbed registration; an unabsorbed crossing inserts
-nothing. Distances, cut sizes and clock periods are defined by counting and nothing else.
+The model's rule: each absorbed registration writes one new cell next to where it was absorbed, and
+an unabsorbed crossing writes nothing. Distances, cut sizes and clock periods are then defined by
+counting. This file works out what such growth does to paths and to cuts, and shows that the rule
+alone does not give the horizon balance.
 
-**§1 The chain (a `1 + 1` record).** `pos g j`: where old cell `j` sits once `g i` cells have been
-inserted after each old cell `i`. A signal moves at most one cell per step (`UnitSpeed`). THEOREMS:
-the least number of steps from cell `x` to cell `y` is `|y − x|` (`steps_isLeast`); between old
-cells `a ≤ b` of the grown chain it is `(b − a) + Σ_{a ≤ i < b} g i` (`chain_steps`), so the delay
-is exactly the number of inserted cells on the path (`delay_eq_inserted`, with `card_newCells`).
-The insertions are the absorbed events, one for one; unabsorbed events insert nothing
-(`growth_insert_unabsorbed`, `sum_growth`). A clock that sends a signal to the next old cell and
-back has period `2 (1 + g j)` (`clock_period`): it is slower exactly where more was absorbed
-(`clock_slower_iff`). Every cut of a chain is one cell (`chain_cut_card`): in `1 + 1` absorption
-lengthens paths and never changes a cut.
-
-**§2 Slabs.** A `D = e + 1` dimensional slab grown by whole layers normal to the axis (uniform
-growth across the slab). THEOREMS: a layer absorbs one registration per transverse cell
-(`card_layerCells`); every transverse position is delayed by the same count (`slab_steps`), so the
-bundle of parallel axis paths reaches the far cut all at once or not at all (`slab_reached_iff`):
-uniform growth delays and never focuses. A cut normal to the growth direction keeps its `T^e`
-cells (`normal_cut_card`); a cut containing the growth direction gains exactly the cells absorbed
-on it (`parallel_cut_gain`). With growth that varies across the slab (a bundle of fibres, one per
-transverse cell, fibre `z` grown by `g z`): the cut cells the bundle reaches after `L + m` steps
-are the fibres with `g z ≤ m` (`fibre_reached_card`); summed over all steps the shortfall is the
-absorbed count exactly (`sum_shortfall`), while the shortfall at any one step counts fibres, not
-registrations (`shortfall_le_absorbed`). A fibre is a shortest crossing only if no neighbouring
-fibre is shorter by more than the detour (`straight_least_iff`): shortest paths go round places
-that absorbed much (`deflected`).
-
-**§3 On the horizon.** `GrowingCut L`: on each null pencil the record's cut gains one cell per
-absorbed arrival (`gain_eq`). THEOREMS: with the heat law and every arrival absorbed, the count
-gain is within one cell of `(2π c / ħ ln 2) k·T k` on every null generator (`count_focusing`), and
-that quadratic form is the only one within a bounded distance of the count along every null ray
-(`count_form_unique`). An exact whole count as the area of a `CrossSection` forces `δA = 0`
-(`exact_count_vanish`). The growth rule alone does not give the balance (`growth_rule_not_balance`,
-a machine-checked counterexample). **NAMED HYPOTHESIS** `AreaIsCount G C`: the cross-section's
-`σ δA` is the record's count gain to within a bounded number along every null ray. Given the heat
-law and boundedly many unabsorbed arrivals, `AreaIsCount` ⇔ the balance ⇔
-`CellsAreRegistrars C L.arrivals` (`area_is_count_iff_balance`, `cells_iff_area_is_count`), and
-Einstein's equation follows (`einstein_of_growing_record`, `einstein_iff_area_is_count`).
+* `chain_steps`, `delay_eq_inserted`, `clock_slower_iff`: on a chain the delay is the number of
+  inserted cells, and a clock is slower where more was absorbed. `chain_cut_card`: a cut of a chain
+  is one cell.
+* `slab_reached_iff`, `normal_cut_card`, `parallel_cut_gain`: growth by whole layers delays every
+  path alike and never focuses. A cut gains cells only if it contains the growth direction.
+* `fibre_reached_card`, `sum_shortfall`, `straight_least_iff`, `deflected`: growth that varies
+  across the slab. Shortest paths go round places that absorbed much.
+* `count_focusing`, `count_form_unique`: on a horizon, with every arrival absorbed, the count gained
+  (`GrowingCut`) is within one of `(2πc/(ħ ln 2)) T(k,k)`, the only quadratic form that stays near
+  it.
+* `area_is_count_iff_balance`: the registrars gained stay near that count exactly when the balance
+  holds. `exact_count_vanish`: gaining exactly the count would force `δA = 0`.
+* `growth_rule_not_balance`: a counterexample. The rule does not give the balance.
 -/
 
 namespace Unification.RegistrationCore.GrowingRecord
 
 open Finset
 
-/-! ## §1 The chain -/
+/-! ## The chain -/
 
 section Chain
 
@@ -265,7 +240,7 @@ theorem chain_cut_card {T : ℕ} (j : Fin T) : (RecordGeometry.cut (e := 0) j).c
 
 end Chain
 
-/-! ## §2 Slabs -/
+/-! ## Slabs -/
 
 section Slab
 
@@ -453,7 +428,7 @@ theorem deflected (dY : Y → Y → ℕ) {y z : Y} (hy : dY y y = 0)
 
 end Slab
 
-/-! ## §3 On the horizon -/
+/-! ## On the horizon -/
 
 section Horizon
 
@@ -594,7 +569,7 @@ theorem count_form_unique (hR : L.Reversible) (G : GrowingCut L) (hU : G.Bounded
 
 /-! ### The count as the cross-section's area -/
 
-/-- **THEOREM** (obstruction: the exact count is not the theorems' area). If a `CrossSection` gains
+/-- **THEOREM** (obstruction: the count cannot be exactly the area). If a `CrossSection` gains
 exactly the record's count on every null generator, then `δA = 0` and nothing is absorbed on every
 null generator. -/
 theorem exact_count_vanish (G : GrowingCut L) (C : CrossSection H)
@@ -632,23 +607,14 @@ theorem count_lattice_vanish (G : GrowingCut L) (sites : (Fin d → ℝ) → ℝ
       Nat.add_sub_cancel_left]
     push_cast; ring
 
-/-- **NAMED HYPOTHESIS** (the horizon's area is the record's count). On every null generator the
-cross-section's registrars gained, `σ δA`, and the cells the growing record's cut gains differ by
-a bounded number along every null ray. -/
-def AreaIsCount (G : GrowingCut L) (C : CrossSection H) : Prop :=
-  ∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |C.gained (t • k) - G.gain (t • k)| ≤ B
-
-/-- **THEOREM**. `CellsAreRegistrars` with the absorbed count gives `AreaIsCount` (bound one). -/
-theorem area_is_count_of_cells (G : GrowingCut L) (C : CrossSection H)
-    (h : CellsAreRegistrars C G.absorbed) : AreaIsCount G C := fun k hk => ⟨1, fun t ht => by
-  rw [G.gain_eq]; exact (h _ (deltaA_smul H hk ht).1).le⟩
-
-/-- **THEOREM** (the area is the count exactly when the balance holds). With reversible emitters,
-the flux identification and boundedly many unabsorbed arrivals along every null ray:
-`AreaIsCount G C` ⇔ the balance. -/
+/-- **THEOREM** (the area is the count exactly when the balance holds). With reversible emitters and
+boundedly many unabsorbed arrivals along every null ray: the registrars gained and the cells the
+growing record's cut gains stay within a bounded number of each other exactly when the balance
+holds. -/
 theorem area_is_count_iff_balance (hR : L.Reversible) (G : GrowingCut L)
     (hU : G.BoundedUnabsorbed) (C : CrossSection H) :
-    AreaIsCount G C ↔ RegistrationBalance L C := by
+    (∀ k, IsNull k → ∃ B : ℝ, ∀ t : ℝ, t ≠ 0 → |C.gained (t • k) - G.gain (t • k)| ≤ B) ↔
+      RegistrationBalance L C := by
   constructor
   · intro h k hk
     rw [count_form_unique hR G hU C.gained (fun k hk t ht => C.gained_smul hk ht) h k hk,
@@ -659,20 +625,6 @@ theorem area_is_count_iff_balance (hR : L.Reversible) (G : GrowingCut L)
     have htk := (deltaA_smul H hk ht).1
     rw [← hB _ htk, bits_eq_countForm L hR htk, abs_sub_comm]
     exact hB' t ht
-
-/-- **THEOREM** (equal in strength to `CellsAreRegistrars`). Under the hypotheses of
-`area_is_count_iff_balance`, `AreaIsCount G C` ⇔ `CellsAreRegistrars C L.arrivals`. -/
-theorem cells_iff_area_is_count (hR : L.Reversible) (G : GrowingCut L) (hU : G.BoundedUnabsorbed)
-    (C : CrossSection H) : CellsAreRegistrars C L.arrivals ↔ AreaIsCount G C :=
-  (cells_iff_balance L hR C).trans (area_is_count_iff_balance hR G hU C).symm
-
-/-- **THEOREM** (the pointwise field equation). For `d ≥ 3`, under the hypotheses of
-`area_is_count_iff_balance`: `AreaIsCount G C` ⇔ `(2π/ħσ ln 2) T = R + f η` for some `f`. -/
-theorem area_is_count_iff_pointwise (hd : 3 ≤ d) (hR : L.Reversible) (G : GrowingCut L)
-    (hU : G.BoundedUnabsorbed) (C : CrossSection H) :
-    AreaIsCount G C ↔
-      ∃ f : ℝ, couplingConstant H.ħ (C.σ * Real.log 2) • H.T = H.R + f • minkowskiMatrix d :=
-  (area_is_count_iff_balance hR G hU C).trans (balance_iff_einstein_pointwise hd L C hR)
 
 /-- `C` with every registrar counted `r` times: density `r σ`, same area. -/
 noncomputable def scaleCross (C : CrossSection H) {r : ℝ} (hr : 0 < r) : CrossSection H where
@@ -689,28 +641,20 @@ theorem scaleCross_gained (C : CrossSection H) {r : ℝ} (hr : 0 < r) (k : Fin d
     (scaleCross C hr).gained k = r * C.gained k := by
   simp only [CrossSection.gained, scaleCross]; ring
 
-/-- **THEOREM** (counterexample: the growth rule alone does not give the balance). For every
-`d ≥ 3` there are a horizon geometry, reversible emitters with positive bits on every null
-generator, a cross-section and a growing record that absorbs every arrival, for which the balance
-fails and the area is not the count. The growth rule is a statement about the record only; it
-carries no geometric content. -/
+/-- **THEOREM** (the growth rule alone does not give the balance). For every `d ≥ 3` some reversible
+emitters with positive bits, some cross-section and a growing record that absorbs every arrival fail
+the balance: the rule is about the record only and carries no geometry. -/
 theorem growth_rule_not_balance (hd : 3 ≤ d) :
     ∃ (H : HorizonGeometry d) (L : LostRegistrars H Unit) (C : CrossSection H) (G : GrowingCut L),
-      L.Reversible ∧ G.AllAbsorbed ∧ (∀ k, IsNull k → 0 < L.bits k) ∧
-        ¬ RegistrationBalance L C ∧ ¬ AreaIsCount G C := by
-  obtain ⟨F, L, C, σ, -, -, hR, hc, -, hpos⟩ := arrival_inhabited hd
-  have hB := (cells_iff_balance (L ()) (hR ()) (C ())).1 (hc ())
-  let G := GrowingCut.ofArrivals (L ()) fun _ => 0
-  have hA : G.AllAbsorbed := GrowingCut.ofArrivals_allAbsorbed _ _
-  have hnot : ¬ RegistrationBalance (L ()) (scaleCross (C ()) two_pos) := by
-    intro h
-    have hk := isNull_time_add_space hd ⟨1, by omega⟩ (by simp) 1 (by norm_num)
-    have h1 := h _ hk
-    rw [scaleCross_gained, ← hB _ hk] at h1
-    have := hpos () _ hk
-    linarith
-  refine ⟨F.horizon (), L (), scaleCross (C ()) two_pos, G, hR (), hA, hpos (), hnot, fun h => hnot
-    ((area_is_count_iff_balance (hR ()) G hA.bounded _).1 h)⟩
+      L.Reversible ∧ G.AllAbsorbed ∧ (∀ k, IsNull k → 0 < L.bits k) ∧ ¬ RegistrationBalance L C := by
+  obtain ⟨F, L, C, -, -, -, -, hR, -, -, hB, hpos, -⟩ := capstone_inhabited hd
+  refine ⟨F.horizon (), L (), scaleCross (C ()) two_pos, GrowingCut.ofArrivals (L ()) fun _ => 0,
+    hR (), GrowingCut.ofArrivals_allAbsorbed _ _, hpos (), fun h => ?_⟩
+  have hk := isNull_time_add_space hd ⟨1, by omega⟩ (by simp) 1 (by norm_num)
+  have h1 := h _ hk
+  rw [scaleCross_gained, ← hB () _ hk] at h1
+  have := hpos () _ hk
+  linarith
 
 /-! ### Premise 13 and the rule -/
 
@@ -734,50 +678,6 @@ theorem growth_heat_zero_iff {M₀ : Type} [Fintype M₀] [DecidableEq M₀] (N 
       · exact absurd h hl.ne'
   · intro h
     rw [min_eq_left h, Nat.sub_self]; simp
-
-/-! ### Einstein's equation from the growing record -/
-
-/-- **THEOREM** (Einstein's equation from the growing record). `d ≥ 3`; `SpacetimeHorizonField`;
-at every point reversible `LostRegistrars` (named `flux_is_lost_heat`) and a `CrossSection` at one
-`σ`; at every point a growing record with boundedly many unabsorbed arrivals along every null ray
-(named), and `AreaIsCount` (named). Then Einstein's equation with coupling `2π/(ħ σ ln 2)`. The
-proof goes through `einstein_of_arrival_cells`. -/
-theorem einstein_of_growing_record {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (G : ∀ x, GrowingCut (L x)) (hU : ∀ x, (G x).BoundedUnabsorbed)
-    (hAC : ∀ x, AreaIsCount (G x) (C x)) :
-    ∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x :=
-  einstein_of_arrival_cells hd F L C hσ hCσ hR fun x =>
-    (cells_iff_area_is_count (hR x) (G x) (hU x) (C x)).2 (hAC x)
-
-/-- **THEOREM** (Einstein's equation exactly when the area is the count). Same hypotheses without
-`AreaIsCount`: Einstein's equation at `σ` holds exactly when `AreaIsCount` holds at every point. -/
-theorem einstein_iff_area_is_count {M : Type*} (hd : 3 ≤ d) (F : SpacetimeHorizonField M d)
-    (L : ∀ x, LostRegistrars (F.horizon x) ι) (C : ∀ x, CrossSection (F.horizon x)) {σ : ℝ}
-    (hσ : 0 < σ) (hCσ : ∀ x, (C x).σ = σ) (hR : ∀ x, (L x).Reversible)
-    (G : ∀ x, GrowingCut (L x)) (hU : ∀ x, (G x).BoundedUnabsorbed) :
-    (∃ Λ : ℝ, ∀ x : M,
-      F.R x - ((1 / 2 : ℝ) * minkowskiTrace (F.R x)) • minkowskiMatrix d +
-        Λ • minkowskiMatrix d = couplingConstant F.ħ (σ * Real.log 2) • F.T x) ↔
-      ∀ x, AreaIsCount (G x) (C x) :=
-  (balance_iff_einstein hd F L C hσ hCσ hR).symm.trans
-    (forall_congr' fun x => (area_is_count_iff_balance (hR x) (G x) (hU x) (C x)).symm)
-
-/-- **THEOREM** (the hypotheses hold together). In the one-point witness of D⁗ the growing record
-that absorbs every arrival satisfies every hypothesis of `einstein_of_growing_record`, with
-positive bits on every null generator. -/
-theorem growing_inhabited (hd : 3 ≤ d) :
-    ∃ (F : SpacetimeHorizonField Unit d) (L : ∀ x, LostRegistrars (F.horizon x) Unit)
-      (C : ∀ x, CrossSection (F.horizon x)) (σ : ℝ) (G : ∀ x, GrowingCut (L x)),
-      0 < σ ∧ (∀ x, (C x).σ = σ) ∧ (∀ x, (L x).Reversible) ∧ (∀ x, (G x).AllAbsorbed) ∧
-        (∀ x, AreaIsCount (G x) (C x)) ∧ (∀ x k, IsNull k → 0 < (L x).bits k) := by
-  obtain ⟨F, L, C, σ, hσ, hCσ, hR, hc, -, hpos⟩ := arrival_inhabited hd
-  refine ⟨F, L, C, σ, fun x => GrowingCut.ofArrivals (L x) fun _ => 0, hσ, hCσ, hR,
-    fun x => GrowingCut.ofArrivals_allAbsorbed _ _, fun x => ?_, hpos⟩
-  exact area_is_count_of_cells _ _ (hc x)
 
 end Horizon
 
@@ -828,13 +728,5 @@ end Unification.RegistrationCore.GrowingRecord
 #print axioms Unification.RegistrationCore.GrowingRecord.exact_count_vanish
 #print axioms Unification.RegistrationCore.GrowingRecord.unit_lattice_sigma
 #print axioms Unification.RegistrationCore.GrowingRecord.count_lattice_vanish
-#print axioms Unification.RegistrationCore.GrowingRecord.area_is_count_of_cells
-#print axioms Unification.RegistrationCore.GrowingRecord.area_is_count_iff_balance
-#print axioms Unification.RegistrationCore.GrowingRecord.cells_iff_area_is_count
-#print axioms Unification.RegistrationCore.GrowingRecord.area_is_count_iff_pointwise
 #print axioms Unification.RegistrationCore.GrowingRecord.scaleCross_gained
-#print axioms Unification.RegistrationCore.GrowingRecord.growth_rule_not_balance
 #print axioms Unification.RegistrationCore.GrowingRecord.growth_heat_zero_iff
-#print axioms Unification.RegistrationCore.GrowingRecord.einstein_of_growing_record
-#print axioms Unification.RegistrationCore.GrowingRecord.einstein_iff_area_is_count
-#print axioms Unification.RegistrationCore.GrowingRecord.growing_inhabited

@@ -4,7 +4,8 @@ import Unification.RegistrationHeat.TickAction
 /-!
 # The exact first law of a record's entropy, and saturation to first order
 
-Section T of `docs/REGISTRATION_HEAT.md`, continued. Rung: a finite cut, density matrices on `ℂ^ι`.
+Section T of `docs/archive/REGISTRATION_HEAT_LOG.md`, continued. Rung: a finite cut, density
+matrices on `ℂ^ι`.
 
 **§1. The exact first law** (`first_law`). For density matrices `σ, ρ`, with `K = −ln ρ` the record's
 modular Hamiltonian (`ModularFlow.modHam`) and `⟨K⟩_σ = Re tr(σ K)` (`modEnergy ρ σ`),

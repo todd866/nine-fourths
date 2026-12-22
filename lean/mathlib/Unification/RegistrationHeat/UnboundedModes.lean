@@ -3,51 +3,29 @@ import Unification.RegistrationHeat.FoldThermo
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 
 /-!
-# Unboundedly many modes: the whole-link equation with its remainder
+# How much energy a prime cut can take on, and the relative entropy that costs
 
-Section AH of `docs/REGISTRATION_HEAT.md`. Rung: finite matter sectors (density matrices on finite
-index types), taken along a family whose charge grows without bound; the family is Y's prime cuts
-(`FoldThermo.Config S N`: primes in `S`, occupations up to `N`, energy `Σ n_p log p`). The infinite
-object is not built here.
+A cut of the prime system holds the primes of a finite set `S`, each at occupation at most `N`, with
+energy `Σ_p n_p log p` (`FoldThermo.Config S N`). This file says how far a state `σ` of such a cut
+can rise above its thermal state `ρ_β`, and bounds the relative entropy `D = D(σ ‖ ρ_β)`. That `D`
+is part of the waste in `Whole.heat`. Section AH of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**§1. The matter sector as a prime cut, with its boost charge.** `gibbsBoost`: the cut's state at
-`β = 2πu/ħ` satisfies `ModularIsBoost` with boost charge `B = u H` (`u` the boost charge per unit of
-`log p`, an action). `modEnergy_moved`: the modular energy a change moves is `β Δ⟨H⟩`.
+* `gibbsBoost`: the thermal state satisfies `ModularIsBoost`. `modEnergy_moved`: the modular energy
+  moved is `β Δ⟨H⟩`.
+* `capacity_cut`: for `β ≥ 0` the room above `ρ_β` is at least `(N/2) Σ_{p ∈ S} log p`, and every
+  value up to that is reached.
+* `restFrame_quad_le`, `carries_frames`: in a frame with `u⁰ ≤ γ`, `T(u,u)` is at most `γ² Σ|T_ab|`,
+  and a cut with enough room has a state for each such frame.
+* `tilt_regime`: a small enough modular energy `Q` can be moved with `D ≤ Q²/C`, `C` the heat
+  capacity.
+* `relEnt_ge`, `remainder_needs_room`: a `D` small against the entropy moved needs `ln Z` at every
+  hotter temperature to be of the order of that entropy.
+* `prime_cold_obstruction`: for `1 < β₁ ≤ β` every prime cut has `β₁ D ≥ (β − β₁) ΔS − β ln ζ(β₁)`.
+  `two_pi_third`: at `β = 2π`, `D ≥ ΔS/3` as soon as `ΔS ≥ ln 2`.
+* `two_pi_cold`, `unit_turn_transition`: one choice of unit puts the cut at `β = 2π` and another at
+  `β = 1`. Which is right is a reading that nothing here decides.
 
-**§2. The charge grows without bound (step 1).** For every state the energy lies between the least
-and the greatest configuration energy (`energy_le_of_le`, `le_energy_of_le`); every value from the
-reference up to the top is reached by a diagonal state (`reach`). On the prime cut the top is
-`N Σ_{p∈S} log p` (`cutEnergy_top`) and, for `β ≥ 0`, the reference sits at most half way
-(`meanE_le_half`, from the reflection `n_p ↦ N − n_p` and `d⟨H⟩/dβ = −Var ≤ 0`), so the charge the
-cut can take on is at least `(N/2) Σ_{p∈S} log p ≥ (N/2)|S| log 2` (`capacity_cut`). A rest frame
-with time component `u⁰ ≤ γ` asks at most `γ² Σ|T_ab| + |X|` (`restFrame_quad_le`), so a member with
-`N ≥ 2 coef (γ² Σ|T_ab| + |X|) / (u Σ log p)` carries every such frame (`carries_frames`). Every rest
-frame at once needs `N = ∞` (`CutStationarity.finite_charge_forces_vacuum`).
-
-**§3. The whole-link equation (step 2).** `WholeLinkBall`: a ball whose link sector starts maximally
-mixed and whose matter sector changes by a reversible change of the ball from a product state to a
-product state, in each rest frame. THEOREMS: `whole_link_equation` (`E k = (2π/ħ) Δ⟨B⟩ − D` exactly,
-`k` the links lost, under `SectorIsArea`); `links_only_lost`; `energy_condition` (`T_ab u^a u^b + X ≥
-0` in every rest frame); `einstein_remainder`: `|(G + λg)(u,u) − 8πG(T(u,u) + X)| ≤ (τ + 4ħG D)/coef`;
-`einstein_of_uniform_remainder`: with `D` bounded over all rest frames, Einstein's equation holds
-exactly with `Λ` fixed to within `(τ + 4ħG D_max)/coef`; `whole_link_finite_vacuum`: for a finite
-matter sector, `BallModularEnergy` in every rest frame forces `T ∝ g`.
-
-**§4. The remainder (step 3).** `tilt_regime`: on any finite cut, for `0 ≤ Q` inside an explicit
-window there is a state moving modular energy `Q` with `0 ≤ D ≤ Q²/C`, `C = β² Var_β(H)` the heat
-capacity: the remainder is small exactly where `Q ≪ C`. `relEnt_ge`, `remainder_needs_room`: for
-any cut with energies `≥ 0` and `Z(β) ≥ 1`, and any hotter `β₁ ≤ β`,
-`β₁ D ≥ (β − β₁) ΔS − β ln Z(β₁)`: a small remainder needs `ln Z(β₁)` of the order of the entropy
-moved. `prime_cold_obstruction`: on the prime cuts, for `1 < β₁ ≤ β`, `ln Z(β₁) ≤ ln ζ(β₁)` uniformly
-in `N` and `S`, so on the cold side the remainder is bounded below by a fixed fraction of the
-entropy moved. `two_pi_obstruction`, `two_pi_third`: at `β = 2π`, whenever the matter takes at
-least `ln 2`, `D ≥ ΔS/3`, for every prime cut. `prime_ball_obstruction`: in the whole-link ball,
-`D ≥ E k / 3`. OBSTRUCTION, reported as such.
-
-**§5. The unit (step 4).** `gibbsBoost` at `u = ħ` (one unit of the oscillators' parameter per
-radian of boost) is `β = 2π`, on the cold side (`two_pi_cold`); at `u = ħ/2π` it is `β = 1`, the
-transition (`unit_turn_transition`). Both are arithmetic; which unit is right is a READING, not
-derived.
+**NOT SHOWN.** Anything about the infinite prime system.
 -/
 
 namespace Unification.RegistrationCore.UnboundedModes
@@ -64,7 +42,7 @@ set_option linter.unusedSectionVars false
 
 noncomputable section
 
-/-! ## §1. The matter sector: a cut's state with its boost charge -/
+/-! ## The matter sector: a cut's state with its boost charge -/
 
 section Boost
 
@@ -112,7 +90,7 @@ theorem modEnergy_moved (E : ι → ℝ) {ħ : ℝ} (hħ : 0 < ħ) (u : ℝ) (σ
 
 end Boost
 
-/-! ## §2. The charge a cut can take on -/
+/-! ## The charge a cut can take on -/
 
 section Charge
 
@@ -159,8 +137,8 @@ theorem le_energy_of_le (E : ι → ℝ) {m : ℝ} (hm : ∀ c, m ≤ E c) (σ :
     _ ≤ _ := Finset.sum_le_sum fun c _ => mul_le_mul_of_nonneg_left (hm c) (diag_re_nonneg σ c)
 
 /-- **THEOREM** (every charge up to the top is reached). For a configuration `c⋆` and every
-`0 ≤ t ≤ E(c⋆) − ⟨H⟩_β`, some diagonal state (a mixture of the cut's state with `c⋆`) has energy
-`⟨H⟩_β + t`. -/
+`0 ≤ t ≤ E(c⋆) − ⟨H⟩_β`, some state has energy `⟨H⟩_β + t`. The proof mixes the cut's state with
+`c⋆`. -/
 theorem reach (E : ι → ℝ) (β : ℝ) (cs : ι) {t : ℝ} (ht0 : 0 ≤ t)
     (ht : t ≤ E cs - meanE E β) :
     ∃ σ : DensityMatrix ι, energy E σ - meanE E β = t := by
@@ -263,9 +241,9 @@ theorem meanE_le_half {β : ℝ} (hβ : 0 ≤ β) : meanE (cutEnergy S N) β ≤
   rw [← meanE_zero]
   exact hanti hβ
 
-/-- **THEOREM** (step 1: the charge grows without bound, with rates). For `β ≥ 0`, the energy the
-prime cut can take on above its state is at least `(N/2) Σ_{p ∈ S} log p`, which is at least
-`(N/2) |S| log 2`; every value in between is reached, and no state goes above `N Σ log p`. -/
+/-- **THEOREM** (the room above the thermal state). For `β ≥ 0`, the energy the prime cut can take
+on above its state is at least `(N/2) Σ_{p ∈ S} log p`, which is at least `(N/2) |S| log 2`; every
+value in between is reached, and no state goes above `N Σ log p`. -/
 theorem capacity_cut {β : ℝ} (hβ : 0 ≤ β) :
     (N : ℝ) * logSum S / 2 ≤ N * logSum S - meanE (cutEnergy S N) β ∧
       (N : ℝ) * S.card * Real.log 2 / 2 ≤ N * logSum S / 2 ∧
@@ -329,11 +307,10 @@ theorem restFrame_quad_le {d : ℕ} (hd : 0 < d) (T : Matrix (Fin d) (Fin d) ℝ
               apply mul_le_mul h1 (mul_le_mul_of_nonneg_left h2 this) (by positivity) hγ0
           _ = γ ^ 2 * |T i j| := by ring
 
-/-- **THEOREM** (step 1: a member of the family carries every frame up to a boost). Let the boost
-charge per unit `log p` be `u > 0` and the state's `β ≥ 0`. If
-`coef (γ² Σ|T_ab| + |X|) ≤ u (N/2) Σ_{p∈S} log p`, then in every rest frame with `u⁰ ≤ γ` and
-`T(u,u) + X ≥ 0` some state of the prime cut changes the boost charge by exactly
-`coef (T(u,u) + X)`. The rate: `N ∝ γ²`. -/
+/-- **THEOREM** (enough room serves every frame up to a boost). Let the boost charge per unit
+`log p` be `u > 0` and the state's `β ≥ 0`. If `coef (γ² Σ|T_ab| + |X|) ≤ u (N/2) Σ_{p∈S} log p`,
+then in every rest frame with `u⁰ ≤ γ` and `T(u,u) + X ≥ 0` some state of the prime cut changes the
+boost charge by exactly `coef (T(u,u) + X)`. -/
 theorem carries_frames {d : ℕ} (hd : 0 < d) (T : Matrix (Fin d) (Fin d) ℝ) (X coef uB γ β : ℝ)
     (hcoef : 0 ≤ coef) (huB : 0 < uB) (hβ : 0 ≤ β)
     (hcap : coef * (γ ^ 2 * ∑ i, ∑ j, |T i j| + |X|) ≤ uB * (N * logSum S / 2)) :
@@ -356,269 +333,15 @@ theorem carries_frames {d : ℕ} (hd : 0 < d) (T : Matrix (Fin d) (Fin d) ℝ) (
 
 end Charge
 
-/-! ## §3. The whole-link equation -/
-
-section Ball
-
-/-- A ball with whole links moved into its matter (Jacobson 2016's ball, with the matter changed by
-a finite, reversible change of the ball, not along a line).
-
-* Geometry at the centre: `G_ab`, `T_ab`, `ħ`, `ℓ`, `λ`, `X`, as in `CutEquilibrium.ExchangeBall`.
-* Links: entanglement `E > 0` per link, area `a > 0` per link, and the integer link gain of the
-  varied ball in each rest frame (`CutEquilibrium.ExchangeBall.linkGain` is one).
-* Link sector: the held ends of the cut links, starting maximally mixed (`ρ_L = c · 1`).
-* Matter sector: a faithful state `ρ` with `ModularIsBoost` at the same `ħ`.
-* In each rest frame a reversible change `U_u` of the ball takes `ρ_L ⊗ ρ` to `σ_L u ⊗ σ u`. -/
-structure WholeLinkBall (d : ℕ) (A ι : Type*) [Fintype A] [DecidableEq A] [Nonempty A]
-    [Fintype ι] [DecidableEq ι] where
-  einstein : Matrix (Fin d) (Fin d) ℝ
-  stress : Matrix (Fin d) (Fin d) ℝ
-  einstein_symm : einstein.IsSymm
-  stress_symm : stress.IsSymm
-  ħ : ℝ
-  ħ_pos : 0 < ħ
-  ℓ : ℝ
-  ℓ_pos : 0 < ℓ
-  referenceCurvature : ℝ
-  X : ℝ
-  E : ℝ
-  E_pos : 0 < E
-  a : ℝ
-  a_pos : 0 < a
-  linkGain : (Fin d → ℝ) → ℤ
-  ρL : DensityMatrix A
-  cL : ℝ
-  ρL_scalar : ρL.mat = (cL : ℂ) • (1 : Matrix A A ℂ)
-  ρ : DensityMatrix ι
-  faithful : Faithful ρ
-  modular : ModularIsBoost ρ
-  modular_ħ : modular.ħ = ħ
-  σL : (Fin d → ℝ) → DensityMatrix A
-  σ : (Fin d → ℝ) → DensityMatrix ι
-  U : (Fin d → ℝ) → Matrix (A × ι) (A × ι) ℂ
-  U_unitary : ∀ u, (U u)ᴴ * U u = 1
-  product : ∀ u, (σL u).mat ⊗ₖ (σ u).mat = U u * (ρL.mat ⊗ₖ ρ.mat) * (U u)ᴴ
-
-namespace WholeLinkBall
-
-variable {d : ℕ} {A ι : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype ι]
-  [DecidableEq ι] (B : WholeLinkBall d A ι)
-
-/-- The link sector's entropy change. -/
-def deltaS_links (u : Fin d → ℝ) : ℝ := vonNeumannEntropy (B.σL u) - vonNeumannEntropy B.ρL
-
-/-- The matter sector's entropy change. -/
-def deltaS_matter (u : Fin d → ℝ) : ℝ := vonNeumannEntropy (B.σ u) - vonNeumannEntropy B.ρ
-
-/-- The boost charge moved into the matter. -/
-def deltaK (u : Fin d → ℝ) : ℝ := boostCharge B.modular (B.σ u) - boostCharge B.modular B.ρ
-
-/-- The remainder: the relative entropy `D(σ_u ‖ ρ)` of the matter's new state from its old. -/
-def remainder (u : Fin d → ℝ) : ℝ := quantumRelEnt (B.σ u) B.ρ
-
-/-- The area change: `a` times the link gain. -/
-def deltaA (u : Fin d → ℝ) : ℝ := B.a * B.linkGain u
-
-/-- Entropy per unit area `η = E/a`. -/
-def η : ℝ := B.E / B.a
-
-/-- `(G_ab + λ g_ab) u^a u^b`. -/
-abbrev curvQuad (u : Fin d → ℝ) : ℝ :=
-  u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u)
-
-/-- **NAMED HYPOTHESIS** (`SectorIsArea`). The link sector's entropy change is `E` times the link
-gain: a link whose entanglement has moved into the matter no longer counts toward the area. This
-identifies AD's state reading (the sector marginals) with Z's graph reading (links cut), which AD
-left NOT SHOWN. -/
-def SectorIsArea : Prop := ∀ u, IsRestFrame u → B.deltaS_links u = B.E * B.linkGain u
-
-/-- **NAMED HYPOTHESIS** (`LinkDeficit τ`, as in Z). -/
-def LinkDeficit (τ : ℝ) : Prop :=
-  ∀ u, IsRestFrame u → |B.deltaA u + areaDeficitCoefficient d B.ℓ * B.curvQuad u| ≤ τ
-
-/-- **NAMED HYPOTHESIS** (`BallModularEnergy`, finite form). The boost charge moved into the matter
-is `coef (T_ab u^a u^b + X)`. -/
-def BallModularEnergy : Prop :=
-  ∀ u, IsRestFrame u →
-    B.deltaK u = areaDeficitCoefficient d B.ℓ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)
-
-/-- **THEOREM** (`CutStationarity.finite_equilibrium`). `ΔS_links + ΔS_matter = 0` exactly. -/
-theorem balance (u : Fin d → ℝ) : B.deltaS_links u + B.deltaS_matter u = 0 :=
-  CutStationarity.finite_equilibrium B.ρL (B.σL u) B.ρ (B.σ u) (B.U_unitary u) (B.product u)
-
-/-- **THEOREM** (the exact first law of the matter, section T). `ΔS_matter = (2π/ħ) Δ⟨B⟩ − D`. -/
-theorem matter_first_law (u : Fin d → ℝ) :
-    B.deltaS_matter u = 2 * Real.pi / B.ħ * B.deltaK u - B.remainder u := by
-  rw [deltaS_matter, first_law, modEnergy_change B.modular, B.modular_ħ]
-  rfl
-
-/-- **THEOREM** (the sign, `CutStationarity.finite_modEnergy_rises`).
-`0 ≤ ΔS_matter ≤ (2π/ħ) Δ⟨B⟩`, and `ΔS_links ≤ 0`. -/
-theorem signs (u : Fin d → ℝ) :
-    0 ≤ B.deltaS_matter u ∧ B.deltaS_matter u ≤ 2 * Real.pi / B.ħ * B.deltaK u ∧
-      B.deltaS_links u ≤ 0 := by
-  obtain ⟨h1, h2⟩ := CutStationarity.finite_modEnergy_rises B.ρL (B.σL u) B.ρ (B.σ u) B.faithful
-    B.cL B.ρL_scalar (B.U_unitary u) (B.product u)
-  rw [modEnergy_change B.modular, B.modular_ħ] at h2
-  have := B.balance u
-  exact ⟨h1, h2, by unfold deltaS_matter at *; linarith⟩
-
-/-- **THEOREM** (step 2: the whole-link equation, exact). Under `SectorIsArea`, in every rest frame
-the entanglement of the `k = −linkGain` links lost is the modular energy moved into the matter less
-the relative entropy: `E · k = (2π/ħ) Δ⟨B⟩ − D(σ_u ‖ ρ)`. -/
-theorem whole_link_equation (hA : B.SectorIsArea) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    B.E * (-(B.linkGain u : ℝ)) = 2 * Real.pi / B.ħ * B.deltaK u - B.remainder u := by
-  have h := B.balance u
-  rw [hA u hu, B.matter_first_law] at h
-  linarith
-
-/-- **THEOREM**. Under `SectorIsArea` links can only be lost: `linkGain ≤ 0`. -/
-theorem links_only_lost (hA : B.SectorIsArea) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    B.linkGain u ≤ 0 := by
-  have h := (B.signs u).2.2
-  rw [hA u hu] at h
-  have : (B.linkGain u : ℝ) ≤ 0 := by
-    by_contra hc; push Not at hc; nlinarith [B.E_pos]
-  exact_mod_cast this
-
-/-- **THEOREM** (an energy condition). With `BallModularEnergy`, `T_ab u^a u^b + X ≥ 0` in every
-rest frame: the matter can only take modular energy in. -/
-theorem energy_condition (hd : 2 ≤ d) (hK : B.BallModularEnergy) {u : Fin d → ℝ}
-    (hu : IsRestFrame u) : 0 ≤ u ⬝ᵥ (B.stress *ᵥ u) + B.X := by
-  have h := B.signs u
-  have h2 : 0 ≤ 2 * Real.pi / B.ħ * B.deltaK u := h.1.trans h.2.1
-  have hc := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hp : 0 < 2 * Real.pi / B.ħ := div_pos (by positivity) B.ħ_pos
-  rw [hK u hu] at h2
-  have := (mul_nonneg_iff_of_pos_left hp).mp h2
-  exact (mul_nonneg_iff_of_pos_left hc).mp this
-
-theorem eightPiG : 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η =
-    2 * Real.pi * B.a / (B.ħ * B.E) := by
-  simp only [Unification.Jacobson.newtonG, η]
-  field_simp [B.a_pos.ne', B.E_pos.ne', B.ħ_pos.ne']
-  ring
-
-/-- **THEOREM** (step 2: Einstein's time–time equation with its remainder). Under `SectorIsArea`,
-`LinkDeficit τ` and `BallModularEnergy`, in every rest frame
-`|(G_ab + λ g_ab) u^a u^b − 8πG (T_ab u^a u^b + X)| ≤ (τ + (a/E) D(σ_u ‖ ρ)) / coef`,
-`G = a/(4ħE)`, `coef = Ω_{d−2} ℓ^d/(d² − 1)`; `a/E = 4ħG`. The remainder is one link's rounding and
-the relative entropy counted in links. -/
-theorem einstein_remainder (hd : 2 ≤ d) (hA : B.SectorIsArea) {τ : ℝ} (hD : B.LinkDeficit τ)
-    (hK : B.BallModularEnergy) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    |B.curvQuad u - 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η *
-        (u ⬝ᵥ (B.stress *ᵥ u) + B.X)| ≤
-      (τ + B.a / B.E * B.remainder u) / areaDeficitCoefficient d B.ℓ := by
-  have hw := B.whole_link_equation hA hu
-  rw [hK u hu] at hw
-  have hdef := hD u hu
-  set coef := areaDeficitCoefficient d B.ℓ
-  have hc : 0 < coef := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hR : 0 ≤ B.remainder u := relEnt_nonneg B.faithful _
-  rw [B.eightPiG]
-  set q := u ⬝ᵥ (B.stress *ᵥ u) + B.X
-  set g : ℝ := (B.linkGain u : ℝ)
-  have hE := B.E_pos
-  have hħ := B.ħ_pos
-  -- `a g = −(2πa/(ħE)) coef q + (a/E) D`
-  have hag : B.a * g = -(2 * Real.pi * B.a / (B.ħ * B.E)) * coef * q + B.a / B.E * B.remainder u := by
-    have : g = -(2 * Real.pi / B.ħ * (coef * q) - B.remainder u) / B.E := by
-      rw [eq_div_iff hE.ne']; linear_combination -hw
-    rw [this]; field_simp; ring
-  have hkey : coef * (B.curvQuad u - 2 * Real.pi * B.a / (B.ħ * B.E) * q) =
-      (B.deltaA u + coef * B.curvQuad u) - B.a / B.E * B.remainder u := by
-    simp only [deltaA]; rw [hag]; ring
-  have hnn : 0 ≤ B.a / B.E * B.remainder u := mul_nonneg (div_pos B.a_pos hE).le hR
-  have hmain : |coef * (B.curvQuad u - 2 * Real.pi * B.a / (B.ħ * B.E) * q)| ≤
-      τ + B.a / B.E * B.remainder u := by
-    rw [hkey]
-    calc |B.deltaA u + coef * B.curvQuad u - B.a / B.E * B.remainder u|
-        ≤ |B.deltaA u + coef * B.curvQuad u| + |B.a / B.E * B.remainder u| := abs_sub _ _
-      _ ≤ τ + B.a / B.E * B.remainder u := by rw [abs_of_nonneg hnn]; linarith
-  rw [abs_mul, abs_of_pos hc] at hmain
-  rw [le_div_iff₀ hc, mul_comm]
-  exact hmain
-
-theorem curvQuad_symm : (B.einstein + B.referenceCurvature • minkowskiMatrix d).IsSymm := by
-  rw [Matrix.IsSymm, Matrix.transpose_add, Matrix.transpose_smul, B.einstein_symm.eq,
-    (Unification.Jacobson.minkowskiMatrix_isSymm d).eq]
-
-/-- **THEOREM** (the field equation when the remainder is bounded over all rest frames). If
-moreover `D(σ_u ‖ ρ) ≤ D_max` in every rest frame, Einstein's equation holds exactly,
-`G_ab + Λ g_ab = 8πG T_ab`, with `|Λ − (λ + 8πG X)| ≤ (τ + (a/E) D_max)/coef`. For a finite matter
-sector the hypotheses force vacuum (`whole_link_finite_vacuum`); the statement is what the family's
-limit must supply. -/
-theorem einstein_of_uniform_remainder (hd : 2 ≤ d) (hA : B.SectorIsArea) {τ : ℝ}
-    (hD : B.LinkDeficit τ) (hK : B.BallModularEnergy) {Dmax : ℝ}
-    (hR : ∀ u, IsRestFrame u → B.remainder u ≤ Dmax) :
-    ∃ Λ : ℝ, B.einstein + Λ • minkowskiMatrix d =
-        (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress ∧
-      |Λ - (B.referenceCurvature + 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η * B.X)| ≤
-        (τ + B.a / B.E * Dmax) / areaDeficitCoefficient d B.ℓ := by
-  set α := 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η
-  set coef := areaDeficitCoefficient d B.ℓ
-  have hc : 0 < coef := areaDeficitCoefficient_pos hd B.ℓ_pos
-  set r := (τ + B.a / B.E * Dmax) / coef
-  set Nm := B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress with hN
-  have hNs : Nm.IsSymm := by
-    rw [hN, Matrix.IsSymm, Matrix.transpose_sub, Matrix.transpose_smul, B.curvQuad_symm.eq,
-      B.stress_symm.eq]
-  have hNq : ∀ u, u ⬝ᵥ (Nm *ᵥ u) = B.curvQuad u - α * (u ⬝ᵥ (B.stress *ᵥ u)) := by
-    intro u
-    rw [hN, Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul]
-  have hfr : ∀ u, IsRestFrame u → |u ⬝ᵥ (Nm *ᵥ u) - α * B.X| ≤ r := by
-    intro u hu
-    have h := B.einstein_remainder hd hA hD hK hu
-    rw [hNq]
-    have hmono : (τ + B.a / B.E * B.remainder u) / coef ≤ r := by
-      refine div_le_div_of_nonneg_right ?_ hc.le
-      have := mul_le_mul_of_nonneg_left (hR u hu) (div_pos B.a_pos B.E_pos).le
-      linarith
-    calc |B.curvQuad u - α * (u ⬝ᵥ (B.stress *ᵥ u)) - α * B.X|
-        = |B.curvQuad u - α * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)| := by ring_nf
-      _ ≤ _ := h
-      _ ≤ r := hmono
-  have hNb := CutEquilibrium.symm_eq_smul_of_restFrame_bounded hd Nm hNs (r + |α * B.X|)
-    fun u hu => by
-      have h := hfr u hu
-      calc |u ⬝ᵥ (Nm *ᵥ u)| = |(u ⬝ᵥ (Nm *ᵥ u) - α * B.X) + α * B.X| := by ring_nf
-        _ ≤ |u ⬝ᵥ (Nm *ᵥ u) - α * B.X| + |α * B.X| := abs_add_le _ _
-        _ ≤ r + |α * B.X| := by linarith
-  set c := Nm ⟨0, by omega⟩ ⟨0, by omega⟩
-  refine ⟨B.referenceCurvature + c, ?_, ?_⟩
-  · have h1 : B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress =
-        (-c) • minkowskiMatrix d := hNb
-    rw [add_smul, ← add_assoc]
-    rw [sub_eq_iff_eq_add] at h1
-    rw [h1, neg_smul]
-    abel
-  · have h := hfr _ (isRestFrame_time hd)
-    rw [Unification.Jacobson.basisVec_dotProduct_mulVec] at h
-    have e : B.referenceCurvature + c - (B.referenceCurvature + α * B.X) =
-        Nm ⟨0, by omega⟩ ⟨0, by omega⟩ - α * B.X := by ring
-    rw [e]
-    exact h
-
-/-- **THEOREM** (the finite rung, again). `BallModularEnergy` in every rest frame for a finite
-matter sector forces `T_ab ∝ g_ab` (`CutStationarity.finite_charge_forces_vacuum`). -/
-theorem whole_link_finite_vacuum (hd : 2 ≤ d) (hK : B.BallModularEnergy) :
-    ∃ c : ℝ, B.stress = c • minkowskiMatrix d :=
-  CutStationarity.finite_charge_forces_vacuum hd B.stress B.stress_symm B.X _
-    (areaDeficitCoefficient_pos hd B.ℓ_pos) B.ρ B.modular.boost B.σ fun u hu => hK u hu
-
-end WholeLinkBall
-
-end Ball
-
-/-! ## §4. The remainder -/
+/-! ## The remainder -/
 
 section Remainder
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
 
-/-- **THEOREM** (the tilt, an explicit witness). On any cut, for `ε` with
-`ε (⟨H⟩_β − E_c) ≤ 1` for every configuration, the diagonal state `p_c (1 + ε (E_c − ⟨H⟩_β))`
-raises the energy by `ε Var_β(H)` and has `0 ≤ D(σ ‖ ρ_β) ≤ ε² Var_β(H)`. -/
+/-- **THEOREM** (the tilt). On any cut, for `ε` with `ε (⟨H⟩_β − E_c) ≤ 1` for every configuration,
+some state raises the energy by `ε Var_β(H)` and has `0 ≤ D(σ ‖ ρ_β) ≤ ε² Var_β(H)`. The proof takes
+the diagonal state `p_c (1 + ε (E_c − ⟨H⟩_β))`. -/
 theorem tilt (E : ι → ℝ) (β ε : ℝ) (hε : ∀ c, ε * (meanE E β - E c) ≤ 1) :
     ∃ σ : DensityMatrix ι, energy E σ - meanE E β = ε * varE E β ∧
       0 ≤ quantumRelEnt σ (gibbs E β) ∧ quantumRelEnt σ (gibbs E β) ≤ ε ^ 2 * varE E β := by
@@ -670,10 +393,10 @@ theorem tilt (E : ι → ℝ) (β ε : ℝ) (hε : ∀ c, ε * (meanE E β - E c
     simp only [m, meanE, p]; ring
   exact this
 
-/-- **THEOREM** (step 3: the regime). Let `β > 0`, `Var_β(H) > 0`, and `C = β² Var_β(H)` (the
-cut's heat capacity, in nats). For every `Q` with `Q (⟨H⟩_β − E_c) ≤ C/β` for every
-configuration, some state moves modular energy `β Δ⟨H⟩ = Q` with `0 ≤ D(σ ‖ ρ_β) ≤ Q²/C`; its
-entropy rises by at least `Q − Q²/C`. The relative remainder `D/Q` is at most `Q/C`. -/
+/-- **THEOREM** (the regime). Let `β > 0`, `Var_β(H) > 0`, and `C = β² Var_β(H)` (the cut's heat
+capacity, in nats). For every `Q` with `Q (⟨H⟩_β − E_c) ≤ C/β` for every configuration, some state
+moves modular energy `β Δ⟨H⟩ = Q` with `0 ≤ D(σ ‖ ρ_β) ≤ Q²/C`; its entropy rises by at least
+`Q − Q²/C`. The relative remainder `D/Q` is at most `Q/C`. -/
 theorem tilt_regime (E : ι → ℝ) {β : ℝ} (hβ : 0 < β) (hV : 0 < varE E β) {Q : ℝ}
     (hwin : ∀ c, Q * (meanE E β - E c) ≤ β ^ 2 * varE E β / β) :
     ∃ σ : DensityMatrix ι, β * (energy E σ - meanE E β) = Q ∧
@@ -710,8 +433,8 @@ theorem entropy_le_hotter (E : ι → ℝ) (β₁ : ℝ) (σ : DensityMatrix ι)
 theorem meanE_nonneg (E : ι → ℝ) (hE : ∀ c, 0 ≤ E c) (β : ℝ) : 0 ≤ meanE E β :=
   Finset.sum_nonneg fun c _ => mul_nonneg (prob_pos E β c).le (hE c)
 
-/-- **THEOREM** (step 3: the remainder is bounded below). For a cut with energies `≥ 0` and
-`Z(β) ≥ 1` (a configuration of energy `0`), every state `σ`, and every `0 < β₁ ≤ β`:
+/-- **THEOREM** (the remainder is bounded below). For a cut with energies `≥ 0` and `Z(β) ≥ 1` (a
+configuration of energy `0`), every state `σ`, and every `0 < β₁ ≤ β`:
 `β₁ D(σ ‖ ρ_β) ≥ (β − β₁) ΔS − β ln Z(β₁)`, `ΔS = S(σ) − S(ρ_β)`. -/
 theorem relEnt_ge (E : ι → ℝ) (hE : ∀ c, 0 ≤ E c) {β β₁ : ℝ} (hβ₁ : 0 < β₁) (hβ : β₁ ≤ β)
     (hZ : 1 ≤ partition E β) (σ : DensityMatrix ι) :
@@ -738,10 +461,10 @@ theorem relEnt_ge (E : ι → ℝ) (hE : ∀ c, 0 ≤ E c) {β β₁ : ℝ} (hβ
   rw [hD]
   nlinarith
 
-/-- **THEOREM** (step 3: what a small remainder needs). In the same situation, if the remainder is
-at most a fraction `r` of the entropy moved, `D ≤ r ΔS`, then for every hotter `0 < β₁ ≤ β` the
-matter has thermal room `β ln Z(β₁) ≥ (β − β₁ − r β₁) ΔS`. So `D/ΔS → 0` needs
-`ln Z(β₁) ≳ (1 − β₁/β) ΔS` at every hotter `β₁`. -/
+/-- **THEOREM** (what a small remainder needs). In the same situation, if the remainder is at most a
+fraction `r` of the entropy moved, `D ≤ r ΔS`, then for every hotter `0 < β₁ ≤ β` the matter has
+thermal room `β ln Z(β₁) ≥ (β − β₁ − r β₁) ΔS`. So `D/ΔS → 0` needs `ln Z(β₁) ≳ (1 − β₁/β) ΔS` at
+every hotter `β₁`. -/
 theorem remainder_needs_room (E : ι → ℝ) (hE : ∀ c, 0 ≤ E c) {β β₁ r : ℝ} (hβ₁ : 0 < β₁)
     (hβ : β₁ ≤ β) (hZ : 1 ≤ partition E β) (σ : DensityMatrix ι)
     (hr : quantumRelEnt σ (gibbs E β) ≤ r * (vonNeumannEntropy σ - vonNeumannEntropy (gibbs E β))) :
@@ -786,10 +509,10 @@ theorem partition_cut_le_zeta {β : ℝ} (hβ : 1 < β) :
         ge_of_tendsto (gasPartition_hasProd hβ) (Filter.eventually_atTop.mpr ⟨S, fun t ht =>
           FoldThermo.prod_mono_of_one_le' (fun p => (modePartition_gt_one hβ0 p).le) ht⟩)
 
-/-- **THEOREM** (step 3: OBSTRUCTION on the cold side). For every prime cut (any `S`, any `N`),
-every state `σ`, and `1 < β₁ ≤ β`:
-`β₁ D(σ ‖ ρ_β) ≥ (β − β₁) ΔS − β ln ζ(β₁)`. The bound does not depend on `N` or `S`: on the cold side
-the remainder is at least the fixed fraction `β/β₁ − 1` of the entropy moved, less a constant. -/
+/-- **THEOREM** (OBSTRUCTION on the cold side). For every prime cut (any `S`, any `N`), every state
+`σ`, and `1 < β₁ ≤ β`: `β₁ D(σ ‖ ρ_β) ≥ (β − β₁) ΔS − β ln ζ(β₁)`. The bound does not depend on `N`
+or `S`: on the cold side the remainder is at least the fixed fraction `β/β₁ − 1` of the entropy
+moved, less a constant. -/
 theorem prime_cold_obstruction {β β₁ : ℝ} (hβ₁ : 1 < β₁) (hβ : β₁ ≤ β)
     (σ : DensityMatrix (Config S N)) :
     (β - β₁) * (vonNeumannEntropy σ - vonNeumannEntropy (gibbs (cutEnergy S N) β)) -
@@ -808,7 +531,7 @@ theorem gasPartition_four : gasPartition 4 = Real.pi ^ 4 / 90 := by
   rw [h4, riemannZeta_four] at h
   exact_mod_cast h
 
-/-- **THEOREM** (step 3 at `β = 2π`, with `β₁ = 4`). For every prime cut and every state,
+/-- **THEOREM** (at `β = 2π`, with `β₁ = 4`). For every prime cut and every state,
 `4 D(σ ‖ ρ_{2π}) ≥ (2π − 4) ΔS − 2π ln(π⁴/90)`. -/
 theorem two_pi_obstruction (σ : DensityMatrix (Config S N)) :
     (2 * Real.pi - 4) * (vonNeumannEntropy σ - vonNeumannEntropy (gibbs (cutEnergy S N) (2 * Real.pi))) -
@@ -818,9 +541,9 @@ theorem two_pi_obstruction (σ : DensityMatrix (Config S N)) :
     (by linarith [Real.pi_gt_three]) σ
   rwa [gasPartition_four] at h
 
-/-- **THEOREM** (step 3: the obstruction in numbers). At `β = 2π`, for every prime cut (any `S`,
-any `N`): whenever the matter's entropy rises by at least `ln 2` (one maximally entangled qubit
-link), the remainder is at least a third of the entropy moved, `D ≥ ΔS/3`. -/
+/-- **THEOREM** (the obstruction in numbers). At `β = 2π`, for every prime cut (any `S`, any `N`):
+whenever the matter's entropy rises by at least `ln 2` (one maximally entangled qubit link), the
+remainder is at least a third of the entropy moved, `D ≥ ΔS/3`. -/
 theorem two_pi_third (σ : DensityMatrix (Config S N))
     (hS : Real.log 2 ≤ vonNeumannEntropy σ - vonNeumannEntropy (gibbs (cutEnergy S N) (2 * Real.pi))) :
     (vonNeumannEntropy σ - vonNeumannEntropy (gibbs (cutEnergy S N) (2 * Real.pi))) / 3 ≤
@@ -848,46 +571,20 @@ theorem two_pi_third (σ : DensityMatrix (Config S N))
   have hdS : 0.6931471803 ≤ dS := hl2.le.trans hS
   nlinarith
 
-/-! ### The ball with a prime cut as its matter -/
-
-/-- **THEOREM** (step 3 in the ball: OBSTRUCTION). Let a whole-link ball's matter be a prime cut
-(any `S`, any `N`) at `β = 2π`. In every rest frame where it loses `k ≥ 1` links of entanglement
-`E ≥ ln 2`, the remainder in `einstein_remainder` is at least a third of the signal:
-`D(σ_u ‖ ρ) ≥ E k / 3`. -/
-theorem prime_ball_obstruction {d : ℕ} {A : Type*} [Fintype A] [DecidableEq A] [Nonempty A]
-    (B : WholeLinkBall d A (Config S N)) (hρ : B.ρ = gibbs (cutEnergy S N) (2 * Real.pi))
-    (hA : B.SectorIsArea) {u : Fin d → ℝ} (hu : IsRestFrame u) (hE : Real.log 2 ≤ B.E)
-    (hk : B.linkGain u ≤ -1) :
-    B.E * (-(B.linkGain u : ℝ)) / 3 ≤ B.remainder u := by
-  have hbal := B.balance u
-  rw [hA u hu] at hbal
-  have hdS : B.deltaS_matter u = B.E * (-(B.linkGain u : ℝ)) := by linarith
-  have hk' : (1 : ℝ) ≤ -(B.linkGain u : ℝ) := by
-    have : (B.linkGain u : ℝ) ≤ -1 := by exact_mod_cast hk
-    linarith
-  have hge : Real.log 2 ≤ B.deltaS_matter u := by
-    rw [hdS]; nlinarith [Real.log_pos (by norm_num : (1 : ℝ) < 2)]
-  unfold WholeLinkBall.deltaS_matter at hdS hge
-  rw [hρ] at hdS hge
-  have h := two_pi_third S N (B.σ u) hge
-  rw [hdS] at h
-  unfold WholeLinkBall.remainder
-  rwa [hρ]
-
 end Remainder
 
-/-! ## §5. The unit -/
+/-! ## The unit -/
 
-/-- **THEOREM** (the arithmetic of READING A; the reading itself is not derived). With `u = ħ` in
-`gibbsBoost` ("one unit of the oscillators' parameter per radian of boost"), `β = 2πu/ħ = 2π`, and
+/-- **THEOREM** (the arithmetic of one choice of unit; the choice is not derived). With `u = ħ` in
+`gibbsBoost` (one unit of the oscillators' parameter per radian of boost), `β = 2πu/ħ = 2π`, and
 `2π > 1`: the cold side. -/
 theorem two_pi_cold {ħ : ℝ} (hħ : 0 < ħ) :
     2 * Real.pi * ħ / ħ = 2 * Real.pi ∧ 1 < 2 * Real.pi := by
   refine ⟨by field_simp, by linarith [Real.pi_gt_three]⟩
 
-/-- **THEOREM** (the arithmetic of READING B; the reading itself is not derived). With `u = ħ/2π`
-("one unit of the oscillators' parameter per full turn of the record's flow"), `β = 2πu/ħ = 1`: the
-transition. -/
+/-- **THEOREM** (the arithmetic of another choice of unit; the choice is not derived). With
+`u = ħ/2π` (one unit of the oscillators' parameter per full turn of the record's flow),
+`β = 2πu/ħ = 1`: the transition. -/
 theorem unit_turn_transition {ħ : ℝ} (hħ : 0 < ħ) : 2 * Real.pi * (ħ / (2 * Real.pi)) / ħ = 1 := by
   have := Real.pi_pos
   field_simp
@@ -915,16 +612,6 @@ end Unification.RegistrationCore.UnboundedModes
 #print axioms Unification.RegistrationCore.UnboundedModes.restFrame_coord_le
 #print axioms Unification.RegistrationCore.UnboundedModes.restFrame_quad_le
 #print axioms Unification.RegistrationCore.UnboundedModes.carries_frames
-#print axioms Unification.RegistrationCore.UnboundedModes.WholeLinkBall.balance
-#print axioms Unification.RegistrationCore.UnboundedModes.WholeLinkBall.matter_first_law
-#print axioms Unification.RegistrationCore.UnboundedModes.WholeLinkBall.signs
-#print axioms Unification.RegistrationCore.UnboundedModes.WholeLinkBall.whole_link_equation
-#print axioms Unification.RegistrationCore.UnboundedModes.WholeLinkBall.links_only_lost
-#print axioms Unification.RegistrationCore.UnboundedModes.WholeLinkBall.energy_condition
-#print axioms Unification.RegistrationCore.UnboundedModes.WholeLinkBall.eightPiG
-#print axioms Unification.RegistrationCore.UnboundedModes.WholeLinkBall.einstein_remainder
-#print axioms Unification.RegistrationCore.UnboundedModes.WholeLinkBall.einstein_of_uniform_remainder
-#print axioms Unification.RegistrationCore.UnboundedModes.WholeLinkBall.whole_link_finite_vacuum
 #print axioms Unification.RegistrationCore.UnboundedModes.tilt
 #print axioms Unification.RegistrationCore.UnboundedModes.tilt_regime
 #print axioms Unification.RegistrationCore.UnboundedModes.entropy_le_hotter
@@ -936,6 +623,5 @@ end Unification.RegistrationCore.UnboundedModes
 #print axioms Unification.RegistrationCore.UnboundedModes.gasPartition_four
 #print axioms Unification.RegistrationCore.UnboundedModes.two_pi_obstruction
 #print axioms Unification.RegistrationCore.UnboundedModes.two_pi_third
-#print axioms Unification.RegistrationCore.UnboundedModes.prime_ball_obstruction
 #print axioms Unification.RegistrationCore.UnboundedModes.two_pi_cold
 #print axioms Unification.RegistrationCore.UnboundedModes.unit_turn_transition

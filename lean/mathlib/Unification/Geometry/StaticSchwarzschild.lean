@@ -3,7 +3,7 @@ import Unification.Geometry.StaticWitness
 /-!
 # Isotropic Schwarzschild as a solution of the static system on conformally flat links
 
-Section AF of `docs/REGISTRATION_HEAT.md`, step 3(i). Known physics, formalised.
+Section AF of `docs/archive/REGISTRATION_HEAT_LOG.md`, step 3(i). Known physics, formalised.
 
 **Tools (THEOREMS).**
 * `comp1`, `D_comp1`, `D_comp1'`, `DD_comp1`: a function smooth on `(c, ∞)` of a scalar field

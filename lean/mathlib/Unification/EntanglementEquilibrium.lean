@@ -4,68 +4,30 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.LinearAlgebra.Matrix.Invertible
 
 /-!
-# Entanglement equilibrium (Jacobson 2016)
+# Rest frames, the small-ball limit, and one `Λ` (after Jacobson 2016)
 
-Pointwise stationarity, the chart equation, and conditional field constancy in Jacobson's 2016 argument
-(T. Jacobson, Phys. Rev. Lett. 116, 201101 (2016), arXiv:1505.04753).
+The tensor part of Jacobson's argument (T. Jacobson, Phys. Rev. Lett. 116, 201101 (2016),
+arXiv:1505.04753). An equation that holds in every rest frame at a point is a tensor equation there.
+If it holds at every point of a connected chart and the stress is conserved, the coefficient of the
+metric is one constant. `Whole.field_equation` uses both steps. The Minkowski matrix and
+`G_N = 1/(4ħη)` are those of `Unification.Jacobson`.
 
-The 1995 argument in `Unification.Jacobson` uses a local Rindler horizon and a
-null vector `k`. The 2016 argument uses a small geodesic ball and its rest
-frame `u`. The Minkowski matrix `G = diag(-1, 1, …, 1)` and the normalisation
-`G_N = 1/(4 ℏ η)` are the ones in `Unification.Jacobson`.
+* `IsRestFrame`: a future unit timelike vector. `symm_eq_zero_of_restFrame_vanish`,
+  `symm_eq_neg_smul_minkowski_of_restFrame_const`: a symmetric matrix that vanishes on every rest
+  frame is zero, and one that is constant on them is a multiple of the metric.
+* `areaDeficitCoefficient`: Jacobson's `Ω_{d−2} ℓ^d/(d² − 1)`.
+* `SmallBallStationarityOn`: at each point a Lorentz frame, and a coefficient that tends to one `L`
+  in every rest frame while the residual of the contracted equation tends to zero. For a given frame
+  this is equivalent to the contracted field equation, so it assumes the answer and says nothing of
+  entropy.
+* `chart_equation_of_small_ball_limit`: it gives `G_ab + f g_ab = α T_ab` on the chart, with `f`
+  smooth and `f = L`.
+* `cosmologicalTerm_constant_on_chart`, `cosmologicalTerm_constant_on_spacetime`: with conservation
+  and the contracted Bianchi identity, `f` is constant on a connected chart and across a connected
+  spacetime. `CosmologicalFieldOn.ofSecondBianchi` supplies the Bianchi identity.
 
-What is proved is the stationarity relation, eq. (23) of arXiv:1505.04753v4,
-for a maximally symmetric reference of curvature scale `λ`:
-
-`G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`.
-
-One `BallVariation` gives a contraction in any stationary rest frame, with
-`α = 2π / (ℏ η) = 8π G_N`. The timelike lemma recovers the tensor equation
-from all such contractions with a common coefficient.
-
-At each centre, `SmallBallStationarityOn` supplies a Lorentz frame and two
-limit conditions as `ℓ → 0⁺`. The effective coefficient converges to the
-same finite `L` in every rest frame, and the normalized residual converges
-to zero. For the supplied frame, the existence of such a coefficient is
-equivalent to the contracted field equation in every rest frame. The
-coefficient is free to depend on `ℓ`, and the structure imposes no relation
-between it and a ball's entropy variation.
-
-Polarisation is the step from the frame-wise input to the tensor equation.
-`chart_equation_of_small_ball_limit` expresses `G_ab + f g_ab = α T_ab` in
-chart coordinates and recovers `f` as a smooth metric trace with `f = L`
-on the chart domain. Contracted Bianchi and stress conservation then give
-constancy on a connected open chart. Compatible charts give constancy across
-a connected spacetime.
-
-For conformal matter (`X = 0`), `L` is the limit of `λ` itself. For general
-matter it is the limit of the effective coefficient. Jacobson's printed
-eqs. (24)–(25) use the combination `λ - α δX`.
-
-## Assumed, not derived
-
-* **First-order stationarity.** The fixed-volume entropy variation satisfies
-  `δS_area + δS_matter = 0` for every ball rest frame, with `δS_area = η δA`
-  and `η > 0`.
-* **The area-deficit formula.** At fixed volume, relative to a maximally
-  symmetric reference of curvature `λ`, the leading area change of a small
-  geodesic ball of radius `ℓ` is
-  `δA = -(Ω_{d-2} ℓ^d / (d² - 1)) (G_ab + λ g_ab) u^a u^b`,
-  where `Ω_{d-2}` is the area of the unit `(d-2)`-sphere (Jacobson 2016,
-  eq. (22)). The reference Einstein tensor is `-λ g_ab`. The Minkowski
-  reference `λ = 0` is eq. (7). Higher-order terms in `ℓ` are not part of
-  this identity.
-* **The modular Hamiltonian of the ball.** For the ball,
-  `δS_matter = (2π / ℏ) δ⟨K⟩`, and in the same small-ball normalisation
-  `δ⟨K⟩ = (Ω_{d-2} ℓ^d / (d² - 1)) (T_ab u^a u^b + X)`.
-  For a conformal field, `X = 0` and `δ⟨K⟩` is proportional to `T_ab u^a u^b`.
-  The scalar `X` is Jacobson's nonconformal correction; it does not depend on
-  the rest frame. With `g_ab u^a u^b = -1`, stationarity keeps `X` as the
-  coefficient `(2π / (ℏ η)) X` of `g_ab`. The paper's eq. (26) leaves `Λ`
-  undetermined after `δX` is absorbed into the effective coefficient.
-
-The module proves the timelike lemma, the stationarity relation for
-`BallVariation` and its converse, and the agreement with the 1995 coupling.
+**Not here.** Jacobson's entropy balance, the area deficit of a small ball and the ball's modular
+Hamiltonian. `Whole` states what stands in their place.
 -/
 
 namespace Unification.EntanglementEquilibrium
@@ -392,231 +354,6 @@ theorem entanglement_matches_jacobson (ħ η Λ : ℝ) {d : ℕ}
   · intro h
     simpa [einsteinTensor, eight_pi_newtonG_eq_jacobson_coupling] using h
 
-/-! ### Ball variation -/
-
-/-- First-order entanglement variation of one small geodesic ball.
-
-The four laws `area_entropy`, `area_deficit`, `modular_hamiltonian`, and
-`matter_entropy` are the physical inputs. They are assumed, not derived.
-`IsRestFrame` is the quantifier Jacobson uses: every ball rest frame. -/
-structure BallVariation (d : ℕ) where
-  /-- Einstein tensor `G_ab` at the centre of the ball. -/
-  einstein : Matrix (Fin d) (Fin d) ℝ
-  /-- Stress tensor `T_ab` at the centre of the ball. -/
-  stress : Matrix (Fin d) (Fin d) ℝ
-  einstein_symm : einstein.IsSymm
-  stress_symm : stress.IsSymm
-  /-- Entropy per unit area, `δS_area = η δA`, with `η > 0`. -/
-  η : ℝ
-  η_pos : 0 < η
-  /-- Reduced Planck constant `ℏ > 0`. -/
-  ħ : ℝ
-  ħ_pos : 0 < ħ
-  /-- Geodesic radius `ℓ > 0` of the ball. -/
-  ℓ : ℝ
-  ℓ_pos : 0 < ℓ
-  /-- Curvature scale `λ` of the maximally symmetric reference (Jacobson 2016,
-  eq. (22)). The area deficit uses `G_ab + λ g_ab`, the Einstein tensor minus
-  the reference value `-λ g_ab`. Minkowski is `λ = 0`. The chart theorem
-  uses a common small-radius limit of the effective coefficient `λ + α X`. -/
-  referenceCurvature : ℝ
-  /-- Nonconformal scalar in the modular energy, in the same normalisation as
-  `T_ab u^a u^b`. Conformal fields have `X = 0`. `X` does not depend on the
-  rest frame and may vary between balls. The stationarity relation retains
-  `(2π / (ℏ η)) X g_ab` as part of the effective metric coefficient. -/
-  X : ℝ
-  /-- Area variation `δA(u)` of the ball at fixed volume, in rest frame `u`. -/
-  deltaA : (Fin d → ℝ) → ℝ
-  /-- Area-law entanglement variation `δS_area(u)`. -/
-  deltaS_area : (Fin d → ℝ) → ℝ
-  /-- Modular-energy variation `δ⟨K⟩(u)`, without the factor `2π/ℏ`. -/
-  deltaK : (Fin d → ℝ) → ℝ
-  /-- Matter entanglement variation `δS_matter(u)`. -/
-  deltaS_matter : (Fin d → ℝ) → ℝ
-  /-- Area law `δS_area = η δA` (Bekenstein 1973; Jacobson 2016).
-  Assumed, not derived. -/
-  area_entropy : ∀ u, IsRestFrame u → deltaS_area u = η * deltaA u
-  /-- Fixed-volume area deficit relative to a reference of curvature `λ`
-  (Jacobson 2016, eq. (22)):
-  `δA = -(Ω_{d-2} ℓ^d / (d² - 1)) (G_ab + λ g_ab) u^a u^b`.
-  The Minkowski reference `λ = 0` is eq. (7). Assumed, not derived. -/
-  area_deficit : ∀ u, IsRestFrame u →
-    deltaA u = -areaDeficitCoefficient d ℓ *
-      (u ⬝ᵥ ((einstein + referenceCurvature • minkowskiMatrix d) *ᵥ u))
-  /-- Modular Hamiltonian of the ball (Casini–Huerta–Myers; Jacobson 2016, (21)).
-  `δ⟨K⟩ = (Ω_{d-2} ℓ^d / (d² - 1)) (T_ab u^a u^b + X)`.
-  `X` is added to the energy density `T_ab u^a u^b`, not placed as `X g_ab`
-  inside this input. Assumed, not derived.
-  Signature `(-,+,…,+)` gives `g_ab u^a u^b = -1`, so a constant `X` on rest
-  frames is the quadratic form of `-X g_ab`. Stationarity (23) therefore
-  rearranges to `G_ab + λ g_ab + (2π/(ℏ η)) X g_ab = (2π/(ℏ η)) T_ab`.
-  Printed (24) puts `δX g_ab` on the right-hand side. The two displays differ
-  by `2 (2π/(ℏ η)) X`. This file follows (23). -/
-  modular_hamiltonian : ∀ u, IsRestFrame u →
-    deltaK u = areaDeficitCoefficient d ℓ * (u ⬝ᵥ (stress *ᵥ u) + X)
-  /-- `δS_matter = (2π / ℏ) δ⟨K⟩`. Assumed, not derived. -/
-  matter_entropy : ∀ u, IsRestFrame u →
-    deltaS_matter u = (2 * Real.pi / ħ) * deltaK u
-
-/-! ### Entanglement equilibrium and the stationarity relation -/
-
-/-- Stationarity in one rest frame fixes the corresponding contraction of
-`G - α T`, where `α = 8π G_N`. This is the normalized equation obtained by
-cancelling the positive area-deficit coefficient of that ball. -/
-theorem ball_contraction_of_stationarity {d : ℕ} (hd : 2 ≤ d) (B : BallVariation d)
-    {u : Fin d → ℝ} (hu : IsRestFrame u) (hEq : B.deltaS_area u + B.deltaS_matter u = 0) :
-    u ⬝ᵥ ((B.einstein - (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress) *ᵥ u) =
-      B.referenceCurvature + 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η * B.X := by
-  rw [← couplingConstant_eq_eight_pi_newtonG]
-  rw [B.area_entropy u hu, B.matter_entropy u hu, B.area_deficit u hu,
-    B.modular_hamiltonian u hu] at hEq
-  let P := areaDeficitCoefficient d B.ℓ
-  let G := u ⬝ᵥ (B.einstein *ᵥ u)
-  let T := u ⬝ᵥ (B.stress *ᵥ u)
-  have hG : u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = -1 := hu.1
-  rw [Matrix.add_mulVec, Matrix.smul_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul,
-    hG] at hEq
-  have hη : B.η * Unification.Jacobson.couplingConstant B.ħ B.η = 2 * Real.pi / B.ħ := by
-    unfold Unification.Jacobson.couplingConstant
-    field_simp [ne_of_gt B.η_pos, ne_of_gt B.ħ_pos]
-  have hprod : (P * B.η) *
-      (G - B.referenceCurvature - Unification.Jacobson.couplingConstant B.ħ B.η * (T + B.X)) = 0 := by
-    change B.η * (-P * (G + B.referenceCurvature * (-1))) +
-      (2 * Real.pi / B.ħ) * (P * (T + B.X)) = 0 at hEq
-    calc
-      _ = -(B.η * (-P * (G + B.referenceCurvature * (-1))) +
-          (B.η * Unification.Jacobson.couplingConstant B.ħ B.η) * (P * (T + B.X))) := by ring
-      _ = 0 := by rw [hη, hEq, neg_zero]
-  have h := (mul_eq_zero.mp hprod).resolve_left
-    (mul_pos (areaDeficitCoefficient_pos hd B.ℓ_pos) B.η_pos).ne'
-  rw [Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul]
-  change G - Unification.Jacobson.couplingConstant B.ħ B.η * T = _
-  linear_combination h
-
-/-- **Entanglement equilibrium implies the stationarity relation** (Jacobson
-2016, eq. (23)).
-
-The area input is eq. (22), with reference curvature `λ`
-(`B.referenceCurvature`). If `δS_area + δS_matter = 0` for every ball rest
-frame, then
-
-`G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`,
-
-where `2π / (ℏ η) = 8π G_N` and `G_N = 1/(4 ℏ η)`.
-
-This is the tensor form of (23), using `g_ab u^a u^b = -1`. It fixes the
-reference curvature for the supplied ball data. The field-level theorem
-uses normalized contractions from all ball centres and rest frames.
-
-For the Minkowski reference `λ = 0`, see `entanglement_equilibrium_minkowski`. -/
-theorem entanglement_equilibrium_einstein {d : ℕ} (hd : 2 ≤ d) (B : BallVariation d)
-    (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) :
-    B.einstein +
-        (B.referenceCurvature + 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η * B.X) • minkowskiMatrix d =
-      (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress := by
-  let α : ℝ := 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η
-  have hSymm : (B.einstein - α • B.stress).IsSymm := by
-    rw [Matrix.IsSymm, Matrix.transpose_sub, Matrix.transpose_smul, B.einstein_symm.eq,
-      B.stress_symm.eq]
-  apply sub_eq_zero.mp
-  rw [add_sub_right_comm]
-  exact einstein_of_restFrame_contractions hd hSymm _
-    (fun u hu => ball_contraction_of_stationarity hd B hu (hEq u hu))
-
-/-- **Minkowski reference** (`λ = 0`). Equilibrium gives
-`G_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`,
-with `2π / (ℏ η) = 8π G_N`. Equation (26) is not this statement: there `Λ`
-is undetermined and `δX` is absent. -/
-theorem entanglement_equilibrium_minkowski {d : ℕ} (hd : 2 ≤ d) (B : BallVariation d)
-    (hRef : B.referenceCurvature = 0)
-    (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) :
-    B.einstein + (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η * B.X) • minkowskiMatrix d =
-      (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress := by
-  have h := entanglement_equilibrium_einstein hd B hEq
-  simpa [hRef, zero_add] using h
-
-/-- **Converse.** If
-`G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`,
-then `δS_area + δS_matter = 0` for every ball rest frame. This is the
-converse of the stationarity relation (23), not of eq. (26). -/
-theorem entanglement_equilibrium_of_einstein {d : ℕ} (B : BallVariation d)
-    (hEin : B.einstein +
-        (B.referenceCurvature + 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η * B.X) • minkowskiMatrix d =
-      (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress) :
-    ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0 := by
-  intro u hu
-  rw [B.area_entropy u hu, B.matter_entropy u hu, B.area_deficit u hu,
-    B.modular_hamiltonian u hu]
-  set α : ℝ := Unification.Jacobson.couplingConstant B.ħ B.η
-  have hα : 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η = α :=
-    (couplingConstant_eq_eight_pi_newtonG B.ħ B.η).symm
-  have hG : u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = -1 := hu.1
-  have hcontr : u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u) =
-      α * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) := by
-    have hmul := congrArg (fun A : Matrix (Fin d) (Fin d) ℝ => u ⬝ᵥ (A *ᵥ u)) hEin
-    rw [hα] at hmul
-    rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec, dotProduct_add,
-      dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul, hG] at hmul
-    have hsplit :
-        u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u) =
-          u ⬝ᵥ (B.einstein *ᵥ u) +
-            B.referenceCurvature * (u ⬝ᵥ (minkowskiMatrix d *ᵥ u)) := by
-      rw [Matrix.add_mulVec, Matrix.smul_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul]
-    rw [hsplit, hG]
-    linarith
-  set P := areaDeficitCoefficient d B.ℓ
-  set Tuu := u ⬝ᵥ (B.stress *ᵥ u)
-  rw [hcontr]
-  have hcancel : B.η * α = 2 * Real.pi / B.ħ := by
-    unfold α Unification.Jacobson.couplingConstant
-    field_simp [ne_of_gt B.η_pos, ne_of_gt B.ħ_pos]
-  have hring :
-      B.η * (-P * (α * (Tuu + B.X))) + (2 * Real.pi / B.ħ) * (P * (Tuu + B.X)) =
-        (-(B.η * α) + 2 * Real.pi / B.ħ) * (P * (Tuu + B.X)) := by
-    ring
-  rw [hring, hcancel]
-  ring
-
-/-- **Equivalence.** For `d ≥ 2`, with the area deficit (22) and the modular
-Hamiltonian (21) as inputs, first-order fixed-volume entropy stationarity
-in every rest frame holds if and only if
-`G_ab + λ g_ab + (2π / (ℏ η)) X g_ab = (2π / (ℏ η)) T_ab`,
-where `λ` is the reference curvature, `2π / (ℏ η) = 8π G_N`, and
-`G_N = 1/(4 ℏ η)`. This is the stationarity relation (23). Equation (26),
-in which `Λ` is undetermined and `δX` is absent, is not this equivalence. -/
-theorem entanglement_equilibrium_iff_einstein {d : ℕ} (hd : 2 ≤ d) (B : BallVariation d) :
-    (∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) ↔
-      B.einstein +
-          (B.referenceCurvature + 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η * B.X) • minkowskiMatrix d =
-        (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress :=
-  ⟨entanglement_equilibrium_einstein hd B, entanglement_equilibrium_of_einstein B⟩
-
-/-- **Conformal matter** (`X = 0`). Equilibrium in every rest frame gives
-`G_ab + λ g_ab = 8π G_N T_ab` with `G_N = 1/(4 ℏ η)`.
-
-The Minkowski reference is `λ = 0`, which gives `G_ab = 8π G_N T_ab`
-(`conformal_entanglement_equilibrium_minkowski`). The small-ball chart theorem
-applies to the common finite limit of `λ` in the conformal case. -/
-theorem conformal_entanglement_equilibrium_einstein {d : ℕ} (hd : 2 ≤ d)
-    (B : BallVariation d) (hX : B.X = 0)
-    (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) :
-    B.einstein + B.referenceCurvature • minkowskiMatrix d =
-      (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress := by
-  have h := entanglement_equilibrium_einstein hd B hEq
-  simpa [hX, mul_zero, add_zero] using h
-
-/-- **Conformal matter on the Minkowski reference** (`X = 0` and `λ = 0`).
-Equilibrium gives `G_ab = 8π G_N T_ab`.
-
-In the paper, `δX = 0` leaves `λ` as a free `Λ` in eq. (26). Setting `λ = 0`
-here is the Minkowski area input (7), not that freedom. -/
-theorem conformal_entanglement_equilibrium_minkowski {d : ℕ} (hd : 2 ≤ d)
-    (B : BallVariation d) (hX : B.X = 0) (hRef : B.referenceCurvature = 0)
-    (hEq : ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0) :
-    B.einstein = (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress := by
-  have h := conformal_entanglement_equilibrium_einstein hd B hX hEq
-  simpa [hRef, zero_smul, add_zero] using h
-
 /-! ### Small balls on a chart and constancy of the field coefficient -/
 
 section CosmologicalField
@@ -909,13 +646,6 @@ end Unification.EntanglementEquilibrium
 #print axioms Unification.EntanglementEquilibrium.symm_eq_neg_smul_minkowski_of_timelike_const
 #print axioms Unification.EntanglementEquilibrium.exists_nonzero_symm_vanishing_on_one_restFrame
 #print axioms Unification.EntanglementEquilibrium.einstein_of_restFrame_contractions
-#print axioms Unification.EntanglementEquilibrium.ball_contraction_of_stationarity
-#print axioms Unification.EntanglementEquilibrium.entanglement_equilibrium_einstein
-#print axioms Unification.EntanglementEquilibrium.entanglement_equilibrium_minkowski
-#print axioms Unification.EntanglementEquilibrium.entanglement_equilibrium_of_einstein
-#print axioms Unification.EntanglementEquilibrium.entanglement_equilibrium_iff_einstein
-#print axioms Unification.EntanglementEquilibrium.conformal_entanglement_equilibrium_einstein
-#print axioms Unification.EntanglementEquilibrium.conformal_entanglement_equilibrium_minkowski
 #print axioms Unification.EntanglementEquilibrium.entanglement_matches_jacobson
 #print axioms Unification.EntanglementEquilibrium.eight_pi_newtonG_eq_jacobson_coupling
 #print axioms Unification.EntanglementEquilibrium.couplingConstant_eq_eight_pi_newtonG

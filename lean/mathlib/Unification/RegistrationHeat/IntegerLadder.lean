@@ -6,47 +6,25 @@ import Unification.CondensationAxis
 /-!
 # The integers at the first fold: entropy linear in the charge
 
-Section AR of `docs/REGISTRATION_HEAT.md`. Rung: section AM's ladder states (diagonal, untruncated)
-on the levels `n ∈ ℕ+` with energy `log n` (in the oscillators' own unit). By section Y
-(`Primes.gasEnergy_factorization`) these are the configurations of the whole prime system, all
-primes, unbounded occupations: `Σ_p n_p log p = log n`. Its Gibbs weight is `n^{−β}/ζ(β)`.
+The levels are the whole numbers `n ≥ 1` with energy `log n`. These are the configurations of the
+whole prime system, since `Σ_p n_p log p = log n`. States are weights on them, as in
+`InfiniteLadder`. This file compares a state with a thermal reference at `β₀ > 1` and asks what
+share of the modular energy `Q` it moves is relative entropy `D`. For large `Q` the least share is
+`1 − 1/β₀`. Section AR of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**§1. The object.** `logN n = log n`; `partition logN β = gasPartition β` (`partition_logN`, which
-is `ζ(β)` on the cold side, `CondensationAxis.partition_eq_zeta`); a ladder state of the integers
-at `β` exists exactly when `β > 1` (`partitionSummable_iff`). `intGibbs β`, its mean energy
-`meanLog β` and entropy `S_β = β meanLog β + log ζ(β)` (`intGibbs_entropy`). As `β → 1⁺`:
-`meanLog β → ∞` (`meanLog_tendsto_atTop`) and `S_β ≥ meanLog β → ∞` (`entropy_tendsto_atTop`).
-`meanLog` is continuous on the cold side (`continuousOn_meanLog`).
-
-**§2. Entropy linear in the charge.** Reference `ρ₀ = intGibbs β₀`, `β₀ > 1`. For a state `σ`,
-`Q = β₀ (⟨H⟩_σ − ⟨H⟩₀)` (`charge`), `D = relEnt σ ρ₀ = Q − ΔS`. THEOREMS: the Gibbs move to
-`β ∈ (1, β₀]` has `D = (β₀ − β) ⟨H⟩_β − log ζ(β) + log ζ(β₀)` (`gibbs_remainder_eq`) and
-`D ≤ (1 − 1/β₀) Q + c(β₀)` (`gibbs_remainder_le`); every `Q ≥ 0` is reached by such a move
-(`reach`), so `hagedorn_upper`; for every state and every `β' ∈ (1, β₀]`,
-`D ≥ (1 − β'/β₀) Q − log ζ(β')` (`remainder_ge`); hence `D/Q → 1 − 1/β₀` along any family with
-`Q → ∞` that meets the upper bound (`ratio_tendsto`), no family does better (`ratio_liminf`), and a
-remainder `D ≤ rQ + c` at unbounded charge is possible exactly when `1 − 1/β₀ ≤ r`
-(`fraction_iff`). The entropy's slope in the energy is exactly `1` (`entropy_slope_tendsto`).
-
-**§3. Every frame; the coupling.** `every_frame_int`: one integer ladder carries every rest frame
-with `D_u ≤ (1 − 1/β₀) Q_u + c(β₀)`. `LadderLinkBall.einstein_rescaled`: in each frame
-`|(G + λg)(u,u) − 8πG(1 − c') q_u| ≤ (τ + (a/E)|D_u − c' Q_u|)/coef` for every `c'`.
-`coupling_tendsto`: along frames with `q → ∞`, the ratio `(G + λg)(u,u)/(8πG q_u)` tends to
-`1/β₀` for the entropy-linear family, and exceeds `1/β₀` by at most any `ε` eventually for every
-integer-ladder family (`coupling_limsup`).
-
-**§4. The ball (AL).** `not_summable_hot`: no ladder state of the integers at `β ≤ 1`;
-`ball_no_state`: none at a ball no larger than the first-fold ball; `inv_ballBeta`: `1/β(ℓ) = ℓ₁/ℓ`;
-`ball_coupling`: above `ℓ₁` the fraction is `1 − ℓ₁/ℓ` and the coupling factor `ℓ₁/ℓ` falls with
-the ball.
-
-**§5. The links.** `LadderLinkBall.stress_vacuum_of_linear_entropy`: with a finite link sector,
-matter whose remainder is at most a fraction `c' < 1` of its signal forces `T ∝ g` from the balance
-and `BallModularEnergy` alone. `window_rescaled`: section AN's ten-frame window with the relative
-remainder; `abs_remainder_sub_le`: the integers' allowance `Δ`.
-
-**§6. The integers in the ball.** `ballRef_p`: the ball's reference is the integers' Gibbs state at
-`β₀ = 2πb/ħ`; `int_ball_stress_vacuum`: integer Gibbs states in every frame force `T ∝ g`.
+* `partitionSummable_iff`: a thermal state exists exactly when `β > 1`. `meanLog_tendsto_atTop`,
+  `entropy_tendsto_atTop`: its energy and its entropy diverge as `β → 1⁺`.
+* `hagedorn_upper`: every `Q ≥ 0` is moved by a state with `D ≤ (1 − 1/β₀) Q + c(β₀)`.
+  `remainder_ge`: every state has `D ≥ (1 − β'/β₀) Q − log ζ(β')`, for each `1 < β' ≤ β₀`.
+* `ratio_tendsto`, `ratio_liminf`, `fraction_iff`: so `D/Q → 1 − 1/β₀` along such states as `Q → ∞`,
+  and no family does better. `entropy_slope_tendsto`: `ΔS/ΔH → 1`.
+* `every_frame_int`: one integer ladder serves every rest frame with that bound.
+* `coupling_tendsto`, `coupling_limsup`: if the curvature follows the links and the links follow
+  `Q − D`, the ratio of curvature to signal tends to `1/β₀`, and no states of the integers do
+  better.
+* `ball_no_state`, `inv_ballBeta`, `ball_coupling`: in the ball of `HotSide` there is no thermal
+  state at or below the first-fold radius `ℓ₁`. Above it, `1/β = ℓ₁/ℓ`.
+* `abs_remainder_sub_le`: how far `D` is from `(1 − 1/β₀) Q`.
 -/
 
 namespace Unification.RegistrationCore.IntegerLadder
@@ -60,7 +38,7 @@ set_option linter.unusedSectionVars false
 
 noncomputable section
 
-/-! ## §1. The integers as a ladder -/
+/-! ## The integers as a ladder -/
 
 /-- The energy of level `n`: `log n`, in the oscillators' own unit. -/
 def logN (n : ℕ+) : ℝ := Real.log (n : ℝ)
@@ -263,7 +241,7 @@ theorem continuousOn_meanLog {a : ℝ} (ha : 1 < a) : ContinuousOn meanLog (Set.
   have hβ : 1 < β := lt_of_lt_of_le ha hβ
   exact (zeta_pos hβ).ne'
 
-/-! ## §2. Entropy linear in the charge -/
+/-! ## Entropy linear in the charge -/
 
 section Remainder
 
@@ -302,7 +280,7 @@ theorem relEnt_int (σ : LadderState ℕ+) (hS : σ.FiniteEntropy) (hE : σ.Fini
       -σ.entropy + β₀ * σ.energy logN + Real.log (gasPartition β₀) := by
   rw [← partition_logN]; exact relEnt_gibbs _ σ hS hE
 
-/-- **THEOREM** (step 2: the Gibbs move). From `ρ₀ = ρ_{β₀}` to `ρ_β`, `β > 1`:
+/-- **THEOREM** (the Gibbs move). From `ρ₀ = ρ_{β₀}` to `ρ_β`, `β > 1`:
 `D = (β₀ − β) ⟨H⟩_β − log ζ(β) + log ζ(β₀)`. -/
 theorem gibbs_remainder_eq {β : ℝ} (hβ : 1 < β) :
     relEnt (intGibbs β hβ) (intGibbs β₀ h₀) =
@@ -315,8 +293,8 @@ theorem gibbs_charge {β : ℝ} (hβ : 1 < β) :
     charge β₀ (intGibbs β hβ) = β₀ * (meanLog β - meanLog β₀) := by
   rw [charge, intGibbs_energy]
 
-/-- **THEOREM** (step 2(a): the remainder is at most the fraction `1 − 1/β₀` of the signal). For
-every Gibbs move to `β > 1`: `D ≤ (1 − 1/β₀) Q + c(β₀)`, `c(β₀) = (β₀ − 1)⟨H⟩₀ + log ζ(β₀)`. -/
+/-- **THEOREM** (the remainder is at most the fraction `1 − 1/β₀` of the signal). For every Gibbs
+move to `β > 1`: `D ≤ (1 − 1/β₀) Q + c(β₀)`, `c(β₀) = (β₀ − 1)⟨H⟩₀ + log ζ(β₀)`. -/
 theorem gibbs_remainder_le {β : ℝ} (hβ : 1 < β) :
     relEnt (intGibbs β hβ) (intGibbs β₀ h₀) ≤
       (1 - 1 / β₀) * charge β₀ (intGibbs β hβ) + refConst β₀ := by
@@ -350,9 +328,8 @@ theorem reach {Q : ℝ} (hQ : 0 ≤ Q) :
   have hβ : 1 < β := lt_of_lt_of_le hb1 hβa
   exact ⟨β, hβ, hβb, by rw [gibbs_charge h₀]; exact hfβ⟩
 
-/-- **THEOREM** (step 2(a), `hagedorn_upper`). For every reference `β₀ > 1` and every `Q ≥ 0` there
-is a state of finite entropy and energy moving exactly `Q` with
-`0 ≤ D ≤ (1 − 1/β₀) Q + c(β₀)`. -/
+/-- **THEOREM** (`hagedorn_upper`). For every reference `β₀ > 1` and every `Q ≥ 0` there is a state
+of finite entropy and energy moving exactly `Q` with `0 ≤ D ≤ (1 − 1/β₀) Q + c(β₀)`. -/
 theorem hagedorn_upper {Q : ℝ} (hQ : 0 ≤ Q) :
     ∃ σ : LadderState ℕ+, σ.FiniteEntropy ∧ σ.FiniteEnergy logN ∧ charge β₀ σ = Q ∧
       0 ≤ relEnt σ (intGibbs β₀ h₀) ∧
@@ -362,9 +339,8 @@ theorem hagedorn_upper {Q : ℝ} (hQ : 0 ≤ Q) :
     remainder_nonneg h₀ _ (intGibbs_finiteEntropy hβ) (intGibbs_finiteEnergy hβ), ?_⟩
   rw [← hQβ]; exact gibbs_remainder_le h₀ hβ
 
-/-- **THEOREM** (step 2(b): the fraction cannot be beaten). For every state of finite entropy and
-energy and every `1 < β' ≤ β₀`: `D ≥ (1 − β'/β₀) Q − log ζ(β')`. (AH's `entropy_le_hotter` on the
-integer ladder.) -/
+/-- **THEOREM** (the fraction cannot be beaten). For every state of finite entropy and energy and
+every `1 < β' ≤ β₀`: `D ≥ (1 − β'/β₀) Q − log ζ(β')`. -/
 theorem remainder_ge (σ : LadderState ℕ+) (hS : σ.FiniteEntropy) (hE : σ.FiniteEnergy logN)
     {β' : ℝ} (h1 : 1 < β') (h2 : β' ≤ β₀) :
     (1 - β' / β₀) * charge β₀ σ - Real.log (gasPartition β') ≤ relEnt σ (intGibbs β₀ h₀) := by
@@ -445,9 +421,9 @@ theorem ratio_liminf {α : Type*} {l : Filter α} (σ : α → LadderState ℕ+)
   obtain ⟨β', h1, h2, h3⟩ := exists_beta' h₀ ha
   exact eventually_ratio_gt hQ h3 fun x => remainder_ge h₀ (σ x) (hS x) (hE x) h1 h2
 
-/-- **THEOREM** (step 2: `D/Q → 1 − 1/β₀`). Along any family of states of finite entropy and
-energy with `Q → ∞` and `D ≤ (1 − 1/β₀) Q + C` (the Gibbs moves satisfy this with
-`C = c(β₀)`, `gibbs_remainder_le`), `D/Q → 1 − 1/β₀`. -/
+/-- **THEOREM** (`D/Q → 1 − 1/β₀`). Along any family of states of finite entropy and energy with
+`Q → ∞` and `D ≤ (1 − 1/β₀) Q + C` (the Gibbs moves satisfy this with `C = c(β₀)`,
+`gibbs_remainder_le`), `D/Q → 1 − 1/β₀`. -/
 theorem ratio_tendsto {α : Type*} {l : Filter α} (σ : α → LadderState ℕ+)
     (hS : ∀ x, (σ x).FiniteEntropy) (hE : ∀ x, (σ x).FiniteEnergy logN)
     (hQ : Tendsto (fun x => charge β₀ (σ x)) l atTop) {C : ℝ}
@@ -510,9 +486,9 @@ theorem entropy_slope_tendsto :
   field_simp
   ring
 
-/-- **THEOREM** (step 2: which references allow a uniform relative remainder). There is a constant
-`c` such that every charge `Q ≥ 0` is moved by a state with `D ≤ r Q + c` **if and only if**
-`1 − 1/β₀ ≤ r`. -/
+/-- **THEOREM** (which references allow a uniform relative remainder). There is a constant `c` such
+that every charge `Q ≥ 0` is moved by a state with `D ≤ r Q + c` **if and only if** `1 − 1/β₀ ≤ r`.
+-/
 theorem fraction_iff (r : ℝ) :
     (∃ c, ∀ Q, 0 ≤ Q → ∃ σ : LadderState ℕ+, σ.FiniteEntropy ∧ σ.FiniteEnergy logN ∧
       charge β₀ σ = Q ∧ relEnt σ (intGibbs β₀ h₀) ≤ r * Q + c) ↔ 1 - 1 / β₀ ≤ r := by
@@ -559,12 +535,11 @@ theorem reference_at_fold {r : ℝ} (hr1 : r < 1) :
 
 end Ratio
 
-/-! ## §3. Every rest frame; the coupling -/
+/-! ## Every rest frame; the coupling -/
 
 section Generic
 
-/-- A real lemma (step 3, per frame). If the link count obeys the deficit `|A + coef·curv| ≤ τ`,
-the whole-link equation makes `A = −κ (Q − D)`, and `κ Q = coef · α · q` (`α = 8πG`), then for
+/-- A real lemma. If `|A + coef · curv| ≤ τ`, `A = −κ (Q − D)` and `κ Q = coef · α · q`, then for
 every `c'`: `|curv − (1 − c') α q| ≤ (τ + κ |D − c' Q|)/coef`. -/
 theorem rescaled_bound {A curv q D Q coef κ α τ c' : ℝ} (hc : 0 < coef)
     (hdef : |A + coef * curv| ≤ τ) (hA : A = -κ * (Q - D)) (hconv : κ * Q = coef * α * q)
@@ -626,10 +601,10 @@ open Unification.Jacobson (minkowskiMatrix minkowskiForm)
 variable {β₀ : ℝ} (h₀ : 1 < β₀)
 include h₀
 
-/-- **THEOREM** (step 3: every rest frame, from one integer ladder). For any symmetric `T`, `X`,
-and `κ > 0` (the modular energy per unit of `T(u,u) + X`; in the ball `κ = 2π coef/ħ`) with
-`T(u,u) + X ≥ 0` in every rest frame: one family of states of the integers, one per rest frame,
-each of finite entropy and energy, moves modular energy exactly `Q_u = κ (T(u,u) + X)` with
+/-- **THEOREM** (every rest frame, from one integer ladder). For any symmetric `T`, `X`, and `κ > 0`
+(the modular energy per unit of `T(u,u) + X`; in the ball `κ = 2π coef/ħ`) with `T(u,u) + X ≥ 0` in
+every rest frame: one family of states of the integers, one per rest frame, each of finite entropy
+and energy, moves modular energy exactly `Q_u = κ (T(u,u) + X)` with
 `0 ≤ D_u ≤ (1 − 1/β₀) Q_u + c(β₀)`: a relative remainder uniform in the boost. -/
 theorem every_frame_int {d : ℕ} (T : Matrix (Fin d) (Fin d) ℝ) (X κ : ℝ) (hκ : 0 < κ)
     (hT : ∀ u : Fin d → ℝ, IsRestFrame u → 0 ≤ u ⬝ᵥ (T *ᵥ u) + X) :
@@ -644,11 +619,11 @@ theorem every_frame_int {d : ℕ} (T : Matrix (Fin d) (Fin d) ℝ) (X κ : ℝ) 
     rw [max_eq_left (hT u hu)]
   exact ⟨hS, hE, hc.trans hm, hD0, hD.trans (le_of_eq (by rw [hm]))⟩
 
-/-- **THEOREM** (step 3: the effective coupling, exactly). Integer-ladder matter with reference
-`β₀`: along any family of frames (each with its link count `A`, curvature `curv`, matter signal
-`q`) on which the deficit and the whole-link equation hold, `q → ∞`, and the matter's states are
-entropy-linear (`D ≤ (1 − 1/β₀) Q + C`, e.g. the Gibbs moves), the ratio
-`(G + λg)(u,u) / (8πG q_u) → 1/β₀`: Einstein's equation with `G_eff = G/β₀`. -/
+/-- **THEOREM** (the effective coupling). Integer-ladder states with reference `β₀`, along a family
+with link gain `A`, curvature `curv` and signal `q`. Assume the curvature follows the links to
+within `τ`, the links follow `Q − D`, `q → ∞`, and `D ≤ (1 − 1/β₀) Q + C` (the Gibbs moves satisfy
+this). Then `curv/(α q) → 1/β₀`. With `curv = (G + λg)(u,u)` and `α = 8πG`, the coupling reads
+`G/β₀`. -/
 theorem coupling_tendsto {ι : Type*} {l : Filter ι} (σ : ι → LadderState ℕ+)
     (hS : ∀ x, (σ x).FiniteEntropy) (hE : ∀ x, (σ x).FiniteEnergy logN) {A curv q : ι → ℝ}
     {coef κ α τ C : ℝ} (hc : 0 < coef) (hκ : 0 < κ) (hα : 0 < α)
@@ -665,9 +640,9 @@ theorem coupling_tendsto {ι : Type*} {l : Filter ι} (σ : ι → LadderState �
   have h := coupling_tendsto_of_ratio hc hκ hα hdef hA hconv hq (ratio_tendsto h₀ σ hS hE hQ hup)
   simpa using h
 
-/-- **THEOREM** (step 3: no integer-ladder matter couples more strongly than `G/β₀`). Along any
-family as in `coupling_tendsto`, with no upper bound on the remainder: for every `ε > 0`,
-eventually `(G + λg)(u,u) / (8πG q_u) < 1/β₀ + ε`. -/
+/-- **THEOREM** (no states of the integers couple more strongly than `G/β₀`). Along any family as in
+`coupling_tendsto`, with no upper bound on the remainder: for every `ε > 0`, eventually
+`curv/(α q) < 1/β₀ + ε`. -/
 theorem coupling_limsup {ι : Type*} {l : Filter ι} (σ : ι → LadderState ℕ+)
     (hS : ∀ x, (σ x).FiniteEntropy) (hE : ∀ x, (σ x).FiniteEnergy logN) {A curv q : ι → ℝ}
     {coef κ α τ : ℝ} (hc : 0 < coef) (hκ : 0 < κ) (hα : 0 < α)
@@ -721,30 +696,29 @@ theorem rescaling_at_fold :
   refine ⟨?_, h, not_summable_hot le_rfl⟩
   simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub h
 
-
-/-! ## §4. The ball of section AL -/
+/-! ## The ball of `HotSide` -/
 
 section Ball
 
 open Unification.RegistrationCore.HotSide
 
-/-- **THEOREM** (step 4: no reference state at or below the first-fold ball). A ball no larger
-than `ℓ₁ = (d + 1)ħ/(2π ε₀)` reads its matter at `β(ℓ) ≤ 1` (AL's `hot_iff_small`), where the
-integers carry no ladder state: `Σ n^{−β(ℓ)}` diverges. -/
+/-- **THEOREM** (no reference state at or below the first-fold ball). A ball no larger than
+`ℓ₁ = (d + 1)ħ/(2π ε₀)` reads its matter at `β(ℓ) ≤ 1` (`HotSide.hot_iff_small`), where the integers
+carry no ladder state: `Σ n^{−β(ℓ)}` diverges. -/
 theorem ball_no_state {d : ℕ} (hd : 2 ≤ d) {ℓ ε₀ ħ : ℝ} (hℓ : 0 < ℓ) (hε : 0 < ε₀) (hħ : 0 < ħ)
     (hsmall : ℓ ≤ foldRadius d ε₀ ħ) : ¬ PartitionSummable logN (ballBeta d ℓ ε₀ ħ) :=
   not_summable_hot ((hot_iff_small hd hℓ hε hħ).1.2 hsmall)
 
-/-- **THEOREM** (step 4: the reference in the ball). `1/β(ℓ) = ℓ₁/ℓ`. -/
+/-- **THEOREM** (the reference in the ball). `1/β(ℓ) = ℓ₁/ℓ`. -/
 theorem inv_ballBeta {d : ℕ} (hd : 2 ≤ d) {ℓ ε₀ ħ : ℝ} (hℓ : 0 < ℓ) (hε : 0 < ε₀) (hħ : 0 < ħ) :
     1 / ballBeta d ℓ ε₀ ħ = foldRadius d ε₀ ħ / ℓ := by
   rw [ballBeta_eq hd hℓ, foldRadius]
   have : (0 : ℝ) < d + 1 := by positivity
   field_simp
 
-/-- **THEOREM** (step 4: the fraction and the coupling as functions of the ball). For a ball larger
-than the first-fold ball, `β(ℓ) > 1`, the remainder's fraction is `1 − 1/β(ℓ) = 1 − ℓ₁/ℓ` and the
-effective coupling's factor `1/β(ℓ) = ℓ₁/ℓ` falls strictly as the ball grows. -/
+/-- **THEOREM** (the fraction and the coupling as functions of the ball). For a ball larger than the
+first-fold ball, `β(ℓ) > 1`, the remainder's fraction is `1 − 1/β(ℓ) = 1 − ℓ₁/ℓ` and the effective
+coupling's factor `1/β(ℓ) = ℓ₁/ℓ` falls strictly as the ball grows. -/
 theorem ball_coupling {d : ℕ} (hd : 2 ≤ d) {ℓ ε₀ ħ : ℝ} (hℓ : 0 < ℓ) (hε : 0 < ε₀) (hħ : 0 < ħ)
     (hbig : foldRadius d ε₀ ħ < ℓ) :
     1 < ballBeta d ℓ ε₀ ħ ∧ 1 - 1 / ballBeta d ℓ ε₀ ħ = 1 - foldRadius d ε₀ ħ / ℓ ∧
@@ -758,132 +732,13 @@ theorem ball_coupling {d : ℕ} (hd : 2 ≤ d) {ℓ ε₀ ħ : ℝ} (hℓ : 0 < 
 
 end Ball
 
-/-! ## §5. The links -/
+/-! ## How far the remainder is from its share -/
 
 section Links
 
 open Unification.EntanglementEquilibrium
 open Unification.Jacobson (minkowskiMatrix minkowskiForm)
 open CutEquilibrium (z0)
-
-namespace LadderLinkBall
-
-variable {d : ℕ} {A ι : Type*} [Fintype A] [Nonempty A] [Nonempty ι]
-  (B : InfiniteLadder.LadderLinkBall d A ι)
-
-/-- **THEOREM** (the link count from the whole-link equation). Under `SectorIsArea` in frame `u`:
-`δA_u = −(a/E)(Q_u − D_u)`, `Q_u = (2π/ħ) Δ⟨B⟩`. -/
-theorem deltaA_eq {u : Fin d → ℝ} (hA : B.deltaS_links u = B.E * B.linkGain u) :
-    B.deltaA u = -(B.a / B.E) * (2 * Real.pi / B.ħ * B.deltaK u - B.remainder u) := by
-  have h := B.balance u
-  rw [hA, B.matter_first_law] at h
-  have hE := B.E_pos.ne'
-  have hg : (B.linkGain u : ℝ) = -(2 * Real.pi / B.ħ * B.deltaK u - B.remainder u) / B.E := by
-    rw [eq_div_iff hE]; linarith
-  simp only [InfiniteLadder.LadderLinkBall.deltaA]
-  rw [hg]; ring
-
-/-- **THEOREM** (step 3: Einstein's time–time equation with a rescaled coupling, per frame). Under
-`SectorIsArea`, the deficit (`τ`) and `BallModularEnergy`, in the frame `u`, for every `c'`:
-`|(G + λg)(u,u) − (1 − c') 8πG (T(u,u) + X)| ≤ (τ + (a/E)|D_u − c' Q_u|)/coef`. A remainder
-proportional to the signal, `D_u = c' Q_u`, rescales `G` by `1 − c'` with only the rounding
-left. -/
-theorem einstein_rescaled (c' : ℝ) {u : Fin d → ℝ} {τ : ℝ}
-    (hA : B.deltaS_links u = B.E * B.linkGain u)
-    (hD : |B.deltaA u + areaDeficitCoefficient d B.ℓ * B.curvQuad u| ≤ τ)
-    (hK : B.deltaK u = areaDeficitCoefficient d B.ℓ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X))
-    (hd : 2 ≤ d) :
-    |B.curvQuad u - (1 - c') * (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)| ≤
-      (τ + B.a / B.E * |B.remainder u - c' * (2 * Real.pi / B.ħ * B.deltaK u)|) /
-        areaDeficitCoefficient d B.ℓ := by
-  have hc := areaDeficitCoefficient_pos hd B.ℓ_pos
-  refine rescaled_bound hc hD (deltaA_eq B hA) ?_ (div_pos B.a_pos B.E_pos).le
-  rw [B.eightPiG, hK]
-  have := B.E_pos.ne'; have := B.ħ_pos.ne'
-  field_simp
-
-/-- **THEOREM** (step 5: with entropy linear in the charge, the finite link sector forces `T ∝ g`).
-If in every rest frame the matter's remainder is at most a fraction `c' < 1` of its signal plus a
-constant, `D_u ≤ c' Q_u + C`, then `BallModularEnergy` and the balance (no `SectorIsArea`, no
-deficit) force the stress to be a multiple of the metric: the matter takes at least
-`(1 − c') Q_u − C` nats, the finite link sector gives at most `log |A|`. -/
-theorem stress_vacuum_of_linear_entropy (hd : 2 ≤ d) (hK : B.BallModularEnergy) {c' C : ℝ}
-    (hc' : c' < 1)
-    (hup : ∀ u, IsRestFrame u → B.remainder u ≤ c' * (2 * Real.pi / B.ħ * B.deltaK u) + C) :
-    B.stress = (-B.stress (z0 hd) (z0 hd)) • minkowskiMatrix d := by
-  have hc := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hκ : 0 < 2 * Real.pi / B.ħ * areaDeficitCoefficient d B.ℓ := by
-    have := B.ħ_pos; positivity
-  set κ := 2 * Real.pi / B.ħ * areaDeficitCoefficient d B.ℓ
-  set L := Real.log (Fintype.card A)
-  refine CutEquilibrium.symm_eq_smul_of_restFrame_bounded hd _ B.stress_symm
-    ((L + C) / ((1 - c') * κ) + |B.X|) fun u hu => ?_
-  have hbal := B.balance u
-  have hL : B.deltaS_links u ≥ -L := by
-    unfold InfiniteLadder.LadderLinkBall.deltaS_links; linarith [(B.σL u).entropy_nonneg]
-  have hfl := B.matter_first_law u
-  have hsg := B.signs u
-  have hKu := hK u hu
-  have hQ : 2 * Real.pi / B.ħ * B.deltaK u = κ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) := by
-    rw [hKu]; ring
-  have hD := hup u hu
-  -- `(1 − c') Q ≤ L + C`, and `Q ≥ 0`
-  have h1 : (1 - c') * (κ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)) ≤ L + C := by
-    rw [← hQ]; nlinarith
-  have h0 : 0 ≤ κ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) := by rw [← hQ]; linarith [hsg.1, hsg.2.1]
-  have hq0 : 0 ≤ u ⬝ᵥ (B.stress *ᵥ u) + B.X := by
-    by_contra h; push_neg at h; nlinarith
-  have hq1 : u ⬝ᵥ (B.stress *ᵥ u) + B.X ≤ (L + C) / ((1 - c') * κ) := by
-    rw [le_div_iff₀ (mul_pos (by linarith) hκ)]; nlinarith
-  rw [abs_le]; constructor <;> linarith [abs_nonneg B.X, le_abs_self B.X, neg_abs_le B.X]
-
-/-- The window's form, `G + (λ + (1 − c')αX) g − (1 − c') α T`. -/
-def rescaledForm (c' : ℝ) : Matrix (Fin d) (Fin d) ℝ :=
-  B.einstein + (B.referenceCurvature + (1 - c') * (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) * B.X) •
-    minkowskiMatrix d - ((1 - c') * (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η)) • B.stress
-
-theorem rescaledForm_quad (c' : ℝ) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    u ⬝ᵥ (rescaledForm B c' *ᵥ u) = B.curvQuad u -
-      (1 - c') * (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) := by
-  have h1 : minkowskiForm u u = -1 := hu.1
-  rw [minkowskiForm] at h1
-  rw [rescaledForm, InfiniteLadder.LadderLinkBall.curvQuad, Matrix.sub_mulVec, Matrix.add_mulVec,
-    Matrix.add_mulVec, dotProduct_sub, dotProduct_add, dotProduct_add, Matrix.smul_mulVec,
-    Matrix.smul_mulVec, Matrix.smul_mulVec, dotProduct_smul, dotProduct_smul, dotProduct_smul, h1,
-    smul_eq_mul, smul_eq_mul, smul_eq_mul]
-  ring
-
-end LadderLinkBall
-
-/-- **THEOREM** (step 5: the window with the relative remainder). A whole-link ball in `d = 4` with
-ladder matter: if in each of section AN's ten probe frames (`u⁰ ≤ 3`) `SectorIsArea`, the deficit
-to within `τ` and `BallModularEnergy` hold, and the remainder is within `Δ` of the fraction `c'` of
-the signal, then every entry of `G_ab + (λ + (1 − c')αX) g_ab − (1 − c') α T_ab` is at most
-`8 (τ + (a/E) Δ)/coef` in size: Einstein's equation, the whole tensor with matter, with coupling
-`(1 − c') G`. Only the probes are used, so neither wall (finite charge, finite links) applies. -/
-theorem window_rescaled {A ι : Type*} [Fintype A] [Nonempty A] [Nonempty ι]
-    (B : InfiniteLadder.LadderLinkBall 4 A ι) (c' : ℝ) {τ Δ : ℝ}
-    (hA : ∀ u ∈ BoostedDeficit.probes, B.deltaS_links u = B.E * B.linkGain u)
-    (hD : ∀ u ∈ BoostedDeficit.probes,
-      |B.deltaA u + areaDeficitCoefficient 4 B.ℓ * B.curvQuad u| ≤ τ)
-    (hK : ∀ u ∈ BoostedDeficit.probes,
-      B.deltaK u = areaDeficitCoefficient 4 B.ℓ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X))
-    (hR : ∀ u ∈ BoostedDeficit.probes,
-      |B.remainder u - c' * (2 * Real.pi / B.ħ * B.deltaK u)| ≤ Δ) :
-    ∀ a b, |LadderLinkBall.rescaledForm B c' a b| ≤
-      8 * ((τ + B.a / B.E * Δ) / areaDeficitCoefficient 4 B.ℓ) := by
-  have hc := areaDeficitCoefficient_pos (by norm_num : 2 ≤ 4) B.ℓ_pos
-  apply BoostedDeficit.entries_of_probes
-  · rw [LadderLinkBall.rescaledForm, Matrix.IsSymm, Matrix.transpose_sub, Matrix.transpose_add,
-      Matrix.transpose_smul, Matrix.transpose_smul, B.einstein_symm.eq, B.stress_symm.eq,
-      (Unification.Jacobson.minkowskiMatrix_isSymm 4).eq]
-  intro u hu
-  have hr := BoostedDeficit.probes_rest u hu
-  rw [LadderLinkBall.rescaledForm_quad B c' hr]
-  refine (LadderLinkBall.einstein_rescaled B c' (hA u hu) (hD u hu) (hK u hu) (by norm_num)).trans ?_
-  apply div_le_div_of_nonneg_right _ hc.le
-  have := mul_le_mul_of_nonneg_left (hR u hu) (div_pos B.a_pos B.E_pos).le
-  linarith
 
 /-- **THEOREM** (the integer ladder's `Δ`). For a Gibbs move to `β > 1` from `β₀` and every
 `β' ∈ (1, β₀]`: `|D − (1 − 1/β₀) Q| ≤ max (c(β₀)) ((β' − 1)/β₀ · Q + log ζ(β'))`. -/
@@ -905,7 +760,7 @@ theorem abs_remainder_sub_le {β₀ β β' : ℝ} (h₀ : 1 < β₀) (hβ : 1 < 
 
 end Links
 
-/-! ## §6. The integer ladder in the whole-link ball -/
+/-! ## Relative entropy and energy depend only on the weights -/
 
 section IntBall
 
@@ -914,16 +769,6 @@ open Unification.Jacobson (minkowskiMatrix)
 open CutEquilibrium (z0)
 
 variable {d : ℕ} {A : Type*} [Fintype A] [Nonempty A]
-
-/-- **THEOREM**. A ball whose matter is the integer ladder with boost charge `b log n`: its
-reference (the Gibbs state at `2π/ħ`) is the integers' Gibbs state at `β₀ = 2πb/ħ`. -/
-theorem ballRef_p (B : InfiniteLadder.LadderLinkBall d A ℕ+) {b : ℝ}
-    (hb : B.boost = fun n => b * logN n) (h₀ : 1 < 2 * Real.pi / B.ħ * b) (n : ℕ+) :
-    B.ρ.p n = (intGibbs (2 * Real.pi / B.ħ * b) h₀).p n := by
-  have e : ∀ m, 2 * Real.pi / B.ħ * B.boost m = 2 * Real.pi / B.ħ * b * logN m := by
-    intro m; rw [hb]; ring
-  change Real.exp _ / partition _ _ = Real.exp _ / partition _ _
-  simp only [partition, e]
 
 theorem relEnt_congr {ι : Type*} {σ σ' ρ ρ' : LadderState ι} (hσ : σ.p = σ'.p) (hρ : ρ.p = ρ'.p) :
     relEnt σ ρ = relEnt σ' ρ' := by
@@ -937,32 +782,6 @@ theorem energy_smul {ι : Type*} (σ : LadderState ι) (H : ι → ℝ) (b : ℝ
     σ.energy (fun n => b * H n) = b * σ.energy H := by
   unfold LadderState.energy
   rw [← tsum_mul_left]; exact tsum_congr fun n => by ring
-
-/-- **THEOREM** (step 5: the integer ladder in AM's ball). Let the matter of a whole-link ball be
-the integers with boost charge `b log n`, reference `β₀ = 2πb/ħ > 1`, and let the matter's state in
-every rest frame be one of the integers' Gibbs states (the entropy-linear family). Then
-`BallModularEnergy` and the balance force `T ∝ g`: the finite link sector cannot supply the
-entropy the integers take. (AM's `curvature_vacuum_finite_links`, which forces `G + λg ∝ g` under
-`SectorIsArea` and the deficit, holds unchanged.) -/
-theorem int_ball_stress_vacuum (hd : 2 ≤ d) (B : InfiniteLadder.LadderLinkBall d A ℕ+) {b : ℝ}
-    (hb : B.boost = fun n => b * logN n) (h₀ : 1 < 2 * Real.pi / B.ħ * b)
-    (hK : B.BallModularEnergy)
-    (hG : ∀ u, IsRestFrame u → ∃ β, ∃ hβ : 1 < β, (B.σ u).p = (intGibbs β hβ).p) :
-    B.stress = (-B.stress (z0 hd) (z0 hd)) • minkowskiMatrix d := by
-  set β₀ := 2 * Real.pi / B.ħ * b
-  have hβ₀ : 0 < β₀ := by linarith
-  refine LadderLinkBall.stress_vacuum_of_linear_entropy B hd hK (c' := 1 - 1 / β₀)
-    (C := refConst β₀) (by have : 0 < 1 / β₀ := by positivity
-                           linarith) fun u hu => ?_
-  obtain ⟨β, hβ, hp⟩ := hG u hu
-  have hρ : B.ρ.p = (intGibbs β₀ h₀).p := funext (ballRef_p B hb h₀)
-  have hR : B.remainder u = relEnt (intGibbs β hβ) (intGibbs β₀ h₀) := relEnt_congr hp hρ
-  have hQ : 2 * Real.pi / B.ħ * B.deltaK u = charge β₀ (intGibbs β hβ) := by
-    simp only [InfiniteLadder.LadderLinkBall.deltaK, hb, energy_smul, energy_congr hp,
-      energy_congr hρ, intGibbs_energy, charge, β₀]
-    ring
-  rw [hR, hQ]
-  exact gibbs_remainder_le h₀ hβ
 
 end IntBall
 
@@ -1025,14 +844,7 @@ end Unification.RegistrationCore.IntegerLadder
 #print axioms Unification.RegistrationCore.IntegerLadder.ball_no_state
 #print axioms Unification.RegistrationCore.IntegerLadder.inv_ballBeta
 #print axioms Unification.RegistrationCore.IntegerLadder.ball_coupling
-#print axioms Unification.RegistrationCore.IntegerLadder.LadderLinkBall.deltaA_eq
-#print axioms Unification.RegistrationCore.IntegerLadder.LadderLinkBall.einstein_rescaled
-#print axioms Unification.RegistrationCore.IntegerLadder.LadderLinkBall.stress_vacuum_of_linear_entropy
-#print axioms Unification.RegistrationCore.IntegerLadder.LadderLinkBall.rescaledForm_quad
-#print axioms Unification.RegistrationCore.IntegerLadder.window_rescaled
 #print axioms Unification.RegistrationCore.IntegerLadder.abs_remainder_sub_le
-#print axioms Unification.RegistrationCore.IntegerLadder.ballRef_p
 #print axioms Unification.RegistrationCore.IntegerLadder.relEnt_congr
 #print axioms Unification.RegistrationCore.IntegerLadder.energy_congr
 #print axioms Unification.RegistrationCore.IntegerLadder.energy_smul
-#print axioms Unification.RegistrationCore.IntegerLadder.int_ball_stress_vacuum

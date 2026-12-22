@@ -7,12 +7,12 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 /-!
 # The area deficit of a small ball for the slices of constant curvature (section AE)
 
-Section AE of `docs/REGISTRATION_HEAT.md`. The three-dimensional slice of constant curvature `K` is
-`dr² + S_K(r)² dΩ²` (`sk`). The library has no surface measure on a Riemannian manifold, so the
-sphere's area and the ball's volume are **defined by the radial formulas** (DEFINITION OF THE
-MODEL): `sphereArea K r = 4π S_K(r)²`, `ballVolume K r = ∫₀^r sphereArea K`. COMPARISON: these
-are the areas of geodesic spheres and volumes of geodesic balls of the round sphere, flat space and
-hyperbolic space.
+Section AE of `docs/archive/REGISTRATION_HEAT_LOG.md`. The three-dimensional slice of constant
+curvature `K` is `dr² + S_K(r)² dΩ²` (`sk`). The library has no surface measure on a Riemannian
+manifold, so the sphere's area and the ball's volume are **defined by the radial formulas**
+(DEFINITION OF THE MODEL): `sphereArea K r = 4π S_K(r)²`, `ballVolume K r = ∫₀^r sphereArea K`.
+COMPARISON: these are the areas of geodesic spheres and volumes of geodesic balls of the round
+sphere, flat space and hyperbolic space.
 
 **THEOREMS.**
 * Taylor bounds one order past Mathlib's: `cos_bound6`, `sin_bound7`, `cosh_bound6`, `sinh_bound7`.

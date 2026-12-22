@@ -4,9 +4,9 @@ import Unification.Geometry.SingleRicci
 /-!
 # The static Einstein system on conformally flat links: `−e^{2U} (dx⁰)² + e^{2V} |dx|²`
 
-Section AF of `docs/REGISTRATION_HEAT.md`, steps 1 and 4. AB (`Geometry/StaticEinstein`) reached
-flat `h`; here `h = e^{2V} δ` with any `V`, any lapse `N = e^U` (`∂₀U = ∂₀V = 0`), any number `n` of
-spatial directions. Everything is computed from `Geometry.gamma`, `Geometry.ricci` and
+Section AF of `docs/archive/REGISTRATION_HEAT_LOG.md`, steps 1 and 4. AB (`Geometry/StaticEinstein`)
+reached flat `h`; here `h = e^{2V} δ` with any `V`, any lapse `N = e^U` (`∂₀U = ∂₀V = 0`), any
+number `n` of spatial directions. Everything is computed from `Geometry.gamma`, `Geometry.ricci` and
 `Geometry.scalarCurvature` through `SingleRicci.ev_gamma_diag`; nothing is supplied.
 
 **THEOREMS.**

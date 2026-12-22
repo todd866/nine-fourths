@@ -10,10 +10,10 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 /-!
 # The ball's own flow: the conformal image of the wedge's boost (section AX, steps 1–2)
 
-Section AX of `docs/REGISTRATION_HEAT.md`. Section AJ built the cut of finitely many patterns that
-continue through a planar horizon (a Rindler wedge's edge) and proved that the cut's own flow is
-the boost. A small ball's cut has its own flow too; this file computes what that flow is and what
-weight it puts on the ball's slice.
+Section AX of `docs/archive/REGISTRATION_HEAT_LOG.md`. Section AJ built the cut of finitely many
+patterns that continue through a planar horizon (a Rindler wedge's edge) and proved that the cut's
+own flow is the boost. A small ball's cut has its own flow too; this file computes what that flow is
+and what weight it puts on the ball's slice.
 
 Points are `(t, x)` with `t : ℝ` and `x` in a finite-dimensional real inner product space `E` of
 dimension `n` (the slice; spacetime dimension `d = n + 1`); the Minkowski square is
@@ -34,8 +34,8 @@ dimension `n` (the slice; spacetime dimension `d = n + 1`); the Minkowski square
 
 ## §2. The ball's flow is conformal (step 1)
 
-* `zetaHat ℓ (t, x) = ((ℓ² − t² − ‖x‖²)/(2ℓ), −(t/ℓ) x)` (DEFINITION). The task's
-  `ζ = (π/ℓ)[(ℓ² − t² − r²)∂_t − 2tr ∂_r]` is `2π ζ̂`.
+* `zetaHat ℓ (t, x) = ((ℓ² − t² − ‖x‖²)/(2ℓ), −(t/ℓ) x)` (DEFINITION). The
+  field `ζ = (π/ℓ)[(ℓ² − t² − r²)∂_t − 2tr ∂_r]` is `2π ζ̂`.
 * `hasFDerivAt_zetaHat` (THEOREM): its derivative is `dζ̂ (s, v) = (−(t s + ⟪x, v⟫)/ℓ,
   −(s x + t v)/ℓ)`.
 * `zetaHat_conformal_killing` (THEOREM): `mink (dζ̂ v) w + mink v (dζ̂ w) = −(2t/ℓ) mink v w`;

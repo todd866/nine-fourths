@@ -3,8 +3,8 @@ import Unification.EntanglementEquilibrium
 /-!
 # Gauss's equation at a point: the slice of a rest frame has `R[h] = 2 G(u, u)` (section AN, step 2)
 
-Section AN of `docs/REGISTRATION_HEAT.md`. Pure linear algebra on a tensor with the symmetries of a
-Riemann tensor, at one point, in a frame in which the metric is `η`.
+Section AN of `docs/archive/REGISTRATION_HEAT_LOG.md`. Pure linear algebra on a tensor with the
+symmetries of a Riemann tensor, at one point, in a frame in which the metric is `η`.
 
 **The object.** `PointCurvature d`: the curvature tensor `R_abce` at a point `p`, all indices
 lowered, in a frame orthonormal at `p`, with the two antisymmetries every Levi-Civita curvature

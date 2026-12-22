@@ -2,57 +2,33 @@ import Unification.RegistrationHeat.UnboundedModes
 import Unification.RegistrationHeat.RindlerModes
 
 /-!
-# The untruncated ladder: one object for every rest frame
+# The untruncated ladder: one mode for every rest frame
 
-Section AM of `docs/REGISTRATION_HEAT.md`. Rung: states DIAGONAL in the ladder basis, on a countable
-set of levels with no truncation (`ℕ` for one mode; `Modes m` for `m` modes; any type in §1). For
-these, entropy, relative entropy, Gibbs weights, the first law and `ModularIsBoost` in diagonal form
-are statements about series (`HasSum`, `tsum`). Non-diagonal states, the operator algebra and its
-type are not built here.
+A state here is a set of weights `p ≥ 0` that sum to one on a countable set of levels, with no
+cut-off (`LadderState`): a state diagonal in the ladder basis. Entropy, energy and relative entropy
+are series. This file proves the first law for such states, and shows that one untruncated mode can
+take on any energy, at the price of a relative entropy `D` that becomes almost all of it. Section AM
+of `docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**§1. The object.** `LadderState ι`: weights `p ≥ 0` with `HasSum p 1`; `entropy`, `energy`,
-`relEnt` as series, with `FiniteEntropy`, `FiniteEnergy` the convergence conditions. THEOREMS:
-`relEnt_nonneg` (Gibbs' inequality for series), `relEnt_eq_zero_iff`; the Gibbs state `gibbs H β`
-whenever `Z(β)` converges; `neg_log_gibbs` (`−log p_β = βH + log Z` on every level);
-`relEnt_gibbs` (`D(σ ‖ ρ_β) = −S(σ) + β⟨H⟩_σ + log Z`); `entropy_le_gibbs` (variational principle);
-`first_law` (`ΔS = β Δ⟨H⟩ − D`, exact, every state of finite entropy and energy).
+* `relEnt_nonneg`, `relEnt_eq_zero_iff`: Gibbs' inequality for series. `first_law`:
+  `ΔS = β Δ⟨H⟩ − D`, exactly, for states of finite entropy and energy.
+* `geom_energy`, `geom_entropy`, `geom_variance`: the thermal state of one mode, in closed form.
+  `wedge_modular`: `ModularIsBoost` in diagonal form. `cut_weight_tendsto`, `cut_entropy_tendsto`,
+  `cut_boost_tendsto`: the truncated one-mode cut of `RindlerModes` converges to it.
+* `target_spec`: some state moves modular energy exactly `Q`, for every `Q ≥ 0`, with `0 ≤ D ≤ Q`.
+  `target_remainder_le`: `D ≤ Q²/C`, `C` the heat capacity.
+* `entropy_le_log`: one mode's entropy is at most `log(2 + ⟨n⟩) + 1`. So `D ≥ Q − log(2 + ⟨n⟩) − 1`
+  (`remainder_ge`), and `D/Q → 1` along the states of `target_spec` (`remainder_ratio_tendsto`).
+* `every_frame`: one untruncated mode takes the charge `coef (T(u,u) + X)` in every rest frame.
+  `ladder_carries_dust`: dust included, which no finite sector can carry.
+* `many_modes`: `m` independent modes sharing `Q` have `D ≤ Q²/(m C)`. `entropy_le_log_modes`: for a
+  fixed `m` the entropy is still logarithmic in the energy.
+* `symm_eq_smul_of_restFrame_linear`, `symm_vacuum_of_capped_links`: a symmetric form is a multiple
+  of the metric if it grows at most linearly in `u⁰`, or if a bounded quantity follows it to within
+  a fixed error.
 
-**§2. One mode on its whole ladder.** `geom q`: weights `(1 − q) qⁿ`; mean `n̄ = q/(1 − q)`
-(`geom_energy`), entropy `(n̄ + 1) log(n̄ + 1) − n̄ log n̄` (`geom_entropy`), variance `n̄(n̄ + 1)`
-(`geom_variance`). `gibbs_linear_p`: the Gibbs state of `c n` is `geom (e^{−βc})`.
-`wedgeState`: the Gibbs state of the boost charge `(ħω/κ) n` at `β = 2π/ħ`; `wedgeState_p`,
-`wedgeState_continued`: its weights are section AJ's continued weights, untruncated;
-`wedge_modular`: `ModularIsBoost` in diagonal form on the whole ladder. Truncations:
-`tendsto_truncZ`, `tendsto_truncWeight`, `tendsto_truncMean`, `tendsto_truncEntropy`; and for the
-library's one-mode family (`RindlerModes.WedgeModes Unit`), `cut_weight_tendsto`,
-`cut_entropy_tendsto`, `cut_boost_tendsto`: the truncated `cutState N` converges to the ladder.
-
-**§3. The charge is unbounded, in one object.** `target Q` (a hotter geometric state) moves modular
-energy exactly `Q`, for every `Q ≥ 0`, with `0 ≤ D ≤ Q` and `D` in closed form (`target_spec`).
-`entropy_le_log`: one mode's entropy is at most `log(2 + ⟨n⟩) + 1`. So for every state
-`D ≥ Q − log(2 + ⟨n⟩) − 1` (`remainder_ge`), and along `target Q`, `D/Q → 1`
-(`remainder_ratio_tendsto`); for small `Q`, `D ≤ Q²/C`, `C = x² n̄(n̄ + 1)`
-(`target_remainder_le`).
-
-**§4. Every rest frame.** `every_frame`: one untruncated mode carries `coef (T(u,u) + X)` in every
-rest frame. `ladder_carries_dust`: dust (`dust_not_vacuum`) is carried by the ladder and by no
-finite sector (`CutStationarity.finite_charge_forces_vacuum`).
-
-**§5. Independent ladders.** `LadderState.prod`; entropy, energy and relative entropy add
-(`entropy_prod`, `hasSum_energy_prod`, `hasSum_relTerm_prod`); `m` modes (`Modes`, `pow`,
-`geomPow`); `entropy_le_log_modes`: `S ≤ m log(2 + ⟨N⟩/m) + m`; `relEnt_pow`: `D` adds;
-`many_modes`: `m` modes sharing `Q` have `D ≤ Q²/(m C)`.
-
-**§6–§9. The whole-link ball with ladder matter.** `symm_eq_smul_of_restFrame_linear`: a symmetric
-form growing at most linearly in `u⁰` along rest frames is a multiple of `g`. `LadderLinkBall`:
-AH's ball with the matter an untruncated ladder and the change a bijection of the joint levels;
-`balance`, `matter_first_law`, `whole_link_equation`, `einstein_remainder` (as in AH).
-`curvature_vacuum_of_log`, `one_mode_curvature_vacuum`, `modes_curvature_vacuum`: if the matter's
-entropy is logarithmic in its charge (any finite number of modes), `G + λg ∝ g`.
-`curvature_vacuum_finite_links` (for `LadderLinkBall` and for AH's `WholeLinkBall`): a finite link
-sector caps the links lost at `S(ρ_L)/E`, so `G + λg ∝ g` whatever the matter; with an exact
-Einstein equation `T ∝ g` (`stress_vacuum_finite_links`). The finite-rung wall of AD is removed on
-the matter side and stands on the link side.
+**NOT SHOWN.** Anything about states that are not diagonal, or about the operator algebra of an
+untruncated mode.
 -/
 
 namespace Unification.RegistrationCore.InfiniteLadder
@@ -63,7 +39,7 @@ set_option linter.unusedSectionVars false
 
 noncomputable section
 
-/-! ## §1. The object: weights on a countable ladder -/
+/-! ## The object: weights on a countable ladder -/
 
 /-- A state of a ladder that is diagonal in the ladder basis: nonnegative weights on the levels `ι`
 summing to one. No truncation: `ι` may be infinite (`ℕ` for one mode). -/
@@ -163,7 +139,7 @@ theorem relEnt_eq_zero_iff (σ ρ : LadderState ι) (hρ : ρ.Faithful) (hs : Su
 
 end LadderState
 
-/-! ## §1b. Gibbs weights on the ladder -/
+/-! ## Gibbs weights on the ladder -/
 
 section Gibbs
 
@@ -264,7 +240,7 @@ theorem first_law (hE0 : (gibbs H β hZ).FiniteEnergy H) (σ : LadderState ι)
 
 end Gibbs
 
-/-! ## §2. One mode on its whole ladder -/
+/-! ## One mode on its whole ladder -/
 
 section OneMode
 
@@ -350,7 +326,7 @@ theorem geom_variance :
 
 end OneMode
 
-/-! ## §2b. The Gibbs state of a linear charge is the geometric state -/
+/-! ## The Gibbs state of a linear charge is the geometric state -/
 
 section Linear
 
@@ -402,15 +378,16 @@ def wedgeState (hħ : 0 < ħ) (hω : 0 < ω) (hκ : 0 < κ) : LadderState ℕ :=
 theorem wedge_exponent (hħ : 0 < ħ) : 2 * Real.pi / ħ * (ħ * ω / κ) = 2 * Real.pi * ω / κ := by
   field_simp [hħ.ne']
 
-/-- **THEOREM** (the untruncated weights are AJ's continued weights). Level by level on the whole
-ladder, the Gibbs state of the boost charge at `β = 2π/ħ` has weight `(1 − q) qⁿ`,
-`q = e^{−2πω/κ}`, which is `ψ(n, n)²` for every normalised continued pair at `t = |(−1)^{iω/κ}|`. -/
+/-- **THEOREM** (the untruncated weights). Level by level on the whole ladder, the Gibbs state of
+the boost charge at `β = 2π/ħ` has weight `(1 − q) qⁿ`, `q = e^{−2πω/κ}`. -/
 theorem wedgeState_p (hħ : 0 < ħ) (hω : 0 < ω) (hκ : 0 < κ) (n : ℕ) :
     (wedgeState hħ hω hκ).p n = schmidtCoeffSq (rindlerBase ω κ) n := by
   have h := gibbs_linear_p (wedge_pos hħ hω hκ) n
   rw [wedge_exponent hħ, show -(2 * Real.pi * ω / κ) = -2 * Real.pi * ω / κ by ring] at h
   exact h
 
+/-- **THEOREM** (they are the weights of the continued pattern). The same weight is `ψ(n, n)²` for
+every normalised continued pair at `t = |(−1)^{iω/κ}|` (`RindlerModes.Continued`). -/
 theorem wedgeState_continued (hħ : 0 < ħ) (hω : 0 < ω) (hκ : 0 < κ) {ψ : RindlerModes.Pair}
     (hψ : RindlerModes.Continued (bogoliubovRatio (ω / κ)) ψ)
     (hnorm : HasSum (fun n => ψ n n ^ 2) 1) (n : ℕ) :
@@ -429,7 +406,7 @@ theorem wedge_modular (hħ : 0 < ħ) (hω : 0 < ω) (hκ : 0 < κ) (n : ℕ) :
 
 end Linear
 
-/-! ## §2c. The truncations converge to the whole ladder -/
+/-! ## The truncations converge to the whole ladder -/
 
 section Truncation
 
@@ -511,7 +488,7 @@ theorem tendsto_truncEntropy (hq : 0 < q) :
 
 end Truncation
 
-/-! ## §2d. The library's truncated cut of one wedge mode converges to the untruncated one -/
+/-! ## The library's truncated cut of one wedge mode converges to the untruncated one -/
 
 section LibraryCut
 
@@ -600,7 +577,7 @@ theorem cut_boost_tendsto :
 
 end LibraryCut
 
-/-! ## §3. One mode: relative entropy to its geometric state, and every charge -/
+/-! ## One mode: relative entropy to its geometric state, and every charge -/
 
 section OneModeCharge
 
@@ -733,10 +710,9 @@ def target (Q : ℝ) (hQ : 0 ≤ Q) : LadderState ℕ :=
 
 theorem negLog_pos : 0 < -Real.log q := by have := Real.log_neg hq hq1; linarith
 
-/-- **THEOREM** (step 3: the charge is unbounded, in one object). For every `Q ≥ 0` the state
-`target Q` of the one untruncated mode has finite entropy and finite mean level, moves modular
-energy exactly `Q = x (⟨n⟩ − n̄)`, and has `0 ≤ D ≤ Q`; exactly
-`D = Q − (S_bose(n̄ + Q/x) − S_bose(n̄))`. -/
+/-- **THEOREM** (the charge is unbounded, in one object). For every `Q ≥ 0` the state `target Q` of
+the one untruncated mode has finite entropy and finite mean level, moves modular energy exactly
+`Q = x (⟨n⟩ − n̄)`, and has `0 ≤ D ≤ Q`; exactly `D = Q − (S_bose(n̄ + Q/x) − S_bose(n̄))`. -/
 theorem target_spec (Q : ℝ) (hQ : 0 ≤ Q) :
     (target hq hq1 Q hQ).FiniteEntropy ∧ (target hq hq1 Q hQ).FiniteEnergy quanta ∧
       -Real.log q * ((target hq hq1 Q hQ).energy quanta - meanOccupation q) = Q ∧
@@ -806,9 +782,9 @@ theorem log_ratio_tendsto :
   refine (h.tendsto_div_nhds_zero).congr fun Q => ?_
   simp only [a]; ring_nf
 
-/-- **THEOREM** (step 4 for one mode: the remainder becomes all of the charge). Along the hotter
-states that move modular energy `Q`, `D/Q → 1` as `Q → ∞`: the entanglement taken,
-`ΔS = Q − D`, grows only logarithmically. -/
+/-- **THEOREM** (the remainder becomes all of the charge). Along the hotter states that move modular
+energy `Q`, `D/Q → 1` as `Q → ∞`. The entropy they gain, `Q − D`, is at most logarithmic in the mean
+level (`entropy_le_log`). -/
 theorem remainder_ratio_tendsto :
     Tendsto (fun Q => if hQ : 0 ≤ Q then relEnt (target hq hq1 Q hQ) (geom q hq.le hq1) / Q else 0)
       atTop (𝓝 1) := by
@@ -826,7 +802,7 @@ theorem remainder_ratio_tendsto :
 
 end OneModeCharge
 
-/-! ## §4. Every rest frame from one object -/
+/-! ## Every rest frame from one object -/
 
 section Frames
 
@@ -859,11 +835,11 @@ theorem dust_not_vacuum {d : ℕ} (hd : 2 ≤ d) {ρ : ℝ} (hρ : ρ ≠ 0) :
   simp [dust, Unification.Jacobson.minkowskiMatrix] at h0 h1
   rw [← h1] at h0; simp at h0; exact hρ h0
 
-/-- **THEOREM** (step 3: every rest frame from one object). Let one untruncated mode carry boost
-charge `b > 0` per quantum, with reference the geometric state at base `q`, `0 < q < 1`. For any
-symmetric `T`, `X` and `coef > 0` with `T_ab u^a u^b + X ≥ 0` in every rest frame, there is a family
-of states of the same mode, one per rest frame, each of finite entropy and finite energy, whose
-boost charge moves by exactly `coef (T_ab u^a u^b + X)`. -/
+/-- **THEOREM** (every rest frame from one object). Let one untruncated mode carry boost charge
+`b > 0` per quantum, with reference the geometric state at base `q`, `0 < q < 1`. For any symmetric
+`T`, `X` and `coef > 0` with `T_ab u^a u^b + X ≥ 0` in every rest frame, there is a family of states
+of the same mode, one per rest frame, each of finite entropy and finite energy, whose boost charge
+moves by exactly `coef (T_ab u^a u^b + X)`. -/
 theorem every_frame {d : ℕ} (T : Matrix (Fin d) (Fin d) ℝ) (X coef b : ℝ) (hb : 0 < b)
     (hc : 0 < coef) {q : ℝ} (hq : 0 < q) (hq1 : q < 1)
     (hT : ∀ u : Fin d → ℝ, IsRestFrame u → 0 ≤ u ⬝ᵥ (T *ᵥ u) + X) :
@@ -907,7 +883,7 @@ theorem ladder_carries_dust {d : ℕ} (hd : 2 ≤ d) {ρ : ℝ} (hρ : 0 < ρ) (
 
 end Frames
 
-/-! ## §5. Independent ladders: products, and `m` modes -/
+/-! ## Independent ladders: products, and `m` modes -/
 
 section Product
 
@@ -1250,7 +1226,7 @@ theorem remainder_ge_modes (m : ℕ) (hm : 1 ≤ m) (σ : LadderState (Modes m))
 
 end ManyModesFacts
 
-/-! ## §6. Forms that grow at most linearly along rest frames -/
+/-! ## Forms that grow at most linearly along rest frames -/
 
 section Growth
 
@@ -1406,7 +1382,7 @@ theorem restFrame_time_ge_one {d : ℕ} (hd : 2 ≤ d) {u : Fin d → ℝ} (hu :
 
 end Growth
 
-/-! ## §7. The whole-link ball with an untruncated ladder as its matter -/
+/-! ## A finite set of levels: entropy at most `log |A|` -/
 
 section LadderBall
 
@@ -1450,288 +1426,9 @@ theorem entropy_le_log_card {A : Type*} [Fintype A] [Nonempty A] (σ : LadderSta
       mul_one]
   linarith
 
-/-- A ball whose matter is an untruncated ladder (section AH's `WholeLinkBall`, with the matter's
-`DensityMatrix` replaced by a ladder state diagonal in the ladder basis).
-
-* Geometry at the centre, links (`E`, `a`, link gain) as in `UnboundedModes.WholeLinkBall`.
-* Link sector: the held ends of the cut links, finite (`A`), starting uniform.
-* Matter: a ladder `ι` with boost charge `boost`; its reference is the Gibbs state of the boost
-  charge at `β = 2π/ħ` on the whole ladder (`ModularIsBoost` in diagonal form, `neg_log_gibbs`),
-  of finite energy.
-* In each rest frame a reversible change that keeps the ladder basis, a bijection `perm u` of the
-  joint levels, takes the product `uniform ⊗ ρ` to a product `σL u ⊗ σ u`; the new matter state has
-  finite entropy and energy. -/
-structure LadderLinkBall (d : ℕ) (A ι : Type*) [Fintype A] [Nonempty A] [Nonempty ι] where
-  einstein : Matrix (Fin d) (Fin d) ℝ
-  stress : Matrix (Fin d) (Fin d) ℝ
-  einstein_symm : einstein.IsSymm
-  stress_symm : stress.IsSymm
-  ħ : ℝ
-  ħ_pos : 0 < ħ
-  ℓ : ℝ
-  ℓ_pos : 0 < ℓ
-  referenceCurvature : ℝ
-  X : ℝ
-  E : ℝ
-  E_pos : 0 < E
-  a : ℝ
-  a_pos : 0 < a
-  linkGain : (Fin d → ℝ) → ℤ
-  boost : ι → ℝ
-  hZ : PartitionSummable boost (2 * Real.pi / ħ)
-  ref_energy : (gibbs boost (2 * Real.pi / ħ) hZ).FiniteEnergy boost
-  σL : (Fin d → ℝ) → LadderState A
-  σ : (Fin d → ℝ) → LadderState ι
-  σ_entropy : ∀ u, (σ u).FiniteEntropy
-  σ_energy : ∀ u, (σ u).FiniteEnergy boost
-  perm : (Fin d → ℝ) → (A × ι) ≃ (A × ι)
-  product : ∀ u x, (σL u).p x.1 * (σ u).p x.2 =
-    ((uniform A).prod (gibbs boost (2 * Real.pi / ħ) hZ)).p ((perm u).symm x)
-
-namespace LadderLinkBall
-
-variable {d : ℕ} {A ι : Type*} [Fintype A] [Nonempty A] [Nonempty ι] (B : LadderLinkBall d A ι)
-
-/-- The matter's reference state. -/
-def ρ : LadderState ι := gibbs B.boost (2 * Real.pi / B.ħ) B.hZ
-
-def deltaS_links (u : Fin d → ℝ) : ℝ := (B.σL u).entropy - Real.log (Fintype.card A)
-
-def deltaS_matter (u : Fin d → ℝ) : ℝ := (B.σ u).entropy - B.ρ.entropy
-
-/-- The boost charge moved into the matter. -/
-def deltaK (u : Fin d → ℝ) : ℝ := (B.σ u).energy B.boost - B.ρ.energy B.boost
-
-/-- The remainder `D(σ_u ‖ ρ)`. -/
-def remainder (u : Fin d → ℝ) : ℝ := relEnt (B.σ u) B.ρ
-
-def deltaA (u : Fin d → ℝ) : ℝ := B.a * B.linkGain u
-
-def η : ℝ := B.E / B.a
-
-abbrev curvQuad (u : Fin d → ℝ) : ℝ :=
-  u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u)
-
-/-- **NAMED HYPOTHESIS** (`SectorIsArea`, as in AH). -/
-def SectorIsArea : Prop := ∀ u, IsRestFrame u → B.deltaS_links u = B.E * B.linkGain u
-
-/-- **NAMED HYPOTHESIS** (`LinkDeficit τ`, as in Z and AH). -/
-def LinkDeficit (τ : ℝ) : Prop :=
-  ∀ u, IsRestFrame u → |B.deltaA u + areaDeficitCoefficient d B.ℓ * B.curvQuad u| ≤ τ
-
-/-- **NAMED HYPOTHESIS** (`BallModularEnergy`, finite form, as in AH). -/
-def BallModularEnergy : Prop :=
-  ∀ u, IsRestFrame u → B.deltaK u = areaDeficitCoefficient d B.ℓ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)
-
-theorem ρ_finiteEntropy : B.ρ.FiniteEntropy := gibbs_finiteEntropy B.hZ B.ref_energy
-
-/-- **THEOREM** (the balance, exact, on the untruncated ladder). A bijection of the joint levels from
-`uniform ⊗ ρ` to `σL ⊗ σ`: `ΔS_links + ΔS_matter = 0`. -/
-theorem balance (u : Fin d → ℝ) : B.deltaS_links u + B.deltaS_matter u = 0 := by
-  have h1 := hasSum_entropy_prod (B.σL u) (B.σ u) Summable.of_finite (B.σ_entropy u)
-  have h2 := hasSum_entropy_prod (uniform A) B.ρ Summable.of_finite B.ρ_finiteEntropy
-  have h3 := (Equiv.hasSum_iff (B.perm u).symm).mpr h2
-  have e : (fun x => Real.negMulLog (((B.σL u).prod (B.σ u)).p x)) =
-      (fun x => Real.negMulLog (((uniform A).prod B.ρ).p x)) ∘ (B.perm u).symm := by
-    funext x; simp only [Function.comp, LadderState.prod]; rw [B.product u x]; rfl
-  rw [e] at h1
-  have := h1.unique h3
-  rw [uniform_entropy] at this
-  unfold deltaS_links deltaS_matter; linarith
-
-/-- **THEOREM** (the exact first law of the matter on the whole ladder). -/
-theorem matter_first_law (u : Fin d → ℝ) :
-    B.deltaS_matter u = 2 * Real.pi / B.ħ * B.deltaK u - B.remainder u :=
-  first_law B.hZ B.ref_energy (B.σ u) (B.σ_entropy u) (B.σ_energy u)
-
-theorem remainder_nonneg (u : Fin d → ℝ) : 0 ≤ B.remainder u :=
-  relEnt_nonneg _ _ (gibbs_faithful B.hZ)
-    (summable_relTerm_gibbs B.hZ _ (B.σ_entropy u) (B.σ_energy u))
-
-/-- **THEOREM** (the signs). `ΔS_links ≤ 0 ≤ ΔS_matter ≤ (2π/ħ) Δ⟨B⟩`. -/
-theorem signs (u : Fin d → ℝ) :
-    0 ≤ B.deltaS_matter u ∧ B.deltaS_matter u ≤ 2 * Real.pi / B.ħ * B.deltaK u ∧
-      B.deltaS_links u ≤ 0 := by
-  have h1 : B.deltaS_links u ≤ 0 := by
-    unfold deltaS_links; linarith [entropy_le_log_card (B.σL u)]
-  have h2 := B.balance u
-  have h3 := B.matter_first_law u
-  have h4 := B.remainder_nonneg u
-  exact ⟨by linarith, by linarith, h1⟩
-
-/-- **THEOREM** (the whole-link equation on the ladder). Under `SectorIsArea`, in every rest frame,
-`E · k = (2π/ħ) Δ⟨B⟩ − D(σ_u ‖ ρ)`, `k = −linkGain`. -/
-theorem whole_link_equation (hA : B.SectorIsArea) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    B.E * (-(B.linkGain u : ℝ)) = 2 * Real.pi / B.ħ * B.deltaK u - B.remainder u := by
-  have h := B.balance u
-  rw [hA u hu, B.matter_first_law] at h
-  linarith
-
-theorem links_lost_eq (hA : B.SectorIsArea) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    B.E * (-(B.linkGain u : ℝ)) = B.deltaS_matter u := by
-  have h := B.balance u
-  rw [hA u hu] at h
-  linarith
-
-theorem eightPiG : 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η =
-    2 * Real.pi * B.a / (B.ħ * B.E) := by
-  simp only [Unification.Jacobson.newtonG, η]
-  field_simp [B.a_pos.ne', B.E_pos.ne', B.ħ_pos.ne']
-  ring
-
-/-- **THEOREM** (Einstein's time–time equation with its remainder, the matter untruncated). Under
-`SectorIsArea`, `LinkDeficit τ`, `BallModularEnergy`, in every rest frame
-`|(G + λg)(u,u) − 8πG (T(u,u) + X)| ≤ (τ + (a/E) D(σ_u ‖ ρ))/coef`. -/
-theorem einstein_remainder (hd : 2 ≤ d) (hA : B.SectorIsArea) {τ : ℝ} (hD : B.LinkDeficit τ)
-    (hK : B.BallModularEnergy) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    |B.curvQuad u - 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η *
-        (u ⬝ᵥ (B.stress *ᵥ u) + B.X)| ≤
-      (τ + B.a / B.E * B.remainder u) / areaDeficitCoefficient d B.ℓ := by
-  have hw := B.whole_link_equation hA hu
-  rw [hK u hu] at hw
-  have hdef := hD u hu
-  set coef := areaDeficitCoefficient d B.ℓ
-  have hc : 0 < coef := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hR : 0 ≤ B.remainder u := B.remainder_nonneg u
-  rw [B.eightPiG]
-  set q := u ⬝ᵥ (B.stress *ᵥ u) + B.X
-  set g : ℝ := (B.linkGain u : ℝ)
-  have hE := B.E_pos
-  have hħ := B.ħ_pos
-  have hag : B.a * g = -(2 * Real.pi * B.a / (B.ħ * B.E)) * coef * q + B.a / B.E * B.remainder u := by
-    have : g = -(2 * Real.pi / B.ħ * (coef * q) - B.remainder u) / B.E := by
-      rw [eq_div_iff hE.ne']; linear_combination -hw
-    rw [this]; field_simp; ring
-  have hkey : coef * (B.curvQuad u - 2 * Real.pi * B.a / (B.ħ * B.E) * q) =
-      (B.deltaA u + coef * B.curvQuad u) - B.a / B.E * B.remainder u := by
-    simp only [deltaA]; rw [hag]; ring
-  have hnn : 0 ≤ B.a / B.E * B.remainder u := mul_nonneg (div_pos B.a_pos hE).le hR
-  have hmain : |coef * (B.curvQuad u - 2 * Real.pi * B.a / (B.ħ * B.E) * q)| ≤
-      τ + B.a / B.E * B.remainder u := by
-    rw [hkey]
-    calc |B.deltaA u + coef * B.curvQuad u - B.a / B.E * B.remainder u|
-        ≤ |B.deltaA u + coef * B.curvQuad u| + |B.a / B.E * B.remainder u| := abs_sub _ _
-      _ ≤ τ + B.a / B.E * B.remainder u := by rw [abs_of_nonneg hnn]; linarith
-  rw [abs_mul, abs_of_pos hc] at hmain
-  rw [le_div_iff₀ hc, mul_comm]
-  exact hmain
-
-theorem curvQuad_symm : (B.einstein + B.referenceCurvature • minkowskiMatrix d).IsSymm := by
-  rw [Matrix.IsSymm, Matrix.transpose_add, Matrix.transpose_smul, B.einstein_symm.eq,
-    (minkowskiMatrix_isSymm d).eq]
-
-/-- **THEOREM** (the curvature side when the matter's entropy is logarithmic in its charge). Under
-`SectorIsArea`, `LinkDeficit τ` and `BallModularEnergy`, suppose the matter's entropy change grows at
-most logarithmically in the charge it takes: `ΔS_matter ≤ C₀ + C₁ log(a₀ + b₀ Δ⟨B⟩)` in every rest
-frame (`C₁, b₀ ≥ 0`, `a₀ ≥ 1`). Then `G_ab + λ g_ab` is a multiple of `g_ab`: the geometry is that of
-vacuum with a cosmological term, whatever the stress `T` is. -/
-theorem curvature_vacuum_of_log (hd : 2 ≤ d) (hA : B.SectorIsArea) {τ : ℝ}
-    (hD : B.LinkDeficit τ) (hK : B.BallModularEnergy) {C₀ C₁ a₀ b₀ : ℝ} (hC₁ : 0 ≤ C₁)
-    (ha₀ : 1 ≤ a₀) (hb₀ : 0 ≤ b₀)
-    (hlog : ∀ u, IsRestFrame u → B.deltaS_matter u ≤ C₀ + C₁ * Real.log (a₀ + b₀ * B.deltaK u)) :
-    B.einstein + B.referenceCurvature • minkowskiMatrix d =
-      (-(B.einstein + B.referenceCurvature • minkowskiMatrix d) (z0 hd) (z0 hd)) •
-        minkowskiMatrix d := by
-  set coef := areaDeficitCoefficient d B.ℓ
-  have hc : 0 < coef := areaDeficitCoefficient_pos hd B.ℓ_pos
-  set S := ∑ i, ∑ j, |B.stress i j|
-  have hS : 0 ≤ S := Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _
-  set K₀ := a₀ + b₀ * (coef * (S + |B.X|))
-  have hK₀ : 1 ≤ K₀ := by
-    have : 0 ≤ b₀ * (coef * (S + |B.X|)) := by positivity
-    linarith
-  have hE := B.E_pos
-  refine symm_eq_smul_of_restFrame_linear hd _ B.curvQuad_symm
-    ((τ + B.a / B.E * (|C₀| + C₁ * Real.log K₀)) / coef) (B.a / B.E * (2 * C₁) / coef)
-    (by have := B.a_pos; positivity) fun u hu => ?_
-  have hu0 := restFrame_time_ge_one hd hu
-  have hsg := B.signs u
-  have hdk : 0 ≤ B.deltaK u := by
-    have hp : 0 < 2 * Real.pi / B.ħ := div_pos (by positivity) B.ħ_pos
-    exact (mul_nonneg_iff_of_pos_left hp).mp (hsg.1.trans hsg.2.1)
-  -- the charge asked in this frame
-  have hdkle : B.deltaK u ≤ coef * (S + |B.X|) * u (z0 hd) ^ 2 := by
-    rw [hK u hu]
-    have hq := UnboundedModes.restFrame_quad_le (by omega) B.stress hu (le_refl (u (z0 hd)))
-    have hX : |B.X| ≤ |B.X| * u (z0 hd) ^ 2 := le_mul_of_one_le_right (abs_nonneg _) (by nlinarith)
-    have : u ⬝ᵥ (B.stress *ᵥ u) + B.X ≤ (S + |B.X|) * u (z0 hd) ^ 2 := by
-      have h1 := (abs_le.mp hq).2
-      have h2 := le_abs_self B.X
-      change u ⬝ᵥ (B.stress *ᵥ u) ≤ u (z0 hd) ^ 2 * S at h1
-      nlinarith
-    calc coef * (u ⬝ᵥ (B.stress *ᵥ u) + B.X) ≤ coef * ((S + |B.X|) * u (z0 hd) ^ 2) :=
-          mul_le_mul_of_nonneg_left this hc.le
-      _ = _ := by ring
-  have harg : a₀ + b₀ * B.deltaK u ≤ K₀ * u (z0 hd) ^ 2 := by
-    have h1 : b₀ * B.deltaK u ≤ b₀ * (coef * (S + |B.X|)) * u (z0 hd) ^ 2 := by
-      have := mul_le_mul_of_nonneg_left hdkle hb₀; linarith
-    have h2 : a₀ ≤ a₀ * u (z0 hd) ^ 2 := le_mul_of_one_le_right (by linarith) (by nlinarith)
-    simp only [K₀]; nlinarith
-  have hpos : 0 < a₀ + b₀ * B.deltaK u := by nlinarith
-  have hlogle : Real.log (a₀ + b₀ * B.deltaK u) ≤ Real.log K₀ + 2 * u (z0 hd) := by
-    have h1 := Real.log_le_log hpos harg
-    rw [Real.log_mul (by linarith) (by positivity), Real.log_pow] at h1
-    have h2 := Real.log_le_sub_one_of_pos (show 0 < u (z0 hd) by linarith)
-    push_cast at h1
-    linarith
-  -- the links lost
-  have hlinks := B.links_lost_eq hA hu
-  have hdS : B.deltaS_matter u ≤ |C₀| + C₁ * Real.log K₀ + 2 * C₁ * u (z0 hd) := by
-    have := hlog u hu
-    have := mul_le_mul_of_nonneg_left hlogle hC₁
-    have := le_abs_self C₀
-    nlinarith
-  have hdef := hD u hu
-  have hag : B.deltaA u = -(B.a / B.E) * B.deltaS_matter u := by
-    simp only [deltaA]
-    have : (B.linkGain u : ℝ) = -B.deltaS_matter u / B.E := by
-      rw [eq_div_iff hE.ne']; linarith
-    rw [this]; field_simp
-  rw [hag] at hdef
-  have hdS0 := hsg.1
-  have hae : 0 < B.a / B.E := div_pos B.a_pos hE
-  have hcq : |coef * B.curvQuad u| ≤ τ + B.a / B.E * B.deltaS_matter u := by
-    have e : coef * B.curvQuad u = (-(B.a / B.E) * B.deltaS_matter u + coef * B.curvQuad u) +
-        B.a / B.E * B.deltaS_matter u := by ring
-    rw [e]
-    calc _ ≤ |-(B.a / B.E) * B.deltaS_matter u + coef * B.curvQuad u| +
-          |B.a / B.E * B.deltaS_matter u| := abs_add_le _ _
-      _ ≤ τ + B.a / B.E * B.deltaS_matter u := by
-          rw [abs_of_nonneg (mul_nonneg hae.le hdS0)]; linarith
-  rw [abs_mul, abs_of_pos hc] at hcq
-  have h3 := mul_le_mul_of_nonneg_left hdS hae.le
-  have hfin : |B.curvQuad u| ≤
-      (τ + B.a / B.E * (|C₀| + C₁ * Real.log K₀ + 2 * C₁ * u (z0 hd))) / coef := by
-    rw [le_div_iff₀ hc]; linarith
-  calc |B.curvQuad u| ≤ _ := hfin
-    _ = _ := by ring
-
-/-- **THEOREM** (no exact Einstein equation for non-vacuum matter with logarithmic entropy). Under
-the hypotheses of `curvature_vacuum_of_log`, if Einstein's equation `G_ab + Λ g_ab = 8πG T_ab` holds
-exactly for some `Λ`, then `T_ab` is a multiple of `g_ab`. -/
-theorem stress_vacuum_of_log (hd : 2 ≤ d) (hA : B.SectorIsArea) {τ : ℝ}
-    (hD : B.LinkDeficit τ) (hK : B.BallModularEnergy) {C₀ C₁ a₀ b₀ : ℝ} (hC₁ : 0 ≤ C₁)
-    (ha₀ : 1 ≤ a₀) (hb₀ : 0 ≤ b₀)
-    (hlog : ∀ u, IsRestFrame u → B.deltaS_matter u ≤ C₀ + C₁ * Real.log (a₀ + b₀ * B.deltaK u))
-    {Λ : ℝ} (hEin : B.einstein + Λ • minkowskiMatrix d =
-      (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress) :
-    ∃ c : ℝ, B.stress = c • minkowskiMatrix d := by
-  have hv := B.curvature_vacuum_of_log hd hA hD hK hC₁ ha₀ hb₀ hlog
-  have hα : 0 < 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η := by
-    rw [B.eightPiG]; have := B.a_pos; have := B.E_pos; have := B.ħ_pos; positivity
-  set α := 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η
-  set c := -(B.einstein + B.referenceCurvature • minkowskiMatrix d) (z0 hd) (z0 hd)
-  refine ⟨(c - B.referenceCurvature + Λ) / α, ?_⟩
-  have hG : B.einstein = (c - B.referenceCurvature) • minkowskiMatrix d := by
-    rw [sub_smul, ← hv]; abel
-  rw [hG, ← add_smul] at hEin
-  rw [div_eq_inv_mul, mul_smul, hEin, smul_smul, inv_mul_cancel₀ hα.ne', one_smul]
-
-end LadderLinkBall
-
 end LadderBall
 
-/-! ## §8. Finitely many untruncated modes: the curvature does not follow the charge -/
+/-! ## Rescaling the energy -/
 
 section FiniteModes
 
@@ -1752,80 +1449,9 @@ theorem energy_scale {ι : Type*} (σ : LadderState ι) (H : ι → ℝ) {c : �
 
 variable {d : ℕ} {A : Type*} [Fintype A] [Nonempty A]
 
-/-- **THEOREM** (one untruncated mode: the geometry does not follow the matter). A whole-link ball
-whose matter is one untruncated mode with boost charge `c n` (`c > 0`): under `SectorIsArea`,
-`LinkDeficit τ` and `BallModularEnergy`, `G_ab + λ g_ab` is a multiple of `g_ab`. The mode carries
-the charge of every rest frame (`every_frame`), but the entanglement it takes from the links,
-`E k = ΔS ≤ log(2 + ⟨n⟩) + 1`, grows only logarithmically, so the link deficit, and with it the
-curvature, cannot follow `T(u,u)`, which grows as `(u⁰)²`. -/
-theorem one_mode_curvature_vacuum (hd : 2 ≤ d) (B : LadderLinkBall d A ℕ) {c : ℝ} (hc : 0 < c)
-    (hboost : B.boost = fun n => c * quanta n) (hA : B.SectorIsArea) {τ : ℝ}
-    (hD : B.LinkDeficit τ) (hK : B.BallModularEnergy) :
-    B.einstein + B.referenceCurvature • minkowskiMatrix d =
-      (-(B.einstein + B.referenceCurvature • minkowskiMatrix d) (z0 hd) (z0 hd)) •
-        minkowskiMatrix d := by
-  set Kρ := B.ρ.energy B.boost
-  have hKρ : 0 ≤ Kρ := tsum_nonneg fun n => by
-    rw [hboost]; exact mul_nonneg (B.ρ.nonneg n) (by simp [quanta]; positivity)
-  have ha : 1 ≤ 2 + Kρ / c := by
-    have : 0 ≤ Kρ / c := by positivity
-    linarith
-  refine B.curvature_vacuum_of_log hd hA hD hK (C₀ := 1) (C₁ := 1) (a₀ := 2 + Kρ / c)
-    (b₀ := 1 / c) zero_le_one ha (by positivity) fun u hu => ?_
-  have hE := B.σ_energy u
-  rw [hboost] at hE
-  obtain ⟨hEq, hscale⟩ := energy_scale (B.σ u) quanta hc hE
-  have hS := entropy_le_log (B.σ u) (B.σ_entropy u) hEq
-  have hρS := B.ρ.entropy_nonneg
-  have hσb : (B.σ u).energy B.boost = c * (B.σ u).energy quanta := by rw [hboost]; exact hscale
-  have ht : (B.σ u).energy quanta = (B.deltaK u + Kρ) / c := by
-    unfold LadderLinkBall.deltaK
-    rw [hσb]; field_simp; ring
-  rw [ht] at hS
-  have e : 2 + (B.deltaK u + Kρ) / c = 2 + Kρ / c + 1 / c * B.deltaK u := by ring
-  rw [e] at hS
-  unfold LadderLinkBall.deltaS_matter
-  linarith
-
-/-- **THEOREM** (any finite number of untruncated modes: the same). A whole-link ball whose matter
-is `m ≥ 1` untruncated modes with boost charge `c N` (`N` the total level count): under
-`SectorIsArea`, `LinkDeficit τ` and `BallModularEnergy`, `G_ab + λ g_ab` is a multiple of `g_ab`
-(`entropy_le_log_modes`: `S ≤ m log(2 + ⟨N⟩/m) + m`). -/
-theorem modes_curvature_vacuum (hd : 2 ≤ d) (m : ℕ) (hm : 1 ≤ m) (B : LadderLinkBall d A (Modes m))
-    {c : ℝ} (hc : 0 < c) (hboost : B.boost = fun x => c * totalQ m x) (hA : B.SectorIsArea)
-    {τ : ℝ} (hD : B.LinkDeficit τ) (hK : B.BallModularEnergy) :
-    B.einstein + B.referenceCurvature • minkowskiMatrix d =
-      (-(B.einstein + B.referenceCurvature • minkowskiMatrix d) (z0 hd) (z0 hd)) •
-        minkowskiMatrix d := by
-  have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
-  set Kρ := B.ρ.energy B.boost
-  have hKρ : 0 ≤ Kρ := tsum_nonneg fun x => by
-    rw [hboost]; exact mul_nonneg (B.ρ.nonneg x) (by simp [totalQ]; positivity)
-  have ha : 1 ≤ 2 + Kρ / (c * m) := by
-    have : 0 ≤ Kρ / (c * m) := by positivity
-    linarith
-  refine B.curvature_vacuum_of_log hd hA hD hK (C₀ := m) (C₁ := m) (a₀ := 2 + Kρ / (c * m))
-    (b₀ := 1 / (c * m)) hm0.le ha (by positivity) fun u hu => ?_
-  have hE := B.σ_energy u
-  rw [hboost] at hE
-  obtain ⟨hEq, hscale⟩ := energy_scale (B.σ u) (totalQ m) hc hE
-  have hS := entropy_le_log_modes m hm (B.σ u) (B.σ_entropy u) hEq
-  have hρS := B.ρ.entropy_nonneg
-  have hσb : (B.σ u).energy B.boost = c * (B.σ u).energy (totalQ m) := by
-    rw [hboost]; exact hscale
-  have ht : (B.σ u).energy (totalQ m) = (B.deltaK u + Kρ) / c := by
-    unfold LadderLinkBall.deltaK
-    rw [hσb]; field_simp; ring
-  rw [ht] at hS
-  have e : 2 + (B.deltaK u + Kρ) / c / m = 2 + Kρ / (c * m) + 1 / (c * m) * B.deltaK u := by
-    field_simp; ring
-  rw [e] at hS
-  unfold LadderLinkBall.deltaS_matter
-  linarith
-
 end FiniteModes
 
-/-! ## §9. The link side: a finite link sector caps the links lost -/
+/-! ## A form that a bounded quantity follows -/
 
 section FiniteLinks
 
@@ -1836,8 +1462,9 @@ open CutEquilibrium (z0)
 
 variable {d : ℕ}
 
-/-- **THEOREM** (the bound behind the link-side wall). If `|a g_u + coef M(u,u)| ≤ τ` and
-`|a g_u| ≤ L` in every rest frame, then `M` is a multiple of the metric. -/
+/-- **THEOREM** (a bounded quantity cannot follow a form that is not a multiple of the metric). If
+`|g_u + coef M(u,u)| ≤ τ` and `|g_u| ≤ L` in every rest frame, then `M` is a multiple of the metric.
+-/
 theorem symm_vacuum_of_capped_links (hd : 2 ≤ d) (M : Matrix (Fin d) (Fin d) ℝ) (hM : M.IsSymm)
     {coef τ L : ℝ} (hc : 0 < coef) (g : (Fin d → ℝ) → ℝ)
     (hdef : ∀ u, IsRestFrame u → |g u + coef * (u ⬝ᵥ (M *ᵥ u))| ≤ τ)
@@ -1852,108 +1479,6 @@ theorem symm_vacuum_of_capped_links (hd : 2 ≤ d) (M : Matrix (Fin d) (Fin d) �
     rw [e]; linarith [abs_sub (g u + coef * (u ⬝ᵥ (M *ᵥ u))) (g u)]
   rw [abs_mul, abs_of_pos hc] at this
   linarith
-
-namespace LadderLinkBall
-
-variable {A ι : Type*} [Fintype A] [Nonempty A] [Nonempty ι] (B : LadderLinkBall d A ι)
-
-/-- **THEOREM** (the finite link sector caps the links lost). Under `SectorIsArea`, in every rest
-frame `0 ≤ E k_u = ΔS_matter ≤ log |A|`, whatever the matter. -/
-theorem links_lost_le (hA : B.SectorIsArea) {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    0 ≤ B.E * (-(B.linkGain u : ℝ)) ∧ B.E * (-(B.linkGain u : ℝ)) ≤ Real.log (Fintype.card A) := by
-  rw [B.links_lost_eq hA hu]
-  have h := B.balance u
-  have h1 := (B.σL u).entropy_nonneg
-  refine ⟨(B.signs u).1, ?_⟩
-  unfold deltaS_links at h; linarith
-
-/-- **THEOREM** (the link-side wall). A whole-link ball with a finite link sector: under
-`SectorIsArea` and `LinkDeficit τ`, `G_ab + λ g_ab` is a multiple of `g_ab`, whatever the matter,
-untruncated or not. -/
-theorem curvature_vacuum_finite_links (hd : 2 ≤ d) (hA : B.SectorIsArea) {τ : ℝ}
-    (hD : B.LinkDeficit τ) :
-    B.einstein + B.referenceCurvature • minkowskiMatrix d =
-      (-(B.einstein + B.referenceCurvature • minkowskiMatrix d) (z0 hd) (z0 hd)) •
-        minkowskiMatrix d := by
-  have hE := B.E_pos
-  refine symm_vacuum_of_capped_links hd _ B.curvQuad_symm
-    (areaDeficitCoefficient_pos hd B.ℓ_pos) B.deltaA hD (L := B.a / B.E * Real.log (Fintype.card A))
-    fun u hu => ?_
-  obtain ⟨h0, h1⟩ := B.links_lost_le hA hu
-  have e : B.deltaA u = -(B.a / B.E) * (B.E * (-(B.linkGain u : ℝ))) := by
-    simp only [deltaA]; field_simp
-  rw [e, abs_mul, abs_neg, abs_of_pos (div_pos B.a_pos hE), abs_of_nonneg h0]
-  exact mul_le_mul_of_nonneg_left h1 (div_pos B.a_pos hE).le
-
-/-- **THEOREM**. With the link-side wall, an exact Einstein equation `G + Λ g = 8πG T` forces
-`T ∝ g`, whatever the matter. -/
-theorem stress_vacuum_finite_links (hd : 2 ≤ d) (hA : B.SectorIsArea) {τ : ℝ}
-    (hD : B.LinkDeficit τ) {Λ : ℝ} (hEin : B.einstein + Λ • minkowskiMatrix d =
-      (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress) :
-    ∃ c : ℝ, B.stress = c • minkowskiMatrix d := by
-  have hv := B.curvature_vacuum_finite_links hd hA hD
-  have hα : 0 < 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η := by
-    rw [B.eightPiG]; have := B.a_pos; have := B.E_pos; have := B.ħ_pos; positivity
-  set α := 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η
-  set c := -(B.einstein + B.referenceCurvature • minkowskiMatrix d) (z0 hd) (z0 hd)
-  refine ⟨(c - B.referenceCurvature + Λ) / α, ?_⟩
-  have hG : B.einstein = (c - B.referenceCurvature) • minkowskiMatrix d := by
-    rw [sub_smul, ← hv]; abel
-  rw [hG, ← add_smul] at hEin
-  rw [div_eq_inv_mul, mul_smul, hEin, smul_smul, inv_mul_cancel₀ hα.ne', one_smul]
-
-end LadderLinkBall
-
-namespace WholeLinkBall
-
-open MeasurementAsErasure UnboundedModes
-
-variable {A ι : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype ι] [DecidableEq ι]
-  (B : UnboundedModes.WholeLinkBall d A ι)
-
-/-- **THEOREM** (the link-side wall for section AH's ball). In `UnboundedModes.WholeLinkBall` the
-link sector is finite and its entropy can only fall from `S(ρ_L)`: under `SectorIsArea` and
-`LinkDeficit τ`, `G_ab + λ g_ab` is a multiple of `g_ab` (and with an exact Einstein equation
-`T ∝ g`, `stress_vacuum_finite_links`). -/
-theorem curvature_vacuum_finite_links (hd : 2 ≤ d) (hA : B.SectorIsArea) {τ : ℝ}
-    (hD : B.LinkDeficit τ) :
-    B.einstein + B.referenceCurvature • minkowskiMatrix d =
-      (-(B.einstein + B.referenceCurvature • minkowskiMatrix d) (z0 hd) (z0 hd)) •
-        minkowskiMatrix d := by
-  have hE := B.E_pos
-  set S0 := vonNeumannEntropy B.ρL
-  refine symm_vacuum_of_capped_links hd _ B.curvQuad_symm
-    (areaDeficitCoefficient_pos hd B.ℓ_pos) B.deltaA hD (L := B.a / B.E * S0) fun u hu => ?_
-  have hl := hA u hu
-  have hs := (B.signs u).2.2
-  have hn := Unification.EntanglementSharedStructure.vonNeumannEntropy_nonneg (B.σL u)
-  have h0 : 0 ≤ B.E * (-(B.linkGain u : ℝ)) := by
-    unfold WholeLinkBall.deltaS_links at hl hs; linarith
-  have h1 : B.E * (-(B.linkGain u : ℝ)) ≤ S0 := by
-    unfold WholeLinkBall.deltaS_links at hl; linarith
-  have e : B.deltaA u = -(B.a / B.E) * (B.E * (-(B.linkGain u : ℝ))) := by
-    simp only [WholeLinkBall.deltaA]; field_simp
-  rw [e, abs_mul, abs_neg, abs_of_pos (div_pos B.a_pos hE), abs_of_nonneg h0]
-  exact mul_le_mul_of_nonneg_left h1 (div_pos B.a_pos hE).le
-
-/-- **THEOREM**. For AH's ball, with the link-side wall, an exact Einstein equation
-`G + Λ g = 8πG T` (the conclusion of `einstein_of_uniform_remainder`) forces `T ∝ g`. -/
-theorem stress_vacuum_finite_links (hd : 2 ≤ d) (hA : B.SectorIsArea) {τ : ℝ}
-    (hD : B.LinkDeficit τ) {Λ : ℝ} (hEin : B.einstein + Λ • minkowskiMatrix d =
-      (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress) :
-    ∃ c : ℝ, B.stress = c • minkowskiMatrix d := by
-  have hv := curvature_vacuum_finite_links B hd hA hD
-  have hα : 0 < 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η := by
-    rw [B.eightPiG]; have := B.a_pos; have := B.E_pos; have := B.ħ_pos; positivity
-  set α := 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η
-  set c := -(B.einstein + B.referenceCurvature • minkowskiMatrix d) (z0 hd) (z0 hd)
-  refine ⟨(c - B.referenceCurvature + Λ) / α, ?_⟩
-  have hG : B.einstein = (c - B.referenceCurvature) • minkowskiMatrix d := by
-    rw [sub_smul, ← hv]; abel
-  rw [hG, ← add_smul] at hEin
-  rw [div_eq_inv_mul, mul_smul, hEin, smul_smul, inv_mul_cancel₀ hα.ne', one_smul]
-
-end WholeLinkBall
 
 end FiniteLinks
 
@@ -2061,25 +1586,6 @@ end Unification.RegistrationCore.InfiniteLadder
 #print axioms Unification.RegistrationCore.InfiniteLadder.restFrame_time_ge_one
 #print axioms Unification.RegistrationCore.InfiniteLadder.uniform_entropy
 #print axioms Unification.RegistrationCore.InfiniteLadder.entropy_le_log_card
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.ρ_finiteEntropy
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.balance
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.matter_first_law
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.remainder_nonneg
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.signs
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.whole_link_equation
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.links_lost_eq
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.eightPiG
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.einstein_remainder
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.curvQuad_symm
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.curvature_vacuum_of_log
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.stress_vacuum_of_log
 #print axioms Unification.RegistrationCore.InfiniteLadder.energy_scale
-#print axioms Unification.RegistrationCore.InfiniteLadder.one_mode_curvature_vacuum
-#print axioms Unification.RegistrationCore.InfiniteLadder.modes_curvature_vacuum
 #print axioms Unification.RegistrationCore.InfiniteLadder.symm_vacuum_of_capped_links
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.links_lost_le
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.curvature_vacuum_finite_links
-#print axioms Unification.RegistrationCore.InfiniteLadder.LadderLinkBall.stress_vacuum_finite_links
-#print axioms Unification.RegistrationCore.InfiniteLadder.WholeLinkBall.curvature_vacuum_finite_links
-#print axioms Unification.RegistrationCore.InfiniteLadder.WholeLinkBall.stress_vacuum_finite_links
 #print axioms Unification.RegistrationCore.InfiniteLadder.remainder_ge_modes

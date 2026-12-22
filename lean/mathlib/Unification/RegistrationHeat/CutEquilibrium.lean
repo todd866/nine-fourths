@@ -3,50 +3,23 @@ import Unification.RegistrationHeat.EntropyFirstLaw
 import Unification.EntanglementEquilibrium
 
 /-!
-# Gravity without registration: the exchange's cut entropy in entanglement equilibrium
+# The first law of entanglement, and forms that stay bounded over the rest frames
 
-Section Z of `docs/REGISTRATION_HEAT.md`, continued from `RegistrationHeat/CutEntropy.lean`.
-Rung: finite cuts (density matrices on finite index types); the geometry at one point (matrices
-on `Fin d`), as in `EntanglementEquilibrium`.
+Two tools for the ball theorems. To first order a state's entropy changes by its modular energy,
+whether or not anything is registered. And a symmetric form that stays bounded over all rest frames
+is a multiple of the metric. States are density matrices on finite index types. Section Z of
+`docs/archive/REGISTRATION_HEAT_LOG.md`.
 
-**§1. Matter and light: the first-order entropy is the modular energy, registered or not.**
-`entropy_hasDerivAt` (THEOREM; formalisation of the first law of entanglement, Blanco–Casini–Hung–
-Myers 2013): for a faithful state `ρ` and any family equal to `ρ + ε δ` near `ε = 0`, the entropy
-`ε ↦ S(ρ_ε)` has derivative `Re tr(δ K_ρ)` at `0`, `K_ρ = −ln ρ`. Under `ModularIsBoost ρ`
-(NAMED HYPOTHESIS, section T) the derivative is `(2π/ħ) Re tr(δ B)`, the boost-charge change
-(`matter_hasDerivAt`). No hypothesis of either theorem mentions a record, a registration or an
-absorber: an unread pattern changes `S` to first order by its modular energy.
-
-**§2. Stationarity.** `stationary_iff`: the entropy is stationary along the family exactly when its
-modular energy does not change at first order. `max_entropy_at_fixed_modEnergy`: a faithful state
-has the greatest entropy among all states whose modular energy (measured by its own generator) is no
-greater, and it is the only one with that entropy. So every state is in equilibrium against its own
-flow; stationarity of a variation is then the statement that the variation keeps the modular energy
-fixed, which the first law does not supply.
-
-**§3. Rest frames whose boost grows, and two consequences.** `quad_coef_zero`,
-`symm_eq_smul_of_probes_bounded`, `symm_eq_smul_of_restFrame_bounded` (THEOREM): a symmetric form
-bounded on the rest frames is a multiple of the Minkowski metric. `lattice_const` and
-`symm_eq_smul_of_restFrame_lattice` (THEOREM): a symmetric form whose value on every rest frame lies
-in a lattice `c ℤ` is a multiple of the metric.
-
-**§4. The ball** (`ExchangeBall`): a ball's link sector is an exchange with uniform links of
-entanglement `E` and area per link `a` (`CutEntropy`), its matter sector a faithful state with a
-perturbation per rest frame. `deltaS_area_eq` (THEOREM, from `CutEntropy.cut_entropy_uniform`):
-`δS_area = (E/a) δA`, `δA = a · δ(links cut)`. `deltaS_matter_eq` (THEOREM, from §1):
-`δS_matter = (2π/ħ) δ⟨B⟩`. NAMED HYPOTHESES: `ExactLinkDeficit` / `LinkDeficit` (Jacobson's
-area-deficit formula for the link count, exactly / to within `τ`), `BallModularEnergy`
-(Casini–Huerta–Myers: the ball's modular energy is the conformal-Killing energy), `Equilibrium`
-(Jacobson's stationarity, `δS_area + δS_matter = 0` in every rest frame).
-
-* `toBallVariation`, `einstein_without_registration`: with the exact deficit, a `BallVariation` and
-  Einstein's equation with `G_N = a/(4ħE)` (through `entanglement_equilibrium_einstein`).
-* `exact_link_deficit_forces_metric`: the exact deficit in every rest frame forces
-  `G_ab + λ g_ab ∝ g_ab`, because link counts are integers and the deficit formula is continuous in
-  the frame. With `Equilibrium`, `T_ab ∝ g_ab` (`exact_link_deficit_stress`): exact link counting
-  leaves only vacuum energy.
-* `einstein_within_links`: with the deficit to within `τ` (one link: `τ = a`), Einstein's
-  equation holds **exactly**, with a cosmological term `Λ` within `τ / coef` of `λ + αX`.
+* `entropy_hasDerivAt`: along `ρ + ε δ`, `ρ` faithful, the entropy has derivative `Re tr(δ K_ρ)` at
+  `0`, `K_ρ = −ln ρ`. This is known (Blanco, Casini, Hung and Myers 2013) and formalised here.
+  `matter_hasDerivAt`: under `ModularIsBoost` it is `2π/ħ` times the change of the boost charge.
+* `stationary_iff`: the entropy is stationary exactly when the modular energy does not change to
+  first order. `max_entropy_at_fixed_modEnergy`: among states of no greater modular energy, measured
+  by its own generator, a faithful state has the most entropy, and it is the only one with that
+  entropy.
+* `symm_eq_smul_of_restFrame_bounded`: a symmetric form bounded on the rest frames is a multiple of
+  the metric. `symm_eq_smul_of_restFrame_lattice`: so is one whose values there all lie in a lattice
+  `c ℤ`.
 -/
 
 namespace Unification.RegistrationCore.CutEquilibrium
@@ -60,7 +33,7 @@ open Unification.Jacobson (minkowskiMatrix minkowskiForm basisVec minkowskiMatri
 
 noncomputable section
 
-/-! ## §1. The first-order entropy of a perturbed state -/
+/-! ## The first-order entropy of a perturbed state -/
 
 section FirstOrder
 
@@ -121,7 +94,7 @@ theorem matter_hasDerivAt {ρ : DensityMatrix ι} (hf : Faithful ρ) (M : Modula
   rw [← hK]
   exact h
 
-/-! ## §2. Stationarity -/
+/-! ## Stationarity -/
 
 /-- **THEOREM**. The entropy is stationary along the family exactly when its modular energy does
 not change at first order. -/
@@ -145,7 +118,7 @@ theorem max_entropy_at_fixed_modEnergy {ρ : DensityMatrix ι} (hf : Faithful ρ
 
 end FirstOrder
 
-/-! ## §3. Rest frames whose boost grows -/
+/-! ## Rest frames whose boost grows -/
 
 section Probes
 
@@ -445,292 +418,6 @@ theorem symm_eq_smul_of_restFrame_lattice (hd : 2 ≤ d) (M : Matrix (Fin d) (Fi
 
 end Probes
 
-/-! ## §4. The ball: Einstein's equation from the exchange with no registration -/
-
-section Ball
-
-open Unification.RegistrationCore.CutEntropy
-open Unification.EntanglementSharedStructure (IsPureState)
-
-/-- A small ball in the exchange route (Jacobson 2016 with the link sector built from the exchange).
-
-* Geometry at the centre: `G_ab`, `T_ab`, `ħ`, `ℓ`, `λ`, `X` as in `BallVariation`.
-* Link sector: an exchange (`graph₀`, region `ball₀`) for the maximally symmetric reference, and
-  for each rest frame `u` the exchange and region of the varied geometry (`graph u`, `ball u`);
-  one pure link state `ψ`, every link of entanglement `E > 0` (`uniform`), and the area per link
-  `a > 0`.
-* Matter sector: a faithful state `ρ` with `ModularIsBoost ρ` (NAMED HYPOTHESIS, section T) at the
-  same `ħ`, and for each rest frame a perturbation `δ u`, realised by states `fam u ε` equal to
-  `ρ + ε δ u` near `ε = 0`. -/
-structure ExchangeBall (d : ℕ) (V L S ι : Type*) [DecidableEq V] [Fintype L] [DecidableEq L]
-    [Fintype S] [DecidableEq S] [Fintype ι] [DecidableEq ι] where
-  einstein : Matrix (Fin d) (Fin d) ℝ
-  stress : Matrix (Fin d) (Fin d) ℝ
-  einstein_symm : einstein.IsSymm
-  stress_symm : stress.IsSymm
-  ħ : ℝ
-  ħ_pos : 0 < ħ
-  ℓ : ℝ
-  ℓ_pos : 0 < ℓ
-  referenceCurvature : ℝ
-  X : ℝ
-  graph₀ : ExchangeGraph V L
-  graph : (Fin d → ℝ) → ExchangeGraph V L
-  ball₀ : Finset V
-  ball : (Fin d → ℝ) → Finset V
-  ψ : L → Matrix S S ℂ
-  ψ_pure : ∀ l, IsPureState (ψ l)
-  E : ℝ
-  E_pos : 0 < E
-  uniform : ∀ l, linkEntropy (ψ l) = E
-  a : ℝ
-  a_pos : 0 < a
-  ρ : DensityMatrix ι
-  faithful : Faithful ρ
-  modular : ModularIsBoost ρ
-  modular_ħ : modular.ħ = ħ
-  δ : (Fin d → ℝ) → Matrix ι ι ℂ
-  fam : (Fin d → ℝ) → ℝ → DensityMatrix ι
-  line : ∀ u, ∀ᶠ ε in 𝓝 (0 : ℝ), (fam u ε).mat = ρ.mat + (ε : ℂ) • δ u
-
-namespace ExchangeBall
-
-variable {d : ℕ} {V L S ι : Type*} [DecidableEq V] [Fintype L] [DecidableEq L] [Fintype S]
-  [DecidableEq S] [Fintype ι] [DecidableEq ι] (B : ExchangeBall d V L S ι)
-
-/-- Links cut by the ball's boundary in the varied geometry, less those in the reference. -/
-def linkGain (u : Fin d → ℝ) : ℤ :=
-  ((B.graph u).cutLinks (B.ball u)).card - (B.graph₀.cutLinks B.ball₀).card
-
-/-- The area change: `a` times the link gain (section R's area). -/
-def deltaA (u : Fin d → ℝ) : ℝ := B.a * B.linkGain u
-
-/-- The change of the link sector's entropy: the entropies of the two regions' reduced states. -/
-def deltaS_area (u : Fin d → ℝ) : ℝ :=
-  vonNeumannEntropy ((B.graph u).reduced (B.ball u) B.ψ B.ψ_pure) -
-    vonNeumannEntropy (B.graph₀.reduced B.ball₀ B.ψ B.ψ_pure)
-
-/-- The change of the boost charge, `Re tr(δ B)` (the modular energy without `2π/ħ`). -/
-def deltaK (u : Fin d → ℝ) : ℝ := ((B.δ u * B.modular.boost).trace).re
-
-/-- The first-order change of the matter sector's entropy: the derivative at `ε = 0`. -/
-def deltaS_matter (u : Fin d → ℝ) : ℝ := deriv (fun ε => vonNeumannEntropy (B.fam u ε)) 0
-
-/-- Entropy per unit area, `η = E / a`. -/
-def η : ℝ := B.E / B.a
-
-theorem η_pos : 0 < B.η := div_pos B.E_pos B.a_pos
-
-theorem deltaA_eq_area (u : Fin d → ℝ) :
-    B.deltaA u = (B.graph u).area (B.ball u) B.a - B.graph₀.area B.ball₀ B.a := by
-  simp only [deltaA, linkGain, ExchangeGraph.area]
-  push_cast
-  ring
-
-/-- **THEOREM** (from `CutEntropy.cut_entropy_uniform`). The link sector's entropy change is `E`
-times the link gain. -/
-theorem deltaS_area_links (u : Fin d → ℝ) : B.deltaS_area u = B.E * B.linkGain u := by
-  rw [deltaS_area, ExchangeGraph.cut_entropy_uniform _ _ _ _ B.uniform,
-    ExchangeGraph.cut_entropy_uniform _ _ _ _ B.uniform, linkGain]
-  push_cast
-  ring
-
-/-- **THEOREM** (`area_entropy` of `BallVariation`, derived). `δS_area = η δA`, `η = E / a`. -/
-theorem deltaS_area_eq (u : Fin d → ℝ) : B.deltaS_area u = B.η * B.deltaA u := by
-  rw [deltaS_area_links, η, deltaA]
-  field_simp [B.a_pos.ne']
-
-/-- **THEOREM** (`matter_entropy` of `BallVariation`, derived to first order from the first law
-under `ModularIsBoost`). `δS_matter = (2π/ħ) δ⟨K⟩`. -/
-theorem deltaS_matter_eq (u : Fin d → ℝ) :
-    B.deltaS_matter u = 2 * Real.pi / B.ħ * B.deltaK u := by
-  rw [deltaS_matter, (matter_hasDerivAt B.faithful B.modular (B.δ u) (B.fam u) (B.line u)).deriv,
-    B.modular_ħ]
-  rfl
-
-/-- The combination `G_ab + λ g_ab` contracted with `u`. -/
-abbrev curvQuad (u : Fin d → ℝ) : ℝ :=
-  u ⬝ᵥ ((B.einstein + B.referenceCurvature • minkowskiMatrix d) *ᵥ u)
-
-/-- **NAMED HYPOTHESIS** (`ExactLinkDeficit`). Jacobson's fixed-volume area deficit (2016,
-eq. (22)) holds exactly for the link-count area in every rest frame:
-`δA = −(Ω_{d−2} ℓ^d/(d² − 1)) (G_ab + λ g_ab) u^a u^b`. -/
-def ExactLinkDeficit : Prop :=
-  ∀ u, IsRestFrame u → B.deltaA u = -areaDeficitCoefficient d B.ℓ * B.curvQuad u
-
-/-- **NAMED HYPOTHESIS** (`LinkDeficit τ`). The same, to within `τ` (one link: `τ = a`). -/
-def LinkDeficit (τ : ℝ) : Prop :=
-  ∀ u, IsRestFrame u → |B.deltaA u + areaDeficitCoefficient d B.ℓ * B.curvQuad u| ≤ τ
-
-/-- **NAMED HYPOTHESIS** (`BallModularEnergy`; known physics, Casini–Huerta–Myers 2011 for a ball
-in a conformal vacuum, Jacobson 2016 eq. (21)). The boost charge of the ball's matter changes by
-`(Ω_{d−2} ℓ^d/(d² − 1)) (T_ab u^a u^b + X)`. -/
-def BallModularEnergy : Prop :=
-  ∀ u, IsRestFrame u →
-    B.deltaK u = areaDeficitCoefficient d B.ℓ * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)
-
-/-- **NAMED HYPOTHESIS** (`Equilibrium`; Jacobson's maximal vacuum entanglement). In every rest
-frame the ball's entropy, link sector plus matter sector, is stationary at first order:
-`δS_area + δS_matter = 0`. -/
-def Equilibrium : Prop := ∀ u, IsRestFrame u → B.deltaS_area u + B.deltaS_matter u = 0
-
-/-- **THEOREM** (the join). With the exact deficit and the ball's modular energy, the exchange
-ball is a `BallVariation`: `area_entropy` and `matter_entropy` are theorems, not fields. -/
-def toBallVariation (hD : B.ExactLinkDeficit) (hK : B.BallModularEnergy) : BallVariation d where
-  einstein := B.einstein
-  stress := B.stress
-  einstein_symm := B.einstein_symm
-  stress_symm := B.stress_symm
-  η := B.η
-  η_pos := B.η_pos
-  ħ := B.ħ
-  ħ_pos := B.ħ_pos
-  ℓ := B.ℓ
-  ℓ_pos := B.ℓ_pos
-  referenceCurvature := B.referenceCurvature
-  X := B.X
-  deltaA := B.deltaA
-  deltaS_area := B.deltaS_area
-  deltaK := B.deltaK
-  deltaS_matter := B.deltaS_matter
-  area_entropy := fun u _ => B.deltaS_area_eq u
-  area_deficit := hD
-  modular_hamiltonian := hK
-  matter_entropy := fun u _ => B.deltaS_matter_eq u
-
-/-- **THEOREM**. `G_N = 1/(4ħη) = a/(4ħE)`: the area per link over four `ħ` times the entanglement
-per link. -/
-theorem newtonG_eq : Unification.Jacobson.newtonG B.ħ B.η = B.a / (4 * B.ħ * B.E) := by
-  simp only [Unification.Jacobson.newtonG, η]
-  field_simp [B.a_pos.ne', B.E_pos.ne', B.ħ_pos.ne']
-
-/-- **THEOREM** (Einstein's equation from the exchange with no registration, exact deficit).
-Hypotheses: `ExactLinkDeficit`, `BallModularEnergy`, `Equilibrium`, and the fields of
-`ExchangeBall` (`ModularIsBoost`, uniform links). `G_ab + (λ + 8πG X) g_ab = 8πG T_ab`,
-`G = a/(4ħE)`. See `exact_link_deficit_forces_metric` for what exactness costs. -/
-theorem einstein_without_registration (hd : 2 ≤ d) (hD : B.ExactLinkDeficit)
-    (hK : B.BallModularEnergy) (hEq : B.Equilibrium) :
-    B.einstein + (B.referenceCurvature +
-        8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η * B.X) • minkowskiMatrix d =
-      (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress :=
-  entanglement_equilibrium_einstein hd (B.toBallVariation hD hK) hEq
-
-theorem curvQuad_symm : (B.einstein + B.referenceCurvature • minkowskiMatrix d).IsSymm := by
-  rw [Matrix.IsSymm, Matrix.transpose_add, Matrix.transpose_smul, B.einstein_symm.eq,
-    (minkowskiMatrix_isSymm d).eq]
-
-/-- **THEOREM** (what exact link counting costs). If the link-count area obeys the deficit formula
-exactly in every rest frame, then `G_ab + λ g_ab` is a multiple of `g_ab`: the link gain is an
-integer, and the formula is continuous in the frame. -/
-theorem exact_link_deficit_forces_metric (hd : 2 ≤ d) (hD : B.ExactLinkDeficit) :
-    ∃ c : ℝ, B.einstein + B.referenceCurvature • minkowskiMatrix d = c • minkowskiMatrix d := by
-  have hcoef := areaDeficitCoefficient_pos hd B.ℓ_pos
-  refine ⟨_, symm_eq_smul_of_restFrame_lattice hd _ B.curvQuad_symm
-    (c := B.a / areaDeficitCoefficient d B.ℓ) (div_pos B.a_pos hcoef) fun u hu => ?_⟩
-  refine ⟨-B.linkGain u, ?_⟩
-  have h := hD u hu
-  simp only [deltaA] at h
-  push_cast
-  field_simp
-  linarith
-
-/-- **THEOREM**. With the exact deficit and `Equilibrium`, the stress is a multiple of the metric:
-exact link counting in every rest frame leaves room only for vacuum energy. -/
-theorem exact_link_deficit_stress (hd : 2 ≤ d) (hD : B.ExactLinkDeficit)
-    (hK : B.BallModularEnergy) (hEq : B.Equilibrium) :
-    ∃ c : ℝ, B.stress = c • minkowskiMatrix d := by
-  obtain ⟨c, hc⟩ := B.exact_link_deficit_forces_metric hd hD
-  have hE := B.einstein_without_registration hd hD hK hEq
-  set α := 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η
-  have hα : 0 < α := by
-    have : 0 < Unification.Jacobson.newtonG B.ħ B.η := by
-      simp only [Unification.Jacobson.newtonG]; have := B.η_pos; have := B.ħ_pos; positivity
-    positivity
-  refine ⟨(c + α * B.X) / α, ?_⟩
-  have h2 : B.einstein + (B.referenceCurvature + α * B.X) • minkowskiMatrix d =
-      (c + α * B.X) • minkowskiMatrix d := by
-    rw [add_smul, ← add_assoc, hc, add_smul]
-  rw [h2] at hE
-  have h3 : B.stress = α⁻¹ • ((c + α * B.X) • minkowskiMatrix d) := by
-    rw [hE, smul_smul, inv_mul_cancel₀ hα.ne', one_smul]
-  rw [h3, smul_smul, div_eq_inv_mul]
-
-/-- **THEOREM** (Einstein's equation from the exchange, the deficit to within `τ`). With
-`LinkDeficit τ` (one link: `τ = a`), `BallModularEnergy` and `Equilibrium`, Einstein's equation
-holds exactly, `G_ab + Λ g_ab = 8πG T_ab` with `G = a/(4ħE)`, and the cosmological term is fixed to
-within `τ / coef` of Jacobson's value `λ + 8πG X`, `coef = Ω_{d−2} ℓ^d/(d² − 1)`. The link
-granularity enters only the cosmological term. -/
-theorem einstein_within_links (hd : 2 ≤ d) {τ : ℝ} (hD : B.LinkDeficit τ)
-    (hK : B.BallModularEnergy) (hEq : B.Equilibrium) :
-    ∃ Λ : ℝ, B.einstein + Λ • minkowskiMatrix d =
-        (8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η) • B.stress ∧
-      |Λ - (B.referenceCurvature + 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η * B.X)| ≤
-        τ / areaDeficitCoefficient d B.ℓ := by
-  set α := 8 * Real.pi * Unification.Jacobson.newtonG B.ħ B.η with hαdef
-  set coef := areaDeficitCoefficient d B.ℓ with hcoefdef
-  have hcoef : 0 < coef := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hαη : α * B.η = 2 * Real.pi / B.ħ := by
-    rw [hαdef, Unification.Jacobson.newtonG]
-    field_simp [B.η_pos.ne', B.ħ_pos.ne']
-    ring
-  set N := B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress with hN
-  have hNs : N.IsSymm := by
-    rw [hN, Matrix.IsSymm, Matrix.transpose_sub, Matrix.transpose_smul, B.curvQuad_symm.eq,
-      B.stress_symm.eq]
-  have hNq : ∀ u, u ⬝ᵥ (N *ᵥ u) = B.curvQuad u - α * (u ⬝ᵥ (B.stress *ᵥ u)) := by
-    intro u
-    rw [hN, Matrix.sub_mulVec, Matrix.smul_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul]
-  -- in every rest frame `|uᵀ N u − αX| ≤ τ / coef`
-  have hfr : ∀ u, IsRestFrame u → |u ⬝ᵥ (N *ᵥ u) - α * B.X| ≤ τ / coef := by
-    intro u hu
-    have hs := hEq u hu
-    rw [B.deltaS_area_eq, B.deltaS_matter_eq, hK u hu] at hs
-    have hA : B.deltaA u = -(α * coef * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)) := by
-      have hη := B.η_pos
-      have : B.η * (B.deltaA u + α * coef * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)) = 0 := by
-        have e : B.η * (α * coef * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)) =
-            2 * Real.pi / B.ħ * (coef * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)) := by
-          rw [← hαη]; ring
-        rw [mul_add, e]; linarith
-      have := (mul_eq_zero.mp this).resolve_left hη.ne'
-      linarith
-    have hd' := hD u hu
-    rw [hA] at hd'
-    rw [le_div_iff₀ hcoef, hNq]
-    have e : (B.curvQuad u - α * (u ⬝ᵥ (B.stress *ᵥ u)) - α * B.X) * coef =
-        -(α * coef * (u ⬝ᵥ (B.stress *ᵥ u) + B.X)) + coef * B.curvQuad u := by ring
-    calc |B.curvQuad u - α * (u ⬝ᵥ (B.stress *ᵥ u)) - α * B.X| * coef
-        = |(B.curvQuad u - α * (u ⬝ᵥ (B.stress *ᵥ u)) - α * B.X) * coef| := by
-          rw [abs_mul, abs_of_pos hcoef]
-      _ = _ := by rw [e]
-      _ ≤ τ := hd'
-  -- so `uᵀ N u` is bounded on rest frames, and `N` is a multiple of the metric
-  have hNb := symm_eq_smul_of_restFrame_bounded hd N hNs (τ / coef + |α * B.X|) fun u hu => by
-    have h := hfr u hu
-    calc |u ⬝ᵥ (N *ᵥ u)| = |(u ⬝ᵥ (N *ᵥ u) - α * B.X) + α * B.X| := by ring_nf
-      _ ≤ |u ⬝ᵥ (N *ᵥ u) - α * B.X| + |α * B.X| := abs_add_le _ _
-      _ ≤ τ / coef + |α * B.X| := by linarith
-  set c := N (z0 hd) (z0 hd)
-  refine ⟨B.referenceCurvature + c, ?_, ?_⟩
-  · -- `G + λ g − α T = −c g`
-    have h1 : B.einstein + B.referenceCurvature • minkowskiMatrix d - α • B.stress =
-        (-c) • minkowskiMatrix d := hNb
-    rw [add_smul, ← add_assoc]
-    rw [sub_eq_iff_eq_add] at h1
-    rw [h1, neg_smul]
-    abel
-  · -- evaluate at `e₀`: `e₀ᵀ N e₀ = c`
-    have h := hfr _ (isRestFrame_time hd)
-    rw [Unification.Jacobson.basisVec_dotProduct_mulVec] at h
-    have e : B.referenceCurvature + c - (B.referenceCurvature + α * B.X) =
-        N ⟨0, by omega⟩ ⟨0, by omega⟩ - α * B.X := by ring
-    rw [e]
-    exact h
-
-end ExchangeBall
-
-end Ball
-
 end
 
 end Unification.RegistrationCore.CutEquilibrium
@@ -755,14 +442,3 @@ end Unification.RegistrationCore.CutEquilibrium
 #print axioms Unification.RegistrationCore.CutEquilibrium.lattice_const
 #print axioms Unification.RegistrationCore.CutEquilibrium.continuousOn_quadForm
 #print axioms Unification.RegistrationCore.CutEquilibrium.symm_eq_smul_of_restFrame_lattice
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.η_pos
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.deltaA_eq_area
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.deltaS_area_links
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.deltaS_area_eq
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.deltaS_matter_eq
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.newtonG_eq
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.einstein_without_registration
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.curvQuad_symm
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.exact_link_deficit_forces_metric
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.exact_link_deficit_stress
-#print axioms Unification.RegistrationCore.CutEquilibrium.ExchangeBall.einstein_within_links
