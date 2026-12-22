@@ -2,6 +2,8 @@
 
 **Core question:** Where does the matrix-multiplication exponent $\omega$ ($\Theta(N^{\omega+o(1)})$) live in finite fluid models, and why do standard Galerkin truncations have zero excess while Euler–Zeitlin brackets carry $\omega$?
 
+> **Standalone fast-track:** For the compact Mathlib-only Lean 4 distillation (`3,335` lines, `65 + 18 = 83` audited `#print axioms` checks, ~2.7s incremental rebuilds), see **[`todd866/dimensional-unification`](https://github.com/todd866/dimensional-unification)** and its [CPP/JAR mechanization note](https://github.com/todd866/dimensional-unification/blob/main/papers/cpp-jar-formal/manuscript.md).
+
 ### 1. Cuts do not fix the whole (Pure Math, 0 hypotheses)
 - **Equal flattenings, unequal tensor:** Both $n \times n$ matrix multiplication $T_n$ and the $n^2$-channel diagonal law $D_{n^2}$ have all three flattening ranks equal to $n^2$ (`Whole.matrix_mul_flattening_ranks`, `Whole.diag_law_flattening_ranks`), yet every nonzero slice of $T_n$ has rank $\ge n$ (`Whole.matLeftMul_rank_ge`, `Whole.matTraceSlice_rank_ge`), forbidding any cut-sized factorization (`Whole.cuts_do_not_fix_whole`).
 - **The separating polynomial $S$:** $S(M_0,M_1,M_2) = M_1 \operatorname{adj}(M_0) M_2 - M_2 \operatorname{adj}(M_0) M_1$ vanishes identically on simultaneously diagonalizable triples (`Whole.separatingTest_simultaneous_diagonal`) and on real entrywise limits (`Whole.separatingTest_limit_real`), while equalling $L(E_{11}-E_{22}) \neq 0$ on $T_2$ (`Whole.separatingTest_witness_ne_zero`). Thus $T_n$ is separated in border rank (`Unification.QuantumClassical.matMulLaw_not_partByPart`).

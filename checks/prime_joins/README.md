@@ -35,6 +35,20 @@ $$
 It follows by subtraction alone. No precision improvement can turn
 that third edge into another independent scale.
 
+[ClockFields.lean](ClockFields.lean) makes the distinction precise with
+[the field dimension theorem](../../lean/mathlib/Unification/TranscendenceIsDimension.lean).
+Assume the upstream `PiAndPrimeLogs` statement. Then $\mathbb Q(\pi)$
+and $\mathbb Q(T_{pq})$ for every distinct pair are infinite-dimensional
+over $\mathbb Q$. The analogous result for $\mathbb Q(e)$ uses only
+`ExpOverLog`. Both inputs are parameters of the small replay.
+
+Now take three primes, say 2, 3 and 5. The interval $T_{2,5}$ already
+belongs to the field generated over the rationals by $T_{2,3}$ and
+$T_{3,5}$. The proof inverts the two generators, adds them and inverts
+the sum. This closure result is unconditional. Thus even when **each**
+single interval generates an infinite-dimensional field, adjoining a
+third interval can leave the field exactly unchanged.
+
 **Finite graph consequence, by hand.** For distinct prime labels on
 vertices, put one oriented half-turn rate $1/T_{pq}$ on each edge.
 Loops from a vertex to itself are excluded. In each connected component
@@ -98,11 +112,13 @@ This directory does not change its imports, dependencies or axioms.
 With that checkout and its pinned Mathlib package objects available, run
 `python3 checks/prime_joins/replay.py /path/to/math` from nine-fourths.
 The runner reads 21 upstream solution modules from Git, compiles them
-in a temporary directory, then compiles two hash-checked nine-fourths
-inputs and three local checks. For Lean 4.34.1 it uses `analyticOrderAt_mul`
+in a temporary directory, then compiles three hash-checked nine-fourths
+inputs and four local checks. For Lean 4.34.1 it uses `analyticOrderAt_mul`
 in place of `analyticOrderAt_fun_mul` in the temporary copy of
 ClockRecordTransfer. This is the pointwise product spelling of the same
-identity. It checks 24 named axiom reports, including the upstream
+identity. The temporary copy of TranscendenceIsDimension uses `have`
+at two proof bindings where the older linter flags `haveI`. The runner
+checks 28 named axiom reports, including the upstream
 Gaussian explicit formula. The small run leaves the large transcendence
 and RH proof terms as parameters. It uses prebuilt Mathlib dependencies.
 

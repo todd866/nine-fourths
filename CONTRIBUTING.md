@@ -34,6 +34,21 @@ Repeat `--map` for additional paths. The board shows changes since each branch d
 
 Add `--compare-tips` to the same command before porting work between repositories. It compares the committed files at `--base` and `--peer-base` under your path mappings, including work already merged in either repository. It prints both commit IDs and lists files present on only one side or with different contents or Git modes. An intentional difference can stay in place.
 
+## Rehearse a stack against main
+
+A passing child PR checks its parent as the base. Before landing a group, fetch the relevant branches and test them together in dependency order. For example, given a base PR on `proof/model` and a child on `proof/measurement`, run
+
+```sh
+git fetch origin main proof/model proof/measurement
+python3 -B tools/merge_preview.py --keep origin/proof/model origin/proof/measurement
+```
+
+The preview pins the local commit IDs before starting. It merges them into a temporary clone based on `origin/main` (override with `--base`). It leaves the source checkout, index, branches and remote untouched. It uses the generators from the checkout running the command to rebuild the README statistics block and the generated catalogue. It stops on other conflict paths, ambiguous README markers, changes to the generators and failed Git checks. Inspect the regenerated text alongside the source changes.
+
+Without `--keep` the temporary clone is removed. With `--keep`, the last line gives a disposable checkout for inspection and combined verification. The clone borrows Git objects from the source and has no push remote. Never publish the preview commits. Use the normal project checks on the combined tree, including the Lean build and audit when proofs changed. The printed tree ID identifies file content, independent of the synthetic commit IDs.
+
+The integration owner should land the reviewed base first, update the child's base, and repeat the preview if any recorded tip or main changes. For a live merge whose only conflicts are the generated statistics and catalogue, inspect the conflict boundaries, run `python3 tools/stats.py --update` and `python3 tools/catalogue.py --update`, and review the resulting diff before staging it. Keep handwritten README prose from both branches. Keep new proof families and their `#print axioms` lines together in dedicated modules so the shared entry point usually needs one import.
+
 ## Integrating research changes
 
 | Work | Coordinate with the other contributors on | Local verification from the repo root |

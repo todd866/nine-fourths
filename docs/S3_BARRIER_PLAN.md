@@ -196,8 +196,10 @@ Killing–Cartan cap 248; and a Killing `su(2)` inside the algebra, which exists
 S³ is a group. None of these is a fact about `T³` or `ℝ³`.
 
 The Clay problem, as stated by Fefferman, is Navier–Stokes on `ℝ³` or on `T³` with
-periodic boundary conditions. A barrier on S³ does not move that problem. Euler on a
-compact 3-manifold is a known open variant; this note does not claim it, and does not
+periodic boundary conditions. A barrier on S³ does not move that problem. Of its four statements, (C) and (D), with force, are proved in Lean
+and only the unforced (A) and (B) stay open; OpenAI has also proved finite-time blowup for unforced Euler on `ℝ³`
+(docs/EXTERNAL_RESULTS.md). Euler on a compact 3-manifold was called a known open variant when this note was written,
+and that has not been re-checked; this note does not claim it, and does not
 claim that S³ Euler is settled. The no-go never mentions a time derivative.
 
 What fails if one tries to copy the proof:

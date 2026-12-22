@@ -125,6 +125,10 @@ The Rindler rows connect this to the rest of the repository. The measurer of `Un
 - **The Unruh temperature is conditional.** In `Unification/Unruh.lean` it is an equivalence under a supplied mode reading. This module inherits that.
 - **The horizon is not reached.** The Schwarzschild temperature diverges as `r → r_s` from outside. The module says nothing about the horizon or inside it.
 
+## One registration clock
+
+[REGISTRATION_CLOCK.md](REGISTRATION_CLOCK.md) builds on this module. It counts ticks of duration `ħβ` and proves that, at Tolman–Ehrenfest equilibrium, ticks per Killing time are the same everywhere and proper time is the local reading of that count (`RegistrationClock.lean`).
+
 ## How to check it
 
 Build `Unification.ThermalTime`. The module ends with a `#print axioms` line for each of its 40 declarations. The theorems use no assumptions beyond the three standard ones of Lean (`propext`, `Classical.choice`, `Quot.sound`).

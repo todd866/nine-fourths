@@ -2,7 +2,7 @@
 
 Written 3 December 2026, after the announcements of 30 November. It records what the new counting results do and do not say about the results proved here. Nothing on this page is a new theorem of the library. The one mathematical addition is the proposed remark in section 6, which is a three-line check and is not formalised.
 
-Every quotation and number below was read in the source file named beside it. Sources that were only seen as search summaries are listed as not read in section 9.
+Every quotation and number below was read in the source file named beside it. Sources that were only seen as search summaries are listed as not read in section 10.
 
 ## 1. Two results that are easy to confuse
 
@@ -25,9 +25,9 @@ That is a different object. $Z$ is a sum over $2^{E}$ assignments of one fixed n
 | Allowed steps | addition and multiplication in a field | any Boolean function of a vertex's ports |
 | Naive cost | $N^3$ (schoolbook) | $2^{s}$ (sum every assignment) |
 | Proved cost | $N^{\omega}$, and no circuit does better in this model | $2^{O(s/\sqrt{\log s})}$ |
-| Size of the gain | a power: $N^{3}/N^{9/4}=N^{3/4}$ | a factor in the exponent only: $2^{s}$ against $2^{s(1-o(1))}$ |
+| Size of the gain | a power: $N^{3}/N^{9/4}=N^{3/4}$ | all but an $o(1)$ share of the exponent: $2^{s}/2^{O(s/\sqrt{\log s})}=2^{s(1-o(1))}$ |
 
-The last row is worth keeping in view. The counting result removes an $o(1)$ fraction of the exponent. The matrix result removes a fixed power. Both are cases where a whole costs less than summing its parts, and they are not the same size of effect.
+The last row is worth keeping in view. The counting result keeps only an $O(1/\sqrt{\log s})$ fraction of the exponent, so it removes all but an $o(1)$ fraction of it. The matrix result keeps a fixed $3/4$ of the exponent and removes a fixed power. As a share of the exponent the counting gain is the larger one, but it saves nothing until $\log_2 s$ reaches about $2^{17}$ (section 3, item 5). Both are cases where a sum costs less than listing its terms, and they are not the same size of effect.
 
 The two results cannot contradict each other, and this library's lower bound does not extend to the contraction model:
 
@@ -56,7 +56,7 @@ No route is known to us, and the conditions say why. This is an assessment, not 
 
 The natural objection is that the gain would appear in a sum over histories rather than in one evaluation. We have not found such a formulation of the matrix fluid and do not assert that none exists.
 
-**Consequence for the claims of this library.** "The dynamics cannot be more efficient than matrix multiplication" is exact as a count of products in a field. In Boolean gates it is proved for no case here. The following is a derivation of the author of this page, not checked against the literature and not formalised: over the two-element field every binary Boolean gate $g(x,y)$ equals $a+bx+cy+dxy$, so a Boolean circuit with two-input gates is an arithmetic circuit with at most one multiplication per gate, and by the homogeneous-component argument the note already uses (the "rank at most $2L$" step of the time-step remark) a bilinear map that needs $R$ products needs at least $R/2$ gates. That covers the two-element field only where Theorem A is available there, which the note does not state. For real arithmetic at fixed precision no Boolean lower bound is claimed. The first step (every gate is one multiplication) is proved in `Whole/BoolGates.lean` as `Whole.zmod_two_gate`; the step from a circuit to products of linear forms is not formalised, so no gate lower bound is claimed.
+**Consequence for the claims of this library.** "The dynamics cannot be more efficient than matrix multiplication" is exact as a count of products in a field. In Boolean gates it is proved for no case here. The following is a sketch by the author of this page, not checked against the literature and not formalised. Over the two-element field every binary Boolean gate $g(x,y)$ equals $a+bx+cy+dxy$, so a Boolean circuit with two-input gates is an arithmetic circuit with at most one multiplication per gate. The sketch stops at the next step, the homogeneous-component argument the note already uses (the "rank at most $2L$" step of the time-step remark), which would give at least $R/2$ gates for a bilinear map that needs $R$ products. That argument needs the circuit to compute the map as a polynomial identity. A Boolean circuit fixes the map only as a function on $\{0,1\}$, that is, only modulo $x^2=x$, so the bilinear part of its polynomial need not be the map: $a_1^2b_1$ equals $a_1b_1$ on $\{0,1\}$ and has no bilinear part. Even past that step, the bound would cover the two-element field only where Theorem A is available there, which the note does not state. For real arithmetic at fixed precision no Boolean lower bound is claimed. The first step (every gate is one multiplication) is proved in `Whole/BoolGates.lean` as `Whole.zmod_two_gate`; the step from a circuit to products of linear forms is not formalised, and for Boolean circuits it fails as above, so no gate lower bound is claimed.
 
 ## 5. Where the equality can break, and where it cannot
 
@@ -96,8 +96,23 @@ A referee's first objection to Theorem A is a paper that already reports a cost 
 
 Two further searches, seen as search summaries only and not relied on for any claim: no paper surfaced that gives a lower bound for a Lie--Poisson or isospectral vector field in terms of $\omega$. That is the absence of a hit in two searches, not a proof of novelty.
 
-## 9. Sources
+## 9. Addendum (22 December 2026): how the October counts are formed
 
-Read in full from the source: `openai/math` at commit `3344da599` (`build/quantitative-reduction.tex`, `build/quantitative-contraction.tex`); the Ring-LWE derivation at `nigelsmart.github.io/Sub-Exp-LWE/main.pdf`; Anthropic's post of 30 November 2026 and the CIRG and Cloudflare statements of the same day.
+**OpenAI's count.** The body of the ETH paper defines a deformed count $H(T)$ with $H(0)=\#F$ (`build/main_full_version.tex`, lines 661 to 669). Its points $t=1,\ldots,Q$ are "easier evaluation points": there the clause polynomials "need not act as satisfaction indicators", but fixing a few shared linear summaries splits the sum into groups (lines 633 to 638 and 678 to 681). The paper gets each Taylor coefficient at those points by inclusion–exclusion, with signs $(-1)^{|E|-|U|}$ (lines 890 to 919), and then $H(0)$ by "Solving this rational linear system" (lines 813 to 830 and 941 to 943). That route gives the weaker exponent $O(n(\log\log n)^2/\sqrt{\log n})$; Appendix D proves the stated bounds with the contraction theorem of section 1 (lines 86 to 94). The route does not pass through a permanent. The word occurs only in related work (lines 398 and 405) and the bibliography (line 4519), and perfect matchings, whose count in a bipartite graph is a permanent, come out the other way, as a corollary (lines 151 to 157).
+
+**Anthropic, hexagon:2610.00577v1.** Claude (Anthropic), *A $2^{o(n)}$ Time Algorithm for 3-SAT*: a second deterministic count of the satisfying assignments of a $k$-CNF, in time $2^{O(\min\{k^2 n\log\log n/\sqrt{\log n},\;km/\sqrt{\log m}\})}$ on a word RAM (`main.tex`, lines 177 to 181 and 257). It writes the count as a sum over a graph of clauses and rewrites "pairs of equality tests" as "other integer-valued functions, which can take negative values" (line 395), so it evaluates "a signed sum of tensor networks" (line 246). Of fast matrix multiplication it says "which we do not use" (line 243). With $m=5n$ clauses its bound "does not improve on the $2^n$ of exhaustive search unless $n>10^{10\,000}$" (line 199). The word permanent occurs only in its bibliography.
+
+**Alman and Vassilevska Williams, arXiv:2610.06783v1.** Deterministic 3SUM in $O(n^{1.9992})$ and APSP in $O(n^{2.9995})$. The engine returns the wanted entries $W$ of a thin integer product, $N\times D$ by $D\times N$ with $D\le N^{1/18}$ and $|W|\le N^2/\sqrt D$, in $O(N^2/D^{0.063})$ operations. It modifies a variant of Coppersmith's rectangular algorithm built from a ten-multiplication identity of Schönhage (abstract). Read against this page:
+
+- It moves no rectangular exponent. Its variant "ultimately achieves the worse bound $\alpha>0.12$", against "the current bound $\alpha>0.321$" (section 1.1).
+- Its gain over computing each wanted entry one by one as an inner product, $N^2\sqrt D$, is cancellation. Coppersmith's 1982 algorithm already makes that gain for the whole product, at $N^{2+o(1)}$ (section 1.1). Without cancellation one term holds one triple (`NineFourthsTime.cover_unique`, proved for the whole product). Read for a set of wanted entries, which is not formalised, a computation that cannot cancel makes no such gain.
+- Its gain below $N^2$ comes from pruning the recursion: it performs "only the operations needed for the entries in $W$" (abstract).
+- It leaves Kerr's $n^3$ for $(\min,+)$ straight-line programs standing: "Our algorithms are not in these restricted models" (section 1.2).
+
+All three are unrefereed preprints. None of them evaluates the full product of two $N\times N$ matrices with products in a field, so, as in section 2, Theorem A does not bound them and they do not bound it.
+
+## 10. Sources
+
+Read in full from the source: `openai/math` at commit `3344da599` (`build/quantitative-reduction.tex`, `build/quantitative-contraction.tex`); the Ring-LWE derivation at `nigelsmart.github.io/Sub-Exp-LWE/main.pdf`; Anthropic's post of 30 November 2026 and the CIRG and Cloudflare statements of the same day. Read from the source on 22 December 2026, for the passages cited in section 9: `build/main_full_version.tex` of the ETH preprint at the same commit (unchanged at `231fff3d8`); hexagon:2610.00577v1 (`main.tex` and the PDF); arXiv:2610.06783v1 (HTML).
 
 Not read, and not relied on above: the Anthropic lattice preprints (not public at the time of writing); the ECDLP preprint; the factoring preprint circulated as `2610.00711`; the two ePrint reports 2026/2420 and 2026/3020. Aaronson's, Schneier's and the Hacker News commentaries were seen as search summaries only.

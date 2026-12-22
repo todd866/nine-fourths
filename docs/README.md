@@ -4,8 +4,11 @@ Explanatory guides to the Lean 4 + Mathlib formalisation in `Whole/`, `Unificati
 
 Every route through the library ends at [`Unification.Spine.emergent_spacetime`](../lean/mathlib/Unification/Spine.lean), and earlier bundles are steps toward it.
 
+> **Compact standalone companion:** For a fast, Mathlib-only entry point (`3,335` lines, `S0`–`S11`, `65` core + `18` domain audited Lean theorems, pure-`std` Rust evaluators, and an 8-page plain-English Field Guide PDF), see **[`todd866/dimensional-unification`](https://github.com/todd866/dimensional-unification)**.
+
 | Document | Scope | Primary Lean modules |
 | --- | --- | --- |
+| [`dimensional-unification`](https://github.com/todd866/dimensional-unification) | Standalone distilled physics unification spine (`S0`–`S11`), 6 granular science bridges (`domains/`), Rust evaluators, Field Guide PDF, and 4 publication tracks | External repo (`Mathlib v4.36.0` only) |
 | [JACOBSON.md](JACOBSON.md) | Machine-checked formalization of the logical structure of the derivation of Einstein's field equation from local Rindler horizon thermodynamics (Jacobson 1995), coordinate curvature and focusing from the metric, the past-horizon sign check, verification commands, and extensions | `Unification/Jacobson.lean`, `Unification/Geometry.lean`, `Unification/Chain.lean` |
 | [MAP.md](MAP.md) | Dependency diagram of the full library from `Whole/` through the clock theorem and each bridge to `Unification.Chain.unification` and `Unification.Quantum.quantum_from_nine_fourths`, plus a complete table of premises, hypotheses, and named principles against the theorems that use them | `Whole/*.lean`, `Unification/*.lean`, `Unification/Quantum/*.lean`, `Speculative/*.lean` |
 | [SIGNIFICANCE.md](SIGNIFICANCE.md) | What each result proves, why it matters, what was not known or not machine-checked before, and a plain accounting of what the formalisation does not show | `Whole/*.lean`, `Unification/*.lean`, `Unification/Quantum/*.lean` |
@@ -15,6 +18,9 @@ Every route through the library ends at [`Unification.Spine.emergent_spacetime`]
 | [Thermodynamics of clock records](CLOCK_THERMODYNAMICS.md) | Hidden cycle dissipation from signed turns and elapsed time, erasure with retained phase records, and a work test for two prime-gas preparations. Built with Lean 4.36.0. | `ClockTickDirection`, `ClockHiddenCurrent`, `ClockMixerReset`, `ClockPassivity` |
 | [Scale and nested clocks](SCALE.md) | Cell counts at a given resolution, joint periods of ideal oscillators, and clock-invariant readouts | `Unification/Scale.lean` |
 | [Clock-invariant patterns and ingression](PLATONIC.md) | Levin’s hypotheses as model statements about loop polynomials, thresholded writes and heat bounds | `Speculative/Platonic.lean` |
+| [Regenerative memory](REGENERATION.md) | A lineage question for planarians, partial origin records and a lower bound on changed loop patterns under a fixed reader | `Speculative/Regeneration.lean` |
+| [Local pattern recovery](LOCAL_RING.md) | Sharp error limits for two reversible detectors on the same 31-site ring | `Speculative/Regeneration/LocalRing.lean` and `PhaseReadout.lean` |
+| [Reversible clock wave](WAVE_CLOCK.md) | When identical local rules can align phases, why winding obstructs agreement and how much hidden storage is necessary | `Speculative/Regeneration/WaveClock.lean` and `ClockCapacity.lean` |
 | [Games and evolutionary stability](GAMES.md) | Finite normal-form games, von Neumann minimax, replicator dynamics, ESS, potential games, cyclic RPS regimes, shared Lyapunov bridge to `Unification`, and eight strategic models | `Games.lean`, `Games/*.lean`, `Games/Papers/*.lean` |
 | [Costly signalling](COSTLY_SIGNALLING.md) | Classical separating/pooling and cheap-talk bridges, self-opaque senders, sunk-cost commitments, and Landauer write accounting | `Unification/Signalling/*.lean` |
 | [Bandwidth saturation](SATURATION.md) | General channel-saturation lemma, kink geometry, proportional-observer inference error, ideal 3D Bose–Einstein condensation bridge, and saturation vs. handicap signalling signatures | `Unification/Saturation.lean` |
