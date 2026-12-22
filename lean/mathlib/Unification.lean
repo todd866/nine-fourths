@@ -635,3 +635,8 @@ import Unification.PrimeDuality
 import Unification.PrimeCollapse
 import Unification.OscillatorLogic
 import Unification.PhaseLogic
+import Unification.Program.Program
+import Unification.Program.NotEquation
+import Unification.Program.QuantumToHeat
+import Unification.Program.HeatToGeometry
+import Unification.Program.Unified

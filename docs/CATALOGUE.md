@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,544 files**, **43,752 theorems and lemmas**, **897,903 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,549 files**, **43,887 theorems and lemmas**, **899,975 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,304 files, 39,232 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,309 files, 39,367 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,304 files, 39,232 theorems/lemmas, 795,188 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,309 files, 39,367 theorems/lemmas, 797,255 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -1056,6 +1056,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimeZeroModes.lean`](../lean/mathlib/Unification/PrimeZeroModes.lean) (2 theorems) — The term indexed by a zero ρ in the explicit formula for ψ has the form `x^ρ / ρ`, up to sign and multiplicity. Here we evaluate one mode at a time.
 - [`Primes.lean`](../lean/mathlib/Unification/Primes.lean) (92 theorems) — Primes, the Riemann Gas, and Loop Traces: Bridge to the Nine-Fourths Library — > "the key thing about code forming is that codes create timeless high dimensional structure, > thus generating complex shadows of...
 - [`ProductMcDiarmid.lean`](../lean/mathlib/Unification/ProductMcDiarmid.lean) (17 theorems) — Finite products of probability spaces — If `F` is measurable and changing coordinate `i` alone moves it by at most `cᵢ`, then `P(|F − E F| ≥ k √S) ≤ 2 exp(−2k²)` for `S = Σ cᵢ² > 0` and `k ≥ 0`.
+- [`Program/HeatToGeometry.lean`](../lean/mathlib/Unification/Program/HeatToGeometry.lean) (26 theorems) — Stage 2 (heat → geometry): the cuts of `Whole` as a program over metatime — Premise 33 of `docs/ONTOLOGY.md`, applied to the thermodynamics-to-gravity transition.
+- [`Program/NotEquation.lean`](../lean/mathlib/Unification/Program/NotEquation.lean) (17 theorems) — A program is not an equation: memory lower bounds and hysteresis — Premise 33 of `docs/ONTOLOGY.md`: a computer program with memory (hysteresis) is a different category-theoretical object from a memoryless...
+- [`Program/Program.lean`](../lean/mathlib/Unification/Program/Program.lean) (47 theorems) — Stateful programs as morphisms between layers — Premise 33 of `docs/ONTOLOGY.md`: the link between realms is a program, not an equation.
+- [`Program/QuantumToHeat.lean`](../lean/mathlib/Unification/Program/QuantumToHeat.lean) (40 theorems) — Stage 1 (QM → heat): quantum measurement histories as a stateful program — Premise 33 of `docs/ONTOLOGY.md`, applied to the quantum-to-thermodynamics transition.
+- [`Program/Unified.lean`](../lean/mathlib/Unification/Program/Unified.lean) (5 theorems) — The composite program: from quantum measurement histories to the geometric record — Premise 33 of `docs/ONTOLOGY.md`: the bridge from quantum mechanics to thermodynamics (`QuantumToHeat.qmToHeatProgram`) and...
 - [`PseudoRiemannian/Basic.lean`](../lean/mathlib/Unification/PseudoRiemannian/Basic.lean) (30 theorems) — Pseudo-Riemannian metrics — A pseudo-Riemannian metric on a smooth manifold is a smooth section of symmetric nondegenerate bilinear forms on the tangent spaces.
 - [`PseudoRiemannian/LeviCivita.lean`](../lean/mathlib/Unification/PseudoRiemannian/LeviCivita.lean) (16 theorems) — Levi-Civita connection of a pseudo-Riemannian metric — A connection on `TM` is Levi-Civita for a pseudo-Riemannian metric `g` when it is torsion-free and compatible with `g`.
 - [`QuadraticMinimal.lean`](../lean/mathlib/Unification/QuadraticMinimal.lean) (20 theorems) — Minimal Quadratic Order for Translation-Equivariant Inter-Shell Energy Transfer (F1) — This module formalizes the conditional minimality theorem (F1) on an arbitrary finite Fourier truncation...
@@ -1420,7 +1425,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,493 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,498 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

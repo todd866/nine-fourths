@@ -88,7 +88,7 @@ At a single point, in any dimension from two up, they give more (`Whole.conseque
 
 In [RegistrationHeat](../lean/mathlib/Unification/RegistrationHeat): `Ball.lean` (one ball and its books), `Whole.lean` (one
 point), `LinkCone.lean` and `LinkMetric.lean` (the metric that the links define), `WholeField.lean` (the theorem),
-`WholePrime.lean` (the examples). Every module is in [CATALOGUE.md](CATALOGUE.md).
+`WholePrime.lean` (the examples). The program bridge is in [PROGRAM_BRIDGE.md](PROGRAM_BRIDGE.md). Every module is in [CATALOGUE.md](CATALOGUE.md).
 
 **Keep it this way.** A new result goes into this theorem, replaces something in it, or removes one of its
 assumptions. It does not get a section of its own.
