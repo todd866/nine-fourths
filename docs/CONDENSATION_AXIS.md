@@ -2,7 +2,7 @@
 
 `Unification/CondensationAxis.lean` states as theorems what the author's account of the folds says about the prime system ([ONTOLOGY.md](ONTOLOGY.md), "The folds", points 2 to 4): the first fold is the first axis of condensation, the primes are the second fold, and the product over primes holds only on the cold side.
 
-Three statuses are kept apart on this page. A **theorem** is proved in Lean with no axioms beyond `propext`, `Classical.choice` and `Quot.sound`. A **named hypothesis** enters a statement as an explicit premise and is never proved; the only one here is Mathlib's `RiemannHypothesis`. A **reading** is the programme's interpretation of a theorem; it is not proved and is not an objection. Results from the literature that are not formalised are marked **cited**.
+Three statuses are kept apart on this page. A **theorem** is proved in Lean with no axioms beyond `propext`, `Classical.choice` and `Quot.sound`. A **named hypothesis** enters a statement as an explicit premise and is not proved in this module; the only one here is Mathlib's `RiemannHypothesis`, which is proved in Lean elsewhere (Alpöge's proof in its grh-lean and community editions, and OpenAI family 384; see [EXTERNAL_RESULTS.md](EXTERNAL_RESULTS.md)), and lean/mathlib/Bridges/RH shows how to discharge such a premise from it. A **reading** is the programme's interpretation of a theorem; it is not proved and is not an objection. Results from the literature that are not formalised are marked **cited**.
 
 ## The system
 
@@ -51,7 +51,7 @@ One prime oscillator has occupation numbers `k = 0, 1, 2, …` with weights `e^{
 
 `nontrivial_zero_strip` and `nontrivial_zero_no_split` need no hypothesis: every nontrivial zero lies on the hot side, at a value of `β` where the whole does not split into prime oscillators.
 
-**Named hypothesis.** `rh_zero_on_mirror_line (hRH : RiemannHypothesis)`: if Mathlib's `RiemannHypothesis` holds, every nontrivial zero has `Re ρ = 1/2`, the fixed point of the thermal mirror, and the product over primes diverges there. The Riemann hypothesis is not proved or assumed anywhere else in this module; the theorem is conditional on it as a premise.
+**Named hypothesis.** `rh_zero_on_mirror_line (hRH : RiemannHypothesis)`: if Mathlib's `RiemannHypothesis` holds, every nontrivial zero has `Re ρ = 1/2`, the fixed point of the thermal mirror, and the product over primes diverges there. The Riemann hypothesis is not proved or assumed anywhere else in this module; the theorem takes it as a premise, which the machine-checked proofs of RH discharge ([EXTERNAL_RESULTS.md](EXTERNAL_RESULTS.md)).
 
 ### 4. Equilibrium on the levels
 
@@ -82,7 +82,7 @@ These interpret the theorems. They are the programme's statements and are not pr
 
 ## What is not claimed
 
-- The Riemann hypothesis is not proved, and no theorem here depends on it except `rh_zero_on_mirror_line`, which takes it as a premise.
+- The Riemann hypothesis is not proved in this module, and no theorem here depends on it except `rh_zero_on_mirror_line`, which takes it as a premise. RH itself is proved in Lean on Mathlib's statement ([EXTERNAL_RESULTS.md](EXTERNAL_RESULTS.md)).
 - No Lean statement is made about KMS states of the Bost–Connes algebra.
 - `partial_products_unbounded` and `euler_multipliable_iff` are about the real thermal coordinate (absolute convergence). Convergence of the complex product on the line `Re s = 1` is not addressed.
 

@@ -44,7 +44,7 @@ The mode-count model above assumes the self-similar scale `ℓ(t) = c (T* − t)
 
 Then every positive write-rate cap, including the Mandelstam–Tamm rate of a finite energy spread, leaves every finite registered-time budget exceeded before `T*` (`never_registered`, `never_registered_finite_energy`). At a positive heat per write and finite power, so are every finite heat budget and running time (`heat_unbounded`).
 
-Both bounds enter as premises: they are published theorems not yet formalised, entered the way the spine enters Malament's theorem. Premise P is the programme's modelling input.
+Both bounds enter `Unification/LerayRegistration.lean` as premises, the way the spine enters Malament's theorem. Leray's bound is now proved in this library for forced solutions with compactly supported force (`leray_lower_bound_forced_unconditional`, `Unification/Leray/ForceBound.lean:423`, lean/mathlib CI; docs/EXTERNAL_RESULTS.md); Beale–Kato–Majda is a published theorem not yet formalised. Premise P is the programme's modelling input.
 
 ## Finite only in assumed time
 

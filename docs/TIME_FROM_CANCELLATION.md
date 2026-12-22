@@ -95,7 +95,7 @@ Definitions. `ClockedLayout n V T`: each triple written in one slot (cell, tick)
 THEOREMS:
 
 - `ClockedLayout.work_le`: `n³ ≤ V · T`.
-- (a) `clocked_heat_ge`: a clocked computer dissipates at least `(n³ + VT) k_B T ln 2 ≥ 2 n³ k_B T ln 2`.
+- (a) `clocked_heat_ge`: a clocked computer that writes every triple in its own slot (`ClockedLayout`) dissipates at least `(n³ + VT) k_B T ln 2 ≥ 2 n³ k_B T ln 2`.
 - (a′) `record_heat_ge`: any record of the job over a zero-sum-free carrier dissipates at least `n³ k_B T ln 2`.
 - (b) `whole_registers_nothing`: on a reversible whole that changes at every step, a cut with injective update makes no registration, so its Landauer floor (registrations times `k_B T ln 2`) is zero at every label.
 - (c) `saving_is_the_clock`: with each triple in one cell, the cells' own final counts sum to exactly `n³`; the clocked computer makes these and at least `n³` more.
