@@ -14,7 +14,7 @@ This repository holds the machine-checked Lean 4 mathematics behind *Pulses of d
 - **Where the work is now:** the [R1 working draft](https://todd866.github.io/nine-fourths/papers/pulse-r1/) ([PDF](docs/papers/pulse-r1/pulse-r1.pdf), [folder](docs/papers/pulse-r1)). New passages are marked, and each new statement is labelled theorem, hypothesis or reading.
 - **Everything else:** `main` also carries work that has moved on in other directions since submission (fluids and Navier–Stokes, the prime clocks, relativity, thermodynamics). It is listed under [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper) and in the [changelog](CHANGELOG.md), and is marked as added after submission.
 
-[Paper version and proof map](#for-readers-of-the-biosystems-paper) · [Full theorem](#read-this-first) · [Verification instructions](#check-it-yourself)
+[Paper version and proof map](#for-readers-of-the-biosystems-paper) · [Full theorem](#read-this-first) · [Standalone physics unification spine](https://github.com/todd866/dimensional-unification) · [Verification instructions](#check-it-yourself)
 
 ## Where Nine fourths fits
 
@@ -23,6 +23,7 @@ This repository holds the machine-checked Lean 4 mathematics behind *Pulses of d
 - **Upstream, Deep Thought** asks how much the underlying mathematical structure can change while each observer sees the same thing.
 - **Here, Nine fourths** asks when those hidden differences affect a physical interaction, what a finite system can remember, and what it costs to reuse that memory.
 - **Downstream, 42** asks what people can infer from partial records when reasoning about cooperation, ethics, law and politics.
+- **Standalone physics unification spine — [Dimensional Unification](https://github.com/todd866/dimensional-unification)** distils the bare-minimum Mathlib-only Lean 4 physics unification chain (`S0`–`S7` + `Capstone`, ~2,500 lines): homogeneous `∞`-D substrate, folds, and prime/Bost–Connes thermodynamics → Landauer dimensional thermodynamics and finite higher-D cross-domain translators ("SA bubbles" on the `3+1` crust) → local clocks, emergent `d = 3`, Jacobson gravity, and the six-regime dimensional classification.
 
 This is a reading order. [42 also imports Nine fourths as a Lean dependency](#downstream-42).
 
