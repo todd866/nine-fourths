@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,549 files**, **43,945 theorems and lemmas**, **900,992 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,549 files**, **43,970 theorems and lemmas**, **901,639 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,309 files, 39,425 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,309 files, 39,450 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,309 files, 39,425 theorems/lemmas, 798,272 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,309 files, 39,450 theorems/lemmas, 798,919 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -1056,11 +1056,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PrimeZeroModes.lean`](../lean/mathlib/Unification/PrimeZeroModes.lean) (2 theorems) — The term indexed by a zero ρ in the explicit formula for ψ has the form `x^ρ / ρ`, up to sign and multiplicity. Here we evaluate one mode at a time.
 - [`Primes.lean`](../lean/mathlib/Unification/Primes.lean) (92 theorems) — Primes, the Riemann Gas, and Loop Traces: Bridge to the Nine-Fourths Library — > "the key thing about code forming is that codes create timeless high dimensional structure, > thus generating complex shadows of...
 - [`ProductMcDiarmid.lean`](../lean/mathlib/Unification/ProductMcDiarmid.lean) (17 theorems) — Finite products of probability spaces — If `F` is measurable and changing coordinate `i` alone moves it by at most `cᵢ`, then `P(|F − E F| ≥ k √S) ≤ 2 exp(−2k²)` for `S = Σ cᵢ² > 0` and `k ≥ 0`.
-- [`Program/HeatToGeometry.lean`](../lean/mathlib/Unification/Program/HeatToGeometry.lean) (37 theorems) — Stage 2 (heat → geometry): the cuts of `Whole` advanced by registration ticks — Premises 0 and 33 of `docs/ONTOLOGY.md`, applied to the thermodynamics-to-gravity transition.
+- [`Program/HeatToGeometry.lean`](../lean/mathlib/Unification/Program/HeatToGeometry.lean) (38 theorems) — Stage 2 (heat → geometry): the cuts of `Whole` advanced by registration ticks — Premises 0 and 33 of `docs/ONTOLOGY.md`, applied to the thermodynamics-to-gravity transition.
 - [`Program/NotEquation.lean`](../lean/mathlib/Unification/Program/NotEquation.lean) (17 theorems) — A program is not an equation: memory lower bounds and hysteresis — Premise 33 of `docs/ONTOLOGY.md`: a computer program with memory (hysteresis) is a different category-theoretical object from a memoryless...
 - [`Program/Program.lean`](../lean/mathlib/Unification/Program/Program.lean) (50 theorems) — Stateful programs as morphisms between layers — Premise 33 of `docs/ONTOLOGY.md`: the link between realms is a program, not an equation.
-- [`Program/QuantumToHeat.lean`](../lean/mathlib/Unification/Program/QuantumToHeat.lean) (77 theorems) — Stage 1 (QM → heat): quantum measurement histories as a stateful program — Premise 33 of `docs/ONTOLOGY.md`, applied to the quantum-to-thermodynamics transition.
-- [`Program/Unified.lean`](../lean/mathlib/Unification/Program/Unified.lean) (12 theorems) — The composite program: from quantum measurement histories to the geometric record — Premises 0 and 33 of `docs/ONTOLOGY.md`: the bridge from quantum mechanics to thermodynamics...
+- [`Program/QuantumToHeat.lean`](../lean/mathlib/Unification/Program/QuantumToHeat.lean) (99 theorems) — Stage 1 (QM → heat): selective quantum measurement histories as a stateful program — Premises 0 and 33 of `docs/ONTOLOGY.md`, applied to the quantum-to-thermodynamics transition.
+- [`Program/Unified.lean`](../lean/mathlib/Unification/Program/Unified.lean) (14 theorems) — The composite program: from selective quantum measurement histories to the geometric record — Premises 0 and 33 of `docs/ONTOLOGY.md`: the bridge from selective quantum mechanics to thermodynamics...
 - [`PseudoRiemannian/Basic.lean`](../lean/mathlib/Unification/PseudoRiemannian/Basic.lean) (30 theorems) — Pseudo-Riemannian metrics — A pseudo-Riemannian metric on a smooth manifold is a smooth section of symmetric nondegenerate bilinear forms on the tangent spaces.
 - [`PseudoRiemannian/LeviCivita.lean`](../lean/mathlib/Unification/PseudoRiemannian/LeviCivita.lean) (16 theorems) — Levi-Civita connection of a pseudo-Riemannian metric — A connection on `TM` is Levi-Civita for a pseudo-Riemannian metric `g` when it is torsion-free and compatible with `g`.
 - [`QuadraticMinimal.lean`](../lean/mathlib/Unification/QuadraticMinimal.lean) (20 theorems) — Minimal Quadratic Order for Translation-Equivariant Inter-Shell Energy Transfer (F1) — This module formalizes the conditional minimality theorem (F1) on an arbitrary finite Fourier truncation...

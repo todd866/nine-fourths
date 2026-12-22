@@ -7,11 +7,12 @@ import Unification.RegistrationHeat.WholePrime
 # Stage 2 (heat → geometry): the cuts of `Whole` advanced by registration ticks
 
 Premises 0 and 33 of `docs/ONTOLOGY.md`, applied to the thermodynamics-to-gravity transition.
-A sequence of cuts `W : Whole d A M` is driven by the `HeatStep β` stream emitted by Stage 1
-(`pointGeometryProgram`, `regionGeometryProgram`). Its internal state `n : ℕ` is the cut
-index: it advances `n ↦ n + 1` **only** on a step where Stage 1 registered
-(`h.registered`, i.e. `0 < h.erasureHeat`), and stays at `n` when no registration occurred.
-At each step it carries `h` forward and emits the `CutBook` of the cut index `n'` reached.
+A sequence of cuts `W : Whole d A M` is driven by the selective `HeatStep β` stream emitted
+by Stage 1 (`pointGeometryProgram`, `regionGeometryProgram`). Its internal state `n : ℕ` is
+the cut index: it advances `n ↦ n + 1` **only** on a step where Stage 1 registered
+(`h.registered`, i.e. `0 < h.surprisalHeat`, equivalently `0 < p < 1`), and stays at `n`
+when no registration occurred. At each step it carries `h` forward and emits the `CutBook`
+of the cut index `n'` reached.
 
 **Proved.**
 * `pointGeometryProgram_stateAfter`, `regionGeometryProgram_stateAfter`: after running any
@@ -44,19 +45,29 @@ At each step it carries `h` forward and emits the `CutBook` of the cut index `n'
   `HeatStep` exists, `pointGeometryProgram β W` equals no memoryless equation.
 * `regionGeometry_field_equation`: over a four-dimensional region `U`, under the named
   INPUTs `FieldInputs` (`LinkField`, `Whole.Links`, `Whole.Balanced`) and any sequence of
-  heat histories `seq` whose registration count tends to infinity, there exists a unique
-  symmetric, conserved tensor field `T : Tensor 4` such that the cuts
+  heat histories `seq` whose registration count tends to infinity, there exists a symmetric,
+  conserved tensor field `T : Tensor 4` such that at every `p ∈ U` the cuts
   `regionCutReached W (seq m)` reached by `regionGeometryProgram` converge to `T` (via their
-  matter heats) and to `G - Λ` (via their link deficits) in every rest frame at every
-  `p ∈ U`, with `G + Λ g = 8πG T` and one `Λ` across `U`. (Note: symmetry, `divTensor = 0`,
-  and the algebraic identity `G + Λ g = 8πG T` are statements about the limiting field `T`
-  uniquely read by the run's cuts.)
+  matter heats) and to `G - Λ` (via their link deficits) in every rest frame, with
+  `G + Λ g = 8πG T` and one `Λ` across `U`. Uniqueness is proved on `U`: at every `p ∈ U`,
+  both the frame matrix `(inp.F p)ᵀ * atPoint p T * inp.F p` and the pointwise tensor
+  `atPoint p T` itself are uniquely determined by the run's matter heats (hence on
+  `U = Set.univ` this determines `T` everywhere; outside a proper subset `U ⊂ Vec 4`, `T`
+  is not constrained by the cuts on `U`). (Note: symmetry, `divTensor = 0`, and the
+  algebraic identity `G + Λ g = 8πG T` are statements about this limiting field `T`.)
 * `fieldInputs_inhabited_dust`: inhabits `FieldInputs` (and `PointInputs`) using
   `Whole.dust_universe` (Einstein's static universe filled with prime-oscillator dust), so no
   hypothesis structure is vacuous.
 
 **INPUT.** Every physical assumption is collected explicitly in `PointInputs` (`Whole.Area`,
 `Whole.Balanced`) or `FieldInputs` (`LinkField`, `Whole.Links`, `Whole.Balanced`).
+
+**Decoupling caveat.** `regionGeometryProgram` collapses each incoming `HeatStep β` to a
+single global 1-bit registration indicator `h.tick ∈ {0, 1}`, advancing every point
+`p : Vec 4` in lockstep. Under `hgrow`, `regionGeometry_field_equation` is subsequence
+convergence along that spatially uniform tick index into a pre-given family `W`; Stage 2
+does not use the heat magnitude, `bath.kT`, or conditional density matrices to derive
+`(W p n).U`, `(W p n).ρ`, `(W p n).ℓ`, or point-dependent clock rates.
 
 **READING.** The sequence of shrinking balls advanced by Stage 1's registration ticks is the
 second stage of the bridge: unregistered steps do not advance the geometric cut, each finite
@@ -152,7 +163,7 @@ variable {d : ℕ} {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, Decidabl
   [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)]
 
 /-- **Stage 2 program at one point.** Consumes a `HeatStep β` from Stage 1: advances the cut
-index `n ↦ n + 1` iff Stage 1 registered (`0 < h.erasureHeat`), leaving `n` unchanged
+index `n ↦ n + 1` iff Stage 1 registered (`0 < h.surprisalHeat`), leaving `n` unchanged
 otherwise, and emits `(h, CutBook.ofWhole W n')`. -/
 def pointGeometryProgram (β : Type*) [Fintype β] (W : Whole d A M) :
     Mealy ℕ (HeatStep β) (HeatStep β × CutBook d) where
@@ -423,7 +434,7 @@ variable {A M : Vec 4 → ℕ → Type*} [∀ p n, Fintype (A p n)] [∀ p n, De
   [∀ p n, Fintype (M p n)] [∀ p n, DecidableEq (M p n)]
 
 /-- **Stage 2 program over a four-dimensional chart.** Consumes a `HeatStep β` from Stage 1:
-advances the cut index `n ↦ n + 1` iff Stage 1 registered (`0 < h.erasureHeat`), and emits
+advances the cut index `n ↦ n + 1` iff Stage 1 registered (`0 < h.surprisalHeat`), and emits
 `(h, fun p => CutBook.ofWhole (W p) n')`. -/
 def regionGeometryProgram (β : Type*) [Fintype β] (W : ∀ p, Whole 4 (A p) (M p)) :
     Mealy ℕ (HeatStep β) (HeatStep β × (Vec 4 → CutBook 4)) where
@@ -602,18 +613,28 @@ theorem FieldInputs.pointInputs {U : Set (Vec 4)} {W : ∀ p, Whole 4 (A p) (M p
   area := Whole.area_of_links inp.hη (LinkCone.LinkField.counts_area (inp.view p hp)) (inp.links p hp)
   balanced := inp.balanced p hp
 
+private theorem atPoint_eq_of_frame_eq {F A B : Matrix (Fin 4) (Fin 4) ℝ}
+    (hdet : IsUnit F.det) (h : Fᵀ * A * F = Fᵀ * B * F) : A = B := by
+  have hF : IsUnit F := (Matrix.isUnit_iff_isUnit_det F).mpr hdet
+  have hFT : IsUnit Fᵀ := (Matrix.isUnit_iff_isUnit_det Fᵀ).mpr (by rwa [Matrix.det_transpose])
+  exact hFT.mul_left_cancel (hF.mul_right_cancel h)
+
 /-- **THEOREM (Stage 2 over a chart: run-limit field equation with one `Λ` and conserved `T`).**
 Under the named `FieldInputs` and any sequence of heat histories `seq` whose registration
 count (`(regionGeometryProgram β W).stateAfter (seq m)`) tends to infinity, let
 `b m := regionCutReached W (seq m)` be the cut field reached by the run. Then there exists a
 symmetric, conserved tensor field `T : Tensor 4` such that:
-* at every `p ∈ U`, the run's reached cuts `b m p` uniquely read `(inp.F p)ᵀ * atPoint p T * inp.F p`
-  via their matter heats in every rest frame as `m → ∞`;
+* at every `p ∈ U`, the run's reached cuts `b m p` uniquely determine the frame matrix
+  `(inp.F p)ᵀ * atPoint p T * inp.F p` via their matter heats in every rest frame as `m → ∞`;
+* at every `p ∈ U`, `atPoint p T` itself is uniquely determined among all symmetric tensor
+  fields whose frame matrices are read by the run's matter heats on `U` (because `inp.F p`
+  is invertible by `inp.view p hp`); on `U = Set.univ` this uniquely fixes `T` everywhere,
+  whereas outside a proper subset `U ⊂ Vec 4`, `T` is not constrained by the cuts on `U`;
 * at every `p ∈ U` and rest frame `u`, the link deficit `(b m p).linksLost u / (inp.η * (b m p).weight)`
   converges to `u ⬝ᵥ (G_p *ᵥ u) - inp.Λ` as `m → ∞`;
 * `G + Λ g = 8πG T` holds at every `p ∈ U` with Newton's constant `1/(4ħη)` and one `Λ`.
 (Note: `T.IsSymm`, `divTensor = 0`, and the algebraic identity `G + Λ g = 8πG T` are
-statements about the limiting tensor field `T` uniquely determined by the run's cuts.) -/
+statements about this limiting tensor field `T`.) -/
 theorem regionGeometry_field_equation {β : Type*} [Fintype β] {U : Set (Vec 4)}
     {W : ∀ p, Whole 4 (A p) (M p)} (inp : FieldInputs U W)
     (seq : ℕ → List (HeatStep β))
@@ -624,6 +645,11 @@ theorem regionGeometry_field_equation {β : Type*} [Fintype β] {U : Set (Vec 4)
           Tendsto (fun m => inp.ħ / (2 * Real.pi) * (b m p).heat u / (b m p).weight) atTop
             (𝓝 (u ⬝ᵥ (t *ᵥ u)))) ↔
         t = (inp.F p)ᵀ * atPoint p T * inp.F p) ∧
+      (∀ p ∈ U, ∀ T' : Tensor 4, T'.IsSymm →
+        (∀ u, IsRestFrame u →
+          Tendsto (fun m => inp.ħ / (2 * Real.pi) * (b m p).heat u / (b m p).weight) atTop
+            (𝓝 (u ⬝ᵥ (((inp.F p)ᵀ * atPoint p T' * inp.F p) *ᵥ u)))) →
+        atPoint p T' = atPoint p T) ∧
       (∀ p ∈ U, ∀ u, IsRestFrame u →
         Tendsto (fun m => (b m p).linksLost u / (inp.η * (b m p).weight)) atTop
           (𝓝 (u ⬝ᵥ (((inp.F p)ᵀ * atPoint p (Curvature.einsteinTrace (inp.S.metric inp.hη)) *
@@ -635,8 +661,11 @@ theorem regionGeometry_field_equation {β : Type*} [Fintype β] {U : Set (Vec 4)
   dsimp only
   obtain ⟨T, hTsymm, hdiv, hreads, hfield⟩ :=
     field_equation_of_links inp.S inp.hħ inp.hη W inp.F inp.view inp.links inp.balanced
-  refine ⟨T, hTsymm, hdiv, ?_, ?_, hfield⟩
-  · intro p hp t
+  have hframe_uniq : ∀ p ∈ U, ∀ t, (t.IsSymm ∧ ∀ u, IsRestFrame u →
+        Tendsto (fun m => inp.ħ / (2 * Real.pi) * (regionCutReached W (seq m) p).heat u /
+          (regionCutReached W (seq m) p).weight) atTop (𝓝 (u ⬝ᵥ (t *ᵥ u)))) ↔
+      t = (inp.F p)ᵀ * atPoint p T * inp.F p := by
+    intro p hp t
     have hTp : (W p).Reads inp.ħ ((inp.F p)ᵀ * atPoint p T * inp.F p) := (hreads p hp _).mpr rfl
     constructor
     · rintro ⟨ht, hlim⟩
@@ -644,6 +673,11 @@ theorem regionGeometry_field_equation {β : Type*} [Fintype β] {U : Set (Vec 4)
     · intro heq
       subst heq
       exact ⟨hTp.1, fun u hu => (tendsto_sub_nhds_zero_iff.mp (hTp.2 u hu)).comp hgrow⟩
+  refine ⟨T, hTsymm, hdiv, hframe_uniq, ?_, ?_, hfield⟩
+  · intro p hp T' hT'symm hlim
+    have hmat_eq : (inp.F p)ᵀ * atPoint p T' * inp.F p = (inp.F p)ᵀ * atPoint p T * inp.F p :=
+      (hframe_uniq p hp _).mp ⟨Whole.frame_symm hT'symm p (inp.F p), hlim⟩
+    exact atPoint_eq_of_frame_eq (inp.view p hp).1 hmat_eq
   · intro p hp u hu
     have harea := ((inp.pointInputs hp).area u hu).comp hgrow
     have hsub : Tendsto (fun _ : ℕ => u ⬝ᵥ (((inp.F p)ᵀ *
