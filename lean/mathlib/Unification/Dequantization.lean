@@ -65,10 +65,15 @@ max-plus products as `T → 0+`.
 
 ## Physics Identifications (CONJECTURE)
 
-- **CONJECTURE**: *Registered records are zero-sum-free: a crossing cannot be un-written by a
-  later subtraction.* Accordingly, the 4D record computes over a zero-sum-free semiring, whereas
-  the reversible unregistered whole carries complex phases (interference = cancellation) and
-  computes over a ring.
+- **CONJECTURE**: *The record of the whole forms its answers only by adding its registrations,
+  so it computes over a zero-sum-free semiring, whereas the reversible unregistered whole
+  carries complex phases (interference = cancellation) and computes over a ring.* This is the
+  ontology's "the record cannot cancel", taken as a premise; Landauer's floor does not supply
+  it. The heat ledger of registrations is zero-sum-free
+  (`CancellationMeet.zeroSumFree_recordUnion_of_registrar`), but that does not make the carrier
+  of an answer zero-sum-free. A clocked computer pays irreversible heat for every write and
+  can still form its answers in a ring by subtracting (Strassen 1969; the October 2026 algorithms
+  for counting 3-SAT solutions, 3SUM and all-pairs shortest paths).
 - **CONJECTURE**. A physical model of dequantised computation might satisfy the cubic
   work and light-cone hypotheses and attain the normalized packing powers.
 
@@ -512,8 +517,10 @@ section NoCancellation
 This excludes nonzero additive inverses. Ordinary additive cancellation
 (`a + b = a + c → b = c`) can still hold, as in `ℝ≥0`.
 
-**CONJECTURE (physics reading)**: Registered records are zero-sum-free: a crossing cannot be
-un-written by a later subtraction. -/
+**CONJECTURE (physics reading)**: the record of the whole forms its answers only by adding
+its registrations, so the carrier of its answers is zero-sum-free
+(`CancellationMeet.RecordCarrierIsZeroSumFree`). A zero-sum-free heat ledger does not supply
+this: a clocked computer pays irreversible heat for every write and can still subtract. -/
 def ZeroSumFree (M : Type*) [AddMonoid M] : Prop :=
   ∀ a b : M, a + b = 0 → a = 0 ∧ b = 0
 
