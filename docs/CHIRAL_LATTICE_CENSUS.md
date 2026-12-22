@@ -60,7 +60,7 @@ analogue of the paper's object, or for one part of the claim), **INPUT** (a name
 | (S111), S108 | S107–S108 | `(ΔN₁₀, ΔN₅̄) = (3,1)ν`; weights 24, 34, 15 and 4̄ carry the crossings for `m = P₄ − P₅`, `h_el = P₄ − P₁`. | E + INPUT | count PROVED by `decide`; one upward (downward) crossing per weight with `bq = 1` (`−1`) (Eq. (S114)) is INPUT; no weight has `bq = −1` (proved) |
 | p. S107 | S107 | `U(1)_χ` with charges 1, −3: mixed trace 0, `tr χ = −5`, `tr χ³ = −125`, singlet of charge 5 cancels both; `α = π/2` gives `i` on all fifteen, the Majorana pair changes sign. | E | PROVED (`Anomaly.chi_mixed`, `chi_traces`, `chi_phase`) |
 | p. S113 | S113 | `Q=(3,2)₁, uᶜ=(3̄,1)₋₄, dᶜ=(3̄,1)₂, ℓ=(1,2)₋₃, eᶜ=(1,1)₆` (6Y); `χ = 5(B−L) − 4Y`; four doublets per generation. | E | PROVED (above) |
-| (S33) | S25 | `U_dec ran Π_{≤(1−ε)γ} ⊂ Y`, `ε = 0.005` | P via S | NOT FORMALISED; rests on `η₀.₂ ≤ .01`, `Δ(O) ≤ 2s·6.6×10⁻⁷` |
+| (S33) | S25 | `U_dec ran Π_{≤(1−ε)γ} ⊂ Y`, `ε = 0.005` | P via S | NOT FORMALISED; rests on `η.₀₂ ≤ .01`, `Δ(O) ≤ 2s·6.6×10⁻⁷` |
 | (S27), (S35) | S20, S26 | `gap H(u) ≥ (1 − 10⁻⁹/4)γ`; defect counting `C ≥ .9γX` | S | NOT FORMALISED |
 | (S115), (S120) | S108, S113 | transport error `< n⁻²⁹⁰`; twelve fermions recovered to `< 13N⁻⁸` | S | NOT FORMALISED |
 

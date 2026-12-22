@@ -72,7 +72,8 @@ section Plaquette
 
 variable {S n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The Kogut–Susskind plaquette energy `1 - Re tr U_p / N` of Eq. (1). -/
+/-- The Kogut–Susskind plaquette energy `1 - Re tr U_p / N` of Eq. (1). `N` is a normalisation,
+`N = 5` for `SU(5)`; gauge invariance holds for every `N`. -/
 noncomputable def plaquetteEnergy (N : ℕ) (A : Matrix n n ℂ) : ℝ := 1 - (A.trace).re / N
 
 /-- **The plaquette energy is gauge invariant** on every closed path of every graph. -/
