@@ -468,6 +468,7 @@ import Unification.CancellationMeet
 import Unification.NineFourthsTime
 import Unification.TimeFromCancellation
 import Unification.MergingRecord
+import Unification.IsotropyFromSync
 import Unification.AnisotropicRecord
 import Unification.EchoRecord
 import Unification.WholeHyperbolic
