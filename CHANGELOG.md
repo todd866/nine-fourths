@@ -4,7 +4,7 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-22
 
-- One ball and one whole. Eight versions of a small ball become one, two versions of the whole become one, and four other names for the horizon balance go. `Whole.field_equation`: with one metric over a region and three stated assumptions about the limit of the cuts, Einstein's equation holds there with a single cosmological constant. About 7,300 lines of Lean fewer. The working log is frozen in `docs/archive/`, and `docs/REGISTRATION_HEAT.md` is one page. `tools/scoreboard.py` stops the counts from growing back ([#PRNUM](https://github.com/todd866/nine-fourths/pull/PRNUM))
+- One ball and one whole. Eight versions of a small ball become one, two versions of the whole become one, and four other names for the horizon balance go. `Whole.field_equation`: with one metric over a region and three stated assumptions about the limit of the cuts, Einstein's equation holds there with a single cosmological constant. About 7,300 lines of Lean fewer. The working log is frozen in `docs/archive/`, and `docs/REGISTRATION_HEAT.md` is one page. `tools/scoreboard.py` stops the counts from growing back ([#441](https://github.com/todd866/nine-fourths/pull/441))
 
 ## 2026-12-21
 
