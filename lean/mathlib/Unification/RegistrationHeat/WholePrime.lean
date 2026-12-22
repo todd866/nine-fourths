@@ -2,14 +2,14 @@ import Unification.RegistrationHeat.Whole
 import Unification.RegistrationHeat.FoldThermo
 
 /-!
-# What the assumptions say at one point, and a whole made of prime clocks (a consistency check only)
+# What the assumptions say at one point, and a whole made of prime oscillators (a consistency check only)
 
 **Given.** Links and matter are two copies of one finite system, the matter at coldness `β` and the links a little
 hotter. In each frame the two copies trade places with some weight (`TwoCopies.part`). That conserves energy.
 
 **Proved.** `Whole.whole_iff`: at a single point a whole with all three assumptions can be found exactly when Einstein's
-equation holds and no rest frame sees negative energy. Its matter can be the clocks of any finite set of primes, at any
-coldness (premise 4). `Whole.prime_whole`: dust is one case, in every dimension from two up.
+equation holds and no rest frame sees negative energy. Its matter can be the oscillators of any finite set of primes, at
+any coldness (premise 4). `Whole.prime_whole`: dust is one case, in every dimension from two up.
 
 **Not shown.** The example is fitted. Its curvature is chosen to match its matter, the size of each ball is chosen to
 match the heat of a full trade, and the exchange of each frame is chosen to move the heat that frame asks for. It shows
@@ -177,7 +177,7 @@ end TwoCopies
 open TwoCopies
 
 /-- **What the assumptions say at one point.** A whole with all three can be found exactly when Einstein's equation
-holds and no rest frame sees negative energy. Its matter can be the clocks of any finite set of primes, at any
+holds and no rest frame sees negative energy. Its matter can be the oscillators of any finite set of primes, at any
 coldness. -/
 theorem whole_iff {d : ℕ} (hd : 2 ≤ d) {S : Finset Nat.Primes} (hS : S.Nonempty) {N : ℕ} (hN : 1 ≤ N) {β : ℝ}
     (hβ : 0 < β) {G T : Matrix (Fin d) (Fin d) ℝ} (hG : G.IsSymm) (hT : T.IsSymm) {ħ η : ℝ} (hħ : 0 < ħ)
@@ -221,7 +221,8 @@ theorem whole_iff {d : ℕ} (hd : 2 ≤ d) {S : Finset Nat.Primes} (hS : S.Nonem
 /-- Dust at rest. -/
 def dust (d : ℕ) : Matrix (Fin d) (Fin d) ℝ := diagonal fun i => if i.val = 0 then 1 else 0
 
-/-- **Dust carried by prime clocks**, in every dimension from two up: matter that is not a multiple of the metric. -/
+/-- **Dust carried by prime oscillators**, in every dimension from two up: matter that is not a multiple of the
+metric. -/
 theorem prime_whole {d : ℕ} (hd : 2 ≤ d) {S : Finset Nat.Primes} (hS : S.Nonempty) {N : ℕ} (hN : 1 ≤ N) {β : ℝ}
     (hβ : 0 < β) : ∃ W : Whole d (fun _ => Config S N) (fun _ => Config S N),
       (∀ n, (W.ball n).ρ = gibbs (cutEnergy S N) β) ∧ W.T = dust d ∧ (¬ ∃ c : ℝ, W.T = c • minkowskiMatrix d) ∧
