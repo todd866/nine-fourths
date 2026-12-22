@@ -45,6 +45,20 @@ per index pair triple of the bilinear relation with no mesh; the whole pays the 
 power, `n^{9/4}`; each multiplication then costs `n^{3/4}` registrations, the cascade cutoff
 exponent; and the record has three dimensions.
 
+**And the cover map is not basis-free, while the two counts are.**
+[`checks/verify_cover_basis.py`](../checks/verify_cover_basis.py) finds exact rank-7
+decompositions of the `2 × 2` tensor locally, by alternating least squares, and verifies each by
+reconstructing the tensor. Every generic optimum is **fully dense**: 84 of 84 possible nonzeros,
+so every term covers all `n³` triples, every fibre is `n³`, and the max reading would give
+`a = 3` and `d = ω/3 = 0.936`. Strassen has 36 of 84 and fibres `2, 1, 1, 1, 1, 1, 1`, and
+thresholding a generic solution to sparsify it destroys it (1% of scale already costs `5 × 10⁻³`
+of relative error). So the fibres, and with them the identification of the whole's
+multiplications with the record's cells, are a property of a *chosen sparse representative* and
+not of the rank. The two counts the mesh-free statement uses — `n³` from
+`card_triples_le_rank`, and the rank itself — do not depend on any such choice. That is the
+argument for `V = R^{3/4}` over the packing: not that it is tidier, but that the packing is
+written in a basis and the claim is not.
+
 **This retires a hypothesis.** `UniformCover` was introduced because `T` is a mean while the
 cells' counts need not be equal. `V = T³` compares two aggregates and never one cell with
 another, so it does not need it. By §4 below, the only reading of the ticks that needs

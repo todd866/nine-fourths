@@ -46,6 +46,13 @@ at `k = 12`, `n = 4096` and the busiest cell carries `825` times the average. Un
 reading those powers give `d = log 7 / log 2 = ω` exactly at every `k`, and under the mean
 reading `d = 14.57…`; neither is `3`, as `lightCone_iff_dim` requires of a suboptimal exponent.
 
+**The fibres are not basis-free.** Exact rank-7 decompositions of the `2 × 2` tensor, found
+locally and verified by reconstruction (`checks/verify_cover_basis.py`), are generically dense:
+every term covers all `n³` triples, so every fibre equals `n³` and this section's `a` is `3`.
+Strassen is a sparse representative of the same rank, and only there do the fibres carry
+information. So the cover map depends on a choice of basis, while `n³` and the rank do not —
+which is why `NineFourthsNoSpace` states the claim with the two counts alone.
+
 **What this does and does not settle.** It does not touch `d = 3`, which the library reaches by
 two further routes that use no cover map at all: the cascade ledger's crossing ticks
 (`cascade_cells_and_dim`) and Pólya recurrence with finite-variance resets
