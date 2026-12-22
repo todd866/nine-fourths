@@ -81,7 +81,7 @@ open AreaMetricLorentz (IsLorentzian)
 variable (S : Matrix (Fin 3) (Fin 3) (Scalar 4)) (U : Scalar 4) (hS : ∀ p, (S.map (ev p)).PosDef)
 
 /-- The law of the link direction at `p`: centred Gaussian with covariance `S p`. -/
-def links (p : Vec 4) : Measure (Fin 3 → ℝ) := (multivariateGaussian 0 (S.map (ev p))).map WithLp.ofLp
+def exchangeLinks (p : Vec 4) : Measure (Fin 3 → ℝ) := (multivariateGaussian 0 (S.map (ev p))).map WithLp.ofLp
 
 theorem ev_det (p : Vec 4) : ev p S.det = (S.map (ev p)).det := by
   rw [RingHom.map_det, RingHom.mapMatrix_apply]
@@ -137,9 +137,9 @@ positive-definite metric does; the clock at rest runs at `N = e^U`; and a Lorent
 theorem exchange_links (p : Vec 4) :
     IsLorentzian (atPoint p (exchangeMetric S U hS).g) ∧
       (∀ u w, AreaMetricLorentz.gram (atPoint p (exchangeMetric S U hS).g) (Fin.cons 0 u) (Fin.cons 0 w) =
-        linkCount (links S p) (u ⨯₃ w) ^ 2) ∧
+        linkCount (exchangeLinks S p) (u ⨯₃ w) ^ 2) ∧
       (∀ h : Matrix (Fin 3) (Fin 3) ℝ, h.PosDef →
-        (∀ u w, AreaMetric.gram h u w = linkCount (links S p) (u ⨯₃ w) ^ 2) → h = gaussMetric (S.map (ev p))) ∧
+        (∀ u w, AreaMetric.gram h u w = linkCount (exchangeLinks S p) (u ⨯₃ w) ^ 2) → h = gaussMetric (S.map (ev p))) ∧
       -((Fin.cons 1 0 : Fin 4 → ℝ) ⬝ᵥ atPoint p (exchangeMetric S U hS).g *ᵥ (Fin.cons 1 0 : Fin 4 → ℝ)) =
         Real.exp (ev p U) ^ 2 ∧
       ∃ F : Matrix (Fin 4) (Fin 4) ℝ, IsUnit F ∧ Fᵀ * atPoint p (exchangeMetric S U hS).g * F = minkowskiMatrix 4 := by
@@ -165,7 +165,7 @@ theorem metric_ext {d : ℕ} {m m' : Metric d} (h : m.g = m'.g) : m = m' := by
 link counts of the exchange `S` at every point is `exchangeMetric S U`. -/
 theorem exchangeMetric_unique {m : Metric 4} {h : Vec 4 → Matrix (Fin 3) (Fin 3) ℝ} (hpd : ∀ p, (h p).PosDef)
     (hm : ∀ p, atPoint p m.g = assemble (Real.exp (ev p U)) (h p))
-    (hl : ∀ p u w, AreaMetric.gram (h p) u w = linkCount (links S p) (u ⨯₃ w) ^ 2) : m = exchangeMetric S U hS :=
+    (hl : ∀ p u w, AreaMetric.gram (h p) u w = linkCount (exchangeLinks S p) (u ⨯₃ w) ^ 2) : m = exchangeMetric S U hS :=
   metric_ext <| Matrix.ext fun a b => Subtype.ext <| funext fun p => by
     change atPoint p m.g a b = exchangeG S U p a b
     rw [hm p, exchangeG, ev_lapse, (gaussLinks_metric (hS p)).2 _ (hpd p) (hl p)]
@@ -183,7 +183,7 @@ theorem field_equation_of_exchange {s : Set (Vec 4)} (hs : IsOpen s) (hconn : Is
     (area : ∀ p ∈ s, (W p).Area) (charge : ∀ p ∈ s, (W p).Charge) (one : ∀ p ∈ s, (W p).OneTemperature)
     (hcons : ∀ p ∈ s, ∀ b, ev p (divTensor (exchangeMetric S U hS) T b) = 0) :
     (∀ p u w, AreaMetricLorentz.gram (atPoint p (exchangeMetric S U hS).g) (Fin.cons 0 u) (Fin.cons 0 w) =
-        linkCount (links S p) (u ⨯₃ w) ^ 2) ∧
+        linkCount (exchangeLinks S p) (u ⨯₃ w) ^ 2) ∧
       ∃ Λ : ℝ, (∀ p ∈ s, Tendsto (W p).lam atTop (𝓝 Λ)) ∧ ∀ p ∈ s, ∀ a b,
         ev p (Curvature.einsteinTrace (exchangeMetric S U hS) a b) + Λ * ev p ((exchangeMetric S U hS).g a b) =
           α * ev p (T a b) :=

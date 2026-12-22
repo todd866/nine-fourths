@@ -56,8 +56,7 @@ The same three assumptions also give:
 
 * **At one point the theorem says nothing new.** Such a whole exists at a point exactly when Einstein's equation holds there
   and no frame sees negative energy (`whole_iff`). The content is that one metric serves every point at once.
-* **The clock rate and the exchange's law are given.** The spatial metric is built from a Gaussian exchange of covariance
-  `S`: its areas are the link counts (`field_equation_of_exchange`). Nothing ties `S` to the cuts, or derives three dimensions.
+* **The clock rate and the exchange's law are given.** The spatial metric is built from a Gaussian exchange (`field_equation_of_exchange`); nothing ties it to the cuts, or derives three dimensions.
 * **The cuts are not tied to one another.** Nothing says that they are cuts of one whole, beyond the shared limit.
 * **The example with matter is fitted.** `prime_whole` carries dust with prime oscillators and nothing else, at any temperature.
   Its geometry is chosen to match, so it shows only that the assumptions can hold together.
