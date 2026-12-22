@@ -4,66 +4,60 @@ The project is named for two exponents. Turbulence's record has `Re^{9/4}` cells
 
 Statuses are kept apart throughout: **THEOREM** (Lean, standard axioms only), **named hypothesis** (a `structure`), **READING** (interpretation), **proposed test** (not proved, checkable).
 
-## 0. The claim with no space in it
+## 0. What the packing assumes, and what replaces it
 
-The packing argument below is downstream. It speaks of cells with side lengths, of crossing at
-unit speed, and — where the ticks are read as the busiest cell's — of the moment a record is
-complete, which asks for a clock shared by cells that premise 6 denies. Upstream there is
-nothing to pack: space is exchange that leaves no record (premise 18), and spacetime is where
-synchronisation bottoms out (premise 25).
+The packing argument (§1) lays the record's `W = n³` registrations out as `V` cells of `T`
+registrations each, under two relations: `V · T = W`, and the light cone `T = V^{1/d}`. At `d = 3`
+they give `V = n^{9/4}` cells and `T = n^{3/4}` steps. The whole's cost is a separate number, the
+rank exponent `ω` over a field. The record's exponent `3d/(d+1)` and `ω` meet exactly when
+`d = ω/(3 − ω)` (`CancellationMeet.coincidence_iff_dim`): at `ω = 9/4`, at `d = 3` and only there.
+**That meeting of two costs is the claim.** (An earlier version of this section wrote it as one
+law, "the whole pays the three-quarter power of what its record pays", and read `d = 3` back out
+of the `3/4`. That uses the coincidence to state itself; it is withdrawn.)
 
-[`NineFourthsNoSpace`](../lean/mathlib/Unification/NineFourthsNoSpace.lean) keeps the content
-and drops the geometry. Two counts, each of distinct things, neither comparing one cell with
-another: the whole's multiplications `V`, and the registrations each one costs the record,
-`T = n³ / V`, free by counting.
+Of the two relations, the first asks more than counting. As an equation it needs every cell busy
+at every step and all of them finishing together, a clock shared between cells, which premise 6
+denies; and equal shares of the work, the hypothesis `UniformCover` (§2). The second is a side
+length.
 
-**THEOREM `cells_eq_ticks_cubed_iff`.** For `n > 1` and `V > 0`, `V = T³` holds exactly when
-`V = n^{9/4}` — and `n^{9/4}` is the only solution. As exponents (`exponent_cube_iff`):
-`ω = 3(3 − ω)` exactly when `ω = 9/4`.
+[`NineFourthsOrder`](../lean/mathlib/Unification/NineFourthsOrder.lean) replaces the first and
+relocates the second. A record is an order of registrations: each happens after what it waited
+for. Its *height* is a number of steps it can be laid out in, at least its longest chain, which is
+a property of the order and not of any clock. Its *width* is the most registrations any one step
+carries; those constrain each other not at all (`level_isAntichain`).
 
-> **The nine fourths is this: the number of multiplications the whole makes is the cube of the
-> registrations each one costs the record.**
+- **THEOREM `card_le_height_mul_width`** (the counting half of Mirsky's theorem). `W ≤ height ·
+  width` for every record. No equal shares, no shared clock, no mesh.
+- **THEOREM `width_ge`, `height_ge`.** If the width is the `d`-th power of the height, then
+  `width ≥ W^{d/(d+1)}` and `height ≥ W^{1/(d+1)}`. At `d = 3` and `W = n³`: width at least
+  `n^{9/4}`, height at least `n^{3/4}`.
+- **THEOREM `packed_attains`.** The packing's own record, `V` cells each registering in turn,
+  attains the bound, and with `V = T³` meets `width_ge` with equality. The shape is inhabited, the
+  bounds are sharp, and the packing law is the equality case of an inequality that holds for every
+  record.
 
-No mesh, no side length, no crossing, no simultaneity. The three is not a count of spatial
-directions; it is the number of index pairs of a bilinear relation — `(i,k)`, `(k,j)`, `(i,j)` —
-which is exactly what `card_triples_le_rank` counts to get `n³`, in a proof where no coordinate,
-distance or mesh appears (`cube_is_arity_not_dimension`). `agrees_with_lightCone` checks that the
-mesh-free condition and the light cone at `d = 3` pick out the same exponent, so nothing is lost.
+So the record's `n^{9/4}` is a minimum over orders: the fewest registrations a record of this
+shape can hold mutually unconstrained, whatever share of the work each one does. `UniformCover`
+is not needed on the record side. The dimension still enters, once, as the shape `width =
+height^d`, the growth of an order rather than a length. Deriving that shape from registration is
+the open step on the record side (§4, item 2): the mesh has moved into it, not gone.
 
-**The size variable drops out, and the dimension is an output.** Write `R` for what the record
-pays and `V` for what the whole pays, so each of the whole's multiplications costs the record
-`R / V` registrations. Then `V = (R/V)³` holds exactly when
+**Dictionary.** `n^{3/4}` here is a height, a count of steps. In Kolmogorov's cascade `Re^{3/4} =
+L/η` counts cells per side, and the number of small-eddy turnovers across the cascade is
+`Re^{1/2}`. The first two are the same number only through the identification of steps with cells
+crossed, which is the shape hypothesis. The same exponent appears; it is two quantities.
 
-  **`V = R^{3/4}`:  what the whole pays is the three-quarter power of what its record pays**
-
-(`wholeCost_eq_threeQuarters`). No size, no dimension, no mesh. For a record of `d` dimensions
-the whole pays `R^{d/(d+1)}`, and `3/4` picks out `d = 3` and only `3`
-(`dimension_from_cost_exponent`). So three dimensions are a consequence of the ratio of the two
-costs rather than an input to it, which is the order premise 3 asks for: spacetime is
-downstream. `chain_from_costs` runs it in that order — the record pays `n³`, one registration
-per index pair triple of the bilinear relation with no mesh; the whole pays the three-quarter
-power, `n^{9/4}`; each multiplication then costs `n^{3/4}` registrations, the cascade cutoff
-exponent; and the record has three dimensions.
-
-**And the cover map is not basis-free, while the two counts are.**
-[`checks/verify_cover_basis.py`](../checks/verify_cover_basis.py) finds exact rank-7
-decompositions of the `2 × 2` tensor locally, by alternating least squares, and verifies each by
-reconstructing the tensor. Every generic optimum is **fully dense**: 84 of 84 possible nonzeros,
-so every term covers all `n³` triples, every fibre is `n³`, and the max reading would give
-`a = 3` and `d = ω/3 = 0.936`. Strassen has 36 of 84 and fibres `2, 1, 1, 1, 1, 1, 1`, and
-thresholding a generic solution to sparsify it destroys it (1% of scale already costs `5 × 10⁻³`
-of relative error). So the fibres, and with them the identification of the whole's
-multiplications with the record's cells, are a property of a *chosen sparse representative* and
-not of the rank. The two counts the mesh-free statement uses — `n³` from
-`card_triples_le_rank`, and the rank itself — do not depend on any such choice. That is the
-argument for `V = R^{3/4}` over the packing: not that it is tidier, but that the packing is
-written in a basis and the claim is not.
-
-**This retires a hypothesis.** `UniformCover` was introduced because `T` is a mean while the
-cells' counts need not be equal. `V = T³` compares two aggregates and never one cell with
-another, so it does not need it. By §4 below, the only reading of the ticks that needs
-uniformity is the one that also needs a clock shared across cells. The geometric route carried a
-hypothesis the mesh-free route does not.
+**The cover map is not basis-free.** [`checks/verify_cover_basis.py`](../checks/verify_cover_basis.py)
+finds exact rank-7 decompositions of the `2 × 2` tensor locally, by alternating least squares, and
+verifies each by reconstructing the tensor. Every generic optimum is **fully dense**: 84 of 84
+possible nonzeros, so every term covers all `n³` triples and every fibre is `n³`. Strassen has 36
+of 84 and fibres `2, 1, 1, 1, 1, 1, 1`, and thresholding a generic solution to sparsify it destroys
+it (1% of scale already costs `5 × 10⁻³` of relative error). So in a generic optimal decomposition
+no multiplication belongs to any one part of the record: each touches every triple, and the
+whole's work is not divisible among the record's parts (premise 17). The fibres, and with them the
+identification of the whole's multiplications with the record's cells, belong to a chosen sparse
+representative and not to the rank. A reading that takes the ticks from the busiest cell gets
+`d = ω/3 < 1` from every generic optimum, whatever `ω` is.
 
 ## 1. Audit: where three dimensions enter
 
@@ -164,33 +158,17 @@ Full account: [TIME_FROM_CANCELLATION.md](TIME_FROM_CANCELLATION.md). Summary of
 
 For "Where the nine-fourths stands", after the Stout sentence:
 
-> The `n³` of no-cancellation work is the count of the three indices of a bilinear map: in any decomposition over a carrier that cannot cancel, each term holds one index triple (`NineFourthsTime.card_triples_le_rank`), with no mesh. With the whole's `n^{9/4}` cancelling multiplications as cells, the record's ticks are `n^{3 − 9/4} = n^{3/4}`, the cost of not cancelling. Requiring them to be one light-cone crossing of the cells gives the record three dimensions (`lightCone_nine_fourths_iff`). The cascade ledger's `Re^{3/4}`, derived without space, is these ticks (`cascade_cells_and_dim`). Whether a field decomposition of rank `n^{9/4}` covers the triples uniformly, `n^{3/4}` per term, is the named hypothesis `UniformCover`.
+> The `n³` of no-cancellation work is the count of the three indices of a bilinear map: in any decomposition over a carrier that cannot cancel, each term holds one index triple (`NineFourthsTime.card_triples_le_rank`), with no mesh. With the whole's `n^{9/4}` cancelling multiplications as cells, the record's ticks are `n^{3 − 9/4} = n^{3/4}`, the cost of not cancelling. Requiring them to be one light-cone crossing of the cells gives the record three dimensions (`lightCone_nine_fourths_iff`). The cascade ledger's `Re^{3/4} = L/η`, derived without space, is the same exponent; it counts cells per side, and it equals these ticks only through the identification of steps with cells crossed (`cascade_cells_and_dim`). Whether a field decomposition of rank `n^{9/4}` covers the triples uniformly, `n^{3/4}` per term, is the named hypothesis `UniformCover`.
 
 ## Next steps
 
-1. ~~Weaken `UniformCover` to unequal fibres with a bounded spread.~~ **Closed: not available.**
-   [`NineFourthsCover`](../lean/mathlib/Unification/NineFourthsCover.lean) separates the two
-   readings of the ticks and settles which repairs exist. The mean reading (`T = n³ / cells`)
-   is free, by counting. The max reading (the busiest cell, which is when a parallel record is
-   complete) gives `d = ω / a` for a largest fibre `n^a` (`dim_of_max_reading`); with `a ≥ 1`
-   that forces `d ≤ ω`, so three dimensions would need `ω = 3`, the schoolbook
-   (`max_reading_three_forces_cubic`). The mean reading needs `ω = 9/4`
-   (`readings_disagree`). **Only the mean reading can give three dimensions for a whole that
-   cancels, and it needs fibres comparable across cells**; a bounded spread is exactly what
-   makes the max differ from the mean, so it is not a weakening of `UniformCover` but a
-   rejection of what the light cone uses. For a base with unequal fibres the spread of its
-   powers grows geometrically (`spread_pow_atTop`). Measured on Strassen powers
-   ([`checks/verify_strassen_fibres.py`](../checks/verify_strassen_fibres.py), the
-   decomposition first verified on every input pair over `{0,1,2}`): mean fibre `(8/7)^k`, max
-   `2^k` carried by **one cell in `7^k`**, ratio `(7/4)^k = n^{0.807…}`; at `k = 12`, `n = 4096`
-   and the busiest cell carries 825 times the average. Those powers give `d = 2.807… = ω`
-   exactly at every `k` under the max reading and `14.57…` under the mean, neither being `3`,
-   as `lightCone_iff_dim` requires of a suboptimal exponent. This does not touch `d = 3`, which
-   routes (b) and (c) above reach with no cover map. It constrains the identification of
-   turbulence's `9/4` with the algebraic exponent: that runs through the cover map, the cover
-   map needs the mean reading, and an optimal decomposition would have to be far more uniform
-   than Strassen's. Strassen is not optimal, so this is not a disproof — it says the repair on
-   offer is not one, and names what an optimal family would have to satisfy.
-2. Locality: a hypothesis or theorem that each cell's fibre lies inside one light cone of radius `T`.
+1. ~~Weaken `UniformCover` to unequal fibres with a bounded spread.~~ **Retired: not needed on the
+   record side.** Mirsky's bound (`NineFourthsOrder.card_le_height_mul_width`) gives the record's
+   `n^{9/4}` as a minimum over orders with no assumption about how the work is shared, and the
+   fibres themselves depend on the basis (§0). An earlier version closed this item by separating a
+   mean and a max reading of the ticks and arguing that only the max needs a shared clock; the
+   height of an order is the longest chain and needs no clock, so that argument is withdrawn with
+   the module that carried it.
+2. Derive the shape `width = height^d` of the record's registration order from registration (`NineFourthsOrder`). This is where the light cone, and so the dimension, now enters the record side.
 3. The proposed test in §3 against DNS data: resolved degrees of freedom and crossing ticks at several `Re`.
 4. Point `MonotoneMatMulWorkHypothesis`'s docstring at `card_triples_le_rank` and discharge its field from it (an edit to `CancellationMeet`, left to its owner).

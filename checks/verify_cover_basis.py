@@ -1,6 +1,6 @@
 """Check: the cover map is a property of a sparse representative, not of the rank.
 
-Backs docs/NINE_FOURTHS.md §0 and Unification/NineFourthsCover.lean. Finds rank-7
+Backs docs/NINE_FOURTHS.md §0. Finds rank-7
 decompositions of the 2x2 matrix-multiplication tensor locally (no published factorization is
 used), verifies each by reconstructing the tensor, and compares their support with Strassen's.
 Generic optima are dense, so every term covers every index triple and the fibres carry no
