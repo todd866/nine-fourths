@@ -1,8 +1,11 @@
 /-
-External sources cited as named hypotheses (not imported):
+External sources cited (not imported):
   - OpenAI, "The matrix multiplication exponent is nine fourths", Nov 24, 2026,
     https://github.com/openai/math (Apache-2.0): over every field F, ω_F = 9/4
-    (with rectangular rigidity U(a, b, c) formalized in OpenAI's Lean repository).
+    (with rectangular rigidity U(a, b, c) formalized in OpenAI's Lean repository). The library
+    proves the real case, `OmegaNetworks.separatedOmega_real` (in `OmegaNetworks.Closed`, which
+    this module does not import); `TimeFromCancellation.record_volume_eq_field_exponent`,
+    downstream of this module, ties it to this module's exponent.
   - Quentin F. Stout, "Fine-Grained Computation in 3-Space: Matrix Multiplication
     and Graph Problems", arXiv:2412.14441 (2024), licensed under CC BY 4.0
     (https://creativecommons.org/licenses/by/4.0/): polymorphic no-cancellation
@@ -11,7 +14,8 @@ External sources cited as named hypotheses (not imported):
     and T = Θ(n^(2/3)) over any ring (Theorem 2 / Gentleman 1978).
   - Monotone (no-cancellation) lower bounds: L. R. Kerr (1970), V. R. Pratt
     (1974/1975), M. S. Paterson (1975), K. Mehlhorn & Z. Galil (1976),
-    C. P. Schnorr (1976), S. Jukna (2023).
+    C. P. Schnorr (1976), S. Jukna (2023). The library proves their term-count form,
+    `NineFourthsTime.card_triples_le_rank`, downstream of this module.
 -/
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -52,11 +56,17 @@ multiplication and tests its predictions across other bilinear computations:
 - **PROVED THEOREMS (standard Lean axioms `propext`, `Classical.choice`, `Quot.sound` only):**
   1. **Section 1 (Abstract whole & record cost models):** connects `recordVolumeExp m d` and
      `recordTimeExp m d` directly to `MeshBridge.SaturatesPacking` and
-     `MeshBridge.packing_omega_work`, with named external-source hypotheses
-     `MonotoneWorkExponent` (`m = 3`) and `OpenAIFieldExponent` (`w = 9/4`).
+     `MeshBridge.packing_omega_work`. The exponents `m = 3` and `w = 9/4` enter as numbers.
+     Their sources are proved downstream: `m = 3` is the least number of terms, `n ^ 3`, of a
+     decomposition over a carrier that cannot cancel (`TimeFromCancellation.record_least_cost`,
+     from `NineFourthsTime.card_triples_le_rank`; for the record this needs the premise
+     `RecordCarrierIsZeroSumFree`),
+     and `w = 9/4` is `separatedOmega ℝ` (`TimeFromCancellation.record_volume_eq_field_exponent`,
+     from `OmegaNetworks.separatedOmega_real`).
   2. **Section 2 (Exact `9/4` coincidence and full characterization):**
      - At `m = 3, d = 3`, `recordVolumeExp 3 3 = 9/4` (distinguishing 3-D spatial volume
-       `n^(9/4)` from 4-D spacetime work `V * T = n^3`), coinciding with `OpenAIFieldExponent`.
+       `n^(9/4)` from 4-D spacetime work `V * T = n^3`), coinciding with the field exponent
+       `w = 9/4`.
      - Exact characterization (`coincidence_iff_dim`): for `d, m, w > 0`,
        `m * d / (d + 1) = w ↔ w < m ∧ d = w / (m - w)`.
      - No finite `d > 0` works when `m ≤ w` (`no_coincidence_of_monotone_le_field`).
@@ -68,10 +78,12 @@ multiplication and tests its predictions across other bilinear computations:
        additive-inverse operation).
      - Proves the discharge theorem `zeroSumFree_of_faithful_monotone_cost`: any `AddMonoid`
        carrying a faithful, zero-anchored, composition-monotone cost functional is `ZeroSumFree`.
-     - Instantiates this directly on `Registration.Record Cell` (`Finset Cell` under union with
-       Landauer cost `Registrar.recordHeat`) and `Multiset Cell`, and packages the general
-       physical bridge as a named hypothesis `RecordCarrierIsZeroSumFree` with its discharge
-       constructor `RecordCarrierIsZeroSumFree.ofFaithfulMonotoneCost`.
+     - Instantiates this on the ledger of registrations, `Registration.Record Cell`
+       (`Finset Cell` under union with Landauer cost `Registrar.recordHeat`), and on
+       `Multiset Cell`: the ledger is zero-sum-free. The carrier in which the record of the
+       whole forms a job's answer is a separate matter, the named hypothesis
+       `RecordCarrierIsZeroSumFree`, with its discharge constructor
+       `RecordCarrierIsZeroSumFree.ofFaithfulMonotoneCost`.
   4. **Section 4 (Predictions for other bilinear computations):**
      - Univariate and `k`-D polynomial multiplication (`m = 2, w = 1` / `m = 2k, w = k`):
        **fails** at `d = 3` (`3/2 > 1`), coincides uniquely at **`d = 1`**.
@@ -87,11 +99,14 @@ multiplication and tests its predictions across other bilinear computations:
 
 - **CONJECTURE (Physics identification — NOT proved in Lean):**
   *The reversible whole computes over a field with phase cancellation (`¬ ZeroSumFree`), while
-  the physical registering record computes over a `ZeroSumFree` semiring inside a `3 + 1`
-  light-cone mesh. For isotropic `n × n` matrix multiplication, the record's spatial volume
-  bill without cancellation (`n^(9/4)`) equals the whole's algebraic rank bill with
-  cancellation (`n^(9/4)`): cancellation is what the whole has and the record lacks, and the
-  record pays for its absence in spatial volume.*
+  the record of the whole forms its answers only by adding its registrations, over a
+  `ZeroSumFree` semiring; read as one light-cone crossing of its cells, it has `d = 3`
+  (`coincidence_iff_dim`). For isotropic `n × n` matrix
+  multiplication, the record's spatial volume bill without cancellation (`n^(9/4)`) equals the
+  whole's algebraic rank bill with cancellation (`n^(9/4)`): cancellation is what the whole has
+  and the record lacks, and the record pays for its absence in spatial volume.*
+  A clocked computer need not be such a record: it can subtract, as Strassen's scheme does (see
+  `RecordCarrierIsZeroSumFree`).
 -/
 
 namespace Unification.CancellationMeet
@@ -147,32 +162,6 @@ structure BilinearCostSpec where
   /-- Positivity of field rank exponent. -/
   hField_pos : 0 < fieldExp
 
-/-- **External-source hypothesis (Monotone cubic lower bound for `n × n` matmul):**
-any monotone / no-cancellation / tropical / polymorphic `(⊕, ⊗)` computation of `n × n`
-matrix multiplication has work exponent `m = 3`.
-
-Sources: L. R. Kerr (1970, Cornell Ph.D. thesis); V. R. Pratt (1974 STOC / 1975 SIAM J. Comput.);
-M. S. Paterson (1975 TCS); K. Mehlhorn & Z. Galil (1976 Computing); C. P. Schnorr (1976 TCS);
-Q. F. Stout (`arXiv:2412.14441`, 2024, CC BY 4.0, formalized in `Unification.MeshBridge` §1). -/
-structure MonotoneMatMulWorkHypothesis where
-  /-- Monotone (no-cancellation) work exponent for `n × n` matrix multiplication. -/
-  m : ℝ
-  /-- Cubic no-cancellation work exponent `m = 3`. -/
-  hm_eq : m = 3
-
-/-- **External-source hypothesis (OpenAI `ω_F = 9/4` over every field `F`):**
-over an arbitrary field `F` (cancellation and division allowed, formal circuit / asymptotic
-rank model), the exponent of `n × n` matrix multiplication is `9 / 4`.
-
-Source: OpenAI, *The matrix multiplication exponent is nine fourths*, Nov 24, 2026,
-`github.com/openai/math` (Apache-2.0; unrefereed preprint, Lean-checked in `openai-math`,
-not imported as a Lean dependency here). -/
-structure OpenAIFieldExponentHypothesis (F : Type*) [Field F] where
-  /-- Algebraic rank / circuit exponent `ω_F` of `n × n` matrix multiplication over `F`. -/
-  w : ℝ
-  /-- Exact exponent `ω_F = 9 / 4` over `F`. -/
-  hw_eq : w = (9 : ℝ) / 4
-
 /-- **Record packing law (`MeshBridge.packing_omega_work` link):**
 packing no-cancellation work `W = n^m` into a `d`-dimensional unit-speed light-cone mesh:
 1. under `SatisfiesPacking d (n^m) V T`, time satisfies `n ^ recordTimeExp m d ≤ T`;
@@ -214,51 +203,53 @@ theorem recordVolumeExp_cubic_d3 :
   norm_num
 
 /-- **3-D Spatial Volume vs. 4-D Spacetime Work Distinction (Stout `arXiv:2412.14441`):**
-under `MonotoneMatMulWorkHypothesis` (`m = 3`), saturating the `d = 3` light-cone mesh yields:
+with work exponent `m = 3`, saturating the `d = 3` light-cone mesh yields:
 - 3-D spatial volume (processor count) `V = n ^ (9 / 4)`,
 - crossing time `T = n ^ (3 / 4)`,
-- 4-D spacetime work (processor-steps) `V * T = n ^ 3` (strictly greater than `V` for `n > 1`). -/
-theorem record_cubic_d3_spatial_vs_spacetime
-    (hMono : MonotoneMatMulWorkHypothesis) {n V T : ℝ}
+- 4-D spacetime work (processor-steps) `V * T = n ^ 3` (strictly greater than `V` for `n > 1`).
+
+The `3` is written as a number. Its source is the least number of terms, `n ^ 3`, of a
+decomposition over a carrier that cannot cancel (`TimeFromCancellation.record_least_cost`, from
+`NineFourthsTime.card_triples_le_rank`). `d = 3` is an input here. -/
+theorem record_cubic_d3_spatial_vs_spacetime {n V T : ℝ}
     (hn : 0 < n) (hV : 0 < V) (hT : 0 < T)
-    (hsat : SaturatesPacking 3 (n ^ hMono.m) V T) :
+    (hsat : SaturatesPacking 3 (n ^ (3 : ℝ)) V T) :
     V = n ^ ((9 : ℝ) / 4) ∧
     T = n ^ ((3 : ℝ) / 4) ∧
     V * T = n ^ (3 : ℝ) ∧
     (1 < n → V < V * T) := by
-  have hpack := (record_packing_volume_and_time (d := 3) (m := hMono.m) (by norm_num) hn hV hT)
+  have hpack := record_packing_volume_and_time (d := 3) (m := 3) (by norm_num) hn hV hT
   obtain ⟨hVeq, hTeq⟩ := hpack.2.2.1.mp hsat
-  rw [hMono.hm_eq, recordVolumeExp_cubic_d3.1] at hVeq
-  rw [hMono.hm_eq, recordVolumeExp_cubic_d3.2] at hTeq
-  have hVT : V * T = n ^ (3 : ℝ) := by
-    have h1 := hsat.1
-    rwa [hMono.hm_eq] at h1
-  refine ⟨hVeq, hTeq, hVT, fun hn1 => ?_⟩
-  rw [hVT, hVeq]
+  rw [recordVolumeExp_cubic_d3.1] at hVeq
+  rw [recordVolumeExp_cubic_d3.2] at hTeq
+  refine ⟨hVeq, hTeq, hsat.1, fun hn1 => ?_⟩
+  rw [hsat.1, hVeq]
   exact Real.rpow_lt_rpow_of_exponent_lt hn1 (by norm_num)
 
 /-- **Whole–Record `9/4` Coincidence Theorem:**
-given `MonotoneMatMulWorkHypothesis` (`m = 3`, Kerr/Pratt/Paterson/Mehlhorn–Galil/Schnorr/Stout)
-and `OpenAIFieldExponentHypothesis F` (`w = 9/4`, OpenAI `github.com/openai/math`), at spatial
-dimension `d = 3` the record's no-cancellation volume exponent coincides identically with the
-whole's cancellation-allowed field rank exponent (and so do the scaling laws `n^v = n^w`).
+at spatial dimension `d = 3`, the record's no-cancellation volume exponent with `m = 3` is
+`9/4`, the matching dimension of `m = 3` and `w = 9/4` is `3`, and the scaling laws agree
+(`n^v = n^w`).
 
-**CONJECTURE (physics reading):** cancellation is what the reversible whole has and the
-registering record lacks; the record pays for its absence in 3-D light-cone spatial volume,
-and for `n × n` matrix multiplication the two bills come out equal at `n^(9/4)`. -/
-theorem whole_record_coincide_at_nine_fourths {F : Type*} [Field F]
-    (hMono : MonotoneMatMulWorkHypothesis)
-    (hOpenAI : OpenAIFieldExponentHypothesis F) :
-    recordVolumeExp hMono.m 3 = hOpenAI.w ∧
-    recordVolumeExp hMono.m 3 = (9 : ℝ) / 4 ∧
-    matchingDim hMono.m hOpenAI.w = 3 ∧
-    ∀ n : ℝ, 0 < n → n ^ recordVolumeExp hMono.m 3 = n ^ hOpenAI.w := by
-  rw [hMono.hm_eq, hOpenAI.hw_eq]
-  refine ⟨by unfold recordVolumeExp; norm_num, by unfold recordVolumeExp; norm_num,
-    by unfold matchingDim; norm_num, fun n _ => ?_⟩
-  congr 1
-  unfold recordVolumeExp
-  norm_num
+Stated with the exponents written as numbers, this is the arithmetic `3 · 3 / 4 = 9/4` and
+`(9/4) / (3 - 9/4) = 3`. The numbers have their sources downstream of this module. `3` is the
+least number of terms, `n ^ 3`, of a decomposition over a carrier that cannot cancel
+(`TimeFromCancellation.record_least_cost`, from `NineFourthsTime.card_triples_le_rank`).
+`9/4` is the separated rank exponent over `ℝ`, `separatedOmega ℝ`
+(`TimeFromCancellation.record_volume_eq_field_exponent`, from
+`OmegaNetworks.separatedOmega_real`). Over every field, `ω_F = 9/4` is OpenAI's claim
+(`github.com/openai/math`, an unrefereed preprint, Lean-checked in that repository); the
+library proves the real case. `d = 3` is an input here.
+
+**CONJECTURE (physics reading):** cancellation is what the reversible whole has and the record
+of the whole lacks; the record pays for its absence in 3-D light-cone spatial volume, and for
+`n × n` matrix multiplication the two bills come out equal at `n^(9/4)`. -/
+theorem whole_record_coincide_at_nine_fourths :
+    recordVolumeExp 3 3 = (9 : ℝ) / 4 ∧
+    matchingDim 3 ((9 : ℝ) / 4) = 3 ∧
+    ∀ n : ℝ, 0 < n → n ^ recordVolumeExp 3 3 = n ^ ((9 : ℝ) / 4) := by
+  refine ⟨recordVolumeExp_cubic_d3.1, by unfold matchingDim; norm_num, fun n _ => ?_⟩
+  rw [recordVolumeExp_cubic_d3.1]
 
 /-- **Algebraic Coincidence Equivalence (`(m - w) * d = w`):**
 for any positive spatial dimension `d > 0`, `recordVolumeExp m d = w` holds **iff**
@@ -385,9 +376,14 @@ if an additive monoid `(M, +, 0)` carries a cost (e.g., Landauer dissipated heat
    (`∀ a b, cost a ≤ cost (a + b) ∧ cost b ≤ cost (a + b)`),
 then `M` is **proved** `ZeroSumFree`.
 
-This isolates exactly what discharges the physical bridge "a record is `ZeroSumFree`":
-irreversibility (`a ≠ 0 → heat a > 0`) plus non-cancellation of dissipated Landauer heat
-under composition (`heat a ≤ heat (a + b)`). -/
+Applied with Landauer heat to the ledger of registrations, whose addition is the union of
+events (`zeroSumFree_recordUnion_of_registrar`), this makes the ledger zero-sum-free:
+irreversibility (`a ≠ 0 → heat a > 0`) plus heat that does not cancel under composition
+(`heat a ≤ heat (a + b)`). It does not make the carrier in which a job's answer is formed
+zero-sum-free. A clocked computer has an irreversible, monotone heat ledger and can still form
+its answer in a ring by subtracting (Strassen 1969; the October 2026 algorithms for counting
+3-SAT solutions, 3SUM and all-pairs shortest paths). The record's `n ^ 3` needs more: that
+the record forms its answer only by adding its registrations (`RecordCarrierIsZeroSumFree`). -/
 theorem zeroSumFree_of_faithful_monotone_cost {M : Type*} [AddMonoid M]
     (cost : M → ℝ)
     (hzero : cost 0 = 0)
@@ -440,7 +436,8 @@ theorem recordUnion_add_self {Cell : Type*} [DecidableEq Cell] (a : RecordUnion 
 /-- **Proved Spine Instance (Landauer heat discharges `ZeroSumFree` on `Registration.Record`):**
 given any physical `Registrar Cell` from `Unification.Registration`, the Landauer heat
 functional `a ↦ reg.recordHeat a.cells` satisfies `zeroSumFree_of_faithful_monotone_cost`,
-directly proving `ZeroSumFree (RecordUnion Cell)`. -/
+directly proving `ZeroSumFree (RecordUnion Cell)`. This is the ledger of registrations. It says
+nothing about the carrier in which a job's answer is formed (`RecordCarrierIsZeroSumFree`). -/
 theorem zeroSumFree_recordUnion_of_registrar {Cell : Type*} [DecidableEq Cell]
     (reg : Registration.Registrar Cell) :
     ZeroSumFree (RecordUnion Cell) := by
@@ -475,22 +472,30 @@ theorem zeroSumFree_multiset (Cell : Type*) : ZeroSumFree (Multiset Cell) := by
   exact ⟨Multiset.card_eq_zero.mp ha0, Multiset.card_eq_zero.mp hb0⟩
 
 /-- **Named Physical Bridge Hypothesis (`RecordCarrierIsZeroSumFree`):**
-for an arbitrary physical registering cut whose effective algebraic record carrier is modeled
-by an `AddMonoid M`, asserts that `M` is `ZeroSumFree` (no two nonzero registered records
-cancel to zero).
+for the record of the whole, whose carrier for the answer to a job is modeled by an
+`AddMonoid M`, asserts that `M` is `ZeroSumFree` (no two nonzero entries cancel to zero).
 
-- **CONJECTURE (Physics identification):** *Physical registered records live in a `ZeroSumFree`
-  carrier: a crossing cannot be un-written by a later subtraction.*
-- **What discharges this hypothesis:**
+- **CONJECTURE (Physics identification):** *The record of the whole forms its answer only by
+  adding its registrations.* This is the ontology's "the record cannot cancel"
+  (`docs/ONTOLOGY.md`), taken as a premise. Landauer's floor does not supply it.
+- **Scope.** The hypothesis is about the record of the whole, not an arbitrary physical
+  registering cut. A clocked computer is a registering cut whose heat ledger is irreversible
+  and monotone, and it can still form its answer in a ring by subtracting. Strassen's 1969 scheme
+  does so for matrix multiplication. So do the October 2026 algorithms for counting 3-SAT
+  solutions (OpenAI, "The Exponential Time Hypothesis is False"; Anthropic,
+  hexagon:2610.00577v1) and for 3SUM and all-pairs shortest paths (Alman and Vassilevska Williams,
+  arXiv:2610.06783). A written value can be cancelled later, though the heat of writing it
+  cannot.
+- **What is proved:**
   1. For set-valued records (`RecordUnion Cell`) and counted records (`Multiset Cell`), as well
      as pinched nonnegative probabilities (`ℝ≥0`), finite-temperature Boltzmann log-weights
      (`BoltzmannSemiring T hT`), and zero-temperature tropical weights (`MaxTropical (WithBot ℝ)`),
-     it is **already proved** above and in `Unification.Dequantization`.
-  2. For any general physical record monoid `M`, `RecordCarrierIsZeroSumFree.ofFaithfulMonotoneCost`
-     shows it is discharged as soon as one exhibits a faithful, zero-anchored,
-     composition-monotone Landauer heat functional `cost : M → ℝ` (i.e., proving from
-     `RecordRequiresErasure` / `MeasurementAsErasure` that combining two physical records
-     cannot reduce total dissipated heat below either constituent's heat). -/
+     `ZeroSumFree` is **already proved** above and in `Unification.Dequantization`.
+  2. `RecordCarrierIsZeroSumFree.ofFaithfulMonotoneCost` gives the hypothesis for any `M` whose
+     addition is measured by a faithful, zero-anchored, composition-monotone cost
+     `cost : M → ℝ`. With Landauer heat on the ledger of registrations, which adds by union
+     of events, this makes the ledger zero-sum-free (`zeroSumFree_recordUnion_of_registrar`).
+     It does not make the carrier of the answer zero-sum-free; that is the premise above. -/
 structure RecordCarrierIsZeroSumFree (M : Type*) [AddMonoid M] : Prop where
   /-- The record carrier has no nontrivial additive cancellation. -/
   zeroSumFree : ZeroSumFree M
@@ -559,7 +564,10 @@ theorem kDimPolyMul_prediction {k d : ℝ} (hk : 0 < k) (hd : 0 < d) :
 
 /-- **Prediction 3a — Rectangular Matrix Multiplication (`d = 3`, Active Cone):**
 for `0 < c ≤ min a b` in the active cone `a * b < (a + b) * c`, with monotone work exponent
-`m = a + b + c` and OpenAI's exact field exponent `w = OmegaBridge.rectExponent a b c`:
+`m = a + b + c` and OpenAI's exact field exponent `w = OmegaBridge.rectExponent a b c`
+(OpenAI's scope note `lean/docs/107.md` in `github.com/openai/math`, "Exact rectangular
+exponent", over every field; here `rectExponent` is a formula, and nothing in this module
+proves that it is the rectangular exponent):
 1. `recordVolumeExp (a + b + c) 3 ≤ OmegaBridge.rectExponent a b c`, and
 2. coincidence at `d = 3` holds **if and only if** the product is isotropic square
    (`a = b ∧ b = c`). Every non-square active shape strictly fails at `d = 3` in the opposite

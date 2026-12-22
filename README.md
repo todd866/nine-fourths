@@ -98,7 +98,7 @@ The library reads arithmetic as dynamics: each prime is an oscillator with frequ
 - **What a record keeps.** For a system with dimension rate $k$ (mean dimension) read through $d$ channels per step, the bound $\lfloor d/(d-k) \rfloor$ on how many states share a record, with its regimes proved and the underlying fibre theorem entered as a named premise (`RecordMultiplicity.lean`); a record that discards each code distinguishes a fixed number of histories while one that inherits them distinguishes exponentially many, and code sequences form a totally disconnected tree (`CodeLayerGeometry.lean`); minus log is the only additive duration (`SurprisalUniqueness.lean`).
 - **The tensor side.** The algebraic core of the tripod comparison behind the matrix-multiplication exponent, and the statement that the $k$-leg tripod exponent $2k^2/(k^2-1)$ meets the record-volume exponent $3d/(d+1)$ only at three, where both are $9/4$ (`OmegaBridge.lean`, `CancellationMeet.lean`; see [Status of ω](#status-of-ω)).
 
-What is not here: no proof of the Riemann hypothesis, and no formalised statement about the random-matrix statistics of the zeros. The identification of these arithmetic structures with physical ones is argued in the module headers and marked there as a reading or a thesis, separately from what Lean checks.
+What is not here: the main library imports no proof of the Riemann hypothesis, which is proved in Lean on Mathlib's statement and discharged in the companion packages under `lean/mathlib/Bridges/RH` ([external results](docs/EXTERNAL_RESULTS.md)); Montgomery's pair correlation is stated (`MontgomeryPairCorrelationContext`) and is open. The identification of these arithmetic structures with physical ones is argued in the module headers and marked there as a reading or a thesis, separately from what Lean checks.
 
 ## For readers of the BioSystems paper
 
@@ -169,8 +169,9 @@ biological question.
 python3 checks/verify_weil_control.py   # interval Weil forms for the 27-state control (needs mpmath)
 ```
 
-The Riemann hypothesis itself is not proved here: its 2026 proof by Levent Alpöge is independent and separately
-checked. `lean/rh-bridge` builds against that proof and shows its decisive comparison is a squeeze between a cap and a
+The Riemann hypothesis itself is not proved here. It has two machine-checked proofs: Levent Alpöge's (20 Nov 2026), in
+Sernau et al.'s short edition `lsernau/grh-lean` and the community edition, and OpenAI's by a different method (family
+384, 12 Dec); see [external results](docs/EXTERNAL_RESULTS.md). `lean/rh-bridge` builds against the grh-lean edition and shows its decisive comparison is a squeeze between a cap and a
 grain, the collapse of a pulse. Continuous integration builds and audits `lean/pulse` on every change.
 
 ## Formal companion to 'Bit from It'
@@ -225,13 +226,13 @@ Lean 4 checks every theorem from its stated premises using only its three standa
 Every theorem in Lean is conditional on explicit premises listed in [docs/PREMISES.md](docs/PREMISES.md) and [docs/BRIDGES.md](docs/BRIDGES.md). Physical identifications (such as reading a turbulent flow as a record of matrix arithmetic, or reading cut-level erasure as the source of observed arrows and cosmological bounds) are **hypotheses / conjectures**, not proved theorems.
 
 - **Proved in Lean:** each stated conclusion follows from its stated inputs using only Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`), with no `sorry`, `admit`, user-declared axioms, or `native_decide`.
-- **Established physics and external mathematics:** the second law, Navier–Stokes / Kolmogorov inputs where used, complex observable algebra axioms, and external theorems ($\omega = 9/4$, Stout's mesh model, Alpöge's Riemann hypothesis proof) enter as explicit named inputs or separate bridge projects.
+- **Established physics and external mathematics:** the second law, Navier–Stokes / Kolmogorov inputs where used, complex observable algebra axioms, and external theorems (Stout's mesh model, the Riemann hypothesis proofs) enter as explicit named inputs or separate bridge projects; the $\omega = 9/4$ lower bound is proved in the main library over ℝ (`OmegaNetworks/Closed.lean`) and stays a named input only in `lean/core` ([external results](docs/EXTERNAL_RESULTS.md)).
 - **Programme hypotheses:** **P** (each separated scalar product corresponds to a recorded event), **H1** (turbulent records retain the triad obstruction and resolve Kolmogorov cells; preregistered check in [tests/h1-dns](tests/h1-dns)), and **H2** (an intelligence is a coherent whole bound to a low-dimensional steering code).
 
 ## Check it yourself
 
 <!-- stats -->
-1,549 Lean files, 43,834 theorems and lemmas, 899,383 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,309 files / 39,314; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
+1,549 Lean files, 43,836 theorems and lemmas, 899,445 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 1,309 files / 39,316; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
 <!-- /stats -->
 
 ```sh
