@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,562 files**, **43,935 theorems and lemmas**, **901,132 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,566 files**, **43,980 theorems and lemmas**, **902,146 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,322 files, 39,415 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,326 files, 39,460 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,322 files, 39,415 theorems/lemmas, 798,412 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,326 files, 39,460 theorems/lemmas, 799,422 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -287,6 +287,10 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CutTower.lean`](../lean/mathlib/Unification/CutTower.lean) (9 theorems) — Cut tower — The tower preserves an entry when all labels agree and zeros it otherwise. If any cut separates two indices, `g ∘ cutTower bs` has no left inverse for any `g`.
 - [`CycleClock.lean`](../lean/mathlib/Unification/CycleClock.lean) (9 theorems) — Cycle clock — An orbit of a finite self-map eventually reaches a periodic point, possibly a fixed point. The tick count counts visits to the first point on that cycle.
 - [`CyclicTimeRecord.lean`](../lean/mathlib/Unification/CyclicTimeRecord.lean) (16 theorems) — Energy weights recorded by a prepared state — For finitely many positive integer labels, evolve each coordinate at angular frequency `log n`.
+- [`DeSitterM/Frontier.lean`](../lean/mathlib/Unification/DeSitterM/Frontier.lean) (10 theorems) — The frontier de Sitter numbers — The numbers that De Luca, Silverstein and Torroba (arXiv:2612.30255; census `docs/DESITTER_M_CENSUS.md`) quote for their conclusions, checked by `norm_num`, and the conclusion...
+- [`DeSitterM/Minimum.lean`](../lean/mathlib/Unification/DeSitterM/Minimum.lean) (9 theorems) — A minimum from energy comparisons: the stability arguments of the frontier de Sitter model — Section 5 of De Luca, Silverstein and Torroba...
+- [`DeSitterM/Potential.lean`](../lean/mathlib/Unification/DeSitterM/Potential.lean) (20 theorems) — The two tiers of the frontier de Sitter potential — G. B. De Luca, E. Silverstein and G. Torroba, "A Frontier de Sitter model in M theory" (arXiv:2612.30255, 2026; census in `docs/DESITTER_M_CENSUS.md`).
+- [`DeSitterM/WholeRead.lean`](../lean/mathlib/Unification/DeSitterM/WholeRead.lean) (6 theorems) — The frontier de Sitter vacuum read as a whole — De Luca, Silverstein and Torroba (arXiv:2612.30255; census `docs/DESITTER_M_CENSUS.md`) stabilise seven internal lengths, three shears, a wall amplitude and...
 - [`DeffPhase.lean`](../lean/mathlib/Unification/DeffPhase.lean) (22 theorems) — Fourier phases and tangent-stretching participation — The scalar moments are normalized grid sums.
 - [`DephasingChannel.lean`](../lean/mathlib/Unification/DephasingChannel.lean) (9 theorems) — Qubit dephasing — Reading: Each stage of record formation modeled by qubit dephasing is a legitimate physical channel. A record describes the whole within the same universe.
 - [`DephasingGenerator.lean`](../lean/mathlib/Unification/DephasingGenerator.lean) (9 theorems) — The qubit dephasing generator — The generator acts on a two-dimensional matrix record. For a nonnegative rate `γ`, its GKSL jump operator is `√γ Z`, where `Z` is Pauli Z.
@@ -1438,7 +1442,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,498 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,502 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).

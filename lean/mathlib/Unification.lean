@@ -640,3 +640,7 @@ import Unification.PrimeDuality
 import Unification.PrimeCollapse
 import Unification.OscillatorLogic
 import Unification.PhaseLogic
+import Unification.DeSitterM.Potential
+import Unification.DeSitterM.Minimum
+import Unification.DeSitterM.Frontier
+import Unification.DeSitterM.WholeRead
