@@ -56,7 +56,7 @@ The same three assumptions also give:
 
 * **At one point the theorem says nothing new.** Such a whole exists at a point exactly when Einstein's equation holds there
   and no frame sees negative energy (`whole_iff`). The content is that one metric serves every point at once.
-* **The clock rate and the exchange's law are given.** The spatial metric is built from a Gaussian exchange (`field_equation_of_exchange`); nothing ties it to the cuts, or derives three dimensions.
+* **Built from given inputs.** `exchangeMetric`/`exchange_links` build the zero-shift metric from a covariance field `S` on all of ℝ⁴, a Gaussian law and a clock rate `e^U`, all given; `S` is the spatial metric re-expressed, nothing ties it to the cuts, and three dimensions are not derived.
 * **The cuts are not tied to one another.** Nothing says that they are cuts of one whole, beyond the shared limit.
 * **The example with matter is fitted.** `prime_whole` carries dust with prime oscillators and nothing else, at any temperature.
   Its geometry is chosen to match, so it shows only that the assumptions can hold together.
@@ -86,7 +86,7 @@ so it is a reading of the equation and not a derivation. It used to appear under
 | --- | --- |
 | The one ball, its books and Carnot's bound | [Ball.lean](../lean/mathlib/Unification/RegistrationHeat/Ball.lean) |
 | The whole, given by its cuts | [Whole.lean](../lean/mathlib/Unification/RegistrationHeat/Whole.lean) |
-| One metric, one `Λ`, and the metric built from the exchange | [WholeField.lean](../lean/mathlib/Unification/RegistrationHeat/WholeField.lean) |
+| One metric, one `Λ`, and the metric built from given exchange inputs | [WholeField.lean](../lean/mathlib/Unification/RegistrationHeat/WholeField.lean) |
 | One cut in one frame, with its errors | [WholeFrame.lean](../lean/mathlib/Unification/RegistrationHeat/WholeFrame.lean) |
 | The example made of prime oscillators | [WholePrime.lean](../lean/mathlib/Unification/RegistrationHeat/WholePrime.lean) |
 | Every module, with theorem counts | [CATALOGUE.md](CATALOGUE.md) |

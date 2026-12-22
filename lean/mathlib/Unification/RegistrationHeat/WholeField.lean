@@ -13,18 +13,18 @@ is the Einstein tensor of `m` and whose `T` is the stress, both read in a Lorent
 **Proved.** `Whole.field_equation`: `G + Λ g = α T` on the chart with one number `Λ`, and at every point the cuts' own
 values of the cosmological term tend to it.
 
-**The metric from the exchange.** `exchangeMetric S U` is `−e^{2U} dt² + gaussMetric S`, built from a field of exchange
-covariances `S` (premise 18: space is exchange that leaves no record) and a clock rate `N = e^U` (premise 1). It is smooth
-because the adjugate is polynomial and `det S > 0`. `exchange_links`: at each point it is Lorentzian, its slice areas are
-the link counts of the Gaussian exchange with covariance `S p` and of no other positive-definite metric, and a clock at
-rest runs at `N`. `exchangeMetric_unique`: any zero-shift metric with these link counts and this lapse is it.
-`field_equation_of_exchange`: the field equation for it. `exchangeMetric_iso`: the isotropic exchange `(π/2) 1` gives
-`staticOf U`, so `static_order_face` reads its clock rate; with `U = 0` it is flat (`exchangeMetric_flat`).
-INPUT: `S` positive definite at every point of `ℝ⁴`, the Gaussian law of the link direction, and `U`. It is static when
-`S` and `U` do not depend on `x⁰`; nothing here uses that.
+**The metric from the exchange.** `exchangeMetric S U` is the zero-shift metric `−e^{2U} (dx⁰)² + gaussMetric S`.
+INPUT: a field `S` of positive-definite 3×3 covariances at every point of `ℝ⁴` (six smooth functions), the Gaussian law of
+the link direction, a smooth `U`, and zero shift. READING: `S` is the exchange that leaves no record (premise 18) and
+`e^U` the clock rate (premise 1). Every positive-definite 3-metric `h` is `gaussMetric ((π/2) adj h)`, so the spatial
+metric is the covariance re-expressed as areas. `exchangeMetric`: smooth, since `adj S` is polynomial and `det S > 0`.
+`exchange_links`: Lorentzian at each point, with the squared areas of planes in `dx⁰ = 0` the squared link counts of the
+Gaussian exchange `S p`, uniquely among positive-definite 3×3 forms. `exchangeMetric_unique`: the only zero-shift metric
+with lapse `e^U` and these counts. `field_equation_of_exchange`: `field_equation` at this metric, with the slice counts.
+`exchangeMetric_iso`: the isotropic exchange `(π/2) 1` gives `staticOf U` (`static_order_face` applies when `U` does not
+depend on `x⁰` and its hypotheses hold); `exchangeMetric_flat`: with `U = 0`, the Minkowski metric.
 
-**Not shown.** The lapse is input: the lapse equation is proved only for flat links (`static_order_face`). Nothing ties
-`S` to the links of the cuts `W p`, and nothing derives three dimensions of space.
+**Not shown.** The lapse equation for curved links, any tie from `S` to the cuts' `Area`, or three dimensions of space.
 -/
 
 namespace Unification.RegistrationCore.Whole
@@ -80,7 +80,7 @@ open AreaMetricLorentz (IsLorentzian)
 
 variable (S : Matrix (Fin 3) (Fin 3) (Scalar 4)) (U : Scalar 4) (hS : ∀ p, (S.map (ev p)).PosDef)
 
-/-- The law of the link direction at `p`: centred Gaussian with covariance `S p`. -/
+/-- INPUT: the Gaussian law of the link direction at `p`; its covariance is `S p` when that is positive semidefinite. -/
 def exchangeLinks (p : Vec 4) : Measure (Fin 3 → ℝ) := (multivariateGaussian 0 (S.map (ev p))).map WithLp.ofLp
 
 theorem ev_det (p : Vec 4) : ev p S.det = (S.map (ev p)).det := by
@@ -106,7 +106,7 @@ include hS in
 theorem exchangeG_lorentz (p : Vec 4) : IsLorentzian (exchangeG S U p) :=
   LapseRate.isLorentzian_assemble (lapse_pos U p).ne' (gaussMetric_posDef (hS p))
 
-/-- The metric of the exchange `S` and the clock rate `e^U`. -/
+/-- The zero-shift metric of the exchange `S` (positive definite at every point, `hS`) and the clock rate `e^U`. -/
 def exchangeMetric : Metric 4 :=
   Metric.ofComponents (exchangeG S U)
     (fun a b => by
@@ -130,10 +130,10 @@ def exchangeMetric : Metric 4 :=
 
 theorem atPoint_exchangeMetric (p : Vec 4) : atPoint p (exchangeMetric S U hS).g = exchangeG S U p := rfl
 
-/-- **THEOREM** (the metric of the exchange). At each point `exchangeMetric S U` is Lorentzian; every 2-plane in the
-slice `x⁰ = 0` has as its squared area the squared link count of the Gaussian exchange `S p` through it, and no other
-positive-definite metric does; the clock at rest runs at `N = e^U`; and a Lorentz frame exists (so `F` in
-`field_equation` can be met). -/
+/-- **THEOREM** (the metric of the exchange). At each point `exchangeMetric S U` is Lorentzian; every 2-plane in
+`dx⁰ = 0` has squared area equal to the squared link count of the Gaussian exchange `S p` through it, and among
+positive-definite 3×3 forms only `gaussMetric (S p)` has these; `−g₀₀ = (e^U)²` (by construction); and a Lorentz frame
+exists, which meets `hF` of `field_equation` (not `hWG`, `hWT`). READING: the clock at rest runs at `e^U`. -/
 theorem exchange_links (p : Vec 4) :
     IsLorentzian (atPoint p (exchangeMetric S U hS).g) ∧
       (∀ u w, AreaMetricLorentz.gram (atPoint p (exchangeMetric S U hS).g) (Fin.cons 0 u) (Fin.cons 0 w) =
@@ -161,8 +161,8 @@ theorem metric_ext {d : ℕ} {m m' : Metric d} (h : m.g = m'.g) : m = m' := by
     rw [← inv_eq_right_inv m.inverse, ← inv_eq_right_inv m'.inverse, h]
   cases m; cases m'; cases h; cases hi; rfl
 
-/-- **THEOREM** (and no other). A zero-shift metric with lapse `e^U` and a positive-definite slice whose areas are the
-link counts of the exchange `S` at every point is `exchangeMetric S U`. -/
+/-- **THEOREM** (and no other). A zero-shift metric with lapse `e^U` and, at every point, a positive-definite slice whose
+squared areas are the squared link counts of the exchange `S` (with `hS`) is `exchangeMetric S U`. -/
 theorem exchangeMetric_unique {m : Metric 4} {h : Vec 4 → Matrix (Fin 3) (Fin 3) ℝ} (hpd : ∀ p, (h p).PosDef)
     (hm : ∀ p, atPoint p m.g = assemble (Real.exp (ev p U)) (h p))
     (hl : ∀ p u w, AreaMetric.gram (h p) u w = linkCount (exchangeLinks S p) (u ⨯₃ w) ^ 2) : m = exchangeMetric S U hS :=
@@ -170,9 +170,9 @@ theorem exchangeMetric_unique {m : Metric 4} {h : Vec 4 → Matrix (Fin 3) (Fin 
     change atPoint p m.g a b = exchangeG S U p a b
     rw [hm p, exchangeG, ev_lapse, (gaussLinks_metric (hS p)).2 _ (hpd p) (hl p)]
 
-/-- **The field equation for the metric of the exchange.** `field_equation` with `m = exchangeMetric S U`: the
-spatial metric is the one whose areas are the exchange's link counts (`exchange_links`), and the clock rate is `e^U`. -/
-theorem field_equation_of_exchange {s : Set (Vec 4)} (hs : IsOpen s) (hconn : IsPreconnected s)
+/-- **The field equation for the metric of the exchange.** Two conjuncts: squared slice areas = squared link counts at
+every point, and `field_equation` at `exchangeMetric S U`. Nothing ties `S` to the cuts' `Area`; `s` is nonempty. -/
+theorem field_equation_of_exchange {s : Set (Vec 4)} (hs : IsOpen s) (hconn : IsConnected s)
     {T : Tensor 4} (hT : T.IsSymm) {α : ℝ}
     {A M : Vec 4 → ℕ → Type*} [∀ p n, Fintype (A p n)] [∀ p n, DecidableEq (A p n)] [∀ p n, Fintype (M p n)]
     [∀ p n, DecidableEq (M p n)] (W : ∀ p, Whole 4 (A p) (M p))
@@ -188,7 +188,7 @@ theorem field_equation_of_exchange {s : Set (Vec 4)} (hs : IsOpen s) (hconn : Is
         ev p (Curvature.einsteinTrace (exchangeMetric S U hS) a b) + Λ * ev p ((exchangeMetric S U hS).g a b) =
           α * ev p (T a b) :=
   ⟨fun p => (exchange_links S U hS p).2.1,
-    field_equation (by norm_num) hs hconn hT W F hF hWG hWT hα area charge one hcons⟩
+    field_equation (by norm_num) hs hconn.isPreconnected hT W F hF hWG hWT hα area charge one hcons⟩
 
 /-- The isotropic exchange `(π/2) 1` at every point. -/
 def isoExchange : Matrix (Fin 3) (Fin 3) (Scalar 4) := diagonal fun _ => C (π / 2)
@@ -211,8 +211,8 @@ theorem gaussMetric_iso : gaussMetric ((π / 2) • (1 : Matrix (Fin 3) (Fin 3) 
   field_simp
   ring
 
-/-- **THEOREM** (inhabited). The isotropic exchange `(π/2) 1` with clock rate `e^U` gives `staticOf U`, the static
-metric whose clock rate `static_order_face` fixes. -/
+/-- **THEOREM** (inhabited). The isotropic exchange `(π/2) 1` with clock rate `e^U` gives `staticOf U`; when `U` does not
+depend on `x⁰` and its hypotheses hold, `static_order_face` applies to it. -/
 theorem exchangeMetric_iso : exchangeMetric isoExchange U isoExchange_posDef = staticOf U :=
   metric_ext <| Matrix.ext fun a b => Subtype.ext <| funext fun p => by
     change exchangeG isoExchange U p a b = ev p ((staticOf U).g a b)
@@ -223,7 +223,7 @@ theorem exchangeMetric_iso : exchangeMetric isoExchange U isoExchange_posDef = s
     · simp [ConformalFRW.δ, Fin.succ_ne_zero a]
     · simp [ConformalFRW.δ, Fin.succ_ne_zero a, Matrix.one_apply, Fin.succ_inj]
 
-/-- **THEOREM**. With `U = 0` (one clock rate everywhere) the isotropic exchange gives flat space. -/
+/-- **THEOREM**. With `U = 0` the isotropic exchange gives the Minkowski metric. READING: one clock rate everywhere. -/
 theorem exchangeMetric_flat (p : Vec 4) : atPoint p (exchangeMetric isoExchange 0 isoExchange_posDef).g =
     minkowskiMatrix 4 := by
   ext a b
