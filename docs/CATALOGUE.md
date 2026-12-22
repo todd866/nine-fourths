@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,551 files**, **43,846 theorems and lemmas**, **899,969 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,553 files**, **43,879 theorems and lemmas**, **900,409 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,311 files, 39,326 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,313 files, 39,359 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,311 files, 39,326 theorems/lemmas, 797,247 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,313 files, 39,359 theorems/lemmas, 797,685 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -1114,6 +1114,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationHeat/AlignmentDensity.lean`](../lean/mathlib/Unification/RegistrationHeat/AlignmentDensity.lean) (21 theorems) — How rare the payable labels are: moments of the coherent energy — `AlignmentThreshold` bounds the count's rate by the density of the alignment set `{t | r ≤ |Z(t)|²}`, `Z(t) = Σ a_i e^{iθ_i(t)}`.
 - [`RegistrationHeat/AlignmentThreshold.lean`](../lean/mathlib/Unification/RegistrationHeat/AlignmentThreshold.lean) (55 theorems) — Alignment is when energy enters the record — Premise 20 of `docs/ONTOLOGY.md`: waves in an infinite-dimensional space have to line up if they are to create any structure, and when they line up there can be...
 - [`RegistrationHeat/AreaCut.lean`](../lean/mathlib/Unification/RegistrationHeat/AreaCut.lean) (4 theorems) — Lost registrations across a lattice cut scale with the cross-section, not the volume — **MODEL** (nearest-neighbour registration).
+- [`RegistrationHeat/AreaFormDimension.lean`](../lean/mathlib/Unification/RegistrationHeat/AreaFormDimension.lean) (6 theorems) — Area forms by dimension: when positive areas are exactly one metric's — An area form gives each 2-plane a squared area, quadratic in the plane's bivector; a metric `g` gives the plane on `u, v` the squared...
 - [`RegistrationHeat/AreaMetric.lean`](../lean/mathlib/Unification/RegistrationHeat/AreaMetric.lean) (8 theorems) — The metric from the areas it gives: the algebraic core at a point — Step 3 of section R. If area is a count of exchange links, the spatial metric is the one whose areas are those counts.
 - [`RegistrationHeat/AreaMetricLorentz.lean`](../lean/mathlib/Unification/RegistrationHeat/AreaMetricLorentz.lean) (46 theorems) — Areas of 2-planes and the metric they come from: the Lorentzian algebra at a point — Section W, step 1.
 - [`RegistrationHeat/ArrivalBalance.lean`](../lean/mathlib/Unification/RegistrationHeat/ArrivalBalance.lean) (52 theorems) — Whole registrations on a horizon, and when they give the balance — The registrations lost across a horizon pencil come in whole ticks, and a record writes each one in the first blank of its `N` cells...
@@ -1156,8 +1157,9 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`RegistrationHeat/LightSubstrate.lean`](../lean/mathlib/Unification/RegistrationHeat/LightSubstrate.lean) (49 theorems) — Light from the substrate: what the record does not measure — Premises 14 and 15 of `docs/ONTOLOGY.md`: light is a pattern of the infinite-dimensional oscillatory substrate that the main record does not measure.
 - [`RegistrationHeat/LinkArea.lean`](../lean/mathlib/Unification/RegistrationHeat/LinkArea.lean) (5 theorems) — The area of one exchange link — Suppose a horizon gains one exchange link per bit it registers, and pays `T ln 2` for each bit. Its area then grows by `a δQ/(T ln 2)`, `a` the area of one link.
 - [`RegistrationHeat/LinkCone.lean`](../lean/mathlib/Unification/RegistrationHeat/LinkCone.lean) (22 theorems) — The cone from two clocks — **Given.** At one point of a four-dimensional chart, the entanglement `c b` that the links carry through each surface element `b`.
-- [`RegistrationHeat/LinkCrofton.lean`](../lean/mathlib/Unification/RegistrationHeat/LinkCrofton.lean) (30 theorems) — Areas counted in exchange links: which direction distributions give a metric — Section W, step 2. Premise 18: space is exchange that leaves no record, and a horizon measures it as an area.
+- [`RegistrationHeat/LinkCrofton.lean`](../lean/mathlib/Unification/RegistrationHeat/LinkCrofton.lean) (41 theorems) — Areas counted in exchange links: which direction distributions give a metric — Section W, step 2. Premise 18: space is exchange that leaves no record, and a horizon measures it as an area.
 - [`RegistrationHeat/LinkCurvature.lean`](../lean/mathlib/Unification/RegistrationHeat/LinkCurvature.lean) (13 theorems) — Energy density is link curvature; the lapse is the count ratio — Section AF of `docs/archive/REGISTRATION_HEAT_LOG.md`, steps 2, 3, 4 and 5: the programme's reading of `Geometry/StaticConformal`...
+- [`RegistrationHeat/LinkGaussian.lean`](../lean/mathlib/Unification/RegistrationHeat/LinkGaussian.lean) (16 theorems) — The link count of a Gaussian exchange: a metric with no isotropy assumed — Premise 18: space is exchange that leaves no record, and a horizon measures it as an area.
 - [`RegistrationHeat/LinkHamiltonian.lean`](../lean/mathlib/Unification/RegistrationHeat/LinkHamiltonian.lean) (23 theorems) — The static observer's frame: `G(e₀, e₀) = ½ R[h]` — This file reads the Einstein tensor and the stress of a static metric `−e^{2U} (dx⁰)² + e^{2V} |dx|²` in the orthonormal frame of a record at rest, and works...
 - [`RegistrationHeat/LinkMetric.lean`](../lean/mathlib/Unification/RegistrationHeat/LinkMetric.lean) (20 theorems) — The metric the links define — **Given.** At each point of a chart, the entanglement that the links carry through each surface element (`LinkField`). No metric, no cone and no set of views.
 - [`RegistrationHeat/LinkMetricField.lean`](../lean/mathlib/Unification/RegistrationHeat/LinkMetricField.lean) (10 theorems) — The metric the link counts define — If areas count exchange links, the counts fix a Lorentzian metric. This file proves it at a point and over a field.
@@ -1427,7 +1429,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,500 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,502 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
