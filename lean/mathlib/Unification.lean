@@ -328,11 +328,9 @@ import Unification.RegistrationHeat.BoostedDeficit
 import Unification.RegistrationHeat.RindlerModes
 import Unification.RegistrationHeat.LinkCone
 import Unification.RegistrationHeat.LinkMetric
-import Unification.RegistrationHeat.HotSide
 import Unification.RegistrationHeat.InfiniteLadder
 import Unification.RegistrationHeat.Ball
 import Unification.RegistrationHeat.WeakLinks
-import Unification.RegistrationHeat.IntegerLadder
 import Unification.RegistrationHeat.Whole
 import Unification.Geometry.ConformalBall
 import Unification.RegistrationHeat.BallModular

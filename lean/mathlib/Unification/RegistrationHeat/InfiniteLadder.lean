@@ -1382,75 +1382,6 @@ theorem restFrame_time_ge_one {d : ℕ} (hd : 2 ≤ d) {u : Fin d → ℝ} (hu :
 
 end Growth
 
-/-! ## A finite set of levels: entropy at most `log |A|` -/
-
-section LadderBall
-
-open Matrix LadderState
-open Unification.EntanglementEquilibrium
-open Unification.Jacobson (minkowskiMatrix basisVec minkowskiMatrix_isSymm)
-open CutEquilibrium (z0)
-
-/-- The uniform state on a finite set of levels (the held ends of maximally entangled cut links,
-read in the ladder basis). -/
-def uniform (A : Type*) [Fintype A] [Nonempty A] : LadderState A where
-  p _ := (Fintype.card A : ℝ)⁻¹
-  nonneg _ := by positivity
-  hasSum := by
-    have := hasSum_fintype (fun _ : A => (Fintype.card A : ℝ)⁻¹)
-    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      mul_inv_cancel₀ (by exact_mod_cast Fintype.card_ne_zero)] at this
-    exact this
-
-theorem uniform_entropy (A : Type*) [Fintype A] [Nonempty A] :
-    (uniform A).entropy = Real.log (Fintype.card A) := by
-  have hn : (0 : ℝ) < Fintype.card A := by exact_mod_cast Fintype.card_pos
-  rw [LadderState.entropy, tsum_fintype]
-  simp only [uniform, Real.negMulLog, Real.log_inv, Finset.sum_const, Finset.card_univ,
-    nsmul_eq_mul]
-  field_simp
-
-/-- **THEOREM**. A state of a finite set of levels has entropy at most `log |A|`. -/
-theorem entropy_le_log_card {A : Type*} [Fintype A] [Nonempty A] (σ : LadderState A) :
-    σ.entropy ≤ Real.log (Fintype.card A) := by
-  have hn : (0 : ℝ) < Fintype.card A := by exact_mod_cast Fintype.card_pos
-  have h := relEnt_nonneg σ (uniform A) (fun _ => by simp only [uniform]; positivity)
-    (hasSum_fintype (relTerm σ (uniform A))).summable
-  have e : relEnt σ (uniform A) = -σ.entropy + Real.log (Fintype.card A) := by
-    rw [relEnt, LadderState.entropy, tsum_fintype, tsum_fintype, ← Finset.sum_neg_distrib]
-    have hs : ∑ a, σ.p a = 1 := by rw [← σ.tsum_eq, tsum_fintype]
-    have : ∀ a, relTerm σ (uniform A) a =
-        -Real.negMulLog (σ.p a) + Real.log (Fintype.card A) * σ.p a := by
-      intro a; simp only [relTerm, uniform, Real.negMulLog, Real.log_inv]; ring
-    rw [Finset.sum_congr rfl fun a _ => this a, Finset.sum_add_distrib, ← Finset.mul_sum, hs,
-      mul_one]
-  linarith
-
-end LadderBall
-
-/-! ## Rescaling the energy -/
-
-section FiniteModes
-
-open Matrix LadderState
-open Unification.EntanglementEquilibrium
-open Unification.Jacobson (minkowskiMatrix)
-open CutEquilibrium (z0)
-
-theorem energy_scale {ι : Type*} (σ : LadderState ι) (H : ι → ℝ) {c : ℝ} (hc : 0 < c)
-    (h : σ.FiniteEnergy fun i => c * H i) :
-    σ.FiniteEnergy H ∧ σ.energy (fun i => c * H i) = c * σ.energy H := by
-  have hs : σ.FiniteEnergy H := by
-    refine (h.mul_left c⁻¹).congr fun i => ?_
-    field_simp
-  refine ⟨hs, ?_⟩
-  rw [LadderState.energy, LadderState.energy, ← tsum_mul_left]
-  congr 1; funext i; ring
-
-variable {d : ℕ} {A : Type*} [Fintype A] [Nonempty A]
-
-end FiniteModes
-
 /-! ## A form that a bounded quantity follows -/
 
 section FiniteLinks
@@ -1584,8 +1515,5 @@ end Unification.RegistrationCore.InfiniteLadder
 #print axioms Unification.RegistrationCore.InfiniteLadder.tiltProbe_time
 #print axioms Unification.RegistrationCore.InfiniteLadder.symm_eq_smul_of_restFrame_linear
 #print axioms Unification.RegistrationCore.InfiniteLadder.restFrame_time_ge_one
-#print axioms Unification.RegistrationCore.InfiniteLadder.uniform_entropy
-#print axioms Unification.RegistrationCore.InfiniteLadder.entropy_le_log_card
-#print axioms Unification.RegistrationCore.InfiniteLadder.energy_scale
 #print axioms Unification.RegistrationCore.InfiniteLadder.symm_vacuum_of_capped_links
 #print axioms Unification.RegistrationCore.InfiniteLadder.remainder_ge_modes
