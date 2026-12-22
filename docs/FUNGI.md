@@ -17,9 +17,8 @@ For snowflake yeast, see [fragmentation and recruitment](#when-do-more-fragments
 For mycorrhizal networks, see [particle traffic and cargo](#which-way-does-the-cargo-move).
 
 For changes across transfers, see [rank reversals](#can-one-frequency-forecast-cover-every-line),
-[shared environments](#can-a-changing-environment-explain-the-reversals),
-[neutral drift](#how-often-can-drift-reverse-the-ranks) and
-[selection with drift](#what-if-selection-brings-the-lines-closer).
+[shared environments](#can-a-changing-environment-explain-the-reversals) and
+[neutral drift](#how-often-can-drift-reverse-the-ranks).
 
 [Reproduce the comparisons](#reproducing-the-comparisons) or browse the
 [Lean modules](../lean/mathlib/Unification/CellBio/Fungi).
@@ -31,7 +30,7 @@ For changes across transfers, see [rank reversals](#can-one-frequency-forecast-c
 | Cell tips | [Fleissner et al. (2009)](https://doi.org/10.1073/pnas.0907039106) observed alternating recruitment of MAK-2 and SO during communication between germlings. | Protein localisation at one tip and its timing relative to the partner |
 | Partner choice | [Heller et al. (2016)](https://doi.org/10.1371/journal.pbio.1002431) identified communication groups among wild isolates. | Pre-contact communication, genealogical relatedness and compatibility after fusion |
 | Colony | [Bastiaans et al. (2016)](https://doi.org/10.1038/ncomms11435) found that higher relatedness protected cooperation over generations. | Composition within colonies and differences between colonies |
-| Population | [Somatic deficiency causes reproductive parasitism in a fungus (2021), Fig. 1](https://doi.org/10.1038/s41467-021-21050-5) reports a competitive benefit for the focal lineage up to about 30% initial frequency and a disadvantage at higher frequencies. Total spore yield declined as its initial frequency rose. | Starting mixture, share among descendants and absolute output |
+| Population | [Somatic deficiency causes reproductive parasitism in a fungus (2021), Fig. 1](https://doi.org/10.1038/s41467-021-21050-5) reports that a knockout of *so*, the gene for the SO tip protein in the first row, gains share up to about 30% initial frequency and loses share at higher frequencies. Total spore yield declined as its initial frequency rose. | Starting mixture, share among descendants and absolute output |
 
 The last comparison uses the whole competition mixture. A nuclear fraction
 inside a fused mycelium has a different denominator. The reported crossover
@@ -39,7 +38,7 @@ belongs to that comparison. It supplies no universal constant for fungi.
 
 ## What two tip records can tell us
 
-[TipCoordination](../lean/mathlib/Unification/CellBio/Fungi/TipCoordination.lean)
+[TipCoordination](../lean/mathlib/Unification/CellBio/Fungi/Assortment.lean)
 uses a common observation window. If each tip is active at two of four
 ticks, they can be active together every time or take turns perfectly.
 For activity sets A and B the number of ticks with exactly one active tip
@@ -50,7 +49,7 @@ The statistic tests complementarity. A test of switching needs temporal order.
 
 ## A model of frequency dependence
 
-[PairOutput](../lean/mathlib/Unification/CellBio/Fungi/PairOutput.lean)
+[PairOutput](../lean/mathlib/Unification/CellBio/Fungi/Yield.lean)
 assumes independent random partners and pooling of expected outputs.
 The entries give output per founder.
 
@@ -80,7 +79,7 @@ the model. They were chosen independently of the reported crossover.
 
 ## What changes when founders occupy different patches?
 
-[PatchShare](../lean/mathlib/Unification/CellBio/Fungi/PatchShare.lean)
+[PatchShare](../lean/mathlib/Unification/CellBio/Fungi/Assortment.lean)
 considers a separate model. Give each patch weight proportional to its
 starting size. Let x denote its focal fraction, m the weighted mean across
 patches and V the weighted variance. Suppose the patch produces B − cx
@@ -114,8 +113,8 @@ at random. With probability p, draw the second independently from the
 first founder’s communication group. Otherwise draw independently from
 the whole population. Each pair forms a patch. This is a proposed sampling
 law. Heller et al. report cross-group communication, including a group
-that interacts with several others. A group label alone cannot specify
-the probability of forming a pair.
+(CG4) that interacts with two others (CG2 and CG3). A group label alone
+cannot specify the probability of forming a pair.
 
 Let m be the population fraction of the focal lineage and G the variance
 of that fraction across communication groups, weighted by group size.
@@ -137,7 +136,7 @@ predict how those groups form or persist.
 
 ## A check against the published yields
 
-[YieldCurve](../lean/mathlib/Unification/CellBio/Fungi/YieldCurve.lean)
+[YieldCurve](../lean/mathlib/Unification/CellBio/Fungi/Yield.lean)
 gives a diagnostic for the independent pairing model. Let L(x) be the
 straight line joining the two pure-population yields. For fixed outputs,
 
@@ -180,7 +179,7 @@ independent biological justification.
 
 ## Can changing partners explain the crossing?
 
-[GroupYield](../lean/mathlib/Unification/CellBio/Fungi/GroupYield.lean)
+[GroupYield](../lean/mathlib/Unification/CellBio/Fungi/Yield.lean)
 allows any distribution of pair types at each frequency. Suppose every
 founder enters one equally weighted pair. Write v for the fraction of
 pairs that are mixed and h for mean output per founder in a mixed pair.
@@ -212,7 +211,7 @@ The best quadratic needs bars about 33% wider. The cubic fits with only
 comparison using the printed numbers as given. It is sensitive to rounding
 and cannot establish a biological group size or predict a new sample.
 
-[YieldContrast](../lean/mathlib/Unification/CellBio/Fungi/YieldContrast.lean)
+[YieldContrast](../lean/mathlib/Unification/CellBio/Fungi/Yield.lean)
 proves a lower bound. Choose signed weights whose weighted sum against
 each composition probability vanishes. Every predicted curve then has
 weighted sum zero. If y denotes the reported means and e their bar
@@ -265,14 +264,18 @@ would help separate them.
 
 A second example comes from budding yeast, *Saccharomyces cerevisiae*.
 [Perrino et al. (2021)](https://doi.org/10.1038/s41467-021-22689-w)
-report cell-cycle synchrony using estimated phases. For phases θⱼ
-write R₁ for the magnitude of the mean of exp(iθⱼ) and R₂ for the same
-calculation with each angle doubled. Doubling maps opposite phases to
-the same angle. A high R₂ can thus accompany a low R₁.
+used a computer to switch the growth medium and so synchronise engineered
+cells, and tracked the result with estimated cell-cycle phases. In their
+Figure 4, panels f–j and p–t are feedback-controlled runs. Panels k–o had
+fixed pulses every 80 minutes, which the authors report did not synchronise
+the cells satisfactorily. For phases θⱼ write R₁ for the magnitude of the
+mean of exp(iθⱼ) and R₂ for the same calculation with each angle doubled.
+Doubling maps opposite phases to the same angle. A high R₂ can thus
+accompany a low R₁.
 
 For a uniformly drawn ordered pair of cells, including pairs of a cell
 with itself, let A = cos(θⱼ − θᵢ). [AlignmentArrow](../lean/mathlib/Unification/AlignmentArrow.lean)
-gives E[A] = R₁². [PhaseHarmonics](../lean/mathlib/Unification/CellBio/Fungi/PhaseHarmonics.lean)
+gives E[A] = R₁². [PhaseHarmonics](../lean/mathlib/Unification/CellBio/Fungi/Phases.lean)
 uses the double-angle identity to obtain
 
 **Var(A) = (1 + R₂²)/2 − R₁⁴.**
@@ -320,8 +323,10 @@ As another summary, among frames with at least 20 phases and
 in k–o (73 frames) and (0.253, 0.327, 0.381) in p–t (173 frames).
 The count cutoff, band and tolerances are exploratory choices. Frames
 are serially dependent and may appear in several comparisons. Cell
-identities need not match. This describes the recorded estimates and
-cannot distinguish intrinsic coupling from a shared external drive.
+identities need not match. The shared external drive is part of the
+experiment, and the authors report that cells quickly desynchronise once
+the controller is turned off. These recordings are not evidence that the
+cells influence one another directly.
 
 With NumPy and SciPy available, run `python3 checks/verify_fungal_harmonics.py`
 from the repository root. Supply a directory of the three original MAT
@@ -335,7 +340,7 @@ Let S = |Z₁|². The quantity D = Re(conj(Z₁)² Z₂) records the orientation
 the second harmonic relative to the first. Rotating every phase together
 leaves D unchanged. Even knowing both magnitudes need not fix D.
 
-[PhaseDrift](../lean/mathlib/Unification/CellBio/Fungi/PhaseDrift.lean)
+[PhaseDrift](../lean/mathlib/Unification/CellBio/Fungi/Phases.lean)
 uses the existing Kuramoto velocity field for a fixed population with
 a common intrinsic frequency and coupling K. If this law holds at one
 instant, the instantaneous derivative is
@@ -345,7 +350,7 @@ instant, the instantaneous derivative is
 For example, count cells at phases 0, π, π/2 and 3π/2 in that order.
 Counts (4, 2, 1, 1) and (2, 0, 3, 3) both give |Z₁| = 1/4 and |Z₂| = 1/2.
 The second harmonic changes sign. At unit coupling the slopes of S are
-1/32 and 3/32. [PhaseWitness](../lean/mathlib/Unification/CellBio/Fungi/PhaseWitness.lean)
+1/32 and 3/32. [PhaseWitness](../lean/mathlib/Unification/CellBio/Fungi/Phases.lean)
 checks the magnitudes and proves the two slopes conditional on the stated
 instantaneous velocity law. The Python check evaluates the same constructed
 example directly from the velocities. It is independent of the recordings.
@@ -363,7 +368,7 @@ be read literally as exact trajectories of that simple model.
 
 ### How much can changing membership explain?
 
-The public [tracking code](https://raw.githubusercontent.com/dibbelab/Cycloop/ea26553465cac600f14cbc109b83c9a42da15e39/Illustrative_Platform_Code/Reference_Oscillator/ctrlRefOsc.m)
+The public [feedback controller code](https://raw.githubusercontent.com/dibbelab/Cycloop/ea26553465cac600f14cbc109b83c9a42da15e39/Illustrative_Platform_Code/Reference_Oscillator/ctrlRefOsc.m)
 stores labels and phase estimates in the same order after exclusions.
 The [turnover check](../checks/verify_fungal_turnover.py) verifies that
 the arrays have equal lengths and labels are unique in each frame.
@@ -401,7 +406,7 @@ the stated cutoff on the same step. None is a calibrated noise threshold.
 | 0.01 | 421 | 394 | 246 |
 | 0.05 | 108 | 88 | 55 |
 
-[TrackTurnover](../lean/mathlib/Unification/CellBio/Fungi/TrackTurnover.lean)
+[TrackTurnover](../lean/mathlib/Unification/CellBio/Fungi/Phases.lean)
 also gives a test requiring only the two aggregate readings and overlap
 counts. For frame sizes n and m, mean phase coherences R and R′, and
 c common labels, form
@@ -413,8 +418,9 @@ most one. The expression therefore bounds from below the drop in the
 length of the common cohort’s phasor sum. A positive value forces a drop
 in the cohort’s coherence, since its size is fixed. It also lower-bounds
 the sum of the straight-line distances travelled by the shared unit
-phasors. The last column counts values above 10⁻⁹. This is a sufficient
-test and misses many drops visible with track-level data.
+phasors. The "Forced by bound" column of the panel table counts values
+above 10⁻⁹. This is a sufficient test and misses many drops visible with
+track-level data.
 
 The comparison concerns recorded labels. Tracking error, selective
 visibility, changing neighbours and the phase estimator itself can affect
@@ -450,9 +456,13 @@ Predictions are unclipped.
 For later frames, both training origins and targets lie in the first
 300 nonempty frames. The last 150 supply 145 forecast origins and their
 targets. The baseline and its extensions include frame number in this
-comparison. For held-out recordings, the other two entire recordings
-supply training examples. Frame number is omitted and the test has
-440 forecast origins. The two evaluations answer different questions.
+comparison. Feedback control ended at this split in f–j and 50 frames
+before it in p–t. Coherence is lower and changes less afterwards, which
+lowers the persistence error. The k–o run was pulsed throughout, and
+persistence has the lowest later-frame error there. For held-out
+recordings, the other two entire recordings supply training examples.
+Frame number is omitted and the test has 440 forecast origins. The two
+evaluations answer different questions.
 
 D improves slightly on the baseline in each held-out recording, but Q
 does better in all three. In the main table D trails persistence on all three later-frame tests.
@@ -489,7 +499,9 @@ gives a general Price decomposition. [Circulation](../lean/mathlib/Unification/C
 shows why a stationary snapshot can miss directed dynamics. Neither the
 timing of protein recruitment nor a measured change of reproductive share
 identifies a unique interaction law. In particular, communication groups
-give a reason to question independent pairing.
+give a reason to question independent pairing. Fusion in the 2021 study
+gives another. Wild type fused readily with the *so* knockout, but two
+knockout strains almost never fused with each other (Fig. 2a).
 
 **Thesis.** A shared biological code could preserve a relation between
 partners that each partner's separate record loses. Alternation is a
@@ -507,7 +519,7 @@ over 100,000 trajectories and reported mean speeds towards the tips about
 A speed ratio alone leaves open how many particles crossed a section
 and what each carried.
 
-[NetFlow](../lean/mathlib/Unification/CellBio/Fungi/NetFlow.lean)
+[NetFlow](../lean/mathlib/Unification/CellBio/Fungi/Exchange.lean)
 gives two tests for a record that includes crossings. Choose one section
 of a hypha, fix its orientation and count tipward and rootward crossings
 in each time bin. Count repeated crossings each time. Write the two
@@ -522,8 +534,9 @@ counts as U and V and call their minimum the number of matched pairs.
   bin leaves timing unresolved at finer scales.
 * Suppose the mean amount carried per crossing in either direction can
   vary independently between L and H. For total counts U and V, the
-  possible net tipward amount lies between LU − HV and HU − LV.
-  Both endpoints are attainable (`cargo_bounds`). Net tipward transport is
+  possible net tipward amount lies between LU − HV and HU − LV
+  (`cargo_bounds`). Loads of L tipward and H rootward attain the lower
+  endpoint, and the reverse attains the upper. Net tipward transport is
   guaranteed precisely when LU > HV (`forward_iff`). For example,
   13 tipward and 10 rootward crossings with loads between 1 and 2 allow
   anything from −7 to +16 units. These are illustrative counts, independent
@@ -541,11 +554,13 @@ to regulate trade remains a biological question.
 observed snowflake yeast clusters releasing smaller clusters that grew
 before reproducing. They linked cell death to separation and a change
 in relative offspring size. [Pentz and colleagues](https://doi.org/10.1098/rsif.2016.0121)
-also examined how the ages of cells differ between parents and offspring.
-These observations motivate separate questions about the cause of cell
-death and its consequences for the lineage.
+found that yeast with elevated cell death kept a similar rate when grown
+as single cells, so death was not simply a side effect of the cluster.
+Bud scars showed that older cells were more likely to be dying, and in
+their model offspring clusters carry a smaller share of old cells than
+their parents.
 
-[ClusterRenewal](../lean/mathlib/Unification/CellBio/Fungi/ClusterRenewal.lean)
+[ClusterRenewal](../lean/mathlib/Unification/CellBio/Fungi/Exchange.lean)
 uses the [Leslie renewal equation](../lean/mathlib/Unification/Spine/LeslieMatrix.lean).
 At each parent age t starting at 1, count expected successful recruits
 per original parent, including survival to that age. The growth factor
@@ -586,15 +601,15 @@ transfer 31 to 38% at transfer 41. In line 12 it fell from 52% to 9%.
 These frequencies describe scored cultures. They do not directly measure
 the fraction of nuclei within a mycelium.
 
-[RankReversal](../lean/mathlib/Unification/CellBio/Fungi/RankReversal.lean)
+[RankReversal](../lean/mathlib/Unification/CellBio/Fungi/Ranks.lean)
 shows that the paired-founder model preserves frequency order across
-any common number of updates with shared coefficients, provided a > 0
-and the other outputs are nonnegative. This holds even when both types
-benefit from rarity. Two populations can approach one another without
-ever crossing. The gaps in this example are large enough to
-distinguish these possibilities. Moving each of the four observations
-by less than 14.5 percentage points preserves the reversal. This bound
-uses half the smaller of the two gaps, 37 and 29 points.
+any common number of updates with shared coefficients, provided a > 0,
+the other outputs are nonnegative and neither line starts as pure B.
+This holds even when both types benefit from rarity. Two populations can
+approach one another without ever crossing. The gaps in this example are
+large enough to distinguish these possibilities. Moving each of the four
+observations by less than 14.5 percentage points preserves the reversal.
+This bound uses half the smaller of the two gaps, 37 and 29 points.
 
 ### How well could a more flexible curve do?
 
@@ -609,14 +624,17 @@ The proof of `fit_iff` shows why that single curve suffices.
 |---|---|---:|---:|
 | All eight low-relatedness lines | 13 and 9 | 32 points | 31.63 points |
 | Six after excluding pooled morphotypes | 16 and 15 | 16.5 points | 16.10 points |
+| Five of those six, all *so* mutants (line 16 removed) | 10 and 12 | 3.5 points | 3.12 points |
 | Three listed high-relatedness lines | None | 0 | 0 |
 
 The rounding check allows every integer count consistent with the
 reported sample size and nearest percentage, including ties. Lines 11
-and 13 combine multiple morphotypes. The 16 versus 15 comparison depends
-on a small initial gap, which is why the two-time check above uses lines
-16 and 12. The table includes only lines with qualifying morphotypes.
-A perfect fit to three selected lines cannot establish a treatment effect.
+and 13 combine multiple morphotypes. Line 16 was set aside after the
+reversals were seen, so the five-line fit is only descriptive. The 16
+versus 15 comparison depends on a small initial gap, which is why the
+two-time check above uses lines 16 and 12. The table includes only lines
+with qualifying morphotypes. A perfect fit to three selected lines cannot
+establish a treatment effect.
 
 [Reproduce the calculations](../checks/verify_fungal_ranks.py) with
 `python3 checks/verify_fungal_ranks.py`. As a separate sensitivity check,
@@ -634,7 +652,12 @@ states. To decide whether it is useful for forecasting, check whether a
 single update law transfers across lines. A rank reversal leaves several
 possibilities open, including different morphotypes, differing partner
 composition, stochastic change and a shared law that is nonmonotone.
-It gives no estimate of the number of hidden variables.
+It gives no estimate of the number of hidden variables. One difference is
+already known. The low-yield type isolated from line 16 after transfer 31
+carries a stop codon in *ham-8*, and the one from line 12 a stop codon in
+*so* ([2021 study](https://doi.org/10.1038/s41467-021-21050-5), Supplementary
+Data 1). That study found no competitive gain for a *ham-8* knockout started
+at 14%, so the gene difference alone does not yet explain the rise in line 16.
 
 ## Can a changing environment explain the reversals?
 
@@ -644,7 +667,7 @@ Lines 16 and 12 reversed theirs. None of these four lines pools the
 multiple morphotypes flagged in the table. The combination of outcomes
 is more informative than either pair alone.
 
-[SharedSchedule](../lean/mathlib/Unification/CellBio/Fungi/SharedSchedule.lean)
+[SharedSchedule](../lean/mathlib/Unification/CellBio/Fungi/Ranks.lean)
 lets all four paired-founder outputs change every round. After reproduction,
 a fraction u of type A switches to B and a fraction v of B switches to A.
 Both fractions can also change every round. Every line experiences the same
@@ -678,7 +701,10 @@ The calculation allows arbitrary error in either direction up to the
 specified radius. That radius is a sensitivity measure, not a confidence
 interval. Independent sampling of descendants can scramble ranks even
 under identical rules. Line-specific interactions or a different
-frequency response could also account for these data.
+frequency response could also account for these data. The authors measured
+the response directly in two other lines. Starting at 50% at the
+experiment's usual density, the low-yield type lost share in line 10 and
+gained it in line 13 (Fig. 6b, c), so one response does not fit both.
 
 ## How often can drift reverse the ranks?
 
@@ -690,17 +716,22 @@ that much separation in the opposite direction?
 
 Use the [neutral Wright–Fisher model](https://ocw.mit.edu/courses/hst-508-quantitative-genomics-fall-2005/aad420032640a927d69dc1a8b2a08750_hst508lecture1.pdf)
 as a comparison. Each line independently draws N times from its current
-composition at each step. Assume one such step per transfer. N measures
+composition at each step. Assume one such step per transfer, though the
+authors estimate 6.64 divisions, assuming simple binary fission. N measures
 the strength of resampling in this model. The number of cultures scored
 in the paper describes observation precision and does not supply N.
 
+The transfer size gives a scale: about 2 × 10⁶ spores founded each new
+culture (Methods). With N of that size and one neutral step per transfer,
+the gap X − Y has a standard deviation of 0.0014 after ten transfers,
+against a reported change of 0.66. In this model, drift alone reaches a 1%
+chance of a gap that large only if fewer than about 50 nuclei effectively
+founded each culture.
+
 | Assumed N | Any reversal X > Y | X − Y ≥ 0.29 | Both X ≥ 0.38 and Y ≤ 0.09 |
 |---:|---:|---:|---:|
-| 5 | 9.48% | 8.29% | 6.95% |
 | 10 | 13.23% | 9.24% | 4.61% |
 | 20 | 13.84% | 5.64% | 1.82% |
-| 50 | 7.96% | 0.901% | 0.183% |
-| 100 | 2.85% | 0.0566% | 0.00544% |
 | 200 | 0.420% | 0.000233% | 0.00000536% |
 
 The first two columns peak at different sizes on this grid. At small N,
@@ -711,7 +742,7 @@ have a large gap while missing one endpoint.
 
 ### Why some reversals survive long periods of neutral drift
 
-Write H(x) = x(1 − x). [NeutralDrift](../lean/mathlib/Unification/CellBio/Fungi/NeutralDrift.lean)
+Write H(x) = x(1 − x). [NeutralDrift](../lean/mathlib/Unification/CellBio/Fungi/Ranks.lean)
 proves a bound for any joint distribution on finite support. For a fixed
 threshold 0 < d < 1,
 
@@ -734,48 +765,7 @@ probability distributions, checks the moments and uses rational arithmetic
 to cross-check the large-gap probability through N = 10. Run it with
 NumPy and SciPy. The comparison selects a pair and thresholds after seeing
 the data. It omits observation noise and does not estimate selection,
-ancestry, effective population size or the number of generations per
-transfer. A biological interpretation needs independent information
-about those quantities.
-
-## What if selection brings the lines closer?
-
-The deterministic ordering result and the neutral calculation leave
-room for selection and drift to act together. Suppose both founders in
-a mixed pair produce 1 + b units each and like pairs produce one per
-founder. Here b denotes a bonus, so the four coefficients in PairOutput
-are (1, 1 + b, 1 + b, 1). Selection alone moves interior frequencies
-towards one half when b is positive. Independent draws from those
-closer distributions can then exchange the ranks.
-
-[The combined calculation](../checks/verify_fungal_joint.py) applies this
-rule before each of ten independent resampling steps per line. It also
-models the final score as a separate binomial draw from each endpoint,
-using the reported sample sizes of 295 and 500 for lines 16 and 12.
-The table gives the probability of a reversal by at least 29 percentage
-points for those two lines at an illustrative N of 100.
-
-| Mixed-pair bonus | Underlying fractions | Scored fractions |
-|---:|---:|---:|
-| 0 | 0.0566% | 0.0606% |
-| 0.1 | 0.1032% | 0.1133% |
-| 1 | 0.0978% | 0.1598% |
-
-The ordering of the two positive bonuses changes when scoring is included.
-A stronger pull towards the centre can also reduce the spread of the
-underlying fractions. Scoring noise need not raise the probability in
-every case. For example, at N = 20 with no bonus it falls from 5.64% to
-5.34%.
-
-There are five pairs starting at least 37 points apart among the six
-low-relatedness lines without pooled morphotypes. For N = 100 and b = 1
-the chance that at least one of those pairs shows a scored reversal of
-29 points or more lies between 0.1598% and 0.6003% (rounded). The maximum
-individual probability and the sum give the two bounds even when pairs
-share a line. The cutoffs and the pair of interest were chosen from the
-same table. These are sensitivity calculations for specified models.
-They do not correct for that choice or uncertainty in the initial scores.
-Neither the bonus nor N was fitted to the observations.
+ancestry or effective population size.
 
 ## Reproducing the comparisons
 
@@ -794,8 +784,7 @@ From the repository root run
 python3 checks/fungal_suite.py /path/to/workbook.xlsx /path/to/Output_data
 ```
 
-The catalogue counts four private helper proofs in addition to the 68
-public results. The Lean proofs cover the stated mathematical models. The Python checks
+The Lean proofs cover the stated mathematical models. The Python checks
 cover data extraction, reported examples and numerical comparisons. To
 check the proofs through their shared import, run the following from
 the repository root with the project's Lean toolchain and dependencies.
