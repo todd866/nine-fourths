@@ -1,597 +1,453 @@
-import Unification.RegistrationHeat.SectorArea
-import Unification.RegistrationHeat.HorizonForced
+import Unification.RegistrationHeat.Ball
 import Unification.Geometry.GaussPoint
 import Unification.Geometry.NormalJet
 import Unification.Geometry.StaticEinstein
 
 /-!
-# The whole, given by its cuts
+# The whole, given by its cuts, and what follows from three limits
 
-At one point the whole is described by a sequence of cuts. Each cut is one ball
-(`SectorArea.SectorBall`): links of entanglement cross its surface, and a reversible exchange moves
-entanglement from the links into the matter inside.
+**Given.** A sequence of balls (`Ball`), cuts of one whole, and two symmetric matrices: `G`, the Einstein tensor at the
+balls' common centre, and `T`, the energy density there. `lam n` is the curvature of the geometry that cut `n` is
+compared with. `η` is entanglement per area, and Newton's constant is `1/(4ħη)`.
 
-**Given** (`Cuts`). The balls, sharing one `G`, `T`, `ħ` and `η`. `G` and `T` are symmetric matrices
-and `η` is entanglement per area. Each ball has `ModularIsBoost` as a field: `−ln ρ` of its matter
-is `2π/ħ` times its boost charge, up to a constant. `heat` and `identity` need no more than this.
+**Assumed** of the limit. The first two are read in every rest frame, for each unit of the ball's weight `w n`.
+* `Whole.Area`: what the links lose is the area that a small sphere lacks (premise 18).
+* `Whole.Charge`: the heat the matter takes is the energy density seen in that frame (premise 22).
+* `Whole.OneTemperature`: exchanges conserve energy, and links and matter come to one temperature.
 
-**Assumed**, in the limit, in every rest frame `u`, per unit of the ball's weight `coef`.
-* `area`: the links lose `η` times the area a small sphere lacks, `coef · (G + λ g)(u,u)`.
-* `charge`: the energy the matter takes, as the ball's own flow measures it, is `T(u,u) + X`.
-* `spent`: the waste goes to zero.
+**Proved.** `Whole.spent_of_oneTemperature`: the waste goes to zero (`Whole.Spent`). `Whole.identity` needs no
+assumption, and from it `Whole.third_iff`: given any two of `Area`, `Charge` and `Spent`, the third is Einstein's
+equation. `Whole.consequences`: what the three assumptions give together. `Whole.area_of_slices`: in four dimensions the
+geometry in `Area` is a theorem, and what stays assumed is that links count area (`Whole.LossIsArea`).
 
-**Proved.** `einstein`: then `G + Λ g = α T`, `α = 8π/(4ħη)`, and the cuts' own values tend to `Λ`.
-Also `spent_gives`, `one_side`, `no_cut_charge`, `no_cut_area`, `capacity_tendsto`,
-`not_fixed_fraction`, `area_of_slices` (the geometry in `area`) and `static_order_face` (the rate of
-time).
-
-**NOT SHOWN.** Given any two of `area`, `charge` and `spent`, the third is equivalent to Einstein's
-equation (`area_iff_einstein`, `charge_iff_einstein`, `spent_iff_einstein`). Nothing at a single
-point ties `G` to a geometry. The field version does (`field_equation` in `WholeField.lean`).
+**Not shown.** At a single point a whole can always be found once Einstein's equation holds and no frame sees negative
+energy (`Whole.whole_iff`), so the theorem at a point is a reading of the equation. The content is in
+`Whole.field_equation`, where one metric serves every point. That metric is given, not built from the cuts. No relation
+between one cut and the next is used. That the balls shrink is asked only where it is needed. That links and matter come
+to one temperature is a reading (see `Ball.lean`), not a result.
 -/
 
-namespace Unification.RegistrationCore.Whole
+namespace Unification.RegistrationCore
 
-open Matrix Filter Topology MeasurementAsErasure
-open Unification.Jacobson (minkowskiMatrix minkowskiMatrix_isSymm basisVec basisVec_dotProduct_mulVec)
+open Matrix Filter Topology
+open Unification.Jacobson (minkowskiMatrix minkowskiMatrix_isSymm minkowskiForm minkowskiTrace basisVec IsNull)
 open Unification.EntanglementEquilibrium
-open Unification.RegistrationCore.SectorArea (SectorBall)
-open Unification.RegistrationCore.CutEquilibrium (symm_eq_smul_of_restFrame_bounded z0)
-open Unification.RegistrationCore.ModularFlow Unification.RegistrationCore.EntropyFirstLaw
-open Unification.RegistrationCore.CutStationarity (margL margM)
-open Unification.Geometry Unification.Geometry.GaussPoint Unification.Geometry.NormalJet
-open Unification.RegistrationCore.SectorArea.SectorBall (corr_nonneg_all)
+open CutEquilibrium (symm_eq_smul_of_restFrame_bounded z0)
+open EntropyFirstLaw (modEnergy)
 
 noncomputable section
 
-/-- The ball's weight: Jacobson's coefficient `Ω_{d−2} ℓ^d/(d² − 1)`. -/
-abbrev co {d : ℕ} {A M : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype M] [DecidableEq M]
-    (B : SectorBall d A M) : ℝ := areaDeficitCoefficient d B.ℓ
-
-/-- A rest frame has `g(u,u) = −1`. -/
-theorem restFrame_norm {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = -1 := hu.1
-
-
-/-- **THEOREM** (a form that is not a multiple of the metric is unbounded on the rest frames). -/
-theorem unbounded_of_not_smul {d : ℕ} (hd : 2 ≤ d) (M : Matrix (Fin d) (Fin d) ℝ) (hM : M.IsSymm)
-    (hnot : ¬ ∃ c : ℝ, M = c • minkowskiMatrix d) (K : ℝ) :
-    ∃ u, IsRestFrame u ∧ K < |u ⬝ᵥ (M *ᵥ u)| := by
-  by_contra h
-  push Not at h
-  exact hnot ⟨_, symm_eq_smul_of_restFrame_bounded hd M hM K h⟩
-
-section Ball
-variable {d : ℕ} {A ι : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype ι] [DecidableEq ι]
-  (B : SectorBall d A ι)
-
-/-- The books of one ball, with nothing assumed beyond the ball. The modular energy `(2π/ħ) ΔK` the
-matter takes is its entropy gain plus `D`. It is also the links' entropy loss plus the waste
-`D + I`. So it is at least what the links lose: Landauer's floor. -/
-theorem heat (u : Fin d → ℝ) :
-    2 * Real.pi / B.ħ * B.deltaK u = B.deltaS_matter u + B.remainder u ∧
-    2 * Real.pi / B.ħ * B.deltaK u = -B.deltaS_links u + (B.remainder u + B.corr u) ∧
-    -B.deltaS_links u ≤ 2 * Real.pi / B.ħ * B.deltaK u := by
-  have h1 := B.matter_first_law u
-  have h2 := B.balance_corr u
-  have h3 := B.remainder_nonneg u
-  have h4 := corr_nonneg_all B u
-  refine ⟨by linarith, by linarith, by linarith⟩
-
-/-- The waste is strictly positive as soon as the matter's charge changes. -/
-theorem waste_pos {u : Fin d → ℝ} (h : B.deltaK u ≠ 0) : 0 < B.remainder u + B.corr u := by
-  have hD := B.remainder_nonneg u
-  have hI := corr_nonneg_all B u
-  rcases hD.lt_or_eq with hD | hD
-  · linarith
-  · exact absurd (by
-      have hσ : margM (B.σJ u) = B.ρ :=
-        ((quantumRelEnt_nonneg_and_eq_zero_iff (ker_of_faithful B.faithful _)).2).1 hD.symm
-      simp only [SectorBall.deltaK, hσ, sub_self]) h
-end Ball
-
-
-/-! ## The three assumptions, as limits -/
-section Limits
-variable {d : ℕ} {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
-  [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)]
-
-/-- A whole given by its cuts: a sequence of balls that share `G`, `T`, `ħ` and `η`. Nothing is
-assumed of the limit. -/
-structure Cuts (d : ℕ) (A M : ℕ → Type*) [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
-    [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)] where
-  ball : ∀ n, SectorBall d (A n) (M n)
+/-- The whole, given by its cuts. -/
+structure Whole (d : ℕ) (A M : ℕ → Type*) [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)] [∀ n, Fintype (M n)]
+    [∀ n, DecidableEq (M n)] where
+  ball : ∀ n, Ball d (A n) (M n)
+  /-- the curvature of the geometry that cut `n` is compared with -/
+  lam : ℕ → ℝ
   G : Matrix (Fin d) (Fin d) ℝ
   T : Matrix (Fin d) (Fin d) ℝ
+  G_symm : G.IsSymm
+  T_symm : T.IsSymm
   ħ : ℝ
+  ħ_pos : 0 < ħ
   η : ℝ
-  G_eq : ∀ n, (ball n).einstein = G
-  T_eq : ∀ n, (ball n).stress = T
-  ħ_eq : ∀ n, (ball n).ħ = ħ
-  η_eq : ∀ n, (ball n).η = η
+  η_pos : 0 < η
 
-namespace Cuts
-variable (W : Cuts d A M)
-/-- `α = 8π G_N`, with `G_N = 1/(4ħη)`. -/
-def α : ℝ := 8 * Real.pi * Unification.Jacobson.newtonG W.ħ W.η
-/-- The cosmological value of cut `n`: its reference curvature `λ` plus `α X`. -/
-def lam (n : ℕ) : ℝ := (W.ball n).referenceCurvature + W.α * (W.ball n).X
-/-- The `area` error of cut `n` in frame `u`, per unit of the ball's weight: the links' entropy
-change over `η`, plus the area `coef · (G + λ g)(u,u)` that a small sphere lacks. -/
-def areaErr (n : ℕ) (u : Fin d → ℝ) : ℝ :=
-  ((W.ball n).a * -(W.ball n).kEff u + co (W.ball n) * (W.ball n).curvQuad u) / co (W.ball n)
-/-- The `charge` error of cut `n` in frame `u`, per unit of the ball's weight: the charge the matter
-takes, less `coef · (T(u,u) + X)`. -/
-def chargeErr (n : ℕ) (u : Fin d → ℝ) : ℝ :=
-  ((W.ball n).deltaK u - co (W.ball n) * (u ⬝ᵥ (W.T *ᵥ u) + (W.ball n).X)) / co (W.ball n)
-/-- The waste `D + I` of cut `n` in frame `u`, per unit of the ball's weight. -/
-def waste (n : ℕ) (u : Fin d → ℝ) : ℝ := ((W.ball n).remainder u + (W.ball n).corr u) / co (W.ball n)
-/-- The error goes to zero in each rest frame. The rate may differ from frame to frame. -/
-def Vanishes (f : ℕ → (Fin d → ℝ) → ℝ) : Prop :=
+namespace Whole
+
+/-- An error that goes to zero along the cuts, in each rest frame. -/
+def Vanishes {d : ℕ} (f : ℕ → (Fin d → ℝ) → ℝ) : Prop :=
   ∀ u, IsRestFrame u → Tendsto (fun n => f n u) atTop (𝓝 0)
 
-/-- `η` is positive. -/
-theorem η_pos : 0 < W.η := by rw [← W.η_eq 0]; exact div_pos (W.ball 0).E_pos (W.ball 0).a_pos
-/-- `ħ` is positive. -/
-theorem ħ_pos : 0 < W.ħ := by rw [← W.ħ_eq 0]; exact (W.ball 0).ħ_pos
-/-- `α` is positive. -/
+variable {d : ℕ} {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)] [∀ n, Fintype (M n)]
+  [∀ n, DecidableEq (M n)] (W : Whole d A M)
+
+/-- `8πG`, with `G = 1/(4ħη)`. -/
+def α : ℝ := 8 * Real.pi * Unification.Jacobson.newtonG W.ħ W.η
+
+/-- The weight of ball `n`: the area a small sphere lacks for each unit of curvature. -/
+def w (n : ℕ) : ℝ := areaDeficitCoefficient d (W.ball n).ℓ
+
+/-- Curvature less what the links lost. -/
+def areaErr (n : ℕ) (u : Fin d → ℝ) : ℝ :=
+  u ⬝ᵥ (W.G *ᵥ u) - W.lam n - (W.ball n).linksLost u / (W.η * W.w n)
+
+/-- Heat taken less the energy density. -/
+def chargeErr (n : ℕ) (u : Fin d → ℝ) : ℝ :=
+  W.ħ / (2 * Real.pi) * (W.ball n).heat u / W.w n - u ⬝ᵥ (W.T *ᵥ u)
+
+/-- The waste for each unit of weight. -/
+def wasted (n : ℕ) (u : Fin d → ℝ) : ℝ := (W.ball n).waste u / W.w n
+
+/-- **Assumption 1.** What the links lose is the area a small sphere lacks. -/
+def Area : Prop := Vanishes W.areaErr
+
+/-- **Assumption 2.** The heat the matter takes is the energy density seen in that frame. -/
+def Charge : Prop := Vanishes W.chargeErr
+
+/-- **Assumption 3.** Every exchange conserves energy, and the matter's temperature over the links' goes to one from
+below along the cuts. -/
+def OneTemperature : Prop := ∃ r : ℕ → ℝ, (∀ n, (W.ball n).Conserves (r n)) ∧ (∀ n, r n < 1) ∧ Tendsto r atTop (𝓝 1)
+
+/-- The waste goes to zero for each unit of weight. This follows from assumptions 2 and 3. -/
+def Spent : Prop := Vanishes W.wasted
+
+/-- Einstein's equation, with the cuts' own values of the cosmological term tending to `Λ`. -/
+def Einstein : Prop := ∃ Λ : ℝ, Tendsto W.lam atTop (𝓝 Λ) ∧ W.G + Λ • minkowskiMatrix d = W.α • W.T
+
+theorem w_pos (hd : 2 ≤ d) (n : ℕ) : 0 < W.w n := areaDeficitCoefficient_pos hd (W.ball n).ℓ_pos
+
 theorem α_pos : 0 < W.α := by
   have := W.η_pos; have := W.ħ_pos; have := Real.pi_pos
-  simp only [α, Unification.Jacobson.newtonG]; positivity
-/-- `G` is symmetric. -/
-theorem G_symm : W.G.IsSymm := by rw [← W.G_eq 0]; exact (W.ball 0).einstein_symm
-/-- `T` is symmetric. -/
-theorem T_symm : W.T.IsSymm := by rw [← W.T_eq 0]; exact (W.ball 0).stress_symm
+  unfold α Unification.Jacobson.newtonG; positivity
 
-/-- **One identity, for every cut and every rest frame, with nothing assumed of the limit.** The
-cut's cosmological value less `(G − α T)(u,u)` is a fixed combination of the three errors. -/
-theorem identity (hd : 2 ≤ d) (n : ℕ) {u : Fin d → ℝ} (hu : IsRestFrame u) :
+/-! ## One identity, and Einstein's equation -/
+
+/-- **One identity for every cut and frame. Nothing is assumed.** -/
+theorem identity (hd : 2 ≤ d) (n : ℕ) (u : Fin d → ℝ) :
     W.lam n - u ⬝ᵥ ((W.G - W.α • W.T) *ᵥ u) =
-      -W.areaErr n u + W.η⁻¹ * W.waste n u - W.α * W.chargeErr n u := by
-  have hc : 0 < co (W.ball n) := areaDeficitCoefficient_pos hd (W.ball n).ℓ_pos
-  have hE := (W.ball n).E_pos
-  have ha := (W.ball n).a_pos
-  have hħ := W.ħ_pos
-  have h := (W.ball n).kEff_equation u
-  have hη : W.η = (W.ball n).E / (W.ball n).a := by rw [← W.η_eq n, SectorBall.η]
-  have hq : (W.ball n).curvQuad u = u ⬝ᵥ (W.G *ᵥ u) - (W.ball n).referenceCurvature := by
-    rw [SectorBall.curvQuad, W.G_eq, Matrix.add_mulVec, dotProduct_add, Matrix.smul_mulVec,
-      dotProduct_smul, restFrame_norm hu, smul_eq_mul]; ring
-  have hα : W.α = 2 * Real.pi / W.ħ * W.η⁻¹ := by
-    have hη0 := W.η_pos
-    simp only [α, Unification.Jacobson.newtonG]; field_simp; ring
-  rw [W.ħ_eq] at h
-  have hk : (W.ball n).kEff u = (2 * Real.pi / W.ħ * (W.ball n).deltaK u -
-      (W.ball n).remainder u - (W.ball n).corr u) / (W.ball n).E := by
-    rw [eq_div_iff hE.ne']; linarith
-  rw [lam, areaErr, waste, chargeErr, Matrix.sub_mulVec, dotProduct_sub, Matrix.smul_mulVec,
-    dotProduct_smul, smul_eq_mul, hq, hk, hα, hη]
+      -W.areaErr n u + W.η⁻¹ * W.wasted n u - W.α * W.chargeErr n u := by
+  have := (W.w_pos hd n).ne'; have := W.η_pos.ne'; have := W.ħ_pos.ne'; have := Real.pi_ne_zero
+  rw [areaErr, wasted, chargeErr, (W.ball n).books u, α, Unification.Jacobson.newtonG, Matrix.sub_mulVec,
+    dotProduct_sub, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
   field_simp
   ring
 
-/-- Einstein's equation at the point, `G + Λ g = α T`, with `Λ` the limit of the cuts' values. -/
-def Einstein : Prop := ∃ Λ : ℝ, Tendsto W.lam atTop (𝓝 Λ) ∧ W.G + Λ • minkowskiMatrix d = W.α • W.T
+theorem quad_of_eq {Λ : ℝ} (h : W.G + Λ • minkowskiMatrix d = W.α • W.T) {u : Fin d → ℝ} (hu : IsRestFrame u) :
+    u ⬝ᵥ ((W.G - W.α • W.T) *ᵥ u) = Λ := by
+  rw [← h, sub_add_cancel_left, Matrix.neg_mulVec, dotProduct_neg, Matrix.smul_mulVec, dotProduct_smul,
+    show u ⬝ᵥ (minkowskiMatrix d *ᵥ u) = -1 from hu.1, smul_eq_mul]; ring
 
-/-- Where the equation holds, `(G − α T)(u,u) = Λ` in every rest frame. -/
-theorem quad_of_eq {Λ : ℝ} (h : W.G + Λ • minkowskiMatrix d = W.α • W.T) {u : Fin d → ℝ}
-    (hu : IsRestFrame u) : u ⬝ᵥ ((W.G - W.α • W.T) *ᵥ u) = Λ := by
-  rw [show W.G - W.α • W.T = (-Λ) • minkowskiMatrix d by rw [← h, neg_smul]; abel,
-    Matrix.smul_mulVec, dotProduct_smul, restFrame_norm hu, smul_eq_mul]; ring
-
-/-- **Einstein's equation is exactly the statement that the three errors cancel in the limit.** -/
+/-- **Einstein's equation says exactly that the three errors cancel.** -/
 theorem einstein_iff (hd : 2 ≤ d) : W.Einstein ↔
-    Vanishes fun n u => -W.areaErr n u + W.η⁻¹ * W.waste n u - W.α * W.chargeErr n u := by
-  constructor
-  · rintro ⟨Λ, hl, h⟩ u hu
-    have := hl.sub_const Λ
-    rw [sub_self] at this
-    refine this.congr fun n => ?_
-    show _ = -W.areaErr n u + W.η⁻¹ * W.waste n u - W.α * W.chargeErr n u
-    rw [← W.identity hd n hu, W.quad_of_eq h hu]
-  · intro hv
-    have hl : ∀ u, IsRestFrame u → Tendsto W.lam atTop (𝓝 (u ⬝ᵥ ((W.G - W.α • W.T) *ᵥ u))) :=
-      fun u hu => by
-        rw [← tendsto_sub_nhds_zero_iff]
-        exact (hv u hu).congr fun n => (W.identity hd n hu).symm
-    set M' := W.G - W.α • W.T with hM
-    have hMs : M'.IsSymm := by
-      rw [hM, Matrix.IsSymm, Matrix.transpose_sub, Matrix.transpose_smul, W.G_symm.eq, W.T_symm.eq]
-    set Λ := basisVec (z0 hd) ⬝ᵥ (M' *ᵥ basisVec (z0 hd)) with hΛ
-    have h0 := hl _ (isRestFrame_time hd)
-    refine ⟨Λ, h0, ?_⟩
-    set N := M' + Λ • minkowskiMatrix d with hN
-    have hNs : N.IsSymm := by
-      rw [hN, Matrix.IsSymm, Matrix.transpose_add, Matrix.transpose_smul, hMs.eq,
-        (minkowskiMatrix_isSymm d).eq]
-    have hNq : ∀ u, IsRestFrame u → u ⬝ᵥ (N *ᵥ u) = 0 := by
-      intro u hu
-      rw [hN, Matrix.add_mulVec, dotProduct_add, Matrix.smul_mulVec, dotProduct_smul,
-        restFrame_norm hu, smul_eq_mul, tendsto_nhds_unique (hl u hu) h0]
-      ring
-    have hNb := symm_eq_smul_of_restFrame_bounded hd N hNs 0 fun u hu => by rw [hNq u hu, abs_zero]
-    have h00 : N (z0 hd) (z0 hd) = 0 := by
-      have := hNq _ (isRestFrame_time hd)
-      rwa [basisVec_dotProduct_mulVec] at this
-    rw [h00, neg_zero, zero_smul, hN, hM] at hNb
-    rw [← sub_eq_zero, ← hNb]
-    abel
+    Vanishes fun n u => -W.areaErr n u + W.η⁻¹ * W.wasted n u - W.α * W.chargeErr n u := by
+  simp only [Vanishes, ← W.identity hd, tendsto_sub_nhds_zero_iff]
+  refine ⟨fun ⟨Λ, hl, h⟩ u hu => by rwa [W.quad_of_eq h hu], fun h => ⟨_, h _ (isRestFrame_time hd), ?_⟩⟩
+  have hs : (W.G - W.α • W.T).IsSymm := W.G_symm.sub (W.T_symm.smul _)
+  have := einstein_of_restFrame_contractions hd hs _ fun u hu =>
+    tendsto_nhds_unique (h u hu) (h _ (isRestFrame_time hd))
+  rwa [sub_add_eq_add_sub, sub_eq_zero] at this
 
-/-- **`area`, `charge` and `spent` give Einstein's equation.** -/
-theorem einstein (hd : 2 ≤ d) (area : Vanishes W.areaErr) (charge : Vanishes W.chargeErr)
-    (spent : Vanishes W.waste) : W.Einstein := by
+theorem vanishes_add_iff {f g : ℕ → (Fin d → ℝ) → ℝ} {c : ℝ} (hc : c ≠ 0) (hg : Vanishes g) :
+    Vanishes (fun n u => c * f n u + g n u) ↔ Vanishes f := by
+  refine forall₂_congr fun u hu => ⟨fun h => ?_, fun h => by simpa using (h.const_mul c).add (hg u hu)⟩
+  simpa [hc] using (h.sub (hg u hu)).const_mul c⁻¹
+
+/-- **Given any two of `Area`, `Charge` and `Spent`, the third is Einstein's equation.** -/
+theorem third_iff (hd : 2 ≤ d) :
+    (W.Charge → W.Spent → (W.Area ↔ W.Einstein)) ∧ (W.Area → W.Spent → (W.Charge ↔ W.Einstein)) ∧
+      (W.Area → W.Charge → (W.Spent ↔ W.Einstein)) := by
+  have add : ∀ {f g : ℕ → (Fin d → ℝ) → ℝ} (a b : ℝ), Vanishes f → Vanishes g →
+      Vanishes fun n u => a * f n u + b * g n u := fun a b hf hg u hu => by
+    simpa using ((hf u hu).const_mul a).add ((hg u hu).const_mul b)
   rw [W.einstein_iff hd]
-  intro u hu
-  simpa using (((area u hu).neg.add ((spent u hu).const_mul W.η⁻¹)).sub
-    ((charge u hu).const_mul W.α))
+  refine ⟨fun c s => ?_, fun a s => ?_, fun a c => ?_⟩
+  · rw [Area, ← vanishes_add_iff (c := -1) (by norm_num) (add W.η⁻¹ (-W.α) s c)]
+    exact iff_of_eq (congrArg _ (by ext; ring))
+  · rw [Charge, ← vanishes_add_iff (neg_ne_zero.mpr W.α_pos.ne') (add (-1) W.η⁻¹ a s)]
+    exact iff_of_eq (congrArg _ (by ext; ring))
+  · rw [Spent, ← vanishes_add_iff (inv_ne_zero W.η_pos.ne') (add (-1) (-W.α) a c)]
+    exact iff_of_eq (congrArg _ (by ext; ring))
 
-/-- **Given `charge` and `spent`, `area` is equivalent to Einstein's equation.** -/
-theorem area_iff_einstein (hd : 2 ≤ d) (charge : Vanishes W.chargeErr) (spent : Vanishes W.waste) :
-    Vanishes W.areaErr ↔ W.Einstein := by
-  refine ⟨fun a => W.einstein hd a charge spent, fun h u hu => ?_⟩
-  have h1 := (W.einstein_iff hd).mp h u hu
-  have := ((((spent u hu).const_mul W.η⁻¹)).sub ((charge u hu).const_mul W.α)).sub h1
-  simp only [mul_zero, sub_zero] at this
-  exact this.congr fun n => by ring
+/-- Einstein's equation, with `lam n` tending to `Λ`. -/
+theorem einstein (hd : 2 ≤ d) (area : W.Area) (charge : W.Charge) (spent : W.Spent) : W.Einstein :=
+  ((W.third_iff hd).1 charge spent).mp area
 
-/-- **Given `area` and `spent`, `charge` is equivalent to Einstein's equation.** -/
-theorem charge_iff_einstein (hd : 2 ≤ d) (area : Vanishes W.areaErr) (spent : Vanishes W.waste) :
-    Vanishes W.chargeErr ↔ W.Einstein := by
-  refine ⟨fun a => W.einstein hd area a spent, fun h u hu => ?_⟩
-  have h1 := (W.einstein_iff hd).mp h u hu
-  have := (((((spent u hu).const_mul W.η⁻¹)).sub (area u hu)).sub h1).const_mul W.α⁻¹
-  simp only [mul_zero, sub_zero] at this
-  exact this.congr fun n => by have := W.α_pos.ne'; field_simp; ring
+/-! ## What else the three give -/
 
-/-- **Given `area` and `charge`, `spent` is equivalent to Einstein's equation.** -/
-theorem spent_iff_einstein (hd : 2 ≤ d) (area : Vanishes W.areaErr) (charge : Vanishes W.chargeErr) :
-    Vanishes W.waste ↔ W.Einstein := by
-  refine ⟨fun a => W.einstein hd area charge a, fun h u hu => ?_⟩
-  have h1 := (W.einstein_iff hd).mp h u hu
-  have := ((h1.add (area u hu)).add ((charge u hu).const_mul W.α)).const_mul W.η
-  simp only [mul_zero, add_zero] at this
-  exact this.congr fun n => by have := W.η_pos.ne'; field_simp; ring
+/-- Every cut's own value lies above `Λ`, up to its two reading errors: waste pushes one way only. -/
+theorem one_side (hd : 2 ≤ d) {Λ : ℝ} (h : W.G + Λ • minkowskiMatrix d = W.α • W.T) (n : ℕ) {u : Fin d → ℝ}
+    (hu : IsRestFrame u) : Λ - W.areaErr n u - W.α * W.chargeErr n u ≤ W.lam n := by
+  have h1 := W.identity hd n u
+  rw [W.quad_of_eq h hu] at h1
+  have h2 : 0 ≤ W.η⁻¹ * W.wasted n u := mul_nonneg (inv_nonneg.mpr W.η_pos.le)
+    (div_nonneg ((W.ball n).waste_nonneg u) (W.w_pos hd n).le)
+  linarith
 
-/-! ### What `spent` gives -/
+/-- The time-time component of Einstein's equation with the trace moved across: it fixes the rate of time. -/
+theorem order_face (hd : 2 ≤ d) {Λ : ℝ} (h : W.G + Λ • minkowskiMatrix d = W.α • W.T) :
+    ((d : ℝ) - 2) * W.G (z0 hd) (z0 hd) + minkowskiTrace W.G =
+      W.α * (((d : ℝ) - 2) * W.T (z0 hd) (z0 hd) + minkowskiTrace W.T) - 2 * Λ := by
+  have h1 := congrFun (congrFun h (z0 hd)) (z0 hd)
+  have h2 := congrArg minkowskiTrace h
+  have h3 := Unification.Jacobson.minkowskiTrace_minkowskiMatrix d
+  simp only [minkowskiTrace, Matrix.mul_add, Matrix.mul_smul, trace_add, trace_smul, smul_eq_mul] at h2 h3 ⊢
+  simp only [Matrix.add_apply, Matrix.smul_apply, minkowskiMatrix, diagonal_apply_eq, smul_eq_mul] at h1
+  rw [h3] at h2
+  simp only [ite_true] at h1
+  linear_combination ((d : ℝ) - 2) * h1 + h2
 
-/-- Under `spent`, in each rest frame and per unit of the ball's weight, the modular energy the
-matter takes tends to what the links lose, and the correlation left between links and matter tends
-to zero. -/
-theorem spent_gives (hd : 2 ≤ d) (spent : Vanishes W.waste) :
-    Vanishes (fun n u => (2 * Real.pi / (W.ball n).ħ * (W.ball n).deltaK u -
-      -(W.ball n).deltaS_links u) / co (W.ball n)) ∧
-    Vanishes (fun n u => (W.ball n).corr u / co (W.ball n)) := by
-  have hc : ∀ n, 0 < co (W.ball n) := fun n => areaDeficitCoefficient_pos hd (W.ball n).ℓ_pos
-  refine ⟨fun u hu => (spent u hu).congr fun n => ?_, fun u hu => ?_⟩
-  · rw [waste]; congr 1; linarith [(heat (W.ball n) u).2.1]
-  · refine squeeze_zero (fun n => div_nonneg (corr_nonneg_all _ u) (hc n).le)
-      (fun n => ?_) (spent u hu)
-    exact div_le_div_of_nonneg_right (by linarith [(W.ball n).remainder_nonneg u]) (hc n).le
+/-- **At one temperature nothing is wasted, in the limit.** By Carnot's bound at most the share `1 - r n` of the heat is
+wasted, and `Charge` keeps the heat for each unit of weight bounded. -/
+theorem spent_of_oneTemperature (hd : 2 ≤ d) (charge : W.Charge) (one : W.OneTemperature) : W.Spent := fun u hu => by
+  obtain ⟨r, hc, -, hr⟩ := one
+  have h1 := ((tendsto_sub_nhds_zero_iff.mp (charge u hu)).const_mul (2 * Real.pi / W.ħ)).mul (hr.const_sub 1)
+  rw [sub_self, mul_zero] at h1
+  refine squeeze_zero (fun n => div_nonneg ((W.ball n).waste_nonneg u) (W.w_pos hd n).le) (fun n => ?_) h1
+  have := (W.w_pos hd n).ne'; have := W.ħ_pos.ne'; have := Real.pi_ne_zero
+  calc W.wasted n u ≤ (1 - r n) * (W.ball n).heat u / W.w n :=
+        div_le_div_of_nonneg_right (Ball.waste_le u (hc n)) (W.w_pos hd n).le
+    _ = _ := by field_simp
 
-/-! ### No single cut is enough -/
+/-- The links are the hotter side, so the matter only takes heat, and its energy density is not negative in any rest
+frame. -/
+theorem energy_nonneg (hd : 2 ≤ d) (charge : W.Charge) (one : W.OneTemperature) {u : Fin d → ℝ} (hu : IsRestFrame u) :
+    0 ≤ u ⬝ᵥ (W.T *ᵥ u) := by
+  obtain ⟨r, hc, h1, -⟩ := one
+  refine ge_of_tendsto' (tendsto_sub_nhds_zero_iff.mp (charge u hu)) fun n => ?_
+  have := Ball.heat_nonneg u (hc n) (h1 n); have := W.w_pos hd n; have := W.ħ_pos; have := Real.pi_pos
+  positivity
 
-/-- If `T` is not a multiple of the metric, a single cut misses `charge` by as much as you like in
-some rest frame. -/
+/-- A form that is not negative on any rest frame is not negative on any null vector: lean the vector slightly
+towards rest and let the lean go to zero. -/
+theorem nonneg_on_null (hd : 2 ≤ d) {T : Matrix (Fin d) (Fin d) ℝ} (h : ∀ u, IsRestFrame u → 0 ≤ u ⬝ᵥ (T *ᵥ u))
+    {k : Fin d → ℝ} (hk : minkowskiForm k k = 0) : 0 ≤ k ⬝ᵥ (T *ᵥ k) := by
+  wlog hk0 : 0 ≤ k (z0 hd) generalizing k
+  · have := this (k := -k) (by simpa [minkowskiForm, mulVec_neg] using hk)
+      (by simpa using (not_le.mp hk0).le)
+    simpa [mulVec_neg] using this
+  set e : Fin d → ℝ := basisVec (z0 hd) with he
+  have quad : ∀ (Q : Matrix (Fin d) (Fin d) ℝ) (ε : ℝ), (k + ε • e) ⬝ᵥ (Q *ᵥ (k + ε • e)) =
+      k ⬝ᵥ (Q *ᵥ k) + ε * (k ⬝ᵥ (Q *ᵥ e) + e ⬝ᵥ (Q *ᵥ k)) + ε ^ 2 * (e ⬝ᵥ (Q *ᵥ e)) := fun Q ε => by
+    simp only [mulVec_smul, mulVec_add, dotProduct_smul, smul_dotProduct, dotProduct_add, add_dotProduct,
+      smul_eq_mul]
+    ring
+  have lim : Tendsto (fun ε : ℝ => (k + ε • e) ⬝ᵥ (T *ᵥ (k + ε • e))) (𝓝[>] 0) (𝓝 (k ⬝ᵥ (T *ᵥ k))) := by
+    simp_rw [quad T]
+    have hc : Continuous fun ε : ℝ => k ⬝ᵥ (T *ᵥ k) + ε * (k ⬝ᵥ (T *ᵥ e) + e ⬝ᵥ (T *ᵥ k)) +
+      ε ^ 2 * (e ⬝ᵥ (T *ᵥ e)) := by fun_prop
+    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine ge_of_tendsto lim ?_
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  have hε : 0 < ε := hε
+  have hr : 0 < 2 * ε * k (z0 hd) + ε ^ 2 := by positivity
+  set r := 2 * ε * k (z0 hd) + ε ^ 2 with hrdef
+  have hg : (k + ε • e) ⬝ᵥ (minkowskiMatrix d *ᵥ (k + ε • e)) = -r := by
+    rw [quad, show k ⬝ᵥ (minkowskiMatrix d *ᵥ k) = 0 from hk]
+    simp [he, basisVec, minkowskiMatrix, mulVec_diagonal, hrdef]; ring
+  have hs : (Real.sqrt r)⁻¹ * ((Real.sqrt r)⁻¹ * r) = 1 := by
+    have := Real.sqrt_pos.mpr hr
+    rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt hr.le, inv_mul_cancel₀ hr.ne']
+  have hrest : IsRestFrame ((Real.sqrt r)⁻¹ • (k + ε • e)) := by
+    constructor
+    · show _ ⬝ᵥ (minkowskiMatrix d *ᵥ _) = -1
+      rw [mulVec_smul, dotProduct_smul, smul_dotProduct, hg, smul_eq_mul, smul_eq_mul]; linarith
+    · have : 0 < (Real.sqrt r)⁻¹ * (k (z0 hd) + ε) := by positivity
+      simpa [timeCoord, he, basisVec, show 0 < d by omega] using this
+  have := h _ hrest
+  rw [mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul] at this
+  have hp : 0 < (Real.sqrt r)⁻¹ := by positivity
+  exact nonneg_of_mul_nonneg_right (nonneg_of_mul_nonneg_right this hp) hp
+
+/-- A form that is not a multiple of the metric is unbounded on the rest frames. -/
+theorem unbounded_of_not_smul (hd : 2 ≤ d) {Q : Matrix (Fin d) (Fin d) ℝ} (hQ : Q.IsSymm)
+    (hnot : ¬ ∃ c : ℝ, Q = c • minkowskiMatrix d) (K : ℝ) : ∃ u, IsRestFrame u ∧ K < |u ⬝ᵥ (Q *ᵥ u)| := by
+  by_contra h
+  push Not at h
+  exact hnot ⟨_, symm_eq_smul_of_restFrame_bounded hd Q hQ K h⟩
+
+/-- **No single cut is enough.** With matter that is not a multiple of the metric, every cut's charge error passes any
+bound in some rest frame. -/
 theorem no_cut_charge (hd : 2 ≤ d) (hT : ¬ ∃ c : ℝ, W.T = c • minkowskiMatrix d) (n : ℕ) (C : ℝ) :
     ∃ u, IsRestFrame u ∧ C < |W.chargeErr n u| := by
-  by_contra hno
-  push Not at hno
-  apply hT
-  have hc : 0 < co (W.ball n) := areaDeficitCoefficient_pos hd (W.ball n).ℓ_pos
-  set B := W.ball n
-  set K := ∑ i, ∑ j, ‖B.modular.boost j i‖
-  refine ⟨_, symm_eq_smul_of_restFrame_bounded hd W.T W.T_symm (2 * K / co B + C + |B.X|)
-    fun u hu => ?_⟩
-  have hb : |B.deltaK u| ≤ 2 * K := by
-    have h1 := CutStationarity.charge_bound (margM (B.σJ u)) B.modular.boost
-    have h2 := CutStationarity.charge_bound B.ρ B.modular.boost
-    calc _ ≤ |boostCharge B.modular (margM (B.σJ u))| + |boostCharge B.modular B.ρ| := abs_sub _ _
-      _ ≤ 2 * K := by simp only [boostCharge]; linarith
-  have e : u ⬝ᵥ (W.T *ᵥ u) = B.deltaK u / co B - W.chargeErr n u - B.X := by
-    have : W.chargeErr n u = (B.deltaK u - co B * (u ⬝ᵥ (W.T *ᵥ u) + B.X)) / co B := rfl
-    rw [this]; field_simp; ring
-  have h3 : |B.deltaK u / co B| ≤ 2 * K / co B := by
-    rw [abs_div, abs_of_pos hc]; exact div_le_div_of_nonneg_right hb hc.le
-  rw [e]
-  calc _ ≤ |B.deltaK u / co B - W.chargeErr n u| + |B.X| := abs_sub _ _
-    _ ≤ |B.deltaK u / co B| + |W.chargeErr n u| + |B.X| := by gcongr; exact abs_sub _ _
-    _ ≤ _ := by linarith [hno u hu]
+  obtain ⟨K, hK⟩ := (W.ball n).heat_bounded
+  have hw := W.w_pos hd n; have hħ := W.ħ_pos; have hπ := Real.pi_pos
+  obtain ⟨u, hu, h⟩ := unbounded_of_not_smul hd W.T_symm hT (C + W.ħ / (2 * Real.pi) * K / W.w n)
+  refine ⟨u, hu, ?_⟩
+  have h1 : |W.ħ / (2 * Real.pi) * (W.ball n).heat u / W.w n| ≤ W.ħ / (2 * Real.pi) * K / W.w n := by
+    rw [abs_div, abs_mul, abs_of_pos hw, abs_of_pos (show 0 < W.ħ / (2 * Real.pi) by positivity)]
+    have := hK u; gcongr
+  have h2 := abs_sub_abs_le_abs_sub (u ⬝ᵥ (W.T *ᵥ u)) (W.ħ / (2 * Real.pi) * (W.ball n).heat u / W.w n)
+  rw [chargeErr, abs_sub_comm]
+  linarith
 
-/-- If `G` is not a multiple of the metric, a single cut misses `area` by as much as you like in
-some rest frame. -/
+/-- The same for the area error, with curvature that is not a multiple of the metric. -/
 theorem no_cut_area (hd : 2 ≤ d) (hG : ¬ ∃ c : ℝ, W.G = c • minkowskiMatrix d) (n : ℕ) (C : ℝ) :
     ∃ u, IsRestFrame u ∧ C < |W.areaErr n u| := by
-  by_contra hno
-  push Not at hno
-  apply hG
-  have hc : 0 < co (W.ball n) := areaDeficitCoefficient_pos hd (W.ball n).ℓ_pos
-  set B := W.ball n
-  set L := 2 * Real.log (Fintype.card (A n))
-  have hS : ∀ u, |B.deltaS_links u| ≤ L := fun u => by
-    have h1 := HorizonForced.entropy_le_forced (margL (B.σJ u))
-    have h2 := HorizonForced.entropy_le_forced B.ρL
-    have h3 := EntanglementSharedStructure.vonNeumannEntropy_nonneg (margL (B.σJ u))
-    have h4 := EntanglementSharedStructure.vonNeumannEntropy_nonneg B.ρL
-    rw [SectorBall.deltaS_links, abs_le]; constructor <;> simp only [L] <;> linarith
-  refine ⟨_, symm_eq_smul_of_restFrame_bounded hd W.G W.G_symm
-    (C + B.a / B.E * L / co B + |B.referenceCurvature|) fun u hu => ?_⟩
-  have hq : B.curvQuad u = u ⬝ᵥ (W.G *ᵥ u) - B.referenceCurvature := by
-    rw [SectorBall.curvQuad, W.G_eq, Matrix.add_mulVec, dotProduct_add, Matrix.smul_mulVec,
-      dotProduct_smul, restFrame_norm hu, smul_eq_mul]; ring
-  have hE := B.E_pos
-  have ha := B.a_pos
-  have e : u ⬝ᵥ (W.G *ᵥ u) = W.areaErr n u - B.a / B.E * B.deltaS_links u / co B +
-      B.referenceCurvature := by
-    have : W.areaErr n u = (B.a * -B.kEff u + co B * B.curvQuad u) / co B := rfl
-    rw [this, hq, SectorBall.kEff]; field_simp; ring
-  have h5 : |B.a / B.E * B.deltaS_links u / co B| ≤ B.a / B.E * L / co B := by
-    rw [abs_div, abs_of_pos hc, abs_mul, abs_of_pos (div_pos ha hE)]
-    have := hS u; gcongr
-  rw [e]
-  calc _ ≤ |W.areaErr n u - B.a / B.E * B.deltaS_links u / co B| + |B.referenceCurvature| :=
-        abs_add_le _ _
-    _ ≤ |W.areaErr n u| + |B.a / B.E * B.deltaS_links u / co B| + |B.referenceCurvature| := by
-        gcongr; exact abs_sub _ _
-    _ ≤ _ := by linarith [hno u hu]
-
-/-! ### One side -/
-
-/-- Where the equation holds, every cut's cosmological value lies above `Λ`, up to its `area` and
-`charge` errors. The waste pushes it one way only. -/
-theorem one_side (hd : 2 ≤ d) {Λ : ℝ} (h : W.G + Λ • minkowskiMatrix d = W.α • W.T) (n : ℕ)
-    {u : Fin d → ℝ} (hu : IsRestFrame u) :
-    Λ - W.areaErr n u - W.α * W.chargeErr n u ≤ W.lam n := by
-  have hc : 0 < co (W.ball n) := areaDeficitCoefficient_pos hd (W.ball n).ℓ_pos
-  have h1 := W.identity hd n hu
-  rw [W.quad_of_eq h hu] at h1
-  have h2 : 0 ≤ W.η⁻¹ * W.waste n u := mul_nonneg (inv_nonneg.mpr W.η_pos.le)
-    (div_nonneg (add_nonneg ((W.ball n).remainder_nonneg u)
-      (corr_nonneg_all _ u)) hc.le)
+  have hc : 0 < W.η * W.w n := mul_pos W.η_pos (W.w_pos hd n)
+  obtain ⟨u, hu, h⟩ := unbounded_of_not_smul hd W.G_symm hG
+    (C + |W.lam n| + Real.log (Fintype.card (A n)) / (W.η * W.w n))
+  refine ⟨u, hu, ?_⟩
+  have h1 := div_le_div_of_nonneg_right ((W.ball n).abs_linksLost_le u) hc.le
+  rw [← abs_of_pos hc, ← abs_div, abs_of_pos hc] at h1
+  have h2 := abs_sub_abs_le_abs_sub (u ⬝ᵥ (W.G *ᵥ u)) (W.lam n + (W.ball n).linksLost u / (W.η * W.w n))
+  have h3 := abs_add_le (W.lam n) ((W.ball n).linksLost u / (W.η * W.w n))
+  rw [areaErr, sub_sub]
   linarith
-end Cuts
-end Limits
 
-section Slices
-variable {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
-  [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)]
-  (B : ∀ n, SectorBall 4 (A n) (M n))
-
-/-- The area the links gain is their entropy change over `η`. The entanglement of one link drops
-out. -/
-theorem E_drops {d : ℕ} {A M : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype M] [DecidableEq M]
-    (B : SectorBall d A M) (u : Fin d → ℝ) : B.a * -B.kEff u = B.deltaS_links u / B.η := by
-  have := B.E_pos.ne'; have := B.a_pos.ne'
-  rw [SectorBall.kEff, SectorBall.η]; field_simp
-
-/-- **Links count area**, to within `τ`. The links' entropy change over `η` is the difference in
-area between two small spheres that hold the ball's flat volume, one in a slice of scalar curvature
-`R` and one in a slice of constant curvature `K'`. Area and volume are taken to second order in the
-radius. -/
-def LossIsArea {A M : Type*} [Fintype A] [DecidableEq A] [Nonempty A] [Fintype M] [DecidableEq M]
-    (B : SectorBall 4 A M) (R K' τ : ℝ) (u : Fin 4 → ℝ) : Prop :=
-  ∃ r r', 0 ≤ r ∧ r ≤ 2 * B.ℓ ∧ polyVolume (R / 6) r = polyVolume 0 B.ℓ ∧
-    0 ≤ r' ∧ r' ≤ 2 * B.ℓ ∧ polyVolume K' r' = polyVolume 0 B.ℓ ∧
-    |B.deltaS_links u / B.η - (polyArea (R / 6) r - polyArea K' r')| ≤ τ
-
-/-- **`area` from `LossIsArea`, for `d = 4`.** Let `G` be the Einstein tensor of a curvature `P` at
-the point, let the reference curvature be `3K'`, and let the balls shrink. If from some cut on
-`LossIsArea` holds for the slice of frame `u`, to within a `τ` that vanishes per unit of the ball's
-weight, then the `area` error vanishes in that frame. -/
-theorem area_of_slices (P : PointCurvature 4) (K' : ℝ) (hG : ∀ n, (B n).einstein = P.einstein)
-    (hlam : ∀ n, (B n).referenceCurvature = 3 * K') (τ : ℕ → ℝ)
-    (hℓ : Tendsto (fun n => (B n).ℓ) atTop (𝓝 0))
-    (hτ : Tendsto (fun n => τ n / co (B n)) atTop (𝓝 0)) {u : Fin 4 → ℝ} (hu : IsRestFrame u)
-    (h : ∀ᶠ n in atTop, LossIsArea (B n) (sliceScalar P u) K' (τ n) u) :
-    Tendsto (fun n => ((B n).a * -(B n).kEff u + co (B n) * (B n).curvQuad u) / co (B n))
-      atTop (𝓝 0) := by
-  set R := sliceScalar P u
-  have hsq : Tendsto (fun n => (B n).ℓ ^ 2) atTop (𝓝 0) := by simpa using hℓ.pow 2
-  have hwin : ∀ c : ℝ, ∀ᶠ n in atTop, 16 * |c| * (B n).ℓ ^ 2 ≤ 1 := fun c => by
-    have : Tendsto (fun n => 16 * |c| * (B n).ℓ ^ 2) atTop (𝓝 0) := by
-      simpa using hsq.const_mul (16 * |c|)
-    exact this.eventually (ge_mem_nhds (by norm_num))
-  have hb : Tendsto (fun n => τ n / co (B n) +
-      9 / 2 * (((R / 6) ^ 2 + K' ^ 2) * (B n).ℓ ^ 2)) atTop (𝓝 0) := by
-    simpa using hτ.add (hsq.const_mul ((R / 6) ^ 2 + K' ^ 2) |>.const_mul (9 / 2))
-  refine squeeze_zero_norm' ?_ hb
-  filter_upwards [hwin (R / 6), hwin K', h] with n hK hK' ⟨r, r', h1, h2, h3, h4, h5, h6, h7⟩
-  have hcoef : 0 < co (B n) := areaDeficitCoefficient_pos (by norm_num) (B n).ℓ_pos
-  have g1 := poly_deficit_bound (B n).ℓ_pos hK h1 h2 h3
-  have g2 := poly_deficit_bound (B n).ℓ_pos hK' h4 h5 h6
-  have hq : (B n).curvQuad u = R / 2 - 3 * K' := by
-    rw [SectorBall.curvQuad, Matrix.add_mulVec, dotProduct_add, Matrix.smul_mulVec,
-      dotProduct_smul, restFrame_norm hu, smul_eq_mul, hlam n, hG n,
-      show R = sliceScalar P u from rfl, gauss_scalar P hu.1]; ring
-  rw [Real.norm_eq_abs, abs_div, abs_of_pos hcoef, E_drops, hq, div_le_iff₀ hcoef, add_mul,
-    div_mul_cancel₀ _ hcoef.ne']
-  have e : 9 / 2 * (((R / 6) ^ 2 + K' ^ 2) * (B n).ℓ ^ 2) * co (B n) =
-      6 * Real.pi / 5 * ((R / 6) ^ 2 * (B n).ℓ ^ 6) + 6 * Real.pi / 5 * (K' ^ 2 * (B n).ℓ ^ 6) := by
-    rw [show co (B n) = _ from Unification.Geometry.SmallBall.areaDeficitCoefficient_four _]
-    ring
-  rw [e]
-  rw [abs_le] at *
-  constructor <;> nlinarith [g1.1, g1.2, g2.1, g2.2, h7.1, h7.2]
-
-end Slices
-
-namespace Cuts
-section Keep
-variable {d : ℕ} {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
-  [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)] (W : Cuts d A M)
-
-/-- Given `area`, if `G` is not a multiple of the metric, the links' room `ln |A_n|` per unit of the
-ball's weight goes to infinity. -/
-theorem capacity_tendsto (hd : 2 ≤ d) (hG : ¬ ∃ c : ℝ, W.G = c • minkowskiMatrix d)
-    (area : Vanishes W.areaErr) :
-    Tendsto (fun n => Real.log (Fintype.card (A n)) / co (W.ball n)) atTop atTop := by
+/-- **The cuts must have room.** With curvature that is not a multiple of the metric, the links' whole room `ln |A n|`
+passes any multiple of the ball's weight. -/
+theorem capacity_tendsto (hd : 2 ≤ d) (hG : ¬ ∃ c : ℝ, W.G = c • minkowskiMatrix d) (area : W.Area) :
+    Tendsto (fun n => Real.log (Fintype.card (A n)) / W.w n) atTop atTop := by
   rw [tendsto_atTop]
   intro K
   set e := basisVec (z0 hd)
-  set g0 := e ⬝ᵥ (W.G *ᵥ e)
-  obtain ⟨u, hu, hbig⟩ := unbounded_of_not_smul hd W.G W.G_symm hG (2 + |g0| + 2 * |K| / W.η)
+  obtain ⟨u, hu, hbig⟩ := unbounded_of_not_smul hd W.G_symm hG (2 + |e ⬝ᵥ (W.G *ᵥ e)| + 2 * |K| / W.η)
   have hη := W.η_pos
   filter_upwards [(area u hu).eventually (Metric.ball_mem_nhds 0 one_pos),
     (area e (isRestFrame_time hd)).eventually (Metric.ball_mem_nhds 0 one_pos)] with n h1 h0
-  rw [Real.dist_eq, sub_zero] at h1 h0
-  set B := W.ball n
-  have hc : 0 < co B := areaDeficitCoefficient_pos hd B.ℓ_pos
-  have hS : ∀ v, |B.deltaS_links v| ≤ Real.log (Fintype.card (A n)) := fun v => by
-    have a1 := HorizonForced.entropy_le_forced (margL (B.σJ v))
-    have a2 := HorizonForced.entropy_le_forced B.ρL
-    have a3 := EntanglementSharedStructure.vonNeumannEntropy_nonneg (margL (B.σJ v))
-    have a4 := EntanglementSharedStructure.vonNeumannEntropy_nonneg B.ρL
-    rw [SectorBall.deltaS_links, abs_le]; constructor <;> linarith
-  have key : ∀ v, IsRestFrame v → W.areaErr n v =
-      B.deltaS_links v / co B / W.η + (v ⬝ᵥ (W.G *ᵥ v) - B.referenceCurvature) := fun v hv => by
-    have hq : B.curvQuad v = v ⬝ᵥ (W.G *ᵥ v) - B.referenceCurvature := by
-      rw [SectorBall.curvQuad, W.G_eq, Matrix.add_mulVec, dotProduct_add, Matrix.smul_mulVec,
-        dotProduct_smul, restFrame_norm hv, smul_eq_mul]; ring
-    have : W.areaErr n v = (B.a * -B.kEff v + co B * B.curvQuad v) / co B := rfl
-    rw [this, E_drops, hq, W.η_eq n]; field_simp
-  rw [key u hu] at h1
-  rw [key e (isRestFrame_time hd)] at h0
-  set L := Real.log (Fintype.card (A n)) / co B
-  have hL : ∀ v, |B.deltaS_links v / co B / W.η| ≤ L / W.η := fun v => by
-    rw [abs_div, abs_div, abs_of_pos hc, abs_of_pos hη]
-    exact div_le_div_of_nonneg_right (div_le_div_of_nonneg_right (hS v) hc.le) hη.le
-  have a := hL u
-  have b := hL e
-  have hfin : 2 * |K| / W.η < 2 * (L / W.η) := by
+  rw [Real.dist_eq, sub_zero, areaErr] at h1 h0
+  have hw := W.w_pos hd n
+  have hL : ∀ v, |(W.ball n).linksLost v / (W.η * W.w n)| ≤ Real.log (Fintype.card (A n)) / W.w n / W.η := fun v => by
+    rw [abs_div, abs_of_pos (mul_pos hη hw), div_div, mul_comm (W.w n)]
+    exact div_le_div_of_nonneg_right ((W.ball n).abs_linksLost_le v) (by positivity)
+  have : 2 * |K| / W.η < 2 * (Real.log (Fintype.card (A n)) / W.w n / W.η) := by
+    have a := hL u; have b := hL e
     rw [abs_lt] at h1 h0
     rw [abs_le] at a b
-    have g1 := le_abs_self g0
-    have g2 := neg_abs_le g0
+    have g1 := le_abs_self (e ⬝ᵥ (W.G *ᵥ e)); have g2 := neg_abs_le (e ⬝ᵥ (W.G *ᵥ e))
     rcases abs_cases (u ⬝ᵥ (W.G *ᵥ u)) with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] at hbig <;>
-      simp only [g0] at * <;> linarith [h1.1, h1.2, h0.1, h0.2, a.1, a.2, b.1, b.2]
-  have : |K| < L := by
-    rw [mul_div_assoc, mul_lt_mul_iff_right₀ two_pos, div_lt_div_iff_of_pos_right hη] at hfin
-    exact hfin
+      linarith [h1.1, h1.2, h0.1, h0.2, a.1, a.2, b.1, b.2]
+  rw [mul_div_assoc, mul_lt_mul_iff_right₀ two_pos, div_lt_div_iff_of_pos_right hη] at this
   exact (le_abs_self K).trans this.le
 
-/-- If in one frame the charge per unit of weight stays above some `q₀ > 0` and the waste is at
-least a fixed fraction of the charge, `spent` fails. -/
-theorem not_fixed_fraction (hd : 2 ≤ d) {u : Fin d → ℝ} (hu : IsRestFrame u) {c q₀ : ℝ}
-    (hc : 0 < c) (hq₀ : 0 < q₀) (hq : ∀ᶠ n in atTop, q₀ * co (W.ball n) ≤ (W.ball n).deltaK u)
-    (hD : ∀ᶠ n in atTop, c * (W.ball n).deltaK u ≤ (W.ball n).remainder u + (W.ball n).corr u) :
-    ¬ Vanishes W.waste := fun hs => by
-  obtain ⟨n, h1, h2, h3⟩ := (((hs u hu).eventually (gt_mem_nhds (mul_pos hc hq₀))).and
-    (hq.and hD)).exists
-  have hco : 0 < co (W.ball n) := areaDeficitCoefficient_pos hd (W.ball n).ℓ_pos
-  rw [waste, div_lt_iff₀ hco] at h1
-  nlinarith [mul_le_mul_of_nonneg_left h2 hc.le]
-end Keep
-end Cuts
+/-- **The ball's whole entanglement is not what area counts.** It never changes in a reversible exchange, so if area
+followed it, to within any `τ`, the curvature would be a multiple of the metric whatever the matter does. -/
+theorem readingB_no_gravity (hd : 2 ≤ d) (n : ℕ) {τ : ℝ} (h : ∀ u, IsRestFrame u →
+    |((MeasurementAsErasure.vonNeumannEntropy ((W.ball n).after u) - MeasurementAsErasure.vonNeumannEntropy
+      (CutStationarity.kronDensity (W.ball n).ρL (W.ball n).ρ)) / W.η +
+        W.w n * (u ⬝ᵥ (W.G *ᵥ u) - W.lam n))| ≤ τ) : ∃ c : ℝ, W.G = c • minkowskiMatrix d := by
+  refine ⟨_, symm_eq_smul_of_restFrame_bounded hd W.G W.G_symm (τ / W.w n + |W.lam n|) fun u hu => ?_⟩
+  have h1 := h u hu
+  rw [(W.ball n).entropy_after, sub_self, zero_div, zero_add, abs_mul, abs_of_pos (W.w_pos hd n), mul_comm,
+    ← le_div_iff₀ (W.w_pos hd n)] at h1
+  linarith [abs_sub_abs_le_abs_sub (u ⬝ᵥ (W.G *ᵥ u)) (W.lam n)]
 
-/-! ## The rate of time -/
-section Order
+/-! ## The one theorem -/
+
+/-- **What the three assumptions give together.** -/
+theorem consequences (hd : 2 ≤ d) (area : W.Area) (charge : W.Charge) (one : W.OneTemperature) :
+    -- gravity and the rate of time, and the side on which every cut lies
+    (∃ Λ : ℝ, Tendsto W.lam atTop (𝓝 Λ) ∧ W.G + Λ • minkowskiMatrix d = W.α • W.T ∧
+      ((d : ℝ) - 2) * W.G (z0 hd) (z0 hd) + minkowskiTrace W.G =
+        W.α * (((d : ℝ) - 2) * W.T (z0 hd) (z0 hd) + minkowskiTrace W.T) - 2 * Λ ∧
+      ∀ n u, IsRestFrame u → Λ - W.areaErr n u - W.α * W.chargeErr n u ≤ W.lam n) ∧
+    -- heat: Landauer's floor in every cut, met in the limit
+    (∀ n u, (W.ball n).linksLost u ≤ (W.ball n).heat u) ∧
+    Vanishes (fun n u => ((W.ball n).heat u - (W.ball n).linksLost u) / W.w n) ∧
+    -- measurement: the blind reading is unique, leaves the heat alone, costs at most the waste, is free in the limit
+    (∀ n u, (∀ read, Ball.Blind (W.ball n).ρ read → read ((W.ball n).matter u).mat = ((W.ball n).seen u).mat) ∧
+      modEnergy (W.ball n).ρ ((W.ball n).seen u) - modEnergy (W.ball n).ρ (W.ball n).ρ = (W.ball n).heat u ∧
+      0 ≤ (W.ball n).readCost u ∧ (W.ball n).readCost u ≤ (W.ball n).waste u) ∧
+    Vanishes (fun n u => (W.ball n).readCost u / W.w n) ∧
+    -- the matter's energy is not negative
+    (∀ u, IsRestFrame u → 0 ≤ u ⬝ᵥ (W.T *ᵥ u)) ∧ (∀ k, IsNull k → 0 ≤ k ⬝ᵥ (W.T *ᵥ k)) ∧
+    -- no single cut is enough once there is matter
+    ((¬ ∃ c : ℝ, W.T = c • minkowskiMatrix d) → ∀ n C, ∃ u, IsRestFrame u ∧ C < |W.chargeErr n u|) := by
+  have spent := W.spent_of_oneTemperature hd charge one
+  obtain ⟨Λ, hl, h⟩ := W.einstein hd area charge spent
+  have hT := fun u (hu : IsRestFrame u) => W.energy_nonneg hd charge one hu
+  have read := fun n => (W.ball n).blind_reading
+  refine ⟨⟨Λ, hl, h, W.order_face hd h, fun n u hu => W.one_side hd h n hu⟩, fun n u => ?_,
+    fun u hu => (spent u hu).congr fun n => ?_, read, fun u hu => ?_, hT, fun k hk => nonneg_on_null hd hT hk.1,
+    W.no_cut_charge hd⟩
+  · linarith [(W.ball n).books u, (W.ball n).waste_nonneg u]
+  · show _ = ((W.ball n).heat u - (W.ball n).linksLost u) / W.w n
+    rw [(W.ball n).books u, sub_sub_cancel, wasted]
+  · exact squeeze_zero (fun n => div_nonneg (read n u).2.2.1 (W.w_pos hd n).le)
+      (fun n => div_le_div_of_nonneg_right (read n u).2.2.2 (W.w_pos hd n).le) (spent u hu)
+
+/-! ## Four dimensions: `Area` from links that count area -/
+
+section Slices
+
+open Unification.Geometry.GaussPoint Unification.Geometry.NormalJet
+
+variable {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)] [∀ n, Fintype (M n)]
+  [∀ n, DecidableEq (M n)] (W : Whole 4 A M)
+
+/-- **Links count area**, for cut `n` in one frame. What the links lose, over `η`, is the area by which the sphere in
+a slice of scalar curvature `R` falls short of the sphere of equal volume at curvature `K'`, to within `τ`. -/
+def LossIsArea (n : ℕ) (R K' τ : ℝ) (u : Fin 4 → ℝ) : Prop :=
+  ∃ r r', 0 ≤ r ∧ r ≤ 2 * (W.ball n).ℓ ∧ polyVolume (R / 6) r = polyVolume 0 (W.ball n).ℓ ∧
+    0 ≤ r' ∧ r' ≤ 2 * (W.ball n).ℓ ∧ polyVolume K' r' = polyVolume 0 (W.ball n).ℓ ∧
+    |polyArea K' r' - polyArea (R / 6) r - (W.ball n).linksLost u / W.η| ≤ τ
+
+/-- One cut, one frame: links that count area read off half the scalar curvature of the frame's slice. -/
+theorem curvature_of_loss {n : ℕ} {R K' τ : ℝ} (hK : 16 * |R / 6| * (W.ball n).ℓ ^ 2 ≤ 1)
+    (hK' : 16 * |K'| * (W.ball n).ℓ ^ 2 ≤ 1) {u : Fin 4 → ℝ} (h : W.LossIsArea n R K' τ u) :
+    |R / 2 - 3 * K' - (W.ball n).linksLost u / (W.η * W.w n)| ≤
+      τ / W.w n + 9 / 2 * (((R / 6) ^ 2 + K' ^ 2) * (W.ball n).ℓ ^ 2) := by
+  obtain ⟨r, r', h1, h2, h3, h4, h5, h6, h7⟩ := h
+  have hc := W.w_pos (by norm_num) n
+  have g1 := poly_deficit_bound (W.ball n).ℓ_pos hK h1 h2 h3
+  have g2 := poly_deficit_bound (W.ball n).ℓ_pos hK' h4 h5 h6
+  have e : 9 / 2 * (((R / 6) ^ 2 + K' ^ 2) * (W.ball n).ℓ ^ 2) * W.w n =
+      6 * Real.pi / 5 * ((R / 6) ^ 2 * (W.ball n).ℓ ^ 6) + 6 * Real.pi / 5 * (K' ^ 2 * (W.ball n).ℓ ^ 6) := by
+    rw [w, Unification.Geometry.SmallBall.areaDeficitCoefficient_four]; ring
+  change |_ + W.w n * _| ≤ _ at g1 g2
+  rw [← mul_le_mul_iff_left₀ hc, ← abs_of_pos hc, ← abs_mul, abs_of_pos hc, sub_mul, add_mul,
+    div_mul_cancel₀ _ hc.ne', e, ← div_div, div_mul_cancel₀ _ hc.ne']
+  rw [abs_le] at *
+  constructor <;> linarith [g1.1, g1.2, g2.1, g2.2, h7.1, h7.2]
+
+/-- **`Area` for a curvature.** The balls shrink to the point, `G` is the Einstein tensor of a curvature `P`, and in
+each frame the links count area in that frame's own slice, to within an error small against the ball's weight. -/
+theorem area_of_slices (P : PointCurvature 4) (hG : W.G = P.einstein) {K' : ℝ} (hlam : ∀ n, W.lam n = 3 * K')
+    (hℓ : Tendsto (fun n => (W.ball n).ℓ) atTop (𝓝 0)) {τ : ℕ → (Fin 4 → ℝ) → ℝ}
+    (hτ : Vanishes fun n u => τ n u / W.w n)
+    (h : ∀ u, IsRestFrame u → ∀ᶠ n in atTop, W.LossIsArea n (sliceScalar P u) K' (τ n u) u) : W.Area := fun u hu => by
+  have hsq : Tendsto (fun n => (W.ball n).ℓ ^ 2) atTop (𝓝 0) := by simpa using hℓ.pow 2
+  have hwin : ∀ c : ℝ, ∀ᶠ n in atTop, 16 * |c| * (W.ball n).ℓ ^ 2 ≤ 1 := fun c => by
+    have : Tendsto (fun n => 16 * |c| * (W.ball n).ℓ ^ 2) atTop (𝓝 0) := by simpa using hsq.const_mul (16 * |c|)
+    exact this.eventually (ge_mem_nhds (by norm_num))
+  refine squeeze_zero_norm' ?_ (show Tendsto (fun n => τ n u / W.w n +
+    9 / 2 * (((sliceScalar P u / 6) ^ 2 + K' ^ 2) * (W.ball n).ℓ ^ 2)) atTop (𝓝 0) by
+      simpa using (hτ u hu).add ((hsq.const_mul ((sliceScalar P u / 6) ^ 2 + K' ^ 2)).const_mul (9 / 2)))
+  filter_upwards [hwin _, hwin K', h u hu] with n hK hK' hn
+  rw [Real.norm_eq_abs, areaErr, hlam, hG, ← mul_div_cancel_left₀ (u ⬝ᵥ (P.einstein *ᵥ u)) two_ne_zero,
+    ← gauss_scalar P hu.1]
+  exact W.curvature_of_loss hK hK' hn
+
+end Slices
+
+/-! ## A static metric: the rate of time -/
+
+section Static
+
+open Unification.Geometry Unification.Geometry.StaticEinstein
+open Unification.Geometry.StaticRicci (staticOf ev_g)
+
 variable {n : ℕ}
 
-/-- The trace against the Minkowski metric, `tr_g M = Σ_a g^{aa} M_aa = −M₀₀ + Σᵢ Mᵢᵢ`. -/
-def trG (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) : ℝ :=
-  ∑ a, minkowskiMatrix (n + 1) a a * M a a
+/-- The frame of a clock at rest in `staticOf U`: `diag(N, 1, …, 1)`. -/
+def frameScale (N : ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := diagonal (Fin.cons N fun _ => 1)
 
-/-- The trace is minus the time entry plus the space entries. -/
-theorem trG_eq (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :
-    trG M = -M 0 0 + ∑ i : Fin n, M i.succ i.succ := by
-  simp [trG, Fin.sum_univ_succ, minkowskiMatrix]
-
-/-- The trace-reversed time–time component of Einstein's equation, with the cuts' own `Λ`. -/
-theorem order_face {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
-    [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)] (W : Cuts (n+1) A M) (h : W.Einstein) : ∃ Λ : ℝ, Tendsto W.lam atTop (𝓝 Λ) ∧
-    ((n + 1 : ℕ) - 2 : ℝ) * W.G 0 0 + trG W.G =
-      W.α * (((n + 1 : ℕ) - 2 : ℝ) * W.T 0 0 + trG W.T) - 2 * Λ := by
-  obtain ⟨Λ, hl, hE⟩ := h
-  refine ⟨Λ, hl, ?_⟩
-  have hab : ∀ a b, W.G a b = W.α * W.T a b - Λ * minkowskiMatrix (n + 1) a b := fun a b => by
-    have := congrFun (congrFun hE a) b
-    simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] at this
-    linarith
-  have h00 : W.G 0 0 = W.α * W.T 0 0 + Λ := by rw [hab]; simp [minkowskiMatrix]
-  have hii : ∀ i : Fin n, W.G i.succ i.succ = W.α * W.T i.succ i.succ - Λ := fun i => by
-    rw [hab]; simp [minkowskiMatrix]
-  rw [trG_eq, trG_eq, h00, Finset.sum_congr rfl fun i _ => hii i,
-    Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul]
-  push_cast
-  ring
-
-open Unification.Geometry
-open Unification.Geometry.StaticRicci (staticOf ev_g)
-open Unification.Geometry.StaticEinstein (lapse lap lapse_equation lapse_pos)
-
-/-- The orthonormal frame scale of `staticOf U` at a point: `diag(N, 1, …, 1)`. -/
-def frameScale (N : ℝ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
-  diagonal (Fin.cons N fun _ => 1)
-
-/-- **THEOREM**. At `p`, `g = diag(N, 1, …) η diag(N, 1, …)`, `N = e^U`: the static metric's
-components are the Minkowski metric in the frame `e₀/N, eᵢ`. -/
-theorem g_frame (U : Scalar (n + 1)) (p : Vec (n + 1)) :
-    atPoint p (staticOf U).g =
-      frameScale (ev p (lapse U)) * minkowskiMatrix (n + 1) * frameScale (ev p (lapse U)) := by
-  have hN := Unification.Geometry.StaticEinstein.exp_two (U := U) p
+theorem g_frame (U : Scalar (n + 1)) (p : Vec (n + 1)) : atPoint p (staticOf U).g =
+    frameScale (ev p (lapse U)) * minkowskiMatrix (n + 1) * frameScale (ev p (lapse U)) := by
+  have hN := exp_two (U := U) p
   ext a b
   rw [frameScale, minkowskiMatrix, diagonal_mul_diagonal, diagonal_mul_diagonal]
   show ev p ((staticOf U).g a b) = _
   rw [ev_g]
-  rcases Fin.eq_zero_or_eq_succ a with rfl | ⟨i, rfl⟩ <;>
-    rcases Fin.eq_zero_or_eq_succ b with rfl | ⟨j, rfl⟩
-  · simp [Unification.Geometry.ConformalFRW.δ, hN]; ring
-  · simp [Unification.Geometry.ConformalFRW.δ, Fin.succ_ne_zero, (Fin.succ_ne_zero j).symm]
-  · simp [Unification.Geometry.ConformalFRW.δ, Fin.succ_ne_zero]
+  rcases Fin.eq_zero_or_eq_succ a with rfl | ⟨i, rfl⟩ <;> rcases Fin.eq_zero_or_eq_succ b with rfl | ⟨j, rfl⟩
+  · simp [ConformalFRW.δ, hN]; ring
+  · simp [ConformalFRW.δ, Fin.succ_ne_zero, (Fin.succ_ne_zero j).symm]
+  · simp [ConformalFRW.δ, Fin.succ_ne_zero]
   · by_cases hij : i = j
-    · subst hij; simp [Unification.Geometry.ConformalFRW.δ, Fin.succ_ne_zero]
-    · simp [Unification.Geometry.ConformalFRW.δ, Fin.succ_ne_zero, hij]
+    · subst hij; simp [ConformalFRW.δ, Fin.succ_ne_zero]
+    · simp [ConformalFRW.δ, Fin.succ_ne_zero, hij]
 
-/-- Entry `(a, b)` of a matrix read through the frame scale. -/
-theorem frame_entry (N : ℝ) (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (a b : Fin (n + 1)) :
-    (frameScale N * M * frameScale N : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) a b =
-      (Fin.cons N (fun _ => 1) : Fin (n + 1) → ℝ) a * M a b *
-        (Fin.cons N (fun _ => 1) : Fin (n + 1) → ℝ) b := by
-  rw [frameScale, Matrix.mul_diagonal, Matrix.diagonal_mul]
-
-/-- **The rate of time in a static metric.** If `G` and `T` are the frame components at `p` of the
-Einstein tensor and of a stress `Tc` of a static metric with flat slices, the lapse equation holds
-at `p` with the cuts' own `Λ`. -/
-theorem static_order_face {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
-    [∀ n, Nonempty (A n)] [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)] (W : Cuts (n + 1) A M)
-    (h : W.Einstein) {U : Scalar (n + 1)} (hU0 : D 0 U = 0)
-    (p : Vec (n + 1)) (Tc : Tensor (n + 1))
+/-- **The rate of time.** If `G` and `T` are the curvature and the stress of a static metric with flat links, read by
+a clock at rest at `p`, then that clock's rate obeys the lapse equation, with the cuts' own `Λ`. -/
+theorem static_order_face {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)] [∀ n, Fintype (M n)]
+    [∀ n, DecidableEq (M n)] (W : Whole (n + 1) A M) (h : W.Einstein) {U : Scalar (n + 1)}
+    (hU0 : D 0 U = 0) (p : Vec (n + 1)) (Tc : Tensor (n + 1))
     (hG : atPoint p (ricci (staticOf U)) -
         ((1 / 2 : ℝ) * ev p (scalarCurvature (staticOf U))) • atPoint p (staticOf U).g =
           frameScale (ev p (lapse U)) * W.G * frameScale (ev p (lapse U)))
     (hT : atPoint p Tc = frameScale (ev p (lapse U)) * W.T * frameScale (ev p (lapse U))) :
-    ∃ Λ : ℝ, Tendsto W.lam atTop (𝓝 Λ) ∧
-      ((n : ℝ) - 1) * lap (lapse U) p = ev p (lapse U) *
-        (W.α * (((n : ℝ) - 2) * (ev p (Tc 0 0) / ev p (lapse U) ^ 2) +
-          ∑ i : Fin n, ev p (Tc i.succ i.succ)) - 2 * Λ) := by
+    ∃ Λ : ℝ, Tendsto W.lam atTop (𝓝 Λ) ∧ ((n : ℝ) - 1) * lap (lapse U) p = ev p (lapse U) *
+      (W.α * (((n : ℝ) - 2) * (ev p (Tc 0 0) / ev p (lapse U) ^ 2) + ∑ i : Fin n, ev p (Tc i.succ i.succ)) -
+        2 * Λ) := by
   obtain ⟨Λ, hl, hE⟩ := h
   refine ⟨Λ, hl, lapse_equation hU0 ?_⟩
-  set Sc := frameScale (n := n) (ev p (lapse U))
-  rw [hG, g_frame U p, hT]
-  calc Sc * W.G * Sc + Λ • (Sc * minkowskiMatrix (n + 1) * Sc)
-      = Sc * (W.G + Λ • minkowskiMatrix (n + 1)) * Sc := by
-        rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul]
-    _ = W.α • (Sc * W.T * Sc) := by
-        rw [hE, Matrix.mul_smul, Matrix.smul_mul]
+  rw [hG, g_frame U p, hT, ← Matrix.smul_mul, ← Matrix.mul_smul, ← Matrix.add_mul, ← Matrix.mul_add, hE,
+    Matrix.mul_smul, Matrix.smul_mul]
 
-end Order
+end Static
 
-section Dust
-/-- Dust at rest: `T₀₀ = 1` and every other entry zero. -/
-def dust (d : ℕ) : Matrix (Fin d) (Fin d) ℝ := diagonal fun i => if i.val = 0 then 1 else 0
-
-/-- Dust is symmetric. -/
-theorem dust_symm (d : ℕ) : (dust d).IsSymm := by
-  rw [dust, Matrix.IsSymm, diagonal_transpose]
-
-/-- **THEOREM**. Dust is not a multiple of the metric. -/
-theorem dust_not_vacuum (hd : 2 ≤ d) : ¬ ∃ c : ℝ, dust d = c • minkowskiMatrix d := by
-  rintro ⟨c, hc⟩
-  have h0 := congrFun (congrFun hc ⟨0, by omega⟩) ⟨0, by omega⟩
-  have h1 := congrFun (congrFun hc ⟨1, by omega⟩) ⟨1, by omega⟩
-  simp [dust, minkowskiMatrix] at h0 h1
-  linarith
-
-end Dust
+end Whole
 
 end
-end Unification.RegistrationCore.Whole
+
+end Unification.RegistrationCore
