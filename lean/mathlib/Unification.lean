@@ -591,6 +591,11 @@ import Unification.BlowupOctaves
 import Unification.EffectiveDimensionOrbits
 import Unification.LambdaOrbits
 import Unification.LambdaWitness
+import Unification.ChiralLattice.Gauge
+import Unification.ChiralLattice.Spectrum
+import Unification.ChiralLattice.Anomaly
+import Unification.ChiralLattice.PairedLattice
+import Unification.ChiralLattice.Reading
 import Unification.PhaseSlipClock
 import Unification.SurprisalUniqueness
 import Unification.ModularTime
