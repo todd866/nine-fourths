@@ -105,6 +105,8 @@ Stated by the author on 22 December 2026, with what he told Codex on 20 and 21 D
 
 32. "**Yeah, so essentially what you're modeling is the cycle of how a pattern can zoom around in circles in a reversible substrate without getting erased.** But it needs to have some constant intake of energy to keep resetting its low dimensional anchor. So the thermodynamics of intelligence" (Author, 20 December 2026.)
 
+33. **"When you hear pure math, then think purely this is how the reversible realm of the universe works."** "The ontological commitment I've got is that math comes from physics, but it also kind of creates physics, but the two are inextricably linked. So I would say that, you know, a lot of the issues we're having where we struggle to do emergent space-time is because we're not taking the pure math side seriously enough. So the solution to our current problems where we're not making headway, I think, is probably going to lie in the OpenAI proof and the stuff around it." (Author, 22 December 2026.)
+
 ## Stock picture against this ontology
 
 A language model arrives with the textbook picture as its default and falls back to it under pressure. Each row is a place where that default differs from the programme. If a draft answer, brief or docstring matches the left column, it has slipped: rewrite it from the right column. Rows are added whenever the author has to correct a slip.
@@ -173,6 +175,7 @@ A language model arrives with the textbook picture as its default and falls back
 | 30 | `CancellationMeet` (`coincidence_iff_dim`: a record that cannot cancel, packed into d space directions and one count of steps, keeps the whole's pace exactly when d = w/(m − w), which is 3 for w = 9/4 and m = 3; `recordTimeExp`: the record takes n^(3/(d+1)) steps, so n^(3/2) in one dimension, n steps over an n² area in two, n^(3/4) in three). The two inputs are hypotheses there: the whole's 9/4 and the n³ lower bound for arithmetic that cannot cancel. The 3 also rests on reading the steps as one crossing of the record's width at one place per step in each direction (`MeshBridge.SaturatesPacking`, `NineFourthsTime.lightCone_iff_dim`): that light-cone reading is spacetime's form, put in, and the count does not supply it. A record that steps at another rate gives another number: for turbulence, stepping at the rate of the smallest eddies gives 9/2. |
 | 31 | Not formalised. |
 | 32 | Not formalised on main. |
+| 33 | Not formalised. |
 
 Work in progress on premises 8, 9, 11 and 12 (the oscillator derivation of Navier–Stokes, relational viscosity, the reversible hand-over, the finite-energy substrate) is listed in the open pull requests.
 
