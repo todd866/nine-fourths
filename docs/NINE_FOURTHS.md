@@ -107,7 +107,29 @@ For "Where the nine-fourths stands", after the Stout sentence:
 
 ## Next steps
 
-1. Weaken `UniformCover` to unequal fibres with a bounded spread, and test it on known families (Strassen powers: rank `7^ℓ` for `n = 2^ℓ`, to see how the covers of `⊗ℓ` Strassen distribute).
+1. ~~Weaken `UniformCover` to unequal fibres with a bounded spread.~~ **Closed: not available.**
+   [`NineFourthsCover`](../lean/mathlib/Unification/NineFourthsCover.lean) separates the two
+   readings of the ticks and settles which repairs exist. The mean reading (`T = n³ / cells`)
+   is free, by counting. The max reading (the busiest cell, which is when a parallel record is
+   complete) gives `d = ω / a` for a largest fibre `n^a` (`dim_of_max_reading`); with `a ≥ 1`
+   that forces `d ≤ ω`, so three dimensions would need `ω = 3`, the schoolbook
+   (`max_reading_three_forces_cubic`). The mean reading needs `ω = 9/4`
+   (`readings_disagree`). **Only the mean reading can give three dimensions for a whole that
+   cancels, and it needs fibres comparable across cells**; a bounded spread is exactly what
+   makes the max differ from the mean, so it is not a weakening of `UniformCover` but a
+   rejection of what the light cone uses. For a base with unequal fibres the spread of its
+   powers grows geometrically (`spread_pow_atTop`). Measured on Strassen powers
+   ([`checks/verify_strassen_fibres.py`](../checks/verify_strassen_fibres.py), the
+   decomposition first verified on every input pair over `{0,1,2}`): mean fibre `(8/7)^k`, max
+   `2^k` carried by **one cell in `7^k`**, ratio `(7/4)^k = n^{0.807…}`; at `k = 12`, `n = 4096`
+   and the busiest cell carries 825 times the average. Those powers give `d = 2.807… = ω`
+   exactly at every `k` under the max reading and `14.57…` under the mean, neither being `3`,
+   as `lightCone_iff_dim` requires of a suboptimal exponent. This does not touch `d = 3`, which
+   routes (b) and (c) above reach with no cover map. It constrains the identification of
+   turbulence's `9/4` with the algebraic exponent: that runs through the cover map, the cover
+   map needs the mean reading, and an optimal decomposition would have to be far more uniform
+   than Strassen's. Strassen is not optimal, so this is not a disproof — it says the repair on
+   offer is not one, and names what an optimal family would have to satisfy.
 2. Locality: a hypothesis or theorem that each cell's fibre lies inside one light cone of radius `T`.
 3. The proposed test in §3 against DNS data: resolved degrees of freedom and crossing ticks at several `Re`.
 4. Point `MonotoneMatMulWorkHypothesis`'s docstring at `card_triples_le_rank` and discharge its field from it (an edit to `CancellationMeet`, left to its owner).
