@@ -470,6 +470,7 @@ import Unification.TimeFromCancellation
 import Unification.MergingRecord
 import Unification.IsotropyFromSync
 import Unification.PhaseFromTicks
+import Unification.MutualTicks
 import Unification.AnisotropicRecord
 import Unification.EchoRecord
 import Unification.WholeHyperbolic
