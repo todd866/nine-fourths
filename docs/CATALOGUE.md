@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,583 files**, **44,518 theorems and lemmas**, **912,882 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,584 files**, **44,529 theorems and lemmas**, **913,133 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,343 files, 39,998 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,344 files, 40,009 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,343 files, 39,998 theorems/lemmas, 810,152 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,344 files, 40,009 theorems/lemmas, 810,402 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -1017,6 +1017,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (96 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
 - [`PeriodicWaveComparison.lean`](../lean/mathlib/Unification/PeriodicWaveComparison.lean) (8 theorems) — Traveling waves on a ring of circumference (2π) — At speed one, signed Fourier mode `m` has temporal angular frequency `-m` and returns after a traversal.
 - [`PhaseCascade.lean`](../lean/mathlib/Unification/PhaseCascade.lean) (109 theorems) — Fourier Phase Statistics, Scale-Crossing Triad Cascade, Surrogate Nulls, and Viscous Clocking — This module formalizes the mathematical spine of Fourier phase statistics, scale-by-scale triad energy transfer...
+- [`PhaseFromTicks.lean`](../lean/mathlib/Unification/PhaseFromTicks.lean) (11 theorems) — Phase-distinct registrations from ticks — Premises (`docs/ONTOLOGY.md`): 0 (a registration is a collapse: histories it cannot tell apart are one entry), 6...
 - [`PhaseLogic.lean`](../lean/mathlib/Unification/PhaseLogic.lean) (65 theorems) — Phase logic: the sixteen two-input rules, by phase arithmetic or by locking — A bit is read as the phase of an oscillator: `false` is phase `π` and `true` is phase `0`, the `±1` scale of `CubeFourier.sgn`.
 - [`PhaseSlipClock.lean`](../lean/mathlib/Unification/PhaseSlipClock.lean) (57 theorems) — The phase-slip clock — Two coupled phase oscillators with relative phase `φ`, detuning `Δ`, and coupling `K > 0` follow the Adler flow `dφ/dt = Δ − K sin φ`.
 - [`PhaseSlipPeriod.lean`](../lean/mathlib/Unification/PhaseSlipPeriod.lean) (7 theorems) — The phase-slip period — In the positive-drift regime of the Adler phase equation, the time per unit phase is the reciprocal phase velocity. Integrating it over a full turn gives the slip period.
@@ -1459,7 +1460,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,508 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,509 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
