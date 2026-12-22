@@ -458,6 +458,7 @@ import Unification.TimeFromCancellation
 import Unification.MergingRecord
 import Unification.AnisotropicRecord
 import Unification.EchoRecord
+import Unification.PairingRead
 import Unification.WholeHyperbolic
 import Unification.MRIEcho
 import Unification.CondensateSurface
@@ -588,6 +589,8 @@ import Unification.RegistrationSpine.TimingEcho
 import Unification.RegistrationSpine.PrimeTime
 import Unification.BlowupOctaves
 import Unification.EffectiveDimensionOrbits
+import Unification.LambdaOrbits
+import Unification.LambdaWitness
 import Unification.PhaseSlipClock
 import Unification.SurprisalUniqueness
 import Unification.ModularTime
