@@ -66,8 +66,8 @@ noncomputable section
 
 section Clock
 
-/-- **THEOREM**. A clocked computer of the job registers `n³ + V · T` events: the `n³` writes and
-`V · T` clock registrations, one for each cell at each tick. -/
+/-- **THEOREM**. A clocked computer that writes every triple in its own slot (`ClockedLayout`)
+registers `n³ + V · T` events: `n³` writes and one clock registration per cell per tick. -/
 theorem clockedEvents_card (n V T : ℕ) :
     Fintype.card (ClockedEvents n V T) = n ^ 3 + V * T := by
   simp [ClockedEvents, Fintype.card_sum, Fintype.card_prod]

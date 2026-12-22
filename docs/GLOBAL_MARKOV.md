@@ -1,6 +1,6 @@
 # Kim's global Markov theorem and registration
 
-Isaac Kim, "Global Markov property of quantum Gibbs states", December 2026 (`hexagonmath:2612.03328`). Kim states that the main proofs were found by ChatGPT Astra 6.3 and that he checked them. The theorem settles the global Markov conjecture of Kuwahara (2024). This note places the result in the programme. `Unification/MarkovTick.lean` checks the arithmetic of that placement. The paper's analytic steps are a separate formalisation (branch `global-markov`).
+Isaac Kim, "Global Markov property of quantum Gibbs states", December 2026 (`hexagonmath:2612.03328`). Kim states that the main proofs were found by ChatGPT Astra 6.3 and that he checked them. The theorem settles the global Markov conjecture of Kuwahara (2024). This note places the result in the programme. `Unification/MarkovTick.lean` checks the arithmetic of that placement. The paper's analytic steps are a separate formalisation, now on main: Sections 2 and 3 are proved in `Unification/GlobalMarkov.lean` and its submodules in the lean/mathlib CI, and Theorems 1-2 stay premises of `MarkovTick.lean` (docs/EXTERNAL_RESULTS.md).
 
 ## What the paper proves
 

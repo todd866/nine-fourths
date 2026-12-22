@@ -8,7 +8,8 @@ import Unification.RegistrationCore
 
 The whole is reversible and cancels: its carrier is a field. The record cannot cancel: its
 carrier is `ZeroSumFree`. This module states what each side pays for `n × n` matrix
-multiplication and where three dimensions come out.
+multiplication. Three dimensions follow only when the record's ticks are read as one crossing
+of its cells (`T = V ^ (1/d)`, `lightCone_iff_dim`); that reading is spacetime's form, put in.
 
 ## Status of each statement
 
