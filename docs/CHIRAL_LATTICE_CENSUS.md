@@ -18,7 +18,7 @@ analogue of the paper's object, or for one part of the claim), **INPUT** (a name
 | --- | --- | --- | --- | --- |
 | R1 | A Hamiltonian lattice formulation of chiral SU(5) gauge theory in 3+1 dimensions, three generations of 10 ⊕ 5̄, mirrors gapped by a pairing field that preserves the gauge symmetry. | Abstract; p. 1 | headline | its exact skeleton: §4 |
 | R2 | Gauss's law: invariance under common rotation of incident links and all generations at each site; both Hamiltonians preserve it. | p. 2; Eq. (S2), p. S3 | E | PROVED: `Gauge.pathProd_gauge`, `Gauge.plaquette_gauge` (any graph, any monoid of link values); `Gauge.physical_invariant` with covariance as INPUT |
-| R3 | H self-adjoint, bounded below on physical states; evolution unitary; Euclidean correlators reflection positive. | p. 2; p. S4 | P (RP: E) | RP PROVED: `Gauge.reflection_positive` (any inner-product space, semigroup as INPUT), joint satisfiability `Gauge.reflection_positive_scalar`. Self-adjointness on `L²(G^{3n³})`: NOT FORMALISED |
+| R3 | H self-adjoint, bounded below on physical states; evolution unitary; Euclidean correlators reflection positive. | p. 2; p. S4 | P (RP: E) | RP PROVED-WEAKER (vector Gram form; operator-string correlators by `ψⱼ = OⱼΩ`, not stated): `Gauge.reflection_positive` (any inner-product space, semigroup as INPUT), joint satisfiability `Gauge.reflection_positive_scalar`. Self-adjointness on `L²(G^{3n³})`: NOT FORMALISED |
 | R4 | Mirror exclusion: for SU(5), at fixed `0 < g₀ ≤ 10⁻⁴²⁴`, a single gauge-invariant change of basis maps every physical state below `0.995 E_mir` into the factorised form Eq. (8), for every even `n > 2M`, uniformly in volume. | p. 4; Eq. (S33), p. S25 | P (by S-class estimates) | The threshold `γ = aE_mir` PROVED (`Spectrum.low_ge_gamma`, `low_attains_gamma`, `gamma_value`). The structural step "gap survives averaging" PROVED (`PairedLattice.average_gap`). The volume-uniform bound: NOT FORMALISED |
 | R5 | Upper bound `≤ 1.002 E_mir + √3π/L` from singlet spectroscopy; both bounds within 1% for `L E_mir ≥ 10³`. | p. 4; S25 | S | NOT FORMALISED |
 | R6 | Low-energy spectrum matches three Weyl generations plus transverse gauge waves; 54 singlets (SU(5)) and 252 (SM subgroup) at total momentum `3p`. | p. 4; S4, S5, S8B | N | NOT FORMALISED |
@@ -26,7 +26,7 @@ analogue of the paper's object, or for one part of the claim), **INPUT** (a name
 | R8 | Doubling evaded without violating the generalised Nielsen–Ninomiya theorem: Wilson mixing lifts the seven doublers; net Berry flux forces a singular inverse propagator for any finite set of local fields. | p. 4; S2B, S6 | E (free) + P (interacting) | free corner count PROVED-WEAKER (`Spectrum.net_chirality_zero`, `naive_net_chirality`, `wilson_lifts_doublers`, `wilson_doubler_count`; any dimension, any `d₁ ≥ 0` with `d₁ 0 = 0 < d₁ π`); the interacting Berry-flux statement NOT FORMALISED |
 | R9 | Vacuum polarisation: screening coefficient of three Weyl generations; static transverse polarisation vanishes. | pp. 4–5; S6 | S + N | NOT FORMALISED |
 | R10 | SU(5) gauge anomaly cancels; `(ΔN₁₀, ΔN₅̄) = (3,1)ν` per generation; twelve fermions per unit cycle over three generations, recovered without holes. | p. 5; Eqs. (S109)–(S111), S7 | E (traces, counts) + N (real-time recovery) | traces PROVED for every `SU(N)` (`Anomaly.antisym_cube`, `antisym_bilinear`, `su5_cancels`, `su5_squares`); crossing count PROVED (`crossings_ten`, `crossings_fivebar`, `no_downward_ten`, `crossings_from_trace`); `(3ν, ν)` and `(9ν, 3ν)` PROVED from the Landau-level INPUT (`zero_mode_counts`); real-time recovery NOT FORMALISED |
-| R11 | SM subgroup: perturbative anomalies and the global SU(2) anomaly cancel; `ΔB = ΔL_lep = 3` per unit cycle. | p. 5; S8A | E | PROVED (`Anomaly.hypercharge_cubic`, `hypercharge_linear`, `mixed_su3`, `mixed_su2`, `su3_cubic`, `witten_even`, `chi_eq`, `baryon_lepton_three`) |
+| R11 | SM subgroup: perturbative anomalies and the global SU(2) anomaly cancel; `ΔB = ΔL_lep = 3` per unit cycle. | p. 5; S8A | E | PROVED (`Anomaly.hypercharge_cubic`, `hypercharge_linear`, `mixed_su3`, `mixed_su2`, `su3_cubic`, `witten_even`, `chi_eq`; `baryon_lepton_three` reads `B` and `L` of each crossing weight off the `S(U(3)×U(2))` split) |
 | R12 | Approximate microcausality outside the light cone enlarged by a small fraction of L, `|t| ≤ L`. | p. 5; S9 | S | NOT FORMALISED |
 | R13 | Practical construction: rotors on spacing `4a`, 948 complex fermion modes per gauge site; on `32³` at `g₀ = 0.01` the pairing field stays disordered. | pp. 5–6; S11–S12 | E (count) + S + N | Eq. (10) bound PROVED (`Spectrum.practical_dirac_ge`); the rest NOT FORMALISED |
 | R14 | Real-time conversion of a gauge wave: interference sign reverses with chirality; matrix elements within 5% of continuum. | p. 6; S14 | N | NOT FORMALISED |
@@ -39,25 +39,25 @@ analogue of the paper's object, or for one part of the claim), **INPUT** (a name
 | --- | --- | --- | --- | --- |
 | (1), (S3), (S26) | p. 2; S3, S20 | Kogut–Susskind Hamiltonian with plaquette term `1 − Re tr U_p/5`. | A | plaquette gauge invariance PROVED (`Gauge.plaquette_gauge`) |
 | (S2) | S3 | `(kU)_{ji} = k_j U_{ji} k_{j+î}⁻¹`, `Ψ(kU) = D(ρk)Ψ(U)`. | E | `Gauge.gaugeLink`, `Gauge.physical` |
-| p. S4 | S4 | `D_A[ρ(kU)] = D(ρk) D_A[ρU] D(ρk)†`. | E (by construction) | INPUT `hcov` of `Gauge.physical_invariant` |
+| p. S4 | S4 | `D_A[ρ(kU)] = D(ρk) D_A[ρU] D(ρk)†`. | E (by construction) | INPUT `hcov` of `Gauge.physical_invariant`: commutation with the joint link-and-matter action of Eq. (S2) |
 | p. S4 | S4 | `Σᵢⱼ⟨ψᵢ, e^{−(tᵢ+tⱼ)H}ψⱼ⟩ = ‖Σⱼ e^{−tⱼH}ψⱼ‖² ≥ 0`, with no time reversal assumed. | E | PROVED (`Gauge.reflection_positive`, `reflection_positive_nonneg`) |
 | (2) | p. 2 | Pairing Hamiltonian `h_pair(X)`, `X ∈ S⁹ ⊂ ℂ⁵`. | A | enters only through the unitaries `V X`; not needed |
 | (3) | p. 2 | `|Ψ₀⟩ = ∫[dX] |X⟩ ⊗ |Ω(X)⟩` | A | finite form: `PairingRead.pairedVacuum` on `∀ j, N j` |
-| (4) | p. 3 | `D_ideal = V[D₀ + δΣⱼ(1 − Pⱼ)]V†` keeps every excitation energy; its ground state is Eq. (3). | E | PROVED-WEAKER (finite direction sets): `PairedLattice.ideal_charpoly`, `ideal_vacuum`. The gap statement (every state orthogonal to Eq. (3) costs at least `min(δ, gap D₀)`) NOT FORMALISED |
-| (5) | p. 3 | `⟨X′|V Pⱼ V†|X⟩ = V(X′)V(X)†` | E | PROVED-WEAKER: `PairedLattice.conj_siteProj`, `conj_rotor`; the site-by-site split of `PairingRead.dressedProj`: `siteProj_mul_avgOver`, `dress_avgOver_univ` |
-| p. 3 | p. 3 | "Any state orthogonal to this vacuum costs at least the gap energy for each rotated Hamiltonian and hence for their average." | E | PROVED (`PairedLattice.average_gap`) |
+| (4) | p. 3 | `D_ideal = V[D₀ + δΣⱼ(1 − Pⱼ)]V†` keeps every excitation energy; its ground state is Eq. (3). | E | PROVED-WEAKER (finite direction sets): `PairedLattice.ideal_charpoly`; Eq. (3) is an eigenvector with `D₀`'s eigenvalue (`ideal_vacuum`). That it is the ground state, and the gap statement (every state orthogonal to Eq. (3) costs at least `min(δ, gap D₀)`) NOT FORMALISED |
+| (5) | p. 3 | `⟨X′|V Pⱼ V†|X⟩ = V(X′)V(X)†` | E | PROVED-WEAKER: `PairedLattice.conj_siteProj`, `conj_rotor` (counting measure: `Pⱼ X′X = |N j|⁻¹`); the site-by-site split of `PairingRead.dressedProj`: one step `siteProj_mul_avgOver`, and `dress_avgOver_univ` |
+| p. 3 | p. 3 | "Any state orthogonal to this vacuum costs at least the gap energy for each rotated Hamiltonian and hence for their average." | E | PROVED-WEAKER: finite convex combinations in place of the Haar average over `SU(5)` (`PairedLattice.average_gap`) |
 | p. 2 | p. 2 | Average of `X` vanishes, of `X_a X_b*` is `δ_ab/5`. | E | `PairingRead.avg_direction*` (PR #442; finite set of `4n` directions, PROVED-WEAKER) |
-| (6), (S34) | p. 3; S25 | Helicity-λ energies `λu₋r ± √(b₀² + u₊²r²)`, `u± = (1±v)/2`; `aE_low = δ(√(b₀² + u₊²r²) − u₋r)`. | E | PROVED (`Spectrum.helicity_block`, `block_eigen`) |
-| (7), (S32) | p. 4; S25–S26 | `E_mir = (δb₀/a)·2√v/(1+v)`, minimum attained at `k_mir = u₋b₀/(u₊√v)`. | E | PROVED (`Spectrum.gammaOf_eq`, `low_ge_gamma`, `low_attains_gamma`, `minimiser_pos`) |
+| (6), (S34) | p. 3; S25 | Helicity-λ energies `λu₋r ± √(b₀² + u₊²r²)`, `u± = (1±v)/2`; `aE_low = δ(√(b₀² + u₊²r²) − u₋r)`. | E | PROVED (`Spectrum.helicity_block` over any commutative ring, so `ℂ` for the Pauli matrices; `block_eigen`) |
+| (7), (S32) | p. 4; S25–S26 | `E_mir = (δb₀/a)·2√v/(1+v)`, minimum attained at `k_mir = u₋b₀/(u₊√v)`. | E | PROVED (`Spectrum.gammaOf_eq`, `low_ge_gamma`, `low_attains_gamma`, `kMir_nonneg` for `v ≤ 1`, `minimiser_pos`) |
 | (S32) | S25–S26 | `v = 0.19`, `b₀ = 0.218`, `δ = 62204×10⁻⁴⁸`: `γ ≃ 9.93424×10⁻⁴⁵`, `k_mir ≃ 0.34042 ≤ 0.72`. | N (exact arithmetic) | PROVED: `9.934×10⁻⁴⁵ < γ < 9.9343×10⁻⁴⁵` (`gamma_value`), `0.3404 < k_mir < 0.3405` (`kmir_value`) |
 | S3B | S26 | The minimum lies below all competing mirror excitations. | S | NOT FORMALISED |
 | (S7), p. S6 | S5–S6 | Kinetic zeros at `{0,π}³`; Wilson mixing lifts the seven doublers. | E | PROVED-WEAKER (free corner count, above) |
-| (10) | p. 5 | `a²E_D² = 1 + 2Σ(1 − cos kᵢ) ≥ 1` | E | PROVED (`Spectrum.practical_dirac_ge`) |
+| (10) | p. 5 | `a²E_D² = 1 + 2Σ(1 − cos kᵢ) ≥ 1` | E | PROVED-WEAKER: the bound `1 + 2Σ(1 − cos kᵢ) ≥ 1`; the dispersion itself is not derived (`Spectrum.practical_dirac_ge`) |
 | (11) | p. 6 | `H_rot = (2/a)Σⱼ(1 − Pⱼ)` | A | `PairedLattice.rotorH` with `δ = 2/a` |
-| (S6), p. S5, S114 | S5, S114 | `24π²B_f = 11C_A − 2T_f` = 43, −20, 10, 21; `m₅ = 1/10`, `m_Y = 11/36`, `m₂ = m₃ = 1/12`; `ΣY² = 10/3` per generation. | E | PROVED (`Anomaly.beta_coefficients`, `squared_lengths`, `sum_Y_sq`) |
+| (S6), p. S5, S114 | S5, S114 | `24π²B_f = 11C_A − 2T_f` = 43, −20, 10, 21; `m₅ = 1/10`, `m_Y = 11/36`, `m₂ = m₃ = 1/12`; `ΣY² = 10/3` per generation. | E | PROVED (`Anomaly.beta_coefficients` with `T_Y`, the doublet and triplet counts computed from `generation`; `sum_Y_sq`; `squared_lengths` is arithmetic on the stated lengths) |
 | (S109) | S107 | `tr₁₀Z³ = (5−4)Σuᵢ³`, `tr₅̄Z³ = −Σuᵢ³` | E | PROVED for every N: `Σ_{i<j}(uᵢ+uⱼ)³ = (N−4)Σuᵢ³` |
 | (S110) | S107 | `tr₁₀Z² = 3Σuᵢ²`, `tr₅̄Z² = Σuᵢ²` | E | PROVED for every N, polarised: `(N−2)Σmᵢhᵢ` |
-| (S111), S108 | S107–S108 | `(ΔN₁₀, ΔN₅̄) = (3,1)ν`; weights 24, 34, 15 and 4̄ carry the crossings for `m = P₄ − P₅`, `h_el = P₄ − P₁`. | E + INPUT | count PROVED by `decide`; one upward crossing per weight with `bq = 1` (Eq. (S114)) is INPUT |
+| (S111), S108 | S107–S108 | `(ΔN₁₀, ΔN₅̄) = (3,1)ν`; weights 24, 34, 15 and 4̄ carry the crossings for `m = P₄ − P₅`, `h_el = P₄ − P₁`. | E + INPUT | count PROVED by `decide`; one upward (downward) crossing per weight with `bq = 1` (`−1`) (Eq. (S114)) is INPUT; no weight has `bq = −1` (proved) |
 | p. S107 | S107 | `U(1)_χ` with charges 1, −3: mixed trace 0, `tr χ = −5`, `tr χ³ = −125`, singlet of charge 5 cancels both; `α = π/2` gives `i` on all fifteen, the Majorana pair changes sign. | E | PROVED (`Anomaly.chi_mixed`, `chi_traces`, `chi_phase`) |
 | p. S113 | S113 | `Q=(3,2)₁, uᶜ=(3̄,1)₋₄, dᶜ=(3̄,1)₂, ℓ=(1,2)₋₃, eᶜ=(1,1)₆` (6Y); `χ = 5(B−L) − 4Y`; four doublets per generation. | E | PROVED (above) |
 | (S33) | S25 | `U_dec ran Π_{≤(1−ε)γ} ⊂ Y`, `ε = 0.005` | P via S | NOT FORMALISED; rests on `η₀.₂ ≤ .01`, `Δ(O) ≤ 2s·6.6×10⁻⁷` |
@@ -70,7 +70,7 @@ analogue of the paper's object, or for one part of the claim), **INPUT** (a name
   interpolation and transport of S2E (twenty pages). `Gauge.physical_invariant` takes it as a hypothesis and needs nothing else.
 * **The semigroup `e^{−tH}`** for reflection positivity. For the unbounded Kogut–Susskind `H` its existence is the
   spectral theorem; `reflection_positive` uses only symmetry and the semigroup law.
-* **One upward crossing per weight with `bq = 1`** (Landau levels, Eq. (S114)). Standard physics of a chiral Landau level
+* **One upward (downward) crossing per weight with `bq = 1` (`−1`)** (Landau levels, Eq. (S114)). Standard physics of a chiral Landau level
   in a constant field; the count of such weights is proved.
 * **Finite direction sets.** The rotor lives on `S⁹`; `PairedLattice` uses a finite set `N j` per site, as `PairingRead`
   did. Every statement holds for every such set and every family of unitaries `V X`.

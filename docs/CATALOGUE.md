@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,567 files**, **44,017 theorems and lemmas**, **902,676 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,567 files**, **44,018 theorems and lemmas**, **902,727 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,327 files, 39,497 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,327 files, 39,498 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,327 files, 39,497 theorems/lemmas, 799,951 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,327 files, 39,498 theorems/lemmas, 800,002 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -207,7 +207,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`ChiralLattice/Gauge.lean`](../lean/mathlib/Unification/ChiralLattice/Gauge.lean) (8 theorems) — Gauss's law, Wilson loops and reflection positivity on any graph — N. Craig, "Hamiltonian Formulation of Chiral Lattice Gauge Theories" (2026), Eq. (1), Eq. (S2) and p. S4.
 - [`ChiralLattice/PairedLattice.lean`](../lean/mathlib/Unification/ChiralLattice/PairedLattice.lean) (23 theorems) — The paired vacuum on a lattice of rotors — N. Craig, "Hamiltonian Formulation of Chiral Lattice Gauge Theories" (2026), Eqs. (3)–(5) and p. 3. `Unification.PairingRead` treats one node.
 - [`ChiralLattice/Reading.lean`](../lean/mathlib/Unification/ChiralLattice/Reading.lean) (9 theorems) — Craig's chiral lattice read with the ontology — `docs/ONTOLOGY.md`, premises 0, 1, 2, 5, 6 and the stock-picture rows on clocks and cells. `docs/CHIRAL_LATTICE_CENSUS.md` §5.
-- [`ChiralLattice/Spectrum.lean`](../lean/mathlib/Unification/ChiralLattice/Spectrum.lean) (18 theorems) — The mirror threshold, the doublers and the handedness phase — N. Craig, "Hamiltonian Formulation of Chiral Lattice Gauge Theories" (2026), Eqs. (6), (7), (10), (S32), (S34), (S7) and p. 4.
+- [`ChiralLattice/Spectrum.lean`](../lean/mathlib/Unification/ChiralLattice/Spectrum.lean) (19 theorems) — The mirror threshold, the doublers and the handedness phase — N. Craig, "Hamiltonian Formulation of Chiral Lattice Gauge Theories" (2026), Eqs. (6), (7), (10), (S32), (S34), (S7) and p. 4.
 - [`ClockAliasReadout.lean`](../lean/mathlib/Unification/ClockAliasReadout.lean) (5 theorems) — Distinguishing third-turn shifts in a two-harmonic clock — The observable is a complex amplitude, including both quadratures. A third-turn shift fixes the cubic contribution exactly.
 - [`ClockComparison.lean`](../lean/mathlib/Unification/ClockComparison.lean) (33 theorems) — Comparing pulse histories — In flat spacetime, the transverse light path gives the same time dilation as the Minkowski interval. Comparing pulses by reception adds a propagation term.
 - [`ClockCost.lean`](../lean/mathlib/Unification/ClockCost.lean) (24 theorems) — The cost of a global clock — For `n ≥ 1`, equal nonzero frequencies give rational frequency rank `1` and lock rank `n - 1`, maximal among nonzero vectors. The zero vector has lock rank `n`.

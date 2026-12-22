@@ -11,15 +11,18 @@ for configuration `X`. The joint space is `(∀ j, N j) × F`.
 
 1. **Site projectors (`siteProj`, `siteProj_mul_avgOver`, `dress_avgOver_univ`).** `P j` averages
    the direction at site `j` and leaves the others alone. For `j ∉ s`,
-   `P j · avgOver s = avgOver (insert j s)`, so by induction a product of projectors at distinct
-   sites is the average over those sites, in any order. The dressed average over all sites is
+   `P j · avgOver s = avgOver (insert j s)`: multiplying on site projectors one at a time, at new
+   sites, builds the average over those sites. The dressed average over all sites is
    `PairingRead.dressedProj` on the configuration space. So the one-node module is the case where
    all sites are averaged at once, and this module splits it site by site.
 2. **Eq. (5) (`conj_rotor`, `conj_siteProj`).** Conjugating any rotor operator `A ⊗ 1` by the
-   block-diagonal `V` gives entries `A X Y · (V X (V Y)ᴴ)`; for `A = P j` this is Eq. (5).
+   block-diagonal `V` gives entries `A X Y · (V X (V Y)ᴴ)`; for `A = P j` this is Eq. (5), with
+   `P j X' X = |N j|⁻¹` for configurations agreeing away from `j` (the counting measure on the finite
+   direction set in place of the normalised measure on `S⁹`).
 3. **The paired vacuum (`dress_siteProj_vacuum`, `ideal_vacuum`).** `PairingRead.pairedVacuum` on the
    configuration space is fixed by every dressed site projector. If `D₀ Ω₀ = E₀ Ω₀`, it is an
-   eigenvector of `D_ideal = V [D₀ + δ ∑ⱼ (1 - Pⱼ)] V†` (Eq. (4)) with eigenvalue `E₀`.
+   eigenvector of `D_ideal = V [D₀ + δ ∑ⱼ (1 - Pⱼ)] V†` (Eq. (4)) with eigenvalue `E₀`. That it is
+   the ground state, with gap `min(δ, gap D₀)`, is not proved here.
 4. **Excitation energies (`ideal_charpoly`).** For unitary `V X`, `D_ideal` has the characteristic
    polynomial of `D₀ ⊗ 1 + δ ∑ⱼ (1 - Pⱼ) ⊗ 1`: no excitation energy changes.
 5. **Reading sites (`read_energy`).** Read the directions at a set `S` of sites: pinch by any block

@@ -22,7 +22,9 @@ import Unification.RegistrationCore
 2. **The parameter, read as a count, shares no clock with a reader's count
    (`labelCount_unending`, `readCount_ends`, `label_not_read_time`).** Any schedule of reads of the
    lattice's pairing directions, indexed by a real parameter, gives a `RegistrationCore.TickCount`:
-   the bits registered so far. That count ends, at `∑ⱼ log₂ |N j|`. The parameter itself, read as a
+   `∑_{j read} log₂ |N j|`, which for a full read is the record's bits (`recordBits_all`; for a
+   partial read this module defines the count by that formula). That count ends: it is bounded by
+   `∑ⱼ log₂ |N j|`. The parameter itself, read as a
    count, is unending. By `RegistrationCore.no_shared_clock` the two share no clock. This uses only
    the finiteness of the read record; the Hamiltonian enters through item 1.
 3. **A tick is a newly read site (`read_tick_iff`).** Between two parameter values the reader's count
@@ -111,8 +113,8 @@ theorem logb_card_nonneg (j : J) : 0 ≤ Real.logb 2 (Fintype.card (N j)) :=
   Real.logb_nonneg (by norm_num) (by exact_mod_cast Fintype.card_pos)
 
 omit [DecidableEq J] [∀ j, DecidableEq (N j)] in
-/-- The bits registered by a schedule of reads `S t`, nondecreasing in the Hamiltonian's parameter
-`t`. -/
+/-- The count `∑_{j ∈ S t} log₂ |N j|` of a schedule of reads `S t`, nondecreasing in a real
+parameter `t`. For `S t = univ` it is the record's bits (`PairedLattice.recordBits_all`). -/
 def readCount (S : ℝ → Finset J) (hS : Monotone S) : TickCount ℝ where
   count t := ∑ j ∈ S t, Real.logb 2 (Fintype.card (N j))
   mono := fun _ _ hst =>
@@ -124,15 +126,15 @@ def labelCount : TickCount ℝ := ⟨id, monotone_id⟩
 theorem labelCount_unending : labelCount.Unending := fun K => ⟨K + 1, by simp [labelCount]⟩
 
 omit [DecidableEq J] [∀ j, DecidableEq (N j)] in
-/-- **Every reader's count ends**, at `∑ⱼ log₂ |N j|`. -/
+/-- **Every reader's count ends**: it is bounded by `∑ⱼ log₂ |N j|`. -/
 theorem readCount_ends (S : ℝ → Finset J) (hS : Monotone S) : (readCount (N := N) S hS).Ends := by
   refine ⟨∑ j, Real.logb 2 (Fintype.card (N j)), ?_⟩
   rintro _ ⟨t, rfl⟩
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun j _ _ => logb_card_nonneg j
 
 omit [DecidableEq J] [∀ j, DecidableEq (N j)] in
-/-- **The Hamiltonian's parameter is not a reader's time**: it shares no clock with any count of
-registered pairing directions. -/
+/-- **The parameter, read as a count, shares no clock with any reader's count** of pairing
+directions. -/
 theorem label_not_read_time (S : ℝ → Finset J) (hS : Monotone S) :
     ¬ labelCount.SharedClock (readCount (N := N) S hS) :=
   no_shared_clock labelCount_unending (readCount_ends S hS)

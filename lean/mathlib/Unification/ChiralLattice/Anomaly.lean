@@ -181,17 +181,21 @@ theorem crossings_from_trace :
   refine ⟨antisym_bilinear _ _ ?_ ?_, ?_⟩ <;>
     simp [Fin.sum_univ_five, mGen, hGen]
 
-/-- **Crossing counts.** INPUT `hcross`: each weight with `b q = 1` adds one upward crossing per unit
-of topological charge, and there are no downward ones. Then `(ΔN₁₀, ΔN₅̄) = (3ν, ν)` per generation
+/-- **Crossing counts.** INPUT `hcross`: per unit of topological charge, each weight with `b q = 1`
+adds one upward crossing and each with `b q = -1` one downward crossing (Landau levels, Eq. (S114)).
+The weights are counted here; the downward count is zero. Then `(ΔN₁₀, ΔN₅̄) = (3ν, ν)` per generation
 and `(9ν, 3ν)` over three generations. -/
 theorem zero_mode_counts (ν : ℤ) (ΔN₁₀ ΔN₅ : ℤ)
-    (hcross : ΔN₁₀ = ν * (tenWeights.filter
-        (fun p => (mGen p.1 + mGen p.2) * (hGen p.1 + hGen p.2) = 1)).card ∧
-      ΔN₅ = ν * (univ.filter (fun i : Fin 5 => (-mGen i) * (-hGen i) = 1)).card) :
+    (hcross : ΔN₁₀ = ν * ((tenWeights.filter
+        (fun p => (mGen p.1 + mGen p.2) * (hGen p.1 + hGen p.2) = 1)).card -
+        (tenWeights.filter
+        (fun p => (mGen p.1 + mGen p.2) * (hGen p.1 + hGen p.2) = -1)).card : ℤ) ∧
+      ΔN₅ = ν * ((univ.filter (fun i : Fin 5 => (-mGen i) * (-hGen i) = 1)).card -
+        (univ.filter (fun i : Fin 5 => (-mGen i) * (-hGen i) = -1)).card : ℤ)) :
     ΔN₁₀ = 3 * ν ∧ ΔN₅ = ν ∧ 3 * ΔN₁₀ = 9 * ν ∧ 3 * ΔN₅ = 3 * ν := by
-  rw [crossings_ten, crossings_fivebar.1] at hcross
+  rw [crossings_ten, no_downward_ten, crossings_fivebar.1, crossings_fivebar.2] at hcross
   obtain ⟨h1, h2⟩ := hcross
-  simp only [card_singleton] at h2
+  simp only [card_singleton, card_empty, Nat.cast_zero, sub_zero, Nat.cast_one] at h1 h2
   rw [show ({(1, 3), (2, 3), (0, 4)} : Finset (Fin 5 × Fin 5)).card = 3 by decide] at h1
   refine ⟨by rw [h1]; push_cast; ring, by rw [h2]; push_cast; ring, by rw [h1]; push_cast; ring,
     by rw [h2]; push_cast; ring⟩
@@ -277,9 +281,31 @@ theorem chi_eq :
     generation.map (fun f => 10 * f.threeB - 30 * f.lepton - 4 * f.sixY) = [6, 6, -18, -18, 6] := by
   decide
 
-/-- **`ΔB = ΔL = 3`.** Three quarks (`B = 1/3` each) and one lepton per generation, three
-generations. -/
-theorem baryon_lepton_three : (3 : ℚ) * (3 * (1 / 3)) = 3 ∧ (3 : ℚ) * 1 = 3 := by norm_num
+/-- A colour index of `Fin 5` (the first three) under `S(U(3) × U(2))`. -/
+def isColor (i : Fin 5) : Bool := decide (i.val < 3)
+
+/-- `3B` of a weight `ij` of the `10`: `Q` (one colour, one weak index) `1`, `uᶜ` (two colour) `-1`,
+`eᶜ` (two weak) `0`. -/
+def tenThreeB (p : Fin 5 × Fin 5) : ℤ :=
+  if isColor p.1 && isColor p.2 then -1 else if isColor p.1 || isColor p.2 then 1 else 0
+/-- Lepton number of a weight of the `10`: `eᶜ` has `-1`. -/
+def tenLepton (p : Fin 5 × Fin 5) : ℤ := if !isColor p.1 && !isColor p.2 then -1 else 0
+/-- `3B` of a weight of the `5̄`: `dᶜ` (colour) `-1`. -/
+def fiveThreeB (i : Fin 5) : ℤ := if isColor i then -1 else 0
+/-- Lepton number of a weight of the `5̄`: `ℓ` (weak) `1`. -/
+def fiveLepton (i : Fin 5) : ℤ := if isColor i then 0 else 1
+
+/-- **`ΔB = ΔL = 3`.** The three crossings of the `10` are all quarks `Q` and the crossing of the
+`5̄` is the lepton `ℓ`: per generation `3ΔB = 3`, `ΔL = 1`; over three generations `ΔB = ΔL = 3`. -/
+theorem baryon_lepton_three :
+    3 * (∑ p ∈ tenWeights.filter
+        (fun p => (mGen p.1 + mGen p.2) * (hGen p.1 + hGen p.2) = 1), tenThreeB p +
+      ∑ i ∈ univ.filter (fun i : Fin 5 => (-mGen i) * (-hGen i) = 1), fiveThreeB i) = 3 * 3 ∧
+    3 * (∑ p ∈ tenWeights.filter
+        (fun p => (mGen p.1 + mGen p.2) * (hGen p.1 + hGen p.2) = 1), tenLepton p +
+      ∑ i ∈ univ.filter (fun i : Fin 5 => (-mGen i) * (-hGen i) = 1), fiveLepton i) = 3 := by
+  rw [crossings_ten, crossings_fivebar.1]
+  decide
 
 /-! ## Section 5: one-loop coefficients -/
 
@@ -294,14 +320,22 @@ theorem squared_lengths :
     (1 / 2 : ℚ) / 5 = 1 / 10 ∧ (3 * (1 / 9) + 2 * (1 / 4) + 1 : ℚ) / 6 = 11 / 36 ∧
       (1 / 2 : ℚ) / 6 = 1 / 12 := by norm_num
 
-/-- **`24π² B_f = 11 C_A - 2 T_f`.** With `T(5) = 1/2`, `T(10) = (5 - 2) T(5)` (from
-`antisym_bilinear`), `T_Y = 3 ∑ Y²`, four doublets and four (anti)triplets per generation, three
-generations: `43, -20, 10, 21`. -/
+/-- **`24π² B_f = 11 C_A - 2 T_f`.** With `T(5) = 1/2` and `T(10) = (5 - 2) T(5)` (from
+`antisym_bilinear`), and, from `generation`, `T_Y = 3 ∑ Y²`, the number of weak doublets and the
+number of colour (anti)triplets counted with weak multiplicity, over three generations:
+`43, -20, 10, 21`. -/
 theorem beta_coefficients :
     (11 * 5 - 2 * (3 * ((5 - 2) * (1 / 2) + 1 / 2)) : ℚ) = 43 ∧
-      (11 * 0 - 2 * (3 * (10 / 3)) : ℚ) = -20 ∧
-      (11 * 2 - 2 * (3 * (4 * (1 / 2))) : ℚ) = 10 ∧
-      (11 * 3 - 2 * (3 * (4 * (1 / 2))) : ℚ) = 21 := by norm_num
+      (11 * 0 - 2 * (3 * ((((generation.map fun f => f.colorDim * f.weakDim * f.sixY ^ 2).sum : ℤ)
+        : ℚ) / 36)) : ℚ) = -20 ∧
+      (11 * 2 - 2 * (3 * (((generation.map fun f => if f.weakDim = 2 then f.colorDim else 0).sum
+        : ℤ) : ℚ) * (1 / 2)) : ℚ) = 10 ∧
+      (11 * 3 - 2 * (3 * (((generation.map fun f => if f.colorDim = 3 then f.weakDim else 0).sum
+        : ℤ) : ℚ) * (1 / 2)) : ℚ) = 21 := by
+  rw [show (generation.map fun f => f.colorDim * f.weakDim * f.sixY ^ 2).sum = 120 by decide,
+    show (generation.map fun f => if f.weakDim = 2 then f.colorDim else 0).sum = 4 by decide,
+    show (generation.map fun f => if f.colorDim = 3 then f.weakDim else 0).sum = 4 by decide]
+  norm_num
 
 end Unification.ChiralLattice.Anomaly
 

@@ -15,13 +15,16 @@ paper's lattice is an instance.
    matrix links the trace, and with it the plaquette energy `1 - Re tr U_p / N` of Eq. (1), is
    gauge invariant.
 3. **Gauss's law (`physical_invariant`).** If every gauge transformation commutes with a linear
-   operator `H` (INPUT: the covariance `D_A[ρ(kU)] = D(ρk) D_A[ρU] D(ρk)†` of p. S4, written as
-   commutation), then `H` maps the physical (gauge-invariant) vectors to physical vectors. No
+   operator `H` (INPUT: `D g` is the joint action on links and matter of Eq. (S2), and `hcov` is
+   commutation with it, which the covariance `D_A[ρ(kU)] = D(ρk) D_A[ρU] D(ρk)†` of p. S4 gives
+   for the full Hamiltonian; fixed-link symmetry alone is not enough, as p. S4 notes), then `H` maps the physical (gauge-invariant) vectors to physical vectors. No
    finiteness, inner product or compactness is used.
 4. **Reflection positivity (`reflection_positive`).** For any family `T t` of symmetric operators on
    an inner product space with `T (s + t) = T s ∘ T t` for `s, t ≥ 0` (INPUT: the semigroup
    `e^{-tH}`; for an unbounded `H` bounded below its existence is the spectral theorem), the Gram
-   sum `∑ᵢ ∑ⱼ ⟪ψᵢ, T (tᵢ + tⱼ) ψⱼ⟫` equals `‖∑ⱼ T tⱼ ψⱼ‖²`, so it is real and nonnegative. No
+   sum `∑ᵢ ∑ⱼ ⟪ψᵢ, T (tᵢ + tⱼ) ψⱼ⟫` equals `‖∑ⱼ T tⱼ ψⱼ‖²`, so it is real and nonnegative. This is
+   the vector form; correlators of operator strings follow by taking `ψⱼ = Oⱼ Ω` and are not stated
+   separately. No
    time-reversal symmetry is assumed, as the paper says. `reflection_positive_scalar` shows the
    inputs are jointly satisfiable.
 -/
@@ -99,7 +102,7 @@ theorem physical_invariant (D : G → V →ₗ[R] V) (H : V →ₗ[R] V)
   simp only [LinearMap.comp_apply] at h
   rw [h, hψ g]
 
-/-- Every power of a covariant `H` preserves the physical vectors, so does every polynomial in `H`. -/
+/-- Every power of a covariant `H` preserves the physical vectors. -/
 theorem physical_invariant_pow (D : G → V →ₗ[R] V) (H : V →ₗ[R] V)
     (hcov : ∀ g, D g ∘ₗ H = H ∘ₗ D g) (m : ℕ) {ψ : V} (hψ : ψ ∈ physical D) :
     (H ^ m) ψ ∈ physical D := by
@@ -122,16 +125,16 @@ times `tᵢ`, `∑ᵢ ∑ⱼ ⟪ψᵢ, T (tᵢ + tⱼ) ψⱼ⟫ = ‖∑ⱼ T t�
 theorem reflection_positive {ι : Type*} (s : Finset ι) (T : ℝ → E →ₗ[ℂ] E)
     (hsym : ∀ t, 0 ≤ t → (T t).IsSymmetric)
     (hsg : ∀ a b, 0 ≤ a → 0 ≤ b → T (a + b) = T a ∘ₗ T b)
-    (t : ι → ℝ) (ht : ∀ i, 0 ≤ t i) (ψ : ι → E) :
+    (t : ι → ℝ) (ht : ∀ i ∈ s, 0 ≤ t i) (ψ : ι → E) :
     ∑ i ∈ s, ∑ j ∈ s, ⟪ψ i, T (t i + t j) (ψ j)⟫_ℂ =
       ((‖∑ j ∈ s, T (t j) (ψ j)‖ ^ 2 : ℝ) : ℂ) := by
   have key : ∑ i ∈ s, ∑ j ∈ s, ⟪ψ i, T (t i + t j) (ψ j)⟫_ℂ =
       ⟪∑ i ∈ s, T (t i) (ψ i), ∑ j ∈ s, T (t j) (ψ j)⟫_ℂ := by
     rw [sum_inner]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine Finset.sum_congr rfl fun i hi => ?_
     rw [inner_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [hsg _ _ (ht i) (ht j), LinearMap.comp_apply, ← hsym (t i) (ht i)]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    rw [hsg _ _ (ht i hi) (ht j hj), LinearMap.comp_apply, ← hsym (t i) (ht i hi)]
   rw [key, inner_self_eq_norm_sq_to_K]
   norm_cast
 
@@ -139,7 +142,7 @@ theorem reflection_positive {ι : Type*} (s : Finset ι) (T : ℝ → E →ₗ[�
 theorem reflection_positive_nonneg {ι : Type*} (s : Finset ι) (T : ℝ → E →ₗ[ℂ] E)
     (hsym : ∀ t, 0 ≤ t → (T t).IsSymmetric)
     (hsg : ∀ a b, 0 ≤ a → 0 ≤ b → T (a + b) = T a ∘ₗ T b)
-    (t : ι → ℝ) (ht : ∀ i, 0 ≤ t i) (ψ : ι → E) :
+    (t : ι → ℝ) (ht : ∀ i ∈ s, 0 ≤ t i) (ψ : ι → E) :
     0 ≤ (∑ i ∈ s, ∑ j ∈ s, ⟪ψ i, T (t i + t j) (ψ j)⟫_ℂ).re ∧
       (∑ i ∈ s, ∑ j ∈ s, ⟪ψ i, T (t i + t j) (ψ j)⟫_ℂ).im = 0 := by
   rw [reflection_positive s T hsym hsg t ht ψ, Complex.ofReal_re, Complex.ofReal_im]

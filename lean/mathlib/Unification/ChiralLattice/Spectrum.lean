@@ -12,7 +12,8 @@ N. Craig, "Hamiltonian Formulation of Chiral Lattice Gauge Theories" (2026), Eqs
    `u± = (1 ± v)/2` (p. S25).
 2. **The minimum (`low_ge_gamma`, `low_attains_gamma`).** For `0 < v` and `0 ≤ b`, the lower branch
    `E_low(r) = √(b² + u₊² r²) - u₋ r` (Eq. (S34) before the factor `δ`) is at least `b √v / u₊` for
-   every `r ≥ 0`, with equality at `r = u₋ b / (u₊ √v)` (p. S26). So `E_mir = (δ b/a) · 2√v/(1+v)`,
+   every `r ≥ 0`, with equality at `r = u₋ b / (u₊ √v)` (p. S26), which lies in `r ≥ 0` for
+   `v ≤ 1` (`kMir_nonneg`). So `E_mir = (δ b/a) · 2√v/(1+v)`,
    Eq. (7). `minimiser_pos`: for `0 < v < 1` and `b > 0` the minimiser is positive, so unequal speeds
    move the minimum off zero momentum.
 3. **The paper's numbers (`gamma_value`, `kmir_value`).** At `v = 0.19`, `b₀ = 0.218`,
@@ -39,15 +40,16 @@ open Matrix
 
 /-! ## Section 1: the helicity block -/
 
-/-- The charged `(R, L′)` block of Eq. (6) with `σ · k` replaced by an operator `S`. -/
-def chargedBlock {n : Type*} [Fintype n] [DecidableEq n] (S : Matrix n n ℝ) (b v : ℝ) :
-    Matrix (n ⊕ n) (n ⊕ n) ℝ :=
+/-- The charged `(R, L′)` block of Eq. (6) with `σ · k` replaced by an operator `S` over any
+commutative ring (`ℂ` for the Pauli matrices). -/
+def chargedBlock {n : Type*} [Fintype n] [DecidableEq n] {R : Type*} [CommRing R] (S : Matrix n n R) (b v : R) :
+    Matrix (n ⊕ n) (n ⊕ n) R :=
   Matrix.fromBlocks S (b • 1) (b • 1) (-v • S)
 
 /-- **The block on a helicity eigenvector.** If `S u = h u`, then `(α u, β u)` is mapped to
 `((h α + b β) u, (b α - v h β) u)`: the `2 × 2` matrix `[[h, b], [b, -v h]]`. -/
-theorem helicity_block {n : Type*} [Fintype n] [DecidableEq n] (S : Matrix n n ℝ) (b v h α β : ℝ)
-    (u : n → ℝ) (hu : S *ᵥ u = h • u) :
+theorem helicity_block {n : Type*} [Fintype n] [DecidableEq n] {R : Type*} [CommRing R]
+    (S : Matrix n n R) (b v h α β : R) (u : n → R) (hu : S *ᵥ u = h • u) :
     chargedBlock S b v *ᵥ Sum.elim (α • u) (β • u) =
       Sum.elim ((h * α + b * β) • u) ((b * α - v * h * β) • u) := by
   ext (i | i)
@@ -132,6 +134,12 @@ theorem low_attains_gamma {b v : ℝ} (hv : 0 < v) (hb : 0 ≤ b) :
   rw [hroot, Real.sqrt_sq (by positivity)]
   field_simp
   nlinarith [hv', hqq]
+
+/-- For `0 < v ≤ 1` and `b ≥ 0` the minimiser lies in `r ≥ 0`, where `low_ge_gamma` applies. -/
+theorem kMir_nonneg {b v : ℝ} (hv : 0 < v) (hv1 : v ≤ 1) (hb : 0 ≤ b) : 0 ≤ kMir b v := by
+  unfold kMir uMinus uPlus
+  have := Real.sqrt_pos.mpr hv
+  apply div_nonneg <;> [apply mul_nonneg; apply mul_nonneg] <;> first | linarith | positivity
 
 /-- The minimiser is positive when `0 < v < 1` and `0 < b`: unequal speeds move the minimum away from
 zero momentum. -/
@@ -230,7 +238,7 @@ theorem wilson_doubler_count {D : ℕ} (d₁ : ℝ → ℝ) (hnn : ∀ t, 0 ≤ 
       {fun _ => false} := by
     ext s; simp [wilson_lifts_doublers d₁ hnn h0 hπ]
   refine ⟨by rw [hset, Finset.card_singleton], ?_⟩
-  rw [Finset.filter_not, hset, Finset.card_univ_diff]
+  rw [Finset.filter_not, hset, Finset.card_univ_sdiff]
   simp
 
 /-- Eq. (10): the practical Dirac fermion has `a² E_D² = 1 + 2 ∑ (1 - cos kᵢ) ≥ 1`. -/
@@ -281,6 +289,7 @@ end Unification.ChiralLattice.Spectrum
 #print axioms Unification.ChiralLattice.Spectrum.gammaOf_eq
 #print axioms Unification.ChiralLattice.Spectrum.low_ge_gamma
 #print axioms Unification.ChiralLattice.Spectrum.low_attains_gamma
+#print axioms Unification.ChiralLattice.Spectrum.kMir_nonneg
 #print axioms Unification.ChiralLattice.Spectrum.minimiser_pos
 #print axioms Unification.ChiralLattice.Spectrum.gamma_value
 #print axioms Unification.ChiralLattice.Spectrum.gamma_lt_half
