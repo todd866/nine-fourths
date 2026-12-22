@@ -2,7 +2,7 @@
 
 22 December 2026. 224 pp.: an 8-page letter (pp. 1–8) and a 213-page supplement (S1–S213; PDF page = S page + 11).
 Done with OpenAI's GPT-Ada (letter, AI Use Disclosure, p. 7: "the supplement was primarily AI-written and
-human-edited"). Unrefereed. Format follows [OPENAI_94_CENSUS.md](OPENAI_94_CENSUS.md). The Lean is in
+human-edited"). Format follows [OPENAI_94_CENSUS.md](OPENAI_94_CENSUS.md). The Lean is in
 `lean/mathlib/Unification/ChiralLattice/` (`Gauge`, `Spectrum`, `Anomaly`, `PairedLattice`, `Reading`) and extends
 `Unification.PairingRead` (PR #442).
 
@@ -85,7 +85,7 @@ analogue of the paper's object, or for one part of the claim), **INPUT** (a name
 2. `Gauge.reflection_positive`: the reflection-positivity Gram sum is `‖Σⱼ T(tⱼ)ψⱼ‖²`.
 3. `PairedLattice.conj_siteProj` (Eq. (5)), `siteProj_mul_avgOver` and `dress_avgOver_univ` (the one-node projector of
    `PairingRead` is the product of the site projectors), `ideal_charpoly` and `ideal_vacuum` (Eq. (4)).
-4. `PairedLattice.read_energy`: reading the directions at a set `S` of sites of the paired vacuum gives energy
+4. `PairedLattice.read_energy`: reading the directions at a set `S` of sites of the paired vacuum gives mean energy
    `E₀ + δΣ_{j∈S}(1 − 1/|N j|)`, for every `D₀`.
 5. `PairedLattice.average_gap`: the gap survives averaging.
 6. `Spectrum.low_ge_gamma`, `low_attains_gamma`, `gamma_value`: the mirror threshold of Eq. (7) and its value.
@@ -95,11 +95,16 @@ analogue of the paper's object, or for one part of the claim), **INPUT** (a name
 
 ## 5. Ontology contact (`ChiralLattice/Reading.lean`)
 
-* `read_above_threshold`, `read_above_threshold_paper`: reading the pairing direction at any nonempty set of sites
-  (each with at least two directions) takes the paired vacuum above `E₀ + γ`, whatever `D₀` is, since
-  `b₀√v/u₊ < 1/2` (at the paper's numbers about 0.16).
-* `label_not_read_time`: the Hamiltonian's parameter, read as a count, is unending; every reader's count of registered
-  pairing directions ends at `Σⱼ log₂|N j|` (`readCount_ends`); by `RegistrationCore.no_shared_clock` they share no clock.
+* `read_cost_ge_half`: reading the pairing direction at any nonempty set of sites (each with at least two
+  directions) gives the paired vacuum mean energy at least `E₀ + δ/2` under `D_ideal`, for every `D₀`.
+  Corollary `read_above_threshold`, `read_above_threshold_paper`: this exceeds `E₀ + δb√v/u₊` whenever
+  `b√v/u₊ < 1/2`; at the paper's `b₀, v` the ratio is about 0.16. The `δ` of Eq. (4) is the `δ` of Eq. (7)
+  (letter pp. 3–4, both in lattice units). The threshold is taken at the paper's value, not derived from `D₀`, and the
+  statement is about the mean energy of one read state, not every low state.
+* `label_not_read_time`: a real parameter, read as a count, is unending; every count of registered pairing directions
+  indexed by it ends at `Σⱼ log₂|N j|` (`readCount_ends`); by `RegistrationCore.no_shared_clock` they share no clock.
+  This uses only the finiteness of the record. Instantiating `Metatime.unitary_change_without_records` on `D_ideal`
+  (reversible change with no record) is not done.
 * `read_tick_iff`: a reader's count advances exactly when a site with at least two directions is read for the first time.
 
 READING (stated once each, in the module docstring): the `t` of the paper is a label and each register keeps its own
@@ -111,7 +116,7 @@ to them is claimed.
 
 | # | Ref | Status | Note |
 | --- | --- | --- | --- |
-| C1 | Eq. (S33), p. S25 | CANDIDATE | Volume-uniform mirror exclusion through `0.995γ`. Unrefereed; constants at `10⁻⁴²⁴`. |
+| C1 | Eq. (S33), p. S25 | CANDIDATE | Volume-uniform mirror exclusion through `0.995γ`, at `g₀ ≤ 10⁻⁴²⁴`. |
 | C2 | S6D, p. S98ff | CANDIDATE | No finite set of local fields removes all propagator zeros (net Berry flux). |
 | C3 | S4–S5, S8B | CANDIDATE | 54 and 252 singlets at total momentum `3p`; handedness from the state selection. |
 | C4 | S7E | CANDIDATE | Twelve fermions recovered without holes in the proof-of-principle model. |

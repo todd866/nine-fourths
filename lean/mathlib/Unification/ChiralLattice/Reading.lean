@@ -10,17 +10,21 @@ import Unification.RegistrationCore
 
 **Proved.**
 
-1. **A registered pairing direction lies above the mirror threshold (`read_above_threshold`,
-   `read_above_threshold_paper`).** Read the pairing direction at any nonempty set of sites of the
-   paired vacuum, each with at least two directions. The energy rises by
-   `δ ∑_{j ∈ S} (1 - 1/|N j|) ≥ δ/2`. Whenever `b √v / u₊ < 1/2` this exceeds the mirror threshold
-   `δ b √v / u₊` of Eq. (7), whatever the fermion Hamiltonian `D₀` is; at the paper's numbers
-   `b₀ √v / u₊ < 0.1598`.
-2. **The Hamiltonian's parameter is not a reader's time (`labelCount_unending`, `readCount_ends`,
-   `label_not_read_time`).** Any schedule of reads of the lattice's pairing directions, indexed by
-   the Hamiltonian's parameter, gives a `RegistrationCore.TickCount`: the bits registered so far.
-   That count ends, at `∑ⱼ log₂ |N j|`. The parameter itself, read as a count, is unending. By
-   `RegistrationCore.no_shared_clock` the two share no clock.
+1. **A read costs at least half the rotor gap (`read_cost_ge_half`).** Read the pairing direction
+   at any nonempty set of sites of the paired vacuum, each with at least two directions. The mean
+   energy of the read state, under `D_ideal` of Eq. (4), is at least `E₀ + δ/2`, where `E₀` is the
+   eigenvalue of `D₀` on `Ω₀`; this holds for every `D₀`.
+   **Corollary (`read_above_threshold`, `read_above_threshold_paper`).** If `b √v / u₊ < 1/2`, that
+   mean energy exceeds `E₀ + δ b √v / u₊`, the mirror threshold of Eq. (7) in lattice units (the
+   `δ` of Eq. (4) is the `δ` of Eq. (7), letter pp. 3–4). The threshold is the paper's value
+   for `b, v`; it is not derived here from `D₀`. At the paper's numbers `b₀ √v / u₊ < 1/2`
+   (about 0.16).
+2. **The parameter, read as a count, shares no clock with a reader's count
+   (`labelCount_unending`, `readCount_ends`, `label_not_read_time`).** Any schedule of reads of the
+   lattice's pairing directions, indexed by a real parameter, gives a `RegistrationCore.TickCount`:
+   the bits registered so far. That count ends, at `∑ⱼ log₂ |N j|`. The parameter itself, read as a
+   count, is unending. By `RegistrationCore.no_shared_clock` the two share no clock. This uses only
+   the finiteness of the read record; the Hamiltonian enters through item 1.
 3. **A tick is a newly read site (`read_tick_iff`).** Between two parameter values the reader's count
    advances exactly when a site with at least two directions is read for the first time.
 
@@ -38,9 +42,8 @@ import Unification.RegistrationCore
 * *Chirality lives on what is not registered* (premises 5 and 6). The free lattice carries no net
   chirality (`Spectrum.net_chirality_zero`): a finite periodic record cannot hold a single
   handedness. The paper's chiral spectrum below the mirror threshold is carried by the paired
-  vacuum, whose pairing directions are unread. Registering any of them takes the paired vacuum above
-  the threshold (item 1). So the band where the record sees one handedness is the band where the
-  pairing directions stay unregistered: the chirality the record sees is held up by
+  vacuum, whose pairing directions are unread. Reading any of them from the paired vacuum costs more,
+  on average, than the threshold (item 1). The chirality the record sees is held up by
   high-dimensional content the record does not hold.
 -/
 
@@ -63,7 +66,23 @@ theorem half_le_site {j : J} (h : 2 ≤ Fintype.card (N j)) :
   have : 1 / (Fintype.card (N j) : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) h2
   linarith
 
-/-- **A registered pairing direction lies above the mirror threshold.** -/
+/-- **A read costs at least half the rotor gap.** Mean energy of the read paired vacuum. -/
+theorem read_cost_ge_half {V : (∀ j, N j) → Matrix F F ℂ} (hV : ∀ X, (V X)ᴴ * V X = 1)
+    {D₀ : Matrix F F ℂ} {Ω₀ : F → ℂ} {E₀ : ℝ} (hD : D₀ *ᵥ Ω₀ = (E₀ : ℂ) • Ω₀)
+    (hΩ : star Ω₀ ⬝ᵥ Ω₀ = 1) {δ : ℝ} (hδ : 0 < δ)
+    {β : Type*} [Fintype β] [DecidableEq β] (blk : (∀ j, N j) × F → β) (S : Finset J)
+    (hS : S.Nonempty) (hblk : ∀ p q, blk p = blk q ↔ ∀ k ∈ S, p.1 k = q.1 k)
+    (hN : ∀ j ∈ S, 2 ≤ Fintype.card (N j)) :
+    E₀ + δ / 2 ≤ idealEnergy V D₀ δ (pinch blk (vacuumState hV hΩ).mat) := by
+  rw [read_energy hV hD hΩ δ blk S hblk]
+  obtain ⟨j₀, hj₀⟩ := hS
+  have hnn : ∀ j ∈ S, (0 : ℝ) ≤ 1 - 1 / (Fintype.card (N j) : ℝ) :=
+    fun j hj => le_trans (by norm_num) (half_le_site (hN j hj))
+  have hsum : (1 : ℝ) / 2 ≤ ∑ j ∈ S, (1 - 1 / (Fintype.card (N j) : ℝ)) :=
+    (half_le_site (hN j₀ hj₀)).trans (Finset.single_le_sum hnn hj₀)
+  nlinarith
+
+/-- **Corollary: a read lies above the mirror threshold** whenever `b √v / u₊ < 1/2`. -/
 theorem read_above_threshold {V : (∀ j, N j) → Matrix F F ℂ} (hV : ∀ X, (V X)ᴴ * V X = 1)
     {D₀ : Matrix F F ℂ} {Ω₀ : F → ℂ} {E₀ : ℝ} (hD : D₀ *ᵥ Ω₀ = (E₀ : ℂ) • Ω₀)
     (hΩ : star Ω₀ ⬝ᵥ Ω₀ = 1) {δ : ℝ} (hδ : 0 < δ) {b v : ℝ} (hγ : gammaOf b v < 1 / 2)
@@ -71,14 +90,9 @@ theorem read_above_threshold {V : (∀ j, N j) → Matrix F F ℂ} (hV : ∀ X, 
     (hS : S.Nonempty) (hblk : ∀ p q, blk p = blk q ↔ ∀ k ∈ S, p.1 k = q.1 k)
     (hN : ∀ j ∈ S, 2 ≤ Fintype.card (N j)) :
     E₀ + δ * gammaOf b v < idealEnergy V D₀ δ (pinch blk (vacuumState hV hΩ).mat) := by
-  rw [read_energy hV hD hΩ δ blk S hblk]
-  obtain ⟨j₀, hj₀⟩ := hS
-  have hnn : ∀ j ∈ S, (0 : ℝ) ≤ 1 - 1 / (Fintype.card (N j) : ℝ) :=
-    fun j hj => le_trans (by norm_num) (half_le_site (hN j hj))
-  have hsum : (1 : ℝ) / 2 ≤ ∑ j ∈ S, (1 - 1 / (Fintype.card (N j) : ℝ)) :=
-    (half_le_site (hN j₀ hj₀)).trans (Finset.single_le_sum hnn hj₀)
+  have h := read_cost_ge_half hV hD hΩ hδ blk S hS hblk hN
   have : δ * gammaOf b v < δ * (1 / 2) := mul_lt_mul_of_pos_left hγ hδ
-  nlinarith
+  linarith
 
 /-- At the paper's numbers (`b₀ = 0.218`, `v = 0.19`, Eq. (S32)). -/
 theorem read_above_threshold_paper {V : (∀ j, N j) → Matrix F F ℂ} (hV : ∀ X, (V X)ᴴ * V X = 1)
@@ -154,6 +168,7 @@ end Unification.ChiralLattice.Reading
 end
 
 #print axioms Unification.ChiralLattice.Reading.half_le_site
+#print axioms Unification.ChiralLattice.Reading.read_cost_ge_half
 #print axioms Unification.ChiralLattice.Reading.read_above_threshold
 #print axioms Unification.ChiralLattice.Reading.read_above_threshold_paper
 #print axioms Unification.ChiralLattice.Reading.logb_card_nonneg
