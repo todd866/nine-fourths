@@ -7,8 +7,8 @@ import Unification.Geometry.NormalJet
 
 At a point, the slice orthogonal to a rest frame `u` has scalar curvature `2 G(u,u)`
 (`GaussPoint.gauss_scalar`). It changes with the boost. This file says when those curvatures are
-bounded, and recovers a symmetric tensor from ten frames. `Whole.einstein_within_window` uses the
-ten frames. Section AN of `docs/archive/REGISTRATION_HEAT_LOG.md`.
+bounded, and recovers a symmetric tensor from ten frames. Section AN of
+`docs/archive/REGISTRATION_HEAT_LOG.md`.
 
 * `slice_window_bounded_iff`: the slices' curvatures are bounded over all rest frames exactly when
   the Einstein tensor is a multiple of the metric. Otherwise no ball of fixed radius is small in
@@ -24,8 +24,6 @@ namespace Unification.RegistrationCore.BoostedDeficit
 open Matrix
 open Unification.Geometry
 open Unification.Geometry.GaussPoint
-open Unification.Geometry.NormalJet (polyVolume polyArea poly_deficit_bound polyArea_zero
-  polyVolume_zero)
 open Unification.Geometry.SmallBall
 open Unification.Geometry.StaticConformal
 open Unification.Geometry.StaticWitness

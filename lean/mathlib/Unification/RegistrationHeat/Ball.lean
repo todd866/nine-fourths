@@ -12,9 +12,13 @@ on both. Every space here is finite.
 * `Ball.books`: the entanglement the links lose is the heat the matter takes less the waste. The waste is how far the
   matter ends from `ρ` plus the correlation left between matter and links. It is never negative, and it is positive as
   soon as any heat moves. This is Landauer's floor with both of its loss terms written out.
-* `Ball.waste_le`: if the exchange conserves energy (`Ball.Conserves r`, with `r` the matter's temperature over the
-  links'), at most the share `1 - r` of the heat is wasted. This is Carnot's bound. The waste goes to zero as links and
-  matter come to one temperature. At exactly one temperature no heat moves.
+* `Ball.gained_eq`: the entropy the matter gains is what the links lose plus that correlation. It is never more than the
+  heat.
+* `Ball.unbalanced_eq`: the heats of matter and links, each over its own temperature, add up to the waste plus how far the
+  links end from their start. So if the two heats balance, nothing is wasted.
+* `Ball.waste_le`: if the links give `r` times the heat that the matter takes (`Ball.Conserves r`), at most the share `1 - r`
+  of the heat is wasted. When energy is conserved `r` is the matter's temperature over the links', and this is Carnot's
+  bound. At `r = 1` no heat moves.
 * `Ball.blind_reading`: a reading of the matter that is additive, cannot tell where along the matter's own flow it is
   taken, and leaves alone what that flow leaves alone, is unique. It does not change the heat, and the entropy it
   creates is at most the waste.
@@ -132,6 +136,13 @@ def linkHeat : ℝ := modEnergy B.ρL (B.links u) - modEnergy B.ρL B.ρL
 /-- What is wasted: how far the matter ends from `ρ`, plus the correlation left between matter and links. -/
 def waste : ℝ := quantumRelEnt (B.matter u) B.ρ + CutStationarity.mutualInfo (B.after u)
 
+/-- What the exchange leaves unbalanced: the heat of the matter and the heat of the links, each over its own
+temperature. -/
+def unbalanced : ℝ := B.heat u + B.linkHeat u
+
+/-- The entropy the matter gains. -/
+def gained : ℝ := vonNeumannEntropy (B.matter u) - vonNeumannEntropy B.ρ
+
 /-- The whole ball holds as much entropy after the exchange as before. -/
 theorem entropy_after : vonNeumannEntropy (B.after u) = vonNeumannEntropy (kronDensity B.ρL B.ρ) :=
   vonNeumann_unitaryConj _ _
@@ -146,6 +157,29 @@ theorem books : B.linksLost u = B.heat u - B.waste u := by
   linarith
 
 theorem waste_nonneg : 0 ≤ B.waste u := add_nonneg (relEnt_nonneg B.faithful _) (mutualInfo_nonneg _)
+
+/-- **What the matter gains is what the links lose and what the two share afterwards**, because the exchange is
+reversible. -/
+theorem gained_eq : B.gained u = B.linksLost u + CutStationarity.mutualInfo (B.after u) := by
+  have h : B.gained u = B.heat u - quantumRelEnt (B.matter u) B.ρ := first_law B.ρ (B.matter u)
+  rw [h, B.books u, waste]; ring
+
+/-- The matter gains at least what the links lose and at most the heat. -/
+theorem gained_bounds : B.linksLost u ≤ B.gained u ∧ B.gained u ≤ B.heat u := by
+  have h : B.gained u = B.heat u - quantumRelEnt (B.matter u) B.ρ := first_law B.ρ (B.matter u)
+  exact ⟨by linarith [B.gained_eq u, mutualInfo_nonneg (B.after u)], by linarith [relEnt_nonneg B.faithful (B.matter u)]⟩
+
+/-- **What is left unbalanced** is the waste and how far the links end from their start. That second part is not wasted: the
+links could still give it back as work. -/
+theorem unbalanced_eq : B.unbalanced u = B.waste u + quantumRelEnt (B.links u) B.ρL := by
+  have h1 := first_law B.ρL (B.links u)
+  have h2 := B.books u
+  unfold linksLost at h2
+  unfold unbalanced linkHeat
+  linarith
+
+theorem waste_le_unbalanced : B.waste u ≤ B.unbalanced u := by
+  linarith [B.unbalanced_eq u, relEnt_nonneg B.ρL_faithful (B.links u)]
 
 /-- Something is wasted as soon as any heat moves. -/
 theorem waste_pos (h : B.heat u ≠ 0) : 0 < B.waste u := by
@@ -173,26 +207,20 @@ theorem heat_bounded : ∃ K, ∀ u, |B.heat u| ≤ K :=
 
 /-! ### Carnot's bound -/
 
-/-- The exchange conserves energy in the mean. Up to constants, `-log ρL` is the links' energy over their temperature
-and `-log ρ` the matter's over its own, so `r` is the matter's temperature over the links'. Links that start fully
-mixed have `r = 0`, and then the bound below says nothing. -/
+/-- The links give `r` times what the matter takes, each heat over its own temperature. If the exchange conserves energy in
+the mean, `r` is the matter's temperature over the links'. The condition alone does not say which it is: a difference of
+temperature and energy that comes from elsewhere look the same here. Links that start fully mixed have `r = 0`, and then the
+bound below says nothing. -/
 def Conserves (r : ℝ) : Prop := ∀ u, B.linkHeat u + r * B.heat u = 0
 
 variable {B} {r : ℝ}
 
-/-- **What is wasted when energy is conserved**, exactly: the share `1 - r` of the heat, less how far the links end from
-their start. That second part is not wasted: the links could still give it back as work. -/
-theorem waste_eq (h : B.Conserves r) : B.waste u = (1 - r) * B.heat u - quantumRelEnt (B.links u) B.ρL := by
-  have h1 := first_law B.ρL (B.links u)
-  have h2 := B.books u
-  have h3 := h u
-  unfold linksLost at h2
-  unfold linkHeat at h3
-  linarith
+theorem unbalanced_of_conserves (h : B.Conserves r) : B.unbalanced u = (1 - r) * B.heat u := by
+  unfold unbalanced; linarith [h u]
 
 /-- **Carnot's bound.** At most the share `1 - r` of the heat is wasted. -/
-theorem waste_le (h : B.Conserves r) : B.waste u ≤ (1 - r) * B.heat u := by
-  linarith [waste_eq u h, relEnt_nonneg B.ρL_faithful (B.links u)]
+theorem waste_le (h : B.Conserves r) : B.waste u ≤ (1 - r) * B.heat u :=
+  (B.waste_le_unbalanced u).trans_eq (unbalanced_of_conserves u h)
 
 /-- Heat goes from the hotter links to the matter. -/
 theorem heat_nonneg (h : B.Conserves r) (hr : r < 1) : 0 ≤ B.heat u :=

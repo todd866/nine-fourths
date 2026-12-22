@@ -1,27 +1,30 @@
-import Unification.RegistrationHeat.Whole
+import Unification.RegistrationHeat.WholeField
+import Unification.RegistrationHeat.LinkHamiltonian
 import Unification.RegistrationHeat.FoldThermo
 
 /-!
-# What the assumptions say at one point, and a whole made of prime oscillators (a consistency check only)
+# What the assumptions say at one point, and a universe of dust made of prime oscillators (a consistency check only)
 
-**Given.** Links and matter are two copies of one finite system, the matter at coldness `β` and the links a little
-hotter. In each frame the two copies trade places with some weight (`TwoCopies.part`). That conserves energy.
+**Given.** Links and matter are two copies of one finite system, the matter at coldness `β` and the links a little hotter. In
+each frame the two copies trade places with some weight (`TwoCopies.part`). That conserves energy.
 
-**Proved.** `Whole.whole_iff`: at a single point a whole with all three assumptions can be found exactly when Einstein's
-equation holds and no rest frame sees negative energy. Its matter can be the oscillators of any finite set of primes, at
-any coldness (premise 4). `Whole.prime_whole`: dust is one case, in every dimension from two up.
+**Proved.**
+* `Whole.whole_iff`: at a single point a whole that meets the assumptions can be found exactly when Einstein's equation holds
+  and no rest frame sees negative energy. Its matter can be the oscillators of any finite set of primes, at any coldness
+  (premise 4).
+* `Whole.dust_universe`: the assumptions of `field_equation_of_links` hold together at every point of a chart, for the dust of
+  Einstein's static universe. The dust is no multiple of the metric (`dust_not_smul`).
 
-**Not shown.** The example is fitted. Its curvature is chosen to match its matter, the size of each ball is chosen to
-match the heat of a full trade, and the exchange of each frame is chosen to move the heat that frame asks for. It shows
-that the assumptions can hold together. It is no evidence that they do. That the links are a second copy of the matter
-is a choice too.
+**Not shown.** The example is fitted. Its metric is chosen beforehand, the size of each ball is chosen to match the heat of a
+full trade, and the exchange of each frame is chosen to move the heat that frame asks for. It shows that the assumptions can
+hold together. It is no evidence that they do. That the links are a second copy of the matter is a choice too.
 -/
 
 namespace Unification.RegistrationCore.Whole
 
 open Matrix Filter Topology MeasurementAsErasure ModularFlow EntropyFirstLaw FoldThermo
 open Unification.EntanglementEquilibrium
-open Unification.Jacobson (minkowskiMatrix)
+open Unification.Jacobson (minkowskiMatrix minkowskiMatrix_isSymm)
 open scoped Kronecker
 
 noncomputable section
@@ -164,81 +167,168 @@ theorem gap_pos (hE : ∃ c e, E c ≠ E e) (hβ : 0 < β) (hr : r < 1) : 0 < ga
   have : gap E β r = modEnergy (gibbs E β) (gibbs E (r * β)) - modEnergy (gibbs E β) (gibbs E β) := rfl
   linarith
 
-/-- A ball of any weight. -/
-theorem exists_weight (hd : 2 ≤ d) {x : ℝ} (hx : 0 < x) : ∃ ℓ, 0 < ℓ ∧ areaDeficitCoefficient d ℓ = x := by
+/-- The heat of the full trade is bounded, whatever the ratio. -/
+theorem gap_bounded : ∃ K, ∀ r, gap E β r ≤ K :=
+  ⟨_, fun r => (le_abs_self _).trans ((abs_sub _ _).trans (add_le_add
+    (CutStationarity.charge_bound (gibbs E (r * β)) (modHam (gibbs E β)))
+    (CutStationarity.charge_bound (gibbs E β) (modHam (gibbs E β)))))⟩
+
+/-- A ball of any weight, small if the weight is small. -/
+theorem exists_weight (hd : 2 ≤ d) : ∃ size : ℝ → ℝ, Tendsto size (𝓝 0) (𝓝 0) ∧
+    ∀ x, 0 < x → 0 < size x ∧ areaDeficitCoefficient d (size x) = x := by
   have hc := areaDeficitCoefficient_pos hd one_pos
-  refine ⟨(x / areaDeficitCoefficient d 1) ^ ((d : ℝ)⁻¹), by positivity, ?_⟩
-  have e : ∀ ℓ, areaDeficitCoefficient d ℓ = areaDeficitCoefficient d 1 * ℓ ^ d := fun ℓ => by
-    unfold areaDeficitCoefficient; ring
-  rw [e, Real.rpow_inv_natCast_pow (by positivity) (by omega), mul_div_cancel₀ _ hc.ne']
+  have hd0 : (0 : ℝ) < (d : ℝ)⁻¹ := inv_pos.mpr (by exact_mod_cast (by omega : 0 < d))
+  refine ⟨fun x => (x / areaDeficitCoefficient d 1) ^ ((d : ℝ)⁻¹), ?_, fun x hx => ⟨by positivity, ?_⟩⟩
+  · exact ((continuous_id.div_const _).rpow_const fun _ => Or.inr hd0.le).tendsto' 0 0 (by
+      rw [id, zero_div, Real.zero_rpow hd0.ne'])
+  · have e : ∀ ℓ, areaDeficitCoefficient d ℓ = areaDeficitCoefficient d 1 * ℓ ^ d := fun ℓ => by
+      unfold areaDeficitCoefficient; ring
+    rw [e, Real.rpow_inv_natCast_pow (by positivity) (by omega), mul_div_cancel₀ _ hc.ne']
 
 end TwoCopies
 
 open TwoCopies
 
-/-- **What the assumptions say at one point.** A whole with all three can be found exactly when Einstein's equation
-holds and no rest frame sees negative energy. Its matter can be the oscillators of any finite set of primes, at any
-coldness. -/
+/-- **What the assumptions say at one point.** A whole that meets both, whose heat `T` gives and whose links are the hotter
+side, can be found exactly when Einstein's equation holds and no rest frame sees negative energy. Its balls shrink to the
+point, and its matter can be the oscillators of any finite set of primes, at any coldness. -/
 theorem whole_iff {d : ℕ} (hd : 2 ≤ d) {S : Finset Nat.Primes} (hS : S.Nonempty) {N : ℕ} (hN : 1 ≤ N) {β : ℝ}
-    (hβ : 0 < β) {G T : Matrix (Fin d) (Fin d) ℝ} (hG : G.IsSymm) (hT : T.IsSymm) {ħ η : ℝ} (hħ : 0 < ħ)
-    (hη : 0 < η) :
-    (∃ W : Whole d (fun _ => Config S N) (fun _ => Config S N), (∀ n, (W.ball n).ρ = gibbs (cutEnergy S N) β) ∧
-      (W.G = G ∧ W.T = T ∧ W.ħ = ħ ∧ W.η = η) ∧ W.Area ∧ W.Charge ∧ W.OneTemperature) ↔
-    (∃ Λ : ℝ, G + Λ • minkowskiMatrix d = (8 * Real.pi * Unification.Jacobson.newtonG ħ η) • T) ∧
-      ∀ u, IsRestFrame u → 0 ≤ u ⬝ᵥ (T *ᵥ u) := by
+    (hβ : 0 < β) {G T : Matrix (Fin d) (Fin d) ℝ} (hG : G.IsSymm) {ħ η Λ : ℝ} (hħ : 0 < ħ) (hη : 0 < η) :
+    (∃ W : Whole d (fun _ => Config S N) (fun _ => Config S N), (∀ n, (W n).ρ = gibbs (cutEnergy S N) β) ∧
+      Tendsto (fun n => (W n).ℓ) atTop (𝓝 0) ∧ W.Area η G Λ ∧ W.Reads ħ T ∧ W.Balanced ∧ W.LinksHotter) ↔
+    G + Λ • minkowskiMatrix d = α ħ η • T ∧ ∀ u, IsRestFrame u → 0 ≤ u ⬝ᵥ (T *ᵥ u) := by
   constructor
-  · rintro ⟨W, -, ⟨rfl, rfl, rfl, rfl⟩, a, c, o⟩
-    obtain ⟨Λ, -, h⟩ := W.einstein hd a c (W.spent_of_oneTemperature hd c o)
-    exact ⟨⟨Λ, h⟩, fun u hu => W.energy_nonneg hd c o hu⟩
-  rintro ⟨⟨Λ, h⟩, hpos⟩
+  · rintro ⟨W, -, -, area, reads, balanced, hot⟩
+    exact ⟨(reads_iff hd hħ hη hG area (balanced.spent hd)).mp reads, fun u hu => hot.energy_nonneg hd hħ reads hu⟩
+  rintro ⟨h, hpos⟩
+  have hT : T.IsSymm := by
+    rw [← inv_smul_smul₀ (α_pos hħ hη).ne' T, ← h]
+    exact (hG.add ((minkowskiMatrix_isSymm d).smul _)).smul _
   -- the ratio of the temperatures at cut `n`, the heat of the full trade, and a ball of a small part of that weight
   let r : ℕ → ℝ := fun n => 1 - 1 / ((n : ℝ) + 1)
   have hr : ∀ n, r n < 1 := fun n => sub_lt_self _ (by positivity)
   let g : ℕ → ℝ := fun n => gap (cutEnergy S N) β (r n)
   have hg : ∀ n, 0 < g n := fun n => gap_pos _ _ _ (cutEnergy_nonconst hS hN) hβ (hr n)
-  choose ℓ hℓ hw using fun n : ℕ => exists_weight hd (div_pos (hg n) n.cast_add_one_pos)
-  let W : Whole d (fun _ => Config S N) (fun _ => Config S N) :=
-    ⟨fun n => twinBall (cutEnergy S N) β (r n) (hℓ n) fun u => Set.projIcc 0 1 zero_le_one
-      (2 * Real.pi / ħ * (u ⬝ᵥ (T *ᵥ u)) / (n + 1)), fun _ => Λ, G, T, hG, hT, ħ, hħ, η, hη⟩
-  have charge : W.Charge := fun u hu => by
+  have hg0 : ∀ n : ℕ, 0 < g n / (n + 1) := fun n => div_pos (hg n) n.cast_add_one_pos
+  obtain ⟨size, hs, hw⟩ := exists_weight (d := d) hd
+  let W : Whole d (fun _ => Config S N) (fun _ => Config S N) := fun n =>
+    twinBall (cutEnergy S N) β (r n) (hw _ (hg0 n)).1 fun u => Set.projIcc 0 1 zero_le_one
+      (2 * Real.pi / ħ * (u ⬝ᵥ (T *ᵥ u)) / (n + 1))
+  have hW : ∀ n, W.w n = g n / (n + 1) := fun n => (hw _ (hg0 n)).2
+  have small : Tendsto (fun n => (W n).ℓ) atTop (𝓝 0) := by
+    obtain ⟨K, hK⟩ := gap_bounded (cutEnergy S N) β
+    refine hs.comp (squeeze_zero (fun n => (hg0 n).le) (fun n => ?_)
+      (by simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul K))
+    rw [← div_eq_mul_inv]
+    exact div_le_div_of_nonneg_right (hK _) n.cast_add_one_pos.le
+  have reads : W.Reads ħ T := ⟨hT, fun u hu => by
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually_ge_atTop (2 * Real.pi / ħ * (u ⬝ᵥ (T *ᵥ u)))]
       with n hn
     have h0 : 0 ≤ 2 * Real.pi / ħ * (u ⬝ᵥ (T *ᵥ u)) := by have := hpos u hu; positivity
-    have h1 : (W.ball n).heat u = 2 * Real.pi / ħ * (u ⬝ᵥ (T *ᵥ u)) / (n + 1) * g n := by
+    have h1 : (W n).heat u = 2 * Real.pi / ħ * (u ⬝ᵥ (T *ᵥ u)) / (n + 1) * g n := by
       refine (twinBall_heat _ _ _ _ _ u).trans ?_
       rw [Set.projIcc_of_mem zero_le_one ⟨by positivity, (div_le_one (by positivity)).mpr (by linarith)⟩]
-    show 0 = ħ / (2 * Real.pi) * (W.ball n).heat u / W.w n - u ⬝ᵥ (T *ᵥ u)
-    rw [h1, show W.w n = g n / (n + 1) from hw n]
+    rw [heatErr, h1, hW]
     have := (hg n).ne'; have := Real.pi_ne_zero
     field_simp
-    ring
-  have one : W.OneTemperature := ⟨r, fun n => twinBall_conserves _ _ _ _ _, hr, by
-    simpa only [sub_zero] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_sub 1⟩
-  exact ⟨W, fun _ => rfl, ⟨rfl, rfl, rfl, rfl⟩, ((W.third_iff hd).1 charge
-    (W.spent_of_oneTemperature hd charge one)).mpr ⟨Λ, tendsto_const_nhds, h⟩, charge, one⟩
+    ring⟩
+  have own : ∀ n, (W n).Conserves (r n) := fun n => twinBall_conserves _ _ _ _ _
+  have balanced : W.Balanced := balanced_of_ratio hħ reads own (by
+    simpa only [sub_zero] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_sub 1)
+  exact ⟨W, fun _ => rfl, small, ((third_iff hd hħ hη hG hT).1 reads (balanced.spent hd)).mpr h, reads, balanced,
+    r, hr, fun n u => (own n u).le⟩
+
+/-! ## A universe filled with dust -/
 
 /-- Dust at rest. -/
 def dust (d : ℕ) : Matrix (Fin d) (Fin d) ℝ := diagonal fun i => if i.val = 0 then 1 else 0
 
-/-- **Dust carried by prime oscillators**, in every dimension from two up: matter that is not a multiple of the
-metric. -/
-theorem prime_whole {d : ℕ} (hd : 2 ≤ d) {S : Finset Nat.Primes} (hS : S.Nonempty) {N : ℕ} (hN : 1 ≤ N) {β : ℝ}
-    (hβ : 0 < β) : ∃ W : Whole d (fun _ => Config S N) (fun _ => Config S N),
-      (∀ n, (W.ball n).ρ = gibbs (cutEnergy S N) β) ∧ W.T = dust d ∧ (¬ ∃ c : ℝ, W.T = c • minkowskiMatrix d) ∧
-        W.Area ∧ W.Charge ∧ W.OneTemperature := by
-  have hs : (dust d).IsSymm := isSymm_diagonal _
-  obtain ⟨W, hρ, ⟨-, hT, -⟩, h⟩ := (whole_iff hd hS hN hβ (hs.smul (8 * Real.pi * Unification.Jacobson.newtonG 1 1)) hs
-    one_pos one_pos).mpr ⟨⟨0, by rw [zero_smul, add_zero]⟩, fun u _ => Finset.sum_nonneg fun i _ => by
-      rw [dust, mulVec_diagonal]; split <;> nlinarith [mul_self_nonneg (u i)]⟩
-  refine ⟨W, hρ, hT, ?_, h⟩
+/-- Dust is matter that no multiple of the metric can stand for. -/
+theorem dust_not_smul {d : ℕ} (hd : 2 ≤ d) {ρ₀ : ℝ} (hρ : ρ₀ ≠ 0) : ¬ ∃ c : ℝ, ρ₀ • dust d = c • minkowskiMatrix d := by
   rintro ⟨c, hc⟩
-  rw [hT] at hc
   have h0 := congrFun (congrFun hc ⟨0, by omega⟩) ⟨0, by omega⟩
   have h1 := congrFun (congrFun hc ⟨1, by omega⟩) ⟨1, by omega⟩
   simp [dust, minkowskiMatrix] at h0 h1
-  linarith
+  exact hρ (by linarith)
+
+open Unification.Geometry Unification.Geometry.StaticConformal Unification.Geometry.StaticWitness LinkHamiltonian LinkCone
+open AreaMetricLorentz LinkMetricField
+open Unification.Geometry.ConformalFRW (δ ev_C)
+
+/-- Components in the frame of a clock at rest. -/
+theorem frame_eq {n : ℕ} (U V : Scalar (n + 1)) (p : Vec (n + 1)) (M : Fin (n + 1) → Fin (n + 1) → ℝ) :
+    frame U V p M = (diagonal fun a => (scale U V p a)⁻¹)ᵀ * of M * diagonal fun a => (scale U V p a)⁻¹ := by
+  ext a b
+  rw [diagonal_transpose, mul_diagonal, diagonal_mul, frame, of_apply, div_eq_mul_inv, mul_inv]; ring
+
+theorem frameEin_eq {n : ℕ} (U V : Scalar (n + 1)) (p : Vec (n + 1)) : frameEin U V p =
+    (diagonal fun a => (scale U V p a)⁻¹)ᵀ * atPoint p (Curvature.einsteinTrace (confStatic U V)) *
+      diagonal fun a => (scale U V p a)⁻¹ := by
+  have : of (einC U V 0 p) = atPoint p (Curvature.einsteinTrace (confStatic U V)) := by
+    ext b c
+    rw [of_apply, einC, zero_mul, add_zero, Curvature.einsteinTrace_eq, atPoint, Unification.Geometry.einsteinTensor,
+      map_sub, map_mul, map_mul, ev_C]
+  rw [frameEin, frame_eq, this]
+
+/-- **The assumptions of `field_equation_of_links` hold together for a universe filled with dust**, at every point of a chart:
+Einstein's static universe of radius `a`, with `ħ = η = 1` and `Λ = 1/a²`. Links and matter are the oscillators of any finite
+set of primes, the matter at any one coldness. The heat reads dust of density `ρ₀`. -/
+theorem dust_universe {P : Finset Nat.Primes} (hP : P.Nonempty) {N : ℕ} (hN : 1 ≤ N) {β : ℝ} (hβ : 0 < β) {a : ℝ}
+    (ha : a ≠ 0) : ∃ (S : LinkField) (F : Vec 4 → Matrix (Fin 4) (Fin 4) ℝ)
+      (W : Vec 4 → Whole 4 (fun _ => Config P N) (fun _ => Config P N)) (ρ₀ : ℝ), 0 < ρ₀ ∧ ∀ p, S.Frame 1 p (F p) ∧
+        (W p).Links 1 ((F p)ᵀ * atPoint p (Curvature.einsteinTrace (S.metric one_pos)) * F p) (S.ruleAt p (F p)) (1 / a ^ 2) ∧
+        (W p).Balanced ∧ (W p).LinksHotter ∧ (W p).Reads 1 (ρ₀ • dust 4) ∧ ∀ n, (W p n).ρ = gibbs (cutEnergy P N) β := by
+  have hα := α_pos (ħ := 1) (η := 1) one_pos one_pos
+  set ρ₀ := 2 / a ^ 2 / α 1 1
+  have hρ : α 1 1 * ρ₀ = 2 / a ^ 2 := mul_div_cancel₀ _ hα.ne'
+  have hρ0 : 0 < ρ₀ := div_pos (by positivity) hα
+  set V : Scalar (3 + 1) := esuV (n := 3) a
+  set F : Vec 4 → Matrix (Fin 4) (Fin 4) ℝ := fun p => diagonal fun b => (scale 0 V p b)⁻¹
+  -- curvature and stress in the frame at rest
+  have hT : ∀ p, frameT 0 V (esuT a ρ₀) p = ρ₀ • dust 4 := fun p => by
+    ext b c
+    rw [esuT, frameT_fluid]
+    fin_cases b <;> fin_cases c <;> simp [dust, δ]
+  have hG : ∀ p, frameEin 0 V p + (1 / a ^ 2) • minkowskiMatrix 4 = α 1 1 • (ρ₀ • dust 4) := fun p => by
+    rw [← hT p, frameEin_of_einstein (esu_einstein_three ha hρ p), sub_add_cancel]
+  have sG : ∀ p, (frameEin 0 V p).IsSymm := fun p => by
+    rw [frameEin_eq]; exact frame_symm (einsteinTrace_symm _) p _
+  -- the links of the metric, and the view of a clock at rest
+  have hu : ∀ p, IsUnit (F p).det := fun p => (isUnit_iff_isUnit_det _).1 (by
+    rw [isUnit_diagonal, Pi.isUnit_iff]; exact fun b => (inv_ne_zero (scale_pos 0 V p b).ne').isUnit)
+  have hF : ∀ p, (F p)ᵀ * gAt (confStatic 0 V) p * F p = minkowskiMatrix 4 := fun p =>
+    (frame_eq _ _ _ _).symm.trans (frame_metric p)
+  have hm : ∀ p, IsLorentzian (gAt (confStatic 0 V) p) := fun p => ⟨(F p)⁻¹, isUnit_nonsing_inv_det _ (hu p), by
+    rw [← hF p]
+    calc _ = (F p * (F p)⁻¹)ᵀ * gAt (confStatic 0 V) p * (F p * (F p)⁻¹) := by
+          rw [mul_nonsing_inv _ (hu p), transpose_one, Matrix.one_mul, Matrix.mul_one]
+      _ = _ := by simp only [transpose_mul, Matrix.mul_assoc]⟩
+  obtain ⟨S, hS⟩ := (LinkField.metric_iff one_pos _).1 hm
+  have hFr : ∀ p, S.Frame 1 p (F p) := fun p => (S.frame_iff one_pos).2 ⟨hu p, by rw [hS]; exact hF p⟩
+  -- a whole at each point
+  choose W hρW small area reads balanced hot using fun p => (whole_iff (d := 4) (by norm_num) hP hN hβ (sG p) (T := ρ₀ • dust 4)
+    one_pos one_pos).mpr ⟨hG p, fun u _ => by
+      rw [smul_mulVec, dotProduct_smul]
+      exact mul_nonneg hρ0.le (Finset.sum_nonneg fun i _ => by
+        rw [dust, mulVec_diagonal]; split <;> nlinarith [mul_self_nonneg (u i)])⟩
+  refine ⟨S, F, W, ρ₀, hρ0, fun p => ⟨hFr p, ?_, balanced p, hot p, reads p, hρW p⟩⟩
+  rw [links_iff_area one_pos (LinkField.counts_area (hFr p)) (small p), hS, ← frameEin_eq]
+  exact area p
+
+/-- The example meets the assumptions of the theorem word for word, and the field equation it gives has dust as its source. -/
+example {P : Finset Nat.Primes} (hP : P.Nonempty) {a : ℝ} (ha : a ≠ 0) :
+    ∃ (S : LinkField) (T : Tensor 4) (F : Vec 4 → Matrix (Fin 4) (Fin 4) ℝ) (ρ₀ : ℝ), 0 < ρ₀ ∧
+      (∀ p, (F p)ᵀ * atPoint p T * F p = ρ₀ • dust 4) ∧ ∀ p a' b, ev p (Curvature.einsteinTrace (S.metric one_pos) a' b) +
+        1 / a ^ 2 * ev p ((S.metric one_pos).g a' b) = 8 * Real.pi * Unification.Jacobson.newtonG 1 1 * ev p (T a' b) := by
+  obtain ⟨S, F, W, ρ₀, hρ, h⟩ := dust_universe hP le_rfl one_pos ha
+  obtain ⟨T, -, -, reads, hE⟩ := field_equation_of_links (U := Set.univ) S one_pos one_pos W F (fun p _ => (h p).1)
+    (fun p _ => (h p).2.1) fun p _ => (h p).2.2.1
+  exact ⟨S, T, F, ρ₀, hρ, fun p => ((reads p trivial _).mp (h p).2.2.2.2.1).symm, fun p => hE p trivial⟩
 
 end
 
 end Unification.RegistrationCore.Whole
+
+#print axioms Unification.RegistrationCore.Whole.whole_iff
+#print axioms Unification.RegistrationCore.Whole.dust_universe
