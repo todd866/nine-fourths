@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,550 files**, **43,935 theorems and lemmas**, **902,293 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,553 files**, **43,984 theorems and lemmas**, **903,333 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,310 files, 39,415 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 1,313 files, 39,464 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,310 files, 39,415 theorems/lemmas, 799,577 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (1,313 files, 39,464 theorems/lemmas, 800,614 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -567,6 +567,8 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`KineticExchange.lean`](../lean/mathlib/Unification/KineticExchange.lean) (34 theorems) — A colliding gas with arbitrarily delayed information in its shear velocity — Each longitudinal stream has two transverse signs. A pair exchanges its transverse signs at a uniform rate.
 - [`KineticFold.lean`](../lean/mathlib/Unification/KineticFold.lean) (21 theorems) — Free particles and loss of a single velocity graph — The projected graph first loses differentiability and then ceases to be single-valued. The full phase curve stays regular and injective.
 - [`KirillovFloor.lean`](../lean/mathlib/Unification/KirillovFloor.lean) (7 theorems) — The SU(2) Kirillov floor — The orbit of a vector under determinant-one linear isometries of Euclidean three-space is a sphere. The proof uses Mathlib's `Submodule.reflection_sub` and `Submodule.det_reflection`.
+- [`LambdaOrbits.lean`](../lean/mathlib/Unification/LambdaOrbits.lean) (21 theorems) — Circular orbits with a positive cosmological constant — `LedgerOrbit.WeakFieldLimit` sets `Λ = 0`. This module drops that premise.
+- [`LambdaWitness.lean`](../lean/mathlib/Unification/LambdaWitness.lean) (11 theorems) — A region with a cosmological constant — `LambdaOrbits.staticPatch_stable_iff_three` assumes a `StaticPatchLimit` on a region, together with Einstein's equation with constant `Λ` there.
 - [`Landauer.lean`](../lean/mathlib/Unification/Landauer.lean) (43 theorems) — Landauer's Principle from the Second Law of Thermodynamics — This module derives Landauer's bound `Q ≥ k_B T ln 2` per erased or registered bit from a single physical principle — the Second Law of...
 - [`LatticeGauge2D.lean`](../lean/mathlib/Unification/LatticeGauge2D.lean) (32 theorems) — Exact 2D area law — On a finite rectangular lattice with free boundary and cyclic gauge group ℤ/Nℤ of order N ≥ 1, a rectangular Wilson loop of charge `r` and area `A` has Gibbs expectation `c_r(β)^A`.
 - [`LatticeLinking.lean`](../lean/mathlib/Unification/LatticeLinking.lean) (32 theorems) — Winding and linking in a finite cubic box — Signed phase winding around a primal loop equals the intersection of the loop with any dual surface spanning the defect.
@@ -989,6 +991,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`OscillatorNavierStokes/Viscosity.lean`](../lean/mathlib/Unification/OscillatorNavierStokes/Viscosity.lean) (9 theorems) — Viscosity as the Markov limit of a conservative bath — The resolved Fourier modes of the Galerkin whole obey an exact generalized Langevin equation (`GalerkinWhole.galerkin_generalized_langevin`).
 - [`OscillatorNavierStokes.lean`](../lean/mathlib/Unification/OscillatorNavierStokes.lean) — Navier–Stokes as the resolved shadow of a conservative oscillator whole — Galerkin Navier–Stokes on a truncation `T` is derived from a conservative whole: the resolved Fourier modes with their triad advection...
 - [`PageCurve.lean`](../lean/mathlib/Unification/PageCurve.lean) (96 theorems) — Fine-Grained Rényi-2 Entropy, the Page Curve, Lubkin–Page Typicality, and Quantum Code Shadows — This module formalizes finite-dimensional quantum-information foundations for entanglement across cuts...
+- [`PairingRead.lean`](../lean/mathlib/Unification/PairingRead.lean) (17 theorems) — Reading a pairing direction — N. Craig's Hamiltonian lattice construction of chiral gauge theory ("Hamiltonian Formulation of Chiral Lattice Gauge Theories", 2026) gaps the mirror fermions with a pairing field...
 - [`PeriodicWaveComparison.lean`](../lean/mathlib/Unification/PeriodicWaveComparison.lean) (8 theorems) — Traveling waves on a ring of circumference (2π) — At speed one, signed Fourier mode `m` has temporal angular frequency `-m` and returns after a traversal.
 - [`PhaseCascade.lean`](../lean/mathlib/Unification/PhaseCascade.lean) (109 theorems) — Fourier Phase Statistics, Scale-Crossing Triad Cascade, Surrogate Nulls, and Viscous Clocking — This module formalizes the mathematical spine of Fourier phase statistics, scale-by-scale triad energy transfer...
 - [`PhaseLogic.lean`](../lean/mathlib/Unification/PhaseLogic.lean) (65 theorems) — Phase logic: the sixteen two-input rules, by phase arithmetic or by locking — A bit is read as the phase of an oscillator: `false` is phase `π` and `true` is phase `0`, the `±1` scale of `CubeFourier.sgn`.
@@ -1426,7 +1429,7 @@ Vendored upstream formalizations used by the main library. (15 files, 498 theore
 
 ## Mathlib root and scripts (`lean/mathlib`)
 
-Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,494 lines.)
+Root import files, central audit, and metadata scripts. (56 files, 666 theorems/lemmas, 19,497 lines.)
 
 - [`Audit.lean`](../lean/mathlib/Audit.lean) — Smoke
 - [`Games/Contest.lean`](../lean/mathlib/Games/Contest.lean) (10 theorems) — Contest Success Functions and Symmetric Tullock Contests — General mathematical properties of power-law contest success functions and symmetric `n`-player Tullock lottery contests (Tullock 1980).
