@@ -651,10 +651,10 @@ theorem exitDepth_eq_of_spec (σ : Equiv.Perm ι) (Q : Finset ι) (c : Crossing 
     push Not at hlt
     exact exitDepth_not_mem σ Q c (hmem _ hlt)
 
-/-- **THEOREM (Disjointness of feeder chains — the exact geometric consequence of `σ` being a
+/-- **THEOREM (Disjointness of feeder chains: the exact geometric consequence of `σ` being a
 bijection)**: distinct crossing links have pairwise disjoint backward orbits inside `Q`, and
 each single link's backward orbit inside `Q` has no self-intersections.
-Notice **`Local σ` is NOT used here** — only `σ : Equiv.Perm ι` and `σ c ∉ Q`. -/
+Notice **`Local σ` is NOT used here**: only `σ : Equiv.Perm ι` and `σ c ∉ Q`. -/
 theorem feeder_disjoint (σ : Equiv.Perm ι) (Q : Finset ι)
     {c₁ c₂ : Crossing σ Q} {r₁ r₂ : ℕ}
     (h₁ : r₁ < exitDepth σ Q c₁) (h₂ : r₂ < exitDepth σ Q c₂)

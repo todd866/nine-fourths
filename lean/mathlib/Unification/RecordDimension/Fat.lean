@@ -235,7 +235,7 @@ end LogAsymptotics
 
 section MainTheorems
 
-/-- **THEOREM 1a (General exact exponent lower bound from uniform fatness alone — no thrift):**
+/-- **THEOREM 1a (General exact exponent lower bound from uniform fatness alone: no thrift):**
 for a uniformly fat family `Q_n ⊆ ℤ^(d + 1)` evacuated by local exchanges `σ_n` in `T_n` steps
 with `|Q_n| ≥ c_W * n^m` eventually (`c_W > 0`):
 1. `1 ≤ β`,
@@ -363,7 +363,7 @@ theorem fat_thrifty_dim_ge {d : ℕ} {β cW CW cV CV m w : ℝ}
   have hdge : w / (m - w) ≤ (d : ℝ) := (div_le_iff₀ hmwpos).mpr (by nlinarith)
   exact ⟨hth.2.2, hle, hdge⟩
 
-/-- **THEOREM 1 (Main `(3, 9/4)` lower bound — `3 ≤ d` from uniform fatness alone, NO cube):**
+/-- **THEOREM 1 (Main `(3, 9/4)` lower bound: `3 ≤ d` from uniform fatness alone, NO cube):**
 for any family of local exchanges `σ_n` evacuating finite regions `Q_n ⊆ ℤ^(d + 1)` in `T_n` steps,
 with exact thrift `V_n * T_n = |Q_n|`, `|Q_n| ≍ n^3`, `V_n ≍ n^(9/4)`, and uniform fatness
 `|Q_n| ≤ β * (2 * r_n + 1)^(d + 1)`:
@@ -512,7 +512,7 @@ theorem fat_optimal_dim_eq {d : ℕ} {β cW CW cV CV C m w : ℝ}
     nlinarith
   exact ⟨h1, h2, hd⟩
 
-/-- **THEOREM 2 (Main `(3, 9/4)` exact dimension — `d = 3` from uniform fatness + fastest up to `C`):**
+/-- **THEOREM 2 (Main `(3, 9/4)` exact dimension: `d = 3` from uniform fatness + fastest up to `C`):**
 adding `T_n ≤ C * r_n` (eventually) to `nine_fourths_fat_dim_ge_three` pins down
 `log T_n / log n → 3 / (d + 1) = 3 / 4`, hence **`d = 3`**, with no cube or box assumption. -/
 theorem nine_fourths_fat_dim_eq_three {d : ℕ} {β cW CW cV CV C : ℝ}

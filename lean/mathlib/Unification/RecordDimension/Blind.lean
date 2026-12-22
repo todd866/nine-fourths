@@ -753,7 +753,7 @@ theorem nine_fourths_hyperoctahedral_convex_dim_ge_three {d : ℕ} {cW CW cV : �
 
 /-- **End-to-end exact `d = 3` from `HyperoctahedralSymm ∧ LatticeConvex` + radius-fast evacuation:**
 if moreover `T_n ≤ C * M_n` (where `M_n = max_{x ∈ Q_n} ‖x - c_n‖_∞` is the region's own
-coordinate radius — no inscribed ball mentioned), then `d = 3`. -/
+coordinate radius: no inscribed ball mentioned), then `d = 3`. -/
 theorem nine_fourths_hyperoctahedral_convex_dim_eq_three {d : ℕ} {cW CW cV CV C : ℝ}
     (hcW : 0 < cW) (hCW : 0 < CW) (hcV : 0 < cV) (hCV : 0 < CV) (hC : 0 < C)
     {Q : ℕ → Finset (Fin (d + 1) → ℤ)} {σ : ℕ → Equiv.Perm (Fin (d + 1) → ℤ)}

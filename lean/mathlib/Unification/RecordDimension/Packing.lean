@@ -166,7 +166,7 @@ theorem card_unclosableSet_le (σ : Equiv.Perm ι) (Q : Finset ι) :
   unfold unclosableSet crossCount
   exact (Finset.card_filter_le _ _).trans (by simp)
 
-/-- **THEOREM (Exact count bound, all crossings — no locality, no axis):**
+/-- **THEOREM (Exact count bound, all crossings: no locality, no axis):**
 for EVERY permutation `σ` and EVERY finite `Q`, if every site of `Q` exits within `T` steps,
 then `Q.card ≤ crossCount σ Q * T`. -/
 theorem evacuate_card_le_crossCount_mul (σ : Equiv.Perm ι) (Q : Finset ι) (T : ℕ)
@@ -369,7 +369,7 @@ theorem local_thrifty_box_time_ge {d N V T : ℕ} (hN : 3 ≤ N)
     exact Nat.le_of_mul_le_mul_right hmul (by omega)
   exact ⟨hNT, hVN⟩
 
-/-- **THEOREM (THE JOINT — `SatisfiesPacking` with constant `1` for EVERY thrifty local exchange):**
+/-- **THEOREM (THE JOINT: `SatisfiesPacking` with constant `1` for EVERY thrifty local exchange):**
 for EVERY `d ≥ 1`, EVERY `N ≥ 3`, EVERY `Local` bijection `σ` on `ℤ^(d+1)` evacuating
 `box (d+1) N` in `T` steps with exact thrift `V * T = N^(d+1)` (e.g. `V = crossCount` or
 `V = (unclosableSet σ Q).card`), **`SatisfiesPacking d (N^(d+1)) V T` holds with exact constant `1`**,
