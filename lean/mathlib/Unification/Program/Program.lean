@@ -21,13 +21,14 @@ definition here.
   is associative and unital up to explicit state equivalence (`StateEquiv`), and
   `StateEquiv.run_eq` proves state-equivalent programs have identical runs on all histories.
 * `CategoryTheory.Category Alphabet`: alphabets and programs modulo run equivalence form a
-  category, with memoryless functions (`ProgHom.ofFn`) forming a subcategory.
+  category (`instCategoryAlphabet`), with memoryless functions (`ProgHom.ofFn`) embedding
+  faithfully and functorially (`ProgHom.ofFn_id`, `ProgHom.ofFn_comp`, `ProgHom.ofFn_injective`).
 * `Mealy.Reversible.par`, `Mealy.Reversible.comp_of_stateReversible`,
   `Mealy.Reversible.comp_of_jointlyReversible`: reversibility is preserved by parallel
   composition and (under state- or joint-injectivity) by sequential composition.
-* `Mealy.Reversible.historyLift_hasForwardArrow`: any reversible program lifted to append
-  its outputs to a history yields a `Metatime.InjectiveWhole` with an intrinsic forward
-  arrow (`Metatime.InjectiveWhole.HasIntrinsicForwardArrow`), with no clock.
+* `Mealy.Reversible.historyLift_hasForwardArrow`: structural embedding — lifting any
+  reversible program at a fixed input `a` to prepend outputs onto `List β` yields a
+  `Metatime.InjectiveWhole` with `HasIntrinsicForwardArrow` because `List.cons` never hits `[]`.
 
 **INPUT.** None (pure mathematics).
 
@@ -115,6 +116,16 @@ theorem run_drop_append (P : Mealy σ α β) (xs ys : List α) :
 theorem run_take_append (P : Mealy σ α β) (xs ys : List α) :
     (P.run (xs ++ ys)).take xs.length = P.run xs := by
   rw [run_append, ← P.run_length xs, List.take_left]
+
+/-- Prefix outputs of a run equal the run on the corresponding input prefix. -/
+theorem run_take (P : Mealy σ α β) (xs : List α) (t : ℕ) :
+    P.run (xs.take t) = (P.run xs).take t := by
+  by_cases h : t ≤ xs.length
+  · have h1 := P.run_take_append (xs.take t) (xs.drop t)
+    rw [List.take_append_drop, List.length_take, min_eq_left h] at h1
+    exact h1.symm
+  · have hle : xs.length ≤ t := Nat.le_of_not_le h
+    rw [List.take_of_length_le hle, List.take_of_length_le (by rw [P.run_length]; exact hle)]
 
 /-! ## Combinators: identity, memoryless equations, sequential and parallel composition -/
 
@@ -358,9 +369,10 @@ def toInjectiveWhole {P : Mealy σ α β} (hP : P.StateReversible) (a : α) :
   T s := (P.step s a).1
   injective := hP a
 
-/-- Lifting any reversible program `P` (at input `a`) to retain its output history on
-`σ × List β` gives an injective whole with an intrinsic forward arrow of metatime: the
-empty-history state `(P.init, [])` has no predecessor. -/
+/-- Structural embedding: lifting any reversible program `P` (at a fixed input `a`) to
+prepend its output onto a history list on `σ × List β` gives an injective whole whose
+empty-history state `(P.init, [])` has no predecessor (a structural consequence of
+`List.cons` never producing `[]`, independent of `P`'s transition dynamics). -/
 def historyLift {P : Mealy σ α β} (hP : P.Reversible) (a : α) :
     Unification.Metatime.InjectiveWhole (σ × List β) where
   T x := let p := P.step x.1 a; (p.1, p.2 :: x.2)
@@ -369,6 +381,8 @@ def historyLift {P : Mealy σ α β} (hP : P.Reversible) (a : α) :
     simp only [Prod.mk.injEq, List.cons.injEq] at heq
     exact Prod.ext (hP a (Prod.ext heq.1 heq.2.1)) heq.2.2
 
+/-- Structural forward-arrow witness for `historyLift`: `(P.init, [])` has no predecessor
+under `List.cons`. -/
 theorem Reversible.historyLift_hasForwardArrow {P : Mealy σ α β} (hP : P.Reversible) (a : α) :
     (P.historyLift hP a).HasIntrinsicForwardArrow := by
   intro hsurj
@@ -452,7 +466,7 @@ end ProgHom
 
 /-- **THEOREM (Category of stateful programs).** Alphabets and stateful programs modulo
 observational equivalence form a category under sequential composition. -/
-instance : CategoryTheory.Category.{u + 1, u + 1} Alphabet.{u} where
+instance instCategoryAlphabet : CategoryTheory.Category.{u + 1, u + 1} Alphabet.{u} where
   Hom A B := ProgHom A B
   id A := Quotient.mk' (AnyMealy.id A.carrier)
   comp φ ψ := ProgHom.comp φ ψ
@@ -460,6 +474,25 @@ instance : CategoryTheory.Category.{u + 1, u + 1} Alphabet.{u} where
   comp_id φ := Quotient.inductionOn φ fun P => Quotient.sound fun xs => Mealy.run_comp_id P.prog xs
   assoc φ ψ χ := Quotient.inductionOn₃ φ ψ χ fun P Q R =>
     Quotient.sound fun xs => Mealy.run_comp_assoc P.prog Q.prog R.prog xs
+
+open CategoryTheory in
+/-- `ProgHom.ofFn` preserves identity morphisms: `ofFn id = 𝟙 A`. -/
+theorem ProgHom.ofFn_id (A : Alphabet.{u}) :
+    ProgHom.ofFn (A := A) (B := A) (fun a => a) = 𝟙 A :=
+  Quotient.sound fun xs => by
+    change (Mealy.ofFn (fun a : A.carrier => a)).run xs = (Mealy.id A.carrier).run xs
+    simp
+
+open CategoryTheory in
+/-- `ProgHom.ofFn` preserves composition: `ofFn (g ∘ f) = ofFn f ≫ ofFn g`. -/
+theorem ProgHom.ofFn_comp {A B C : Alphabet.{u}} (f : A.carrier → B.carrier)
+    (g : B.carrier → C.carrier) :
+    ProgHom.ofFn (A := A) (B := C) (g ∘ f) =
+      CategoryTheory.CategoryStruct.comp (X := A) (Y := B) (Z := C)
+        (ProgHom.ofFn (A := A) (B := B) f) (ProgHom.ofFn (A := B) (B := C) g) :=
+  Quotient.sound fun xs => by
+    change (Mealy.ofFn (g ∘ f)).run xs = ((Mealy.ofFn f).comp (Mealy.ofFn g)).run xs
+    simp [List.map_map]
 
 /-- Pure functions embed faithfully into the category of programs. -/
 theorem ProgHom.ofFn_injective {A B : Alphabet.{u}} :
@@ -495,4 +528,7 @@ end Unification.Program
 #print axioms Unification.Program.Mealy.Reversible.comp_of_stateReversible
 #print axioms Unification.Program.Mealy.Reversible.comp_of_jointlyReversible
 #print axioms Unification.Program.Mealy.Reversible.historyLift_hasForwardArrow
+#print axioms Unification.Program.instCategoryAlphabet
+#print axioms Unification.Program.ProgHom.ofFn_id
+#print axioms Unification.Program.ProgHom.ofFn_comp
 #print axioms Unification.Program.ProgHom.ofFn_injective

@@ -25,7 +25,7 @@ by exact finite combinatorics.
   program itself is not an equation.
 * `modCounter_reversible`, `modCounter_stateReversible`, `modCounter_min_states`: for every
   `n ≥ 1`, `modCounter n` is a reversible `n`-state program whose history map equals no
-  program with fewer than `n` states. For `n ≥ 2` it equals no equation
+  finite-state program with fewer than `n` states. For `n ≥ 2` it equals no equation
   (`modCounter_not_equation`).
 * `hysteresisToggle_reversible`, `hysteresisToggle_not_equation`: concrete two-state
   reversible latch with hysteresis whose history map equals no equation.
@@ -226,7 +226,7 @@ theorem modCounter_distinguishable (n : ℕ) [NeZero n] :
 
 /-- **THEOREM (Arbitrary state dimension needed for reversible hysteresis).** For every
 `n ≥ 1`, `modCounter n` is a reversible program with `n` states whose history map equals no
-program with fewer than `n` states. -/
+finite-state program with fewer than `n` states. -/
 theorem modCounter_min_states (n : ℕ) [NeZero n] [Fintype τ] (Q : Mealy τ Unit Bool)
     (heq : ∀ xs : List Unit, Q.run xs = (modCounter n).run xs) :
     n ≤ Fintype.card τ :=
@@ -260,8 +260,8 @@ theorem hysteresisToggle_not_equation : ¬ IsEquation hysteresisToggle := by
   simp at h
 
 /-- Existence theorem summarizing the category separation: for every `n ≥ 2` there is a
-reversible `n`-state program whose history map equals no equation and no program with fewer
-than `n` states. -/
+reversible `n`-state program whose history map equals no equation and no finite-state
+program with fewer than `n` states. -/
 theorem exists_reversible_not_equation (n : ℕ) (hn : 2 ≤ n) :
     ∃ (σ : Type) (_ : Fintype σ) (P : Mealy σ Unit Bool),
       Fintype.card σ = n ∧ P.Reversible ∧ ¬ IsEquation P ∧

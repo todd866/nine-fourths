@@ -1,37 +1,56 @@
-import Unification.Program.NotEquation
+import Unification.Program.QuantumToHeat
 import Unification.RegistrationHeat.Whole
 import Unification.RegistrationHeat.WholeField
 import Unification.RegistrationHeat.WholePrime
 
 /-!
-# Stage 2 (heat → geometry): the cuts of `Whole` as a program over metatime
+# Stage 2 (heat → geometry): the cuts of `Whole` advanced by registration ticks
 
-Premise 33 of `docs/ONTOLOGY.md`, applied to the thermodynamics-to-gravity transition.
-A sequence of cuts `W : Whole d A M` is read as a stateful, state-reversible program over
-metatime (`pointGeometryProgram`, `regionGeometryProgram`): internal state `n : ℕ` advances
-`n ↦ n + 1` (carrying an intrinsic forward arrow of metatime via `Metatime.InjectiveWhole`,
-with no clock), emitting at step `n` the heat and entanglement books `CutBook` of cut `n`.
+Premises 0 and 33 of `docs/ONTOLOGY.md`, applied to the thermodynamics-to-gravity transition.
+A sequence of cuts `W : Whole d A M` is driven by the `HeatStep β` stream emitted by Stage 1
+(`pointGeometryProgram`, `regionGeometryProgram`). Its internal state `n : ℕ` is the cut
+index: it advances `n ↦ n + 1` **only** on a step where Stage 1 registered
+(`h.registered`, i.e. `0 < h.erasureHeat`), and stays at `n` when no registration occurred.
+At each step it carries `h` forward and emits the `CutBook` of the cut index `n'` reached.
 
 **Proved.**
-* `pointGeometryProgram_stateReversible`, `pointGeometryProgram_hasForwardArrow`,
-  `regionGeometryProgram_stateReversible`, `regionGeometryProgram_hasForwardArrow`: advancing
-  through cuts in metatime is state-reversible and carries an intrinsic forward arrow
-  (`0` has no predecessor).
-* `pointGeometry_cut_books`, `regionGeometry_cut_books`: at every cut `n` and every frame `u`,
-  with no assumptions beyond `Ball`, the emitted books satisfy Landauer's identity
-  `linksLost u = heat u - waste u`, `0 ≤ waste u`, and `linksLost u ≤ gained u ≤ heat u`.
+* `pointGeometryProgram_stateAfter`, `regionGeometryProgram_stateAfter`: after running any
+  heat history `hs`, the cut index reached equals `registrationCount hs`.
+* `pointGeometryProgram_stateAfter_zero_of_no_reg`,
+  `regionGeometryProgram_stateAfter_zero_of_no_reg`: a history with no registration leaves
+  the geometry at cut `0`.
+* `pointGeometryProgram_stateReversible`, `regionGeometryProgram_stateReversible`: for every
+  fixed input `h : HeatStep β`, the transition `n ↦ n + h.tick` is injective on `ℕ`.
+  On a registering step (`h.registered`), `pointGeometryProgram_hasForwardArrow` and
+  `regionGeometryProgram_hasForwardArrow` are structural embeddings of `Nat.succ` (`0` has
+  no predecessor on `ℕ`, independent of `W`). On a non-registering step (`¬ h.registered`),
+  `pointGeometryProgram_noForwardArrow_of_not_registered` proves there is no forward arrow
+  (premise 0: no registration, no time).
+* `pointGeometry_cut_books`, `regionGeometry_cut_books`: at every step `k` of a run and
+  every frame `u`, with no assumptions beyond `Ball`, the emitted `CutBook` satisfies
+  Landauer's identity `linksLost u = heat u - waste u`, `0 ≤ waste u`, and
+  `linksLost u ≤ gained u ≤ heat u`.
 * `pointGeometry_consequences`: under the named INPUTs `PointInputs` (`Whole.Area`,
-  `Whole.Balanced`), the limit of the program's outputs along metatime satisfies the full
-  conclusions of `Whole.consequences` (unique symmetric `T`, `G + Λ g = 8πG T`, Landauer
-  floor met in the limit, vanishing mutual information, unique blind reading costing nothing
-  in the limit, and no finite cut sufficient when `T` is not a multiple of the metric).
-* `pointGeometry_not_equation`: whenever the cuts shrink (`ℓ n → 0`), the single-point cut
-  program on `Unit` equals no memoryless equation.
+  `Whole.Balanced`) and any sequence of heat histories `seq` whose registration count tends
+  to infinity, the cuts `pointCutReached W (seq m)` reached by `pointGeometryProgram` satisfy
+  all conclusions of `Whole.consequences` along the run: unique symmetric `T` read by the
+  run's heats, `G + Λ g = 8πG T`, time-time order-face identity, Landauer floor in every
+  reached cut and met in the limit, vanishing mutual information, unique blind reading at
+  every reached cut costing nothing in the limit, nonnegative energy of `T` under
+  `W.LinksHotter`, and unbounded single-cut error at every reached cut once `T` is not a
+  multiple of the metric. (Note: `G + Λ g = 8πG T`, the order-face identity, and the
+  `W.LinksHotter` clause state properties of the limiting tensor `T` determined by the run.)
+* `pointGeometry_not_equation`: whenever the cuts shrink (`ℓ n → 0`) and a registering
+  `HeatStep` exists, `pointGeometryProgram β W` equals no memoryless equation.
 * `regionGeometry_field_equation`: over a four-dimensional region `U`, under the named
-  INPUTs `FieldInputs` (`LinkField`, `Whole.Links`, `Whole.Balanced`), the limit of the
-  program's outputs along metatime gives a unique symmetric, conserved tensor field `T` with
-  `G + Λ g = 8πG T` and one `Λ` across `U` (`field_equation_of_links`), plus `Whole.consequences`
-  at every point.
+  INPUTs `FieldInputs` (`LinkField`, `Whole.Links`, `Whole.Balanced`) and any sequence of
+  heat histories `seq` whose registration count tends to infinity, there exists a unique
+  symmetric, conserved tensor field `T : Tensor 4` such that the cuts
+  `regionCutReached W (seq m)` reached by `regionGeometryProgram` converge to `T` (via their
+  matter heats) and to `G - Λ` (via their link deficits) in every rest frame at every
+  `p ∈ U`, with `G + Λ g = 8πG T` and one `Λ` across `U`. (Note: symmetry, `divTensor = 0`,
+  and the algebraic identity `G + Λ g = 8πG T` are statements about the limiting field `T`
+  uniquely read by the run's cuts.)
 * `fieldInputs_inhabited_dust`: inhabits `FieldInputs` (and `PointInputs`) using
   `Whole.dust_universe` (Einstein's static universe filled with prime-oscillator dust), so no
   hypothesis structure is vacuous.
@@ -39,16 +58,17 @@ with no clock), emitting at step `n` the heat and entanglement books `CutBook` o
 **INPUT.** Every physical assumption is collected explicitly in `PointInputs` (`Whole.Area`,
 `Whole.Balanced`) or `FieldInputs` (`LinkField`, `Whole.Links`, `Whole.Balanced`).
 
-**READING.** The sequence of shrinking balls over metatime is the second stage of the
-bridge: each finite cut records Landauer's books, while the field equation emerges only as
-the limit of the program's output sequence.
+**READING.** The sequence of shrinking balls advanced by Stage 1's registration ticks is the
+second stage of the bridge: unregistered steps do not advance the geometric cut, each finite
+cut records Landauer's books, and the field equation emerges as the limit of the cuts
+reached as the registration count grows without bound.
 -/
 
 namespace Unification.Program
 
 open Unification.RegistrationCore Unification.Geometry Filter Topology Matrix
 open Unification.Jacobson (minkowskiMatrix minkowskiTrace IsNull)
-open Unification.EntanglementEquilibrium (IsRestFrame)
+open Unification.EntanglementEquilibrium (IsRestFrame einstein_of_restFrame_contractions)
 open CutEquilibrium (z0)
 open EntropyFirstLaw (modEnergy)
 
@@ -101,6 +121,29 @@ theorem CutBook.ofWhole_books {d : ℕ} {A M : ℕ → Type*} [∀ n, Fintype (A
       b.linksLost u ≤ b.gained u ∧ b.gained u ≤ b.heat u :=
   ⟨(W n).books u, (W n).waste_nonneg u, (W n).gained_bounds u⟩
 
+private theorem unique_symm_of_run_heat {d : ℕ} (hd : 2 ≤ d)
+    {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
+    [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)]
+    {W : Whole d A M}
+    {ħ : ℝ} {T t : Matrix (Fin d) (Fin d) ℝ} {idx : ℕ → ℕ}
+    (hT : W.Reads ħ T) (hgrow : Tendsto idx atTop atTop)
+    (ht : t.IsSymm)
+    (hlim : ∀ u, IsRestFrame u →
+      Tendsto (fun m => ħ / (2 * Real.pi) * (CutBook.ofWhole W (idx m)).heat u /
+        (CutBook.ofWhole W (idx m)).weight) atTop (𝓝 (u ⬝ᵥ (t *ᵥ u)))) :
+    t = T := by
+  have hdiff : ∀ u, IsRestFrame u → u ⬝ᵥ ((t - T) *ᵥ u) = 0 := by
+    intro u hu
+    have hTlim : Tendsto (fun m => ħ / (2 * Real.pi) * (CutBook.ofWhole W (idx m)).heat u /
+        (CutBook.ofWhole W (idx m)).weight) atTop (𝓝 (u ⬝ᵥ (T *ᵥ u))) :=
+      (tendsto_sub_nhds_zero_iff.mp (hT.2 u hu)).comp hgrow
+    have heq := tendsto_nhds_unique (hlim u hu) hTlim
+    rw [Matrix.sub_mulVec, dotProduct_sub, sub_eq_zero]
+    exact heq
+  have hzero := einstein_of_restFrame_contractions hd (ht.sub hT.1) 0 hdiff
+  simp only [zero_smul, add_zero, sub_eq_zero] at hzero
+  exact hzero
+
 /-! ## Single-point Stage 2 program -/
 
 section Point
@@ -108,90 +151,153 @@ section Point
 variable {d : ℕ} {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
   [∀ n, Fintype (M n)] [∀ n, DecidableEq (M n)]
 
-/-- **Stage 2 program at one point.** Advances metatime `n ↦ n + 1` on each incoming packet
-`x : γ` (carried forward unchanged for composition with Stage 1) and emits cut `n`'s books. -/
-def pointGeometryProgram (γ : Type*) (W : Whole d A M) : Mealy ℕ γ (γ × CutBook d) where
+/-- **Stage 2 program at one point.** Consumes a `HeatStep β` from Stage 1: advances the cut
+index `n ↦ n + 1` iff Stage 1 registered (`0 < h.erasureHeat`), leaving `n` unchanged
+otherwise, and emits `(h, CutBook.ofWhole W n')`. -/
+def pointGeometryProgram (β : Type*) [Fintype β] (W : Whole d A M) :
+    Mealy ℕ (HeatStep β) (HeatStep β × CutBook d) where
   init := 0
-  step n x := (n + 1, (x, CutBook.ofWhole W n))
+  step n h :=
+    let n' := n + h.tick
+    (n', (h, CutBook.ofWhole W n'))
 
-theorem pointGeometryProgram_stateReversible (γ : Type*) (W : Whole d A M) :
-    (pointGeometryProgram γ W).StateReversible :=
-  fun _ _ _ h => Nat.succ.inj h
+theorem pointGeometryProgram_stateReversible (β : Type*) [Fintype β] (W : Whole d A M) :
+    (pointGeometryProgram β W).StateReversible :=
+  fun _ _ _ h => Nat.add_right_cancel h
 
-theorem pointGeometryProgram_reversible (γ : Type*) (W : Whole d A M) :
-    (pointGeometryProgram γ W).Reversible :=
-  (pointGeometryProgram_stateReversible γ W).reversible
+theorem pointGeometryProgram_reversible (β : Type*) [Fintype β] (W : Whole d A M) :
+    (pointGeometryProgram β W).Reversible :=
+  (pointGeometryProgram_stateReversible β W).reversible
 
-/-- Driven by any fixed input `x`, advancing cuts in metatime is an `InjectiveWhole` with an
-intrinsic forward arrow (`0` has no predecessor). -/
-theorem pointGeometryProgram_hasForwardArrow {γ : Type*} (W : Whole d A M) (x : γ) :
-    ((pointGeometryProgram γ W).toInjectiveWhole (pointGeometryProgram_stateReversible γ W) x).HasIntrinsicForwardArrow := by
+/-- Structural forward-arrow witness: driven by a fixed **registering** input `h`
+(`h.registered`), `pointGeometryProgram` steps by `n ↦ n + 1`, embedding `Nat.succ` into
+`Metatime.InjectiveWhole` (`0` has no predecessor on `ℕ`, independent of `W`). -/
+theorem pointGeometryProgram_hasForwardArrow {β : Type*} [Fintype β] (W : Whole d A M)
+    (h : HeatStep β) (hreg : h.registered) :
+    ((pointGeometryProgram β W).toInjectiveWhole
+      (pointGeometryProgram_stateReversible β W) h).HasIntrinsicForwardArrow := by
   intro hsurj
   obtain ⟨n, hn⟩ := hsurj 0
+  simp only [Mealy.toInjectiveWhole, pointGeometryProgram, HeatStep.tick_of_registered hreg] at hn
   exact Nat.succ_ne_zero n hn
 
-@[simp] theorem pointGeometryProgram_init (γ : Type*) (W : Whole d A M) :
-    (pointGeometryProgram γ W).init = 0 := rfl
+/-- On a non-registering input `h` (`¬ h.registered`), `pointGeometryProgram` does not
+advance the cut index (`n ↦ n`), so there is no intrinsic forward arrow (premise 0: no
+registration, no time). -/
+theorem pointGeometryProgram_noForwardArrow_of_not_registered {β : Type*} [Fintype β]
+    (W : Whole d A M) (h : HeatStep β) (hnot : ¬ h.registered) :
+    ¬ ((pointGeometryProgram β W).toInjectiveWhole
+      (pointGeometryProgram_stateReversible β W) h).HasIntrinsicForwardArrow := by
+  intro harrow
+  apply harrow
+  intro n
+  refine ⟨n, ?_⟩
+  simp [Mealy.toInjectiveWhole, pointGeometryProgram, HeatStep.tick_of_not_registered hnot]
 
-@[simp] theorem pointGeometryProgram_step (γ : Type*) (W : Whole d A M) (n : ℕ) (x : γ) :
-    (pointGeometryProgram γ W).step n x = (n + 1, (x, CutBook.ofWhole W n)) := rfl
+@[simp] theorem pointGeometryProgram_init (β : Type*) [Fintype β] (W : Whole d A M) :
+    (pointGeometryProgram β W).init = 0 := rfl
 
-theorem pointGeometryProgram_runFrom_fst (γ : Type*) (W : Whole d A M) (n : ℕ) (xs : List γ) :
-    ((pointGeometryProgram γ W).runFrom n xs).2.map Prod.fst = xs := by
-  induction xs generalizing n with
+@[simp] theorem pointGeometryProgram_step (β : Type*) [Fintype β] (W : Whole d A M)
+    (n : ℕ) (h : HeatStep β) :
+    (pointGeometryProgram β W).step n h = (n + h.tick, (h, CutBook.ofWhole W (n + h.tick))) := rfl
+
+theorem pointGeometryProgram_runFrom_fst (β : Type*) [Fintype β] (W : Whole d A M)
+    (n : ℕ) (hs : List (HeatStep β)) :
+    ((pointGeometryProgram β W).runFrom n hs).2.map Prod.fst = hs := by
+  induction hs generalizing n with
   | nil => rfl
-  | cons x xs ih => simp only [Mealy.runFrom_cons, pointGeometryProgram_step, List.map_cons, ih]
+  | cons h hs ih => simp only [Mealy.runFrom_cons, pointGeometryProgram_step, List.map_cons, ih]
 
-/-- Running `pointGeometryProgram` preserves the incoming stream in its first output
-coordinate. -/
-theorem pointGeometryProgram_run_fst (γ : Type*) (W : Whole d A M) (xs : List γ) :
-    ((pointGeometryProgram γ W).run xs).map Prod.fst = xs :=
-  pointGeometryProgram_runFrom_fst γ W 0 xs
+/-- Running `pointGeometryProgram` preserves the incoming `HeatStep` stream in its first
+output coordinate. -/
+theorem pointGeometryProgram_run_fst (β : Type*) [Fintype β] (W : Whole d A M)
+    (hs : List (HeatStep β)) :
+    ((pointGeometryProgram β W).run hs).map Prod.fst = hs :=
+  pointGeometryProgram_runFrom_fst β W 0 hs
 
-theorem pointGeometryProgram_runFrom_state (γ : Type*) (W : Whole d A M) (n : ℕ) (xs : List γ) :
-    ((pointGeometryProgram γ W).runFrom n xs).1 = n + xs.length := by
-  induction xs generalizing n with
+theorem pointGeometryProgram_runFrom_state (β : Type*) [Fintype β] (W : Whole d A M)
+    (n : ℕ) (hs : List (HeatStep β)) :
+    ((pointGeometryProgram β W).runFrom n hs).1 = n + registrationCount hs := by
+  induction hs generalizing n with
   | nil => simp
-  | cons x xs ih =>
-    simp only [Mealy.runFrom_cons, pointGeometryProgram_step, ih, List.length_cons]
+  | cons h hs ih =>
+    simp only [Mealy.runFrom_cons, pointGeometryProgram_step, ih, registrationCount_cons]
     omega
 
-theorem pointGeometryProgram_runFrom_getElem (γ : Type*) (W : Whole d A M) (n : ℕ) (xs : List γ)
-    (k : ℕ) (hk : k < xs.length) :
-    (((pointGeometryProgram γ W).runFrom n xs).2[k]'(by rw [Mealy.runFrom_length]; exact hk)).2 =
-      CutBook.ofWhole W (n + k) := by
-  induction xs generalizing n k with
+/-- **THEOREM (Cut reached equals registration count).** After running any heat history `hs`,
+`pointGeometryProgram`'s cut index equals `registrationCount hs`. -/
+theorem pointGeometryProgram_stateAfter (β : Type*) [Fintype β] (W : Whole d A M)
+    (hs : List (HeatStep β)) :
+    (pointGeometryProgram β W).stateAfter hs = registrationCount hs := by
+  unfold Mealy.stateAfter
+  simpa using pointGeometryProgram_runFrom_state β W 0 hs
+
+/-- **THEOREM (No registration, no cut advance).** A heat history with no registered step
+leaves `pointGeometryProgram` at cut `0`. -/
+theorem pointGeometryProgram_stateAfter_zero_of_no_reg (β : Type*) [Fintype β] (W : Whole d A M)
+    (hs : List (HeatStep β)) (h0 : ∀ h ∈ hs, ¬ h.registered) :
+    (pointGeometryProgram β W).stateAfter hs = 0 := by
+  rw [pointGeometryProgram_stateAfter, registrationCount_eq_zero_of_all_not_registered h0]
+
+theorem pointGeometryProgram_runFrom_getElem (β : Type*) [Fintype β] (W : Whole d A M)
+    (n : ℕ) (hs : List (HeatStep β)) (k : ℕ) (hk : k < hs.length) :
+    (((pointGeometryProgram β W).runFrom n hs).2[k]'(by rw [Mealy.runFrom_length]; exact hk)).2 =
+      CutBook.ofWhole W (n + registrationCount (hs.take (k + 1))) := by
+  induction hs generalizing n k with
   | nil => cases hk
-  | cons x xs ih =>
+  | cons h hs ih =>
     cases k with
     | zero =>
       simp [pointGeometryProgram_step]
     | succ k =>
-      simp only [Mealy.runFrom_cons, pointGeometryProgram_step, List.getElem_cons_succ]
-      rw [ih (n + 1) k (by simpa using hk)]
+      simp only [Mealy.runFrom_cons, pointGeometryProgram_step, List.getElem_cons_succ,
+        List.take_succ_cons, registrationCount_cons]
+      rw [ih (n + h.tick) k (by simpa using hk)]
       congr 1
       omega
 
-/-- The `k`-th output of `pointGeometryProgram` on any history of length `> k` carries cut
-`k`'s books. -/
-theorem pointGeometryProgram_output_cut (γ : Type*) (W : Whole d A M) (xs : List γ) (k : ℕ)
-    (hk : k < xs.length) :
-    (((pointGeometryProgram γ W).run xs)[k]'(by rw [Mealy.run_length]; exact hk)).2 =
-      CutBook.ofWhole W k := by
-  change (((pointGeometryProgram γ W).runFrom 0 xs).2[k]'(by rw [Mealy.runFrom_length]; exact hk)).2 = _
-  simpa only [Nat.zero_add] using pointGeometryProgram_runFrom_getElem γ W 0 xs k hk
+/-- The `k`-th output of `pointGeometryProgram` on `hs` carries the `CutBook` of cut
+`registrationCount (hs.take (k + 1))`. -/
+theorem pointGeometryProgram_output_cut (β : Type*) [Fintype β] (W : Whole d A M)
+    (hs : List (HeatStep β)) (k : ℕ) (hk : k < hs.length) :
+    (((pointGeometryProgram β W).run hs)[k]'(by rw [Mealy.run_length]; exact hk)).2 =
+      CutBook.ofWhole W (registrationCount (hs.take (k + 1))) := by
+  change (((pointGeometryProgram β W).runFrom 0 hs).2[k]'(by rw [Mealy.runFrom_length]; exact hk)).2 = _
+  simpa only [Nat.zero_add] using pointGeometryProgram_runFrom_getElem β W 0 hs k hk
+
+/-- The cut reached by `pointGeometryProgram` after running `hs`. -/
+def pointCutReached {β : Type*} [Fintype β] (W : Whole d A M) (hs : List (HeatStep β)) :
+    CutBook d :=
+  CutBook.ofWhole W ((pointGeometryProgram β W).stateAfter hs)
+
+/-- On any nonempty history `hs`, `pointCutReached W hs` is the `CutBook` in the last output
+emitted by `(pointGeometryProgram β W).run hs`. -/
+theorem pointCutReached_eq_getLast {β : Type*} [Fintype β] (W : Whole d A M)
+    {hs : List (HeatStep β)} (hne : hs ≠ []) :
+    pointCutReached W hs =
+      (((pointGeometryProgram β W).run hs).getLast
+        (by intro h; apply hne; have := congrArg List.length h; simp at this; exact this)).2 := by
+  have hlen : 0 < hs.length := List.length_pos_of_ne_nil hne
+  have hlast_idx : hs.length - 1 < hs.length := by omega
+  have hrun_len : ((pointGeometryProgram β W).run hs).length = hs.length := Mealy.run_length _ hs
+  rw [List.getLast_eq_getElem]
+  have hcut := pointGeometryProgram_output_cut β W hs (hs.length - 1) hlast_idx
+  have hsub : hs.length - 1 + 1 = hs.length := by omega
+  rw [hsub, List.take_length] at hcut
+  simp only [hrun_len]
+  rw [hcut, pointCutReached, pointGeometryProgram_stateAfter]
 
 /-- **THEOREM (Landauer books in every emitted cut).** Every output emitted by
 `pointGeometryProgram` obeys Landauer's books with no assumptions. -/
-theorem pointGeometry_cut_books {γ : Type*} (W : Whole d A M) (xs : List γ) (k : ℕ)
-    (hk : k < xs.length) (u : Fin d → ℝ) :
-    let b := (((pointGeometryProgram γ W).run xs)[k]'(by rw [Mealy.run_length]; exact hk)).2
+theorem pointGeometry_cut_books {β : Type*} [Fintype β] (W : Whole d A M)
+    (hs : List (HeatStep β)) (k : ℕ) (hk : k < hs.length) (u : Fin d → ℝ) :
+    let b := (((pointGeometryProgram β W).run hs)[k]'(by rw [Mealy.run_length]; exact hk)).2
     b.linksLost u = b.heat u - b.waste u ∧
       0 ≤ b.waste u ∧
       b.linksLost u ≤ b.gained u ∧ b.gained u ≤ b.heat u := by
   dsimp only
-  rw [pointGeometryProgram_output_cut γ W xs k hk]
-  exact CutBook.ofWhole_books W k u
+  rw [pointGeometryProgram_output_cut β W hs k hk]
+  exact CutBook.ofWhole_books W (registrationCount (hs.take (k + 1))) u
 
 /-- **NAMED INPUTS at one point** for the heat → geometry limit (`Whole.consequences`). -/
 structure PointInputs (d : ℕ) {A M : ℕ → Type*} [∀ n, Fintype (A n)] [∀ n, DecidableEq (A n)]
@@ -206,57 +312,100 @@ structure PointInputs (d : ℕ) {A M : ℕ → Type*} [∀ n, Fintype (A n)] [�
   /-- INPUT (no numbered premise): heats of links and matter balance in the limit. -/
   balanced : W.Balanced
 
-/-- **THEOREM (Stage 2 at one point: limit output satisfies `Whole.consequences`).**
-Under the named `PointInputs`, the sequence of cut books emitted by `pointGeometryProgram`
-along metatime yields a unique symmetric tensor `T` satisfying `G + Λ g = 8πG T`, Landauer's
-floor in every cut and met in the limit, vanishing mutual information, unique blind reading
-costing nothing in the limit, nonnegative energy if `LinksHotter`, and failure of every
-single finite cut once `T` is not a multiple of the metric. -/
-theorem pointGeometry_consequences {W : Whole d A M} {ħ η : ℝ} {G : Matrix (Fin d) (Fin d) ℝ}
-    {Λ : ℝ} (inp : PointInputs d W ħ η G Λ) :
+/-- **THEOREM (Stage 2 at one point: run-limit satisfies `Whole.consequences`).**
+Under the named `PointInputs` and any sequence of heat histories `seq` whose registration
+count (`(pointGeometryProgram β W).stateAfter (seq m)`) tends to infinity, let
+`b m := pointCutReached W (seq m)` be the cut reached by the run. Then there exists a unique
+symmetric tensor `T` such that:
+1. `T` is the unique symmetric matrix read by the run's heats `ħ/(2π) * (b m).heat u / (b m).weight`
+   in every rest frame as `m → ∞`, and obeys `G + Λ g = 8πG T` and the time-time order-face
+   identity (algebraic relations on the limiting tensor `T`);
+2. Landauer's floor holds in every reached cut `b m` and is met in the limit along `seq`;
+3. mutual information per unit weight vanishes along `seq`;
+4. at every reached cut `n m`, the blind reading is unique, leaves heat unchanged, costs at
+   most waste, and its cost per unit weight vanishes along `seq`;
+5. under `W.LinksHotter` (a property of the underlying `Whole`), `T` has nonnegative energy
+   on all rest frames and null vectors;
+6. once `T` is not a multiple of the metric, every single reached cut `b m` has unbounded
+   heat error across rest frames. -/
+theorem pointGeometry_consequences {β : Type*} [Fintype β] {W : Whole d A M} {ħ η : ℝ}
+    {G : Matrix (Fin d) (Fin d) ℝ} {Λ : ℝ}
+    (inp : PointInputs d W ħ η G Λ) (seq : ℕ → List (HeatStep β))
+    (hgrow : Tendsto (fun m => (pointGeometryProgram β W).stateAfter (seq m)) atTop atTop) :
+    let n : ℕ → ℕ := fun m => (pointGeometryProgram β W).stateAfter (seq m)
+    let b : ℕ → CutBook d := fun m => pointCutReached W (seq m)
     ∃ T : Matrix (Fin d) (Fin d) ℝ,
-      ((∀ t, W.Reads ħ t ↔ t = T) ∧ G + Λ • minkowskiMatrix d = Whole.α ħ η • T ∧
+      ((∀ t, (t.IsSymm ∧ ∀ u, IsRestFrame u →
+          Tendsto (fun m => ħ / (2 * Real.pi) * (b m).heat u / (b m).weight) atTop
+            (𝓝 (u ⬝ᵥ (t *ᵥ u)))) ↔ t = T) ∧
+        G + Λ • minkowskiMatrix d = Whole.α ħ η • T ∧
         ((d : ℝ) - 2) * G (z0 inp.hd) (z0 inp.hd) + minkowskiTrace G =
           Whole.α ħ η * (((d : ℝ) - 2) * T (z0 inp.hd) (z0 inp.hd) + minkowskiTrace T) - 2 * Λ) ∧
-      ((∀ n u, (CutBook.ofWhole W n).linksLost u ≤ (CutBook.ofWhole W n).gained u ∧
-          (CutBook.ofWhole W n).gained u ≤ (CutBook.ofWhole W n).heat u) ∧
-        Whole.Vanishes fun n u =>
-          ((CutBook.ofWhole W n).heat u - (CutBook.ofWhole W n).linksLost u) /
-            (CutBook.ofWhole W n).weight) ∧
-      Whole.Vanishes (fun n u => (CutBook.ofWhole W n).mutualInfo u / (CutBook.ofWhole W n).weight) ∧
-      ((∀ n u, (∀ read, Ball.Blind (W n).ρ read → read ((W n).matter u).mat = ((W n).seen u).mat) ∧
-        modEnergy (W n).ρ ((W n).seen u) - modEnergy (W n).ρ (W n).ρ = (CutBook.ofWhole W n).heat u ∧
-        0 ≤ (CutBook.ofWhole W n).readCost u ∧
-        (CutBook.ofWhole W n).readCost u ≤ (CutBook.ofWhole W n).waste u) ∧
-        Whole.Vanishes fun n u => (CutBook.ofWhole W n).readCost u / (CutBook.ofWhole W n).weight) ∧
+      ((∀ m u, (b m).linksLost u ≤ (b m).gained u ∧ (b m).gained u ≤ (b m).heat u) ∧
+        ∀ u, IsRestFrame u →
+          Tendsto (fun m => ((b m).heat u - (b m).linksLost u) / (b m).weight) atTop (𝓝 0)) ∧
+      (∀ u, IsRestFrame u →
+        Tendsto (fun m => (b m).mutualInfo u / (b m).weight) atTop (𝓝 0)) ∧
+      ((∀ m u, (∀ read, Ball.Blind (W (n m)).ρ read → read ((W (n m)).matter u).mat = ((W (n m)).seen u).mat) ∧
+        modEnergy (W (n m)).ρ ((W (n m)).seen u) - modEnergy (W (n m)).ρ (W (n m)).ρ = (b m).heat u ∧
+        0 ≤ (b m).readCost u ∧ (b m).readCost u ≤ (b m).waste u) ∧
+        ∀ u, IsRestFrame u →
+          Tendsto (fun m => (b m).readCost u / (b m).weight) atTop (𝓝 0)) ∧
       (W.LinksHotter → (∀ u, IsRestFrame u → 0 ≤ u ⬝ᵥ (T *ᵥ u)) ∧
         ∀ k, IsNull k → 0 ≤ k ⬝ᵥ (T *ᵥ k)) ∧
       ((¬ ∃ c : ℝ, T = c • minkowskiMatrix d) →
-        ∀ n C, ∃ u, IsRestFrame u ∧ C < |W.heatErr ħ T n u|) :=
-  Whole.consequences inp.hd inp.hħ inp.hη inp.hG inp.area inp.balanced
+        ∀ m C, ∃ u, IsRestFrame u ∧
+          C < |ħ / (2 * Real.pi) * (b m).heat u / (b m).weight - u ⬝ᵥ (T *ᵥ u)|) := by
+  dsimp only
+  obtain ⟨T, ⟨hreads, hein, hord⟩, ⟨hfloor, hland⟩, hmi, ⟨hblind, hrc⟩, hhot, hnocut⟩ :=
+    Whole.consequences inp.hd inp.hħ inp.hη inp.hG inp.area inp.balanced
+  have hTreads : W.Reads ħ T := (hreads T).mpr rfl
+  refine ⟨T, ⟨fun t => ⟨fun ⟨ht, hlim⟩ => unique_symm_of_run_heat inp.hd hTreads hgrow ht hlim,
+      fun heq => by
+        subst heq
+        exact ⟨hTreads.1, fun u hu => (tendsto_sub_nhds_zero_iff.mp (hTreads.2 u hu)).comp hgrow⟩⟩,
+    hein, hord⟩,
+    ⟨fun m u => hfloor _ u, fun u hu => (hland u hu).comp hgrow⟩,
+    fun u hu => (hmi u hu).comp hgrow,
+    ⟨fun m u => hblind _ u, fun u hu => (hrc u hu).comp hgrow⟩,
+    hhot,
+    fun hnot m C => hnocut hnot _ C⟩
 
-/-- Whenever the cuts shrink (`ℓ n → 0`), `pointGeometryProgram Unit W` is not a memoryless
-equation: later cuts strictly shrink below cut `0`'s positive radius on the same input `()`. -/
-theorem pointGeometry_not_equation (W : Whole d A M)
+/-- Whenever the cuts shrink (`ℓ n → 0`) and `h` is a registering `HeatStep`,
+`pointGeometryProgram β W` is not a memoryless equation: repeated copies of `h` advance the
+cut index and emit strictly shrinking radii on the same input `h`. -/
+theorem pointGeometry_not_equation {β : Type*} [Fintype β] (W : Whole d A M)
+    (h : HeatStep β) (hreg : h.registered)
     (hsmall : Tendsto (fun n => (W n).ℓ) atTop (𝓝 0)) :
-    ¬ IsEquation (pointGeometryProgram Unit W) := by
+    ¬ IsEquation (pointGeometryProgram β W) := by
   rintro ⟨f, hf⟩
-  have hev := hsmall.eventually (gt_mem_nhds (W 0).ℓ_pos)
+  have hev := hsmall.eventually (gt_mem_nhds (W 1).ℓ_pos)
   rw [Filter.eventually_atTop] at hev
   obtain ⟨N, hN⟩ := hev
-  have hlt : (W (N + 1)).ℓ < (W 0).ℓ := hN (N + 1) (Nat.le_succ N)
-  set xs := List.replicate (N + 2) () with hxs
-  have h0 : (((pointGeometryProgram Unit W).run xs)[0]'(by rw [Mealy.run_length]; simp [hxs])).2.radius =
-      (W 0).ℓ := by
-    rw [pointGeometryProgram_output_cut Unit W xs 0 (by simp [hxs])]; rfl
-  have h1 : (((pointGeometryProgram Unit W).run xs)[N + 1]'(by rw [Mealy.run_length]; simp [hxs])).2.radius =
-      (W (N + 1)).ℓ := by
-    rw [pointGeometryProgram_output_cut Unit W xs (N + 1) (by simp [hxs])]; rfl
-  have heq0 : (((pointGeometryProgram Unit W).run xs)[0]'(by rw [Mealy.run_length]; simp [hxs])) = f () := by
+  have hlt : (W (N + 2)).ℓ < (W 1).ℓ := hN (N + 2) (by omega)
+  set xs := List.replicate (N + 2) h with hxs
+  have hrep : ∀ k : ℕ, registrationCount (List.replicate k h) = k := by
+    intro k
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      rw [List.replicate_succ, registrationCount_cons, HeatStep.tick_of_registered hreg, ih]
+      omega
+  have h0 : (((pointGeometryProgram β W).run xs)[0]'(by rw [Mealy.run_length]; simp [hxs])).2.radius =
+      (W 1).ℓ := by
+    rw [pointGeometryProgram_output_cut β W xs 0 (by simp [hxs])]
+    simp only [hxs, List.take_replicate, min_eq_left (by omega : 1 ≤ N + 2), hrep]
+    rfl
+  have h1 : (((pointGeometryProgram β W).run xs)[N + 1]'(by rw [Mealy.run_length]; simp [hxs])).2.radius =
+      (W (N + 2)).ℓ := by
+    rw [pointGeometryProgram_output_cut β W xs (N + 1) (by simp [hxs])]
+    simp only [hxs, List.take_replicate, min_eq_left (by omega : N + 2 ≤ N + 2), hrep]
+    rfl
+  have heq0 : (((pointGeometryProgram β W).run xs)[0]'(by rw [Mealy.run_length]; simp [hxs])) = f h := by
     apply Option.some.inj
     rw [← List.getElem?_eq_getElem (by rw [Mealy.run_length]; simp [hxs]), hf xs]
     simp [hxs]
-  have heq1 : (((pointGeometryProgram Unit W).run xs)[N + 1]'(by rw [Mealy.run_length]; simp [hxs])) = f () := by
+  have heq1 : (((pointGeometryProgram β W).run xs)[N + 1]'(by rw [Mealy.run_length]; simp [hxs])) = f h := by
     apply Option.some.inj
     rw [← List.getElem?_eq_getElem (by rw [Mealy.run_length]; simp [hxs]), hf xs]
     simp [hxs]
@@ -273,75 +422,151 @@ section Region
 variable {A M : Vec 4 → ℕ → Type*} [∀ p n, Fintype (A p n)] [∀ p n, DecidableEq (A p n)]
   [∀ p n, Fintype (M p n)] [∀ p n, DecidableEq (M p n)]
 
-/-- **Stage 2 program over a four-dimensional chart.** Advances metatime `n ↦ n + 1` on each
-incoming packet `x : γ` and emits the field of cut-`n` books across the chart. -/
-def regionGeometryProgram (γ : Type*) (W : ∀ p, Whole 4 (A p) (M p)) :
-    Mealy ℕ γ (γ × (Vec 4 → CutBook 4)) where
+/-- **Stage 2 program over a four-dimensional chart.** Consumes a `HeatStep β` from Stage 1:
+advances the cut index `n ↦ n + 1` iff Stage 1 registered (`0 < h.erasureHeat`), and emits
+`(h, fun p => CutBook.ofWhole (W p) n')`. -/
+def regionGeometryProgram (β : Type*) [Fintype β] (W : ∀ p, Whole 4 (A p) (M p)) :
+    Mealy ℕ (HeatStep β) (HeatStep β × (Vec 4 → CutBook 4)) where
   init := 0
-  step n x := (n + 1, (x, fun p => CutBook.ofWhole (W p) n))
+  step n h :=
+    let n' := n + h.tick
+    (n', (h, fun p => CutBook.ofWhole (W p) n'))
 
-theorem regionGeometryProgram_stateReversible (γ : Type*) (W : ∀ p, Whole 4 (A p) (M p)) :
-    (regionGeometryProgram γ W).StateReversible :=
-  fun _ _ _ h => Nat.succ.inj h
+theorem regionGeometryProgram_stateReversible (β : Type*) [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) :
+    (regionGeometryProgram β W).StateReversible :=
+  fun _ _ _ h => Nat.add_right_cancel h
 
-theorem regionGeometryProgram_reversible (γ : Type*) (W : ∀ p, Whole 4 (A p) (M p)) :
-    (regionGeometryProgram γ W).Reversible :=
-  (regionGeometryProgram_stateReversible γ W).reversible
+theorem regionGeometryProgram_reversible (β : Type*) [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) :
+    (regionGeometryProgram β W).Reversible :=
+  (regionGeometryProgram_stateReversible β W).reversible
 
-theorem regionGeometryProgram_hasForwardArrow {γ : Type*} (W : ∀ p, Whole 4 (A p) (M p)) (x : γ) :
-    ((regionGeometryProgram γ W).toInjectiveWhole (regionGeometryProgram_stateReversible γ W) x).HasIntrinsicForwardArrow := by
+/-- Structural forward-arrow witness: driven by a fixed registering input `h`,
+`regionGeometryProgram` steps by `n ↦ n + 1`, embedding `Nat.succ` (`0` has no predecessor
+on `ℕ`, independent of `W`). -/
+theorem regionGeometryProgram_hasForwardArrow {β : Type*} [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) (h : HeatStep β) (hreg : h.registered) :
+    ((regionGeometryProgram β W).toInjectiveWhole
+      (regionGeometryProgram_stateReversible β W) h).HasIntrinsicForwardArrow := by
   intro hsurj
   obtain ⟨n, hn⟩ := hsurj 0
+  simp only [Mealy.toInjectiveWhole, regionGeometryProgram, HeatStep.tick_of_registered hreg] at hn
   exact Nat.succ_ne_zero n hn
 
-@[simp] theorem regionGeometryProgram_step (γ : Type*) (W : ∀ p, Whole 4 (A p) (M p))
-    (n : ℕ) (x : γ) :
-    (regionGeometryProgram γ W).step n x = (n + 1, (x, fun p => CutBook.ofWhole (W p) n)) := rfl
+theorem regionGeometryProgram_noForwardArrow_of_not_registered {β : Type*} [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) (h : HeatStep β) (hnot : ¬ h.registered) :
+    ¬ ((regionGeometryProgram β W).toInjectiveWhole
+      (regionGeometryProgram_stateReversible β W) h).HasIntrinsicForwardArrow := by
+  intro harrow
+  apply harrow
+  intro n
+  refine ⟨n, ?_⟩
+  simp [Mealy.toInjectiveWhole, regionGeometryProgram, HeatStep.tick_of_not_registered hnot]
 
-theorem regionGeometryProgram_runFrom_fst (γ : Type*) (W : ∀ p, Whole 4 (A p) (M p))
-    (n : ℕ) (xs : List γ) :
-    ((regionGeometryProgram γ W).runFrom n xs).2.map Prod.fst = xs := by
-  induction xs generalizing n with
+@[simp] theorem regionGeometryProgram_init (β : Type*) [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) :
+    (regionGeometryProgram β W).init = 0 := rfl
+
+@[simp] theorem regionGeometryProgram_step (β : Type*) [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) (n : ℕ) (h : HeatStep β) :
+    (regionGeometryProgram β W).step n h =
+      (n + h.tick, (h, fun p => CutBook.ofWhole (W p) (n + h.tick))) := rfl
+
+theorem regionGeometryProgram_runFrom_fst (β : Type*) [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) (n : ℕ) (hs : List (HeatStep β)) :
+    ((regionGeometryProgram β W).runFrom n hs).2.map Prod.fst = hs := by
+  induction hs generalizing n with
   | nil => rfl
-  | cons x xs ih => simp only [Mealy.runFrom_cons, regionGeometryProgram_step, List.map_cons, ih]
+  | cons h hs ih => simp only [Mealy.runFrom_cons, regionGeometryProgram_step, List.map_cons, ih]
 
-theorem regionGeometryProgram_run_fst (γ : Type*) (W : ∀ p, Whole 4 (A p) (M p)) (xs : List γ) :
-    ((regionGeometryProgram γ W).run xs).map Prod.fst = xs :=
-  regionGeometryProgram_runFrom_fst γ W 0 xs
+theorem regionGeometryProgram_run_fst (β : Type*) [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) (hs : List (HeatStep β)) :
+    ((regionGeometryProgram β W).run hs).map Prod.fst = hs :=
+  regionGeometryProgram_runFrom_fst β W 0 hs
 
-theorem regionGeometryProgram_runFrom_getElem (γ : Type*) (W : ∀ p, Whole 4 (A p) (M p))
-    (n : ℕ) (xs : List γ) (k : ℕ) (hk : k < xs.length) :
-    (((regionGeometryProgram γ W).runFrom n xs).2[k]'(by rw [Mealy.runFrom_length]; exact hk)).2 =
-      fun p => CutBook.ofWhole (W p) (n + k) := by
-  induction xs generalizing n k with
+theorem regionGeometryProgram_runFrom_state (β : Type*) [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) (n : ℕ) (hs : List (HeatStep β)) :
+    ((regionGeometryProgram β W).runFrom n hs).1 = n + registrationCount hs := by
+  induction hs generalizing n with
+  | nil => simp
+  | cons h hs ih =>
+    simp only [Mealy.runFrom_cons, regionGeometryProgram_step, ih, registrationCount_cons]
+    omega
+
+/-- **THEOREM (Cut reached over chart equals registration count).** -/
+theorem regionGeometryProgram_stateAfter (β : Type*) [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) (hs : List (HeatStep β)) :
+    (regionGeometryProgram β W).stateAfter hs = registrationCount hs := by
+  unfold Mealy.stateAfter
+  simpa using regionGeometryProgram_runFrom_state β W 0 hs
+
+/-- **THEOREM (No registration, no cut advance over chart).** -/
+theorem regionGeometryProgram_stateAfter_zero_of_no_reg (β : Type*) [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) (hs : List (HeatStep β))
+    (h0 : ∀ h ∈ hs, ¬ h.registered) :
+    (regionGeometryProgram β W).stateAfter hs = 0 := by
+  rw [regionGeometryProgram_stateAfter, registrationCount_eq_zero_of_all_not_registered h0]
+
+theorem regionGeometryProgram_runFrom_getElem (β : Type*) [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) (n : ℕ) (hs : List (HeatStep β))
+    (k : ℕ) (hk : k < hs.length) :
+    (((regionGeometryProgram β W).runFrom n hs).2[k]'(by rw [Mealy.runFrom_length]; exact hk)).2 =
+      fun p => CutBook.ofWhole (W p) (n + registrationCount (hs.take (k + 1))) := by
+  induction hs generalizing n k with
   | nil => cases hk
-  | cons x xs ih =>
+  | cons h hs ih =>
     cases k with
     | zero => simp [regionGeometryProgram_step]
     | succ k =>
-      simp only [Mealy.runFrom_cons, regionGeometryProgram_step, List.getElem_cons_succ]
-      rw [ih (n + 1) k (by simpa using hk)]
+      simp only [Mealy.runFrom_cons, regionGeometryProgram_step, List.getElem_cons_succ,
+        List.take_succ_cons, registrationCount_cons]
+      rw [ih (n + h.tick) k (by simpa using hk)]
       funext p
       congr 1
       omega
 
-theorem regionGeometryProgram_output_cut (γ : Type*) (W : ∀ p, Whole 4 (A p) (M p))
-    (xs : List γ) (k : ℕ) (hk : k < xs.length) :
-    (((regionGeometryProgram γ W).run xs)[k]'(by rw [Mealy.run_length]; exact hk)).2 =
-      fun p => CutBook.ofWhole (W p) k := by
-  change (((regionGeometryProgram γ W).runFrom 0 xs).2[k]'(by rw [Mealy.runFrom_length]; exact hk)).2 = _
-  simpa only [Nat.zero_add] using regionGeometryProgram_runFrom_getElem γ W 0 xs k hk
+theorem regionGeometryProgram_output_cut (β : Type*) [Fintype β]
+    (W : ∀ p, Whole 4 (A p) (M p)) (hs : List (HeatStep β)) (k : ℕ) (hk : k < hs.length) :
+    (((regionGeometryProgram β W).run hs)[k]'(by rw [Mealy.run_length]; exact hk)).2 =
+      fun p => CutBook.ofWhole (W p) (registrationCount (hs.take (k + 1))) := by
+  change (((regionGeometryProgram β W).runFrom 0 hs).2[k]'(by rw [Mealy.runFrom_length]; exact hk)).2 = _
+  simpa only [Nat.zero_add] using regionGeometryProgram_runFrom_getElem β W 0 hs k hk
+
+/-- The field of cut books reached by `regionGeometryProgram` after running `hs`. -/
+def regionCutReached {β : Type*} [Fintype β] (W : ∀ p, Whole 4 (A p) (M p))
+    (hs : List (HeatStep β)) : Vec 4 → CutBook 4 :=
+  fun p => CutBook.ofWhole (W p) ((regionGeometryProgram β W).stateAfter hs)
+
+/-- On any nonempty history `hs`, `regionCutReached W hs` equals the field of cut books in
+the last output emitted by `(regionGeometryProgram β W).run hs`. -/
+theorem regionCutReached_eq_getLast {β : Type*} [Fintype β] (W : ∀ p, Whole 4 (A p) (M p))
+    {hs : List (HeatStep β)} (hne : hs ≠ []) :
+    regionCutReached W hs =
+      (((regionGeometryProgram β W).run hs).getLast
+        (by intro h; apply hne; have := congrArg List.length h; simp at this; exact this)).2 := by
+  have hlen : 0 < hs.length := List.length_pos_of_ne_nil hne
+  have hlast_idx : hs.length - 1 < hs.length := by omega
+  have hrun_len : ((regionGeometryProgram β W).run hs).length = hs.length := Mealy.run_length _ hs
+  rw [List.getLast_eq_getElem]
+  have hcut := regionGeometryProgram_output_cut β W hs (hs.length - 1) hlast_idx
+  have hsub : hs.length - 1 + 1 = hs.length := by omega
+  rw [hsub, List.take_length] at hcut
+  simp only [hrun_len]
+  rw [hcut]
+  unfold regionCutReached
+  rw [regionGeometryProgram_stateAfter]
 
 /-- **THEOREM (Landauer books in every emitted cut across the chart, zero assumptions).** -/
-theorem regionGeometry_cut_books {γ : Type*} (W : ∀ p, Whole 4 (A p) (M p)) (xs : List γ)
-    (k : ℕ) (hk : k < xs.length) (p : Vec 4) (u : Fin 4 → ℝ) :
-    let b := (((regionGeometryProgram γ W).run xs)[k]'(by rw [Mealy.run_length]; exact hk)).2 p
+theorem regionGeometry_cut_books {β : Type*} [Fintype β] (W : ∀ p, Whole 4 (A p) (M p))
+    (hs : List (HeatStep β)) (k : ℕ) (hk : k < hs.length) (p : Vec 4) (u : Fin 4 → ℝ) :
+    let b := (((regionGeometryProgram β W).run hs)[k]'(by rw [Mealy.run_length]; exact hk)).2 p
     b.linksLost u = b.heat u - b.waste u ∧
       0 ≤ b.waste u ∧
       b.linksLost u ≤ b.gained u ∧ b.gained u ≤ b.heat u := by
   dsimp only
-  rw [regionGeometryProgram_output_cut γ W xs k hk]
-  exact CutBook.ofWhole_books (W p) k u
+  rw [regionGeometryProgram_output_cut β W hs k hk]
+  exact CutBook.ofWhole_books (W p) (registrationCount (hs.take (k + 1))) u
 
 /-- **NAMED INPUTS on a four-dimensional region `U`** for `field_equation_of_links`. -/
 structure FieldInputs (U : Set (Vec 4)) (W : ∀ p, Whole 4 (A p) (M p)) where
@@ -377,19 +602,64 @@ theorem FieldInputs.pointInputs {U : Set (Vec 4)} {W : ∀ p, Whole 4 (A p) (M p
   area := Whole.area_of_links inp.hη (LinkCone.LinkField.counts_area (inp.view p hp)) (inp.links p hp)
   balanced := inp.balanced p hp
 
-/-- **THEOREM (Stage 2 over a chart: field equation with one `Λ` and conserved `T`).**
-Under the named `FieldInputs`, the limit of the outputs of `regionGeometryProgram` gives a
-unique symmetric, conserved tensor field `T : Tensor 4` that the heat reads at every point
-of `U`, satisfying `G + Λ g = 8πG T` with Newton's constant `1/(4ħη)` and one `Λ`. -/
-theorem regionGeometry_field_equation {U : Set (Vec 4)} {W : ∀ p, Whole 4 (A p) (M p)}
-    (inp : FieldInputs U W) :
-    ∃ T : Tensor 4, T.IsSymm ∧ (∀ b, divTensor (inp.S.metric inp.hη) T b = 0) ∧
-      (∀ p ∈ U, ∀ t, (W p).Reads inp.ħ t ↔ t = (inp.F p)ᵀ * atPoint p T * inp.F p) ∧
-      ∀ p ∈ U, ∀ a b,
-        ev p (Curvature.einsteinTrace (inp.S.metric inp.hη) a b) +
-          inp.Λ * ev p ((inp.S.metric inp.hη).g a b) =
-        8 * Real.pi * Unification.Jacobson.newtonG inp.ħ inp.η * ev p (T a b) :=
-  field_equation_of_links inp.S inp.hħ inp.hη W inp.F inp.view inp.links inp.balanced
+/-- **THEOREM (Stage 2 over a chart: run-limit field equation with one `Λ` and conserved `T`).**
+Under the named `FieldInputs` and any sequence of heat histories `seq` whose registration
+count (`(regionGeometryProgram β W).stateAfter (seq m)`) tends to infinity, let
+`b m := regionCutReached W (seq m)` be the cut field reached by the run. Then there exists a
+symmetric, conserved tensor field `T : Tensor 4` such that:
+* at every `p ∈ U`, the run's reached cuts `b m p` uniquely read `(inp.F p)ᵀ * atPoint p T * inp.F p`
+  via their matter heats in every rest frame as `m → ∞`;
+* at every `p ∈ U` and rest frame `u`, the link deficit `(b m p).linksLost u / (inp.η * (b m p).weight)`
+  converges to `u ⬝ᵥ (G_p *ᵥ u) - inp.Λ` as `m → ∞`;
+* `G + Λ g = 8πG T` holds at every `p ∈ U` with Newton's constant `1/(4ħη)` and one `Λ`.
+(Note: `T.IsSymm`, `divTensor = 0`, and the algebraic identity `G + Λ g = 8πG T` are
+statements about the limiting tensor field `T` uniquely determined by the run's cuts.) -/
+theorem regionGeometry_field_equation {β : Type*} [Fintype β] {U : Set (Vec 4)}
+    {W : ∀ p, Whole 4 (A p) (M p)} (inp : FieldInputs U W)
+    (seq : ℕ → List (HeatStep β))
+    (hgrow : Tendsto (fun m => (regionGeometryProgram β W).stateAfter (seq m)) atTop atTop) :
+    let b : ℕ → Vec 4 → CutBook 4 := fun m => regionCutReached W (seq m)
+    ∃ T : Tensor 4, T.IsSymm ∧ (∀ a, divTensor (inp.S.metric inp.hη) T a = 0) ∧
+      (∀ p ∈ U, ∀ t, (t.IsSymm ∧ ∀ u, IsRestFrame u →
+          Tendsto (fun m => inp.ħ / (2 * Real.pi) * (b m p).heat u / (b m p).weight) atTop
+            (𝓝 (u ⬝ᵥ (t *ᵥ u)))) ↔
+        t = (inp.F p)ᵀ * atPoint p T * inp.F p) ∧
+      (∀ p ∈ U, ∀ u, IsRestFrame u →
+        Tendsto (fun m => (b m p).linksLost u / (inp.η * (b m p).weight)) atTop
+          (𝓝 (u ⬝ᵥ (((inp.F p)ᵀ * atPoint p (Curvature.einsteinTrace (inp.S.metric inp.hη)) *
+            inp.F p) *ᵥ u) - inp.Λ))) ∧
+      ∀ p ∈ U, ∀ a c,
+        ev p (Curvature.einsteinTrace (inp.S.metric inp.hη) a c) +
+          inp.Λ * ev p ((inp.S.metric inp.hη).g a c) =
+        8 * Real.pi * Unification.Jacobson.newtonG inp.ħ inp.η * ev p (T a c) := by
+  dsimp only
+  obtain ⟨T, hTsymm, hdiv, hreads, hfield⟩ :=
+    field_equation_of_links inp.S inp.hħ inp.hη W inp.F inp.view inp.links inp.balanced
+  refine ⟨T, hTsymm, hdiv, ?_, ?_, hfield⟩
+  · intro p hp t
+    have hTp : (W p).Reads inp.ħ ((inp.F p)ᵀ * atPoint p T * inp.F p) := (hreads p hp _).mpr rfl
+    constructor
+    · rintro ⟨ht, hlim⟩
+      exact unique_symm_of_run_heat (by norm_num) hTp hgrow ht hlim
+    · intro heq
+      subst heq
+      exact ⟨hTp.1, fun u hu => (tendsto_sub_nhds_zero_iff.mp (hTp.2 u hu)).comp hgrow⟩
+  · intro p hp u hu
+    have harea := ((inp.pointInputs hp).area u hu).comp hgrow
+    have hsub : Tendsto (fun _ : ℕ => u ⬝ᵥ (((inp.F p)ᵀ *
+        atPoint p (Curvature.einsteinTrace (inp.S.metric inp.hη)) * inp.F p) *ᵥ u) - inp.Λ)
+        atTop (𝓝 (u ⬝ᵥ (((inp.F p)ᵀ *
+        atPoint p (Curvature.einsteinTrace (inp.S.metric inp.hη)) * inp.F p) *ᵥ u) - inp.Λ)) :=
+      tendsto_const_nhds
+    have hlim := hsub.sub harea
+    rw [sub_zero] at hlim
+    refine hlim.congr fun m => ?_
+    change u ⬝ᵥ (((inp.F p)ᵀ * atPoint p (Curvature.einsteinTrace (inp.S.metric inp.hη)) *
+      inp.F p) *ᵥ u) - inp.Λ -
+      (u ⬝ᵥ (((inp.F p)ᵀ * atPoint p (Curvature.einsteinTrace (inp.S.metric inp.hη)) *
+      inp.F p) *ᵥ u) - inp.Λ - (regionCutReached W (seq m) p).linksLost u /
+        (inp.η * (regionCutReached W (seq m) p).weight)) = _
+    ring
 
 end Region
 
@@ -423,10 +693,17 @@ end
 end Unification.Program
 
 #print axioms Unification.Program.CutBook.ofWhole_books
+#print axioms Unification.Program.pointGeometryProgram_stateAfter
+#print axioms Unification.Program.pointGeometryProgram_stateAfter_zero_of_no_reg
 #print axioms Unification.Program.pointGeometryProgram_hasForwardArrow
+#print axioms Unification.Program.pointGeometryProgram_noForwardArrow_of_not_registered
+#print axioms Unification.Program.pointCutReached_eq_getLast
 #print axioms Unification.Program.pointGeometry_cut_books
 #print axioms Unification.Program.pointGeometry_consequences
 #print axioms Unification.Program.pointGeometry_not_equation
+#print axioms Unification.Program.regionGeometryProgram_stateAfter
+#print axioms Unification.Program.regionGeometryProgram_stateAfter_zero_of_no_reg
+#print axioms Unification.Program.regionCutReached_eq_getLast
 #print axioms Unification.Program.regionGeometry_cut_books
 #print axioms Unification.Program.regionGeometry_field_equation
 #print axioms Unification.Program.fieldInputs_inhabited_dust
