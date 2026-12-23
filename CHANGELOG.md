@@ -2,6 +2,10 @@
 
 Public history of merged pull requests on `todd866/nine-fourths`, ordered newest first.
 
+## 2026-12-23
+
+- The matrix-multiplication proof (`Unification/OmegaNetworks`, `OmegaLowerInternal`) leaves this repository for the private workshop repository. The last public copy is at the tag `before-slimming-2026-12-23`. The lower bound `9/4` is again a named input here (`TimeFromCancellation.MatMulExponent (9 / 4)`, `RootNineFourths.ExternalOmegaNineFourths`), and the theorems that used it now say so.
+
 ## 2026-12-22
 
 - The field equation from the links' own count (`field_equation_of_links`). The metric, the stress, its symmetry and its conservation are no longer given: the metric is the one whose areas the links count (`LinkCone`, `LinkMetric`), and the heat reads one conserved stress. What is assumed in their place is said plainly, with its premise number: what the links lose no longer crosses a small sphere, one `Λ` serves every point, and links and matter balance in the limit. Only the last is weaker than what it replaces; for the rest the equivalences are proved (`metric_iff`, `links_iff_area`, `one_lambda_iff`). `BlindIsotropy`, `FrameBlindArea`, `SpacelikeOrbit` and `WholeFrame` go, and with them the error bounds for a single cut

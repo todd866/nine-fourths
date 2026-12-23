@@ -27,7 +27,8 @@ uniform classes of size `T` over `r` cells (`push_uniformHist_uniform`).
 a THEOREM for uniform classes with `θ = ln r / ln (r T)` (`mergeRecord_fraction_uniform`); at the
 power law of `MergingRecord.cellsAt`, `θ = w / 3` exactly for every `N > 1` (`fraction_power`),
 `3/4` at `w = 9/4` (`fraction_nine_fourths`); counted in one-bit registrations of one-bit histories
-it is `a / (a + b)` (`storedFraction_pow_two`, i.e. `R(n)/n³`); for the library's `R(n)` the fraction
+it is `a / (a + b)` (`storedFraction_pow_two`, i.e. `R(n)/n³`); given the input
+`TimeFromCancellation.MatMulExponent (9 / 4)`, for the library's `R(n)` the fraction
 `ln R(n) / ln n³` tends to `3/4` and is at least `3/4` for `n ≥ 2` (`rankFraction_tendsto`,
 `rankFraction_ge`).
 
@@ -413,14 +414,14 @@ theorem storedFraction_pow_two (a b : ℕ) (hab : 0 < a + b) :
   field_simp
 
 open TimeFromCancellation in
-/-- **THEOREM** (finite `n`). The stored fraction of a uniform-class record with `R(n)` cells
-(`R(n) = Whole.separatedRank ℝ n`, the fewest terms of a whole over `ℝ`) of the `n³` histories,
-`ln R(n) / ln n³`, tends to `3/4`. Its value at a finite `n` is not determined here beyond the
-bound `rankFraction_ge`. -/
-theorem rankFraction_tendsto :
+/-- **THEOREM** given `MatMulExponent (9 / 4)`. The stored fraction of a uniform-class record
+with `R(n)` cells (`R(n) = Whole.separatedRank ℝ n`, the fewest terms of a whole over `ℝ`) of the
+`n³` histories, `ln R(n) / ln n³`, tends to `3/4`. Its value at a finite `n` is not determined here
+beyond the bound `rankFraction_ge`. -/
+theorem rankFraction_tendsto (h94 : MatMulExponent (9 / 4)) :
     Tendsto (fun n : ℕ => Real.log (Whole.separatedRank ℝ n : ℝ) / Real.log ((n : ℝ) ^ 3))
       atTop (𝓝 (3 / 4)) := by
-  have h := log_bestTicks_div_log_tendsto
+  have h := log_bestTicks_div_log_tendsto h94
   have hlim : Tendsto (fun n : ℕ => 1 - (1 / 3) * (Real.log (bestTicks ℝ n) / Real.log (n : ℝ)))
       atTop (𝓝 (3 / 4)) := by
     have := (tendsto_const_nhds (x := (1 : ℝ))).sub (h.const_mul (1 / 3))
@@ -437,12 +438,13 @@ theorem rankFraction_tendsto :
   field_simp
   ring
 
-/-- **THEOREM** (finite `n`, lower bound). For `n ≥ 2`, `ln R(n) / ln n³ ≥ 3/4`, from
-`n^{9/4} ≤ R(n)` (`OmegaUpper.rpow_separatedOmega_le_separatedRank`). -/
-theorem rankFraction_ge {n : ℕ} (hn : 2 ≤ n) :
+/-- **THEOREM** given `MatMulExponent (9 / 4)` (finite `n`). For `n ≥ 2`,
+`ln R(n) / ln n³ ≥ 3/4`, from `n^{9/4} ≤ R(n)` (`OmegaUpper.rpow_separatedOmega_le_separatedRank`). -/
+theorem rankFraction_ge (h94 : TimeFromCancellation.MatMulExponent (9 / 4)) {n : ℕ}
+    (hn : 2 ≤ n) :
     3 / 4 ≤ Real.log (Whole.separatedRank ℝ n : ℝ) / Real.log ((n : ℝ) ^ 3) := by
   have h1 := OmegaUpper.rpow_separatedOmega_le_separatedRank ℝ (show 1 ≤ n by omega)
-  rw [OmegaNetworks.separatedOmega_real] at h1
+  rw [show OmegaUpper.separatedOmega ℝ = 9 / 4 from h94] at h1
   have hn1 : (1 : ℝ) < n := by exact_mod_cast hn
   have hn0 : (0 : ℝ) < n := by linarith
   have hl := Real.log_pos hn1

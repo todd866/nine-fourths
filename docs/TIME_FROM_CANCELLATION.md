@@ -41,16 +41,16 @@ THEOREMS:
 
 ## 3. Free ω
 
-NAMED HYPOTHESIS `MatMulExponent ω := OmegaUpper.separatedOmega ℝ = ω`: the real bilinear-rank exponent with subtraction is `ω`. This is the form the library already uses. It is discharged in the library: `matMulExponent_nine_fourths` from `OmegaNetworks.separatedOmega_real` (see [OMEGA_LOWER_STATUS.md](OMEGA_LOWER_STATUS.md); the result is OpenAI's, 24 November 2026, unrefereed, and the Lean argument follows it). `matMulExponent_iff`: `MatMulExponent ω ↔ ω = 9/4`.
+NAMED HYPOTHESIS `MatMulExponent ω := OmegaUpper.separatedOmega ℝ = ω`: the real bilinear-rank exponent with subtraction is `ω`. The library itself proves only `2 ≤ separatedOmega ℝ ≤ 9/4`. The case `ω = 9/4` is an input here. It is proved in the private workshop repository (`separatedOmega_real`); the last public copy is [`OmegaNetworks/Closed.lean`](https://github.com/todd866/nine-fourths/blob/before-slimming-2026-12-23/lean/mathlib/Unification/OmegaNetworks/Closed.lean) at the tag `before-slimming-2026-12-23` (see [EXTERNAL_RESULTS.md](EXTERNAL_RESULTS.md); the result is OpenAI's, 24 November 2026, unrefereed, and the Lean argument follows it). `matMulExponent_iff`: given `MatMulExponent (9/4)`, `MatMulExponent ω ↔ ω = 9/4`.
 
 THEOREMS:
 
 - `lightCone_free_omega` (`n > 1`, `d, ω > 0`): ticks `= n^{3−ω}`, cells times ticks `= n³`, and the ticks are one unit-speed crossing of the cells in `d` dimensions iff `ω < 3` and `d = ω/(3 − ω)`.
-- `dim_three_iff` (`ω < 3`): `ω/(3 − ω) = 3 ↔ ω = 9/4`. `record_dim_of_matMulExponent`: under the hypothesis the light cone holds iff `d = 3`.
+- `dim_three_iff` (`ω < 3`): `ω/(3 − ω) = 3 ↔ ω = 9/4`. `record_dim_of_matMulExponent`: given `MatMulExponent (9/4)`, at the real exponent the light cone holds iff `d = 3`.
 - For the actual best whole over any field `F`, `bestTicks F n := n³ / R(n)` with `R = Whole.separatedRank F`:
   `bestTicks_le`: `bestTicks F n ≤ n^{3 − ω_F}` for every `n ≥ 1`;
   `bestTicks_ge`: for every `ε > 0` there is `C > 0` with `n^{3 − ω_F − ε}/C ≤ bestTicks F n` for every `n ≥ 1`;
-  `bestTicks_real_bounds`: over `ℝ` both at exponent `3/4`, no hypothesis.
+  `bestTicks_real_bounds`: over `ℝ` both at exponent `3/4`, given `MatMulExponent (9/4)`.
 
 What is new against `NineFourthsTime` and `CancellationMeet`: `w` was a free cell exponent there. Here it is the cancelling rank exponent of the actual best decomposition, and the ticks exponent `3 − ω` is a two-sided bound on `n³ / R(n)`, not a definition.
 
@@ -59,8 +59,8 @@ What is new against `NineFourthsTime` and `CancellationMeet`: `w` was a free cel
 THEOREMS:
 
 - `ledger_ticks_iff` (`Re > 1`): the cascade ledger's crossing ticks `(L/u_η)/τ_η`, derived in `K41FromLedger` from shell balance and quadratic coupling with no spatial dimension, equal `Re^{3 − ω}` iff `ω = 9/4`.
-- `ledger_ticks_eq_rank_exponent`: they equal `Re^{3 − separatedOmega ℝ}`, with no hypothesis.
-- `ledger_ticks_eq_noncancel_of_matMulExponent`: under the named hypothesis they equal `ticks Re 3 ω`.
+- `ledger_ticks_eq_rank_exponent`: they equal `Re^{3 − separatedOmega ℝ}`, given `MatMulExponent (9/4)`.
+- `ledger_ticks_eq_noncancel_of_matMulExponent`: given `MatMulExponent (9/4)`, at the real exponent `ω` they equal `ticks Re 3 ω`.
 
 **This is the checkable content.** Kolmogorov's `3/4` equals three minus the matrix-multiplication exponent. Both sides are computed independently: the left from a cascade ledger with no space, the right from bilinear rank with no fluid. Once the two are equal, `d = 3` follows from either (§3).
 
@@ -114,7 +114,7 @@ Each is labelled as a referee's, not the author's.
 1. REFEREE OBJECTION. `n = Re` identifies the matrix job with the cascade. The Lean content is that two independently derived numbers agree (`ledger_ticks_iff`), not that turbulence is the matrix job.
 2. REFEREE OBJECTION. The ledger's ticks count Kolmogorov lengths across `L` at speed `u_η` (`L/η = Re^{3/4}`). A referee will note that the number of Kolmogorov times in one large-eddy turnover is `T_L/τ_η = Re^{1/2}`, and ask why the crossing at `u_η` is the right count of registrations.
 3. REFEREE OBJECTION. `ω` is an asymptotic exponent: the best rank is `n^{ω + o(1)}`, not `n^ω`. The module handles this with the two-sided bounds `bestTicks_le`, `bestTicks_ge`; per-cell equality to `n^{3/4}` needs `UniformCover`, which is not established for any rank-optimal family.
-4. REFEREE OBJECTION. `ω = 9/4` rests on an unrefereed preprint. The Lean statement `separatedOmega_real` is checked with the standard axioms; what remains for a referee is that `Whole.separatedRank` is the standard bilinear rank (`triRank_matMulTensor_eq_separatedRank` ties it to the tensor rank).
+4. REFEREE OBJECTION. `ω = 9/4` rests on an unrefereed preprint. The Lean statement `separatedOmega_real` (workshop repository) is checked with the standard axioms; what remains for a referee is that `Whole.separatedRank` is the standard bilinear rank (`triRank_matMulTensor_eq_separatedRank` ties it to the tensor rank).
 5. REFEREE OBJECTION. The clock model charges `V · T` registrations. A clock that each cell registers only when it writes would cost no more than the writes, and the factor two would disappear. The model follows premise 6 (a clock is shared only through registration); a cheaper sharing scheme would have to say what registers it.
 6. REFEREE OBJECTION. Requiring the ticks to be one unit-speed crossing of the cells (`T = V^{1/d}`) is what defines `d`. It is the light-cone condition of `MeshBridge.SaturatesPacking`, not derived here.
 

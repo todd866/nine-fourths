@@ -715,7 +715,8 @@ theorem recordFloor_ratio_tendsto_zero_nat {ω : ℝ} (hω : ω < 3) :
       ((n : ℝ) ^ (3 : ℝ) * Real.log 2)) atTop (𝓝 0) :=
   (recordFloor_ratio_tendsto_zero hω).comp tendsto_natCast_atTop_atTop
 
-/-- At the library's exponent `ω = 9/4` (`OmegaNetworks.separatedOmega_real`). -/
+/-- The case `ω = 9/4`. That this is the real rank exponent is the input
+`TimeFromCancellation.MatMulExponent (9 / 4)`, which this statement does not use. -/
 theorem recordFloor_ratio_tendsto_zero_nine_fourths :
     Tendsto (fun n : ℕ => (n : ℝ) ^ ((9 : ℝ) / 4) *
       (Real.log 2 + Real.log ((n : ℝ) ^ (3 - (9 : ℝ) / 4))) /

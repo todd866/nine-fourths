@@ -94,7 +94,7 @@ NAME_RULES: list[tuple[str, str]] = [
                r"NotFiniteRecord|ThresholdFromLandauer|HorizonLimit|ReversibleSurvival|"
                r"RecordRequiresErasure|CodesFromCollisions|EntropyCertificate|"
                r"RegistrationAssistedTransport|StorageVsDynamics|PolyaReturns|Polya$)"),
-    ("computation", r"^(Omega|OmegaNetworks|OmegaBridge|OmegaMoves|OmegaUpper|OmegaLower|OpenAI94|Code|"
+    ("computation", r"^(Omega|OmegaBridge|OmegaMoves|OmegaUpper|OpenAI94|Code|"
                     r"PhysicalMatMul|MatMul|Mesh|MeshBridge|Complexity|ComplexityEngine|Rewriting|"
                     r"Tensor|BoxForm|BoxVsSphere|Bracket|MixtureKraft|BlockSampling|Whole\.(BlockMul|"
                     r"CutsVsWhole|SeparatingTest|Objections)|Channel|ColouredCover|ColourRefinement|"

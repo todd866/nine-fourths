@@ -1,3 +1,4 @@
+import Mathlib.LinearAlgebra.Matrix.IsDiag
 import Unification.RegistrationHeat.UnboundedModes
 import Unification.RegistrationHeat.RindlerModes
 

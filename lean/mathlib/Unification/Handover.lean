@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Order.Chebyshev
 import Unification.BlowupHandover
 import Unification.RegistrationCoreSchwarzschild
 import Unification.RegistrationHeat.WitnessDust

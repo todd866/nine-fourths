@@ -486,7 +486,7 @@ open MergingRecord in
 histories and `r` classes are written (`r T ≥ 2`), the stored fraction is `ln r / ln (r T)`
 (`storedFraction r T`): at the power law `w/3`, `3/4` at `w = 9/4` (`fraction_power`); with the
 library's `R(n)` cells of `n³` histories it is `ln R(n)/ln n³`, which tends to `3/4`
-(`rankFraction_tendsto`). -/
+given `TimeFromCancellation.MatMulExponent (9 / 4)` (`rankFraction_tendsto`). -/
 theorem infoRecord_fraction_uniform {Hh κ : Type} [Fintype Hh] [DecidableEq Hh] [Nonempty Hh]
     [Fintype κ] [DecidableEq κ] {f : Hh → κ} {T : ℕ} (hT : ∀ c ∈ written f, (fibre f c).card = T)
     (c₀ : κ) (h₀ : Hh) (J : ℕ) (μ₀ : ProbDist M₀) (bath : ThermalBath) (cap : ℕ → ℝ)

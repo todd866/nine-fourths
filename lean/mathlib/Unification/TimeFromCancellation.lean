@@ -1,7 +1,7 @@
 import Unification.NineFourthsTime
 import Unification.RegistrationCoreCuts
 import Unification.Landauer
-import Unification.OmegaNetworks.Closed
+import Unification.OmegaUpper
 
 /-!
 # Time from cancellation: the two nine-fourths built from the ontology
@@ -19,9 +19,11 @@ defined as the record's cost divided by the whole's cost; each cell's count is a
 * **THEOREM** (Lean, standard axioms only): every `theorem` below.
 * **Named hypothesis**: `MatMulExponent ω`, the statement that the real bilinear-rank exponent
   with subtraction (`OmegaUpper.separatedOmega ℝ`) is `ω`. It is a `def` taken as an explicit
-  argument. The library discharges it at `ω = 9/4` (`matMulExponent_nine_fourths`, from
-  `OmegaNetworks.separatedOmega_real`, which follows the published OpenAI argument); the external
-  status of that result is described in `docs/OMEGA_LOWER_STATUS.md`.
+  argument. This library proves only `2 ≤ separatedOmega ℝ ≤ 9/4`
+  (`OmegaUpper.separatedOmega_real_bounds`). The value `9/4`, `MatMulExponent (9 / 4)`, is an input
+  here: it is proved in the private workshop repository at `OmegaNetworks/Closed.lean`
+  (`separatedOmega_real`), and was in this repository up to the tag `before-slimming-2026-12-23`.
+  Its external status is described in `docs/EXTERNAL_RESULTS.md`.
 * **READING**: the module `docs/TIME_FROM_CANCELLATION.md`. Readings are not theorems.
 
 ## Contents
@@ -45,10 +47,10 @@ defined as the record's cost divided by the whole's cost; each cell's count is a
    writes as `3` and `9/4`: the least number of terms over a carrier that cannot cancel is
    `n ^ 3` (`record_least_cost`), and the
    record's volume exponent at `d = 3` is `separatedOmega ℝ`, with matching dimension `3`
-   (`record_volume_eq_field_exponent`).
+   (`record_volume_eq_field_exponent`, given `MatMulExponent (9 / 4)`).
 4. *The independent count.* The cascade ledger's crossing ticks equal `Re ^ (3 - ω)` iff
-   `ω = 9/4` (`ledger_ticks_iff`), and equal `Re ^ (3 - separatedOmega ℝ)` with no hypothesis
-   (`ledger_ticks_eq_rank_exponent`).
+   `ω = 9/4` (`ledger_ticks_iff`), and equal `Re ^ (3 - separatedOmega ℝ)` given
+   `MatMulExponent (9 / 4)` (`ledger_ticks_eq_rank_exponent`).
 5. *The 27/16 route* (`fast_packing_undercounts`): packing `n ^ (9/4)` as work in a 3+1 light cone
    registers `n ^ (9/4)` events, fewer than any record of the job holds.
 6. *The quarter.* `ticks · excess = n` exactly for the actual rank (`bestTicks_mul_excess`), with
@@ -294,16 +296,15 @@ section FreeOmega
 
 /-- **Named hypothesis.** `MatMulExponent ω`: the real bilinear-rank exponent with subtraction,
 `OmegaUpper.separatedOmega ℝ` (the infimum of admissible exponents of `Whole.separatedRank ℝ`),
-equals `ω`. This is the exact form the library uses (`OmegaNetworks.separatedOmega_real`). -/
+equals `ω`. `MatMulExponent (9 / 4)` is an input in this library. It is proved in the workshop
+repository at `OmegaNetworks/Closed.lean` (`separatedOmega_real`). -/
 def MatMulExponent (ω : ℝ) : Prop := OmegaUpper.separatedOmega ℝ = ω
 
-/-- The library discharges the hypothesis at `9/4` (`OmegaNetworks.separatedOmega_real`). -/
-theorem matMulExponent_nine_fourths : MatMulExponent (9 / 4) :=
-  OmegaNetworks.separatedOmega_real
-
-theorem matMulExponent_iff {ω : ℝ} : MatMulExponent ω ↔ ω = 9 / 4 := by
-  unfold MatMulExponent
-  rw [OmegaNetworks.separatedOmega_real]
+/-- Given the input `MatMulExponent (9 / 4)`, no other exponent satisfies the hypothesis. -/
+theorem matMulExponent_iff (h94 : MatMulExponent (9 / 4)) {ω : ℝ} :
+    MatMulExponent ω ↔ ω = 9 / 4 := by
+  unfold MatMulExponent at *
+  rw [h94]
   exact eq_comm
 
 /-- **The record's `3`** (THEOREM). Over a nontrivial `ZeroSumFree` semiring without zero
@@ -324,19 +325,19 @@ theorem record_least_cost {S : Type*} [Semiring S] [Nontrivial S] [NoZeroDivisor
   rw [← B.spec a b c]
   exact e.symm.sum_comp (fun x => B.u x a * B.v x b * B.w x c)
 
-/-- **The whole's `9/4` and the matching dimension** (THEOREM). At `d = 3` the volume exponent
-of a record whose work is `n ^ 3` equals the field exponent the library proves,
-`separatedOmega ℝ` (`OmegaNetworks.separatedOmega_real`), and the matching dimension of `3` and
+/-- **The whole's `9/4` and the matching dimension** (THEOREM given the input
+`MatMulExponent (9 / 4)`). At `d = 3` the volume exponent of a record whose work is `n ^ 3` equals
+the field exponent `separatedOmega ℝ`, and the matching dimension of `3` and
 `separatedOmega ℝ` is `3`. The `9/4` here is `separatedOmega ℝ` itself. The first `3`, the
 work exponent, is still written as a number. Its source is `record_least_cost` (from
 `NineFourthsTime.card_triples_le_rank`), which this theorem does not use, and applying it to the
 record needs `CancellationMeet.RecordCarrierIsZeroSumFree`. The second `3` is `d`, and `d = 3`
 still rests on reading the record's ticks as one light-cone crossing of its cells
 (`MeshBridge.SaturatesPacking`); that reading is put in. -/
-theorem record_volume_eq_field_exponent :
+theorem record_volume_eq_field_exponent (h94 : MatMulExponent (9 / 4)) :
     recordVolumeExp 3 3 = OmegaUpper.separatedOmega ℝ ∧
     matchingDim 3 (OmegaUpper.separatedOmega ℝ) = 3 := by
-  rw [OmegaNetworks.separatedOmega_real]
+  rw [show OmegaUpper.separatedOmega ℝ = 9 / 4 from h94]
   exact ⟨recordVolumeExp_cubic_d3.1, by unfold matchingDim; norm_num⟩
 
 /-- **Free ω: ticks, cells, light cone.** With the whole's exponent `ω` as a free parameter,
@@ -356,10 +357,12 @@ theorem dim_three_iff {ω : ℝ} (hω : ω < 3) : ω / (3 - ω) = 3 ↔ ω = 9 /
   rw [div_eq_iff h]
   constructor <;> intro h' <;> linarith
 
-/-- Under the named hypothesis, the record has three dimensions. -/
-theorem record_dim_of_matMulExponent {ω n d : ℝ} (h : MatMulExponent ω) (hn : 1 < n)
-    (hd : 0 < d) : ticks n 3 ω = cells n ω ^ (1 / d) ↔ d = 3 := by
-  rw [matMulExponent_iff.mp h]
+/-- Given the input `MatMulExponent (9 / 4)`, the light cone at the real exponent `ω` holds iff
+`d = 3`. -/
+theorem record_dim_of_matMulExponent (h94 : MatMulExponent (9 / 4)) {ω n d : ℝ}
+    (h : MatMulExponent ω) (hn : 1 < n) (hd : 0 < d) :
+    ticks n 3 ω = cells n ω ^ (1 / d) ↔ d = 3 := by
+  rw [(matMulExponent_iff h94).mp h]
   exact lightCone_nine_fourths_iff hn hd
 
 /-- The ticks of the best whole over a field `F`: `n ^ 3 / R(n)`, with `R(n)` the least number of
@@ -407,12 +410,12 @@ theorem bestTicks_ge (F : Type*) [Field F] {ε : ℝ} (hε : 0 < ε) :
   apply div_le_div_of_nonneg_left (by positivity) hR
   linarith [mul_comm C ((n : ℝ) ^ (ω + ε))]
 
-/-- Over the reals both bounds are at exponent `3 - 9/4 = 3/4`, with no hypothesis. -/
-theorem bestTicks_real_bounds :
+/-- Over the reals both bounds are at exponent `3 - 9/4 = 3/4`, given `MatMulExponent (9 / 4)`. -/
+theorem bestTicks_real_bounds (h94 : MatMulExponent (9 / 4)) :
     (∀ n : ℕ, 1 ≤ n → bestTicks ℝ n ≤ (n : ℝ) ^ ((3 : ℝ) / 4)) ∧
       ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, 1 ≤ n →
         (n : ℝ) ^ ((3 : ℝ) / 4 - ε) / C ≤ bestTicks ℝ n := by
-  have hω : OmegaUpper.separatedOmega ℝ = 9 / 4 := OmegaNetworks.separatedOmega_real
+  have hω : OmegaUpper.separatedOmega ℝ = 9 / 4 := h94
   have h34 : (3 : ℝ) - 9 / 4 = 3 / 4 := by norm_num
   refine ⟨fun n hn => ?_, fun ε hε => ?_⟩
   · have := bestTicks_le ℝ hn
@@ -443,17 +446,20 @@ theorem ledger_ticks_iff (CL : K41FromLedger.CascadeCutoffLedger) (hRe : 1 < CL.
   · rintro rfl
     norm_num
 
-/-- With the library's rank exponent, the ledger's ticks are `Re ^ (3 - separatedOmega ℝ)`. -/
-theorem ledger_ticks_eq_rank_exponent (CL : K41FromLedger.CascadeCutoffLedger) :
+/-- Given `MatMulExponent (9 / 4)`, the ledger's ticks are `Re ^ (3 - separatedOmega ℝ)`. -/
+theorem ledger_ticks_eq_rank_exponent (h94 : MatMulExponent (9 / 4))
+    (CL : K41FromLedger.CascadeCutoffLedger) :
     kolmogorovCrossingTicks CL = CL.reynolds ^ (3 - OmegaUpper.separatedOmega ℝ) := by
-  rw [OmegaNetworks.separatedOmega_real, (turbulence_is_optimal_3space_cubic_layout CL).2.2.2.1]
+  rw [show OmegaUpper.separatedOmega ℝ = 9 / 4 from h94,
+    (turbulence_is_optimal_3space_cubic_layout CL).2.2.2.1]
   norm_num
 
 /-- The two counts agree as numbers: the ledger's ticks at `Re` equal the ticks of not
-cancelling, `ticks Re 3 ω`, under the named hypothesis. -/
-theorem ledger_ticks_eq_noncancel_of_matMulExponent (CL : K41FromLedger.CascadeCutoffLedger)
-    {ω : ℝ} (h : MatMulExponent ω) : kolmogorovCrossingTicks CL = ticks CL.reynolds 3 ω := by
-  rw [matMulExponent_iff.mp h]
+cancelling, `ticks Re 3 ω`, at the real exponent `ω`, given `MatMulExponent (9 / 4)`. -/
+theorem ledger_ticks_eq_noncancel_of_matMulExponent (h94 : MatMulExponent (9 / 4))
+    (CL : K41FromLedger.CascadeCutoffLedger) {ω : ℝ} (h : MatMulExponent ω) :
+    kolmogorovCrossingTicks CL = ticks CL.reynolds 3 ω := by
+  rw [(matMulExponent_iff h94).mp h]
   exact cascade_ticks_eq_noncancel CL
 
 end Ledger
@@ -647,7 +653,6 @@ end Unification.TimeFromCancellation
 #print axioms Unification.TimeFromCancellation.sizeCount_unending_iff
 #print axioms Unification.TimeFromCancellation.ring_register_no_time
 #print axioms Unification.TimeFromCancellation.zeroSumFree_write_merges
-#print axioms Unification.TimeFromCancellation.matMulExponent_nine_fourths
 #print axioms Unification.TimeFromCancellation.matMulExponent_iff
 #print axioms Unification.TimeFromCancellation.record_least_cost
 #print axioms Unification.TimeFromCancellation.record_volume_eq_field_exponent

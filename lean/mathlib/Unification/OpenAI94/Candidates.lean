@@ -17,7 +17,8 @@ import Unification.OpenAI94.ElementDistinctness
 These open propositions include a conditional gate-count abstraction for the square case
 and an ordinary-rank version of the rectangular bound (`triRank`).
 
-The following formulations correspond to entries in `docs/OPENAI_94_CENSUS.md`.
+The following formulations correspond to entries in the census `docs/OPENAI_94_CENSUS.md`, which is in
+this repository at the tag `before-slimming-2026-12-23`.
 
 - **D2** proposes a fixed-topology routing lower bound `Ω(r √(log q))` for `q ≥ 2` under
   the no-ports assumption. For `r ≥ 2` the `r` cyclic shifts give a `UniformDestDist r r`.
