@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,153 files**, **23,451 theorems and lemmas**, **503,261 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,155 files**, **23,466 theorems and lemmas**, **503,523 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 913 files, 18,931 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 915 files, 18,946 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (913 files, 18,931 theorems/lemmas, 400,649 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (915 files, 18,946 theorems/lemmas, 400,911 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -162,9 +162,11 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CellBio/Folding/FoldAxiom.lean`](../lean/mathlib/Unification/CellBio/Folding/FoldAxiom.lean) (18 theorems) — What a fold does: the commitment, and what follows from it — The author's correction (docs/ONTOLOGY.md, 19 December 2026): applying category theory to geometric folds in oscillatory systems needs an axiomatic...
 - [`CellBio/Folding/JointRenewal.lean`](../lean/mathlib/Unification/CellBio/Folding/JointRenewal.lean) (47 theorems) — At equal mean turnover, replacing stalled units faster than working ones raises output. When all proper marginals are uniform, only a reader of every input can have such unequal rates.
 - [`CellBio/Folding/LastingFold.lean`](../lean/mathlib/Unification/CellBio/Folding/LastingFold.lean) (9 theorems) — What makes a fold last — `WholeFold` puts a fold in the three-dimensional part of the whole by a reversible turn, and a turn can be undone. Here the three-dimensional part has places `p i : W →+ V i`.
+- [`CellBio/Folding/Load.lean`](../lean/mathlib/Unification/CellBio/Folding/Load.lean) (7 theorems) — What it costs to load patterns — Premises 40 and 41 (docs/ONTOLOGY.md): load enough patterns in reversible space and the solution presents itself; and an exponent is a cost in energy and modes, not in time.
 - [`CellBio/Folding/Lost.lean`](../lean/mathlib/Unification/CellBio/Folding/Lost.lean) (7 theorems) — What it takes to lose a pattern — There is one whole `W`, and turns of it are reversible, so it never loses a pattern (`whole_keeps`). A pattern can only be lost **to a part of it**.
 - [`CellBio/Folding/ManyFolds.lean`](../lean/mathlib/Unification/CellBio/Folding/ManyFolds.lean) (7 theorems) — Many folds in one whole — One whole `W`, which may have infinitely many modes, and many folds of it, `f i : W →+ K`. Making some of them leaves the whole in the states that agree with what was made.
 - [`CellBio/Folding/OneMove.lean`](../lean/mathlib/Unification/CellBio/Folding/OneMove.lean) (6 theorems) — The best fold is one move away — One whole `W`, and folds `f i` of it, infinitely many if you like, each with a wanted value `c i`. The folds are of the whole.
+- [`CellBio/Folding/Read.lean`](../lean/mathlib/Unification/CellBio/Folding/Read.lean) (8 theorems) — What it takes to read a protein — A protein and its water are one whole. When a water molecule meets the chain the whole turns: the chain's pattern `x` shifts the water's own state `e` to `e + g x` (`hit`).
 - [`CellBio/Folding/RenewingIdentity.lean`](../lean/mathlib/Unification/CellBio/Folding/RenewingIdentity.lean) (4 theorems) — Functional identity with continuing turnover — A role has an occupant at each hidden state. A change of occupant ends a tenure even if the previous occupant returns later. The deadline counts transitions.
 - [`CellBio/Folding/Rivals.lean`](../lean/mathlib/Unification/CellBio/Folding/Rivals.lean) (7 theorems) — Could a fold be a search in time after all? — Premise 39 (docs/ONTOLOGY.md) says a fold is made upstream of time. Here are the ways it could be otherwise, and what the thermodynamics does to each.
 - [`CellBio/Folding/WholeFold.lean`](../lean/mathlib/Unification/CellBio/Folding/WholeFold.lean) (12 theorems) — One thing, folded: what its three-dimensional part shows — There is one thing, the whole `W`. A part of it is three-dimensional and a part of it is higher-dimensional.

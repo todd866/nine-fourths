@@ -4,6 +4,7 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-23
 
+- What it costs to hold patterns, and what it takes to read a protein: order in its surroundings, not how often it is hit (`CellBio/Folding/Load`, `CellBio/Folding/Read`). Premises 31, 40 and 41.
 - What one part of a whole can know of another (`CellBio/Folding/Contest`): two fighters, or a folding protein and its surroundings. Premises 40 to 42 added.
 - A protein can pay to write its fold about once, so its search through patterns is not a series of records (`CellBio/Folding/Budget`). The other ways a fold could take time upstream of the record are worked out too: counted inside, or neither written nor counted (`CellBio/Folding/Rivals`). Premises 1 and 39.
 - The best fold is one motion of the whole away, also when the wanted folds conflict (`CellBio/Folding/OneMove`). This replaces `CellBio/Folding/InTime`, which counted steps fold by fold as if they were time. Premises 36 to 39 added.

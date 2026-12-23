@@ -192,14 +192,14 @@ A language model arrives with the textbook picture as its default and falls back
 | 4, 35 | `CellBio/Folding/WholeFold`, `CellBio/Folding/LastingFold`, `CellBio/Folding/Lost`; [WHOLE_FOLD.md](WHOLE_FOLD.md) |
 | 29 | `Metatime` (`InjectiveWhole.HasIntrinsicForwardArrow`: a step that loses nothing has its own arrow when some state has no predecessor; on finitely many states such a step is onto, so the arrow needs infinite substrate; `growingHistoryWhole`, a program that keeps taking fresh bits from an infinite tail into its history, has the arrow; `non_surjective_injective_whole_arrow_and_export`). Not formalised: the competition among programs for substrate. |
 | 30 | `CancellationMeet` (`coincidence_iff_dim`: a record that cannot cancel, packed into d space directions and one count of steps, keeps the whole's pace exactly when d = w/(m − w), which is 3 for w = 9/4 and m = 3; `recordTimeExp`: the record takes n^(3/(d+1)) steps, so n^(3/2) in one dimension, n steps over an n² area in two, n^(3/4) in three). The two inputs are hypotheses there: the whole's 9/4 and the n³ lower bound for arithmetic that cannot cancel. The 3 also rests on reading the steps as one crossing of the record's width at one place per step in each direction (`MeshBridge.SaturatesPacking`, `NineFourthsTime.lightCone_iff_dim`): that light-cone reading is spacetime's form, put in, and the count does not supply it. A record that steps at another rate gives another number: for turbulence, stepping at the rate of the smallest eddies gives 9/2. |
-| 31 | `CellBio/Folding/Contest` (`no_order`, `turn_hides`, `one_face`). What each side wants, and what a probe costs, are not formalised. |
+| 31 | `CellBio/Folding/Contest` (`no_order`, `turn_hides`, `one_face`); what a probe costs: `CellBio/Folding/Read` (`read_price`). What each side wants is not formalised. |
 | 32 | `CellBio/Folding/Anchor` (`anchored`, `anchor_heat`); [WHOLE_FOLD.md](WHOLE_FOLD.md) |
 | 33 | Not formalised. |
 | 36, 37 | In the workshop (`Hangs/Hysteresis`, `Hangs/CoupledOscillators`). |
 | 38 | `CellBio/Folding/ManyFolds` (`reachable_iff`), `CellBio/Folding/OneMove` (`reopen`): for any whole. The prime whole is in the workshop (`Hangs/Hysteresis`). |
 | 39 | `CellBio/Folding/OneMove` (`one_move`), `CellBio/Folding/Budget` (`one_record`), `CellBio/Folding/Rivals` (`no_clock`, `count_le`, `no_length`); [WHOLE_FOLD.md](WHOLE_FOLD.md) |
-| 40 | `CellBio/Folding/Chosen` (`needs_all`: a fold settled by many modes is still chance to whoever has all but one). The count of patterns held is in the workshop (`Hangs/Hysteresis`). |
-| 41 | In the workshop (`Hangs/Hysteresis`). The clocked reading of the same count is `CancellationMeet`. |
+| 40 | `CellBio/Folding/Load` (`load`, `read_share`), `CellBio/Folding/Read` (`read_le_order`), `CellBio/Folding/Chosen` (`needs_all`: a fold settled by many modes is still chance to whoever has all but one). The count of patterns held is in the workshop (`Hangs/Hysteresis`). |
+| 41 | `CellBio/Folding/Load` (`load`, `recorded_search`, `rounds`). Also in the workshop (`Hangs/Hysteresis`). The clocked reading of the same count is `CancellationMeet`. |
 | 42 | `CellBio/Folding/Contest` (`known_or_chance`, `after_a_turn`, `one_face`); [WHOLE_FOLD.md](WHOLE_FOLD.md) |
 
 ### Formalised in the workshop
