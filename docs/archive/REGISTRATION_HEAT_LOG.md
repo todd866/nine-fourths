@@ -1,6 +1,6 @@
 # Thermodynamics of registration: one heat law for a collapse and for a horizon
 
-> **Frozen working log, 22 December 2026.** Written section by section as the work went on. The current state is one page: [REGISTRATION_HEAT.md](../REGISTRATION_HEAT.md). Names here are those of commit `0cb3d970`; some have been removed since, and several assumptions listed under different names turned out to be one.
+> **Frozen working log, 22 December 2026.** Written section by section as the work went on. The current state is one page: [REGISTRATION_HEAT.md](../REGISTRATION_HEAT.md). Names here are those of commit `0cb3d970`; some have been removed since, and several assumptions listed under different names turned out to be one. Since 23 December 2026 the statements here about `n^{9/4} ≤ R(n)` and the exponents `3/4` that come from it are conditional on `TimeFromCancellation.MatMulExponent (9 / 4)`: the proof ([`OmegaNetworks/Closed.lean`](https://github.com/todd866/nine-fourths/blob/before-slimming-2026-12-23/lean/mathlib/Unification/OmegaNetworks/Closed.lean), tag `before-slimming-2026-12-23`) now lives in the workshop repository.
 
 Premises are in [ONTOLOGY.md](../ONTOLOGY.md) (0, 1, 6 and 13 here) and the shared model in [REGISTRATION_CORE.md](../REGISTRATION_CORE.md). Time is a `RegistrationCore.TickCount`. This page joins that count to heat: the only place heat is paid is where a count advances, and the law that charges it is the same in a finite quantum cut and at a local Rindler horizon.
 

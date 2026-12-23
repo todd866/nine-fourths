@@ -33,27 +33,28 @@ stated environmental conditions, formalizing:
 1. **Haselton & Buss (2000) Error Management Theory (EMT)**:
    * `emt_act_optimal_iff`: given false-positive cost `cFP > 0` and false-negative cost
      `cFN > 0`, acting positive minimizes expected cost if and only if the posterior
-     probability exceeds `p* = cFP / (cFP + cFN)`.
+     probability meets or exceeds `p* = cFP / (cFP + cFN)`. The actions tie at equality.
    * `emtThreshold_lt_half_iff` / `emtThreshold_gt_half_iff`: the optimal threshold is
      strictly biased toward the cheaper error whenever `cFP ≠ cFN`.
    * `emt_likelihood_ratio_threshold` and `emt_log_likelihood_shift`: in terms of prior
      `π ∈ (0, 1)` and cue likelihoods `L₀, L₁ > 0`, the optimal cutoff is
      `L₁ / L₀ ≥ (cFP / cFN) · ((1 - π) / π)`, shifting the log-likelihood threshold by
      `log (cFP / cFN)` relative to symmetric accuracy.
-   * `emt_rule_minimizes_expectedCost` and `accuracy_misclassifies_emt_optimum`: over
-     any finite cue environment with positive probability mass in the asymmetry wedge
-     `(p*, 1/2)` (for `cFP < cFN`), the EMT rule strictly minimizes expected cost over
-     all decision rules, yet scoring it against a symmetric accuracy criterion (`cFP = cFN`)
-     strictly misclassifies it as having higher error rate and higher false-positive rate.
+   * `emt_rule_minimizes_expectedCost`: with positive costs and nonnegative cue weights,
+     the EMT rule costs at most as much as any Boolean rule. Rules can tie on cues at
+     the threshold or with zero weight.
+   * `accuracy_misclassifies_emt_optimum`: if also `cFP < cFN` and some positive-weight cue
+     has `p* < p < 1/2`, the EMT rule has strictly lower expected cost than the accuracy
+     rule, but strictly greater total and false-positive weighted error masses.
    * `emt_bias_fails_under_cost_reversal` and `emt_smoke_detector_witness`: mismatch
      failure boundary and an explicit 2-cue finite witness.
 2. **Goldstein & Gigerenzer (2002) Recognition Heuristic and Less-Is-More**:
    * `recognitionAccuracy_full`, `recognitionAccuracy_zero`, `recognitionAccuracy_sub_full`:
-     exact finite reference-class (`N ≥ 2`) formula for recognition-heuristic accuracy as
+     finite reference-class (`N ≥ 2`) formula for expected recognition-heuristic accuracy as
      a function of the number of recognized objects `n`, recognition validity `α`, and
      knowledge validity `β`.
    * `less_is_more_at_N_minus_one`: `f(N - 1) - f(N) = (2 / N) · (α - β)`, so recognizing
-     strictly fewer than all `N` objects strictly beats full recognition iff `β < α`.
+     exactly `N - 1` objects strictly beats full recognition iff `β < α`.
    * `less_is_more_continuous_optimum`: in the large-`N` fraction model, whenever `1/2 < α`
      and `β < α` (stated as explicit environmental hypotheses), the unique global maximum
      occurs at strictly partial recognition `x* = (α - 1/2) / (2α - β - 1/2) ∈ (0, 1)`,
@@ -145,8 +146,7 @@ theorem emtThreshold_gt_half_iff {cFP cFN : ℝ} (hFP : 0 < cFP) (hFN : 0 < cFN)
   rw [div_lt_div_iff₀ (by norm_num) (add_pos hFP hFN)]
   constructor <;> intro h <;> linarith
 
-/-- The symmetric accuracy threshold `1 / 2` is expected-cost optimal if and only if
-false-positive and false-negative costs are equal. -/
+/-- For positive error costs, the EMT threshold equals `1 / 2` iff the costs are equal. -/
 theorem emtThreshold_eq_half_iff {cFP cFN : ℝ} (hFP : 0 < cFP) (hFN : 0 < cFN) :
     emtThreshold cFP cFN = 1 / 2 ↔ cFP = cFN := by
   unfold emtThreshold
@@ -200,12 +200,11 @@ variable {ι : Type*}
 def actionExpectedCost (cFP cFN p : ℝ) (a : Bool) : ℝ :=
   if a then actCost cFP p else noActCost cFN p
 
-/-- False-positive rate of decision rule `d` over cue space `Ω` with weights `μ` and
-posteriors `p`. -/
+/-- Weighted joint error mass for false positives, without conditioning on absence. -/
 def falsePositiveRate (Ω : Finset ι) (μ p : ι → ℝ) (d : ι → Bool) : ℝ :=
   ∑ x ∈ Ω, μ x * (1 - p x) * (if d x then 1 else 0)
 
-/-- False-negative rate of decision rule `d` over cue space `Ω`. -/
+/-- Weighted joint error mass for false negatives, without conditioning on presence. -/
 def falseNegativeRate (Ω : Finset ι) (μ p : ι → ℝ) (d : ι → Bool) : ℝ :=
   ∑ x ∈ Ω, μ x * p x * (if d x then 0 else 1)
 
@@ -213,7 +212,8 @@ def falseNegativeRate (Ω : Finset ι) (μ p : ι → ℝ) (d : ι → Bool) : �
 def expectedCost (Ω : Finset ι) (cFP cFN : ℝ) (μ p : ι → ℝ) (d : ι → Bool) : ℝ :=
   cFP * falsePositiveRate Ω μ p d + cFN * falseNegativeRate Ω μ p d
 
-/-- Symmetric error rate (`1 - accuracy`), corresponding to unit error costs `cFP = cFN = 1`. -/
+/-- Total weighted error mass under unit costs. This equals `1 - accuracy` when the
+weights are nonnegative and sum to one on `Ω` and each posterior lies in `[0, 1]`. -/
 def errorRate (Ω : Finset ι) (μ p : ι → ℝ) (d : ι → Bool) : ℝ :=
   falsePositiveRate Ω μ p d + falseNegativeRate Ω μ p d
 
@@ -260,8 +260,8 @@ lemma actionExpectedCost_emtRule_le {cFP cFN p : ℝ} (hFP : 0 < cFP) (hFN : 0 <
       have hnot := (emt_act_optimal_iff hFP hFN).not.mpr hp
       linarith
 
-/-- Global optimality of the EMT rule: over any finite cue environment, `emtRule cFP cFN p`
-minimizes expected error cost among ALL Boolean decision rules `d : ι → Bool`. -/
+/-- For positive costs and nonnegative cue weights, the EMT rule has expected cost
+at most that of any Boolean decision rule. -/
 theorem emt_rule_minimizes_expectedCost {Ω : Finset ι} {cFP cFN : ℝ}
     (hFP : 0 < cFP) (hFN : 0 < cFN) {μ : ι → ℝ} (hμ : ∀ x ∈ Ω, 0 ≤ μ x)
     (p : ι → ℝ) (d : ι → Bool) :
@@ -270,21 +270,18 @@ theorem emt_rule_minimizes_expectedCost {Ω : Finset ι} {cFP cFN : ℝ}
   refine sum_le_sum fun x hx => ?_
   exact mul_le_mul_of_nonneg_left (actionExpectedCost_emtRule_le hFP hFN (d x)) (hμ x hx)
 
-/-- Global optimality of `accuracyRule` under symmetric error rate (`cFP = cFN = 1`). -/
+/-- For nonnegative cue weights, `accuracyRule` minimizes total weighted error mass. -/
 theorem accuracy_rule_minimizes_errorRate {Ω : Finset ι} {μ : ι → ℝ}
     (hμ : ∀ x ∈ Ω, 0 ≤ μ x) (p : ι → ℝ) (d : ι → Bool) :
     errorRate Ω μ p (accuracyRule p) ≤ errorRate Ω μ p d := by
   rw [errorRate_eq_expectedCost, errorRate_eq_expectedCost, accuracyRule_eq_emtRule]
   exact emt_rule_minimizes_expectedCost (by norm_num) (by norm_num) hμ p d
 
-/-- Main anti-Kahneman / EMT divergence theorem (Haselton & Buss 2000):
-When false negatives are costlier than false positives (`cFP < cFN`) and at least one
-positive-probability cue `x₀ ∈ Ω` falls strictly inside the asymmetry wedge
-`p* < p x₀ < 1 / 2`:
-1. The "biased" EMT rule achieves **strictly lower expected cost** than the accuracy rule.
-2. Scoring against symmetric accuracy **strictly misclassifies** the EMT rule as having a
-   higher error rate (lower accuracy) than the accuracy rule.
-3. The EMT rule exhibits a **strictly higher false-positive rate** than the accuracy rule. -/
+/-- Suppose `0 < cFP < cFN`, all cue weights are nonnegative and some positive-weight
+cue has `p* < p x₀ < 1 / 2`. Compared with the accuracy rule, the EMT rule has strictly
+lower expected cost, strictly greater total weighted error mass and strictly greater
+false-positive mass. With normalized weights and posteriors in `[0, 1]`, the larger
+total error mass means lower accuracy. -/
 theorem accuracy_misclassifies_emt_optimum {Ω : Finset ι} {cFP cFN : ℝ}
     (hFP : 0 < cFP) (hFN : 0 < cFN) (hasym : cFP < cFN)
     {μ p : ι → ℝ} (hμ : ∀ x ∈ Ω, 0 ≤ μ x)
@@ -306,7 +303,7 @@ theorem accuracy_misclassifies_emt_optimum {Ω : Finset ι} {cFP cFN : ℝ}
     rw [hemt, hacc]
     simp only [actionExpectedCost, ↓reduceIte, Bool.false_eq_true]
     exact (emt_act_strict_optimal_iff hFP hFN).mpr hwedge_lo
-  · -- 2. Accuracy strictly scores EMT as having higher error rate
+  · -- 2. EMT has strictly greater total weighted error mass
     rw [errorRate_eq_expectedCost, errorRate_eq_expectedCost, accuracyRule_eq_emtRule,
       expectedCost_eq_sum, expectedCost_eq_sum]
     refine sum_lt_sum (fun x hx => mul_le_mul_of_nonneg_left
@@ -320,7 +317,7 @@ theorem accuracy_misclassifies_emt_optimum {Ω : Finset ι} {cFP cFN : ℝ}
     rw [hemt, hacc]
     simp only [actionExpectedCost, actCost, noActCost, ↓reduceIte, Bool.false_eq_true]
     linarith
-  · -- 3. EMT has strictly higher false-positive rate
+  · -- 3. EMT has strictly greater false-positive mass
     unfold falsePositiveRate
     refine sum_lt_sum ?_ ?_
     · intro x hx
@@ -347,11 +344,9 @@ theorem accuracy_misclassifies_emt_optimum {Ω : Finset ι} {cFP cFN : ℝ}
       simp only [Bool.false_eq_true, ↓reduceIte, mul_zero, mul_one]
       exact mul_pos hμ0 (by linarith)
 
-/-- Counterexample / mismatch boundary: if an agent retains a false-positive-biased EMT
-threshold (`cFP_old < cFN_old`) after the environment's true costs become symmetric or
-reversed (`cFN_true ≤ cFP_true`), and positive cue mass lies in the wedge
-`(p*_old, 1 / 2)`, then the biased rule is strictly *worse* in expected cost than the
-symmetric accuracy rule. EMT bias is optimal only relative to matching cost asymmetry. -/
+/-- For positive costs and nonnegative cue weights, suppose `cFP_old < cFN_old` and
+`cFN_true ≤ cFP_true`. If a positive-weight cue lies in `(p*_old, 1 / 2)`, retaining
+the old threshold costs strictly more than using the symmetric accuracy rule. -/
 theorem emt_bias_fails_under_cost_reversal {Ω : Finset ι}
     {cFP_old cFN_old cFP_true cFN_true : ℝ}
     (hFPo : 0 < cFP_old) (hFNo : 0 < cFN_old) (hasym_old : cFP_old < cFN_old)
@@ -460,8 +455,8 @@ structure RecognitionEnvironment where
   hβ0 : 0 ≤ β
   hβ1 : β ≤ 1
 
-/-- Exact proportion of correct paired comparisons under the recognition heuristic when
-an agent recognizes `n` out of `N` objects (Goldstein & Gigerenzer 2002, Eq. 1). -/
+/-- Expected proportion of correct paired comparisons under the model when exactly
+`n` of the `N` objects are recognized. -/
 def recognitionAccuracy (N : ℕ) (α β : ℝ) (n : ℕ) : ℝ :=
   (2 * (n : ℝ) * ((N : ℝ) - (n : ℝ)) * α +
     ((N : ℝ) - (n : ℝ)) * ((N : ℝ) - (n : ℝ) - 1) * (1 / 2) +

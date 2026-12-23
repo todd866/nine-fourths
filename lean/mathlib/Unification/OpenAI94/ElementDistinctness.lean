@@ -16,12 +16,10 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# OpenAI 9/4 Preprint: Element Distinctness and Trivalent Tensor Networks
+# Element Distinctness and Trivalent Tensor Networks
 
-This module formalizes the definitions and open proposition statements for **Theorem 2.2**
-(*Volume of list distinctness*) of OpenAI's unrefereed preprint *The matrix multiplication
-exponent is nine fourths* (24 Nov 2026, Section 2.1 p. 7 & Section 4 pp. 12–15) together with its
-Boolean-circuit consequence for the **Element Distinctness** problem.
+A proposed batched volume bound over `ZMod 2` implies two circuit lower bounds via
+the circuit-to-network translation.
 
 ## Contents
 
@@ -38,13 +36,14 @@ Boolean-circuit consequence for the **Element Distinctness** problem.
    every fan-in-2 `B₂` circuit of size `s` on `n` input bits translates over every commutative
    ring `k` into a paired trivalent network representing its `{0, 1}` indicator with volume
    `≤ 4 * n + 9 * s + 4`.
-5. **Open preprint statements (statements only, no proofs claimed here):**
-   - `Theorem_2_2_VolumeOfListDistinctness`: exact statement of Theorem 2.2 (`thm:many`, p. 7).
-   - `ElementDistinctnessPolylogCircuitLowerBound` & `ElementDistinctnessSuperlinearCircuitLowerBound`:
-     superlinear `Ω(N (log₂ N)^σ)` gate lower bounds for general `B₂` Boolean circuits deciding `D_w`.
-   - `theorem_2_2_implies_polylog_circuit_lower_bound` &
-     `theorem_2_2_implies_superlinear_circuit_lower_bound`: machine-checked derivations showing
-     that Theorem 2.2 over `ZMod 2` (at `t = 1`) formally implies the Boolean-circuit lower bounds.
+5. **Open lower bounds and proved reductions**
+   - `Theorem_2_2_VolumeOfListDistinctness` states the batched volume bound.
+   - `ElementDistinctnessPolylogCircuitLowerBound` requires `Ω(N (log₂ N)^σ)` gates for some
+     `σ > 0`, where `N = 2^w * (2w)` is the input length.
+   - `ElementDistinctnessSuperlinearCircuitLowerBound` requires more than `M * N` gates for
+     every fixed `M` and all sufficiently large `w`.
+   - Both reductions assume the full batched Theorem 2.2 over `ZMod 2`. The proof uses only
+     the `t = 1` instance to derive the polylogarithmic factor, then deduces superlinearity.
 
 All proved lemmas depend only on Lean's standard three foundations. The open preprint claims
 are defined as `Prop` values with no postulates and no proof shortcuts.
@@ -97,7 +96,8 @@ def eval (x : Fin n → Bool) : Bool := C.val x C.out.val
 def Computes (f : (Fin n → Bool) → Bool) : Prop :=
   ∀ x : Fin n → Bool, C.eval x = f x
 
-/-- A gate lies in the De Morgan basis `U₂` (constants, unary NOT on either input, AND, OR). -/
+/-- The allowed gates are the two constants, both input projections, NOT on either input,
+AND and OR. -/
 def IsDeMorganOp (g : Bool → Bool → Bool) : Prop :=
   g = (fun _ _ => false) ∨ g = (fun _ _ => true) ∨
   g = (fun a _ => a) ∨ g = (fun _ b => b) ∨
@@ -147,7 +147,9 @@ theorem proj_computes (i : Fin n) : (BoolCircuit.proj i).Computes (fun x => x i)
 
 end BoolCircuit
 
-/-- Minimum fan-in-2 `B₂` circuit size of a Boolean function `f`. -/
+/-- Infimum of the sizes of fan-in-2 `B₂` circuits computing `f`. This is an attained
+minimum when `f` is representable. For `n = 0` there is neither an input to designate as
+output nor a source for a first gate, so the set is empty and its infimum in `ℕ` is `0`. -/
 noncomputable def minCircuitSize {n : ℕ} (f : (Fin n → Bool) → Bool) : ℕ :=
   sInf {s : ℕ | ∃ C : BoolCircuit n, C.size = s ∧ C.Computes f}
 
@@ -205,8 +207,9 @@ theorem listInputBits_pos {w : ℕ} (hw : 1 ≤ w) : 0 < listInputBits w := by
 def listDistinctness (w : ℕ) : (Fin (listInputBits w) → Bool) → Bool :=
   elementDistinctness (2 ^ w) (2 * w)
 
-/-- The `t`-fold tensor power `D_w^{\otimes t}` over a commutative ring `k`: evaluates to `1`
-iff each of `t` independent lists of `2^w` words of `2w` bits has pairwise distinct words. -/
+/-- The `t`-fold tensor power of `D_w` is the product of the list indicators in `k`.
+When `k` is nontrivial, this product equals `1` iff each of the `t` lists of `2^w` words
+of `2w` bits has pairwise distinct words. -/
 def listDistinctnessBatch (k : Type*) [CommRing k] (w t : ℕ)
     (x : Fin (t * listInputBits w) → Bool) : k :=
   ∏ r : Fin t,
@@ -1026,9 +1029,8 @@ private theorem minTrivalentVolume_batch_one_le (k : Type*) [CommRing k] (w : �
     simp [one_mul]
   exact le_trans (minTrivalentVolume_le N1 hRep1) (by omega)
 
-/-- **PROVED REDUCTION:** OpenAI's Theorem 2.2 over `ZMod 2` (even restricted to `t = 1`)
-formally implies the quantitative `Ω(N (log₂ N)^σ)` lower bound for general fan-in-2 `B₂`
-Boolean circuits computing Element Distinctness `D_w`. -/
+/-- The full batched Theorem 2.2 over `ZMod 2` implies the `Ω(N (log₂ N)^σ)` lower bound
+for general fan-in-2 `B₂` circuits computing `D_w`. The proof uses only the `t = 1` instance. -/
 theorem theorem_2_2_implies_polylog_circuit_lower_bound
     (h22 : Theorem_2_2_VolumeOfListDistinctness (ZMod 2)) :
     ElementDistinctnessPolylogCircuitLowerBound := by

@@ -29,10 +29,10 @@ capstone theorem of the repository, see `Unification.Spine.emergent_spacetime`.
    `leslieMatrix_mulVec_eigenVec`, `leslieMatrix_eigen_of_charSum`, `eigenVec_pos`,
    `eigenvector_eq_smul_eigenVec`, `charSum_of_leslieMatrix_eigen`,
    `positive_eigenvalue_unique`):
-   a positive real `λ > 0` is an eigenvalue of `leslieMatrix n F P` with a nonzero eigenvector
-   if and only if `r = log λ` solves `charSum (fun j => subdiagProd P j * F j) r = 1`, in which
-   case the eigenspace is spanned by `eigenVec P λ`; for admissible `m j = subdiagProd P j * F j`,
-   `exp r` is the unique positive real eigenvalue.
+   for `m j = subdiagProd P j * F j`, a root `r` gives the eigenvector equation
+   `A v = exp r • v` with `A = leslieMatrix n F P` and `v = eigenVec P (exp r)`.
+   Conversely, if `A v = λ • v`, `λ > 0` and `v ≠ 0`, then `log λ` is a root and
+   `v` is a multiple of `eigenVec P λ`. For admissible `m`, any such `λ` equals `exp r`.
 -/
 
 namespace Unification.Spine.LeslieMatrix
@@ -143,25 +143,26 @@ theorem charSum_existsUnique {m : Fin n → ℝ} (h : AdmissibleWeights m) :
   obtain ⟨r, -, hr⟩ := intermediate_value_Icc' hab (continuous_charSum m).continuousOn ⟨hb, ha⟩
   exact ⟨r, hr, fun r' hr' => (charSum_strictAnti h).injective (hr'.trans hr.symm)⟩
 
-/-- The root of `charSum m r = 1` is strictly positive iff `totalWeight m > 1`. -/
+/-- For admissible `m`, the root of `charSum m r = 1` is positive iff `totalWeight m > 1`. -/
 theorem charSum_root_pos_iff {m : Fin n → ℝ} (h : AdmissibleWeights m) {r : ℝ}
     (hr : charSum m r = 1) : 0 < r ↔ 1 < totalWeight m := by
   rw [← charSum_zero, ← hr]
   exact (charSum_strictAnti h).lt_iff_gt.symm
 
-/-- The root of `charSum m r = 1` is zero iff `totalWeight m = 1`. -/
+/-- For admissible `m`, the root of `charSum m r = 1` is zero iff `totalWeight m = 1`. -/
 theorem charSum_root_zero_iff {m : Fin n → ℝ} (h : AdmissibleWeights m) {r : ℝ}
     (hr : charSum m r = 1) : r = 0 ↔ totalWeight m = 1 := by
   rw [← charSum_zero, ← hr]
   exact (charSum_strictAnti h).injective.eq_iff.symm.trans eq_comm
 
-/-- The root of `charSum m r = 1` is strictly negative iff `totalWeight m < 1`. -/
+/-- For admissible `m`, the root of `charSum m r = 1` is negative iff `totalWeight m < 1`. -/
 theorem charSum_root_neg_iff {m : Fin n → ℝ} (h : AdmissibleWeights m) {r : ℝ}
     (hr : charSum m r = 1) : r < 0 ↔ totalWeight m < 1 := by
   rw [← charSum_zero, ← hr]
   exact (charSum_strictAnti h).lt_iff_gt.symm
 
-/-- Root comparison for two schedules: `r < r'` iff `∑ (m' x - m x) exp (-r(x + 1)) > 0`. -/
+/-- For roots of `m` and `m'` with `m'` admissible, `r < r'` iff
+`∑ (m' x - m x) exp (-r(x + 1)) > 0`. -/
 theorem charSum_root_lt_iff {m m' : Fin n → ℝ} (h' : AdmissibleWeights m')
     {r r' : ℝ} (hr : charSum m r = 1) (hr' : charSum m' r' = 1) :
     r < r' ↔ 0 < ∑ x : Fin n, (m' x - m x) * exp (-(r * ((x : ℝ) + 1))) := by
@@ -173,8 +174,8 @@ theorem charSum_root_lt_iff {m m' : Fin n → ℝ} (h' : AdmissibleWeights m')
   rw [hdiff, hr, sub_pos, ← hr']
   exact (charSum_strictAnti h').lt_iff_gt.symm
 
-/-- Two factorized schedules `l * b` and `l' * b` whose first factors agree on the support of
-`b` share the same characteristic root. -/
+/-- If the product schedule `l' * b` is admissible and `l` agrees with `l'` on the support
+of `b`, the characteristic roots of `l * b` and `l' * b` coincide. -/
 theorem charSum_root_eq_of_eq_on_support {l l' b : Fin n → ℝ}
     (hl : ∀ x, b x ≠ 0 → l x = l' x)
     {r r' : ℝ} (h' : AdmissibleWeights (fun x => l' x * b x))
@@ -222,8 +223,8 @@ private lemma mulVec_row_succ (F P : ℕ → ℝ) (v : Fin n → ℝ) (i : Fin n
     rw [if_neg this, zero_mul]
   · intro h; exact absurd (mem_univ _) h
 
-/-- Any positive solution `lam > 0` of `∑ j, subdiagProd P j * F j * lam⁻¹ ^ (j + 1) = 1`
-is an eigenvalue of `leslieMatrix n F P` with eigenvector `eigenVec P lam`. -/
+/-- For a positive solution `lam` of `∑ j, subdiagProd P j * F j * lam⁻¹ ^ (j + 1) = 1`,
+`v = eigenVec P lam` satisfies the eigenvector equation `leslieMatrix n F P *ᵥ v = lam • v`. -/
 theorem leslieMatrix_mulVec_eigenVec (F P : ℕ → ℝ) {lam : ℝ} (hlam : 0 < lam)
     (hchar : ∑ j : Fin n, subdiagProd P j * F j * lam⁻¹ ^ ((j : ℕ) + 1) = 1) :
     leslieMatrix n F P *ᵥ eigenVec P lam = lam • eigenVec P lam := by
@@ -247,8 +248,8 @@ theorem leslieMatrix_mulVec_eigenVec (F P : ℕ → ℝ) {lam : ℝ} (hlam : 0 <
     rw [hk, subdiagProd, subdiagProd, prod_range_succ, pow_succ]
     field_simp
 
-/-- A real root `r` of `charSum (fun j => subdiagProd P j * F j) r = 1` gives the eigenvalue
-`exp r` of `leslieMatrix n F P` with eigenvector `eigenVec P (exp r)`. -/
+/-- A root `r` of `charSum (fun j => subdiagProd P j * F j) r = 1` gives the eigenvector
+equation `leslieMatrix n F P *ᵥ v = exp r • v` for `v = eigenVec P (exp r)`. -/
 theorem leslieMatrix_eigen_of_charSum (F P : ℕ → ℝ) {r : ℝ}
     (hr : charSum (fun j : Fin n => subdiagProd P j * F j) r = 1) :
     leslieMatrix n F P *ᵥ eigenVec P (exp r) = exp r • eigenVec P (exp r) := by

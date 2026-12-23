@@ -12,16 +12,18 @@ import Mathlib.Topology.Compactness.SigmaCompact
 /-!
 # Finite Lifts vs the Infinite-Dimensional Whole
 
-Every finite stage in a tower of finite-dimensional lifts inside an infinite-dimensional
-space stays strictly finite-dimensional, and the first infinite ordinal `ω` is a limit
-ordinal rather than a successor. Yet in `ℓ²(ℕ, ℝ)`, the countable union of all finite stages
-(the span of the standard basis, equivalently the finitely supported sequences) is both
-**dense** — matching every finite set of continuous linear readouts of any point within any
-positive tolerance — and **meagre** (a countable union of closed proper subspaces, each
-nowhere dense). Moreover, no complete infinite-dimensional normed space admits a countable
-Hamel basis, and every compact subset of an infinite-dimensional normed space is nowhere
-dense, so the image of any continuous map from a `σ`-compact parameter space (such as `ℝᵈ`)
-into `ℓ²(ℕ, ℝ)` is meagre.
+In `ℓ²(ℕ, ℝ)` the union of the finite lift stages is dense and meagre. For every
+`x ∈ ℓ²(ℕ, ℝ)`, every `ε > 0`, and every finite family `Φ` of continuous linear readouts,
+some point `y` at some finite lift stage (depending on `x`, `ε`, and `Φ`) satisfies
+`‖φ x - φ y‖ < ε` for all `φ ∈ Φ`.
+
+Each finite stage is a proper finite-dimensional subspace. Their union consists of the
+finitely supported sequences. The first infinite ordinal `ω` is a limit ordinal.
+
+Over a complete nontrivially normed field, every compact subset of an infinite-dimensional
+normed space is nowhere dense. If the space is also complete, it admits no countable Hamel
+basis. In particular, the image of any continuous map from a `σ`-compact parameter space
+(such as `ℝᵈ`) into `ℓ²(ℕ, ℝ)` is meagre.
 
 ## Main Results
 - **T1 (No stage is the whole)**: `finiteLiftTower_finiteDimensional`,
@@ -363,8 +365,9 @@ theorem exists_mem_matching_readouts_of_dense {𝕜 E F : Type*} [NontriviallyNo
   have := Set.mem_iInter₂.mp hyU φ (Finset.mem_coe.mpr hφ)
   exact this
 
-/-- Every finite collection of continuous linear readouts (into any real normed space `F`) of
-    any point `x ∈ ℓ²(ℕ, ℝ)` is matched within `ε` by a point at some finite lift stage `n`. -/
+/-- For every `x ∈ ℓ²(ℕ, ℝ)`, every `ε > 0`, and every finite family `Φ` of continuous linear
+    readouts into a real seminormed space `F`, some point `y` at some finite lift stage `n`
+    (depending on `x`, `ε`, and `Φ`) satisfies `‖φ x - φ y‖ < ε` for all `φ ∈ Φ`. -/
 theorem finite_stage_matches_readouts_normed {F : Type*}
     [SeminormedAddCommGroup F] [NormedSpace ℝ F]
     (x : l2) {ε : ℝ} (hε : 0 < ε) (Φ : Finset (l2 →L[ℝ] F)) :
@@ -373,8 +376,9 @@ theorem finite_stage_matches_readouts_normed {F : Type*}
   rcases Set.mem_iUnion.mp hy with ⟨n, hyn⟩
   exact ⟨n, y, hyn, hmatch⟩
 
-/-- Every finite collection of continuous linear functionals on `ℓ²(ℕ, ℝ)` evaluated at any
-    point `x ∈ ℓ²(ℕ, ℝ)` is matched within `ε` by a point at some finite lift stage `n`. -/
+/-- For every `x ∈ ℓ²(ℕ, ℝ)`, every `ε > 0`, and every finite family `Φ` of continuous linear
+    functionals on `ℓ²(ℕ, ℝ)`, some point `y` at some finite lift stage `n`
+    (depending on `x`, `ε`, and `Φ`) satisfies `|φ x - φ y| < ε` for all `φ ∈ Φ`. -/
 theorem finite_stage_matches_readouts
     (x : l2) {ε : ℝ} (hε : 0 < ε) (Φ : Finset (l2 →L[ℝ] ℝ)) :
     ∃ n : ℕ, ∃ y ∈ finiteStage n, ∀ φ ∈ Φ, |φ x - φ y| < ε := by
@@ -489,8 +493,8 @@ theorem no_countable_hamel_basis {𝕜 E ι : Type*}
     exact @isMeagre_iUnion_finiteDimensional 𝕜 E (Finset ι) _ _ _ _ inferInstance hinf V hfin
   exact not_isMeagre_of_isOpen isOpen_univ Set.univ_nonempty hmeagre
 
-/-- Every Hamel basis of a complete infinite-dimensional normed space has an uncountable
-    index set. -/
+/-- Every Hamel basis of a complete infinite-dimensional normed space over a complete
+    nontrivially normed field has an uncountable index set. -/
 theorem not_countable_of_hamel_basis {𝕜 E ι : Type*}
     [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
@@ -597,8 +601,8 @@ theorem isMeagre_range_of_continuous_sigmaCompact {𝕜 E X : Type*}
     IsMeagre (Set.range f) :=
   isSigmaCompact_isMeagre_of_infiniteDimensional hinf (isSigmaCompact_range hf)
 
-/-- In an infinite-dimensional Banach space, the complement of the image of any continuous map
-    from a `σ`-compact space is residual and dense. -/
+/-- In an infinite-dimensional Banach space over a complete nontrivially normed field,
+    the complement of any continuous image of a `σ`-compact space is residual and dense. -/
 theorem dense_compl_range_of_continuous_sigmaCompact {𝕜 E X : Type*}
     [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
@@ -608,7 +612,7 @@ theorem dense_compl_range_of_continuous_sigmaCompact {𝕜 E X : Type*}
   dense_of_mem_residual (isMeagre_range_of_continuous_sigmaCompact hinf hf)
 
 /-- No continuous map from a `σ`-compact space surjects onto an infinite-dimensional Banach
-    space. -/
+    space over a complete nontrivially normed field. -/
 theorem not_surjective_of_continuous_sigmaCompact {𝕜 E X : Type*}
     [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]

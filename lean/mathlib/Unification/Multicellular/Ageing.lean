@@ -6,12 +6,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Unification.Multicellular.Surveillance
 
 /-!
-# Ageing: Loss of Multiscale Complexity, Lagging Markers, and Two-Sided Immunosenescence
+# Ageing, buffered markers and surveillance bounds
 
-Formalizes organismal ageing as the time-evolution instance of multiscale complexity loss with
-buffered, lagging low-dimensional markers (Lipsitz & Goldberger 1992; Costa, Goldberger & Peng
-2002; Cohen et al. 2022), and connects ageing to multicellular surveillance via two-sided
-immunosenescence (explicitly labelled CONJECTURE).
+For `0 < α < 1`, a buffered marker exceeds a strictly declining real trajectory at every
+`t ≥ 1`. Fixed-window Sample Entropy has finite range, so its sum over fixed scales cannot
+decline strictly forever.
+
+The biological interpretations of marker lag and two-sided immunosenescence are conjectural.
 
 ## Verified Literature Grounding
 
@@ -32,8 +33,10 @@ immunosenescence (explicitly labelled CONJECTURE).
    * `single_scale_marker_misses_multiscale_loss`: two multi-scale profiles share the exact
      same fine-scale readout at scale `0` while differing strictly in aggregate multi-scale
      complexity across coupled timescales.
-   * `processMultiscaleComplexity` and `declining_process_marker_overestimates`: instantiates
-     the time-evolution dynamics directly from `ComplexityProfile.multiscaleEntropyProfile`.
+   * `processMultiscaleComplexity` sums Sample Entropy over `S` scales. For fixed `S, N, m, r`
+     the sum has finite range, so perpetual strict decline is impossible
+     (`not_strictly_declining_processMultiscaleComplexity`) and the specialization
+     `declining_process_marker_overestimates` is vacuous.
 2. **Lagging biomarker dynamics (`bufferedMarker`):**
    * `bufferedMarker_ge_of_antitone` and `lagging_marker_overestimates_declining_whole`: along
      any strictly declining complexity trajectory `C`, every exponentially buffered readout
@@ -44,18 +47,21 @@ immunosenescence (explicitly labelled CONJECTURE).
    * `lagging_marker_false_reassurance_at_threshold`: at every `t ≥ 1`, there exist fragility
      thresholds `θCrit` already crossed by the true whole (`C t < θCrit`) while the lagging
      marker still reads in the normal range (`θCrit < M t`).
-   * `treating_marker_at_expense_of_resilience_worsens_whole`: pushing a lagging marker toward
-     a target at the expense of coupled network resilience improves the marker while lowering
-     true organismal health.
+   * `treating_marker_at_expense_of_resilience_worsens_whole` compares weighted sums.
+     For `couplingWeight > 0` and `0 < δMarker < couplingWeight * δRes`, raising `markerFit`
+     by `δMarker` and lowering `resilience` by `δRes` decreases their weighted sum.
+     Reading that sum as health is a biological interpretation.
 3. **Prodromal fragility state separation (`OrganismState`):**
    * `biomarker_readout_merges_prodromal_fragility`: a normal biomarker panel merges youthful
      robust and prodromal fragile organism states that a multi-scale systems assessment separates.
 4. **Two-sided immunosenescence (CONJECTURE):**
-   * `immunosenescence_two_sided_degradation` and
-     `immunosenescence_degrades_proofreading_and_margin`: when ageing reduces both effector
-     channel dimension (`aged.dEffector ≤ young.dEffector`) and healthy target complexity
-     (`aged.dHealthy < young.dHealthy`), the effector MSE floor and kinetic-proofreading false
-     acceptance worsen simultaneously as the self-vs-cheater complexity margin shrinks.
+   * `immunosenescence_two_sided_degradation` assumes `D > 0`, `ρ² ≤ 1`, nonincreasing
+     effector channel count, strictly decreasing healthy complexity and nondecreasing
+     malignant complexity. The readout MSE floor weakly increases and the complexity gap
+     strictly shrinks.
+   * `immunosenescence_degrades_proofreading_and_margin` additionally requires a strict
+     drop in effector channel count, `L > 0` and `0 < q < 1`. The proofreading
+     false-acceptance bound strictly rises.
 
 ## Epistemic Status
 
@@ -169,8 +175,8 @@ def bufferedMarker (C : ℕ → ℝ) (α : ℝ) : ℕ → ℝ
   | 0 => C 0
   | t + 1 => (1 - α) * bufferedMarker C α t + α * C (t + 1)
 
-/-- Along any non-increasing complexity trajectory `C`, the buffered marker never underestimates
-true complexity (`C t ≤ bufferedMarker C α t`). -/
+/-- For `0 ≤ α ≤ 1` and a nonincreasing trajectory `C`, the buffered marker satisfies
+`C t ≤ bufferedMarker C α t` at every time. -/
 theorem bufferedMarker_ge_of_antitone (C : ℕ → ℝ) {α : ℝ} (_hα0 : 0 ≤ α) (hα1 : α ≤ 1)
     (hdec : ∀ t, C (t + 1) ≤ C t) :
     ∀ t, C t ≤ bufferedMarker C α t := by
@@ -238,11 +244,60 @@ theorem lagging_marker_false_reassurance_at_threshold (C : ℕ → ℝ) {α : �
   have hgap := lagging_marker_overestimates_declining_whole C hα0 hα1 hdec t ht
   exact ⟨(C t + bufferedMarker C α t) / 2, by linarith, by linarith⟩
 
-/-- **Time-Evolution Instance Directly on Multiscale Process Complexity:**
-For an age-indexed sequence of physiological processes `traj : ℕ → (ℕ → ℝ)` whose aggregate
-multiscale Sample Entropy `C t = processMultiscaleComplexity S N m r (traj t)` strictly
-declines with age, every buffered marker strictly overestimates true multiscale complexity
-and admits false-reassurance thresholds at every age `t ≥ 1`. -/
+/-- For fixed `S, N, m, r`, no trajectory `traj : ℕ → (ℕ → ℝ)` has strictly declining
+fixed-window multiscale Sample Entropy `processMultiscaleComplexity S N m r (traj t)`
+at every natural time `t`.
+
+At each scale, both template match counts lie in `{0, …, (N - m) ^ 2}`, so the profile of
+counts across `Fin S` ranges over a finite type and determines `processMultiscaleComplexity`.
+By the pigeonhole principle, two distinct times yield the same value, contradicting strict
+monotonicity. -/
+theorem not_strictly_declining_processMultiscaleComplexity (S N m : ℕ) (r : ℝ)
+    (traj : ℕ → (ℕ → ℝ)) :
+    ¬ ∀ t : ℕ,
+      processMultiscaleComplexity S N m r (traj (t + 1)) <
+        processMultiscaleComplexity S N m r (traj t) := by
+  intro hdec
+  let M : ℕ := (N - m) * (N - m) + 1
+  let code : ℕ → (Fin S → Fin M × Fin M) := fun t s =>
+    let y := coarseGrain (s.val + 1) (traj t)
+    have hB : templateMatchCountB N m r y < M := by
+      have hle : templateMatchCountB N m r y ≤ (N - m) * (N - m) := by
+        classical
+        unfold templateMatchCountB matchingPairs
+        calc
+          _ ≤ (Finset.range (N - m) ×ˢ Finset.range (N - m)).card :=
+            Finset.card_le_card fun _ hp => (Finset.mem_filter.mp hp).1
+          _ = (N - m) * (N - m) := by simp [Finset.card_product]
+      omega
+    have hA : templateMatchCountA N m r y < M :=
+      lt_of_le_of_lt (templateMatchCountA_le_B N m r y) hB
+    (⟨templateMatchCountB N m r y, hB⟩, ⟨templateMatchCountA N m r y, hA⟩)
+  obtain ⟨i, j, hij, hcode⟩ := Finite.exists_ne_map_eq_of_infinite code
+  have heq :
+      processMultiscaleComplexity S N m r (traj i) =
+        processMultiscaleComplexity S N m r (traj j) := by
+    unfold processMultiscaleComplexity multiScaleComplexity multiscaleEntropyProfile sampleEntropy
+    refine Finset.sum_congr rfl fun s _ => ?_
+    have hs := congrFun hcode s
+    have hB :
+        templateMatchCountB N m r (coarseGrain (s.val + 1) (traj i)) =
+          templateMatchCountB N m r (coarseGrain (s.val + 1) (traj j)) :=
+      congrArg (fun p => p.1.val) hs
+    have hA :
+        templateMatchCountA N m r (coarseGrain (s.val + 1) (traj i)) =
+          templateMatchCountA N m r (coarseGrain (s.val + 1) (traj j)) :=
+      congrArg (fun p => p.2.val) hs
+    simp only [hA, hB]
+  have hanti : StrictAnti (fun t => processMultiscaleComplexity S N m r (traj t)) :=
+    strictAnti_nat_of_succ_lt hdec
+  exact hij (hanti.injective heq)
+
+/-- **Vacuous specialization to fixed-window Sample Entropy.** For `0 < α < 1`, perpetual
+strict decline would put the buffered marker above the sum at each `t ≥ 1`, with a
+threshold strictly between them. By `not_strictly_declining_processMultiscaleComplexity`,
+however, the hypothesis `hdec` is impossible for fixed `S, N, m, r`, so this specialization
+is vacuous. -/
 theorem declining_process_marker_overestimates (S N m : ℕ) (r : ℝ)
     (traj : ℕ → (ℕ → ℝ)) {α : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
     (hdec : ∀ t : ℕ,
@@ -257,11 +312,11 @@ theorem declining_process_marker_overestimates (S N m : ℕ) (r : ℝ)
   exact ⟨lagging_marker_overestimates_declining_whole C hα0 hα1 hdec t ht,
     lagging_marker_false_reassurance_at_threshold C hα0 hα1 hdec ht⟩
 
-/-- **Treating the Lagging Marker Alone Can Worsen the Whole:**
-Suppose true whole health is `markerFit + couplingWeight * resilience` (`couplingWeight > 0`).
-An intervention raising `markerFit` by `δMarker > 0` while eroding `resilience` by
-`δRes > δMarker / couplingWeight` improves the marker readout yet strictly reduces true
-organismal health. -/
+/-- For `couplingWeight > 0` and `0 < δMarker < couplingWeight * δRes`, replacing
+`(markerFit, resilience)` by `(markerFit + δMarker, resilience - δRes)` raises the first
+coordinate and strictly lowers `markerFit + couplingWeight * resilience`. Interpreting
+that sum as organismal health is a biological reading. The inequality assumes no marker
+dynamics or target value. -/
 theorem treating_marker_at_expense_of_resilience_worsens_whole
     {markerFit resilience couplingWeight δMarker δRes : ℝ}
     (_hc : 0 < couplingWeight) (hδM : 0 < δMarker)
@@ -357,13 +412,9 @@ structure SynapseAgeingState where
 def SynapseAgeingState.complexityGap (s : SynapseAgeingState) : ℝ :=
   s.dHealthy - s.dMalignant
 
-/-- **Two-Sided Immunosenescence Degradation Theorem:**
-When ageing degrades *both* sides of the synapse — lowering effector readout dimension
-(`aged.dEffector ≤ young.dEffector`) and lowering healthy target-cell complexity
-(`aged.dHealthy < young.dHealthy`, with `young.dMalignant ≤ aged.dMalignant`) — both margins
-degrade simultaneously:
-1. Effector-side uncensored discrimination error floor weakly worsens (`readoutErrorFloor`).
-2. Target-side healthy-vs-aberrant complexity gap strictly shrinks (`complexityGap`). -/
+/-- With `D > 0` and `ρ² ≤ 1`, a weak decrease in effector channel count weakly raises
+the readout MSE floor. A strict decrease in healthy complexity together with nondecreasing
+malignant complexity strictly shrinks the healthy-minus-malignant gap. -/
 theorem immunosenescence_two_sided_degradation (young aged : SynapseAgeingState)
     {D : ℕ} (hD : 0 < D) {σy ρ : ℝ} (hρ : ρ ^ 2 ≤ 1)
     (heff : aged.dEffector ≤ young.dEffector)
@@ -375,12 +426,11 @@ theorem immunosenescence_two_sided_degradation (young aged : SynapseAgeingState)
   unfold SynapseAgeingState.complexityGap
   linarith
 
-/-- **Two-Sided Immunosenescence Degrades Both Kinetic Proofreading and Separation Margin:**
-When effector channel count drops strictly (`aged.dEffector < young.dEffector`) at positive
-contact length `L > 0` and per-step proofreading ratio `q ∈ (0, 1)`, while healthy target-cell
-complexity also declines (`aged.dHealthy < young.dHealthy`, `young.dMalignant ≤ aged.dMalignant`),
-multichannel proofreading false acceptance strictly rises at the same time that the
-healthy-vs-aberrant separation margin strictly narrows. -/
+/-- Assume `D > 0`, `ρ² ≤ 1`, `L > 0` and `0 < q < 1`. If effector channel count and
+healthy complexity both drop strictly while malignant complexity does not decrease,
+the MSE floor weakly increases, the proofreading false-acceptance bound `integratedError`
+strictly rises and the complexity gap strictly shrinks. The bound alone does not
+determine the actual false-acceptance rate. -/
 theorem immunosenescence_degrades_proofreading_and_margin (young aged : SynapseAgeingState)
     {D L : ℕ} (hD : 0 < D) (hL : 0 < L) {σy ρ q : ℝ} (hρ : ρ ^ 2 ≤ 1)
     (hq0 : 0 < q) (hq1 : q < 1)
@@ -414,6 +464,7 @@ end Unification.Multicellular.Ageing
 #print axioms Unification.Multicellular.Ageing.lagging_marker_overestimates_declining_whole
 #print axioms Unification.Multicellular.Ageing.heavier_buffering_increases_marker_lag
 #print axioms Unification.Multicellular.Ageing.lagging_marker_false_reassurance_at_threshold
+#print axioms Unification.Multicellular.Ageing.not_strictly_declining_processMultiscaleComplexity
 #print axioms Unification.Multicellular.Ageing.declining_process_marker_overestimates
 #print axioms Unification.Multicellular.Ageing.treating_marker_at_expense_of_resilience_worsens_whole
 #print axioms Unification.Multicellular.Ageing.biomarker_readout_merges_prodromal_fragility

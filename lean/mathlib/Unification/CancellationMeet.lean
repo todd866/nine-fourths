@@ -2,10 +2,11 @@
 External sources cited (not imported):
   - OpenAI, "The matrix multiplication exponent is nine fourths", Nov 24, 2026,
     https://github.com/openai/math (Apache-2.0): over every field F, ω_F = 9/4
-    (with rectangular rigidity U(a, b, c) formalized in OpenAI's Lean repository). The library
-    proves the real case, `OmegaNetworks.separatedOmega_real` (in `OmegaNetworks.Closed`, which
-    this module does not import); `TimeFromCancellation.record_volume_eq_field_exponent`,
-    downstream of this module, ties it to this module's exponent.
+    (with rectangular rigidity U(a, b, c) formalized in OpenAI's Lean repository). The real
+    case is an input in this library, `TimeFromCancellation.MatMulExponent (9 / 4)`; it is proved
+    in the workshop repository at `OmegaNetworks/Closed.lean` (`separatedOmega_real`).
+    `TimeFromCancellation.record_volume_eq_field_exponent`, downstream of this module, ties it to
+    this module's exponent.
   - Quentin F. Stout, "Fine-Grained Computation in 3-Space: Matrix Multiplication
     and Graph Problems", arXiv:2412.14441 (2024), licensed under CC BY 4.0
     (https://creativecommons.org/licenses/by/4.0/): polymorphic no-cancellation
@@ -57,12 +58,12 @@ multiplication and tests its predictions across other bilinear computations:
   1. **Section 1 (Abstract whole & record cost models):** connects `recordVolumeExp m d` and
      `recordTimeExp m d` directly to `MeshBridge.SaturatesPacking` and
      `MeshBridge.packing_omega_work`. The exponents `m = 3` and `w = 9/4` enter as numbers.
-     Their sources are proved downstream: `m = 3` is the least number of terms, `n ^ 3`, of a
+     Their sources are stated downstream: `m = 3` is the least number of terms, `n ^ 3`, of a
      decomposition over a carrier that cannot cancel (`TimeFromCancellation.record_least_cost`,
      from `NineFourthsTime.card_triples_le_rank`; for the record this needs the premise
      `RecordCarrierIsZeroSumFree`),
      and `w = 9/4` is `separatedOmega ℝ` (`TimeFromCancellation.record_volume_eq_field_exponent`,
-     from `OmegaNetworks.separatedOmega_real`).
+     given the input `TimeFromCancellation.MatMulExponent (9 / 4)`).
   2. **Section 2 (Exact `9/4` coincidence and full characterization):**
      - At `m = 3, d = 3`, `recordVolumeExp 3 3 = 9/4` (distinguishing 3-D spatial volume
        `n^(9/4)` from 4-D spacetime work `V * T = n^3`), coinciding with the field exponent
@@ -236,10 +237,10 @@ Stated with the exponents written as numbers, this is the arithmetic `3 · 3 / 4
 least number of terms, `n ^ 3`, of a decomposition over a carrier that cannot cancel
 (`TimeFromCancellation.record_least_cost`, from `NineFourthsTime.card_triples_le_rank`).
 `9/4` is the separated rank exponent over `ℝ`, `separatedOmega ℝ`
-(`TimeFromCancellation.record_volume_eq_field_exponent`, from
-`OmegaNetworks.separatedOmega_real`). Over every field, `ω_F = 9/4` is OpenAI's claim
+(`TimeFromCancellation.record_volume_eq_field_exponent`, given the input
+`TimeFromCancellation.MatMulExponent (9 / 4)`). Over every field, `ω_F = 9/4` is OpenAI's claim
 (`github.com/openai/math`, an unrefereed preprint, Lean-checked in that repository); the
-library proves the real case. `d = 3` is an input here.
+real case is proved in the workshop repository at `OmegaNetworks/Closed.lean`. `d = 3` is an input here.
 
 **CONJECTURE (physics reading):** cancellation is what the reversible whole has and the record
 of the whole lacks; the record pays for its absence in 3-D light-cone spatial volume, and for

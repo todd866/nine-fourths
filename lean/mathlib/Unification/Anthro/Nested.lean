@@ -33,31 +33,35 @@ ratio near 3.
 ## Main results
 
 1. **Setoid–Finpartition bridge** (`ofSetSetoid_mono`, `le_iff_samePart`,
-   `MultilevelSociety.ofSetoidChain`): monotone chains in the `Setoid` lattice induce
-   nested `Finpartition` chains `⊥ = P₀ ≤ P₁ ≤ … ≤ P_k = ⊤`.
-2. **Exact `k`-level Price decomposition over a `MultilevelSociety`**
-   (`multilevel_society_price_decomposition`, `weightAt_eq_sum_part`,
-   `weightAt_mul_meanAt_eq_sum_part`): individuals are the agents; every part's induced
-   weight and mean equal the exact sum and average over its constituent individuals, and
-   `w̄ · Δz̄ = (∑ l ∈ range k, levelCov l) + E[w · (z' - z)]` (one selection term per level).
-3. **Layer sizes and scaling ratios** (`meanLayerSize`, `scalingRatio`,
-   `scalingRatio_eq_branching_factor`, `scalingRatio_ge_one`, `prod_scalingRatio_eq_card`,
-   `sum_log_scalingRatio_eq_log_card`).
-4. **Coordination-cost model and honest evaluation of the ratio near 3**:
-   * Under per-path linear coordination cost `C(c, N, b) = c · b · (log N / log b)` at
-     fixed population `N > 1`, the unique continuous optimum is `b = e ≈ 2.718`
-     (`coordinationCost_min_at_exp_one`) and the unique integer optimum among `n ≥ 2` is
-     `n = 3` (`coordinationCost_integer_min_at_three`).
-   * **Sensitivity / honesty results**: under power-law per-level cost
-     `c · b^α · (log N / log b)` (`α > 0`), the unique continuous optimum shifts to
-     `b = exp(1 / α)` (`powerCoordinationCost_min_at_exp_inv`, giving `√e ≈ 1.65` for
-     pairwise `α = 2` and `e² ≈ 7.39` for `α = 1/2`). Under total-internal-node cost
-     `(N - 1) · b / (b - 1)`, cost strictly decreases in `b` (`totalTreeCost_strictAntiOn`),
-     yielding no interior optimum at `3`.
-   * **Conclusion on the lead**: matching Zhou et al. (2005)'s preferred scaling ratio
-     near `3` is a **model-dependent lead, not an explanation**. Empirical ratios (Zhou
-     et al. 2005 near `3`; Hamilton et al. 2007 near `4` across 339 hunter-gatherer
-     societies) are recorded strictly as hypotheses with provenance, never as theorems.
+   `MultilevelSociety.ofSetoidChain`). A monotone chain of decidable equivalence
+   relations starting at equality and ending at the universal relation on `s`
+   induces nested partitions `⊥ = P₀ ≤ P₁ ≤ … ≤ P_k = ⊤`.
+2. **Aggregation and selection**. Each part's weight is the sum of its members' weights
+   (`weightAt_eq_sum_part`). For nonnegative weights, its weight times its induced mean
+   equals the members' weighted sum (`weightAt_mul_meanAt_eq_sum_part`). Division recovers
+   the weighted average for positive-weight parts.
+   For a nonempty population with normalized nonnegative weights and nonzero mean fitness,
+   `multilevel_society_price_decomposition` gives
+   `w̄ · Δz̄ = (∑ l ∈ range k, levelSelection l) + E[w · (z' - z)]`.
+   Each selection term averages the covariance of child fitness and trait means within
+   each parent at level `l + 1`, weighted by parent mass.
+3. **Layer sizes and scaling ratios**. For nonempty `s` and `l < k`, the scaling ratio
+   is the mean number of children per parent and is at least one
+   (`scalingRatio_eq_branching_factor`, `scalingRatio_ge_one`). Across these levels
+   the ratios multiply to `|s|` and their logs sum to `log |s|`
+   (`prod_scalingRatio_eq_card`, `sum_log_scalingRatio_eq_log_card`).
+4. **Coordination costs**. Fix `c > 0` and `N > 1`.
+   * The path cost `c · b · (log N / log b)` has a unique minimum at `e` over real
+     `b > 1` and at `3` over integers `n ≥ 2` (`coordinationCost_min_at_exp_one`,
+     `coordinationCost_integer_min_at_three`).
+   * For `α > 0`, replacing `b` in the numerator by `b^α` moves the unique minimum
+     over real `b > 1` to `exp(1 / α)` (`powerCoordinationCost_min_at_exp_inv`).
+   * Summing over all internal nodes of a full tree with uniform branching gives
+     `c · (N - 1) · b / (b - 1)`. Its real extension strictly decreases for `b > 1`
+     (`totalTreeCost_strictAntiOn`). A flat layer minimizes cost if `N` is the largest
+     feasible branching factor.
+   * Reported ratios near three and four provide context for these comparisons.
+     The optimization theorems use neither estimate as a hypothesis.
 -/
 
 namespace Unification.Anthro.Nested
@@ -187,7 +191,7 @@ variable {ι : Type*} [DecidableEq ι]
 
 /-- A `k`-level multilevel society on a finite set of individuals `s`:
 a monotone chain of `Finpartition s` from `level 0 = ⊥` (individuals as singletons)
-to `level k = ⊤` (the whole society as one unit). -/
+to `level k = ⊤`. The top partition has one part when `s` is nonempty and none otherwise. -/
 structure MultilevelSociety (s : Finset ι) (k : ℕ) where
   level : ℕ → Finpartition s
   bot_eq : level 0 = ⊥
@@ -395,8 +399,9 @@ theorem weightAt_eq_sum_part {s : Finset ι} {k : ℕ} (M : MultilevelSociety s 
     rw [biUnion_fiber_parentPart (M.mono l hlt) hb] at hsum
     exact hsum.symm
 
-/-- Every level-`l` part's induced weight times induced mean equals the exact weighted sum
-of the individual trait `f` over that part's members. -/
+/-- For nonnegative weights and `l ≤ k`, a part's weight times its induced mean equals
+the weighted sum of `f` over its members. For positive part weight, dividing by that
+weight recovers the weighted average. -/
 theorem weightAt_mul_meanAt_eq_sum_part {s : Finset ι} {k : ℕ} (M : MultilevelSociety s k)
     {q : ι → ℝ} (hq0 : ∀ i ∈ s, 0 ≤ q i) (f : ι → ℝ) :
     ∀ l ≤ k, ∀ a ∈ (M.level l).parts,
@@ -459,10 +464,10 @@ def MultilevelSociety.levelSelection {s : Finset ι} {k : ℕ} (M : MultilevelSo
     (q w z : ι → ℝ) (l : ℕ) : ℝ :=
   M.toHierarchy.levelCov (liftSingleton q) (liftSingleton w) (liftSingleton z) l
 
-/-- Exact `k`-level Price decomposition over any nested partition chain
-`M : MultilevelSociety s k` (one selection term per level `0, …, k - 1`, plus
-transmission). Individuals remain the sole agents; each level's term is a covariance
-of individual-averaged fitness and trait across that partition layer. -/
+/-- For nonempty `s`, normalized nonnegative weights and nonzero mean fitness, the
+fitness-weighted trait change equals transmission plus one selection term per `l < k`.
+Each term is the expected covariance of level-`l` fitness and trait means within
+level-`(l + 1)` parents. -/
 theorem multilevel_society_price_decomposition {s : Finset ι} (hs : s.Nonempty) {k : ℕ}
     (M : MultilevelSociety s k) {q : ι → ℝ} (hq : ∑ i ∈ s, q i = 1)
     (hq0 : ∀ i ∈ s, 0 ≤ q i) {w : ι → ℝ} (hw : wMean s q w ≠ 0) (z z' : ι → ℝ) :
@@ -536,8 +541,8 @@ theorem meanLayerSize_pos {s : Finset ι} (hs : s.Nonempty) {k : ℕ}
   unfold meanLayerSize unitCount
   exact div_pos (Nat.cast_pos.mpr hs.card_pos) (Nat.cast_pos.mpr (card_parts_pos hs (M.level l)))
 
-/-- The scaling ratio between level `l` and level `l + 1` equals the mean branching
-factor (number of level-`l` child units per level-`(l + 1)` parent unit). -/
+/-- For nonempty `s`, the scaling ratio equals the ratio of consecutive unit counts.
+For `l < k`, nesting makes this the mean number of children per parent. -/
 theorem scalingRatio_eq_branching_factor {s : Finset ι} (hs : s.Nonempty) {k : ℕ}
     (M : MultilevelSociety s k) (l : ℕ) :
     scalingRatio M l = (unitCount M l : ℝ) / (unitCount M (l + 1) : ℝ) := by
@@ -549,7 +554,7 @@ theorem scalingRatio_eq_branching_factor {s : Finset ι} (hs : s.Nonempty) {k : 
     Nat.cast_ne_zero.mpr (card_parts_pos hs (M.level (l + 1))).ne'
   field_simp [hcard, hu0, hu1]
 
-/-- Between any two consecutive nested levels `l < k`, the scaling ratio is at least `1`. -/
+/-- For nonempty `s` and `l < k`, the scaling ratio is at least one. -/
 theorem scalingRatio_ge_one {s : Finset ι} (hs : s.Nonempty) {k : ℕ}
     (M : MultilevelSociety s k) {l : ℕ} (hl : l < k) :
     1 ≤ scalingRatio M l := by
@@ -559,8 +564,7 @@ theorem scalingRatio_ge_one {s : Finset ι} (hs : s.Nonempty) {k : ℕ}
   rw [one_le_div hpos]
   exact Nat.cast_le.mpr (Finpartition.card_mono (M.mono l hl))
 
-/-- Exact telescoping product: the product of scaling ratios across all `k` levels
-equals the total population size `|s|`. -/
+/-- For nonempty `s`, the product of scaling ratios over `l < k` equals `|s|`. -/
 theorem prod_scalingRatio_eq_card {s : Finset ι} (hs : s.Nonempty) {k : ℕ}
     (M : MultilevelSociety s k) :
     ∏ l ∈ Finset.range k, scalingRatio M l = (s.card : ℝ) := by
@@ -578,7 +582,7 @@ theorem prod_scalingRatio_eq_card {s : Finset ι} (hs : s.Nonempty) {k : ℕ}
       field_simp [hm, h0]
   rw [htel k, meanLayerSize_top hs M, meanLayerSize_zero hs M, div_one]
 
-/-- Logarithmic telescoping identity: `∑_{l=0}^{k-1} log (scalingRatio l) = log |s|`. -/
+/-- For nonempty `s`, `∑_{l=0}^{k-1} log (scalingRatio l) = log |s|`. -/
 theorem sum_log_scalingRatio_eq_log_card {s : Finset ι} (hs : s.Nonempty) {k : ℕ}
     (M : MultilevelSociety s k) :
     ∑ l ∈ Finset.range k, Real.log (scalingRatio M l) = Real.log (s.card : ℝ) := by
@@ -594,8 +598,8 @@ section CoordinationOptimization
 /-!
 ## Testing the Scaling-Ratio-Near-3 Lead
 
-If a society of fixed size `N > 1` is organized as a balanced hierarchy with uniform
-branching factor `b > 1`, the depth (number of nested layers) is `L(b) = log N / log b`.
+For a full tree with uniform branching factor `b > 1` and all `N > 1` leaves at the
+same depth, that depth is `log N / log b`. The cost formulas extend to real `b > 1`.
 
 **Model A (linear per-level coordination cost along a root-to-leaf path):**
 Each unit along an individual's nested chain coordinates its `b` children at unit cost
@@ -606,17 +610,17 @@ We prove:
 1. Over real `b > 1`, `coordinationCost c N b` has its **unique global minimum** at
    `b = e = Real.exp 1 ≈ 2.71828`.
 2. Over integers `n ≥ 2`, `coordinationCost c N n` has its **unique global minimum** at
-   `n = 3` (with `n = 2` and `n = 4` tied for second place).
+   `n = 3`. The costs at `n = 2` and `n = 4` are equal.
 
-**Why this is a lead, not an explanation (Model B & Model C):**
-3. Replacing linear per-level cost `b` by power-law cost `b^α` (`α > 0`) shifts the
-   unique continuous optimum to `b = exp(1 / α)` (`powerCoordinationCost_min_at_exp_inv`):
-   pairwise dyadic coordination (`α = 2`) yields `√e ≈ 1.65` (integer `2`, not `3`),
-   while `α = 1/2` yields `e² ≈ 7.39`.
-4. Summing linear coordination cost across *all* internal nodes of a `b`-ary tree on
-   `N` individuals (`(N - 1) / (b - 1)` internal nodes, each paying `c · b`) gives
-   `totalTreeCost c N b = c · (N - 1) · (b / (b - 1))`, which is **strictly decreasing**
-   in `b > 1` (`totalTreeCost_strictAntiOn`) — no interior optimum at `3` exists at all.
+**Other cost assumptions, still with `c > 0` and `N > 1`**
+3. Replacing the per-level factor `b` by `b^α` for `α > 0` shifts the unique optimum
+   over real `b > 1` to `exp(1 / α)` (`powerCoordinationCost_min_at_exp_inv`).
+   For `α = 2` this is `√e ≈ 1.65`, and for `α = 1/2` it is `e² ≈ 7.39`.
+4. In a full tree with `N` leaves and exactly `b` children per internal node, summing
+   `c · b` over the `(N - 1) / (b - 1)` internal nodes gives
+   `totalTreeCost c N b = c · (N - 1) · b / (b - 1)`. This expression strictly decreases
+   over real `b > 1` (`totalTreeCost_strictAntiOn`). Restricting to `1 < b ≤ N` makes
+   `b = N`, a flat layer, the minimum.
 
 Matching `3` therefore depends strongly on the chosen cost functional and aggregation rule.
 -/
@@ -700,7 +704,7 @@ theorem three_div_log_three_lt {n : ℕ} (hn2 : 2 ≤ n) (hn3 : n ≠ 3) :
   push_cast at hlogpow
   linarith
 
-/-- Among all integers `n ≥ 2`, `n = 3` uniquely minimizes `coordinationCost c N n`. -/
+/-- For `c > 0` and `N > 1`, the unique integer minimum over `n ≥ 2` occurs at `3`. -/
 theorem coordinationCost_integer_min_at_three {c N : ℝ} (hc : 0 < c) (hN : 1 < N)
     {n : ℕ} (hn2 : 2 ≤ n) (hn3 : n ≠ 3) :
     coordinationCost c N 3 < coordinationCost c N (n : ℝ) := by
@@ -713,8 +717,7 @@ theorem coordinationCost_integer_min_at_three {c N : ℝ} (hc : 0 < c) (hN : 1 <
   rw [hlhs, hrhs]
   exact mul_lt_mul_of_pos_left hlt (mul_pos hc hlogN)
 
-/-- Remark: `n = 2` and `n = 4` achieve identical linear coordination cost (tied for
-second place behind `3`). -/
+/-- Branching factors two and four have equal linear path costs. -/
 theorem coordinationCost_two_eq_four (c N : ℝ) :
     coordinationCost c N 2 = coordinationCost c N 4 := by
   unfold coordinationCost
@@ -730,10 +733,8 @@ theorem coordinationCost_two_eq_four (c N : ℝ) :
 def powerCoordinationCost (c N α b : ℝ) : ℝ :=
   c * (b ^ α) * (Real.log N / Real.log b)
 
-/-- Sensitivity theorem (honesty check 1): under power-law per-level cost `b^α`, the
-unique continuous optimum is `b = exp(1 / α)`. Changing the cost exponent moves the
-optimum continuously across `(1, ∞)`: e.g. pairwise cost `α = 2` optimizes at `√e ≈ 1.65`,
-not `e ≈ 2.72`. -/
+/-- For `c > 0`, `N > 1` and `α > 0`, the power-law path cost has a unique minimum
+over real `b > 1` at `exp(1 / α)`. For `α = 2` this is `√e ≈ 1.65`. -/
 theorem powerCoordinationCost_min_at_exp_inv {c N α b : ℝ} (hc : 0 < c) (hN : 1 < N)
     (hα : 0 < α) (hb : 1 < b) (hne : b ≠ Real.exp (1 / α)) :
     powerCoordinationCost c N α (Real.exp (1 / α)) < powerCoordinationCost c N α b := by
@@ -766,14 +767,13 @@ theorem powerCoordinationCost_min_at_exp_inv {c N α b : ℝ} (hc : 0 < c) (hN :
   rw [hlhs, hrhs]
   exact mul_lt_mul_of_pos_left hlt (mul_pos (mul_pos hc hlogN) hα)
 
-/-- Total-internal-node linear cost `c · (N - 1) · (b / (b - 1))` when summing fan-out
-cost `c · b` across all `(N - 1) / (b - 1)` internal nodes of a `b`-ary tree. -/
+/-- In a full tree with `N` leaves and exactly `b > 1` children per internal node,
+the `(N - 1) / (b - 1)` internal nodes each cost `c · b`. -/
 def totalTreeCost (c N b : ℝ) : ℝ :=
   c * (N - 1) * (b / (b - 1))
 
-/-- Sensitivity theorem (honesty check 2): summing linear cost across all internal nodes
-gives a strictly *decreasing* function of `b > 1` — there is no interior optimum at `3`
-(a flat single layer minimizes total internal-node fan-out). -/
+/-- For `c > 0` and `N > 1`, total tree cost strictly decreases over real `b > 1`.
+With the additional constraint `b ≤ N`, the minimum occurs at the flat layer `b = N`. -/
 theorem totalTreeCost_strictAntiOn {c N b₁ b₂ : ℝ} (hc : 0 < c) (hN : 1 < N)
     (hb1 : 1 < b₁) (h12 : b₁ < b₂) :
     totalTreeCost c N b₂ < totalTreeCost c N b₁ := by
@@ -791,22 +791,12 @@ end CoordinationOptimization
 section EmpiricalHypotheses
 
 /-!
-## Empirical Scaling Ratios as Hypotheses with Provenance (L1/L2 Candidates)
+## Empirical comparisons
 
-Measured human social scaling ratios enter strictly as explicit hypotheses, never as
-theorems:
-
-* **Zhou, Sornette, Hill & Dunbar (2005)**, *Proc. R. Soc. B* **272**(1561), 439–444,
-  doi `10.1098/rspb.2004.2970`: discrete hierarchy of human social group sizes
-  approximating `3–5, 9–15, 30–45, …` with a reported "preferred scaling ratio close
-  to three".
-* **Hamilton, Milne, Walker, Burger & Brown (2007)**, *Proc. R. Soc. B* **274**(1622),
-  2195–2203, doi `10.1098/rspb.2007.0564`: `1,189` social groups across `339`
-  hunter-gatherer societies exhibiting a branching ratio "close to 4".
-
-Note that even across these two landmark human datasets, the measured scaling ratio
-differs (`~3` vs `~4`), reinforcing that the `b = e → 3` optimum of Model A is a lead
-to investigate empirically, not an explanation.
+The reported scaling ratios near three (doi `10.1098/rspb.2004.2970`) and four
+(doi `10.1098/rspb.2007.0564`) provide context for comparing the cost functions.
+The definitions below give a generic rational interval and ratios of layer midpoints.
+Neither report enters the optimization theorems as a hypothesis.
 -/
 
 /-- Hypothesis container for an empirically reported scaling ratio bracket `[lo, hi]`. -/
@@ -823,20 +813,15 @@ def zhou2005Layer1To2MidpointRatio : ℚ := (12 : ℚ) / 4
 midpoint `12` to midpoint `37.5`, ratio `37.5 / 12 = 25 / 8 = 3.125`. -/
 def zhou2005Layer2To3MidpointRatio : ℚ := (75 / 2 : ℚ) / 12
 
-/-- Any ratio `r ≥ 3` (including Zhou et al. 2005's midpoint ratios `3` and `3.125`,
-and Hamilton et al. 2007's ratio near `4`) strictly exceeds the continuous optimum
-`e = Real.exp 1 < 2.7183`, so it incurs strictly higher continuous cost under Model A
-than `b = e`. -/
+/-- For `c > 0` and `N > 1`, each ratio `r ≥ 3` exceeds `e` and has strictly greater
+linear path cost than `e`. -/
 theorem ratio_ge_three_exceeds_continuous_optimum {c N r : ℝ} (hc : 0 < c) (hN : 1 < N)
     (hr : 3 ≤ r) :
     Real.exp 1 < r ∧ coordinationCost c N (Real.exp 1) < coordinationCost c N r := by
   have he : Real.exp 1 < r := lt_of_lt_of_le Real.exp_one_lt_three hr
   exact ⟨he, coordinationCost_min_at_exp_one hc hN (by linarith) he.ne'⟩
 
-/-- Comparison between the Zhou et al. (2005) integer regime (`3`) and the Hamilton et al.
-(2007) integer regime (`4`): under Model A, `b = 3` strictly beats `b = 4`, showing that
-Model A predicts `3` rather than Hamilton et al.'s `4` (evidence that the model is a
-falsifiable lead, not a universal law). -/
+/-- For `c > 0` and `N > 1`, linear path cost is strictly lower at three than at four. -/
 theorem modelA_prefers_three_over_four {c N : ℝ} (hc : 0 < c) (hN : 1 < N) :
     coordinationCost c N 3 < coordinationCost c N 4 :=
   coordinationCost_integer_min_at_three hc hN (by decide) (by decide)

@@ -598,13 +598,13 @@ theorem pairMerge_cost [Nonempty H] (hN : 3 ≤ Fintype.card H) {x y : H} (hxy :
 
 open TimeFromCancellation NineFourthsTime in
 /-- **THEOREM**. For all large `n`, `log₂ (n³/R(n)) > 1`, with `R(n)` the fewest terms of a whole
-over `ℝ`. -/
+over `ℝ`. It uses only the proved upper bound `separatedOmega ℝ ≤ 9/4`. -/
 theorem logb_bestTicks_eventually_gt_one :
     ∀ᶠ n : ℕ in atTop, 1 < Real.logb 2 (bestTicks ℝ n) := by
   have hlog : Tendsto (fun n : ℕ => Real.log (n : ℝ)) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hprod := RegistrationCore.log_bestTicks_div_log_tendsto.pos_mul_atTop
-    (by norm_num : (0 : ℝ) < 3 / 4) hlog
+  have hprod := (RegistrationCore.log_bestTicks_tendsto_of_matMulExponent rfl).pos_mul_atTop
+    (by linarith [OmegaUpper.separatedOmega_le_nine_fourths ℝ]) hlog
   filter_upwards [hprod.eventually_gt_atTop (Real.log 2), hlog.eventually_gt_atTop 0,
     eventually_ge_atTop 1] with n hn hpos hn1
   have hb : 0 < bestTicks ℝ n :=
@@ -615,9 +615,9 @@ theorem logb_bestTicks_eventually_gt_one :
 
 open TimeFromCancellation NineFourthsTime in
 /-- **THEOREM** (the `R(n)` record per readout costs more than the separated record with its
-clock). A readout of the `n³` histories into `R(n)` cells, whenever `log₂ (n³/R(n)) > 1` (for all
-large `n`, `logb_bestTicks_eventually_gt_one`), merges, costs `log₂ (n³/R(n))`, and so costs
-strictly more than the separated readout of the same histories with its clock. -/
+clock). A readout of the `n³` histories into `R(n)` cells, whenever `log₂ (n³/R(n)) > 1`
+(`logb_bestTicks_eventually_gt_one`), merges, costs `log₂ (n³/R(n))`, and so costs strictly more
+than the separated readout of the same histories with its clock. -/
 theorem rankReadout_cost_gt_separated {n : ℕ} (hn : 1 ≤ n) {κ' : Type*} [Fintype κ']
     [DecidableEq κ'] {f : Triple n → κ'} (hf : registrations f = Whole.separatedRank ℝ n)
     (hgt : 1 < Real.logb 2 (bestTicks ℝ n)) :
