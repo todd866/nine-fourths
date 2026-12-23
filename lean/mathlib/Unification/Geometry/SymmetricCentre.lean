@@ -4,7 +4,8 @@ import Unification.Geometry.SmallBall
 /-!
 # The Einstein tensor at the centre of a maximally symmetric conformal metric
 
-Section AE of `docs/archive/REGISTRATION_HEAT_LOG.md`, step 3. The four-dimensional spacetime of
+Section AE of `docs/archive/REGISTRATION_HEAT_LOG.md` (at the tag
+`before-slimming-2-2026-12-23`), step 3. The four-dimensional spacetime of
 constant curvature `κ` (de Sitter `κ > 0`, Minkowski, anti-de Sitter `κ < 0`) is `g = e^{2φ} η` with
 `φ = −ln(1 + κ η(x,x)/4)` on the region where `1 + κ η(x,x)/4 > 0`. Its `t = 0` slice is
 `h_K = (1 + K|x|²/4)^{−2} δ` with `K = κ`, the slice of constant curvature `K` of

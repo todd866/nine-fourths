@@ -4,6 +4,7 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-23
 
+- The heat and gravity work (`Unification/RegistrationHeat`) leaves this repository for the [workshop](https://github.com/todd866/workshop), with what existed only for it: `RecordDimension`, `Handover`, `Quantum/BornFromHeat`, `Quantum/BlindCycle`, eight `Geometry` modules (`ConformalBall`, `ConformalTime`, `GaussPoint`, `NormalJet`, `SingleRicci`, `StaticConformal`, `StaticSchwarzschild`, `StaticWitness`), the working log and the study of unabsorbed light. The last copy here is at the tag `before-slimming-2-2026-12-23`. No theorem that stays was changed. `docs/REGISTRATION_HEAT.md` is now a short pointer.
 - The matrix-multiplication proof (`Unification/OmegaNetworks`, `OmegaLowerInternal`) leaves this repository for the workshop repository. The last copy here is at the tag `before-slimming-2026-12-23`. The lower bound `9/4` is again a named input here (`TimeFromCancellation.MatMulExponent (9 / 4)`, `RootNineFourths.ExternalOmegaNineFourths`), and the theorems that used it now say so.
 
 ## 2026-12-22

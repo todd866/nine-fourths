@@ -2,9 +2,10 @@
 """Keep the physics side from growing back.
 
 On 21 December 2026 this repository had eight versions of one ball, five names for one assumption and 166 theorems
-named after Einstein's equation. They were cut to one of each kind that is needed. This check counts what is left and
-fails if a count rises above its limit in scoreboard.json. Lower a limit whenever a count falls (`--lower`). Raising one
-is a decision for the author, made by editing the file by hand and saying why in the commit.
+named after Einstein's equation. They were cut to one of each kind that is needed, and on 23 December 2026 the heat and
+gravity work left for the workshop repository. This check counts what is left and fails if a count rises above its limit
+in scoreboard.json. Lower a limit whenever a count falls (`--lower`). Raising one is a decision for the author, made by
+editing the file by hand and saying why in the commit.
 """
 
 import argparse
@@ -28,11 +29,9 @@ def count(folder, pattern):
 
 
 def measure():
-    heat = LEAN / "RegistrationHeat"
+    heat = LEAN / "RegistrationHeat"  # gone since 23 December 2026, so its limit is zero
     return {
         "theorems named after Einstein's equation": count(LEAN, r"(?:theorem|lemma)\s+[\w.']*[eE]instein"),
-        "structures for a ball or a whole": count(heat, r"structure\s+\w*(?:Ball|Whole|Cuts)\b"),
-        "structures in RegistrationHeat": count(heat, r"structure\s"),
         "lines of Lean in RegistrationHeat": sum(text.count("\n") for text in sources(heat)),
         "lines in docs/REGISTRATION_HEAT.md": (ROOT / "docs" / "REGISTRATION_HEAT.md").read_text(encoding="utf8").count("\n"),
     }

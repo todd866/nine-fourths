@@ -110,11 +110,8 @@ A readable web build of the revision in progress. Its main text argues that a tu
 quantum rules because it runs no central clock, and that a living system is in the same position. Appendices
 connect the argument to Navier–Stokes blow-up and the prime clocks. The last appendix sets out a path to a
 unification of physics through one heat law for a quantum collapse and for a horizon; its Lean names refer to revision
-`d7ae5b3e`. Main has since cut that appendix's structures to one ball and one whole. The metric is no longer given: it is the one
-whose spacelike areas the links count, which at each point says the same as a Lorentzian metric (`LinkField.metric_iff`).
-With three stated assumptions about the limit of the cuts (what the links lose, one cosmological constant, and that
-nothing is wasted), the heat of every whole reads one conserved stress and Einstein's equation holds on the chart
-(`field_equation_of_links`). Four dimensions are put in, and the three assumptions are open ([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md)). The premises are in
+`d7ae5b3e`. The Lean for that appendix has since left this repository for the [workshop](https://github.com/todd866/workshop)
+([docs/REGISTRATION_HEAT.md](docs/REGISTRATION_HEAT.md) says where to find it and what it does not show). The premises are in
 [docs/ONTOLOGY.md](docs/ONTOLOGY.md) and the shared core of counts in
 [docs/REGISTRATION_CORE.md](docs/REGISTRATION_CORE.md).
 
@@ -236,7 +233,7 @@ Every theorem in Lean is conditional on explicit premises listed in [docs/PREMIS
 ## Check it yourself
 
 <!-- stats -->
-1,235 Lean files, 26,485 theorems and lemmas, 558,109 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 995 files / 21,965; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
+1,140 Lean files, 23,352 theorems and lemmas, 501,374 lines across `lean/` (`lean/core`: 9 files / 433; `Whole/`: 28 files / 339; `Unification/`: 900 files / 18,832; `Speculative/`: 11 files / 195; `Vendor/`: 15 files / 498; `lean/pulse`: 98 files / 2,271; bridges and helpers: 79 files / 784).
 <!-- /stats -->
 
 ```sh

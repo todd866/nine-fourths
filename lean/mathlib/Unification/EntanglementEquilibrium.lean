@@ -9,7 +9,7 @@ import Mathlib.LinearAlgebra.Matrix.Invertible
 The tensor part of Jacobson's argument (T. Jacobson, Phys. Rev. Lett. 116, 201101 (2016),
 arXiv:1505.04753). An equation that holds in every rest frame at a point is a tensor equation there.
 If it holds at every point of a connected chart and the stress is conserved, the coefficient of the
-metric is one constant. `Whole.reads_iff` uses the first step and `Whole.one_lambda_iff` the second.
+metric is one constant.
 The Minkowski matrix and `G_N = 1/(4ħη)` are those of `Unification.Jacobson`.
 
 * `IsRestFrame`: a future unit timelike vector. `symm_eq_zero_of_restFrame_vanish`,
@@ -27,7 +27,9 @@ The Minkowski matrix and `G_N = 1/(4ħη)` are those of `Unification.Jacobson`.
   spacetime. `CosmologicalFieldOn.ofSecondBianchi` supplies the Bianchi identity.
 
 **Not here.** Jacobson's entropy balance, the area deficit of a small ball and the ball's modular
-Hamiltonian. `Whole` states what stands in their place.
+Hamiltonian. The work that put something in their place (`RegistrationHeat/Whole.lean`) is no longer
+in this library: it is at the tag `before-slimming-2-2026-12-23` and in
+https://github.com/todd866/workshop.
 -/
 
 namespace Unification.EntanglementEquilibrium

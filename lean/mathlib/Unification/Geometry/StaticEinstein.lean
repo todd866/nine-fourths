@@ -3,7 +3,8 @@ import Unification.Geometry.StaticRicci
 /-!
 # The static Einstein equations for `−N² (dx⁰)² + |dx|²`: an equation for the lapse
 
-Section AB of `docs/archive/REGISTRATION_HEAT_LOG.md`, step 3. For a static metric `−N² dt² + h` the
+Section AB of `docs/archive/REGISTRATION_HEAT_LOG.md` (at the tag
+`before-slimming-2-2026-12-23`), step 3. For a static metric `−N² dt² + h` the
 time–time Einstein equation is `Δ_h N = 4πG N (ρ + tr S)` and the space–space ones are
 `Ric[h]_{ij} − N⁻¹ ∇_i∇_j N = 8πG (S_{ij} − ½ h_{ij} (tr S − ρ))` (standard). This module proves
 them on the rung the library's geometry supports exactly: flat `h`, any lapse `N = e^U` with
@@ -37,7 +38,8 @@ computed from `Geometry.ricci` through `StaticRicci.ricci_eq`.
 
 **Not shown here.** Curved `h`: the Hamiltonian constraint `R[h] = 2αρ + 2Λ` and `Ric[h]` in the
 space–space equations need the Ricci tensor of a general static metric, which the library does not
-compute; conformally flat `h` is treated in `Geometry/StaticConformal.lean`.
+compute. Conformally flat `h` is treated in `Geometry/StaticConformal.lean`, which is no longer in this
+library: it is at the same tag and in https://github.com/todd866/workshop.
 -/
 
 namespace Unification.Geometry.StaticEinstein
@@ -315,7 +317,7 @@ theorem clausius_iff_static_einstein (hd : 3 ≤ n + 1) {U : Scalar (n + 1)} (hU
 /-- **THEOREM** (Clausius gives the lapse equation). Under the hypotheses of
 `clausius_iff_static_einstein`, Clausius on every null direction gives a `Λ` with
 `(n − 1) ΔN = N (α ((n − 2) ρ + tr S) − 2Λ)` at every point, `α = 2π/(ħη)`, `ρ = T₀₀/N²`. READING:
-`T` is the "mass and energy" of premise 1; no theorem here ties it to section M's tied-up energy. -/
+`T` is the "mass and energy" of premise 1; no theorem here ties it to the tied-up energy of section M of that log. -/
 theorem clausius_lapse (hd : 3 ≤ n + 1) {U : Scalar (n + 1)} (hU0 : D 0 U = 0)
     (T : Tensor (n + 1)) (hTs : ∀ a b, T a b = T b a)
     (hdivT : ∀ c, divTensor (staticOf U) T c = 0)

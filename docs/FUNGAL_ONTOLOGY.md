@@ -136,8 +136,8 @@ registration and finite records. Keep four comparisons separate.
    [phase witness](FUNGI.md#can-the-second-harmonic-predict-the-next-change)
    instead holds a law fixed and changes the hidden state. Neither
    argument requires infinitely many degrees of freedom.
-2. **Registration.** [ExchangeSpace](../lean/mathlib/Unification/RegistrationHeat/ExchangeSpace.lean)
-   asks whether the earlier reading can be recovered from the later one.
+2. **Registration.** [ExchangeSpace](https://github.com/todd866/nine-fourths/blob/before-slimming-2-2026-12-23/lean/mathlib/Unification/RegistrationHeat/ExchangeSpace.lean)
+   (now in the workshop repository) asks whether the earlier reading can be recovered from the later one.
    Forecasting asks the converse. A record that fails to predict the
    future need not have erased the past. A microscopy frame counts an
    observer's sample. A cell's own registration would require a change
