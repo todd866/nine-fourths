@@ -1,4 +1,4 @@
-# What the pairs leave out: one heart, one chromosome
+# What the pairs leave out: heart, brain, chromosome
 
 A pairwise record (coherence between two electrodes, a Hi-C contact map) is a record of a larger whole. How much of the
 joint does it leave out? Scripts: [`tools/loops`](../tools/loops). Run from a directory holding `data/` and `out/`.
@@ -18,12 +18,33 @@ and drift) plus independent noise with the residual's spectrum.
 
 The typical loop is small (median 2.9 degrees; 2.2 in the control) and is resolved mainly in long or highly coherent
 recordings. Triangles in one recording are not independent. One driver with fixed delays does not explain these
-recordings. A far-field signal from the ventricles is a possible second source and has not been removed.
+recordings. The second row is not evidence of a relation beyond the pairs: see the EEG control below. A far-field signal from the ventricles is a possible second source and has not been removed.
 
 **What failed.** The unsigned form (loop strength within episodes) is above zero in 32 of 32 recordings, but the one-driver
 control gives as much or more (mean 0.066 against 0.035). It tracks coherence (r = -0.90), and flutter does not differ
 from fibrillation once coherence is held fixed. Do not use it. More loops are resolved in flutter than in fibrillation
-(0.37 against 0.09), but the precision differs too, and there are 2 flutter patients. Pacing was not tested.
+(0.37 against 0.09), but the precision differs too, and there are 2 flutter patients.
+
+## Brain: does pacing from outside make loops fade?
+
+Data: [PhysioNet mssvepdb](https://physionet.org/content/mssvepdb/1.0.0/) experiment 1, 11 people, 19 scalp sites. Each 5 s window of
+flickering light (6.7 to 12 Hz) is compared with the 5 s of rest after it, at the flicker's frequency, 69 to 115 pairs a person.
+Squared loop, debiased by split halves, x1000. The injected clock is one rhythm with the flicker response's own size and
+delays, at a random phase, added to the real rest recording.
+
+| | flicker | rest | rest + injected clock | flicker lower than rest |
+|---|---|---|---|---|
+| loop, average reference | 3.5 | 1.7 | 3.7 | 3 of 11 people, p = 0.08 |
+| loop, mastoid reference | 3.8 | 1.2 | 3.0 | 3 of 11, p = 0.07 |
+| loop 1.6 Hz away, average reference | 2.8 | 3.1 | | 7 of 11, p = 0.70 |
+| differs from averaged pairs, average reference | 30.8 | 18.4 | 28.7 | 3 of 11, p = 0.05 |
+
+- The loop does not fade under pacing. If anything it rises at the paced frequency.
+- Adding an unrelated clock to rest does the same (p = 0.02 and 0.005 against rest), and flicker cannot be told from it.
+  Flicker looks like one more rhythm beside the ones already there, and nearby frequencies do not change.
+- The "differs from averaged pairs" measure rises with the injected clock too, so it does not isolate a relation beyond pairs.
+- Scalp channels share sources and a reference, so absolute loop sizes mean little here. A case where pacing captures the
+  whole tissue (a paced heart) is still untested.
 
 ## Chromosome 21: three-way contacts
 
