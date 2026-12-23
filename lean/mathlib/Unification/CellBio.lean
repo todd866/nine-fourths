@@ -18,6 +18,7 @@ import Unification.CellBio.Folding.Lost
 import Unification.CellBio.Folding.ManyFolds
 import Unification.CellBio.Folding.Dwell
 import Unification.CellBio.Folding.Budget
+import Unification.CellBio.Folding.Contest
 import Unification.CellBio.Folding.OneMove
 import Unification.CellBio.Folding.Rivals
 import Unification.CellBio.Folding.RenewingIdentity
