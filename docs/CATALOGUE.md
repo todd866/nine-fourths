@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,155 files**, **23,466 theorems and lemmas**, **503,523 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,156 files**, **23,475 theorems and lemmas**, **503,706 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 915 files, 18,946 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 916 files, 18,955 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (915 files, 18,946 theorems/lemmas, 400,911 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (916 files, 18,955 theorems/lemmas, 401,094 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -169,6 +169,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CellBio/Folding/Read.lean`](../lean/mathlib/Unification/CellBio/Folding/Read.lean) (8 theorems) — What it takes to read a protein — A protein and its water are one whole. When a water molecule meets the chain the whole turns: the chain's pattern `x` shifts the water's own state `e` to `e + g x` (`hit`).
 - [`CellBio/Folding/RenewingIdentity.lean`](../lean/mathlib/Unification/CellBio/Folding/RenewingIdentity.lean) (4 theorems) — Functional identity with continuing turnover — A role has an occupant at each hidden state. A change of occupant ends a tenure even if the previous occupant returns later. The deadline counts transitions.
 - [`CellBio/Folding/Rivals.lean`](../lean/mathlib/Unification/CellBio/Folding/Rivals.lean) (7 theorems) — Could a fold be a search in time after all? — Premise 39 (docs/ONTOLOGY.md) says a fold is made upstream of time. Here are the ways it could be otherwise, and what the thermodynamics does to each.
+- [`CellBio/Folding/Spare.lean`](../lean/mathlib/Unification/CellBio/Folding/Spare.lean) (9 theorems) — How much of the order in the water can be used — `Read` showed that water reads no more than the order it brings.
 - [`CellBio/Folding/WholeFold.lean`](../lean/mathlib/Unification/CellBio/Folding/WholeFold.lean) (12 theorems) — One thing, folded: what its three-dimensional part shows — There is one thing, the whole `W`. A part of it is three-dimensional and a part of it is higher-dimensional.
 - [`CellBio/Fungi/Assortment.lean`](../lean/mathlib/Unification/CellBio/Fungi/Assortment.lean) (15 theorems) — Who pairs with whom, and what counts as one individual — Pooling across patches and communication groups, one output law acting on a source group or on a sampled nuclear pair, and complementary tip activity.
 - [`CellBio/Fungi/Exchange.lean`](../lean/mathlib/Unification/CellBio/Fungi/Exchange.lean) (14 theorems) — Transport, delayed recruitment and pooled exchange — Counterflow and cargo in a hypha, a recruitment threshold for delayed offspring, and what a pooled clock-protein measurement can resolve.

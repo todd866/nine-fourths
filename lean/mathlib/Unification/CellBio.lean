@@ -23,6 +23,7 @@ import Unification.CellBio.Folding.Contest
 import Unification.CellBio.Folding.OneMove
 import Unification.CellBio.Folding.Read
 import Unification.CellBio.Folding.Rivals
+import Unification.CellBio.Folding.Spare
 import Unification.CellBio.Folding.RenewingIdentity
 import Unification.CellBio.Folding.Basin
 import Unification.CellBio.Origins.WetDry

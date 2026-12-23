@@ -30,7 +30,7 @@ with is what the chain itself brought, its own free energy (`Budget`).
 **Taken, not derived.** That the water's state is independent of the chain's before they
 meet, and that a meeting shifts the water by a function of the pattern.
 
-**Not here.** How ordered the surroundings of a real protein are, and how many of its modes a
+**Not here.** How much of the order round a protein can be used: `Spare`. How many of its modes a
 given meeting touches.
 -/
 
