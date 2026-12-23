@@ -13,6 +13,8 @@ There is one thing, the whole. Part of it is three-dimensional and part of it is
 | How is a pattern lost? | Never to the whole, only to a part of it. A finite part loses it only if something comes in (`loss_needs_entry`); an infinite part can leak (`leaks`). Turning within the part never brings it back (`stays_lost`). | `Lost` |
 | What do some folds leave for the others? | Each further yes-or-no fold is already decided or completely open (`decided_or_open`). Any order gives the same number of open steps (`same_steps`), and `m` of them reach one of `2^m` ways to come out (`outcomes`). A turn in between can open a fold again (`turn_reopens`). | `ManyFolds` |
 | Which patterns of folds can be had? | Exactly those that respect every relation among the folds (`reachable_iff`). | `ManyFolds` |
+| What picks the value of an open fold? | It can be settled by a fold that has not shown (`settled_unseen`), and then each settles the other (`picks_back`). If many independent folds settle it together, knowing all but one leaves it completely open (`needs_all`). | `Chosen` |
+| What does holding it open do? | It lets more of the whole settle it. To be settled by `N` modes takes at least `n` steps with `N ≤ r^n`, if one step relates a mode to at most `r` (`dwell`). Made too soon, it can come out differently (`too_soon`). | `Dwell` |
 
 **Taken, not derived.** The heat law ([Landauer.lean](../lean/mathlib/Unification/Landauer.lean)), and that whatever is cleared had every value equally likely.
 

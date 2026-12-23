@@ -16,6 +16,7 @@ import Unification.CellBio.Folding.FoldAxiom
 import Unification.CellBio.Folding.Anchor
 import Unification.CellBio.Folding.Lost
 import Unification.CellBio.Folding.ManyFolds
+import Unification.CellBio.Folding.Dwell
 import Unification.CellBio.Folding.RenewingIdentity
 import Unification.CellBio.Folding.Basin
 import Unification.CellBio.Origins.WetDry
