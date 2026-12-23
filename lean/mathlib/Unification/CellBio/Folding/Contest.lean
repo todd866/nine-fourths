@@ -7,7 +7,7 @@ Two parts of one whole `W` are in a contest: two fighters, or a folding protein 
 water around it. Each has folds the other would like to read. A **probe** is a fold of the
 whole that shows. What can be known of a hidden fold `b` from the probes `f i`?
 
-The premise is 31 (docs/ONTOLOGY.md): find out what is inside the other without giving
+The premises are 31 and 42 (docs/ONTOLOGY.md): find out what is inside the other without giving
 away what is inside you, with no clock in it.
 
 * `model_iff`: a hidden fold can be worked out from the probes by some model of the other
