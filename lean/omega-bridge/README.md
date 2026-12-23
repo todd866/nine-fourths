@@ -10,7 +10,7 @@ copied or changed; the bridge calls its theorems directly.
 **Epistemic status:** `openai/math` is an **unrefereed** upstream development. Its Lean theorems pass the
 Lean `v4.34.1` kernel using only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`), and
 `lean/mathlib` remains completely independent of it; the main package takes the lower
-bound as a named input. Our own proof of it now lives in the private workshop repository, with the last public
+bound as a named input. Our own proof of it now lives in the workshop repository, with the last
 copy in [`OmegaNetworks/Closed.lean`](https://github.com/todd866/nine-fourths/blob/before-slimming-2026-12-23/lean/mathlib/Unification/OmegaNetworks/Closed.lean) (tag `before-slimming-2026-12-23`). This
 bridge is a separate checkable formalization.
 

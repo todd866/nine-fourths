@@ -4,7 +4,7 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-23
 
-- The matrix-multiplication proof (`Unification/OmegaNetworks`, `OmegaLowerInternal`) leaves this repository for the private workshop repository. The last public copy is at the tag `before-slimming-2026-12-23`. The lower bound `9/4` is again a named input here (`TimeFromCancellation.MatMulExponent (9 / 4)`, `RootNineFourths.ExternalOmegaNineFourths`), and the theorems that used it now say so.
+- The matrix-multiplication proof (`Unification/OmegaNetworks`, `OmegaLowerInternal`) leaves this repository for the workshop repository. The last copy here is at the tag `before-slimming-2026-12-23`. The lower bound `9/4` is again a named input here (`TimeFromCancellation.MatMulExponent (9 / 4)`, `RootNineFourths.ExternalOmegaNineFourths`), and the theorems that used it now say so.
 
 ## 2026-12-22
 

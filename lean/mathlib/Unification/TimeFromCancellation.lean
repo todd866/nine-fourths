@@ -21,7 +21,7 @@ defined as the record's cost divided by the whole's cost; each cell's count is a
   with subtraction (`OmegaUpper.separatedOmega ℝ`) is `ω`. It is a `def` taken as an explicit
   argument. This library proves only `2 ≤ separatedOmega ℝ ≤ 9/4`
   (`OmegaUpper.separatedOmega_real_bounds`). The value `9/4`, `MatMulExponent (9 / 4)`, is an input
-  here: it is proved in the private workshop repository at `OmegaNetworks/Closed.lean`
+  here: it is proved in the workshop repository at `OmegaNetworks/Closed.lean`
   (`separatedOmega_real`), and was in this repository up to the tag `before-slimming-2026-12-23`.
   Its external status is described in `docs/EXTERNAL_RESULTS.md`.
 * **READING**: the module `docs/TIME_FROM_CANCELLATION.md`. Readings are not theorems.

@@ -41,7 +41,7 @@ THEOREMS:
 
 ## 3. Free ω
 
-NAMED HYPOTHESIS `MatMulExponent ω := OmegaUpper.separatedOmega ℝ = ω`: the real bilinear-rank exponent with subtraction is `ω`. The library itself proves only `2 ≤ separatedOmega ℝ ≤ 9/4`. The case `ω = 9/4` is an input here. It is proved in the private workshop repository (`separatedOmega_real`); the last public copy is [`OmegaNetworks/Closed.lean`](https://github.com/todd866/nine-fourths/blob/before-slimming-2026-12-23/lean/mathlib/Unification/OmegaNetworks/Closed.lean) at the tag `before-slimming-2026-12-23` (see [EXTERNAL_RESULTS.md](EXTERNAL_RESULTS.md); the result is OpenAI's, 24 November 2026, unrefereed, and the Lean argument follows it). `matMulExponent_iff`: given `MatMulExponent (9/4)`, `MatMulExponent ω ↔ ω = 9/4`.
+NAMED HYPOTHESIS `MatMulExponent ω := OmegaUpper.separatedOmega ℝ = ω`: the real bilinear-rank exponent with subtraction is `ω`. The library itself proves only `2 ≤ separatedOmega ℝ ≤ 9/4`. The case `ω = 9/4` is an input here. It is proved in the workshop repository (`separatedOmega_real`); the last copy here is [`OmegaNetworks/Closed.lean`](https://github.com/todd866/nine-fourths/blob/before-slimming-2026-12-23/lean/mathlib/Unification/OmegaNetworks/Closed.lean) at the tag `before-slimming-2026-12-23` (see [EXTERNAL_RESULTS.md](EXTERNAL_RESULTS.md); the result is OpenAI's, 24 November 2026, unrefereed, and the Lean argument follows it). `matMulExponent_iff`: given `MatMulExponent (9/4)`, `MatMulExponent ω ↔ ω = 9/4`.
 
 THEOREMS:
 
