@@ -1,3 +1,4 @@
+import Unification.CellBio.Folding.FoldHeat
 import Mathlib.Algebra.Group.Prod
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Set.Finite.Basic
@@ -20,12 +21,19 @@ Premise 4 (docs/ONTOLOGY.md): the first fold is not durable until the second.
 * `every_place`: once the whole is folded further, at `c i` in each place `i`, one turn
   puts the first fold in all of them, infinitely many included, and it stays where it was.
 
-So a fold that lasts needs the whole to be folded further already. One further fold for
-each further place is enough; that fewer would not do is not proved here.
+* `fewest`: **one further fold for each further place is the fewest that will do.** To
+  hold a fold with values `K` in `n` places besides the first, the further folds must have
+  at least `|K| ^ n` values between them.
+* `lasting_heat`: so writing and clearing them once exports at least
+  `n k_B T log |K|`: `k_B T log 2` for each further place, for a yes-or-no fold.
 
-**Not here.** Heat: each of those further folds is a settled value, which
-`FoldHeat.cycle_heat_ge_price` charges for when it is cleared and used again. How many
-places a real protein has, and how far a real turn reaches, are not derived.
+So a fold that lasts needs the whole to be folded further already, and pays for it place
+by place.
+
+**Taken, not derived.** The heat law (`Unification.Landauer`), and that the further folds
+start with every value equally likely (`WholeFold.whole_mass`), are written, and are
+cleared to be used again. If they are never cleared, `lasting_heat` charges nothing.
+How many places a real protein has, and how far a real turn reaches, are not here.
 -/
 
 namespace Unification.CellBio.Folding.LastingFold
@@ -95,6 +103,58 @@ theorem every_place (c : ι → K) :
   rintro w rfl i
   simp [spread]
 
+/-- **The fewest.** `further` is everything else the whole is folded in, and `p i` for
+`i : Option (Fin n)` are independent places. If they all read the same fold whenever the
+further folds are fixed, the further folds have at least `|K| ^ n` values. -/
+theorem fewest [Fintype K] {n : ℕ} {L : Type*} [AddCommGroup L] [Fintype L]
+    {V : Option (Fin n) → Type*} [∀ i, AddCommGroup (V i)] {p : ∀ i, W →+ V i}
+    (hind : ∀ v : ∀ i, V i, ∃ w, ∀ i, p i w = v i)
+    {g : ∀ i, V i →+ K} (hg : ∀ i, Function.Surjective (g i)) (further : W →+ L)
+    (hsame : ∀ w, further w = 0 → ∀ i, g i (p i w) = g none (p none w)) :
+    Fintype.card K ^ n ≤ Fintype.card L := by
+  classical
+  have key : ∀ k : Fin n → K, ∃ w, ∀ i, g (some i) (p (some i) w) - g none (p none w) = k i := by
+    intro k
+    choose v hv using fun i : Fin n => hg (some i) (k i)
+    obtain ⟨w, hw⟩ := hind fun i => match i with
+      | none => 0
+      | some i => v i
+    exact ⟨w, fun i => by rw [hw (some i), hw none]; simp [hv]⟩
+  choose w hw using key
+  have hinj : Function.Injective fun k => further (w k) := by
+    intro k k' h
+    have h0 : further (w k - w k') = 0 := by rw [map_sub, sub_eq_zero]; exact h
+    funext i
+    have := hsame _ h0 (some i)
+    simp only [map_sub] at this
+    rw [← hw k i, ← hw k' i, sub_eq_sub_iff_sub_eq_sub]
+    exact this
+  simpa using Fintype.card_le_of_injective _ hinj
+
+open Unification.Landauer in
+/-- **What a lasting fold costs.** Each time the further folds are written and cleared,
+at least `k_B T log |K|` leaves for every place beyond the first. -/
+theorem lasting_heat [Fintype K] {n : ℕ} {L : Type*} [AddCommGroup L] [Fintype L]
+    [DecidableEq L] {V : Option (Fin n) → Type*} [∀ i, AddCommGroup (V i)]
+    {p : ∀ i, W →+ V i} (hind : ∀ v : ∀ i, V i, ∃ w, ∀ i, p i w = v i)
+    {g : ∀ i, V i →+ K} (hg : ∀ i, Function.Surjective (g i)) (further : W →+ L)
+    (hsame : ∀ w, further w = 0 → ∀ i, g i (p i w) = g none (p none w))
+    {bath : ThermalBath} (cycle : RegistrationCycle bath (ProbDist.uniform (Ω := L))) :
+    n * (bath.kT * Real.log (Fintype.card K)) ≤ cycle.totalHeat := by
+  have h := Unification.CellBio.Folding.cycle_heat_ge_price cycle
+  have hc : ((Fintype.card K : ℝ)) ^ n ≤ Fintype.card L := by
+    exact_mod_cast fewest hind hg further hsame
+  have hK : (0 : ℝ) < Fintype.card K := by exact_mod_cast Fintype.card_pos
+  have hl := Real.log_le_log (pow_pos hK n) hc
+  rw [Real.log_pow] at hl
+  calc n * (bath.kT * Real.log (Fintype.card K))
+      = bath.kT * (n * Real.log (Fintype.card K)) := by ring
+    _ ≤ bath.kT * Real.log (Fintype.card L) :=
+        mul_le_mul_of_nonneg_left hl bath.kT_pos.le
+    _ ≤ _ := h
+
+#print axioms fewest
+#print axioms lasting_heat
 #print axioms lasts_of_infinite
 #print axioms one_place_turn
 #print axioms undone
