@@ -1,0 +1,17 @@
+# Folds of one whole
+
+There is one thing, the whole. Part of it is three-dimensional and part of it is higher-dimensional (premise 35 in [ONTOLOGY.md](ONTOLOGY.md)). These files say what a fold of it does. The cases in view are proteins, cells and minds. The whole may have infinitely many modes. They are in [`CellBio/Folding`](../lean/mathlib/Unification/CellBio/Folding).
+
+| Question | What is proved | File |
+| --- | --- | --- |
+| What is a fold? | A collapse and the yes or no it creates, which together lose nothing. The yes or no is new exactly when the collapse merges something. | `FoldAxiom` |
+| What does the three-dimensional part show? | If the fold is not in that part, the part looks the same however the whole is folded (`flat_same`). | `WholeFold` |
+| How does a fold come to be there? | The whole turns. A yes-or-no fold is wholly in the part or wholly outside it (`all_or_nothing`). It is moved, not made. | `WholeFold` |
+| What makes it last? | In an otherwise free whole it is in at most one of any two independent places (`one_place`). To hold it in more takes one further fold for each (`every_place`, `fewest`), and then a turn that misses a place leaves it there (`lasts`). | `LastingFold` |
+| How does a pattern keep going? | It moves reversibly, and is put back into its cleared places each round, for ever (`anchored`). | `Anchor` |
+| What does that cost? | At least `k_B T log` of the number of values, for each place, each time it is cleared. How the pattern moves is not charged (`anchor_heat`). | `LastingFold`, `Anchor` |
+| How is a pattern lost? | Never to the whole, only to a part of it. A finite part loses it only if something comes in (`loss_needs_entry`); an infinite part can leak (`leaks`). Turning within the part never brings it back (`stays_lost`). | `Lost` |
+
+**Taken, not derived.** The heat law ([Landauer.lean](../lean/mathlib/Unification/Landauer.lean)), and that whatever is cleared had every value equally likely.
+
+**Not shown.** Which part of the whole a real protein, cell or brain is, how many places it has, and how fast anything happens. All of it is for exact folds and exact turns. None of it is a test against data.

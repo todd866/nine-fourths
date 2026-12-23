@@ -12,6 +12,9 @@ import Unification.CellBio.Folding.DelayCoverage
 import Unification.CellBio.Folding.DisorderedExchange
 import Unification.CellBio.Folding.CoordinatedCoverage
 import Unification.CellBio.Folding.JointRenewal
+import Unification.CellBio.Folding.FoldAxiom
+import Unification.CellBio.Folding.Anchor
+import Unification.CellBio.Folding.Lost
 import Unification.CellBio.Folding.RenewingIdentity
 import Unification.CellBio.Folding.Basin
 import Unification.CellBio.Origins.WetDry
