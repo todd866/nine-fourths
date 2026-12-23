@@ -13,10 +13,8 @@ import Mathlib.Tactic.Linarith
 The author's correction (docs/ONTOLOGY.md, 19 December 2026): applying category
 theory to geometric folds in oscillatory systems needs an axiomatic commitment
 about the effect folding has. A low-dimensional model of the high-dimensional
-thing, with no such commitment, is a category error. The earlier folding modules
-(`RuleRank`, `PhaseLock`, and the simulations in docs/FOLD_DEPTH.md) model a fold
-as constraints that *remove* dimensions from a fixed torus. The ontology says the
-opposite: each fold *adds* a dimension and with it a kind of statement that can be
+thing, with no such commitment, is a category error. A fold does not remove
+dimensions: each fold *adds* a dimension and with it a kind of statement that can be
 represented (the first gives yes/no logic). This module states the commitment and
 derives from it.
 

@@ -1,4 +1,4 @@
-import Unification.CellBio.Folding.FoldHeat
+import Unification.Landauer
 import Mathlib.Algebra.Group.Prod
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Set.Finite.Basic
@@ -132,6 +132,14 @@ theorem fewest [Fintype K] {n : ℕ} {L : Type*} [AddCommGroup L] [Fintype L]
   simpa using Fintype.card_le_of_injective _ hinj
 
 open Unification.Landauer in
+/-- Writing and clearing a register whose values start equally likely. -/
+theorem clearing_heat {L : Type*} [Fintype L] [Nonempty L] [DecidableEq L] {bath : ThermalBath}
+    (cycle : RegistrationCycle bath (ProbDist.uniform (Ω := L))) :
+    bath.kT * Real.log (Fintype.card L) ≤ cycle.totalHeat := by
+  have h := cycle.totalHeat_ge
+  rwa [shannonEntropy_uniform] at h
+
+open Unification.Landauer in
 /-- **What a lasting fold costs.** Each time the further folds are written and cleared,
 at least `k_B T log |K|` leaves for every place beyond the first. -/
 theorem lasting_heat [Fintype K] {n : ℕ} {L : Type*} [AddCommGroup L] [Fintype L]
@@ -141,7 +149,7 @@ theorem lasting_heat [Fintype K] {n : ℕ} {L : Type*} [AddCommGroup L] [Fintype
     (hsame : ∀ w, further w = 0 → ∀ i, g i (p i w) = g none (p none w))
     {bath : ThermalBath} (cycle : RegistrationCycle bath (ProbDist.uniform (Ω := L))) :
     n * (bath.kT * Real.log (Fintype.card K)) ≤ cycle.totalHeat := by
-  have h := Unification.CellBio.Folding.cycle_heat_ge_price cycle
+  have h := clearing_heat cycle
   have hc : ((Fintype.card K : ℝ)) ^ n ≤ Fintype.card L := by
     exact_mod_cast fewest hind hg further hsame
   have hK : (0 : ℝ) < Fintype.card K := by exact_mod_cast Fintype.card_pos

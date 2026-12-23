@@ -46,7 +46,7 @@ off the three-dimensional part.
 **Not here.** Heat: the turn alone is reversible, so nothing above charges for it. What
 makes the entry last is also not here. The charge comes with the next fold: by
 `whole_mass` an unfolded whole has every fold value equally likely, and
-`FoldHeat.cycle_heat_ge_price` charges `k_B T log |K|` for each time a register in that
+`LastingFold.clearing_heat` charges `k_B T log |K|` for each time a register in that
 state is written and cleared. Only exact folds and exact turns are treated.
 -/
 

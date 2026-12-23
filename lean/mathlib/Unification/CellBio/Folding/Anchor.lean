@@ -77,8 +77,8 @@ theorem anchor_heat [Fintype K] [DecidableEq K] {n R : ℕ} {bath : ThermalBath}
     R * (n * (bath.kT * Real.log (Fintype.card K))) ≤ ∑ r, (clear r).totalHeat := by
   have h : ∀ r, n * (bath.kT * Real.log (Fintype.card K)) ≤ (clear r).totalHeat := by
     intro r
-    have h := cycle_heat_ge_price (clear r)
-    simp only [price, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Real.log_pow] at h
+    have h := LastingFold.clearing_heat (clear r)
+    simp only [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Real.log_pow] at h
     linarith
   calc _ = ∑ _r : Fin R, n * (bath.kT * Real.log (Fintype.card K)) := by simp
     _ ≤ _ := Finset.sum_le_sum fun r _ => h r
