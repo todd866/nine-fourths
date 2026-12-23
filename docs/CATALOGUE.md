@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,145 files**, **23,403 theorems and lemmas**, **502,284 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,146 files**, **23,410 theorems and lemmas**, **502,440 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 905 files, 18,883 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 906 files, 18,890 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (905 files, 18,883 theorems/lemmas, 399,672 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (906 files, 18,890 theorems/lemmas, 399,828 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -158,6 +158,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CellBio/Folding/JointRenewal.lean`](../lean/mathlib/Unification/CellBio/Folding/JointRenewal.lean) (47 theorems) — At equal mean turnover, replacing stalled units faster than working ones raises output. When all proper marginals are uniform, only a reader of every input can have such unequal rates.
 - [`CellBio/Folding/LastingFold.lean`](../lean/mathlib/Unification/CellBio/Folding/LastingFold.lean) (9 theorems) — What makes a fold last — `WholeFold` puts a fold in the three-dimensional part of the whole by a reversible turn, and a turn can be undone. Here the three-dimensional part has places `p i : W →+ V i`.
 - [`CellBio/Folding/Lost.lean`](../lean/mathlib/Unification/CellBio/Folding/Lost.lean) (7 theorems) — What it takes to lose a pattern — There is one whole `W`, and turns of it are reversible, so it never loses a pattern (`whole_keeps`). A pattern can only be lost **to a part of it**.
+- [`CellBio/Folding/ManyFolds.lean`](../lean/mathlib/Unification/CellBio/Folding/ManyFolds.lean) (7 theorems) — Many folds in one whole — One whole `W`, which may have infinitely many modes, and many folds of it, `f i : W →+ K`. Making some of them leaves the whole in the states that agree with what was made.
 - [`CellBio/Folding/RenewingIdentity.lean`](../lean/mathlib/Unification/CellBio/Folding/RenewingIdentity.lean) (4 theorems) — Functional identity with continuing turnover — A role has an occupant at each hidden state. A change of occupant ends a tenure even if the previous occupant returns later. The deadline counts transitions.
 - [`CellBio/Folding/WholeFold.lean`](../lean/mathlib/Unification/CellBio/Folding/WholeFold.lean) (12 theorems) — One thing, folded: what its three-dimensional part shows — There is one thing, the whole `W`. A part of it is three-dimensional and a part of it is higher-dimensional.
 - [`CellBio/Fungi/Assortment.lean`](../lean/mathlib/Unification/CellBio/Fungi/Assortment.lean) (15 theorems) — Who pairs with whom, and what counts as one individual — Pooling across patches and communication groups, one output law acting on a source group or on a sampled nuclear pair, and complementary tip activity.

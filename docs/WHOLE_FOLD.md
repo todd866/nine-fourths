@@ -11,6 +11,8 @@ There is one thing, the whole. Part of it is three-dimensional and part of it is
 | How does a pattern keep going? | It moves reversibly, and is put back into its cleared places each round, for ever (`anchored`). | `Anchor` |
 | What does that cost? | At least `k_B T log` of the number of values, for each place, each time it is cleared. How the pattern moves is not charged (`anchor_heat`). | `LastingFold`, `Anchor` |
 | How is a pattern lost? | Never to the whole, only to a part of it. A finite part loses it only if something comes in (`loss_needs_entry`); an infinite part can leak (`leaks`). Turning within the part never brings it back (`stays_lost`). | `Lost` |
+| What do some folds leave for the others? | Each further yes-or-no fold is already decided or completely open (`decided_or_open`). Any order gives the same number of open steps (`same_steps`), and `m` of them reach one of `2^m` ways to come out (`outcomes`). A turn in between can open a fold again (`turn_reopens`). | `ManyFolds` |
+| Which patterns of folds can be had? | Exactly those that respect every relation among the folds (`reachable_iff`). | `ManyFolds` |
 
 **Taken, not derived.** The heat law ([Landauer.lean](../lean/mathlib/Unification/Landauer.lean)), and that whatever is cleared had every value equally likely.
 
