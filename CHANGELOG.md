@@ -4,7 +4,8 @@ Public history of merged pull requests on `todd866/nine-fourths`, ordered newest
 
 ## 2026-12-23
 
-- Why the fold written at the edge is the best one, and why it is reached in time (`CellBio/Folding/Best`, `CellBio/Folding/InTime`). Premises 20 and 27.
+- The best fold is one motion of the whole away, also when the wanted folds conflict (`CellBio/Folding/OneMove`). This replaces `CellBio/Folding/InTime`, which counted steps fold by fold as if they were time. Premises 36 to 39 added.
+- Why the fold written at the edge is the best one (`CellBio/Folding/Best`). Premises 20 and 27.
 - What picks the value of an open fold, and what holding it open does (`CellBio/Folding/Chosen`, `CellBio/Folding/Dwell`). Premise 27.
 - Many folds in one whole (`CellBio/Folding/ManyFolds`): what earlier folds leave for later ones, and which patterns of folds can be had.
 - Folds of one whole ([docs/WHOLE_FOLD.md](docs/WHOLE_FOLD.md)): how a fold comes to be in the three-dimensional part, what makes it last, what a pattern pays to keep going, and how it is lost. Premises 4, 27, 32 and 35.
