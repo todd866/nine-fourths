@@ -25,6 +25,8 @@ This repository holds the machine-checked Lean 4 mathematics behind *Pulses of d
 - **Downstream, 42** asks what people can infer from partial records when reasoning about cooperation, ethics, law and politics.
 - **Standalone physics unification spine — [Dimensional Unification](https://github.com/todd866/dimensional-unification)** distils the bare-minimum Mathlib-only Lean 4 chain (`S0`–`S11` + `Capstone`, `3,335` lines, `65` core + `18` domain = `83` audited `#print axioms` checks, zero custom axioms) plus pure-`std` Rust evaluators (`domains/rust/`), an 8-page plain-English Field Guide PDF, and four venue-targeted manuscript drafts (`BioSystems`, `Foundations of Physics`, `Entropy/NJP/PRR`, `CPP/JAR`). Covers homogeneous `∞`-D substrate, folds, prime/Bost–Connes thermodynamics, Goldilocks finite higher-D local-bubble bridges, living thermodynamic ingress (`S9`), exact 4×4 Stinespring CNOT dephasing & Bekenstein–Jacobson area/bit (`S10`), dark-bulk excess & fold–crumple–relaxation window (`S11`), emergent `d = 3`, Jacobson gravity, and the six-regime dimensional classification.
 
+**Work in progress lives in the [Workshop](https://github.com/todd866/workshop).** New proofs and unfinished ideas on any of these start there.
+
 This is a reading order. [42 also imports Nine fourths as a Lean dependency](#downstream-42).
 
 ## How a shared event becomes a clock
