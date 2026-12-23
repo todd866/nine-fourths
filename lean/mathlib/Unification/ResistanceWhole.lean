@@ -28,11 +28,13 @@ This module follows the **whole → record** direction:
 
 1. **The upstream whole is reversible and interferes (`¬ ZeroSumFree ℂ`).** Records are downstream
    products of cuts — flat, block-diagonal, Landauer-paid, and `ZeroSumFree`.
-2. **Target question:** `Unification.WholeHyperbolic` proved that on a weighted `k`-leg star `S_k`,
-   combinatorial bipartite min-cut gives ratio `2` (flat), `k`-way multiway cut gives `2k/(k-1)`
-   (`= 3` at `k = 3`), and OpenAI's tripod rate `D_*^{(k)}(S) = W(S) - R_eff(O, ∂S)` (`9/4` at
-   `k = 3`) equals total Steiner weight minus hub-to-boundary parallel effective resistance; it also
-   discharged `TripodRecord.WholeBranchingSpectralBridge` conditionally under
+2. **Target question:** `Unification.WholeHyperbolic` proved that on a balanced weighted `k`-leg
+   star `S_k` (`k ≥ 2`), the sum of combinatorial single-leaf bipartite min-cuts gives ratio `2`
+   (flat), while on a uniform `k`-leg star `k`-way multiway cut gives ratio `2k/(k-1)` (`= 3` at
+   `k = 3`) and the harmonic tripod rate `D_*^{(k)}(S) = W(S) - R_eff(O, ∂S)` gives ratio
+   `2k²/(k²-1)` (`= 9/4` at `k = 3`), with `MultiCut ≤ W - a_j < D_*^{(k)} < W` and
+   `per / D_*^{(3)} ≤ 9/4` on general stars; it also discharged
+   `TripodRecord.WholeBranchingSpectralBridge` conditionally under
    `WholeHyperbolic.ResistanceAdjustedTreePrice`. Where does the effective-resistance defect
    `R_eff(O, ∂S) = (∑ a_i⁻¹)⁻¹` come from in finite models of the whole?
 3. **Three candidate routes investigated in finite models (proved theorems AND proved obstructions):**
@@ -41,56 +43,72 @@ This module follows the **whole → record** direction:
        discrete Green's first identity, **Dirichlet's principle** (`E(f) = E(h) + E(f - h)`),
        **Tellegen's identity**, and **Thomson's principle** (`P(θ) = E(h) + P(θ - I_h)`).
      - Specialization to `WeightedStar k` (edge resistances `r_i = a_i`, conductances `c_i = a_i⁻¹`):
-       - Exact pairwise leaf effective resistance `R_eff(i, j) = a_i + a_j = leafDist i j`;
+       - Exact pairwise effective resistance for distinct leaves `i ≠ j`:
+         `R_eff(i, j) = a_i + a_j = leafDist i j`;
        - Exact Thomson orthogonal decomposition
-         `∑ a_i θ_i² = R_eff(O, ∂S) + ∑ a_i (θ_i - θ*_i)²`, uniquely minimized by the Ohm/harmonic
-         split `θ*_i = R_eff(O, ∂S) / a_i` (matching OpenAI's critical widths `u_i = 1 - θ*_i`);
+         `∑ a_i θ_i² = R_eff(O, ∂S) + ∑ a_i (θ_i - θ*_i)²`, uniquely minimized (for `k ≥ 1`) by the
+         Ohm/harmonic split `θ*_i = R_eff(O, ∂S) / a_i` (matching the critical widths `u_i = 1 - θ*_i`);
        - **Uniform-flow Thomson proof of the `9/4` ceiling:** evaluating Thomson's principle at the
          uniform trial flow `θ_unif i = 1 / k` directly yields `R_eff ≤ W / k²` (equality iff all
          arms are equal), giving `((k² - 1)/k²) W ≤ D_*^{(k)}` and `per / D_*^{(3)} ≤ 9/4`;
        - **Star–Mesh (Y–Δ) Schur complement**, **Rayleigh monotonicity** of both `R_eff` and
-         `D_*^{(k)}`, and the **three-way flow hierarchy** `0 < R_eff < min a_i ≤ max a_i`
-         separating zero flow (`W`, ratio `2`), Thomson split flow (`D_*`, ratio `2k²/(k²-1)`), and
-         classical unsplit 0/1 flow (`MultiCut`, ratio `2k/(k-1)`).
+         `D_*^{(k)}`, and the **three-way flow hierarchy** (`k ≥ 2`)
+         `0 < R_eff < a_j` and `MultiCut ≤ W - a_j < D_*^{(k)} < W` for every arm `j`, separating
+         classical single-arm routing (`MultiCut`, ratio `2k/(k-1)` on uniform stars), Thomson
+         split flow (`D_*`, ratio `2k²/(k²-1)` on uniform stars), and zero-flow total weight `W`
+         (equal to the single-leaf min-cut sum, ratio `2`, on balanced stars).
    - **Section 2 — Route (a): Discrete Gaussian Free Field (GFF), `GaussianEngine` mutual
-     information, Peschel free bosons (Peschel 2003; Calabrese–Cardy 2004), and two obstructions:**
+     information, Peschel free-boson formula (Peschel 2003; Calabrese–Cardy 2004), and two obstructions:**
      - Grounded-boundary Dirichlet Green's function `G_{∂S}(O, O) = R_eff(O, ∂S)`, pinned-hub leaf
        covariance `Σ_leaf = diag(a)` with `Tr(Σ_leaf) = W(S)`, yielding the exact variance-difference
        identity `Tr(Σ_leaf) - G_{∂S}(O, O) = D_*^{(k)}(S)`;
      - Matrix Determinant Lemma for the Gaussian star channel `Σ_Y(σ²) = diag(a) + σ² · 1·1ᵀ`,
        exact `GaussianEngine.gaussH` hub-to-boundary mutual information
-       `I_Gauss(X_O; Y) = (1/2) log(1 + σ² / R_eff)`, exact leaf-cut mutual information
-       `I_Gauss(Y_B; Y_{Bᶜ})`, exact Schur-complement posterior variance
-       `Var(X_O | Y) = (σ⁻² + R_eff⁻¹)⁻¹ → R_eff` as `σ² → ∞`, and Gauss–Markov optimality = Thomson;
-     - Exact closed-form Peschel free-boson hub symplectic eigenvalue squared `ν_O² ≥ 1/4` on the
-       uniform star `S_k` (`ν_O = 1/2 ↔ c = 0`, strictly entangled for `c > 0`);
-     - **Two proved obstructions:** (i) *Logarithmic scaling obstruction:* `D_*^{(k)}` is
-       positively 1-homogeneous and increasing under `a ↦ λ a`, whereas `I_Gauss` strictly
-       *decreases* in `λ` (logarithmic in `R_eff⁻¹`), so Gaussian mutual information / Peschel
-       bosonic entropy cannot equal `W - R_eff`; (ii) *Single-copy `ℓ²` projection obstruction:*
-       for every `k ≥ 2` and every `ℓ²`-unit vector `v : Fin k → ℂ`, `R_eff < ∑ a_i ‖v_i‖²`, so no
-       single-copy `ℓ²` state projection can subtract `R_eff` from `W` (`ℓ¹`-normalized flux or
-       quadratic collision weights are required).
-   - **Section 3 — Route (b): Reversible Random Walk, Commute Time, Pólya Tree Transience, and
-     Coherent Continuous-Time Quantum Walk (CTQW) vs. Pinched Shadow:**
-     - Reversible Markov chain on `WeightedStar k` with `P(O, i) = θ*_i = R_eff / a_i`, `P(i, O) = 1`,
-       exact detailed balance, exact hitting times `H(O, i) = 2 C a_i - 1`, and exact **commute time**
-       `κ(O, i) = 2 C a_i`, `κ(i, j) = 2 C d(i, j)` (Chandra et al. 1996);
-     - Subdivided star `S_k(m_1, ..., m_k)` (`|E| = W(S)`): escape probability `p_esc = (k R_eff)⁻¹`,
-       expected hub visits `G = k R_eff`, exit time `H(O, ∂S) = W R_eff`, commute time
-       `κ(O, ∂S) = 2 |E| R_eff`, hence `D_*^{(k)} = |E| - κ(O, ∂S) / (2 |E|)`;
-     - **Pólya recurrence vs. transience on `k`-regular Cayley trees** (linked to `Unification.Polya`):
-       at `k = 2` (1D line, `¬ Summable Polya.oneDimReturn`), `R_eff(O, ∂B_r) = r / 2 → ∞`;
-       for `k ≥ 3` (branching tree), `R_eff(O, ∂B_r) = ((k-1)/(k(k-2)))(1 - (k-1)⁻ʳ) → (k-1)/(k(k-2)) < ∞`
-       (`= 2/3` at trivalent `k = 3`);
+       `I_Gauss(X_O; Y) = (1/2) log(1 + σ² / R_eff)` (`k ≥ 1`, `σ² > 0`), conductance decomposition
+       and positivity of the proposed leaf-cut information formula
+       `(1/2) log (((1 + σ² C_B)(1 + σ² C_{Bᶜ})) / (1 + σ² (C_B + C_{Bᶜ}))) > 0`, algebraic rewrite
+       and `σ² → ∞` limit of the precision formula `(σ⁻² + R_eff⁻¹)⁻¹ = σ² R_eff / (σ² + R_eff) → R_eff`
+       for `k ≥ 1`, `σ² > 0` (read as the Schur-complement posterior variance `Var(X_O | Y)`, with
+       Thomson optimality read as Gauss–Markov optimality);
+     - Closed-form scalar formula for `peschelHubSympSq k c m ≥ 1/4` with equality iff `c = 0`
+       (`k ≥ 1`, `c ≥ 0`, `m > 0`; read as the Peschel free-boson hub symplectic eigenvalue squared
+       and entanglement threshold on the uniform star `S_k`);
+     - **Two proved obstructions:** (i) *Logarithmic scaling obstruction:* for `k ≥ 2`, `λ > 1`, and
+       fixed `σ² > 0`, `D_*^{(k)}` is positively 1-homogeneous and strictly increases under
+       `a ↦ λ a`, whereas the Gaussian star-channel mutual information `I_Gauss(·, σ²)` strictly
+       *decreases* in `λ`, so `D_*^{(k)}` cannot coincide with that fixed-`σ²` Gaussian channel
+       across arm rescalings; (ii) *Single-copy `ℓ²` projection obstruction:* for every `k ≥ 2` and
+       every `ℓ²`-unit vector `v : Fin k → ℂ`, `R_eff < ∑ a_i ‖v_i‖²`, so no single-copy diagonal
+       `ℓ²` state expectation can subtract `R_eff` from `W` (`ℓ¹`-normalized flux and quadratic
+       collision weights provide alternatives that do).
+   - **Section 3 — Route (b): Reversible Random Walk, Commute-Time Identities, Cayley-Tree
+     Resistance & Pólya Link, and Coherent Continuous-Time Quantum Walk (CTQW) vs. Pinched Shadow:**
+     - Reversible Markov transition kernel on `WeightedStar k` (`k ≥ 1` for the probability
+       interpretation) with `P(O, i) = θ*_i = R_eff / a_i`, `P(i, O) = 1`, verified row-stochastic
+       and in detailed balance with `μ(O) = 1/2`, `μ(i) = θ*_i / 2`; candidate hitting-time formula
+       `H(O, i) = 2 C a_i - 1` verified to satisfy the first-step recurrence and algebraic commute
+       identities `H(O, i) + 1 = 2 C a_i` and `(1 + H(O, j)) + (1 + H(O, i)) = 2 C d(i, j)`
+       (Chandra et al. 1996);
+     - Subdivided integer-arm star `S_k(m_1, ..., m_k)` (`k ≥ 1`, `m_i ≥ 1`, `|E| = W(S)`):
+       stipulated candidate formulas `p_esc = (1/k) ∑ m_i⁻¹`, `H_exit = W R_eff`, and
+       `κ_bdry = 2 W R_eff` verified to satisfy `p_esc = (k R_eff)⁻¹`, `p_esc⁻¹ = k R_eff`, the
+       discrete harmonic exit-time recurrence, and `D_*^{(k)} = |E| - κ_bdry / (2 |E|)`;
+     - **Cayley-tree resistance & `Unification.Polya` link:** at `k = 2`,
+       `cayleyTreeResistance 2 r = r / 2` alongside `¬ Summable Polya.oneDimReturn` (electrical
+       interpretation: infinite resistance to infinity / recurrence); for `k ≥ 3`,
+       `cayleyTreeResistance k r = ((k-1)/(k(k-2)))(1 - (k-1)⁻ʳ) < (k-1)/(k(k-2))` converging to
+       `(k-1)/(k(k-2))` (`= 2/3` at `k = 3`; electrical interpretation: finite resistance to
+       infinity / transience);
      - **Coherent CTQW vs. pinched classical shadow on `WeightedStar k`:** Hermitian generator `H_A`
        with couplings `a_i⁻¹/²`, exact frequency `Ω = R_eff⁻¹/²`, explicit unitary 1-parameter group
-       `U(t)` satisfying `U(0) = 1`, `U(s) U(t) = U(s + t)`, `U(t) U(t)ᴴ = 1`, and the exact
-       Schrödinger derivative `dU/dt = -i H_A U(t)`; complete ballistic transfer `O → |b⟩` in time
-       `t_Q = (π / 2) √R_eff`, nonzero dark subspace (destructive interference via `¬ ZeroSumFree ℂ`),
-       and pinching `|b⟩⟨b|` via `MeasurementAsErasure.pinchDensity id` recovers the exact classical
-       walk distribution `diag(θ*)`, destroys strictly positive coherence (`0 < quantumRelEnt`), and
-       drops the arm-weighted purity from `k R_eff` to `Tr(A · (pinch ρ_b)²) = R_eff(O, ∂S)`.
+       `U(t)` (for `k ≥ 1`) satisfying `U(0) = 1`, `U(s) U(t) = U(s + t)`, `U(t) U(t)ᴴ = 1`, and the
+       exact Schrödinger derivative `dU/dt = -i H_A U(t)`; complete ballistic transfer `O → |b⟩`
+       (normalized for `k ≥ 1`) in time `t_Q = (π / 2) √R_eff`, nonzero dark subspace for `k ≥ 2`
+       (destructive interference via `¬ ZeroSumFree ℂ`), and pinching `|b⟩⟨b|` via
+       `MeasurementAsErasure.pinchDensity id` recovers the diagonal classical walk distribution
+       `diag(θ*)`, drops the arm-weighted purity from `k R_eff` to
+       `Tr(A · (pinch ρ_b)²) = R_eff(O, ∂S)` (strict drop for `k ≥ 2`), and for `k ≥ 2` destroys
+       strictly positive coherence (`0 < quantumRelEnt`) and strictly lowers unweighted purity.
    - **Section 4 — Unified Conditional Discharge of `ResistanceAdjustedTreePrice` and
      `WholeBranchingSpectralBridge`:**
      Proves all three finite-model defects coincide identically with `R_eff(O, ∂S)`, constructs
@@ -229,8 +247,9 @@ theorem tellegen_identity (f : V → ℝ) (θ : V → V → ℝ) (hskew : ∀ u 
 
 /-- **Discrete Thomson's Principle (Doyle–Snell 1984; Lyons–Peres 2016):**
 among all flows `θ` with the same vertex divergences as an Ohm current `I_h = ohmFlow h`,
-the Ohm current `I_h` uniquely minimizes electrical dissipation:
-`P(θ) = E(h) + P(θ - I_h) ≥ E(h)`. -/
+electrical dissipation decomposes orthogonally as `P(θ) = E(h) + P(θ - I_h) ≥ E(h)`.
+(Uniqueness of the minimizer requires an additional argument on edges with positive conductance;
+see `star_thomson_principle` for the explicit uniqueness equivalence on `WeightedStar k`.) -/
 theorem thomson_principle (N : ElectricNetwork V) (h : V → ℝ) (θ : V → V → ℝ)
     (hflow : N.IsFlow θ) (hdiv : ∀ u : V, flowDiv θ u = flowDiv (N.ohmFlow h) u) :
     N.flowEnergy θ = N.dirichletEnergy h + N.flowEnergy (fun u v => θ u v - N.ohmFlow h u v) ∧
@@ -409,7 +428,8 @@ theorem star_thomson_principle {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar k)
   linarith [sq_eq_zero_iff.mp hsq0]
 
 /-- **Variational characterization of `D_*^{(k)}(S) = W(S) - R_eff(O, ∂S)` via Thomson's principle:**
-`D_*^{(k)}(S) = max_{∑ θ_i = 1} ∑_i a_i (1 - θ_i²)`, uniquely attained at `θ* = ohmSplit S`. -/
+`D_*^{(k)}(S) = max_{∑ θ_i = 1} ∑_i a_i (1 - θ_i²)`, attained at `θ* = ohmSplit S`
+(with uniqueness of the maximizer following from `star_thomson_principle`). -/
 theorem star_harmonicRate_variational {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar k) :
     (∀ θ : Fin k → ℝ, (∑ i : Fin k, θ i) = 1 →
       (∑ i : Fin k, S.arm i * (1 - (θ i) ^ 2)) ≤ S.harmonicRate) ∧
@@ -642,8 +662,9 @@ theorem star_mesh_schur_complement {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar k)
 
 /-- **Three-way flow hierarchy on every `WeightedStar k` (`k ≥ 2`):**
 `0 < R_eff(O, ∂S) < a_j` for every arm `j`, placing the Thomson-optimal split flow `D_*^{(k)}`
-strictly between classical single-arm routing (`W - a_j ≥ MultiCut`) and zero-flow bipartite
-min-cut (`W`). -/
+strictly between classical single-arm routing (`MultiCut ≤ W - a_j`) and zero-flow total weight `W`
+(which equals the single-leaf min-cut sum on balanced stars; exact ratios `2k/(k-1)` and
+`2k²/(k²-1)` hold on uniform stars). -/
 theorem star_three_way_flow_hierarchy {k : ℕ} (hk : 2 ≤ k) (S : WeightedStar k) (j : Fin k) :
     0 < S.effResistance ∧
     S.effResistance < S.arm j ∧
@@ -660,9 +681,10 @@ theorem star_three_way_flow_hierarchy {k : ℕ} (hk : 2 ≤ k) (S : WeightedStar
   exact ⟨hRpos, hRlt, hmulti, by linarith, by linarith⟩
 
 /-- **Pairwise leaf effective resistance equals tree geodesic distance:**
-for distinct leaves `i ≠ j` of `WeightedStar k`, the unique unit flow from `some i` to `some j`
-(sending unit current `some i → none → some j`) is an Ohm current with exact dissipation
-`a_i + a_j = S.leafDist i j`. -/
+for distinct leaves `i ≠ j` of `WeightedStar k`, exhibits an explicit potential `f` whose Ohm
+current has divergence `+1` at `some i`, `-1` at `some j`, and `0` elsewhere, with Dirichlet energy
+`a_i + a_j = S.leafDist i j`. (Uniqueness of the minimizing unit flow requires an additional
+argument via Thomson's principle.) -/
 theorem star_pairwise_resistance_eq_leafDist {k : ℕ} (S : WeightedStar k) {i j : Fin k}
     (hij : i ≠ j) :
     let f : Option (Fin k) → ℝ := fun v =>
@@ -813,10 +835,13 @@ theorem star_gaussian_hub_mutualInfo {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar 
     div_eq_mul_inv]
   ring
 
-/-- **Exact Gaussian Cut Mutual Information across any leaf bipartition `(B | Bᶜ)`:**
-for nonempty `B` and `Bᶜ`, letting `C_B = ∑_{i ∈ B} a_i⁻¹` and `C_{Bᶜ} = ∑_{j ∈ Bᶜ} a_j⁻¹`,
-the mutual information `I(Y_B ; Y_{Bᶜ}) = h(Y_B) + h(Y_{Bᶜ}) - h(Y)` satisfies
-`I(Y_B ; Y_{Bᶜ}) = (1/2) log (((1 + σ² C_B)(1 + σ² C_{Bᶜ})) / (1 + σ² (C_B + C_{Bᶜ}))) > 0`. -/
+/-- **Conductance Decomposition and Positivity of the Proposed Gaussian Cut-Information Formula:**
+for nonempty `B` and `Bᶜ` and `σ² > 0`, letting `C_B = ∑_{i ∈ B} a_i⁻¹` and
+`C_{Bᶜ} = ∑_{j ∈ Bᶜ} a_j⁻¹`, proves `C_B + C_{Bᶜ} = R_eff⁻¹`, `0 < C_B`, `0 < C_{Bᶜ}`, and strict
+positivity of the proposed Gaussian cut-information expression
+`(1/2) log (((1 + σ² C_B)(1 + σ² C_{Bᶜ})) / (1 + σ² (C_B + C_{Bᶜ}))) > 0`.
+(Equating this expression to an entropy difference `h(Y_B) + h(Y_{Bᶜ}) - h(Y)` is the Gaussian-model
+reading, not proved as an identity inside this theorem.) -/
 theorem star_gaussian_cut_mutualInfo {k : ℕ} (S : WeightedStar k) (B : Finset (Fin k))
     (hB : B.Nonempty) (hBc : Bᶜ.Nonempty) {σ2 : ℝ} (hσ : 0 < σ2) :
     let C_B : ℝ := ∑ i ∈ B, (S.arm i)⁻¹
@@ -846,15 +871,17 @@ theorem star_gaussian_cut_mutualInfo {k : ℕ} (S : WeightedStar k) (B : Finset 
     nlinarith
   exact ⟨hsum, hCB_pos, hCBc_pos, mul_pos (by norm_num) (Real.log_pos hgt1)⟩
 
-/-- Posterior variance of the hub field `X_O ~ N(0, σ²)` conditioned on all leaf observations
-`Y_i = X_O + ε_i` (`ε_i ~ N(0, a_i)`):
-`Var(X_O | Y) = (σ⁻² + R_eff(O, ∂S)⁻¹)⁻¹ = σ² R_eff / (σ² + R_eff)`. -/
+/-- Precision formula `(σ⁻² + R_eff(O, ∂S)⁻¹)⁻¹` (read, for `σ² > 0`, as the conditional posterior
+variance `Var(X_O | Y)` of `X_O ~ N(0, σ²)` given leaf observations `Y_i = X_O + ε_i` with
+`ε_i ~ N(0, a_i)`). -/
 def starPosteriorVar {k : ℕ} (S : WeightedStar k) (σ2 : ℝ) : ℝ :=
   (σ2⁻¹ + S.effResistance⁻¹)⁻¹
 
-/-- **Schur-Complement Posterior Variance & Massless GFF Limit:**
-for `1 ≤ k`, `starPosteriorVar S σ²` equals `σ² R_eff / (σ² + R_eff)`, lies strictly in
-`(0, R_eff)`, and converges to `R_eff(O, ∂S)` as `σ² → ∞` (the massless / unpinned GFF limit). -/
+/-- **Algebraic Rewrite and Large-`σ²` Limit of `starPosteriorVar`:**
+for `1 ≤ k` and `σ² > 0`, `starPosteriorVar S σ²` rewrites as `σ² R_eff / (σ² + R_eff)` and lies
+strictly in `(0, R_eff)`, and as `σ² → ∞` it converges to `R_eff(O, ∂S)` (read as the
+Schur-complement posterior variance and massless / unpinned GFF limit; at `σ² = 0`, Lean's `0⁻¹ = 0`
+convention makes the finite-value rewrite invalid for `k ≥ 1`). -/
 theorem star_posteriorVar_tendsto_effResistance {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar k) :
     (∀ σ2 : ℝ, 0 < σ2 →
       starPosteriorVar S σ2 = σ2 * S.effResistance / (σ2 + S.effResistance) ∧
@@ -891,9 +918,11 @@ def peschelHubSympSq (k : ℕ) (c m : ℝ) : ℝ :=
   ((1 / 2) * (1 / (((k : ℝ) + 1) * ω₀) + (k : ℝ) / (((k : ℝ) + 1) * ω₁))) *
   ((1 / 2) * (ω₀ / ((k : ℝ) + 1) + (k : ℝ) * ω₁ / ((k : ℝ) + 1)))
 
-/-- **Exact Peschel Symplectic Eigenvalue Formula on the Uniform Star:**
-`ν_O² = 1/4 + (k / (4 (k + 1)²)) (√(ω_opt / m) - √(m / ω_opt))² ≥ 1/4`, and for `k ≥ 1`,
-`c ≥ 0`, `m > 0`, the hub is unentangled (`ν_O² = 1/4`) **if and only if** `c = 0` (product state). -/
+/-- **Closed-Form Evaluation and Equality Criterion for `peschelHubSympSq`:**
+for `k ≥ 1`, `c ≥ 0`, `m > 0`, proves the scalar identity
+`peschelHubSympSq k c m = 1/4 + (k / (4 (k + 1)²)) (√(ω₁ / m) - √(m / ω₁))² ≥ 1/4` and
+`peschelHubSympSq k c m = 1/4 ↔ c = 0` (interpreted in the Peschel free-boson star model as the
+hub symplectic eigenvalue squared and product-state / unentangled criterion). -/
 theorem peschel_hub_symplectic_closed_form {k : ℕ} (hk : 1 ≤ k) {c m : ℝ}
     (hc : 0 ≤ c) (hm : 0 < m) :
     let ω₁ := Real.sqrt (((k : ℝ) + 1) * c + m ^ 2)
@@ -963,13 +992,13 @@ def scaleStar {k : ℕ} (S : WeightedStar k) (lam : ℝ) (hlam : 0 < lam) : Weig
   arm := fun i => lam * S.arm i
   harm_pos := fun i => mul_pos hlam (S.harm_pos i)
 
-/-- **Obstruction 1 for Route (a) — Homogeneity / Monotonicity Obstruction for Gaussian Entropy:**
-under arm rescaling `a ↦ λ a` (`λ > 1`):
+/-- **Obstruction 1 for Route (a) — Rescaling Obstruction for the Fixed-`σ²` Gaussian Star Channel:**
+for `k ≥ 2`, `λ > 1`, and fixed `σ² > 0`, under arm rescaling `a ↦ λ a`:
 1. `D_*^{(k)}(λ S) = λ D_*^{(k)}(S)` is positively 1-homogeneous and **strictly increases**;
-2. Gaussian hub mutual information `I_Gauss(λ S, σ²)` **strictly decreases** in `λ` (logarithmic
-   in `R_eff⁻¹`, not 1-homogeneous).
-Hence no Gaussian mutual information (or Calabrese–Cardy / Peschel logarithmic entanglement entropy
-in `R_eff⁻¹`) can equal `D_*^{(k)}(S) = W(S) - R_eff(O, ∂S)`. -/
+2. The fixed-variance Gaussian star-channel mutual information `I_Gauss(λ S, σ²)` **strictly
+   decreases** in `λ`.
+Hence `D_*^{(k)}(S)` cannot coincide with this fixed-`σ²` Gaussian star-channel mutual information
+across arm rescalings. -/
 theorem gaussian_entropy_homogeneity_obstruction {k : ℕ} (hk : 2 ≤ k) (S : WeightedStar k)
     {lam σ2 : ℝ} (hlam : 1 < lam) (hσ : 0 < σ2) :
     let S' := scaleStar S lam (by linarith)
@@ -1014,7 +1043,8 @@ theorem gaussian_entropy_homogeneity_obstruction {k : ℕ} (hk : 2 ≤ k) (S : W
 for every `k ≥ 2` and every `ℓ²`-unit vector `v : Fin k → ℂ` (`∑_i ‖v_i‖² = 1`),
 `R_eff(O, ∂S) < ∑_i a_i ‖v_i‖²`, so subtracting `⟨v | diag(a) | v⟩` from `W(S)` strictly
 undershoots `D_*^{(k)}(S)` (on uniform stars it gives `MultiCut = (k - 1) w`, ratio `2k/(k-1)`).
-Achieving `R_eff(O, ∂S)` requires `ℓ¹`-normalized flux (`∑ θ_i = 1`), not `ℓ²` state expectation. -/
+Thus a single-copy diagonal `ℓ²` state expectation cannot match `R_eff(O, ∂S)`; `ℓ¹`-normalized
+flux (`∑ θ_i = 1`) and quadratic collision weights are alternatives that do. -/
 theorem single_copy_l2_projection_obstruction {k : ℕ} (hk : 2 ≤ k) (S : WeightedStar k)
     (v : Fin k → ℂ) (hunit : (∑ i : Fin k, ‖v i‖ ^ 2) = 1) :
     S.effResistance < ∑ i : Fin k, S.arm i * ‖v i‖ ^ 2 ∧
@@ -1042,24 +1072,24 @@ end GaussianRoute
 section WalkRoute
 
 /-- Reversible random walk transition kernel on `WeightedStar k` (`Option (Fin k)`):
-from hub `none` to leaf `some i` with probability `θ*_i = R_eff / a_i`; from leaf `some i` to
-hub `none` with probability `1`. -/
+from hub `none` to leaf `some i` with weight `θ*_i = R_eff / a_i`; from leaf `some i` to
+hub `none` with weight `1` (row-stochastic probability kernel when `k ≥ 1`). -/
 def starTransition {k : ℕ} (S : WeightedStar k) (u v : Option (Fin k)) : ℝ :=
   match u, v with
   | none, some i => ohmSplit S i
   | some _, none => 1
   | _, _ => 0
 
-/-- Stationary distribution of the reversible random walk on `WeightedStar k`:
-`μ(O) = 1/2`, `μ(i) = θ*_i / 2`. -/
+/-- Candidate stationary distribution of the reversible star walk on `WeightedStar k`:
+`μ(O) = 1/2`, `μ(i) = θ*_i / 2` (sums to `1` and satisfies detailed balance when `k ≥ 1`). -/
 def starStationary {k : ℕ} (S : WeightedStar k) (u : Option (Fin k)) : ℝ :=
   match u with
   | none => 1 / 2
   | some i => ohmSplit S i / 2
 
-/-- **Reversibility (Detailed Balance) of the Star Random Walk:**
-`starTransition S` is row-stochastic, `starStationary S` sums to `1`, and
-`μ(u) P(u, v) = μ(v) P(v, u)` for all vertices `u, v`. -/
+/-- **Reversibility (Detailed Balance) of the Star Transition Kernel (`k ≥ 1`):**
+`starTransition S` is entrywise nonnegative and row-stochastic, `starStationary S` sums to `1`,
+and `μ(u) P(u, v) = μ(v) P(v, u)` for all vertices `u, v`. -/
 theorem star_walk_reversible {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar k) :
     (∀ u v, 0 ≤ starTransition S u v) ∧
     (∀ u, (∑ v : Option (Fin k), starTransition S u v) = 1) ∧
@@ -1081,16 +1111,20 @@ theorem star_walk_reversible {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar k) :
     · ring
     · ring
 
-/-- Expected hitting time from hub `O` to leaf `i` in the reversible star walk:
+/-- Candidate hitting-time formula from hub `O` to leaf `i` for the reversible star walk (`k ≥ 1`):
 `H(O, i) = 2 C a_i - 1 = 2 / θ*_i - 1`. -/
 def starHitHubToLeaf {k : ℕ} (S : WeightedStar k) (i : Fin k) : ℝ :=
   2 * S.effResistance⁻¹ * S.arm i - 1
 
-/-- **First-Step Hitting-Time Equation & Exact Commute-Time Identity (Chandra et al. 1996;
+/-- **First-Step Hitting-Time Recurrence & Algebraic Commute-Time Identities (Chandra et al. 1996;
 Doyle–Snell 1984; Lyons–Peres 2016):**
-1. `H(O, i)` solves the exact Markov recurrence `H(O, i) = θ*_i · 1 + ∑_{j ≠ i} θ*_j · (2 + H(O, i))`;
-2. Hub-to-leaf commute time `κ(O, i) = H(O, i) + 1 = 2 C R_eff(O, i)` (`C = R_eff(O, ∂S)⁻¹`);
-3. For `i ≠ j`, leaf-to-leaf commute time `κ(i, j) = (1 + H(O, j)) + (1 + H(O, i)) = 2 C d(i, j)`. -/
+for `k ≥ 1`, verifies that the stipulated candidate formula `H(O, i) = starHitHubToLeaf S i`
+satisfies:
+1. The first-step recurrence `H(O, i) = θ*_i · 1 + ∑_{j ≠ i} θ*_j · (2 + H(O, i))`;
+2. The hub-to-leaf commute identity `H(O, i) + 1 = 2 C a_i` (`C = R_eff(O, ∂S)⁻¹`);
+3. For `i ≠ j`, the leaf-to-leaf commute identity `(1 + H(O, j)) + (1 + H(O, i)) = 2 C d(i, j)`.
+(Equating `starHitHubToLeaf` to the hitting-time expectation of a stochastic process is the
+Markov-chain interpretation, not constructed from a probability space here.) -/
 theorem star_walk_hitting_and_commute {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar k) :
     (∀ i : Fin k,
       starHitHubToLeaf S i =
@@ -1116,15 +1150,17 @@ theorem star_walk_hitting_and_commute {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar
     simp only [hij, ↓reduceIte]
     ring
 
-/-- **Subdivided Star Random Walk (`|E| = W(S)`):**
-when each arm `i` is subdivided into `m_i ≥ 1` unit-resistance edges (total edge count
-`|E| = ∑ m_i = W(S)`), simple random walk from the hub `O` has:
-1. Escape probability `p_esc(O → ∂S) = (1/k) ∑ m_i⁻¹ = 1 / (k R_eff(O, ∂S))`;
-2. Expected visits to `O` before hitting `∂S`: `G_{∂S}(O, O) = p_esc⁻¹ = k R_eff(O, ∂S)`;
-3. Expected exit time `H(O, ∂S) = W(S) R_eff(O, ∂S)` solving the exact discrete harmonic equation
-   `H(O, ∂S) = 1 + (1/k) ∑_i (H(O, ∂S)(1 - 1/m_i) + (m_i - 1))`;
-4. Normalized commute time `κ(O, ∂S) / (2 |E|) = R_eff(O, ∂S)`, hence
-   `D_*^{(k)}(S) = |E| - κ(O, ∂S) / (2 |E|)`. -/
+/-- **Subdivided Star Candidate Escape, Exit-Time, and Commute Identities (`|E| = W(S)`):**
+for `k ≥ 1` and integer arm subdivisions `m_i ≥ 1` (defining a star `S` with `W(S) = ∑ m_i`),
+verifies that the stipulated candidate formulas `p_esc = (1/k) ∑ m_i⁻¹`, `H_exit = W(S) R_eff`,
+and `κ_bdry = 2 W(S) R_eff` satisfy:
+1. `p_esc = 1 / (k R_eff(O, ∂S))`;
+2. `p_esc⁻¹ = k R_eff(O, ∂S)` (interpreted as expected hub visits before hitting `∂S`);
+3. The discrete harmonic exit-time recurrence
+   `H_exit = 1 + (1/k) ∑_i (H_exit (1 - 1/m_i) + (m_i - 1))`;
+4. `κ_bdry / (2 W(S)) = R_eff(O, ∂S)` and `W(S) - κ_bdry / (2 W(S)) = D_*^{(k)}(S)`.
+(Interpreting `p_esc`, `H_exit`, `κ_bdry` as stochastic escape probability, exit time, and commute
+time of the simple random walk on the subdivided star is the Markov-chain reading.) -/
 theorem subdivided_star_commute_and_escape {k : ℕ} (hk : 1 ≤ k) (m : Fin k → ℕ)
     (hm : ∀ i, 1 ≤ m i) :
     let S : WeightedStar k :=
@@ -1183,13 +1219,15 @@ edge resistances: `R_eff(O, ∂B_r) = ∑_{t=0}^{r-1} 1 / (k (k - 1)^t)`. -/
 def cayleyTreeResistance (k r : ℕ) : ℝ :=
   ∑ t ∈ Finset.range r, (1 : ℝ) / ((k : ℝ) * ((k : ℝ) - 1) ^ t)
 
-/-- **Pólya Recurrence vs. Transience on Regular Cayley Trees (`Unification.Polya` link):**
-1. At `k = 2` (the 1D line `ℤ`, where `¬ Summable Polya.oneDimReturn`),
-   `cayleyTreeResistance 2 r = r / 2 → ∞` (infinite resistance to infinity = recurrent);
-2. For every branching degree `k ≥ 3`,
-   `cayleyTreeResistance k r = ((k - 1) / (k (k - 2))) (1 - (k - 1)⁻ʳ)` stays strictly below
-   `R_∞ = (k - 1) / (k (k - 2))` and converges to `R_∞ < ∞` as `r → ∞` (finite resistance to
-   infinity = transient; at trivalent `k = 3`, `R_∞ = 2/3`). -/
+/-- **Cayley-Tree Resistance Formulas & `Unification.Polya` Link:**
+1. At `k = 2`, proves `cayleyTreeResistance 2 r = r / 2` for all `r` together with
+   `¬ Summable Polya.oneDimReturn` (electrical interpretation: unbounded resistance to infinity /
+   recurrence of the 1D walk);
+2. For every branching degree `k ≥ 3`, proves
+   `cayleyTreeResistance k r = ((k - 1) / (k (k - 2))) (1 - (k - 1)⁻ʳ) < R_∞` and convergence to
+   `R_∞ = (k - 1) / (k (k - 2))` as `r → ∞` (`= 2/3` at `k = 3`; electrical interpretation: finite
+   resistance to infinity / transience of the branching-tree walk, without formalizing the
+   branching-tree stochastic process or a formal `Tendsto ... atTop` statement at `k = 2`). -/
 theorem polya_cayley_tree_recurrence_vs_transience :
     (∀ r : ℕ, cayleyTreeResistance 2 r = (r : ℝ) / 2) ∧
     (¬ Summable Polya.oneDimReturn) ∧
@@ -1274,7 +1312,7 @@ def starWalkHam {k : ℕ} (S : WeightedStar k) : Matrix (Option (Fin k)) (Option
 def walkFreq {k : ℕ} (S : WeightedStar k) : ℝ :=
   Real.sqrt S.effResistance⁻¹
 
-/-- Normalized bright boundary state `|b⟩ = ∑_i √(θ*_i) |i⟩` on `Fin k`. -/
+/-- Bright boundary state `|b⟩ = ∑_i √(θ*_i) |i⟩` on `Fin k` (normalized when `k ≥ 1`). -/
 def brightVec {k : ℕ} (S : WeightedStar k) : Fin k → ℂ :=
   fun i => (Real.sqrt (ohmSplit S i) : ℂ)
 
@@ -1489,8 +1527,10 @@ for `1 ≤ k`, `U(t) = starWalkEvolution S t` satisfies:
 1. `U(0) = 1`, group law `U(s) * U(t) = U(s + t)`, and unitarity `U(t) * U(t)ᴴ = 1 ∧ U(t)ᴴ * U(t) = 1`;
 2. Exact Schrödinger ODE entrywise: `HasDerivAt (fun t => U(t) u v) ((-I) * (H_A * U(t)) u v) t`;
 3. Exact hub evolution `U(t) |O⟩ = cos(Ω t) |O⟩ - i sin(Ω t) |b⟩`;
-4. **Ballistic transfer:** at `t_Q = (π / 2) √R_eff`, `U(t_Q) |O⟩ = -i |b⟩` (100% transfer to the
-   boundary in time `O(√R_eff)` vs. classical diffusive exit `W · R_eff`). -/
+4. **Ballistic transfer:** at `t_Q = (π / 2) √R_eff`, `U(t_Q) |O⟩ = -i |b⟩` (complete transfer to
+   the boundary in time `(π / 2) √R_eff`, compared with the classical diffusive exit scale
+   `W · R_eff` in the subdivided integer-arm model of `subdivided_star_commute_and_escape`; by
+   contrast, the unsubdivided weighted-star kernel `starTransition` exits the hub in one step). -/
 theorem star_quantum_walk_exact_dynamics {k : ℕ} (hk : 1 ≤ k) (S : WeightedStar k) :
     starWalkEvolution S 0 = 1 ∧
     (∀ s t : ℝ, starWalkEvolution S s * starWalkEvolution S t = starWalkEvolution S (s + t)) ∧
@@ -1886,11 +1926,13 @@ def canonicalThomsonPrice : ThomsonUnitFlowPrice where
   citation :=
     "Thomson unit-flow dissipation witness: W(S) - min_{∑ θ = 1} P(θ) = W(S) - R_eff(O, ∂S)."
 
-/-- **Unified Discharge Theorem:**
-from any of the three finite-model resistance premises (`ThomsonUnitFlowPrice`, `GffVariancePrice`,
-or `WalkShadowPurityPrice`), `TripodRecord.WholeBranchingSpectralBridge` is discharged and yields
+/-- **Unified Discharge Theorem (via `ThomsonUnitFlowPrice`):**
+from `ThomsonUnitFlowPrice`, `TripodRecord.WholeBranchingSpectralBridge` is discharged and yields
 the full whole-vs-record geometry separation (`2 < costRatio ≤ 9/4`, attained iff `a₁ = a₂ = a₃`,
-vs. flat record ratio `2` and `ZeroSumFree` Boltzmann carrier vs. interfering `¬ ZeroSumFree ℂ`). -/
+vs. flat record ratio `2` and `ZeroSumFree` Boltzmann carrier vs. interfering `¬ ZeroSumFree ℂ`).
+The same discharge follows for `GffVariancePrice` and `WalkShadowPurityPrice` by composing
+`resistancePrice_of_gff` or `resistancePrice_of_walkShadow` with
+`WholeHyperbolic.resistanceAdjusted_yields_whole_vs_record_separation`. -/
 theorem thomson_price_discharges_whole_vs_record_separation
     (P : ThomsonUnitFlowPrice)
     {a₁ a₂ a₃ : ℝ} (h₁ : 0 < a₁) (h₂ : 0 < a₂) (h₃ : 0 < a₃) :
