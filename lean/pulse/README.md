@@ -3,8 +3,7 @@
 This project holds the Lean statements behind the pulse: the cycle of a whole that **multiplies** (relations compose
 with relations and its matrix grows), **compresses** (shared indices are summed and histories collide in a small
 record, so the collision classes form a code), and **resyncs** with its neighbourhood (with no central clock, only
-closed loops survive local clock shifts). It runs on Lean 4.36.0 with Mathlib v4.36.0, separately from the older
-`lean/mathlib` project.
+closed loops survive local clock shifts). It runs on Lean 4.36.0 with Mathlib v4.36.0, and stands alone.
 
 - `Unification/DimensionalPulse.lean`: the pulse; collapse forces collisions; the code is the collision classes;
   pulses compose; aliasing, beats and the integer grain as instances.

@@ -1,5 +1,0 @@
-# local Python environment for make_figures.py
-.venv/
-__pycache__/
-*.pyc
-!entanglement.pdf

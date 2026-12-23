@@ -7,8 +7,8 @@ body:
     id: module
     attributes:
       label: Module or document
-      description: Repository-relative path (for example, lean/mathlib/Unification/K41FromLedger.lean or README.md)
-      placeholder: lean/mathlib/Unification/...
+      description: Repository-relative path (for example, lean/pulse/Unification/DimensionalPulse.lean or README.md)
+      placeholder: lean/pulse/Unification/...
     validations:
       required: true
   - type: input
@@ -16,7 +16,7 @@ body:
     attributes:
       label: Declaration name (if applicable)
       description: Theorem, lemma, or definition name
-      placeholder: e.g. K41FromLedger.cutoff_exponent
+      placeholder: e.g. PhaseSlipPeriod.lock_drift
     validations:
       required: false
   - type: textarea

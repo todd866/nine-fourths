@@ -18,7 +18,7 @@ This table maps core structural claims in Michael Levin, *"Ingressing Minds: Cau
 
 ## What could distinguish two histories?
 
-[The regenerative memory example](../../docs/REGENERATION.md) asks whether two animals with the same gross anatomy respond differently depending on how they reached it. In the [clock model](../mathlib/Speculative/Regeneration.lean), a change in risk seen through a fixed registration channel requires a changed closed-loop product. The study's aggregate results leave the comparison by origin open. This application of the pattern reader is separate from the pulse model's criterion for agency.
+[The regenerative memory example](https://github.com/todd866/nine-fourths/blob/full-library-2026-12-23/docs/REGENERATION.md) asks whether two animals with the same gross anatomy respond differently depending on how they reached it. In the [clock model](https://github.com/todd866/nine-fourths/blob/full-library-2026-12-23/lean/mathlib/Speculative/Regeneration.lean), a change in risk seen through a fixed registration channel requires a changed closed-loop product. The study's aggregate results leave the comparison by origin open. This application of the pattern reader is separate from the pulse model's criterion for agency.
 
 ## Where we differ, for him to judge
 

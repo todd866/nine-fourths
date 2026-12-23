@@ -1,7 +1,7 @@
 """Enclose two complete Guinand–Weil forms from sector counts using mpmath.iv.
 
 For the ordinary gas the sector list is (1,). For the comparison gas each
-entry is exp(energy) of one ancillary state. See TIME_RECORD_WEIGHTS.md for
+entry is exp(energy) of one ancillary state. See docs/TIME_RECORD_WEIGHTS.md at the tag full-library-2026-12-23 for
 the Fourier convention, the archimedean integral, and the completion factor.
 Run with Python 3 and mpmath. All bounds checked below use interval arithmetic.
 """

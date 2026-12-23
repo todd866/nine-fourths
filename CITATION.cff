@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software or its machine-checked proofs, please cite it as below."
 type: software
-title: "Nine fourths: machine-checked foundations"
+title: "Nine fourths: the Lean proofs behind Pulses of dimensional expansion and collapse"
 authors:
   - family-names: Todd
     given-names: Ian
@@ -12,6 +12,5 @@ keywords:
   - lean4
   - formal-verification
   - thermodynamics
-  - turbulence
-  - matrix-multiplication
+  - oscillators
   - quantum-information

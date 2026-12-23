@@ -8,181 +8,40 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Selects the checks and runs everything except the main Lean library.
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    outputs:
-      mathlib: ${{ steps.changes.outputs.mathlib }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 0
           persist-credentials: false
 
-      - name: Find successful main pushes
-        if: github.event_name != 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Interval check of the 27-state control
         run: |
-          if ! gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/verify.yml/runs" \
-            -f branch=main -f event=push -f status=success -F per_page=100 \
-            --jq '.workflow_runs[].head_sha' > "$RUNNER_TEMP/verified-main"; then
-            echo "Run history unavailable. The selector will request all checks."
-            : > "$RUNNER_TEMP/verified-main"
-          fi
-
-      - name: Select checks from the verified baseline
-        id: changes
-        shell: bash
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          bash .github/scripts/select-checks.sh "$GITHUB_EVENT_NAME" "${PR_BASE:-HEAD}" \
-            "$RUNNER_TEMP/verified-main" | tee -a "$GITHUB_OUTPUT"
-
-      - name: Check README stats and module catalogue
-        run: |
-          python3 tools/stats.py --check
-          python3 tools/catalogue.py --check
-
-      - name: Repository tooling tests
-        if: steps.changes.outputs.workboard == 'true'
-        run: python3 -m unittest discover -s tests
-
-      - name: Rust tests
-        if: steps.changes.outputs.rust == 'true'
-        run: cargo test --locked --release --manifest-path rust/Cargo.toml
-
-      - name: Install Python check dependencies
-        if: steps.changes.outputs.python == 'true'
-        # ubuntu-24.04's system Python is externally managed (PEP 668); the apt package avoids pip.
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-sympy python3-numpy python3-scipy
-
-      - name: Python identity checks
-        if: steps.changes.outputs.python == 'true'
-        shell: bash
-        run: |
-          for check in checks/verify_*.py; do
-            echo "Running $check"
-            python3 "$check"
-          done
+          # ubuntu-24.04's system Python is externally managed (PEP 668); the apt package avoids pip.
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-mpmath
+          python3 checks/verify_weil_control.py
 
       - name: Install the project's pinned Lean toolchain
-        if: steps.changes.outputs.core == 'true' || steps.changes.outputs.pulse == 'true'
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
         with:
-          lake-package-directory: lean/mathlib
+          lake-package-directory: lean/pulse
           auto-config: 'false'
           use-mathlib-cache: 'false'
           use-github-cache: 'false'
 
       - name: Core Lean audit
-        if: steps.changes.outputs.core == 'true'
         run: |
           export ELAN_TOOLCHAIN
-          ELAN_TOOLCHAIN="$(cat lean/mathlib/lean-toolchain)"
+          ELAN_TOOLCHAIN="$(cat lean/pulse/lean-toolchain)"
           bash lean/core/verify.sh
           bash lean/core/audit/test.sh
 
       - name: Pulse project build and axiom audit
-        if: steps.changes.outputs.pulse == 'true'
         run: bash lean/pulse/verify.sh
-
-  mathlib-build:
-    needs: verify
-    if: needs.verify.outputs.mathlib == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-
-      - name: Install the project's pinned Lean toolchain
-        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
-        with:
-          lake-package-directory: lean/mathlib
-          auto-config: 'false'
-          use-mathlib-cache: 'false'
-          use-github-cache: 'false'
-
-      - name: Mathlib dependencies
-        id: packages
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: lean/mathlib/.lake/packages
-          key: packages-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean/mathlib/lean-toolchain', 'lean/mathlib/lakefile.*', 'lean/mathlib/lake-manifest.json') }}
-
-      - name: Download prebuilt Mathlib dependencies
-        if: steps.packages.outputs.cache-hit != 'true'
-        run: lake exe cache get
-        working-directory: lean/mathlib
-
-      - name: Mathlib build and source scan
-        run: VERIFY_PART=build bash lean/mathlib/verify.sh
-
-      # Physlib is compiled here, so its output travels with ours. The package cache may predate it.
-      - name: Pack the compiled library
-        run: tar --zstd -cf "$RUNNER_TEMP/lean-build.tar.zst" .lake/build/lib .lake/packages/Physlib/.lake/build/lib
-        working-directory: lean/mathlib
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: lean-build
-          path: ${{ runner.temp }}/lean-build.tar.zst
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
-          overwrite: true
-
-  # Each part re-elaborates its own files. verify.sh checks every declared theorem in them.
-  mathlib-audit:
-    needs: mathlib-build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-
-      - name: Install the project's pinned Lean toolchain
-        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
-        with:
-          lake-package-directory: lean/mathlib
-          auto-config: 'false'
-          use-mathlib-cache: 'false'
-          use-github-cache: 'false'
-
-      - name: Mathlib dependencies
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: lean/mathlib/.lake/packages
-          key: packages-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean/mathlib/lean-toolchain', 'lean/mathlib/lakefile.*', 'lean/mathlib/lake-manifest.json') }}
-          fail-on-cache-miss: true
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: lean-build
-          path: ${{ runner.temp }}
-
-      - name: Unpack the compiled library
-        run: tar --zstd -xf "$RUNNER_TEMP/lean-build.tar.zst"
-        working-directory: lean/mathlib
-
-      - name: Axiom audit
-        env:
-          VERIFY_PART: audit
-          AUDIT_SHARD: ${{ matrix.shard }}/4
-        run: bash lean/mathlib/verify.sh
