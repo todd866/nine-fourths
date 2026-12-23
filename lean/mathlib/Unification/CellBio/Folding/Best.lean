@@ -29,9 +29,10 @@ the phase change" means here.
 chain is held at the edge (premise 27), and, for the best of all, that the whole goes
 through every pattern (`Roams`). What holds a real chain at the edge is not here.
 
-**The wait is not bounded here.** Going through every pattern can take as many steps as
-there are patterns, `|K| ^ m` (`ManyFolds.outcomes`). So this says why the fold is the
-best one and not why it is reached in time. `InTime` is about that.
+**The order is not a time.** `h 0, h 1, …` is the order in which the whole passes through
+its states. It does so in the reversible part, upstream of time (premise 39), so "first"
+and "waits" are about that order. Only the fold that is written counts. `OneMove` shows
+that the best state is one motion away, however many patterns there are.
 -/
 
 namespace Unification.CellBio.Folding.Best

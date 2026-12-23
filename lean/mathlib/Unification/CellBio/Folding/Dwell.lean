@@ -22,13 +22,15 @@ steps and then made, by reading mode `i`.
 
 With `Chosen.needs_all`, someone who knows all but one of those modes sees chance.
 
-**Reading.** A hard fold is one that has to be settled by much of the whole. It has a
-least hold, and made before that it can come out wrong. The least hold is short, a
-logarithm, if relations can branch; one mode at a time, as in `gather`, takes `N` steps.
+**Reading.** A hard fold is one that has to be settled by much of the whole. The count `n`
+is how many relations deep that goes, and it is short, a logarithm, if relations can
+branch. Made at a lesser depth the fold can come out wrong.
 
-**Not here.** That a step count is a duration: turning one into the other needs a clock.
-That a real chain is held in this way, or what holds it. And not that what is reached is
-the best fold; only that a short hold cannot have reached it.
+**Steps are not time.** The turns happen in the reversible part, upstream of time (premise
+39). What a clock outside reads while the fold is open is that clock's own count.
+
+**Not here.** That a real chain is held in this way, or what holds it. And not that what
+is reached is the best fold; only that a short hold cannot have reached it.
 -/
 
 namespace Unification.CellBio.Folding.Dwell
