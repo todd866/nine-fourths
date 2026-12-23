@@ -8,7 +8,7 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 
 /-!
-# What a fold does: the axiom, and what follows from it
+# What a fold does: the commitment, and what follows from it
 
 The author's correction (docs/ONTOLOGY.md, 19 December 2026): applying category
 theory to geometric folds in oscillatory systems needs an axiomatic commitment
@@ -18,7 +18,7 @@ dimensions: each fold *adds* a dimension and with it a kind of statement that ca
 represented (the first gives yes/no logic). This module states the commitment and
 derives from it.
 
-**The axiom.** A fold of `X` onto `Y` is a collapse `base : X → Y` together with a
+**The commitment.** A fold of `X` onto `Y` is a collapse `base : X → Y` together with a
 `side : X → Bool` such that the pair `(base, side)` loses nothing. The collapse is
 the measurement (dimensional collapse, premise 0); the side is what the fold
 creates.
@@ -49,9 +49,9 @@ What follows, all exact:
   a translation. A composite of `k` folds pairs in the same order iff `k` is even.
   So a parallel pairing of two strands is never one fold: the segment joining
   them holds an even number of fold points (in proteins, the crossover connection).
-  This is not an independent test of the axiom: in three dimensions continuity
+  This is not an independent test of the commitment: in three dimensions continuity
   already forces the parity of direction reversals between two strands. It shows
-  the axiom agrees with the geometry, nothing more.
+  the commitment agrees with the geometry, nothing more.
 
 There is no clock and no integration label anywhere in this module. Order is the
 order of composition; the count is the count of folds.
@@ -59,7 +59,7 @@ order of composition; the count is the count of folds.
 
 namespace Unification.CellBio.Folding.FoldAxiom
 
-/-- **The axiom.** A fold of `X` onto `Y`: a collapse and the side it creates, which
+/-- **The commitment.** A fold of `X` onto `Y`: a collapse and the side it creates, which
 together lose nothing. -/
 structure Fold (X Y : Type*) where
   base : X → Y
