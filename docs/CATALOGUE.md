@@ -2,13 +2,13 @@
 
 # Catalogue of Lean modules
 
-Generated from module docstrings across `lean/`: **1,150 files**, **23,433 theorems and lemmas**, **502,893 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
+Generated from module docstrings across `lean/`: **1,151 files**, **23,436 theorems and lemmas**, **502,972 lines**. See the [README](../README.md) for the plain-language overview, [MAP.md](MAP.md) for dependencies, and [BRIDGES.md](BRIDGES.md) for physical inputs.
 
 ## Folders
 
 - [Core Lean (`lean/core`)](#core-lean-leancore) — 9 files, 433 theorems/lemmas
 - [Wholes and cuts (`lean/mathlib/Whole`)](#wholes-and-cuts-leanmathlibwhole) — 28 files, 339 theorems/lemmas
-- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 910 files, 18,913 theorems/lemmas
+- [Bridges and physics (`lean/mathlib/Unification`)](#bridges-and-physics-leanmathlibunification) — 911 files, 18,916 theorems/lemmas
 - [Speculative models (`lean/mathlib/Speculative`)](#speculative-models-leanmathlibspeculative) — 11 files, 195 theorems/lemmas
 - [External proof bridges (`lean/mathlib/Bridges`)](#external-proof-bridges-leanmathlibbridges) — 3 files, 8 theorems/lemmas
 - [Vendored libraries (`lean/mathlib/Vendor`)](#vendored-libraries-leanmathlibvendor) — 15 files, 498 theorems/lemmas
@@ -67,7 +67,7 @@ Matrix multiplication, cuts, separating tests, and Zeitlin fluid models. (28 fil
 
 ## Bridges and physics (`lean/mathlib/Unification`)
 
-Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (910 files, 18,913 theorems/lemmas, 400,281 lines.)
+Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, and chemistry. (911 files, 18,916 theorems/lemmas, 400,360 lines.)
 
 - [`AdvectedEulerSensor.lean`](../lean/mathlib/Unification/AdvectedEulerSensor.lean) (13 theorems) — A fixed sensor in an advected incompressible Euler shear — A constant horizontal velocity transports a transverse profile on the square of side 2π with periodic boundary conditions.
 - [`AgencyClause.lean`](../lean/mathlib/Unification/AgencyClause.lean) (16 theorems) — Agency at the infinite-dimensional interface — **Premise.** A reversible whole is observed through a finite registrar; commitment of a distinction costs heat; the whole may carry conserved quantities that...
@@ -152,6 +152,7 @@ Thermodynamics, clocks, turbulence, quantum measurement, computation, geometry, 
 - [`CellBio/Folding/Anchor.lean`](../lean/mathlib/Unification/CellBio/Folding/Anchor.lean) (5 theorems) — A pattern that keeps going, and its anchor — Premise 32 (docs/ONTOLOGY.md): a pattern can go round in a reversible substrate without being erased, but it needs a constant intake of energy to keep resetting its...
 - [`CellBio/Folding/Basin.lean`](../lean/mathlib/Unification/CellBio/Folding/Basin.lean) (13 theorems) — When folded occupancy predicts its own evolution — A finite state can encode many coordinates, including the environment. Fix a subset of states called folded.
 - [`CellBio/Folding/Best.lean`](../lean/mathlib/Unification/CellBio/Folding/Best.lean) (7 theorems) — Why a fold made at the phase change is the best one — Premise 27 (docs/ONTOLOGY.md): held at a phase change, a system finds the optimal configuration and is then collapsed onto it.
+- [`CellBio/Folding/Budget.lean`](../lean/mathlib/Unification/CellBio/Folding/Budget.lean) (3 theorems) — A protein can pay to write its fold about once — A pattern of folds that is written costs heat: `k_B T log` of the number of patterns it was picked from (`LastingFold.clearing_heat`).
 - [`CellBio/Folding/Chosen.lean`](../lean/mathlib/Unification/CellBio/Folding/Chosen.lean) (5 theorems) — What picks the value of an open fold — `ManyFolds.decided_or_open`: given the folds in a list `l`, a further fold is decided or completely open. That is relative to `l`.
 - [`CellBio/Folding/CoordinatedCoverage.lean`](../lean/mathlib/Unification/CellBio/Folding/CoordinatedCoverage.lean) (10 theorems) — Exactly uniform proper marginals constrain how a population can protect two sites. Each bit chooses one of two sites. Failure means a constant assignment.
 - [`CellBio/Folding/DelayCoverage.lean`](../lean/mathlib/Unification/CellBio/Folding/DelayCoverage.lean) (3 theorems) — What a delay trace can resolve — A trace of length T supplies at most T minus the span of a delay window complete windows, with subtraction truncated at zero.

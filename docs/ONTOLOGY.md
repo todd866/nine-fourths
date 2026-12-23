@@ -190,7 +190,7 @@ A language model arrives with the textbook picture as its default and falls back
 | 33 | Not formalised. |
 | 36, 37 | In the workshop (`Hangs/Hysteresis`, `Hangs/CoupledOscillators`). |
 | 38 | `CellBio/Folding/ManyFolds` (`reachable_iff`), `CellBio/Folding/OneMove` (`reopen`): for any whole. The prime whole is in the workshop (`Hangs/Hysteresis`). |
-| 39 | `CellBio/Folding/OneMove` (`one_move`); [WHOLE_FOLD.md](WHOLE_FOLD.md) |
+| 39 | `CellBio/Folding/OneMove` (`one_move`), `CellBio/Folding/Budget` (`one_record`), `CellBio/Folding/Rivals` (`no_clock`, `count_le`, `no_length`); [WHOLE_FOLD.md](WHOLE_FOLD.md) |
 
 ### Formalised in the workshop
 
