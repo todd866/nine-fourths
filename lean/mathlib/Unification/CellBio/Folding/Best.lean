@@ -31,7 +31,7 @@ through every pattern (`Roams`). What holds a real chain at the edge is not here
 
 **The wait is not bounded here.** Going through every pattern can take as many steps as
 there are patterns, `|K| ^ m` (`ManyFolds.outcomes`). So this says why the fold is the
-best one and not why it is reached in time.
+best one and not why it is reached in time. `InTime` is about that.
 -/
 
 namespace Unification.CellBio.Folding.Best
