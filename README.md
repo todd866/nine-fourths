@@ -14,7 +14,7 @@ This repository holds the machine-checked Lean 4 mathematics behind *Pulses of d
 - **Where the work is now:** the [R1 working draft](https://todd866.github.io/nine-fourths/papers/pulse-r1/) ([PDF](docs/papers/pulse-r1/pulse-r1.pdf), [folder](docs/papers/pulse-r1)). New passages are marked, and each new statement is labelled theorem, hypothesis or reading.
 - **Everything else:** `main` also carries work that has moved on in other directions since submission (fluids and Navier–Stokes, the prime clocks, relativity, thermodynamics). It is listed under [For readers of the BioSystems paper](#for-readers-of-the-biosystems-paper) and in the [changelog](CHANGELOG.md), and is marked as added after submission.
 
-[Paper version and proof map](#for-readers-of-the-biosystems-paper) · [Full theorem](#read-this-first) · [Standalone physics unification spine](https://github.com/todd866/dimensional-unification) · [Verification instructions](#check-it-yourself)
+[Paper version and proof map](#for-readers-of-the-biosystems-paper) · [Full theorem](#read-this-first) · [New here? The idea in plain words](https://github.com/todd866/dimensional-unification) · [Verification instructions](#check-it-yourself)
 
 ## Where Nine fourths fits
 
@@ -23,7 +23,7 @@ This repository holds the machine-checked Lean 4 mathematics behind *Pulses of d
 - **Upstream, Deep Thought** asks how much the underlying mathematical structure can change while each observer sees the same thing.
 - **Here, Nine fourths** asks when those hidden differences affect a physical interaction, what a finite system can remember, and what it costs to reuse that memory.
 - **Downstream, 42** asks what people can infer from partial records when reasoning about cooperation, ethics, law and politics.
-- **Standalone physics unification spine — [Dimensional Unification](https://github.com/todd866/dimensional-unification)** distils the bare-minimum Mathlib-only Lean 4 chain (`S0`–`S11` + `Capstone`, `3,335` lines, `65` core + `18` domain = `83` audited `#print axioms` checks, zero custom axioms) plus pure-`std` Rust evaluators (`domains/rust/`), an 8-page plain-English Field Guide PDF, and four venue-targeted manuscript drafts (`BioSystems`, `Foundations of Physics`, `Entropy/NJP/PRR`, `CPP/JAR`). Covers homogeneous `∞`-D substrate, folds, prime/Bost–Connes thermodynamics, Goldilocks finite higher-D local-bubble bridges, living thermodynamic ingress (`S9`), exact 4×4 Stinespring CNOT dephasing & Bekenstein–Jacobson area/bit (`S10`), dark-bulk excess & fold–crumple–relaxation window (`S11`), emergent `d = 3`, Jacobson gravity, and the six-regime dimensional classification.
+- **The way in, [Dimensional Unification](https://github.com/todd866/dimensional-unification)**, explains the idea behind all of these repositories in plain words and lists the rest of them. It also holds the smallest form of the physics that a computer has checked: three Lean files, with their axioms written into the statements. Nothing in this repository depends on it.
 
 **Work in progress lives in the [Workshop](https://github.com/todd866/workshop).** New proofs and unfinished ideas on any of these start there.
 
