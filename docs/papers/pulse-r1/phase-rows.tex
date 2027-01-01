@@ -1,0 +1,155 @@
+\documentclass[10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,geometry}
+\geometry{a4paper,margin=24mm}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{2em}
+\newcommand{\Rey}{\mathrm{Re}}
+\begin{document}
+\noindent\textsc{BioSystems working revision}\hfill 1 January 2027\par
+\noindent Ian Todd \quad / \quad Supplementary Note 1, Section 24\par
+\medskip\hrule\medskip
+\setcounter{section}{23}
+\section{How many phase readings must share a calculation?}
+
+\paragraph{Which matrix side does the flow support?}
+Put $R=\Rey$ and fix $c>0$. For the periodic three-dimensional Fourier
+vertex of radius $K$, take two divergence-free real velocity inputs and
+project the divergence of their symmetric flux onto divergence-free modes.
+Let $m(K)$ be the largest side of a matrix product recoverable exactly for
+all inputs by two real linear encoders, one application of this vertex and
+a real linear decoder. The maps may mix arbitrary modes. Write $r(a)$ for
+the real bilinear rank of multiplication at side $a$. The
+\href{https://github.com/todd866/nine-fourths/blob/4721a53081a59decb8d82f579b5a3e0d93bed28d/docs/RESOLVED_SIDE.md}{resolved-side proof}
+gives, for $K\ge2$,
+\[
+  r(m(K))\le 6(3K+1)^3,\qquad r(m(K)+1)>K^3/8 .
+\]
+Thus if $r(a)=a^{\omega+o(1)}$ and $K=\lfloor cR^{3/4}\rfloor$,
+\[
+  \lim_{R\to\infty}\frac{\log m(K)}{\log R}=\frac{9}{4\omega}.
+\]
+The companion theorem \texttt{resolved\_side\_exponent} in Lean supplies
+the rank exponent $9/4$ and obtains one. The cutoff is prescribed.
+Even $R/\log R$ has exponent one. Independent scalar multipliers in
+place of the fluid vertex pass the same scaling test, since the linear
+maps can distribute and recombine the products.
+
+\paragraph{Which work can an ordered sequence of phases do?}
+Consider a separate receiver model. We first ask which phase relations cancel unwanted terms, then construct
+a shear that produces those phases.
+Split each index into a coarse address in $1,\ldots,b$ and a digit in
+$0,\ldots,d-1$, giving matrix side $n=bd$. At reading $t$ let
+$z_t=(u_t,v_t,w_t)$ have entries of unit modulus and let
+$F_{t,ijk}=u_t^i v_t^j w_t^k$. For the first matrix form
+\[
+ (A_t)_{IJ}=\sum_{i,j} A_{Ii,Jj}\, u_t^i\overline{v_t^j}.
+\]
+Apply the cyclic rule to $B$ and $C$, using the pairs $(v_t,w_t)$ and
+$(w_t,u_t)$. With positive weights $p_t$ summing to one, the identity
+$F^*\mathrm{diag}(p)F=I$ yields
+\[
+ \sum_{t=1}^H p_t\,\mathrm{tr}(A_tB_tC_t)=\mathrm{tr}(ABC).
+\]
+Indeed, expansion gives the inner product of two columns of $F$ for
+each triple of digit mismatches. Only matching digits survive. Varying
+the third operand tests every output entry.
+
+A reference cycle uses $z_t=(\zeta^{Lt},\zeta^{Mt},\zeta^{sMt})$ for
+$t=0,\ldots,H-1$, with $\zeta=\exp(2\pi\mathrm{i}/H)$, $H=MN$ and
+uniform weights. Take positive integers with $\gcd(L,M)=1$,
+$(d-1)L<M$, $s\ge d$ and $(d-1)(1+s)<N$.
+A surviving difference obeys $L i+M(j+sk)=0\bmod MN$ with
+$|i|,|j|,|k|<d$. Reduction modulo $M$ forces $i=0$, the bound on
+$N$ gives $j+sk=0$, and hence $j=k=0$. Taking
+$(L,M,s,N)=(1,d,d,d^2)$ attains $H=d^3$.
+Permuting the rows together with their weights changes nothing.
+A receiver can therefore use phase relations without recovering the
+chronology that produced them. The next construction separates the motion from the choice of probes.
+
+\paragraph{Can a shear supply the table?}
+Here is an exact source of the phases with a cost in visibility.
+Use nondimensional coordinates $x\in\mathbb R$, $y\in\mathbb R/\mathbb Z$,
+viscosity $1/R$ and unit shear. The complex tracer
+\[
+ S(t,x,y)=\exp[-4\pi^2(t+t^3/3)/R]\,\exp[2\pi\mathrm{i}(xt-y)]
+\]
+solves $(\partial_t+x\partial_y)S=R^{-1}\Delta S$.
+The two transport phase derivatives cancel and the Laplacian multiplies
+by $-4\pi^2(1+t^2)$. Each quadrature separately gives a real unforced
+velocity $(0,x,\Re S)$ or $(0,x,\Im S)$ independent of the third coordinate,
+with constant pressure. The pair is a complex passive readout. The
+background shear has infinite total energy and the tracer cannot act back
+on it. This example is separate from the periodic vertex above.
+
+Read the normalised phases at $y=0$ and $x=d^{-2},d^{-1},1$.
+At times $\ell/d$, $0\le\ell<d^3$, they give the square reference
+cycle exactly. The motion produces the phases from one initial wave.
+The three locations, sampling schedule, division by the common envelope
+and links between operands are supplied.
+
+There is a matching limit on this receiver. Fix an amplitude floor
+$0<\delta<1$ before normalisation and allow any three fixed probe
+locations in $[0,1]$, any nonnegative sampling times, positive weights
+and exact column orthogonality. For $d\ge2$, the $d^3$ digit frequencies
+$i x_1+j x_2+k x_3$ must be distinct. They lie in $[0,3(d-1)]$,
+so the smallest gap $g$ satisfies $(d^3-1)g\le3(d-1)$.
+Over a time span $T$ with $gT<1/2$, the relative phases of this pair
+lie in an open semicircle. Their positive weighted average cannot vanish.
+The last time $t$ must therefore satisfy
+\[
+ \frac{d^2+d+1}{6}\le T\le t,\qquad
+ t+t^3/3\le B=\frac{R\log(1/\delta)}{4\pi^2}.
+\]
+Hence $d^6\le648B$. Conversely the displayed schedule ends before $d^2$
+and works for $B\ge4d^6/3$. With $b=d^3$ the maximum side $n=d^4$
+in this family has order $R^{2/3}$ at fixed floor.
+This is a bound on the phase supply with this layout. It permits exact
+phase readings above the floor and charges no cost for the growing
+sampling rate. It is neither a bound on arbitrary flows nor a derivation
+of an optimal multiplication algorithm.
+
+\paragraph{The cost of separate readings.}
+Even approximate recovery requires $H\ge d^3$ if a decoder $D$ with
+$D(0)=0$ gives $\|D(Fx)-x\|<\|x\|$ for every nonzero complex digit
+vector $x$. A nonzero kernel vector would violate the inequality.
+This hypothesis holds for the exact table above. Small errors on
+individual entries alone do not imply it. For instance, delete one row
+of the square reference cycle and renormalise. Each off-diagonal Gram
+entry has magnitude $1/(d^3-1)$ for $d>1$, yet a direction is lost.
+
+Now partition the readings into nonempty groups of at most $q$ each.
+Compute each group's weighted partial trace exactly by a separate sum
+of products of three linear forms, one per operand. Charge each such
+product once and call their total $W$. On setting all digits except zero
+to zero, each group gives the ordinary $b$-side trace times its positive
+weight. Its rank is therefore at least the complex rank of that trace.
+Assume the latter is at least $b^{9/4}$. This finite lower bound follows
+from an exact rank exponent of $9/4$ by tensor powering. A cheaper
+fixed size would give a smaller exponent along its powers, and padding
+covers intermediate sizes. A complex scheme also simulates on real inputs
+at constant rank overhead by taking real parts after expansion.
+Consequently
+\[
+ W\ \ge\ \frac{H}{q}b^{9/4}
+ \ \ge\ \frac{n^{9/4}d^{3/4}}{q}.
+\]
+For $b=d^3$, the $b^3=d^9=n^{9/4}$ outer addresses count coarse
+triangles. Listing each triangle at each reading costs at least $n^3$
+terms. Even optimal separate decompositions at $q=1$ cost at least
+$n^{39/16}$. To achieve $W\le Cn^{9/4}$ with fixed $C>0$, at least one
+group must span $n^{3/16}/C$ readings. This condition is necessary.
+It gives no algorithm for attaining that cost.
+
+The Lean file \texttt{PhaseRows.lean} checks the dimension bound and
+the count inequalities given the per-group rank floor. It also checks the
+scalar consequences of packing, the semicircle condition and damping.
+The fluid solution, geometric argument, trace expansion, restriction
+and tensor-power arguments are written proofs.
+The charge excludes the linear maps. It does not measure elapsed time,
+power or memory writes. An implementation sharing products between
+groups falls outside the separate accounting, as does an approximate
+partial trace. A cascade of progressively finer scales alone supplies
+neither the digit table nor a method of sharing those products.
+
+\end{document}

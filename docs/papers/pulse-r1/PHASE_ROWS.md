@@ -1,0 +1,15 @@
+# How much work must different phase readings share?
+
+[Two-page calculation](phase-rows.pdf) · [TeX](phase-rows.tex) · [Lean](PhaseRows.lean) · [Finite checks](check_phase_rows.py)
+
+The [resolved-side theorem](https://github.com/todd866/nine-fourths/blob/4721a53081a59decb8d82f579b5a3e0d93bed28d/lean/omega-bridge/ResolvedSide.lean) allows unrestricted real linear encoders and a decoder around a single Fourier interaction. The Kolmogorov cutoff is an input. The theorem gives logarithmic exponent one for the largest recoverable side. An [independent bank of scalar products](https://github.com/todd866/nine-fourths/blob/4721a53081a59decb8d82f579b5a3e0d93bed28d/docs/RESOLVED_SIDE.md) passes the same test.
+
+The supplement asks what it takes to supply the phases in a particular receiver. An unbounded linear shear transports one complex wave. The receiver reads its phase at three fixed locations in a unit interval. The locations can depend on the problem size. Samples at a prescribed cadence give an exact table that cancels the unwanted products. The shortest possible time span grows as the square of the digit width. Viscous damping then limits the matrix side to order $R^{2/3}$ at fixed amplitude floor for this layout. Here $R$ is inverse nondimensional viscosity, with unit shear and unit observation length. The calculation assumes exact phases above the floor. It does not bound arbitrary turbulent flows.
+
+Counting $d^9$ coarse addresses for a matrix of side $n=d^4$ leaves out work. Suppose readings with positive weights are divided into groups of at most $q$, with an exact and separately charged trilinear decomposition for each partial trace. Setting the fine indices to zero retains the coarse matrix trace in every group. Given the rank floor in the note, the total number of terms is at least $n^{39/16}/q$. At side 65,536, separate rows cost at least eight times $n^{9/4}$. Achieving $O(n^{9/4})$ requires a group size of at least order $n^{3/16}$. This condition is necessary only. It cannot price approximate contractions, a joint computation that reuses terms across groups, a physical write or heat.
+
+## Reproduce the checks
+
+* Run `python3 -B check_phase_rows.py` with Python 3.11 or newer. Only the standard library is needed. It checks 1,089 layouts, 184,819 trace coefficients and the exact shear schedules for digit widths 2 through 20. Controls shorten the radix, collide distinct probes and drop one row of the table.
+* From a Mathlib checkout at `fc4f59e577feb1a4956671bc04ac18aaaf8cd842` with Lean 4.36.0 run `lake env lean -j1 -DwarningAsError=true /absolute/path/to/PhaseRows.lean`. The 11 declarations check the dimension bound, counts and conditional inequalities. The shear solution, frequency packing, semicircle argument, trace identity and rank restriction are written proofs. The earlier resolved-side proof has [its own toolchain](https://github.com/todd866/nine-fourths/blob/4721a53081a59decb8d82f579b5a3e0d93bed28d/docs/RESOLVED_SIDE.md).
+* Run `pdflatex -no-shell-escape -halt-on-error phase-rows.tex` twice to reproduce the extract.
