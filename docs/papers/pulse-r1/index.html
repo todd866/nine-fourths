@@ -65,7 +65,7 @@ of records are machine-checked in Lean 4.</p>
 <p class="links"><strong>Code and versions.</strong> The machine-checked proofs are in the public repository <a href="https://github.com/todd866/nine-fourths">github.com/todd866/nine-fourths</a>. This page is the working revision; the <a href="https://github.com/todd866/nine-fourths/blob/main/docs/papers/pulse-submitted/pulse-submitted.pdf">manuscript as submitted to <em>BioSystems</em></a> and a <a href="https://todd866.github.io/nine-fourths/papers/pulse-r1/pulse-r1.pdf">PDF of the December draft</a> are in the repository’s <a href="https://github.com/todd866/nine-fourths/tree/main/docs/papers">papers folder</a>. The December Lean names refer to the library at revision <a href="https://github.com/todd866/nine-fourths/tree/d7ae5b3e">d7ae5b3e</a> (19 December 2026). The library has since replaced the last appendix’s structures with one ball and one whole: see <a href="https://github.com/todd866/nine-fourths/blob/main/docs/REGISTRATION_HEAT.md">REGISTRATION_HEAT.md</a>.</p>
 <p>Updated 1 January 2027. Section 6.2.4 now distinguishes a recoverable
 matrix product from a calculation organised by the flow. Read the
-<a href="phase-rows.pdf">two-page calculation</a> alongside the December
+<a href="phase-rows.pdf">three-page calculation</a> alongside the December
 PDF. The original submission is unchanged.</p>
 <p><strong>In the main text</strong></p>
 <ol>
@@ -1122,10 +1122,20 @@ weighted readings into groups of at most <i>q</i>. It computes each partial
 trace exactly, charging separated terms independently across groups. The
 <a href="phase-rows.pdf">calculation in Supplementary Note 1, §24</a>
 gives a total of at least <i>n</i><sup>39/16</sup>/<i>q</i> terms under the
-stated rank bound. For <i>n</i> = 65,536, separate readings cost at least
-eight times <i>n</i><sup>9/4</sup>. To stay within a fixed multiple of
-<i>n</i><sup>9/4</sup> as the side grows, some group must span at least
-a constant times <i>n</i><sup>3/16</sup> readings.</p>
+stated rank bound.</p>
+<p><strong>The shear table gives a stronger test.</strong> At matrix side
+65,536 there are 4,096 readings. Charging each separately costs at least
+eight times <i>n</i><sup>9/4</sup>. Even groups of up to 256 still cost
+at least twice that target. To fit the target exactly, at least one
+group must contain <strong>490 or more readings</strong>. Whether any
+receiver can meet the target remains open.</p>
+<p>The reason is that a group still carries a rectangular matrix product
+after taking tensor powers. At any fixed multiple of the target, the
+largest group must grow at least as fast as <i>n</i><sup>9/16</sup>
+up to a constant factor. The general bound gave <i>n</i><sup>3/16</sup>.
+The new argument is on <a href="phase-rows.pdf#page=3">page 3</a>.
+Lean checks the width calculation given the group rank bound.
+The derivation of that bound is a written proof.</p>
 <p>This is a constraint on a particular way of computing. A common
 permutation of the rows and weights preserves the answer. The calculation
 alone cannot tell us whether the motion created the ordering or how much

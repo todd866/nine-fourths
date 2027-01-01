@@ -152,4 +152,77 @@ groups falls outside the separate accounting, as does an approximate
 partial trace. A cascade of progressively finer scales alone supplies
 neither the digit table nor a method of sharing those products.
 
+\clearpage
+\paragraph{A stronger sharing bound for the shear table.}
+Consider only the square reference cycle with $b=d^3$, $n=d^4$ and $H=d^3$.
+For $d\ge2$, set $a_0=d^2-d+1$. If the total charge $W$ for
+separately computed groups satisfies $W^4\le L d^{36}$ with $1\le L<d$,
+then the largest group size $q$ satisfies
+\[
+                    Lq^4\ \ge\ d^3 a_0^3 .
+\]
+Thus for fixed cost multiplier the necessary width is at least of order
+$n^{9/16}$. When $d=16$ and $L=1$, at least 490 of the 4,096 readings
+must share a group. The general bound above gave eight. Neither bound
+asserts that this budget is attainable.
+
+\paragraph{Which digits survive grouping?}
+Fix a group of $t$ readings. Split them into fibres of equal row number
+modulo $d^2$. Each contains at most $d$ readings. For each coarse matrix
+entry the fine coefficients of $B$ can prescribe its value independently
+on each fibre. Indeed its exponents $j-dk$ run through $d^2$ consecutive
+integers at the distinct nodes $\zeta^{d\ell}$ indexed by fibres.
+The resulting evaluation matrix is Vandermonde up to nonzero factors.
+Keep whole fibres, setting the other $B$ values to zero. For $t\le d^2$
+keep all $a=t$ rows. Otherwise take a maximal prefix of fibres fitting
+within $d^2$ rows, so $a_0\le a\le d^2$.
+
+The $A$ values are now independent on the retained rows, since the
+exponents $i-dj$ at $\zeta^\ell$ give the same interpolation argument.
+For $C$ set $k=0$. The powers $-i$ at $\zeta^\ell$ give full row rank
+within each fibre. Thus for each coarse entry the $C$ evaluations
+on a fibre $f$ define a surjection $P_f$ onto its $m_f$ rows.
+Different fibres need not be independent on $C$. Nonzero row weights
+can be absorbed into $A$.
+
+\paragraph{Why unequal fibres still cost work.}
+Take the $p$th tensor power of the retained trilinear form. Each fibre
+word $u=(f_1,\ldots,f_p)$ has $M_u=\prod_j m_{f_j}$ rows and the
+corresponding $C$ map is the tensor product of the surjections. The
+sum of $M_u$ is $a^p$. There are at most $(p+1)^d$ lists of counts
+of the fibre sizes $1,\ldots,d$. Some list gives $r$ words with the
+same row count $m$ and $rm\ge a^p/(p+1)^d$. Keep just these words
+by setting the other $B$ variables to zero.
+
+One common linear substitution of $m$ variables per coarse $C$ entry
+makes every selected $C$ map invertible on these variables. For each
+map the determinant of its composition with a variable input matrix
+is a nonzero polynomial since that map is onto. The finite product is
+nonzero somewhere over $\mathbb C$. Absorb these invertible matrices
+into the independently variable $A$ rows within each word. This leaves
+\[
+  \sum_{I,J,K,u,h} X_{Ih,Ju}\,Y_{Ju,K}\,Z_{K,Ih}
+\]
+with $I,J,K$ of size $b^p$, $u$ of size $r$ and $h$ of size $m$.
+It is a rectangular matrix trace. Tensoring its three cyclic permutations
+gives a square trace of side $b^{3p}rm$ by pairing the indices. If $w$
+terms computed the original group then $w^{3p}$ terms suffice for
+this square. The same rank floor as before gives
+$w^{12p}\ge (b^{3p}rm)^9$. Taking roots and letting $p$ grow at
+fixed $d$ proves $w^4\ge b^9 a^3$.
+
+\paragraph{From one group to the whole bill.}
+Some group has $w/t\le W/d^3$ by averaging over rows. Combining its
+floor with the budget gives $d^3a^3\le Lt^4$. For $t\le d^2$ this
+would require $d^3\le Lt\le Ld^2$, impossible. Hence $t>d^2$ and
+$a\ge a_0$, proving the width bound. With $W\le n^{9/4+o(1)}$ the
+same proof gives $q\ge n^{9/16-o(1)}$. For groups that are all small
+($q\le d^2$), the same averaging yields $W^4 q\ge d^{39}$.
+
+The additional Lean statements check the arithmetic of cyclic cubing,
+the prefix size, averaging and the width conclusion for integer $L$
+given the group rank floor. Interpolation, the tensor power restriction
+and the limit are written arguments. A group can contain distant rows.
+The width measures joint processing, without imposing a duration.
+
 \end{document}
