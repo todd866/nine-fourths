@@ -53,8 +53,9 @@ shape, adimensionally: the shape is defined by relations, not sizes, as
 two flows with the same dimensionless numbers are the same flow. In that
 sense the mind is isomorphic to the universe. At the prescribed Kolmogorov resolution, the largest matrix side
 recoverable from a three-dimensional Fourier interaction has logarithmic
-exponent one in the Reynolds number. We give a shear that supplies
-cancelling phases and find a stricter limit on its use. The proposal
+exponent one in the Reynolds number. In a separate shear model a linear side
+requires a sampling rate growing at least as the three-quarter power
+of the Reynolds number. At that rate the smallest coarse table for this target grows as the nine-fourths power of the matrix side. The proposal
 that a living whole reaches the matrix exponent by sharing work across
 phases remains a hypothesis.
 Statements about collisions, records, clocks, correlation and the cost
@@ -65,7 +66,7 @@ of records are machine-checked in Lean 4.</p>
 <p class="links"><strong>Code and versions.</strong> The machine-checked proofs are in the public repository <a href="https://github.com/todd866/nine-fourths">github.com/todd866/nine-fourths</a>. This page is the working revision; the <a href="https://github.com/todd866/nine-fourths/blob/main/docs/papers/pulse-submitted/pulse-submitted.pdf">manuscript as submitted to <em>BioSystems</em></a> and a <a href="https://todd866.github.io/nine-fourths/papers/pulse-r1/pulse-r1.pdf">PDF of the December draft</a> are in the repository’s <a href="https://github.com/todd866/nine-fourths/tree/main/docs/papers">papers folder</a>. The December Lean names refer to the library at revision <a href="https://github.com/todd866/nine-fourths/tree/d7ae5b3e">d7ae5b3e</a> (19 December 2026). The library has since replaced the last appendix’s structures with one ball and one whole: see <a href="https://github.com/todd866/nine-fourths/blob/main/docs/REGISTRATION_HEAT.md">REGISTRATION_HEAT.md</a>.</p>
 <p>Updated 1 January 2027. Section 6.2.4 now distinguishes a recoverable
 matrix product from a calculation organised by the flow. Read the
-<a href="phase-rows.pdf">three-page calculation</a> alongside the December
+<a href="phase-rows.pdf">five-page calculation</a> alongside the December
 PDF. The original submission is unchanged.</p>
 <p><strong>In the main text</strong></p>
 <ol>
@@ -1107,15 +1108,39 @@ coarse positions and <i>d</i> fine positions. The matrix side is
 <i>n</i> = <i>d</i><sup>4</sup>. The three coarse indices give
 <i>d</i><sup>9</sup> = <i>n</i><sup>9/4</sup> addresses. Each still contains
 a calculation.</p>
-<p><strong>How far one shear gets.</strong> Place the probes at
-<i>d</i><sup>−2</sup>, <i>d</i><sup>−1</sup> and 1 in a unit interval.
-They produce the required phases at times spaced by 1/<i>d</i>.
-The closest frequencies need time of order <i>d</i><sup>2</sup> to separate.
-Viscosity damps the wave over that time. At a fixed minimum amplitude,
-even optimising the three locations and sampling times gives a maximum
-matrix side of order Re<sup>2/3</sup> for this layout. The proof assumes
-exact phase readings above the threshold, an unbounded background
-shear and prescribed connections to the operands.</p>
+<p><strong>Why wavelength matters.</strong> With unit wavenumber the
+largest side is of order Re<sup>2/3</sup> at a fixed amplitude floor
+when sampling is fast enough. A shorter wavelength separates phases
+sooner, but viscosity damps the wave faster. Allow the starting
+wavelength to vary and cap the number of readings per unit time
+by requiring a minimum gap. How large a table can the wave supply?</p>
+<p><strong>At a fixed sampling rate</strong> the largest matrix side grows
+as Re<sup>4/9</sup>. <strong>To reach a side of order Re</strong> the
+sampling rate must grow at least as fast as Re<sup>3/4</sup>. A wave
+with <i>d</i><sup>2</sup> cycles per unit length and probes at
+<i>d</i><sup>−2</sup>, <i>d</i><sup>−1</sup> and 1 supplies all
+<i>d</i><sup>3</sup> readings in one unit of time. The calculation
+assumes exact phases above the floor, an unbounded shear and prescribed
+connections to the operands.</p>
+<p>The two appearances of 3/4 have different origins. Here it counts
+readings per unit time because a side of <i>d</i><sup>4</sup> needs
+<i>d</i><sup>3</sup> rows. The Kolmogorov cutoff counts spatial
+resolution. <a href="phase-rows.pdf#page=4">Page 4 derives the rate
+bound</a> and shows how a small shift of one probe can make two
+columns identical.</p>
+<p><strong>Does choosing the split put nine-fourths in by hand?</strong>
+Now choose any number <i>b</i> of coarse positions. Ask for a target side
+<i>N</i> proportional to Re and allow padding, so <i>bd</i> ≥ <i>N</i>.
+Viscosity limits the fine positions to at most order <i>N</i><sup>1/4</sup>.
+That leaves at least order <i>N</i><sup>3/4</sup> coarse positions per index.
+There are three indices.</p>
+<p>With sufficiently fast sampling, the smallest coarse table therefore
+has order <strong><i>N</i><sup>9/4</sup> addresses</strong>. With a fixed
+sampling rate the minimum rises to <strong><i>N</i><sup>8/3</sup></strong>.
+<a href="phase-rows.pdf#page=5">Page 5 proves both bounds</a> without
+using a matrix rank theorem. This count depends on the target and the
+layout. An address can require many products, and several addresses
+can share one product.</p>
 <p><strong>A necessary condition for sharing work.</strong> Suppose the
 receiver resolves the full joint phase table. It partitions its positively
 weighted readings into groups of at most <i>q</i>. It computes each partial
@@ -1127,7 +1152,10 @@ stated rank bound.</p>
 65,536 there are 4,096 readings. Charging each separately costs at least
 eight times <i>n</i><sup>9/4</sup>. Even groups of up to 256 still cost
 at least twice that target. To fit the target exactly, at least one
-group must contain <strong>490 or more readings</strong>. Whether any
+group must contain <strong>490 or more readings</strong>. In the
+one-unit schedule the fastest probe makes one turn every 16 readings.
+The first and last readings of that group must therefore span more than
+30 turns. A receiver could store them for later processing. Whether any
 receiver can meet the target remains open.</p>
 <p>The reason is that a group still carries a rectangular matrix product
 after taking tensor powers. At any fixed multiple of the target, the
