@@ -38,6 +38,12 @@ Viscosity limits the digit width to at most order $N^{1/4}$. This leaves at leas
 
 This derives a count without importing a matrix rank theorem. It still assumes the linear target and the three-index layout. Halve the **exponent** of the target to $N\asymp R^{1/2}$ and the minimum at fast sampling changes to $N^{3/2}$. An address is a location in the calculation. It can cost several products, and different addresses may share a product. The separate rank argument below asks how much sharing would be necessary.
 
+## Can competition select the phase arrangement?
+
+A [follow-up calculation](https://github.com/todd866/workshop/blob/44a18bbe443e21fe108c317be51d0294692ea10f/checks/fluid-clocks/SHEAR_RACE.md) gives the receivers independent random sign matrices. Each receiver pays for the coarse addresses it occupies and for the mean power of its output. The prescribed encoding passes every desired term at unit gain, so excess power measures mean squared error without supplying the answer.
+
+Take $N=m^4$ proportional to $R$ and require an exact split $bd=N$. Under the stated shear budget, matching a feasible reference forces order $N^{9/4}$ addresses even with unrestricted sampling and imperfect answers. With a unit window and at most $m^3$ slots separated by at least $1/m^3$ including wraparound, every winner also has $d=m$ and three distinct levels of phase winding. Some productive layouts resist every single-probe improvement. This contest supplies the operand wiring, selection rule and comparison of mean powers. It counts addresses. Whether a fluid can evolve the receiver and share the arithmetic remains open.
+
 ## How much must the readings share?
 
 For a matrix of side $n=d^4$, the count $d^9=n^{9/4}$ covers the coarse addresses. A receiver still has to combine $d^3$ readings in the square phase table. Partition the readings into groups, allow any exact trilinear decomposition within a group and charge every product separately across groups. Write $W$ for the number of products of three linear forms and $q$ for the largest group. Assume that a complex matrix trace of side $z$ needs at least $z^{9/4}$ such products.

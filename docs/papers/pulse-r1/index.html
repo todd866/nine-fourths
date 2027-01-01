@@ -1141,6 +1141,18 @@ sampling rate the minimum rises to <strong><i>N</i><sup>8/3</sup></strong>.
 using a matrix rank theorem. This count depends on the target and the
 layout. An address can require many products, and several addresses
 can share one product.</p>
+<p><strong>Can competition select the phases?</strong>
+In a <a href="https://github.com/todd866/workshop/blob/44a18bbe443e21fe108c317be51d0294692ea10f/checks/fluid-clocks/SHEAR_RACE.md">separate contest</a>, receivers process random
+sign matrices. They pay for occupied addresses and for mean output
+power. Every desired term passes at unit gain, so the extra power
+measures error without giving the receiver the correct answer.</p>
+<p>With <i>N</i> = <i>m</i><sup>4</sup> proportional to Re and no padding,
+winners need order <i>N</i><sup>9/4</sup> addresses even without a sampling
+cap. In a unit window with minimum gap 1/<i>m</i><sup>3</sup> including
+wraparound, every winner also uses three distinct levels of phase
+winding. The contest supplies the encoding and the resource rule.
+It leaves open how a fluid could develop the receiver or pay for
+the arithmetic inside those addresses.</p>
 <p><strong>A necessary condition for sharing work.</strong> Suppose the
 receiver resolves the full joint phase table. It partitions its positively
 weighted readings into groups of at most <i>q</i>. It computes each partial
