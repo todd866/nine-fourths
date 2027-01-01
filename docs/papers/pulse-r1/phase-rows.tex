@@ -225,4 +225,125 @@ given the group rank floor. Interpolation, the tensor power restriction
 and the limit are written arguments. A group can contain distant rows.
 The width measures joint processing, without imposing a duration.
 
+\clearpage
+\paragraph{Can a shorter wavelength recover a linear side?}
+In the same shear, allow one initial wave with a chosen positive integer
+wavenumber $k$. Require a gap of at least $1/J$ between successive
+readings, $J>0$. Keep the three probes fixed in $[0,1]$ during the run.
+For fixed floor $\delta$, let $B=R\log(1/\delta)/(4\pi^2)$ as before.
+The largest side $n=d^4$ for which this source can supply an exact
+positive phase table satisfies
+\[
+ n_{\max}\asymp\min\{B,\ (BJ)^{4/7},\ (BJ^3)^{4/9}\}
+\]
+when the minimum grows. Constants are uniform in $J$. This concerns
+phase supply alone. It uses neither the matrix rank exponent nor a
+turbulence cutoff.
+
+\paragraph{Necessity.}
+The new tracer is
+$S_k=\exp[-4\pi^2 k^2(t+t^3/3)/R]\exp[2\pi\mathrm{i}k(xt-y)]$.
+The transport terms still cancel and the Laplacian gains a factor $k^2$.
+Let $T$ denote the last reading time here. The frequency gap argument,
+the $d^3$ independent columns and the amplitude floor give, for $d\ge2$,
+\[
+ d^2\le6kT,\qquad d^3\le2JT,\qquad k^2(T+T^3/3)\le B .
+\]
+Indeed the span is at least $(d^3-1)/J$, and all digit frequencies
+scale by $k$. Squaring the first bound and using $T^2\le T+T^3/3$
+gives $d^4\le36B$. Multiplying the squared bound by the second gives
+$d^7\le216BJ$. Cubing the second and using $k\ge1$ gives $d^9\le24BJ^3$.
+
+\paragraph{Attainment up to constants.}
+Set $U=\max(1,d^3/J)$, $k=\lceil d^2/U\rceil$ and $c=d^2/(kU)$.
+Read at $t_\ell=\ell U/d^3$, $0\le\ell<d^3$, at $y=0$ and
+$x=c(d^{-2},d^{-1},1)$, component by component. The probes fit,
+the gap is at least $1/J$ and the phases in turns are exactly
+$\ell(1,d,d^2)/d^3$. With $M=\max(d^4,d^7/J,d^9/J^3)$, both
+$U^3$ and $d^4U$ are at most $M$. Either $k\le2$ or $kU\le2d^2$,
+so $k^2(U+U^3/3)\le16M/3$. Thus $B\ge16M/3$ suffices. Rounding the
+permitted digit width down gives the asserted order.
+
+\paragraph{What the receiver has to supply.}
+For a side of order $R$, the mixed inequality forces $J$ at least of
+order $R^{3/4}$. Taking $U=1$, $k=d^2$ and $J=d^3$ attains this order.
+The exponent $3/4$ here counts readings per unit time. It comes from
+the $d^3$ rows at side $d^4$. The Kolmogorov exponent counts spatial
+resolution in a different model.
+
+The same schedule also needs accurate probe locations. Shift just the
+first probe by $1/[d^2(d-1)]$ and its $(d-1)$st harmonic coincides with
+the second probe, losing a column. Conversely, let $V$ be the square
+table divided by $d^{3/2}$ and move each probe by at most $\epsilon$.
+In row $\ell$ and digit column $(i,j,h)$ the extra phase in radians is
+$2\pi k t_\ell(i\Delta x_1+j\Delta x_2+h\Delta x_3)$. Expand its complex
+exponential. Each order multiplies $V$ on the left and right by diagonal
+matrices of row and column powers. Since $\|V\|_2=1$, this gives
+$\|\Delta V\|_2\le\exp(6\pi d^3\epsilon)-1$. For
+$\epsilon\le\log(3/2)/(6\pi d^3)$ the least singular value stays at
+least $1/2$. This guarantees conditioning, not exact cancellation.
+
+\texttt{CarrierRate.lean} checks the scalar bounds, ceiling choice,
+rate floor and collision identity. The shear, packing, table and
+perturbation arguments are written. No change to the sharing bound
+or mechanism selecting these settings is assumed.
+
+\clearpage
+\paragraph{Does the nine-fourths count depend on choosing $b=d^3$?}
+Now let the coarse side $b$ and the digit width $d\ge2$ vary independently.
+Cover a target side $N$ in one layout, padding with zeroes if
+$N<bd$. Count $A=b^3$ coarse triples in the full layout, including any
+padded slots. Prescribe $N\asymp R$ and a fixed amplitude floor. The
+preceding page applies to the digit width whatever $b$ is. Write
+\[
+ D=\min\{B^{1/4},(BJ)^{1/7},(BJ^3)^{1/9}\}.
+\]
+For $J$ bounded below by a positive constant and $R$ large, the
+smallest coarse table in this family has
+\[
+                      A_{\min}\asymp (N/D)^3 .
+\]
+Indeed the necessary bounds give $d\le C D$ for an absolute constant
+$C$, hence $b\ge N/(CD)$. Conversely, choose
+$d=\lfloor D/2\rfloor$ and $b=\lceil N/d\rceil$. Then $M\le B/16$,
+so the preceding construction supplies the phases, independent of the
+coarse side. Indeed the digit Gram identity holds separately for every
+coarse triple in the trace expansion. Changing $b$ changes only the
+range of those outer sums. This argument does not count tiled schemes.
+Rounding preserves the order since $D\to\infty$ and
+$D=O(N^{1/4})$.
+
+\paragraph{What the clock changes.}
+For a fixed sampling cap $J$, we have $D\asymp N^{1/9}$ and
+$A_{\min}\asymp N^{8/3}$. For $J$ at least a positive constant times
+$R^{3/4}$, we have $D\asymp N^{1/4}$ and
+$A_{\min}\asymp N^{9/4}$. The latter rate is necessary for this count.
+If $A=O(N^{9/4})$, then $b=O(N^{3/4})$ and $d$ is at least of order
+$N^{1/4}$. Substitution into $d^7\le216BJ$ forces the stated rate.
+Thus the cubic relation $b\asymp d^3$ follows at the optimum with fast
+sampling. We did not require it in choosing the split.
+
+Here are two finite checks. If $B\le L N$, then
+\[
+       N^9\le(36L)^3 A^4,\qquad N^8\le24LJ^3 A^3 .
+\]
+Raise $N\le bd$ to powers four and nine respectively, substitute the
+bounds for $d^4$ and $d^9$, and divide by $N$. Cube the first inequality.
+The last two theorems of \texttt{CarrierRate.lean} check these steps.
+
+\paragraph{What has been assumed?}
+The linear target is a design requirement inspired by the periodic
+calculation. Its logarithmic limit alone does not give a constant ratio
+$N/R$. Using $N=R^{1+o(1)}$ instead gives the same exponents in logarithmic
+scale in the two stated rate regimes. The count depends on the target.
+For example, with fast sampling and $N\asymp R^{1/2}$, the same calculation
+gives $A_{\min}\asymp N^{3/2}$.
+
+The count concerns addresses. An address can require many products,
+and a single product can serve several addresses. This proof uses no
+assumption about the rank of multiplication. It does not establish a
+procedure with $N^{9/4}$ operations. The earlier group bound concerns
+the specific unpadded square construction $b=d^3$. No claim about a
+cell's choice of receiver follows from either bound.
+
 \end{document}
