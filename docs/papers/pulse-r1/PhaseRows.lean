@@ -104,4 +104,77 @@ theorem schedule {d t : ℝ} (hd : 1 ≤ d) (ht : 0 ≤ t) (last : t ≤ d^2) :
   have b := pow_le_pow_right₀ hd (show 2 ≤ 6 by decide)
   linarith
 
+/-- A rectangular trace of sides b*m, b*r, b yields a square trace on
+cyclic cubing. The restriction and square rank floor enter as hypotheses. -/
+theorem rectangle {b m r w : ℕ}
+    (cube : (b*m*(b*r)*b)^9 ≤ (w^3)^4) :
+    b^9 * (m*r)^3 ≤ w^4 := by
+  by_contra! h
+  have h' := Nat.pow_lt_pow_left h (by decide : 3 ≠ 0)
+  apply (not_lt_of_ge cube)
+  convert h' using 1 <;> ring
+
+/-- A maximal prefix of whole fibres fits, leaving fewer than d slots. -/
+theorem fibre_prefix {d a f : ℕ} (cap : f ≤ d) (exceeds : d^2 < a+f) :
+    d^2-d+1 ≤ a := by
+  have h : d ≤ d^2 := by simpa [sq] using Nat.le_mul_self d
+  omega
+
+/-- At least one group is no more expensive per reading than the whole
+partition. No uniformity of group size or cost is assumed. -/
+theorem density {g d : ℕ} (hd : 0 < d) (size cost : Fin g → ℕ)
+    (cover : ∑ i, size i = d^3) :
+    ∃ i, cost i * d^3 ≤ (∑ j, cost j) * size i := by
+  have pos : 0 < ∑ i, size i := by rw [cover]; positivity
+  have nonempty : (Finset.univ : Finset (Fin g)).Nonempty := by
+    by_contra! e
+    rw [e, Finset.sum_empty] at pos
+    exact Nat.lt_irrefl _ pos
+  by_contra! h
+  have l := Finset.sum_lt_sum_of_nonempty nonempty (fun i _ => h i)
+  rw [← Finset.mul_sum, ← Finset.sum_mul, cover] at l
+  exact lt_irrefl _ l
+
+/-- For a group of at most d² readings, the stronger rank floor rules out
+low density if the total fourth-power budget multiplier is smaller than d. -/
+theorem small_block {d t L : ℕ} (ht : 0 < t) (hd : L < d)
+    (small : t ≤ d^2) (low : d^3 * t^3 ≤ L * t^4) : False := by
+  have l : d^3 ≤ L*t := Nat.le_of_mul_le_mul_right
+    (by convert low using 1; ring) (by positivity : 0 < t^3)
+  have dp : 0 < d := Nat.zero_lt_of_lt hd
+  have k := Nat.mul_lt_mul_of_pos_right hd (by positivity : 0 < d^2)
+  exact (not_lt_of_ge l) ((Nat.mul_le_mul_left L small).trans_lt (by
+    convert k using 1; ring))
+
+/-- Each group's fourth-power floor is an input from the written
+restriction argument. L multiplies the fourth power of the target cost. -/
+theorem square_table {d g L q : ℕ} (hd : L < d) (t w : Fin g → ℕ)
+    (pos : ∀ i, 0 < t i) (cover : ∑ i, t i = d^3) (cap : ∀ i, t i ≤ q)
+    (floor : ∀ i, d^27 * (if t i ≤ d^2 then t i else d^2-d+1)^3 ≤ w i ^ 4)
+    (budget : (∑ i, w i)^4 ≤ L * d^36) :
+    d^3 * (d^2-d+1)^3 ≤ L * q^4 := by
+  have dp : 0 < d := Nat.zero_lt_of_lt hd
+  obtain ⟨i, hi⟩ := density dp t w cover
+  let a := if t i ≤ d^2 then t i else d^2-d+1
+  have low : d^3 * a^3 ≤ L * t i ^ 4 := by
+    apply Nat.le_of_mul_le_mul_right _ (by positivity : 0 < d^36)
+    calc
+      _ = (d^27*a^3) * (d^3)^4 := by ring
+      _ ≤ w i ^ 4 * (d^3)^4 := Nat.mul_le_mul_right _ (floor i)
+      _ = (w i * d^3)^4 := (mul_pow _ _ _).symm
+      _ ≤ ((∑ j, w j) * t i)^4 := Nat.pow_le_pow_left hi _
+      _ = (∑ j, w j)^4 * t i ^ 4 := mul_pow _ _ _
+      _ ≤ L * d^36 * t i ^ 4 := Nat.mul_le_mul_right _ budget
+      _ = _ := by ring
+  by_cases hs : t i ≤ d^2
+  · exact (small_block (pos i) hd hs (by simpa [a,hs] using low)).elim
+  · simp [a, hs] at low
+    exact low.trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (cap i) _))
+
+theorem example_width {q : ℕ} (h : 16^3 * (16^2-16+1)^3 ≤ 1 * q^4) :
+    490 ≤ q := by
+  by_contra! e
+  have k := Nat.pow_le_pow_left (show q ≤ 489 by omega) 4
+  omega
+
 end PhaseRows
